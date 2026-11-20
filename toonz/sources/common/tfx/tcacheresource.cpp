@@ -19,8 +19,7 @@
 // #include "tstream.h"
 
 // Qt classes
-#include <QRegion>
-#include <QByteArray>
+#include "tzcompress.h"
 
 // Resources pool manager
 #include "tcacheresourcepool.h"
@@ -95,7 +94,7 @@ users.
 
 //  Docs stuff
 
-/*! \fn QRegion TCacheResource::getAvailableRegion() const
+/*! \fn TRectUnion TCacheResource::getAvailableRegion() const
 
 Returns the current region currently available in the complex, with respect to
 the complex's origin.
@@ -162,16 +161,6 @@ inline bool isEmpty(const TRect &rect) {
 
 //-----------------------------------------------------------------
 
-inline QRect toQRect(const TRect &r) {
-  return QRect(r.x0, r.y0, r.getLx(), r.getLy());
-}
-inline TRect toTRect(const QRect &r) {
-  return TRect(r.left(), r.top(), r.right(), r.bottom());
-}
-inline QPoint toQPoint(const TPoint &p) { return QPoint(p.x, p.y); }
-
-//----------------------------------------------------------------------------
-
 inline TRect getTileRect(const TTile &tile) {
   return TRect(TPoint(tfloor(tile.m_pos.x), tfloor(tile.m_pos.y)),
                tile.getRaster()->getSize());
@@ -179,9 +168,10 @@ inline TRect getTileRect(const TTile &tile) {
 
 //----------------------------------------------------------------------------
 
-// Qt's contains actually returns QRegion::intersected... I wonder why...
-inline bool contains(const QRegion &region, const TRect &rect) {
-  return QRegion(toQRect(rect)).subtracted(region).isEmpty();
+// Whether every point of rect is in the region (QRegion::contains(QRect)
+// did not say that, hence the helper; TRectUnion::contains() does).
+inline bool contains(const TRectUnion &region, const TRect &rect) {
+  return region.contains(rect);
 }
 
 //----------------------------------------------------------------------------
@@ -191,12 +181,13 @@ inline void saveCompressed(const TFilePath &fp, const TRasterP &ras) {
   unsigned int size = sq(latticeStep) * ras->getPixelSize();
 
   ras->lock();
-  QByteArray data = qCompress((const char *)ras->getRawData(), size);
+  // the bytes of qCompress(), which wrote them until step 10f
+  std::vector<char> data(TZCompress::compress(ras->getRawData(), size));
   ras->unlock();
 
   Tofstream oss(fp);
   oss.write((const char *)&size, sizeof(unsigned int));
-  oss.write(data.constData(), data.size());
+  oss.write(data.data(), data.size());
   assert(!oss.fail());
 }
 
@@ -224,10 +215,9 @@ inline void loadCompressed(const TFilePath &fp, TRasterP &ras,
   is.read((char *)&dataSize, sizeof(unsigned int));
   is.read(rawData, dataSize);
 
-  // Observe that QByteArray::fromRawData does NOT cause a deep copy to occur.
-  QByteArray data(QByteArray::fromRawData(rawData, dataSize));
-  data = qUncompress(data);
-  memcpy(rawData, data.constData(), data.size());
+  std::vector<char> data;
+  TZCompress::uncompress(rawData, dataSize, data);
+  if (!data.empty()) memcpy(rawData, data.data(), data.size());
 
   ras->unlock();
 }
@@ -418,7 +408,7 @@ inline TRasterP TCacheResource::createCellRaster(int rasterType,
 //----------------------------------------------------------------
 
 bool TCacheResource::canDownloadSome(const TRect &rect) const {
-  return m_region.intersects(toQRect(rect));
+  return m_region.intersects(rect);
 }
 
 //----------------------------------------------------------------
@@ -439,7 +429,7 @@ bool TCacheResource::canUpload(const TTile &tile) const {
 //! Returns true if the passed tile is compatible with the complex, and some
 //! part of it is downloadable.
 bool TCacheResource::canDownloadSome(const TTile &tile) const {
-  return checkTile(tile) && m_region.intersects(toQRect(getTileRect(tile)));
+  return checkTile(tile) && m_region.intersects(getTileRect(tile));
 }
 
 //----------------------------------------------------------------
@@ -499,7 +489,7 @@ bool TCacheResource::upload(const TPoint &pos, TRasterP ras) {
     }
 
   // Update the complex's content region
-  m_region += toQRect(tileRect);
+  m_region += tileRect;
 
   return true;
 }
@@ -517,14 +507,14 @@ bool TCacheResource::upload(const TTile &tile) {
 //! Fills the passed tile with the data contained in the complex, returning
 //! the copied region.
 //! The same restriction of the upload() method applies here.
-QRegion TCacheResource::download(const TPoint &pos, TRasterP ras) {
+TRectUnion TCacheResource::download(const TPoint &pos, TRasterP ras) {
   int tileType;
-  if (!checkRasterType(ras, tileType)) return QRegion();
+  if (!checkRasterType(ras, tileType)) return TRectUnion();
 
   // Build the tile's rect
   TRect tileRect(ras->getBounds() + pos);
 
-  if (!m_region.intersects(toQRect(tileRect))) return QRegion();
+  if (!m_region.intersects(tileRect)) return TRectUnion();
 
   // For all cells intersecting the tile's rect, copy all those intersecting the
   // complex's content region.
@@ -539,9 +529,8 @@ QRegion TCacheResource::download(const TPoint &pos, TRasterP ras) {
 
       TRect overlapRect(tileRect * cellRect);
       assert(!overlapRect.isEmpty());
-      QRect overlapQRect(toQRect(overlapRect));
 
-      if (m_region.intersects(overlapQRect)) {
+      if (m_region.intersects(overlapRect)) {
         // Extract the associated rasters and perform the copy to the input
         // tile.
         std::pair<TRasterP, CellData *> cellInfos(touch(getCellIndex(currPos)));
@@ -556,13 +545,13 @@ QRegion TCacheResource::download(const TPoint &pos, TRasterP ras) {
       }
     }
 
-  return m_region.intersected(QRegion(toQRect(tileRect)));
+  return m_region.intersected(tileRect);
 }
 
 //----------------------------------------------------------------
 
-QRegion TCacheResource::download(TTile &tile) {
-  if (!checkTile(tile)) return QRegion();
+TRectUnion TCacheResource::download(TTile &tile) {
+  if (!checkTile(tile)) return TRectUnion();
 
   return download(TPoint(tile.m_pos.x, tile.m_pos.y), tile.getRaster());
 }
@@ -595,9 +584,8 @@ bool TCacheResource::downloadAll(const TPoint &pos, TRasterP ras) {
 
       TRect overlapRect(tileRect * cellRect);
       assert(!overlapRect.isEmpty());
-      QRect overlapQRect(toQRect(overlapRect));
 
-      if (m_region.intersects(overlapQRect)) {
+      if (m_region.intersects(overlapRect)) {
         // Extract the associated rasters and perform the copy to the input
         // tile.
         std::pair<TRasterP, CellData *> cellInfos(touch(getCellIndex(currPos)));
@@ -630,25 +618,24 @@ bool TCacheResource::downloadAll(TTile &tile) {
 //! consists of all lattice cells intersecting the passed region, therefore
 //! resulting in a cleared region
 //! typically larger than passed one, up to the lattice granularity.
-void TCacheResource::clear(QRegion region) {
+void TCacheResource::clear(const TRectUnion &region) {
   if (!m_region.intersects(region)) return;
 
   // Get the region bbox
-  TRect bbox(toTRect(region.boundingRect()));
+  TRect bbox(region.boundingRect());
 
   // For all cells intersecting the bbox
   TPoint initialPos(getCellPos(bbox.getP00()));
   TPoint pos;
   for (pos.x = initialPos.x; pos.x <= bbox.x1; pos.x += latticeStep)
     for (pos.y = initialPos.y; pos.y <= bbox.y1; pos.y += latticeStep) {
-      QRect cellQRect(
-          toQRect(TRect(pos, TDimension(latticeStep, latticeStep))));
+      TRect cellRect(pos, TDimension(latticeStep, latticeStep));
 
-      if (region.intersects(cellQRect) && m_region.intersects(cellQRect)) {
+      if (region.intersects(cellRect) && m_region.intersects(cellRect)) {
         // Release the associated cell from cache and clear the cell from the
         // content region.
         TImageCache::instance()->remove(getCellCacheId(pos));
-        m_region -= cellQRect;
+        m_region -= cellRect;
 
         --m_cellsCount;
 
@@ -732,9 +719,8 @@ void TCacheResource::release2(const TRect &rect) {
       continue;
     }
 
-    QRect cellQRect(toQRect(cellRect));
     if (--it->second.m_refsCount <= 0) {
-      releaseCell(cellQRect, it->first, it->second.m_modified);
+      releaseCell(cellRect, it->first, it->second.m_modified);
       std::map<PointLess, CellData>::iterator jt = it++;
       m_cellDatas.erase(jt);
     } else
@@ -768,9 +754,9 @@ void TCacheResource::releaseLock() {
   for (it = m_cellDatas.begin(); it != m_cellDatas.end();)
     if (it->second.m_referenced) {
       TPoint cellPos(getCellPos(it->first));
-      QRect cellQRect(cellPos.x, cellPos.y, latticeStep, latticeStep);
+      TRect cellRect(cellPos, TDimension(latticeStep, latticeStep));
 
-      releaseCell(cellQRect, it->first, it->second.m_modified);
+      releaseCell(cellRect, it->first, it->second.m_modified);
       std::map<PointLess, CellData>::iterator jt = it++;
       m_cellDatas.erase(jt);
     } else
@@ -779,12 +765,12 @@ void TCacheResource::releaseLock() {
 
 //-----------------------------------------------------------------
 
-void TCacheResource::releaseCell(const QRect &cellQRect,
+void TCacheResource::releaseCell(const TRect &cellRect,
                                  const PointLess &cellIndex, bool doSave) {
-  if (m_region.intersects(cellQRect)) {
+  if (m_region.intersects(cellRect)) {
     std::string cellCacheId(getCellCacheId(cellIndex.x, cellIndex.y));
 
-    if (!(doSave && save(cellIndex))) m_region -= cellQRect;
+    if (!(doSave && save(cellIndex))) m_region -= cellRect;
 
     TImageCache::instance()->remove(cellCacheId);
     --m_cellsCount;

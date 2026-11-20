@@ -12,7 +12,7 @@
 
 #include <mutex>
 #include <QString>
-#include <QRegion>
+#include "trectunion.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -71,7 +71,7 @@ unnecessary
 data. <\li>
 <li> The resource provides an accessible resume of its currently filled areas,
 in the form of
-a QRegion. <\li>
+a TRectUnion (a QRegion until step 10f). <\li>
 
 In order to use or retrieve a cache resource, users must instantiate a smart
 pointer reference
@@ -107,7 +107,7 @@ private:
   TFilePath m_path;
   unsigned long m_id;
 
-  QRegion m_region;
+  TRectUnion m_region;
 
   int m_tileType;
   int m_cellsCount;
@@ -142,19 +142,19 @@ public:
   int getRasterType() const { return m_tileType; }
   TRasterP buildCompatibleRaster(const TDimension &size);
 
-  QRegion getAvailableRegion() const { return m_region; }
+  TRectUnion getAvailableRegion() const { return m_region; }
 
   bool upload(const TPoint &pos, TRasterP ras);
   bool upload(const TTile &tile);
-  QRegion download(const TPoint &pos, TRasterP ras);
-  QRegion download(TTile &tile);
+  TRectUnion download(const TPoint &pos, TRasterP ras);
+  TRectUnion download(TTile &tile);
   bool downloadAll(const TPoint &pos, TRasterP ras);
   bool downloadAll(TTile &tile);
 
   bool uploadPalette(TPaletteP palette);
   void downloadPalette(TPaletteP &palette);
 
-  void clear(QRegion region);
+  void clear(const TRectUnion &region);
 
   bool canUpload(const TTile &tile) const;
   bool canDownloadSome(const TTile &tile) const;
@@ -206,7 +206,7 @@ private:
   TRasterP load(const PointLess &cellIndex);
 
   std::pair<TRasterP, CellData *> touch(const PointLess &cellIndex);
-  void releaseCell(const QRect &cellQRect, const PointLess &cellIndex,
+  void releaseCell(const TRect &cellRect, const PointLess &cellIndex,
                    bool save);
 
   bool addMark(QString flag);

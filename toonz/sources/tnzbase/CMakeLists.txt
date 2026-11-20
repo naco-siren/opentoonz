@@ -1,5 +1,4 @@
 set(MOC_HEADERS
-    ../include/tcacheresourcepool.h
 )
 
 set(HEADERS ${MOC_HEADERS}

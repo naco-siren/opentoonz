@@ -70,9 +70,11 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_toffscreensurface.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trectunion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreaddispatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreadmutex.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttranslatabletext.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tzcompress.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_timagecache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tproperty.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_vector_noqt.cpp
@@ -107,6 +109,8 @@ if(WITH_QT)
             tnzcore
             tnzbase
             Qt5::Core
+            # QRegion, for the differential test of TRectUnion
+            Qt5::Gui
             GTest::gtest
             GTest::gtest_main
     )

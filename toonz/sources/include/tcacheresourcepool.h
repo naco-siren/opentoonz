@@ -9,7 +9,6 @@
 #include "tcacheresource.h"
 
 #include <QString>
-#include <QSettings>
 
 #include "tthreadmessage.h"
 
@@ -31,8 +30,7 @@ class TFilePath;
 
 //============================================================================
 
-class DVAPI TCacheResourcePool final : public QObject {
-  Q_OBJECT
+class DVAPI TCacheResourcePool final {
 
   THDCacheResourcePool *m_hdPool;
   TFilePath m_path;

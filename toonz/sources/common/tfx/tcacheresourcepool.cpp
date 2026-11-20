@@ -1,14 +1,9 @@
 
 
-// Qt includes
-#include <QMap>
-#include <QMutex>
-#include <QSettings>
-#include <QDate>
-#include <QDir>
-#include <QFileInfo>
-#include <QFileInfoList>
-
+// The pool backed on disk (USE_SQLITE_HDPOOL, never defined; its class
+// below is an empty stub) was the only user of QSettings, QDir, QDate,
+// QFileInfo, QMap and QMutex here: their includes went with step 10f of
+// doc/nexttoonz_core_noqt.md, and that code would need them back.
 //#define USE_SQLITE_HDPOOL
 
 #ifdef USE_SQLITE_HDPOOL

@@ -89,14 +89,6 @@ namespace {
 
 // Utility functions
 
-inline QRect toQRect(const TRect &r) {
-  return QRect(r.x0, r.y0, r.getLx(), r.getLy());
-}
-inline TRect toTRect(const QRect &r) {
-  return TRect(r.left(), r.top(), r.right(), r.bottom());
-}
-inline QPoint toQPoint(const TPoint &p) { return QPoint(p.x, p.y); }
-
 inline bool isEmpty(const TRectD &rect) {
   return rect.x0 >= rect.x1 || rect.y0 >= rect.y1;
 }
@@ -107,11 +99,6 @@ inline void enlargeToI(TRectD &r) {
   TRectD temp(std::floor(r.x0), std::floor(r.y0), std::ceil(r.x1),
               std::ceil(r.y1));
   if (!isEmpty(temp)) r = temp;
-}
-
-// Qt's contains actually returns QRegion::intersected... I wonder why...
-inline bool contains(const QRegion &region, const TRect &rect) {
-  return QRegion(toQRect(rect)).subtracted(region).isEmpty();
 }
 
 bool getTilesToBuild(
