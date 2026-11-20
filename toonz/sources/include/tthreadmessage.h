@@ -44,8 +44,10 @@ public:
   //! On the main thread: returns once \p done() is true, running posted
   //! tasks (and, with Qt, every other event) in the meantime, so that a wait
   //! does not freeze the program. \p done() is checked again after each of
-  //! them; something must wake the wait when it becomes true (a posted
-  //! task does).
+  //! them; something must wake the wait when it becomes true: whatever makes
+  //! it true posts a task afterwards (an empty one will do). With Qt, an
+  //! event that makes it true is not enough by itself: the wait can go back
+  //! to sleep after it until another event comes (known issue 47).
   virtual void waitUntil(const std::function<bool()> &done) = 0;
 };
 

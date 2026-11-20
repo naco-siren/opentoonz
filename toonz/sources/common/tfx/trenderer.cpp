@@ -814,11 +814,14 @@ eventLoop.exec();*/
 
 void TRendererImp::quitWaitingLoops() {
   // Make the stopRendering waiting loops quit
+  if (m_waitingLoops.empty()) return;
   while (!m_waitingLoops.empty()) {
-    // rendererImp->m_waitingLoops.back()->quit();
     *m_waitingLoops.back() = true;
     m_waitingLoops.pop_back();
   }
+  // and wake them: with Qt, the wait sleeps again after the event that got
+  // here until another event comes, which could be never (known issue 47)
+  TThread::mainThreadDispatcher()->post([] {});
 }
 
 //---------------------------------------------------------
