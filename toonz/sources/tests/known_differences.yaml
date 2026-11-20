@@ -12,7 +12,7 @@
 #   comparison   ab (two builds, same machine) | golden (a render against its baseline)
 #   scenes       glob patterns of scene names
 #   frames       frame numbers
-#   threads      thread counts
+#   threads      thread counts, or a comparison: ">1", ">=4"
 #   platforms    glob patterns of <os>-<arch>, e.g. darwin-x86_64, linux-x86_64
 #   rasterizers  the effective vector rasterisers of the two sides, in any
 #                order: [gl, skia] means one side used OpenGL and the other Skia
@@ -110,3 +110,16 @@ entries:
     reason: "glTransformFeedbackVaryings is a null pointer in macOS's GL context; ShaderInterface::makeProgram calls it. The tools skip the fx_sweep_gpu* scenes on macOS by default."
     see: "doc/nexttoonz_known_issues.md, item 15"
     review: "when the shader fxs move off OpenGL"
+
+  - id: KD-7
+    title: "fx_sweep_rand_*: rand() fxs vary from run to run with several threads"
+    applies_to:
+      comparison: ab
+      scenes: ["fx_sweep_rand_*"]
+      threads: ">1"
+    bounds:
+      # measured, not chosen: the worst pair of 21 renders, see reason
+      fraction_differing: 0.96
+    reason: "These fxs draw with the C library's rand(); with several render threads the interleaving changes the sequence, so the same build on the same machine gives a different frame from run to run. With 1 thread it is stable. In the Phase 2 A/B of steps 10c and 10e only fx_sweep_rand_a frame 1 at 8 threads differed of 634 frames. Measured 2026-11-20 on x86_64 macOS over its step 10 renders and 8 repeated renders (toonz/build-phase1/ab/phase2/step10, local/scratch/2026-11-20_step10a/rand10c): 3 distinct results in 21 renders, the worst pair differing on 95.2% of the pixels, peak 255 (another noise pattern, not an edge effect); frame 2 and all 9 1-thread renders identical."
+    see: "doc/nexttoonz_known_issues.md, item 18 (rand() sources); doc/nexttoonz_cli_ci.md 3.4 (pinned)"
+    review: "when the random fxs get a per-fx seeded generator"

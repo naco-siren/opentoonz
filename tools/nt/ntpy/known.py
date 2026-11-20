@@ -151,6 +151,19 @@ def _platform_ok(cond: dict, platform: str | None) -> bool:
     return pats is None or (platform is not None and any(fnmatch.fnmatch(platform, p) for p in _listify(pats)))
 
 
+def _threads_ok(cond, threads) -> bool:
+    """cond: a thread count, a list of them, or a comparison such as ">1"."""
+    if not isinstance(threads, int):
+        return False
+    for c in _listify(cond):
+        if isinstance(c, int) and c == threads:
+            return True
+        m = re.fullmatch(r"\s*(>=|>)\s*(\d+)\s*", c) if isinstance(c, str) else None
+        if m and (threads >= int(m.group(2)) if m.group(1) == ">=" else threads > int(m.group(2))):
+            return True
+    return False
+
+
 def matches(entry: dict, item: dict) -> bool:
     """item: {comparison, scene, frame, threads, platform, rasterizers:[a, b],
     same_day, status, metrics:{...}} (absent keys are unknown and fail any
@@ -162,7 +175,7 @@ def matches(entry: dict, item: dict) -> bool:
         return False
     if cond.get("frames") is not None and item.get("frame") not in _listify(cond["frames"]):
         return False
-    if cond.get("threads") is not None and item.get("threads") not in _listify(cond["threads"]):
+    if cond.get("threads") is not None and not _threads_ok(cond["threads"], item.get("threads")):
         return False
     if not _platform_ok(cond, item.get("platform")):
         return False
