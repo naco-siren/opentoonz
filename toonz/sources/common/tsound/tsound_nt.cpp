@@ -11,6 +11,11 @@
 
 #include <mmsystem.h>
 
+// QString::fromWCharArray below: tthread.h, which used to bring QString in
+// through <QThread>, includes no Qt since step 9d of
+// doc/nexttoonz_core_noqt.md (this file is in the Windows build only)
+#include <QString>
+
 //=========================================================
 
 // forward declarations
