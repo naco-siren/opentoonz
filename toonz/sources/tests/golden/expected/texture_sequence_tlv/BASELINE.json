@@ -1,0 +1,16 @@
+{
+  "scene": "texture_sequence_tlv",
+  "determinism": "exact",
+  "reason": "new scene (known issue 48): a texture style whose texture is an image sequence, on a Toonz raster level whose palette has no animation; each frame shows its own texture frame, with any number of threads",
+  "source": "host-x86_64-macos",
+  "commit": "43af68cac (wip/phase2-step10, the fix of known issues 48 and 49)",
+  "build": {
+    "preset": "toonz/build (Release, WITH_SKIA=ON)",
+    "skia": "skia-pack m144-e2e6623374-4",
+    "vector_rasterizer": "skia (default)",
+    "threads": "-nthreads 1; the same bytes in 30 runs at 1 and 8 threads"
+  },
+  "approved": "the managing session for the owner (2026-11-20; issue 49 under the owner's Q10-A consent, issue 48 as decided for it); frames on doc/review/phase2/step10dp",
+  "cross_check": "pending: Linux (gcc, clang) and macOS arm64 jobs of the first push, within the tolerance",
+  "doc": "doc/nexttoonz_cli_ci.md 5.4; doc/nexttoonz_core_noqt.md 8.27"
+}

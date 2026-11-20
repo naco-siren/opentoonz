@@ -597,6 +597,8 @@ every frame, so that a regression anywhere shows up somewhere.
 | `vector_styles` | 7 | every registered colour style class, eight per frame, on a stroke and a region |
 | `vector_cmapped_fx` | 4 | vector levels under the fxs that work on palette indices (palette filter on lines, palette filter on areas deleting every line, calligraphic, outBorder): the renderer converts each vector frame to a Toonz raster image first (`ToonzImageUtils::vectorToToonzImage`) |
 | `animated_palette_tlv_aa`, `animated_palette_tlv`, `animated_palette_pli` | 8 each | an animated palette (known issue 41): one style keyed to a different colour on every frame fills the same shape, on a tlv level with antialias softness 1, the same without it, and a pli level; every frame must show its own keyframe's colour, with any number of render threads |
+| `animated_palette_pli_cmapped` | 8 | the same animated palette on a vector level under a palette filter on lines, which turns the frame into a Toonz raster image first and keeps the level's palette (known issue 49) |
+| `texture_sequence_tlv` | 8 | a Toonz raster level whose palette has no animation, filled with a texture style whose texture is an image sequence (`extras/texture_seq..png`, one colour per frame); frame f must show texture frame f with any number of render threads (known issue 48) |
 | `stage_showcase` | 12 | keyframe interpolation types, rotation, non-uniform scale, shear, a two-level pegbar hierarchy, a motion path, stacking order, column opacity, colour filter and visibility, cell timing |
 
 `fx_sweep_font_*`, `fx_sweep_rand_*`, `fx_sweep_gpu*_*` and `vector_styles`
