@@ -30,9 +30,6 @@
 #include <mutex>
 #include <shared_mutex>
 
-#include <QOffscreenSurface>
-#include <QSurfaceFormat>
-#include <QOpenGLContext>
 
 using namespace TThread;
 
@@ -1434,9 +1431,7 @@ void TRendererImp::startRendering(
     if ((alias.find("plasticDeformerFx") != std::string::npos ||
          alias.find("iwa_FlowPaintBrushFx") != std::string::npos) &&
         TThread::isMainThread()) {
-      rs.m_offScreenSurface.reset(new QOffscreenSurface());
-      rs.m_offScreenSurface->setFormat(QSurfaceFormat::defaultFormat());
-      rs.m_offScreenSurface->create();
+      rs.m_offScreenSurface = TOffscreenSurface::create();
     }
     // (dirty fix) If the render contains smootherFx, then force precomputation
     // even when the viewer preview, so that the level column affine can be

@@ -9,7 +9,7 @@
 // TnzBase includes
 #include "tfx.h"
 #include "trasterfxrenderdata.h"
-#include <QOffscreenSurface>
+#include "toffscreensurface.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -159,11 +159,12 @@ public:
   /*-- Flag when Preview calculation is canceled during the process --*/
   int *m_isCanceled;
 
-  // pointer to QOffscreenSurface which is created on
-  // TRendererImp::startRendering()
-  // for offscreen rendering to be done in non-GUI thread.
-  // For now it is used only in the plasticDeformerFx.
-  std::shared_ptr<QOffscreenSurface> m_offScreenSurface;
+  // An offscreen surface made on the main thread by
+  // TRendererImp::startRendering(), for the fxs that draw with OpenGL on a
+  // render thread (plasticDeformerFx, iwa_FlowPaintBrushFx). Opaque to the
+  // core since step 10c of doc/nexttoonz_core_noqt.md: the fxs get the
+  // QOffscreenSurface with TGLView::qtSurface() (tglview.h).
+  std::shared_ptr<TOffscreenSurface> m_offScreenSurface;
 
   double m_colorSpaceGamma;
 

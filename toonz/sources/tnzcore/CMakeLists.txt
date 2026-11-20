@@ -42,6 +42,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tsmartpointer.h
     ../include/tstopwatch.h
     ../include/tthreadmessage.h
+    ../include/toffscreensurface.h
     ../include/tutil.h
     ../include/tcolorfunctions.h
     ../include/tcolorvalue.h
@@ -130,6 +131,7 @@ set(SOURCES
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
     ../common/tcore/threadmessage_qt.cpp
+    ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
     ../common/tproperty_qt.cpp
@@ -294,12 +296,14 @@ endif()
 # and their I/O, the image cache, the raster operations), once 8d-0 had
 # taken the Qt out of the last of them; step 9b the main thread dispatcher
 # and TThread::Message (threadmessage.cpp); step 9d the thread pool
-# (tthread.cpp). The others never needed Qt.
+# (tthread.cpp); step 10c the offscreen surface's factory
+# (toffscreensurface.cpp). The others never needed Qt.
 set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tdata.cpp
     ../common/tcore/tdebugmessage.cpp
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
+    ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tcore/trandom.cpp

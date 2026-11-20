@@ -10,6 +10,8 @@
 #include "tgl.h"
 #include <QOpenGLFramebufferObject>
 #include <QOffscreenSurface>
+
+#include "tglview.h"
 #include <QSurfaceFormat>
 #include <QOpenGLContext>
 #include <QImage>
@@ -1023,7 +1025,7 @@ void Iwa_FlowPaintBrushFx::doCompute(TTile &tile, double frame,
     context->setShareContext(QOpenGLContext::currentContext());
   context->setFormat(QSurfaceFormat::defaultFormat());
   context->create();
-  context->makeCurrent(ri.m_offScreenSurface.get());
+  context->makeCurrent(TGLView::qtSurface(ri.m_offScreenSurface.get()));
 
   // テクスチャの確保
   std::vector<QOpenGLTexture *> brushTextures;

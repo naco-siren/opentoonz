@@ -26,6 +26,7 @@ set(SOURCES
     ../common/tgl/tgldisplaylistsmanager.cpp
     ../common/tvrender/tofflinegl.cpp
     ../common/tvrender/qtofflinegl.cpp
+    ../common/tvrender/toffscreensurface_qt.cpp
     ../common/tvrender/tglregions.cpp
     ../common/tvrender/tglcanvasbridge.cpp
     ../common/tvrender/tglentries_gl.cpp

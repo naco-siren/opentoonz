@@ -202,7 +202,10 @@ void registerCoreDrawers() {
 
 }  // namespace
 
+void installQtOffscreenSurface();  // toffscreensurface_qt.cpp
+
 void TGLView::install() {
+  installQtOffscreenSurface();
   TGLEntries::setViewerCanvas(&glViewerCanvas);
   TGLEntries::setOfflineFactory(&openGlOffline);
   registerCoreDrawers();
