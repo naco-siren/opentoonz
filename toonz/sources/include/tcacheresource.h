@@ -10,7 +10,7 @@
 #include "traster.h"
 #include "tpalette.h"
 
-#include <QMutex>
+#include <mutex>
 #include <QString>
 #include <QRegion>
 
@@ -117,7 +117,7 @@ private:
   std::map<PointLess, CellData> m_cellDatas;
   int m_locksCount;
 
-  QMutex m_mutex;
+  std::mutex m_mutex;
 
   bool m_backEnabled;
   bool m_invalidated;
@@ -136,7 +136,7 @@ private:
 public:
   const std::string &getName() const { return m_pos->first; }
 
-  QMutex *getMutex() { return &m_mutex; }
+  std::mutex *getMutex() { return &m_mutex; }
 
   enum Type { NONE, RGBM32, RGBM64, RGBMFloat, CM32 };
   int getRasterType() const { return m_tileType; }

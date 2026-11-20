@@ -8,6 +8,7 @@
 #include "tfxcachemanager.h"
 
 #include <cmath>
+#include <mutex>
 
 // Debug
 //#define DIAGNOSTICS
@@ -143,7 +144,7 @@ public:
   std::map<ResourceDeclaration *, ResourceDeclaration::RawData> m_rawData;
   int m_renderStatus;
 
-  QMutex m_mutex;
+  std::mutex m_mutex;
 
 public:
   void prepareTilesToCalculate(ResourceDeclaration &data);
@@ -186,7 +187,7 @@ TFxCacheManager *TFxCacheManager::instance() {
 void TFxCacheManager::add(const std::string &cacheId, TImageP img) {
   TImageCache::instance()->add(cacheId, img);
 
-  QMutexLocker locker(&m_imp->m_mutex);
+  std::lock_guard<std::mutex> locker(m_imp->m_mutex);
   m_staticCacheIds.insert(cacheId);
 }
 
@@ -195,7 +196,7 @@ void TFxCacheManager::add(const std::string &cacheId, TImageP img) {
 void TFxCacheManager::remove(const std::string &cacheId) {
   TImageCache::instance()->remove(cacheId);
 
-  QMutexLocker locker(&m_imp->m_mutex);
+  std::lock_guard<std::mutex> locker(m_imp->m_mutex);
   m_staticCacheIds.erase(cacheId);
 }
 
@@ -630,7 +631,7 @@ void ResourceBuilder::simBuild(const TRectD &rect) {
         ++tileData.m_refCount;
 
         if (m_data.second) {
-          QMutexLocker locker(m_data.second->getMutex());
+          std::lock_guard<std::mutex> locker(*m_data.second->getMutex());
 
           TRect tileRectI(tileData.m_rect.x0, tileData.m_rect.y0,
                           tileData.m_rect.x1 - 1, tileData.m_rect.y1 - 1);
@@ -657,7 +658,7 @@ void ResourceBuilder::simBuild(const TRectD &rect) {
   if (renderStatus == TRenderer::COMPUTING) {
     if (!(m_data.first && m_data.second)) return;
 
-    QMutexLocker locker(m_data.second->getMutex());
+    std::lock_guard<std::mutex> locker(*m_data.second->getMutex());
 
     // Retrieve the tiles to build
     std::vector<ResourceDeclaration::TileData> &tiles = m_data.first->m_tiles;
@@ -733,7 +734,7 @@ void ResourceBuilder::build(const TRectD &tileRect) {
 
   // Since this function must be thread-safe, use the appropriate
   // synchronization tool.
-  QMutexLocker locker(m_data.second->getMutex());
+  std::unique_lock<std::mutex> locker(*m_data.second->getMutex());
 
   // Without declaration, you can just deal with the required tile.
   if (!(m_data.first && m_data.first->m_tilesCount > 0)) {

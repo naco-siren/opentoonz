@@ -19,10 +19,6 @@
 #include "tpredictivecachemanager.h"
 
 // Qt includes
-#include <QReadWriteLock>
-#include <QReadLocker>
-#include <QWriteLocker>
-#include <QThreadStorage>
 
 // Debug
 // #define DIAGNOSTICS
@@ -31,8 +27,9 @@
 #include <queue>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 
-#include <QMutex>
 #include <QOffscreenSurface>
 #include <QSurfaceFormat>
 #include <QOpenGLContext>
@@ -46,12 +43,14 @@ std::vector<const TFx *> calculateSortedFxs(TRasterFxP rootFx);
 //================================================================================
 
 namespace {
-// TRenderer-thread association storage. It provides TRenderers the per-thread
-// singleton status from inside a rendering process.
-QThreadStorage<TRendererImp **> rendererStorage;
+// TRenderer-thread association. It provides TRenderers the per-thread
+// singleton status from inside a rendering process. (QThreadStorage of
+// owned pointers until step 10d of doc/nexttoonz_core_noqt.md; null and -1
+// mean "none", as an empty storage did.)
+thread_local TRendererImp *rendererOfThread = nullptr;
 
 // Same for render process ids.
-QThreadStorage<unsigned long *> renderIdsStorage;
+thread_local unsigned long renderIdOfThread = (unsigned long)-1;
 
 //-------------------------------------------------------------------------------
 
@@ -311,10 +310,10 @@ public:
   typedef std::vector<TRenderPort *> PortContainer;
   typedef PortContainer::iterator PortContainerIterator;
 
-  QReadWriteLock m_portsLock;
+  std::shared_mutex m_portsLock;
   PortContainer m_ports;
 
-  QMutex m_renderInstancesMutex;
+  std::mutex m_renderInstancesMutex;
   std::map<unsigned long, RenderInstanceInfos> m_activeInstances;
 
   //! The renderer Id is a number uniquely associated with a TRenderer instance.
@@ -483,8 +482,7 @@ TRenderer::~TRenderer() {
 //! or an empty TRenderer if none happened to be. It can be set using the
 //! install() and uninstall() methods.
 TRenderer TRenderer::instance() {
-  TRendererImp **lData = rendererStorage.localData();
-  if (lData) return TRenderer(*lData);
+  if (rendererOfThread) return TRenderer(rendererOfThread);
   return 0;
 }
 
@@ -498,8 +496,7 @@ unsigned long TRenderer::rendererId() { return m_imp->m_rendererId; }
 //! Returns the rendering process id currently running on the invoking
 //! thread.
 unsigned long TRenderer::renderId() {
-  unsigned long *lData = renderIdsStorage.localData();
-  return lData ? *lData : -1;
+  return renderIdOfThread;
 }
 
 //---------------------------------------------------------
@@ -590,16 +587,16 @@ inline void TRendererImp::declareStatusEnd(int renderStatus) {
 //! Installs the specified render process on the invoking thread.
 void TRenderer::install(unsigned long renderId) {
   m_imp->addRef();
-  rendererStorage.setLocalData(new (TRendererImp *)(m_imp));
-  renderIdsStorage.setLocalData(new unsigned long(renderId));
+  rendererOfThread = m_imp;
+  renderIdOfThread = renderId;
 }
 
 //---------------------------------------------------------
 
 //! Uninstalls any rendering process active on the invoking thread.
 void TRenderer::uninstall() {
-  rendererStorage.setLocalData(0);
-  renderIdsStorage.setLocalData(0);
+  rendererOfThread = nullptr;
+  renderIdOfThread = (unsigned long)-1;
   m_imp->release();
 }
 
@@ -720,7 +717,7 @@ TRendererImp::TRendererImp(int nThreads)
   // May be adopted by other TRenderers from now on.
   addRef();
 
-  rendererStorage.setLocalData(new (TRendererImp *)(this));
+  rendererOfThread = this;
 
   unsigned int i;
   for (i = 0; i < generators.size(); ++i) {
@@ -728,25 +725,25 @@ TRendererImp::TRendererImp(int nThreads)
     if (manager) m_managers.push_back(manager);
   }
 
-  rendererStorage.setLocalData(0);
+  rendererOfThread = nullptr;
 }
 
 //---------------------------------------------------------
 
 TRendererImp::~TRendererImp() {
-  rendererStorage.setLocalData(new (TRendererImp *)(this));
+  rendererOfThread = this;
 
   int i;
   for (i = m_managers.size() - 1; i >= 0; --i)
     if (m_managers[i]->renderHasOwnership()) delete m_managers[i];
 
-  rendererStorage.setLocalData(0);
+  rendererOfThread = nullptr;
 }
 
 //---------------------------------------------------------
 
 void TRendererImp::addPort(TRenderPort *port) {
-  QWriteLocker sl(&m_portsLock);
+  std::lock_guard<std::shared_mutex> sl(m_portsLock);
 
   PortContainerIterator it = std::find(m_ports.begin(), m_ports.end(), port);
   if (it == m_ports.end()) m_ports.push_back(port);
@@ -755,7 +752,7 @@ void TRendererImp::addPort(TRenderPort *port) {
 //---------------------------------------------------------
 
 void TRendererImp::removePort(TRenderPort *port) {
-  QWriteLocker sl(&m_portsLock);
+  std::lock_guard<std::shared_mutex> sl(m_portsLock);
 
   PortContainerIterator it = std::find(m_ports.begin(), m_ports.end(), port);
   if (it != m_ports.end()) m_ports.erase(it);
@@ -764,7 +761,7 @@ void TRendererImp::removePort(TRenderPort *port) {
 //---------------------------------------------------------
 
 bool TRendererImp::hasToDie(unsigned long renderId) {
-  QMutexLocker sl(&m_renderInstancesMutex);
+  std::unique_lock<std::mutex> sl(m_renderInstancesMutex);
 
   std::map<unsigned long, RenderInstanceInfos>::iterator it =
       m_activeInstances.find(renderId);
@@ -775,7 +772,7 @@ bool TRendererImp::hasToDie(unsigned long renderId) {
 //---------------------------------------------------------
 
 int TRendererImp::getRenderStatus(unsigned long renderId) {
-  QMutexLocker sl(&m_renderInstancesMutex);
+  std::unique_lock<std::mutex> sl(m_renderInstancesMutex);
 
   std::map<unsigned long, RenderInstanceInfos>::iterator it =
       m_activeInstances.find(renderId);
@@ -786,7 +783,7 @@ int TRendererImp::getRenderStatus(unsigned long renderId) {
 //---------------------------------------------------------
 
 void TRendererImp::abortRendering(unsigned long renderId) {
-  QMutexLocker sl(&m_renderInstancesMutex);
+  std::unique_lock<std::mutex> sl(m_renderInstancesMutex);
 
   std::map<unsigned long, RenderInstanceInfos>::iterator it =
       m_activeInstances.find(renderId);
@@ -796,7 +793,7 @@ void TRendererImp::abortRendering(unsigned long renderId) {
 //---------------------------------------------------------
 
 void TRendererImp::stopRendering(bool waitForCompleteStop) {
-  QMutexLocker sl(&m_renderInstancesMutex);
+  std::unique_lock<std::mutex> sl(m_renderInstancesMutex);
 
   {
     // Tasks already stop rendering on their own when they don't find their
@@ -853,7 +850,7 @@ void TRendererImp::notifyRasterStarted(const TRenderPort::RenderData &rd) {
   // vector.
   TRendererImp::PortContainer portsCopy;
   {
-    QReadLocker sl(&m_portsLock);
+    std::shared_lock<std::shared_mutex> sl(m_portsLock);
     portsCopy = m_ports;
   }
 
@@ -867,7 +864,7 @@ void TRendererImp::notifyRasterStarted(const TRenderPort::RenderData &rd) {
 void TRendererImp::notifyRasterCompleted(const TRenderPort::RenderData &rd) {
   TRendererImp::PortContainer portsCopy;
   {
-    QReadLocker sl(&m_portsLock);
+    std::shared_lock<std::shared_mutex> sl(m_portsLock);
     portsCopy = m_ports;
   }
 
@@ -884,7 +881,7 @@ void TRendererImp::notifyRasterFailure(const TRenderPort::RenderData &rd,
                                        TException &e) {
   TRendererImp::PortContainer portsCopy;
   {
-    QReadLocker sl(&m_portsLock);
+    std::shared_lock<std::shared_mutex> sl(m_portsLock);
     portsCopy = m_ports;
   }
 
@@ -898,7 +895,7 @@ void TRendererImp::notifyRasterFailure(const TRenderPort::RenderData &rd,
 void TRendererImp::notifyRenderFinished(bool isCanceled) {
   TRendererImp::PortContainer portsCopy;
   {
-    QReadLocker sl(&m_portsLock);
+    std::shared_lock<std::shared_mutex> sl(m_portsLock);
     portsCopy = m_ports;
   }
 
@@ -997,9 +994,8 @@ void RenderTask::run() {
   }
 
   // Install the renderer in current thread
-  rendererStorage.setLocalData(
-      new (TRendererImp *)(m_rendererImp.getPointer()));
-  renderIdsStorage.setLocalData(new unsigned long(m_renderId));
+  rendererOfThread = m_rendererImp.getPointer();
+  renderIdOfThread = m_renderId;
 
   // Inform the managers of frame start
   m_rendererImp->declareFrameStart(t);
@@ -1060,8 +1056,8 @@ void RenderTask::run() {
   m_rendererImp->declareFrameEnd(t);
 
   // Uninstall the renderer from current thread
-  rendererStorage.setLocalData(0);
-  renderIdsStorage.setLocalData(0);
+  rendererOfThread = nullptr;
+  renderIdOfThread = (unsigned long)-1;
 
   for (auto fx : sortedFxs) {
     if (fx) const_cast<TFx *>(fx)->callEndRenderFrameHandler(&m_info, t);
@@ -1144,7 +1140,7 @@ void RenderTask::onFinished(TThread::RunnableP) {
   bool instanceExpires = false;
   bool isCanceled      = false;
   {
-    QMutexLocker sl(&rendererImp->m_renderInstancesMutex);
+    std::unique_lock<std::mutex> sl(rendererImp->m_renderInstancesMutex);
     std::map<unsigned long, TRendererImp::RenderInstanceInfos>::iterator it =
         rendererImp->m_activeInstances.find(m_renderId);
 
@@ -1171,15 +1167,15 @@ void RenderTask::onFinished(TThread::RunnableP) {
     // but probably there would be no real advantage in doing so...
 
     // Temporarily install the renderer in current thread
-    rendererStorage.setLocalData(new (TRendererImp *)(rendererImp));
-    renderIdsStorage.setLocalData(new unsigned long(m_renderId));
+    rendererOfThread = rendererImp;
+    renderIdOfThread = m_renderId;
 
     // Inform the resource managers
     rendererImp->declareRenderEnd(m_renderId);
 
     // Uninstall the temporary
-    rendererStorage.setLocalData(0);
-    renderIdsStorage.setLocalData(0);
+    rendererOfThread = nullptr;
+    renderIdOfThread = (unsigned long)-1;
 
     rendererImp->m_rasterPool
         .clear();  // Isn't this misplaced? Should be in the block
@@ -1187,7 +1183,7 @@ void RenderTask::onFinished(TThread::RunnableP) {
 
   // If no rendering task (of this or other render instances) is found...
   if (rendererImp->m_undoneTasks == 0) {
-    QMutexLocker sl(&rendererImp->m_renderInstancesMutex);
+    std::unique_lock<std::mutex> sl(rendererImp->m_renderInstancesMutex);
     rendererImp->quitWaitingLoops();
   }
 }
@@ -1272,13 +1268,13 @@ void TRendererImp::startRendering(
 
   struct locals {
     static inline void setStorage(TRendererImp *imp, unsigned long renderId) {
-      rendererStorage.setLocalData(new (TRendererImp *)(imp));
-      renderIdsStorage.setLocalData(new unsigned long(renderId));
+      rendererOfThread = imp;
+      renderIdOfThread = renderId;
     }
 
     static inline void clearStorage() {
-      rendererStorage.setLocalData(0);
-      renderIdsStorage.setLocalData(0);
+      rendererOfThread = nullptr;
+      renderIdOfThread = (unsigned long)-1;
     }
 
     static inline void declareStatusStart(TRendererImp *imp,
@@ -1300,7 +1296,7 @@ void TRendererImp::startRendering(
 
       ~InstanceDeclaration() {
         if (m_rollback) {
-          QMutexLocker locker(&m_imp->m_renderInstancesMutex);
+          std::unique_lock<std::mutex> locker(m_imp->m_renderInstancesMutex);
 
           m_imp->m_activeInstances.erase(m_renderId);
           if (m_imp->m_undoneTasks == 0) m_imp->quitWaitingLoops();
@@ -1358,7 +1354,7 @@ void TRendererImp::startRendering(
   // Calculate the overall render area - sum of all render ports' areas
   TRectD renderArea;
   {
-    QReadLocker sl(&m_portsLock);
+    std::shared_lock<std::shared_mutex> sl(m_portsLock);
 
     for (PortContainerIterator it = m_ports.begin(); it != m_ports.end(); ++it)
       renderArea += (*it)->getRenderArea();
@@ -1380,7 +1376,7 @@ void TRendererImp::startRendering(
   // false
   RenderInstanceInfos *renderInfos;
   {
-    QMutexLocker locker(&m_renderInstancesMutex);
+    std::unique_lock<std::mutex> locker(m_renderInstancesMutex);
     renderInfos                = &m_activeInstances[renderId];
     renderInfos->m_activeTasks = 1;
   }
@@ -1533,7 +1529,7 @@ void TRendererImp::startRendering(
     // Update the tasks counts
     m_undoneTasks += tasksVector.size();
     {
-      QMutexLocker locker(&m_renderInstancesMutex);
+      std::unique_lock<std::mutex> locker(m_renderInstancesMutex);
       renderInfos->m_activeTasks = tasksVector.size();
     }
 
