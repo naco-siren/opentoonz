@@ -514,6 +514,16 @@ TSAN_OPTIONS="halt_on_error=0 abort_on_error=0 exitcode=0 log_path=/tmp/tsan" \
     <folder>/tcomposer <scene>.tnz -o <out>.png -nthreads 8 -TOONZROOT <stuff>
 ```
 
+On macOS a ThreadSanitizer run can also hang in the sanitizer's own
+runtime: every thread waits on an `os_unfair_lock` inside `__tsan::SlotLock`
+or the internal allocator, and the runtime's background thread spins in
+`ScopedErrorReportLock::Lock()`. It was seen in 2 of 20 renders of
+`toonz_raster_basic` with `-nthreads 8` (step 10c of
+doc/nexttoonz_core_noqt.md); the same render never hangs without the
+sanitizer. Give each run a timeout (`AB_TIMEOUT` of the A/B tool), take a
+`sample <pid>` of a run that hangs, and run it again; a hang whose stacks
+are in our own locks instead is a real deadlock.
+
 ThreadSanitizer does not see the locking of Qt, which is not instrumented:
 data under a `QMutex` or handed over through `QWaitCondition` or `QThread`
 shows up as races that are probably not (section 8.19 of

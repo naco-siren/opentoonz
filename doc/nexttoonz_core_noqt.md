@@ -1381,6 +1381,31 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 - ThreadSanitizer：tcomposer 以 8 线程渲整个参考工程，"调色板的当前帧"那组报告（第 48 条）没有了，剩下的只有已知的第 38、39、42（第 10e 步）、43 条；线程测试只剩 `TStopWatch`。
 
 **结果（Linux 虚拟机，ASan、UBSan、LSan）：** 修了第 50 条、测试设了当前场景以后，549 个测试里 548 个通过（照旧只有 `golden_fx_sweep_font_a`），两个新场景的 golden 和读写测试在内；新 pli 的 Linux 校验和与 macOS 相同（已在表里）；GL 画布 32 个、无 Qt 构建 184 个通过。
+### 8.28 第 10c 步：`TRenderSettings` 的离屏表面改成不透明句柄（2026-11-20）
+
+**原来。** `TRenderSettings::m_offScreenSurface` 是 `std::shared_ptr<QOffscreenSurface>`，所以 `trasterfx.h` 带着 `<QOffscreenSurface>`。它由 `TRendererImp::startRendering`（以及样本查看器）在主线程上建，给在渲染线程上用 OpenGL 画的两个特效（`plasticDeformerFx`、`iwa_FlowPaintBrushFx`）把自己的上下文设为当前。
+
+**现在：**
+- tnzcore 的 `TOffscreenSurface`（`include/toffscreensurface.h`、`common/tcore/toffscreensurface.cpp`，不带 Qt，进了无 Qt 构建）：一个空的基类，加一个程序安装的工厂（`setFactory`、`create`；没装时 `create()` 给空）。`TRenderSettings` 改持有 `std::shared_ptr<TOffscreenSurface>`，`trasterfx.h` 不再包含 Qt 的这个头。
+- Qt 一侧放在 **tnzglview**（`common/tvrender/toffscreensurface_qt.cpp`）。按主会话给的标准：tnzglview 已经链接 Qt 的 OpenGL（`Qt5::Gui`、`Qt5::OpenGL`），现有的离屏 GL 代码（`qtofflinegl.cpp`、`tofflinegl.cpp`）就在这里；用到这个表面的两个特效所在的 toonzlib、stdfx，以及 tcomposer、tcleanup、tconverter 都已经链接它。toonzqt 不行：toonzlib 和 stdfx 不能链接 toonzqt。
+- 安装：`TGLView::install()` 顺带装上工厂，它做出一个默认格式、已 `create()` 的 `QOffscreenSurface`，与原来 `startRendering` 里的做法相同。应用、tcomposer、tcleanup、tconverter、toonzpreview 本来就在 `main()` 里调它，所以不用改任何程序。没有并进 `TGLEntries` 的那张接缝表，因为第 8b 步定过那张表是封闭的。
+- 两个特效用 `TGLView::qtSurface()`（`tglview.h`）把句柄换回 `QOffscreenSurface*`，再 `makeCurrent`；不是这个工厂做的（或者为空）时得到空，特效原来就处理"设不成当前"的情况。
+- `TRenderer` 和样本查看器改用 `TOffscreenSurface::create()`；`TRenderer` 建表面的条件不变（`plasticDeformerFx`、`iwa_FlowPaintBrushFx` 在别名里，且在主线程上）。
+
+**不在本步的。** 别的 `QOffscreenSurface`（样式管理器、`imagebuilders.cpp`、`toonzscene.cpp`、shader 特效、`qtofflinegl.cpp`）各属 toonzlib、stdfx、tnzglview，跟各自的库走（第 12、17 步和 stdfx 那一步）。
+
+**Windows。** `trasterfx.h` 不再经 `<QOffscreenSurface>` 带进 `QObject`、`QString` 等；只在 Windows 上编的代码里用 Qt 的地方，第 10b 步那次清点时都是自己包含了头文件（或经 `tconvert.h`），这次改动不影响它们。推送后的 Windows 作业确认。
+
+**新测试：**
+- 核心测试 `test_toffscreensurface.cpp`（两种构建和 iPad）：没装工厂时什么也不做；装了以后每次做一个新的；卸掉后又什么也不做。
+- GL 画布测试 `canvas_gl/test_offscreen_surface.cpp`（要有窗口系统，Linux 在 xvfb 下）：`install()` 装上 Qt 的工厂，做出的表面有效、格式是默认格式；别的种类和空句柄给空；在另一个线程上建的 OpenGL 上下文能在它上面设为当前（特效就是这样用的）。
+
+**结果（x86_64 macOS）：**
+- 35 个场景 × `-nthreads` 1 和 8：634 帧里 633 帧与第 10d' 步逐字节相同（`plastic_basic` 在内，它经这个表面渲）。不同的一帧是 `fx_sweep_rand_a` 8 线程的第 1 帧：这个场景的特效用 C 库的 `rand()`，几个线程交错取随机数，结果依线程的先后而定。同一个构建在 A/B 那次和单独连渲 8 次给出两个不同的值，前几步的构建给的又是第三个值，所以与本步无关；1 线程的帧相同。这个场景的 golden 只在 Linux 上比（`pinned`）。
+- 全部测试 581 个通过；无 Qt 构建三道检查通过，186 个测试，iPad 模拟器里 97 个（新加的 2 个在内）。
+- ThreadSanitizer：核心测试 253 个、toonzlib 测试 157 个 0 次报告；线程测试只有 `TStopWatch`；tcomposer 8 线程渲整个参考工程，报告只有已知的几组（第 38、39、42、43 条）。那次渲染里 `toonz_raster_basic` 超时：单独再渲 20 次，2 次挂住，取样看到所有线程都等在 TSan 运行时自己的锁上（`__tsan::SlotLock`、内部分配器，后台线程在 `ScopedErrorReportLock::Lock()` 里转），不在我们的锁上；不带 TSan 的构建连渲 40 次一次也没有挂。这是 macOS 上 TSan 运行时自己的死锁，`tests/README.md` 的 TSan 一节记下了怎样认出它。
+
+**结果（Linux 虚拟机，ASan、UBSan、LSan）：** `trasterfx.h` 去掉 `<QOffscreenSurface>` 以后全部目标照样编译通过；551 个测试里 550 个通过（照旧只有 `golden_fx_sweep_font_a`）；GL 画布 35 个（新的 3 个在 xvfb 下，在另一个线程上设当前也过）、无 Qt 构建 186 个通过。
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
