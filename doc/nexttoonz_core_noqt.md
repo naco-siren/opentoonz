@@ -269,7 +269,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 7（已完成，8.9 节） | 样式描述与翻译：`tcolorstyles.h` 的 `getDescription`、参数名、枚举项改成核心产生 `TTranslatableText`、界面翻译（Q2）；`TPalette` 第一页名字经窄的数据翻译服务；`tvectorimage.h` 的 `QSet` | `ttranslatabletext.cpp`；矢量图和样式的 16 个源文件从此编译时碰不到 Qt 的头，但链接要等第 8 步 | 每个注册样式的描述、参数名、枚举项在 11 种语言下经 Qt 翻译后与改动前逐字相同（导出对照）；lupdate 前后产出的 .ts 相同 |
 | 8（已完成，8.10 到 8.15 节） | 开头先清矢量图和样式里不带 GL 的 Qt（第 7 步之后剩下的）：`tpalette.cpp` 的帧号区间解析与 `QString::number(…, 'g', 17)`、`toDouble`，`tsimplecolorstyles.cpp` 的 `QDir::match`、`sourceFilters`、`QMutexLocker`，`tl2lautocloser.cpp`、`tsegmentadjuster.cpp` 的 `qDebug`；然后 tnzcore 与 colorfx 的桌面 GL 移出核心（Q1）：`tgl.cpp`、`tstencilcontrol`、`tgldisplaylistsmanager`、`tofflinegl`/`qtofflinegl`、`tglcanvasbridge`、`tglregions` 的 GL 画法、`drawutil` 的 `drawStrokeCenterline`、样式的 GL 入口层，放进界面一侧的新库 `tnzglview`（toonzlib、tnzext、tnzstdfx、toonzqt、tnztools、toonz 和要画 GL 的几个程序链接它，也由它链接 `tnzglcanvas`；8c 的做成的样子有列表）；离线的 GL 退路改成 `tnzglview` 注册的栅格化后端 | tnzcore 的矢量与样式部分；colorfx 全部；tnzcore 不再链接 GL；核心单测加进 iPad 模拟器（`run_ios_noqt.sh`）；矢量图和样式（第 7 步留下的 16 个源文件和 `tpalette`、`tsimplecolorstyles`） | 默认 Skia 路径逐字节相同；GL 退路单线程逐字节相同（tcomposer 链接 `tnzglview`）；viewer 的绘制只能人工验收；`.tpl` 里的数字与 Qt 逐字节相同（大量随机 double 和边界值的差分测试），帧号区间解析与旧代码差分对照，`QDir::match` 的通配规则照 Qt 5.15 对照 |
 | 9 | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
-| 10 | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion；`tcacheresourcepool` 的 QSettings、QDir；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：**第 41 条（动画调色板的当前帧，高优先级：迄今最可能影响用户输出的老问题，先做）**、第 39 条（`TStageObject` 的位置缓存）、第 42 条里 stdfx 的 bokeh（多半是误报，换掉 `QThread`、`QWaitCondition` 以后复核；第 40 条和 `ParticlesManager` 已在第 9 步复核为误报） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
+| 10 | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion；`tcacheresourcepool` 的 QSettings、QDir；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条里 stdfx 的 bokeh（多半是误报，换掉 `QThread`、`QWaitCondition` 以后复核；第 40 条和 `ParticlesManager` 已在第 9 步复核为误报） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11 | 引擎 API 第一版（第 9 节），tcomposer 改用它 | | tcomposer 的全部 golden 与改动前逐字节相同 |
 | 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
@@ -1263,6 +1263,39 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 修法要不要做、输出变化接不接受，等所有者定（Q10-A）；定了以后，这三个场景连同修好以后的 golden 一起进参考工程（`Fixtures-Update:`）。
 
+### 8.24 第 10a 步：修第 41 条（2026-11-20）
+
+所有者同意修法改变输出（Q10-A，见第 10 节的决定）。分支 `wip/phase2-step10`，从合并了第 9 步的 `nexttoonz/phase0`（`5c4af7bb4`）切出。
+
+**修法**（`toonzlib/tcolumnfx.cpp`）。切帧集中到一个作用域对象 `PaletteFrameScope`：
+- 调色板有动画时先上锁，在锁里记下原来的帧、切到要渲的帧；出作用域时切回原来的帧、放锁。第 (1) 处因此修了：原来的帧不会再读到别的线程临时切过去的帧。
+- 用它的地方有四处：矢量关卡的绘制、`applyTzpFxs`、最后把颜色表栅格转成彩色栅格的那一步，以及抗锯齿柔化之前的那次转换。最后这处以前根本不切帧，就是第 (2) 处。
+- fx 在锁里抛异常时，以前锁一直不放；现在出作用域就放。
+- 上不上锁按每次用到的调色板当场判断（`isAnimated()`），不再看 fx 对象上的成员 `m_isCachable`。那个成员几个线程同时写，改成了原子量，只供 `isCachable()` 读（树里没有调用它的地方）。
+
+**参考工程。** 8.23 节的三个场景进了参考工程：`animated_palette_tlv_aa`、`animated_palette_tlv`、`animated_palette_pli`，各 8 帧。生成器补丁原样转正；只加了这三个场景自己的文件，别的场景照规矩没动。
+
+**golden 的出处**（`doc/nexttoonz_cli_ci.md` 5.4 节）：
+- 三个场景的基线是本机（x86_64 macOS，Skia 的 skia-pack `m144`）用修后代码 `c417016d4` 渲的，每个场景目录里有 `BASELINE.json`，写了来源、提交、构建选项、确定性级别（`exact`）、理由和批准。
+- 对照图在 `doc/review/phase2/step10a/`：修前单线程（8 帧都是红色）、修前 8 线程的一次（8 帧都是蓝色）、修后三个场景。
+- 交叉验证：推送后看 Linux（gcc、clang）和 macOS arm64 作业的 golden 在容差内通过。按平台的哈希清单（`hashes.<平台>.json`）要等 5.4 节的工具（G3），这次没写。
+
+**矢量测试的校验和表。** `test_vector_noqt.cpp` 读参考工程里每个 pli，新关卡要在每张表里有它的项：
+- macOS x86_64：全部 10 项，本机打印。
+- Linux：全部 10 项，虚拟机里的 Qt 构建打印。
+- macOS arm64：这个关卡在 Linux 与 x86_64 上全部 10 项都相同（以前的关卡画面多半不同），所以 arm64 也先填 x86_64 的值，由推送后的 arm64 作业确认；不同的话那个测试会失败并打出实际值，再照第 8d 步的做法从产物里取。
+- 读到的关卡数从 15 改成 16（无 Qt 构建从 14 改成 15）。
+
+**结果（x86_64 macOS）：**
+- 31 个场景 × `-nthreads` 1 和 8，与第 9 步末端（`716ebcb57` 的快照，同一天渲）比：原有的 554 帧逐字节相同。新场景的 48 帧里，不同的只有 `animated_palette_tlv_aa` 的第 2 到 8 帧（两种线程数各 7 帧），正是以前错的那些帧。
+- 新场景：修后每个场景 1 线程和 8 线程各 5 次，8 线程再 20 次，每帧中心的颜色都等于该帧的关键帧颜色，每个场景的 30 次运行逐字节相同。
+- 全部测试 567 个通过（新场景的 3 个 golden 在内）；无 Qt 构建三道检查通过，184 个测试，iPad 模拟器里 95 个。
+- ThreadSanitizer：Qt 构建的核心测试 251 个、线程测试 6 个、toonzlib 测试 153 个都是 0 次报告；tcomposer 以 8 线程把三个新场景各渲 3 次，报告只有老的 `TStopWatch`（第 38 条）和特效缓存的 `ResourceBuilder`（第 40 条，已复核为误报），调色板和 `tcolumnfx.cpp` 里一次也没有。
+
+**Linux 虚拟机里查出的泄漏（已知问题第 46 条）。** 第一次在虚拟机里跑，凡是读 `animated_palette_pli` 的测试（矢量测试 3 个、场景读取与往返各 1 个、它的 golden）都因 LeakSanitizer 失败：pli 关卡的调色板有样式关键帧时，读的时候每个关键帧读出一个样式、把值拷进调色板的样式，读出来的那个从不释放（`image/pli/tiio_pli.cpp` 的 `readPalette`）。参考工程以前没有带动画调色板的矢量关卡，所以一直没被发现。修法是拷完就释放（与 `TPalette::setStyle` 接管新样式的做法一致），不改变任何输出，单独一个提交。
+
+**结果（Linux 虚拟机，ASan、UBSan、LSan）：** 全部目标编译通过；540 个测试里 539 个通过（照旧只有 `golden_fx_sweep_font_a`），新场景的 3 个 golden 在内；GL 画布 32 个、无 Qt 构建 184 个通过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -1481,6 +1514,8 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 - Q10-C 取 (a)：`QRegion` 换成一个最小的矩形并集区域类，带与 `QRegion` 的差分测试。
 
 Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一步也会）由所有者本人定。在他答复之前，10a 只做可复现的场景，即证明问题存在，不改输出。
+
+**所有者的决定（2026-11-20）：Q10-A 同意，第 41 条的修法可以改变输出。** 原话"里程碑+同意 10a"（同时决定第 9 步作为里程碑合并推送）。输出变化的范围是动画调色板配抗锯齿柔化大于 0 的 Toonz 栅格关卡，写进了发布说明；修法和验证见 8.24 节。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
