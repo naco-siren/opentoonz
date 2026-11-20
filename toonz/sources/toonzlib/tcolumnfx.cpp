@@ -186,25 +186,41 @@ std::string getAlias(TXsheet *xsh, double frame, const TRenderSettings &info) {
 //-------------------------------------------------------------------
 
 //! Puts a palette on a frame for the lifetime of the object, and back on the
-//! frame it was on. Render threads share a level's palette: when it is
-//! animated, the palette's lock is held throughout, and the frame to go back
-//! to is read inside it, so that a concurrent render of another frame cannot
-//! leave the palette on its own frame (known issue 41).
+//! frame it was on. Render threads share a level's palette, so the switch
+//! happens under the palette's lock, and the frame to go back to is read
+//! inside it: a concurrent render of another frame cannot leave the palette
+//! on its own frame (known issue 41).
+//!
+//! What the frame is needed for decides when to switch (known issue 48):
+//! - Colours: only an animated palette's colours depend on the frame; a
+//!   palette without animation is left alone (no lock, no switch).
+//! - StyleFxs: a conversion that applies the palette's raster style fxs
+//!   (TRop::convert with applyFx) also hands them the palette's current frame
+//!   (computePaletteFx; e.g. a texture style whose texture is an image
+//!   sequence picks its frame from it), so every palette is switched, under
+//!   the lock.
+//! Nothing else in a render reads the palette's frame (doc/
+//! nexttoonz_core_noqt.md, 8.27).
 class PaletteFrameScope {
   TPalette *m_palette;
-  bool m_locked;
+  bool m_switched;
   int m_prevFrame;
 
 public:
-  PaletteFrameScope(TPalette *palette, int frame)
-      : m_palette(palette), m_locked(palette->isAnimated()) {
-    if (m_locked) m_palette->mutex()->lock();
+  enum Use { Colours, StyleFxs };
+
+  PaletteFrameScope(TPalette *palette, int frame, Use use)
+      : m_palette(palette)
+      , m_switched(use == StyleFxs || palette->isAnimated()) {
+    if (!m_switched) return;
+    m_palette->mutex()->lock();
     m_prevFrame = m_palette->getFrame();
     m_palette->setFrame(frame);
   }
   ~PaletteFrameScope() {
+    if (!m_switched) return;
     m_palette->setFrame(m_prevFrame);
-    if (m_locked) m_palette->mutex()->unlock();
+    m_palette->mutex()->unlock();
   }
 
   PaletteFrameScope(const PaletteFrameScope &)            = delete;
@@ -1093,7 +1109,8 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
       bool rasterized;
       {
         // An animated palette stays locked on this frame while drawing.
-        PaletteFrameScope paletteFrame(vpalette, (int)frame);
+        PaletteFrameScope paletteFrame(vpalette, (int)frame,
+                                       PaletteFrameScope::Colours);
 
         // On the CPU, if that is what renders are to use and every style of
         // the image can be drawn that way; otherwise, as before, through an
@@ -1227,7 +1244,8 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
           {
             // on this frame's colours, not those of whatever frame the
             // shared palette is on (known issue 41)
-            PaletteFrameScope paletteFrame(ti->getPalette(), (int)frame);
+            PaletteFrameScope paletteFrame(ti->getPalette(), (int)frame,
+                                           PaletteFrameScope::StyleFxs);
             TRop::convert(convRas, ras, ti->getPalette(), TRect(), false, true);
           }
           ras = convRas;
@@ -1286,7 +1304,8 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
 
         TTile auxtile(TRaster32P(inTile.getRaster()->getSize()), inTile.m_pos);
         {
-          PaletteFrameScope paletteFrame(palette, (int)frame);
+          PaletteFrameScope paletteFrame(palette, (int)frame,
+                                         PaletteFrameScope::StyleFxs);
           TRop::convert(auxtile, inTile, palette, false, true);
         }
 
@@ -1307,7 +1326,8 @@ TImageP TLevelColumnFx::applyTzpFxs(TToonzImageP &ti, double frame,
   TPaletteP palette(ti->getPalette());
   m_isCachable.store(!palette->isAnimated(), std::memory_order_relaxed);
 
-  PaletteFrameScope paletteFrame(palette.getPointer(), (int)frame);
+  PaletteFrameScope paletteFrame(palette.getPointer(), (int)frame,
+                                 PaletteFrameScope::Colours);
   return applyCmappedFx(ti, info.m_data, (int)frame, scale);
 }
 
@@ -1375,6 +1395,9 @@ void TLevelColumnFx::applyTzpFxsOnVector(const TVectorImageP &vi, TTile &tile,
       TRaster32P tempRas(groupTiRas->getSize());
       groupRi = TRasterImageP(tempRas);
 
+      // on this frame's colours (known issue 49)
+      PaletteFrameScope paletteFrame(groupTi->getPalette(), (int)frame,
+                                     PaletteFrameScope::Colours);
       TRop::convert(tempRas, groupTiRas, groupTi->getPalette());
     }
 
