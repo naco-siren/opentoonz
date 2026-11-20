@@ -16,7 +16,6 @@
 #include "iwa_bokeh_util.h"
 
 #include <array>
-#include <QThread>
 
 const int LAYER_NUM = 5;
 

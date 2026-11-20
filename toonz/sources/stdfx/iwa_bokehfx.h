@@ -18,7 +18,6 @@ distributed with a 3-clause BSD-style license.
 #include "traster.h"
 
 #include <QList>
-#include <QThread>
 
 #include "iwa_bokeh_util.h"
 

@@ -2,7 +2,6 @@
 
 #include "trenderer.h"
 
-#include <QMutexLocker>
 
 #include "particlesmanager.h"
 
@@ -51,13 +50,14 @@ ParticlesManager::FrameData::FrameData(FxData *fxData)
     , m_frame((std::numeric_limits<int>::min)())
     , m_calculated(false)
     , m_maxTrail(-1)
-    , m_totalParticles(0) {
-  m_fxData->addRef();
-}
+    , m_totalParticles(0) {}
 
 //-------------------------------------------------------------------------
 
-ParticlesManager::FrameData::~FrameData() { m_fxData->release(); }
+// The fx data owns its frame data since step 10e (no reference back: the
+// thread-local storage, which kept frame data until its thread ended, held
+// one).
+ParticlesManager::FrameData::~FrameData() {}
 
 //-------------------------------------------------------------------------
 
@@ -115,7 +115,7 @@ void ParticlesManager::onRenderStatusStart(int renderStatus) {
 //-------------------------------------------------------------------------
 
 ParticlesManager::FrameData *ParticlesManager::data(unsigned long fxId) {
-  QMutexLocker locker(&m_mutex);
+  std::lock_guard<std::mutex> locker(m_mutex);
 
   std::map<unsigned long, FxData *>::iterator it = m_fxs.find(fxId);
   if (it == m_fxs.end()) {
@@ -124,11 +124,8 @@ ParticlesManager::FrameData *ParticlesManager::data(unsigned long fxId) {
   }
 
   FxData *fxData = it->second;
-  FrameData *d   = fxData->m_frames.localData();
-  if (!d) {
-    d = new FrameData(fxData);
-    fxData->m_frames.setLocalData(d);
-  }
+  std::unique_ptr<FrameData> &d = fxData->m_frames[std::this_thread::get_id()];
+  if (!d) d.reset(new FrameData(fxData));
 
-  return d;
+  return d.get();
 }

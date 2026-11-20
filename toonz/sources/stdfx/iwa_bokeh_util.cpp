@@ -6,14 +6,17 @@
 
 #include <array>
 
-#include <QMutex>
 #include <QSet>
 #include <QMap>
-#include <QReadWriteLock>
+
+#include <chrono>
+#include <mutex>
+#include <shared_mutex>
 
 namespace {
-QReadWriteLock lock;
-QMutex mutex;
+// the output tile against the channel workers (step 10e: from Qt to std)
+std::shared_mutex lock;
+std::mutex mutex;
 
 // modify fft coordinate to normal
 inline int getCoord(int index, int lx, int ly) {
@@ -73,10 +76,8 @@ BokehUtils::MyThread::MyThread(Channel channel, TRasterP layerTileRas,
     , m_kissfft_comp_iris(kissfft_comp_iris)
     , m_layerGamma(layerGamma)
     , m_masterGamma(masterGamma)
-    , m_finished(false)
     , m_kissfft_comp_in(0)
-    , m_kissfft_comp_out(0)
-    , m_isTerminated(false) {
+    , m_kissfft_comp_out(0) {
   if (m_masterGamma == 0.0) m_masterGamma = m_layerGamma;
 }
 
@@ -198,7 +199,7 @@ void BokehUtils::MyThread::run() {
   // Convert the RGB values to the exposure, then multiply it by the alpha
   // channel value
   {
-    lock.lockForRead();
+    lock.lock_shared();
     if (ras32)
       setLayerRaster<TRaster32P, TPixel32>(ras32, m_kissfft_comp_in, dim);
     else if (ras64)
@@ -206,11 +207,11 @@ void BokehUtils::MyThread::run() {
     else if (rasF)
       setLayerRaster<TRasterFP, TPixelF>(rasF, m_kissfft_comp_in, dim);
     else {
-      lock.unlock();
+      lock.unlock_shared();
       return;
     }
 
-    lock.unlock();
+    lock.unlock_shared();
   }
 
   if (checkTerminationAndCleanupThread()) return;
@@ -250,7 +251,7 @@ void BokehUtils::MyThread::run() {
   if (checkTerminationAndCleanupThread()) return;
 
   {
-    QMutexLocker locker(&mutex);
+    std::lock_guard<std::mutex> locker(mutex);
 
     double* alp_p  = m_alpha_bokeh;
     double4* res_p = m_result;
@@ -333,9 +334,7 @@ BokehUtils::BokehRefThread::BokehRefThread(
     , m_result_buff(result_buff)
     , m_kissfft_plan_fwd(kissfft_plan_fwd)
     , m_kissfft_plan_bkwd(kissfft_plan_bkwd)
-    , m_dim(dim)
-    , m_finished(false)
-    , m_isTerminated(false) {}
+    , m_dim(dim) {}
 
 //------------------------------------
 
@@ -1153,7 +1152,7 @@ void BokehUtils::compositLayerAsIs(TTile& layerTile, double4* result,
   TRaster32P ras32 = (TRaster32P)layerTile.getRaster();
   TRaster64P ras64 = (TRaster64P)layerTile.getRaster();
   TRasterFP rasF   = (TRasterFP)layerTile.getRaster();
-  lock.lockForRead();
+  lock.lock_shared();
   if (ras32)
     BokehUtils::setSourceRaster<TRaster32P, TPixel32>(ras32, layer_buff,
                                                       dimOut);
@@ -1162,7 +1161,7 @@ void BokehUtils::compositLayerAsIs(TTile& layerTile, double4* result,
                                                       dimOut);
   else if (rasF)
     BokehUtils::setSourceRaster<TRasterFP, TPixelF>(rasF, layer_buff, dimOut);
-  lock.unlock();
+  lock.unlock_shared();
 
   double4* lay_p = layer_buff;
   double4* res_p = result;
@@ -1604,7 +1603,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
           threadR.start();
         break;
       }
-      QThread::msleep(500);
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
       waitCount++;
     }
 
@@ -1626,7 +1625,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
           threadG.start();
         break;
       }
-      QThread::msleep(500);
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
       waitCount++;
     }
 
@@ -1649,7 +1648,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
           threadB.start();
         break;
       }
-      QThread::msleep(500);
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
       waitCount++;
     }
 
@@ -1679,7 +1678,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
       }
       if (threadR.isFinished() && threadG.isFinished() && threadB.isFinished())
         break;
-      QThread::msleep(50);
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
       waitCount++;
     }
   }
@@ -1703,7 +1702,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
   int2 outMargin = {(dimOut.lx - tile.getRaster()->getSize().lx) / 2,
                     (dimOut.ly - tile.getRaster()->getSize().ly) / 2};
 
-  lock.lockForWrite();
+  lock.lock();
   if (outRas32)
     BokehUtils::setOutputRaster<TRaster32P, TPixel32>(result, outRas32, dimOut,
                                                       outMargin);
@@ -1732,7 +1731,7 @@ void Iwa_BokehCommonFx::doBokehRef(
   TRaster32P ras32 = (TRaster32P)layer.sourceTile->getRaster();
   TRaster64P ras64 = (TRaster64P)layer.sourceTile->getRaster();
   TRasterFP rasF   = (TRasterFP)layer.sourceTile->getRaster();
-  lock.lockForRead();
+  lock.lock_shared();
   if (ras32)
     BokehUtils::setSourceRaster<TRaster32P, TPixel32>(ras32, source_buff,
                                                       dimOut);
@@ -1741,7 +1740,7 @@ void Iwa_BokehCommonFx::doBokehRef(
                                                       dimOut);
   else if (rasF)
     BokehUtils::setSourceRaster<TRasterFP, TPixelF>(rasF, source_buff, dimOut);
-  lock.unlock();
+  lock.unlock_shared();
 
   // create the index map, which indicates which layer each pixel belongs to
   // make two separations and interporate the results in order to avoid
@@ -1993,7 +1992,7 @@ void Iwa_BokehCommonFx::doBokehRef(
           if (threadR.isFinished() && threadG.isFinished() &&
               threadB.isFinished())
             break;
-          QThread::msleep(50);
+          std::this_thread::sleep_for(std::chrono::milliseconds(50));
           waitCount++;
         }
       }

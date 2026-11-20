@@ -12,7 +12,6 @@ Implementation of "Coherent Line Drawing" by H.Kang et al, Proc. NPAR 2007.
 #include "stdfx.h"
 #include "tfxparam.h"
 
-#include <QThread>
 
 struct double2 {
   double x, y;
@@ -37,7 +36,7 @@ struct int2 {
   }
 };
 
-class SobelFilterWorker : public QThread {
+class SobelFilterWorker {  // a QThread until step 10e
   double* m_source_buf;
   double2* m_flow_buf;
   double* m_grad_mag_buf;
@@ -66,7 +65,7 @@ public:
   bool hasEmptyVector() { return m_hasEmptyVector; }
 };
 
-class TangentFlowWorker : public QThread {
+class TangentFlowWorker {  // a QThread until step 10e
   double2* m_flow_cur_buf;
   double2* m_flow_new_buf;
   double* m_grad_mag_buf;

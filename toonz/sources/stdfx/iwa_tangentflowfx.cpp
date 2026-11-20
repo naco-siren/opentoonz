@@ -1,6 +1,8 @@
 ﻿#include "iwa_tangentflowfx.h"
 
-#include <QThreadPool>
+#include <memory>
+#include <thread>
+#include <vector>
 
 namespace {
 inline double dotProduct(const double2 v1, const double2 v2) {
@@ -159,10 +161,14 @@ void Iwa_TangentFlowFx::computeInitialFlow(double* source_buf,
   offset_buf_ras->lock();
   offset_buf = (int2*)offset_buf_ras->getRawData();
 
-  int activeThreadCount = QThreadPool::globalInstance()->activeThreadCount();
-  // use half of the available threads
-  int threadAmount = std::max(1, activeThreadCount / 2);
-  QList<SobelFilterWorker*> threadList;
+  // One worker, as before step 10e of doc/nexttoonz_core_noqt.md: the count
+  // was half of QThreadPool::globalInstance()->activeThreadCount(), the
+  // threads *busy* in Qt's global pool, which renders do not use, so it was
+  // always one (known issue 52). The workers own disjoint rows, so their
+  // number does not change the result.
+  int threadAmount = 1;
+  std::vector<std::unique_ptr<SobelFilterWorker>> workers;
+  std::vector<std::thread> threads;
 
   int tmpStart = 0;
   for (int t = 0; t < threadAmount; t++) {
@@ -172,17 +178,16 @@ void Iwa_TangentFlowFx::computeInitialFlow(double* source_buf,
     SobelFilterWorker* worker =
         new SobelFilterWorker(source_buf, flow_buf, grad_mag_buf, offset_buf,
                               mag_threshold, dim, tmpStart, tmpEnd);
-    worker->start();
-    threadList.append(worker);
+    workers.emplace_back(worker);
+    threads.emplace_back([worker] { worker->run(); });
     tmpStart = tmpEnd;
   }
 
   bool hasEmptyVector = false;
-  for (auto worker : threadList) {
-    worker->wait();
+  for (std::thread& thread : threads) thread.join();
+  for (auto& worker : workers)
     hasEmptyVector = hasEmptyVector | worker->hasEmptyVector();
-    delete worker;
-  }
+  workers.clear();
 
   // return if there is no empty region
   if (!hasEmptyVector) {
@@ -413,13 +418,17 @@ void Iwa_TangentFlowFx::doCompute(TTile& tile, double frame,
 
   source_buf_ras->unlock();
 
-  int activeThreadCount = QThreadPool::globalInstance()->activeThreadCount();
-  // use half of the available threads
-  int threadAmount = std::max(1, activeThreadCount / 2);
+  // One worker, as before step 10e of doc/nexttoonz_core_noqt.md: the count
+  // was half of QThreadPool::globalInstance()->activeThreadCount(), the
+  // threads *busy* in Qt's global pool, which renders do not use, so it was
+  // always one (known issue 52). The workers own disjoint rows, so their
+  // number does not change the result.
+  int threadAmount = 1;
 
   // start iteration
   for (int i = 0; i < iterationCount; i++) {
-    QList<QThread*> threadList;
+    std::vector<std::unique_ptr<TangentFlowWorker>> workers;
+    std::vector<std::thread> threads;
     int tmpStart = 0;
     for (int t = 0; t < threadAmount; t++) {
       int tmpEnd =
@@ -428,15 +437,13 @@ void Iwa_TangentFlowFx::doCompute(TTile& tile, double frame,
       TangentFlowWorker* worker =
           new TangentFlowWorker(flow_cur_buf, flow_new_buf, grad_mag_buf, dim,
                                 kernelRadius, tmpStart, tmpEnd);
-      worker->start();
-      threadList.append(worker);
+      workers.emplace_back(worker);
+      threads.emplace_back([worker] { worker->run(); });
       tmpStart = tmpEnd;
     }
 
-    for (auto worker : threadList) {
-      worker->wait();
-      delete worker;
-    }
+    for (std::thread& thread : threads) thread.join();
+    workers.clear();
 
     // swap buffer pointers
     double2* tmp = flow_cur_buf;

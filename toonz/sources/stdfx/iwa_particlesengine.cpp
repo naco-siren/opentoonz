@@ -25,14 +25,10 @@
 
 #include "trenderer.h"
 
-#include <QMutex>
-#include <QMutexLocker>
 
 #include <sstream>
 
 namespace {
-QMutex mutex;
-
 void printTime(TStopWatch &sw, std::string name) {
   std::stringstream ss;
   ss << name << " : ";

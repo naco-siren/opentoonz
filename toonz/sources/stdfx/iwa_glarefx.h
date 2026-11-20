@@ -13,7 +13,6 @@ Iwa_GlareFx
 #include "tparamset.h"
 
 #include <QList>
-#include <QThread>
 
 #include "kiss_fftnd.h"
 

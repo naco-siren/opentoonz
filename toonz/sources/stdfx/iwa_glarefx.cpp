@@ -16,8 +16,6 @@
 
 #include <QPair>
 #include <QVector>
-#include <QReadWriteLock>
-#include <QMutexLocker>
 #include <QMap>
 #include <QImage>
 #include <QPainter>

@@ -6,7 +6,6 @@
 #include "stdfx.h"
 #include "tfxparam.h"
 
-#include <QThread>
 
 struct double2 {
   double x = 0., y = 0.;
@@ -18,7 +17,7 @@ struct double4 {
 
 enum FILTER_TYPE { Linear = 0, Gaussian, Flat };
 
-class FlowBlurWorker : public QThread {
+class FlowBlurWorker {  // a QThread until step 10e
   double4 *m_source_buf;
   double2 *m_flow_buf;
   double4 *m_out_buf;
