@@ -1413,7 +1413,7 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 **改了什么**（只在 stdfx）：
 - **粒子**（`ParticlesManager`、`Iwa_ParticlesManager`）：每个特效每个渲染线程一份的帧数据原来放在 `QThreadStorage` 里，帧数据还持有特效数据的引用，所以活到线程结束。现在特效数据持有一张"线程 id → 帧数据"的表，由管理器原有的锁（`std::mutex`）保护（`std::map` 的节点不动，每个线程只用自己那一项）；帧数据不再反向引用，渲染结束时随特效数据一起释放。`Iwa_ParticlesManager::isCached()` 原来不加锁读特效表，而别的渲染线程可能正在 `data()` 里往里插，现在也加锁。粒子引擎里一个没人用的 `QMutex` 删了。
 - **bokeh**：三种 bokeh 特效的通道工作线程（`BokehUtils::MyThread`、`BokehRefThread`）原来是 `QThread`，用 `volatile bool` 把"做完了"交给轮询的调用方。现在它们继承一个基于 `std::thread` 的小类 `ChannelThread`：完成和终止两个标志是 `std::atomic`，完成标志在结果写好以后才置，所以调用方看到它时结果一定可见；启动过的线程在析构前 join。轮询的逻辑（等待、超时、取消）一行没改，`QThread::msleep` 换成 `std::this_thread::sleep_for`。输出锁换成 `std::shared_mutex`（工作线程读、调用方写，与原来相同），结果锁换成 `std::mutex`。各 bokeh 文件自己的锁原来只加读锁或者根本没用，照原样换成 `std::shared_mutex` 或删掉；没人用的 `fx_mutex` 都删了。glare 只是包含了 Qt 的头。
-- **flow blur、tangent flow**：工作类不再继承 `QThread`，跑在 `std::thread` 上。个数原来是 `QThreadPool::globalInstance()->activeThreadCount()` 的一半，那是 Qt 全局池里正在忙的线程数，渲染从不用这个池，所以一直是 1；现在照旧是 1（已知问题第 52 条，要不要按 CPU 数等决定）。各工作线程管不相交的行，个数不影响结果。
+- **flow blur、tangent flow**：工作类不再继承 `QThread`，跑在 `std::thread` 上。个数原来是 `QThreadPool::globalInstance()->activeThreadCount()` 的一半，那是 Qt 全局池里正在忙的线程数，渲染从不用这个池，所以一直是 1；现在照旧是 1（已知问题第 52 条）。**决定（2026-11-20，所有者委托主会话拍板）：保留 1。** 原意多半是 `maxThreadCount()/2`，但渲染外层已经并行，改了只会超订；若将来做性能线（`doc/nexttoonz_cli_ci.md` 的 G2）再评估。各工作线程管不相交的行，个数不影响结果。
 
 **留在 Qt 上的**：GLSL shader 特效（`shaderfx.cpp` 的 `QMutex`、`shadingcontext.cpp` 里把 `QOpenGLContext` 移到当前线程），跟着它们的 OpenGL 走。
 
