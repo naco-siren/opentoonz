@@ -7,8 +7,11 @@
 
 add_executable(nexttoonz_thread_tests
     thread_test_main.cpp
-    test_qtrunnable.cpp
+    # gtest runs the suites in this order when the whole binary runs in one
+    # process (as under ThreadSanitizer): test_qtrunnable.cpp ends with the
+    # shutdown of the thread pool, for the whole process, so it stays last
     test_trenderer.cpp
+    test_qtrunnable.cpp
 )
 # test_qtrunnable.cpp declares a Q_OBJECT class and includes its moc output
 set_target_properties(nexttoonz_thread_tests PROPERTIES AUTOMOC ON)
