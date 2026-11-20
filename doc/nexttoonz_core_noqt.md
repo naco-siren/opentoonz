@@ -1401,7 +1401,7 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 - GL 画布测试 `canvas_gl/test_offscreen_surface.cpp`（要有窗口系统，Linux 在 xvfb 下）：`install()` 装上 Qt 的工厂，做出的表面有效、格式是默认格式；别的种类和空句柄给空；在另一个线程上建的 OpenGL 上下文能在它上面设为当前（特效就是这样用的）。
 
 **结果（x86_64 macOS）：**
-- 35 个场景 × `-nthreads` 1 和 8：634 帧里 633 帧与第 10d' 步逐字节相同（`plastic_basic` 在内，它经这个表面渲）。不同的一帧是 `fx_sweep_rand_a` 8 线程的第 1 帧：这个场景的特效用 C 库的 `rand()`，几个线程交错取随机数，结果依线程的先后而定。同一个构建在 A/B 那次和单独连渲 8 次给出两个不同的值，前几步的构建给的又是第三个值，所以与本步无关；1 线程的帧相同。这个场景的 golden 只在 Linux 上比（`pinned`）。
+- 35 个场景 × `-nthreads` 1 和 8：634 帧里 633 帧与第 10d' 步逐字节相同（`plastic_basic` 在内，它经这个表面渲）。不同的一帧是 `fx_sweep_rand_a` 8 线程的第 1 帧：这个场景的特效用 C 库的 `rand()`，几个线程交错取随机数，结果依线程的先后而定。同一个构建在 A/B 那次和单独连渲 8 次给出两个不同的值，前几步的构建给的又是第三个值，所以与本步无关；1 线程的帧相同。这个场景的 golden 只在 Linux 上比（`pinned`）。 **已知差异的候选**：同机 A/B 里，`fx_sweep_rand_a` 以 8 线程渲染的帧随运行变化（`rand()` 是整个进程共用的序列，几个线程交错取）；这是 `tests/known_differences.yaml` 的一个候选条目（同机、多线程、只限 `fx_sweep_rand_*`），由维护登记表的 CLI 会话决定收不收。
 - 全部测试 581 个通过；无 Qt 构建三道检查通过，186 个测试，iPad 模拟器里 97 个（新加的 2 个在内）。
 - ThreadSanitizer：核心测试 253 个、toonzlib 测试 157 个 0 次报告；线程测试只有 `TStopWatch`；tcomposer 8 线程渲整个参考工程，报告只有已知的几组（第 38、39、42、43 条）。那次渲染里 `toonz_raster_basic` 超时：单独再渲 20 次，2 次挂住，取样看到所有线程都等在 TSan 运行时自己的锁上（`__tsan::SlotLock`、内部分配器，后台线程在 `ScopedErrorReportLock::Lock()` 里转），不在我们的锁上；不带 TSan 的构建连渲 40 次一次也没有挂。这是 macOS 上 TSan 运行时自己的死锁，`tests/README.md` 的 TSan 一节记下了怎样认出它。
 
