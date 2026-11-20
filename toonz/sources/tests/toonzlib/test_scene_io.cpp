@@ -36,6 +36,7 @@
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectid.h"
 #include "toonz/tstageobjecttree.h"
+#include "toonz/imagestyles.h"
 
 #include <QDir>
 #include <QStringList>
@@ -55,7 +56,12 @@ const int kFrames = 8;
 
 std::unique_ptr<ToonzScene> loadScene(const TFilePath &path) {
   std::unique_ptr<ToonzScene> scene(new ToonzScene());
+  // A texture style with a project texture (texture_sequence_tlv) decodes
+  // its path against the current scene while its palette loads; tcomposer
+  // and the application set it the same way.
+  TImageStyle::setCurrentScene(scene.get());
   scene->load(path);
+  TImageStyle::setCurrentScene(nullptr);
   return scene;
 }
 
