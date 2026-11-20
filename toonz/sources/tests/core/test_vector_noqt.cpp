@@ -378,11 +378,11 @@ TEST_F(VectorWithoutQt, PliFilesAreReadTheSame) {
     expectHash("pli/" + name, h.h);
     ++read;
   }
-  // the reference project's 15, and all but vec_styles.pli without Qt
+  // the reference project's 16, and all but vec_styles.pli without Qt
 #ifdef QT_CORE_LIB
-  EXPECT_EQ(read, 15);
+  EXPECT_EQ(read, 16);
 #else
-  EXPECT_EQ(read, 14);
+  EXPECT_EQ(read, 15);
 #endif
 }
 

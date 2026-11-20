@@ -2178,6 +2178,75 @@ void drawCmappedCard(TVectorImageP vi, TPalette *plt, int f, TPointD centre,
                          0.0, st.inkRed));
 }
 
+// Known issue 41 (step 10a of doc/nexttoonz_core_noqt.md): a style whose
+// colour is keyed on every frame (an animated palette), filling the same
+// shape on every frame, so that each rendered frame must show its own
+// keyframe's colour. Three levels: Toonz raster with the level's antialias
+// softness, Toonz raster without it, vector.
+const TPixel32 kAnimatedColors[kFrames] = {
+    TPixel32(230, 30, 30, 255),  TPixel32(30, 200, 30, 255),
+    TPixel32(30, 60, 230, 255),  TPixel32(230, 200, 20, 255),
+    TPixel32(200, 30, 200, 255), TPixel32(20, 200, 200, 255),
+    TPixel32(240, 120, 20, 255), TPixel32(120, 120, 120, 255)};
+
+int addAnimatedStyle(TPalette *plt) {
+  int style = addSolidStyle(plt, kAnimatedColors[0]);
+  for (int f = 0; f < kFrames; ++f) {
+    plt->getStyle(style)->setMainColor(kAnimatedColors[f]);
+    plt->setKeyframe(style, f);
+  }
+  plt->setFrame(0);
+  return style;
+}
+
+void sceneAnimatedPaletteToonzRaster(const TFilePath &projectFolder,
+                                     const std::string &name, int softness) {
+  SceneBuild b        = newScene(name);
+  TXshSimpleLevel *sl = makeToonzRasterLevel(
+      b.scene.get(), std::wstring(name.begin(), name.end()), kFrames,
+      [](TRasterCM32P ras, TPalette *plt, int) {
+        static TPalette *seen = nullptr;
+        static int paint = -1, ink = -1;
+        if (seen != plt) {
+          seen  = plt;
+          paint = addAnimatedStyle(plt);
+          ink   = addSolidStyle(plt, TPixel32(10, 10, 10, 255));
+        }
+        for (int y = 30; y <= 150; ++y) {
+          TPixelCM32 *row = ras->pixels(y);
+          for (int x = 60; x <= 260; ++x) {
+            bool border = x < 63 || x > 257 || y < 33 || y > 147;
+            row[x] = border ? TPixelCM32(ink, paint, 0)
+                            : TPixelCM32(0, paint, 255);
+          }
+        }
+      });
+  // a property of the level in the scene, not of the tlv file (saving the
+  // level again here would write it empty: its frames are no longer loaded)
+  sl->getProperties()->setDoAntialias(softness);
+  fillColumn(b.xsh, 0, sl, kFrames);
+  saveScene(b, projectFolder, name);
+}
+
+void sceneAnimatedPaletteVector(const TFilePath &projectFolder) {
+  SceneBuild b        = newScene("animated_palette_pli");
+  TXshSimpleLevel *sl = makeVectorLevel(
+      b.scene.get(), L"animated_palette_pli", kFrames,
+      [](TVectorImageP vi, TPalette *plt, int) {
+        static TPalette *seen = nullptr;
+        static int fill = -1, ink = -1;
+        if (seen != plt) {
+          seen = plt;
+          fill = addAnimatedStyle(plt);
+          ink  = addSolidStyle(plt, TPixel32(10, 10, 10, 255));
+        }
+        vi->addStroke(makeCircle(TPointD(0, 0), kHalfH * 0.6, 4.0, ink));
+        fillAllRegions(vi, fill);
+      });
+  fillColumn(b.xsh, 0, sl, kFrames);
+  saveScene(b, projectFolder, "animated_palette_pli");
+}
+
 void sceneVectorCmappedFx(const TFilePath &projectFolder) {
   const int frames = 4;
   SceneBuild b     = newScene("vector_cmapped_fx", frames);
@@ -2317,6 +2386,9 @@ int main(int argc, char *argv[]) {
     sceneVectorStyles(projectFolder);
     sceneStageShowcase(projectFolder);
     sceneVectorCmappedFx(projectFolder);
+    sceneAnimatedPaletteToonzRaster(projectFolder, "animated_palette_tlv_aa", 1);
+    sceneAnimatedPaletteToonzRaster(projectFolder, "animated_palette_tlv", 0);
+    sceneAnimatedPaletteVector(projectFolder);
   } catch (const TException &e) {
     std::cerr << "error: " << ::to_string(e.getMessage()) << std::endl;
     return 1;
