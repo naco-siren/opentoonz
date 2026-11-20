@@ -1,7 +1,6 @@
 
 
 #include "trenderer.h"
-#include "trendererP.h"
 
 // TnzCore includes
 #include "tsystem.h"
@@ -20,8 +19,6 @@
 #include "tpredictivecachemanager.h"
 
 // Qt includes
-#include <QEventLoop>
-#include <QCoreApplication>
 #include <QReadWriteLock>
 #include <QReadLocker>
 #include <QWriteLocker>
@@ -33,13 +30,12 @@
 
 #include <queue>
 #include <functional>
+#include <memory>
 
 #include <QMutex>
 #include <QOffscreenSurface>
 #include <QSurfaceFormat>
 #include <QOpenGLContext>
-#include <QThread>
-#include <QGuiApplication>
 
 using namespace TThread;
 
@@ -56,6 +52,21 @@ QThreadStorage<TRendererImp **> rendererStorage;
 
 // Same for render process ids.
 QThreadStorage<unsigned long *> renderIdsStorage;
+
+//-------------------------------------------------------------------------------
+
+// On the main thread, runs what is already queued for it (with Qt, the
+// pending events, as QCoreApplication::processEvents() did) and returns: a
+// marker is posted behind it and waited for. A dispatcher that runs work at
+// once runs the marker at once, and nothing is waited for. Elsewhere it does
+// nothing, as processEvents() did on a thread without events.
+void processQueuedMainThreadWork() {
+  TMainThreadDispatcher *dispatcher = TThread::mainThreadDispatcher();
+  if (!dispatcher->isMainThread()) return;
+  auto reached = std::make_shared<bool>(false);
+  dispatcher->post([reached] { *reached = true; });
+  dispatcher->waitUntil([reached] { return *reached; });
+}
 
 //-------------------------------------------------------------------------------
 
@@ -649,10 +660,19 @@ unsigned long TRenderer::startRendering(
   // Build a new render Id
   unsigned long renderId = m_imp->m_renderIdCounter++;
 
-  TRendererStartInvoker::StartInvokerRenderData srd;
-  srd.m_renderId         = renderId;
-  srd.m_renderDataVector = renderDatas;
-  TRendererStartInvoker::instance()->emitStartRender(m_imp, srd);
+  // The render starts later, on the main thread. Starting processes events
+  // (TRendererImp::startRendering), which must not happen inside the
+  // caller's own event handler: a render started on a mouse press would let
+  // the release be processed before the press. The dispatcher of the Qt
+  // build queues the start even when posted from the main thread, as the
+  // queued signal it replaces did (step 10b of doc/nexttoonz_core_noqt.md).
+  TRendererImp *imp = m_imp;
+  imp->addRef();
+  TThread::mainThreadDispatcher()->post([imp, renderId, renderDatas] {
+    imp->startRendering(renderId, *renderDatas);
+    imp->release();
+    delete renderDatas;
+  });
 
   return renderId;
 }
@@ -804,9 +824,10 @@ eventLoop.exec();*/
 
     sl.unlock();
 
-    while (!loopQuit)
-      QCoreApplication::processEvents(QEventLoop::AllEvents |
-                                      QEventLoop::WaitForMoreEvents);
+    // The last task's onFinished(), a queued call on the main thread, sets
+    // it; with Qt every event is processed meanwhile.
+    TThread::mainThreadDispatcher()->waitUntil(
+        [&loopQuit] { return loopQuit; });
   }
 }
 
@@ -1175,21 +1196,6 @@ void RenderTask::onFinished(TThread::RunnableP) {
 //    Tough Stuff
 //================================================================================
 
-void TRendererStartInvoker::emitStartRender(TRendererImp *renderer,
-                                            StartInvokerRenderData rd) {
-  renderer->addRef();
-  Q_EMIT startRender(renderer, rd);
-}
-
-//---------------------------------------------------------
-
-void TRendererStartInvoker::doStartRender(TRendererImp *renderer,
-                                          StartInvokerRenderData rd) {
-  renderer->startRendering(rd.m_renderId, *rd.m_renderDataVector);
-  renderer->release();
-  delete rd.m_renderDataVector;
-}
-
 std::vector<const TFx *> calculateSortedFxs(TRasterFxP rootFx) {
   std::map<const TFx *, std::set<const TFx *>> E; /* information on the edges */
   std::set<const TFx *> Sources;                  /* Node group with no input */
@@ -1431,7 +1437,7 @@ void TRendererImp::startRendering(
     // in main (GUI) thread. For now it is used only in the plasticDeformerFx.
     if ((alias.find("plasticDeformerFx") != std::string::npos ||
          alias.find("iwa_FlowPaintBrushFx") != std::string::npos) &&
-        QThread::currentThread() == qGuiApp->thread()) {
+        TThread::isMainThread()) {
       rs.m_offScreenSurface.reset(new QOffscreenSurface());
       rs.m_offScreenSurface->setFormat(QSurfaceFormat::defaultFormat());
       rs.m_offScreenSurface->create();
@@ -1455,8 +1461,8 @@ void TRendererImp::startRendering(
     } else
       jt->second->addFrame(renderData.m_frame);
 
-    // Call processEvents to make the GUI reactive.
-    QCoreApplication::instance()->processEvents();
+    // Process the pending events to make the GUI reactive.
+    processQueuedMainThreadWork();
   }
 
   // Release the clusters - we'll just need the tasks vector from now on
@@ -1493,7 +1499,7 @@ void TRendererImp::startRendering(
           // NOTE: Thread-specific data must be temporarily uninstalled before
           // processing events (which may redefine the thread data).
           locals::clearStorage();
-          QCoreApplication::instance()->processEvents();
+          processQueuedMainThreadWork();
           locals::setStorage(this, renderId);
         }
       }
@@ -1512,7 +1518,7 @@ void TRendererImp::startRendering(
           // NOTE: Thread-specific data must be temporarily uninstalled before
           // processing events (which may redefine the thread data).
           locals::clearStorage();
-          QCoreApplication::instance()->processEvents();
+          processQueuedMainThreadWork();
           locals::setStorage(this, renderId);
         }
       }
@@ -1543,4 +1549,6 @@ void TRendererImp::startRendering(
   tasksVector.clear();  // Prevent tasks destruction by TasksCleaner
 }
 
-void TRenderer::initialize() { TRendererStartInvoker::instance(); }
+// Nothing to set up any more: renders start through the main thread
+// dispatcher, which does not depend on the thread that first used it.
+void TRenderer::initialize() {}

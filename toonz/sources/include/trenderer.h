@@ -250,10 +250,10 @@ public:
   void install(unsigned long renderId);
   void uninstall();
 
-  // Be sure that this method is called at least once before a rendering driven
-  // by a working thread
-  // (the TRendererStartInvoker singleton must be referred first by a thread
-  // that survives, e.g. the main thread)
+  // Nothing to do since renders start through the main thread dispatcher
+  // (step 10b of doc/nexttoonz_core_noqt.md); kept for the callers. It used
+  // to create the object that queued render starts, which had to be created
+  // by a thread that survives, e.g. the main thread.
   static void initialize();
 };
 

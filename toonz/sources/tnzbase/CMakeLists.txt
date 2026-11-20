@@ -1,6 +1,5 @@
 set(MOC_HEADERS
     ../include/tcacheresourcepool.h
-    ../common/tfx/trendererP.h
 )
 
 set(HEADERS ${MOC_HEADERS}
