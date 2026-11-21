@@ -269,7 +269,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 7（已完成，8.9 节） | 样式描述与翻译：`tcolorstyles.h` 的 `getDescription`、参数名、枚举项改成核心产生 `TTranslatableText`、界面翻译（Q2）；`TPalette` 第一页名字经窄的数据翻译服务；`tvectorimage.h` 的 `QSet` | `ttranslatabletext.cpp`；矢量图和样式的 16 个源文件从此编译时碰不到 Qt 的头，但链接要等第 8 步 | 每个注册样式的描述、参数名、枚举项在 11 种语言下经 Qt 翻译后与改动前逐字相同（导出对照）；lupdate 前后产出的 .ts 相同 |
 | 8（已完成，8.10 到 8.15 节） | 开头先清矢量图和样式里不带 GL 的 Qt（第 7 步之后剩下的）：`tpalette.cpp` 的帧号区间解析与 `QString::number(…, 'g', 17)`、`toDouble`，`tsimplecolorstyles.cpp` 的 `QDir::match`、`sourceFilters`、`QMutexLocker`，`tl2lautocloser.cpp`、`tsegmentadjuster.cpp` 的 `qDebug`；然后 tnzcore 与 colorfx 的桌面 GL 移出核心（Q1）：`tgl.cpp`、`tstencilcontrol`、`tgldisplaylistsmanager`、`tofflinegl`/`qtofflinegl`、`tglcanvasbridge`、`tglregions` 的 GL 画法、`drawutil` 的 `drawStrokeCenterline`、样式的 GL 入口层，放进界面一侧的新库 `tnzglview`（toonzlib、tnzext、tnzstdfx、toonzqt、tnztools、toonz 和要画 GL 的几个程序链接它，也由它链接 `tnzglcanvas`；8c 的做成的样子有列表）；离线的 GL 退路改成 `tnzglview` 注册的栅格化后端 | tnzcore 的矢量与样式部分；colorfx 全部；tnzcore 不再链接 GL；核心单测加进 iPad 模拟器（`run_ios_noqt.sh`）；矢量图和样式（第 7 步留下的 16 个源文件和 `tpalette`、`tsimplecolorstyles`） | 默认 Skia 路径逐字节相同；GL 退路单线程逐字节相同（tcomposer 链接 `tnzglview`）；viewer 的绘制只能人工验收；`.tpl` 里的数字与 Qt 逐字节相同（大量随机 double 和边界值的差分测试），帧号区间解析与旧代码差分对照，`QDir::match` 的通配规则照 Qt 5.15 对照 |
 | 9 | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
-| 10 | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion；`tcacheresourcepool` 的 QSettings、QDir；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
+| 10 | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11 | 引擎 API 第一版（第 9 节），tcomposer 改用它。设计条目：渲染的帧号显式传下去，不经共用调色板的"当前帧"状态（把帧号传给 `TRop::convert` 和栅格样式特效；已知问题第 48 条的长期修法，见第 10 节 2026-11-20 的决定） | | tcomposer 的全部 golden 与改动前逐字节相同 |
 | 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
@@ -1426,6 +1426,22 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **结果（Linux 虚拟机，ASan、UBSan、LSan）：** 551 个测试里 550 个通过（照旧只有 `golden_fx_sweep_font_a`），这几个特效的 golden 都过；GL 画布 35 个、无 Qt 构建 186 个通过。
 
+### 8.30 第 10f 步：fx 缓存不再用 QRegion、qCompress 和 QObject（2026-11-20）
+
+**区域类（Q10-C 的决定）。** tnzcore 加了 `TRectUnion`（`include/trectunion.h`、`common/tgeometry/trectunion.cpp`，不带 Qt，进了无 Qt 构建）：整数矩形的并集，内部存成互不重叠的矩形，只有缓存用到的操作（加、减一个矩形，相交判断，求交，"整个矩形都在里面"，外接矩形，是否为空）。矩形的角照核心的惯例是闭区间。`TCacheResource` 的可用区域、`download()` 的返回值、`clear()` 的参数都改成它；`QRect`、`QPoint` 随之去掉。两个缓存管理器里没人用的 `QRegion` 小函数删了。
+
+**差分测试**（`tests/core/test_trectunion_qt.cpp`，Qt 构建）：从固定种子出发，30 轮、每轮 25 次随机的加或减（加多减少，与缓存的用法相同）；每次操作以后逐点比较成员关系，并比较外接矩形、是否为空，以及 20 个随机查询的相交判断、"整个矩形都在里面"、求交（逐点）和与另一个并集的相交判断。一处有意的不同：查询的矩形为空（一边为 0）时，`TRectUnion` 回答"不相交"；`QRegion::intersects()` 只把 0×0 的空 `QRect` 当空，一边为 0 时答案随位置变化。缓存从不拿空矩形去问（瓦片矩形来自栅格尺寸，格子是固定大小的方块，重叠部分都先判过非空），所以只在非空矩形上比较，空矩形单独断言为不相交。两种构建和 iPad 里还有一组小例子（`test_trectunion.cpp`）。
+
+**压缩（盘点漏掉的一处）。** `tcacheresource.cpp` 用 `qCompress()`/`qUncompress()` 把格子存到磁盘。只有硬盘后备的缓存池才会走到（它从来不启用），但这段代码是编译进去的。tnzcore 加了 `TZCompress`（`include/tzcompress.h`、`common/tcore/tzcompress.cpp`，不带 Qt）：直接用 zlib 写 `qCompress` 的格式（4 字节大端的原始长度，再接 zlib 流）。差分测试（`test_tzcompress_qt.cpp`）：各种大小、各个压缩级别，与 `qCompress()` 的输出逐字节相同，两边互相能读；两种构建和 iPad 里另有往返和坏数据的测试。
+
+**缓存池。** 迁移表写的是"缓存池的 `QSettings`、`QDir` 换成键值存储和 `TSystem`"。实际查下来，`tcacheresourcepool.cpp` 里的 `QSettings`、`QDir`、`QDate`、`QFileInfo`、`QMap`、`QMutex` 只在 `USE_SQLITE_HDPOOL` 包着的硬盘后备代码里用，这个宏从来没定义，那个类是个空壳；所以没有活的代码要换，只删了这些包含（并在文件里写明那段代码要用时得加回来）。`TCacheResourcePool` 原来是 `QObject`、带 `Q_OBJECT`，但没有信号也没有槽，改成普通类，也从 tnzbase 的 moc 列表里去掉了。它的 `QString` 参数留到第 10g 步。
+
+**结果（x86_64 macOS）：**
+- 35 个场景 × `-nthreads` 1 和 8：634 帧与第 10e 步逐字节相同（这次 `fx_sweep_rand_a` 的那一帧也碰巧相同）。
+- 全部测试 593 个通过；无 Qt 构建三道检查通过，195 个测试，iPad 模拟器里 106 个（两个新类的测试在内）。
+- ThreadSanitizer：核心测试 265 个、toonzlib 测试 157 个 0 次报告，线程测试只有 `TStopWatch`；全工程渲染只有已知的第 38、39、43 条。那次渲染里 `toonz_raster_basic`、`animated_palette_tlv` 超时；各单独再渲 10 次，挂住的 3 次取样都是 TSan 运行时自己的死锁（8.28 节）。
+
+**结果（Linux 虚拟机，ASan、UBSan、LSan）：** 563 个测试里 562 个通过（照旧只有 `golden_fx_sweep_font_a`），两个差分测试在内；GL 画布 35 个、无 Qt 构建 195 个通过。
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
