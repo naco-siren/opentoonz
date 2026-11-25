@@ -4,8 +4,15 @@
 #define TFX_ATTRIBUTES_INCLUDED
 
 #include "tgeometry.h"
-#include <QStack>
-#include <QList>
+#include <vector>
+
+// Qt's containers in the members below that keep the old interface: their
+// definitions are in tfxattributes_qt.cpp, built with Qt only (step 10g of
+// doc/nexttoonz_core_noqt.md).
+template <typename T>
+class QList;
+template <class T>
+class QStack;
 
 #undef DVAPI
 #undef DVVAR
@@ -25,14 +32,14 @@ class DVAPI TFxAttributes {
   bool m_isOpened;
   TPointD m_speed;
   // A stack is used to manage subgroups.
-  QStack<int> m_groupId;
-  QStack<std::wstring> m_groupName;
+  std::vector<int> m_groupId;  // a stack: the last is the innermost
+  std::vector<std::wstring> m_groupName;
   int m_passiveCacheDataIdx;
 
   int m_groupSelector;
 
   /*-- Get object trajectory data for MotionBlur and other Fxs --*/
-  QList<TPointD> m_motionPoints;
+  std::vector<TPointD> m_motionPoints;
   TAffine m_motionAffine[2];
   // to maintain backward compatibility in the fx
   int m_fxVersion;
@@ -64,10 +71,13 @@ public:
 
   int &passiveCacheDataIdx() { return m_passiveCacheDataIdx; }
 
-  void setMotionPoints(QList<TPointD> motionPoints) {
+  void setMotionPoints(const std::vector<TPointD> &motionPoints) {
     m_motionPoints = motionPoints;
   }
-  QList<TPointD> getMotionPoints() { return m_motionPoints; }
+  const std::vector<TPointD> &motionPoints() const { return m_motionPoints; }
+  // with Qt only (tfxattributes_qt.cpp)
+  void setMotionPoints(const QList<TPointD> &motionPoints);
+  QList<TPointD> getMotionPoints();
 
   void setMotionAffines(TAffine aff_Before, TAffine aff_After) {
     m_motionAffine[0] = aff_Before;
@@ -90,7 +100,8 @@ public:
   int setGroupId(int value);
   void setGroupId(int value, int position);
   int getGroupId();
-  QStack<int> getGroupIdStack();
+  const std::vector<int> &groupIds() const { return m_groupId; }
+  QStack<int> getGroupIdStack();  // with Qt only
   void removeGroupId(int position);
   int removeGroupId();
 
@@ -101,7 +112,8 @@ public:
 
   void setGroupName(const std::wstring &name, int position = -1);
   std::wstring getGroupName(bool fromEditor);
-  QStack<std::wstring> getGroupNameStack();
+  const std::vector<std::wstring> &groupNames() const { return m_groupName; }
+  QStack<std::wstring> getGroupNameStack();  // with Qt only
   int removeGroupName(bool fromEditor);
   void removeGroupName(int position = -1);
 

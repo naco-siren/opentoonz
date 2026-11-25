@@ -61,15 +61,13 @@ public:
       if (!m_unit) {
         m_unit = measure->getCurrentUnit();
         if (m_unit) {
-          QString app = QString::fromStdWString(m_unit->getDefaultExtension());
-          m_unitName  = app.toStdString();
+          m_unitName = toUtf8AsQString(m_unit->getDefaultExtension());
         }
       }
     }
     assert(measure || m_unit == 0 && m_unitName == "");
     assert((m_unit == 0) == (m_unitName == ""));
-    QString app = QString::fromStdString(m_unitName);
-    assert(m_unit == 0 || m_unit->isExtension(app.toStdWString()));
+    assert(m_unit == 0 || m_unit->isExtension(::to_wstring(m_unitName)));
     return m_unit;
   }
 

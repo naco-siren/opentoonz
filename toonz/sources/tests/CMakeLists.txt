@@ -95,7 +95,9 @@ if(WITH_QT)
     # matched the UNICODE build (doc/nexttoonz_core_noqt.md, 8.16).
     set(NEXTTOONZ_LEGACY_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tfilepath.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcontenthistory.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcontenthistory.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcolorutils.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tfxattributes.cpp)
     if(NOT WIN32)
         list(APPEND NEXTTOONZ_LEGACY_SOURCES
             ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tsystem.cpp)

@@ -11,7 +11,6 @@
 #include "tpalette.h"
 
 #include <mutex>
-#include <QString>
 #include "trectunion.h"
 
 #undef DVAPI
@@ -209,9 +208,10 @@ private:
   void releaseCell(const TRect &cellRect, const PointLess &cellIndex,
                    bool save);
 
-  bool addMark(QString flag);
-  bool removeMark(QString flag);
-  bool hasMark(QString flag);
+  // declared, never defined (std::string since step 10g)
+  bool addMark(const std::string &flag);
+  bool removeMark(const std::string &flag);
+  bool hasMark(const std::string &flag);
 };
 
 //=========================================================================

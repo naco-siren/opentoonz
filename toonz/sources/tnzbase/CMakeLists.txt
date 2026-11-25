@@ -71,6 +71,7 @@ set(SOURCES
     ../common/tparam/tdoubleparamfile.cpp
     ../common/tparam/tdoubleparamrelayproperty.cpp
     ../common/tparam/tnotanimatableparam.cpp
+    ../common/tparam/tnotanimatableparam_qt.cpp
     ../common/tparam/tparam.cpp
     ../common/tparam/tparamcontainer.cpp
     ../common/tparam/tparamset.cpp
@@ -79,6 +80,7 @@ set(SOURCES
     ../common/tparam/trangeparam.cpp
     ../common/tparam/tspectrumparam.cpp
     ../common/tparam/ttonecurveparam.cpp
+    ../common/tparam/ttonecurveparam_qt.cpp
     ../common/txsheet/tcolumnset.cpp
     ../common/tfx/binaryFx.cpp
     texternfx.cpp
@@ -89,6 +91,7 @@ set(SOURCES
     ../common/tfx/tpassivecachemanager.cpp
     ../common/tfx/tpredictivecachemanager.cpp
     tfxattributes.cpp
+    tfxattributes_qt.cpp
     tfxutil.cpp
     ../common/tfx/tmacrofx.cpp
     trasterfx.cpp
@@ -98,7 +101,9 @@ set(SOURCES
     ../common/tfx/unaryFx.cpp
     ../common/tfx/zeraryFx.cpp
     ../common/tapptools/tcli.cpp
+    ../common/tapptools/tcli_qt.cpp
     ../common/tapptools/tcolorutils.cpp
+    ../common/tapptools/tcolorutils_qt.cpp
     ../common/tapptools/tparamundo.cpp
     ../common/ttest/ttest.cpp
     ../common/expressions/texpression.cpp
