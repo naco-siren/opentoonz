@@ -3,6 +3,7 @@
 #include "tcli.h"
 #include "tconvert.h"
 #include <ctype.h>
+#include <cstring>  // memcpy, memset: no longer through the Qt headers
 
 #include "tversion.h"
 using namespace TVER;

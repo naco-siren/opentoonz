@@ -2,6 +2,7 @@
 
 // String includes
 #include "tconvert.h"
+#include <cstring>  // memcpy, memset: no longer through the Qt headers
 
 // Image includes
 #include "timage_io.h"

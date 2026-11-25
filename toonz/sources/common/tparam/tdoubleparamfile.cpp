@@ -3,6 +3,7 @@
 #include "tdoubleparamfile.h"
 #include "tfilepath_io.h"
 #include "tconvert.h"
+#include <cstring>  // memcpy, memset: no longer through the Qt headers
 
 namespace {
 
