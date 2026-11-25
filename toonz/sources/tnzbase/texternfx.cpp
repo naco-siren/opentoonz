@@ -1,6 +1,10 @@
 
 
 #include "texternfx.h"
+
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 #include "tsystem.h"
 #include "tdoubleparam.h"
 #include "timage_io.h"
@@ -206,7 +210,7 @@ void TExternalProgramFx::doCompute(TTile &tile, double frame,
 
   std::map<std::string, Port>::const_iterator portIt;
   for (portIt = m_ports.begin(); portIt != m_ports.end(); ++portIt) {
-    TFilePath fp            = TSystem::getUniqueFile("externfx");
+    TFilePath fp            = TSystem::getUniqueFileW(L"externfx");
     fp                      = fp.withType(portIt->second.m_ext);
     tmpFiles[portIt->first] = fp;
     if (portIt->second.m_port == 0)  // solo una porta e' di output
@@ -299,6 +303,10 @@ void TExternalProgramFx::doCompute(TTile &tile, double frame,
   ret = GetExitCodeProcess(pinfo.hProcess,  // handle to the process
                            &exitCode);      // termination status
 
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
+  // iPadOS runs no other program (and has no system()): the output file is
+  // not written, as when the program fails (step 10h of
+  // doc/nexttoonz_core_noqt.md, when tnzbase joined the iPad build)
 #else
   std::string cmdline = executablePath + buffer;
   //    int exitCode =

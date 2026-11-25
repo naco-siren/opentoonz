@@ -354,6 +354,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/trop/tblur.cpp
     ../common/trop/tcheckboard.cpp
     ../common/trop/tconvert.cpp
+    ../common/trop/tinvert.cpp
     ../common/trop/toperators.cpp
     ../common/trop/tover.cpp
     ../common/trop/tresample.cpp

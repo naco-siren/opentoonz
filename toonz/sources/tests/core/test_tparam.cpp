@@ -18,7 +18,7 @@
 #include "tparamset.h"
 #include "tstream.h"
 
-#include <QTemporaryDir>
+#include "tsystem.h"
 
 #include <cmath>
 #include <set>
@@ -45,6 +45,19 @@ void setSegmentType(TDoubleParam &p, int index, TDoubleKeyframe::Type type) {
 
 //-----------------------------------------------------------------------------
 // TDoubleParam: default value and keyframe bookkeeping
+
+
+namespace {
+// A file of the temporary folder that no file has, removed at the end (a
+// QTemporaryDir until step 10h of doc/nexttoonz_core_noqt.md, when this test
+// joined the build without Qt).
+struct ScratchFile {
+  TFilePath path;
+  explicit ScratchFile(const std::wstring &name)
+      : path(TSystem::getUniqueFileW(L"nexttoonz_" + name).withType("xml")) {}
+  ~ScratchFile() { TSystem::removeFileOrLevel(path); }
+};
+}  // namespace
 
 TEST(TDoubleParam, DefaultValueWithoutKeyframes) {
   TDoubleParam p(3.5);
@@ -329,9 +342,8 @@ TEST(TDoubleParam, ObserversAreNotifiedOfChanges) {
 }
 
 TEST(TDoubleParam, SaveLoadRoundTrip) {
-  QTemporaryDir dir;
-  ASSERT_TRUE(dir.isValid());
-  const TFilePath fp(dir.filePath("param.xml"));
+  ScratchFile scratch(L"param");
+  const TFilePath fp = scratch.path;
 
   TDoubleParam src(2.5);
   src.setValue(0, 0.0);

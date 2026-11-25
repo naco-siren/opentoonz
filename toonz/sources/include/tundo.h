@@ -9,8 +9,29 @@
 #include "tsmartpointer.h"
 
 // Qt includes
+
+// ---------------------------------------------------------------------------
+// TEMPORARY EXCEPTION, Phase 2 step 10h of doc/nexttoonz_core_noqt.md, to be
+// REMOVED in step 16. Do NOT copy this pattern for anything else.
+//
+// The rule is that a core class looks the same in the build with Qt and in
+// the one without (Qt types forward-declared, their members defined in
+// *_qt.cpp). TUndo and TUndoManager are the one exception: the history
+// string (a virtual returning QString) and the manager (a QObject with
+// signals) exist only with Qt, so that tnzbase, which includes this header
+// for its parameters' undos, builds without Qt; step 16 replaces both
+// (the history string as a TTranslatableText, the manager's signals as
+// observers) and removes these conditions. Without Qt, TUndoManager and
+// TUndoScopedBlock are not declared at all: nothing in that build can hand
+// an undo to the Qt side.
+// ---------------------------------------------------------------------------
+#if defined(QT_CORE_LIB) && !defined(NEXTTOONZ_WITH_QT)
+#error "tundo.h: a target with QtCore but without NEXTTOONZ_WITH_QT would see the other layout of TUndo"
+#endif
+#ifdef NEXTTOONZ_WITH_QT
 #include <QObject>
 #include <QString>
+#endif
 
 #undef DVAPI
 #undef DVVAR
@@ -45,9 +66,11 @@ public:
   virtual void onAdd() {}
 
   // for history viewer panel
+#ifdef NEXTTOONZ_WITH_QT  // temporary exception, see the top of the file
   virtual QString getHistoryString() {
     return QObject::tr("Unidentified Action");
   }
+#endif
   virtual int getHistoryType() { return 0; }  // HistoryType::Unidentified
 
 private:
@@ -59,6 +82,8 @@ private:
 //************************************************************************
 //    TUndoManager  class
 //************************************************************************
+
+#ifdef NEXTTOONZ_WITH_QT  // temporary exception, see the top of the file
 
 class DVAPI TUndoManager final : public QObject {
   Q_OBJECT
@@ -128,5 +153,7 @@ private:
   TUndoScopedBlock(const TUndoScopedBlock &);
   TUndoScopedBlock &operator=(const TUndoScopedBlock &);
 };
+
+#endif  // NEXTTOONZ_WITH_QT
 
 #endif  // T_UNDO_INCLUDED

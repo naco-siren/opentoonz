@@ -121,6 +121,12 @@ option_defaults_clear()
 if(NOT WITH_QT)
     # The translations are made with Qt's tools.
     set(WITH_TRANSLATION OFF)
+else()
+    # Every target of the build with Qt, so that a header can tell the two
+    # builds apart without relying on QT_CORE_LIB, which only the targets
+    # that link QtCore get. Used by tundo.h alone, a temporary exception
+    # (step 10h of doc/nexttoonz_core_noqt.md, removed in step 16).
+    add_compile_definitions(NEXTTOONZ_WITH_QT)
 endif()
 
 # end option(...)
@@ -785,8 +791,9 @@ set(CMAKE_CXX_FLAGS "${CXX_WARNINGS} ${CMAKE_CXX_FLAGS}")
 if(NOT WITH_QT)
     # Without Qt: the canvas libraries, tnzcore made of its sources that are
     # off Qt already (TNZCORE_NOQT_SOURCES in tnzcore/CMakeLists.txt),
-    # colorfx, and the image library's pli reader and writer
-    # (IMAGE_NOQT_SOURCES). Since step 8d tnzcore draws vector images on the
+    # colorfx, the image library's pli reader and writer
+    # (IMAGE_NOQT_SOURCES) and, since step 10h, tnzbase but its scanners
+    # (TNZBASE_NOQT_SOURCES). Since step 8d tnzcore draws vector images on the
     # canvas, rasterised by Skia; the OpenGL canvas is not built. The lists
     # grow with the migration in doc/nexttoonz_core_noqt.md.
     set(NEXTTOONZ_CANVAS_LIBS tnzcanvas)
@@ -801,6 +808,7 @@ if(NOT WITH_QT)
     add_subdirectory(tnzcore)
     add_subdirectory(colorfx)
     add_subdirectory(image)
+    add_subdirectory(tnzbase)
 
     if(WITH_TESTS)
         enable_testing()
