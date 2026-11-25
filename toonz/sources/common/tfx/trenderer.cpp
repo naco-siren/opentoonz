@@ -23,6 +23,7 @@
 // #define DIAGNOSTICS
 // #include "diagnostics.h"
 
+#include <atomic>
 #include <queue>
 #include <functional>
 #include <memory>
@@ -331,7 +332,10 @@ public:
 
   TAtomicVar m_undoneTasks;
   // std::vector<QEventLoop*> m_waitingLoops;
-  std::vector<bool *> m_waitingLoops;
+  // Set under m_renderInstancesMutex by the thread that runs the last task's
+  // end, read by the waiting stopRendering() without it: atomic, since
+  // without Qt that end runs on a render thread (step 10h).
+  std::vector<std::atomic<bool> *> m_waitingLoops;
 
   TRasterFxP rootFx;
 
@@ -825,7 +829,7 @@ void TRendererImp::stopRendering(bool waitForCompleteStop) {
 m_waitingLoops.push_back(&eventLoop);
 eventLoop.exec();*/
 
-    bool loopQuit = false;
+    std::atomic<bool> loopQuit(false);
     m_waitingLoops.push_back(&loopQuit);
 
     sl.unlock();
@@ -833,7 +837,7 @@ eventLoop.exec();*/
     // The last task's onFinished(), a queued call on the main thread, sets
     // it; with Qt every event is processed meanwhile.
     TThread::mainThreadDispatcher()->waitUntil(
-        [&loopQuit] { return loopQuit; });
+        [&loopQuit] { return loopQuit.load(); });
   }
 }
 

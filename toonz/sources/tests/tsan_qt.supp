@@ -13,3 +13,11 @@
 # emitted by the workers and delivered to the task's slots in the main
 # thread.
 race:QtMetaTypePrivate::QMetaTypeFunctionHelper
+
+# A functor posted with QMetaObject::invokeMethod (Qt::QueuedConnection): the
+# posting thread creates the slot object (QFunctorSlotObject) and puts it in a
+# QMetaCallEvent, the main thread's event loop calls it; postEvent orders the
+# two under a QMutex. Seen with TThreadMessageDispatcher::post
+# (threadmessage_qt.cpp), which the render tasks' ends go through since step
+# 10h.
+race:QtPrivate::QFunctorSlotObject
