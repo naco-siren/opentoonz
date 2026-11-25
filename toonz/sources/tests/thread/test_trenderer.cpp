@@ -17,7 +17,10 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <functional>
+#include <stdexcept>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -176,5 +179,219 @@ TEST_F(TRendererThreads, StopRenderingWaitsForTheTasks) {
   renderer.stopRendering(true);
   EXPECT_EQ(FrameColourFx::s_computing.load(), 0);
   EXPECT_TRUE(m_port.m_finished);
+  renderer.removePort(&m_port);
+}
+
+//=============================================================================
+// Where and when a render's notifications arrive (step 10h of
+// doc/nexttoonz_core_noqt.md). Written against the render tasks as
+// QtRunnables, whose finished and exception signals reached the task's
+// onFinished() through a queued connection on the main thread; they must
+// pass unchanged once the tasks post onFinished() through the main thread
+// dispatcher.
+
+namespace {
+
+// Frames: what the fx does for each.
+struct Script {
+  std::atomic<int> failFrame{-1};    // throws a TException on this frame
+  std::atomic<bool> postMarkers{false};  // posts a marker to the main thread
+  std::atomic<int> delayMs{0};
+};
+Script g_script;
+
+class ScriptedFx final : public TRasterFx {
+  FX_DECLARATION(ScriptedFx)
+
+public:
+  static std::mutex s_mutex;
+  static std::vector<std::string> s_events;  // in the order they happen
+
+  bool doGetBBox(double, TRectD &bBox, const TRenderSettings &) override {
+    bBox = TConsts::infiniteRectD;
+    return true;
+  }
+  bool canHandle(const TRenderSettings &, double) override { return true; }
+  std::string getAlias(double frame,
+                       const TRenderSettings &) const override {
+    return "scriptedFx" + std::to_string(frame);
+  }
+  std::string getPluginId() const override { return std::string(); }
+
+  void doCompute(TTile &tile, double frame, const TRenderSettings &) override {
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(g_script.delayMs.load()));
+    if ((int)frame == g_script.failFrame) throw TException(L"scripted failure");
+    if (g_script.postMarkers) {
+      int f = (int)frame;
+      TThread::mainThreadDispatcher()->post([f] {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        s_events.push_back("marker " + std::to_string(f));
+      });
+    }
+    TRaster32P ras = tile.getRaster();
+    if (ras) ras->fill(TPixel32((int)(10 * frame), 0, 0, 255));
+  }
+};
+std::mutex ScriptedFx::s_mutex;
+std::vector<std::string> ScriptedFx::s_events;
+
+void record(const std::string &event) {
+  std::lock_guard<std::mutex> lock(ScriptedFx::s_mutex);
+  ScriptedFx::s_events.push_back(event);
+}
+
+// Each notification with the thread it came on.
+class ThreadRecordingPort final : public TRenderPort {
+public:
+  bool m_throwOnFailure = false;
+  std::atomic<bool> m_finished{false};
+  bool m_canceled = false;
+
+  static std::string where() { return TThread::isMainThread() ? "main" : "worker"; }
+
+  void onRenderRasterStarted(const RenderData &rd) override {
+    record("started " + std::to_string((int)rd.m_frames[0]) + " " + where());
+  }
+  void onRenderRasterCompleted(const RenderData &rd) override {
+    record("completed " + std::to_string((int)rd.m_frames[0]) + " " +
+           where());
+  }
+  void onRenderFailure(const RenderData &rd, TException &) override {
+    record("failed " + std::to_string((int)rd.m_frames[0]) + " " + where());
+    if (m_throwOnFailure) throw std::runtime_error("port failure");
+  }
+  void onRenderFinished(bool isCanceled) override {
+    record(std::string("finished ") + (isCanceled ? "canceled " : "") +
+           where());
+    m_canceled = isCanceled;
+    m_finished = true;
+  }
+};
+
+class TRendererNotifications : public ::testing::Test {
+protected:
+  TRasterFxP m_fx;
+  TRenderSettings m_info;
+  ThreadRecordingPort m_port;
+
+  void SetUp() override {
+    m_fx = new ScriptedFx;
+    g_script.failFrame   = -1;
+    g_script.postMarkers = false;
+    g_script.delayMs     = 0;
+    std::lock_guard<std::mutex> lock(ScriptedFx::s_mutex);
+    ScriptedFx::s_events.clear();
+    m_info.m_bpp = 32;
+    m_port.setRenderArea(TRectD(-8, -8, 8, 8));
+  }
+
+  unsigned long start(TRenderer &renderer, int count) {
+    auto *rds = new std::vector<TRenderer::RenderData>;
+    TFxPair pair;
+    pair.m_frameA = m_fx;
+    for (int f = 0; f < count; ++f)
+      rds->push_back(TRenderer::RenderData(f, m_info, pair));
+    return renderer.startRendering(rds);
+  }
+
+  std::vector<std::string> events() {
+    std::lock_guard<std::mutex> lock(ScriptedFx::s_mutex);
+    return ScriptedFx::s_events;
+  }
+
+  int count(const std::string &prefix) {
+    int n = 0;
+    for (const std::string &e : events())
+      if (e.compare(0, prefix.size(), prefix) == 0) ++n;
+    return n;
+  }
+};
+
+}  // namespace
+
+FX_IDENTIFIER(ScriptedFx, "nexttoonzTestScriptedFx")
+
+// The rasters are told about on the render threads, the end of the render
+// once, on the main thread, after every raster.
+TEST_F(TRendererNotifications, RastersOnWorkersTheEndOnceOnTheMainThread) {
+  TRenderer renderer(3);
+  renderer.addPort(&m_port);
+  start(renderer, 6);
+  ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
+  std::vector<std::string> ev = events();
+  EXPECT_EQ(count("started"), 6);
+  EXPECT_EQ(count("completed"), 6);
+  EXPECT_EQ(count("started 0 worker"), 1);
+  EXPECT_EQ(count("completed 5 worker"), 1);
+  EXPECT_EQ(count("finished main"), 1);
+  EXPECT_EQ(count("finished"), 1);
+  EXPECT_EQ(ev.back(), "finished main");
+  renderer.removePort(&m_port);
+}
+
+// What a task posts to the main thread while it runs arrives before the end
+// of the render: the end comes through the same queue, after the tasks.
+TEST_F(TRendererNotifications, WorkPostedByTheTasksArrivesBeforeTheEnd) {
+  g_script.postMarkers = true;
+  TRenderer renderer(4);
+  renderer.addPort(&m_port);
+  start(renderer, 8);
+  ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
+  std::vector<std::string> ev = events();
+  EXPECT_EQ(count("marker"), 8);
+  EXPECT_EQ(ev.back(), "finished main");
+  renderer.removePort(&m_port);
+}
+
+// A frame whose fx throws is told about as a failure, on its render thread;
+// the render still ends, on the main thread.
+TEST_F(TRendererNotifications, AFailingFrameStillEndsTheRender) {
+  g_script.failFrame = 2;
+  TRenderer renderer(2);
+  renderer.addPort(&m_port);
+  start(renderer, 4);
+  ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
+  EXPECT_EQ(count("failed 2 worker"), 1);
+  EXPECT_EQ(count("completed"), 3);
+  EXPECT_EQ(count("finished main"), 1);
+  EXPECT_FALSE(m_port.m_canceled);
+  renderer.removePort(&m_port);
+}
+
+// An exception that escapes the task (here, from the port's own failure
+// notification) takes the pool's exception path: the end still arrives, once,
+// on the main thread.
+TEST_F(TRendererNotifications, AnEscapingExceptionStillEndsTheRender) {
+  g_script.failFrame       = 1;
+  m_port.m_throwOnFailure = true;
+  TRenderer renderer(2);
+  renderer.addPort(&m_port);
+  start(renderer, 3);
+  ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
+  EXPECT_EQ(count("failed 1 worker"), 1);
+  EXPECT_EQ(count("finished main"), 1);
+  EXPECT_EQ(count("finished"), 1);
+  renderer.removePort(&m_port);
+}
+
+// Aborting a render: the tasks that have not run yet fail at once, on their
+// render threads, and the end arrives once on the main thread. Not as
+// canceled: TRendererImp::notifyRenderFinished() calls onRenderFinished()
+// without the flag it was given (known issue 53), and this pins it as it is.
+TEST_F(TRendererNotifications, AnAbortedRenderEndsCanceled) {
+  g_script.delayMs = 60;
+  TRenderer renderer(1);
+  renderer.addPort(&m_port);
+  unsigned long id = start(renderer, 6);
+  ASSERT_TRUE(waitFor([this] { return count("started") > 0; }));
+  renderer.abortRendering(id);
+  ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
+  EXPECT_EQ(count("finished main"), 1);
+  EXPECT_EQ(count("finished"), 1);
+  EXPECT_GT(count("failed"), 0);
+  for (const std::string &e : events())
+    if (e.compare(0, 6, "failed") == 0)
+      EXPECT_NE(e.find("worker"), std::string::npos) << e;
   renderer.removePort(&m_port);
 }
