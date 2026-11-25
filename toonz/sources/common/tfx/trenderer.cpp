@@ -6,7 +6,6 @@
 #include "tsystem.h"
 #include "tthreadmessage.h"
 #include "tthread.h"
-#include "tthread_qt.h"
 #include "tconvert.h"
 #include "tstream.h"
 #include "trasterimage.h"
@@ -388,7 +387,15 @@ unsigned long TRendererImp::m_renderIdCounter   = 0;
 //    RenderTask
 //-------------------
 
-class RenderTask final : public TThread::QtRunnable {
+// A plain Runnable since step 10h of doc/nexttoonz_core_noqt.md: it was a
+// QtRunnable whose finished and exception signals reached onFinished()
+// through a queued connection on the main thread (the task lives there).
+// notifyFinished() and notifyException(), on the render thread at the same
+// moment the signals were emitted, now post onFinished() to the main thread
+// dispatcher, which queues it on the main thread the same way; the posted
+// call holds the task, as the signal's RunnableP argument did. A canceled
+// task gets no onFinished(), as before (nothing was connected to canceled).
+class RenderTask final : public TThread::Runnable {
   std::vector<double> m_frames;
 
   unsigned long m_taskId;
@@ -431,7 +438,12 @@ public:
 
   int taskLoad() override { return 100; }
 
-  void onFinished(TThread::RunnableP) override;
+  void onFinished(TThread::RunnableP);
+
+private:
+  void postFinished();
+  void notifyFinished() override { postFinished(); }
+  void notifyException() override { postFinished(); }
 };
 
 //================================================================================
@@ -953,12 +965,6 @@ RenderTask::RenderTask(unsigned long renderId, unsigned long taskId,
     , m_stereoscopic(ri.m_stereoscopic) {
   m_frames.push_back(frame);
 
-  // Connect the onFinished slot
-  connect(this, SIGNAL(finished(TThread::RunnableP)), this,
-          SLOT(onFinished(TThread::RunnableP)));
-  connect(this, SIGNAL(exception(TThread::RunnableP)), this,
-          SLOT(onFinished(TThread::RunnableP)));
-
   // The shrink info is currently reversed to the settings'affine. Shrink info
   // in the TRenderSettings
   // is no longer supported.
@@ -1118,6 +1124,15 @@ void RenderTask::onFrameFailed(TException &e) {
   TRenderPort::RenderData rd(m_frames, m_info, m_tileA.getRaster(),
                              m_tileB.getRaster(), m_renderId, m_taskId);
   m_rendererImp->notifyRasterFailure(rd, e);
+}
+
+//---------------------------------------------------------
+
+void RenderTask::postFinished() {
+  TThread::RunnableP self(this);
+  TThread::mainThreadDispatcher()->post([self] {
+    static_cast<RenderTask *>(self.getPointer())->onFinished(self);
+  });
 }
 
 //---------------------------------------------------------
