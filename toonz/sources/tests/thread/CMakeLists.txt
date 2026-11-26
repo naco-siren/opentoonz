@@ -11,6 +11,7 @@ add_executable(nexttoonz_thread_tests
     # process (as under ThreadSanitizer): test_qtrunnable.cpp ends with the
     # shutdown of the thread pool, for the whole process, so it stays last
     test_trenderer.cpp
+    test_movierenderer.cpp
     test_qtrunnable.cpp
 )
 # test_qtrunnable.cpp declares a Q_OBJECT class and includes its moc output
@@ -19,10 +20,15 @@ target_link_libraries(nexttoonz_thread_tests
     PRIVATE
         tnzcore
         tnzbase
+        # MovieRenderer (test_movierenderer.cpp, step 11a) and the image
+        # formats it writes; not stdfx (see that file)
+        toonzlib
+        image
         Qt5::Core
         GTest::gtest
 )
-nexttoonz_stage_runtime(nexttoonz_thread_tests tnzcore tnzbase)
+nexttoonz_stage_runtime(nexttoonz_thread_tests
+    tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 
 # Registered as "thread.<Suite>.<Test>" with the label "thread"; ctest runs
 # each test in a process of its own.

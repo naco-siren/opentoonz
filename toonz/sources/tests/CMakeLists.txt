@@ -214,6 +214,8 @@ endif()
 
 if(WITH_QT)
     add_subdirectory(golden)
+    # tcomposer's command line (after golden: it reuses its xvfb setting)
+    add_subdirectory(cli)
 endif()
 
 #-----------------------------------------------------------------------------
