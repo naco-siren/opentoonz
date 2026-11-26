@@ -116,7 +116,11 @@ void setUpStuffOnce() {
   static bool done = [] {
     namespace fs = std::filesystem;
     fs::path src(NEXTTOONZ_STUFF_DIR);
-    fs::path dst = fs::temp_directory_path() / "nexttoonz_thread_tests_stuff";
+    // one per process: ctest runs each test in a process of its own, and
+    // in parallel
+    fs::path dst = fs::temp_directory_path() /
+                   ("nexttoonz_thread_tests_stuff_" +
+                    std::to_string(TSystem::getProcessId()));
     fs::remove_all(dst);
     fs::create_directories(dst);
     for (const auto &entry : fs::directory_iterator(src)) {
@@ -128,6 +132,14 @@ void setUpStuffOnce() {
     TEnv::setRootVarName("TOONZROOT");
     TEnv::setSystemVarPrefix("TOONZ");
     TEnv::setStuffDir(TFilePath(dst.wstring()));
+    // removed when the process ends
+    static struct Remover {
+      fs::path m_dir;
+      ~Remover() {
+        std::error_code ec;
+        fs::remove_all(m_dir, ec);
+      }
+    } remover{dst};
     Tiio::defineStd();
     initImageIo();
     return true;
@@ -140,7 +152,8 @@ Outcome renderThreeFrames(const std::string &name, int failFrame) {
   TThread::Executor::init();
 
   std::filesystem::path dir =
-      std::filesystem::temp_directory_path() / ("nexttoonz_" + name);
+      std::filesystem::temp_directory_path() /
+      ("nexttoonz_" + name + "_" + std::to_string(TSystem::getProcessId()));
   std::filesystem::remove_all(dir);
   std::filesystem::create_directories(dir);
   TFilePath out = TFilePath((dir / "x.png").wstring());
