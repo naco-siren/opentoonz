@@ -128,6 +128,14 @@ void unsetPremultiplyOptionsInPngLevels(ToonzScene *scene,
 // Decision Q11-D: a temporary desktop shim, removed in step 20. The shader
 // fxs (SCMDelegate) make a QOffscreenSurface at every render start, which
 // needs a GUI application object; tcomposer's is a QApplication.
+// The child of the application object the shader fxs' context hangs from
+// (ShadingContextManager looks it up; tcomposer and the app make it).
+void ensureMainScope(QCoreApplication *app) {
+  if (app->findChild<QObject *>("mainScope")) return;
+  QObject *scope = new QObject(app);
+  scope->setObjectName("mainScope");
+}
+
 bool ensureQtApplication(const char *program, Status *status) {
   QCoreApplication *app = QCoreApplication::instance();
   if (!app) {
@@ -137,7 +145,8 @@ bool ensureQtApplication(const char *program, Status *status) {
     static int argc      = 1;
     programCopy          = program;
     argv[0]              = &programCopy[0];
-    new QApplication(argc, argv);  // lives as long as the process
+    ensureMainScope(new QApplication(argc, argv));  // lives as long as
+                                                    // the process
     return true;
   }
   if (!qobject_cast<QGuiApplication *>(app)) {
@@ -146,6 +155,7 @@ bool ensureQtApplication(const char *program, Status *status) {
            "needs a QGuiApplication");
     return false;
   }
+  ensureMainScope(app);
   return true;
 }
 #endif

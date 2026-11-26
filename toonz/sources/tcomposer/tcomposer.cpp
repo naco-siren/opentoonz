@@ -256,6 +256,9 @@ int main(int argc, char *argv[]) {
   // the engine reuses this application object (decision Q11-D)
   TSystem::disableWindowStateRestoration();
   QApplication app(argc, argv);
+  // the object the shader fxs' context hangs from (ShadingContextManager)
+  std::unique_ptr<QObject> mainScope(new QObject(&app));
+  mainScope->setObjectName("mainScope");
 
 #ifdef _WIN32
 #ifndef x64
