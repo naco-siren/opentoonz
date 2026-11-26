@@ -199,7 +199,7 @@ golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类�
 }
 ```
 
-`render` 的 `result` 逐帧给出 `{"frame": 3, "file": "…/vector_basic.0003.png", "pixels": "sha256:<解码后预乘 RGBA 的哈希>", "png": "sha256:<文件字节的哈希>", "nonblank": 12345, "determinism": "exact"}`。比较用 `pixels`：PNG 编码器的细节变化不应该让比较失败。`--progress` 另在标准错误上输出一行一个 JSON 事件（`{"event":"frame-done",…}`），给长任务用。
+`render` 的 `result` 逐帧给出 `{"frame": 3, "file": "…/vector_basic.0003.png", "pixels": "sha256:<解码后预乘 RGBA 的哈希>", "png": "sha256:<文件字节的哈希>", "nonblank": 12345, "determinism": "exact"}`。比较用 `pixels`：PNG 编码器的细节变化不应该让比较失败。在进程里渲染的实现另给可选的 `buffer_pixels`（交给写出器的那块缓冲的哈希，定义在 `doc/nexttoonz_cli.md` 第 3 节，2026-11-26 的决定）；`pixels` 的意思不变。`--progress` 另在标准错误上输出一行一个 JSON 事件（`{"event":"frame-done",…}`），给长任务用。
 
 **退出码**（所有子命令一致；tcomposer 等外壳保留各自原来的码）：
 
