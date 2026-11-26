@@ -56,3 +56,10 @@ leak:xcb_wait_for_event
 # the rest of the program; TFrameId compares frame letters with it there
 # (tfilepath_qt.cpp, doc/nexttoonz_core_noqt.md, Q9).
 leak:QString::localeAwareCompare_helper
+
+# Not ours: fontconfig's configuration, parsed (with expat) the first time
+# Qt's font database is used (QFont() for a font parameter's default value,
+# tnotanimatableparam_qt.cpp) and kept for the rest of the program. Seen in
+# the engine tests (step 11b), whose scenes load under Qt's offscreen
+# platform.
+leak:libfontconfig.so
