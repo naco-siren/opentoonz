@@ -1,0 +1,88 @@
+// The engine API's tests (step 11b of doc/nexttoonz_core_noqt.md). A program
+// of its own: the engine is created once per process, and makes the Qt
+// application object itself (decision Q11-D), so main() makes none. Each
+// process gets scratch copies of stuff/ and of the reference project,
+// removed when it ends.
+
+#include "engine_test_env.h"
+
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <vector>
+#ifdef _WIN32
+#include <process.h>
+#define getpid _getpid
+#else
+#include <unistd.h>
+#endif
+
+namespace fs = std::filesystem;
+
+namespace {
+
+fs::path g_scratch;
+nt::Engine *g_engine = nullptr;
+std::vector<std::string> g_log;
+
+void copyTree(const fs::path &from, const fs::path &to) {
+  fs::create_directories(to);
+  for (const auto &entry : fs::directory_iterator(from)) {
+    if (entry.path().filename() == "doc") continue;
+    fs::copy(entry.path(), to / entry.path().filename(),
+             fs::copy_options::recursive | fs::copy_options::copy_symlinks);
+  }
+}
+
+void record(void *, nt::LogLevel level, const char *message) {
+  g_log.push_back(std::to_string(int(level)) + " " + message);
+}
+
+}  // namespace
+
+namespace engine_test {
+
+nt::Engine *engine() { return g_engine; }
+std::string scratch() { return g_scratch.string(); }
+std::string project() { return (g_scratch / "reference_project").string(); }
+std::vector<std::string> &log() { return g_log; }
+
+}  // namespace engine_test
+
+int main(int argc, char **argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  // ctest lists the tests at build time: no engine for that
+  if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
+#ifdef __linux__
+  // headless, as the golden tests
+  setenv("QT_QPA_PLATFORM", "offscreen", 0);
+#endif
+
+  g_scratch = fs::temp_directory_path() /
+              ("nexttoonz_engine_tests_" + std::to_string(getpid()));
+  fs::remove_all(g_scratch);
+  copyTree(NEXTTOONZ_STUFF_DIR, g_scratch / "stuff");
+  fs::create_directories(g_scratch / "stuff" / "projects");
+  copyTree(NEXTTOONZ_FIXTURE_DIR, g_scratch / "reference_project");
+
+  std::string stuff         = (g_scratch / "stuff").string();
+  const char *systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
+  nt::EngineConfig config;
+  config.programPath = argv[0];
+  config.systemPaths = systemPaths;
+  config.log         = record;
+  nt::Status status;
+  g_engine = nt::Engine::create(config, &status);
+  if (!g_engine) {
+    fprintf(stderr, "engine_test_main: no engine: %s\n", status.message());
+    return 1;
+  }
+
+  int result = RUN_ALL_TESTS();
+  delete g_engine;
+  std::error_code ec;
+  fs::remove_all(g_scratch, ec);
+  return result;
+}

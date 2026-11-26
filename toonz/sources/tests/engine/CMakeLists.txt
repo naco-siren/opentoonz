@@ -1,0 +1,33 @@
+# Tests of the engine API (nexttoonzengine, step 11 of
+# doc/nexttoonz_core_noqt.md). A program of its own: the engine is created
+# once per process and makes the Qt application object itself. Its headers
+# alone are also compiled in the core tests (core/test_engine_headers.cpp),
+# which the build without Qt and the iPad simulator run.
+
+add_executable(nexttoonz_engine_tests
+    engine_test_main.cpp
+    engine_test_env.h
+    test_engine.cpp
+)
+target_compile_definitions(nexttoonz_engine_tests PRIVATE
+    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
+    NEXTTOONZ_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../golden/expected"
+)
+# only the engine: the tests see nothing but its headers
+target_link_libraries(nexttoonz_engine_tests
+    PRIVATE
+        nexttoonzengine
+        GTest::gtest
+)
+nexttoonz_stage_runtime(nexttoonz_engine_tests
+    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
+    tnzbase tnzcore)
+
+# Registered as "engine.<Suite>.<Test>" with the label "engine"; ctest runs
+# each test in a process of its own.
+gtest_discover_tests(nexttoonz_engine_tests
+    TEST_PREFIX "engine."
+    PROPERTIES LABELS engine
+    DISCOVERY_TIMEOUT 120
+)

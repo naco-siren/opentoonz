@@ -1,0 +1,62 @@
+#pragma once
+
+#include "engine/ntexport.h"
+
+namespace nt {
+
+// The current camera.
+struct CameraInfo {
+  int xRes      = 0;  // pixels
+  int yRes      = 0;
+  double width  = 0;  // inches, as the scene stores them
+  double height = 0;
+  double xDpi   = 0;
+  double yDpi   = 0;
+};
+
+// The scene's output settings ("main" output), as tcomposer reads them
+// when its command line does not say otherwise.
+struct OutputInfo {
+  int from  = 1;  // the frames to render, from 1, both included
+  int to    = 0;  // (the whole scene when the settings give no range)
+  int step  = 1;
+  int shrink = 1;
+  int bpp    = 32;  // 32, 64 or 128
+  double frameRate = 0;
+  int multimedia   = 0;  // 0 off, 1 columns, 2 layers
+  int threadIndex  = 0;  // 0 one thread, 1 half the processors, 2 all
+  int maxTileSizeIndex = 0;  // 0 none, 1 large, 2 medium, 3 small
+  // where it writes (UTF-8, decoded: absolute, the scene's name in it);
+  // +outputs/<scene>.tif when the settings give none. Owned by the scene.
+  const char *path = nullptr;
+};
+
+// An open scene. Read-only in this first version (section 9.1): later
+// versions add views (palettes, levels, xsheet) to it without changing
+// what is here.
+class NT_ENGINE_API Scene final {
+public:
+  ~Scene();
+
+  Scene(const Scene &)            = delete;
+  Scene &operator=(const Scene &) = delete;
+
+  // The strings are owned by the scene, UTF-8, never null.
+  const char *name() const noexcept;         // the file's name, no extension
+  const char *path() const noexcept;         // as opened
+  const char *projectName() const noexcept;  // the project it belongs to
+
+  int frameCount() const noexcept;
+  CameraInfo camera() const noexcept;
+  OutputInfo output() const noexcept;
+
+  struct Imp;
+
+private:
+  friend class Engine;
+  Imp *m_imp;
+
+  explicit Scene(Imp *imp) noexcept;
+};
+
+}  // namespace nt
