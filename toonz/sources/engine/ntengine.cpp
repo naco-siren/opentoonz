@@ -4,7 +4,9 @@
 // the render farm, -tmsg, tcomposer.log, the out-of-memory exit).
 
 #include "engine/ntengine.h"
+#include "engine/ntrenderjob.h"
 #include "engine/ntscene.h"
+#include "ntengine_p.h"
 
 #include "tconvert.h"
 #include "tenv.h"
@@ -28,6 +30,9 @@
 #include "toutputproperties.h"
 #include "toonz/filepathproperties.h"
 #include "toonz/imagestyles.h"
+#include "toonz/levelproperties.h"
+#include "toonz/levelset.h"
+#include "toonz/txshsimplelevel.h"
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/tcamera.h"
@@ -45,29 +50,19 @@
 #include <exception>
 #include <memory>
 #include <string>
+#include <vector>
 
 DV_IMPORT_API void initStdFx();
 
 namespace nt {
 
+namespace detail {
+
 namespace {
-
-bool g_created = false;
-
-// The camera size the camera measures read (tcomposer's
-// currentCameraSize): the last opened scene's.
-double g_cameraSize = 0;
+double g_cameraSize          = 0;
+ToonzScene *g_currentScene   = nullptr;
 double cameraSize() { return g_cameraSize; }
-
-// The scene TImageStyle::setCurrentScene() was last given (the texture
-// styles decode their paths with it; known issue 51, step 11e gives it to
-// the render job).
-ToonzScene *g_currentScene = nullptr;
-
-void setCurrentScene(ToonzScene *scene) {
-  g_currentScene = scene;
-  TImageStyle::setCurrentScene(scene);
-}
+}  // namespace
 
 void report(Status *status, Code code, const std::string &message) {
   if (status) *status = Status(code, message.c_str());
@@ -82,6 +77,51 @@ TFilePath fromUtf8(const char *path) { return TFilePath(::to_wstring(path)); }
 
 std::string toUtf8(const TFilePath &path) {
   return ::to_string(path.getWideString());
+}
+
+void setCameraSize(double size) { g_cameraSize = size; }
+
+void setCurrentScene(ToonzScene *scene) {
+  g_currentScene = scene;
+  TImageStyle::setCurrentScene(scene);
+}
+
+ToonzScene *currentScene() { return g_currentScene; }
+
+}  // namespace detail
+
+using namespace detail;
+
+namespace {
+
+bool g_created = false;
+
+// As tcomposer: scenes older than 1.5 asked for PNG levels to be
+// premultiplied, which PNG files now are on loading.
+void unsetPremultiplyOptionsInPngLevels(ToonzScene *scene,
+                                        const EngineConfig &config) {
+  if (scene->getVersionNumber() >= VersionNumber(71, 1))  // 1.4 = 71.0
+    return;
+  std::string names;
+  std::vector<TXshLevel *> levels;
+  scene->getLevelSet()->listLevels(levels);
+  for (TXshLevel *level : levels) {
+    if (!level || !level->getSimpleLevel()) continue;
+    TFilePath path = level->getPath();
+    if (path.isEmpty() || path.getType() != "png") continue;
+    LevelProperties *properties = level->getSimpleLevel()->getProperties();
+    if (properties->doPremultiply()) {
+      properties->setDoPremultiply(false);
+      if (!names.empty()) names += ", ";
+      names += ::to_string(level->getName());
+    }
+  }
+  if (!names.empty())
+    log(config, LogLevel::info,
+        "The Premultiply options in the following levels are disabled, "
+        "since PNG files are premultiplied on loading in the current "
+        "version:" +
+            names);
 }
 
 #ifdef NEXTTOONZ_WITH_QT
@@ -119,10 +159,9 @@ struct Engine::Imp {
   std::string m_stuffDir;
 };
 
-struct Scene::Imp {
-  std::unique_ptr<ToonzScene> m_scene;
-  std::string m_name, m_path, m_projectName, m_outputPath;
-};
+Scene::Imp::~Imp() {
+  if (currentScene() == m_scene.get()) setCurrentScene(nullptr);
+}
 
 //------------------------------------------------------------------------------
 
@@ -197,7 +236,7 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     }
 
     Preferences::instance();  // the standard (linear) units
-    TMeasureManager::instance()->addCameraMeasures(cameraSize);
+    TMeasureManager::instance()->addCameraMeasures(detail::cameraSize);
 
     TFilePathSet projectRoots = ToonzFolder::getProjectsFolders();
     for (const TFilePath &root : projectRoots)
@@ -266,6 +305,7 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
 
     auto project = TProjectManager::instance()->loadSceneProject(fp);
     if (!project) {
+      log(config, LogLevel::error, "Couldn't find the project");
       report(status, Code::badInput, "Couldn't find the project");
       return nullptr;
     }
@@ -286,6 +326,7 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
       scene->load(fp);
     } catch (TException &e) {
       setCurrentScene(nullptr);
+      log(config, LogLevel::error, ::to_string(e.getMessage()));
       report(status, Code::badInput, ::to_string(e.getMessage()));
       return nullptr;
     } catch (...) {
@@ -294,9 +335,10 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
           "There were problems loading the scene " + ::to_string(fp) +
               ".\n Some files may be missing.");
     }
+    unsetPremultiplyOptionsInPngLevels(scene.get(), config);
     log(config, LogLevel::info, "scene loaded");
 
-    g_cameraSize = scene->getCurrentCamera()->getSize().lx;
+    setCameraSize(scene->getCurrentCamera()->getSize().lx);
 
     // the output path as tcomposer chose it without -o
     TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
@@ -317,6 +359,7 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
     imp->m_projectName  = project->getName().getName();
     imp->m_outputPath   = toUtf8(out);
     imp->m_scene        = std::move(scene);
+    imp->m_config       = &m_imp->m_config;
     return new Scene(imp);
   } catch (TException &e) {
     report(status, Code::internal, ::to_string(e.getMessage()));
@@ -332,10 +375,7 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
 
 Scene::Scene(Imp *imp) noexcept : m_imp(imp) {}
 
-Scene::~Scene() {
-  if (g_currentScene == m_imp->m_scene.get()) setCurrentScene(nullptr);
-  delete m_imp;
-}
+Scene::~Scene() { delete m_imp; }
 
 const char *Scene::name() const noexcept { return m_imp->m_name.c_str(); }
 const char *Scene::path() const noexcept { return m_imp->m_path.c_str(); }
@@ -363,9 +403,11 @@ CameraInfo Scene::camera() const noexcept {
   return info;
 }
 
-OutputInfo Scene::output() const noexcept {
+OutputInfo Scene::output() const noexcept { return outputOf(m_imp); }
+
+OutputInfo detail::outputOf(const Scene::Imp *imp) {
   OutputInfo info;
-  ToonzScene *scene     = m_imp->m_scene.get();
+  ToonzScene *scene     = imp->m_scene.get();
   TOutputProperties *op = scene->getProperties()->getOutputProperties();
   int from, to, step;
   op->getRange(from, to, step);
@@ -386,7 +428,7 @@ OutputInfo Scene::output() const noexcept {
   info.multimedia       = op->getMultimediaRendering();
   info.threadIndex      = op->getThreadIndex();
   info.maxTileSizeIndex = op->getMaxTileSizeIndex();
-  info.path             = m_imp->m_outputPath.c_str();
+  info.path             = imp->m_outputPath.c_str();
   return info;
 }
 

@@ -15,9 +15,10 @@ the order is checked too.
         --project <reference project> --work <scratch dir> [--xvfb]
         [unittest arguments, e.g. -v or a test name]
 
-What a frame that fails to compute does (tcomposer waits for ever) is
-pinned one level down, in tests/thread/test_movierenderer.cpp: no scene of
-the reference project makes a frame fail.
+What a frame that fails to compute does (tcomposer waited for ever until
+step 11c, known issue 54) is tested one level down, in
+tests/thread/test_movierenderer.cpp: no scene of the reference project
+makes a frame fail.
 """
 
 from __future__ import annotations
@@ -202,6 +203,18 @@ class TcomposerCli(unittest.TestCase):
         self.assertFalse(any(" failed" in l for l in r.out_lines))
 
     # --- errors ----------------------------------------------------------
+
+    def test_an_empty_range_or_a_step_under_1_exits_1(self):
+        # tcomposer waited for ever on these until step 11c
+        for name, args in (("reversed_range", ("-range", "5", "2")), ("step_0", ("-step", "0")),
+                           ("step_negative", ("-step", "-1"))):
+            with self.subTest(case=name):
+                r = self.tcomposer(name, f"@PROJECT/{SCENE}", "-o", "@OUT/x.png", "-nthreads", "1", *args)
+                self.assertEqual(r.rc, 1)
+                self.assertEqual(r.files(), [])
+                last = r.lines_after("Loading ")[-1]
+                self.assertTrue(last in ("the range is empty: it ends before it starts",
+                                         "the step must be 1 or more"), last)
 
     def test_usage_errors_exit_1(self):
         r = self.tcomposer("unknown_qualifier", f"@PROJECT/{SCENE}", "-bogus", "1")

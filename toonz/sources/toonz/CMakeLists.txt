@@ -572,7 +572,7 @@ elseif(BUILD_ENV_APPLE)
     )
 
     # ADDED/UPDATED: Expanded dependencies for all libs and utilities (ensures build order)
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm tcomposer tcleanup tconverter tfarmcontroller tfarmserver)
+    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
     add_dependencies(OpenToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
@@ -649,6 +649,12 @@ if(BUILD_ENV_APPLE)
     add_custom_command(TARGET OpenToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tcomposer> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tcomposer to output dir"
+    )
+    # tcomposer renders through the engine API since step 11c of
+    # doc/nexttoonz_core_noqt.md; the app itself does not link it.
+    add_custom_command(TARGET OpenToonz POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:nexttoonzengine> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+        COMMENT "Copying nexttoonzengine to output dir"
     )
     add_custom_command(TARGET OpenToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tcleanup> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}

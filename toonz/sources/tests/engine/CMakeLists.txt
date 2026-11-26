@@ -8,6 +8,7 @@ add_executable(nexttoonz_engine_tests
     engine_test_main.cpp
     engine_test_env.h
     test_engine.cpp
+    test_renderjob.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "engine/ntexport.h"
+#include "engine/ntstatus.h"
 
 namespace nt {
+
+class RenderJob;
 
 // The current camera.
 struct CameraInfo {
@@ -49,6 +52,12 @@ public:
   int frameCount() const noexcept;
   CameraInfo camera() const noexcept;
   OutputInfo output() const noexcept;
+
+  // A job that renders this scene to files (step 11c): to outputPath
+  // (UTF-8; $scenename, +outputs and the like are decoded) or, when it is
+  // null, where the output settings say (output().path). The caller deletes
+  // it, before the scene. Null, and *status says why, on failure.
+  RenderJob *newRenderJob(const char *outputPath, Status *status) noexcept;
 
   struct Imp;
 

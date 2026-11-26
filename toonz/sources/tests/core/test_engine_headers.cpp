@@ -9,6 +9,7 @@
 #include "engine/ntengine.h"
 #include "engine/ntexport.h"
 #include "engine/ntpixelbuffer.h"
+#include "engine/ntrenderjob.h"
 #include "engine/ntscene.h"
 #include "engine/ntstatus.h"
 
@@ -31,6 +32,13 @@ TEST(EngineHeaders, PlainValuesHaveTheirDefaults) {
   EXPECT_EQ(output.step, 1);
   EXPECT_EQ(output.bpp, 32);
   EXPECT_EQ(output.path, nullptr);
+
+  nt::FrameReport report;
+  EXPECT_EQ(report.column, -1);
+  EXPECT_FALSE(report.done);
+  EXPECT_STREQ(report.file, "");
+  static_assert(nt::threadsFromSettings == 0 && nt::tilesFromSettings == 0,
+                "");
 
   nt::EngineConfig config;
   EXPECT_EQ(config.programPath, nullptr);
