@@ -88,6 +88,7 @@ public:
   bool onFrameCompleted(int frame) override;
   bool onFrameFailed(int frame, TException &e) override;
   void onSequenceCompleted(const TFilePath &fp) override;
+  void onSequenceFailed(const TFilePath &fp) override;
   void onRenderCompleted();
 };
 
@@ -418,6 +419,15 @@ bool MultimediaRenderer::Imp::onFrameFailed(int frame, TException &e) {
 
   m_currentFrame++;
   return !m_canceled;
+}
+
+//---------------------------------------------------------
+
+void MultimediaRenderer::Imp::onSequenceFailed(const TFilePath &fp) {
+  // a frame of this column failed to compute (known issue 54): its render
+  // has ended all the same, go on with the next column
+  m_currentTRenderer = 0;
+  m_eventLoop.quit();
 }
 
 //---------------------------------------------------------

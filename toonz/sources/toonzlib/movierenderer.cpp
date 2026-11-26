@@ -834,13 +834,15 @@ void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
   m_levelUpdaterA.reset();
   m_levelUpdaterB.reset();
 
-  if (!m_failure) {
-    // Inform listeners of the render completion
-    std::set<MovieRenderer::Listener *>::iterator it;
-    for (it = m_listeners.begin(); it != m_listeners.end(); ++it)
+  // Inform listeners of the render's end. A render in which a frame failed
+  // to compute told them nothing here, so whoever waited for the end (like
+  // tcomposer) waited for ever (known issue 54).
+  std::set<MovieRenderer::Listener *>::iterator it;
+  for (it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+    if (m_failure)
+      (*it)->onSequenceFailed(levelName);
+    else
       (*it)->onSequenceCompleted(levelName);
-
-    // I wonder why listeners are not informed of a failed sequence, btw...
   }
 
   release();  // The movieRenderer is released by the render process. It could

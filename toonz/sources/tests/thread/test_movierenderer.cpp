@@ -2,13 +2,13 @@
 // it (step 11a: characterization, written against the code as it is), on
 // the Qt main thread dispatcher as in tcomposer.
 //
-// tcomposer renders through MovieRenderer and leaves its event loop only in
-// its listener's onSequenceCompleted(). These tests pin when that call
-// comes: after a render whose frames all succeed, and NOT after a render in
+// tcomposer rendered through MovieRenderer and left its event loop only in
+// its listener's onSequenceCompleted(), which did not come after a render in
 // which a frame failed to compute (onRenderFailure sets m_failure, and
-// onRenderFinished then skips the listeners). So tcomposer, given a frame
-// that fails, would wait forever (section 9.1; step 11c is to end such a
-// render with a non-zero exit code instead, and changes the second test).
+// onRenderFinished then skipped the listeners): tcomposer, given such a
+// frame, waited for ever (known issue 54, pinned in step 11a). Since step
+// 11c the listeners hear onSequenceFailed() instead, and the engine's render
+// job ends on either.
 //
 // This program does not load stdfx: every render start of a program that
 // does creates a QOffscreenSurface for the shader fxs (SCMDelegate), which
@@ -66,7 +66,8 @@ std::atomic<int> MovieFrameFx::s_failFrame(-1);
 
 class RecordingListener final : public MovieRenderer::Listener {
 public:
-  std::atomic<int> m_completed{0}, m_failed{0}, m_sequenceCompleted{0};
+  std::atomic<int> m_completed{0}, m_failed{0}, m_sequenceCompleted{0},
+      m_sequenceFailed{0};
   bool onFrameCompleted(int) override {
     ++m_completed;
     return true;
@@ -78,6 +79,7 @@ public:
   void onSequenceCompleted(const TFilePath &) override {
     ++m_sequenceCompleted;
   }
+  void onSequenceFailed(const TFilePath &) override { ++m_sequenceFailed; }
 };
 
 // Tells when TRenderer's render has really ended: its ports are told after
@@ -107,7 +109,8 @@ void processEventsUntil(const std::function<bool()> &done,
 }
 
 struct Outcome {
-  int completed, failed, sequenceCompleted, rendererFinished, files;
+  int completed, failed, sequenceCompleted, sequenceFailed, rendererFinished,
+      files;
 };
 
 // MovieRenderer reads the Preferences, which need a stuff directory (its
@@ -191,8 +194,9 @@ Outcome renderThreeFrames(const std::string &name, int failFrame) {
   for (int f = 1; f <= 3; ++f)
     if (TFileStatus(out.withFrame(f)).doesExist()) ++files;
   std::filesystem::remove_all(dir);
-  return {listener.m_completed, listener.m_failed,
-          listener.m_sequenceCompleted, endPort.m_finished, files};
+  return {listener.m_completed,         listener.m_failed,
+          listener.m_sequenceCompleted, listener.m_sequenceFailed,
+          endPort.m_finished,           files};
 }
 
 }  // namespace
@@ -205,16 +209,18 @@ TEST(MovieRendererEnd, EveryFrameDoneTellsTheSequenceCompleted) {
   EXPECT_EQ(o.completed, 3);
   EXPECT_EQ(o.failed, 0);
   EXPECT_EQ(o.sequenceCompleted, 1);
+  EXPECT_EQ(o.sequenceFailed, 0);
   EXPECT_EQ(o.files, 3);
 }
 
-// The behaviour as it is (the old bug of section 9.1): the frame that fails
-// to compute is reported to the listeners and the render ends, but
-// onSequenceCompleted() never comes. Step 11c changes this test.
-TEST(MovieRendererEnd, AFailedFrameNeverTellsTheSequenceCompleted) {
+// Known issue 54, fixed in step 11c: the frame that fails to compute is
+// reported to the listeners, the render ends, and the listeners hear that it
+// ended, as a failed sequence.
+TEST(MovieRendererEnd, AFailedFrameEndsTheSequenceAsFailed) {
   Outcome o = renderThreeFrames("movierenderer_fail", 1);
   EXPECT_EQ(o.rendererFinished, 1);
   EXPECT_EQ(o.failed, 1);
   EXPECT_EQ(o.completed + o.failed, 3);
   EXPECT_EQ(o.sequenceCompleted, 0);
+  EXPECT_EQ(o.sequenceFailed, 1);
 }

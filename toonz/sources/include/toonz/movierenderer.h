@@ -51,6 +51,9 @@ public:
     virtual bool onFrameCompleted(int frame) = 0;
     virtual bool onFrameFailed(int frame, TException &e) = 0;
     virtual void onSequenceCompleted(const TFilePath &fp) = 0;
+    //! Called instead of onSequenceCompleted() when a frame failed to
+    //! compute: the render has ended all the same (known issue 54).
+    virtual void onSequenceFailed(const TFilePath &fp) {}
     virtual ~Listener() {}
   };
 
