@@ -30,6 +30,7 @@
 #include "toonz/tcamera.h"
 #include "toonz/toonzscene.h"
 #include "toutputproperties.h"
+#include "tenv.h"
 
 #include <atomic>
 #include <chrono>
@@ -109,9 +110,33 @@ struct Outcome {
   int completed, failed, sequenceCompleted, rendererFinished, files;
 };
 
+// MovieRenderer reads the Preferences, which need a stuff directory (its
+// rooms); a scratch copy, since the Preferences may write to it.
+void setUpStuffOnce() {
+  static bool done = [] {
+    namespace fs = std::filesystem;
+    fs::path src(NEXTTOONZ_STUFF_DIR);
+    fs::path dst = fs::temp_directory_path() / "nexttoonz_thread_tests_stuff";
+    fs::remove_all(dst);
+    fs::create_directories(dst);
+    for (const auto &entry : fs::directory_iterator(src)) {
+      std::string name = entry.path().filename().string();
+      if (name == "doc" || name == "library") continue;
+      fs::copy(entry.path(), dst / name,
+               fs::copy_options::recursive | fs::copy_options::copy_symlinks);
+    }
+    TEnv::setRootVarName("TOONZROOT");
+    TEnv::setSystemVarPrefix("TOONZ");
+    TEnv::setStuffDir(TFilePath(dst.wstring()));
+    Tiio::defineStd();
+    initImageIo();
+    return true;
+  }();
+  (void)done;
+}
+
 Outcome renderThreeFrames(const std::string &name, int failFrame) {
-  static bool formats = (Tiio::defineStd(), initImageIo(), true);
-  (void)formats;
+  setUpStuffOnce();
   TThread::Executor::init();
 
   std::filesystem::path dir =

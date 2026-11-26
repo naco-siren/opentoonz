@@ -27,6 +27,8 @@ target_link_libraries(nexttoonz_thread_tests
         Qt5::Core
         GTest::gtest
 )
+target_compile_definitions(nexttoonz_thread_tests PRIVATE
+    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
 nexttoonz_stage_runtime(nexttoonz_thread_tests
     tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 

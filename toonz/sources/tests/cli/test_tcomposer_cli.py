@@ -42,7 +42,9 @@ class Run:
     def __init__(self, rc: int, out: str, err: str, out_dir: Path):
         self.rc = rc
         self.out_lines = [l.rstrip() for l in out.splitlines() if l.strip()]
-        self.err = err
+        # what tcomposer writes to stderr: under xvfb-run it arrives merged
+        # into stdout, so the messages are looked for in both
+        self.err = err + out
         self.out_dir = out_dir
 
     def files(self) -> list[str]:
@@ -180,6 +182,19 @@ class TcomposerCli(unittest.TestCase):
         self.assertEqual(len(r.files()), 36)
         out = str(r.out_dir)
         self.assertIn(f"{out}/x.png, column 0, frame 1 computed", r.out_lines)
+
+    def test_a_corrupt_or_missing_input_frame_still_renders(self):
+        # the level's image cannot be read: that layer is left out of the
+        # frame, the render succeeds (it is not a failed frame)
+        project = self.work / "project_broken_input"
+        if not project.exists():
+            shutil.copytree(self.work / "project", project, symlinks=True)
+        frame2 = project / "drawings" / "bg_gradient.0002.png"
+        frame2.write_bytes(b"not a png" * 10)
+        (project / "drawings" / "bg_gradient.0003.png").unlink()
+        r = self.tcomposer("broken_input", str(project / SCENE), "-o", "@OUT/x.png", "-nthreads", "1")
+        self.assertEqual((r.rc, self.frames(r)), (0, list(range(1, 9))))
+        self.assertFalse(any(" failed" in l for l in r.out_lines))
 
     # --- errors ----------------------------------------------------------
 
