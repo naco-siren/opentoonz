@@ -273,6 +273,9 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 9（已完成，8.17 到 8.22 节） | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
 | 10（已完成，8.23 到 8.33 节；stdfx 没进无 Qt 构建，挪到第 19b 步，见 8.33 节） | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11 | 引擎 API 第一版（第 9 节），tcomposer 改用它。设计条目：渲染的帧号显式传下去，不经共用调色板的"当前帧"状态（把帧号传给 `TRop::convert` 和栅格样式特效；已知问题第 48 条的长期修法，见第 10 节 2026-11-20 的决定） | | tcomposer 的全部 golden 与改动前逐字节相同 |
+| 11.1 | tconverter 经引擎 API（Q11-G，2026-11-25 的决定）：成为外壳，旧参数和退出码不变 | | 转换结果与改之前逐字节相同；旧用法的命令行测试 |
+| 11.2 | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
+| 11.3 | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
@@ -1547,7 +1550,7 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 
 **以后的版本**：第 16 步之后加 xsheet 的读与基本编辑、关卡与帧的访问、变更通知（观察者），第 21 步之后加命令。到 Phase 4 由这些头派生 C ABI。
 
-### 9.1 第 11 步的盘点与拆分提议（2026-11-25，未开工）
+### 9.1 第 11 步的盘点与拆分（2026-11-25；拆分和 Q11 的决定见第 10 节）
 
 主会话要求先盘点、后写代码（第 10 步里程碑定之前不开第 11 步的代码）。对照的要求：`doc/nexttoonz_cli_ci.md` 第 3 节（`render` 只出像素缓冲不写文件、`--progress` 的逐帧事件、退出码、像素哈希）、本节上面的第一版范围（`nt::Engine`、`nt::Scene`、`nt::RenderJob`），已知问题第 48 条的 (c)（帧号显式传下去），以及将来的只读视图（`inspect`，cli_ci 的 C4）。
 
@@ -1805,6 +1808,16 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 **决定（2026-11-25，所有者委托主会话拍板）：`tundo.h` 取 (A)。** 10h 做的时候发现 tnzbase 的参数经 `tnotanimatableparam.h` 包含 `tundo.h`，而 `TUndo` 的 `getHistoryString()` 返回 `QString`、`TUndoManager` 是 `QObject`（Q10-B 把它挪到了第 16 步）。三个选项：(A) 这两样只在 Qt 构建里声明；(B) 把 tnzbase 的参数撤销挪到 Qt 一侧（模板要显式实例化，只是把问题搬家）；(C) 等第 16 步（第 10 步的承诺落空）。取 (A)，作为"两种构建里核心类布局相同"这条规则的唯一、有期限的例外，第 16 步必须去掉。要求：醒目注释写明是临时例外、不要照此再加；条件宏用我们自己的 `NEXTTOONZ_WITH_QT`（CMake 在 `WITH_QT` 下定义），不靠 `QT_CORE_LIB`；无 Qt 构建里 `TUndoManager` 根本不声明，误用编译不过；第 6 节、第 11 节和迁移表第 16 步各记一条。
 
 **决定（2026-11-25，所有者委托主会话拍板）：stdfx 进无 Qt 构建单独成一步，第 19b 步。** 第 10 步没把 stdfx 带进无 Qt 构建（8.33 节）。它包含 toonzlib 和 tnzext 的头，要等那两个库先无 Qt，所以排在 toonzlib 的模型步（第 16 到 19 步）之后、第 20 步收口之前，编号按表顺延成 19b。内容：直接用 Qt 的 27 个源文件照 Q2 的做法清理；GL 和 `tnzglview` 的依赖按 Q1 的决定走，ShaderFx 受编译选项控制、留 Phase 3；用 OpenCV 的那部分在 iPad 上怎样取舍，留到那一步再定。
+
+**决定（2026-11-25，所有者委托主会话拍板）：第 11 步按 9.1 节的拆分（11a 到 11e）和只读视图的范围做；Q11-A 到 Q11-G 都取 9.1 节的倾向，附下面的约束。** 所有者对第 10 步里程碑的答复到之前只做 11a（只加测试），11b 起等里程碑定了再动。
+- Q11-A：8 位 RGBA、预乘、字节顺序写死为内存里的 R、G、B、A；64 位输出时 16 位 RGBA。契约里的缓冲带宽、高、行距、位深和"预乘、线性"标记，不出现平台相关的 BGRA。`pixels` 哈希改成"交给写出器的那块缓冲"的哈希，在 cli_ci 3.3 节和 schema 里改，提交信息里单列这是契约改动。
+- Q11-B：回调默认经派发器送到主线程（iPad 壳的主线程由它注入的派发器决定）；另给一个选项，让回调在渲染线程上直接到（命令行工具和测试用）。文档写明两种模式下回调里允许做什么。
+- Q11-C：`start()`、`wait()`、`cancel()`、`run()` 都给；`cancel()` 沿用现状，只是告知，不打断正在算的帧；`wait()` 带超时。
+- Q11-D：Qt 构建里，引擎在没有应用对象时建一个与今天 tcomposer 相同类型的（`QApplication`，行为逐字节不变要它），有就复用；标为"桌面临时垫片，第 20 步移除"。无 Qt 构建里没有这一段。
+- Q11-E：第 48 条 (c) 第 11 步只做第一层（样式特效的帧号经 `TRasterStyleFx::Params::m_frame`）；调色板快照另起一步、先量，即迁移表的 11.3。
+- Q11-F：插件加载和 `TGLView::install()` 由外壳经引擎配置里的钩子装，引擎库不链接 toonzqt。
+- Q11-G：tconverter、tcleanupper 各自一步，排在第 11 步之后（迁移表的 11.1、11.2）。
+- 疑似老 bug（渲染失败的帧让 tcomposer 卡在 `exec()`）：11a 的测试带超时把它钉住；证实了就在 11c 修成"失败的帧也结束、退出码非零"，记进已知问题和发布说明（从挂住到报错的行为变化，主会话认可）。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
