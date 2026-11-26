@@ -251,6 +251,8 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 
 **第 4 步时的补充（2026-11-18）。** 上面的宏只适合自由函数。成员函数（`TFilePath::getQString()`、`TFilePath(const QString &)`、`TFrameId::getLetter()`……）不能按宏有无出现或消失：同一个类在不同编译单元里的定义就不一样了，这违反 ODR。原来的打算是把它们改成非成员函数、界面机械替换，但仅 `getQString()` 就有约 310 处调用。第 4 步改用另一种做法：成员照样在核心头里**声明**，用前置声明的 `class QString; class QChar;`（`tfiletype.h` 早就这样做了），**定义**放进一个只在 Qt 构建里编译的源文件（tnzcore 的 `tfilepath_qt.cpp`）。类的定义在所有编译单元里都一样；不带 Qt 的代码看不到完整的 QString，调用这些成员就编译失败；界面和还没迁移的库原样调用，一处都不用改。宏 `NEXTTOONZ_QT_INTEROP` 仍用于自由函数（第 3 步的 `fromStr`）。这是对 Q2 (a) 的落实方式的改动，没有改变 Q2 的目的（界面的改动最小、适配集中）；它带来一个到第 20 步才要处理的问题，见第 11 节。2026-11-18 主会话受所有者委托认可了这个做法，以后同类接口都照此做（第 10 节开头）。
 
+**唯一的、有期限的例外：`tundo.h`（第 10h 步，2026-11-25；第 16 步必须移除）。** 上面的规则要求一个核心类在两种构建里布局相同。`TUndo` 的虚函数 `getHistoryString()` 返回 `QString`、默认用 `QObject::tr()`，应用里几百个撤销类重写它；`TUndoManager` 是带信号的 `QObject`。tnzbase 的参数为了撤销包含这个头，为了让 tnzbase 进无 Qt 构建，这两样只在 Qt 构建里声明：条件是我们自己的宏 `NEXTTOONZ_WITH_QT`（CMake 在 `WITH_QT` 下给所有目标定义），不是 Qt 的 `QT_CORE_LIB`（那只有链接 QtCore 的目标才有，哪个目标漏了就会悄悄换成另一种布局）；看到 `QT_CORE_LIB` 却没有 `NEXTTOONZ_WITH_QT` 的编译单元会被 `#error` 拦下。无 Qt 构建里 `TUndoManager` 和 `TUndoScopedBlock` 根本不声明，那边任何代码都没法把撤销交给 Qt 一侧，误用编译不过。第 16 步把历史文字改成 `TTranslatableText`、管理器的信号改成观察者回调时去掉这些条件。**不要照此模式再加别的。** 决定见第 10 节（2026-11-25）。
+
 ---
 
 ## 7. 迁移顺序
@@ -268,14 +270,14 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 6（拆成 6a、6b、6c，见第 10 节；都已完成，8.6 到 8.8 节） | `tsystem`、`tenv`、`tfilepath_io`：文件系统与时间换成 std；`TSystem` 接口里的 QString、QDateTime 改适配；`tenv` 的 QSettings 接到第 15 步的键值存储前先用一个过渡实现 | `tsystem*`、`tenv`、`tbigmemorymanager`、`tlogger`… | `TSystem` 的单测（新写：列目录、时间戳、复制、删除到临时目录）；`stuff` 目录的初始化在新旧构建里产生相同的文件树 |
 | 7（已完成，8.9 节） | 样式描述与翻译：`tcolorstyles.h` 的 `getDescription`、参数名、枚举项改成核心产生 `TTranslatableText`、界面翻译（Q2）；`TPalette` 第一页名字经窄的数据翻译服务；`tvectorimage.h` 的 `QSet` | `ttranslatabletext.cpp`；矢量图和样式的 16 个源文件从此编译时碰不到 Qt 的头，但链接要等第 8 步 | 每个注册样式的描述、参数名、枚举项在 11 种语言下经 Qt 翻译后与改动前逐字相同（导出对照）；lupdate 前后产出的 .ts 相同 |
 | 8（已完成，8.10 到 8.15 节） | 开头先清矢量图和样式里不带 GL 的 Qt（第 7 步之后剩下的）：`tpalette.cpp` 的帧号区间解析与 `QString::number(…, 'g', 17)`、`toDouble`，`tsimplecolorstyles.cpp` 的 `QDir::match`、`sourceFilters`、`QMutexLocker`，`tl2lautocloser.cpp`、`tsegmentadjuster.cpp` 的 `qDebug`；然后 tnzcore 与 colorfx 的桌面 GL 移出核心（Q1）：`tgl.cpp`、`tstencilcontrol`、`tgldisplaylistsmanager`、`tofflinegl`/`qtofflinegl`、`tglcanvasbridge`、`tglregions` 的 GL 画法、`drawutil` 的 `drawStrokeCenterline`、样式的 GL 入口层，放进界面一侧的新库 `tnzglview`（toonzlib、tnzext、tnzstdfx、toonzqt、tnztools、toonz 和要画 GL 的几个程序链接它，也由它链接 `tnzglcanvas`；8c 的做成的样子有列表）；离线的 GL 退路改成 `tnzglview` 注册的栅格化后端 | tnzcore 的矢量与样式部分；colorfx 全部；tnzcore 不再链接 GL；核心单测加进 iPad 模拟器（`run_ios_noqt.sh`）；矢量图和样式（第 7 步留下的 16 个源文件和 `tpalette`、`tsimplecolorstyles`） | 默认 Skia 路径逐字节相同；GL 退路单线程逐字节相同（tcomposer 链接 `tnzglview`）；viewer 的绘制只能人工验收；`.tpl` 里的数字与 Qt 逐字节相同（大量随机 double 和边界值的差分测试），帧号区间解析与旧代码差分对照，`QDir::match` 的通配规则照 Qt 5.15 对照 |
-| 9 | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
-| 10 | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
+| 9（已完成，8.17 到 8.22 节） | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
+| 10（已完成，8.23 到 8.33 节；stdfx 没进无 Qt 构建，见 8.33 节） | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11 | 引擎 API 第一版（第 9 节），tcomposer 改用它。设计条目：渲染的帧号显式传下去，不经共用调色板的"当前帧"状态（把帧号传给 `TRop::convert` 和栅格样式特效；已知问题第 48 条的长期修法，见第 10 节 2026-11-20 的决定） | | tcomposer 的全部 golden 与改动前逐字节相同 |
 | 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
-| 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B） | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
+| 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
 | 19 | QtScript 绑定移出成单独的可选库（Q7 之外的 Q3） | toonzlib 全部 | 脚本控制台的测试（新写：跑一段脚本加载场景、栅格化） |
@@ -1442,6 +1444,92 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 - ThreadSanitizer：核心测试 265 个、toonzlib 测试 157 个 0 次报告，线程测试只有 `TStopWatch`；全工程渲染只有已知的第 38、39、43 条。那次渲染里 `toonz_raster_basic`、`animated_palette_tlv` 超时；各单独再渲 10 次，挂住的 3 次取样都是 TSan 运行时自己的死锁（8.28 节）。
 
 **结果（Linux 虚拟机，ASan、UBSan、LSan）：** 563 个测试里 562 个通过（照旧只有 `golden_fx_sweep_font_a`），两个差分测试在内；GL 画布 35 个、无 Qt 构建 195 个通过。
+### 8.31 第 10g 步：`TFontParam` 和 tnzbase 里机械的 Qt 容器、字符串（2026-11-25）
+
+做法照 2026-11-18 对 Q2 的决定：核心用标准库；接口里还带 Qt 类型、调用方还没迁移的成员，在核心头里照样声明（Qt 类型前置声明），定义放进只在 Qt 构建里编译的 `*_qt.cpp`，调用方一处不改。
+
+- **`TFontParam`**：值本来就是 `std::wstring`（字体描述），只有构造函数的默认参数用了 `QFont().toString()`。现在默认值来自一个提供者：`tnotanimatableparam_qt.cpp` 在 tnzbase 加载时装上 `QFont().toString()`，与原来相同；没有提供者时默认为空。存、读的都是这个字符串，`.tnz` 里字体参数的字节不变（新测试：`fx_sweep_font_a` 读进来再存，`<font>` 元素逐字节相同）。
+- **`TFxAttributes`**：分组的两个栈和运动点改成 `std::vector`，加只读访问；`getGroupIdStack()`、`getGroupNameStack()` 和 `QList` 版的运动点留在 `tfxattributes_qt.cpp`。`TFx` 的读写改走 vector。插入、删除、选中位置的语义逐条照原样（原来越界的 `QVector::remove` 是未定义行为，现在不做）。
+- **`TToneCurveParam`**：`getPoints()`、`setPoints()`、`addPoints()`、`setDefaultPoints()` 用 `std::vector`；`QList` 版留在 `ttonecurveparam_qt.cpp`。
+- **`TColorUtils::buildColorChipPalette()`**：内部改用 `TPoint`、`TRect`、`std::vector`、`std::map`，加 `std::vector` 版；`QList` 版留在 `tcolorutils_qt.cpp`。`QRect(x, y, w, h)`（右边是 `x + w - 1`）、`width()`、`center()`（两角的整数中点）都按 `TRect` 逐一写明。
+- **字符串**：记号的数用第 8a 步的 `toIntAsQString()`、`toDoubleAsQString()`（与 `QString::toInt()`、`toDouble()` 相同）；度的符号写成它的 UTF-8 字节；单位名用 `toUtf8AsQString()` 和 `to_wstring()`；曲线文件的注释行判断看字节；用户名用 `getUserNameW()`；没用的 `QString` 包含删了；`trasterfx.cpp` 里只有诊断代码用的 `QString` 格式化函数挪进 `#ifdef DIAGNOSTICS`。
+- **缓存池和缓存资源的 `QString` 接口**：调用方只在 `USE_SQLITE_HDPOOL` 的代码里（几个成员根本没定义），改成标准字符串，不留 Qt 版。
+- **`tcli.h`**：参数从本地 8 位编码转换的两个函数（`QString::fromLocal8Bit`）搬进 `tcli_qt.cpp`。
+
+**差分测试**（Qt 构建，`tests/core/legacy/` 里存了改之前的代码）：
+- 色卡：24 张随机色卡（格线宽 1 到 3、有透明和有噪点的格子），三种排列、两种数量上限，与原来的结果逐项相同，一共找到上百个色卡；
+- 分组栈：200 轮、每轮 30 次随机操作（只在调用方遵守的前提下：编号和名字一起增删），每次之后两个栈和各个查询的答案都与原来相同；
+- 字体默认值、色调曲线两种接口一致、`.tnz` 字体字节（上面）。
+
+**Linux 上的一处编译错误**：去掉 Qt 头以后，`tcli.cpp`、`tcacheresource.cpp`、`tdoubleparamfile.cpp` 少了经 Qt 带进来的 `<cstring>`（`memcpy`、`memset`），同第 4 步以来的老问题；补上了。
+
+**结果（x86_64 macOS）：** 35 个场景 × `-nthreads` 1 和 8，634 帧与第 10f 步逐字节相同；全部测试 600 个通过；无 Qt 构建 195 个、iPad 106 个；TSan 下核心测试 271 个、toonzlib 测试 158 个 0 次报告，全工程渲染只有已知的第 38、43 条。**结果（Linux 虚拟机）：** 补了 `<cstring>` 以后 570 个测试里 569 个通过（照旧只有 `golden_fx_sweep_font_a`）；GL 画布 35 个、无 Qt 构建 195 个通过。
+
+### 8.32 第 10h 步：渲染任务不再是 `QtRunnable`，tnzbase 进无 Qt 构建（2026-11-25）
+
+决定见第 10 节（2026-11-25 的两条）。
+
+**渲染任务。** `RenderTask` 原来是 `TThread::QtRunnable`：它的 finished、exception 信号经排队连接到主线程上的 `onFinished()`（任务对象建在主线程上），信号参数 `RunnableP` 让任务活到槽执行。现在是普通的 `TThread::Runnable`：`notifyFinished()`、`notifyException()` 在原来发信号的同一时刻（渲染线程上，`run()` 返回或抛出之后）往主线程派发器投递 `onFinished()`，投递的调用持有一个 `RunnableP`。Qt 派发器把它排进主线程的事件队列，与原来的排队连接是同一种事件、同样的先后；没有派发器时在渲染线程上立刻执行。被取消的任务照旧没有 `onFinished()`（原来 canceled 信号没有接任何槽）。
+
+**先钉住、再改**（`tests/thread/test_trenderer.cpp`，提交 `1211b8899`，对 `QtRunnable` 版写、跑通以后才改代码）：
+- 栅格的开始、完成在渲染线程上通知，渲染结束只通知一次、在主线程上、在所有栅格之后；
+- 任务运行中投给主线程的工作，先于渲染结束送达（同一个队列）；
+- 一帧的特效抛异常：那一帧在渲染线程上报失败，渲染照样结束；
+- 逃出任务的异常（端口自己的失败通知里抛出）走线程池的异常路径，渲染照样结束一次；
+- 中止渲染：剩下的帧在渲染线程上报失败，渲染在主线程上结束，**但不是"已取消"**：`notifyRenderFinished(bool isCanceled)` 调端口的 `onRenderFinished()` 时没把这个参数传下去（已知问题第 53 条，老问题，没修，测试照现状钉住）。
+
+改了以后这 8 个 `TRenderer` 测试照样通过，线程测试整个程序连跑 20 次全过。
+
+**tnzbase 进无 Qt 构建。**
+- `TNZBASE_NOQT_SOURCES`：tnzbase 除扫描仪（`tscanner/`、TWAIN）和 `*_qt.cpp` 以外的 43 个源文件；`WITH_QT=OFF` 时 tnzbase 由它们组成、只链接 tnzcore；顶层的无 Qt 构建加了它，iPad 模拟器的构建也读这张清单。
+- `tundo.h` 的临时例外（第 6 节）：`TUndo` 的 `QString` 历史文字和 `TUndoManager` 只在定义了 `NEXTTOONZ_WITH_QT` 时声明，这个宏由顶层 CMake 在 `WITH_QT` 下给所有目标定义；看到 `QT_CORE_LIB` 却没有它的编译单元会被 `#error` 拦下。无 Qt 构建里 `TUndoManager`、`TUndoScopedBlock` 根本不声明，那边没有任何代码能把撤销交给 Qt 一侧，误用编译不过。全量重编 Qt 构建时没有一个编译单元碰到那个 `#error`。
+- 另外三处：`texternfx.cpp` 改用 `getUniqueFileW()`，在 iPadOS 上（没有 `system()`，也不能运行别的程序）不运行外部程序，结果与程序失败时相同；tnzcore 的无 Qt 清单加了 `tinvert.cpp`（反色特效要用，本来就不带 Qt）；`tversion.h` 在头里定义的成员改成 `inline`（tnzcore 和 tnzbase 都包含它，iPad 的构建把两者链进一个程序，重复定义）。
+- 测试：`test_tunit`、`test_tparam`、`test_texpression`（临时文件不再用 `QTemporaryDir`）和新的 `test_trenderer`（无 Qt、默认派发器下渲染、失败帧、`stopRendering(true)`）进了无 Qt 的核心测试和 iPad。`test_executor.cpp` 的最后一个测试会把整个进程的线程池关掉，所以两种构建的清单里都把它排在最后。
+
+**ThreadSanitizer 查出的一处（无 Qt，提交 `3bb515d1e`）。** 新的无 Qt `TRenderer` 测试在 TSan 下报了竞争：`stopRendering(true)` 在主线程上等一个局部的标志，最后一个任务结束时由 `quitWaitingLoops()` 置上。没有派发器时，任务的结束在它自己的渲染线程上执行，写标志的一边拿着 `m_renderInstancesMutex`，读的一边（默认派发器的 `waitUntil`）拿的是派发器自己的锁，两边不是同一把。有 Qt 时两边都在主线程上，所以以前没有这个问题。标志改成 `std::atomic<bool>`。另外，Qt 派发器的排队调用（`QFunctorSlotObject`，发帖线程建、主线程的事件循环调，`postEvent` 在 `QMutex` 下交接）加进了 `tsan_qt.supp`，与 Qt 自己的其他同步同一类。
+
+**结果（x86_64 macOS，`3bb515d1e`）：**
+- 35 个场景 × `-nthreads` 1 和 8：634 帧与第 10g 步逐字节相同。
+- 全部测试 608 个通过；线程测试整个程序连跑 20 次全过（改 atomic 之前），改后 TSan 下核心、线程测试各连跑 3 次全过。
+- 无 Qt 构建：15 个库都不碰 Qt，259 个测试通过；iPad 模拟器里 170 个。
+- ThreadSanitizer：Qt 构建的核心测试 274 个、线程测试 14 个、toonzlib 测试 158 个，报告只有已知的第 38 条（`TStopWatch`）；tcomposer 的 TSan 版以 8 线程渲全部场景，报告只有第 38 条和第 43 条（plastic 的 SuperLU），tnzbase 里一次也没有。
+
+**结果（Linux 虚拟机，ASan、UBSan、LSan，`3bb515d1e`）：** 全部目标编译通过；578 个测试里 577 个通过（照旧只有 `golden_fx_sweep_font_a`）；GL 画布 35 个、无 Qt 构建（tnzbase 在内）259 个通过。
+
+### 8.33 第 10 步整体（2026-11-25）
+
+第 10 步拆成 10a、10b、10d、10d'、10c、10e、10f、10g、10h，见 8.23 到 8.32 节，都在本地分支 `wip/phase2-step10` 上，没有推送、没有合并。合起来：
+- tnzbase 除扫描仪以外的 43 个源文件不带 Qt，进了无 Qt 构建和 iPad 模拟器；带 Qt 类型的接口留在 tnzbase 的 `*_qt.cpp` 里，调用方一处没改。
+- `TRenderer` 不再自旋等事件、不再用 `qGuiApp`；渲染任务是普通的 `Runnable`，开始、等待和结束都经主线程派发器，没有派发器的程序（iPad、无 Qt 的测试）照样能渲染。
+- tnzbase 和 stdfx 里的锁、线程局部存储、工作线程都是标准库的；TSan 下的报告只剩已知的第 38 条（`TStopWatch`）和第 39、43 条（`TStageObject`、SuperLU，不在 tnzbase）。
+- 渲染结果只在所有者同意的地方变了：动画调色板（第 41、49 条），以及多线程下纹理序列取错帧（第 48 条，单线程本来就对）。其余 634 帧每一子步都逐字节相同。
+- 顺带修了 6 处老问题：第 46 条（pli 调色板关键帧泄漏）、第 47 条（取消以后的等待不醒）、第 48、49 条、第 50 条（`tropcm.cpp` 的空指针运算）、Windows 上 `tsound_nt.cpp` 的包含。记下、没修的：第 51 条（库里没有当前场景时纹理样式崩溃，留给第 11 步）、第 52 条（flowblur、tangentflow 只用 1 个工作线程，决定不改）、第 53 条（渲染结束不告诉端口"已取消"）。
+
+**没做到的。** 第 7 节的表把"stdfx 的大部分（按模拟 162 个）"也算进第 10 步。tnzbase 的头（`trasterfx.h`、`tnotanimatableparam.h`、`tfxattributes.h`、`tundo.h` 在无 Qt 构建里）清干净了，这是 stdfx 的前提；但 stdfx 本身没有进无 Qt 构建：它链接桌面 GL 和 `tnzglview`（GPU 特效、ShaderFx）、OpenCV，204 个源文件里 27 个直接用 Qt，11 个包含 toonzlib 或 tnzext 的头。要给它一张无 Qt 清单、把 GL 和 OpenCV 的部分分出去，是单独的一步，放在哪一步要主会话定。
+
+**例外。** `tundo.h` 的 `NEXTTOONZ_WITH_QT` 条件（第 6 节）是"核心类在两种构建里布局相同"这条规则唯一的例外，第 16 步必须移除。
+
+**人工验收清单**：11 条，在快照 `local/snapshots/2026-11-25_3bb515d1e_step10-end/ACCEPTANCE.md` 里，对照的是第 9 步末端的快照。要点：
+1. 预览和渲染的取消立刻返回，不用动鼠标（第 47 条）；
+2. plastic 和流动画笔的预览（离屏表面，10c）；
+3. 特效缓存的开关和参数变化（10d、10f）；
+4. 粒子、bokeh、glare、flow blur、tangent flow 的预览和 8 线程渲染（10e）；
+5. 新建 Text 特效的默认字体，存了再开（10g）；
+6. 色调曲线的编辑、撤销、重做，存了再开（10g）；
+7. 特效 schematic 的分组、嵌套、组编辑、解散，存了再开（10g）；
+8. 色卡取色，三种排列（10g，快照里带了一张色卡图）；
+9. 角度关键帧和表达式，存了再开（10g）；
+10. 三个新场景的动画调色板和纹理序列（10a、10d'）；
+11. 渲染、预览时退出。
+
+**推送后要看的 CI。**
+- **Windows**（盲改，推送后手动触发一次）：`tsound_nt.cpp` 的 `<QString>`；`tcli_qt.cpp` 等新 `*_qt.cpp` 的导出；头里前置声明的 Qt 模板（`QList`、`QStack`、`QPair`，MSVC 对类模板的前置声明比 clang 挑剔）；`NEXTTOONZ_WITH_QT` 的定义和 `tundo.h` 的 `#error` 防线（所有目标都要有这个宏）。
+- **macOS arm64**：矢量测试里第 10a、10d' 步新 pli 关卡的校验和是从 x86_64 抄的，那个作业确认；不同就从它的产物里取。
+- **golden 的交叉验证**：5 个新场景（`animated_palette_tlv_aa`、`animated_palette_tlv`、`animated_palette_pli`、`animated_palette_pli_cmapped`、`texture_sequence_tlv`）的基线是 x86_64 macOS 渲的，看 Linux（gcc、clang）和 arm64 在容差内通过。
+- **Sanitizers**（Linux，ASan、UBSan、LSan）：线程测试和核心测试里新的 `TRenderer` 测试；虚拟机里已经通过，CI 再确认一次。
+- **Fixture Guard**：动了 golden、fixture、校验和表的提交都带 `Fixtures-Update:`，推送前 `git log` 再看一遍。
+- **无 Qt 作业（macOS x86_64）**：这次多了 tnzbase 和它的测试；看"没有任何东西碰到 Qt"的检查和 iPad 模拟器里的测试数（本机 170 个）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -1667,6 +1755,10 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 
 **决定（2026-11-20，所有者委托主会话拍板，依据 Q10-A）：第 49 条在 10d' 里一并修。** `applyTzpFxsOnVector` 末尾的颜色表转换不切帧，与第 41 条是同一个 bug 在另一条路径上，所有者对 Q10-A 的同意按同一精神适用：用 10a 的 `PaletteFrameScope` 包住那次转换，加复现场景（矢量关卡 + 动画调色板 + 颜色表特效）和 golden，记为已知问题新条目并标已修复；发布说明里第 41 条的输出变化范围扩写为"动画调色板 + 抗锯齿柔化的 Toonz 栅格关卡，以及动画调色板 + 颜色表特效的矢量关卡"。主会话把这个扩展告诉所有者，所有者不同意时撤回。
 
+**决定（2026-11-25，所有者委托主会话拍板）：加一小步 10h，让 tnzbase 进无 Qt 构建。** 迁移表第 10 步承诺"tnzbase 全部（扫描仪除外）"进无 Qt 构建，10a 到 10g 都不包括这件事；10g 之后剩下的只有 `TRenderer` 的渲染任务还是 `QtRunnable`。10h：渲染任务改成普通 `Runnable`、完成通知经派发器投递，要求在同一线程、同一时机投递，先写 characterization 测试钉住（含失败、异常和中止）；tnzbase 加无 Qt 源文件清单（扫描仪除外），进无 Qt 构建和 iPad 测试；验证照旧。
+
+**决定（2026-11-25，所有者委托主会话拍板）：`tundo.h` 取 (A)。** 10h 做的时候发现 tnzbase 的参数经 `tnotanimatableparam.h` 包含 `tundo.h`，而 `TUndo` 的 `getHistoryString()` 返回 `QString`、`TUndoManager` 是 `QObject`（Q10-B 把它挪到了第 16 步）。三个选项：(A) 这两样只在 Qt 构建里声明；(B) 把 tnzbase 的参数撤销挪到 Qt 一侧（模板要显式实例化，只是把问题搬家）；(C) 等第 16 步（第 10 步的承诺落空）。取 (A)，作为"两种构建里核心类布局相同"这条规则的唯一、有期限的例外，第 16 步必须去掉。要求：醒目注释写明是临时例外、不要照此再加；条件宏用我们自己的 `NEXTTOONZ_WITH_QT`（CMake 在 `WITH_QT` 下定义），不靠 `QT_CORE_LIB`；无 Qt 构建里 `TUndoManager` 根本不声明，误用编译不过；第 6 节、第 11 节和迁移表第 16 步各记一条。
+
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
 下面每个问题都写了选项和本稿的倾向。
@@ -1718,6 +1810,7 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 - **无 Qt 构建里内容历史的日期**（8d-0）：Qt 构建照旧用系统语言环境的月份名；无 Qt 构建用英文月份名，只在英文语言环境下与桌面相同，存进关卡和场景的历史记录会不同。iPad 壳要不要按语言环境写，到 iPad 时再定。
 - **`qWarning` 换成了 `fprintf(stderr, ...)`**（第 4 步，`tfilepath.cpp` 的四处警告）。在默认的 Qt 消息处理下两者都写到标准错误；Qt 在 macOS 上没有控制台时会改写系统日志，这几条警告在应用里因此可能换了去处。只是警告，不是行为。
 - **iPad 上线程优先级尚未按 QoS 调整**（第 9 步，Q9-C）。线程池的优先级照 `QThread::setPriority` 在 macOS 和 Linux 上的映射做，桌面的调度行为不变；iPadOS 上照样走 pthread 的调度参数，没有按 Apple 建议的 QoS 类设定。要不要改、改成什么，iPad 壳的性能调优时再定。
+- **`tundo.h` 的临时例外**（第 10h 步，第 6 节）。`TUndo` 在两种构建里虚表不同，`TUndoManager` 只在 Qt 构建里有。同一个构建里所有编译单元看到的一样，所以没有 ODR 问题；风险在于有人照这个模式在别的头里也加条件，或者第 16 步忘了去掉。缓解：头里醒目注释、`#error` 拦住宏不一致的编译单元、迁移表第 16 步写明要移除。
 - **工作量。** 计划给 Phase 2 估的是 6 到 9 人月；第 7 节的 21 步里，第 9、10、16、17、21 步各自可能就是几周。Q7 的选择对总量影响最大。
 
 ---
