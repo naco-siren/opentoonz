@@ -1547,6 +1547,50 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 
 **以后的版本**：第 16 步之后加 xsheet 的读与基本编辑、关卡与帧的访问、变更通知（观察者），第 21 步之后加命令。到 Phase 4 由这些头派生 C ABI。
 
+### 9.1 第 11 步的盘点与拆分提议（2026-11-25，未开工）
+
+主会话要求先盘点、后写代码（第 10 步里程碑定之前不开第 11 步的代码）。对照的要求：`doc/nexttoonz_cli_ci.md` 第 3 节（`render` 只出像素缓冲不写文件、`--progress` 的逐帧事件、退出码、像素哈希）、本节上面的第一版范围（`nt::Engine`、`nt::Scene`、`nt::RenderJob`），已知问题第 48 条的 (c)（帧号显式传下去），以及将来的只读视图（`inspect`，cli_ci 的 C4）。
+
+**tcomposer 今天做的事**（`tcomposer/tcomposer.cpp`，1046 行；都要分进引擎或留在外壳）：
+
+| 部分 | 今天在哪 | 归属 |
+|---|---|---|
+| 参数（TCli：`-o`、范围、`-step`、`-shrink`、`-multimedia`、`-nthreads single/half/all/n`、`-maxtilesize`、`-<前缀>ROOT` 等路径）、`-farm`、`-id`、`-tmsg`（`TMsgCore` 的套接字）、`TFarmController` 进度、`tcomposer.log`（`TUserLogAppend`）、`DVGui::info`、耗时统计 | `main` | 外壳（cli_ci 3.7：农场参数不进引擎） |
+| `QApplication`、`TThread::init()`（Qt 派发器）、`setlocale(LC_NUMERIC)`、`TBigMemoryManager` 的内存不足处理、`TEnv` 的 stuff 目录与路径参数、`Preferences`、`TMeasureManager` 的摄像机单位、工程根、库目录（图案、笔刷、调色板、`TImageStyle`）、缓存目录 | `main` | `nt::Engine` 的创建（配置：stuff 目录、派发器、线程数、日志回调；`Preferences` 到第 15 步前仍在内部） |
+| 插件（`PluginLoader::load_entries`，在 toonzqt 里）、`TGLView::install()`（tnzglview）、`loadShaderInterfaces`（ShaderFx） | `main` | 引擎不能依赖 toonzqt：插件和 GL 由外壳经引擎配置里的钩子装上（提议 Q11-F） |
+| 格式与特效注册（`Tiio::defineStd`、`initImageIo`、`initSoundIo`、`initStdFx`、`initColorFx`） | `main` | `nt::Engine` |
+| 打开场景：`loadSceneProject`、`FilePathProperties`、`TImageStyle::setCurrentScene`（第 51 条）、`scene->load`、`UnsetPremultiplyOptionsInPngLevels`、加载失败的 -2 | `main` | `nt::Scene::open`，返回错误码和消息；当前场景由 `Scene`/`RenderJob` 管（顺带处理第 51 条） |
+| 输出路径（`-o` 或输出设置、`+outputs/$scenename.tif`、`decodeFilePath`）、范围、步长、缩小、线程数、分块的默认值取自输出设置；关掉被动缓存 | `main` | `nt::RenderJob` 的选项（不给就取场景的输出设置） |
+| `generateMovie`：时间伸缩、立体、场序（`m_frameB`）、`buildSceneFx`、`MovieRenderer` 或 `MultimediaRenderer`，然后 `QCoreApplication::exec()` 等 `onSequenceCompleted` 里的 `quit()` | `generateMovie` | `nt::RenderJob::run()`：开始，再用派发器的 `waitUntil` 等结束（第 9、10 步已经让 `TRenderer` 这样等） |
+
+**`MovieRenderer` 里与第一版有关的事实。**
+- 它是 `QObject`（只为一个 `onCanceled` 槽），`onRenderFinished` 在多线程写电影格式时用 `QEventLoop` 加 `QTimer` 等半秒；`MultimediaRenderer` 也是 `QObject`。引擎的实现可以照样链接 Qt，这两处不挡第 11 步，但要记进无 Qt 的待办。
+- 写文件以前，每帧在 `saveFrame` 里做后处理：64 位转 32 位（格式不支持 64 位时）、线性色彩空间与伽马、水印（`addMark`）、场景编号（`Preferences`）。只出像素缓冲时，缓冲必须是这一步之后、交给写出器之前的栅格，否则与写文件的结果对不上。所以缓冲输出要在 `MovieRenderer` 里加一个"把后处理过的栅格交给调用方、不写"的出口，而不是另写一个渲染端口。
+- 帧完成、帧失败的通知（`Listener::onFrameCompleted/onFrameFailed`）在渲染线程上调，按帧顺序（电影格式）或不按（单张图片，可能几个线程同时存）；序列结束在主线程上（第 10h 步钉住的那条）。返回 false 就停止渲染，这正好是取消。
+- **要先查实的一处（可能是老 bug）**：一帧渲染失败时 `onRenderFailure` 置 `m_failure`，`onRenderFinished` 于是不调 `onSequenceCompleted`，而 tcomposer 只在那里 `quit()`。照代码看，tcomposer 遇到渲染失败的帧会一直卡在 `exec()` 里。11a 用一个必然失败的帧验证；是真的就记进已知问题，修法随 11c（`run()` 以 `TRenderer` 的结束为准，不以 `onSequenceCompleted` 为准）。
+
+**第 48 条的 (c)。** 两层：
+- 栅格样式特效的帧号：`computePaletteFx`（`tropcm.cpp`）用 `plt->getFrame()`，而 `TRasterStyleFx::Params` 本来就有 `m_frame`。把帧号从 `tcolumnfx.cpp` 经 `TRop::convert` 的调色板重载传下去，就不必为样式特效锁住并切换共用调色板（`PaletteFrameScope::StyleFxs`）。输出不变（10d' 已经让它取对帧），改的是接口，便宜。
+- 动画调色板的颜色：`TPalette::setFrame` 把关键帧插值写进调色板自己的样式，颜色就是调色板的状态。要"显式传帧"，得在渲染时用按帧做的调色板快照（克隆一份、设到那一帧、只读），替掉锁住共用调色板这件事。改动大一些，也影响并行度和内存，要单独量。
+
+**提议的拆分。** 每一子步单独可合，验收都是 golden 与 1、8 线程逐字节相同，外加各自的测试：
+- **11a（先钉住）**：tcomposer 的命令行行为做成 characterization 测试，对改之前的代码写：一组命令行（范围、步长、缩小、`-o`、`-nthreads` 的几种写法、`-maxtilesize`、多媒体模式、场景不存在、不属于工程、坏参数）的退出码、标准输出里的行、写出的文件名和帧数；渲染失败的一帧（上面那个疑似卡住的地方，先加超时）。不改代码。
+- **11b**：`include/engine/` 的头（`nt::Engine`、`nt::Scene`、`nt::RenderJob`、`nt::PixelBuffer`、`nt::Status`），按 D3：无模板、`noexcept`、错误用返回值、不带 Qt 和 `TRasterPT`；新库 `nexttoonzengine`，内部用 toonzlib（照样链接 Qt）。头在无 Qt 构建里编译一次（只包含，不链接），证明不带 Qt。测试：引擎创建、打开参考工程的场景、帧数、摄像机、输出设置，打开失败的错误码。
+- **11c**：`RenderJob` 写文件，tcomposer 的 `main` 改成外壳：解析旧参数、农场与 `-tmsg`、日志与旧的输出文字留在外壳，其余经引擎。验收：全部 golden 与 1、8 线程逐字节相同，11a 的命令行测试不变（若 11a 证实了卡住，这里修，测试改成期望的行为并记进发布说明）。
+- **11d**：`RenderJob` 只出像素缓冲、逐帧进度和取消。像素格式和回调线程见下面的 Q11-A、Q11-B。测试：缓冲与同一次渲染写给写出器的栅格逐字节相同；取消以后不再有帧回调、`run()` 返回"已取消"（顺带看第 53 条）；回调的次数、顺序、线程。
+- **11e**：第 48 条 (c) 的第一层（样式特效的帧号显式传下去，去掉 `StyleFxs` 的锁），加第 51 条（引擎管当前场景，库里没有当前场景时不崩）。第二层（按帧的调色板快照）提议另起一步、先量，见 Q11-E。
+- **只读视图**：第一版只给 `Scene` 的摄像机、帧数、输出设置的读接口；头用 pimpl、只加不改，`inspect` 要的调色板、关卡视图以后加在 `Scene` 上不破坏已有的接口（cli_ci 的 C4）。
+- tconverter、tcleanupper 改用引擎不放进第 11 步（见 Q11-G）。
+
+**提议请主会话或所有者定的问题。**
+- **Q11-A 像素缓冲的格式和像素哈希的定义。** 提议：8 位 RGBA、预乘、字节顺序固定为 R、G、B、A（`TPixel32` 在各平台上的内存顺序不同，引擎转换），64 位输出时给 16 位 RGBA。cli_ci 3.3 现在把 `pixels` 定义为"解码后的 PNG 再预乘的哈希"；PNG 存的是非预乘的，半透明像素经过一次去预乘、再预乘会有舍入，与缓冲的哈希不完全相同。提议把 `pixels` 改成"交给写出器的那块缓冲的哈希"（`nexttoonz` 在进程里渲染，两样都有），解码文件的比较留给外部的 `diff images`。这要改 cli_ci 的契约。
+- **Q11-B 回调在哪个线程上。** 提议：逐帧进度、帧失败的回调经派发器送到主线程（iPad 的界面要这样；命令行无所谓），代价是每帧多一次投递；不这样的话回调在渲染线程上、可能并发，调用方自己同步。
+- **Q11-C 阻塞还是异步。** 提议两样都给：`start()`、`wait()`、`cancel()`，`run()` 等于前两者。桌面上 `wait()` 照常处理事件（Qt 派发器的 `waitUntil`）。
+- **Q11-D Qt 应用对象。** 照 cli_ci 3.6：引擎在初始化时，桌面构建里没有 `QApplication` 就建一个（字体、离屏表面、ShaderFx 要它）；tcomposer 为农场和 `-tmsg` 自己先建，引擎就用它。
+- **Q11-E 第 48 条 (c) 的范围。** 提议第 11 步只做第一层；按帧的调色板快照另起一步，先量内存和并行度。
+- **Q11-F 插件和 GL 的装法。** 提议引擎配置里留钩子，外壳（tcomposer、将来的 `nexttoonz`）装上 toonzqt 的插件加载和 `TGLView::install()`；引擎库不链接 toonzqt。
+- **Q11-G tconverter、tcleanupper。** 提议各自另起一步，排在第 11 步之后、随 cli_ci 的 C2 做；第 11 步只改 tcomposer。
+
 ---
 
 ## 10. 需要所有者决定的问题
