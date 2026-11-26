@@ -1560,6 +1560,29 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **推送后要看的。** Windows 作业要不要跑 `cli_tcomposer`：测试比较的输出行里路径用 `/`，Windows 上 tcomposer 多半打印 `\`（没验证过），跑的话很可能失败，到时候按平台换分隔符或在 Windows 上跳过。
 
+### 8.35 第 11b 步：引擎 API 的头和 `nexttoonzengine`（2026-11-26）
+
+**头**（`include/engine/`，D3 的约束：没有模板，连标准库的也不用；全部 `noexcept`，错误用 `nt::Status` 返回；不带 Qt 类型，也不带 `TFilePath`、`TRasterPT` 之类的核心类型；字符串是 UTF-8 的 `const char *`。这样第一个非 C++ 的调用方要 C ABI 时，可以机械地派生）：
+- `ntstatus.h`：`nt::Code`（值就是命令行的退出码：`invalidArgument` 2、`badInput` 3、`environment` 4、`internal` 5）和 `nt::Status`（码加一段消息，可复制）。
+- `ntengine.h`：`nt::EngineConfig`（程序路径、系统路径的覆盖（如 tcomposer 的 `-TOONZROOT`）、日志回调、Q11-F 的两个钩子 `loadPlugins`、`installGraphics`）和 `nt::Engine`（`create()`、`openScene()`、`stuffDir()`）。一个进程只建一个：核心的各种注册表不能建两次。
+- `ntscene.h`：`nt::Scene`，第一版只读：名字、所属工程、帧数、摄像机（`nt::CameraInfo`）、输出设置（`nt::OutputInfo`：范围、步长、缩小、位深、帧率、多媒体、线程数和分块的档位，还有不给 `-o` 时 tcomposer 会写到哪里）。以后的视图（调色板、关卡、xsheet）加在 `Scene` 上，不改这些。
+- `ntpixelbuffer.h`：`nt::PixelBuffer`，Q11-A 定的格式（8 位或 16 位 RGBA、预乘、R、G、B、A 的字节顺序、行距、线性标记），11d 起由渲染填。
+- `RenderJob` 的头留到 11c，与它的实现一起来，不先放一个没有实现的声明。
+
+**实现**（新库 `nexttoonzengine`，`toonz/sources/engine/`）。`Engine::create()` 做 tcomposer 的 `main()` 在渲染之前做的事，顺序照旧，去掉属于外壳的部分（命令行、渲染农场、`-tmsg`、`tcomposer.log`、内存不足时的 `exit(2)`）：Qt 构建里没有应用对象就建一个 `QApplication`（Q11-D 的垫片；是 `QCoreApplication` 就报 `environment`），`setlocale(LC_NUMERIC, "C")`，`TThread::init()`，`TEnv` 的设置和系统路径，stuff 目录的检查（`environment`），`Preferences`、摄像机单位、工程根、库目录、缓存目录，`loadPlugins` 钩子，格式与特效的注册（`Tiio::defineStd()` 照样调两次），`installGraphics` 钩子，着色器接口。`openScene()` 做 tcomposer 读场景的那一段：本地路径、找工程（找不到是 `badInput`，消息与 tcomposer 相同）、文件名属性、文件在不在、读（`TException` 是 `badInput`；别的异常照 tcomposer 只记警告、照样用）；tcomposer 打印的 `Loading …`、`project: …`、`scene loaded` 经日志回调发出，11c 的外壳照样打印。库不链接 toonzqt 和 tnzglview。
+
+**纹理样式的当前场景（第 51 条）**：`openScene()` 读的时候设成这个场景，与 tcomposer 一样；删掉一个场景时，只有它是当前场景才清掉。交给渲染任务管是 11e 的事。
+
+**测试。**
+- `tests/engine/`（新的测试程序 `nexttoonz_engine_tests`，10 条）：引擎由 `main()` 建一次（ctest 列出测试时不建），每个进程用 stuff 和参考工程的临时副本，结束时删掉。测的是：`Status`；一个进程只能建一个引擎；用的是给定的 stuff 目录；`raster_png_basic` 读出的东西（帧数、摄像机、输出设置、tcomposer 不给 `-o` 时的输出路径、日志消息的顺序）；**参考工程的每个场景都能打开，输出范围里的帧数与它的 golden 帧数相同**（35 个场景）；场景不存在、不属于工程、文件不是场景、没给路径时的码；同时开几个场景。
+- `tests/core/test_engine_headers.cpp`：只包含头、只用头里内联的东西（码的数值、各结构的默认值），在两种构建的核心测试和 iPad 模拟器里都编译、都跑：这就是"头在无 Qt 构建里编译一次"的验证。
+
+**CI 的目标列表**（8.22 节说的那两处）：`nexttoonz_engine_tests` 是新的测试程序，Sanitizers 作业（`workflow_sanitizers.yml`）和 `tools/vm/env.sh` 的 `NT_TARGETS` 要加上它，否则 ctest 把它当成失败的 `_NOT_BUILT`。这两处没改，等主会话同意。
+
+**Linux 上的一处**：引擎测试在 Qt 的 offscreen 平台下读场景，第一次 `QFont()`（字体参数的默认值）让 fontconfig 解析它的配置并一直留着，LeakSanitizer 当成泄漏。不是我们的代码，照 `lsan.supp` 里 xcb、ICU 那两条的写法加了 `leak:libfontconfig.so`。
+
+**结果（x86_64 macOS）：** 全部测试 622 个通过（引擎测试 10 个、头的测试 1 个在内）；无 Qt 构建三道检查通过（15 个库都不碰 Qt），260 个测试，iPad 模拟器里 171 个（头的测试在内）。tcomposer 和渲染的代码没动，golden 照样全过，没有另做 A/B。**结果（Linux 虚拟机，ASan、UBSan、LSan）：** `def602534` 的全量里，除照旧的 `golden_fx_sweep_font_a` 以外只有引擎测试因 fontconfig 失败；加了抑制（`391e7c8f0`）以后引擎测试 10 个全过；GL 画布 35 个、无 Qt 构建 260 个通过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
