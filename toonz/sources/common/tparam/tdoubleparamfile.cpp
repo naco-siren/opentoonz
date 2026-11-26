@@ -3,7 +3,7 @@
 #include "tdoubleparamfile.h"
 #include "tfilepath_io.h"
 #include "tconvert.h"
-#include <QString>
+#include <cstring>  // memcpy, memset: no longer through the Qt headers
 
 namespace {
 
@@ -106,8 +106,8 @@ void TDoubleParamFileData::read() {
   while (is) {
     is.getline(buffer, sizeof(buffer) - 1);
     std::vector<double> fields;
-    QString line(buffer);
-    if (line.size() == 0 || line.startsWith("#")) continue;
+    // (a QString of the line before step 10g: empty, or starting with #)
+    if (buffer[0] == '\0' || buffer[0] == '#') continue;
     split(fields, buffer);
     double value                      = 0;
     if (k < (int)fields.size()) value = fields[k];

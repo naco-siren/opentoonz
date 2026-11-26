@@ -8,8 +8,7 @@
 
 #include "tcacheresource.h"
 
-#include <QString>
-#include <QSettings>
+#include <string>
 
 #include "tthreadmessage.h"
 
@@ -31,8 +30,7 @@ class TFilePath;
 
 //============================================================================
 
-class DVAPI TCacheResourcePool final : public QObject {
-  Q_OBJECT
+class DVAPI TCacheResourcePool final {
 
   THDCacheResourcePool *m_hdPool;
   TFilePath m_path;
@@ -53,7 +51,11 @@ public:
 
   static TCacheResourcePool *instance();
 
-  void setPath(QString cacheRoot, QString projectName, QString sceneName);
+  // Standard strings since step 10g of doc/nexttoonz_core_noqt.md: the only
+  // callers outside the pool are in code built with USE_SQLITE_HDPOOL, never
+  // defined (several of these are not even defined).
+  void setPath(const std::wstring &cacheRoot, const std::wstring &projectName,
+               const std::wstring &sceneName);
   const TFilePath &getPath() const;
   void reset();
 
@@ -69,13 +71,14 @@ public:
   unsigned int getSizeAccessedAfterDays(int days) const;
 
   void clear();
-  void clear(QString cacheRoot, QString projectName, QString sceneName);
+  void clear(const std::wstring &cacheRoot, const std::wstring &projectName,
+             const std::wstring &sceneName);
 
   void clearKeyword(const std::string &keyword);
 
-  void addReference(TCacheResourceP resource, QString flag);
-  void releaseReference(TCacheResourceP resource, QString flag);
-  void releaseReferences(QString flag);
+  void addReference(TCacheResourceP resource, const std::string &flag);
+  void releaseReference(TCacheResourceP resource, const std::string &flag);
+  void releaseReferences(const std::string &flag);
 
   void clearFxResources(std::wstring fxId);
 
@@ -111,9 +114,10 @@ private:
   void startBacking(TCacheResource *resource);
   void saveResourceInfos(TCacheResource *resource);
   void touchBackingPath(TCacheResource *resource);
-  QString getPoolRoot(QString cacheRoot, QString projectName,
-                      QString sceneName);
-  void clearResource(QString path);
+  std::wstring getPoolRoot(const std::wstring &cacheRoot,
+                           const std::wstring &projectName,
+                           const std::wstring &sceneName);
+  void clearResource(const std::wstring &path);
 };
 
 #endif  // TCACHERESOURCEPOOL_INCLUDED

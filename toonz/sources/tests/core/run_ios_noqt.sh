@@ -37,6 +37,8 @@ while read -r f; do files+=("$sources/tnzcore/$f"); done \
   < <(cmake_list "$sources/tnzcore/CMakeLists.txt" TNZCORE_NOQT_SOURCES)
 while read -r f; do files+=("$sources/image/$f"); done \
   < <(cmake_list "$sources/image/CMakeLists.txt" IMAGE_NOQT_SOURCES)
+while read -r f; do files+=("$sources/tnzbase/$f"); done \
+  < <(cmake_list "$sources/tnzbase/CMakeLists.txt" TNZBASE_NOQT_SOURCES)
 while read -r f; do files+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$sources/tests}"); done \
   < <(cmake_list "$sources/tests/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
 files+=("$sources"/colorfx/colorfx.cpp "$sources"/colorfx/colorfxutils.cpp

@@ -154,6 +154,7 @@ inline int getResampleFilterRadius(const TRenderSettings &info) {
 
 //--------------------------------------------------
 
+#ifdef DIAGNOSTICS  // the diagnostics below only (QString)
 inline QString traduce(const TRectD &rect) {
   return "[" + QString::number(rect.x0) + " " + QString::number(rect.y0) + " " +
          QString::number(rect.x1) + " " + QString::number(rect.y1) + "]";
@@ -176,6 +177,9 @@ inline QString qTraduce(const TAffine &aff) {
          QString::number(aff.a22, 'g', 15) + "," +
          QString::number(aff.a23, 'g', 15) + "]";
 }
+
+//--------------------------------------------------
+#endif
 
 //--------------------------------------------------
 

@@ -25,40 +25,40 @@ private:
   const char *systemVarPrefix     = "TOONZ";
 };
 
-std::string ToonzVersion::getAppName(void) {
+inline std::string ToonzVersion::getAppName(void) {
   std::string appname = applicationName;
   return appname;
 }
-float ToonzVersion::getAppVersion(void) {
+inline float ToonzVersion::getAppVersion(void) {
   float appver = applicationVersion;
   return appver;
 }
-float ToonzVersion::getAppRevision(void) {
+inline float ToonzVersion::getAppRevision(void) {
   float apprev = applicationRevision;
   return apprev;
 }
-std::string ToonzVersion::getAppNote(void) {
+inline std::string ToonzVersion::getAppNote(void) {
   std::string appnote = applicationNote;
   return appnote;
 }
-std::string ToonzVersion::getSystemVarPrefix(void) {
+inline std::string ToonzVersion::getSystemVarPrefix(void) {
   std::string prefix = systemVarPrefix;
   return prefix;
 }
-bool ToonzVersion::hasAppNote(void) { return *applicationNote != 0; }
-std::string ToonzVersion::getAppVersionString(void) {
+inline bool ToonzVersion::hasAppNote(void) { return *applicationNote != 0; }
+inline std::string ToonzVersion::getAppVersionString(void) {
   char buffer[50];
   snprintf(buffer, sizeof(buffer), "%.1f", applicationVersion);
   std::string appver = std::string(buffer);
   return appver;
 }
-std::string ToonzVersion::getAppRevisionString(void) {
+inline std::string ToonzVersion::getAppRevisionString(void) {
   char buffer[50];
   snprintf(buffer, sizeof(buffer), "%g", applicationRevision);
   std::string apprev = std::string(buffer);
   return apprev;
 }
-std::string ToonzVersion::getAppVersionInfo(std::string msg) {
+inline std::string ToonzVersion::getAppVersionInfo(std::string msg) {
   std::string appinfo = std::string(applicationName);
   appinfo += " " + msg + " v";
   appinfo += getAppVersionString();

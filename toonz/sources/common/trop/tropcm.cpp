@@ -349,7 +349,8 @@ TRasterP putSinglePaintInRaster(TRasterCM32P &rasIn, int paintId,
         // pixIn->setTone(0);
       }
       pixIn++;
-      pixOut++;
+      // no output row before the first pixel of the paint (known issue 50)
+      if (rasOut) pixOut++;
     }
   }
   return rasOut;
@@ -363,7 +364,7 @@ TRasterP putSingleInkInRasterGR8(TRasterCM32P &rasIn, int inkId) {
   for (int y = 0; y < rasIn->getLy(); y++) {
     TPixelCM32 *pixIn  = rasIn->pixels(y);
     TPixelCM32 *endPix = pixIn + rasIn->getLx();
-    TPixelGR8 *pixOut;
+    TPixelGR8 *pixOut = 0;
 
     if (rasOut) pixOut = rasOut->pixels(y);
 
@@ -383,7 +384,8 @@ TRasterP putSingleInkInRasterGR8(TRasterCM32P &rasIn, int inkId) {
       }
 
       pixIn++;
-      pixOut++;
+      // no output row before the first pixel of the ink (known issue 50)
+      if (rasOut) pixOut++;
     }
   }
   return rasOut;

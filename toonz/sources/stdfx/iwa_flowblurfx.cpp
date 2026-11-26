@@ -36,7 +36,9 @@
 
 //--------------------------------------------------------------
 #include "iwa_flowblurfx.h"
-#include <QThreadPool>
+#include <memory>
+#include <thread>
+#include <vector>
 
 namespace {
 const double LINE_SQUARE_CLIP_MAX = 100000.0;
@@ -458,11 +460,15 @@ void Iwa_FlowBlurFx::doCompute(TTile &tile, double frame,
   out_buf_ras->lock();
   out_buf = (double4 *)out_buf_ras->getRawData();
 
-  int activeThreadCount = QThreadPool::globalInstance()->activeThreadCount();
-  // use half of the available threads
-  int threadAmount       = std::max(1, activeThreadCount / 2);
+  // One worker, as before step 10e of doc/nexttoonz_core_noqt.md: the count
+  // was half of QThreadPool::globalInstance()->activeThreadCount(), the
+  // threads *busy* in Qt's global pool, which renders do not use, so it was
+  // always one (known issue 52). The workers own disjoint rows, so their
+  // number does not change the result.
+  int threadAmount = 1;
   FILTER_TYPE filterType = (FILTER_TYPE)m_filterType->getValue();
-  QList<QThread *> threadList;
+  std::vector<std::unique_ptr<FlowBlurWorker>> workers;
+  std::vector<std::thread> threads;
   int tmpStart = 0;
   for (int t = 0; t < threadAmount; t++) {
     int tmpEnd =
@@ -471,15 +477,13 @@ void Iwa_FlowBlurFx::doCompute(TTile &tile, double frame,
     FlowBlurWorker *worker =
         new FlowBlurWorker(source_buf, flow_buf, out_buf, reference_buf, dim,
                            krnlen, tmpStart, tmpEnd, filterType);
-    worker->start();
-    threadList.append(worker);
+    workers.emplace_back(worker);
+    threads.emplace_back([worker] { worker->run(); });
     tmpStart = tmpEnd;
   }
 
-  for (auto worker : threadList) {
-    worker->wait();
-    delete worker;
-  }
+  for (std::thread &thread : threads) thread.join();
+  workers.clear();
 
   source_buf_ras->unlock();
   flow_buf_ras->unlock();

@@ -19,7 +19,6 @@
 #include <memory>
 
 // Qt includes
-#include <QString>
 
 #include "tgrammar.h"
 

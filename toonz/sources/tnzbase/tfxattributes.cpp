@@ -3,6 +3,8 @@
 #include "tfxattributes.h"
 #include "tconst.h"
 
+#include <algorithm>
+
 //----------------------------------------------------------------------
 
 TFxAttributes::TFxAttributes()
@@ -29,7 +31,7 @@ void TFxAttributes::setDagNodePos(const TPointD &pos) { m_dagNodePos = pos; }
 
 int TFxAttributes::setGroupId(int value) {
   m_groupSelector++;
-  m_groupId.insert(m_groupSelector, value);
+  m_groupId.insert(m_groupId.begin() + m_groupSelector, value);
   return m_groupSelector;
 }
 
@@ -37,29 +39,29 @@ int TFxAttributes::setGroupId(int value) {
 
 void TFxAttributes::setGroupId(int value, int position) {
   assert(position >= 0 && position <= m_groupId.size());
-  m_groupId.insert(position, value);
+  m_groupId.insert(m_groupId.begin() + position, value);
   if (m_groupSelector + 1 >= position) m_groupSelector++;
 }
 
 //----------------------------------------------------------------------
 
 int TFxAttributes::getGroupId() {
-  return m_groupId.isEmpty() || m_groupSelector < 0 ||
-                 m_groupSelector >= m_groupId.size()
+  return m_groupId.empty() || m_groupSelector < 0 ||
+                 m_groupSelector >= (int)m_groupId.size()
              ? 0
              : m_groupId[m_groupSelector];
 }
 
 //----------------------------------------------------------------------
 
-QStack<int> TFxAttributes::getGroupIdStack() { return m_groupId; }
 
 //----------------------------------------------------------------------
 
 void TFxAttributes::removeGroupId(int position) {
   if (!isGrouped()) return;
   assert(position >= 0 && position <= m_groupId.size());
-  m_groupId.remove(position);
+  if (position < (int)m_groupId.size())
+    m_groupId.erase(m_groupId.begin() + position);
   if (m_groupSelector + 1 >= position && m_groupSelector > -1)
     m_groupSelector--;
 }
@@ -67,19 +69,21 @@ void TFxAttributes::removeGroupId(int position) {
 //----------------------------------------------------------------------
 
 int TFxAttributes::removeGroupId() {
-  m_groupId.remove(m_groupSelector);
+  if (m_groupSelector >= 0 && m_groupSelector < (int)m_groupId.size())
+    m_groupId.erase(m_groupId.begin() + m_groupSelector);
   if (m_groupSelector > -1) m_groupSelector--;
   return m_groupSelector + 1;
 }
 
 //----------------------------------------------------------------------
 
-bool TFxAttributes::isGrouped() { return !m_groupId.isEmpty(); }
+bool TFxAttributes::isGrouped() { return !m_groupId.empty(); }
 
 //----------------------------------------------------------------------
 
 bool TFxAttributes::isContainedInGroup(int groupId) {
-  return m_groupId.contains(groupId);
+  return std::find(m_groupId.begin(), m_groupId.end(), groupId) !=
+         m_groupId.end();
 }
 
 //----------------------------------------------------------------------
@@ -87,22 +91,21 @@ bool TFxAttributes::isContainedInGroup(int groupId) {
 void TFxAttributes::setGroupName(const std::wstring &name, int position) {
   int groupSelector = position < 0 ? m_groupSelector : position;
   assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.insert(groupSelector, name);
+  m_groupName.insert(m_groupName.begin() + groupSelector, name);
 }
 
 //----------------------------------------------------------------------
 
 std::wstring TFxAttributes::getGroupName(bool fromEditor) {
   int groupSelector = fromEditor ? m_groupSelector + 1 : m_groupSelector;
-  return m_groupName.isEmpty() || groupSelector < 0 ||
-                 groupSelector >= m_groupName.size()
+  return m_groupName.empty() || groupSelector < 0 ||
+                 groupSelector >= (int)m_groupName.size()
              ? L""
              : m_groupName[groupSelector];
 }
 
 //----------------------------------------------------------------------
 
-QStack<std::wstring> TFxAttributes::getGroupNameStack() { return m_groupName; }
 
 //----------------------------------------------------------------------
 
@@ -110,7 +113,8 @@ int TFxAttributes::removeGroupName(bool fromEditor) {
   int groupSelector = fromEditor ? m_groupSelector + 1 : m_groupSelector;
   if (!isGrouped()) return -1;
   assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.remove(groupSelector);
+  if (groupSelector < (int)m_groupName.size())
+    m_groupName.erase(m_groupName.begin() + groupSelector);
   return groupSelector;
 }
 
@@ -119,7 +123,8 @@ int TFxAttributes::removeGroupName(bool fromEditor) {
 void TFxAttributes::removeGroupName(int position) {
   int groupSelector = position < 0 ? m_groupSelector : position;
   assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.remove(groupSelector);
+  if (groupSelector < (int)m_groupName.size())
+    m_groupName.erase(m_groupName.begin() + groupSelector);
 }
 
 //----------------------------------------------------------------------
@@ -137,24 +142,25 @@ bool TFxAttributes::isGroupEditing() {
 //----------------------------------------------------------------------
 
 void TFxAttributes::closeEditingGroup(int groupId) {
-  if (!m_groupId.contains(groupId)) return;
+  if (!isContainedInGroup(groupId)) return;
   m_groupSelector = 0;
   while (m_groupId[m_groupSelector] != groupId &&
-         m_groupSelector < m_groupId.size())
+         m_groupSelector < (int)m_groupId.size())
     m_groupSelector++;
 }
 
 //----------------------------------------------------------------------
 
 int TFxAttributes::getEditingGroupId() {
-  if (!isGrouped() || m_groupSelector + 1 >= m_groupId.size()) return -1;
+  if (!isGrouped() || m_groupSelector + 1 >= (int)m_groupId.size()) return -1;
   return m_groupId[m_groupSelector + 1];
 }
 
 //----------------------------------------------------------------------
 
 std::wstring TFxAttributes::getEditingGroupName() {
-  if (!isGrouped() || m_groupSelector + 1 >= m_groupName.size()) return L"";
+  if (!isGrouped() || m_groupSelector + 1 >= (int)m_groupName.size())
+    return L"";
   return m_groupName[m_groupSelector + 1];
 }
 

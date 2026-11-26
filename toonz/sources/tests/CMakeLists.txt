@@ -55,10 +55,22 @@ endfunction()
 file(GLOB NEXTTOONZ_CORE_TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_*.cpp
 )
+# test_executor.cpp ends with the shutdown of the thread pool, for the whole
+# process: last, for the runs of the whole binary in one process (gtest runs
+# the suites in link order). TRenderer renders with the pool (step 10h).
+list(REMOVE_ITEM NEXTTOONZ_CORE_TEST_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp)
+list(APPEND NEXTTOONZ_CORE_TEST_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp)
 
 # The ones that need no more of tnzcore than its sources that are off Qt
 # (TNZCORE_NOQT_SOURCES), and no Qt themselves: with WITH_QT=OFF the core
 # test binary is made of these alone.
+# Since step 10h the tests of tnzbase (test_tunit, test_tparam,
+# test_texpression, test_trenderer) too. test_executor.cpp stays last: it
+# shuts the thread pool down for the whole process (the iPad simulator runs
+# the whole binary in one process). No comments inside the list:
+# tests/core/run_ios_noqt.sh reads it line by line.
 set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tfilepath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tgeometry.cpp
@@ -68,13 +80,20 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsound_io.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tstring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsystem.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_toffscreensurface.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trectunion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreaddispatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreadmutex.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttranslatabletext.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tzcompress.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_timagecache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tproperty.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_vector_noqt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tunit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tparam.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_texpression.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trenderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
 )
 
 # Vector images, styles, pli files and pattern brushes drawn by Skia: in the
@@ -92,7 +111,9 @@ if(WITH_QT)
     # matched the UNICODE build (doc/nexttoonz_core_noqt.md, 8.16).
     set(NEXTTOONZ_LEGACY_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tfilepath.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcontenthistory.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcontenthistory.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tcolorutils.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tfxattributes.cpp)
     if(NOT WIN32)
         list(APPEND NEXTTOONZ_LEGACY_SOURCES
             ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tsystem.cpp)
@@ -106,6 +127,8 @@ if(WITH_QT)
             tnzcore
             tnzbase
             Qt5::Core
+            # QRegion, for the differential test of TRectUnion
+            Qt5::Gui
             GTest::gtest
             GTest::gtest_main
     )
@@ -125,6 +148,7 @@ else()
     target_link_libraries(nexttoonz_core_tests
         PRIVATE
             tnzcore
+            tnzbase
             colorfx
             image
             GTest::gtest
@@ -132,7 +156,7 @@ else()
     )
     target_compile_definitions(nexttoonz_core_tests PRIVATE
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/reference_project")
-    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore colorfx image)
+    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase colorfx image)
 endif()
 
 # Registered as "core.<Suite>.<Test>" with the label "core", so that

@@ -1,14 +1,9 @@
 
 
-// Qt includes
-#include <QMap>
-#include <QMutex>
-#include <QSettings>
-#include <QDate>
-#include <QDir>
-#include <QFileInfo>
-#include <QFileInfoList>
-
+// The pool backed on disk (USE_SQLITE_HDPOOL, never defined; its class
+// below is an empty stub) was the only user of QSettings, QDir, QDate,
+// QFileInfo, QMap and QMutex here: their includes went with step 10f of
+// doc/nexttoonz_core_noqt.md, and that code would need them back.
 //#define USE_SQLITE_HDPOOL
 
 #ifdef USE_SQLITE_HDPOOL
@@ -47,7 +42,9 @@ inline bool TCacheResourcePool::isHDActive() {
 
 //-----------------------------------------------------------------------------------
 
-void TCacheResourcePool::reset() { setPath("", "", ""); }
+void TCacheResourcePool::reset() {
+  setPath(std::wstring(), std::wstring(), std::wstring());
+}
 
 //----------------------------------------------------------------------
 
@@ -65,10 +62,10 @@ void TCacheResourcePool::invalidateAll() {
 
 //----------------------------------------------------------------------
 
-inline QString TCacheResourcePool::getPoolRoot(QString cacheRoot,
-                                               QString projectName,
-                                               QString sceneName) {
-  return QString(cacheRoot + "/render/" + projectName + "/" + sceneName + "/");
+inline std::wstring TCacheResourcePool::getPoolRoot(
+    const std::wstring &cacheRoot, const std::wstring &projectName,
+    const std::wstring &sceneName) {
+  return cacheRoot + L"/render/" + projectName + L"/" + sceneName + L"/";
 }
 
 //----------------------------------------------------------------------
@@ -77,8 +74,9 @@ inline QString TCacheResourcePool::getPoolRoot(QString cacheRoot,
 //! \warning As this closes the current connection before opening a new one,
 //! make sure that no pool access happens at this point. You should also
 //! verify that no resource from the old pair still exists.
-void TCacheResourcePool::setPath(QString cacheRoot, QString projectName,
-                                 QString sceneName) {
+void TCacheResourcePool::setPath(const std::wstring &cacheRoot,
+                                 const std::wstring &projectName,
+                                 const std::wstring &sceneName) {
   // There should be no resource in memory.
   assert(m_memResources.empty());
 
@@ -214,8 +212,8 @@ TCacheResource *TCacheResourcePool::getResource(const std::string &name,
   }
 
   {
-    QString resourcePath;
-    QString resourceFlags;
+    std::wstring resourcePath;  // QStrings before step 10g
+    std::wstring resourceFlags;
 
     if (isHDActive()) {
 #ifdef USE_SQLITE_HDPOOL
@@ -242,7 +240,7 @@ TCacheResource *TCacheResourcePool::getResource(const std::string &name,
 #endif
     }
 
-    if (!resourcePath.isEmpty() || createIfNone) {
+    if (!resourcePath.empty() || createIfNone) {
       TCacheResource *result = new TCacheResource;
       result->m_pos          = m_searchIterator =
           m_memResources.insert(m_searchIterator, std::make_pair(name, result));

@@ -106,6 +106,19 @@ void TFontParam::loadData(TIStream &is) {
 
 void TFontParam::saveData(TOStream &os) { os << getValue(); }
 
+namespace {
+// constant-initialized: safe whatever the order of the static initializers
+TFontParam::DefaultFontProvider defaultFontProvider = nullptr;
+}  // namespace
+
+std::wstring TFontParam::defaultFont() {
+  return defaultFontProvider ? defaultFontProvider() : std::wstring();
+}
+
+void TFontParam::setDefaultFontProvider(DefaultFontProvider provider) {
+  defaultFontProvider = provider;
+}
+
 //=========================================================
 
 //=========================================================

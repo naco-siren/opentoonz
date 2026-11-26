@@ -11,6 +11,8 @@
 #include "trasterfx.h"
 #include "tbasefx.h"
 
+#include <atomic>
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TOONZLIB_EXPORTS
@@ -61,7 +63,8 @@ public:
 
 class TLevelColumnFx : public TColumnFx {
   TXshLevelColumn *m_levelColumn;
-  bool m_isCachable;
+  // written by render threads (false once the palette is animated)
+  std::atomic<bool> m_isCachable;
 
   TThread::Mutex m_mutex;
   TOfflineGL *m_offlineContext;
@@ -83,7 +86,9 @@ public:
   int getColumnIndex() const override;
   TXshColumn *getXshColumn() const override;
 
-  bool isCachable() const override { return m_isCachable; }
+  bool isCachable() const override {
+    return m_isCachable.load(std::memory_order_relaxed);
+  }
 
   bool canHandle(const TRenderSettings &info, double frame) override;
   TAffine handledAffine(const TRenderSettings &info, double frame) override;

@@ -8,7 +8,13 @@
 #include "tstroke.h"
 #include "tnotanimatableparam.h"
 
-#include <QList>
+#include <vector>
+
+// QList in the members that keep the old interface: they are defined in
+// ttonecurveparam_qt.cpp, built with Qt only (step 10g of
+// doc/nexttoonz_core_noqt.md); the core works with the std::vector ones.
+template <typename T>
+class QList;
 
 #ifdef _MSC_VER
 #pragma warning(disable : 4251)
@@ -58,6 +64,12 @@ public:
   void addObserver(TParamObserver *) override;
   void removeObserver(TParamObserver *) override;
 
+  std::vector<TPointD> getPoints(double frame) const;
+  void setPoints(double frame, const std::vector<TPointD> &value,
+                 bool undoing = false);
+  void setDefaultPoints(const std::vector<TPointD> &value);
+
+  // with Qt only (ttonecurveparam_qt.cpp)
   QList<TPointD> getValue(double frame) const;
   void setValue(double frame, const QList<TPointD> &value,
                 bool undoing = false);
@@ -66,7 +78,9 @@ public:
   bool isLinear() const;
   void setIsLinear(bool isLinear);
 
-  void addValue(double frame, const QList<TPointD> &value, int index);
+  void addPoints(double frame, const std::vector<TPointD> &value, int index);
+  void addValue(double frame, const QList<TPointD> &value,
+                int index);  // with Qt only
   void removeValue(double frame, int index);
 
   //  virtual void enableNotification(bool on) {}

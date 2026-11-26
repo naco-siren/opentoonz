@@ -2,15 +2,14 @@
 
 #include "trop.h"
 
-#include <QMutex>
-#include <QReadWriteLock>
+#include <shared_mutex>
 #include <QSet>
 #include <QMap>
 #include <math.h>
 
 namespace {
-QReadWriteLock lock;
-QMutex fx_mutex;
+// only ever locked for reading (step 10e: from Qt to std, as it was)
+std::shared_mutex lock;
 
 template <typename T>
 TRasterGR8P allocateRasterAndLock(T** buf, TDimensionI dim) {
@@ -246,7 +245,7 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
     TRaster32P ras32     = (TRaster32P)depthTile.getRaster();
     TRaster64P ras64     = (TRaster64P)depthTile.getRaster();
     TRasterFP rasF       = (TRasterFP)depthTile.getRaster();
-    lock.lockForRead();
+    lock.lock_shared();
     if (rasGR8)
       setDepthRasterGray<TRasterGR8P, TPixelGR8>(rasGR8, depth_buff, dimOut);
     else if (rasGR16)
@@ -259,7 +258,7 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
                                                        dimOut);
     else if (rasF)
       BokehUtils::setDepthRaster<TRasterFP, TPixelF>(rasF, depth_buff, dimOut);
-    lock.unlock();
+    lock.unlock_shared();
   }
   ctrls[1] = depth_buff;
 

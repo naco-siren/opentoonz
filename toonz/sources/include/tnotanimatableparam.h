@@ -13,7 +13,6 @@
 #include "tconvert.h"
 
 #include <set>
-#include <QFont>
 
 #undef DVAPI
 #undef DVVAR
@@ -415,7 +414,15 @@ class DVAPI TFontParam final : public TNotAnimatableParam<std::wstring> {
   PERSIST_DECLARATION(TFontParam);
 
 public:
-  TFontParam(std::wstring v = QFont().toString().toStdWString())
+  //! The description of the default font (QFont().toString() before step
+  //! 10g of doc/nexttoonz_core_noqt.md): what the installed provider gives,
+  //! or an empty description without one. The build with Qt installs the one
+  //! that gives QFont().toString() (tnotanimatableparam_qt.cpp), as before.
+  static std::wstring defaultFont();
+  typedef std::wstring (*DefaultFontProvider)();
+  static void setDefaultFontProvider(DefaultFontProvider provider);
+
+  TFontParam(std::wstring v = defaultFont())
       : TNotAnimatableParam<std::wstring>(v) {}
   TFontParam(const TFontParam &src) : TNotAnimatableParam<std::wstring>(src) {}
   TParam *clone() const override { return new TFontParam(*this); }

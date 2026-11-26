@@ -1,16 +1,16 @@
 
 
 #include "ttokenizer.h"
-#include <QString>
+#include "tconvert.h"
 
 namespace TSyntax {
 
 int Token::getIntValue() const {
-  return QString::fromStdString(getText()).toInt();
+  return toIntAsQString(getText());  // as QString::toInt() did
 }
 
 double Token::getDoubleValue() const {
-  return QString::fromStdString(getText()).toDouble();
+  return toDoubleAsQString(getText());  // as QString::toDouble() did
 }
 
 //===================================================================

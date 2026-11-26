@@ -8,8 +8,10 @@
 #include "trandom.h"
 #include "particles.h"
 
-#include <QThreadStorage>
-#include <QMutex>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <thread>
 
 //-----------------------------------------------------------------------
 
@@ -44,7 +46,10 @@ public:
   struct FxData final : public TSmartObject {
     DECLARE_CLASS_CODE
 
-    QThreadStorage<FrameData *> m_frames;
+    // Each render thread's frame data for this fx (a QThreadStorage until
+    // step 10e of doc/nexttoonz_core_noqt.md); the manager's mutex guards
+    // the map, and a thread uses only its own entry.
+    std::map<std::thread::id, std::unique_ptr<FrameData>> m_frames;
 
     FxData();
   };
@@ -59,7 +64,7 @@ public:
 
 private:
   std::map<unsigned long, FxData *> m_fxs;
-  QMutex m_mutex;
+  std::mutex m_mutex;
 
   int m_renderStatus;
 

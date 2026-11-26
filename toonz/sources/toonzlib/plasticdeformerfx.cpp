@@ -33,6 +33,8 @@
 
 #include <QOpenGLFramebufferObject>
 #include <QOffscreenSurface>
+
+#include "tglview.h"
 #include <QSurfaceFormat>
 #include <QOpenGLContext>
 #include <QImage>
@@ -450,7 +452,8 @@ void PlasticDeformerFx::doCompute(TTile &tile, double frame,
       return;
     }
 
-    if (!context->makeCurrent(info.m_offScreenSurface.get())) {
+    if (!context->makeCurrent(
+                 TGLView::qtSurface(info.m_offScreenSurface.get()))) {
       TSysLog::error("PlasticDeformerFx: Failed to make context current");
       tile.getRaster()->clear();
       return;

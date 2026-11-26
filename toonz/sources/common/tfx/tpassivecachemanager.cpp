@@ -138,16 +138,6 @@ previews will keep its
 //    Preliminaries
 //*****************************************************************************************
 
-//  Local stuff - inlines
-namespace {
-inline QRect toQRect(const TRect &r) {
-  return QRect(r.x0, r.y0, r.getLx(), r.getLy());
-}
-inline TRect toTRect(const QRect &r) {
-  return TRect(r.left(), r.top(), r.right(), r.bottom());
-}
-}
-
 //---------------------------------------------------------------------------
 
 TFx *TPassiveCacheManager::getNotAllowingAncestor(TFx *fx) {

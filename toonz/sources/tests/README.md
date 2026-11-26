@@ -514,6 +514,16 @@ TSAN_OPTIONS="halt_on_error=0 abort_on_error=0 exitcode=0 log_path=/tmp/tsan" \
     <folder>/tcomposer <scene>.tnz -o <out>.png -nthreads 8 -TOONZROOT <stuff>
 ```
 
+On macOS a ThreadSanitizer run can also hang in the sanitizer's own
+runtime: every thread waits on an `os_unfair_lock` inside `__tsan::SlotLock`
+or the internal allocator, and the runtime's background thread spins in
+`ScopedErrorReportLock::Lock()`. It was seen in 2 of 20 renders of
+`toonz_raster_basic` with `-nthreads 8` (step 10c of
+doc/nexttoonz_core_noqt.md); the same render never hangs without the
+sanitizer. Give each run a timeout (`AB_TIMEOUT` of the A/B tool), take a
+`sample <pid>` of a run that hangs, and run it again; a hang whose stacks
+are in our own locks instead is a real deadlock.
+
 ThreadSanitizer does not see the locking of Qt, which is not instrumented:
 data under a `QMutex` or handed over through `QWaitCondition` or `QThread`
 shows up as races that are probably not (section 8.19 of
@@ -596,6 +606,9 @@ every frame, so that a regression anywhere shows up somewhere.
 | `fx_sweep_gpuin_a` | 4 | GLSL shader fxs with inputs (they crash tcomposer on macOS, known issue 15) |
 | `vector_styles` | 7 | every registered colour style class, eight per frame, on a stroke and a region |
 | `vector_cmapped_fx` | 4 | vector levels under the fxs that work on palette indices (palette filter on lines, palette filter on areas deleting every line, calligraphic, outBorder): the renderer converts each vector frame to a Toonz raster image first (`ToonzImageUtils::vectorToToonzImage`) |
+| `animated_palette_tlv_aa`, `animated_palette_tlv`, `animated_palette_pli` | 8 each | an animated palette (known issue 41): one style keyed to a different colour on every frame fills the same shape, on a tlv level with antialias softness 1, the same without it, and a pli level; every frame must show its own keyframe's colour, with any number of render threads |
+| `animated_palette_pli_cmapped` | 8 | the same animated palette on a vector level under a palette filter on lines, which turns the frame into a Toonz raster image first and keeps the level's palette (known issue 49) |
+| `texture_sequence_tlv` | 8 | a Toonz raster level whose palette has no animation, filled with a texture style whose texture is an image sequence (`extras/texture_seq..png`, one colour per frame); frame f must show texture frame f with any number of render threads (known issue 48) |
 | `stage_showcase` | 12 | keyframe interpolation types, rotation, non-uniform scale, shear, a two-level pegbar hierarchy, a motion path, stacking order, column opacity, colour filter and visibility, cell timing |
 
 `fx_sweep_font_*`, `fx_sweep_rand_*`, `fx_sweep_gpu*_*` and `vector_styles`

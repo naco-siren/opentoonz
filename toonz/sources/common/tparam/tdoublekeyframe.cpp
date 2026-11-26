@@ -4,7 +4,6 @@
 #include "tstream.h"
 #include "tconvert.h"
 #include "tunit.h"
-#include <QString>
 
 TDoubleKeyframe::TDoubleKeyframe(double frame, double value)
     : m_type(Linear)
@@ -57,7 +56,7 @@ void TDoubleKeyframe::saveData(TOStream &os) const {
   std::string unitName = m_unitName != "" ? m_unitName : "default";
   // Dirty resolution. Because the degree sign is converted to unexpected
   // string...
-  if (QString::fromStdWString(L"\u00b0").toStdString() == unitName)
+  if (std::string("\xc2\xb0") == unitName)  // the degree sign, in UTF-8
     unitName = "\\u00b0";
   switch (m_type) {
   case Constant:

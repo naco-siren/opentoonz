@@ -8,7 +8,7 @@
 #include "tpredictivecachemanager.h"
 
 // Qt includes
-#include <QMutex>
+#include <mutex>
 
 //************************************************************************************************
 //    Preliminaries
@@ -64,7 +64,7 @@ public:
   bool m_enabled;
 
   std::map<TCacheResourceP, PredictionData> m_resources;
-  QMutex m_mutex;
+  std::mutex m_mutex;
 
 public:
   Imp()
@@ -183,7 +183,7 @@ void TPredictiveCacheManager::Imp::getResourceComputing(
   if (!resource) return;
 
   // Lock against concurrent threads
-  QMutexLocker locker(&m_mutex);
+  std::lock_guard<std::mutex> locker(m_mutex);
 
   std::map<TCacheResourceP, PredictionData>::iterator it =
       m_resources.find(resource);

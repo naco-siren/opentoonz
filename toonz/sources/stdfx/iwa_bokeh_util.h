@@ -11,8 +11,10 @@
 #include "stdfx.h"
 #include "tfxparam.h"
 
-#include <QThread>
 #include <QVector>
+
+#include <atomic>
+#include <thread>
 
 struct double4 {
   double x, y, z, w;
@@ -80,14 +82,40 @@ namespace BokehUtils {
 
 //------------------------------------
 
-class MyThread : public QThread {
+//! A worker for one colour channel. They were QThreads until step 10e of
+//! doc/nexttoonz_core_noqt.md. The caller polls isFinished() and may ask the
+//! worker to stop with terminateThread(), so both flags are atomic: setting
+//! the finished flag, once the channel's results are written, is what hands
+//! them to the caller (with volatile bools it did not, known issue 42). A
+//! worker that was started is joined before it is destroyed.
+class ChannelThread {
+  std::thread m_thread;
+
+protected:
+  std::atomic<bool> m_finished{false};
+  std::atomic<bool> m_isTerminated{false};
+
+public:
+  virtual ~ChannelThread() { join(); }
+
+  virtual void run() = 0;
+
+  void start() { m_thread = std::thread([this] { run(); }); }
+  void join() {
+    if (m_thread.joinable()) m_thread.join();
+  }
+  bool isFinished() const { return m_finished; }
+  void terminateThread() { m_isTerminated = true; }
+};
+
+//------------------------------------
+
+class MyThread final : public ChannelThread {
 public:
   enum Channel { Red = 0, Green, Blue };
 
 private:
   int m_channel;
-
-  volatile bool m_finished;
 
   TRasterP m_layerTileRas;
   double4* m_result;
@@ -101,8 +129,6 @@ private:
   TRasterGR8P m_kissfft_comp_in_ras, m_kissfft_comp_out_ras;
   kiss_fft_cpx *m_kissfft_comp_in, *m_kissfft_comp_out;
   kiss_fftnd_cfg m_kissfft_plan_fwd, m_kissfft_plan_bkwd;
-
-  bool m_isTerminated;
 
   std::shared_ptr<ExposureConverter> m_conv;
 
@@ -118,14 +144,12 @@ public:
   void setLayerRaster(const RASTER srcRas, kiss_fft_cpx* dstMem,
                       TDimensionI dim);
 
-  void run();
+  ~MyThread() override { join(); }
 
-  bool isFinished() { return m_finished; }
+  void run() override;
 
   // ???????m??
   bool init();
-
-  void terminateThread() { m_isTerminated = true; }
 
   bool checkTerminationAndCleanupThread();
 
@@ -135,9 +159,8 @@ public:
 
 //------------------------------------
 
-class BokehRefThread : public QThread {
+class BokehRefThread final : public ChannelThread {
   int m_channel;
-  volatile bool m_finished;
 
   kiss_fft_cpx* m_fftcpx_channel_before;
   kiss_fft_cpx* m_fftcpx_channel;
@@ -148,7 +171,6 @@ class BokehRefThread : public QThread {
   kiss_fftnd_cfg m_kissfft_plan_fwd, m_kissfft_plan_bkwd;
 
   TDimensionI m_dim;
-  bool m_isTerminated;
 
 public:
   BokehRefThread(int channel, kiss_fft_cpx* fftcpx_channel_before,
@@ -157,10 +179,9 @@ public:
                  kiss_fftnd_cfg kissfft_plan_fwd,
                  kiss_fftnd_cfg kissfft_plan_bkwd, TDimensionI& dim);
 
-  void run() override;
+  ~BokehRefThread() override { join(); }
 
-  bool isFinished() { return m_finished; }
-  void terminateThread() { m_isTerminated = true; }
+  void run() override;
 };
 
 //------------------------------------

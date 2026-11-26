@@ -18,7 +18,6 @@ distributed with a 3-clause BSD-style license.
 #include "tfxparam.h"
 
 #include <QVector>
-#include <QThread>
 
 #include "iwa_bokeh_util.h"
 

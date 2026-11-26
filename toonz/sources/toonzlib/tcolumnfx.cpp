@@ -183,6 +183,50 @@ std::string getAlias(TXsheet *xsh, double frame, const TRenderSettings &info) {
   return alias;
 }
 
+//-------------------------------------------------------------------
+
+//! Puts a palette on a frame for the lifetime of the object, and back on the
+//! frame it was on. Render threads share a level's palette, so the switch
+//! happens under the palette's lock, and the frame to go back to is read
+//! inside it: a concurrent render of another frame cannot leave the palette
+//! on its own frame (known issue 41).
+//!
+//! What the frame is needed for decides when to switch (known issue 48):
+//! - Colours: only an animated palette's colours depend on the frame; a
+//!   palette without animation is left alone (no lock, no switch).
+//! - StyleFxs: a conversion that applies the palette's raster style fxs
+//!   (TRop::convert with applyFx) also hands them the palette's current frame
+//!   (computePaletteFx; e.g. a texture style whose texture is an image
+//!   sequence picks its frame from it), so every palette is switched, under
+//!   the lock.
+//! Nothing else in a render reads the palette's frame (doc/
+//! nexttoonz_core_noqt.md, 8.27).
+class PaletteFrameScope {
+  TPalette *m_palette;
+  bool m_switched;
+  int m_prevFrame;
+
+public:
+  enum Use { Colours, StyleFxs };
+
+  PaletteFrameScope(TPalette *palette, int frame, Use use)
+      : m_palette(palette)
+      , m_switched(use == StyleFxs || palette->isAnimated()) {
+    if (!m_switched) return;
+    m_palette->mutex()->lock();
+    m_prevFrame = m_palette->getFrame();
+    m_palette->setFrame(frame);
+  }
+  ~PaletteFrameScope() {
+    if (!m_switched) return;
+    m_palette->setFrame(m_prevFrame);
+    m_palette->mutex()->unlock();
+  }
+
+  PaletteFrameScope(const PaletteFrameScope &)            = delete;
+  PaletteFrameScope &operator=(const PaletteFrameScope &) = delete;
+};
+
 }  // namespace
 
 //****************************************************************************************
@@ -927,7 +971,7 @@ TFx *TLevelColumnFx::clone(bool recursive) const {
       dynamic_cast<TLevelColumnFx *>(TFx::clone(recursive));
   assert(clonedFx);
   clonedFx->m_levelColumn = m_levelColumn;
-  clonedFx->m_isCachable  = m_isCachable;
+  clonedFx->m_isCachable  = m_isCachable.load();
   return clonedFx;
 }
 
@@ -1053,8 +1097,7 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
       applyCmappedFx(vectorImage, info.m_data, (int)frame);
       TPalette *vpalette = vectorImage->getPalette();
       assert(vpalette);
-      m_isCachable = !vpalette->isAnimated();
-      int oldFrame = vpalette->getFrame();
+      m_isCachable.store(!vpalette->isAnimated(), std::memory_order_relaxed);
 
       TVectorRenderData rd(TVectorRenderData::ProductionSettings(), aff,
                            TRect(size), vpalette);
@@ -1063,34 +1106,30 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
       if (info.m_quality == TRenderSettings::ClosestPixel_FilterResampleQuality)
         rd.m_antiAliasing = false;
 
-      // If level has animated palette, it is necessary to lock palette's color
-      // against
-      // concurrents TPalette::setFrame.
-      if (!m_isCachable) vpalette->mutex()->lock();
+      bool rasterized;
+      {
+        // An animated palette stays locked on this frame while drawing.
+        PaletteFrameScope paletteFrame(vpalette, (int)frame,
+                                       PaletteFrameScope::Colours);
 
-      vpalette->setFrame((int)frame);
+        // On the CPU, if that is what renders are to use and every style of
+        // the image can be drawn that way; otherwise, as before, through an
+        // offscreen OpenGL context.
+        rasterized =
+            TVectorRasterizer::isSelected() &&
+            TVectorRasterizer::rasterize(tile.getRaster(), vectorImage, rd);
+        if (!rasterized) {
+          if (!m_offlineContext || m_offlineContext->getLx() < size.lx ||
+              m_offlineContext->getLy() < size.ly) {
+            if (m_offlineContext) delete m_offlineContext;
+            m_offlineContext = new TOfflineGL(size);
+          }
 
-      // On the CPU, if that is what renders are to use and every style of
-      // the image can be drawn that way; otherwise, as before, through an
-      // offscreen OpenGL context.
-      const bool rasterized =
-          TVectorRasterizer::isSelected() &&
-          TVectorRasterizer::rasterize(tile.getRaster(), vectorImage, rd);
-      if (!rasterized) {
-        if (!m_offlineContext || m_offlineContext->getLx() < size.lx ||
-            m_offlineContext->getLy() < size.ly) {
-          if (m_offlineContext) delete m_offlineContext;
-          m_offlineContext = new TOfflineGL(size);
+          m_offlineContext->makeCurrent();
+          m_offlineContext->clear(TPixel32(0, 0, 0, 0));
+          m_offlineContext->draw(vectorImage, rd, true);
         }
-
-        m_offlineContext->makeCurrent();
-        m_offlineContext->clear(TPixel32(0, 0, 0, 0));
-        m_offlineContext->draw(vectorImage, rd, true);
       }
-
-      vpalette->setFrame(oldFrame);
-
-      if (!m_isCachable) vpalette->mutex()->unlock();
 
       if (!rasterized) {
         m_offlineContext->getRaster(tile.getRaster());
@@ -1202,7 +1241,13 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
         // convert colormap raster to fullcolor raster before applying antialias
         if (ti) {
           TRaster32P convRas(ras->getSize());
-          TRop::convert(convRas, ras, ti->getPalette(), TRect(), false, true);
+          {
+            // on this frame's colours, not those of whatever frame the
+            // shared palette is on (known issue 41)
+            PaletteFrameScope paletteFrame(ti->getPalette(), (int)frame,
+                                           PaletteFrameScope::StyleFxs);
+            TRop::convert(convRas, ras, ti->getPalette(), TRect(), false, true);
+          }
           ras = convRas;
         }
         TRasterP appRas = ras->create(ras->getLx(), ras->getLy());
@@ -1257,17 +1302,12 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
         // In the colormapped case, we have to convert the cmap to fullcolor
         TPalette *palette = ti->getPalette();
 
-        if (!m_isCachable) palette->mutex()->lock();
-
-        int prevFrame = palette->getFrame();
-
-        palette->setFrame((int)frame);
-
         TTile auxtile(TRaster32P(inTile.getRaster()->getSize()), inTile.m_pos);
-        TRop::convert(auxtile, inTile, palette, false, true);
-        palette->setFrame(prevFrame);
-
-        if (!m_isCachable) palette->mutex()->unlock();
+        {
+          PaletteFrameScope paletteFrame(palette, (int)frame,
+                                         PaletteFrameScope::StyleFxs);
+          TRop::convert(auxtile, inTile, palette, false, true);
+        }
 
         inTile.setRaster(auxtile.getRaster());
       }
@@ -1283,19 +1323,12 @@ TImageP TLevelColumnFx::applyTzpFxs(TToonzImageP &ti, double frame,
                                     const TRenderSettings &info) {
   double scale = sqrt(fabs(info.m_affine.det()));
 
-  int prevFrame = ti->getPalette()->getFrame();
-  m_isCachable  = !ti->getPalette()->isAnimated();
-
-  if (!m_isCachable) ti->getPalette()->mutex()->lock();
-
   TPaletteP palette(ti->getPalette());
-  palette->setFrame((int)frame);
-  TImageP newImg = applyCmappedFx(ti, info.m_data, (int)frame, scale);
-  palette->setFrame(prevFrame);
+  m_isCachable.store(!palette->isAnimated(), std::memory_order_relaxed);
 
-  if (!m_isCachable) palette->mutex()->unlock();
-
-  return newImg;
+  PaletteFrameScope paletteFrame(palette.getPointer(), (int)frame,
+                                 PaletteFrameScope::Colours);
+  return applyCmappedFx(ti, info.m_data, (int)frame, scale);
 }
 
 //-------------------------------------------------------------------
@@ -1362,6 +1395,9 @@ void TLevelColumnFx::applyTzpFxsOnVector(const TVectorImageP &vi, TTile &tile,
       TRaster32P tempRas(groupTiRas->getSize());
       groupRi = TRasterImageP(tempRas);
 
+      // on this frame's colours (known issue 49)
+      PaletteFrameScope paletteFrame(groupTi->getPalette(), (int)frame,
+                                     PaletteFrameScope::Colours);
       TRop::convert(tempRas, groupTiRas, groupTi->getPalette());
     }
 

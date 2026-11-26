@@ -829,6 +829,9 @@ TPalette *readPalette(GroupTag *paletteTag, int majorVersion,
         const auto trailMode  = TrailStyles::getMode(oldStyle);
         const int trailOffset = TrailStyles::getFrameOffset(oldStyle);
         oldStyle->copy(*style);
+        // a keyframe only gives its values to the palette's style: the style
+        // read for it belongs to no one (it used to leak, known issue 46)
+        delete style;
         palette->setKeyframe(id, frame);
         TrailStyles::setMode(oldStyle, trailMode);
         TrailStyles::setFrameOffset(oldStyle, trailOffset);

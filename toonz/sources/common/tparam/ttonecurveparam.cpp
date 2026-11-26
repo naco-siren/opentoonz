@@ -4,7 +4,6 @@
 #include "texception.h"
 #include "tstream.h"
 
-#include <QList>
 
 //=========================================================
 
@@ -147,7 +146,7 @@ void TToneCurveParam::setCurrentChannel(ToneChannel channel) {
 
 //---------------------------------------------------------
 
-QList<TPointD> TToneCurveParam::getValue(double frame) const {
+std::vector<TPointD> TToneCurveParam::getPoints(double frame) const {
   // compute the handle angle and length
   // in case the handle length is 0 on one side, take the oppositte handle to
   // calculate the angle
@@ -181,7 +180,7 @@ QList<TPointD> TToneCurveParam::getValue(double frame) const {
   if (prevIt != frames.begin()) prevIt--;
 
   int i;
-  QList<TPointD> points;
+  std::vector<TPointD> points;
   int pointCount = getCurrentParamSet()->getParamCount();
   for (i = 0; i < pointCount; i++) {
     // control point case or the current frame is not between the keys
@@ -229,8 +228,9 @@ QList<TPointD> TToneCurveParam::getValue(double frame) const {
 
 //---------------------------------------------------------
 
-void TToneCurveParam::setValue(double frame, const QList<TPointD> &value,
-                               bool undoing) {
+void TToneCurveParam::setPoints(double frame,
+                                const std::vector<TPointD> &value,
+                                bool undoing) {
   if (value.size() == 0) return;
   int paramCount = getCurrentParamSet()->getParamCount();
   assert(paramCount == value.size());
@@ -254,8 +254,8 @@ void TToneCurveParam::setIsLinear(bool isLinear) {
 
 //---------------------------------------------------------
 
-void TToneCurveParam::addValue(double frame, const QList<TPointD> &value,
-                               int index) {
+void TToneCurveParam::addPoints(double frame,
+                                const std::vector<TPointD> &value, int index) {
   getCurrentParamSet()->insertParam(new TPointParam(value.at(index - 1)),
                                     "point", index - 1);
   getCurrentParamSet()->insertParam(new TPointParam(value.at(index)), "point",
@@ -274,7 +274,7 @@ void TToneCurveParam::removeValue(double frame, int index) {
 
 //---------------------------------------------------------
 
-void TToneCurveParam::setDefaultValue(const QList<TPointD> &value) {
+void TToneCurveParam::setDefaultPoints(const std::vector<TPointD> &value) {
   int pointCount = value.size();
   if (pointCount == 0) return;
 

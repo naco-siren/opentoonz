@@ -1,0 +1,16 @@
+{
+  "scene": "animated_palette_pli",
+  "determinism": "exact",
+  "reason": "new scene (known issue 41): an animated palette on a vector level, drawn by Skia",
+  "source": "host-x86_64-macos",
+  "commit": "c417016d4 (wip/phase2-step10, the fix of known issue 41)",
+  "build": {
+    "preset": "toonz/build (Release, WITH_SKIA=ON)",
+    "skia": "skia-pack m144-e2e6623374-4",
+    "vector_rasterizer": "skia (default)",
+    "threads": "-nthreads 1; the same bytes in 30 runs at 1 and 8 threads"
+  },
+  "approved": "the owner, for the output change of step 10a (2026-11-20, relayed by the managing session); frames on doc/review/phase2/step10a",
+  "cross_check": "pending: Linux (gcc, clang) and macOS arm64 jobs of the first push, within the tolerance",
+  "doc": "doc/nexttoonz_cli_ci.md 5.4; doc/nexttoonz_core_noqt.md 8.24"
+}

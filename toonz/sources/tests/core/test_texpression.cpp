@@ -16,7 +16,7 @@
 #include "tparser.h"
 #include "tstream.h"
 
-#include <QTemporaryDir>
+#include "tsystem.h"
 
 #include <cmath>
 #include <limits>
@@ -62,6 +62,19 @@ void makeExpressionSegment(TDoubleParam &p, double f0, double f1,
 
 //-----------------------------------------------------------------------------
 // Parsing and evaluation
+
+
+namespace {
+// A file of the temporary folder that no file has, removed at the end (a
+// QTemporaryDir until step 10h of doc/nexttoonz_core_noqt.md, when this test
+// joined the build without Qt).
+struct ScratchFile {
+  TFilePath path;
+  explicit ScratchFile(const std::wstring &name)
+      : path(TSystem::getUniqueFileW(L"nexttoonz_" + name).withType("xml")) {}
+  ~ScratchFile() { TSystem::removeFileOrLevel(path); }
+};
+}  // namespace
 
 TEST(TExpression, Constants) {
   EXPECT_EQ(eval("42"), 42.0);
@@ -366,9 +379,8 @@ TEST(TExpressionInParam, CycleRepeatsThePreviousFrames) {
 }
 
 TEST(TExpressionInParam, SaveLoadKeepsTheText) {
-  QTemporaryDir dir;
-  ASSERT_TRUE(dir.isValid());
-  const TFilePath fp(dir.filePath("expr.xml"));
+  ScratchFile scratch(L"expr");
+  const TFilePath fp = scratch.path;
 
   TDoubleParam src;
   makeExpressionSegment(src, 0, 10, "sin(frame * 30) * 2 + 1");

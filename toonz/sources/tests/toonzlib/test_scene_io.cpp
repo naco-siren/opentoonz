@@ -15,6 +15,7 @@
 
 #include "tfilepath.h"
 #include "tsystem.h"
+#include "tconvert.h"
 #include "tfx.h"
 #include "tdoubleparam.h"
 #include "tparamcontainer.h"
@@ -36,11 +37,14 @@
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectid.h"
 #include "toonz/tstageobjecttree.h"
+#include "toonz/imagestyles.h"
 
 #include <QDir>
 #include <QStringList>
 
 #include <cctype>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <string>
@@ -55,7 +59,12 @@ const int kFrames = 8;
 
 std::unique_ptr<ToonzScene> loadScene(const TFilePath &path) {
   std::unique_ptr<ToonzScene> scene(new ToonzScene());
+  // A texture style with a project texture (texture_sequence_tlv) decodes
+  // its path against the current scene while its palette loads; tcomposer
+  // and the application set it the same way.
+  TImageStyle::setCurrentScene(scene.get());
   scene->load(path);
+  TImageStyle::setCurrentScene(nullptr);
   return scene;
 }
 
@@ -434,6 +443,34 @@ TEST(SceneSave, VectorBasicReloadsWithSameCells) {
   ASSERT_NE(sl, nullptr);
   EXPECT_EQ(sl->getPath(), TFilePath("+drawings/vec_circle.pli"));
   EXPECT_EQ(sl->getFrameCount(), kFrames);
+}
+
+// The font parameters of the text fxs (TFontParam, which lost its QFont in
+// step 10g of doc/nexttoonz_core_noqt.md) are written back byte for byte.
+TEST(SceneSave, FontParamsAreWrittenBackAsTheyWere) {
+  auto fontElements = [](const TFilePath &path) {
+    std::ifstream in(::to_string(path.getWideString()), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)),
+                     std::istreambuf_iterator<char>());
+    std::vector<std::string> fonts;
+    size_t at = 0;
+    while ((at = text.find("<font>", at)) != std::string::npos) {
+      size_t end = text.find("</font>", at);
+      fonts.push_back(text.substr(at, end - at));
+      at = end;
+    }
+    return fonts;
+  };
+  const TFilePath project = copyFixtureProject("scene_save_fonts");
+  const TFilePath scene   = project + "scenes" + "fx_sweep_font_a.tnz";
+  const TFilePath resaved = project + "scenes" + "fx_sweep_font_a_resaved.tnz";
+  std::unique_ptr<ToonzScene> original = loadScene(scene);
+  original->save(resaved, nullptr, /*saveSceneIcon=*/false);
+
+  std::vector<std::string> before = fontElements(scene);
+  std::vector<std::string> after  = fontElements(resaved);
+  ASSERT_FALSE(before.empty());
+  EXPECT_EQ(after, before);
 }
 
 class SceneSaveRoundTrip : public ::testing::TestWithParam<SceneExpectation> {};

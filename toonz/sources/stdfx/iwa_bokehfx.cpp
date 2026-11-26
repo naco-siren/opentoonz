@@ -9,13 +9,9 @@
 
 #include <QPair>
 #include <QVector>
-#include <QReadWriteLock>
-#include <QMutexLocker>
 #include <QMap>
 
 namespace {
-QReadWriteLock lock;
-QMutex fx_mutex;
 
 bool isFurtherLayer(const QPair<int, double> val1,
                     const QPair<int, double> val2) {

@@ -1064,9 +1064,7 @@ SwatchViewer::ContentRender::ContentRender(TRasterFx *fx, int frame,
        m_fx->getAlias(m_frame, m_info).find("iwa_FlowPaintBrushFx") !=
            std::string::npos) &&
       QThread::currentThread() == qGuiApp->thread()) {
-    m_info.m_offScreenSurface.reset(new QOffscreenSurface());
-    m_info.m_offScreenSurface->setFormat(QSurfaceFormat::defaultFormat());
-    m_info.m_offScreenSurface->create();
+    m_info.m_offScreenSurface = TOffscreenSurface::create();
   }
 }
 

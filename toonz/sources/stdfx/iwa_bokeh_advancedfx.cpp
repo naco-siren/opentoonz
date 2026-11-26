@@ -4,15 +4,14 @@
 #include "trasterfx.h"
 #include "trasterimage.h"
 
-#include <QReadWriteLock>
-#include <QMutexLocker>
+#include <shared_mutex>
 #include <QVector>
 #include <QMap>
 #include <QSet>
 
 namespace {
-QReadWriteLock lock;
-QMutex fx_mutex;
+// only ever locked for reading (step 10e: from Qt to std, as it was)
+std::shared_mutex lock;
 bool isFurtherLayer(const QPair<int, double> val1,
                     const QPair<int, double> val2) {
   // if the layers are at the same depth, then put the layer with smaller index
@@ -323,7 +322,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
         TRaster32P ras32        = (TRaster32P)tmpTile.getRaster();
         TRaster64P ras64        = (TRaster64P)tmpTile.getRaster();
         TRasterFP rasF          = (TRasterFP)tmpTile.getRaster();
-        lock.lockForRead();
+        lock.lock_shared();
         if (ras32)
           BokehUtils::setDepthRaster<TRaster32P, TPixel32>(ras32, ctrl_mem,
                                                            dimOut);
@@ -333,7 +332,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
         else if (rasF)
           BokehUtils::setDepthRaster<TRasterFP, TPixelF>(rasF, ctrl_mem,
                                                          dimOut);
-        lock.unlock();
+        lock.unlock_shared();
         ctrl_rasters.push_back(ctrlRas);
         ctrls[portIndex] = ctrl_mem;
       }

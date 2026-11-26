@@ -9,7 +9,6 @@
 #include "tconvert.h"
 
 #include "tfilepath.h"
-#include <QString>
 
 #undef DVAPI
 #undef DVVAR
@@ -45,14 +44,11 @@ inline bool fromStr(double &value, std::string s) {
   } else
     return false;
 }
-inline bool fromStr(std::string &value, std::string s) {
-  value = QString::fromLocal8Bit(s.c_str()).toStdString();
-  return true;
-}
-inline bool fromStr(TFilePath &value, std::string s) {
-  value = TFilePath(QString::fromLocal8Bit(s.c_str()));
-  return true;
-}
+// An argument in the local 8-bit encoding: the string in UTF-8, the path
+// from it. Defined in tcli_qt.cpp with Qt (QString::fromLocal8Bit), step 10g
+// of doc/nexttoonz_core_noqt.md.
+DVAPI bool fromStr(std::string &value, std::string s);
+DVAPI bool fromStr(TFilePath &value, std::string s);
 
 //=========================================================
 

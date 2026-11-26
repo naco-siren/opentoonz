@@ -723,8 +723,8 @@ void TFx::loadData(TIStream &is) {
   // For now "params" tag is no longer saved under "super" tag.
   // This is for keeping compatibility with older versions.
   bool isInSuperTag = (is.getCurrentTagName() == "super");
-  QList<int> groupIds;
-  QList<std::wstring> groupNames;
+  std::vector<int> groupIds;
+  std::vector<std::wstring> groupNames;
   while (is.openChild(tagName)) {
     if (tagName == "params") {
       if (isInSuperTag) {  // Skip loading "params" tag under "super" tag
@@ -833,13 +833,13 @@ void TFx::loadData(TIStream &is) {
       int groupId;
       while (!is.eos()) {
         is >> groupId;
-        groupIds.append(groupId);
+        groupIds.push_back(groupId);
       }
     } else if (tagName == "groupNames") {
       std::wstring groupName;
       while (!is.eos()) {
         is >> groupName;
-        groupNames.append(groupName);
+        groupNames.push_back(groupName);
       }
     } else if (tagName == "fxVersion") {
       int version = 1;
@@ -850,10 +850,10 @@ void TFx::loadData(TIStream &is) {
     }
     is.closeChild();
   }
-  if (!groupIds.isEmpty()) {
+  if (!groupIds.empty()) {
     assert(groupIds.size() == groupNames.size());
     int i;
-    for (i = 0; i < groupIds.size(); i++) {
+    for (i = 0; i < (int)groupIds.size(); i++) {
       m_imp->m_attributes.setGroupId(groupIds[i]);
       m_imp->m_attributes.setGroupName(groupNames[i]);
     }
@@ -924,14 +924,14 @@ void TFx::saveData(TOStream &os) {
   os.child("opened") << (int)m_imp->m_attributes.isOpened();
   if (m_imp->m_attributes.isGrouped()) {
     os.openChild("groupIds");
-    QStack<int> groupIdStack = m_imp->m_attributes.getGroupIdStack();
+    const std::vector<int> &groupIdStack = m_imp->m_attributes.groupIds();
     int i;
-    for (i = 0; i < groupIdStack.size(); i++) os << groupIdStack[i];
+    for (i = 0; i < (int)groupIdStack.size(); i++) os << groupIdStack[i];
     os.closeChild();
     os.openChild("groupNames");
-    QStack<std::wstring> groupNameStack =
-        m_imp->m_attributes.getGroupNameStack();
-    for (i = 0; i < groupNameStack.size(); i++) os << groupNameStack[i];
+    const std::vector<std::wstring> &groupNameStack =
+        m_imp->m_attributes.groupNames();
+    for (i = 0; i < (int)groupNameStack.size(); i++) os << groupNameStack[i];
     os.closeChild();
   }
   if (getFxVersion() != 1) os.child("fxVersion") << getFxVersion();
