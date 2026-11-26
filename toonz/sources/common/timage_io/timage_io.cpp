@@ -593,7 +593,10 @@ void TImageWriter::save(const TImageP &img) {
   writer->setProperties(m_properties);
 
   FILE *file = fopen(m_path, "wb");
-  if (file == NULL) throw TImageException(m_path, "Can't write file");
+  if (file == NULL) {
+    delete writer;  // it leaked here (known issue 55)
+    throw TImageException(m_path, "Can't write file");
+  }
 
   if (TRasterImageP ri = img) {
     TImageInfo info;
