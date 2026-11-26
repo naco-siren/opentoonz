@@ -21,6 +21,14 @@ if(NEXTTOONZ_GOLDEN_XVFB AND XVFB_RUN)
     set(_xvfb_arg --xvfb)
 endif()
 
+# Whether tcomposer has its assertions (no NDEBUG, as in the sanitizer
+# build): an unreadable input frame then stops it (see the test).
+string(TOUPPER "${CMAKE_BUILD_TYPE}" _build_type)
+set(_assertions_arg)
+if(NOT "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_build_type}}" MATCHES "-DNDEBUG")
+    set(_assertions_arg --assertions)
+endif()
+
 add_test(
     NAME cli_tcomposer
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tcomposer_cli.py
@@ -29,5 +37,6 @@ add_test(
         --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
         --work ${CMAKE_BINARY_DIR}/cli
         ${_xvfb_arg}
+        ${_assertions_arg}
 )
 set_tests_properties(cli_tcomposer PROPERTIES LABELS "cli" TIMEOUT 900)

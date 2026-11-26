@@ -193,6 +193,11 @@ class TcomposerCli(unittest.TestCase):
         frame2.write_bytes(b"not a png" * 10)
         (project / "drawings" / "bg_gradient.0003.png").unlink()
         r = self.tcomposer("broken_input", str(project / SCENE), "-o", "@OUT/x.png", "-nthreads", "1")
+        if ARGS.assertions:
+            # with assertions (the sanitizer build), assert(false) in
+            # TLevelColumnFx::getImageInfo stops tcomposer before any frame
+            self.assertIn(r.rc, (134, -6))  # SIGABRT
+            return
         self.assertEqual((r.rc, self.frames(r)), (0, list(range(1, 9))))
         self.assertFalse(any(" failed" in l for l in r.out_lines))
 
@@ -219,7 +224,10 @@ class TcomposerCli(unittest.TestCase):
         r = self.tcomposer("outside_project", str(loose / "x.tnz"), "-o", "@OUT/x.png")
         self.assertEqual(r.rc, 254)
         self.assertIn("Couldn't find the project", r.err)
-        self.assertEqual(r.lines_after("Loading "), ["Loading x"])
+        lines = r.lines_after("Loading ")
+        self.assertEqual(lines[0], "Loading x")
+        # nothing after it but that message (on stdout under xvfb-run)
+        self.assertEqual([l for l in lines[1:] if l != "Couldn't find the project"], [])
 
     def test_frames_that_cannot_be_saved_fail_and_exit_255(self):
         blocker = self.work / "blocker"  # a file where the output folder should be
@@ -241,6 +249,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
     parser.add_argument("--xvfb", action="store_true")
+    parser.add_argument("--assertions", action="store_true",
+                        help="tcomposer was built with its assertions (no NDEBUG)")
     ARGS, rest = parser.parse_known_args(argv)
     program = unittest.main(argv=[sys.argv[0], *rest], exit=False, verbosity=2)
     return 0 if program.result.wasSuccessful() else 1
