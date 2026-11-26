@@ -1583,6 +1583,31 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **结果（x86_64 macOS）：** 全部测试 622 个通过（引擎测试 10 个、头的测试 1 个在内）；无 Qt 构建三道检查通过（15 个库都不碰 Qt），260 个测试，iPad 模拟器里 171 个（头的测试在内）。tcomposer 和渲染的代码没动，golden 照样全过，没有另做 A/B。**结果（Linux 虚拟机，ASan、UBSan、LSan）：** `def602534` 的全量里，除照旧的 `golden_fx_sweep_font_a` 以外只有引擎测试因 fontconfig 失败；加了抑制（`391e7c8f0`）以后引擎测试 10 个全过；GL 画布 35 个、无 Qt 构建 260 个通过。
 
+### 8.36 第 11c 步：`nt::RenderJob` 写文件，tcomposer 成为外壳（2026-11-26）
+
+**`nt::RenderJob`**（`include/engine/ntrenderjob.h`，实现在 `engine/ntrenderjob.cpp`）：`Scene::newRenderJob(outputPath)` 做出来（路径照 tcomposer 用场景的 `decodeFilePath()` 解码；给空就用输出设置的），设置项有范围、步长、缩小、线程数（数字或 `threadsSingle`/`threadsHalf`/`threadsAll`）、分块大小（兆字节或 `tilesNone`/`tilesLarge`/`tilesMedium`/`tilesSmall`）、多媒体模式，不设的取输出设置，算法照搬 tcomposer 的 `main()`（线程数照样裁到 1 到处理器数）。`run()` 是 tcomposer 的 `generateMovie()` 原样搬过来：时间伸缩、立体、场序、多媒体、`buildSceneFx`、`MovieRenderer`/`MultimediaRenderer`，Windows 上 AVI 编解码器的检查。等的方式从 `QCoreApplication::exec()` 换成主线程派发器的 `waitUntil()`（Qt 派发器照常处理事件），结束以渲染真的结束为准。
+
+**逐帧报告**（`nt::FrameReport`：帧号、多媒体时的列、写成还是失败、写的是哪个文件（立体时 `<左> and <右>`）、失败的原因）。回调在哪个线程上到照 Q11-B：默认经派发器送到主线程，`run()` 返回之前全部送到；`CallbackThread::render` 让它在渲染线程上直接到（tcomposer 用这个，与它原来的监听者在同一个线程、同一个时刻打印）。
+
+**第 54 条修了**（单独的提交 `ca04a816e`）：`MovieRenderer::Listener` 加了 `onSequenceFailed()`，有帧计算失败的渲染结束时代替 `onSequenceCompleted()` 调；默认什么都不做，应用的渲染命令不受影响。`MultimediaRenderer` 在它上面结束那一列的事件循环（多媒体渲染原来也会卡住）。渲染任务两个都等。tcomposer 遇到这样的帧现在以退出码 255 结束（与存不进去的帧相同），进了发布说明。
+
+**tcomposer 成为外壳**：留下的是它的命令行（TCli 和系统路径的选项）、渲染农场（`-farm`、`-id`、`-tmsg`）、`tcomposer.log`、内存不足时的处理、它打印的行、它的退出码；场景、渲染都经引擎。它自己建 `QApplication`（引擎复用，Q11-D），经两个钩子装插件和 `TGLView`（Q11-F）。引擎的日志消息照 tcomposer 原来的样子打印：`Loading` 前空一行，信息和警告在标准输出，错误在标准错误。应用包里多了 `libnexttoonzengine`（应用本身不链接它）。
+
+**行为的变化**（都进了发布说明）：
+- 计算失败的帧：从一直等到退出码 255（第 54 条）；
+- `-range` 起点在终点之后、`-step` 小于 1：原来什么都不渲、一直等（`-step 0` 是死循环，改之前实测过），现在打印原因、退出码 1；`-shrink 0` 原来就是那一帧存不进去、退出码 255，不变；
+- 场景读不进来时异常的消息从标准输出改到标准错误（与"Couldn't find the project"一致），退出码照旧 254。
+
+**测试。**
+- 11a 的 15 条命令行测试一条没改，全过；新加一条：空范围和步长小于 1 退出码 1、不写文件。
+- `tests/thread/test_movierenderer.cpp` 的第二条改成修好以后的样子：有帧失败时 `onSequenceFailed()` 来一次、`onSequenceCompleted()` 不来。
+- `tests/engine/test_renderjob.cpp`（5 条）：渲输出范围、主线程报告在 `run()` 返回前全部到且都在主线程上；范围、步长和渲染线程上的报告；默认值取自输出设置；输出路径的解码（`+outputs` 这类目录别名；文件名里的 `$scenename` 不展开，与 tcomposer 相同）；空范围和步长小于 1 什么都不渲。
+- 头的测试加了 `ntrenderjob.h`。
+
+**Linux 上查出的一处（`a80960aa1`）**：ShaderFx 的 `ShadingContextManager` 要找应用对象下名为 `mainScope` 的子对象，原来的 tcomposer 建了它，外壳改写时丢了；带断言的构建（Linux 清洁剂构建）里每次渲染都崩。tcomposer 照旧建它，引擎在应用对象没有它时也建一个。
+
+**结果（x86_64 macOS，`a80960aa1`）：** 全部测试 627 个通过（11a 的命令行测试和全部 golden 在内）；35 个场景 × `-nthreads` 1 和 8，634 帧与第 11a 步逐字节相同；无 Qt 构建 15 个库不碰 Qt、260 个测试，iPad 171 个。TSan：引擎测试 15 个通过，只有已知的第 38 条；tcomposer 的 TSan 版 8 线程渲全部场景，报告是第 38、43 条，外加 `toperators.cpp` 里 `premultiplyTable`/`depremultiplyTable` 懒建表的竞争（这次第一次在分组里看到，代码没动过，还没查是不是老问题，记为待查）；`toonz_raster_basic` 在 TSan 下超时（第 10 步就见过的 TSan 运行时自己卡住，普通构建不会），没有残留进程。**结果（Linux 虚拟机）：** 597 个测试里 596 个通过（照旧只有 `golden_fx_sweep_font_a`）；GL 画布 35 个、无 Qt 构建 260 个通过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
