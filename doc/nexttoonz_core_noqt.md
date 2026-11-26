@@ -1534,6 +1534,31 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 - **Fixture Guard**：动了 golden、fixture、校验和表的提交都带 `Fixtures-Update:`，推送前 `git log` 再看一遍。
 - **无 Qt 作业（macOS x86_64）**：这次多了 tnzbase 和它的测试；看"没有任何东西碰到 Qt"的检查和 iPad 模拟器里的测试数（本机 170 个）。
 
+### 8.34 第 11a 步：tcomposer 的命令行和 `MovieRenderer` 的结束（2026-11-25）
+
+只加测试，不改被测的代码，都是对着现在的代码写的 characterization；第 11c 步把 tcomposer 改成引擎 API 的外壳时要全部保持（第 54 条那一条除外，见下）。分支 `wip/phase2-step11`，从第 10 步的末端切出。
+
+**命令行**（`tests/cli/test_tcomposer_cli.py`，ctest 里的 `cli_tcomposer`，Python 的 unittest，与 golden 一样在 stuff 和参考工程的临时副本上跑、每次调用都有超时）。钉住的是退出码、tcomposer 打印的行、写出的文件，像素归 golden 管：
+- 单线程渲染：`Loading`、`project:`、`scene loaded`、`Generating` 四行，然后每帧一行 `… computed`，按帧的顺序，最后是 `Compositing completed in` 和几行耗时；多线程时每帧的行顺序不定，只比集合；
+- 范围、步长、超出场景末尾的范围、缩小（图像尺寸减半）；
+- `-nthreads` 的 `single`、`half`、`all` 和数字，`-maxtilesize` 的 `none`、`large`、`medium`、`small` 和数字；坏的值（`0`、`abc`、`-3`、`xyz`）打印 `Qualifier '…': bad input`，退出码 1，不写文件；
+- 不给 `-o` 时按输出设置写到工程的 `outputs/`；`-o` 的扩展名决定格式；
+- 多媒体模式（`-multimedia 1`）：每列一个关卡，文件名是 `<名字>_<列名>(<列号>).<帧>.png`，打印 `…, column N, frame M computed`；
+- 用法错误退出码 1（标准错误上 `Usage error: …`）；场景不存在、场景不属于任何工程都是 254（`main` 返回 -2）；存不进去的帧打印 `… failed: Toonz Exception`，渲染照样结束，退出码 255（`main` 返回 -1）。
+
+**渲染失败的帧（已知问题第 54 条）**（`tests/thread/test_movierenderer.cpp`）。9.1 节照代码推断的老 bug 证实了：一帧在计算时失败，`MovieRenderer` 的渲染照样结束，但不调监听者的 `onSequenceCompleted()`，而 tcomposer 只在那里退出事件循环。参考工程里没有能让一帧计算失败的场景：损坏的、缺失的图像帧都只是画成空的，渲染照常成功（float 输出时不支持 float 的特效由 `TRasterFx` 自己转成 64 位，也不失败），所以测试放在 `MovieRenderer` 这一层，用一个按帧抛异常的测试特效，在 tcomposer 用的 Qt 派发器下跑：所有帧成功时 `onSequenceCompleted()` 来一次；有一帧失败时，失败报给了监听者、渲染结束了，`onSequenceCompleted()` 没有来。第 11c 步修的时候改第二个测试。
+
+**顺带看到的两件事。**
+- 任何加载了 stdfx 的程序，每次渲染开始时 ShaderFx 的 `SCMDelegate` 都建一个 `QOffscreenSurface`，不管场景里有没有着色器特效；没有 `QGuiApplication` 时它崩溃。所以 Q11-D 的垫片在 Qt 构建里必须是 GUI 一级的应用对象（tcomposer 本来就是 `QApplication`）。这也是测试放在线程测试程序（不链接 stdfx）、不放在 toonzlib 测试程序（`QCoreApplication`、链接 stdfx）里的原因。
+- 线程测试程序因此多链接 toonzlib 和 image；`MovieRenderer` 读 `Preferences`，`Preferences` 要一个 stuff 目录（没有时 Linux 的清洁剂构建里一条断言就停下），所以测试给每个进程一份 stuff 的临时副本，进程结束时删掉。
+- 写不进去的帧：`TImageWriter::save` 打不开文件时，先做出来的写出器没有释放就抛出（已知问题第 55 条）。LeakSanitizer 因此把 tcomposer 的退出码从 255 变成 1，是 Linux 虚拟机里的命令行测试看出来的。一行修好（单独的提交 `37acf800f`），不改输出。
+- 读不出来的输入帧（损坏或缺失）：发布构建里那一层只是不画，渲染照样成功；带断言的构建（Linux 的清洁剂构建）里 `TLevelColumnFx::getImageInfo` 的 `assert(false)` 让 tcomposer 中止。测试两种都钉住，CMake 按有没有 `NDEBUG` 告诉它是哪一种。
+- `xvfb-run` 把程序的标准错误并进标准输出，所以测试在两者里都找 tcomposer 的错误消息。
+
+**结果（x86_64 macOS）：** 全部测试 611 个通过（新的 `cli_tcomposer` 15 条、`MovieRendererEnd` 2 条在内）；线程测试整个程序连跑 10 次全过，ctest 并行跑 3 次全过；TSan 下线程测试连跑 3 次，报告只有已知的第 38 条；35 个场景 × `-nthreads` 1 和 8，634 帧与第 10 步末端逐字节相同（第 55 条的修法不改输出）。**结果（Linux 虚拟机，ASan、UBSan、LSan）：** 581 个测试里 580 个通过（照旧只有 `golden_fx_sweep_font_a`），命令行测试和 `MovieRendererEnd` 在内；GL 画布 35 个、无 Qt 构建 259 个通过。
+
+**推送后要看的。** Windows 作业要不要跑 `cli_tcomposer`：测试比较的输出行里路径用 `/`，Windows 上 tcomposer 多半打印 `\`（没验证过），跑的话很可能失败，到时候按平台换分隔符或在 Windows 上跳过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
