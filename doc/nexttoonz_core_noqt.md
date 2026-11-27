@@ -1690,6 +1690,20 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **试合并 `nexttoonz/phase0`（`b260b6284`，第 10 步的合并加 KD-7）**：`git merge-tree` 没有冲突，文档也没有。
 
+### 8.40 第 11.1a 步：tconverter 的命令行测试和 A/B 工具（2026-11-27）
+
+只加测试和工具，不改被测的代码（决定见第 10 节 2026-11-27 的那条）。
+
+**命令行测试**（`tests/cli/test_tconverter_cli.py`，ctest 里的 `cli_tconverter`，16 条）：四条转换路径（全彩到全彩、全彩到 tlv、tlv 和 pli 到全彩），`-w`、`-range`、`-s`、只给扩展名，用法错误、源不存在、`pli` 和 `3gp` 目标、坏的和缺的场景。照现状钉住了几处不对的行为，测试里都写明了：
+- 第 60 条：macOS、Windows 上 tlv 的转换每帧失败、退出码 0，写 tlv 结束时偶尔崩溃；Linux 上这些转换是好的，但带断言的构建里写 tlv 结束时引用计数的断言停下。
+- 第 61 条：`-w` 对矢量关卡崩溃；`-w 100` 给出 101×57。
+- tconverter 不注册 toonzlib 的样式，带纹理、MyPaint 等样式的关卡读不了（"Unknown color style id"，退出码 255）。轻用途的引擎（Q11.1-A）要不要注册它们，11.1b 时要定。
+- tconverter 没有 `-TOONZROOT`，stuff 目录来自 `SystemVar.ini`：Linux 上在 `~/.config/OpenToonz`，测试给它一个自己的 `HOME`；macOS 上是应用包里的那份（装好的 stuff，如果有），tconverter 写出的东西都不取决于它。CMake 告诉测试构建有没有断言、有没有清洁剂。
+
+**A/B 工具**（`toonz/build-phase1/ab/phase2/ab_tconverter.py`，与 `ab_tcomposer.py` 一样不在仓库里）：用一个 tconverter 跑固定的一组转换（全彩、矢量、tlv 各到 tif、png、tga、bmp、jpg，全彩到 tlv，`-w`、`-range`、`-s`，参考工程的每个 pli 到 png，一共 33 组），比两次运行的每个文件的字节、退出码和打印的行；字节不同而像素相同的图像单独计数（第 11.1 步的标准是字节相同）。同一个构建跑两次：198 个文件逐字节相同，这些格式都不写时间戳。
+
+**结果**：macOS 上命令行测试连跑 6 次全过；Linux 虚拟机的清洁剂构建里 `cli_tconverter` 和 `cli_tcomposer` 连跑 3 次全过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
