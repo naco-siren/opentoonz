@@ -1750,7 +1750,7 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 - **Q11-F 插件和 GL 的装法。** 提议引擎配置里留钩子，外壳（tcomposer、将来的 `nexttoonz`）装上 toonzqt 的插件加载和 `TGLView::install()`；引擎库不链接 toonzqt。
 - **Q11-G tconverter、tcleanupper。** 提议各自另起一步，排在第 11 步之后、随 cli_ci 的 C2 做；第 11 步只改 tcomposer。
 
-### 9.2 第 11.1 步（tconverter 经引擎 API）的盘点（2026-11-27，未开工）
+### 9.2 第 11.1 步（tconverter 经引擎 API）的盘点（2026-11-27；拆分和 Q11.1 的决定见第 10 节）
 
 **tconverter 今天做的事**（`tconverter/tconverter.cpp`，604 行）：
 - 命令行：`srcName dstName [-w width] [-s sceneName] [-range from to]`（TCli）。目标只给扩展名时写在源旁边；`3gp`、`pli` 不能做目标。
@@ -2000,6 +2000,8 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 3. `buffer_pixels` 由引擎算：自带 SHA-256（一个独立的源文件），用 FIPS 180-4 的公开向量和至少一个跨多块（超过 64 字节）的输入做单测；字符串格式与 `tools/nt` 的 `pixels` 相同（`sha256:` 加小写十六进制）。`FrameReport` 直接给它，另给 `nt::PixelBuffer` 的公开哈希函数。
 4. 取消不算错误：`run()`、`wait()` 返回 ok，另给 `canceled()` 和三个计数（写成的、失败的、没算的）；语义照 Q11-C，只告知，正在算的帧算完。命令行层怎样表达取消（可能是单独的退出码）留给 CLI 实现时定，引擎层不加码；契约文档里注明。
 5. `start()` 立即返回；`wait(超时)` 和 `run()` 必须在主线程上调（它们处理主线程的事件，主线程模式的回调在里面送达），Debug 构建里 `assert`，Release 里返回 `environment` 而不是死锁，写进头注释；`cancel()` 任何线程都可以调，回调里也行；立体输出时报告里给左右两个缓冲。
+
+**决定（2026-11-27，所有者委托主会话拍板）：第 11.1 步按 9.2 节的倾向做，拆成 11.1a、11.1b、11.1c。** Q11.1-A：`EngineConfig` 加"只读写关卡"的轻用途，不建应用对象、不注册特效，与 tconverter 今天的设置相同，注明 iPad 可以复用。Q11.1-B：`openScene()` 加只读场景文件（不找工程）的选项。Q11.1-C：`nt::ConvertJob`，与 `RenderJob` 同一种风格。Q11.1-D：先写命令行的 characterization 测试，再加新旧两个 tconverter 的字节级 A/B 工具（容器里带时间戳的格式只比像素）。11.1a（只加测试和工具）可以在第 11 步里程碑定之前先做，11.1b 起等里程碑。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
