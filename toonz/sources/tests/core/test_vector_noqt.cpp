@@ -472,6 +472,93 @@ TEST_F(VectorWithoutQt, PatternBrushesAreDrawnTheSame) {
   TVectorImagePatternStrokeStyle::setRootDir(vectorRoot.getParentDir());
 }
 
+// Known issue 57: once in a while one of the eight threads below drew a
+// frame of vec_styles.pli differently. When a frame does not come out as
+// expected, its picture and one that did (from another thread) are written
+// as PAM files (RGBA), with a text file naming the box where they differ
+// and the strokes and regions over it, with their styles, so that the next
+// failure says which style. Next to NEXTTOONZ_HASHES_FILE when it is set
+// (CI keeps that folder), in NEXTTOONZ_DUMP_DIR or the temporary folder
+// otherwise.
+std::string dumpDir() {
+  if (const char *file = std::getenv("NEXTTOONZ_HASHES_FILE"))
+    return ::to_string(TFilePath(file).getParentDir().getWideString());
+  if (const char *dir = std::getenv("NEXTTOONZ_DUMP_DIR")) return dir;
+  return ::to_string(TSystem::getTempDir().getWideString());
+}
+
+void writePam(const std::string &path, const TRaster32P &ras) {
+  FILE *f = std::fopen(path.c_str(), "wb");
+  if (!f) return;
+  std::fprintf(f,
+               "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\n"
+               "TUPLTYPE RGB_ALPHA\nENDHDR\n",
+               ras->getLx(), ras->getLy());
+  ras->lock();
+  for (int y = ras->getLy() - 1; y >= 0; --y) {  // from the top
+    const TPixel32 *pix = ras->pixels(y);
+    for (int x = 0; x < ras->getLx(); ++x, ++pix) {
+      unsigned char rgba[4] = {pix->r, pix->g, pix->b, pix->m};
+      std::fwrite(rgba, 1, 4, f);
+    }
+  }
+  ras->unlock();
+  std::fclose(f);
+}
+
+// Returns what was written, for the failure's message.
+std::string dumpDifference(const std::string &name, int badThread,
+                           const TRaster32P &bad, const TRaster32P &good,
+                           const TVectorImageP &vi, TPalette *palette) {
+  std::string base = name;
+  std::replace(base.begin(), base.end(), '/', '_');
+  base = dumpDir() + "/issue57_" + base + "_thread" + std::to_string(badThread);
+  writePam(base + "_got.pam", bad);
+  if (good) writePam(base + "_expected.pam", good);
+  FILE *f = std::fopen((base + ".txt").c_str(), "w");
+  if (!f) return base;
+  std::fprintf(f, "%s, thread %d\n", name.c_str(), badThread);
+  if (good && good->getSize() == bad->getSize()) {
+    int x0 = bad->getLx(), y0 = bad->getLy(), x1 = -1, y1 = -1, count = 0;
+    for (int y = 0; y < bad->getLy(); ++y)
+      for (int x = 0; x < bad->getLx(); ++x)
+        if (bad->pixels(y)[x] != good->pixels(y)[x]) {
+          ++count;
+          x0 = std::min(x0, x), y0 = std::min(y0, y);
+          x1 = std::max(x1, x), y1 = std::max(y1, y);
+        }
+    std::fprintf(f, "%d pixels differ, in x %d..%d, y %d..%d (from the bottom)\n",
+                 count, x0, x1, y0, y1);
+    // the strokes and regions over that box, in drawFitted()'s frame
+    const int size = 192;
+    TRectD box     = vi->getBBox();
+    double sc      = (box.getLx() > 0 && box.getLy() > 0)
+                         ? 0.9 * size / std::max(box.getLx(), box.getLy())
+                         : 1.0;
+    TAffine aff = TTranslation(size / 2, size / 2) * TScale(sc) *
+                  TTranslation(-0.5 * (box.getP00() + box.getP11()));
+    TRectD diff(x0 - 2, y0 - 2, x1 + 3, y1 + 3);
+    auto styleOf = [palette](int id) {
+      TColorStyle *cs = palette ? palette->getStyle(id) : nullptr;
+      return cs ? "tag " + std::to_string(cs->getTagId()) : std::string("?");
+    };
+    for (UINT i = 0; i < vi->getStrokeCount(); ++i) {
+      TStroke *s = vi->getStroke(i);
+      if ((aff * s->getBBox()).overlaps(diff))
+        std::fprintf(f, "stroke %u: style %d (%s)\n", i, s->getStyle(),
+                     styleOf(s->getStyle()).c_str());
+    }
+    for (UINT i = 0; i < vi->getRegionCount(); ++i) {
+      TRegion *r = vi->getRegion(i);
+      if ((aff * r->getBBox()).overlaps(diff))
+        std::fprintf(f, "region %u: style %d (%s)\n", i, r->getStyle(),
+                     styleOf(r->getStyle()).c_str());
+    }
+  }
+  std::fclose(f);
+  return base;
+}
+
 // The same files read and drawn by eight threads at once, as a render with
 // -nthreads 8 does: the same pictures (and, under ThreadSanitizer, no race in
 // the image cache, the string ids, the memory manager or the styles).
@@ -482,6 +569,8 @@ TEST_F(VectorWithoutQt, PliFilesAreDrawnTheSameInEightThreads) {
   for (const TFilePath &fp : set)
     if (fp.getType() == "pli" && readableHere(fp)) files.push_back(fp);
   std::vector<std::map<std::string, unsigned long long>> results(8);
+  // the pictures, for dumpDifference() (known issue 57)
+  std::vector<std::map<std::string, TRaster32P>> pictures(8);
   std::vector<std::thread> threads;
   for (int t = 0; t < 8; ++t)
     threads.emplace_back([&, t] {
@@ -493,8 +582,10 @@ TEST_F(VectorWithoutQt, PliFilesAreDrawnTheSameInEightThreads) {
         TLevelP level = lr->loadInfo();
         for (TLevel::Iterator it = level->begin(); it != level->end(); ++it) {
           TVectorImageP vi = lr->getFrameReader(it->first)->load();
-          results[t]["pli/" + name + "/" + it->first.expand()] =
-              rasterHash(drawFitted(vi, level->getPalette()));
+          const std::string key = "pli/" + name + "/" + it->first.expand();
+          TRaster32P ras        = drawFitted(vi, level->getPalette());
+          results[t][key]       = rasterHash(ras);
+          pictures[t][key]      = ras;
         }
       }
     });
@@ -504,7 +595,27 @@ TEST_F(VectorWithoutQt, PliFilesAreDrawnTheSameInEightThreads) {
     for (const auto &r : results[t]) {
       auto it = kExpected.find(r.first);
       ASSERT_NE(it, kExpected.end()) << r.first;
-      EXPECT_EQ(it->second, r.second) << "thread " << t << ": " << r.first;
+      if (it->second == r.second) continue;
+      // a picture that came out right, from another thread
+      TRaster32P good;
+      for (int u = 0; u < 8 && !good; ++u)
+        if (results[u][r.first] == it->second) good = pictures[u][r.first];
+      // the frame again, for its strokes and styles
+      std::string file = r.first.substr(4, r.first.rfind('/') - 4);
+      TLevelReaderP lr(TFilePath(fixtureDir()) + "drawings" + file);
+      TLevelP level = lr->loadInfo();
+      TVectorImageP vi;
+      for (TLevel::Iterator lt = level->begin(); lt != level->end(); ++lt)
+        if ("pli/" + file + "/" + lt->first.expand() == r.first)
+          vi = lr->getFrameReader(lt->first)->load();
+      std::string dumped =
+          vi ? dumpDifference(r.first, t, pictures[t][r.first], good, vi,
+                              level->getPalette())
+             : std::string("(frame not found again)");
+      ADD_FAILURE() << "thread " << t << ": " << r.first << ": 0x" << std::hex
+                    << r.second << " instead of 0x" << it->second
+                    << "; pictures and the strokes over the difference in "
+                    << dumped << ".*";
     }
   }
 }
