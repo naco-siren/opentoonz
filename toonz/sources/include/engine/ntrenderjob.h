@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/ntexport.h"
+#include "engine/ntpixelbuffer.h"
 #include "engine/ntstatus.h"
 
 namespace nt {
@@ -15,6 +16,25 @@ struct FrameReport {
   // path without a frame. Valid during the call.
   const char *file    = "";
   const char *message = "";  // why it failed (UTF-8); "" when none
+
+  // With Output::buffers or filesAndBuffers (step 11d, decisions of
+  // 2026-11-27): the frame as the image writer gets it, or would get it
+  // for the output path's format, which `format` names ("png", "tif", ...).
+  // Valid during the call. Null, with the reason in noBuffer, for a float
+  // frame (RGBA32f, not in this version) and in multimedia rendering.
+  const char *format                 = "";
+  const PixelBuffer *buffer          = nullptr;  // the left one if stereo
+  const PixelBuffer *bufferRight     = nullptr;  // stereoscopic outputs
+  const char *bufferPixels           = "";  // pixelHash(*buffer)
+  const char *bufferPixelsRight      = "";
+  const char *noBuffer               = "";
+};
+
+// What a render produces.
+enum class Output : int {
+  files           = 0,  // the output path's files (the default)
+  buffers         = 1,  // pixel buffers in the frame reports, no file
+  filesAndBuffers = 2,
 };
 
 typedef void (*FrameFunction)(void *context, const FrameReport &report);
@@ -50,10 +70,11 @@ enum : int {
 
 class Scene;
 
-// Renders frames of a scene to files, as tcomposer did (step 11c); from
-// step 11d also to pixel buffers, with start(), wait() and cancel(). Every
-// setting the caller leaves alone comes from the scene's output settings.
-// Made by Scene::newRenderJob(); deleted by the caller, before the scene.
+// Renders frames of a scene to files, as tcomposer did (step 11c), or to
+// pixel buffers (step 11d). Every setting the caller leaves alone comes
+// from the scene's output settings. Made by Scene::newRenderJob(); deleted
+// by the caller, before the scene; deleting a job whose render is running
+// cancels it and waits for its end (on the main thread).
 class NT_ENGINE_API RenderJob final {
 public:
   ~RenderJob();
@@ -76,23 +97,49 @@ public:
   void setMultimedia(int mode) noexcept;
   void setFrameCallback(FrameFunction function, void *context,
                         CallbackThread thread = CallbackThread::main) noexcept;
+  void setOutput(Output output) noexcept;
 
   // What the render will use, the settings' values resolved.
   int threadCount() const noexcept;
   int maxTileSize() const noexcept;  // megabytes; 0: no tiling
   int multimedia() const noexcept;
 
-  // Renders, and returns when every frame has ended (written or failed).
-  // ok when every frame was written; internal when some failed (and the
-  // counts below say how many); invalidArgument when the range is empty or
-  // the step is under 1 (nothing rendered); badInput when the output cannot
-  // be written as asked (an AVI codec that does not take the camera's size,
-  // on Windows).
+  // Starts the render and returns (a multimedia render is done before it
+  // returns, in this version). The errors are run()'s, below.
+  Status start() noexcept;
+
+  // Waits for the render's end for at most timeoutMs milliseconds (-1: as
+  // long as it takes), handling the main thread's events meanwhile: the
+  // frame reports of CallbackThread::main arrive inside it. True when the
+  // render has ended; then status() says how. Must be called on the main
+  // thread (an assertion in debug builds; false, and *status environment,
+  // otherwise), and not from inside a frame report.
+  bool wait(int timeoutMs = -1, Status *status = nullptr) noexcept;
+
+  // Asks the render to stop, from any thread, a frame report included: the
+  // frames being computed are finished, the others are not computed
+  // (framesSkipped()). Not an error: status() stays ok.
+  void cancel() noexcept;
+
+  bool finished() const noexcept;
+  bool canceled() const noexcept;
+
+  // How the render ended: ok when every frame was written, or when it was
+  // canceled; internal when some failed (the counts say how many);
+  // invalidArgument when the range is empty or the step is under 1
+  // (nothing rendered); badInput when the output cannot be written as
+  // asked (an AVI codec that does not take the camera's size, on Windows).
+  Status status() const noexcept;
+
+  // start(), wait() and status(); environment off the main thread.
   Status run() noexcept;
 
-  int framesTotal() const noexcept;      // known once run() has started
+  // known once the render has started; in multimedia rendering an
+  // estimate (columns x frames) until it has ended
+  int framesTotal() const noexcept;
   int framesDone() const noexcept;
   int framesFailed() const noexcept;
+  int framesSkipped() const noexcept;    // not computed: canceled
 
   struct Imp;
 

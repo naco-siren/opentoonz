@@ -9,16 +9,20 @@ add_executable(nexttoonz_engine_tests
     engine_test_env.h
     test_engine.cpp
     test_renderjob.cpp
+    test_renderbuffers.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
     NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
     NEXTTOONZ_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../golden/expected"
 )
-# only the engine: the tests see nothing but its headers
+# the engine; and, to read back what it wrote and hash it the tests' own
+# way (test_renderbuffers.cpp), the image formats and tnzcore
 target_link_libraries(nexttoonz_engine_tests
     PRIVATE
         nexttoonzengine
+        image
+        tnzcore
         GTest::gtest
 )
 nexttoonz_stage_runtime(nexttoonz_engine_tests

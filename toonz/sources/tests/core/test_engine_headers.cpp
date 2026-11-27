@@ -37,6 +37,10 @@ TEST(EngineHeaders, PlainValuesHaveTheirDefaults) {
   EXPECT_EQ(report.column, -1);
   EXPECT_FALSE(report.done);
   EXPECT_STREQ(report.file, "");
+  EXPECT_EQ(report.buffer, nullptr);
+  EXPECT_STREQ(report.bufferPixels, "");
+  EXPECT_STREQ(report.noBuffer, "");
+  static_assert(int(nt::Output::files) == 0, "");
   static_assert(nt::threadsFromSettings == 0 && nt::tilesFromSettings == 0,
                 "");
 
