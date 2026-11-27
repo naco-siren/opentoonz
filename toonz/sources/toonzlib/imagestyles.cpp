@@ -38,8 +38,10 @@ typedef std::vector<TPointD> PointArray;
 PointPair computeTexParameters(const TPointD &p1, const TPointD &p2,
                                const TPointD &tex1, const TPointD &tex2,
                                const PointPair &newP, const TDimension &size) {
-  // texture points
-  static PointPair tex;
+  // texture points (every field is set below). It was a static: the
+  // threads drawing textured strokes at once shared it, and one could
+  // return another's texture coordinates (known issue 57).
+  PointPair tex;
 
   // set vector of movement
   TPointD v = (newP.first + newP.second) * 0.5 - (p2 + p1) * 0.5;
