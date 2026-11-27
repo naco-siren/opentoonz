@@ -1745,6 +1745,23 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 - **Q11-F 插件和 GL 的装法。** 提议引擎配置里留钩子，外壳（tcomposer、将来的 `nexttoonz`）装上 toonzqt 的插件加载和 `TGLView::install()`；引擎库不链接 toonzqt。
 - **Q11-G tconverter、tcleanupper。** 提议各自另起一步，排在第 11 步之后、随 cli_ci 的 C2 做；第 11 步只改 tcomposer。
 
+### 9.2 第 11.1 步（tconverter 经引擎 API）的盘点（2026-11-27，未开工）
+
+**tconverter 今天做的事**（`tconverter/tconverter.cpp`，604 行）：
+- 命令行：`srcName dstName [-w width] [-s sceneName] [-range from to]`（TCli）。目标只给扩展名时写在源旁边；`3gp`、`pli` 不能做目标。
+- 设置：比 tcomposer 少得多。macOS、Windows 上不建任何 Qt 应用对象（Linux 上建 `QGuiApplication`），`TEnv` 的四步，`TSystem::hasMainLoop(false)`，`Tiio::defineStd()`、`initImageIo()`、`TGLView::install()`；不注册特效、不读 `Preferences`、不调 `TThread::init()`、不设纹理样式的当前场景（第 51 条修好之前，带自定义纹理的调色板会让它崩）。
+- `-s`：用 `loadTnzFile()` 读场景（不找工程、不设文件名属性），只取输出设置里那个格式的属性和重采样质量。
+- 四条转换路径：全彩栅格到全彩栅格、全彩栅格到 tlv、tlv（颜色表经 `TRop::convert` 转全彩）到别的格式、pli（矢量经 `TVectorRasterizer` 栅格化）到别的格式；`-w` 按宽度缩放（重采样滤波器取自场景的质量）。
+- 输出和退出码：打印 Loading、Level loaded、Conversion in progress、Conversion terminated! 等几行；用法错误、源不存在、扩展名不对、场景不对、目标格式不支持都是 1，`-s` 的场景文件不在是 -1（255，什么都不打印），异常是 -1。
+
+**与引擎 API 第一版的出入**（要先定的）：
+- **Q11.1-A 引擎的设置有多重。** `Engine::create()` 照搬的是 tcomposer：建 `QApplication`、注册全部特效和着色器、读 `Preferences`、`hasMainLoop(true)`。tconverter 用不着这些，在 macOS 上还从来不建应用对象。倾向：`EngineConfig` 加一个用途（渲染、只读写关卡），只读写关卡时不建应用对象、不注册特效、`hasMainLoop(false)`，与 tconverter 今天的设置相同；iPad 以后多半也要这种轻的。
+- **Q11.1-B 不属于工程的场景。** `openScene()` 要求场景在工程里（tcomposer 的行为），tconverter 的 `-s` 不要求。倾向：给 `openScene()` 一个选项（或另一个函数）只读场景文件本身，只给输出设置用。
+- **Q11.1-C 新的接口。** 倾向：`nt::ConvertJob`（源、目标、范围、宽度、可选的场景），`run()` 和逐帧报告；与 `RenderJob` 同一种风格，不另起一套。
+- **Q11.1-D 怎样验"逐字节不变"。** tconverter 不在 golden 里。倾向：先照 11a 写命令行的 characterization 测试（四条路径各一个、`-w`、`-range`、`-s`、各种错误），再加一个 A/B 工具，用改之前、改之后两个 tconverter 转同一组关卡，比文件的字节（容器里带时间戳的格式除外，只比像素）。
+
+**提议的拆分**：11.1a 命令行测试和 A/B 工具（只加测试）；11.1b `EngineConfig` 的用途、`openScene()` 的选项、`nt::ConvertJob`；11.1c tconverter 成为外壳。
+
 ---
 
 ## 10. 需要所有者决定的问题
