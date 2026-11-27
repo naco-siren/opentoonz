@@ -54,7 +54,7 @@ public:
 //-----------------------------------------------------------------------------
 
 bool renderRas32(const TTile &tileOut, const TTile &tileIn,
-                 const TPaletteP palette);
+                 const TPaletteP palette, int frame);
 
 //-----------------------------------------------------------------------------
 
@@ -216,12 +216,12 @@ paints[i]  = TPixelFloat(paints2[i]);
 
 static void do_convert(const TTile &dst, const TTile &src,
                        const TPaletteP palette, bool transparencyCheck,
-                       bool applyFx) {
+                       bool applyFx, int frame) {
   // assert(palette);
   // assert(_rasOut && _rasIn);
   // assert(rasOut->getSize() == rasIn->getSize());
 
-  if (applyFx && renderRas32(dst, src, palette)) return;
+  if (applyFx && renderRas32(dst, src, palette, frame)) return;
 
   TRaster32P rasOut;
   TRasterCM32P rasIn;
@@ -245,7 +245,7 @@ static void do_convert(const TTile &dst, const TTile &src,
 void TRop::convert(
     const TRaster32P &rasOut, const TRasterCM32P &rasIn, TPaletteP palette,
     const TRect &theClipRect,  // il rect su cui e' applicata la conversione
-    bool transparencyCheck, bool applyFx) {
+    bool transparencyCheck, bool applyFx, int frame) {
   assert(palette);
   assert(rasIn && rasOut);
 
@@ -278,7 +278,7 @@ void TRop::convert(
     TRasterP rAuxOut =
         rasOut->extract(clipRectOut);  // la extract modifica clipRectOut
     TTile tileOut(rAuxOut, ::convert(clipRectOut.getP00()));
-    TRop::convert(tileOut, tileIn, palette, transparencyCheck, true);
+    TRop::convert(tileOut, tileIn, palette, transparencyCheck, true, frame);
   } else {
     TRect clipRectIn  = clipRect;
     TRect clipRectOut = clipRect;
@@ -288,24 +288,24 @@ void TRop::convert(
     TTile t1(_rasOut, ::convert(clipRectOut.getP00()));
     TTile t2(_rasIn, ::convert(clipRectIn.getP00()));
 
-    TRop::convert(t1, t2, palette, transparencyCheck, false);
+    TRop::convert(t1, t2, palette, transparencyCheck, false, frame);
   }
 }
 
 //-----------------------------------------------------------------------------
 
 void TRop::convert(const TTile &dst, const TTile &src, const TPaletteP plt,
-                   bool transparencyCheck, bool applyFxs) {
+                   bool transparencyCheck, bool applyFxs, int frame) {
   // if (dst->getSize() != src->getSize())
   //  throw TRopException("convert: size mismatch");
 
   // assert(plt);
   if ((TRaster32P)dst.getRaster())
-    do_convert(dst, src, plt, transparencyCheck, applyFxs);
+    do_convert(dst, src, plt, transparencyCheck, applyFxs, frame);
   else if ((TRaster64P)dst.getRaster()) {
     TRaster32P aux(dst.getRaster()->getLx(), dst.getRaster()->getLy());
     TTile taux(aux, dst.m_pos);
-    do_convert(taux, src, plt, transparencyCheck, applyFxs);
+    do_convert(taux, src, plt, transparencyCheck, applyFxs, frame);
     TRop::convert(dst.getRaster(), aux);
   } else
     throw TRopException("unsupported pixel type");
@@ -431,13 +431,13 @@ TRasterP putSingleInkInRasterRGBM(TRasterCM32P &rasIn, int inkId) {
 
 bool computePaletteFx(const std::vector<std::pair<TColorStyle *, int>> &fx,
                       const TTile &tileOut, const TTile &tileIn,
-                      const TPaletteP plt) {
+                      const TPaletteP plt, int frame) {
   int i;
   TRasterCM32P rasIn = tileIn.getRaster();
   TRaster32P rAux32, rasOut = tileOut.getRaster();
   TRasterGR8P rAuxGR;
 
-  int frame = plt->getFrame();
+  if (frame < 0) frame = plt->getFrame();
 
   std::vector<TRasterP> paintLayers(fx.size());
   std::vector<TRasterP> inkLayers(fx.size());
@@ -460,7 +460,7 @@ bool computePaletteFx(const std::vector<std::pair<TColorStyle *, int>> &fx,
 
   // raster d'ingresso senza i colori fx, viene renderizzato nel raster d'uscita
 
-  do_convert(tileOut, tileIn, plt, false, false);
+  do_convert(tileOut, tileIn, plt, false, false, frame);
 
   // ogni layer viene "effettato".; se il risultato e' non nullo, viene
   // sovrapposto sul raster d'uscita
@@ -503,7 +503,7 @@ bool computePaletteFx(const std::vector<std::pair<TColorStyle *, int>> &fx,
 /*------------------------------------------------------------------------*/
 
 bool renderRas32(const TTile &tileOut, const TTile &tileIn,
-                 const TPaletteP palette) {
+                 const TPaletteP palette, int frame) {
   assert(TRect(convert(tileIn.m_pos), tileIn.getRaster()->getSize())
              .contains(TRect(convert(tileOut.m_pos),
                              tileOut.getRaster()->getSize())));
@@ -527,7 +527,7 @@ bool renderRas32(const TTile &tileOut, const TTile &tileIn,
 
   tileIn.getRaster()->lock();
   tileOut.getRaster()->lock();
-  computePaletteFx(fxArray, tileOut, _tileIn, palette);
+  computePaletteFx(fxArray, tileOut, _tileIn, palette, frame);
   tileIn.getRaster()->unlock();
   tileOut.getRaster()->unlock();
 

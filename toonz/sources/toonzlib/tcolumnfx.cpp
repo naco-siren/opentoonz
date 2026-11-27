@@ -191,27 +191,24 @@ std::string getAlias(TXsheet *xsh, double frame, const TRenderSettings &info) {
 //! inside it: a concurrent render of another frame cannot leave the palette
 //! on its own frame (known issue 41).
 //!
-//! What the frame is needed for decides when to switch (known issue 48):
-//! - Colours: only an animated palette's colours depend on the frame; a
-//!   palette without animation is left alone (no lock, no switch).
-//! - StyleFxs: a conversion that applies the palette's raster style fxs
-//!   (TRop::convert with applyFx) also hands them the palette's current frame
-//!   (computePaletteFx; e.g. a texture style whose texture is an image
-//!   sequence picks its frame from it), so every palette is switched, under
-//!   the lock.
-//! Nothing else in a render reads the palette's frame (doc/
-//! nexttoonz_core_noqt.md, 8.27).
+//! Only an animated palette's colours depend on the frame: a palette without
+//! animation is left alone (no lock, no switch). The palette's raster style
+//! fxs used to read the frame from the palette too (computePaletteFx; a
+//! texture style whose texture is an image sequence picks its frame), so
+//! every palette was switched for them (known issue 48, (b)); since step
+//! 11e the conversions pass them the frame (TRop::convert's frame, known
+//! issue 48, (c)), and they need no switch. Nothing else in a render reads
+//! the palette's frame (doc/nexttoonz_core_noqt.md, 8.27).
 class PaletteFrameScope {
   TPalette *m_palette;
   bool m_switched;
   int m_prevFrame;
 
 public:
-  enum Use { Colours, StyleFxs };
+  enum Use { Colours };
 
   PaletteFrameScope(TPalette *palette, int frame, Use use)
-      : m_palette(palette)
-      , m_switched(use == StyleFxs || palette->isAnimated()) {
+      : m_palette(palette), m_switched(palette->isAnimated()) {
     if (!m_switched) return;
     m_palette->mutex()->lock();
     m_prevFrame = m_palette->getFrame();
@@ -1245,8 +1242,9 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
             // on this frame's colours, not those of whatever frame the
             // shared palette is on (known issue 41)
             PaletteFrameScope paletteFrame(ti->getPalette(), (int)frame,
-                                           PaletteFrameScope::StyleFxs);
-            TRop::convert(convRas, ras, ti->getPalette(), TRect(), false, true);
+                                           PaletteFrameScope::Colours);
+            TRop::convert(convRas, ras, ti->getPalette(), TRect(), false, true,
+                          (int)frame);
           }
           ras = convRas;
         }
@@ -1305,8 +1303,8 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
         TTile auxtile(TRaster32P(inTile.getRaster()->getSize()), inTile.m_pos);
         {
           PaletteFrameScope paletteFrame(palette, (int)frame,
-                                         PaletteFrameScope::StyleFxs);
-          TRop::convert(auxtile, inTile, palette, false, true);
+                                         PaletteFrameScope::Colours);
+          TRop::convert(auxtile, inTile, palette, false, true, (int)frame);
         }
 
         inTile.setRaster(auxtile.getRaster());
