@@ -1608,6 +1608,35 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **结果（x86_64 macOS，`a80960aa1`）：** 全部测试 627 个通过（11a 的命令行测试和全部 golden 在内）；35 个场景 × `-nthreads` 1 和 8，634 帧与第 11a 步逐字节相同；无 Qt 构建 15 个库不碰 Qt、260 个测试，iPad 171 个。TSan：引擎测试 15 个通过，只有已知的第 38 条；tcomposer 的 TSan 版 8 线程渲全部场景，报告是第 38、43 条，外加 `toperators.cpp` 里 `premultiplyTable`/`depremultiplyTable` 懒建表的竞争（这次第一次在分组里看到，代码没动过，还没查是不是老问题，记为待查）；`toonz_raster_basic` 在 TSan 下超时（第 10 步就见过的 TSan 运行时自己卡住，普通构建不会），没有残留进程。**结果（Linux 虚拟机）：** 597 个测试里 596 个通过（照旧只有 `golden_fx_sweep_font_a`）；GL 画布 35 个、无 Qt 构建 260 个通过。
 
+### 8.37 第 11d 步：像素缓冲、start/wait/cancel（2026-11-27）
+
+决定见第 10 节（2026-11-27 的那条）。之前先修了第 56 条（`premultiplyTable` 的懒建表，`85c72b74a`，634 帧逐字节相同）。
+
+**`MovieRenderer` 一侧**（`850dc489c`）：
+- `Listener::onFrameRasters(frame, left, right)`：每帧在 `saveFrame` 里后处理完（伽马、64 位转 32 位、水印、场景编号）以后交出写出器拿到的栅格，在同一帧的 `onFrameCompleted()` 之前、同一个线程上。
+- `setWriteFiles(false)`：不建写出器、不写盘，也不出电影格式的声轨和场记板帧；后处理照输出路径的格式做。写出器的三个回答在没有写出器时推出来：支不支持 64 位（不支持的帧写出器是 apng、webm、gif、mov、mp4、3gp 这几个，`is64bitOutputSupported()` 返回 false 的那些），写不写线性色彩空间（`Tiio::makeWriter()` 问出来，与写文件时同一个问法），EXR 的写出伽马（输出设置里那个格式的属性，写文件时也是这一组属性）。
+- 写文件的路径一处没变（A/B 逐字节相同）。
+
+**引擎一侧**（`6a6ae9d01`）：
+- `setOutput(files | buffers | filesAndBuffers)`。报告里带推导出的格式名、`nt::PixelBuffer`（RGBA8 或 RGBA16，预乘，R、G、B、A 字节顺序，16 位通道小端，行从上到下，线性标记）和它的 `buffer_pixels`；立体输出两个缓冲。float 帧（RGBA32f）和多媒体渲染没有缓冲，报告里注明原因。主线程模式下缓冲连同报告复制一份送到主线程。
+- `nt::pixelHash()`：契约第 3 节的 `buffer_pixels`；SHA-256 是 tnzcore 新加的 `TSha256`（`74257bd83`，FIPS 180-4 的例子值，两种构建和 iPad 都测）。
+- `start()` 立即返回（多媒体渲染这一版在 `start()` 里渲完）；`wait(超时)` 在主线程上处理事件直到渲染结束或超时，有超时时另起一个线程隔 10 毫秒投一个空任务把它叫醒（没有事件时 Qt 派发器的等待会一直睡）；不在主线程上：Debug 构建里 `assert`，否则返回 false 和 `environment`。`run()` 就是这两步。
+- `cancel()`：任何线程上都可以调，报告里也行；它调 `TRenderer::stopRendering(false)`（只告知，不等），之后的监听回调也回 false。取消以后计算失败的帧（其实是没算的）不报告，算进 `framesSkipped()`；结束时还没报告过的帧也算进去。取消不算错误：`status()` 是 ok。
+- 多媒体渲染的帧总数在渲染时是估计（列数乘帧数，tcomposer 原来就这样），结束时改成实际渲了的数；它的 `status()` 只看有没有失败。
+- 删掉一个还在渲染的任务：先取消，再等它结束。
+
+**测试**（`tests/engine/test_renderbuffers.cpp`，8 条）：
+- 哈希与 Python 的 hashlib 对同样字节算的值相同（8 位、16 位加线性、行后有填充）；
+- 同一次渲染里，每帧的缓冲与写出的 PNG 读回来的像素比：不透明的像素逐字节相同，半透明的在 PNG 存非预乘带来的舍入以内（差不超过 1），整帧不透明时两个哈希相同；
+- 只出缓冲时不写任何文件，缓冲与写文件那次的相同（推出来的写出器回答与真的写出器一致）；
+- 64 位输出（tif）给 RGBA16；
+- 多媒体渲染没有缓冲、注明原因；
+- `wait(0)` 立即返回，再 `wait(-1)` 等到结束；
+- 在第一帧的报告里（渲染线程上）取消：ok、`canceled()`、至少一帧写成、有没算的帧、三个计数加起来等于总数；
+- 在别的线程上 `wait()`：false 和 `environment`（只在没有断言的构建里跑，有断言时那是故意停下程序）。
+
+**结果（x86_64 macOS，`6a6ae9d01`）：** 全部测试 637 个通过（引擎测试 23 个、TSha256 2 个在内）；35 个场景 × `-nthreads` 1 和 8，634 帧与第 11d 步之前（第 56 条修好以后）逐字节相同；无 Qt 构建 15 个库不碰 Qt、262 个测试，iPad 173 个；TSan 下引擎测试连跑两次、线程测试一次，报告只有已知的第 38 条（取消、渲染线程上建缓冲、主线程送达都没有报告）。**结果（Linux 虚拟机）：** 606 个测试里 604 个通过：照旧的 `golden_fx_sweep_font_a`，和一次 `VectorWithoutQt.PliFilesAreDrawnTheSameInEightThreads`（`vec_styles.pli` 第 1 帧在 8 个线程里有一个画得不一样）；这一条单独再跑 40 次（一半在别的进程同时占满处理器时）全过，记为已知问题第 57 条，与这一步无关（这一步没碰矢量绘制）。GL 画布 35 个、无 Qt 构建 262 个通过。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
