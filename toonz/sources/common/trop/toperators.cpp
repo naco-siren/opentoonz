@@ -2173,18 +2173,22 @@ void TRop::applyColorScale(const TRasterP &ras, const TPixel32 &colorScale) {
 
 //-----------------------------------------------------------------------------
 
+// The tables are built once, on first use, by whichever render thread
+// gets there first: a static local's initialization (thread-safe since
+// C++11). The pointer used to be published before the table was filled
+// (known issue 56).
 template <typename Chan>
 const double *premultiplyTable() {
-  static double *table = 0;
-  if (!table) {
+  static const double *const table = [] {
     int maxChannelValue = (std::numeric_limits<Chan>::max)();
     int chanValuesCount = maxChannelValue + 1;
     double maxD         = maxChannelValue;
 
-    table = new double[chanValuesCount];
+    double *t = new double[chanValuesCount];
 
-    for (int i = 0; i < chanValuesCount; ++i) table[i] = i / maxD;
-  }
+    for (int i = 0; i < chanValuesCount; ++i) t[i] = i / maxD;
+    return t;
+  }();
 
   return table;
 }
@@ -2196,17 +2200,17 @@ template DVAPI const double *premultiplyTable<USHORT>();
 
 template <typename Chan>
 const double *depremultiplyTable() {
-  static double *table = 0;
-  if (!table) {
+  static const double *const table = [] {
     int maxChannelValue = (std::numeric_limits<Chan>::max)();
     int chanValuesCount = maxChannelValue + 1;
     double maxD         = maxChannelValue;
 
-    table = new double[chanValuesCount];
+    double *t = new double[chanValuesCount];
 
-    table[0] = 0.0;
-    for (int i = 1; i < chanValuesCount; ++i) table[i] = maxD / i;
-  }
+    t[0] = 0.0;
+    for (int i = 1; i < chanValuesCount; ++i) t[i] = maxD / i;
+    return t;
+  }();
 
   return table;
 }
