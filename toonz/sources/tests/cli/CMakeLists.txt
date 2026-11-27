@@ -1,8 +1,9 @@
-# tcomposer's command line (step 11a of doc/nexttoonz_core_noqt.md):
-# characterization tests of its exit codes, printed lines and written files,
-# which step 11c (tcomposer as a shell over the engine API) must keep. One
-# ctest, "cli_tcomposer"; test_tcomposer_cli.py runs every case on scratch
-# copies of stuff/ and the reference project, like the golden tests.
+# tcomposer's and tconverter's command lines (steps 11a and 11.1a of
+# doc/nexttoonz_core_noqt.md): characterization tests of their exit codes,
+# printed lines and written files, which steps 11c and 11.1c (the programs
+# as shells over the engine API) must keep. One ctest each, cli_tcomposer
+# and cli_tconverter; the scripts run every case on scratch copies of
+# stuff/ and the reference project, like the golden tests.
 
 find_package(Python3 COMPONENTS Interpreter)
 if(NOT Python3_Interpreter_FOUND)
@@ -13,8 +14,10 @@ endif()
 # Same tcomposer and the same xvfb choice as golden/CMakeLists.txt.
 if(APPLE)
     set(_tcomposer "$<TARGET_FILE_DIR:OpenToonz>/tcomposer")
+    set(_tconverter "$<TARGET_FILE_DIR:OpenToonz>/tconverter")
 else()
     set(_tcomposer "$<TARGET_FILE:tcomposer>")
+    set(_tconverter "$<TARGET_FILE:tconverter>")
 endif()
 set(_xvfb_arg)
 if(NEXTTOONZ_GOLDEN_XVFB AND XVFB_RUN)
@@ -40,3 +43,16 @@ add_test(
         ${_assertions_arg}
 )
 set_tests_properties(cli_tcomposer PROPERTIES LABELS "cli" TIMEOUT 900)
+
+# tconverter's command line (step 11.1a): the same way, for steps 11.1b
+# and 11.1c (tconverter as a shell over the engine API).
+add_test(
+    NAME cli_tconverter
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tconverter_cli.py
+        --tconverter ${_tconverter}
+        --stuff ${CMAKE_SOURCE_DIR}/../../stuff
+        --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
+        --work ${CMAKE_BINARY_DIR}/cli_tconverter
+        ${_xvfb_arg}
+)
+set_tests_properties(cli_tconverter PROPERTIES LABELS "cli" TIMEOUT 900)
