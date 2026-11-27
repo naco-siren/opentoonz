@@ -116,8 +116,12 @@ static UCHAR Next_point_table[2048] = {
 
 /*------------------------------------------------------------------------*/
 
-int Lx;
-int Displace_vector[8];
+// The state of one computeCentroid(), per thread: render threads compute
+// centroids at once (a texture style's AUTOMATIC placement), and with one
+// global set one thread walked another's raster with its own width (known
+// issue 59).
+thread_local int Lx;
+thread_local int Displace_vector[8];
 
 #define E_PIX(pix) (*(pix + 1))
 
@@ -229,7 +233,7 @@ static void initialize_displace_vector(void) {
 
 static int find_next_seed(const TRasterGR8P &r, bool first_seed, UCHAR *&seed,
                           int &x_pos, int &y_pos) {
-  static int Curr_x = 0, Curr_y = 0;
+  static thread_local int Curr_x = 0, Curr_y = 0;  // known issue 59
   UCHAR *pix;
 
   if (first_seed) {
