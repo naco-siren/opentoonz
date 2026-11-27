@@ -733,6 +733,8 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnztools>"
             "$<TARGET_FILE:tnzstdfx>"
             "$<TARGET_FILE:tfarm>"
+            # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
+            "$<TARGET_FILE:nexttoonzengine>"
         DESTINATION bin
     )
 
@@ -797,6 +799,8 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnztools>"
             "$<TARGET_FILE:tnzstdfx>"
             "$<TARGET_FILE:tfarm>"
+            # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
+            "$<TARGET_FILE:nexttoonzengine>"
         DESTINATION lib/opentoonz
     )
 

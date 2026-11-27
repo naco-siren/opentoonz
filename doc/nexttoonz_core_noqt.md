@@ -1683,6 +1683,11 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **末端的结果（`30a2fa588` 的代码，`8dce8824d`）。** x86_64 macOS：全部测试 640 个通过；634 帧与第 10 步末端逐字节相同（`fx_sweep_font_a` 的帧随系统字体状态变，与代码无关，见 8.37 节）；无 Qt 构建 262 个、iPad 173 个；TSan 下引擎测试、线程测试和调色板、纹理场景的 8 线程渲染只有第 38 条。Linux 虚拟机（ASan、UBSan、LSan）全量：609 个里 608 个通过（照旧只有 `golden_fx_sweep_font_a`），GL 画布 35 个、无 Qt 构建 262 个通过。
 
+**打包（推送前补的，2026-11-27）**：tcomposer 要 `libnexttoonzengine`，三个平台的包都要带上它。
+- macOS（`workflow_macos.yml` 的 "Introduce Libraries and Stuff"）：`macdeployqt` 处理 `Contents/MacOS` 里的程序和它们用到的库，库是 CMake 拷进 `Contents/MacOS` 的（`toonz/CMakeLists.txt`，第 11c 步加了引擎库），之后的 "Modify Library Paths" 按通配处理 `Frameworks/*.dylib`：**无需改**。推送后手动触发一次带打包的 macOS 运行，看 `.app` 里有它。
+- Linux（`cmake --install` 和 AppImage）：库按名单装到 `lib/opentoonz`（`toonz/CMakeLists.txt` 的 `install(FILES …)`）：**加上了**；同一份名单在 Windows 交叉编译的分支里也有一份，一起加了。冒烟测试原来只看 `tconverter` 的 `ldd`，加了 `tcomposer`。
+- Windows（`workflow_windows.yml` 的 "Create Package"）：MSVC 构建把所有 DLL 放在同一个目录（顶层 CMake 的 `CMAKE_RUNTIME_OUTPUT_DIRECTORY`），打包时按通配 `RelWithDebInfo\*.*` 拷：**无需改**。没有别的安装包脚本（`toonz/install/` 里的是 Toonz 7.1、Qt 4 时代的旧脚本，没人调用）。
+
 **试合并 `nexttoonz/phase0`（`b260b6284`，第 10 步的合并加 KD-7）**：`git merge-tree` 没有冲突，文档也没有。
 
 ## 9. 引擎 API 的第一版
