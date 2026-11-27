@@ -416,6 +416,9 @@ void flushMainThread() {
 Status RenderJob::Imp::start() {
   ToonzScene *scene = m_scene->m_scene.get();
   TOutputProperties *outProp = scene->getProperties()->getOutputProperties();
+  // the scene the texture styles decode their paths with is the one being
+  // rendered, whatever was opened since (known issue 51)
+  setCurrentScene(scene);
 
   // tcomposer's main(): the values the command line did not give
   OutputInfo settings = outputOf(m_scene);

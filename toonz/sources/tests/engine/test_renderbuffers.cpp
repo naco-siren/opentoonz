@@ -331,3 +331,49 @@ TEST(RenderJobControl, WaitOffTheMainThreadIsAnEnvironmentError) {
   EXPECT_TRUE(job->wait(-1));
 }
 #endif
+
+namespace {
+std::map<int, std::string> bufferHashes(nt::Scene &scene) {
+  std::unique_ptr<nt::RenderJob> job(scene.newRenderJob(nullptr, nullptr));
+  Frames frames;
+  job->setFrameCallback(keep, &frames);
+  job->setOutput(nt::Output::buffers);
+  EXPECT_TRUE(job->run().ok());
+  std::map<int, std::string> hashes;
+  for (auto &[n, frame] : frames.frames) hashes[n] = frame.hash;
+  return hashes;
+}
+}  // namespace
+
+// Known issue 51 (step 11e): the texture styles decode their paths with the
+// current scene, which the render job makes the one it renders, whatever
+// was opened since. The other scene here is in a copy of the project
+// without the texture's files: decoded with it, the textures would be
+// missing.
+TEST(RenderBuffers, TheRenderedSceneDecodesItsTextures) {
+  auto scene = open("texture_sequence_tlv");
+  ASSERT_TRUE(scene);
+  std::map<int, std::string> alone = bufferHashes(*scene);
+  ASSERT_EQ(alone.size(), 8u);
+
+  fs::path other = fs::path(engine_test::scratch()) / "other" / "reference_project";
+  fs::remove_all(other.parent_path());
+  fs::create_directories(other.parent_path());
+  fs::copy(project(), other, fs::copy_options::recursive);
+  for (const auto &f : fs::directory_iterator(other / "extras"))
+    if (f.path().filename().string().rfind("texture_seq", 0) == 0)
+      fs::remove(f.path());
+
+  nt::Status status;
+  std::unique_ptr<nt::Scene> later(engine()->openScene(
+      (other / "scenes" / "vector_basic.tnz").string().c_str(), &status));
+  ASSERT_TRUE(later) << status.message();
+  EXPECT_EQ(bufferHashes(*scene), alone);
+
+  // (and the textures do make the difference)
+  std::unique_ptr<nt::Scene> without(engine()->openScene(
+      (other / "scenes" / "texture_sequence_tlv.tnz").string().c_str(),
+      &status));
+  ASSERT_TRUE(without) << status.message();
+  EXPECT_NE(bufferHashes(*without), alone);
+}
