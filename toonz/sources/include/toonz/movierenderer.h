@@ -54,6 +54,13 @@ public:
     //! Called instead of onSequenceCompleted() when a frame failed to
     //! compute: the render has ended all the same (known issue 54).
     virtual void onSequenceFailed(const TFilePath &fp) {}
+    //! The frame's rasters as the image writer gets them (after gamma,
+    //! 64-to-32-bit conversion, watermark, scene numbering; right is null
+    //! but for a stereoscopic output), just before onFrameCompleted() for
+    //! the same frame and on the same thread. With setWriteFiles(false),
+    //! what the writer of the output path's format would get (step 11d).
+    virtual void onFrameRasters(int frame, const TRasterP &left,
+                                const TRasterP &right) {}
     virtual ~Listener() {}
   };
 
@@ -67,6 +74,11 @@ public:
   void setDpi(double xDpi, double yDpi);
 
   void addListener(Listener *listener);
+
+  //! false: nothing is written, the frames only go to the listeners'
+  //! onFrameRasters(), post-processed for the output path's format. Before
+  //! start(); true by default.
+  void setWriteFiles(bool on);
 
   void enablePrecomputing(bool on);
   bool isPrecomputingEnabled() const;
