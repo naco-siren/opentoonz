@@ -8,8 +8,8 @@ written frames hold is compared old against new by the A/B tool of the
 same step; here the tests look at the files and the picture sizes.
 
 Each test runs tconverter on scratch copies of the stuff directory and the
-reference project (never the source tree), with a timeout; TOONZROOT points
-at the copy of stuff.
+reference project (never the source tree), with a timeout (see setUpClass
+for how it finds the copy of stuff).
 
     test_tconverter_cli.py --tconverter <path> --stuff <stuff dir>
         --project <reference project> --work <scratch dir> [--xvfb]
@@ -64,6 +64,21 @@ class TconverterCli(unittest.TestCase):
         cls.work.mkdir(parents=True)
         shutil.copytree(ARGS.stuff, cls.work / "stuff", symlinks=True)
         shutil.copytree(ARGS.project, cls.work / "project", symlinks=True)
+        # tconverter has no -TOONZROOT: TEnv reads the stuff folder from
+        # SystemVar.ini, on Linux in ~/.config/OpenToonz, so the tests give it
+        # a home of its own with one pointing at the copy of stuff (in a
+        # build with assertions, the Preferences need it). On macOS the ini
+        # is the app bundle's (the installed stuff, if any); nothing
+        # tconverter writes depends on stuff (it sets no library folder).
+        stuff = cls.work / "stuff"
+        cls.home = cls.work / "home"
+        ini = cls.home / ".config" / "OpenToonz" / "SystemVar.ini"
+        ini.parent.mkdir(parents=True)
+        folders = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
+                   "TOONZCONFIG": "/config", "TOONZFXPRESETS": "/fxs", "TOONZLIBRARY": "/library",
+                   "TOONZPROFILES": "/profiles", "OpenToonzPROFILES": "/profiles",
+                   "TOONZPROJECTS": "/projects", "TOONZSTUDIOPALETTE": "/studiopalette"}
+        ini.write_text("[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in folders.items()))
 
     @property
     def drawings(self) -> Path:
@@ -75,9 +90,9 @@ class TconverterCli(unittest.TestCase):
         cmd = [str(ARGS.tconverter.resolve()),
                *[a.replace("@OUT", str(out_dir)).replace("@D", str(self.drawings))
                   .replace("@PROJECT", str(self.work / "project")) for a in args]]
-        env = dict(os.environ, QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM="1",
-                   TOONZROOT=str(self.work / "stuff"))
+        env = dict(os.environ, QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM="1")
         if LINUX:
+            env["HOME"] = str(self.home)
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
         if ARGS.xvfb:
             env["QT_QPA_PLATFORM"] = "xcb"
