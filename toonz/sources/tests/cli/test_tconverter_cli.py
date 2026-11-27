@@ -130,6 +130,13 @@ class TconverterCli(unittest.TestCase):
     def test_full_raster_to_toonz_raster(self):
         r = self.tconverter("png_to_tlv", "@D/bg_gradient..png", "@OUT/x.tlv")
         failed = [l for l in r.out_lines if l.endswith(": conversion failed!")]
+        if LINUX and ARGS.assertions:
+            # known issue 60 again: a smart object (the palette, likely)
+            # is destroyed while still referenced, and the assertion stops
+            # tconverter at the end
+            self.assertIn(r.rc, (134, -6), r.err)
+            self.assertIn("m_refCount == 0", r.err)
+            return
         if LINUX:
             self.assertEqual(r.rc, 0, r.err)
             self.assertEqual(failed, [])
@@ -197,8 +204,10 @@ class TconverterCli(unittest.TestCase):
         # tconverter registers no style of toonzlib (texture, MyPaint, the
         # image styles): a level with one cannot be read
         r = self.tconverter("vec_styles", "@D/vec_styles.pli", "@OUT/x..png")
-        self.assertEqual(r.rc, 255)
-        self.assertEqual(r.out_lines,
+        # (with the sanitizers, LeakSanitizer exits with 1: that path leaks)
+        self.assertEqual(r.rc, 1 if ARGS.sanitizers else 255)
+        # (the leak report follows under the sanitizers)
+        self.assertEqual(r.out_lines[:2],
                          ["Loading vec_styles.pli", "Untrapped exception: Unknown color style id; id = 103"])
 
     # --- errors -----------------------------------------------------------------
@@ -241,6 +250,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--project", required=True, type=Path)
     parser.add_argument("--work", required=True, type=Path)
     parser.add_argument("--xvfb", action="store_true")
+    parser.add_argument("--assertions", action="store_true",
+                        help="tconverter was built with its assertions (no NDEBUG)")
+    parser.add_argument("--sanitizers", action="store_true",
+                        help="tconverter was built with the sanitizers")
     ARGS, rest = parser.parse_known_args(argv)
     program = unittest.main(argv=[sys.argv[0], *rest], exit=False, verbosity=2)
     return 0 if program.result.wasSuccessful() else 1

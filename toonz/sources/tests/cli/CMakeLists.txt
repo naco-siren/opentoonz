@@ -32,6 +32,13 @@ if(NOT "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_build_type}}" MATCHES "-DNDEBUG"
     set(_assertions_arg --assertions)
 endif()
 
+# Built with the sanitizers: LeakSanitizer then exits with 1 where a
+# program leaks on its way out (an error path).
+set(_sanitizers_arg)
+if("${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_build_type}}" MATCHES "-fsanitize=")
+    set(_sanitizers_arg --sanitizers)
+endif()
+
 add_test(
     NAME cli_tcomposer
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tcomposer_cli.py
@@ -54,5 +61,7 @@ add_test(
         --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
         --work ${CMAKE_BINARY_DIR}/cli_tconverter
         ${_xvfb_arg}
+        ${_assertions_arg}
+        ${_sanitizers_arg}
 )
 set_tests_properties(cli_tconverter PROPERTIES LABELS "cli" TIMEOUT 900)
