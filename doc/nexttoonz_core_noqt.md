@@ -1741,7 +1741,59 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - `tests/core/test_engine_headers.cpp` 多包含新头。
 - tlv 的转换要等 11.1c 的 lzo 修法（测试程序没有应用对象），本步的测试不碰 tlv。
 
-**结果**：macOS 上全量 ctest 669 条全过；tcomposer 的 A/B（35 个场景 × 1、8 线程，634 帧）与第 11 步末端逐字节相同（渲染用途的 `create()` 只是重排了代码）；无 Qt 构建 262 条、iPad 模拟器 173 条全过（新头不带 Qt）。Linux 虚拟机的清洁剂构建与 11.1c 一起跑（8.42 节）。
+**结果**：macOS 上全量 ctest 669 条全过；tcomposer 的 A/B（35 个场景 × 1、8 线程，634 帧）与第 11 步末端逐字节相同（渲染用途的 `create()` 只是重排了代码）；无 Qt 构建 262 条、iPad 模拟器 173 条全过（新头不带 Qt）。Linux 虚拟机的清洁剂构建（`54add5960`）：除了一向失败的 `golden_fx_sweep_font_a`，两个测试程序里各有两条失败，都由 11.1c 修好：`FullRasterToFullRaster` 读回 tif 的尺寸时 LeakSanitizer 报 `TLevelReader::getImageInfo()` 的泄漏（第 65 条，测试改用 `TImageReader`）；`WidthForVectorsDoesNotCrash` 里空的包围框按宽度缩放出 NaN，UBSan 报浮点转整数（第 62 条修好以后框不再为空）。无 Qt 构建 262 条全过。macOS 上这一步的 tcomposer A/B 用的可能是包里旧的引擎库（见 8.42 节"开发构建的一处坑"），以 8.42 节的 A/B 为准。
+
+### 8.42 第 11.1c 步：tconverter 成为外壳，第 60、61、62 条（2026-11-30）
+
+按第 10 节 2026-11-27 的两条决定和 2026-11-30 的那条（第 62 条在本步修）。
+
+**tconverter**（`tconverter/tconverter.cpp`，604 行变成 257 行）只剩外壳：
+- 照旧解析命令行（TCli），照旧检查和提问：源不在、扩展名、只给扩展名时写在源旁边、`-s` 的场景、pli 和 3gp 目标、目标已在时问 Y/N。
+- 打印的行和退出码照旧。在 Linux 上照旧先建 `QGuiApplication`。
+- 其余交给引擎：轻用途的 `Engine`（`installGraphics` 钩子装 `TGLView::install()`）、`openScene(..., fileOnly)`、`newConvertJob()`。帧失败的那行由帧回调打印：tlv 源用帧号（"Frame 1"），别的用帧名（"Frame 0001"），与以前相同。
+- 只链接 `nexttoonzengine`、tnzbase、tnzcore、tnzglview 和 Qt。
+
+**修法**：
+- **第 60 条前一半**：没有应用对象时，`tcodec_qt.cpp` 用 `TSystemQtSemantics::applicationDirPath()` 找程序旁边的 lzo 辅助程序。这是第 6c 步起 TEnv 用的同一个函数，就是决定里的"经 TEnv 给出程序目录"；有应用对象时照旧用 Qt 的。
+- **第 60 条后一半**：调色板的所有权，11.1b 已在引擎里修。虚拟机的 LeakSanitizer 随后又查出另一半：`TLevelWriterTzl` 收下调色板时加一次引用，却只在写 tpl 的那个分支里释放。tpl 已在、调色板没改时（tconverter 先自己写了 tpl，正是这种情况）就泄漏；以前被双重所有权的提前删除盖住，表现为那条引用计数的断言。改成不论写不写都释放（`image/tzl/tiio_tzl.cpp`，一行，`f126886f2`），转换输出逐字节不变（macOS 的 A/B 前后 296 个文件相同）。
+- **第 61 条**：11.1b 已修。
+- **第 62 条**：`nt::ConvertJob` 读出矢量帧后设成关卡的调色板。
+
+**与以前不同的、没有列为修复的**（发布说明"行为的变化"一条）：
+- **colorfx 的样式能读了**。要从库里读文件的样式还要 tconverter 找得到 stuff；macOS 上它按相对当前目录的路径找 `SystemVar.ini`，第 64 条。
+- **`-s` 的场景里有标准特效时，场景能完整读入**。以前 tconverter 不链接 stdfx 库，读到特效抛出异常，打印"There were problems loading the scene…"；现在引擎链接 stdfx，特效的声明随库加载就注册了，不再打印。输出设置在特效之前读，结果不变。
+- **矢量第一轮读帧失败的消息**用帧名（以前用帧号）。
+- **读关卡时的标准库异常**也打印成 "Untrapped exception"。
+- **tlv 帧尺寸不一致时**，写出器照常析构（以前 `exit(1)` 不析构）。
+
+**测试**：
+- `tests/cli/test_tconverter_cli.py` 改成修后的行为，15 条：
+  - tlv 两条路径在所有平台上都转好；
+  - 矢量帧不是 1×1、非空；
+  - `-w` 对矢量按宽度缩放；
+  - `vec_styles.pli` 能读；
+  - **`test_vectors_draw_what_the_renderer_draws`**：`vec_circle.pli` 第 1 帧加 `-w 297`，与 tcomposer 渲的同一帧（`vector_basic` 的 golden，摄像机 320×180、每英寸 20 像素，矢量的单位是每英寸 53.33）比，两边裁到画出的范围，尺寸差不超过 1 像素，每通道平均差小于 4（满 255），差 32 以上的像素少于 6%。macOS 上量到 0.5、0.3、0.5、1.4 和 2.3%，差都在边缘的抗锯齿上。
+  - macOS 的 stuff 照 Linux 给 `HOME` 的办法，由工作目录里的一份 `OpenToonz.app/Contents/Resources/SystemVar.ini` 给（第 64 条）。
+- `tests/engine/test_convertjob.cpp` 改成修后的尺寸，加了全彩转 tlv 再转回、tlv 转全彩两条。轻用途的测试程序没有应用对象，正好验第 60 条的前一半。
+
+**A/B**（`ab_tconverter.py`，工具也照上面给 macOS 一份 stuff，在工作目录里运行）：
+- **macOS 改前**（11.1a 时的 `conv_a`）**对改后**：全彩的各组（png 到五种格式、`png_width`、`png_scene_tif`）逐字节相同。不同的都在预期的组里：
+  - tlv 转出的 6 组（以前每帧失败、没有文件）；
+  - 全彩转 tlv 的 2 组（tlv 文件不同，tpl 相同，打印的行少了每帧的失败）；
+  - 矢量的 18 组（以前 1×1）；
+  - `pli_width`（以前崩溃）；
+  - `vec_styles` 的 6 组（以前退出码 255）；
+  - `pli_scene_png` 少了"There were problems loading the scene"那两行（见上）。
+- **macOS 改后对 Linux**（虚拟机的清洁剂构建 `f126886f2`，A/B 工具关掉泄漏检测：offscreen 平台下 Qt 自己有几百字节的泄漏，测试用 xvfb 不受影响）：
+  - tlv 和全彩的各组 148 个文件逐字节相同。第 60 条的验收（macOS 修后与 Linux 原本就好的输出逐字节相同）达到：tlv 转出的 6 组与 Linux 改前的输出（`linux_before`）也逐字节相同。全彩转 tlv：tpl 各处都相同；tlv 文件改后两个平台相同，而 Linux 改前的那份不同，因为改前 tconverter 在写出器收尾（写帧数和索引）之前就被引用计数的断言停下了，那份 tlv 本来就不完整。
+  - **矢量的各组没有达到逐字节相同**（这是 2026-11-30 的决定里写的验收）。两个平台都走 CPU 光栅化（强制 GL 在两边都写不出文件），alpha 逐像素相同，只是半透明边缘像素的颜色差 1 左右（预乘后），png 存的是去预乘的值，于是放大成十几（例：macOS (27,27,63,28)，Linux (18,18,54,28)）。`-w 297` 时也是这样，而 tcomposer 渲同一关卡（`vector_basic`）在两个平台上逐字节相同。按 golden 的跨平台容差（预乘后通道差超过 2 的像素不超过 0.5%），148 帧里 132 帧达到；没达到的是 `vec_styles` 的帧（golden 里含它的 `vector_styles` 场景也只在 Linux 上比，就是因为这个）、jpg（有损编码把差异放大）、`vec_dot` 的一帧（0.55%）。差异的来源（tconverter 的平移不是整数像素，抗锯齿的舍入落在 Skia 不同的代码路径上，还是别的）没有再追；已报主会话。
+
+**开发构建的一处坑**：macOS 上应用包里的 tconverter、tcomposer、`libnexttoonzengine` 是 `OpenToonz` 目标链接后的 POST_BUILD 复制进去的。只改了引擎或 tconverter 时，`OpenToonz` 不重新链接，包里的就是旧的，而命令行测试和 golden 用的正是包里的。本步的验证先删掉包里的 `OpenToonz` 强制重新链接。第 11 步的各子步都改了 toonzlib，应用每次都重新链接，不受影响；11.1b 的 macOS A/B 可能受了影响，以本步的为准。
+
+**结果**：
+- **macOS**（`5fc5c45b9`）：全量 ctest 673 条全过；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同（应用重新链接过，包里的引擎和 tconverter 是新的，也补上了 11.1b 的 A/B）；无 Qt 262 条、iPad 模拟器 173 条全过。写出器的修复（`f126886f2`）之后，引擎、命令行、toonzlib 和 tlv 的 golden 共 220 条再跑一遍全过，tconverter 的 A/B 前后 296 个文件逐字节相同。
+- **Linux 虚拟机的清洁剂构建**（`f126886f2`）：642 条里 641 条过，只剩一向失败的 `golden_fx_sweep_font_a`；`cli_tconverter` 和两个引擎测试程序全过；canvas_gl 35 条、无 Qt 262 条全过。`5fc5c45b9` 那次还有三条失败，就是上面写出器的泄漏。
+- **TSan** 没跑：`ConvertJob` 只在调用线程上跑，不用线程池；渲染路径没改。
 
 ## 9. 引擎 API 的第一版
 
