@@ -24,7 +24,7 @@ class Scene;
 //   image formats              yes       yes       yes
 //   sound formats              yes       -         -
 //   fxs (stdfx), shader fxs    yes       -(4)      -(4)
-//   colorfx's styles           yes       -         yes
+//   colorfx's styles           yes       yes       yes
 //   loadPlugins hook           yes       -         -
 //   installGraphics hook       yes       yes       yes
 //   scenes it opens            all       all       fileOnly
@@ -44,7 +44,8 @@ enum class EngineUse : int {
   // output settings.
   levels = 1,
   // Scenes in projects without rendering them, as tcleanup: open, clean up,
-  // save.
+  // save. It registers colorfx's styles, which tcleanup did not, so that
+  // the three uses read the same levels.
   scenes = 2,
 };
 

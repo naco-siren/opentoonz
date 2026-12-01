@@ -219,26 +219,12 @@ TEST(ConvertJob, ToonzRasterToFullRaster) {
 }
 
 // tconverter registered none of these styles (decision Q11.1-A, refined):
-// "Unknown color style id; id = 103"
+// "Unknown color style id; id = 103". Every use reads them (an engine for
+// scenes too, since the decision of 2026-11-30).
 TEST(ConvertJob, ReadsEveryStyle) {
   std::string out = outDir("vec_styles");
   nt::Status status;
   auto j = job(drawing("vec_styles.pli"), out + "/x..png", &status);
-#ifdef NEXTTOONZ_ENGINE_SCENES
-  // an engine for scenes registers no colorfx style, as tcleanup (the table
-  // in ntengine.h). The pli reader leaks what it read when it stops on the
-  // unknown style (known issue 71): not checked under the sanitizers.
-#if defined(__SANITIZE_ADDRESS__)
-  GTEST_SKIP() << "known issue 71";
-#elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
-  GTEST_SKIP() << "known issue 71";
-#endif
-#endif
-  EXPECT_FALSE(j);
-  EXPECT_STREQ(status.message(), "Unknown color style id; id = 103");
-  return;
-#endif
   ASSERT_TRUE(j) << status.message();
   EXPECT_TRUE(j->run().ok());
   EXPECT_EQ(j->framesFailed(), 0);

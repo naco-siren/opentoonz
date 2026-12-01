@@ -248,7 +248,8 @@ Engine::~Engine() {
 // of its own, no dispatcher, no main loop, no fxs, no sound): the stuff
 // directory (an error without it, as tcleanup's fatalError), the projects,
 // the library folders, the cache folder, the image formats and the
-// graphics hook.
+// graphics hook; and the registry of colorfx's styles, as the levels use
+// (decision of 2026-11-30: the three uses read the same levels).
 Engine *Engine::createForScenes(const EngineConfig &config,
                                 const char *program, Status *status) {
   TEnv::setRootVarName("TOONZROOT");
@@ -300,6 +301,8 @@ Engine *Engine::createForScenes(const EngineConfig &config,
   initImageIo();
   Tiio::defineStd();
   if (config.installGraphics) config.installGraphics(config.hookContext);
+
+  initColorFx();
 
   Imp *imp        = new Imp;
   imp->m_config   = config;
