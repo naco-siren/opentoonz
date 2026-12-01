@@ -5,6 +5,7 @@
 
 namespace nt {
 
+class CleanupJob;
 class RenderJob;
 
 // The current camera.
@@ -62,6 +63,20 @@ public:
   // it, before the scene. Null, and *status says why, on failure
   // (invalidArgument for a scene opened as a file only).
   RenderJob *newRenderJob(const char *outputPath, Status *status) noexcept;
+
+  // Saves the scene to path (UTF-8; null or "": where it was opened from),
+  // as the app and tcleanup save it: the old file kept as .bak, the scene
+  // icon made (through the installGraphics hook's OpenGL where the CPU
+  // cannot draw it). Not for a scene opened as a file only
+  // (invalidArgument). internal, with the exception's message, when it
+  // cannot be written.
+  Status save(const char *path) noexcept;
+
+  // A cleanup of the scene's scanned and full raster levels (step 11.2b),
+  // as tcleanup did; it writes the levels, and leaves saving the scene to
+  // the caller. Not for a scene opened as a file only, nor in a levels
+  // engine (invalidArgument). The caller deletes it, before the scene.
+  CleanupJob *newCleanupJob(Status *status) noexcept;
 
   struct Imp;
 

@@ -244,6 +244,69 @@ Engine::~Engine() {
   delete m_imp;
 }
 
+// EngineUse::scenes: tcleanup's setup, in its order (no application object
+// of its own, no dispatcher, no main loop, no fxs, no sound): the stuff
+// directory (an error without it, as tcleanup's fatalError), the projects,
+// the library folders, the cache folder, the image formats and the
+// graphics hook.
+Engine *Engine::createForScenes(const EngineConfig &config,
+                                const char *program, Status *status) {
+  TEnv::setRootVarName("TOONZROOT");
+  TEnv::setSystemVarPrefix("TOONZ");
+  TEnv::setApplicationFileName(program);
+  TEnv::initUserStuffDir();
+
+#ifdef NEXTTOONZ_WITH_QT
+  if (QCoreApplication::instance()) {
+    QCoreApplication::setOrganizationName("OpenToonz");
+    QCoreApplication::setOrganizationDomain("");
+    QCoreApplication::setApplicationName(
+        QString::fromStdString(TEnv::getApplicationName()));
+  }
+#endif
+
+  TSystem::hasMainLoop(false);
+  try {
+    applySystemPaths(config);
+  } catch (std::invalid_argument &e) {
+    report(status, Code::invalidArgument, e.what());
+    return nullptr;
+  }
+
+  TFilePath stuff = TEnv::getStuffDir();
+  if (stuff == TFilePath()) {
+    report(status, Code::environment,
+           "Undefined: \"" + ::to_string(TEnv::getRootVarPath()) + "\"");
+    return nullptr;
+  }
+  if (!TFileStatus(stuff).isDirectory()) {
+    report(status, Code::environment,
+           "Directory \"" + ::to_string(stuff) +
+               "\" not found or not readable");
+    return nullptr;
+  }
+
+  TFilePathSet projectRoots = ToonzFolder::getProjectsFolders();
+  for (const TFilePath &root : projectRoots)
+    TProjectManager::instance()->addProjectsRoot(root);
+
+  setLibraryFolders();
+
+  TFilePath cacheRoot = ToonzFolder::getCacheRootFolder();
+  if (cacheRoot.isEmpty()) cacheRoot = TEnv::getStuffDir() + "cache";
+  TImageCache::instance()->setRootDir(cacheRoot);
+
+  // tcleanup's order: the formats, then the standard ones
+  initImageIo();
+  Tiio::defineStd();
+  if (config.installGraphics) config.installGraphics(config.hookContext);
+
+  Imp *imp        = new Imp;
+  imp->m_config   = config;
+  imp->m_stuffDir = toUtf8(stuff);
+  return new Engine(imp);
+}
+
 Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
   if (status) *status = Status();
   if (g_created) {
@@ -257,6 +320,8 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     const char *program = config.programPath ? config.programPath : "nexttoonz";
     if (config.use == EngineUse::levels)
       return createForLevels(config, program, status);
+    if (config.use == EngineUse::scenes)
+      return createForScenes(config, program, status);
     if (config.use != EngineUse::render) {
       report(status, Code::invalidArgument, "unknown engine use");
       return nullptr;
@@ -361,11 +426,11 @@ Scene *Engine::openScene(const char *path, Status *status,
   }
   const EngineConfig &config = m_imp->m_config;
   if (how == SceneOpen::fileOnly) return openSceneFile(path, status);
-  if (how != SceneOpen::inProject) {
+  if (how != SceneOpen::inProject && how != SceneOpen::noResources) {
     report(status, Code::invalidArgument, "unknown way to open a scene");
     return nullptr;
   }
-  if (config.use != EngineUse::render) {
+  if (config.use == EngineUse::levels) {
     report(status, Code::invalidArgument,
            "a levels engine opens scenes as files only");
     return nullptr;
@@ -390,30 +455,43 @@ Scene *Engine::openScene(const char *path, Status *status,
         fpProp->useStandard(), fpProp->acceptNonAlphabetSuffix(),
         fpProp->letterCountForSuffix(), fpProp->noSeparatorFormatAllowed());
 
-    if (!TSystem::doesExistFileOrLevel(fp)) {
-      report(status, Code::badInput, "scene not found: " + toUtf8(fp));
-      return nullptr;
-    }
-
     std::unique_ptr<ToonzScene> scene(new ToonzScene());
-    setCurrentScene(scene.get());
-    try {
-      scene->load(fp);
-    } catch (TException &e) {
-      setCurrentScene(nullptr);
-      log(config, LogLevel::error, ::to_string(e.getMessage()));
-      report(status, Code::badInput, ::to_string(e.getMessage()));
-      return nullptr;
-    } catch (...) {
-      // as tcomposer: a warning, and the scene is used as it loaded
-      log(config, LogLevel::warning,
-          "There were problems loading the scene " + ::to_string(fp) +
-              ".\n Some files may be missing.");
-    }
-    unsetPremultiplyOptionsInPngLevels(scene.get(), config);
-    log(config, LogLevel::info, "scene loaded");
+    if (how == SceneOpen::noResources) {
+      // as tcleanup: no check that the file is there first, the scene
+      // without its levels, nothing else changed
+      setCurrentScene(scene.get());
+      try {
+        scene->loadNoResources(fp);
+      } catch (...) {
+        setCurrentScene(nullptr);
+        TImageCache::instance()->clear(true);
+        report(status, Code::badInput, "can't read " + toUtf8(fp));
+        return nullptr;
+      }
+    } else {
+      if (!TSystem::doesExistFileOrLevel(fp)) {
+        report(status, Code::badInput, "scene not found: " + toUtf8(fp));
+        return nullptr;
+      }
+      setCurrentScene(scene.get());
+      try {
+        scene->load(fp);
+      } catch (TException &e) {
+        setCurrentScene(nullptr);
+        log(config, LogLevel::error, ::to_string(e.getMessage()));
+        report(status, Code::badInput, ::to_string(e.getMessage()));
+        return nullptr;
+      } catch (...) {
+        // as tcomposer: a warning, and the scene is used as it loaded
+        log(config, LogLevel::warning,
+            "There were problems loading the scene " + ::to_string(fp) +
+                ".\n Some files may be missing.");
+      }
+      unsetPremultiplyOptionsInPngLevels(scene.get(), config);
+      log(config, LogLevel::info, "scene loaded");
 
-    setCameraSize(scene->getCurrentCamera()->getSize().lx);
+      setCameraSize(scene->getCurrentCamera()->getSize().lx);
+    }
 
     // the output path as tcomposer chose it without -o
     TFilePath out = scene->getProperties()->getOutputProperties()->getPath();

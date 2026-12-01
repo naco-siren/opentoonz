@@ -577,6 +577,11 @@ RenderJob *Scene::newRenderJob(const char *outputPath,
            "a scene opened as a file only is not rendered");
     return nullptr;
   }
+  if (m_imp->m_config->use != EngineUse::render) {
+    report(status, Code::invalidArgument,
+           "only an engine for renders renders (EngineUse::render)");
+    return nullptr;
+  }
   try {
     ToonzScene *scene = m_imp->m_scene.get();
     TFilePath out;

@@ -224,6 +224,13 @@ TEST(ConvertJob, ReadsEveryStyle) {
   std::string out = outDir("vec_styles");
   nt::Status status;
   auto j = job(drawing("vec_styles.pli"), out + "/x..png", &status);
+#ifdef NEXTTOONZ_ENGINE_SCENES
+  // an engine for scenes registers no colorfx style, as tcleanup (the table
+  // in ntengine.h)
+  EXPECT_FALSE(j);
+  EXPECT_STREQ(status.message(), "Unknown color style id; id = 103");
+  return;
+#endif
   ASSERT_TRUE(j) << status.message();
   EXPECT_TRUE(j->run().ok());
   EXPECT_EQ(j->framesFailed(), 0);

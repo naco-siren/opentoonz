@@ -12,6 +12,7 @@ set(HEADERS
     ../include/engine/ntscene.h
     ../include/engine/ntrenderjob.h
     ../include/engine/ntconvertjob.h
+    ../include/engine/ntcleanupjob.h
     ntengine_p.h
 )
 set(SOURCES
@@ -19,6 +20,7 @@ set(SOURCES
     ntengine.cpp
     ntrenderjob.cpp
     ntconvertjob.cpp
+    ntcleanupjob.cpp
 )
 
 add_library(nexttoonzengine SHARED ${HEADERS} ${SOURCES})

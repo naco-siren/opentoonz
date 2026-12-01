@@ -5,6 +5,8 @@
 
 #include "engine_test_env.h"
 
+#include "engine/ntcleanupjob.h"
+
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
@@ -26,5 +28,12 @@ TEST(LevelsEngine, OpensScenesAsFilesOnly) {
   std::unique_ptr<nt::Scene> scene(engine()->openScene(
       (project() + "/scenes/raster_png_basic.tnz").c_str(), &status));
   EXPECT_FALSE(scene);
+  EXPECT_EQ(status.code(), nt::Code::invalidArgument);
+}
+
+TEST(LevelsEngine, DoesNotCleanUp) {
+  nt::Status status;
+  EXPECT_EQ(engine()->newCleanupJob((project() + "/scenes/x.cln").c_str(), &status),
+            nullptr);
   EXPECT_EQ(status.code(), nt::Code::invalidArgument);
 }

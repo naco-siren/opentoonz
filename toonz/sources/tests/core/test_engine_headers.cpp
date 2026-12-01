@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include "engine/ntcleanupjob.h"
 #include "engine/ntconvertjob.h"
 #include "engine/ntengine.h"
 #include "engine/ntexport.h"
@@ -56,6 +57,10 @@ TEST(EngineHeaders, PlainValuesHaveTheirDefaults) {
   EXPECT_EQ(config.log, nullptr);
   EXPECT_EQ(config.loadPlugins, nullptr);
   EXPECT_EQ(config.use, nt::EngineUse::render);
+  static_assert(int(nt::EngineUse::scenes) == 2 &&
+                    int(nt::SceneOpen::noResources) == 2 &&
+                    int(nt::CleanupEvent::levelDone) == 6,
+                "");
   static_assert(int(nt::EngineUse::levels) == 1 &&
                     int(nt::SceneOpen::fileOnly) == 1,
                 "");

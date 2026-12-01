@@ -12,6 +12,7 @@ add_executable(nexttoonz_engine_tests
     test_renderbuffers.cpp
     test_scenefile.cpp
     test_convertjob.cpp
+    test_cleanupjob.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
@@ -80,6 +81,44 @@ nexttoonz_stage_runtime(nexttoonz_engine_levels_tests
 
 gtest_discover_tests(nexttoonz_engine_levels_tests
     TEST_PREFIX "engine_levels."
+    PROPERTIES LABELS engine
+    DISCOVERY_TIMEOUT 120
+)
+
+# And with an engine for scenes (EngineUse::scenes, step 11.2b), the way
+# tcleanup sets it up.
+add_executable(nexttoonz_engine_scenes_tests
+    engine_test_main.cpp
+    engine_test_env.h
+    test_scenes_engine.cpp
+    test_scenefile.cpp
+    test_convertjob.cpp
+    test_cleanupjob.cpp
+)
+target_compile_definitions(nexttoonz_engine_scenes_tests PRIVATE
+    NEXTTOONZ_ENGINE_SCENES
+    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
+)
+target_link_libraries(nexttoonz_engine_scenes_tests
+    PRIVATE
+        nexttoonzengine
+        image
+        tnzcore
+        Qt5::Core
+        GTest::gtest
+)
+foreach(_lzo_helper lzocompress lzodecompress)
+    if(TARGET ${_lzo_helper})
+        add_dependencies(nexttoonz_engine_scenes_tests ${_lzo_helper})
+    endif()
+endforeach()
+nexttoonz_stage_runtime(nexttoonz_engine_scenes_tests
+    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
+    tnzbase tnzcore lzocompress lzodecompress)
+
+gtest_discover_tests(nexttoonz_engine_scenes_tests
+    TEST_PREFIX "engine_scenes."
     PROPERTIES LABELS engine
     DISCOVERY_TIMEOUT 120
 )

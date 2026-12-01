@@ -5,22 +5,47 @@
 
 namespace nt {
 
+class CleanupJob;
 class ConvertJob;
 class Scene;
 
-// What the engine is set up for (decision Q11.1-A of 2026-11-27).
+// What the engine is set up for (decisions Q11.1-A of 2026-11-27 and
+// Q11.2-B of 2026-11-30). What each use sets up, and what it does not:
+//
+//                              render    scenes    levels
+//   Qt application object      makes(1)  -(2)      -(2)
+//   main thread dispatcher     yes       -         -
+//   main loop (hasMainLoop)    true      false     false
+//   stuff dir, system paths    yes       yes       yes (3)
+//   Preferences, camera units  yes       lazily    lazily
+//   projects                   yes       yes       -
+//   library folders            yes       yes       yes
+//   cache folder               yes       yes       -
+//   image formats              yes       yes       yes
+//   sound formats              yes       -         -
+//   fxs (stdfx), shader fxs    yes       -(4)      -(4)
+//   colorfx's styles           yes       -         yes
+//   loadPlugins hook           yes       -         -
+//   installGraphics hook       yes       yes       yes
+//   scenes it opens            all       all       fileOnly
+//   renders (RenderJob)        yes       -         -
+//   conversions (ConvertJob)   yes       yes       yes
+//   cleanups (CleanupJob)      yes       yes       -
+//
+// (1) a QApplication if there is none; (2) the shell's, if any; (3) no
+// error when there is no stuff directory; (4) the stdfx library registers
+// its fxs as it loads, so scenes with fxs read in every use.
 enum class EngineUse : int {
-  // Everything tcomposer set up: the Qt application object (below), the
-  // image and sound formats, the fxs and shader fxs, the Preferences, the
-  // projects, the main thread dispatcher. Scenes in projects, renders.
+  // Everything tcomposer set up. Scenes in projects, renders.
   render = 0,
   // Reading and writing levels only, as tconverter (and later the light
-  // uses on the iPad): the image formats and every colour style (toonzlib's
-  // and colorfx's, with the library folder they read), the program's folder
-  // found without an application object; no Qt application object, no
-  // fxs, no dispatcher, no projects. Scenes open as files only
-  // (SceneOpen::fileOnly), for their output settings; no render.
+  // uses on the iPad), the program's folder found without an application
+  // object. Scenes open as files only (SceneOpen::fileOnly), for their
+  // output settings.
   levels = 1,
+  // Scenes in projects without rendering them, as tcleanup: open, clean up,
+  // save.
+  scenes = 2,
 };
 
 // How Engine::openScene() reads a scene (decision Q11.1-B).
@@ -32,6 +57,9 @@ enum class SceneOpen : int {
   // global is set; for the scene's settings (camera, output, frames), not
   // for rendering it
   fileOnly = 1,
+  // in its project, without reading its levels (ToonzScene::
+  // loadNoResources(), as tcleanup): the levels load when they are used
+  noResources = 2,
 };
 
 enum class LogLevel : int { info = 0, warning = 1, error = 2 };
@@ -64,7 +92,8 @@ struct EngineConfig {
   HookFunction installGraphics = nullptr;
   void *hookContext = nullptr;
 
-  // What it is for; loadPlugins is not called for EngineUse::levels.
+  // What it is for (the table above); loadPlugins is called for
+  // EngineUse::render only.
   EngineUse use = EngineUse::render;
 };
 
@@ -93,6 +122,8 @@ public:
   // badInput when the file is not there, is in no project, or cannot be
   // read. The caller deletes the scene, before the engine. status may be
   // null. A levels engine opens files only (invalidArgument otherwise).
+  // SceneOpen::noResources reads the scene as inProject does, but not its
+  // levels.
   // With SceneOpen::fileOnly a file that reads only in part still gives a
   // scene, with a warning in the log (as tconverter's -s); badInput when
   // it does not exist or does not read at all.
@@ -108,6 +139,14 @@ public:
   ConvertJob *newConvertJob(const char *source, const char *target,
                             Status *status) noexcept;
 
+  // A cleanup of the tif beside a cleanup settings file (.cln; UTF-8), as
+  // tcleanup's settings-file mode: the tif (or the sequence name..tif) is
+  // loaded into a scene of the settings file's project when the job runs.
+  // Null, and *status says why, on failure: badInput with tcleanup's
+  // "Couldn't find the project" when it is in none; invalidArgument for a
+  // levels engine. The caller deletes it, before the engine.
+  CleanupJob *newCleanupJob(const char *settingsPath, Status *status) noexcept;
+
   EngineUse use() const noexcept;
 
   // The stuff directory in use (UTF-8).
@@ -119,6 +158,8 @@ private:
 
   explicit Engine(Imp *imp) noexcept;
   static Engine *createForLevels(const EngineConfig &config,
+                                 const char *program, Status *status);
+  static Engine *createForScenes(const EngineConfig &config,
                                  const char *program, Status *status);
   Scene *openSceneFile(const char *path, Status *status) noexcept;
 };
