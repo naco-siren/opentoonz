@@ -93,6 +93,8 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tparam.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_texpression.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trenderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_engine_headers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsha256.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
 )
 
@@ -188,6 +190,13 @@ if(WITH_QT)
 endif()
 
 #-----------------------------------------------------------------------------
+# The engine API (nexttoonzengine, step 11 of doc/nexttoonz_core_noqt.md)
+
+if(WITH_QT)
+    add_subdirectory(engine)
+endif()
+
+#-----------------------------------------------------------------------------
 # Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas),
 # and the Phase 1 spike that proved how Skia is linked (off by default, see
 # skia_spike/README.md)
@@ -214,6 +223,8 @@ endif()
 
 if(WITH_QT)
     add_subdirectory(golden)
+    # tcomposer's command line (after golden: it reuses its xvfb setting)
+    add_subdirectory(cli)
 endif()
 
 #-----------------------------------------------------------------------------

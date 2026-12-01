@@ -845,6 +845,8 @@ add_subdirectory(tnzglview)
 add_subdirectory(image)
 add_subdirectory(toonzqt)
 add_subdirectory(tnztools)
+# the engine API (step 11 of doc/nexttoonz_core_noqt.md)
+add_subdirectory(engine)
 
 add_subdirectory(${SDKROOT}/lzo/driver lzodriver)
 

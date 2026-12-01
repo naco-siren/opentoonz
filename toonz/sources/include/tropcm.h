@@ -29,13 +29,18 @@ namespace TRop {
 DVAPI void convert(const TRaster32P &rasOut, const TRasterCM32P &rasIn,
                    const TPaletteP palette, bool transparencyCheck = false);
 
+// frame: the frame the palette's raster style fxs draw (a texture style's
+// image sequence, for one), from 0; -1, the palette's current frame
+// (getFrame()). Passing it lets a render convert without switching the
+// shared palette's frame (known issue 48, (c); step 11e of
+// doc/nexttoonz_core_noqt.md).
 DVAPI void convert(
     const TRaster32P &rasOut, const TRasterCM32P &rasIn, TPaletteP palette,
     const TRect &theClipRect,  // il rect su cui e' applicata la conversione
-    bool transparencyCheck = false, bool applyFx = false);
+    bool transparencyCheck = false, bool applyFx = false, int frame = -1);
 
 DVAPI void convert(const TTile &dst, const TTile &src, const TPaletteP plt,
-                   bool transparencyCheck, bool applyFxs);
+                   bool transparencyCheck, bool applyFxs, int frame = -1);
 
 // matchlinePrevalence ==0->always ink down; matchlinePrevalence == 100 always
 // ink up;

@@ -201,6 +201,11 @@
            "pattern": "^sha256:[0-9a-f]{64}$",
            "description": "sha256 of 'RGBA8p <w> <h>\\n' + premultiplied RGBA8 pixels"
           },
+          "buffer_pixels": {
+           "type": "string",
+           "pattern": "^sha256:[0-9a-f]{64}$",
+           "description": "sha256 of the buffer the renderer handed to the image writer (after gamma, 64-to-32-bit conversion, watermark and scene numbering), not of the decoded file: an ASCII header '<format> <w> <h>\\n' with <format> RGBA8p (8-bit) or RGBA16p (16-bit, little-endian), followed by '-linear' when the buffer is in linear colour space, then the premultiplied pixels in R,G,B,A byte order, rows top to bottom, no padding. Optional: only a producer that renders in-process (nexttoonz on the engine API) has it. Equal to 'pixels' for opaque 8-bit frames written to PNG. doc/nexttoonz_cli.md section 3"
+          },
           "png": {
            "type": "string",
            "pattern": "^sha256:[0-9a-f]{64}$"

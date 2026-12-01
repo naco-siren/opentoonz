@@ -38,8 +38,10 @@ typedef std::vector<TPointD> PointArray;
 PointPair computeTexParameters(const TPointD &p1, const TPointD &p2,
                                const TPointD &tex1, const TPointD &tex2,
                                const PointPair &newP, const TDimension &size) {
-  // texture points
-  static PointPair tex;
+  // texture points (every field is set below). It was a static: the
+  // threads drawing textured strokes at once shared it, and one could
+  // return another's texture coordinates (known issue 57).
+  PointPair tex;
 
   // set vector of movement
   TPointD v = (newP.first + newP.second) * 0.5 - (p2 + p1) * 0.5;
@@ -736,13 +738,31 @@ bool TTextureStyle::loadTextureRaster() {
   m_texturePathLoaded = m_texturePath;
 
   TFilePath path;
+  // A custom texture's path is the project's (+extras/...): without a
+  // current scene to decode it, the texture cannot be read, as when the
+  // file is missing (it dereferenced the null scene: known issue 51)
+  bool unreadable = false;
   if (m_texturePath.getParentDir() != TFilePath())  // It's a custom texture
   {
-    assert(m_currentScene);
-    path = m_currentScene->decodeFilePath(m_texturePath);
-    if (path.isLevelName()) {
-      TLevelReader lr(path);
-      path = path.withFrame(lr.loadInfo()->begin()->first);
+    if (!m_currentScene)
+      unreadable = true;
+    else {
+      path = m_currentScene->decodeFilePath(m_texturePath);
+      if (path.isLevelName()) {
+        // an image sequence none of whose files is there (or whose folder
+        // is not): unreadable (it took the first frame of the empty level
+        // and looped for ever)
+        try {
+          TLevelReader lr(path);
+          TLevelP info = lr.loadInfo();
+          if (!info || info->begin() == info->end())
+            unreadable = true;
+          else
+            path = path.withFrame(info->begin()->first);
+        } catch (...) {
+          unreadable = true;
+        }
+      }
     }
   } else  // is a library texture
   {
@@ -751,7 +771,7 @@ bool TTextureStyle::loadTextureRaster() {
 
   TRasterP aux;
 
-  if (!TImageReader::load(path, aux)) {
+  if (unreadable || !TImageReader::load(path, aux)) {
     m_texture = TRaster32P(128, 128);
     m_texture->clear();
     m_texturePathLoaded = TFilePath();
@@ -770,19 +790,29 @@ TRaster32P TTextureStyle::loadTextureRasterWithFrame(int frame) const {
     return m_texture->clone();
 
   TFilePath path;
-  if (m_texturePath.getParentDir() != TFilePath())  // It's a custom texture
+  bool unreadable = false;  // as loadTextureRaster() (known issue 51)
+  if (m_texturePath.getParentDir() != TFilePath() && !m_currentScene)
+    unreadable = true;
+  else if (m_texturePath.getParentDir() != TFilePath())  // a custom texture
   {
-    assert(m_currentScene);
     path = m_currentScene->decodeFilePath(m_texturePath);
     if (path.isLevelName()) {
-      TLevelReader lr(path);
-      TLevelP info        = lr.loadInfo();
-      TLevel::Iterator it = info->begin();
-      // frame = frame % (lr.loadInfo()->getFrameCount());
-      std::advance(it, frame % (info->getFrameCount()));
+      try {
+        TLevelReader lr(path);
+        TLevelP info = lr.loadInfo();
+        if (!info || info->getFrameCount() == 0)
+          unreadable = true;  // as loadTextureRaster()
+        else {
+          TLevel::Iterator it = info->begin();
+          // frame = frame % (lr.loadInfo()->getFrameCount());
+          std::advance(it, frame % (info->getFrameCount()));
 
-      //
-      path = path.withFrame(it->first);
+          //
+          path = path.withFrame(it->first);
+        }
+      } catch (...) {
+        unreadable = true;
+      }
     }
   } else  // is a library texture
   {
@@ -791,7 +821,7 @@ TRaster32P TTextureStyle::loadTextureRasterWithFrame(int frame) const {
 
   TRasterP aux;
 
-  if (!TImageReader::load(path, aux)) {
+  if (unreadable || !TImageReader::load(path, aux)) {
     aux = TRaster32P(128, 128);
     aux->clear();
   }

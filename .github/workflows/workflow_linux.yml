@@ -237,6 +237,8 @@ jobs:
 
         # $ORIGIN RPATH resolves the bundled libraries without LD_LIBRARY_PATH
         ! ldd /opt/opentoonz/bin/tconverter | grep 'not found'
+        # tcomposer also needs the engine library (lib/opentoonz)
+        ! ldd /opt/opentoonz/bin/tcomposer | grep 'not found'
 
         # first run seeds the default root
         export HOME="$(mktemp -d)"

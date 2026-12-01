@@ -44,6 +44,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tthreadmessage.h
     ../include/toffscreensurface.h
     ../include/tzcompress.h
+    ../include/tsha256.h
     ../include/tutil.h
     ../include/tcolorfunctions.h
     ../include/tcolorvalue.h
@@ -135,6 +136,7 @@ set(SOURCES
     ../common/tcore/threadmessage_qt.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
+    ../common/tcore/tsha256.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
     ../common/tproperty_qt.cpp
@@ -311,6 +313,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcore/threadmessage.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
+    ../common/tcore/tsha256.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tcore/trandom.cpp

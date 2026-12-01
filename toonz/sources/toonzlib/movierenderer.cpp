@@ -29,6 +29,9 @@
 
 // Qt includes
 #include <QCoreApplication>
+
+#include <set>
+#include <string>
 #include <QTimer>
 
 #include "toonz/movierenderer.h"
@@ -140,6 +143,7 @@ public:
   bool m_movieType;
   bool m_seqRequired;
   bool m_waitAfterFinish;
+  bool m_writeFiles = true;  // false: the frames only go to onFrameRasters()
 
 public:
   Imp(ToonzScene *scene, const TFilePath &moviePath, int threadCount,
@@ -287,7 +291,7 @@ void MovieRenderer::Imp::prepareForStart() {
                     cameraPos.y + cameraRes.ly);
   setRenderArea(renderArea);
 
-  if (!m_fp.isEmpty()) {
+  if (!m_fp.isEmpty() && m_writeFiles) {
     try  // Construction of a LevelUpdater may throw (well, almost ANY operation
          // on a LevelUpdater
     {    // could throw). But due to backward compatibility this function is
@@ -445,14 +449,33 @@ std::pair<bool, int> MovieRenderer::Imp::saveFrame(
 
   TFrameId fid(fr + 1 + boardDuration);
 
-  if (m_levelUpdaterA.get()) {
-    assert(m_levelUpdaterB.get() || !rasters.second);
+  if (m_levelUpdaterA.get() || !m_writeFiles) {
+    assert(!m_levelUpdaterA.get() || m_levelUpdaterB.get() || !rasters.second);
 
     // Analyze writer
     bool has64bitOutputSupport   = false;
     bool writeInLinearColorSpace = false;
     double writingGamma          = 2.2;
-    {
+    if (!m_writeFiles) {
+      // no writer: what the one of the output path's format says (the
+      // frame writers that take no 64-bit images are these)
+      static const std::set<std::string> no64bit = {"apng", "webm", "gif",
+                                                    "mov",  "mp4",  "3gp"};
+      const std::string &type = toLower(m_fp.getType());
+      has64bitOutputSupport   = !no64bit.count(type);
+      Tiio::Writer *writer    = Tiio::makeWriter(type);
+      writeInLinearColorSpace = writer && writer->writeInLinearColorSpace();
+      delete writer;
+      if (writeInLinearColorSpace) {
+        TPropertyGroup *props = m_scene->getProperties()
+                                    ->getOutputProperties()
+                                    ->getFileFormatProperties(type);
+        TDoubleProperty *gammaProp =
+            props ? (TDoubleProperty *)props->getProperty("Color Space Gamma")
+                  : nullptr;
+        if (gammaProp) writingGamma = gammaProp->getValue();
+      }
+    } else {
       if (TImageWriterP writerA =
               m_levelUpdaterA->getLevelWriter()->getFrameWriter(fid)) {
         has64bitOutputSupport = writerA->is64bitOutputSupported();
@@ -494,17 +517,22 @@ result in subsequent frames
                        m_renderSettings.m_colorSpaceGamma,
                        m_renderSettings.m_mark, fid.getNumber());
 
-      m_levelUpdaterA->update(fid, imgA);
+      if (m_writeFiles) m_levelUpdaterA->update(fid, imgA);
 
+      TRasterImageP imgB;
       if (rasterB) {
-        TRasterImageP imgB(rasterB);
+        imgB = TRasterImageP(rasterB);
         postProcessImage(imgB, has64bitOutputSupport, writeInLinearColorSpace,
                          applyGamma, writingGamma,
                          m_renderSettings.m_colorSpaceGamma,
                          m_renderSettings.m_mark, fid.getNumber());
 
-        m_levelUpdaterB->update(fid, imgB);
+        if (m_writeFiles) m_levelUpdaterB->update(fid, imgB);
       }
+
+      for (MovieRenderer::Listener *listener : m_listeners)
+        listener->onFrameRasters(fr, imgA->getRaster(),
+                                 imgB ? imgB->getRaster() : TRasterP());
 
       // Should no more throw from here on
 
@@ -547,7 +575,7 @@ void MovieRenderer::Imp::doRenderRasterCompleted(const RenderData &renderData) {
 
   // Build soundtrack at the first time a frame is completed - and the filetype
   // is that of a movie.
-  if (m_firstCompletedRaster) {
+  if (m_firstCompletedRaster && m_writeFiles) {
     if (m_movieType && !m_st) {
       int boardDuration = addBoard();
 
@@ -771,7 +799,8 @@ void MovieRenderer::Imp::onRenderFailure(const RenderData &renderData,
 
   // If the saver object has already been destroyed - or it was never
   // created to begin with, nothing to be done
-  if (!m_levelUpdaterA.get()) return;  // The preview case would fall here
+  if (!m_levelUpdaterA.get() && m_writeFiles)
+    return;  // The preview case would fall here
 
   // Flush out as much as we can of the frames that were already rendered
   m_toBeSaved[0.0] =
@@ -834,13 +863,15 @@ void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
   m_levelUpdaterA.reset();
   m_levelUpdaterB.reset();
 
-  if (!m_failure) {
-    // Inform listeners of the render completion
-    std::set<MovieRenderer::Listener *>::iterator it;
-    for (it = m_listeners.begin(); it != m_listeners.end(); ++it)
+  // Inform listeners of the render's end. A render in which a frame failed
+  // to compute told them nothing here, so whoever waited for the end (like
+  // tcomposer) waited for ever (known issue 54).
+  std::set<MovieRenderer::Listener *>::iterator it;
+  for (it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+    if (m_failure)
+      (*it)->onSequenceFailed(levelName);
+    else
       (*it)->onSequenceCompleted(levelName);
-
-    // I wonder why listeners are not informed of a failed sequence, btw...
   }
 
   release();  // The movieRenderer is released by the render process. It could
@@ -975,6 +1006,10 @@ void MovieRenderer::addListener(Listener *listener) {
 void MovieRenderer::addFrame(double frame, const TFxPair &fxPair) {
   m_imp->m_framesToBeRendered.push_back(std::make_pair(frame, fxPair));
 }
+
+//---------------------------------------------------------
+
+void MovieRenderer::setWriteFiles(bool on) { m_imp->m_writeFiles = on; }
 
 //---------------------------------------------------------
 
