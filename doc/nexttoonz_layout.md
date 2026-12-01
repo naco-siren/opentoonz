@@ -631,6 +631,7 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 - **GitHub 的 LFS 配额**没有核实具体数额，只依据上游 `appveyor.yml` 为配额跳过 LFS 的事实；它影响的是 Q1 的 (b)。
 - **本 fork 是否接了 AppVeyor**没有核实（没有看账户设置）；本文按 workflow 只是排除 `appveyor.yml` 推断它没有在用。
 - **第 0 步的重编耗时**没有测；Phase 2 工作树的默认构建目录 3.5 GB，是一次完整的冷构建。
+- **macOS 开发构建里应用包中的程序和引擎库会是旧的**（Phase 2 第 11.1c 步发现，`doc/nexttoonz_core_noqt.md` 8.42 节；第 5 步定预设和构建目录时要一起解决）。tcomposer、tconverter、tcleanup、`libnexttoonzengine` 和其他库是 `OpenToonz` 目标链接后用 POST_BUILD 复制进 `OpenToonz.app/Contents/MacOS/` 的（`toonz/sources/toonz/CMakeLists.txt`）。只改了引擎或 tconverter 时 `OpenToonz` 不重新链接，复制不发生，而命令行测试和 golden 测试运行的正是包里的那份，于是测的是旧代码，还照样通过。第 11 步以前每一子步都改到 toonzlib，应用每次都重新链接，所以没暴露。现在的绕法是验证前删掉包里的 `OpenToonz` 强制重新链接。正经的修法可以是：复制作为各个目标自己的 POST_BUILD（或一个 `bundle` 目标依赖它们的文件），或者测试直接运行构建目录里的程序、只在打包时组装应用包。
 - **#6919 的数字会变。** 它还在上游开发，冲突数是 2026-11-19 的快照。
 
 ---
