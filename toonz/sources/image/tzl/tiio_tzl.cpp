@@ -651,8 +651,11 @@ TLevelWriterTzl::~TLevelWriterTzl() {
        !TSystem::doesExistFileOrLevel(m_palettePath))) {
     TOStream os(m_palettePath);
     os << m_palette;
-    m_palette->release();
   }
+  // the reference taken in save() or setPalette(), released whether or not
+  // the palette was written (it leaked when the tpl was there and clean:
+  // step 11.1c of doc/nexttoonz_core_noqt.md, known issue 60)
+  if (m_palette) m_palette->release();
 
   if (m_contentHistory) {
     TFilePath historyFp = m_path.withNoFrame().withType("hst");

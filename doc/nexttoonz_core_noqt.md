@@ -1704,6 +1704,224 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **结果**：macOS 上命令行测试连跑 6 次全过；Linux 虚拟机的清洁剂构建里 `cli_tconverter` 和 `cli_tcomposer` 连跑 3 次全过。
 
+### 8.41 第 11.1b 步：引擎的轻用途、只读场景文件、`nt::ConvertJob`（2026-11-30）
+
+按第 10 节 2026-11-27 的两条决定（Q11.1-A 到 D，Q11.1-A 的细化）。tconverter 还没改（11.1c），它的输出不变。
+
+**接口**（`include/engine/`，只加不改；`openScene()` 多一个有默认值的参数）：
+- `EngineConfig::use`：`EngineUse::render`（默认，与以前相同）或 `EngineUse::levels`。
+- `Engine::openScene(path, status, SceneOpen how = inProject)`：`SceneOpen::fileOnly` 只读场景文件本身（`ToonzScene::loadTnzFile()`，tconverter 的 `-s`），不找工程，不设任何全局的东西。这样打开的 `Scene` 只给设置：`projectName()` 和 `output().path` 是空串，`newRenderJob()` 返回 `invalidArgument`。读到一半出错照 tconverter 的做法：日志里一条警告，场景照样返回；文件不在是 `badInput`。轻用途的引擎只能这样打开（`inProject` 返回 `invalidArgument`）。
+- `Engine::newConvertJob(source, target, status)` 和新头 `ntconvertjob.h` 的 `nt::ConvertJob`：与 `RenderJob` 同一种风格。创建时读源关卡的帧列表，失败时返回 `badInput`；目标是 pli、3gp 返回 `invalidArgument`，消息是 tconverter 的原话。之后可以设 `setRange`、`setWidth`、`setScene`（取输出设置里该格式的属性和重采样质量），`setFrameCallback`（每帧一次，在调用线程上，报告帧号、帧名、成没成）。`run()` 同步、只跑一次、不用线程池、不要求主线程。
+
+**轻用途做的事**（`Engine::createForLevels`）就是 tconverter 的 `main()`，顺序不变：
+- TEnv 的四步，加上可选的系统路径；`Tiio::defineStd()`、`hasMainLoop(false)`、`initImageIo()`，再调 `installGraphics` 钩子（`loadPlugins` 不调）。
+- 不建应用对象，不调 `TThread::init()`，不注册特效，不读工程。
+- 比 tconverter 多两样：`initColorFx()`（只是样式注册表；第 11.1a 步测出 tconverter 读不了的 id 103 是 colorfx 的笔画样式，不是 toonzlib 的，toonzlib 的样式随库加载自己注册），以及样式读文件用的库目录（与 tcomposer 相同的五个 `setRootDir`）。
+- 渲染用途的 `create()` 只是把系统路径和库目录两段抽成函数，行为不变。
+
+**`nt::ConvertJob` 与 tconverter 的出入**：四条转换路径逐行照搬，连同几处怪处：
+- 范围起点在最后一帧之后时，取从第一帧起到终点的帧；
+- tlv 帧尺寸不一致时停下，消息照旧，状态是 `badInput`；
+- 读不出的矢量帧不进第二轮，而第二轮仍按位置配帧号。
+
+只有两处不同：
+- 全彩转 tlv 的新调色板用 `TPaletteP` 管。tconverter 用 `std::unique_ptr` 管，同时它又在图像和写出器的引用计数里，于是被提前删掉。这是第 60 条的后一半，见已知问题。
+- 对矢量关卡给 `-w` 时不问图像尺寸（第 61 条，原来是空指针）。
+
+tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写出器照常析构。
+
+**查实的旧问题**（已知问题）：
+- **第 62 条**：tconverter 把矢量转栅格，每帧都是 1×1 的空图，帧读出来不带调色板，`TVectorImage::getBBox()` 因此为空。第 11.1a 步 A/B 里矢量的各组都是 1×1，逐字节相同没有验到内容。主会话定在 11.1c 修（第 10 节 2026-11-30 的决定）；本步照现状钉住。
+- **第 63 条**：没有应用对象时 ffmpeg 的目录也找不到，stderr 有两行 Qt 的警告。
+- **第 11.1a 步的漏项**：`cli_tconverter` 加进了 ctest，但清洁剂 CI 作业只构建一份目标清单，里面没有 tconverter。已补进 `workflow_sanitizers.yml` 和 `tools/vm/env.sh`（`30a9edc36`，单独一个提交）。
+
+**测试**：
+- `tests/engine/test_scenefile.cpp`（4 条）和 `test_convertjob.cpp`（9 条）两个测试程序都编：渲染用途的引擎转换起来与轻用途相同。
+- 新的测试程序 `nexttoonz_engine_levels_tests` 用同一个 `engine_test_main.cpp`，定义 `NEXTTOONZ_ENGINE_LEVELS` 后建轻用途的引擎，另加 `test_levels_engine.cpp`（不建应用对象、不按工程打开场景）。它进了 CI 的两处目标清单。
+- `tests/core/test_engine_headers.cpp` 多包含新头。
+- tlv 的转换要等 11.1c 的 lzo 修法（测试程序没有应用对象），本步的测试不碰 tlv。
+
+**结果**：macOS 上全量 ctest 669 条全过；tcomposer 的 A/B（35 个场景 × 1、8 线程，634 帧）与第 11 步末端逐字节相同（渲染用途的 `create()` 只是重排了代码）；无 Qt 构建 262 条、iPad 模拟器 173 条全过（新头不带 Qt）。Linux 虚拟机的清洁剂构建（`54add5960`）：除了一向失败的 `golden_fx_sweep_font_a`，两个测试程序里各有两条失败，都由 11.1c 修好：`FullRasterToFullRaster` 读回 tif 的尺寸时 LeakSanitizer 报 `TLevelReader::getImageInfo()` 的泄漏（第 65 条，测试改用 `TImageReader`）；`WidthForVectorsDoesNotCrash` 里空的包围框按宽度缩放出 NaN，UBSan 报浮点转整数（第 62 条修好以后框不再为空）。无 Qt 构建 262 条全过。macOS 上这一步的 tcomposer A/B 用的可能是包里旧的引擎库（见 8.42 节"开发构建的一处坑"），以 8.42 节的 A/B 为准。
+
+### 8.42 第 11.1c 步：tconverter 成为外壳，第 60、61、62 条（2026-11-30）
+
+按第 10 节 2026-11-27 的两条决定和 2026-11-30 的那条（第 62 条在本步修）。
+
+**tconverter**（`tconverter/tconverter.cpp`，604 行变成 257 行）只剩外壳：
+- 照旧解析命令行（TCli），照旧检查和提问：源不在、扩展名、只给扩展名时写在源旁边、`-s` 的场景、pli 和 3gp 目标、目标已在时问 Y/N。
+- 打印的行和退出码照旧。在 Linux 上照旧先建 `QGuiApplication`。
+- 其余交给引擎：轻用途的 `Engine`（`installGraphics` 钩子装 `TGLView::install()`）、`openScene(..., fileOnly)`、`newConvertJob()`。帧失败的那行由帧回调打印：tlv 源用帧号（"Frame 1"），别的用帧名（"Frame 0001"），与以前相同。
+- 只链接 `nexttoonzengine`、tnzbase、tnzcore、tnzglview 和 Qt。
+
+**修法**：
+- **第 60 条前一半**：没有应用对象时，`tcodec_qt.cpp` 用 `TSystemQtSemantics::applicationDirPath()` 找程序旁边的 lzo 辅助程序。这是第 6c 步起 TEnv 用的同一个函数，就是决定里的"经 TEnv 给出程序目录"；有应用对象时照旧用 Qt 的。
+- **第 60 条后一半**：调色板的所有权，11.1b 已在引擎里修。虚拟机的 LeakSanitizer 随后又查出另一半：`TLevelWriterTzl` 收下调色板时加一次引用，却只在写 tpl 的那个分支里释放。tpl 已在、调色板没改时（tconverter 先自己写了 tpl，正是这种情况）就泄漏；以前被双重所有权的提前删除盖住，表现为那条引用计数的断言。改成不论写不写都释放（`image/tzl/tiio_tzl.cpp`，一行，`f126886f2`），转换输出逐字节不变（macOS 的 A/B 前后 296 个文件相同）。
+- **第 61 条**：11.1b 已修。
+- **第 62 条**：`nt::ConvertJob` 读出矢量帧后设成关卡的调色板。
+
+**与以前不同的、没有列为修复的**（发布说明"行为的变化"一条）：
+- **colorfx 的样式能读了**。要从库里读文件的样式还要 tconverter 找得到 stuff；macOS 上它按相对当前目录的路径找 `SystemVar.ini`，第 64 条。
+- **`-s` 的场景里有标准特效时，场景能完整读入**。以前 tconverter 不链接 stdfx 库，读到特效抛出异常，打印"There were problems loading the scene…"；现在引擎链接 stdfx，特效的声明随库加载就注册了，不再打印。输出设置在特效之前读，结果不变。
+- **矢量第一轮读帧失败的消息**用帧名（以前用帧号）。
+- **读关卡时的标准库异常**也打印成 "Untrapped exception"。
+- **tlv 帧尺寸不一致时**，写出器照常析构（以前 `exit(1)` 不析构）。
+
+**测试**：
+- `tests/cli/test_tconverter_cli.py` 改成修后的行为，15 条：
+  - tlv 两条路径在所有平台上都转好；
+  - 矢量帧不是 1×1、非空；
+  - `-w` 对矢量按宽度缩放；
+  - `vec_styles.pli` 能读；
+  - **`test_vectors_draw_what_the_renderer_draws`**：`vec_circle.pli` 第 1 帧加 `-w 297`，与 tcomposer 渲的同一帧（`vector_basic` 的 golden，摄像机 320×180、每英寸 20 像素，矢量的单位是每英寸 53.33）比，两边裁到画出的范围，尺寸差不超过 1 像素，每通道平均差小于 4（满 255），差 32 以上的像素少于 6%。macOS 上量到 0.5、0.3、0.5、1.4 和 2.3%，差都在边缘的抗锯齿上。
+  - macOS 的 stuff 照 Linux 给 `HOME` 的办法，由工作目录里的一份 `OpenToonz.app/Contents/Resources/SystemVar.ini` 给（第 64 条）。
+- `tests/engine/test_convertjob.cpp` 改成修后的尺寸，加了全彩转 tlv 再转回、tlv 转全彩两条。轻用途的测试程序没有应用对象，正好验第 60 条的前一半。
+
+**A/B**（`ab_tconverter.py`，工具也照上面给 macOS 一份 stuff，在工作目录里运行）：
+- **macOS 改前**（11.1a 时的 `conv_a`）**对改后**：全彩的各组（png 到五种格式、`png_width`、`png_scene_tif`）逐字节相同。不同的都在预期的组里：
+  - tlv 转出的 6 组（以前每帧失败、没有文件）；
+  - 全彩转 tlv 的 2 组（tlv 文件不同，tpl 相同，打印的行少了每帧的失败）；
+  - 矢量的 18 组（以前 1×1）；
+  - `pli_width`（以前崩溃）；
+  - `vec_styles` 的 6 组（以前退出码 255）；
+  - `pli_scene_png` 少了"There were problems loading the scene"那两行（见上）。
+- **macOS 改后对 Linux**（虚拟机的清洁剂构建 `f126886f2`，A/B 工具关掉泄漏检测：offscreen 平台下 Qt 自己有几百字节的泄漏，测试用 xvfb 不受影响）：
+  - tlv 和全彩的各组 148 个文件逐字节相同。第 60 条的验收（macOS 修后与 Linux 原本就好的输出逐字节相同）达到：tlv 转出的 6 组与 Linux 改前的输出（`linux_before`）也逐字节相同。全彩转 tlv：tpl 各处都相同；tlv 文件改后两个平台相同，而 Linux 改前的那份不同，因为改前 tconverter 在写出器收尾（写帧数和索引）之前就被引用计数的断言停下了，那份 tlv 本来就不完整。
+  - **矢量的各组没有达到逐字节相同**（这是 2026-11-30 的决定里写的验收）。两个平台都走 CPU 光栅化（强制 GL 在两边都写不出文件），alpha 逐像素相同，只是半透明边缘像素的颜色差 1 左右（预乘后），png 存的是去预乘的值，于是放大成十几（例：macOS (27,27,63,28)，Linux (18,18,54,28)）。`-w 297` 时也是这样，而 tcomposer 渲同一关卡（`vector_basic`）在两个平台上逐字节相同。按 golden 的跨平台容差（预乘后通道差超过 2 的像素不超过 0.5%），148 帧里 132 帧达到；没达到的是 `vec_styles` 的帧（golden 里含它的 `vector_styles` 场景也只在 Linux 上比，就是因为这个）、jpg（有损编码把差异放大）、`vec_dot` 的一帧（0.55%）。主会话按 golden 的跨平台标准接受（第 10 节 2026-11-30）；随后半小时查了颜色类型的线索：不是它（tcomposer 用同一个颜色类型却两平台逐字节相同），两条路径真正的不同是 `TVectorRenderData` 的参数，改成 tcomposer 的会改变 macOS 的输出，所以没改，详见已知问题第 62 条。
+
+**开发构建的一处坑**：macOS 上应用包里的 tconverter、tcomposer、`libnexttoonzengine` 是 `OpenToonz` 目标链接后的 POST_BUILD 复制进去的。只改了引擎或 tconverter 时，`OpenToonz` 不重新链接，包里的就是旧的，而命令行测试和 golden 用的正是包里的。本步的验证先删掉包里的 `OpenToonz` 强制重新链接。第 11 步的各子步都改了 toonzlib，应用每次都重新链接，不受影响；11.1b 的 macOS A/B 可能受了影响，以本步的为准。
+
+**结果**：
+- **macOS**（`5fc5c45b9`）：全量 ctest 673 条全过；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同（应用重新链接过，包里的引擎和 tconverter 是新的，也补上了 11.1b 的 A/B）；无 Qt 262 条、iPad 模拟器 173 条全过。写出器的修复（`f126886f2`）之后，引擎、命令行、toonzlib 和 tlv 的 golden 共 220 条再跑一遍全过，tconverter 的 A/B 前后 296 个文件逐字节相同。
+- **Linux 虚拟机的清洁剂构建**（`f126886f2`）：642 条里 641 条过，只剩一向失败的 `golden_fx_sweep_font_a`；`cli_tconverter` 和两个引擎测试程序全过；canvas_gl 35 条、无 Qt 262 条全过。`5fc5c45b9` 那次还有三条失败，就是上面写出器的泄漏。
+- **TSan** 没跑：`ConvertJob` 只在调用线程上跑，不用线程池；渲染路径没改。
+
+### 8.43 第 11.2a 步：tcleanup 的命令行测试和 A/B 工具（2026-11-30）
+
+只加测试和工具，不改被测的代码（决定见第 10 节 2026-11-30 的那条）。
+
+**命令行测试**（`tests/cli/test_tcleanup_cli.py`，ctest 里的 `cli_tcleanup`，13 条）：
+- 每条在参考工程的新副本上运行，共用一份 stuff 的副本。stuff 的给法与 tconverter 的测试相同：Linux 上给一个 `HOME`，macOS 上在当前目录放一份 `OpenToonz.app/Contents/Resources/SystemVar.ini`。
+- 覆盖的用法：
+  - 清理 `raster_png_basic`：打印的每一行；写出 tlv、tpl 和 nopaint 的两份；场景被覆盖，带 `.bak` 和场景图标；`tcleanup.log` 有记录。
+  - 第二次运行跳过已清理的帧；`-overwriteAll` 重新清理，结果逐字节相同；`-onlyvisible`。
+  - 没有要清理的关卡时只存场景。
+  - `.cln` 设置文件清理旁边的 tif，不存场景。
+  - 用法错误退出 1；场景不在或读不了退出 253。
+- 照现状钉住的错处：
+  - 第 66 条：默认清理调色板的路径多一个空格。
+  - 第 67 条：`-overwriteNoPaint` 对清理过的关卡什么都不做。
+  - 场景或设置文件不在工程里时（设置文件只有放在 `scenes` 里才找得到工程），解引用空的工程，崩溃。
+  - macOS 上找不到 stuff 时中止（第 34 条）。
+- CI：tcleanup 加进了清洁剂作业的目标清单和 `tools/vm/env.sh`。
+
+**A/B 工具**（`toonz/build-phase1/ab/phase2/ab_tcleanup.py`，不在仓库里）：
+- 用一个 tcleanup 清理参考工程的每个场景（35 个），再加 6 组用法：第二次运行、`-overwriteAll`、`-overwriteNoPaint`、`-onlyvisible`、`scenes` 和 `scans` 里的设置文件。每组都在工程的新副本上。
+- 留下每次运行改动或新增的所有文件，以及退出码和打印的行，比两次运行的字节；png 字节不同而像素相同的单独计数。
+- 场景文件有两处的先后按指针排（第 68 条，同一构建跑两次也会变）：关卡集文件夹里关卡的先后，特效图里一组节点的先后。比之前先把这两处排序，单独计数（决定 Q11.2-A 允许）。
+- 同一构建跑两次：134 个文件里 129 个逐字节相同，5 个只差指针序。
+
+**试跑查到的**：
+- 35 个场景里 20 个读不了（"can't read"，退出码 253）：场景里有特效，而 tcleanup 不链接特效库，读场景时遇到不认识的特效就抛出异常。11.2c 让 tcleanup 链接引擎以后，特效库随之加载，这些场景能读了，会在 A/B 里列为预期的变化（与 tconverter 的 `-s` 那一条同理）。
+- 第 34 条原来写的路径不对：TEnv 找的是相对当前目录的 `OpenToonz.app/Contents/Resources/SystemVar.ini`，与第 64 条同一个原因。已改正那一条。
+
+**途中修的两处（都是一行，输出不变）**：
+- **第 69 条**：`ToonzScene` 的构造函数不初始化 `m_standAlone`。虚拟机的 UBSan 在 `.cln` 用例上报出（从没读过文件的场景调 `codeFilePath()`）。改成初始化为 false（`cbdc6d827`）；macOS 上 tcleanup 的 A/B 修前修后相同。
+- `.cln` 用例在清洁剂构建里因第 65 条的泄漏退出 1，测试照此钉住（`2efd2d69b`）。
+
+**看门狗**（第 10 节 2026-11-30 的决定，`72a392051`）：虚拟机的全量 ctest 里，线程池的一条测试挂了一次（第 70 条，没能复现）。`ExecutorTest` 现在每条测试带一个 60 秒的看门狗：
+- 超时就打印线程池的状态、任务的事件和每个线程的栈，以 1 退出；
+- 为此 `TThread::Executor` 加了 `stateForDiagnostics()`；
+- 在两个平台上都用一条禁用的测试（`DISABLED_TheWatchdogBarks`）手动试过：macOS 用 `sample`，Linux 在进程内用 `backtrace()`，三个线程的栈都打出来了。
+
+**结果**：
+- **macOS**：`cli_tcleanup` 13 条全过，命令行三套全过，`ExecutorTest` 11 条全过；无 Qt 262 条、iPad 模拟器 173 条全过（模拟器里也编了看门狗，不取栈）。
+- **Linux 虚拟机的清洁剂构建**（`2efd2d69b`）：643 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条、无 Qt 262 条全过。
+- **Linux 上的 A/B**：改前的 tcleanup（`dca0cc554`）在 `.cln` 用例上被 UBSan 停下（第 69 条），所以 11.2c 用 `2efd2d69b` 的那次（`linux_a3`）作 Linux 上的"改前"，它与 `dca0cc554` 那次其余各组逐字节相同。macOS 的"改前"是 `mac_a`。
+
+### 8.44 第 11.2b 步：引擎的 scenes 用途、`noResources`、`Scene::save`、`nt::CleanupJob`（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q11.2-A 到 C）。tcleanup 还没改（11.2c），它的输出不变。
+
+**接口**（`include/engine/`，只加不改）：
+- **`EngineUse::scenes`**：tcleanup 今天的设置，顺序照旧。
+  - 做：TEnv 的四步、有应用对象时设组织和程序名、`hasMainLoop(false)`、系统路径、stuff 目录（没有就返回 `environment`，消息是 tcleanup 的 `fatalError` 那句）、工程根、库目录、缓存目录、`initImageIo()` 后 `Tiio::defineStd()`、`installGraphics` 钩子。
+  - 不做：建应用对象、派发器、特效、声音、colorfx 的样式（tcleanup 都没有）。
+  - `ntengine.h` 的头注释里用一张表列出三种用途各自做和不做的设置（决定的要求）。
+  - 渲染只有 render 用途能做（scenes 用途 `newRenderJob()` 返回 `invalidArgument`）；转换三种都能做，清理 render 和 scenes 能做。
+- **`SceneOpen::noResources`**：在工程里，用 `ToonzScene::loadNoResources()`，不读关卡，照 tcleanup：
+  - 不先查文件在不在，读不了就是 `badInput`，消息 "can't read <路径>"；
+  - 不做 PNG 预乘的修正，不设摄像机单位。
+  - 日志里照常有 "project: <名字>" 那行，外壳从那里打印 tcleanup 的 "project:" 行。
+- **`Scene::save(path)`**：`ToonzScene::save()`，留 `.bak`，做场景图标；只读文件打开的场景不能存。
+- **`nt::CleanupJob`**（`ntcleanupjob.h`）：
+  - 两种来源：`Scene::newCleanupJob()`（场景里要清理的关卡），`Engine::newCleanupJob(cln)`（设置文件旁边的 tif，运行时载进该工程的一个新场景）。
+  - 选项：`setOnlyVisible`、`setOverwriteAll`、`setOverwriteNoPaint`。
+  - 报告逐条按 tcleanup 打印的顺序发出（关卡开始、每帧、跳过、缺帧、提示、错误、关卡写完），关卡写完时带写出的文件清单（关卡、调色板、nopaint 的两份；决定的要求）。
+  - `run()` 同步，不用线程池。`-overwriteNoPaint` 放弃时（第 67 条）返回 ok 并且 `stopped()` 为真，外壳照旧退出 0、不存场景。
+
+**照搬的范围**：tcleanup 的 `searchLevelsToCleanup`、读写 `.cln` 的全局设置（改成任务自己的成员）、`cleanupLevel`、`addCleanupDefaultPalette`、目标路径和 nopaint 的处理、设置文件模式载入 tif，逐行照搬。第 66 条（路径末尾的空格）和第 67 条保留，11.2c 修第 66 条。设置文件模式也设工程的文件名属性和当前场景，与 tcleanup 相同。
+
+**测试**：
+- `tests/engine/test_cleanupjob.cpp`（6 条），在 render 和 scenes 两个测试程序里各跑一遍，每条在参考工程的新副本上：
+  - 清理 `raster_png_basic`：报告的顺序、写出的文件、`Scene::save` 后的场景和 `.bak`、图标；
+  - 第二次跳过，`setOverwriteAll` 重做的结果逐字节相同；
+  - 第 67 条；没有要清理的关卡；
+  - 设置文件模式；
+  - 错误：设置文件不在工程里是 "Couldn't find the project"；设置文件旁边没有 tif 时照 tcleanup 载进一个不存在的序列、报缺帧、ok（用旧的 tcleanup 核对过）；只读文件打开的场景；`noResources` 打开不存在的场景。
+- 新的测试程序 `nexttoonz_engine_scenes_tests`（同一个 main，定义 `NEXTTOONZ_ENGINE_SCENES`）：`test_scenes_engine.cpp`（不建应用对象、能按工程打开但不渲染、带特效的场景能读），加上 scenes 用途下的只读场景文件、转换、清理。scenes 用途没有 colorfx 的样式，`vec_styles.pli` 转换时读不了（"Unknown color style id; id = 103"），测试照此写明。
+- levels 程序加一条：不清理。新的测试程序进了 CI 的两处目标清单。
+
+**结果**：macOS 上全量 ctest 705 条全过（另有一条禁用的看门狗自检）；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同（`openScene` 和 `create()` 改过，渲染路径不变）；无 Qt 262 条、iPad 模拟器 173 条全过。Linux 虚拟机（`9cc35842c`）：除了一向失败的字体场景，三条失败，都是已知的泄漏：
+- 设置文件模式的清理两个程序各一条，读 tif 时碰上第 65 条，在 `tests/lsan.supp` 里加了抑制；
+- scenes 程序的 `ReadsEveryStyle` 碰上新的第 71 条（pli 读到不认识的样式时漏），清洁剂构建里跳过那一部分（`eff8c2ec8`）。
+- 无 Qt 262 条全过。
+
+### 8.45 第 11.2c 步：tcleanup 成为外壳，第 34、64、66 条（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q11.2-D、E）。
+
+**tcleanup**（`tcleanupper/tcleanupper.cpp`，864 行变成 300 行左右）：
+- 外壳里留着：`QApplication`、`-tmsg`、`tcleanup.log`、命令行、农场；
+- 其余经引擎：scenes 用途的引擎（`installGraphics` 钩子装 `TGLView::install()`）、`openScene(..., noResources)` 或 `newCleanupJob(cln)`、`CleanupJob::run()`、`Scene::save()`。
+- 清理的每条报告由外壳按以前的样子打印到标准输出、写进 `tcleanup.log`、经 `DVGui::info` 发给应用。"project:" 那行取自引擎打开场景时日志里的 "project: <名字>"。
+- 链接 `nexttoonzengine`、toonzlib（`TUserLogAppend`）、tfarm、tnzbase、tnzcore、tnzglview 和 Qt。
+
+**修法**：
+- **第 34、64 条**：macOS 上 TEnv 找 `SystemVar.ini` 时，相对当前目录的路径不在，就读程序所在包的 `Contents/MacOS/../Resources/SystemVar.ini`（`common/tapptools/tenv.cpp`）。只在以前找不到的地方改变行为：应用在 TEnv 之前就把当前目录设成包所在的目录，相对路径总在。
+- **`fatalError`**：打印原因后 `exit(1)`，不再 `abort()`。
+- **空指针**：场景或设置文件不在工程里时，打印 "Couldn't find the project"，返回 -2（254）。原来那行代码在打印前先解引用了空的工程。
+- **第 66 条**：`nt::CleanupJob` 里默认清理调色板的路径去掉了末尾的空格。
+
+**测试**：`cli_tcleanup` 改成修后的行为，14 条：
+- 没有 "is not found!" 那行；
+- 不在工程里的场景和设置文件退出 254；
+- `SystemVar.ini` 指向不存在的 stuff 时，打印 `Directory "…" not found or not readable` 退出 1（两个平台同一个办法）；
+- macOS 上从没有 `SystemVar.ini` 的目录运行不再中止（读到包里的那份）。
+
+引擎的清理测试改成默认清理调色板找得到。
+
+**A/B**（`ab_tcleanup.py`，macOS 改前 `mac_a`，Linux 改前 `linux_a3`）：
+- **改前就能清理的 20 组**（15 个场景、第二次运行、各选项、`scenes` 里的设置文件）：写出的关卡、调色板、nopaint 的两份、存下的场景、场景图标，macOS 上全部逐字节相同（场景文件有 4 个只差第 68 条的指针序）。打印的行只少了 "CleanupDefaultPalette file: … is not found!" 那一行（第 66 条）。
+- **第 66 条在参考工程上没有改变任何文件**：默认清理调色板的样式编号在清理调色板里都已经有了，什么都没加。决定里预期的"调色板多出默认样式"，只在默认调色板有清理调色板没有的样式时才出现。人工验收里用应用的清理房间对照。
+- **以前读不了、现在能清理的 17 个场景**：带特效的场景。引擎链接特效库，特效随库加载就注册了。用了着色器特效的 3 个（`fx_sweep_gpu_a`、`fx_sweep_gpuin_a`、`shader_fx`）仍然 "can't read"：着色器特效只有 render 用途才注册。
+- **`scans` 里的设置文件**：以前崩溃（-11），现在 "Couldn't find the project"（254）。
+- **Linux**（虚拟机的清洁剂构建，`linux_a3` 对 `840299ce3`）：与 macOS 完全一样。以前写出的 109 个文件逐字节相同；不同的只有同样那 8 个 `case.txt`（少了 "is not found!" 一行，`scans` 的设置文件从崩溃变成 254）；同样那 17 个场景现在能清理。
+
+**结果**：
+- **macOS**（`840299ce3`，应用重新链接过）：全量 ctest 705 条全过；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过。
+- **Linux 虚拟机的清洁剂构建**：674 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条、无 Qt 262 条全过。
+- **人工验收**：`local/snapshots/2026-11-30_840299ce3_step11.2-end/{OpenToonz.app, ACCEPTANCE.md}`。tcleanup 从家目录运行、读装好的 stuff，已在本机试过；与应用清理房间的对照留给所有者。
+
+### 8.46 scenes 用途注册 colorfx 的样式（2026-11-30）
+
+按第 10 节 2026-11-30 的决定。`createForScenes` 在图形钩子之后调 `initColorFx()`，`ntengine.h` 里那张表的"colorfx's styles"一行三种用途都是 yes。
+
+- **测试**：`ConvertJob.ReadsEveryStyle` 去掉了 scenes 程序里"读不了"的分支，三个测试程序里同一条都要求 `vec_styles.pli` 转换成功；scenes 程序里这一条就是决定要的那条。
+- **第 71 条**：scenes 程序不再走那条出错的路径，那里的跳过也就去掉了；泄漏本身还在（只在读到不认识的样式时），没有测试再碰到它。
+- **对 tcleanup 输出的影响**：A/B（11.2c 的 `mac_after` 对这次）写出的文件全部相同，没有一个场景图标变了。场景文件里有 16 个只差第 68 条的顺序。
+- **第 68 条比原来想的宽**：带特效的场景（11.2c 起能清理了）同一构建连存四次得到四个不同的文件。特效的完整定义写在它第一次出现的地方，持久化编号（`id='N'`）按写的先后分配，所以节点的先后一变，定义的位置和编号都跟着变。A/B 工具的比较为此再加一层：去掉编号以后，行的多重集合相同，也算"只差顺序"。
+- **结果**（`2274b2fb4`）：macOS 全量 ctest 705 条全过，tcomposer 的 A/B 634 帧逐字节相同，无 Qt 262 条、iPad 模拟器 173 条全过；Linux 虚拟机的清洁剂构建里只有一向失败的字体场景（scenes 程序的 `ReadsEveryStyle` 在清洁剂下也过了），tcleanup 的 A/B 与 11.2c 相同（只差第 68 条的顺序）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -1780,6 +1998,87 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 - **Q11.1-D 怎样验"逐字节不变"。** tconverter 不在 golden 里。倾向：先照 11a 写命令行的 characterization 测试（四条路径各一个、`-w`、`-range`、`-s`、各种错误），再加一个 A/B 工具，用改之前、改之后两个 tconverter 转同一组关卡，比文件的字节（容器里带时间戳的格式除外，只比像素）。
 
 **提议的拆分**：11.1a 命令行测试和 A/B 工具（只加测试）；11.1b `EngineConfig` 的用途、`openScene()` 的选项、`nt::ConvertJob`；11.1c tconverter 成为外壳。
+
+### 9.3 第 11.2 步（tcleanupper 经引擎 API）的盘点（2026-11-30；拆分和 Q11.2 的决定见第 10 节）
+
+**tcleanup 今天做的事**（`tcleanupper/tcleanupper.cpp`，864 行，程序名 `tcleanup`）：
+
+- **命令行**：`tnzFile [-onlyvisible] [-overwriteAll] [-overwriteNoPaint] [-farm data] [-id n] [-tmsg n]`（TCli）。`tnzFile` 也可以是一个清理设置文件（`.cln`）：这时把同名的 tif（或 `name..tif` 序列）载进一个空场景，清理完不存场景。
+- **设置**：
+  - 建 `QApplication`，`TEnv` 的四步，`hasMainLoop(false)`；
+  - 先连 `TMsgCore`（`-tmsg`，没有就连空地址）；
+  - stuff 不在就 `fatalError`，macOS 上是 `abort()`（第 34 条）；
+  - 打开 `tcleanup.log`（`TUserLogAppend`）；
+  - 工程根、库目录（四个 `setRootDir`，比 tcomposer 少 `TVectorBrushStyle`）、缓存目录；
+  - 农场（`TFarmController`）；
+  - `initImageIo()`、`Tiio::defineStd()`、`TGLView::install()`（存场景时做场景图标）。
+  - 不调 `TThread::init()`，不注册特效。
+- **打开场景**：`loadSceneProject`（找不到时打印的那行解引用空指针），设文件名属性，`TImageStyle::setCurrentScene`，`scene->loadNoResources()`（不读关卡）。
+- **清理**：
+  - 从摄影表（含子摄影表）收集要清理的关卡：带扫描路径的 tlv、全彩、tzi；`-onlyvisible` 跳过预览关掉的列。
+  - 每个关卡：关卡旁边有 `.cln` 就用它的参数，否则用场景的；定目标路径（线处理时转成 tlv），`-overwriteNoPaint` 时改写到 `nopaint/`。
+  - 逐帧 `TCleanupper` 的 `process`/`finalize`，`LevelUpdater` 写出；第一帧时把默认清理调色板的样式加进关卡的调色板（见下面第 66 条）。
+  - 存完关卡，按 `Preferences` 的"清理时存一份未上色的"把结果复制到 `nopaint/`。
+- **收尾**：`scene->save()`（覆盖原场景，做场景图标），清缓存，`DVGui::info`。
+- **输出和退出码**：标准输出逐行写进度（project、targetPath、cleanupping、每帧的帧名、skipped、updating scene），`tcleanup.log` 里写一份。场景找不到工程 -2，读不了 -3，其余 0（存场景失败也是 0，只打一行错）。
+
+**试跑**：macOS 上在工作目录里放一份 `OpenToonz.app/Contents/Resources/SystemVar.ini`（第 64 条的办法），tcleanup 能清理参考工程 `raster_png_basic` 的副本。全彩的 `bg_gradient` 清理成 `drawings/bg_gradient.tlv`/`.tpl`，生成 `nopaint/` 的两份，场景被覆盖，图标写出。不用加新的夹具。
+
+**查到的旧问题**（提议编号）：
+- **第 66 条**：`addCleanupDefaultPalette` 找的路径末尾多一个空格（`"…Cleanup_Palette.tpl "`），默认清理调色板永远找不到，每次打印 "is not found!"。应用的清理房间（`cleanuppopup.cpp`）用的是对的路径。所以今天 tcleanup 的结果和应用里清理的不一样（调色板少了默认样式），迁移表里"与应用里的逐字节相同"的验收照现状达不到。
+- 第 34 条（macOS 上 `abort()`）的根子就是第 64 条：TEnv 按相对当前目录的路径找 `SystemVar.ini`。
+- "Couldn't find the project" 那行解引用空的 `project`。
+
+**与引擎 API 的出入**（要先定的）：
+- **Q11.2-A 第一次写**：清理要改关卡、存场景，引擎 API 到现在只读。
+- **Q11.2-B 引擎的用途**：tcleanup 的设置介于两种用途之间。
+- **Q11.2-C 打开方式**：`loadNoResources()` 不读关卡，要不要成为 `SceneOpen` 的第三种。
+- **Q11.2-D 验收**：怎么验"与以前相同""与应用相同"。
+- **Q11.2-E 修哪些旧问题**：第 34/64 条、空指针、第 66 条。
+
+倾向和选项见发给主会话的问题；定了以后写进第 10 节。
+
+### 9.4 下一步的盘点：第 11.3 步（动画调色板的按帧快照，先量）（2026-11-30；只盘点，没有代码）
+
+**为什么是 11.3**：
+- 迁移表在 11.2 之后排的是 11.3，再是第 12 步（tnzext）。11.3 的表格写的是"先量内存和并行度，再定做不做"，所以这一步本身只是测量，不改渲染。
+- 它不推进"核心去 Qt"。正确性第 10a、10d' 步已经用锁做到了，它要回答的是这把锁花了多少并行度、快照又要多少内存。
+- 若主会话宁可先做去 Qt 的第 12 步，11.3 的测量不依赖它，可以往后放。
+
+**今天的做法**（`toonzlib/tcolumnfx.cpp` 的 `PaletteFrameScope`，只剩 `Colours` 一种用途，第 11e 步）：动画调色板（有样式关键帧）在渲染里用到颜色的地方先锁住共用的调色板，把它切到这一帧（`TPalette::setFrame()` 把关键帧插值写进调色板自己的样式），用完切回、解锁。三处：
+- 矢量关卡的栅格化（`TVectorRasterizer::rasterize` 或离屏 GL，整帧的绘制都在锁里）；
+- 开了抗锯齿柔化的 Toonz 栅格关卡转全彩（`TRop::convert`）；
+- 带颜色表特效时 Toonz 栅格转全彩。
+
+几个线程渲同一关卡的不同帧时，在这三处排队。不是动画的调色板不加锁，不受影响。
+
+**按帧快照的做法**：
+- 渲染时取"这个调色板在这一帧"的只读克隆（`TPalette::clone()` 后 `setFrame(frame)`），各线程各用各的，不锁共用调色板。
+- 先例：颜色表特效的调色板过滤路径（同一文件的 `applyTzpFxs`）已经这样做，每次 `extpltData->m_palette->clone()` 后 `setFrame(frame)`。
+- 要定的细节：快照按（调色板、它的版本、帧）缓存还是每次克隆；缓存放在哪里，渲染结束时清掉；调色板在渲染中途被编辑（应用里预览时）怎么办。
+- `TPalette` 有脏标记，没有版本号，可能要加一个。
+
+**范围外的同类用法**：
+- `toonzlib/stagevisitor.cpp` 里 viewer 的绘制也切共用调色板的帧（五处，有一处注释写着 "Should be locking"）。那是交互绘制，在主线程上，不在渲染线程里，不并发，不在 11.3 的范围；它属于第 17 步（toonzlib 的 viewer 一侧）。
+- `tsimplecolorstyles.cpp` 的那处切的是副本，不碰调用者的调色板。
+
+**怎样量**（提议）：
+- **原型**：在一个本地分支上，把三处 `PaletteFrameScope` 换成快照（每次克隆，不缓存，最简单的一种），只为测量，不合并。量完再按结果定真做时的形状。
+- **负载**：参考工程的 4 个动画调色板场景太小（几帧、320×180），锁的代价显不出来。提议另写一个基准程序：同一个动画调色板关卡渲许多帧，帧大一些（比如 1920×1080，矢量关卡的笔画多一些），1、2、4、8 线程各跑几遍。它放在 `tools/` 或 `tests/` 的基准里，不进 ctest 的默认集合，不加夹具：关卡在程序里生成，或者从参考工程的关卡放大。
+- **量什么**：
+  - 各线程数下的墙钟时间和加速比，锁对快照；
+  - 快照的内存，按样式数和同时在算的帧数估，再实测峰值；
+  - 每次克隆加 `setFrame` 的耗时；
+  - TSan 下没有调色板的报告（锁和快照都应当没有）。
+- **正确性**：原型在 golden 与 1、8 线程下必须逐字节相同，否则测量无意义。
+
+**提议请主会话定的问题**：
+- **Q11.3-A 原型放哪**：只在本地分支上、不合并（倾向）；或者以编译开关的形式合并，方便以后再量。
+- **Q11.3-B 基准**：上面那个生成负载的基准程序要不要进仓库（倾向进 `tools/bench/` 或 `tests/bench/`，CI 不跑）。
+- **Q11.3-C 做不做的判据**，提议：
+  - 8 线程下基准的墙钟时间快照比锁快 20% 以上，并且每个快照的内存在调色板本身大小的量级（每帧一份，帧做完就释放），才做；
+  - 否则维持现状，把测量结果写进文档和第 48 条，结案。
+- **Q11.3-D 先后**：先做 11.3 的测量（倾向，小，一两天），还是先做第 12 步（tnzext 去 Qt，推进主线）、11.3 往后放。
 
 ---
 
@@ -2018,6 +2317,26 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 **决定（2026-11-27，所有者委托主会话拍板）：第 11.1 步按 9.2 节的倾向做，拆成 11.1a、11.1b、11.1c。** Q11.1-A：`EngineConfig` 加"只读写关卡"的轻用途，不建应用对象、不注册特效，与 tconverter 今天的设置相同，注明 iPad 可以复用。Q11.1-B：`openScene()` 加只读场景文件（不找工程）的选项。Q11.1-C：`nt::ConvertJob`，与 `RenderJob` 同一种风格。Q11.1-D：先写命令行的 characterization 测试，再加新旧两个 tconverter 的字节级 A/B 工具（容器里带时间戳的格式只比像素）。11.1a（只加测试和工具）可以在第 11 步里程碑定之前先做，11.1b 起等里程碑。
 
 **决定（2026-11-27，所有者委托主会话拍板）：Q11.1-A 的细化，取 (a)。** 轻用途不建应用对象，但经 `TEnv` 给出程序所在的目录，让 tlv 的转换在 macOS、Windows 上从"坏"变成"能用"（第 60 条的前一半），这是行为的变化，进发布说明；toonzlib 的样式也注册（只是注册表项，不需要应用对象），`vec_styles` 这类关卡能读。第 60 条在 11.1c 标"已修复"时附上 tlv 转换的 A/B 对照：Linux 上原本就好的输出作参照，macOS 上修后应与之逐字节相同。第 61 条（`-w` 对 pli 必崩）若在 11.1c 里一行能修就顺手修，否则留条目。11.1b 起等第 11 步的里程碑。
+
+**决定（2026-11-30，所有者委托主会话拍板）：tconverter 的矢量转换（已知问题第 62 条）在 11.1c 修，取 (a)。** 每帧设成关卡的调色板（一行），矢量转栅格从"坏"（上游 2020 年起每帧 1×1 的空图）变成"能用"，进发布说明，与第 60 条同性质。验收：A/B 中 pli 各组的预期变化逐组列出；修后 macOS 与 Linux 的输出逐字节相同；测试检查尺寸和非空，并至少一组与 tcomposer 渲同一关卡同一帧的结果对照，确认画出的就是渲染器画的东西。同时：轻用途注册 colorfx 的样式（`initColorFx()`）照 11.1b 的做法；macOS 上找 ffmpeg 靠应用对象一事记为第 63 条，不动。
+
+**决定（2026-11-30，所有者委托主会话拍板）：tconverter 的矢量输出 macOS 对 Linux 不逐字节相同，接受，按 golden 的跨平台标准**（预乘后通道差超过 2 的像素不超过 0.5%；`vector_styles` 这类只在 Linux 上比的照旧）。先用不超过半小时查一条线索：画布迁移文档 Phase 1 §3.5 记过各用本机像素格式时两平台逐位相同、指定 BGRA 时有像素差 1；若 tconverter 这条路径建 Skia 表面时显式指定了颜色类型，改成与 tcomposer 相同的方式能让两平台逐字节相同、且 macOS 输出不变，就改（单独提交），否则把查到的写进第 62 条。
+
+**决定（2026-11-30，所有者委托主会话拍板）：第 11.2 步按 9.3 节的倾向做，拆成 11.2a、11.2b、11.2c。**
+- **Q11.2-A**：`Scene::save(path)` 和 `nt::CleanupJob` 分开。`Scene::save` 写出的场景要与今天 tcleanup 覆盖存的逐字节相同（已知不确定的指针序部分除外，照 11a 的比法）；`CleanupJob` 的报告里带每个关卡写出的文件清单。
+- **Q11.2-B**：新的用途 `EngineUse::scenes`，就是 tcleanup 今天的设置；`EngineConfig` 的头注释里列出三种用途各自做和不做的设置。
+- **Q11.2-C**：`SceneOpen::noResources`（在工程里，不读关卡）。
+- **Q11.2-D**：新旧 tcleanup 的字节 A/B，加一条人工验收（应用的清理房间清同一场景）；那一条写明第 66 条修后，预期调色板与应用一致。
+- **Q11.2-E**：
+  - 第 34、64 条：macOS 上相对路径找不到 `SystemVar.ini` 时，退到程序所在包的 `Contents/Resources`，只在以前失败的地方改变行为，进发布说明；
+  - `fatalError` 改成打印后 `exit(1)`；
+  - "找不到工程"的空指针修；
+  - 第 66 条修：tcleanup 的输出变得与应用一致（调色板多出默认样式），属于"从坏变对"，进发布说明，A/B 里这一项列为预期的变化。主会话说明：这是命令行工具与应用对齐，不是外观决定，由它替所有者定，并在汇报里告诉所有者。
+- 先做 11.2a（只加测试和工具，照现状钉住，含第 66 条）。
+
+**决定（2026-11-30，所有者委托主会话拍板）：线程池的测试加看门狗（已知问题第 70 条）。** 一条测试超过 60 秒没结束，就把线程池的状态（排队的任务、活着的工作线程、各任务的状态）和各线程的调用栈（取最简单可靠的办法）打印到标准错误，以失败退出，不挂到 ctest 的超时。单独一个小提交，写进第 70 条"下次出现时看哪里"。
+
+**决定（2026-11-30，所有者委托主会话拍板）：scenes 用途也注册 colorfx 的样式（`initColorFx()`）。** 注册样式只是注册表项，与 levels 用途一致，三种用途读同样的关卡不再各不相同。单独一个小提交，`ntengine.h` 头注释里三种用途的表跟着改，加一条测试（scenes 用途下读 `vec_styles.pli` 成功）。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 

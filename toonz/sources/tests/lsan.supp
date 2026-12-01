@@ -48,6 +48,11 @@ leak:strsave
 # LevelUpdater hands it a fresh clone every time it opens one.
 leak:LevelUpdater::open
 
+# 65: TLevelReader::getImageInfo() clones the first frame's property group
+# and never frees it. Reading a tif level hits it: tcleanup's settings-file
+# cleanup, and nt::CleanupJob's (step 11.2b).
+leak:TLevelReader::getImageInfo
+
 # Not ours: Qt's xcb event thread can still be inside libxcb when tcomposer
 # exits under xvfb-run.
 leak:xcb_wait_for_event

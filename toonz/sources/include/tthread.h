@@ -5,6 +5,8 @@
 
 #include "tsmartpointer.h"
 
+#include <string>
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TNZCORE_EXPORTS
@@ -234,6 +236,11 @@ public:
   static void shutdown();
   //! Worker threads started and not ended yet, sleeping ones included.
   static int liveWorkerCount();
+  //! A few lines on the pool for a diagnosis (a test's watchdog): the
+  //! queued tasks, the active load, the workers and what each is doing. It
+  //! only tries the pool's mutex, for a second at most, and says so when it
+  //! cannot get it (a deadlock on it, likely).
+  static std::string stateForDiagnostics();
 
   void addTask(RunnableP task);
   void removeTask(RunnableP task);

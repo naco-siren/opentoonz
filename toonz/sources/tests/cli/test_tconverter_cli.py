@@ -15,13 +15,14 @@ for how it finds the copy of stuff).
         --project <reference project> --work <scratch dir> [--xvfb]
         [unittest arguments]
 
-Pinned as they are (the tests say so where they do): known issue 60, on
-macOS (and Windows) tconverter makes no Qt application object, so it
-cannot find the lzo helpers next to it, and every frame of a conversion
-from or to tlv fails, with exit code 0 (and now and then a crash at the
-end); on Linux it makes one and those conversions work. Known issue 61, a
-width for a vector level crashes. And a level with one of toonzlib's
-styles cannot be read: tconverter does not register them.
+Step 11.1c (tconverter as a shell over nt::ConvertJob) fixed what these
+tests first pinned as it was: known issue 60 (on macOS and Windows every
+frame of a conversion from or to tlv failed, the lzo helpers not found
+without a Qt application object; and writing a tlv ended reading a
+palette already deleted), 61 (a width for a vector level crashed), 62
+(every vector frame came out 1 x 1, empty) and the styles of colorfx,
+which tconverter did not register. What stays as it was is said where it
+is tested.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 ARGS: argparse.Namespace | None = None
 TIMEOUT = 120
@@ -67,18 +68,22 @@ class TconverterCli(unittest.TestCase):
         # tconverter has no -TOONZROOT: TEnv reads the stuff folder from
         # SystemVar.ini, on Linux in ~/.config/OpenToonz, so the tests give it
         # a home of its own with one pointing at the copy of stuff (in a
-        # build with assertions, the Preferences need it). On macOS the ini
-        # is the app bundle's (the installed stuff, if any); nothing
-        # tconverter writes depends on stuff (it sets no library folder).
+        # build with assertions, the Preferences need it). On macOS TEnv
+        # reads <app>.app/Contents/Resources/SystemVar.ini relative to the
+        # current folder (known issue 64), so the tests run tconverter from
+        # a folder with one. Since step 11.1c what tconverter writes depends
+        # on stuff: the styles that draw from the library.
         stuff = cls.work / "stuff"
         cls.home = cls.work / "home"
-        ini = cls.home / ".config" / "OpenToonz" / "SystemVar.ini"
-        ini.parent.mkdir(parents=True)
         folders = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
                    "TOONZCONFIG": "/config", "TOONZFXPRESETS": "/fxs", "TOONZLIBRARY": "/library",
                    "TOONZPROFILES": "/profiles", "OpenToonzPROFILES": "/profiles",
                    "TOONZPROJECTS": "/projects", "TOONZSTUDIOPALETTE": "/studiopalette"}
-        ini.write_text("[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in folders.items()))
+        text = "[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in folders.items())
+        for ini in (cls.home / ".config" / "OpenToonz" / "SystemVar.ini",
+                    cls.work / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
+            ini.parent.mkdir(parents=True)
+            ini.write_text(text)
 
     @property
     def drawings(self) -> Path:
@@ -126,40 +131,24 @@ class TconverterCli(unittest.TestCase):
         r = self.tconverter("pli_to_png", "@D/vec_circle.pli", "@OUT/x..png")
         self.expect_converted(r, "vec_circle.pli")
         self.assertEqual(r.files(), [f"x.{f:04d}.png" for f in range(1, 9)])
+        # known issue 62 (fixed in 11.1c): every frame was 1 x 1 and empty;
+        # now the frames' bounding box, enlarged by 2
+        with Image.open(r.out_dir / "x.0001.png") as im:
+            self.assertGreater(im.size[0], 50)
+            self.assertGreater(im.size[1], 50)
+            self.assertIsNotNone(im.getbbox())  # not all transparent
 
     def test_full_raster_to_toonz_raster(self):
+        # known issue 60 (fixed in 11.1c), on every platform
         r = self.tconverter("png_to_tlv", "@D/bg_gradient..png", "@OUT/x.tlv")
-        failed = [l for l in r.out_lines if l.endswith(": conversion failed!")]
-        if LINUX and ARGS.assertions:
-            # known issue 60 again: a smart object (the palette, likely)
-            # is destroyed while still referenced, and the assertion stops
-            # tconverter at the end
-            self.assertIn(r.rc, (134, -6), r.err)
-            self.assertIn("m_refCount == 0", r.err)
-            return
-        if LINUX:
-            self.assertEqual(r.rc, 0, r.err)
-            self.assertEqual(failed, [])
-        else:
-            # known issue 60: every frame fails, the exit code is 0, and now
-            # and then the level writer crashes saving the palette at the
-            # end (SIGSEGV in TLevelWriterTzl's destructor)
-            self.assertIn(r.rc, (0, -11), r.err)
-            self.assertEqual(failed, [f"Frame {f:04d}: conversion failed!" for f in range(1, 9)])
-            if r.rc != 0:
-                return
+        self.expect_converted(r, "bg_gradient..png")
         self.assertEqual(r.files(), ["x.tlv", "x.tpl"])
-        self.assertEqual(r.out_lines[-1], "Conversion terminated!")
 
     def test_toonz_raster_to_full_raster(self):
+        # known issue 60 (fixed in 11.1c), on every platform
         r = self.tconverter("tlv_to_png", "@D/card_tz.tlv", "@OUT/x..png")
-        self.assertEqual(r.rc, 0, r.err)
-        if LINUX:
-            self.expect_converted(r, "card_tz.tlv")
-            self.assertEqual(r.files(), ["x.0001.png"])
-        else:  # known issue 60
-            self.assertIn("Frame 1: conversion failed!", r.out_lines)
-            self.assertEqual(r.files(), [])
+        self.expect_converted(r, "card_tz.tlv")
+        self.assertEqual(r.files(), ["x.0001.png"])
 
     # --- options --------------------------------------------------------------
 
@@ -190,25 +179,45 @@ class TconverterCli(unittest.TestCase):
 
     # --- as it is, and wrong ----------------------------------------------------
 
-    def test_a_width_for_vectors_crashes(self):
-        # known issue 61: convert() asks a pli level for its image size,
-        # which vectors have not (a null pointer)
-        r = self.tconverter("pli_width", "@D/vec_circle.pli", "@OUT/x..png", "-w", "200")
-        # SIGSEGV (-11); in the sanitizer build AddressSanitizer reports it
-        # and exits with 1
-        self.assertNotEqual(r.rc, 0)
-        self.assertNotIn("Conversion terminated!", r.out_lines)
-        self.assertEqual(r.files(), [])
+    def test_vectors_draw_what_the_renderer_draws(self):
+        # known issue 62: tcomposer's render of the same frame of the same
+        # level (the golden baseline of vector_basic, vec_circle alone in a
+        # 320 x 180 camera), and tconverter's, scaled to its width: the
+        # drawings match but for the antialiasing of their edges
+        r = self.tconverter("pli_vs_golden", "@D/vec_circle.pli", "@OUT/x..png",
+                            "-w", "297", "-range", "1", "1")
+        self.expect_converted(r, "vec_circle.pli")
+        golden = ARGS.project.parent.parent / "golden" / "expected" / "vector_basic" / "vector_basic.0001.png"
+        with Image.open(r.out_dir / "x.0001.png") as a, Image.open(golden) as g:
+            a, g = a.convert("RGBA"), g.convert("RGBA")
+            a = a.crop(a.getchannel("A").getbbox())
+            g = g.crop(g.getchannel("A").getbbox())
+            self.assertLessEqual(abs(a.size[0] - g.size[0]), 1, (a.size, g.size))
+            self.assertLessEqual(abs(a.size[1] - g.size[1]), 1, (a.size, g.size))
+            a = a.resize(g.size, Image.BILINEAR)
+            diff = ImageChops.difference(a, g)
+            means = ImageStat.Stat(diff).mean
+            self.assertTrue(all(m < 4 for m in means), means)  # out of 255
+            # (measured on macOS: 0.5, 0.3, 0.5, 1.4 and 2.3 %)
+            pixels = diff.width * diff.height
+            data = diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata()
+            far = sum(1 for p in data if max(p) > 32)
+            self.assertLess(far / pixels, 0.06)
 
-    def test_the_toonzlib_styles_are_unknown(self):
-        # tconverter registers no style of toonzlib (texture, MyPaint, the
-        # image styles): a level with one cannot be read
+    def test_a_width_scales_vectors(self):
+        # known issue 61 (fixed in 11.1c): it crashed
+        r = self.tconverter("pli_width", "@D/vec_circle.pli", "@OUT/x..png", "-w", "200")
+        self.expect_converted(r, "vec_circle.pli")
+        self.assertEqual(len(r.files()), 8)
+        # the bounding box of every frame, enlarged by 2, scaled to 200
+        self.assertIn(self.size(r.out_dir / "x.0001.png")[0], (200, 201))
+
+    def test_every_style_reads(self):
+        # tconverter registered no style of colorfx ("Unknown color style
+        # id; id = 103", exit code 255): the engine for levels does
         r = self.tconverter("vec_styles", "@D/vec_styles.pli", "@OUT/x..png")
-        # (with the sanitizers, LeakSanitizer exits with 1: that path leaks)
-        self.assertEqual(r.rc, 1 if ARGS.sanitizers else 255)
-        # (the leak report follows under the sanitizers)
-        self.assertEqual(r.out_lines[:2],
-                         ["Loading vec_styles.pli", "Untrapped exception: Unknown color style id; id = 103"])
+        self.expect_converted(r, "vec_styles.pli")
+        self.assertGreater(len(r.files()), 0)
 
     # --- errors -----------------------------------------------------------------
 

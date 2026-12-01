@@ -4,6 +4,8 @@
 
 #include "tcodec.h"
 
+#include "../tsystem/tsystem_qtsemantics.h"
+
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
@@ -12,6 +14,16 @@
 
 namespace {
 
+// The program's folder. QCoreApplication::applicationDirPath() is empty
+// without an application object, and tconverter makes none on macOS and
+// Windows, so it found no helper and every tlv it read or wrote failed
+// (known issue 60). Without one, the folder TEnv uses since step 6c.
+QString programDir() {
+  if (QCoreApplication::instance())
+    return QCoreApplication::applicationDirPath();
+  return QString::fromStdWString(TSystemQtSemantics::applicationDirPath());
+}
+
 bool lzoCompressWithQt(const QByteArray src, QByteArray &dst) {
 #ifdef _WIN32
   QDir exeDir;
@@ -19,9 +31,9 @@ bool lzoCompressWithQt(const QByteArray src, QByteArray &dst) {
     QStringList paths = QCoreApplication::libraryPaths();
     exeDir            = QDir(paths.first());
   } else
-    exeDir = QDir(QCoreApplication::applicationDirPath());
+    exeDir = QDir(programDir());
 #else
-  QDir exeDir(QCoreApplication::applicationDirPath());
+  QDir exeDir(programDir());
 #endif  // _WIN32
 
   QString compressExe = exeDir.filePath("lzocompress");
@@ -42,9 +54,9 @@ bool lzoDecompressWithQt(const QByteArray src, int dstSize, QByteArray &dst) {
     exeDir            = QDir(paths.first());
     exeDir.cdUp();
   } else
-    exeDir = QDir(QCoreApplication::applicationDirPath());
+    exeDir = QDir(programDir());
 #else
-  QDir exeDir(QCoreApplication::applicationDirPath());
+  QDir exeDir(programDir());
 #endif  // _WIN32
   QString decompressExe = exeDir.filePath("lzodecompress");
   QProcess process;

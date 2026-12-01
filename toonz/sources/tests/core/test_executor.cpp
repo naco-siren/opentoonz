@@ -19,6 +19,11 @@
 // - shutdown() cancels every task, the queued ones without running them,
 //   notifies terminated for the running ones, and waits for every worker
 //   thread to end (5 seconds at most).
+//
+// A watchdog (decision of 2026-11-30, known issue 70) fails a test that has
+// not ended after 60 seconds, instead of leaving it to ctest's timeout: it
+// prints the pool's state, the tasks' events so far and every thread's
+// stack to the standard error, and exits with 1.
 
 #include <gtest/gtest.h>
 
@@ -26,6 +31,10 @@
 #include "tthreadmessage.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -35,6 +44,19 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if defined(__linux__)
+#include <dirent.h>
+#include <execinfo.h>
+#include <signal.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#elif defined(__APPLE__) && !TARGET_OS_IPHONE
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -87,6 +109,13 @@ public:
     for (const Event &e : m_events)
       if (e.what == what && e.task == task) return e;
     return {"", -1, false, std::thread::id()};
+  }
+  // the events, unless a thread holds the log (then empty, and false)
+  bool tryEvents(std::vector<Event> &events) {
+    std::unique_lock<std::mutex> lock(m_mutex, std::try_to_lock);
+    if (!lock.owns_lock()) return false;
+    events = m_events;
+    return true;
   }
   int index(const std::string &what, int task) {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -152,13 +181,121 @@ private:
 
 Probe *watched(int n) { return new Probe(n); }
 
+//------------------------------------------------------------------------------
+// The watchdog (known issue 70)
+
+#if defined(__linux__)
+// Each thread, signalled, writes its own stack.
+void writeStack(int) {
+  void *frames[64];
+  int n = backtrace(frames, 64);
+  char head[64];
+  int len = snprintf(head, sizeof(head), "--- thread %ld\n",
+                     (long)syscall(SYS_gettid));
+  if (len > 0) (void)!write(2, head, (size_t)len);
+  backtrace_symbols_fd(frames, n, 2);
+}
+
+void writeEveryStack() {
+  struct sigaction action;
+  memset(&action, 0, sizeof(action));
+  action.sa_handler = writeStack;
+  sigaction(SIGUSR2, &action, nullptr);
+  DIR *dir = opendir("/proc/self/task");
+  if (!dir) return;
+  while (dirent *entry = readdir(dir)) {
+    long tid = atol(entry->d_name);
+    if (tid <= 0) continue;
+    syscall(SYS_tgkill, getpid(), tid, SIGUSR2);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  }
+  closedir(dir);
+}
+#elif defined(__APPLE__) && !TARGET_OS_IPHONE
+void writeEveryStack() {
+  // sample(1) comes with macOS; its report is copied to the standard error
+  std::string report = "/tmp/nexttoonz_watchdog_" + std::to_string(getpid()) +
+                       ".txt";
+  std::string command = "/usr/bin/sample " + std::to_string(getpid()) +
+                        " 1 -mayDie -file " + report +
+                        " >/dev/null 2>&1 && cat " + report + " >&2; rm -f " +
+                        report;
+  fflush(stderr);
+  if (std::system(command.c_str()) != 0)
+    fprintf(stderr, "(sample could not be run)\n");
+}
+#else
+void writeEveryStack() { fprintf(stderr, "(no stacks on this platform)\n"); }
+#endif
+
+class Watchdog {
+  std::mutex m_mutex;
+  std::condition_variable m_cv;
+  bool m_done = false;
+  std::thread m_thread;
+
+  static void bark(int seconds) {
+    const ::testing::TestInfo *test =
+        ::testing::UnitTest::GetInstance()->current_test_info();
+    fprintf(stderr, "\nWATCHDOG: %s.%s has not ended after %d seconds\n",
+            test ? test->test_suite_name() : "?", test ? test->name() : "?",
+            seconds);
+    fprintf(stderr, "%s",
+            TThread::Executor::stateForDiagnostics().c_str());
+    std::vector<Event> events;
+    if (g_log.tryEvents(events)) {
+      fprintf(stderr, "the tasks' events so far (%d):\n", (int)events.size());
+      for (const Event &e : events)
+        fprintf(stderr, "  %s %d%s\n", e.what.c_str(), e.task,
+                e.onMain ? " (main thread)" : "");
+    } else
+      fprintf(stderr, "the tasks' log is held by a thread\n");
+    fprintf(stderr, "every thread's stack:\n");
+    fflush(stderr);
+    writeEveryStack();
+    fprintf(stderr, "WATCHDOG: failing the test program\n");
+    fflush(stderr);
+    std::_Exit(1);
+  }
+
+public:
+  explicit Watchdog(int seconds)
+      : m_thread([this, seconds] {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        if (!m_cv.wait_for(lock, std::chrono::seconds(seconds),
+                           [this] { return m_done; }))
+          bark(seconds);
+      }) {}
+  ~Watchdog() {
+    {
+      std::lock_guard<std::mutex> lock(m_mutex);
+      m_done = true;
+    }
+    m_cv.notify_all();
+    m_thread.join();
+  }
+};
+
 class ExecutorTest : public ::testing::Test {
 protected:
   // the pool needs no more (TThread::init() also installs the Qt dispatcher
   // in the build with Qt; here, as in the build without Qt, there is none:
   // the main thread's work runs at once)
   static void SetUpTestSuite() { TThread::Executor::init(); }
-  void SetUp() override { g_log.clear(); }
+  void SetUp() override {
+    g_log.clear();
+    m_watchdog.reset(new Watchdog(watchdogSeconds()));
+  }
+  void TearDown() override { m_watchdog.reset(); }
+
+  // 60, or NEXTTOONZ_WATCHDOG_SECONDS (to try the watchdog out)
+  static int watchdogSeconds() {
+    const char *value = std::getenv("NEXTTOONZ_WATCHDOG_SECONDS");
+    int seconds       = value ? std::atoi(value) : 0;
+    return seconds > 0 ? seconds : 60;
+  }
+
+  std::unique_ptr<Watchdog> m_watchdog;
 };
 
 // Concurrency seen by tasks that stay a little while in run().
@@ -180,6 +317,21 @@ struct Overlap {
 }  // namespace
 
 //------------------------------------------------------------------------------
+
+// The watchdog's own check, never run by ctest: a task that never ends.
+//   nexttoonz_core_tests --gtest_also_run_disabled_tests
+//       --gtest_filter=ExecutorTest.DISABLED_TheWatchdogBarks
+// with NEXTTOONZ_WATCHDOG_SECONDS=2 prints the state and stacks and exits 1.
+TEST_F(ExecutorTest, DISABLED_TheWatchdogBarks) {
+  TThread::Executor ex;
+  Gate gate;
+  Probe *stuck  = watched(0);
+  stuck->m_body = [&] { gate.wait(); };
+  TThread::RunnableP task(stuck);
+  ex.addTask(task);
+  ex.addTask(TThread::RunnableP(watched(1)));  // queued behind it
+  std::this_thread::sleep_for(std::chrono::hours(1));
+}
 
 TEST_F(ExecutorTest, TasksRunByPriorityThenInTheOrderTheyWereAdded) {
   TThread::Executor ex;  // one task at a time by default

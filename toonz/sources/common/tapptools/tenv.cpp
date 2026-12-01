@@ -91,8 +91,22 @@ public:
   // reads it, instead of duplicating the per-platform layout.
   std::wstring getSystemVarFile() {
 #ifdef MACOSX
-    return ::to_wstring(getApplicationFileName()) +
-           L".app/Contents/Resources/SystemVar.ini";
+    // Relative to the current folder: the app makes it the bundle's parent
+    // folder first. A program started elsewhere (tcleanup, tconverter, from
+    // a shell) found none there, and so no stuff folder (known issues 34
+    // and 64); then the Resources of the bundle the program is in
+    // (Contents/MacOS/../Resources), only where the relative one is not
+    // there (step 11.2c of doc/nexttoonz_core_noqt.md).
+    std::wstring relative = ::to_wstring(getApplicationFileName()) +
+                            L".app/Contents/Resources/SystemVar.ini";
+    if (TFileStatus(TFilePath(relative)).doesExist()) return relative;
+    std::wstring exeDir = TSystemQtSemantics::applicationDirPath();
+    if (!exeDir.empty()) {
+      std::wstring inBundle = exeDir + L"/../Resources/SystemVar.ini";
+      if (TFileStatus(TFilePath(inBundle)).doesExist())
+        return TSystemQtSemantics::canonicalFilePath(inBundle);
+    }
+    return relative;
 #elif defined(HAIKU)
     return (QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
             "/SystemVar.ini")

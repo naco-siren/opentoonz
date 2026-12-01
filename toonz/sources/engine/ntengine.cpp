@@ -1,7 +1,9 @@
 // The engine's setup and its scenes (step 11b of doc/nexttoonz_core_noqt.md).
 // What create() does is what tcomposer's main() did before the render,
 // in the same order, without what belongs to the shell (the command line,
-// the render farm, -tmsg, tcomposer.log, the out-of-memory exit).
+// the render farm, -tmsg, tcomposer.log, the out-of-memory exit). For
+// EngineUse::levels (step 11.1b) it is what tconverter's main() did, and
+// the colour styles' registries besides.
 
 #include "engine/ntengine.h"
 #include "engine/ntrenderjob.h"
@@ -48,6 +50,7 @@
 
 #include <clocale>
 #include <exception>
+#include <stdexcept>
 #include <memory>
 #include <string>
 #include <vector>
@@ -164,10 +167,66 @@ bool ensureQtApplication(const char *program, Status *status) {
 
 //==============================================================================
 
-struct Engine::Imp {
-  EngineConfig m_config;
-  std::string m_stuffDir;
-};
+namespace {
+
+void applySystemPaths(const EngineConfig &config) {
+  if (!config.systemPaths) return;
+  for (const char *const *p = config.systemPaths; p[0]; p += 2) {
+    if (!p[1])
+      throw std::invalid_argument(std::string("the system path ") + p[0] +
+                                  " is given without its folder");
+    if (!TEnv::setArgPathValue(p[0], p[1]))
+      log(config, LogLevel::warning,
+          std::string("The qualifier ") + p[0] +
+              " is not a valid key name. Skipping.");
+  }
+}
+
+// Where the colour styles that draw from files find them (tcomposer's
+// order).
+void setLibraryFolders() {
+  TFilePath library = ToonzFolder::getLibraryFolder();
+  TRasterImagePatternStrokeStyle::setRootDir(library);
+  TVectorImagePatternStrokeStyle::setRootDir(library);
+  TVectorBrushStyle::setRootDir(library);
+  TPalette::setRootDir(library);
+  TImageStyle::setLibraryDir(library);
+}
+
+}  // namespace
+
+// EngineUse::levels: tconverter's setup, in its order (no application
+// object, no dispatcher, no main loop), and the registry of colorfx's
+// stroke and region styles, which tconverter lacked (a level with one did
+// not read: "Unknown color style id"; toonzlib's register themselves as
+// the library loads). The program's folder, for the lzo helpers, is found
+// without an application object (tcodec_qt.cpp).
+Engine *Engine::createForLevels(const EngineConfig &config,
+                               const char *program, Status *status) {
+  TEnv::setRootVarName("TOONZROOT");
+  TEnv::setSystemVarPrefix("TOONZ");
+  TEnv::setApplicationFileName(program);
+  TEnv::initUserStuffDir();
+  try {
+    applySystemPaths(config);
+  } catch (std::invalid_argument &e) {
+    report(status, Code::invalidArgument, e.what());
+    return nullptr;
+  }
+
+  Tiio::defineStd();
+  TSystem::hasMainLoop(false);
+  initImageIo();
+  if (config.installGraphics) config.installGraphics(config.hookContext);
+
+  initColorFx();
+  setLibraryFolders();
+
+  Imp *imp        = new Imp;
+  imp->m_config   = config;
+  imp->m_stuffDir = toUtf8(TEnv::getStuffDir());
+  return new Engine(imp);
+}
 
 Scene::Imp::~Imp() {
   if (currentScene() == m_scene.get()) setCurrentScene(nullptr);
@@ -185,6 +244,72 @@ Engine::~Engine() {
   delete m_imp;
 }
 
+// EngineUse::scenes: tcleanup's setup, in its order (no application object
+// of its own, no dispatcher, no main loop, no fxs, no sound): the stuff
+// directory (an error without it, as tcleanup's fatalError), the projects,
+// the library folders, the cache folder, the image formats and the
+// graphics hook; and the registry of colorfx's styles, as the levels use
+// (decision of 2026-11-30: the three uses read the same levels).
+Engine *Engine::createForScenes(const EngineConfig &config,
+                                const char *program, Status *status) {
+  TEnv::setRootVarName("TOONZROOT");
+  TEnv::setSystemVarPrefix("TOONZ");
+  TEnv::setApplicationFileName(program);
+  TEnv::initUserStuffDir();
+
+#ifdef NEXTTOONZ_WITH_QT
+  if (QCoreApplication::instance()) {
+    QCoreApplication::setOrganizationName("OpenToonz");
+    QCoreApplication::setOrganizationDomain("");
+    QCoreApplication::setApplicationName(
+        QString::fromStdString(TEnv::getApplicationName()));
+  }
+#endif
+
+  TSystem::hasMainLoop(false);
+  try {
+    applySystemPaths(config);
+  } catch (std::invalid_argument &e) {
+    report(status, Code::invalidArgument, e.what());
+    return nullptr;
+  }
+
+  TFilePath stuff = TEnv::getStuffDir();
+  if (stuff == TFilePath()) {
+    report(status, Code::environment,
+           "Undefined: \"" + ::to_string(TEnv::getRootVarPath()) + "\"");
+    return nullptr;
+  }
+  if (!TFileStatus(stuff).isDirectory()) {
+    report(status, Code::environment,
+           "Directory \"" + ::to_string(stuff) +
+               "\" not found or not readable");
+    return nullptr;
+  }
+
+  TFilePathSet projectRoots = ToonzFolder::getProjectsFolders();
+  for (const TFilePath &root : projectRoots)
+    TProjectManager::instance()->addProjectsRoot(root);
+
+  setLibraryFolders();
+
+  TFilePath cacheRoot = ToonzFolder::getCacheRootFolder();
+  if (cacheRoot.isEmpty()) cacheRoot = TEnv::getStuffDir() + "cache";
+  TImageCache::instance()->setRootDir(cacheRoot);
+
+  // tcleanup's order: the formats, then the standard ones
+  initImageIo();
+  Tiio::defineStd();
+  if (config.installGraphics) config.installGraphics(config.hookContext);
+
+  initColorFx();
+
+  Imp *imp        = new Imp;
+  imp->m_config   = config;
+  imp->m_stuffDir = toUtf8(stuff);
+  return new Engine(imp);
+}
+
 Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
   if (status) *status = Status();
   if (g_created) {
@@ -196,6 +321,14 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
 
   try {
     const char *program = config.programPath ? config.programPath : "nexttoonz";
+    if (config.use == EngineUse::levels)
+      return createForLevels(config, program, status);
+    if (config.use == EngineUse::scenes)
+      return createForScenes(config, program, status);
+    if (config.use != EngineUse::render) {
+      report(status, Code::invalidArgument, "unknown engine use");
+      return nullptr;
+    }
 
 #ifdef NEXTTOONZ_WITH_QT
     if (!ensureQtApplication(program, status)) return nullptr;
@@ -215,19 +348,11 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
         QString::fromStdString(TEnv::getApplicationName()));
 #endif
 
-    if (config.systemPaths) {
-      for (const char *const *p = config.systemPaths; p[0]; p += 2) {
-        if (!p[1]) {
-          report(status, Code::invalidArgument,
-                 std::string("the system path ") + p[0] +
-                     " is given without its folder");
-          return nullptr;
-        }
-        if (!TEnv::setArgPathValue(p[0], p[1]))
-          log(config, LogLevel::warning,
-              std::string("The qualifier ") + p[0] +
-                  " is not a valid key name. Skipping.");
-      }
+    try {
+      applySystemPaths(config);
+    } catch (std::invalid_argument &e) {
+      report(status, Code::invalidArgument, e.what());
+      return nullptr;
     }
 
     TSystem::hasMainLoop(true);
@@ -252,12 +377,7 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     for (const TFilePath &root : projectRoots)
       TProjectManager::instance()->addProjectsRoot(root);
 
-    TFilePath library = ToonzFolder::getLibraryFolder();
-    TRasterImagePatternStrokeStyle::setRootDir(library);
-    TVectorImagePatternStrokeStyle::setRootDir(library);
-    TVectorBrushStyle::setRootDir(library);
-    TPalette::setRootDir(library);
-    TImageStyle::setLibraryDir(library);
+    setLibraryFolders();
 
     TFilePath cacheRoot = ToonzFolder::getCacheRootFolder();
     if (cacheRoot.isEmpty()) cacheRoot = TEnv::getStuffDir() + "cache";
@@ -296,15 +416,28 @@ const char *Engine::stuffDir() const noexcept {
   return m_imp->m_stuffDir.c_str();
 }
 
+EngineUse Engine::use() const noexcept { return m_imp->m_config.use; }
+
 //------------------------------------------------------------------------------
 
-Scene *Engine::openScene(const char *path, Status *status) noexcept {
+Scene *Engine::openScene(const char *path, Status *status,
+                         SceneOpen how) noexcept {
   if (status) *status = Status();
   if (!path || !*path) {
     report(status, Code::invalidArgument, "no scene path");
     return nullptr;
   }
   const EngineConfig &config = m_imp->m_config;
+  if (how == SceneOpen::fileOnly) return openSceneFile(path, status);
+  if (how != SceneOpen::inProject && how != SceneOpen::noResources) {
+    report(status, Code::invalidArgument, "unknown way to open a scene");
+    return nullptr;
+  }
+  if (config.use == EngineUse::levels) {
+    report(status, Code::invalidArgument,
+           "a levels engine opens scenes as files only");
+    return nullptr;
+  }
   try {
     TFilePath fp = fromUtf8(path);
     try {
@@ -325,30 +458,43 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
         fpProp->useStandard(), fpProp->acceptNonAlphabetSuffix(),
         fpProp->letterCountForSuffix(), fpProp->noSeparatorFormatAllowed());
 
-    if (!TSystem::doesExistFileOrLevel(fp)) {
-      report(status, Code::badInput, "scene not found: " + toUtf8(fp));
-      return nullptr;
-    }
-
     std::unique_ptr<ToonzScene> scene(new ToonzScene());
-    setCurrentScene(scene.get());
-    try {
-      scene->load(fp);
-    } catch (TException &e) {
-      setCurrentScene(nullptr);
-      log(config, LogLevel::error, ::to_string(e.getMessage()));
-      report(status, Code::badInput, ::to_string(e.getMessage()));
-      return nullptr;
-    } catch (...) {
-      // as tcomposer: a warning, and the scene is used as it loaded
-      log(config, LogLevel::warning,
-          "There were problems loading the scene " + ::to_string(fp) +
-              ".\n Some files may be missing.");
-    }
-    unsetPremultiplyOptionsInPngLevels(scene.get(), config);
-    log(config, LogLevel::info, "scene loaded");
+    if (how == SceneOpen::noResources) {
+      // as tcleanup: no check that the file is there first, the scene
+      // without its levels, nothing else changed
+      setCurrentScene(scene.get());
+      try {
+        scene->loadNoResources(fp);
+      } catch (...) {
+        setCurrentScene(nullptr);
+        TImageCache::instance()->clear(true);
+        report(status, Code::badInput, "can't read " + toUtf8(fp));
+        return nullptr;
+      }
+    } else {
+      if (!TSystem::doesExistFileOrLevel(fp)) {
+        report(status, Code::badInput, "scene not found: " + toUtf8(fp));
+        return nullptr;
+      }
+      setCurrentScene(scene.get());
+      try {
+        scene->load(fp);
+      } catch (TException &e) {
+        setCurrentScene(nullptr);
+        log(config, LogLevel::error, ::to_string(e.getMessage()));
+        report(status, Code::badInput, ::to_string(e.getMessage()));
+        return nullptr;
+      } catch (...) {
+        // as tcomposer: a warning, and the scene is used as it loaded
+        log(config, LogLevel::warning,
+            "There were problems loading the scene " + ::to_string(fp) +
+                ".\n Some files may be missing.");
+      }
+      unsetPremultiplyOptionsInPngLevels(scene.get(), config);
+      log(config, LogLevel::info, "scene loaded");
 
-    setCameraSize(scene->getCurrentCamera()->getSize().lx);
+      setCameraSize(scene->getCurrentCamera()->getSize().lx);
+    }
 
     // the output path as tcomposer chose it without -o
     TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
@@ -370,6 +516,41 @@ Scene *Engine::openScene(const char *path, Status *status) noexcept {
     imp->m_outputPath   = toUtf8(out);
     imp->m_scene        = std::move(scene);
     imp->m_config       = &m_imp->m_config;
+    return new Scene(imp);
+  } catch (TException &e) {
+    report(status, Code::internal, ::to_string(e.getMessage()));
+  } catch (std::exception &e) {
+    report(status, Code::internal, e.what());
+  } catch (...) {
+    report(status, Code::internal, "unknown exception while opening a scene");
+  }
+  return nullptr;
+}
+
+// SceneOpen::fileOnly: tconverter's -s, ToonzScene::loadTnzFile() alone.
+Scene *Engine::openSceneFile(const char *path, Status *status) noexcept {
+  const EngineConfig &config = m_imp->m_config;
+  try {
+    TFilePath fp = fromUtf8(path);
+    if (!TSystem::doesExistFileOrLevel(fp)) {
+      report(status, Code::badInput, "scene not found: " + toUtf8(fp));
+      return nullptr;
+    }
+    std::unique_ptr<ToonzScene> scene(new ToonzScene());
+    try {
+      scene->loadTnzFile(fp);
+    } catch (...) {
+      // as tconverter: a warning, and the scene is used as it loaded
+      log(config, LogLevel::warning,
+          "There were problems loading the scene " + ::to_string(fp) +
+              ".\n Some files may be missing.");
+    }
+    Scene::Imp *imp  = new Scene::Imp;
+    imp->m_name      = fp.getName();
+    imp->m_path      = path;
+    imp->m_scene     = std::move(scene);
+    imp->m_config    = &m_imp->m_config;
+    imp->m_fileOnly  = true;
     return new Scene(imp);
   } catch (TException &e) {
     report(status, Code::internal, ::to_string(e.getMessage()));
