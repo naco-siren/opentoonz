@@ -273,10 +273,10 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 9（已完成，8.17 到 8.22 节） | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
 | 10（已完成，8.23 到 8.33 节；stdfx 没进无 Qt 构建，挪到第 19b 步，见 8.33 节） | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11（已完成，8.34 到 8.39 节） | 引擎 API 第一版（第 9 节），tcomposer 改用它。设计条目：渲染的帧号显式传下去，不经共用调色板的"当前帧"状态（把帧号传给 `TRop::convert` 和栅格样式特效；已知问题第 48 条的长期修法，见第 10 节 2026-11-20 的决定） | | tcomposer 的全部 golden 与改动前逐字节相同 |
-| 11.1 | tconverter 经引擎 API（Q11-G，2026-11-25 的决定）：成为外壳，旧参数和退出码不变 | | 转换结果与改之前逐字节相同；旧用法的命令行测试 |
-| 11.2 | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
+| 11.1（已完成，8.40 到 8.42 节） | tconverter 经引擎 API（Q11-G，2026-11-25 的决定）：成为外壳，旧参数和退出码不变 | | 转换结果与改之前逐字节相同；旧用法的命令行测试 |
+| 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
 | 11.3（已盘点，9.4 节；排在第 12 步之后，2026-11-30 的决定） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
-| 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
+| 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
@@ -1942,7 +1942,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - 在 macOS 的 TSan 构建里，它复现了第 43 条（4 份报告，都在 SuperLU 第一次调用时懒初始化常量的地方），原因见已知问题；修法 12e 再定。
 - CI 的清洁剂作业不跑 TSan，这一条在那里只是正确性测试。
 
-**Q12-E 的前提**：桌面 macOS 上 SuperLU 4.1 从 `thirdparty/superlu` 的源码构建（`superlu41`，静态库），BLAS 来自 Accelerate（`libtnzext.dylib` 链接 `Accelerate.framework`）。iPad 模拟器上也用 Accelerate，所以 12f 加一条对照：同一个求解在 macOS 和 iPad 模拟器上逐位相同。Linux 上用的是 OpenBLAS（或系统的 cblas），与 macOS 不必相同。
+**Q12-E 的前提**：桌面 macOS 上 SuperLU 4.1 从 `thirdparty/superlu` 的源码构建（`superlu41`，静态库），BLAS 来自 Accelerate（`libtnzext.dylib` 链接 `Accelerate.framework`）。iPad 模拟器上也用 Accelerate，所以 12f 加一条对照：同一个求解在 macOS 和 iPad 模拟器上逐位相同（12f 查明不成立，模拟器有自己的 Accelerate 和 libm，见 8.51 节；改按容差比）。Linux 上用的是 OpenBLAS（或系统的 cblas），与 macOS 不必相同。
 
 **结果**：macOS 上 toonzlib 和线程测试全过（新的 9 条在内）；Linux 虚拟机的清洁剂构建（`0e7823c4c`，前 7 条）里只有一向失败的字体场景，网格化的哈希与 macOS 相同（Mesa 的 GLU 与 Apple 的细分出同样的网格），8 线程的 Plastic 求解在 ASan、UBSan 下也过；后加的 2 条见下一次提交的说明。
 
@@ -2007,7 +2007,23 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **注释**：`warmUp()` 的注释写明依赖的是 SuperLU 4.1 的 `dpanel_bmod()`（`first`、`maxsuper`、`rowblk`、`colblk`）和 `dcolumn_dfs()`（`first`、`maxsuper`），升级 SuperLU 时要复查，`tests/thread/test_plastic_threads.cpp` 在 TSan 下能看出来。Linux 用系统的 SuperLU，版本不同，预热同样无害。
 - 原来"一把锁串起全部分解"的方案作废（决定）。
 
-**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧（`plastic_basic` 的 1、8 线程在内）逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过；TSan 下并行求解的测试 10 次 0 份报告。Linux 虚拟机：VM_12E
+**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧（`plastic_basic` 的 1、8 线程在内）逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过；TSan 下并行求解的测试 10 次 0 份报告。Linux 虚拟机（清洁剂构建，`d17c11d32`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`，`test_plastic_threads` 在内；canvas_gl 35 条（xvfb 下）、无 Qt 262 条全过（虚拟机是 ASan/UBSan 构建，不是 TSan）。
+
+### 8.51 第 12f 步：tnzext 进无 Qt 构建和 iPad 模拟器（2026-11-30）
+
+12b 去掉了 Qt，12c 去掉了 OpenGL，tnzext 剩下的源文件不用再改，整个进无 Qt 构建。
+- **无 Qt 构建**：`toonz/sources/CMakeLists.txt` 的无 Qt 分支加 `add_subdirectory(tnzext)`；SuperLU 照桌面的规矩（macOS 从 `thirdparty/superlu` 构建 `superlu41`，Linux 用系统的）。核心测试程序在两种构建里都链接并放置 tnzext。
+- **iPad 模拟器**：`tests/core/run_ios_noqt.sh` 读 tnzext 的 `SOURCES`，并把 SuperLU 4.1 编译成 C（文件取 `superlu41/CMakeLists.txt` 的 `SLU41_ALLAUX`、`SLU41_DLUSRC` 两个列表，`-std=gnu90 -DPRNTlevel=0 -DNDEBUG`，与桌面相同），BLAS 链接 Accelerate（决定 Q12-E）。
+- **`TNZEXT_EXPORTS`**：iPad 上所有源文件编进一个程序，脚本给各库都定义 `*_EXPORTS`，这次加上 tnzext 的。少了它就链接不上：`plasticskeleton.h` 只在 `TNZEXT_EXPORTS` 下定义 `INCLUDE_HPP`，从而带进 `tcg::Mesh` 等模板的定义；12c 之前 `meshbuilder.cpp` 自己定义 `INCLUDE_HPP`，掩盖了这一点，它进了 `tnzglview` 以后，`tcg::Mesh<PlasticSkeletonVertex, …>` 的成员就没人实例化了。
+- **新单测** `tests/core/test_plastic_noqt.cpp`（4 条，两种构建和 iPad 都跑）：顶点的默认名字和改名后变形跟着走；名字按 UTF-16 码元排序（BMP 之外的字符排在 U+FF5E 之前）；带非 ASCII 名字的变形存盘、读回、再存逐字节相同；在代码里建的 16×6 网格上，6 个顶点的骨骼求一次变形。求解的结果按容差钉：6 个坐标在 1e-9 以内，全部 238 个坐标的三个和（x 的和、y 的和、按位置加权的和，加权的和能看出两个顶点对调）在各自的约 1e-12 以内。网格化用 GLU，留在桌面（Q12-C），所以网格在代码里建。
+- **macOS 与 iPad 模拟器不逐位相同**（Q12-E 的对照，结论与决定的前提相反）：最初的单测在 Apple 平台上钉全部坐标的位的散列，模拟器上没过；238 个坐标里 113 个不同，最大差 3.3e-13。同一台机器（i7-10700K，模拟器是 x86_64）上分别给 macOS 和模拟器编一个小探针，同样的输入：
+  - `cos`、`sin`：20 万个输入里约 4.7% 差 1 ulp；`exp`、`atan2`、`sqrt` 全同。
+  - Accelerate 的 `cblas_dgemv`：1850 个结果里 602 个不同（相消之后最多差 224 ulp）；`dtrsv_`：3700 个里 383 个不同。
+  - 原因：模拟器的运行时带自己的一份 Accelerate 和 libm，不是 macOS 的那份；累加顺序和超越函数的实现都不一样。tnzext 用到的正是 `cblas_dgemv`、`dtrsv_`（SuperLU）和 `cos`、`atan2`、`exp`。
+  - 按 Q12-E 的决定里"若不是，记下差异，按容差比"处理：改成上面的容差。位的散列只钉 macOS 也不行：Apple Silicon 的 Mac（CI 的 macOS arm64）的 Accelerate 和 libm 又是另一套，Intel 上钉的位在那里也会不同。
+  - 要真正逐位相同，得在两边都不用平台的 BLAS 和 libm（自己编参考 BLAS、自己实现三角函数），这会改桌面现在的输出，没有做。
+
+**结果**：macOS 上全量 ctest 718 条全过（多了 4 条新单测）；tcomposer 的 A/B 634 帧逐字节相同；无 Qt 17 个库、没有 Qt，266 条全过；iPad 模拟器 177 条全过（Plastic 4 条在内）。Linux 虚拟机（清洁剂构建，`6f75cc071`）：687 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条（xvfb 下）全过；无 Qt 构建带上 tnzext（系统的 SuperLU）编译通过，266 条全过，Plastic 求解在同样的容差以内。
 
 ## 9. 引擎 API 的第一版
 
