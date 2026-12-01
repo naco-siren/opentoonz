@@ -8,7 +8,11 @@
 //   half: a crash now and then, an assertion in the builds that have them);
 // - a width for a vector level asked the level for an image size it has
 //   not (known issue 61: a null pointer); vectors are scaled from their
-//   bounding box instead, as they always were.
+//   bounding box instead, as they always were;
+// - the vector frames were read without the level's palette, so their
+//   bounding box, which counts the strokes whose style it finds, was empty
+//   and every frame came out 1 x 1 (known issue 62, step 11.1c, decision
+//   of 2026-11-30).
 // What tconverter printed is the shell's (tconverter.cpp); the frames'
 // outcomes come to it through the frame callback.
 
@@ -214,9 +218,9 @@ void ConvertJob::Imp::fromToonzRaster(const TLevelWriterP &lw,
   }
 }
 
-// tconverter's convertFromVI(); a frame that does not load is left out of
-// the second loop, which still pairs the images with the frames by
-// position, as it did
+// tconverter's convertFromVI(), each frame given the level's palette (known
+// issue 62); a frame that does not load is left out of the second loop,
+// which still pairs the images with the frames by position, as it did
 void ConvertJob::Imp::fromVectors(const TLevelWriterP &lw,
                                   const std::vector<TFrameId> &frames) {
   TPaletteP plt = m_level->getPalette();
@@ -228,6 +232,7 @@ void ConvertJob::Imp::fromVectors(const TLevelWriterP &lw,
     try {
       TImageReaderP ir  = m_reader->getFrameReader(frames[i]);
       TVectorImageP img = ir->load();
+      if (img) img->setPalette(plt.getPointer());
       images.push_back(img);
       maxBbox += img->getBBox();
     } catch (...) {

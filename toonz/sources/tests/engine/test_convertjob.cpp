@@ -78,10 +78,10 @@ std::unique_ptr<nt::ConvertJob> job(const std::string &source,
       engine()->newConvertJob(source.c_str(), target.c_str(), status));
 }
 
-// the size of a written frame, read back
+// the size of a written frame, read back (through the image reader: a
+// level reader's image info leaks the properties it clones, known issue 65)
 TDimension sizeOf(const std::string &path) {
-  TLevelReaderP reader{TFilePath(path)};
-  reader->loadInfo();
+  TImageReaderP reader{TFilePath(path)};
   const TImageInfo *info = reader->getImageInfo();
   return info ? TDimension(info->m_lx, info->m_ly) : TDimension();
 }
@@ -162,14 +162,13 @@ TEST(ConvertJob, VectorsToFullRaster) {
   EXPECT_TRUE(j->run().ok());
   EXPECT_EQ(j->framesDone(), 8);
   EXPECT_EQ(files(out), numbered("x", 1, 8, "png"));
-  EXPECT_EQ(sizeOf(out + "/x.0001.png"), TDimension(1, 1));  // issue 62
+  // known issue 62 (fixed in 11.1c): every frame was 1 x 1; now the
+  // bounding box of every frame, enlarged by 2 (vector units are pixels)
+  EXPECT_EQ(sizeOf(out + "/x.0001.png"), TDimension(790, 406));
 }
 
-// known issue 61: tconverter crashed (a null pointer). The frames come out
-// 1 x 1 all the same, as every vector frame tconverter wrote: the frames
-// are read without the level's palette, and a vector image's bounding box
-// leaves out the strokes whose style it cannot find (known issue 62)
-TEST(ConvertJob, WidthForVectorsDoesNotCrash) {
+// known issue 61: tconverter crashed (a null pointer)
+TEST(ConvertJob, WidthScalesVectors) {
   std::string out = outDir("pli_width");
   auto j = job(drawing("vec_circle.pli"), out + "/x..png");
   ASSERT_TRUE(j);
@@ -177,7 +176,46 @@ TEST(ConvertJob, WidthForVectorsDoesNotCrash) {
   nt::Status ran = j->run();
   EXPECT_TRUE(ran.ok()) << ran.message();
   EXPECT_EQ(j->framesDone(), 8);
-  EXPECT_EQ(sizeOf(out + "/x.0001.png"), TDimension(1, 1));
+  TDimension size = sizeOf(out + "/x.0001.png");
+  EXPECT_GE(size.lx, 200);
+  EXPECT_LE(size.lx, 201);
+}
+
+// known issue 60: the lzo helpers beside the program are found without an
+// application object (the levels test program has none), and the new
+// palette outlives the tlv writer that saves it
+TEST(ConvertJob, FullRasterToToonzRaster) {
+  std::string out = outDir("png_to_tlv");
+  auto j = job(drawing("bg_gradient..png"), out + "/x.tlv");
+  ASSERT_TRUE(j);
+  nt::Status ran = j->run();
+  EXPECT_TRUE(ran.ok()) << ran.message();
+  EXPECT_EQ(j->framesDone(), 8);
+  EXPECT_EQ(j->framesFailed(), 0);
+  j.reset();
+  EXPECT_EQ(files(out), (std::vector<std::string>{"x.tlv", "x.tpl"}));
+
+  // and back
+  std::string back = outDir("tlv_back");
+  auto k = job(out + "/x.tlv", back + "/y..png");
+  ASSERT_TRUE(k);
+  EXPECT_EQ(k->levelFrameCount(), 8);
+  EXPECT_TRUE(k->run().ok());
+  EXPECT_EQ(k->framesDone(), 8);
+  EXPECT_EQ(sizeOf(back + "/y.0001.png"), TDimension(320, 180));
+}
+
+TEST(ConvertJob, ToonzRasterToFullRaster) {
+  std::string out = outDir("tlv_to_png");
+  Recorder recorder;
+  auto j = job(drawing("tz_rect.tlv"), out + "/x..png");
+  ASSERT_TRUE(j);
+  j->setFrameCallback(&Recorder::record, &recorder);
+  EXPECT_TRUE(j->run().ok());
+  EXPECT_EQ(j->framesFailed(), 0);
+  EXPECT_EQ(files(out), numbered("x", 1, 8, "png"));
+  ASSERT_FALSE(recorder.frames.empty());
+  EXPECT_EQ(recorder.frames[0], "1 0001 done");
 }
 
 // tconverter registered none of these styles (decision Q11.1-A, refined):
