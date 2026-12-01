@@ -273,7 +273,9 @@ class TcleanupCli(unittest.TestCase):
     def test_a_missing_or_unreadable_scene_exits_253(self):
         r = self.tcleanup("@P/scenes/nope.tnz")
         self.assertEqual(r.rc, 253)  # main() returns -3
-        self.assertEqual(r.out_lines, ["project:reference_project"])
+        # (under xvfb-run the standard error comes in the output too)
+        self.assertEqual([l for l in r.out_lines if not l.startswith("can't read")],
+                         ["project:reference_project"])
         self.assertIn("can't read <w>/project/scenes/nope.tnz".replace("<w>", str(self.work)), r.err)
         (self.project / "scenes" / "bad.tnz").write_text("not a scene\n")
         r = self.tcleanup("@P/scenes/bad.tnz")
