@@ -1872,6 +1872,45 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
 
 **提议的拆分**：11.1a 命令行测试和 A/B 工具（只加测试）；11.1b `EngineConfig` 的用途、`openScene()` 的选项、`nt::ConvertJob`；11.1c tconverter 成为外壳。
 
+### 9.3 第 11.2 步（tcleanupper 经引擎 API）的盘点（2026-11-30；拆分和 Q11.2 的决定见第 10 节）
+
+**tcleanup 今天做的事**（`tcleanupper/tcleanupper.cpp`，864 行，程序名 `tcleanup`）：
+
+- **命令行**：`tnzFile [-onlyvisible] [-overwriteAll] [-overwriteNoPaint] [-farm data] [-id n] [-tmsg n]`（TCli）。`tnzFile` 也可以是一个清理设置文件（`.cln`）：这时把同名的 tif（或 `name..tif` 序列）载进一个空场景，清理完不存场景。
+- **设置**：
+  - 建 `QApplication`，`TEnv` 的四步，`hasMainLoop(false)`；
+  - 先连 `TMsgCore`（`-tmsg`，没有就连空地址）；
+  - stuff 不在就 `fatalError`，macOS 上是 `abort()`（第 34 条）；
+  - 打开 `tcleanup.log`（`TUserLogAppend`）；
+  - 工程根、库目录（四个 `setRootDir`，比 tcomposer 少 `TVectorBrushStyle`）、缓存目录；
+  - 农场（`TFarmController`）；
+  - `initImageIo()`、`Tiio::defineStd()`、`TGLView::install()`（存场景时做场景图标）。
+  - 不调 `TThread::init()`，不注册特效。
+- **打开场景**：`loadSceneProject`（找不到时打印的那行解引用空指针），设文件名属性，`TImageStyle::setCurrentScene`，`scene->loadNoResources()`（不读关卡）。
+- **清理**：
+  - 从摄影表（含子摄影表）收集要清理的关卡：带扫描路径的 tlv、全彩、tzi；`-onlyvisible` 跳过预览关掉的列。
+  - 每个关卡：关卡旁边有 `.cln` 就用它的参数，否则用场景的；定目标路径（线处理时转成 tlv），`-overwriteNoPaint` 时改写到 `nopaint/`。
+  - 逐帧 `TCleanupper` 的 `process`/`finalize`，`LevelUpdater` 写出；第一帧时把默认清理调色板的样式加进关卡的调色板（见下面第 66 条）。
+  - 存完关卡，按 `Preferences` 的"清理时存一份未上色的"把结果复制到 `nopaint/`。
+- **收尾**：`scene->save()`（覆盖原场景，做场景图标），清缓存，`DVGui::info`。
+- **输出和退出码**：标准输出逐行写进度（project、targetPath、cleanupping、每帧的帧名、skipped、updating scene），`tcleanup.log` 里写一份。场景找不到工程 -2，读不了 -3，其余 0（存场景失败也是 0，只打一行错）。
+
+**试跑**：macOS 上在工作目录里放一份 `OpenToonz.app/Contents/Resources/SystemVar.ini`（第 64 条的办法），tcleanup 能清理参考工程 `raster_png_basic` 的副本。全彩的 `bg_gradient` 清理成 `drawings/bg_gradient.tlv`/`.tpl`，生成 `nopaint/` 的两份，场景被覆盖，图标写出。不用加新的夹具。
+
+**查到的旧问题**（提议编号）：
+- **第 66 条**：`addCleanupDefaultPalette` 找的路径末尾多一个空格（`"…Cleanup_Palette.tpl "`），默认清理调色板永远找不到，每次打印 "is not found!"。应用的清理房间（`cleanuppopup.cpp`）用的是对的路径。所以今天 tcleanup 的结果和应用里清理的不一样（调色板少了默认样式），迁移表里"与应用里的逐字节相同"的验收照现状达不到。
+- 第 34 条（macOS 上 `abort()`）的根子就是第 64 条：TEnv 按相对当前目录的路径找 `SystemVar.ini`。
+- "Couldn't find the project" 那行解引用空的 `project`。
+
+**与引擎 API 的出入**（要先定的）：
+- **Q11.2-A 第一次写**：清理要改关卡、存场景，引擎 API 到现在只读。
+- **Q11.2-B 引擎的用途**：tcleanup 的设置介于两种用途之间。
+- **Q11.2-C 打开方式**：`loadNoResources()` 不读关卡，要不要成为 `SceneOpen` 的第三种。
+- **Q11.2-D 验收**：怎么验"与以前相同""与应用相同"。
+- **Q11.2-E 修哪些旧问题**：第 34/64 条、空指针、第 66 条。
+
+倾向和选项见发给主会话的问题；定了以后写进第 10 节。
+
 ---
 
 ## 10. 需要所有者决定的问题
