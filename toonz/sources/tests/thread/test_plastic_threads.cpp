@@ -4,8 +4,10 @@
 // threads solved at the same time (step 9b). Here eight threads each
 // compile and deform the same mesh with their own deformer, many times;
 // every result must be the one a single thread gets, bit for bit. Under
-// ThreadSanitizer this test is where issue 43 shows (step 12e decides what
-// to do about it).
+// ThreadSanitizer this test is where issue 43 showed (step 12a). Since step
+// 12e tlin warms SuperLU up once, before the first factorization, and the
+// test gives no report (with a warm-up matrix too small to reach the two
+// functions concerned, it gave four a run).
 
 #include <gtest/gtest.h>
 

@@ -1994,7 +1994,20 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 **结果**：
 - **macOS**：全量 ctest 里除了 canvas GL 测试程序都过了；tcomposer 的 A/B 634 帧逐字节相同（`plastic_basic` 在内，Plastic 的渲染默认走 CPU 画布，不受影响）；无 Qt 262 条、iPad 模拟器 173 条全过。
 - **canvas GL 测试程序**：第一次没能运行，因为它把 `tnzglview` 放到自己旁边，却没有放 tnzext，而 `tnzglview` 现在要加载 tnzext。它的 `nexttoonz_stage_runtime` 加上 tnzext 后 35 条全过。别的测试程序本来就放了 tnzext。
-- **Linux 虚拟机**：VM_12C
+- **Linux 虚拟机**（清洁剂构建，`7e6c05403` 之后的 `4ef504a38`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条（xvfb 下）、无 Qt 262 条全过。Linux 的链接顺序（`--as-needed`）下 `tnzglview` 链接 tnzext 也没问题。
+
+### 8.50 第 12d、12e 步：网格化不动，SuperLU 的预热（第 43 条）（2026-11-30）
+
+**12d**：按 Q12-C 取 (b)，网格化留在桌面，没有代码要改。12c 已经把 `meshbuilder.cpp` 放进了 `tnzglview`，iPad 的待办里写了"新建网格不可用，需要时引入 SGI 细分器"。
+
+**12e**（第 10 节 2026-11-30 第 43 条的决定，取 (a)）：
+- `tnzext/tlin/tlin_superlu_wrap.cpp`：`tlin::factorize()` 和走 `dgssv()` 的 `tlin::solve()` 先调 `warmUp()`。它用 `std::call_once` 串行做一次分解，矩阵是 32×32 的三对角矩阵（对角占优、压缩列），之后才做真正的分解（`factorizeImpl`）。
+- **矩阵要够大**：第一次用的是 4×4，TSan 照样每次报 4 份。看报告，"先前的写"是某个线程的正常分解，不是预热：4×4 整个落在 SuperLU 的松弛超节点里（`sp_ienv(2)` 列），`dgstrf()` 不经 `dpanel_bmod()`、`dcolumn_dfs()`。换成 32×32 以后，10 次 0 份报告。这也就证明了预热确实走到了那两处懒初始化，而不只是"不再看到"。
+- **耗时**：Release 构建里量了 5 次，83 到 94 微秒，每个进程一次（量的代码已删）。
+- **注释**：`warmUp()` 的注释写明依赖的是 SuperLU 4.1 的 `dpanel_bmod()`（`first`、`maxsuper`、`rowblk`、`colblk`）和 `dcolumn_dfs()`（`first`、`maxsuper`），升级 SuperLU 时要复查，`tests/thread/test_plastic_threads.cpp` 在 TSan 下能看出来。Linux 用系统的 SuperLU，版本不同，预热同样无害。
+- 原来"一把锁串起全部分解"的方案作废（决定）。
+
+**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧（`plastic_basic` 的 1、8 线程在内）逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过；TSan 下并行求解的测试 10 次 0 份报告。Linux 虚拟机：VM_12E
 
 ## 9. 引擎 API 的第一版
 
