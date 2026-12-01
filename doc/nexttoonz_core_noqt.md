@@ -277,7 +277,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
 | 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
-| 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
+| 13（已盘点，9.6 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -2278,6 +2278,68 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 - **Q12-E iPad 上的 SuperLU 和 BLAS**：倾向在无 Qt 的构建脚本里从 `thirdparty/superlu` 为 iOS 模拟器构建 SuperLU，BLAS 用 Accelerate；12f 的验收加 Plastic 求解的单测在 iPad 模拟器里通过。
 
 ---
+
+### 9.6 第 13 步（外部进程）的盘点与拆分（2026-12-01；只盘点，没有代码）
+
+迁移表第 11.3、12 步做完以后，按表的顺序下一步是 13：核心与渲染路径不再起子进程（D10 第 2 条），连同只为子进程存在的东西。表里的验收：tlv、tzl 写出的字节与改动前相同（新写 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足。
+
+**今天的样子**（macOS x86_64 的 Qt 构建，`86241f7b6`）：
+
+- **LZO**（8d-0 做了一半，8.13 节）：
+  - `tcodec.cpp` 经注入的 `TLzoService` 压缩、解压；Qt 构建内置的那个在 `tcodec_qt.cpp`，经 `QProcess` 调可执行文件旁边的 `lzocompress`、`lzodecompress`（`thirdparty/lzo/driver`，`lzo1x_1_compress`）。无 Qt 构建没有内置的，抛异常。
+  - 用 LZO 的只有 tlv、tzl 的读写（`image/tzl/tiio_tzl.cpp`，7 处 `TRasterCodecLZO`）。
+  - **版本不一致**：macOS 上编译用的头是 `thirdparty/lzo/2.03`（`LZO_INCLUDE_DIR`），链接的库却是 Homebrew 的 2.10（`/usr/local/lib/liblzo2.a`）。今天的助手程序就是这样编出来的，在进程内链接以后也一样；Linux 用系统的 2.10，Windows 用预编译的 2.03。
+  - `thirdparty/lzo/2.03` 带着源码和 `minilzo`（一个 C 文件，含 `lzo1x_1`），iPad 可以从它编。
+  - 已有的测试：`tests/toonzlib/test_d0_io.cpp` 用假的服务测切换；tlv 的测试和 golden 要把两个助手程序放在旁边。
+- **ffmpeg**：
+  - 进程在 toonzlib 的 `ThirdParty`（`toonzlib/thirdparty.cpp`，`runFFmpeg`、`runFFprobe`、`runFFmpegAudio`、`waitAsyncProcess`，接口直接是 `QProcess&` 和 `QStringList`）。
+  - 用它的：image 的 6 个格式（`image/ffmpeg/`：gif、webm、apng、mp4、经 ffmpeg 的 mov、通用的读；`tiio_ffmpeg.cpp` 842 行，约 20 处 `DVGui::warning`），sound 的 mp3 和 ffmpeg 音频（`sound/mp3/tsio_mp3.cpp`、`sound/ffmpeg/tsio_ffmpeg.cpp`）。
+  - **分层倒置**：image 和 sound 为此链接 toonzlib（`ThirdParty`，还有 `Preferences`，后者是第 14 步）。
+  - 格式在 `Tiio::defineStd()` 里按 `ThirdParty::checkFFmpeg()` 注册；调它的是应用（`toonz/main.cpp`）和引擎（`engine/ntengine.cpp`）。
+- **QuickTime、`t32bitsrv`、`tipc`**：
+  - `t32bitsrv` 只在 32 位构建（`PLATFORM EQUAL 32`）里编，64 位构建里没有这个程序。
+  - `tiio_movW.cpp`、`tiio_movM.cpp`、`tiio_3gpW/M.cpp` 都被 `#if` 挡在 32 位，64 位编出来是空的。
+  - 64 位实际编进去的是代理 `tiio_mov_proxy.cpp`、`tiio_3gp_proxy.cpp`（macOS、Linux）：`IsQuickTimeInstalled()` 先看偏好"用 QuickTime 后端"，开着才经 `tipc`（`QLocalSocket`、`QSharedMemory`）连 `t32bitsrv`，连不上返回 false，mov、3gp 落到 ffmpeg。在本仓库编出来的 64 位构建里这条路径走不通，删掉不改行为：偏好开着时它会试着起一个不存在的 `t32bitsrv`，等连接超时（最多 3 秒）后返回 false。
+  - 例外是 64 位 Windows：代理同样编进去了，若机器上另装了一个 32 位编的 `t32bitsrv` 和 QuickTime 7，今天能经它读写 mov；删掉以后这样的安装改走 ffmpeg。D10 已定删除，这里记下这个影响（是否有发行版这样带，没有查）。
+  - `tipc` 在 tnzcore（`common/tipc/` 4 个文件、`t32bitsrv_wrap.h`），用的还有 `common/tiio/movsettings.cpp` 和 `toonz/main.cpp`。
+- **`TMsgCore`**（tnzcore，`QObject` 加 `QTcpServer`，农场和应用之间传消息）：
+  - 同一个头声明的 `DVGui::warning/info/error/MsgBox`（参数是 `QString`）是核心里报消息的通道。核心里用它的：image 的 ffmpeg（随 ffmpeg 走）、两个代理（随 QuickTime 删）、stdfx 的着色器特效（4 处）、toonzlib 的 `sceneresources`、`studiopalettecmd`、`tcleanupper`、`tlog`，tcomposer（`connectTo`，把消息发回农场）。
+  - 界面一侧用它的十几个文件不受影响。
+- **声音输出**：
+  - `TSoundOutputDevice` 在 macOS、Linux 上是 `tsound_qt.cpp`（Qt Multimedia 的 `QAudioOutput`，468 行），Windows 上是 `tsound_nt.cpp`（waveOut）。
+  - 用它的是 toonzlib 的 `txsheet.cpp`、`txshsoundcolumn.cpp`（播放、拖动听音）和应用的 flipbook、文件浏览。
+  - 另有 `tsound_io_qt.cpp`（29 行，`QStringList`）。
+  - sound 库本身（aiff、wav、raw）不带 Qt，只有 mp3 和 ffmpeg 音频用 `QProcess`。
+
+**拆分提议**（每个子步单独能验）：
+
+| 子步 | 做什么 | 验收 |
+|---|---|---|
+| 13a | LZO 在进程内：tnzcore 直接链接 LZO（桌面用现在找到的库，iPad 从 `thirdparty/lzo/2.03/minilzo` 编），内置的服务改成直接调 `lzo1x_1_compress`、`lzo1x_decompress_safe`；无 Qt 构建也有。两个助手程序见 Q13-A | 新写的 round-trip 测试：同一批栅格经改前的助手和改后的进程内写出的 tlv、tzl 逐字节相同（改前的字节存成测试数据）；tcomposer 的 A/B；含 tlv 的 golden；iPad 上读写 tlv |
+| 13b | 删 QuickTime 一路：`t32bitsrv`、`tipc`、两个代理、`tiio_movW/M`、`tiio_3gpW/M`、`IsQuickTimeInstalled` 那段注册、"用 QuickTime 后端"偏好的界面 | 全量构建；mov、3gp 经 ffmpeg 读写照旧（有 ffmpeg 时） |
+| 13c | `TMsgCore` 移到应用一侧：核心换成注入的消息出口（照 `TLzoService`、`showDocument` 的做法，默认写到标准错误），`DVGui::*` 随 `TMsgCore` 搬到 toonzqt；应用和 tcomposer 各自装上自己的出口（tcomposer 的那个仍经 TCP 发回农场） | 核心不再有 `TMsgCore`；tcomposer 的农场消息照旧（手动或一个本地的 TCP 测试） |
+| 13d | ffmpeg 离开核心，见 Q13-B | 有 ffmpeg 时 gif、mp4、webm、apng、mov 的写出与改前逐字节相同；核心库不链接 toonzlib 的 `ThirdParty` |
+| 13e | 声音输出成为注入的服务：`TSoundOutputDevice` 只留接口，Qt 的实现和 Windows 的实现搬到桌面一侧；sound 库（去掉 mp3、ffmpeg）进无 Qt 构建 | 应用里播放声音列（人工验收清单加一条）；无 Qt 构建里读写 wav、aiff |
+| 13f | 收口：D10 第 2 条变成检查——核心库（无 Qt 构建的全部库）的未定义符号里没有 `posix_spawn`、`fork`、`exec*`、`system`、`popen`，加进无 Qt 的检查脚本 | 检查在 macOS、Linux、iPad 模拟器上都过 |
+
+**提议请主会话定的问题**：
+
+- **Q13-A 两个 LZO 助手程序**：13a 之后没有核心代码再调它们。
+  - (a) 13a 里就删，`tests/` 和打包里复制它们的地方一起改（倾向）。round-trip 测试用存下来的改前字节，不需要它们。
+  - (b) 留一个里程碑，作为对照，之后再删。
+  - 版本不一致那条（macOS 头 2.03、库 2.10）13a 顺带改成头和库同一个版本，不改输出（倾向：用库自己的头），逐字节由 round-trip 测试证明。
+- **Q13-B ffmpeg 怎样离开核心**：
+  - (a) 注入一个"起外部进程"的服务，核心照旧拼 ffmpeg 的命令行。最小，但核心仍然假定 ffmpeg 的命令行语义，iPad 接不了 VideoToolbox。
+  - (b) 新写一个高层的编解码接口（打开写出器、加一帧、关闭；读帧数、读一帧；读音频），桌面实现包住现在的 ffmpeg 代码，iPad 将来接 VideoToolbox。
+  - (c) 倾向：不新写接口，把**格式注册表本身当注入点**。`image/ffmpeg/`、sound 的 mp3 和 ffmpeg、`ThirdParty` 一起搬进一个桌面专用的库（带 Qt），由桌面在初始化时注册这些格式；核心里不再有 ffmpeg。iPad 将来注册自己的 VideoToolbox 格式。注册表（`TLevelWriter::define` 等）已经是插件机制，D10 说的"注入的编解码服务"就是它。
+  - (c) 要配的一处：引擎（`ntengine.cpp`）调的 `Tiio::defineStd()` 不再含这些格式，桌面的宿主（tcomposer、tconverter）在建引擎之后自己注册，`EngineUse` 的表里写明。
+- **Q13-C "用 QuickTime 后端"偏好**：删界面以后，偏好文件里的这个键照旧读、忽略，写出时照旧写（倾向，文件格式不变），还是不再写。
+- **Q13-D 核心消息的文字**：13c 以后核心里剩下的消息不多（toonzlib 4 个文件、stdfx 着色器 4 处、tcomposer）。
+  - 倾向：出口收 UTF-8 的 `std::string`，原来 `QObject::tr()` 的地方按第 7 步的 `TTranslatableText` 做（界面翻译）。
+  - 或者先一律传英文原文，翻译放到第 17 步。
+- **Q13-E 先后**：倾向 13a → 13b → 13c → 13d → 13e → 13f。13a、13b 小，可以先做；13d 牵动 image、sound、toonzlib 三个库的链接关系，最大。第 13 步整体做完再作一个里程碑，还是 13a 到 13c 先作一个。
+
+**不在本步**：Windows 的 avi（`tiio_avi.cpp`，VFW，不起进程）不动；image 库里其余带 Qt 的格式（tzl 的 `QByteArray`、`QString` 17 处，sprite、psd）和 `Preferences` 是第 14 步。
 
 ## 10. 需要所有者决定的问题
 
