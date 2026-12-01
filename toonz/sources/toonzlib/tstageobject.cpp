@@ -1514,7 +1514,7 @@ void TStageObject::updateKeyframes(LazyData &ld) const {
     m_skeletonDeformation->vertexDeformations(vdt, vdEnd);
 
     for (; vdt != vdEnd; ++vdt) {
-      const std::pair<const QString *, SkVD *> &vd = *vdt;
+      const std::pair<const std::wstring *, SkVD *> &vd = *vdt;
 
       for (int p = 0; p < SkVD::PARAMS_COUNT; ++p)
         params.push_back(vd.second->m_params[p].getPointer());
@@ -1576,10 +1576,11 @@ void TStageObject::updateKeyframes(LazyData &ld) const {
     }
 
     // Finally, check the skeleton deformation keyframes
-    const std::map<QString, SkVD::Keyframe> &vdfs =
+    const std::map<std::wstring, SkVD::Keyframe, PlasticNameLess> &vdfs =
         stageKf.m_skeletonKeyframe.m_vertexKeyframes;
 
-    std::map<QString, SkVD::Keyframe>::const_iterator vdft, vdfEnd(vdfs.end());
+    std::map<std::wstring, SkVD::Keyframe, PlasticNameLess>::const_iterator vdft,
+        vdfEnd(vdfs.end());
     for (vdft = vdfs.begin(); easeOk && vdft != vdfEnd; ++vdft) {
       for (int p = 0; p < SkVD::PARAMS_COUNT; ++p) {
         const TDoubleKeyframe &kf = vdft->second.m_keyframes[p];

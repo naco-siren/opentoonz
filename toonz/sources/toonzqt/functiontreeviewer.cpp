@@ -67,18 +67,22 @@ public:
 class SkVDChannelGroup final : public FunctionTreeModel::ChannelGroup {
 public:
   StageObjectChannelGroup *m_stageObjectGroup;  //!< Parent stage object group
-  const QString *m_vxName;                      //!< The associated vertex name
+  const std::wstring *m_vxName;  //!< The associated vertex name (its address
+                                 //!< is the item's identity)
 
 public:
-  SkVDChannelGroup(const QString *vxName, StageObjectChannelGroup *stageGroup)
-      : ChannelGroup(*vxName)
+  SkVDChannelGroup(const std::wstring *vxName,
+                   StageObjectChannelGroup *stageGroup)
+      : ChannelGroup(QString::fromStdWString(*vxName))
       , m_stageObjectGroup(stageGroup)
       , m_vxName(vxName) {}
 
   QString getShortName() const override {
     return m_stageObjectGroup->getShortName();
   }
-  QString getLongName() const override { return *m_vxName; }
+  QString getLongName() const override {
+    return QString::fromStdWString(*m_vxName);
+  }
 
   void *getInternalPointer() const override { return (void *)m_vxName; }
 
@@ -506,7 +510,7 @@ QVariant SkVDChannelGroup::data(int role) const {
 
             if (vIdx >= 0 &&
                 sd->skeleton(vxSel->skeletonId())->vertex(vIdx).name() ==
-                    getLongName())
+                    *m_vxName)
               return view->getViewer()->getCurrentTextColor();
           }
     return view->getTextColor();
@@ -1002,11 +1006,11 @@ void FunctionTreeModel::refreshPlasticDeformations() {
         sd->vertexDeformations(vdt, vdEnd);
 
         for (; vdt != vdEnd; ++vdt) {
-          const QString *str = (*vdt).first;
+          const std::wstring *str = (*vdt).first;
 
-          QList<TreeModel::Item *>::iterator it =
-              std::lower_bound(plasticItems.begin(), plasticItems.end(), *str,
-                               SkVDChannelGroup::compareStr);
+          QList<TreeModel::Item *>::iterator it = std::lower_bound(
+              plasticItems.begin(), plasticItems.end(),
+              QString::fromStdWString(*str), SkVDChannelGroup::compareStr);
 
           plasticItems.insert(it, new SkVDChannelGroup(str, stageItem));
         }
@@ -1040,7 +1044,8 @@ void FunctionTreeModel::refreshPlasticDeformations() {
         if (!vxGroup) continue;
 
         SkVD *skvd =
-            sd->vertexDeformation(vxGroup->ChannelGroup::getShortName());
+            sd->vertexDeformation(
+                vxGroup->ChannelGroup::getShortName().toStdWString());
 
         for (int k = 0; k < SkVD::PARAMS_COUNT; ++k) {
           // Add channel in the vertex deformation

@@ -18,7 +18,7 @@
 #include <boost/config.hpp>
 
 // Qt includes
-#include <QString>
+#include <string>
 
 #if (defined TNZEXT_EXPORTS && !defined INCLUDE_HPP)
 #define REMOVE_INCLUDE_HPP
@@ -54,6 +54,56 @@ class PlasticSkeletonDeformation;
 //==========================================================================
 
 //************************************************************************************
+//    PlasticNameLess
+//************************************************************************************
+
+//! The order of Plastic vertex names: by UTF-16 code units, as QString
+//! ordered them when they were QStrings (before step 12b of
+//! doc/nexttoonz_core_noqt.md). The order decides the order in which a
+//! deformation's vertex deformations are saved; with wchar_t holding UTF-32
+//! (macOS, Linux), code points beyond the BMP would otherwise sort after
+//! U+E000 to U+FFFF instead of before them.
+struct PlasticNameLess {
+  bool operator()(const std::wstring &a, const std::wstring &b) const {
+    Units x(a), y(b);
+    for (;;) {
+      unsigned u, v;
+      bool hasU = x.next(u), hasV = y.next(v);
+      if (!hasU) return hasV;
+      if (!hasV) return false;
+      if (u != v) return u < v;
+    }
+  }
+
+private:
+  // the UTF-16 code units of a string, one at a time
+  struct Units {
+    const std::wstring &m_s;
+    size_t m_i = 0;
+    unsigned m_buf[2];
+    int m_n = 0, m_k = 0;
+    explicit Units(const std::wstring &s) : m_s(s) {}
+    bool next(unsigned &unit) {
+      if (m_k == m_n) {
+        if (m_i == m_s.size()) return false;
+        unsigned cp = unsigned(m_s[m_i++]);
+        if (sizeof(wchar_t) == 2 || cp < 0x10000u)
+          m_buf[0] = cp, m_n = 1;
+        else {
+          cp -= 0x10000u;
+          m_buf[0] = 0xD800u + (cp >> 10);
+          m_buf[1] = 0xDC00u + (cp & 0x3ffu);
+          m_n      = 2;
+        }
+        m_k = 0;
+      }
+      unit = m_buf[m_k++];
+      return true;
+    }
+  };
+};
+
+//************************************************************************************
 //    PlasticSkeletonVertex  declaration
 //************************************************************************************
 
@@ -65,7 +115,7 @@ struct DVAPI PlasticSkeletonVertex final : public tcg::Vertex<TPointD>,
 private:
   friend class PlasticSkeleton;
 
-  QString m_name;  //!< Vertex name
+  std::wstring m_name;  //!< Vertex name
   int m_number;    //!< Vertex \a number - assigned persistently upon addition
   //!< in a skeleton
   int m_parent;  //!< Index of the parent vertex in the skeleton
@@ -89,7 +139,7 @@ public:
   operator PlasticHandle() const;
   operator TPointD() const { return P(); }
 
-  const QString &name() const { return m_name; }
+  const std::wstring &name() const { return m_name; }
   int number() const { return m_number; }  // Should be removed
 
   int parent() const { return m_parent; }
@@ -143,7 +193,7 @@ public:
   void clear();
   void squeeze();
 
-  bool setVertexName(int v, const QString &name);
+  bool setVertexName(int v, const std::wstring &name);
 
   void saveData(TOStream &os) override;
   void loadData(TIStream &is) override;

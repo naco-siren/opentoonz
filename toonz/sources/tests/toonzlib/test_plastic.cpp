@@ -1,10 +1,11 @@
-// tnzext's Plastic skeletons, their deformations and the mesh builder, as
-// they are before step 12 of doc/nexttoonz_core_noqt.md (step 12a: tests
-// only). Step 12b changes the type of the vertex names (QString today),
-// 12c moves tnzext's OpenGL out, 12d the mesh builder's tessellation: these
-// tests pin what must not change: the names the skeleton gives and keeps,
-// the bytes a deformation is saved as (the order of its names included),
-// and the mesh built from a raster.
+// tnzext's Plastic skeletons, their deformations and the mesh builder
+// (step 12 of doc/nexttoonz_core_noqt.md). Written in step 12a against the
+// code as it was; step 12b made the vertex names std::wstring (they were
+// QString) and with it fixed known issue 28 for them (decision of
+// 2026-11-30): a name that is not ASCII is read back as it was saved. What
+// must not change: the names the skeleton gives and keeps, the bytes a
+// deformation is saved as (the order of its names included: QString's,
+// UTF-16 code units), and the mesh built from a raster.
 
 #include "toonzlib_test_env.h"
 
@@ -22,8 +23,6 @@
 #include "tstream.h"
 #include "tsystem.h"
 
-#include <QString>
-
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -35,10 +34,9 @@ using nexttoonz_test::makeScratchDir;
 
 namespace {
 
-// the names as UTF-8: the one place to change when step 12b changes their
-// type
-std::string utf8(const QString &s) { return s.toStdString(); }
-QString name(const std::string &s) { return QString::fromStdString(s); }
+// the names (std::wstring since step 12b) to and from UTF-8
+std::string utf8(const std::wstring &s) { return ::to_string(s); }
+std::wstring name(const std::string &s) { return ::to_wstring(s); }
 
 std::string readFile(const TFilePath &fp) {
   std::ifstream in(::to_string(fp.getWideString()), std::ios::binary);
@@ -132,9 +130,8 @@ TEST(PlasticNames, ADeformationIsSavedInTheOrderOfItsNames) {
   // name comes (the vertex deformations, saved first)
   for (size_t i = 1; i < at.size(); ++i) EXPECT_LT(at[i - 1], at[i]) << i;
 
-  // Read back: the names that are not ASCII come back wrong (known issue
-  // 28: TIStream >> QString sign-extends every byte from 0x80 up, so the
-  // two bytes of "\xC3\x84" become U+FFC3 and U+FF84). Pinned as it is.
+  // Read back (known issue 28, fixed for these names in step 12b): the
+  // names come back as they were saved, and so does the file.
   PlasticSkeletonDeformationP back(new PlasticSkeletonDeformation);
   {
     TIStream is(a);
@@ -145,10 +142,13 @@ TEST(PlasticNames, ADeformationIsSavedInTheOrderOfItsNames) {
     is.matchEndTag();
   }
   EXPECT_NE(back->vertexDeformation(name("arm")), nullptr);
-  EXPECT_EQ(back->vertexDeformation(name("\xC3\x84rm")), nullptr);
-  QString garbled;
-  garbled.append(QChar(ushort(0xFFC3))).append(QChar(ushort(0xFF84))).append("rm");
-  EXPECT_NE(back->vertexDeformation(garbled), nullptr);
+  EXPECT_NE(back->vertexDeformation(name("\xC3\x84rm")), nullptr);
+  EXPECT_NE(back->vertexDeformation(name("\xF0\x9D\x92\xB3")), nullptr);
+  {
+    TOStream os(b);
+    os.child("deformation") << *back;
+  }
+  EXPECT_EQ(readFile(b), saved);
   sd->detach(1);
 }
 
@@ -174,9 +174,9 @@ void saveDeformation(PlasticSkeletonDeformation &sd, const TFilePath &fp) {
 
 // The names are read in three places (a skeleton's vertices, a
 // deformation's vertex deformations, the pre-release format), all through
-// TIStream >> QString: a name read wrong is read wrong the same way
-// everywhere, so the skeleton and its deformation still pair up by name.
-// Step 12b must keep them on one decoding (decision of 2026-11-30).
+// TIStream >> std::wstring since step 12b (TIStream >> QString before, which
+// read them wrong, but alike): the skeleton and its deformation pair up by
+// name after a reading (decision of 2026-11-30).
 TEST(PlasticNames, NamesReadBackStillPairTheSkeletonWithItsDeformation) {
   PlasticSkeletonP sk = chain(2);
   ASSERT_TRUE(sk->setVertexName(1, name("\xC3\x84rm")));          // Ärm
@@ -192,6 +192,8 @@ TEST(PlasticNames, NamesReadBackStillPairTheSkeletonWithItsDeformation) {
   PlasticSkeletonP skBack = back->skeleton(1);
   ASSERT_TRUE(skBack);
   EXPECT_EQ(back->vertexDeformationsCount(), skBack->verticesCount());
+  EXPECT_EQ(skBack->vertex(1).name(), name("\xC3\x84rm"));
+  EXPECT_EQ(skBack->vertex(2).name(), name("\xF0\x9D\x92\xB3"));
   for (int v = 0; v < skBack->verticesCount(); ++v) {
     SCOPED_TRACE(v);
     EXPECT_NE(back->vertexDeformation(skBack->vertex(v).name()), nullptr);
@@ -200,31 +202,33 @@ TEST(PlasticNames, NamesReadBackStillPairTheSkeletonWithItsDeformation) {
   }
 }
 
-// A file read wrong and saved back holds the UTF-8 of the wrong characters
-// (U+FFC3 is EF BF 83). Today each reading turns every byte of it into a
-// character again, so the name grows at each round: "\xC3\x84rm" is 4
-// characters after one, 8 after two. After step 12b such a file reads as
-// what it holds, and stays so (decision of 2026-11-30).
-TEST(PlasticNames, ANameReadWrongGrowsAtEachRoundTrip) {
+// A file that a version before step 12b read wrong and saved back holds
+// the UTF-8 of the wrong characters (U+FFC3 is EF BF 83). Each reading
+// used to make the name longer ("\xC3\x84rm" was 4 characters after one
+// round, 8 after two); since step 12b such a file reads as what it holds,
+// and stays so (decision of 2026-11-30): no worse than it was.
+TEST(PlasticNames, ANameReadWrongBeforeStaysAsItIs) {
+  const std::wstring wrong = {wchar_t(0xFFC3), wchar_t(0xFF84), L'r', L'm'};
   PlasticSkeletonP sk = chain(1);
-  ASSERT_TRUE(sk->setVertexName(1, name("\xC3\x84rm")));
+  ASSERT_TRUE(sk->setVertexName(1, wrong));
   PlasticSkeletonDeformationP sd(new PlasticSkeletonDeformation);
   sd->attach(1, sk.getPointer());
   TFilePath dir = makeScratchDir("plastic_rounds");
   saveDeformation(*sd, dir + "0.xml");
   sd->detach(1);
+  // the file as the old version left it
+  EXPECT_NE(readFile(dir + "0.xml").find("\xEF\xBF\x83\xEF\xBE\x84rm"),
+            std::string::npos);
 
   PlasticSkeletonDeformationP once = loadDeformation(dir + "0.xml");
   ASSERT_TRUE(once);
-  EXPECT_EQ(once->skeleton(1)->vertex(1).name().size(), 4);
+  EXPECT_EQ(once->skeleton(1)->vertex(1).name(), wrong);
   saveDeformation(*once, dir + "1.xml");
-  // the file now holds EF BF 83 EF BE 84 "rm"
-  EXPECT_NE(readFile(dir + "1.xml").find("\xEF\xBF\x83\xEF\xBE\x84rm"),
-            std::string::npos);
+  EXPECT_EQ(readFile(dir + "1.xml"), readFile(dir + "0.xml"));
 
   PlasticSkeletonDeformationP twice = loadDeformation(dir + "1.xml");
   ASSERT_TRUE(twice);
-  EXPECT_EQ(twice->skeleton(1)->vertex(1).name().size(), 8);
+  EXPECT_EQ(twice->skeleton(1)->vertex(1).name(), wrong);
 }
 
 // With ASCII names, read back and saved again: the same bytes.

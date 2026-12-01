@@ -199,14 +199,14 @@ public:
   Imp &operator=(const Imp &other);
 
   PlasticSkeleton &skeleton(int skelId) const;
-  SkVD &vertexDeformation(const QString &name) const;
+  SkVD &vertexDeformation(const std::wstring &name) const;
 
   void attach(int skeletonId, PlasticSkeleton *skeleton);
   void detach(int skeletonId);
 
-  void attachVertex(const QString &name, int skelId, int v);
-  void detachVertex(const QString &name, int skelId, int v);
-  void rebindVertex(const QString &name, int skelId, const QString &newName);
+  void attachVertex(const std::wstring &name, int skelId, int v);
+  void detachVertex(const std::wstring &name, int skelId, int v);
+  void rebindVertex(const std::wstring &name, int skelId, const std::wstring &newName);
 
   void touchParams(SkVD &vd);
 
@@ -317,7 +317,7 @@ PlasticSkeleton &PlasticSkeletonDeformation::Imp::skeleton(int skelId) const {
 //------------------------------------------------------------------
 
 SkVD &PlasticSkeletonDeformation::Imp::vertexDeformation(
-    const QString &name) const {
+    const std::wstring &name) const {
   SkVDSet::const_iterator vdt(m_vds.find(name));
   assert(vdt != m_vds.end());
 
@@ -362,7 +362,7 @@ void PlasticSkeletonDeformation::Imp::detach(int skeletonId) {
 
 //------------------------------------------------------------------
 
-void PlasticSkeletonDeformation::Imp::attachVertex(const QString &name,
+void PlasticSkeletonDeformation::Imp::attachVertex(const std::wstring &name,
                                                    int skelId, int v) {
   struct locals {
     static int newHookNumber(Imp *imp) {
@@ -393,7 +393,7 @@ void PlasticSkeletonDeformation::Imp::attachVertex(const QString &name,
 
 //------------------------------------------------------------------
 
-void PlasticSkeletonDeformation::Imp::detachVertex(const QString &name,
+void PlasticSkeletonDeformation::Imp::detachVertex(const std::wstring &name,
                                                    int skelId, int v) {
   SkVDSet::iterator vdt = m_vds.find(name);
   assert(vdt != m_vds.end());
@@ -415,9 +415,9 @@ void PlasticSkeletonDeformation::Imp::detachVertex(const QString &name,
 
 //------------------------------------------------------------------
 
-void PlasticSkeletonDeformation::Imp::rebindVertex(const QString &name,
+void PlasticSkeletonDeformation::Imp::rebindVertex(const std::wstring &name,
                                                    int skelId,
-                                                   const QString &newName) {
+                                                   const std::wstring &newName) {
   if (name == newName) return;
 
   SkVDSet::iterator oldVdt = m_vds.find(name);
@@ -676,7 +676,7 @@ int PlasticSkeletonDeformation::vertexDeformationsCount() const {
 //------------------------------------------------------------------
 
 SkVD *PlasticSkeletonDeformation::vertexDeformation(
-    const QString &vxName) const {
+    const std::wstring &vxName) const {
   SkVDSet::const_iterator vdt = m_imp->m_vds.find(vxName);
   return (vdt == m_imp->m_vds.end()) ? (SkVD *)0 : &vdt->m_vd;
 }
@@ -684,7 +684,7 @@ SkVD *PlasticSkeletonDeformation::vertexDeformation(
 //------------------------------------------------------------------
 
 SkVD *PlasticSkeletonDeformation::vertexDeformation(int skelId, int v) const {
-  const QString &name = skeleton(skelId)->vertex(v).name();
+  const std::wstring &name = skeleton(skelId)->vertex(v).name();
   return vertexDeformation(name);
 }
 
@@ -702,7 +702,7 @@ void PlasticSkeletonDeformation::vertexDeformations(vd_iterator &begin,
 
 //------------------------------------------------------------------
 
-void PlasticSkeletonDeformation::vdSkeletonVertices(const QString &vertexName,
+void PlasticSkeletonDeformation::vdSkeletonVertices(const std::wstring &vertexName,
                                                     vx_iterator &begin,
                                                     vx_iterator &end) const {
   auto const f = [](const std::map<int, int>::value_type &val) {
@@ -722,7 +722,7 @@ void PlasticSkeletonDeformation::vdSkeletonVertices(const QString &vertexName,
 
 //------------------------------------------------------------------
 
-int PlasticSkeletonDeformation::hookNumber(const QString &name) const {
+int PlasticSkeletonDeformation::hookNumber(const std::wstring &name) const {
   SkVDSet::const_iterator nt(m_imp->m_vds.find(name));
   return (nt == m_imp->m_vds.end()) ? -1 : nt->m_hookNumber;
 }
@@ -730,17 +730,17 @@ int PlasticSkeletonDeformation::hookNumber(const QString &name) const {
 //------------------------------------------------------------------
 
 int PlasticSkeletonDeformation::hookNumber(int skelId, int v) const {
-  const QString &name = skeleton(skelId)->vertex(v).name();
+  const std::wstring &name = skeleton(skelId)->vertex(v).name();
   return hookNumber(name);
 }
 
 //------------------------------------------------------------------
 
-QString PlasticSkeletonDeformation::vertexName(int hookNumber) const {
+std::wstring PlasticSkeletonDeformation::vertexName(int hookNumber) const {
   const SkVDByHookNumber &vds = m_imp->m_vds.get<int>();
 
   SkVDByHookNumber::const_iterator ht(vds.find(hookNumber));
-  return (ht == vds.end()) ? QString() : ht->m_name;
+  return (ht == vds.end()) ? std::wstring() : ht->m_name;
 }
 
 //------------------------------------------------------------------
@@ -787,10 +787,10 @@ bool PlasticSkeletonDeformation::setKeyframe(const SkDKey &keyframe) {
     keyWasSet = true;
   }
 
-  const std::map<QString, SkVD::Keyframe> &vdKeys = keyframe.m_vertexKeyframes;
+  const std::map<std::wstring, SkVD::Keyframe, PlasticNameLess> &vdKeys = keyframe.m_vertexKeyframes;
 
   // Iterate the keyframe's vertex deformations
-  std::map<QString, SkVD::Keyframe>::const_iterator kt, kEnd(vdKeys.end());
+  std::map<std::wstring, SkVD::Keyframe, PlasticNameLess>::const_iterator kt, kEnd(vdKeys.end());
   for (kt = vdKeys.begin(); kt != vdKeys.end(); ++kt) {
     // Search for a corresponding vertex deformation among stored ones
     SkVDSet::iterator vdt = m_imp->m_vds.find(kt->first);
@@ -818,10 +818,10 @@ bool PlasticSkeletonDeformation::setKeyframe(const SkDKey &keyframe,
     keyWasSet = true;
   }
 
-  const std::map<QString, SkVD::Keyframe> &vdKeys = keyframe.m_vertexKeyframes;
+  const std::map<std::wstring, SkVD::Keyframe, PlasticNameLess> &vdKeys = keyframe.m_vertexKeyframes;
 
   // Iterate the keyframe's vertex deformations
-  std::map<QString, SkVD::Keyframe>::const_iterator kt, kEnd(vdKeys.end());
+  std::map<std::wstring, SkVD::Keyframe, PlasticNameLess>::const_iterator kt, kEnd(vdKeys.end());
   for (kt = vdKeys.begin(); kt != vdKeys.end(); ++kt) {
     // Search for a corresponding vertex deformation among stored ones
     SkVDSet::iterator vdt = m_imp->m_vds.find(kt->first);
@@ -973,7 +973,7 @@ void PlasticSkeletonDeformation::deleteVertex(PlasticSkeleton *skel, int v) {
 //------------------------------------------------------------------
 
 void PlasticSkeletonDeformation::vertexNameChange(PlasticSkeleton *skel, int v,
-                                                  const QString &newName) {
+                                                  const std::wstring &newName) {
   int skelId = skeletonId(skel);
   assert(skelId >= 0);
 
