@@ -203,6 +203,14 @@ ToonzExt::OverallDesigner::~OverallDesigner() {}
 
 //-----------------------------------------------------------------------------
 
+// Designer's own is 1 since step 12c of doc/nexttoonz_core_noqt.md (tnzext
+// does not draw through OpenGL); the designer that draws reads it here.
+double ToonzExt::OverallDesigner::getPixelSize2() const {
+  return tglGetPixelSize2();
+}
+
+//-----------------------------------------------------------------------------
+
 void ToonzExt::OverallDesigner::draw(ToonzExt::SmoothDeformation *sd) {
 #ifdef _DEBUG
   glPushMatrix();
@@ -360,12 +368,75 @@ void ToonzExt::OverallDesigner::setPosition() {
 
 //-----------------------------------------------------------------------------
 
+namespace {
+// the selector's colours and sizes (they were in Selector.cpp, which drew
+// itself until step 12c of doc/nexttoonz_core_noqt.md)
+const GLfloat s_normalColor[]      = {250.0 / 255.0, 127 / 255.0, 240 / 255.0};
+const GLfloat s_highlightedColor[] = {150.0 / 255.0, 255.0 / 255.0,
+                                      140.0 / 255.0};
+const double s_radius      = 5.0;
+const double s_square_size = 5;
+}  // namespace
+
+// Called by Selector::draw() once it has worked out its height and the
+// pixel size: draws the selector (what Selector::draw() drew), then, when it
+// is selected, the part of the stroke it covers.
 void ToonzExt::OverallDesigner::draw(ToonzExt::Selector *selector) {
   if (!selector) return;
 
   const TStroke *ref = selector->getStroke();
 
   if (!ref) return;
+
+  {
+    const double pixel_size = selector->pixelSize(),
+                 height     = selector->height();
+    TPointD v = selector->getUp();
+
+    TThickPoint pnt = ref->getThickPoint(selector->getW());
+
+    TPointD p(pnt.x, pnt.y), up = p + v * height, down = p - v * height;
+
+    glColor3fv(s_normalColor);
+    glBegin(GL_LINES);
+    tglVertex(down);
+    tglVertex(up);
+    glEnd();
+
+    if (selector->positionSelected())
+      glColor3fv(s_highlightedColor);
+    else
+      glColor3fv(s_normalColor);
+
+    double radius = s_radius * pixel_size;
+
+    if (selector->positionSelected()) tglDrawDisk(up + v * radius, radius);
+
+    tglDrawCircle(up + v * radius, radius);
+
+    if (selector->lengthSelected())
+      glColor3fv(s_highlightedColor);
+    else
+      glColor3fv(s_normalColor);
+
+    {
+      // the square's center
+      TPointD down = -selector->getUp(), center = pnt + down * (height);
+      const double length = s_square_size * 0.5 * pixel_size;
+
+      TPointD offset(length, length), bottom_left = center - offset,
+                                      top_right = center + offset;
+
+      TRectD rectangle(bottom_left, top_right);
+
+      if (selector->lengthSelected()) tglFillRect(rectangle);
+
+      tglDrawRect(rectangle);
+    }
+  }
+
+  // the stroke's part the selector covers, when it is selected
+  if (!selector->isSelected()) return;
 
   double length_at_w         = ref->getLength(selector->getW()),
          emi_selector_length = selector->getLength() * 0.5,

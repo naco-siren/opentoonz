@@ -981,6 +981,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 - 新建调色板的页名是英文的 "colors"，要由壳注入数据翻译服务（第 7 步）。
 - 没有回收站，没有 LZO（tlv 的帧读不了，LZO 服务要由第 13 步接上链接库的实现）。
 - 只测过模拟器（x86_64）；真机（arm64）只编译链接过。
+- 新建网格（Plastic 的网格化，`buildMesh`）在 iPad 上不可用：它用 GLU 的细分器，第 12c 步起在 `tnzglview` 里（决定 Q12-C 的 (b)）。需要时按 (a) 把 SGI 细分器的源码放进 thirdparty（GLU 和 Mesa 用的是同一份，预期网格逐位相同，`MeshBuilder.BuildsTheSameMesh` 钉住了结果）。打开、渲染已有网格的场景不受影响。
 
 **未验证事项。**
 - **CI 没有跑过第 8 步。** workflow 只改了文件，分支没有推送。推送后第一件事是看 macOS-noqt 作业：
@@ -1944,6 +1945,56 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 **Q12-E 的前提**：桌面 macOS 上 SuperLU 4.1 从 `thirdparty/superlu` 的源码构建（`superlu41`，静态库），BLAS 来自 Accelerate（`libtnzext.dylib` 链接 `Accelerate.framework`）。iPad 模拟器上也用 Accelerate，所以 12f 加一条对照：同一个求解在 macOS 和 iPad 模拟器上逐位相同。Linux 上用的是 OpenBLAS（或系统的 cblas），与 macOS 不必相同。
 
 **结果**：macOS 上 toonzlib 和线程测试全过（新的 9 条在内）；Linux 虚拟机的清洁剂构建（`0e7823c4c`，前 7 条）里只有一向失败的字体场景，网格化的哈希与 macOS 相同（Mesa 的 GLU 与 Apple 的细分出同样的网格），8 线程的 Plastic 求解在 ASan、UBSan 下也过；后加的 2 条见下一次提交的说明。
+
+### 8.48 第 12b 步：Plastic 骨骼名换成 `std::wstring`，第 28 条对它顺带修好（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q12-A，第 28 条的那条）。
+
+**改了什么**：
+- `PlasticSkeletonVertex` 的名字、`setVertexName`，`PlasticSkeletonDeformation` 里按名字的索引、`SkDKey` 的关键帧表、`vd_iterator` 给出的名字指针、`vertexDeformation(名字)`、`vdSkeletonVertices`、`hookNumber`、`vertexName`、`rebindVertex`，都从 `QString` 换成 `std::wstring`。tnzext 的这两个头不再包含 `<QString>`。
+- **比较器 `PlasticNameLess`**（`include/ext/plasticskeleton.h`）：按 UTF-16 码元比较，与 `QString` 的 `operator<` 相同。按名字的索引和关键帧表用它，所以形变存档里顶点形变的先后不变。macOS、Linux 的 `wchar_t` 是 UTF-32，按码点排的话，BMP 以外的字符会排到 U+E000 到 U+FFFF 后面；12a 的测试含这种名字，钉住了今天的顺序。
+- **默认名**："Root"、"Vertex " 加编号；编号补到至少三个字符、前面补下划线，与 `QString::number(n).rightJustified(3, '_')` 相同，不截断。
+- **读**：骨骼顶点、顶点形变、预发布格式三处都经 `TIStream >> std::wstring`，按 UTF-8 解码，同一种解码，配对不会一边对一边错。写本来就是 UTF-8（`operator<<(std::wstring)` 与 `operator<<(QString)` 都转给 `operator<<(std::string)`），存档的字节不变。
+- **调用方**：
+  - toonzlib 的 `tstageobject.cpp` 用新类型；`txsheetexpr.cpp` 把表达式里 UTF-8 的顶点名用 `::to_wstring` 解码，原来是 `QString::fromStdString`，结果相同。
+  - 界面一侧在边界上转换：`toonzqt/functiontreeviewer.cpp` 的通道组保存名字的地址（它是树项的身份），显示时 `QString::fromStdWString`；`tnztools/plastictool.cpp` 本来就从 `std::wstring` 的属性取名字，现在整条路径都是 `std::wstring`，只在画字时转换。
+
+**测试**（`tests/toonzlib/test_plastic.cpp`，12a 的 8 条改成修后的行为）：
+- 非 ASCII 和 BMP 以外的名字读回与存的一样，再存逐字节相同；
+- 读回后骨骼与形变按名字配对；
+- 旧版本读坏再存回的文件（存着 U+FFC3 U+FF84 "rm" 的 UTF-8），读出的就是那串乱码，再存、再读都不变；
+- 顺序、默认名、重名、网格化照旧。
+
+**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧逐字节相同；tcleanup 的 A/B 与上一步（`2274b2fb4`）相比，重新存过的场景（`plastic_basic` 在内）全部相同，只差第 68 条的顺序；无 Qt 262 条、iPad 模拟器 173 条全过。Linux 虚拟机的清洁剂构建（`9e5f685a8`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`，Plastic 的 9 条在 ASan、UBSan 下全过；canvas_gl 35 条、无 Qt 262 条全过。
+
+### 8.49 第 12c 步：tnzext 的 OpenGL 移进 `tnzglview`（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q12-B；网格化照 Q12-C 留在桌面）。照第 8c 步的做法：源文件和头的位置不动，换的是构建它们的库；头里的导出宏跟着换。
+
+**移进 `tnzglview` 的**：
+- `meshutils_gl.cpp`：网格的 GL 画法（`tglDrawEdges`、`tglDrawFaces`、`tglDrawSO`、`tglDrawRigidity`、`tglDraw`），由原来的 `meshutils.cpp` 用 `git mv` 改名而来。不画的 `transform()` 留在 tnzext 的新 `meshutils.cpp` 里，头里分别用 `DVAPI` 和 `DVAPI_GLVIEW`（照 `drawutil.h`）。
+- `meshtexturizer.cpp`、`ttexturesstorage.cpp`：GL 纹理的管理者，整个文件移；界面一侧照样用 `QReadWriteLock`、`QCache`（决定）。
+- `OverallDesigner.cpp`：笔画形变工具在 viewer 里画的东西，整个文件移。
+- `meshbuilder.cpp`：网格化。它不画，但用 GLU 的细分器；要让 tnzext 不再引用任何 GL（决定 Q12-B 的验收），又按 Q12-C 留在桌面，放进 `tnzglview` 正合适。iPad 上不可用，写进了 iPad 的待办。
+- 这四个头的导出宏改成 `TNZGLVIEW_EXPORTS`。`tnzglview` 私有地链接 tnzext；tnzext 不再链接 `tnzglview`。
+
+**改了形状的两处**（行为不变）：
+- **`Selector`（笔画形变的选择柄）**：原来自己用 GL 画，画的时候顺便算出 `getSelection()` 判断鼠标要用的 `height_`、`pixel_size_`。现在 `Selector::draw(designer)` 只算这两个量，然后交给 `designer->draw(this)`；GL 的画法连同颜色常量搬进 `OverallDesigner::draw(Selector *)`，先画选择柄，选中时再画它覆盖的那段笔画（原来就只在选中时画）。`Selector` 加了几个只读的取值函数。唯一的使用者是 pinch 工具，传的总是 `OverallDesigner`。
+- **`Designer::getPixelSize2()`**：改成虚函数，基类返回 1（tnzext 不再读 GL 矩阵），`OverallDesigner` 照旧用 `tglGetPixelSize2()`。实例化的设计器只有 `OverallDesigner`。
+
+**留在 tnzext 里的死代码**：`ExtUtil.cpp` 里两处 `tglGetPixelSize2()` 在 `#if 0` 里；`plasticdeformer.cpp` 的 GL 调试画线在从不定义的 `GL_DEBUG` 里。不包含 `tgl.h` 也编得过。
+
+**证明 tnzext 不再引用 GL 和 Qt**（照第 8c 步）：
+- `otool -L libtnzext.dylib` 只有 Accelerate、tnzcore、tnzbase 和 C/C++ 运行库：没有 OpenGL.framework、Qt、`tnzglview`。
+- `nm -u` 里没有 `_gl*`、`_glu*`、`_glut*`、`tgl*` 和 Qt 的符号。
+- tnzext 的 CMake 不再链接 Qt、GL、GLUT（Windows 上也不再链接 `glu32.lib`，它随网格化到了 `tnzglview`，那里本来就链接）。
+
+**人工验收**（应用里，GL 的画法改不了自动测试）：pinch 工具的选择柄（竖线、圆、方块，选中时的高亮）和选中时那段笔画的高亮；Plastic 工具的网格、骨骼、纹理显示；网格化命令。
+
+**结果**：
+- **macOS**：全量 ctest 里除了 canvas GL 测试程序都过了；tcomposer 的 A/B 634 帧逐字节相同（`plastic_basic` 在内，Plastic 的渲染默认走 CPU 画布，不受影响）；无 Qt 262 条、iPad 模拟器 173 条全过。
+- **canvas GL 测试程序**：第一次没能运行，因为它把 `tnzglview` 放到自己旁边，却没有放 tnzext，而 `tnzglview` 现在要加载 tnzext。它的 `nexttoonz_stage_runtime` 加上 tnzext 后 35 条全过。别的测试程序本来就放了 tnzext。
+- **Linux 虚拟机**：VM_12C
 
 ## 9. 引擎 API 的第一版
 

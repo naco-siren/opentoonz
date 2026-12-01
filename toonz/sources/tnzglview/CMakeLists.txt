@@ -18,6 +18,10 @@ set(HEADERS
     ../include/tvectorgl.h
     ../include/tglcanvasbridge.h
     ../colorfx/colorfx_gl.h
+    ../include/ext/meshtexturizer.h
+    ../include/ext/ttexturesstorage.h
+    ../include/ext/OverallDesigner.h
+    ../include/ext/meshbuilder.h
 )
 
 set(SOURCES
@@ -32,6 +36,12 @@ set(SOURCES
     ../common/tvrender/tglentries_gl.cpp
     ../common/tvectorimage/drawutil_gl.cpp
     ../colorfx/colorfx_gl.cpp
+    # tnzext's OpenGL and the mesh builder (GLU), step 12c
+    ../tnzext/meshutils_gl.cpp
+    ../tnzext/meshtexturizer.cpp
+    ../tnzext/ttexturesstorage.cpp
+    ../tnzext/OverallDesigner.cpp
+    ../tnzext/meshbuilder.cpp
 )
 
 add_library(tnzglview SHARED ${HEADERS} ${SOURCES})
@@ -60,6 +70,7 @@ target_link_libraries(tnzglview
     PRIVATE
         tnzcore
         colorfx
+        tnzext
         tnzcanvas
         tnzglcanvas
         Qt5::Core Qt5::Gui Qt5::OpenGL

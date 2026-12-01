@@ -7,7 +7,6 @@
 #include <tstroke.h>
 #include <tmathutil.h>
 #include <tcurveutil.h>
-#include <tgl.h>
 #include <set>
 #include <iterator>
 // please do not move, it is necessary to be the last

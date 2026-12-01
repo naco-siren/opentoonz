@@ -27,6 +27,9 @@ target_link_libraries(nexttoonz_thread_tests
         toonzlib
         image
         tnzext
+        # the mesh builder (test_plastic_threads.cpp), in tnzglview since
+        # step 12c
+        tnzglview
         Qt5::Core
         GTest::gtest
 )
