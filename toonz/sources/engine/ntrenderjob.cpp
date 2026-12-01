@@ -572,6 +572,11 @@ void RenderJob::Imp::finish() {
 RenderJob *Scene::newRenderJob(const char *outputPath,
                                Status *status) noexcept {
   if (status) *status = Status();
+  if (m_imp->m_fileOnly) {
+    report(status, Code::invalidArgument,
+           "a scene opened as a file only is not rendered");
+    return nullptr;
+  }
   try {
     ToonzScene *scene = m_imp->m_scene.get();
     TFilePath out;

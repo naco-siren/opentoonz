@@ -31,6 +31,8 @@ struct OutputInfo {
   int maxTileSizeIndex = 0;  // 0 none, 1 large, 2 medium, 3 small
   // where it writes (UTF-8, decoded: absolute, the scene's name in it);
   // +outputs/<scene>.tif when the settings give none. Owned by the scene.
+  // "" for a scene opened as a file only (SceneOpen::fileOnly): the
+  // project's folders that decode it are not known.
   const char *path = nullptr;
 };
 
@@ -47,7 +49,8 @@ public:
   // The strings are owned by the scene, UTF-8, never null.
   const char *name() const noexcept;         // the file's name, no extension
   const char *path() const noexcept;         // as opened
-  const char *projectName() const noexcept;  // the project it belongs to
+  // the project it belongs to; "" when opened as a file only
+  const char *projectName() const noexcept;
 
   int frameCount() const noexcept;
   CameraInfo camera() const noexcept;
@@ -56,13 +59,15 @@ public:
   // A job that renders this scene to files (step 11c): to outputPath
   // (UTF-8; $scenename, +outputs and the like are decoded) or, when it is
   // null, where the output settings say (output().path). The caller deletes
-  // it, before the scene. Null, and *status says why, on failure.
+  // it, before the scene. Null, and *status says why, on failure
+  // (invalidArgument for a scene opened as a file only).
   RenderJob *newRenderJob(const char *outputPath, Status *status) noexcept;
 
   struct Imp;
 
 private:
   friend class Engine;
+  friend class ConvertJob;
   Imp *m_imp;
 
   explicit Scene(Imp *imp) noexcept;

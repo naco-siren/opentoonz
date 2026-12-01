@@ -1704,6 +1704,45 @@ tnzcore 里三处线程相关的小地方换成标准库，线程行为不变。
 
 **结果**：macOS 上命令行测试连跑 6 次全过；Linux 虚拟机的清洁剂构建里 `cli_tconverter` 和 `cli_tcomposer` 连跑 3 次全过。
 
+### 8.41 第 11.1b 步：引擎的轻用途、只读场景文件、`nt::ConvertJob`（2026-11-30）
+
+按第 10 节 2026-11-27 的两条决定（Q11.1-A 到 D，Q11.1-A 的细化）。tconverter 还没改（11.1c），它的输出不变。
+
+**接口**（`include/engine/`，只加不改；`openScene()` 多一个有默认值的参数）：
+- `EngineConfig::use`：`EngineUse::render`（默认，与以前相同）或 `EngineUse::levels`。
+- `Engine::openScene(path, status, SceneOpen how = inProject)`：`SceneOpen::fileOnly` 只读场景文件本身（`ToonzScene::loadTnzFile()`，tconverter 的 `-s`），不找工程，不设任何全局的东西。这样打开的 `Scene` 只给设置：`projectName()` 和 `output().path` 是空串，`newRenderJob()` 返回 `invalidArgument`。读到一半出错照 tconverter 的做法：日志里一条警告，场景照样返回；文件不在是 `badInput`。轻用途的引擎只能这样打开（`inProject` 返回 `invalidArgument`）。
+- `Engine::newConvertJob(source, target, status)` 和新头 `ntconvertjob.h` 的 `nt::ConvertJob`：与 `RenderJob` 同一种风格。创建时读源关卡的帧列表，失败时返回 `badInput`；目标是 pli、3gp 返回 `invalidArgument`，消息是 tconverter 的原话。之后可以设 `setRange`、`setWidth`、`setScene`（取输出设置里该格式的属性和重采样质量），`setFrameCallback`（每帧一次，在调用线程上，报告帧号、帧名、成没成）。`run()` 同步、只跑一次、不用线程池、不要求主线程。
+
+**轻用途做的事**（`Engine::createForLevels`）就是 tconverter 的 `main()`，顺序不变：
+- TEnv 的四步，加上可选的系统路径；`Tiio::defineStd()`、`hasMainLoop(false)`、`initImageIo()`，再调 `installGraphics` 钩子（`loadPlugins` 不调）。
+- 不建应用对象，不调 `TThread::init()`，不注册特效，不读工程。
+- 比 tconverter 多两样：`initColorFx()`（只是样式注册表；第 11.1a 步测出 tconverter 读不了的 id 103 是 colorfx 的笔画样式，不是 toonzlib 的，toonzlib 的样式随库加载自己注册），以及样式读文件用的库目录（与 tcomposer 相同的五个 `setRootDir`）。
+- 渲染用途的 `create()` 只是把系统路径和库目录两段抽成函数，行为不变。
+
+**`nt::ConvertJob` 与 tconverter 的出入**：四条转换路径逐行照搬，连同几处怪处：
+- 范围起点在最后一帧之后时，取从第一帧起到终点的帧；
+- tlv 帧尺寸不一致时停下，消息照旧，状态是 `badInput`；
+- 读不出的矢量帧不进第二轮，而第二轮仍按位置配帧号。
+
+只有两处不同：
+- 全彩转 tlv 的新调色板用 `TPaletteP` 管。tconverter 用 `std::unique_ptr` 管，同时它又在图像和写出器的引用计数里，于是被提前删掉。这是第 60 条的后一半，见已知问题。
+- 对矢量关卡给 `-w` 时不问图像尺寸（第 61 条，原来是空指针）。
+
+tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写出器照常析构。
+
+**查实的旧问题**（已知问题）：
+- **第 62 条**：tconverter 把矢量转栅格，每帧都是 1×1 的空图，帧读出来不带调色板，`TVectorImage::getBBox()` 因此为空。第 11.1a 步 A/B 里矢量的各组都是 1×1，逐字节相同没有验到内容。主会话定在 11.1c 修（第 10 节 2026-11-30 的决定）；本步照现状钉住。
+- **第 63 条**：没有应用对象时 ffmpeg 的目录也找不到，stderr 有两行 Qt 的警告。
+- **第 11.1a 步的漏项**：`cli_tconverter` 加进了 ctest，但清洁剂 CI 作业只构建一份目标清单，里面没有 tconverter。已补进 `workflow_sanitizers.yml` 和 `tools/vm/env.sh`（`30a9edc36`，单独一个提交）。
+
+**测试**：
+- `tests/engine/test_scenefile.cpp`（4 条）和 `test_convertjob.cpp`（9 条）两个测试程序都编：渲染用途的引擎转换起来与轻用途相同。
+- 新的测试程序 `nexttoonz_engine_levels_tests` 用同一个 `engine_test_main.cpp`，定义 `NEXTTOONZ_ENGINE_LEVELS` 后建轻用途的引擎，另加 `test_levels_engine.cpp`（不建应用对象、不按工程打开场景）。它进了 CI 的两处目标清单。
+- `tests/core/test_engine_headers.cpp` 多包含新头。
+- tlv 的转换要等 11.1c 的 lzo 修法（测试程序没有应用对象），本步的测试不碰 tlv。
+
+**结果**：macOS 上全量 ctest 669 条全过；tcomposer 的 A/B（35 个场景 × 1、8 线程，634 帧）与第 11 步末端逐字节相同（渲染用途的 `create()` 只是重排了代码）；无 Qt 构建 262 条、iPad 模拟器 173 条全过（新头不带 Qt）。Linux 虚拟机的清洁剂构建与 11.1c 一起跑（8.42 节）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -2018,6 +2057,8 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 **决定（2026-11-27，所有者委托主会话拍板）：第 11.1 步按 9.2 节的倾向做，拆成 11.1a、11.1b、11.1c。** Q11.1-A：`EngineConfig` 加"只读写关卡"的轻用途，不建应用对象、不注册特效，与 tconverter 今天的设置相同，注明 iPad 可以复用。Q11.1-B：`openScene()` 加只读场景文件（不找工程）的选项。Q11.1-C：`nt::ConvertJob`，与 `RenderJob` 同一种风格。Q11.1-D：先写命令行的 characterization 测试，再加新旧两个 tconverter 的字节级 A/B 工具（容器里带时间戳的格式只比像素）。11.1a（只加测试和工具）可以在第 11 步里程碑定之前先做，11.1b 起等里程碑。
 
 **决定（2026-11-27，所有者委托主会话拍板）：Q11.1-A 的细化，取 (a)。** 轻用途不建应用对象，但经 `TEnv` 给出程序所在的目录，让 tlv 的转换在 macOS、Windows 上从"坏"变成"能用"（第 60 条的前一半），这是行为的变化，进发布说明；toonzlib 的样式也注册（只是注册表项，不需要应用对象），`vec_styles` 这类关卡能读。第 60 条在 11.1c 标"已修复"时附上 tlv 转换的 A/B 对照：Linux 上原本就好的输出作参照，macOS 上修后应与之逐字节相同。第 61 条（`-w` 对 pli 必崩）若在 11.1c 里一行能修就顺手修，否则留条目。11.1b 起等第 11 步的里程碑。
+
+**决定（2026-11-30，所有者委托主会话拍板）：tconverter 的矢量转换（已知问题第 62 条）在 11.1c 修，取 (a)。** 每帧设成关卡的调色板（一行），矢量转栅格从"坏"（上游 2020 年起每帧 1×1 的空图）变成"能用"，进发布说明，与第 60 条同性质。验收：A/B 中 pli 各组的预期变化逐组列出；修后 macOS 与 Linux 的输出逐字节相同；测试检查尺寸和非空，并至少一组与 tcomposer 渲同一关卡同一帧的结果对照，确认画出的就是渲染器画的东西。同时：轻用途注册 colorfx 的样式（`initColorFx()`）照 11.1b 的做法；macOS 上找 ffmpeg 靠应用对象一事记为第 63 条，不动。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 

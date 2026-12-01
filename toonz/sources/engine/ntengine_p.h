@@ -15,10 +15,16 @@ class ToonzScene;
 
 namespace nt {
 
+struct Engine::Imp {
+  EngineConfig m_config;
+  std::string m_stuffDir;
+};
+
 struct Scene::Imp {
   std::unique_ptr<ToonzScene> m_scene;
   const EngineConfig *m_config = nullptr;  // the engine's
   std::string m_name, m_path, m_projectName, m_outputPath;
+  bool m_fileOnly = false;  // SceneOpen::fileOnly: no project, no render
   ~Imp();
 };
 

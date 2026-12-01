@@ -3,6 +3,11 @@
 // application object itself (decision Q11-D), so main() makes none. Each
 // process gets scratch copies of stuff/ and of the reference project,
 // removed when it ends.
+//
+// Built twice: nexttoonz_engine_tests with an engine for rendering, and,
+// with NEXTTOONZ_ENGINE_LEVELS, nexttoonz_engine_levels_tests with one for
+// levels only (EngineUse::levels, step 11.1b), which makes no application
+// object either.
 
 #include "engine_test_env.h"
 
@@ -60,8 +65,12 @@ int main(int argc, char **argv) {
   setenv("QT_QPA_PLATFORM", "offscreen", 0);
 #endif
 
-  g_scratch = fs::temp_directory_path() /
-              ("nexttoonz_engine_tests_" + std::to_string(getpid()));
+#ifdef NEXTTOONZ_ENGINE_LEVELS
+  const char *name = "nexttoonz_engine_levels_tests_";
+#else
+  const char *name = "nexttoonz_engine_tests_";
+#endif
+  g_scratch = fs::temp_directory_path() / (name + std::to_string(getpid()));
   fs::remove_all(g_scratch);
   copyTree(NEXTTOONZ_STUFF_DIR, g_scratch / "stuff");
   fs::create_directories(g_scratch / "stuff" / "projects");
@@ -73,6 +82,9 @@ int main(int argc, char **argv) {
   config.programPath = argv[0];
   config.systemPaths = systemPaths;
   config.log         = record;
+#ifdef NEXTTOONZ_ENGINE_LEVELS
+  config.use = nt::EngineUse::levels;
+#endif
   nt::Status status;
   g_engine = nt::Engine::create(config, &status);
   if (!g_engine) {

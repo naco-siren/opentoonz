@@ -5,7 +5,34 @@
 
 namespace nt {
 
+class ConvertJob;
 class Scene;
+
+// What the engine is set up for (decision Q11.1-A of 2026-11-27).
+enum class EngineUse : int {
+  // Everything tcomposer set up: the Qt application object (below), the
+  // image and sound formats, the fxs and shader fxs, the Preferences, the
+  // projects, the main thread dispatcher. Scenes in projects, renders.
+  render = 0,
+  // Reading and writing levels only, as tconverter (and later the light
+  // uses on the iPad): the image formats and every colour style (toonzlib's
+  // and colorfx's, with the library folder they read), the program's folder
+  // found without an application object; no Qt application object, no
+  // fxs, no dispatcher, no projects. Scenes open as files only
+  // (SceneOpen::fileOnly), for their output settings; no render.
+  levels = 1,
+};
+
+// How Engine::openScene() reads a scene (decision Q11.1-B).
+enum class SceneOpen : int {
+  // in its project, as tcomposer: the project's folders, the file path
+  // properties, the levels' premultiply options of old scenes
+  inProject = 0,
+  // the file alone, as tconverter's -s: no project is looked for, nothing
+  // global is set; for the scene's settings (camera, output, frames), not
+  // for rendering it
+  fileOnly = 1,
+};
 
 enum class LogLevel : int { info = 0, warning = 1, error = 2 };
 
@@ -36,6 +63,9 @@ struct EngineConfig {
   HookFunction loadPlugins = nullptr;
   HookFunction installGraphics = nullptr;
   void *hookContext = nullptr;
+
+  // What it is for; loadPlugins is not called for EngineUse::levels.
+  EngineUse use = EngineUse::render;
 };
 
 // The engine: the core's setup for one process (the stuff directory,
@@ -43,8 +73,8 @@ struct EngineConfig {
 // dispatcher). At most one at a time, and one per process: the core's
 // registries cannot be set up twice.
 //
-// In the build with Qt (until step 20), create() also makes the Qt
-// application object if there is none, a QApplication as tcomposer's, and
+// In the build with Qt (until step 20), create() for EngineUse::render
+// also makes the Qt application object if there is none, a QApplication as tcomposer's, and
 // reuses the one there is if it is a QGuiApplication (decision Q11-D: a
 // temporary desktop shim; the shader fxs need a GUI application object).
 // It installs the Qt main thread dispatcher (TThread::init()), so the
@@ -62,8 +92,23 @@ public:
   // Opens a scene (path in UTF-8); null, and *status says why, on failure:
   // badInput when the file is not there, is in no project, or cannot be
   // read. The caller deletes the scene, before the engine. status may be
-  // null.
-  Scene *openScene(const char *path, Status *status) noexcept;
+  // null. A levels engine opens files only (invalidArgument otherwise).
+  // With SceneOpen::fileOnly a file that reads only in part still gives a
+  // scene, with a warning in the log (as tconverter's -s); badInput when
+  // it does not exist or does not read at all.
+  Scene *openScene(const char *path, Status *status,
+                   SceneOpen how = SceneOpen::inProject) noexcept;
+
+  // A job that converts the level at source into target (paths in UTF-8;
+  // the target's extension says its format), as tconverter did (step
+  // 11.1b). It reads the source's frames list here: null, and *status says
+  // why, on failure (badInput: no such level, or it cannot be read;
+  // invalidArgument: a target format that cannot be written, pli and 3gp).
+  // The caller deletes it, before the engine.
+  ConvertJob *newConvertJob(const char *source, const char *target,
+                            Status *status) noexcept;
+
+  EngineUse use() const noexcept;
 
   // The stuff directory in use (UTF-8).
   const char *stuffDir() const noexcept;
@@ -73,6 +118,9 @@ private:
   Imp *m_imp;
 
   explicit Engine(Imp *imp) noexcept;
+  static Engine *createForLevels(const EngineConfig &config,
+                                 const char *program, Status *status);
+  Scene *openSceneFile(const char *path, Status *status) noexcept;
 };
 
 }  // namespace nt

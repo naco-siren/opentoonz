@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include "engine/ntconvertjob.h"
 #include "engine/ntengine.h"
 #include "engine/ntexport.h"
 #include "engine/ntpixelbuffer.h"
@@ -33,6 +34,11 @@ TEST(EngineHeaders, PlainValuesHaveTheirDefaults) {
   EXPECT_EQ(output.bpp, 32);
   EXPECT_EQ(output.path, nullptr);
 
+  nt::ConvertReport converted;
+  EXPECT_EQ(converted.frame, 0);
+  EXPECT_STREQ(converted.frameId, "");
+  EXPECT_FALSE(converted.done);
+
   nt::FrameReport report;
   EXPECT_EQ(report.column, -1);
   EXPECT_FALSE(report.done);
@@ -49,4 +55,8 @@ TEST(EngineHeaders, PlainValuesHaveTheirDefaults) {
   EXPECT_EQ(config.systemPaths, nullptr);
   EXPECT_EQ(config.log, nullptr);
   EXPECT_EQ(config.loadPlugins, nullptr);
+  EXPECT_EQ(config.use, nt::EngineUse::render);
+  static_assert(int(nt::EngineUse::levels) == 1 &&
+                    int(nt::SceneOpen::fileOnly) == 1,
+                "");
 }
