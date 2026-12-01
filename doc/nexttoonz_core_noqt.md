@@ -2080,6 +2080,62 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
   - 否则维持现状，把测量结果写进文档和第 48 条，结案。
 - **Q11.3-D 先后**：先做 11.3 的测量（倾向，小，一两天），还是先做第 12 步（tnzext 去 Qt，推进主线）、11.3 往后放。
 
+### 9.5 第 12 步（tnzext）的盘点与拆分（2026-11-30；拆分和 Q12 的决定见第 10 节）
+
+tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、网格、Plastic 骨骼与形变、`tlin`（SuperLU、BLAS 的封装）。
+
+**Qt**（4 个源文件、3 个头）：
+- **骨骼顶点的名字是 `QString`**：
+  - `plasticskeleton.h/.cpp`：`PlasticSkeletonVertex::m_name`、`name()`、`setVertexName()`。默认名 "Root"、"Vertex 001"，由 `QString::number(...).rightJustified(3, '_')` 拼出。
+  - `plasticskeletondeformation.h/.cpp`：按名字建索引的 `boost::multi_index`、`std::map<QString, Keyframe>`，以及 `vertexDeformation`、`hookNumber`、`vertexName`、`rebindVertex` 等接口。
+  - 名字经 `TOStream` 的 `QString` 适配（第 5 步）写进存档。`std::map<QString, …>` 的先后决定关键帧在文件里的顺序。
+  - 用到这些接口的有 toonzlib、tnztools（plastic 工具）、toonz、toonzqt、stdfx。
+- **`ttexturesstorage.cpp`**：一个 500 MB 的 `QCache<QString, …>`，键是 "<显示列表空间>_<纹理 id>"。它管的是 OpenGL 纹理。
+- **`meshtexturizer.cpp`**：可重入的 `QReadWriteLock`。它管的也是 OpenGL 纹理（`glGenTextures` 等，24 处）。
+
+**桌面 OpenGL**（Q1：移到 `tnzglview`）：
+- `OverallDesigner.cpp`（42 处 GL 调用）、`Selector.cpp`（12 处）：笔画形变工具在 viewer 里画的东西。
+- `meshutils.cpp`（64 处）：网格的 GL 画法（`tglDraw` 一族）。
+- `meshtexturizer.cpp`、`ttexturesstorage.cpp`：GL 纹理。
+- `plasticdeformer.cpp`（11 处）：调试用的画线。
+- `Designer.cpp`、`ExtUtil.cpp`：只包含 `tgl.h`，没有调用。
+- 渲染不靠这些：Plastic 形变特效（`toonzlib/plasticdeformerfx.cpp`）默认走 CPU 画布（画布迁移第 7 步），GL 纹理只在 `NEXTTOONZ_VECTOR_RASTERIZER=gl` 的退路和 viewer 里用。
+
+**GLU**：
+- `meshbuilder.cpp`（"网格化"，从栅格生成网格）用 `tcg::gluTriangulate`，即 GLU 的多边形细分器。它不画东西，但要链接 GLU，iPad 上没有 GLU。
+- 用到它的是应用的网格化命令（`toonz/meshifypopup.cpp`）和夹具生成器，渲染不用。
+
+**SuperLU 与 BLAS**：
+- `tlin` 经 SuperLU 4.1（`thirdparty/superlu`，非 Windows 上从源码构建）解 Plastic 的形变方程。BLAS 在 macOS 上用 Accelerate，Linux 上用 OpenBLAS。
+- 第 43 条：几个渲染线程同时求解时，SuperLU 内部有数据竞争（TSan，第 9b 步），可能是共用的工作区。
+- 进无 Qt 构建和 iPad 模拟器，要为 iOS 构建 SuperLU（BLAS 用 iOS 的 Accelerate）。
+
+**提议的拆分**：
+- **12a（只加测试）**，照现状钉住：
+  - 骨骼和形变的名字（默认名、改名、重名、`hookNumber`/`vertexName`、`rebindVertex`）；
+  - 骨骼和形变存档的字节（含非 ASCII、BMP 以外的名字，钉住 `std::map<QString>` 的先后）；
+  - 网格化的结果（`meshbuilder` 对固定的栅格生成的网格，顶点、面、坐标的哈希）；
+  - Plastic 求解的多线程结果与单线程逐位相同，加进线程测试，ThreadSanitizer 下看第 43 条。
+- **12b**：名字换成标准库的字符串（Q12-A），界面一侧用适配函数；存档逐字节不变。
+- **12c**：GL 的部分移到 `tnzglview`（Q12-B），去掉无用的 `tgl.h`。
+- **12d**：网格化的细分器（Q12-C）。
+- **12e**：第 43 条（Q12-D）。
+- **12f**：tnzext 进无 Qt 构建和 iPad 模拟器（Q12-E）。
+- 验收照迁移表：`plastic_basic` 的 golden；Plastic 场景读写的 round-trip；加上 12a 的测试不变。
+
+**提议请主会话定的问题**：
+- **Q12-A 名字的类型**：
+  - 倾向 `std::wstring`，与 `TFilePath`、关卡名等核心里的名字一致；`std::map` 用按 UTF-16 码元比较的比较器，让 BMP 以外的字符的先后与 `QString` 相同，存档的顺序就逐字节不变。
+  - 另一种是 UTF-8 的 `std::string`（与引擎 API 一致），比较器同样要照 UTF-16。
+- **Q12-B GL 部分怎么移**：倾向按文件整个移进 `tnzglview`，头文件留在 `include/ext/`（照第 8c 步的做法），`meshtexturizer` 和 `ttexturesstorage` 是 GL 纹理的管理者，在界面一侧照样用 `QCache`、`QReadWriteLock`，不必改成标准库；`OverallDesigner`、`Selector` 拆出画的部分。另一种是把锁和缓存也换成标准库再移。
+- **Q12-C 网格化的细分器**：
+  - (a) 把 SGI 的细分器源码（GLU 里的那份，Mesa 也是它）放进 thirdparty，算法相同，预期网格逐位相同，两个平台对照；
+  - (b) 网格化留在桌面，`meshbuilder.cpp` 暂不进无 Qt 构建（iPad 的第一个目标是打开场景、渲染，不新建网格），到第三阶段再定；
+  - (c) 换别的三角化（网格会变）。
+  - 倾向 (b)，需要时再做 (a)。
+- **Q12-D 第 43 条**：倾向先在 12a 的测试里复现、看清，再用一把锁把 SuperLU 的分解串起来（Plastic 求解的并行度降一点，量一下）；如果查清是 SuperLU 的某个全局工作区，改成每线程一份更好，但那是改第三方代码。
+- **Q12-E iPad 上的 SuperLU 和 BLAS**：倾向在无 Qt 的构建脚本里从 `thirdparty/superlu` 为 iOS 模拟器构建 SuperLU，BLAS 用 Accelerate；12f 的验收加 Plastic 求解的单测在 iPad 模拟器里通过。
+
 ---
 
 ## 10. 需要所有者决定的问题
