@@ -152,6 +152,81 @@ TEST(PlasticNames, ADeformationIsSavedInTheOrderOfItsNames) {
   sd->detach(1);
 }
 
+namespace {
+
+PlasticSkeletonDeformationP loadDeformation(const TFilePath &fp) {
+  PlasticSkeletonDeformationP sd(new PlasticSkeletonDeformation);
+  TIStream is(fp);
+  is.setVersion(VersionNumber(71, 0));  // as a scene file of today
+  std::string tag;
+  if (!is.matchTag(tag)) return PlasticSkeletonDeformationP();
+  is >> *sd;
+  is.matchEndTag();
+  return sd;
+}
+
+void saveDeformation(PlasticSkeletonDeformation &sd, const TFilePath &fp) {
+  TOStream os(fp);
+  os.child("deformation") << sd;
+}
+
+}  // namespace
+
+// The names are read in three places (a skeleton's vertices, a
+// deformation's vertex deformations, the pre-release format), all through
+// TIStream >> QString: a name read wrong is read wrong the same way
+// everywhere, so the skeleton and its deformation still pair up by name.
+// Step 12b must keep them on one decoding (decision of 2026-11-30).
+TEST(PlasticNames, NamesReadBackStillPairTheSkeletonWithItsDeformation) {
+  PlasticSkeletonP sk = chain(2);
+  ASSERT_TRUE(sk->setVertexName(1, name("\xC3\x84rm")));          // Ärm
+  ASSERT_TRUE(sk->setVertexName(2, name("\xF0\x9D\x92\xB3")));  // U+1D4B3
+  PlasticSkeletonDeformationP sd(new PlasticSkeletonDeformation);
+  sd->attach(1, sk.getPointer());
+  TFilePath fp = makeScratchDir("plastic_pairing") + "a.xml";
+  saveDeformation(*sd, fp);
+  sd->detach(1);
+
+  PlasticSkeletonDeformationP back = loadDeformation(fp);
+  ASSERT_TRUE(back);
+  PlasticSkeletonP skBack = back->skeleton(1);
+  ASSERT_TRUE(skBack);
+  EXPECT_EQ(back->vertexDeformationsCount(), skBack->verticesCount());
+  for (int v = 0; v < skBack->verticesCount(); ++v) {
+    SCOPED_TRACE(v);
+    EXPECT_NE(back->vertexDeformation(skBack->vertex(v).name()), nullptr);
+    EXPECT_EQ(back->vertexDeformation(1, v),
+              back->vertexDeformation(skBack->vertex(v).name()));
+  }
+}
+
+// A file read wrong and saved back holds the UTF-8 of the wrong characters
+// (U+FFC3 is EF BF 83). Today each reading turns every byte of it into a
+// character again, so the name grows at each round: "\xC3\x84rm" is 4
+// characters after one, 8 after two. After step 12b such a file reads as
+// what it holds, and stays so (decision of 2026-11-30).
+TEST(PlasticNames, ANameReadWrongGrowsAtEachRoundTrip) {
+  PlasticSkeletonP sk = chain(1);
+  ASSERT_TRUE(sk->setVertexName(1, name("\xC3\x84rm")));
+  PlasticSkeletonDeformationP sd(new PlasticSkeletonDeformation);
+  sd->attach(1, sk.getPointer());
+  TFilePath dir = makeScratchDir("plastic_rounds");
+  saveDeformation(*sd, dir + "0.xml");
+  sd->detach(1);
+
+  PlasticSkeletonDeformationP once = loadDeformation(dir + "0.xml");
+  ASSERT_TRUE(once);
+  EXPECT_EQ(once->skeleton(1)->vertex(1).name().size(), 4);
+  saveDeformation(*once, dir + "1.xml");
+  // the file now holds EF BF 83 EF BE 84 "rm"
+  EXPECT_NE(readFile(dir + "1.xml").find("\xEF\xBF\x83\xEF\xBE\x84rm"),
+            std::string::npos);
+
+  PlasticSkeletonDeformationP twice = loadDeformation(dir + "1.xml");
+  ASSERT_TRUE(twice);
+  EXPECT_EQ(twice->skeleton(1)->vertex(1).name().size(), 8);
+}
+
 // With ASCII names, read back and saved again: the same bytes.
 TEST(PlasticNames, AnAsciiDeformationRoundTrips) {
   PlasticSkeletonP sk = chain(3);
