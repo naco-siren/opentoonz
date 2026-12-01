@@ -1821,7 +1821,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - 同一构建跑两次：134 个文件里 129 个逐字节相同，5 个只差指针序。
 
 **试跑查到的**：
-- 35 个场景里 21 个读不了（"can't read"，退出码 253）：场景里有特效，而 tcleanup 不链接特效库，读场景时遇到不认识的特效就抛出异常。11.2c 让 tcleanup 链接引擎以后，特效库随之加载，这些场景能读了，会在 A/B 里列为预期的变化（与 tconverter 的 `-s` 那一条同理）。
+- 35 个场景里 20 个读不了（"can't read"，退出码 253）：场景里有特效，而 tcleanup 不链接特效库，读场景时遇到不认识的特效就抛出异常。11.2c 让 tcleanup 链接引擎以后，特效库随之加载，这些场景能读了，会在 A/B 里列为预期的变化（与 tconverter 的 `-s` 那一条同理）。
 - 第 34 条原来写的路径不对：TEnv 找的是相对当前目录的 `OpenToonz.app/Contents/Resources/SystemVar.ini`，与第 64 条同一个原因。已改正那一条。
 
 **途中修的两处（都是一行，输出不变）**：
@@ -1837,6 +1837,80 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **macOS**：`cli_tcleanup` 13 条全过，命令行三套全过，`ExecutorTest` 11 条全过；无 Qt 262 条、iPad 模拟器 173 条全过（模拟器里也编了看门狗，不取栈）。
 - **Linux 虚拟机的清洁剂构建**（`2efd2d69b`）：643 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条、无 Qt 262 条全过。
 - **Linux 上的 A/B**：改前的 tcleanup（`dca0cc554`）在 `.cln` 用例上被 UBSan 停下（第 69 条），所以 11.2c 用 `2efd2d69b` 的那次（`linux_a3`）作 Linux 上的"改前"，它与 `dca0cc554` 那次其余各组逐字节相同。macOS 的"改前"是 `mac_a`。
+
+### 8.44 第 11.2b 步：引擎的 scenes 用途、`noResources`、`Scene::save`、`nt::CleanupJob`（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q11.2-A 到 C）。tcleanup 还没改（11.2c），它的输出不变。
+
+**接口**（`include/engine/`，只加不改）：
+- **`EngineUse::scenes`**：tcleanup 今天的设置，顺序照旧。
+  - 做：TEnv 的四步、有应用对象时设组织和程序名、`hasMainLoop(false)`、系统路径、stuff 目录（没有就返回 `environment`，消息是 tcleanup 的 `fatalError` 那句）、工程根、库目录、缓存目录、`initImageIo()` 后 `Tiio::defineStd()`、`installGraphics` 钩子。
+  - 不做：建应用对象、派发器、特效、声音、colorfx 的样式（tcleanup 都没有）。
+  - `ntengine.h` 的头注释里用一张表列出三种用途各自做和不做的设置（决定的要求）。
+  - 渲染只有 render 用途能做（scenes 用途 `newRenderJob()` 返回 `invalidArgument`）；转换三种都能做，清理 render 和 scenes 能做。
+- **`SceneOpen::noResources`**：在工程里，用 `ToonzScene::loadNoResources()`，不读关卡，照 tcleanup：
+  - 不先查文件在不在，读不了就是 `badInput`，消息 "can't read <路径>"；
+  - 不做 PNG 预乘的修正，不设摄像机单位。
+  - 日志里照常有 "project: <名字>" 那行，外壳从那里打印 tcleanup 的 "project:" 行。
+- **`Scene::save(path)`**：`ToonzScene::save()`，留 `.bak`，做场景图标；只读文件打开的场景不能存。
+- **`nt::CleanupJob`**（`ntcleanupjob.h`）：
+  - 两种来源：`Scene::newCleanupJob()`（场景里要清理的关卡），`Engine::newCleanupJob(cln)`（设置文件旁边的 tif，运行时载进该工程的一个新场景）。
+  - 选项：`setOnlyVisible`、`setOverwriteAll`、`setOverwriteNoPaint`。
+  - 报告逐条按 tcleanup 打印的顺序发出（关卡开始、每帧、跳过、缺帧、提示、错误、关卡写完），关卡写完时带写出的文件清单（关卡、调色板、nopaint 的两份；决定的要求）。
+  - `run()` 同步，不用线程池。`-overwriteNoPaint` 放弃时（第 67 条）返回 ok 并且 `stopped()` 为真，外壳照旧退出 0、不存场景。
+
+**照搬的范围**：tcleanup 的 `searchLevelsToCleanup`、读写 `.cln` 的全局设置（改成任务自己的成员）、`cleanupLevel`、`addCleanupDefaultPalette`、目标路径和 nopaint 的处理、设置文件模式载入 tif，逐行照搬。第 66 条（路径末尾的空格）和第 67 条保留，11.2c 修第 66 条。设置文件模式也设工程的文件名属性和当前场景，与 tcleanup 相同。
+
+**测试**：
+- `tests/engine/test_cleanupjob.cpp`（6 条），在 render 和 scenes 两个测试程序里各跑一遍，每条在参考工程的新副本上：
+  - 清理 `raster_png_basic`：报告的顺序、写出的文件、`Scene::save` 后的场景和 `.bak`、图标；
+  - 第二次跳过，`setOverwriteAll` 重做的结果逐字节相同；
+  - 第 67 条；没有要清理的关卡；
+  - 设置文件模式；
+  - 错误：设置文件不在工程里是 "Couldn't find the project"；设置文件旁边没有 tif 时照 tcleanup 载进一个不存在的序列、报缺帧、ok（用旧的 tcleanup 核对过）；只读文件打开的场景；`noResources` 打开不存在的场景。
+- 新的测试程序 `nexttoonz_engine_scenes_tests`（同一个 main，定义 `NEXTTOONZ_ENGINE_SCENES`）：`test_scenes_engine.cpp`（不建应用对象、能按工程打开但不渲染、带特效的场景能读），加上 scenes 用途下的只读场景文件、转换、清理。scenes 用途没有 colorfx 的样式，`vec_styles.pli` 转换时读不了（"Unknown color style id; id = 103"），测试照此写明。
+- levels 程序加一条：不清理。新的测试程序进了 CI 的两处目标清单。
+
+**结果**：macOS 上全量 ctest 705 条全过（另有一条禁用的看门狗自检）；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同（`openScene` 和 `create()` 改过，渲染路径不变）；无 Qt 262 条、iPad 模拟器 173 条全过。Linux 虚拟机（`9cc35842c`）：除了一向失败的字体场景，三条失败，都是已知的泄漏：
+- 设置文件模式的清理两个程序各一条，读 tif 时碰上第 65 条，在 `tests/lsan.supp` 里加了抑制；
+- scenes 程序的 `ReadsEveryStyle` 碰上新的第 71 条（pli 读到不认识的样式时漏），清洁剂构建里跳过那一部分（`eff8c2ec8`）。
+- 无 Qt 262 条全过。
+
+### 8.45 第 11.2c 步：tcleanup 成为外壳，第 34、64、66 条（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q11.2-D、E）。
+
+**tcleanup**（`tcleanupper/tcleanupper.cpp`，864 行变成 300 行左右）：
+- 外壳里留着：`QApplication`、`-tmsg`、`tcleanup.log`、命令行、农场；
+- 其余经引擎：scenes 用途的引擎（`installGraphics` 钩子装 `TGLView::install()`）、`openScene(..., noResources)` 或 `newCleanupJob(cln)`、`CleanupJob::run()`、`Scene::save()`。
+- 清理的每条报告由外壳按以前的样子打印到标准输出、写进 `tcleanup.log`、经 `DVGui::info` 发给应用。"project:" 那行取自引擎打开场景时日志里的 "project: <名字>"。
+- 链接 `nexttoonzengine`、toonzlib（`TUserLogAppend`）、tfarm、tnzbase、tnzcore、tnzglview 和 Qt。
+
+**修法**：
+- **第 34、64 条**：macOS 上 TEnv 找 `SystemVar.ini` 时，相对当前目录的路径不在，就读程序所在包的 `Contents/MacOS/../Resources/SystemVar.ini`（`common/tapptools/tenv.cpp`）。只在以前找不到的地方改变行为：应用在 TEnv 之前就把当前目录设成包所在的目录，相对路径总在。
+- **`fatalError`**：打印原因后 `exit(1)`，不再 `abort()`。
+- **空指针**：场景或设置文件不在工程里时，打印 "Couldn't find the project"，返回 -2（254）。原来那行代码在打印前先解引用了空的工程。
+- **第 66 条**：`nt::CleanupJob` 里默认清理调色板的路径去掉了末尾的空格。
+
+**测试**：`cli_tcleanup` 改成修后的行为，14 条：
+- 没有 "is not found!" 那行；
+- 不在工程里的场景和设置文件退出 254；
+- `SystemVar.ini` 指向不存在的 stuff 时，打印 `Directory "…" not found or not readable` 退出 1（两个平台同一个办法）；
+- macOS 上从没有 `SystemVar.ini` 的目录运行不再中止（读到包里的那份）。
+
+引擎的清理测试改成默认清理调色板找得到。
+
+**A/B**（`ab_tcleanup.py`，macOS 改前 `mac_a`，Linux 改前 `linux_a3`）：
+- **改前就能清理的 20 组**（15 个场景、第二次运行、各选项、`scenes` 里的设置文件）：写出的关卡、调色板、nopaint 的两份、存下的场景、场景图标，macOS 上全部逐字节相同（场景文件有 4 个只差第 68 条的指针序）。打印的行只少了 "CleanupDefaultPalette file: … is not found!" 那一行（第 66 条）。
+- **第 66 条在参考工程上没有改变任何文件**：默认清理调色板的样式编号在清理调色板里都已经有了，什么都没加。决定里预期的"调色板多出默认样式"，只在默认调色板有清理调色板没有的样式时才出现。人工验收里用应用的清理房间对照。
+- **以前读不了、现在能清理的 17 个场景**：带特效的场景。引擎链接特效库，特效随库加载就注册了。用了着色器特效的 3 个（`fx_sweep_gpu_a`、`fx_sweep_gpuin_a`、`shader_fx`）仍然 "can't read"：着色器特效只有 render 用途才注册。
+- **`scans` 里的设置文件**：以前崩溃（-11），现在 "Couldn't find the project"（254）。
+- **Linux**（虚拟机的清洁剂构建，`linux_a3` 对 `840299ce3`）：与 macOS 完全一样。以前写出的 109 个文件逐字节相同；不同的只有同样那 8 个 `case.txt`（少了 "is not found!" 一行，`scans` 的设置文件从崩溃变成 254）；同样那 17 个场景现在能清理。
+
+**结果**：
+- **macOS**（`840299ce3`，应用重新链接过）：全量 ctest 705 条全过；tcomposer 的 A/B 634 帧与第 11 步末端逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过。
+- **Linux 虚拟机的清洁剂构建**：674 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条、无 Qt 262 条全过。
+- **人工验收**：`local/snapshots/2026-11-30_840299ce3_step11.2-end/{OpenToonz.app, ACCEPTANCE.md}`。tcleanup 从家目录运行、读装好的 stuff，已在本机试过；与应用清理房间的对照留给所有者。
 
 ## 9. 引擎 API 的第一版
 

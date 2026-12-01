@@ -20,6 +20,9 @@ Phase 2（核心去 Qt，`doc/nexttoonz_core_noqt.md`）的第 1 到 11 步已�
 - **tconverter 读写 tlv 在 macOS 和 Windows 上能用了**（第 11.1c 步，已知问题第 60 条）。以前凡是从 tlv 转出或转成 tlv，每一帧都"conversion failed!"，退出码却是 0，写出的是空的 tlv；写 tlv 结束时还偶尔崩溃。tconverter 在这两个平台上不建 Qt 应用对象，找不到程序旁边压缩 tlv 用的辅助程序；转成 tlv 时新调色板又被提前释放。现在都修了，macOS 上转出的文件与 Linux 上（那里一直是好的）逐字节相同。
 - **tconverter 把矢量关卡（pli）转成图片，每帧都是 1×1 的空图**（第 11.1c 步，已知问题第 62 条）。OpenToonz 1.5（2020 年）起就是这样：逐帧读出的矢量图不带调色板，算包围框时把笔画都跳过了。现在画出的是整个关卡的范围，与渲染器画的同一帧一致（只差边缘的抗锯齿）。**这一条改变 tconverter 的输出**（以前的输出是空的）。
 - **tconverter 给矢量关卡加 `-w` 时崩溃**（第 11.1c 步，已知问题第 61 条）。现在按宽度缩放。
+- **tcleanup 在 macOS 上单独运行时中止**（第 11.2c 步，已知问题第 34、64 条）。tcleanup（tconverter 也一样）在 macOS 上只在当前目录下找 `OpenToonz.app/Contents/Resources/SystemVar.ini`，从别处运行就找不到 stuff 目录，tcleanup 随即 `abort()`（每次留一份崩溃报告），tconverter 读不了要用库里文件的样式。现在找不到时读程序所在应用包里的那份，从任何目录运行都能用；应用本身不受影响。确实没有 stuff 目录时，tcleanup 打印原因、以退出码 1 退出，不再中止。
+- **tcleanup 遇到不在工程里的场景或清理设置文件时崩溃**（第 11.2c 步）。现在打印 "Couldn't find the project"，以退出码 254 退出（这一行代码里本来就有，只是先解引用了空指针）。
+- **tcleanup 找不到默认清理调色板**（第 11.2c 步，已知问题第 66 条）。路径末尾多一个空格，每次都打印 "… is not found!"，也就不像应用的清理房间那样把默认清理调色板里的样式加进清理出的关卡的调色板。现在找得到了，与应用一致。默认调色板的样式在清理调色板里都已经有时（参考工程就是这样），结果不变。
 - **存单张图片时的一处数据竞争**（第 9 步，已知问题第 36 条）。几个线程同时存帧时，读伽马标志的那张表没有上锁。现在上锁了，结果不变。
 
 ## 行为的变化
@@ -31,3 +34,4 @@ Phase 2（核心去 Qt，`doc/nexttoonz_core_noqt.md`）的第 1 到 11 步已�
 - **tcomposer 读场景出错时的那条消息改到标准错误上**（第 11c 步）。场景文件读不进来（解析时抛出异常）时，tcomposer 打印异常的消息；以前在标准输出上，现在与"Couldn't find the project"一样在标准错误上。退出码不变（254）。tcomposer 的其他输出、文件、退出码都不变（`tests/cli/test_tcomposer_cli.py`）。
 - **tcomposer 经引擎 API 渲染**（第 11c 步）。tcomposer 的命令行、渲染农场的参数、`tcomposer.log`、打印的行和退出码都照旧（上面两条以外），内部改成调用新的引擎库 `libnexttoonzengine`（应用包里多了这个文件）。引擎 API 还能把每帧渲成内存里的像素（带哈希）、在渲染中途取消；取消不算错误，没算的帧单独计数。这些是给以后的 `nexttoonz` 命令行和 iPad 用的，桌面应用的界面不受影响。
 - **tconverter 经引擎 API 转换**（第 11.1c 步）。命令行、提问、打印的行和退出码都照旧（上面修好的几条以外）。它不再读不了用了 colorfx 笔画样式（链条、绳子、毛皮这类）的矢量关卡（以前 "Unknown color style id"，退出码 255）；样式要从库里读文件的（矢量图案笔刷、纹理），需要 tconverter 找得到 stuff 目录（macOS 上的限制见已知问题第 64 条）。`-s` 给的场景里有标准特效时，以前打印 "There were problems loading the scene … Some files may be missing."，现在场景完整读入、不再打印；转换只用场景的输出设置，结果不变。读关卡失败时的消息统一成 "Untrapped exception: …"（以前标准库异常是 "Standard exception: …"），退出码不变（255）。
+- **tcleanup 经引擎 API 清理**（第 11.2c 步）。命令行、渲染农场的参数、`-tmsg`、`tcleanup.log`、打印的行和退出码都照旧（上面修好的几条以外）。它现在能清理带特效的场景（以前读场景时遇到不认识的特效就 "can't read"，退出码 253；用了着色器特效的仍然不行）。
