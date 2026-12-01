@@ -980,6 +980,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 - 内容历史里的日期只有英文月份名（8d-0）。桌面按系统语言环境写；iPad 壳要不要按语言环境写，那时再定。
 - 新建调色板的页名是英文的 "colors"，要由壳注入数据翻译服务（第 7 步）。
 - 没有回收站，没有 LZO（tlv 的帧读不了，LZO 服务要由第 13 步接上链接库的实现）。
+- 没有读写影片的格式（gif、mp4、webm、apng、mov）：第 13d 步起它们由桌面的宿主经 ffmpeg 注册（决定 Q13-B 的 (c)），iPad 要注册自己的 VideoToolbox 格式。
 - 只测过模拟器（x86_64）；真机（arm64）只编译链接过。
 - 新建网格（Plastic 的网格化，`buildMesh`）在 iPad 上不可用：它用 GLU 的细分器，第 12c 步起在 `tnzglview` 里（决定 Q12-C 的 (b)）。需要时按 (a) 把 SGI 细分器的源码放进 thirdparty（GLU 和 Mesa 用的是同一份，预期网格逐位相同，`MeshBuilder.BuildsTheSameMesh` 钉住了结果）。打开、渲染已有网格的场景不受影响。
 
@@ -2623,6 +2624,14 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - 含 Plastic 的场景在跨平台比较时标为 `tolerant`（`doc/nexttoonz_cli_ci.md` 3.4 节）。
 - `tests/known_differences.yaml` 加候选条目 KD-8，等人批准。
 - 要逐位相同，得各平台自带参考 BLAS 和三角函数，会改桌面输出，暂不做。
+
+**决定（2026-12-01，所有者委托主会话拍板）：第 13 步按 9.6 节拆成 13a 到 13f，Q13-A 到 E 如下。**
+- **Q13-A**：取 (a)。13a 里就删两个 LZO 助手程序，`tests/` 和打包里复制它们的地方一起改；round-trip 测试用存下来的改前字节。macOS 的版本不一致改成头和库同一个版本（用库自己的头），逐字节由 round-trip 测试证明；三个平台各用哪个 LZO 版本写进做成的样子。
+- **Q13-B**：取 (c)，格式注册表当注入点。`image/ffmpeg/`、sound 的 mp3 和 ffmpeg 音频、`ThirdParty` 一起搬进一个桌面专用的库，由桌面的宿主在建引擎之后注册；`Tiio::defineStd()` 不再含这些格式，`EngineUse` 的表里写明。iPad 将来注册 VideoToolbox 的格式（iPad 待办里记一句）。
+- **Q13-C**：偏好文件里"用 QuickTime 后端"的键照旧读、忽略，写出时保留原值不动（文件格式不变；偏好整体是第 14 步的事）；界面去掉。64 位 Windows 上另装 32 位 `t32bitsrv` 的用户改走 ffmpeg，这一条进发布说明。
+- **Q13-D**：消息出口收 UTF-8 的 `std::string`，原来 `tr()` 的地方按第 7 步的 `TTranslatableText` 做。
+- **Q13-E**：顺序照 9.6 节；里程碑建议在 13a 到 13c 之后先作一个（小、风险低），13d 到 13f 另一个。
+- 第 12 步的里程碑等所有者定之前，13a 只先写只加测试的部分：round-trip 测试用改前的助手生成并存下字节；改代码等里程碑。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
