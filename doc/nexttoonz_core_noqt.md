@@ -1824,7 +1824,19 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - 35 个场景里 21 个读不了（"can't read"，退出码 253）：场景里有特效，而 tcleanup 不链接特效库，读场景时遇到不认识的特效就抛出异常。11.2c 让 tcleanup 链接引擎以后，特效库随之加载，这些场景能读了，会在 A/B 里列为预期的变化（与 tconverter 的 `-s` 那一条同理）。
 - 第 34 条原来写的路径不对：TEnv 找的是相对当前目录的 `OpenToonz.app/Contents/Resources/SystemVar.ini`，与第 64 条同一个原因。已改正那一条。
 
-**结果**：RESULTS_112A
+**途中修的两处（都是一行，输出不变）**：
+- **第 69 条**：`ToonzScene` 的构造函数不初始化 `m_standAlone`。虚拟机的 UBSan 在 `.cln` 用例上报出（从没读过文件的场景调 `codeFilePath()`）。改成初始化为 false（`cbdc6d827`）；macOS 上 tcleanup 的 A/B 修前修后相同。
+- `.cln` 用例在清洁剂构建里因第 65 条的泄漏退出 1，测试照此钉住（`2efd2d69b`）。
+
+**看门狗**（第 10 节 2026-11-30 的决定，`72a392051`）：虚拟机的全量 ctest 里，线程池的一条测试挂了一次（第 70 条，没能复现）。`ExecutorTest` 现在每条测试带一个 60 秒的看门狗：
+- 超时就打印线程池的状态、任务的事件和每个线程的栈，以 1 退出；
+- 为此 `TThread::Executor` 加了 `stateForDiagnostics()`；
+- 在两个平台上都用一条禁用的测试（`DISABLED_TheWatchdogBarks`）手动试过：macOS 用 `sample`，Linux 在进程内用 `backtrace()`，三个线程的栈都打出来了。
+
+**结果**：
+- **macOS**：`cli_tcleanup` 13 条全过，命令行三套全过，`ExecutorTest` 11 条全过；无 Qt 262 条、iPad 模拟器 173 条全过（模拟器里也编了看门狗，不取栈）。
+- **Linux 虚拟机的清洁剂构建**（`2efd2d69b`）：643 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条、无 Qt 262 条全过。
+- **Linux 上的 A/B**：改前的 tcleanup（`dca0cc554`）在 `.cln` 用例上被 UBSan 停下（第 69 条），所以 11.2c 用 `2efd2d69b` 的那次（`linux_a3`）作 Linux 上的"改前"，它与 `dca0cc554` 那次其余各组逐字节相同。macOS 的"改前"是 `mac_a`。
 
 ## 9. 引擎 API 的第一版
 
