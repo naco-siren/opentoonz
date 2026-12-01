@@ -1,9 +1,10 @@
-# tcomposer's and tconverter's command lines (steps 11a and 11.1a of
-# doc/nexttoonz_core_noqt.md): characterization tests of their exit codes,
-# printed lines and written files, which steps 11c and 11.1c (the programs
-# as shells over the engine API) must keep. One ctest each, cli_tcomposer
-# and cli_tconverter; the scripts run every case on scratch copies of
-# stuff/ and the reference project, like the golden tests.
+# tcomposer's, tconverter's and tcleanup's command lines (steps 11a, 11.1a
+# and 11.2a of doc/nexttoonz_core_noqt.md): characterization tests of their
+# exit codes, printed lines and written files, which steps 11c, 11.1c and
+# 11.2c (the programs as shells over the engine API) must keep. One ctest
+# each, cli_tcomposer, cli_tconverter and cli_tcleanup; the scripts run
+# every case on scratch copies of stuff/ and the reference project, like
+# the golden tests.
 
 find_package(Python3 COMPONENTS Interpreter)
 if(NOT Python3_Interpreter_FOUND)
@@ -15,9 +16,11 @@ endif()
 if(APPLE)
     set(_tcomposer "$<TARGET_FILE_DIR:OpenToonz>/tcomposer")
     set(_tconverter "$<TARGET_FILE_DIR:OpenToonz>/tconverter")
+    set(_tcleanup "$<TARGET_FILE_DIR:OpenToonz>/tcleanup")
 else()
     set(_tcomposer "$<TARGET_FILE:tcomposer>")
     set(_tconverter "$<TARGET_FILE:tconverter>")
+    set(_tcleanup "$<TARGET_FILE:tcleanup>")
 endif()
 set(_xvfb_arg)
 if(NEXTTOONZ_GOLDEN_XVFB AND XVFB_RUN)
@@ -65,3 +68,19 @@ add_test(
         ${_sanitizers_arg}
 )
 set_tests_properties(cli_tconverter PROPERTIES LABELS "cli" TIMEOUT 900)
+
+# tcleanup's command line (step 11.2a): the same way, for steps 11.2b and
+# 11.2c (tcleanup as a shell over the engine API). Every test cleans up a
+# fresh copy of the reference project.
+add_test(
+    NAME cli_tcleanup
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tcleanup_cli.py
+        --tcleanup ${_tcleanup}
+        --stuff ${CMAKE_SOURCE_DIR}/../../stuff
+        --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
+        --work ${CMAKE_BINARY_DIR}/cli_tcleanup
+        ${_xvfb_arg}
+        ${_assertions_arg}
+        ${_sanitizers_arg}
+)
+set_tests_properties(cli_tcleanup PROPERTIES LABELS "cli" TIMEOUT 900)
