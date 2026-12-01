@@ -943,6 +943,40 @@ int Executor::liveWorkerCount() {
 
 //---------------------------------------------------------------------
 
+std::string Executor::stateForDiagnostics() {
+  if (!globalImp) return "thread pool: not set up\n";
+  std::unique_lock<std::mutex> lock(globalImp->m_transitionMutex,
+                                    std::defer_lock);
+  for (int i = 0; i < 100 && !lock.try_lock(); ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  if (!lock.owns_lock())
+    return "thread pool: its mutex has been held for a second, a deadlock "
+           "on it likely\n";
+  std::string out = "thread pool: " + std::to_string(globalImp->m_tasks.size()) +
+                    " tasks queued, active load " +
+                    std::to_string(globalImp->m_activeLoad) + " of " +
+                    std::to_string(globalImp->m_maxLoad) + ", " +
+                    std::to_string(globalImp->m_liveWorkers) +
+                    " live workers, " +
+                    std::to_string(globalImp->m_workers.size()) +
+                    " workers known" + (shutdownVar ? ", shut down" : "") +
+                    "\n";
+  for (const auto &entry : globalImp->m_tasks)
+    out += "  queued: scheduling priority " + std::to_string(entry.first) +
+           "\n";
+  for (Worker *worker : globalImp->m_workers) {
+    char id[32];
+    snprintf(id, sizeof(id), "%p", (void *)worker);
+    out += std::string("  worker ") + id +
+           (worker->m_task ? ": running a task" : ": no task") +
+           (worker->m_sleepingIn ? ", sleeping" : "") +
+           (worker->m_exit ? ", exiting" : "") + "\n";
+  }
+  return out;
+}
+
+//---------------------------------------------------------------------
+
 //! Specifies the use of dedicated threads for the Executor's task group.
 
 //! By default a worker thread attempts adoption of Runnable tasks
