@@ -108,9 +108,10 @@ TEST(CleanupJob, CleansTheFullRasterLevelsOfAScene) {
   ASSERT_GE(recorder.lines.size(), 4u);
   EXPECT_EQ(recorder.lines[0], "level bg_gradient +drawings/bg_gradient.tlv");
   EXPECT_EQ(recorder.lines[1], "frame 0001");
-  // known issue 66 (step 11.2c): the default cleanup palette is not found
-  EXPECT_EQ(recorder.lines[2].rfind("note CleanupDefaultPalette file: ", 0), 0u)
-      << recorder.lines[2];
+  // known issue 66, fixed in step 11.2c: the default cleanup palette is
+  // found (it was "... is not found!" after the first frame)
+  EXPECT_EQ(recorder.lines[2], "frame 0002");
+  EXPECT_EQ(recorder.count("note "), 0);
   EXPECT_EQ(recorder.count("frame "), 8);
   EXPECT_EQ(recorder.lines.back(), "done bg_gradient");
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""tcleanup's command line, before step 11.2 of doc/nexttoonz_core_noqt.md.
+"""tcleanup's command line (step 11.2 of doc/nexttoonz_core_noqt.md).
 
-Step 11.2a: characterization tests, written against tcleanup as it is, so
-that steps 11.2b and 11.2c (tcleanup as a shell over the engine API) keep
-its exit codes, the lines it prints and the files it writes. What those
+Step 11.2a: characterization tests, written against tcleanup as it was, so
+that step 11.2c (tcleanup as a shell over the engine API) keeps its exit
+codes, the lines it prints and the files it writes; 11.2c changed them
+where the decisions of 2026-11-30 said (below). What those
 files hold is compared old against new, byte for byte, by the A/B tool of
 the same step; here the tests look at which files are written, the lines
 and the exit codes.
@@ -16,17 +17,17 @@ tcleanup finds that copy of stuff).
         --project <reference project> --work <scratch dir> [--xvfb]
         [--assertions] [--sanitizers] [unittest arguments]
 
-Pinned as they are (the tests say so where they do; decisions of
-2026-11-30 in section 10 say which step 11.2c fixes):
-- known issue 66: the path of the default cleanup palette ends in a space,
-  so tcleanup never finds it ("... is not found!") and never adds its
-  styles, where the app's Cleanup room does;
-- known issue 34 (macOS): without a stuff folder tcleanup aborts;
-- a scene, or a cleanup settings file, outside a project dereferences a
-  null project and crashes;
-- known issue 67: -overwriteNoPaint on a level cleaned before makes its
-  nopaint folder from the coded path ("+drawings/nopaint"), fails, and
-  returns 0 having done nothing.
+Fixed in step 11.2c (the tests say so where they do):
+- known issue 66: the path of the default cleanup palette ended in a
+  space, so tcleanup never found it ("... is not found!");
+- known issue 34: without a stuff folder tcleanup aborted; it says why
+  and exits with 1, and on macOS it finds its bundle's SystemVar.ini
+  from any folder (known issue 64);
+- a scene, or a cleanup settings file, outside a project dereferenced a
+  null project and crashed; it says "Couldn't find the project" (-2).
+Pinned as it is: known issue 67, -overwriteNoPaint on a level cleaned
+before makes its nopaint folder from the coded path ("+drawings/nopaint"),
+fails, and returns 0 having done nothing.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ ARGS: argparse.Namespace | None = None
 TIMEOUT = 180
 LINUX = sys.platform.startswith("linux")
 
+# what tcleanup printed before step 11.2c (known issue 66)
 NOT_FOUND = ("CleanupDefaultPalette file: <stuff>/studiopalette/Global Palettes/"
              "Default Palettes/Cleanup_Palette.tpl  is not found!")
 
@@ -124,12 +126,10 @@ class TcleanupCli(unittest.TestCase):
     def cleaned_lines(self, frames: list[str], skipped=False) -> list[str]:
         lines = ["project:reference_project", "targetPath = +drawings/bg_gradient.tlv",
                  "cleanupping bg_gradient path=<w>/project/drawings/bg_gradient.tlv"]
-        for i, f in enumerate(frames):
+        for f in frames:
             lines.append(f"  {f}")
             if skipped:
                 lines.append("  skipped")
-            elif i == 0:
-                lines.append(NOT_FOUND)  # known issue 66, after the first frame
         lines.append("updating scene raster_png_basic")
         return lines
 
@@ -158,11 +158,13 @@ class TcleanupCli(unittest.TestCase):
         log = (self.root / "stuff" / "toonzfarm" / "tcleanup.log").read_text(errors="replace")
         self.assertIn("cleanupping", log)
 
-    def test_known_issue_66_the_default_cleanup_palette_is_not_found(self):
+    def test_known_issue_66_the_default_cleanup_palette_is_found(self):
         palette = self.root / "stuff" / "studiopalette" / "Global Palettes" / "Default Palettes" / "Cleanup_Palette.tpl"
-        self.assertTrue(palette.is_file())  # it is there, without the space
+        self.assertTrue(palette.is_file())
         r = self.tcleanup("@P/scenes/raster_png_basic.tnz")
-        self.assertIn(NOT_FOUND, r.out_lines)
+        self.assertEqual(r.rc, 0, r.err)
+        self.assertNotIn(NOT_FOUND, r.out_lines)
+        self.assertFalse([l for l in r.out_lines if "CleanupDefaultPalette" in l])
 
     def test_a_second_run_skips_the_cleaned_frames(self):
         self.assertEqual(self.tcleanup("@P/scenes/raster_png_basic.tnz").rc, 0)
@@ -230,7 +232,7 @@ class TcleanupCli(unittest.TestCase):
             self.assertEqual(r.rc, 0, r.err)
         r.out_lines = [l for l in r.out_lines if not l.startswith(("=", "Direct leak", "Indirect leak",
                                                                    "SUMMARY", "#", "    #"))]
-        self.assertEqual(r.out_lines[:9], [
+        self.assertEqual(r.out_lines[:8], [
             "project:reference_project",
             "tifImagePath : <w>/project/scenes/sheet.tif",
             "tif single image found",
@@ -238,37 +240,53 @@ class TcleanupCli(unittest.TestCase):
             "targetPath = +drawings/sheet.tlv",
             "cleanupping sheet path=<w>/project/drawings/sheet.tlv",
             "  <noframe>",
-            NOT_FOUND,
             "Cleanup from Setting file completed"])
         self.assertIn("sheet.tlv", self.files("drawings"))
         self.assertEqual(sorted(p.name for p in (self.project / "scenes").iterdir()), scenes)
 
     # --- as it is, and wrong ---------------------------------------------------------
 
-    def test_a_settings_file_outside_the_scenes_folder_crashes(self):
-        # no project is found for it, and the "Couldn't find the project"
-        # line dereferences the null project
+    def test_a_settings_file_outside_the_scenes_folder_is_in_no_project(self):
+        # it crashed (a null project) before step 11.2c
         self.make_settings("scans")
         r = self.tcleanup("@P/scans/sheet.cln")
-        self.assertNotEqual(r.rc, 0)
+        self.assertEqual(r.rc, 254, r.err)  # main() returns -2
+        self.assertIn("Couldn't find the project", r.err)
         self.assertNotIn("project:reference_project", r.out_lines)
         self.assertNotIn("sheet.tlv", self.files("drawings"))
 
-    def test_a_scene_outside_any_project_crashes(self):
+    def test_a_scene_outside_any_project(self):
+        # it crashed (a null project) before step 11.2c
         loose = self.work / "loose"
         loose.mkdir()
         shutil.copy(self.project / "scenes" / "raster_png_basic.tnz", loose / "x.tnz")
         r = self.tcleanup("@W/loose/x.tnz")
-        # SIGSEGV (-11); with the sanitizers AddressSanitizer reports it and
-        # exits with 1
-        self.assertNotEqual(r.rc, 0)
+        self.assertEqual(r.rc, 254, r.err)
+        self.assertIn("Couldn't find the project", r.err)
         self.assertNotIn("updating scene x", r.out_lines)
 
-    @unittest.skipIf(LINUX, "the stuff folder comes from ~/.config on Linux")
-    def test_known_issue_34_without_stuff_it_aborts(self):
+    def test_known_issue_34_a_missing_stuff_folder_exits_1(self):
+        # it aborted before step 11.2c; a SystemVar.ini (in HOME on Linux,
+        # under the current folder on macOS) naming a folder that is not
+        # there
+        here = self.work / "nostuff"
+        ini_text = '[General]\nTOONZROOT="' + str(self.work / "nope") + '"\n'
+        for ini in (here / "home" / ".config" / "OpenToonz" / "SystemVar.ini",
+                    here / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
+            ini.parent.mkdir(parents=True)
+            ini.write_text(ini_text)
+        r = self.tcleanup("@P/scenes/raster_png_basic.tnz", home=here / "home", cwd=here)
+        self.assertEqual(r.rc, 1, r.err)
+        self.assertEqual(r.out_lines[:1], ['Directory "<w>/nope" not found or not readable'])
+
+    @unittest.skipIf(LINUX, "macOS: the bundle's SystemVar.ini (known issue 64)")
+    def test_known_issue_64_the_bundle_settings_are_found_from_any_folder(self):
+        # without a SystemVar.ini under the current folder it aborted
+        # ('Undefined: ""'); now it reads the one of its bundle, whatever
+        # stuff folder that names on this machine
         r = self.tcleanup("@P/scenes/raster_png_basic.tnz", cwd=self.work)
-        self.assertIn(r.rc, (-6, 134), r.err)  # abort()
-        self.assertEqual(r.out_lines, ['Undefined: ""'])
+        self.assertNotIn(r.rc, (-6, 134), r.err)
+        self.assertNotIn('Undefined: ""', r.out_lines)
 
     # --- errors -------------------------------------------------------------------
 

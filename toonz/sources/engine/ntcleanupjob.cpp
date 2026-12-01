@@ -1,8 +1,8 @@
 // Cleanup (step 11.2b of doc/nexttoonz_core_noqt.md): what tcleanup's main()
 // and its helpers did between opening the scene and saving it, line for
-// line, with their quirks; known issues 66 (the default cleanup palette's
-// path ends in a space) and 67 (-overwriteNoPaint on a cleaned level gives
-// up) included, which step 11.2c decides on. What tcleanup printed, wrote
+// line, with their quirks; known issue 67 (-overwriteNoPaint on a cleaned
+// level gives up) included. Known issue 66 (the default cleanup palette's
+// path ended in a space) is fixed (step 11.2c). What tcleanup printed, wrote
 // into tcleanup.log or sent to the app is the shell's: every such line is a
 // report here, in the order it was printed.
 
@@ -200,12 +200,14 @@ void CleanupJob::Imp::restoreGlobalSettings(CleanupParameters *cp) {
   m_currentSettingsFile = TFilePath();
 }
 
-// tcleanup's addCleanupDefaultPalette(), its path as it was (known issue
-// 66: the trailing space; step 11.2c)
+// tcleanup's addCleanupDefaultPalette(). Its path ended in a space, so the
+// default palette was never found and its styles never added, unlike the
+// app's Cleanup room (known issue 66, fixed in step 11.2c: decision of
+// 2026-11-30).
 void CleanupJob::Imp::addCleanupDefaultPalette(TXshSimpleLevel *sl) {
   TFilePath palettePath =
       ToonzFolder::getStudioPaletteFolder() +
-      "Global Palettes\\Default Palettes\\Cleanup_Palette.tpl ";
+      "Global Palettes\\Default Palettes\\Cleanup_Palette.tpl";
   TFileStatus pfs(palettePath);
 
   if (!pfs.doesExist() || !pfs.isReadable()) {

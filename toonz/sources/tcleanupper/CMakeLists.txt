@@ -2,13 +2,22 @@ add_executable(tcleanup
     tcleanupper.cpp
 )
 
+# A shell over the engine API since step 11.2c of
+# doc/nexttoonz_core_noqt.md: opening the scene, the cleanup and saving it
+# are nexttoonzengine's (EngineUse::scenes, nt::CleanupJob); tcleanup keeps
+# its command line, the render farm (tfarm), -tmsg and tcleanup.log
+# (toonzlib's TUserLogAppend).
 target_link_libraries(tcleanup
+    nexttoonzengine
     Qt5::Core
     Qt5::Widgets
+    toonzlib
     tfarm
-    image
+    tnzbase
+    tnzcore
 )
 
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
-# tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
+# tnzglview since step 8c of doc/nexttoonz_core_noqt.md; the shell installs
+# it through the engine's hook.
 target_link_libraries(tcleanup tnzglview)
