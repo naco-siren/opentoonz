@@ -1,5 +1,6 @@
 # ffmpegio: the movie and audio formats read and written through ffmpeg, a
-# separate program, and ThirdParty, which finds and runs it (step 13d of
+# separate program, and ThirdParty, which finds and runs it; since step 13f
+# also the runner of the external program fx (externalprogram.cpp) (step 13d of
 # doc/nexttoonz_core_noqt.md, decisions Q13-B and Q13d-A to D). Desktop
 # only: the core starts no processes (D10). The sources stay where they
 # were (image/ffmpeg/, sound/ffmpeg/, toonzlib/thirdparty.cpp), as in steps
@@ -20,6 +21,7 @@ set(HEADERS
 )
 set(SOURCES
     ffmpegio.cpp
+    externalprogram.cpp
     ../image/ffmpeg/tiio_gif.cpp
     ../image/ffmpeg/tiio_webm.cpp
     ../image/ffmpeg/tiio_apng.cpp

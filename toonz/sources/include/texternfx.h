@@ -18,6 +18,23 @@
 
 //---------------------------------------------------------
 
+//! What runs TExternalProgramFx's program (D10: the core starts no
+//! processes; step 13f of doc/nexttoonz_core_noqt.md): the executable and
+//! its arguments, the fx's variables already in place; returns whether it
+//! ran. The desktop's runs it as a process (ffmpegio's
+//! installExternalProgramRunner(), which the application and tcomposer
+//! call). Without one, the core's default and the iPad's, nothing runs: the
+//! output file is not written, as when the program fails.
+typedef bool (*TExternalProgramRunner)(const std::string &executable,
+                                       const std::string &args);
+
+//! The one place the runner comes from: sets it and returns the one it
+//! replaces; nullptr restores the default (none).
+DVAPI TExternalProgramRunner
+setExternalProgramRunner(TExternalProgramRunner runner);
+
+//---------------------------------------------------------
+
 class DVAPI TExternFx : public TBaseRasterFx {
 public:
   TExternFx() { setName(L"ExternFx"); }

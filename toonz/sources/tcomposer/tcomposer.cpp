@@ -300,6 +300,8 @@ int main(int argc, char *argv[]) {
   // the movie and audio formats through ffmpeg, which the engine does not
   // register (step 13d of doc/nexttoonz_core_noqt.md)
   initFfmpegIo(FfmpegAll);
+  // the external program fx's program, as a process (step 13f)
+  installExternalProgramRunner();
 
   TFilePath lRootDir    = TEnv::getStuffDir() + "toonzfarm";
   TFilePath logFilePath = lRootDir + "tcomposer.log";

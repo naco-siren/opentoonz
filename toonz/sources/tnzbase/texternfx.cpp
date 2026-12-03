@@ -2,9 +2,6 @@
 
 #include "texternfx.h"
 
-#ifdef __APPLE__
-#include <TargetConditionals.h>
-#endif
 #include "tsystem.h"
 #include "tdoubleparam.h"
 #include "timage_io.h"
@@ -15,11 +12,21 @@
 #include "tfxparam.h"
 #include "tstream.h"
 
+#include <atomic>
+
 namespace {
 
 TFilePath getExternFxPath() {
   return TSystem::getBinDir() + "plugins" + "externFxs";
 }
+
+std::atomic<TExternalProgramRunner> currentRunner{nullptr};
+
+TExternalProgramRunner externalProgramRunner() { return currentRunner.load(); }
+}  // namespace
+
+TExternalProgramRunner setExternalProgramRunner(TExternalProgramRunner runner) {
+  return currentRunner.exchange(runner);
 }
 
 //=========================================================
@@ -271,47 +278,11 @@ void TExternalProgramFx::doCompute(TTile &tile, double frame,
   // chiamare "m_executablePath args"
   // e leggere l'immagine scritta in outputTmpFile
   // poi cancellare tutto
-  std::string expandedargs;
-  char buffer[1024];
-#ifdef _WIN32
-  ExpandEnvironmentStrings(args.c_str(), buffer, 1024);
-
-  STARTUPINFO si;
-  PROCESS_INFORMATION pinfo;
-
-  GetStartupInfo(&si);
-
-  BOOL ret = CreateProcess(
-      (char *)executablePath.c_str(),           // name of executable module
-      buffer,                                   // command line string
-      NULL,                                     // SD
-      NULL,                                     // SD
-      TRUE,                                     // handle inheritance option
-      CREATE_NO_WINDOW, /*CREATE_NEW_CONSOLE*/  // creation flags
-      NULL,                                     // new environment block
-      NULL,                                     // current directory name
-      &si,                                      // startup information
-      &pinfo                                    // process information
-      );
-
-  if (!ret) DWORD err = GetLastError();
-
-  // aspetta che il processo termini
-  WaitForSingleObject(pinfo.hProcess, INFINITE);
-
-  DWORD exitCode;
-  ret = GetExitCodeProcess(pinfo.hProcess,  // handle to the process
-                           &exitCode);      // termination status
-
-#elif defined(__APPLE__) && TARGET_OS_IPHONE
-  // iPadOS runs no other program (and has no system()): the output file is
-  // not written, as when the program fails (step 10h of
-  // doc/nexttoonz_core_noqt.md, when tnzbase joined the iPad build)
-#else
-  std::string cmdline = executablePath + buffer;
-  //    int exitCode =
-  system(cmdline.c_str());
-#endif
+  // The program runs through the installed runner (step 13f of
+  // doc/nexttoonz_core_noqt.md); without one it does not run and the output
+  // file is not written, as on the iPad before.
+  if (TExternalProgramRunner run = externalProgramRunner())
+    run(executablePath, args);
   /*
 string name = m_executablePath.getName();
 TPixel32 color;
