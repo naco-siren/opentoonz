@@ -2537,7 +2537,7 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 
 **第三方库。** 桌面用的是：libpng、libjpeg 来自 Homebrew，libtiff 是仓库里改过的 `thirdparty/tiff-4.0.3`，zlib 是系统的；tinyexr、nanosvg 是头文件或在源文件里。iPad 模拟器的构建（`run_ios_noqt.sh`）现在自己编 minilzo、lz4、SuperLU，只链系统的 zlib。仓库的 `thirdparty/` 里有 `libpng-1.6.21`、`tiff-4.0.3`、`libjpeg-turbo-2.0.6`、`zlib-1.2.8` 的源码，都可以照 minilzo 的做法编给 iPad（libjpeg-turbo 不带 SIMD）。
 
-**测试现状。** 迁移表写的 `test_level_formats.cpp` 不存在；读写测试在 `tests/toonzlib/test_d0_io.cpp`，只有 pli、tlv、png。其余格式（tif、tga、sgi、exr、bmp、jpg、svg、psd、tzm、mesh、plt、tzp、sprite）没有任何测试。仓库里没有 psd 文件；tif 只有 `stuff/library` 里的几张。
+**测试现状。** 迁移表写的 `test_level_formats.cpp` 在 toonzlib 的测试里（`tests/toonzlib/`），只有 pli、tlv、png 三种（更正：盘点时的报告误写成"不存在"）。其余格式（tif、tga、sgi、exr、bmp、jpg、svg、psd、tzm、mesh、plt、tzp、sprite）没有任何测试。仓库里没有 psd 文件；tif 只有 `stuff/library` 里的几张。
 
 **提议的拆分**（每步都单独可合并，桌面输出不变）：
 
@@ -2897,6 +2897,15 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - 不加偏好设置或环境变量开关，默认关是唯一的状态。
 - 桌面实现的测试自己装执行器（启用和 `DISABLED_` 两条照旧）；另加一条 CLI 测试钉住 tcomposer 的装配下没有执行器。
 - 发布说明加一条行为变化：外部程序 fx 不再启动外部程序；像素不变，因为它的输出从没写回画面。
+
+**决定（2026-12-03，所有者委托主会话拍板）：第 14 步按 9.8 节拆成 14a 到 14e，Q14-A 到 E 都取倾向。** 附加要求：
+- Q14-A (a)：加一条测试，钉住 Qt 构建里写出属性的翻译上下文和源文字不变（否则 .ts 会悄悄失配）。
+- Q14-B (a)：`ffmpegio` 的名字已经名不副实（ffmpeg 的格式、外部程序、sprite），这一步不改名，在第 8 节记一笔"桌面专用的 IO 库，名字待第 20 步前后定"；iPad 没有 sprite 导出，记进已知问题。
+- Q14-C：iconv `CP932` 与 Qt 的 SJIS 不同的字符，差分测试的结果列全报给主会话；桌面（Qt 构建）的字节必须不变。写死 `"SJIS"` 时，那个从不读写的偏好项的去留记进 Q4 的跟进清单，这一步不删。
+- Q14-D (a)：只用仓库 `thirdparty/` 里已有的源码，不下载任何东西，需要下载就停下报告；半天的退路同意。iPad 上 libtiff、libjpeg 的版本若与 macOS 的不同，照 LZO 的做法按版本钉字节，或说明为什么不需要。
+- Q14-E：同意，迁移表照改。
+- 14a 的新测试数据放 tests 下套件的 `data/`（提交带 `Fixtures-Update:`）；有新的测试程序就同时加进 `workflow_sanitizers.yml` 和 `tools/vm/env.sh` 的 `NT_TARGETS`；数据路径一律由 CMake 传绝对路径。
+- iPad 演示壳是范围问题，主会话去问所有者，先不做；14e 不要做出妨碍它的选择（读 tlv、png 的入口要能从一个普通目录读文件）。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
