@@ -46,10 +46,13 @@ struct TTranslatableText {
   }
 };
 
-//! ONLY for text the core translates in order to STORE it in data (a new
-//! palette's first page name, which is saved with the palette): the text
-//! translated through the current translator. Text that is only shown is
-//! translated by the interface, never through this.
+//! ONLY for text the core translates in order to STORE it: in data (a new
+//! palette's first page name, which is saved with the palette), and in the
+//! names of the image writers' properties, which updateTranslation() sets
+//! once (Tiio::updateFileWritersPropertiesTranslation(), decision Q14-A of
+//! doc/nexttoonz_core_noqt.md; they were translated with tr() there
+//! before). The text translated through the current translator. Other text
+//! that is only shown is translated by the interface, never through this.
 DVAPI std::wstring translateForData(const TTranslatableText& text);
 
 //! The one place that translator comes from: sets it and returns the one it

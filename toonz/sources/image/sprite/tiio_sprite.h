@@ -9,7 +9,6 @@
 #include <QVector>
 #include <QStringList>
 #include <QtGui/QImage>
-#include <QCoreApplication>
 
 //===========================================================
 //
@@ -53,7 +52,6 @@ namespace Tiio {
 //===========================================================================
 
 class SpriteWriterProperties : public TPropertyGroup {
-  Q_DECLARE_TR_FUNCTIONS(SpriteWriterProperties)
 public:
   TEnumProperty m_format;
   TIntProperty m_topPadding, m_bottomPadding, m_leftPadding, m_rightPadding;

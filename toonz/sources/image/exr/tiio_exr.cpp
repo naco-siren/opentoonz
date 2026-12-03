@@ -1,5 +1,6 @@
 #define TINYEXR_USE_MINIZ 0
 #include "zlib.h"
+#include "ttranslatabletext.h"
 
 #define TINYEXR_OTMOD_IMPLEMENTATION
 #include "tinyexr_otmod.h"
@@ -286,37 +287,68 @@ Tiio::ExrWriterProperties::ExrWriterProperties()
   bind(m_colorSpaceGamma);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("ExrWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::ExrWriterProperties::updateTranslation() {
-  m_bitsPerPixel.setQStringName(tr("Bits Per Pixel"));
+  m_bitsPerPixel.setUINameW(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "Bits Per Pixel")));
   // internally handles float raster
-  m_bitsPerPixel.setItemUIName(L"96(RGB)_HF", tr("48(RGB Half Float)"));
-  m_bitsPerPixel.setItemUIName(L"128(RGBA)_HF", tr("64(RGBA Half Float)"));
-  m_bitsPerPixel.setItemUIName(L"96(RGB)_F", tr("96(RGB Float)"));
-  m_bitsPerPixel.setItemUIName(L"128(RGBA)_F", tr("128(RGBA Float)"));
+  m_bitsPerPixel.setItemUINameW(
+      L"96(RGB)_HF", translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                                  "48(RGB Half Float)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"128(RGBA)_HF", translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                                    "64(RGBA Half Float)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"96(RGB)_F",
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "96(RGB Float)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"128(RGBA)_F",
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "128(RGBA Float)")));
   // m_bitsPerPixel.setItemUIName(L"48(RGB)", tr("48(RGB Half Float)"));
   // m_bitsPerPixel.setItemUIName(L"64(RGBA)", tr("64(RGBA Half Float)"));
 
-  m_compressionType.setQStringName(tr("Compression Type"));
-  m_compressionType.setItemUIName(
-      ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_NONE), tr("No compression"));
-  m_compressionType.setItemUIName(
+  m_compressionType.setUINameW(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "Compression Type")));
+  m_compressionType.setItemUINameW(
+      ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_NONE),
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "No compression")));
+  m_compressionType.setItemUINameW(
       ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_RLE),
-      tr("Run Length Encoding (RLE)"));
-  m_compressionType.setItemUIName(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                   "Run Length Encoding (RLE)")));
+  m_compressionType.setItemUINameW(
       ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_ZIPS),
-      tr("ZIP compression per Scanline (ZIPS)"));
-  m_compressionType.setItemUIName(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                   "ZIP compression per Scanline (ZIPS)")));
+  m_compressionType.setItemUINameW(
       ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_ZIP),
-      tr("ZIP compression per scanline band (ZIP)"));
-  m_compressionType.setItemUIName(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                   "ZIP compression per scanline band (ZIP)")));
+  m_compressionType.setItemUINameW(
       ExrCompTypeStr.value(TINYEXR_COMPRESSIONTYPE_PIZ),
-      tr("PIZ-based wavelet compression (PIZ)"));
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties",
+                                   "PIZ-based wavelet compression (PIZ)")));
 
-  m_storageType.setQStringName(tr("Storage Type"));
-  m_storageType.setItemUIName(EXR_STORAGETYPE_SCANLINE, tr("Scan-line based"));
-  m_storageType.setItemUIName(EXR_STORAGETYPE_TILE, tr("Tile based"));
+  m_storageType.setUINameW(
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "Storage Type")));
+  m_storageType.setItemUINameW(
+      EXR_STORAGETYPE_SCANLINE,
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "Scan-line based")));
+  m_storageType.setItemUINameW(
+      EXR_STORAGETYPE_TILE,
+      translated(QT_TRANSLATE_NOOP("ExrWriterProperties", "Tile based")));
 
-  m_colorSpaceGamma.setQStringName(tr("Color Space Gamma"));
+  m_colorSpaceGamma.setUINameW(translated(
+      QT_TRANSLATE_NOOP("ExrWriterProperties", "Color Space Gamma")));
 }
 
 //============================================================
@@ -353,6 +385,7 @@ ExrWriter::~ExrWriter() {
   free(m_header.channels);
   free(m_header.pixel_types);
   free(m_header.requested_pixel_types);
+  delete m_properties;  // Tiio::Writer::setProperties()'s clone (issue 81)
 }
 
 void ExrWriter::open(FILE* file, const TImageInfo& info) {

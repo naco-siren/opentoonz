@@ -10,6 +10,7 @@
 #include <QFile>
 
 #include "tiio_svg.h"
+#include "ttranslatabletext.h"
 #include "tvectorimage.h"
 #include "tstroke.h"
 #include "tstrokeoutline.h"
@@ -2083,14 +2084,34 @@ Tiio::SvgWriterProperties::SvgWriterProperties()
   bind(m_outlineQuality);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("SvgWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::SvgWriterProperties::updateTranslation() {
-  m_strokeMode.setQStringName(tr("Stroke Mode"));
-  m_outlineQuality.setQStringName(tr("Outline Quality"));
-  m_strokeMode.setItemUIName(L"Centerline", tr("Centerline"));
-  m_strokeMode.setItemUIName(L"Outline", tr("Outline"));
-  m_outlineQuality.setItemUIName(L"High", tr("High"));
-  m_outlineQuality.setItemUIName(L"Medium", tr("Medium"));
-  m_outlineQuality.setItemUIName(L"Low", tr("Low"));
+  m_strokeMode.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Stroke Mode")));
+  m_outlineQuality.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Outline Quality")));
+  m_strokeMode.setItemUINameW(
+      L"Centerline",
+      translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Centerline")));
+  m_strokeMode.setItemUINameW(
+      L"Outline",
+      translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Outline")));
+  m_outlineQuality.setItemUINameW(
+      L"High", translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "High")));
+  m_outlineQuality.setItemUINameW(
+      L"Medium",
+      translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Medium")));
+  m_outlineQuality.setItemUINameW(
+      L"Low", translated(QT_TRANSLATE_NOOP("SvgWriterProperties", "Low")));
 }
 //----------------------------------------------------------------------------
 

@@ -9,9 +9,11 @@
 #include <unistd.h>
 #endif
 
+#include <cstring>  // memcpy, memset (Qt used to bring it in)
 #include <memory>
 
 #include "tiio.h"
+#include "ttranslatabletext.h"
 #include "tpixel.h"
 #include "tsystem.h"
 #include "../tzp/toonztags.h"
@@ -726,25 +728,67 @@ Tiio::TifWriterProperties::TifWriterProperties()
   bind(m_orientation);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("TifWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::TifWriterProperties::updateTranslation() {
-  m_byteOrdering.setQStringName(tr("Byte Ordering"));
-  m_compressionType.setQStringName(tr("Compression Type"));
-  m_bitsPerPixel.setQStringName(tr("Bits Per Pixel"));
-  m_bitsPerPixel.setItemUIName(L"24(RGB)", tr("24(RGB)"));
-  m_bitsPerPixel.setItemUIName(L"48(RGB)", tr("48(RGB)"));
-  m_bitsPerPixel.setItemUIName(L" 1(BW)", tr(" 1(BW)"));
-  m_bitsPerPixel.setItemUIName(L" 8(GREYTONES)", tr(" 8(GREYTONES)"));
-  m_bitsPerPixel.setItemUIName(L"32(RGBM)", tr("32(RGBA)"));
-  m_bitsPerPixel.setItemUIName(L"64(RGBM)", tr("64(RGBA)"));
-  m_orientation.setQStringName(tr("Orientation"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_TOPLEFT, tr("Top Left"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_TOPRIGHT, tr("Top Right"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_BOTRIGHT, tr("Bottom Right"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_BOTLEFT, tr("Bottom Left"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_LEFTTOP, tr("Left Top"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_RIGHTTOP, tr("Left Bottom"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_RIGHTBOT, tr("Right Top"));
-  m_orientation.setItemUIName(TNZ_INFO_ORIENT_LEFTBOT, tr("Right Bottom"));
+  m_byteOrdering.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Byte Ordering")));
+  m_compressionType.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Compression Type")));
+  m_bitsPerPixel.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Bits Per Pixel")));
+  m_bitsPerPixel.setItemUINameW(
+      L"24(RGB)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "24(RGB)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"48(RGB)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "48(RGB)")));
+  m_bitsPerPixel.setItemUINameW(
+      L" 1(BW)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", " 1(BW)")));
+  m_bitsPerPixel.setItemUINameW(
+      L" 8(GREYTONES)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", " 8(GREYTONES)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"32(RGBM)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "32(RGBA)")));
+  m_bitsPerPixel.setItemUINameW(
+      L"64(RGBM)",
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "64(RGBA)")));
+  m_orientation.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Orientation")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_TOPLEFT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Top Left")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_TOPRIGHT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Top Right")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_BOTRIGHT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Bottom Right")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_BOTLEFT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Bottom Left")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_LEFTTOP,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Left Top")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_RIGHTTOP,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Left Bottom")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_RIGHTBOT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Right Top")));
+  m_orientation.setItemUINameW(
+      TNZ_INFO_ORIENT_LEFTBOT,
+      translated(QT_TRANSLATE_NOOP("TifWriterProperties", "Right Bottom")));
 }
 
 //============================================================

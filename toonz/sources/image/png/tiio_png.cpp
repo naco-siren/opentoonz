@@ -4,11 +4,13 @@
 #define _CRT_SECURE_NO_DEPRECATE 1
 #endif
 
+#include <cstring>  // memcpy, memset (Qt used to bring it in)
 #include <memory>
 #include <stdexcept>
 #include <vector>
 
 #include "tmachine.h"
+#include "ttranslatabletext.h"
 #include "texception.h"
 #include "tfilepath.h"
 #include "tiio_png.h"
@@ -611,8 +613,19 @@ Tiio::PngWriterProperties::PngWriterProperties()
   // Colormap intentionally unbound to prevent XML serialization
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("PngWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::PngWriterProperties::updateTranslation() {
-  m_matte.setQStringName(tr("Alpha Channel"));
+  m_matte.setUINameW(
+      translated(QT_TRANSLATE_NOOP("PngWriterProperties", "Alpha Channel")));
 }
 
 //=========================================================

@@ -6,6 +6,8 @@
 #endif
 
 //#include "texception.h"
+#include <cstring>  // memcpy, memset (Qt used to bring it in)
+#include "ttranslatabletext.h"
 //#include "tfilepath.h"
 #include "tiio_tga.h"
 #include "tpixel.h"
@@ -519,12 +521,30 @@ Tiio::TgaWriterProperties::TgaWriterProperties()
   bind(m_compressed);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("TgaWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::TgaWriterProperties::updateTranslation() {
-  m_pixelSize.setQStringName(tr("Bits Per Pixel"));
-  m_pixelSize.setItemUIName(L"16 bits", tr("16 bits"));
-  m_pixelSize.setItemUIName(L"24 bits", tr("24 bits"));
-  m_pixelSize.setItemUIName(L"32 bits", tr("32 bits"));
-  m_compressed.setQStringName(tr("Compression"));
+  m_pixelSize.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TgaWriterProperties", "Bits Per Pixel")));
+  m_pixelSize.setItemUINameW(
+      L"16 bits",
+      translated(QT_TRANSLATE_NOOP("TgaWriterProperties", "16 bits")));
+  m_pixelSize.setItemUINameW(
+      L"24 bits",
+      translated(QT_TRANSLATE_NOOP("TgaWriterProperties", "24 bits")));
+  m_pixelSize.setItemUINameW(
+      L"32 bits",
+      translated(QT_TRANSLATE_NOOP("TgaWriterProperties", "32 bits")));
+  m_compressed.setUINameW(
+      translated(QT_TRANSLATE_NOOP("TgaWriterProperties", "Compression")));
 }
 
 //============================================================

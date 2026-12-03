@@ -6,7 +6,6 @@
 #include "tiio.h"
 #include "tproperty.h"
 
-#include <QCoreApplication>
 #include <cstdio>
 
 extern "C" {
@@ -84,8 +83,6 @@ DVAPI Tiio::Writer *makeJpgWriter();
 //=========================================================
 
 class DVAPI JpgWriterProperties final : public TPropertyGroup {
-  Q_DECLARE_TR_FUNCTIONS(JpgWriterProperties)
-
 public:
   TIntProperty m_quality;
   TIntProperty m_smoothing;
