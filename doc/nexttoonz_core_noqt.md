@@ -2179,19 +2179,25 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 
 ### 8.60 第 13f 步：外部程序 fx 不再自己起进程；"核心不起进程"成了检查（2026-12-02）
 
-按第 10 节 2026-12-02 的 Q13f-A。
-- **查出的唯一一处**：无 Qt 构建的库里只有 tnzbase 引用 `system()`，是外部程序 fx（`TExternalProgramFx::doCompute`，`texternfx.cpp`）；Windows 上同一处用 `CreateProcess`，第 10h 步只在 iPad 上把它编掉。另一处 `system()` 在 `#ifdef CICCIO` 的死代码里，从不编译。不认识的 fx 类型名都会回退到这个 fx（`tfx.cpp`），所以任何场景都可能碰到它。
+按第 10 节 2026-12-02 的 Q13f-A 和 Q13f-B。
+- **查出的唯一一处**：无 Qt 构建的库里只有 tnzbase 引用 `system()`，是外部程序 fx（`TExternalProgramFx::doCompute`，`texternfx.cpp`）；Windows 上同一处用 `CreateProcess`，第 10h 步只在 iPad 上把它编掉。另一处 `system()` 在 `#ifdef CICCIO` 的死代码里，从不编译，13f 删了。不认识的 fx 类型名都会回退到这个 fx（`tfx.cpp`），所以任何场景都可能碰到它。
 - **注入**：`texternfx.h` 加 `TExternalProgramRunner`（可执行文件、替换好变量的参数）和唯一的切换点 `setExternalProgramRunner`，默认没有：程序不运行，输出文件不写，与以前的 iPad 相同。
-- **桌面实现**在 `ffmpegio`（`ffmpegio/externalprogram.cpp`，`installExternalProgramRunner()`）：macOS、Linux 经 shell 执行"可执行文件 + 参数"；Windows 是原来的 `ExpandEnvironmentStrings` 加 `CreateProcess`，原样搬过来（**盲改**，只改了一处：进程没起来时不再去等一个无效的句柄），里程碑时由 Windows 的 CI 验证。应用和 tcomposer 在调 `initFfmpegIo` 的同一处装它；tconverter、tcleanup 不渲染 fx，不装；引擎库不装。
-- **查出的两个老问题**（已知问题第 76 条，不修）：macOS、Linux 上参数从没传给过程序（命令行是可执行文件加一个没初始化的缓冲区，13f 起照 Windows 传参数）；而且这个 fx 从没把程序的输出写回过 tile（`TImageReader::load(path, TRasterP &)` 换掉的是本地的指针），所以任何平台上渲染结果都与程序跑没跑无关。13f 前后像素逐位相同。
+- **桌面实现**在 `ffmpegio`（`ffmpegio/externalprogram.cpp`，`installExternalProgramRunner()`）：macOS、Linux 经 shell 只执行可执行文件、不传参数（Q13f-B：13f 前那里传的是没初始化的缓冲区，参数从没到过程序；切换点是 `kPassArgumentsOnUnix`，所有者决定）；可执行文件为空（不认识的 fx 名、安装目录里没有描述）时什么都不跑；Windows 是原来的 `ExpandEnvironmentStrings` 加 `CreateProcess`，原样搬过来（**盲改**，只改了一处：进程没起来时不再去等一个无效的句柄），里程碑时由 Windows 的 CI 验证。应用和 tcomposer 在调 `initFfmpegIo` 的同一处装它；tconverter、tcleanup 不渲染 fx，不装；引擎库不装。
+- **查出的两个老问题**（已知问题第 76 条，不修）：macOS、Linux 上参数从没传给过程序（命令行是可执行文件加一个没初始化的缓冲区，13f 起定义成不传，见上）；而且这个 fx 从没把程序的输出写回过 tile（`TImageReader::load(path, TRasterP &)` 换掉的是本地的指针），所以任何平台上渲染结果都与程序跑没跑无关。13f 前后像素逐位相同。
 - **检查**（`ci-scripts/noqt/noqt_test.sh`）：无 Qt 构建的每个库（tnzcore 等、colorfx、image、sound），以及 iPad 模拟器的测试程序，未定义符号里不许有 `posix_spawn`、`posix_spawnp`、`fork`、`vfork`、`exec*`、`system`、`popen`。macOS 的 `nm` 带前导下划线，Linux 的带版本（`system@GLIBC_2.2.5`），都处理了。实测没有任何第三方静态库带进来这些符号（SuperLU、LZO、LZ4、Skia 都没有），白名单是空的。用一个调 `fork`、`system` 的小库在 macOS、Linux 上验证过检查能报出来。CI 的 macOS-noqt 作业跑这个脚本；Linux 的无 Qt 构建只在虚拟机里，同样的命令在那里手动跑过。
-- **测试**：`tests/core/test_externfx_noqt.cpp`（两种构建和 iPad）：不认识的 fx 名回退到它；没有执行器时程序不运行、tile 不变；装上一个记录用的执行器时它拿到可执行文件和替换好的参数（输出端口的临时文件带引号，`$$` 成 `$`）。`tests/toonzlib/test_externfx_runner.cpp`（macOS、Linux）：桌面执行器真的用 `/bin/cp` 把一个文件复制到测试指定的位置，没装时不复制；tile 两种情况都不变（第 76 条，照现状钉）。
+- **测试**：`tests/core/test_externfx_noqt.cpp`（两种构建和 iPad）：不认识的 fx 名回退到它；没有执行器时程序不运行、tile 不变；装上一个记录用的执行器时它拿到可执行文件和替换好的参数（输出端口的临时文件带引号，`$$` 成 `$`）。`tests/toonzlib/test_externfx_runner.cpp`（macOS、Linux）：桌面执行器真的执行程序（一个把参数个数写进文件的 shell 脚本），写出的是 0，没装时不执行；tile 两种情况都不变（第 76 条，照现状钉）。传参数的样子（`/bin/cp` 复制到固定位置、`$out` 的输出读回 tile）写成 `DISABLED_TheDesktopPassesTheArguments`；把开关改成 `true` 实测过，复制那一项过，读回那一项因第 76 条 (2) 不过。
+- **安全方面**（第 76 条）：可执行文件和参数模板来自场景文件（`loadData` 原样读 `path`、`args`），macOS、Linux 上路径经 shell 解释，打开并渲染来路不明的场景可以执行任意命令，13f 前后都如此，不传参数并不改变这一点。
 
 **结果**（`c8b011e34`）：
 - macOS：全量 ctest 743 条全过；tcomposer 的 A/B 634 帧里 633 帧与 12f 相同，唯一不同的是已知差异 KD-7；无 Qt 19 个库、281 条全过，新检查"没有库会起进程"通过；iPad 模拟器 192 条全过，它的测试程序也通过检查。
 - Linux 虚拟机：全部目标编译链接通过；712 条里只有一向失败的 `golden_fx_sweep_font_a`（`/bin/cp` 的桌面测试在内）；canvas_gl 35 条、无 Qt 281 条全过；同样的检查扫了无 Qt 构建的 8 个库，没有一个引用起进程的函数（13f 之前 `libtnzbase.so` 有 `system`）。
 - 没验证的：Windows 的执行器（`CreateProcess` 的盲改）只有 CI 能编，里程碑时手动触发。
 - 第 13 步整体到此做完：核心库（无 Qt 构建的全部）和 iPad 程序里没有起进程的代码，D10 第 2 条由 `noqt_test.sh` 在 CI 上检查。
+
+**按 Q13f-B 改后的结果**（`f4b98a68a`：Unix 不传参数、删 `CICCIO`、桌面测试改写）：
+- macOS：全量 ctest 743 条全过（`DISABLED_TheDesktopPassesTheArguments` 列为未运行）；tcomposer 的 A/B 634 帧里 633 帧与 13f 相同，唯一不同的仍是 KD-7；无 Qt 19 个库、281 条全过，iPad 模拟器 192 条全过，"不起进程"的检查都过。
+- Linux 虚拟机（ASan、UBSan、LSan）：全部目标编译链接通过；712 条里只有一向失败的 `golden_fx_sweep_font_a`，新的桌面测试在内；canvas_gl 35 条、无 Qt 281 条全过；无 Qt 构建的 8 个库没有起进程的函数。
+- 开关临时改成 `true` 在 macOS 上实测过：脚本收到 4 个参数，`DISABLED_` 测试的复制一项过，读回 tile 一项不过（第 76 条 (2)），随后改回 `false`。
 
 ## 9. 引擎 API 的第一版
 
@@ -2833,6 +2839,11 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - 装上后的桌面行为必须与今天逐位相同；参考工程里没有走外部程序 fx 的场景，所以加一条桌面测试（用 `/bin/cp` 这样的小程序，只在 macOS、Linux 跑）。
 - Windows 的 `CreateProcess` 那段是盲改，在做成的样子里标明，里程碑时手动触发 Windows 的构建验证。
 - 检查：`noqt_test.sh` 用 `nm -u` 查 `posix_spawn`、`fork`、`vfork`、`exec*`、`system`、`popen`，处理 Linux 符号的版本后缀；第三方静态库若带进来这些符号，不悄悄放宽，列成带理由的白名单并报告；iPad 模拟器的程序同样查。
+
+**决定（2026-12-02，所有者委托主会话拍板）：第 13f 步，Q13f-B，macOS、Linux 的执行器暂时只执行可执行文件、不传参数，(a)（传参数）等所有者决定。**
+- 执行器的接口照 (a) 带参数（可执行文件、替换好变量的参数）；Unix 的实现不传，切换点是 `ffmpegio/externalprogram.cpp` 的 `kPassArgumentsOnUnix`；Windows 不变。
+- 启用的桌面测试钉"程序被执行、没有参数"和"tile 不变"；(a) 的测试（`/bin/cp` 复制到固定位置、参数替换、输出读回）写好但 `DISABLED_`。
+- 不修这个 fx（输出不写回 tile）。已知问题第 76 条写全三件事：Unix 的命令行从 2016 年起是没初始化的缓冲区、现在定义成不传；任何平台输出都不写回；`#ifdef CICCIO` 的死代码删了。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
