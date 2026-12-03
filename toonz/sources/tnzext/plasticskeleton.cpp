@@ -8,6 +8,7 @@
 
 // STL includes
 #include <set>
+#include <string>
 
 // tcg includes
 #include "tcg/tcg_misc.h"
@@ -19,6 +20,18 @@ PERSIST_IDENTIFIER(PlasticSkeletonVertex, "PlasticSkeletonVertex")
 PERSIST_IDENTIFIER(PlasticSkeleton, "PlasticSkeleton")
 
 DEFINE_CLASS_CODE(PlasticSkeleton, 122)
+
+namespace {
+
+// QString::number(n).rightJustified(3, '_'): at least three characters,
+// underscores in front ("__1"), never cut
+std::wstring paddedNumber(int n) {
+  std::wstring digits = std::to_wstring(n);
+  if (digits.size() < 3) digits.insert(0, 3 - digits.size(), L'_');
+  return digits;
+}
+
+}  // namespace
 
 //************************************************************************************
 //    PlasticSkeletonVertex  implementation
@@ -190,8 +203,8 @@ void PlasticSkeleton::removeListener(PlasticSkeletonDeformation *deformation) {
 
 //------------------------------------------------------------------
 
-bool PlasticSkeleton::setVertexName(int v, const QString &newName) {
-  assert(!newName.isEmpty());
+bool PlasticSkeleton::setVertexName(int v, const std::wstring &newName) {
+  assert(!newName.empty());
 
   if (m_vertices[v].m_name == newName) return true;
 
@@ -231,14 +244,13 @@ int PlasticSkeleton::addVertex(const PlasticSkeletonVertex &vx, int parent) {
   vx_.m_number = m_imp->m_numbersPool.acquire();
 
   // Assign a name to the vertex in case none was given
-  QString name(vx.name());
-  if (name.isEmpty())
-    name = (v == 0) ? QString("Root")
-                    : "Vertex " +
-                          QString::number(vx_.m_number).rightJustified(3, '_');
+  std::wstring name(vx.name());
+  if (name.empty())
+    name = (v == 0) ? std::wstring(L"Root")
+                    : L"Vertex " + paddedNumber(vx_.m_number);
 
   // Ensure the name is unique
-  while (!setVertexName(v, name)) name += "_";
+  while (!setVertexName(v, name)) name += L"_";
 
   if (parent >= 0) {
     // Link it to the parent
@@ -274,12 +286,11 @@ int PlasticSkeleton::insertVertex(const PlasticSkeletonVertex &vx, int parent,
   vx_.m_number = m_imp->m_numbersPool.acquire();
 
   // Assign a name to the vertex in case none was given
-  QString name(vx.name());
-  if (name.isEmpty())
-    name = "Vertex " + QString::number(vx_.m_number).rightJustified(3, '_');
+  std::wstring name(vx.name());
+  if (name.empty()) name = L"Vertex " + paddedNumber(vx_.m_number);
 
   // Ensure the name is unique
-  while (!setVertexName(v, name)) name += "_";
+  while (!setVertexName(v, name)) name += L"_";
 
   // Link it to the parent
   {

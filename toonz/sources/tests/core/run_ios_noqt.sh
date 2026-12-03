@@ -7,6 +7,9 @@
 # tests/CMakeLists.txt), so this builds what that build does. Since step 8d
 # of doc/nexttoonz_core_noqt.md that includes the vector images, drawn by
 # Skia: tnzcanvas, tnzskia, colorfx, the pli reader and LZ4 come along.
+# Since step 12f tnzext too (its SOURCES in tnzext/CMakeLists.txt), with
+# SuperLU 4.1 compiled from thirdparty (the lists of superlu41/CMakeLists.txt)
+# and BLAS from Accelerate, as on macOS.
 #
 #   run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> \
 #       <skia dir>
@@ -39,6 +42,8 @@ while read -r f; do files+=("$sources/image/$f"); done \
   < <(cmake_list "$sources/image/CMakeLists.txt" IMAGE_NOQT_SOURCES)
 while read -r f; do files+=("$sources/tnzbase/$f"); done \
   < <(cmake_list "$sources/tnzbase/CMakeLists.txt" TNZBASE_NOQT_SOURCES)
+while read -r f; do files+=("$sources/tnzext/$f"); done \
+  < <(cmake_list "$sources/tnzext/CMakeLists.txt" SOURCES)
 while read -r f; do files+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$sources/tests}"); done \
   < <(cmake_list "$sources/tests/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
 files+=("$sources"/colorfx/colorfx.cpp "$sources"/colorfx/colorfxutils.cpp
@@ -59,17 +64,37 @@ for c in lz4 lz4frame lz4hc xxhash; do
       -o "$work/$mode/lz4/$c.o"
 done
 
+# SuperLU 4.1 (tnzext's solver) from the tree, compiled as C: the files of
+# superlu41/CMakeLists.txt, several to a line there.
+slu=$sources/../../thirdparty/superlu/SuperLU_4.1/SRC
+mkdir -p "$work/$mode/superlu"
+for list in SLU41_ALLAUX SLU41_DLUSRC; do
+  while read -r line; do
+    for c in $line; do
+      # as superlu41/CMakeLists.txt builds it: pre-C99 code, gnu90
+      xcrun --sdk "$sdk" clang -arch "$arch" "$min" -O2 -w -std=gnu90 \
+          -DPRNTlevel=0 -DNDEBUG -I"$slu" \
+          -c "$slu/$c" -o "$work/$mode/superlu/${c%.c}.o"
+    done
+  done < <(cmake_list "$sources/superlu41/CMakeLists.txt" "$list")
+done
+
 # The macros of the Apple desktop build (toonz/sources/CMakeLists.txt):
 # tnztypes.h picks the integer types by platform, and tmachine.h the order
 # of a pixel's channels (BGRM, by i386), which is what Skia draws in.
+# Every library is compiled into one program, so each library's *_EXPORTS
+# is on; tnzext's (plasticskeleton.h) also brings in the definitions of
+# tcg's mesh templates, which nothing else instantiates.
 exec "$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
     -DMACOSX -Di386 -D__MACOS__ -DTNZ_LITTLE_ENDIAN=1 -Dx64 \
-    -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS \
+    -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS \
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL \
     -DNEXTTOONZ_WITH_SKIA \
     -DNEXTTOONZ_FIXTURE_DIR="\"$sources/tests/fixtures/reference_project\"" \
     -I"$sources/include" -I"$sources/common/flash" -I"$lz4" -I"$skia" \
+    -I"$slu" \
     -idirafter "$boost" \
-    "${files[@]}" "$work/$mode"/lz4/*.o "$lib" -lz \
+    "${files[@]}" "$work/$mode"/lz4/*.o "$work/$mode"/superlu/*.o "$lib" -lz \
     -framework CoreFoundation -framework CoreGraphics -framework CoreText \
-    -framework Foundation -framework Metal -framework UIKit
+    -framework Foundation -framework Metal -framework UIKit \
+    -framework Accelerate

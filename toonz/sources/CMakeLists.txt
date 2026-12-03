@@ -793,9 +793,10 @@ if(NOT WITH_QT)
     # off Qt already (TNZCORE_NOQT_SOURCES in tnzcore/CMakeLists.txt),
     # colorfx, the image library's pli reader and writer
     # (IMAGE_NOQT_SOURCES) and, since step 10h, tnzbase but its scanners
-    # (TNZBASE_NOQT_SOURCES). Since step 8d tnzcore draws vector images on the
-    # canvas, rasterised by Skia; the OpenGL canvas is not built. The lists
-    # grow with the migration in doc/nexttoonz_core_noqt.md.
+    # (TNZBASE_NOQT_SOURCES), and since step 12f tnzext whole. Since step 8d
+    # tnzcore draws vector images on the canvas, rasterised by Skia; the
+    # OpenGL canvas is not built. The lists grow with the migration in
+    # doc/nexttoonz_core_noqt.md.
     set(NEXTTOONZ_CANVAS_LIBS tnzcanvas)
     if(WITH_SKIA)
         list(APPEND NEXTTOONZ_CANVAS_LIBS tnzskia)
@@ -809,6 +810,9 @@ if(NOT WITH_QT)
     add_subdirectory(colorfx)
     add_subdirectory(image)
     add_subdirectory(tnzbase)
+    # since step 12f: Plastic and the stroke deformations (no Qt, no
+    # OpenGL since 12b and 12c), with SuperLU
+    add_subdirectory(tnzext)
 
     if(WITH_TESTS)
         enable_testing()

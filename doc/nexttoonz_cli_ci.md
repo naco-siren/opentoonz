@@ -223,14 +223,17 @@ Phase 1 把离线矢量换成 Skia 的 CPU 光栅化以后，"同一输入同一
 - x86_64 macOS 与 iPad 模拟器（x86_64）的 Skia 画布测试画面哈希相同（`00f0bc48d7b9d098`）。
 - macOS 与 Linux：测试画面 3,072 个像素里有 355 个差，最多差 3；golden 的矢量场景在容差内（最多 0.24% 的像素超过 2）；`vector_styles` 差 2.8%、最多 49 个色阶，原因未查。
 - arm64 macOS：CI 的 golden 在容差内通过；与 x86_64 是否逐字节相同未知（Phase 2 的 arm64 校验和表还没做）。
+- Plastic 的形变求解（2026-12-01 补）：macOS 与 iPad 模拟器在同一台 x86_64 机器上也不逐位相同，顶点坐标最多差 3.3e-13。模拟器带自己的一份 Accelerate 和 libm（`cblas_dgemv`、`dtrsv_`、`cos` 的末位不同），arm64 又是另一套（已知问题 72，`doc/nexttoonz_core_noqt.md` 8.51 节）。在 macOS 上把坐标挪 1e-8 以内画面仍逐字节相同，所以画面多半一样，但不能保证。
 - 不确定的：字体（macOS 的系统默认字体状态隔夜就会变）、C 库 `rand()`、GLSL（驱动；带输入的在 macOS 上崩溃，已知问题 15）、GL 退路的多线程（已知问题 26）和 AMD 驱动的虚线相位；fixture 生成器和 `.tnz` 的写出顺序。
+
+决定（2026-12-01，所有者委托主会话拍板）：含 Plastic 的场景（今天是 `plastic_basic`）在跨平台比较时标为 `tolerant`；同一平台上仍是 `exact`。
 
 据此每个场景（必要时每帧）标一个级别，写在基线目录的 `BASELINE.json` 里（5.4 节），`render` 的输出也带它：
 
 | 级别 | 含义 | 同机 A/B | 对基线 |
 |---|---|---|---|
 | `exact` | 同平台、同 Skia 版本逐字节相同 | 逐字节 | 有该平台的哈希清单时逐字节，否则容差 |
-| `tolerant` | 跨平台只在容差内一致（Skia 的跨平台差、`vector_styles`） | 逐字节 | 容差（今天的 2 级、0.5%） |
+| `tolerant` | 跨平台只在容差内一致（Skia 的跨平台差、`vector_styles`；含 Plastic 的场景在 macOS 与 iPad、arm64 之间，已知差异 KD-8） | 逐字节 | 容差（今天的 2 级、0.5%） |
 | `pinned` | 依赖平台的外部状态（字体、`rand()`、GLSL） | 逐字节，但同一天同一台机器渲两边（字体会变） | 只在产生基线的平台比 |
 | `unstable` | 本来就不确定（GL 退路多线程） | 只报告，不判 | 不比 |
 

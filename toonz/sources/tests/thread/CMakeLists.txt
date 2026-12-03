@@ -12,6 +12,8 @@ add_executable(nexttoonz_thread_tests
     # shutdown of the thread pool, for the whole process, so it stays last
     test_trenderer.cpp
     test_movierenderer.cpp
+    # Plastic solved on several threads (step 12a, known issue 43)
+    test_plastic_threads.cpp
     test_qtrunnable.cpp
 )
 # test_qtrunnable.cpp declares a Q_OBJECT class and includes its moc output
@@ -24,6 +26,10 @@ target_link_libraries(nexttoonz_thread_tests
         # formats it writes; not stdfx (see that file)
         toonzlib
         image
+        tnzext
+        # the mesh builder (test_plastic_threads.cpp), in tnzglview since
+        # step 12c
+        tnzglview
         Qt5::Core
         GTest::gtest
 )

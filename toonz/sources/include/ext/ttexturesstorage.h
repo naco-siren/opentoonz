@@ -11,9 +11,11 @@
 // TnzCore includes
 #include "tgldisplaylistsmanager.h"
 
+// Defined in tnzglview since step 12c of doc/nexttoonz_core_noqt.md (the
+// desktop OpenGL out of tnzext); the header stays in include/ext/.
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZEXT_EXPORTS
+#ifdef TNZGLVIEW_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

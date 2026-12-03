@@ -1,7 +1,6 @@
 
 
 #include "ext/Designer.h"
-#include <tgl.h>
 #include <assert.h>
 
 //-----------------------------------------------------------------------------
@@ -44,7 +43,10 @@ void ToonzExt::Designer::draw(ToonzExt::Selector *) {
 
 //-----------------------------------------------------------------------------
 
-double ToonzExt::Designer::getPixelSize2() const { return tglGetPixelSize2(); }
+// No OpenGL in tnzext (step 12c of doc/nexttoonz_core_noqt.md): one unit.
+// The designer that draws, OverallDesigner in tnzglview, reads it from the
+// OpenGL matrix.
+double ToonzExt::Designer::getPixelSize2() const { return 1.0; }
 
 //-----------------------------------------------------------------------------
 //  End Of File

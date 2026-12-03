@@ -5,7 +5,6 @@ set(HEADERS
     ../include/ext/StrokeParametricDeformer.h
     ../include/ext/Types.h
     ../include/ext/Designer.h
-    ../include/ext/OverallDesigner.h
     ../include/ext/CornerDeformation.h
     ../include/ext/SmoothDeformation.h
     ../include/ext/StraightCornerDeformation.h
@@ -17,8 +16,6 @@ set(HEADERS
     ../include/ext/Potential.h
     ../include/ext/SquarePotential.h
     DeformationSelector.h
-    ../include/ext/meshbuilder.h
-    ../include/ext/meshtexturizer.h
     ../include/ext/meshutils.h
     ../include/ext/plasticdeformer.h
     ../include/ext/plasticdeformerstorage.h
@@ -26,7 +23,6 @@ set(HEADERS
     ../include/ext/plasticskeleton.h
     ../include/ext/plasticskeletondeformation.h
     ../include/ext/plasticvisualsettings.h
-    ../include/ext/ttexturesstorage.h
     ../include/tlin/cblas.h
     ../include/tlin/tlin.h
     ../include/tlin/tlin_basicops.h
@@ -55,16 +51,12 @@ set(SOURCES
     StrokeDeformation.cpp
     StrokeDeformationImpl.cpp
     Designer.cpp
-    OverallDesigner.cpp
-    meshbuilder.cpp
-    meshtexturizer.cpp
     meshutils.cpp
     plasticdeformer.cpp
     plasticdeformerstorage.cpp
     plastichandle.cpp
     plasticskeleton.cpp
     plasticskeletondeformation.cpp
-    ttexturesstorage.cpp
     tlin/tlin_cblas_wrap.cpp
     tlin/tlin_superlu_wrap.cpp
 )
@@ -109,13 +101,13 @@ else()
     )
 endif()
 
+# No Qt and no OpenGL since step 12c of doc/nexttoonz_core_noqt.md: what
+# drew through OpenGL (meshutils_gl.cpp, meshtexturizer, ttexturesstorage,
+# OverallDesigner) and the mesh builder, which tessellates with GLU, are
+# built into tnzglview, their headers still in include/ext/.
 if(BUILD_ENV_MSVC)
-    # glu32.lib: meshbuilder.cpp tessellates with GLU. tnzcore brought it to
-    # every library on Windows until step 8c of doc/nexttoonz_core_noqt.md
-    # took OpenGL out of it; tnzext's OpenGL stays until Phase 3.
     target_link_libraries(tnzext
-        Qt5::Core Qt5::Gui Qt5::Network
-        ${GLUT_LIB} ${GL_LIB} glu32.lib ${SUPERLU_LIB} ${OPENBLAS_LIB} ${EXTRA_LIBS}
+        ${SUPERLU_LIB} ${OPENBLAS_LIB} ${EXTRA_LIBS}
         tnzcore tnzbase
     )
 elseif(BUILD_ENV_APPLE)
@@ -125,18 +117,13 @@ elseif(BUILD_ENV_APPLE)
     )
 
     target_link_libraries(tnzext
-        Qt5::Core Qt5::Gui Qt5::Network
-        ${ACCE_LIB} ${GLUT_LIB} ${GL_LIB} ${SUPERLU_LIB} ${EXTRA_LIBS}
+        ${ACCE_LIB} ${SUPERLU_LIB} ${EXTRA_LIBS}
     )
 elseif(BUILD_ENV_UNIXLIKE)
     _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase")
 
     target_link_libraries(tnzext
-        Qt5::Core Qt5::Gui Qt5::Network
-        ${GLUT_LIB} ${GL_LIB} ${SUPERLU_LIB} ${OPENBLAS_LIB} ${EXTRA_LIBS}
+        ${SUPERLU_LIB} ${OPENBLAS_LIB} ${EXTRA_LIBS}
     )
 endif()
 
-# The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
-# tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
-target_link_libraries(tnzext tnzglview)

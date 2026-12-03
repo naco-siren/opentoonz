@@ -95,6 +95,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_engine_headers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsha256.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_plastic_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
 )
 
@@ -128,13 +129,15 @@ if(WITH_QT)
         PRIVATE
             tnzcore
             tnzbase
+            # Plastic without Qt (test_plastic_noqt.cpp, step 12f)
+            tnzext
             Qt5::Core
             # QRegion, for the differential test of TRectUnion
             Qt5::Gui
             GTest::gtest
             GTest::gtest_main
     )
-    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase)
+    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase tnzext)
 
     # Prints the executable's path as the core and Qt see it; the core tests
     # launch it in several ways (step 6c of doc/nexttoonz_core_noqt.md).
@@ -153,12 +156,13 @@ else()
             tnzbase
             colorfx
             image
+            tnzext
             GTest::gtest
             GTest::gtest_main
     )
     target_compile_definitions(nexttoonz_core_tests PRIVATE
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/reference_project")
-    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase colorfx image)
+    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase colorfx image tnzext)
 endif()
 
 # Registered as "core.<Suite>.<Test>" with the label "core", so that

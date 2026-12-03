@@ -13,6 +13,15 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+// transform() is defined in tnzext; the tglDraw*() functions in tnzglview
+// since step 12c of doc/nexttoonz_core_noqt.md (meshutils_gl.cpp).
+#undef DVAPI_GLVIEW
+#ifdef TNZGLVIEW_EXPORTS
+#define DVAPI_GLVIEW DV_EXPORT_API
+#else
+#define DVAPI_GLVIEW DV_IMPORT_API
+#endif
+
 //=======================================================================
 
 //    Forward Declarations
@@ -46,7 +55,7 @@ DVAPI void transform(
             the mesh image to be drawn. See PlasticDeformerStorage for details.
 */
 
-DVAPI void tglDrawEdges(
+DVAPI_GLVIEW void tglDrawEdges(
     const TMeshImage &image,  //!< Input mesh image whose edges will be drawn.
     const PlasticDeformerDataGroup *deformerDatas =
         0  //!< Optional data about a deformation of the input image.
@@ -61,7 +70,7 @@ DVAPI void tglDrawEdges(
             the mesh image to be drawn. See PlasticDeformerStorage for details.
 */
 
-DVAPI void tglDrawFaces(
+DVAPI_GLVIEW void tglDrawFaces(
     const TMeshImage &image,  //!< Input mesh image whose faces will be drawn.
     const PlasticDeformerDataGroup *deformerDatas =
         0  //!< Optional data about a deformation of the input image.
@@ -75,7 +84,7 @@ DVAPI void tglDrawFaces(
             faces, on current OpenGL context.
 */
 
-DVAPI void tglDrawSO(
+DVAPI_GLVIEW void tglDrawSO(
     const TMeshImage &image,  //!< Input mesh image whose SO will be drawn.
     double minColor[4],  //!< RGBM color quadruple (in [0, 1]) corresponding to
                          //! the lowest SO value.
@@ -95,7 +104,7 @@ DVAPI void tglDrawSO(
             faces, on current OpenGL context.
 */
 
-DVAPI void tglDrawRigidity(
+DVAPI_GLVIEW void tglDrawRigidity(
     const TMeshImage
         &image,          //!< Input mesh image whose rigidity will be drawn.
     double minColor[4],  //!< RGBM color quadruple (in [0, 1]) corresponding to
@@ -118,7 +127,7 @@ DVAPI void tglDrawRigidity(
             while the drawn image will be \a premultiplied.
 */
 
-DVAPI void tglDraw(
+DVAPI_GLVIEW void tglDraw(
     const TMeshImage &image,  //!< Mesh image to be drawn.
     const DrawableTextureData
         &texData,  //!< Textures data to use for texturing.

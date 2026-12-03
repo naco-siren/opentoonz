@@ -242,7 +242,7 @@ public:
   void insertVertex(const PlasticSkeletonVertex &vx, int parent,
                     const std::vector<int> &children);
   void removeVertex();
-  void setVertexName(QString &name);
+  void setVertexName(std::wstring &name);
 
   int addSkeleton(const PlasticSkeletonP &skeleton);
   void addSkeleton(int skelId, const PlasticSkeletonP &skeleton);

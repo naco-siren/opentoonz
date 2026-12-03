@@ -273,11 +273,11 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 9（已完成，8.17 到 8.22 节） | 线程：`TThread::Executor`/`Runnable` 换成线程池，`TThread::Message` 换成派发器，`QThreadStorage`、`QReadWriteLock`、`QWaitCondition` 换成 std（8d-0 已做一部分：`timagecache.cpp` 的 `QThreadStorage` 和互斥锁）；toonzqt 加 Runnable 的 Qt 适配和 Qt 派发器 | `tthread.cpp`、`threadmessage.cpp`、`timagecache.cpp`… | golden 用 `-nthreads 1` 和 `-nthreads 8` 各渲一遍，与改动前逐字节相同；线程池的单测在 ThreadSanitizer 下跑；应用里人工验收（预览、渲染进度、取消） |
 | 10（已完成，8.23 到 8.33 节；stdfx 没进无 Qt 构建，挪到第 19b 步，见 8.33 节） | tnzbase：`TRenderer` 去掉自旋与 `qGuiApp`，`TRenderSettings` 的离屏表面改成不透明句柄；`TFontParam`；`tfxattributes`；`TCacheResource` 的 QRegion（第 10f 步已做，8.30 节）；`tcacheresourcepool` 的 QSettings、QDir（只在死代码里，第 10f 步删了包含）；stdfx 的线程原语（第 9 步的决定 Q9-B）：`particlesmanager`、`iwa_particlesmanager` 的 `QThreadStorage`，`iwa_bokehfx`、`iwa_bokehreffx`、`iwa_bokeh_advancedfx`、`iwa_bokeh_util`、`iwa_glarefx` 的 `QReadWriteLock`，`iwa_flowblurfx`、`iwa_tangentflowfx` 的 `QtConcurrent`；第 9b 步在 ThreadSanitizer 下找到的老竞争：第 41 条（动画调色板的当前帧，第 10a 步已修，8.24 节；`TRenderer` 的等待与启动第 10b 步已改，8.25 节）、第 39 条（`TStageObject` 的位置缓存）、第 42 条（第 10e 步复核：bokeh 已修，`ParticlesManager` 是误报，8.29 节） | tnzbase 全部（扫描仪除外）；stdfx 的大部分（按模拟 162 个） | 同第 9 步的多线程 golden；预测缓存与被动缓存的单测（新写）；`.tnz` 里字体参数的读写不变 |
 | 11（已完成，8.34 到 8.39 节） | 引擎 API 第一版（第 9 节），tcomposer 改用它。设计条目：渲染的帧号显式传下去，不经共用调色板的"当前帧"状态（把帧号传给 `TRop::convert` 和栅格样式特效；已知问题第 48 条的长期修法，见第 10 节 2026-11-20 的决定） | | tcomposer 的全部 golden 与改动前逐字节相同 |
-| 11.1 | tconverter 经引擎 API（Q11-G，2026-11-25 的决定）：成为外壳，旧参数和退出码不变 | | 转换结果与改之前逐字节相同；旧用法的命令行测试 |
-| 11.2 | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
-| 11.3 | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
-| 12 | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
-| 13 | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
+| 11.1（已完成，8.40 到 8.42 节） | tconverter 经引擎 API（Q11-G，2026-11-25 的决定）：成为外壳，旧参数和退出码不变 | | 转换结果与改之前逐字节相同；旧用法的命令行测试 |
+| 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
+| 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
+| 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
+| 13（已盘点，9.6 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -980,7 +980,9 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 - 内容历史里的日期只有英文月份名（8d-0）。桌面按系统语言环境写；iPad 壳要不要按语言环境写，那时再定。
 - 新建调色板的页名是英文的 "colors"，要由壳注入数据翻译服务（第 7 步）。
 - 没有回收站，没有 LZO（tlv 的帧读不了，LZO 服务要由第 13 步接上链接库的实现）。
+- 没有读写影片的格式（gif、mp4、webm、apng、mov）：第 13d 步起它们由桌面的宿主经 ffmpeg 注册（决定 Q13-B 的 (c)），iPad 要注册自己的 VideoToolbox 格式。
 - 只测过模拟器（x86_64）；真机（arm64）只编译链接过。
+- 新建网格（Plastic 的网格化，`buildMesh`）在 iPad 上不可用：它用 GLU 的细分器，第 12c 步起在 `tnzglview` 里（决定 Q12-C 的 (b)）。需要时按 (a) 把 SGI 细分器的源码放进 thirdparty（GLU 和 Mesa 用的是同一份，预期网格逐位相同，`MeshBuilder.BuildsTheSameMesh` 钉住了结果）。打开、渲染已有网格的场景不受影响。
 
 **未验证事项。**
 - **CI 没有跑过第 8 步。** workflow 只改了文件，分支没有推送。推送后第一件事是看 macOS-noqt 作业：
@@ -1922,6 +1924,146 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **第 68 条比原来想的宽**：带特效的场景（11.2c 起能清理了）同一构建连存四次得到四个不同的文件。特效的完整定义写在它第一次出现的地方，持久化编号（`id='N'`）按写的先后分配，所以节点的先后一变，定义的位置和编号都跟着变。A/B 工具的比较为此再加一层：去掉编号以后，行的多重集合相同，也算"只差顺序"。
 - **结果**（`2274b2fb4`）：macOS 全量 ctest 705 条全过，tcomposer 的 A/B 634 帧逐字节相同，无 Qt 262 条、iPad 模拟器 173 条全过；Linux 虚拟机的清洁剂构建里只有一向失败的字体场景（scenes 程序的 `ReadsEveryStyle` 在清洁剂下也过了），tcleanup 的 A/B 与 11.2c 相同（只差第 68 条的顺序）。
 
+### 8.47 第 12a 步：tnzext 的测试（2026-11-30）
+
+只加测试，不改被测的代码（第 12 步的拆分见 9.5 节；改代码的子步等第 11.1 和 11.2 的里程碑）。
+
+**`tests/toonzlib/test_plastic.cpp`**（8 条）：
+- **骨骼给顶点的名字**："Root"、"Vertex __1"……；编号由 `rightJustified(3, '_')` 补的是下划线，不是零。
+- **重名**：别的顶点已有的名字拒绝，同名返回真；新顶点的默认名被占时补 "_"。
+- **形变跟着名字**：`hookNumber`、`vertexName`，改名后形变改名、钩子号不变，没有的名字是 -1。
+- **形变存档的先后**：按名字排，即 `QString` 的 UTF-16 码元序。"Root" < "arm" < "Ärm" < U+1D4B3 < U+FF5E：BMP 以外的字符排在 U+FF5E 前面，按码位排则相反。12b 换类型时要保住它。
+- **非 ASCII 的名字读回是坏的**：第 28 条，`TIStream >> QString` 把 0x80 以上的每个字节符号扩展。"Ärm" 读回成 U+FFC3 U+FF84 "rm"，照现状钉住；12b 怎么处理已问主会话（Q12-A 的补充）。
+- **读回后骨骼与形变仍按名字配对**：名字在三处读（骨骼的顶点、形变的顶点形变、预发布格式），都经 `TIStream >> QString`，读坏也坏得一样，所以配对不断。12b 要让三处都走同一种解码（第 10 节 2026-11-30 的决定）。
+- **读坏再存回的文件**：今天每读一次，名字就长一截（"Ärm" 读一次是 4 个字符，存回再读是 8 个），因为乱码字符存成 UTF-8 时每个占三个字节，读的时候每个字节又成一个字符。12b 以后，这样的文件读出的就是它存着的那串乱码，不再变长。
+- **纯 ASCII 名字的形变**：存、读、再存，逐字节相同。
+- **网格化的结果**：一个带方孔的椭圆栅格，`buildMesh` 出 74 个顶点、190 条边、116 个面，顶点坐标（千分之一像素）和面的哈希钉住。12d 换或不换细分器都以它为准。
+
+**`tests/thread/test_plastic_threads.cpp`**（1 条）：8 个线程各用自己的 `PlasticDeformer` 对同一网格求解 20 次，在进程里任何求解之前开始，结果与之后单线程的逐位相同。
+- 在 macOS 的 TSan 构建里，它复现了第 43 条（4 份报告，都在 SuperLU 第一次调用时懒初始化常量的地方），原因见已知问题；修法 12e 再定。
+- CI 的清洁剂作业不跑 TSan，这一条在那里只是正确性测试。
+
+**Q12-E 的前提**：桌面 macOS 上 SuperLU 4.1 从 `thirdparty/superlu` 的源码构建（`superlu41`，静态库），BLAS 来自 Accelerate（`libtnzext.dylib` 链接 `Accelerate.framework`）。iPad 模拟器上也用 Accelerate，所以 12f 加一条对照：同一个求解在 macOS 和 iPad 模拟器上逐位相同（12f 查明不成立，模拟器有自己的 Accelerate 和 libm，见 8.51 节；改按容差比）。Linux 上用的是 OpenBLAS（或系统的 cblas），与 macOS 不必相同。
+
+**结果**：macOS 上 toonzlib 和线程测试全过（新的 9 条在内）；Linux 虚拟机的清洁剂构建（`0e7823c4c`，前 7 条）里只有一向失败的字体场景，网格化的哈希与 macOS 相同（Mesa 的 GLU 与 Apple 的细分出同样的网格），8 线程的 Plastic 求解在 ASan、UBSan 下也过；后加的 2 条见下一次提交的说明。
+
+### 8.48 第 12b 步：Plastic 骨骼名换成 `std::wstring`，第 28 条对它顺带修好（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q12-A，第 28 条的那条）。
+
+**改了什么**：
+- `PlasticSkeletonVertex` 的名字、`setVertexName`，`PlasticSkeletonDeformation` 里按名字的索引、`SkDKey` 的关键帧表、`vd_iterator` 给出的名字指针、`vertexDeformation(名字)`、`vdSkeletonVertices`、`hookNumber`、`vertexName`、`rebindVertex`，都从 `QString` 换成 `std::wstring`。tnzext 的这两个头不再包含 `<QString>`。
+- **比较器 `PlasticNameLess`**（`include/ext/plasticskeleton.h`）：按 UTF-16 码元比较，与 `QString` 的 `operator<` 相同。按名字的索引和关键帧表用它，所以形变存档里顶点形变的先后不变。macOS、Linux 的 `wchar_t` 是 UTF-32，按码点排的话，BMP 以外的字符会排到 U+E000 到 U+FFFF 后面；12a 的测试含这种名字，钉住了今天的顺序。
+- **默认名**："Root"、"Vertex " 加编号；编号补到至少三个字符、前面补下划线，与 `QString::number(n).rightJustified(3, '_')` 相同，不截断。
+- **读**：骨骼顶点、顶点形变、预发布格式三处都经 `TIStream >> std::wstring`，按 UTF-8 解码，同一种解码，配对不会一边对一边错。写本来就是 UTF-8（`operator<<(std::wstring)` 与 `operator<<(QString)` 都转给 `operator<<(std::string)`），存档的字节不变。
+- **调用方**：
+  - toonzlib 的 `tstageobject.cpp` 用新类型；`txsheetexpr.cpp` 把表达式里 UTF-8 的顶点名用 `::to_wstring` 解码，原来是 `QString::fromStdString`，结果相同。
+  - 界面一侧在边界上转换：`toonzqt/functiontreeviewer.cpp` 的通道组保存名字的地址（它是树项的身份），显示时 `QString::fromStdWString`；`tnztools/plastictool.cpp` 本来就从 `std::wstring` 的属性取名字，现在整条路径都是 `std::wstring`，只在画字时转换。
+
+**测试**（`tests/toonzlib/test_plastic.cpp`，12a 的 8 条改成修后的行为）：
+- 非 ASCII 和 BMP 以外的名字读回与存的一样，再存逐字节相同；
+- 读回后骨骼与形变按名字配对；
+- 旧版本读坏再存回的文件（存着 U+FFC3 U+FF84 "rm" 的 UTF-8），读出的就是那串乱码，再存、再读都不变；
+- 顺序、默认名、重名、网格化照旧。
+
+**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧逐字节相同；tcleanup 的 A/B 与上一步（`2274b2fb4`）相比，重新存过的场景（`plastic_basic` 在内）全部相同，只差第 68 条的顺序；无 Qt 262 条、iPad 模拟器 173 条全过。Linux 虚拟机的清洁剂构建（`9e5f685a8`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`，Plastic 的 9 条在 ASan、UBSan 下全过；canvas_gl 35 条、无 Qt 262 条全过。
+
+### 8.49 第 12c 步：tnzext 的 OpenGL 移进 `tnzglview`（2026-11-30）
+
+按第 10 节 2026-11-30 的决定（Q12-B；网格化照 Q12-C 留在桌面）。照第 8c 步的做法：源文件和头的位置不动，换的是构建它们的库；头里的导出宏跟着换。
+
+**移进 `tnzglview` 的**：
+- `meshutils_gl.cpp`：网格的 GL 画法（`tglDrawEdges`、`tglDrawFaces`、`tglDrawSO`、`tglDrawRigidity`、`tglDraw`），由原来的 `meshutils.cpp` 用 `git mv` 改名而来。不画的 `transform()` 留在 tnzext 的新 `meshutils.cpp` 里，头里分别用 `DVAPI` 和 `DVAPI_GLVIEW`（照 `drawutil.h`）。
+- `meshtexturizer.cpp`、`ttexturesstorage.cpp`：GL 纹理的管理者，整个文件移；界面一侧照样用 `QReadWriteLock`、`QCache`（决定）。
+- `OverallDesigner.cpp`：笔画形变工具在 viewer 里画的东西，整个文件移。
+- `meshbuilder.cpp`：网格化。它不画，但用 GLU 的细分器；要让 tnzext 不再引用任何 GL（决定 Q12-B 的验收），又按 Q12-C 留在桌面，放进 `tnzglview` 正合适。iPad 上不可用，写进了 iPad 的待办。
+- 这四个头的导出宏改成 `TNZGLVIEW_EXPORTS`。`tnzglview` 私有地链接 tnzext；tnzext 不再链接 `tnzglview`。
+
+**改了形状的两处**（行为不变）：
+- **`Selector`（笔画形变的选择柄）**：原来自己用 GL 画，画的时候顺便算出 `getSelection()` 判断鼠标要用的 `height_`、`pixel_size_`。现在 `Selector::draw(designer)` 只算这两个量，然后交给 `designer->draw(this)`；GL 的画法连同颜色常量搬进 `OverallDesigner::draw(Selector *)`，先画选择柄，选中时再画它覆盖的那段笔画（原来就只在选中时画）。`Selector` 加了几个只读的取值函数。唯一的使用者是 pinch 工具，传的总是 `OverallDesigner`。
+- **`Designer::getPixelSize2()`**：改成虚函数，基类返回 1（tnzext 不再读 GL 矩阵），`OverallDesigner` 照旧用 `tglGetPixelSize2()`。实例化的设计器只有 `OverallDesigner`。
+
+**留在 tnzext 里的死代码**：`ExtUtil.cpp` 里两处 `tglGetPixelSize2()` 在 `#if 0` 里；`plasticdeformer.cpp` 的 GL 调试画线在从不定义的 `GL_DEBUG` 里。不包含 `tgl.h` 也编得过。
+
+**证明 tnzext 不再引用 GL 和 Qt**（照第 8c 步）：
+- `otool -L libtnzext.dylib` 只有 Accelerate、tnzcore、tnzbase 和 C/C++ 运行库：没有 OpenGL.framework、Qt、`tnzglview`。
+- `nm -u` 里没有 `_gl*`、`_glu*`、`_glut*`、`tgl*` 和 Qt 的符号。
+- tnzext 的 CMake 不再链接 Qt、GL、GLUT（Windows 上也不再链接 `glu32.lib`，它随网格化到了 `tnzglview`，那里本来就链接）。
+
+**人工验收**（应用里，GL 的画法改不了自动测试）：pinch 工具的选择柄（竖线、圆、方块，选中时的高亮）和选中时那段笔画的高亮；Plastic 工具的网格、骨骼、纹理显示；网格化命令。
+
+**结果**：
+- **macOS**：全量 ctest 里除了 canvas GL 测试程序都过了；tcomposer 的 A/B 634 帧逐字节相同（`plastic_basic` 在内，Plastic 的渲染默认走 CPU 画布，不受影响）；无 Qt 262 条、iPad 模拟器 173 条全过。
+- **canvas GL 测试程序**：第一次没能运行，因为它把 `tnzglview` 放到自己旁边，却没有放 tnzext，而 `tnzglview` 现在要加载 tnzext。它的 `nexttoonz_stage_runtime` 加上 tnzext 后 35 条全过。别的测试程序本来就放了 tnzext。
+- **Linux 虚拟机**（清洁剂构建，`7e6c05403` 之后的 `4ef504a38`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条（xvfb 下）、无 Qt 262 条全过。Linux 的链接顺序（`--as-needed`）下 `tnzglview` 链接 tnzext 也没问题。
+
+### 8.50 第 12d、12e 步：网格化不动，SuperLU 的预热（第 43 条）（2026-11-30）
+
+**12d**：按 Q12-C 取 (b)，网格化留在桌面，没有代码要改。12c 已经把 `meshbuilder.cpp` 放进了 `tnzglview`，iPad 的待办里写了"新建网格不可用，需要时引入 SGI 细分器"。
+
+**12e**（第 10 节 2026-11-30 第 43 条的决定，取 (a)）：
+- `tnzext/tlin/tlin_superlu_wrap.cpp`：`tlin::factorize()` 和走 `dgssv()` 的 `tlin::solve()` 先调 `warmUp()`。它用 `std::call_once` 串行做一次分解，矩阵是 32×32 的三对角矩阵（对角占优、压缩列），之后才做真正的分解（`factorizeImpl`）。
+- **矩阵要够大**：第一次用的是 4×4，TSan 照样每次报 4 份。看报告，"先前的写"是某个线程的正常分解，不是预热：4×4 整个落在 SuperLU 的松弛超节点里（`sp_ienv(2)` 列），`dgstrf()` 不经 `dpanel_bmod()`、`dcolumn_dfs()`。换成 32×32 以后，10 次 0 份报告。这也就证明了预热确实走到了那两处懒初始化，而不只是"不再看到"。
+- **耗时**：Release 构建里量了 5 次，83 到 94 微秒，每个进程一次（量的代码已删）。
+- **注释**：`warmUp()` 的注释写明依赖的是 SuperLU 4.1 的 `dpanel_bmod()`（`first`、`maxsuper`、`rowblk`、`colblk`）和 `dcolumn_dfs()`（`first`、`maxsuper`），升级 SuperLU 时要复查，`tests/thread/test_plastic_threads.cpp` 在 TSan 下能看出来。Linux 用系统的 SuperLU，版本不同，预热同样无害。
+- 原来"一把锁串起全部分解"的方案作废（决定）。
+
+**结果**：macOS 上全量 ctest 714 条全过；tcomposer 的 A/B 634 帧（`plastic_basic` 的 1、8 线程在内）逐字节相同；无 Qt 262 条、iPad 模拟器 173 条全过；TSan 下并行求解的测试 10 次 0 份报告。Linux 虚拟机（清洁剂构建，`d17c11d32`）：683 条里只有一向失败的 `golden_fx_sweep_font_a`，`test_plastic_threads` 在内；canvas_gl 35 条（xvfb 下）、无 Qt 262 条全过（虚拟机是 ASan/UBSan 构建，不是 TSan）。
+
+### 8.51 第 12f 步：tnzext 进无 Qt 构建和 iPad 模拟器（2026-11-30）
+
+12b 去掉了 Qt，12c 去掉了 OpenGL，tnzext 剩下的源文件不用再改，整个进无 Qt 构建。
+- **无 Qt 构建**：`toonz/sources/CMakeLists.txt` 的无 Qt 分支加 `add_subdirectory(tnzext)`；SuperLU 照桌面的规矩（macOS 从 `thirdparty/superlu` 构建 `superlu41`，Linux 用系统的）。核心测试程序在两种构建里都链接并放置 tnzext。
+- **iPad 模拟器**：`tests/core/run_ios_noqt.sh` 读 tnzext 的 `SOURCES`，并把 SuperLU 4.1 编译成 C（文件取 `superlu41/CMakeLists.txt` 的 `SLU41_ALLAUX`、`SLU41_DLUSRC` 两个列表，`-std=gnu90 -DPRNTlevel=0 -DNDEBUG`，与桌面相同），BLAS 链接 Accelerate（决定 Q12-E）。
+- **`TNZEXT_EXPORTS`**：iPad 上所有源文件编进一个程序，脚本给各库都定义 `*_EXPORTS`，这次加上 tnzext 的。少了它就链接不上：`plasticskeleton.h` 只在 `TNZEXT_EXPORTS` 下定义 `INCLUDE_HPP`，从而带进 `tcg::Mesh` 等模板的定义；12c 之前 `meshbuilder.cpp` 自己定义 `INCLUDE_HPP`，掩盖了这一点，它进了 `tnzglview` 以后，`tcg::Mesh<PlasticSkeletonVertex, …>` 的成员就没人实例化了。
+- **新单测** `tests/core/test_plastic_noqt.cpp`（4 条，两种构建和 iPad 都跑）：顶点的默认名字和改名后变形跟着走；名字按 UTF-16 码元排序（BMP 之外的字符排在 U+FF5E 之前）；带非 ASCII 名字的变形存盘、读回、再存逐字节相同；在代码里建的 16×6 网格上，6 个顶点的骨骼求一次变形。求解的结果按容差钉：6 个坐标在 1e-9 以内，全部 238 个坐标的三个和（x 的和、y 的和、按位置加权的和，加权的和能看出两个顶点对调）在各自的约 1e-12 以内。网格化用 GLU，留在桌面（Q12-C），所以网格在代码里建。
+- **macOS 与 iPad 模拟器不逐位相同**（Q12-E 的对照，结论与决定的前提相反）：最初的单测在 Apple 平台上钉全部坐标的位的散列，模拟器上没过；238 个坐标里 113 个不同，最大差 3.3e-13。同一台机器（i7-10700K，模拟器是 x86_64）上分别给 macOS 和模拟器编一个小探针，同样的输入：
+  - `cos`、`sin`：20 万个输入里约 4.7% 差 1 ulp；`exp`、`atan2`、`sqrt` 全同。
+  - Accelerate 的 `cblas_dgemv`：1850 个结果里 602 个不同（相消之后最多差 224 ulp）；`dtrsv_`：3700 个里 383 个不同。
+  - 原因：模拟器的运行时带自己的一份 Accelerate 和 libm，不是 macOS 的那份；累加顺序和超越函数的实现都不一样。tnzext 用到的正是 `cblas_dgemv`、`dtrsv_`（SuperLU）和 `cos`、`atan2`、`exp`。
+  - 按 Q12-E 的决定里"若不是，记下差异，按容差比"处理：改成上面的容差。位的散列只钉 macOS 也不行：Apple Silicon 的 Mac（CI 的 macOS arm64）的 Accelerate 和 libm 又是另一套，Intel 上钉的位在那里也会不同。
+  - 要真正逐位相同，得在两边都不用平台的 BLAS 和 libm（自己编参考 BLAS、自己实现三角函数），这会改桌面现在的输出，没有做。
+
+**结果**：macOS 上全量 ctest 718 条全过（多了 4 条新单测）；tcomposer 的 A/B 634 帧逐字节相同；无 Qt 17 个库、没有 Qt，266 条全过；iPad 模拟器 177 条全过（Plastic 4 条在内）。Linux 虚拟机（清洁剂构建，`6f75cc071`）：687 条里只有一向失败的 `golden_fx_sweep_font_a`；canvas_gl 35 条（xvfb 下）全过；无 Qt 构建带上 tnzext（系统的 SuperLU）编译通过，266 条全过，Plastic 求解在同样的容差以内。
+
+### 8.52 第 11.3 步：动画调色板的按帧快照，量过，不做（2026-12-01）
+
+按第 10 节 2026-11-30 预先定下的 Q11.3-A 到 C：原型只放本地分支，基准进 `tools/bench/`，判据是 8 线程下快 20% 以上、并且每个快照的内存在调色板本身的量级。**结论：不做，结案**（第 48 条的第二层）。8 线程下快照只快 1% 左右，在噪声以内；原因是锁根本没有争用。
+
+**原型**（分支 `wip/phase2-step11.3-measure` 的最后一个提交，标着 PROTOTYPE，不合并）：
+- `PaletteFrameScope` 多一种做法：环境变量 `NT_PALETTE_SNAPSHOT=1` 时，取 `TPalette::clone()` 再 `setFrame(frame)` 的只读快照，不锁、不切共用的调色板。同一个构建两种都能跑，省掉两次构建之间的噪声。
+- 换成快照的是三处：矢量关卡的栅格化（`TVectorRenderData::m_palette` 换成快照，矢量画布只从这里取样式）、抗锯齿柔化时 Toonz 栅格转全彩、Toonz 栅格经仿射变换前的转全彩。
+- 带颜色表特效的两处（`applyTzpFxs`、`applyTzpFxsOnVector` 的组）仍然上锁：调色板是经图像取的，换快照要连图像一起复制，原型不值得。
+- 克隆时短暂锁住共用的调色板：剩下的上锁处可能正在切它的帧。
+- `NT_PALETTE_SNAPSHOT_STATS=1` 时退出前打印计数：克隆的次数、耗时、分配的字节（macOS 的 `malloc_zone_statistics`，只有 1 线程时准），上锁的次数、等锁和持锁的时间。
+
+**基准** `tools/bench/palette_frames.py`（说明在 `tools/bench/README.md`）：参考工程的两个动画调色板场景，`animated_palette_pli`（矢量）和 `animated_palette_tlv_aa`（Toonz 栅格，抗锯齿柔化），在临时副本里放大到 1920×1080、96 帧（格子循环），1、2、4、8 线程，锁和快照各跑 3 遍，交错着跑，取中位数。i7-10700K（8 核 16 线程），macOS 26.7.1，Release 构建。两种做法、各线程数的帧逐像素相同。
+
+| 场景 | 线程 | 锁（秒） | 快照（秒） | 快照省下的时间 | 锁的加速比 |
+|---|---|---|---|---|---|
+| `animated_palette_pli` | 1 | 8.78 | 8.69 | +1.1% | 1.00 |
+| | 2 | 4.84 | 4.87 | −0.6% | 1.81 |
+| | 4 | 2.80 | 2.76 | +1.5% | 3.14 |
+| | 8 | 2.02 | 1.99 | +1.5% | 4.35 |
+| `animated_palette_tlv_aa` | 1 | 12.22 | 12.09 | +1.1% | 1.00 |
+| | 2 | 7.47 | 7.69 | −2.9% | 1.64 |
+| | 4 | 5.01 | 5.13 | −2.4% | 2.44 |
+| | 8 | 4.67 | 4.62 | +1.0% | 2.62 |
+
+各组 3 遍的最大最小之差大多在 2% 到 10% 之间（`tlv_aa` 快照 8 线程有一遍 6.46 秒，离群，中位数不受它影响），所以 ±3% 以内都看作相同。峰值内存（8 线程）：`pli` 锁 470 MB、快照 509 MB，`tlv_aa` 锁 547 MB、快照 524 MB，也在噪声以内。
+
+**计数**（各跑一遍，96 帧）：
+- **锁**：`pli` 每帧上锁一次，持锁平均 2.0 毫秒（1 线程）、2.7 毫秒（8 线程），总共 0.19、0.26 秒，占 1 线程总时间的 2% 到 3%；8 线程时**等锁的总时间是 0 毫秒**。`tlv_aa` 每帧两次，持锁平均 50 微秒，同样不用等。
+- **快照**：每次克隆加 `setFrame` 平均 20 到 31 微秒，最多 79 微秒；每个快照约 2.0 到 2.3 KB（就是调色板本身的大小，判据的内存一条满足）。和锁里的切帧、切回差不多一样贵。
+- **为什么没有差别**：锁里的矢量绘制每帧只有 2 到 3 毫秒，每帧其余的工作（约 90 毫秒）在锁外，各线程本来就错开。8 个线程要排队，锁里的工作得超过其余工作的七分之一，也就是矢量绘制比现在重 5 倍左右；那时快照才有用。8 线程的加速比只有 4.35 和 2.62，限制在锁以外的地方。
+
+**判据**：8 线程下 `pli` 快 1.5%、`tlv_aa` 快 1.0%，远不到 20%；按决定不做。结果写进已知问题第 48 条（第二层结案）。若将来矢量绘制明显变重（例如更复杂的样式、更高分辨率的笔画），用同一个基准再量：`--variant lock --variant snapshot:NT_PALETTE_SNAPSHOT=1` 要配上原型那个提交。
+
+**正确性**：`NT_PALETTE_SNAPSHOT=1` 下 tcomposer 的 A/B（参考工程全部场景，1、8 线程）634 帧与 12f 的渲染逐字节相同；基准里两种做法、各线程数的帧也逐像素相同。
+
+**TSan**（`build/tsan-qt`，带原型）：tcomposer `-nthreads 8` 渲 `animated_palette_pli`、`animated_palette_tlv_aa`（原尺寸），锁和快照各 3 遍。渲完的 10 遍每遍只有已知的一份 `TStopWatch` 报告，没有一份涉及调色板。`tlv_aa` 锁、快照各有一遍挂住，600 秒后被杀（这次没有取样；8.29、8.30 节记过 `animated_palette_tlv` 在 TSan 下挂住，那时取样是 TSan 运行时自己的死锁）。线程测试在 `NT_PALETTE_SNAPSHOT=1` 下 17 条全过，报告也只有 `TStopWatch`。
+
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -2080,7 +2222,125 @@ D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用�
   - 否则维持现状，把测量结果写进文档和第 48 条，结案。
 - **Q11.3-D 先后**：先做 11.3 的测量（倾向，小，一两天），还是先做第 12 步（tnzext 去 Qt，推进主线）、11.3 往后放。
 
+### 9.5 第 12 步（tnzext）的盘点与拆分（2026-11-30；拆分和 Q12 的决定见第 10 节）
+
+tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、网格、Plastic 骨骼与形变、`tlin`（SuperLU、BLAS 的封装）。
+
+**Qt**（4 个源文件、3 个头）：
+- **骨骼顶点的名字是 `QString`**：
+  - `plasticskeleton.h/.cpp`：`PlasticSkeletonVertex::m_name`、`name()`、`setVertexName()`。默认名 "Root"、"Vertex 001"，由 `QString::number(...).rightJustified(3, '_')` 拼出。
+  - `plasticskeletondeformation.h/.cpp`：按名字建索引的 `boost::multi_index`、`std::map<QString, Keyframe>`，以及 `vertexDeformation`、`hookNumber`、`vertexName`、`rebindVertex` 等接口。
+  - 名字经 `TOStream` 的 `QString` 适配（第 5 步）写进存档。`std::map<QString, …>` 的先后决定关键帧在文件里的顺序。
+  - 用到这些接口的有 toonzlib、tnztools（plastic 工具）、toonz、toonzqt、stdfx。
+- **`ttexturesstorage.cpp`**：一个 500 MB 的 `QCache<QString, …>`，键是 "<显示列表空间>_<纹理 id>"。它管的是 OpenGL 纹理。
+- **`meshtexturizer.cpp`**：可重入的 `QReadWriteLock`。它管的也是 OpenGL 纹理（`glGenTextures` 等，24 处）。
+
+**桌面 OpenGL**（Q1：移到 `tnzglview`）：
+- `OverallDesigner.cpp`（42 处 GL 调用）、`Selector.cpp`（12 处）：笔画形变工具在 viewer 里画的东西。
+- `meshutils.cpp`（64 处）：网格的 GL 画法（`tglDraw` 一族）。
+- `meshtexturizer.cpp`、`ttexturesstorage.cpp`：GL 纹理。
+- `plasticdeformer.cpp`（11 处）：调试用的画线。
+- `Designer.cpp`、`ExtUtil.cpp`：只包含 `tgl.h`，没有调用。
+- 渲染不靠这些：Plastic 形变特效（`toonzlib/plasticdeformerfx.cpp`）默认走 CPU 画布（画布迁移第 7 步），GL 纹理只在 `NEXTTOONZ_VECTOR_RASTERIZER=gl` 的退路和 viewer 里用。
+
+**GLU**：
+- `meshbuilder.cpp`（"网格化"，从栅格生成网格）用 `tcg::gluTriangulate`，即 GLU 的多边形细分器。它不画东西，但要链接 GLU，iPad 上没有 GLU。
+- 用到它的是应用的网格化命令（`toonz/meshifypopup.cpp`）和夹具生成器，渲染不用。
+
+**SuperLU 与 BLAS**：
+- `tlin` 经 SuperLU 4.1（`thirdparty/superlu`，非 Windows 上从源码构建）解 Plastic 的形变方程。BLAS 在 macOS 上用 Accelerate，Linux 上用 OpenBLAS。
+- 第 43 条：几个渲染线程同时求解时，SuperLU 内部有数据竞争（TSan，第 9b 步）。12a 查实是 SuperLU 4.1 在两个函数里用函数内静态变量懒初始化常量，只在第一次调用时竞争（见已知问题），Q12-D 的选项相应改了（发给主会话的补充）。
+- 进无 Qt 构建和 iPad 模拟器，要为 iOS 构建 SuperLU（BLAS 用 iOS 的 Accelerate）。
+
+**提议的拆分**：
+- **12a（只加测试）**，照现状钉住：
+  - 骨骼和形变的名字（默认名、改名、重名、`hookNumber`/`vertexName`、`rebindVertex`）；
+  - 骨骼和形变存档的字节（含非 ASCII、BMP 以外的名字，钉住 `std::map<QString>` 的先后）；
+  - 网格化的结果（`meshbuilder` 对固定的栅格生成的网格，顶点、面、坐标的哈希）；
+  - Plastic 求解的多线程结果与单线程逐位相同，加进线程测试，ThreadSanitizer 下看第 43 条。
+- **12b**：名字换成标准库的字符串（Q12-A），界面一侧用适配函数；存档逐字节不变。
+- **12c**：GL 的部分移到 `tnzglview`（Q12-B），去掉无用的 `tgl.h`。
+- **12d**：网格化的细分器（Q12-C）。
+- **12e**：第 43 条（Q12-D）。
+- **12f**：tnzext 进无 Qt 构建和 iPad 模拟器（Q12-E）。
+- 验收照迁移表：`plastic_basic` 的 golden；Plastic 场景读写的 round-trip；加上 12a 的测试不变。
+
+**提议请主会话定的问题**：
+- **Q12-A 名字的类型**：
+  - 倾向 `std::wstring`，与 `TFilePath`、关卡名等核心里的名字一致；`std::map` 用按 UTF-16 码元比较的比较器，让 BMP 以外的字符的先后与 `QString` 相同，存档的顺序就逐字节不变。
+  - 另一种是 UTF-8 的 `std::string`（与引擎 API 一致），比较器同样要照 UTF-16。
+- **Q12-B GL 部分怎么移**：倾向按文件整个移进 `tnzglview`，头文件留在 `include/ext/`（照第 8c 步的做法），`meshtexturizer` 和 `ttexturesstorage` 是 GL 纹理的管理者，在界面一侧照样用 `QCache`、`QReadWriteLock`，不必改成标准库；`OverallDesigner`、`Selector` 拆出画的部分。另一种是把锁和缓存也换成标准库再移。
+- **Q12-C 网格化的细分器**：
+  - (a) 把 SGI 的细分器源码（GLU 里的那份，Mesa 也是它）放进 thirdparty，算法相同，预期网格逐位相同，两个平台对照；
+  - (b) 网格化留在桌面，`meshbuilder.cpp` 暂不进无 Qt 构建（iPad 的第一个目标是打开场景、渲染，不新建网格），到第三阶段再定；
+  - (c) 换别的三角化（网格会变）。
+  - 倾向 (b)，需要时再做 (a)。
+- **Q12-D 第 43 条**：倾向先在 12a 的测试里复现、看清，再用一把锁把 SuperLU 的分解串起来（Plastic 求解的并行度降一点，量一下）；如果查清是 SuperLU 的某个全局工作区，改成每线程一份更好，但那是改第三方代码。
+- **Q12-E iPad 上的 SuperLU 和 BLAS**：倾向在无 Qt 的构建脚本里从 `thirdparty/superlu` 为 iOS 模拟器构建 SuperLU，BLAS 用 Accelerate；12f 的验收加 Plastic 求解的单测在 iPad 模拟器里通过。
+
 ---
+
+### 9.6 第 13 步（外部进程）的盘点与拆分（2026-12-01；只盘点，没有代码）
+
+迁移表第 11.3、12 步做完以后，按表的顺序下一步是 13：核心与渲染路径不再起子进程（D10 第 2 条），连同只为子进程存在的东西。表里的验收：tlv、tzl 写出的字节与改动前相同（新写 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足。
+
+**今天的样子**（macOS x86_64 的 Qt 构建，`86241f7b6`）：
+
+- **LZO**（8d-0 做了一半，8.13 节）：
+  - `tcodec.cpp` 经注入的 `TLzoService` 压缩、解压；Qt 构建内置的那个在 `tcodec_qt.cpp`，经 `QProcess` 调可执行文件旁边的 `lzocompress`、`lzodecompress`（`thirdparty/lzo/driver`，`lzo1x_1_compress`）。无 Qt 构建没有内置的，抛异常。
+  - 用 LZO 的只有 tlv、tzl 的读写（`image/tzl/tiio_tzl.cpp`，7 处 `TRasterCodecLZO`）。
+  - **版本不一致**：macOS 上编译用的头是 `thirdparty/lzo/2.03`（`LZO_INCLUDE_DIR`），链接的库却是 Homebrew 的 2.10（`/usr/local/lib/liblzo2.a`）。今天的助手程序就是这样编出来的，在进程内链接以后也一样；Linux 用系统的 2.10，Windows 用预编译的 2.03。
+  - `thirdparty/lzo/2.03` 带着源码和 `minilzo`（一个 C 文件，含 `lzo1x_1`），iPad 可以从它编。
+  - 已有的测试：`tests/toonzlib/test_d0_io.cpp` 用假的服务测切换；tlv 的测试和 golden 要把两个助手程序放在旁边。
+- **ffmpeg**：
+  - 进程在 toonzlib 的 `ThirdParty`（`toonzlib/thirdparty.cpp`，`runFFmpeg`、`runFFprobe`、`runFFmpegAudio`、`waitAsyncProcess`，接口直接是 `QProcess&` 和 `QStringList`）。
+  - 用它的：image 的 6 个格式（`image/ffmpeg/`：gif、webm、apng、mp4、经 ffmpeg 的 mov、通用的读；`tiio_ffmpeg.cpp` 842 行，约 20 处 `DVGui::warning`），sound 的 mp3 和 ffmpeg 音频（`sound/mp3/tsio_mp3.cpp`、`sound/ffmpeg/tsio_ffmpeg.cpp`）。
+  - **分层倒置**：image 和 sound 为此链接 toonzlib（`ThirdParty`，还有 `Preferences`，后者是第 14 步）。
+  - 格式在 `Tiio::defineStd()` 里按 `ThirdParty::checkFFmpeg()` 注册；调它的是应用（`toonz/main.cpp`）和引擎（`engine/ntengine.cpp`）。
+- **QuickTime、`t32bitsrv`、`tipc`**：
+  - `t32bitsrv` 只在 32 位构建（`PLATFORM EQUAL 32`）里编，64 位构建里没有这个程序。
+  - `tiio_movW.cpp`、`tiio_movM.cpp`、`tiio_3gpW/M.cpp` 都被 `#if` 挡在 32 位，64 位编出来是空的。
+  - 64 位实际编进去的是代理 `tiio_mov_proxy.cpp`、`tiio_3gp_proxy.cpp`（macOS、Linux）：`IsQuickTimeInstalled()` 先看偏好"用 QuickTime 后端"，开着才经 `tipc`（`QLocalSocket`、`QSharedMemory`）连 `t32bitsrv`，连不上返回 false，mov、3gp 落到 ffmpeg。在本仓库编出来的 64 位构建里这条路径走不通，删掉不改行为：偏好开着时它会试着起一个不存在的 `t32bitsrv`，等连接超时（最多 3 秒）后返回 false。
+  - 例外是 64 位 Windows：代理同样编进去了，若机器上另装了一个 32 位编的 `t32bitsrv` 和 QuickTime 7，今天能经它读写 mov；删掉以后这样的安装改走 ffmpeg。D10 已定删除，这里记下这个影响（是否有发行版这样带，没有查）。
+  - `tipc` 在 tnzcore（`common/tipc/` 4 个文件、`t32bitsrv_wrap.h`），用的还有 `common/tiio/movsettings.cpp` 和 `toonz/main.cpp`。
+- **`TMsgCore`**（tnzcore，`QObject` 加 `QTcpServer`，农场和应用之间传消息）：
+  - 同一个头声明的 `DVGui::warning/info/error/MsgBox`（参数是 `QString`）是核心里报消息的通道。核心里用它的：image 的 ffmpeg（随 ffmpeg 走）、两个代理（随 QuickTime 删）、stdfx 的着色器特效（4 处）、toonzlib 的 `sceneresources`、`studiopalettecmd`、`tcleanupper`、`tlog`，tcomposer（`connectTo`，把消息发回农场）。
+  - 界面一侧用它的十几个文件不受影响。
+- **声音输出**：
+  - `TSoundOutputDevice` 在 macOS、Linux 上是 `tsound_qt.cpp`（Qt Multimedia 的 `QAudioOutput`，468 行），Windows 上是 `tsound_nt.cpp`（waveOut）。
+  - 用它的是 toonzlib 的 `txsheet.cpp`、`txshsoundcolumn.cpp`（播放、拖动听音）和应用的 flipbook、文件浏览。
+  - 另有 `tsound_io_qt.cpp`（29 行，`QStringList`）。
+  - sound 库本身（aiff、wav、raw）不带 Qt，只有 mp3 和 ffmpeg 音频用 `QProcess`。
+
+**拆分提议**（每个子步单独能验）：
+
+| 子步 | 做什么 | 验收 |
+|---|---|---|
+| 13a | LZO 在进程内：tnzcore 直接链接 LZO（桌面用现在找到的库，iPad 从 `thirdparty/lzo/2.03/minilzo` 编），内置的服务改成直接调 `lzo1x_1_compress`、`lzo1x_decompress_safe`；无 Qt 构建也有。两个助手程序见 Q13-A | 新写的 round-trip 测试：同一批栅格经改前的助手和改后的进程内写出的 tlv、tzl 逐字节相同（改前的字节存成测试数据）；tcomposer 的 A/B；含 tlv 的 golden；iPad 上读写 tlv |
+| 13b | 删 QuickTime 一路：`t32bitsrv`、`tipc`、两个代理、`tiio_movW/M`、`tiio_3gpW/M`、`IsQuickTimeInstalled` 那段注册、"用 QuickTime 后端"偏好的界面 | 全量构建；mov、3gp 经 ffmpeg 读写照旧（有 ffmpeg 时） |
+| 13c | `TMsgCore` 移到应用一侧：核心换成注入的消息出口（照 `TLzoService`、`showDocument` 的做法，默认写到标准错误），`DVGui::*` 随 `TMsgCore` 搬到 toonzqt；应用和 tcomposer 各自装上自己的出口（tcomposer 的那个仍经 TCP 发回农场） | 核心不再有 `TMsgCore`；tcomposer 的农场消息照旧（手动或一个本地的 TCP 测试） |
+| 13d | ffmpeg 离开核心，见 Q13-B | 有 ffmpeg 时 gif、mp4、webm、apng、mov 的写出与改前逐字节相同；核心库不链接 toonzlib 的 `ThirdParty` |
+| 13e | 声音输出成为注入的服务：`TSoundOutputDevice` 只留接口，Qt 的实现和 Windows 的实现搬到桌面一侧；sound 库（去掉 mp3、ffmpeg）进无 Qt 构建 | 应用里播放声音列（人工验收清单加一条）；无 Qt 构建里读写 wav、aiff |
+| 13f | 收口：D10 第 2 条变成检查——核心库（无 Qt 构建的全部库）的未定义符号里没有 `posix_spawn`、`fork`、`exec*`、`system`、`popen`，加进无 Qt 的检查脚本 | 检查在 macOS、Linux、iPad 模拟器上都过 |
+
+**提议请主会话定的问题**：
+
+- **Q13-A 两个 LZO 助手程序**：13a 之后没有核心代码再调它们。
+  - (a) 13a 里就删，`tests/` 和打包里复制它们的地方一起改（倾向）。round-trip 测试用存下来的改前字节，不需要它们。
+  - (b) 留一个里程碑，作为对照，之后再删。
+  - 版本不一致那条（macOS 头 2.03、库 2.10）13a 顺带改成头和库同一个版本，不改输出（倾向：用库自己的头），逐字节由 round-trip 测试证明。
+- **Q13-B ffmpeg 怎样离开核心**：
+  - (a) 注入一个"起外部进程"的服务，核心照旧拼 ffmpeg 的命令行。最小，但核心仍然假定 ffmpeg 的命令行语义，iPad 接不了 VideoToolbox。
+  - (b) 新写一个高层的编解码接口（打开写出器、加一帧、关闭；读帧数、读一帧；读音频），桌面实现包住现在的 ffmpeg 代码，iPad 将来接 VideoToolbox。
+  - (c) 倾向：不新写接口，把**格式注册表本身当注入点**。`image/ffmpeg/`、sound 的 mp3 和 ffmpeg、`ThirdParty` 一起搬进一个桌面专用的库（带 Qt），由桌面在初始化时注册这些格式；核心里不再有 ffmpeg。iPad 将来注册自己的 VideoToolbox 格式。注册表（`TLevelWriter::define` 等）已经是插件机制，D10 说的"注入的编解码服务"就是它。
+  - (c) 要配的一处：引擎（`ntengine.cpp`）调的 `Tiio::defineStd()` 不再含这些格式，桌面的宿主（tcomposer、tconverter）在建引擎之后自己注册，`EngineUse` 的表里写明。
+- **Q13-C "用 QuickTime 后端"偏好**：删界面以后，偏好文件里的这个键照旧读、忽略，写出时照旧写（倾向，文件格式不变），还是不再写。
+- **Q13-D 核心消息的文字**：13c 以后核心里剩下的消息不多（toonzlib 4 个文件、stdfx 着色器 4 处、tcomposer）。
+  - 倾向：出口收 UTF-8 的 `std::string`，原来 `QObject::tr()` 的地方按第 7 步的 `TTranslatableText` 做（界面翻译）。
+  - 或者先一律传英文原文，翻译放到第 17 步。
+- **Q13-E 先后**：倾向 13a → 13b → 13c → 13d → 13e → 13f。13a、13b 小，可以先做；13d 牵动 image、sound、toonzlib 三个库的链接关系，最大。第 13 步整体做完再作一个里程碑，还是 13a 到 13c 先作一个。
+
+**不在本步**：Windows 的 avi（`tiio_avi.cpp`，VFW，不起进程）不动；image 库里其余带 Qt 的格式（tzl 的 `QByteArray`、`QString` 17 处，sprite、psd）和 `Preferences` 是第 14 步。
 
 ## 10. 需要所有者决定的问题
 
@@ -2337,6 +2597,44 @@ Q10-A（第 41 条的修法会改变输出，单线程下抗锯齿柔化那一�
 **决定（2026-11-30，所有者委托主会话拍板）：线程池的测试加看门狗（已知问题第 70 条）。** 一条测试超过 60 秒没结束，就把线程池的状态（排队的任务、活着的工作线程、各任务的状态）和各线程的调用栈（取最简单可靠的办法）打印到标准错误，以失败退出，不挂到 ctest 的超时。单独一个小提交，写进第 70 条"下次出现时看哪里"。
 
 **决定（2026-11-30，所有者委托主会话拍板）：scenes 用途也注册 colorfx 的样式（`initColorFx()`）。** 注册样式只是注册表项，与 levels 用途一致，三种用途读同样的关卡不再各不相同。单独一个小提交，`ntengine.h` 头注释里三种用途的表跟着改，加一条测试（scenes 用途下读 `vec_styles.pli` 成功）。
+
+**决定（2026-11-30，所有者委托主会话拍板）：第 11.3 步排在第 12 步之后，Q11.3-A 到 C 预先定下。** 取 Q11.3-D 的第二种：先做第 12 步（tnzext 去 Qt，推进主线）。正确性已由锁保证，动画调色板的多线程性能不在首要目标（x86 macOS 和 iPad 跑通一套完整栈）的关键路径上。到做 11.3 时直接用：
+- 原型只放本地分支；
+- 基准程序进 `tools/bench/`，CI 不跑；
+- 判据：8 线程下快 20% 以上，并且每个快照的内存在调色板本身的量级，就做；否则写进文档和第 48 条，结案。
+
+**决定（2026-11-30，所有者委托主会话拍板）：第 12 步拆成 12a 到 12f，Q12-A 到 E 按 9.5 节的倾向。**
+- **Q12-A**：名字换成 `std::wstring`，`std::map` 和索引用按 UTF-16 码元比较的比较器（macOS 的 `wchar_t` 是 UTF-32，BMP 以外的字符按码点和按 UTF-16 码元排得不同）；12a 的测试含这种名字，钉住今天 `QString` 的顺序。
+- **Q12-B**：GL 的部分按文件移进 `tnzglview`，头留在 `include/ext/`；照第 8c 步用 nm、otool 证明 tnzext 不再引用 GL。
+- **Q12-C**：取 (b)，网格化暂留桌面；iPad 的待办里写"新建网格（Plastic 的网格化）在 iPad 上不可用，需要时按 (a) 引入 SGI 细分器的源码"。
+- **Q12-E**：为 iOS 模拟器从 `thirdparty/superlu` 构建 SuperLU，BLAS 用 Accelerate。先查桌面 macOS 的 SuperLU 现在链的是哪个 BLAS：若也是 Accelerate，iPad 与 macOS 的 Plastic 求解应可逐位相同，12f 加这条对照；若不是，记下差异，按容差比。
+
+**决定（2026-11-30，所有者委托主会话拍板）：12b 换成 `std::wstring` 以后按 UTF-8 正确读，已知问题第 28 条对 Plastic 骨骼名顺带修好**，从坏变对，进发布说明；第 28 条注明"Plastic 名字已修（12b），其他走 `QString` 读的地方仍照旧"。要钉住两点：
+- 名字在存档里被别处按名字引用（形变的顶点形变、关键帧表，骨骼与形变按名字配对）时，所有读路径都改到同一个解码上，不能一边对、一边乱码，以致配对失败；
+- 被旧版本"读坏再存回"的文件（存的是乱码字符的 UTF-8），在新版本里读出的就是那串乱码，不会更糟；加一条测试钉住。
+
+**决定（2026-11-30，所有者委托主会话拍板）：第 43 条（Q12-D）取 (a)。** tlin 第一次求解前用 `std::call_once` 串行做一次会经过 `dpanel_bmod`、`dcolumn_dfs` 的小分解，不改第三方代码；`call_once` 本身建立了先后关系，之后各线程读那些静态量不再是竞争。要求：
+- 预热用的矩阵确实走到两处懒初始化：用 TSan 证明修后 8 线程首次并发求解 0 报告，而不只是"不再看到"；
+- 预热只在第一次求解时做一次，量它的耗时（应是微秒级）；
+- 在 tlin 的注释和第 43 条里写明依赖的是 SuperLU 4.1 哪两个函数的静态量，升级 SuperLU 时要复查。
+
+Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"的方案作废。
+
+**决定（2026-12-01，所有者委托主会话拍板）：Q12-E 的对照走退路，按容差比较；Plastic 求解跨平台不逐位相同登记为已知问题第 72 条。** 12f 查明模拟器带自己的 Accelerate 和 libm（8.51 节）。
+- 含 Plastic 的场景在跨平台比较时标为 `tolerant`（`doc/nexttoonz_cli_ci.md` 3.4 节）。
+- `tests/known_differences.yaml` 加候选条目 KD-8，等人批准。
+- 要逐位相同，得各平台自带参考 BLAS 和三角函数，会改桌面输出，暂不做。
+
+**决定（2026-12-01，所有者委托主会话拍板）：第 13 步按 9.6 节拆成 13a 到 13f，Q13-A 到 E 如下。**
+- **Q13-A**：取 (a)。13a 里就删两个 LZO 助手程序，`tests/` 和打包里复制它们的地方一起改；round-trip 测试用存下来的改前字节。macOS 的版本不一致改成头和库同一个版本（用库自己的头），逐字节由 round-trip 测试证明；三个平台各用哪个 LZO 版本写进做成的样子。
+- **Q13-B**：取 (c)，格式注册表当注入点。`image/ffmpeg/`、sound 的 mp3 和 ffmpeg 音频、`ThirdParty` 一起搬进一个桌面专用的库，由桌面的宿主在建引擎之后注册；`Tiio::defineStd()` 不再含这些格式，`EngineUse` 的表里写明。iPad 将来注册 VideoToolbox 的格式（iPad 待办里记一句）。
+- **Q13-C**：偏好文件里"用 QuickTime 后端"的键照旧读、忽略，写出时保留原值不动（文件格式不变；偏好整体是第 14 步的事）；界面去掉。64 位 Windows 上另装 32 位 `t32bitsrv` 的用户改走 ffmpeg，这一条进发布说明。
+- **Q13-D**：消息出口收 UTF-8 的 `std::string`，原来 `tr()` 的地方按第 7 步的 `TTranslatableText` 做。
+- **Q13-E**：顺序照 9.6 节；里程碑建议在 13a 到 13c 之后先作一个（小、风险低），13d 到 13f 另一个。
+- 第 12 步的里程碑等所有者定之前，13a 只先写只加测试的部分：round-trip 测试用改前的助手生成并存下字节；改代码等里程碑。
+  - 做了（`ea18396e0`）：`tests/toonzlib/test_lzo_bytes.cpp` 在代码里造一个 4 帧的 tlv（640×360：填色区域加抗锯齿描线、LZO 压不小的噪声、几乎空的帧、比栅格小的存盘框），经改前的 `lzocompress` 写出，存成 `tests/toonzlib/data/lzo_before/level.tlv`（128,628 字节，`86241f7b6`，x86_64 macOS）。tzl 的写出器写出同样的字节，一个文件钉住两种。三条测试：再写一遍（tlv、tzl）与它逐字节相同；读它，帧在存盘框内逐像素相同；写了再读也相同。连写两遍字节相同。
+  - Linux 虚拟机（系统的 LZO 2.10）上这三条也过，写出的字节与 macOS 的相同。
+  - 这个文件不在夹具保护（`.githooks/fixture-guard.sh`）的范围里；要不要加进去，13a 时一起定。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 

@@ -47,7 +47,9 @@ public:
 
   virtual void draw(Selector *);
 
-  double getPixelSize2() const;
+  //! The square of a pixel's size in the current coordinates: 1 here;
+  //! OverallDesigner (tnzglview) reads it from the OpenGL matrix.
+  virtual double getPixelSize2() const;
 };
 }
 #endif  // !defined(DESIGNER_H)

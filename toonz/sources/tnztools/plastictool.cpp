@@ -237,12 +237,12 @@ class SetVertexNameUndo final : public TUndo {
   int m_v;           //!< Changed vertex
 
 public:
-  mutable QString m_oldName, m_newName;  //!< Vertex names
+  mutable std::wstring m_oldName, m_newName;  //!< Vertex names
   mutable SkVD
       m_oldVd;  //!< Old Vertex deformation (SHARE-OWNED, rather than CLONED)
 
 public:
-  SetVertexNameUndo(int v, const QString &newName)
+  SetVertexNameUndo(int v, const std::wstring &newName)
       : m_row(::row()), m_col(::column()), m_v(v), m_newName(newName) {
     const PlasticSkeletonP &skeleton = l_plasticTool.skeleton();
     const PlasticSkeletonVertex &vx  = skeleton->vertex(v);
@@ -1068,7 +1068,7 @@ void PlasticTool::onSelectionChanged() {
     const PlasticSkeleton::vertex_type &vx =
         m_sd->skeleton(skelId)->vertex(m_svSel);
 
-    m_vertexName.setValue(vx.name().toStdWString());
+    m_vertexName.setValue(vx.name());
     m_interpolate.setValue(vx.m_interpolate);
 
     m_minAngle.setValue((vx.m_minAngle == -l_dmax)
@@ -1382,15 +1382,15 @@ void PlasticTool::setGlobalRestKey_undo() {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::setVertexName(QString &name) {
+void PlasticTool::setVertexName(std::wstring &name) {
   const PlasticSkeletonP &skeleton = this->skeleton();
   assert(skeleton && m_svSel.hasSingleObject() && m_svSel > 0);
 
   // Update the selected vertex's name
   while (!m_sd->skeleton(::skeletonId())->setVertexName(m_svSel, name))
-    name += "_";
+    name += L"_";
 
-  m_vertexName.setValue(name.toStdWString());
+  m_vertexName.setValue(name);
   m_vertexName.notifyListeners();  // NOTE: This should NOT invoke this function
                                    // recursively
 
@@ -1569,7 +1569,7 @@ void PlasticTool::reset() {
 bool PlasticTool::onPropertyChanged(std::string propertyName) {
   struct locals {
     static bool alreadyContainsVertexName(const PlasticSkeleton &skel,
-                                          const QString &name) {
+                                          const std::wstring &name) {
       tcg::list<PlasticSkeletonVertex>::const_iterator vt,
           vEnd(skel.vertices().end());
       for (vt = skel.vertices().begin(); vt != vEnd; ++vt)
@@ -1577,7 +1577,7 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
       return false;
     }
 
-    static int vdCount(const SkDP &sd, const QString &name) {
+    static int vdCount(const SkDP &sd, const std::wstring &name) {
       SkD::vx_iterator vxBegin, vxEnd;
       sd->vdSkeletonVertices(name, vxBegin, vxEnd);
 
@@ -1610,12 +1610,12 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
   } else if (propertyName == "vertexName") {
     if (m_sd && m_svSel >= 0) {
       // Update the selected vertex's name
-      QString newName(QString::fromStdWString(m_vertexName.getValue()));
+      std::wstring newName(m_vertexName.getValue());
 
       const PlasticSkeletonP skeleton = this->skeleton();
       assert(skeleton);
 
-      const QString &oldName = skeleton->vertex(m_svSel).name();
+      const std::wstring &oldName = skeleton->vertex(m_svSel).name();
 
       bool doRename = true;
       if (oldName != newName &&
@@ -1634,7 +1634,7 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
 
         undo->redo();
       } else {
-        m_vertexName.setValue(oldName.toStdWString());
+        m_vertexName.setValue(oldName);
         m_vertexName.notifyListeners();
       }
     }
@@ -1844,7 +1844,8 @@ void PlasticTool::drawHighlights(const SkDP &sd,
     }
 
     drawText(vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-             QString("(%1) ").arg(hookNumber) + vx.name(), 1.7);
+             QString("(%1) ").arg(hookNumber) +
+                 QString::fromStdWString(vx.name()), 1.7);
   } else if (m_seHigh >= 0) {
     // Draw a handle at the projection of current mouse position towards the
     // highlighted edge
@@ -1881,7 +1882,8 @@ void PlasticTool::drawSelections(const SkDP &sd,
       assert(hookNumber >= 0);
 
       drawText(vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-               QString("(%1) ").arg(hookNumber) + vx.name(), 1.7);
+               QString("(%1) ").arg(hookNumber) +
+                 QString::fromStdWString(vx.name()), 1.7);
     }
   }
 }

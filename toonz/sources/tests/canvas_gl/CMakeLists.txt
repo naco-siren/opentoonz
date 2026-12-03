@@ -34,7 +34,8 @@ target_link_libraries(nexttoonz_canvas_gl_tests
 )
 
 # tnzglview (TOfflineGL, the stencil masks) loads colorfx, and it tnzbase.
-nexttoonz_stage_runtime(nexttoonz_canvas_gl_tests tnzcore tnzglview colorfx tnzbase)
+# tnzglview loads tnzext since step 12c (the mesh drawing and builder)
+nexttoonz_stage_runtime(nexttoonz_canvas_gl_tests tnzcore tnzglview colorfx tnzext tnzbase)
 
 if(WITH_SKIA)
     target_compile_definitions(nexttoonz_canvas_gl_tests PRIVATE NEXTTOONZ_HAVE_SKIA)

@@ -16,7 +16,7 @@
 #include "ext/plasticskeleton.h"
 
 // Qt includes
-#include <QString>
+#include <string>
 
 #include <boost/bimap.hpp>
 #include <boost/multi_index_container.hpp>
@@ -84,7 +84,7 @@ public:
 } SkVD;
 
 struct VDKey {
-  QString m_name;
+  std::wstring m_name;
   int m_hookNumber;
 
   //!< Skeleton index to Vertex index map
@@ -96,8 +96,9 @@ using SkVDSet = boost::multi_index_container<
   VDKey,
   boost::multi_index::indexed_by<
     boost::multi_index::ordered_unique<
-      boost::multi_index::tag<QString>,
-      boost::multi_index::member<VDKey, QString, &VDKey::m_name>
+      boost::multi_index::tag<std::wstring>,
+      boost::multi_index::member<VDKey, std::wstring, &VDKey::m_name>,
+      PlasticNameLess  // the order they were saved in as QStrings
     >,
     boost::multi_index::ordered_unique<
       boost::multi_index::tag<int>,
@@ -120,7 +121,7 @@ using SkVDByHookNumber = SkVDSet::index<int>::type;
   skeletons.
 */
 typedef struct PlasticSkeletonDeformationKeyframe {
-  std::map<QString, SkVD::Keyframe>
+  std::map<std::wstring, SkVD::Keyframe, PlasticNameLess>
       m_vertexKeyframes;             //!< Keyframes by vertex \a name
   TDoubleKeyframe m_skelIdKeyframe;  //!< Skeleton id keyframe
 
@@ -199,7 +200,7 @@ public:
     SkeletonSet::left_map::iterator
   >;
   using vd_iterator = boost::iterators::transform_iterator<
-    std::function<std::pair<const QString *, SkVD *> (const VDKey &)>,
+    std::function<std::pair<const std::wstring *, SkVD *> (const VDKey &)>,
     SkVDSet::iterator
   >;
   using vx_iterator = boost::iterators::transform_iterator<
@@ -247,7 +248,7 @@ public:
 
   int vertexDeformationsCount() const;
 
-  SkVD *vertexDeformation(const QString &vertexName)
+  SkVD *vertexDeformation(const std::wstring &vertexName)
       const;  //!< Returns the vertex deformation associated to given
               //!< vertex name. The returned pointer is <I> owned by
               //!< the deformation - it must \b not be deleted <\I>
@@ -256,17 +257,17 @@ public:
   void vertexDeformations(vd_iterator &begin, vd_iterator &end)
       const;  //!< Returns the ordered range of vertex deformations
 
-  void vdSkeletonVertices(const QString &vertexName, vx_iterator &begin,
+  void vdSkeletonVertices(const std::wstring &vertexName, vx_iterator &begin,
                           vx_iterator &end)
       const;  //!< Returns the ordered range of skeleton vertices
               //!< (at max one per skeleton id) associated to a
               //!< vertex name
   // Hook number-related methods
 
-  int hookNumber(const QString &name) const;
+  int hookNumber(const std::wstring &name) const;
   int hookNumber(int skelId, int v) const;
 
-  QString vertexName(int hookNumber) const;
+  std::wstring vertexName(int hookNumber) const;
   int vertexIndex(int hookNumber, int skelId) const;
 
   // Parameters-related methods
@@ -321,7 +322,7 @@ private:
       int v);  //!< Removes vertex deformation for v, \a before it is deleted
   void vertexNameChange(
       PlasticSkeleton *sk, int v,
-      const QString &newName);      //!< Rebinds a vertex deformation name
+      const std::wstring &newName);  //!< Rebinds a vertex deformation name
   void clear(PlasticSkeleton *sk);  //!< Clears all vertex deformations
 
   void loadData_prerelease(

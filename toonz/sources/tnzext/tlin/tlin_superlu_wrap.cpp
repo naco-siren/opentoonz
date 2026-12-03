@@ -6,6 +6,7 @@ extern "C" {
 }
 
 #include <algorithm>
+#include <mutex>
 
 #include "tlin/tlin_cblas_wrap.h"
 
@@ -283,7 +284,74 @@ void tlin::traduceD(const tlin::sparse_matrix<double> &m, SuperMatrix *&A) {
 
 //---------------------------------------------------------------
 
+namespace tlin {
+// the factorization itself (tlin::factorize() warms SuperLU up first)
+static void factorizeImpl(SuperMatrix *A, SuperFactors *&F,
+                          superlu_options_t *opt);
+}  // namespace tlin
+
+namespace {
+
+/*!
+  Known issue 43 (doc/nexttoonz_known_issues.md; step 12e of
+  doc/nexttoonz_core_noqt.md, decision of 2026-11-30): SuperLU 4.1 sets
+  some constants on its first call, in function-local statics of two
+  functions, dpanel_bmod() (dpanel_bmod.c: first, maxsuper, rowblk, colblk)
+  and dcolumn_dfs() (dcolumn_dfs.c: first, maxsuper), both called by
+  dgstrf(). Render threads that solve Plastic deformations for the first
+  time at once raced there. Their values are the same for every thread
+  (sp_ienv()), so the results never differed, but it is a data race all
+  the same.
+
+  So the first factorization in the process goes through here first: a
+  small one, done once under std::call_once, which runs both functions and
+  sets those statics; call_once orders it before every later call, so the
+  threads only read them afterwards. SuperLU's code is not changed, and the
+  prebuilt library of Windows gains the same.
+
+  To be checked again when SuperLU is upgraded (on Linux the system's is
+  used): whether those two functions, or others, still keep such statics.
+  tests/thread/test_plastic_threads.cpp under ThreadSanitizer shows it.
+*/
+void warmUp() {
+  static std::once_flag once;
+  std::call_once(once, [] {
+    // A tridiagonal matrix, diagonally dominant, in compressed columns.
+    // It must be larger than the relaxed supernodes dgstrf() makes
+    // (sp_ienv(2) columns): their columns skip dpanel_bmod() and
+    // dcolumn_dfs(). A 4 x 4 one did not reach them; 32 x 32 does (the
+    // ThreadSanitizer run of the test above says so).
+    enum { n = 32, nnz = 3 * n - 2 };
+    static double values[nnz];
+    static int rowind[nnz], colptr[n + 1];
+    int k = 0;
+    for (int c = 0; c != n; ++c) {
+      colptr[c] = k;
+      for (int r = c - 1; r <= c + 1; ++r)
+        if (r >= 0 && r < n) rowind[k] = r, values[k++] = (r == c) ? 4.0 : -1.0;
+    }
+    colptr[n] = k;
+    tlin::SuperMatrix A;
+    dCreate_CompCol_Matrix(&A, n, n, nnz, values, rowind, colptr, SLU_NC,
+                           SLU_D, SLU_GE);
+    tlin::SuperFactors *F = nullptr;
+    tlin::factorizeImpl(&A, F, &defaultOpt);
+    if (F) tlin::freeF(F);
+    Destroy_SuperMatrix_Store(&A);  // the arrays are ours
+  });
+}
+
+}  // namespace
+
 void tlin::factorize(SuperMatrix *A, SuperFactors *&F, superlu_options_t *opt) {
+  warmUp();
+  factorizeImpl(A, F, opt);
+}
+
+namespace tlin {
+
+static void factorizeImpl(SuperMatrix *A, SuperFactors *&F,
+                          superlu_options_t *opt) {
   assert(A->nrow == A->ncol);
   int n = A->nrow;
 
@@ -325,6 +393,8 @@ void tlin::factorize(SuperMatrix *A, SuperFactors *&F, superlu_options_t *opt) {
 
   if (result != 0) freeF(F), F = 0;
 }
+
+}  // namespace tlin
 
 //---------------------------------------------------------------
 
@@ -374,6 +444,7 @@ void tlin::solve(SuperMatrix *A, SuperMatrix *BX, superlu_options_t *opt) {
   SuperLUStat_t stat;
   StatInit(&stat);
 
+  warmUp();  // dgssv() factorizes with dgstrf(): known issue 43
   int result;
   dgssv(opt, A, perm_c, perm_r, &L, &U, BX, &stat, &result);
 

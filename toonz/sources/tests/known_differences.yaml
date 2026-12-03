@@ -123,3 +123,20 @@ entries:
     reason: "These fxs draw with the C library's rand(); with several render threads the interleaving changes the sequence, so the same build on the same machine gives a different frame from run to run. With 1 thread it is stable. In the Phase 2 A/B of steps 10c and 10e only fx_sweep_rand_a frame 1 at 8 threads differed of 634 frames. Measured 2026-11-20 on x86_64 macOS over its step 10 renders and 8 repeated renders (toonz/build-phase1/ab/phase2/step10, local/scratch/2026-11-20_step10a/rand10c): 3 distinct results in 21 renders, the worst pair differing on 95.2% of the pixels, peak 255 (another noise pattern, not an edge effect); frame 2 and all 9 1-thread renders identical."
     see: "doc/nexttoonz_known_issues.md, item 18 (rand() sources); doc/nexttoonz_cli_ci.md 3.4 (pinned)"
     review: "when the random fxs get a per-fx seeded generator"
+
+  - id: KD-8
+    title: "Plastic: the solve is not bit-identical across Apple platforms"
+    applies_to:
+      comparison: golden
+      # the render is the iPad's or an arm64 Mac's; its baseline the x86_64
+      # Mac's (the loader matches the render's platform only)
+      scenes: ["plastic_*"]
+      platforms: ["ios-*", "darwin-arm64"]
+    bounds:
+      # measured with a stand-in, not on an iPad render; see reason
+      fraction_differing: 0.0001
+      fraction_over_tolerance: 0
+      peak: 2
+    reason: "Candidate, 2026-12-01: proposed by the AI acceptance, for a person to approve. The deformation is solved with Accelerate's cblas_dgemv and dtrsv_ and libm's cos; the iOS simulator's copies differ from macOS's in the last bits on the same CPU (an arm64 Mac's differ again), so the vertex coordinates differ by up to 3.3e-13 (113 of 238 in the test's mesh). No iPad renders exist yet, so the bounds come from a stand-in on x86_64 macOS: every deformed coordinate moved by 1e-12, 1e-10 or 1e-8 left all 8 frames of plastic_basic byte-identical; by 1e-6, 0.0035% of the pixels differed, by 1 level. The bounds keep about 3 times that."
+    see: "doc/nexttoonz_known_issues.md, item 72; doc/nexttoonz_core_noqt.md 8.51; doc/nexttoonz_cli_ci.md 3.4"
+    review: "when the first iPad or arm64 Mac renders of plastic_basic are compared, or if tnzext gets its own BLAS and trigonometry"

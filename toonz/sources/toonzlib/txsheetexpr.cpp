@@ -618,7 +618,7 @@ public:
 
     case VERTEX_NAME:
       if (const SkD *skdp = locals.skdp(previousTokens[COLUMN_NUMBER])) {
-        const QString &vertexName = QString::fromStdString(text);
+        const std::wstring vertexName = ::to_wstring(text);  // UTF-8
         return (skdp->vertexDeformation(vertexName) != 0);
       }
       break;
@@ -664,8 +664,8 @@ public:
       assert(obj);
 
       if (const SkDP &skdp = obj->getPlasticSkeletonDeformation()) {
-        const QString &vertexName =
-            QString::fromStdString(tokens[VERTEX_NAME].getText());
+        const std::wstring vertexName =
+            ::to_wstring(tokens[VERTEX_NAME].getText());  // UTF-8
         if (SkVD *skvd = skdp->vertexDeformation(vertexName)) {
           const Component *componentsEnd = m_components + sizeof(m_components) /
                                                               sizeof(Component),
