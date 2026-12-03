@@ -72,6 +72,11 @@ for lib in $libs; do
 done
 echo "ok: no library starts a process"
 
+echo "--- no class in two libraries"
+# The type information and virtual tables the libraries export: one class
+# per name (known issue 84; on macOS without the size rule, see the script).
+"$root/ci-scripts/noqt/check_typeinfo.sh" "$build"
+
 echo "--- tests"
 (cd "$build" && ctest --output-on-failure --no-tests=error --timeout 300 \
     ${NEXTTOONZ_CTEST_JUNIT:+--output-junit "$NEXTTOONZ_CTEST_JUNIT"})
