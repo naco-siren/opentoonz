@@ -15,6 +15,7 @@ add_executable(nexttoonz_toonzlib_tests
     ${NEXTTOONZ_TOONZLIB_TEST_SOURCES}
     # the same checks as the core tests without Qt (see ../CMakeLists.txt)
     ${NEXTTOONZ_VECTOR_NOQT_TEST}
+    ${NEXTTOONZ_IMAGE_FORMATS_TEST}
 )
 
 target_compile_definitions(nexttoonz_toonzlib_tests
@@ -23,6 +24,8 @@ target_compile_definitions(nexttoonz_toonzlib_tests
         NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
         # pinned files of the tests (test_lzo_bytes.cpp)
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+        # the core tests' pinned files (test_image_formats.cpp)
+        NEXTTOONZ_CORE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../core/data"
 )
 
 target_link_libraries(nexttoonz_toonzlib_tests

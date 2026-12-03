@@ -53,6 +53,22 @@ leak:LevelUpdater::open
 # cleanup, and nt::CleanupJob's (step 11.2b).
 leak:TLevelReader::getImageInfo
 
+# 81: leaks of the image formats, found by test_image_formats.cpp (step
+# 14a); to go when steps 14b and 14c touch these files.
+# - the jpg writer does not free the properties Tiio::Writer::setProperties
+#   cloned for it (the other writers free theirs)
+leak:Tiio::Writer::setProperties
+# - psd: loadInfo() never frees its TPSDParser; TPSDReader never frees its
+#   layer table; a reader whose constructor throws (a layer name the file
+#   does not have) leaks its TPSDReader
+leak:TLevelReaderPsd::loadInfo
+leak:TPSDReader::doLayersInfo
+leak:TLevelReaderPsd::TLevelReaderPsd
+# - svg: the reader leaks the points of every stroke it builds, the writer
+#   the outline of every stroke it writes as an outline
+leak:buildStroke
+leak:writeOutlineStroke
+
 # Not ours: Qt's xcb event thread can still be inside libxcb when tcomposer
 # exits under xvfb-run.
 leak:xcb_wait_for_event
