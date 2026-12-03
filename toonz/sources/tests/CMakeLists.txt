@@ -196,6 +196,13 @@ if(WITH_QT)
 endif()
 
 #-----------------------------------------------------------------------------
+# The movie formats through ffmpeg (step 13d of doc/nexttoonz_core_noqt.md)
+
+if(WITH_QT)
+    add_subdirectory(movie)
+endif()
+
+#-----------------------------------------------------------------------------
 # The engine API (nexttoonzengine, step 11 of doc/nexttoonz_core_noqt.md)
 
 if(WITH_QT)

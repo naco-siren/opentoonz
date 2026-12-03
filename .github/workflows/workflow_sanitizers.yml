@@ -129,7 +129,7 @@ jobs:
       # failing <target>_NOT_BUILT test. A new test target goes here and in
       # tools/vm/env.sh (NT_TARGETS).
       run: |
-        targets="nexttoonz_core_tests nexttoonz_toonzlib_tests nexttoonz_thread_tests nexttoonz_engine_tests nexttoonz_engine_levels_tests nexttoonz_engine_scenes_tests nexttoonz_canvas_tests nexttoonz_canvas_skia_tests tcomposer tconverter tcleanup"
+        targets="nexttoonz_core_tests nexttoonz_toonzlib_tests nexttoonz_thread_tests nexttoonz_movie_tests nexttoonz_engine_tests nexttoonz_engine_levels_tests nexttoonz_engine_scenes_tests nexttoonz_canvas_tests nexttoonz_canvas_skia_tests tcomposer tconverter tcleanup"
         echo "Building: $targets"
         ccache -z
         ninja -k 0 $targets
