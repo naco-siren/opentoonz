@@ -59,7 +59,11 @@ TExternalProgramFx::TExternalProgramFx() : m_externFxName() {
 
 //------------------------------------------------------------------
 
-TExternalProgramFx::~TExternalProgramFx() {}
+TExternalProgramFx::~TExternalProgramFx() {
+  // addPort() makes the input ports; each holds a reference on the fx
+  // connected to it, which leaked with the port (known issue 76)
+  for (auto &p : m_ports) delete p.second.m_port;
+}
 
 //------------------------------------------------------------------
 
