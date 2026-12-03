@@ -277,7 +277,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
 | 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
-| 13（已盘点，9.6 节；13a 到 13c 已完成，8.53 到 8.55 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
+| 13（已盘点，9.6 节；13a 到 13d 已完成，8.53 到 8.58 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -2134,6 +2134,29 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - 钩子测试（`tests/hooks/test_fixture_guard.sh`，ctest `hooks.fixture_guard`）加三条：改钉住的数据要说明、新加的也要、旁边的测试源文件不受保护。63 条全过。
 - **合并时要注意**：本分支上的 `f3e7b549d`（13a 的按版本钉字节）新加了 `tests/core/data/lzo/` 的两个文件，当时还没有这条规则，提交说明里没有 `Fixtures-Update:`。CI 的 range 检查用新规则看推送的全部提交，会拦下它；合并进 `nexttoonz/phase0` 的那个合并提交写上 `Fixtures-Update: <理由>` 就涵盖它（钩子本来的规则）。
 
+### 8.58 第 13d 步：ffmpeg 离开核心，`ffmpegio`（2026-12-02）
+
+按 Q13-B 的 (c) 和 Q13d-A 到 D（第 10 节 2026-12-02）。格式注册表就是注入点：核心不再有起 ffmpeg 的代码，桌面的宿主注册经 ffmpeg 的格式。
+- **新库 `ffmpegio`**（`toonz/sources/ffmpegio/`，桌面专用，链接 Qt、toonzlib、image、sound）：编 `image/ffmpeg/` 的 7 个源文件、`sound/ffmpeg/tsio_ffmpeg.cpp` 和 `toonzlib/thirdparty.cpp`，源文件和头都留在原处（照 8c、12c）。`thirdparty.h` 的导出宏改成 `FFMPEGIO_EXPORTS`。新的 `ffmpegio.cpp` 里是 `initFfmpegIo()`：找到 ffmpeg 时注册的格式和条件与原来 `initImageIo()`、`initSoundIo()` 里的逐字相同。
+- **`initFfmpegIo(formats)`**：参数说注册哪些（影片 `FfmpegMovies`、音频 `FfmpegAudio`、全部 `FfmpegAll`，默认全部），让每个宿主只注册它原来就有的：
+  - 应用：全部，在 `initImageIo()`、`initSoundIo()` 之后（启动时照旧先 `ThirdParty::initialize()` 找 ffmpeg）。
+  - tcomposer：全部（render 用途原来两种都注册），建引擎之后。
+  - tconverter（levels 用途）、tcleanup（scenes 用途）：只有影片。这两个用途从来不初始化声音格式；全都注册的话，tcleanup 读到带 mp3 声音列的场景会多起一次 ffmpeg。tcleanup 要影片格式，是因为场景里的关卡可以是影片。
+  - 农场的程序（tfarmcontroller、tfarmserver）不读写图像，只起 tcomposer、tcleanup，不调。
+  - 引擎 API 不加东西；`ntengine.h` 里 `EngineUse` 的表加了注：经 ffmpeg 的格式由宿主注册。
+- **核心这边**：image 的 `initImageIo()`、sound 的 `initSoundIo()` 不再注册这些格式；image、sound 不再引用 `ThirdParty`；sound 不再链接 toonzlib。image 仍链接 toonzlib（另有 `Preferences`，第 14 步）。
+- **翻译**：这些格式的界面文字一直在 `image.ts` 里；image 的 `add_translation` 照旧列这些文件，lupdate 不会把它们标成作废。
+- **删掉** `sound/mp3/`（`tsio_mp3.cpp/.h`）：`git grep` 没有任何引用，`sound/CMakeLists.txt` 不列，没有目标编它；mp3 一直由 `sound/ffmpeg` 读（决定 Q13d-C）。
+- **打包**：macOS 的应用包经应用的库列表复制 `libffmpegio.dylib`（已确认在包里），Windows 的打包按通配复制整个输出目录，Linux（和 MinGW）的 `install` 名单加了它；三个命令行程序和应用都链接它。
+- **已知问题第 74 条**不修（决定 Q13d-D）：13d 前后读回的帧一样少最后一帧，测试照钉。
+
+**验证**：
+- 影片：`nexttoonz_movie_tests` 改为像宿主那样调 `initFfmpegIo()`，5 条全过；写出的文件与 13d 之前在本机写的（`local/runs/movie/2026-12-02_before-13d/`，ffmpeg 9.0.2）比：gif、mp4、apng、mov 逐字节相同，webm 的帧（`ffmpeg -f framemd5`）相同。
+- 宿主：tcomposer 从临时的 stuff（偏好里设了 ffmpeg 路径）把 `animated_palette_pli` 渲成 gif，320×180、8 帧（ffprobe）；不设路径时照旧退出码 255、不写文件，与 13d 之前一样（找不到 ffmpeg 时本来就没有 gif）。
+- 链接：image 不再有未定义的 `ThirdParty`、`Ffmpeg` 符号，sound 不链接 toonzlib，toonzlib 不再定义 `ThirdParty`，tcomposer、tconverter、tcleanup 链接 `libffmpegio`。
+- 全量：macOS 上 ctest 735 条全过；tcomposer 的 A/B 634 帧里 633 帧与 12f 相同，唯一不同的是已知差异 KD-7（`fx_sweep_rand_a` 第 1 帧 8 线程）；无 Qt 17 个库、274 条全过（`ffmpegio` 不在无 Qt 构建里）；iPad 模拟器 185 条全过。Linux 虚拟机（`f5f9c0ae5`）：全部目标编译链接通过，704 条里只有一向失败的 `golden_fx_sweep_font_a`（movie 的 5 条因为没有 ffmpeg 跳过）；canvas_gl 35 条、无 Qt 274 条全过。
+- 没验证的：Windows（MSVC 上 `ffmpegio` 的导出、打包）只有 CI 能编。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -2752,6 +2775,14 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 **决定（2026-12-02，所有者委托主会话拍板）：Windows 构建文档去掉 QuickTime 和 `srv` 文件夹的部分；钉住改前字节的测试数据进夹具保护。**
 - `doc/how_to_build_win.md`、`how_to_build_win_chs.md`、`how_to_build_win_ja.md`：删掉"生成 `srv` 文件夹"那一节（QuickTime SDK、32 位构建、打包 `t32bitsrv.exe`），"运行"里复制 `srv` 的那一步，英文、中文改成一句"不再需要"，日文只删不改写。`srv` 里只有 `t32bitsrv` 用（它的路径在删掉的 `t32bitsrv_wrap.cpp` 里），代码里没有别处用这个文件夹。
 - 夹具保护的范围见 8.57 节。
+
+**决定（2026-12-02，所有者委托主会话拍板）：第 13d 步按 9.7 节的倾向（Q13d-A 到 D）。**
+- **A**：新目录 `toonz/sources/ffmpegio/`，目标 `ffmpegio`，源文件留在原处。
+- **B**：`ffmpegio` 导出 `initFfmpegIo()`，宿主显式调；引擎 API 不加钩子，`EngineUse` 的表写明。
+- **C**：删 `sound/mp3/`（先用 `git grep` 和 CMake 确认确实没有目标编它）。
+- **D**：已知问题第 74 条 13d 不修，保持开放；条目写清用户可见的是少了哪一帧，排进以后修读取器的步骤。
+- 打包：三个平台的安装、打包要带上 `ffmpegio`；tcleanup 和农场程序要不要影片格式，写明。
+- 更正：Q13-B 的 (c) 原文说"`Tiio::defineStd()` 不再含这些格式"，注册点实际是 image 的 `initImageIo()` 和 sound 的 `initSoundIo()`（`Tiio::defineStd()` 是 tnzcore 的标准格式，与 ffmpeg 无关）。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
