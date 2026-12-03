@@ -277,7 +277,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
 | 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
-| 13（已盘点，9.6 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
+| 13（已盘点，9.6 节；13a 到 13c 已完成，8.53 到 8.55 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -981,6 +981,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 - 新建调色板的页名是英文的 "colors"，要由壳注入数据翻译服务（第 7 步）。
 - 没有回收站，没有 LZO（tlv 的帧读不了，LZO 服务要由第 13 步接上链接库的实现）。
 - 没有读写影片的格式（gif、mp4、webm、apng、mov）：第 13d 步起它们由桌面的宿主经 ffmpeg 注册（决定 Q13-B 的 (c)），iPad 要注册自己的 VideoToolbox 格式。
+- LZO 是 `thirdparty` 的 minilzo 2.03，压出的 tlv 字节与 macOS、Linux（2.10）不同，文件互通（已知问题第 73 条）。可选：放进 2.10 的 minilzo 让各平台一致，要所有者同意下载（2026-12-02 的决定）。
 - 只测过模拟器（x86_64）；真机（arm64）只编译链接过。
 - 新建网格（Plastic 的网格化，`buildMesh`）在 iPad 上不可用：它用 GLU 的细分器，第 12c 步起在 `tnzglview` 里（决定 Q12-C 的 (b)）。需要时按 (a) 把 SGI 细分器的源码放进 thirdparty（GLU 和 Mesa 用的是同一份，预期网格逐位相同，`MeshBuilder.BuildsTheSameMesh` 钉住了结果）。打开、渲染已有网格的场景不受影响。
 
@@ -2064,6 +2065,49 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 **TSan**（`build/tsan-qt`，带原型）：tcomposer `-nthreads 8` 渲 `animated_palette_pli`、`animated_palette_tlv_aa`（原尺寸），锁和快照各 3 遍。渲完的 10 遍每遍只有已知的一份 `TStopWatch` 报告，没有一份涉及调色板。`tlv_aa` 锁、快照各有一遍挂住，600 秒后被杀（这次没有取样；8.29、8.30 节记过 `animated_palette_tlv` 在 TSan 下挂住，那时取样是 TSan 运行时自己的死锁）。线程测试在 `NT_PALETTE_SNAPSHOT=1` 下 17 条全过，报告也只有 `TStopWatch`。
 
 
+### 8.53 第 13a 步：LZO 在进程内，两个助手程序删掉（2026-12-02）
+
+按第 10 节 2026-12-01 的 Q13-A 和 2026-12-02 的 LZO 版本那条。
+- **代码**：`tcodec.cpp` 内置的 LZO 服务改成在进程内直接调 `lzo1x_1_compress` 和 `lzo1x_decompress_safe`，与原来的 `lzocompress`、`lzodecompress` 调的相同，两种构建都有；注入服务的切换点（`setLzoService`）照旧，测试用它。`tcodec_qt.cpp`（`QProcess`）删掉。`lzoLibraryVersion()` 报链接的 LZO 版本。
+- **链接**：tnzcore 两种构建都链接 LZO。头和库是同一个版本：
+
+  | 平台 | LZO | 来源 |
+  |---|---|---|
+  | macOS | 2.10 | 系统（Homebrew），头和库；`WITH_SYSTEM_LZO` 在 Apple 上默认改成开（以前头是 `thirdparty` 的 2.03，库是 Homebrew 的 2.10） |
+  | Linux | 2.10 | 系统，照旧 |
+  | Windows（MSVC） | 2.03 | `thirdparty/lzo/2.03/LZO_lib` 预编译的静态库，与助手程序用的相同 |
+  | iPad 模拟器 | 2.03 | `thirdparty/lzo/2.03/minilzo`（`tests/core/run_ios_noqt.sh` 编，`NEXTTOONZ_MINILZO`） |
+
+- **删掉**：`thirdparty/lzo/driver`（两个助手程序），以及构建、复制、放到测试旁边、安装、打包和列出它们的每一处：顶层和应用的 CMake、toonzlib、fixtures、engine 的测试，golden 的注释，`tests/README.md`，macOS 的 `macdeployqt` 和 Linux 的 AppImage 的参数，清洁剂 workflow 的目标列表，`tools/vm/env.sh` 的 `NT_TARGETS`。
+- **测试**：
+  - `tests/toonzlib/test_lzo_bytes.cpp`（13a 之前钉的助手输出）：进程内写出的 tlv、tzl 与它逐字节相同，写 4 帧的关卡从约 160 毫秒降到 13 到 34 毫秒（两次测量）；那个文件是 2.10 的，2.03 的构建（MSVC）跳过这一条，读回那条照跑。
+  - 新的 `tests/core/test_lzo_noqt.cpp`（两种构建和 iPad）：编解码器压一帧，按 LZO 版本钉字节（2.10：4802 字节；2.03：3166 字节）；`tests/core/data/lzo/` 存两版的输出（2.10 在 macOS 上、2.03 在 iPad 模拟器上由测试写出），每个构建都要把两份解成同样的像素；截短的数据要拒绝。
+- **查明的**：lzo1x_1 在 2.03 和 2.10 之间改过，压出的字节不同，两版互相能解（已知问题第 73 条，2026-12-02 的决定）。Windows 上的 tlv 字节本来就与 macOS、Linux 不同，13a 没有改变任何平台的输出。
+
+### 8.54 第 13b 步：QuickTime、`t32bitsrv`、`tipc` 删掉（2026-12-02）
+
+按 9.6 节和 Q13-C。64 位构建里这一路本来走不通（9.6 节），删掉不改行为。
+- **删掉**（约一万二千行）：`t32bitsrv/`；`common/tipc/` 和 `tipc.h`、`tipcmsg.h`、`tipcsrv.h`、`tipcsrvP.h`、`t32bitsrv_wrap.h`；`image/mov/`、`image/3gp/`（QuickTime 的读写器和到 `t32bitsrv` 的代理）；`movsettings`；`Tiio::useQuicktime`、`isQuicktimeInstalled` 和 `tiio.cpp` 里 QuickTime 的注册；CMake 里 QuickTime SDK 的头文件路径和库；应用 `main.cpp` 里 `tipc` 的共享内存设置；格式设置弹窗里 QuickTime 那一支；偏好设置里"Use QuickTime to decode/code .mov and .3gp"那一项界面。
+- mov、3gp 照旧经 ffmpeg 注册（`ThirdParty::checkFFmpeg()`）。
+- **偏好文件**：`quickTimeBackend` 和 `tipc` 用的 4 个共享内存键（`shmmax` 等）照旧定义、读入、原样保留，不再有人读它们的值（决定 Q13-C）；没用了的取值函数删掉。
+- **发布说明**：64 位 Windows 上另装 32 位 `t32bitsrv` 和 QuickTime 7 的用户改走 ffmpeg。
+- 没改的：上游的 Windows 构建文档（`doc/how_to_build_win*.md`）还写着 QuickTime SDK 和打包 `t32bitsrv.exe`，那是与上游共用的文件，留给主会话定。
+
+### 8.55 第 13c 步：核心的消息出口，`TMsgCore` 搬进 tfarm（2026-12-02）
+
+按 Q13-D 和 2026-12-02 的 `TMsgCore` 那条。
+- **核心**（tnzcore，不带 Qt）：新的 `tmessage.h`。消息是级别（Info、Warning、Error）加 `TTranslatableText` 加参数；参数也是 `TTranslatableText`，所以"翻译的一段 + 名字"这种拼接成了模板 `"%1%2"` 加两段，每段保留原来的翻译键（lupdate 照旧提取，`.ts` 不用改）。出口照 `TLzoService` 的做法：`setMessageSink` 是唯一的切换点，默认写一行 "Warning: …" 到标准错误（未翻译、参数代入）。
+- **调用点**（`DVGui::*` 改成 `reportWarning` 等）：image 的 ffmpeg 19 处（`QObject::tr` 的上下文照旧是 "QObject"）、toonzlib 的 `sceneresources`、`studiopalettecmd`、`tcleanupper`、`tlog`、stdfx 的着色器特效两个文件；`thirdparty.cpp` 去掉没用的 include。
+- **桌面**：`TMsgCore` 和 `DVGui::warning/info/error/MsgBox` 从 tnzcore 搬进 tfarm（源文件和头的位置不动，照 8c；导出宏改成 `TFARM_EXPORTS`）。`TMsgCore::installAsMessageSink()` 把它装成核心的出口：先翻译（`QCoreApplication::translate`），再对每个参数依次 `.arg()`，与原来的 `tr(...).arg(...)` 相同。应用（`main.cpp`）、tcomposer、tcleanup 各调一次；toonzqt、tnztools 加链接 tfarm；命令行程序不链接 toonzqt。
+- **tnzcore 不再有 `TMsgCore`**。它仍链接 Qt Network，是 Qt Multimedia（`tsound_qt.cpp`）带进来的，13e 去掉。
+- **行为的变化**：不装出口的程序（tconverter、引擎的其他宿主、测试）以前经 `TMsgCore` 发出的消息没有接收者，被丢掉；现在写到标准错误。装了出口的应用、tcomposer、tcleanup 不变。
+- **测试**：`tests/core/test_tmessage.cpp`（两种构建和 iPad，5 条：参数代入、缺参数、翻译的段、切换点、默认写标准错误）；`tests/toonzlib/test_tmsgcore.cpp`（装上 `TMsgCore` 以后核心的三种消息以对应的级别、代入后的文字到达 `TMsgCore`，toonzlib 的测试程序因此链接 tfarm）。
+
+**结果（13a 到 13c）**：
+- macOS：全量 ctest 730 条全过（13b 时 723 条）；tcomposer 的 A/B 634 帧里 633 帧与 12f 的渲染逐字节相同，唯一不同的是已知差异 KD-7（`fx_sweep_rand_a` 第 1 帧 8 线程，`rand()`）；无 Qt 17 个库、没有 Qt，274 条全过；iPad 模拟器 185 条全过（LZO 的 3 条、消息的 5 条在内）。
+- Linux 虚拟机（清洁剂构建，`4b1752984`）：全部目标编译通过（tfarm、LZO 在 Linux 的链接顺序下也没问题）；699 条里只有一向失败的 `golden_fx_sweep_font_a`，LZO 的字节（系统的 2.10）与 macOS 相同；canvas_gl 35 条（xvfb 下）、无 Qt 274 条全过。
+- 没验证的：Windows（MSVC 的 2.03、tfarm 的导出宏、删掉 QuickTime 后 `tiio.cpp` 的 Windows 部分）只有 CI 能编，推送以后看 Windows 作业。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -2318,7 +2362,7 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 |---|---|---|
 | 13a | LZO 在进程内：tnzcore 直接链接 LZO（桌面用现在找到的库，iPad 从 `thirdparty/lzo/2.03/minilzo` 编），内置的服务改成直接调 `lzo1x_1_compress`、`lzo1x_decompress_safe`；无 Qt 构建也有。两个助手程序见 Q13-A | 新写的 round-trip 测试：同一批栅格经改前的助手和改后的进程内写出的 tlv、tzl 逐字节相同（改前的字节存成测试数据）；tcomposer 的 A/B；含 tlv 的 golden；iPad 上读写 tlv |
 | 13b | 删 QuickTime 一路：`t32bitsrv`、`tipc`、两个代理、`tiio_movW/M`、`tiio_3gpW/M`、`IsQuickTimeInstalled` 那段注册、"用 QuickTime 后端"偏好的界面 | 全量构建；mov、3gp 经 ffmpeg 读写照旧（有 ffmpeg 时） |
-| 13c | `TMsgCore` 移到应用一侧：核心换成注入的消息出口（照 `TLzoService`、`showDocument` 的做法，默认写到标准错误），`DVGui::*` 随 `TMsgCore` 搬到 toonzqt；应用和 tcomposer 各自装上自己的出口（tcomposer 的那个仍经 TCP 发回农场） | 核心不再有 `TMsgCore`；tcomposer 的农场消息照旧（手动或一个本地的 TCP 测试） |
+| 13c | `TMsgCore` 移到应用一侧：核心换成注入的消息出口（照 `TLzoService`、`showDocument` 的做法，默认写到标准错误），`DVGui::*` 随 `TMsgCore` 搬到 toonzqt（更正：搬进 tfarm，见第 10 节 2026-12-02 的决定）；应用和 tcomposer 各自装上自己的出口（tcomposer 的那个仍经 TCP 发回农场） | 核心不再有 `TMsgCore`；tcomposer 的农场消息照旧（手动或一个本地的 TCP 测试） |
 | 13d | ffmpeg 离开核心，见 Q13-B | 有 ffmpeg 时 gif、mp4、webm、apng、mov 的写出与改前逐字节相同；核心库不链接 toonzlib 的 `ThirdParty` |
 | 13e | 声音输出成为注入的服务：`TSoundOutputDevice` 只留接口，Qt 的实现和 Windows 的实现搬到桌面一侧；sound 库（去掉 mp3、ffmpeg）进无 Qt 构建 | 应用里播放声音列（人工验收清单加一条）；无 Qt 构建里读写 wav、aiff |
 | 13f | 收口：D10 第 2 条变成检查——核心库（无 Qt 构建的全部库）的未定义符号里没有 `posix_spawn`、`fork`、`exec*`、`system`、`popen`，加进无 Qt 的检查脚本 | 检查在 macOS、Linux、iPad 模拟器上都过 |
@@ -2635,6 +2679,17 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
   - 做了（`ea18396e0`）：`tests/toonzlib/test_lzo_bytes.cpp` 在代码里造一个 4 帧的 tlv（640×360：填色区域加抗锯齿描线、LZO 压不小的噪声、几乎空的帧、比栅格小的存盘框），经改前的 `lzocompress` 写出，存成 `tests/toonzlib/data/lzo_before/level.tlv`（128,628 字节，`86241f7b6`，x86_64 macOS）。tzl 的写出器写出同样的字节，一个文件钉住两种。三条测试：再写一遍（tlv、tzl）与它逐字节相同；读它，帧在存盘框内逐像素相同；写了再读也相同。连写两遍字节相同。
   - Linux 虚拟机（系统的 LZO 2.10）上这三条也过，写出的字节与 macOS 的相同。
   - 这个文件不在夹具保护（`.githooks/fixture-guard.sh`）的范围里；要不要加进去，13a 时一起定。
+
+**决定（2026-12-02，所有者委托主会话拍板）：LZO 各平台的版本不同，压出的字节不同，接受（已知问题第 73 条）。** 13a 查明 lzo1x_1 在 2.03 和 2.10 之间改过：同样的输入，两版压出的字节不同，但互相能解对方的输出。
+- 不改任何平台现有的输出：macOS、Linux 用系统的 2.10，MSVC 用 `thirdparty` 预编译的 2.03（与改前的助手相同），iPad 用 `thirdparty` 的 minilzo 2.03。
+- 单测按 LZO 版本各钉一份字节，并检查另一版本写的能读、解出的像素逐字节相同。
+- `doc/nexttoonz_cli_ci.md` 3.4 节注明：tlv、tzl 的文件字节跨平台只比解码后的像素。
+- 以后的可选项：把 LZO 2.10 的 minilzo 放进 `thirdparty`，iPad（和 MSVC）都用它，各平台字节一致。要从 oberhumer.com 下载，需所有者同意，现在不做（iPad 待办里记了）。
+
+**决定（2026-12-02，所有者委托主会话拍板）：13c 的 `TMsgCore` 和 `DVGui::warning/info/error/MsgBox` 搬进 tfarm，不进 toonzqt。** tcomposer、tcleanup 要用它的 TCP 客户端把消息发回农场，它们链接 tfarm 而不链接 toonzqt；照 9.6 的原文放 toonzqt，就得把整个 GUI 库拖进命令行程序。
+- toonzqt、tnztools 加链接 tfarm；头文件留在 `include/` 原名，调用点不改（照 8c）；搬过去的符号用 tfarm 自己的导出宏。
+- tfarm 提供把它装成核心消息出口的函数，应用、tcomposer、tcleanup 各调一次。
+- 9.6 节的原文相应更正。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
