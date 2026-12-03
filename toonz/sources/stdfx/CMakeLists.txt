@@ -345,3 +345,14 @@ endif()
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(tnzstdfx tnzglview)
+
+# GLU, which shadingcontext.cpp and iwa_flowpaintbrushfx.cpp call directly
+# (gluOrtho2D and the like): linked here, not through another library, since
+# on Windows a DLL must resolve its own imports (doc/nexttoonz_core_noqt.md,
+# 8.56).
+# On macOS GLU is part of the OpenGL framework (GL_LIB).
+if(BUILD_ENV_MSVC)
+    target_link_libraries(tnzstdfx glu32.lib)
+elseif(GLU_LIB)
+    target_link_libraries(tnzstdfx ${GLU_LIB})
+endif()

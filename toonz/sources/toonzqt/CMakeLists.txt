@@ -259,6 +259,16 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
+# GLU, which planeviewer.cpp calls directly (gluOrtho2D and the like): linked
+# here, not through another library, since on Windows a DLL must resolve its
+# own imports (doc/nexttoonz_core_noqt.md, 8.56).
+# On macOS GLU is part of the OpenGL framework (GL_LIB).
+if(BUILD_ENV_MSVC)
+    target_link_libraries(toonzqt glu32.lib)
+elseif(GLU_LIB)
+    target_link_libraries(toonzqt ${GLU_LIB})
+endif()
+
 target_link_libraries(toonzqt Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::OpenGL Qt5::Svg ${EXTRA_LIBS} ${GL_LIB})
 
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
