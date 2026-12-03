@@ -7,6 +7,10 @@ set(HEADERS
     ../../include/tfarmserver.h
     ../../include/tfarmtask.h
     ../include/tlog.h
+    # since step 13c of doc/nexttoonz_core_noqt.md (from tnzcore): the
+    # messages between the farm's programs and the application, and
+    # DVGui::warning and the like, which the core no longer has
+    ../../include/tmsgcore.h
 )
 
 set(SOURCES
@@ -20,7 +24,9 @@ set(SOURCES
     tlog.cpp
     ttcpipclient.cpp
     ttcpipserver.cpp
+    ../../common/tmsgcore.cpp
 )
+qt5_wrap_cpp(SOURCES ../../include/tmsgcore.h)
 
 add_library(tfarm SHARED ${HEADERS} ${SOURCES})
 add_definitions(

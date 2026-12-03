@@ -2,7 +2,6 @@ set(MOC_HEADERS
     ../include/tundo.h
     ../include/tthread_qt.h
     ../common/tcore/tthreadp.h
-    ../include/tmsgcore.h
     ../include/tfunctorinvoker.h
 )
 
@@ -28,6 +27,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tcommon.h
     ../include/tconvert.h
     ../include/ttranslatabletext.h
+    ../include/tmessage.h
     ../include/tdata.h
     ../include/tdebugmessage.h
     ../include/texception.h
@@ -131,6 +131,7 @@ set(SOURCES
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
+    ../common/tcore/tmessage.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
     ../common/tproperty_qt.cpp
@@ -250,7 +251,6 @@ set(SOURCES
     ../common/tapptools/tkeyvaluestore.cpp
     ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
-    ../common/tmsgcore.cpp
     ../common/tvrender/tfont_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp
     ../common/tstringid.cpp
@@ -302,6 +302,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
+    ../common/tcore/tmessage.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tcore/trandom.cpp
@@ -527,7 +528,7 @@ endif()
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
-    Qt5::Core Qt5::Gui Qt5::Network Qt5::Multimedia
+    Qt5::Core Qt5::Gui Qt5::Multimedia
     ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}
 )

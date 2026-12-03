@@ -11,6 +11,7 @@
 #include "filebrowsermodel.h"
 #include "expressionreferencemanager.h"
 #include "thirdparty.h"
+#include "tmsgcore.h"
 
 // TnzTools includes
 #include "tools/tool.h"
@@ -269,6 +270,10 @@ int main(int argc, char *argv[]) {
 
   // Install signal handlers to catch crashes
   CrashHandler::install();
+
+  // The core's messages (tmessage.h) go to the message viewer and popups,
+  // as before step 13c of doc/nexttoonz_core_noqt.md
+  TMsgCore::installAsMessageSink();
 
   // parsing arguments and qualifiers
   TFilePath loadFilePath;

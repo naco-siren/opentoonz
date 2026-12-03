@@ -264,3 +264,5 @@ target_link_libraries(toonzqt Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(toonzqt tnzglview)
+# TMsgCore and DVGui::warning, in tfarm since step 13c
+target_link_libraries(toonzqt tfarm)

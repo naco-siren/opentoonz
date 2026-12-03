@@ -10,7 +10,7 @@
 #include "tconvert.h"
 #include "ttoonzimage.h"
 #include "timagecache.h"
-#include "tmsgcore.h"
+#include "tmessage.h"
 
 #include "toonz/studiopalette.h"
 #include "toonz/toonzscene.h"
@@ -39,12 +39,15 @@ bool trySetStudioPalette(const TFilePath &palettePath, const TPalette *plt,
     StudioPalette::instance()->setPalette(palettePath, plt,
                                           notifyPaletteChanged);
   } catch (TSystemException se) {
-    DVGui::warning(QString::fromStdWString(se.getMessage()));
+    reportWarning(
+        TTranslatableText::untranslated(::to_string(se.getMessage())));
     return false;
   } catch (...) {
-    DVGui::warning(
-        QString::fromStdWString(palettePath.getWideString() + L"\n") +
-        QObject::tr("Failed to save palette."));
+    reportWarning(
+        TTranslatableText::untranslated("%1\n%2"),
+        {messageArg(::to_string(palettePath.getWideString())),
+         TTranslatableText("QObject", QT_TRANSLATE_NOOP(
+                                          "QObject", "Failed to save palette."))});
     return false;
   }
   return true;
@@ -264,28 +267,38 @@ public:
   }
 
   void undo() const override {
-    QString errorStr = (m_isRename) ? QObject::tr("Can't undo rename palette")
-                                    : QObject::tr("Can't undo move palette");
+    TTranslatableText errorStr =
+        m_isRename ? TTranslatableText("QObject",
+                                       QT_TRANSLATE_NOOP(
+                                           "QObject", "Can't undo rename palette"))
+                   : TTranslatableText("QObject",
+                                       QT_TRANSLATE_NOOP(
+                                           "QObject", "Can't undo move palette"));
     try {
       StudioPalette::instance()->movePalette(m_srcPath, m_dstPath);
     } catch (TException &e) {
-      DVGui::error(errorStr + " : " +
-                   QString(::to_string(e.getMessage()).c_str()));
+      reportError(TTranslatableText::untranslated("%1 : %2"),
+                  {errorStr, messageArg(::to_string(e.getMessage()))});
     } catch (...) {
-      DVGui::error(errorStr);
+      reportError(errorStr);
     }
   }
 
   void redo() const override {
-    QString errorStr = (m_isRename) ? QObject::tr("Can't redo rename palette")
-                                    : QObject::tr("Can't redo move palette");
+    TTranslatableText errorStr =
+        m_isRename ? TTranslatableText("QObject",
+                                       QT_TRANSLATE_NOOP(
+                                           "QObject", "Can't redo rename palette"))
+                   : TTranslatableText("QObject",
+                                       QT_TRANSLATE_NOOP(
+                                           "QObject", "Can't redo move palette"));
     try {
       StudioPalette::instance()->movePalette(m_dstPath, m_srcPath);
     } catch (TException &e) {
-      DVGui::error(errorStr + ":" +
-                   QString(::to_string(e.getMessage()).c_str()));
+      reportError(TTranslatableText::untranslated("%1:%2"),
+                  {errorStr, messageArg(::to_string(e.getMessage()))});
     } catch (...) {
-      DVGui::error(errorStr);
+      reportError(errorStr);
     }
   }
   int getSize() const override { return sizeof(*this); }

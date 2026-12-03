@@ -5,7 +5,6 @@
 
 // TnzCore includes
 #include "tsystem.h"
-#include "tmsgcore.h"
 
 // QT includes
 #include <QCoreApplication>

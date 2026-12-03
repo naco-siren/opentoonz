@@ -14,7 +14,7 @@
 #include "toonz/preferences.h"
 #include "tpalette.h"
 
-#include "tmsgcore.h"
+#include "tmessage.h"
 
 #include "tconvert.h"
 #include "tlogger.h"
@@ -566,8 +566,13 @@ bool SceneResources::save(const TFilePath newScenePath,
       failedList.append(QObject::tr("and %1 more item(s).").arg(extraCount));
     }
 
-    DVGui::warning(QObject::tr("Failed to save the following resources:\n") +
-                   "  " + failedList.join("\n  "));
+    reportWarning(TTranslatableText::untranslated("%1  %2"),
+                  {TTranslatableText("QObject",
+                                     QT_TRANSLATE_NOOP(
+                                         "QObject",
+                                         "Failed to save the following "
+                                         "resources:\n")),
+                   messageArg(failedList.join("\n  ").toStdString())});
   }
   return saveSucceeded;
 }

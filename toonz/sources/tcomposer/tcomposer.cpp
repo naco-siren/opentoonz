@@ -284,6 +284,8 @@ int main(int argc, char *argv[]) {
     }
   }
   if (i == argc) TMsgCore::instance()->connectTo("");
+  // the core's messages go to the farm, as before step 13c
+  TMsgCore::installAsMessageSink();
 
   nt::EngineConfig config;
   config.programPath     = argv[0];

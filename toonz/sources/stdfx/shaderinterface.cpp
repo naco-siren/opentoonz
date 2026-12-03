@@ -5,7 +5,8 @@
 
 // TnzCore includes
 #include "tstream.h"
-#include "tmsgcore.h"
+#include "tmessage.h"
+#include "tconvert.h"
 
 // Qt includes
 #include <QOpenGLShaderProgram>
@@ -93,17 +94,17 @@ inline bool loadShader(QOpenGLShader::ShaderType type, const TFilePath &fp,
 }
 
 void dumpError(TIStream &is, const std::wstring &err = std::wstring()) {
-  DVGui::info("Error reading " +
-              QString::fromStdWString(is.getFilePath().getLevelNameW()) +
-              " (line " + QString::number(is.getLine()) + ")" +
-              (err.empty() ? QString() : QString::fromStdWString(L": " + err)));
+  reportInfo(TTranslatableText::untranslated(
+      "Error reading " + ::to_string(is.getFilePath().getLevelNameW()) +
+      " (line " + std::to_string(is.getLine()) + ")" +
+      (err.empty() ? std::string() : ::to_string(L": " + err))));
 }
 
 void skipTag(TIStream &is, const std::string &tagName) {
-  DVGui::info("Error reading " +
-              QString::fromStdWString(is.getFilePath().getLevelNameW()) +
-              " (line " + QString::number(is.getLine()) + "): Unknown tag '<" +
-              QString::fromStdString(tagName) + ">'");
+  reportInfo(TTranslatableText::untranslated(
+      "Error reading " + ::to_string(is.getFilePath().getLevelNameW()) +
+      " (line " + std::to_string(is.getLine()) + "): Unknown tag '<" +
+      tagName + ">'"));
 
   is.skipCurrentTag();
 }
