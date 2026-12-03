@@ -30,7 +30,9 @@
 #include "./tzp/tiio_plt.h"
 #endif
 #include "./psd/tiio_psd.h"
-#include "./avi/tiio_avi.h"
+#ifdef _WIN32
+#include "./avi/tiio_avi.h"  // (Windows only, and with Qt)
+#endif
 #include "./pli/tiio_pli.h"
 #include "./tzl/tiio_tzl.h"
 #include "./tzm/tiio_tzm.h"
@@ -96,9 +98,12 @@ void initImageIo(bool lightVersion) {
     TLevelReader::define("mesh", TLevelReaderMesh::create);
     TFileType::declare("mesh", TFileType::MESH_IMAGE);
 
+#ifdef QT_CORE_LIB
+    // not in the build without Qt yet (TMetaImage, image/CMakeLists.txt)
     TLevelWriter::define("tzm", tzm::createWriter, false);
     TLevelReader::define("tzm", tzm::createReader);
     TFileType::declare("tzm", TFileType::META_LEVEL);
+#endif
   }  // !lightversion
 
   TFileType::declare("tpl", TFileType::PALETTE_LEVEL);

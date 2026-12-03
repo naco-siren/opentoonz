@@ -15,7 +15,7 @@
 void Tiio::createJpg(std::vector<UCHAR> &buffer, const TRaster32P &ras,
                      int quality) {
   // FILE *chan = tmpfile();
-  TFilePath fname = TSystem::getUniqueFile();
+  TFilePath fname = TSystem::getUniqueFileW();  // getUniqueFile(), off Qt
   FILE *chan      = fopen(fname, "w+b");
   if (chan == 0) throw TException(L". Can not create " + fname.getWideString());
 

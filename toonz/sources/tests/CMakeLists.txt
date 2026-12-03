@@ -101,6 +101,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_sound_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_externfx_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_image_formats.cpp
 )
 
 # Vector images, styles, pli files and pattern brushes drawn by Skia: in the
@@ -112,8 +113,9 @@ list(REMOVE_ITEM NEXTTOONZ_CORE_TEST_SOURCES ${NEXTTOONZ_VECTOR_NOQT_TEST})
 
 # The image formats, read and written (step 14 of
 # doc/nexttoonz_core_noqt.md): in the toonzlib tests of the build with Qt,
-# whose main() registers the formats as the programs do; step 14e adds it
-# to the core tests without Qt as well. Its files are in core/data/.
+# whose main() registers the formats as the programs do, and since step 14e
+# in the core tests without Qt (and the iPad simulator), which register
+# them themselves. Its files are in core/data/.
 set(NEXTTOONZ_IMAGE_FORMATS_TEST ${CMAKE_CURRENT_SOURCE_DIR}/core/test_image_formats.cpp)
 list(REMOVE_ITEM NEXTTOONZ_CORE_TEST_SOURCES ${NEXTTOONZ_IMAGE_FORMATS_TEST})
 

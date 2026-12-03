@@ -2,7 +2,8 @@
 // (step 14 of doc/nexttoonz_core_noqt.md). Written in 14a, before any of
 // their code changes, in the toonzlib tests of the build with Qt (whose
 // main() registers the formats as the programs do); 14e builds the same
-// file into the core tests without Qt and runs it in the iPad simulator.
+// file into the core tests without Qt and runs it in the iPad simulator
+// (all but the sprite sheet and tzm, which are not there).
 //
 // What is checked:
 // - Reading the files in core/data/image_formats/, made by Pillow and by
@@ -32,7 +33,9 @@
 #include "tlevel_io.h"
 #include "tfilepath.h"
 #include "tmeshimage.h"
-#include "tmetaimage.h"
+#ifdef QT_CORE_LIB
+#include "tmetaimage.h"  // (tzm: the build with Qt only)
+#endif
 #include "tpalette.h"
 #include "tproperty.h"
 #include "traster.h"
@@ -96,14 +99,14 @@ unsigned long long rasterHash(const TRasterP &ras) {
 std::string readFile(const TFilePath &fp);
 
 // The bytes of a file. An sgi file's header has the writer's own in-memory
-// fields (its file descriptor, its pointers) from byte 112 to its end at
+// fields (its file descriptor, its pointers) from byte 108 to its end at
 // 512, which change from run to run (known issue 78): those are left out.
 unsigned long long fileHash(const TFilePath &fp) {
   std::string bytes = readFile(fp);
   if (bytes.empty()) return 0;
   const std::string type = fp.getType();
   if ((type == "sgi" || type == "rgb") && bytes.size() >= 512)
-    std::fill(bytes.begin() + 112, bytes.begin() + 512, '\0');
+    std::fill(bytes.begin() + 108, bytes.begin() + 512, '\0');
   Hash h;
   h.bytes(bytes.data(), bytes.size());
   return h.h;
@@ -249,6 +252,16 @@ void writePicture(const TFilePath &fp, const TImageP &img,
 
 class ImageFormats : public ::testing::Test {
 protected:
+  // What a format without alpha is written over: the hosts' Preferences
+  // set it (the raster background colour, white unless changed); the core
+  // without them leaves it black.
+  void SetUp() override {
+    m_background = TImageWriter::getBackgroundColor();
+    TImageWriter::setBackgroundColor(TPixel32::White);
+  }
+  void TearDown() override { TImageWriter::setBackgroundColor(m_background); }
+  TPixel32 m_background;
+
   static void SetUpTestSuite() {
 #ifndef QT_CORE_LIB
     // (the toonzlib tests of the build with Qt have registered them in
@@ -713,6 +726,8 @@ TEST_F(ImageFormats, SpriteSheetsAreWrittenTheSame) {
 //-----------------------------------------------------------------------------
 // tzm (meta levels) and mesh: the formats of the meta and mesh images
 
+#ifdef QT_CORE_LIB
+// (tzm is not in the build without Qt yet: TMetaImage, image/CMakeLists.txt)
 TEST_F(ImageFormats, TzmIsWrittenAndReadBackTheSame) {
   const TFilePath fp = scratch("tzm") + "meta.tzm";
   {
@@ -744,6 +759,8 @@ TEST_F(ImageFormats, TzmIsWrittenAndReadBackTheSame) {
   EXPECT_EQ((*reader)[0]->data()["name"].getString(), "caf\xc3\xa9");
   EXPECT_EQ((*reader)[0]->data()["x"].getDouble(), 12.5);
 }
+
+#endif  // QT_CORE_LIB
 
 TEST_F(ImageFormats, MeshIsWrittenAndReadBackTheSame) {
   TMeshImageP mi(new TMeshImage());
