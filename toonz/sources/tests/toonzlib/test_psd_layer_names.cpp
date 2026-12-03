@@ -1,0 +1,70 @@
+// psd layer names in Shift-JIS without Qt (decision Q14-C of
+// doc/nexttoonz_core_noqt.md): the build without Qt encodes a layer's name
+// through iconv's Code Page 932 (psdLayerNameWithIconv), the build with Qt
+// as before with QTextCodec's "SJIS". The two must give the same bytes for
+// every character of the Basic Multilingual Plane where Qt uses its own
+// codec (NEXTTOONZ_PRINT_DIFFERENCES=1 lists those that do not).
+
+#include <gtest/gtest.h>
+
+#include "../../image/psd/tiio_psd.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QTextCodec>
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string hex(const std::string &bytes) {
+  std::string out;
+  char buf[4];
+  for (unsigned char c : bytes) {
+    std::snprintf(buf, sizeof buf, "%02x", c);
+    out += buf;
+  }
+  return out;
+}
+
+}  // namespace
+
+TEST(PsdLayerNames, CodePage932AgainstQtsShiftJis) {
+  QTextCodec *sjis = QTextCodec::codecForName("SJIS");
+  ASSERT_NE(sjis, nullptr);
+  std::vector<std::string> differences;
+  int same = 0;
+  for (unsigned int u = 1; u < 0x10000; ++u) {
+    if (u >= 0xd800 && u < 0xe000) continue;  // surrogates
+    const QString one = QString(QChar(ushort(u)));
+    const std::string utf8 = one.toStdString();
+    const std::string qt   = sjis->fromUnicode(one).toStdString();
+    const std::string cp   = psdLayerNameWithIconv(utf8);
+    if (qt == cp) {
+      ++same;
+      continue;
+    }
+    char line[64];
+    std::snprintf(line, sizeof line, "U+%04X qt %s cp932 %s", u,
+                  hex(qt).c_str(), hex(cp).c_str());
+    differences.push_back(line);
+  }
+  if (std::getenv("NEXTTOONZ_PRINT_DIFFERENCES"))
+    for (const std::string &d : differences) std::printf("%s\n", d.c_str());
+  std::printf("same %d, different %d\n", same, (int)differences.size());
+#ifdef LINUX
+  // Linux distributions build Qt with ICU, whose "SJIS" is not Qt's own
+  // codec (macOS, Windows): 2411 characters differ there (known issue 85).
+  // The encoder reproduces Qt's own; this only reports.
+#else
+  EXPECT_EQ(differences.size(), 0u) << differences.front();
+#endif
+  // ASCII is the same
+  for (unsigned int u = 0x20; u < 0x7f; ++u) {
+    std::string a(1, char(u));
+    EXPECT_EQ(psdLayerNameWithIconv(a), a) << u;
+  }
+}

@@ -4,6 +4,7 @@
 #pragma warning(disable : 4996)
 #endif
 // #include "texception.h"
+#include "ttranslatabletext.h"
 // #include "tfilepath.h"
 // #include "tiio_jpg.h"
 // #include "../compatibility/tnz4.h"
@@ -25,6 +26,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <setjmp.h>
+#include <cstring>  // memset (Qt used to bring it in)
 #include <cmath>      // for std::lround
 #include <stdexcept>  // for std::runtime_error
 
@@ -307,11 +309,10 @@ class JpgWriter final : public Tiio::Writer {
   FILE *m_chan;
   JSAMPARRAY m_buffer;
   bool m_headerWritten;
-  bool m_ownProperties;
 
 public:
   JpgWriter()
-      : m_chan(nullptr), m_headerWritten(false), m_ownProperties(false) {
+      : m_chan(nullptr), m_headerWritten(false) {
     memset(&m_cinfo, 0, sizeof m_cinfo);
     memset(&m_jerr, 0, sizeof m_jerr);
   }
@@ -336,10 +337,7 @@ public:
     m_cinfo.density_unit       = 1;
     m_cinfo.write_Adobe_marker = 0;
 
-    if (!m_properties) {
-      m_properties    = new Tiio::JpgWriterProperties();
-      m_ownProperties = true;
-    }
+    if (!m_properties) m_properties = new Tiio::JpgWriterProperties();
 
     TIntProperty *qProp =
         static_cast<TIntProperty *>(m_properties->getProperty("Quality"));
@@ -380,7 +378,9 @@ public:
       }
     }
     jpeg_destroy_compress(&m_cinfo);
-    if (m_ownProperties) delete m_properties;
+    // its own, or the clone Tiio::Writer::setProperties() made for it; the
+    // clone leaked before (known issue 81)
+    delete m_properties;
   }
 
   void flush() override {
@@ -419,9 +419,21 @@ public:
 // Properties translation
 //=========================================================
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("JpgWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::JpgWriterProperties::updateTranslation() {
-  m_quality.setQStringName(tr("Quality"));
-  m_smoothing.setQStringName(tr("Smoothing"));
+  m_quality.setUINameW(
+      translated(QT_TRANSLATE_NOOP("JpgWriterProperties", "Quality")));
+  m_smoothing.setUINameW(
+      translated(QT_TRANSLATE_NOOP("JpgWriterProperties", "Smoothing")));
 }
 
 //=========================================================

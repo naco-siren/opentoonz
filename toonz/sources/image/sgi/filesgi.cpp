@@ -6,6 +6,7 @@
 #endif
 
 #include "texception.h"
+#include "ttranslatabletext.h"
 #include "tpixel.h"
 #include "tiio_sgi.h"
 #include "tsystem.h"
@@ -873,6 +874,9 @@ void SgiReader::open(FILE *file) {
 //-------------------------------------------------------------------
 
 SgiReader::~SgiReader() {
+  // the file's settings open() made, as the tif reader frees its own (they
+  // leaked, known issue 81)
+  delete m_info.m_properties;
   if (!m_header) return;
 
   // Use iclose for proper cleanup
@@ -1019,6 +1023,7 @@ public:
       iclose(m_header);
       m_header = nullptr;
     }
+    delete m_properties;  // Tiio::Writer::setProperties()'s clone (issue 81)
   }
 
   void open(FILE *file, const TImageInfo &info) override;
@@ -1031,10 +1036,6 @@ public:
   void flush() override {}
 
   bool write64bitSupported() const override { return true; }
-
-  void setProperties(TPropertyGroup *properties) {
-    m_properties = dynamic_cast<Tiio::SgiWriterProperties *>(properties);
-  }
 
   bool writeAlphaSupported() const override {
     return m_header && (m_header->zsize == 4);
@@ -1192,15 +1193,42 @@ Tiio::SgiWriterProperties::SgiWriterProperties()
   bind(m_endianness);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("SgiWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::SgiWriterProperties::updateTranslation() {
-  m_pixelSize.setQStringName(tr("Bits Per Pixel"));
-  m_pixelSize.setItemUIName(L"24 bits", tr("24 bits"));
-  m_pixelSize.setItemUIName(L"32 bits", tr("32 bits"));
-  m_pixelSize.setItemUIName(L"48 bits", tr("48 bits"));
-  m_pixelSize.setItemUIName(L"64 bits", tr("64 bits"));
-  m_pixelSize.setItemUIName(L"8 bits (Greyscale)", tr("8 bits (Greyscale)"));
-  m_endianness.setQStringName(tr("Endianness"));
-  m_endianness.setItemUIName(L"Big Endian", tr("Big Endian"));
-  m_endianness.setItemUIName(L"Little Endian", tr("Little Endian"));
-  m_compressed.setQStringName(tr("RLE-Compressed"));
+  m_pixelSize.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "Bits Per Pixel")));
+  m_pixelSize.setItemUINameW(
+      L"24 bits",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "24 bits")));
+  m_pixelSize.setItemUINameW(
+      L"32 bits",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "32 bits")));
+  m_pixelSize.setItemUINameW(
+      L"48 bits",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "48 bits")));
+  m_pixelSize.setItemUINameW(
+      L"64 bits",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "64 bits")));
+  m_pixelSize.setItemUINameW(L"8 bits (Greyscale)",
+                             translated(QT_TRANSLATE_NOOP(
+                                 "SgiWriterProperties", "8 bits (Greyscale)")));
+  m_endianness.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "Endianness")));
+  m_endianness.setItemUINameW(
+      L"Big Endian",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "Big Endian")));
+  m_endianness.setItemUINameW(
+      L"Little Endian",
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "Little Endian")));
+  m_compressed.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SgiWriterProperties", "RLE-Compressed")));
 }

@@ -61,7 +61,7 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class ImageBuilder;
+class CacheImageBuilder;
 class ImageInfo;
 
 // std::ofstream os("C:\\cache.txt");
@@ -100,7 +100,7 @@ public:
       , m_modified(false)
       , m_palette(0) {}
 
-  CacheItem(ImageBuilder *builder, ImageInfo *imageInfo, TPalette *palette)
+  CacheItem(CacheImageBuilder* builder, ImageInfo* imageInfo, TPalette* palette)
       : m_cantCompress(false)
       , m_builder(builder)
       , m_imageInfo(imageInfo)
@@ -116,7 +116,7 @@ public:
   virtual TImageP getImage() const = 0;
 
   bool m_cantCompress;
-  ImageBuilder *m_builder;
+  CacheImageBuilder* m_builder;
   ImageInfo *m_imageInfo;
   std::string m_id;
   TUINT32 m_historyCount;
@@ -145,10 +145,13 @@ public:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
-class ImageBuilder {
+// (named ImageBuilder until step 14c of doc/nexttoonz_core_noqt.md: its
+// type information clashed with toonzlib's ImageBuilder (imagemanager.h),
+// and which one a program saw depended on the order of its libraries)
+class CacheImageBuilder {
 public:
-  virtual ~ImageBuilder() {}
-  virtual ImageBuilder *clone()            = 0;
+  virtual ~CacheImageBuilder() {}
+  virtual CacheImageBuilder* clone()       = 0;
   virtual TImageP build(ImageInfo *info, const TRasterP &ras,
                         TPalette *palette) = 0;
 };
@@ -246,9 +249,9 @@ void ToonzImageInfo::setInfo(const TToonzImageP &ti) {
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
-class RasterImageBuilder final : public ImageBuilder {
+class RasterImageBuilder final : public CacheImageBuilder {
 public:
-  ImageBuilder *clone() override { return new RasterImageBuilder(*this); }
+  CacheImageBuilder* clone() override { return new RasterImageBuilder(*this); }
 
   TImageP build(ImageInfo *info, const TRasterP &ras,
                 TPalette *palette) override;
@@ -275,9 +278,9 @@ TImageP RasterImageBuilder::build(ImageInfo *info, const TRasterP &ras,
 //------------------------------------------------------------------------------
 #ifndef TNZCORE_LIGHT
 
-class ToonzImageBuilder final : public ImageBuilder {
+class ToonzImageBuilder final : public CacheImageBuilder {
 public:
-  ImageBuilder *clone() override { return new ToonzImageBuilder(*this); }
+  CacheImageBuilder* clone() override { return new ToonzImageBuilder(*this); }
 
   TImageP build(ImageInfo *info, const TRasterP &ras,
                 TPalette *palette) override;
@@ -384,9 +387,9 @@ class CompressedOnMemoryCacheItem final : public CacheItem {
 public:
   CompressedOnMemoryCacheItem(const TImageP &img);
 
-  CompressedOnMemoryCacheItem(const TRasterP &compressedRas,
-                              ImageBuilder *builder, ImageInfo *info,
-                              TPalette *palette);
+  CompressedOnMemoryCacheItem(const TRasterP& compressedRas,
+                              CacheImageBuilder* builder, ImageInfo* info,
+                              TPalette* palette);
 
   ~CompressedOnMemoryCacheItem();
 
@@ -438,10 +441,9 @@ CompressedOnMemoryCacheItem::CompressedOnMemoryCacheItem(const TImageP &img)
 
 //------------------------------------------------------------------------------
 
-CompressedOnMemoryCacheItem::CompressedOnMemoryCacheItem(const TRasterP &ras,
-                                                         ImageBuilder *builder,
-                                                         ImageInfo *info,
-                                                         TPalette *palette)
+CompressedOnMemoryCacheItem::CompressedOnMemoryCacheItem(
+    const TRasterP& ras, CacheImageBuilder* builder, ImageInfo* info,
+    TPalette* palette)
     : CacheItem(builder, info, palette), m_compressedRas(ras) {}
 
 //------------------------------------------------------------------------------
@@ -484,9 +486,9 @@ TImageP CompressedOnMemoryCacheItem::getImage() const {
 
 class CompressedOnDiskCacheItem final : public CacheItem {
 public:
-  CompressedOnDiskCacheItem(const TFilePath &fp, const TRasterP &compressedRas,
-                            ImageBuilder *builder, ImageInfo *info,
-                            TPalette *palette);
+  CompressedOnDiskCacheItem(const TFilePath& fp, const TRasterP& compressedRas,
+                            CacheImageBuilder* builder, ImageInfo* info,
+                            TPalette* palette);
 
   ~CompressedOnDiskCacheItem();
 
@@ -506,8 +508,8 @@ typedef TDerivedSmartPointerT<CompressedOnDiskCacheItem, CacheItem>
 //------------------------------------------------------------------------------
 
 CompressedOnDiskCacheItem::CompressedOnDiskCacheItem(
-    const TFilePath &fp, const TRasterP &compressedRas, ImageBuilder *builder,
-    ImageInfo *info, TPalette *palette)
+    const TFilePath& fp, const TRasterP& compressedRas,
+    CacheImageBuilder* builder, ImageInfo* info, TPalette* palette)
     : CacheItem(builder, info, palette), m_fp(fp) {
   compressedRas->lock();
 

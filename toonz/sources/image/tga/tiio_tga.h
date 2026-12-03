@@ -6,7 +6,6 @@
 #include "tiio.h"
 //#include "timage_io.h"
 #include "tproperty.h"
-#include <QCoreApplication>
 
 //===========================================================================
 
@@ -15,7 +14,6 @@ namespace Tiio {
 //===========================================================================
 
 class TgaWriterProperties final : public TPropertyGroup {
-  Q_DECLARE_TR_FUNCTIONS(TgaWriterProperties)
 public:
   TEnumProperty m_pixelSize;  // 16,24,32
   TBoolProperty m_compressed;

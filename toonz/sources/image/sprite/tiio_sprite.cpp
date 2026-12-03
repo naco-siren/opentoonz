@@ -1,5 +1,6 @@
 
 #include "tiio_sprite.h"
+#include "ttranslatabletext.h"
 #include "tsystem.h"
 #include "tsound.h"
 
@@ -308,18 +309,42 @@ Tiio::SpriteWriterProperties::SpriteWriterProperties()
   bind(m_trim);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("SpriteWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::SpriteWriterProperties::updateTranslation() {
-  m_topPadding.setQStringName(tr("Top Padding"));
-  m_bottomPadding.setQStringName(tr("Bottom Padding"));
-  m_leftPadding.setQStringName(tr("Left Padding"));
-  m_rightPadding.setQStringName(tr("Right Padding"));
-  m_scale.setQStringName(tr("Scale"));
-  m_format.setQStringName(tr("Format"));
-  m_format.setItemUIName(L"Grid", tr("Grid"));
-  m_format.setItemUIName(L"Vertical", tr("Vertical"));
-  m_format.setItemUIName(L"Horizontal", tr("Horizontal"));
-  m_format.setItemUIName(L"Individual", tr("Individual"));
-  m_trim.setQStringName(tr("Trim Empty Space"));
+  m_topPadding.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Top Padding")));
+  m_bottomPadding.setUINameW(translated(
+      QT_TRANSLATE_NOOP("SpriteWriterProperties", "Bottom Padding")));
+  m_leftPadding.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Left Padding")));
+  m_rightPadding.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Right Padding")));
+  m_scale.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Scale")));
+  m_format.setUINameW(
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Format")));
+  m_format.setItemUINameW(
+      L"Grid", translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Grid")));
+  m_format.setItemUINameW(
+      L"Vertical",
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Vertical")));
+  m_format.setItemUINameW(
+      L"Horizontal",
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Horizontal")));
+  m_format.setItemUINameW(
+      L"Individual",
+      translated(QT_TRANSLATE_NOOP("SpriteWriterProperties", "Individual")));
+  m_trim.setUINameW(translated(
+      QT_TRANSLATE_NOOP("SpriteWriterProperties", "Trim Empty Space")));
 }
 
 // Tiio::Reader* Tiio::makeSpriteReader(){ return nullptr; }

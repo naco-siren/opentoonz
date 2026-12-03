@@ -6,6 +6,14 @@
 #include "../../common/psdlib/psd.h"
 #include "tlevel_io.h"
 
+#include <string>
+
+//! A psd layer's name (UTF-8) in Shift-JIS as Qt's "SJIS" codec makes it,
+//! through iconv's Code Page 932 (Windows: its own): the build without Qt
+//! looks layers up by it (tiio_psd.cpp, decision Q14-C of
+//! doc/nexttoonz_core_noqt.md).
+std::string psdLayerNameWithIconv(const std::string &utf8);
+
 class TLevelReaderPsd final : public TLevelReader {
 public:
   TLevelReaderPsd(const TFilePath &path);

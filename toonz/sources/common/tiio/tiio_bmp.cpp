@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "tiio_bmp.h"
+#include "ttranslatabletext.h"
 // #include "bmp/filebmp.h"
 #include "tpixel.h"
 #include "tpixelgr.h"
@@ -12,6 +13,7 @@
 #include "timage_io.h"
 //#include "tconvert.h"
 #include <stdio.h>
+#include <cstring>  // memset (Qt used to bring it in)
 
 //=========================================================
 
@@ -759,8 +761,23 @@ Tiio::BmpWriterProperties::BmpWriterProperties()
   bind(m_pixelSize);
 }
 
+namespace {
+// A writer property's name as the interface shows it: translated by the
+// core's translator, QCoreApplication::translate in the build with Qt, as
+// tr() did (decision Q14-A of doc/nexttoonz_core_noqt.md). The texts are
+// marked with their context for lupdate.
+std::wstring translated(const char *source) {
+  return translateForData(TTranslatableText("BmpWriterProperties", source));
+}
+}  // namespace
+
 void Tiio::BmpWriterProperties::updateTranslation() {
-  m_pixelSize.setQStringName(tr("Bits Per Pixel"));
-  m_pixelSize.setItemUIName(L"24 bits", tr("24 bits"));
-  m_pixelSize.setItemUIName(L"8 bits (Greyscale)", tr("8 bits (Greyscale)"));
+  m_pixelSize.setUINameW(
+      translated(QT_TRANSLATE_NOOP("BmpWriterProperties", "Bits Per Pixel")));
+  m_pixelSize.setItemUINameW(
+      L"24 bits",
+      translated(QT_TRANSLATE_NOOP("BmpWriterProperties", "24 bits")));
+  m_pixelSize.setItemUINameW(L"8 bits (Greyscale)",
+                             translated(QT_TRANSLATE_NOOP(
+                                 "BmpWriterProperties", "8 bits (Greyscale)")));
 }
