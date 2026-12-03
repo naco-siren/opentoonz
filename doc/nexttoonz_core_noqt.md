@@ -2127,6 +2127,13 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 
 提交 `d0988c69b` 单独一个，只改三个 CMake 文件，能干净地 cherry-pick 到 `afec8c0b5`（`git merge-tree` 验过）。macOS 上重新配置后不用重编；Linux 虚拟机（清洁剂构建，`d0988c69b`）：全部目标编译链接通过，699 条里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 35 条、无 Qt 274 条全过。Windows 只有 CI 能验。
 
+### 8.57 钉住的测试数据进夹具保护（2026-12-02）
+
+按第 10 节 2026-12-02 的决定。`.githooks/fixture-guard.sh` 的保护范围加一条通用规则：`toonz/sources/tests/<套件>/data/` 下的所有文件，改动（包括新加、删除）要提交说明里的 `Fixtures-Update:`。
+- **为什么通用而不是只列一个目录**：现有的两个 `data/`（`toonzlib/data/lzo_before/`：13a 之前助手程序写的 tlv；`core/data/lzo/`：两个 LZO 版本各自的压缩输出）放的都是测试钉住的字节，以后再钉别的数据也会放在套件的 `data/` 下。通用规则不用每次改钩子；`tests/README.md` 写明 `data/` 只放钉住的数据，临时输出去构建目录或 `local/runs/`。
+- 钩子测试（`tests/hooks/test_fixture_guard.sh`，ctest `hooks.fixture_guard`）加三条：改钉住的数据要说明、新加的也要、旁边的测试源文件不受保护。63 条全过。
+- **合并时要注意**：本分支上的 `f3e7b549d`（13a 的按版本钉字节）新加了 `tests/core/data/lzo/` 的两个文件，当时还没有这条规则，提交说明里没有 `Fixtures-Update:`。CI 的 range 检查用新规则看推送的全部提交，会拦下它；合并进 `nexttoonz/phase0` 的那个合并提交写上 `Fixtures-Update: <理由>` 就涵盖它（钩子本来的规则）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。

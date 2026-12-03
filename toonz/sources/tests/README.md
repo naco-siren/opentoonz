@@ -114,11 +114,16 @@ Hooks and a CI check therefore refuse changes to:
 | `fixtures/reference_project/**` | the reference project |
 | `golden/expected/**` | the golden frames |
 | `**/*_hashes*.inc` (under `tests/`) | checksum tables of tests, such as `core/test_vector_noqt_hashes_<platform>.inc` |
+| `<suite>/data/**` | data a test pins, such as `toonzlib/data/lzo_before/` (the tlv the lzo helpers wrote before LZO moved into the process) and `core/data/lzo/` (what each LZO version compresses a frame to) |
 
 unless the commit says that it means them, and refuse outright, whatever the
 commit says, the artifacts of opening the project under the first two:
 `*.bak`, `*.bak<N>`, `sceneIcons/` and `.DS_Store`. The list lives in
 `.githooks/fixture-guard.sh`.
+
+A test suite's `data/` folder is only for data a test pins (bytes written
+before a change, outputs of other platforms): anything put there is
+protected, so scratch output goes to the build tree or `local/runs/`.
 
 Install the hooks once per clone, from its root (every worktree of the clone
 gets them; running it again changes nothing):
