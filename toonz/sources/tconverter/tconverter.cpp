@@ -5,6 +5,7 @@
 // (EngineUse::levels), which sets up what this main() did.
 
 #include "engine/ntconvertjob.h"
+#include "ffmpegio.h"
 #include "engine/ntengine.h"
 #include "engine/ntscene.h"
 
@@ -122,6 +123,10 @@ int main(int argc, char *argv[]) {
     std::cout << "Untrapped exception: " << status.message() << std::endl;
     return -1;
   }
+  // the movie formats through ffmpeg, which the engine does not register
+  // (step 13d of doc/nexttoonz_core_noqt.md); not the audio ones, which
+  // tconverter never had
+  initFfmpegIo(FfmpegMovies);
 
   std::string msg;
 

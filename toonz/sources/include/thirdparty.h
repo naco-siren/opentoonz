@@ -9,8 +9,10 @@
 #include <QString>
 #include <QStringList>
 
+// In ffmpegio since step 13d of doc/nexttoonz_core_noqt.md (before,
+// toonzlib), with the formats that run ffmpeg.
 #undef DVAPI
-#ifdef TOONZLIB_EXPORTS
+#ifdef FFMPEGIO_EXPORTS
 #define DVAPI DV_EXPORT_API
 #else
 #define DVAPI DV_IMPORT_API

@@ -4,12 +4,10 @@
 // #include "tpluginmanager.h"
 #include "tsound_io.h"
 #include "tfiletype.h"
-#include "thirdparty.h"
 
 #include "wav/tsio_wav.h"
 #include "aiff/tsio_aiff.h"
 #include "raw/tsio_raw.h"
-#include "ffmpeg/tsio_ffmpeg.h"
 
 // static TPluginInfo info("soundIOPlugin");
 
@@ -30,19 +28,7 @@ void initSoundIo() {
   TSoundTrackWriter::define("raw", TSoundTrackWriterRaw::create);
   TFileType::declare("raw", TFileType::AUDIO_LEVEL);
 
-  if (ThirdParty::checkFFmpeg()) {
-    TSoundTrackReader::define("mp3", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("mp3", TFileType::AUDIO_LEVEL);
-    TSoundTrackReader::define("ogg", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("ogg", TFileType::AUDIO_LEVEL);
-    TSoundTrackReader::define("flac", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("flac", TFileType::AUDIO_LEVEL);
-    TSoundTrackReader::define("m4a", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("m4a", TFileType::AUDIO_LEVEL);
-    TSoundTrackReader::define("aac", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("aac", TFileType::AUDIO_LEVEL);
-    TSoundTrackReader::define("ffaudio", TSoundTrackReaderFFmpeg::create);
-    TFileType::declare("ffaudio", TFileType::AUDIO_LEVEL);
-  }
+  // mp3, ogg, flac, m4a, aac through ffmpeg: registered by the desktop
+  // hosts since step 13d of doc/nexttoonz_core_noqt.md (ffmpegio.h)
   // return &info;
 }

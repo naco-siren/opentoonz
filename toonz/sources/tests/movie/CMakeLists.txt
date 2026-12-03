@@ -1,11 +1,12 @@
 # The movie formats through ffmpeg (gif, mp4, webm, apng, mov), pinned before
-# step 13d of doc/nexttoonz_core_noqt.md moves them out of the image library.
+# step 13d of doc/nexttoonz_core_noqt.md moved them into ffmpegio.
 # A binary of its own, without stdfx (see test_movie_formats.cpp); every test
 # skips where ffmpeg is not installed (the CI machines, the Linux VM).
 
 add_executable(nexttoonz_movie_tests test_movie_formats.cpp)
 target_link_libraries(nexttoonz_movie_tests
     PRIVATE
+        ffmpegio
         toonzlib
         image
         tnzbase
@@ -16,7 +17,7 @@ target_link_libraries(nexttoonz_movie_tests
 target_compile_definitions(nexttoonz_movie_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
 nexttoonz_stage_runtime(nexttoonz_movie_tests
-    tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
+    ffmpegio tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 
 # Registered as "movie.<Suite>.<Test>" with the label "movie".
 gtest_discover_tests(nexttoonz_movie_tests

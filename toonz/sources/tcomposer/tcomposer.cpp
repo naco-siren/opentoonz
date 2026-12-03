@@ -10,6 +10,7 @@
 
 // The engine API
 #include "engine/ntengine.h"
+#include "ffmpegio.h"
 #include "engine/ntrenderjob.h"
 #include "engine/ntscene.h"
 
@@ -296,6 +297,9 @@ int main(int argc, char *argv[]) {
   nt::Status status;
   std::unique_ptr<nt::Engine> engine(nt::Engine::create(config, &status));
   if (!engine) fatalError(status.message());
+  // the movie and audio formats through ffmpeg, which the engine does not
+  // register (step 13d of doc/nexttoonz_core_noqt.md)
+  initFfmpegIo(FfmpegAll);
 
   TFilePath lRootDir    = TEnv::getStuffDir() + "toonzfarm";
   TFilePath logFilePath = lRootDir + "tcomposer.log";

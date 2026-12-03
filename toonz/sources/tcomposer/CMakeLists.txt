@@ -6,6 +6,8 @@ target_link_libraries(tcomposer
     # the scene, the render: through the engine API (step 11c of
     # doc/nexttoonz_core_noqt.md)
     nexttoonzengine
+    # the formats through ffmpeg (step 13d)
+    ffmpegio
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets

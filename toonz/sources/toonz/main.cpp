@@ -11,6 +11,7 @@
 #include "filebrowsermodel.h"
 #include "expressionreferencemanager.h"
 #include "thirdparty.h"
+#include "ffmpegio.h"
 #include "tmsgcore.h"
 
 // TnzTools includes
@@ -193,6 +194,8 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   Tiio::defineStd();
   initImageIo();
   initSoundIo();
+  // the formats through ffmpeg (step 13d of doc/nexttoonz_core_noqt.md)
+  initFfmpegIo(FfmpegAll);
   initStdFx();
   initColorFx();
   // The OpenGL drawing the core reaches (doc/nexttoonz_core_noqt.md, 8c).

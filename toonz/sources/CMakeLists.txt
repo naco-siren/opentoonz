@@ -847,6 +847,8 @@ add_subdirectory(toonzqt)
 add_subdirectory(tnztools)
 # the engine API (step 11 of doc/nexttoonz_core_noqt.md)
 add_subdirectory(engine)
+# the formats through ffmpeg, which the desktop hosts register (step 13d)
+add_subdirectory(ffmpegio)
 
 add_subdirectory(toonz)
 add_subdirectory(tcleanupper)
