@@ -404,3 +404,15 @@ target_link_libraries(toonzlib tnzcanvas)
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(toonzlib tnzglview)
+
+# GLU, which imagebuilders.cpp, stylemanager.cpp, plasticdeformerfx.cpp and
+# toonzscene.cpp call directly (gluOrtho2D and the like): linked here, not
+# through another library, since on Windows a DLL must resolve its own
+# imports (doc/nexttoonz_core_noqt.md, 8.56).
+# toonzlib had it from tnzext until step 12c took tnzext's OpenGL away.
+# On macOS GLU is part of the OpenGL framework (GL_LIB).
+if(BUILD_ENV_MSVC)
+    target_link_libraries(toonzlib glu32.lib)
+elseif(GLU_LIB)
+    target_link_libraries(toonzlib ${GLU_LIB})
+endif()
