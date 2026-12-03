@@ -301,7 +301,6 @@ public:
   int getFfmpegTimeout() { return getIntValue(ffmpegTimeout); }
   QString getFastRenderPath() const { return getStringValue(fastRenderPath); }
   bool getFfmpegMultiThread() const { return getBoolValue(ffmpegMultiThread); }
-  bool isUseQuickTimeBackend() const { return getBoolValue(quickTimeBackend); }
   QString getRhubarbPath() const { return getStringValue(rhubarbPath); }
   int getRhubarbTimeout() { return getIntValue(rhubarbTimeout); }
 
@@ -576,20 +575,6 @@ public:
   int getGuidedDrawingType() { return getIntValue(guidedDrawingType); }
   bool getGuidedAutoInbetween() { return getBoolValue(guidedAutoInbetween); }
   int getGuidedInterpolation() { return getIntValue(guidedInterpolationType); }
-#if defined(MACOSX) && defined(__LP64__)
-  int getShmMax() const {
-    return getIntValue(shmmax);
-  }  //! \sa The \p sysctl unix command.
-  int getShmSeg() const {
-    return getIntValue(shmseg);
-  }  //! \sa The \p sysctl unix command.
-  int getShmAll() const {
-    return getIntValue(shmall);
-  }  //! \sa The \p sysctl unix command.
-  int getShmMni() const {
-    return getIntValue(shmmni);
-  }  //! \sa The \p sysctl unix command.
-#endif
 
   void setPrecompute(bool enabled);
   bool getPrecompute() { return m_precompute; }

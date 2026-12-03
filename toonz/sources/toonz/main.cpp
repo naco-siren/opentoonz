@@ -67,7 +67,6 @@
 #include "kis_tablet_support_win8.h"
 
 #ifdef MACOSX
-#include "tipc.h"
 #endif
 
 // Qt includes
@@ -558,22 +557,6 @@ int main(int argc, char *argv[]) {
       projectManager->addSVNProjectsRoot(localPath);
     }
   }
-
-#if defined(MACOSX) && defined(__LP64__)
-
-  // Load the shared memory settings
-  int shmmax = Preferences::instance()->getShmMax();
-  int shmseg = Preferences::instance()->getShmSeg();
-  int shmall = Preferences::instance()->getShmAll();
-  int shmmni = Preferences::instance()->getShmMni();
-
-  if (shmall <
-      0)  // Make sure that at least 100 MB of shared memory are available
-    shmall = (tipc::shm_maxSharedPages() < (100 << 8)) ? (100 << 8) : -1;
-
-  tipc::shm_set(shmmax, shmseg, shmall, shmmni);
-
-#endif
 
   // DVDirModel must be instantiated after Version Control initialization...
   FolderListenerManager::instance()->addListener(DvDirModel::instance());

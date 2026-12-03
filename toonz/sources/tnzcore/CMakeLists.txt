@@ -2,8 +2,6 @@ set(MOC_HEADERS
     ../include/tundo.h
     ../include/tthread_qt.h
     ../common/tcore/tthreadp.h
-    ../include/tipcsrv.h
-    ../include/tipcsrvP.h
     ../include/tmsgcore.h
     ../include/tfunctorinvoker.h
 )
@@ -14,7 +12,6 @@ set(HEADERS ${MOC_HEADERS}
     ../common/trop/quickputP.h
     ../common/tiio/compatibility/tfile_io.h
     ../common/tiio/bmp/filebmp.h
-    ../include/movsettings.h
     ../include/tconst.h
     ../include/transparencycheck.h
     ../include/trastercm.h
@@ -116,9 +113,6 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tiio_jpg_exif.h
     ../include/tiio_std.h
     ../include/ttoonzimage.h
-    ../include/tipc.h
-    ../include/tipcmsg.h
-    ../include/t32bitsrv_wrap.h
     ../include/tenv.h
     ../include/tkeyvaluestore.h
     ../include/tmeshimage.h
@@ -244,7 +238,6 @@ set(SOURCES
     ../common/tiio/tiio_jpg_util.cpp
     ../common/tiio/tiio_jpg_exif.cpp
     ../common/tiio/tiio_std.cpp
-    ../common/tiio/movsettings.cpp
     ../common/tiio/compatibility/tfile_io.c
     ../common/tiio/bmp/filebmp.c
     ../common/trop/tfracmove.cpp
@@ -252,10 +245,6 @@ set(SOURCES
     ../common/tsystem/uncpath.cpp
     ../common/tvectorimage/tl2lautocloser.cpp
     ../common/tvectorimage/outlineApproximation.cpp
-    ../common/tipc/tipc.cpp
-    ../common/tipc/tipcmsg.cpp
-    ../common/tipc/tipcsrv.cpp
-    ../common/tipc/t32bitsrv_wrap.cpp
     ../common/tsystem/tsystempd.cpp
     ../common/tapptools/tenv.cpp
     ../common/tapptools/tkeyvaluestore.cpp
@@ -449,15 +438,6 @@ include_directories(
     ${SDKROOT}/Lz4/Lz4_131/lib/
 )
 
-if(BUILD_TARGET_WIN)
-    if(PLATFORM EQUAL 32)
-        include_directories(
-            SYSTEM
-            ${SDKROOT}/quicktime/QT73SDK/CIncludes
-        )
-    endif()
-endif()
-
 
 if(BUILD_ENV_MSVC)
     set(EXTRA_LIBS
@@ -548,7 +528,7 @@ endif()
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
     Qt5::Core Qt5::Gui Qt5::Network Qt5::Multimedia
-    ${QT_LIB} ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
+    ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}
 )
 
