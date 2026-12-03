@@ -175,6 +175,12 @@ gtest_discover_tests(nexttoonz_core_tests
     PROPERTIES LABELS core
     DISCOVERY_TIMEOUT 60
 )
+# The data the core tests pin (core/data/), as an absolute path in both
+# builds: a test cannot find it from __FILE__ or the current folder (with
+# ccache's base_dir the compiler sees relative paths, and ctest runs the
+# tests elsewhere).
+target_compile_definitions(nexttoonz_core_tests PRIVATE
+    NEXTTOONZ_CORE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/core/data")
 
 #-----------------------------------------------------------------------------
 # Tests of the canvas IR library (no other library, no rasteriser)

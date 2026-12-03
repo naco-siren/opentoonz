@@ -60,10 +60,15 @@ std::string fnv1a(const UCHAR *p, size_t n) {
   return hex;
 }
 
-std::string dataDir() {
-  std::string f = __FILE__;
-  return f.substr(0, f.find_last_of("/\\")) + "/data/lzo";
-}
+// An absolute path from CMake (tests/CMakeLists.txt). Not __FILE__: with
+// ccache's base_dir (the CI's CCACHE_BASEDIR) the compiler is given relative
+// paths, and ctest runs the tests from another folder. The iPad script passes
+// only the reference project's folder, which is absolute.
+#ifndef NEXTTOONZ_CORE_DATA_DIR
+#define NEXTTOONZ_CORE_DATA_DIR NEXTTOONZ_FIXTURE_DIR "/../../core/data"
+#endif
+
+std::string dataDir() { return std::string(NEXTTOONZ_CORE_DATA_DIR) + "/lzo"; }
 
 std::string readFile(const std::string &path) {
   std::ifstream in(path, std::ios::binary);
