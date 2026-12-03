@@ -279,6 +279,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14（9.8 节盘点） | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处（盘点后多了：写出属性的翻译、tzl 等的字符串、svg 写出器，tnzcore 的 jpg、bmp、psdlib 也并进来，见 9.8 节） | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
+| 14.1 | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/` 下一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
@@ -2929,6 +2930,12 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - Q14-E：同意，迁移表照改。
 - 14a 的新测试数据放 tests 下套件的 `data/`（提交带 `Fixtures-Update:`）；有新的测试程序就同时加进 `workflow_sanitizers.yml` 和 `tools/vm/env.sh` 的 `NT_TARGETS`；数据路径一律由 CMake 传绝对路径。
 - iPad 演示壳是范围问题，主会话去问所有者，先不做；14e 不要做出妨碍它的选择（读 tlv、png 的入口要能从一个普通目录读文件）。
+
+**决定（2026-12-03，所有者的范围决定，原话"加"）：第 14 步之后加一个 iPad 演示壳，第 14.1 步。** 排在 14e 之后。
+- 内容：一个 iOS 应用目标，链接无 Qt 的核心，从参考工程读关卡的一帧，用 Skia 画出来显示；至少 tlv、pli（矢量）、png 各一个，能切换。目的是让所有者在 iPad 模拟器上亲手看到真实素材。
+- 要有一条命令（放在 `tools/` 下）构建、装进模拟器并启动，以及几步"怎么试"的说明。
+- 它是演示壳，不是产品：不做编辑、不做场景、不追求界面；代码要干净到以后能长成 Phase 4 的壳或被干净地扔掉，设计里说明倾向哪一个。
+- 14e 结束、动手之前，先给主会话一个简短设计（目录、UI 层、读哪些格式、怎样接 Phase 1 的 Skia 和画布 IR、进不进 CI），取舍带倾向。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
