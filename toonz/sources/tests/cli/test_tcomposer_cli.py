@@ -25,13 +25,14 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ARGS: argparse.Namespace | None = None
 TIMEOUT = 120
@@ -201,6 +202,79 @@ class TcomposerCli(unittest.TestCase):
             return
         self.assertEqual((r.rc, self.frames(r)), (0, list(range(1, 9))))
         self.assertFalse(any(" failed" in l for l in r.out_lines))
+
+    def test_the_external_program_fx_starts_no_program(self):
+        # Decision Q13f-C (known issue 76): tcomposer installs no runner for
+        # the external program fx, so the program a scene names is never
+        # started. The scene is fx_blur_over_colorcard with its blur turned
+        # into an external program fx whose <path> is a script that leaves
+        # a marker file; the fx passes its input through (its output never
+        # reached the tile), so the frame is the one without the fx.
+        if sys.platform == "win32":
+            self.skipTest("the marker script is a shell script")
+        scenes = self.work / "project" / "scenes"
+        text = (scenes / "fx_blur_over_colorcard.tnz").read_text()
+        marker = self.work / "external_program_ran"
+        script = self.work / "leave_a_marker.sh"
+        script.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+        script.chmod(0o755)
+        blur = re.search(r"<STD_blurFx id='7'>.*?</STD_blurFx>", text, re.S)
+        self.assertIsNotNone(blur)
+        external = f"""<externalProgramFx id='7'>
+            <name>
+              nexttoonzMarker 
+            </name>
+            <path>
+              "{script}" 
+            </path>
+            <args>
+              "$src $out" 
+            </args>
+            <params>
+              </params>
+            <ports>
+              <port name='src' ext='png'/>
+              <outport name='out' ext='png'/>
+              </ports>
+            <super>
+              <params>
+                </params>
+              <ports>
+                <src>
+                  <Toonz_columnFx id='6'/>
+                </src>
+                </ports>
+              <numberId>
+                1 
+              </numberId>
+              <name>
+                External01 
+              </name>
+              <fxId>
+                External01 
+              </fxId>
+              <opened>
+                0 
+              </opened>
+              </super>
+          </externalProgramFx>"""
+        (scenes / "external_program.tnz").write_text(
+            text.replace(blur.group(0), external).replace("<STD_blurFx id='7'/>", "<externalProgramFx id='7'/>"))
+        internal = re.search(r"<internal>.*?</internal>", text, re.S).group(0)
+        (scenes / "external_program_none.tnz").write_text(
+            text.replace(internal, "<internal>\n        </internal>")
+                .replace("<STD_blurFx id='7'/>", "<Toonz_columnFx id='6'/>"))
+
+        frames = []
+        for name in ("external_program", "external_program_none"):
+            r = self.tcomposer(name, f"@PROJECT/scenes/{name}.tnz", "-o", "@OUT/x.png",
+                               "-range", "1", "1", "-nthreads", "1")
+            self.assertEqual((r.rc, self.frames(r)), (0, [1]), r.err)
+            with Image.open(r.out_dir / "x.0001.png") as im:
+                frames.append(im.convert("RGBA"))
+        self.assertFalse(marker.exists(), "the external program ran")
+        self.assertEqual(frames[0].size, frames[1].size)
+        self.assertIsNone(ImageChops.difference(frames[0], frames[1]).getbbox())
 
     # --- errors ----------------------------------------------------------
 

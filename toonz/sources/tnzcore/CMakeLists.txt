@@ -132,6 +132,7 @@ set(SOURCES
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
     ../common/tcore/tmessage.cpp
+    ../common/tsound/tsound_output.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
     ../common/tproperty_qt.cpp
@@ -262,13 +263,11 @@ if(BUILD_TARGET_WIN)
         ../common/tsound/tsound_nt.cpp
     )
 elseif(BUILD_TARGET_APPLE)
+    # The sound output on macOS and Linux (tsound_qt.cpp, Qt Multimedia) is
+    # toonzqt's since step 13e of doc/nexttoonz_core_noqt.md; Windows keeps
+    # tsound_nt.cpp (WinMM) here as the built-in one.
     set(SOURCES ${SOURCES}
-        ../common/tsound/tsound_qt.cpp
         ../common/tsystem/tsystem_mac.mm
-    )
-elseif(BUILD_TARGET_UNIX)
-    set(SOURCES ${SOURCES}
-        ../common/tsound/tsound_qt.cpp
     )
 endif()
 
@@ -303,6 +302,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
     ../common/tcore/tmessage.cpp
+    ../common/tsound/tsound_output.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tcore/trandom.cpp
@@ -528,7 +528,8 @@ endif()
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
-    Qt5::Core Qt5::Gui Qt5::Multimedia
+    # Network: the host name (QHostInfo, tsystem_qt.cpp)
+    Qt5::Core Qt5::Gui Qt5::Network
     ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}
 )

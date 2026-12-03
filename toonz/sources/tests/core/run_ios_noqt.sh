@@ -10,7 +10,7 @@
 # Since step 12f tnzext too (its SOURCES in tnzext/CMakeLists.txt), with
 # SuperLU 4.1 compiled from thirdparty (the lists of superlu41/CMakeLists.txt)
 # and BLAS from Accelerate, as on macOS.
-# Since step 13a LZO, as minilzo from thirdparty.
+# Since step 13a LZO, as minilzo from thirdparty; since 13e the sound library.
 #
 #   run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> \
 #       <skia dir>
@@ -45,6 +45,8 @@ while read -r f; do files+=("$sources/tnzbase/$f"); done \
   < <(cmake_list "$sources/tnzbase/CMakeLists.txt" TNZBASE_NOQT_SOURCES)
 while read -r f; do files+=("$sources/tnzext/$f"); done \
   < <(cmake_list "$sources/tnzext/CMakeLists.txt" SOURCES)
+while read -r f; do files+=("$sources/sound/$f"); done \
+  < <(cmake_list "$sources/sound/CMakeLists.txt" SOURCES)
 while read -r f; do files+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$sources/tests}"); done \
   < <(cmake_list "$sources/tests/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
 files+=("$sources"/colorfx/colorfx.cpp "$sources"/colorfx/colorfxutils.cpp
@@ -97,13 +99,13 @@ done
 # tcg's mesh templates, which nothing else instantiates.
 exec "$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
     -DMACOSX -Di386 -D__MACOS__ -DTNZ_LITTLE_ENDIAN=1 -Dx64 \
-    -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS \
+    -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS \
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL \
     -DNEXTTOONZ_WITH_SKIA \
     -DNEXTTOONZ_MINILZO \
     -DNEXTTOONZ_FIXTURE_DIR="\"$sources/tests/fixtures/reference_project\"" \
     -I"$sources/include" -I"$sources/common/flash" -I"$lz4" -I"$skia" \
-    -I"$slu" -I"$minilzo" -I"$lzoinc" \
+    -I"$slu" -I"$minilzo" -I"$lzoinc" -I"$sources/sound" \
     -idirafter "$boost" \
     "${files[@]}" "$work/$mode"/lz4/*.o "$work/$mode"/lzo/*.o "$work/$mode"/superlu/*.o "$lib" -lz \
     -framework CoreFoundation -framework CoreGraphics -framework CoreText \

@@ -12,6 +12,7 @@
 // cleanup palette is found (known issue 66).
 
 #include "engine/ntcleanupjob.h"
+#include "ffmpegio.h"
 #include "engine/ntengine.h"
 #include "engine/ntscene.h"
 
@@ -165,6 +166,10 @@ int main(int argc, char *argv[]) {
   nt::Status status;
   std::unique_ptr<nt::Engine> engine(nt::Engine::create(config, &status));
   if (!engine) fatalError(status.message());
+  // the movie formats through ffmpeg (a scene's level may be a movie),
+  // which the engine does not register (step 13d of
+  // doc/nexttoonz_core_noqt.md); not the audio ones, which tcleanup never had
+  initFfmpegIo(FfmpegMovies);
 
   TFilePath lRootDir    = TFilePath(::to_wstring(std::string(engine->stuffDir()))) + "toonzfarm";
   TFilePath logFilePath = lRootDir + "tcleanup.log";

@@ -2,9 +2,6 @@
 
 #include "texternfx.h"
 
-#ifdef __APPLE__
-#include <TargetConditionals.h>
-#endif
 #include "tsystem.h"
 #include "tdoubleparam.h"
 #include "timage_io.h"
@@ -15,11 +12,21 @@
 #include "tfxparam.h"
 #include "tstream.h"
 
+#include <atomic>
+
 namespace {
 
 TFilePath getExternFxPath() {
   return TSystem::getBinDir() + "plugins" + "externFxs";
 }
+
+std::atomic<TExternalProgramRunner> currentRunner{nullptr};
+
+TExternalProgramRunner externalProgramRunner() { return currentRunner.load(); }
+}  // namespace
+
+TExternalProgramRunner setExternalProgramRunner(TExternalProgramRunner runner) {
+  return currentRunner.exchange(runner);
 }
 
 //=========================================================
@@ -52,7 +59,11 @@ TExternalProgramFx::TExternalProgramFx() : m_externFxName() {
 
 //------------------------------------------------------------------
 
-TExternalProgramFx::~TExternalProgramFx() {}
+TExternalProgramFx::~TExternalProgramFx() {
+  // addPort() makes the input ports; each holds a reference on the fx
+  // connected to it, which leaked with the port (known issue 76)
+  for (auto &p : m_ports) delete p.second.m_port;
+}
 
 //------------------------------------------------------------------
 
@@ -271,47 +282,11 @@ void TExternalProgramFx::doCompute(TTile &tile, double frame,
   // chiamare "m_executablePath args"
   // e leggere l'immagine scritta in outputTmpFile
   // poi cancellare tutto
-  std::string expandedargs;
-  char buffer[1024];
-#ifdef _WIN32
-  ExpandEnvironmentStrings(args.c_str(), buffer, 1024);
-
-  STARTUPINFO si;
-  PROCESS_INFORMATION pinfo;
-
-  GetStartupInfo(&si);
-
-  BOOL ret = CreateProcess(
-      (char *)executablePath.c_str(),           // name of executable module
-      buffer,                                   // command line string
-      NULL,                                     // SD
-      NULL,                                     // SD
-      TRUE,                                     // handle inheritance option
-      CREATE_NO_WINDOW, /*CREATE_NEW_CONSOLE*/  // creation flags
-      NULL,                                     // new environment block
-      NULL,                                     // current directory name
-      &si,                                      // startup information
-      &pinfo                                    // process information
-      );
-
-  if (!ret) DWORD err = GetLastError();
-
-  // aspetta che il processo termini
-  WaitForSingleObject(pinfo.hProcess, INFINITE);
-
-  DWORD exitCode;
-  ret = GetExitCodeProcess(pinfo.hProcess,  // handle to the process
-                           &exitCode);      // termination status
-
-#elif defined(__APPLE__) && TARGET_OS_IPHONE
-  // iPadOS runs no other program (and has no system()): the output file is
-  // not written, as when the program fails (step 10h of
-  // doc/nexttoonz_core_noqt.md, when tnzbase joined the iPad build)
-#else
-  std::string cmdline = executablePath + buffer;
-  //    int exitCode =
-  system(cmdline.c_str());
-#endif
+  // The program runs through the installed runner (step 13f of
+  // doc/nexttoonz_core_noqt.md); without one it does not run and the output
+  // file is not written, as on the iPad before.
+  if (TExternalProgramRunner run = externalProgramRunner())
+    run(executablePath, args);
   /*
 string name = m_executablePath.getName();
 TPixel32 color;
@@ -429,81 +404,4 @@ void TExternalProgramFx::saveData(TOStream &os) {
 
 //------------------------------------------------------------------
 
-#ifdef CICCIO
-//-------------------------------------------------------------------
-
-void ExternalProgramFx::doCompute(TTile &tile, double frame,
-                                  const TRenderSettings &ri) {
-  if (!m_input1.isConnected() || !m_input2.isConnected()) {
-    tile.getRaster()->clear();
-    return;
-  }
-  std::string name1("C:\\temp\\uno..tif");
-  std::string name2("C:\\temp\\due..tif");
-  std::string outname("C:\\temp\\outfile.0001.jpg");
-  std::string program("C:\\temp\\xdissolve.exe");
-  std::string extension(".jpg");
-  TFilePath programpath(program);
-
-  m_input1->compute(tile, frame, ri);
-  TFilePath fname1(name1);
-  TFilePath fname2(name2);
-  std::string tmp1 = fname1.getName() + extension;
-  std::string tmp2 = fname2.getName() + extension;
-
-  TFilePath tmpname1(fname1.getParentDir() + tmp1);
-  TFilePath tmpname2(fname2.getParentDir() + tmp2);
-  TFilePath out(outname);
-  TImageWriter::save(tmpname1, tile.getRaster());
-  m_input2->compute(tile, frame, ri);
-  TImageWriter::save(tmpname2, tile.getRaster());
-
-  std::string arglist = " -range1 1 1 -start2 1 -startout 1 ";
-  arglist += toString(tmpname1.getWideString());
-  arglist += " " + toString(tmpname2.getWideString());
-  arglist += " " + outname;
-  std::string cmdline = program + arglist;
-
-#ifdef _WIN32
-  STARTUPINFO si;
-  PROCESS_INFORMATION pinfo;
-
-  GetStartupInfo(&si);
-
-  BOOL ret =
-      CreateProcess(NULL,                     // name of executable module
-                    (char *)cmdline.c_str(),  // command line string
-                    NULL,                     // SD
-                    NULL,                     // SD
-                    TRUE,                     // handle inheritance option
-                    CREATE_NO_WINDOW, /*CREATE_NEW_CONSOLE*/  // creation flags
-                    NULL,   // new environment block
-                    NULL,   // current directory name
-                    &si,    // startup information
-                    &pinfo  // process information
-                    );
-
-  if (!ret) DWORD err = GetLastError();
-
-  // aspetta che il processo termini
-  WaitForSingleObject(pinfo.hProcess, INFINITE);
-
-  DWORD exitCode;
-  ret = GetExitCodeProcess(pinfo.hProcess,  // handle to the process
-                           &exitCode);      // termination status
-
-#else
-  int exitCode = system(cmdline.c_str());
-#endif
-  TImageReader::load(out, tile.getRaster());
-
-  TSystem::deleteFile(tmpname1);
-  TSystem::deleteFile(tmpname2);
-  TSystem::deleteFile(out);
-}
-
-FX_PLUGIN_IDENTIFIER(ExternalProgramFx, "externalProgramFx");
-* /
-
-#endif
     FX_IDENTIFIER(TExternalProgramFx, "externalProgramFx")

@@ -532,7 +532,7 @@ if(BUILD_ENV_MSVC)
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB} glu32.lib
         ${EXTRA_LIBS} strmiids
-        tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm
+        tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm ffmpegio
     )
 elseif(BUILD_ENV_APPLE)
     find_library(COCOA_LIB Cocoa)
@@ -541,6 +541,9 @@ elseif(BUILD_ENV_APPLE)
 
     # Workaround for non-standard library output locations
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tfarm>")
+    # the formats through ffmpeg (step 13d); listed here so that macOS copies
+    # it into the bundle with the others
+    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:ffmpegio>")
 
     # The canvas libraries tnzcore loads; listed here so that they are copied
     # into the bundle with the others.
@@ -564,7 +567,7 @@ elseif(BUILD_ENV_APPLE)
     )
 
     # ADDED/UPDATED: Expanded dependencies for all libs and utilities (ensures build order)
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
+    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview tnzext image sound toonzqt tnztools tnzstdfx tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
     add_dependencies(OpenToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
@@ -582,6 +585,9 @@ elseif(BUILD_ENV_UNIXLIKE)
 
     # Workaround for non-standard library output locations
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tfarm>")
+    # the formats through ffmpeg (step 13d); listed here so that macOS copies
+    # it into the bundle with the others
+    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:ffmpegio>")
 
     set(EXTRA_LIBS ${EXTRA_LIBS} ${Boost_LIBRARIES} ${OPENBLAS_LIB} ${EXECINFO_LIBRARY})
     if(PLATFORM EQUAL 64)
@@ -705,6 +711,8 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             "$<TARGET_FILE:tfarm>"
             # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
             "$<TARGET_FILE:nexttoonzengine>"
+            # the formats through ffmpeg (doc/nexttoonz_core_noqt.md, 13d)
+            "$<TARGET_FILE:ffmpegio>"
         DESTINATION bin
     )
 
@@ -762,6 +770,8 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:tfarm>"
             # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
             "$<TARGET_FILE:nexttoonzengine>"
+            # the formats through ffmpeg (doc/nexttoonz_core_noqt.md, 13d)
+            "$<TARGET_FILE:ffmpegio>"
         DESTINATION lib/opentoonz
     )
 

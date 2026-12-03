@@ -809,6 +809,9 @@ if(NOT WITH_QT)
     # since step 12f: Plastic and the stroke deformations (no Qt, no
     # OpenGL since 12b and 12c), with SuperLU
     add_subdirectory(tnzext)
+    # since step 13e: wav, aiff and raw (the formats through ffmpeg are
+    # ffmpegio's, desktop only)
+    add_subdirectory(sound)
 
     if(WITH_TESTS)
         enable_testing()
@@ -847,6 +850,8 @@ add_subdirectory(toonzqt)
 add_subdirectory(tnztools)
 # the engine API (step 11 of doc/nexttoonz_core_noqt.md)
 add_subdirectory(engine)
+# the formats through ffmpeg, which the desktop hosts register (step 13d)
+add_subdirectory(ffmpegio)
 
 add_subdirectory(toonz)
 add_subdirectory(tcleanupper)

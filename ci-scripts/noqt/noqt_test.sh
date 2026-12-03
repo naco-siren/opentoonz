@@ -43,7 +43,8 @@ if ninja -C "$build" -t deps | grep -E '/Qt[A-Za-z]*\.framework/|/qt5/|/qt6/|/in
 fi
 # ...and no library of it links Qt.
 libs=$(find "$build" \( -name 'libtnz*.dylib' -o -name 'libtnz*.so' \
-    -o -name 'libcolorfx.*' -o -name 'libimage.*' \) -type f)
+    -o -name 'libcolorfx.*' -o -name 'libimage.*' -o -name 'libsound.*' \) \
+    -type f)
 for lib in $libs; do
     if { otool -L "$lib" 2>/dev/null || ldd "$lib"; } | grep -E 'Qt[A-Za-z]*\.framework|libQt'; then
         echo "$lib links Qt" >&2
@@ -51,6 +52,25 @@ for lib in $libs; do
     fi
 done
 echo "ok: $(echo $libs | wc -w | tr -d ' ') libraries, no Qt"
+
+echo "--- nothing starts a process"
+# The core starts no processes (D10, rule 2; step 13f of
+# doc/nexttoonz_core_noqt.md): no library of the build without Qt, and not
+# the iPad test program below, refers to a function that does. macOS's nm
+# writes a leading underscore, Linux's a version (system@GLIBC_2.2.5).
+# Nothing is exempt; an exemption would be listed here, with its reason.
+spawn='posix_spawnp?|fork|vfork|execl|execle|execlp|execv|execve|execvp|execvpe|execvP|system|popen'
+starts_processes() {
+    { nm -D -u "$1" 2>/dev/null || nm -u "$1"; } |
+        sed -E 's/^ *U +//; s/^ +//; s/@.*$//; s/^_//' | grep -xE "$spawn"
+}
+for lib in $libs; do
+    if found=$(starts_processes "$lib"); then
+        echo "$lib can start a process:" $found >&2
+        exit 1
+    fi
+done
+echo "ok: no library starts a process"
 
 echo "--- tests"
 (cd "$build" && ctest --output-on-failure --no-tests=error --timeout 300 \
@@ -64,4 +84,10 @@ if [ "$gtest_src" != "-" ]; then
     echo "--- the core tests in the iPad simulator"
     NEXTTOONZ_BOOST_INCLUDE=$(sed -n 's/^Boost_INCLUDE_DIR:PATH=//p' "$build/CMakeCache.txt") \
         "$root/toonz/sources/tests/core/run_ios_noqt.sh" simulator "$gtest_src" "$build/ios" "$ios_skia"
+    # the iPad program holds the core, statically
+    if found=$(starts_processes "$build/ios/nexttoonz_core_noqt_tests_simulator"); then
+        echo "the iPad test program can start a process:" $found >&2
+        exit 1
+    fi
+    echo "ok: the iPad test program starts no process"
 fi

@@ -283,62 +283,6 @@ private:
 
 //==============================================================================
 
-// forward declaration
-class TSoundInputDeviceImp;
-
-//! \include sndInDev_ex.cpp
-/*!
-  The class TSoundInputDevice permits the recording of a new sound track
-*/
-class DVAPI TSoundInputDevice {
-  std::shared_ptr<TSoundInputDeviceImp> m_imp;
-
-public:
-  enum Source { Mic = 0, LineIn, DigitalIn, CdAudio };
-
-  TSoundInputDevice();
-  ~TSoundInputDevice();
-
-  /*!
-Returns true if on the machine there is an audio card installed correctly
-*/
-  static bool installed();
-
-  //! Returns the best format supported near the given parameters
-  TSoundTrackFormat getPreferredFormat(TUINT32 sampleRate, int channelCount,
-                                       int bitPerSample);
-
-  //! Returns the best format supported near the given format
-  TSoundTrackFormat getPreferredFormat(const TSoundTrackFormat &);
-
-  //! Returns true if is possible to change volume setting on current input
-  //! interface
-  bool supportsVolume();
-
-  //! Starts the recording of a soundtrack with the given format from the given
-  //! source.
-  void record(const TSoundTrackFormat &format, Source devtype = Mic);
-
-  /*!
-Starts the recording over the soundtrack st from the given source.
-If not stopped before, recording ends when the whole soundtrack has been
-overwritten.
-*/
-  void record(const TSoundTrackP &st, Source src = Mic);
-
-  //! Stops the recording and returns the result of recording.
-  TSoundTrackP stop();
-
-  //! Return the current value of the volume
-  double getVolume();
-
-  //! Set the value of the volume
-  bool setVolume(double value);
-
-  //! Returns true if and only if the device is recording
-  bool isRecording();
-};
-
 //=============================================================================
 /*!
   The class TSoundOutputDeviceListener permits to notify to other object
@@ -355,7 +299,52 @@ public:
 
 //==============================================================================
 
-class TSoundOutputDeviceImp;
+//! What plays a sound track for TSoundOutputDevice (step 13e of
+//! doc/nexttoonz_core_noqt.md): an implementation the program installs,
+//! since the core has no audio output of its own. The desktop's is Qt
+//! Multimedia (toonzqt, installed by the application); on Windows the
+//! built-in one is WinMM (tsound_nt.cpp). The iPad will install one of its
+//! own. TSoundOutputDevice's members call these; see them for what each does.
+class DVAPI TSoundOutputDeviceImp {
+public:
+  virtual ~TSoundOutputDeviceImp() {}
+
+  virtual bool open(const TSoundTrackP &st) = 0;
+  virtual bool close()                       = 0;
+  virtual void play(const TSoundTrackP &st, TINT32 s0, TINT32 s1, bool loop,
+                    bool scrubbing)          = 0;
+  virtual void stop()                        = 0;
+  virtual bool isPlaying() const             = 0;
+  virtual bool isLooping()                   = 0;
+  virtual void setLooping(bool loop)         = 0;
+  virtual void attach(TSoundOutputDeviceListener *listener) = 0;
+  virtual void detach(TSoundOutputDeviceListener *listener) = 0;
+  virtual TSoundTrackFormat getPreferredFormat(TUINT32 sampleRate,
+                                               int channelCount,
+                                               int bitPerSample) = 0;
+  virtual TSoundTrackFormat getPreferredFormat(const TSoundTrackFormat &) = 0;
+
+  // TSoundOutputDevice's volume (not on Windows) and queue (on Windows)
+  virtual bool supportsVolume() { return false; }
+  virtual double getVolume() { return 0.0; }
+  virtual bool setVolume(double) { return false; }
+  virtual void prepareVolume(double) {}
+  virtual bool isAllQueuedItemsPlayed() { return true; }
+};
+
+//! A sound output implementation: whether there is a device, and a new
+//! player on it.
+struct TSoundOutputBackend {
+  bool (*installed)();
+  std::shared_ptr<TSoundOutputDeviceImp> (*create)();
+};
+
+//! The one place the sound output comes from: sets it and returns the one it
+//! replaces; nullptr restores the built-in one (WinMM on Windows, none
+//! elsewhere: then installed() is false and nothing plays).
+DVAPI const TSoundOutputBackend *setSoundOutputBackend(
+    const TSoundOutputBackend *backend);
+
 //! \include sndOutDev_ex.cpp
 
 /*!

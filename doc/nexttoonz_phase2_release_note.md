@@ -28,8 +28,10 @@ Phase 2（核心去 Qt，`doc/nexttoonz_core_noqt.md`）的第 1 到 11 步已�
 
 ## 行为的变化
 
+- **外部程序特效不再启动外部程序**（第 13f 步，已知问题第 76 条）。场景里的外部程序特效（`externalProgramFx`，从安装目录 `plugins/externFxs` 的描述建出的特效也是它）以前在渲染时启动场景里写的那个程序；应用和 tcomposer 现在都不启动它，也没有选项能打开。渲染出的像素不变：这个特效从来没把程序的输出写回画面，留在画面上的一直是它的输入。场景里写的程序可以是任意命令，不再启动也就堵上了"打开来路不明的场景就执行任意命令"这条路。
 - **tlv、tzl 的压缩改在程序内做，不再起辅助程序**（第 13a 步）。以前每存、读一帧 Toonz 栅格都起一次 `lzocompress` 或 `lzodecompress` 进程，这两个程序随应用发布；现在 LZO 直接链接进核心库，两个程序删了。写出的文件与以前逐字节相同（macOS、Linux 上由测试钉住），读写更快（测试里写一个 4 帧的关卡从约 160 毫秒降到几十毫秒）。打包脚本里复制这两个程序的地方一并去掉。
 - **没有界面的程序会在标准错误上打印核心的警告**（第 13c 步）。核心库报给用户的消息（比如存场景时有资源存不进去、ffmpeg 失败）以前经一个消息服务发出，tconverter 这类既不连接应用也不连接渲染农场的程序没有接收者，消息就丢了；现在它们写一行 "Warning: …" 到标准错误。应用、tcomposer、tcleanup 照旧显示或发回农场，不变。
+- **经 ffmpeg 的影片和音频格式搬进一个单独的库**（第 13d 步）。gif、mp4、webm、apng、mov 和 mp3 等的读写照旧，输出与以前相同（gif、mp4、apng、mov 逐字节，webm 逐帧）；应用包和安装目录里多了 `ffmpegio` 这个库。
 - **去掉了 QuickTime 后端**（第 13b 步）。偏好设置里"Use QuickTime to decode/code .mov and .3gp (If Installed)"这一项去掉了；mov、3gp 照旧经 ffmpeg 读写。64 位的构建本来就没有 QuickTime 服务程序（`t32bitsrv`），这条路从来走不通，行为不变。**唯一的例外**：64 位 Windows 上若另装了一个 32 位编的 `t32bitsrv` 和 QuickTime 7，以前能经它读写 mov、3gp，现在改走 ffmpeg（需要设好 ffmpeg 的路径）。偏好文件里的那个键照旧读、照旧保留，文件格式不变。
 - **便携模式多看一处**（第 6c 步）：tconverter 在 macOS 和 Windows 上也检查可执行文件旁边的 `portablestuff`。
 - **在应用对象建立之前，文件状态报告真实情况**（第 6a 步）。实测只有 tconverter 在那之前问过。

@@ -14,12 +14,6 @@ set(HEADERS
     svg/tiio_svg.h
     tzl/tiio_tzl.h
     ../include/tnzimage.h
-    ffmpeg/tiio_gif.h
-    ffmpeg/tiio_webm.h
-    ffmpeg/tiio_apng.h
-    ffmpeg/tiio_mp4.h
-    ffmpeg/tiio_ffmpeg.h
-    ffmpeg/tiio_ff_mov.h
     sprite/tiio_sprite.h
     mesh/tiio_mesh.h
     exr/tinyexr_otmod.h
@@ -45,12 +39,6 @@ set(SOURCES
     psd/tiio_psd.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
-    ffmpeg/tiio_gif.cpp
-    ffmpeg/tiio_webm.cpp
-    ffmpeg/tiio_apng.cpp
-    ffmpeg/tiio_mp4.cpp
-    ffmpeg/tiio_ffmpeg.cpp
-    ffmpeg/tiio_ff_mov.cpp
     sprite/tiio_sprite.cpp
     mesh/tiio_mesh.cpp
     exr/tiio_exr.cpp
@@ -119,7 +107,14 @@ endif()
 add_library(image SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)
-    add_translation(image ${HEADERS} ${SOURCES})
+    # The formats through ffmpeg are built by ffmpegio since step 13d of
+    # doc/nexttoonz_core_noqt.md; their strings stay in image's translations
+    # (image.ts), where they have always been.
+    add_translation(image ${HEADERS} ${SOURCES}
+        ffmpeg/tiio_gif.h ffmpeg/tiio_webm.h ffmpeg/tiio_apng.h
+        ffmpeg/tiio_mp4.h ffmpeg/tiio_ffmpeg.h ffmpeg/tiio_ff_mov.h
+        ffmpeg/tiio_gif.cpp ffmpeg/tiio_webm.cpp ffmpeg/tiio_apng.cpp
+        ffmpeg/tiio_mp4.cpp ffmpeg/tiio_ffmpeg.cpp ffmpeg/tiio_ff_mov.cpp)
     add_compile_translations_command(image image)
 endif()
 

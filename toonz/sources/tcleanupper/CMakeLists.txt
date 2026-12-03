@@ -9,6 +9,8 @@ add_executable(tcleanup
 # (toonzlib's TUserLogAppend).
 target_link_libraries(tcleanup
     nexttoonzengine
+    # the formats through ffmpeg (step 13d)
+    ffmpegio
     Qt5::Core
     Qt5::Widgets
     toonzlib

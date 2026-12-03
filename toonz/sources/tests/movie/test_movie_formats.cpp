@@ -1,6 +1,7 @@
 // The movie formats written and read through ffmpeg (gif, mp4, webm, apng,
-// mov), pinned before step 13d of doc/nexttoonz_core_noqt.md moves them out
-// of the image library into a desktop library that the hosts register.
+// mov), pinned before step 13d of doc/nexttoonz_core_noqt.md moved them out
+// of the image library into ffmpegio, a desktop library whose formats the
+// hosts register (initFfmpegIo(), as here).
 //
 // They exist only where ffmpeg is installed (ThirdParty finds it on the PATH
 // or through the ffmpegPath preference); elsewhere, the CI's machines and
@@ -39,6 +40,7 @@
 #include "trasterimage.h"
 #include "tsystem.h"
 
+#include "ffmpegio.h"
 #include "thirdparty.h"
 #include "toonz/preferences.h"
 
@@ -105,6 +107,17 @@ std::vector<TRaster32P> readFrames(const TFilePath &path) {
   return out;
 }
 
+// Which written frame this is: the square moves 15 pixels a frame; its
+// left edge is found on row 55 as the first yellowish pixel (lossy codecs
+// blur it a little, so by colour, not exactly).
+int whichFrame(const TRaster32P &ras) {
+  const TPixel32 *row = ras->pixels(55);
+  for (int x = 0; x < ras->getLx(); ++x)
+    if (row[x].r > 200 && row[x].g > 190 && row[x].b < 90)
+      return (x - 10 + 7) / 15;
+  return -1;
+}
+
 bool samePixels(const TRaster32P &a, const TRaster32P &b) {
   if (a->getSize() != b->getSize()) return false;
   for (int y = 0; y < a->getLy(); ++y)
@@ -126,12 +139,12 @@ bool write(const TFilePath &path) {
 }
 
 // ffmpeg found (as the application does at start), and the formats
-// registered with it
+// registered with it, as the hosts do since step 13d
 bool ffmpegReady() {
   static const bool ready = [] {
     ThirdParty::initialize();
     if (!ThirdParty::checkFFmpeg()) return false;
-    initImageIo();  // registers the ffmpeg formats now that it is found
+    initFfmpegIo(FfmpegAll);
     return true;
   }();
   return ready;
@@ -171,6 +184,9 @@ TEST_P(MovieFormat, WritesTheSameBytesAndReadsBack) {
   // as it is today (known issue 74): gif, mp4 and mov one frame short
   const bool short1 = ext == "gif" || ext == "mp4" || ext == "mov";
   EXPECT_EQ(int(framesA.size()), short1 ? kFrames - 1 : kFrames);
+  // and the one missing is the last: what is read is frames 1 to 7, in order
+  for (size_t i = 0; i < framesA.size(); ++i)
+    if (framesA[i]) EXPECT_EQ(whichFrame(framesA[i]), int(i)) << "frame " << i;
   ASSERT_EQ(framesA.size(), framesB.size());
   for (size_t i = 0; i < framesA.size(); ++i) {
     SCOPED_TRACE("frame " + std::to_string(i + 1));

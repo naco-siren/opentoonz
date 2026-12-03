@@ -21,8 +21,8 @@ class Scene;
 //   projects                   yes       yes       -
 //   library folders            yes       yes       yes
 //   cache folder               yes       yes       -
-//   image formats              yes       yes       yes
-//   sound formats              yes       -         -
+//   image formats (5)          yes       yes       yes
+//   sound formats (5)          yes       -         -
 //   fxs (stdfx), shader fxs    yes       -(4)      -(4)
 //   colorfx's styles           yes       yes       yes
 //   loadPlugins hook           yes       -         -
@@ -34,7 +34,11 @@ class Scene;
 //
 // (1) a QApplication if there is none; (2) the shell's, if any; (3) no
 // error when there is no stuff directory; (4) the stdfx library registers
-// its fxs as it loads, so scenes with fxs read in every use.
+// its fxs as it loads, so scenes with fxs read in every use; (5) not the
+// ones through ffmpeg (gif, mp4, webm, apng, mov; mp3 and other audio):
+// since step 13d of doc/nexttoonz_core_noqt.md the host registers those
+// after making the engine, with initFfmpegIo() of the desktop's ffmpegio
+// (tcomposer all of them, tconverter and tcleanup the movies).
 enum class EngineUse : int {
   // Everything tcomposer set up. Scenes in projects, renders.
   render = 0,

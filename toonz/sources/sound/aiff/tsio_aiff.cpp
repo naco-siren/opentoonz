@@ -238,7 +238,8 @@ TUINT32 convertToLong(UCHAR *buffer) {
     flipLong(buffer + 2);
   }
 
-  mantissa = *((TUINT32 *)(buffer + 2));
+  // buffer + 2 is not aligned for a TUINT32 (known issue 75)
+  memcpy(&mantissa, buffer + 2, sizeof mantissa);
   exp      = 30 - *(buffer + 1);
   while (exp--) {
     last = mantissa;
@@ -273,7 +274,8 @@ void storeFloat(unsigned char *buffer, TUINT32 value) {
     value <<= 1;
   }
 
-  *((TUINT32 *)(buffer + 2)) = value;
+  // buffer + 2 is not aligned for a TUINT32 (known issue 75)
+  memcpy(buffer + 2, &value, sizeof value);
 
   buffer[0] = 0x40;
 
