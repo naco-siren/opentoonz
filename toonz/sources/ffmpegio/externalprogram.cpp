@@ -16,8 +16,20 @@
 
 namespace {
 
+// Whether the program gets its arguments on macOS and Linux. Not for now
+// (decision Q13f-B of 2026-12-02): before step 13f the command line there
+// was the executable and an uninitialised buffer, so the arguments never
+// reached the program (known issue 76); passing them would let a scene drive
+// an external program with arguments, which the owner decides. To pass them,
+// switch this to true (and enable the DISABLED_ test in
+// tests/toonzlib/test_externfx_runner.cpp). Windows has always passed them.
+constexpr bool kPassArgumentsOnUnix = false;
+
 bool runExternalProgram(const std::string &executablePath,
                         const std::string &args) {
+  // an fx with no program (an unknown fx type without a description in
+  // plugins/externFxs) runs nothing
+  if (executablePath.empty()) return false;
 #ifdef _WIN32
   // As before 13f (edited blind: only moved here, with the handles of a
   // process that did not start no longer waited on)
@@ -51,10 +63,10 @@ bool runExternalProgram(const std::string &executablePath,
                      &exitCode);      // termination status
   return true;
 #else
-  // The executable and the arguments (which start with a space), through
-  // the shell. Before 13f the arguments were never passed here: the command
-  // line was the executable and an uninitialised buffer (known issue 76).
-  std::string cmdline = executablePath + args;
+  // Through the shell, as before 13f; the arguments (which start with a
+  // space) only when kPassArgumentsOnUnix is true.
+  std::string cmdline =
+      kPassArgumentsOnUnix ? executablePath + args : executablePath;
   return std::system(cmdline.c_str()) != -1;
 #endif
 }
