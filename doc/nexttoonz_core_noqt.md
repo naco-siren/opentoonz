@@ -2227,7 +2227,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - 第 79 条：tif 读取器不按 TIFF 的缺省值处理缺少的 `BitsPerSample`、`SamplesPerPixel`，Pillow 写的 1 位黑白 tif 读出来没有图像，开着断言时停在 `assert(false)`。测试在发布构建里按现状钉住，开着断言时跳过这个文件。
   - 第 80 条（Linux 清洁剂构建）：写 1 位黑白 tif 时 `TifWriter::fillBits` 越过堆缓冲区写。测试不写 1 位 tif。
   - 第 82 条（同上）：tinyexr 的 PIZ 编码有未定义的移位，UBSan 会停；两个平台写出的字节也不同。测试不写 PIZ 的 exr。
-  - 第 81 条（同上）：jpg 写出器、psd 读取器、svg 读写器的几处泄漏，登记在 `lsan.supp`，第 14b、14c 步改到这些文件时修掉。测试自己原来也有一处泄漏（把属性的克隆交给会自己克隆的 `TLevelWriterP`），已改。
+  - 第 81 条（同上）：jpg 写出器、psd 读取器、svg 读写器、tga 和 sgi 和 exr 读取器的几处泄漏，登记在 `lsan.supp`，第 14b、14c 步改到这些文件时修掉。测试自己原来也有一处泄漏（把属性的克隆交给会自己克隆的 `TLevelWriterP`），已改。
 - **更正**：9.8 节盘点时说 `test_level_formats.cpp` 不存在，其实在 toonzlib 的测试里（pli、tlv、png），已改。
 
 ## 9. 引擎 API 的第一版
