@@ -2232,6 +2232,17 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **验证**：macOS 全量 ctest 755 条，只有 `cli_tcomposer` 在 `-j 6` 下失败一次（多媒体模式的标准输出里少了"column 0"那一行），单独再跑 4 遍都过，和本步无关，记作偶发；Linux 虚拟机（ASan、UBSan、LSan）的 ctest 724 条里只有一向失败的 `golden_fx_sweep_font_a`，新测试 12 条全过，canvas_gl 35 条、无 Qt 281 条全过。本步没有改库代码，A/B、无 Qt 和 iPad 模拟器不受影响（新测试到 14e 才进无 Qt 构建）。
 - **更正**：9.8 节盘点时说 `test_level_formats.cpp` 不存在，其实在 toonzlib 的测试里（pli、tlv、png），已改。
 
+### 8.62 第 14b 步：写出属性的翻译不经 `tr()`（2026-12-03）
+
+按 Q14-A (a)。
+
+- **改了什么**：image 和 tnzcore 的 9 个写出属性类（png、tga、sgi、tif、exr、svg、sprite、bmp、jpg）去掉 `Q_DECLARE_TR_FUNCTIONS` 和 `<QCoreApplication>`。`updateTranslation()` 里每句 `tr("…")` 换成文件里一个小函数 `translated(QT_TRANSLATE_NOOP("<类名>", "…"))`，它调第 7 步的 `translateForData`（Qt 构建里就是 `QCoreApplication::translate(上下文, 源文字)`，与 `tr()` 展开的调用相同），再用 `setUINameW`、`setItemUINameW` 设名字（`setQStringName`、`setItemUIName` 本来就是把 `QString` 转成 `std::wstring` 再调它们）。共 74 句，与 14a 钉住的 (上下文, 源文字) 逐条相同。`ttranslatabletext.h` 里 `translateForData` 的注释放宽到"以及写出属性的界面名"。avi（只在 Windows 编）照旧用 `tr()`，不进无 Qt 构建。
+- **lupdate**：照第 7 步的做法，对改动前后的源码各跑一遍 `lupdate -locations none`（common/ 写进 tnzcore.ts、image/ 写进 image.ts 的副本，11 种语言）。image.ts 全部相同。tnzcore.ts 有差别，而且是变好了：lupdate 只扫 `common/`，看不到 `include/tiio_jpg.h`、`include/tiio_bmp.h` 里的 `Q_DECLARE_TR_FUNCTIONS`，所以改动前它把 jpg、bmp 的 5 条译文（上下文 `JpgWriterProperties`、`BmpWriterProperties`，运行时真正用的）标成 vanished，另造了运行时从来不用的 `Tiio::JpgWriterProperties`、`Tiio::BmpWriterProperties`；改动后这 5 条照原样保留、带着原来的译文，凭空造的上下文没有了。除此之外逐条相同（按 (上下文, 源文字, 译文, 类型) 比）。仓库里的 .ts 没有改。
+- **顺手修的**（第 81 条，输出不变）：jpg、sgi、exr 的写出器释放 `Tiio::Writer::setProperties()` 为它们克隆的属性（png、tga、tif、bmp 本来就释放）。jpg 原来只在属性是自己 new 的时候释放；sgi 有一个自己的 `setProperties`，把基类的同名函数藏住、却从来没被调用（基类的不是虚函数，`TImageWriter::save` 调的是基类的），留着会和析构里的释放成双重释放，删掉。`lsan.supp` 里对应的那条抑制删掉（它原来写成 `Tiio::Writer::setProperties`，顺带把 sgi、exr 的同一种泄漏也藏住了）。
+- **Linux 上缺的头**：去掉 `<QCoreApplication>` 以后，`tiio_bmp.cpp`、`tiio_jpg.cpp`、`tiio_png.cpp`、`tiio_tga.cpp`、`tiio_tif.cpp` 在 Linux 上找不到 `memset`、`memcpy`（原来经 Qt 的头间接带进来，macOS 上 Homebrew 的 Qt 框架头不缺），各自加了 `<cstring>`。和第 3 步、第 6a 步遇到的是同一类问题。
+- **验证**：macOS 全量 ctest 755 条全过；A/B（对 13f-D 当天的渲染）634 帧里 632 帧相同，不同的 2 帧是 `fx_sweep_rand_a` 8 线程（KD-7）；无 Qt 281 条、iPad 模拟器 192 条全过，"不起进程"的检查照旧；Linux 虚拟机（ASan、UBSan、LSan）724 条里只有一向失败的 `golden_fx_sweep_font_a`，图像格式的 12 条（开着泄漏检测、删了那条抑制）全过，canvas_gl 35 条、无 Qt 281 条全过；`WriterPropertiesTranslation` 在两个平台都过（运行时问的 74 对不变）。
+- **所有者能不能上手试**：无（界面上的文字与改动前相同）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
