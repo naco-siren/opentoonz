@@ -209,6 +209,14 @@ set(SOURCES
 	lutcalibrator.cpp
 )
 
+# The desktop's sound output on macOS and Linux, Qt Multimedia, from tnzcore
+# since step 13e of doc/nexttoonz_core_noqt.md (the file stays where it was);
+# the application installs it. Windows keeps WinMM in tnzcore.
+if(NOT BUILD_TARGET_WIN)
+    set(HEADERS ${HEADERS} ../include/toonzqt/qtsoundoutput.h)
+    set(SOURCES ${SOURCES} ../common/tsound/tsound_qt.cpp)
+endif()
+
 set(RESOURCES toonzqt.qrc)
 
 get_target_property(QW_LOC Qt5::Widgets INTERFACE_INCLUDE_DIRECTORIES)
@@ -269,7 +277,7 @@ elseif(GLU_LIB)
     target_link_libraries(toonzqt ${GLU_LIB})
 endif()
 
-target_link_libraries(toonzqt Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::OpenGL Qt5::Svg ${EXTRA_LIBS} ${GL_LIB})
+target_link_libraries(toonzqt Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::OpenGL Qt5::Svg Qt5::Multimedia ${EXTRA_LIBS} ${GL_LIB})
 
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.

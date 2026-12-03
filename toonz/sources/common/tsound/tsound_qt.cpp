@@ -1,5 +1,13 @@
 
 
+// The desktop's sound output, Qt Multimedia (tsound.h's TSoundOutputDeviceImp,
+// step 13e of doc/nexttoonz_core_noqt.md): built by toonzqt since 13e (before,
+// tnzcore), installed by the application (installQtSoundOutput()). The file
+// stays where it was, as in step 8c. Recording (TSoundInputDevice), which
+// nothing used, was removed in 13e.
+
+#include "toonzqt/qtsoundoutput.h"
+
 #include "tsound_t.h"
 #include "texception.h"
 #include "tthread.h"
@@ -20,7 +28,7 @@ using namespace std;
 
 //==============================================================================
 
-class TSoundOutputDeviceImp: public std::enable_shared_from_this<TSoundOutputDeviceImp> {
+class QtSoundOutput: public std::enable_shared_from_this<QtSoundOutput> {
 private:
   TThread::Mutex m_mutex;
 
@@ -37,7 +45,7 @@ private:
 public:
   std::set<TSoundOutputDeviceListener *> m_listeners;
 
-  TSoundOutputDeviceImp()
+  QtSoundOutput()
       : m_volume(0.5)
       , m_looping(false)
       , m_bytesSent(0)
@@ -209,260 +217,94 @@ public:
 
 //==============================================================================
 
-TSoundOutputDevice::TSoundOutputDevice() : m_imp(new TSoundOutputDeviceImp) {
-  try {
-    supportsVolume();
-  } catch (TSoundDeviceException &e) {
-    throw TSoundDeviceException(e.getType(), e.getMessage());
+namespace {
+
+// What TSoundOutputDevice's members did here before step 13e, on the
+// QtSoundOutput above.
+class QtSoundOutputDevice final : public TSoundOutputDeviceImp {
+  std::shared_ptr<QtSoundOutput> m_imp;
+
+public:
+  QtSoundOutputDevice() : m_imp(new QtSoundOutput) {}
+  ~QtSoundOutputDevice() {
+    stop();
+    close();
   }
-}
 
-//------------------------------------------------------------------------------
+  bool open(const TSoundTrackP &st) override { return true; }
 
-TSoundOutputDevice::~TSoundOutputDevice() {
-  stop();
-  close();
-}
+  bool close() override {
+    stop();
+    return true;
+  }
 
-//------------------------------------------------------------------------------
+  void prepareVolume(double volume) override { m_imp->prepareVolume(volume); }
 
-bool TSoundOutputDevice::installed() { return true; }
+  void play(const TSoundTrackP &st, TINT32 s0, TINT32 s1, bool loop,
+            bool scrubbing) override {
+    int lastSample = st->getSampleCount() - 1;
+    notLessThan(0, s0);
+    notLessThan(0, s1);
 
-//------------------------------------------------------------------------------
+    notMoreThan(lastSample, s0);
+    notMoreThan(lastSample, s1);
 
-bool TSoundOutputDevice::open(const TSoundTrackP &st) {
-  return true;
-}
-
-//------------------------------------------------------------------------------
-
-bool TSoundOutputDevice::close() {
-  stop();
-  return true;
-}
-
-//------------------------------------------------------------------------------
-
-void TSoundOutputDevice::prepareVolume(double volume) {
-    m_imp->prepareVolume(volume);
-}
-
-//------------------------------------------------------------------------------
-
-void TSoundOutputDevice::play(const TSoundTrackP &st, TINT32 s0, TINT32 s1,
-                              bool loop, bool scrubbing) {
-  int lastSample = st->getSampleCount() - 1;
-  notLessThan(0, s0);
-  notLessThan(0, s1);
-
-  notMoreThan(lastSample, s0);
-  notMoreThan(lastSample, s1);
-
-  if (s0 > s1) {
+    if (s0 > s1) {
 #ifdef DEBUG
-    cout << "s0 > s1; reorder" << endl;
+      cout << "s0 > s1; reorder" << endl;
 #endif
-    swap(s0, s1);
+      swap(s0, s1);
+    }
+
+    m_imp->play(st, s0, s1, loop, scrubbing);
   }
 
-  m_imp->play(st, s0, s1, loop, scrubbing);
-}
+  void stop() override { m_imp->stop(); }
 
-//------------------------------------------------------------------------------
+  void attach(TSoundOutputDeviceListener *listener) override {
+    m_imp->m_listeners.insert(listener);
+  }
 
-void TSoundOutputDevice::stop() {
-  m_imp->stop();
-}
+  void detach(TSoundOutputDeviceListener *listener) override {
+    m_imp->m_listeners.erase(listener);
+  }
 
-//------------------------------------------------------------------------------
+  double getVolume() override { return m_imp->getVolume(); }
 
-void TSoundOutputDevice::attach(TSoundOutputDeviceListener *listener) {
-  m_imp->m_listeners.insert(listener);
-}
+  bool setVolume(double volume) override {
+    m_imp->setVolume(volume);
+    return true;
+  }
 
-//------------------------------------------------------------------------------
+  bool supportsVolume() override { return true; }
 
-void TSoundOutputDevice::detach(TSoundOutputDeviceListener *listener) {
-  m_imp->m_listeners.erase(listener);
-}
+  bool isPlaying() const override { return m_imp->isPlaying(); }
 
-//------------------------------------------------------------------------------
+  bool isLooping() override { return m_imp->isLooping(); }
 
-double TSoundOutputDevice::getVolume() {
-  return m_imp->getVolume();
-}
+  void setLooping(bool loop) override { m_imp->setLooping(loop); }
 
-//------------------------------------------------------------------------------
+  TSoundTrackFormat getPreferredFormat(TUINT32 sampleRate, int channelCount,
+                                       int bitPerSample) override {
+    TSoundTrackFormat fmt(sampleRate, bitPerSample, channelCount, true);
+    return fmt;
+  }
 
-bool TSoundOutputDevice::setVolume(double volume) {
-  m_imp->setVolume(volume);
-  return true;
-}
-
-//------------------------------------------------------------------------------
-
-bool TSoundOutputDevice::supportsVolume() { return true; }
-
-//------------------------------------------------------------------------------
-
-bool TSoundOutputDevice::isPlaying() const { return m_imp->isPlaying(); }
-
-//------------------------------------------------------------------------------
-
-bool TSoundOutputDevice::isLooping() { return m_imp->isLooping(); }
-
-//------------------------------------------------------------------------------
-
-void TSoundOutputDevice::setLooping(bool loop) { m_imp->setLooping(loop); }
-
-//------------------------------------------------------------------------------
-
-TSoundTrackFormat TSoundOutputDevice::getPreferredFormat(TUINT32 sampleRate,
-                                                         int channelCount,
-                                                         int bitPerSample) {
-  TSoundTrackFormat fmt(sampleRate, bitPerSample, channelCount, true);
-  return fmt;
-}
-
-//------------------------------------------------------------------------------
-
-TSoundTrackFormat TSoundOutputDevice::getPreferredFormat(
-    const TSoundTrackFormat &format) {
-  return getPreferredFormat(format.m_sampleRate, format.m_channelCount,
-                            format.m_bitPerSample);
-}
-
-//==============================================================================
-//==============================================================================
-//                REGISTRAZIONE
-//==============================================================================
-//==============================================================================
-
-class TSoundInputDeviceImp {
-public:
-  // ALport m_port;
-  bool m_stopped;
-  bool m_isRecording;
-  bool m_oneShotRecording;
-
-  long m_recordedSampleCount;
-
-  TSoundTrackFormat m_currentFormat;
-  TSoundTrackP m_st;
-  std::set<int> m_supportedRate;
-
-  TThread::Executor m_executor;
-
-  TSoundInputDeviceImp()
-      : m_stopped(false)
-      , m_isRecording(false)
-      //   , m_port(NULL)
-      , m_oneShotRecording(false)
-      , m_recordedSampleCount(0)
-      , m_st(0)
-      , m_supportedRate(){};
-
-  ~TSoundInputDeviceImp(){};
-
-  bool doOpenDevice(const TSoundTrackFormat &format,
-                    TSoundInputDevice::Source devType);
+  TSoundTrackFormat getPreferredFormat(
+      const TSoundTrackFormat &format) override {
+    return getPreferredFormat(format.m_sampleRate, format.m_channelCount,
+                              format.m_bitPerSample);
+  }
 };
 
-bool TSoundInputDeviceImp::doOpenDevice(const TSoundTrackFormat &format,
-                                        TSoundInputDevice::Source devType) {
-  return true;
+bool qtInstalled() { return true; }
+
+std::shared_ptr<TSoundOutputDeviceImp> qtCreate() {
+  return std::make_shared<QtSoundOutputDevice>();
 }
 
-//==============================================================================
+const TSoundOutputBackend qtBackend = {&qtInstalled, &qtCreate};
 
-class RecordTask : public TThread::Runnable {
-public:
-  TSoundInputDeviceImp *m_devImp;
-  int m_ByteToSample;
+}  // namespace
 
-  RecordTask(TSoundInputDeviceImp *devImp, int numByte)
-      : TThread::Runnable(), m_devImp(devImp), m_ByteToSample(numByte){};
-
-  ~RecordTask(){};
-
-  void run();
-};
-
-void RecordTask::run() {}
-
-//==============================================================================
-
-TSoundInputDevice::TSoundInputDevice() : m_imp(new TSoundInputDeviceImp) {}
-
-//------------------------------------------------------------------------------
-
-TSoundInputDevice::~TSoundInputDevice() {}
-
-//------------------------------------------------------------------------------
-
-bool TSoundInputDevice::installed() {
-  /*
-  if (alQueryValues(AL_SYSTEM, AL_DEFAULT_INPUT, 0, 0, 0, 0) <=0)
-return false;
-*/
-  return true;
-}
-
-//------------------------------------------------------------------------------
-
-void TSoundInputDevice::record(const TSoundTrackFormat &format,
-                               TSoundInputDevice::Source type) {}
-
-//------------------------------------------------------------------------------
-
-void TSoundInputDevice::record(const TSoundTrackP &st,
-                               TSoundInputDevice::Source type) {}
-
-//------------------------------------------------------------------------------
-
-TSoundTrackP TSoundInputDevice::stop() {
-  TSoundTrackP st;
-  return st;
-}
-
-//------------------------------------------------------------------------------
-
-double TSoundInputDevice::getVolume() { return 0.0; }
-
-//------------------------------------------------------------------------------
-
-bool TSoundInputDevice::setVolume(double volume) { return true; }
-
-//------------------------------------------------------------------------------
-
-bool TSoundInputDevice::supportsVolume() { return true; }
-
-//------------------------------------------------------------------------------
-
-TSoundTrackFormat TSoundInputDevice::getPreferredFormat(TUINT32 sampleRate,
-                                                        int channelCount,
-                                                        int bitPerSample) {
-  TSoundTrackFormat fmt;
-  return fmt;
-}
-
-//------------------------------------------------------------------------------
-
-TSoundTrackFormat TSoundInputDevice::getPreferredFormat(
-    const TSoundTrackFormat &format) {
-  /*
-try {
-*/
-  return getPreferredFormat(format.m_sampleRate, format.m_channelCount,
-                            format.m_bitPerSample);
-  /*}
-
-catch (TSoundDeviceException &e) {
-throw TSoundDeviceException( e.getType(), e.getMessage());
-}
-*/
-}
-
-//------------------------------------------------------------------------------
-
-bool TSoundInputDevice::isRecording() { return m_imp->m_isRecording; }
+void installQtSoundOutput() { setSoundOutputBackend(&qtBackend); }

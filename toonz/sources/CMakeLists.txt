@@ -809,6 +809,9 @@ if(NOT WITH_QT)
     # since step 12f: Plastic and the stroke deformations (no Qt, no
     # OpenGL since 12b and 12c), with SuperLU
     add_subdirectory(tnzext)
+    # since step 13e: wav, aiff and raw (the formats through ffmpeg are
+    # ffmpegio's, desktop only)
+    add_subdirectory(sound)
 
     if(WITH_TESTS)
         enable_testing()

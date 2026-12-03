@@ -43,7 +43,8 @@ if ninja -C "$build" -t deps | grep -E '/Qt[A-Za-z]*\.framework/|/qt5/|/qt6/|/in
 fi
 # ...and no library of it links Qt.
 libs=$(find "$build" \( -name 'libtnz*.dylib' -o -name 'libtnz*.so' \
-    -o -name 'libcolorfx.*' -o -name 'libimage.*' \) -type f)
+    -o -name 'libcolorfx.*' -o -name 'libimage.*' -o -name 'libsound.*' \) \
+    -type f)
 for lib in $libs; do
     if { otool -L "$lib" 2>/dev/null || ldd "$lib"; } | grep -E 'Qt[A-Za-z]*\.framework|libQt'; then
         echo "$lib links Qt" >&2
