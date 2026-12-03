@@ -2213,19 +2213,20 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **新的测试文件** `tests/core/test_image_formats.cpp`（`ImageFormats.*`，11 条）。照 `test_vector_noqt.cpp` 的做法，放在 `core/` 下、从核心测试的通配里拿掉，现在编进 toonzlib 的测试程序（它的 `main()` 照程序那样注册格式）；14e 再编进无 Qt 的核心测试、在 iPad 模拟器里跑。没有新的测试程序，所以 workflow 和 `NT_TARGETS` 不用改。数据路径由 CMake 传绝对路径（toonzlib 的测试程序加了 `NEXTTOONZ_CORE_DATA_DIR`）。
   - **读**：`core/data/image_formats/` 下 26 个文件，由 Pillow 和手写的 psd 生成（`tests/core/gen_image_format_fixtures.py`，记下怎样生成，不在构建里跑）：png（RGBA、RGB、灰度、灰度加 alpha、调色板、16 位灰度）、tga（含 RLE）、sgi（两种扩展名）、tif（LZW、无压缩、PackBits、Deflate、灰度、1 位）、bmp、jpg、psd、svg。每个文件钉住读取器报告的信息和读出的像素。
   - **psd**：64×48，四个图层，图层名是 Shift-JIS 的旧式名字（"bg"、日文"キャラ"、"line"、字节里含 0x5C 的"表ソ"）。钉住合并图、`#frames`（每层一帧）、按名字取四个图层（日文名经 Q14-C 的 SJIS 编码去找），以及不存在的图层名报 "Layer ID not exists"。
-  - **写了再读**：同一个图案（37×23，奇数尺寸，带透明）经每个写出器、按写出属性的各种取值写出再读回：png（有无 alpha）、tga（24、32 位，有无压缩）、sgi（8、24、32、48、64 位，RLE，大小端）、tif（1、8、24、32、48、64 位，各种压缩、字节序、方向）、exr（半精度和单精度，四种压缩，扫描线和分块）、bmp（24 位、8 位灰度）。钉住读回的像素；不依赖第三方库版本的格式（tga、sgi、bmp、不压缩或 RLE、PIZ 的 exr）还钉住文件的字节。依赖 libpng、libtiff、zlib、libjpeg、Qt 的文件字节不在这里比，留给每步的 A/B（同一台机器前后比）。
+  - **写了再读**：同一个图案（37×23，奇数尺寸，带透明）经每个写出器、按写出属性的各种取值写出再读回：png（有无 alpha）、tga（24、32 位，有无压缩）、sgi（8、24、32、48、64 位，RLE，大小端）、tif（1、8、24、32、48、64 位，各种压缩、字节序、方向）、exr（半精度和单精度，不压缩、RLE、ZIP，扫描线和分块）、bmp（24 位、8 位灰度）。钉住读回的像素；不依赖第三方库版本的格式（tga、sgi、bmp、不压缩或 RLE 的 exr）还钉住文件的字节。依赖 libpng、libtiff、zlib、libjpeg、Qt 的文件字节不在这里比，留给每步的 A/B（同一台机器前后比）。
   - **jpg**：有损，读 Pillow 写的、写了再读，都按容差和图案比。
   - **svg**：读一个手写的文件（矩形、圆、贝塞尔曲线、多边形），钉住笔画和颜色；把参考工程的 `vec_circle.pli` 前两帧按中心线、高质量轮廓、低质量轮廓写成 svg，钉住文件的字节（14c 换掉 `QTextStream` 后要逐字节相同），再读回来。svg 写出器从图像取调色板，测试照关卡导出的做法给每帧设上。
   - **sprite**：三帧位置不同、带透明的图，按 Grid（带四边留白）、Vertical（缩到 50%）、Horizontal（不裁空白）、Individual（缩到 75%）写出，钉住解码后的 png 像素和说明文字 .txt 的字节。
   - **tzm、mesh**：写一帧再读回，钉住文件字节；tzm 的 creator 用非 ASCII，看它经 UTF-8 存取。
   - **没覆盖的**：Toonz 4 的 tzp、tzu、tzi、plt 只能读，写出器是 `assert(0)`，仓库里也没有这些文件。
 - **翻译的钉子**（Q14-A 的附加要求）：`tests/toonzlib/test_writer_properties_translation.cpp`，只在 Qt 构建。装一个记录所问内容的 `QTranslator`，调 `Tiio::updateFileWritersPropertiesTranslation()`，钉住这 10 个写出属性类问的 (上下文, 源文字) 共 74 对（与源码里 `tr()` 的静态扫描逐条相同；avi 的 2 对只在 Windows），并且翻译器给的文字确实成了属性和选项在界面上的名字。14b 改完后这条照样要过。
-- **钉住的值**：一张表（`test_image_formats_hashes.inc`，87 条），不分平台：只放不依赖第三方库版本的东西。macOS 上连跑三遍相同；Linux 虚拟机的结果见下。
+- **钉住的值**：一张表（`test_image_formats_hashes.inc`，87 条，macOS 和 Linux 相同），不分平台：只放不依赖第三方库版本的东西。macOS 上连跑三遍相同；Linux 虚拟机的结果见下。
 - **找到的问题**（都按现状处理，没有修，见已知问题）：
   - 第 77 条：tga 选"16 bits"写出时 `TImageWriter::save` 空指针崩溃（上游同样）。测试不写 16 位 tga。
   - 第 78 条：sgi 的文件头里写进了进程里的指针，每次写出的第 112 到 511 字节不同。测试比较 sgi 字节时清掉这一段。
   - 第 79 条：tif 读取器不按 TIFF 的缺省值处理缺少的 `BitsPerSample`、`SamplesPerPixel`，Pillow 写的 1 位黑白 tif 读出来没有图像，开着断言时停在 `assert(false)`。测试在发布构建里按现状钉住，开着断言时跳过这个文件。
   - 第 80 条（Linux 清洁剂构建）：写 1 位黑白 tif 时 `TifWriter::fillBits` 越过堆缓冲区写。测试不写 1 位 tif。
+  - 第 82 条（同上）：tinyexr 的 PIZ 编码有未定义的移位，UBSan 会停；两个平台写出的字节也不同。测试不写 PIZ 的 exr。
   - 第 81 条（同上）：jpg 写出器、psd 读取器、svg 读写器的几处泄漏，登记在 `lsan.supp`，第 14b、14c 步改到这些文件时修掉。测试自己原来也有一处泄漏（把属性的克隆交给会自己克隆的 `TLevelWriterP`），已改。
 - **更正**：9.8 节盘点时说 `test_level_formats.cpp` 不存在，其实在 toonzlib 的测试里（pli、tlv、png），已改。
 
