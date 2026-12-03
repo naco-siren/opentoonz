@@ -2220,7 +2220,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - **tzm、mesh**：写一帧再读回，钉住文件字节；tzm 的 creator 用非 ASCII，看它经 UTF-8 存取。
   - **没覆盖的**：Toonz 4 的 tzp、tzu、tzi、plt 只能读，写出器是 `assert(0)`，仓库里也没有这些文件。
 - **翻译的钉子**（Q14-A 的附加要求）：`tests/toonzlib/test_writer_properties_translation.cpp`，只在 Qt 构建。装一个记录所问内容的 `QTranslator`，调 `Tiio::updateFileWritersPropertiesTranslation()`，钉住这 10 个写出属性类问的 (上下文, 源文字) 共 74 对（与源码里 `tr()` 的静态扫描逐条相同；avi 的 2 对只在 Windows），并且翻译器给的文字确实成了属性和选项在界面上的名字。14b 改完后这条照样要过。
-- **钉住的值**：一张表（`test_image_formats_hashes.inc`，87 条，macOS 和 Linux 相同），不分平台：只放不依赖第三方库版本的东西。macOS 上连跑三遍相同；Linux 虚拟机的结果见下。
+- **钉住的值**：一张表（`test_image_formats_hashes.inc`，87 条，macOS 和 Linux 相同），不分平台：只放不依赖第三方库版本的东西。macOS 上连跑三遍相同，Linux 虚拟机（Ubuntu 的 libpng、libtiff、libjpeg-turbo）上全部相同。
 - **找到的问题**（都按现状处理，没有修，见已知问题）：
   - 第 77 条：tga 选"16 bits"写出时 `TImageWriter::save` 空指针崩溃（上游同样）。测试不写 16 位 tga。
   - 第 78 条：sgi 的文件头里写进了进程里的指针，每次写出的第 112 到 511 字节不同。测试比较 sgi 字节时清掉这一段。
@@ -2228,6 +2228,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - 第 80 条（Linux 清洁剂构建）：写 1 位黑白 tif 时 `TifWriter::fillBits` 越过堆缓冲区写。测试不写 1 位 tif。
   - 第 82 条（同上）：tinyexr 的 PIZ 编码有未定义的移位，UBSan 会停；两个平台写出的字节也不同。测试不写 PIZ 的 exr。
   - 第 81 条（同上）：jpg 写出器、psd 读取器、svg 读写器、tga 和 sgi 和 exr 读取器的几处泄漏，登记在 `lsan.supp`，第 14b、14c 步改到这些文件时修掉。测试自己原来也有一处泄漏（把属性的克隆交给会自己克隆的 `TLevelWriterP`），已改。
+- **验证**：macOS 全量 ctest 755 条，只有 `cli_tcomposer` 在 `-j 6` 下失败一次（多媒体模式的标准输出里少了"column 0"那一行），单独再跑 4 遍都过，和本步无关，记作偶发；Linux 虚拟机（ASan、UBSan、LSan）的 ctest 724 条里只有一向失败的 `golden_fx_sweep_font_a`，新测试 12 条全过，canvas_gl 35 条、无 Qt 281 条全过。本步没有改库代码，A/B、无 Qt 和 iPad 模拟器不受影响（新测试到 14e 才进无 Qt 构建）。
 - **更正**：9.8 节盘点时说 `test_level_formats.cpp` 不存在，其实在 toonzlib 的测试里（pli、tlv、png），已改。
 
 ## 9. 引擎 API 的第一版
