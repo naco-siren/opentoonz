@@ -389,7 +389,7 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"48lzw.tif", {{"Bits Per Pixel", L"48(RGB)"}, {"Compression Type", L"Lempel-Ziv and Welch encoding"}, {"Byte Ordering", L"Mac"}}, false},
       {"64none.tif", {{"Bits Per Pixel", L"64(RGBM)"}, {"Compression Type", L"None"}, {"Byte Ordering", L"Mac"}}, false},
       {"8packbits.tif", {{"Bits Per Pixel", L" 8(GREYTONES)"}, {"Compression Type", L"Macintosh Run-length encoding"}, {"Byte Ordering", L"Mac"}}, false},
-      // (" 1(BW)" writes past a buffer's end, known issue 80)
+      // (" 1(BW)" reads past the end of each row, known issue 80)
       {"32bottomleft.tif", {{"Bits Per Pixel", L"32(RGBM)"}, {"Compression Type", L"Lempel-Ziv and Welch encoding"}, {"Orientation", L"Bottom Left"}}, false},
 
       {"rgbahalf.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},

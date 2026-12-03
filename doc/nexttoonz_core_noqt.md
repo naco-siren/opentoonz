@@ -2211,7 +2211,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 按 9.8 节的拆分和第 10 节 Q14 的决定，只加测试，没有改库代码。
 
 - **新的测试文件** `tests/core/test_image_formats.cpp`（`ImageFormats.*`，11 条）。照 `test_vector_noqt.cpp` 的做法，放在 `core/` 下、从核心测试的通配里拿掉，现在编进 toonzlib 的测试程序（它的 `main()` 照程序那样注册格式）；14e 再编进无 Qt 的核心测试、在 iPad 模拟器里跑。没有新的测试程序，所以 workflow 和 `NT_TARGETS` 不用改。数据路径由 CMake 传绝对路径（toonzlib 的测试程序加了 `NEXTTOONZ_CORE_DATA_DIR`）。
-  - **读**：`core/data/image_formats/` 下 26 个文件，由 Pillow 和手写的 psd 生成（`tests/core/gen_image_format_fixtures.py`，记下怎样生成，不在构建里跑）：png（RGBA、RGB、灰度、灰度加 alpha、调色板、16 位灰度）、tga（含 RLE）、sgi（两种扩展名）、tif（LZW、无压缩、PackBits、Deflate、灰度、1 位）、bmp、jpg、psd、svg。每个文件钉住读取器报告的信息和读出的像素。
+  - **读**：`core/data/image_formats/` 下 26 个文件，由 Pillow 和手写的 psd 生成（`tests/core/gen_image_format_fixtures.py`，记下怎样生成，不在构建里跑；它要 Pillow，只在重新生成夹具时需要，CI 和平常跑测试都不依赖 Python 或 Pillow）：png（RGBA、RGB、灰度、灰度加 alpha、调色板、16 位灰度）、tga（含 RLE）、sgi（两种扩展名）、tif（LZW、无压缩、PackBits、Deflate、灰度、1 位）、bmp、jpg、psd、svg。每个文件钉住读取器报告的信息和读出的像素。
   - **psd**：64×48，四个图层，图层名是 Shift-JIS 的旧式名字（"bg"、日文"キャラ"、"line"、字节里含 0x5C 的"表ソ"）。钉住合并图、`#frames`（每层一帧）、按名字取四个图层（日文名经 Q14-C 的 SJIS 编码去找），以及不存在的图层名报 "Layer ID not exists"。
   - **写了再读**：同一个图案（37×23，奇数尺寸，带透明）经每个写出器、按写出属性的各种取值写出再读回：png（有无 alpha）、tga（24、32 位，有无压缩）、sgi（8、24、32、48、64 位，RLE，大小端）、tif（1、8、24、32、48、64 位，各种压缩、字节序、方向）、exr（半精度和单精度，不压缩、RLE、ZIP，扫描线和分块）、bmp（24 位、8 位灰度）。钉住读回的像素；不依赖第三方库版本的格式（tga、sgi、bmp、不压缩或 RLE 的 exr）还钉住文件的字节。依赖 libpng、libtiff、zlib、libjpeg、Qt 的文件字节不在这里比，留给每步的 A/B（同一台机器前后比）。
   - **jpg**：有损，读 Pillow 写的、写了再读，都按容差和图案比。
@@ -2225,7 +2225,8 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - 第 77 条：tga 选"16 bits"写出时 `TImageWriter::save` 空指针崩溃（上游同样）。测试不写 16 位 tga。
   - 第 78 条：sgi 的文件头里写进了进程里的指针，每次写出的第 112 到 511 字节不同。测试比较 sgi 字节时清掉这一段。
   - 第 79 条：tif 读取器不按 TIFF 的缺省值处理缺少的 `BitsPerSample`、`SamplesPerPixel`，Pillow 写的 1 位黑白 tif 读出来没有图像，开着断言时停在 `assert(false)`。测试在发布构建里按现状钉住，开着断言时跳过这个文件。
-  - 第 80 条（Linux 清洁剂构建）：写 1 位黑白 tif 时 `TifWriter::fillBits` 越过堆缓冲区写。测试不写 1 位 tif。
+  - 第 80 条（Linux 清洁剂构建）：写 1 位黑白 tif 时 `TifWriter::fillBits` 越过一行读（最多 7 字节），读到的值进了每行最后一个字节的填充位。测试不写 1 位 tif。
+  - 第 83 条：`cli_tcomposer` 的多媒体测试偶发失败一次（见下面的验证）。
   - 第 82 条（同上）：tinyexr 的 PIZ 编码有未定义的移位，UBSan 会停；两个平台写出的字节也不同。测试不写 PIZ 的 exr。
   - 第 81 条（同上）：jpg 写出器、psd 读取器、svg 读写器、tga 和 sgi 和 exr 读取器的几处泄漏，登记在 `lsan.supp`，第 14b、14c 步改到这些文件时修掉。测试自己原来也有一处泄漏（把属性的克隆交给会自己克隆的 `TLevelWriterP`），已改。
 - **验证**：macOS 全量 ctest 755 条，只有 `cli_tcomposer` 在 `-j 6` 下失败一次（多媒体模式的标准输出里少了"column 0"那一行），单独再跑 4 遍都过，和本步无关，记作偶发；Linux 虚拟机（ASan、UBSan、LSan）的 ctest 724 条里只有一向失败的 `golden_fx_sweep_font_a`，新测试 12 条全过，canvas_gl 35 条、无 Qt 281 条全过。本步没有改库代码，A/B、无 Qt 和 iPad 模拟器不受影响（新测试到 14e 才进无 Qt 构建）。

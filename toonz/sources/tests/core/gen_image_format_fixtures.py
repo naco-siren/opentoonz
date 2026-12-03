@@ -9,6 +9,9 @@ them if a case is added:
 
     <python with Pillow> gen_image_format_fixtures.py <output dir>
 
+Pillow is needed only to remake the files: CI and the tests themselves
+need neither Python nor Pillow.
+
 Every picture is the same pattern (pattern() below), 37 x 23 pixels: odd
 sizes, so that row padding and strides are exercised.
 """
