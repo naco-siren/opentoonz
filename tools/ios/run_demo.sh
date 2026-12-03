@@ -1,0 +1,104 @@
+#!/bin/bash
+# Builds the iPad demo shell (toonz/sources/ios_demo, step 14.1 of
+# doc/nexttoonz_core_noqt.md) for the iOS simulator, installs it in an iPad
+# simulator and starts it.
+#
+#   tools/ios/run_demo.sh [--build-only] [<skia-pack dir>]
+#
+# Run from anywhere in the checkout. <skia-pack dir> is the unpacked
+# skia-pack for the simulator of this Mac (iosSim-Release-x64 on Intel,
+# iosSim-Release-arm64 on Apple Silicon); by default NEXTTOONZ_IOS_SKIA, or
+# skia-pack/iosSim-Release-<arch> next to the checkout. --build-only stops
+# after making the app (CI). NEXTTOONZ_IOS_SIMULATOR picks the simulator
+# (a name or UDID); by default the first iPad there is, or a new one.
+# NEXTTOONZ_IOS_DEMO_WORK is where it builds (default toonz/build-ios-demo).
+#
+# What it says to the person running it is in Chinese: it is for the
+# project's owner to try.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+build_only=0
+if [ "${1:-}" = --build-only ]; then build_only=1; shift; fi
+arch=$(uname -m)
+skia=${1:-${NEXTTOONZ_IOS_SKIA:-$root/../skia-pack/iosSim-Release-$([ "$arch" = x86_64 ] && echo x64 || echo arm64)}}
+work=${NEXTTOONZ_IOS_DEMO_WORK:-$root/toonz/build-ios-demo}
+
+fail() {
+  echo >&2
+  echo "出错了：$1" >&2
+  [ -z "${2:-}" ] || echo "怎么办：$2" >&2
+  exit 1
+}
+
+# --- what it needs
+command -v xcrun > /dev/null ||
+  fail "找不到 xcrun，也就是没装 Xcode 或它的命令行工具。" \
+       "从 App Store 装 Xcode，然后在终端运行：sudo xcode-select -s /Applications/Xcode.app"
+xcrun --sdk iphonesimulator --show-sdk-path > /dev/null 2>&1 ||
+  fail "Xcode 里没有 iOS 模拟器的 SDK。" \
+       "打开 Xcode > Settings（设置）> Components（组件），装上 iOS 平台；装好后再运行一次本脚本。"
+ls "$skia"/out/*/libskia.a > /dev/null 2>&1 ||
+  fail "找不到 iOS 模拟器用的 Skia 预编译包（skia-pack）：$skia" \
+       "用 ci-scripts/skia/skia_pack.sh 取一份（会下载），或者把它的目录作为参数传给本脚本。"
+[ -f "$root/thirdparty/tiff-4.0.3/libtiff/tif_config.h" ] ||
+  fail "仓库里的 libtiff 还没配置过（桌面构建会做这一步）。" \
+       "在 thirdparty/tiff-4.0.3 里运行 ./configure，或者先照常编一次桌面版。"
+
+# --- the core, as the iPad tests build it, and the app
+echo "编核心（第一次要几分钟，之后只编改过的）……"
+. "$root/toonz/sources/tests/core/ios_core.sh" simulator "$work" "$skia" ||
+  fail "编核心失败，上面是编译器的输出。"
+
+demo=$root/toonz/sources/ios_demo
+app=$work/NextToonzDemo.app
+rm -rf "$app"
+mkdir -p "$app/levels"
+echo "编演示程序……"
+"${ios_cxx[@]}" "${ios_core_flags[@]}" -fobjc-arc -I"$demo" \
+    "$demo/main.mm" "$demo/demo_core.cpp" \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
+  fail "编演示程序失败，上面是编译器的输出。"
+cp "$demo/Info.plist" "$app/"
+levels=$root/toonz/sources/tests/fixtures/reference_project/drawings
+cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
+   "$levels"/bg_gradient.0*.png "$app/levels/"
+codesign --force --sign - "$app" > /dev/null 2>&1 ||
+  fail "给演示程序签名（本机的临时签名）失败。"
+echo "做好了：$app"
+[ "$build_only" = 0 ] || exit 0
+
+# --- an iPad simulator
+xcrun simctl list runtimes available 2>/dev/null | grep -q '^iOS' ||
+  fail "没有 iOS 模拟器的运行环境（runtime）。" \
+       "打开 Xcode > Settings（设置）> Components（组件），下载一个 iOS 模拟器（iOS Simulator）。"
+device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices available |
+    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
+if [ -z "$device" ]; then
+  type=$(xcrun simctl list devicetypes | grep -m1 'iPad' |
+      sed -E 's/.*\((com\.apple[^)]*)\).*/\1/' || true)
+  runtime=$(xcrun simctl list runtimes available | grep -m1 '^iOS' |
+      awk '{print $NF}')
+  [ -n "$type" ] || fail "这个 Xcode 里没有 iPad 的模拟器机型。" \
+      "打开 Xcode > Window > Devices and Simulators，加一台 iPad 模拟器。"
+  device=$(xcrun simctl create "NextToonz iPad" "$type" "$runtime") ||
+    fail "新建 iPad 模拟器失败。" "打开 Xcode > Window > Devices and Simulators，手动加一台 iPad 模拟器。"
+fi
+echo "启动 iPad 模拟器……"
+xcrun simctl boot "$device" 2> /dev/null || true
+open -a Simulator --args -CurrentDeviceUDID "$device" || true
+xcrun simctl bootstatus "$device" -b > /dev/null ||
+  fail "iPad 模拟器没能启动。" "打开 Simulator 应用看看出了什么问题，再运行一次本脚本。"
+xcrun simctl install "$device" "$app" ||
+  fail "把演示程序装进模拟器失败。"
+xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
+  fail "演示程序没能启动。" "在模拟器的主屏上找 \"NextToonz Demo\" 图标，点一下试试。"
+
+cat <<'EOF'
+
+演示程序已经在 iPad 模拟器里打开了（Simulator 窗口）。怎么试：
+  1. 点上方的三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
+  2. 拖下方的滑杆换帧，或者点 Play 播放。
+  3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
+  4. 左下角的小字是：关卡名、格式、帧号、画面尺寸，以及读出并画出这一帧用了多少毫秒。
+EOF
