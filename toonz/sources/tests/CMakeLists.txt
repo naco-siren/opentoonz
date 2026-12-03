@@ -96,6 +96,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_engine_headers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsha256.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_plastic_noqt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_lzo_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
 )
 

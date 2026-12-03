@@ -10,6 +10,7 @@
 # Since step 12f tnzext too (its SOURCES in tnzext/CMakeLists.txt), with
 # SuperLU 4.1 compiled from thirdparty (the lists of superlu41/CMakeLists.txt)
 # and BLAS from Accelerate, as on macOS.
+# Since step 13a LZO, as minilzo from thirdparty.
 #
 #   run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> \
 #       <skia dir>
@@ -64,6 +65,15 @@ for c in lz4 lz4frame lz4hc xxhash; do
       -o "$work/$mode/lz4/$c.o"
 done
 
+# LZO since step 13a (tnzcore's tcodec.cpp, in the process): minilzo from
+# the tree, LZO 2.03's lzo1x_1 in one file; tcodec.cpp includes minilzo.h
+# under NEXTTOONZ_MINILZO.
+minilzo=$sources/../../thirdparty/lzo/2.03/minilzo
+lzoinc=$sources/../../thirdparty/lzo/2.03/include/lzo
+mkdir -p "$work/$mode/lzo"
+xcrun --sdk "$sdk" clang -arch "$arch" "$min" -O2 -w -I"$minilzo" -I"$lzoinc" \
+    -c "$minilzo/minilzo.c" -o "$work/$mode/lzo/minilzo.o"
+
 # SuperLU 4.1 (tnzext's solver) from the tree, compiled as C: the files of
 # superlu41/CMakeLists.txt, several to a line there.
 slu=$sources/../../thirdparty/superlu/SuperLU_4.1/SRC
@@ -90,11 +100,12 @@ exec "$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests 
     -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS \
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL \
     -DNEXTTOONZ_WITH_SKIA \
+    -DNEXTTOONZ_MINILZO \
     -DNEXTTOONZ_FIXTURE_DIR="\"$sources/tests/fixtures/reference_project\"" \
     -I"$sources/include" -I"$sources/common/flash" -I"$lz4" -I"$skia" \
-    -I"$slu" \
+    -I"$slu" -I"$minilzo" -I"$lzoinc" \
     -idirafter "$boost" \
-    "${files[@]}" "$work/$mode"/lz4/*.o "$work/$mode"/superlu/*.o "$lib" -lz \
+    "${files[@]}" "$work/$mode"/lz4/*.o "$work/$mode"/lzo/*.o "$work/$mode"/superlu/*.o "$lib" -lz \
     -framework CoreFoundation -framework CoreGraphics -framework CoreText \
     -framework Foundation -framework Metal -framework UIKit \
     -framework Accelerate

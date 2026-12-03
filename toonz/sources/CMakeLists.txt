@@ -92,7 +92,10 @@ if(BUILD_ENV_MSVC)
     set(_init_SYSTEM_LZO                     OFF)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_APPLE)
-    set(_init_SYSTEM_LZO                     OFF)
+    # The system's (Homebrew's) LZO, headers and library together: before
+    # step 13a the headers came from thirdparty (2.03) and the library from
+    # the system (2.10).
+    set(_init_SYSTEM_LZO                     ON)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_UNIXLIKE)
     set(_init_SYSTEM_LZO                     ON)
@@ -851,8 +854,6 @@ add_subdirectory(toonzqt)
 add_subdirectory(tnztools)
 # the engine API (step 11 of doc/nexttoonz_core_noqt.md)
 add_subdirectory(engine)
-
-add_subdirectory(${SDKROOT}/lzo/driver lzodriver)
 
 add_subdirectory(toonz)
 add_subdirectory(tcleanupper)

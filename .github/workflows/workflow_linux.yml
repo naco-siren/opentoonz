@@ -215,8 +215,6 @@ jobs:
         # transient network error there fails the whole build. Skip it.
         export LDAI_NO_APPSTREAM=1
         ./linuxdeploy-x86_64.AppImage --appdir=appdir --plugin=qt --output=appimage --custom-apprun=apprun.sh \
-        --executable=appdir/usr/bin/lzocompress \
-        --executable=appdir/usr/bin/lzodecompress \
         --executable=appdir/usr/bin/tcleanup \
         --executable=appdir/usr/bin/tcomposer \
         --executable=appdir/usr/bin/tconverter \

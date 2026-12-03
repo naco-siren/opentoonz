@@ -199,8 +199,9 @@ void setLibraryFolders() {
 // object, no dispatcher, no main loop), and the registry of colorfx's
 // stroke and region styles, which tconverter lacked (a level with one did
 // not read: "Unknown color style id"; toonzlib's register themselves as
-// the library loads). The program's folder, for the lzo helpers, is found
-// without an application object (tcodec_qt.cpp).
+// the library loads). LZO for tlv levels is in the process since step 13a
+// (tcodec.cpp); before, its helpers were found beside the program without
+// an application object.
 Engine *Engine::createForLevels(const EngineConfig &config,
                                const char *program, Status *status) {
   TEnv::setRootVarName("TOONZROOT");

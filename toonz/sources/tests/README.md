@@ -437,7 +437,7 @@ cd ../build-asan
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
 export LSAN_OPTIONS=suppressions=$PWD/../sources/tests/lsan.supp:print_suppressions=0
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
-ninja nexttoonz_core_tests nexttoonz_toonzlib_tests tcomposer lzocompress lzodecompress
+ninja nexttoonz_core_tests nexttoonz_toonzlib_tests tcomposer
 ctest --output-on-failure
 ```
 

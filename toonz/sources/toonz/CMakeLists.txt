@@ -620,19 +620,6 @@ if(BUILD_ENV_APPLE)
     message("CMAKE_RUNTIME_OUTPUT_DIRECTORY:" ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 endif()
 
-# copy utility executables onto the directory after build
-if(LZODRIVER_FOUND)
-    add_custom_command(TARGET OpenToonz POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:lzocompress> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-        COMMENT "Copying lzocompress to output dir"
-    )
-    add_custom_command(TARGET OpenToonz POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:lzodecompress> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-        COMMENT "Copying lzodecompress to output dir"
-    )
-    add_dependencies(OpenToonz lzocompress lzodecompress)  # Ensures order
-endif()
-
 if(BUILD_ENV_APPLE)
     get_target_property(loc OpenToonz MACOSX_BUNDLE_NAME)
     message(" ==> App Bundle: " ${loc})
@@ -709,15 +696,6 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
         DESTINATION bin
     )
 
-    if(LZODRIVER_FOUND)
-        install(
-            PROGRAMS
-                "$<TARGET_FILE:lzocompress>"
-                "$<TARGET_FILE:lzodecompress>"
-            DESTINATION bin
-        )
-    endif()
-
     install(
         FILES
             ${NEXTTOONZ_CANVAS_LIB_FILES}
@@ -774,15 +752,6 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
                       OpenToonz
                       \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/opentoonz\")
     ")
-
-    if(LZODRIVER_FOUND)
-        install(
-            PROGRAMS
-                "$<TARGET_FILE:lzocompress>"
-                "$<TARGET_FILE:lzodecompress>"
-            DESTINATION bin
-        )
-    endif()
 
     install(
         FILES

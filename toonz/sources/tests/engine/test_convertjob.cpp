@@ -181,9 +181,10 @@ TEST(ConvertJob, WidthScalesVectors) {
   EXPECT_LE(size.lx, 201);
 }
 
-// known issue 60: the lzo helpers beside the program are found without an
-// application object (the levels test program has none), and the new
-// palette outlives the tlv writer that saves it
+// known issue 60: tlv levels are written and read without an application
+// object (the levels test program has none; the lzo helpers that were not
+// found then are gone since step 13a), and the new palette outlives the tlv
+// writer that saves it
 TEST(ConvertJob, FullRasterToToonzRaster) {
   std::string out = outDir("png_to_tlv");
   auto j = job(drawing("bg_gradient..png"), out + "/x.tlv");

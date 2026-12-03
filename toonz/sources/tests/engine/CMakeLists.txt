@@ -28,15 +28,9 @@ target_link_libraries(nexttoonz_engine_tests
         tnzcore
         GTest::gtest
 )
-# tlv levels are read through the lzo helpers next to the executable
-foreach(_lzo_helper lzocompress lzodecompress)
-    if(TARGET ${_lzo_helper})
-        add_dependencies(nexttoonz_engine_tests ${_lzo_helper})
-    endif()
-endforeach()
 nexttoonz_stage_runtime(nexttoonz_engine_tests
     nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
-    tnzbase tnzcore lzocompress lzodecompress)
+    tnzbase tnzcore)
 
 # Registered as "engine.<Suite>.<Test>" with the label "engine"; ctest runs
 # each test in a process of its own.
@@ -70,14 +64,9 @@ target_link_libraries(nexttoonz_engine_levels_tests
         Qt5::Core
         GTest::gtest
 )
-foreach(_lzo_helper lzocompress lzodecompress)
-    if(TARGET ${_lzo_helper})
-        add_dependencies(nexttoonz_engine_levels_tests ${_lzo_helper})
-    endif()
-endforeach()
 nexttoonz_stage_runtime(nexttoonz_engine_levels_tests
     nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
-    tnzbase tnzcore lzocompress lzodecompress)
+    tnzbase tnzcore)
 
 gtest_discover_tests(nexttoonz_engine_levels_tests
     TEST_PREFIX "engine_levels."
@@ -108,14 +97,9 @@ target_link_libraries(nexttoonz_engine_scenes_tests
         Qt5::Core
         GTest::gtest
 )
-foreach(_lzo_helper lzocompress lzodecompress)
-    if(TARGET ${_lzo_helper})
-        add_dependencies(nexttoonz_engine_scenes_tests ${_lzo_helper})
-    endif()
-endforeach()
 nexttoonz_stage_runtime(nexttoonz_engine_scenes_tests
     nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
-    tnzbase tnzcore lzocompress lzodecompress)
+    tnzbase tnzcore)
 
 gtest_discover_tests(nexttoonz_engine_scenes_tests
     TEST_PREFIX "engine_scenes."

@@ -1,8 +1,8 @@
-// The bytes of .tlv and .tzl files, pinned before LZO moves into the process
+// The bytes of .tlv and .tzl files, pinned before LZO moved into the process
 // (step 13a of doc/nexttoonz_core_noqt.md, decision Q13-A of 2026-12-01).
 //
-// Until 13a the frames are compressed by the lzocompress and lzodecompress
-// helpers (lzo1x_1, through QProcess); 13a links LZO and drops them.
+// Until 13a the frames were compressed by the lzocompress and lzodecompress
+// helpers (lzo1x_1, through QProcess); 13a linked LZO and dropped them.
 // data/lzo_before/level.tlv was written by this test through the helpers,
 // at 86241f7b6 on x86_64 macOS (LZO 2.10's library, 2.03's headers); the
 // .tzl writer gives the same bytes, so the one file pins both. Two checks:
@@ -11,10 +11,11 @@
 //   - reading those files gives the frames back, pixel for pixel: the files
 //     users have were written by the helpers.
 //
-// To write the files again (only with the helpers, before 13a):
+// The file is the helpers' work and stays as it is. To see what a build
+// writes:
 //   NEXTTOONZ_LZO_BEFORE_WRITE=<dir> nexttoonz_toonzlib_tests \
 //       --gtest_filter=LzoBytes.*
-// writes them to <dir> instead of comparing.
+// writes the level to <dir> instead of comparing.
 //
 // The frames are made in code: three kinds of content (filled regions with
 // an antialiased ink border, noise that LZO cannot shrink, a mostly empty

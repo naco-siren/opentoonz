@@ -50,7 +50,7 @@ set(_stuff_dir ${CMAKE_SOURCE_DIR}/../../stuff)
 set(_golden_work ${CMAKE_BINARY_DIR}/golden)
 
 # On macOS the runnable tcomposer is the copy inside the app bundle, where
-# the OpenToonz target also copies the shared libraries and lzocompress
+# the OpenToonz target also copies the shared libraries
 # (the dylibs use @executable_path install names, see tests/CMakeLists.txt).
 if(APPLE)
     set(_tcomposer "$<TARGET_FILE_DIR:OpenToonz>/tcomposer")

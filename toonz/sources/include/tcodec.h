@@ -134,11 +134,10 @@ private:
 //------------------------------------------------------------------------------
 
 //! What TRasterCodecLZO compresses with: an injected service
-//! (doc/nexttoonz_core_noqt.md, 8d-0). In the build with Qt the built-in one
-//! runs the lzocompress and lzodecompress helpers next to the executable,
-//! as it always has (tcodec_qt.cpp); without Qt there is none, and the codec
-//! throws a TException saying LZO is not available. Step 13 is to link the
-//! LZO library instead.
+//! (doc/nexttoonz_core_noqt.md, 8d-0). The built-in one, in every build since
+//! step 13a, calls the LZO library in the process (lzo1x_1_compress and
+//! lzo1x_decompress_safe, as the lzocompress and lzodecompress helpers it
+//! replaces did, so files keep their bytes); tests replace it.
 struct TLzoService {
   //! Compresses src into dst; false if that failed.
   bool (*compress)(const std::string &src, std::string &dst);
@@ -148,7 +147,7 @@ struct TLzoService {
 };
 
 //! The one place the LZO service comes from: sets it and returns the one it
-//! replaces; nullptr restores the built-in one (none without Qt).
+//! replaces; nullptr restores the built-in one.
 DVAPI const TLzoService *setLzoService(const TLzoService *service);
 
 class DVAPI TRasterCodecLZO final : public TRasterCodec {
