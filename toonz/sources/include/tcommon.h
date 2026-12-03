@@ -161,7 +161,12 @@ const unsigned int c_maxuint = (unsigned int)(~0U);
 #define DV_ALIGNED(val) __attribute__((aligned(val)))
 #endif
 
-inline short swapShort(short val) { return ((val >> 8) & 0x00ff) | (val << 8); }
+// On unsigned bits: shifting a negative short left is undefined (UBSan in the
+// sanitizer build, AIFF's 16-bit samples, step 13e); same bits as before.
+inline short swapShort(short val) {
+  unsigned short u = (unsigned short)val;
+  return (short)(unsigned short)((u >> 8) | (u << 8));
+}
 inline TINT32 swapTINT32(TINT32 val) {
   TINT32 appo, aux, aux1;
   appo = 0xff0000ff;
