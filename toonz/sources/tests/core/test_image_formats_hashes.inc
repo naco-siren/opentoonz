@@ -89,3 +89,8 @@
     {"mesh/bytes", 0x0000000000000000ULL},
     {"write/rgbahalfgamma1.exr/read back", 0x0f05883110f629deULL},
     {"write/rgbahalfgamma1.exr/bytes", 0x8fc6c98c8fb097fbULL},
+    {"write/1none.tif/read back", 0xc8224c653a163df8ULL},
+    {"write/bw37.tif/bytes", 0xfed06572843b02a4ULL},
+    {"write/bw37.tif/read back", 0xc1ebfb3685736cb3ULL},
+    {"write/bw40.tif/bytes", 0xbfdcbe1cd606eb82ULL},
+    {"write/bw40.tif/read back", 0xa0a0cc528f0a456bULL},

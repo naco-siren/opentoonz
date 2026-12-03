@@ -1039,9 +1039,13 @@ void TifWriter::writeLine(short *buffer) {
 void TifWriter::fillBits(UCHAR *bufout, UCHAR *bufin, int lx, int incr) {
   int lx1 = lx / 8 + ((lx % 8) ? 1 : 0);
 
-  for (int i = 0; i < lx1; i++, bufout++) {
+  // The last byte's bits past the row's end are padding, left at 1: they
+  // used to be filled from the bytes after the row, read past its end
+  // (known issue 80). G4, the only compression of 1-bit files here, codes
+  // the row's lx pixels only, so the files are the same.
+  for (int i = 0, x = 0; i < lx1; i++, bufout++) {
     UCHAR pix = 0xff;
-    for (int j = 0; j < 8; j++, bufin += incr)
+    for (int j = 0; j < 8 && x < lx; j++, x++, bufin += incr)
       if (*bufin < m_bwThreshold) pix &= ~(0x1 << (7 - j));
     *bufout = pix;
   }

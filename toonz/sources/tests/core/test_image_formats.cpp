@@ -389,7 +389,7 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"48lzw.tif", {{"Bits Per Pixel", L"48(RGB)"}, {"Compression Type", L"Lempel-Ziv and Welch encoding"}, {"Byte Ordering", L"Mac"}}, false},
       {"64none.tif", {{"Bits Per Pixel", L"64(RGBM)"}, {"Compression Type", L"None"}, {"Byte Ordering", L"Mac"}}, false},
       {"8packbits.tif", {{"Bits Per Pixel", L" 8(GREYTONES)"}, {"Compression Type", L"Macintosh Run-length encoding"}, {"Byte Ordering", L"Mac"}}, false},
-      // (" 1(BW)" reads past the end of each row, known issue 80)
+      {"1none.tif", {{"Bits Per Pixel", L" 1(BW)"}, {"Compression Type", L"None"}, {"Byte Ordering", L"Mac"}}, false},
       {"32bottomleft.tif", {{"Bits Per Pixel", L"32(RGBM)"}, {"Compression Type", L"Lempel-Ziv and Welch encoding"}, {"Orientation", L"Bottom Left"}}, false},
 
       {"rgbahalf.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
@@ -427,6 +427,30 @@ TEST_F(ImageFormats, JpgIsWrittenAndReadBackWithinATolerance) {
 
 // Toonz 4's formats (tzp, tzu, tzi, plt) are read only: their writers are
 // assert(0), and the repository has no file of them. Not covered here.
+
+// 1-bit tif (" 1(BW)"; the writer always compresses it as CCITT G4): a
+// width that is not a multiple of 8 and one that is. Before known issue 80
+// was fixed the writer read past the end of every row to fill the last
+// byte's padding bits; G4 codes the image's width only, so the file came
+// out the same: these bytes are those of the writer before and after the
+// fix.
+TEST_F(ImageFormats, OneBitTifIsWrittenTheSame) {
+  const TFilePath dir = scratch("tif1");
+  for (int width : {37, 40}) {
+    SCOPED_TRACE(width);
+    TRaster32P ras(width, kH);
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < width; ++x) {
+        TPixel32 p = pattern(x % kW, kH - 1 - y);
+        ras->pixels(y)[x] = TPixel32(p.r, p.g, p.b, 255);
+      }
+    const std::string name = "bw" + std::to_string(width) + ".tif";
+    const TFilePath fp     = dir + name;
+    writePicture(fp, TRasterImageP(ras), {{"Bits Per Pixel", L" 1(BW)"}});
+    expectHash("write/" + name + "/bytes", fileHash(fp));
+    expectHash("write/" + name + "/read back", rasterHash(loadRaster(fp)));
+  }
+}
 
 //-----------------------------------------------------------------------------
 // psd: the merged picture, the layers as frames, a layer by its name
