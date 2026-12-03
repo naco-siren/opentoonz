@@ -22,8 +22,9 @@
 //! processes; step 13f of doc/nexttoonz_core_noqt.md): the executable and
 //! its arguments, the fx's variables already in place; returns whether it
 //! ran. The desktop's runs it as a process (ffmpegio's
-//! installExternalProgramRunner(), which the application and tcomposer
-//! call). Without one, the core's default and the iPad's, nothing runs: the
+//! installExternalProgramRunner()), but no program installs it for now
+//! (decision Q13f-C, known issue 76). Without one, the core's default and
+//! what the application, tcomposer and the iPad have, nothing runs: the
 //! output file is not written, as when the program fails.
 typedef bool (*TExternalProgramRunner)(const std::string &executable,
                                        const std::string &args);

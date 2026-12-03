@@ -197,8 +197,9 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   initSoundIo();
   // the formats through ffmpeg (step 13d of doc/nexttoonz_core_noqt.md)
   initFfmpegIo(FfmpegAll);
-  // the external program fx's program, as a process (step 13f)
-  installExternalProgramRunner();
+  // No runner for the external program fx: it starts no program (decision
+  // Q13f-C, known issue 76); ffmpegio's installExternalProgramRunner() is
+  // kept for the day the fx is mended.
   initStdFx();
   initColorFx();
   // The OpenGL drawing the core reaches (doc/nexttoonz_core_noqt.md, 8c).

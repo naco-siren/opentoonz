@@ -1,7 +1,9 @@
 // The desktop's runner of the external program fx (ffmpegio's
 // installExternalProgramRunner(), step 13f of doc/nexttoonz_core_noqt.md),
 // with a real program, macOS and Linux only (the Windows runner is
-// CreateProcess, with the arguments).
+// CreateProcess, with the arguments). No program installs it for now
+// (decision Q13f-C: the fx starts no program; cli_tcomposer checks that
+// tcomposer has none), so the tests install it themselves.
 //
 // On macOS and Linux the runner executes the program without its arguments
 // for now (decision Q13f-B, kPassArgumentsOnUnix in

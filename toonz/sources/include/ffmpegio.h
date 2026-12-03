@@ -33,8 +33,11 @@ DVAPI void initFfmpegIo(int formats = FfmpegAll);
 
 //! Installs the desktop's runner of TExternalProgramFx's program, a process
 //! (texternfx.h, step 13f of doc/nexttoonz_core_noqt.md): the core starts no
-//! processes of its own. The application and tcomposer call it next to
-//! initFfmpegIo(); tconverter and tcleanup render no fxs and do not.
+//! processes of its own. Nothing calls it for now (decision Q13f-C of
+//! 2026-12-03, known issue 76): the external program fx starts no program
+//! in the application or tcomposer. Kept for the day the fx is mended
+//! (arguments, its output back into the tile, only the programs described
+//! in plugins/externFxs); its tests install it themselves.
 DVAPI void installExternalProgramRunner();
 
 #endif
