@@ -150,6 +150,8 @@ int main(int argc, char *argv[]) {
     }
   }
   if (i == argc) TMsgCore::instance()->connectTo("");
+  // the core's messages go to the farm, as before step 13c
+  TMsgCore::installAsMessageSink();
 
   // TEnv, the stuff folder, the projects, the library and cache folders,
   // the image formats, OpenGL: the engine, as tcleanup set them up

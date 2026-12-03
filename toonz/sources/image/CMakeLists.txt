@@ -14,8 +14,6 @@ set(HEADERS
     svg/tiio_svg.h
     tzl/tiio_tzl.h
     ../include/tnzimage.h
-    mov/tiio_mov_proxy.h
-    3gp/tiio_3gp_proxy.h
     ffmpeg/tiio_gif.h
     ffmpeg/tiio_webm.h
     ffmpeg/tiio_apng.h
@@ -47,8 +45,6 @@ set(SOURCES
     psd/tiio_psd.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
-    mov/tiio_mov_proxy.cpp
-    3gp/tiio_3gp_proxy.cpp
     ffmpeg/tiio_gif.cpp
     ffmpeg/tiio_webm.cpp
     ffmpeg/tiio_apng.cpp
@@ -81,34 +77,15 @@ if(NOT BUILD_TARGET_BSD)
 endif()
 
 
+# mov and 3gp are read and written through ffmpeg (ffmpeg/); the QuickTime
+# readers and writers and their proxies to t32bitsrv were deleted in step
+# 13b of doc/nexttoonz_core_noqt.md.
 if(BUILD_TARGET_WIN)
     set(HEADERS ${HEADERS}
         avi/tiio_avi.h
-        mov/tiio_mov.h
-        3gp/tiio_3gp.h
     )
     set(SOURCES ${SOURCES}
         avi/tiio_avi.cpp
-        mov/tiio_movW.cpp
-        3gp/tiio_3gpW.cpp
-    )
-elseif(BUILD_TARGET_APPLE)
-    set(HEADERS ${HEADERS}
-        mov/tiio_movM.h
-        3gp/tiio_3gpM.h
-    )
-    set(SOURCES ${SOURCES}
-        mov/tiio_movM.cpp
-        3gp/tiio_3gpM.cpp
-    )
-elseif(BUILD_TARGET_UNIX)
-    set(HEADERS ${HEADERS}
-        3gp/tiio_3gp_proxy.h
-        mov/tiio_mov_proxy.h
-    )
-    set(SOURCES ${SOURCES}
-        mov/tiio_mov_proxy.cpp
-        3gp/tiio_3gp_proxy.cpp
     )
 endif()
 
@@ -182,12 +159,6 @@ if(BUILD_ENV_MSVC)
         ${SDKROOT}/libpng-1.6.21
     )
 endif()
-if(BUILD_TARGET_WIN AND PLATFORM EQUAL 32)
-    include_directories(
-        SYSTEM
-        ${SDKROOT}/quicktime/QT73SDK/CIncludes
-    )
-endif()
 
 include_directories(
     ${SDKROOT}/tinyexr
@@ -218,7 +189,6 @@ elseif(BUILD_ENV_APPLE)
     set(EXTRA_LIBS
         Qt5::Widgets
         ${TNZLIBS}
-        ${QT_LIB}
         ${CARBON_LIB}
         ${CORE_SERVICES_LIB}
         ${QD_LIB}

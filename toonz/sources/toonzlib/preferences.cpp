@@ -521,6 +521,8 @@ void Preferences::definePreferenceItems() {
          std::numeric_limits<int>::max());
   define(fastRenderPath, "fastRenderPath", QMetaType::QString, "desktop");
   define(ffmpegMultiThread, "ffmpegMultiThread", QMetaType::Bool, false);
+  // Unused since step 13b of doc/nexttoonz_core_noqt.md (QuickTime gone):
+  // still read, and kept in the file as it was (decision Q13-C).
   define(quickTimeBackend, "quickTimeBackend", QMetaType::Bool, false);
   define(rhubarbPath, "rhubarbPath", QMetaType::QString, "");
   define(rhubarbTimeout, "rhubarbTimeout", QMetaType::Int, 600, 0,
@@ -736,6 +738,8 @@ void Preferences::definePreferenceItems() {
          1);  // Linear
 #if defined(MACOSX) && defined(__LP64__)
   // OSX shared memory settings
+  // The shared memory of tipc (macOS), unused since step 13b: still read,
+  // and kept in the file as they were.
   define(shmmax, "shmmax", QMetaType::Int, -1);
   define(shmseg, "shmseg", QMetaType::Int, -1);
   define(shmall, "shmall", QMetaType::Int, -1);

@@ -13,7 +13,7 @@
 #include "autopos.h"
 #include "cleanuppalette.h"
 #include "cleanupcommon.h"
-#include "tmsgcore.h"
+#include "tmessage.h"
 #include "toonz/cleanupparameters.h"
 
 #include "toonz/tcleanupper.h"
@@ -579,8 +579,10 @@ CleanupPreprocessedImage *TCleanupper::process(
   bool autocentered = getResampleValues(image, aff, blur, outDim, outDpi,
                                         isCameraTest, isSameDpi);
   if (m_parameters->m_autocenterType != AUTOCENTER_NONE && !autocentered)
-    DVGui::warning(
-        QObject::tr("The autocentering failed on the current drawing."));
+    reportWarning(TTranslatableText(
+        "QObject", QT_TRANSLATE_NOOP(
+                       "QObject",
+                       "The autocentering failed on the current drawing.")));
 
   bool fromGr8 = (bool)TRasterGR8P(image->getRaster());
   bool toGr8   = (m_parameters->m_lineProcessingMode == lpGrey);

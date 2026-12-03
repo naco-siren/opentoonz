@@ -2,9 +2,6 @@ set(MOC_HEADERS
     ../include/tundo.h
     ../include/tthread_qt.h
     ../common/tcore/tthreadp.h
-    ../include/tipcsrv.h
-    ../include/tipcsrvP.h
-    ../include/tmsgcore.h
     ../include/tfunctorinvoker.h
 )
 
@@ -14,7 +11,6 @@ set(HEADERS ${MOC_HEADERS}
     ../common/trop/quickputP.h
     ../common/tiio/compatibility/tfile_io.h
     ../common/tiio/bmp/filebmp.h
-    ../include/movsettings.h
     ../include/tconst.h
     ../include/transparencycheck.h
     ../include/trastercm.h
@@ -31,6 +27,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tcommon.h
     ../include/tconvert.h
     ../include/ttranslatabletext.h
+    ../include/tmessage.h
     ../include/tdata.h
     ../include/tdebugmessage.h
     ../include/texception.h
@@ -116,9 +113,6 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tiio_jpg_exif.h
     ../include/tiio_std.h
     ../include/ttoonzimage.h
-    ../include/tipc.h
-    ../include/tipcmsg.h
-    ../include/t32bitsrv_wrap.h
     ../include/tenv.h
     ../include/tkeyvaluestore.h
     ../include/tmeshimage.h
@@ -137,6 +131,7 @@ set(SOURCES
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
+    ../common/tcore/tmessage.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
     ../common/tproperty_qt.cpp
@@ -194,7 +189,6 @@ set(SOURCES
     ../common/timage_io/tlevel_io.cpp
     ../common/timage_io/tlevel_io_qt.cpp
     ../common/trasterimage/tcodec.cpp
-    ../common/trasterimage/tcodec_qt.cpp
     ../common/trasterimage/trasterimage.cpp
     ../common/tvrender/tcolorstyles.cpp
     ../common/tvrender/tcolorstyles_qt.cpp
@@ -245,7 +239,6 @@ set(SOURCES
     ../common/tiio/tiio_jpg_util.cpp
     ../common/tiio/tiio_jpg_exif.cpp
     ../common/tiio/tiio_std.cpp
-    ../common/tiio/movsettings.cpp
     ../common/tiio/compatibility/tfile_io.c
     ../common/tiio/bmp/filebmp.c
     ../common/trop/tfracmove.cpp
@@ -253,16 +246,11 @@ set(SOURCES
     ../common/tsystem/uncpath.cpp
     ../common/tvectorimage/tl2lautocloser.cpp
     ../common/tvectorimage/outlineApproximation.cpp
-    ../common/tipc/tipc.cpp
-    ../common/tipc/tipcmsg.cpp
-    ../common/tipc/tipcsrv.cpp
-    ../common/tipc/t32bitsrv_wrap.cpp
     ../common/tsystem/tsystempd.cpp
     ../common/tapptools/tenv.cpp
     ../common/tapptools/tkeyvaluestore.cpp
     ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
-    ../common/tmsgcore.cpp
     ../common/tvrender/tfont_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp
     ../common/tstringid.cpp
@@ -314,6 +302,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
+    ../common/tcore/tmessage.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tcore/trandom.cpp
@@ -450,15 +439,6 @@ include_directories(
     ${SDKROOT}/Lz4/Lz4_131/lib/
 )
 
-if(BUILD_TARGET_WIN)
-    if(PLATFORM EQUAL 32)
-        include_directories(
-            SYSTEM
-            ${SDKROOT}/quicktime/QT73SDK/CIncludes
-        )
-    endif()
-endif()
-
 
 if(BUILD_ENV_MSVC)
     set(EXTRA_LIBS
@@ -499,6 +479,26 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
+# LZO, in the process since step 13a of doc/nexttoonz_core_noqt.md (the tlv
+# and tzl frames, tcodec.cpp; the lzocompress and lzodecompress helpers are
+# gone). The headers are the library's own: on macOS and Linux both come
+# from the system (WITH_SYSTEM_LZO), with MSVC both are the 2.03 of
+# thirdparty, prebuilt.
+if(BUILD_ENV_MSVC)
+    set(_lzo_include ${SDKROOT}/lzo/2.03/include)
+    if(PLATFORM EQUAL 64)
+        set(_lzo_library ${SDKROOT}/lzo/2.03/LZO_lib/lzo2_64.lib)
+    else()
+        set(_lzo_library ${SDKROOT}/lzo/2.03/LZO_lib/lzo2.lib)
+    endif()
+else()
+    # LZO_INCLUDE_DIR is the lzo/ folder; the sources include "lzo/..."
+    get_filename_component(_lzo_include ${LZO_INCLUDE_DIR}/.. ABSOLUTE)
+    set(_lzo_library ${LZO_LIBRARY})
+endif()
+target_include_directories(tnzcore SYSTEM PRIVATE ${_lzo_include})
+target_link_libraries(tnzcore ${_lzo_library})
+
 if(NOT WITH_QT)
     # What TNZCORE_NOQT_SOURCES need: the C++ library, on Apple
     # CoreFoundation (the order of frame letters, tfilepath.cpp), the
@@ -528,8 +528,8 @@ endif()
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
-    Qt5::Core Qt5::Gui Qt5::Network Qt5::Multimedia
-    ${QT_LIB} ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
+    Qt5::Core Qt5::Gui Qt5::Multimedia
+    ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}
 )
 

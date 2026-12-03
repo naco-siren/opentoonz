@@ -36,6 +36,10 @@ is_protected() {
     toonz/sources/tests/golden/expected/*) return 0 ;;
     # Checksum tables of tests (test_vector_noqt_hashes_<platform>.inc)
     toonz/sources/tests/*_hashes*.inc) return 0 ;;
+    # A test suite's data/ folder: bytes a test pins, such as the tlv the
+    # lzo helpers wrote before LZO moved into the process
+    # (toonzlib/data/lzo_before/, core/data/lzo/)
+    toonz/sources/tests/*/data/*) return 0 ;;
     esac
     return 1
 }

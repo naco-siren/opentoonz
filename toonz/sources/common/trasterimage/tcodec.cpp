@@ -16,9 +16,18 @@
 #include "lz4frame.h"
 #endif
 
+#ifdef NEXTTOONZ_MINILZO
+// the iPad build: thirdparty/lzo/2.03/minilzo (tests/core/run_ios_noqt.sh)
+#include "minilzo.h"
+#else
+#include "lzo/lzoconf.h"
+#include "lzo/lzo1x.h"
+#endif
+
 #include <atomic>
 #include <cstring>
 #include <string>
+#include <vector>
 
 using namespace std;
 
@@ -567,20 +576,47 @@ void TRasterCodecLz4::decompress(const TRasterP &compressedRas,
 //	TRasterCodecLZO
 //------------------------------------------------------------------------------
 
-#ifdef QT_CORE_LIB
-// tcodec_qt.cpp: the lzocompress and lzodecompress helpers, through QProcess
-const TLzoService *lzoServiceWithQt();
-#endif
-
 namespace {
 
-const TLzoService *builtInLzoService() {
-#ifdef QT_CORE_LIB
-  return lzoServiceWithQt();
-#else
-  return nullptr;
-#endif
+// The built-in service: LZO in the process (step 13a of
+// doc/nexttoonz_core_noqt.md), with the calls the lzocompress and
+// lzodecompress helpers made, so the bytes are the same
+// (tests/toonzlib/test_lzo_bytes.cpp).
+bool lzoInit() {
+  static const bool ok = lzo_init() == LZO_E_OK;
+  return ok;
 }
+
+bool compressInProcess(const std::string &src, std::string &dst) {
+  if (!lzoInit()) return false;
+  // the helper's bound for incompressible data
+  std::vector<unsigned char> out(src.size() + src.size() / 64 + 16 + 3);
+  std::vector<unsigned char> work(LZO1X_1_MEM_COMPRESS);
+  lzo_uint outLen = 0;
+  if (lzo1x_1_compress((const unsigned char *)src.data(), src.size(),
+                       out.data(), &outLen, work.data()) != LZO_E_OK)
+    return false;
+  dst.assign((const char *)out.data(), outLen);
+  return true;
+}
+
+bool decompressInProcess(const std::string &src, int dstSize,
+                         std::string &dst) {
+  if (!lzoInit() || dstSize < 0) return false;
+  std::vector<unsigned char> out(dstSize);
+  lzo_uint outLen = (lzo_uint)dstSize;
+  if (lzo1x_decompress_safe((const unsigned char *)src.data(), src.size(),
+                            out.data(), &outLen, nullptr) != LZO_E_OK ||
+      outLen != (lzo_uint)dstSize)
+    return false;
+  dst.assign((const char *)out.data(), outLen);
+  return true;
+}
+
+const TLzoService inProcessLzoService = {&compressInProcess,
+                                         &decompressInProcess};
+
+const TLzoService *builtInLzoService() { return &inProcessLzoService; }
 
 std::atomic<const TLzoService *> currentLzoService{nullptr};
 std::atomic<bool> lzoServiceSet{false};
@@ -589,8 +625,7 @@ const TLzoService *lzoService() {
   return lzoServiceSet.load() ? currentLzoService.load() : builtInLzoService();
 }
 
-// What the codec did with the helpers' output, through the service; without
-// one, LZO is not there to use.
+// What the codec does, through the service.
 bool lzoCompress(const std::string &src, std::string &dst) {
   const TLzoService *service = lzoService();
   if (!service)
@@ -606,6 +641,8 @@ bool lzoDecompress(const std::string &src, int dstSize, std::string &dst) {
 }
 
 }  // namespace
+
+const char *lzoLibraryVersion() { return lzo_version_string(); }
 
 const TLzoService *setLzoService(const TLzoService *service) {
   const TLzoService *previous = lzoService();

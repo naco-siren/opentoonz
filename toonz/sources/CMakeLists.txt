@@ -92,7 +92,10 @@ if(BUILD_ENV_MSVC)
     set(_init_SYSTEM_LZO                     OFF)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_APPLE)
-    set(_init_SYSTEM_LZO                     OFF)
+    # The system's (Homebrew's) LZO, headers and library together: before
+    # step 13a the headers came from thirdparty (2.03) and the library from
+    # the system (2.10).
+    set(_init_SYSTEM_LZO                     ON)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_UNIXLIKE)
     set(_init_SYSTEM_LZO                     ON)
@@ -395,7 +398,6 @@ endmacro()
 set(TNZSTDFX_Location)
 set(TFARM_Location)
 
-set(QT_LIB)  # avoid warning
 
 if(BUILD_ENV_MSVC)
     set(MSVC_LIB_VERSION 2015)
@@ -424,9 +426,6 @@ if(BUILD_ENV_MSVC)
     set(OPENBLAS_LIB ${SDKROOT}/openblas/libopenblas_${PLATFORM}.lib)
     set(USB_LIB)  # unused
 
-    if(PLATFORM EQUAL 32)
-        set(QT_LIB ${SDKROOT}/quicktime/QT73SDK/Libraries/QTMLClient.lib)
-    endif()
     set(MYPAINT_LIB_INCLUDE_DIRS ${SDKROOT}/libmypaint/dist/${PLATFORM}/include/libmypaint)
     set(MYPAINT_LIB_LDFLAGS ${SDKROOT}/libmypaint/dist/${PLATFORM}/libmypaint.lib)
 
@@ -484,9 +483,6 @@ elseif(BUILD_ENV_APPLE)
 
     pkg_check_modules(USB_LIB REQUIRED libusb-1.0)
     set(OPENBLAS_LIB) # unused?
-    if(PLATFORM EQUAL 32)
-        find_library(QT_LIB QuickTime)
-    endif()
 
     set(JPEG_LIB ${JPEG_LIBRARY})
     set(LZ4_LIB ${LZ4_LIB_LDFLAGS})
@@ -852,8 +848,6 @@ add_subdirectory(tnztools)
 # the engine API (step 11 of doc/nexttoonz_core_noqt.md)
 add_subdirectory(engine)
 
-add_subdirectory(${SDKROOT}/lzo/driver lzodriver)
-
 add_subdirectory(toonz)
 add_subdirectory(tcleanupper)
 add_subdirectory(tcomposer)
@@ -866,10 +860,6 @@ endif()
 
 if(BUILD_ENV_APPLE)
     add_subdirectory(mousedragfilter)
-endif()
-
-if((PLATFORM EQUAL 32) AND ((BUILD_TARGET_WIN AND BUILD_ENV_MSVC) OR BUILD_TARGET_APPLE))
-    add_subdirectory(t32bitsrv)
 endif()
 
 if(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)

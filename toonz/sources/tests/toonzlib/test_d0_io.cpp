@@ -90,7 +90,7 @@ bool sameRaster(const TRasterP &a, const TRasterP &b) {
 
 TEST(LzoService, TheCodecGoesThroughTheServiceSet) {
   const TLzoService *builtIn = setLzoService(&kReverse);
-  ASSERT_NE(builtIn, nullptr);  // the helpers, in the build with Qt
+  ASSERT_NE(builtIn, nullptr);  // LZO in the process (step 13a)
   g_compressed = g_decompressed = 0;
   {
     TRasterCodecLZO codec("LZO", false);
@@ -116,8 +116,9 @@ TEST(LzoService, TheCodecGoesThroughTheServiceSet) {
   EXPECT_EQ(setLzoService(nullptr), builtIn);
 }
 
-// The built-in one runs the helpers next to the executable, as before.
-TEST(LzoService, TheHelpersCompressAndDecompress) {
+// The built-in one: LZO in the process since step 13a (before, the
+// lzocompress and lzodecompress helpers).
+TEST(LzoService, TheBuiltInOneCompressesAndDecompresses) {
   TRasterCodecLZO codec("LZO", false);
   TRaster32P in = someRaster();
   TINT32 size   = 0;

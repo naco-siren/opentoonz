@@ -1,6 +1,7 @@
 
 
 #include "tmsgcore.h"
+#include "tmessage.h"
 #include <qlocalserver.h>
 #include <qlocalsocket.h>
 #include <QStringList>
@@ -228,3 +229,29 @@ void DVGui::warning(const QString &msg) { DVGui::MsgBox(DVGui::WARNING, msg); }
 //-----------------------------------------------------------------------------
 
 void DVGui::info(const QString &msg) { DVGui::MsgBox(DVGui::INFORMATION, msg); }
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+QString shown(const TTranslatableText &text) {
+  return text.translate
+             ? QCoreApplication::translate(text.context.c_str(),
+                                           text.source.c_str())
+             : QString::fromStdString(text.source);
+}
+
+// The core's messages, as DVGui::warning and the like showed them before
+// step 13c: translated first, then .arg() for each argument in turn.
+void toMsgCore(const TMessage &message) {
+  QString text = shown(message.text);
+  for (const TTranslatableText &arg : message.args) text = text.arg(shown(arg));
+  DVGui::MsgType type = message.level == TMessage::Error     ? DVGui::CRITICAL
+                        : message.level == TMessage::Warning ? DVGui::WARNING
+                                                             : DVGui::INFORMATION;
+  DVGui::MsgBox(type, text);
+}
+
+}  // namespace
+
+void TMsgCore::installAsMessageSink() { setMessageSink(&toMsgCore); }

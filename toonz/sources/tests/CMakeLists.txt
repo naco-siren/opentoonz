@@ -96,6 +96,8 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_engine_headers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tsha256.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_plastic_noqt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_lzo_noqt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tmessage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
 )
 
@@ -191,6 +193,13 @@ endif()
 
 if(WITH_QT)
     add_subdirectory(thread)
+endif()
+
+#-----------------------------------------------------------------------------
+# The movie formats through ffmpeg (step 13d of doc/nexttoonz_core_noqt.md)
+
+if(WITH_QT)
+    add_subdirectory(movie)
 endif()
 
 #-----------------------------------------------------------------------------

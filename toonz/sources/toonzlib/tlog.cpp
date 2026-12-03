@@ -24,7 +24,7 @@
 #include "tthreadmessage.h"
 #include "tsystem.h"
 #include <fstream>
-#include "tmsgcore.h"
+#include "tmessage.h"
 
 using namespace TSysLog;
 namespace {
@@ -190,7 +190,7 @@ TUserLogAppend::~TUserLogAppend() {}
 //------------------------------------------------------------------------------
 
 void TUserLogAppend::warning(const std::string &msg) {
-  DVGui::warning(QString::fromStdString(msg));
+  reportWarning(TTranslatableText::untranslated(msg));
 
   std::string fullMsg(myGetCurrentTime());
   fullMsg += " WRN:";
@@ -203,7 +203,7 @@ void TUserLogAppend::warning(const std::string &msg) {
 //------------------------------------------------------------------------------
 
 void TUserLogAppend::error(const std::string &msg) {
-  DVGui::error(QString::fromStdString(msg));
+  reportError(TTranslatableText::untranslated(msg));
   std::string fullMsg(myGetCurrentTime());
   fullMsg += " ERR:";
   fullMsg += "\n";

@@ -4,10 +4,6 @@
 #
 # toonzlib_test_main.cpp provides main(): a QCoreApplication must exist
 # before the libraries are initialised, so gtest_main is not linked.
-#
-# The binary keeps the default runtime output directory (bin/): loading and
-# saving .tlv levels spawns the lzocompress/lzodecompress helpers found next
-# to the executable through QCoreApplication::applicationDirPath().
 
 file(GLOB NEXTTOONZ_TOONZLIB_TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp
@@ -39,23 +35,17 @@ target_link_libraries(nexttoonz_toonzlib_tests
         tnzext
         tnzbase
         tnzcore
+        # TMsgCore as the core's message sink (test_tmsgcore.cpp, step 13c)
+        tfarm
         Qt5::Core
         Qt5::Gui
         GTest::gtest
 )
 
-# lzocompress/lzodecompress must be built for the tlv tests to run.
-foreach(_lzo_helper lzocompress lzodecompress)
-    if(TARGET ${_lzo_helper})
-        add_dependencies(nexttoonz_toonzlib_tests ${_lzo_helper})
-    endif()
-endforeach()
-
-# macOS: stage the @executable_path dylibs and the lzo helpers next to the
+# macOS: stage the @executable_path dylibs next to the
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
-    lzocompress lzodecompress
+    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore tfarm
 )
 
 # Every test is registered as "toonzlib.<Suite>.<Test>" with the label

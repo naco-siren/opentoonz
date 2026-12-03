@@ -18,8 +18,21 @@
 #include <QFile>
 #include <QDateTime>
 #include <QCryptographicHash>  // For MD5 hash
-#include "tmsgcore.h"
+#include "tmessage.h"
 #include "thirdparty.h"
+
+namespace {
+
+// A warning to the user (tmessage.h, step 13c of doc/nexttoonz_core_noqt.md),
+// with QObject::tr's context, so the translations stay; the arguments go
+// into %1, %2, ... after the translation, as QString::arg did.
+void warn(const char *source, std::initializer_list<QString> args = {}) {
+  std::vector<TTranslatableText> utf8;
+  for (const QString &a : args) utf8.push_back(messageArg(a.toStdString()));
+  reportWarning(TTranslatableText("QObject", source), utf8);
+}
+
+}  // namespace
 
 Ffmpeg::Ffmpeg() {
   int userTimeoutSec = ThirdParty::getFFmpegTimeout();
@@ -68,8 +81,7 @@ TFilePath Ffmpeg::getFfmpegCache() const {
     try {
       TSystem::mkDir(cachePath);
     } catch (const TSystemException &e) {
-      DVGui::warning(QObject::tr("Cannot create FFmpeg cache directory: %1")
-                         .arg(QString::fromStdWString(e.getMessage())));
+      warn(QT_TRANSLATE_NOOP("QObject", "Cannot create FFmpeg cache directory: %1"), {QString::fromStdWString(e.getMessage())});
     }
   }
   return cachePath;
@@ -104,13 +116,13 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
 
   TRasterImageP tempImage(img);
   if (!tempImage) {
-    DVGui::warning(QObject::tr("Cannot save non-raster image to FFmpeg"));
+    warn(QT_TRANSLATE_NOOP("QObject", "Cannot save non-raster image to FFmpeg"));
     return;
   }
 
   TRasterP raster = tempImage->getRaster();
   if (!raster || raster->getLx() <= 0 || raster->getLy() <= 0) {
-    DVGui::warning(QObject::tr("Invalid or empty raster for FFmpeg"));
+    warn(QT_TRANSLATE_NOOP("QObject", "Invalid or empty raster for FFmpeg"));
     return;
   }
 
@@ -124,7 +136,7 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
     // Already 32-bit integer fast path, clone and mirror
     raster32 = raster->clone();
     if (!raster32) {
-      DVGui::warning(QObject::tr("Failed to clone raster for FFmpeg"));
+      warn(QT_TRANSLATE_NOOP("QObject", "Failed to clone raster for FFmpeg"));
       return;
     }
     raster32->yMirror();  // Mirror only once here
@@ -132,8 +144,7 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
     // FP32 or 64-bit convert safely
     raster32 = TRaster32P(m_lx, m_ly);
     if (!raster32) {
-      DVGui::warning(
-          QObject::tr("Failed to allocate 32-bit raster for FFmpeg"));
+      warn(QT_TRANSLATE_NOOP("QObject", "Failed to allocate 32-bit raster for FFmpeg"));
       return;
     }
 
@@ -159,8 +170,7 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
     try {
       TRop::convert(raster32, raster);
     } catch (...) {
-      DVGui::warning(
-          QObject::tr("Failed to convert raster to 32-bit ARGB (after clamp)"));
+      warn(QT_TRANSLATE_NOOP("QObject", "Failed to convert raster to 32-bit ARGB (after clamp)"));
       return;
     }
     raster32->yMirror();  // Mirror only once here
@@ -170,8 +180,7 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
             QImage::Format_ARGB32);
 
   if (qi.isNull()) {
-    DVGui::warning(
-        QObject::tr("Failed to create QImage for intermediate file"));
+    warn(QT_TRANSLATE_NOOP("QObject", "Failed to create QImage for intermediate file"));
     return;
   }
   // qi = qi.copy();
@@ -181,8 +190,7 @@ void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
   const char *format  = formatBa.constData();
 
   if (!qi.save(tempPath, format, -1)) {
-    DVGui::warning(
-        QObject::tr("Failed to save intermediate image: %1").arg(tempPath));
+    warn(QT_TRANSLATE_NOOP("QObject", "Failed to save intermediate image: %1"), {tempPath});
     return;
   }
 
@@ -219,8 +227,7 @@ void Ffmpeg::runFfmpeg(const QStringList &preInputArgs,
 
   bool success = waitFfmpeg(ffmpeg, asynchronous);
   if (!success) {
-    DVGui::warning(
-        QObject::tr("FFmpeg process failed for: %1").arg(m_path.getQString()));
+    warn(QT_TRANSLATE_NOOP("QObject", "FFmpeg process failed for: %1"), {m_path.getQString()});
   }
 
   ffmpeg.close();
@@ -256,8 +263,7 @@ bool Ffmpeg::waitFfmpeg(QProcess &process, bool async) const {
   if (!async) {
     bool status = process.waitForFinished(m_ffmpegTimeoutMs);
     if (!status) {
-      DVGui::warning(
-          QObject::tr("FFmpeg timed out.\n"
+      warn(QT_TRANSLATE_NOOP("QObject", "FFmpeg timed out.\n"
                       "Please check the file for errors.\n"
                       "If the file doesn't play or is incomplete, \n"
                       "Please try raising the FFmpeg timeout in Preferences."));
@@ -269,11 +275,9 @@ bool Ffmpeg::waitFfmpeg(QProcess &process, bool async) const {
   if (exitCode == 0) return true;
 
   if (exitCode == -1) {
-    DVGui::warning(
-        QObject::tr("FFmpeg returned error-code: %1").arg(process.exitCode()));
+    warn(QT_TRANSLATE_NOOP("QObject", "FFmpeg returned error-code: %1"), {QString::number(process.exitCode())});
   } else if (exitCode == -2) {
-    DVGui::warning(
-        QObject::tr("FFmpeg timed out.\n"
+    warn(QT_TRANSLATE_NOOP("QObject", "FFmpeg timed out.\n"
                     "Please check the file for errors.\n"
                     "If the file doesn't play or is incomplete, \n"
                     "Please try raising the FFmpeg timeout in Preferences."));
@@ -303,13 +307,12 @@ void Ffmpeg::saveSoundTrack(TSoundTrack *soundTrack) {
 
   QFile file(m_audioPath);
   if (!file.open(QIODevice::WriteOnly)) {
-    DVGui::warning(
-        QObject::tr("Cannot open audio file for writing: %1").arg(m_audioPath));
+    warn(QT_TRANSLATE_NOOP("QObject", "Cannot open audio file for writing: %1"), {m_audioPath});
     return;
   }
 
   if (file.write(data) != bufSize) {
-    DVGui::warning(QObject::tr("Failed to write audio data to file"));
+    warn(QT_TRANSLATE_NOOP("QObject", "Failed to write audio data to file"));
     file.close();
     return;
   }
@@ -397,15 +400,11 @@ ffmpegFileInfo Ffmpeg::getInfo() const {
 
   if (!failedOperations.isEmpty()) {
     QString operations = failedOperations.join(", ");
-    DVGui::warning(
-        QObject::tr(
-            "Failed to retrieve %1 from video via ffprobe.\n"
+    warn(QT_TRANSLATE_NOOP("QObject", "Failed to retrieve %1 from video via ffprobe.\n"
             "Error details:\n%2"
             "Using available data and fallback values where necessary.\n"
             "Note: Zero values in dimensions, frame count or frame rate "
-            "indicate that the information could not be retrieved.")
-            .arg(operations)
-            .arg(errorDetails));
+            "indicate that the information could not be retrieved."), {operations, errorDetails});
   }
 
   // Write to cache file (even if some values are zero)
@@ -558,8 +557,7 @@ void Ffmpeg::getFramesFromMovie(int frame) {
     m_frameCount = getFrameCount();
   }
   if (m_frameCount <= 0) {
-    DVGui::warning(QObject::tr("Unable to determine frame count for: %1")
-                       .arg(m_path.getQString()));
+    warn(QT_TRANSLATE_NOOP("QObject", "Unable to determine frame count for: %1"), {m_path.getQString()});
     return;
   }
 
@@ -606,9 +604,8 @@ void Ffmpeg::getFramesFromMovie(int frame) {
     runFfmpeg(preIFrameArgs, postIFrameArgs, true, true, true, false);
 
     if (!TSystem::doesExistFileOrLevel(TFilePath(tempStart))) {
-      DVGui::warning(QObject::tr("FFmpeg failed to extract frames from: "
-                                 "%1\nCheck file and codec support.")
-                         .arg(m_path.getQString()));
+      warn(QT_TRANSLATE_NOOP("QObject", "FFmpeg failed to extract frames from: "
+                                 "%1\nCheck file and codec support."), {m_path.getQString()});
       return;
     }
 
@@ -692,9 +689,7 @@ void Ffmpeg::cleanUpFiles() {
       try {
         TSystem::deleteFile(TFilePath(path));
       } catch (const TSystemException &e) {
-        DVGui::warning(QObject::tr("Failed to delete file: %1\n%2")
-                           .arg(path)
-                           .arg(QString::fromStdWString(e.getMessage())));
+        warn(QT_TRANSLATE_NOOP("QObject", "Failed to delete file: %1\n%2"), {path, QString::fromStdWString(e.getMessage())});
       }
     }
   }
@@ -832,8 +827,7 @@ TImageP TLevelReaderFFmpeg::load(int frameIndex) {
         throw TImageException(m_path, "Frame extraction produced no files.");
       }
     } catch (const TImageException &e) {
-      DVGui::warning(QObject::tr("Failed to extract frames from movie: %1")
-                         .arg(QString::fromStdWString(e.getMessage())));
+      warn(QT_TRANSLATE_NOOP("QObject", "Failed to extract frames from movie: %1"), {QString::fromStdWString(e.getMessage())});
       return TImageP();
     }
   }

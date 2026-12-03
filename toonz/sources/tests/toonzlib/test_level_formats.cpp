@@ -1,6 +1,6 @@
 // Round-trip tests for the level formats of the reference project:
 //   .pli  vector levels   (image/pli)
-//   .tlv  Toonz raster    (image/tzl, compressed through the lzo helpers)
+//   .tlv  Toonz raster    (image/tzl, LZO-compressed in the process)
 //   .png  full-colour frame sequences (image/png)
 //
 // Each test loads a committed fixture level, checks what the generator

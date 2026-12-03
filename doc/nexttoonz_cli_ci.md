@@ -47,9 +47,9 @@
 | `tconverter` | `tconverter srcName dstName [-w width] [-s sceneName] [-range from to \| -frame fr]` | Linux 上 `QGuiApplication`；macOS 和 Windows 上不建任何 Qt 应用对象（`tconverter.cpp:466` 的条件编译）；pli 转栅格在 GL 退路下要 GL；stuff 目录（缺失只打印 `TOONZROOT not set`） | 0；1 参数、扩展名、源不存在；-1 异常、场景不存在。目标只写文件名时被当成格式名，输出放在源文件旁边 |
 | `tcleanup`（源码 `tcleanupper/`） | `tcleanup tnzFile [-onlyvisible] [-overwriteAll] [-overwriteNoPaint] [-farm data] [-id n] [-tmsg n]` | `QApplication`；stuff 目录 | 0；-2 工程；-3 场景或清理设置读不到。**macOS 上一启动就 `abort()`**（找不到自己的 `SystemVar.ini`，已知问题 34，1.8.0 起就有）。`tcleanupper.cpp:596` 在找不到工程时先解引用空的 `project` 再报错（新发现，未登记） |
 | `OpenToonz` | `OpenToonz [-layout filename] [-TOONZROOT …] [filePath]`，`filePath` 是场景或 `.toonzscript` | 完整的 GUI | 脚本模式跑完一律返回 1（`toonz/main.cpp:721`） |
-| `lzocompress`、`lzodecompress` | 由 tlv/tzl 读写经 `QProcess` 调用（Phase 2 第 13 步改为直接链接） | | |
+| `lzocompress`、`lzodecompress` | 由 tlv/tzl 读写经 `QProcess` 调用；Phase 2 第 13a 步改为在进程内直接链接 LZO，两个程序已删 | | |
 | `tfarmcontroller`、`tfarmserver` | 渲染农场；后者以 `-farm`、`-id`、`-tmsg` 调 tcomposer 和 tcleanup | | |
-| `t32bitsrv` | 32 位的 QuickTime 服务进程（经 `tipc` 通信）；Phase 2 第 13 步删除（D10） | | |
+| `t32bitsrv` | 32 位的 QuickTime 服务进程（经 `tipc` 通信）；Phase 2 第 13b 步已删（D10） | | |
 | `nexttoonz_gen_fixtures`（测试目标） | `nexttoonz_gen_fixtures <stuff> <project>` | 不要显示器、不要 GL | 输出不逐字节确定（`.tnz` 里特效、终端集合、cast 按指针顺序写） |
 
 这些程序都把日志写到标准输出和 `stuff/toonzfarm/*.log`，格式是给人看的句子（`Conversion terminated!`、`project: …`），没有结构化输出。tcomposer 的 `fatalError` 在 macOS 上用 `abort()`，会留下崩溃报告。
@@ -224,6 +224,7 @@ Phase 1 把离线矢量换成 Skia 的 CPU 光栅化以后，"同一输入同一
 - macOS 与 Linux：测试画面 3,072 个像素里有 355 个差，最多差 3；golden 的矢量场景在容差内（最多 0.24% 的像素超过 2）；`vector_styles` 差 2.8%、最多 49 个色阶，原因未查。
 - arm64 macOS：CI 的 golden 在容差内通过；与 x86_64 是否逐字节相同未知（Phase 2 的 arm64 校验和表还没做）。
 - Plastic 的形变求解（2026-12-01 补）：macOS 与 iPad 模拟器在同一台 x86_64 机器上也不逐位相同，顶点坐标最多差 3.3e-13。模拟器带自己的一份 Accelerate 和 libm（`cblas_dgemv`、`dtrsv_`、`cos` 的末位不同），arm64 又是另一套（已知问题 72，`doc/nexttoonz_core_noqt.md` 8.51 节）。在 macOS 上把坐标挪 1e-8 以内画面仍逐字节相同，所以画面多半一样，但不能保证。
+- tlv、tzl 的文件（2026-12-02 补）：LZO 的版本不同（macOS、Linux 是 2.10，Windows、iPad 是 2.03），同一个关卡压出的文件字节不同，解码后的像素相同（已知问题 73）。跨平台比较这两种文件时只比解码后的像素，不比文件字节；同一平台上照旧逐字节。
 - 不确定的：字体（macOS 的系统默认字体状态隔夜就会变）、C 库 `rand()`、GLSL（驱动；带输入的在 macOS 上崩溃，已知问题 15）、GL 退路的多线程（已知问题 26）和 AMD 驱动的虚线相位；fixture 生成器和 `.tnz` 的写出顺序。
 
 决定（2026-12-01，所有者委托主会话拍板）：含 Plastic 的场景（今天是 `plastic_basic`）在跨平台比较时标为 `tolerant`；同一平台上仍是 `exact`。

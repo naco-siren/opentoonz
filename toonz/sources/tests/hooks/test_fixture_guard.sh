@@ -63,6 +63,7 @@ head_is() {
 FIX=toonz/sources/tests/fixtures/reference_project
 GOLD=toonz/sources/tests/golden/expected
 HASHES=toonz/sources/tests/core/test_vector_noqt_hashes_linux.inc
+DATA=toonz/sources/tests/toonzlib/data/lzo_before
 
 repo=$tmp/repo
 git init -q "$repo"
@@ -76,10 +77,12 @@ fi
 
 # The repository before the guard: some fixtures, and a commit to put a
 # worktree on later.
-mkdir -p $FIX/scenes $GOLD/basic toonz/sources/tests/core
+mkdir -p $FIX/scenes $GOLD/basic toonz/sources/tests/core $DATA
 echo scene >$FIX/scenes/basic.tnz
 echo png >$GOLD/basic/0001.png
 echo '{"a", 1},' >$HASHES
+echo tlv >$DATA/level.tlv
+echo 'TEST(A, B) {}' >toonz/sources/tests/toonzlib/test_a.cpp
 echo code >code.cpp
 git add -A
 git commit -q -m 'Before the guard'
@@ -169,6 +172,20 @@ git reset -q --hard
 git rm -q $GOLD/basic/0001.png
 expect refused 'deleting a golden needs the trailer too' git commit -q -m 'Drop'
 git reset -q --hard
+
+echo changed >$DATA/level.tlv
+git add $DATA
+expect refused 'pinned test data change without trailer' git commit -q -m 'Repin'
+git reset -q --hard
+mkdir -p toonz/sources/tests/core/data/lzo
+echo bin >toonz/sources/tests/core/data/lzo/frame.bin
+git add toonz/sources/tests/core/data
+expect refused 'new pinned test data needs the trailer too' git commit -q -m 'Pin'
+git reset -q --hard
+git clean -q -fd toonz/sources/tests/core/data
+echo 'TEST(A, C) {}' >>toonz/sources/tests/toonzlib/test_a.cpp
+git add toonz/sources/tests/toonzlib/test_a.cpp
+expect ok 'a test beside its data is not protected' git commit -q -m 'Test'
 
 echo changed >>$FIX/scenes/basic.tnz
 expect refused 'commit -a (temporary index) is checked' git commit -q -a -m 'All'

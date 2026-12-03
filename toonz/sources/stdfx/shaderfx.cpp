@@ -18,7 +18,7 @@
 #include "tfilepath.h"
 #include "tstream.h"
 #include "tfunctorinvoker.h"
-#include "tmsgcore.h"
+#include "tmessage.h"
 
 // Qt includes
 #include <QDir>
@@ -302,15 +302,21 @@ Suggestions are welcome as this is a tad beyond ridiculous...
     if (!sentMsg) {
       switch (sup) {
       case ShadingContext::NO_PIXEL_BUFFER:
-        DVGui::warning(QOpenGLShaderProgram::tr(
-            "This system configuration does not support OpenGL Pixel Buffers. "
-            "Shader Fxs will not be able to render."));
+        reportWarning(TTranslatableText(
+            "QOpenGLShaderProgram",
+            QT_TRANSLATE_NOOP("QOpenGLShaderProgram",
+                              "This system configuration does not support "
+                              "OpenGL Pixel Buffers. Shader Fxs will not be "
+                              "able to render.")));
         break;
 
       case ShadingContext::NO_SHADERS:
-        DVGui::warning(QOpenGLShaderProgram::tr(
-            "This system configuration does not support OpenGL Shader "
-            "Programs. Shader Fxs will not be able to render."));
+        reportWarning(TTranslatableText(
+            "QOpenGLShaderProgram",
+            QT_TRANSLATE_NOOP("QOpenGLShaderProgram",
+                              "This system configuration does not support "
+                              "OpenGL Shader Programs. Shader Fxs will not be "
+                              "able to render.")));
         break;
       default:
         break;
@@ -705,13 +711,15 @@ QOpenGLShaderProgram *ShaderFx::touchShaderProgram(
         if (QOpenGLShader *shader =
                 dynamic_cast<QOpenGLShader *>(children[c])) {
           const QString &log = shader->log();
-          if (!log.isEmpty()) DVGui::info(log);
+          if (!log.isEmpty())
+            reportInfo(TTranslatableText::untranslated(log.toStdString()));
         }
       }
 
       // ShaderProgram linking logs
       const QString &log = program->log();
-      if (!log.isEmpty()) DVGui::info(log);
+      if (!log.isEmpty())
+        reportInfo(TTranslatableText::untranslated(log.toStdString()));
     }
   };  // locals
 
