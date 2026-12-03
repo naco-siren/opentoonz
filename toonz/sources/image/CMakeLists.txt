@@ -37,6 +37,7 @@ set(SOURCES
     quantel/tiio_quantel.cpp
     png/tiio_png.cpp
     psd/tiio_psd.cpp
+    psd/tiio_psd_qt.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
     sprite/tiio_sprite.cpp
@@ -126,7 +127,7 @@ add_definitions(
 
 if(BUILD_ENV_APPLE)
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-install_name,@executable_path/libimage.dylib")
-    add_dependencies(image tnzcore tnzbase toonzlib)
+    add_dependencies(image tnzcore)
 endif()
 
 message("subdir: image")
@@ -160,7 +161,9 @@ include_directories(
 )
 
 
-_find_toonz_library(TNZLIBS "tnzcore;tnzbase;toonzlib")
+# tnzcore only since step 14c of doc/nexttoonz_core_noqt.md: the psd reader
+# no longer reads Preferences (toonzlib), and nothing used tnzbase.
+_find_toonz_library(TNZLIBS "tnzcore")
 
 
 if(BUILD_ENV_MSVC)
@@ -184,6 +187,8 @@ elseif(BUILD_ENV_APPLE)
     set(EXTRA_LIBS
         Qt5::Widgets
         ${TNZLIBS}
+        # psd layer names without Qt (psd/tiio_psd.cpp); glibc has iconv
+        iconv
         ${CARBON_LIB}
         ${CORE_SERVICES_LIB}
         ${QD_LIB}

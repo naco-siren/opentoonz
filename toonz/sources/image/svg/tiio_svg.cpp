@@ -4,10 +4,11 @@
 #include <stdlib.h>
 #include <math.h>
 
-#include <QApplication>
-#include <QDesktopWidget>
-#include <QTextStream>
-#include <QFile>
+#include "tconvert.h"
+
+#include <cstdio>
+#include <memory>
+#include <string>
 
 #include "tiio_svg.h"
 #include "ttranslatabletext.h"
@@ -1908,10 +1909,37 @@ TLevelWriterSvg::TLevelWriterSvg(const TFilePath &path, TPropertyGroup *winfo)
 
 //-----------------------------------------------------------------------------
 
-static void writeRegion(TRegion *r, TPalette *plt, QTextStream &out,
-                        double ly) {
+namespace {
+// What the writer's QTextStream (FixedNotation, precision 1) wrote, until
+// step 14c of doc/nexttoonz_core_noqt.md: integers in decimal (a colour
+// channel too, as QTextStream promoted it to int), doubles as
+// toFixedAsQTextStream says, text as it is (it is all ASCII).
+class SvgText {
+  std::string m_text;
+
+public:
+  SvgText &operator<<(const char *text) {
+    m_text += text;
+    return *this;
+  }
+  SvgText &operator<<(int v) {
+    m_text += std::to_string(v);
+    return *this;
+  }
+  SvgText &operator<<(double v) {
+    m_text += toFixedAsQTextStream(v, 1);
+    return *this;
+  }
+  const std::string &text() const { return m_text; }
+};
+}  // namespace
+
+static void writeRegion(TRegion *r, TPalette *plt, SvgText &out, double ly) {
   if (r->getEdgeCount() == 0 || !r->getStyle()) return;
   std::vector<const TQuadratic *> quadsOutline;
+  // what this function makes, freed when it returns (it leaked before)
+  std::vector<std::unique_ptr<TStroke>> madeStrokes;
+  std::vector<std::unique_ptr<TQuadratic>> madeQuads;
 
   for (int i = 0; i < (int)r->getEdgeCount(); i++) {
     TEdge *e   = r->getEdge(i);
@@ -1922,6 +1950,7 @@ static void writeRegion(TRegion *r, TPalette *plt, QTextStream &out,
 
     if (w0 > w1) {
       TStroke *s1 = new TStroke(*s);
+      madeStrokes.emplace_back(s1);
       s1->changeDirection();
       double totalLength = s->getLength();
       w0 = s1->getParameterAtLength(totalLength - s->getLength(w0));
@@ -1938,11 +1967,13 @@ static void writeRegion(TRegion *r, TPalette *plt, QTextStream &out,
       const TQuadratic *q = s->getChunk(j);
       if (j == index0 && t0 != 0) {
         TQuadratic q1, *q2 = new TQuadratic();
+        madeQuads.emplace_back(q2);
         q->split(t0, q1, *q2);
         q = q2;
       }
       if (j == index1 && t1 != 1) {
         TQuadratic *q1 = new TQuadratic(), q2;
+        madeQuads.emplace_back(q1);
         q->split(t1, *q1, q2);
         q = q1;
       }
@@ -1972,13 +2003,16 @@ static void writeRegion(TRegion *r, TPalette *plt, QTextStream &out,
 
 //--------------------------------------------------------------------------------------
 
-static void writeOutlineStroke(TStroke *s, TPalette *plt, QTextStream &out,
+static void writeOutlineStroke(TStroke *s, TPalette *plt, SvgText &out,
                                double ly, double quality) {
   if (s->getChunkCount() == 0) return;
   if (s->getMaxThickness() == 0) return;
 
   std::vector<TQuadratic *> quadsOutline;
   computeOutlines(s, 0, s->getChunkCount() - 1, quadsOutline, quality);
+  // they are ours (they leaked before, known issue 81)
+  std::vector<std::unique_ptr<TQuadratic>> owned(quadsOutline.begin(),
+                                                 quadsOutline.end());
   if (quadsOutline.empty()) return;
 
   out << "<path  \n";
@@ -2014,7 +2048,7 @@ static double computeAverageThickness(const TStroke *s) {
 
 //----------------------------------------------------------------
 
-static void writeCenterlineStroke(TStroke *s, TPalette *plt, QTextStream &out,
+static void writeCenterlineStroke(TStroke *s, TPalette *plt, SvgText &out,
                                   double ly) {
   if (s->getChunkCount() == 0) return;
   if (s->getMaxThickness() == 0) return;
@@ -2025,7 +2059,7 @@ static void writeCenterlineStroke(TStroke *s, TPalette *plt, QTextStream &out,
   TPixel32 col = plt->getStyle(s->getStyle())->getMainColor();
 
   int capStyle    = s->outlineOptions().m_capStyle;
-  QString lineCap = "";
+  const char *lineCap = "";
   switch (capStyle) {
   case TStroke::OutlineOptions::PROJECTING_CAP:
     lineCap = "square";
@@ -2039,7 +2073,7 @@ static void writeCenterlineStroke(TStroke *s, TPalette *plt, QTextStream &out,
     break;
   }
   int joinStyle    = s->outlineOptions().m_joinStyle;
-  QString lineJoin = "";
+  const char *lineJoin = "";
   switch (joinStyle) {
   case TStroke::OutlineOptions::BEVEL_JOIN:
     lineJoin = "bevel";
@@ -2115,7 +2149,6 @@ void Tiio::SvgWriterProperties::updateTranslation() {
 }
 //----------------------------------------------------------------------------
 
-// void writeSvg(QString path, TVectorImageP v)
 void TImageWriterSvg::save(const TImageP &img) {
   const TVectorImageP v = (const TVectorImageP)img;
 
@@ -2126,12 +2159,11 @@ void TImageWriterSvg::save(const TImageP &img) {
   TRectD r  = v->getBBox();
   double ly = r.getP00().y + r.getP11().y;
 
-  QFile file(this->getFilePath().getQString());
-  if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return;
+  // in text mode, as QFile's QIODevice::Text (Windows: "\r\n")
+  FILE *file = fopen(this->getFilePath(), "w");
+  if (!file) return;
 
-  QTextStream out(&file);
-  out.setRealNumberPrecision(1);
-  out.setRealNumberNotation(QTextStream::FixedNotation);
+  SvgText out;
 
   out << "<?xml version=\"1.0\"?>\n";
   out << "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" "
@@ -2165,6 +2197,8 @@ void TImageWriterSvg::save(const TImageP &img) {
   out << "</g> \n";
 
   out << "</svg> \n";
+  fwrite(out.text().data(), 1, out.text().size(), file);
+  fclose(file);
 }
 
 //-----------------------------------------------------------------------------
@@ -2220,6 +2254,8 @@ TStroke *buildStroke(NSVGpath *path, float *xform, float width, int lineCap,
       points.push_back(chunkArray[j]->getP2());
     }
     p0 = chunkArray.back()->getP2();
+    // computeQuadraticsFromCubic new'd them (they leaked, known issue 81)
+    for (TThickQuadratic *q : chunkArray) delete q;
   }
 
   if (points.empty()) return 0;
@@ -2270,7 +2306,7 @@ TStroke *buildStroke(NSVGpath *path, float *xform, float width, int lineCap,
 
 TImageP TImageReaderSvg::load() {
   NSVGimage *svgImg =
-      nsvgParseFromFile(m_path.getQString().toStdString().c_str());
+      nsvgParseFromFile(::to_string(m_path.getWideString()).c_str());
   if (!svgImg) return TImageP();
 
   TPalette *plt = m_level->getPalette();
@@ -2390,7 +2426,7 @@ TLevelP TLevelReaderSvg::loadInfo() {
 
   for (; it != m_level->end(); ++it) {
     NSVGimage *svgImg = nsvgParseFromFile(
-        m_path.withFrame(it->first).getQString().toStdString().c_str());
+        ::to_string(m_path.withFrame(it->first).getWideString()).c_str());
     if (!svgImg) continue;
 
     for (NSVGshape *shape = svgImg->shapes; shape; shape = shape->next) {

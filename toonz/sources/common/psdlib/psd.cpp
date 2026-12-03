@@ -8,8 +8,9 @@
 #include "trasterimage.h"
 #include "trop.h"
 #include "tpixelutils.h"
-#include <QString>
-#include <QStringList>
+#include <algorithm>
+#include <string>
+#include <vector>
 
 /*
   The entire content of this file is ridden with LEAKS. A bug has been filed,
@@ -43,6 +44,35 @@ void readKey(FILE *f, struct dictentry *parent, TPSDLayerInfo *li);
 void readLayer16(FILE *f, struct dictentry *parent, TPSDLayerInfo *li);
 //----end forward declarations
 
+namespace {
+
+// The psd file of a path that names a layer ("name#layer.psd",
+// "name#layer#frames.psd"): the text from the first '#' to the next '.'
+// is left out, as the QString code did ('#' and '.' are single bytes of
+// the UTF-8 name).
+std::string psdFileName(const TFilePath &path) {
+  std::string name = path.getName() + path.getDottedType();
+  size_t sep       = name.find('#');
+  if (sep != std::string::npos) {
+    size_t dot = name.find('.', sep);
+    if (dot != std::string::npos) name.erase(sep, dot - sep);
+  }
+  return name;
+}
+
+// QString::split("#") of the name, empty parts kept
+std::vector<std::string> splitAtHash(const std::string &name) {
+  std::vector<std::string> parts(1);
+  for (char c : name)
+    if (c == '#')
+      parts.emplace_back();
+    else
+      parts.back() += c;
+  return parts;
+}
+
+}  // namespace
+
 static char swapByte(unsigned char src) {
   unsigned char out = 0;
   for (int i = 0; i < 8; ++i) {
@@ -54,14 +84,11 @@ static char swapByte(unsigned char src) {
 }
 
 TPSDReader::TPSDReader(const TFilePath &path)
-    : m_shrinkX(1), m_shrinkY(1), m_region(TRect()) {
-  m_layerId    = 0;
-  QString name = path.getName().c_str();
-  name.append(path.getDottedType().c_str());
-  int sepPos = name.indexOf("#");
-  int dotPos = name.indexOf(".", sepPos);
-  name.remove(sepPos, dotPos - sepPos);
-  m_path = path.getParentDir() + TFilePath(name.toStdString());
+    // (zeroed: the destructor frees the layer table, set only if the file
+    // has layers)
+    : m_headerInfo(), m_shrinkX(1), m_shrinkY(1), m_region(TRect()) {
+  m_layerId = 0;
+  m_path    = path.getParentDir() + TFilePath(psdFileName(path));
   // m_path = path;
   TThread::MutexLocker sl(&m_mutex);
   openFile();
@@ -72,23 +99,18 @@ TPSDReader::TPSDReader(const TFilePath &path)
   fclose(m_file);
 }
 TPSDReader::~TPSDReader() {
-  /*for(int i=0; i<m_headerInfo.layersCount;i++)
-free(m_headerInfo.linfo + i);*/
-
-  // NO - L'istruzione sopra e' SBAGLIATA, si tratta di uno pseudo-array
-  // allocato in blocco
-  // con una SINGOLA malloc() - quindi deve dovrebbe essere deallocato con una
-  // SINGOLA free().
-
-  // Se fino ad ora funzionava e' perche' questa funzione NON VENIVA MAI
-  // CHIAMATA -
-  // LEAKAVA TUTTO.
-
-  // Non solo, ma il CONTENUTO delle singole strutture - tra cui altri array -
-  // non viene
-  // deallocato. Non ho idea se sia garantito che venga deallocato prima di
-  // arrivare qui,
-  // ma NON E' AFFATTO SICURO.
+  // The layer table is one block (mycalloc in doLayersInfo); what
+  // readLayerInfo allocated for each layer goes first. It all leaked before
+  // (known issue 81). layerNameSource points to readKey's static buffer.
+  if (!m_headerInfo.linfo) return;
+  for (int i = 0; i < m_headerInfo.layersCount; i++) {
+    TPSDLayerInfo *li = m_headerInfo.linfo + i;
+    free(li->chan);
+    if (li->chindex) free(li->chindex - 2);  // see readLayerInfo
+    free(li->nameno);
+    free(li->name);
+  }
+  free(m_headerInfo.linfo);
 }
 int TPSDReader::openFile() {
   m_file = fopen(m_path, "rb");
@@ -1146,13 +1168,8 @@ void readLayer16(FILE *f, struct dictentry *parent, TPSDLayerInfo *li) {
 
 // TPSD PARSER
 TPSDParser::TPSDParser(const TFilePath &path) {
-  m_path       = path;
-  QString name = path.getName().c_str();
-  name.append(path.getDottedType().c_str());
-  int sepPos = name.indexOf("#");
-  int dotPos = name.indexOf(".", sepPos);
-  name.remove(sepPos, dotPos - sepPos);
-  TFilePath psdpath = m_path.getParentDir() + TFilePath(name.toStdString());
+  m_path            = path;
+  TFilePath psdpath = m_path.getParentDir() + TFilePath(psdFileName(path));
   m_psdreader       = new TPSDReader(psdpath);
   doLevels();
 }
@@ -1160,12 +1177,12 @@ TPSDParser::TPSDParser(const TFilePath &path) {
 TPSDParser::~TPSDParser() { delete m_psdreader; }
 
 void TPSDParser::doLevels() {
-  QString path     = m_path.getName().c_str();
-  QStringList list = path.split("#");
+  std::vector<std::string> list = splitAtHash(m_path.getName());
   m_levels.clear();
   if (list.size() > 1) {
     TPSDHeaderInfo psdheader = m_psdreader->getPSDHeaderInfo();
-    if (list.contains("frames") && list.at(0) != "frames") {
+    if (std::find(list.begin(), list.end(), "frames") != list.end() &&
+        list.at(0) != "frames") {
       int firstLayerId = 0;
       Level level;
       for (int i = 0; i < psdheader.layersCount; i++) {
@@ -1329,7 +1346,7 @@ std::string TPSDParser::getLevelNameWithCounter(int levelId) {
   }
   if (count > 0) {
     levelName.append(LEVEL_NAME_INDEX_SEP);
-    std::string c = QString::number(count).toStdString();
+    std::string c = std::to_string(count);
     levelName.append(c);
   }
   return levelName;

@@ -874,6 +874,9 @@ void SgiReader::open(FILE *file) {
 //-------------------------------------------------------------------
 
 SgiReader::~SgiReader() {
+  // the file's settings open() made, as the tif reader frees its own (they
+  // leaked, known issue 81)
+  delete m_info.m_properties;
   if (!m_header) return;
 
   // Use iclose for proper cleanup

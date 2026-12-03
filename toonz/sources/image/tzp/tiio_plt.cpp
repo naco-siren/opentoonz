@@ -3,7 +3,11 @@
 #include "tiio_plt.h"
 // tproperty.h and tcontenthistory.h no longer bring it
 // (doc/nexttoonz_core_noqt.md, 8d-0)
-#include <QString>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "tconvert.h"
 // #include "tiio.h"
 #include "trastercm.h"
 #include "toonztags.h"
@@ -111,16 +115,49 @@ void PltReader::getTzpPaletteColorNames(
 
 //--------------------------------------------------------------------------------------
 namespace {
+// QChar::isDigit() of a UTF-16 code unit: a decimal digit (Nd) of the Basic
+// Multilingual Plane, the first of ten in each of these ranges (Unicode
+// 13, Qt 5.15's); a surrogate is not one.
+bool isDigitUnit(unsigned int unit) {
+  static const unsigned int firsts[] = {
+      0x0030, 0x0660, 0x06f0, 0x07c0, 0x0966, 0x09e6, 0x0a66, 0x0ae6,
+      0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0de6, 0x0e50, 0x0ed0,
+      0x0f20, 0x1040, 0x1090, 0x17e0, 0x1810, 0x1946, 0x19d0, 0x1a80,
+      0x1a90, 0x1b50, 0x1bb0, 0x1c40, 0x1c50, 0xa620, 0xa8d0, 0xa900,
+      0xa9d0, 0xa9f0, 0xaa50, 0xabf0, 0xff10};
+  for (unsigned int first : firsts)
+    if (unit >= first && unit < first + 10) return true;
+  return false;
+}
+
+// "Ink_" or "Paint_" and decimal digits, as QString judged it: the name is
+// UTF-8, looked at in UTF-16 code units.
 bool isDefaultName(const std::string &_name) {
-  int i;
-  QString name = QString::fromStdString(_name);
-  if (name.startsWith("Ink_")) {
-    for (i = 4; i < name.size(); i++)
-      if (!name.at(i).isDigit()) return false;
+  std::wstring wide = ::to_wstring(_name);
+  std::vector<unsigned int> name;
+  for (wchar_t c : wide) {
+    unsigned long code = (unsigned long)c;
+    if (sizeof(wchar_t) == 4 && code >= 0x10000) {
+      name.push_back(0xd800);  // a surrogate pair: not digits
+      name.push_back(0xdc00);
+    } else
+      name.push_back((unsigned int)code);
+  }
+  auto startsWith = [&](const char *prefix) {
+    size_t n = strlen(prefix);
+    if (name.size() < n) return false;
+    for (size_t i = 0; i < n; ++i)
+      if (name[i] != (unsigned char)prefix[i]) return false;
     return true;
-  } else if (name.startsWith("Paint_")) {
+  };
+  size_t i;
+  if (startsWith("Ink_")) {
+    for (i = 4; i < name.size(); i++)
+      if (!isDigitUnit(name[i])) return false;
+    return true;
+  } else if (startsWith("Paint_")) {
     for (i = 6; i < name.size(); i++)
-      if (!name.at(i).isDigit()) return false;
+      if (!isDigitUnit(name[i])) return false;
     return true;
   } else
     return false;

@@ -9,6 +9,7 @@
 
 #include <QDir>
 #include <QString>
+#include <QTextStream>
 #include <QStringList>
 
 #include <cmath>
@@ -279,6 +280,62 @@ TEST(TStringQtDifferential, NumberAsQtWroteIt) {
     double nice = double(int64_t(rng() % 2000001) - 1000000) /
                   std::pow(10.0, double(rng() % 12));
     ASSERT_EQ(toStringAsQString(nice), qtNumber(nice)) << nice;
+  }
+}
+
+namespace {
+// what the svg writer's QTextStream wrote before step 14c
+std::string qtFixed(double v, int precision) {
+  QString text;
+  QTextStream out(&text);
+  out.setRealNumberPrecision(precision);
+  out.setRealNumberNotation(QTextStream::FixedNotation);
+  out << v;
+  out.flush();
+  return text.toStdString();
+}
+}  // namespace
+
+TEST(TStringQtDifferential, FixedAsQTextStreamWroteIt) {
+  // measured on Qt 5.15.19: -0.0 gives "0.0", -0.04 "-0.0"
+  EXPECT_EQ(toFixedAsQTextStream(-0.0, 1), "0.0");
+  EXPECT_EQ(toFixedAsQTextStream(-0.04, 1), "-0.0");
+  // an exact tie goes away from zero (printf: to even)
+  EXPECT_EQ(qtFixed(0.25, 1), "0.3");
+  EXPECT_EQ(toFixedAsQTextStream(0.25, 1), "0.3");
+  EXPECT_EQ(toFixedAsQTextStream(-1.25, 1), "-1.3");
+  EXPECT_EQ(toFixedAsQTextStream(0.75, 1), "0.8");
+  for (int precision : {1, 0, 2, 3, 6}) {
+    SCOPED_TRACE(precision);
+    for (double d : interestingDoubles())
+      ASSERT_EQ(toFixedAsQTextStream(d, precision), qtFixed(d, precision))
+          << d;
+    for (double d : {-0.0, -0.04, -0.05, -0.06, 0.05, 0.15, 0.35, 2.5, -2.5,
+                     1e15 + 0.25, 1e20, -1e20, 1e60, 1e61, 1e300, 5e-324})
+      ASSERT_EQ(toFixedAsQTextStream(d, precision), qtFixed(d, precision))
+          << d;
+    std::mt19937_64 rng(14 + precision);
+    for (int i = 0; i < 50000; ++i) {
+      // the svg writer's numbers: coordinates of drawings, quarters,
+      // opacities
+      double nice = double(int64_t(rng() % 2000001) - 1000000) /
+                    std::pow(10.0, double(rng() % 8));
+      ASSERT_EQ(toFixedAsQTextStream(nice, precision), qtFixed(nice, precision))
+          << nice;
+      double quarter = double(int64_t(rng() % 400001) - 200000) / 4;
+      ASSERT_EQ(toFixedAsQTextStream(quarter, precision),
+                qtFixed(quarter, precision))
+          << quarter;
+      double unit = double(rng() % 256) / 255.0;
+      ASSERT_EQ(toFixedAsQTextStream(unit, precision), qtFixed(unit, precision))
+          << unit;
+      uint64_t bits = rng();
+      double any;
+      std::memcpy(&any, &bits, 8);
+      if (std::fabs(any) < 1e15)
+        ASSERT_EQ(toFixedAsQTextStream(any, precision), qtFixed(any, precision))
+            << std::hex << bits;
+    }
   }
 }
 

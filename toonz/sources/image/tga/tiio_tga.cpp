@@ -209,7 +209,12 @@ public:
 
 //------------------------------------------------------------
 
-TgaReader::~TgaReader() { delete m_palette; }
+TgaReader::~TgaReader() {
+  delete m_palette;
+  // the file's settings open() made, as the tif reader frees its own (they
+  // leaked, known issue 81)
+  delete m_info.m_properties;
+}
 
 //------------------------------------------------------------
 

@@ -6,7 +6,7 @@
 #include "tlevel_io.h"
 // tproperty.h and tcontenthistory.h no longer bring it
 // (doc/nexttoonz_core_noqt.md, 8d-0)
-#include <QString>
+#include <string>
 #include <set>
 
 
@@ -176,7 +176,7 @@ private:
   TzlOffsetMap m_frameOffsTable;
   TzlOffsetMap m_iconOffsTable;
   int m_version;
-  QString m_creator;
+  std::wstring m_creator;
   bool m_readPalette;
 
 public:

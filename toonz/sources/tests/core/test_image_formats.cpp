@@ -452,6 +452,32 @@ TEST_F(ImageFormats, OneBitTifIsWrittenTheSame) {
   }
 }
 
+// A tlv's creator: 40 bytes after the version, made by QString::toLatin1()
+// until step 14c and the same since (one byte per UTF-16 code unit, '?' for
+// one that is not Latin-1), read back as UTF-8 (the lone 0xe9 is not, and
+// becomes U+FFFD, as QString::fromUtf8 made it).
+TEST_F(ImageFormats, TheTlvCreatorIsStoredAsBefore) {
+  const TFilePath fp = scratch("tlv_creator") + "creator.tlv";
+  {
+    TRasterCM32P ras(8, 6);
+    ras->fill(TPixelCM32(1, 2, 128));
+    TLevelWriterP lw(fp);
+    lw->setCreatorW(L"caf\u00e9 \u65e5\u672c \U0001F600");
+    TPaletteP palette = new TPalette();
+    lw->setPalette(palette.getPointer());
+    lw->getFrameWriter(TFrameId(1))->save(TToonzImageP(ras, ras->getBounds()));
+  }
+  const std::string bytes = readFile(fp);
+  ASSERT_GE(bytes.size(), 48u);
+  EXPECT_EQ(bytes.substr(0, 8), "TLV14B1a");  // (no frame letters)
+  EXPECT_EQ(bytes.substr(8, 10), "caf\xe9 ?? ??");
+  EXPECT_EQ(bytes.substr(18, 30), std::string(30, '\0'));
+  TLevelReaderP lr(fp);
+  TLevelP level = lr->loadInfo();
+  ASSERT_TRUE(level);
+  EXPECT_EQ(lr->getCreatorW(), L"caf\ufffd ?? ??");
+}
+
 //-----------------------------------------------------------------------------
 // psd: the merged picture, the layers as frames, a layer by its name
 

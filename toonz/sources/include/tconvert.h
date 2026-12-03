@@ -57,10 +57,15 @@ DVAPI bool equalsIgnoringCaseAsQString(const std::wstring &a,
 
 // Numbers and wildcards as Qt 5.15 wrote and read them (step 8a):
 //   toStringAsQString(v)          QString::number(v, 'g', 17), in UTF-8
+//   toFixedAsQTextStream(v, n)    see below
 //   toDoubleAsQString(s, ok)      QString::fromStdString(s).toDouble(ok)
 //   toIntAsQString(s, ok)         QString::fromStdString(s).toInt(ok)
 //   matchesWildcardsAsQDir(f, n)  QDir::match(f, n)
 DVAPI std::string toStringAsQString(double v);
+//   toFixedAsQTextStream(v, n)   what a QTextStream with FixedNotation and
+//                                realNumberPrecision n writes for v (step
+//                                14c: the svg writer's coordinates)
+DVAPI std::string toFixedAsQTextStream(double v, int precision);
 DVAPI double toDoubleAsQString(const std::string &s, bool *ok = nullptr);
 DVAPI int toIntAsQString(const std::string &s, bool *ok = nullptr);
 DVAPI bool matchesWildcardsAsQDir(const std::vector<std::wstring> &filters,

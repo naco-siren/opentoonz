@@ -6,7 +6,6 @@
 #include <tiio.h>
 
 #include <tmetaimage.h>
-#include <toonz/txshsimplelevel.h>
 
 #include "tiio_tzm.h"
 
@@ -70,7 +69,7 @@ namespace {
 
     ~TLevelWriterTzm() {
       try {
-        m_data["creator"].setString( creator().toStdString() );
+        m_data["creator"].setString( ::to_string(m_creatorW) );
         m_data.toStream(*m_stream, true);
         delete m_stream;
       } catch (const std::exception &e) {
@@ -149,7 +148,7 @@ namespace {
     }
 
     std::wstring getCreatorW() override
-      { return QString::fromStdString( m_data["creator"].getString() ).toStdWString(); }
+      { return ::to_wstring( m_data["creator"].getString() ); }
 
     TImageP loadFrame(const TFrameId &frameId) {
       const TVariantMap &map = m_data["frames"].getMap();

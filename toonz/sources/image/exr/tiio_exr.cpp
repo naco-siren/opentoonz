@@ -8,8 +8,8 @@
 #include "tiio_exr.h"
 #include "tpixel.h"
 
-#include <QMap>
-#include <QString>
+#include <map>
+#include <string>
 
 namespace {
 inline unsigned char ftouc(float f, float gamma = 2.2f) {
@@ -44,12 +44,31 @@ inline float toLinear(float f, float gamma = 2.2f) {
   return std::pow(f, gamma);
 }
 
-const QMap<int, std::wstring> ExrCompTypeStr = {
-    {TINYEXR_COMPRESSIONTYPE_NONE, L"None"},
-    {TINYEXR_COMPRESSIONTYPE_RLE, L"RLE"},
-    {TINYEXR_COMPRESSIONTYPE_ZIPS, L"ZIPS"},
-    {TINYEXR_COMPRESSIONTYPE_ZIP, L"ZIP"},
-    {TINYEXR_COMPRESSIONTYPE_PIZ, L"PIZ"}};
+// The compression types the settings offer, by tinyexr's code: value()
+// and key() as QMap's (a code or a name it does not have gives an empty
+// name and 0, TINYEXR_COMPRESSIONTYPE_NONE).
+const struct {
+  std::map<int, std::wstring> names = {
+      {TINYEXR_COMPRESSIONTYPE_NONE, L"None"},
+      {TINYEXR_COMPRESSIONTYPE_RLE, L"RLE"},
+      {TINYEXR_COMPRESSIONTYPE_ZIPS, L"ZIPS"},
+      {TINYEXR_COMPRESSIONTYPE_ZIP, L"ZIP"},
+      {TINYEXR_COMPRESSIONTYPE_PIZ, L"PIZ"}};
+  std::wstring value(int type) const {
+    auto it = names.find(type);
+    return it == names.end() ? std::wstring() : it->second;
+  }
+  int key(const std::wstring &name) const {
+    for (const auto &n : names)
+      if (n.second == name) return n.first;
+    return 0;
+  }
+} ExrCompTypeStr;
+
+// "..._HF": a half-float choice of "Bits Per Pixel"
+bool endsWithHF(const std::wstring &value) {
+  return value.size() >= 3 && value.compare(value.size() - 3, 3, L"_HF") == 0;
+}
 
 const std::wstring EXR_STORAGETYPE_SCANLINE = L"Store Image as Scanlines";
 const std::wstring EXR_STORAGETYPE_TILE     = L"Store Image as Tiles";
@@ -95,6 +114,9 @@ ExrReader::ExrReader()
 ExrReader::~ExrReader() {
   if (m_rgbaBuf) free(m_rgbaBuf);
   if (m_exr_header) FreeEXRHeader(m_exr_header);
+  // FreeEXRHeader frees what the header holds, not the header open() new'd
+  // (it leaked, known issue 81; the same where it is dropped below)
+  delete m_exr_header;
 }
 
 void ExrReader::open(FILE* file) {
@@ -104,6 +126,7 @@ void ExrReader::open(FILE* file) {
   {
     int ret = LoadEXRHeaderFromFileHandle(*m_exr_header, file, &err);
     if (ret != 0) {
+      delete m_exr_header;
       m_exr_header = nullptr;
       throw(std::string(err));
     }
@@ -145,11 +168,13 @@ void ExrReader::loadImage() {
     int ret =
         LoadEXRImageBufFromFileHandle(&m_rgbaBuf, *m_exr_header, m_fp, &err);
     if (ret != 0) {
+      delete m_exr_header;
       m_exr_header = nullptr;
       throw(std::string(err));
     }
   }
   // header memory is freed after loading image
+  delete m_exr_header;
   m_exr_header = nullptr;
 }
 
@@ -447,7 +472,7 @@ void ExrWriter::open(FILE* file, const TImageInfo& info) {
   }
 
   int requested_pixel_type =
-      (QString::fromStdWString(bitsPerPixel->getValue()).endsWith("_HF"))
+      (endsWithHF(bitsPerPixel->getValue()))
           ? TINYEXR_PIXELTYPE_HALF
           : TINYEXR_PIXELTYPE_FLOAT;
 

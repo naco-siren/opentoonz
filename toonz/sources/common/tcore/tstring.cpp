@@ -408,6 +408,36 @@ std::string toStringAsQString(double v) {
   return formatSignificant17(v < 0, head, exp10);
 }
 
+std::string toFixedAsQTextStream(double v, int precision) {
+  // QTextStream << v with FixedNotation: printf's %.<precision>f, but an
+  // exact tie is rounded away from zero (double-conversion; printf rounds it
+  // to even), and the non-finite values are "inf", "-inf" and "nan"
+  if (std::isnan(v)) return "nan";
+  if (std::isinf(v)) return v > 0 ? "inf" : "-inf";
+  if (precision < 0) precision = 6;
+  // the exact decimal expansion: a double has at most 1074 digits after the
+  // point and 309 before it
+  std::vector<char> exact(1500);
+  std::snprintf(exact.data(), exact.size(), "%.1080f", std::fabs(v));
+  std::string e(exact.data());
+  size_t dot          = e.find('.');
+  std::string digits  = e.substr(0, dot) + e.substr(dot + 1, precision);
+  const char next     = e[dot + 1 + precision];
+  if (next >= '5') {  // a tie or above it: away from zero either way
+    int k = (int)digits.size() - 1;
+    while (k >= 0 && digits[k] == '9') digits[k--] = '0';
+    if (k >= 0)
+      ++digits[k];
+    else
+      digits = "1" + digits;
+  }
+  std::string out = v < 0 ? "-" : "";  // not for -0.0
+  size_t intDigits = digits.size() - precision;
+  out += digits.substr(0, intDigits);
+  if (precision > 0) out += "." + digits.substr(intDigits);
+  return out;
+}
+
 double toDoubleAsQString(const std::string &s, bool *ok) {
   // QString::fromStdString(s).toDouble(ok): spaces at both ends ignored;
   // "nan" and an optionally signed "inf" in any case; otherwise a decimal

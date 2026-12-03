@@ -17,9 +17,11 @@
 #include "tropcm.h"
 #include "tenv.h"
 #include "tconvert.h"
+
+#include <algorithm>
+#include <cstring>
 #include "trasterimage.h"
 
-#include <QByteArray>
 
 #if !defined(TNZ_LITTLE_ENDIAN)
 TNZ_LITTLE_ENDIAN undefined !!
@@ -105,21 +107,43 @@ namespace {
 
 bool erasedFrame;  // True if at least one frame has been removed.
 
-bool writeVersionAndCreator(FILE *chan, const char *version, QString creator) {
+// The creator as QString::toLatin1() made it of the creator's UTF-16 code
+// units, which the file stores: one byte per unit, '?' for a unit that is
+// not Latin-1 (so two for a character outside the BMP).
+std::string latin1Units(const std::wstring &creator) {
+  std::string units;
+  for (wchar_t c : creator) {
+    unsigned long code = (unsigned long)c;
+    if (sizeof(wchar_t) == 4 && code >= 0x10000 && code <= 0x10ffff)
+      units += "??";  // a surrogate pair
+    else
+      units += code <= 0xff ? char(code) : '?';
+  }
+  return units;
+}
+
+bool writeVersionAndCreator(FILE *chan, const char *version,
+                            const std::wstring &creatorW) {
   if (!chan) return false;
   tfwrite(version, strlen(version), chan);
 
   // creator : CREATOR_LENGTH character
   char s[CREATOR_LENGTH];
-  if (creator.length() == 0) creator = "UNKNOWN";
+  std::string creator = latin1Units(creatorW);
+  if (creator.empty()) creator = "UNKNOWN";
   memset(s, 0, sizeof s);
-  if (creator.length() > CREATOR_LENGTH - 1)
-    memcpy(s, creator.toLatin1(), CREATOR_LENGTH - 1);
-  else
-    memcpy(s, creator.toLatin1(), creator.length());
+  memcpy(s, creator.data(),
+         std::min<size_t>(creator.size(), CREATOR_LENGTH - 1));
   tfwrite(s, CREATOR_LENGTH, chan);
 
   return true;
+}
+
+// A frame's letter as stored in the offset tables, UTF-8, decoded up to
+// the first NUL as QString::fromUtf8(QByteArray) did (a version 14 file
+// stores a NUL for no letter).
+std::wstring storedLetter(const std::string &suffix) {
+  return ::to_wstring(suffix.substr(0, strnlen(suffix.data(), suffix.size())));
 }
 
 bool readVersion(FILE *chan, int &version) {
@@ -146,7 +170,7 @@ bool readVersion(FILE *chan, int &version) {
 
 bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
                           TzlOffsetMap &iconOffsTable, TDimension &res,
-                          int &version, QString &creator, TINT32 *_frameCount,
+                          int &version, std::wstring &creator, TINT32 *_frameCount,
                           TINT32 *_offsetTablePos, TINT32 *_iconOffsetTablePos,
                           TLevelP level) {
   TINT32 hdrSize;
@@ -166,7 +190,7 @@ bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
     char buffer[CREATOR_LENGTH + 1];
     memset(buffer, 0, sizeof buffer);
     fread(&buffer, sizeof(char), CREATOR_LENGTH, chan);
-    creator = buffer;
+    creator = ::to_wstring(std::string(buffer));  // as QString(buffer) did
   }
 
   fread(&hdrSize, sizeof(TINT32), 1, chan);
@@ -201,17 +225,17 @@ bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
     TFrameId oldFid(TFrameId::EMPTY_FRAME);
     for (int i = 0; i < (int)frameCount; i++) {
       TINT32 number, offs, length;
-      QByteArray suffix;
+      std::string suffix;
       fread(&number, sizeof(TINT32), 1, chan);
       if (version >= 15) {
         TINT32 suffixLength;
         fread(&suffixLength, sizeof(TINT32), 1, chan);
         suffix.resize(suffixLength);
-        fread(suffix.data(), sizeof(char), suffixLength, chan);
+        fread(&suffix[0], sizeof(char), suffixLength, chan);
       } else {
         char letter;
         fread(&letter, sizeof(char), 1, chan);
-        suffix = QByteArray(&letter, 1);
+        suffix = std::string(&letter, 1);
       }
       fread(&offs, sizeof(TINT32), 1, chan);
       if (version >= 12) fread(&length, sizeof(TINT32), 1, chan);
@@ -224,7 +248,7 @@ bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
       //		std::cout << "#" << i << std::hex << " n 0x" << number
       //<< " l 0x" << letter << " o 0x" << offs << std::dec << std::endl;
 
-      TFrameId fid(number, QString::fromUtf8(suffix));
+      TFrameId fid(number, storedLetter(suffix));
       // assert(i==0 || oldFid<fid);
 
       if (version >= 12) {
@@ -250,17 +274,17 @@ bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
 
       for (int i = 0; i < (int)frameCount; i++) {
         TINT32 number, thumbnailOffs, thumbnailLength;
-        QByteArray suffix;
+        std::string suffix;
         fread(&number, sizeof(TINT32), 1, chan);
         if (version >= 15) {
           TINT32 suffixLength;
           fread(&suffixLength, sizeof(TINT32), 1, chan);
           suffix.resize(suffixLength);
-          fread(suffix.data(), sizeof(char), suffixLength, chan);
+          fread(&suffix[0], sizeof(char), suffixLength, chan);
         } else {
           char letter;
           fread(&letter, sizeof(char), 1, chan);
-          suffix = QByteArray(&letter, 1);
+          suffix = std::string(&letter, 1);
         }
         fread(&thumbnailOffs, sizeof(TINT32), 1, chan);
         fread(&thumbnailLength, sizeof(TINT32), 1, chan);
@@ -270,7 +294,7 @@ bool readHeaderAndOffsets(FILE *chan, TzlOffsetMap &frameOffsTable,
         thumbnailOffs   = swapTINT32(thumbnailOffs);
         thumbnailLength = swapTINT32(thumbnailLength);
 #endif
-        TFrameId fid(number, QString::fromUtf8(suffix));
+        TFrameId fid(number, storedLetter(suffix));
         iconOffsTable[fid] = TzlChunk(thumbnailOffs, thumbnailLength);
       }
     }
@@ -541,14 +565,13 @@ TLevelWriterTzl::TLevelWriterTzl(const TFilePath &path, TPropertyGroup *info)
       throw TSystemException(path, "can't fopen.");
     }
     /*--- TLVファイルのヘッダが正しく読めなかった場合 ---*/
-    // The creator is kept as a std::wstring (tlevel_io.h, 8d-0 of
-    // doc/nexttoonz_core_noqt.md); it is read through a QString as before.
-    QString readCreator = creator();
+    // (the creator is kept as a std::wstring, tlevel_io.h)
+    std::wstring readCreator = m_creatorW;
     const bool headerRead = readHeaderAndOffsets(
         m_chan, m_frameOffsTable, m_iconOffsTable, m_res, m_version,
         readCreator, &m_frameCount, &m_offsetTablePos, &m_iconOffsetTablePos,
         0);
-    setCreator(readCreator);
+    setCreatorW(readCreator);
     if (!headerRead) {
       throw TSystemException(path, "can't readHeaderAndOffsets.");
     } else {
@@ -573,7 +596,7 @@ TLevelWriterTzl::TLevelWriterTzl(const TFilePath &path, TPropertyGroup *info)
     }
     m_chan = fopen(path, "wb");
     if (!m_chan) return;
-    if (!writeVersionAndCreator(m_chan, m_magic, creator())) return;
+    if (!writeVersionAndCreator(m_chan, m_magic, m_creatorW)) return;
   }
 }
 
@@ -600,16 +623,16 @@ TLevelWriterTzl::~TLevelWriterTzl() {
   for (; it != m_frameOffsTable.end(); ++it) {
     TFrameId fid      = it->first;
     TINT32 num        = fid.getNumber();
-    QByteArray suffix = fid.getLetter().toUtf8();
+    std::string suffix = ::to_string(fid.getLetterW());
     TINT32 offs       = it->second.m_offs;
     TINT32 length     = it->second.m_length;
     tfwrite(&num, 1, m_chan);
     if (m_version >= 15) {  // write the suffix length before data
       TINT32 suffixLength = suffix.size();
       tfwrite(&suffixLength, 1, m_chan);
-      tfwrite(suffix.constData(), suffixLength, m_chan);
+      tfwrite(suffix.c_str(), suffixLength, m_chan);
     } else  // write only the first byte
-      tfwrite(suffix.constData(), 1, m_chan);
+      tfwrite(suffix.c_str(), 1, m_chan);
     tfwrite(&offs, 1, m_chan);
     tfwrite(&length, 1, m_chan);
   }
@@ -623,16 +646,16 @@ TLevelWriterTzl::~TLevelWriterTzl() {
   for (; iconIt != m_iconOffsTable.end(); ++iconIt) {
     TFrameId fid           = iconIt->first;
     TINT32 num             = fid.getNumber();
-    QByteArray suffix      = fid.getLetter().toUtf8();
+    std::string suffix     = ::to_string(fid.getLetterW());
     TINT32 thumbnailOffs   = iconIt->second.m_offs;
     TINT32 thumbnailLength = iconIt->second.m_length;
     tfwrite(&num, 1, m_chan);
     if (m_version >= 15) {  // write the suffix length before data
       TINT32 suffixLength = suffix.size();
       tfwrite(&suffixLength, 1, m_chan);
-      tfwrite(suffix.constData(), suffixLength, m_chan);
+      tfwrite(suffix.c_str(), suffixLength, m_chan);
     } else  // write only the first byte
-      tfwrite(suffix.constData(), 1, m_chan);
+      tfwrite(suffix.c_str(), 1, m_chan);
     tfwrite(&thumbnailOffs, 1, m_chan);
     tfwrite(&thumbnailLength, 1, m_chan);
   }
@@ -661,7 +684,7 @@ TLevelWriterTzl::~TLevelWriterTzl() {
     TFilePath historyFp = m_path.withNoFrame().withType("hst");
     FILE *historyChan   = fopen(historyFp, "w");
     if (historyChan) {
-      std::string historyData = m_contentHistory->serialize().toStdString();
+      std::string historyData = ::to_string(m_contentHistory->serializeW());
       fwrite(&historyData[0], 1, historyData.length(), historyChan);
       fclose(historyChan);
     }
@@ -810,7 +833,7 @@ bool TLevelWriterTzl::convertToLatestVersion() {
     return false;
   m_chan = fopen(m_path, "rb+");
   if (!m_chan) return false;
-  if (!writeVersionAndCreator(m_chan, m_magic, creator())) return false;
+  if (!writeVersionAndCreator(m_chan, m_magic, m_creatorW)) return false;
   m_creatorWritten = true;
   m_version        = currentVersion();
   TLevelReaderP lr(tempPath);
@@ -838,16 +861,16 @@ bool TLevelWriterTzl::convertToLatestVersion() {
   for (; it2 != m_frameOffsTable.end(); ++it2) {
     TFrameId fid      = it2->first;
     TINT32 num        = fid.getNumber();
-    QByteArray suffix = fid.getLetter().toUtf8();
+    std::string suffix = ::to_string(fid.getLetterW());
     TINT32 offs       = it2->second.m_offs;
     TINT32 length     = it2->second.m_length;
     tfwrite(&num, 1, m_chan);
     if (m_version >= 15) {  // write the suffix length before data
       TINT32 suffixLength = suffix.size();
       tfwrite(&suffixLength, 1, m_chan);
-      tfwrite(suffix.constData(), suffixLength, m_chan);
+      tfwrite(suffix.c_str(), suffixLength, m_chan);
     } else  // write only the first byte
-      tfwrite(suffix.constData(), 1, m_chan);
+      tfwrite(suffix.c_str(), 1, m_chan);
     tfwrite(&offs, 1, m_chan);
     tfwrite(&length, 1, m_chan);
   }
@@ -859,16 +882,16 @@ bool TLevelWriterTzl::convertToLatestVersion() {
   for (; iconIt != m_iconOffsTable.end(); ++iconIt) {
     TFrameId fid           = iconIt->first;
     TINT32 num             = fid.getNumber();
-    QByteArray suffix      = fid.getLetter().toUtf8();
+    std::string suffix     = ::to_string(fid.getLetterW());
     TINT32 thumbnailOffs   = iconIt->second.m_offs;
     TINT32 thumbnailLength = iconIt->second.m_length;
     tfwrite(&num, 1, m_chan);
     if (m_version >= 15) {  // write the suffix length before data
       TINT32 suffixLength = suffix.size();
       tfwrite(&suffixLength, 1, m_chan);
-      tfwrite(suffix.constData(), suffixLength, m_chan);
+      tfwrite(suffix.c_str(), suffixLength, m_chan);
     } else  // write only the first byte
-      tfwrite(suffix.constData(), 1, m_chan);
+      tfwrite(suffix.c_str(), 1, m_chan);
     tfwrite(&thumbnailOffs, 1, m_chan);
     tfwrite(&thumbnailLength, 1, m_chan);
   }
@@ -895,11 +918,11 @@ bool TLevelWriterTzl::convertToLatestVersion() {
 
   m_chan = fopen(m_path, "rb+");
   if (!m_chan) return false;
-  QString readCreator = creator();  // see the constructor
+  std::wstring readCreator = m_creatorW;  // see the constructor
   const bool headerRead = readHeaderAndOffsets(
       m_chan, m_frameOffsTable, m_iconOffsTable, m_res, m_version,
       readCreator, &m_frameCount, &m_offsetTablePos, &m_iconOffsetTablePos, 0);
-  setCreator(readCreator);
+  setCreatorW(readCreator);
   if (!headerRead) return false;
   m_freeChunks.clear();
   buildFreeChunksTable();
@@ -935,7 +958,7 @@ void TLevelWriterTzl::saveImage(const TImageP &img, const TFrameId &_fid,
 
   if (!m_creatorWritten) {
     fseek(m_chan, 0, SEEK_SET);
-    writeVersionAndCreator(m_chan, m_magic, creator());
+    writeVersionAndCreator(m_chan, m_magic, m_creatorW);
     m_creatorWritten = true;
   }
   if (!m_headerWritten) writeHeader(ti->getSize());
@@ -1513,7 +1536,7 @@ TLevelReaderTzl::TLevelReaderTzl(const TFilePath &path)
     fclose(historyChan);
 
     if (!m_contentHistory) m_contentHistory = new TContentHistory(true);
-    m_contentHistory->deserialize(QString::fromStdString(historyData));
+    m_contentHistory->deserializeW(::to_wstring(historyData));
   }
 
   // UCHAR *imgBuff = new UCHAR[imgBuffSize];
@@ -1551,7 +1574,7 @@ TImageReaderP TLevelReaderTzl::getFrameReader(TFrameId fid) {
 //-------------------------------------------------------------------
 std::wstring TLevelReaderTzl::getCreatorW() {
   if (m_version < 14) return std::wstring();
-  return m_creator.toStdWString();
+  return m_creator;
 }
 
 //-------------------------------------------------------------------
