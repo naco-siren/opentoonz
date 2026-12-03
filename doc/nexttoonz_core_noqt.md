@@ -277,7 +277,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 11.2（已完成，8.43 到 8.46 节） | tcleanupper 经引擎 API（Q11-G）：同上；顺带已知问题第 34 条（macOS 上的 `abort()`）和空指针 | | 清理结果与应用里的逐字节相同；macOS 上能跑完 `raster_png_basic` 的清理 |
 | 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
-| 13（已盘点，9.6 节；13a 到 13e 已完成，8.53 到 8.59 节） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
+| 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14 | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处 | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -2177,6 +2177,22 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - Linux 虚拟机：全部目标编译链接通过（Linux 上 toonzqt 编 `tsound_qt.cpp`）；708 条里只有一向失败的 `golden_fx_sweep_font_a`，声音 4 条在 ASan、UBSan 下通过；canvas_gl 35 条、无 Qt 278 条全过。
 - 没验证的：Windows（`tsound_nt.cpp` 的盲改、WinMM 经新接口注册）只有 CI 能编；应用里实际放声音要人工验收（8.6 节第 12 条）。
 
+### 8.60 第 13f 步：外部程序 fx 不再自己起进程；"核心不起进程"成了检查（2026-12-02）
+
+按第 10 节 2026-12-02 的 Q13f-A。
+- **查出的唯一一处**：无 Qt 构建的库里只有 tnzbase 引用 `system()`，是外部程序 fx（`TExternalProgramFx::doCompute`，`texternfx.cpp`）；Windows 上同一处用 `CreateProcess`，第 10h 步只在 iPad 上把它编掉。另一处 `system()` 在 `#ifdef CICCIO` 的死代码里，从不编译。不认识的 fx 类型名都会回退到这个 fx（`tfx.cpp`），所以任何场景都可能碰到它。
+- **注入**：`texternfx.h` 加 `TExternalProgramRunner`（可执行文件、替换好变量的参数）和唯一的切换点 `setExternalProgramRunner`，默认没有：程序不运行，输出文件不写，与以前的 iPad 相同。
+- **桌面实现**在 `ffmpegio`（`ffmpegio/externalprogram.cpp`，`installExternalProgramRunner()`）：macOS、Linux 经 shell 执行"可执行文件 + 参数"；Windows 是原来的 `ExpandEnvironmentStrings` 加 `CreateProcess`，原样搬过来（**盲改**，只改了一处：进程没起来时不再去等一个无效的句柄），里程碑时由 Windows 的 CI 验证。应用和 tcomposer 在调 `initFfmpegIo` 的同一处装它；tconverter、tcleanup 不渲染 fx，不装；引擎库不装。
+- **查出的两个老问题**（已知问题第 76 条，不修）：macOS、Linux 上参数从没传给过程序（命令行是可执行文件加一个没初始化的缓冲区，13f 起照 Windows 传参数）；而且这个 fx 从没把程序的输出写回过 tile（`TImageReader::load(path, TRasterP &)` 换掉的是本地的指针），所以任何平台上渲染结果都与程序跑没跑无关。13f 前后像素逐位相同。
+- **检查**（`ci-scripts/noqt/noqt_test.sh`）：无 Qt 构建的每个库（tnzcore 等、colorfx、image、sound），以及 iPad 模拟器的测试程序，未定义符号里不许有 `posix_spawn`、`posix_spawnp`、`fork`、`vfork`、`exec*`、`system`、`popen`。macOS 的 `nm` 带前导下划线，Linux 的带版本（`system@GLIBC_2.2.5`），都处理了。实测没有任何第三方静态库带进来这些符号（SuperLU、LZO、LZ4、Skia 都没有），白名单是空的。用一个调 `fork`、`system` 的小库在 macOS、Linux 上验证过检查能报出来。CI 的 macOS-noqt 作业跑这个脚本；Linux 的无 Qt 构建只在虚拟机里，同样的命令在那里手动跑过。
+- **测试**：`tests/core/test_externfx_noqt.cpp`（两种构建和 iPad）：不认识的 fx 名回退到它；没有执行器时程序不运行、tile 不变；装上一个记录用的执行器时它拿到可执行文件和替换好的参数（输出端口的临时文件带引号，`$$` 成 `$`）。`tests/toonzlib/test_externfx_runner.cpp`（macOS、Linux）：桌面执行器真的用 `/bin/cp` 把一个文件复制到测试指定的位置，没装时不复制；tile 两种情况都不变（第 76 条，照现状钉）。
+
+**结果**（`c8b011e34`）：
+- macOS：全量 ctest 743 条全过；tcomposer 的 A/B 634 帧里 633 帧与 12f 相同，唯一不同的是已知差异 KD-7；无 Qt 19 个库、281 条全过，新检查"没有库会起进程"通过；iPad 模拟器 192 条全过，它的测试程序也通过检查。
+- Linux 虚拟机：全部目标编译链接通过；712 条里只有一向失败的 `golden_fx_sweep_font_a`（`/bin/cp` 的桌面测试在内）；canvas_gl 35 条、无 Qt 281 条全过；同样的检查扫了无 Qt 构建的 8 个库，没有一个引用起进程的函数（13f 之前 `libtnzbase.so` 有 `system`）。
+- 没验证的：Windows 的执行器（`CreateProcess` 的盲改）只有 CI 能编，里程碑时手动触发。
+- 第 13 步整体到此做完：核心库（无 Qt 构建的全部）和 iPad 程序里没有起进程的代码，D10 第 2 条由 `noqt_test.sh` 在 CI 上检查。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -2810,6 +2826,13 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - **Q13e-C**：删 `TSoundInputDevice` 和两个实现里的录音部分；删前确认应用里的录音走的不是它。
 - **Q13e-D**：sound 库进无 Qt 构建和 iPad，wav、aiff 往返逐字节的单测。
 - 人工验收清单加一条：应用里播放声音列、拖动听音、flipbook 带声音播放。
+
+**决定（2026-12-02，所有者委托主会话拍板）：第 13f 步，Q13f-A 取 (a)，外部程序 fx 的执行改成注入。**
+- 切换点默认没有实现时，行为与 iPad 一致（不写输出），无 Qt 构建里加测试钉住（不认识的 fx 名回退到 `TExternalProgramFx`，不起进程、不崩）。
+- 桌面实现放 `ffmpegio`；应用和 tcomposer 装，与 `initFfmpegIo` 放在同一处；引擎库不装。
+- 装上后的桌面行为必须与今天逐位相同；参考工程里没有走外部程序 fx 的场景，所以加一条桌面测试（用 `/bin/cp` 这样的小程序，只在 macOS、Linux 跑）。
+- Windows 的 `CreateProcess` 那段是盲改，在做成的样子里标明，里程碑时手动触发 Windows 的构建验证。
+- 检查：`noqt_test.sh` 用 `nm -u` 查 `posix_spawn`、`fork`、`vfork`、`exec*`、`system`、`popen`，处理 Linux 符号的版本后缀；第三方静态库若带进来这些符号，不悄悄放宽，列成带理由的白名单并报告；iPad 模拟器的程序同样查。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
