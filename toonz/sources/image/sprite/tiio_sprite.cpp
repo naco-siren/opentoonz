@@ -4,14 +4,11 @@
 #include "tsystem.h"
 #include "tsound.h"
 
-#include <QProcess>
-#include <QDir>
+#include <QFile>
 #include <QtGui/QImage>
 #include <QStringList>
 #include <QPainter>
 #include <QTextStream>
-#include "toonz/preferences.h"
-#include "toonz/toonzfolders.h"
 
 #include "trasterimage.h"
 #include "timageinfo.h"

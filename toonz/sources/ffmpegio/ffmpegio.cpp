@@ -19,6 +19,15 @@
 #include "../image/ffmpeg/tiio_mp4.h"
 #include "../image/ffmpeg/tiio_webm.h"
 #include "../sound/ffmpeg/tsio_ffmpeg.h"
+#include "../image/sprite/tiio_sprite.h"
+
+void initSpriteSheetIo() {
+  // as initImageIo() did before step 14d, whatever its lightVersion
+  TLevelWriter::define("spritesheet", TLevelWriterSprite::create, true);
+  TFileType::declare("spritesheet", TFileType::RASTER_LEVEL);
+  Tiio::defineWriterProperties("spritesheet",
+                               new Tiio::SpriteWriterProperties());
+}
 
 void initFfmpegIo(int formats) {
   if (!ThirdParty::checkFFmpeg()) return;

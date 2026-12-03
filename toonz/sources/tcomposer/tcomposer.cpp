@@ -300,6 +300,9 @@ int main(int argc, char *argv[]) {
   // the movie and audio formats through ffmpeg, which the engine does not
   // register (step 13d of doc/nexttoonz_core_noqt.md)
   initFfmpegIo(FfmpegAll);
+  // the sprite sheet, which the engine's initImageIo() no longer registers
+  // (step 14d)
+  initSpriteSheetIo();
   // No runner for the external program fx: it starts no program (decision
   // Q13f-C, known issue 76); ffmpegio's installExternalProgramRunner() is
   // kept for the day the fx is mended.

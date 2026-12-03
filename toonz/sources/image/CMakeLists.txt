@@ -14,7 +14,6 @@ set(HEADERS
     svg/tiio_svg.h
     tzl/tiio_tzl.h
     ../include/tnzimage.h
-    sprite/tiio_sprite.h
     mesh/tiio_mesh.h
     exr/tinyexr_otmod.h
     exr/tiio_exr.h
@@ -40,7 +39,6 @@ set(SOURCES
     psd/tiio_psd_qt.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
-    sprite/tiio_sprite.cpp
     mesh/tiio_mesh.cpp
     exr/tiio_exr.cpp
     tzm/tiio_tzm.cpp
@@ -109,9 +107,11 @@ add_library(image SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)
     # The formats through ffmpeg are built by ffmpegio since step 13d of
-    # doc/nexttoonz_core_noqt.md; their strings stay in image's translations
-    # (image.ts), where they have always been.
+    # doc/nexttoonz_core_noqt.md, the sprite sheet since step 14d; their
+    # strings stay in image's translations (image.ts), where they have always
+    # been.
     add_translation(image ${HEADERS} ${SOURCES}
+        sprite/tiio_sprite.h sprite/tiio_sprite.cpp
         ffmpeg/tiio_gif.h ffmpeg/tiio_webm.h ffmpeg/tiio_apng.h
         ffmpeg/tiio_mp4.h ffmpeg/tiio_ffmpeg.h ffmpeg/tiio_ff_mov.h
         ffmpeg/tiio_gif.cpp ffmpeg/tiio_webm.cpp ffmpeg/tiio_apng.cpp

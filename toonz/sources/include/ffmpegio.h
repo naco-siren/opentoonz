@@ -31,6 +31,13 @@
 enum FfmpegFormats { FfmpegMovies = 1, FfmpegAudio = 2, FfmpegAll = 3 };
 DVAPI void initFfmpegIo(int formats = FfmpegAll);
 
+//! Registers the sprite sheet writer ("spritesheet": the frames of a level
+//! side by side in a png, and a text file), which draws with QImage and
+//! QPainter (step 14d of doc/nexttoonz_core_noqt.md, decision Q14-B). The
+//! core's initImageIo() registered it before; every desktop host that calls
+//! initImageIo() calls this after it. The iPad has none (known issue 86).
+DVAPI void initSpriteSheetIo();
+
 //! Installs the desktop's runner of TExternalProgramFx's program, a process
 //! (texternfx.h, step 13f of doc/nexttoonz_core_noqt.md): the core starts no
 //! processes of its own. Nothing calls it for now (decision Q13f-C of

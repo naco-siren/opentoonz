@@ -127,6 +127,9 @@ int main(int argc, char *argv[]) {
   // (step 13d of doc/nexttoonz_core_noqt.md); not the audio ones, which
   // tconverter never had
   initFfmpegIo(FfmpegMovies);
+  // the sprite sheet, which the engine's initImageIo() no longer registers
+  // (step 14d)
+  initSpriteSheetIo();
 
   std::string msg;
 

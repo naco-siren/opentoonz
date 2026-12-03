@@ -2269,6 +2269,14 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **验证**：macOS 全量 ctest 759 条全过；A/B（对 13f-D 当天的渲染）634 帧里 633 帧相同，不同的 1 帧是 `fx_sweep_rand_a` 8 线程（KD-7）；无 Qt 281 条、iPad 模拟器 192 条全过，"不起进程"的检查照旧（这一轮在第 84 条改名之前跑；改名之后虚拟机的无 Qt 构建重新编过、281 条全过）；Linux 虚拟机（ASan、UBSan、LSan，第 81 条的抑制全删了）728 条里只有一向失败的 `golden_fx_sweep_font_a`，图像格式 14 条、canvas_gl 35 条、无 Qt 281 条全过。
 - **所有者能不能上手试**：无（输出不变）。
 
+### 8.64 第 14d 步：sprite sheet 搬进 ffmpegio（2026-12-03）
+
+按 Q14-B (a)，照 13d 的做法：源文件留在 `image/sprite/`，由 `ffmpegio` 编；`initImageIo()` 不再注册 "spritesheet"，`ffmpegio.h` 加 `initSpriteSheetIo()`，应用、tcomposer、tconverter、tcleanup 在 `initFfmpegIo()` 之后各调一次（以前 `initImageIo()` 不管 `lightVersion` 都注册它，所以这四个宿主都有），toonzlib 的测试程序的 `main()` 也调。它的界面文字照旧留在 image.ts（image 的 `add_translation` 照旧列这两个文件）。`tiio_sprite.cpp` 去掉了用不着的 `<QProcess>`、`<QDir>`、`toonz/preferences.h`、`toonz/toonzfolders.h`。格式表按名字排序，注册的先后不影响格式列表。`test_image_formats.cpp` 的 sprite 测试只在 Qt 构建里编。
+
+- **ffmpegio 的名字**：它装的已经是"桌面专用的图像和声音格式"（经 ffmpeg 的格式、外部程序的执行器、sprite sheet），名字名不副实。按主会话的要求这一步不改名，名字待第 20 步前后定。
+- **iPad 没有 sprite sheet 导出**：已知问题第 86 条。
+- **image 库里还剩的 Qt**：只有 avi（只在 Windows）和两个 `*_qt.cpp`（`pli/pli_io_qt.cpp`、`psd/tiio_psd_qt.cpp`），14e 进无 Qt 构建。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。

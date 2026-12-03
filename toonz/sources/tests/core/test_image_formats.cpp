@@ -650,7 +650,11 @@ TEST_F(ImageFormats, SvgIsWrittenTheSame) {
 }
 
 //-----------------------------------------------------------------------------
-// The sprite sheet: pictures of a level put side by side, and a text file
+// The sprite sheet: pictures of a level put side by side, and a text file.
+// A desktop format since step 14d (ffmpegio, initSpriteSheetIo(): it draws
+// with QPainter), so in the build with Qt only (known issue 86).
+
+#ifdef QT_CORE_LIB
 
 namespace {
 
@@ -703,6 +707,8 @@ TEST_F(ImageFormats, SpriteSheetsAreWrittenTheSame) {
       EXPECT_FALSE(TFileStatus(text).doesExist());
   }
 }
+
+#endif  // QT_CORE_LIB
 
 //-----------------------------------------------------------------------------
 // tzm (meta levels) and mesh: the formats of the meta and mesh images

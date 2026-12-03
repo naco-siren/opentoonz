@@ -36,7 +36,6 @@
 #include "./tzm/tiio_tzm.h"
 #include "./svg/tiio_svg.h"
 #include "./mesh/tiio_mesh.h"
-#include "./sprite/tiio_sprite.h"
 #include "./exr/tiio_exr.h"
 
 // Platform-specific includes
@@ -138,10 +137,9 @@ void initImageIo(bool lightVersion) {
   TFileType::declare("rgb", TFileType::RASTER_IMAGE);
   Tiio::defineWriterProperties("rgb", new Tiio::SgiWriterProperties());
 
-  TLevelWriter::define("spritesheet", TLevelWriterSprite::create, true);
-  TFileType::declare("spritesheet", TFileType::RASTER_LEVEL);
-  Tiio::defineWriterProperties("spritesheet",
-                               new Tiio::SpriteWriterProperties());
+  // The sprite sheet is registered by the desktop hosts since step 14d of
+  // doc/nexttoonz_core_noqt.md (ffmpegio.h, initSpriteSheetIo()): it draws
+  // with QPainter (decision Q14-B).
 
   Tiio::defineReaderMaker("exr", Tiio::makeExrReader);
   Tiio::defineWriterMaker("exr", Tiio::makeExrWriter, true);

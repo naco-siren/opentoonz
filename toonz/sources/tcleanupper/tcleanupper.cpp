@@ -170,6 +170,9 @@ int main(int argc, char *argv[]) {
   // which the engine does not register (step 13d of
   // doc/nexttoonz_core_noqt.md); not the audio ones, which tcleanup never had
   initFfmpegIo(FfmpegMovies);
+  // the sprite sheet, which the engine's initImageIo() no longer registers
+  // (step 14d)
+  initSpriteSheetIo();
 
   TFilePath lRootDir    = TFilePath(::to_wstring(std::string(engine->stuffDir()))) + "toonzfarm";
   TFilePath logFilePath = lRootDir + "tcleanup.log";

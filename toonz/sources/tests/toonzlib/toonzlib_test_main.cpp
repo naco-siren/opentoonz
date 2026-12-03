@@ -17,6 +17,7 @@
 #include "tfilepath.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
+#include "ffmpegio.h"
 #include "colorfx.h"
 #include "tglview.h"
 #include "stdfx/shaderfx.h"
@@ -96,6 +97,8 @@ public:
 
     Tiio::defineStd();
     initImageIo();
+    // the sprite sheet, as the desktop hosts register it (step 14d)
+    initSpriteSheetIo();
     initStdFx();
     initColorFx();
     // As tcomposer does.
