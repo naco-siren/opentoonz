@@ -2243,6 +2243,32 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **验证**：macOS 全量 ctest 755 条全过；A/B（对 13f-D 当天的渲染）634 帧里 632 帧相同，不同的 2 帧是 `fx_sweep_rand_a` 8 线程（KD-7）；无 Qt 281 条、iPad 模拟器 192 条全过，"不起进程"的检查照旧；Linux 虚拟机（ASan、UBSan、LSan）724 条里只有一向失败的 `golden_fx_sweep_font_a`，图像格式的 12 条（开着泄漏检测、删了那条抑制）全过，canvas_gl 35 条、无 Qt 281 条全过；`WriterPropertiesTranslation` 在两个平台都过（运行时问的 74 对不变）。
 - **所有者能不能上手试**：无（界面上的文字与改动前相同）。
 
+### 8.63 第 14c 步：image 的其余（sprite 除外）不用 Qt；第 80 条（2026-12-03）
+
+**第 80 条（单独的提交，在 14c 之前）**：1 位 tif 的写出器不再读行外的像素，填充位固定为 1。修前修后宽 37、宽 40 的文件字节相同（G4 压缩只编码一行的像素），14a 跳过的 1 位 tif 写出也加回来了，ASan 下过。
+
+**14c 的改动**（每一处都按"与 Qt 逐字节相同"做，旁边写了 Qt 原来怎样做）：
+- **tzl**：creator 原来是 `QString`：写时 `toLatin1()`（按 UTF-16 的码元，一个码元一个字节，不是 Latin-1 的写 `?`，所以 BMP 以外的字符写两个 `?`），读时按 UTF-8 解码。帧字母原来经 `QByteArray`、`QString::fromUtf8(QByteArray)`（到第一个 NUL 为止，第 14 版的文件没有字母时存一个 NUL）。内容历史经 `serialize()`/`deserialize(QString)`。现在都用 `std::string`、`std::wstring` 和第 3 步的 UTF-8 转换。新测试 `TheTlvCreatorIsStoredAsBefore` 钉住一个非 ASCII 的 creator 存下的 40 个字节和读回的样子。
+- **tzm**：creator 两个方向都是 UTF-8。**exr**：`QMap` 换成 `std::map`，`value()`、`key()` 照 `QMap` 的语义（找不到给空名字、0）。**plt**：`isDefaultName` 判"Ink_"、"Paint_"加数字，原来用 `QChar::isDigit`（任何 Unicode 十进制数字，按 UTF-16 码元），现在用 BMP 里 37 段十进制数字的表；一次性的对照程序在全部 65536 个码元上与 Qt 5.15.19 的 `QChar::isDigit` 相同（没有提交，没有 tzp、plt 的夹具，见 8.61 节）。
+- **psdlib**（tnzcore）：路径里 `#` 后面的图层部分照原来的 `QString` 操作拿掉（`#`、`.` 在 UTF-8 里都是单字节，直接在字节上做），按 `#` 切开（保留空段），`QString::number` 换成 `std::to_string`。
+- **svg 写出器**：`QFile` 加 `QTextStream` 换成先写进字符串、再以文本模式 `fopen` 写出（Windows 上 `\n` 照旧写成 `\r\n`，与 `QIODevice::Text` 相同）。整数照旧按十进制写（颜色通道 `unsigned char` 在 `QTextStream` 里提升成 `int`），双精度数经新的 `toFixedAsQTextStream(v, 1)`（`tconvert.h`）：`printf` 的 `%.1f`，但恰好的平分点远离零进位（double-conversion 的做法，`printf` 是取偶），`-0.0` 写 "0.0"（`-0.04` 仍是 "-0.0"）。`test_tstring_qt.cpp` 的 `FixedAsQTextStreamWroteIt` 与 `QTextStream` 对照：精度 0、1、2、3、6，各种边界值（含 1e60、1e61、1e300、最小的次正规数）和随机数，全部相同。14a 钉住的 svg 文件字节没变。`<QApplication>`、`<QDesktopWidget>` 本来就没用，删掉。读取器打开文件的路径原来经 `getQString().toStdString()`，现在 `::to_string(getWideString())`，同为 UTF-8。
+- **psd 的图层名（Q14-C）**：
+  - 编码写死 "SJIS"，与 `Preferences` 那个从不读写的值相同；那个偏好项的去留记进了计划的 Q4 跟进，这一步不删。image 库从此不链接 toonzlib 和 tnzbase（`libimage.dylib` 原来只从 toonzlib 引用 `Preferences::instance()`），在 Apple 上链接 iconv。
+  - Qt 构建照旧用 `QTextCodec`（新文件 `psd/tiio_psd_qt.cpp`，照 Q9-A 的做法，第 20 步随其余 `*_qt.cpp` 搬出）；无 Qt 构建用 `psdLayerNameWithIconv`。
+  - **差分测试的结果**（`tests/toonzlib/test_psd_layer_names.cpp`，BMP 的 63487 个字符，代理码元除外）：只用 iconv 的 CP932 时，与 Qt 的 SJIS 有 2341 个字符不同：
+    - Qt 有、CP932 没有（CP932 给 `?`）的 8 个：U+00A2 ¢、U+00A3 £、U+00A5 ¥（Qt 给 0x5C）、U+00AC ¬、U+2016 ‖、U+203E ‾（Qt 给 0x7E）、U+2212 −、U+301C 〜（波浪线）。
+    - 两边都有、字节不同的 3 个：U+FF02 ＂（Qt 8168，CP932 FA57）、U+FF07 ＇（Qt 818D，CP932 FA56）、U+FF0D －（Qt 815D，CP932 817C）。
+    - CP932 有、Qt 没有的 2329 个：用户自定义区（U+E000–U+F8FF）1880 个，NEC 第 13 区的特殊字符（①、Ⅰ、㈱、㎜ 之类）和 NEC 选定、IBM 的扩展汉字共 445 个，另有 4 个是微软把 JIS 的字符映射到别的码位造成的：U+2225 ∥、U+FFE0 ￠、U+FFE1 ￡、U+FFE2 ￢。
+    - U+FEFF（字节序标记）：Qt 给 `?`，CP932 什么都不给。
+    - 在 Windows 上做出的 psd，旧式图层名本来就是 CP932；但同一个场景要在桌面和 iPad 上都找得到同一个图层，两边必须给出相同的字节（桌面读入 psd 时按 Qt 的 SJIS 解码图层名，存进场景的文件名里，找图层时再编码回去）。所以这一步没有停在"列出差别"，而是让无 Qt 的编码器在 CP932 之上复现 Qt 的映射：上面 8+3 个取 Qt 的字节，4 个和 U+FEFF 给 `?`，结果落在 CP932 扩展区（首字节 0x87、0xED、0xEE、0xF0–0xFC）的给 `?`。还有一处：旧代码对整个文件名做 UTF-8 解码，开头的字节序标记只会在整个名字的开头被丢掉，图层名开头的那个照样编码成 `?`，现在也一样。
+    - 结果：macOS 上 63487 个字符全部相同，测试按"零差别"钉住。Linux 上不一样：Ubuntu 的 Qt 带 ICU，它的 "SJIS" 不是 Qt 自己的表，与 macOS 的 Qt 本来就差 2411 个字符（控制字符 0x1A、0x1C、0x7F 互换，几个符号给 `?`，零宽和方向控制字符什么都不给，已知问题第 85 条），所以测试在 Linux 上只报告、不要求为零。无 Qt 构建跟的是 Qt 自己的表，也就是 macOS（和 iPad）的桌面程序的结果。Windows（无 Qt 时用系统自己的 932 代码页，`WC_NO_BEST_FIT_CHARS`）现在不编译这一条测试，到第 20 步再看。
+- **第 81 条**全部修掉，`lsan.supp` 里的抑制都删了：psd 读取器（解析器、图层表、构造时抛异常的读取器）、svg 读取器的二次曲线和写出器的轮廓与切分出的曲线、tga 和 sgi 读取器的属性（像 tif 的读取器那样在析构里释放）、exr 读取器的表头。`TPSDReader` 的析构原来什么都不做（意大利文的注释说"从来没被调用过"），现在释放图层表，构造时把表头清零。
+- **第 84 条（上游的 ODR 违例，在 Linux 清洁剂构建里冒出来）**：tnzcore 的图像缓存在全局作用域定义了自己的 `ImageBuilder`，与 toonzlib 的 `ImageBuilder` 同名，两边都导出这个名字的类型信息。以前 image 库链接 toonzlib，各程序的链接行上 toonzlib 排在 tnzcore 前面，用的总是 toonzlib 的；这一步 image 不再链接 toonzlib 以后，tnzcore 的那个胜出，UBSan 的 vptr 检查在引擎的 23 条测试里报"`ImageLoader` 不是 `TSmartObject`"。用 `LD_PRELOAD` 换着把各个库排到最前面试，只有 toonzlib 在前面时不报，再看各库导出的 `_ZTI12ImageBuilder`：tnzcore 里那个只有 16 字节（没有基类）。缓存自己的类改名 `CacheImageBuilder`（单独的提交）。
+- **还剩的 Qt**：image 库里只剩 sprite（14d）、avi（只在 Windows）和两个 `*_qt.cpp`（`pli_io_qt.cpp`、`psd/tiio_psd_qt.cpp`）；tnzcore 的 jpg、bmp、`tiio_std` 和 psdlib 已经不引用 Qt 的符号。
+- **教训**：用 Python 以 latin1 改源文件时，写入新内容里有 latin1 以外的字符会在写到一半时抛异常，留下一个截断的文件（这一步里 `tiio_exr.cpp` 被截成空文件，链接时才发现，已从 HEAD 恢复重做）。
+- **验证**：macOS 全量 ctest 759 条全过；A/B（对 13f-D 当天的渲染）634 帧里 633 帧相同，不同的 1 帧是 `fx_sweep_rand_a` 8 线程（KD-7）；无 Qt 281 条、iPad 模拟器 192 条全过，"不起进程"的检查照旧（这一轮在第 84 条改名之前跑；改名之后虚拟机的无 Qt 构建重新编过、281 条全过）；Linux 虚拟机（ASan、UBSan、LSan，第 81 条的抑制全删了）728 条里只有一向失败的 `golden_fx_sweep_font_a`，图像格式 14 条、canvas_gl 35 条、无 Qt 281 条全过。
+- **所有者能不能上手试**：无（输出不变）。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
