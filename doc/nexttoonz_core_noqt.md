@@ -278,7 +278,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 11.3（已完成，8.52 节：量过，不做） | 动画调色板的按帧快照（第 48 条 (c) 的第二层，Q11-E）：渲染用按帧克隆的只读调色板，替掉锁住、切换共用调色板。**先量**内存和并行度，再定做不做 | | golden 与 1、8 线程逐字节相同；TSan 下 `animated_palette_*` 场景没有调色板的报告；量出的内存和时间 |
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
-| 14（9.8 节盘点） | image 的其余：sprite 的 QImage、psd 的 QTextCodec、`Preferences` 的 3 处（盘点后多了：写出属性的翻译、tzl 等的字符串、svg 写出器，tnzcore 的 jpg、bmp、psdlib 也并进来，见 9.8 节） | image 全部 | 各格式的读写测试（`test_level_formats.cpp` 加 psd、sprite） |
+| 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
 | 14.1 | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/` 下一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
@@ -2276,6 +2276,23 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **ffmpegio 的名字**：它装的已经是"桌面专用的图像和声音格式"（经 ffmpeg 的格式、外部程序的执行器、sprite sheet），名字名不副实。按主会话的要求这一步不改名，名字待第 20 步前后定。
 - **iPad 没有 sprite sheet 导出**：已知问题第 86 条。
 - **image 库里还剩的 Qt**：只有 avi（只在 Windows）和两个 `*_qt.cpp`（`pli/pli_io_qt.cpp`、`psd/tiio_psd_qt.cpp`），14e 进无 Qt 构建。
+
+### 8.65 第 14e 步：图像格式进无 Qt 构建和 iPad 模拟器；第 14 步整体（2026-12-03）
+
+- **进无 Qt 构建的**：image 库除 tzm 和 avi 以外的全部格式（`IMAGE_NOQT_SOURCES`，`*_qt.cpp` 是 Qt 构建的）；tnzcore 加 jpg、bmp 和 `Tiio::defineStd()`（`tiio_bmp`、`tiio_jpg`、`tiio_jpg_util`、`tiio_jpg_exif`、`tiio_std`、`tfile_io.c`、`filebmp.c`）、psd 的解析（`psdlib`）、`trop/bbox.cpp`（tlv 的图标要 `TRop::computeBBox`）。无 Qt 的 image 链接 libtiff、libpng、zlib，Apple 上加 iconv；tnzcore 链接 libjpeg。
+- **tzm 不进**（这一步自己拍的板）：`tmetaimage.h` 的 `TMetaObjectHandler` 有一个返回 `QString` 的虚函数 `getLocalName()`，工具（参考线等）重写它。用条件编译拿掉会让两个构建的虚表不同，违反"Qt 构建和无 Qt 构建的核心对象要能互换"（第 7 步的要求），所以 `TMetaImage` 和 tzm 等工具一侧去 Qt 时一起做；`initImageIo()` 只在 Qt 构建里注册 tzm（`QT_CORE_LIB`，照 `ttranslatabletext.cpp` 的做法），测试里 tzm 那条也只在 Qt 构建编。
+- **小改动**（输出不变）：`tiio_jpg_util.cpp` 调 `TSystem::getUniqueFileW()`（原来的 `getUniqueFile()` 是 `tsystem_qt.cpp` 里的包装，就是它）；`tiio.cpp` 只在 Windows 上包含 avi 的头；`tnz4.h`、`filesgi.cpp` 的 `<sys/malloc.h>` 只在有的时候包含（iOS 的 SDK 没有）。
+- **测试**：`test_image_formats.cpp` 编进无 Qt 的核心测试（sprite、tzm 两条除外），自己注册格式。它现在显式把"不带 alpha 的格式垫的底色"设成白色：Qt 构建里宿主的 `Preferences` 设的就是它（栅格背景色，默认白），无 Qt 的核心不设就是黑。sgi 的字节比较多跳过第 108 到 111 字节：写出器的文件描述符（第 78 条，14a 时漏算了，进程开着的文件一多就不同，在无 Qt 的测试程序里才显出来），表里 7 个 sgi 的值按新的跳法从 Qt 构建重新取。
+- **iPad 模拟器**（`run_ios_noqt.sh`，Q14-D (a)，没有下载任何东西）：
+  - libjpeg-turbo 2.0.6：仓库里这份是删减过的，它的 CMake 在 iOS 上配置不起来（缺 `cmakescripts/BuildPackages.cmake`），所以脚本照它会写出的样子写 `jconfig.h`、`jconfigint.h`，直接编它的源文件，不带 SIMD（`jsimd_none.c`）。
+  - libpng 1.6.21：用它自带的 `pnglibconf.h.prebuilt`，不编 ARM NEON 的部分；先包含 `math.h`（不然它在 Apple 的 SDK 上要老 Mac OS 的 `<fp.h>`）。
+  - libtiff 4.0.3（仓库里改过的那份）：用桌面构建的 configure 在那里生成的 `tif_config.h`、`tiffconf.h`（不在 git 里，CI 的这个 job 先编 tiff；没有就报错退出）。
+  - image 和 tnzcore 的 C 文件改用 C 编（`ios_gtest.sh` 把给它的都当 C++）；image 自带的 `tfile_io.c` 与 tnzcore 的那份在 Apple 上相同，iPad 上只编一份（一个程序里两份会重复定义）。测试数据的路径由脚本传绝对路径。
+  - **版本**：桌面 macOS 用 Homebrew 的 libjpeg-turbo 3.2.1、libpng 1.6.59，iPad 用仓库里的 2.0.6、1.6.21，libtiff 两边都是仓库的 4.0.3，Linux 用 Ubuntu 的。不需要像 LZO 那样按版本钉字节：测试只钉不依赖这些库版本的东西（读出的像素、无损格式读回的像素、不经这些库写出的文件字节），jpg 按容差比，依赖库版本的文件字节只在每步的 A/B（同一台机器前后比）里比。结果三个平台、两种构建的校验值全部相同。
+- **验证**：macOS 全量 ctest 759 条全过；A/B 634 帧里 633 帧相同（KD-7）；无 Qt 292 条（多了 11 条图像格式）、iPad 模拟器 203 条全过，"不起进程"的检查照旧；Linux 虚拟机（ASan、UBSan、LSan）728 条里只有 `golden_fx_sweep_font_a`，图像格式 14 条、canvas_gl 35 条全过，虚拟机里的无 Qt 构建 292 条全过。
+- **ODR 扫描**（主会话的要求，第 84 条之后）：在 Linux 虚拟机里把 Qt 构建（`build-asan`）和无 Qt 构建（`build-noqt`）每个共享库导出的已定义 `_ZTI`、`_ZTV` 列出来，找"同一个名字在不止一个库里有定义"的：Qt 构建 185 个、无 Qt 构建 39 个，全部是弱定义、大小相同（没有键函数的头文件里的类，比如 `TSmartObject`，每个用到的库各有一份，动态链接时合成一个）；"有一处是强定义"或"各处大小不同"的一个都没有（第 84 条的 `ImageBuilder` 修之前正是 tnzcore 弱 16 字节、toonzlib 强 64 字节）。再按源码查这些名字：没有两处定义同一个全局类的（两个 `BordersReader`、各处的 `Listener` 都在匿名命名空间或别的类里面）。脚本在 scratch 里，没有提交；可以加进无 Qt 的检查，见报告。
+- **第 14 步整体**：image 库除 sprite sheet（搬进 ffmpegio，14d）、tzm（等 `TMetaImage`）和 avi（只在 Windows）以外全部进了无 Qt 构建和 iPad 模拟器；image 不再链接 toonzlib、tnzbase。顺带修了第 80、81、84 条，记下第 77、78、79、82、83、85、86 条。迁移表照 Q14-E 改了：第 14 步含 tnzcore 的 jpg、bmp 和 psdlib。
+- **所有者能不能上手试**：还没有（输出不变）；看得见的在 14.1 的演示壳。
 
 ## 9. 引擎 API 的第一版
 
