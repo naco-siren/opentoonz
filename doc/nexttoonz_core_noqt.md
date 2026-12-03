@@ -2412,6 +2412,38 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 
 **不在本步**：Windows 的 avi（`tiio_avi.cpp`，VFW，不起进程）不动；image 库里其余带 Qt 的格式（tzl 的 `QByteArray`、`QString` 17 处，sprite、psd）和 `Preferences` 是第 14 步。
 
+### 9.7 第 13d 步（ffmpeg 离开核心）的细化盘点（2026-12-02；只盘点和加测试，没有改代码）
+
+按第 10 节 Q13-B 的 (c)：格式注册表当注入点，ffmpeg 的格式、`ThirdParty` 搬进桌面专用的库，由桌面的宿主注册。
+
+**要搬的**（约 3,300 行）：
+- `image/ffmpeg/`：`Ffmpeg` 类（`tiio_ffmpeg.cpp`，起进程、临时文件、ffprobe）和 6 个格式（gif、webm、mp4、apng、经 ffmpeg 的 mov、通用读取器 `TLevelReaderFFmpeg`，后者也读 webp、3gp 和 "ffvideo"），连同各自的写出属性类（`Tiio::GifWriterProperties` 等，选项面板按扩展名从注册表取）。共 2,858 行。
+- `sound/ffmpeg/tsio_ffmpeg.cpp`：经 ffmpeg 读 mp3、ogg、flac、m4a、aac 和 "ffaudio"。
+- `toonzlib/thirdparty.cpp` 和 `include/thirdparty.h`：找 ffmpeg、起进程、等进程；还有 Rhubarb（自动口型，`toonz/autolipsyncpopup.cpp` 用）。
+- `sound/mp3/tsio_mp3.cpp`：没有哪个目标编它（`sound/CMakeLists.txt` 不列），mp3 由上面那个读；死代码，提议删掉。
+
+**注册的地方**（决定原文写的是 `Tiio::defineStd()`，实际是下面两个；`Tiio::defineStd()` 是 tnzcore 的标准格式，与 ffmpeg 无关）：
+- image 的 `initImageIo()`（`image/tiio.cpp`）：ffmpeg 找得到（`ThirdParty::checkFFmpeg()`，看偏好设置里的 ffmpeg 路径）时注册 webm、gif、mp4、apng、webp、ffvideo，以及 mov、3gp。
+- sound 的 `initSoundIo()`（`sound/tsio.cpp`）：mp3、ogg、flac、m4a、aac、ffaudio。
+- 调它们的：应用（`toonz/main.cpp`，先 `ThirdParty::initialize()` 自动找 ffmpeg）、引擎（`ntengine.cpp`，tcomposer、tconverter 等经它）。tcomposer、tconverter 不调 `ThirdParty::initialize()`，只看偏好里存的路径。
+- 搬了以后：`initImageIo()`、`initSoundIo()` 不再注册这些格式；桌面库提供一个注册函数，应用和 tcomposer、tconverter 在建引擎之后各调一次。
+
+**链接关系的变化**：
+- sound 链接 toonzlib 只为了 `ThirdParty`，搬了以后不用链接 toonzlib。
+- image 链接 toonzlib 还为了 `Preferences`（另外 3 处，第 14 步），这一步后仍要。
+- 桌面库链接 Qt、toonzlib（`Preferences`、`ThirdParty` 的路径）、image、sound；应用、tcomposer、tconverter 链接它。
+
+**只加测试的部分（已做）**：新的测试程序 `tests/movie/`（`nexttoonz_movie_tests`，标签 movie，已加进清洁剂 workflow 和 `tools/vm/env.sh` 的目标列表）。
+- 找到 ffmpeg 时（和应用启动时一样自动找）重新注册格式；gif、mp4、webm、apng、mov 各写一个 8 帧的关卡两遍：两遍的帧逐像素相同，字节也相同（webm 除外：Matroska 每次写一个随机的 segment UID，偏移 283 处 16 字节，帧相同）；读回来的大小对、帧数按现状钉（gif、mp4、mov 少一帧，已知问题第 74 条）。没有 ffmpeg 的机器（CI、Linux 虚拟机）上全部跳过。
+- `NEXTTOONZ_MOVIE_WRITE=<目录>` 把写出的文件留下：13d 改前、改后在同一台机器上各写一次，四种格式比字节，webm 比 `ffmpeg -f framemd5` 的帧。改前的一份已经在本机写过（ffmpeg 9.0.2，`local/runs/movie/2026-12-02_before-13d/`，`2728b1471` 的构建）。
+- 单独一个程序的原因：ffmpeg 的等待（`ThirdParty::waitAsyncProcess`）跑一个事件循环，会送达 stdfx 初始化时投递的事件（着色器特效的 `SCMDelegate`），它建 `QOffscreenSurface`，要 GUI 应用对象；toonzlib 的测试程序加载 stdfx、只有 `QCoreApplication`，在那里会崩。tcomposer 有 `QApplication`，tconverter 不加载 stdfx，不受影响。
+
+**提议请主会话定的问题**：
+- **Q13d-A 库的名字和位置**：倾向新目录 `toonz/sources/ffmpegio/`、目标 `ffmpegio`，源文件留在原处（照 8c、12c），只把 `ThirdParty` 的源文件也留在 toonzlib 的目录里由它编；头文件不动，调用点不改。
+- **Q13d-B 宿主怎样注册**：倾向桌面库导出 `initFfmpegIo()`（找到 ffmpeg 时注册影片和音频格式），应用在 `initImageIo()`、`initSoundIo()` 之后调，tcomposer、tconverter 在建引擎之后调；引擎 API 不加东西，`EngineUse` 的表里写明"影片格式由宿主注册"。或者 `EngineConfig` 加一个"额外的格式"回调（引擎多一个钩子，宿主少一行）。
+- **Q13d-C 删 `sound/mp3/`**：倾向删（没有目标编它）。
+- **Q13d-D 第 74 条**：倾向 13d 不修（行为不变的搬家），单独记着，以后修读取器时再改测试的期望。
+
 ## 10. 需要所有者决定的问题
 
 **所有者的决定（2026-11-18）：Q1 到 Q8 都按本节写的倾向执行，Q4、Q5 标为要跟进。** 所有者的原话是逐条的"可以"，Q4 加了"但 mark 一下需要 followup"，Q5 同上。即：
