@@ -150,6 +150,12 @@ struct TLzoService {
 //! replaces; nullptr restores the built-in one.
 DVAPI const TLzoService *setLzoService(const TLzoService *service);
 
+//! The version of the LZO library linked in ("2.10" from the system on
+//! macOS and Linux, "2.03" from thirdparty with MSVC and on iPad). lzo1x_1
+//! compresses differently in the two, and either reads the other's output
+//! (known issue 73).
+DVAPI const char *lzoLibraryVersion();
+
 class DVAPI TRasterCodecLZO final : public TRasterCodec {
 public:
   TRasterCodecLZO(const std::string &name, bool useCache);

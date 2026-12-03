@@ -642,6 +642,8 @@ bool lzoDecompress(const std::string &src, int dstSize, std::string &dst) {
 
 }  // namespace
 
+const char *lzoLibraryVersion() { return lzo_version_string(); }
+
 const TLzoService *setLzoService(const TLzoService *service) {
   const TLzoService *previous = lzoService();
   currentLzoService.store(service);

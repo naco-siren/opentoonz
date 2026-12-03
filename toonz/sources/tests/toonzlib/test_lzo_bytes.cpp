@@ -25,6 +25,7 @@
 
 #include <gtest/gtest.h>
 
+#include "tcodec.h"
 #include "tconvert.h"
 #include "tfilepath.h"
 #include "timage_io.h"
@@ -185,6 +186,11 @@ const char *const kExtensions[] = {"tlv", "tzl"};
 }  // namespace
 
 TEST(LzoBytes, WritingGivesThePinnedBytes) {
+  // The file is LZO 2.10's; 2.03 (MSVC's, thirdparty) compresses
+  // differently, and its bytes are pinned by the core test LzoNoQt (known
+  // issue 73). The pinned file reads back in every build (below).
+  if (std::string(lzoLibraryVersion()) != "2.10")
+    GTEST_SKIP() << "LZO " << lzoLibraryVersion() << ", the file is 2.10's";
   // The tlv version in the header follows this setting: 14 with the
   // standard file paths (the default), 15 without.
   ASSERT_TRUE(TFilePath::useStandard());
