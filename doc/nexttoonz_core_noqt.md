@@ -2108,6 +2108,25 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - Linux 虚拟机（清洁剂构建，`4b1752984`）：全部目标编译通过（tfarm、LZO 在 Linux 的链接顺序下也没问题）；699 条里只有一向失败的 `golden_fx_sweep_font_a`，LZO 的字节（系统的 2.10）与 macOS 相同；canvas_gl 35 条（xvfb 下）、无 Qt 274 条全过。
 - 没验证的：Windows（MSVC 的 2.03、tfarm 的导出宏、删掉 QuickTime 后 `tiio.cpp` 的 Windows 部分）只有 CI 能编，推送以后看 Windows 作业。
 
+### 8.56 直接调 GLU 的库各自链接 GLU（Windows 的链接错误，2026-12-02）
+
+`afec8c0b5`（第 12 步的里程碑）的 Windows CI：`toonzlib.dll` 缺 `gluOrtho2D`。这是 12c 的副作用：MSVC 上 tnzext 以前链接 `glu32.lib` 并把它传给 toonzlib，12c 把 tnzext 的 OpenGL 拿走以后就没了（与 8c 那次 Windows 上缺 GLU 的教训相同，那次补的是 tnzext 和应用）。
+
+清点了直接调 `glu*` 的源文件（排除测试）和它们所在的库，每个库自己链接 GLU，不再靠别的库传递：
+
+| 库 | 调 GLU 的文件 | 链接 |
+|---|---|---|
+| tnzglview | `tgl.cpp`、`tofflinegl.cpp`、`meshbuilder.cpp`（`tcg/triangulate.h` 的细分器） | 本来就有（`GLU_LIB`，MSVC 上 `glu32.lib`） |
+| tnzglcanvas | `tglcanvas.cpp` | 本来就有 |
+| 应用 | `sceneviewer.cpp` | 本来就有 |
+| toonzlib | `imagebuilders.cpp`、`stylemanager.cpp`、`plasticdeformerfx.cpp`、`toonzscene.cpp` | **新加** |
+| tnzstdfx | `shadingcontext.cpp`、`iwa_flowpaintbrushfx.cpp` | **新加** |
+| toonzqt | `planeviewer.cpp` | **新加** |
+
+新加的三处都是：MSVC 上 `glu32.lib`，找到 `GLU_LIB` 的平台（Linux、MinGW）上 `${GLU_LIB}`；macOS 上 GLU 在 OpenGL 框架里（`GL_LIB`），不变。`common/tvectorrenderer.cpp` 也调 GLU，但没有哪个目标编它。
+
+提交 `d0988c69b` 单独一个，只改三个 CMake 文件，能干净地 cherry-pick 到 `afec8c0b5`（`git merge-tree` 验过）。macOS 上重新配置后不用重编；Linux 虚拟机（清洁剂构建，`d0988c69b`）：全部目标编译链接通过，699 条里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 35 条、无 Qt 274 条全过。Windows 只有 CI 能验。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
