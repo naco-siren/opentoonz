@@ -279,7 +279,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 12（已完成，8.47 到 8.51 节；拆分见 9.5 节） | tnzext：`plasticskeleton` 的骨骼名、`ttexturesstorage` 的 QCache 与 QString 键、`meshtexturizer` 的 QReadWriteLock；它们的 GL 部分移到 `tnzglview`（Q1）；Plastic 求解时 SuperLU 里的竞争（已知问题第 43 条） | tnzext 全部 | `plastic_basic` 的 golden；plastic 场景的读写 round-trip |
 | 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
-| 14.1 | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/` 下一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
+| 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15 | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
@@ -2293,6 +2293,27 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **ODR 扫描**（主会话的要求，第 84 条之后）：在 Linux 虚拟机里把 Qt 构建（`build-asan`）和无 Qt 构建（`build-noqt`）每个共享库导出的已定义 `_ZTI`、`_ZTV` 列出来，找"同一个名字在不止一个库里有定义"的：Qt 构建 185 个、无 Qt 构建 39 个，全部是弱定义、大小相同（没有键函数的头文件里的类，比如 `TSmartObject`，每个用到的库各有一份，动态链接时合成一个）；"有一处是强定义"或"各处大小不同"的一个都没有（第 84 条的 `ImageBuilder` 修之前正是 tnzcore 弱 16 字节、toonzlib 强 64 字节）。再按源码查这些名字：没有两处定义同一个全局类的（两个 `BordersReader`、各处的 `Listener` 都在匿名命名空间或别的类里面）。脚本在 scratch 里，没有提交；可以加进无 Qt 的检查，见报告。
 - **第 14 步整体**：image 库除 sprite sheet（搬进 ffmpegio，14d）、tzm（等 `TMetaImage`）和 avi（只在 Windows）以外全部进了无 Qt 构建和 iPad 模拟器；image 不再链接 toonzlib、tnzbase。顺带修了第 80、81、84 条，记下第 77、78、79、82、83、85、86 条。迁移表照 Q14-E 改了：第 14 步含 tnzcore 的 jpg、bmp 和 psdlib。
 - **所有者能不能上手试**：还没有（输出不变）；看得见的在 14.1 的演示壳。
+
+### 8.66 第 14.1 步：iPad 演示壳（2026-12-03）
+
+所有者的范围决定（第 10 节），设计经主会话同意：唯一的目的是让所有者在 iPad 模拟器上亲手看到核心读出、画出真实素材。按"能干净扔掉"做：只有 UIKit，独立的目录，核心一行没改；删掉 `toonz/sources/ios_demo/`、`tools/ios/run_demo.sh` 和 workflow 里那一步就扔干净了。
+
+- **怎么试**（这台 Intel iMac 的 x86_64 模拟器上跑通了）：在 `toonz/build-phase1/src` 里运行 `tools/ios/run_demo.sh`。它编核心（第一次约 3 分钟，之后只编改过的）和演示程序，启动 iPad 模拟器、装上并打开，最后打印"怎么试"：点上方三个分段切换 tlv、pli、png 序列三个关卡；拖滑杆换帧或点 Play 播放；在矢量关卡上按住 Option 键用鼠标拖动来"双指"缩放，松手后按新倍率重新画（我们自己的画布 IR 加 Skia），栅格关卡放大就是普通插值；左下角是关卡名、格式、帧号、画面尺寸和读出加画出这一帧的毫秒数。出错时用中文说清楚缺什么、怎么办（没装 Xcode 或命令行工具、没有 iOS 模拟器 SDK 或运行环境、找不到 skia-pack、libtiff 没配置、没有 iPad 机型）。
+- **实测**（iPad Air 第 5 代模拟器）：tz_rect.tlv 320×180，0.2–0.3 ms；vec_circle.pli 铺满时 1592×830，5 ms，放大后重画 4096×2135（上限 4096 像素，再放大就是插值），37 ms；bg_gradient 的 png 320×180，1 ms；播放按 12 帧每秒。
+- **共用的构建脚本**：`tests/core/ios_core.sh` 从 `run_ios_noqt.sh` 抽出来，把核心（无 Qt 构建的源文件清单）和仓库里的第三方代码编成目标文件（并行；源文件或任何头文件比目标文件新才重编），`run_ios_noqt.sh` 用它们链接测试程序，演示壳用它们链接应用。iPad 模拟器里 203 条照旧全过；从零开始约 3 分钟，没改动时约 76 秒（几乎全是测试程序本身）。macOS 自带的 bash 是 3.2，脚本没用 namerefs 之类的新写法。
+- **CI**：macOS 无 Qt 的 job 在 iPad 测试之后加一步只构建、不运行（`run_demo.sh --build-only`），用 iPad 测试刚编好的核心目标文件，所以只编应用本身；本机这一步 6 秒，CI 上的时间由这一步打印，推送后看（主会话的要求：超过约 5 分钟就改成只在 master、手动触发或带标签时构建）。
+- **适配层是 C ABI 的雏形**（`ios_demo/demo_core.h`；参考，不承诺沿用）。按 D3"iPad 壳只经 C ABI 调用核心"的样子写：不透明句柄，普通类型，不抛异常，失败返回空或 0。引擎 API 依赖 toonzlib，要第 19、20 步之后才在无 Qt 构建里，所以现在直接调核心库。函数：
+  - `void nt_demo_init(void)`：注册图像格式（像宿主那样），先调一次。
+  - `NtDemoLevel *nt_demo_level_open(const char *path)`：打开一个关卡（tlv、pli、"名字..png" 的 png 序列；UTF-8 路径），读不了返回 NULL。
+  - `void nt_demo_level_close(NtDemoLevel *level)`
+  - `int nt_demo_level_frame_count(const NtDemoLevel *level)`
+  - `int nt_demo_level_is_vector(const NtDemoLevel *level)`：1 是矢量（按任意倍率由画布 IR 和 Skia 画），0 是栅格。
+  - `void nt_demo_level_size(const NtDemoLevel *level, double *width, double *height)`：倍率 1 时的像素尺寸（栅格是帧的尺寸，矢量是所有帧的包围盒加边距）。
+  - `int nt_demo_level_render(NtDemoLevel *level, int index, double scale, NtDemoImage *image)`：把一帧画成 `NtDemoImage { int width, height, bytes_per_row; unsigned char *pixels; double milliseconds; }`（32 位预乘，内存里 B G R A，首行在上，即 Core Graphics 的小端 alpha 在前），返回 0 表示失败。
+  - `void nt_demo_image_free(NtDemoImage *image)`
+- **做的时候发现的**：从关卡读出的矢量帧不带调色板（调色板在关卡上），`TVectorImage::getBBox()` 找不到样式就跳过笔画，包围盒是空的；适配层给每帧挂上关卡的调色板。另外，在 macOS 上用无 Qt 构建的库试适配层时，探针程序要带 `-DNDEBUG`：不带时 `tsmartpointer.h` 的 `INSTANCE_COUNT_ENABLED` 给 `TSmartObject` 多一个成员，和库的布局不一样（库都是发布构建）。
+- **"同名的类在两个库里"的检查**（主会话的要求，第 84 条之后）：`ci-scripts/noqt/check_typeinfo.sh <构建目录>`，列出各共享库导出的 `_ZTI`、`_ZTV`，有强定义又在别的库里有定义、或者（只在 Linux）各库里大小不同，就失败。`noqt_test.sh` 对无 Qt 构建跑它（macOS 的 CI 和 Linux 虚拟机），`tools/vm/typeinfo.sh` 对虚拟机里的 asan 构建和无 Qt 构建跑它。macOS 的 `nm -m` 分得出强定义和弱定义，但给不出大小，所以那里只查第一条（第 84 条正是这一条能抓到的：toonzlib 的强定义加 tnzcore 的弱定义）。用两个只有同名类的小库试过，能报出来。现在：macOS 的 Qt 构建 3109 个、无 Qt 构建 824 个，虚拟机的 asan 构建 4808 个、无 Qt 构建 1475 个，都没有问题。
+- **所有者能不能上手试**：能，见上面"怎么试"。
 
 ## 9. 引擎 API 的第一版
 
