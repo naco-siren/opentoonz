@@ -58,6 +58,10 @@ public:
     return m_listeners.add(std::move(listener));
   }
   void removeListener(int id) { m_listeners.remove(id); }
+  //! Before every other listener (PaletteControllerCore's own reactions).
+  int addListenerFirst(Listener listener) {
+    return m_listeners.addFront(std::move(listener));
+  }
 
   TPalette *getPalette() const;
 
@@ -88,7 +92,6 @@ public:
 
 private:
   friend class PaletteControllerCore;
-  friend class PaletteController;  // until step 16d
   //! From now on, what this handle broadcasts is also told to the receiver
   //! (as a Qt connection: twice if connected twice).
   bool connectBroadcasts(TPaletteHandleCore *receiver);

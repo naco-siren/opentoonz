@@ -18,7 +18,7 @@ class TSelectionHandle;
 class TOnionSkinMaskHandleCore;
 class TPaletteHandleCore;
 class TFxHandleCore;
-class PaletteController;
+class PaletteControllerCore;
 class TColorStyle;
 
 //====================================================
@@ -44,9 +44,9 @@ public:
   virtual TOnionSkinMaskHandleCore *getCurrentOnionSkin() const = 0;
   virtual TPaletteHandleCore *getCurrentPalette() const         = 0;
   virtual TFxHandleCore *getCurrentFx() const                   = 0;
-  virtual PaletteController *getPaletteController() const   = 0;
+  virtual PaletteControllerCore *getPaletteController() const   = 0;
 
-  // Current Palette (PaletteController) methods
+  // Current Palette (PaletteControllerCore) methods
   virtual TColorStyle *getCurrentLevelStyle() const = 0;
   virtual int getCurrentLevelStyleIndex() const     = 0;
   virtual void setCurrentLevelStyleIndex(int index,

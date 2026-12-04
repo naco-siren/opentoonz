@@ -39,6 +39,7 @@ set(MOC_HEADERS
 )
 
 set(HEADERS
+    ../include/toonz/palettecontrollercore.h
     ../include/toonz/tcolumnhandlecore.h
     ../include/toonz/tframehandlecore.h
     ../include/toonz/tfxhandlecore.h
@@ -322,6 +323,7 @@ set(SOURCES
     sandor_fxs/calligraph.cpp
     sandor_fxs/patternmap.cpp
     sandor_fxs/toonz4_6staff.cpp
+    palettecontrollercore.cpp
     tcolumnhandlecore.cpp
     tframehandlecore.cpp
     tfxhandlecore.cpp

@@ -777,3 +777,17 @@ TEST_F(UndoManagerSignals, HistoryTextsOfToonzlib) {
   log.add(texts(m));
   expectPinned(log, "history_toonzlib");
 }
+
+// Every handle the program makes is a Qt one (toonzqt/qthandle.h): the
+// palette handles PaletteController makes through its core's factory too.
+TEST(HandleSignals, ThePaletteControllersHandlesAreQtOnes) {
+  PaletteController c;
+  PaletteControllerCore &core = c;
+  EXPECT_NE(dynamic_cast<TPaletteHandle *>(core.getCurrentLevelPalette()),
+            nullptr);
+  EXPECT_NE(dynamic_cast<TPaletteHandle *>(core.getCurrentCleanupPalette()),
+            nullptr);
+  EXPECT_NE(dynamic_cast<TPaletteHandle *>(core.getCurrentPalette()), nullptr);
+  EXPECT_EQ(c.getCurrentLevelPalette(),
+            static_cast<TPaletteHandle *>(core.getCurrentLevelPalette()));
+}

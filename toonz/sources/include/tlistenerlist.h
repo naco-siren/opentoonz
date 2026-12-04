@@ -43,6 +43,17 @@ public:
     return id;
   }
 
+  //! Adds a listener before all the others (what was connected to a Qt
+  //! signal before anything else: an owner's own reaction, which must run
+  //! before the interface hears of the change).
+  int addFront(Listener listener) {
+    const int id = m_nextId++;
+    m_listeners.insert(
+        m_listeners.begin(),
+        std::make_pair(id, std::make_shared<Listener>(std::move(listener))));
+    return id;
+  }
+
   //! Removes a listener (nothing if there is none of that id).
   void remove(int id) {
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it)

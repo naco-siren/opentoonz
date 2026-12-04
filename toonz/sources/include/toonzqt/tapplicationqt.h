@@ -11,6 +11,7 @@
 // application (TApp) implements it.
 
 #include "toonz/tapplication.h"
+#include "toonz/palettecontroller.h"
 #include "toonz/tcolumnhandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/tfxhandle.h"
@@ -32,6 +33,7 @@ public:
   TOnionSkinMaskHandle *getCurrentOnionSkin() const override     = 0;
   TPaletteHandle *getCurrentPalette() const override             = 0;
   TFxHandle *getCurrentFx() const override                       = 0;
+  PaletteController *getPaletteController() const override       = 0;
 };
 
 #endif
