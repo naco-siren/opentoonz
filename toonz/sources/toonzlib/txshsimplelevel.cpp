@@ -1028,6 +1028,32 @@ static TFilePath getLevelPathAndSetNameWithPsdLevelName(
 
 //-----------------------------------------------------------------------------
 
+// Shown with QMessageBox::warning(nullptr, <title>, <text>) until step 17c;
+// the interface shows them so again (toonzqt's corefeedback.cpp).
+TMessage TXshSimpleLevel::partialLoadWarning(const TFilePath &path) {
+  TMessage m(TMessage::Warning,
+             TTranslatableText::untranslated(
+                 "File '%1' partially loaded. Not all frames were found. "
+                 "Possible file corruption. Loaded what could be found.\n"
+                 "Recommend replacing any bad frames in Level Strip and "
+                 "saving."),
+             {messageArg(toUtf8AsQString(path.getWideString()))});
+  m.title = "File load warning";
+  return m;
+}
+
+TMessage TXshSimpleLevel::tooManySamplesWarning(const TFilePath &path) {
+  TMessage m(TMessage::Warning,
+             TTranslatableText::untranslated(
+                 "Failed to open %1.\nSamples per pixel is more than "
+                 "4. It may contain more than one alpha channel."),
+             {messageArg(toUtf8AsQString(path.getWideString()))});
+  m.title = "Image format not supported";
+  return m;
+}
+
+//-----------------------------------------------------------------------------
+
 void TXshSimpleLevel::load() {
   getProperties()->setCreator("");
   std::wstring creator;
@@ -1098,25 +1124,14 @@ void TXshSimpleLevel::load() {
 
     TLevelP level = lr->loadInfo();
     if (level->isPartialLoad()) {
-      // (a message box titled "File load warning" until step 17c)
-      reportWarning(
-          TTranslatableText::untranslated(
-              "File '%1' partially loaded. Not all frames were found. "
-              "Possible file corruption. Loaded what could be found.\n"
-              "Recommend replacing any bad frames in Level Strip and saving."),
-          {messageArg(toUtf8AsQString(m_path.getWideString()))});
+      reportMessage(partialLoadWarning(m_path));
       setDirtyFlag(true);
     }
 
     if (level->getFrameCount() > 0) {
       const TImageInfo* info = lr->getImageInfo(level->begin()->first);
       if (info && info->m_samplePerPixel >= 5) {
-        // (a message box titled "Image format not supported" until 17c)
-        reportWarning(
-            TTranslatableText::untranslated(
-                "Failed to open %1.\nSamples per pixel is more than "
-                "4. It may contain more than one alpha channel."),
-            {messageArg(toUtf8AsQString(m_path.getWideString()))});
+        reportMessage(tooManySamplesWarning(m_path));
         return;
       }
 

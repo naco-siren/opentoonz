@@ -49,3 +49,9 @@ orientation LeftToRight: Timeline
 # messages
 vectorbrush.prepare (no frames): No vector brush frames were supplied.
 mypaint.saveBrushAs (missing source): The source MyPaint brush could not be read: missing_brush.myb
+load warning title: File load warning
+load warning: File '+drawings/日本 level.pli' partially loaded. Not all frames were found. Possible file corruption. Loaded what could be found.
+Recommend replacing any bad frames in Level Strip and saving.
+load warning title: Image format not supported
+load warning: Failed to open +drawings/日本 level.pli.
+Samples per pixel is more than 4. It may contain more than one alpha channel.

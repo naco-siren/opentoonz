@@ -1,4 +1,7 @@
-#pragma once
+// The scrub player of the build with Qt (step 17h of
+// doc/nexttoonz_core_noqt.md): audioscrubplayer.h until then, unchanged but
+// for the base class. TXsheet::scrub() makes one when no service is set on
+// TSoundOutputDevice (txsheet.cpp). Built with Qt only.
 
 #include "tsound.h"
 #include "tsop.h"
@@ -12,7 +15,9 @@
 // A GUI-thread-only, finite audition stream. Reset before replacing its data:
 // QAudioOutput must never retain a stream backed by a modified/deleted buffer.
 // Continuous playback deliberately does not use this player.
-class AudioScrubPlayer final {
+namespace {
+
+class AudioScrubPlayer final : public TSoundScrubPlayer {
   QBuffer m_buffer;
   QAudioDeviceInfo m_device;
   std::unique_ptr<QAudioOutput> m_output;
@@ -20,13 +25,13 @@ class AudioScrubPlayer final {
 public:
   ~AudioScrubPlayer() { stop(); }
 
-  void stop() {
+  void stop() override {
     if (m_output) m_output->reset();
     m_buffer.close();
     m_buffer.setData(QByteArray());
   }
 
-  void play(const TSoundTrackP &source) {
+  void play(const TSoundTrackP &source) override {
     stop();
     if (!source || source->getSampleCount() <= 0) return;
 
@@ -80,3 +85,9 @@ public:
     if (m_output->error() != QAudio::NoError) stop();
   }
 };
+
+}  // namespace
+
+std::unique_ptr<TSoundScrubPlayer> newQtScrubPlayer() {
+  return std::make_unique<AudioScrubPlayer>();
+}

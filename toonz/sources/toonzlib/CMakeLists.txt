@@ -173,7 +173,6 @@ set(HEADERS
     ../include/toonz/txsheethandlecore.h
     ../include/toonz/txshlevelhandlecore.h
     ${MOC_HEADERS}
-    audioscrubplayer.h
     autoadjust.h
     autopos.h
     cleanupcommon.h
@@ -356,6 +355,7 @@ set(SOURCES
     tstageobject_qt.cpp
     txshsoundtextlevel_qt.cpp
     txshsoundcolumn_qt.cpp
+    audioscrubplayer_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp

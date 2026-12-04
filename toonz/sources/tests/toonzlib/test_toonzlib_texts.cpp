@@ -38,12 +38,16 @@
 #include "toonz/tstageobjectid.h"
 #include "toonz/txsheet.h"
 #include "toonz/txsheethandlecore.h"
+#include "toonz/txshsimplelevel.h"
+#include "tconvert.h"
+#include "tmessage.h"
 
 #include <QCoreApplication>
 #include <QString>
 #include <QTranslator>
 
 #include <memory>
+#include <vector>
 #include <string>
 
 using nexttoonz_test::expectPinnedText;
@@ -195,6 +199,24 @@ void messageTexts(Texts &t) {
                         "copy.myb",
                     error);
   t.add("mypaint.saveBrushAs (missing source)", error);
+
+  // a level's load warnings and the titles of their message boxes (17h).
+  // Not by loading a cut pli: pli_io.cpp asserts that every frame was found
+  // just before it reports the partial load, so a debug build stops there;
+  // the warning itself is in the manual checks (8.6, 23).
+  const TFilePath path(L"+drawings/\u65e5\u672c level.pli");
+  for (const TMessage &m : {TXshSimpleLevel::partialLoadWarning(path),
+                            TXshSimpleLevel::tooManySamplesWarning(path)}) {
+    t.add("load warning title", QString::fromStdString(m.title));
+    // as the interface builds it (corefeedback.cpp)
+    QString text = m.text.translate
+                       ? QCoreApplication::translate(m.text.context.c_str(),
+                                                     m.text.source.c_str())
+                       : QString::fromStdString(m.text.source);
+    for (const TTranslatableText &a : m.args)
+      text = text.arg(QString::fromStdString(a.source));
+    t.add("load warning", text);
+  }
 }
 
 std::string allTexts() {
@@ -221,3 +243,4 @@ TEST(ToonzlibTexts, TheirContextsAndArguments) {
   QCoreApplication::removeTranslator(&marking);
   expectPinnedText("texts", "marked", text);
 }
+

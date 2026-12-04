@@ -46,6 +46,7 @@ class TFrameId;
 class TFilePath;
 class TImageInfo;
 class TRasterImageP;
+struct TMessage;
 
 //*************************************************************************************************
 // TXshSimpleLevel declaration
@@ -343,6 +344,13 @@ public:
   //! matches first: 0 for "whatever.(.)ext.xml", 1 for "whatever.xml", -1
   //! for none (the regular expressions it matched with until step 17e).
   static int hookFilePattern(const std::wstring &name);
+
+  //! The warnings load() gives, with the titles of the message boxes they
+  //! were shown in until step 17c (step 17h: named, so tests pin them): a pli
+  //! of which not all frames could be read, and an image with more than four
+  //! samples per pixel. \b path as the level holds it (not decoded).
+  static TMessage partialLoadWarning(const TFilePath &path);
+  static TMessage tooManySamplesWarning(const TFilePath &path);
 
 public:
   void onPaletteChanged();  //!< Invoked when some colorstyle has been changed

@@ -37,6 +37,11 @@ struct TMessage {
   Level level = Info;
   TTranslatableText text;               //!< may contain %1 to %9
   std::vector<TTranslatableText> args;  //!< for %1, %2, ...
+  //! Where the text used to be shown in a message box of its own: that
+  //! box's title, untranslated as it was (step 17h); empty otherwise. The
+  //! interface shows such a message in a box with this title, as before;
+  //! the default sink leaves it out.
+  std::string title;
 
   TMessage() {}
   TMessage(Level level_, const TTranslatableText &text_,

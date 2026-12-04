@@ -205,3 +205,28 @@ TEST(SoundOutput, DeviceFormatIsTheServicesOrUnchanged) {
   EXPECT_EQ(got.m_bitPerSample, 24);
   EXPECT_EQ(TSoundOutputDevice::setDeviceFormatService(previous), &halfRate);
 }
+
+// The scrub player (step 17h): none without a service, the service's with.
+namespace {
+int g_scrubPlayers = 0;
+class NoScrub final : public TSoundScrubPlayer {
+public:
+  void play(const TSoundTrackP &) override {}
+  void stop() override {}
+};
+std::unique_ptr<TSoundScrubPlayer> makeNoScrub() {
+  ++g_scrubPlayers;
+  return std::make_unique<NoScrub>();
+}
+}  // namespace
+
+TEST(SoundOutput, ScrubPlayerIsTheServicesOrNone) {
+  TSoundOutputDevice::ScrubPlayerService previous =
+      TSoundOutputDevice::setScrubPlayerService(nullptr);
+  EXPECT_FALSE(TSoundOutputDevice::newScrubPlayer());
+  EXPECT_EQ(TSoundOutputDevice::setScrubPlayerService(&makeNoScrub), nullptr);
+  EXPECT_EQ(TSoundOutputDevice::scrubPlayerService(), &makeNoScrub);
+  EXPECT_TRUE(TSoundOutputDevice::newScrubPlayer());
+  EXPECT_EQ(g_scrubPlayers, 1);
+  EXPECT_EQ(TSoundOutputDevice::setScrubPlayerService(previous), &makeNoScrub);
+}

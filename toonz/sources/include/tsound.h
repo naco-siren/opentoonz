@@ -345,6 +345,18 @@ struct TSoundOutputBackend {
 DVAPI const TSoundOutputBackend *setSoundOutputBackend(
     const TSoundOutputBackend *backend);
 
+//! Plays the short snippets of scrubbing (TXsheet::scrub, step 17h of
+//! doc/nexttoonz_core_noqt.md): one at a time, each replacing the one before,
+//! never queued after it.
+class DVAPI TSoundScrubPlayer {
+public:
+  virtual ~TSoundScrubPlayer() {}
+  //! Stops what plays and plays \p snippet once. May throw
+  //! TSoundDeviceException (no device, no usable format).
+  virtual void play(const TSoundTrackP &snippet) = 0;
+  virtual void stop()                           = 0;
+};
+
 //! \include sndOutDev_ex.cpp
 
 /*!
@@ -384,6 +396,15 @@ Returns true if on the machine there is an audio card installed correctly
   static DeviceFormatService setDeviceFormatService(
       DeviceFormatService service);
   static DeviceFormatService deviceFormatService();
+
+  //! A new scrub player from the service (step 17h); nullptr without one,
+  //! and then scrubbing plays nothing. The xsheet of the build with Qt makes
+  //! Qt Multimedia's when no service is set (audioscrubplayer_qt.cpp).
+  typedef std::unique_ptr<TSoundScrubPlayer> (*ScrubPlayerService)();
+  static std::unique_ptr<TSoundScrubPlayer> newScrubPlayer();
+  //! Sets the service, returning the one it replaces.
+  static ScrubPlayerService setScrubPlayerService(ScrubPlayerService service);
+  static ScrubPlayerService scrubPlayerService();
 
 #ifndef _WIN32
   //! Returns true if is possible to change volume setting on current input

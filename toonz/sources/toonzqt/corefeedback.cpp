@@ -6,6 +6,7 @@
 #include "tmessage.h"
 
 #include <QApplication>
+#include <QMessageBox>
 #include <QCoreApplication>
 #include <QPointer>
 #include <QProgressDialog>
@@ -52,9 +53,28 @@ void showProgress(const TProgressEvent &e) {
   }
 }
 
+TMessageSink messagesWithoutTitle = nullptr;
+
+// A message that used to have a box of its own (TMessage::title): that box,
+// as the core showed it until step 17c, QMessageBox::warning(nullptr, title,
+// text) with the text built as the sinks build it (translated, then .arg()
+// for each argument). The others go to the sink set before.
+void showMessage(const TMessage &message) {
+  if (message.title.empty()) {
+    if (messagesWithoutTitle) messagesWithoutTitle(message);
+    return;
+  }
+  QString text = textOf(message.text);
+  for (const TTranslatableText &arg : message.args) text = text.arg(textOf(arg));
+  QMessageBox::warning(nullptr, QString::fromStdString(message.title), text);
+}
+
 }  // namespace
 
 void installCoreFeedbackSinks() {
   setBusySink(&showBusy);
   setProgressSink(&showProgress);
+  // after TMsgCore::installAsMessageSink(): the messages without a title
+  // still go there
+  messagesWithoutTitle = setMessageSink(&showMessage);
 }
