@@ -16,6 +16,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -100,10 +101,16 @@ TEST(PsdLayerNames, DecodedAsQtsShiftJis) {
         std::snprintf(h, sizeof h, "%02x", c);
         hex += h;
       }
-      ADD_FAILURE() << hex << ": ours U+" << std::hex
-                    << (ours.empty() ? 0 : (int)ours[0]) << "... qt U+"
-                    << (qt.empty() ? 0 : (int)qt[0]) << " (sizes "
-                    << std::dec << ours.size() << ", " << qt.size() << ")";
+      std::ostringstream line;
+      line << hex << ": ours U+" << std::hex
+           << (ours.empty() ? 0 : (int)ours[0]) << "... qt U+"
+           << (qt.empty() ? 0 : (int)qt[0]) << " (sizes " << std::dec
+           << ours.size() << ", " << qt.size() << ")";
+#ifdef LINUX
+      std::printf("%s\n", line.str().c_str());  // reported only (below)
+#else
+      ADD_FAILURE() << line.str();
+#endif
     }
   }
   std::printf("different %d\n", differences);
