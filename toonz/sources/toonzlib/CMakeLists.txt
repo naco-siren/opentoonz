@@ -51,6 +51,7 @@ if(NOT WITH_QT)
         preferences.cpp
         rasterbrush.cpp
         rasterstrokegenerator.cpp
+        sceneresources.cpp
         skeleton.cpp
         skeletonlut.cpp
         stageobjectutil.cpp
@@ -70,6 +71,7 @@ if(NOT WITH_QT)
         tcolumnhandlecore.cpp
         tdistort.cpp
         texturemanager.cpp
+        tframehandlecore.cpp
         tfxhandlecore.cpp
         tlog.cpp
         tnewoutlinevectorize.cpp
@@ -85,11 +87,13 @@ if(NOT WITH_QT)
         tstageobject.cpp
         tstageobjectcmd.cpp
         tstageobjectspline.cpp
+        tstageobjecttree.cpp
         ttilesaver.cpp
         ttileset.cpp
         tvectorimageutils.cpp
         txshcell.cpp
         txshchildlevel.cpp
+        txshcolumn.cpp
         txsheetexpr.cpp
         txsheethandlecore.cpp
         txshlevel.cpp
@@ -99,6 +103,8 @@ if(NOT WITH_QT)
         txshnoteset.cpp
         txshpalettecolumn.cpp
         txshpalettelevel.cpp
+        txshsoundcolumn.cpp
+        txshsoundlevel.cpp
         txshsoundtextcolumn.cpp
         txshsoundtextlevel.cpp
         txshzeraryfxcolumn.cpp

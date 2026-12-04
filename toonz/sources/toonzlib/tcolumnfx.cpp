@@ -61,7 +61,6 @@ extern "C" {
 
 #include "toonz/tcolumnfx.h"
 #include <cstring>
-#include <QString>
 
 //****************************************************************************************
 //    Preliminaries
@@ -136,28 +135,6 @@ inline TRect myConvert(const TRectD &r, TPointD &dp) {
   dp.y = r.y0 - ri.y0;
   assert(dp.x >= 0 && dp.y >= 0);
   return ri;
-}
-
-//--------------------------------------------------
-
-// Currently used on debug only
-inline QString traduce(const TRectD &rect) {
-  return "[" + QString::number(rect.x0) + " " + QString::number(rect.y0) + " " +
-         QString::number(rect.x1) + " " + QString::number(rect.y1) + "]";
-}
-
-//--------------------------------------------------
-
-// Currently used on debug only
-inline QString traduce(const TRectD &rect, const TRenderSettings &info) {
-  return "[" + QString::number(rect.x0) + " " + QString::number(rect.y0) + " " +
-         QString::number(rect.x1) + " " + QString::number(rect.y1) +
-         "]; aff = (" + QString::number(info.m_affine.a11, 'f') + " " +
-         QString::number(info.m_affine.a12, 'f') + " " +
-         QString::number(info.m_affine.a13, 'f') + " " +
-         QString::number(info.m_affine.a21, 'f') + " " +
-         QString::number(info.m_affine.a22, 'f') + " " +
-         QString::number(info.m_affine.a23, 'f') + ")";
 }
 
 //-------------------------------------------------------------------

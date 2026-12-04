@@ -1,7 +1,3 @@
-
-
-#include <qstringlist.h>
-
 #include "tsimplecolorstyles.h"
 
 #include "trop.h"
