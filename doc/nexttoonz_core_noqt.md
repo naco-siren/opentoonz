@@ -280,7 +280,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
 | 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
-| 15（9.9 节盘点；15a 到 15c 已完成，8.67 到 8.69 节） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
+| 15（已完成，9.9 节盘点，8.67 到 8.71 节做成的样子） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
@@ -487,6 +487,13 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 10. tnzext 的 GL：Plastic 骨骼和网格的显示与变形。
 11. tcleanup 清理一个场景并存下，场景图标照常；tconverter 转一个 pli（与 6a 那条一起做）。
 12. 声音（第 13e 步，声音输出成了应用装上的服务）：应用里播放带声音列的场景、在 xsheet 上拖动听音、flipbook 带声音播放；macOS、Linux 上是 Qt Multimedia，Windows 上是 WinMM。
+
+下面几条是第 15 步（`Preferences` 换成注入的键值存储、不再是 QObject）加的。自动测试钉住了 preferences.ini 的读写和回调，应用自己的界面只能人工看：
+
+13. 偏好设置对话框：每一页翻一遍，控件显示的值与改动前的应用包相同；改几项（一个复选框、一个下拉框、一个数字框、一个颜色、图标尺寸、界面字体），关掉重开应用，值还在；`preferences.ini` 里只有改了的几行变了。
+14. 自动保存（第 15d 步，信号改由 `PreferencesSignals` 发）：在偏好设置和启动对话框里分别开、关自动保存，改间隔（比如 1 分钟），确认到时间会存，关掉后不再存。
+15. 填充工具和栅格橡皮擦的"只在保存框内"（同上）：在工具选项里切换，偏好设置里的复选框跟着变；反过来在偏好设置里切换，工具选项跟着变。
+16. 关卡格式（第 15c 步）：在偏好设置的"关卡设置（按文件格式）"里加一个格式（名字带中文、模式比如 `.*_v[0-9]+\.tif`），读一个匹配的关卡，确认用了它的选项；删掉它；颜色校正的 LUT 路径设一次、清空一次。
 
 **结果（x86_64 macOS）。**
 
@@ -2350,6 +2357,21 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **核心调用方**：`toonzscene.cpp` 的单位、默认栅格格式，`toonzfolders.cpp` 的房间改用 `getStringValueW`。剩下用 `QString` 版本的都在本来就离不开 Qt 的函数里，留给它们各自的步：`orientation.cpp`（第 17 步搬去 toonzqt）、`toonzfolders.cpp` 的工程根目录（`QString::split`、`QStandardPaths`）、`thirdparty.cpp`（ffmpeg、rhubarb 的路径，`QProcess`）。`TUndoManager` 的撤销内存回调按 `NEXTTOONZ_WITH_QT` 条件编译（`.cpp` 里的一处调用，不改任何类的布局；第 16 步去掉）。
 - **Q15-E ② 的清单**（91 处 `setValue` 调用，逐个看了值的类型和项的类型）：toonzlib 4 处（`thirdparty.cpp`：两个路径项给 `QString`，两个超时项给 int）、tnztools 6 处（bool 项给 bool 4 处，int 项给 int 1 处，字符串项给 `QString` 1 处）、stopmotion 4 处（bool 项给 bool）、toonz 69 处（bool 项给 bool 35 处，int 项给 int 或非限定枚举 24 处，字符串项给 `QString` 或字面量 8 处，double 项给 double 2 处；`cellselection.cpp` 的 16 处都带 `saveToFile = false`）、设置面板的通用处理 8 处（复选框给 bool、整数框给 int、组合框给 `QVariant`（int 项的数据是 int，字符串项是 `QString`）、小数框给 double、文件框给 `QString`、尺寸框给 `QSize`、分组框给 bool、颜色框给 `QColor`）。**类型不符的调用一处都没有。**而且经 Qt 接口的调用按"给的样子写"，即使将来有类型不符的，写出的字节也与原来相同；核心的重载遇到不符的组合会断言（只有 Qt 曾经接受、程序里没人用的组合）。
 - **验证**：第 15a 步的 12 条（preferences.ini 的 7 个用例、模式的 4 条、`LevelFormats` 1 条）照旧通过，期望文件一个字节没改；macOS 全量 ctest 773 个通过；真实偏好文件的对照（做法同 8.68 节）：什么都不做、全部设回原值两种情况下改前改后读到的和写出的都逐字节相同，原文件不变；A/B（对第 15 步开始前的快照，28 个场景乘 1、8 线程）634 帧里只有 `fx_sweep_rand_a` 8 线程的 1 帧不同（KD-7）；无 Qt 构建三道检查过、293 个通过，iPad 模拟器 204 个通过；Linux 虚拟机：全部目标编译通过（界面文件没有因为 `preferences.h` 不再间接包含 Qt 头而编不过），清洁剂构建 742 个里只有 `golden_fx_sweep_font_a`（已知）不过，canvas_gl 35 个、无 Qt 293 个通过。
+
+### 8.70 第 15d 步：`Preferences` 不再是 QObject（2026-12-03）
+
+- **回调**：4 个信号改成 `Preferences::addListener`（回调收到一个事件和一个值）、`removeListener`。事件是 `StopAutoSave`、`StartAutoSave`、`AutoSavePeriodChanged`、`FillOnlySaveboxChanged`（值是新的开关）。回调在设值的那个线程里立刻调用，按加入的顺序（与原来直接连接的信号相同）；通知时先复制一份监听者表，回调里加、删监听者不出问题。
+- **Qt 适配器**：toonzqt 新加 `PreferencesSignals`（`toonzqt/preferencessignals.h`），第一次用到时向 `Preferences` 登记，收到事件就发同名的 Qt 信号；它从不析构（程序结束时 `Preferences` 还可能被设值）。8 处连接（应用的自动保存计时器 2 处、设置对话框 4 处、填充工具和栅格橡皮擦各 1 处）只把发送者换成它。连接类型不变：原来的信号和现在的适配器都在设值的线程里发出，`Qt::AutoConnection` 按接收者所在的线程决定直接调用还是排队，与发送者对象在哪个线程无关。
+- **Q15-E ① 的落实**：`FillOnlySaveboxChanged` 只在值真的变了时发（8.67 节查过：多发的那一次没有可见后果）。自动保存的三个事件照旧每次设值都发（原来就是这样，回调不比较）。
+- `preferences.h` 不再包含任何 Qt 头。只有一个文件因此编不过：toonzlib 的 `convert2tlv.cpp` 原来经 `<QObject>` 间接用到 `QList`、`QString`，补了包含（Linux 虚拟机上也只有这一处）。
+- **测试**：`test_preferences_listeners.cpp`（toonzlib 的测试，用测试环境的 `Preferences`，每条测完把值改回去）：填充保存框只在值变时通知、带 `saveToFile = false` 也通知；自动保存的开关、间隔按原来信号的顺序通知；去掉的监听者收不到；别的项不通知。适配器本身没有单测（没有链接 toonzqt 的测试程序），由人工验收第 14、15 条覆盖。
+
+### 8.71 第 15e 步：无 Qt 的编译检查和内存里的存储；第 15 步整体（2026-12-03）
+
+- **编译检查**：无 Qt 构建的配置现在也进 toonzlib，但只建一个什么都不链接的对象库 `toonzlib_noqt_compile_check`，里面只有 `preferences.cpp`（列表叫 `TOONZLIB_NOQT_COMPILE_CHECK`，故意不叫 `*_NOQT_SOURCES`，免得 iPad 的构建脚本把它编进去）。`noqt_test.sh` 原有的三道检查因此覆盖它：编译命令里没有 Qt 的目录和宏、目标文件的 876 个依赖里没有 Qt 的头。它的无 Qt 分支（`std::regex` 的匹配）也就编译到了。链接要等 toonzlib 自己的步（`ToonzFolder`、`TCamera` 等的实现还带 Qt）。
+- **内存里的存储**：第 15a 步的探针多了一种动作，在打开 `Preferences` 之前注入一个工厂：preferences.ini 由测试用的内存存储（15b 的 `memory_key_value_store.h`，按类型存值）给，别的文件照旧走内置的存储。测试 `AStoreInMemoryIsReadAndWritten` 钉住两样：读到的（改名的旧键、double 项里的 int、bool 项里的 int、三段的颜色、读不出的值、关卡格式、带 null 串的 map）和改每一项之后存储里的内容（int、double、尺寸照类型存，bool、颜色是文字，map 里的 null 串留着），磁盘上不出现文件。这就是 iPad 这种不用 QSettings 的宿主给 `Preferences` 的样子。
+- **第 15 步整体**：`Preferences` 的数据部分不再用 Qt：项的值、文件的读写（经注入的 `TKeyValueStore`）、关卡格式和匹配、回调；界面要的 Qt 类型在 `preferences_qt.cpp` 和 toonzqt 的 `PreferencesSignals`。桌面的 preferences.ini 逐字节不变：第 15a 步钉住的 8 种文件（缺省、模板、改每一项、读回再写、旧版、别的类型、不是 map 的 map、颜色）在改动前后的代码上读到的和写出的都相同，所有者的真实偏好文件前后对照也相同。顺带修了第 87、88 条（启动时的两处崩溃）。迁移表的"进入无 Qt 构建"一栏：`preferences.cpp` 编译时碰不到 Qt（链接见上）。Q4 的跟进（要不要收缩到 (c)、Q15-A (b) 的量；iPad 的设置存在哪、什么格式；`getLayerNameEncoding` 的去留）按决定在第 15 步之后报所有者，见计划的待定事项。
+- **第 15 步最后的验证**（15d、15e 之后）：macOS 全量 ctest 778 个通过；A/B（对第 15 步开始前的快照，28 个场景乘 1、8 线程）634 帧里只有 `fx_sweep_rand_a` 8 线程的 1 帧不同（KD-7）；无 Qt 构建三道检查过（19 个库、824 个类型信息，加上 toonzlib 的编译检查）、293 个通过，iPad 模拟器 204 个通过；Linux 虚拟机：15d 之后 746 个、15e 之后 747 个里都只有 `golden_fx_sweep_font_a`（已知）不过，canvas_gl 35 个、无 Qt 293 个通过；在 15e 的代码上把 Linux 的全部期望文件重新生成一遍，除了新加的两份，一个字节都没变。所有者的真实偏好文件在 15b、15c、15e 之后各对照一次，三次都逐字节相同、原文件不变。
 
 ## 9. 引擎 API 的第一版
 
