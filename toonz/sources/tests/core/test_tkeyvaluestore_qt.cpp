@@ -18,14 +18,22 @@
 #include "tfilepath.h"
 #include "tkeyvaluestore.h"
 
+#include "memory_key_value_store.h"
+
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QSettings>
+#include <QSize>
+#include <QStringList>
 #include <QString>
 #include <QTemporaryDir>
 #include <QVariant>
+#include <QVariantMap>
 
+#include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -187,28 +195,256 @@ TEST_F(TKeyValueStoreQt, WritesTheSameBytes) {
   EXPECT_GT(n, 150);
 }
 
+// --- typed values (step 15b) ---------------------------------------------
+
 namespace {
 
-std::map<std::string, std::wstring> memory;
+typedef TKeyValueStore::ValueType VT;
+
+// One write, done the way Preferences did it before step 15 (QSettings with
+// a QVariant of the type) and through the store.
+struct TypedWrite {
+  std::string key;
+  std::function<void(QSettings &)> old;
+  std::function<void(TKeyValueStore &)> store;
+};
+
+std::vector<TypedWrite> typedWrites() {
+  std::vector<TypedWrite> w;
+  for (int v : {0, -1, 80, 2147483647, -2147483647 - 1})
+    w.push_back({"intKey",
+                 [v](QSettings &s) { s.setValue("intKey", v); },
+                 [v](TKeyValueStore &s) { s.setIntValue("intKey", v); }});
+  for (double v : {0.0, -0.0, 0.1, 1e-7, 2.5, 123456789.125, 1.0 / 3.0,
+                   1e300, -4.9e-324, 6.0})
+    w.push_back(
+        {"group/doubleKey",
+         [v](QSettings &s) { s.setValue("group/doubleKey", v); },
+         [v](TKeyValueStore &s) { s.setDoubleValue("group/doubleKey", v); }});
+  for (QSize v : {QSize(80, 45), QSize(0, 0), QSize(-5, 7), QSize(401, 9),
+                  QSize(-1, -1)})
+    w.push_back({"iconSize",
+                 [v](QSettings &s) { s.setValue("iconSize", v); },
+                 [v](TKeyValueStore &s) {
+                   s.setSizeValue("iconSize", TDimension(v.width(), v.height()));
+                 }});
+  const std::vector<std::map<std::wstring, std::wstring>> maps = {
+      {},
+      {{L"Monitor 1", L"/a/b c.cube"}},
+      {{L"", L""},
+       {L"モニター", L"C:\\x\\名前;a,b%c"},
+       {L"a/b\\c;d,e%f", L"\"q\" \U0001F3A8"},
+       {L"z", L"line\nbreak"}}};
+  for (const auto &m : maps)
+    w.push_back({"colorCalibrationLutPaths",
+                 [m](QSettings &s) {
+                   QMap<QString, QVariant> q;  // as Preferences built it
+                   for (const auto &e : m)
+                     q.insert(QString::fromStdWString(e.first),
+                              QString::fromStdWString(e.second));
+                   s.setValue("colorCalibrationLutPaths", q);
+                 },
+                 [m](TKeyValueStore &s) {
+                   s.setStringMapValue("colorCalibrationLutPaths", m);
+                 }});
+  // an array as Preferences wrote its level formats: remove, then
+  // beginWriteArray with the size and one group per element
+  w.push_back({"levelFormats",
+               [](QSettings &s) {
+                 s.remove("levelFormats");
+                 s.beginWriteArray("levelFormats", 2);
+                 for (int i = 0; i < 2; ++i) {
+                   s.setArrayIndex(i);
+                   s.setValue("name", QString::fromUtf8(i ? "b, \xe5\xbd\xa2" : "a"));
+                   s.setValue("regexp", "..*\\.psd");
+                   s.setValue("priority", i + 1);
+                   s.setValue("dpi", 72.5 + i);
+                   s.setValue("premultiply", int(i == 0));
+                 }
+                 s.endArray();
+               },
+               [](TKeyValueStore &s) {
+                 s.remove("levelFormats");
+                 s.setIntValue("levelFormats/size", 2);
+                 for (int i = 0; i < 2; ++i) {
+                   const std::string p =
+                       "levelFormats/" + std::to_string(i + 1) + "/";
+                   s.setStringValue(p + "name",
+                                    i ? L"b, \u5f62" : L"a");
+                   s.setStringValue(p + "regexp", L"..*\\.psd");
+                   s.setIntValue(p + "priority", i + 1);
+                   s.setDoubleValue(p + "dpi", 72.5 + i);
+                   s.setIntValue(p + "premultiply", int(i == 0));
+                 }
+               }});
+  w.push_back({"levelFormats (removed)",
+               [](QSettings &s) { s.remove("levelFormats"); },
+               [](TKeyValueStore &s) { s.remove("levelFormats"); }});
+  w.push_back({"Group (removed)",
+               [](QSettings &s) { s.remove("Group"); },
+               [](TKeyValueStore &s) { s.remove("Group"); }});
+  return w;
+}
+
+// A file with values of every kind, as QSettings and people leave them.
+QByteArray typedFile(const QString &path) {
+  {
+    QSettings s(path, QSettings::IniFormat);
+    s.setValue("int", 42);
+    s.setValue("double", 2.5);
+    s.setValue("bool", true);
+    s.setValue("size", QSize(80, 45));
+    QVariantMap map;
+    map[""]                        = "empty key";
+    map["int"]                     = 5;
+    map["double"]                  = 2.5;
+    map["bool"]                    = true;
+    map[QString::fromUtf8("\xe6\x97\xa5")] = QVariant();
+    map["list"]                    = QStringList{"x", "y"};
+    s.setValue("map", map);
+    s.setValue("color", QColor(10, 20, 30, 40));
+    s.setValue("list1", QStringList{"only"});
+    s.setValue("list2", QStringList{"a", "b"});
+    s.beginWriteArray("levelFormats", 1);
+    s.setArrayIndex(0);
+    s.setValue("name", "only a name");
+    s.endArray();
+  }
+  QByteArray bytes = readAll(path);
+  bytes +=
+      "\n[text]\n"
+      "true=true\nTRUE=TRUE\nyes=yes\nzero=0\none=1\nempty=\nspace= \n"
+      "padded=\" 42 \"\nhex=0x10\nfrac=1.5\nexp=1e3\nneg=-0\nnan=nan\n"
+      "inf=inf\nwords=a b c d\nsize=@Size(3 4)\nbadsize=@Size(abc)\n"
+      "at=@@at\nnested/x=1\n";
+  writeAll(path, bytes);
+  return bytes;
+}
+
+const std::vector<std::string> kTypedKeys = {
+    "int", "double", "bool", "size", "map", "color", "list1", "list2",
+    "levelFormats/size", "levelFormats/1/name", "levelFormats/1/dpi",
+    "text/true", "text/TRUE", "text/yes", "text/zero", "text/one",
+    "text/empty", "text/space", "text/padded", "text/hex", "text/frac",
+    "text/exp", "text/neg", "text/nan", "text/inf", "text/words",
+    "text/size", "text/badsize", "text/at", "text/nested/x", "missing",
+    "text/missing"};
+
+std::string described(double v) {
+  char buf[64];
+  std::snprintf(buf, sizeof buf, "%.17g", v);
+  return buf;
+}
+
+}  // namespace
+
+TEST_F(TKeyValueStoreQt, TypedValuesAreWrittenAsQSettingsWritesThem) {
+  ASSERT_TRUE(dir.isValid());
+  std::vector<QByteArray> starts;
+  for (const char *text : kHandWritten) starts.push_back(QByteArray(text));
+  starts.push_back(typedFile(path("typed_start.ini")));
+  starts.push_back(QByteArray());  // no file at all
+  int n = 0;
+  for (const QByteArray &start : starts)
+    for (const TypedWrite &write : typedWrites()) {
+      QString a = path(QString("ta%1.ini").arg(n));
+      QString b = path(QString("tb%1.ini").arg(n));
+      ++n;
+      if (!start.isNull()) {
+        writeAll(a, start);
+        writeAll(b, start);
+      }
+      {
+        QSettings s(a, QSettings::IniFormat);
+        write.old(s);
+      }
+      {
+        std::unique_ptr<TKeyValueStore> s =
+            TKeyValueStore::open(TFilePath(b.toStdWString()));
+        write.store(*s);
+      }
+      EXPECT_EQ(readAll(a), readAll(b)) << n << " " << write.key;
+    }
+  EXPECT_GT(n, 150);
+}
+
+TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
+  ASSERT_TRUE(dir.isValid());
+  const QString file = path("typed.ini");
+  const QByteArray bytes = typedFile(file);
+  QSettings q(file, QSettings::IniFormat);
+  std::unique_ptr<TKeyValueStore> s =
+      TKeyValueStore::open(TFilePath(file.toStdWString()));
+  int checked = 0;
+  for (const std::string &key : kTypedKeys) {
+    const QString k  = QString::fromStdString(key);
+    const QVariant v = q.value(k);
+    const bool has   = q.contains(k);
+    ASSERT_EQ(s->contains(key), has) << key;
+    const std::pair<VT, int> types[] = {
+        {VT::Bool, QMetaType::Bool},     {VT::Int, QMetaType::Int},
+        {VT::Double, QMetaType::Double}, {VT::String, QMetaType::QString},
+        {VT::Size, QMetaType::QSize},    {VT::StringMap, QMetaType::QVariantMap}};
+    for (const auto &type : types)
+      EXPECT_EQ(s->canConvert(key, type.first), has && v.canConvert(type.second))
+          << key << " " << type.second;
+    for (bool d : {false, true})
+      EXPECT_EQ(s->boolValue(key, d), q.value(k, d).toBool()) << key;
+    for (int d : {0, -7})
+      EXPECT_EQ(s->intValue(key, d), q.value(k, d).toInt()) << key;
+    for (double d : {0.0, 0.25}) {
+      const double expected = q.value(k, d).toDouble();
+      EXPECT_EQ(described(s->doubleValue(key, d)), described(expected)) << key;
+    }
+    const QSize size = q.value(k, QSize(8, 9)).toSize();
+    EXPECT_EQ(s->sizeValue(key, TDimension(8, 9)),
+              TDimension(size.width(), size.height()))
+        << key;
+    EXPECT_EQ(s->stringValue(key, L"d"),
+              q.value(k, QString("d")).toString().toStdWString())
+        << key;
+    const QVariantMap map = v.toMap();
+    const std::map<std::wstring, std::wstring> got = s->stringMapValue(key);
+    ASSERT_EQ(got.size(), (size_t)map.size()) << key;
+    for (auto it = map.begin(); it != map.end(); ++it)
+      EXPECT_EQ(got.at(it.key().toStdWString()),
+                it.value().toString().toStdWString())
+          << key;
+    ++checked;
+  }
+  EXPECT_EQ(checked, (int)kTypedKeys.size());
+  for (const char *group : {"levelFormats", "text", "text/nested", "General",
+                            "int", "map", "missing", "levelFormats/1"}) {
+    const QString g   = QString::fromUtf8(group);
+    const int slash   = g.lastIndexOf('/');
+    if (slash >= 0) q.beginGroup(g.left(slash));
+    const bool expected = q.childGroups().contains(g.mid(slash + 1));
+    if (slash >= 0) q.endGroup();
+    EXPECT_EQ(s->containsGroup(group), expected) << group;
+  }
+  EXPECT_TRUE(s->containsGroup("levelFormats"));
+  EXPECT_TRUE(s->containsGroup("text/nested"));
+  // only read
+  s.reset();
+  EXPECT_EQ(readAll(file), bytes);
+}
+
+namespace {
+
+using nexttoonz_test::MemoryKeyValueStore;
+
+MemoryKeyValueStore::Values memory;
 std::vector<std::wstring> opened;
 std::vector<std::string> asked;
 
-class MemoryStore final : public TKeyValueStore {
+class MemoryStore final : public MemoryKeyValueStore {
 public:
-  bool contains(const std::string &key) const override {
-    return memory.count(key) != 0;
-  }
+  MemoryStore() : MemoryKeyValueStore(memory) {}
   std::wstring stringValue(const std::string &key,
                            const std::wstring &defaultValue) const override {
     asked.push_back(key);
-    auto it = memory.find(key);
-    return it == memory.end() ? defaultValue : it->second;
+    return MemoryKeyValueStore::stringValue(key, defaultValue);
   }
-  void setStringValue(const std::string &key,
-                      const std::wstring &value) override {
-    memory[key] = value;
-  }
-  void sync() override {}
 };
 
 std::unique_ptr<TKeyValueStore> openMemory(const TFilePath &path) {
@@ -251,7 +487,8 @@ TEST(TEnvKeyValueStore, SystemVariablesGoThroughTheInjectedStore) {
   opened.clear();
   TEnv::initUserStuffDir();
   qputenv("HOME", oldHome);
-  EXPECT_EQ(memory[TEnv::getRootVarName()], stuff.toStdWString());
+  EXPECT_EQ(MemoryKeyValueStore::text(memory, TEnv::getRootVarName()),
+            stuff.toStdWString());
   EXPECT_TRUE(QFile::exists(home.path() + "/.config/" +
                             QString::fromStdString(TEnv::getApplicationName()) +
                             "/SystemVar.ini") == false);

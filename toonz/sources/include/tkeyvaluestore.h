@@ -4,7 +4,9 @@
 #define TKEYVALUESTORE_INCLUDED
 
 #include "tfilepath.h"
+#include "tgeometry.h"
 
+#include <map>
 #include <memory>
 #include <string>
 
@@ -32,12 +34,18 @@
 //!     "name/size" (its length) and "name/1/key", "name/2/key"... (one
 //!     entry per element, counted from 1).
 //!
-//! Only strings are read and written for now (all SystemVar.ini holds).
-//! Typed values (bool, int, double, colours, sizes, maps), which
-//! Preferences needs and which QSettings writes each in its own way, are to
-//! be added next to these in step 15.
+//! Values are strings (all SystemVar.ini holds) and, since step 15, the
+//! typed values Preferences reads and writes. Each typed method does what
+//! the QSettings call it names does, so that the desktop's file stays the
+//! same byte for byte: QSettings writes an int, a double, a size and a map
+//! each in its own way, and reads back from a file only text, sizes and
+//! maps. Bools and colours are written as text by their users ("1"/"0",
+//! "r g b a").
 class DVAPI TKeyValueStore {
 public:
+  //! The kinds of value canConvert() asks about.
+  enum class ValueType { Bool, Int, Double, String, Size, StringMap };
+
   virtual ~TKeyValueStore();
 
   //! Whether the key has a value.
@@ -51,6 +59,52 @@ public:
   //! Sets the key's value to a string.
   virtual void setStringValue(const std::string &key,
                               const std::wstring &value) = 0;
+
+  //! Whether the key's value can be read as the type
+  //! (QVariant::canConvert on QSettings::value(key)): text, as values read
+  //! from a file are, can be read as a bool, an int, a double or a string;
+  //! a size or a map only if it was written as one. False when the key has
+  //! no value.
+  virtual bool canConvert(const std::string &key, ValueType type) const = 0;
+
+  //! The key's value as a bool, an int, a double, or defaultValue when it
+  //! has none: QSettings::value(key, defaultValue).toBool(), .toInt(),
+  //! .toDouble(). Text that is not one gives false or 0 ("false", "0" and
+  //! "" are false, any other text true; "1.5" is not an int).
+  virtual bool boolValue(const std::string &key, bool defaultValue) const = 0;
+  virtual int intValue(const std::string &key, int defaultValue) const = 0;
+  virtual double doubleValue(const std::string &key,
+                             double defaultValue) const = 0;
+
+  //! The key's value as a size (QSettings::value(key, size).toSize()).
+  virtual TDimension sizeValue(const std::string &key,
+                               const TDimension &defaultValue) const = 0;
+
+  //! The key's value as a map of strings: QSettings::value(key).toMap(),
+  //! each value read with toString(). Empty when the key has no value or it
+  //! is not a map.
+  virtual std::map<std::wstring, std::wstring> stringMapValue(
+      const std::string &key) const = 0;
+
+  //! Set the key's value to an int, a double, a size, a map of strings
+  //! (QSettings::setValue with an int, a double, a QSize, a QVariantMap of
+  //! QStrings).
+  virtual void setIntValue(const std::string &key, int value)          = 0;
+  virtual void setDoubleValue(const std::string &key, double value)    = 0;
+  virtual void setSizeValue(const std::string &key,
+                            const TDimension &value)                   = 0;
+  virtual void setStringMapValue(
+      const std::string &key,
+      const std::map<std::wstring, std::wstring> &value) = 0;
+
+  //! Removes the key and every key under it, an array or a group included
+  //! (QSettings::remove).
+  virtual void remove(const std::string &key) = 0;
+
+  //! Whether there is a group (an INI section, an array) of that name:
+  //! "name" at the top, "a/name" inside group "a" (QSettings::childGroups()
+  //! inside the parent group contains "name").
+  virtual bool containsGroup(const std::string &group) const = 0;
 
   //! Writes what was set to the file (QSettings::sync). The store also
   //! writes it when it is destroyed.
