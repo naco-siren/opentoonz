@@ -251,7 +251,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 
 **第 4 步时的补充（2026-11-18）。** 上面的宏只适合自由函数。成员函数（`TFilePath::getQString()`、`TFilePath(const QString &)`、`TFrameId::getLetter()`……）不能按宏有无出现或消失：同一个类在不同编译单元里的定义就不一样了，这违反 ODR。原来的打算是把它们改成非成员函数、界面机械替换，但仅 `getQString()` 就有约 310 处调用。第 4 步改用另一种做法：成员照样在核心头里**声明**，用前置声明的 `class QString; class QChar;`（`tfiletype.h` 早就这样做了），**定义**放进一个只在 Qt 构建里编译的源文件（tnzcore 的 `tfilepath_qt.cpp`）。类的定义在所有编译单元里都一样；不带 Qt 的代码看不到完整的 QString，调用这些成员就编译失败；界面和还没迁移的库原样调用，一处都不用改。宏 `NEXTTOONZ_QT_INTEROP` 仍用于自由函数（第 3 步的 `fromStr`）。这是对 Q2 (a) 的落实方式的改动，没有改变 Q2 的目的（界面的改动最小、适配集中）；它带来一个到第 20 步才要处理的问题，见第 11 节。2026-11-18 主会话受所有者委托认可了这个做法，以后同类接口都照此做（第 10 节开头）。
 
-**唯一的、有期限的例外：`tundo.h`（第 10h 步，2026-11-25；第 16 步必须移除）。** 上面的规则要求一个核心类在两种构建里布局相同。`TUndo` 的虚函数 `getHistoryString()` 返回 `QString`、默认用 `QObject::tr()`，应用里几百个撤销类重写它；`TUndoManager` 是带信号的 `QObject`。tnzbase 的参数为了撤销包含这个头，为了让 tnzbase 进无 Qt 构建，这两样只在 Qt 构建里声明：条件是我们自己的宏 `NEXTTOONZ_WITH_QT`（CMake 在 `WITH_QT` 下给所有目标定义），不是 Qt 的 `QT_CORE_LIB`（那只有链接 QtCore 的目标才有，哪个目标漏了就会悄悄换成另一种布局）；看到 `QT_CORE_LIB` 却没有 `NEXTTOONZ_WITH_QT` 的编译单元会被 `#error` 拦下。无 Qt 构建里 `TUndoManager` 和 `TUndoScopedBlock` 根本不声明，那边任何代码都没法把撤销交给 Qt 一侧，误用编译不过。第 16 步把历史文字改成 `TTranslatableText`、管理器的信号改成观察者回调时去掉这些条件。**不要照此模式再加别的。** 决定见第 10 节（2026-11-25）。
+**唯一的、有期限的例外：`tundo.h`（第 10h 步，2026-11-25；第 16b 步已移除，8.73 节）。** 上面的规则要求一个核心类在两种构建里布局相同。`TUndo` 的虚函数 `getHistoryString()` 返回 `QString`、默认用 `QObject::tr()`，应用里几百个撤销类重写它；`TUndoManager` 是带信号的 `QObject`。tnzbase 的参数为了撤销包含这个头，为了让 tnzbase 进无 Qt 构建，这两样只在 Qt 构建里声明：条件是我们自己的宏 `NEXTTOONZ_WITH_QT`（CMake 在 `WITH_QT` 下给所有目标定义），不是 Qt 的 `QT_CORE_LIB`（那只有链接 QtCore 的目标才有，哪个目标漏了就会悄悄换成另一种布局）；看到 `QT_CORE_LIB` 却没有 `NEXTTOONZ_WITH_QT` 的编译单元会被 `#error` 拦下。无 Qt 构建里 `TUndoManager` 和 `TUndoScopedBlock` 根本不声明，那边任何代码都没法把撤销交给 Qt 一侧，误用编译不过。第 16 步把历史文字改成 `TTranslatableText`、管理器的信号改成观察者回调时去掉这些条件。**不要照此模式再加别的。** 决定见第 10 节（2026-11-25）。
 
 ---
 
@@ -281,7 +281,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
 | 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15（已完成，9.9 节盘点，8.67 到 8.71 节做成的样子） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
-| 16（9.10 节盘点） | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
+| 16（已完成，9.10 节盘点，8.72 到 8.76 节做成的样子） | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
 | 19 | QtScript 绑定移出成单独的可选库（Q7 之外的 Q3） | toonzlib 全部 | 脚本控制台的测试（新写：跑一段脚本加载场景、栅格化） |
@@ -494,6 +494,14 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 14. 自动保存（第 15d 步，信号改由 `PreferencesSignals` 发）：在偏好设置和启动对话框里分别开、关自动保存，改间隔（比如 1 分钟），确认到时间会存，关掉后不再存。
 15. 填充工具和栅格橡皮擦的"只在保存框内"（同上）：在工具选项里切换，偏好设置里的复选框跟着变；反过来在偏好设置里切换，工具选项跟着变。
 16. 关卡格式（第 15c 步）：在偏好设置的"关卡设置（按文件格式）"里加一个格式（名字带中文、模式比如 `.*_v[0-9]+\.tif`），读一个匹配的关卡，确认用了它的选项；删掉它；颜色校正的 LUT 路径设一次、清空一次。
+
+下面几条是第 16 步（9 个 Handle、`PaletteController`、撤销都拆成核心类和 Qt 类，信号改由 Qt 类转发）加的。界面里约 530 处连接没有改，但每一个信号都改从核心的回调转发，下面几条覆盖面广，比的是改动前的应用包：
+
+17. 切换：在 xsheet 上点不同的帧、列、关卡（单元格），时间轴上拖动，确认 viewer、关卡条、函数编辑器、特效设置、样式编辑器、调色板都跟着变；从关卡编辑切回场景编辑（帧类型），再切回去。
+18. 场景：新建、打开、存场景，标题栏的"*"（脏标记）照旧出现和消失；打开另一个场景时（旧场景 3 秒后才删）连续快速切换几次，不崩。
+19. 调色板：在样式编辑器里改颜色（拖动和松开各看一次）、新建样式、改名、锁定调色板，关卡调色板和样式编辑器两边同步；切到清理调色板（cleanup）再切回；吸管拾取颜色（"被动拾取"）。
+20. 撤销、重做和历史面板：做几步不同的操作（画线、改颜色、加列、改关卡设置），历史面板里的文字和改动前逐条相同（中文、日文界面各看一次），撤销、重做、点历史面板跳转；开着历史面板做操作，它即时更新；有改动时场景标题出现"*"（`somethingChanged`）。
+21. 播放和拖动：播放、停止、在 xsheet 上拖动听音（有声音列的场景）、flipbook 播放；特效节点双击打开特效设置；舞台对象（相机、钉）的切换和拖动；洋葱皮的开关。
 
 **结果（x86_64 macOS）。**
 
@@ -2373,6 +2381,46 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **第 15 步整体**：`Preferences` 的数据部分不再用 Qt：项的值、文件的读写（经注入的 `TKeyValueStore`）、关卡格式和匹配、回调；界面要的 Qt 类型在 `preferences_qt.cpp` 和 toonzqt 的 `PreferencesSignals`。桌面的 preferences.ini 逐字节不变：第 15a 步钉住的 8 种文件（缺省、模板、改每一项、读回再写、旧版、别的类型、不是 map 的 map、颜色）在改动前后的代码上读到的和写出的都相同，所有者的真实偏好文件前后对照也相同。顺带修了第 87、88 条（启动时的两处崩溃）。迁移表的"进入无 Qt 构建"一栏：`preferences.cpp` 编译时碰不到 Qt（链接见上）。Q4 的跟进（要不要收缩到 (c)、Q15-A (b) 的量；iPad 的设置存在哪、什么格式；`getLayerNameEncoding` 的去留）按决定在第 15 步之后报所有者，见计划的待定事项。
 - **第 15 步最后的验证**（15d、15e 之后）：macOS 全量 ctest 778 个通过；A/B（对第 15 步开始前的快照，28 个场景乘 1、8 线程）634 帧里只有 `fx_sweep_rand_a` 8 线程的 1 帧不同（KD-7）；无 Qt 构建三道检查过（19 个库、824 个类型信息，加上 toonzlib 的编译检查）、293 个通过，iPad 模拟器 204 个通过；Linux 虚拟机：15d 之后 746 个、15e 之后 747 个里都只有 `golden_fx_sweep_font_a`（已知）不过，canvas_gl 35 个、无 Qt 293 个通过；在 15e 的代码上把 Linux 的全部期望文件重新生成一遍，除了新加的两份，一个字节都没变。所有者的真实偏好文件在 15b、15c、15e 之后各对照一次，三次都逐字节相同、原文件不变。
 
+### 8.72 第 16a 步：钉住 Handle、`PaletteController` 和撤销管理器的通知（2026-12-03）
+
+- **记录器**（`tests/toonzlib/test_handle_signals.cpp`）：9 个 Handle、`PaletteController` 和 `TUndoManager` 的每个信号都用成员函数指针连到一个记录器；信号到达时记录器去读 Handle 的状态（xsheet、帧和帧类型、播放和拖动、调色板和样式、脏标记、历史的条数和当前位置……），写一行"信号、参数、此刻读到的状态"。日志钉在 `tests/toonzlib/data/handles/` 下（Fixtures-Update），所以钉住的不只是顺序和参数，还有每个信号落在状态变化的哪一边（主会话的要求）。脚本覆盖每个 `set*`、`notify*`、调色板之间的 broadcast、拖动的开始和结束、历史的 add、分块、undo、redo、pop、reset。
+- **钉住的一处要紧的顺序**：`PaletteController` 在构造时最先连它的 Handle，所以关卡调色板切换时，它的反应（让"当前"调色板跟过去、发 `checkPaletteLock`）在任何界面接收者之前跑完；日志里"当前"调色板的信号排在关卡调色板自己的信号前面。16d 按这个顺序做。
+- **旧场景晚 3 秒删掉**：单独一条测试，在事件循环里等到旧场景被删（引用计数降下来），且不早于 2.5 秒。测试进程只有 `QCoreApplication`，测试环境里 stdfx 投递了一个要 GUI 的任务（着色器特效的上下文），跑事件循环前先丢掉它，否则崩在 `QOffscreenSurface`。
+- **历史文字**：tnzcore 的分块（一条、多条的 "  etc.."、空分块）和缺省文字，toonzlib 的调色板（加页、改页名、新建样式、改样式名）、舞台对象（改名、新钉）、调色板 Handle 的 autopaint 开关，带 `%1` 参数和中日文。toonzqt、tnztools 和应用里约 150 处重写没有运行时的测试：它们的撤销类大多藏在各自源文件的匿名命名空间里，应用本身（toonz）又不是能链接的库；16b 的改法是逐个返回语句机械加 `.toStdWString()`，由编译器检查，人工验收第 20 条看历史面板。
+- **发现的老问题**：第 89 条，新建样式的撤销泄漏一份样式克隆（16c 之后单独修了，`682c5135b`）。
+
+### 8.73 第 16b 步：撤销不再用 Qt（2026-12-03）
+
+- **历史文字**（Q16-B (a)）：`TUndo::getHistoryString()` 返回 `std::wstring`（界面语言的文字）。208 处重写（toonz、toonzqt、tnztools、toonzlib）用一个脚本改：返回类型，以及函数自己那一层的每个 `return X;` 改成 `return (X).toStdWString();`（嵌套 lambda 里的不动，已经是 `getHistoryString()` 调用的不动），共 212 处返回。toonzlib 那 58 处照旧用 `tr()`（Q7 跟进）。缺省的 "Unidentified Action" 在 Qt 构建里照旧经 `QObject::tr` 翻译（`tundo_qt.cpp`，上下文 "QObject"），无 Qt 构建是英文；`TUndoBlock` 的 "%1  etc.." 是同样的文字。历史面板转回 `QString`。
+- **管理器**（Q16-C (a)）：`TUndoManager` 不再是 QObject，两个信号成了监听者的事件；toonzqt 的 `TUndoManagerSignals` 照旧发 `historyChanged`、`somethingChanged`，三处连接（历史面板的连、断，`main.cpp`）换了发送者。
+- **一条规则管所有监听者表**：新的 `tlistenerlist.h`（tnzcore，模板 `TListenerList`）：立刻调用、按加入的顺序；回调里加的从下一次起才调用，删的（包括别的）不再调用；正在调用的那个活到它返回。撤销管理器、Handle、`PaletteController` 都用它，`Preferences` 在 16e 也换成它。
+- **例外去掉了**：`tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件全部删除（第 6 节的例外）；`TUndoManager`、`TUndoScopedBlock` 在两种构建里都有，`tundo.cpp` 进了无 Qt 构建（`TNZCORE_NOQT_SOURCES`）和 iPad 模拟器；第 15c 步 `Preferences` 那处条件编译去掉。`NEXTTOONZ_WITH_QT` 这个宏还留着（引擎的源文件用它），CMake 的注释改了。
+- **测试**：`tests/core/test_tundo.cpp`（两种构建和 iPad 模拟器）：管理器的事件与 16a 钉住的信号逐条相同，tnzcore 的历史文字，`TUndoScopedBlock`，监听者表的五条规则。16a 的撤销部分改用监听者，期望文件不变。
+- 原来经 `tundo.h` 间接拿到 `QObject`、`QString` 的文件补了包含：stdfx 7 个、toonzlib 的 `fxdag.cpp`。lupdate：toonzlib、toonzqt、tnztools、toonz 的抽取改前改后逐字节相同；tnzcore 的抽取多了 "Unidentified Action"（文字从 `include/` 搬进了 `common/`），仓库里的 tnzcore.ts 本来就有这一条和各语言的译文，运行时的翻译不变。
+
+### 8.74 第 16c 步：9 个 Handle 拆成核心类和 Qt 类（2026-12-03）
+
+- **做法**（Q16-A (b)）：每个 Handle 一个核心类（`TXsheetHandleCore` 等，toonzlib，不带 Qt：状态、改状态的方法、改完以后通知监听者），一个原名的 Qt 类（toonzqt；头文件仍在 `include/toonz/`，界面的包含和约 530 处连接都不用改）：继承 QObject 和核心类，构造时第一个登记的监听者把事件发成原来的信号，原来的槽、只有界面用的东西（`triggerNext/PrevKeyframe(QWidget *)`、特效 Handle 的"上一个动作"文字、帧号名的 `QString` 转换）留在 Qt 类上。
+- **各 Handle 的特别之处**：场景 Handle 经虚函数 `disposeScene` 处理换下来的旧场景（核心：立刻删；Qt 类：照旧 3 秒后在事件循环里删）；帧 Handle 拖动时要一个时钟，核心经 `startClock`/`stopClock`/`tick` 交给 Qt 类（`QObject::startTimer`），经过的时间改用 `std::chrono::steady_clock`；调色板 Handle 的 broadcast 在核心里照 Qt 信号连信号的语义：按连接的顺序、重复连接重复通知、通知时还连着的才通知、任一端析构时连接跟着断；场景 Handle 的事件带路径、名字（UTF-8）或数值。`TFrameHandle` 里从没编译过的 `startPlaying`/`stopPlaying`（`#ifdef LEVO`）没有带过去。
+- **核心一侧用核心类**：toonzlib 的命令、撤销和 `tapplication.h`（15 个文件，机械替换）。`TApplication` 返回核心类；toonzqt 新加的 `TApplicationQt` 用协变返回类型把同名取值函数改成返回 Qt 类，工具的 `TTool::Application` 就是它，`TApp` 实现它——整个应用没有一处向下转换。
+- `PaletteController` 自己 new Qt 的调色板 Handle，所以这一步先原样搬进 toonzqt，16d 再拆。toonzlib 的测试程序为 16a 的测试链接 toonzqt。
+- 原来经旧头文件间接拿到的东西补了包含：`TXshCell`（工具、应用里 17 个文件）、`TXshColumnP`、`QTimer`、`QElapsedTimer`、`orientation.h`、`TFx` 的前置声明。Linux 上没有多出要补的。
+- **验证**：16a 的全部测试照旧通过（每个信号的时刻和读到的状态都不变）。
+
+### 8.75 第 16d 步：`PaletteController` 的核心（2026-12-03）
+
+- `PaletteControllerCore`（toonzlib，不带 Qt）：哪个调色板在被样式编辑器编辑（当前关卡的、清理的，以及跟着最后切换的那个、与它互相 broadcast 的"当前"调色板）；三个调色板 Handle 经构造时给的工厂造出来（缺省造核心的）。它对自己 Handle 的反应经 `TListenerList::addFront` 登记在所有监听者之前（Qt 类第一个登记的转发者也排在它后面），与原来它的 Qt 连接最先建立、最先执行相同——16a 钉住的顺序。
+- `PaletteController`（toonzqt）：给核心一个造 Qt 调色板 Handle 的工厂，取值函数经 `qtHandle<>()`（`toonzqt/qthandle.h`，整个应用里核心 Handle 变回 Qt 类的唯一地方；调试构建里 `dynamic_cast` 断言）返回 Qt 类，照旧发 5 个信号、留两个槽；`notifyColorPassivePicked` 收 `QColor` 原样发出。
+- **"应用里的每个 Handle 都是 Qt 类"由谁保证**：创建点只有这些：`TApp`（9 个 Handle 和 `PaletteController`）、`tpanels.cpp`（4 个调色板 Handle）、`matchline.cpp`、`mergecmapped.cpp`（各 1 个调色板 Handle），以及 `PaletteController` 交给核心的工厂；核心（toonzlib、engine、tcomposer）不创建任何 Handle。新测试确认 `PaletteController` 的三个 Handle 都是 Qt 类。
+
+### 8.76 第 16e 步：无 Qt 的检查和销毁时的行为；第 16 步整体（2026-12-03）
+
+- **编译检查**：第 15e 步的对象库多了列、特效、场景、xsheet 四个 Handle 的核心和 `PaletteControllerCore`。帧、关卡、舞台对象、洋葱皮的核心源文件包含 toonzlib 里第 17 步才去 Qt 的模型类（`TXshSimpleLevel`、`TXshSoundColumn`、`TStageObject`、`OnionSkinMask`），调色板 Handle 的源文件里有一处还用 `tr()` 的历史文字（Q16-B），这五个等它们的步；它们的头文件本身不带 Qt。
+- **监听者销毁 Handle**（主会话的要求）：`TListenerList::notify()` 返回 Handle 是否还在，在通知以后还要做事的方法一旦发现自己被销毁就立刻返回、不再碰自己：帧 Handle（帧类型与帧之间、开始拖动、拖动的第一帧）、场景 Handle（脏标记不再设；换下的旧场景这时立刻删）、特效 Handle、调色板 Handle 的 broadcast（先通知自己）、`PaletteControllerCore` 切换调色板时。Qt 的直接连接在被销毁时也停止调用后面的槽，但发送者 emit 之后的代码会继续在已销毁的对象上跑，所以这比原来更明确。
+- **测试**（`tests/toonzlib/test_handle_listeners.cpp`，只用核心类）：核心在状态改完之后通知；回调里加、删监听者；监听者销毁 xsheet、场景（两种时机）、特效、帧（三种时机）、调色板 Handle 和 `PaletteControllerCore`；调色板之间双向 broadcast；控制器的反应排在所有监听者之前。Linux 清洁剂构建里跑，确认销毁之后没有任何读写。
+- **第 16 步整体**：9 个 Handle、`PaletteController`、撤销管理器的数据和通知不再用 Qt（核心类），界面经原名的 Qt 类照旧收到同样的信号、在同样的时刻；`tundo.h` 的例外去掉了；历史文字是 `std::wstring`。界面代码没有一处连接要改。
+- **第 16 步最后的验证**（16e 之后）：macOS 全量 ctest 809 个通过；A/B（第 15 步开始前的快照，28 个场景乘 1、8 线程）634 帧全部相同；无 Qt 构建三道检查过（826 个类型信息）、301 个通过，iPad 模拟器 212 个通过；Linux 虚拟机清洁剂构建 778 个里只有 `golden_fx_sweep_font_a`（已知）不过，canvas_gl 35 个、无 Qt 301 个通过，在 Linux 上重新生成 16a 和第 15 步的全部期望文件，一个字节都没变（16b、16c 之后各在虚拟机里跑过一次，同样只有 font_a）；所有者的真实偏好文件（16e 动了 `Preferences` 的监听者表）改前改后对照，两种情况都逐字节相同、原文件不变。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -3165,6 +3213,7 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - Q16-A (b)：16a 的记录器测试钉住"信号相对于状态变化的时刻"：收到信号时去读 Handle 的状态、记下读到的值，不只是信号的顺序和参数（核心先改状态、观察者后发信号，最容易悄悄变的就是这里）。核心类到 Qt 类的向下转换只经一个集中的小函数（调试构建里用 `dynamic_cast` 断言），并写明"应用里的每个 Handle 实例都是 Qt 类"由谁保证（创建点列全）。`PaletteController` 自己 new 的三个 `TPaletteHandle` 怎样变成 Qt 类，16d 动手前先报主会话一句方案。同步回调里接收者增删观察者或销毁 Handle 时的行为要有定义，钉进 16e 的测试（Qt 的直接连接对此是安全的）。核心类的名字统一用一个后缀，定了就全用它；本节记一句将来（界面全部换掉以后）留下哪个名字。
 - Q16-B (a)：toonzlib 那 58 处暂留 `tr()`，记进 Q7（翻译）的跟进。历史面板显示的文字改前改后逐条相同，16a 的测试覆盖有代表性的若干类撤销（不必 210 个全测，每个库至少几种，含带参数 `%1` 的）。
 - 这一步界面连接多，人工验收清单加几条覆盖面广的操作（切帧、切列、切关卡时各面板跟不跟着变，调色板编辑，撤销、重做和历史面板，播放），做完时列出来。
+- **核心类的后缀（16c 时按要求定下，记在这里）：`Core`**（`TXsheetHandleCore`、`TPaletteHandleCore`、`PaletteControllerCore`……，全部用它）。将来界面全部换掉、Qt 类不再需要以后，核心类拿回原名（`TXsheetHandle`），`Core` 后缀去掉；在那之前原名属于 Qt 类。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
