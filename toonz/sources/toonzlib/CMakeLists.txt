@@ -1,3 +1,20 @@
+# Without Qt (WITH_QT=OFF) toonzlib is not built yet (steps 17 and 19 of
+# doc/nexttoonz_core_noqt.md). The sources that are off Qt already are only
+# compiled, into an object library nothing links, so that the build's
+# checks ("nothing reached Qt": no Qt directory, macro or header) cover
+# them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
+# Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
+if(NOT WITH_QT)
+    set(TOONZLIB_NOQT_COMPILE_CHECK
+        preferences.cpp
+    )
+    add_library(toonzlib_noqt_compile_check OBJECT
+        ${TOONZLIB_NOQT_COMPILE_CHECK})
+    target_compile_definitions(toonzlib_noqt_compile_check
+        PRIVATE TOONZLIB_EXPORTS)
+    return()
+endif()
+
 set(MOC_HEADERS
     ../include/toonz/fullcolorpalette.h
     ../include/toonz/movierenderer.h

@@ -27,6 +27,9 @@
 #include "tunit.h"
 #include "toonz/preferences.h"
 #include "toonz/preferencesitem.h"
+#include "tkeyvaluestore.h"
+
+#include "../core/memory_key_value_store.h"
 
 #include <QColor>
 #include <QCoreApplication>
@@ -359,6 +362,70 @@ protected:
   }
 };
 
+// --- Preferences through a store in memory (step 15e) -------------------
+
+using nexttoonz_test::MemoryKeyValueStore;
+
+MemoryKeyValueStore::Values memoryValues;
+TKeyValueStore::Factory builtInStore = nullptr;
+
+// preferences.ini in memory, typed as a store of another host would keep
+// it; every other file through the built-in store
+std::unique_ptr<TKeyValueStore> openMemoryPreferences(const TFilePath &path) {
+  if (path.getLevelNameW() == L"preferences.ini")
+    return std::unique_ptr<TKeyValueStore>(
+        new MemoryKeyValueStore(memoryValues));
+  return builtInStore(path);
+}
+
+void fillMemory() {
+  MemoryKeyValueStore::Values &v = memoryValues;
+  v["undoMemorySize"]        = 33;
+  v["DefLevelDpi"]           = 72.5;
+  v["DefLevelWidth"]         = 7;            // an int for a double
+  v["autosaveEnabled"]       = std::wstring(L"1");
+  v["show0ThickLines"]       = 0;            // an int for a bool
+  v["linearUnits"]           = std::wstring(L"cm");
+  v["customProjectRoot"]     = std::wstring(L"/\u9879\u76ee/a b");
+  v["previewBGColor"]        = std::wstring(L"1 2 3 4");
+  v["viewerBGColor"]         = std::wstring(L"255 255 255");  // issue 88
+  v["iconSize"]              = TDimension(120, 70);
+  v["colorCalibrationLutPaths"] = MemoryKeyValueStore::StringMap{
+      {L"Any Monitor", std::wstring(L"/lut/a.cube")}, {L"cleared", std::nullopt}};
+  v["DefRasterFormat"]       = TDimension(1, 2);  // cannot be read: default
+  v["scanLevelType"]         = std::wstring(L"png");  // renamed key
+  v["levelFormats/size"]     = 1;
+  v["levelFormats/1/name"]   = std::wstring(L"memory");
+  v["levelFormats/1/regexp"] = std::wstring(L".*\\.tif");
+  v["levelFormats/1/priority"] = 4;
+  v["levelFormats/1/dpi"]    = 300.0;
+}
+
+std::string memoryText() {
+  std::ostringstream os;
+  for (const auto &entry : memoryValues) {
+    os << entry.first << '\t';
+    const MemoryKeyValueStore::Value &v = entry.second;
+    if (auto s = std::get_if<std::wstring>(&v))
+      os << "text\t" << escaped(QString::fromStdWString(*s));
+    else if (auto i = std::get_if<int>(&v))
+      os << "int\t" << *i;
+    else if (auto d = std::get_if<double>(&v))
+      os << "double\t" << number(*d);
+    else if (auto z = std::get_if<TDimension>(&v))
+      os << "size\t" << z->lx << ' ' << z->ly;
+    else if (auto m = std::get_if<MemoryKeyValueStore::StringMap>(&v)) {
+      os << "map\t" << m->size();
+      for (const auto &e : *m)
+        os << " [" << escaped(QString::fromStdWString(e.first)) << "]="
+           << (e.second ? "[" + escaped(QString::fromStdWString(*e.second)) + "]"
+                        : std::string("null"));
+    }
+    os << '\n';
+  }
+  return os.str();
+}
+
 }  // namespace
 
 namespace nexttoonz_test {
@@ -372,15 +439,28 @@ int runPreferencesProbe(int argc, char **argv) {
   // every system path under the given stuff folder (as -TOONZROOT does)
   TEnv::setArgPathValue("TOONZROOT", argv[2]);
 
-  Preferences *p = Preferences::instance();
-  writeFile(TFilePath(QString::fromUtf8(argv[4]).toStdWString()), dump(p));
-  const std::string action = argv[3];
+  std::string action = argv[3];
+  // "memory-...": preferences.ini is a store in memory (step 15e), so
+  // Preferences never meets QSettings
+  const bool memory = action.compare(0, 7, "memory-") == 0;
+  if (memory) {
+    action = action.substr(7);
+    fillMemory();
+    builtInStore = TKeyValueStore::setFactory(&openMemoryPreferences);
+  }
+
+  Preferences *p    = Preferences::instance();
+  const TFilePath out(QString::fromUtf8(argv[4]).toStdWString());
+  writeFile(out, dump(p));
   if (action == "rewrite")
     rewrite(p);
   else if (action == "edit")
     edit(p);
   else if (action != "none")
     return 3;
+  if (memory)
+    writeFile(out.getParentDir() + TFilePath(out.getName() + "_store.txt"),
+              memoryText());
   return 0;  // the file is written as the singleton goes
 }
 
@@ -532,4 +612,18 @@ TEST_F(PreferencesIni, ColoursThatCannotBeReadKeepTheirDefault) {
   EXPECT_EQ(readFile(personalFile(stuff)), written);
   runProbe(stuff, "rewrite");
   expectPinned(readFile(personalFile(stuff)), "colours", "ini");
+}
+
+// Preferences through a store in memory, typed (step 15e): what a host
+// without QSettings (the iPad) gives it. What it reads (with the renamed
+// key, an int for a double and for a bool, a colour of three numbers, a
+// value that cannot be read, the level formats, a map with Qt's null
+// string) and what it writes, with every item edited, are pinned.
+TEST_F(PreferencesIni, AStoreInMemoryIsReadAndWritten) {
+  const TFilePath stuff = makeStuff("preferences_memory");
+  expectPinned(runProbe(stuff, "memory-edit"), "memory", "txt");
+  expectPinned(readFile(stuff.getParentDir() + "dump_store.txt"),
+               "memory_store", "txt");
+  // nothing on disk
+  EXPECT_FALSE(TFileStatus(personalFile(stuff)).doesExist());
 }
