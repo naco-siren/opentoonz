@@ -24,33 +24,36 @@
 #include "tpalette.h"
 #include "tproperty.h"
 #include "tiio.h"
+#include "ttranslatabletext.h"
 
 namespace {
+// The default names are saved with the scene: translated as data (decision
+// Q7-B), in the context tr() had.
 const std::vector<TSceneProperties::CellMark> getDefaultCellMarks() {
   return std::vector<TSceneProperties::CellMark>{
-      {QObject::tr("Red").toStdWString(), TPixel32(167, 55, 55)},
-      {QObject::tr("Orange").toStdWString(), TPixel32(195, 115, 40)},
-      {QObject::tr("Yellow").toStdWString(), TPixel32(214, 183, 22)},
-      {QObject::tr("Light Green").toStdWString(), TPixel32(165, 179, 57)},
-      {QObject::tr("Green").toStdWString(), TPixel32(82, 157, 79)},
-      {QObject::tr("Light Blue").toStdWString(), TPixel32(71, 142, 165)},
-      {QObject::tr("Blue").toStdWString(), TPixel32(64, 103, 172)},
-      {QObject::tr("Dark Blue").toStdWString(), TPixel32(60, 49, 187)},
-      {QObject::tr("Purple").toStdWString(), TPixel32(108, 66, 170)},
-      {QObject::tr("Pink").toStdWString(), TPixel32(161, 75, 140)},
-      {QObject::tr("Dark Pink").toStdWString(), TPixel32(111, 29, 108)},
-      {QObject::tr("White").toStdWString(), TPixel32(255, 255, 255)}};
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Red"))), TPixel32(167, 55, 55)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Orange"))), TPixel32(195, 115, 40)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Yellow"))), TPixel32(214, 183, 22)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Light Green"))), TPixel32(165, 179, 57)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Green"))), TPixel32(82, 157, 79)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Light Blue"))), TPixel32(71, 142, 165)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Blue"))), TPixel32(64, 103, 172)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Dark Blue"))), TPixel32(60, 49, 187)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Purple"))), TPixel32(108, 66, 170)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Pink"))), TPixel32(161, 75, 140)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Dark Pink"))), TPixel32(111, 29, 108)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "White"))), TPixel32(255, 255, 255)}};
 }
 
 const std::vector<TSceneProperties::ColorFilter> getDefaultColorFilters() {
   return std::vector<TSceneProperties::ColorFilter>{
-      {QObject::tr("None").toStdWString(), TPixel::Black},  // not editable
-      {QObject::tr("Red").toStdWString(), TPixel::Red},
-      {QObject::tr("Green").toStdWString(), TPixel::Green},
-      {QObject::tr("Blue").toStdWString(), TPixel::Blue},
-      {QObject::tr("DarkYellow").toStdWString(), TPixel(128, 128, 0)},
-      {QObject::tr("DarkCyan").toStdWString(), TPixel32(0, 128, 128)},
-      {QObject::tr("DarkMagenta").toStdWString(), TPixel32(128, 0, 128)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "None"))), TPixel::Black},  // not editable
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Red"))), TPixel::Red},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Green"))), TPixel::Green},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Blue"))), TPixel::Blue},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkYellow"))), TPixel(128, 128, 0)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkCyan"))), TPixel32(0, 128, 128)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkMagenta"))), TPixel32(128, 0, 128)},
       {L"", TPixel::Black},
       {L"", TPixel::Black},
       {L"", TPixel::Black},

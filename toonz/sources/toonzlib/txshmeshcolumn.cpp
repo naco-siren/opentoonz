@@ -12,38 +12,9 @@
 // TnzCore includes
 #include "tstream.h"
 
-// Qt includes
-#include <QRegularExpression>
+#include "tconvert.h"
 
 PERSIST_IDENTIFIER(TXshMeshColumn, "meshColumn")
-
-//*******************************************************************************
-//    Local namespace
-//*******************************************************************************
-
-namespace {
-TFrameId qstringToFrameId(const QString &str) {
-  if (str.isEmpty() || str == "-1") {
-    return TFrameId::EMPTY_FRAME;
-  } else if (str == "-" || str == "-2") {
-    return TFrameId::NO_FRAME;
-  }
-
-  QString regExpStr = QString("^%1$").arg(TFilePath::fidRegExpStr());
-  QRegularExpression rx(regExpStr);
-  QRegularExpressionMatch match = rx.match(str);
-
-  if (!match.hasMatch()) {
-    return TFrameId();
-  }
-
-  if (match.captured(2).isEmpty()) {
-    return TFrameId(match.captured(1).toInt());
-  } else {
-    return TFrameId(match.captured(1).toInt(), match.captured(2));
-  }
-}
-}  // namespace
 
 //*******************************************************************************
 //    TXshMeshColumn implementation
@@ -101,12 +72,12 @@ void TXshMeshColumn::saveData(TOStream &os) {
 
         // If fid has no letter save more than one cell and its increment -
         // otherwise save just one cell
-        if (r < r1 && fid.getLetter().isEmpty()) {
+        if (r < r1 && fid.getLetterW().empty()) {
           TXshCell cell2 = getCell(r + 1);
           TFrameId fid2  = cell2.m_frameId;
 
           if (cell2.m_level.getPointer() == cell.m_level.getPointer() &&
-              fid2.getLetter().isEmpty()) {
+              fid2.getLetterW().empty()) {
             inc = cell2.m_frameId.getNumber() - dr;
             for (++n;; ++n) {
               if (r + n > r1) {
@@ -117,7 +88,7 @@ void TXshMeshColumn::saveData(TOStream &os) {
               TFrameId fid2 = cell2.m_frameId;
 
               if (cell2.m_level.getPointer() != cell.m_level.getPointer() ||
-                  !fid2.getLetter().isEmpty()) {
+                  !fid2.getLetterW().empty()) {
                 break;
               }
 
@@ -173,9 +144,9 @@ void TXshMeshColumn::loadData(TIStream &is) {
 
           is >> row >> rowCount >> p >> str >> increment;
 
-          TFrameId fid = qstringToFrameId(QString::fromStdString(str));
-          assert((fid.getLetter().isEmpty() && rowCount >= 0) ||
-                 (!fid.getLetter().isEmpty() && rowCount == 1));
+          TFrameId fid = TFilePath::frameIdFromCellString(::to_wstring(str));
+          assert((fid.getLetterW().empty() && rowCount >= 0) ||
+                 (!fid.getLetterW().empty() && rowCount == 1));
 
           TXshLevel *xshLevel = dynamic_cast<TXshLevel *>(p);
           if (xshLevel) {

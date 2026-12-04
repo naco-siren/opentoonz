@@ -1434,3 +1434,55 @@ TFilePath::TFilePathInfo TFilePath::analyzePath() const {
   info.extension.clear();
   return info;
 }
+
+//-----------------------------------------------------------------------------
+
+namespace {
+// ^(\d+)(suffix)$ on s exactly: ASCII digits, then suffix characters only
+// (none of them a digit), as many as the settings allow
+bool matchCellFrame(const std::wstring &s, bool nonAlphabet, int maxLetters,
+                    std::wstring &digits, std::wstring &suffix) {
+  size_t n = 0;
+  while (n < s.size() && s[n] >= L'0' && s[n] <= L'9') ++n;
+  if (n == 0) return false;
+  suffix = s.substr(n);
+  if (maxLetters >= 0 && (int)suffix.size() > maxLetters) return false;
+  for (wchar_t c : suffix) {
+    const bool alpha = (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z');
+    if (nonAlphabet) {
+      if (std::wstring(L"._ \\/:,;*?\"<>|0123456789").find(c) !=
+          std::wstring::npos)
+        return false;
+    } else if (!alpha)
+      return false;
+  }
+  digits = s.substr(0, n);
+  return true;
+}
+}  // namespace
+
+TFrameId TFilePath::frameIdFromCellString(const std::wstring &str) {
+  if (str.empty() || str == L"-1") return TFrameId::EMPTY_FRAME;
+  if (str == L"-" || str == L"-2") return TFrameId::NO_FRAME;
+  int maxLetters;
+  bool nonAlphabet;
+  if (m_useStandard) {
+    maxLetters  = 1;
+    nonAlphabet = false;
+  } else {
+    maxLetters  = m_letterCountForSuffix == 0 ? -1 : m_letterCountForSuffix;
+    nonAlphabet = m_acceptNonAlphabetSuffix;
+  }
+  // '$' matched before a final newline too: the whole string first (the
+  // greedy suffix may take that newline), then without the newline
+  std::wstring digits, suffix;
+  if (!matchCellFrame(str, nonAlphabet, maxLetters, digits, suffix) &&
+      !(str.back() == L'\n' &&
+        matchCellFrame(str.substr(0, str.size() - 1), nonAlphabet, maxLetters,
+                       digits, suffix)))
+    return TFrameId();
+  // QString::toInt: 0 when it does not fit
+  const int number = toIntAsQString(::to_string(digits));
+  if (suffix.empty()) return TFrameId(number);
+  return TFrameId(number, suffix);
+}

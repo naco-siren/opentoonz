@@ -20,7 +20,6 @@
 #include "tpalette.h"  // for TPaletteP
 
 // Qt includes
-#include <QStringList>
 
 // boost includes
 #include <boost/container/flat_set.hpp>
@@ -321,7 +320,8 @@ public:
           of them. Only the latest file format is considered when loading a
     level.
   */
-  static QStringList getHookFiles(const TFilePath &decodedLevelPath);
+  static std::vector<std::wstring> getHookFiles(
+      const TFilePath &decodedLevelPath);  // names, newest first
 
   /*!
     \brief Returns the path of the newest \a existing hook file associated to
@@ -334,6 +334,15 @@ public:
 
   static void setCompatibilityMasks(int writeMask, int neededMask,
                                     int forbiddenMask);
+
+  //! The compatibility mask a level's creator string holds ("CM(<hex>)"),
+  //! 0 for none (what matching CM\([0-9A-Fa-f]*\) gave).
+  static int creatorCompatibilityMask(const std::wstring &creator);
+
+  //! Which of the patterns getExistingHookFile() ranks a hook file name by
+  //! matches first: 0 for "whatever.(.)ext.xml", 1 for "whatever.xml", -1
+  //! for none (the regular expressions it matched with until step 17e).
+  static int hookFilePattern(const std::wstring &name);
 
 public:
   void onPaletteChanged();  //!< Invoked when some colorstyle has been changed

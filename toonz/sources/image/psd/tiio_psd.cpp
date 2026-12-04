@@ -323,3 +323,4 @@ std::string psdLayerNameWithIconv(const std::string &utf8) {
 #endif
   return out;
 }
+

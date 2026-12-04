@@ -182,14 +182,14 @@ void dataTexts(Texts &t) {
 
 // Error messages of the exporters.
 void messageTexts(Texts &t) {
-  QString error;
+  std::wstring message;  // a QString until step 17e
   CustomVectorBrushExporter::PreparedFile prepared;
   CustomVectorBrushExporter::Source source;
   CustomVectorBrushExporter::prepare(
-      source, nexttoonz_test::makeScratchDir("texts_brush"), prepared, error);
-  t.add("vectorbrush.prepare (no frames)", error);
+      source, nexttoonz_test::makeScratchDir("texts_brush"), prepared, message);
+  t.add("vectorbrush.prepare (no frames)", message);
 
-  error.clear();
+  QString error;
   TMyPaintBrushStyle style(TFilePath("missing_brush.myb"));
   style.saveBrushAs(nexttoonz_test::makeScratchDir("texts_mypaint") +
                         "copy.myb",

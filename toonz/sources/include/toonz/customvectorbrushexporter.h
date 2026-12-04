@@ -6,6 +6,7 @@
 #include "tfilepath.h"
 #include "tvectorimage.h"
 
+#include <string>
 #include <vector>
 
 #undef DVAPI
@@ -18,7 +19,6 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class QString;
 
 namespace CustomVectorBrushExporter {
 
@@ -44,15 +44,15 @@ struct DVAPI PreparedFile {
 
 // Writes a validated temporary PLI, placing the preferred source frame first.
 DVAPI bool prepare(const Source &source, const TFilePath &destinationFolder,
-                   PreparedFile &prepared, QString &errorMessage);
+                   PreparedFile &prepared, std::wstring &errorMessage);
 
 // Appends source frames without changing existing frame IDs.
 DVAPI bool prepareAppend(const Source &source, const TFilePath &destinationPath,
-                         PreparedFile &prepared, QString &errorMessage);
+                         PreparedFile &prepared, std::wstring &errorMessage);
 
 // Replaces destinationPath with a prepared file.
 DVAPI bool commit(PreparedFile &prepared, const TFilePath &destinationPath,
-                  QString &errorMessage);
+                  std::wstring &errorMessage);
 
 DVAPI void discard(PreparedFile &prepared);
 

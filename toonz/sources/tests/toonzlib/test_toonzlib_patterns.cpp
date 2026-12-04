@@ -8,17 +8,17 @@
 //   (txshsimplelevel.cpp, checkCreatorString);
 // - the three patterns that rank a level's hook files
 //   (TXshSimpleLevel::getExistingHookFile).
-// Until 17e the code under test here is a copy of toonzlib's, which is
-// file-local; 17e makes the new functions public and this test calls them,
-// with the tables unchanged. Compared with data/patterns/*.txt.
+// Until 17e the code under test here was a copy of toonzlib's (file-local,
+// with QRegularExpression); since 17e the test calls the new public
+// functions, and the tables are unchanged. Compared with data/patterns/*.txt.
 
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
 
 #include "tfilepath.h"
+#include "toonz/txshsimplelevel.h"
 
-#include <QRegularExpression>
 #include <QString>
 
 #include <string>
@@ -28,51 +28,20 @@ using nexttoonz_test::expectPinnedText;
 
 namespace {
 
-// --- the copies of toonzlib's code (until 17e) ------------------------------
+// --- the code under test (since 17e; copies of the old code before) ---------
 
 TFrameId cellFrameId(const QString &str) {
-  if (str.isEmpty() || str == "-1") {
-    return TFrameId::EMPTY_FRAME;
-  } else if (str == "-" || str == "-2") {
-    return TFrameId::NO_FRAME;
-  }
-  QString regExpStr = QString("^%1$").arg(TFilePath::fidRegExpStr());
-  QRegularExpression rx(regExpStr);
-  QRegularExpressionMatch match = rx.match(str);
-  if (!match.hasMatch()) return TFrameId();
-  if (match.captured(2).isEmpty())
-    return TFrameId(match.captured(1).toInt());
-  else
-    return TFrameId(match.captured(1).toInt(), match.captured(2));
+  return TFilePath::frameIdFromCellString(str.toStdWString());
 }
 
 int creatorMask(const QString &creator) {
-  int mask = 0;
-  if (!creator.isEmpty()) {
-    QRegularExpression rx(R"(CM\([0-9A-Fa-f]*\))");
-    QRegularExpressionMatch match = rx.match(creator);
-    if (match.hasMatch()) {
-      QString v = match.captured(0);
-      if (v.length() > 4) {
-        v       = v.mid(3, v.length() - 4);
-        bool ok = true;
-        mask    = v.toInt(&ok, 16);
-      }
-    }
-  }
-  return mask;
+  return TXshSimpleLevel::creatorCompatibilityMask(creator.toStdWString());
 }
 
 int hookFilePattern(const QString &fp) {
-  static const QRegularExpression pattern[3] = {
-      QRegularExpression(R"(.*\.\.?.+\.xml$)"),
-      QRegularExpression(R"(.*\.xml$)"), QRegularExpression(R"(.*\.\.?xml$)")};
-  for (int p = 0; p != 3; ++p)
-    if (pattern[p].match(fp).hasMatch()) return p;
-  return -1;
+  return TXshSimpleLevel::hookFilePattern(fp.toStdWString());
 }
 
-// ----------------------------------------------------------------------------
 
 std::string describe(const TFrameId &fid) {
   if (fid == TFrameId::EMPTY_FRAME) return "EMPTY";

@@ -79,6 +79,10 @@ public:
   QDateTime getLastAccessTime() const;       // tsystem_qt.cpp
   QDateTime getLastModificationTime() const;  // tsystem_qt.cpp
   QDateTime getCreationTime() const;          // tsystem_qt.cpp
+  //! The last modification, in milliseconds since the epoch, following a
+  //! link (QFileInfo::lastModified().toMSecsSinceEpoch(); step 17e); 0 for
+  //! a file that does not exist.
+  TINT64 getLastModificationMsecs() const;
   bool isDirectory() const;
   bool isLink() const;
   Permissions getPermissions() const;
@@ -316,6 +320,27 @@ DVAPI bool showDocument(const TFilePath &fp);
 //! opens nothing and returns false).
 typedef bool (*ShowDocumentService)(const TFilePath &fp);
 DVAPI ShowDocumentService setShowDocumentService(ShowDocumentService service);
+
+//! The places the system keeps a user's files of a kind (step 17e of
+//! doc/nexttoonz_core_noqt.md), as QStandardPaths named them.
+enum class StandardLocation { Documents, Desktop, Cache, AppLocalData, GenericData };
+
+//! Every place of the kind, the first preferred
+//! (QStandardPaths::standardLocations), through the current service.
+DVAPI std::vector<std::wstring> standardLocations(StandardLocation which);
+
+//! The place of the kind to write into, empty if there is none
+//! (QStandardPaths::writableLocation), through the current service.
+DVAPI std::wstring writableLocation(StandardLocation which);
+
+//! The one place the service comes from: sets it and returns the one it
+//! replaces; nullptr restores the built-in one: QStandardPaths in the build
+//! with Qt; without Qt, the home folder's Documents and Desktop and nothing
+//! else (a program that needs the others, the iPad shell, sets its own).
+typedef std::vector<std::wstring> (*StandardLocationsService)(
+    StandardLocation which, bool writable);
+DVAPI StandardLocationsService
+setStandardLocationsService(StandardLocationsService service);
 
 //! The machine's host name and the user's name, as QHostInfo::localHostName
 //! and the USER (USERNAME on Windows) of the environment gave them.

@@ -40,8 +40,7 @@
 
 #include <algorithm>
 #include <memory>
-#include <QObject>
-#include <QString>
+#include "ttranslatabletext.h"
 
 /*
   Toonz currently has THREE different APIs to deal with scene objects commands:
@@ -924,15 +923,15 @@ void InsertFxUndo::undo() const {
 //------------------------------------------------------
 
 std::wstring InsertFxUndo::getHistoryString() {
-  QString str = (m_selectedLinks.empty()) ? QObject::tr("Add Fx  : ")
-                                            : QObject::tr("Insert Fx  : ");
+  std::wstring str = (m_selectedLinks.empty()) ? uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Add Fx  : "))
+                                                 : uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Insert Fx  : "));
   std::vector<TFxP>::iterator it;
   for (it = m_insertedFxs.begin(); it != m_insertedFxs.end(); it++) {
-    if (it != m_insertedFxs.begin()) str += QString(", ");
+    if (it != m_insertedFxs.begin()) str += L", ";
 
-    str += QString::fromStdWString((*it)->getFxId());
+    str += roundTripAsQString((*it)->getFxId());
   }
-  return (str).toStdWString();
+  return str;
 }
 
 //=============================================================
@@ -1088,11 +1087,11 @@ void DuplicateFxUndo::undo() const {
 std::wstring DuplicateFxUndo::getHistoryString() {
   if (TZeraryColumnFx *zDup =
           dynamic_cast<TZeraryColumnFx *>(m_dupFx.getPointer()))
-    return (QObject::tr("Create Linked Fx  : %1")
-        .arg(QString::fromStdWString(zDup->getZeraryFx()->getFxId()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Linked Fx  : %1")),
+             {zDup->getZeraryFx()->getFxId()});
 
-  return (QObject::tr("Create Linked Fx  : %1")
-      .arg(QString::fromStdWString(m_dupFx->getFxId()))).toStdWString();
+  return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Linked Fx  : %1")),
+             {m_dupFx->getFxId()});
 }
 
 //=============================================================
@@ -1313,12 +1312,10 @@ void ReplaceFxUndo::undo() const {
 //-------------------------------------------------------------
 
 std::wstring ReplaceFxUndo::getHistoryString() {
-  QString str = QObject::tr("Replace Fx  : ");
-  str += QString("%1 > %2")
-             .arg(QString::fromStdWString(m_fx->getFxId()))
-             .arg(QString::fromStdWString(m_repFx->getFxId()));
+  std::wstring str = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Replace Fx  : "));
+  str += withArgs(L"%1 > %2", {m_fx->getFxId(), m_repFx->getFxId()});
 
-  return (str).toStdWString();
+  return str;
 }
 
 //=============================================================
@@ -1433,9 +1430,8 @@ public:
   void redo() const override { apply(false); }
   int getSize() const override { return sizeof(*this); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Reset FX at Frame : %1 : %2")
-        .arg(QString::fromStdWString(m_fx->getName()))
-        .arg(m_frame + 1)).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Reset FX at Frame : %1 : %2")),
+                    {m_fx->getName(), std::to_wstring(m_frame + 1)});
   }
 };
 
@@ -1478,9 +1474,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Unlink Fx  : %1 - - %2")
-        .arg(QString::fromStdWString(m_fx->getFxId()))
-        .arg(QString::fromStdWString(m_linkedFx->getFxId()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Unlink Fx  : %1 - - %2")),
+             {m_fx->getFxId(), m_linkedFx->getFxId()});
   }
 };
 
@@ -1519,8 +1514,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Make Macro Fx  : %1")
-        .arg(QString::fromStdWString(m_macroFx->getFxId()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Make Macro Fx  : %1")),
+             {m_macroFx->getFxId()});
   }
 
 private:
@@ -1662,8 +1657,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Explode Macro Fx  : %1")
-        .arg(QString::fromStdWString(m_macroFx->getFxId()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Explode Macro Fx  : %1")),
+             {m_macroFx->getFxId()});
   }
 
 private:
@@ -1725,7 +1720,7 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Create Output Fx")).toStdWString();
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Output Fx"));
   }
 
 private:
@@ -1816,13 +1811,13 @@ accessible without scene change notifications (see TFxCommand::setParent())
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    QString str = QObject::tr("Connect to Xsheet  : ");
+    std::wstring str = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Connect to Xsheet  : "));
     std::vector<TFxP>::iterator it;
     for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
-      if (it != m_fxs.begin()) str += QString(", ");
-      str += QString::fromStdWString((*it)->getFxId());
+      if (it != m_fxs.begin()) str += L", ";
+      str += roundTripAsQString((*it)->getFxId());
     }
-    return (str).toStdWString();
+    return str;
   }
 
 protected:
@@ -1876,13 +1871,13 @@ public:
   void undo() const override { ConnectNodesToXsheetUndo::redo(); }
 
   std::wstring getHistoryString() override {
-    QString str = QObject::tr("Disconnect from Xsheet  : ");
+    std::wstring str = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Disconnect from Xsheet  : "));
     std::vector<TFxP>::iterator it;
     for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
-      if (it != m_fxs.begin()) str += QString(", ");
-      str += QString::fromStdWString((*it)->getFxId());
+      if (it != m_fxs.begin()) str += L", ";
+      str += roundTripAsQString((*it)->getFxId());
     }
-    return (str).toStdWString();
+    return str;
   }
 
 private:
@@ -2149,31 +2144,28 @@ void DeleteLinksUndo::undo() const {
 //------------------------------------------------------
 
 std::wstring DeleteLinksUndo::getHistoryString() {
-  QString str = QObject::tr("Delete Link");
+  std::wstring str = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Delete Link"));
   if (!m_normalLinks.empty()) {
-    str += QString("  :  ");
+    str += L"  :  ";
     std::list<TFxCommand::Link>::const_iterator it;
     for (it = m_normalLinks.begin(); it != m_normalLinks.end(); it++) {
-      if (it != m_normalLinks.begin()) str += QString(",  ");
+      if (it != m_normalLinks.begin()) str += L",  ";
       TFxCommand::Link boundingFxs = *it;
-      str +=
-          QString("%1- -%2")
-              .arg(QString::fromStdWString(boundingFxs.m_inputFx->getName()))
-              .arg(QString::fromStdWString(boundingFxs.m_outputFx->getName()));
+      str += withArgs(L"%1- -%2", {boundingFxs.m_inputFx->getName(),
+                                   boundingFxs.m_outputFx->getName()});
     }
   }
 
   if (!m_terminalFxs.empty()) {
-    str += QString("  :  ");
+    str += L"  :  ";
     std::list<TFx *>::const_iterator ft;
     for (ft = m_terminalFxs.begin(); ft != m_terminalFxs.end(); ++ft) {
-      if (ft != m_terminalFxs.begin()) str += QString(",  ");
-      str +=
-          QString("%1- -Xsheet").arg(QString::fromStdWString((*ft)->getName()));
+      if (ft != m_terminalFxs.begin()) str += L",  ";
+      str += withArgs(L"%1- -Xsheet", {(*ft)->getName()});
     }
   }
 
-  return (str).toStdWString();
+  return str;
 }
 
 //=============================================================
@@ -2436,8 +2428,8 @@ void DeleteFxOrColumnUndo::undo() const {
 //-------------------------------------------------------------
 
 std::wstring DeleteFxOrColumnUndo::getHistoryString() {
-  return (QObject::tr("Delete Fx Node : %1")
-      .arg(QString::fromStdWString(m_fx->getFxId()))).toStdWString();
+  return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Delete Fx Node : %1")),
+             {m_fx->getFxId()});
 }
 
 //=============================================================
@@ -2614,15 +2606,21 @@ void UndoPasteFxs::initialize(const std::map<TFx *, int> &zeraryFxColumnSize,
 
     static void renamePort(TFx *fx, int p, const std::wstring &oldId,
                            const std::wstring &newId) {
-      const QString &qOldId = QString::fromStdWString(oldId);
-      const QString &qNewId = QString::fromStdWString(newId);
-      const QString &qPortName =
-          QString::fromStdString(fx->getInputPortName(p));
-
-      if (qPortName.endsWith(qOldId)) {
-        QString qNewPortName = qPortName;
-        qNewPortName.replace(qOldId, qNewId);
-        fx->renamePort(qPortName.toStdString(), qNewPortName.toStdString());
+      // as QString's endsWith() and replace() (every occurrence) did
+      const std::wstring portName = ::to_wstring(fx->getInputPortName(p));
+      const std::wstring old      = roundTripAsQString(oldId);
+      if (portName.size() >= old.size() &&
+          portName.compare(portName.size() - old.size(), old.size(), old) ==
+              0) {
+        std::wstring newPortName = portName;
+        if (!old.empty())
+          for (size_t at = newPortName.find(old); at != std::wstring::npos;
+               at        = newPortName.find(old, at)) {
+            const std::wstring rep = roundTripAsQString(newId);
+            newPortName.replace(at, old.size(), rep);
+            at += rep.size();
+          }
+        fx->renamePort(toUtf8AsQString(portName), toUtf8AsQString(newPortName));
       }
     }
   };
@@ -2842,13 +2840,13 @@ void UndoPasteFxs::for_each_fx(Func func) const {
 //------------------------------------------------------
 
 std::wstring UndoPasteFxs::getHistoryString() {
-  QString str = QObject::tr("Paste Fx  :  ");
+  std::wstring str = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Paste Fx  :  "));
   std::list<TFxP>::const_iterator it;
   for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
-    if (it != m_fxs.begin()) str += QString(",  ");
-    str += QString("%1").arg(QString::fromStdWString((*it)->getName()));
+    if (it != m_fxs.begin()) str += L",  ";
+    str += withArgs(L"%1", {(*it)->getName()});
   }
-  return (str).toStdWString();
+  return str;
 }
 
 //=============================================================
@@ -3211,7 +3209,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Disconnect Fx")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Disconnect Fx")); }
 
 private:
   void initialize();
@@ -3463,9 +3461,8 @@ void UndoConnectFxs::undo() const {
 //------------------------------------------------------
 
 std::wstring UndoConnectFxs::getHistoryString() {
-  return (QObject::tr("Connect Fx : %1 - %2")
-      .arg(QString::fromStdWString(m_leftFx->getName()))
-      .arg(QString::fromStdWString(m_rightFx->getName()))).toStdWString();
+  return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Connect Fx : %1 - %2")),
+             {m_leftFx->getName(), m_rightFx->getName()});
 }
 
 //======================================================
@@ -3645,9 +3642,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Rename Fx : %1 > %2")
-        .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Fx : %1 > %2")),
+             {m_oldName, m_newName});
   }
 };
 
@@ -3697,7 +3693,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Group Fx")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Group Fx")); }
 
 protected:
   UndoGroupFxs(int groupId, TXsheetHandleCore *xshHandle)
@@ -3801,7 +3797,7 @@ public:
   void redo() const override { UndoGroupFxs::undo(); }
   void undo() const override { UndoGroupFxs::redo(); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Ungroup Fx")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Ungroup Fx")); }
 
 private:
   void initialize();
@@ -3903,9 +3899,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Rename Group  : %1 > %2")
-        .arg(QString::fromStdWString(m_oldGroupName))
-        .arg(QString::fromStdWString(m_newGroupName))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Group  : %1 > %2")),
+             {m_oldGroupName, m_newGroupName});
   }
 
 private:

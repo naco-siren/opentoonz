@@ -7,10 +7,9 @@
 #include "tdoublekeyframe.h"
 #include "tundo.h"
 #include "tunit.h"
-#include <QString>
+#include "tconvert.h"
 #include <map>
-#include <QObject>
-#include <QString>
+#include "ttranslatabletext.h"
 
 //=============================================================================
 //
@@ -72,7 +71,7 @@ public:
     return sizeof(*this) +
            sizeof(*m_oldKeyframes.begin()) * 2 * m_oldKeyframes.size();
   }
-  std::wstring getHistoryString() override { return (QObject::tr("Set Keyframe")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Keyframe")); }
 };
 
 //=============================================================================
@@ -493,7 +492,7 @@ void KeyframeSetter::setType(int kIndex, TDoubleKeyframe::Type type) {
       const TUnit *unit = 0;
       if (m_param->getMeasure()) unit = m_param->getMeasure()->getCurrentUnit();
       if (unit) value = unit->convertTo(value);
-      keyframe.m_expressionText = QString::number(value).toStdString();
+      keyframe.m_expressionText = toStringAsQString(value, 6);  // QString::number
     }
     m_param->setKeyframe(kIndex, keyframe);
     break;
@@ -816,7 +815,7 @@ public:
   void redo() const override { m_param->deleteKeyframe(m_keyframe.m_frame); }
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Remove Keyframe")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Keyframe")); }
 };
 
 //=============================================================================
@@ -856,7 +855,7 @@ public:
   void redo() const override { invertCycleEnabled(); }
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Cycle")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Cycle")); }
 };
 
 //=============================================================================

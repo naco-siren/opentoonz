@@ -16,8 +16,8 @@
 #include "toonz/tstageobjectkeyframe.h"
 
 #include "historytypes.h"
-#include <QObject>
-#include <QString>
+#include "tconvert.h"
+#include "ttranslatabletext.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -93,7 +93,7 @@ public:
   /*--
    * HistoryPanel表示のために、動かしたObject/Channel名・フレーム番号の文字列を返す
    * --*/
-  QString getStringForHistory();
+  std::wstring getStringForHistory();
 };
 
 //=============================================================================
@@ -132,9 +132,8 @@ public:
   int getSize() const override;
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Keyframe   %1 at frame %2")
-        .arg(QString::fromStdString(m_objId.toString()))
-        .arg(m_frame + 1)).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Keyframe   %1 at frame %2")),
+                    {::to_wstring(m_objId.toString()), std::to_wstring(m_frame + 1)});
   }
 };
 
@@ -176,9 +175,8 @@ public:
   int getSize() const override;
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Keyframe   %1 at frame %2")
-        .arg(QString::fromStdString(m_objId.toString()))
-        .arg(m_frame)).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Keyframe   %1 at frame %2")),
+                    {::to_wstring(m_objId.toString()), std::to_wstring(m_frame)});
   }
 };
 
@@ -211,9 +209,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Move Center   %1  Frame %2")
-        .arg(QString::fromStdString(m_pid.toString()))
-        .arg(m_frame + 1)).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Center   %1  Frame %2")),
+                    {::to_wstring(m_pid.toString()), std::to_wstring(m_frame + 1)});
   }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };
@@ -239,7 +236,7 @@ public:
   void redo() const override;
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (m_before.getStringForHistory()).toStdWString(); }
+  std::wstring getHistoryString() override { return m_before.getStringForHistory(); }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };
 

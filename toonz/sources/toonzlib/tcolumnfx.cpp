@@ -61,6 +61,7 @@ extern "C" {
 
 #include "toonz/tcolumnfx.h"
 #include <cstring>
+#include <QString>
 
 //****************************************************************************************
 //    Preliminaries

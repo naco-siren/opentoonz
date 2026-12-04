@@ -870,10 +870,10 @@ void StrokeSelection::saveSelectedVectors(bool chooseDestination) {
   source.frames.emplace_back(sourceFrameId, selectedImage);
 
   CustomVectorBrushExporter::PreparedFile prepared;
-  QString errorMessage;
+  std::wstring errorMessage;
   if (!CustomVectorBrushExporter::prepare(source, destinationFolder, prepared,
                                           errorMessage)) {
-    DVGui::error(errorMessage);
+    DVGui::error(QString::fromStdWString(errorMessage));
     return;
   }
 
@@ -896,13 +896,13 @@ void StrokeSelection::saveSelectedVectors(bool chooseDestination) {
   if (appendToDestination && !CustomVectorBrushExporter::prepareAppend(
                                  source, destination, prepared, errorMessage)) {
     CustomVectorBrushExporter::discard(prepared);
-    DVGui::error(errorMessage);
+    DVGui::error(QString::fromStdWString(errorMessage));
     return;
   }
 
   if (!CustomVectorBrushExporter::commit(prepared, destination, errorMessage)) {
     CustomVectorBrushExporter::discard(prepared);
-    DVGui::error(errorMessage);
+    DVGui::error(QString::fromStdWString(errorMessage));
     return;
   }
 

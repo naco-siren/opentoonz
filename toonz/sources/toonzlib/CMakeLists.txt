@@ -313,6 +313,7 @@ set(SOURCES
 	orientation.cpp
     outputproperties.cpp
     preferences.cpp
+    mypaintbrushstyle_qt.cpp
     preferences_qt.cpp
     stage2_qt.cpp
     tstageobject_qt.cpp

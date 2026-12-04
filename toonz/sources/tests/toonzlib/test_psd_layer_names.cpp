@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "../../image/psd/tiio_psd.h"
+#include "tconvert.h"
 
 #include <QByteArray>
 #include <QString>
@@ -67,4 +68,42 @@ TEST(PsdLayerNames, CodePage932AgainstQtsShiftJis) {
     std::string a(1, char(u));
     EXPECT_EQ(psdLayerNameWithIconv(a), a) << u;
   }
+}
+
+// The other way (step 17e): a layer's name in the file, Shift-JIS bytes,
+// decoded as toonzlib names the level (txshsimplelevel.cpp), against Qt's
+// "SJIS" codec on every one- and two-byte sequence, and on a few longer ones
+// (a lead byte at the end, invalid trail bytes).
+TEST(PsdLayerNames, DecodedAsQtsShiftJis) {
+  QTextCodec *codec = QTextCodec::codecForName("SJIS");
+  ASSERT_TRUE(codec);
+  std::vector<std::string> inputs;
+  for (int a = 0; a < 256; ++a) {
+    inputs.push_back(std::string(1, char(a)));
+    for (int b = 0; b < 256; ++b) inputs.push_back({char(a), char(b)});
+  }
+  inputs.push_back("abc\x81");
+  inputs.push_back("\x82\xa0\x82\xa2x\x83");
+  inputs.push_back("\x81\x7f\x81\x80");
+  inputs.push_back("\xa0\x80\xfd\xfe\xff");
+  int differences = 0;
+  for (const std::string &in : inputs) {
+    const std::wstring qt =
+        codec->toUnicode(QByteArray(in.data(), int(in.size())))
+            .toStdWString();
+    const std::wstring ours = fromShiftJisAsQString(in);
+    if (ours != qt && ++differences <= 20) {
+      std::string hex;
+      for (unsigned char c : in) {
+        char h[4];
+        std::snprintf(h, sizeof h, "%02x", c);
+        hex += h;
+      }
+      ADD_FAILURE() << hex << ": ours U+" << std::hex
+                    << (ours.empty() ? 0 : (int)ours[0]) << "... qt U+"
+                    << (qt.empty() ? 0 : (int)qt[0]) << " (sizes "
+                    << std::dec << ours.size() << ", " << qt.size() << ")";
+    }
+  }
+  EXPECT_EQ(differences, 0);
 }

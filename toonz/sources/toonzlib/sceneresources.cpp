@@ -575,8 +575,9 @@ bool SceneResources::save(const TFilePath newScenePath,
     int extraCount = (int)failedList.size() - 5;
     if (extraCount > 0) {
       failedList.resize(5);
-      failedList.push_back(
-          QObject::tr("and %1 more item(s).").arg(extraCount).toStdWString());
+      failedList.push_back(withArgs(
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "and %1 more item(s).")),
+          {std::to_wstring(extraCount)}));
     }
     std::wstring joined;
     for (size_t i = 0; i < failedList.size(); ++i)

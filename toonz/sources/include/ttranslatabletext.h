@@ -6,6 +6,7 @@
 #include "tcommon.h"
 
 #include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -62,5 +63,30 @@ DVAPI std::wstring translateForData(const TTranslatableText& text);
 //! iPad shell injects a translator).
 typedef std::wstring (*DataTranslator)(const TTranslatableText& text);
 DVAPI DataTranslator setDataTranslator(DataTranslator translator);
+
+//! For text the core hands to the interface already translated, as a
+//! string (the history texts of the undos, messages returned to the
+//! caller), where it called tr() before step 17e of
+//! doc/nexttoonz_core_noqt.md. Written with QT_TRANSLATE_NOOP at the call,
+//! in the same context tr() had, so that lupdate extracts it as before:
+//!   uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Fx : %1 > %2"))
+//! The translator is the interface's: QCoreApplication::translate in the
+//! build with Qt, the source text without Qt, until a program sets another.
+DVAPI std::wstring translateForInterface(const TTranslatableText& text);
+
+inline std::wstring uiText(const char* context, const char* source) {
+  return translateForInterface(TTranslatableText(context, source));
+}
+
+typedef std::wstring (*InterfaceTranslator)(const TTranslatableText& text);
+DVAPI InterfaceTranslator setInterfaceTranslator(InterfaceTranslator translator);
+
+//! \p text with %1, %2, ... replaced by the arguments one after the other,
+//! as a chain of QString::arg() calls did: each argument replaces every
+//! occurrence of the lowest-numbered placeholder left in the text (so a
+//! placeholder that an earlier argument brought in is replaced too). Each
+//! argument is taken as QString::fromStdWString took it.
+DVAPI std::wstring withArgs(std::wstring text,
+                            const std::vector<std::wstring>& args);
 
 #endif

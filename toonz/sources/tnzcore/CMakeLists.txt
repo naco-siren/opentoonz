@@ -523,9 +523,10 @@ if(NOT WITH_QT)
     # step 8d the canvas the vector images draw on, and Skia to rasterise
     # them (tvectorrasterizer.cpp, as in the build with Qt).
     if(APPLE)
-        # CoreServices: the macOS recycle bin (tsystempd.cpp)
+        # CoreServices: the macOS recycle bin (tsystempd.cpp); iconv:
+        # Shift-JIS (tstring.cpp, step 17e; glibc has it)
         target_link_libraries(tnzcore "-framework CoreFoundation"
-            "-framework CoreServices")
+            "-framework CoreServices" iconv)
     endif()
     # libjpeg: the jpg format, since step 14e
     target_link_libraries(tnzcore ${Z_LIB} ${LZ4_LIB} ${JPEG_LIB} tnzcanvas)
@@ -555,6 +556,11 @@ target_link_libraries(tnzcore
 # The canvas interface the vector renderer draws through (the OpenGL canvas
 # went with the old drawing code to tnzglview).
 target_link_libraries(tnzcore tnzcanvas)
+
+# Shift-JIS (fromShiftJisAsQString, tstring.cpp, step 17e); glibc has iconv
+if(APPLE)
+    target_link_libraries(tnzcore iconv)
+endif()
 
 # With Skia, vector images can also be rasterised without OpenGL
 # (tvectorrasterizer.h). Only that one file knows.

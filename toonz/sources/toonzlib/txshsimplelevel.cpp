@@ -41,10 +41,10 @@
 #include "tfilepath.h"
 
 // Qt includes
-#include <QDir>
-#include <QRegularExpression>
 #include "tconvert.h"
 #include "tmessage.h"
+#include <cwctype>
+#include <algorithm>
 #include <QtCore>
 
 #include "../common/psdlib/psd.h"
@@ -89,29 +89,18 @@ inline std::string filled(const std::string& id) { return id + "_filled"; }
 
 //-----------------------------------------------------------------------------
 
-QString getCreatorString() {
-  QString creator = QString::fromStdString(TEnv::getApplicationName()) + " " +
-                    QString::fromStdString(TEnv::getApplicationVersion()) +
-                    " CM(" + QString::number(compatibility.writeMask, 16) + ")";
-  return creator;
+std::wstring getCreatorString() {
+  char mask[16];
+  std::snprintf(mask, sizeof mask, "%x", compatibility.writeMask);
+  return ::to_wstring(TEnv::getApplicationName()) + L" " +
+         ::to_wstring(TEnv::getApplicationVersion()) + L" CM(" +
+         ::to_wstring(mask) + L")";
 }
 
 //-----------------------------------------------------------------------------
 
-bool checkCreatorString(const QString& creator) {
-  int mask = 0;
-  if (!creator.isEmpty()) {
-    QRegularExpression rx(R"(CM\([0-9A-Fa-f]*\))");
-    QRegularExpressionMatch match = rx.match(creator);
-    if (match.hasMatch()) {
-      QString v = match.captured(0);
-      if (v.length() > 4) {
-        v       = v.mid(3, v.length() - 4);
-        bool ok = true;
-        mask    = v.toInt(&ok, 16);
-      }
-    }
-  }
+bool checkCreatorString(const std::wstring& creator) {
+  const int mask = TXshSimpleLevel::creatorCompatibilityMask(creator);
   return (mask & compatibility.neededMask) == compatibility.neededMask &&
          (mask & compatibility.forbiddenMask) == 0;
 }
@@ -193,8 +182,7 @@ void TXshSimpleLevel::setEditableRange(unsigned int from, unsigned int to,
     m_editableRange.insert(index2fid(i));
   }
 
-  QString hostName        = TSystem::getHostName();
-  m_editableRangeUserInfo = userName + L"_" + hostName.toStdWString();
+  m_editableRangeUserInfo = userName + L"_" + TSystem::getHostNameW();
 
   std::wstring fileName = getEditableFileName();
   TFilePath dstPath     = getScene()->decodeFilePath(m_path);
@@ -709,8 +697,9 @@ void TXshSimpleLevel::formatFId(TFrameId& fid, TFrameId _tmplFId) {
     fid.setZeroPadding(tmplFId.getZeroPadding());
     fid.setStartSeqInd(tmplFId.getStartSeqInd());
   } else {
-    QChar sepChar = m_path.getSepChar();
-    if (!sepChar.isNull()) _tmplFId.setStartSeqInd(sepChar.toLatin1());
+    const wchar_t sepChar = m_path.getSepCharW();
+    // QChar::toLatin1(): 0 beyond Latin-1
+    if (sepChar) _tmplFId.setStartSeqInd(sepChar <= 0xff ? char(sepChar) : 0);
     fid.setZeroPadding(_tmplFId.getZeroPadding());
     fid.setStartSeqInd(_tmplFId.getStartSeqInd());
   }
@@ -987,29 +976,43 @@ static TFilePath getLevelPathAndSetNameWithPsdLevelName(
     TXshSimpleLevel* xshLevel) {
   TFilePath retfp = xshLevel->getPath();
 
-  QString name        = QString::fromStdWString(retfp.getWideName());
-  bool removeFileName = name.contains("##");
+  const std::wstring name = roundTripAsQString(retfp.getWideName());
+  bool removeFileName     = name.find(L"##") != std::wstring::npos;
   if (removeFileName) {
-    retfp = TFilePath(
-        QString::fromStdWString(retfp.getWideString()).replace("##", "#"));
+    // QString::replace("##", "#"): every occurrence, left to right
+    std::wstring path = roundTripAsQString(retfp.getWideString());
+    for (size_t at = path.find(L"##"); at != std::wstring::npos;
+         at        = path.find(L"##", at + 1))
+      path.replace(at, 2, L"#");
+    retfp = TFilePath(path);
   }
-  QStringList list = name.split("#", Qt::SkipEmptyParts);
+  // QString::split("#", Qt::SkipEmptyParts)
+  std::vector<std::wstring> list;
+  for (size_t from = 0; from <= name.size();) {
+    size_t to = name.find(L'#', from);
+    if (to == std::wstring::npos) to = name.size();
+    if (to > from) list.push_back(name.substr(from, to - from));
+    from = to + 1;
+  }
 
-  if (list.size() >= 2 && list.at(1) != "frames") {
+  if (list.size() >= 2 && list.at(1) != L"frames") {
     bool hasLayerId;
-    int layid                  = list.at(1).toInt(&hasLayerId);
-    QTextCodec* layerNameCodec = QTextCodec::codecForName(
-        Preferences::instance()->getLayerNameEncoding().c_str());
+    int layid = toIntAsQString(toUtf8AsQString(list.at(1)), &hasLayerId);
 
     if (hasLayerId) {
       TPSDParser psdparser(xshLevel->getScene()->decodeFilePath(retfp));
       std::string levelName = psdparser.getLevelNameWithCounter(layid);
 
-      list[1]                 = layerNameCodec->toUnicode(levelName.c_str());
-      std::wstring wLevelName = list.join("#").toStdWString();
-      retfp                   = retfp.withName(wLevelName);
+      // the layer's name in Shift-JIS, decoded as Qt's codec for the
+      // "SJIS" of Preferences::getLayerNameEncoding() did (a QTextCodec
+      // until step 17e; the preference is fixed to "SJIS")
+      list[1] = fromShiftJisAsQString(std::string(levelName.c_str()));
+      std::wstring wLevelName;
+      for (size_t k = 0; k < list.size(); ++k)
+        wLevelName += (k ? L"#" : L"") + list[k];
+      retfp = retfp.withName(wLevelName);
 
-      if (removeFileName) wLevelName = list[1].toStdWString();
+      if (removeFileName) wLevelName = list[1];
 
       TLevelSet* levelSet = xshLevel->getScene()->getLevelSet();
       if (levelSet && levelSet->hasLevel(wLevelName)) {
@@ -1027,7 +1030,7 @@ static TFilePath getLevelPathAndSetNameWithPsdLevelName(
 
 void TXshSimpleLevel::load() {
   getProperties()->setCreator("");
-  QString creator;
+  std::wstring creator;
 
   assert(getScene());
   if (!getScene()) return;
@@ -1046,7 +1049,7 @@ void TXshSimpleLevel::load() {
       TLevelReaderP lr(path);
       assert(lr);
       TLevelP level = lr->loadInfo();
-      if (!checkCreatorString(creator = lr->getCreator())) {
+      if (!checkCreatorString(creator = roundTripAsQString(lr->getCreatorW()))) {
         getProperties()->setIsForbidden(true);
       } else {
         for (TLevel::Iterator it = level->begin(); it != level->end(); ++it) {
@@ -1069,7 +1072,7 @@ void TXshSimpleLevel::load() {
       } else {
         setPalette(level->getPalette());
       }
-      if (!checkCreatorString(creator = lr->getCreator())) {
+      if (!checkCreatorString(creator = roundTripAsQString(lr->getCreatorW()))) {
         getProperties()->setIsForbidden(true);
       } else {
         for (TLevel::Iterator it = level->begin(); it != level->end(); ++it) {
@@ -1129,7 +1132,7 @@ void TXshSimpleLevel::load() {
       setPalette(level->getPalette());
     }
 
-    if (!checkCreatorString(creator = lr->getCreator())) {
+    if (!checkCreatorString(creator = roundTripAsQString(lr->getCreatorW()))) {
       getProperties()->setIsForbidden(true);
     } else {
       for (TLevel::Iterator it = level->begin(); it != level->end(); ++it) {
@@ -1143,7 +1146,7 @@ void TXshSimpleLevel::load() {
                                               : nullptr);
   }
 
-  getProperties()->setCreator(creator.toStdString());
+  getProperties()->setCreator(toUtf8AsQString(creator));
   loadingLevelRange.reset();
 
   if (getType() != PLI_XSHLEVEL) {
@@ -1222,7 +1225,7 @@ void TXshSimpleLevel::load() {
 
 void TXshSimpleLevel::load(const std::vector<TFrameId>& fIds) {
   getProperties()->setCreator("");
-  QString creator;
+  std::wstring creator;
   assert(getScene());
   getProperties()->setDirtyFlag(false);
 
@@ -1232,7 +1235,7 @@ void TXshSimpleLevel::load(const std::vector<TFrameId>& fIds) {
   TLevelReaderP lr(path);
   assert(lr);
 
-  if (!checkCreatorString(creator = lr->getCreator())) {
+  if (!checkCreatorString(creator = roundTripAsQString(lr->getCreatorW()))) {
     getProperties()->setIsForbidden(true);
   } else {
     if (!fIds.empty()) {
@@ -1268,7 +1271,7 @@ void TXshSimpleLevel::load(const std::vector<TFrameId>& fIds) {
   setContentHistory(lr->getContentHistory() ? lr->getContentHistory()->clone()
                                             : nullptr);
 
-  getProperties()->setCreator(creator.toStdString());
+  getProperties()->setCreator(toUtf8AsQString(creator));
   loadingLevelRange.reset();
 
   if (getType() != PLI_XSHLEVEL) {
@@ -1567,7 +1570,7 @@ void TXshSimpleLevel::saveSimpleLevel(const TFilePath& decodedFp,
         }
 
         lw->setOverwritePaletteFlag(overwritePalette);
-        lw->setCreator(getCreatorString());
+        lw->setCreatorW(getCreatorString());
         lw->setPalette(getPalette());
 
         std::map<TFrameId, TFrameId> renumberTable;
@@ -1636,7 +1639,7 @@ void TXshSimpleLevel::saveSimpleLevel(const TFilePath& decodedFp,
       }
     } else {
       LevelUpdater updater(this);
-      updater.getLevelWriter()->setCreator(getCreatorString());
+      updater.getLevelWriter()->setCreatorW(getCreatorString());
       if (updater.getImageInfo())
         updater.getLevelWriter()->setFrameRate(
             updater.getImageInfo()->m_frameRate);
@@ -1826,9 +1829,8 @@ void TXshSimpleLevel::initializePalette() {
       is >> palette;
     } else {
       TFilePath globalPath(
-          ToonzFolder::getStudioPaletteFolder().getQString().append(
-              "\\Global Palettes\\Default "
-              "Palettes\\Toonz_Raster_Palette.tpl"));
+          ToonzFolder::getStudioPaletteFolder().getWideString() +
+          L"\\Global Palettes\\Default Palettes\\Toonz_Raster_Palette.tpl");
       if (TSystem::doesExistFileOrLevel(globalPath)) {
         TIStream is(globalPath);
         is >> palette;
@@ -1844,9 +1846,8 @@ void TXshSimpleLevel::initializePalette() {
       is >> palette;
     } else {
       TFilePath globalPath(
-          ToonzFolder::getStudioPaletteFolder().getQString().append(
-              "\\Global Palettes\\Default "
-              "Palettes\\Toonz_Vector_Palette.tpl"));
+          ToonzFolder::getStudioPaletteFolder().getWideString() +
+          L"\\Global Palettes\\Default Palettes\\Toonz_Vector_Palette.tpl");
       if (TSystem::doesExistFileOrLevel(globalPath)) {
         TIStream is(globalPath);
         is >> palette;
@@ -2156,9 +2157,10 @@ void TXshSimpleLevel::removeFiles(const TFilePath& fp) {
     if (TFileStatus(tpl).doesExist()) TSystem::moveFileToRecycleBin(tpl);
   }
 
-  const QStringList& hookFiles = TXshSimpleLevel::getHookFiles(fp);
+  // (the names alone, as before: relative to the working folder)
+  const std::vector<std::wstring> hookFiles = TXshSimpleLevel::getHookFiles(fp);
   for (const auto& hookFile : hookFiles) {
-    TSystem::moveFileToRecycleBin(TFilePath(hookFile.toStdWString()));
+    TSystem::moveFileToRecycleBin(TFilePath(hookFile));
   }
 
   TFilePath files = fp.getParentDir() + (fp.getName() + "_files");
@@ -2202,44 +2204,97 @@ TFilePath TXshSimpleLevel::getHookPath(const TFilePath& path) {
 
 //-----------------------------------------------------------------------------
 
-QStringList TXshSimpleLevel::getHookFiles(const TFilePath& decodedLevelPath) {
+std::vector<std::wstring> TXshSimpleLevel::getHookFiles(
+    const TFilePath& decodedLevelPath) {
+  // What QDir::entryList(<name>_hooks*.xml, Files | NoDotAndDotDot, Time)
+  // gave until step 17e: the files (no hidden ones) matching the wildcard as
+  // QDir matched it (no matter the case), the newest first, then by name
   const TFilePath& dirPath = decodedLevelPath.getParentDir();
-  QDir levelDir(QString::fromStdWString(dirPath.getWideString()));
+  const std::vector<std::wstring> filter = {decodedLevelPath.getWideName() +
+                                            L"_hooks*.xml"};
+  TFilePathSet files;
+  try {
+    TSystem::readDirectory(files, dirPath, false, true, false);
+  } catch (...) {
+  }
+  struct Entry {
+    std::wstring name;
+    TINT64 modified;
+  };
+  std::vector<Entry> entries;
+  for (const TFilePath& fp : files) {
+    const std::wstring name = fp.withoutParentDir().getWideString();
+    if (matchesWildcardsAsQDir(filter, name))
+      entries.push_back({name, TFileStatus(fp).getLastModificationMsecs()});
+  }
+  std::stable_sort(entries.begin(), entries.end(),
+                   [](const Entry& a, const Entry& b) {
+                     if (a.modified != b.modified)
+                       return a.modified > b.modified;
+                     return a.name < b.name;
+                   });
+  std::vector<std::wstring> names;
+  for (const Entry& e : entries) names.push_back(e.name);
+  return names;
+}
 
-  QStringList hookFileFilter(
-      QString::fromStdWString(decodedLevelPath.getWideName() + L"_hooks*.xml"));
+//-----------------------------------------------------------------------------
 
-  return levelDir.entryList(hookFileFilter, QDir::Files | QDir::NoDotAndDotDot,
-                            QDir::Time);
+int TXshSimpleLevel::hookFilePattern(const std::wstring& name) {
+  // .*\.\.?.+\.xml$, .*\.xml$ and .*\.\.?xml$ (the third matches
+  // what the second does). '$' matched before a final newline as well, and
+  // '.' matched anything but a newline.
+  std::wstring s = name;
+  if (!s.empty() && s.back() == L'\n') s.pop_back();
+  const std::wstring xml = L".xml";
+  if (s.size() < xml.size() ||
+      s.compare(s.size() - xml.size(), xml.size(), xml) != 0)
+    return -1;
+  // before ".xml", after the last newline: a '.' with something after it
+  const std::wstring head = s.substr(0, s.size() - xml.size());
+  const size_t line       = head.rfind(L'\n');
+  const std::wstring last =
+      line == std::wstring::npos ? head : head.substr(line + 1);
+  const size_t dot = last.find(L'.');
+  if (dot != std::wstring::npos && dot + 1 < last.size()) return 0;
+  return 1;
+}
+
+//-----------------------------------------------------------------------------
+
+int TXshSimpleLevel::creatorCompatibilityMask(const std::wstring& creator) {
+  // the first CM\([0-9A-Fa-f]*\); QString::toInt(&ok, 16) of its digits
+  // (0 when there are none or they do not fit)
+  for (size_t at = creator.find(L"CM("); at != std::wstring::npos;
+       at        = creator.find(L"CM(", at + 1)) {
+    size_t e = at + 3;
+    while (e < creator.size() && iswxdigit(creator[e]) && creator[e] < 0x80)
+      ++e;
+    if (e < creator.size() && creator[e] == L')') {
+      const std::wstring digits = creator.substr(at + 3, e - at - 3);
+      if (digits.empty()) return 0;
+      unsigned long long v = 0;
+      for (wchar_t c : digits) {
+        v = v * 16 + (c <= L'9' ? c - L'0' : (c | 0x20) - L'a' + 10);
+        if (v > 0x7fffffffULL) return 0;
+      }
+      return (int)v;
+    }
+  }
+  return 0;
 }
 
 //-----------------------------------------------------------------------------
 
 TFilePath TXshSimpleLevel::getExistingHookFile(
     const TFilePath& decodedLevelPath) {
-  static const int pCount                         = 3;
-  static const QRegularExpression pattern[pCount] = {
-      QRegularExpression(R"(.*\.\.?.+\.xml$)"),  // whatever.(.)ext.xml
-      QRegularExpression(R"(.*\.xml$)"),         // whatever.xml
-      QRegularExpression(R"(.*\.\.?xml$)")       // whatever.(.)xml
-  };
-
-  struct locals {
-    static inline int getPattern(const QString& fp) {
-      for (int p = 0; p != pCount; ++p) {
-        if (pattern[p].match(fp).hasMatch()) return p;
-      }
-      return -1;
-    }
-  };
-
-  const QStringList& hookFiles = getHookFiles(decodedLevelPath);
+  const std::vector<std::wstring> hookFiles = getHookFiles(decodedLevelPath);
   if (hookFiles.empty()) return TFilePath();
 
-  int fPattern = 0, p = pCount, h = -1;
+  int fPattern = 0, p = 3, h = -1;
 
-  for (int f = 0; f < hookFiles.size(); ++f) {
-    fPattern = locals::getPattern(hookFiles[f]);
+  for (int f = 0; f < (int)hookFiles.size(); ++f) {
+    fPattern = hookFilePattern(hookFiles[f]);
     if (fPattern < p) {
       p = fPattern;
       h = f;
@@ -2248,8 +2303,7 @@ TFilePath TXshSimpleLevel::getExistingHookFile(
 
   assert(h >= 0);
   return (h < 0) ? TFilePath()
-                 : decodedLevelPath.getParentDir() +
-                       TFilePath(hookFiles[h].toStdWString());
+                 : decodedLevelPath.getParentDir() + TFilePath(hookFiles[h]);
 }
 
 //-----------------------------------------------------------------------------

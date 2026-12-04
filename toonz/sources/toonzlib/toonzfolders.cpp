@@ -5,24 +5,35 @@
 #include "tenv.h"
 #include "tconvert.h"
 #include "toonz/preferences.h"
-#include <QStandardPaths>
-#include <QDir>
 
 using namespace TEnv;
 
 //-------------------------------------------------------------------
 namespace {
+// (QStandardPaths until step 17e: the system's standard locations)
+TFilePath firstLocation(TSystem::StandardLocation which) {
+  std::vector<std::wstring> l = TSystem::standardLocations(which);
+  return l.empty() ? TFilePath() : TFilePath(l.front());
+}
+
 TFilePath getMyDocumentsPath() {
-  QString documentsPath =
-      QStandardPaths::standardLocations(QStandardPaths::DocumentsLocation)[0];
-  return TFilePath(documentsPath);
+  return firstLocation(TSystem::StandardLocation::Documents);
 }
 
 // Desktop Path
 TFilePath getDesktopPath() {
-  QString desktopPath =
-      QStandardPaths::standardLocations(QStandardPaths::DesktopLocation)[0];
-  return TFilePath(desktopPath);
+  return firstLocation(TSystem::StandardLocation::Desktop);
+}
+
+// QDir(dir).mkpath("."): false when it cannot be made (or dir is empty)
+bool makePath(const std::wstring &dir) {
+  if (dir.empty()) return false;
+  try {
+    TSystem::mkDir(TFilePath(dir));
+  } catch (...) {
+    return false;
+  }
+  return TFileStatus(TFilePath(dir)).isDirectory();
 }
 }  // namespace
 //-------------------------------------------------------------------
@@ -33,7 +44,8 @@ TFilePath ToonzFolder::getModulesDir() {
 
 TFilePathSet ToonzFolder::getProjectsFolders() {
   int location = Preferences::instance()->getProjectRoot();
-  QString path = Preferences::instance()->getCustomProjectRoot();
+  std::wstring path =
+      Preferences::instance()->getStringValueW(customProjectRoot);
   TFilePathSet fps;
   int projectPaths = Preferences::instance()->getProjectRoot();
   bool stuff       = projectPaths & 0x08;
@@ -68,8 +80,17 @@ TFilePathSet ToonzFolder::getProjectsFolders() {
     }
   }
   if (custom) {
-    QStringList paths = path.split("**");
-    for (QString tempPath : paths) {
+    // QString::split("**"), empty parts kept
+    std::vector<std::wstring> paths;
+    for (size_t from = 0;;) {
+      size_t to = path.find(L"**", from);
+      paths.push_back(path.substr(from, to == std::wstring::npos
+                                            ? std::wstring::npos
+                                            : to - from));
+      if (to == std::wstring::npos) break;
+      from = to + 2;
+    }
+    for (const std::wstring &tempPath : paths) {
       if (TSystem::doesExistFileOrLevel(TFilePath(tempPath))) {
         fps.push_back(TFilePath(tempPath));
       }
@@ -109,10 +130,10 @@ TFilePath ToonzFolder::getFxPresetFolder() {
 
 TFilePath ToonzFolder::getCacheRootFolder() {
   static enum STATE { FIRSTTIME, OK, NG } state = FIRSTTIME;
-  QString cacheDir =
-      QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+  std::wstring cacheDir =
+      TSystem::writableLocation(TSystem::StandardLocation::Cache);
   if (state == FIRSTTIME) {
-    if (QDir(cacheDir).mkpath("."))
+    if (makePath(cacheDir))
       state = OK;
     else
       state = NG;
@@ -122,11 +143,11 @@ TFilePath ToonzFolder::getCacheRootFolder() {
 
 TFilePath ToonzFolder::getCrashReportFolder() {
   static enum STATE { FIRSTTIME, OK, NG } state = FIRSTTIME;
-  QString crashDir =
-      QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
-      "/crash";
+  std::wstring crashDir =
+      TSystem::writableLocation(TSystem::StandardLocation::AppLocalData) +
+      L"/crash";
   if (state == FIRSTTIME) {
-    if (QDir(crashDir).mkpath("."))
+    if (makePath(crashDir))
       state = OK;
     else
       state = NG;
@@ -153,7 +174,7 @@ TFilePath ToonzFolder::getTemplateModuleDir() {
 TFilePath ToonzFolder::getMyModuleDir() {
   TFilePath fp(getTemplateModuleDir());
   return fp.withName(fp.getWideName() + L"." +
-                     TSystem::getUserName().toStdWString());
+                     TSystem::getUserNameW());
 }
 
 TFilePath ToonzFolder::getModuleFile(TFilePath filename) {
@@ -185,7 +206,7 @@ TFilePath ToonzFolder::getMyRoomsDir() {
   return fp.withName(
       fp.getWideName() + L"/layouts/personal/" +
       Preferences::instance()->getStringValueW(CurrentRoomChoice) + L"." +
-      TSystem::getUserName().toStdWString());
+      TSystem::getUserNameW());
 }
 
 TFilePath ToonzFolder::getRoomsFile(TFilePath filename) {

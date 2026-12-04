@@ -27,8 +27,7 @@
 // Qt includes
 #include <algorithm>
 #include <map>
-#include <QString>
-#include <QObject>
+#include "ttranslatabletext.h"
 
 namespace {
 
@@ -84,8 +83,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Camera  %1")
-        .arg(QString::fromStdString(m_cameraId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Camera  %1")),
+             {::to_wstring(m_cameraId.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 
@@ -139,8 +138,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Pegbar  %1")
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Pegbar  %1")),
+             {::to_wstring(m_id.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -186,9 +185,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Active Camera  %1 > %2")
-        .arg(QString::fromStdString(m_oldCameraId.toString()))
-        .arg(QString::fromStdString(m_newCameraId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Active Camera  %1 > %2")),
+             {::to_wstring(m_oldCameraId.toString()), ::to_wstring(m_newCameraId.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -244,8 +242,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Spline  %1")
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Spline  %1")),
+             {::to_wstring(m_id.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -290,8 +288,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Motion Path  %1")
-        .arg(QString::fromStdString(m_spline->getName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Motion Path  %1")),
+             {::to_wstring(m_spline->getName())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -333,9 +331,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Link Motion Path  %1 > %2")
-        .arg(QString::fromStdString(m_spline->getName()))
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Link Motion Path  %1 > %2")),
+             {::to_wstring(m_spline->getName()), ::to_wstring(m_id.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -459,8 +456,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Object  %1")
-        .arg(QString::fromStdString(m_objId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Object  %1")),
+             {::to_wstring(m_objId.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -545,16 +542,16 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    QString str = QObject::tr("Remove Column  ");
+    std::wstring str =
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Column  "));
     std::map<TStageObjectId, std::vector<TFxPort *>>::const_iterator it;
     for (it = m_columnFxConnections.begin(); it != m_columnFxConnections.end();
          it++) {
       TStageObjectId id = it->first;
-      if (it != m_columnFxConnections.begin())
-        str += QString::fromStdString(", ");
-      str += QString::fromStdString(id.toString());
+      if (it != m_columnFxConnections.begin()) str += L", ";
+      str += ::to_wstring(id.toString());
     }
-    return (str).toStdWString();
+    return str;
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -1002,14 +999,13 @@ public:
 
   int getHistoryType() override { return HistoryType::Unidentified; }
   std::wstring getHistoryString() override {
-    return (QString("%1 %2 : %3 -> %4")
-        .arg(getActionName())
-        .arg(QString::fromStdString(getId().toString()))
-        .arg(getStringFromValue(m_oldValue))
-        .arg(getStringFromValue(m_newValue))).toStdWString();
+    return withArgs(L"%1 %2 : %3 -> %4",
+                    {getActionName(), ::to_wstring(getId().toString()),
+                     getStringFromValue(m_oldValue),
+                     getStringFromValue(m_newValue)});
   }
-  virtual QString getActionName() { return QString(); }
-  virtual QString getStringFromValue(T value) { return QString(); }
+  virtual std::wstring getActionName() { return std::wstring(); }
+  virtual std::wstring getStringFromValue(T value) { return std::wstring(); }
 };
 
 //-------------------------------------------------------------------
@@ -1022,9 +1018,9 @@ public:
   void setAttribute(TStageObject *pegbar, std::string name) const override {
     pegbar->setName(name);
   }
-  QString getActionName() override { return QString("Rename Object"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Rename Object"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1038,11 +1034,10 @@ public:
   void setAttribute(TStageObject *pegbar, TPointD offset) const override {
     pegbar->setOffset(offset);
   }
-  QString getActionName() override { return QString("Reset Center"); }
-  QString getStringFromValue(TPointD value) override {
-    return QString("(%1,%2)")
-        .arg(QString::number(value.x))
-        .arg(QString::number(value.y));
+  std::wstring getActionName() override { return L"Reset Center"; }
+  std::wstring getStringFromValue(TPointD value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(toStringAsQString(value.x, 6)),
+                                 ::to_wstring(toStringAsQString(value.y, 6))});
   }
 };
 
@@ -1056,11 +1051,10 @@ public:
   void setAttribute(TStageObject *pegbar, TPointD offset) const override {
     pegbar->setCenterAndOffset(offset, offset);
   }
-  QString getActionName() override { return QString("Reset Center"); }
-  QString getStringFromValue(TPointD value) override {
-    return QString("(%1,%2)")
-        .arg(QString::number(value.x))
-        .arg(QString::number(value.y));
+  std::wstring getActionName() override { return L"Reset Center"; }
+  std::wstring getStringFromValue(TPointD value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(toStringAsQString(value.x, 6)),
+                                 ::to_wstring(toStringAsQString(value.y, 6))});
   }
 };
 
@@ -1087,9 +1081,9 @@ public:
     if (pegbar) pegbar->setCenterAndOffset(m_center, m_offset);
     m_xshHandle->notifyXsheetChanged();
   }
-  QString getActionName() override { return QString("Set Handle"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Set Handle"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1103,9 +1097,9 @@ public:
   void setAttribute(TStageObject *pegbar, std::string handle) const override {
     pegbar->setParentHandle(handle);
   }
-  QString getActionName() override { return QString("Set Parent Handle"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Set Parent Handle"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1126,11 +1120,10 @@ public:
     pegbar->setParent(parent.first);
     pegbar->setParentHandle(parent.second);
   }
-  QString getActionName() override { return QString("Set Parent Handle"); }
-  QString getStringFromValue(ParentIdAndHandle value) override {
-    return QString("(%1,%2)")
-        .arg(QString::fromStdString(value.first.toString()))
-        .arg(QString::fromStdString(value.second));
+  std::wstring getActionName() override { return L"Set Parent Handle"; }
+  std::wstring getStringFromValue(ParentIdAndHandle value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(value.first.toString()),
+                                 ::to_wstring(value.second)});
   }
 };
 
