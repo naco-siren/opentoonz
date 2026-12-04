@@ -294,6 +294,7 @@ public:
     assert(0 <= pageIndex && pageIndex < m_palette->getPageCount());
     assert(0 <= styleId && styleId < m_palette->getStyleCount());
   }
+  ~CreateStyleUndo() { delete m_style; }  // the clone is this undo's
   void undo() const override {
     TPalette::Page *page = m_palette->getPage(m_pageIndex);
     assert(page);
