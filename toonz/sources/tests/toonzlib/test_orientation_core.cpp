@@ -155,7 +155,10 @@ TEST(OrientationCore, BuiltInIsTheInterfaces) {
   const std::vector<const Orientation *> &qt = Orientations::all();
   ASSERT_EQ(builtIn.size(), qt.size());
   ASSERT_EQ(size_t(OrientationsCore::COUNT), qt.size());
-  ASSERT_EQ(OrientationsCore::COUNT, Orientations::COUNT);
+  // by value: ASSERT_EQ binds references, and the two constants have no
+  // definition out of their classes
+  const int coreCount = OrientationsCore::COUNT, qtCount = Orientations::COUNT;
+  ASSERT_EQ(coreCount, qtCount);
   for (size_t i = 0; i < qt.size(); ++i) {
     EXPECT_EQ(name(builtIn[i]), qt[i]->name().toStdString());
     for (int d = int(PredefinedDimension::LAYER);
