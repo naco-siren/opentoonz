@@ -1111,3 +1111,16 @@ std::wstring fromShiftJisAsQString(const std::string &bytes) {
 #endif
   return out;
 }
+
+#ifdef QT_CORE_LIB
+// tstring_qt.cpp: QTextCodec's "SJIS"
+std::wstring fromShiftJisWithQt(const std::string &bytes);
+#endif
+
+std::wstring fromShiftJis(const std::string &bytes) {
+#ifdef QT_CORE_LIB
+  return fromShiftJisWithQt(bytes);
+#else
+  return fromShiftJisAsQString(bytes);
+#endif
+}

@@ -141,6 +141,7 @@ set(SOURCES
     ../common/tcore/tsmartpointer.cpp
     ../common/tcore/tstopwatch.cpp
     ../common/tcore/tstring.cpp
+    ../common/tcore/tstring_qt.cpp
     ../common/tcore/ttranslatabletext.cpp
     ../common/tcore/ttranslatabletext_qt.cpp
     ../common/tcore/tthread.cpp

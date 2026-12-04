@@ -71,9 +71,10 @@ TEST(PsdLayerNames, CodePage932AgainstQtsShiftJis) {
 }
 
 // The other way (step 17e): a layer's name in the file, Shift-JIS bytes,
-// decoded as toonzlib names the level (txshsimplelevel.cpp), against Qt's
-// "SJIS" codec on every one- and two-byte sequence, and on a few longer ones
-// (a lead byte at the end, invalid trail bytes).
+// decoded as the build without Qt names the level (txshsimplelevel.cpp,
+// fromShiftJis), against Qt's "SJIS" codec on every one- and two-byte
+// sequence, and on a few longer ones (a lead byte at the end, invalid trail
+// bytes). The build with Qt decodes with QTextCodec itself.
 TEST(PsdLayerNames, DecodedAsQtsShiftJis) {
   QTextCodec *codec = QTextCodec::codecForName("SJIS");
   ASSERT_TRUE(codec);
@@ -105,5 +106,27 @@ TEST(PsdLayerNames, DecodedAsQtsShiftJis) {
                     << std::dec << ours.size() << ", " << qt.size() << ")";
     }
   }
+  std::printf("different %d\n", differences);
+#ifdef LINUX
+  // ICU's "SJIS" there (known issue 85): fromShiftJisAsQString is Qt's own
+  // codec; the build with Qt keeps ICU's (fromShiftJis). This only reports.
+#else
+  EXPECT_EQ(differences, 0);
+#endif
+}
+
+// What the build with Qt decodes with (fromShiftJis, after the Linux run of
+// step 17f): QTextCodec's "SJIS" itself, on every platform.
+TEST(PsdLayerNames, DecodedWithQTextCodecInTheBuildWithQt) {
+  QTextCodec *codec = QTextCodec::codecForName("SJIS");
+  ASSERT_TRUE(codec);
+  int differences = 0;
+  for (int a = 1; a < 256; ++a)
+    for (int b = 0; b < 256; ++b) {
+      const std::string in = b ? std::string{char(a), char(b)}
+                               : std::string(1, char(a));
+      if (fromShiftJis(in) != codec->toUnicode(in.c_str()).toStdWString())
+        ++differences;
+    }
   EXPECT_EQ(differences, 0);
 }

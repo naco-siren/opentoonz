@@ -1003,10 +1003,10 @@ static TFilePath getLevelPathAndSetNameWithPsdLevelName(
       TPSDParser psdparser(xshLevel->getScene()->decodeFilePath(retfp));
       std::string levelName = psdparser.getLevelNameWithCounter(layid);
 
-      // the layer's name in Shift-JIS, decoded as Qt's codec for the
-      // "SJIS" of Preferences::getLayerNameEncoding() did (a QTextCodec
-      // until step 17e; the preference is fixed to "SJIS")
-      list[1] = fromShiftJisAsQString(std::string(levelName.c_str()));
+      // the layer's name in Shift-JIS, decoded by the codec for the "SJIS"
+      // of Preferences::getLayerNameEncoding() (fixed to "SJIS"): with Qt
+      // QTextCodec as before, without Qt Qt's own table (fromShiftJis)
+      list[1] = fromShiftJis(std::string(levelName.c_str()));
       std::wstring wLevelName;
       for (size_t k = 0; k < list.size(); ++k)
         wLevelName += (k ? L"#" : L"") + list[k];
