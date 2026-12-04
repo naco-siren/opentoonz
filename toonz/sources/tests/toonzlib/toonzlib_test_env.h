@@ -31,4 +31,8 @@ TFilePath makeScratchDir(const std::string &name);
 // returns the path of the copy (its folder is named "reference_project").
 TFilePath copyFixtureProject(const std::string &scratchName);
 
+// The probe of test_preferences_ini.cpp: main() runs it when the binary is
+// started with --preferences-probe <stuff> <action> <dump file>.
+int runPreferencesProbe(int argc, char **argv);
+
 }  // namespace nexttoonz_test
