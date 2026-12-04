@@ -5,8 +5,18 @@
 # them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
 # Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
 if(NOT WITH_QT)
+    # Since step 16e the handles' core classes too, but those whose sources
+    # include toonzlib's models that are still Qt until step 17 (the frame,
+    # level, stage object and onion skin handles: TXshSimpleLevel,
+    # TXshSoundColumn, TStageObject, OnionSkinMask) or a history text
+    # still translated with tr() (the palette handle's, Q16-B).
     set(TOONZLIB_NOQT_COMPILE_CHECK
         preferences.cpp
+        palettecontrollercore.cpp
+        tcolumnhandlecore.cpp
+        tfxhandlecore.cpp
+        tscenehandlecore.cpp
+        txsheethandlecore.cpp
     )
     add_library(toonzlib_noqt_compile_check OBJECT
         ${TOONZLIB_NOQT_COMPILE_CHECK})

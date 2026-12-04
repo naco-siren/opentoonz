@@ -22,7 +22,7 @@ void TFxHandleCore::setFx(TFx *fx, bool doSwitchFxSettings) {
   if (fx) fx->addRef();
   if (m_fx) m_fx->release();
   m_fx = fx;
-  m_listeners.notify(Event::FxSwitched);
+  if (!m_listeners.notify(Event::FxSwitched)) return;
   // Prevent signaling fxSettingsShouldBeSwitched when "Insert Fx" or
   // "Replace Fx" commands are executed
   if (doSwitchFxSettings)

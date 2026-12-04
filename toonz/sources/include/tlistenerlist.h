@@ -13,10 +13,12 @@
 //    called: one added then is called from the next notification on, one
 //    removed then is not called any more, not even later in the same
 //    notification; the listener being called stays alive until it returns;
-//  - the object that owns the list may be destroyed by a listener only if
-//    nothing touches it afterwards: notify() reads nothing of the list once
-//    the last listener returned, and checks whether the list is still alive
-//    before each call.
+//  - a listener may destroy the object that owns the list: notify() calls
+//    no more listeners then and returns false, and the owner returns at
+//    once without touching itself (its methods that do more after telling
+//    check notify()'s result, or alive() when what tells is another call).
+//    Qt's direct connections stopped calling slots too, but the sender's
+//    code after an emit went on on a destroyed object.
 //
 // Not thread-safe: the owner is used on one thread (the interface's).
 
@@ -65,17 +67,23 @@ public:
 
   bool empty() const { return m_listeners.empty(); }
 
-  void notify(Args... args) {
-    if (m_listeners.empty()) return;
+  //! False once the list (its owner) is destroyed: kept by a method that
+  //! calls something that may tell.
+  std::shared_ptr<const bool> alive() const { return m_alive; }
+
+  //! Returns false if a listener destroyed the list's owner.
+  bool notify(Args... args) {
+    if (m_listeners.empty()) return true;
     // the listeners of now, kept alive while they are called
     const std::vector<std::pair<int, std::shared_ptr<Listener>>> now =
         m_listeners;
     const std::shared_ptr<bool> alive = m_alive;
     for (const auto &l : now) {
-      if (!*alive) return;     // a listener destroyed the owner
+      if (!*alive) return false;         // a listener destroyed the owner
       if (!contains(l.first)) continue;  // removed meanwhile
       (*l.second)(args...);
     }
+    return *alive;
   }
 
 private:

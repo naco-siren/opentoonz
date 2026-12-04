@@ -122,14 +122,19 @@ bool TPaletteHandleCore::disconnectBroadcasts(TPaletteHandleCore *receiver) {
 // The receivers connected now, each told while it is still connected (a
 // receiver connected meanwhile is told from the next time on), as Qt's
 // signal-to-signal connections did.
-void TPaletteHandleCore::broadcast(Event broadcastEvent, Event event,
+bool TPaletteHandleCore::broadcast(Event broadcastEvent, Event event,
                                    bool value) {
-  notify(broadcastEvent, value);
+  const auto alive = m_listeners.alive();
+  if (!notify(broadcastEvent, value)) return false;
   const std::vector<TPaletteHandleCore *> receivers = m_receivers;
-  for (TPaletteHandleCore *r : receivers)
+  for (TPaletteHandleCore *r : receivers) {
+    if (!*alive) return false;
+    // (a receiver destroyed meanwhile has left the list)
     if (std::find(m_receivers.begin(), m_receivers.end(), r) !=
         m_receivers.end())
       r->notify(event, value);
+  }
+  return *alive;
 }
 
 //-----------------------------------------------------------------------------
@@ -153,7 +158,7 @@ void TPaletteHandleCore::setPalette(TPalette *palette, int styleIndex) {
     m_styleIndex      = styleIndex;
     m_styleParamIndex = 0;
 
-    notify(Event::PaletteSwitched);
+    if (!notify(Event::PaletteSwitched)) return;
     // to let ColorFieldEditorController to update the controller
     broadcast(Event::BroadcastColorStyleSwitched, Event::ColorStyleSwitched);
   }
@@ -207,8 +212,9 @@ void TPaletteHandleCore::notifyColorStyleChanged(bool onDragging,
   if (setDirtyFlag && getPalette() && !getPalette()->getDirtyFlag())
     getPalette()->setDirtyFlag(true);
 
-  broadcast(Event::BroadcastColorStyleChanged, Event::ColorStyleChanged,
-            onDragging);
+  if (!broadcast(Event::BroadcastColorStyleChanged, Event::ColorStyleChanged,
+                 onDragging))
+    return;
 
   if (!onDragging)
     broadcast(Event::BroadcastColorStyleChangedOnMouseRelease,

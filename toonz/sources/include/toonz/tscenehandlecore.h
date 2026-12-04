@@ -66,11 +66,11 @@ public:
   void setScene(ToonzScene *scene);
 
   void notifySceneChanged(bool setDirty = true) {
-    notify(Notification(Event::SceneChanged));
+    if (!notify(Notification(Event::SceneChanged))) return;
     if (setDirty) setDirtyFlag(true);
   }
   void notifySceneSwitched() {
-    notify(Notification(Event::SceneSwitched));
+    if (!notify(Notification(Event::SceneSwitched))) return;
     setDirtyFlag(false);
   }
   void notifyCastChange() { notify(Notification(Event::CastChanged)); }
@@ -112,7 +112,7 @@ protected:
   virtual void disposeScene(ToonzScene *scene);
 
 private:
-  void notify(const Notification &n) { m_listeners.notify(n); }
+  bool notify(const Notification &n) { return m_listeners.notify(n); }
   void notifyValue(Event e, int value) {
     Notification n(e);
     n.value = value;

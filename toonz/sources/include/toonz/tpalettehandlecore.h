@@ -98,10 +98,11 @@ private:
   //! Undoes every connectBroadcasts to the receiver.
   bool disconnectBroadcasts(TPaletteHandleCore *receiver);
 
-  void notify(Event event, bool value = false) {
-    m_listeners.notify(event, value);
+  bool notify(Event event, bool value = false) {
+    return m_listeners.notify(event, value);
   }
-  void broadcast(Event broadcastEvent, Event event, bool value = false);
+  //! False if a listener destroyed this handle.
+  bool broadcast(Event broadcastEvent, Event event, bool value = false);
 
   TPalette *m_palette;
 

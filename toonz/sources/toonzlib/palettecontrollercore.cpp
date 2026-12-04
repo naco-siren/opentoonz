@@ -59,6 +59,7 @@ void PaletteControllerCore::setCurrentPalette(
     return;
   }
 
+  const auto alive = m_listeners.alive();
   if (m_originalCurrentPalette) {
     m_originalCurrentPalette->disconnectBroadcasts(m_currentPalette);
     m_currentPalette->disconnectBroadcasts(m_originalCurrentPalette);
@@ -69,6 +70,7 @@ void PaletteControllerCore::setCurrentPalette(
 
   m_currentPalette->setPalette(paletteHandle->getPalette(),
                                paletteHandle->getStyleIndex());
+  if (!*alive) return;  // a listener destroyed the controller
 
   m_originalCurrentPalette->connectBroadcasts(m_currentPalette);
   m_currentPalette->connectBroadcasts(m_originalCurrentPalette);
@@ -77,7 +79,9 @@ void PaletteControllerCore::setCurrentPalette(
 //-----------------------------------------------------------------------------
 
 void PaletteControllerCore::editLevelPalette() {
+  const auto alive = m_listeners.alive();
   setCurrentPalette(m_currentLevelPalette);
+  if (!*alive) return;
   notify(Notification(Event::CheckPaletteLock));
 }
 
@@ -100,8 +104,10 @@ void PaletteControllerCore::assignCleanupPalette(TPalette *palette) {
   // already being edited.
   const bool editingCleanup =
       (m_originalCurrentPalette == m_currentCleanupPalette);
+  const auto alive  = m_listeners.alive();
   m_skipCleanupEdit = true;
   m_currentCleanupPalette->setPalette(palette);
+  if (!*alive) return;
   m_skipCleanupEdit = false;
 
   if (editingCleanup)

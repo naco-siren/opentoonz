@@ -104,7 +104,7 @@ void TFrameHandleCore::setFrame(int frame) {
   m_frame = frame;
   if (m_frameType != SceneFrame) {
     m_frameType = SceneFrame;
-    m_listeners.notify(Event::FrameTypeChanged);
+    if (!m_listeners.notify(Event::FrameTypeChanged)) return;
   }
   m_listeners.notify(Event::FrameSwitched);
 }
@@ -120,7 +120,7 @@ void TFrameHandleCore::setFid(const TFrameId &fid) {
   m_fid = fid;
   if (m_frameType != LevelFrame) {
     m_frameType = LevelFrame;
-    m_listeners.notify(Event::FrameTypeChanged);
+    if (!m_listeners.notify(Event::FrameTypeChanged)) return;
   }
   m_listeners.notify(Event::FrameSwitched);
 }
@@ -233,7 +233,9 @@ void TFrameHandleCore::tick() {
   int lastFrame = m_scrubRange.second;
   // Finish the last frame's audition before stopping the range.
   if (frame > lastFrame) {
+    const auto alive = m_listeners.alive();
     if (m_frame != lastFrame) setFrame(lastFrame);
+    if (!*alive) return;
     stopScrubbing();
   } else if (m_frame != frame) {
     setFrame(frame);
@@ -291,26 +293,32 @@ void TFrameHandleCore::setFrameIndex(int index) {
 
 void TFrameHandleCore::scrubColumn(int r0, int r1, TXshSoundColumn *audioColumn,
                                double framePerSecond) {
-  m_audioColumn = audioColumn;
-  if (!scrub(r0, r1, framePerSecond)) m_audioColumn = 0;
+  const auto alive = m_listeners.alive();
+  m_audioColumn    = audioColumn;
+  if (!scrub(r0, r1, framePerSecond) && *alive) m_audioColumn = 0;
 }
 
 void TFrameHandleCore::scrubXsheet(int r0, int r1, TXsheet *xsheet,
                                double framePerSecond) {
-  m_xsheet = xsheet;
-  if (!scrub(r0, r1, framePerSecond)) m_xsheet = 0;
+  const auto alive = m_listeners.alive();
+  m_xsheet         = xsheet;
+  if (!scrub(r0, r1, framePerSecond) && *alive) m_xsheet = 0;
 }
 
+// false also when a listener destroyed this handle
 bool TFrameHandleCore::scrub(int r0, int r1, double framePerSecond) {
   if (isPlaying() || isScrubbing()) return false;
   bool onlyOneFrame = (r0 == r1);
+  const auto alive  = m_listeners.alive();
 
-  if (!isScrubbing() || !onlyOneFrame) m_listeners.notify(Event::ScrubStarted);
+  if (!isScrubbing() || !onlyOneFrame)
+    if (!m_listeners.notify(Event::ScrubStarted)) return false;
   if (!onlyOneFrame) {
     m_fps        = framePerSecond;
     m_scrubRange = std::make_pair(r0, r1);
   }
   setFrame(r0);
+  if (!*alive) return false;
 
   if (m_audioColumn)
     m_audioColumn->scrub(r0, r1);
