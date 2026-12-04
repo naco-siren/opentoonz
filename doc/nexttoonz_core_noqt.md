@@ -281,7 +281,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
 | 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15（已完成，9.9 节盘点，8.67 到 8.71 节做成的样子） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
-| 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
+| 16（9.10 节盘点） | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
 | 19 | QtScript 绑定移出成单独的可选库（Q7 之外的 Q3） | toonzlib 全部 | 脚本控制台的测试（新写：跑一段脚本加载场景、栅格化） |
@@ -2763,6 +2763,37 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 - **Q15-D 无 Qt 一侧做到哪里、怎么验证。** toonzlib 还不在无 Qt 构建里。(a) 这一步只保证 `preferences.cpp` 和 `preferences.h` 编译时碰不到 Qt：无 Qt 构建多一个只编译不链接的目标编它，"碰不到 Qt 的头"的检查覆盖它；行为用 Qt 构建里注入内存存储的测试验证（15e）；真正链接、在无 Qt 构建和 iPad 模拟器里跑，等 toonzlib 的步。无 Qt 构建内置的存储仍是空的（什么都不存）：iPad 壳把设置存在哪里、什么格式，是 Q4 的另一个跟进，第 15 步做完时报所有者。(b) 现在就把 `preferences.cpp` 连同它依赖的 `ToonzFolder`、`TCamera` 等一起搬进无 Qt 构建：要先清那些文件的 Qt，超出这一步。倾向 (a)。
 - **Q15-E `QVariant` 的几处语义怎么处理。** 新代码里值有了确定的类型，有三处与现在的不完全一样，都只在界面一侧可见：① `fillOnlySaveboxChanged` 现在比较的是 `QVariant`：从文件读来的值是字符串 "1"，面板设的是 bool `true`，Qt 5 认为两者不等，于是启动后第一次设成同样的值也会发一次信号；新代码只在值真的变了时才发（多发的那次只是让工具把同一个值再设一遍）。② `setValue(id, QVariant)` 现在把调用方给的 `QVariant` 原样写进文件；新代码按这一项的类型转换后再写，只有调用方给了不同类型的值（比如给 int 项传字符串）时写出的字可能不同——15c 时逐个查 84 处调用，有这样的就在 15a 的测试里钉住或照原样处理。③ 不成对的 UTF-16 代理项（字符串项里几乎不可能出现）转成 `std::wstring` 再转回可能不同。倾向：① 接受，记进第 8 节；② 查清后按查的结果办，查出的都报；③ 接受，不专门处理。
 - **其余我自己按惯例定、不另问的**：内置关卡格式名的翻译走 `translateForData`（Q14-A 同样的理由：译文存进数据）；`getLayerNameEncoding()` 这一步不删（Q4 跟进清单里已有）；`preferences.h` 不用条件包含给界面留 Qt 头，界面缺的包含机械补上（条件包含会让 Qt 构建里核心误用 `QString` 也编得过）。
+
+### 9.10 第 16 步（Handle、`PaletteController`、撤销）的盘点与拆分（2026-12-03；只盘点，没有代码）
+
+迁移表第 16 步：Handle 的信号换成观察者回调、toonzqt 配 Qt 适配器；`TUndoManager` 去 QObject；移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件（第 10h 步的临时例外），`TUndo` 的历史文字不再是 `QString`。进入无 Qt 构建的是 9 个 Handle 和 `PaletteController`。验收：toonzlib 的单测加 Handle 通知的测试；应用里人工验收。下面是第 15 步之后（phase0 = `7941aae30`）的实测。
+
+**9 个 Handle 和 `PaletteController`**（toonzlib，共约 1800 行）都是带 `Q_OBJECT` 的类，界面靠它们的信号知道"当前的场景、xsheet、帧、列、关卡、对象、特效、洋葱皮、调色板变了"。
+- 信号 57 个：`TSceneHandle` 10 个（其中 `preferenceChanged(const QString &)`）、`TPaletteHandle` 13 个（5 个 `broadcast*` 用来在两个调色板 Handle 之间互相转发，`connectBroadcasts` 是 Handle 连 Handle）、`TFrameHandle` 7 个（其中 `triggerNextKeyframe(QWidget *)` 两个带界面类型）、`TXsheetHandle`、`TXshLevelHandle`、`TFxHandle` 各 5 个、`TObjectHandle` 4 个、`TOnionSkinMaskHandle` 2 个、`TColumnHandle` 1 个；`PaletteController` 5 个（其中 `colorPassivePicked(const QColor &)`）。
+- 槽：`TFrameHandle`（下一帧、上一帧、播放开关……）、`TObjectHandle`、`TFxHandle`、`TSceneHandle`、`PaletteController`（`editLevelPalette` 等）都有公开的槽，别处用 `SLOT()` 连到它们。
+- 别的 QObject 用法：`TFrameHandle` 播放和拖动时间轴用 `startTimer`/`timerEvent`；`TSceneHandle` 切换场景时用一个 3 秒的单次 `QTimer` 晚些删掉旧场景（注释说是为了躲开迟到的信号写已释放的场景）；`TFrameHandle` 有 `QString` 的帧名转换；`TFxHandle` 存一个 `QString` 的"上一个动作"；`toonzqt/stageobjectselection.cpp` 对 xsheet Handle 用了一次 `blockSignals`。
+- **谁连这些信号**：字符串形式的 `connect(…, SIGNAL(xsheetChanged()), …)` 约 430 处（toonz 267、toonzqt 96、tnztools 38、toonzlib 26、stopmotion 5），成员函数指针形式约 95 处，分布在 74 个文件里；还有若干 `SLOT()` 连到 Handle 的槽。字符串形式的连接在运行时才按名字查，名字或发送者不对时编译照过，只在运行时打一行警告、连接失败。
+- **谁用 Handle**：几乎都在界面（toonz、toonzqt、tnztools、stopmotion）。toonzlib 里只有 `PaletteController`（自己 new 三个 `TPaletteHandle` 并连它们的信号）和 7 个命令文件（`fxcommand`、`palettecmd`、`studiopalettecmd`、`tstageobjectcmd`、`doubleparamcmd`、`stageobjectutil`，以及抽象接口 `tapplication.h`）拿 Handle 调 `notify*()`、`get*()`。Handle 都由应用（`TApp`）创建，`PaletteController` 除外。engine、tcomposer、测试都不用 Handle。
+
+**撤销**（tnzcore 的 `tundo.h`，第 10h 步起的例外：`TUndo::getHistoryString()` 和 `TUndoManager`、`TUndoScopedBlock` 只在 Qt 构建里声明；`tundo.cpp` 不在无 Qt 构建里）。
+- `getHistoryString()` 返回 `QString`、缺省用 `QObject::tr("Unidentified Action")`，重写它的有 210 处：toonz 107、toonzlib 58、toonzqt 24、tnztools 12、头文件里的 8、tnzcore 1（`TUndoBlock` 拼 "%1  etc.."）。读它的只有历史面板（`toonz/historypane.cpp`）和 `TUndoBlock`。
+- `TUndoManager` 是单例 QObject，信号 `historyChanged`、`somethingChanged`，连接和发出共约 47 行。`TUndoManager::manager()` 本身（`add`、`beginBlock`……）在约 125 个文件里用，不涉及 Qt，不用改。第 15c 步 `Preferences` 的撤销内存回调按 `NEXTTOONZ_WITH_QT` 条件编译，等这一步去掉。
+
+**提议的拆分**（每步都单独可合并，桌面行为不变）：
+
+| 子步 | 内容 | 验收 |
+|---|---|---|
+| 16a | 只加测试（Qt 构建）：每个 Handle 和 `PaletteController` 一个记录器（遍历它的元对象连上全部信号），按脚本做 `set*`、`notify*`、切换场景、调色板的 broadcast、播放和拖动的开始结束，把信号的顺序和参数钉住；`TUndoManager` 的 `add`、`undo`、`redo`、分块、`popUndo`、内存上限各会发哪些信号；`TUndoBlock` 拼出的历史文字 | 新测试在改前的代码上通过 |
+| 16b | 撤销（Q16-B、Q16-C）：历史文字改成 `std::wstring`；`TUndoManager` 不再是 QObject，信号改回调、toonzqt 加适配器；`tundo.h` 的条件全部去掉，`tundo.cpp` 进无 Qt 构建；`Preferences` 那处条件编译去掉 | 16a 的撤销部分照旧通过；历史面板人工看一眼；无 Qt 构建和 iPad 里跑撤销的单测 |
+| 16c | 9 个 Handle 按 Q16-A 拆成核心的类和 Qt 的类；`tapplication.h` 跟着改 | 16a 的 Handle 部分照旧通过；人工验收 |
+| 16d | `PaletteController` 同样拆 | 同上 |
+| 16e | 核心的 Handle、`PaletteController` 加进第 15e 步的无 Qt 编译检查；Qt 构建里用普通回调（不经 Qt）测通知 | 无 Qt 的检查过；新测试过 |
+
+**提议请主会话定的问题**：
+- **Q16-A Handle 怎样给界面留住信号。** (a) 每个 Handle 变成纯 C++（观察者回调），toonzqt 给每个 Handle 实例配一个 Qt 适配器对象，发同名信号、带原来的槽；约 530 处连接（74 个文件）把发送者（和连到 Handle 槽的接收者）机械地换成适配器。好处是一个 Handle 只有一个类；坏处是改动大，而其中约 430 处是字符串形式的连接，漏改或改错编译照过、只在运行时失败（要另写检查：扫描所有 `connect` 的返回值或运行时警告）。(b) 每个 Handle 拆成两个类：核心的类（不带 Qt，持有状态、`notify*` 调观察者回调，新名字，比如 `TXsheetHandleCore`），和保留原名的 Qt 类（`class TXsheetHandle : public QObject, public TXsheetHandleCore`，构造时把自己登记成观察者、照旧发同名信号，原来的槽、计时器、带 `QWidget`/`QString` 的信号和成员都留在它身上）。界面的 530 处连接一处不改；toonzlib 里 7 个命令文件和 `tapplication.h` 改用核心的类（界面传进去的是 Qt 类，自动向上转换）；`tapplication.h` 返回核心的类，工具一侧的 `TTool::Application` 用同名的取值函数返回 Qt 类（就是 `TApp` 创建的那些对象，`static_cast` 向下转换）。Qt 类的头文件路径不变（界面的包含不动），实现放 toonzqt（终态的位置，以后不用再搬）。倾向 (b)：改动集中、界面不动、没有只在运行时才暴露的风险；两个类名是代价，在头文件里写清楚。
+- **Q16-B 历史文字。** (a) `TUndo::getHistoryString()` 改成返回 `std::wstring`（已经翻译好的界面文字）；210 处重写机械地改返回类型、在返回处加 `.toStdWString()`（界面和 toonzlib 里照旧用 `tr()` 翻译；toonzlib 到它自己进无 Qt 构建的步再换成注入的界面翻译出口，记一条跟进）；缺省的 "Unidentified Action" 和 `TUndoBlock` 的 "%1  etc.." 在 tnzcore 里照第 15e 步那样按构建选内置实现（Qt 构建 `QObject::tr`，上下文不变，lupdate 不变；无 Qt 构建英文原文）；历史面板转回 `QString`。(b) 返回不翻译的 `TTranslatableText`（要加参数），界面显示时翻译：合 Q2 的本意，但 210 处里大多数要拼关卡名、帧号，得重写成"上下文、原文、参数"，量大易错。倾向 (a)。
+- **Q16-C `TUndoManager` 的信号。** (a) 照第 15d 步 `Preferences` 的做法：核心里回调，toonzqt 一个单例适配器 `TUndoManagerSignals` 发同名信号，约 47 行连接换发送者（成员函数指针和字符串都有，数量小，逐个看）。(b) 照 Q16-A (b) 的子类：`TUndoManager` 是 tnzcore 里的单例，要让桌面换成子类得先给单例加注入，不值。倾向 (a)。
+- **其余我按惯例定、不另问的**：Handle 和 `PaletteController` 的信号参数里的 Qt 类型在核心的回调里换成核心类型（`QString` → `std::string`/`std::wstring`、`QColor` → `TPixel32`），Qt 类照旧发原来的类型；`triggerNextKeyframe(QWidget *)` 这类只有界面用的信号整个留在 Qt 类上；`TFrameHandle` 的播放计时器和 `TSceneHandle` 晚删旧场景的计时器留在 Qt 类上，核心经两个虚函数交给它（核心的缺省：不计时、立刻删）；Handle 连 Handle 的 broadcast 在核心里用观察者转发，Qt 类照旧发 `broadcast*` 信号；回调在发信号的地方同步调用、按登记的顺序（与直接连接相同）。
 
 ## 10. 需要所有者决定的问题
 
