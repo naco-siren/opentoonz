@@ -47,14 +47,17 @@ ls "$skia"/out/*/libskia.a > /dev/null 2>&1 ||
 
 # --- the core, as the iPad tests build it, and the app
 echo "编核心（第一次要几分钟，之后只编改过的）……"
+started=$SECONDS
 . "$root/toonz/sources/tests/core/ios_core.sh" simulator "$work" "$skia" ||
   fail "编核心失败，上面是编译器的输出。"
+echo "  （用了 $((SECONDS - started)) 秒）"
 
 demo=$root/toonz/sources/ios_demo
 app=$work/NextToonzDemo.app
 rm -rf "$app"
 mkdir -p "$app/levels"
 echo "编演示程序……"
+started=$SECONDS
 "${ios_cxx[@]}" "${ios_core_flags[@]}" -fobjc-arc -I"$demo" \
     "$demo/main.mm" "$demo/demo_core.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
@@ -65,6 +68,7 @@ cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$app/levels/"
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
   fail "给演示程序签名（本机的临时签名）失败。"
+echo "  （用了 $((SECONDS - started)) 秒）"
 echo "做好了：$app"
 [ "$build_only" = 0 ] || exit 0
 

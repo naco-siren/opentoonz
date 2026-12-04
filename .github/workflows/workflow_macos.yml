@@ -125,8 +125,12 @@ jobs:
       # The iPad demo shell (tools/ios/run_demo.sh, step 14.1 of
       # doc/nexttoonz_core_noqt.md), built and not run: on the core objects
       # the iPad tests compiled above (toonz/build-noqt/ios), so only the app
-      # itself is compiled here.
+      # itself is compiled here. It took 6 minutes on the runner where 12
+      # seconds here (7941aae30), over the 5 agreed, so it is built only
+      # where packages are (master, runs by hand, pull requests labelled
+      # "package"); the script says how long each part took, to find out.
       - name: Build the iPad demo shell
+        if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           start=$(date +%s)
           NEXTTOONZ_IOS_DEMO_WORK=toonz/build-noqt/ios \
