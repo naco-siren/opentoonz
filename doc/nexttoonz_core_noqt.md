@@ -280,7 +280,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 13（已完成，9.6 节盘点，8.53 到 8.60 节做成的样子） | 外部进程：LZO 直接链接（8d-0 已做一部分：LZO 经注入的服务，桌面默认仍是外部进程，这一步接上链接库的实现；image 库的 pli 读写器在 8d 本体里已进无 Qt 构建）；ffmpeg 换成编解码服务接口（桌面实现仍是外部进程）；删除 `t32bitsrv`、mov/3gp 代理、QuickTime、`tipc`；`TMsgCore` 移到应用一侧；`tsound_qt` 换成声音输出服务 | sound 全部；image 的格式框架 | tlv、tzl 写出的字节与改动前相同（新写的 round-trip 测试）；含 tlv 的 golden；D10 第 2 条在核心里满足 |
 | 14（已完成，9.8 节盘点，8.61 到 8.65 节做成的样子） | image 的其余：sprite 的 QImage（搬进 ffmpegio）、psd 的 QTextCodec、`Preferences`、写出属性的翻译、tzl 等的字符串、svg 写出器；并进来的 tnzcore 的 jpg、bmp、psdlib（Q14-E） | image 除 tzm（等 `TMetaImage`）、avi（只在 Windows）以外的全部；tnzcore 的 jpg、bmp、psdlib；iPad 模拟器编 libjpeg-turbo、libpng、libtiff | 各格式的读写测试（`test_image_formats.cpp`，在 Qt、无 Qt、iPad 模拟器里同一套校验值）；写出属性的翻译上下文不变 |
 | 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
-| 15（9.9 节盘点） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
+| 15（9.9 节盘点；15a、15b 已完成，8.67、8.68 节） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16 | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
 | 17 | 其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame`）移到 `tnzglview`（Q1）；toonzlib 的线程原语（第 9 步的决定 Q9-B）：`stage.cpp`、`stagevisitor.cpp` 的 `QThreadStorage`，`imagemanager` 的 `QReadWriteLock`（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
@@ -2327,6 +2327,15 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **顺手修的**：第 87 条，读 LUT 路径表时遍历了已经析构的临时 `QVariant`（macOS 上 4 个条目时崩溃），单独一个提交（`b28b9f425`），读到的值不变。**新记的**：第 88 条，颜色项不足四段时启动崩溃，没修，测试的输入里不放这种值，等主会话定。
 - **Q15-E ① 查了**：`fillOnlySaveboxChanged` 的三个接收者（填充工具、橡皮擦工具、设置面板的复选框）都先比较"现在是不是已经是这个值"，是就直接返回；两个工具也只在值真的不同时才调 `setValue`。所以旧代码多发的那一次没有任何可见的后果，按决定接受。② 留到 15c 逐个查（91 处调用，见 9.9 节）。
 - **验证**：macOS 全量 ctest 769 个通过（多了这 10 个）；Linux 虚拟机的清洁剂构建（ASan、UBSan、LSan，探针子进程也在清洁剂下）这 10 个通过，全量里只有 `golden_fx_sweep_font_a`（已知）不过；无 Qt 构建 292 个通过。
+
+### 8.68 第 15b 步：键值存储的类型化读写（2026-12-03）
+
+`Preferences` 还没有改（15c 才改用这些）。这一步之前单独修了第 88 条（`9bdbff72f`，决定见第 10 节：颜色项不足四段按"读不出"处理，保留缺省值；读文件时不写，文件里的坏值留着，直到这一项被设置时写进它当时的值，与不能转换的值走同一条路；不解析 "#rrggbb"；测试补了 "255 255 255"、"#0a141e"、空值、`QColor`，以及多于四段、非数字、越界这几种现状）。
+
+- **接口**（`tkeyvaluestore.h`）：每个方法做的就是它名字里那个 QSettings 调用做的事，桌面的文件因此逐字节不变。`canConvert(key, 类型)`（读到的值上的 `QVariant::canConvert`；从文件读来的文字能读成 bool、int、double、字符串，尺寸和 map 只有写成那样的才行；键没有值时为假）；`boolValue`、`intValue`、`doubleValue`、`sizeValue(key, 缺省值)`（`QSettings::value(key, 缺省值).toX()`，不是数字的文字给 0）；`stringMapValue(key)`（`toMap()`，每个值 `toString()`）；`setIntValue`、`setDoubleValue`、`setSizeValue`、`setStringMapValue`（交给 QSettings 的是 int、double、`QSize`、值都是 `QString` 的 `QVariantMap`）；`remove`（连同子键）；`containsGroup`（父 group 里的 `childGroups()` 含不含它）。bool 和颜色由使用者写成文字（"1"/"0"、"r g b a"），所以没有对应的写方法（6b 的原则：按实际需要加）。类型枚举 `TKeyValueStore::ValueType`。
+- **实现**：QSettings 的存储（`tkeyvaluestore_qt.cpp`）逐个转给 QSettings；`QSettings` 成员改成 `mutable`，因为 `childGroups` 只能在 `beginGroup`、`endGroup` 之间问父 group。读 map 时先把值存进局部变量再遍历（第 87 条的教训）。无 Qt 内置的空存储什么都不存，给回缺省值。
+- **测试**：`test_tkeyvaluestore_qt.cpp`（Qt 构建）加两条：类型化的写，经存储和直接经 QSettings（照 `Preferences` 原来的写法：int、double、`QSize`、`QMap<QString, QVariant>`，关卡格式的 `beginWriteArray`，`remove`）各写一份，6 种起始文件乘 26 种写法，156 对文件逐字节相同；类型化的读，32 个各种各样的键（QSettings 写的 int、double、bool、尺寸、map、`QColor`、列表，手写的 "TRUE"、"yes"、" 42 "、"0x10"、"1.5"、"1e3"、"-0"、"nan"、"inf"、`@Size(abc)`、`@@`、嵌套 group……）乘 6 种类型，`canConvert`、各种读法和两组缺省值都与 `QVariant` 的转换逐值相同，`containsGroup` 与 `childGroups` 相同，文件只读不写。`test_tkeyvaluestore.cpp`（两种构建和 iPad 模拟器）：无 Qt 的空存储对类型化的方法也给缺省值；测试用的内存存储（新的 `tests/core/memory_key_value_store.h`，只用标准库，按类型存值，15e 用它测 `Preferences`）能存能读类型化的值、`remove` 和 `containsGroup` 对。
+- **验证**：macOS 全量 ctest 773 个通过；A/B（第 15 步开始前的快照 `local/snapshots/2026-12-03_9bdbff72f_step15-before` 对改后，28 个场景乘 1、8 线程）634 帧里只有 `fx_sweep_rand_a` 8 线程的 2 帧不同（KD-7）；无 Qt 构建三道检查过、293 个通过，iPad 模拟器 204 个通过；所有者的真实偏好文件（主工作区 `stuff/profiles/layouts/settings.<用户>/preferences.ini`，124 字节，只读拷贝到临时目录）用改前、改后的探针各打开一次：什么都不做时两边读到的完全相同、文件不变；把每一项设回原值后两边写出的 4388 字节逐字节相同；原文件的校验和前后不变。Linux 虚拟机的清洁剂构建：742 个里只有 `golden_fx_sweep_font_a`（已知）不过，canvas_gl 35 个、无 Qt 293 个通过。
 
 ## 9. 引擎 API 的第一版
 
