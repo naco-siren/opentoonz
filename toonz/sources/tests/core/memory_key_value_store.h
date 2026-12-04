@@ -20,7 +20,6 @@ namespace nexttoonz_test {
 
 class MemoryKeyValueStore : public TKeyValueStore {
 public:
-  typedef std::map<std::wstring, std::wstring> StringMap;
   typedef std::variant<std::wstring, int, double, TDimension, StringMap> Value;
   typedef std::map<std::string, Value> Values;
 

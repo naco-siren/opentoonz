@@ -13,6 +13,7 @@
 
 // TnzLib includes
 #include "toonz/preferences.h"
+#include "toonz/preferencesitem.h"
 
 // Qt includes
 #include <QComboBox>

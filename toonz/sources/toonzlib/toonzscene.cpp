@@ -1231,7 +1231,7 @@ TXshLevel *ToonzScene::loadLevel(const TFilePath &actualPath,
       const TPointD &imageDpi = xl->getImageDpi();
 
       if (imageDpi == TPointD() ||
-          Preferences::instance()->getUnits() == "pixel" ||
+          Preferences::instance()->getStringValueW(linearUnits) == L"pixel" ||
           Preferences::instance()->isIgnoreImageDpiEnabled()) {
         // Change to "Custom Dpi" policy and use camera dpi
         TStageObjectId cameraId =
@@ -1414,9 +1414,10 @@ TFilePath ToonzScene::getDefaultLevelPath(int levelType,
   switch (levelType) {
   case TZI_XSHLEVEL:
   case OVL_XSHLEVEL: {
-    QString rasterLevelType = Preferences::instance()->getDefRasterFormat();
-    TFrameId tmplFId        = getProperties()->formatTemplateFIdForInput();
-    levelPath = TFilePath(levelName + L"." + rasterLevelType.toStdWString())
+    std::wstring rasterLevelType =
+        Preferences::instance()->getStringValueW(DefRasterFormat);
+    TFrameId tmplFId = getProperties()->formatTemplateFIdForInput();
+    levelPath        = TFilePath(levelName + L"." + rasterLevelType)
                     .withFrame(tmplFId);
   } break;
   case PLI_XSHLEVEL:

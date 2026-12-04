@@ -8,6 +8,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
 #undef DVAPI
@@ -46,6 +47,11 @@ public:
   //! The kinds of value canConvert() asks about.
   enum class ValueType { Bool, Int, Double, String, Size, StringMap };
 
+  //! A map of strings. A value can be no string at all (std::nullopt): Qt's
+  //! null QString, which QSettings writes apart from an empty one (a value
+  //! read from a map that was not text, a path field left empty).
+  typedef std::map<std::wstring, std::optional<std::wstring>> StringMap;
+
   virtual ~TKeyValueStore();
 
   //! Whether the key has a value.
@@ -81,10 +87,9 @@ public:
                                const TDimension &defaultValue) const = 0;
 
   //! The key's value as a map of strings: QSettings::value(key).toMap(),
-  //! each value read with toString(). Empty when the key has no value or it
-  //! is not a map.
-  virtual std::map<std::wstring, std::wstring> stringMapValue(
-      const std::string &key) const = 0;
+  //! each value read with toString() (std::nullopt where that is a null
+  //! QString). Empty when the key has no value or it is not a map.
+  virtual StringMap stringMapValue(const std::string &key) const = 0;
 
   //! Set the key's value to an int, a double, a size, a map of strings
   //! (QSettings::setValue with an int, a double, a QSize, a QVariantMap of
@@ -93,9 +98,8 @@ public:
   virtual void setDoubleValue(const std::string &key, double value)    = 0;
   virtual void setSizeValue(const std::string &key,
                             const TDimension &value)                   = 0;
-  virtual void setStringMapValue(
-      const std::string &key,
-      const std::map<std::wstring, std::wstring> &value) = 0;
+  virtual void setStringMapValue(const std::string &key,
+                                 const StringMap &value) = 0;
 
   //! Removes the key and every key under it, an array or a group included
   //! (QSettings::remove).

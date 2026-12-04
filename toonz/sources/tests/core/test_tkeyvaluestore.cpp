@@ -111,7 +111,7 @@ TEST(TKeyValueStore, AnInjectedStoreHoldsTypedValues) {
   EXPECT_FALSE(store->canConvert("iconSize", T::Int));
   EXPECT_EQ(store->sizeValue("iconSize", TDimension()), TDimension(80, 45));
   EXPECT_TRUE(store->canConvert("lut", T::StringMap));
-  EXPECT_EQ(store->stringMapValue("lut").at(L"Monitor"), L"/a b.cube");
+  EXPECT_EQ(*store->stringMapValue("lut").at(L"Monitor"), L"/a b.cube");
   EXPECT_TRUE(store->canConvert("flag", T::Bool));
   EXPECT_TRUE(store->boolValue("flag", false));
   store->remove("levelFormats");

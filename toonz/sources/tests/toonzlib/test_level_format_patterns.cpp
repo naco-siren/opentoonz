@@ -10,16 +10,15 @@
 // versions wrote) must give the same answer under both, on every path
 // here. Only patterns a user writes with PCRE-only syntax may differ.
 //
-// stdMatches() is the reference for the code without Qt; step 15c puts the
-// real one in its place.
+// Since step 15c both are the program's own: LevelFormat::matches (with
+// QRegularExpression in the build with Qt) and Preferences::
+// matchesWithStdRegex (the build without Qt's).
 
 #include <gtest/gtest.h>
 
 #include "tconvert.h"
 #include "tfilepath.h"
 #include "toonz/preferences.h"
-
-#include <QRegularExpression>
 
 #include <regex>
 #include <string>
@@ -79,28 +78,18 @@ const std::vector<std::wstring> kPaths = {
     L"",
 };
 
-// QRegularExpression as Preferences::LevelFormat::matches uses it.
+// Preferences::LevelFormat::matches: QRegularExpression in this build.
 bool qtMatches(const std::wstring &pattern, const std::wstring &path) {
   Preferences::LevelFormat lf;
-  lf.m_pathFormat = QRegularExpression(QString::fromStdWString(pattern),
-                                       QRegularExpression::CaseInsensitiveOption);
+  lf.m_pathFormat = pattern;
   return lf.matches(TFilePath(path));
 }
 
-// std::regex the same way: from the first character, the match must span
-// the whole path; an invalid pattern matches nothing.
+// What the build without Qt uses (std::regex): from the first character,
+// the match must span the whole path; an invalid pattern matches nothing.
 bool stdMatches(const std::wstring &pattern, const std::wstring &path) {
-  try {
-    const std::wregex re(pattern, std::regex_constants::ECMAScript |
-                                      std::regex_constants::icase);
-    const std::wstring subject = TFilePath(path).getWideString();
-    std::wsmatch m;
-    return std::regex_search(subject, m, re,
-                             std::regex_constants::match_continuous) &&
-           m.length(0) == (std::ptrdiff_t)subject.size();
-  } catch (const std::regex_error &) {
-    return false;
-  }
+  return Preferences::matchesWithStdRegex(pattern,
+                                          TFilePath(path).getWideString());
 }
 
 void expectSameAnswers(const std::vector<std::wstring> &patterns) {

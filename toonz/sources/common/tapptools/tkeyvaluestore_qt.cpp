@@ -79,13 +79,16 @@ public:
     return TDimension(size.width(), size.height());
   }
 
-  std::map<std::wstring, std::wstring> stringMapValue(
-      const std::string &key) const override {
-    std::map<std::wstring, std::wstring> result;
+  StringMap stringMapValue(const std::string &key) const override {
+    StringMap result;
     // a copy that lives while it is iterated (known issue 87)
     const QVariantMap map = m_settings.value(qKey(key)).toMap();
-    for (auto it = map.begin(); it != map.end(); ++it)
-      result[it.key().toStdWString()] = it.value().toString().toStdWString();
+    for (auto it = map.begin(); it != map.end(); ++it) {
+      const QString value = it.value().toString();
+      result[it.key().toStdWString()] =
+          value.isNull() ? std::optional<std::wstring>()
+                         : std::optional<std::wstring>(value.toStdWString());
+    }
     return result;
   }
 
@@ -101,13 +104,13 @@ public:
     m_settings.setValue(qKey(key), QSize(value.lx, value.ly));
   }
 
-  void setStringMapValue(
-      const std::string &key,
-      const std::map<std::wstring, std::wstring> &value) override {
+  void setStringMapValue(const std::string &key,
+                         const StringMap &value) override {
     QVariantMap map;
     for (const auto &entry : value)
       map.insert(QString::fromStdWString(entry.first),
-                 QString::fromStdWString(entry.second));
+                 entry.second ? QString::fromStdWString(*entry.second)
+                              : QString());
     m_settings.setValue(qKey(key), map);
   }
 

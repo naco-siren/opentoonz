@@ -1,10 +1,6 @@
-
-
 #include "toonz/preferences.h"
 
 // TnzLib includes
-#include "toonz/tscenehandle.h"
-#include "toonz/toonzscene.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/tcamera.h"
 #include "toonz/txshleveltypes.h"
@@ -15,19 +11,26 @@
 
 // TnzCore includes
 #include "tsystem.h"
-#include <QFile>
 #include "tconvert.h"
+#include "tkeyvaluestore.h"
+#include "ttranslatabletext.h"
 #include "tundo.h"
 #include "tbigmemorymanager.h"
 #include "timage_io.h"
 
-// Qt includes
-#include <QSettings>
-#include <QStringList>
-#include <QAction>
-#include <QColor>
-#include <QTextStream>
-#include <QRegularExpression>
+#include <algorithm>
+#include <cassert>
+#include <climits>
+#include <cwctype>
+#include <iostream>
+#include <limits>
+#include <regex>
+
+// The data of the preferences, without Qt (step 15c of
+// doc/nexttoonz_core_noqt.md): the items, their file (preferences.ini, an
+// injected TKeyValueStore: QSettings on the desktop, so that the file stays
+// the same byte for byte), the level formats. The interface's view in Qt
+// types is in preferences_qt.cpp.
 
 //**********************************************************************************
 //    Local namespace stuff
@@ -37,6 +40,7 @@ namespace {
 
 typedef Preferences::LevelFormat LevelFormat;
 typedef std::vector<LevelFormat> LevelFormatVector;
+typedef TKeyValueStore::ValueType VT;
 
 //-----------------------------------------------------------------
 
@@ -51,25 +55,56 @@ const char *s_dpiPolicy = "dpiPolicy", *s_dpi = "dpi",
 
 //=================================================================
 
-inline QString colorToString(const QColor &color) {
-  return QString("%1 %2 %3 %4")
-      .arg(color.red())
-      .arg(color.green())
-      .arg(color.blue())
-      .arg(color.alpha());
+// A whole decimal number, as QString::toInt reads it (surrounding white
+// space ignored, a sign, ASCII digits only); 0 otherwise.
+int toIntAsQString(const std::wstring &s) {
+  size_t b = 0, e = s.size();
+  while (b < e && std::iswspace(s[b])) ++b;
+  while (e > b && std::iswspace(s[e - 1])) --e;
+  if (b == e) return 0;
+  bool negative = false;
+  if (s[b] == L'+' || s[b] == L'-') negative = s[b++] == L'-';
+  if (b == e) return 0;
+  long long n = 0;
+  for (size_t i = b; i < e; ++i) {
+    if (s[i] < L'0' || s[i] > L'9') return 0;
+    n = n * 10 + (s[i] - L'0');
+    if (n > (long long)INT_MAX + 1) return 0;
+  }
+  if (negative) n = -n;
+  if (n < INT_MIN || n > INT_MAX) return 0;
+  return (int)n;
 }
 
-inline QColor stringToColor(const QString &str) {
-  QStringList values = str.split(' ');
-  return QColor(values[0].toInt(), values[1].toInt(), values[2].toInt(),
-                values[3].toInt());
+// "r g b a" as Preferences writes a colour. Fewer than four parts cannot be
+// read (known issue 88); a part out of 0-255 makes the colour invalid,
+// which reads as 0 0 0 0 (QColor(r, g, b, a) of Qt 5.14 on).
+bool stringToColor(const std::wstring &str, TPixel32 &color) {
+  std::vector<std::wstring> parts(1);
+  for (wchar_t c : str)
+    if (c == L' ')
+      parts.emplace_back();
+    else
+      parts.back() += c;
+  if (parts.size() < 4) return false;
+  int v[4];
+  for (int i = 0; i < 4; ++i) v[i] = toIntAsQString(parts[i]);
+  for (int i = 0; i < 4; ++i)
+    if (v[i] < 0 || v[i] > 255) {
+      color = TPixel32(0, 0, 0, 0);
+      return true;
+    }
+  color = TPixel32(v[0], v[1], v[2], v[3]);
+  return true;
 }
 
-inline TPixel colorToTPixel(const QColor &color) {
-  return TPixel(color.red(), color.green(), color.blue(), color.alpha());
+std::wstring colorToString(const TPixel32 &color) {
+  return std::to_wstring(color.r) + L" " + std::to_wstring(color.g) + L" " +
+         std::to_wstring(color.b) + L" " + std::to_wstring(color.m);
 }
 
-//-----------------------------------------------------------------
+// QColor::setRed and the like clamp
+int clampedComponent(int v) { return std::max(0, std::min(v, 255)); }
 
 static void setCurrentUnits(std::string measureName, std::string units) {
   TMeasure *m = TMeasureManager::instance()->get(measureName);
@@ -81,13 +116,35 @@ static void setCurrentUnits(std::string measureName, std::string units) {
 
 //-----------------------------------------------------------------
 
+// QString's order: UTF-16 code units
+std::u16string utf16(const std::wstring &s) {
+  std::u16string out;
+  for (wchar_t c : s) {
+    unsigned long u = (unsigned long)c;
+    if (sizeof(wchar_t) > 2 && u > 0xFFFF) {
+      u -= 0x10000;
+      out += char16_t(0xD800 + (u >> 10));
+      out += char16_t(0xDC00 + (u & 0x3FF));
+    } else
+      out += char16_t(u);
+  }
+  return out;
+}
+
 inline bool formatLess(const Preferences::LevelFormat &a,
                        const Preferences::LevelFormat &b) {
   return (a.m_priority > b.m_priority  // Note: '>' used here - we want inverse
           ||
           (!(b.m_priority >
              a.m_priority)  // sorting on priority, higher priorities come first
-           && a.m_name < b.m_name));
+           && utf16(a.m_name) < utf16(b.m_name)));
+}
+
+// The built-in formats' names, translated as the interface's language
+// (Preferences::tr before step 15c: the same context and texts, the same
+// entries of toonzlib.ts). They are stored in the file translated.
+std::wstring formatName(const char *source) {
+  return translateForData(TTranslatableText("Preferences", source));
 }
 
 //=================================================================
@@ -98,9 +155,8 @@ void getDefaultLevelFormats(LevelFormatVector &lfv) {
   // Initialize first format with local reference
   {
     LevelFormat &lf = lfv[0];
-    lf.m_name       = Preferences::tr("Retas Level Format");
-    lf.m_pathFormat = QRegularExpression(
-        ".+[0-9]{4,4}\\.tga", QRegularExpression::CaseInsensitiveOption);
+    lf.m_name = formatName(QT_TRANSLATE_NOOP("Preferences", "Retas Level Format"));
+    lf.m_pathFormat            = L".+[0-9]{4,4}\\.tga";
     lf.m_options.m_whiteTransp = true;
     lf.m_options.m_antialias   = 70;
   }
@@ -108,9 +164,8 @@ void getDefaultLevelFormats(LevelFormatVector &lfv) {
   // For all PSD files, set the premultiply options to layers
   {
     LevelFormat &lf = lfv[1];
-    lf.m_name       = Preferences::tr("Adobe Photoshop");
-    lf.m_pathFormat = QRegularExpression(
-        "..*\\.psd", QRegularExpression::CaseInsensitiveOption);
+    lf.m_name       = formatName(QT_TRANSLATE_NOOP("Preferences", "Adobe Photoshop"));
+    lf.m_pathFormat = L"..*\\.psd";
     lf.m_options.m_premultiply = true;
   }
 
@@ -124,86 +179,85 @@ void getDefaultLevelFormats(LevelFormatVector &lfv) {
 
 //=================================================================
 
-void setValue(QSettings &settings, const LevelOptions &lo) {
-  settings.setValue(s_dpiPolicy, int(lo.m_dpiPolicy));
-  settings.setValue(s_dpi, lo.m_dpi);
-  settings.setValue(s_subsampling, lo.m_subsampling);
-  settings.setValue(s_antialias, lo.m_antialias);
-  settings.setValue(s_premultiply, int(lo.m_premultiply));
-  settings.setValue(s_whiteTransp, int(lo.m_whiteTransp));
-  settings.setValue(s_colorSpaceGamma, lo.m_colorSpaceGamma);
+// An array element of QSettings: "levelFormats/1/name"...
+std::string arrayKey(int index, const char *field) {
+  return std::string(s_levelFormats) + "/" + std::to_string(index + 1) + "/" +
+         field;
+}
+
+void setValue(TKeyValueStore &settings, int index, const LevelOptions &lo) {
+  settings.setIntValue(arrayKey(index, s_dpiPolicy), int(lo.m_dpiPolicy));
+  settings.setDoubleValue(arrayKey(index, s_dpi), lo.m_dpi);
+  settings.setIntValue(arrayKey(index, s_subsampling), lo.m_subsampling);
+  settings.setIntValue(arrayKey(index, s_antialias), lo.m_antialias);
+  settings.setIntValue(arrayKey(index, s_premultiply), int(lo.m_premultiply));
+  settings.setIntValue(arrayKey(index, s_whiteTransp), int(lo.m_whiteTransp));
+  settings.setDoubleValue(arrayKey(index, s_colorSpaceGamma),
+                          lo.m_colorSpaceGamma);
 }
 
 //-----------------------------------------------------------------
 
-void getValue(const QSettings &settings, LevelOptions &lo) {
-  int dpiPolicy    = settings.value(s_dpiPolicy, int(lo.m_dpiPolicy)).toInt();
-  lo.m_dpiPolicy   = LevelOptions::DpiPolicy(dpiPolicy);
-  lo.m_dpi         = settings.value(s_dpi, lo.m_dpi).toDouble();
-  lo.m_subsampling = settings.value(s_subsampling, lo.m_subsampling).toInt();
-  lo.m_antialias   = settings.value(s_antialias, lo.m_antialias).toInt();
-  lo.m_premultiply =
-      (settings.value(s_premultiply, lo.m_premultiply).toInt() != 0);
-  lo.m_whiteTransp =
-      (settings.value(s_whiteTransp, lo.m_whiteTransp).toInt() != 0);
-  lo.m_colorSpaceGamma =
-      settings.value(s_colorSpaceGamma, lo.m_colorSpaceGamma).toDouble();
+void getValue(const TKeyValueStore &settings, int index, LevelOptions &lo) {
+  int dpiPolicy =
+      settings.intValue(arrayKey(index, s_dpiPolicy), int(lo.m_dpiPolicy));
+  lo.m_dpiPolicy = LevelOptions::DpiPolicy(dpiPolicy);
+  lo.m_dpi       = settings.doubleValue(arrayKey(index, s_dpi), lo.m_dpi);
+  lo.m_subsampling =
+      settings.intValue(arrayKey(index, s_subsampling), lo.m_subsampling);
+  lo.m_antialias =
+      settings.intValue(arrayKey(index, s_antialias), lo.m_antialias);
+  lo.m_premultiply = (settings.intValue(arrayKey(index, s_premultiply),
+                                        lo.m_premultiply) != 0);
+  lo.m_whiteTransp = (settings.intValue(arrayKey(index, s_whiteTransp),
+                                        lo.m_whiteTransp) != 0);
+  lo.m_colorSpaceGamma = settings.doubleValue(
+      arrayKey(index, s_colorSpaceGamma), lo.m_colorSpaceGamma);
 }
 
 //-----------------------------------------------------------------
 
-void setValue(QSettings &settings, const LevelFormat &lf) {
-  settings.setValue(s_name, lf.m_name);
-  settings.setValue(s_regexp, lf.m_pathFormat.pattern());
-  settings.setValue(s_priority, lf.m_priority);
-  setValue(settings, lf.m_options);
+void setValue(TKeyValueStore &settings, int index, const LevelFormat &lf) {
+  settings.setStringValue(arrayKey(index, s_name), lf.m_name);
+  settings.setStringValue(arrayKey(index, s_regexp), lf.m_pathFormat);
+  settings.setIntValue(arrayKey(index, s_priority), lf.m_priority);
+  setValue(settings, index, lf.m_options);
 }
 
 //-----------------------------------------------------------------
 
-void getValue(const QSettings &settings, LevelFormat &lf) {
-  lf.m_name = settings.value(s_name, lf.m_name).toString();
-  QString pattern =
-      settings.value(s_regexp, lf.m_pathFormat.pattern()).toString();
+void getValue(const TKeyValueStore &settings, int index, LevelFormat &lf) {
+  lf.m_name = settings.stringValue(arrayKey(index, s_name), lf.m_name);
   lf.m_pathFormat =
-      QRegularExpression(pattern, QRegularExpression::CaseInsensitiveOption);
-  lf.m_priority = settings.value(s_priority, lf.m_priority).toInt();
-  getValue(settings, lf.m_options);
+      settings.stringValue(arrayKey(index, s_regexp), lf.m_pathFormat);
+  lf.m_priority =
+      settings.intValue(arrayKey(index, s_priority), lf.m_priority);
+  getValue(settings, index, lf.m_options);
 }
 
 //-----------------------------------------------------------------
 
-void _setValue(QSettings &settings, const LevelFormatVector &lfv) {
+// As QSettings::beginWriteArray with the size, one group per element.
+void _setValue(TKeyValueStore &settings, const LevelFormatVector &lfv) {
   int lf, lfCount = int(lfv.size());
 
   settings.remove(s_levelFormats);
 
-  settings.beginWriteArray(s_levelFormats, lfCount);
-  {
-    for (lf = 0; lf != lfCount; ++lf) {
-      settings.setArrayIndex(lf);
-      setValue(settings, lfv[lf]);
-    }
-  }
-  settings.endArray();
+  settings.setIntValue(std::string(s_levelFormats) + "/size", lfCount);
+  for (lf = 0; lf != lfCount; ++lf) setValue(settings, lf, lfv[lf]);
 }
 
 //-----------------------------------------------------------------
 
-void getValue(QSettings &settings, LevelFormatVector &lfv) {
-  // Why does QSettings' interface require non-const access on reading
-  // arrays/groups?
-  if (!settings.childGroups().contains(s_levelFormats))
+void getValue(TKeyValueStore &settings, LevelFormatVector &lfv) {
+  if (!settings.containsGroup(s_levelFormats))
     return;  // Default is no level formats - use builtins
 
-  int lfCount = settings.beginReadArray(s_levelFormats);  // lfCount could be 0
+  // as QSettings::beginReadArray: lfCount could be 0
+  int lfCount = settings.intValue(std::string(s_levelFormats) + "/size", 0);
   lfv.resize(lfCount);
 
-  for (int lf = 0; lf != lfCount; ++lf) {
-    settings.setArrayIndex(lf);
-    getValue(settings, lfv[lf]);
-  }
-  settings.endArray();
+  for (int lf = 0; lf != lfCount; ++lf) getValue(settings, lf, lfv[lf]);
 
   // From OT V1.5, PNG images are premultiplied on loading.
   // Leaving the premultiply option will cause unwanted double operation.
@@ -211,8 +265,8 @@ void getValue(QSettings &settings, LevelFormatVector &lfv) {
   bool changed                   = false;
   LevelFormatVector::iterator it = lfv.begin();
   while (it != lfv.end()) {
-    if ((*it).m_name == Preferences::tr("PNG") &&
-        (*it).m_pathFormat.pattern() == "..*\\.png" &&
+    if ((*it).m_name == formatName(QT_TRANSLATE_NOOP("Preferences", "PNG")) &&
+        (*it).m_pathFormat == L"..*\\.png" &&
         (*it).m_options.m_premultiply == true) {
       LevelOptions defaultValue;
       defaultValue.m_premultiply = true;
@@ -228,7 +282,7 @@ void getValue(QSettings &settings, LevelFormatVector &lfv) {
     }
     // Remove the "empty" condition which may have been inserted due to a
     // previous bug
-    else if ((*it).m_name.isEmpty() && (*it).m_pathFormat.pattern() == ".*" &&
+    else if ((*it).m_name.empty() && (*it).m_pathFormat == L".*" &&
              (*it).m_priority == 1 && (*it).m_options == LevelOptions()) {
       it      = lfv.erase(it);
       changed = true;
@@ -239,16 +293,56 @@ void getValue(QSettings &settings, LevelFormatVector &lfv) {
   if (changed) _setValue(settings, lfv);
 }
 
+//-----------------------------------------------------------------
+
+// A value given for an item, made a value of the item's type.
+PreferencesValue coerced(PreferencesItemType type,
+                         const PreferencesValue &value) {
+  switch (type) {
+  case PreferencesItemType::Double:
+    if (auto i = std::get_if<int>(&value)) return double(*i);
+    break;
+  case PreferencesItemType::Int:
+    if (auto d = std::get_if<double>(&value)) return int(*d);
+    break;
+  default:
+    break;
+  }
+  return value;
+}
+
 }  // namespace
+
+#ifdef QT_CORE_LIB
+// preferences_qt.cpp: QRegularExpression, as before step 15c
+bool levelFormatMatchesWithQt(const std::wstring &pattern,
+                              const std::wstring &path);
+#endif
 
 //**********************************************************************************
 //    Preferences::LevelFormat implementation
 //**********************************************************************************
 
 bool Preferences::LevelFormat::matches(const TFilePath &fp) const {
-  QRegularExpressionMatch match = m_pathFormat.match(fp.getQString());
-  return match.hasMatch() &&
-         match.capturedLength(0) == fp.getQString().length();
+#ifdef QT_CORE_LIB
+  return levelFormatMatchesWithQt(m_pathFormat, fp.getWideString());
+#else
+  return matchesWithStdRegex(m_pathFormat, fp.getWideString());
+#endif
+}
+
+bool Preferences::matchesWithStdRegex(const std::wstring &pattern,
+                                      const std::wstring &path) {
+  try {
+    const std::wregex re(pattern, std::regex_constants::ECMAScript |
+                                      std::regex_constants::icase);
+    std::wsmatch m;
+    return std::regex_search(path, m, re,
+                             std::regex_constants::match_continuous) &&
+           m.length(0) == (std::ptrdiff_t)path.size();
+  } catch (const std::regex_error &) {
+    return false;  // a pattern std::regex cannot compile matches nothing
+  }
 }
 
 //**********************************************************************************
@@ -269,8 +363,7 @@ Preferences::Preferences() {
       TSystem::copyFile(prefPath, templatePath);
   }
 
-  m_settings.reset(new QSettings(
-      QString::fromStdWString(prefPath.getWideString()), QSettings::IniFormat));
+  m_settings = TKeyValueStore::open(prefPath);
 
   initializeOptions();
 
@@ -290,16 +383,25 @@ Preferences::Preferences() {
             m_levelFormats.end(),  // Format sorting must be
             formatLess);           // enforced
 
-  if (m_roomMaps.key(getStringValue(CurrentRoomChoice), -1) == -1) {
-    assert(!m_roomMaps.isEmpty());
-    setValue(CurrentRoomChoice, m_roomMaps[0]);
+  {
+    const std::wstring room = getStringValueW(CurrentRoomChoice);
+    bool found              = false;
+    for (const auto &entry : m_roomMaps)
+      if (entry.second == room) found = true;
+    if (!found) {
+      assert(!m_roomMaps.empty());
+      setValue(CurrentRoomChoice, m_roomMaps[0]);
+    }
   }
 
-  if (!m_styleSheetList.contains(getStringValue(CurrentStyleSheetName)))
-    setValue(CurrentStyleSheetName, "Default");
+  if (std::find(m_styleSheetList.begin(), m_styleSheetList.end(),
+                getStringValueW(CurrentStyleSheetName)) ==
+      m_styleSheetList.end())
+    setValue(CurrentStyleSheetName, std::wstring(L"Default"));
 
-  if (!m_languageList.contains(getStringValue(CurrentLanguageName)))
-    setValue(CurrentLanguageName, "English");
+  if (std::find(m_languageList.begin(), m_languageList.end(),
+                getStringValueW(CurrentLanguageName)) == m_languageList.end())
+    setValue(CurrentLanguageName, std::wstring(L"English"));
 
   TImageWriter::setBackgroundColor(getColorValue(rasterBackgroundColor));
 }
@@ -324,7 +426,7 @@ void Preferences::initializeOptions() {
   // Load languages
   TFilePath lang_path = TEnv::getConfigDir() + "loc";
   TFilePathSet lang_fpset;
-  m_languageList.append("English");
+  m_languageList.push_back(L"English");
 
   try {
     TFileStatus langPathFs(lang_path);
@@ -335,10 +437,8 @@ void Preferences::initializeOptions() {
 
     for (auto const &newPath : lang_fpset) {
       if (newPath == lang_path) continue;
-      if (TFileStatus(newPath).isDirectory()) {
-        QString string = QString::fromStdWString(newPath.getWideName());
-        m_languageList.append(string);
-      }
+      if (TFileStatus(newPath).isDirectory())
+        m_languageList.push_back(newPath.getWideName());
     }
   } catch (...) {
   }
@@ -350,8 +450,7 @@ void Preferences::initializeOptions() {
     TSystem::readDirectory(fpset, path, true, false);
     for (auto const &newPath : fpset) {
       if (newPath == path) continue;
-      QString fpName = QString::fromStdWString(newPath.getWideName());
-      m_styleSheetList.append(fpName);
+      m_styleSheetList.push_back(newPath.getWideName());
     }
   } catch (...) {
   }
@@ -365,8 +464,7 @@ void Preferences::initializeOptions() {
     for (auto const &newPath : room_fpset) {
       if (newPath == room_path) continue;
       if (TFileStatus(newPath).isDirectory()) {
-        QString string = QString::fromStdWString(newPath.getWideName());
-        m_roomMaps[i]  = string;
+        m_roomMaps[i] = newPath.getWideName();
         i++;
       }
     }
@@ -378,137 +476,137 @@ void Preferences::initializeOptions() {
 
 void Preferences::definePreferenceItems() {
   // General
-  define(defaultViewerEnabled, "defaultViewerEnabled", QMetaType::Bool, false);
-  define(rasterOptimizedMemory, "rasterOptimizedMemory", QMetaType::Bool,
+  define(defaultViewerEnabled, "defaultViewerEnabled", PreferencesItemType::Bool, false);
+  define(rasterOptimizedMemory, "rasterOptimizedMemory", PreferencesItemType::Bool,
          false);
-  define(startupPopupEnabled, "startupPopupEnabled", QMetaType::Bool, true);
-  define(undoMemorySize, "undoMemorySize", QMetaType::Int, 100, 0, 2000);
-  define(taskchunksize, "taskchunksize", QMetaType::Int, 10, 1, 2000);
-  define(sceneNumberingEnabled, "sceneNumberingEnabled", QMetaType::Bool,
+  define(startupPopupEnabled, "startupPopupEnabled", PreferencesItemType::Bool, true);
+  define(undoMemorySize, "undoMemorySize", PreferencesItemType::Int, 100, 0, 2000);
+  define(taskchunksize, "taskchunksize", PreferencesItemType::Int, 10, 1, 2000);
+  define(sceneNumberingEnabled, "sceneNumberingEnabled", PreferencesItemType::Bool,
          false);
-  define(watchFileSystemEnabled, "watchFileSystemEnabled", QMetaType::Bool,
+  define(watchFileSystemEnabled, "watchFileSystemEnabled", PreferencesItemType::Bool,
          true);
   define(fileBrowserFolderDoubleClick, "fileBrowserFolderDoubleClick",
-         QMetaType::Bool, false);
-  define(projectRoot, "projectRoot", QMetaType::Int, 0x08);
-  define(customProjectRoot, "customProjectRoot", QMetaType::QString, "");
-  define(pathAliasPriority, "pathAliasPriority", QMetaType::Int,
+         PreferencesItemType::Bool, false);
+  define(projectRoot, "projectRoot", PreferencesItemType::Int, 0x08);
+  define(customProjectRoot, "customProjectRoot", PreferencesItemType::String, std::wstring(L""));
+  define(pathAliasPriority, "pathAliasPriority", PreferencesItemType::Int,
          static_cast<int>(ProjectFolderOnly));
 
   setCallBack(undoMemorySize, &Preferences::setUndoMemorySize);
-  define(lazyLoadRooms, "lazyLoadRooms", QMetaType::Bool, true);
+  define(lazyLoadRooms, "lazyLoadRooms", PreferencesItemType::Bool, true);
 
   // Interface
-  define(CurrentStyleSheetName, "CurrentStyleSheetName", QMetaType::QString,
-         "Default");
+  define(CurrentStyleSheetName, "CurrentStyleSheetName", PreferencesItemType::String,
+         std::wstring(L"Default"));
 
   // Qt has a bug in recent versions that Menu item does not show correctly
   // (QTBUG-90242). The current OT handles this issue by applying an extra
   // adjustment for Qt versions 5.9.x. Update: Issue confirmed fixed in
   // Qt 5.12.8 and above, no longer affecting Qt 5.15 and later.
-  QString defaultAditionalSheet = "";
+  std::wstring defaultAditionalSheet;
 
-  define(additionalStyleSheet, "additionalStyleSheet", QMetaType::QString,
+  define(additionalStyleSheet, "additionalStyleSheet", PreferencesItemType::String,
          defaultAditionalSheet);
-  define(iconTheme, "iconTheme", QMetaType::Bool, false);
-  define(pixelsOnly, "pixelsOnly", QMetaType::Bool, false);
-  define(oldUnits, "oldUnits", QMetaType::QString, "mm");
-  define(oldCameraUnits, "oldCameraUnits", QMetaType::QString, "inch");
-  define(linearUnits, "linearUnits", QMetaType::QString, "mm");
-  define(cameraUnits, "cameraUnits", QMetaType::QString, "inch");
-  define(CurrentRoomChoice, "CurrentRoomChoice", QMetaType::QString, "Default");
-  define(functionEditorToggle, "functionEditorToggle", QMetaType::Int,
+  define(iconTheme, "iconTheme", PreferencesItemType::Bool, false);
+  define(pixelsOnly, "pixelsOnly", PreferencesItemType::Bool, false);
+  define(oldUnits, "oldUnits", PreferencesItemType::String, std::wstring(L"mm"));
+  define(oldCameraUnits, "oldCameraUnits", PreferencesItemType::String, std::wstring(L"inch"));
+  define(linearUnits, "linearUnits", PreferencesItemType::String, std::wstring(L"mm"));
+  define(cameraUnits, "cameraUnits", PreferencesItemType::String, std::wstring(L"inch"));
+  define(CurrentRoomChoice, "CurrentRoomChoice", PreferencesItemType::String, std::wstring(L"Default"));
+  define(functionEditorToggle, "functionEditorToggle", PreferencesItemType::Int,
          static_cast<int>(ShowGraphEditorInPopup));
   define(moveCurrentFrameByClickCellArea, "moveCurrentFrameByClickCellArea",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
   define(actualPixelViewOnSceneEditingMode, "actualPixelViewOnSceneEditingMode",
-         QMetaType::Bool, false);
+         PreferencesItemType::Bool, false);
   define(showRasterImagesDarkenBlendedInViewer,
-         "showRasterImagesDarkenBlendedInViewer", QMetaType::Bool, false);
-  define(iconSize, "iconSize", QMetaType::QSize, QSize(80, 45), QSize(10, 10),
-         QSize(400, 400));
-  define(viewShrink, "viewShrink", QMetaType::Int, 1, 1, 20);
-  define(viewStep, "viewStep", QMetaType::Int, 1, 1, 20);
-  define(viewerZoomCenter, "viewerZoomCenter", QMetaType::Int,
+         "showRasterImagesDarkenBlendedInViewer", PreferencesItemType::Bool, false);
+  define(iconSize, "iconSize", PreferencesItemType::Size, TDimension(80, 45), TDimension(10, 10),
+         TDimension(400, 400));
+  define(viewShrink, "viewShrink", PreferencesItemType::Int, 1, 1, 20);
+  define(viewStep, "viewStep", PreferencesItemType::Int, 1, 1, 20);
+  define(viewerZoomCenter, "viewerZoomCenter", PreferencesItemType::Int,
          0);  // Mouse Cursor
-  define(CurrentLanguageName, "CurrentLanguageName", QMetaType::QString,
-         "English");
+  define(CurrentLanguageName, "CurrentLanguageName", PreferencesItemType::String,
+         std::wstring(L"English"));
 #ifdef _WIN32
-  QString defaultFont("Segoe UI");
-#elif defined(Q_OS_MACOS)
-  QString defaultFont("Helvetica Neue");
+  std::wstring defaultFont(L"Segoe UI");
+#elif defined(MACOSX)
+  std::wstring defaultFont(L"Helvetica Neue");
 #else
-  QString defaultFont("Helvetica");
+  std::wstring defaultFont(L"Helvetica");
 #endif
-  define(interfaceFont, "interfaceFont", QMetaType::QString, defaultFont);
-  define(interfaceFontStyle, "interfaceFontStyle", QMetaType::QString,
-         "Regular");
-  define(colorCalibrationEnabled, "colorCalibrationEnabled", QMetaType::Bool,
+  define(interfaceFont, "interfaceFont", PreferencesItemType::String, defaultFont);
+  define(interfaceFontStyle, "interfaceFontStyle", PreferencesItemType::String,
+         std::wstring(L"Regular"));
+  define(colorCalibrationEnabled, "colorCalibrationEnabled", PreferencesItemType::Bool,
          false);
   define(colorCalibrationLutPaths, "colorCalibrationLutPaths",
-         QMetaType::QVariantMap, QVariantMap());
-  define(displayIn30bit, "displayIn30bit", QMetaType::Bool, false);
+         PreferencesItemType::StringMap, PreferencesStringMap());
+  define(displayIn30bit, "displayIn30bit", PreferencesItemType::Bool, false);
 
   // Hide menu icons by default in macOS since the icon color may not match with
   // the system color theme
-#ifdef Q_OS_MACOS
+#ifdef MACOSX
   bool defIconsVisible = false;
 #else
   bool defIconsVisible = true;
 #endif
-  define(showIconsInMenu, "showIconsInMenu", QMetaType::Bool, defIconsVisible);
-  define(showRoomBindButtons, "showRoomBindButtons", QMetaType::Bool, true);
-  define(customHelpLink, "customHelpLink", QMetaType::QString, "");
+  define(showIconsInMenu, "showIconsInMenu", PreferencesItemType::Bool, defIconsVisible);
+  define(showRoomBindButtons, "showRoomBindButtons", PreferencesItemType::Bool, true);
+  define(customHelpLink, "customHelpLink", PreferencesItemType::String, std::wstring(L""));
 
   setCallBack(pixelsOnly, &Preferences::setPixelsOnly);
   setCallBack(linearUnits, &Preferences::setUnits);
   setCallBack(cameraUnits, &Preferences::setCameraUnits);
 
-  define(viewerIndicatorEnabled, "viewerIndicatorEnabled", QMetaType::Bool,
+  define(viewerIndicatorEnabled, "viewerIndicatorEnabled", PreferencesItemType::Bool,
          true);
   define(restoreViewerViewFromLastSession, "restoreViewerViewFromLastSession",
-         QMetaType::Bool, false);
-  define(togglePanelWithShortcut, "togglePanelWithShortcut", QMetaType::Bool,
+         PreferencesItemType::Bool, false);
+  define(togglePanelWithShortcut, "togglePanelWithShortcut", PreferencesItemType::Bool,
          false);
-  define(RestoreStyleEditorTab, "RestoreStyleEditorTab", QMetaType::Bool, true);
+  define(RestoreStyleEditorTab, "RestoreStyleEditorTab", PreferencesItemType::Bool, true);
 
   // Visualization
-  define(show0ThickLines, "show0ThickLines", QMetaType::Bool, true);
-  define(regionAntialias, "regionAntialias", QMetaType::Bool, false);
-  define(rasterizeAntialias, "rasterizeAntialias", QMetaType::Bool, false);
+  define(show0ThickLines, "show0ThickLines", PreferencesItemType::Bool, true);
+  define(regionAntialias, "regionAntialias", PreferencesItemType::Bool, false);
+  define(rasterizeAntialias, "rasterizeAntialias", PreferencesItemType::Bool, false);
 
   // Loading
-  define(importPolicy, "importPolicy", QMetaType::Int, 0);    // Always ask
-  define(renamePolicy, "renamePolicy", QMetaType::Int, 0);    // Always ask
-  define(convertPolicy, "convertPolicy", QMetaType::Int, 0);  // Always ask
-  define(autoExposeEnabled, "autoExposeEnabled", QMetaType::Bool, true);
-  define(subsceneFolderEnabled, "subsceneFolderEnabled", QMetaType::Bool, true);
+  define(importPolicy, "importPolicy", PreferencesItemType::Int, 0);    // Always ask
+  define(renamePolicy, "renamePolicy", PreferencesItemType::Int, 0);    // Always ask
+  define(convertPolicy, "convertPolicy", PreferencesItemType::Int, 0);  // Always ask
+  define(autoExposeEnabled, "autoExposeEnabled", PreferencesItemType::Bool, true);
+  define(subsceneFolderEnabled, "subsceneFolderEnabled", PreferencesItemType::Bool, true);
   define(removeSceneNumberFromLoadedLevelName,
-         "removeSceneNumberFromLoadedLevelName", QMetaType::Bool, false);
-  define(IgnoreImageDpi, "IgnoreImageDpi", QMetaType::Bool, false);
+         "removeSceneNumberFromLoadedLevelName", PreferencesItemType::Bool, false);
+  define(IgnoreImageDpi, "IgnoreImageDpi", PreferencesItemType::Bool, false);
   define(rasterLevelCachingBehavior, "rasterLevelCachingBehavior",
-         QMetaType::Int, 0);  // On Demand
-  define(columnIconLoadingPolicy, "columnIconLoadingPolicy", QMetaType::Int,
+         PreferencesItemType::Int, 0);  // On Demand
+  define(columnIconLoadingPolicy, "columnIconLoadingPolicy", PreferencesItemType::Int,
          static_cast<int>(LoadAtOnce));
-  define(autoRemoveUnusedLevels, "autoRemoveUnusedLevels", QMetaType::Bool,
+  define(autoRemoveUnusedLevels, "autoRemoveUnusedLevels", PreferencesItemType::Bool,
          false);
 
   // "levelFormats" need to be handled separately
 
   // Saving
-  define(autosaveEnabled, "autosaveEnabled", QMetaType::Bool, false);
-  define(autosavePeriod, "autosavePeriod", QMetaType::Int, 15, 1, 60);
-  define(autosaveSceneEnabled, "autosaveSceneEnabled", QMetaType::Bool, true);
+  define(autosaveEnabled, "autosaveEnabled", PreferencesItemType::Bool, false);
+  define(autosavePeriod, "autosavePeriod", PreferencesItemType::Int, 15, 1, 60);
+  define(autosaveSceneEnabled, "autosaveSceneEnabled", PreferencesItemType::Bool, true);
   define(autosaveOtherFilesEnabled, "autosaveOtherFilesEnabled",
-         QMetaType::Bool, true);
-  define(replaceAfterSaveLevelAs, "replaceAfterSaveLevelAs", QMetaType::Bool,
+         PreferencesItemType::Bool, true);
+  define(replaceAfterSaveLevelAs, "replaceAfterSaveLevelAs", PreferencesItemType::Bool,
          true);
-  define(backupEnabled, "backupEnabled", QMetaType::Bool, true);
-  define(backupKeepCount, "backupKeepCount", QMetaType::Int, 1, 1,
+  define(backupEnabled, "backupEnabled", PreferencesItemType::Bool, true);
+  define(backupKeepCount, "backupKeepCount", PreferencesItemType::Int, 1, 1,
          std::numeric_limits<int>::max());
-  define(rasterBackgroundColor, "rasterBackgroundColor", QMetaType::QColor,
-         QColor(Qt::white));
-  define(resetUndoOnSavingLevel, "resetUndoOnSavingLevel", QMetaType::Bool,
+  define(rasterBackgroundColor, "rasterBackgroundColor", PreferencesItemType::Color,
+         TPixel32::White);
+  define(resetUndoOnSavingLevel, "resetUndoOnSavingLevel", PreferencesItemType::Bool,
          true);
 
   setCallBack(rasterBackgroundColor, &Preferences::setRasterBackgroundColor);
@@ -516,327 +614,336 @@ void Preferences::definePreferenceItems() {
   setCallBack(autosavePeriod, &Preferences::setAutosavePeriod);
 
   // Import / Export
-  define(ffmpegPath, "ffmpegPath", QMetaType::QString, "");
-  define(ffmpegTimeout, "ffmpegTimeout", QMetaType::Int, 600, 1,
+  define(ffmpegPath, "ffmpegPath", PreferencesItemType::String, std::wstring(L""));
+  define(ffmpegTimeout, "ffmpegTimeout", PreferencesItemType::Int, 600, 1,
          std::numeric_limits<int>::max());
-  define(fastRenderPath, "fastRenderPath", QMetaType::QString, "desktop");
-  define(ffmpegMultiThread, "ffmpegMultiThread", QMetaType::Bool, false);
+  define(fastRenderPath, "fastRenderPath", PreferencesItemType::String, std::wstring(L"desktop"));
+  define(ffmpegMultiThread, "ffmpegMultiThread", PreferencesItemType::Bool, false);
   // Unused since step 13b of doc/nexttoonz_core_noqt.md (QuickTime gone):
   // still read, and kept in the file as it was (decision Q13-C).
-  define(quickTimeBackend, "quickTimeBackend", QMetaType::Bool, false);
-  define(rhubarbPath, "rhubarbPath", QMetaType::QString, "");
-  define(rhubarbTimeout, "rhubarbTimeout", QMetaType::Int, 600, 0,
+  define(quickTimeBackend, "quickTimeBackend", PreferencesItemType::Bool, false);
+  define(rhubarbPath, "rhubarbPath", PreferencesItemType::String, std::wstring(L""));
+  define(rhubarbTimeout, "rhubarbTimeout", PreferencesItemType::Int, 600, 0,
          std::numeric_limits<int>::max());
 
   // Drawing
-  define(DefRasterFormat, "DefRasterFormat", QMetaType::QString, "tif");
-  define(DefLevelType, "DefLevelType", QMetaType::Int, TZP_XSHLEVEL);
-  define(DefAssistantType, "DefAssistantType", QMetaType::QString, "");
+  define(DefRasterFormat, "DefRasterFormat", PreferencesItemType::String, std::wstring(L"tif"));
+  define(DefLevelType, "DefLevelType", PreferencesItemType::Int, TZP_XSHLEVEL);
+  define(DefAssistantType, "DefAssistantType", PreferencesItemType::String, std::wstring(L""));
   define(newLevelSizeToCameraSizeEnabled, "newLevelSizeToCameraSizeEnabled",
-         QMetaType::Bool, false);
-  define(DefLevelWidth, "DefLevelWidth", QMetaType::Double,
+         PreferencesItemType::Bool, false);
+  define(DefLevelWidth, "DefLevelWidth", PreferencesItemType::Double,
          TCamera().getSize().lx, 0.1, std::numeric_limits<double>::max());
-  define(DefLevelHeight, "DefLevelHeight", QMetaType::Double,
+  define(DefLevelHeight, "DefLevelHeight", PreferencesItemType::Double,
          TCamera().getSize().ly, 0.1, std::numeric_limits<double>::max());
-  define(DefLevelDpi, "DefLevelDpi", QMetaType::Double, TCamera().getDpi().x,
+  define(DefLevelDpi, "DefLevelDpi", PreferencesItemType::Double, TCamera().getDpi().x,
          0.1, std::numeric_limits<double>::max());
 
-  define(EnableAutocreation, "EnableAutocreation", QMetaType::Bool, true);
-  define(NumberingSystem, "NumberingSystem", QMetaType::Int, 0);  // Incremental
-  define(EnableAutoStretch, "EnableAutoStretch", QMetaType::Bool, true);
+  define(EnableAutocreation, "EnableAutocreation", PreferencesItemType::Bool, true);
+  define(NumberingSystem, "NumberingSystem", PreferencesItemType::Int, 0);  // Incremental
+  define(EnableAutoStretch, "EnableAutoStretch", PreferencesItemType::Bool, true);
   define(EnableCreationInHoldCells, "EnableCreationInHoldCells",
-         QMetaType::Bool, true);
-  define(EnableAutoRenumber, "EnableAutoRenumber", QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
+  define(EnableAutoRenumber, "EnableAutoRenumber", PreferencesItemType::Bool, true);
 
-  define(vectorSnappingTarget, "vectorSnappingTarget", QMetaType::Int,
+  define(vectorSnappingTarget, "vectorSnappingTarget", PreferencesItemType::Int,
          static_cast<int>(SnapAll));
-  define(saveUnpaintedInCleanup, "saveUnpaintedInCleanup", QMetaType::Bool,
+  define(saveUnpaintedInCleanup, "saveUnpaintedInCleanup", PreferencesItemType::Bool,
          true);
   define(minimizeSaveboxAfterEditing, "minimizeSaveboxAfterEditing",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
   define(useNumpadForSwitchingStyles, "useNumpadForSwitchingStyles",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
   define(downArrowInLevelStripCreatesNewFrame,
-         "downArrowInLevelStripCreatesNewFrame", QMetaType::Bool, true);
-  define(keepFillOnVectorSimplify, "keepFillOnVectorSimplify", QMetaType::Bool,
+         "downArrowInLevelStripCreatesNewFrame", PreferencesItemType::Bool, true);
+  define(keepFillOnVectorSimplify, "keepFillOnVectorSimplify", PreferencesItemType::Bool,
          true);
   define(useHigherDpiOnVectorSimplify, "useHigherDpiOnVectorSimplify",
-         QMetaType::Bool, false);
+         PreferencesItemType::Bool, false);
 
   // Tools
-  define(compressInputEvents, "compressInputEvents", QMetaType::Bool, true);
-  define(FillOnlysavebox, "FillOnlysavebox", QMetaType::Bool, false);
-  define(DefRegionWithPaint, "FillDefRegionWithPaint", QMetaType::Bool, true);
-  define(ReferFillPrevailing, "ReferFillPrevailing", QMetaType::Bool, false);
+  define(compressInputEvents, "compressInputEvents", PreferencesItemType::Bool, true);
+  define(FillOnlysavebox, "FillOnlysavebox", PreferencesItemType::Bool, false);
+  define(DefRegionWithPaint, "FillDefRegionWithPaint", PreferencesItemType::Bool, true);
+  define(ReferFillPrevailing, "ReferFillPrevailing", PreferencesItemType::Bool, false);
   define(multiLayerStylePickerEnabled, "multiLayerStylePickerEnabled",
-         QMetaType::Bool, false);
-  define(cursorBrushType, "cursorBrushType", QMetaType::QString, "Small");
-  define(cursorBrushStyle, "cursorBrushStyle", QMetaType::QString, "Default");
-  define(cursorOutlineEnabled, "cursorOutlineEnabled", QMetaType::Bool, true);
-  define(useStrokeEndCursor, "useStrokeEndCursor", QMetaType::Bool, false);
-  define(levelBasedToolsDisplay, "levelBasedToolsDisplay", QMetaType::Int,
+         PreferencesItemType::Bool, false);
+  define(cursorBrushType, "cursorBrushType", PreferencesItemType::String, std::wstring(L"Small"));
+  define(cursorBrushStyle, "cursorBrushStyle", PreferencesItemType::String, std::wstring(L"Default"));
+  define(cursorOutlineEnabled, "cursorOutlineEnabled", PreferencesItemType::Bool, true);
+  define(useStrokeEndCursor, "useStrokeEndCursor", PreferencesItemType::Bool, false);
+  define(levelBasedToolsDisplay, "levelBasedToolsDisplay", PreferencesItemType::Int,
          0);  // Default
-  define(useCtrlAltToResizeBrush, "useCtrlAltToResizeBrush", QMetaType::Bool,
+  define(useCtrlAltToResizeBrush, "useCtrlAltToResizeBrush", PreferencesItemType::Bool,
          true);
-  define(clickTwiceToCreateArcs, "clickTwiceToCreateArcs", QMetaType::Bool,
+  define(clickTwiceToCreateArcs, "clickTwiceToCreateArcs", PreferencesItemType::Bool,
          true);
-  define(tempToolSwitchTimer, "tempToolSwitchTimer", QMetaType::Int, 500, 1,
+  define(tempToolSwitchTimer, "tempToolSwitchTimer", PreferencesItemType::Int, 500, 1,
          std::numeric_limits<int>::max());
-  define(animateToolHandleSize, "animateToolHandleSize", QMetaType::Double, 1.0,
+  define(animateToolHandleSize, "animateToolHandleSize", PreferencesItemType::Double, 1.0,
          0.01, 6.0);
-  define(animateToolColor, "animateToolColor", QMetaType::QColor,
-         QColor(250, 127, 240));
+  define(animateToolColor, "animateToolColor", PreferencesItemType::Color,
+         TPixel32(250, 127, 240));
   // The Preferences dialog updates both keys together. Advanced users may set
   // these command IDs independently in preferences.ini.
-  define(defaultStartupTool, "defaultStartupTool", QMetaType::QString,
-         "T_Hand");
-  define(defaultNewSceneTool, "defaultNewSceneTool", QMetaType::QString,
-         "T_Hand");
+  define(defaultStartupTool, "defaultStartupTool", PreferencesItemType::String,
+         std::wstring(L"T_Hand"));
+  define(defaultNewSceneTool, "defaultNewSceneTool", PreferencesItemType::String,
+         std::wstring(L"T_Hand"));
 
   // Xsheet
-  define(xsheetLayoutPreference, "xsheetLayoutPreference", QMetaType::QString,
-         "Classic-revised");
-  define(xsheetStep, "xsheetStep", QMetaType::Int, 10, 0,
+  define(xsheetLayoutPreference, "xsheetLayoutPreference", PreferencesItemType::String,
+         std::wstring(L"Classic-revised"));
+  define(xsheetStep, "xsheetStep", PreferencesItemType::Int, 10, 0,
          std::numeric_limits<int>::max());
-  define(xsheetAutopanEnabled, "xsheetAutopanEnabled", QMetaType::Bool, true);
-  define(alwaysDragFrameCell, "alwaysDragFrameCell", QMetaType::Bool, false);
-  define(DragCellsBehaviour, "DragCellsBehaviour", QMetaType::Int,
+  define(xsheetAutopanEnabled, "xsheetAutopanEnabled", PreferencesItemType::Bool, true);
+  define(alwaysDragFrameCell, "alwaysDragFrameCell", PreferencesItemType::Bool, false);
+  define(DragCellsBehaviour, "DragCellsBehaviour", PreferencesItemType::Int,
          1);  // Cells and Column Data
-  define(deleteCommandBehavior, "deleteCommandBehavior", QMetaType::Int,
+  define(deleteCommandBehavior, "deleteCommandBehavior", PreferencesItemType::Int,
          0);  // Clear Cell / Frame
-  define(pasteCellsBehavior, "pasteCellsBehavior", QMetaType::Int,
+  define(pasteCellsBehavior, "pasteCellsBehavior", PreferencesItemType::Int,
          0);  // Insert paste whole cell data
   define(ignoreAlphaonColumn1Enabled, "ignoreAlphaonColumn1Enabled",
-         QMetaType::Bool, false);
+         PreferencesItemType::Bool, false);
   define(showKeyframesOnXsheetCellArea, "showKeyframesOnXsheetCellArea",
-         QMetaType::Bool, true);
-  define(showXsheetCameraColumn, "showXsheetCameraColumn", QMetaType::Bool,
+         PreferencesItemType::Bool, true);
+  define(showXsheetCameraColumn, "showXsheetCameraColumn", PreferencesItemType::Bool,
          true);
   define(useArrowKeyToShiftCellSelection, "useArrowKeyToShiftCellSelection",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
   define(
-      cellInputMethod, "cellInputMethod", QMetaType::Int,
+      cellInputMethod, "cellInputMethod", PreferencesItemType::Int,
       1);  // Input by Double click only; Input by numpad; Input by Single Click
   define(shortcutCommandsWhileRenamingCellEnabled,
-         "shortcutCommandsWhileRenamingCellEnabled", QMetaType::Bool, false);
-  define(showXSheetToolbar, "showXSheetToolbar", QMetaType::Bool, true);
-  define(showXsheetBreadcrumbs, "showXsheetBreadcrumbs", QMetaType::Bool,
+         "shortcutCommandsWhileRenamingCellEnabled", PreferencesItemType::Bool, false);
+  define(showXSheetToolbar, "showXSheetToolbar", PreferencesItemType::Bool, true);
+  define(showXsheetBreadcrumbs, "showXsheetBreadcrumbs", PreferencesItemType::Bool,
          false);
-  define(expandFunctionHeader, "expandFunctionHeader", QMetaType::Bool, false);
-  define(showColumnNumbers, "showColumnNumbers", QMetaType::Bool, false);
+  define(expandFunctionHeader, "expandFunctionHeader", PreferencesItemType::Bool, false);
+  define(showColumnNumbers, "showColumnNumbers", PreferencesItemType::Bool, false);
   define(unifyColumnVisibilityToggles, "unifyColumnVisibilityToggles",
-         QMetaType::Bool, false);
+         PreferencesItemType::Bool, false);
   define(parentColorsInXsheetColumn, "parentColorsInXsheetColumn",
-         QMetaType::Bool, false);
-  define(highlightLineEverySecond, "highlightLineEverySecond", QMetaType::Bool,
+         PreferencesItemType::Bool, false);
+  define(highlightLineEverySecond, "highlightLineEverySecond", PreferencesItemType::Bool,
          false);
   define(syncLevelRenumberWithXsheet, "syncLevelRenumberWithXsheet",
-         QMetaType::Bool, true);
-  define(currentTimelineEnabled, "currentTimelineEnabled", QMetaType::Bool,
+         PreferencesItemType::Bool, true);
+  define(currentTimelineEnabled, "currentTimelineEnabled", PreferencesItemType::Bool,
          true);
-  define(currentColumnColor, "currentColumnColor", QMetaType::QColor,
-         QColor(Qt::yellow));
+  define(currentColumnColor, "currentColumnColor", PreferencesItemType::Color,
+         TPixel32::Yellow);
   define(customCurrentCellColorEnabled, "customCurrentCellColorEnabled",
-         QMetaType::Bool, false);
-  define(currentCellColor, "currentCellColor", QMetaType::QColor,
-         QColor(Qt::cyan));
+         PreferencesItemType::Bool, false);
+  define(currentCellColor, "currentCellColor", PreferencesItemType::Color,
+         TPixel32::Cyan);
   define(customCurrentColumnOutlineColorEnabled,
-         "customCurrentColumnOutlineColorEnabled", QMetaType::Bool, false);
+         "customCurrentColumnOutlineColorEnabled", PreferencesItemType::Bool, false);
   define(currentColumnOutlineColor, "currentColumnOutlineColor",
-         QMetaType::QColor, QColor(105, 168, 223));
-  define(levelNameDisplayType, "levelNameDisplayType", QMetaType::Int,
+         PreferencesItemType::Color, TPixel32(105, 168, 223));
+  define(levelNameDisplayType, "levelNameDisplayType", PreferencesItemType::Int,
          0);  // default
   define(showFrameNumberWithLetters, "showFrameNumberWithLetters",
-         QMetaType::Bool, false);
+         PreferencesItemType::Bool, false);
   // This option will do the following:
   // - When setting a cell in the empty column, level name will be copied to the
   // column name
   // - Typing the cell without level name in the empty column will try to use a
   // level with the same name as the column The behavior may be changed in the
   // future development.
-  define(linkColumnNameWithLevel, "linkColumnNameWithLevel", QMetaType::Bool,
+  define(linkColumnNameWithLevel, "linkColumnNameWithLevel", PreferencesItemType::Bool,
          false);
 
   // Animation
-  define(keyframeType, "keyframeType", QMetaType::Int, 2);  // Linear
-  define(animationStep, "animationStep", QMetaType::Int, 1, 1, 500);
+  define(keyframeType, "keyframeType", PreferencesItemType::Int, 2);  // Linear
+  define(animationStep, "animationStep", PreferencesItemType::Int, 1, 1, 500);
   define(modifyExpressionOnMovingReferences,
-         "modifyExpressionOnMovingReferences", QMetaType::Bool, false);
+         "modifyExpressionOnMovingReferences", PreferencesItemType::Bool, false);
 
   // Preview
-  define(blanksCount, "blanksCount", QMetaType::Int, 0, 0, 1000);
-  define(blankColor, "blankColor", QMetaType::QColor, QColor(Qt::white));
-  define(rewindAfterPlayback, "rewindAfterPlayback", QMetaType::Bool, true);
-  define(shortPlayFrameCount, "shortPlayFrameCount", QMetaType::Int, 8, 1, 100);
-  define(previewAlwaysOpenNewFlip, "previewAlwaysOpenNewFlip", QMetaType::Bool,
+  define(blanksCount, "blanksCount", PreferencesItemType::Int, 0, 0, 1000);
+  define(blankColor, "blankColor", PreferencesItemType::Color, TPixel32::White);
+  define(rewindAfterPlayback, "rewindAfterPlayback", PreferencesItemType::Bool, true);
+  define(shortPlayFrameCount, "shortPlayFrameCount", PreferencesItemType::Int, 8, 1, 100);
+  define(previewAlwaysOpenNewFlip, "previewAlwaysOpenNewFlip", PreferencesItemType::Bool,
          false);
-  define(fitToFlipbookWhenPreview, "fitToFlipbookWhenPreview", QMetaType::Bool,
+  define(fitToFlipbookWhenPreview, "fitToFlipbookWhenPreview", PreferencesItemType::Bool,
          false);
   define(generatedMovieViewEnabled, "generatedMovieViewEnabled",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
 
   // Onion Skin
-  define(onionSkinEnabled, "onionSkinEnabled", QMetaType::Bool, true);
-  define(onionPaperThickness, "onionPaperThickness", QMetaType::Int, 50, 0,
+  define(onionSkinEnabled, "onionSkinEnabled", PreferencesItemType::Bool, true);
+  define(onionPaperThickness, "onionPaperThickness", PreferencesItemType::Int, 50, 0,
          100);
-  define(backOnionColor, "backOnionColor", QMetaType::QColor, QColor(Qt::red));
-  define(frontOnionColor, "frontOnionColor", QMetaType::QColor,
-         QColor(Qt::green));
-  define(onionInksOnly, "onionInksOnly", QMetaType::Bool, false);
-  define(onionSkinDuringPlayback, "onionSkinDuringPlayback", QMetaType::Bool,
+  define(backOnionColor, "backOnionColor", PreferencesItemType::Color, TPixel32::Red);
+  define(frontOnionColor, "frontOnionColor", PreferencesItemType::Color,
+         TPixel32::Green);
+  define(onionInksOnly, "onionInksOnly", PreferencesItemType::Bool, false);
+  define(onionSkinDuringPlayback, "onionSkinDuringPlayback", PreferencesItemType::Bool,
          false);
   define(useOnionColorsForShiftAndTraceGhosts,
-         "useOnionColorsForShiftAndTraceGhosts", QMetaType::Bool, true);
-  define(animatedGuidedDrawing, "animatedGuidedDrawing", QMetaType::Int,
+         "useOnionColorsForShiftAndTraceGhosts", PreferencesItemType::Bool, true);
+  define(animatedGuidedDrawing, "animatedGuidedDrawing", PreferencesItemType::Int,
          0);  // Arrow Markers
 
   // Colors
-  define(viewerBGColor, "viewerBGColor", QMetaType::QColor,
-         QColor(128, 128, 128));
-  define(tableColor, "tableColor", QMetaType::QColor, QColor(153, 166, 179));
-  define(previewBGColor, "previewBGColor", QMetaType::QColor,
-         QColor(64, 64, 64));
-  define(levelEditorBoxColor, "levelEditorBoxColor", QMetaType::QColor,
-         QColor(128, 128, 128));
-  define(chessboardColor1, "chessboardColor1", QMetaType::QColor,
-         QColor(180, 180, 180));
-  define(chessboardColor2, "chessboardColor2", QMetaType::QColor,
-         QColor(230, 230, 230));
-  define(transpCheckInkOnWhite, "transpCheckInkOnWhite", QMetaType::QColor,
-         QColor(Qt::black));
-  define(transpCheckInkOnBlack, "transpCheckInkOnBlack", QMetaType::QColor,
-         QColor(Qt::white));
-  define(transpCheckPaint, "transpCheckPaint", QMetaType::QColor,
-         QColor(127, 127, 127));
-  define(inkCheckColor, "inkCheckColor", QMetaType::QColor, QColor(Qt::red));
-  define(ink1CheckColor, "ink1CheckColor", QMetaType::QColor, QColor(Qt::red));
-  define(paintCheckColor, "paintCheckColor", QMetaType::QColor,
-         QColor(Qt::red));
+  define(viewerBGColor, "viewerBGColor", PreferencesItemType::Color,
+         TPixel32(128, 128, 128));
+  define(tableColor, "tableColor", PreferencesItemType::Color, TPixel32(153, 166, 179));
+  define(previewBGColor, "previewBGColor", PreferencesItemType::Color,
+         TPixel32(64, 64, 64));
+  define(levelEditorBoxColor, "levelEditorBoxColor", PreferencesItemType::Color,
+         TPixel32(128, 128, 128));
+  define(chessboardColor1, "chessboardColor1", PreferencesItemType::Color,
+         TPixel32(180, 180, 180));
+  define(chessboardColor2, "chessboardColor2", PreferencesItemType::Color,
+         TPixel32(230, 230, 230));
+  define(transpCheckInkOnWhite, "transpCheckInkOnWhite", PreferencesItemType::Color,
+         TPixel32::Black);
+  define(transpCheckInkOnBlack, "transpCheckInkOnBlack", PreferencesItemType::Color,
+         TPixel32::White);
+  define(transpCheckPaint, "transpCheckPaint", PreferencesItemType::Color,
+         TPixel32(127, 127, 127));
+  define(inkCheckColor, "inkCheckColor", PreferencesItemType::Color, TPixel32::Red);
+  define(ink1CheckColor, "ink1CheckColor", PreferencesItemType::Color, TPixel32::Red);
+  define(paintCheckColor, "paintCheckColor", PreferencesItemType::Color,
+         TPixel32::Red);
 
   // Version Control
-  define(SVNEnabled, "SVNEnabled", QMetaType::Bool, false);
+  define(SVNEnabled, "SVNEnabled", PreferencesItemType::Bool, false);
   define(automaticSVNFolderRefreshEnabled, "automaticSVNFolderRefreshEnabled",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
   define(latestVersionCheckEnabled, "latestVersionCheckEnabled",
-         QMetaType::Bool, true);
+         PreferencesItemType::Bool, true);
 
   // Touch / Tablet Settings
-  define(winInkEnabled, "winInkEnabled", QMetaType::Bool, false);
+  define(winInkEnabled, "winInkEnabled", PreferencesItemType::Bool, false);
   // This option will be shown & available only when WITH_WINTAB is defined
-  define(useQtNativeWinInk, "useQtNativeWinInk", QMetaType::Bool, false);
+  define(useQtNativeWinInk, "useQtNativeWinInk", PreferencesItemType::Bool, false);
 
   // Others (not appearing in the popup)
   // Tape Tool: 0 = ask, 1 = continue, 2 = cancel.
-  define(tapeToolFillRiskPolicy, "tapeToolFillRiskPolicy", QMetaType::Int, 0);
+  define(tapeToolFillRiskPolicy, "tapeToolFillRiskPolicy", PreferencesItemType::Int, 0);
   // Shortcut popup settings
-  define(shortcutPreset, "shortcutPreset", QMetaType::QString, "defopentoonz");
+  define(shortcutPreset, "shortcutPreset", PreferencesItemType::String, std::wstring(L"defopentoonz"));
   // Viewer context menu
-  define(guidedDrawingType, "guidedDrawingType", QMetaType::Int, 0);  // Off
-  define(guidedAutoInbetween, "guidedAutoInbetween", QMetaType::Bool,
+  define(guidedDrawingType, "guidedDrawingType", PreferencesItemType::Int, 0);  // Off
+  define(guidedAutoInbetween, "guidedAutoInbetween", PreferencesItemType::Bool,
          false);  // Off
-  define(guidedInterpolationType, "guidedInterpolationType", QMetaType::Int,
+  define(guidedInterpolationType, "guidedInterpolationType", PreferencesItemType::Int,
          1);  // Linear
 #if defined(MACOSX) && defined(__LP64__)
   // OSX shared memory settings
   // The shared memory of tipc (macOS), unused since step 13b: still read,
   // and kept in the file as they were.
-  define(shmmax, "shmmax", QMetaType::Int, -1);
-  define(shmseg, "shmseg", QMetaType::Int, -1);
-  define(shmall, "shmall", QMetaType::Int, -1);
-  define(shmmni, "shmmni", QMetaType::Int, -1);
+  define(shmmax, "shmmax", PreferencesItemType::Int, -1);
+  define(shmseg, "shmseg", PreferencesItemType::Int, -1);
+  define(shmall, "shmall", PreferencesItemType::Int, -1);
+  define(shmmni, "shmmni", PreferencesItemType::Int, -1);
 #endif
 }
 
 //-----------------------------------------------------------------
 
-void Preferences::define(PreferencesItemId id, QString idString,
-                         QMetaType::Type type, QVariant defaultValue,
-                         QVariant min, QVariant max) {
+void Preferences::define(PreferencesItemId id, const std::string &idString,
+                         PreferencesItemType type,
+                         const PreferencesValue &defaultValue,
+                         const PreferencesValue &min,
+                         const PreferencesValue &max) {
+  Item item;
+  item.idString = idString;
+  item.type     = type;
+  item.value    = coerced(type, defaultValue);
+  item.min      = coerced(type, min);
+  item.max      = coerced(type, max);
+
   // Load value
-  QVariant value(defaultValue);
+  const TKeyValueStore &s = *m_settings;
+  const std::string &key  = idString;
   switch (type) {
-  case QMetaType::Bool:
-  case QMetaType::Int:
-  case QMetaType::Double:
-  case QMetaType::QString:
-    if (m_settings->contains(idString) &&
-        m_settings->value(idString).canConvert(type))
-      value = m_settings->value(idString);
+  case PreferencesItemType::Bool:
+    if (s.contains(key) && s.canConvert(key, VT::Bool))
+      item.value = s.boolValue(key, false);
     break;
-  case QMetaType::QSize:  // Used in iconSize
-    if (m_settings->contains(idString) &&
-        m_settings->value(idString).canConvert(QMetaType::QSize))
-      value = m_settings->value(idString);
-    // To keep compatibility with older versions
-    else if (m_settings->contains(idString + "X")) {
-      QSize size = value.toSize();
-      size.setWidth(m_settings->value(idString + "X", size.width()).toInt());
-      size.setHeight(m_settings->value(idString + "Y", size.height()).toInt());
-      value.setValue(size);
+  case PreferencesItemType::Int:
+    // the text is kept: it is what was read (and what is written back)
+    if (s.contains(key) && s.canConvert(key, VT::Int)) {
+      item.value   = s.intValue(key, 0);
+      item.hasText = true;
+      item.text    = s.stringValue(key);
     }
     break;
-  case QMetaType::QColor:
-    if (m_settings->contains(idString)) {
-      QString str = m_settings->value(idString).toString();
-      // "r g b a": a value of fewer than four numbers cannot be read, the
-      // item keeps its default (as a value that cannot be converted)
-      if (str.split(' ').size() >= 4) value.setValue(stringToColor(str));
+  case PreferencesItemType::Double:
+    if (s.contains(key) && s.canConvert(key, VT::Double)) {
+      item.value   = s.doubleValue(key, 0);
+      item.hasText = true;
+      item.text    = s.stringValue(key);
+    }
+    break;
+  case PreferencesItemType::String:
+    if (s.contains(key) && s.canConvert(key, VT::String))
+      item.value = s.stringValue(key);
+    break;
+  case PreferencesItemType::Size:  // Used in iconSize
+    if (s.contains(key) && s.canConvert(key, VT::Size))
+      item.value = s.sizeValue(key, std::get<TDimension>(item.value));
+    // To keep compatibility with older versions
+    else if (s.contains(key + "X")) {
+      TDimension size = std::get<TDimension>(item.value);
+      size.lx         = s.intValue(key + "X", size.lx);
+      size.ly         = s.intValue(key + "Y", size.ly);
+      item.value      = size;
+    }
+    break;
+  case PreferencesItemType::Color:
+    if (s.contains(key)) {
+      TPixel32 color;
+      // a value of fewer than four numbers keeps the default (issue 88)
+      if (stringToColor(s.stringValue(key), color)) item.value = color;
     }
     // Following two conditions are to keep compatibility with older versions
-    else if (m_settings->contains(idString + "_R")) {
-      QColor color = value.value<QColor>();
-      color.setRed(m_settings->value(idString + "_R", color.red()).toInt());
-      color.setGreen(m_settings->value(idString + "_G", color.green()).toInt());
-      color.setBlue(m_settings->value(idString + "_B", color.blue()).toInt());
-      color.setAlpha(m_settings->value(idString + "_M", color.alpha()).toInt());
-      value.setValue(color);
-    } else if (m_settings->contains(idString + ".r")) {
-      QColor color = value.value<QColor>();
-      color.setRed(m_settings->value(idString + ".r", color.red()).toInt());
-      color.setGreen(m_settings->value(idString + ".g", color.green()).toInt());
-      color.setBlue(m_settings->value(idString + ".b", color.blue()).toInt());
-      color.setAlpha(255);
-      value.setValue(color);
+    else if (s.contains(key + "_R")) {
+      TPixel32 color = std::get<TPixel32>(item.value);
+      color.r = clampedComponent(s.intValue(key + "_R", color.r));
+      color.g = clampedComponent(s.intValue(key + "_G", color.g));
+      color.b = clampedComponent(s.intValue(key + "_B", color.b));
+      color.m = clampedComponent(s.intValue(key + "_M", color.m));
+      item.value = color;
+    } else if (s.contains(key + ".r")) {
+      TPixel32 color = std::get<TPixel32>(item.value);
+      color.r = clampedComponent(s.intValue(key + ".r", color.r));
+      color.g = clampedComponent(s.intValue(key + ".g", color.g));
+      color.b = clampedComponent(s.intValue(key + ".b", color.b));
+      color.m = 255;
+      item.value = color;
     }
     break;
-  case QMetaType::QVariantMap:  // Used in colorCalibrationLutPaths
-    if (m_settings->contains(idString) &&
-        m_settings->value(idString).canConvert(type)) {
-      QMap<QString, QVariant> pathMap;
-      // the iterable points into the value: keep it alive while iterating
-      const QVariant stored = m_settings->value(idString);
-      QAssociativeIterable iterable = stored.value<QAssociativeIterable>();
-      QAssociativeIterable::const_iterator it        = iterable.begin();
-      const QAssociativeIterable::const_iterator end = iterable.end();
-      for (; it != end; ++it)
-        pathMap.insert(it.key().toString(), it.value().toString());
-      value.setValue(pathMap);
-    }
-    break;
-  default:
-    std::cout << "Unsupported type detected" << std::endl;
-    // Load anyway
-    value = m_settings->value(idString, value);
+  case PreferencesItemType::StringMap:  // Used in colorCalibrationLutPaths
+    if (s.contains(key) && s.canConvert(key, VT::StringMap))
+      item.value = s.stringMapValue(key);
     break;
   }
 
-  m_items.insert(id, PreferencesItem(idString, type, value, min, max));
+  m_items[id] = item;
 }
 
 //-----------------------------------------------------------------
 
 void Preferences::setCallBack(const PreferencesItemId id, OnEditedFunc func) {
-  getItem(id).onEditedFunc = func;
+  assert(m_items.count(id));
+  m_items[id].onEditedFunc = func;
 }
 
 //-----------------------------------------------------------------
 
 void Preferences::resolveCompatibility() {
+  const TKeyValueStore &s = *m_settings;
   // Autocreation type is divided into "EnableAutocreation" and
   // "NumberingSystem"
-  if (m_settings->contains("AutocreationType") &&
-      !m_settings->contains("EnableAutocreation")) {
-    int type = m_settings->value("AutocreationType").toInt();
+  if (s.contains("AutocreationType") && !s.contains("EnableAutocreation")) {
+    int type = s.intValue("AutocreationType", 0);
     switch (type) {
     case 0:  // Former "Disabled"
       setValue(EnableAutocreation, false);
@@ -853,144 +960,278 @@ void Preferences::resolveCompatibility() {
   }
   // "levelNameOnEachMarkerEnabled" is changed to "levelNameDisplayType", adding
   // a new option
-  if (m_settings->contains("levelNameOnEachMarkerEnabled") &&
-      !m_settings->contains("levelNameDisplayType")) {
-    if (m_settings->value("levelNameOnEachMarkerEnabled")
-            .toBool())  // Show level name on each marker
+  if (s.contains("levelNameOnEachMarkerEnabled") &&
+      !s.contains("levelNameDisplayType")) {
+    if (s.boolValue("levelNameOnEachMarkerEnabled",
+                    false))  // Show level name on each marker
       setValue(levelNameDisplayType, ShowLevelNameOnEachMarker);
     else  // Default (level name on top of each cell block)
       setValue(levelNameDisplayType, ShowLevelName_Default);
   }
   // "scanLevelType" is changed to "DefRasterFormat", enabling to specify
   // default format for both the Scan and the Raster levels.
-  if (m_settings->contains("scanLevelType") &&
-      !m_settings->contains("DefRasterFormat")) {
-    setValue(DefRasterFormat, m_settings->value("scanLevelType").toString());
+  if (s.contains("scanLevelType") && !s.contains("DefRasterFormat")) {
+    setValue(DefRasterFormat, s.stringValue("scanLevelType"));
   }
   // "initialLoadTlvCachingBehavior" is changed to "rasterLevelCachingBehavior"
   // Now this setting also applies to raster levels (previously only Toonz
   // raster levels). It also applies to any operation that loads a level, such
   // as loading scene or loading a recent level.
-  if (m_settings->contains("initialLoadTlvCachingBehavior") &&
-      !m_settings->contains("rasterLevelCachingBehavior")) {
+  if (s.contains("initialLoadTlvCachingBehavior") &&
+      !s.contains("rasterLevelCachingBehavior")) {
     setValue(rasterLevelCachingBehavior,
-             m_settings->value("initialLoadTlvCachingBehavior").toInt());
+             s.intValue("initialLoadTlvCachingBehavior", 0));
   }
   // "inputCellsWithoutDoubleClicking" is changed to "cellInputMethod", adding a
   // new default option "Input by Numpad". If the conventional option is
   // activated, set the new option to "Input by Single Click" to keep
   // compatibility.
-  if (m_settings->contains("inputCellsWithoutDoubleClickingEnabled") &&
-      !m_settings->contains("cellInputMethod")) {
-    if (m_settings->value("inputCellsWithoutDoubleClickingEnabled").toBool() ==
-        true)
+  if (s.contains("inputCellsWithoutDoubleClickingEnabled") &&
+      !s.contains("cellInputMethod")) {
+    if (s.boolValue("inputCellsWithoutDoubleClickingEnabled", false) == true)
       setValue(cellInputMethod, 2);
   }
 }
 
 //-----------------------------------------------------------------
 
-PreferencesItem &Preferences::getItem(const PreferencesItemId id) {
-  assert(m_items.contains(id));
-  return m_items[id];
+bool Preferences::hasItem(const PreferencesItemId id) const {
+  return m_items.count(id) != 0;
+}
+
+const Preferences::Item &Preferences::item(const PreferencesItemId id) const {
+  auto it = m_items.find(id);
+  assert(it != m_items.end());
+  return it->second;
+}
+
+PreferencesItemType Preferences::getItemType(const PreferencesItemId id) const {
+  return item(id).type;
+}
+
+std::string Preferences::getItemIdString(const PreferencesItemId id) const {
+  return item(id).idString;
 }
 
 //-----------------------------------------------------------------
 
 bool Preferences::getBoolValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return false;
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::Bool);
-  if (item.type != QMetaType::Bool) return false;
-
-  return item.value.toBool();
+  assert(hasItem(id));
+  if (!hasItem(id)) return false;
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::Bool);
+  if (i.type != PreferencesItemType::Bool) return false;
+  return std::get<bool>(i.value);
 }
 
 //-----------------------------------------------------------------
 
 int Preferences::getIntValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return -1;
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::Int);
-  if (item.type != QMetaType::Int) return -1;
-
-  return item.value.toInt();
+  assert(hasItem(id));
+  if (!hasItem(id)) return -1;
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::Int);
+  if (i.type != PreferencesItemType::Int) return -1;
+  return std::get<int>(i.value);
 }
 
 //-----------------------------------------------------------------
 
 double Preferences::getDoubleValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return -1.0;
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::Double);
-  if (item.type != QMetaType::Double) return -1.0;
-
-  return item.value.toDouble();
+  assert(hasItem(id));
+  if (!hasItem(id)) return -1.0;
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::Double);
+  if (i.type != PreferencesItemType::Double) return -1.0;
+  return std::get<double>(i.value);
 }
 
 //-----------------------------------------------------------------
 
-QString Preferences::getStringValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return QString();
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::QString);
-  if (item.type != QMetaType::QString) return QString();
-
-  return item.value.toString();
+std::wstring Preferences::getStringValueW(const PreferencesItemId id) const {
+  assert(hasItem(id));
+  if (!hasItem(id)) return std::wstring();
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::String);
+  if (i.type != PreferencesItemType::String) return std::wstring();
+  return std::get<std::wstring>(i.value);
 }
 
 //-----------------------------------------------------------------
 
 TPixel Preferences::getColorValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return TPixel();
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::QColor);
-  if (item.type != QMetaType::QColor) return TPixel();
-
-  return colorToTPixel(item.value.value<QColor>());
+  assert(hasItem(id));
+  if (!hasItem(id)) return TPixel();
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::Color);
+  if (i.type != PreferencesItemType::Color) return TPixel();
+  return std::get<TPixel32>(i.value);
 }
 
 //-----------------------------------------------------------------
 
 TDimension Preferences::getSizeValue(const PreferencesItemId id) const {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return TDimension();
-  PreferencesItem item = m_items.value(id);
-  assert(item.type == QMetaType::QSize);
-  if (item.type != QMetaType::QSize) return TDimension();
-  QSize size = item.value.toSize();
-  return TDimension(size.width(), size.height());
+  assert(hasItem(id));
+  if (!hasItem(id)) return TDimension();
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::Size);
+  if (i.type != PreferencesItemType::Size) return TDimension();
+  return std::get<TDimension>(i.value);
+}
+
+//-----------------------------------------------------------------
+
+PreferencesStringMap Preferences::getStringMapValue(
+    const PreferencesItemId id) const {
+  assert(hasItem(id));
+  if (!hasItem(id)) return PreferencesStringMap();
+  const Item &i = item(id);
+  assert(i.type == PreferencesItemType::StringMap);
+  if (i.type != PreferencesItemType::StringMap) return PreferencesStringMap();
+  return std::get<PreferencesStringMap>(i.value);
 }
 
 //-----------------------------------------------------------------
 // saveToFile is true by default, becomes false when dragging color field
-void Preferences::setValue(const PreferencesItemId id, QVariant value,
-                           bool saveToFile) {
-  assert(m_items.contains(id));
-  if (!m_items.contains(id)) return;
-  bool valueChanged = m_items[id].value != value;
-  m_items[id].value = value;
-  if (saveToFile) {
-    if (m_items[id].type ==
-        QMetaType::QColor)  // Write in human-readable format
-      m_settings->setValue(m_items[id].idString,
-                           colorToString(value.value<QColor>()));
-    else if (m_items[id].type ==
-             QMetaType::Bool)  // Write 1/0 instead of true/false
-      m_settings->setValue(m_items[id].idString, value.toBool() ? "1" : "0");
-    else
-      m_settings->setValue(m_items[id].idString, value);
-  }
+void Preferences::setItemValue(const PreferencesItemId id,
+                               const PreferencesValue &value,
+                               const std::wstring *text, bool saveToFile) {
+  assert(hasItem(id));
+  if (!hasItem(id)) return;
+  Item &i                 = m_items[id];
+  const bool valueChanged = !(i.value == value);
+  i.value                 = value;
+  i.hasText               = text != nullptr;
+  i.text                  = text ? *text : std::wstring();
+  if (saveToFile) writeItem(i);
 
   // Execute callback
-  if (m_items[id].onEditedFunc) (this->*(m_items[id].onEditedFunc))();
+  if (i.onEditedFunc) (this->*(i.onEditedFunc))();
   if (valueChanged && id == FillOnlysavebox)
-    emit fillOnlySaveboxChanged(value.toBool());
+    emit fillOnlySaveboxChanged(std::get<bool>(value));
+}
+
+// As Preferences wrote each kind of item to QSettings before step 15c.
+void Preferences::writeItem(const Item &i) {
+  TKeyValueStore &s      = *m_settings;
+  const std::string &key = i.idString;
+  switch (i.type) {
+  case PreferencesItemType::Color:  // Write in human-readable format
+    s.setStringValue(key, colorToString(std::get<TPixel32>(i.value)));
+    break;
+  case PreferencesItemType::Bool:  // Write 1/0 instead of true/false
+    s.setStringValue(key, std::get<bool>(i.value) ? L"1" : L"0");
+    break;
+  case PreferencesItemType::Int:
+    if (i.hasText)
+      s.setStringValue(key, i.text);
+    else
+      s.setIntValue(key, std::get<int>(i.value));
+    break;
+  case PreferencesItemType::Double:
+    if (i.hasText)
+      s.setStringValue(key, i.text);
+    else
+      s.setDoubleValue(key, std::get<double>(i.value));
+    break;
+  case PreferencesItemType::String:
+    s.setStringValue(key, std::get<std::wstring>(i.value));
+    break;
+  case PreferencesItemType::Size:
+    s.setSizeValue(key, std::get<TDimension>(i.value));
+    break;
+  case PreferencesItemType::StringMap:
+    s.setStringMapValue(key, std::get<PreferencesStringMap>(i.value));
+    break;
+  }
+}
+
+//-----------------------------------------------------------------
+// The typed setters. A value of another type than the item's is taken as
+// QVariant took it, for the combinations the program uses.
+
+void Preferences::setValue(const PreferencesItemId id, bool value,
+                           bool saveToFile) {
+  switch (getItemType(id)) {
+  case PreferencesItemType::Bool:
+    setItemValue(id, value, nullptr, saveToFile);
+    break;
+  case PreferencesItemType::Int: {  // QVariant(bool): "true", 1
+    const std::wstring text = value ? L"true" : L"false";
+    setItemValue(id, int(value), &text, saveToFile);
+  } break;
+  case PreferencesItemType::String:
+    setItemValue(id, std::wstring(value ? L"true" : L"false"), nullptr,
+                 saveToFile);
+    break;
+  default:
+    assert(!"Preferences::setValue: a bool for this item");
+  }
+}
+
+void Preferences::setValue(const PreferencesItemId id, int value,
+                           bool saveToFile) {
+  switch (getItemType(id)) {
+  case PreferencesItemType::Int:
+    setItemValue(id, value, nullptr, saveToFile);
+    break;
+  case PreferencesItemType::Bool:
+    setItemValue(id, value != 0, nullptr, saveToFile);
+    break;
+  case PreferencesItemType::Double:  // an int writes the same text
+    setItemValue(id, double(value), nullptr, saveToFile);
+    break;
+  case PreferencesItemType::String:
+    setItemValue(id, std::to_wstring(value), nullptr, saveToFile);
+    break;
+  default:
+    assert(!"Preferences::setValue: an int for this item");
+  }
+}
+
+void Preferences::setValue(const PreferencesItemId id, double value,
+                           bool saveToFile) {
+  switch (getItemType(id)) {
+  case PreferencesItemType::Double:
+    setItemValue(id, value, nullptr, saveToFile);
+    break;
+  case PreferencesItemType::Bool:
+    setItemValue(id, value != 0, nullptr, saveToFile);
+    break;
+  default:
+    assert(!"Preferences::setValue: a double for this item");
+  }
+}
+
+void Preferences::setValue(const PreferencesItemId id,
+                           const std::wstring &value, bool saveToFile) {
+  switch (getItemType(id)) {
+  case PreferencesItemType::String:
+    setItemValue(id, value, nullptr, saveToFile);
+    break;
+  case PreferencesItemType::Int:  // the text as given, read as an int
+    setItemValue(id, toIntAsQString(value), &value, saveToFile);
+    break;
+  default:
+    assert(!"Preferences::setValue: a string for this item");
+  }
+}
+
+void Preferences::setValue(const PreferencesItemId id, const char *value,
+                           bool saveToFile) {
+  setValue(id, ::to_wstring(std::string(value)), saveToFile);
+}
+
+void Preferences::setValue(const PreferencesItemId id, const TPixel32 &value,
+                           bool saveToFile) {
+  assert(getItemType(id) == PreferencesItemType::Color);
+  setItemValue(id, value, nullptr, saveToFile);
+}
+
+void Preferences::setValue(const PreferencesItemId id,
+                           const TDimension &value, bool saveToFile) {
+  assert(getItemType(id) == PreferencesItemType::Size);
+  setItemValue(id, value, nullptr, saveToFile);
 }
 
 //-----------------------------------------------------------------
@@ -1015,7 +1256,11 @@ void Preferences::setAutosavePeriod() {
 
 void Preferences::setUndoMemorySize() {
   int memorySize = getIntValue(undoMemorySize);
+#ifdef NEXTTOONZ_WITH_QT  // TUndoManager: until step 16 (tundo.h)
   TUndoManager::manager()->setUndoMemorySize(memorySize);
+#else
+  (void)memorySize;
+#endif
 }
 
 //-----------------------------------------------------------------
@@ -1031,7 +1276,7 @@ void Preferences::setPixelsOnly() {
 //-----------------------------------------------------------------
 
 void Preferences::setUnits() {
-  std::string units = getStringValue(linearUnits).toStdString();
+  std::string units = ::to_string(getStringValueW(linearUnits));
   setCurrentUnits("length", units);
   setCurrentUnits("length.x", units);
   setCurrentUnits("length.y", units);
@@ -1044,7 +1289,7 @@ void Preferences::setUnits() {
 //-----------------------------------------------------------------
 
 void Preferences::setCameraUnits() {
-  std::string units = getStringValue(cameraUnits).toStdString();
+  std::string units = ::to_string(getStringValueW(cameraUnits));
   setCurrentUnits("camera.lx", units);
   setCurrentUnits("camera.ly", units);
 }
@@ -1059,18 +1304,18 @@ void Preferences::setRasterBackgroundColor() {
 //-----------------------------------------------------------------
 
 void Preferences::storeOldUnits() {
-  QString linearU = getStringValue(linearUnits);
-  if (linearU != "pixel") setValue(oldUnits, linearU);
-  QString cameraU = getStringValue(cameraUnits);
-  if (cameraU != "pixel") setValue(oldCameraUnits, cameraU);
+  std::wstring linearU = getStringValueW(linearUnits);
+  if (linearU != L"pixel") setValue(oldUnits, linearU);
+  std::wstring cameraU = getStringValueW(cameraUnits);
+  if (cameraU != L"pixel") setValue(oldCameraUnits, cameraU);
 }
 
 //-----------------------------------------------------------------
 
 void Preferences::resetOldUnits() {
-  QString oldLinearU = getStringValue(oldUnits);
-  QString oldCameraU = getStringValue(oldCameraUnits);
-  if (oldLinearU != "" && oldCameraU != "") {
+  std::wstring oldLinearU = getStringValueW(oldUnits);
+  std::wstring oldCameraU = getStringValueW(oldCameraUnits);
+  if (oldLinearU != L"" && oldCameraU != L"") {
     setValue(linearUnits, oldLinearU);
     setValue(cameraUnits, oldCameraU);
   }
@@ -1078,47 +1323,13 @@ void Preferences::resetOldUnits() {
 
 //-----------------------------------------------------------------
 
-QString Preferences::getCurrentLanguage() const {
-  QString lang = getStringValue(CurrentLanguageName);
-  if (m_languageList.contains(lang)) return lang;
+std::wstring Preferences::getCurrentLanguageW() const {
+  std::wstring lang = getStringValueW(CurrentLanguageName);
+  if (std::find(m_languageList.begin(), m_languageList.end(), lang) !=
+      m_languageList.end())
+    return lang;
   // If no valid option selected, then return English
   return m_languageList[0];
-}
-
-//-----------------------------------------------------------------
-
-QString Preferences::getCurrentStyleSheet() const {
-  QString currentStyleSheetName = getStringValue(CurrentStyleSheetName);
-  if (currentStyleSheetName.isEmpty()) return QString();
-
-  TFilePath path(TEnv::getConfigDir() + "qss");
-  QString string = currentStyleSheetName + QString("/") +
-                   currentStyleSheetName + QString(".qss");
-  QString styleSheetPath = path.getQString() + "/" + string;
-
-  QString styleSheetStr;
-
-  // Always read the main stylesheet from the file
-  QFile f(styleSheetPath);
-  if (f.open(QFile::ReadOnly | QFile::Text)) {
-    QTextStream ts(&f);
-    styleSheetStr = ts.readAll();
-  }
-
-  // Append additional stylesheet if provided
-  QString additionalSheetStr = getStringValue(additionalStyleSheet);
-  if (!additionalSheetStr.isEmpty()) {
-    styleSheetStr += additionalSheetStr;
-  }
-
-  // Fix relative paths in stylesheets
-  QString currentStyleFolderPath =
-      path.getQString().replace("\\", "/") + "/" + currentStyleSheetName;
-
-  styleSheetStr.replace(QRegularExpression("url\\(['\"]([^'\"]+)['\"]\\)"),
-                        "url(\"" + currentStyleFolderPath + QString("/\\1\")"));
-
-  return styleSheetStr;
 }
 
 //-----------------------------------------------------------------
@@ -1178,21 +1389,19 @@ int Preferences::matchLevelFormat(const TFilePath &fp) const {
 
 //-----------------------------------------------------------------
 
-void Preferences::setColorCalibrationLutPath(QString monitorName,
-                                             QString path) {
-  PreferencesItem item = m_items.value(colorCalibrationLutPaths);
-  QMap<QString, QVariant> lutPathMap =
-      item.value.value<QMap<QString, QVariant>>();
-  lutPathMap.insert(monitorName, path);
-  setValue(colorCalibrationLutPaths, lutPathMap);
+void Preferences::setColorCalibrationLutPathW(const std::wstring &monitorName,
+                                              const std::wstring &path) {
+  PreferencesStringMap lutPathMap = getStringMapValue(colorCalibrationLutPaths);
+  lutPathMap[monitorName]         = path;
+  setItemValue(colorCalibrationLutPaths, lutPathMap, nullptr, true);
 }
 
 //-----------------------------------------------------------------
 
-QString Preferences::getColorCalibrationLutPath(QString &monitorName) const {
-  PreferencesItem item = m_items.value(colorCalibrationLutPaths);
-  QMap<QString, QVariant> lutPathMap =
-      item.value.value<QMap<QString, QVariant>>();
-
-  return lutPathMap.value(monitorName).toString();
+std::wstring Preferences::getColorCalibrationLutPathW(
+    const std::wstring &monitorName) const {
+  const PreferencesStringMap lutPathMap =
+      getStringMapValue(colorCalibrationLutPaths);
+  auto it = lutPathMap.find(monitorName);
+  return it == lutPathMap.end() ? std::wstring() : it->second.value_or(L"");
 }

@@ -26,6 +26,7 @@
 #include "timage_io.h"
 #include "tunit.h"
 #include "toonz/preferences.h"
+#include "toonz/preferencesitem.h"
 
 #include <QColor>
 #include <QCoreApplication>
@@ -76,7 +77,7 @@ std::string number(double v) {
 }
 
 bool isDefined(Preferences *p, PreferencesItemId id) {
-  return p->m_items.contains(id);
+  return p->hasItem(id);
 }
 
 const char *typeName(QMetaType::Type type) {
@@ -95,7 +96,8 @@ const char *typeName(QMetaType::Type type) {
 std::string levelFormatText(const Preferences::LevelFormat &lf) {
   const LevelOptions &o = lf.m_options;
   std::ostringstream os;
-  os << escaped(lf.m_name) << " | " << escaped(lf.m_pathFormat.pattern())
+  os << escaped(QString::fromStdWString(lf.m_name)) << " | "
+     << escaped(QString::fromStdWString(lf.m_pathFormat))
      << " | priority " << lf.m_priority << " | dpiPolicy " << int(o.m_dpiPolicy)
      << " dpi " << number(o.m_dpi) << " subsampling " << o.m_subsampling
      << " antialias " << o.m_antialias << " premultiply " << o.m_premultiply
@@ -109,7 +111,7 @@ std::string dump(Preferences *p) {
   for (int i = 0; i < PreferencesItemCount; ++i) {
     const PreferencesItemId id = PreferencesItemId(i);
     if (!isDefined(p, id)) continue;
-    const PreferencesItem &item = p->getItem(id);
+    const PreferencesItem item = p->getItem(id);
     os << item.idString.toStdString() << '\t' << typeName(item.type) << '\t';
     switch (item.type) {
     case QMetaType::Bool: os << (p->getBoolValue(id) ? "true" : "false"); break;
@@ -249,10 +251,9 @@ void edit(Preferences *p) {
   p->setColorCalibrationLutPath("a/b\\c;d,e%f", edgeStrings()[3]);
   p->setColorCalibrationLutPath("", "");
 
-  Preferences::LevelFormat custom(QString::fromUtf8("日本語 形式, 1"));
-  custom.m_pathFormat = QRegularExpression(
-      ".+\\\\scan\\\\[^/]*_v[0-9]+\\.TIF",
-      QRegularExpression::CaseInsensitiveOption);
+  Preferences::LevelFormat custom(
+      QString::fromUtf8("日本語 形式, 1").toStdWString());
+  custom.m_pathFormat = L".+\\\\scan\\\\[^/]*_v[0-9]+\\.TIF";
   custom.m_priority                   = 3;
   custom.m_options.m_dpiPolicy        = LevelOptions::DP_CustomDpi;
   custom.m_options.m_dpi              = 72.5;
@@ -262,12 +263,11 @@ void edit(Preferences *p) {
   custom.m_options.m_whiteTransp      = true;
   custom.m_options.m_colorSpaceGamma  = 1.8;
   p->addLevelFormat(custom);
-  Preferences::LevelFormat other("100% other; format");
-  other.m_pathFormat = QRegularExpression(
-      ".*%.*", QRegularExpression::CaseInsensitiveOption);
+  Preferences::LevelFormat other(L"100% other; format");
+  other.m_pathFormat = L".*%.*";
   p->addLevelFormat(other);
   for (int i = 0; i < p->levelFormatsCount(); ++i)
-    if (p->levelFormat(i).m_pathFormat.pattern() == "..*\\.psd") {
+    if (p->levelFormat(i).m_pathFormat == L"..*\\.psd") {
       p->removeLevelFormat(i);
       break;
     }

@@ -3,7 +3,12 @@
 #ifndef PREFERENCES_H
 #define PREFERENCES_H
 
+#include <map>
 #include <memory>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
 
 // TnzCore includes
 #include "tcommon.h"
@@ -15,14 +20,8 @@
 #include "toonz/levelproperties.h"
 #include "toonz/preferencesitemids.h"
 
-// Qt includes
-#include <QString>
+// Qt includes (the signals, until step 15d)
 #include <QObject>
-#include <QMap>
-#include <QRegularExpression>
-#include <QVariant>
-#include <QDataStream>
-#include <QMetaType>
 
 #undef DVAPI
 #undef DVVAR
@@ -38,7 +37,20 @@
 //    Forward declarations
 //==============================================================
 
-class QSettings;
+class TKeyValueStore;
+
+// The interface's view of the preferences (Qt types): the members that
+// take or give them are declared here and defined in preferences_qt.cpp,
+// which only the build with Qt compiles (step 15c of
+// doc/nexttoonz_core_noqt.md, the way of step 4).
+class QString;
+class QStringList;
+class QVariant;
+class QColor;
+class QSize;
+template <class Key, class T>
+class QMap;
+class PreferencesItem;  // toonz/preferencesitem.h
 
 //**********************************************************************************
 //    Preferences  declaration
@@ -46,46 +58,48 @@ class QSettings;
 
 class Preferences;
 typedef void (Preferences::*OnEditedFunc)();
-class DVAPI PreferencesItem final {
-public:
-  QString idString;
-  QMetaType::Type type;
-  QVariant value;
-  QVariant min              = 0;
-  QVariant max              = -1;
-  OnEditedFunc onEditedFunc = nullptr;
 
-  PreferencesItem(QString _idString, QMetaType::Type _type, QVariant _value,
-                  QVariant _min = 0, QVariant _max = -1,
-                  OnEditedFunc _onEditedFunc = nullptr)
-      : idString(_idString)
-      , type(_type)
-      , value(_value)
-      , min(_min)
-      , max(_max)
-      , onEditedFunc(_onEditedFunc) {}
-  PreferencesItem() {}
-};
+//! The kind of value a preference item holds (what QMetaType's Bool, Int,
+//! Double, QString, QColor, QSize and QVariantMap were before step 15c).
+enum class PreferencesItemType { Bool, Int, Double, String, Color, Size, StringMap };
+
+//! A value of a preference item, of the item's type.
+//! (a map of strings: TKeyValueStore::StringMap, std::nullopt for Qt's null
+//! string)
+typedef std::map<std::wstring, std::optional<std::wstring>>
+    PreferencesStringMap;
+typedef std::variant<bool, int, double, std::wstring, TPixel32, TDimension,
+                     PreferencesStringMap>
+    PreferencesValue;
 
 class DVAPI Preferences final : public QObject  // singleton
 {
   Q_OBJECT
 
 public:
-  struct LevelFormat {
-    QString m_name;  //!< Name displayed for the format.
-    QRegularExpression m_pathFormat;
+  struct DVAPI LevelFormat {
+    std::wstring m_name;  //!< Name displayed for the format.
+    //! The paths of the format: a regular expression, matched
+    //! case-insensitively; the first match must span the whole path.
+    std::wstring m_pathFormat;
     LevelOptions m_options;  //!< Options associated to levels in the format.
     int m_priority;  //!< <TT>[default: 1]</TT> Priority value for the format.
     //!  Higher priority means that the format is matched first.
   public:
-    LevelFormat(const QString &name = QString())
-        : m_name(name)
-        , m_pathFormat(".*", QRegularExpression::CaseInsensitiveOption)
-        , m_priority(1) {}
+    LevelFormat(const std::wstring &name = std::wstring())
+        : m_name(name), m_pathFormat(L".*"), m_priority(1) {}
 
+    //! With QRegularExpression (PCRE) in the build with Qt, with std::regex
+    //! (ECMAScript) without it; a pattern the engine cannot compile matches
+    //! nothing (decision Q15-C).
     bool matches(const TFilePath &fp) const;
   };
+
+  //! The matching of the build without Qt (std::regex, ECMAScript,
+  //! case-insensitive, from the first character, spanning the whole path);
+  //! public so that the tests compare it with the build with Qt's.
+  static bool matchesWithStdRegex(const std::wstring &pattern,
+                                  const std::wstring &path);
 
   enum ColumnIconLoadingPolicy {
     LoadAtOnce,  /**< it tells to load and display column icon
@@ -131,24 +145,49 @@ public:
 public:
   static Preferences *instance();
 
-  QMap<PreferencesItemId, PreferencesItem> m_items;
-  void initializeOptions();
-  void definePreferenceItems();
-  void define(PreferencesItemId id, QString idString, QMetaType::Type type,
-              QVariant defaultValue, QVariant min = 0, QVariant max = -1);
+  //! Whether the item is defined (some are only on some platforms).
+  bool hasItem(const PreferencesItemId id) const;
+  PreferencesItemType getItemType(const PreferencesItemId id) const;
+  //! The name of the item's key in the file.
+  std::string getItemIdString(const PreferencesItemId id) const;
 
-  void setCallBack(const PreferencesItemId id, OnEditedFunc func);
-  void resolveCompatibility();
-
-  PreferencesItem &getItem(const PreferencesItemId id);
   bool getBoolValue(const PreferencesItemId id) const;
   int getIntValue(const PreferencesItemId id) const;
   double getDoubleValue(const PreferencesItemId id) const;
-  QString getStringValue(const PreferencesItemId id) const;
+  std::wstring getStringValueW(const PreferencesItemId id) const;
   TPixel getColorValue(const PreferencesItemId id) const;
   TDimension getSizeValue(const PreferencesItemId id) const;
+  PreferencesStringMap getStringMapValue(const PreferencesItemId id) const;
 
-  void setValue(const PreferencesItemId id, QVariant value,
+  //! Sets an item to a value of its type (an int to a double item too) and,
+  //! with saveToFile, writes it to the file; then runs the item's callback.
+  void setValue(const PreferencesItemId id, bool value, bool saveToFile = true);
+  void setValue(const PreferencesItemId id, int value, bool saveToFile = true);
+  void setValue(const PreferencesItemId id, double value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const std::wstring &value,
+                bool saveToFile = true);
+  //! UTF-8 (so that a literal is not taken for a bool)
+  void setValue(const PreferencesItemId id, const char *value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const TPixel32 &value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const TDimension &value,
+                bool saveToFile = true);
+
+  // --- the interface's (Qt) view: preferences_qt.cpp
+  //! The item as the preferences popup shows it (QMetaType, QVariants).
+  PreferencesItem getItem(const PreferencesItemId id) const;
+  QString getStringValue(const PreferencesItemId id) const;
+  //! Writes the value as it is given, as Preferences always did: text as
+  //! text, an int as an int...; the item reads it as its type.
+  void setValue(const PreferencesItemId id, const QVariant &value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const QString &value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const QColor &value,
+                bool saveToFile = true);
+  void setValue(const PreferencesItemId id, const QSize &value,
                 bool saveToFile = true);
 
   // General settings  tab
@@ -186,31 +225,34 @@ public:
     return getBoolValue(fileBrowserFolderDoubleClick);
   }
   int getProjectRoot() { return getIntValue(projectRoot); }
-  QString getCustomProjectRoot() { return getStringValue(customProjectRoot); }
+  QString getCustomProjectRoot();
   PathAliasPriority getPathAliasPriority() const {
     return PathAliasPriority(getIntValue(pathAliasPriority));
   }
   bool isLazyLoadRoomsEnabled() { return getBoolValue(lazyLoadRooms); }
 
   // Interface  tab
-  QStringList getStyleSheetList() const { return m_styleSheetList; }
+  QStringList getStyleSheetList() const;
+  const std::vector<std::wstring> &getStyleSheetListW() const {
+    return m_styleSheetList;
+  }
   void storeOldUnits();
   void resetOldUnits();
-  QStringList getLanguageList() const { return m_languageList; }
-  QMap<int, QString> getRoomMap() const { return m_roomMaps; }
+  QStringList getLanguageList() const;
+  const std::vector<std::wstring> &getLanguageListW() const {
+    return m_languageList;
+  }
+  QMap<int, QString> getRoomMap() const;
+  const std::map<int, std::wstring> &getRoomMapW() const { return m_roomMaps; }
 
   QString getCurrentStyleSheet() const;
-  QString getAdditionalStyleSheet() const {
-    return getStringValue(additionalStyleSheet);
-  }
+  QString getAdditionalStyleSheet() const;
   bool getPixelsOnly() const { return getBoolValue(pixelsOnly); }
-  QString getOldUnits() const { return getStringValue(oldUnits); }
-  QString getOldCameraUnits() const { return getStringValue(oldCameraUnits); }
-  QString getUnits() const { return getStringValue(linearUnits); }
-  QString getCameraUnits() const { return getStringValue(cameraUnits); }
-  QString getCurrentRoomChoice() const {
-    return getStringValue(CurrentRoomChoice);
-  }
+  QString getOldUnits() const;
+  QString getOldCameraUnits() const;
+  QString getUnits() const;
+  QString getCameraUnits() const;
+  QString getCurrentRoomChoice() const;
   FunctionEditorToggle getFunctionEditorToggle() {
     return FunctionEditorToggle(getIntValue(functionEditorToggle));
   }
@@ -229,13 +271,18 @@ public:
   }
   int getViewerZoomCenter() const { return getIntValue(viewerZoomCenter); }
   QString getCurrentLanguage() const;
-  QString getInterfaceFont() { return getStringValue(interfaceFont); }
-  QString getInterfaceFontStyle() { return getStringValue(interfaceFontStyle); }
+  std::wstring getCurrentLanguageW() const;
+  QString getInterfaceFont();
+  QString getInterfaceFontStyle();
   bool isColorCalibrationEnabled() const {
     return getBoolValue(colorCalibrationEnabled);
   }
   void setColorCalibrationLutPath(QString monitorName, QString path);
   QString getColorCalibrationLutPath(QString &monitorName) const;
+  void setColorCalibrationLutPathW(const std::wstring &monitorName,
+                                   const std::wstring &path);
+  std::wstring getColorCalibrationLutPathW(
+      const std::wstring &monitorName) const;
   bool is30bitDisplayEnabled() const { return getBoolValue(displayIn30bit); }
 
   bool isViewerIndicatorEnabled() const {
@@ -297,20 +344,18 @@ public:
   }
 
   // Import Export Tab
-  QString getFfmpegPath() const { return getStringValue(ffmpegPath); }
+  QString getFfmpegPath() const;
   int getFfmpegTimeout() { return getIntValue(ffmpegTimeout); }
-  QString getFastRenderPath() const { return getStringValue(fastRenderPath); }
+  QString getFastRenderPath() const;
   bool getFfmpegMultiThread() const { return getBoolValue(ffmpegMultiThread); }
-  QString getRhubarbPath() const { return getStringValue(rhubarbPath); }
+  QString getRhubarbPath() const;
   int getRhubarbTimeout() { return getIntValue(rhubarbTimeout); }
 
   // Drawing  tab
-  QString getDefRasterFormat() const { return getStringValue(DefRasterFormat); }
+  QString getDefRasterFormat() const;
   // QString getScanLevelType() const { return getStringValue(scanLevelType); }
   int getDefLevelType() const { return getIntValue(DefLevelType); }
-  QString getDefAssistantType() const {
-    return getStringValue(DefAssistantType);
-  }
+  QString getDefAssistantType() const;
   bool isNewLevelSizeToCameraSizeEnabled() const {
     return getBoolValue(newLevelSizeToCameraSizeEnabled);
   }
@@ -354,10 +399,8 @@ public:
   bool isMultiLayerStylePickerEnabled() const {
     return getBoolValue(multiLayerStylePickerEnabled);
   }
-  QString getCursorBrushType() const { return getStringValue(cursorBrushType); }
-  QString getCursorBrushStyle() const {
-    return getStringValue(cursorBrushStyle);
-  }
+  QString getCursorBrushType() const;
+  QString getCursorBrushStyle() const;
   bool isCursorOutlineEnabled() const {
     return getBoolValue(cursorOutlineEnabled);
   }
@@ -380,20 +423,12 @@ public:
   TPixel32 getAnimateToolColor() const {
     return getColorValue(animateToolColor);
   }
-  QString getDefaultStartupTool() const {
-    return getStringValue(defaultStartupTool);
-  }
-  QString getDefaultNewSceneTool() const {
-    return getStringValue(defaultNewSceneTool);
-  }
+  QString getDefaultStartupTool() const;
+  QString getDefaultNewSceneTool() const;
 
   // Xsheet  tab
-  QString getXsheetLayoutPreference() const {
-    return getStringValue(xsheetLayoutPreference);
-  }
-  QString getLoadedXsheetLayout() const {
-    return getStringValue(xsheetLayoutPreference);
-  }
+  QString getXsheetLayoutPreference() const;
+  QString getLoadedXsheetLayout() const;
   int getXsheetStep() const {
     return getIntValue(xsheetStep);
   }  //!< Returns the step used for the <I>next/prev step</I> commands.
@@ -569,7 +604,7 @@ public:
 
   // Others (not appeared in the popup)
   // Shortcut popup settings
-  QString getShortcutPreset() { return getStringValue(shortcutPreset); }
+  QString getShortcutPreset();
   // Viewer context menu
   bool isGuidedDrawingEnabled() { return getIntValue(guidedDrawingType) > 0; }
   int getGuidedDrawingType() { return getIntValue(guidedDrawingType); }
@@ -597,10 +632,40 @@ Q_SIGNALS:
   void fillOnlySaveboxChanged(bool enabled);
 
 private:
-  std::unique_ptr<QSettings> m_settings;
+  //! An item: its key, type, value (of its type), range, callback.
+  struct Item {
+    std::string idString;
+    PreferencesItemType type;
+    PreferencesValue value;
+    //! An int or double item read from the file, or given as text through
+    //! the Qt view, keeps that text: it is what is written back and what
+    //! the Qt view shows (as Preferences kept the QVariant it was given).
+    bool hasText = false;
+    std::wstring text;
+    PreferencesValue min, max;  // int, double, size items
+    OnEditedFunc onEditedFunc = nullptr;
+  };
+  std::map<PreferencesItemId, Item> m_items;
 
-  QStringList m_languageList, m_styleSheetList;
-  QMap<int, QString> m_roomMaps;
+  void initializeOptions();
+  void definePreferenceItems();
+  void define(PreferencesItemId id, const std::string &idString,
+              PreferencesItemType type, const PreferencesValue &defaultValue,
+              const PreferencesValue &min = PreferencesValue(0),
+              const PreferencesValue &max = PreferencesValue(-1));
+  void setCallBack(const PreferencesItemId id, OnEditedFunc func);
+  void resolveCompatibility();
+  const Item &item(const PreferencesItemId id) const;
+  //! The one way values are set: the value (of the item's type), the text
+  //! it was given as (or null), whether to write it.
+  void setItemValue(const PreferencesItemId id, const PreferencesValue &value,
+                    const std::wstring *text, bool saveToFile);
+  void writeItem(const Item &item);
+
+  std::unique_ptr<TKeyValueStore> m_settings;
+
+  std::vector<std::wstring> m_languageList, m_styleSheetList;
+  std::map<int, std::wstring> m_roomMaps;
 
   std::vector<LevelFormat> m_levelFormats;
 

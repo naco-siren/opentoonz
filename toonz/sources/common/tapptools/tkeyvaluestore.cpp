@@ -38,16 +38,11 @@ public:
                        const TDimension &defaultValue) const override {
     return defaultValue;
   }
-  std::map<std::wstring, std::wstring> stringMapValue(
-      const std::string &) const override {
-    return {};
-  }
+  StringMap stringMapValue(const std::string &) const override { return {}; }
   void setIntValue(const std::string &, int) override {}
   void setDoubleValue(const std::string &, double) override {}
   void setSizeValue(const std::string &, const TDimension &) override {}
-  void setStringMapValue(
-      const std::string &,
-      const std::map<std::wstring, std::wstring> &) override {}
+  void setStringMapValue(const std::string &, const StringMap &) override {}
   void remove(const std::string &) override {}
   bool containsGroup(const std::string &) const override { return false; }
   void sync() override {}

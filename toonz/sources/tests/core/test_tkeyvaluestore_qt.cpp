@@ -228,20 +228,23 @@ std::vector<TypedWrite> typedWrites() {
                  [v](TKeyValueStore &s) {
                    s.setSizeValue("iconSize", TDimension(v.width(), v.height()));
                  }});
-  const std::vector<std::map<std::wstring, std::wstring>> maps = {
+  const std::vector<TKeyValueStore::StringMap> maps = {
       {},
       {{L"Monitor 1", L"/a/b c.cube"}},
       {{L"", L""},
        {L"モニター", L"C:\\x\\名前;a,b%c"},
        {L"a/b\\c;d,e%f", L"\"q\" \U0001F3A8"},
-       {L"z", L"line\nbreak"}}};
+       {L"z", L"line\nbreak"}},
+      // a null string, as a path field left empty gives it
+      {{L"Any Monitor", std::nullopt}, {L"other", L""}}};
   for (const auto &m : maps)
     w.push_back({"colorCalibrationLutPaths",
                  [m](QSettings &s) {
                    QMap<QString, QVariant> q;  // as Preferences built it
                    for (const auto &e : m)
                      q.insert(QString::fromStdWString(e.first),
-                              QString::fromStdWString(e.second));
+                              e.second ? QString::fromStdWString(*e.second)
+                                       : QString());
                    s.setValue("colorCalibrationLutPaths", q);
                  },
                  [m](TKeyValueStore &s) {
@@ -404,12 +407,14 @@ TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
               q.value(k, QString("d")).toString().toStdWString())
         << key;
     const QVariantMap map = v.toMap();
-    const std::map<std::wstring, std::wstring> got = s->stringMapValue(key);
+    const TKeyValueStore::StringMap got = s->stringMapValue(key);
     ASSERT_EQ(got.size(), (size_t)map.size()) << key;
-    for (auto it = map.begin(); it != map.end(); ++it)
-      EXPECT_EQ(got.at(it.key().toStdWString()),
-                it.value().toString().toStdWString())
-          << key;
+    for (auto it = map.begin(); it != map.end(); ++it) {
+      const QString value = it.value().toString();
+      const std::optional<std::wstring> &mine = got.at(it.key().toStdWString());
+      EXPECT_EQ(mine.has_value(), !value.isNull()) << key;
+      if (mine) EXPECT_EQ(*mine, value.toStdWString()) << key;
+    }
     ++checked;
   }
   EXPECT_EQ(checked, (int)kTypedKeys.size());

@@ -162,6 +162,7 @@ set(HEADERS
     ../include/toonz/vectorizerparameters.h
     ../include/toutputproperties.h
     ../include/toonz/preferencesitemids.h
+    ../include/toonz/preferencesitem.h
     ../include/toonz/txsheetcolumnchange.h
     ../include/toonz/expressionreferencemonitor.h
     ../include/toonz/filepathproperties.h
@@ -210,6 +211,7 @@ set(SOURCES
 	orientation.cpp
     outputproperties.cpp
     preferences.cpp
+    preferences_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp
