@@ -134,6 +134,12 @@ public:
         ++it;
   }
 
+  std::vector<std::string> allKeys() const override {
+    std::vector<std::string> keys;
+    for (const auto &entry : m_values) keys.push_back(entry.first);
+    return keys;
+  }
+
   bool containsGroup(const std::string &group) const override {
     const std::string prefix = group + "/";
     for (const auto &entry : m_values)

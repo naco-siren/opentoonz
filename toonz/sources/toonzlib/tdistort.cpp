@@ -6,7 +6,6 @@
 #include "trastercm.h"
 #include "tgeometry.h"
 #include "tpixelutils.h"
-#include <QList>
 
 //****************************************************************************************
 //    Local namespace stuff

@@ -37,8 +37,9 @@
 
 #include "toonz/scenefx.h"
 
-#include <QList>
-#include <QMap>
+#include <map>
+#include <utility>
+#include <vector>
 
 /*
   TODO: Some parts of the following render-tree building procedure should be
@@ -449,13 +450,13 @@ static TPointD getColumnSpeed(TXsheet *xsh, double row, int col,
 /*-- Obtain the trajectory of an object by the difference from the reference
 point objectId: The reference object for the move. NoneId for itself.
 --*/
-static QList<TPointD> getColumnMotionPoints(TXsheet *xsh, double row, int col,
+static std::vector<TPointD> getColumnMotionPoints(TXsheet *xsh, double row, int col,
                                             TStageObjectId &objectId,
                                             bool isPreview, double shutterStart,
                                             double shutterEnd,
                                             int traceResolution) {
   /*-- Returns an empty list if the previous and next frames are both zero. --*/
-  if (shutterStart == 0.0 && shutterEnd == 0.0) return QList<TPointD>();
+  if (shutterStart == 0.0 && shutterEnd == 0.0) return std::vector<TPointD>();
 
   /*-- 現在のカメラを得る --*/
   TStageObjectId cameraId;
@@ -484,7 +485,7 @@ static QList<TPointD> getColumnMotionPoints(TXsheet *xsh, double row, int col,
       dpiAff.inv() * aff * TPointD(-cameraAff.a13, -cameraAff.a23);
 
   /*-- 結果を収めるリスト --*/
-  QList<TPointD> points;
+  std::vector<TPointD> points;
   /*-- 軌跡点間のフレーム間隔 --*/
   double dFrame = (shutterStart + shutterEnd) / (double)traceResolution;
   /*-- 各点の位置を、基準点との差分で格納していく --*/
@@ -494,7 +495,7 @@ static QList<TPointD> getColumnMotionPoints(TXsheet *xsh, double row, int col,
     /*-- 基準位置とのフレーム差が無ければ、基準点に一致するので差分は０を入れる
      * --*/
     if (frameOffset == 0.0) {
-      points.append(TPointD(0.0, 0.0));
+      points.push_back(TPointD(0.0, 0.0));
       continue;
     }
 
@@ -513,7 +514,7 @@ static QList<TPointD> getColumnMotionPoints(TXsheet *xsh, double row, int col,
         dpiAff.inv() * aff * TPointD(-cameraAff.a13, -cameraAff.a23);
 
     /*-- 基準位置との差を記録 --*/
-    points.append(tmpPos - basePos);
+    points.push_back(tmpPos - basePos);
   }
   return points;
 }
@@ -571,8 +572,8 @@ static void getColumnMotionAffines(TAffine &aff_Before, TAffine &aff_After,
 
 namespace {
 
-QString getNoteText(TXsheet *xsh, double row, int col, int noteColumnIndex,
-                    bool neighbor) {
+std::wstring getNoteText(TXsheet *xsh, double row, int col,
+                         int noteColumnIndex, bool neighbor) {
   int colIndex;
   if (neighbor)
     colIndex = col - 1;
@@ -580,12 +581,13 @@ QString getNoteText(TXsheet *xsh, double row, int col, int noteColumnIndex,
     colIndex = noteColumnIndex;
 
   TXshColumn *column = xsh->getColumn(colIndex);
-  if (!column || !column->getSoundTextColumn()) return QString();
+  if (!column || !column->getSoundTextColumn()) return std::wstring();
 
   TXshCell cell = xsh->getCell(row, colIndex);
-  if (cell.isEmpty() || !cell.getSoundTextLevel()) return QString();
+  if (cell.isEmpty() || !cell.getSoundTextLevel()) return std::wstring();
 
-  return cell.getSoundTextLevel()->getFrameText(cell.m_frameId.getNumber() - 1);
+  return cell.getSoundTextLevel()->getFrameTextW(cell.m_frameId.getNumber() -
+                                                 1);
 }
 };  // namespace
 
@@ -614,7 +616,7 @@ public:
   // from the blend fx. If the flag is true then just compute the
   // global controlled Fx without inserting the same blend fx in order to
   // prevent infinite loop.
-  QMap<std::wstring, QPair<TFxP, bool>> m_globalControlledFx;
+  std::map<std::wstring, std::pair<TFxP, bool>> m_globalControlledFx;
 
 public:
   FxBuilder(ToonzScene *scene, TXsheet *xsh, double frame, int whichLevels,
@@ -1080,8 +1082,9 @@ PlacedFx FxBuilder::makePF(TZeraryColumnFx *zcfx) {
       int noteColumnIndex = textFx->getNoteColumnIndex();
       bool getNeighbor =
           (textFx->getSourceType() == TextAwareBaseFx::NEARBY_COLUMN);
-      textFx->setNoteLevelStr(getNoteText(m_xsh, m_frame, pf.m_columnIndex,
-                                          noteColumnIndex, getNeighbor));
+      // (stdfx's text fx keeps the text in a QString: step 18)
+      textFx->setNoteLevelStr(QString::fromStdWString(getNoteText(
+          m_xsh, m_frame, pf.m_columnIndex, noteColumnIndex, getNeighbor)));
     }
   }
   if (pf.m_fx->getAttributes()->isSpeedAware()) {
@@ -1119,7 +1122,7 @@ PlacedFx FxBuilder::makePFfromUnaryFx(TFx *fx) {
 
   // global controllable fx
   if (fx->getAttributes()->hasGlobalControl()) {
-    if (!m_globalControlledFx.contains(fx->getFxId())) {
+    if (!m_globalControlledFx.count(fx->getFxId())) {
       GlobalControllableFx *gcFx = dynamic_cast<GlobalControllableFx *>(fx);
       double val                 = gcFx->getGrobalControlValue(m_frame);
       if (val < 1.0) {
@@ -1130,15 +1133,15 @@ PlacedFx FxBuilder::makePFfromUnaryFx(TFx *fx) {
         // set the global intensity value to the cross dissolve fx
         dynamic_cast<TDoubleParam *>(blendFx->getParams()->getParam("value"))
             ->setDefaultValue(val * 100.0);
-        m_globalControlledFx.insert(fx->getFxId(), {blendFx, true});
+        m_globalControlledFx[fx->getFxId()] = {blendFx, true};
         return makePF(blendFx.getPointer());
       }
-    } else if (m_globalControlledFx.value(fx->getFxId()).second)
+    } else if (m_globalControlledFx[fx->getFxId()].second)
       m_globalControlledFx[fx->getFxId()].second = false;
     else {
       m_globalControlledFx[fx->getFxId()].second = true;
       return makePF(
-          m_globalControlledFx.value(fx->getFxId()).first.getPointer());
+          m_globalControlledFx[fx->getFxId()].first.getPointer());
     }
   }
 
@@ -1212,7 +1215,7 @@ PlacedFx FxBuilder::makePFfromGenericFx(TFx *fx) {
 
   // global controllable fx
   if (fx->getAttributes()->hasGlobalControl()) {
-    if (!m_globalControlledFx.contains(fx->getFxId())) {
+    if (!m_globalControlledFx.count(fx->getFxId())) {
       GlobalControllableFx *gcFx = dynamic_cast<GlobalControllableFx *>(fx);
       double val                 = gcFx->getGrobalControlValue(m_frame);
       if (val < 1.0) {
@@ -1222,18 +1225,18 @@ PlacedFx FxBuilder::makePFfromGenericFx(TFx *fx) {
         TFxP blendFx = TFx::create("blendFx");
         blendFx->connect("Source1", fx);
         blendFx->connect("Source2", inputFx.getPointer());
-        m_globalControlledFx.insert(fx->getFxId(), {blendFx, true});
+        m_globalControlledFx[fx->getFxId()] = {blendFx, true};
         // set the global intensity value to the cross dissolve fx
         dynamic_cast<TDoubleParam *>(blendFx->getParams()->getParam("value"))
             ->setDefaultValue(val * 100.0);
         return makePF(blendFx.getPointer());
       }
-    } else if (m_globalControlledFx.value(fx->getFxId()).second)
+    } else if (m_globalControlledFx[fx->getFxId()].second)
       m_globalControlledFx[fx->getFxId()].second = false;
     else {
       m_globalControlledFx[fx->getFxId()].second = true;
       return makePF(
-          m_globalControlledFx.value(fx->getFxId()).first.getPointer());
+          m_globalControlledFx[fx->getFxId()].first.getPointer());
     }
   }
 

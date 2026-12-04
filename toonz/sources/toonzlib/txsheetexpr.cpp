@@ -30,7 +30,7 @@
 #include "boost/noncopyable.hpp"
 
 // Qt includes
-#include <QString>
+#include <set>
 
 #include "toonz/txsheetexpr.h"
 
@@ -64,21 +64,21 @@ public:
 //===================================================================
 /*
 class ColumnReferenceFinder final : public TSyntax::CalculatorNodeVisitor {
-  QSet<int> m_indices;
+  std::set<int> m_indices;
 
 public:
   ColumnReferenceFinder() {}
 
   void registerColumnIndex(int columnIndex) { m_indices.insert(columnIndex); }
 
-  QSet<int> indices() const { return m_indices; }
+  std::set<int> indices() const { return m_indices; }
 };
 */
 //===================================================================
 
 class ParamReferenceFinder final : public TSyntax::CalculatorNodeVisitor {
-  QSet<TDoubleParam *> m_refParams;
-  QSet<int> m_columnIndices;
+  std::set<TDoubleParam *> m_refParams;
+  std::set<int> m_columnIndices;
 
 public:
   ParamReferenceFinder() {}
@@ -88,8 +88,8 @@ public:
     m_columnIndices.insert(columnIndex);
   }
 
-  QSet<int> columnIndices() const { return m_columnIndices; }
-  QSet<TDoubleParam *> refParams() const { return m_refParams; }
+  std::set<int> columnIndices() const { return m_columnIndices; }
+  std::set<TDoubleParam *> refParams() const { return m_refParams; }
 };
 
 //===================================================================
@@ -732,8 +732,8 @@ bool dependsOn(TDoubleParam *param, TDoubleParam *possiblyDependentParam) {
   return pdf.found();
 }
 
-void referenceParams(TExpression &expr, QSet<int> &columnIndices,
-                     QSet<TDoubleParam *> &params) {
+void referenceParams(TExpression &expr, std::set<int> &columnIndices,
+                     std::set<TDoubleParam *> &params) {
   ParamReferenceFinder prf;
   expr.accept(prf);
   columnIndices = prf.columnIndices();

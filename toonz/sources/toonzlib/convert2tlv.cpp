@@ -20,8 +20,6 @@
 
 #include <map>
 
-#include <QList>
-#include <QString>
 
 #include "toonz/toonzfolders.h"
 
@@ -546,7 +544,7 @@ TPalette *Convert2Tlv::buildPalette() {
   std::map<TPixel, int>::const_iterator it = m_colorMap.begin();
   TPalette::Page *page                     = m_palette->getPage(0);
 
-  QList<int> stylesToBeAddedToPage;
+  std::vector<int> stylesToBeAddedToPage;
 
   for (; it != m_colorMap.end(); ++it) {
     if (it->second >
@@ -566,9 +564,9 @@ TPalette *Convert2Tlv::buildPalette() {
   }
 
   /*- Store on page in index order -*/
-  if (!stylesToBeAddedToPage.isEmpty()) {
+  if (!stylesToBeAddedToPage.empty()) {
     std::sort(stylesToBeAddedToPage.begin(), stylesToBeAddedToPage.end());
-    for (int s = 0; s < stylesToBeAddedToPage.size(); s++)
+    for (int s = 0; s < (int)stylesToBeAddedToPage.size(); s++)
       page->addStyle(stylesToBeAddedToPage.at(s));
   }
 
@@ -646,7 +644,7 @@ TPalette *Convert2Tlv::buildPalette() {
 //------------------------------------------------------------------------------
 
 Convert2Tlv::Convert2Tlv(const TFilePath &filepath1, const TFilePath &filepath2,
-                         const TFilePath &outFolder, const QString &outName,
+                         const TFilePath &outFolder, const std::wstring &outName,
                          int from, int to, bool doAutoclose,
                          const TFilePath &palettePath, int colorTolerance,
                          int antialiasType, int antialiasValue,
@@ -680,7 +678,9 @@ Convert2Tlv::Convert2Tlv(const TFilePath &filepath1, const TFilePath &filepath2,
           "tlv");  // filePaths[0].getParentDir() +
                    // TFilePath(filePaths[0].getWideName() + L".tlv");
 
-    if (outName != "") m_levelOut = m_levelOut.withName(outName.toStdString());
+    // (a QString until step 17e: withName() got its UTF-8)
+    if (outName != L"")
+      m_levelOut = m_levelOut.withName(toUtf8AsQString(outName));
   }
 
   if (filepath2 != TFilePath())

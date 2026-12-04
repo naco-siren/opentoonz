@@ -7,7 +7,12 @@
 #include "tsound.h"
 #include "tpersist.h"
 
-#include <QList>
+#include <string>
+#include <vector>
+
+// the interface's QString versions below: txshsoundtextlevel_qt.cpp, built
+// with Qt only (step 17e of doc/nexttoonz_core_noqt.md)
+class QString;
 
 #undef DVAPI
 #undef DVVAR
@@ -28,7 +33,7 @@ class DVAPI TXshSoundTextLevel final : public TXshLevel {
 
   DECLARE_CLASS_CODE
 
-  QList<QString> m_framesText;
+  std::vector<std::wstring> m_framesText;
 
 public:
   TXshSoundTextLevel(std::wstring name = L"");
@@ -39,8 +44,10 @@ public:
   //! Overridden from TXshLevel
   TXshSoundTextLevel *getSoundTextLevel() override { return this; }
 
-  void setFrameText(int frameIndex, QString);
-  QString getFrameText(int frameIndex) const;
+  void setFrameTextW(int frameIndex, const std::wstring &text);
+  std::wstring getFrameTextW(int frameIndex) const;
+  void setFrameText(int frameIndex, QString);       // with Qt only
+  QString getFrameText(int frameIndex) const;       // with Qt only
 
   void loadData(TIStream &is) override;
   void saveData(TOStream &os) override;

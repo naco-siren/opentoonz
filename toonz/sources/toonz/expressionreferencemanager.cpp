@@ -216,8 +216,8 @@ ExpressionReferenceManager* ExpressionReferenceManager::instance() {
 
 bool ExpressionReferenceManager::refreshParamsRef(TDoubleParam* curve,
                                                   TXsheet* xsh) {
-  QSet<int> colRef;
-  QSet<TDoubleParam*> paramsRef;
+  std::set<int> colRef;
+  std::set<TDoubleParam*> paramsRef;
   for (int k = 0; k < curve->getKeyframeCount(); k++) {
     TDoubleKeyframe keyframe = curve->getKeyframe(k);
 
@@ -229,19 +229,17 @@ bool ExpressionReferenceManager::refreshParamsRef(TDoubleParam* curve,
     expr.setGrammar(curve->getGrammar());
     expr.setText(keyframe.m_expressionText);
 
-    QSet<int> tmpColRef;
-    QSet<TDoubleParam*> tmpParamsRef;
+    std::set<int> tmpColRef;
+    std::set<TDoubleParam*> tmpParamsRef;
     referenceParams(expr, tmpColRef, tmpParamsRef);
-    colRef += tmpColRef;
-    paramsRef += tmpParamsRef;
+    colRef.insert(tmpColRef.begin(), tmpColRef.end());
+    paramsRef.insert(tmpParamsRef.begin(), tmpParamsRef.end());
   }
   // replace the indices
-  bool hasRef = !colRef.isEmpty() || !paramsRef.isEmpty();
+  bool hasRef = !colRef.empty() || !paramsRef.empty();
   if (hasRef) {
-    touchInfo(curve, xsh).colRefMap() =
-        std::set<int>(colRef.begin(), colRef.end());
-    touchInfo(curve, xsh).paramRefMap() =
-        std::set<TDoubleParam*>(paramsRef.begin(), paramsRef.end());
+    touchInfo(curve, xsh).colRefMap()   = colRef;
+    touchInfo(curve, xsh).paramRefMap() = paramsRef;
   } else {
     info(xsh).erase(curve);
   }

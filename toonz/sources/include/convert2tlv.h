@@ -65,7 +65,7 @@ public:
   // sequenza di immagini
   // la tlv e la tpl vengono salvate con il nome e il folder di filepath1.
   Convert2Tlv(const TFilePath &filepath1, const TFilePath &filepath2,
-              const TFilePath &outFolder, const QString &outName, int from,
+              const TFilePath &outFolder, const std::wstring &outName, int from,
               int to, bool doAutoclose, const TFilePath &palettePath,
               int colorTolerance, int antialiasType, int antialiasValue,
               bool isUnpaintedFromNAA, bool appendDefaultPalette, double dpi);

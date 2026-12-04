@@ -2970,7 +2970,7 @@ void IoCmd::convertNAARaster2TLV(
       }
 
       Convert2Tlv converter(path, TFilePath(), dstPath.getParentDir(),
-                            QString::fromStdWString(dstPath.getWideName()),
+                            dstPath.getWideName(),
                             from, to, false, TFilePath(), 0, 0, 50, true, true,
                             dpi);
 

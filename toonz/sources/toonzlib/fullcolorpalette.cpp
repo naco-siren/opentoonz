@@ -9,43 +9,51 @@
 #include "tstream.h"
 #include "tpalette.h"
 
-#include <QDebug>
-#include <QFile>
-#include <QSaveFile>
-#include <QTemporaryDir>
+#include <cstdio>
+#include <random>
+#include "tconvert.h"
 
 namespace {
 
+// The palette written to a file of its own beside the destination, then put
+// in its place at once (a QTemporaryDir and a QSaveFile until step 17e): a
+// reader never sees half a file, and a failed save leaves the old one.
 void writePaletteFile(const TFilePath &path, TPalette *palette) {
   if (!TSystem::touchParentDir(path))
     throw TSystemException(path, "Could not create the palette folder.");
 
-  QTemporaryDir temporary(path.getQString() + ".XXXXXX");
-  if (!temporary.isValid())
-    throw TSystemException(path, temporary.errorString().toStdString());
-  // QTemporaryFile keeps its native handle open even after close(), which
-  // prevents the Windows native stream from reopening the snapshot for writing.
-  const QString snapshot = temporary.filePath("palette.tpl");
-  {
-    TOStream os{TFilePath(snapshot)};
-    if (!os)
-      throw TSystemException(path, "Could not write the palette snapshot.");
-    os << palette;
-    if (!os.checkStatus())
-      throw TSystemException(path, "Could not finish the palette snapshot.");
+  static const char chars[] =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  std::random_device device;
+  std::mt19937 random(device());
+  std::uniform_int_distribution<int> pick(0, 61);
+  TFilePath snapshot;
+  for (int attempt = 0; attempt < 100 && snapshot.isEmpty(); ++attempt) {
+    std::wstring name = L"." + path.getWideName() + L"-";
+    for (int k = 0; k < 6; ++k) name += wchar_t(chars[pick(random)]);
+    TFilePath candidate = path.getParentDir() + (name + L".tpl");
+    if (!TFileStatus(candidate).doesExist()) snapshot = candidate;
   }
+  if (snapshot.isEmpty())
+    throw TSystemException(path, "Could not name the palette snapshot.");
 
-  QFile input(snapshot);
-  if (!input.open(QIODevice::ReadOnly))
-    throw TSystemException(path, input.errorString().toStdString());
-  const QByteArray data = input.readAll();
-  if (input.error() != QFileDevice::NoError)
-    throw TSystemException(path, input.errorString().toStdString());
-
-  QSaveFile output(path.getQString());
-  if (!output.open(QIODevice::WriteOnly) || output.write(data) != data.size() ||
-      !output.commit())
-    throw TSystemException(path, output.errorString().toStdString());
+  try {
+    {
+      TOStream os(snapshot);
+      if (!os)
+        throw TSystemException(path, "Could not write the palette snapshot.");
+      os << palette;
+      if (!os.checkStatus())
+        throw TSystemException(path, "Could not finish the palette snapshot.");
+    }
+    TSystem::replaceFile(path, snapshot);
+  } catch (...) {
+    try {
+      if (TFileStatus(snapshot).doesExist()) TSystem::deleteFile(snapshot);
+    } catch (...) {
+    }
+    throw;
+  }
 }
 
 }  // namespace
@@ -118,7 +126,8 @@ TPalette *FullColorPalette::getPalette(ToonzScene *scene) {
       m_palette->release();
       m_palette = loaded.getPointer();
     } catch (...) {
-      qWarning() << "Could not load raster palette:" << fullPath.getQString();
+      std::fprintf(stderr, "Could not load raster palette: \"%s\"\n",
+                   ::to_string(fullPath.getWideString()).c_str());
     }
   }
   m_palette->setPaletteName(L"Raster Drawing Palette");

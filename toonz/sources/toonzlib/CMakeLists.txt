@@ -15,30 +15,46 @@ if(NOT WITH_QT)
         autopos.cpp
         captureparameters.cpp
         childstack.cpp
+        cleanupcolorstyles.cpp
         cleanupparameters.cpp
         columnfan.cpp
+        convert2tlv.cpp
+        customvectorbrushexporter.cpp
+        doubleparamcmd.cpp
+        dpiscale.cpp
         filepathproperties.cpp
         fill.cpp
         fillutil.cpp
+        fullcolorpalette.cpp
+        fxcommand.cpp
+        fxdag.cpp
         hook.cpp
         ikengine.cpp
         ikjacobian.cpp
         iknode.cpp
         ikskeleton.cpp
         imagelocation.cpp
+        imagemanager.cpp
         levelproperties.cpp
+        levelset.cpp
+        levelupdater.cpp
         logger.cpp
         multimediarenderer.cpp
         Naa2TlvConverter.cpp
         namebuilder.cpp
         navigationtags.cpp
         observer.cpp
+        onionskinmask.cpp
+        palettecmd.cpp
         palettecontrollercore.cpp
         preferences.cpp
         rasterbrush.cpp
         rasterstrokegenerator.cpp
         skeleton.cpp
         skeletonlut.cpp
+        stageobjectutil.cpp
+        studiopalette.cpp
+        studiopalettecmd.cpp
         targetcolors.cpp
         tbinarizer.cpp
         tcamera.cpp
@@ -51,29 +67,43 @@ if(NOT WITH_QT)
         tcleanupper.cpp
         tcolumnfxset.cpp
         tcolumnhandlecore.cpp
+        tdistort.cpp
         texturemanager.cpp
         tfxhandlecore.cpp
+        tlog.cpp
         tnewoutlinevectorize.cpp
         tobjecthandlecore.cpp
         tonionskinmaskhandlecore.cpp
+        toonzfolders.cpp
         toutlinevectorizer.cpp
+        tpalettehandlecore.cpp
         tpinnedrangeset.cpp
+        tproject.cpp
         trastercentroid.cpp
         tscenehandlecore.cpp
         tstageobject.cpp
+        tstageobjectcmd.cpp
         tstageobjectspline.cpp
         ttilesaver.cpp
         ttileset.cpp
         tvectorimageutils.cpp
+        txshcell.cpp
         txshchildlevel.cpp
+        txsheetexpr.cpp
         txsheethandlecore.cpp
         txshlevel.cpp
+        txshlevelcolumn.cpp
+        txshlevelhandlecore.cpp
+        txshmeshcolumn.cpp
         txshnoteset.cpp
         txshpalettecolumn.cpp
         txshpalettelevel.cpp
+        txshsoundtextcolumn.cpp
+        txshsoundtextlevel.cpp
         txshzeraryfxcolumn.cpp
         txshzeraryfxlevel.cpp
         vectorizerparameters.cpp
+        xshhandlemanager.cpp
         sandor_fxs/blend.cpp
         sandor_fxs/BlurMatrix.cpp
         sandor_fxs/CallCircle.cpp
@@ -317,6 +347,7 @@ set(SOURCES
     preferences_qt.cpp
     stage2_qt.cpp
     tstageobject_qt.cpp
+    txshsoundtextlevel_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp

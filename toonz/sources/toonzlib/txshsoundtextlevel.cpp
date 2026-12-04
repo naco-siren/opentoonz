@@ -1,6 +1,7 @@
 
 
 #include "toonz/txshsoundtextlevel.h"
+#include "tconvert.h"
 #include "toonz/txshleveltypes.h"
 #include "tstream.h"
 
@@ -28,17 +29,18 @@ TXshSoundTextLevel *TXshSoundTextLevel::clone() const {
 
 //-----------------------------------------------------------------------------
 
-void TXshSoundTextLevel::setFrameText(int frameIndex, QString text) {
-  while (frameIndex >= m_framesText.size()) {
-    m_framesText.append(QString(" "));
+void TXshSoundTextLevel::setFrameTextW(int frameIndex,
+                                       const std::wstring &text) {
+  while (frameIndex >= (int)m_framesText.size()) {
+    m_framesText.push_back(L" ");
   }
-  m_framesText.replace(frameIndex, text);
+  m_framesText[frameIndex] = text;
 }
 
 //-----------------------------------------------------------------------------
 
-QString TXshSoundTextLevel::getFrameText(int frameIndex) const {
-  if (frameIndex >= m_framesText.size()) return QString();
+std::wstring TXshSoundTextLevel::getFrameTextW(int frameIndex) const {
+  if (frameIndex >= (int)m_framesText.size()) return std::wstring();
   return m_framesText[frameIndex];
 }
 
@@ -58,7 +60,7 @@ void TXshSoundTextLevel::loadData(TIStream &is) {
     } else if (tagName == "frame") {
       std::wstring text;
       is >> text;
-      m_framesText.push_back(QString::fromStdWString(text));
+      m_framesText.push_back(roundTripAsQString(text));  // as a QString kept it
       is.matchEndTag();
     } else
       throw TException("unexpected tag " + tagName);
@@ -73,7 +75,7 @@ void TXshSoundTextLevel::saveData(TOStream &os) {
   int i;
   for (i = 0; i < m_framesText.size(); i++) {
     os.openChild("frame");
-    os << m_framesText[i];
+    os << toUtf8AsQString(m_framesText[i]);  // as QString was written
     os.closeChild();
   }
   os.child("type") << L"textSound";

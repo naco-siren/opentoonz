@@ -118,6 +118,12 @@ public:
     m_settings.remove(qKey(key));
   }
 
+  std::vector<std::string> allKeys() const override {
+    std::vector<std::string> keys;
+    for (const QString &k : m_settings.allKeys()) keys.push_back(k.toStdString());
+    return keys;
+  }
+
   bool containsGroup(const std::string &group) const override {
     const QString path    = qKey(group);
     const int slash       = path.lastIndexOf('/');

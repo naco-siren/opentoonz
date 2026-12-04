@@ -1,6 +1,7 @@
 
 
 #include "toonz/txshsoundtextcolumn.h"
+#include "tconvert.h"
 #include "toonz/txshsoundtextlevel.h"
 #include "toonz/txshleveltypes.h"
 #include "tstream.h"
@@ -17,9 +18,9 @@ TXshColumn::ColumnType TXshSoundTextColumn::getColumnType() const {
 
 //-----------------------------------------------------------------------------
 
-void TXshSoundTextColumn::createSoundTextLevel(int row,
-                                               QList<QString> textList) {
-  if (textList.isEmpty()) return;
+void TXshSoundTextColumn::createSoundTextLevel(
+    int row, const std::vector<std::wstring> &textList) {
+  if (textList.empty()) return;
 
   // Level managed by smart pointer; refcount handled via TXshCell
   TSmartPointerT<TXshSoundTextLevel> level = new TXshSoundTextLevel();
@@ -27,19 +28,19 @@ void TXshSoundTextColumn::createSoundTextLevel(int row,
 
   TXshCell cell;
 
-  for (int i = 0; i < textList.size(); i++, row++) {
-    QString str = textList.at(i);
+  for (int i = 0; i < (int)textList.size(); i++, row++) {
+    std::wstring str = textList.at(i);
 
     // "<none>": reuse previous cell, except for first entry
-    if (str == "<none>") {
+    if (str == L"<none>") {
       if (i > 0) {
         setCell(row, cell);
         continue;
       }
-      str = "";
+      str = L"";
     }
 
-    level->setFrameText(i, str);
+    level->setFrameTextW(i, str);
 
     TFrameId fid(i + 1);
     cell = TXshCell(level.getPointer(), fid);
@@ -84,13 +85,19 @@ void TXshSoundTextColumn::loadData(TIStream &is) {
           TXshLevel *xshLevel = dynamic_cast<TXshLevel *>(p);
           TXshCell cell(xshLevel, TFrameId(fidNumber));
 
-          QString qs       = QString::fromStdString(rowRangeStr);
-          QStringList rows = qs.split('-');
+          // QString::split('-') and toInt() (0 for what is no number)
+          std::vector<std::string> rows(1);
+          for (char c : rowRangeStr)
+            if (c == '-')
+              rows.emplace_back();
+            else
+              rows.back() += c;
 
           if (rows.size() == 1) {
-            setCell(rows[0].toInt(), cell);
+            setCell(toIntAsQString(rows[0]), cell);
           } else if (rows.size() == 2) {
-            for (int r = rows[0].toInt(); r <= rows[1].toInt(); r++)
+            for (int r = toIntAsQString(rows[0]); r <= toIntAsQString(rows[1]);
+                 r++)
               setCell(r, cell);
           }
         } else {
@@ -129,8 +136,9 @@ void TXshSoundTextColumn::saveData(TOStream &os) {
             os.child("cell")
                 << toR << fid.getNumber() << prevCell.m_level.getPointer();
           } else {
-            QString rangeStr = QString("%1-%2").arg(fromR).arg(toR);
-            os.child("cell") << rangeStr.toStdString() << fid.getNumber()
+            std::string rangeStr =
+                std::to_string(fromR) + "-" + std::to_string(toR);
+            os.child("cell") << rangeStr << fid.getNumber()
                              << prevCell.m_level.getPointer();
           }
         }
@@ -147,8 +155,9 @@ void TXshSoundTextColumn::saveData(TOStream &os) {
           os.child("cell") << toR << fid.getNumber()
                            << cell.m_level.getPointer();
         } else {
-          QString rangeStr = QString("%1-%2").arg(fromR).arg(toR);
-          os.child("cell") << rangeStr.toStdString() << fid.getNumber()
+          std::string rangeStr =
+              std::to_string(fromR) + "-" + std::to_string(toR);
+          os.child("cell") << rangeStr << fid.getNumber()
                            << cell.m_level.getPointer();
         }
       }
