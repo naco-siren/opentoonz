@@ -1,5 +1,4 @@
 set(MOC_HEADERS
-    ../include/tundo.h
     ../include/tthread_qt.h
     ../common/tcore/tthreadp.h
     ../include/tfunctorinvoker.h
@@ -27,6 +26,8 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tcommon.h
     ../include/tconvert.h
     ../include/ttranslatabletext.h
+    ../include/tundo.h
+    ../include/tlistenerlist.h
     ../include/tmessage.h
     ../include/tdata.h
     ../include/tdebugmessage.h
@@ -145,6 +146,7 @@ set(SOURCES
     ../common/tcore/tthread.cpp
     ../common/tcore/tthread_qt.cpp
     ../common/tcore/tundo.cpp
+    ../common/tcore/tundo_qt.cpp
     ../common/tcore/tfunctorinvoker.cpp
     ../common/tcolor/tcolorfunctions.cpp
     ../common/tcolor/tcolorvalue.cpp
@@ -333,6 +335,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tapptools/tenv.cpp
     ../common/tsystem/tfilepath_io.cpp
     ../common/tcore/ttranslatabletext.cpp
+    ../common/tcore/tundo.cpp
     ../common/tvrender/tglentries.cpp
     ../common/tcache/timagecache.cpp
     ../common/tcontenthistory.cpp

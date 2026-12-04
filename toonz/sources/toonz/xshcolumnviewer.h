@@ -194,13 +194,13 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     TStageObjectId objId = TStageObjectId::CameraId(m_newCameraIndex);
     TStageObject *obj    = m_xsheetHandle->getXsheet()->getStageObject(objId);
     std::string objName  = obj->getName();
     QString str          = QObject::tr("Camera Column Switch :  ") +
                   QString::fromStdString(objName);
-    return str;
+    return (str).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }

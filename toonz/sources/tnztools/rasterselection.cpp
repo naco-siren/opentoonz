@@ -571,7 +571,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Paste"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
 };
 
 //=============================================================================
@@ -748,7 +748,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Paste"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
 };
 
 int UndoPasteFloatingSelection::m_id = 0;

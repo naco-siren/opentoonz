@@ -54,6 +54,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMutexLocker>
+#include "toonz/txshcell.h"
 
 //=============================================================================
 namespace {
@@ -448,11 +449,11 @@ public:
 
   ~OrderStrokesUndo() {}
 
-  QString getHistoryString() {
-    return QObject::tr(
+  std::wstring getHistoryString() {
+    return (QObject::tr(
                "Sort Vector Strokes With Palette Order Level : %1 Frame : %2")
         .arg(QString::fromStdWString(m_level->getName()))
-        .arg(m_frameId.getNumber());
+        .arg(m_frameId.getNumber())).toStdWString();
   }
 
   void undo() const override {
@@ -1284,8 +1285,8 @@ public:
     return size + (m_beforeRegions.size() + m_afterRegions.size()) *
                       sizeof(TFilledRegionInf);
   }
-  QString getHistoryString() override {
-    return QObject::tr("Align and Distribute Vector Strokes");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Align and Distribute Vector Strokes")).toStdWString();
   }
 };
 }  // namespace

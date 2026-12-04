@@ -3,9 +3,9 @@
 #include "toonz/palettecmd.h"
 
 // TnzLib includes
-#include "toonz/tpalettehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/studiopalette.h"
 #include "toonz/txsheet.h"
 #include "toonz/txshcolumn.h"
@@ -163,7 +163,7 @@ bool areStylesUsed(const std::set<TXshSimpleLevel *> levels,
 namespace {
 
 class ArrangeStylesUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_dstPageIndex;
   int m_dstIndexInPage;
@@ -171,7 +171,7 @@ class ArrangeStylesUndo final : public TUndo {
   std::set<int> m_srcIndicesInPage;
 
 public:
-  ArrangeStylesUndo(TPaletteHandle *paletteHandle, int dstPageIndex,
+  ArrangeStylesUndo(TPaletteHandleCore *paletteHandle, int dstPageIndex,
                     int dstIndexInPage, int srcPageIndex,
                     const std::set<int> &srcIndicesInPage)
       : m_paletteHandle(paletteHandle)
@@ -246,9 +246,9 @@ public:
     return sizeof *this + m_srcIndicesInPage.size() * sizeof(int);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Arrange Styles  in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Arrange Styles  in Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -257,7 +257,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-void PaletteCmd::arrangeStyles(TPaletteHandle *paletteHandle, int dstPageIndex,
+void PaletteCmd::arrangeStyles(TPaletteHandleCore *paletteHandle, int dstPageIndex,
                                int dstIndexInPage, int srcPageIndex,
                                const std::set<int> &srcIndicesInPage) {
   if (dstPageIndex == srcPageIndex &&
@@ -277,14 +277,14 @@ namespace {
 //-----------------------------------------------------------------------------
 
 class CreateStyleUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_pageIndex;
   int m_styleId;
   TColorStyle *m_style;
 
 public:
-  CreateStyleUndo(TPaletteHandle *paletteHandle, int pageIndex, int styleId)
+  CreateStyleUndo(TPaletteHandleCore *paletteHandle, int pageIndex, int styleId)
       : m_paletteHandle(paletteHandle)
       , m_pageIndex(pageIndex)
       , m_styleId(styleId) {
@@ -294,6 +294,7 @@ public:
     assert(0 <= pageIndex && pageIndex < m_palette->getPageCount());
     assert(0 <= styleId && styleId < m_palette->getStyleCount());
   }
+  ~CreateStyleUndo() { delete m_style; }  // the clone is this undo's
   void undo() const override {
     TPalette::Page *page = m_palette->getPage(m_pageIndex);
     assert(page);
@@ -317,10 +318,10 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Create Style#%1  in Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Style#%1  in Palette %2")
         .arg(QString::number(m_styleId))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -329,7 +330,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-void PaletteCmd::createStyle(TPaletteHandle *paletteHandle,
+void PaletteCmd::createStyle(TPaletteHandleCore *paletteHandle,
                              TPalette::Page *page) {
   int index         = paletteHandle->getStyleIndex();
   TPalette *palette = paletteHandle->getPalette();
@@ -399,12 +400,12 @@ class AddStylesUndo final : public TUndo {
   int m_pageIndex;
   int m_indexInPage;
   std::vector<std::pair<TColorStyle *, int>> m_styles;
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
 
 public:
   // creare DOPO l'inserimento
   AddStylesUndo(const TPaletteP &palette, int pageIndex, int indexInPage,
-                int count, TPaletteHandle *paletteHandle)
+                int count, TPaletteHandleCore *paletteHandle)
       : m_palette(palette)
       , m_pageIndex(pageIndex)
       , m_indexInPage(indexInPage)
@@ -448,9 +449,9 @@ public:
     return sizeof *this + m_styles.size() * sizeof(TColorStyle);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Add Style  to Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Add Style  to Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -459,7 +460,7 @@ public:
 
 //-----------------------------------------------------------------------------
 /*- ドラッグ＆ドロップ時に呼ばれる -*/
-void PaletteCmd::addStyles(TPaletteHandle *paletteHandle, int pageIndex,
+void PaletteCmd::addStyles(TPaletteHandleCore *paletteHandle, int pageIndex,
                            int indexInPage,
                            const std::vector<TColorStyle *> &styles) {
   TPalette *palette = paletteHandle->getPalette();
@@ -619,7 +620,7 @@ void PaletteCmd::eraseStyles(const std::set<TXshSimpleLevel *> &levels,
 namespace {
 
 class AddPageUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_pageIndex;
   std::wstring m_pageName;
@@ -627,7 +628,7 @@ class AddPageUndo final : public TUndo {
 
 public:
   // creare DOPO l'inserimento
-  AddPageUndo(TPaletteHandle *paletteHandle, int pageIndex,
+  AddPageUndo(TPaletteHandleCore *paletteHandle, int pageIndex,
               std::wstring pageName)
       : m_paletteHandle(paletteHandle)
       , m_pageIndex(pageIndex)
@@ -668,10 +669,10 @@ public:
     return sizeof *this + m_styles.size() * sizeof(TColorStyle);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Add Page %1 to Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Add Page %1 to Palette %2")
         .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -680,7 +681,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-void PaletteCmd::addPage(TPaletteHandle *paletteHandle, std::wstring name,
+void PaletteCmd::addPage(TPaletteHandleCore *paletteHandle, std::wstring name,
                          bool withUndo) {
   TPalette *palette = paletteHandle->getPalette();
   if (name == L"")
@@ -702,14 +703,14 @@ void PaletteCmd::addPage(TPaletteHandle *paletteHandle, std::wstring name,
 namespace {
 
 class DestroyPageUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_pageIndex;
   std::wstring m_pageName;
   std::vector<int> m_styles;
 
 public:
-  DestroyPageUndo(TPaletteHandle *paletteHandle, int pageIndex)
+  DestroyPageUndo(TPaletteHandleCore *paletteHandle, int pageIndex)
       : m_paletteHandle(paletteHandle), m_pageIndex(pageIndex) {
     m_palette = m_paletteHandle->getPalette();
     assert(m_palette);
@@ -733,10 +734,10 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Delete Page %1 from Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Page %1 from Palette %2")
         .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -745,7 +746,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-void PaletteCmd::destroyPage(TPaletteHandle *paletteHandle, int pageIndex) {
+void PaletteCmd::destroyPage(TPaletteHandleCore *paletteHandle, int pageIndex) {
   TPalette *palette = paletteHandle->getPalette();
   assert(0 <= pageIndex && pageIndex < palette->getPageCount());
 
@@ -771,10 +772,10 @@ class SetReferenceImageUndo final : public TUndo {
   TPaletteP m_palette;
   TPaletteP m_oldPalette, m_newPalette;
 
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
 
 public:
-  SetReferenceImageUndo(TPaletteP palette, TPaletteHandle *paletteHandle)
+  SetReferenceImageUndo(TPaletteP palette, TPaletteHandleCore *paletteHandle)
       : m_palette(palette)
       , m_oldPalette(palette->clone())
       , m_paletteHandle(paletteHandle) {}
@@ -788,11 +789,11 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette) * 2; }
-  QString getHistoryString() override {
-    return QObject::tr("Load Color Model %1  to Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Load Color Model %1  to Palette %2")
         .arg(QString::fromStdString(
             m_newPalette->getRefImgPath().getLevelName()))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -801,7 +802,7 @@ public:
 // loadRefImage
 //-------------------------------------------------------------------
 
-int loadRefImage(TPaletteHandle *paletteHandle,
+int loadRefImage(TPaletteHandleCore *paletteHandle,
                  const PaletteCmd::ColorModelLoadingConfiguration &config,
                  TPaletteP levelPalette, const TFilePath &_fp,
                  ToonzScene *scene, const std::vector<int> &frames) {
@@ -985,7 +986,7 @@ int loadRefImage(TPaletteHandle *paletteHandle,
 // return values -- 2: failed_to_get_palette, 1: failed_to_get_image, 0: OK
 //-------------------------------------------------------------------
 
-int PaletteCmd::loadReferenceImage(TPaletteHandle *paletteHandle,
+int PaletteCmd::loadReferenceImage(TPaletteHandleCore *paletteHandle,
                                    const ColorModelLoadingConfiguration &config,
                                    const TFilePath &_fp, ToonzScene *scene,
                                    const std::vector<int> &frames) {
@@ -1010,7 +1011,7 @@ int PaletteCmd::loadReferenceImage(TPaletteHandle *paletteHandle,
 // removeReferenceImage
 //-------------------------------------------------------------------
 
-void PaletteCmd::removeReferenceImage(TPaletteHandle *paletteHandle) {
+void PaletteCmd::removeReferenceImage(TPaletteHandleCore *paletteHandle) {
   TPaletteP levelPalette = paletteHandle->getPalette();
   if (!levelPalette) return;
   TUndo *undo = new SetReferenceImageUndo(levelPalette, paletteHandle);
@@ -1034,13 +1035,13 @@ void PaletteCmd::removeReferenceImage(TPaletteHandle *paletteHandle) {
 namespace {
 
 class MovePageUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_srcIndex;
   int m_dstIndex;
 
 public:
-  MovePageUndo(TPaletteHandle *paletteHandle, int srcIndex, int dstIndex)
+  MovePageUndo(TPaletteHandleCore *paletteHandle, int srcIndex, int dstIndex)
       : m_paletteHandle(paletteHandle)
       , m_srcIndex(srcIndex)
       , m_dstIndex(dstIndex) {
@@ -1055,13 +1056,13 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override { return QObject::tr("Move Page"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Page")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 
 }  // namespace
 
-void PaletteCmd::movePalettePage(TPaletteHandle *paletteHandle, int srcIndex,
+void PaletteCmd::movePalettePage(TPaletteHandleCore *paletteHandle, int srcIndex,
                                  int dstIndex) {
   TPaletteP palette = paletteHandle->getPalette();
   palette->movePage(palette->getPage(srcIndex), dstIndex);
@@ -1077,14 +1078,14 @@ void PaletteCmd::movePalettePage(TPaletteHandle *paletteHandle, int srcIndex,
 namespace {
 
 class RenamePageUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_palette;
   int m_pageIndex;
   std::wstring m_newName;
   std::wstring m_oldName;
 
 public:
-  RenamePageUndo(TPaletteHandle *paletteHandle, int pageIndex,
+  RenamePageUndo(TPaletteHandleCore *paletteHandle, int pageIndex,
                  const std::wstring &newName)
       : m_paletteHandle(paletteHandle)
       , m_pageIndex(pageIndex)
@@ -1105,17 +1106,17 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Rename Page  %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Page  %1 > %2")
         .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName));
+        .arg(QString::fromStdWString(m_newName))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 
 }  // namespace
 
-void PaletteCmd::renamePalettePage(TPaletteHandle *paletteHandle, int pageIndex,
+void PaletteCmd::renamePalettePage(TPaletteHandleCore *paletteHandle, int pageIndex,
                                    const std::wstring &newName) {
   if (!paletteHandle) return;
   TPalette *palette = paletteHandle->getPalette();
@@ -1138,7 +1139,7 @@ void PaletteCmd::renamePalettePage(TPaletteHandle *paletteHandle, int pageIndex,
 namespace {
 
 class RenamePaletteStyleUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;  // Usato nell'undo e nel redo per lanciare
+  TPaletteHandleCore *m_paletteHandle;  // Usato nell'undo e nel redo per lanciare
                                     // la notifica di cambiamento
   int m_styleId;
   TPaletteP m_palette;
@@ -1146,7 +1147,7 @@ class RenamePaletteStyleUndo final : public TUndo {
   std::wstring m_oldName;
 
 public:
-  RenamePaletteStyleUndo(TPaletteHandle *paletteHandle,
+  RenamePaletteStyleUndo(TPaletteHandleCore *paletteHandle,
                          const std::wstring &newName)
       : m_paletteHandle(paletteHandle), m_newName(newName) {
     m_palette = paletteHandle->getPalette();
@@ -1169,19 +1170,19 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Rename Style#%1 in Palette%2  : %3 > %4")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Style#%1 in Palette%2  : %3 > %4")
         .arg(QString::number(m_styleId))
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
         .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName));
+        .arg(QString::fromStdWString(m_newName))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 
 }  // namespace
 
-void PaletteCmd::renamePaletteStyle(TPaletteHandle *paletteHandle,
+void PaletteCmd::renamePaletteStyle(TPaletteHandleCore *paletteHandle,
                                     const std::wstring &newName) {
   if (!paletteHandle) return;
   TPalette *palette = paletteHandle->getPalette();
@@ -1205,14 +1206,14 @@ void PaletteCmd::renamePaletteStyle(TPaletteHandle *paletteHandle,
 namespace {
 
 class setStylePickedPositionUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;  // Used in undo and redo to notify change
+  TPaletteHandleCore *m_paletteHandle;  // Used in undo and redo to notify change
   int m_styleId;
   TPaletteP m_palette;
   TColorStyle::PickedPosition m_newPos;
   TColorStyle::PickedPosition m_oldPos;
 
 public:
-  setStylePickedPositionUndo(TPaletteHandle *paletteHandle, int styleId,
+  setStylePickedPositionUndo(TPaletteHandleCore *paletteHandle, int styleId,
                              const TColorStyle::PickedPosition &newPos)
       : m_paletteHandle(paletteHandle), m_styleId(styleId), m_newPos(newPos) {
     m_palette = paletteHandle->getPalette();
@@ -1234,22 +1235,22 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Set Picked Position of Style#%1 in Palette%2 : %3,%4")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Picked Position of Style#%1 in Palette%2 : %3,%4")
         .arg(QString::number(m_styleId))
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
         .arg(QString::number(m_newPos.pos.x))
-        .arg(QString::number(m_newPos.pos.y));
+        .arg(QString::number(m_newPos.pos.y))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 class setCurrentStyleUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;  // Used in undo and redo to notify change
+  TPaletteHandleCore *m_paletteHandle;  // Used in undo and redo to notify change
   TPalette *m_palette;
   int m_styleId, m_oldStyleId;
 
 public:
-  setCurrentStyleUndo(TPaletteHandle *paletteHandle, int styleId,
+  setCurrentStyleUndo(TPaletteHandleCore *paletteHandle, int styleId,
                       int oldStyleId)
       : m_paletteHandle(paletteHandle)
       , m_palette(paletteHandle->getPalette())
@@ -1265,16 +1266,16 @@ public:
   }
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Current Style from #%1 to %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Current Style from #%1 to %2")
         .arg(QString::number(m_oldStyleId))
-        .arg(QString::number(m_styleId));
+        .arg(QString::number(m_styleId))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 }  // namespace
 
-void PaletteCmd::organizePaletteStyle(TPaletteHandle *paletteHandle,
+void PaletteCmd::organizePaletteStyle(TPaletteHandleCore *paletteHandle,
                                       int styleId,
                                       const TColorStyle::PickedPosition &point,
                                       int oldStyleId) {
@@ -1319,13 +1320,13 @@ void PaletteCmd::organizePaletteStyle(TPaletteHandle *paletteHandle,
 namespace {
 
 class pickColorByUsingPickedPositionUndo final : public TUndo {
-  TPaletteHandle *m_paletteHandle;  // Used in undo and redo to notify change
+  TPaletteHandleCore *m_paletteHandle;  // Used in undo and redo to notify change
   TPaletteP m_palette;
   QHash<int, QPair<TPixel32, TPixel32>> m_styleList;
 
 public:
   pickColorByUsingPickedPositionUndo(
-      TPaletteHandle *paletteHandle,
+      TPaletteHandleCore *paletteHandle,
       QHash<int, QPair<TPixel32, TPixel32>> styleList)
       : m_paletteHandle(paletteHandle), m_styleList(styleList) {
     m_palette = paletteHandle->getPalette();
@@ -1354,9 +1355,9 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Update Colors by Using Picked Positions in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Update Colors by Using Picked Positions in Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1379,7 +1380,7 @@ TPixel32 pickColor(TRasterImageP ri, const TPoint &rasterPoint) {
 }
 }  // namespace
 
-void PaletteCmd::pickColorByUsingPickedPosition(TPaletteHandle *paletteHandle,
+void PaletteCmd::pickColorByUsingPickedPosition(TPaletteHandleCore *paletteHandle,
                                                 TImageP img, int frame) {
   TRasterImageP ri = img;
   if (!ri) return;

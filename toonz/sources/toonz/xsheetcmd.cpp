@@ -144,9 +144,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Insert Frame  at Frame %1")
-        .arg(QString::number(m_frame + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Insert Frame  at Frame %1")
+        .arg(QString::number(m_frame + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 
@@ -317,9 +317,9 @@ public:
     return 10 << 10;
   }  // Gave up exact calculation. Say ~ 10 kB?
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Frame  at Frame %1")
-        .arg(QString::number(m_frame + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Frame  at Frame %1")
+        .arg(QString::number(m_frame + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -493,9 +493,9 @@ public:
     TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Insert Multiple Keys  at Frame %1")
-        .arg(QString::number(m_frame + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Insert Multiple Keys  at Frame %1")
+        .arg(QString::number(m_frame + 1))).toStdWString();
   }
 };
 
@@ -587,9 +587,9 @@ public:
            m_keyframes.size() * sizeof(TStageObject::Keyframe);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Multiple Keys  at Frame %1")
-        .arg(QString::number(m_frame + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Multiple Keys  at Frame %1")
+        .arg(QString::number(m_frame + 1))).toStdWString();
   }
 };
 
@@ -718,9 +718,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Change current drawing %1")
-        .arg(QString::number(m_direction));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Change current drawing %1")
+        .arg(QString::number(m_direction))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -834,9 +834,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Change current drawing %1")
-        .arg(QString::number(m_direction));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Change current drawing %1")
+        .arg(QString::number(m_direction))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1042,7 +1042,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("New Note Level"); }
+  std::wstring getHistoryString() override { return (QObject::tr("New Note Level")).toStdWString(); }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -1565,9 +1565,9 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Keyframe : %1")
-        .arg(QString::fromStdString(m_objId.toString()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Keyframe : %1")
+        .arg(QString::fromStdString(m_objId.toString()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

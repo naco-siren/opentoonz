@@ -64,7 +64,7 @@ protected:
 // Forward declarations
 class TTool;
 class ToolHandle;
-class TApplication;
+class TApplicationQt;
 class TStringProperty;
 class TEnumProperty;
 class TXsheetHandle;

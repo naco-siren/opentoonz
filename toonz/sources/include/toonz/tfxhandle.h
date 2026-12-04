@@ -1,16 +1,16 @@
 #pragma once
 
-#ifndef TFFXHANDLE_H
-#define TFFXHANDLE_H
+#ifndef TFXHANDLE_H
+#define TFXHANDLE_H
+
+#include "toonz/tfxhandlecore.h"
 
 #include <QObject>
 #include <QString>
 
-#include "tcommon.h"
-
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -18,34 +18,22 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class TFx;
+// The current fx for the interface (step 16c of doc/nexttoonz_core_noqt.md,
+// decision Q16-A (b)): TFxHandleCore (toonz/tfxhandlecore.h, toonzlib, no Qt) with
+// the Qt signals TFxHandle always had, emitted by a listener this object adds
+// to itself first, so at the same moments and in the same order as
+// before. Every handle the program makes is one of these (the core takes
+// and gives TFxHandleCore; qtHandle() turns one back, toonzqt/qthandle.h).
 
-//=============================================================================
-// TFxHandle
-//-----------------------------------------------------------------------------
-
-class DVAPI TFxHandle final : public QObject {
+class DVAPI TFxHandle final : public QObject, public TFxHandleCore {
   Q_OBJECT
 
-private:
-  TFx *m_fx;
-  // for reperoducing the last fx-creation command in the Schematic
+  // the interface's: the last "Insert/Add/Replace Fx" command
   QString m_previousActionString;
 
 public:
   TFxHandle();
   ~TFxHandle();
-
-  TFx *getFx() const { return m_fx; }
-
-  // do not switch fx settings when single-clicking the fx node in the schematic
-  void setFx(TFx *fx, bool doSwitchFxSettings = true);
-
-  void notifyFxChanged() { emit fxChanged(); }
-  void notifyFxPresetSaved() { emit fxPresetSaved(); }
-  void notifyFxPresetRemoved() { emit fxPresetRemoved(); }
-
-  void onFxNodeDoubleClicked() { emit fxSettingsShouldBeSwitched(); }
 
   void setPreviousActionString(QString str) { m_previousActionString = str; }
   QString getPreviousActionString() { return m_previousActionString; }
@@ -58,8 +46,7 @@ signals:
   void fxChanged();
   void fxPresetSaved();
   void fxPresetRemoved();
-
   void fxSettingsShouldBeSwitched();
 };
 
-#endif  // TFRAMEHANDLE_H
+#endif

@@ -174,8 +174,8 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Paste Key Frames");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Paste Key Frames")).toStdWString();
   }
 };
 
@@ -223,8 +223,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Delete Key Frames");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Key Frames")).toStdWString();
   }
 };
 
@@ -267,9 +267,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    if (m_r0 < m_r1) return QObject::tr("Shift Key Frames Down");
-    return QObject::tr("Shift Key Frames Up");
+  std::wstring getHistoryString() override {
+    if (m_r0 < m_r1) return (QObject::tr("Shift Key Frames Down")).toStdWString();
+    return (QObject::tr("Shift Key Frames Up")).toStdWString();
   }
 };
 

@@ -28,7 +28,7 @@ public:
   void undo() const override;
   void redo() const override;
   int getSize() const override;
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
   int getHistoryType() override;
 };
 

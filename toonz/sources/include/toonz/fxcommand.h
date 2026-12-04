@@ -30,8 +30,8 @@
 
 //    Forward declarations
 
-class TXsheetHandle;
-class TFxHandle;
+class TXsheetHandleCore;
+class TFxHandleCore;
 class TXsheet;
 class TFx;
 class TMacroFx;
@@ -66,53 +66,53 @@ DVAPI void insertFx(TFx *newFx, const QList<TFxP> &fxs,
 DVAPI void addFx(TFx *newFx, const QList<TFxP> &fxs, TApplication *app,
                  int colunIndex, int rowIndex, bool attachSource = true);
 DVAPI void replaceFx(TFx *newFx, const QList<TFxP> &fxs,
-                     TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                     TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 // Reset animatable values at one frame without replacing the FX.
 DVAPI void resetFxFrame(TFx *fx, TFx *defaults, int frame,
-                        TXsheetHandle *xshHandle, TFxHandle *fxHandle);
-DVAPI void duplicateFx(TFx *src, TXsheetHandle *xshHandle, TFxHandle *fxHandle);
-DVAPI void unlinkFx(TFx *fx, TFxHandle *fxHandle, TXsheetHandle *xshHandle);
+                        TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
+DVAPI void duplicateFx(TFx *src, TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
+DVAPI void unlinkFx(TFx *fx, TFxHandleCore *fxHandle, TXsheetHandleCore *xshHandle);
 DVAPI void makeMacroFx(const std::vector<TFxP> &fxs, TApplication *app);
 DVAPI void explodeMacroFx(TMacroFx *macroFx, TApplication *app);
-DVAPI void createOutputFx(TXsheetHandle *xshHandle, TFx *currentFx);
-DVAPI void makeOutputFxCurrent(TFx *fx, TXsheetHandle *xshHandle);
+DVAPI void createOutputFx(TXsheetHandleCore *xshHandle, TFx *currentFx);
+DVAPI void makeOutputFxCurrent(TFx *fx, TXsheetHandleCore *xshHandle);
 DVAPI void disconnectNodesFromXsheet(const std::list<TFxP> &fxs,
-                                     TXsheetHandle *xshHandle);
-DVAPI void disconnectFxs(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle,
+                                     TXsheetHandleCore *xshHandle);
+DVAPI void disconnectFxs(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle,
                          const QList<QPair<TFxP, TPointD>> &fxPos);
 DVAPI void connectFxs(const Link &link, const std::list<TFxP> &fxs,
-                      TXsheetHandle *xshHandle,
+                      TXsheetHandleCore *xshHandle,
                       const QList<QPair<TFxP, TPointD>> &fxPos);
 DVAPI void setParent(TFx *fx, TFx *parentFx, int parentFxPort,
-                     TXsheetHandle *xshHandle);
+                     TXsheetHandleCore *xshHandle);
 DVAPI void connectNodesToXsheet(const std::list<TFxP> &fxs,
-                                TXsheetHandle *xshHandle);
+                                TXsheetHandleCore *xshHandle);
 DVAPI void deleteSelection(const std::list<TFxP> &fxs,
                            const std::list<Link> &links,
                            const std::list<int> &columnIndexes,
-                           TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                           TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 DVAPI void pasteFxs(const std::list<TFxP> &fxs,
                     const std::map<TFx *, int> &zeraryFxColumnSize,
                     const std::list<TXshColumnP> &columns, const TPointD &pos,
-                    TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                    TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 DVAPI void insertPasteFxs(const Link &link, const std::list<TFxP> &fxs,
                           const std::map<TFx *, int> &zeraryFxColumnSize,
                           const std::list<TXshColumnP> &columns,
-                          TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                          TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 DVAPI void addPasteFxs(TFx *inFx, const std::list<TFxP> &fxs,
                        const std::map<TFx *, int> &zeraryFxColumnSize,
                        const std::list<TXshColumnP> &columns,
-                       TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                       TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 DVAPI void replacePasteFxs(TFx *inFx, const std::list<TFxP> &fxs,
                            const std::map<TFx *, int> &zeraryFxColumnSize,
                            const std::list<TXshColumnP> &columns,
-                           TXsheetHandle *xshHandle, TFxHandle *fxHandle);
+                           TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 DVAPI void renameFx(TFx *fx, const std::wstring &newName,
-                    TXsheetHandle *xshHandle);
-DVAPI void groupFxs(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle);
-DVAPI void ungroupFxs(int groupId, TXsheetHandle *xshHandle);
+                    TXsheetHandleCore *xshHandle);
+DVAPI void groupFxs(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle);
+DVAPI void ungroupFxs(int groupId, TXsheetHandleCore *xshHandle);
 DVAPI void renameGroup(const std::list<TFxP> &fxs, const std::wstring &name,
-                       bool fromEditor, TXsheetHandle *xshHandle);
+                       bool fromEditor, TXsheetHandleCore *xshHandle);
 
 }  // namespace TFxCommand
 

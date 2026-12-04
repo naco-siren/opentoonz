@@ -86,7 +86,7 @@ public:
   }
 
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override { return QObject::tr("Copy File"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Copy File")).toStdWString(); }
 
 private:
   Q_DISABLE_COPY_MOVE(CopyFilesUndo);
@@ -126,7 +126,7 @@ public:
   }
 
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Paste File: ");
     bool first  = true;
     for (const TFilePath &path : m_newFiles) {
@@ -134,7 +134,7 @@ public:
       first = false;
       str += QString::fromStdString(path.getLevelName());
     }
-    return str;
+    return (str).toStdWString();
   }
 
 private:
@@ -190,7 +190,7 @@ public:
   }
 
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Duplicate File: ");
     bool first  = true;
     for (size_t i = 0; i < m_srcFiles.size(); ++i) {
@@ -200,7 +200,7 @@ public:
                  .arg(QString::fromStdString(m_srcFiles[i].getLevelName()))
                  .arg(QString::fromStdString(m_dstFiles[i].getLevelName()));
     }
-    return str;
+    return (str).toStdWString();
   }
 
 private:

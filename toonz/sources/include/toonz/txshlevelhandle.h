@@ -1,11 +1,15 @@
 #pragma once
 
+#ifndef TXSHLEVELHANDLE_H
+#define TXSHLEVELHANDLE_H
+
+#include "toonz/txshlevelhandlecore.h"
+
 #include <QObject>
-#include "tcommon.h"
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -13,39 +17,27 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-// forward declaration
-class TXshLevel;
-class TXshSimpleLevel;
+// The current level for the interface (step 16c of doc/nexttoonz_core_noqt.md,
+// decision Q16-A (b)): TXshLevelHandleCore (toonz/txshlevelhandlecore.h, toonzlib, no Qt) with
+// the Qt signals TXshLevelHandle always had, emitted by a listener this object adds
+// to itself first, so at the same moments and in the same order as
+// before. Every handle the program makes is one of these (the core takes
+// and gives TXshLevelHandleCore; qtHandle() turns one back, toonzqt/qthandle.h).
 
-//=============================================================================
-// TXshLevelHandle
-//-----------------------------------------------------------------------------
-
-class DVAPI TXshLevelHandle final : public QObject {
+class DVAPI TXshLevelHandle final : public QObject, public TXshLevelHandleCore {
   Q_OBJECT
-
-  TXshLevel *m_level;
 
 public:
   TXshLevelHandle();
   ~TXshLevelHandle();
 
-  TXshLevel *getLevel() const;
-  TXshSimpleLevel *getSimpleLevel() const;  // helper function:
-                                            // getLevel()->getSimpleLevel(),
-                                            // controllando che getLevel() !=0
-
-  void setLevel(TXshLevel *level);
-
-  void notifyLevelChange() { emit xshLevelChanged(); }
-  void notifyLevelViewChange() { emit xshLevelViewChanged(); }
-  void notifyLevelTitleChange() { emit xshLevelTitleChanged(); }
-  void notifyCanvasSizeChange() { emit xshCanvasSizeChanged(); }
-
 signals:
+  // if the old level is deleted, oldLevel = 0
   void xshLevelSwitched(TXshLevel *oldLevel);
   void xshLevelChanged();
   void xshLevelViewChanged();
   void xshLevelTitleChanged();
   void xshCanvasSizeChanged();
 };
+
+#endif

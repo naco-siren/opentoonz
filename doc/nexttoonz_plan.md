@@ -514,6 +514,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | 扫描仪 twain、Canon SDK、stopmotion 的去留 | 暂不处理 | Phase 2 |
 | 本文档的英文版 | 未定 | 有外部贡献者时 |
 | 设置存储的跟进（Q4） | Phase 2 第 15 步按 Q4 (a) 做：注入的键值存储，桌面仍用 QSettings。要跟进：是否继续收缩为 `Preferences` 整个移到 toonzqt（第 15 步的 Q15-A (b) 是这一方向的一半：核心只留 toonzlib、engine 实际读的约 50 项，界面的 `Preferences` 搬进 toonzqt 包着它，要动 160 多个文件的包含和全部核心调用点）；iPad 壳的设置存在哪、用什么格式；`Preferences::getLayerNameEncoding()`（psd 图层名的编码，没有界面、从不读写，值固定 "SJIS"）的去留：第 14c 步起 image 库直接写死 "SJIS"，不再读它，只剩 toonzlib 的 `txshsimplelevel.cpp` 一处用（第 14 步的决定 Q14-C，这一步不删） | 第 15 步做完时，所有者 |
+| 核心里的界面文字（Q7、第 16b 步的 Q16-B） | 撤销的历史文字从第 16b 步起是 `std::wstring`（已翻译好的界面文字）。toonzlib 里 58 处重写照旧用 `tr()` 翻译；toonzlib 进无 Qt 构建（第 17、19 步）之前，要换成注入的界面翻译出口（或改成核心给出带参数的 `TTranslatableText`、界面翻译）。调色板 Handle 的 autopaint 撤销是其中之一，它是 `tpalettehandlecore.cpp` 暂不能进无 Qt 编译检查的原因 | toonzlib 进无 Qt 构建之前 |
 | 翻译文件的跟进（Q2、第 7 步、第 14b 步） | 仓库里的 .ts 不随去 Qt 的步骤更新（每步只证明 lupdate 前后一致）。下次真正跑 `translations/update.sh` 更新 .ts 时，会看到两处预期中的变化，不是意外：tnzcore.ts 里 jpg、bmp 写出属性的 5 条译文（上下文 `JpgWriterProperties`、`BmpWriterProperties`）会从 vanished 复活；运行时从来不用的 `Tiio::JpgWriterProperties`、`Tiio::BmpWriterProperties` 两个上下文会消失。原因：第 14b 步之前 lupdate 只扫 `common/`，看不到 `include/` 里的 `Q_DECLARE_TR_FUNCTIONS`（`doc/nexttoonz_core_noqt.md` 8.62 节） | 下次更新 .ts 时 |
 | 文字渲染的跟进（Q5） | Phase 2 第 18 步按 Q5 (a) 做：注入的文字与字体服务，桌面仍用 Qt。要跟进：iPad 的 CoreText 与桌面 Qt 的文字像素不一致，是否、何时改用 Skia 文字使各平台一致（改变桌面文字像素，要出对照图） | 第 18 步做完时，所有者 |
 | “CI 阻塞合并”的落实方式 | 给 `nexttoonz/*` 分支加保护并改走 PR；单人项目下也可以维持现状，靠推送前看 CI | 所有者决定 |

@@ -256,7 +256,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Move Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Keyframe")).toStdWString(); }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

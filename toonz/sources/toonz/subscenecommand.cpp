@@ -1058,7 +1058,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Close SubXsheet"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Close SubXsheet")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1689,7 +1689,7 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Collapse"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Collapse")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1780,7 +1780,7 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Collapse (Fx)"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Collapse (Fx)")).toStdWString(); }
 };
 
 //=============================================================================
@@ -2069,7 +2069,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Explode"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Explode")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -2250,7 +2250,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Explode"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Explode")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 

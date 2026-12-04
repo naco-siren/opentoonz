@@ -33,6 +33,7 @@
 //    Forward declarations
 
 class TParam;
+class TFx;
 class TDoubleParam;
 class TXsheetHandle;
 class TObjectHandle;

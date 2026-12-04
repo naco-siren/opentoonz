@@ -1,6 +1,6 @@
 
 
-#include "toonz/tframehandle.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/txsheet.h"
@@ -8,7 +8,10 @@
 #include "toonz/sceneproperties.h"
 #include "toutputproperties.h"
 
-#include "toonz/txsheethandle.h"
+#include <cassert>
+#include <chrono>
+
+#include "toonz/txshsoundcolumn.h"
 
 //=============================================================================
 
@@ -55,10 +58,10 @@ TFrameId getLastLevelFid() { return TFrameId(1); }
 // TFrameHandle
 //-----------------------------------------------------------------------------
 
-TFrameHandle::TFrameHandle()
+TFrameHandleCore::TFrameHandleCore()
     : m_frame(-1)
     , m_fid()
-    , m_timerId(0)
+    , m_clockRunning(false)
     , m_previewFrameRate(25)
     , m_frameType(SceneFrame)
     , m_looping(false)
@@ -72,15 +75,15 @@ TFrameHandle::TFrameHandle()
 
 //-----------------------------------------------------------------------------
 
-TFrameHandle::~TFrameHandle() {}
+TFrameHandleCore::~TFrameHandleCore() {}
 
 //-----------------------------------------------------------------------------
 
-int TFrameHandle::getFrame() const { return m_frame; }
+int TFrameHandleCore::getFrame() const { return m_frame; }
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::setCurrentFrame(int frame) {
+void TFrameHandleCore::setCurrentFrame(int frame) {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     // if(!getCurrentLevelFids(fids)) return;
@@ -96,35 +99,35 @@ void TFrameHandle::setCurrentFrame(int frame) {
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::setFrame(int frame) {
+void TFrameHandleCore::setFrame(int frame) {
   if (m_frame == frame && m_frameType == SceneFrame) return;
   m_frame = frame;
   if (m_frameType != SceneFrame) {
     m_frameType = SceneFrame;
-    emit frameTypeChanged();
+    if (!m_listeners.notify(Event::FrameTypeChanged)) return;
   }
-  emit frameSwitched();
+  m_listeners.notify(Event::FrameSwitched);
 }
 
 //-----------------------------------------------------------------------------
 
-TFrameId TFrameHandle::getFid() const { return m_fid; }
+TFrameId TFrameHandleCore::getFid() const { return m_fid; }
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::setFid(const TFrameId &fid) {
+void TFrameHandleCore::setFid(const TFrameId &fid) {
   if (m_fid == fid && m_frameType == LevelFrame) return;
   m_fid = fid;
   if (m_frameType != LevelFrame) {
     m_frameType = LevelFrame;
-    emit frameTypeChanged();
+    if (!m_listeners.notify(Event::FrameTypeChanged)) return;
   }
-  emit frameSwitched();
+  m_listeners.notify(Event::FrameSwitched);
 }
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::nextFrame(TFrameId id) {
+void TFrameHandleCore::nextFrame(TFrameId id) {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     // if(!getCurrentLevelFids(fids)) return;
@@ -151,7 +154,7 @@ void TFrameHandle::nextFrame(TFrameId id) {
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::prevFrame() {
+void TFrameHandleCore::prevFrame() {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() <= 0) return;
@@ -172,7 +175,7 @@ void TFrameHandle::prevFrame() {
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::firstFrame() {
+void TFrameHandleCore::firstFrame() {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() <= 0) return;
@@ -186,7 +189,7 @@ getCurrentScenePlayRange(r0,r1,step);*/
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::lastFrame() {
+void TFrameHandleCore::lastFrame() {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() <= 0) return;
@@ -200,53 +203,39 @@ getCurrentScenePlayRange(r0,r1,step);*/
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::setPlaying(bool isPlaying) {
+void TFrameHandleCore::setPlaying(bool isPlaying) {
   if (m_isPlaying == isPlaying) return;
   m_isPlaying = isPlaying;
-  emit isPlayingStatusChanged();
-}
-
-//-----------------------------------------------------------------------------
-#ifdef LEVO
-
-void TFrameHandle::startPlaying(bool looping) {
-  if (m_previewFrameRate == 0) return;
-  if (isScrubbing()) stopScrubbing();
-  setTimer(m_previewFrameRate);
-  m_looping = looping;
-  emit playStarted();
+  m_listeners.notify(Event::IsPlayingStatusChanged);
 }
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::stopPlaying() {
-  if (m_timerId != 0) killTimer(m_timerId);
-  m_timerId = 0;
-  m_looping = false;
-  emit playStopped();
-}
 
-//-----------------------------------------------------------------------------
-#endif
-
-void TFrameHandle::setTimer(int frameRate) {
+void TFrameHandleCore::setTimer(int frameRate) {
   m_previewFrameRate = frameRate;
-  if (m_timerId != 0) killTimer(m_timerId);
-  int interval = troundp(1000.0 / double(m_previewFrameRate));
-  m_timerId    = startTimer(interval);
+  if (m_clockRunning) stopClock();
+  int interval   = troundp(1000.0 / double(m_previewFrameRate));
+  m_clockRunning = true;
+  startClock(interval);
 }
 
 //-----------------------------------------------------------------------------
 
-void TFrameHandle::timerEvent(QTimerEvent *event) {
+void TFrameHandleCore::tick() {
   assert(isScrubbing());
 
-  qint64 elapsedTime = m_clock.elapsed();
-  int frame          = m_scrubRange.first + elapsedTime * m_fps / 1000;
-  int lastFrame      = m_scrubRange.second;
+  const long long elapsedTime =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now() - m_clockStart)
+          .count();
+  int frame     = m_scrubRange.first + elapsedTime * m_fps / 1000;
+  int lastFrame = m_scrubRange.second;
   // Finish the last frame's audition before stopping the range.
   if (frame > lastFrame) {
+    const auto alive = m_listeners.alive();
     if (m_frame != lastFrame) setFrame(lastFrame);
+    if (!*alive) return;
     stopScrubbing();
   } else if (m_frame != frame) {
     setFrame(frame);
@@ -255,7 +244,7 @@ void TFrameHandle::timerEvent(QTimerEvent *event) {
 
 //-----------------------------------------------------------------------------
 
-int TFrameHandle::getMaxFrameIndex() const {
+int TFrameHandleCore::getMaxFrameIndex() const {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() <= 0)
@@ -269,7 +258,7 @@ int TFrameHandle::getMaxFrameIndex() const {
 
 //-----------------------------------------------------------------------------
 
-int TFrameHandle::getFrameIndex() const {
+int TFrameHandleCore::getFrameIndex() const {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() > 0) {
@@ -291,18 +280,8 @@ int TFrameHandle::getFrameIndex() const {
 
 //-----------------------------------------------------------------------------
 
-QString TFrameHandle::getFrameIndexName(int index) const {
-  if (m_frameType == LevelFrame) {
-    if (m_fid.getNumber() <= 0)
-      return "";
-    else {
-      return QString::number(m_fid.getNumber());
-    }
-  } else
-    return QString::number(m_frame + 1);
-}
 
-void TFrameHandle::setFrameIndex(int index) {
+void TFrameHandleCore::setFrameIndex(int index) {
   if (m_frameType == LevelFrame) {
     // std::vector<TFrameId> fids;
     if (m_fids.size() > 0 && 0 <= index && index < (int)m_fids.size())
@@ -311,36 +290,35 @@ void TFrameHandle::setFrameIndex(int index) {
     setFrame(index);
 }
 
-void TFrameHandle::setFrameIndexByName(const QString &str) {
-  int num = str.toInt();
-  if (m_frameType == LevelFrame) {
-    setFid(TFrameId(num));
-  } else
-    setFrame(num - 1);
-}
 
-void TFrameHandle::scrubColumn(int r0, int r1, TXshSoundColumn *audioColumn,
+void TFrameHandleCore::scrubColumn(int r0, int r1, TXshSoundColumn *audioColumn,
                                double framePerSecond) {
-  m_audioColumn = audioColumn;
-  if (!scrub(r0, r1, framePerSecond)) m_audioColumn = 0;
+  const auto alive = m_listeners.alive();
+  m_audioColumn    = audioColumn;
+  if (!scrub(r0, r1, framePerSecond) && *alive) m_audioColumn = 0;
 }
 
-void TFrameHandle::scrubXsheet(int r0, int r1, TXsheet *xsheet,
+void TFrameHandleCore::scrubXsheet(int r0, int r1, TXsheet *xsheet,
                                double framePerSecond) {
-  m_xsheet = xsheet;
-  if (!scrub(r0, r1, framePerSecond)) m_xsheet = 0;
+  const auto alive = m_listeners.alive();
+  m_xsheet         = xsheet;
+  if (!scrub(r0, r1, framePerSecond) && *alive) m_xsheet = 0;
 }
 
-bool TFrameHandle::scrub(int r0, int r1, double framePerSecond) {
+// false also when a listener destroyed this handle
+bool TFrameHandleCore::scrub(int r0, int r1, double framePerSecond) {
   if (isPlaying() || isScrubbing()) return false;
   bool onlyOneFrame = (r0 == r1);
+  const auto alive  = m_listeners.alive();
 
-  if (!isScrubbing() || !onlyOneFrame) emit scrubStarted();
+  if (!isScrubbing() || !onlyOneFrame)
+    if (!m_listeners.notify(Event::ScrubStarted)) return false;
   if (!onlyOneFrame) {
     m_fps        = framePerSecond;
     m_scrubRange = std::make_pair(r0, r1);
   }
   setFrame(r0);
+  if (!*alive) return false;
 
   if (m_audioColumn)
     m_audioColumn->scrub(r0, r1);
@@ -351,15 +329,16 @@ bool TFrameHandle::scrub(int r0, int r1, double framePerSecond) {
 
   if (onlyOneFrame) return false;
 
-  m_clock.start();
-  m_timerId = startTimer(40);
+  m_clockStart   = std::chrono::steady_clock::now();
+  m_clockRunning = true;
+  startClock(40);
   return true;
 }
 
-void TFrameHandle::stopScrubbing() {
+void TFrameHandleCore::stopScrubbing() {
   if (!isScrubbing()) return;
-  if (m_timerId > 0) killTimer(m_timerId);
-  m_timerId    = 0;
+  if (m_clockRunning) stopClock();
+  m_clockRunning = false;
   m_scrubRange = std::make_pair(0, -1);
   if (m_audioColumn) m_audioColumn = 0;
   if (m_xsheet) {
@@ -367,5 +346,5 @@ void TFrameHandle::stopScrubbing() {
     m_xsheet = 0;
   }
   m_fps = 0;
-  emit scrubStopped();
+  m_listeners.notify(Event::ScrubStopped);
 }

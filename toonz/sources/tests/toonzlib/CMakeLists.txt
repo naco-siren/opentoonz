@@ -42,6 +42,9 @@ target_link_libraries(nexttoonz_toonzlib_tests
         tfarm
         # the external program fx's runner (test_externfx_runner.cpp, 13f)
         ffmpegio
+        # the handles' Qt classes and PaletteController
+        # (test_handle_signals.cpp, step 16c)
+        toonzqt
         Qt5::Core
         Qt5::Gui
         GTest::gtest
@@ -51,7 +54,7 @@ target_link_libraries(nexttoonz_toonzlib_tests
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
     toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore tfarm
-    ffmpegio sound
+    ffmpegio sound toonzqt
 )
 
 # Every test is registered as "toonzlib.<Suite>.<Test>" with the label

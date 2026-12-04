@@ -2,13 +2,15 @@
 
 #include "toonz/doubleparamcmd.h"
 #include "toonz/preferences.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "tdoubleparam.h"
 #include "tdoublekeyframe.h"
 #include "tundo.h"
 #include "tunit.h"
 #include <QString>
 #include <map>
+#include <QObject>
+#include <QString>
 
 //=============================================================================
 //
@@ -70,7 +72,7 @@ public:
     return sizeof(*this) +
            sizeof(*m_oldKeyframes.begin()) * 2 * m_oldKeyframes.size();
   }
-  QString getHistoryString() override { return QObject::tr("Set Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Set Keyframe")).toStdWString(); }
 };
 
 //=============================================================================
@@ -814,7 +816,7 @@ public:
   void redo() const override { m_param->deleteKeyframe(m_keyframe.m_frame); }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Remove Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Remove Keyframe")).toStdWString(); }
 };
 
 //=============================================================================
@@ -832,10 +834,10 @@ void KeyframeSetter::removeKeyframeAt(TDoubleParam *curve, double frame) {
 
 class EnableCycleUndo final : public TUndo {
   TDoubleParam *m_param;
-  TSceneHandle *m_sceneHandle;
+  TSceneHandleCore *m_sceneHandle;
 
 public:
-  EnableCycleUndo(TDoubleParam *param, TSceneHandle *sceneHandle)
+  EnableCycleUndo(TDoubleParam *param, TSceneHandleCore *sceneHandle)
       : m_param(param), m_sceneHandle(sceneHandle) {
     m_param->addRef();
   }
@@ -854,13 +856,13 @@ public:
   void redo() const override { invertCycleEnabled(); }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Cycle"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Cycle")).toStdWString(); }
 };
 
 //=============================================================================
 
 void KeyframeSetter::enableCycle(TDoubleParam *curve, bool enabled,
-                                 TSceneHandle *sceneHandle) {
+                                 TSceneHandleCore *sceneHandle) {
   curve->enableCycle(enabled);
   if (sceneHandle) sceneHandle->notifySceneChanged();
   TUndoManager::manager()->add(new EnableCycleUndo(curve, sceneHandle));

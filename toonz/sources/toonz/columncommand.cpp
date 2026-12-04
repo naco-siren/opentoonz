@@ -776,7 +776,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Paste Column :  ");
 
     std::set<int>::iterator it;
@@ -784,7 +784,7 @@ public:
       if (it != m_indices.begin()) str += QString(", ");
       str += QString("Col%1").arg(QString::number((*it) + 1));
     }
-    return str;
+    return (str).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -876,7 +876,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Delete Column :  ");
 
     std::set<int>::iterator it;
@@ -884,7 +884,7 @@ public:
       if (it != m_indices.begin()) str += QString(", ");
       str += QString("Col%1").arg(QString::number((*it) + 1));
     }
-    return str;
+    return (str).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -965,7 +965,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Insert Column :  ");
 
     std::vector<std::pair<int, int>>::iterator it;
@@ -973,7 +973,7 @@ public:
       if (it != m_columnBlocks.begin()) str += QString(", ");
       str += QString("Col%1").arg(QString::number((*it).first + 1));
     }
-    return str;
+    return (str).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1227,8 +1227,8 @@ public:
     return sizeof(*this) + m_oldFrames.size() * sizeof(TFrameId);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Resequence :  Col%1").arg(QString::number(m_index + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Resequence :  Col%1").arg(QString::number(m_index + 1))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1370,12 +1370,12 @@ public:
                                  m_clonedLevels.size() * sizeof(TXshLevelP));
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_fullClone)
-      return QObject::tr("Full Clone Sub-xsheet :  Col%1")
-          .arg(QString::number(m_columnIndex + 1));
-    return QObject::tr("Clone Sub-xsheet :  Col%1")
-        .arg(QString::number(m_columnIndex + 1));
+      return (QObject::tr("Full Clone Sub-xsheet :  Col%1")
+          .arg(QString::number(m_columnIndex + 1))).toStdWString();
+    return (QObject::tr("Clone Sub-xsheet :  Col%1")
+        .arg(QString::number(m_columnIndex + 1))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1558,8 +1558,8 @@ public:
     return sizeof(*this) + m_oldFrames.size() * sizeof(m_oldFrames[0]);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Clear Cells :  Col%1").arg(QString::number(m_col + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Clear Cells :  Col%1").arg(QString::number(m_col + 1))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1923,8 +1923,8 @@ class ConvertToVectorUndo final : public PasteColumnsUndo {
 public:
   ConvertToVectorUndo(std::set<int> indices) : PasteColumnsUndo(indices){};
 
-  QString getHistoryString() override {
-    return QObject::tr("Convert to Vectors");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Convert to Vectors")).toStdWString();
   }
 };
 

@@ -303,11 +303,11 @@ public:
     return size;
   };
 
-  QString getHistoryString() override {
-    return QString("Replace Level %1 Style: #%2 -> #%3")
+  std::wstring getHistoryString() override {
+    return (QString("Replace Level %1 Style: #%2 -> #%3")
         .arg(m_level ? QString::fromStdWString(m_level->getName()) : QString())
         .arg(m_oldStyleId)
-        .arg(m_styleId);
+        .arg(m_styleId)).toStdWString();
   };
 };
 

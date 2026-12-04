@@ -18,7 +18,7 @@
 #endif
 
 class KeyframesUndo;
-class TSceneHandle;
+class TSceneHandleCore;
 
 class DVAPI KeyframeSetter {
   TDoubleParamP m_param;
@@ -103,7 +103,7 @@ public:
   static void removeKeyframeAt(TDoubleParam *curve, double frame);
 
   static void enableCycle(TDoubleParam *curve, bool enabled,
-                          TSceneHandle *sceneHandle = nullptr);
+                          TSceneHandleCore *sceneHandle = nullptr);
 };
 
 #endif

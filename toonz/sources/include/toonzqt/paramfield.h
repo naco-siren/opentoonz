@@ -252,14 +252,14 @@ public:
 
   int getSize() const override { return sizeof(*this); }
   int getHistoryType() override { return HistoryType::Fx; }
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str =
         QObject::tr("Modify Fx Param : %1 Key : %2  Frame %3")
             .arg((m_wasKeyframe) ? QObject::tr("Delete") : QObject::tr("Set"))
             .arg(m_name)
             .arg(QString::number(m_frame + 1));
 
-    return str;
+    return (str).toStdWString();
   }
 };
 

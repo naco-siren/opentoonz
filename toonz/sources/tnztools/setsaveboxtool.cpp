@@ -53,8 +53,8 @@ public:
 
   ~SetSaveboxUndo() {}
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Save Box : (X%1,Y%2,W%3,H%4)->(X%5,Y%6,W%7,H%8)")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Save Box : (X%1,Y%2,W%3,H%4)->(X%5,Y%6,W%7,H%8)")
         .arg(QString::number(m_originalSavebox.x0))
         .arg(QString::number(m_originalSavebox.y0))
         .arg(QString::number(m_originalSavebox.getLx()))
@@ -62,7 +62,7 @@ public:
         .arg(QString::number(m_modifiedSavebox.x0))
         .arg(QString::number(m_modifiedSavebox.y0))
         .arg(QString::number(m_modifiedSavebox.getLx()))
-        .arg(QString::number(m_modifiedSavebox.getLy()));
+        .arg(QString::number(m_modifiedSavebox.getLy()))).toStdWString();
   }
 };
 

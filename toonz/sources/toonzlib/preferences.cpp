@@ -1254,36 +1254,12 @@ void Preferences::setAutosavePeriod() {
 
 //-----------------------------------------------------------------
 
-int Preferences::addListener(Listener listener) {
-  const int id = m_nextListenerId++;
-  m_listeners.emplace_back(id, std::move(listener));
-  return id;
-}
-
-void Preferences::removeListener(int id) {
-  m_listeners.erase(
-      std::remove_if(m_listeners.begin(), m_listeners.end(),
-                     [id](const std::pair<int, Listener> &l) {
-                       return l.first == id;
-                     }),
-      m_listeners.end());
-}
-
-void Preferences::notify(Event event, bool value) {
-  // a copy: a listener may add or remove listeners
-  const std::vector<std::pair<int, Listener>> listeners = m_listeners;
-  for (const auto &l : listeners) l.second(event, value);
-}
 
 //-----------------------------------------------------------------
 
 void Preferences::setUndoMemorySize() {
   int memorySize = getIntValue(undoMemorySize);
-#ifdef NEXTTOONZ_WITH_QT  // TUndoManager: until step 16 (tundo.h)
   TUndoManager::manager()->setUndoMemorySize(memorySize);
-#else
-  (void)memorySize;
-#endif
 }
 
 //-----------------------------------------------------------------

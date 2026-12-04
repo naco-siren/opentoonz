@@ -58,6 +58,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include "toonz/txshcell.h"
 
 using namespace ToolUtils;
 

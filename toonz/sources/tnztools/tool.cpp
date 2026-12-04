@@ -1115,7 +1115,7 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
         
         // if current tool is dummy, then this->getName() will not informative
         // we need to know the requested tool name instead
-        if (TApplication *app = getApplication())
+        if (TApplicationQt *app = getApplication())
         if (ToolHandle *th = app->getCurrentTool()) {
           std::string name = th->getRequestedToolName().toStdString();
           if (!name.empty()) {

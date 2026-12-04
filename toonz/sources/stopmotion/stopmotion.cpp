@@ -39,6 +39,7 @@
 #include <QTimer>
 #include <QXmlStreamWriter>
 #include <QXmlStreamReader>
+#include "toonz/txshcell.h"
 
 // Connected camera
 TEnv::IntVar StopMotionOpacity("StopMotionOpacity", 100);

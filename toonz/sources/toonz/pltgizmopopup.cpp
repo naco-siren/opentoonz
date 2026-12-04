@@ -157,13 +157,13 @@ public:
   void undo() const override { setColors(m_oldColors, m_oldEditedFlags); }
   void redo() const override { setColors(m_newColors, m_newEditedFlags); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str =
         QObject::tr("Palette Gizmo  %1")
             .arg(QString::fromStdWString(m_palette->getPaletteName()));
 
     TPalette::Page *page = m_palette->getPage(m_selection.getPageIndex());
-    if (!page) return str;
+    if (!page) return (str).toStdWString();
 
     str.append("  (");
     std::set<int> indices = m_selection.getIndicesInPage();
@@ -172,7 +172,7 @@ public:
       str.append(QString("#%1, ").arg(page->getStyleId(*it)));
     str.chop(2);
     str.append(")");
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };

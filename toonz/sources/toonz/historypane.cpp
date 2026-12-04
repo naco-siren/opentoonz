@@ -1,6 +1,7 @@
 #include "historypane.h"
 
 #include "tundo.h"
+#include "toonzqt/tundomanagersignals.h"
 #include "historytypes.h"
 
 #include <QApplication>
@@ -135,7 +136,7 @@ void HistoryField::paintEvent(QPaintEvent *evt) {
 
       TUndo *tmpUndo = TUndoManager::manager()->getUndoItem(i);
       p.drawText(tmpRect, Qt::AlignLeft | Qt::AlignVCenter,
-                 tmpUndo->getHistoryString());
+                 QString::fromStdWString(tmpUndo->getHistoryString()));
 
       QRect tmpIconRect = undoIconRect.translated(0, 20 * (i - 1));
       p.drawPixmap(tmpIconRect, HistoryPixmapManager::instance()->getHistoryPm(
@@ -225,7 +226,7 @@ void HistoryPane::resizeEvent(QResizeEvent *e) {
 //-----------------------------------------------------------------------------
 
 void HistoryPane::showEvent(QShowEvent *) {
-  connect(TUndoManager::manager(), SIGNAL(historyChanged()), this,
+  connect(TUndoManagerSignals::instance(), SIGNAL(historyChanged()), this,
           SLOT(onHistoryChanged()));
   onHistoryChanged();
 }
@@ -233,6 +234,6 @@ void HistoryPane::showEvent(QShowEvent *) {
 //-----------------------------------------------------------------------------
 
 void HistoryPane::hideEvent(QHideEvent *) {
-  disconnect(TUndoManager::manager(), SIGNAL(historyChanged()), this,
+  disconnect(TUndoManagerSignals::instance(), SIGNAL(historyChanged()), this,
              SLOT(onHistoryChanged()));
 }

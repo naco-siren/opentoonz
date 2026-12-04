@@ -1,18 +1,19 @@
 #pragma once
 
-#ifndef PALETTECONTROLLER_INCLUDED
-#define PALETTECONTROLLER_INCLUDED
+#ifndef PALETTECONTROLLER_H
+#define PALETTECONTROLLER_H
 
-// TnzCore includes
-#include "tcommon.h"
-#include "tpixel.h"
+#include "toonz/palettecontrollercore.h"
+#include "toonz/tpalettehandle.h"
+#include "toonzqt/qthandle.h"
 
 // Qt includes
+#include <QColor>
 #include <QObject>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -20,95 +21,54 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-//=====================================================
+//=============================================================================
+// PaletteController
+//-----------------------------------------------------------------------------
 
-//    Forward declarations
-
-class TPaletteHandle;
-class TPalette;
-
-//=====================================================
-
-//************************************************************************
-//    PaletteController  declaration
-//************************************************************************
-
-class DVAPI PaletteController final : public QObject {
+//! PaletteControllerCore for the interface (step 16d of
+//! doc/nexttoonz_core_noqt.md): its palette handles are Qt ones
+//! (TPaletteHandle), its getters give them as such, and it emits the
+//! signals it always had.
+class DVAPI PaletteController final : public QObject,
+                                      public PaletteControllerCore {
   Q_OBJECT
-
-  TPaletteHandle *m_currentLevelPalette;  //!< (\p owned) Handle to the palette
-                                          //! of current level.
-  TPaletteHandle *m_currentCleanupPalette;  //!< (\p owned) Handle to the
-                                            //! palette of current cleanup
-  //! settings.
-  TPaletteHandle *m_currentPalette;  //!< (\p owned) Handle to the palette of
-                                     //! currently selected object.
-
-  TPaletteHandle *m_originalCurrentPalette;  //!< Pointer to the \a original
-  //! current palette handle specified
-  //! on
-  //!  the last setCurrentPalette() invocation.
-  TPixel32 m_colorSample;
-  bool m_colorAutoApplyEnabled;
-  bool m_skipCleanupEdit;
 
 public:
   PaletteController();
   ~PaletteController();
 
   TPaletteHandle *getCurrentLevelPalette() const {
-    return m_currentLevelPalette;
+    return qtHandle<TPaletteHandle>(
+        PaletteControllerCore::getCurrentLevelPalette());
   }
   TPaletteHandle *getCurrentCleanupPalette() const {
-    return m_currentCleanupPalette;
+    return qtHandle<TPaletteHandle>(
+        PaletteControllerCore::getCurrentCleanupPalette());
   }
-  TPaletteHandle *getCurrentPalette() const { return m_currentPalette; }
+  TPaletteHandle *getCurrentPalette() const {
+    return qtHandle<TPaletteHandle>(
+        PaletteControllerCore::getCurrentPalette());
+  }
 
-  void setCurrentPalette(TPaletteHandle *paletteHandle);
-
-  // Load cleanup without selecting it.
-  void assignCleanupPalette(TPalette *palette);
-
-  // centralized handling of color auto-apply. see StyleEditor.
-  // when ColorAutoApply is disabled then changes should made on the ColorSample
-  // instead than on the current style. (see rgb color picker)
-  void enableColorAutoApply(bool enabled);
-  bool isColorAutoApplyEnabled() const { return m_colorAutoApplyEnabled; }
-
-  void setColorSample(const TPixel32 &color);
-  TPixel32 getColorSample() const { return m_colorSample; }
-
-  // used for "passive pick" feature in the tool options bar of the rgb picker
-  // tool
+  // the colour as the interface has it
   void notifyColorPassivePicked(const QColor &col) {
     emit colorPassivePicked(col);
   }
-  // used for "passive pick" feature in the tool options bar of the style picker
-  // tool
-  void notifyStylePassivePicked(const int ink, const int paint,
-                                const int tone) {
-    emit stylePassivePicked(ink, paint, tone);
-  }
 
 public slots:
-
-  void editLevelPalette();
-  void editCleanupPalette();
-  // void setColorCheckIndex();// sets the  index to be used to perform the
-  // inkCheck and paintcheck;
+  void editLevelPalette() { PaletteControllerCore::editLevelPalette(); }
+  void editCleanupPalette() { PaletteControllerCore::editCleanupPalette(); }
 
 signals:
-
   void colorAutoApplyEnabled(bool enabled);
   void colorSampleChanged(const TPixel32 &);
+
+  // Signal to update the lock button of the palette viewer
   void checkPaletteLock();
 
-  // used for "passive pick" feature in the tool options bar of the rgb picker
-  // tool
+  // used in the color model
   void colorPassivePicked(const QColor &);
-  // used for "passive pick" feature in the tool options bar of the style picker
-  // tool
   void stylePassivePicked(const int, const int, const int);
 };
 
-#endif  // PALETTECONTROLLER_INCLUDED
+#endif  // PALETTECONTROLLER_H

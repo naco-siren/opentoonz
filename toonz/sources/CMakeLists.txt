@@ -125,10 +125,11 @@ if(NOT WITH_QT)
     # The translations are made with Qt's tools.
     set(WITH_TRANSLATION OFF)
 else()
-    # Every target of the build with Qt, so that a header can tell the two
+    # Every target of the build with Qt, so that a source can tell the two
     # builds apart without relying on QT_CORE_LIB, which only the targets
-    # that link QtCore get. Used by tundo.h alone, a temporary exception
-    # (step 10h of doc/nexttoonz_core_noqt.md, removed in step 16).
+    # that link QtCore get (the engine's sources). No header may change a
+    # class with it (doc/nexttoonz_core_noqt.md, section 6; tundo.h was the
+    # one exception, from step 10h to step 16).
     add_compile_definitions(NEXTTOONZ_WITH_QT)
 endif()
 

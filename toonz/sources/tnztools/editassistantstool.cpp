@@ -822,7 +822,7 @@ public:
   
     // get current column color
     TPixelD color = TAssistantBase::colorBase;
-    if (TApplication *app = getApplication())
+    if (TApplicationQt *app = getApplication())
     if (TXsheetHandle *XsheetHandle = app->getCurrentXsheet())
     if (TXsheet *Xsheet = XsheetHandle->getXsheet())
     if (TColumnHandle *columnHandle = app->getCurrentColumn())

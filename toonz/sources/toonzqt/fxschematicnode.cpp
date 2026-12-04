@@ -57,6 +57,7 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QDesktopWidget>
 #include <cassert>
+#include "toonz/tfxhandle.h"
 
 //********************************************************************************
 //    Local namespace

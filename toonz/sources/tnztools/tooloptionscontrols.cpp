@@ -1200,7 +1200,7 @@ void NoScaleField::onChange(TMeasuredValue *fld, bool addToUndo) {
   double v = fld->getValue(TMeasuredValue::MainUnit);
   obj->setNoScaleZ(v);
   m_tool->invalidate();
-  if (TApplication *app = TTool::getApplication()) {
+  if (TApplicationQt *app = TTool::getApplication()) {
     if (TObjectHandle *objHandle = app->getCurrentObject())
       objHandle->notifyObjectIdChanged(false);
   }

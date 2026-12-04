@@ -316,9 +316,9 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Edit Level Settings : %1")
-        .arg(QString::fromStdWString(m_xl->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Edit Level Settings : %1")
+        .arg(QString::fromStdWString(m_xl->getName()))).toStdWString();
   }
 };
 

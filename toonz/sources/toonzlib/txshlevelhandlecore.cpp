@@ -1,31 +1,27 @@
-
-
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 
 #include "toonz/txshlevel.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonz/txsheet.h"
-#include "toonz/txshcell.h"
 
 //=============================================================================
-// TXshLevelHandle
+// TXshLevelHandleCore
 //-----------------------------------------------------------------------------
 
-TXshLevelHandle::TXshLevelHandle() : m_level(0) {}
+TXshLevelHandleCore::TXshLevelHandleCore() : m_level(0) {}
 
 //-----------------------------------------------------------------------------
 
-TXshLevelHandle::~TXshLevelHandle() {
+TXshLevelHandleCore::~TXshLevelHandleCore() {
   if (m_level) m_level->release();
 }
 
 //-----------------------------------------------------------------------------
 
-TXshLevel *TXshLevelHandle::getLevel() const { return m_level; }
+TXshLevel *TXshLevelHandleCore::getLevel() const { return m_level; }
 
 //-----------------------------------------------------------------------------
 
-TXshSimpleLevel *TXshLevelHandle::getSimpleLevel() const {
+TXshSimpleLevel *TXshLevelHandleCore::getSimpleLevel() const {
   if (!m_level)
     return 0;
   else
@@ -34,15 +30,13 @@ TXshSimpleLevel *TXshLevelHandle::getSimpleLevel() const {
 
 //-----------------------------------------------------------------------------
 
-void TXshLevelHandle::setLevel(TXshLevel *level) {
+void TXshLevelHandleCore::setLevel(TXshLevel *level) {
   if (m_level == level) return;
-
   TXshLevel *oldLevel = m_level;
   m_level             = level;
   if (level) level->addRef();
+  // the old level is passed only when it still exists
   bool levelExists = oldLevel ? oldLevel->getRefCount() > 1 : false;
   if (oldLevel) oldLevel->release();
-  emit xshLevelSwitched(levelExists ? oldLevel : 0);
+  m_listeners.notify(Event::XshLevelSwitched, levelExists ? oldLevel : 0);
 }
-
-//-----------------------------------------------------------------------------

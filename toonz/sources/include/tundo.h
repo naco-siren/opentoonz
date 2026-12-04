@@ -8,30 +8,10 @@
 // TnzCore includes
 #include "tsmartpointer.h"
 
-// Qt includes
+#include "tlistenerlist.h"
 
-// ---------------------------------------------------------------------------
-// TEMPORARY EXCEPTION, Phase 2 step 10h of doc/nexttoonz_core_noqt.md, to be
-// REMOVED in step 16. Do NOT copy this pattern for anything else.
-//
-// The rule is that a core class looks the same in the build with Qt and in
-// the one without (Qt types forward-declared, their members defined in
-// *_qt.cpp). TUndo and TUndoManager are the one exception: the history
-// string (a virtual returning QString) and the manager (a QObject with
-// signals) exist only with Qt, so that tnzbase, which includes this header
-// for its parameters' undos, builds without Qt; step 16 replaces both
-// (the history string as a TTranslatableText, the manager's signals as
-// observers) and removes these conditions. Without Qt, TUndoManager and
-// TUndoScopedBlock are not declared at all: nothing in that build can hand
-// an undo to the Qt side.
-// ---------------------------------------------------------------------------
-#if defined(QT_CORE_LIB) && !defined(NEXTTOONZ_WITH_QT)
-#error "tundo.h: a target with QtCore but without NEXTTOONZ_WITH_QT would see the other layout of TUndo"
-#endif
-#ifdef NEXTTOONZ_WITH_QT
-#include <QObject>
-#include <QString>
-#endif
+#include <functional>
+#include <string>
 
 #undef DVAPI
 #undef DVVAR
@@ -66,11 +46,11 @@ public:
   virtual void onAdd() {}
 
   // for history viewer panel
-#ifdef NEXTTOONZ_WITH_QT  // temporary exception, see the top of the file
-  virtual QString getHistoryString() {
-    return QObject::tr("Unidentified Action");
-  }
-#endif
+  //! The text the history panel shows, in the interface's language (step
+  //! 16 of doc/nexttoonz_core_noqt.md: a QString before). By default
+  //! "Unidentified Action", translated in the build with Qt as
+  //! QObject::tr did.
+  virtual std::wstring getHistoryString();
   virtual int getHistoryType() { return 0; }  // HistoryType::Unidentified
 
 private:
@@ -83,10 +63,7 @@ private:
 //    TUndoManager  class
 //************************************************************************
 
-#ifdef NEXTTOONZ_WITH_QT  // temporary exception, see the top of the file
-
-class DVAPI TUndoManager final : public QObject {
-  Q_OBJECT
+class DVAPI TUndoManager final {
 
 public:
   TUndoManager();
@@ -124,11 +101,20 @@ If n = -1 remove all elements before or after m_imp->m_current.*/
   int getCurrentHistoryIndex();
   TUndo *getUndoItem(int index);
 
-Q_SIGNALS:
+  //! What the manager tells when the history changes (the signals of a
+  //! QObject before step 16; the interface gets them as Qt signals from
+  //! TUndoManagerSignals, toonzqt): HistoryChanged when the list or the
+  //! current position changes, SomethingChanged after an undo is added
+  //! (and done). The rules of TListenerList (tlistenerlist.h).
+  enum class Event { HistoryChanged, SomethingChanged };
+  typedef std::function<void(Event event)> Listener;
+  int addListener(Listener listener) {
+    return m_listeners.add(std::move(listener));
+  }
+  void removeListener(int id) { m_listeners.remove(id); }
 
-  void historyChanged();
-
-  void somethingChanged();
+private:
+  TListenerList<Event> m_listeners;
 
 private:
   struct TUndoManagerImp;
@@ -153,7 +139,5 @@ private:
   TUndoScopedBlock(const TUndoScopedBlock &);
   TUndoScopedBlock &operator=(const TUndoScopedBlock &);
 };
-
-#endif  // NEXTTOONZ_WITH_QT
 
 #endif  // T_UNDO_INCLUDED

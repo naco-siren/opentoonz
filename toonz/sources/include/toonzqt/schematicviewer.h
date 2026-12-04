@@ -49,7 +49,7 @@ class TFrameHandle;
 class TFx;
 class TLevel;
 class TSelection;
-class TApplication;
+class TApplicationQt;
 class QToolBar;
 class QToolButton;
 class QAction;
@@ -388,7 +388,7 @@ public:
   ~SchematicViewer();
 
   void setSchematicScene(SchematicScene *scene);
-  void setApplication(TApplication *app);
+  void setApplication(TApplicationQt *app);
   bool isStageSchematicViewed();
   void setStageSchematicViewed(bool isStageSchematic);
 

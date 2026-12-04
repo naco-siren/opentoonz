@@ -89,8 +89,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Move Level to Cast Folder");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Move Level to Cast Folder")).toStdWString();
   }
 };
 }  // namespace

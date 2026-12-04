@@ -23,6 +23,7 @@
 #include "particlesmanager.h"
 
 #include "particlesfx.h"
+#include <QString>
 
 //**************************************************************************
 //    Particles Fx  implementation

@@ -1364,12 +1364,12 @@ public:
             {
                                                 m_firstPoint = pos;
                                                 m_firstFrameId =
-TApplication::instance()->getCurrentFrameId();
+TApplicationQt::instance()->getCurrentFrameId();
                                                 }
                                         else
                                           {
                                                 m_firstFrameSelected = false;
-                                                TApplication::instance()->setCurrentFrame(m_veryFirstFrameId);
+                                                TApplicationQt::instance()->setCurrentFrame(m_veryFirstFrameId);
                                                 }
                                         TNotifier::instance()->notify(TLevelChange());
           TNotifier::instance()->notify(TStageChange());

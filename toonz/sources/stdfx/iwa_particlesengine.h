@@ -10,6 +10,7 @@
 #include "tlevel.h"
 #include "iwa_particles.h"
 #include "iwa_particlesfx.h"
+#include <QList>
 
 struct float3 {
   float x, y, z;

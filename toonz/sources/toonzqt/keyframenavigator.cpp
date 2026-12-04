@@ -8,7 +8,7 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/tstageobjectkeyframe.h"
 #include "toonz/stageobjectutil.h"
-#include "toonz/tapplication.h"
+#include "toonzqt/tapplicationqt.h"
 
 #include "tpixelutils.h"
 #include "tfx.h"

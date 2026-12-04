@@ -1,0 +1,28 @@
+> setScene(S1)
+scene.sceneSwitched {scene S1, dirty false}
+> setScene(S1) again
+> notifySceneChanged()
+scene.sceneChanged {scene S1, dirty false}
+scene.nameSceneChanged {scene S1, dirty true}
+> notifySceneChanged() again (already dirty)
+scene.sceneChanged {scene S1, dirty true}
+> notifySceneChanged(false)
+scene.sceneChanged {scene S1, dirty true}
+> notifySceneSwitched
+scene.sceneSwitched {scene S1, dirty true}
+scene.nameSceneChanged {scene S1, dirty false}
+> setDirtyFlag() (the slot)
+scene.nameSceneChanged {scene S1, dirty true}
+> setDirtyFlag(true), setDirtyFlag(false)
+scene.nameSceneChanged {scene S1, dirty false}
+> notifyCastChange, CastFolderAdded, NameSceneChange
+scene.castChanged {scene S1, dirty false}
+scene.castFolderAdded(folder/sub) {scene S1, dirty false}
+scene.nameSceneChanged {scene S1, dirty false}
+> notifyPreferenceChanged, PixelUnitSelected, the three policies
+scene.preferenceChanged(XsheetToolbar) {scene S1, dirty false}
+scene.pixelUnitSelected(true) {scene S1, dirty false}
+scene.importPolicyChanged(1) {scene S1, dirty false}
+scene.renamePolicyChanged(2) {scene S1, dirty false}
+scene.convertPolicyChanged(3) {scene S1, dirty false}
+> setScene(null) (S1 is deleted later)

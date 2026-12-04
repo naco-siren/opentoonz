@@ -128,10 +128,10 @@ namespace {
         }
 
         int getSize() const override { return sizeof * this; }
-        QString getHistoryString() override {
-            return QObject::tr("Create Level %1  at Column %2")
+        std::wstring getHistoryString() override {
+            return (QObject::tr("Create Level %1  at Column %2")
                 .arg(QString::fromStdWString(m_sl->getName()))
-                .arg(QString::number(m_columnIndex + 1));
+                .arg(QString::number(m_columnIndex + 1))).toStdWString();
         }
     };
 

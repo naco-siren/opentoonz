@@ -17,7 +17,7 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class TPaletteHandle;
+class TPaletteHandleCore;
 class TXsheet;
 class TXshSimpleLevel;
 class ToonzScene;
@@ -34,13 +34,13 @@ DVAPI bool areStylesUsed(const std::set<TXshSimpleLevel *> levels,
 
 namespace PaletteCmd {
 
-DVAPI void arrangeStyles(TPaletteHandle *paletteHandle, int dstPageIndex,
+DVAPI void arrangeStyles(TPaletteHandleCore *paletteHandle, int dstPageIndex,
                          int dstIndexInPage, int srcPageIndex,
                          const std::set<int> &srcIndicesInPage);
 
-DVAPI void createStyle(TPaletteHandle *paletteHandle, TPalette::Page *page);
+DVAPI void createStyle(TPaletteHandleCore *paletteHandle, TPalette::Page *page);
 
-DVAPI void addStyles(TPaletteHandle *paletteHandle, int pageIndex,
+DVAPI void addStyles(TPaletteHandleCore *paletteHandle, int pageIndex,
                      int indexInPage, const std::vector<TColorStyle *> &styles);
 
 /*!
@@ -61,10 +61,10 @@ DVAPI void eraseStyles(const std::set<TXshSimpleLevel *> &levels,
                        const std::vector<int> &styleIds);
 
 // se name == L"" viene generato un nome univoco ('page N')
-DVAPI void addPage(TPaletteHandle *paletteHandle, std::wstring name = L"",
+DVAPI void addPage(TPaletteHandleCore *paletteHandle, std::wstring name = L"",
                    bool withUndo = true);
 
-DVAPI void destroyPage(TPaletteHandle *paletteHandle, int pageIndex);
+DVAPI void destroyPage(TPaletteHandleCore *paletteHandle, int pageIndex);
 
 enum ColorModelPltBehavior {
   KeepColorModelPlt = 0,
@@ -89,23 +89,23 @@ struct ColorModelLoadingConfiguration {
 };
 
 DVAPI int loadReferenceImage(
-    TPaletteHandle *paletteHandle, const ColorModelLoadingConfiguration &config,
+    TPaletteHandleCore *paletteHandle, const ColorModelLoadingConfiguration &config,
     const TFilePath &_fp, ToonzScene *scene,
     const std::vector<int> &frames = std::vector<int>());
 
-DVAPI void removeReferenceImage(TPaletteHandle *paletteHandle);
+DVAPI void removeReferenceImage(TPaletteHandleCore *paletteHandle);
 
-DVAPI void movePalettePage(TPaletteHandle *paletteHandle, int srcIndex,
+DVAPI void movePalettePage(TPaletteHandleCore *paletteHandle, int srcIndex,
                            int dstIndex);
 
-DVAPI void renamePalettePage(TPaletteHandle *paletteHandle, int pageIndex,
+DVAPI void renamePalettePage(TPaletteHandleCore *paletteHandle, int pageIndex,
                              const std::wstring &newName);
 
-DVAPI void renamePaletteStyle(TPaletteHandle *paletteHandle,
+DVAPI void renamePaletteStyle(TPaletteHandleCore *paletteHandle,
                               const std::wstring &newName);
 
 /* called in ColorModelViewer::pick() - move selected style after current style */
-DVAPI void organizePaletteStyle(TPaletteHandle *paletteHandle, int styleId,
+DVAPI void organizePaletteStyle(TPaletteHandleCore *paletteHandle, int styleId,
                                 const TColorStyle::PickedPosition &point,
                                 int oldStyleId);
 
@@ -113,7 +113,7 @@ DVAPI void organizePaletteStyle(TPaletteHandle *paletteHandle, int styleId,
 called in ColorModelViewer::repickFromColorModel().
 Pick color from the img for all styles with "picked position" value.
 */
-DVAPI void pickColorByUsingPickedPosition(TPaletteHandle *paletteHandle,
+DVAPI void pickColorByUsingPickedPosition(TPaletteHandleCore *paletteHandle,
                                           TImageP img, int frame);
 
 }  // namespace PaletteCmd

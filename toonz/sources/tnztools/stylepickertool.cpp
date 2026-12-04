@@ -32,6 +32,7 @@
 #include "ttoonzimage.h"
 #include "tundo.h"
 #include "tmsgcore.h"
+#include "toonz/txshcell.h"
 
 #define LINES L"Lines"
 #define AREAS L"Areas"

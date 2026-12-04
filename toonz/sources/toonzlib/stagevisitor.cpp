@@ -48,7 +48,7 @@
 #include "toonz/autoclose.h"
 #include "toonz/txshleveltypes.h"
 #include "imagebuilders.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/preferences.h"
 
 // Qt includes

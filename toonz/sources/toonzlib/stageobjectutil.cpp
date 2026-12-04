@@ -5,9 +5,9 @@
 
 // TnzLib includes
 #include "toonz/tstageobject.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/doubleparamcmd.h"
 #include "toonz/tstageobjecttree.h"
 
@@ -212,7 +212,7 @@ QString TStageObjectValues::getStringForHistory() {
 //-----------------------------------------------------------------------------
 
 UndoSetKeyFrame::UndoSetKeyFrame(TStageObjectId objectId, int frame,
-                                 TXsheetHandle *xsheetHandle)
+                                 TXsheetHandleCore *xsheetHandle)
     : m_objId(objectId), m_frame(frame), m_xsheetHandle(xsheetHandle) {
   TXsheet *xsh      = m_xsheetHandle->getXsheet();
   TStageObject *obj = xsh->getStageObject(m_objId);
@@ -260,7 +260,7 @@ int UndoSetKeyFrame::getSize() const {
 
 UndoRemoveKeyFrame::UndoRemoveKeyFrame(TStageObjectId objectId, int frame,
                                        TStageObject::Keyframe key,
-                                       TXsheetHandle *xsheetHandle)
+                                       TXsheetHandleCore *xsheetHandle)
     : m_objId(objectId)
     , m_frame(frame)
     , m_xsheetHandle(xsheetHandle)

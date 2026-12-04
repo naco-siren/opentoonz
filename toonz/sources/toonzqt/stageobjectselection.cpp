@@ -19,6 +19,8 @@
 #include <QSet>
 #include <QApplication>
 #include <QClipboard>
+#include "toonz/tobjecthandle.h"
+#include "toonz/tfxhandle.h"
 
 namespace {
 class TPasteSelectionUndo final : public TUndo {
@@ -97,14 +99,14 @@ public:
     return sizeof(*this) + sizeof(StageObjectsData);
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str                              = QObject::tr("Paste Object  ");
     std::vector<TStageObjectId>::iterator it = m_pastedId.begin();
     for (; it != m_pastedId.end(); it++) {
       if (it != m_pastedId.begin()) str += QString::fromStdString(", ");
       str += QString::fromStdString((*it).toString());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };

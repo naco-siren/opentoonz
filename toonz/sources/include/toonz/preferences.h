@@ -16,6 +16,7 @@
 #include "tgeometry.h"
 #include "tpixel.h"
 #include "tfilepath.h"
+#include "tlistenerlist.h"
 
 // TnzLib includes
 #include "toonz/levelproperties.h"
@@ -631,14 +632,18 @@ public:
     FillOnlySaveboxChanged  //!< the value: whether it is now on
   };
   typedef std::function<void(Event event, bool value)> Listener;
-  //! Adds a listener; returns its id for removeListener.
-  int addListener(Listener listener);
-  void removeListener(int id);
+  //! Adds a listener; returns its id for removeListener. The rules of
+  //! TListenerList (tlistenerlist.h, since step 16e).
+  int addListener(Listener listener) {
+    return m_listeners.add(std::move(listener));
+  }
+  void removeListener(int id) { m_listeners.remove(id); }
 
 private:
-  void notify(Event event, bool value = false);
-  std::vector<std::pair<int, Listener>> m_listeners;
-  int m_nextListenerId = 1;
+  void notify(Event event, bool value = false) {
+    m_listeners.notify(event, value);
+  }
+  TListenerList<Event, bool> m_listeners;
 
 private:
   //! An item: its key, type, value (of its type), range, callback.

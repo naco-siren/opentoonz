@@ -459,7 +459,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Move Level"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Level")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 

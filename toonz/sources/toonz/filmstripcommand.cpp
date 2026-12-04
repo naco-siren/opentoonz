@@ -649,7 +649,7 @@ public:
     return sizeof(*this) + sizeof(*m_data) + sizeof(*m_tiles);
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Paste  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_level->getName()));
     bool first = true;
@@ -658,7 +658,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -754,7 +754,7 @@ public:
 
   int getSize() const override { return sizeof(*this) + sizeof(*m_data); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Paste  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_level->getName()));
     bool first = true;
@@ -763,7 +763,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -878,7 +878,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Paste  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_sl->getName()));
     bool first = true;
@@ -887,7 +887,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -926,7 +926,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Delete Frames  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_sl->getName()));
     bool first = true;
@@ -935,7 +935,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -981,7 +981,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Cut Frames  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_sl->getName()));
     bool first = true;
@@ -990,7 +990,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1025,7 +1025,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Remove Frames  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_sl->getName()));
     bool first = true;
@@ -1034,7 +1034,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1098,7 +1098,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Add Frames  : Level %1 : Frame ")
                       .arg(QString::fromStdWString(m_level->getName()));
     bool first = true;
@@ -1107,7 +1107,7 @@ public:
       first = false;
       str += QString::number(fid.getNumber());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1213,9 +1213,9 @@ public:
     return sizeof(*this) + int(sizeof(TFrameId) * m_fids.size());
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Renumber  : Level %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Renumber  : Level %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1709,9 +1709,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Insert  : Level %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Insert  : Level %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1781,9 +1781,9 @@ public:
   void redo() const override { performReverse(m_level, m_frames); }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Reverse  : Level %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Reverse  : Level %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1866,9 +1866,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Swing  : Level %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Swing  : Level %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -1978,10 +1978,10 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Step %1  : Level %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Step %1  : Level %2")
         .arg(QString::number(m_step))
-        .arg(QString::fromStdWString(m_level->getName()));
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -2069,10 +2069,10 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Each %1  : Level %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Each %1  : Level %2")
         .arg(QString::number(m_each))
-        .arg(QString::fromStdWString(m_level->getName()));
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -2140,9 +2140,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Duplicate  : Level %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Duplicate  : Level %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -2260,9 +2260,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Move Level to Scene  : Level %1")
-        .arg(QString::fromStdWString(m_levelName));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Move Level to Scene  : Level %1")
+        .arg(QString::fromStdWString(m_levelName))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 
@@ -2378,7 +2378,7 @@ public:
     return int(m_images.size() * m_images.front()->getStrokeCount() * 100);
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Inbetween  : Level %1,  ")
                       .arg(QString::fromStdWString(m_level->getName()));
     switch (m_interpolation) {
@@ -2395,7 +2395,7 @@ public:
       str += QString("Ease In-Out Interpolation");
       break;
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 

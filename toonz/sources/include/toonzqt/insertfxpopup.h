@@ -13,7 +13,7 @@
 
 #include "tcommon.h"
 #include "toonzqt/dvdialog.h"
-#include "toonz/tapplication.h"
+#include "toonzqt/tapplicationqt.h"
 #include "tfilepath.h"
 #include "tstream.h"
 
@@ -78,7 +78,7 @@ class DVAPI InsertFxPopup final : public QFrame {
   QIcon m_presetIcon;
   QIcon m_fxIcon;
 
-  TApplication *m_app;
+  TApplicationQt *m_app;
   QString m_searchText;
 
 public:
@@ -86,7 +86,7 @@ public:
                 Qt::WindowFlags flags = Qt::WindowFlags());
   ~InsertFxPopup();
 
-  void setApplication(TApplication *app);
+  void setApplication(TApplicationQt *app);
 
   TFx *createFx();
 

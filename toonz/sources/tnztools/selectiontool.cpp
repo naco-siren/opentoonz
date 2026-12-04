@@ -330,7 +330,7 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(*m_tool); }
 
-  QString getHistoryString() override { return QObject::tr("Move Center"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Center")).toStdWString(); }
 };
 
 //=============================================================================

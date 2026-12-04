@@ -10,6 +10,7 @@ Available to composite exposure value with background.
 #include "toonz/tstageobject.h"
 
 #include "trop.h"
+#include <QList>
 
 /* Normalize the source image to 0 - 1 and read it into the host memory.
  * Check if the source image is premultiped or not here, if it is not specified

@@ -12,6 +12,7 @@
 #include "toonz/onionskinmask.h"
 
 #include <QMenu>
+#include "toonz/txshcell.h"
 
 //=============================================================================
 // OnioniSkinMaskGUI::OnionSkinSwitcher

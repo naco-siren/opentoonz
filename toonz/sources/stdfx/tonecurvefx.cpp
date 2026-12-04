@@ -7,6 +7,7 @@
 #include "ttonecurveparam.h"
 #include "tcurves.h"
 #include "globalcontrollablefx.h"
+#include <QList>
 
 //===================================================================
 

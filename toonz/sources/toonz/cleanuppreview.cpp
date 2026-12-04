@@ -428,8 +428,8 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Move Cleanup Camera");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Move Cleanup Camera")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };
@@ -482,8 +482,8 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Scale Cleanup Camera");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Scale Cleanup Camera")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };

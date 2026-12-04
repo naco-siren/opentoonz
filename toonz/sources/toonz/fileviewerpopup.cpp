@@ -340,7 +340,7 @@ void FileViewerPanel::playSound()
     }
   if (m_player)
     {
-    int fps = TApplication::instance()->getCurrentScene()->getProperties()
+    int fps = TApplicationQt::instance()->getCurrentScene()->getProperties()
               ->getOutputProperties()->getFrameRate();
 
     int samplePerFrame = (int) m_snd->getSampleRate() / fps;

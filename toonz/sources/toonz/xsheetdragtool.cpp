@@ -239,17 +239,17 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_oldR0 < 0 || m_oldR1 < 0)
-      return QObject::tr("Modify Play Range  : %1 - %2")
+      return (QObject::tr("Modify Play Range  : %1 - %2")
           .arg(QString::number(m_newR0 + 1))
-          .arg(QString::number(m_newR1 + 1));
+          .arg(QString::number(m_newR1 + 1))).toStdWString();
 
-    return QObject::tr("Modify Play Range  : %1 - %2  >  %3 - %4")
+    return (QObject::tr("Modify Play Range  : %1 - %2  >  %3 - %4")
         .arg(QString::number(m_oldR0 + 1))
         .arg(QString::number(m_oldR1 + 1))
         .arg(QString::number(m_newR0 + 1))
-        .arg(QString::number(m_newR1 + 1));
+        .arg(QString::number(m_newR1 + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -481,8 +481,8 @@ public:
     return sizeof(*this) + sizeof(TXshCell) * m_cells.size();
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Use Level Extender");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Use Level Extender")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -931,8 +931,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Modify Sound Level");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Modify Sound Level")).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1164,10 +1164,10 @@ public:
   void redo() const override { setKeyframe(m_newKeyframe); }
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Move keyframe handle  : %1  Handle of the keyframe %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Move keyframe handle  : %1  Handle of the keyframe %2")
         .arg(QString::fromStdString(m_objId.toString()))
-        .arg(QString::number(m_row + 1));
+        .arg(QString::number(m_row + 1))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1680,7 +1680,7 @@ public:
     return sizeof(*this) + m_indices.size() * sizeof(int);
   }
 
-  QString getHistoryString() override { return QObject::tr("Move Columns"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Columns")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1844,7 +1844,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Change Pegbar"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Change Pegbar")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 

@@ -20,7 +20,7 @@
 // Forward declarations
 class TTool;
 class ToolHandle;
-class TApplication;
+class TApplicationQt;
 class PresetNamePopup;
 class BrushPresetPanel;
 class TabBarContainter;

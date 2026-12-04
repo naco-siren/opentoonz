@@ -5,8 +5,18 @@
 # them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
 # Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
 if(NOT WITH_QT)
+    # Since step 16e the handles' core classes too, but those whose sources
+    # include toonzlib's models that are still Qt until step 17 (the frame,
+    # level, stage object and onion skin handles: TXshSimpleLevel,
+    # TXshSoundColumn, TStageObject, OnionSkinMask) or a history text
+    # still translated with tr() (the palette handle's, Q16-B).
     set(TOONZLIB_NOQT_COMPILE_CHECK
         preferences.cpp
+        palettecontrollercore.cpp
+        tcolumnhandlecore.cpp
+        tfxhandlecore.cpp
+        tscenehandlecore.cpp
+        txsheethandlecore.cpp
     )
     add_library(toonzlib_noqt_compile_check OBJECT
         ${TOONZLIB_NOQT_COMPILE_CHECK})
@@ -19,8 +29,6 @@ set(MOC_HEADERS
     ../include/toonz/fullcolorpalette.h
     ../include/toonz/movierenderer.h
     ../include/toonz/multimediarenderer.h
-    ../include/toonz/palettecontroller.h
-    ../include/toonz/preferences.h
     ../include/toonz/scriptbinding.h
     ../include/toonz/scriptbinding_centerline_vectorizer.h
     ../include/toonz/scriptbinding_files.h
@@ -35,21 +43,22 @@ set(MOC_HEADERS
     ../include/toonz/scriptengine.h
     ../include/toonz/stylemanager.h
     ../include/toonz/tcenterlinevectorizer.h
-    ../include/toonz/tcolumnhandle.h
-    ../include/toonz/tframehandle.h
-    ../include/toonz/tfxhandle.h
-    ../include/toonz/tobjecthandle.h
-    ../include/toonz/tonionskinmaskhandle.h
-    ../include/toonz/tpalettehandle.h
-    ../include/toonz/tscenehandle.h
-    ../include/toonz/txsheethandle.h
     ../include/toonz/txshlevel.h
-    ../include/toonz/txshlevelhandle.h
     ../include/toonz/txshsimplelevel.h
     ../include/toonz/txshsoundcolumn.h
 )
 
 set(HEADERS
+    ../include/toonz/palettecontrollercore.h
+    ../include/toonz/tcolumnhandlecore.h
+    ../include/toonz/tframehandlecore.h
+    ../include/toonz/tfxhandlecore.h
+    ../include/toonz/tobjecthandlecore.h
+    ../include/toonz/tonionskinmaskhandlecore.h
+    ../include/toonz/tpalettehandlecore.h
+    ../include/toonz/tscenehandlecore.h
+    ../include/toonz/txsheethandlecore.h
+    ../include/toonz/txshlevelhandlecore.h
     ${MOC_HEADERS}
     audioscrubplayer.h
     autoadjust.h
@@ -324,19 +333,19 @@ set(SOURCES
     sandor_fxs/calligraph.cpp
     sandor_fxs/patternmap.cpp
     sandor_fxs/toonz4_6staff.cpp
-    tcolumnhandle.cpp
-    tframehandle.cpp
-    tfxhandle.cpp
-    tobjecthandle.cpp
-    tonionskinmaskhandle.cpp
-    tpalettehandle.cpp
-    tscenehandle.cpp
-    txsheethandle.cpp
-    txshlevelhandle.cpp
+    palettecontrollercore.cpp
+    tcolumnhandlecore.cpp
+    tframehandlecore.cpp
+    tfxhandlecore.cpp
+    tobjecthandlecore.cpp
+    tonionskinmaskhandlecore.cpp
+    tpalettehandlecore.cpp
+    tscenehandlecore.cpp
+    txsheethandlecore.cpp
+    txshlevelhandlecore.cpp
     doubleparamcmd.cpp
     fxcommand.cpp
     palettecmd.cpp
-    palettecontroller.cpp
     studiopalettecmd.cpp
     tstageobjectcmd.cpp
     tbinarizer.cpp

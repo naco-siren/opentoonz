@@ -56,6 +56,7 @@
 #include <QString>
 #include <QMessageBox>
 #include <QDesktopServices>
+#include <QTimer>
 
 //********************************************************************************
 //    Export callbacks  definition

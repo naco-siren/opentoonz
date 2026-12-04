@@ -349,7 +349,7 @@ public:
 
   int getSize() const override { return sizeof(*this) + m_rasSize; }
 
-  QString getHistoryString() override { return QObject::tr("Apply Antialias"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Apply Antialias")).toStdWString(); }
 };
 
 //-----------------------------------------------------------------------------

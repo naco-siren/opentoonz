@@ -1513,7 +1513,7 @@ void BrushPresetPanel::initializeUI() {
 
 void BrushPresetPanel::connectSignals() {
   if (!m_toolHandle) {
-    TApplication *app = TApp::instance();
+    TApplicationQt *app = TApp::instance();
     m_toolHandle = app->getCurrentTool();
   }
   
@@ -1753,7 +1753,7 @@ void BrushPresetPanel::refreshPresetList() {
   // Update label: detect the active STYLE sub-type for display only.
   // This does NOT affect page storage (pages are keyed by level type only).
   QString toolDisplayName;
-  TApplication *labelApp = TApp::instance();
+  TApplicationQt *labelApp = TApp::instance();
   TColorStyle *activeStyle = labelApp ? labelApp->getCurrentLevelStyle() : nullptr;
   
   if (toolType == "vector") {
@@ -2242,7 +2242,7 @@ void BrushPresetPanel::onToolChanged() {
   // Update the display label to reflect the current style sub-type
   // without touching the pages or presets
   if (!m_currentToolType.isEmpty()) {
-    TApplication *labelApp = TApp::instance();
+    TApplicationQt *labelApp = TApp::instance();
     TColorStyle *activeStyle = labelApp ? labelApp->getCurrentLevelStyle() : nullptr;
     QString toolDisplayName;
     
@@ -2378,7 +2378,7 @@ void BrushPresetPanel::onSelectivePresetToggled(bool checked) {
 }
 
 void BrushPresetPanel::onPlainColorClicked() {
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (!app) return;
   TPaletteHandle *ph =
       app->getPaletteController()->getCurrentLevelPalette();

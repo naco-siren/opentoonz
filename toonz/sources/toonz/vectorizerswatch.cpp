@@ -26,6 +26,7 @@
 #include <QEvent>
 
 #include "vectorizerswatch.h"
+#include "toonz/txshcell.h"
 
 //*****************************************************************************
 //    Local namespace stuff

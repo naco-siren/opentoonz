@@ -135,8 +135,8 @@ public:
     return sizeof(*this) + 2 * sizeof(TColorStyle *);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr(
+  std::wstring getHistoryString() override {
+    return (QObject::tr(
                "Change Style   Palette : %1  Style#%2  [R%3 G%4 B%5] -> [R%6 "
                "G%7 B%8]")
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
@@ -146,7 +146,7 @@ public:
         .arg(m_oldColor->getMainColor().b)
         .arg(m_newColor->getMainColor().r)
         .arg(m_newColor->getMainColor().g)
-        .arg(m_newColor->getMainColor().b);
+        .arg(m_newColor->getMainColor().b)).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Palette; }

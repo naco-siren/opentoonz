@@ -58,9 +58,9 @@ public:
 
   int getSize() const override { return sizeof *this + 100; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Delete Level  : %1")
-        .arg(QString::fromStdWString(m_xl->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Level  : %1")
+        .arg(QString::fromStdWString(m_xl->getName()))).toStdWString();
   }
 };
 
@@ -361,10 +361,10 @@ public:
     return sizeof(*this) + m_selectedFids.size() * sizeof(TFrameId);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Revert To %1  : Level %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Revert To %1  : Level %2")
         .arg((m_isCleanedUp) ? QString("Cleaned Up") : QString("Last Saved"))
-        .arg(QString::fromStdWString(m_sl->getName()));
+        .arg(QString::fromStdWString(m_sl->getName()))).toStdWString();
   }
 };
 
@@ -523,9 +523,9 @@ public:
 
   int getSize() const override { return sizeof *this + 100; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Add Level to Scene Cast : %1")
-        .arg(QString::fromStdWString(m_xl->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Add Level to Scene Cast : %1")
+        .arg(QString::fromStdWString(m_xl->getName()))).toStdWString();
   }
 };
 

@@ -27,7 +27,7 @@
 #include "toonz/txshzeraryfxcolumn.h"
 #include "toonz/preferences.h"
 #include "toonz/fxdag.h"
-#include "toonz/tapplication.h"
+#include "toonzqt/tapplicationqt.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/txshleveltypes.h"
 
@@ -950,7 +950,7 @@ void SchematicViewer::getNodeColor(int ltype, QColor &nodeColor) {
 
 //------------------------------------------------------------------
 
-void SchematicViewer::setApplication(TApplication *app) {
+void SchematicViewer::setApplication(TApplicationQt *app) {
   m_stageScene->setXsheetHandle(app->getCurrentXsheet());
   m_stageScene->setObjectHandle(app->getCurrentObject());
   m_stageScene->setFxHandle(app->getCurrentFx());

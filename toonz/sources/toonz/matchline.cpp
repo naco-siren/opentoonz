@@ -580,9 +580,9 @@ public:
                                       QString::number(i));
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Delete Matchline  : Level %1")
-        .arg(QString::fromStdWString(m_sl->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Matchline  : Level %1")
+        .arg(QString::fromStdWString(m_sl->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 };
@@ -661,10 +661,10 @@ public:
     delete m_palette;
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Apply Matchline  : Column%1 < Column%2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Apply Matchline  : Column%1 < Column%2")
         .arg(QString::number(m_column + 1))
-        .arg(QString::number(m_mColumn + 1));
+        .arg(QString::number(m_mColumn + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 };
