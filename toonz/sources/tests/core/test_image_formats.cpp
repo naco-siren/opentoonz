@@ -127,6 +127,20 @@ const std::map<std::string, unsigned long long> kExpected = {
 #include "test_image_formats_hashes.inc"
 };
 
+// arm64 (an arm64 Mac, the iPad and its simulator on one): the compilers
+// fuse a * b + c there (FMA), and the stroke outlines of the svg writer get
+// two zero-length segments more, where an outline closes ("Q x,0.0,x,0.0";
+// every other number the same; known issue 90). Those files' bytes alone
+// differ; everything else, the svg centre lines included, is the table
+// above on arm64 too. Reproduced on x86_64 with -mfma -ffp-contract=on,
+// which gives these very checksums.
+const std::map<std::string, unsigned long long> kExpectedArm64 = {
+    {"svg/write outline_high.0001.svg", 0xdafb36fca7649207ULL},
+    {"svg/write outline_high.0002.svg", 0x16ec8d11094efa88ULL},
+    {"svg/write outline_low.0001.svg", 0x03773aabfd36bb6bULL},
+    {"svg/write outline_low.0002.svg", 0xa3e7f629dd8c7b73ULL},
+};
+
 void expectHash(const std::string &name, unsigned long long actual) {
   if (std::getenv("NEXTTOONZ_PRINT_HASHES"))
     std::printf("    {\"%s\", 0x%016llxULL},\n", name.c_str(), actual);
@@ -136,6 +150,9 @@ void expectHash(const std::string &name, unsigned long long actual) {
       std::fclose(f);
     }
   auto it = kExpected.find(name);
+#if defined(__aarch64__) || defined(__arm64__)
+  if (kExpectedArm64.count(name)) it = kExpectedArm64.find(name);
+#endif
   if (it == kExpected.end()) {
     ADD_FAILURE() << "no checksum for " << name << ": 0x" << std::hex
                   << actual;
@@ -602,6 +619,16 @@ TEST_F(ImageFormats, SvgIsReadTheSame) {
   ASSERT_TRUE(vi);
   EXPECT_GT(vi->getStrokeCount(), 0u);
   expectHash("svg/read svg_shapes", vectorHash(vi));
+}
+
+// Only the outline svg files have an arm64 checksum of their own.
+TEST(ImageFormatChecksums, OnlyTheOutlineSvgFilesDifferOnArm64) {
+  for (const auto &e : kExpectedArm64) {
+    EXPECT_EQ(e.first.rfind("svg/write outline_", 0), 0u) << e.first;
+    EXPECT_TRUE(kExpected.count(e.first)) << e.first;
+    EXPECT_NE(kExpected.at(e.first), e.second) << e.first;
+  }
+  EXPECT_EQ(kExpectedArm64.size(), 4u);
 }
 
 // The svg writer prints the coordinates with one decimal, through Qt's
