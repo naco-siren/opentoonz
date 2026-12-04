@@ -18,6 +18,8 @@
 
 #include "toonz/tcleanupper.h"
 
+#include <cstring>
+
 using namespace CleanupTypes;
 
 /*  The Cleanup Process Reworked   -   EXPLANATION (by Daniele)

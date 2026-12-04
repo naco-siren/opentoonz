@@ -199,7 +199,7 @@ void Naa2TlvConverter::separateRegions() {
 
       if (c != cUp && c != cLeft && c != cUpLeft) {
         // no connection: create a new region
-        assert(0 <= c && c < m_colors.count());
+        assert(0 <= c && c < (int)m_colors.size());
         RegionInfo region;
         region.colorIndex = c;
         int regionIndex;
@@ -394,7 +394,7 @@ void Naa2TlvConverter::findRegionBorders() {
 
     for (int x = 0; x < lx; x++) {
       int k = workScanLine[x];
-      assert(0 <= k && k < m_regions.count());
+      assert(0 <= k && k < (int)m_regions.size());
       int isBoundary = 0;
       for (int j = 0; j < 8; j++) {
         int x1 = x + dd[j][0], y1 = y + dd[j][1];
@@ -1072,10 +1072,10 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
     TPixelCM32 *outScanLine      = ras->pixels(y);
     for (int x = 0; x < lx; x++) {
       int c = workScanLine[x];
-      assert(0 <= c && c < m_regions.count());
+      assert(0 <= c && c < (int)m_regions.size());
 
       int color = m_regions[c].colorIndex;
-      assert(0 <= color && color < styleIds.count());
+      assert(0 <= color && color < (int)styleIds.size());
 
       int styleId = styleIds.at(color);
 

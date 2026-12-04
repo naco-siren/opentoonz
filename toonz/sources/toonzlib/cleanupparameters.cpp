@@ -13,6 +13,8 @@
 #include "cleanuppalette.h"
 #include "tpalette.h"
 
+#include <cstring>
+
 #ifdef _MSC_VER
 #pragma warning(disable : 4996)
 #endif

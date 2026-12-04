@@ -209,7 +209,7 @@ void CellMarksPopup::update() {
                                                 ->getScene()
                                                 ->getProperties()
                                                 ->getCellMarks();
-  assert(marks.count() == m_fields.count());
+  assert((int)marks.size() == m_fields.count());
   int id = 0;
   for (auto mark : marks) {
     assert(m_fields[id].id == id);
@@ -338,7 +338,7 @@ void ColorFiltersPopup::updateContents() {
                                                      ->getScene()
                                                      ->getProperties()
                                                      ->getColorFilters();
-  assert(filters.count() == m_fields.count() + 1);
+  assert((int)filters.size() == m_fields.count() + 1);
   int id = 0;
   for (const auto &filter : filters) {
     // skip filter#0 (None)
