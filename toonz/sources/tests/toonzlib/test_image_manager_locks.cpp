@@ -64,6 +64,14 @@ bool finishes(std::function<void()> f, std::chrono::seconds limit = 10s) {
   return done.wait_for(limit) == std::future_status::ready;
 }
 
+// The image cache is made on first use, which must not happen on two
+// threads at once (TImageCache's constructor asserts it runs once): the
+// program makes it early, so do the tests.
+ImageManager *manager() {
+  TImageCache::instance();
+  return ImageManager::instance();
+}
+
 struct Ids {
   std::vector<std::string> ids;
   std::string make(const std::string &name) {
@@ -79,7 +87,7 @@ struct Ids {
 
 TEST(ImageManagerLocks, ABuilderAsksForAnotherImage) {
   Ids ids;
-  ImageManager *im = ImageManager::instance();
+  ImageManager *im = manager();
   const std::string a = ids.make("a"), b = ids.make("b");
   Builder *ba = new Builder, *bb = new Builder;
   im->bind(a, ba);
@@ -96,7 +104,7 @@ TEST(ImageManagerLocks, ABuilderAsksForAnotherImage) {
 // The nested read comes while another thread waits to bind (write).
 TEST(ImageManagerLocks, ABuilderAsksForAnotherImageWhileAWriterWaits) {
   Ids ids;
-  ImageManager *im = ImageManager::instance();
+  ImageManager *im = manager();
   const std::string a = ids.make("a"), b = ids.make("b"), c = ids.make("c");
   Builder *ba = new Builder, *bb = new Builder;
   im->bind(a, ba);
@@ -127,7 +135,7 @@ TEST(ImageManagerLocks, ABuilderAsksForAnotherImageWhileAWriterWaits) {
 // started, which only happens if both run at once.
 TEST(ImageManagerLocks, DifferentImagesAreBuiltAtTheSameTime) {
   Ids ids;
-  ImageManager *im = ImageManager::instance();
+  ImageManager *im = manager();
   const std::string a = ids.make("a"), b = ids.make("b");
   Builder *ba = new Builder, *bb = new Builder;
   im->bind(a, ba);
@@ -157,7 +165,7 @@ TEST(ImageManagerLocks, DifferentImagesAreBuiltAtTheSameTime) {
 
 TEST(ImageManagerLocks, OneImageAskedByManyThreadsIsBuiltOnce) {
   Ids ids;
-  ImageManager *im = ImageManager::instance();
+  ImageManager *im = manager();
   const std::string a = ids.make("a");
   Builder *ba         = new Builder;
   im->bind(a, ba);
@@ -184,7 +192,7 @@ TEST(ImageManagerLocks, OneImageAskedByManyThreadsIsBuiltOnce) {
 // cannot take the write lock, with Qt's lock too.)
 TEST(ImageManagerLocks, ABuilderAsksForItsOwnInfo) {
   Ids ids;
-  ImageManager *im = ImageManager::instance();
+  ImageManager *im = manager();
   const std::string a = ids.make("a");
   Builder *ba         = new Builder;
   im->bind(a, ba);
