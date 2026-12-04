@@ -40,6 +40,7 @@
 #include <QImage>
 #include <QThread>
 #include <algorithm>
+#include <cstring>
 
 FX_IDENTIFIER_IS_HIDDEN(PlasticDeformerFx, "plasticDeformerFx")
 

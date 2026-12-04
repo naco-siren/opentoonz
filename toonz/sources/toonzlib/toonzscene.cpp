@@ -49,6 +49,7 @@
 
 #include "tmessage.h"
 #include <QImage>
+#include <cstring>
 
 #if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
 #include <QSurfaceFormat>

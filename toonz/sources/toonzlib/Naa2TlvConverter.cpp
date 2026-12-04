@@ -11,6 +11,7 @@
 #include <cassert>
 #include <map>
 #include <set>
+#include <cstring>
 
 namespace {
 // A copy of the keys, in order (QMap::keys).

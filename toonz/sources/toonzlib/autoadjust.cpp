@@ -8,6 +8,7 @@ write_lut_image ??? quando ?
 
 #include "autoadjust.h"
 #include "cleanupcommon.h"
+#include <cstring>
 
 #define TO_ABS(x)                                                              \
   {                                                                            \
