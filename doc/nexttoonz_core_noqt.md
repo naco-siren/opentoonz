@@ -2843,6 +2843,81 @@ tnzext 一共 37 个源文件、约一万行：笔画形变工具的设计器、
 - **Q16-C `TUndoManager` 的信号。** (a) 照第 15d 步 `Preferences` 的做法：核心里回调，toonzqt 一个单例适配器 `TUndoManagerSignals` 发同名信号，约 47 行连接换发送者（成员函数指针和字符串都有，数量小，逐个看）。(b) 照 Q16-A (b) 的子类：`TUndoManager` 是 tnzcore 里的单例，要让桌面换成子类得先给单例加注入，不值。倾向 (a)。
 - **其余我按惯例定、不另问的**：Handle 和 `PaletteController` 的信号参数里的 Qt 类型在核心的回调里换成核心类型（`QString` → `std::string`/`std::wstring`、`QColor` → `TPixel32`），Qt 类照旧发原来的类型；`triggerNextKeyframe(QWidget *)` 这类只有界面用的信号整个留在 Qt 类上；`TFrameHandle` 的播放计时器和 `TSceneHandle` 晚删旧场景的计时器留在 Qt 类上，核心经两个虚函数交给它（核心的缺省：不计时、立刻删）；Handle 连 Handle 的 broadcast 在核心里用观察者转发，Qt 类照旧发 `broadcast*` 信号；回调在发信号的地方同步调用、按登记的顺序（与直接连接相同）。
 
+### 9.11 第 17 步（toonzlib 的大部分）的盘点与拆分（2026-12-04；只盘点，没有代码）
+
+迁移表第 17 步：其余 QObject 模型类去 QObject；`QMessageBox`、光标改成回调；`orientation.cpp` 移到 toonzqt；toonzlib 的 viewer 一侧 GL 移到 `tnzglview`（Q1）；toonzlib 的线程原语（Q9-B）。进入无 Qt 构建一栏是"toonzlib 的大部分"，验收同第 16 步。下面是第 16 步之后（phase0 = `89c0bd73f`）的实测。
+
+**量。** toonzlib 有 159 个源文件（139 个加 `sandor_fxs` 的 20 个）。现在无 Qt 构建里只编 6 个（第 15e、16e 步的编译检查：`preferences.cpp` 和 5 个 Handle 的核心类）。做了一次试验（没有提交）：把 159 个全放进编译检查，**107 个编不过，52 个已经能编**。编不过的大多卡在头上：
+
+| 头 | 卡住的源文件数 | 卡在什么 | 归哪一步 |
+|---|---|---|---|
+| `txshlevel.h` | 20 | `QObject` 基类 | 17 |
+| `txshcolumn.h` | 17 | `QPair` | 17 |
+| `scriptbinding.h` | 11 | QtScript | 19 |
+| `tcenterlinevectorizer.h` | 8 | `QObject`、信号 | 17 |
+| `ttileset.h` | 6 | `QString` | 17 |
+| `tstageobject.h` | 6 | `QStack` | 17 |
+| `sceneproperties.h` | 4 | `QList`、`QString` | 17 |
+| `cleanupparameters.h` | 3 | `QString` | 17 |
+| `imagemanager.h` | 2 | `QReadWriteLock` | 17 |
+| `boardsettings.h` | 2 | `QFont`、`QPainter`、`QImage` | 18 |
+| 各卡 1 个 | — | `txshnoteset.h`、`tstageobjectspline.h`、`tstageobjectcmd.h`、`sceneresources.h`、`rasterstrokegenerator.h`、`preferencesitem.h`、`onionskinmask.h`、`navigationtags.h`、`multimediarenderer.h`、`fullcolorpalette.h`、`cleanupcolorstyles.h`、`Naa2TlvConverter.h`、`orientation.h`、`tthread_qt.h`、`scriptengine.h` | 17（后两个随 19） |
+
+源文件本身用 Qt 的（不算 QtScript 的 12 个）有 50 多个，按种类分：
+
+1. **还剩的 QObject 类**（Handle 和 `PaletteController` 第 16 步已拆）：
+   - `TXshLevel`：只是继承 `QObject`，没有信号、槽，也没有用元对象的地方；`TXshSimpleLevel` 带 `Q_OBJECT`，同样没有用到。
+   - `MovieRenderer`、`MultimediaRenderer`：各有一个槽 `onCanceled()`，全树没有人连它（死代码）。两者都有一处跑嵌套事件循环的等待：`MovieRenderer` 结束时可选地停 500 毫秒（`QEventLoop` 加 `QTimer`），`MultimediaRenderer` 等每段渲染结束（`m_eventLoop.exec()`）。第 9b 步的派发器已经有 `waitUntil`，照用即可。
+   - `FullColorPalette`：带 `Q_OBJECT`，没有信号；读写用 `QFile`、`QSaveFile`。
+   - `StyleManager`（自定义样式的图样管理）：信号 `pinsToTopChanged`、`patternAdded`，界面只有 `toonzqt/styleeditor.cpp` 一处连接；生成样式小图用 `QOffscreenSurface`、`QOpenGLContext`（归 GL 部分）。
+   - `VectorizerCore`（`tcenterlinevectorizer.h`）：信号 `partialDone(int, int)`，在工作线程里发出，`toonz/vectorizerpopup.cpp` 用排队连接接（2 处）；槽 `onCancel()` 用直接连接（注释说必须直接）。改成回调时要保住"进度在主线程上收到"：界面的适配器自己再发一个排队的信号（或经派发器 `post`）。
+   - `TXshSoundColumn`：一个 500 毫秒的单次 `QTimer`（开始播放后 500 毫秒查一次声音是不是已经放完，放完就关设备；没放完就不再查）；以及下面第 5 条的 `QAudioDeviceInfo`。
+2. **对话框和光标**：`txshsimplelevel.cpp` 加载时两处 `QMessageBox::warning`（"File load warning"、"Image format not supported"）；`studiopalettecmd.cpp` 一处 `setOverrideCursor(Qt::WaitCursor)`；`toonzscene.cpp` 加载场景资源时一个 `QProgressDialog`。
+3. **线程原语**（Q9-B 留给这一步的）：`stagevisitor.cpp` 的 `QThreadStorage<std::vector<char> *>`（每个线程一块缓冲，线程退出时删）；`stage.cpp` 只是包含了 `<QThreadStorage>`，没用；`imagemanager` 的两把 `QReadWriteLock(Recursive)`：表锁（多处写锁，`getInfo`、`getImage` 里读锁，**建图期间一直拿着读锁**，所以不同图可以同时建）和每个图的建图锁（只用写锁，等于递归互斥）。标准库的 `std::shared_mutex` 不可递归，要自己做一个与 Qt 5 递归读写锁语义相同的（同一线程可重入读、可重入写、拿着写锁时可再拿读锁；读升写仍然死锁，与 Qt 相同）。另有两处 `QThread::currentThread() == qGuiApp->thread()`（`stagevisitor.cpp`、`stylemanager.cpp`）换成第 9b 步的 `TThread::isMainThread()`。
+4. **`orientation.cpp`**（1548 行，xsheet 的竖排、横排布局：`QRect`、`QPainterPath`、`QBoxLayout`、`tr()`，读 `Preferences` 的布局名）。核心里用它的不止界面：`TXsheet` 每个方向存一个 `ColumnFan`（构造时用方向的 `LAYER`、`CAMERA_LAYER` 两个像素尺寸），`TXshSoundLevel` 按方向缓存"每个像素的波形值"（用 `FRAME`、`INDEX`、`SOUND_AMPLITUDE`），`tstageobjecttree.cpp` 取竖排的 `ColumnFan`。界面一侧 27 处经 `getColumnFan`、`getValueAtPixel` 用它们。所以不能整个搬走，见 Q17-E。
+5. **声音列的格式**：`TXshSoundColumn::getOverallSoundTrack` 在 Windows 以外用 `QAudioDeviceInfo::defaultOutputDevice()` 把格式改成默认输出设备支持的（采样率不支持就改 44100，再取 `nearestFormat`），没有设备时抛 `NoDevice`。它不只用于播放：`TXsheet::makeSound` 也走它，**渲染出的影片的声音格式取决于这台机器的默认输出设备**（`MovieRenderer`、`moviegenerator`、`rendercommand`）。见 Q17-D。
+6. **界面文字 `tr()`**：toonzlib 15 个文件约 120 处（`fxcommand` 21、`sceneproperties` 19、`customvectorbrushexporter` 18、`stageobjectutil` 14、`palettecmd` 13、`tstageobjectcmd` 8、`studiopalettecmd` 8、`mypaintbrushstyle` 5、`avicodecrestrictions` 5、`doubleparamcmd` 3、`orientation` 2，其余各 1），其中撤销的历史文字 58 处（第 16 步的 Q16-B 留下的 Q7 跟进）。大多带 `%1` 参数。见 Q17-C。
+7. **头里的 Qt 容器和字符串**（机械）：上表中归 17 的那些头里的 `QPair`、`QList`、`QStack`、`QSet`、`QMap`、`QString`、`QStringList`；`stage2.h` 的三个检查单例（`CameraTestCheck` 等）存一个 `QAction *`，读它的勾选状态（界面 6 处 `setToggle`）。
+8. **其余文件级的 Qt**：
+   - 路径和文件：`toonzfolders.cpp` 的 `QStandardPaths`（文稿、桌面、缓存、应用数据 4 个目录），`mypaintbrushstyle.cpp` 的 `QStandardPaths`（MyPaint 笔刷目录），`tproject.cpp` 的 `QDir`、`QFileInfo`，`fullcolorpalette.cpp` 的 `QSaveFile`，`customvectorbrushexporter.cpp` 的 `QDir`、`QTemporaryFile`。
+   - 存储：`studiopalette.cpp` 用 `QSettings` 读写调色板表（一个 INI 文件，键是调色板 id），第 6b 步的 `TKeyValueStore::open(path)` 正合用（要加列出全部键）。
+   - JSON：`mypaintbrushstyle.cpp` 保存改过的 MyPaint 笔刷时用 `QJsonDocument` 读原笔刷、改 `base_value`、写出（`QJsonObject` 的键按字母序、缩进是 Qt 的格式，写出的 `.myb` 字节由它决定）。
+   - 文字编码：`txshsimplelevel.cpp` 的 `QTextCodec`（psd 图层名的 SJIS，与第 14 步 image 一侧同一件事，照那里的 iconv 做法）。
+   - 正则：`txshlevelcolumn.cpp`、`txshmeshcolumn.cpp`、`txshsimplelevel.cpp` 的 `QRegularExpression`，模式都写死在代码里（不是用户写的）。
+   - 时间：`tlog.cpp` 的 `QDateTime`（日志里的时间戳格式要照旧）。
+   - 调试输出：`autoclose.cpp`、`Naa2TlvConverter.cpp`、`tstageobjectspline.cpp` 的 `qDebug`；`tcenterlineskeletonizer.cpp` 的 `QWidget`、`QPainter` 都在 `_SSDEBUG` 条件里（平时不编）。
+   - 没用的包含：`stage.cpp` 的 `<QThreadStorage>`，`tstageobject.cpp` 的 `<QMetaObject>`，`cleanupcolorstyles.cpp` 的 `<QApplication>`，`imagestyles.h` 的 `<QCoreApplication>`（待逐个确认）。
+   - 归别的步：`boardsettings.cpp`、`trasterimageutils.cpp` 的写字（`QFont`、`QPainter`，第 18 步）；`scriptbinding*`、`scriptengine`（第 19 步）；`thirdparty.cpp` 第 13d 步已经由 `ffmpegio` 编译，不在 toonzlib 里。
+
+**GL 部分比迁移表写的宽。** 迁移表只列了 viewer 一侧的四样，实际 toonzlib 有 14 个源文件直接调 GL（不算 `scriptbinding_rasterizer.cpp`，它随第 19 步），另有 4 个（`stage.cpp`、`stage2.cpp`、`cleanuppalette.cpp`、`txshsimplelevel.cpp`）只包含 GL 的头：
+- viewer 一侧（交互画布上画）：`stagevisitor.cpp` 的 `OpenGlPainter` 和 `RasterPainter` 的 GL 部分（模板缓冲遮罩、`glDrawPixels` 冲刷、矢量图 `tglDraw`），`imagepainter.cpp`，`glrasterpainter.cpp`，`strokegenerator.cpp`（工具画笔迹），`mypaintbrushstyle.cpp`、`imagestyles.cpp` 的 GL 画法，`textureutils.cpp`（Plastic 的贴图存储）。用它们的是 toonz（`sceneviewer`、`imageviewer`、`flipbook`、`moviegenerator`、`scanpopup`、`meshifypopup`）、tnztools（十几个工具）、toonzqt（`flipconsole.h`）。
+- 离线渲染的 GL 退路（Skia 路径画不了时才走，第 8 步以来的样子）：`toonzscene.cpp` 的两个 `renderFrame`（第一个先用 `RasterPainter::setTarget` 在 CPU 上画，遇到 Plastic 变形、网格、遮罩、颜色遮罩、画不到画布上的矢量样式、引导线时整帧改用 GL；第二个带 `placedRect` 的直接用 GL，`meshifypopup` 和 Plastic 贴图用）、`imagebuilders.cpp`、`tcolumnfx.cpp`、`toonzimageutils.cpp`、`trasterimageutils.cpp`、`plasticdeformerfx.cpp`、`stylemanager.cpp`（样式小图）。
+- **库的方向有个硬约束**：`tnzglview` 在 toonzlib 下面（toonzlib 为了上面这些退路链接它，第 8c 步），而 viewer 一侧的这些类要用 `Stage`、`ToonzScene`、`TXsheet`，搬进 `tnzglview` 就成环。所以迁移表"移到 `tnzglview`"的字面做不到，要另定落点，见 Q17-B。
+
+**提议的拆分**（每步都单独可合并，桌面输出不变；GL 另起一个子步序列，见 Q17-A）：
+
+| 子步 | 内容 | 验收 |
+|---|---|---|
+| 17a | 只加测试（Qt 构建），在改前的代码上钉住：`ImageManager` 的递归加锁和不同图同时建（含 TSan）；两个方向的 `dimension` 值、`ColumnFan` 的折叠和存读、`TXshSoundLevel` 每像素的波形值；`VectorizerCore` 的进度序列和取消；`StyleManager` 的两个信号；`studiopalette` 调色板表的 INI 读写字节；`FullColorPalette` 存出的字节；`tlog` 的时间戳格式；MyPaint 笔刷存出的 `.myb` 字节；`txshlevelcolumn`、`txshmeshcolumn`、`txshsimplelevel` 里那几个固定正则的匹配表；有代表性的若干条 `tr()` 文字（含 `%1`）在英文下的结果；声音列 `getOverallSoundTrack` 在这台机器上给出的格式（只记录，见 Q17-D） | 新测试在改前的代码上通过 |
+| 17b | 头里的 Qt 容器和字符串换成标准库（上面第 7 条）；界面一侧调用多的，照第 4 步的做法在 `*_qt.cpp` 留 Qt 便利接口，少的改调用点；`stage2.h` 的 `QAction *` 换成普通的 bool，界面在动作切换时设 | 编译检查多出 50 来个源文件；A/B 不变 |
+| 17c | 去 QObject：`TXshLevel`、`TXshSimpleLevel`、`FullColorPalette`、`MovieRenderer`、`MultimediaRenderer`（删死槽，等待改派发器的 `waitUntil`）、`StyleManager`（信号改 `TListenerList`，界面那一处连接直接登记）、`VectorizerCore`（`TListenerList` 加原子的取消标记；`vectorizerpopup` 的适配器保住排队到主线程）；`QMessageBox` 改第 13 步的 `reportWarning`（上下文照旧，lupdate 不变）；光标和进度框见 Q17-F | 17a 全过；人工：加载出错的关卡看到同样的警告；矢量化的进度条和取消 |
+| 17d | 线程原语：`thread_local` 换 `QThreadStorage`（线程退出时释放，与原来相同）；tnzcore 加与 Qt 5 语义相同的递归读写锁（`tthread.h` 一侧，单测钉住重入读、重入写、写中读、多读并行），`imagemanager` 改用它；两处主线程判断改 `TThread::isMainThread()` | 17a 的 `ImageManager` 测试（含 TSan）照旧通过；A/B 的多线程 golden 不变 |
+| 17e | 其余文件级 Qt（上面第 8 条）：标准目录照第 6c 步加进应用信息服务；调色板表经 `TKeyValueStore`；`QSaveFile` 等经 `TSystem`；psd 图层名照第 14 步的 iconv 做法；固定的正则换 `std::regex`（17a 的匹配表钉住）；`tlog` 的时间用 `std::chrono` 加 `strftime`，格式照旧；`qDebug` 删或改 `std::cerr`；MyPaint 笔刷的存出见 Q17-G；`tr()` 按 Q17-C | 17a 全过；lupdate 前后 toonzlib.ts 相同 |
+| 17f | `orientation` 按 Q17-E 拆；声音列按 Q17-D | 17a 的方向和波形测试照旧通过；人工：xsheet 竖排、横排各切一次，声音列显示波形、拖动试听 |
+| 17g | 编译检查扩到 toonzlib 除 GL、QtScript、写字（第 18 步）以外的全部源文件；"碰不到 Qt 的头"的检查覆盖它们 | 无 Qt 的检查过；虚拟机照旧 |
+
+GL 的子步（toonzlib 真正链接进无 Qt 构建、进 iPad 模拟器，也在那里）等 17g 之后另做一次细化盘点再拆（照第 13d 步的做法，写在 9.12 节），先量清楚 golden 场景里哪些会走 GL 退路。
+
+**提议请主会话定的问题**：
+- **Q17-A 第 17 步怎么收尾。** 这一步比第 16 步大得多（107 个源文件编不过），GL 又牵涉库的方向。(a) 第 17 步只做上面 17a 到 17g（不碰 GL），收尾时 toonzlib 除 GL、QtScript、写字以外"编译时碰不到 Qt"；GL 移出作为第 17.1 步（先细化盘点，再拆），toonzlib 真正链接进无 Qt 构建和 iPad 模拟器放在 17.1 的末尾（那时 QtScript 的源文件先从 `TOONZLIB_NOQT_SOURCES` 里排除，第 19 步再正式拆库）。(b) 照迁移表一步做完，含 GL：一次报告太大，审起来难。(c) 先做 GL：GL 的落点没定，先做会卡住。倾向 (a)。迁移表这一行照此改写，原行的"移到 `tnzglview`"改成指向 Q17-B。
+- **Q17-B（先定方向，17.1 细化）GL 的落点。** `tnzglview` 在 toonzlib 下面，viewer 一侧的类搬不进去。(a) 在 toonzlib 上面新建一个界面一侧的 GL 库（暂名 `toonzglview`）：viewer 一侧的绘制器搬进去；离线的 GL 退路照第 8 步栅格化后端的做法，核心只认接口，由这个库在启动时注册；toonzlib 不再链接 `tnzglview`。链接它的是 toonzqt、tnztools、toonz、stopmotion、tcomposer 等要 GL 退路的程序。(b) viewer 一侧放进 toonzqt：少一个库，但 toonzqt 是控件库，tcomposer 要 GL 退路时得链接整个 toonzqt，不取。(c) 留在 toonzlib，只在桌面构建里编：与 Q1 的终态（核心库不链接桌面 GL）不合。倾向 (a)。
+- **Q17-C toonzlib 的界面文字。** (a) 照第 7 步 `translateForData` 的样子，在 tnzcore 加一个给界面的翻译出口（Qt 构建 `QCoreApplication::translate`，无 Qt 构建原文），调用点写成 `QT_TRANSLATE_NOOP("上下文", "原文")` 加显式上下文，与现在 `tr()` 的上下文逐个相同（类里的 `tr` 是类名，`QObject::tr` 是 "QObject"），lupdate 的条目不变；`%1` 用一个照 `QString::arg` 规则（替换编号最小的占位符）的小函数，单测对照。(b) 返回不翻译的 `TTranslatableText`，界面显示时翻译：合 Q2 的本意，但要改 120 处的返回类型和它们的调用方，Q16-B 已经因为同样的理由没取。(c) 带 `tr()` 的函数挪进 `*_qt.cpp`：15 个文件都要拆，命令的逻辑和文字分在两处，不取。倾向 (a)；它也了结第 16 步留下的那 58 处。
+- **Q17-D 声音列的格式。** 渲染出的影片的声音格式取决于默认输出设备，这是现有的行为。(a) 设备查询搬进声音输出服务（`TSoundOutputDevice` 加"取设备支持的最接近格式"，Qt 构建的实现就是现在这段 `QAudioDeviceInfo` 代码，结果逐个相同）；无 Qt 构建没有设备时格式不改（不抛异常）；记一条已知问题："渲染的声音格式随设备变"。500 毫秒的检查经派发器延时执行（派发器加 `postAfter`，Qt 实现用 `QTimer::singleShot`，时机不变；无 Qt 的缺省立刻执行）。(b) 渲染不再看设备，按场景的格式出：改变 macOS、Linux 上影片的声音（输出变化，要所有者定），不在这一步做。倾向 (a)；(b) 作为所有者的跟进报上去。
+- **Q17-E `orientation` 怎么拆。** (a) `orientation.h` 留在核心，只保留核心要的：`Orientation` 基类的 `dimension()`、`Orientations` 的注册表（`all()`、`COUNT`、`topToBottom()`、`leftToRight()`）；带 `QRect`、`QPainterPath` 的布局成员照第 4 步的做法在头里声明、数据放进 toonzqt 里的两个具体类，应用启动时注册；没有注册时（无 Qt 构建、测试程序）用一张内置的表，数值与默认布局相同，于是核心算出的 `ColumnFan` 和波形缓存与现在相同。界面的 27 处不改。(b) 把每像素的波形缓存和 `ColumnFan` 的像素尺寸搬到界面：核心更干净，但要改 27 处和存读，量大。倾向 (a)。
+- **Q17-F 光标和进度框。** 一处等待光标（调色板表的命令）、一处加载场景资源的进度框。(a) 在 `tmessage.h` 旁边加两个可安装的回调："忙"的作用域和进度（开始、步进、结束），Qt 应用装上与现在相同的光标和 `QProgressDialog`，无 Qt 缺省什么都不做。(b) 挪到调用方：光标那处可以（调用方都在界面），进度框在 `ToonzScene::loadScene` 深处，要层层加参数，不取。倾向 (a)，光标那处若调用方确实都在界面，就按 (b) 挪出去、只为进度加回调。
+- **Q17-G MyPaint 笔刷的存出。** 写出的 `.myb` 的字节由 `QJsonDocument` 决定（键的顺序、缩进、数字的写法）。(a) 这一个函数挪进 toonzlib 的 `mypaintbrushstyle_qt.cpp`，桌面照旧；无 Qt 构建里"保存改过的 MyPaint 笔刷"先不可用（返回失败和一条消息），记进 iPad 的功能差异，等有 JSON 库的决定再补。(b) 现在就引入一个 JSON 库（要下载，所有者同意），照 Qt 的格式写：多一个依赖，只为一个功能。(c) 自己写一个最小的 JSON 读写：要照 Qt 的格式逐字节对上，测试不少。倾向 (a)；读笔刷本身（libmypaint 自己解析）不受影响。
+- **其余我按惯例定、不另问的**：`QMessageBox` 改 `reportWarning`（上下文照旧）；`QThreadStorage` 改 `thread_local`；固定的正则改 `std::regex` 并在 17a 钉住匹配表；`QStandardPaths` 照第 6c 步加进应用信息服务，无 Qt 构建给 iPad 的目录留给壳（Q4 的跟进清单里加一条）；调色板表在无 Qt 构建里经内置的空存储（不保存），与第 15 步 `Preferences` 相同，同样记进 Q4 的跟进；死槽、没用的包含、`_SSDEBUG` 里的调试代码不动或直接删（输出无关，记在提交里）；只包含 GL 头而不调 GL 的 4 个文件去掉包含，随 17b、17e 做。
+
 ## 10. 需要所有者决定的问题
 
 **所有者的决定（2026-11-18）：Q1 到 Q8 都按本节写的倾向执行，Q4、Q5 标为要跟进。** 所有者的原话是逐条的"可以"，Q4 加了"但 mark 一下需要 followup"，Q5 同上。即：
