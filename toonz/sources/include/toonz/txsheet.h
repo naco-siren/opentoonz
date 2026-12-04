@@ -47,7 +47,7 @@ class ToonzScene;
 class TXshSoundColumn;
 class TXshNoteSet;
 class TFrameId;
-class Orientation;
+class OrientationCore;
 class TXsheetColumnChangeObserver;
 class ExpressionReferenceMonitor;
 class NavigationTags;
@@ -526,7 +526,7 @@ in TXsheetImp.
           object allows the user to manage columns visualization in xsheet.
           TXsheet maintains one column fan per each orientation.
   */
-  ColumnFan *getColumnFan(const Orientation *o) const;
+  ColumnFan *getColumnFan(const OrientationCore *o) const;
   /*! Returns a pointer to \b ToonzScene contained in \b TXsheetImp, that is the
      scene to
           which the xsheet refers.

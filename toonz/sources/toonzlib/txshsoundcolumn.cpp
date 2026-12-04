@@ -13,8 +13,32 @@
 #include "tconvert.h"
 #include "toonz/preferences.h"
 
-#include <QAudioFormat>
-#include <QAudioDeviceInfo>
+#include "tthreadmessage.h"
+
+#include <algorithm>
+
+#ifndef _WIN32
+#ifdef QT_MULTIMEDIA_LIB
+// txshsoundcolumn_qt.cpp: the default output device of Qt Multimedia, as the
+// column asked before step 17f
+TSoundTrackFormat nearestQtDeviceFormat(const TSoundTrackFormat &format);
+#endif
+
+namespace {
+
+// The default output device's format nearest to the given one (decision
+// Q17-D): the service set on TSoundOutputDevice; the build with Qt asks Qt
+// Multimedia when none is; without Qt and without one, the format itself.
+TSoundTrackFormat nearestDeviceFormat(const TSoundTrackFormat &format) {
+#ifdef QT_MULTIMEDIA_LIB
+  if (!TSoundOutputDevice::deviceFormatService())
+    return nearestQtDeviceFormat(format);
+#endif
+  return TSoundOutputDevice::nearestDeviceFormat(format);
+}
+
+}  // namespace
+#endif
 
 //=============================================================================
 
@@ -156,20 +180,17 @@ TXshSoundColumn::TXshSoundColumn()
     : m_player(0)
     , m_volume(0.4)
     , m_currentPlaySoundTrack(0)
-    , m_isOldVersion(false) {
-  m_timer.setInterval(500);
-  m_timer.setSingleShot(true);
-  m_timer.stop();
-
-  connect(&m_timer, SIGNAL(timeout()), this, SLOT(onTimerOut()));
-}
+    , m_isOldVersion(false)
+    , m_checkGeneration(0)
+    , m_checkPending(false)
+    , m_lifetime(std::make_shared<int>(0)) {}
 
 //-----------------------------------------------------------------------------
 
 TXshSoundColumn::~TXshSoundColumn() {
   clear();
-  if (m_timer.isActive()) {
-    m_timer.stop();
+  if (m_checkPending) {
+    m_checkPending = false;
     stop();
   }
 }
@@ -509,7 +530,7 @@ bool TXshSoundColumn::setCells(int row, int rowCount, const TXshCell cells[]) {
 //-----------------------------------------------------------------------------
 
 void TXshSoundColumn::insertEmptyCells(int row, int rowCount) {
-  if (m_levels.isEmpty())
+  if (m_levels.empty())
     return;  // se la colonna e' vuota non devo inserire celle
 
   int ra = row;
@@ -527,7 +548,7 @@ void TXshSoundColumn::insertEmptyCells(int row, int rowCount) {
 
   // Sposto il first frame di tutti i livelli successivi ad ra.
   int i;
-  for (i = m_levels.count() - 1; i >= 0; i--) {
+  for (i = (int)m_levels.size() - 1; i >= 0; i--) {
     ColumnLevel *cl = m_levels.at(i);
     if (cl->getVisibleStartFrame() < ra) continue;
     cl->setStartFrame(cl->getStartFrame() + rowCount);
@@ -597,7 +618,7 @@ void TXshSoundColumn::removeCells(int row, int rowCount, bool shift) {
 
 void TXshSoundColumn::clearCells(int row, int rowCount) {
   if (rowCount <= 0) return;
-  if (m_levels.isEmpty())
+  if (m_levels.empty())
     return;  // se la colonna e' vuota non devo "sbiancare" celle
   removeCells(row, rowCount, false);
 }
@@ -780,7 +801,7 @@ void TXshSoundColumn::play(TSoundTrackP soundtrack, int s0, int s1, bool loop) {
       m_player->play(mixedTrack, s0, s1, loop);
       m_currentPlaySoundTrack = mixedTrack;
 #ifdef _WIN32
-      m_timer.start();
+      startPlayedCheck();
 #endif
     } catch (TSoundDeviceException &) {
     }
@@ -848,7 +869,7 @@ bool TXshSoundColumn::isPlaying() const {
 
 void TXshSoundColumn::insertColumnLevel(ColumnLevel *columnLevel, int index) {
   if (index == -1) index = m_levels.size();
-  m_levels.insert(index, columnLevel);
+  m_levels.insert(m_levels.begin() + index, columnLevel);
   std::sort(m_levels.begin(), m_levels.end(), lessThan);
 }
 
@@ -856,9 +877,9 @@ void TXshSoundColumn::insertColumnLevel(ColumnLevel *columnLevel, int index) {
 
 void TXshSoundColumn::removeColumnLevel(ColumnLevel *columnLevel) {
   if (!columnLevel) return;
-  int index = m_levels.indexOf(columnLevel);
-  if (index == -1) return;
-  m_levels.removeAt(index);
+  auto it = std::find(m_levels.begin(), m_levels.end(), columnLevel);
+  if (it == m_levels.end()) return;
+  m_levels.erase(it);
   delete columnLevel;
 }
 
@@ -880,14 +901,15 @@ ColumnLevel *TXshSoundColumn::getColumnLevelByFrame(int frame) const {
 //-----------------------------------------------------------------------------
 
 ColumnLevel *TXshSoundColumn::getColumnLevel(int index) {
-  if (index < 0 || index >= m_levels.count()) return 0;
+  if (index < 0 || index >= (int)m_levels.size()) return 0;
   return m_levels.at(index);
 }
 
 //-----------------------------------------------------------------------------
 
 int TXshSoundColumn::getColumnLevelIndex(ColumnLevel *columnLevel) const {
-  return m_levels.indexOf(columnLevel);
+  auto it = std::find(m_levels.begin(), m_levels.end(), columnLevel);
+  return it == m_levels.end() ? -1 : int(it - m_levels.begin());
 }
 
 //-----------------------------------------------------------------------------
@@ -901,6 +923,19 @@ void TXshSoundColumn::clear() {
   m_levels.clear();
 }
 //-----------------------------------------------------------------------------
+
+// QTimer::start() of the single-shot timer before step 17f: a check 500 ms
+// from now, replacing one still to come.
+void TXshSoundColumn::startPlayedCheck() {
+  const int generation = ++m_checkGeneration;
+  m_checkPending       = true;
+  std::weak_ptr<int> alive = m_lifetime;
+  TThread::mainThreadDispatcher()->postAfter(500, [this, alive, generation] {
+    if (alive.expired() || generation != m_checkGeneration) return;
+    m_checkPending = false;
+    onTimerOut();
+  });
+}
 
 void TXshSoundColumn::onTimerOut() {
 #ifdef _WIN32
@@ -979,50 +1014,7 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 #ifdef _WIN32
   if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
 #else
-  QAudioDeviceInfo info(QAudioDeviceInfo::defaultOutputDevice());
-  if (info.deviceName().length() == 0)
-    throw TSoundDeviceException(TSoundDeviceException::NoDevice,
-                                "No device found, check QAudio backends");
-  QList<int> ssrs = info.supportedSampleRates();
-  if (!ssrs.contains(format.m_sampleRate)) format.m_sampleRate = 44100;
-  QAudioFormat qFormat;
-  qFormat.setSampleRate(format.m_sampleRate);
-  switch (format.m_sampleType) {
-  case TSound::INT:
-    qFormat.setSampleType(QAudioFormat::SignedInt);
-    break;
-  case TSound::UINT:
-    qFormat.setSampleType(QAudioFormat::UnSignedInt);
-    break;
-  case TSound::FLOAT:
-    qFormat.setSampleType(QAudioFormat::Float);
-    break;
-  default:
-    break;
-  }
-  qFormat.setSampleSize(format.m_bitPerSample);
-  qFormat.setCodec("audio/pcm");
-  qFormat.setChannelCount(format.m_channelCount);
-  qFormat.setByteOrder(QAudioFormat::LittleEndian);
-  if (!info.isFormatSupported((qFormat))) {
-    qFormat = info.nearestFormat(qFormat);
-    format.m_bitPerSample = qFormat.sampleSize();
-    format.m_channelCount = qFormat.channelCount();
-    format.m_sampleRate = qFormat.sampleRate();
-    switch (qFormat.sampleType()) {
-    case QAudioFormat::SignedInt:
-      format.m_sampleType = TSound::INT;
-      break;
-    case QAudioFormat::UnSignedInt:
-      format.m_sampleType = TSound::UINT;
-      break;
-    case QAudioFormat::Float:
-      format.m_sampleType = TSound::FLOAT;
-      break;
-    default:
-      break;
-    }
-  }
+  format = nearestDeviceFormat(format);
 #endif
   // Create the soundTrack
   double samplePerFrame = format.m_sampleRate / fps;

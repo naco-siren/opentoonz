@@ -145,7 +145,7 @@ void TXshSoundLevel::saveData(TOStream &os) {
 
 //-----------------------------------------------------------------------------
 
-void TXshSoundLevel::computeValuesFor(const Orientation *o) {
+void TXshSoundLevel::computeValuesFor(const OrientationCore *o) {
   int frameHeight = o->dimension(PredefinedDimension::FRAME);  // time axis
   int index       = o->dimension(PredefinedDimension::INDEX);
   std::map<int, DoublePair> &values = m_values[index];
@@ -213,12 +213,12 @@ void TXshSoundLevel::computeValuesFor(const Orientation *o) {
 //-----------------------------------------------------------------------------
 
 void TXshSoundLevel::computeValues() {
-  for (auto o : Orientations::all()) computeValuesFor(o);
+  for (auto o : OrientationsCore::all()) computeValuesFor(o);
 }
 
 //-----------------------------------------------------------------------------
 
-void TXshSoundLevel::getValueAtPixel(const Orientation *o, int pixel,
+void TXshSoundLevel::getValueAtPixel(const OrientationCore *o, int pixel,
                                      DoublePair &values) const {
   int index = o->dimension(PredefinedDimension::INDEX);
   std::map<int, DoublePair>::const_iterator it = m_values[index].find(pixel);

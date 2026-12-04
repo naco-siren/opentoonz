@@ -178,3 +178,30 @@ TEST(SoundOutput, TheInstalledOnePlays) {
   EXPECT_EQ(setSoundOutputBackend(nullptr), &kFake);
   EXPECT_EQ(setSoundOutputBackend(nullptr), previous);
 }
+
+// The default output device's format (step 17f, decision Q17-D): without a
+// service the format asked for itself, never an exception; with one, what
+// it gives.
+namespace {
+TSoundTrackFormat halfRate(const TSoundTrackFormat &f) {
+  TSoundTrackFormat r = f;
+  r.m_sampleRate /= 2;
+  return r;
+}
+}  // namespace
+
+TEST(SoundOutput, DeviceFormatIsTheServicesOrUnchanged) {
+  TSoundOutputDevice::DeviceFormatService previous =
+      TSoundOutputDevice::setDeviceFormatService(nullptr);
+  const TSoundTrackFormat asked(96000, 24, 2, TSound::INT);
+  TSoundTrackFormat got = TSoundOutputDevice::nearestDeviceFormat(asked);
+  EXPECT_EQ(got.m_sampleRate, 96000u);
+  EXPECT_EQ(got.m_bitPerSample, 24);
+  EXPECT_EQ(got.m_channelCount, 2);
+  EXPECT_EQ(TSoundOutputDevice::setDeviceFormatService(&halfRate), nullptr);
+  EXPECT_EQ(TSoundOutputDevice::deviceFormatService(), &halfRate);
+  got = TSoundOutputDevice::nearestDeviceFormat(asked);
+  EXPECT_EQ(got.m_sampleRate, 48000u);
+  EXPECT_EQ(got.m_bitPerSample, 24);
+  EXPECT_EQ(TSoundOutputDevice::setDeviceFormatService(previous), &halfRate);
+}

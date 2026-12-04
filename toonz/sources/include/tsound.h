@@ -371,6 +371,20 @@ Returns true if on the machine there is an audio card installed correctly
 
   bool isFormatSupported(const TSoundTrackFormat &);
 
+  //! The format nearest to \p format that the machine's default output
+  //! device plays: the sound column mixes the xsheet's sound to it, for
+  //! playing and for rendering alike (step 17f of
+  //! doc/nexttoonz_core_noqt.md, decision Q17-D; known issue 93). May throw
+  //! TSoundDeviceException::NoDevice. Without a service (nullptr): \p format
+  //! itself. The sound column of the build with Qt asks Qt Multimedia when no
+  //! service is set (txshsoundcolumn_qt.cpp); Windows does not ask.
+  typedef TSoundTrackFormat (*DeviceFormatService)(const TSoundTrackFormat &);
+  static TSoundTrackFormat nearestDeviceFormat(const TSoundTrackFormat &format);
+  //! Sets the service, returning the one it replaces.
+  static DeviceFormatService setDeviceFormatService(
+      DeviceFormatService service);
+  static DeviceFormatService deviceFormatService();
+
 #ifndef _WIN32
   //! Returns true if is possible to change volume setting on current input
   //! interface

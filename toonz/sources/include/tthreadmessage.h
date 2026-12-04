@@ -9,6 +9,7 @@
 //  MyMessage().send();
 
 #include <functional>
+#include <utility>
 #include <mutex>
 
 #undef DVAPI
@@ -49,6 +50,14 @@ public:
   //! event that makes it true is not enough by itself: the wait can go back
   //! to sleep after it until another event comes (known issue 47).
   virtual void waitUntil(const std::function<bool()> &done) = 0;
+
+  //! On the main thread: runs \p task on it once \p msecs milliseconds have
+  //! passed, as a single-shot timer would (step 17f: the sound column's
+  //! check on Windows). By default, as post(): without a dispatcher, at once.
+  virtual void postAfter(int msecs, std::function<void()> task) {
+    (void)msecs;
+    post(std::move(task));
+  }
 };
 
 namespace TThread {

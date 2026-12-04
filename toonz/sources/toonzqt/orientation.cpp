@@ -209,6 +209,17 @@ const Orientation *Orientations::leftToRight() {
 const std::vector<const Orientation *> &Orientations::all() {
   return instance()._all;
 }
+namespace {
+std::vector<const OrientationCore *> orientationsForCore() {
+  const std::vector<const Orientation *> &all = Orientations::all();
+  return std::vector<const OrientationCore *>(all.begin(), all.end());
+}
+}  // namespace
+
+void Orientations::provideToCore() {
+  OrientationsCore::setProvider(&orientationsForCore);
+}
+
 const Orientation *Orientations::byName(const QString &name) {
   std::vector<const Orientation *> m_all = all();
   for (auto it = m_all.begin(); it != m_all.end(); it++)
@@ -257,10 +268,6 @@ void Orientation::addRect(PredefinedRect which, const QRect &rect) {
 void Orientation::addLine(PredefinedLine which, const QLine &line) {
   _lines.erase(which);
   _lines.emplace(which, line);
-}
-void Orientation::addDimension(PredefinedDimension which, int dimension) {
-  _dimensions.erase(which);
-  _dimensions.emplace(which, dimension);
 }
 void Orientation::addPath(PredefinedPath which, const QPainterPath &path) {
   _paths.erase(which);

@@ -3,25 +3,29 @@
 #ifndef ORIENTATION_INCLUDED
 #define ORIENTATION_INCLUDED
 
-#undef DVAPI
-#undef DVVAR
-#ifdef TOONZLIB_EXPORTS
-#define DVAPI DV_EXPORT_API
-#define DVVAR DV_EXPORT_VAR
-#else
-#define DVAPI DV_IMPORT_API
-#define DVVAR DV_IMPORT_VAR
-#endif
-
 #include "tcommon.h"
 #include "cellposition.h"
 #include "toonz/cellpositionratio.h"
+#include "toonz/orientationcore.h"
 #include <QPoint>
 #include <QLine>
 #include <QRect>
 #include <QPainterPath>
 #include <map>
 #include <vector>
+
+// The xsheet's layouts are the interface's (toonzqt) since step 17f of
+// doc/nexttoonz_core_noqt.md; the core keeps their sizes
+// (toonz/orientationcore.h: PredefinedDimension, OrientationCore).
+#undef DVAPI
+#undef DVVAR
+#ifdef TOONZQT_EXPORTS
+#define DVAPI DV_EXPORT_API
+#define DVVAR DV_EXPORT_VAR
+#else
+#define DVAPI DV_IMPORT_API
+#define DVVAR DV_IMPORT_VAR
+#endif
 
 // Defines timeline direction: top to bottom;  left to right.
 // old (vertical timeline) = new (universal)    = old (kept)
@@ -149,20 +153,6 @@ enum class PredefinedLine {
   EXTENDER_LINE,             //! see grid through extender handle
   CURRENT_TIME_INDICATOR     // current time indicator
 };
-enum class PredefinedDimension {
-  LAYER,                 //! width of a layer column / height of layer row
-  FRAME,                 //! height of frame row / width of frame column
-  INDEX,                 //! index of this orientation in the array of all
-  SOUND_AMPLITUDE,       //! amplitude of sound track, in pixels
-  FRAME_LABEL_ALIGN,     //! alignment flag for frame number
-  ONION_TURN,            //! onion handle turn in degrees
-  QBOXLAYOUT_DIRECTION,  //! direction of QBoxLayout
-  CENTER_ALIGN,          //! horizontal / vertical align
-  CAMERA_LAYER,          //! width of a camera column / height of camera row
-  SCALE_THRESHOLD,       //! scale threshold to simplify the view
-  FRAME_AREA_EXPANSION   //! expansion of the frame area if it can have extra
-                         //! space
-};
 enum class PredefinedPath {
   DRAG_HANDLE_CORNER,   //! triangle corner at drag sidebar
   BEGIN_EASE_TRIANGLE,  //! triangle marking beginning of ease range
@@ -213,11 +203,10 @@ enum class PredefinedFlag {
 };
 
 // Knows everything about geometry of a particular orientation.
-class DVAPI Orientation {
+class DVAPI Orientation : public OrientationCore {
 protected:
   std::map<PredefinedRect, QRect> _rects;
   std::map<PredefinedLine, QLine> _lines;
-  std::map<PredefinedDimension, int> _dimensions;
   std::map<PredefinedPath, QPainterPath> _paths;
   std::map<PredefinedPoint, QPoint> _points;
   std::map<PredefinedRange, NumberRange> _ranges;
@@ -264,9 +253,6 @@ public:
 
   const QRect &rect(PredefinedRect which) const { return _rects.at(which); }
   const QLine &line(PredefinedLine which) const { return _lines.at(which); }
-  int dimension(PredefinedDimension which) const {
-    return _dimensions.at(which);
-  }
   const QPainterPath &path(PredefinedPath which) const {
     return _paths.at(which);
   }
@@ -285,7 +271,6 @@ public:
 protected:
   void addRect(PredefinedRect which, const QRect &rect);
   void addLine(PredefinedLine which, const QLine &line);
-  void addDimension(PredefinedDimension which, int dimension);
   void addPath(PredefinedPath which, const QPainterPath &path);
   void addPoint(PredefinedPoint which, const QPoint &point);
   void addRange(PredefinedRange which, const NumberRange &range);
@@ -312,6 +297,10 @@ public:
   static const std::vector<const Orientation *> &all();
 
   static const Orientation *byName(const QString &name);
+
+  //! Makes these the orientations the core uses (OrientationsCore of
+  //! toonz/orientationcore.h). Called once, at start-up.
+  static void provideToCore();
 };
 
 #endif

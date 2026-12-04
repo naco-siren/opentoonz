@@ -45,6 +45,7 @@ if(NOT WITH_QT)
         navigationtags.cpp
         observer.cpp
         onionskinmask.cpp
+        orientationcore.cpp
         palettecmd.cpp
         palettecontrollercore.cpp
         preferences.cpp
@@ -145,7 +146,6 @@ set(MOC_HEADERS
     ../include/toonz/scriptbinding_scene.h
     ../include/toonz/scriptbinding_toonz_raster_converter.h
     ../include/toonz/scriptengine.h
-    ../include/toonz/txshsoundcolumn.h
 )
 
 set(HEADERS
@@ -155,6 +155,7 @@ set(HEADERS
     ../include/toonz/tcenterlinevectorizer.h
     ../include/toonz/txshlevel.h
     ../include/toonz/txshsimplelevel.h
+    ../include/toonz/txshsoundcolumn.h
     ../include/toonz/palettecontrollercore.h
     ../include/toonz/tcolumnhandlecore.h
     ../include/toonz/tframehandlecore.h
@@ -198,7 +199,7 @@ set(HEADERS
     sandor_fxs/patternmap.h
     sandor_fxs/toonz4_6staff.h
     ../include/convert2tlv.h
-    ../include/orientation.h
+    ../include/toonz/orientationcore.h
     ../include/toonz/Naa2TlvConverter.h
     ../include/toonz/autoclose.h
     ../include/toonz/boardsettings.h
@@ -340,7 +341,7 @@ set(SOURCES
     Naa2TlvConverter.cpp
     observer.cpp
     onionskinmask.cpp
-	orientation.cpp
+    orientationcore.cpp
     outputproperties.cpp
     preferences.cpp
     mypaintbrushstyle_qt.cpp
@@ -348,6 +349,7 @@ set(SOURCES
     stage2_qt.cpp
     tstageobject_qt.cpp
     txshsoundtextlevel_qt.cpp
+    txshsoundcolumn_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp

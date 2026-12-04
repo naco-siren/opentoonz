@@ -27,6 +27,7 @@ public:
   void post(std::function<void()> task) override;
   bool isMainThread() const override;
   void waitUntil(const std::function<bool()> &done) override;
+  void postAfter(int msecs, std::function<void()> task) override;
 
   //! Makes the singleton and installs it; on the main thread only, as
   //! before (elsewhere it does nothing).

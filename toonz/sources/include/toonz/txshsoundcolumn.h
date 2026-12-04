@@ -8,8 +8,8 @@
 #include "toonz/txshsoundlevel.h"
 #include "tsound.h"
 
-#include <QList>
-#include <QTimer>
+#include <memory>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -93,13 +93,11 @@ public:
 /*!Inherits \b TXshCellColumn. */
 //=============================================================================
 
-class DVAPI TXshSoundColumn final : public QObject, public TXshCellColumn {
-  Q_OBJECT
-
+class DVAPI TXshSoundColumn final : public TXshCellColumn {
   PERSIST_DECLARATION(TXshSoundColumn)
   TSoundOutputDevice *m_player;
 
-  QList<ColumnLevel *> m_levels;  // owner
+  std::vector<ColumnLevel *> m_levels;  // owner
 
   /*!Used to menage current playback.*/
   TSoundTrackP m_currentPlaySoundTrack;
@@ -108,11 +106,20 @@ class DVAPI TXshSoundColumn final : public QObject, public TXshCellColumn {
   double m_volume;
   bool m_isOldVersion;
 
-  QTimer m_timer;
+  //! Windows: 500 ms after the last play() the column stops the device if it
+  //! has played everything (a single-shot timer, through the main thread
+  //! dispatcher since step 17f). Each play() makes the previous check void.
+  int m_checkGeneration;
+  bool m_checkPending;
+  //! Checks still to come hold it weakly: none runs once the column is gone.
+  std::shared_ptr<int> m_lifetime;
 
 public:
   TXshSoundColumn();
   ~TXshSoundColumn();
+  // not copied (it was a QObject before step 17f): clone()
+  TXshSoundColumn(const TXshSoundColumn &) = delete;
+  TXshSoundColumn &operator=(const TXshSoundColumn &) = delete;
 
   TXshColumn::ColumnType getColumnType() const override;
   TXshSoundColumn *getSoundColumn() override { return this; }
@@ -217,7 +224,7 @@ protected:
   int getColumnLevelIndex(ColumnLevel *ss) const;
   void clear();
 
-protected slots:
+  void startPlayedCheck();
   void onTimerOut();
 };
 

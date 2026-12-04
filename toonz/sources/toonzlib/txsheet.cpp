@@ -31,7 +31,7 @@
 #include "toonz/stage.h"
 #include "toonz/textureutils.h"
 #include "xshhandlemanager.h"
-#include "orientation.h"
+#include "toonz/orientationcore.h"
 #include "toonz/expressionreferencemonitor.h"
 #include "toonz/navigationtags.h"
 
@@ -108,7 +108,7 @@ struct TXsheet::TXsheetImp {
 
   TSoundTrackP m_mixedSound;
   std::unique_ptr<AudioScrubPlayer> m_scrubPlayer;
-  ColumnFan m_columnFans[Orientations::COUNT];
+  ColumnFan m_columnFans[OrientationsCore::COUNT];
   ToonzScene *m_scene;
 
 public:
@@ -172,7 +172,7 @@ TXsheet::TXsheetImp::TXsheetImp()
 //-----------------------------------------------------------------------------
 
 void TXsheet::TXsheetImp::initColumnFans() {
-  for (auto o : Orientations::all()) {
+  for (auto o : OrientationsCore::all()) {
     int index = o->dimension(PredefinedDimension::INDEX);
     m_columnFans[index].setDimensions(
         o->dimension(PredefinedDimension::LAYER),
@@ -181,7 +181,7 @@ void TXsheet::TXsheetImp::initColumnFans() {
 }
 
 void TXsheet::TXsheetImp::copyFoldedState() {
-  for (int i = 1; i < Orientations::COUNT; i++)
+  for (int i = 1; i < OrientationsCore::COUNT; i++)
     m_columnFans[i].copyFoldedStateFrom(m_columnFans[0]);
 }
 
@@ -1290,7 +1290,7 @@ void TXsheet::saveData(TOStream &os) {
   os.closeChild();
 
   // does not matter which Orientation to take, as all fans share folded data
-  ColumnFan *columnFan = getColumnFan(Orientations::topToBottom());
+  ColumnFan *columnFan = getColumnFan(OrientationsCore::topToBottom());
   if (!columnFan->isEmpty()) {
     os.openChild("columnFan");
     columnFan->saveData(os);
@@ -1565,7 +1565,7 @@ FxDag *TXsheet::getFxDag() const { return m_imp->m_fxDag.get(); }
 
 //-----------------------------------------------------------------------------
 
-ColumnFan *TXsheet::getColumnFan(const Orientation *o) const {
+ColumnFan *TXsheet::getColumnFan(const OrientationCore *o) const {
   int index = o->dimension(PredefinedDimension::INDEX);
   return &m_imp->m_columnFans[index];
 }

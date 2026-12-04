@@ -3,7 +3,9 @@
 // what the default output device supports (QAudioDeviceInfo), and the same
 // format goes into rendered movies (TXsheet::makeSound). Known issue: the
 // rendered sound depends on the machine. 17f moves the device query into
-// the sound output service; this test checks that the column's format is
+// the sound output service (TSoundOutputDevice::nearestDeviceFormat; with
+// none set the column asks Qt as before, txshsoundcolumn_qt.cpp); this test
+// checks that the column's format is
 // the one the device gives, computed here the way the column does today,
 // on whatever device the machine has (no device: both throw NoDevice).
 
@@ -107,3 +109,35 @@ TEST(SoundColumnFormat, IsWhatTheOutputDeviceGives) {
     EXPECT_EQ(got, expected(r)) << "requested " << text(r);
   }
 }
+
+#ifndef _WIN32
+// Since 17f: a service set on TSoundOutputDevice is what the column asks
+// (the iPad's, the build without Qt's); Windows does not ask.
+namespace {
+TSoundTrackFormat fixedDevice(const TSoundTrackFormat &f) {
+  TSoundTrackFormat r = f;
+  r.m_sampleRate      = 32000;
+  r.m_channelCount    = 2;
+  return r;
+}
+}  // namespace
+
+TEST(SoundColumnFormat, IsTheServicesWhenOneIsSet) {
+  static std::once_flag soundIo;
+  std::call_once(soundIo, initSoundIo);
+  TXshSoundLevelP level = new TXshSoundLevel(L"tone");
+  level->setFrameRate(24);
+  level->loadSoundTrack(nexttoonz_test::fixturePath("extras/tone_440hz.wav"));
+  ASSERT_TRUE(level->getSoundTrack());
+  TXshSoundColumn column;
+  for (int r = 0; r < 12; ++r)
+    ASSERT_TRUE(column.setCell(r, TXshCell(level.getPointer(), TFrameId(r))));
+  TSoundOutputDevice::DeviceFormatService previous =
+      TSoundOutputDevice::setDeviceFormatService(&fixedDevice);
+  TSoundTrackP mix = column.getOverallSoundTrack(
+      0, 10, 24, TSoundTrackFormat(44100, 16, 1, TSound::INT));
+  TSoundOutputDevice::setDeviceFormatService(previous);
+  ASSERT_TRUE(mix);
+  EXPECT_EQ(text(mix->getFormat()), "32000/16/2/1");
+}
+#endif

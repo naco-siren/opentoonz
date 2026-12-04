@@ -72,6 +72,7 @@ set(MOC_HEADERS
     ../include/toonzqt/seethroughwindow.h
     ../include/toonzqt/spectrumfield.h
     ../include/toonzqt/spreadsheetviewer.h
+    ../include/orientation.h
     ../include/toonzqt/stageschematicnode.h
     ../include/toonzqt/stageschematicscene.h
     ../include/toonzqt/studiopaletteviewer.h
@@ -225,6 +226,7 @@ set(SOURCES
 	palettecontroller.cpp
 	corefeedback.cpp
 	stylemanager.cpp
+	orientation.cpp
 	tcolumnhandle.cpp
 	tframehandle.cpp
 	tfxhandle.cpp

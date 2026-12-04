@@ -6,10 +6,8 @@
 #include "toonz/txshlevel.h"
 #include "tsound.h"
 
-#include <QList>
-
 #include "tpersist.h"
-#include "orientation.h"
+#include "toonz/orientationcore.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -35,7 +33,7 @@ class DVAPI TXshSoundLevel final : public TXshLevel {
 Integer is pixel number since start of sound.
 DoublePair is computed according to frameRate, frameCount
 and soundtrack pressure. Means sound min and max.*/
-  std::map<int, DoublePair> m_values[Orientations::COUNT];
+  std::map<int, DoublePair> m_values[OrientationsCore::COUNT];
 
   TFilePath m_path;
 
@@ -62,10 +60,10 @@ public:
   void save() override;
   void save(const TFilePath &path);
 
-  void computeValuesFor(const Orientation *o);
+  void computeValuesFor(const OrientationCore *o);
   void computeValues();
 
-  void getValueAtPixel(const Orientation *o, int pixel,
+  void getValueAtPixel(const OrientationCore *o, int pixel,
                        DoublePair &values) const;
 
   /*! Set frame rate to \b fps. \sa getSamplePerFrame() */

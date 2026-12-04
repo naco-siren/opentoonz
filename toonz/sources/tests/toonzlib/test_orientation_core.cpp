@@ -3,13 +3,16 @@
 // and the core a table of the numbers it uses, Q17-E): every dimension of
 // both orientations, the column fans TXsheet keeps per orientation, and the
 // per-pixel waveform TXshSoundLevel keeps per orientation. Compared with
-// data/orientation/*.txt.
+// data/orientation/*.txt. Since 17f the core's orientations are the built-in
+// ones here (no provider is set); BuiltInIsTheInterfaces compares them with
+// toonzqt's, item by item.
 
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
 
 #include "orientation.h"
+#include "toonz/orientationcore.h"
 #include "tnzsound.h"
 #include "tsound.h"
 #include "tstream.h"
@@ -48,6 +51,12 @@ const char *dimensionName(PredefinedDimension d) {
   return "?";
 }
 
+// The names the pinned files were written with (Orientation::name()).
+std::string name(const OrientationCore *o) {
+  return o->dimension(PredefinedDimension::INDEX) == 0 ? "TopToBottom"
+                                                       : "LeftToRight";
+}
+
 std::string fan(const ColumnFan *f, int columns) {
   std::ostringstream s;
   for (int c = -1; c < columns; ++c)
@@ -62,17 +71,16 @@ std::string fan(const ColumnFan *f, int columns) {
 
 TEST(OrientationCore, Dimensions) {
   std::ostringstream s;
-  for (const Orientation *o : Orientations::all()) {
-    s << o->name().toStdString() << "\n";
+  for (const OrientationCore *o : OrientationsCore::all()) {
+    s << name(o) << "\n";
     for (int d = int(PredefinedDimension::LAYER);
          d <= int(PredefinedDimension::FRAME_AREA_EXPANSION); ++d)
       s << "  " << dimensionName(PredefinedDimension(d)) << " "
         << o->dimension(PredefinedDimension(d)) << "\n";
   }
-  s << "COUNT " << Orientations::COUNT << "\n";
-  s << "topToBottom " << Orientations::topToBottom()->name().toStdString()
-    << ", leftToRight " << Orientations::leftToRight()->name().toStdString()
-    << "\n";
+  s << "COUNT " << OrientationsCore::COUNT << "\n";
+  s << "topToBottom " << name(OrientationsCore::topToBottom())
+    << ", leftToRight " << name(OrientationsCore::leftToRight()) << "\n";
   expectPinnedText("orientation", "dimensions", s.str());
 }
 
@@ -82,16 +90,16 @@ TEST(OrientationCore, ColumnFans) {
   std::ostringstream s;
   auto all = [&](const std::string &step) {
     s << "> " << step << "\n";
-    for (const Orientation *o : Orientations::all())
-      s << "  " << o->name().toStdString() << ":"
+    for (const OrientationCore *o : OrientationsCore::all())
+      s << "  " << name(o) << ":"
         << fan(xsh->getColumnFan(o), 8) << "\n";
   };
   all("new");
-  xsh->getColumnFan(Orientations::topToBottom())->deactivate(2);
-  xsh->getColumnFan(Orientations::topToBottom())->deactivate(3);
-  xsh->getColumnFan(Orientations::topToBottom())->deactivate(-1);
+  xsh->getColumnFan(OrientationsCore::topToBottom())->deactivate(2);
+  xsh->getColumnFan(OrientationsCore::topToBottom())->deactivate(3);
+  xsh->getColumnFan(OrientationsCore::topToBottom())->deactivate(-1);
   all("fold 2, 3 and the camera column (in top to bottom)");
-  xsh->getColumnFan(Orientations::leftToRight())->activate(3);
+  xsh->getColumnFan(OrientationsCore::leftToRight())->activate(3);
   all("unfold 3 (in the other)");
 
   // saved and loaded
@@ -99,7 +107,7 @@ TEST(OrientationCore, ColumnFans) {
       nexttoonz_test::makeScratchDir("orientation_fans") + "fan.xml";
   {
     TOStream os(file);
-    xsh->getColumnFan(Orientations::topToBottom())->saveData(os);
+    xsh->getColumnFan(OrientationsCore::topToBottom())->saveData(os);
   }
   ColumnFan loaded;
   {
@@ -108,8 +116,8 @@ TEST(OrientationCore, ColumnFans) {
   }
   s << "> loaded (before dimensions):" << fan(&loaded, 8) << "\n";
   loaded.setDimensions(
-      Orientations::topToBottom()->dimension(PredefinedDimension::LAYER),
-      Orientations::topToBottom()->dimension(PredefinedDimension::CAMERA_LAYER));
+      OrientationsCore::topToBottom()->dimension(PredefinedDimension::LAYER),
+      OrientationsCore::topToBottom()->dimension(PredefinedDimension::CAMERA_LAYER));
   s << "> loaded, top to bottom's dimensions:" << fan(&loaded, 8) << "\n";
   expectPinnedText("orientation", "columnfans", s.str());
 }
@@ -124,8 +132,8 @@ TEST(OrientationCore, SoundWaveformPerPixel) {
   std::ostringstream s;
   s << "frameSoundCount " << level.getFrameSoundCount() << ", samplePerFrame "
     << level.getSamplePerFrame() << "\n";
-  for (const Orientation *o : Orientations::all()) {
-    s << o->name().toStdString() << "\n";
+  for (const OrientationCore *o : OrientationsCore::all()) {
+    s << name(o) << "\n";
     for (int p = 0; p < 400; p += 3) {
       DoublePair v(-1234.5, -1234.5);
       level.getValueAtPixel(o, p, v);
@@ -136,4 +144,25 @@ TEST(OrientationCore, SoundWaveformPerPixel) {
     }
   }
   expectPinnedText("orientation", "soundwaveform", s.str());
+}
+
+// The built-in table (toonzlib/orientationcore.cpp) and toonzqt's layouts
+// (orientation.cpp, the default layout) are two copies of the same numbers:
+// they must not drift apart (decision Q17-E, step 17f).
+TEST(OrientationCore, BuiltInIsTheInterfaces) {
+  const std::vector<const OrientationCore *> &builtIn =
+      OrientationsCore::builtIn();
+  const std::vector<const Orientation *> &qt = Orientations::all();
+  ASSERT_EQ(builtIn.size(), qt.size());
+  ASSERT_EQ(size_t(OrientationsCore::COUNT), qt.size());
+  ASSERT_EQ(OrientationsCore::COUNT, Orientations::COUNT);
+  for (size_t i = 0; i < qt.size(); ++i) {
+    EXPECT_EQ(name(builtIn[i]), qt[i]->name().toStdString());
+    for (int d = int(PredefinedDimension::LAYER);
+         d <= int(PredefinedDimension::FRAME_AREA_EXPANSION); ++d)
+      EXPECT_EQ(builtIn[i]->dimension(PredefinedDimension(d)),
+                qt[i]->dimension(PredefinedDimension(d)))
+          << qt[i]->name().toStdString() << " "
+          << dimensionName(PredefinedDimension(d));
+  }
 }

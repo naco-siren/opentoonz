@@ -14,6 +14,8 @@
 #include <QEventLoop>
 #include <QTimer>
 
+#include <QElapsedTimer>
+
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -111,4 +113,23 @@ TEST_F(QtDispatcher, TThreadInitInstallsTheQtDispatcherOnTheMainThread) {
   EXPECT_EQ(TThread::mainThreadDispatcher(),
             static_cast<TMainThreadDispatcher *>(
                 TThreadMessageDispatcher::instance()));
+}
+
+// postAfter() (step 17f): a single-shot timer of the main thread, as the
+// sound column's QTimer was: not inside the call, not before the time, on
+// the main thread.
+TEST_F(QtDispatcher, PostAfterIsASingleShotTimer) {
+  QElapsedTimer clock;
+  clock.start();
+  qint64 ranAfter = -1;
+  bool onMain     = false;
+  m_dispatcher->postAfter(120, [&] {
+    ranAfter = clock.elapsed();
+    onMain   = TThread::isMainThread();
+  });
+  EXPECT_EQ(ranAfter, -1);
+  QCoreApplication::processEvents();
+  m_dispatcher->waitUntil([&] { return ranAfter >= 0; });
+  EXPECT_GE(ranAfter, 120);
+  EXPECT_TRUE(onMain);
 }
