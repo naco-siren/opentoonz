@@ -46,6 +46,7 @@
 #include "toonz/txshleveltypes.h"
 #include "toonz/tcamera.h"
 #include "toonz/preferences.h"
+#include "toonzqt/preferencessignals.h"
 #include "toonz/txshsoundcolumn.h"
 #include "toonz/fullcolorpalette.h"
 
@@ -183,9 +184,10 @@ TApp::TApp()
             (int)(/*15*1024*/ TSystem::getFreeMemorySize(true) * .8)))
       DVGui::warning(tr("Error allocating memory: not enough memory."));
   }
-  connect(preferences, &Preferences::stopAutoSave, this, &TApp::onStopAutoSave);
-  connect(preferences, &Preferences::startAutoSave, this,
-          &TApp::onStartAutoSave);
+  connect(PreferencesSignals::instance(), &PreferencesSignals::stopAutoSave,
+          this, &TApp::onStopAutoSave);
+  connect(PreferencesSignals::instance(), &PreferencesSignals::startAutoSave,
+          this, &TApp::onStartAutoSave);
   connect(m_currentTool, &ToolHandle::toolEditingFinished, this,
           &TApp::onToolEditingFinished);
 

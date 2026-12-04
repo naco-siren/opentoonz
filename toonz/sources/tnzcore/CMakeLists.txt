@@ -293,6 +293,10 @@ endif()
 # (toffscreensurface.cpp); step 10f the union of rectangles that replaced
 # QRegion in the fx cache (trectunion.cpp) and the zlib compression that
 # replaced qCompress() there (tzcompress.cpp). The others never needed Qt.
+# (since step 14e of doc/nexttoonz_core_noqt.md also the standard formats,
+# jpg and bmp of Tiio::defineStd(), the psd parser the image library's
+# reader uses, and TRop::computeBBox, for the tlv icons; tests/core/run_ios_noqt.sh reads this list a line a file, so
+# no comments inside it)
 set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tdata.cpp
     ../common/tcore/tdebugmessage.cpp
@@ -333,6 +337,15 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcache/timagecache.cpp
     ../common/tcontenthistory.cpp
     ../common/tiio/tiio.cpp
+    ../common/tiio/tiio_bmp.cpp
+    ../common/tiio/tiio_jpg.cpp
+    ../common/tiio/tiio_jpg_util.cpp
+    ../common/tiio/tiio_jpg_exif.cpp
+    ../common/tiio/tiio_std.cpp
+    ../common/tiio/compatibility/tfile_io.c
+    ../common/tiio/bmp/filebmp.c
+    ../common/psdlib/psd.cpp
+    ../common/psdlib/psdutils.cpp
     ../common/timage/timage.cpp
     ../common/timage/tlevel.cpp
     ../common/timage_io/timage_io.cpp
@@ -342,6 +355,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/traster/traster.cpp
     ../common/trasterimage/tcodec.cpp
     ../common/trasterimage/trasterimage.cpp
+    ../common/trop/bbox.cpp
     ../common/trop/quickput.cpp
     ../common/trop/tblur.cpp
     ../common/trop/tcheckboard.cpp
@@ -510,7 +524,8 @@ if(NOT WITH_QT)
         target_link_libraries(tnzcore "-framework CoreFoundation"
             "-framework CoreServices")
     endif()
-    target_link_libraries(tnzcore ${Z_LIB} ${LZ4_LIB} tnzcanvas)
+    # libjpeg: the jpg format, since step 14e
+    target_link_libraries(tnzcore ${Z_LIB} ${LZ4_LIB} ${JPEG_LIB} tnzcanvas)
     if(WITH_SKIA)
         target_link_libraries(tnzcore tnzskia)
         set_source_files_properties(../common/tvrender/tvectorrasterizer.cpp

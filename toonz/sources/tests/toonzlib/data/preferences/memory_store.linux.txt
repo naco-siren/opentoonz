@@ -1,0 +1,209 @@
+CurrentLanguageName	text	japanese
+CurrentRoomChoice	text	Default
+CurrentStyleSheetName	text	Dark
+DefAssistantType	text	/Users/x/项目 文件/a;b,c%d/e\\f
+DefLevelDpi	double	0.10000000000000001
+DefLevelHeight	double	0.33333333333333331
+DefLevelType	int	1073
+DefLevelWidth	double	6
+DefRasterFormat	text	back\\slash\\path\\
+DragCellsBehaviour	int	1112
+EnableAutoRenumber	text	0
+EnableAutoStretch	text	0
+EnableAutocreation	text	0
+EnableCreationInHoldCells	text	0
+FillDefRegionWithPaint	text	0
+FillOnlysavebox	text	1
+IgnoreImageDpi	text	1
+NumberingSystem	int	1080
+ReferFillPrevailing	text	1
+RestoreStyleEditorTab	text	0
+SVNEnabled	text	1
+actualPixelViewOnSceneEditingMode	text	1
+additionalStyleSheet	text	line\nbreak
+alwaysDragFrameCell	text	1
+animateToolColor	text	255 255 255 255
+animateToolHandleSize	double	123456789.125
+animatedGuidedDrawing	int	1155
+animationStep	int	144
+autoExposeEnabled	text	0
+autoRemoveUnusedLevels	text	1
+automaticSVNFolderRefreshEnabled	text	0
+autosaveEnabled	text	0
+autosaveOtherFilesEnabled	text	0
+autosavePeriod	int	10
+autosaveSceneEnabled	text	0
+backOnionColor	text	1 2 3 4
+backupEnabled	text	0
+backupKeepCount	int	2295
+blankColor	text	1 2 3 4
+blanksCount	int	212
+cameraUnits	text	field
+cellInputMethod	int	1119
+chessboardColor1	text	0 0 0 0
+chessboardColor2	text	255 255 255 255
+clickTwiceToCreateArcs	text	0
+colorCalibrationEnabled	text	1
+colorCalibrationLutPaths	map	6 []=[] [Any Monitor]=[/lut/a.cube] [Monitor 1]=[/Users/x/项目 文件/a;b,c%d/e\\f] [a/b\\c;d,e%f]=[100% sure %25] [cleared]=null [モニター 2]=[/a/b c.cube]
+columnIconLoadingPolicy	int	1053
+compressInputEvents	text	0
+convertPolicy	int	1047
+currentCellColor	text	0 0 0 0
+currentColumnColor	text	1 2 3 4
+currentColumnOutlineColor	text	1 2 3 4
+currentTimelineEnabled	text	0
+cursorBrushStyle	text	@at start
+cursorBrushType	text	
+cursorOutlineEnabled	text	0
+customCurrentCellColorEnabled	text	1
+customCurrentColumnOutlineColorEnabled	text	1
+customHelpLink	text	comma, here
+customProjectRoot	text	 leading space
+defaultNewSceneTool	text	C:\\Users\\名前\\ドキュメント\\レイアウト
+defaultStartupTool	text	back\\slash\\path\\
+defaultViewerEnabled	text	1
+deleteCommandBehavior	int	1113
+displayIn30bit	text	1
+downArrowInLevelStripCreatesNewFrame	text	0
+expandFunctionHeader	text	1
+fastRenderPath	text	'single' and "double", mixed
+ffmpegMultiThread	text	1
+ffmpegPath	text	=equals=; #hash [bracket]
+ffmpegTimeout	int	2443
+fileBrowserFolderDoubleClick	text	1
+fitToFlipbookWhenPreview	text	1
+frontOnionColor	text	128 64 32 200
+functionEditorToggle	int	1021
+generatedMovieViewEnabled	text	0
+guidedAutoInbetween	text	1
+guidedDrawingType	int	1174
+guidedInterpolationType	int	1176
+highlightLineEverySecond	text	1
+iconSize	size	401 9
+iconTheme	text	1
+ignoreAlphaonColumn1Enabled	text	1
+importPolicy	int	1045
+ink1CheckColor	text	1 2 3 4
+inkCheckColor	text	255 255 255 255
+interfaceFont	text	line\nbreak
+interfaceFontStyle	text	=equals=; #hash [bracket]
+keepFillOnVectorSimplify	text	0
+keyframeType	int	1138
+latestVersionCheckEnabled	text	0
+lazyLoadRooms	text	0
+levelBasedToolsDisplay	int	1098
+levelEditorBoxColor	text	128 64 32 200
+levelFormats/1/antialias	int	70
+levelFormats/1/colorSpaceGamma	double	2.2000000000000002
+levelFormats/1/dpi	double	300
+levelFormats/1/dpiPolicy	int	0
+levelFormats/1/name	text	memory
+levelFormats/1/premultiply	int	0
+levelFormats/1/priority	int	4
+levelFormats/1/regexp	text	.*\\.tif
+levelFormats/1/subsampling	int	1
+levelFormats/1/whiteTransp	int	1
+levelFormats/2/antialias	int	30
+levelFormats/2/colorSpaceGamma	double	1.8
+levelFormats/2/dpi	double	72.5
+levelFormats/2/dpiPolicy	int	2
+levelFormats/2/name	text	日本語 形式, 1
+levelFormats/2/premultiply	int	1
+levelFormats/2/priority	int	3
+levelFormats/2/regexp	text	.+\\\\scan\\\\[^/]*_v[0-9]+\\.TIF
+levelFormats/2/subsampling	int	2
+levelFormats/2/whiteTransp	int	1
+levelFormats/3/antialias	int	0
+levelFormats/3/colorSpaceGamma	double	2.2000000000000002
+levelFormats/3/dpi	double	120
+levelFormats/3/dpiPolicy	int	0
+levelFormats/3/name	text	100% other; format
+levelFormats/3/premultiply	int	0
+levelFormats/3/priority	int	1
+levelFormats/3/regexp	text	.*%.*
+levelFormats/3/subsampling	int	1
+levelFormats/3/whiteTransp	int	0
+levelFormats/size	int	3
+levelNameDisplayType	int	1135
+linearUnits	text	cm
+linkColumnNameWithLevel	text	1
+minimizeSaveboxAfterEditing	text	0
+modifyExpressionOnMovingReferences	text	1
+moveCurrentFrameByClickCellArea	text	0
+multiLayerStylePickerEnabled	text	1
+newLevelSizeToCameraSizeEnabled	text	1
+oldCameraUnits	text	field
+oldUnits	text	cm
+onionInksOnly	text	1
+onionPaperThickness	int	59
+onionSkinDuringPlayback	text	1
+onionSkinEnabled	text	0
+paintCheckColor	text	128 64 32 200
+parentColorsInXsheetColumn	text	1
+pasteCellsBehavior	int	1114
+pathAliasPriority	int	1010
+pixelsOnly	text	1
+previewAlwaysOpenNewFlip	text	1
+previewBGColor	text	1 2 3 4
+projectRoot	int	1008
+quickTimeBackend	text	1
+rasterBackgroundColor	text	128 64 32 200
+rasterLevelCachingBehavior	int	1052
+rasterOptimizedMemory	text	1
+rasterizeAntialias	text	1
+regionAntialias	text	1
+removeSceneNumberFromLoadedLevelName	text	1
+renamePolicy	int	1046
+replaceAfterSaveLevelAs	text	0
+resetUndoOnSavingLevel	text	0
+restoreViewerViewFromLastSession	text	1
+rewindAfterPlayback	text	0
+rhubarbPath	text	comma, here
+rhubarbTimeout	int	2627
+saveUnpaintedInCleanup	text	0
+scanLevelType	text	png
+sceneNumberingEnabled	text	1
+shortPlayFrameCount	int	40
+shortcutCommandsWhileRenamingCellEnabled	text	1
+shortcutPreset	text	100% sure %25
+show0ThickLines	text	1
+showColumnNumbers	text	1
+showFrameNumberWithLetters	text	1
+showIconsInMenu	text	0
+showKeyframesOnXsheetCellArea	text	0
+showRasterImagesDarkenBlendedInViewer	text	1
+showRoomBindButtons	text	0
+showXSheetToolbar	text	0
+showXsheetBreadcrumbs	text	1
+showXsheetCameraColumn	text	0
+startupPopupEnabled	text	0
+subsceneFolderEnabled	text	0
+syncLevelRenumberWithXsheet	text	0
+tableColor	text	255 255 255 255
+tapeToolFillRiskPolicy	int	1181
+taskchunksize	int	149
+tempToolSwitchTimer	int	3775
+togglePanelWithShortcut	text	1
+transpCheckInkOnBlack	text	128 64 32 200
+transpCheckInkOnWhite	text	1 2 3 4
+transpCheckPaint	text	0 0 0 0
+undoMemorySize	int	111
+unifyColumnVisibilityToggles	text	1
+useArrowKeyToShiftCellSelection	text	0
+useCtrlAltToResizeBrush	text	0
+useHigherDpiOnVectorSimplify	text	1
+useNumpadForSwitchingStyles	text	0
+useOnionColorsForShiftAndTraceGhosts	text	0
+useQtNativeWinInk	text	1
+useStrokeEndCursor	text	1
+vectorSnappingTarget	int	1084
+viewShrink	int	3
+viewStep	int	20
+viewerBGColor	text	0 0 0 0
+viewerIndicatorEnabled	text	0
+viewerZoomCenter	int	1028
+watchFileSystemEnabled	text	0
+winInkEnabled	text	1
+xsheetAutopanEnabled	text	0
+xsheetLayoutPreference	text	/Users/x/项目 文件/a;b,c%d/e\\f
+xsheetStep	int	4033

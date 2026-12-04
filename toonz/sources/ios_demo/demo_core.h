@@ -1,0 +1,52 @@
+/* The iPad demo shell's way into the core (step 14.1 of
+ * doc/nexttoonz_core_noqt.md): a few C functions over the core without Qt,
+ * shaped as the engine API's C ABI is meant to be (D3: opaque handles, plain
+ * types, no exceptions). A reference for that ABI, not a promise: the shell
+ * is made to be thrown away.
+ */
+#ifndef NEXTTOONZ_DEMO_CORE_H
+#define NEXTTOONZ_DEMO_CORE_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Registers the image formats (as a host does). Call once, first. */
+void nt_demo_init(void);
+
+/* A level: a tlv, a pli, a png sequence ("name..png"), opened from a path
+ * (UTF-8). NULL if it cannot be read. */
+typedef struct NtDemoLevel NtDemoLevel;
+NtDemoLevel *nt_demo_level_open(const char *path);
+void nt_demo_level_close(NtDemoLevel *level);
+
+int nt_demo_level_frame_count(const NtDemoLevel *level);
+/* 1 for a vector level (drawn by the core's canvas IR and Skia at any
+ * scale), 0 for a raster one (its pixels as they are). */
+int nt_demo_level_is_vector(const NtDemoLevel *level);
+/* The level's size in pixels at scale 1: a raster level's frame, a vector
+ * level's drawing area (every frame's bounding box, with a margin). */
+void nt_demo_level_size(const NtDemoLevel *level, double *width,
+                        double *height);
+
+/* A frame as 32-bit pixels, premultiplied, B G R A in memory (Core
+ * Graphics' little-endian, alpha first), the top row first. */
+typedef struct {
+  int width, height;
+  int bytes_per_row;
+  unsigned char *pixels;
+  double milliseconds; /* reading the frame and drawing it */
+} NtDemoImage;
+
+/* Frame `index` (0 to count - 1) at `scale` (a raster level ignores it and
+ * gives its own pixels). 0 on failure; free the image with
+ * nt_demo_image_free. */
+int nt_demo_level_render(NtDemoLevel *level, int index, double scale,
+                         NtDemoImage *image);
+void nt_demo_image_free(NtDemoImage *image);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -28,6 +28,7 @@
 #include "toonz/tobjecthandle.h"
 #include "toonz/tcolumnhandle.h"
 #include "toonz/preferences.h"
+#include "toonzqt/preferencessignals.h"
 #include "toonz/fill.h"
 
 // TnzBase includes
@@ -1889,8 +1890,9 @@ void EraserTool::onLeave() {
 void EraserTool::onActivate() {
   if (!m_saveboxPreferenceConnection) {
     m_saveboxPreferenceConnection = QObject::connect(
-        Preferences::instance(), &Preferences::fillOnlySaveboxChanged,
-        Preferences::instance(), [this](bool enabled) {
+        PreferencesSignals::instance(),
+        &PreferencesSignals::fillOnlySaveboxChanged,
+        PreferencesSignals::instance(), [this](bool enabled) {
           if (m_eraseOnlySavebox.getValue() == enabled) return;
           m_eraseOnlySavebox.setValue(enabled);
           TTool::Application *app = TTool::getApplication();

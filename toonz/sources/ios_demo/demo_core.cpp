@@ -1,0 +1,191 @@
+// The demo shell's C functions over the core without Qt (demo_core.h, step
+// 14.1 of doc/nexttoonz_core_noqt.md): levels read by the image library's
+// readers, vector frames drawn by tnzcore's rasteriser (the canvas IR, drawn
+// by Skia: Phase 1), colour-mapped ones through their palette.
+
+#include "demo_core.h"
+
+#include "colorfx.h"
+#include "tconvert.h"
+#include "tfilepath.h"
+#include "tiio_std.h"
+#include "timage_io.h"
+#include "tlevel_io.h"
+#include "tnzimage.h"
+#include "tpalette.h"
+#include "traster.h"
+#include "trastercm.h"
+#include "trasterimage.h"
+#include "trop.h"
+#include "tropcm.h"
+#include "ttoonzimage.h"
+#include "tvectorimage.h"
+#include "tvectorrasterizer.h"
+#include "tvectorrenderdata.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <vector>
+
+struct NtDemoLevel {
+  TLevelReaderP reader;
+  TLevelP level;
+  std::vector<TFrameId> frames;
+  bool vector = false;
+  TRectD bbox;       // a vector level: every frame's, with a margin
+  TDimension size;   // a raster level: its first frame's
+};
+
+namespace {
+
+const double kMargin = 8;
+
+// The raster as Core Graphics wants it: B G R A, premultiplied, the top row
+// first (a TRaster32P is that on Apple, the bottom row first).
+bool toImage(const TRaster32P &ras, NtDemoImage *image) {
+  image->width         = ras->getLx();
+  image->height        = ras->getLy();
+  image->bytes_per_row = image->width * 4;
+  image->pixels =
+      (unsigned char *)std::malloc((size_t)image->bytes_per_row * image->height);
+  if (!image->pixels) return false;
+  ras->lock();
+  for (int y = 0; y < image->height; ++y)
+    std::memcpy(image->pixels + (size_t)(image->height - 1 - y) * image->bytes_per_row,
+                ras->pixels(y), image->bytes_per_row);
+  ras->unlock();
+  return true;
+}
+
+}  // namespace
+
+extern "C" {
+
+void nt_demo_init(void) {
+  Tiio::defineStd();
+  initImageIo();
+  initColorFx();
+}
+
+NtDemoLevel *nt_demo_level_open(const char *path) {
+  try {
+    NtDemoLevel *level = new NtDemoLevel();
+    level->reader      = TLevelReaderP(TFilePath(::to_wstring(std::string(path))));
+    if (!level->reader) {
+      delete level;
+      return nullptr;
+    }
+    level->level = level->reader->loadInfo();
+    if (!level->level || level->level->getFrameCount() == 0) {
+      delete level;
+      return nullptr;
+    }
+    for (TLevel::Iterator it = level->level->begin(); it != level->level->end();
+         ++it)
+      level->frames.push_back(it->first);
+    TImageP first = level->reader->getFrameReader(level->frames[0])->load();
+    if (TVectorImageP vi = first) {
+      level->vector = true;
+      // one drawing area for every frame, so the drawing does not jump
+      // (a frame's strokes find their styles in the level's palette: a
+      // frame read alone has none, and its bounding box would be empty)
+      for (const TFrameId &fid : level->frames) {
+        TVectorImageP v = level->reader->getFrameReader(fid)->load();
+        if (!v) continue;
+        if (!v->getPalette()) v->setPalette(level->level->getPalette());
+        level->bbox += v->getBBox();
+      }
+      level->bbox = level->bbox.enlarge(kMargin);
+    } else if (TToonzImageP ti = first)
+      level->size = ti->getRaster()->getSize();
+    else if (TRasterImageP ri = first)
+      level->size = ri->getRaster()->getSize();
+    else {
+      delete level;
+      return nullptr;
+    }
+    return level;
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+void nt_demo_level_close(NtDemoLevel *level) { delete level; }
+
+int nt_demo_level_frame_count(const NtDemoLevel *level) {
+  return level ? (int)level->frames.size() : 0;
+}
+
+int nt_demo_level_is_vector(const NtDemoLevel *level) {
+  return level && level->vector ? 1 : 0;
+}
+
+void nt_demo_level_size(const NtDemoLevel *level, double *width,
+                        double *height) {
+  if (!level) {
+    *width = *height = 0;
+  } else if (level->vector) {
+    *width  = level->bbox.getLx();
+    *height = level->bbox.getLy();
+  } else {
+    *width  = level->size.lx;
+    *height = level->size.ly;
+  }
+}
+
+int nt_demo_level_render(NtDemoLevel *level, int index, double scale,
+                         NtDemoImage *image) {
+  std::memset(image, 0, sizeof *image);
+  if (!level || index < 0 || index >= (int)level->frames.size()) return 0;
+  const auto start = std::chrono::steady_clock::now();
+  try {
+    TImageP img = level->reader->getFrameReader(level->frames[index])->load();
+    TRaster32P out;
+    if (TVectorImageP vi = img) {
+      // the frame's drawing area at this scale, drawn by the core's
+      // rasteriser
+      const int lx = std::max(1, (int)(level->bbox.getLx() * scale + 0.5));
+      const int ly = std::max(1, (int)(level->bbox.getLy() * scale + 0.5));
+      out          = TRaster32P(lx, ly);
+      out->clear();
+      if (!vi->getPalette()) vi->setPalette(level->level->getPalette());
+      TPalette *palette = vi->getPalette();
+      const TVectorRenderData rd(
+          TScale(scale) * TTranslation(-level->bbox.x0, -level->bbox.y0),
+          TRect(0, 0, lx - 1, ly - 1), palette, 0, true, true);
+      if (!TVectorRasterizer::draw(out, vi.getPointer(), rd)) return 0;
+    } else if (TToonzImageP ti = img) {
+      TRasterCM32P cm = ti->getRaster();
+      out             = TRaster32P(cm->getSize());
+      TPalette *palette = ti->getPalette() ? ti->getPalette()
+                                           : level->level->getPalette();
+      TRop::convert(out, cm, TPaletteP(palette));
+    } else if (TRasterImageP ri = img) {
+      TRasterP ras = ri->getRaster();
+      out          = ras;
+      if (!out) {  // 64-bit or greyscale: as 32-bit
+        out = TRaster32P(ras->getSize());
+        TRop::convert(out, ras);
+      }
+    } else
+      return 0;
+    if (!toImage(out, image)) return 0;
+  } catch (...) {
+    return 0;
+  }
+  image->milliseconds = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - start)
+                            .count();
+  return 1;
+}
+
+void nt_demo_image_free(NtDemoImage *image) {
+  if (!image) return;
+  std::free(image->pixels);
+  image->pixels = nullptr;
+}
+
+}  // extern "C"

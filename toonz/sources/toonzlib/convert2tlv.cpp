@@ -20,6 +20,9 @@
 
 #include <map>
 
+#include <QList>
+#include <QString>
+
 #include "toonz/toonzfolders.h"
 
 // gmt, 14/11/2013 removed a commented out blocks of code (void buildInks1(),

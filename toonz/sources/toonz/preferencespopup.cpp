@@ -2,6 +2,8 @@
 
 #include "preferencespopup.h"
 
+#include "toonzqt/preferencessignals.h"
+
 // Tnz6 includes
 #include "menubarcommandids.h"
 #include "versioncontrol.h"
@@ -239,8 +241,8 @@ void PreferencesPopup::FormatProperties::setLevelFormat(
     const Preferences::LevelFormat& lf) {
   const LevelOptions& lo = lf.m_options;
 
-  m_name->setText(lf.m_name);
-  m_regExp->setText(lf.m_pathFormat.pattern());
+  m_name->setText(QString::fromStdWString(lf.m_name));
+  m_regExp->setText(QString::fromStdWString(lf.m_pathFormat));
   m_priority->setValue(lf.m_priority);
 
   m_dpiPolicy->setCurrentIndex(
@@ -260,10 +262,10 @@ void PreferencesPopup::FormatProperties::setLevelFormat(
 
 Preferences::LevelFormat PreferencesPopup::FormatProperties::levelFormat()
     const {
-  Preferences::LevelFormat lf(m_name->text());
+  Preferences::LevelFormat lf(m_name->text().toStdWString());
 
   // Assign key values
-  lf.m_pathFormat.setPattern(m_regExp->text());
+  lf.m_pathFormat = m_regExp->text().toStdWString();
   lf.m_priority = m_priority->getValue();
 
   // Assign level format values
@@ -466,7 +468,8 @@ void PreferencesPopup::rebuildFormatsList() {
 
   int lf, lfCount = prefs.levelFormatsCount();
   for (lf = 0; lf != lfCount; ++lf)
-    m_levelFormatNames->addItem(prefs.levelFormat(lf).m_name);
+    m_levelFormatNames->addItem(
+        QString::fromStdWString(prefs.levelFormat(lf).m_name));
 
   m_editLevelFormat->setEnabled(m_levelFormatNames->count() > 0);
 }
@@ -950,7 +953,8 @@ void PreferencesPopup::onAddLevelFormat() {
                                       tr("New Format"), &ok);
 
   if (ok) {
-    int formatIdx = Preferences::instance()->addLevelFormat(formatName);
+    int formatIdx = Preferences::instance()->addLevelFormat(
+        Preferences::LevelFormat(formatName.toStdWString()));
     rebuildFormatsList();
 
     m_levelFormatNames->setCurrentIndex(formatIdx);
@@ -1768,7 +1772,8 @@ PreferencesPopup::PreferencesPopup()
 
   connect(categoryList, &QListWidget::currentRowChanged, stackedWidget,
           &QStackedWidget::setCurrentIndex);
-  connect(m_pref, &Preferences::fillOnlySaveboxChanged, this,
+  connect(PreferencesSignals::instance(),
+          &PreferencesSignals::fillOnlySaveboxChanged, this,
           [this](bool enabled) {
             CheckBox* saveboxCheck = getUI<CheckBox*>(FillOnlysavebox);
             if (!saveboxCheck || saveboxCheck->isChecked() == enabled) return;
@@ -1874,11 +1879,12 @@ QWidget* PreferencesPopup::createGeneralPage() {
   m_onEditedFuncMap.insert(pathAliasPriority,
                            &PreferencesPopup::onPathAliasPriorityChanged);
 
-  connect(m_pref, &Preferences::stopAutoSave, this,
+  PreferencesSignals* prefSignals = PreferencesSignals::instance();
+  connect(prefSignals, &PreferencesSignals::stopAutoSave, this,
           &PreferencesPopup::onAutoSaveExternallyChanged);
-  connect(m_pref, &Preferences::startAutoSave, this,
+  connect(prefSignals, &PreferencesSignals::startAutoSave, this,
           &PreferencesPopup::onAutoSaveExternallyChanged);
-  connect(m_pref, &Preferences::autoSavePeriodChanged, this,
+  connect(prefSignals, &PreferencesSignals::autoSavePeriodChanged, this,
           &PreferencesPopup::onAutoSavePeriodExternallyChanged);
 
   connect(m_projectRootDocuments, &QCheckBox::stateChanged, this,

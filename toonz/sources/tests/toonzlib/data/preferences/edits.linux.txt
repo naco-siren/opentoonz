@@ -1,0 +1,190 @@
+defaultViewerEnabled	bool	true
+rasterOptimizedMemory	bool	true
+startupPopupEnabled	bool	false
+undoMemorySize	int	111
+taskchunksize	int	149
+sceneNumberingEnabled	bool	true
+watchFileSystemEnabled	bool	false
+fileBrowserFolderDoubleClick	bool	true
+projectRoot	int	1008
+customProjectRoot	string	 leading space
+pathAliasPriority	int	1010
+lazyLoadRooms	bool	false
+CurrentStyleSheetName	string	Dark
+additionalStyleSheet	string	line\nbreak
+iconTheme	bool	true
+pixelsOnly	bool	true
+oldUnits	string	cm
+oldCameraUnits	string	field
+linearUnits	string	cm
+cameraUnits	string	field
+CurrentRoomChoice	string	Default
+functionEditorToggle	int	1021
+moveCurrentFrameByClickCellArea	bool	false
+actualPixelViewOnSceneEditingMode	bool	true
+showRasterImagesDarkenBlendedInViewer	bool	true
+iconSize	size	401 9
+viewShrink	int	3
+viewStep	int	20
+viewerZoomCenter	int	1028
+CurrentLanguageName	string	japanese
+interfaceFont	string	line\nbreak
+interfaceFontStyle	string	=equals=; #hash [bracket]
+colorCalibrationEnabled	bool	true
+colorCalibrationLutPaths	map	4 []=[] [Monitor 1]=[/Users/x/项目 文件/a;b,c%d/e\\f] [a/b\\c;d,e%f]=[100% sure %25] [モニター 2]=[/a/b c.cube]
+showIconsInMenu	bool	false
+showRoomBindButtons	bool	false
+customHelpLink	string	comma, here
+displayIn30bit	bool	true
+viewerIndicatorEnabled	bool	false
+restoreViewerViewFromLastSession	bool	true
+togglePanelWithShortcut	bool	true
+RestoreStyleEditorTab	bool	false
+show0ThickLines	bool	false
+regionAntialias	bool	true
+rasterizeAntialias	bool	true
+importPolicy	int	1045
+renamePolicy	int	1046
+convertPolicy	int	1047
+autoExposeEnabled	bool	false
+subsceneFolderEnabled	bool	false
+removeSceneNumberFromLoadedLevelName	bool	true
+IgnoreImageDpi	bool	true
+rasterLevelCachingBehavior	int	1052
+columnIconLoadingPolicy	int	1053
+autoRemoveUnusedLevels	bool	true
+autosaveEnabled	bool	true
+autosavePeriod	int	10
+autosaveSceneEnabled	bool	false
+autosaveOtherFilesEnabled	bool	false
+replaceAfterSaveLevelAs	bool	false
+backupEnabled	bool	false
+backupKeepCount	int	2295
+rasterBackgroundColor	color	128 64 32 200
+resetUndoOnSavingLevel	bool	false
+ffmpegPath	string	=equals=; #hash [bracket]
+ffmpegTimeout	int	2443
+fastRenderPath	string	'single' and "double", mixed
+ffmpegMultiThread	bool	true
+quickTimeBackend	bool	true
+rhubarbPath	string	comma, here
+rhubarbTimeout	int	2627
+DefRasterFormat	string	back\\slash\\path\\
+DefLevelType	int	1073
+DefAssistantType	string	/Users/x/项目 文件/a;b,c%d/e\\f
+newLevelSizeToCameraSizeEnabled	bool	true
+DefLevelWidth	double	6
+DefLevelHeight	double	0.33333333333333331
+DefLevelDpi	double	0.10000000000000001
+EnableAutocreation	bool	false
+NumberingSystem	int	1080
+EnableAutoStretch	bool	false
+EnableCreationInHoldCells	bool	false
+EnableAutoRenumber	bool	false
+vectorSnappingTarget	int	1084
+saveUnpaintedInCleanup	bool	false
+minimizeSaveboxAfterEditing	bool	false
+useNumpadForSwitchingStyles	bool	false
+downArrowInLevelStripCreatesNewFrame	bool	false
+keepFillOnVectorSimplify	bool	false
+useHigherDpiOnVectorSimplify	bool	true
+FillOnlysavebox	bool	true
+FillDefRegionWithPaint	bool	false
+ReferFillPrevailing	bool	true
+multiLayerStylePickerEnabled	bool	true
+cursorBrushType	string	
+cursorBrushStyle	string	@at start
+cursorOutlineEnabled	bool	false
+levelBasedToolsDisplay	int	1098
+useCtrlAltToResizeBrush	bool	false
+useStrokeEndCursor	bool	true
+clickTwiceToCreateArcs	bool	false
+tempToolSwitchTimer	int	3775
+compressInputEvents	bool	false
+animateToolHandleSize	double	123456789.125
+animateToolColor	color	255 255 255 255
+defaultStartupTool	string	back\\slash\\path\\
+defaultNewSceneTool	string	C:\\Users\\名前\\ドキュメント\\レイアウト
+xsheetLayoutPreference	string	/Users/x/项目 文件/a;b,c%d/e\\f
+xsheetStep	int	4033
+xsheetAutopanEnabled	bool	false
+alwaysDragFrameCell	bool	true
+DragCellsBehaviour	int	1112
+deleteCommandBehavior	int	1113
+pasteCellsBehavior	int	1114
+ignoreAlphaonColumn1Enabled	bool	true
+showKeyframesOnXsheetCellArea	bool	false
+showXsheetCameraColumn	bool	false
+useArrowKeyToShiftCellSelection	bool	false
+cellInputMethod	int	1119
+shortcutCommandsWhileRenamingCellEnabled	bool	true
+showXSheetToolbar	bool	false
+showXsheetBreadcrumbs	bool	true
+expandFunctionHeader	bool	true
+showColumnNumbers	bool	true
+unifyColumnVisibilityToggles	bool	true
+parentColorsInXsheetColumn	bool	true
+highlightLineEverySecond	bool	true
+syncLevelRenumberWithXsheet	bool	false
+currentTimelineEnabled	bool	false
+currentColumnColor	color	1 2 3 4
+customCurrentCellColorEnabled	bool	true
+currentCellColor	color	0 0 0 0
+customCurrentColumnOutlineColorEnabled	bool	true
+currentColumnOutlineColor	color	1 2 3 4
+levelNameDisplayType	int	1135
+showFrameNumberWithLetters	bool	true
+linkColumnNameWithLevel	bool	true
+keyframeType	int	1138
+animationStep	int	144
+modifyExpressionOnMovingReferences	bool	true
+blanksCount	int	212
+blankColor	color	1 2 3 4
+rewindAfterPlayback	bool	false
+previewAlwaysOpenNewFlip	bool	true
+fitToFlipbookWhenPreview	bool	true
+generatedMovieViewEnabled	bool	false
+shortPlayFrameCount	int	40
+onionSkinEnabled	bool	false
+onionPaperThickness	int	59
+backOnionColor	color	1 2 3 4
+frontOnionColor	color	128 64 32 200
+onionInksOnly	bool	true
+onionSkinDuringPlayback	bool	true
+useOnionColorsForShiftAndTraceGhosts	bool	false
+animatedGuidedDrawing	int	1155
+viewerBGColor	color	0 0 0 0
+tableColor	color	255 255 255 255
+previewBGColor	color	1 2 3 4
+levelEditorBoxColor	color	128 64 32 200
+chessboardColor1	color	0 0 0 0
+chessboardColor2	color	255 255 255 255
+transpCheckInkOnWhite	color	1 2 3 4
+transpCheckInkOnBlack	color	128 64 32 200
+transpCheckPaint	color	0 0 0 0
+inkCheckColor	color	255 255 255 255
+ink1CheckColor	color	1 2 3 4
+paintCheckColor	color	128 64 32 200
+SVNEnabled	bool	true
+automaticSVNFolderRefreshEnabled	bool	false
+latestVersionCheckEnabled	bool	false
+winInkEnabled	bool	true
+useQtNativeWinInk	bool	true
+shortcutPreset	string	100% sure %25
+guidedDrawingType	int	1174
+guidedAutoInbetween	bool	true
+guidedInterpolationType	int	1176
+tapeToolFillRiskPolicy	int	1181
+levelFormats	3
+levelFormat 0	日本語 形式, 1 | .+\\\\scan\\\\[^/]*_v[0-9]+\\.TIF | priority 3 | dpiPolicy 2 dpi 72.5 subsampling 2 antialias 30 premultiply 1 whiteTransp 1 colorSpaceGamma 1.8
+levelFormat 1	100% other; format | .*%.* | priority 1 | dpiPolicy 0 dpi 120 subsampling 1 antialias 0 premultiply 0 whiteTransp 0 colorSpaceGamma 2.2000000000000002
+levelFormat 2	Retas Level Format | .+[0-9]{4,4}\\.tga | priority 1 | dpiPolicy 0 dpi 120 subsampling 1 antialias 70 premultiply 0 whiteTransp 1 colorSpaceGamma 2.2000000000000002
+languages	English | chinese | japanese
+styleSheets	Dark | Default
+rooms	Default
+currentLanguage	japanese
+unit length	cm
+unit length.x	cm
+unit fxLength	cm
+unit camera.lx	fld
+imageWriterBackground	128 64 32 200

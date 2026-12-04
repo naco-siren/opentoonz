@@ -30,13 +30,14 @@
 #include "./tzp/tiio_plt.h"
 #endif
 #include "./psd/tiio_psd.h"
-#include "./avi/tiio_avi.h"
+#ifdef _WIN32
+#include "./avi/tiio_avi.h"  // (Windows only, and with Qt)
+#endif
 #include "./pli/tiio_pli.h"
 #include "./tzl/tiio_tzl.h"
 #include "./tzm/tiio_tzm.h"
 #include "./svg/tiio_svg.h"
 #include "./mesh/tiio_mesh.h"
-#include "./sprite/tiio_sprite.h"
 #include "./exr/tiio_exr.h"
 
 // Platform-specific includes
@@ -97,9 +98,12 @@ void initImageIo(bool lightVersion) {
     TLevelReader::define("mesh", TLevelReaderMesh::create);
     TFileType::declare("mesh", TFileType::MESH_IMAGE);
 
+#ifdef QT_CORE_LIB
+    // not in the build without Qt yet (TMetaImage, image/CMakeLists.txt)
     TLevelWriter::define("tzm", tzm::createWriter, false);
     TLevelReader::define("tzm", tzm::createReader);
     TFileType::declare("tzm", TFileType::META_LEVEL);
+#endif
   }  // !lightversion
 
   TFileType::declare("tpl", TFileType::PALETTE_LEVEL);
@@ -138,10 +142,9 @@ void initImageIo(bool lightVersion) {
   TFileType::declare("rgb", TFileType::RASTER_IMAGE);
   Tiio::defineWriterProperties("rgb", new Tiio::SgiWriterProperties());
 
-  TLevelWriter::define("spritesheet", TLevelWriterSprite::create, true);
-  TFileType::declare("spritesheet", TFileType::RASTER_LEVEL);
-  Tiio::defineWriterProperties("spritesheet",
-                               new Tiio::SpriteWriterProperties());
+  // The sprite sheet is registered by the desktop hosts since step 14d of
+  // doc/nexttoonz_core_noqt.md (ffmpegio.h, initSpriteSheetIo()): it draws
+  // with QPainter (decision Q14-B).
 
   Tiio::defineReaderMaker("exr", Tiio::makeExrReader);
   Tiio::defineWriterMaker("exr", Tiio::makeExrWriter, true);

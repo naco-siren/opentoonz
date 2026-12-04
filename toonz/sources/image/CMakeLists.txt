@@ -14,7 +14,6 @@ set(HEADERS
     svg/tiio_svg.h
     tzl/tiio_tzl.h
     ../include/tnzimage.h
-    sprite/tiio_sprite.h
     mesh/tiio_mesh.h
     exr/tinyexr_otmod.h
     exr/tiio_exr.h
@@ -40,7 +39,6 @@ set(SOURCES
     psd/tiio_psd_qt.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
-    sprite/tiio_sprite.cpp
     mesh/tiio_mesh.cpp
     exr/tiio_exr.cpp
     tzm/tiio_tzm.cpp
@@ -78,14 +76,42 @@ if(BUILD_TARGET_WIN)
     )
 endif()
 
-# The sources that build without Qt (doc/nexttoonz_core_noqt.md, 8d): the
-# pli reader and writer, registered by initPliIo(). With WITH_QT=OFF the
-# image library is made of these alone.
+# The sources that build without Qt (doc/nexttoonz_core_noqt.md): since
+# step 14e every format but tzm (TMetaImage's handlers still name themselves
+# with a QString, tmetaimage.h) and avi (Windows only); the *_qt.cpp files
+# are the build with Qt's. With WITH_QT=OFF the image library is made of
+# these alone.
 set(IMAGE_NOQT_SOURCES
+    tiio.cpp
+    sgi/filesgi.cpp
     pli/pli_io.cpp
     pli/tags.cpp
     pli/tiio_pli.cpp
+    tga/tiio_tga.cpp
+    compatibility/inforegion.c
+    compatibility/tfile_io.c
+    compatibility/tnz4.c
+    compatibility/tnz4_cpp.cpp
+    quantel/filequantel.c
+    quantel/tiio_quantel.cpp
+    png/tiio_png.cpp
+    psd/tiio_psd.cpp
+    svg/tiio_svg.cpp
+    tzl/tiio_tzl.cpp
+    mesh/tiio_mesh.cpp
+    exr/tiio_exr.cpp
+    tif/tiio_tif.cpp
+    tzp/tiio_plt.cpp
+    tzp/tiio_tzp.cpp
+    tzp/toonzrle.cpp
+    tzp/avl.c
 )
+if(BUILD_TARGET_BSD)
+    # (not built there, see SOURCES; tests/core/run_ios_noqt.sh reads the
+    # list above a line a file, so they are taken out here)
+    list(REMOVE_ITEM IMAGE_NOQT_SOURCES tif/tiio_tif.cpp tzp/tiio_plt.cpp
+        tzp/tiio_tzp.cpp tzp/toonzrle.cpp tzp/avl.c)
+endif()
 foreach(_source ${IMAGE_NOQT_SOURCES})
     if(NOT _source IN_LIST SOURCES)
         message(FATAL_ERROR "IMAGE_NOQT_SOURCES: ${_source} is not in SOURCES")
@@ -93,6 +119,12 @@ foreach(_source ${IMAGE_NOQT_SOURCES})
 endforeach()
 
 if(NOT WITH_QT)
+    # what the build with Qt sets below: tinyexr's headers, and libtiff's
+    # (on Apple the top-level CMakeLists.txt sets it, not as SYSTEM)
+    include_directories(${SDKROOT}/tinyexr)
+    if(NOT BUILD_ENV_APPLE)
+        include_directories(SYSTEM ${TIFF_INCLUDE_DIR})
+    endif()
     add_library(image SHARED ${IMAGE_NOQT_SOURCES})
     target_compile_definitions(image PRIVATE TNZIMAGE_DLL _USRDLL IMAGE_EXPORTS)
     if(BUILD_ENV_APPLE)
@@ -100,8 +132,10 @@ if(NOT WITH_QT)
             INSTALL_NAME_DIR "@executable_path"
             BUILD_WITH_INSTALL_NAME_DIR ON
         )
+        # the psd layer names (psd/tiio_psd.cpp); glibc has iconv
+        target_link_libraries(image iconv)
     endif()
-    target_link_libraries(image tnzcore)
+    target_link_libraries(image tnzcore ${Z_LIB} ${TIFF_LIB} ${PNG_LIB})
     return()
 endif()
 
@@ -109,9 +143,11 @@ add_library(image SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)
     # The formats through ffmpeg are built by ffmpegio since step 13d of
-    # doc/nexttoonz_core_noqt.md; their strings stay in image's translations
-    # (image.ts), where they have always been.
+    # doc/nexttoonz_core_noqt.md, the sprite sheet since step 14d; their
+    # strings stay in image's translations (image.ts), where they have always
+    # been.
     add_translation(image ${HEADERS} ${SOURCES}
+        sprite/tiio_sprite.h sprite/tiio_sprite.cpp
         ffmpeg/tiio_gif.h ffmpeg/tiio_webm.h ffmpeg/tiio_apng.h
         ffmpeg/tiio_mp4.h ffmpeg/tiio_ffmpeg.h ffmpeg/tiio_ff_mov.h
         ffmpeg/tiio_gif.cpp ffmpeg/tiio_webm.cpp ffmpeg/tiio_apng.cpp

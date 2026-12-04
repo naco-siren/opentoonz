@@ -6,7 +6,10 @@
 # were (image/ffmpeg/, sound/ffmpeg/, toonzlib/thirdparty.cpp), as in steps
 # 8c and 12c; the headers too. The hosts register the formats with
 # initFfmpegIo() (include/ffmpegio.h): the application, tcomposer, tconverter
-# and tcleanup.
+# and tcleanup. Since step 14d also the sprite sheet writer (QImage,
+# QPainter; decision Q14-B), registered by initSpriteSheetIo(): the library
+# has become the desktop's own image and sound formats, whatever its name
+# says (to be renamed around step 20).
 
 set(HEADERS
     ../include/ffmpegio.h
@@ -18,6 +21,7 @@ set(HEADERS
     ../image/ffmpeg/tiio_ffmpeg.h
     ../image/ffmpeg/tiio_ff_mov.h
     ../sound/ffmpeg/tsio_ffmpeg.h
+    ../image/sprite/tiio_sprite.h
 )
 set(SOURCES
     ffmpegio.cpp
@@ -30,6 +34,7 @@ set(SOURCES
     ../image/ffmpeg/tiio_ff_mov.cpp
     ../sound/ffmpeg/tsio_ffmpeg.cpp
     ../toonzlib/thirdparty.cpp
+    ../image/sprite/tiio_sprite.cpp
 )
 
 add_library(ffmpegio SHARED ${HEADERS} ${SOURCES})

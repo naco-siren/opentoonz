@@ -1,0 +1,238 @@
+// The iPad demo shell (step 14.1 of doc/nexttoonz_core_noqt.md): three
+// levels of the reference project, read and drawn by the core without Qt.
+// Nothing more: no editing, no scenes. Made to be thrown away; the core is
+// reached only through demo_core.h.
+//
+// A tap on the segments switches the level, the slider picks the frame, the
+// button plays the level. A vector level zooms with two fingers and is drawn
+// again at the new size when the fingers lift (the core's canvas IR and
+// Skia); a raster level is enlarged as a picture. The corner shows the
+// level, its format, the frame and how long reading and drawing it took.
+
+#import <UIKit/UIKit.h>
+
+#include "demo_core.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+struct DemoLevelInfo {
+  NSString *title;
+  NSString *file;    // in the bundle's levels/ folder
+  NSString *format;
+};
+const DemoLevelInfo kLevels[] = {
+    {@"Toonz raster", @"tz_rect.tlv", @"tlv"},
+    {@"Vector", @"vec_circle.pli", @"pli"},
+    {@"Full colour", @"bg_gradient..png", @"png"},
+};
+const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
+}  // namespace
+
+@interface DemoViewController : UIViewController <UIScrollViewDelegate>
+@end
+
+@implementation DemoViewController {
+  NtDemoLevel *_levels[kLevelCount];
+  int _current;
+  int _frame;
+  UISegmentedControl *_picker;
+  UIScrollView *_scroll;
+  UIImageView *_imageView;
+  UISlider *_slider;
+  UIButton *_play;
+  UILabel *_info;
+  NSTimer *_timer;
+}
+
+- (void)viewDidLoad {
+  [super viewDidLoad];
+  self.view.backgroundColor = UIColor.systemGray5Color;
+
+  nt_demo_init();
+  NSString *folder =
+      [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"levels"];
+  NSMutableArray *titles = [NSMutableArray array];
+  for (int i = 0; i < kLevelCount; ++i) {
+    NSString *path = [folder stringByAppendingPathComponent:kLevels[i].file];
+    _levels[i] = nt_demo_level_open(path.fileSystemRepresentation);
+    [titles addObject:kLevels[i].title];
+  }
+
+  _picker = [[UISegmentedControl alloc] initWithItems:titles];
+  _picker.selectedSegmentIndex = 0;
+  [_picker addTarget:self action:@selector(pickLevel)
+      forControlEvents:UIControlEventValueChanged];
+
+  _scroll = [[UIScrollView alloc] init];
+  _scroll.delegate = self;
+  _scroll.minimumZoomScale = 1;
+  _scroll.maximumZoomScale = 8;
+  _scroll.backgroundColor = UIColor.whiteColor;
+  _imageView = [[UIImageView alloc] init];
+  _imageView.contentMode = UIViewContentModeScaleAspectFit;
+  [_scroll addSubview:_imageView];
+
+  _slider = [[UISlider alloc] init];
+  [_slider addTarget:self action:@selector(pickFrame)
+      forControlEvents:UIControlEventValueChanged];
+  _play = [UIButton buttonWithType:UIButtonTypeSystem];
+  [_play setTitle:@"Play" forState:UIControlStateNormal];
+  [_play addTarget:self action:@selector(togglePlay)
+      forControlEvents:UIControlEventTouchUpInside];
+
+  _info = [[UILabel alloc] init];
+  _info.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
+  _info.textColor = UIColor.secondaryLabelColor;
+
+  for (UIView *v in @[ _picker, _scroll, _slider, _play, _info ]) {
+    v.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:v];
+  }
+  UILayoutGuide *g = self.view.safeAreaLayoutGuide;
+  [NSLayoutConstraint activateConstraints:@[
+    [_picker.topAnchor constraintEqualToAnchor:g.topAnchor constant:12],
+    [_picker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_scroll.topAnchor constraintEqualToAnchor:_picker.bottomAnchor constant:12],
+    [_scroll.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:12],
+    [_scroll.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-12],
+    [_scroll.bottomAnchor constraintEqualToAnchor:_slider.topAnchor constant:-12],
+    [_play.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
+    [_play.centerYAnchor constraintEqualToAnchor:_slider.centerYAnchor],
+    [_play.widthAnchor constraintEqualToConstant:60],
+    [_slider.leadingAnchor constraintEqualToAnchor:_play.trailingAnchor constant:12],
+    [_slider.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+    [_slider.bottomAnchor constraintEqualToAnchor:_info.topAnchor constant:-8],
+    [_info.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
+    [_info.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+    [_info.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-8],
+  ]];
+  [self pickLevel];
+}
+
+- (void)viewDidLayoutSubviews {
+  [super viewDidLayoutSubviews];
+  if (_scroll.zoomScale == 1) {
+    _imageView.frame = _scroll.bounds;
+    _scroll.contentSize = _scroll.bounds.size;
+    [self drawFrame];
+  }
+}
+
+- (void)pickLevel {
+  _current = (int)_picker.selectedSegmentIndex;
+  _frame = 0;
+  int count = nt_demo_level_frame_count(_levels[_current]);
+  _slider.minimumValue = 0;
+  _slider.maximumValue = std::max(0, count - 1);
+  _slider.value = 0;
+  [_scroll setZoomScale:1 animated:NO];
+  [self drawFrame];
+}
+
+- (void)pickFrame {
+  int frame = (int)std::lround(_slider.value);
+  if (frame == _frame) return;
+  _frame = frame;
+  [self drawFrame];
+}
+
+- (void)togglePlay {
+  if (_timer) {
+    [_timer invalidate];
+    _timer = nil;
+    [_play setTitle:@"Play" forState:UIControlStateNormal];
+    return;
+  }
+  [_play setTitle:@"Stop" forState:UIControlStateNormal];
+  _timer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 12
+                                           repeats:YES
+                                             block:^(NSTimer *t) {
+    int count = nt_demo_level_frame_count(self->_levels[self->_current]);
+    if (count == 0) return;
+    self->_frame = (self->_frame + 1) % count;
+    self->_slider.value = self->_frame;
+    [self drawFrame];
+  }];
+}
+
+// The frame, drawn by the core: a vector level at the size the picture has
+// on the screen now (zoom included), a raster level at its own.
+- (void)drawFrame {
+  NtDemoLevel *level = _levels[_current];
+  if (!level) {
+    _imageView.image = nil;
+    _info.text = [NSString stringWithFormat:@"%@: could not be read",
+                                            kLevels[_current].file];
+    return;
+  }
+  double scale = 1;
+  CGFloat zoom = _scroll.zoomScale * self.view.window.screen.scale;
+  if (zoom <= 0) zoom = UIScreen.mainScreen.scale;
+  if (nt_demo_level_is_vector(level)) {
+    double w, h;
+    nt_demo_level_size(level, &w, &h);
+    CGSize box = _scroll.bounds.size;
+    if (box.width <= 0 || w <= 0) return;
+    double fit = std::min(box.width / w, box.height / h);
+    scale = fit * zoom;
+    // no larger than 4096 pixels across
+    scale = std::min(scale, 4096 / std::max(w, h));
+  }
+  NtDemoImage image;
+  if (!nt_demo_level_render(level, _frame, scale, &image)) {
+    _info.text = [NSString stringWithFormat:@"%@: frame %d could not be drawn",
+                                            kLevels[_current].file, _frame + 1];
+    return;
+  }
+  CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+  CGContextRef bitmap = CGBitmapContextCreate(
+      image.pixels, image.width, image.height, 8, image.bytes_per_row, rgb,
+      kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+  CGImageRef cg = CGBitmapContextCreateImage(bitmap);
+  _imageView.image = [UIImage imageWithCGImage:cg];
+  CGImageRelease(cg);
+  CGContextRelease(bitmap);
+  CGColorSpaceRelease(rgb);
+  _info.text = [NSString
+      stringWithFormat:@"%@  ·  %@  ·  frame %d/%d  ·  %dx%d px  ·  %.1f ms",
+                       kLevels[_current].file, kLevels[_current].format,
+                       _frame + 1, nt_demo_level_frame_count(level), image.width,
+                       image.height, image.milliseconds];
+  nt_demo_image_free(&image);
+}
+
+- (UIView *)viewForZoomingInScrollView:(UIScrollView *)scrollView {
+  return _imageView;
+}
+
+// a vector frame is drawn again for its new size on the screen
+- (void)scrollViewDidEndZooming:(UIScrollView *)scrollView
+                       withView:(UIView *)view
+                        atScale:(CGFloat)scale {
+  if (nt_demo_level_is_vector(_levels[_current])) [self drawFrame];
+}
+
+@end
+
+@interface DemoAppDelegate : UIResponder <UIApplicationDelegate>
+@property(nonatomic, strong) UIWindow *window;
+@end
+
+@implementation DemoAppDelegate
+- (BOOL)application:(UIApplication *)application
+    didFinishLaunchingWithOptions:(NSDictionary *)options {
+  self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+  self.window.rootViewController = [[DemoViewController alloc] init];
+  [self.window makeKeyAndVisible];
+  return YES;
+}
+@end
+
+int main(int argc, char *argv[]) {
+  @autoreleasepool {
+    return UIApplicationMain(argc, argv, nil,
+                             NSStringFromClass([DemoAppDelegate class]));
+  }
+}

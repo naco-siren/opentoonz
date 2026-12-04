@@ -22,6 +22,29 @@ public:
     return defaultValue;
   }
   void setStringValue(const std::string &, const std::wstring &) override {}
+  bool canConvert(const std::string &, ValueType) const override {
+    return false;
+  }
+  bool boolValue(const std::string &, bool defaultValue) const override {
+    return defaultValue;
+  }
+  int intValue(const std::string &, int defaultValue) const override {
+    return defaultValue;
+  }
+  double doubleValue(const std::string &, double defaultValue) const override {
+    return defaultValue;
+  }
+  TDimension sizeValue(const std::string &,
+                       const TDimension &defaultValue) const override {
+    return defaultValue;
+  }
+  StringMap stringMapValue(const std::string &) const override { return {}; }
+  void setIntValue(const std::string &, int) override {}
+  void setDoubleValue(const std::string &, double) override {}
+  void setSizeValue(const std::string &, const TDimension &) override {}
+  void setStringMapValue(const std::string &, const StringMap &) override {}
+  void remove(const std::string &) override {}
+  bool containsGroup(const std::string &) const override { return false; }
   void sync() override {}
 };
 

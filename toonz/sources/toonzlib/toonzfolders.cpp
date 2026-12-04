@@ -174,7 +174,7 @@ TFilePath ToonzFolder::getRoomsDir() {
 
 TFilePath ToonzFolder::getTemplateRoomsDir() {
   return getRoomsDir() +
-         Preferences::instance()->getCurrentRoomChoice().toStdWString();
+         Preferences::instance()->getStringValueW(CurrentRoomChoice);
   // TFilePath fp(getMyModuleDir() + TFilePath(mySettingsFileName));
   // return getRoomsDir() + getModuleName();
 }
@@ -184,7 +184,7 @@ TFilePath ToonzFolder::getMyRoomsDir() {
   TFilePath fp(getProfileFolder());
   return fp.withName(
       fp.getWideName() + L"/layouts/personal/" +
-      Preferences::instance()->getCurrentRoomChoice().toStdWString() + L"." +
+      Preferences::instance()->getStringValueW(CurrentRoomChoice) + L"." +
       TSystem::getUserName().toStdWString());
 }
 

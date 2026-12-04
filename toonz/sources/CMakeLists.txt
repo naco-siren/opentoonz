@@ -812,6 +812,9 @@ if(NOT WITH_QT)
     # since step 13e: wav, aiff and raw (the formats through ffmpeg are
     # ffmpegio's, desktop only)
     add_subdirectory(sound)
+    # since step 15e: toonzlib's sources that are off Qt, compiled only
+    # (Preferences)
+    add_subdirectory(toonzlib)
 
     if(WITH_TESTS)
         enable_testing()

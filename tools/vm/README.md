@@ -10,6 +10,7 @@
 | `build.sh <分支>` | 虚拟机 | 用 `asan` 预设配置（clang、ccache、vcpkg 的 Skia：`NT_SKIA`，默认 `~/skia-vcpkg`，没有就用 `ci-scripts/skia/vcpkg_skia.sh` 编一份），编 CI 编的目标（`NT_TARGETS`） |
 | `sync.sh <分支>` | 虚拟机 | 取分支、重编已配置的构建目录 |
 | `test.sh [ASAN_OPTIONS [LSAN_OPTIONS或- [ctest 参数…]]]` | 虚拟机 | CI 的测试步：默认开泄漏检查、用版本库的 `lsan.supp`、`-j 7` |
+| `typeinfo.sh` | 虚拟机 | 查"同名的类在两个库里"（已知问题第 84 条）：对 `NT_BUILD` 和无 Qt 的构建（`NT_NOQT_BUILD`，默认 `$NT_CLONE/toonz/build-noqt`，没有就跳过）跑 `ci-scripts/noqt/check_typeinfo.sh`：类型信息或虚表有强定义又在别的库里有定义、或者各库里大小不同，就失败 |
 
 `env.sh` 是它们共用的设置：`NT_CLONE`（虚拟机里的克隆，默认 `~/opentoonz`）、`NT_BUILD`（默认 `$NT_CLONE/toonz/build-asan`）、`NT_LOGS`（默认 `/tmp/nt-vm`）。用另一份克隆就不会动到别人正在用的那份：
 

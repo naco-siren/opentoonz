@@ -1,0 +1,194 @@
+defaultViewerEnabled	bool	false
+rasterOptimizedMemory	bool	false
+startupPopupEnabled	bool	true
+undoMemorySize	int	0
+taskchunksize	int	10
+sceneNumberingEnabled	bool	false
+watchFileSystemEnabled	bool	true
+fileBrowserFolderDoubleClick	bool	false
+projectRoot	int	8
+customProjectRoot	string	C:\\Projects\\a, b
+pathAliasPriority	int	2
+lazyLoadRooms	bool	true
+CurrentStyleSheetName	string	Default
+additionalStyleSheet	string	QWidget { color: red
+iconTheme	bool	false
+pixelsOnly	bool	false
+oldUnits	string	mm
+oldCameraUnits	string	inch
+linearUnits	string	cm
+cameraUnits	string	inch
+CurrentRoomChoice	string	Default
+functionEditorToggle	int	0
+moveCurrentFrameByClickCellArea	bool	true
+actualPixelViewOnSceneEditingMode	bool	false
+showRasterImagesDarkenBlendedInViewer	bool	false
+iconSize	size	120 70
+viewShrink	int	1
+viewStep	int	1
+viewerZoomCenter	int	0
+CurrentLanguageName	string	English
+interfaceFont	string	Café 日本
+interfaceFontStyle	string	æ¥æ¬èª raw
+colorCalibrationEnabled	bool	false
+colorCalibrationLutPaths	map	0
+showIconsInMenu	bool	false
+showRoomBindButtons	bool	true
+customHelpLink	string	@at sign
+displayIn30bit	bool	false
+viewerIndicatorEnabled	bool	true
+restoreViewerViewFromLastSession	bool	false
+togglePanelWithShortcut	bool	false
+RestoreStyleEditorTab	bool	true
+show0ThickLines	bool	true
+regionAntialias	bool	false
+rasterizeAntialias	bool	false
+importPolicy	int	0
+renamePolicy	int	0
+convertPolicy	int	0
+autoExposeEnabled	bool	true
+subsceneFolderEnabled	bool	true
+removeSceneNumberFromLoadedLevelName	bool	false
+IgnoreImageDpi	bool	false
+rasterLevelCachingBehavior	int	2
+columnIconLoadingPolicy	int	0
+autoRemoveUnusedLevels	bool	false
+autosaveEnabled	bool	true
+autosavePeriod	int	15
+autosaveSceneEnabled	bool	true
+autosaveOtherFilesEnabled	bool	true
+replaceAfterSaveLevelAs	bool	true
+backupEnabled	bool	true
+backupKeepCount	int	1
+rasterBackgroundColor	color	255 255 255 255
+resetUndoOnSavingLevel	bool	true
+ffmpegPath	string	
+ffmpegTimeout	int	600
+fastRenderPath	string	desktop
+ffmpegMultiThread	bool	false
+quickTimeBackend	bool	false
+rhubarbPath	string	
+rhubarbTimeout	int	600
+DefRasterFormat	string	png
+DefLevelType	int	18
+DefAssistantType	string	
+newLevelSizeToCameraSizeEnabled	bool	false
+DefLevelWidth	double	16
+DefLevelHeight	double	9
+DefLevelDpi	double	100
+EnableAutocreation	bool	true
+NumberingSystem	int	1
+EnableAutoStretch	bool	true
+EnableCreationInHoldCells	bool	true
+EnableAutoRenumber	bool	true
+vectorSnappingTarget	int	2
+saveUnpaintedInCleanup	bool	true
+minimizeSaveboxAfterEditing	bool	true
+useNumpadForSwitchingStyles	bool	true
+downArrowInLevelStripCreatesNewFrame	bool	true
+keepFillOnVectorSimplify	bool	true
+useHigherDpiOnVectorSimplify	bool	false
+FillOnlysavebox	bool	true
+FillDefRegionWithPaint	bool	true
+ReferFillPrevailing	bool	false
+multiLayerStylePickerEnabled	bool	false
+cursorBrushType	string	Small
+cursorBrushStyle	string	Default
+cursorOutlineEnabled	bool	true
+levelBasedToolsDisplay	int	0
+useCtrlAltToResizeBrush	bool	true
+useStrokeEndCursor	bool	false
+clickTwiceToCreateArcs	bool	true
+tempToolSwitchTimer	int	500
+compressInputEvents	bool	true
+animateToolHandleSize	double	1
+animateToolColor	color	250 127 240 255
+defaultStartupTool	string	T_Hand
+defaultNewSceneTool	string	T_Hand
+xsheetLayoutPreference	string	Classic-revised
+xsheetStep	int	10
+xsheetAutopanEnabled	bool	true
+alwaysDragFrameCell	bool	false
+DragCellsBehaviour	int	1
+deleteCommandBehavior	int	0
+pasteCellsBehavior	int	0
+ignoreAlphaonColumn1Enabled	bool	false
+showKeyframesOnXsheetCellArea	bool	true
+showXsheetCameraColumn	bool	true
+useArrowKeyToShiftCellSelection	bool	true
+cellInputMethod	int	2
+shortcutCommandsWhileRenamingCellEnabled	bool	false
+showXSheetToolbar	bool	true
+showXsheetBreadcrumbs	bool	false
+expandFunctionHeader	bool	false
+showColumnNumbers	bool	false
+unifyColumnVisibilityToggles	bool	false
+parentColorsInXsheetColumn	bool	false
+highlightLineEverySecond	bool	false
+syncLevelRenumberWithXsheet	bool	true
+currentTimelineEnabled	bool	true
+currentColumnColor	color	255 255 0 255
+customCurrentCellColorEnabled	bool	false
+currentCellColor	color	0 255 255 255
+customCurrentColumnOutlineColorEnabled	bool	false
+currentColumnOutlineColor	color	105 168 223 255
+levelNameDisplayType	int	1
+showFrameNumberWithLetters	bool	false
+linkColumnNameWithLevel	bool	false
+keyframeType	int	2
+animationStep	int	1
+modifyExpressionOnMovingReferences	bool	false
+blanksCount	int	0
+blankColor	color	255 255 255 255
+rewindAfterPlayback	bool	true
+previewAlwaysOpenNewFlip	bool	false
+fitToFlipbookWhenPreview	bool	false
+generatedMovieViewEnabled	bool	true
+shortPlayFrameCount	int	8
+onionSkinEnabled	bool	true
+onionPaperThickness	int	50
+backOnionColor	color	255 0 0 255
+frontOnionColor	color	0 255 0 255
+onionInksOnly	bool	false
+onionSkinDuringPlayback	bool	false
+useOnionColorsForShiftAndTraceGhosts	bool	true
+animatedGuidedDrawing	int	0
+viewerBGColor	color	200 210 220 255
+tableColor	color	153 166 179 255
+previewBGColor	color	10 20 30 40
+levelEditorBoxColor	color	128 128 128 255
+chessboardColor1	color	180 180 180 255
+chessboardColor2	color	230 230 230 255
+transpCheckInkOnWhite	color	0 0 0 255
+transpCheckInkOnBlack	color	255 255 255 255
+transpCheckPaint	color	127 127 127 255
+inkCheckColor	color	255 0 0 255
+ink1CheckColor	color	255 0 0 255
+paintCheckColor	color	255 0 0 255
+SVNEnabled	bool	false
+automaticSVNFolderRefreshEnabled	bool	true
+latestVersionCheckEnabled	bool	true
+winInkEnabled	bool	false
+useQtNativeWinInk	bool	false
+shortcutPreset	string	defopentoonz
+guidedDrawingType	int	0
+guidedAutoInbetween	bool	false
+guidedInterpolationType	int	1
+shmmax	int	-1
+shmseg	int	-1
+shmall	int	-1
+shmmni	int	-1
+tapeToolFillRiskPolicy	int	0
+levelFormats	3
+levelFormat 0	 | .+_v[0-9]+\\.tif | priority 5 | dpiPolicy 1 dpi 96.5 subsampling 3 antialias 10 premultiply 0 whiteTransp 1 colorSpaceGamma 2.2000000000000002
+levelFormat 1	 | .* | priority 1 | dpiPolicy 0 dpi 120 subsampling 1 antialias 0 premultiply 1 whiteTransp 0 colorSpaceGamma 2.2000000000000002
+levelFormat 2	PNG | ..*\\.png | priority 1 | dpiPolicy 0 dpi 120 subsampling 1 antialias 70 premultiply 0 whiteTransp 1 colorSpaceGamma 2.2000000000000002
+languages	English | chinese | japanese
+styleSheets	Dark | Default
+rooms	Default
+currentLanguage	English
+unit length	cm
+unit length.x	cm
+unit fxLength	cm
+unit camera.lx	"
+imageWriterBackground	255 255 255 255

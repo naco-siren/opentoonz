@@ -6,6 +6,7 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/tpalettehandle.h"
 #include "toonz/preferences.h"
+#include "toonzqt/preferencessignals.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/tscenehandle.h"
@@ -2743,7 +2744,8 @@ void FillTool::onActivate() {
   boh = osMask.getFos(i);
   */
   if (m_targetType == TTool::ToonzImage && !m_saveboxSignalConnected) {
-    connect(Preferences::instance(), &Preferences::fillOnlySaveboxChanged, this,
+    connect(PreferencesSignals::instance(),
+            &PreferencesSignals::fillOnlySaveboxChanged, this,
             [this](bool enabled) {
               if (m_fillOnlySavebox.getValue() == enabled) return;
               m_fillOnlySavebox.setValue(enabled);

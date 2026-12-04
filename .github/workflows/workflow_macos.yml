@@ -122,6 +122,17 @@ jobs:
             -DOpenCV_DIR=$(brew --prefix opencv@4)/lib/cmake/opencv4 \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
 
+      # The iPad demo shell (tools/ios/run_demo.sh, step 14.1 of
+      # doc/nexttoonz_core_noqt.md), built and not run: on the core objects
+      # the iPad tests compiled above (toonz/build-noqt/ios), so only the app
+      # itself is compiled here.
+      - name: Build the iPad demo shell
+        run: |
+          start=$(date +%s)
+          NEXTTOONZ_IOS_DEMO_WORK=toonz/build-noqt/ios \
+            tools/ios/run_demo.sh --build-only "$IOS_SKIA_PACK_DIR"
+          echo "the iPad demo shell took $(( $(date +%s) - start )) s"
+
       - name: Compiler cache statistics
         if: always()
         run: ccache -s

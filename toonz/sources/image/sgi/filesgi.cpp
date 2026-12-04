@@ -25,7 +25,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 
-#if defined(MACOSX)
+#if defined(MACOSX) && __has_include(<sys/malloc.h>)  // (not in the iOS SDK)
 #include <sys/malloc.h>
 #endif
 

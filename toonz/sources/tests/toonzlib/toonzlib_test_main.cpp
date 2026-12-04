@@ -17,6 +17,7 @@
 #include "tfilepath.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
+#include "ffmpegio.h"
 #include "colorfx.h"
 #include "tglview.h"
 #include "stdfx/shaderfx.h"
@@ -96,6 +97,8 @@ public:
 
     Tiio::defineStd();
     initImageIo();
+    // the sprite sheet, as the desktop hosts register it (step 14d)
+    initSpriteSheetIo();
     initStdFx();
     initColorFx();
     // As tcomposer does.
@@ -159,6 +162,11 @@ TFilePath copyFixtureProject(const std::string &scratchName) {
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
+  // test_preferences_ini.cpp runs this binary again as its probe
+  if (argc > 1 && std::string(argv[1]) == "--preferences-probe") {
+    QCoreApplication app(argc, argv);
+    return nexttoonz_test::runPreferencesProbe(argc, argv);
+  }
   ::testing::InitGoogleTest(&argc, argv);
   QCoreApplication app(argc, argv);
 
