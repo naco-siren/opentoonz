@@ -7,7 +7,7 @@
 #include "toonz/tstageobjectid.h"
 #include "toonz/txsheet.h"
 #include "toonz/imagepainter.h"
-#include "toonz/tapplication.h"
+#include "toonzqt/tapplicationqt.h"
 #include "tools/cursors.h"
 
 // TnzCore includes
@@ -265,7 +265,7 @@ class DVAPI TTool {
 public:
   class Viewer;
 
-  typedef TApplication Application;
+  typedef TApplicationQt Application;
 
 public:
   enum ToolType         //!  Tool editing type.
@@ -323,8 +323,8 @@ public:
 public:
   static TTool *getTool(std::string toolName, ToolTargetType targetType);
 
-  static TApplication *getApplication();
-  static void setApplication(TApplication *application) {
+  static TApplicationQt *getApplication();
+  static void setApplication(TApplicationQt *application) {
     m_application = application;
   }
 
@@ -601,7 +601,7 @@ protected:
   bool m_active;
   bool m_picking;
 
-  static TApplication *m_application;
+  static TApplicationQt *m_application;
 
   static std::set<TFrameId> m_selectedFrames;
 

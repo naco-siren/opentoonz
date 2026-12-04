@@ -28,6 +28,8 @@
 #include <QApplication>  //for drag&drop
 #include <QDrag>
 #include <QPushButton>
+#include "toonz/tscenehandle.h"
+#include "orientation.h"
 
 //********************************************************************************
 //    Local namespace stuff

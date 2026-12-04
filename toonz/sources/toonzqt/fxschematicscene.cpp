@@ -46,6 +46,7 @@
 #include <QGraphicsSceneDragDropEvent>
 #include <QMimeData>
 #include <QStack>
+#include "toonzqt/tapplicationqt.h"
 
 TEnv::IntVar IconifyFxSchematicNodes("IconifyFxSchematicNodes", 0);
 
@@ -351,7 +352,7 @@ FxSchematicScene::~FxSchematicScene() {
 
 //------------------------------------------------------------------
 
-void FxSchematicScene::setApplication(TApplication *app) {
+void FxSchematicScene::setApplication(TApplicationQt *app) {
   m_app = app;
 
   m_xshHandle    = app->getCurrentXsheet();

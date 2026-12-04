@@ -1,4 +1,14 @@
 set(MOC_HEADERS
+    ../include/toonz/palettecontroller.h
+    ../include/toonz/tcolumnhandle.h
+    ../include/toonz/tframehandle.h
+    ../include/toonz/tfxhandle.h
+    ../include/toonz/tobjecthandle.h
+    ../include/toonz/tonionskinmaskhandle.h
+    ../include/toonz/tpalettehandle.h
+    ../include/toonz/tscenehandle.h
+    ../include/toonz/txsheethandle.h
+    ../include/toonz/txshlevelhandle.h
     palettesscanpopup.h
     pluginhost.h
     stageobjectselection.h
@@ -211,6 +221,16 @@ set(SOURCES
 	lutcalibrator.cpp
 	preferencessignals.cpp
 	tundomanagersignals.cpp
+	palettecontroller.cpp
+	tcolumnhandle.cpp
+	tframehandle.cpp
+	tfxhandle.cpp
+	tobjecthandle.cpp
+	tonionskinmaskhandle.cpp
+	tpalettehandle.cpp
+	tscenehandle.cpp
+	txsheethandle.cpp
+	txshlevelhandle.cpp
 )
 
 # The desktop's sound output on macOS and Linux, Qt Multimedia, from tnzcore

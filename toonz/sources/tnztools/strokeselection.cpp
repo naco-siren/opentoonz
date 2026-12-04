@@ -54,6 +54,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMutexLocker>
+#include "toonz/txshcell.h"
 
 //=============================================================================
 namespace {

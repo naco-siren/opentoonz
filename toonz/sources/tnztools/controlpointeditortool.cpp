@@ -22,6 +22,7 @@
 
 #include "toonzqt/tselectionhandle.h"
 #include <QKeyEvent>
+#include "toonz/txshcell.h"
 
 using namespace ToolUtils;
 

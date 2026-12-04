@@ -463,7 +463,7 @@ void ToolPropertiesPanel::initializeUI() {
 
 void ToolPropertiesPanel::connectSignals() {
   if (!m_toolHandle) {
-    TApplication *app = TApp::instance();
+    TApplicationQt *app = TApp::instance();
     m_toolHandle      = app->getCurrentTool();
   }
 
@@ -478,7 +478,7 @@ void ToolPropertiesPanel::connectSignals() {
             SLOT(onSceneContextChanged()), Qt::UniqueConnection);
   }
 
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (app) {
     connect(app->getCurrentColumn(), SIGNAL(columnIndexSwitched()), this,
             SLOT(onSceneContextChanged()), Qt::UniqueConnection);
@@ -509,7 +509,7 @@ void ToolPropertiesPanel::disconnectSignals() {
                SLOT(onSceneContextChanged()));
   }
 
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (app) {
     disconnect(app->getCurrentColumn(), SIGNAL(columnIndexSwitched()), this,
                SLOT(onSceneContextChanged()));
@@ -550,7 +550,7 @@ QString ToolPropertiesPanel::detectCurrentToolType() {
       int targetType = tool->getTargetType();
       if (targetType & TTool::ToonzImage) {
         // Check if it's a MyPaint brush on Toonz Raster
-        TApplication *app = TApp::instance();
+        TApplicationQt *app = TApp::instance();
         if (app) {
           TColorStyle *style = app->getCurrentLevelStyle();
           if (dynamic_cast<TMyPaintBrushStyle *>(style)) {
@@ -559,7 +559,7 @@ QString ToolPropertiesPanel::detectCurrentToolType() {
         }
       } else if (targetType & TTool::RasterImage) {
         // Check if it's a MyPaint brush on Raster
-        TApplication *app = TApp::instance();
+        TApplicationQt *app = TApp::instance();
         if (app) {
           TColorStyle *style = app->getCurrentLevelStyle();
           if (dynamic_cast<TMyPaintBrushStyle *>(style)) {
@@ -696,7 +696,7 @@ bool toolInstanceHasAdjustableProperties(TTool *tool) {
          propertyGroupHasAdjustableProps(tool->getProperties(1));
 }
 
-int detectCurrentLevelType(TApplication *app) {
+int detectCurrentLevelType(TApplicationQt *app) {
   if (!app) return NO_XSHLEVEL;
 
   TXsheet *xsh          = app->getCurrentXsheet()->getXsheet();
@@ -762,7 +762,7 @@ QString formatLevelHintMessage(const QString &singleLineTemplate,
   return listTemplate.arg(levels.join(QObject::tr(", ")));
 }
 
-bool hasNoActiveLevelContext(TApplication *app) {
+bool hasNoActiveLevelContext(TApplicationQt *app) {
   if (!app) return true;
   if (app->getCurrentFrame()->isEditingLevel()) return false;
   return detectCurrentLevelType(app) == NO_XSHLEVEL;
@@ -811,7 +811,7 @@ void ToolPropertiesPanel::showEmptyPropertiesHint(
   const std::string toolName = requestedToolId.toStdString();
   if (toolName.empty()) return;
 
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (hasNoActiveLevelContext(app)) return;
 
   const QStringList propertyLevels =
@@ -4126,7 +4126,7 @@ void ToolPropertiesPanel::createEditAssistantsProperties() {
 namespace {
 
 void resetShiftTraceGhost(int index) {
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (!app) return;
   OnionSkinMask osm = app->getCurrentOnionSkin()->getOnionSkinMask();
   osm.setShiftTraceGhostCenter(index, TPointD());
@@ -4137,7 +4137,7 @@ void resetShiftTraceGhost(int index) {
 }
 
 bool shiftTraceGhostHasShift(int index) {
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (!app) return false;
   const OnionSkinMask osm = app->getCurrentOnionSkin()->getOnionSkinMask();
   return !(osm.getShiftTraceGhostAff(index).isIdentity() &&
@@ -5417,7 +5417,7 @@ void ToolPropertiesPanel::createAnimateProperties() {
   TPropertyGroup *pg = tool->getProperties(0);
   if (!pg) return;
 
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (!app) return;
 
   TFrameHandle *frameHandle = app->getCurrentFrame();
@@ -5981,7 +5981,7 @@ void ToolPropertiesPanel::updateAnimateActiveAxisVisibility() {
 void ToolPropertiesPanel::updateAnimateColumnPicker() {
   if (!m_animateColumnWidget) return;
 
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (!app) return;
 
   const int code = (int)app->getCurrentObject()->getObjectId().getCode();
@@ -6609,7 +6609,7 @@ void ToolPropertiesPanel::refreshTypeStyleWidget() {
 void ToolPropertiesPanel::onToolSwitched() { refreshProperties(); }
 
 void ToolPropertiesPanel::onSceneContextChanged() {
-  TApplication *app = TApp::instance();
+  TApplicationQt *app = TApp::instance();
   if (app && app->getCurrentFrame()->isPlaying()) {
     updatePropertyValues();
     return;
@@ -6707,7 +6707,7 @@ void ToolPropertiesPanel::updatePropertyValues() {
     for (MeasuredValueField *field : m_animateMeasuredFields)
       styleAnimateGridField(field);
 
-    TApplication *app = TApp::instance();
+    TApplicationQt *app = TApp::instance();
     if (app && !m_animateSplineRowWidgets.isEmpty()) {
       TStageObjectId objId = app->getCurrentObject()->getObjectId();
       bool splined         = app->getCurrentXsheet()

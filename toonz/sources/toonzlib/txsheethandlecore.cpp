@@ -1,35 +1,30 @@
-
-
 // TnzLib includes
 #include "toonz/textureutils.h"
 
-#include "toonz/txsheethandle.h"
+#include "toonz/txsheethandlecore.h"
 
 //=============================================================================
-// TXsheeHandle
+// TXsheetHandleCore
 //-----------------------------------------------------------------------------
 
-TXsheetHandle::TXsheetHandle() : m_xsheet(0), m_zoomFactor(100) {}
-
-//-----------------------------------------------------------------------------
-
-TXsheetHandle::~TXsheetHandle() {}
+TXsheetHandleCore::TXsheetHandleCore() : m_xsheet(0), m_zoomFactor(100) {}
 
 //-----------------------------------------------------------------------------
 
-TXsheet *TXsheetHandle::getXsheet() const { return m_xsheet; }
+TXsheetHandleCore::~TXsheetHandleCore() {}
 
 //-----------------------------------------------------------------------------
 
-void TXsheetHandle::setXsheet(TXsheet *xsheet) {
+TXsheet *TXsheetHandleCore::getXsheet() const { return m_xsheet; }
+
+//-----------------------------------------------------------------------------
+
+void TXsheetHandleCore::setXsheet(TXsheet *xsheet) {
   if (m_xsheet == xsheet) return;
-
   m_xsheet = xsheet;
-
   if (m_xsheet) {
     texture_utils::invalidateTextures(m_xsheet);  // We'll be editing m_xsheet -
-                                                  // so destroy every texture of
-                                                  // his
-    emit xsheetSwitched();
+                                                  // which may be of a sub-xsheet
+    m_listeners.notify(Event::XsheetSwitched, 0);
   }
 }

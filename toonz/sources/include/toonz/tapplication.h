@@ -7,17 +7,17 @@
 
 //    Forward declarations
 
-class TFrameHandle;
-class TXshLevelHandle;
-class TXsheetHandle;
-class TObjectHandle;
-class TColumnHandle;
-class TSceneHandle;
+class TFrameHandleCore;
+class TXshLevelHandleCore;
+class TXsheetHandleCore;
+class TObjectHandleCore;
+class TColumnHandleCore;
+class TSceneHandleCore;
 class ToolHandle;
 class TSelectionHandle;
-class TOnionSkinMaskHandle;
-class TPaletteHandle;
-class TFxHandle;
+class TOnionSkinMaskHandleCore;
+class TPaletteHandleCore;
+class TFxHandleCore;
 class PaletteController;
 class TColorStyle;
 
@@ -33,17 +33,17 @@ public:
   TApplication() {}
   virtual ~TApplication() {}
 
-  virtual TFrameHandle *getCurrentFrame() const             = 0;
-  virtual TXshLevelHandle *getCurrentLevel() const          = 0;
-  virtual TXsheetHandle *getCurrentXsheet() const           = 0;
-  virtual TObjectHandle *getCurrentObject() const           = 0;
-  virtual TColumnHandle *getCurrentColumn() const           = 0;
-  virtual TSceneHandle *getCurrentScene() const             = 0;
+  virtual TFrameHandleCore *getCurrentFrame() const             = 0;
+  virtual TXshLevelHandleCore *getCurrentLevel() const          = 0;
+  virtual TXsheetHandleCore *getCurrentXsheet() const           = 0;
+  virtual TObjectHandleCore *getCurrentObject() const           = 0;
+  virtual TColumnHandleCore *getCurrentColumn() const           = 0;
+  virtual TSceneHandleCore *getCurrentScene() const             = 0;
   virtual ToolHandle *getCurrentTool() const                = 0;
   virtual TSelectionHandle *getCurrentSelection() const     = 0;
-  virtual TOnionSkinMaskHandle *getCurrentOnionSkin() const = 0;
-  virtual TPaletteHandle *getCurrentPalette() const         = 0;
-  virtual TFxHandle *getCurrentFx() const                   = 0;
+  virtual TOnionSkinMaskHandleCore *getCurrentOnionSkin() const = 0;
+  virtual TPaletteHandleCore *getCurrentPalette() const         = 0;
+  virtual TFxHandleCore *getCurrentFx() const                   = 0;
   virtual PaletteController *getPaletteController() const   = 0;
 
   // Current Palette (PaletteController) methods

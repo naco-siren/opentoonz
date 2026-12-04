@@ -14,7 +14,7 @@
 #include "toonz/fxcommand.h"
 #include "toonz/txsheet.h"
 #include "toonz/fxdag.h"
-#include "toonz/tapplication.h"
+#include "toonzqt/tapplicationqt.h"
 #include "toonz/txshzeraryfxcolumn.h"
 #include "toonz/tcolumnfx.h"
 #include "tw/stringtable.h"
@@ -190,7 +190,7 @@ AddFxContextMenu::~AddFxContextMenu() { clear_all_plugins(); }
 
 //---------------------------------------------------
 
-void AddFxContextMenu::setApplication(TApplication *app) {
+void AddFxContextMenu::setApplication(TApplicationQt *app) {
   m_app = app;
 
   if (TFxHandle *fxHandle = app->getCurrentFx()) {

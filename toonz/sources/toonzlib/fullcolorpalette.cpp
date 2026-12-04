@@ -1,7 +1,7 @@
 
 
 #include "toonz/fullcolorpalette.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/tproject.h"

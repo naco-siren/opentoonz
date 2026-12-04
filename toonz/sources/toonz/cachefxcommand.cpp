@@ -28,6 +28,7 @@
 #include "tcacheresourcepool.h"
 
 #include "cachefxcommand.h"
+#include "toonz/txshcell.h"
 
 //******************************************************************************************
 //    Preliminaries

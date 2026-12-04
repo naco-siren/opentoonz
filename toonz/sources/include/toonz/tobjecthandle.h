@@ -3,14 +3,13 @@
 #ifndef TOBJECTHANDLE_H
 #define TOBJECTHANDLE_H
 
-#include <QObject>
+#include "toonz/tobjecthandlecore.h"
 
-#include "toonz/tstageobjectid.h"
-#include "tcommon.h"
+#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -18,45 +17,19 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class TVectorImage;
-class TStageObjectSpline;
+// The current stage object for the interface (step 16c of doc/nexttoonz_core_noqt.md,
+// decision Q16-A (b)): TObjectHandleCore (toonz/tobjecthandlecore.h, toonzlib, no Qt) with
+// the Qt signals TObjectHandle always had, emitted by a listener this object adds
+// to itself first, so at the same moments and in the same order as
+// before. Every handle the program makes is one of these (the core takes
+// and gives TObjectHandleCore; qtHandle() turns one back, toonzqt/qthandle.h).
 
-//=============================================================================
-// TObjectHandle
-//-----------------------------------------------------------------------------
-/*!
-  Mantiene un riferimento ad un particolare oggetto (da editare)
-  L'oggetto e' una objectId : puo' essere il tavolo, la camera, una colonna o
-  una
-  pegbar propriamente detta.
-  Puo' anche essere la spline associata all'oggetto
-*/
-
-class DVAPI TObjectHandle final : public QObject {
+class DVAPI TObjectHandle final : public QObject, public TObjectHandleCore {
   Q_OBJECT
-
-  TStageObjectId m_objectId;
-  bool m_isSpline;
-  TVectorImage *m_splineImage;
-  TStageObjectSpline *m_currentSpline;
 
 public:
   TObjectHandle();
   ~TObjectHandle();
-
-  TStageObjectId getObjectId();
-  void setObjectId(TStageObjectId objectId);
-
-  void notifyObjectIdChanged(bool isDragging) {
-    emit objectChanged(isDragging);
-  }
-  void notifyObjectIdSwitched() { emit objectSwitched(); }
-
-  bool isSpline() const { return m_isSpline; }
-  void setIsSpline(bool isSpline);
-
-  TVectorImage *getSplineImage() const { return m_splineImage; }
-  void setSplineObject(TStageObjectSpline *splineObject);
 
 signals:
   void objectSwitched();
@@ -64,7 +37,7 @@ signals:
   void splineChanged();
 
 public slots:
-  void commitSplineChanges();
+  void commitSplineChanges() { TObjectHandleCore::commitSplineChanges(); }
 };
 
-#endif  // TOBJECTHANDLE_H
+#endif

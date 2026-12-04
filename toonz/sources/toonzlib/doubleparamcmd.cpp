@@ -2,13 +2,15 @@
 
 #include "toonz/doubleparamcmd.h"
 #include "toonz/preferences.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "tdoubleparam.h"
 #include "tdoublekeyframe.h"
 #include "tundo.h"
 #include "tunit.h"
 #include <QString>
 #include <map>
+#include <QObject>
+#include <QString>
 
 //=============================================================================
 //
@@ -832,10 +834,10 @@ void KeyframeSetter::removeKeyframeAt(TDoubleParam *curve, double frame) {
 
 class EnableCycleUndo final : public TUndo {
   TDoubleParam *m_param;
-  TSceneHandle *m_sceneHandle;
+  TSceneHandleCore *m_sceneHandle;
 
 public:
-  EnableCycleUndo(TDoubleParam *param, TSceneHandle *sceneHandle)
+  EnableCycleUndo(TDoubleParam *param, TSceneHandleCore *sceneHandle)
       : m_param(param), m_sceneHandle(sceneHandle) {
     m_param->addRef();
   }
@@ -860,7 +862,7 @@ public:
 //=============================================================================
 
 void KeyframeSetter::enableCycle(TDoubleParam *curve, bool enabled,
-                                 TSceneHandle *sceneHandle) {
+                                 TSceneHandleCore *sceneHandle) {
   curve->enableCycle(enabled);
   if (sceneHandle) sceneHandle->notifySceneChanged();
   TUndoManager::manager()->add(new EnableCycleUndo(curve, sceneHandle));

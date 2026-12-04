@@ -14,34 +14,34 @@
 
 class TFilePath;
 class TPalette;
-class TPaletteHandle;
-class TXshLevelHandle;
-class TXsheetHandle;
+class TPaletteHandleCore;
+class TXshLevelHandleCore;
+class TXsheetHandleCore;
 class TXshSimpleLevel;
 
 namespace StudioPaletteCmd {
 
-DVAPI void loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
+DVAPI void loadIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                   const TFilePath &fp);
-DVAPI void loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
+DVAPI void loadIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                   TPalette *palette);
 
-DVAPI void loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
+DVAPI void loadIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                   TPalette *palette,
-                                  TXshLevelHandle *currentLevelHandle,
+                                  TXshLevelHandleCore *currentLevelHandle,
                                   int tolerance);
 
-DVAPI void mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
+DVAPI void mergeIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                    const TFilePath &fp);
-DVAPI void mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
+DVAPI void mergeIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                    TPalette *palette);
 
-DVAPI void replaceWithCurrentPalette(TPaletteHandle *paletteHandle,
-                                     TPaletteHandle *stdPaletteHandle,
+DVAPI void replaceWithCurrentPalette(TPaletteHandleCore *paletteHandle,
+                                     TPaletteHandleCore *stdPaletteHandle,
                                      const TFilePath &fp);
 
-DVAPI void updateAllLinkedStyles(TPaletteHandle *paletteHandle,
-                                 TXsheetHandle *xsheetHandle);
+DVAPI void updateAllLinkedStyles(TPaletteHandleCore *paletteHandle,
+                                 TXsheetHandleCore *xsheetHandle);
 
 DVAPI void deletePalette(const TFilePath &fp);
 DVAPI void movePalette(const TFilePath &dstPath, const TFilePath &srcPath);

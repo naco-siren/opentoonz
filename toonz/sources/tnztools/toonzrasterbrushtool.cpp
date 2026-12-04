@@ -1872,7 +1872,7 @@ void ToonzRasterBrushTool::loadPreset() {
     // any chosen preset. This is by design.
     if (preset.m_styleInfoVersion >= 1 &&
         !BrushPresetBridge::isSelectivePresetMode()) {
-      TApplication *app = getApplication();
+      TApplicationQt *app = getApplication();
       if (app && app->getCurrentPalette()) {
         TPalette *palette = app->getCurrentPalette()->getPalette();
         int styleIndex = app->getCurrentLevelStyleIndex();
@@ -2055,7 +2055,7 @@ void ToonzRasterBrushTool::addPreset(QString name) {
   preset.m_hasTexture = false;
   preset.m_hasStyleSnapshot = false;
   
-  TApplication *app = getApplication();
+  TApplicationQt *app = getApplication();
   if (app) {
     TColorStyle *style = app->getCurrentLevelStyle();
     

@@ -1,31 +1,29 @@
-
-
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 
 //=============================================================================
-// TColumnHandle
+// TOnionSkinMaskHandleCore
 //-----------------------------------------------------------------------------
 
-TOnionSkinMaskHandle::TOnionSkinMaskHandle() : m_onionSkinMask() {}
-
-//-----------------------------------------------------------------------------
-
-TOnionSkinMaskHandle::~TOnionSkinMaskHandle() {}
+TOnionSkinMaskHandleCore::TOnionSkinMaskHandleCore() : m_onionSkinMask() {}
 
 //-----------------------------------------------------------------------------
 
-const OnionSkinMask &TOnionSkinMaskHandle::getOnionSkinMask() const {
+TOnionSkinMaskHandleCore::~TOnionSkinMaskHandleCore() {}
+
+//-----------------------------------------------------------------------------
+
+const OnionSkinMask &TOnionSkinMaskHandleCore::getOnionSkinMask() const {
   return m_onionSkinMask;
 }
 
 //-----------------------------------------------------------------------------
 
-void TOnionSkinMaskHandle::setOnionSkinMask(
+void TOnionSkinMaskHandleCore::setOnionSkinMask(
     const OnionSkinMask &onionSkinMask) {
   m_onionSkinMask = onionSkinMask;
-  emit onionSkinMaskSwitched();
+  m_listeners.notify(Event::OnionSkinMaskSwitched);
 }
 
 //-----------------------------------------------------------------------------
 
-void TOnionSkinMaskHandle::clear() { m_onionSkinMask.clear(); }
+void TOnionSkinMaskHandleCore::clear() { m_onionSkinMask.clear(); }

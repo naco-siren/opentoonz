@@ -93,7 +93,7 @@ TFx *createPresetFxByName(TFilePath path) {
 //-----------------------------------------------------------------------------
 // same as createMacroFxByPath() in addfxcontextmenu.cpp
 
-TFx *createMacroFxByPath(TFilePath path, TApplication *app) {
+TFx *createMacroFxByPath(TFilePath path, TApplicationQt *app) {
   try {
     TIStream is(path);
     TPersist *p = 0;
@@ -394,7 +394,7 @@ InsertFxPopup::~InsertFxPopup() {}
 
 //-------------------------------------------------------------------
 
-void InsertFxPopup::setApplication(TApplication *app) {
+void InsertFxPopup::setApplication(TApplicationQt *app) {
   if (m_app) disconnect(m_app->getCurrentFx(), nullptr, this, nullptr);
   m_app = app;
   if (!m_app) return;

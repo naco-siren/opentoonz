@@ -28,9 +28,9 @@
 #endif
 
 class TDoubleParam;
-class TXsheetHandle;
-class TObjectHandle;
-class TFrameHandle;
+class TXsheetHandleCore;
+class TObjectHandleCore;
+class TFrameHandleCore;
 
 //=============================================================================
 // TStageObjectValues
@@ -48,11 +48,11 @@ class DVAPI TStageObjectValues {
     double getValue() const { return m_value; }
   };
 
-  TXsheetHandle *m_xsheetHandle;  // Sbagliato: viene usato per l'update ma
+  TXsheetHandleCore *m_xsheetHandle;  // Sbagliato: viene usato per l'update ma
                                   // anche per prendere l'xsheet corrente in
                                   // applyValues e in setGlobalKeyFrame
-  TObjectHandle *m_objectHandle;  // Viene usato per l'update dei parametri.
-  TFrameHandle *m_frameHandle;    // Viene usato per l'update dei parametri.
+  TObjectHandleCore *m_objectHandle;  // Viene usato per l'update dei parametri.
+  TFrameHandleCore *m_frameHandle;    // Viene usato per l'update dei parametri.
   TStageObjectId m_objectId;
   int m_frame;
   std::vector<Channel> m_channels;
@@ -63,13 +63,13 @@ public:
   TStageObjectValues(TStageObjectId id, TStageObject::Channel a0,
                      TStageObject::Channel a1);
 
-  void setXsheetHandle(TXsheetHandle *xsheetHandle) {
+  void setXsheetHandle(TXsheetHandleCore *xsheetHandle) {
     m_xsheetHandle = xsheetHandle;
   }
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
-  void setFrameHandle(TFrameHandle *frameHandle) {
+  void setFrameHandle(TFrameHandleCore *frameHandle) {
     m_frameHandle = frameHandle;
   }
 
@@ -108,19 +108,19 @@ class DVAPI UndoSetKeyFrame final : public TUndo {
   TStageObjectId m_objId;
   int m_frame;
 
-  TXsheetHandle *m_xsheetHandle;
-  TObjectHandle *m_objectHandle;
+  TXsheetHandleCore *m_xsheetHandle;
+  TObjectHandleCore *m_objectHandle;
 
   TStageObject::Keyframe m_key;
 
 public:
   UndoSetKeyFrame(TStageObjectId objectId, int frame,
-                  TXsheetHandle *xsheetHandle);
+                  TXsheetHandleCore *xsheetHandle);
 
-  void setXsheetHandle(TXsheetHandle *xsheetHandle) {
+  void setXsheetHandle(TXsheetHandleCore *xsheetHandle) {
     m_xsheetHandle = xsheetHandle;
   }
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
 
@@ -150,21 +150,21 @@ class DVAPI UndoRemoveKeyFrame final : public TUndo {
   TStageObjectId m_objId;
   int m_frame;
 
-  TXsheetHandle *m_xsheetHandle;  // Sbagliato: viene usato per prendere
+  TXsheetHandleCore *m_xsheetHandle;  // Sbagliato: viene usato per prendere
                                   // l'xsheet corrente nell'undo
-  TObjectHandle
+  TObjectHandleCore
       *m_objectHandle;  // OK: viene usato per notificare i cambiamenti!
 
   TStageObject::Keyframe m_key;
 
 public:
   UndoRemoveKeyFrame(TStageObjectId objectId, int frame,
-                     TStageObject::Keyframe key, TXsheetHandle *xsheetHandle);
+                     TStageObject::Keyframe key, TXsheetHandleCore *xsheetHandle);
 
-  void setXsheetHandle(TXsheetHandle *xsheetHandle) {
+  void setXsheetHandle(TXsheetHandleCore *xsheetHandle) {
     m_xsheetHandle = xsheetHandle;
   }
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
 
@@ -188,19 +188,19 @@ class DVAPI UndoStageObjectCenterMove final : public TUndo {
   TStageObjectId m_pid;
   int m_frame;
   TPointD m_before, m_after;
-  TXsheetHandle *m_xsheetHandle;  // Sbagliato: viene usato per prendere
+  TXsheetHandleCore *m_xsheetHandle;  // Sbagliato: viene usato per prendere
                                   // l'xsheet corrente nell'undo
-  TObjectHandle
+  TObjectHandleCore
       *m_objectHandle;  // OK: viene usato per notificare i cambiamenti!
 
 public:
   UndoStageObjectCenterMove(const TStageObjectId &id, int frame,
                             const TPointD &before, const TPointD &after);
 
-  void setXsheetHandle(TXsheetHandle *xsheetHandle) {
+  void setXsheetHandle(TXsheetHandleCore *xsheetHandle) {
     m_xsheetHandle = xsheetHandle;
   }
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
 
@@ -222,14 +222,14 @@ public:
 
 class DVAPI UndoStageObjectMove final : public TUndo {
   TStageObjectValues m_before, m_after;
-  TObjectHandle
+  TObjectHandleCore
       *m_objectHandle;  // OK: viene usato per notificare i cambiamenti!
 
 public:
   UndoStageObjectMove(const TStageObjectValues &before,
                       const TStageObjectValues &after);
 
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
 
@@ -249,19 +249,19 @@ class DVAPI UndoStageObjectPinned final : public TUndo {
   TStageObjectId m_pid;
   int m_frame;
   bool m_before, m_after;
-  TXsheetHandle *m_xsheetHandle;  // Sbagliato: viene usato per prendere
+  TXsheetHandleCore *m_xsheetHandle;  // Sbagliato: viene usato per prendere
                                   // l'xsheet corrente nell'undo
-  TObjectHandle
+  TObjectHandleCore
       *m_objectHandle;  // OK: viene usato per notificare i cambiamenti!
 
 public:
   UndoStageObjectPinned(const TStageObjectId &id, int frame, const bool &before,
                         const bool &after);
 
-  void setXsheetHandle(TXsheetHandle *xsheetHandle) {
+  void setXsheetHandle(TXsheetHandleCore *xsheetHandle) {
     m_xsheetHandle = xsheetHandle;
   }
-  void setObjectHandle(TObjectHandle *objectHandle) {
+  void setObjectHandle(TObjectHandleCore *objectHandle) {
     m_objectHandle = objectHandle;
   }
 

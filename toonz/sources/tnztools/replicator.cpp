@@ -15,6 +15,7 @@
 
 #include <tgl.h>
 #include <tpixelutils.h>
+#include "toonz/txshcell.h"
 
 
 
@@ -133,7 +134,7 @@ TReplicator::scanReplicators(
   
   if (tool)
   if (TToolViewer *viewer = tool->getViewer())
-  if (TApplication *application = tool->getApplication())
+  if (TApplicationQt *application = tool->getApplication())
   if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
   if (TXshLevel *level = levelHandle->getLevel())
   if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())

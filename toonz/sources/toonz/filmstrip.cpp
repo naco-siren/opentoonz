@@ -51,6 +51,7 @@
 #include <QDrag>
 #include <QTimer>
 #include <algorithm>
+#include "toonz/txshcell.h"
 
 namespace {
 QString fidToFrameNumberWithLetter(int f) {

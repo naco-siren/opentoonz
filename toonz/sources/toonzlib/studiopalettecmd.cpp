@@ -1,9 +1,9 @@
 
 
 #include "toonz/studiopalettecmd.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "tundo.h"
 #include "tcolorstyles.h"
 #include "tsystem.h"
@@ -58,11 +58,11 @@ bool trySetStudioPalette(const TFilePath &palettePath, const TPalette *plt,
 
 class PaletteAssignUndo final : public TUndo {
   TPaletteP m_targetPalette, m_oldPalette, m_newPalette;
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
 
 public:
   PaletteAssignUndo(const TPaletteP &targetPalette, const TPaletteP &oldPalette,
-                    const TPaletteP &newPalette, TPaletteHandle *paletteHandle)
+                    const TPaletteP &newPalette, TPaletteHandleCore *paletteHandle)
       : m_targetPalette(targetPalette)
       , m_oldPalette(oldPalette)
       , m_newPalette(newPalette)
@@ -98,13 +98,13 @@ public:
 class StudioPaletteAssignUndo final : public TUndo {
   TPaletteP m_oldPalette, m_newPalette;
   TFilePath m_fp;
-  TPaletteHandle *m_paletteHandle;
+  TPaletteHandleCore *m_paletteHandle;
 
 public:
   StudioPaletteAssignUndo(const TFilePath &targetPath,
                           const TPaletteP &oldPalette,
                           const TPaletteP &newPalette,
-                          TPaletteHandle *paletteHandle)
+                          TPaletteHandleCore *paletteHandle)
       : m_fp(targetPath)
       , m_oldPalette(oldPalette)
       , m_newPalette(newPalette)
@@ -317,13 +317,13 @@ public:
 };
 
 //-------------------------------------------------------------
-void adaptLevelToPalette(TXshLevelHandle *currentLevelHandle,
-                         TPaletteHandle *paletteHandle, TPalette *plt,
+void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
+                         TPaletteHandleCore *paletteHandle, TPalette *plt,
                          int tolerance, bool noUndo);
 
 class AdjustIntoCurrentPaletteUndo final : public TUndo {
-  TXshLevelHandle *m_currentLevelHandle;
-  TPaletteHandle *m_paletteHandle;
+  TXshLevelHandleCore *m_currentLevelHandle;
+  TPaletteHandleCore *m_paletteHandle;
   TPaletteP m_oldPalette, m_newPalette;
   TFrameId m_fid;
   std::string m_oldImageId;
@@ -332,8 +332,8 @@ class AdjustIntoCurrentPaletteUndo final : public TUndo {
   int m_tolerance;
 
 public:
-  AdjustIntoCurrentPaletteUndo(TXshLevelHandle *currentLevelHandle,
-                               TPaletteHandle *paletteHandle,
+  AdjustIntoCurrentPaletteUndo(TXshLevelHandleCore *currentLevelHandle,
+                               TPaletteHandleCore *paletteHandle,
                                const TFrameId &fid, const TImageP &oldImage,
                                const TPaletteP &oldPalette,
                                const TPaletteP &newPalette, int tolerance)
@@ -390,7 +390,7 @@ int AdjustIntoCurrentPaletteUndo::m_idCount = 0;
 }  // namespace
 //=============================================================================
 
-void StudioPaletteCmd::loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
+void StudioPaletteCmd::loadIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                               const TFilePath &fp) {
   TPalette *palette = StudioPalette::instance()->getPalette(fp, false);
   if (!palette) return;
@@ -487,8 +487,8 @@ void adaptIndexes(TToonzImageP timg, std::map<TPixel, int> &colorMap,
 
 //-----------------------------------------------
 
-void adaptLevelToPalette(TXshLevelHandle *currentLevelHandle,
-                         TPaletteHandle *paletteHandle, TPalette *plt,
+void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
+                         TPaletteHandleCore *paletteHandle, TPalette *plt,
                          int tolerance, bool noUndo) {
   TXshSimpleLevel *sl = currentLevelHandle->getSimpleLevel();
   QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -533,14 +533,14 @@ void adaptLevelToPalette(TXshLevelHandle *currentLevelHandle,
 //-----------------------------------------------------------------------------
 
 void StudioPaletteCmd::loadIntoCurrentPalette(
-    TPaletteHandle *paletteHandle, TPalette *plt,
-    TXshLevelHandle *currentLevelHandle, int tolerance) {
+    TPaletteHandleCore *paletteHandle, TPalette *plt,
+    TXshLevelHandleCore *currentLevelHandle, int tolerance) {
   adaptLevelToPalette(currentLevelHandle, paletteHandle, plt, tolerance, false);
 }
 
 //---------------------------------------------------------------------------------------
 
-void StudioPaletteCmd::loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
+void StudioPaletteCmd::loadIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                               TPalette *palette) {
   assert(paletteHandle);
   TPalette *current = paletteHandle->getPalette();
@@ -580,7 +580,7 @@ void StudioPaletteCmd::loadIntoCurrentPalette(TPaletteHandle *paletteHandle,
 
 //-----------------------------------------------------------------------------
 
-void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
+void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                                const TFilePath &fp) {
   TPalette *palette = StudioPalette::instance()->getPalette(fp);
 
@@ -591,7 +591,7 @@ void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
 
 //-----------------------------------------------------------------------------
 
-void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
+void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandleCore *paletteHandle,
                                                TPalette *palette) {
   assert(paletteHandle);
   TPalette *current = paletteHandle->getPalette();
@@ -611,7 +611,7 @@ void StudioPaletteCmd::mergeIntoCurrentPalette(TPaletteHandle *paletteHandle,
 //-----------------------------------------------------------------------------
 
 void StudioPaletteCmd::replaceWithCurrentPalette(
-    TPaletteHandle *paletteHandle, TPaletteHandle *stdPaletteHandle,
+    TPaletteHandleCore *paletteHandle, TPaletteHandleCore *stdPaletteHandle,
     const TFilePath &fp) {
   StudioPalette *sp = StudioPalette::instance();
   TPalette *palette = sp->getPalette(fp);
@@ -647,8 +647,8 @@ void StudioPaletteCmd::replaceWithCurrentPalette(
 
 //-----------------------------------------------------------------------------
 
-void StudioPaletteCmd::updateAllLinkedStyles(TPaletteHandle *paletteHandle,
-                                             TXsheetHandle *xsheetHandle) {
+void StudioPaletteCmd::updateAllLinkedStyles(TPaletteHandleCore *paletteHandle,
+                                             TXsheetHandleCore *xsheetHandle) {
   if (!xsheetHandle) return;
   TXsheet *xsheet = xsheetHandle->getXsheet();
   if (!xsheet) return;

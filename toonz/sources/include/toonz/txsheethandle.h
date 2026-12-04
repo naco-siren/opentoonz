@@ -3,13 +3,13 @@
 #ifndef TXSHEETHANDLE_H
 #define TXSHEETHANDLE_H
 
-#include <QObject>
+#include "toonz/txsheethandlecore.h"
 
-#include "tcommon.h"
+#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -17,34 +17,19 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-// forward declaration
-class TXsheet;
+// The current xsheet for the interface (step 16c of doc/nexttoonz_core_noqt.md,
+// decision Q16-A (b)): TXsheetHandleCore (toonz/txsheethandlecore.h, toonzlib, no Qt) with
+// the Qt signals TXsheetHandle always had, emitted by a listener this object adds
+// to itself first, so at the same moments and in the same order as
+// before. Every handle the program makes is one of these (the core takes
+// and gives TXsheetHandleCore; qtHandle() turns one back, toonzqt/qthandle.h).
 
-//=============================================================================
-// TXsheetHandle
-//-----------------------------------------------------------------------------
-
-class DVAPI TXsheetHandle final : public QObject {
+class DVAPI TXsheetHandle final : public QObject, public TXsheetHandleCore {
   Q_OBJECT
-
-  TXsheet *m_xsheet;
-  int m_zoomFactor;
 
 public:
   TXsheetHandle();
   ~TXsheetHandle();
-
-  TXsheet *getXsheet() const;
-  void setXsheet(TXsheet *xsheet);
-  void notifyXsheetChanged() { emit xsheetChanged(); }
-  void notifyXsheetSwitched() { emit xsheetSwitched(); }
-  void notifyXsheetSoundChanged() { emit xsheetSoundChanged(); }
-  void changeXsheetCamera(int index) { emit xsheetCameraChange(index); }
-  void notifyZoomScaleChanged(int factor) {
-    m_zoomFactor = factor;
-    emit zoomScaleChanged();
-  }
-  int getZoomFactor() { return m_zoomFactor; }
 
 signals:
   void xsheetSwitched();
@@ -54,4 +39,4 @@ signals:
   void zoomScaleChanged();
 };
 
-#endif  // TXSHEETHANDLE_H
+#endif

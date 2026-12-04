@@ -93,6 +93,7 @@
 #include <QStyle>
 
 #include "sceneviewer.h"
+#include "toonz/txshcell.h"
 
 TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 TEnv::DoubleVar RotateAngle("RotateAngle", 90);

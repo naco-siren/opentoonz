@@ -12,10 +12,10 @@
 #include "toonz/txshlevelcolumn.h"
 #include "toonz/txshpalettecolumn.h"
 #include "toonz/toonzscene.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tfxhandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tfxhandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tscenehandlecore.h"
 #include "historytypes.h"
 
 // TnzBase includes
@@ -297,7 +297,7 @@ protected:
                                bool unlinkParams = true);
   static void linkParams(TFx *fx, TFx *linkedFx);
   static void unlinkParams(TFx *fx);
-  static void makeNotCurrent(TFxHandle *fxHandle, TFx *fx);
+  static void makeNotCurrent(TFxHandleCore *fxHandle, TFx *fx);
 
 private:
   static void removeColumn(TXsheet *xsh, int colIdx, bool insertHole);
@@ -551,7 +551,7 @@ void FxCommandUndo::unlinkParams(TFx *fx) {
 
 //------------------------------------------------------
 
-void FxCommandUndo::makeNotCurrent(TFxHandle *fxHandle, TFx *fx) {
+void FxCommandUndo::makeNotCurrent(TFxHandleCore *fxHandle, TFx *fx) {
   if (fx = ::getActualOut(fx), fx == fxHandle->getFx()) fxHandle->setFx(0);
 }
 
@@ -967,12 +967,12 @@ class DuplicateFxUndo final : public FxCommandUndo {
   TXshColumnP m_column;
   int m_colIdx;
 
-  TXsheetHandle *m_xshHandle;
-  TFxHandle *m_fxHandle;
+  TXsheetHandleCore *m_xshHandle;
+  TFxHandleCore *m_fxHandle;
 
 public:
-  DuplicateFxUndo(const TFxP &originalFx, TXsheetHandle *xshHandle,
-                  TFxHandle *fxHandle)
+  DuplicateFxUndo(const TFxP &originalFx, TXsheetHandleCore *xshHandle,
+                  TFxHandleCore *fxHandle)
       : m_fx(originalFx)
       , m_colIdx(-1)
       , m_xshHandle(xshHandle)
@@ -1085,8 +1085,8 @@ std::wstring DuplicateFxUndo::getHistoryString() {
 
 //=============================================================
 
-void TFxCommand::duplicateFx(TFx *src, TXsheetHandle *xshHandle,
-                             TFxHandle *fxHandle) {
+void TFxCommand::duplicateFx(TFx *src, TXsheetHandleCore *xshHandle,
+                             TFxHandleCore *fxHandle) {
   std::unique_ptr<FxCommandUndo> undo(
       new DuplicateFxUndo(src, xshHandle, fxHandle));
   if (undo->isConsistent()) {
@@ -1106,12 +1106,12 @@ class ReplaceFxUndo final : public FxCommandUndo {
 
   std::vector<std::pair<int, TFx *>> m_inputLinks;
 
-  TXsheetHandle *m_xshHandle;
-  TFxHandle *m_fxHandle;
+  TXsheetHandleCore *m_xshHandle;
+  TFxHandleCore *m_fxHandle;
 
 public:
   ReplaceFxUndo(const TFxP &replacementFx, const TFxP &replacedFx,
-                TXsheetHandle *xshHandle, TFxHandle *fxHandle)
+                TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle)
       : m_fx(replacedFx)
       , m_repFx(replacementFx)
       , m_xshHandle(xshHandle)
@@ -1312,7 +1312,7 @@ std::wstring ReplaceFxUndo::getHistoryString() {
 //=============================================================
 
 void TFxCommand::replaceFx(TFx *newFx, const QList<TFxP> &fxs,
-                           TXsheetHandle *xshHandle, TFxHandle *fxHandle) {
+                           TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   if (!newFx) return;
 
   TUndoManager *undoManager = TUndoManager::manager();
@@ -1347,8 +1347,8 @@ class ResetFxFrameUndo final : public FxCommandUndo {
   };
   TFxP m_fx;
   int m_frame;
-  TXsheetHandle *m_xshHandle;
-  TFxHandle *m_fxHandle;
+  TXsheetHandleCore *m_xshHandle;
+  TFxHandleCore *m_fxHandle;
   std::vector<Channel> m_channels;
 
   void collect(TParam *param, TParam *defaults) {
@@ -1407,8 +1407,8 @@ class ResetFxFrameUndo final : public FxCommandUndo {
   }
 
 public:
-  ResetFxFrameUndo(TFx *fx, TFx *defaults, int frame, TXsheetHandle *xshHandle,
-                   TFxHandle *fxHandle)
+  ResetFxFrameUndo(TFx *fx, TFx *defaults, int frame, TXsheetHandleCore *xshHandle,
+                   TFxHandleCore *fxHandle)
       : m_fx(fx), m_frame(frame), m_xshHandle(xshHandle), m_fxHandle(fxHandle) {
     TParamContainer *params = fx->getParams();
     for (int i = 0; i < params->getParamCount(); ++i)
@@ -1428,7 +1428,7 @@ public:
 };
 
 void TFxCommand::resetFxFrame(TFx *fx, TFx *defaults, int frame,
-                              TXsheetHandle *xshHandle, TFxHandle *fxHandle) {
+                              TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   if (!fx || !defaults || frame < 0) return;
   std::unique_ptr<ResetFxFrameUndo> undo(
       new ResetFxFrameUndo(fx, defaults, frame, xshHandle, fxHandle));
@@ -1445,10 +1445,10 @@ void TFxCommand::resetFxFrame(TFx *fx, TFx *defaults, int frame,
 class UnlinkFxUndo final : public FxCommandUndo {
   TFxP m_fx, m_linkedFx;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
-  UnlinkFxUndo(const TFxP &fx, TXsheetHandle *xshHandle)
+  UnlinkFxUndo(const TFxP &fx, TXsheetHandleCore *xshHandle)
       : m_fx(fx), m_linkedFx(fx->getLinkedFx()), m_xshHandle(xshHandle) {}
 
   bool isConsistent() const override { return bool(m_linkedFx); }
@@ -1474,8 +1474,8 @@ public:
 
 //=============================================================
 
-void TFxCommand::unlinkFx(TFx *fx, TFxHandle *fxHandle,
-                          TXsheetHandle *xshHandle) {
+void TFxCommand::unlinkFx(TFx *fx, TFxHandleCore *fxHandle,
+                          TXsheetHandleCore *xshHandle) {
   if (!fx) return;
 
   std::unique_ptr<FxCommandUndo> undo(new UnlinkFxUndo(fx, xshHandle));
@@ -1683,10 +1683,10 @@ void TFxCommand::explodeMacroFx(TMacroFx *macroFx, TApplication *app) {
 
 class CreateOutputFxUndo final : public FxCommandUndo {
   TFxP m_outputFx;
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
-  CreateOutputFxUndo(TFx *fx, TXsheetHandle *xshHandle)
+  CreateOutputFxUndo(TFx *fx, TXsheetHandleCore *xshHandle)
       : m_outputFx(new TOutputFx), m_xshHandle(xshHandle) {
     initialize(fx);
   }
@@ -1734,7 +1734,7 @@ private:
 
 //=============================================================
 
-void TFxCommand::createOutputFx(TXsheetHandle *xshHandle, TFx *currentFx) {
+void TFxCommand::createOutputFx(TXsheetHandleCore *xshHandle, TFx *currentFx) {
   TUndo *undo = new CreateOutputFxUndo(currentFx, xshHandle);
 
   undo->redo();
@@ -1745,7 +1745,7 @@ void TFxCommand::createOutputFx(TXsheetHandle *xshHandle, TFx *currentFx) {
 //    Make Output Fx Current  command
 //**********************************************************************
 
-void TFxCommand::makeOutputFxCurrent(TFx *fx, TXsheetHandle *xshHandle) {
+void TFxCommand::makeOutputFxCurrent(TFx *fx, TXsheetHandleCore *xshHandle) {
   TOutputFx *outputFx = dynamic_cast<TOutputFx *>(fx);
   if (!outputFx) return;
 
@@ -1763,10 +1763,10 @@ void TFxCommand::makeOutputFxCurrent(TFx *fx, TXsheetHandle *xshHandle) {
 class ConnectNodesToXsheetUndo : public FxCommandUndo {
 protected:
   std::vector<TFxP> m_fxs;
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
-  ConnectNodesToXsheetUndo(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle)
+  ConnectNodesToXsheetUndo(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle)
       : m_fxs(fxs.begin(), fxs.end()), m_xshHandle(xshHandle) {
     initialize();
   }
@@ -1814,7 +1814,7 @@ accessible without scene change notifications (see TFxCommand::setParent())
   }
 
 protected:
-  ConnectNodesToXsheetUndo(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle,
+  ConnectNodesToXsheetUndo(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle,
                            bool)
       : m_fxs(fxs.begin(), fxs.end()), m_xshHandle(xshHandle) {}
 
@@ -1839,7 +1839,7 @@ void ConnectNodesToXsheetUndo::initialize() {
 //=============================================================
 
 void TFxCommand::connectNodesToXsheet(const std::list<TFxP> &fxs,
-                                      TXsheetHandle *xshHandle) {
+                                      TXsheetHandleCore *xshHandle) {
   std::unique_ptr<FxCommandUndo> undo(
       new ConnectNodesToXsheetUndo(fxs, xshHandle));
   if (undo->isConsistent()) {
@@ -1855,7 +1855,7 @@ void TFxCommand::connectNodesToXsheet(const std::list<TFxP> &fxs,
 class DisconnectNodesFromXsheetUndo final : public ConnectNodesToXsheetUndo {
 public:
   DisconnectNodesFromXsheetUndo(const std::list<TFxP> &fxs,
-                                TXsheetHandle *xshHandle)
+                                TXsheetHandleCore *xshHandle)
       : ConnectNodesToXsheetUndo(fxs, xshHandle, true) {
     initialize();
   }
@@ -1894,7 +1894,7 @@ void DisconnectNodesFromXsheetUndo::initialize() {
 //=============================================================
 
 void TFxCommand::disconnectNodesFromXsheet(const std::list<TFxP> &fxs,
-                                           TXsheetHandle *xshHandle) {
+                                           TXsheetHandleCore *xshHandle) {
   std::unique_ptr<FxCommandUndo> undo(
       new DisconnectNodesFromXsheetUndo(fxs, xshHandle));
   if (undo->isConsistent()) {
@@ -1928,11 +1928,11 @@ private:
   std::map<TFx *, DynamicLinksVector>
       m_dynamicLinks;  //!< Complete dynamic links configuration, per fx.
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
   DeleteLinksUndo(const std::list<TFxCommand::Link> &links,
-                  TXsheetHandle *xshHandle)
+                  TXsheetHandleCore *xshHandle)
       : m_links(links), m_xshHandle(xshHandle) {
     initialize();
   }
@@ -1947,7 +1947,7 @@ public:
   std::wstring getHistoryString() override;
 
 protected:
-  DeleteLinksUndo(TXsheetHandle *xshHandle) : m_xshHandle(xshHandle) {}
+  DeleteLinksUndo(TXsheetHandleCore *xshHandle) : m_xshHandle(xshHandle) {}
 
   void initialize();
 };
@@ -2167,7 +2167,7 @@ std::wstring DeleteLinksUndo::getHistoryString() {
 //=============================================================
 
 static void deleteLinks(const std::list<TFxCommand::Link> &links,
-                        TXsheetHandle *xshHandle) {
+                        TXsheetHandleCore *xshHandle) {
   std::unique_ptr<FxCommandUndo> undo(new DeleteLinksUndo(links, xshHandle));
   if (undo->isConsistent()) {
     undo->m_isLastInRedoBlock = false;
@@ -2191,16 +2191,16 @@ protected:
 
   mutable std::unique_ptr<TStageObjectParams> m_columnData;
 
-  TXsheetHandle *m_xshHandle;
-  TFxHandle *m_fxHandle;
+  TXsheetHandleCore *m_xshHandle;
+  TFxHandleCore *m_fxHandle;
 
   using DeleteLinksUndo::m_links;
 
 public:
-  DeleteFxOrColumnUndo(const TFxP &fx, TXsheetHandle *xshHandle,
-                       TFxHandle *fxHandle);
-  DeleteFxOrColumnUndo(int colIdx, TXsheetHandle *xshHandle,
-                       TFxHandle *fxHandle);
+  DeleteFxOrColumnUndo(const TFxP &fx, TXsheetHandleCore *xshHandle,
+                       TFxHandleCore *fxHandle);
+  DeleteFxOrColumnUndo(int colIdx, TXsheetHandleCore *xshHandle,
+                       TFxHandleCore *fxHandle);
 
   bool isConsistent() const override;
 
@@ -2218,8 +2218,8 @@ private:
 //-------------------------------------------------------------
 
 DeleteFxOrColumnUndo::DeleteFxOrColumnUndo(const TFxP &fx,
-                                           TXsheetHandle *xshHandle,
-                                           TFxHandle *fxHandle)
+                                           TXsheetHandleCore *xshHandle,
+                                           TFxHandleCore *fxHandle)
     : DeleteLinksUndo(xshHandle)
     , m_fx(fx)
     , m_colIdx(-1)
@@ -2230,8 +2230,8 @@ DeleteFxOrColumnUndo::DeleteFxOrColumnUndo(const TFxP &fx,
 
 //-------------------------------------------------------------
 
-DeleteFxOrColumnUndo::DeleteFxOrColumnUndo(int colIdx, TXsheetHandle *xshHandle,
-                                           TFxHandle *fxHandle)
+DeleteFxOrColumnUndo::DeleteFxOrColumnUndo(int colIdx, TXsheetHandleCore *xshHandle,
+                                           TFxHandleCore *fxHandle)
     : DeleteLinksUndo(xshHandle)
     , m_colIdx(colIdx)
     , m_xshHandle(xshHandle)
@@ -2430,8 +2430,8 @@ std::wstring DeleteFxOrColumnUndo::getHistoryString() {
 
 //=============================================================
 
-static void deleteFxs(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle,
-                      TFxHandle *fxHandle) {
+static void deleteFxs(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle,
+                      TFxHandleCore *fxHandle) {
   TUndoManager *undoManager = TUndoManager::manager();
   TXsheet *xsh              = xshHandle->getXsheet();
 
@@ -2464,7 +2464,7 @@ static void deleteFxs(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle,
 //**********************************************************************
 
 static void deleteColumns(const std::list<int> &columns,
-                          TXsheetHandle *xshHandle, TFxHandle *fxHandle) {
+                          TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   TUndoManager *undoManager = TUndoManager::manager();
 
   undoManager->beginBlock();
@@ -2502,8 +2502,8 @@ static void deleteColumns(const std::list<int> &columns,
 void TFxCommand::deleteSelection(const std::list<TFxP> &fxs,
                                  const std::list<Link> &links,
                                  const std::list<int> &columns,
-                                 TXsheetHandle *xshHandle,
-                                 TFxHandle *fxHandle) {
+                                 TXsheetHandleCore *xshHandle,
+                                 TFxHandleCore *fxHandle) {
   // Prepare selected fxs - column fxs would be done twice if the corresponding
   // columns have been supplied for deletion too
   ::FilterColumnFxs filterColumnFxs;
@@ -2544,14 +2544,14 @@ protected:
   std::vector<TFxCommand::Link>
       m_links;  //!< Links to be re-established at the redo
 
-  TXsheetHandle *m_xshHandle;
-  TFxHandle *m_fxHandle;
+  TXsheetHandleCore *m_xshHandle;
+  TFxHandleCore *m_fxHandle;
 
 public:
   UndoPasteFxs(const std::list<TFxP> &fxs,
                const std::map<TFx *, int> &zeraryFxColumnSize,
                const std::list<TXshColumnP> &columns, const TPointD &pos,
-               TXsheetHandle *xshHandle, TFxHandle *fxHandle,
+               TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle,
                bool addOffset = true)
       : m_fxs(fxs)
       , m_columns(columns)
@@ -2844,8 +2844,8 @@ std::wstring UndoPasteFxs::getHistoryString() {
 void TFxCommand::pasteFxs(const std::list<TFxP> &fxs,
                           const std::map<TFx *, int> &zeraryFxColumnSize,
                           const std::list<TXshColumnP> &columns,
-                          const TPointD &pos, TXsheetHandle *xshHandle,
-                          TFxHandle *fxHandle) {
+                          const TPointD &pos, TXsheetHandleCore *xshHandle,
+                          TFxHandleCore *fxHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoPasteFxs(
       fxs, zeraryFxColumnSize, columns, pos, xshHandle, fxHandle));
   if (undo->isConsistent()) {
@@ -2866,7 +2866,7 @@ public:
   UndoAddPasteFxs(TFx *inFx, const std::list<TFxP> &fxs,
                   const std::map<TFx *, int> &zeraryFxColumnSize,
                   const std::list<TXshColumnP> &columns,
-                  TXsheetHandle *xshHandle, TFxHandle *fxHandle)
+                  TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle)
       : UndoPasteFxs(fxs, zeraryFxColumnSize, columns, TConst::nowhere,
                      xshHandle, fxHandle) {
     initialize(inFx);
@@ -2934,7 +2934,7 @@ void UndoAddPasteFxs::redo() const {
 void TFxCommand::addPasteFxs(TFx *inFx, const std::list<TFxP> &fxs,
                              const std::map<TFx *, int> &zeraryFxColumnSize,
                              const std::list<TXshColumnP> &columns,
-                             TXsheetHandle *xshHandle, TFxHandle *fxHandle) {
+                             TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoAddPasteFxs(
       inFx, fxs, zeraryFxColumnSize, columns, xshHandle, fxHandle));
   if (undo->isConsistent()) {
@@ -2956,7 +2956,7 @@ public:
   UndoInsertPasteFxs(const TFxCommand::Link &link, const std::list<TFxP> &fxs,
                      const std::map<TFx *, int> &zeraryFxColumnSize,
                      const std::list<TXshColumnP> &columns,
-                     TXsheetHandle *xshHandle, TFxHandle *fxHandle)
+                     TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle)
       : UndoAddPasteFxs(link.m_inputFx.getPointer(), fxs, zeraryFxColumnSize,
                         columns, xshHandle, fxHandle) {
     initialize(link);
@@ -3026,7 +3026,7 @@ void UndoInsertPasteFxs::undo() const {
 void TFxCommand::insertPasteFxs(const Link &link, const std::list<TFxP> &fxs,
                                 const std::map<TFx *, int> &zeraryFxColumnSize,
                                 const std::list<TXshColumnP> &columns,
-                                TXsheetHandle *xshHandle, TFxHandle *fxHandle) {
+                                TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoInsertPasteFxs(
       link, fxs, zeraryFxColumnSize, columns, xshHandle, fxHandle));
   if (undo->isConsistent()) {
@@ -3048,7 +3048,7 @@ public:
   UndoReplacePasteFxs(TFx *fx, const std::list<TFxP> &fxs,
                       const std::map<TFx *, int> &zeraryFxColumnSize,
                       const std::list<TXshColumnP> &columns,
-                      TXsheetHandle *xshHandle, TFxHandle *fxHandle)
+                      TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle)
       : UndoAddPasteFxs(inFx(fx), fxs, zeraryFxColumnSize, columns, xshHandle,
                         fxHandle)
       , m_deleteFxUndo(new DeleteFxOrColumnUndo(fx, xshHandle, fxHandle))
@@ -3154,8 +3154,8 @@ void UndoReplacePasteFxs::undo() const {
 void TFxCommand::replacePasteFxs(TFx *inFx, const std::list<TFxP> &fxs,
                                  const std::map<TFx *, int> &zeraryFxColumnSize,
                                  const std::list<TXshColumnP> &columns,
-                                 TXsheetHandle *xshHandle,
-                                 TFxHandle *fxHandle) {
+                                 TXsheetHandleCore *xshHandle,
+                                 TFxHandleCore *fxHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoReplacePasteFxs(
       inFx, fxs, zeraryFxColumnSize, columns, xshHandle, fxHandle));
   if (undo->isConsistent()) {
@@ -3180,12 +3180,12 @@ protected:
       m_undoTerminalLinks;
   std::vector<QPair<TFxP, TPointD>> m_undoDagPos, m_redoDagPos;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
   UndoDisconnectFxs(const std::list<TFxP> &fxs,
                     const QList<QPair<TFxP, TPointD>> &oldFxPos,
-                    TXsheetHandle *xshHandle)
+                    TXsheetHandleCore *xshHandle)
       : m_fxs(fxs)
       , m_xshHandle(xshHandle)
       , m_undoDagPos(oldFxPos.begin(), oldFxPos.end()) {
@@ -3314,7 +3314,7 @@ void UndoDisconnectFxs::undo() const {
 //======================================================
 
 void TFxCommand::disconnectFxs(const std::list<TFxP> &fxs,
-                               TXsheetHandle *xshHandle,
+                               TXsheetHandleCore *xshHandle,
                                const QList<QPair<TFxP, TPointD>> &fxPos) {
   std::unique_ptr<FxCommandUndo> undo(
       new UndoDisconnectFxs(fxs, fxPos, xshHandle));
@@ -3338,7 +3338,7 @@ private:
 public:
   UndoConnectFxs(const TFxCommand::Link &link, const std::list<TFxP> &fxs,
                  const QList<QPair<TFxP, TPointD>> &fxPos,
-                 TXsheetHandle *xshHandle)
+                 TXsheetHandleCore *xshHandle)
       : UndoDisconnectFxs(fxs, fxPos, xshHandle), m_link(link) {
     initialize();
   }
@@ -3459,7 +3459,7 @@ std::wstring UndoConnectFxs::getHistoryString() {
 //======================================================
 
 void TFxCommand::connectFxs(const Link &link, const std::list<TFxP> &fxs,
-                            TXsheetHandle *xshHandle,
+                            TXsheetHandleCore *xshHandle,
                             const QList<QPair<TFxP, TPointD>> &fxPos) {
   std::unique_ptr<FxCommandUndo> undo(
       new UndoConnectFxs(link, fxs, fxPos, xshHandle));
@@ -3479,11 +3479,11 @@ class SetParentUndo final : public FxCommandUndo {
 
   bool m_removeFromXsheet;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
   SetParentUndo(TFx *fx, TFx *parentFx, int parentFxPort,
-                TXsheetHandle *xshHandle)
+                TXsheetHandleCore *xshHandle)
       : m_newFx(fx)
       , m_parentFx(parentFx)
       , m_parentPort(parentFxPort)
@@ -3579,7 +3579,7 @@ void SetParentUndo::undo() const {
 //======================================================
 
 void TFxCommand::setParent(TFx *fx, TFx *parentFx, int parentFxPort,
-                           TXsheetHandle *xshHandle) {
+                           TXsheetHandleCore *xshHandle) {
   if (dynamic_cast<TXsheetFx *>(parentFx) || parentFxPort < 0) {
     std::unique_ptr<ConnectNodesToXsheetUndo> undo(
         new ConnectNodesToXsheetUndo(std::list<TFxP>(1, fx), xshHandle));
@@ -3605,10 +3605,10 @@ class UndoRenameFx final : public FxCommandUndo {
   TFxP m_fx;
   std::wstring m_newName, m_oldName;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
-  UndoRenameFx(TFx *fx, const std::wstring &newName, TXsheetHandle *xshHandle)
+  UndoRenameFx(TFx *fx, const std::wstring &newName, TXsheetHandleCore *xshHandle)
       : m_fx(fx)
       , m_newName(newName)
       , m_oldName(::getActualIn(fx)->getName())
@@ -3642,7 +3642,7 @@ public:
 //======================================================
 
 void TFxCommand::renameFx(TFx *fx, const std::wstring &newName,
-                          TXsheetHandle *xshHandle) {
+                          TXsheetHandleCore *xshHandle) {
   if (!fx) return;
 
   std::unique_ptr<UndoRenameFx> undo(new UndoRenameFx(fx, newName, xshHandle));
@@ -3670,10 +3670,10 @@ protected:
   std::vector<GroupData> m_groupData;
   int m_groupId;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
-  UndoGroupFxs(const std::list<TFxP> &fxs, TXsheetHandle *xshHandle)
+  UndoGroupFxs(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle)
       : m_groupData(fxs.begin(), fxs.end()), m_xshHandle(xshHandle) {
     initialize();
   }
@@ -3688,7 +3688,7 @@ public:
   std::wstring getHistoryString() override { return (QObject::tr("Group Fx")).toStdWString(); }
 
 protected:
-  UndoGroupFxs(int groupId, TXsheetHandle *xshHandle)
+  UndoGroupFxs(int groupId, TXsheetHandleCore *xshHandle)
       : m_groupId(groupId), m_xshHandle(xshHandle) {}
 
 private:
@@ -3767,7 +3767,7 @@ void UndoGroupFxs::undo() const {
 //======================================================
 
 void TFxCommand::groupFxs(const std::list<TFxP> &fxs,
-                          TXsheetHandle *xshHandle) {
+                          TXsheetHandleCore *xshHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoGroupFxs(fxs, xshHandle));
   if (undo->isConsistent()) {
     undo->redo();
@@ -3781,7 +3781,7 @@ void TFxCommand::groupFxs(const std::list<TFxP> &fxs,
 
 class UndoUngroupFxs final : public UndoGroupFxs {
 public:
-  UndoUngroupFxs(int groupId, TXsheetHandle *xshHandle)
+  UndoUngroupFxs(int groupId, TXsheetHandleCore *xshHandle)
       : UndoGroupFxs(groupId, xshHandle) {
     initialize();
   }
@@ -3854,7 +3854,7 @@ void UndoUngroupFxs::initialize() {
 
 //======================================================
 
-void TFxCommand::ungroupFxs(int groupId, TXsheetHandle *xshHandle) {
+void TFxCommand::ungroupFxs(int groupId, TXsheetHandleCore *xshHandle) {
   std::unique_ptr<FxCommandUndo> undo(new UndoUngroupFxs(groupId, xshHandle));
   if (undo->isConsistent()) {
     undo->redo();
@@ -3870,11 +3870,11 @@ class UndoRenameGroup final : public FxCommandUndo {
   std::vector<UndoGroupFxs::GroupData> m_groupData;
   std::wstring m_oldGroupName, m_newGroupName;
 
-  TXsheetHandle *m_xshHandle;
+  TXsheetHandleCore *m_xshHandle;
 
 public:
   UndoRenameGroup(const std::list<TFxP> &fxs, const std::wstring &newGroupName,
-                  bool fromEditor, TXsheetHandle *xshHandle)
+                  bool fromEditor, TXsheetHandleCore *xshHandle)
       : m_groupData(fxs.begin(), fxs.end())
       , m_newGroupName(newGroupName)
       , m_xshHandle(xshHandle) {
@@ -3966,7 +3966,7 @@ void UndoRenameGroup::undo() const {
 
 void TFxCommand::renameGroup(const std::list<TFxP> &fxs,
                              const std::wstring &name, bool fromEditor,
-                             TXsheetHandle *xshHandle) {
+                             TXsheetHandleCore *xshHandle) {
   std::unique_ptr<UndoRenameGroup> undo(
       new UndoRenameGroup(fxs, name, fromEditor, xshHandle));
   if (undo->isConsistent()) {

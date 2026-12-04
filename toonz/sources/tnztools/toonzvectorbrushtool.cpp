@@ -59,6 +59,7 @@
 // Qt includes
 #include <QPainter>
 #include <limits>
+#include "toonz/txshcell.h"
 
 using namespace ToolUtils;
 
@@ -1628,7 +1629,7 @@ bool ToonzVectorBrushTool::doFrameRangeStrokes(
 bool ToonzVectorBrushTool::doGuidedAutoInbetween(
     TFrameId cFid, const TVectorImageP &cvi, TStroke *cStroke, bool breakAngles,
     bool autoGroup, bool autoFill, bool drawStroke) {
-  TApplication *app = TTool::getApplication();
+  TApplicationQt *app = TTool::getApplication();
 
   if (cFid.isEmptyFrame() || cFid.isNoFrame() || !cvi || !cStroke) return false;
 
@@ -2071,7 +2072,7 @@ void ToonzVectorBrushTool::loadPreset() {
     // "base" that receives dynamic brush settings from any chosen preset.
     if (preset.m_styleInfoVersion >= 1 &&
         !BrushPresetBridge::isSelectivePresetMode()) {
-      TApplication *app = getApplication();
+      TApplicationQt *app = getApplication();
       if (app && app->getCurrentPalette()) {
         TPalette *palette = app->getCurrentPalette()->getPalette();
         int styleIndex = app->getCurrentLevelStyleIndex();
@@ -2258,7 +2259,7 @@ void ToonzVectorBrushTool::addPreset(QString name) {
   preset.m_hasTexture = false;
   preset.m_hasStyleSnapshot = false;
   
-  TApplication *app = getApplication();
+  TApplicationQt *app = getApplication();
   if (app) {
     TColorStyle *style = app->getCurrentLevelStyle();
     

@@ -20,6 +20,7 @@
 
 #include <limits>
 #include <cassert>
+#include "toonz/txshcell.h"
 
 
 
@@ -839,7 +840,7 @@ TAssistant::scanAssistants(
   
   if (tool)
   if (TToolViewer *viewer = tool->getViewer())
-  if (TApplication *application = tool->getApplication())
+  if (TApplicationQt *application = tool->getApplication())
   if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
   if (TXshLevel *level = levelHandle->getLevel())
   if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())

@@ -78,7 +78,7 @@ void ShiftTraceTool::updateBox() {
 
   TImageP img;
 
-  TApplication *app = TTool::getApplication();
+  TApplicationQt *app = TTool::getApplication();
   if (app->getCurrentFrame()->isEditingScene()) {
     int col      = app->getCurrentColumn()->getColumnIndex();
     int row      = m_row[m_ghostIndex];
@@ -122,7 +122,7 @@ void ShiftTraceTool::updateData() {
   m_box = TRectD();
   for (int i = 0; i < 2; i++) m_row[i] = -1;
   m_dpiAff          = TAffine();
-  TApplication *app = TTool::getApplication();
+  TApplicationQt *app = TTool::getApplication();
 
   OnionSkinMask osm  = app->getCurrentOnionSkin()->getOnionSkinMask();
   int previousOffset = osm.getShiftTraceGhostFrameOffset(0);
@@ -356,7 +356,7 @@ void ShiftTraceTool::onDeactivate() {
   action = CommandManager::instance()->getAction("MI_NoShift");
   action->setEnabled(true);
 
-  TApplication *app = TTool::getApplication();
+  TApplicationQt *app = TTool::getApplication();
   OnionSkinMask osm = app->getCurrentOnionSkin()->getOnionSkinMask();
   if (osm.isEditingShift()) {
     osm.setShiftTraceStatus(OnionSkinMask::ENABLED);
@@ -465,7 +465,7 @@ void ShiftTraceTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
     int row = getViewer()->posToRow(e.m_pos, 5.0, false, true);
     if (row >= 0) {
       int index         = -1;
-      TApplication *app = TTool::getApplication();
+      TApplicationQt *app = TTool::getApplication();
       if (app->getCurrentFrame()->isEditingScene()) {
         int currentRow = getFrame();
         if (m_row[0] >= 0 && row < currentRow)

@@ -16,7 +16,7 @@ class TFxHandle;
 class FxSelection;
 class TColumnHandle;
 class TFrameHandle;
-class TApplication;
+class TApplicationQt;
 
 class PluginInformation;
 
@@ -30,7 +30,7 @@ class AddFxContextMenu final : public QObject {
   QMenu *m_insertMenu, *m_addMenu, *m_replaceMenu;
   TFilePath m_fxListPath, m_presetPath;
   QActionGroup *m_insertActionGroup, *m_addActionGroup, *m_replaceActionGroup;
-  TApplication *m_app;
+  TApplicationQt *m_app;
   FxSelection *m_selection;
   // in order to add fx at the cursor position
   QPointF m_currentCursorScenePos;
@@ -45,7 +45,7 @@ public:
   QMenu *getAddMenu() { return m_addMenu; }
   QMenu *getReplaceMenu() { return m_replaceMenu; }
 
-  void setApplication(TApplication *app);
+  void setApplication(TApplicationQt *app);
   void setSelection(FxSelection *selection) { m_selection = selection; }
 
   void setCurrentCursorScenePos(const QPointF &scenePos) {

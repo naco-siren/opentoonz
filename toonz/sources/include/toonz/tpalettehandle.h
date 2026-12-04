@@ -3,16 +3,14 @@
 #ifndef TPALETTEHANDLE_H
 #define TPALETTEHANDLE_H
 
-// TnzCore includes
-#include "tcommon.h"
-#include "tpalette.h"
+#include "toonz/tpalettehandlecore.h"
 
 // Qt includes
 #include <QObject>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -20,53 +18,21 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-//=============================================================================
-// TPaletteHandle
-//-----------------------------------------------------------------------------
+// The current palette and style for the interface (step 16c of doc/nexttoonz_core_noqt.md,
+// decision Q16-A (b)): TPaletteHandleCore (toonz/tpalettehandlecore.h, toonzlib, no Qt) with
+// the Qt signals TPaletteHandle always had, emitted by a listener this object adds
+// to itself first, so at the same moments and in the same order as
+// before. Every handle the program makes is one of these (the core takes
+// and gives TPaletteHandleCore; qtHandle() turns one back, toonzqt/qthandle.h).
 
-class DVAPI TPaletteHandle final : public QObject {
+class DVAPI TPaletteHandle final : public QObject, public TPaletteHandleCore {
   Q_OBJECT
-
-  TPalette *m_palette;
-
-  int m_styleIndex;
-  int m_styleParamIndex;
 
 public:
   TPaletteHandle();
   ~TPaletteHandle();
 
-  TPalette *getPalette() const;
-
-  int getStyleIndex() const;
-
-  int getStyleParamIndex() const;
-
-  TColorStyle *getStyle() const;
-
-  void setPalette(TPalette *palette, int styleIndex = -1);
-
-  void setStyleIndex(int index, bool forceEmit = false);
-
-  void setStyleParamIndex(int index);
-
-public:
-  void notifyPaletteSwitched() { emit paletteSwitched(); }
-  void notifyPaletteChanged();
-  void notifyPaletteTitleChanged();
-  void notifyColorStyleSwitched();
-  // unchange the dirty flag when undo operation
-  void notifyColorStyleChanged(bool onDragging   = true,
-                               bool setDirtyFlag = true);
-
-  void notifyPaletteDirtyFlagChanged() { emit paletteDirtyFlagChanged(); }
-  void notifyPaletteLockChanged() { emit paletteLockChanged(); }
-
-  void toggleAutopaint();
-
-public:
 signals:
-
   void paletteSwitched();
   void paletteChanged();
   void paletteTitleChanged();
@@ -76,18 +42,8 @@ signals:
   void paletteDirtyFlagChanged();
   void paletteLockChanged();
 
-private:
-  friend class PaletteController;
-
-  bool connectBroadcasts(const QObject *receiver);
-  bool disconnectBroadcasts(const QObject *receiver);
-
-private:
-signals:
-
-  // Internal broadcaster signals to multiple palette handles.
-  // Do not connect to user code.
-
+  // what this handle broadcasts to the receivers PaletteController
+  // connects (in the core since step 16c; nothing connects to these)
   void broadcastPaletteChanged();
   void broadcastPaletteTitleChanged();
   void broadcastColorStyleSwitched();
@@ -95,4 +51,4 @@ signals:
   void broadcastColorStyleChangedOnMouseRelease();
 };
 
-#endif  // TPALETTEHANDLE_H
+#endif

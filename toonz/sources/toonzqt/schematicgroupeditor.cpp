@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QMenu>
 #include <QGraphicsSceneContextMenuEvent>
+#include "toonz/txsheethandle.h"
 
 //=====================================================
 //

@@ -1,6 +1,6 @@
 
 
-#include "toonz/tobjecthandle.h"
+#include "toonz/tobjecthandlecore.h"
 
 #include "toonz/tstageobjectid.h"
 #include "toonz/tstageobject.h"
@@ -46,7 +46,7 @@ void setSpline(TVectorImage *srcImg, TStageObjectId objId,
 // TXshLevelHandle
 //-----------------------------------------------------------------------------
 
-TObjectHandle::TObjectHandle()
+TObjectHandleCore::TObjectHandleCore()
     : m_objectId(TStageObjectId::NoneId)
     , m_isSpline(false)
     , m_splineImage(0)
@@ -57,42 +57,42 @@ TObjectHandle::TObjectHandle()
 
 //-----------------------------------------------------------------------------
 
-TObjectHandle::~TObjectHandle() { m_splineImage->release(); }
+TObjectHandleCore::~TObjectHandleCore() { m_splineImage->release(); }
 
 //-----------------------------------------------------------------------------
 
-TStageObjectId TObjectHandle::getObjectId() { return m_objectId; }
+TStageObjectId TObjectHandleCore::getObjectId() { return m_objectId; }
 
 //-----------------------------------------------------------------------------
 
-void TObjectHandle::setObjectId(TStageObjectId objectId) {
+void TObjectHandleCore::setObjectId(TStageObjectId objectId) {
   if (m_objectId != objectId) {
     m_objectId = objectId;
     m_isSpline = false;
     clearImage(m_splineImage);
-    emit objectSwitched();
+    m_listeners.notify(Event::ObjectSwitched, false);
   }
 }
 
 //-----------------------------------------------------------------------------
 
-void TObjectHandle::setIsSpline(bool isSpline) {
+void TObjectHandleCore::setIsSpline(bool isSpline) {
   if (m_isSpline != isSpline) {
     m_isSpline = isSpline;
-    emit objectSwitched();
+    m_listeners.notify(Event::ObjectSwitched, false);
   }
 }
 
 //-----------------------------------------------------------------------------
 
-void TObjectHandle::commitSplineChanges() {
+void TObjectHandleCore::commitSplineChanges() {
   setSpline(m_splineImage, m_objectId, m_currentSpline);
-  emit splineChanged();
+  m_listeners.notify(Event::SplineChanged, false);
 }
 
 //-----------------------------------------------------------------------------
 
-void TObjectHandle::setSplineObject(TStageObjectSpline *splineObject) {
+void TObjectHandleCore::setSplineObject(TStageObjectSpline *splineObject) {
   m_currentSpline = splineObject;
   if (m_isSpline && m_currentSpline)
     getSpline(m_splineImage, m_objectId, m_currentSpline);

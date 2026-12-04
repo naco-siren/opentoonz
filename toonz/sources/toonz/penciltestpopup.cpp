@@ -99,6 +99,7 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QMessageBox>
+#include "toonz/txshcell.h"
 
 #ifdef _WIN32
 #include <dshow.h>

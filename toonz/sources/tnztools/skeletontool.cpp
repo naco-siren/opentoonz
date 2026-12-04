@@ -49,6 +49,7 @@
 
 #include "skeletonsubtools.h"
 #include "skeletontool.h"
+#include <QElapsedTimer>
 
 using namespace SkeletonSubtools;
 

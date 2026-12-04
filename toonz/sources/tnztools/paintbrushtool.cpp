@@ -577,7 +577,7 @@ void PaintBrushTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
     if (ras) {
       int pickedStyle = 0;
       if (m_pick.getValue() || m_selective.getValue()) {
-        TApplication *app = getApplication();
+        TApplicationQt *app = getApplication();
         pickedStyle       = pick(ti, pos,
                            app->getCurrentFrame()->isEditingLevel()
                                      ? -1
@@ -638,7 +638,7 @@ void PaintBrushTool::leftButtonUp(const TPointD &pos, const TMouseEvent &) {
   finishBrush();
 
   if (m_pick.getValue()) {
-    TApplication *app = getApplication();
+    TApplicationQt *app = getApplication();
     app->setCurrentLevelStyleIndex(m_orignalStyle);
   }
 }

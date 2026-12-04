@@ -19,6 +19,8 @@
 #include <QSet>
 #include <QApplication>
 #include <QClipboard>
+#include "toonz/tobjecthandle.h"
+#include "toonz/tfxhandle.h"
 
 namespace {
 class TPasteSelectionUndo final : public TUndo {

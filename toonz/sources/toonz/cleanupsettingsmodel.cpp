@@ -36,6 +36,7 @@
 #include <QApplication>
 
 #include "cleanupsettingsmodel.h"
+#include "toonz/txshcell.h"
 
 //**********************************************************************
 //    Local classes

@@ -66,6 +66,7 @@
 #include <QMimeData>
 #include <QGestureEvent>
 #include <QPainter>
+#include "toonz/txshcell.h"
 
 // definito - per ora - in tapp.cpp
 extern QString updateToolEnableStatus(TTool *tool);

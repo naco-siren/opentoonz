@@ -81,7 +81,7 @@ class FxSchematicScene final : public SchematicScene {
 
   //----------------------------------------------------
 
-  TApplication *m_app;
+  TApplicationQt *m_app;
   TXsheetHandle *m_xshHandle;
   TFxHandle *m_fxHandle;
   TFrameHandle *m_frameHandle;
@@ -127,9 +127,9 @@ public:
   void reorderScene() override;
   TXsheet *getXsheet();
 
-  void setApplication(TApplication *app);
+  void setApplication(TApplicationQt *app);
 
-  TApplication *getApplication() const { return m_app; }
+  TApplicationQt *getApplication() const { return m_app; }
   TXsheetHandle *getXsheetHandle() const { return m_xshHandle; }
   TFxHandle *getFxHandle() const { return m_fxHandle; }
   TFrameHandle *getFrameHandle() const { return m_frameHandle; }
