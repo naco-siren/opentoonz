@@ -801,8 +801,9 @@ void Preferences::define(PreferencesItemId id, QString idString,
     if (m_settings->contains(idString) &&
         m_settings->value(idString).canConvert(type)) {
       QMap<QString, QVariant> pathMap;
-      QAssociativeIterable iterable =
-          m_settings->value(idString).value<QAssociativeIterable>();
+      // the iterable points into the value: keep it alive while iterating
+      const QVariant stored = m_settings->value(idString);
+      QAssociativeIterable iterable = stored.value<QAssociativeIterable>();
       QAssociativeIterable::const_iterator it        = iterable.begin();
       const QAssociativeIterable::const_iterator end = iterable.end();
       for (; it != end; ++it)
