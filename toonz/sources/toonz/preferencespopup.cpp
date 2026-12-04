@@ -2,6 +2,8 @@
 
 #include "preferencespopup.h"
 
+#include "toonzqt/preferencessignals.h"
+
 // Tnz6 includes
 #include "menubarcommandids.h"
 #include "versioncontrol.h"
@@ -1770,7 +1772,8 @@ PreferencesPopup::PreferencesPopup()
 
   connect(categoryList, &QListWidget::currentRowChanged, stackedWidget,
           &QStackedWidget::setCurrentIndex);
-  connect(m_pref, &Preferences::fillOnlySaveboxChanged, this,
+  connect(PreferencesSignals::instance(),
+          &PreferencesSignals::fillOnlySaveboxChanged, this,
           [this](bool enabled) {
             CheckBox* saveboxCheck = getUI<CheckBox*>(FillOnlysavebox);
             if (!saveboxCheck || saveboxCheck->isChecked() == enabled) return;
@@ -1876,11 +1879,12 @@ QWidget* PreferencesPopup::createGeneralPage() {
   m_onEditedFuncMap.insert(pathAliasPriority,
                            &PreferencesPopup::onPathAliasPriorityChanged);
 
-  connect(m_pref, &Preferences::stopAutoSave, this,
+  PreferencesSignals* prefSignals = PreferencesSignals::instance();
+  connect(prefSignals, &PreferencesSignals::stopAutoSave, this,
           &PreferencesPopup::onAutoSaveExternallyChanged);
-  connect(m_pref, &Preferences::startAutoSave, this,
+  connect(prefSignals, &PreferencesSignals::startAutoSave, this,
           &PreferencesPopup::onAutoSaveExternallyChanged);
-  connect(m_pref, &Preferences::autoSavePeriodChanged, this,
+  connect(prefSignals, &PreferencesSignals::autoSavePeriodChanged, this,
           &PreferencesPopup::onAutoSavePeriodExternallyChanged);
 
   connect(m_projectRootDocuments, &QCheckBox::stateChanged, this,

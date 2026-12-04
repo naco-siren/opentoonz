@@ -3,6 +3,7 @@
 #ifndef PREFERENCES_H
 #define PREFERENCES_H
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -19,9 +20,6 @@
 // TnzLib includes
 #include "toonz/levelproperties.h"
 #include "toonz/preferencesitemids.h"
-
-// Qt includes (the signals, until step 15d)
-#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
@@ -72,10 +70,8 @@ typedef std::variant<bool, int, double, std::wstring, TPixel32, TDimension,
                      PreferencesStringMap>
     PreferencesValue;
 
-class DVAPI Preferences final : public QObject  // singleton
+class DVAPI Preferences final  // singleton
 {
-  Q_OBJECT
-
 public:
   struct DVAPI LevelFormat {
     std::wstring m_name;  //!< Name displayed for the format.
@@ -624,12 +620,25 @@ public:
   bool useDrawPixel() { return m_textureSize == 0; }
   std::string getLayerNameEncoding() const { return m_layerNameEncoding; };
 
-Q_SIGNALS:
+  //! What the preferences tell when they change (the signals of a QObject
+  //! before step 15d; the interface gets them as Qt signals from
+  //! PreferencesSignals, toonzqt). Listeners are called at once, in the
+  //! thread that set the value, in the order they were added.
+  enum class Event {
+    StopAutoSave,
+    StartAutoSave,
+    AutoSavePeriodChanged,
+    FillOnlySaveboxChanged  //!< the value: whether it is now on
+  };
+  typedef std::function<void(Event event, bool value)> Listener;
+  //! Adds a listener; returns its id for removeListener.
+  int addListener(Listener listener);
+  void removeListener(int id);
 
-  void stopAutoSave();
-  void startAutoSave();
-  void autoSavePeriodChanged();
-  void fillOnlySaveboxChanged(bool enabled);
+private:
+  void notify(Event event, bool value = false);
+  std::vector<std::pair<int, Listener>> m_listeners;
+  int m_nextListenerId = 1;
 
 private:
   //! An item: its key, type, value (of its type), range, callback.

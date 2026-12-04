@@ -1108,7 +1108,7 @@ void Preferences::setItemValue(const PreferencesItemId id,
   // Execute callback
   if (i.onEditedFunc) (this->*(i.onEditedFunc))();
   if (valueChanged && id == FillOnlysavebox)
-    emit fillOnlySaveboxChanged(std::get<bool>(value));
+    notify(Event::FillOnlySaveboxChanged, std::get<bool>(value));
 }
 
 // As Preferences wrote each kind of item to QSettings before step 15c.
@@ -1239,17 +1239,40 @@ void Preferences::setValue(const PreferencesItemId id,
 void Preferences::enableAutosave() {
   bool autoSaveOn = getBoolValue(autosaveEnabled);
   if (autoSaveOn)
-    emit startAutoSave();
+    notify(Event::StartAutoSave);
   else
-    emit stopAutoSave();
+    notify(Event::StopAutoSave);
 }
 
 //-----------------------------------------------------------------
 
 void Preferences::setAutosavePeriod() {
-  emit stopAutoSave();
-  emit startAutoSave();
-  emit autoSavePeriodChanged();
+  notify(Event::StopAutoSave);
+  notify(Event::StartAutoSave);
+  notify(Event::AutoSavePeriodChanged);
+}
+
+//-----------------------------------------------------------------
+
+int Preferences::addListener(Listener listener) {
+  const int id = m_nextListenerId++;
+  m_listeners.emplace_back(id, std::move(listener));
+  return id;
+}
+
+void Preferences::removeListener(int id) {
+  m_listeners.erase(
+      std::remove_if(m_listeners.begin(), m_listeners.end(),
+                     [id](const std::pair<int, Listener> &l) {
+                       return l.first == id;
+                     }),
+      m_listeners.end());
+}
+
+void Preferences::notify(Event event, bool value) {
+  // a copy: a listener may add or remove listeners
+  const std::vector<std::pair<int, Listener>> listeners = m_listeners;
+  for (const auto &l : listeners) l.second(event, value);
 }
 
 //-----------------------------------------------------------------

@@ -5,6 +5,7 @@ set(MOC_HEADERS
     tdockwindows.h
     docktabstrip.h
     ../include/toonzqt/addfxcontextmenu.h
+    ../include/toonzqt/preferencessignals.h
     ../include/toonzqt/camerasettingswidget.h
     ../include/toonzqt/checkbox.h
     ../include/toonzqt/cleanupcamerasettingswidget.h
@@ -207,6 +208,7 @@ set(SOURCES
     plugin_ui_page_interface.cpp
     toonz_params.cpp
 	lutcalibrator.cpp
+	preferencessignals.cpp
 )
 
 # The desktop's sound output on macOS and Linux, Qt Multimedia, from tnzcore
