@@ -13,6 +13,7 @@
 
 // TnzCore includes
 #include "tstream.h"
+#include <QString>
 
 // STD includes
 //#include <cwctypes>

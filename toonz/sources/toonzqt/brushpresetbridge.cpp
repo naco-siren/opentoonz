@@ -128,8 +128,8 @@ public:
     if (m_ph) m_ph->notifyColorStyleChanged(false, false);
   }
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
-    return QObject::tr("Apply Brush Preset");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Apply Brush Preset")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };

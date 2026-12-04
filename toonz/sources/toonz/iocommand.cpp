@@ -512,9 +512,9 @@ public:
     return sizeof(*this) + sizeof(TXshCell) * m_cells.size() +
            sizeof(TXshLevel);
   }
-  QString getHistoryString() override {
-    return QObject::tr("Load Level  %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Load Level  %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
 };
 
@@ -578,9 +578,9 @@ public:
   }
 
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
-    return QObject::tr("Load and Replace Level  %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Load and Replace Level  %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
 };
 
@@ -1149,9 +1149,9 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Expose Level  %1")
-        .arg(QString::fromStdWString(m_sl->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Expose Level  %1")
+        .arg(QString::fromStdWString(m_sl->getName()))).toStdWString();
   }
 };
 

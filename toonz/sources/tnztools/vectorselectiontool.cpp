@@ -1264,9 +1264,9 @@ public:
 
   ~UndoReorderStrokes() {}
 
-  QString getHistoryString() {
-    return QObject::tr("Sort Vector Strokes With Palette Order Level : %1")
-        .arg(QString::fromStdWString(m_level->getName()));
+  std::wstring getHistoryString() {
+    return (QObject::tr("Sort Vector Strokes With Palette Order Level : %1")
+        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
   }
 
   void undo() const override {

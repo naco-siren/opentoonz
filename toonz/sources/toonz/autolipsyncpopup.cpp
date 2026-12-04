@@ -75,8 +75,8 @@ public:
   void undo() const override;
   void redo() const override;
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
-    return QObject::tr("Apply Auto Lip Sync");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Apply Auto Lip Sync")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 

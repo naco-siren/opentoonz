@@ -57,6 +57,7 @@
 #include "tthread.h"
 #include "tthreadmessage.h"
 #include "tundo.h"
+#include "toonzqt/tundomanagersignals.h"
 #include "tconvert.h"
 #include "tiio_std.h"
 #include "timagecache.h"
@@ -854,7 +855,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(TMessageRepository::instance(),
                      SIGNAL(openMessageCenter()), action, SLOT(trigger()));
 
-  QObject::connect(TUndoManager::manager(), SIGNAL(somethingChanged()),
+  QObject::connect(TUndoManagerSignals::instance(), SIGNAL(somethingChanged()),
                    TApp::instance()->getCurrentScene(), SLOT(setDirtyFlag()));
 
 #ifdef _WIN32

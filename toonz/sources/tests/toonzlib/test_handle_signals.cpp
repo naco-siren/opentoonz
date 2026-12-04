@@ -635,14 +635,14 @@ TEST(HandleSignals, Frame) {
 // --- the undo manager --------------------------------------------------------
 
 class NamedUndo final : public TUndo {
-  QString m_text;
+  std::wstring m_text;
 
 public:
-  explicit NamedUndo(const QString &text) : m_text(text) {}
+  explicit NamedUndo(const QString &text) : m_text(text.toStdWString()) {}
   int getSize() const override { return 100; }
   void undo() const override {}
   void redo() const override {}
-  QString getHistoryString() override { return m_text; }
+  std::wstring getHistoryString() override { return m_text; }
 };
 
 class SilentUndo final : public TUndo {
@@ -659,13 +659,18 @@ std::string history(TUndoManager *m) {
   return s;
 }
 
+// (the manager's listeners since step 16b: the same events the signals
+// were, TUndoManagerSignals turns them back into signals)
+std::vector<int> managerListeners;
+
 void recordManager(Log &log) {
   TUndoManager *m = TUndoManager::manager();
-  QObject::connect(m, &TUndoManager::historyChanged,
-                   [&log, m]() { log.add("undo.historyChanged " + history(m)); });
-  QObject::connect(m, &TUndoManager::somethingChanged, [&log, m]() {
-    log.add("undo.somethingChanged " + history(m));
-  });
+  managerListeners.push_back(m->addListener([&log, m](TUndoManager::Event e) {
+    log.add(std::string(e == TUndoManager::Event::HistoryChanged
+                            ? "undo.historyChanged "
+                            : "undo.somethingChanged ") +
+            history(m));
+  }));
 }
 
 std::string texts(TUndoManager *m) {
@@ -673,7 +678,9 @@ std::string texts(TUndoManager *m) {
   for (int i = 1; i <= m->getHistoryCount(); ++i) {
     TUndo *u = m->getUndoItem(i);
     s += std::to_string(i) + ": " +
-         (u ? u->getHistoryString().toStdString() : std::string("-")) + "\n";
+         (u ? QString::fromStdWString(u->getHistoryString()).toStdString()
+            : std::string("-")) +
+         "\n";
   }
   return s;
 }
@@ -682,7 +689,8 @@ class UndoManagerSignals : public ::testing::Test {
 protected:
   void SetUp() override { TUndoManager::manager()->reset(); }
   void TearDown() override {
-    QObject::disconnect(TUndoManager::manager(), nullptr, nullptr, nullptr);
+    for (int id : managerListeners) TUndoManager::manager()->removeListener(id);
+    managerListeners.clear();
     TUndoManager::manager()->reset();
   }
 };

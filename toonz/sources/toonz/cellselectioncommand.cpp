@@ -70,7 +70,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Reverse"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Reverse")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -118,7 +118,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Swing"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Swing")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -181,7 +181,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Autoexpose"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Autoexpose")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -268,7 +268,7 @@ public:
     return sizeof(*this) + 2 * sizeof(int) * m_shuffle.size();
   }
 
-  QString getHistoryString() override { return QObject::tr("Random"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Random")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -366,8 +366,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Step %1").arg(QString::number(m_step));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Step %1").arg(QString::number(m_step))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -467,8 +467,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Each %1").arg(QString::number(m_each));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Each %1").arg(QString::number(m_each))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -579,13 +579,13 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_withBlank == -1)
-      return QObject::tr("Reframe to %1's").arg(QString::number(m_step));
+      return (QObject::tr("Reframe to %1's").arg(QString::number(m_step))).toStdWString();
     else
-      return QObject::tr("Reframe to %1's with %2 blanks")
+      return (QObject::tr("Reframe to %1's with %2 blanks")
           .arg(QString::number(m_step))
-          .arg(QString::number(m_withBlank));
+          .arg(QString::number(m_withBlank))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -1271,7 +1271,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Roll Up"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Roll Up")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1300,7 +1300,7 @@ public:
   void redo() const override { RollupUndo::undo(); }
   void undo() const override { RollupUndo::redo(); }
 
-  QString getHistoryString() override { return QObject::tr("Roll Down"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Roll Down")).toStdWString(); }
 };
 
 }  // namespace
@@ -1396,8 +1396,8 @@ public:
                               m_insertedLevels.size();
   }
 
-  QString getHistoryString() override {
-    if (m_insertedLevels.empty()) return QString();
+  std::wstring getHistoryString() override {
+    if (m_insertedLevels.empty()) return (QString()).toStdWString();
     QString str;
     if (m_insertedLevels.size() == 1) {
       str = QObject::tr("Clone  Level : %1 > %2")
@@ -1415,7 +1415,7 @@ public:
                    .arg(QString::fromStdWString(it->second->getName()));
       }
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 

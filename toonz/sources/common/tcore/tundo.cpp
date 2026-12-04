@@ -1,7 +1,21 @@
 
 
 #include "tundo.h"
+#include <cassert>
 #include <deque>
+
+#ifdef QT_CORE_LIB
+// tundo_qt.cpp: QObject::tr("Unidentified Action"), as before step 16
+std::wstring undoDefaultHistoryString();
+#endif
+
+std::wstring TUndo::getHistoryString() {
+#ifdef QT_CORE_LIB
+  return undoDefaultHistoryString();
+#else
+  return L"Unidentified Action";
+#endif
+}
 
 //-----------------------------------------------------------------------------
 
@@ -82,13 +96,13 @@ public:
     }
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_undos.empty())
       return TUndo::getHistoryString();
     else if ((int)m_undos.size() == 1)
       return m_undos.back()->getHistoryString();
     else {
-      return QString("%1  etc..").arg(m_undos.back()->getHistoryString());
+      return m_undos.back()->getHistoryString() + L"  etc..";
     }
   }
 
@@ -242,7 +256,7 @@ void TUndoManager::endBlock() {
   if (undoBlock->getUndoCount() > 0) {
     undoBlock->setLast();
     m_imp->add(undoBlock);
-    emit historyChanged();
+    m_listeners.notify(Event::HistoryChanged);
   } else {
     delete undoBlock;
     m_imp->m_current = m_imp->m_undoList.end();
@@ -263,7 +277,7 @@ bool TUndoManager::undo() {
     --m_imp->m_current;
     (*m_imp->m_current)->undo();
     changed = true;
-    emit historyChanged();
+    m_listeners.notify(Event::HistoryChanged);
 
     if (!m_imp->m_skipped) break;
   }
@@ -287,7 +301,7 @@ bool TUndoManager::redo() {
     (*m_imp->m_current)->redo();
     ++m_imp->m_current;
     changed = true;
-    emit historyChanged();
+    m_listeners.notify(Event::HistoryChanged);
 
     if (!m_imp->m_skipped) break;
   }
@@ -328,10 +342,10 @@ void TUndoManager::add(TUndo *undo) {
   if (!undo) return;
 
   m_imp->add(undo);
-  Q_EMIT historyChanged();
+  m_listeners.notify(Event::HistoryChanged);
 
   undo->onAdd();
-  Q_EMIT somethingChanged();
+  m_listeners.notify(Event::SomethingChanged);
 }
 
 //-----------------------------------------------------------------------------
@@ -343,7 +357,7 @@ void TUndoManager::reset() {
   std::for_each(lst.begin(), lst.end(), deleteUndo);
   lst.clear();
   m_imp->m_current = m_imp->m_undoList.end();
-  Q_EMIT historyChanged();
+  m_listeners.notify(Event::HistoryChanged);
 }
 
 //-----------------------------------------------------------------------------

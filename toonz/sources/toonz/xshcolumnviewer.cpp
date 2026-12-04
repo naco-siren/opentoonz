@@ -219,9 +219,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Toggle vector column as mask. ");
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

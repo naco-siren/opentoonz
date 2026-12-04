@@ -59,10 +59,10 @@ public:
   void redo() const override;
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Auto Input Cell Numbers : %1")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Auto Input Cell Numbers : %1")
         .arg((m_isOverwrite) ? QObject::tr("Overwrite")
-                             : QObject::tr("Insert"));
+                             : QObject::tr("Insert"))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 

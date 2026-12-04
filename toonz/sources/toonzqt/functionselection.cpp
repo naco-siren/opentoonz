@@ -49,7 +49,7 @@ public:
   int getSize() const override {
     return sizeof(*this) + sizeof(QMimeData) * 2;  // approx
   }
-  QString getHistoryString() override { return QObject::tr("Copy Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Copy Keyframe")).toStdWString(); }
 };
 
 //-----------------------------------------------------------------------------
@@ -116,9 +116,9 @@ public:
   int getSize() const override {
     return sizeof(*this) + 100;  // approx
   }
-  QString getHistoryString() override {
-    return QObject::tr("Paste Keyframe  at Frame : %1")
-        .arg(QString::number((int)m_frame + 1));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Paste Keyframe  at Frame : %1")
+        .arg(QString::number((int)m_frame + 1))).toStdWString();
   }
 };
 
@@ -167,7 +167,7 @@ public:
     return sizeof(*this) +
            sizeof(TDoubleKeyframe) * m_columns.size();  // sbagliato!
   }
-  QString getHistoryString() override { return QObject::tr("Delete Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Delete Keyframe")).toStdWString(); }
 
 private:
   std::vector<ColumnKeyframes> m_columns;
@@ -209,7 +209,7 @@ public:
     return sizeof(*this) + sizeof(m_movements[0]) * m_movements.size();
   }
   int getCount() const { return (int)m_movements.size(); }
-  QString getHistoryString() override { return QObject::tr("Move Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Keyframe")).toStdWString(); }
 
 private:
   struct KeyframeMovement {

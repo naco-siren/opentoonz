@@ -246,11 +246,11 @@ public:
     }
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_level->getType() == PLI_XSHLEVEL)
-      return QObject::tr("Merge Vector Levels");
+      return (QObject::tr("Merge Vector Levels")).toStdWString();
     else
-      return QObject::tr("Merge Raster Levels");
+      return (QObject::tr("Merge Raster Levels")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::FilmStrip; }
 };

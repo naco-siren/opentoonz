@@ -730,7 +730,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 private:
   void initialize(const TFxP &newFx, int row, int col);
@@ -911,7 +911,7 @@ void InsertFxUndo::undo() const {
 
 //------------------------------------------------------
 
-QString InsertFxUndo::getHistoryString() {
+std::wstring InsertFxUndo::getHistoryString() {
   QString str = (m_selectedLinks.isEmpty()) ? QObject::tr("Add Fx  : ")
                                             : QObject::tr("Insert Fx  : ");
   QList<TFxP>::iterator it;
@@ -920,7 +920,7 @@ QString InsertFxUndo::getHistoryString() {
 
     str += QString::fromStdWString((*it)->getFxId());
   }
-  return str;
+  return (str).toStdWString();
 }
 
 //=============================================================
@@ -987,7 +987,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 private:
   void initialize();
@@ -1073,14 +1073,14 @@ void DuplicateFxUndo::undo() const {
 
 //-------------------------------------------------------------
 
-QString DuplicateFxUndo::getHistoryString() {
+std::wstring DuplicateFxUndo::getHistoryString() {
   if (TZeraryColumnFx *zDup =
           dynamic_cast<TZeraryColumnFx *>(m_dupFx.getPointer()))
-    return QObject::tr("Create Linked Fx  : %1")
-        .arg(QString::fromStdWString(zDup->getZeraryFx()->getFxId()));
+    return (QObject::tr("Create Linked Fx  : %1")
+        .arg(QString::fromStdWString(zDup->getZeraryFx()->getFxId()))).toStdWString();
 
-  return QObject::tr("Create Linked Fx  : %1")
-      .arg(QString::fromStdWString(m_dupFx->getFxId()));
+  return (QObject::tr("Create Linked Fx  : %1")
+      .arg(QString::fromStdWString(m_dupFx->getFxId()))).toStdWString();
 }
 
 //=============================================================
@@ -1128,7 +1128,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 private:
   void initialize();
@@ -1300,13 +1300,13 @@ void ReplaceFxUndo::undo() const {
 
 //-------------------------------------------------------------
 
-QString ReplaceFxUndo::getHistoryString() {
+std::wstring ReplaceFxUndo::getHistoryString() {
   QString str = QObject::tr("Replace Fx  : ");
   str += QString("%1 > %2")
              .arg(QString::fromStdWString(m_fx->getFxId()))
              .arg(QString::fromStdWString(m_repFx->getFxId()));
 
-  return str;
+  return (str).toStdWString();
 }
 
 //=============================================================
@@ -1420,10 +1420,10 @@ public:
   void undo() const override { apply(true); }
   void redo() const override { apply(false); }
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
-    return QObject::tr("Reset FX at Frame : %1 : %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Reset FX at Frame : %1 : %2")
         .arg(QString::fromStdWString(m_fx->getName()))
-        .arg(m_frame + 1);
+        .arg(m_frame + 1)).toStdWString();
   }
 };
 
@@ -1465,10 +1465,10 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Unlink Fx  : %1 - - %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Unlink Fx  : %1 - - %2")
         .arg(QString::fromStdWString(m_fx->getFxId()))
-        .arg(QString::fromStdWString(m_linkedFx->getFxId()));
+        .arg(QString::fromStdWString(m_linkedFx->getFxId()))).toStdWString();
   }
 };
 
@@ -1506,9 +1506,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Make Macro Fx  : %1")
-        .arg(QString::fromStdWString(m_macroFx->getFxId()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Make Macro Fx  : %1")
+        .arg(QString::fromStdWString(m_macroFx->getFxId()))).toStdWString();
   }
 
 private:
@@ -1649,9 +1649,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Explode Macro Fx  : %1")
-        .arg(QString::fromStdWString(m_macroFx->getFxId()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Explode Macro Fx  : %1")
+        .arg(QString::fromStdWString(m_macroFx->getFxId()))).toStdWString();
   }
 
 private:
@@ -1712,8 +1712,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Create Output Fx");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Output Fx")).toStdWString();
   }
 
 private:
@@ -1803,14 +1803,14 @@ accessible without scene change notifications (see TFxCommand::setParent())
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Connect to Xsheet  : ");
     std::vector<TFxP>::iterator it;
     for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
       if (it != m_fxs.begin()) str += QString(", ");
       str += QString::fromStdWString((*it)->getFxId());
     }
-    return str;
+    return (str).toStdWString();
   }
 
 protected:
@@ -1863,14 +1863,14 @@ public:
   void redo() const override { ConnectNodesToXsheetUndo::undo(); }
   void undo() const override { ConnectNodesToXsheetUndo::redo(); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Disconnect from Xsheet  : ");
     std::vector<TFxP>::iterator it;
     for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
       if (it != m_fxs.begin()) str += QString(", ");
       str += QString::fromStdWString((*it)->getFxId());
     }
-    return str;
+    return (str).toStdWString();
   }
 
 private:
@@ -1944,7 +1944,7 @@ public:
 
   int getSize() const override { return 10 << 10; }  // Say, around 10 kB
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 protected:
   DeleteLinksUndo(TXsheetHandle *xshHandle) : m_xshHandle(xshHandle) {}
@@ -2136,7 +2136,7 @@ void DeleteLinksUndo::undo() const {
 
 //------------------------------------------------------
 
-QString DeleteLinksUndo::getHistoryString() {
+std::wstring DeleteLinksUndo::getHistoryString() {
   QString str = QObject::tr("Delete Link");
   if (!m_normalLinks.empty()) {
     str += QString("  :  ");
@@ -2161,7 +2161,7 @@ QString DeleteLinksUndo::getHistoryString() {
     }
   }
 
-  return str;
+  return (str).toStdWString();
 }
 
 //=============================================================
@@ -2209,7 +2209,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 private:
   void initialize();
@@ -2423,9 +2423,9 @@ void DeleteFxOrColumnUndo::undo() const {
 
 //-------------------------------------------------------------
 
-QString DeleteFxOrColumnUndo::getHistoryString() {
-  return QObject::tr("Delete Fx Node : %1")
-      .arg(QString::fromStdWString(m_fx->getFxId()));
+std::wstring DeleteFxOrColumnUndo::getHistoryString() {
+  return (QObject::tr("Delete Fx Node : %1")
+      .arg(QString::fromStdWString(m_fx->getFxId()))).toStdWString();
 }
 
 //=============================================================
@@ -2569,7 +2569,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 protected:
   template <typename Func>
@@ -2829,14 +2829,14 @@ void UndoPasteFxs::for_each_fx(Func func) const {
 
 //------------------------------------------------------
 
-QString UndoPasteFxs::getHistoryString() {
+std::wstring UndoPasteFxs::getHistoryString() {
   QString str = QObject::tr("Paste Fx  :  ");
   std::list<TFxP>::const_iterator it;
   for (it = m_fxs.begin(); it != m_fxs.end(); it++) {
     if (it != m_fxs.begin()) str += QString(",  ");
     str += QString("%1").arg(QString::fromStdWString((*it)->getName()));
   }
-  return str;
+  return (str).toStdWString();
 }
 
 //=============================================================
@@ -3199,7 +3199,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Disconnect Fx"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Disconnect Fx")).toStdWString(); }
 
 private:
   void initialize();
@@ -3350,7 +3350,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override;
+  std::wstring getHistoryString() override;
 
 private:
   void initialize();
@@ -3450,10 +3450,10 @@ void UndoConnectFxs::undo() const {
 
 //------------------------------------------------------
 
-QString UndoConnectFxs::getHistoryString() {
-  return QObject::tr("Connect Fx : %1 - %2")
+std::wstring UndoConnectFxs::getHistoryString() {
+  return (QObject::tr("Connect Fx : %1 - %2")
       .arg(QString::fromStdWString(m_leftFx->getName()))
-      .arg(QString::fromStdWString(m_rightFx->getName()));
+      .arg(QString::fromStdWString(m_rightFx->getName()))).toStdWString();
 }
 
 //======================================================
@@ -3632,10 +3632,10 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Rename Fx : %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Fx : %1 > %2")
         .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName));
+        .arg(QString::fromStdWString(m_newName))).toStdWString();
   }
 };
 
@@ -3685,7 +3685,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Group Fx"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Group Fx")).toStdWString(); }
 
 protected:
   UndoGroupFxs(int groupId, TXsheetHandle *xshHandle)
@@ -3789,7 +3789,7 @@ public:
   void redo() const override { UndoGroupFxs::undo(); }
   void undo() const override { UndoGroupFxs::redo(); }
 
-  QString getHistoryString() override { return QObject::tr("Ungroup Fx"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Ungroup Fx")).toStdWString(); }
 
 private:
   void initialize();
@@ -3890,10 +3890,10 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Rename Group  : %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Group  : %1 > %2")
         .arg(QString::fromStdWString(m_oldGroupName))
-        .arg(QString::fromStdWString(m_newGroupName));
+        .arg(QString::fromStdWString(m_newGroupName))).toStdWString();
   }
 
 private:

@@ -498,10 +498,10 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Rename Cell  at Column %1  Frame %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Cell  at Column %1  Frame %2")
         .arg(QString::number(m_col + 1))
-        .arg(QString::number(m_row + 1));
+        .arg(QString::number(m_row + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -547,10 +547,10 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Change Text at Column %1  Frame %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Change Text at Column %1  Frame %2")
         .arg(QString::number(m_col + 1))
-        .arg(QString::number(m_row + 1));
+        .arg(QString::number(m_row + 1))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -597,7 +597,7 @@ void SetCellMarkUndo::redo() const { setId(m_idAfter); }
 
 int SetCellMarkUndo::getSize() const { return sizeof *this; }
 
-QString SetCellMarkUndo::getHistoryString() {
+std::wstring SetCellMarkUndo::getHistoryString() {
   QString markName;
   if (m_idAfter < 0)
     markName = QObject::tr("None", "Cell Mark");
@@ -608,10 +608,10 @@ QString SetCellMarkUndo::getHistoryString() {
                    ->getProperties()
                    ->getCellMark(m_idAfter)
                    .name;
-  return QObject::tr("Set Cell Mark at Column %1  Frame %2 to %3")
+  return (QObject::tr("Set Cell Mark at Column %1  Frame %2 to %3")
       .arg(QString::number(m_col + 1))
       .arg(QString::number(m_row + 1))
-      .arg(markName);
+      .arg(markName)).toStdWString();
 }
 int SetCellMarkUndo::getHistoryType() { return HistoryType::Xsheet; }
 
@@ -3192,9 +3192,9 @@ public:
   void redo() const override { undo(); }
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Toggle cycle of  %1")
-        .arg(QString::fromStdString(m_pegbar->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Toggle cycle of  %1")
+        .arg(QString::fromStdString(m_pegbar->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

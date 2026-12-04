@@ -36,10 +36,10 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Toggle Autopaint Option  Palette : %1  Style#%2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Toggle Autopaint Option  Palette : %1  Style#%2")
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
-        .arg(QString::number(m_styleId));
+        .arg(QString::number(m_styleId))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Palette; }

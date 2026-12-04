@@ -70,7 +70,7 @@ public:
     return sizeof(*this) +
            sizeof(*m_oldKeyframes.begin()) * 2 * m_oldKeyframes.size();
   }
-  QString getHistoryString() override { return QObject::tr("Set Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Set Keyframe")).toStdWString(); }
 };
 
 //=============================================================================
@@ -814,7 +814,7 @@ public:
   void redo() const override { m_param->deleteKeyframe(m_keyframe.m_frame); }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Remove Keyframe"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Remove Keyframe")).toStdWString(); }
 };
 
 //=============================================================================
@@ -854,7 +854,7 @@ public:
   void redo() const override { invertCycleEnabled(); }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Cycle"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Cycle")).toStdWString(); }
 };
 
 //=============================================================================

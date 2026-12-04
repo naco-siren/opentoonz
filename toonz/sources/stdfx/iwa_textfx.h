@@ -5,6 +5,7 @@
 
 #include "tparamset.h"
 #include "textawarebasefx.h"
+#include <QImage>
 
 //******************************************************************
 //	Iwa_Text Fx  class

@@ -81,9 +81,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("New Camera  %1")
-        .arg(QString::fromStdString(m_cameraId.toString()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("New Camera  %1")
+        .arg(QString::fromStdString(m_cameraId.toString()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 
@@ -136,9 +136,9 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("New Pegbar  %1")
-        .arg(QString::fromStdString(m_id.toString()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("New Pegbar  %1")
+        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -183,10 +183,10 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Active Camera  %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Active Camera  %1 > %2")
         .arg(QString::fromStdString(m_oldCameraId.toString()))
-        .arg(QString::fromStdString(m_newCameraId.toString()));
+        .arg(QString::fromStdString(m_newCameraId.toString()))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -241,9 +241,9 @@ public:
            sizeof(TStageObjectId) * m_ids.size();
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Spline  %1")
-        .arg(QString::fromStdString(m_id.toString()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Spline  %1")
+        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -287,9 +287,9 @@ public:
     return sizeof *this + sizeof(TStageObjectSpline);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("New Motion Path  %1")
-        .arg(QString::fromStdString(m_spline->getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("New Motion Path  %1")
+        .arg(QString::fromStdString(m_spline->getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -330,10 +330,10 @@ public:
     return sizeof *this + sizeof(TStageObjectSpline);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Link Motion Path  %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Link Motion Path  %1 > %2")
         .arg(QString::fromStdString(m_spline->getName()))
-        .arg(QString::fromStdString(m_id.toString()));
+        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -456,9 +456,9 @@ public:
     return sizeof *this + sizeof(TStageObjectParams) + sizeof(m_xshHandle);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Object  %1")
-        .arg(QString::fromStdString(m_objId.toString()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Object  %1")
+        .arg(QString::fromStdString(m_objId.toString()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -542,7 +542,7 @@ public:
            m_notTerminalColumns.size() * sizeof(TFx) + sizeof(TXsheetHandle);
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Remove Column  ");
     QMap<TStageObjectId, QList<TFxPort *>>::const_iterator it;
     for (it = m_columnFxConnections.begin(); it != m_columnFxConnections.end();
@@ -552,7 +552,7 @@ public:
         str += QString::fromStdString(", ");
       str += QString::fromStdString(id.toString());
     }
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -999,12 +999,12 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   int getHistoryType() override { return HistoryType::Unidentified; }
-  QString getHistoryString() override {
-    return QString("%1 %2 : %3 -> %4")
+  std::wstring getHistoryString() override {
+    return (QString("%1 %2 : %3 -> %4")
         .arg(getActionName())
         .arg(QString::fromStdString(getId().toString()))
         .arg(getStringFromValue(m_oldValue))
-        .arg(getStringFromValue(m_newValue));
+        .arg(getStringFromValue(m_newValue))).toStdWString();
   }
   virtual QString getActionName() { return QString(); }
   virtual QString getStringFromValue(T value) { return QString(); }

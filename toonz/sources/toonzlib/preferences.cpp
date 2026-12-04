@@ -1279,11 +1279,7 @@ void Preferences::notify(Event event, bool value) {
 
 void Preferences::setUndoMemorySize() {
   int memorySize = getIntValue(undoMemorySize);
-#ifdef NEXTTOONZ_WITH_QT  // TUndoManager: until step 16 (tundo.h)
   TUndoManager::manager()->setUndoMemorySize(memorySize);
-#else
-  (void)memorySize;
-#endif
 }
 
 //-----------------------------------------------------------------

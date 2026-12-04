@@ -316,9 +316,9 @@ public:
   }
 
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
-    return QObject::tr("Paste Style to Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Paste Style to Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -392,9 +392,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Delete Style from Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Style from Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -461,9 +461,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Cut Style from Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Cut Style from Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1027,18 +1027,18 @@ public:
     return sizeof(*this) + (int)m_items.size() * 100;  // approximate
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString palNameStr =
         QObject::tr(" to Palette: %1")
             .arg(QString::fromStdWString(m_palette->getPaletteName()));
     if (m_pasteName && m_pasteColor)
-      return QObject::tr("Paste Color && Name%1").arg(palNameStr);
+      return (QObject::tr("Paste Color && Name%1").arg(palNameStr)).toStdWString();
     else if (m_pasteName && !m_pasteColor)
-      return QObject::tr("Paste Name%1").arg(palNameStr);
+      return (QObject::tr("Paste Name%1").arg(palNameStr)).toStdWString();
     else if (!m_pasteName && m_pasteColor)
-      return QObject::tr("Paste Color%1").arg(palNameStr);
+      return (QObject::tr("Paste Color%1").arg(palNameStr)).toStdWString();
     else
-      return QObject::tr("Paste%1").arg(palNameStr);
+      return (QObject::tr("Paste%1").arg(palNameStr)).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1302,9 +1302,9 @@ public:
         *this);  //+500*m_oldStyles.size(); //depends on what style was saved
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Blend Colors in Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Blend Colors in Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1432,9 +1432,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Toggle Link in Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Toggle Link in Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1630,9 +1630,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Reference in Palette: %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Reference in Palette: %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1760,8 +1760,8 @@ public:
 
   void redo() const override { setColors(m_newColors, m_newEditedFlags); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Get Color from Studio Palette");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Get Color from Studio Palette")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };

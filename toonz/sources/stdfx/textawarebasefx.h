@@ -4,6 +4,7 @@
 
 #include "tfxparam.h"
 #include "stdfx.h"
+#include <QString>
 
 class TextAwareBaseFx : public TStandardZeraryFx {
 protected:

@@ -80,8 +80,8 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Edit Cell Mark #%1").arg(QString::number(m_id));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Edit Cell Mark #%1").arg(QString::number(m_id))).toStdWString();
   }
 };
 
@@ -120,8 +120,8 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Edit Color Filter #%1").arg(QString::number(m_id));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Edit Color Filter #%1").arg(QString::number(m_id))).toStdWString();
   }
 };
 

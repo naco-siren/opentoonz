@@ -185,11 +185,11 @@ public:
 
   virtual QString getToolName() { return QString("Tool"); }
 
-  QString getHistoryString() override {
-    return QObject::tr("%1   Level : %2  Frame : %3")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("%1   Level : %2  Frame : %3")
         .arg(getToolName())
         .arg(QString::fromStdWString(m_level->getName()))
-        .arg(QString::number(m_frameId.getNumber()));
+        .arg(QString::number(m_frameId.getNumber()))).toStdWString();
   }
 
   void onAdd() override;
@@ -390,7 +390,7 @@ public:
   void undo() const override;
   void redo() const override;
   int getSize() const override;
-  QString getHistoryString() override { return QObject::tr("Modify Spline"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Modify Spline")).toStdWString(); }
   int getHistoryType() override { return HistoryType::ControlPointEditorTool; }
 };
 

@@ -51,13 +51,13 @@ public:
   AnimatableFxSettingsUndo(QString name, int frame, TFxHandle *fxHandle)
       : FxSettingsUndo(name, fxHandle), m_frame(frame) {}
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : %1").arg(m_name);
     if (m_wasKeyframe)
       str += QString("  Frame : %1").arg(QString::number(m_frame + 1));
     else
       str += QString("  (Default Value)");
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -236,12 +236,12 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : %1 : %2 -> %3")
                       .arg(m_name)
                       .arg(QString::fromStdString(m_oldString))
                       .arg(QString::fromStdString(m_newString));
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -271,12 +271,12 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : %1 : %2 -> %3")
                       .arg(m_name)
                       .arg(QString::number(m_oldValue))
                       .arg(QString::number(m_newValue));
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -303,13 +303,13 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : ");
     if (m_newState)
       str += QObject::tr("ON : %1").arg(m_name);
     else
       str += QObject::tr("OFF : %1").arg(m_name);
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -405,12 +405,12 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str =
         QObject::tr("Modify Fx Param : %1 : %2 Key")
             .arg(m_name)
             .arg((m_isAddUndo) ? QObject::tr("Add") : QObject::tr("Remove"));
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -441,12 +441,12 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : %1 : %2 -> %3")
                       .arg(m_name)
                       .arg(QString::fromStdWString(m_oldValue))
                       .arg(QString::fromStdWString(m_newValue));
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -476,9 +476,9 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : %1").arg(m_name);
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -573,12 +573,12 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str =
         QObject::tr("Modify Fx Param : %1 : %2 Point")
             .arg(m_name)
             .arg((m_isAddUndo) ? QObject::tr("Add") : QObject::tr("Remove"));
-    return str;
+    return (str).toStdWString();
   }
 };
 
@@ -612,13 +612,13 @@ public:
     if (m_fxHandle) m_fxHandle->notifyFxChanged();
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Param : ");
     if (m_newState)
       str += QObject::tr("%1 : Linear ON").arg(m_name);
     else
       str += QObject::tr("%1 : Linear OFF").arg(m_name);
-    return str;
+    return (str).toStdWString();
   }
 };
 

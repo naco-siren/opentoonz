@@ -84,9 +84,9 @@ public:
                100;
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Load into Current Palette  > %1")
-        .arg(QString::fromStdWString(m_targetPalette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Load into Current Palette  > %1")
+        .arg(QString::fromStdWString(m_targetPalette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -125,9 +125,9 @@ public:
                100;
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Replace with Current Palette  > %1")
-        .arg(QString::fromStdString(m_fp.getLevelName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Replace with Current Palette  > %1")
+        .arg(QString::fromStdString(m_fp.getLevelName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -151,9 +151,9 @@ public:
     StudioPalette::instance()->deletePalette(m_palettePath);
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
-  QString getHistoryString() override {
-    return QObject::tr("Delete Studio Palette  : %1")
-        .arg(QString::fromStdString(m_palettePath.getLevelName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Studio Palette  : %1")
+        .arg(QString::fromStdString(m_palettePath.getLevelName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -177,9 +177,9 @@ public:
     trySetStudioPalette(m_palettePath, m_palette->clone(), true);
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
-  QString getHistoryString() override {
-    return QObject::tr("Create Studio Palette  : %1")
-        .arg(QString::fromStdString(m_palettePath.getLevelName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Studio Palette  : %1")
+        .arg(QString::fromStdString(m_palettePath.getLevelName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -222,9 +222,9 @@ public:
     StudioPalette::instance()->deleteFolder(m_path);
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
-  QString getHistoryString() override {
-    return QObject::tr("Delete Studio Palette Folder  : %1")
-        .arg(QString::fromStdString(m_path.getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Studio Palette Folder  : %1")
+        .arg(QString::fromStdString(m_path.getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -246,9 +246,9 @@ public:
                                             m_folderPath.getWideName());
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
-  QString getHistoryString() override {
-    return QObject::tr("Create Studio Palette Folder  : %1")
-        .arg(QString::fromStdString(m_folderPath.getName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Studio Palette Folder  : %1")
+        .arg(QString::fromStdString(m_folderPath.getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -302,16 +302,16 @@ public:
     }
   }
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     if (m_isRename)
-      return QObject::tr("Rename Studio Palette : %1 > %2")
+      return (QObject::tr("Rename Studio Palette : %1 > %2")
           .arg(QString::fromStdString(m_srcPath.getName()))
-          .arg(QString::fromStdString(m_dstPath.getName()));
+          .arg(QString::fromStdString(m_dstPath.getName()))).toStdWString();
     else
-      return QObject::tr("Move Studio Palette Folder  : %1 : %2 > %3")
+      return (QObject::tr("Move Studio Palette Folder  : %1 : %2 > %3")
           .arg(QString::fromStdString(m_srcPath.getName()))
           .arg(QString::fromStdString(m_srcPath.getParentDir().getName()))
-          .arg(QString::fromStdString(m_dstPath.getParentDir().getName()));
+          .arg(QString::fromStdString(m_dstPath.getParentDir().getName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };

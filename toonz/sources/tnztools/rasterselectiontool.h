@@ -68,7 +68,7 @@ public:
 
   int getSize() const override;
 
-  QString getHistoryString() override { return QObject::tr("Deform Raster"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Deform Raster")).toStdWString(); }
 };
 
 //=============================================================================
@@ -90,8 +90,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Transform Raster");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Transform Raster")).toStdWString();
   }
 };
 

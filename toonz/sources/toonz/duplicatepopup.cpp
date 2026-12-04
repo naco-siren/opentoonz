@@ -44,7 +44,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Duplicate"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Duplicate")).toStdWString(); }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

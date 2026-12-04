@@ -283,7 +283,7 @@ public:
     return sizeof(*this) + m_params.size() * sizeof(ParamData);
   }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Modify Fx Gadget  ");
     for (int i = 0; i < (int)m_params.size(); i++) {
       str += QString::fromStdString(m_params[i].m_param->getName());
@@ -291,7 +291,7 @@ public:
     }
     str += QString("  Frame : %1").arg(QString::number(m_frame + 1));
 
-    return str;
+    return (str).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Fx; }

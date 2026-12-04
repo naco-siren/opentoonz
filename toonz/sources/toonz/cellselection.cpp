@@ -272,7 +272,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Paste Cells"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste Cells")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -336,7 +336,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Delete Cells"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Delete Cells")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
   bool containsSoundColumn() { return m_containsSoundColumn; }
 };
@@ -409,7 +409,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Cut Cells"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Cut Cells")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 
   bool containsSoundColumn() { return m_containsSoundColumn; }
@@ -456,7 +456,7 @@ public:
       TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
   }
   int getSize() const override { return sizeof(*this); }
-  QString getHistoryString() override { return QObject::tr("Insert Cells"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Insert Cells")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -649,7 +649,7 @@ public:
   }
 
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override { return QObject::tr("Paste (Strokes)"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste (Strokes)")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -841,7 +841,7 @@ public:
   int getSize() const override {
     return m_rasterImageData->getMemorySize() + TRasterUndo::getSize();
   }
-  QString getHistoryString() override { return QObject::tr("Paste"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -881,7 +881,7 @@ public:
   int getSize() const override {
     return m_rasterImageData->getMemorySize() + TFullColorRasterUndo::getSize();
   }
-  QString getHistoryString() override { return QObject::tr("Paste (Raster)"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste (Raster)")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -939,7 +939,7 @@ public:
 
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override { return QObject::tr("Paste"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1065,8 +1065,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Overwrite Paste Cells");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Overwrite Paste Cells")).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
@@ -1178,7 +1178,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return QObject::tr("Paste Numbers"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Paste Numbers")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
@@ -1261,7 +1261,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     int r0, c0, r1, c1;
     m_selection->getSelectedCells(r0, c0, r1, c1);
     QString colRange = QString::number(c0 + 1);
@@ -1271,9 +1271,9 @@ public:
     if (r0 != r1)
       frameRange.append(QString(" - %1").arg(QString::number(r1 + 1)));
 
-    return QObject::tr("Rename Cell  at Column %1  Frame %2")
+    return (QObject::tr("Rename Cell  at Column %1  Frame %2")
         .arg(colRange)
-        .arg(frameRange);
+        .arg(frameRange)).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1310,8 +1310,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Create Blank Drawing");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Blank Drawing")).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1350,8 +1350,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Duplicate Drawing");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Duplicate Drawing")).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1393,8 +1393,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Fill In Empty Cells");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Fill In Empty Cells")).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -1449,8 +1449,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Duplicate Frame in XSheet");
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Duplicate Frame in XSheet")).toStdWString();
   }
 
   int getHistoryType() override { return HistoryType::Xsheet; }
@@ -3794,10 +3794,10 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
+  std::wstring getHistoryString() override {
     QString str = QObject::tr("Simplify Vectors : Level %1")
                       .arg(QString::fromStdWString(m_sl->getName()));
-    return str;
+    return (str).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Xsheet; }
 };

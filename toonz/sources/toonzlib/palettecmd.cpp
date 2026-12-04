@@ -246,9 +246,9 @@ public:
     return sizeof *this + m_srcIndicesInPage.size() * sizeof(int);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Arrange Styles  in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Arrange Styles  in Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -317,10 +317,10 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Create Style#%1  in Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Create Style#%1  in Palette %2")
         .arg(QString::number(m_styleId))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -448,9 +448,9 @@ public:
     return sizeof *this + m_styles.size() * sizeof(TColorStyle);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Add Style  to Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Add Style  to Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -668,10 +668,10 @@ public:
     return sizeof *this + m_styles.size() * sizeof(TColorStyle);
   }
 
-  QString getHistoryString() override {
-    return QObject::tr("Add Page %1 to Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Add Page %1 to Palette %2")
         .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -733,10 +733,10 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Delete Page %1 from Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Delete Page %1 from Palette %2")
         .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -788,11 +788,11 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette) * 2; }
-  QString getHistoryString() override {
-    return QObject::tr("Load Color Model %1  to Palette %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Load Color Model %1  to Palette %2")
         .arg(QString::fromStdString(
             m_newPalette->getRefImgPath().getLevelName()))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1055,7 +1055,7 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override { return QObject::tr("Move Page"); }
+  std::wstring getHistoryString() override { return (QObject::tr("Move Page")).toStdWString(); }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 
@@ -1105,10 +1105,10 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Rename Page  %1 > %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Page  %1 > %2")
         .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName));
+        .arg(QString::fromStdWString(m_newName))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1169,12 +1169,12 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Rename Style#%1 in Palette%2  : %3 > %4")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Rename Style#%1 in Palette%2  : %3 > %4")
         .arg(QString::number(m_styleId))
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
         .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName));
+        .arg(QString::fromStdWString(m_newName))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1234,12 +1234,12 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Set Picked Position of Style#%1 in Palette%2 : %3,%4")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Picked Position of Style#%1 in Palette%2 : %3,%4")
         .arg(QString::number(m_styleId))
         .arg(QString::fromStdWString(m_palette->getPaletteName()))
         .arg(QString::number(m_newPos.pos.x))
-        .arg(QString::number(m_newPos.pos.y));
+        .arg(QString::number(m_newPos.pos.y))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1265,10 +1265,10 @@ public:
   }
   int getSize() const override { return sizeof *this; }
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Current Style from #%1 to %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Current Style from #%1 to %2")
         .arg(QString::number(m_oldStyleId))
-        .arg(QString::number(m_styleId));
+        .arg(QString::number(m_styleId))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1354,9 +1354,9 @@ public:
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
-  QString getHistoryString() override {
-    return QObject::tr("Update Colors by Using Picked Positions in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()));
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Update Colors by Using Picked Positions in Palette %1")
+        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };

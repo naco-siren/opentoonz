@@ -129,10 +129,10 @@ public:
 
   int getSize() const override;
 
-  QString getHistoryString() override {
-    return QObject::tr("Set Keyframe   %1 at frame %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Set Keyframe   %1 at frame %2")
         .arg(QString::fromStdString(m_objId.toString()))
-        .arg(m_frame + 1);
+        .arg(m_frame + 1)).toStdWString();
   }
 };
 
@@ -173,10 +173,10 @@ public:
 
   int getSize() const override;
 
-  QString getHistoryString() override {
-    return QObject::tr("Remove Keyframe   %1 at frame %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Remove Keyframe   %1 at frame %2")
         .arg(QString::fromStdString(m_objId.toString()))
-        .arg(m_frame);
+        .arg(m_frame)).toStdWString();
   }
 };
 
@@ -208,10 +208,10 @@ public:
   void redo() const override;
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override {
-    return QObject::tr("Move Center   %1  Frame %2")
+  std::wstring getHistoryString() override {
+    return (QObject::tr("Move Center   %1  Frame %2")
         .arg(QString::fromStdString(m_pid.toString()))
-        .arg(m_frame + 1);
+        .arg(m_frame + 1)).toStdWString();
   }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };
@@ -237,7 +237,7 @@ public:
   void redo() const override;
   int getSize() const override { return sizeof(*this); }
 
-  QString getHistoryString() override { return m_before.getStringForHistory(); }
+  std::wstring getHistoryString() override { return (m_before.getStringForHistory()).toStdWString(); }
   int getHistoryType() override { return HistoryType::EditTool_Move; }
 };
 
