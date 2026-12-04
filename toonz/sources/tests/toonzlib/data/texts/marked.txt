@@ -1,0 +1,51 @@
+# history
+palette.addPage: [QObject|Add Page page to Palette Pal]
+palette.createStyle: [QObject|Create Style#2  in Palette Pal]
+palette.renamePage: [QObject|Rename Page  page > renamed]
+palette.renameStyle: [QObject|Rename Style#1 in PalettePal  : color_1 > style]
+palette.destroyPage: [QObject|Delete Page renamed from Palette Pal]
+palettehandle.toggleAutopaint: [QObject|Toggle Autopaint Option  Palette : Pal  Style#1]
+stageobject.addNewCamera: [QObject|New Camera  Camera2]
+stageobject.addNewPegbar: [QObject|New Pegbar  Peg1]
+stageobject.rename: Rename Object Peg1 : Peg1 -> peg
+stageobject.values 1: [QObject|[QObject|Move X]  Peg1  Frame : 0]
+stageobject.values 0: [QObject|[QObject|Edit Rotation]  Peg1  Frame : 0]
+stageobject.values 5: [QObject|[QObject|Edit Scale W]  Peg1  Frame : 0]
+stageobject.values two channels: [QObject|[QObject|Move]  Peg1  Frame : 0]
+keyframe.setValue: [QObject|Set Keyframe]
+keyframe.remove: [QObject|Remove Keyframe]
+fx.rename: [QObject|Rename Fx : Blur01 > blurred]
+fx.connectToXsheet: [QObject|Connect to Xsheet  : ]Blur01
+fx.disconnectFromXsheet: [QObject|Disconnect from Xsheet  : ]Blur01
+fx.group: [QObject|Group Fx]
+fx.renameGroup: [QObject|Rename Group  : Group 1 > group]
+fx.createOutput: [QObject|Create Output Fx]
+# data
+cellMark: [QObject|Red]
+cellMark: [QObject|Orange]
+cellMark: [QObject|Yellow]
+cellMark: [QObject|Light Green]
+cellMark: [QObject|Green]
+cellMark: [QObject|Light Blue]
+cellMark: [QObject|Blue]
+cellMark: [QObject|Dark Blue]
+cellMark: [QObject|Purple]
+cellMark: [QObject|Pink]
+cellMark: [QObject|Dark Pink]
+cellMark: [QObject|White]
+colorFilter: [QObject|None]
+colorFilter: [QObject|Red]
+colorFilter: [QObject|Green]
+colorFilter: [QObject|Blue]
+colorFilter: [QObject|DarkYellow]
+colorFilter: [QObject|DarkCyan]
+colorFilter: [QObject|DarkMagenta]
+colorFilter: 
+colorFilter: 
+colorFilter: 
+colorFilter: 
+orientation TopToBottom: [QObject|Xsheet]
+orientation LeftToRight: [QObject|Timeline]
+# messages
+vectorbrush.prepare (no frames): [QObject|No vector brush frames were supplied.]
+mypaint.saveBrushAs (missing source): [QObject|The source MyPaint brush could not be read: missing_brush.myb]

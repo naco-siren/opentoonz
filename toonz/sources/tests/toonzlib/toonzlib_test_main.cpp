@@ -159,6 +159,26 @@ TFilePath copyFixtureProject(const std::string &scratchName) {
   return project;
 }
 
+void expectPinnedText(const std::string &dir, const std::string &name,
+                      const std::string &text) {
+  const QString folder =
+      QString::fromUtf8(NEXTTOONZ_TOONZLIB_DATA_DIR) + "/" +
+      QString::fromStdString(dir);
+  const QString path = folder + "/" + QString::fromStdString(name) + ".txt";
+  if (qEnvironmentVariableIsSet("NEXTTOONZ_PINNED_WRITE")) {
+    QDir().mkpath(folder);
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly)) << path.toStdString();
+    f.write(text.data(), qint64(text.size()));
+    return;
+  }
+  QFile f(path);
+  ASSERT_TRUE(f.open(QIODevice::ReadOnly)) << path.toStdString();
+  const QByteArray pinned = f.readAll();
+  EXPECT_EQ(text, std::string(pinned.constData(), size_t(pinned.size())))
+      << dir << "/" << name;
+}
+
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {

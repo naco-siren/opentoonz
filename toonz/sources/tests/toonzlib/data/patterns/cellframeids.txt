@@ -1,0 +1,184 @@
+> standard 1, non-alphabet 0, letters 1
+  "" -> EMPTY
+  "-1" -> EMPTY
+  "-" -> NO_FRAME
+  "-2" -> NO_FRAME
+  "0" -> 0 [] 0000
+  "1" -> 1 [] 0001
+  "0001" -> 1 [] 0001
+  "12" -> 12 [] 0012
+  "1a" -> 1 [a] 0001a
+  "1A" -> 1 [A] 0001A
+  "1ab" -> EMPTY
+  "1abc" -> EMPTY
+  "1abcd" -> EMPTY
+  "01z" -> 1 [z] 0001z
+  "1_a" -> EMPTY
+  "1.a" -> EMPTY
+  "1 a" -> EMPTY
+  "a1" -> EMPTY
+  "1-" -> EMPTY
+  "-3" -> EMPTY
+  "+1" -> EMPTY
+  "1a1" -> EMPTY
+  "１" -> EMPTY
+  "1é" -> EMPTY
+  "1日" -> EMPTY
+  "1ä" -> EMPTY
+  "1"" -> EMPTY
+  "1," -> EMPTY
+  "1;" -> EMPTY
+  "99999999999" -> 0 [] 0000
+  "12345a" -> 12345 [a] 12345a
+  "007bond" -> EMPTY
+  "1
+" -> 1 [] 0001
+  " 1" -> EMPTY
+> standard 0, non-alphabet 0, letters 0
+  "" -> EMPTY
+  "-1" -> EMPTY
+  "-" -> NO_FRAME
+  "-2" -> NO_FRAME
+  "0" -> 0 [] 0000
+  "1" -> 1 [] 0001
+  "0001" -> 1 [] 0001
+  "12" -> 12 [] 0012
+  "1a" -> 1 [a] 0001a
+  "1A" -> 1 [A] 0001A
+  "1ab" -> 1 [ab] 0001ab
+  "1abc" -> 1 [abc] 0001abc
+  "1abcd" -> 1 [abcd] 0001abcd
+  "01z" -> 1 [z] 0001z
+  "1_a" -> EMPTY
+  "1.a" -> EMPTY
+  "1 a" -> EMPTY
+  "a1" -> EMPTY
+  "1-" -> EMPTY
+  "-3" -> EMPTY
+  "+1" -> EMPTY
+  "1a1" -> EMPTY
+  "１" -> EMPTY
+  "1é" -> EMPTY
+  "1日" -> EMPTY
+  "1ä" -> EMPTY
+  "1"" -> EMPTY
+  "1," -> EMPTY
+  "1;" -> EMPTY
+  "99999999999" -> 0 [] 0000
+  "12345a" -> 12345 [a] 12345a
+  "007bond" -> 7 [bond] 0007bond
+  "1
+" -> 1 [] 0001
+  " 1" -> EMPTY
+> standard 0, non-alphabet 0, letters 3
+  "" -> EMPTY
+  "-1" -> EMPTY
+  "-" -> NO_FRAME
+  "-2" -> NO_FRAME
+  "0" -> 0 [] 0000
+  "1" -> 1 [] 0001
+  "0001" -> 1 [] 0001
+  "12" -> 12 [] 0012
+  "1a" -> 1 [a] 0001a
+  "1A" -> 1 [A] 0001A
+  "1ab" -> 1 [ab] 0001ab
+  "1abc" -> 1 [abc] 0001abc
+  "1abcd" -> EMPTY
+  "01z" -> 1 [z] 0001z
+  "1_a" -> EMPTY
+  "1.a" -> EMPTY
+  "1 a" -> EMPTY
+  "a1" -> EMPTY
+  "1-" -> EMPTY
+  "-3" -> EMPTY
+  "+1" -> EMPTY
+  "1a1" -> EMPTY
+  "１" -> EMPTY
+  "1é" -> EMPTY
+  "1日" -> EMPTY
+  "1ä" -> EMPTY
+  "1"" -> EMPTY
+  "1," -> EMPTY
+  "1;" -> EMPTY
+  "99999999999" -> 0 [] 0000
+  "12345a" -> 12345 [a] 12345a
+  "007bond" -> EMPTY
+  "1
+" -> 1 [] 0001
+  " 1" -> EMPTY
+> standard 0, non-alphabet 1, letters 0
+  "" -> EMPTY
+  "-1" -> EMPTY
+  "-" -> NO_FRAME
+  "-2" -> NO_FRAME
+  "0" -> 0 [] 0000
+  "1" -> 1 [] 0001
+  "0001" -> 1 [] 0001
+  "12" -> 12 [] 0012
+  "1a" -> 1 [a] 0001a
+  "1A" -> 1 [A] 0001A
+  "1ab" -> 1 [ab] 0001ab
+  "1abc" -> 1 [abc] 0001abc
+  "1abcd" -> 1 [abcd] 0001abcd
+  "01z" -> 1 [z] 0001z
+  "1_a" -> EMPTY
+  "1.a" -> EMPTY
+  "1 a" -> EMPTY
+  "a1" -> EMPTY
+  "1-" -> 1 [-] 0001-
+  "-3" -> EMPTY
+  "+1" -> EMPTY
+  "1a1" -> EMPTY
+  "１" -> EMPTY
+  "1é" -> 1 [é] 0001é
+  "1日" -> 1 [日] 0001日
+  "1ä" -> 1 [ä] 0001ä
+  "1"" -> EMPTY
+  "1," -> EMPTY
+  "1;" -> EMPTY
+  "99999999999" -> 0 [] 0000
+  "12345a" -> 12345 [a] 12345a
+  "007bond" -> 7 [bond] 0007bond
+  "1
+" -> 1 [
+] 0001
+
+  " 1" -> EMPTY
+> standard 0, non-alphabet 1, letters 2
+  "" -> EMPTY
+  "-1" -> EMPTY
+  "-" -> NO_FRAME
+  "-2" -> NO_FRAME
+  "0" -> 0 [] 0000
+  "1" -> 1 [] 0001
+  "0001" -> 1 [] 0001
+  "12" -> 12 [] 0012
+  "1a" -> 1 [a] 0001a
+  "1A" -> 1 [A] 0001A
+  "1ab" -> 1 [ab] 0001ab
+  "1abc" -> EMPTY
+  "1abcd" -> EMPTY
+  "01z" -> 1 [z] 0001z
+  "1_a" -> EMPTY
+  "1.a" -> EMPTY
+  "1 a" -> EMPTY
+  "a1" -> EMPTY
+  "1-" -> 1 [-] 0001-
+  "-3" -> EMPTY
+  "+1" -> EMPTY
+  "1a1" -> EMPTY
+  "１" -> EMPTY
+  "1é" -> 1 [é] 0001é
+  "1日" -> 1 [日] 0001日
+  "1ä" -> 1 [ä] 0001ä
+  "1"" -> EMPTY
+  "1," -> EMPTY
+  "1;" -> EMPTY
+  "99999999999" -> 0 [] 0000
+  "12345a" -> 12345 [a] 12345a
+  "007bond" -> EMPTY
+  "1
+" -> 1 [
+] 0001
+
+  " 1" -> EMPTY

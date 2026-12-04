@@ -1,0 +1,51 @@
+# history
+palette.addPage: Add Page page to Palette Pal
+palette.createStyle: Create Style#2  in Palette Pal
+palette.renamePage: Rename Page  page > renamed
+palette.renameStyle: Rename Style#1 in PalettePal  : color_1 > style
+palette.destroyPage: Delete Page renamed from Palette Pal
+palettehandle.toggleAutopaint: Toggle Autopaint Option  Palette : Pal  Style#1
+stageobject.addNewCamera: New Camera  Camera2
+stageobject.addNewPegbar: New Pegbar  Peg1
+stageobject.rename: Rename Object Peg1 : Peg1 -> peg
+stageobject.values 1: Move X  Peg1  Frame : 0
+stageobject.values 0: Edit Rotation  Peg1  Frame : 0
+stageobject.values 5: Edit Scale W  Peg1  Frame : 0
+stageobject.values two channels: Move  Peg1  Frame : 0
+keyframe.setValue: Set Keyframe
+keyframe.remove: Remove Keyframe
+fx.rename: Rename Fx : Blur01 > blurred
+fx.connectToXsheet: Connect to Xsheet  : Blur01
+fx.disconnectFromXsheet: Disconnect from Xsheet  : Blur01
+fx.group: Group Fx
+fx.renameGroup: Rename Group  : Group 1 > group
+fx.createOutput: Create Output Fx
+# data
+cellMark: Red
+cellMark: Orange
+cellMark: Yellow
+cellMark: Light Green
+cellMark: Green
+cellMark: Light Blue
+cellMark: Blue
+cellMark: Dark Blue
+cellMark: Purple
+cellMark: Pink
+cellMark: Dark Pink
+cellMark: White
+colorFilter: None
+colorFilter: Red
+colorFilter: Green
+colorFilter: Blue
+colorFilter: DarkYellow
+colorFilter: DarkCyan
+colorFilter: DarkMagenta
+colorFilter: 
+colorFilter: 
+colorFilter: 
+colorFilter: 
+orientation TopToBottom: Xsheet
+orientation LeftToRight: Timeline
+# messages
+vectorbrush.prepare (no frames): No vector brush frames were supplied.
+mypaint.saveBrushAs (missing source): The source MyPaint brush could not be read: missing_brush.myb

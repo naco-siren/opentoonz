@@ -42,11 +42,16 @@ target_link_libraries(nexttoonz_toonzlib_tests
         tfarm
         # the external program fx's runner (test_externfx_runner.cpp, 13f)
         ffmpegio
+        # the sound readers (initSoundIo: test_orientation_core.cpp,
+        # test_sound_column_format.cpp, step 17a)
+        sound
         # the handles' Qt classes and PaletteController
         # (test_handle_signals.cpp, step 16c)
         toonzqt
         Qt5::Core
         Qt5::Gui
+        # the output device's formats (test_sound_column_format.cpp, 17a)
+        Qt5::Multimedia
         GTest::gtest
 )
 
