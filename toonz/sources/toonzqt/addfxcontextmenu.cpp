@@ -1,5 +1,6 @@
 
 
+#include "toonzqt/qtstd.h"
 #include "toonzqt/addfxcontextmenu.h"
 
 // TnzQt includes
@@ -530,7 +531,7 @@ void AddFxContextMenu::onInsertFx(QAction *action) {
   if (fx) {
     QList<TFxP> fxs               = m_selection->getFxs();
     QList<TFxCommand::Link> links = m_selection->getLinks();
-    TFxCommand::insertFx(fx, fxs, links, m_app,
+    TFxCommand::insertFx(fx, toStd(fxs), toStd(links), m_app,
                          m_app->getCurrentColumn()->getColumnIndex(),
                          m_app->getCurrentFrame()->getFrameIndex());
     m_app->getCurrentXsheet()->notifyXsheetChanged();
@@ -561,7 +562,7 @@ void AddFxContextMenu::onAddFx(QAction *action) {
     if (colId < 0) colId = 0;
 
     // the signal xsheetChanged is to be emitted in this function
-    TFxCommand::addFx(fx, fxs, m_app, colId,
+    TFxCommand::addFx(fx, toStd(fxs), m_app, colId,
                       m_app->getCurrentFrame()->getFrameIndex());
 
     // move the zerary fx node to the clicked position
@@ -588,7 +589,7 @@ void AddFxContextMenu::onReplaceFx(QAction *action) {
   TFx *fx = createFx(action, m_app->getCurrentXsheet());
   if (fx) {
     QList<TFxP> fxs = m_selection->getFxs();
-    TFxCommand::replaceFx(fx, fxs, m_app->getCurrentXsheet(),
+    TFxCommand::replaceFx(fx, toStd(fxs), m_app->getCurrentXsheet(),
                           m_app->getCurrentFx());
     m_app->getCurrentXsheet()->notifyXsheetChanged();
     // memorize the latest operation

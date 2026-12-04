@@ -287,7 +287,7 @@ void Painter::flushRasterImages(const TRect &loadbox, double compareX,
     doFlushRasterImages(m_raster, bg, convert(loadbox.getP00()));
 
     TImageP refimg =
-        TImageCache::instance()->get(QString("TnzCompareImg"), false);
+        TImageCache::instance()->get(std::string("TnzCompareImg"), false);
     if ((TToonzImageP)refimg || (TRasterImageP)refimg) {
       // draw left/up part of the screen...
       TRasterP raux, rref;

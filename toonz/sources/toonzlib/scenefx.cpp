@@ -38,6 +38,7 @@
 #include "toonz/scenefx.h"
 
 #include <QList>
+#include <QMap>
 
 /*
   TODO: Some parts of the following render-tree building procedure should be

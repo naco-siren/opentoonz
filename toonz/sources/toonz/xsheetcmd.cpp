@@ -2278,12 +2278,18 @@ public:
     TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
 
     NavigationTags *tags = xsh->getNavigationTags();
-    QString label        = tags->getTagLabel(frame);
-    QColor color         = tags->getTagColor(frame);
+    QString label        = QString::fromStdWString(tags->getTagLabel(frame));
+    const TPixel32 tc    = tags->getTagColor(frame);
+    QColor color(tc.r, tc.g, tc.b);
     NavTagEditorPopup navTagEditor(frame, label, color);
     if (navTagEditor.exec() != QDialog::Accepted) return;
-    tags->setTagLabel(frame, navTagEditor.getLabel());
-    tags->setTagColor(frame, navTagEditor.getColor());
+    tags->setTagLabel(frame, navTagEditor.getLabel().toStdWString());
+    // what the tag kept of the QColor: its 8-bit components, opaque
+    const QColor chosen = navTagEditor.getColor();
+    tags->setTagColor(frame,
+                      chosen.isValid()
+                          ? TPixel32(chosen.red(), chosen.green(), chosen.blue())
+                          : TPixel32(0, 0, 0));
   }
 } EditTaggedFrame;
 

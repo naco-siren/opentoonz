@@ -27,7 +27,7 @@
 #include "tconst.h"
 
 // Qt includes
-#include <QMetaObject>
+#include <algorithm>
 
 // STD includes
 #include <fstream>
@@ -1666,8 +1666,8 @@ os.child("xPrevalence") << (int)isXPrevalence;*/
 void TStageObject::loadData(TIStream &is) {
   VersionNumber tnzVersion = is.getVersion();
   string tagName;
-  QList<int> groupIds;
-  QList<wstring> groupNames;
+  std::vector<int> groupIds;
+  std::vector<wstring> groupNames;
 
   KeyframeMap &keyframes = lazyData().m_keyframes;
 
@@ -1790,7 +1790,7 @@ void TStageObject::loadData(TIStream &is) {
       throw TException("TStageObject::loadData. unexpected tag: " + tagName);
     is.matchEndTag();
   }
-  if (!groupIds.isEmpty()) {
+  if (!groupIds.empty()) {
     assert(groupIds.size() == groupNames.size());
     int i;
     for (i = 0; i < groupIds.size(); i++) {
@@ -1972,37 +1972,35 @@ bool TStageObject::perspective(TAffine &aff, const TAffine &cameraAff,
 
 int TStageObject::setGroupId(int value) {
   m_groupSelector++;
-  m_groupId.insert(m_groupSelector, value);
+  assert(m_groupSelector >= 0 && m_groupSelector <= (int)m_groupId.size());
+  m_groupId.insert(m_groupId.begin() + m_groupSelector, value);
   return m_groupSelector;
 }
 
 //-----------------------------------------------------------------------------
 
 void TStageObject::setGroupId(int value, int position) {
-  assert(position >= 0 && position <= m_groupId.size());
-  m_groupId.insert(position, value);
+  assert(position >= 0 && position <= (int)m_groupId.size());
+  m_groupId.insert(m_groupId.begin() + position, value);
   if (m_groupSelector + 1 >= position) m_groupSelector++;
 }
 
 //-----------------------------------------------------------------------------
 
 int TStageObject::getGroupId() {
-  return m_groupId.isEmpty() || m_groupSelector < 0 ||
-                 m_groupSelector >= m_groupId.size()
+  return m_groupId.empty() || m_groupSelector < 0 ||
+                 m_groupSelector >= (int)m_groupId.size()
              ? 0
              : m_groupId[m_groupSelector];
 }
 
 //-----------------------------------------------------------------------------
 
-QStack<int> TStageObject::getGroupIdStack() { return m_groupId; }
-
-//-----------------------------------------------------------------------------
-
 void TStageObject::removeGroupId(int position) {
   if (!isGrouped()) return;
-  assert(position >= 0 && position <= m_groupId.size());
-  m_groupId.remove(position);
+  assert(position >= 0 && position <= (int)m_groupId.size());
+  if (position >= 0 && position < (int)m_groupId.size())
+    m_groupId.erase(m_groupId.begin() + position);
   if (m_groupSelector + 1 >= position && m_groupSelector > -1)
     m_groupSelector--;
 }
@@ -2010,50 +2008,49 @@ void TStageObject::removeGroupId(int position) {
 //-----------------------------------------------------------------------------
 
 int TStageObject::removeGroupId() {
-  m_groupId.remove(m_groupSelector);
+  if (m_groupSelector >= 0 && m_groupSelector < (int)m_groupId.size())
+    m_groupId.erase(m_groupId.begin() + m_groupSelector);
   if (m_groupSelector > -1) m_groupSelector--;
   return m_groupSelector + 1;
 }
 
 //-----------------------------------------------------------------------------
 
-bool TStageObject::isGrouped() { return !m_groupId.isEmpty(); }
+bool TStageObject::isGrouped() { return !m_groupId.empty(); }
 
 //-----------------------------------------------------------------------------
 
 bool TStageObject::isContainedInGroup(int groupId) {
-  return m_groupId.contains(groupId);
+  return std::find(m_groupId.begin(), m_groupId.end(), groupId) !=
+         m_groupId.end();
 }
 
 //-----------------------------------------------------------------------------
 
 void TStageObject::setGroupName(const wstring &name, int position) {
   int groupSelector = position < 0 ? m_groupSelector : position;
-  assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.insert(groupSelector, name);
+  assert(groupSelector >= 0 && groupSelector <= (int)m_groupName.size());
+  m_groupName.insert(m_groupName.begin() + groupSelector, name);
 }
 
 //-----------------------------------------------------------------------------
 
 wstring TStageObject::getGroupName(bool fromEditor) {
   int groupSelector = fromEditor ? m_groupSelector + 1 : m_groupSelector;
-  return m_groupName.isEmpty() || groupSelector < 0 ||
-                 groupSelector >= m_groupName.size()
+  return m_groupName.empty() || groupSelector < 0 ||
+                 groupSelector >= (int)m_groupName.size()
              ? L""
              : m_groupName[groupSelector];
 }
 
 //-----------------------------------------------------------------------------
 
-QStack<wstring> TStageObject::getGroupNameStack() { return m_groupName; }
-
-//-----------------------------------------------------------------------------
-
 int TStageObject::removeGroupName(bool fromEditor) {
   int groupSelector = fromEditor ? m_groupSelector + 1 : m_groupSelector;
   if (!isGrouped()) return -1;
-  assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.remove(groupSelector);
+  assert(groupSelector >= 0 && groupSelector <= (int)m_groupName.size());
+  if (groupSelector >= 0 && groupSelector < (int)m_groupName.size())
+    m_groupName.erase(m_groupName.begin() + groupSelector);
   return groupSelector;
 }
 
@@ -2061,8 +2058,9 @@ int TStageObject::removeGroupName(bool fromEditor) {
 
 void TStageObject::removeGroupName(int position) {
   int groupSelector = position < 0 ? m_groupSelector : position;
-  assert(groupSelector >= 0 && groupSelector <= m_groupName.size());
-  m_groupName.remove(groupSelector);
+  assert(groupSelector >= 0 && groupSelector <= (int)m_groupName.size());
+  if (groupSelector >= 0 && groupSelector < (int)m_groupName.size())
+    m_groupName.erase(m_groupName.begin() + groupSelector);
 }
 
 //-----------------------------------------------------------------------------
@@ -2086,23 +2084,24 @@ bool TStageObject::isGroupEditing() {
 //-----------------------------------------------------------------------------
 
 void TStageObject::closeEditingGroup(int groupId) {
-  if (!m_groupId.contains(groupId)) return;
+  if (!isContainedInGroup(groupId)) return;
   m_groupSelector = 0;
   while (m_groupId[m_groupSelector] != groupId &&
-         m_groupSelector < m_groupId.size())
+         m_groupSelector < (int)m_groupId.size())
     m_groupSelector++;
 }
 
 //-----------------------------------------------------------------------------
 
 int TStageObject::getEditingGroupId() {
-  if (!isGrouped() || m_groupSelector + 1 >= m_groupId.size()) return -1;
+  if (!isGrouped() || m_groupSelector + 1 >= (int)m_groupId.size()) return -1;
   return m_groupId[m_groupSelector + 1];
 }
 
 //-----------------------------------------------------------------------------
 
 wstring TStageObject::getEditingGroupName() {
-  if (!isGrouped() || m_groupSelector + 1 >= m_groupName.size()) return L"";
+  if (!isGrouped() || m_groupSelector + 1 >= (int)m_groupName.size())
+    return L"";
   return m_groupName[m_groupSelector + 1];
 }

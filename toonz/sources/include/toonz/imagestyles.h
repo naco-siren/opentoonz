@@ -10,7 +10,6 @@
 #include "tstrokeoutline.h"
 
 // Qt includes
-#include <QCoreApplication>
 
 #undef DVAPI
 #undef DVVAR

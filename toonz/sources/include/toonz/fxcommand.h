@@ -13,8 +13,10 @@
 #include "toonz/tapplication.h"
 #include "toonz/txshcolumn.h"
 
-// Qt includes
-#include <QPair>
+#include <list>
+#include <map>
+#include <utility>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -60,12 +62,12 @@ public:
 
 //======================================================================================
 
-DVAPI void insertFx(TFx *newFx, const QList<TFxP> &fxs,
-                    const QList<Link> &links, TApplication *app, int colunIndex,
+DVAPI void insertFx(TFx *newFx, const std::vector<TFxP> &fxs,
+                    const std::vector<Link> &links, TApplication *app, int colunIndex,
                     int rowIndex);
-DVAPI void addFx(TFx *newFx, const QList<TFxP> &fxs, TApplication *app,
+DVAPI void addFx(TFx *newFx, const std::vector<TFxP> &fxs, TApplication *app,
                  int colunIndex, int rowIndex, bool attachSource = true);
-DVAPI void replaceFx(TFx *newFx, const QList<TFxP> &fxs,
+DVAPI void replaceFx(TFx *newFx, const std::vector<TFxP> &fxs,
                      TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle);
 // Reset animatable values at one frame without replacing the FX.
 DVAPI void resetFxFrame(TFx *fx, TFx *defaults, int frame,
@@ -79,10 +81,10 @@ DVAPI void makeOutputFxCurrent(TFx *fx, TXsheetHandleCore *xshHandle);
 DVAPI void disconnectNodesFromXsheet(const std::list<TFxP> &fxs,
                                      TXsheetHandleCore *xshHandle);
 DVAPI void disconnectFxs(const std::list<TFxP> &fxs, TXsheetHandleCore *xshHandle,
-                         const QList<QPair<TFxP, TPointD>> &fxPos);
+                         const std::vector<std::pair<TFxP, TPointD>> &fxPos);
 DVAPI void connectFxs(const Link &link, const std::list<TFxP> &fxs,
                       TXsheetHandleCore *xshHandle,
-                      const QList<QPair<TFxP, TPointD>> &fxPos);
+                      const std::vector<std::pair<TFxP, TPointD>> &fxPos);
 DVAPI void setParent(TFx *fx, TFx *parentFx, int parentFxPort,
                      TXsheetHandleCore *xshHandle);
 DVAPI void connectNodesToXsheet(const std::list<TFxP> &fxs,

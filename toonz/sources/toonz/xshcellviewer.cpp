@@ -602,12 +602,12 @@ std::wstring SetCellMarkUndo::getHistoryString() {
   if (m_idAfter < 0)
     markName = QObject::tr("None", "Cell Mark");
   else
-    markName = TApp::instance()
-                   ->getCurrentScene()
-                   ->getScene()
-                   ->getProperties()
-                   ->getCellMark(m_idAfter)
-                   .name;
+    markName = QString::fromStdWString(TApp::instance()
+                                           ->getCurrentScene()
+                                           ->getScene()
+                                           ->getProperties()
+                                           ->getCellMark(m_idAfter)
+                                           .name);
   return (QObject::tr("Set Cell Mark at Column %1  Frame %2 to %3")
       .arg(QString::number(m_col + 1))
       .arg(QString::number(m_row + 1))
@@ -4080,14 +4080,14 @@ void CellArea::createCellMenu(QMenu &menu, bool isCellSelected, TXshCell cell,
     markAction->setEnabled(markId != -1);
     markAction->setData(QList<QVariant>{row, col, -1});
     connect(markAction, &QAction::triggered, this, &CellArea::onSetCellMark);
-    QList<TSceneProperties::CellMark> marks = TApp::instance()
+    std::vector<TSceneProperties::CellMark> marks = TApp::instance()
                                                   ->getCurrentScene()
                                                   ->getScene()
                                                   ->getProperties()
                                                   ->getCellMarks();
     int curId = 0;
     for (auto mark : marks) {
-      QString label = QString("%1: %2").arg(curId).arg(mark.name);
+      QString label = QString("%1: %2").arg(curId).arg(QString::fromStdWString(mark.name));
       markAction    = marksMenu->addAction(getColorChipIcon(mark.color), label);
       markAction->setCheckable(true);
       markAction->setChecked(markId == curId);

@@ -76,7 +76,7 @@ NotePopup::NotePopup(XsheetViewer *viewer, int noteIndex)
     text  = QString();
     color = getColors().at(0);
   } else {
-    text                = getNotes()->getNoteHtmlText(m_noteIndex);
+    text = QString::fromStdWString(getNotes()->getNoteHtmlText(m_noteIndex));
     m_currentColorIndex = getNotes()->getNoteColorIndex(m_noteIndex);
     color               = getColors().at(m_currentColorIndex);
   }
@@ -244,7 +244,9 @@ TXshNoteSet *NotePopup::getNotes() { return m_viewer->getXsheet()->getNotes(); }
 //-----------------------------------------------------------------------------
 
 QList<TPixel32> NotePopup::getColors() {
-  return m_viewer->getXsheet()->getScene()->getProperties()->getNoteColors();
+  const std::vector<TPixel32> colors =
+      m_viewer->getXsheet()->getScene()->getProperties()->getNoteColors();
+  return QList<TPixel32>(colors.begin(), colors.end());
 }
 
 //-----------------------------------------------------------------------------
@@ -316,7 +318,8 @@ void NotePopup::onNoteAdded() {
     newNoteIndex = getNotes()->addNote(note);
   }
 
-  getNotes()->setNoteHtmlText(newNoteIndex, m_textEditor->toHtml());
+  getNotes()->setNoteHtmlText(newNoteIndex,
+                               m_textEditor->toHtml().toStdWString());
   getNotes()->setNoteColorIndex(newNoteIndex, m_currentColorIndex);
 
   m_viewer->setCurrentNoteIndex(newNoteIndex);
@@ -355,7 +358,8 @@ void NotePopup::onXsheetSwitched() {
   TPixel32 color      = getColors().at(m_currentColorIndex);
   m_textEditor->setStyleSheet(computeBackgroundStyleSheetString(
       QColor(color.r, color.g, color.b, color.m)));
-  m_textEditor->setHtml(notes->getNoteHtmlText(m_noteIndex));
+  m_textEditor->setHtml(
+      QString::fromStdWString(notes->getNoteHtmlText(m_noteIndex)));
 }
 
 //=============================================================================
@@ -412,7 +416,8 @@ void NoteWidget::paint(QPainter *painter, QPoint pos, bool isCurrent) {
   painter->setPen(Qt::black);
   if (m_noteIndex >= 0) {
     QTextDocument document;
-    document.setHtml(notes->getNoteHtmlText(m_noteIndex));
+    document.setHtml(
+        QString::fromStdWString(notes->getNoteHtmlText(m_noteIndex)));
     painter->translate(d, -1);
     document.drawContents(painter, rect.adjusted(0, 0, -2 * d, 0));
     painter->translate(-d, 1);

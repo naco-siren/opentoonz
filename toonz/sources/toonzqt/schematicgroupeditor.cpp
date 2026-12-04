@@ -16,6 +16,7 @@
 #include <QMenu>
 #include <QGraphicsSceneContextMenuEvent>
 #include "toonz/txsheethandle.h"
+#include <QStack>
 
 //=====================================================
 //
@@ -519,7 +520,8 @@ void StageSchematicGroupEditor::onNameChanged() {
   StageSchematicScene *stageScene =
       dynamic_cast<StageSchematicScene *>(scene());
   if (!stageScene) return;
-  TStageObjectCmd::renameGroup(objs, m_groupName.toStdWString(), true,
+  TStageObjectCmd::renameGroup(std::vector<TStageObject *>(objs.begin(), objs.end()),
+                               m_groupName.toStdWString(), true,
                                stageScene->getXsheetHandle());
   update();
 }

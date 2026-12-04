@@ -8,11 +8,11 @@
 #include "ttoonzimage.h"
 #include "tvectorimage.h"
 
-#include <QPoint>
-#include <QString>
-#include <QMap>
-#include <QList>
-#include <QVector>
+#include "tgeometry.h"
+
+#include <map>
+#include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -43,9 +43,9 @@ private:
 struct DVAPI RegionInfo {
   int colorIndex;
   int pixelCount;
-  QMap<int, int> links;  // region -> link strength (i.e. number of connections)
-  QList<int> boundaries;
-  QMap<int, int> thicknessHistogram;
+  std::map<int, int> links;  // region -> link strength (i.e. number of connections)
+  std::vector<int> boundaries;
+  std::map<int, int> thicknessHistogram;
   double thickness;
   int perimeter;
   int inkBoundary;
@@ -64,7 +64,7 @@ struct DVAPI RegionInfo {
     Unused       = 0x8000  // see separateRegions()
   };
   Type type;
-  QPoint pos;  // un pixel interno (serve per rintracciare la regione sullo
+  TPoint pos;  // un pixel interno (serve per rintracciare la regione sullo
                // schermo)
   int x0, y0, x1, y1;
 
@@ -83,17 +83,13 @@ struct DVAPI RegionInfo {
       , y1(-1) {}
 
   void touchRegion(int regionId) {
-    QMap<int, int>::Iterator it = links.find(regionId);
-    if (it == links.end())
-      links.insert(regionId, 1);
-    else
-      it.value() += 1;
+    links[regionId] += 1;  // from 0 for a new one
   }
 
   inline bool isBackground() const { return type == RegionInfo::Background; }
   inline bool isInk() const { return (type & RegionInfo::Ink) != 0; }
 
-  QString getTypeString() const;
+  std::string getTypeString() const;
 };
 
 class DVAPI Naa2TlvConverter {
@@ -103,8 +99,8 @@ public:
   WorkRaster<unsigned char> *m_borderRas;
   WorkRaster<unsigned char> *m_dotRas;
   WorkRaster<unsigned char> *m_syntheticInkRas;
-  QVector<TPixel32> m_colors;
-  QVector<RegionInfo> m_regions;
+  std::vector<TPixel32> m_colors;
+  std::vector<RegionInfo> m_regions;
   double m_inkThickness;
   TPalette *m_palette;
   bool m_valid;
@@ -147,14 +143,14 @@ public:
       return -1;
   }
 
-  TToonzImageP makeTlv(bool transparentSyntheticInks, QList<int> &usedStyleIds,
+  TToonzImageP makeTlv(bool transparentSyntheticInks, std::vector<int> &usedStyleIds,
                        double dpi = 0.0);
 
   TVectorImageP vectorize(const TToonzImageP &ti);
   TVectorImageP vectorize(const TRaster32P &ras);
   TVectorImageP vectorize();
 
-  void removeUnusedStyles(const QList<int> &styleIds);
+  void removeUnusedStyles(const std::vector<int> &styleIds);
 
   void setAllowOnlyWhiteBG(bool on) { m_allowOnlyWhiteBG = on; }
 };

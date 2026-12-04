@@ -18,8 +18,14 @@
 // tcg includes
 #include "tcg/tcg_controlled_access.h"
 
-// Qt includes
-#include <QStack>
+#include <string>
+#include <vector>
+
+// The group stacks in Qt's container, for the interface: defined in
+// tstageobject_qt.cpp, built with Qt only (step 17b of
+// doc/nexttoonz_core_noqt.md, as TFxAttributes in step 10g).
+template <class T>
+class QStack;
 
 #undef DVAPI
 #undef DVVAR
@@ -470,7 +476,8 @@ the table, camera is in the table for cameraZ = -1000.
   int setGroupId(int value);
   void setGroupId(int value, int position);
   int getGroupId();
-  QStack<int> getGroupIdStack();
+  const std::vector<int> &groupIds() const { return m_groupId; }
+  QStack<int> getGroupIdStack();  // with Qt only
   void removeGroupId(int position);
   int removeGroupId();
 
@@ -479,7 +486,8 @@ the table, camera is in the table for cameraZ = -1000.
 
   void setGroupName(const std::wstring &name, int position = -1);
   std::wstring getGroupName(bool fromEditor);
-  QStack<std::wstring> getGroupNameStack();
+  const std::vector<std::wstring> &groupNames() const { return m_groupName; }
+  QStack<std::wstring> getGroupNameStack();  // with Qt only
   int removeGroupName(bool fromEditor);
   void removeGroupName(int position = -1);
 
@@ -546,8 +554,8 @@ private:
   bool m_isOpened;
   std::string m_handle, m_parentHandle;
   TCamera *m_camera;
-  QStack<int> m_groupId;
-  QStack<std::wstring> m_groupName;
+  std::vector<int> m_groupId;  // stacks: the last is the innermost
+  std::vector<std::wstring> m_groupName;
   int m_groupSelector;
 
   bool m_locked;

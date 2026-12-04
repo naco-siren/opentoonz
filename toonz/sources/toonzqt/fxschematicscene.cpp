@@ -1,5 +1,6 @@
 
 
+#include "toonzqt/qtstd.h"
 #include "toonzqt/fxschematicscene.h"
 
 // TnzQt includes
@@ -1729,13 +1730,13 @@ void FxSchematicScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *me) {
           TFxCommand::connectFxs(fxLink,
                                  std::list<TFxP>(m_selection->getFxs().begin(),
                                                  m_selection->getFxs().end()),
-                                 m_xshHandle, m_selectionOldPos);
+                                 m_xshHandle, toStd(m_selectionOldPos));
         }
       }
     } else if (m_disconnectionLinks.size() > 0) {
       TFxCommand::disconnectFxs(std::list<TFxP>(m_selection->getFxs().begin(),
                                                 m_selection->getFxs().end()),
-                                m_xshHandle, m_selectionOldPos);
+                                m_xshHandle, toStd(m_selectionOldPos));
       m_selectionOldPos.clear();
     }
   }
@@ -1890,16 +1891,16 @@ void FxSchematicScene::dropEvent(QGraphicsSceneDragDropEvent *e) {
   if (action == DragDropAction::None) return;
 
   if (action == DragDropAction::Replace) {
-    TFxCommand::replaceFx(dropFx.getPointer(), fxs, m_xshHandle, m_fxHandle);
+    TFxCommand::replaceFx(dropFx.getPointer(), toStd(fxs), m_xshHandle, m_fxHandle);
   } else {
     dropFx->getAttributes()->setDagNodePos(
         TPointD(e->scenePos().x(), e->scenePos().y()));
     const int col = m_columnHandle->getColumnIndex();
     const int row = m_frameHandle->getFrameIndex();
     if (action == DragDropAction::Insert)
-      TFxCommand::insertFx(dropFx.getPointer(), fxs, links, m_app, col, row);
+      TFxCommand::insertFx(dropFx.getPointer(), toStd(fxs), toStd(links), m_app, col, row);
     else
-      TFxCommand::addFx(dropFx.getPointer(), QList<TFxP>(), m_app, col, row,
+      TFxCommand::addFx(dropFx.getPointer(), std::vector<TFxP>(), m_app, col, row,
                         false);
   }
   e->setDropAction(Qt::CopyAction);

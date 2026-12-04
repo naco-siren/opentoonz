@@ -5,7 +5,8 @@
 
 #include "tfilepath.h"
 #include "tpixel.h"
-#include <QList>
+#include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -51,17 +52,17 @@ public:
   typedef std::vector<double> Guides;
 
   struct CellMark {
-    QString name;
+    std::wstring name;
     TPixel32 color;
-    bool operator==(const CellMark &cm) {
+    bool operator==(const CellMark &cm) const {
       return name == cm.name && color == cm.color;
     }
   };
 
   struct ColorFilter {
-    QString name;
+    std::wstring name;
     TPixel32 color;
-    bool operator==(const ColorFilter &cf) {
+    bool operator==(const ColorFilter &cf) const {
       return name == cf.name && color == cf.color;
     }
   };
@@ -89,13 +90,13 @@ private:
   double m_fieldGuideAspectRatio;
 
   //! Xsheet Note Color, color number = 7.
-  QList<TPixel32> m_notesColor;
+  std::vector<TPixel32> m_notesColor;
 
   // Cell Mark colors and names
-  QList<CellMark> m_cellMarks;
+  std::vector<CellMark> m_cellMarks;
 
   // Color Filter colors and names
-  QList<ColorFilter> m_colorFilters;
+  std::vector<ColorFilter> m_colorFilters;
 
   bool m_columnColorFilterOnRender;
   TFilePath m_camCapSaveInPath;
@@ -298,17 +299,17 @@ and height.
   //! stage are left untouched.
   void cloneCamerasTo(TStageObjectTree *stageObjects) const;
 
-  QList<TPixel32> getNoteColors() const;
+  std::vector<TPixel32> getNoteColors() const;
   TPixel32 getNoteColor(int colorIndex) const;
   void setNoteColor(TPixel32 color, int colorIndex);
 
-  QList<CellMark> getCellMarks() const;
+  std::vector<CellMark> getCellMarks() const;
   CellMark getCellMark(int index) const;
   void setCellMark(const CellMark &mark, int index);
   bool hasDefaultCellMarks()
       const;  // check if the cell mark settings are modified
 
-  QList<ColorFilter> getColorFilters() const;
+  std::vector<ColorFilter> getColorFilters() const;
   ColorFilter getColorFilter(int index) const;
   TPixel32 getColorFilterColor(int index) const;
   void setColorFilter(const ColorFilter &filter, int index);

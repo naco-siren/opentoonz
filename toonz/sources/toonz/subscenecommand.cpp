@@ -51,6 +51,7 @@
 #include "expressionreferencemanager.h"
 
 #include "subscenecommand.h"
+#include <QStack>
 
 //*****************************************************************************
 //    Local namespace

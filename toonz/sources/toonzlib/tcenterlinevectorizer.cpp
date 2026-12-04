@@ -176,7 +176,7 @@ TVectorImageP VectorizerCore::centerlineVectorize(
       converter.process(ras32);
       converter.setPalette(palette);
 
-      QList<int> dummy;
+      std::vector<int> dummy;
       ti = converter.makeTlv(true, dummy);
       if (ti)  // Transparent synthetic inks
       {

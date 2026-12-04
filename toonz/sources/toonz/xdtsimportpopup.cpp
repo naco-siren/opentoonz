@@ -187,7 +187,7 @@ XDTSImportPopup::XDTSImportPopup(QStringList levelNames, ToonzScene* scene,
     int currentId = 0;
 
     for (const auto& mark : cellMarks) {
-      const QString label = QString("%1: %2").arg(currentId).arg(mark.name);
+      const QString label = QString("%1: %2").arg(currentId).arg(QString::fromStdWString(mark.name));
       comboBox->addItem(createColorChipIcon(mark.color), label, currentId);
       ++currentId;
     }

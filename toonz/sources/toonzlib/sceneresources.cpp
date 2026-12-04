@@ -20,6 +20,8 @@
 #include "tlogger.h"
 #include "tsystem.h"
 
+#include <algorithm>
+
 namespace {
 //=============================================================================
 
@@ -57,12 +59,23 @@ bool changeSavePath(TFilePath &path, TFilePath oldSavePath,
 
 // From ../../../filename#type.psd to ../../../filename.psd
 TFilePath restorePsdPath(const TFilePath &fp) {
-  QString path = QString::fromStdWString(fp.getWideString());
-  if (fp.getType() != "psd" || !path.contains("#")) return fp;
-  int from = path.indexOf("#");
-  int to   = path.lastIndexOf(".");
-  path.remove(from, to - from);
-  return TFilePath(path.toStdWString());
+  std::wstring path = fp.getWideString();
+  if (fp.getType() != "psd" || path.find(L'#') == std::wstring::npos)
+    return fp;
+  const size_t from = path.find(L'#');
+  const size_t to   = path.rfind(L'.');
+  if (to != std::wstring::npos && to > from) path.erase(from, to - from);
+  return TFilePath(path);
+}
+
+//-----------------------------------------------------------------------------
+
+// The first of each name, in order (QStringList::removeDuplicates).
+void removeDuplicates(std::vector<std::wstring> &names) {
+  std::vector<std::wstring> kept;
+  for (const std::wstring &n : names)
+    if (std::find(kept.begin(), kept.end(), n) == kept.end()) kept.push_back(n);
+  names.swap(kept);
 }
 
 //-----------------------------------------------------------------------------
@@ -348,33 +361,32 @@ bool SceneLevel::isDirty() {
 }
 //-----------------------------------------------------------------------------
 
-QStringList SceneLevel::getResourceName() {
-  QStringList ret;
-  QString string;
+std::vector<std::wstring> SceneLevel::getResourceName() {
+  std::vector<std::wstring> ret;
+  std::wstring string;
   bool levelIsDirty = false;
   if (m_sl->getProperties()->getDirtyFlag()) {
-    string += QString::fromStdString(m_sl->getPath().getLevelName());
+    string += ::to_wstring(m_sl->getPath().getLevelName());
     levelIsDirty = true;
   }
   if (m_sl->getPalette() && m_sl->getPalette()->getDirtyFlag()) {
-    QString paletteName =
-        QString::fromStdWString(m_sl->getPalette()->getPaletteName());
+    std::wstring paletteName =
+        roundTripAsQString(m_sl->getPalette()->getPaletteName());
     if (m_sl->getType() & FULLCOLOR_TYPE) {
-      if (levelIsDirty) ret << string;
-      ret << paletteName + ".tpl";
+      if (levelIsDirty) ret.push_back(string);
+      ret.push_back(paletteName + L".tpl");
     } else {
-      if (levelIsDirty) string += " and ";
+      if (levelIsDirty) string += L" and ";
       if (m_sl->getPath().getType() == "pli")
-        string += paletteName + ".pli (palette)";
+        string += paletteName + L".pli (palette)";
       else
-        string += paletteName + ".tpl";
-      ret << string;
+        string += paletteName + L".tpl";
+      ret.push_back(string);
     }
   } else if (levelIsDirty)
-    ret << string;
+    ret.push_back(string);
 
-  if (ret.isEmpty())
-    ret << QString::fromStdString(m_sl->getPath().getLevelName());
+  if (ret.empty()) ret.push_back(::to_wstring(m_sl->getPath().getLevelName()));
   return ret;
 }
 
@@ -431,8 +443,8 @@ bool ScenePalette::isDirty() {
 
 //-----------------------------------------------------------------------------
 
-QStringList ScenePalette::getResourceName() {
-  return QStringList(QString::fromStdString(m_pl->getPath().getLevelName()));
+std::vector<std::wstring> ScenePalette::getResourceName() {
+  return {::to_wstring(m_pl->getPath().getLevelName())};
 }
 
 //=============================================================================
@@ -482,9 +494,8 @@ void SceneSound::rollbackPath() { m_sl->setPath(m_oldPath); }
 
 //-----------------------------------------------------------------------------
 
-QStringList SceneSound::getResourceName() {
-  return QStringList(
-      QString::fromStdString(m_sl->getPath().getLevelName()));
+std::vector<std::wstring> SceneSound::getResourceName() {
+  return {::to_wstring(m_sl->getPath().getLevelName())};
 }
 
 //=============================================================================
@@ -546,25 +557,30 @@ bool SceneResources::save(const TFilePath newScenePath,
   m_scene->setScenePath(newScenePath, false);
 
   bool saveSucceeded = true;
-  QStringList failedList;
+  std::vector<std::wstring> failedList;
   for (int i = 0; i < (int)m_resources.size(); i++) {
     if (!m_resources[i]->save()) {
       saveSucceeded = false;
-      failedList << m_resources[i]->getResourceName();
+      for (const std::wstring &name : m_resources[i]->getResourceName())
+        failedList.push_back(name);
     }
   }
 
   getDirtyResources(failedList);
-  if (!failedList.isEmpty()) saveSucceeded = false;
+  if (!failedList.empty()) saveSucceeded = false;
 
   if (showWarnings && !saveSucceeded) {
-    failedList.removeDuplicates();
+    removeDuplicates(failedList);
     // show up to 5 items
-    int extraCount = failedList.count() - 5;
+    int extraCount = (int)failedList.size() - 5;
     if (extraCount > 0) {
-      failedList = failedList.mid(0, 5);
-      failedList.append(QObject::tr("and %1 more item(s).").arg(extraCount));
+      failedList.resize(5);
+      failedList.push_back(
+          QObject::tr("and %1 more item(s).").arg(extraCount).toStdWString());
     }
+    std::wstring joined;
+    for (size_t i = 0; i < failedList.size(); ++i)
+      joined += (i ? L"\n  " : L"") + failedList[i];
 
     reportWarning(TTranslatableText::untranslated("%1  %2"),
                   {TTranslatableText("QObject",
@@ -572,7 +588,7 @@ bool SceneResources::save(const TFilePath newScenePath,
                                          "QObject",
                                          "Failed to save the following "
                                          "resources:\n")),
-                   messageArg(failedList.join("\n  ").toStdString())});
+                   messageArg(toUtf8AsQString(joined))});
   }
   return saveSucceeded;
 }
@@ -601,12 +617,14 @@ void SceneResources::accept(ResourceProcessor *processor, bool autoCommit) {
 
 //-----------------------------------------------------------------------------
 // return the name list of dirty resources
-void SceneResources::getDirtyResources(QStringList &dirtyResources) {
+void SceneResources::getDirtyResources(
+    std::vector<std::wstring> &dirtyResources) {
   for (SceneResource *resource : m_resources)
     if (resource->isDirty()) {
-      dirtyResources << resource->getResourceName();
+      for (const std::wstring &name : resource->getResourceName())
+        dirtyResources.push_back(name);
     }
-  dirtyResources.removeDuplicates();
+  removeDuplicates(dirtyResources);
 }
 
 //=============================================================================

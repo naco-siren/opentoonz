@@ -33,13 +33,15 @@
 #include "tconst.h"
 
 // Qt includes
-#include <QMap>
 
 // tcg includes
 #include "tcg/tcg_macros.h"
 #include "tcg/tcg_base.h"
 
+#include <algorithm>
 #include <memory>
+#include <QObject>
+#include <QString>
 
 /*
   Toonz currently has THREE different APIs to deal with scene objects commands:
@@ -63,6 +65,15 @@ TODO:
 //**********************************************************************
 //    Local Namespace  stuff
 //**********************************************************************
+
+namespace {
+// The index of the first element equal to v, or -1 (QVector::indexOf).
+template <typename T>
+int indexOf(const std::vector<T> &c, const T &v) {
+  auto it = std::find(c.begin(), c.end(), v);
+  return it == c.end() ? -1 : int(it - c.begin());
+}
+}  // namespace
 
 namespace {
 
@@ -274,8 +285,8 @@ public:
 protected:
   static TXshZeraryFxColumn *createZeraryFxColumn(TXsheet *xsh, TFx *zfx,
                                                   int row = 0);
-  static void cloneGroupStack(const QStack<int> &groupIds,
-                              const QStack<std::wstring> &groupNames,
+  static void cloneGroupStack(const std::vector<int> &groupIds,
+                              const std::vector<std::wstring> &groupNames,
                               TFx *toFx);
   static void cloneGroupStack(TFx *fromFx, TFx *toFx);
   static void copyGroupEditLevel(int editGroupId, TFx *toFx);
@@ -321,8 +332,8 @@ TXshZeraryFxColumn *FxCommandUndo::createZeraryFxColumn(TXsheet *xsh, TFx *zfx,
 
 //------------------------------------------------------
 
-void FxCommandUndo::cloneGroupStack(const QStack<int> &groupIds,
-                                    const QStack<std::wstring> &groupNames,
+void FxCommandUndo::cloneGroupStack(const std::vector<int> &groupIds,
+                                    const std::vector<std::wstring> &groupNames,
                                     TFx *toFx) {
   toFx->getAttributes()->removeFromAllGroup();
 
@@ -336,8 +347,8 @@ void FxCommandUndo::cloneGroupStack(const QStack<int> &groupIds,
 
 void FxCommandUndo::cloneGroupStack(TFx *fromFx, TFx *toFx) {
   if (fromFx->getAttributes()->isGrouped()) {
-    cloneGroupStack(fromFx->getAttributes()->getGroupIdStack(),
-                    fromFx->getAttributes()->getGroupNameStack(), toFx);
+    cloneGroupStack(fromFx->getAttributes()->groupIds(),
+                    fromFx->getAttributes()->groupNames(), toFx);
   }
 }
 
@@ -694,12 +705,12 @@ std::vector<TFxCommand::Link> FxCommandUndo::outputLinks(TXsheet *xsh,
 //**********************************************************************
 
 class InsertFxUndo final : public FxCommandUndo {
-  QList<TFxP> m_selectedFxs;
-  QList<TFxCommand::Link> m_selectedLinks;
+  std::vector<TFxP> m_selectedFxs;
+  std::vector<TFxCommand::Link> m_selectedLinks;
 
   TApplication *m_app;
 
-  QList<TFxP> m_insertedFxs;
+  std::vector<TFxP> m_insertedFxs;
   TXshZeraryFxColumnP m_insertedColumn;
   int m_colIdx;
   bool m_columnReplacesHole;
@@ -709,8 +720,8 @@ class InsertFxUndo final : public FxCommandUndo {
   bool m_attachSource;
 
 public:
-  InsertFxUndo(const TFxP &fx, int row, int col, const QList<TFxP> &selectedFxs,
-               QList<TFxCommand::Link> selectedLinks, TApplication *app,
+  InsertFxUndo(const TFxP &fx, int row, int col, const std::vector<TFxP> &selectedFxs,
+               std::vector<TFxCommand::Link> selectedLinks, TApplication *app,
                bool attachOutputs = true, bool attachSource = true)
       : m_selectedFxs(selectedFxs)
       , m_selectedLinks(selectedLinks)
@@ -723,7 +734,7 @@ public:
     initialize(fx, row, col);
   }
 
-  bool isConsistent() const override { return !m_insertedFxs.isEmpty(); }
+  bool isConsistent() const override { return !m_insertedFxs.empty(); }
 
   void redo() const override;
   void undo() const override;
@@ -748,8 +759,9 @@ inline bool has_fx_column(TFx *fx) {
 
 namespace {
 
-bool containsInputFx(const QList<TFxP> &fxs, const TFxCommand::Link &link) {
-  return fxs.contains(link.m_inputFx);
+bool containsInputFx(const std::vector<TFxP> &fxs,
+                     const TFxCommand::Link &link) {
+  return std::find(fxs.begin(), fxs.end(), link.m_inputFx) != fxs.end();
 }
 
 }  // namespace
@@ -780,7 +792,7 @@ void InsertFxUndo::initialize(const TFxP &newFx, int row, int col) {
     if (xsh->getColumn(col) && xsh->getColumn(col)->isEmpty())
       m_columnReplacesHole = true;
   } else {
-    if (m_selectedFxs.isEmpty() && m_selectedLinks.isEmpty()) {
+    if (m_selectedFxs.empty() && m_selectedLinks.empty()) {
       TFx *currentFx =
           m_attachSource ? m_app->getCurrentFx()->getFx() : nullptr;
       if (currentFx)
@@ -854,7 +866,7 @@ void InsertFxUndo::redo() const {
   }
 
   // Isolated Fx case
-  if (m_selectedLinks.isEmpty() && m_selectedFxs.isEmpty()) {
+  if (m_selectedLinks.empty() && m_selectedFxs.empty()) {
     assert(m_insertedFxs.size() == 1);
     ::addFxToCurrentScene(m_insertedFxs.back().getPointer(), xsh,
                           false);  // Already showFx()s
@@ -912,9 +924,9 @@ void InsertFxUndo::undo() const {
 //------------------------------------------------------
 
 std::wstring InsertFxUndo::getHistoryString() {
-  QString str = (m_selectedLinks.isEmpty()) ? QObject::tr("Add Fx  : ")
+  QString str = (m_selectedLinks.empty()) ? QObject::tr("Add Fx  : ")
                                             : QObject::tr("Insert Fx  : ");
-  QList<TFxP>::iterator it;
+  std::vector<TFxP>::iterator it;
   for (it = m_insertedFxs.begin(); it != m_insertedFxs.end(); it++) {
     if (it != m_insertedFxs.begin()) str += QString(", ");
 
@@ -925,8 +937,8 @@ std::wstring InsertFxUndo::getHistoryString() {
 
 //=============================================================
 
-void TFxCommand::insertFx(TFx *newFx, const QList<TFxP> &fxs,
-                          const QList<Link> &links, TApplication *app, int col,
+void TFxCommand::insertFx(TFx *newFx, const std::vector<TFxP> &fxs,
+                          const std::vector<Link> &links, TApplication *app, int col,
                           int row) {
   if (!newFx) return;
 
@@ -945,13 +957,13 @@ void TFxCommand::insertFx(TFx *newFx, const QList<TFxP> &fxs,
 //    Add Fx  command
 //**********************************************************************
 
-void TFxCommand::addFx(TFx *newFx, const QList<TFxP> &fxs, TApplication *app,
+void TFxCommand::addFx(TFx *newFx, const std::vector<TFxP> &fxs, TApplication *app,
                        int col, int row, bool attachSource) {
   if (!newFx) return;
   if (col < 0) col = 0;
 
   std::unique_ptr<FxCommandUndo> undo(new InsertFxUndo(
-      newFx, row, col, fxs, QList<Link>(), app, false, attachSource));
+      newFx, row, col, fxs, std::vector<Link>(), app, false, attachSource));
   if (!undo->isConsistent()) return;
 
   undo->redo();
@@ -1311,7 +1323,7 @@ std::wstring ReplaceFxUndo::getHistoryString() {
 
 //=============================================================
 
-void TFxCommand::replaceFx(TFx *newFx, const QList<TFxP> &fxs,
+void TFxCommand::replaceFx(TFx *newFx, const std::vector<TFxP> &fxs,
                            TXsheetHandleCore *xshHandle, TFxHandleCore *fxHandle) {
   if (!newFx) return;
 
@@ -3178,13 +3190,13 @@ protected:
   // to store the whole ports configuration
   std::vector<TFxCommand::Link> m_undoLinksIn, m_undoLinksOut,
       m_undoTerminalLinks;
-  std::vector<QPair<TFxP, TPointD>> m_undoDagPos, m_redoDagPos;
+  std::vector<std::pair<TFxP, TPointD>> m_undoDagPos, m_redoDagPos;
 
   TXsheetHandleCore *m_xshHandle;
 
 public:
   UndoDisconnectFxs(const std::list<TFxP> &fxs,
-                    const QList<QPair<TFxP, TPointD>> &oldFxPos,
+                    const std::vector<std::pair<TFxP, TPointD>> &oldFxPos,
                     TXsheetHandleCore *xshHandle)
       : m_fxs(fxs)
       , m_xshHandle(xshHandle)
@@ -3204,7 +3216,7 @@ public:
 private:
   void initialize();
 
-  static void applyPos(const QPair<TFxP, TPointD> &pair) {
+  static void applyPos(const std::pair<TFxP, TPointD> &pair) {
     pair.first->getAttributes()->setDagNodePos(pair.second);
   }
 
@@ -3250,7 +3262,7 @@ void UndoDisconnectFxs::initialize() {
       m_undoTerminalLinks.push_back(TFxCommand::Link(lt->m_inputFx.getPointer(),
                                                      fxDag->getXsheetFx(), -1));
 
-  std::vector<QPair<TFxP, TPointD>> v;
+  std::vector<std::pair<TFxP, TPointD>> v;
   for (auto const &e : m_undoDagPos) {
     v.emplace_back(e.first, e.first->getAttributes()->getDagNodePos());
   }
@@ -3315,7 +3327,7 @@ void UndoDisconnectFxs::undo() const {
 
 void TFxCommand::disconnectFxs(const std::list<TFxP> &fxs,
                                TXsheetHandleCore *xshHandle,
-                               const QList<QPair<TFxP, TPointD>> &fxPos) {
+                               const std::vector<std::pair<TFxP, TPointD>> &fxPos) {
   std::unique_ptr<FxCommandUndo> undo(
       new UndoDisconnectFxs(fxs, fxPos, xshHandle));
   if (undo->isConsistent()) {
@@ -3337,7 +3349,7 @@ private:
 
 public:
   UndoConnectFxs(const TFxCommand::Link &link, const std::list<TFxP> &fxs,
-                 const QList<QPair<TFxP, TPointD>> &fxPos,
+                 const std::vector<std::pair<TFxP, TPointD>> &fxPos,
                  TXsheetHandleCore *xshHandle)
       : UndoDisconnectFxs(fxs, fxPos, xshHandle), m_link(link) {
     initialize();
@@ -3355,7 +3367,7 @@ public:
 private:
   void initialize();
 
-  static void applyPos(const QPair<TFxP, TPointD> &pair) {
+  static void applyPos(const std::pair<TFxP, TPointD> &pair) {
     pair.first->getAttributes()->setDagNodePos(pair.second);
   }
 };
@@ -3364,8 +3376,8 @@ private:
 
 struct UndoConnectFxs::GroupData {
   TFx *m_fx;
-  QStack<int> m_groupIds;
-  QStack<std::wstring> m_groupNames;
+  std::vector<int> m_groupIds;
+  std::vector<std::wstring> m_groupNames;
   int m_editingGroup;
 
 public:
@@ -3377,8 +3389,8 @@ public:
 
 UndoConnectFxs::GroupData::GroupData(TFx *fx)
     : m_fx(fx)
-    , m_groupIds(fx->getAttributes()->getGroupIdStack())
-    , m_groupNames(fx->getAttributes()->getGroupNameStack())
+    , m_groupIds(fx->getAttributes()->groupIds())
+    , m_groupNames(fx->getAttributes()->groupNames())
     , m_editingGroup(fx->getAttributes()->getEditingGroupId()) {}
 
 //------------------------------------------------------
@@ -3460,7 +3472,7 @@ std::wstring UndoConnectFxs::getHistoryString() {
 
 void TFxCommand::connectFxs(const Link &link, const std::list<TFxP> &fxs,
                             TXsheetHandleCore *xshHandle,
-                            const QList<QPair<TFxP, TPointD>> &fxPos) {
+                            const std::vector<std::pair<TFxP, TPointD>> &fxPos) {
   std::unique_ptr<FxCommandUndo> undo(
       new UndoConnectFxs(link, fxs, fxPos, xshHandle));
   if (undo->isConsistent()) {
@@ -3803,10 +3815,10 @@ void UndoUngroupFxs::initialize() {
 
     void scanFxForGroup(TFx *fx) {
       if (fx) {
-        const QStack<int> &groupStack = fx->getAttributes()->getGroupIdStack();
+        const std::vector<int> &groupStack = fx->getAttributes()->groupIds();
 
         int groupIdx =
-            groupStack.indexOf(m_this->m_groupId);  // Returns -1 if not found
+            indexOf(groupStack, m_this->m_groupId);  // -1 if not found
         if (groupIdx >= 0)
           m_this->m_groupData.push_back(GroupData(fx, groupIdx));
       }
@@ -3917,11 +3929,11 @@ void UndoRenameGroup::initialize(bool fromEditor) {
     std::vector<UndoGroupFxs::GroupData>::const_iterator gt,
         gEnd = m_groupData.end();
     for (gt = m_groupData.begin(); gt != gEnd; ++gt) {
-      const QStack<std::wstring> &groupNamesStack =
-          gt->m_fx->getAttributes()->getGroupNameStack();
+      const std::vector<std::wstring> &groupNamesStack =
+          gt->m_fx->getAttributes()->groupNames();
 
       gt->m_groupIndex =
-          groupNamesStack.indexOf(m_oldGroupName);  // Returns -1 if not found
+          indexOf(groupNamesStack, m_oldGroupName);  // -1 if not found
       assert(gt->m_groupIndex >= 0);
     }
   }

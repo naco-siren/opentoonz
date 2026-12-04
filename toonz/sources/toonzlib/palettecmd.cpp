@@ -44,6 +44,7 @@
 #include <boost/range/adaptor/filtered.hpp>
 
 #include <QHash>
+#include <QObject>
 
 //===================================================================
 

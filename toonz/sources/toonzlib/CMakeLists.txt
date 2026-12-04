@@ -5,18 +5,74 @@
 # them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
 # Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
 if(NOT WITH_QT)
-    # Since step 16e the handles' core classes too, but those whose sources
-    # include toonzlib's models that are still Qt until step 17 (the frame,
-    # level, stage object and onion skin handles: TXshSimpleLevel,
-    # TXshSoundColumn, TStageObject, OnionSkinMask) or a history text
-    # still translated with tr() (the palette handle's, Q16-B).
+    # What compiles without Qt so far (steps 15e, 16e, 17b): the sources
+    # whose headers and bodies are off Qt; the rest of toonzlib joins step by
+    # step (the models of step 17c on, the viewer's OpenGL with 17.1, the
+    # writing of 18, the scripts of 19).
     set(TOONZLIB_NOQT_COMPILE_CHECK
-        preferences.cpp
+        autoadjust.cpp
+        autoclose.cpp
+        autopos.cpp
+        captureparameters.cpp
+        cleanupparameters.cpp
+        columnfan.cpp
+        filepathproperties.cpp
+        fill.cpp
+        fillutil.cpp
+        ikengine.cpp
+        ikjacobian.cpp
+        iknode.cpp
+        ikskeleton.cpp
+        imagelocation.cpp
+        levelproperties.cpp
+        logger.cpp
+        namebuilder.cpp
+        navigationtags.cpp
+        observer.cpp
         palettecontrollercore.cpp
+        preferences.cpp
+        rasterbrush.cpp
+        rasterstrokegenerator.cpp
+        skeletonlut.cpp
+        targetcolors.cpp
+        tbinarizer.cpp
+        tcamera.cpp
+        tcleanupper.cpp
+        tcolumnfxset.cpp
         tcolumnhandlecore.cpp
+        texturemanager.cpp
         tfxhandlecore.cpp
+        tonionskinmaskhandlecore.cpp
+        tpinnedrangeset.cpp
+        trastercentroid.cpp
         tscenehandlecore.cpp
+        tstageobjectspline.cpp
+        ttilesaver.cpp
+        ttileset.cpp
+        tvectorimageutils.cpp
         txsheethandlecore.cpp
+        txshnoteset.cpp
+        vectorizerparameters.cpp
+        sandor_fxs/blend.cpp
+        sandor_fxs/BlurMatrix.cpp
+        sandor_fxs/CallCircle.cpp
+        sandor_fxs/calligraph.cpp
+        sandor_fxs/CallParam.cpp
+        sandor_fxs/CIL.cpp
+        sandor_fxs/EraseContour.cpp
+        sandor_fxs/InputParam.cpp
+        sandor_fxs/Params.cpp
+        sandor_fxs/Pattern.cpp
+        sandor_fxs/patternmap.cpp
+        sandor_fxs/PatternMapParam.cpp
+        sandor_fxs/PatternPosition.cpp
+        sandor_fxs/SDirection.cpp
+        sandor_fxs/SError.cpp
+        sandor_fxs/STColSelPic.cpp
+        sandor_fxs/STPic.cpp
+        sandor_fxs/toonz4_6staff.cpp
+        sandor_fxs/YOMBInputParam.cpp
+        sandor_fxs/YOMBParam.cpp
     )
     add_library(toonzlib_noqt_compile_check OBJECT
         ${TOONZLIB_NOQT_COMPILE_CHECK})
@@ -238,6 +294,8 @@ set(SOURCES
     outputproperties.cpp
     preferences.cpp
     preferences_qt.cpp
+    stage2_qt.cpp
+    tstageobject_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp

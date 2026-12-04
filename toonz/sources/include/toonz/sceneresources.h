@@ -17,8 +17,8 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-#include <QString>
-#include <QSet>
+#include <string>
+#include <vector>
 
 //=============================================================================
 // forward declarations
@@ -115,7 +115,7 @@ If scene is untitled update save path.
   void updatePath(TFilePath &fp);
 
   virtual bool isDirty()                = 0;
-  virtual QStringList getResourceName() = 0;
+  virtual std::vector<std::wstring> getResourceName() = 0;
 };
 
 //=============================================================================
@@ -159,7 +159,7 @@ Set simple level path to old path.
   }
 
   bool isDirty() override;
-  QStringList getResourceName() override;
+  std::vector<std::wstring> getResourceName() override;
 };
 
 //=============================================================================
@@ -205,7 +205,7 @@ Set simple level path to old path.
   }
 
   bool isDirty() override;
-  QStringList getResourceName() override;
+  std::vector<std::wstring> getResourceName() override;
 };
 
 //=============================================================================
@@ -249,7 +249,7 @@ Set sound track path to old path.
   }
 
   bool isDirty() override { return false; }
-  QStringList getResourceName() override;
+  std::vector<std::wstring> getResourceName() override;
 };
 
 //=============================================================================
@@ -318,7 +318,7 @@ If doesn't make \b commit() destroyer calls \b rollbackPaths().
   void accept(ResourceProcessor *processor, bool autoCommit = true);
 
   // return the name list of dirty resources
-  void getDirtyResources(QStringList &dirtyResources);
+  void getDirtyResources(std::vector<std::wstring> &dirtyResources);
 
 private:
   // not implemented

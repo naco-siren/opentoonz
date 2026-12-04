@@ -3,8 +3,8 @@
 #ifndef TXSHNOTESET_INCLUDED
 #define TXSHNOTESET_INCLUDED
 
-#include <QList>
-#include <QString>
+#include <string>
+#include <vector>
 #include "tgeometry.h"
 
 #undef DVAPI
@@ -31,7 +31,7 @@ public:
     //! Default colors are defined in TSceneProperties
     int m_colorIndex;
     //! Is html test, contains font information.
-    QString m_text;
+    std::wstring m_text;
     int m_row;
     int m_col;
     //! Top left point of note rect in cell.
@@ -41,7 +41,7 @@ public:
         : m_colorIndex(0), m_text(), m_row(0), m_col(0), m_pos(TPointD(5, 5)) {}
     ~Note() {}
   };
-  QList<Note> m_notes;
+  std::vector<Note> m_notes;
 
   TXshNoteSet();
   ~TXshNoteSet() {}
@@ -55,8 +55,8 @@ public:
   void setNoteColorIndex(int noteIndex, int colorIndex);
 
   //! Return html text, text with font information.
-  QString getNoteHtmlText(int noteIndex) const;
-  void setNoteHtmlText(int noteIndex, QString text);
+  std::wstring getNoteHtmlText(int noteIndex) const;
+  void setNoteHtmlText(int noteIndex, const std::wstring &text);
 
   int getNoteRow(int noteIndex) const;
   void setNoteRow(int noteIndex, int row);

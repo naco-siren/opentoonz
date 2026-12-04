@@ -135,7 +135,7 @@ ExpressionReferenceMonitor* ExpressionReferenceManager::currentMonitor() {
   return TApp::instance()->getCurrentXsheet()->getXsheet()->getExpRefMonitor();
 }
 
-QMap<TDoubleParam*, ExpressionReferenceMonitorInfo>&
+std::map<TDoubleParam*, ExpressionReferenceMonitorInfo>&
 ExpressionReferenceManager::info(TXsheet* xsh) {
   if (xsh)
     return xsh->getExpRefMonitor()->info();
@@ -146,9 +146,9 @@ ExpressionReferenceManager::info(TXsheet* xsh) {
 
 ExpressionReferenceMonitorInfo& ExpressionReferenceManager::touchInfo(
     TDoubleParam* param, TXsheet* xsh) {
-  if (!info(xsh).contains(param)) {
+  if (!info(xsh).count(param)) {
     ExpressionReferenceMonitorInfo newInfo;
-    info(xsh).insert(param, newInfo);
+    info(xsh).emplace(param, newInfo);
     param->addObserver(this);
   }
   return info(xsh)[param];
@@ -197,8 +197,8 @@ void ExpressionReferenceManager::onPreferenceChanged(const QString& prefName) {
     // clear all monitor info
     QSet<TXsheet*> allXsheets = getAllXsheets();
     for (auto xsh : allXsheets) {
-      for (auto curve : xsh->getExpRefMonitor()->info().keys())
-        curve->removeObserver(this);
+      for (const auto& entry : xsh->getExpRefMonitor()->info())
+        entry.first->removeObserver(this);
       xsh->getExpRefMonitor()->clearAll();
       xsh->setObserver(nullptr);
     }
@@ -238,10 +238,12 @@ bool ExpressionReferenceManager::refreshParamsRef(TDoubleParam* curve,
   // replace the indices
   bool hasRef = !colRef.isEmpty() || !paramsRef.isEmpty();
   if (hasRef) {
-    touchInfo(curve, xsh).colRefMap()   = colRef;
-    touchInfo(curve, xsh).paramRefMap() = paramsRef;
+    touchInfo(curve, xsh).colRefMap() =
+        std::set<int>(colRef.begin(), colRef.end());
+    touchInfo(curve, xsh).paramRefMap() =
+        std::set<TDoubleParam*>(paramsRef.begin(), paramsRef.end());
   } else {
-    info(xsh).remove(curve);
+    info(xsh).erase(curve);
   }
 
   return hasRef;
@@ -254,7 +256,8 @@ void ExpressionReferenceManager::checkRef(TreeModel::Item* item, TXsheet* xsh) {
           dynamic_cast<FunctionTreeModel::Channel*>(item)) {
     TDoubleParam* curve = channel->getParam();
     bool hasRef         = refreshParamsRef(curve, xsh);
-    if (hasRef) touchInfo(curve, xsh).name() = channel->getLongName();
+    if (hasRef)
+      touchInfo(curve, xsh).name() = channel->getLongName().toStdWString();
   } else
     for (int i = 0; i < item->getChildCount(); i++)
       checkRef(item->getChild(i), xsh);
@@ -347,15 +350,15 @@ void ExpressionReferenceManager::onXsheetChanged() {
 
   // remove deleted parameter from reference map
   for (auto itr = info(xsh).begin(); itr != info(xsh).end();) {
-    if (!paramSet.contains(itr.key()))
+    if (!paramSet.contains(itr->first))
       itr = info(xsh).erase(itr);
     else {
       // check if the referenced parameters are deleted
-      if (!itr.value().ignored()) {
-        for (auto refParam : itr.value().paramRefMap()) {
+      if (!itr->second.ignored()) {
+        for (auto refParam : itr->second.paramRefMap()) {
           if (!paramSet.contains(refParam)) {
             // ignore the parameter if the reference does not exist anymore
-            itr.value().ignored() = true;
+            itr->second.ignored() = true;
             break;
           }
         }
@@ -385,8 +388,8 @@ void ExpressionReferenceManager::onChange(const TXsheetColumnChange& change) {
   case TXsheetColumnChange::Remove: {
     // update ignore info
     for (auto it = info().begin(); it != info().end(); it++) {
-      if (it.value().colRefMap().contains(change.m_index1))
-        it.value().ignored() = true;
+      if (it->second.colRefMap().count(change.m_index1))
+        it->second.ignored() = true;
     }
     for (int c = change.m_index1; c < xsh->getColumnCount(); c++) {
       setIds(c + 1, c);
@@ -457,12 +460,12 @@ void ExpressionReferenceManager::onChange(const TParamChange& change) {
       }
     }
     if (channel) {
-      touchInfo(curve).name() = channel->getLongName();
+      touchInfo(curve).name() = channel->getLongName().toStdWString();
     }
 
     if (touchInfo(curve).ignored()) {
       DVGui::info(tr("Expression monitoring restarted: \"%1\"")
-                      .arg(touchInfo(curve).name()));
+                      .arg(QString::fromStdWString(touchInfo(curve).name())));
       touchInfo(curve).ignored() = false;
     }
   }
@@ -540,7 +543,7 @@ void ExpressionReferenceManager::replaceExpressionTexts(
 
     if (newExpr != expr) {
       DVGui::info(tr("Expression modified: \"%1\" key at frame %2, %3 -> %4")
-                      .arg(touchInfo(curve, xsh).name())
+                      .arg(QString::fromStdWString(touchInfo(curve, xsh).name()))
                       .arg(keyframe.m_frame + 1)
                       .arg(expr)
                       .arg(newExpr));
@@ -585,17 +588,17 @@ bool ExpressionReferenceManager::doCheckReferenceDeletion(
 
   for (auto itr = info().begin(); itr != info().end(); itr++) {
     // find params containing columnId to be deleted
-    for (auto refColId : itr.value().colRefMap()) {
+    for (auto refColId : itr->second.colRefMap()) {
       if (columnIdsToBeDeleted.contains(refColId))
-        cautionParams.insert(itr.key());
+        cautionParams.insert(itr->first);
       else if (checkInvert)
-        invCautionParams.insert(itr.key());
+        invCautionParams.insert(itr->first);
     }
     // find params containing fx/stage params to be deleted as well
-    for (auto refParam : itr.value().paramRefMap()) {
-      if (paramsToBeDeleted.contains(refParam)) cautionParams.insert(itr.key());
+    for (auto refParam : itr->second.paramRefMap()) {
+      if (paramsToBeDeleted.contains(refParam)) cautionParams.insert(itr->first);
       if (checkInvert && invParamsToBeDeleted.contains(refParam))
-        invCautionParams.insert(itr.key());
+        invCautionParams.insert(itr->first);
     }
   }
 
@@ -618,10 +621,11 @@ bool ExpressionReferenceManager::doCheckReferenceDeletion(
   QString warningTxt =
       tr("Following parameters will lose reference in expressions:");
   for (auto param : cautionParams) {
-    warningTxt += "\n  " + touchInfo(param).name();
+    warningTxt += "\n  " + QString::fromStdWString(touchInfo(param).name());
   }
   for (auto param : invCautionParams) {
-    warningTxt += "\n  " + touchInfo(param).name() + "  " +
+    warningTxt += "\n  " + QString::fromStdWString(touchInfo(param).name()) +
+                  "  " +
                   tr("(To be in the sub xsheet)");
   }
   warningTxt += "\n" + tr("Do you want to continue the operation anyway ?");
@@ -714,8 +718,8 @@ bool ExpressionReferenceManager::checkExplode(TXsheet* childXsh, int index,
   if (removeColumn) {
     // find params referring to the sub xsheet column to be exploded and removed
     for (auto itr = info().begin(); itr != info().end(); itr++) {
-      if (itr.value().colRefMap().contains(index))
-        mainCautionParams.insert(itr.key());
+      if (itr->second.colRefMap().count(index))
+        mainCautionParams.insert(itr->first);
     }
   }
 
@@ -733,9 +737,9 @@ bool ExpressionReferenceManager::checkExplode(TXsheet* childXsh, int index,
       gatherParams(socg, stageParamsToBeDeleted);
   }
   for (auto itr = info(childXsh).begin(); itr != info(childXsh).end(); itr++) {
-    for (auto refParam : itr.value().paramRefMap()) {
+    for (auto refParam : itr->second.paramRefMap()) {
       if (stageParamsToBeDeleted.contains(refParam)) {
-        subCautionParams.insert(itr.key());
+        subCautionParams.insert(itr->first);
         break;
       }
     }
@@ -759,10 +763,13 @@ bool ExpressionReferenceManager::checkExplode(TXsheet* childXsh, int index,
       tr("Following parameters will lose reference in expressions:");
   for (auto param : mainCautionParams) {
     warningTxt +=
-        "\n  " + touchInfo(param).name() + "  " + tr("(In the current xsheet)");
+        "\n  " + QString::fromStdWString(touchInfo(param).name()) + "  " +
+        tr("(In the current xsheet)");
   }
   for (auto param : subCautionParams) {
-    warningTxt += "\n  " + touchInfo(param, childXsh).name() + "  " +
+    warningTxt += "\n  " +
+                  QString::fromStdWString(touchInfo(param, childXsh).name()) +
+                  "  " +
                   tr("(To be brought from the subxsheet)");
   }
   warningTxt += tr("\nDo you want to explode anyway ?");
@@ -896,14 +903,14 @@ void ExpressionReferenceManager::transferReference(
   // std::map<std::string, std::string> exprReplaceTable;
   QSet<TDoubleParam*> insertedCurves;
   for (auto itr = info(fromXsh).begin(); itr != info(fromXsh).end(); itr++) {
-    TDoubleParam* fromParam = itr.key();
+    TDoubleParam* fromParam = itr->first;
     bool ignored            = touchInfo(fromParam, fromXsh).ignored();
     if (sameXSheet) {
       // transfer as-is if the parameter is ignored
       if (!ignored) {
         // converting the column indices.
-        QSet<int> convertedColIdSet;
-        for (auto fromId : itr.value().colRefMap()) {
+        std::set<int> convertedColIdSet;
+        for (auto fromId : itr->second.colRefMap()) {
           if (colIdReplaceTable.contains(fromId))
             convertedColIdSet.insert(colIdReplaceTable.value(fromId));
           // if there is a index not in the replacement table, transfer it
@@ -912,7 +919,7 @@ void ExpressionReferenceManager::transferReference(
             convertedColIdSet.insert(fromId);
         }
         // replacing the info
-        itr.value().colRefMap() = convertedColIdSet;
+        itr->second.colRefMap() = convertedColIdSet;
       }
       insertedCurves.insert(fromParam);
     }
@@ -920,8 +927,8 @@ void ExpressionReferenceManager::transferReference(
     else if (curveReplaceTable.contains(fromParam)) {
       // transfer as-is if the parameter is ignored
       // converting the column indices.
-      QSet<int> convertedColIdSet;
-      for (auto fromId : itr.value().colRefMap()) {
+      std::set<int> convertedColIdSet;
+      for (auto fromId : itr->second.colRefMap()) {
         if (ignored) break;
         if (colIdReplaceTable.contains(fromId))
           convertedColIdSet.insert(colIdReplaceTable.value(fromId));
@@ -932,8 +939,8 @@ void ExpressionReferenceManager::transferReference(
       }
 
       // converting the parameter pointers
-      QSet<TDoubleParam*> convertedParamSet;
-      for (auto fromRefParam : itr.value().paramRefMap()) {
+      std::set<TDoubleParam*> convertedParamSet;
+      for (auto fromRefParam : itr->second.paramRefMap()) {
         if (curveReplaceTable.contains(fromRefParam))
           convertedParamSet.insert(curveReplaceTable.value(fromRefParam));
         // if there is a index not in the replacement table, the parameter will
@@ -948,7 +955,7 @@ void ExpressionReferenceManager::transferReference(
         touchInfo(toParam, toXsh).ignored() = true;
         // if the parameter is ignored, transfer the column reference list
         // as-is.
-        touchInfo(toParam, toXsh).colRefMap() = itr.value().colRefMap();
+        touchInfo(toParam, toXsh).colRefMap() = itr->second.colRefMap();
       } else
         touchInfo(toParam, toXsh).colRefMap() = convertedColIdSet;
 
@@ -973,7 +980,7 @@ void ExpressionReferenceManager::transferReference(
         }
       }
       if (channel) {
-        touchInfo(toParam, toXsh).name() = channel->getLongName();
+        touchInfo(toParam, toXsh).name() = channel->getLongName().toStdWString();
       }
     }
   }
@@ -1008,8 +1015,8 @@ bool ExpressionReferenceManager::askIfParamIsIgnoredOnSave(bool saveSubXsheet) {
   for (auto xsh : xsheetSet) {
     bool isParent = (xsh == parentXsh);
     for (auto itr = info(xsh).begin(); itr != info(xsh).end(); itr++) {
-      if (!itr.value().ignored()) continue;
-      QString paramName = itr.value().name();
+      if (!itr->second.ignored()) continue;
+      QString paramName = QString::fromStdWString(itr->second.name());
       if (!isParent) paramName += "  " + tr("(In a sub xsheet)");
       ignoredParamNames.append(paramName);
     }

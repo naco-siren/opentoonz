@@ -310,7 +310,7 @@ void refreshCellMarkComboItems(QComboBox* combo) {
   if (combo->count()) current = combo->currentData().toInt();
 
   combo->clear();
-  QList<TSceneProperties::CellMark> marks = TApp::instance()
+  std::vector<TSceneProperties::CellMark> marks = TApp::instance()
                                                 ->getCurrentScene()
                                                 ->getScene()
                                                 ->getProperties()
@@ -318,7 +318,7 @@ void refreshCellMarkComboItems(QComboBox* combo) {
   combo->addItem(QObject::tr("None", "XSheetPDF CellMark"), -1);
   int curId = 0;
   for (auto mark : marks) {
-    QString label = QString("%1: %2").arg(curId).arg(mark.name);
+    QString label = QString("%1: %2").arg(curId).arg(QString::fromStdWString(mark.name));
     combo->addItem(getColorChipIcon(mark.color), label, curId);
     curId++;
   }

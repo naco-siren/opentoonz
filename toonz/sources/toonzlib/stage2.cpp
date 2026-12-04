@@ -17,7 +17,6 @@
 #include "tstencilcontrol.h"
 #include "tvectorimage.h"
 #include "trasterimage.h"
-#include <QAction>
 
 //=============================================================================
 namespace Stage {
@@ -45,7 +44,7 @@ ToonzCheck *ToonzCheck::instance() {
 */
 //=============================================================================
 
-CameraTestCheck::CameraTestCheck() : m_toggle(0) {}
+CameraTestCheck::CameraTestCheck() {}
 
 //-----------------------------------------------------------------------------
 /*! Return current \b CameraTestCheck instance.
@@ -58,7 +57,7 @@ CameraTestCheck *CameraTestCheck::instance() {
 //-----------------------------------------------------------------------------
 
 bool CameraTestCheck::isEnabled() const {
-  return m_toggle ? m_toggle->isChecked() : false;
+  return m_toggle ? m_toggle.isChecked() : false;
 }
 
 //-----------------------------------------------------------------------------
@@ -66,14 +65,16 @@ bool CameraTestCheck::isEnabled() const {
 void CameraTestCheck::setIsEnabled(bool on) {
   if (!m_toggle) return;
 
-  if (m_toggle->isChecked() != on)
-    m_toggle->trigger();  // Please, note that this is different than using
+  if (m_toggle.isChecked() != on)
+    m_toggle.trigger();  // Please, note that this is different than using
                           // setEnabled(bool)
 }
 
 //-----------------------------------------------------------------------------
 
-void CameraTestCheck::setToggle(QAction *toggle) { m_toggle = toggle; }
+void CameraTestCheck::setToggle(const StageCheckToggle &toggle) {
+  m_toggle = toggle;
+}
 
 //-----------------------------------------------------------------------------
 /*! Boot \b CameraTestCheck color to color saved in file \b tcheckColors.xml.
@@ -86,7 +87,7 @@ void CameraTestCheck::setToggle(QAction *toggle) { m_toggle = toggle; }
 */
 //=============================================================================
 
-CleanupPreviewCheck::CleanupPreviewCheck() : m_toggle(0) {}
+CleanupPreviewCheck::CleanupPreviewCheck() {}
 
 //-----------------------------------------------------------------------------
 /*! Return current \b TransparencyCheck instance.
@@ -99,7 +100,7 @@ CleanupPreviewCheck *CleanupPreviewCheck::instance() {
 //-----------------------------------------------------------------------------
 
 bool CleanupPreviewCheck::isEnabled() const {
-  return m_toggle ? m_toggle->isChecked() : false;
+  return m_toggle ? m_toggle.isChecked() : false;
 }
 
 //-----------------------------------------------------------------------------
@@ -107,14 +108,16 @@ bool CleanupPreviewCheck::isEnabled() const {
 void CleanupPreviewCheck::setIsEnabled(bool on) {
   if (!m_toggle) return;
 
-  if (m_toggle->isChecked() != on)
-    m_toggle->trigger();  // Please, note that this is different than using
+  if (m_toggle.isChecked() != on)
+    m_toggle.trigger();  // Please, note that this is different than using
                           // setEnabled(bool)
 }
 
 //-----------------------------------------------------------------------------
 
-void CleanupPreviewCheck::setToggle(QAction *toggle) { m_toggle = toggle; }
+void CleanupPreviewCheck::setToggle(const StageCheckToggle &toggle) {
+  m_toggle = toggle;
+}
 
 //=============================================================================
 /*! \class SetScanCropBoxCheck
@@ -123,7 +126,7 @@ void CleanupPreviewCheck::setToggle(QAction *toggle) { m_toggle = toggle; }
 */
 //=============================================================================
 
-SetScanCropboxCheck::SetScanCropboxCheck() : m_enabled(false), m_toggle(0) {}
+SetScanCropboxCheck::SetScanCropboxCheck() : m_enabled(false) {}
 
 //-----------------------------------------------------------------------------
 
@@ -136,18 +139,20 @@ SetScanCropboxCheck *SetScanCropboxCheck::instance() {
 
 //-----------------------------------------------------------------------------
 
-void SetScanCropboxCheck::setToggle(QAction *toggle) { m_toggle = toggle; }
+void SetScanCropboxCheck::setToggle(const StageCheckToggle &toggle) {
+  m_toggle = toggle;
+}
 
 //-----------------------------------------------------------------------------
 
 void SetScanCropboxCheck::setIsEnabled(bool on) {
   if (!m_toggle) return;
   m_enabled = on;
-  m_toggle->setChecked(on);
+  m_toggle.setChecked(on);
 }
 
 //-----------------------------------------------------------------------------
 
 void SetScanCropboxCheck::uncheck() {
-  if (isEnabled()) m_toggle->trigger();
+  if (isEnabled() && m_toggle) m_toggle.trigger();
 }

@@ -264,10 +264,12 @@ void SchematicScenePanel::onDeleteStageObjects(
   const QList<TStageObjectId> objList = selection->getObjects();
   std::vector<TStageObjectId> objects(objList.begin(), objList.end());
 
+  std::list<std::pair<TStageObjectId, TStageObjectId>> links;
+  for (const auto &link : selection->getLinks())
+    links.emplace_back(link.first, link.second);
+
   TStageObjectCmd::deleteSelection(
-      objects,
-      std::list<QPair<TStageObjectId, TStageObjectId>>(
-          selection->getLinks().begin(), selection->getLinks().end()),
+      objects, links,
       std::list<int>(selection->getSplines().begin(),
                      selection->getSplines().end()),
       app->getCurrentXsheet(), app->getCurrentObject(), app->getCurrentFx());

@@ -2097,7 +2097,7 @@ void ColumnTransparencyPopup::setColumn(TXshColumn *column) {
 
   m_filterColorCombo->clear();
   // initialize color filter combo box
-  QList<TSceneProperties::ColorFilter> filters = TApp::instance()
+  std::vector<TSceneProperties::ColorFilter> filters = TApp::instance()
                                                      ->getCurrentScene()
                                                      ->getScene()
                                                      ->getProperties()
@@ -2106,10 +2106,10 @@ void ColumnTransparencyPopup::setColumn(TXshColumn *column) {
   for (int f = 0; f < filters.size(); f++) {
     TSceneProperties::ColorFilter filter = filters.at(f);
     if (f == 0)
-      m_filterColorCombo->addItem(filter.name, f);
-    else if (!filter.name.isEmpty())
-      m_filterColorCombo->addItem(getColorChipIcon(filter.color), filter.name,
-                                  f);
+      m_filterColorCombo->addItem(QString::fromStdWString(filter.name), f);
+    else if (!filter.name.empty())
+      m_filterColorCombo->addItem(getColorChipIcon(filter.color),
+                                  QString::fromStdWString(filter.name), f);
   }
 
   m_filterColorCombo->setCurrentIndex(

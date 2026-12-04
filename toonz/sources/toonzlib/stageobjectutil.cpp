@@ -12,6 +12,8 @@
 #include "toonz/tstageobjecttree.h"
 
 #include "toonz/stageobjectutil.h"
+#include <QObject>
+#include <QString>
 
 //=============================================================================
 // TStageObjectValues

@@ -1274,7 +1274,7 @@ void TXsheet::saveData(TOStream &os) {
   os.closeChild();
 
   // save cell marks in the camera column
-  if (!m_cameraColumn->getCellColumn()->getCellMarks().isEmpty()) {
+  if (!m_cameraColumn->getCellColumn()->getCellMarks().empty()) {
     os.openChild("cameraColumn");
     m_cameraColumn->getCellColumn()->saveCellMarks(os);
     os.closeChild();

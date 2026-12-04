@@ -7,12 +7,21 @@
 #include "tpixelutils.h"
 #include "tpalette.h"
 
-#include <QSet>
-#include <QElapsedTimer>
-#include <QDebug>
-#include <QMultiMap>
+#include <algorithm>
+#include <cassert>
+#include <map>
+#include <set>
 
-QString RegionInfo::getTypeString() const {
+namespace {
+// A copy of the keys, in order (QMap::keys).
+std::vector<int> keysOf(const std::map<int, int> &m) {
+  std::vector<int> keys;
+  for (const auto &kv : m) keys.push_back(kv.first);
+  return keys;
+}
+}  // namespace
+
+std::string RegionInfo::getTypeString() const {
   switch (type) {
   case RegionInfo::Background:
     return "Background";
@@ -124,32 +133,32 @@ void Naa2TlvConverter::setSourceImage(const TRaster32P &srcRas) {
   delete m_syntheticInkRas;
   m_syntheticInkRas = 0;
 
-  QMap<TPixel32, int> colorTable;
+  std::map<TPixel32, int> colorTable;
   for (int y = 0; y < ly; y++) {
     TPixel32 *srcScanLine          = srcRas->pixels(y);
     unsigned short *regionScanLine = m_regionRas->pixels(y);
     for (int x = 0; x < lx; x++) {
       TPixel32 srcPix                       = overPixOnWhite(srcScanLine[x]);
-      QMap<TPixel32, int>::ConstIterator it = colorTable.find(srcPix);
+      std::map<TPixel32, int>::const_iterator it = colorTable.find(srcPix);
       if (it == colorTable.end()) {
         // found new color (and therefore new region)
         RegionInfo r;
         // add new color
-        r.colorIndex = m_colors.count();
-        m_colors.append(srcPix);
+        r.colorIndex = m_colors.size();
+        m_colors.push_back(srcPix);
         r.pixelCount = 1;
         // add new region
-        int regionIndex = m_regions.count();
-        m_regions.append(r);
+        int regionIndex = m_regions.size();
+        m_regions.push_back(r);
         // update raster and colorTable
         regionScanLine[x] = regionIndex;
-        colorTable.insert(srcPix, regionIndex);
-        if (m_colors.count() > MaxColorCount) {
+        colorTable[srcPix] = regionIndex;
+        if (m_colors.size() > MaxColorCount) {
           return;
         }
       } else {
         // already defined color
-        int regionIndex   = it.value();
+        int regionIndex   = it->second;
         regionScanLine[x] = regionIndex;
         m_regions[regionIndex].pixelCount++;
       }
@@ -176,8 +185,8 @@ void Naa2TlvConverter::separateRegions() {
 
   WorkRaster<int> wb(lx, ly);  // work buffer
 
-  QVector<int> regionMap;  // wb pixels => region indices
-  QList<int> freeRegions;
+  std::vector<int> regionMap;  // wb pixels => region indices
+  std::vector<int> freeRegions;
 
   for (int y = 0; y < ly; y++) {
     unsigned short *waScanLine = m_regionRas->pixels(y);
@@ -190,7 +199,7 @@ void Naa2TlvConverter::separateRegions() {
 
       if (c != cUp && c != cLeft && c != cUpLeft) {
         // no connection: create a new region
-        Q_ASSERT(0 <= c && c < m_colors.count());
+        assert(0 <= c && c < m_colors.count());
         RegionInfo region;
         region.colorIndex = c;
         int regionIndex;
@@ -201,11 +210,11 @@ void Naa2TlvConverter::separateRegions() {
           m_regions[regionIndex] = region;
         } else {
           // create a new region
-          regionIndex = m_regions.count();
-          m_regions.append(region);
+          regionIndex = m_regions.size();
+          m_regions.push_back(region);
         }
-        wbScanLine[x] = regionMap.count();
-        regionMap.append(regionIndex);
+        wbScanLine[x] = regionMap.size();
+        regionMap.push_back(regionIndex);
       } else {
         // at least one connection
         if (c == cUpLeft)
@@ -213,7 +222,7 @@ void Naa2TlvConverter::separateRegions() {
         else if (c == cUp)
           wbScanLine[x] = wbScanLine[x - wrap];
         else {
-          Q_ASSERT(c == cLeft);
+          assert(c == cLeft);
           wbScanLine[x] = wbScanLine[x - 1];
         }
       }
@@ -224,17 +233,17 @@ void Naa2TlvConverter::separateRegions() {
         // merge
         int pixelToDiscard = wbScanLine[x - 1];
         int pixelToKeep    = wbScanLine[x - wrap];
-        Q_ASSERT(pixelToDiscard != pixelToKeep);
+        assert(pixelToDiscard != pixelToKeep);
         int regionToDiscard = regionMap[pixelToDiscard];
         int regionToKeep    = regionMap[pixelToKeep];
-        Q_ASSERT(regionToDiscard != regionToKeep);
-        Q_ASSERT(m_regions[regionToDiscard].type != RegionInfo::Unused);
-        Q_ASSERT(m_regions[regionToKeep].type != RegionInfo::Unused);
-        for (int i = 0; i < regionMap.count(); i++)
+        assert(regionToDiscard != regionToKeep);
+        assert(m_regions[regionToDiscard].type != RegionInfo::Unused);
+        assert(m_regions[regionToKeep].type != RegionInfo::Unused);
+        for (int i = 0; i < regionMap.size(); i++)
           if (regionMap[i] == regionToDiscard) regionMap[i] = regionToKeep;
         // wbScanLine[x] = pixelToKeep;
         m_regions[regionToDiscard].type = RegionInfo::Unused;
-        freeRegions.append(regionToDiscard);
+        freeRegions.push_back(regionToDiscard);
       }
     }
   }
@@ -244,30 +253,31 @@ void Naa2TlvConverter::separateRegions() {
     // just remove topmost Unused regions
     if (!m_regions.empty() && m_regions.back().type == RegionInfo::Unused) {
       m_regions.pop_back();
-      int k = m_regions.count();
-      freeRegions.removeAll(k);
+      int k = m_regions.size();
+      freeRegions.erase(std::remove(freeRegions.begin(), freeRegions.end(), k),
+                        freeRegions.end());
     } else if (!freeRegions.empty()) {
       // last region is used, but there is at least a free region with lower
       // index: move it there
-      int regionToDiscard = m_regions.count() - 1;
+      int regionToDiscard = m_regions.size() - 1;
       int regionToKeep    = freeRegions.back();
       freeRegions.pop_back();
-      Q_ASSERT(m_regions[regionToKeep].type == RegionInfo::Unused);
-      Q_ASSERT(m_regions[regionToDiscard].type != RegionInfo::Unused);
-      Q_ASSERT(regionToKeep < regionToDiscard);
+      assert(m_regions[regionToKeep].type == RegionInfo::Unused);
+      assert(m_regions[regionToDiscard].type != RegionInfo::Unused);
+      assert(regionToKeep < regionToDiscard);
       m_regions[regionToKeep] = m_regions[regionToDiscard];
       // pop the region to discard
       m_regions.pop_back();
       // update map
-      for (int i = 0; i < regionMap.count(); i++)
+      for (int i = 0; i < regionMap.size(); i++)
         if (regionMap[i] == regionToDiscard) regionMap[i] = regionToKeep;
     } else
       break;
   }
 
-  Q_ASSERT(freeRegions.empty());
+  assert(freeRegions.empty());
 
-  for (int i = 0; i < m_regions.count(); i++) m_regions[i].pixelCount = 0;
+  for (int i = 0; i < m_regions.size(); i++) m_regions[i].pixelCount = 0;
 
   // wb => m_regionRas
   for (int y = 0; y < ly; y++) {
@@ -296,7 +306,7 @@ void Naa2TlvConverter::computeLinks() {
   const int wrap = lx;
   unsigned short *waScanLine;
   int x;
-  for (int i = 0; i < m_regions.count(); i++) m_regions[i].perimeter = 0;
+  for (int i = 0; i < m_regions.size(); i++) m_regions[i].perimeter = 0;
   for (int y = 0; y < ly; y++) {
     waScanLine = m_regionRas->pixels(y);
     for (x = 0; x < lx; x++) {
@@ -340,7 +350,7 @@ void Naa2TlvConverter::findBackgroundRegions() {
   // find the whitest color
   int bgColorIndex = -1;
   int maxV         = 0;
-  for (int i = 0; i < m_colors.count(); i++) {
+  for (int i = 0; i < m_colors.size(); i++) {
     TPixel color = m_colors.at(i);
     if (m_allowOnlyWhiteBG && color != TPixel::White) continue;
 
@@ -357,7 +367,7 @@ void Naa2TlvConverter::findBackgroundRegions() {
     return;
   }
 
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.colorIndex == bgColorIndex) region.type = RegionInfo::Background;
   }
@@ -384,7 +394,7 @@ void Naa2TlvConverter::findRegionBorders() {
 
     for (int x = 0; x < lx; x++) {
       int k = workScanLine[x];
-      Q_ASSERT(0 <= k && k < m_regions.count());
+      assert(0 <= k && k < m_regions.count());
       int isBoundary = 0;
       for (int j = 0; j < 8; j++) {
         int x1 = x + dd[j][0], y1 = y + dd[j][1];
@@ -409,8 +419,6 @@ void Naa2TlvConverter::findRegionBorders() {
 
 void Naa2TlvConverter::erodeRegions() {
 #ifdef _DEBUG
-  QElapsedTimer clock;
-  clock.start();
 #endif
   if (!m_regionRas || !m_borderRas) return;
   int lx = m_regionRas->getLx();
@@ -437,7 +445,7 @@ void Naa2TlvConverter::erodeRegions() {
     }
   }
 
-  for (int i = 0; i < m_regions.count(); i++) m_regions[i].boundaries.clear();
+  for (int i = 0; i < m_regions.size(); i++) m_regions[i].boundaries.clear();
   for (int y = 0; y < ly; y++) {
     unsigned short *workScanLine  = m_regionRas->pixels(y);
     unsigned char *borderScanLine = m_borderRas->pixels(y);
@@ -445,10 +453,10 @@ void Naa2TlvConverter::erodeRegions() {
       int c          = workScanLine[x];
       int b          = borderScanLine[x];
       RegionInfo &r  = m_regions[c];
-      QList<int> &bs = r.boundaries;
-      while (bs.count() <= b) bs.append(0);
+      std::vector<int> &bs = r.boundaries;
+      while (bs.size() <= b) bs.push_back(0);
       bs[b]++;
-      if (b == bs.count() - 1) r.pos = QPoint(x, y);
+      if (b == bs.size() - 1) r.pos = TPoint(x, y);
       if (r.x0 > r.x1) {
         r.x0 = r.x1 = x;
         r.y0 = r.y1 = y;
@@ -465,7 +473,6 @@ void Naa2TlvConverter::erodeRegions() {
     }
   }
 #ifdef _DEBUG
-  qDebug() << "Erode regions. time = " << clock.elapsed();
 #endif
 }
 
@@ -473,7 +480,7 @@ void Naa2TlvConverter::erodeRegions() {
 
 // main inks touch background regions and don't have large interior
 void Naa2TlvConverter::findMainInks() {
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
     if (region.isBackground() || region.type == RegionInfo::LargePaint ||
@@ -482,7 +489,7 @@ void Naa2TlvConverter::findMainInks() {
     double ap2 =
         100000.0 * (double)region.pixelCount / pow((double)region.perimeter, 2);
     if (ap2 > 100) continue;
-    for (int c : region.links.keys()) {
+    for (int c : keysOf(region.links)) {
       if (c >= 0 && (m_regions[c].isBackground() ||
                      m_regions[c].type == RegionInfo::LargePaint)) {
         int strength = region.links[c];
@@ -502,18 +509,18 @@ void Naa2TlvConverter::findMainInks() {
 void Naa2TlvConverter::computeMainInkThickness() {
   m_inkThickness  = 0.0;
   int largestArea = 0;
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     if (m_regions[i].type != RegionInfo::MainInk) continue;
     if (m_regions[i].pixelCount < largestArea) continue;
     largestArea = m_regions[i].pixelCount;
     if (i == 55) {
       int x = 123;
     }
-    QList<int> &bs = m_regions[i].boundaries;
-    Q_ASSERT(bs[1] > 0);
+    std::vector<int> &bs = m_regions[i].boundaries;
+    assert(bs[1] > 0);
     int perimeter = m_regions[i].perimeter;
     int area      = bs[1];
-    for (int j = 2; j < bs.count() && bs[j] * 2 > bs[1]; j++) area += bs[j];
+    for (int j = 2; j < bs.size() && bs[j] * 2 > bs[1]; j++) area += bs[j];
     if (perimeter > 0) {
       m_inkThickness = 2 * (double)area / (double)perimeter;
     }
@@ -524,20 +531,20 @@ void Naa2TlvConverter::computeMainInkThickness() {
 
 void Naa2TlvConverter::findLargePaints() {
   if (!m_regionRas || !m_borderRas || m_regions.empty()) return;
-  QSet<int> largePaintColors;
-  for (int i = 0; i < m_regions.count(); i++) {
+  std::set<int> largePaintColors;
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
-    QList<int> &bs = region.boundaries;
+    std::vector<int> &bs = region.boundaries;
     if (bs[0] > 0) {
       region.type = RegionInfo::LargePaint;
       largePaintColors.insert(region.colorIndex);
     }
   }
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
-    if (largePaintColors.contains(region.colorIndex))
+    if (largePaintColors.count(region.colorIndex))
       region.type = RegionInfo::LargePaint;
   }
 }
@@ -546,17 +553,17 @@ void Naa2TlvConverter::findLargePaints() {
 
 void Naa2TlvConverter::findThinInks() {
   if (!m_regionRas || !m_borderRas || m_regions.empty()) return;
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown)
       continue;  // Skip already classified regions
 
-    QList<int> &bs = region.boundaries;
+    std::vector<int> &bs = region.boundaries;
 
-    if (bs.count() == 2) {
+    if (bs.size() == 2) {
       // If there are exactly 2 boundaries, classify as ThinInk
       region.type = RegionInfo::ThinInk;
-    } else if (bs.count() == 3) {
+    } else if (bs.size() == 3) {
       // If there are exactly 3 boundaries, classify as ThinInk if bs[2] is
       // small compared to bs[1]
       if (bs[2] * 5 < bs[1]) {
@@ -567,7 +574,7 @@ void Naa2TlvConverter::findThinInks() {
       // conditions are met
       int k = 1;
       int s = 0;
-      while (k < bs.count() && s * 100 < region.pixelCount * 90) {
+      while (k < bs.size() && s * 100 < region.pixelCount * 90) {
         s += bs[k++];
       }
       if (region.pixelCount > 100 && k <= 3) {
@@ -579,10 +586,10 @@ void Naa2TlvConverter::findThinInks() {
 //-----------------------------------------------------------------------------
 
 void Naa2TlvConverter::findPaints() {
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
-    for (int c : m_regions[i].links.keys()) {
+    for (int c : keysOf(m_regions[i].links)) {
       if (c >= 0 && m_regions[c].isInk()) {
         m_regions[i].type = RegionInfo::Paint;
         break;
@@ -596,7 +603,7 @@ void Naa2TlvConverter::findPaints() {
 void Naa2TlvConverter::findPaints2() {
   double avThickness = 0.0;
   int m              = 0;
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type == RegionInfo::MainInk) {
       avThickness += region.thickness * region.pixelCount;
@@ -609,7 +616,7 @@ void Naa2TlvConverter::findPaints2() {
     avThickness = 1.5;  // this should never happen
   }
 
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
 
@@ -628,21 +635,21 @@ void Naa2TlvConverter::findThinPaints() {
   int lx = m_regionRas->getLx();
   int ly = m_regionRas->getLy();
 
-  QList<int> regions;
-  for (int i = 0; i < m_regions.count(); i++) {
+  std::vector<int> regions;
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (!region.isInk()) continue;
     if (region.type == RegionInfo::MainInk) continue;
 
     int inkBoundary = 0;
-    QMap<int, int>::ConstIterator it;
+    std::map<int, int>::const_iterator it;
     for (it = region.links.begin(); it != region.links.end(); ++it) {
-      int c            = it.key();
-      int linkStrength = it.value();  // number of contact points
+      int c            = it->first;
+      int linkStrength = it->second;  // number of contact points
       if (c >= 0 && m_regions[c].isInk()) inkBoundary += linkStrength;
     }
     region.inkBoundary = inkBoundary;
-    if (inkBoundary * 100 > region.perimeter * 80) regions.append(i);
+    if (inkBoundary * 100 > region.perimeter * 80) regions.push_back(i);
   }
 
   for (int c : regions) m_regions[c].type = RegionInfo::SmallPaint;
@@ -651,8 +658,8 @@ void Naa2TlvConverter::findThinPaints() {
 //-----------------------------------------------------------------------------
 
 void Naa2TlvConverter::findSuspectInks() {
-  QMultiMap<TUINT32, int> paintColorTable;
-  for (int i = 0; i < m_regions.count(); i++) {
+  std::multimap<TUINT32, int> paintColorTable;
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (0 == (region.type & RegionInfo::Paint)) continue;
     TPixel32 color = m_colors[region.colorIndex];
@@ -661,16 +668,16 @@ void Naa2TlvConverter::findSuspectInks() {
       continue;
     }
     TUINT32 rawColor = *(TUINT32 *)&color;
-    paintColorTable.insert(rawColor, i);
+    paintColorTable.emplace(rawColor, i);
   }
 
   int count = 0;
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.isInk() && region.links.size() == 2) {
-      int ra = region.links.keys().at(0), rb = region.links.keys().at(1);
+      int ra = keysOf(region.links).at(0), rb = keysOf(region.links).at(1);
       if (ra >= 0 && rb >= 0) {
-        if (!m_regions[ra].isInk()) qSwap(ra, rb);
+        if (!m_regions[ra].isInk()) std::swap(ra, rb);
         if (m_regions[ra].isInk() && !m_regions[rb].isInk()) {
           int sa = region.links[ra];
           int sb = region.links[rb];
@@ -685,13 +692,13 @@ void Naa2TlvConverter::findSuspectInks() {
 
     if (region.type != RegionInfo::ThinInk) continue;
     TUINT32 rawColor = *(TUINT32 *)&m_colors[region.colorIndex];
-    if (paintColorTable.contains(rawColor)) {
+    if (paintColorTable.count(rawColor)) {
       region.type = RegionInfo::Unknown;
       count++;
     }
   }
 
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.isInk() && 10 <= region.pixelCount && region.pixelCount < 100) {
       int lx = region.x1 - region.x0 + 1;
@@ -707,9 +714,9 @@ void Naa2TlvConverter::findSuspectInks() {
         region.type == RegionInfo::Unknown) {
       bool isInk = false;
       if (region.boundaries.at(0) == 0) {
-        if (region.boundaries.count() == 2)
+        if (region.boundaries.size() == 2)
           isInk = true;
-        else if (region.boundaries.count() == 3) {
+        else if (region.boundaries.size() == 3) {
           int b1 = region.boundaries.at(1);
           int b2 = region.boundaries.at(2);
           if (b1 * 2 < b2) isInk = true;
@@ -729,15 +736,15 @@ void Naa2TlvConverter::assignColorTypes() {
   int lx = m_regionRas->getLx();
   int ly = m_regionRas->getLy();
 
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     if (region.type != RegionInfo::Unknown) continue;
-    QList<int> &bs = region.boundaries;
+    std::vector<int> &bs = region.boundaries;
     if (bs[0] > 0) {
       region.type = RegionInfo::LargePaint;
     } else {
       int b = 0;
-      for (int j = 1; j <= 2 && j < bs.count(); j++) b += bs[j];
+      for (int j = 1; j <= 2 && j < bs.size(); j++) b += bs[j];
       if (region.pixelCount > 200 &&
           (region.pixelCount - b) * 10 < region.pixelCount) {
         region.type = RegionInfo::ThinInk;
@@ -761,20 +768,20 @@ void Naa2TlvConverter::addBorderInks()  // add synthetic inks: lines between two
 
   // calculate brightness of all colors in order to decide the region on which
   // the border to be added
-  QList<int> colorsBrightness;
-  QVector<TPixel32>::iterator c;
+  std::vector<int> colorsBrightness;
+  std::vector<TPixel32>::iterator c;
   for (c = m_colors.begin(); c != m_colors.end(); ++c)
-    colorsBrightness.append((int)(*c).r * 30 + (int)(*c).g * 59 +
+    colorsBrightness.push_back((int)(*c).r * 30 + (int)(*c).g * 59 +
                             (int)(*c).b * 11);
 
-  int borderInkColorIndex = m_colors.count();
-  m_colors.append(TPixel32(255, 0, 0));
+  int borderInkColorIndex = m_colors.size();
+  m_colors.push_back(TPixel32(255, 0, 0));
 
   RegionInfo borderInkRegion;
   borderInkRegion.type       = RegionInfo::SyntheticInk;
   borderInkRegion.colorIndex = borderInkColorIndex;
-  int borderInkRegionIndex   = m_regions.count();
-  m_regions.append(borderInkRegion);
+  int borderInkRegionIndex   = m_regions.size();
+  m_regions.push_back(borderInkRegion);
 
   for (int y = 0; y < ly; y++) {
     unsigned short *workScanLine  = m_regionRas->pixels(y);
@@ -822,8 +829,6 @@ void Naa2TlvConverter::addBorderInks()  // add synthetic inks: lines between two
 
 void Naa2TlvConverter::measureThickness() {
 #ifdef _DEBUG
-  QElapsedTimer timer;
-  timer.start();
 #endif
   if (!m_regionRas || !m_borderRas) return;
   unsigned short *regionBuffer = m_regionRas->pixels();
@@ -853,15 +858,15 @@ void Naa2TlvConverter::measureThickness() {
 
       int thickness = measureThickness(x, y);
       if (thickness < 1) continue;
-      QMap<int, int>::Iterator it = region.thicknessHistogram.find(thickness);
+      std::map<int, int>::iterator it = region.thicknessHistogram.find(thickness);
       if (it != region.thicknessHistogram.end())
-        it.value() += 1;
+        it->second += 1;
       else
-        region.thicknessHistogram.insert(thickness, 1);
+        region.thicknessHistogram[thickness] = 1;
     }
   }
 
-  for (int i = 0; i < m_regions.count(); i++) {
+  for (int i = 0; i < m_regions.size(); i++) {
     RegionInfo &region = m_regions[i];
     int type           = region.type;
     if (type == RegionInfo::Background || type == RegionInfo::LargePaint ||
@@ -869,10 +874,10 @@ void Naa2TlvConverter::measureThickness() {
       continue;
     int thicknessCount = 0;
     double thickness   = 0.0;
-    for (QMap<int, int>::Iterator it = region.thicknessHistogram.begin();
+    for (std::map<int, int>::iterator it = region.thicknessHistogram.begin();
          it != region.thicknessHistogram.end(); ++it) {
-      thicknessCount += it.value();
-      thickness += it.key() * it.value();
+      thicknessCount += it->second;
+      thickness += it->first * it->second;
     }
     if (thicknessCount > 0) {
       thickness *= 1.0 / thicknessCount;
@@ -880,7 +885,6 @@ void Naa2TlvConverter::measureThickness() {
     }
   }
 #ifdef _DEBUG
-  qDebug() << "measure thickness. time=" << timer.elapsed();
 #endif
 }
 
@@ -917,7 +921,6 @@ int Naa2TlvConverter::measureThickness(int x0, int y0) {
     a++;
   if (a == 8) {
     // k0 is an isolated point or (strange!) an intern point
-    qDebug() << "Isolated point or intern point";
     return -1;
   }
   int ka = k0 + dd[a];
@@ -963,7 +966,7 @@ int Naa2TlvConverter::measureThickness(int x0, int y0) {
     int d1 = (d + 4) % 8;
     d1     = (d1 + 1) % 8;
     while (regionBuffer[k + dd[d1]] != regionId) d1 = (d1 + 1) % 8;
-    Q_ASSERT(regionBuffer[k + dd[d1]] == regionId);
+    assert(regionBuffer[k + dd[d1]] == regionId);
     oldk         = k;
     k            = k + dd[d1];
     d            = d1;
@@ -989,7 +992,7 @@ int Naa2TlvConverter::measureThickness(int x0, int y0) {
     int d1 = (d + 4) % 8;
     d1     = (d1 + 7) % 8;
     while (regionBuffer[k + dd[d1]] != regionId) d1 = (d1 + 7) % 8;
-    Q_ASSERT(regionBuffer[k + dd[d1]] == regionId);
+    assert(regionBuffer[k + dd[d1]] == regionId);
     oldk         = k;
     k            = k + dd[d1];
     d            = d1;
@@ -1030,7 +1033,7 @@ int Naa2TlvConverter::measureThickness(int x0, int y0) {
 //-----------------------------------------------------------------------------
 
 TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
-                                       QList<int> &usedStyleIds, double dpi) {
+                                       std::vector<int> &usedStyleIds, double dpi) {
   if (!m_valid || m_colors.empty() || m_regions.empty() || !m_regionRas)
     return TToonzImageP();
   int lx            = m_regionRas->getLx();
@@ -1040,9 +1043,9 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
 
   TRasterCM32P ras(lx, ly);
 
-  QList<int> styleIds;
+  std::vector<int> styleIds;
 
-  for (int i = 0; i < m_colors.count() - 1; i++) {
+  for (int i = 0; i < m_colors.size() - 1; i++) {
     TPixel32 color  = m_colors.at(i);
     int styleId     = palette->getClosestStyle(color);
     TColorStyle *cs = styleId < 0 ? 0 : palette->getStyle(styleId);
@@ -1054,10 +1057,12 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
       palette->getPage(0)->addStyle(styleId);
       cs = palette->getStyle(styleId);
     }
-    styleIds.append(styleId);
-    if (!usedStyleIds.contains(styleId)) usedStyleIds.append(styleId);
+    styleIds.push_back(styleId);
+    if (std::find(usedStyleIds.begin(), usedStyleIds.end(), styleId) ==
+        usedStyleIds.end())
+      usedStyleIds.push_back(styleId);
   }
-  styleIds.append(0);  // synthetic ink
+  styleIds.push_back(0);  // synthetic ink
 
   // int syntheticInkStyleId = palette->getPage(0)->addStyle(TPixel32(0,0,0,0));
   // styleIds.append(syntheticInkStyleId);
@@ -1067,10 +1072,10 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
     TPixelCM32 *outScanLine      = ras->pixels(y);
     for (int x = 0; x < lx; x++) {
       int c = workScanLine[x];
-      Q_ASSERT(0 <= c && c < m_regions.count());
+      assert(0 <= c && c < m_regions.count());
 
       int color = m_regions[c].colorIndex;
-      Q_ASSERT(0 <= color && color < styleIds.count());
+      assert(0 <= color && color < styleIds.count());
 
       int styleId = styleIds.at(color);
 
@@ -1088,18 +1093,18 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
   }
 
   struct locals {
-    static bool compare(const QPair<int, int> &p1, const QPair<int, int> &p2) {
+    static bool compare(const std::pair<int, int> &p1, const std::pair<int, int> &p2) {
       return p1.second > p2.second;
     }
 
-    static void addPaint(QList<QPair<int, int>> &list, const int paintId) {
+    static void addPaint(std::vector<std::pair<int, int>> &list, const int paintId) {
       if (paintId == 0) return;
       for (int i = 0; i < list.size(); i++)
         if (list[i].first == paintId) {
           list[i].second += 1;
           return;
         }
-      list.append(QPair<int, int>(paintId, 1));
+      list.push_back(std::pair<int, int>(paintId, 1));
     }
   };  // locals
 
@@ -1118,7 +1123,7 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
 
       int prev_x = (x == 0) ? x : x - 1;
       int next_x = (x == lx - 1) ? x : x + 1;
-      QList<QPair<int, int>> neighborPaints;
+      std::vector<std::pair<int, int>> neighborPaints;
       locals::addPaint(neighborPaints, topScanLine[prev_x].getPaint());
       locals::addPaint(neighborPaints, topScanLine[x].getPaint());
       locals::addPaint(neighborPaints, topScanLine[next_x].getPaint());
@@ -1129,7 +1134,7 @@ TToonzImageP Naa2TlvConverter::makeTlv(bool transparentSyntheticInks,
       locals::addPaint(neighborPaints, bottomScanLine[next_x].getPaint());
       std::sort(neighborPaints.begin(), neighborPaints.end(), locals::compare);
 
-      if (!neighborPaints.isEmpty())
+      if (!neighborPaints.empty())
         outScanLine[x].setPaint(neighborPaints[0].first);
     }
   }
@@ -1180,7 +1185,7 @@ TVectorImageP Naa2TlvConverter::vectorize(const TToonzImageP &ti) {
 
 //-----------------------------------------------------------------------------
 
-void Naa2TlvConverter::removeUnusedStyles(const QList<int> &styleIds) {
+void Naa2TlvConverter::removeUnusedStyles(const std::vector<int> &styleIds) {
   // Remove unused styles from input palette
   if (!m_palette) return;
   for (int p = m_palette->getPageCount() - 1; p >= 0; p--) {
@@ -1189,7 +1194,9 @@ void Naa2TlvConverter::removeUnusedStyles(const QList<int> &styleIds) {
       int styleId = page->getStyleId(s);
       if (styleId == -1) continue;
       // check if the style is used or not
-      if (!styleIds.contains(styleId)) page->removeStyle(s);
+      if (std::find(styleIds.begin(), styleIds.end(), styleId) ==
+          styleIds.end())
+        page->removeStyle(s);
     }
     // erase empty page
     if (page->getStyleCount() == 0) m_palette->erasePage(p);

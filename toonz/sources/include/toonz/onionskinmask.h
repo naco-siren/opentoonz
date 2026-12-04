@@ -7,7 +7,8 @@
 #include "tcommon.h"
 #include "tgeometry.h"
 
-#include <QList>
+#include <algorithm>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -144,13 +145,17 @@ since underlying onion-skinned drawings must be visible.
   }
 
   const int getGhostFlipKey() {
-    return (m_ghostFlipKeys.isEmpty()) ? 0 : m_ghostFlipKeys.last();
+    return (m_ghostFlipKeys.empty()) ? 0 : m_ghostFlipKeys.back();
   }
   void appendGhostFlipKey(int key) {
-    m_ghostFlipKeys.removeAll(key);
-    m_ghostFlipKeys.append(key);
+    removeGhostFlipKey(key);
+    m_ghostFlipKeys.push_back(key);
   }
-  void removeGhostFlipKey(int key) { m_ghostFlipKeys.removeAll(key); }
+  void removeGhostFlipKey(int key) {
+    m_ghostFlipKeys.erase(
+        std::remove(m_ghostFlipKeys.begin(), m_ghostFlipKeys.end(), key),
+        m_ghostFlipKeys.end());
+  }
   void clearGhostFlipKey() { m_ghostFlipKeys.clear(); }
 
 private:
@@ -170,7 +175,7 @@ private:
   TAffine m_ghostAff[2];
   TPointD m_ghostCenter[2];
   int m_ghostFrame[2];         // relative frame position of the ghosts
-  QList<int> m_ghostFlipKeys;  // If F1, F2 or F3 key is pressed, then only
+  std::vector<int> m_ghostFlipKeys;  // If F1, F2 or F3 key is pressed, then only
                                // display the corresponding ghost
 };
 

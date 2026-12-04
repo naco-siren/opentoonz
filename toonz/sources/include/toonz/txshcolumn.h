@@ -7,9 +7,7 @@
 #include "tpersist.h"
 #include "traster.h"
 
-#include <QPair>
-#include <QString>
-#include <QMap>
+#include <map>
 
 #undef DVAPI
 #undef DVVAR
@@ -295,7 +293,7 @@ protected:
   int m_first;
 
   // cell marks information key:frame value:id
-  QMap<int, int> m_cellMarkIds;
+  std::map<int, int> m_cellMarkIds;
 
 public:
   /*!
@@ -396,7 +394,7 @@ last row with not empty cell of same level.
   bool loadCellMarks(std::string tagName, TIStream &is);
   void setCellMark(int frame, int id);
   int getCellMark(int frame) const;
-  QMap<int, int> getCellMarks() const;
+  std::map<int, int> getCellMarks() const;
   void clearCellMarks();
 };
 
