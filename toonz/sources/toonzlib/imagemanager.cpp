@@ -8,11 +8,7 @@
 #include "timage_io.h"
 
 // Qt includes (mutexing classes)
-#include <QMutex>
-#include <QMutexLocker>
-#include <QReadWriteLock>
-#include <QReadLocker>
-#include <QWriteLocker>
+#include "tthreadmessage.h"
 
 #include "toonz/imagemanager.h"
 #include "toonz/txshsimplelevel.h"
@@ -71,7 +67,6 @@ DEFINE_CLASS_CODE(ImageBuilder, 100)
 
 ImageBuilder::ImageBuilder()
     : TSmartObject(m_classCode)
-    , m_imageBuildingLock(QReadWriteLock::Recursive)
     , m_cached(false)
     , m_modified(false)
     , m_imFlags(ImageManager::none) {}
@@ -165,12 +160,12 @@ bool ImageBuilder::setImageInfo(TImageInfo &info, TImageReader *ir) {
 //************************************************************************************
 
 struct ImageManager::Imp {
-  QReadWriteLock m_tableLock;  //!< Lock for the builders table
+  TThread::ReadWriteLock m_tableLock;  //!< Lock for the builders table
   std::map<std::string, ImageBuilderP>
       m_builders;  //!< identifier -> ImageBuilder table
 
 public:
-  Imp() : m_tableLock(QReadWriteLock::Recursive) {}
+  Imp() {}
 
   void clear() { m_builders.clear(); }
 };
@@ -201,7 +196,7 @@ void ImageManager::bind(const std::string &id, ImageBuilder *builderPtr) {
     return;
   }
 
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   ImageBuilderP &builderP = m_imp->m_builders[id];
   if (builderP && builderP->m_cached) TImageCache::instance()->remove(id);
@@ -212,7 +207,7 @@ void ImageManager::bind(const std::string &id, ImageBuilder *builderPtr) {
 //-----------------------------------------------------------------------------
 
 bool ImageManager::unbind(const std::string &id) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -228,14 +223,14 @@ bool ImageManager::unbind(const std::string &id) {
 //-----------------------------------------------------------------------------
 
 bool ImageManager::isBound(const std::string &id) const {
-  QReadLocker locker(&m_imp->m_tableLock);
+  TThread::ReadLocker locker(&m_imp->m_tableLock);
   return m_imp->m_builders.find(id) != m_imp->m_builders.end();
 }
 
 //-----------------------------------------------------------------------------
 
 bool ImageManager::rebind(const std::string &srcId, const std::string &dstId) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator st =
       m_imp->m_builders.find(srcId);
@@ -267,7 +262,7 @@ bool ImageManager::renumber(const std::string &srcId, const TFrameId &fid) {
 //-----------------------------------------------------------------------------
 
 void ImageManager::clear() {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   TImageCache::instance()->clearSceneImages();
   m_imp->clear();
@@ -278,7 +273,7 @@ void ImageManager::clear() {
 TImageInfo *ImageManager::getInfo(const std::string &id, int imFlags,
                                   void *extData) {
   // Lock for table read and try to find data in the cache
-  QReadLocker tableLocker(&m_imp->m_tableLock);
+  TThread::ReadLocker tableLocker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -291,7 +286,7 @@ TImageInfo *ImageManager::getInfo(const std::string &id, int imFlags,
   // Check cached data
   if (builder->areInfosCompatible(imFlags, extData)) return &builder->m_info;
 
-  QWriteLocker imageBuildingLocker(&builder->m_imageBuildingLock);
+  TThread::WriteLocker imageBuildingLocker(&builder->m_imageBuildingLock);
 
   // Re-check as waiting may have changed the situation
   if (builder->areInfosCompatible(imFlags, extData)) return &builder->m_info;
@@ -315,7 +310,7 @@ TImageP ImageManager::getImage(const std::string &id, int imFlags,
            (imFlags & ImageManager::toBeSaved)));
 
   // Lock for table read and try to find data in the cache
-  QReadLocker tableLocker(&m_imp->m_tableLock);
+  TThread::ReadLocker tableLocker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -349,7 +344,7 @@ TImageP ImageManager::getImage(const std::string &id, int imFlags,
   }
 
   // Lock for image building
-  QWriteLocker imageBuildingLocker(&builder->m_imageBuildingLock);
+  TThread::WriteLocker imageBuildingLocker(&builder->m_imageBuildingLock);
 
   // As multiple threads may block on filesLocker, re-check if the image is now
   // available
@@ -424,7 +419,7 @@ void ImageManager::loadAllTlvIconsAndPutInCache(
 //-----------------------------------------------------------------------------
 
 bool ImageManager::invalidate(const std::string &id) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -445,7 +440,7 @@ bool ImageManager::invalidate(const std::string &id) {
 bool ImageManager::setImage(const std::string &id, const TImageP &img) {
   if (!img) return invalidate(id);
 
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -467,7 +462,7 @@ bool ImageManager::setImage(const std::string &id, const TImageP &img) {
 //-----------------------------------------------------------------------------
 
 ImageBuilder *ImageManager::getBuilder(const std::string &id) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -478,7 +473,7 @@ ImageBuilder *ImageManager::getBuilder(const std::string &id) {
 //-----------------------------------------------------------------------------
 
 bool ImageManager::isCached(const std::string &id) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
@@ -488,7 +483,7 @@ bool ImageManager::isCached(const std::string &id) {
 //-----------------------------------------------------------------------------
 
 bool ImageManager::isModified(const std::string &id) {
-  QWriteLocker locker(&m_imp->m_tableLock);
+  TThread::WriteLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);

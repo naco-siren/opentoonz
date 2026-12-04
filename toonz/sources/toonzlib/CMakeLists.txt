@@ -65,6 +65,7 @@ if(NOT WITH_QT)
         ttilesaver.cpp
         ttileset.cpp
         tvectorimageutils.cpp
+        txshchildlevel.cpp
         txsheethandlecore.cpp
         txshlevel.cpp
         txshnoteset.cpp

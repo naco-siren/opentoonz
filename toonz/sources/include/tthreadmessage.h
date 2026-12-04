@@ -142,6 +142,66 @@ private:
   MutexLocker &operator=(const MutexLocker &) = delete;
 };
 
+//! A read-write lock a thread may take again (step 17d of
+//! doc/nexttoonz_core_noqt.md): what QReadWriteLock(QReadWriteLock::Recursive)
+//! was for ImageManager. The C++ library's shared_mutex cannot be taken again
+//! by the thread that holds it. The rules kept from Qt 5:
+//!  - a thread that holds the lock for reading may read-lock it again, at
+//!    once, even while a writer waits (Qt counted readers per thread in
+//!    recursive mode); others start reading only when no writer holds the
+//!    lock or waits for it (writers go first);
+//!  - a thread that holds the lock for writing may write-lock it again; it
+//!    may also read-lock it, which counts as one more write lock (the one
+//!    difference: Qt 5 waited for ever there; nothing relied on it);
+//!  - a writer waits until no thread reads or writes; a thread that holds
+//!    the lock for reading and asks to write waits for ever (as with Qt);
+//!  - every lock is undone by one unlock(); when the last one goes, waiting
+//!    writers are woken first, else all waiting readers.
+class DVAPI ReadWriteLock final {
+public:
+  ReadWriteLock();
+  ~ReadWriteLock();
+
+  void lockForRead();
+  void lockForWrite();
+  void unlock();
+
+private:
+  struct Imp;
+  Imp *m_imp;
+
+  ReadWriteLock(const ReadWriteLock &)            = delete;
+  ReadWriteLock &operator=(const ReadWriteLock &) = delete;
+};
+
+//! Holds a ReadWriteLock for reading for its lifetime (as QReadLocker).
+class ReadLocker final {
+public:
+  explicit ReadLocker(ReadWriteLock *lock) : m_lock(lock) {
+    m_lock->lockForRead();
+  }
+  ~ReadLocker() { m_lock->unlock(); }
+
+private:
+  ReadWriteLock *m_lock;
+  ReadLocker(const ReadLocker &)            = delete;
+  ReadLocker &operator=(const ReadLocker &) = delete;
+};
+
+//! Holds a ReadWriteLock for writing for its lifetime (as QWriteLocker).
+class WriteLocker final {
+public:
+  explicit WriteLocker(ReadWriteLock *lock) : m_lock(lock) {
+    m_lock->lockForWrite();
+  }
+  ~WriteLocker() { m_lock->unlock(); }
+
+private:
+  ReadWriteLock *m_lock;
+  WriteLocker(const WriteLocker &)            = delete;
+  WriteLocker &operator=(const WriteLocker &) = delete;
+};
+
 }  // namespace  TThread
 
 //------------------------------------------------------------------------------

@@ -8,12 +8,12 @@
 // TnzCore includes
 #include "timage.h"
 #include "timageinfo.h"
+#include "tthreadmessage.h"
 
 // STD includes
 #include <string>
 
 // Qt includes
-#include <QReadWriteLock>
 
 #undef DVAPI
 #undef DVVAR
@@ -33,7 +33,6 @@ class TFrameId;
 class TImageInfo;
 class TImageReader;
 
-class QReadWriteLock;
 
 class ImageBuilder;
 
@@ -303,7 +302,7 @@ protected:
 private:
   friend class ImageManager;
 
-  QReadWriteLock
+  TThread::ReadWriteLock
       m_imageBuildingLock;  //!< Image building is mutexed by the ImageManager
 
   bool m_cached;    //!< Whether the associated image was stored in cache

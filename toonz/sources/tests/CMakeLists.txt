@@ -84,6 +84,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trectunion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreaddispatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreadmutex.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_treadwritelock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttranslatabletext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tzcompress.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_timagecache.cpp

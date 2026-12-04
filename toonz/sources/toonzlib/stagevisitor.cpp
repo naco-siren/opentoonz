@@ -55,8 +55,8 @@
 #include <QImage>
 #include <QPainter>
 #include <QPolygon>
-#include <QThreadStorage>
 #include <QTransform>
+#include <memory>
 #include <QThread>
 #include <QGuiApplication>
 
@@ -479,7 +479,9 @@ recall \b TRop::quickPut with argument current frame and new raster.
 */
 
 namespace {
-QThreadStorage<std::vector<char> *> threadBuffers;
+// one per thread, freed when the thread ends (a QThreadStorage until step
+// 17d of doc/nexttoonz_core_noqt.md)
+thread_local std::unique_ptr<std::vector<char>> threadBuffer;
 }
 
 void RasterPainter::flushRasterImages() {
@@ -510,12 +512,11 @@ void RasterPainter::flushRasterImages() {
 
   // Build a raster buffer of sufficient size to hold said union.
   // The buffer is per-thread cached in order to improve the rendering speed.
-  if (!threadBuffers.hasLocalData())
-    threadBuffers.setLocalData(new std::vector<char>());
+  if (!threadBuffer) threadBuffer.reset(new std::vector<char>());
 
   int size = dim.lx * dim.ly * sizeof(TPixel32);
 
-  std::vector<char> *vbuff = (std::vector<char> *)threadBuffers.localData();
+  std::vector<char> *vbuff = threadBuffer.get();
   if (size > (int)vbuff->size()) vbuff->resize(size);
 
   TRaster32P ras(dim.lx, dim.ly, dim.lx, (TPixel32 *)&(*vbuff)[0]);
