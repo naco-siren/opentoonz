@@ -1,0 +1,29 @@
+> setPalette(P1)
+palette.paletteSwitched {palette P1, style 1, param 0, palette dirty false}
+palette.colorStyleSwitched {palette P1, style 1, param 0, palette dirty false}
+> setPalette(P1, 2) (the same palette)
+palette.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+> setStyleIndex(2) again
+> setStyleIndex(2, forced)
+palette.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+> setStyleParamIndex(1)
+palette.colorStyleSwitched {palette P1, style 2, param 1, palette dirty false}
+> notifyPaletteChanged, TitleChanged, ColorStyleSwitched
+palette.paletteChanged {palette P1, style 2, param 1, palette dirty false}
+palette.paletteTitleChanged {palette P1, style 2, param 1, palette dirty false}
+palette.colorStyleSwitched {palette P1, style 2, param 1, palette dirty false}
+> notifyColorStyleChanged() (dragging, sets the dirty flag)
+palette.colorStyleChanged(true) {palette P1, style 2, param 1, palette dirty true}
+> notifyColorStyleChanged(false, false)
+palette.colorStyleChanged(false) {palette P1, style 2, param 1, palette dirty false}
+palette.colorStyleChangedOnMouseRelease {palette P1, style 2, param 1, palette dirty false}
+> notifyPaletteDirtyFlagChanged, LockChanged, Switched
+palette.paletteDirtyFlagChanged {palette P1, style 2, param 1, palette dirty false}
+palette.paletteLockChanged {palette P1, style 2, param 1, palette dirty false}
+palette.paletteSwitched {palette P1, style 2, param 1, palette dirty false}
+> setPalette(P2, 1)
+palette.paletteSwitched {palette P2, style 1, param 0, palette dirty false}
+palette.colorStyleSwitched {palette P2, style 1, param 0, palette dirty false}
+> setPalette(null)
+palette.paletteSwitched {palette null, style -1, param 0}
+palette.colorStyleSwitched {palette null, style -1, param 0}

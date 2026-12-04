@@ -1,0 +1,8 @@
+> setColumnIndex(2)
+column.columnIndexSwitched {index 2, column null}
+> setColumnIndex(2) again
+> setColumn(null)
+> setColumnIndex(-1)
+column.columnIndexSwitched {index -1, column null}
+> notifyColumnIndexSwitched
+column.columnIndexSwitched {index -1, column null}

@@ -1,0 +1,9 @@
+1: Add Page 新しいページ to Palette Palette 名
+2: Rename Page  colors > renamed, 100%
+3: Create Style#3  in Palette Palette 名
+4: Rename Style#2 in PalettePalette 名  : color > style 名
+5: Toggle Autopaint Option  Palette : Palette 名  Style#2
+6: Rename Object Col1 : Col1 -> column, one
+7: New Pegbar  Peg1
+8: Rename Object Peg1 : Peg1 -> peg %1
+

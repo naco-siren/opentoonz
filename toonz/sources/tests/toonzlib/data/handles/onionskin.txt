@@ -1,0 +1,7 @@
+> setOnionSkinMask(mos 3, fos 5)
+onion.onionSkinMaskSwitched {mos 1, fos 1}
+> notifyOnionSkinMaskChanged
+onion.onionSkinMaskChanged {mos 1, fos 1}
+> clear
+> notifyOnionSkinMaskChanged
+onion.onionSkinMaskChanged {mos 0, fos 0}

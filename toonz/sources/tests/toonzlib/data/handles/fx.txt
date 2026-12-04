@@ -1,0 +1,15 @@
+> setFx(F1)
+fx.fxSwitched {fx F1, previous action ""}
+fx.fxSettingsShouldBeSwitched {fx F1, previous action ""}
+> setFx(F1) again
+> setFx(F2, no settings switch)
+fx.fxSwitched {fx F2, previous action ""}
+> setPreviousActionString("Paste")
+> notifyFxChanged, PresetSaved, PresetRemoved, onFxNodeDoubleClicked
+fx.fxChanged {fx F2, previous action "Paste"}
+fx.fxPresetSaved {fx F2, previous action "Paste"}
+fx.fxPresetRemoved {fx F2, previous action "Paste"}
+fx.fxSettingsShouldBeSwitched {fx F2, previous action "Paste"}
+> setFx(null)
+fx.fxSwitched {fx null, previous action "Paste"}
+fx.fxSettingsShouldBeSwitched {fx null, previous action "Paste"}

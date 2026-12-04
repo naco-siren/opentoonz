@@ -1,0 +1,14 @@
+> setObjectId(Col2)
+object.objectSwitched {object Col2, spline false}
+> setObjectId(Col2) again
+> setIsSpline(true)
+object.objectSwitched {object Col2, spline true}
+> setObjectId(Peg1) (resets the spline)
+object.objectSwitched {object Peg1, spline false}
+> notifyObjectIdChanged(true), (false)
+object.objectChanged(true) {object Peg1, spline false}
+object.objectChanged(false) {object Peg1, spline false}
+> notifyObjectIdSwitched
+object.objectSwitched {object Peg1, spline false}
+> commitSplineChanges (no spline object)
+object.splineChanged {object Peg1, spline false}

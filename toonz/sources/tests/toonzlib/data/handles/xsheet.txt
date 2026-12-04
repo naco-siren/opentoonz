@@ -1,0 +1,18 @@
+> setXsheet(A)
+xsh.xsheetSwitched {xsheet A, zoom 100}
+> setXsheet(A) again
+> setXsheet(B)
+xsh.xsheetSwitched {xsheet B, zoom 100}
+> setXsheet(null)
+> setXsheet(A)
+xsh.xsheetSwitched {xsheet A, zoom 100}
+> notifyXsheetChanged
+xsh.xsheetChanged {xsheet A, zoom 100}
+> notifyXsheetSwitched
+xsh.xsheetSwitched {xsheet A, zoom 100}
+> notifyXsheetSoundChanged
+xsh.xsheetSoundChanged {xsheet A, zoom 100}
+> changeXsheetCamera(3)
+xsh.xsheetCameraChange(3) {xsheet A, zoom 100}
+> notifyZoomScaleChanged(150)
+xsh.zoomScaleChanged {xsheet A, zoom 150}

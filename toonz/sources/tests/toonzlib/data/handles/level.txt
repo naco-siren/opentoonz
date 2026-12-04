@@ -1,0 +1,12 @@
+> setLevel(L1)
+level.xshLevelSwitched(old null) {level L1}
+> setLevel(L1) again
+> setLevel(L2) (L1 held elsewhere)
+level.xshLevelSwitched(old L1) {level L2}
+> setLevel(null)
+level.xshLevelSwitched(old L2) {level null}
+> notify the four changes
+level.xshLevelChanged {level null}
+level.xshLevelViewChanged {level null}
+level.xshLevelTitleChanged {level null}
+level.xshCanvasSizeChanged {level null}

@@ -1,0 +1,50 @@
+> level palette: setPalette(P1)
+current.paletteSwitched {palette P1, style 1, param 0, palette dirty false}
+current.colorStyleSwitched {palette P1, style 1, param 0, palette dirty false}
+controller.checkPaletteLock {current {palette P1, style 1, param 0, palette dirty false}, auto apply true}
+level.paletteSwitched {palette P1, style 1, param 0, palette dirty false}
+controller.checkPaletteLock {current {palette P1, style 1, param 0, palette dirty false}, auto apply true}
+level.colorStyleSwitched {palette P1, style 1, param 0, palette dirty false}
+current.colorStyleSwitched {palette P1, style 1, param 0, palette dirty false}
+> level palette: setStyleIndex(2) (broadcast to the current one)
+current.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+controller.checkPaletteLock {current {palette P1, style 2, param 0, palette dirty false}, auto apply true}
+level.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+controller.checkPaletteLock {current {palette P1, style 2, param 0, palette dirty false}, auto apply true}
+level.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+current.colorStyleSwitched {palette P1, style 2, param 0, palette dirty false}
+> current palette: notifyColorStyleChanged(false) (broadcast back)
+current.colorStyleChanged(false) {palette P1, style 2, param 0, palette dirty true}
+level.colorStyleChanged(false) {palette P1, style 2, param 0, palette dirty true}
+current.colorStyleChangedOnMouseRelease {palette P1, style 2, param 0, palette dirty true}
+level.colorStyleChangedOnMouseRelease {palette P1, style 2, param 0, palette dirty true}
+> level palette: notifyPaletteLockChanged
+controller.checkPaletteLock {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}
+level.paletteLockChanged {palette P1, style 2, param 0, palette dirty true}
+> cleanup palette: setPalette(P2)
+current.paletteSwitched {palette P2, style 1, param 0, palette dirty false}
+current.colorStyleSwitched {palette P2, style 1, param 0, palette dirty false}
+cleanup.paletteSwitched {palette P2, style 1, param 0, palette dirty false}
+cleanup.colorStyleSwitched {palette P2, style 1, param 0, palette dirty false}
+current.colorStyleSwitched {palette P2, style 1, param 0, palette dirty false}
+> cleanup palette: notifyPaletteTitleChanged
+cleanup.paletteTitleChanged {palette P2, style 1, param 0, palette dirty false}
+current.paletteTitleChanged {palette P2, style 1, param 0, palette dirty false}
+> level palette: notifyPaletteChanged (no longer the current one)
+level.paletteChanged {palette P1, style 2, param 0, palette dirty true}
+> editLevelPalette
+current.paletteSwitched {palette P1, style 2, param 0, palette dirty true}
+current.colorStyleSwitched {palette P1, style 2, param 0, palette dirty true}
+controller.checkPaletteLock {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}
+> assignCleanupPalette(P1)
+cleanup.paletteSwitched {palette P1, style 2, param 0, palette dirty true}
+cleanup.colorStyleSwitched {palette P1, style 2, param 0, palette dirty true}
+> setCurrentPalette(null)
+> enableColorAutoApply(!on), back
+controller.colorAutoApplyEnabled(false) {current {palette P1, style 2, param 0, palette dirty true}, auto apply false}
+controller.colorAutoApplyEnabled(true) {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}
+> setColorSample(1 2 3 4) twice
+controller.colorSampleChanged(1 2 3 4) {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}
+> notifyColorPassivePicked, notifyStylePassivePicked
+controller.colorPassivePicked(#280a141e) {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}
+controller.stylePassivePicked(1 2 3) {current {palette P1, style 2, param 0, palette dirty true}, auto apply true}

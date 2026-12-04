@@ -1,0 +1,44 @@
+> setFrame(3)
+frame.frameSwitched {scene frame 3, fid , playing false, scrubbing false}
+> setFrame(3) again
+> setFid(5) (to a level frame)
+frame.frameTypeChanged {level frame 3, fid 0005, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0005, playing false, scrubbing false}
+> setFrameIds(1 3 5 7), nextFrame, prevFrame, prevFrame
+frame.frameSwitched {level frame 3, fid 0007, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0005, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0003, playing false, scrubbing false}
+> firstFrame, lastFrame, setCurrentFrame(2), setFrameIndex(0)
+frame.frameSwitched {level frame 3, fid 0001, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0007, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0003, playing false, scrubbing false}
+frame.frameSwitched {level frame 3, fid 0001, playing false, scrubbing false}
+> setFrameIndexByName("4")
+frame.frameSwitched {level frame 3, fid 0004, playing false, scrubbing false}
+> setFrame(0) (back to a scene frame)
+frame.frameTypeChanged {scene frame 0, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 0, fid 0004, playing false, scrubbing false}
+> setFrameRange(2, 9), lastFrame, firstFrame, nextFrame, prevFrame
+frame.frameSwitched {scene frame 9, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 2, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 3, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 2, fid 0004, playing false, scrubbing false}
+> setCurrentFrame(6), setFrameIndexByName("8")
+frame.frameSwitched {scene frame 5, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 7, fid 0004, playing false, scrubbing false}
+> setPlaying(true), again, false
+frame.isPlayingStatusChanged {scene frame 7, fid 0004, playing true, scrubbing false}
+frame.isPlayingStatusChanged {scene frame 7, fid 0004, playing false, scrubbing false}
+> scrubXsheet(4, 4) (one frame)
+frame.scrubStarted {scene frame 7, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 4, fid 0004, playing false, scrubbing false}
+> scrubXsheet(1, 6), stopScrubbing, stopScrubbing
+frame.scrubStarted {scene frame 4, fid 0004, playing false, scrubbing false}
+frame.frameSwitched {scene frame 1, fid 0004, playing false, scrubbing true}
+frame.scrubStopped {scene frame 1, fid 0004, playing false, scrubbing false}
+> setPlaying(true), scrubXsheet(1, 6) (not while playing)
+frame.isPlayingStatusChanged {scene frame 1, fid 0004, playing true, scrubbing false}
+frame.isPlayingStatusChanged {scene frame 1, fid 0004, playing false, scrubbing false}
+> emitTriggerNextKeyframe(panel), emitTriggerPrevKeyframe(panel)
+frame.triggerNextKeyframe(panel) {scene frame 1, fid 0004, playing false, scrubbing false}
+frame.triggerPrevKeyframe(panel) {scene frame 1, fid 0004, playing false, scrubbing false}
