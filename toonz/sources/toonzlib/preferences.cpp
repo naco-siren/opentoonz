@@ -778,7 +778,9 @@ void Preferences::define(PreferencesItemId id, QString idString,
   case QMetaType::QColor:
     if (m_settings->contains(idString)) {
       QString str = m_settings->value(idString).toString();
-      value.setValue(stringToColor(str));
+      // "r g b a": a value of fewer than four numbers cannot be read, the
+      // item keeps its default (as a value that cannot be converted)
+      if (str.split(' ').size() >= 4) value.setValue(stringToColor(str));
     }
     // Following two conditions are to keep compatibility with older versions
     else if (m_settings->contains(idString + "_R")) {

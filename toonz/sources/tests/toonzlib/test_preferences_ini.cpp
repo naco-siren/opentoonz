@@ -471,8 +471,7 @@ TEST_F(PreferencesIni, ValuesOfOtherTypesAreReadAsTheyWere) {
     s.setValue("previewBGColor", "-1 0 0 256");
     s.setValue("viewerBGColor", " 1 2 3 4");
     s.setValue("tableColor", "a b c d");
-    // (not a colour of fewer than four numbers, a QColor among them: the
-    // program crashes reading it, known issue 88)
+    // (colours of fewer than four numbers: ColoursThatCannotBeReadKeep...)
     // the size item
     s.setValue("iconSize", QSize(0, 0));
     // the map item
@@ -506,4 +505,31 @@ TEST_F(PreferencesIni, AMapItemThatIsNotAMapKeepsItsDefault) {
   }
   expectPinned(runProbe(stuff, "rewrite"), "notamap", "txt");
   expectPinned(readFile(personalFile(stuff)), "notamap", "ini");
+}
+
+// A colour of fewer than four numbers cannot be read: the item keeps its
+// default (known issue 88: the program crashed). As for any value that
+// cannot be converted, nothing is written when the file is read; the bad
+// value stays in the file until the item is set, which writes the value
+// the item has (here, the default).
+TEST_F(PreferencesIni, ColoursThatCannotBeReadKeepTheirDefault) {
+  const TFilePath stuff = makeStuff("preferences_colours");
+  {
+    QSettings s(personalFile(stuff).getQString(), QSettings::IniFormat);
+    s.setValue("rasterBackgroundColor", "255 255 255");
+    s.setValue("previewBGColor", "#0a141e");
+    s.setValue("viewerBGColor", "");
+    s.setValue("tableColor", "1 2 3");
+    s.setValue("chessboardColor1", QColor(10, 20, 30, 40));
+    // read as they always were (pinned in ValuesOfOtherTypes... too)
+    s.setValue("chessboardColor2", "1 2 3 4 5");
+    s.setValue("blankColor", "a b c d");
+    s.setValue("backOnionColor", "-1 0 0 256");
+    s.setValue("frontOnionColor", "300 400 500 600");
+  }
+  const std::string written = readFile(personalFile(stuff));
+  expectPinned(runProbe(stuff, "none"), "colours", "txt");
+  EXPECT_EQ(readFile(personalFile(stuff)), written);
+  runProbe(stuff, "rewrite");
+  expectPinned(readFile(personalFile(stuff)), "colours", "ini");
 }
