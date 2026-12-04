@@ -1,6 +1,6 @@
 // What VectorizerCore tells while it works, and its cancel (step 17a of
 // doc/nexttoonz_core_noqt.md, for 17c, which turns the signal into a
-// listener and the slot into a method): the progress sequence of a
+// listener and the slot into a method; since 17c the test uses those): the progress sequence of a
 // centerline vectorization of a drawing, and a cancel asked for from inside
 // the progress, which takes effect at once (the interface connects the
 // cancel directly, from the thread the vectorizer runs on). Compared with
@@ -18,9 +18,6 @@
 #include "tvectorimage.h"
 #include "toonz/tcenterlinevectorizer.h"
 #include "toonz/vectorizerparameters.h"
-
-#include <QMetaObject>
-#include <QObject>
 
 #include <functional>
 #include <sstream>
@@ -43,13 +40,10 @@ std::string run(VectorizerConfiguration &c, int cancelAt) {
   VectorizerCore core;
   std::ostringstream s;
   int told = 0;
-  QObject::connect(&core, &VectorizerCore::partialDone,
-                   [&](int current, int total) {
-                     s << " " << current << "/" << total;
-                     if (++told == cancelAt)
-                       QMetaObject::invokeMethod(&core, "onCancel",
-                                                 Qt::DirectConnection);
-                   });
+  core.addPartialDoneListener([&](int current, int total) {
+    s << " " << current << "/" << total;
+    if (++told == cancelAt) core.cancel();
+  });
   TPaletteP palette = new TPalette();
   TVectorImageP vi  = core.vectorize(drawing(), c, palette.getPointer());
   s << " | canceled " << core.isCanceled() << ", strokes "

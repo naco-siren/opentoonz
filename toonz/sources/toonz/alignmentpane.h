@@ -7,6 +7,7 @@
 
 #include "toonz/txshlevel.h"
 #include "toonzqt/tselectionhandle.h"
+#include "toonz/txshlevelhandle.h"  // TXshLevel * in a signal or slot
 
 class QComboBox;
 class QPushButton;

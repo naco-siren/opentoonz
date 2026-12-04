@@ -46,3 +46,28 @@ void reportMessage(const TMessage &message) {
   TMessageSink sink = currentSink.load();
   (sink ? sink : &toStandardError)(message);
 }
+
+//------------------------------------------------------------------------------
+
+namespace {
+std::atomic<TBusySink> busySink{nullptr};
+std::atomic<TProgressSink> progressSink{nullptr};
+}  // namespace
+
+TBusySink setBusySink(TBusySink sink) { return busySink.exchange(sink); }
+
+TBusyScope::TBusyScope() {
+  if (TBusySink sink = busySink.load()) sink(true);
+}
+
+TBusyScope::~TBusyScope() {
+  if (TBusySink sink = busySink.load()) sink(false);
+}
+
+TProgressSink setProgressSink(TProgressSink sink) {
+  return progressSink.exchange(sink);
+}
+
+void reportProgress(const TProgressEvent &event) {
+  if (TProgressSink sink = progressSink.load()) sink(event);
+}

@@ -5,6 +5,7 @@
 
 #include "toonz/txshlevelhandlecore.h"
 
+#include <QMetaType>
 #include <QObject>
 
 #undef DVAPI
@@ -39,5 +40,10 @@ signals:
   void xshLevelTitleChanged();
   void xshCanvasSizeChanged();
 };
+
+// The level in the signals and slots of the interface: a pointer to a type
+// that is no QObject since step 17c of doc/nexttoonz_core_noqt.md.
+Q_DECLARE_OPAQUE_POINTER(TXshLevel *)
+Q_DECLARE_METATYPE(TXshLevel *)
 
 #endif

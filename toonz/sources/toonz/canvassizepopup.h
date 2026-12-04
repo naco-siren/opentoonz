@@ -7,6 +7,7 @@
 #include "toonz/txshsimplelevel.h"
 #include "tgeometry.h"
 #include <QPixmap>
+#include "toonz/txshlevelhandle.h"  // TXshLevel * in a signal or slot
 
 class QButtonGroup;
 class QComboBox;

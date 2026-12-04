@@ -14,11 +14,13 @@ if(NOT WITH_QT)
         autoclose.cpp
         autopos.cpp
         captureparameters.cpp
+        childstack.cpp
         cleanupparameters.cpp
         columnfan.cpp
         filepathproperties.cpp
         fill.cpp
         fillutil.cpp
+        hook.cpp
         ikengine.cpp
         ikjacobian.cpp
         iknode.cpp
@@ -26,6 +28,8 @@ if(NOT WITH_QT)
         imagelocation.cpp
         levelproperties.cpp
         logger.cpp
+        multimediarenderer.cpp
+        Naa2TlvConverter.cpp
         namebuilder.cpp
         navigationtags.cpp
         observer.cpp
@@ -33,25 +37,41 @@ if(NOT WITH_QT)
         preferences.cpp
         rasterbrush.cpp
         rasterstrokegenerator.cpp
+        skeleton.cpp
         skeletonlut.cpp
         targetcolors.cpp
         tbinarizer.cpp
         tcamera.cpp
+        tcenterlineadjustments.cpp
+        tcenterlinecolors.cpp
+        tcenterlinepolygonizer.cpp
+        tcenterlineskeletonizer.cpp
+        tcenterlinetostrokes.cpp
+        tcenterlinevectorizer.cpp
         tcleanupper.cpp
         tcolumnfxset.cpp
         tcolumnhandlecore.cpp
         texturemanager.cpp
         tfxhandlecore.cpp
+        tnewoutlinevectorize.cpp
+        tobjecthandlecore.cpp
         tonionskinmaskhandlecore.cpp
+        toutlinevectorizer.cpp
         tpinnedrangeset.cpp
         trastercentroid.cpp
         tscenehandlecore.cpp
+        tstageobject.cpp
         tstageobjectspline.cpp
         ttilesaver.cpp
         ttileset.cpp
         tvectorimageutils.cpp
         txsheethandlecore.cpp
+        txshlevel.cpp
         txshnoteset.cpp
+        txshpalettecolumn.cpp
+        txshpalettelevel.cpp
+        txshzeraryfxcolumn.cpp
+        txshzeraryfxlevel.cpp
         vectorizerparameters.cpp
         sandor_fxs/blend.cpp
         sandor_fxs/BlurMatrix.cpp
@@ -82,9 +102,6 @@ if(NOT WITH_QT)
 endif()
 
 set(MOC_HEADERS
-    ../include/toonz/fullcolorpalette.h
-    ../include/toonz/movierenderer.h
-    ../include/toonz/multimediarenderer.h
     ../include/toonz/scriptbinding.h
     ../include/toonz/scriptbinding_centerline_vectorizer.h
     ../include/toonz/scriptbinding_files.h
@@ -97,14 +114,16 @@ set(MOC_HEADERS
     ../include/toonz/scriptbinding_scene.h
     ../include/toonz/scriptbinding_toonz_raster_converter.h
     ../include/toonz/scriptengine.h
-    ../include/toonz/stylemanager.h
-    ../include/toonz/tcenterlinevectorizer.h
-    ../include/toonz/txshlevel.h
-    ../include/toonz/txshsimplelevel.h
     ../include/toonz/txshsoundcolumn.h
 )
 
 set(HEADERS
+    ../include/toonz/fullcolorpalette.h
+    ../include/toonz/movierenderer.h
+    ../include/toonz/multimediarenderer.h
+    ../include/toonz/tcenterlinevectorizer.h
+    ../include/toonz/txshlevel.h
+    ../include/toonz/txshsimplelevel.h
     ../include/toonz/palettecontrollercore.h
     ../include/toonz/tcolumnhandlecore.h
     ../include/toonz/tframehandlecore.h
@@ -322,7 +341,6 @@ set(SOURCES
     stagevisitor.cpp
     strokegenerator.cpp
     studiopalette.cpp
-    stylemanager.cpp
     targetcolors.cpp
     tcamera.cpp
     tcenterlineadjustments.cpp
@@ -489,8 +507,8 @@ target_link_libraries(toonzlib tnzcanvas)
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(toonzlib tnzglview)
 
-# GLU, which imagebuilders.cpp, stylemanager.cpp, plasticdeformerfx.cpp and
-# toonzscene.cpp call directly (gluOrtho2D and the like): linked here, not
+# GLU, which imagebuilders.cpp, plasticdeformerfx.cpp and toonzscene.cpp
+# call directly (gluOrtho2D and the like): linked here, not
 # through another library, since on Windows a DLL must resolve its own
 # imports (doc/nexttoonz_core_noqt.md, 8.56).
 # toonzlib had it from tnzext until step 12c took tnzext's OpenGL away.

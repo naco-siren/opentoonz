@@ -27,12 +27,12 @@
 // tcg includes
 #include "tcg/tcg_macros.h"
 
-// Qt includes
-#include <QCoreApplication>
-
+#include <atomic>
+#include <chrono>
+#include <memory>
 #include <set>
 #include <string>
-#include <QTimer>
+#include <thread>
 
 #include "toonz/movierenderer.h"
 
@@ -851,12 +851,17 @@ void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
           : TFilePath(getPreviewName(m_renderSessionId).toStdWString()));
 
   if (m_waitAfterFinish) {
-    // Wait half a second to add some stability before finalizing
-    QEventLoop eloop;
-    QTimer timer;
-    timer.connect(&timer, &QTimer::timeout, &eloop, &QEventLoop::quit);
-    timer.start(500);
-    eloop.exec();
+    // Wait half a second to add some stability before finalizing; what is
+    // posted to the main thread meanwhile is run (with Qt, every event, as
+    // the QEventLoop did until step 17c). A sleeper wakes the wait.
+    TMainThreadDispatcher *dispatcher = TThread::mainThreadDispatcher();
+    auto elapsed = std::make_shared<std::atomic<bool>>(false);
+    std::thread([elapsed, dispatcher] {
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      *elapsed = true;
+      dispatcher->post([] {});
+    }).detach();
+    dispatcher->waitUntil([elapsed] { return elapsed->load(); });
   }
 
   // Close updaters. After this, the output levels should be finalized on disk.

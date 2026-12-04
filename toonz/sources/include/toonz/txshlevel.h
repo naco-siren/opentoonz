@@ -6,7 +6,6 @@
 #include "tfilepath.h"
 #include "tpersist.h"
 #include "tsmartpointer.h"
-#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
@@ -47,8 +46,7 @@ getType(),
 */
 //=============================================================================
 
-class DVAPI TXshLevel : public QObject, public TSmartObject, public TPersist {
-  Q_OBJECT
+class DVAPI TXshLevel : public TSmartObject, public TPersist {
 protected:
   std::wstring m_name;
   std::wstring m_shortName;

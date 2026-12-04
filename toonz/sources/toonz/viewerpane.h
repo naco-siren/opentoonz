@@ -8,6 +8,7 @@
 #include "toonzqt/keyframenavigator.h"
 #include "toonzqt/flipconsoleowner.h"
 #include "saveloadqsettings.h"
+#include "toonz/txshlevelhandle.h"  // TXshLevel * in a slot
 
 #include <QFrame>
 #include <array>

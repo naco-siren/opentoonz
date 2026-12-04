@@ -1651,7 +1651,8 @@ TVectorImageP VectorizerCore::vectorize(const TImageP &img,
 //-----------------------------------------------------------------
 
 void VectorizerCore::emitPartialDone(void) {
-  emit partialDone(m_currPartial++, m_totalPartials);
+  const int current = m_currPartial++;
+  m_partialDone.notify(current, m_totalPartials);
 }
 
 //-----------------------------------------------------------------

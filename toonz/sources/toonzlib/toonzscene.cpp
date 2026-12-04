@@ -47,7 +47,8 @@
 #include "toutputproperties.h"
 #include "trop.h"
 
-#include <QProgressDialog>
+#include "tmessage.h"
+#include <QImage>
 
 #if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
 #include <QSurfaceFormat>
@@ -404,30 +405,37 @@ void ToonzScene::loadNoResources(const TFilePath &fp) {
  * --*/
 void ToonzScene::loadResources(bool withProgressDialog) {
   /*--- m_levelSet->getLevelCount()が10個以上のとき表示させる　---*/
-  QProgressDialog *progressDialog = 0;
-  if (withProgressDialog && m_levelSet->getLevelCount() >= 10) {
-    progressDialog = new QProgressDialog("Loading Scene Resources", "", 0,
-                                         m_levelSet->getLevelCount());
-    progressDialog->setModal(true);
-    progressDialog->setAutoReset(
-        true); /*--maximumに到達したら自動でresetを呼ぶ--*/
-    progressDialog->setAutoClose(true); /*--resetが呼ばれたら自動で閉じる--*/
-    progressDialog->setAttribute(Qt::WA_DeleteOnClose,
-                                 true); /*--閉じたら自動でDeleteされる--*/
-    progressDialog->setCancelButton(0);
-    progressDialog->setValue(0);
-    progressDialog->show();
+  // The program shows it (a modal QProgressDialog here until step 17c of
+  // doc/nexttoonz_core_noqt.md; the interface's progress sink now).
+  const bool progress =
+      withProgressDialog && m_levelSet->getLevelCount() >= 10;
+  if (progress) {
+    TProgressEvent begin;
+    begin.kind    = TProgressEvent::Begin;
+    begin.label   = TTranslatableText::untranslated("Loading Scene Resources");
+    begin.maximum = m_levelSet->getLevelCount();
+    reportProgress(begin);
   }
 
   int i;
   for (i = 0; i < m_levelSet->getLevelCount(); i++) {
-    if (progressDialog) progressDialog->setValue(i + 1);
+    if (progress) {
+      TProgressEvent step;
+      step.kind  = TProgressEvent::Value;
+      step.value = i + 1;
+      reportProgress(step);
+    }
 
     TXshLevel *level = m_levelSet->getLevel(i);
     try {
       level->load();
     } catch (...) {
     }
+  }
+  if (progress) {
+    TProgressEvent end;
+    end.kind = TProgressEvent::End;
+    reportProgress(end);
   }
   getXsheet()->updateFrameCount();
 }

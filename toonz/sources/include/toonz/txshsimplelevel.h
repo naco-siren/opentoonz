@@ -20,7 +20,6 @@
 #include "tpalette.h"  // for TPaletteP
 
 // Qt includes
-#include <QObject>
 #include <QStringList>
 
 // boost includes
@@ -60,8 +59,6 @@ class TRasterImageP;
 */
 
 class DVAPI TXshSimpleLevel final : public TXshLevel {
-  Q_OBJECT
-
   PERSIST_DECLARATION(TXshSimpleLevel)
   DECLARE_CLASS_CODE
 
@@ -338,7 +335,7 @@ public:
   static void setCompatibilityMasks(int writeMask, int neededMask,
                                     int forbiddenMask);
 
-public Q_SLOTS:
+public:
   void onPaletteChanged();  //!< Invoked when some colorstyle has been changed
 
 private:

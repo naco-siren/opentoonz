@@ -16,6 +16,8 @@
 #include "toonz/tstageobjectkeyframe.h"
 
 #include "historytypes.h"
+#include <QObject>
+#include <QString>
 
 #undef DVAPI
 #undef DVVAR

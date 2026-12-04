@@ -13,6 +13,7 @@
 #include "thirdparty.h"
 #include "ffmpegio.h"
 #include "tmsgcore.h"
+#include "toonzqt/corefeedback.h"
 #include "toonzqt/qtsoundoutput.h"
 
 // TnzTools includes
@@ -284,6 +285,8 @@ int main(int argc, char *argv[]) {
   // The core's messages (tmessage.h) go to the message viewer and popups,
   // as before step 13c of doc/nexttoonz_core_noqt.md
   TMsgCore::installAsMessageSink();
+  // the wait cursor and progress dialog the core asks for (step 17c)
+  installCoreFeedbackSinks();
 
 #ifndef _WIN32
   // The sound output, Qt Multimedia (step 13e of doc/nexttoonz_core_noqt.md;

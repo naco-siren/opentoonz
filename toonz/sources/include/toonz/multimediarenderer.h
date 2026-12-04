@@ -3,7 +3,6 @@
 #ifndef MULTIMEDIARENDERER_INCLUDED
 #define MULTIMEDIARENDERER_INCLUDED
 
-#include <QObject>
 #include "toonz/movierenderer.h"
 
 #undef DVAPI
@@ -46,8 +45,7 @@ class ToonzScene;
 
 class ToonzScene;
 
-class DVAPI MultimediaRenderer final : public QObject {
-  Q_OBJECT
+class DVAPI MultimediaRenderer final {
 
   class Imp;
   Imp *m_imp;
@@ -98,8 +96,8 @@ public:
   //! otherwise.
   // bool done() const;
 
-public slots:
-
+public:
+  //! Stops the render (it was a Qt slot nothing connected to).
   void onCanceled();
 
 private:

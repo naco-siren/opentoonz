@@ -43,7 +43,8 @@
 // Qt includes
 #include <QDir>
 #include <QRegularExpression>
-#include <QMessageBox>
+#include "tconvert.h"
+#include "tmessage.h"
 #include <QtCore>
 
 #include "../common/psdlib/psd.h"
@@ -1094,24 +1095,25 @@ void TXshSimpleLevel::load() {
 
     TLevelP level = lr->loadInfo();
     if (level->isPartialLoad()) {
-      QString msg =
-          QString(
+      // (a message box titled "File load warning" until step 17c)
+      reportWarning(
+          TTranslatableText::untranslated(
               "File '%1' partially loaded. Not all frames were found. "
               "Possible file corruption. Loaded what could be found.\n"
-              "Recommend replacing any bad frames in Level Strip and saving.")
-              .arg(QString::fromStdWString(m_path.getWideString()));
-      QMessageBox::warning(nullptr, "File load warning", msg);
+              "Recommend replacing any bad frames in Level Strip and saving."),
+          {messageArg(toUtf8AsQString(m_path.getWideString()))});
       setDirtyFlag(true);
     }
 
     if (level->getFrameCount() > 0) {
       const TImageInfo* info = lr->getImageInfo(level->begin()->first);
       if (info && info->m_samplePerPixel >= 5) {
-        QString msg = QString(
-                          "Failed to open %1.\nSamples per pixel is more than "
-                          "4. It may contain more than one alpha channel.")
-                          .arg(QString::fromStdWString(m_path.getWideString()));
-        QMessageBox::warning(nullptr, "Image format not supported", msg);
+        // (a message box titled "Image format not supported" until 17c)
+        reportWarning(
+            TTranslatableText::untranslated(
+                "Failed to open %1.\nSamples per pixel is more than "
+                "4. It may contain more than one alpha channel."),
+            {messageArg(toUtf8AsQString(m_path.getWideString()))});
         return;
       }
 

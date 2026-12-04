@@ -1,5 +1,6 @@
 set(MOC_HEADERS
     ../include/toonz/palettecontroller.h
+    ../include/toonz/stylemanager.h
     ../include/toonz/tcolumnhandle.h
     ../include/toonz/tframehandle.h
     ../include/toonz/tfxhandle.h
@@ -222,6 +223,8 @@ set(SOURCES
 	preferencessignals.cpp
 	tundomanagersignals.cpp
 	palettecontroller.cpp
+	corefeedback.cpp
+	stylemanager.cpp
 	tcolumnhandle.cpp
 	tframehandle.cpp
 	tfxhandle.cpp
@@ -291,8 +294,8 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
-# GLU, which planeviewer.cpp calls directly (gluOrtho2D and the like): linked
-# here, not through another library, since on Windows a DLL must resolve its
+# GLU, which planeviewer.cpp and stylemanager.cpp (since step 17c) call
+# directly (gluOrtho2D and the like): linked here, not through another library, since on Windows a DLL must resolve its
 # own imports (doc/nexttoonz_core_noqt.md, 8.56).
 # On macOS GLU is part of the OpenGL framework (GL_LIB).
 if(BUILD_ENV_MSVC)

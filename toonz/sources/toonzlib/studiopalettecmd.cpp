@@ -20,9 +20,10 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/txsheet.h"
-#include <QApplication>
+#include <memory>
 
 #include "historytypes.h"
+#include <QObject>
 
 /*! \namespace StudioPaletteCmd
                 \brief Provides a collection of methods to manage \b
@@ -491,7 +492,8 @@ void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
                          TPaletteHandleCore *paletteHandle, TPalette *plt,
                          int tolerance, bool noUndo) {
   TXshSimpleLevel *sl = currentLevelHandle->getSimpleLevel();
-  QApplication::setOverrideCursor(Qt::WaitCursor);
+  // a wait cursor (Qt's override cursor until step 17c)
+  std::unique_ptr<TBusyScope> busy(new TBusyScope);
 
   TPalette *oldPalette = sl->getPalette();
 
@@ -516,7 +518,7 @@ void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
     adaptIndexes(timg, colorMap, plt, tolerance);
     timg->setPalette(plt);
   }
-  QApplication::restoreOverrideCursor();
+  busy.reset();
 
   currentLevelHandle->getSimpleLevel()->setPalette(plt);
 

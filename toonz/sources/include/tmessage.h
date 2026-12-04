@@ -76,4 +76,44 @@ inline void reportError(const TTranslatableText &text,
   reportMessage(TMessage(TMessage::Error, text, std::move(args)));
 }
 
+//------------------------------------------------------------------------------
+// Feedback while the core works for the user (step 17c of
+// doc/nexttoonz_core_noqt.md): the core said it with Qt's override cursor and
+// a QProgressDialog; now it tells the sinks the program sets, which show it
+// (the interface: the same cursor and dialog). The defaults show nothing.
+
+//! Called with true when the core starts being busy and false when it ends
+//! (a TBusyScope's life; scopes may nest, each one calls it).
+typedef void (*TBusySink)(bool busy);
+
+//! Sets the busy sink and returns the one it replaces (nullptr: none).
+DVAPI TBusySink setBusySink(TBusySink sink);
+
+//! While it lives, the program shows that the core is busy (a wait cursor).
+class DVAPI TBusyScope {
+public:
+  TBusyScope();
+  ~TBusyScope();
+  TBusyScope(const TBusyScope &) = delete;
+  TBusyScope &operator=(const TBusyScope &) = delete;
+};
+
+//! A long task's progress: Begin (with its label and maximum), Value (each
+//! step's value), End (once, also when the task stops early).
+struct TProgressEvent {
+  enum Kind { Begin, Value, End };
+  Kind kind = Begin;
+  TTranslatableText label;  //!< Begin only
+  int value   = 0;
+  int maximum = 0;  //!< Begin only
+};
+
+typedef void (*TProgressSink)(const TProgressEvent &event);
+
+//! Sets the progress sink and returns the one it replaces (nullptr: none).
+DVAPI TProgressSink setProgressSink(TProgressSink sink);
+
+//! Gives the event to the progress sink, if there is one.
+DVAPI void reportProgress(const TProgressEvent &event);
+
 #endif
