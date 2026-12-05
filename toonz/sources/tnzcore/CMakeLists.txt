@@ -303,6 +303,8 @@ endif()
 # jpg and bmp of Tiio::defineStd(), the psd parser the image library's
 # reader uses, and TRop::computeBBox, for the tlv icons; since step 18b
 # the text service's registry, ttextservice.cpp, with nothing built in;
+# since step 18d what toonzlib needs that never needed Qt (the raster
+# operations of trop/, the logger, the plugin manager, the meta image...);
 # tests/core/run_ios_noqt.sh reads this list a line a file, so
 # no comments inside it)
 set(TNZCORE_NOQT_SOURCES
@@ -404,6 +406,26 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tvrender/tvectorcanvas.cpp
     ../common/tvrender/tvectorrasterizer.cpp
     ../common/tvrender/ttextservice.cpp
+    ../common/tsystem/cpuextensions.cpp
+    ../common/tsystem/tlogger.cpp
+    ../common/tsystem/tpluginmanager.cpp
+    ../common/tsound/tsop.cpp
+    ../common/trop/brush.cpp
+    ../common/trop/runsmap.cpp
+    ../common/trop/tantialias.cpp
+    ../common/trop/tconvolve.cpp
+    ../common/trop/tdespeckle.cpp
+    ../common/trop/tdistancetransform.cpp
+    ../common/trop/terodilate.cpp
+    ../common/trop/tfracmove.cpp
+    ../common/trop/traylit.cpp
+    ../common/trop/trgbmscale.cpp
+    ../common/trop/trop_borders.cpp
+    ../common/tstream/tstreamexception.cpp
+    ../common/tstream/tpersistset.cpp
+    ../common/tmetaimage/tmetaimage.cpp
+    ../common/tvariant.cpp
+    ../common/tsystem/uncpath.cpp
 )
 foreach(_source ${TNZCORE_NOQT_SOURCES})
     if(NOT _source IN_LIST SOURCES)

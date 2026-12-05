@@ -211,6 +211,12 @@ if(WITH_QT AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/toonzlib/CMakeLists.txt)
     add_subdirectory(toonzlib)
 endif()
 
+# toonzlib without Qt (step 18d of doc/nexttoonz_core_noqt.md): the
+# toonzlib tests that need no Qt, in the build without it
+if(NOT WITH_QT)
+    add_subdirectory(toonzlib_noqt)
+endif()
+
 #-----------------------------------------------------------------------------
 # The Qt side of the thread pool (TThread::QtRunnable)
 

@@ -10,10 +10,14 @@
 #include <windows.h>
 #include <lm.h>
 
-// QString::startsWith and TSystem::getHostName() below: tfilepath.h, which
-// used to bring QString in, only declares it since step 4 of
-// doc/nexttoonz_core_noqt.md (this file is in the build with Qt only)
-#include <QString>
+// Off Qt since step 18d of doc/nexttoonz_core_noqt.md: what went through a
+// QString on Windows goes through tconvert.h's AsQString helpers.
+namespace {
+// TSystem::getHostName().toStdString()
+std::string hostNameAsQString() {
+  return toUtf8AsQString(roundTripAsQString(TSystem::getHostNameW()));
+}
+}  // namespace
 #endif
 
 //-----------------------------------------------------------------------------
@@ -28,7 +32,9 @@ bool TSystem::isUNC(const TFilePath &path) {
 
 TFilePath TSystem::toUNC(const TFilePath &fp) {
 #ifdef _WIN32
-  if (QString::fromStdWString(fp.getWideString()).startsWith('+')) return fp;
+  // QString::fromStdWString(...).startsWith('+')
+  const std::wstring w = roundTripAsQString(fp.getWideString());
+  if (!w.empty() && w[0] == L'+') return fp;
   if (isUNC(fp)) return fp;
 
   std::string fpStr = ::to_string(fp);
@@ -99,7 +105,7 @@ TFilePath TSystem::toUNC(const TFilePath &fp) {
               // #endif
 
               if (toLower(fpStr).find(toLower(shareLocalPath)) == 0) {
-                std::string hostName = TSystem::getHostName().toStdString();
+                std::string hostName = hostNameAsQString();
                 //   #ifdef IS_DOTNET
                 // shi502_netname e' una wstring, anche se la dichiarazione di
                 // PSHARE_INFO_502 non lo sa!
@@ -158,7 +164,7 @@ TFilePath TSystem::toLocalPath(const TFilePath &fp) {
 
   std::string hostname = pathStr.substr(2, idx - 2);
 
-  if (toLower(hostname) != toLower(TSystem::getHostName().toStdString()))
+  if (toLower(hostname) != toLower(hostNameAsQString()))
     throw TException("The UNC path specified does not refer to the local host");
 
   std::string::size_type idx2 = pathStr.find_first_of("\\", idx + 1);

@@ -1,15 +1,13 @@
-# Without Qt (WITH_QT=OFF) toonzlib is not built yet (steps 17 and 19 of
-# doc/nexttoonz_core_noqt.md). The sources that are off Qt already are only
-# compiled, into an object library nothing links, so that the build's
-# checks ("nothing reached Qt": no Qt directory, macro or header) cover
-# them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
-# Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
+# Without Qt (WITH_QT=OFF) toonzlib is built since step 18d of
+# doc/nexttoonz_core_noqt.md from the sources that are off Qt
+# (TOONZLIB_NOQT_SOURCES), with libmypaint where it is installed (the
+# desktop). Left out: the scripts (QtScript, step 19) and the *_qt.cpp files
+# that hold the members with Qt types. The iPad build reads this list from
+# step 18e (tests/core/ios_core.sh, with mypainttable.h for libmypaint).
 if(NOT WITH_QT)
-    # What compiles without Qt so far (steps 15e, 16e, 17b, 18c): the sources
-    # whose headers and bodies are off Qt; the rest of toonzlib joins step by
-    # step (the models of step 17c on, the viewer's OpenGL with 17.1, the
-    # writing of 18, the scripts of 19).
-    set(TOONZLIB_NOQT_COMPILE_CHECK
+    # What compiles without Qt (steps 15e, 16e, 17b, 18c, 18d); a list
+    # line by line, no comments inside: ios_core.sh reads it.
+    set(TOONZLIB_NOQT_SOURCES
         autoadjust.cpp
         autoclose.cpp
         autopos.cpp
@@ -62,6 +60,7 @@ if(NOT WITH_QT)
         rasterbrush.cpp
         rasterstrokegenerator.cpp
         scenefx.cpp
+        sceneproperties.cpp
         sceneresources.cpp
         skeleton.cpp
         skeletonlut.cpp
@@ -156,10 +155,11 @@ if(NOT WITH_QT)
         sandor_fxs/YOMBInputParam.cpp
         sandor_fxs/YOMBParam.cpp
     )
-    add_library(toonzlib_noqt_compile_check OBJECT
-        ${TOONZLIB_NOQT_COMPILE_CHECK})
-    target_compile_definitions(toonzlib_noqt_compile_check
-        PRIVATE TOONZLIB_EXPORTS)
+    add_library(toonzlib SHARED ${TOONZLIB_NOQT_SOURCES})
+    target_compile_definitions(toonzlib PRIVATE TOONZLIB_EXPORTS)
+    target_include_directories(toonzlib SYSTEM PRIVATE ${MYPAINT_LIB_INCLUDE_DIRS})
+    target_link_libraries(toonzlib tnzcore tnzbase tnzext tnzcanvas
+        ${MYPAINT_LIB_LDFLAGS})
     return()
 endif()
 

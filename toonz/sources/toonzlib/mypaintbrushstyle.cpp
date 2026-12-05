@@ -148,7 +148,8 @@ TMyPaintBrushStyle::TMyPaintBrushStyle(const TMyPaintBrushStyle &other)
     , m_brushModified(other.m_brushModified)
     , m_preview(other.m_preview)
     , m_color(other.m_color)
-    , m_baseValues(other.m_baseValues) {}
+    , m_baseValues(other.m_baseValues)
+    , m_brushUnread(other.m_brushUnread) {}
 
 //-----------------------------------------------------------------------------
 
@@ -174,6 +175,7 @@ TColorStyle &TMyPaintBrushStyle::copy(const TColorStyle &other) {
     m_brushModified = otherBrushStyle->m_brushModified;
     m_preview       = otherBrushStyle->m_preview;
     m_baseValues    = otherBrushStyle->m_baseValues;
+    m_brushUnread   = otherBrushStyle->m_brushUnread;
   }
   assignBlend(other, other, 0.0);
   return *this;
@@ -324,9 +326,12 @@ void TMyPaintBrushStyle::loadBrush(const TFilePath &path) {
   m_path     = path;
   m_fullpath = decodePath(path);
   m_brushOriginal.fromDefaults();
+  m_brushUnread = false;
 
   Tifstream is(m_fullpath);
-  if (is) {
+  if (is && !mypaint::Brush::readsFiles())
+    m_brushUnread = true;
+  else if (is) {
     std::string str;
     str.assign(std::istreambuf_iterator<char>(is),
                std::istreambuf_iterator<char>());
@@ -356,7 +361,7 @@ void TMyPaintBrushStyle::loadBrush(const TFilePath &path) {
 void TMyPaintBrushStyle::setBaseValue(MyPaintBrushSetting id, bool enable,
                                       float value) {
   float def = m_brushOriginal.getBaseValue(id);
-  if (enable && fabsf(value - def) > 0.01) {
+  if (enable && (m_brushUnread || fabsf(value - def) > 0.01)) {
     m_baseValues[id] = value;
     m_brushModified.setBaseValue(id, value);
   } else {

@@ -5,7 +5,7 @@
 
 #include "trasterimage.h"
 #include <set>
-#include <QString>
+#include <string>
 #undef DVAPI
 #undef DVVAR
 #ifdef TNZBASE_EXPORTS
@@ -20,6 +20,7 @@
 class TOStream;
 class TIStream;
 class TFilePath;
+class QString;
 
 struct DVAPI TScanParam {
   TScanParam()
@@ -166,7 +167,9 @@ class DVAPI TScanner {
 protected:
   TScanParam m_brightness, m_contrast, m_threshold, m_dpi;
   int m_paperLeft;
-  QString m_scannerName;
+  // a std::wstring since step 18d of doc/nexttoonz_core_noqt.md (the scene's
+  // properties include this header off Qt); read and set as a QString
+  std::wstring m_scannerName;
 
 public:
   TScanner();
@@ -206,8 +209,9 @@ public:
   void setPaperLeftCount(int count) { m_paperLeft = count; }
   void decrementPaperLeftCount() { --m_paperLeft; }
 
-  QString getName() const { return m_scannerName; }
-  void setName(const QString &name) { m_scannerName = name; }
+  // tscanner.cpp, with Qt
+  QString getName() const;
+  void setName(const QString &name);
 };
 
 //---------------------------------------------------------

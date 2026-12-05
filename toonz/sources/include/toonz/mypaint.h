@@ -7,6 +7,11 @@
 #include <algorithm>
 #include <string>
 
+#ifdef NEXTTOONZ_MYPAINT_TABLE
+// without libmypaint (the iPad; decision Q18-F)
+#include "mypainttable.h"
+#else
+
 extern "C" {
   #include <mypaint-brush.h>
   #include <mypaint-surface.h>
@@ -237,6 +242,10 @@ namespace mypaint {
     bool fromString(const std::string &s) {
       return mypaint_brush_from_string(m_brush, s.c_str());
     }
+
+    //! Whether .myb files are read (fromString()): with libmypaint, yes
+    //! (mypainttable.h has the brush without it).
+    static bool readsFiles() { return true; }
   };
 
   //=======================================================
@@ -348,5 +357,7 @@ namespace mypaint {
     }
   };
 }
+
+#endif  // NEXTTOONZ_MYPAINT_TABLE
 
 #endif  // MYPAINT_HPP

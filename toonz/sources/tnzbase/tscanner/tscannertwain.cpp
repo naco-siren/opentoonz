@@ -3,6 +3,7 @@
 #include <texception.h>
 #include <tscanner.h>
 #include "tscannertwain.h"
+#include <QString>  // came through tscanner.h until step 18d
 #include "tscannerutil.h"
 
 using namespace TScannerUtil;
