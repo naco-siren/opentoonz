@@ -96,15 +96,17 @@ TEST(ScriptRun, AToonzscriptFileEndToEnd) {
   const TFilePath project = nexttoonz_test::copyFixtureProject("script_e2e");
   const TFilePath script  = project + "scripts" + "e2e.toonzscript";
   const std::string text =
-      "// the reference project's vector scene: its levels, a frame\n"
-      "// rasterised and written, the scene saved under another name\n"
-      "s = new Scene('" + slashes(project + "scenes" + "vector_basic.tnz") +
+      "// the reference project's raster scene: its levels, a frame\n"
+      "// built over another and written, the scene saved under another\n"
+      "// name\n"
+      "s = new Scene('" +
+      slashes(project + "scenes" + "raster_png_basic.tnz") +
       "');\n"
       "print('frames', s.frameCount);\n"
       "l = s.getLevels()[0]; print(l.name, l.type, l.frameCount);\n"
-      "r = new Rasterizer(); r.xres = 64; r.yres = 48;\n"
-      "img = r.rasterize(l.getFrameByIndex(0));\n"
-      "print(img.type, img.width, img.height);\n"
+      "b = new ImageBuilder(); b.add(l.getFrameByIndex(0));\n"
+      "b.add(l.getFrameByIndex(4), new Transform().translate(20, 10));\n"
+      "img = b.image; print(img.type, img.width, img.height);\n"
       "img.save('" + slashes(project + "outputs" + "e2e.png") + "');\n"
       "s.save('" + slashes(project + "scenes" + "e2e_copy.tnz") + "');\n"
       "print(new FilePath('" + slashes(project + "outputs" + "e2e.png") +

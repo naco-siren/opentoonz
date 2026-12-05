@@ -231,13 +231,6 @@ TEST(ScriptBindings, ImageProcessing) {
       "print(b.image, b.image.width, b.image.height);\n"
       "b.image.save('" + slashes(scratch) + "/built.png');\n"
       "c = new ImageBuilder(); c.fill('red'); print(c.image);\n"
-      "l = new Level(); l.load('" + fixture("drawings/vec_circle.pli") +
-      "');\n"
-      "r = new Rasterizer(); print(r, r.xres, r.yres, r.dpi, r.antialiasing, "
-      "r.colorMapped);\n"
-      "r.xres = 200; r.yres = 150; ras = r.rasterize(l.getFrameByIndex(0));\n"
-      "print(ras, ras.type, ras.width, ras.height);\n"
-      "ras.save('" + slashes(scratch) + "/rasterized.png');\n"
       "k = new ToonzRasterConverter(); print(k, k.flatSource);\n"
       "tz = k.convert(p); print(tz, tz.type, tz.width, tz.height);\n"
       "cv = new CenterlineVectorizer(); print(cv, cv.threshold, cv.accuracy);\n"
@@ -248,12 +241,33 @@ TEST(ScriptBindings, ImageProcessing) {
       "w = ov.vectorize(p); print(w, w.type);\n";
   ScriptRun r = run(code);
   EXPECT_TRUE(r.finished);
-  // the built picture's pixels (rasters only: the same everywhere); the
-  // rasterised vector drawing is checked for its size only (OpenGL, the
-  // machine's)
+  // the built picture's pixels (rasters only: the same everywhere)
   expectPinnedText("script", "image_processing",
                    portable(r.output, scratch) + "built.png " +
                        pixelHash(scratch + "built.png") + "\n");
+}
+
+// Rasterising a vector frame: through an offscreen OpenGL context made on
+// the script's thread, which Qt's offscreen platform (Linux here) cannot
+// make outside the GUI thread; checked for its size only (OpenGL, the
+// machine's).
+TEST(ScriptBindings, Rasterizer) {
+#ifdef __linux__
+  GTEST_SKIP() << "no OpenGL context off the GUI thread on the offscreen "
+                  "platform";
+#endif
+  const TFilePath scratch = nexttoonz_test::makeScratchDir("script_raster");
+  const std::string code =
+      "l = new Level(); l.load('" + fixture("drawings/vec_circle.pli") +
+      "');\n"
+      "r = new Rasterizer(); print(r, r.xres, r.yres, r.dpi, r.antialiasing, "
+      "r.colorMapped);\n"
+      "r.xres = 200; r.yres = 150; ras = r.rasterize(l.getFrameByIndex(0));\n"
+      "print(ras, ras.type, ras.width, ras.height);\n"
+      "ras.save('" + slashes(scratch) + "/rasterized.png');\n";
+  ScriptRun r = run(code);
+  EXPECT_TRUE(r.finished);
+  expectPinnedText("script", "rasterizer", portable(r.output, scratch));
 }
 
 // Errors: a syntax error, a wrong argument, an unknown function.
