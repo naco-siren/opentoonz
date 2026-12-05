@@ -68,3 +68,8 @@ leak:QString::localeAwareCompare_helper
 # the engine tests (step 11b), whose scenes load under Qt's offscreen
 # platform.
 leak:libfontconfig.so
+
+# Not ours: Qt 5's offscreen platform plugin does not remove its screen (and
+# what hangs from it) when the QGuiApplication goes. Seen in the text tests
+# (tests/toonzlib_text, step 18a), whose QGuiApplication is on the stack.
+leak:libqoffscreen.so

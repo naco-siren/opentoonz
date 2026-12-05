@@ -13,6 +13,11 @@
 // boards without text (image items on whole pixels, the white ground) are
 // also pinned by a hash, the same on every platform.
 //
+// Qt's FreeType engine (Linux) draws a glyph the first time it meets it at a
+// size a little differently from the times after (its glyph cache), so the
+// reference draws each picture once before the comparison: both drawings
+// compared are then the second or later.
+//
 // The date items (CurrentDate, CurrentDateTime) read the clock and the
 // system's locale: left out here; 18c injects both and tests them.
 
@@ -408,6 +413,7 @@ TEST(BoardText, IsWhatTheQtCodeDrew) {
   fillBoard(board);
   for (TDimension dim : {TDimension(320, 180), TDimension(1280, 720)})
     for (int shrink : {1, 2}) {
+      refBoardRaster(board, dim, shrink, scene.get());  // the glyph cache
       TRaster32P ras = board.getBoardRaster(dim, shrink, scene.get());
       TRaster32P ref = refBoardRaster(board, dim, shrink, scene.get());
       std::string where;
@@ -456,6 +462,7 @@ TEST(BoardText, FrameNumbersAreWhatTheQtCodeDrew) {
       const std::wstring name = L"scène_01";
       {
         TRaster32P got = base->clone(), ref = base->clone();
+        refSceneNumbering(base->clone(), 1234, name, 56);  // the glyph cache
         TRasterImageUtils::addSceneNumbering(TRasterImageP(got), 1234, name,
                                              56);
         refSceneNumbering(ref, 1234, name, 56);
@@ -465,6 +472,7 @@ TEST(BoardText, FrameNumbersAreWhatTheQtCodeDrew) {
       }
       {
         TRaster32P got = base->clone(), ref = base->clone();
+        refGlobalNumbering(base->clone(), name, 7);  // the glyph cache
         TRasterImageUtils::addGlobalNumbering(TRasterImageP(got), name, 7);
         refGlobalNumbering(ref, name, 7);
         std::string where;
