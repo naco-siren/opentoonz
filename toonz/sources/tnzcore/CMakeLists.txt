@@ -96,6 +96,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tstrokeutil.h
     ../include/tvectorcanvas.h
     ../include/tvectorrasterizer.h
+    ../include/ttextservice.h
     ../include/tcanvasutil.h
     ../include/tglentries.h
     ../include/tvectorbrushstyle.h
@@ -256,6 +257,8 @@ set(SOURCES
     ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
     ../common/tvrender/tfont_qt.cpp
+    ../common/tvrender/ttextservice.cpp
+    ../common/tvrender/ttextservice_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp
     ../common/tstringid.cpp
     ../common/tvariant.cpp
@@ -298,7 +301,9 @@ endif()
 # replaced qCompress() there (tzcompress.cpp). The others never needed Qt.
 # (since step 14e of doc/nexttoonz_core_noqt.md also the standard formats,
 # jpg and bmp of Tiio::defineStd(), the psd parser the image library's
-# reader uses, and TRop::computeBBox, for the tlv icons; tests/core/run_ios_noqt.sh reads this list a line a file, so
+# reader uses, and TRop::computeBBox, for the tlv icons; since step 18b
+# the text service's registry, ttextservice.cpp, with nothing built in;
+# tests/core/run_ios_noqt.sh reads this list a line a file, so
 # no comments inside it)
 set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tdata.cpp
@@ -398,6 +403,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tvrender/tvectorbrushstyle.cpp
     ../common/tvrender/tvectorcanvas.cpp
     ../common/tvrender/tvectorrasterizer.cpp
+    ../common/tvrender/ttextservice.cpp
 )
 foreach(_source ${TNZCORE_NOQT_SOURCES})
     if(NOT _source IN_LIST SOURCES)
