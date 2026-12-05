@@ -3,6 +3,7 @@
 #include "trop.h"
 
 #include <shared_mutex>
+#include <climits>
 #include <map>
 #include <set>
 #include <utility>

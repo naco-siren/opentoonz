@@ -11,6 +11,7 @@
 #include "stdfx.h"
 #include "tfxparam.h"
 
+#include <climits>
 #include <map>
 #include <set>
 #include <utility>
