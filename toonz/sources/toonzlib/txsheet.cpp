@@ -1481,6 +1481,9 @@ void searchAudioColumn(TXsheet *xsh, std::vector<TXshSoundColumn *> &sounds,
 //-----------------------------------------------------------------------------
 
 TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
+  // owned here until kept, so that it goes also when mixing throws (the
+  // sound device's exceptions: known issue 94)
+  std::unique_ptr<SoundProperties> owned(properties);
   std::vector<TXshSoundColumn *> sounds;
   searchAudioColumn(this, sounds, properties->m_isPreview);
   if (!m_imp->m_mixedSound || *properties != *m_soundProperties) {
@@ -1490,9 +1493,8 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
           properties->m_frameRate);
     else
       m_imp->m_mixedSound = TSoundTrackP();
-    m_soundProperties.reset(properties);
-  } else
-    delete properties;
+    m_soundProperties.reset(owned.release());
+  }
   return m_imp->m_mixedSound.getPointer();
 }
 
