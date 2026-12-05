@@ -17,6 +17,7 @@
 
 #include "tvectorimage.h"
 #include "toonz/strokegenerator.h"
+#include "toonz/strokegeneratorgl.h"
 #include "tstroke.h"
 #include "drawutil.h"
 #include "tinbetween.h"
@@ -510,7 +511,7 @@ public:
                          ? TPixel32::White
                          : TPixel32::Black;
       tglColor(color);
-      m_track.drawAllFragments();
+      drawAllFragments(m_track);
     } else if (m_multi.getValue() && m_firstFrameSelected)
       drawCross(m_firstPoint, 5);
 

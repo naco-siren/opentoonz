@@ -20,6 +20,7 @@
 #include "toonz/stage2.h"
 #include "toonz/levelproperties.h"
 #include "toonz/strokegenerator.h"
+#include "toonz/strokegeneratorgl.h"
 #include "toonz/preferences.h"
 
 // TnzBase includes
@@ -1329,7 +1330,7 @@ void FullColorEraserTool::draw() {
                        ? TPixel32::White
                        : TPixel32::Black;
     tglColor(color);
-    m_track.drawAllFragments();
+    drawAllFragments(m_track);
   }
   if (m_eraseType.getValue() == MULTIARCERASE) {
     m_multiArcPrimitive.draw();

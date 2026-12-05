@@ -15,6 +15,7 @@
 
 #include <memory>
 #include "tgl.h"
+#include "toonz/strokegeneratorgl.h"
 
 using namespace ToolUtils;
 using namespace DragSelectionTool;
@@ -1239,7 +1240,7 @@ void SelectionTool::drawFreehandSelection() {
                      ? TPixel32::White
                      : TPixel32::Red;
   tglColor(color);
-  m_track.drawAllFragments();
+  drawAllFragments(m_track);
 }
 
 //-----------------------------------------------------------------------------

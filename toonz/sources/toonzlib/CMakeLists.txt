@@ -232,7 +232,6 @@ set(HEADERS
     ../include/toonz/imagelocation.h
     ../include/toonz/imagemanager.h
     ../include/toonz/imagepainter.h
-    ../include/toonz/imagepaintergl.h
     ../include/toonz/imagestyles.h
     ../include/toonz/levelproperties.h
     ../include/toonz/levelset.h
@@ -337,7 +336,7 @@ set(SOURCES
     imagebuilders.cpp
     imagelocation.cpp
     imagemanager.cpp
-    imagepainter.cpp
+    imagepaintersettings.cpp
     imagestyles.cpp
     levelproperties.cpp
     levelset.cpp

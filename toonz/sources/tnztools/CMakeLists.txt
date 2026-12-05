@@ -201,5 +201,8 @@ target_link_libraries(tnztools Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5:
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(tnztools tnzglview)
+# The tools' stroke preview (toonz/strokegeneratorgl.h): in toonzglview since
+# step 17.1c.
+target_link_libraries(tnztools toonzglview)
 # DVGui::warning, in tfarm since step 13c
 target_link_libraries(tnztools tfarm)

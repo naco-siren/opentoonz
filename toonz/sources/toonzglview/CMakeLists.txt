@@ -1,0 +1,52 @@
+# toonzglview: the interface's OpenGL drawing of scenes and images, above
+# toonzlib (step 17.1 of doc/nexttoonz_core_noqt.md, decision Q17-B (a)).
+# What toonzlib drew on the interactive canvas with OpenGL comes here, and
+# (from 17.1d) its offline OpenGL fallbacks register from here, so that
+# toonzlib links no OpenGL. Not to be confused with tnzglview, which is
+# below toonzlib (tnzcore's and colorfx's OpenGL, step 8c): toonzglview
+# uses both.
+#
+# Headers stay in include/toonz; what is defined here is exported under
+# TOONZGLVIEW_EXPORTS.
+
+set(HEADERS
+    ../include/toonz/imagepaintergl.h
+    ../include/toonz/strokegeneratorgl.h
+)
+
+set(SOURCES
+    imagepainter.cpp
+    strokegeneratorgl.cpp
+)
+
+add_library(toonzglview SHARED ${HEADERS} ${SOURCES})
+
+target_compile_definitions(toonzglview PRIVATE TOONZGLVIEW_EXPORTS)
+
+if(GLEW_FOUND)
+    target_include_directories(toonzglview PRIVATE ${GLEW_INCLUDE_DIRS})
+else()
+    target_include_directories(toonzglview PRIVATE
+        ${SDKROOT}/glew/glew-1.9.0/include)
+endif()
+
+if(BUILD_ENV_APPLE)
+    set_target_properties(toonzglview PROPERTIES
+        INSTALL_NAME_DIR "@executable_path"
+        BUILD_WITH_INSTALL_NAME_DIR ON
+    )
+endif()
+
+target_link_libraries(toonzglview
+    PRIVATE
+        toonzlib
+        tnzglview
+        tnzext
+        tnzbase
+        tnzcore
+        Qt5::Core Qt5::Gui Qt5::OpenGL
+        ${GL_LIB} ${GLU_LIB} ${GLEW_LIB}
+)
+if(BUILD_ENV_MSVC)
+    target_link_libraries(toonzglview PRIVATE opengl32.lib glu32.lib)
+endif()

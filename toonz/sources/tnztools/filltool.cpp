@@ -60,6 +60,7 @@
 
 // For Qt translation support
 #include <QCoreApplication>
+#include "toonz/strokegeneratorgl.h"
 
 using namespace ToolUtils;
 
@@ -1442,8 +1443,8 @@ void AreaFillTool::draw() {
   } else if ((m_type == FREEHAND || m_type == FREEPICK) && !m_track.isEmpty()) {
     tglColor(TPixelRGBM32(128, 128, 255, 76));
     glPushMatrix();
-    m_track.drawFilledStroke();
-    m_track.drawAllFragments();
+    drawFilledStroke(m_track);
+    drawAllFragments(m_track);
     glPopMatrix();
   }
 }

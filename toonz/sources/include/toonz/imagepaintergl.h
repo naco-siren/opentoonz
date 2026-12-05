@@ -6,13 +6,13 @@
 // ImagePainter::paintImage(), the flipbook's and the viewer's way of drawing
 // one image with OpenGL, out of imagepainter.h (step 17.1b of
 // doc/nexttoonz_core_noqt.md): the settings stay in the core, the drawing
-// goes to the interface's OpenGL library with 17.1c.
+// is the interface's OpenGL library's (toonzglview) since 17.1c.
 
 #include "toonz/imagepainter.h"
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZGLVIEW_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

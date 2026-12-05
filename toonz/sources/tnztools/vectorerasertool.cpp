@@ -15,6 +15,7 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/strokegenerator.h"
+#include "toonz/strokegeneratorgl.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/stage2.h"
 #include "toonz/preferences.h"
@@ -509,7 +510,7 @@ void EraserTool::draw() {
       TPixel color = blackBg ? TPixel32::White : TPixel32::Black;
       tglColor(color);
       glPushMatrix();
-      m_track.drawAllFragments();
+      drawAllFragments(m_track);
       glPopMatrix();
     }
   }

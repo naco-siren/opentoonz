@@ -13,6 +13,7 @@
 
 // TnzLib includes
 #include "toonz/strokegenerator.h"
+#include "toonz/strokegeneratorgl.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/observer.h"
@@ -985,7 +986,7 @@ void EraserTool::draw() {
                        : TPixel32::Black;
     tglColor(color);
     glPushMatrix();
-    m_track.drawAllFragments();
+    drawAllFragments(m_track);
     glPopMatrix();
   }
 }

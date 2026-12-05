@@ -28,6 +28,7 @@
 #include "tools/stylepicker.h"
 #include "tools/toolutils.h"
 #include "tools/RGBpicker.h"
+#include "toonz/strokegeneratorgl.h"
 
 #define NORMAL_PICK L"Normal"
 #define RECT_PICK L"Rectangular"
@@ -314,7 +315,7 @@ void RGBPickerTool::draw() {
                        ? TPixel32::White
                        : TPixel32::Black;
     tglColor(color);
-    m_drawingTrack.drawAllFragments();
+    drawAllFragments(m_drawingTrack);
   }
 }
 

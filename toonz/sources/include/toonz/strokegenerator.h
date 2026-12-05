@@ -4,6 +4,9 @@
 #define MOUSETRACKER_INCLUDED
 
 #include "tcommon.h"
+#include "tgeometry.h"
+
+#include <vector>
 class TStroke;
 
 #undef DVAPI
@@ -43,12 +46,9 @@ class DVAPI StrokeGenerator {
   //! mark that stroke must be looped
   bool m_loop;
 
-  //! Visualizza i frammenti
-  /*!
-  \param first Indice del primo punto di m_points da visualizzare
-\param last  Indice dell'ulimo punto di m_points da visualizzare
-  */
-  void drawFragments(int first, int last);
+  // the drawing (toonz/strokegeneratorgl.h, toonzglview, step 17.1c of
+  // doc/nexttoonz_core_noqt.md) keeps m_paintedPointCount, m_p0 and m_p1
+  friend class StrokeGeneratorDrawing;
 
 public:
   //! Costruttore
@@ -91,14 +91,6 @@ variazione di thickness elevata.
 In caso affermativo li cancella.
   */
   void filterPoints();
-
-  //! Visualizza l'ultimo frammento
-  void drawLastFragments();
-
-  //! Visualizza tutti i frammenti
-  void drawAllFragments();
-
-  void drawFilledStroke();
 
   // Only keep first and last points. Used for straight lines
   void removeMiddlePoints();
