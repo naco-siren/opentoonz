@@ -25,6 +25,11 @@
 #include "tvectorimage.h"
 #include "tvectorrasterizer.h"
 #include "tvectorrenderdata.h"
+#if !defined(QT_CORE_LIB) && defined(NEXTTOONZ_WITH_TOONZLIB_STYLES)
+#include "core_test_formats.h"
+#include "tvectorbrushstyle.h"
+#include "toonz/imagestyles.h"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -235,6 +240,19 @@ protected:
     initColorFx();
     initPliIo();
 #endif
+#if !defined(QT_CORE_LIB) && defined(NEXTTOONZ_WITH_TOONZLIB_STYLES)
+    // toonzlib's styles find their files (textures, MyPaint brushes) in the
+    // library, set up as the toonzlib tests of the build with Qt set it up
+    // (the iPad, step 18e)
+    // (textures are bmp and png files)
+    ensureStdFormatsWithoutQt();
+    const TFilePath library = TFilePath(NEXTTOONZ_STUFF_DIR) + "library";
+    TRasterImagePatternStrokeStyle::setRootDir(library);
+    TVectorImagePatternStrokeStyle::setRootDir(library);
+    TVectorBrushStyle::setRootDir(library);
+    TPalette::setRootDir(library);
+    TImageStyle::setLibraryDir(library);
+#endif
   }
   void SetUp() override {
     if (kExpected.empty() && !std::getenv("NEXTTOONZ_PRINT_HASHES"))
@@ -277,8 +295,15 @@ std::wstring fixtureDir() { return ::to_wstring(NEXTTOONZ_FIXTURE_DIR); }
 // (texture, MyPaint, image styles), which the build without Qt does not
 // have yet: it is read in the build with Qt only (doc/nexttoonz_core_noqt.md,
 // 8d). Without Qt reading it must fail cleanly (see below).
+// toonzlib's styles (texture, MyPaint, image styles) are in the program
+// with Qt, and since step 18e in the iPad's (ios_core.sh), not in the core
+// tests of the desktop build without Qt
+#if defined(QT_CORE_LIB) || defined(NEXTTOONZ_WITH_TOONZLIB_STYLES)
+#define NEXTTOONZ_HAS_TOONZLIB_STYLES 1
+#endif
+
 bool readableHere(const TFilePath &fp) {
-#ifdef QT_CORE_LIB
+#ifdef NEXTTOONZ_HAS_TOONZLIB_STYLES
   return true;
 #else
   return fp.getName() != "vec_styles";
@@ -378,19 +403,21 @@ TEST_F(VectorWithoutQt, PliFilesAreReadTheSame) {
     expectHash("pli/" + name, h.h);
     ++read;
   }
-  // the reference project's 17, and all but vec_styles.pli without Qt
-#ifdef QT_CORE_LIB
+  // the reference project's 17, and all but vec_styles.pli without
+  // toonzlib's styles
+#ifdef NEXTTOONZ_HAS_TOONZLIB_STYLES
   EXPECT_EQ(read, 17);
 #else
   EXPECT_EQ(read, 16);
 #endif
 }
 
-#ifndef QT_CORE_LIB
+#ifndef NEXTTOONZ_HAS_TOONZLIB_STYLES
 // Without toonzlib's styles, a level that uses them is refused as it always
 // was refused when a style was unknown: with the exception, not a crash nor
-// a level half read. When toonzlib's styles come into the build without Qt,
-// this is to become "and it is read" (doc/nexttoonz_core_noqt.md, 8d).
+// a level half read. Where toonzlib's styles are in (the iPad since step
+// 18e) it is read, above, with the same checksums as with Qt
+// (doc/nexttoonz_core_noqt.md, 8d).
 TEST_F(VectorWithoutQt, ALevelWithStylesThisBuildDoesNotHaveIsRefused) {
   const TFilePath fp =
       TFilePath(fixtureDir()) + "drawings" + "vec_styles.pli";

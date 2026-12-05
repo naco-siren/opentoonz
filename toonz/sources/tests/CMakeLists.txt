@@ -103,6 +103,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_externfx_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tundo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttextservice.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tenv_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_image_formats.cpp
 )

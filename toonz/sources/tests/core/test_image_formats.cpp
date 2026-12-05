@@ -22,6 +22,7 @@
 // NEXTTOONZ_PRINT_HASHES=1 prints every checksum as a line of the table
 // (test_image_formats_hashes.inc).
 
+#include "core_test_formats.h"
 #include <gtest/gtest.h>
 
 #include "tnzimage.h"
@@ -280,16 +281,9 @@ protected:
   TPixel32 m_background;
 
   static void SetUpTestSuite() {
-#ifndef QT_CORE_LIB
     // (the toonzlib tests of the build with Qt have registered them in
     // their main(), as the programs do)
-    static bool once = false;
-    if (!once) {
-      once = true;
-      Tiio::defineStd();
-      initImageIo();
-    }
-#endif
+    ensureStdFormatsWithoutQt();
   }
 };
 

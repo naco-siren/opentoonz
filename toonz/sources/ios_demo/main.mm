@@ -51,6 +51,7 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   self.view.backgroundColor = UIColor.systemGray5Color;
 
   nt_demo_init();
+  [self setUpPlaces];
   NSString *folder =
       [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"levels"];
   NSMutableArray *titles = [NSMutableArray array];
@@ -109,6 +110,31 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
     [_info.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-8],
   ]];
   [self pickLevel];
+}
+
+// The stuff folder and the standard places (step 18e, decision Q18-H: the
+// shell's arrangement, not the iPad product's): the bundle's minimal stuff
+// copied once to Library/Application Support, where the core may write.
+- (void)setUpPlaces {
+  NSFileManager *fm = NSFileManager.defaultManager;
+  NSString *documents = NSSearchPathForDirectoriesInDomains(
+      NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+  NSString *caches = NSSearchPathForDirectoriesInDomains(
+      NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+  NSString *support = NSSearchPathForDirectoriesInDomains(
+      NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+  [fm createDirectoryAtPath:support withIntermediateDirectories:YES
+                 attributes:nil error:nil];
+  NSString *stuff = [support stringByAppendingPathComponent:@"stuff"];
+  if (![fm fileExistsAtPath:stuff])
+    [fm copyItemAtPath:[NSBundle.mainBundle.resourcePath
+                           stringByAppendingPathComponent:@"stuff"]
+                toPath:stuff error:nil];
+  nt_demo_set_places(stuff.fileSystemRepresentation,
+                     documents.fileSystemRepresentation,
+                     caches.fileSystemRepresentation,
+                     support.fileSystemRepresentation,
+                     NSBundle.mainBundle.executablePath.fileSystemRepresentation);
 }
 
 - (void)viewDidLayoutSubviews {

@@ -7,6 +7,8 @@
 
 #include "colorfx.h"
 #include "tconvert.h"
+#include "tenv.h"
+#include "tsystem.h"
 #include "tfilepath.h"
 #include "tiio_std.h"
 #include "timage_io.h"
@@ -60,6 +62,26 @@ bool toImage(const TRaster32P &ras, NtDemoImage *image) {
   return true;
 }
 
+// The iPad's standard places (nt_demo_set_places)
+std::wstring g_documents, g_caches, g_appSupport;
+
+std::vector<std::wstring> iPadLocations(TSystem::StandardLocation which,
+                                        bool) {
+  using L = TSystem::StandardLocation;
+  switch (which) {
+  case L::Documents:
+    return {g_documents};
+  case L::Cache:
+    return {g_caches};
+  case L::AppLocalData:
+  case L::GenericData:
+    return {g_appSupport};
+  case L::Desktop:
+  default:
+    return {};  // the iPad has none
+  }
+}
+
 }  // namespace
 
 extern "C" {
@@ -68,6 +90,19 @@ void nt_demo_init(void) {
   Tiio::defineStd();
   initImageIo();
   initColorFx();
+}
+
+void nt_demo_set_places(const char *stuff, const char *documents,
+                        const char *caches, const char *app_support,
+                        const char *executable) {
+  g_documents  = ::to_wstring(std::string(documents));
+  g_caches     = ::to_wstring(std::string(caches));
+  g_appSupport = ::to_wstring(std::string(app_support));
+  TSystem::setStandardLocationsService(&iPadLocations);
+  TEnv::setRootVarName("TOONZROOT");
+  TEnv::setSystemVarPrefix("TOONZ");
+  TEnv::setApplicationFileName(executable);
+  TEnv::setStuffDir(TFilePath(::to_wstring(std::string(stuff))));
 }
 
 NtDemoLevel *nt_demo_level_open(const char *path) {

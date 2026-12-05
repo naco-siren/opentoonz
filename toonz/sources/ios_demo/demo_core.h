@@ -14,6 +14,17 @@ extern "C" {
 /* Registers the image formats (as a host does). Call once, first. */
 void nt_demo_init(void);
 
+/* Where the core finds and keeps its files on the iPad (step 18e,
+ * decisions Q18-H and Q18-I): `stuff`, the stuff folder (a writable copy
+ * the shell makes of the minimal one in its bundle); the standard places:
+ * `documents` (Documents), `caches` (Library/Caches), `app_support`
+ * (Library/Application Support, also the app's own data); `executable`, the
+ * program's path, for TEnv. UTF-8 paths. The shell's arrangement, not where
+ * the iPad product is to keep its settings. Call after nt_demo_init. */
+void nt_demo_set_places(const char *stuff, const char *documents,
+                        const char *caches, const char *app_support,
+                        const char *executable);
+
 /* A level: a tlv, a pli, a png sequence ("name..png"), opened from a path
  * (UTF-8). NULL if it cannot be read. */
 typedef struct NtDemoLevel NtDemoLevel;

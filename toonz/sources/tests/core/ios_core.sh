@@ -55,7 +55,7 @@ ios_cxx=(xcrun --sdk "$ios_sdk" clang++ -arch "$ios_arch" "$ios_min" -std=c++17 
 
 # The entries of a set(<name> ...) block of a CMakeLists.txt, one per line.
 ios_cmake_list() {
-  sed -n "/^set($2\$/,/^)/p" "$1" | sed '1d;$d' | sed 's/^ *//'
+  sed -n "/^ *set($2\$/,/^ *)/p" "$1" | sed '1d;$d' | sed 's/^ *//'
 }
 
 # The newest header of the tree: an object older than it is compiled again.
@@ -220,6 +220,10 @@ ios_core_files+=("$ios_sources"/colorfx/colorfx.cpp "$ios_sources"/colorfx/color
                  "$ios_sources"/colorfx/strokestyles.cpp
                  "$ios_sources"/colorfx/flowlinestrokestyle.cpp
                  "$ios_sources"/tnzcanvas/*.cpp "$ios_sources"/tnzskia/*.cpp)
+# toonzlib since step 18e: its sources off Qt (TOONZLIB_NOQT_SOURCES), with
+# MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
+while read -r f; do ios_core_files+=("$ios_sources/toonzlib/$f"); done \
+  < <(ios_cmake_list "$ios_sources/toonzlib/CMakeLists.txt" TOONZLIB_NOQT_SOURCES)
 
 # The macros of the Apple desktop build (toonz/sources/CMakeLists.txt):
 # tnztypes.h picks the integer types by platform, and tmachine.h the order
@@ -231,7 +235,8 @@ ios_core_flags=(
     -DMACOSX -Di386 -D__MACOS__ -DTNZ_LITTLE_ENDIAN=1 -Dx64
     -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS
     -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS
-    -DIMAGE_EXPORTS -DTNZIMAGE_DLL
+    -DIMAGE_EXPORTS -DTNZIMAGE_DLL -DTNZBASE_EXPORTS -DTOONZLIB_EXPORTS
+    -DNEXTTOONZ_MYPAINT_TABLE -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
     -I"$ios_sources/include" -I"$ios_sources/common/flash" -I"$ios_lz4"

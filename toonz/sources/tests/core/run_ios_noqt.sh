@@ -32,4 +32,5 @@ exec "$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests 
     "${ios_core_flags[@]}" \
     -DNEXTTOONZ_FIXTURE_DIR="\"$sources/tests/fixtures/reference_project\"" \
     -DNEXTTOONZ_CORE_DATA_DIR="\"$sources/tests/core/data\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
     "${tests[@]}" "${ios_core_objects[@]}" "${ios_core_libs[@]}"

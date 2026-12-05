@@ -66,6 +66,16 @@ cp "$demo/Info.plist" "$app/"
 levels=$root/toonz/sources/tests/fixtures/reference_project/drawings
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$app/levels/"
+# a minimal stuff folder (step 18e, decision Q18-H: the shell's arrangement,
+# not where the iPad product keeps its settings): the configuration files,
+# the project folders' names and the default settings; no interface (qss,
+# translations, icons, rooms), no library
+stuff=$root/stuff
+mkdir -p "$app/stuff/config" "$app/stuff/profiles/layouts" "$app/stuff/projects"
+cp "$stuff"/config/*.txt "$stuff"/config/*.xml "$stuff"/config/*.ini "$app/stuff/config/"
+cp -R "$stuff"/config/fdg "$stuff"/config/pap "$app/stuff/config/"
+cp "$stuff"/profiles/project_folders.txt "$app/stuff/profiles/"
+cp -R "$stuff"/profiles/layouts/settings "$app/stuff/profiles/layouts/"
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
   fail "给演示程序签名（本机的临时签名）失败。"
 echo "  （用了 $((SECONDS - started)) 秒）"
