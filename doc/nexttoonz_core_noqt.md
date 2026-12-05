@@ -282,7 +282,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 14.1（已完成，8.66 节） | iPad 演示壳（2026-12-03 所有者的范围决定，第 10 节）：iOS 应用目标链接无 Qt 的核心，读参考工程里 tlv、pli、png 关卡的一帧，用 Skia 画出来；`tools/ios/run_demo.sh` 一条命令构建、装进模拟器并启动 | | 所有者在 iPad 模拟器上亲手看到画面；设计先报主会话 |
 | 15（已完成，9.9 节盘点，8.67 到 8.71 节做成的样子） | `Preferences` 换成注入的键值存储（Q4），桌面实现放进 toonzqt、文件格式不变 | `preferences.cpp` 移出或变薄 | 用改动前的构建写一份 preferences.ini，新构建读进再写出，逐字节相同 |
 | 16（已完成，9.10 节盘点，8.72 到 8.76 节做成的样子） | Handle 的信号换成观察者回调，toonzqt 配 Qt 适配器；`tundo.h` 的 `TUndoManager` 去 QObject（第 10 步盘点后挪过来，Q10-B）；**移除 `tundo.h` 里 `NEXTTOONZ_WITH_QT` 的条件**（第 10h 步的临时例外，第 6 节）：`TUndo` 的历史文字不再是 `QString` | 9 个 Handle、`PaletteController` | toonzlib 的单测加 Handle 通知的测试；应用里人工验收（切换场景、帧、列、调色板） |
-| 17（已完成，9.11 节盘点，8.77 到 8.83 节做成的样子） | 其余 QObject 模型类去 QObject；`QMessageBox`、光标、进度改成核心的回调；`orientation.cpp` 移到 toonzqt，核心留尺寸表（Q17-E）；声音列的设备查询进声音输出服务（Q17-D）；toonzlib 的线程原语（Q9-B）：`stagevisitor.cpp` 的 `QThreadStorage`、`imagemanager` 的 `QReadWriteLock`；界面文字（Q17-C）、文件级的零散 Qt。viewer 一侧的 GL 拆出去另做第 17.1 步（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
+| 17（已完成，9.11 节盘点，8.77 到 8.84 节做成的样子） | 其余 QObject 模型类去 QObject；`QMessageBox`、光标、进度改成核心的回调；`orientation.cpp` 移到 toonzqt，核心留尺寸表（Q17-E）；声音列的设备查询进声音输出服务（Q17-D）；toonzlib 的线程原语（Q9-B）：`stagevisitor.cpp` 的 `QThreadStorage`、`imagemanager` 的 `QReadWriteLock`；界面文字（Q17-C）、文件级的零散 Qt。viewer 一侧的 GL 拆出去另做第 17.1 步（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 17.1 | toonzlib 的 viewer 一侧 GL（`Stage::RasterPainter` 的 GL 分支、`OpenGlPainter`、`ImagePainter`、第二个 `renderFrame` 等）移到 `tnzglview`（Q1）；新库建好后 CI 的依赖检查加一条"toonzlib 不链接 `tnzglview`"（Q17-B）；`QImage`、`QPainter` 的余下用处；两处"是不是 GUI 线程"的判断 | toonzlib 的 GL 和图像部分 | 同第 16 步；细化盘点在 9.12 节 |
 | 18 | 文字与字体：`tfont_qt`、toonzlib 里写字的 QPainter、stdfx 的文字特效改成注入的文字服务（Q5），桌面实现仍用 Qt | 剩下的 toonzlib、stdfx 的文字特效 | 字体场景（`fx_sweep_font_*`，只在 Linux 上比较）和片头板在新旧构建下逐字节相同 |
 | 19 | QtScript 绑定移出成单独的可选库（Q7 之外的 Q3） | toonzlib 全部 | 脚本控制台的测试（新写：跑一段脚本加载场景、栅格化） |
@@ -504,10 +504,10 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 20. 撤销、重做和历史面板：做几步不同的操作（画线、改颜色、加列、改关卡设置），历史面板里的文字和改动前逐条相同（中文、日文界面各看一次），撤销、重做、点历史面板跳转；开着历史面板做操作，它即时更新；有改动时场景标题出现"*"（`somethingChanged`）。
 21. 播放和拖动：播放、停止、在 xsheet 上拖动听音（有声音列的场景）、flipbook 播放；特效节点双击打开特效设置；舞台对象（相机、钉）的切换和拖动；洋葱皮的开关。
 
-下面几条是第 17 步（toonzlib 的模型类去 QObject，对话框、光标、进度改成核心的回调，方向和声音列）加的（8.77 到 8.83 节）。比的是第 17 步开始前的应用包。
+下面几条是第 17 步（toonzlib 的模型类去 QObject，对话框、光标、进度改成核心的回调，方向和声音列）加的（8.77 到 8.84 节）。比的是第 17 步开始前的应用包。
 
 22. 矢量化（17c）：矢量化一段栅格关卡（中心线和轮廓各一次），进度条照常走；中途点取消，马上停下。
-23. 加载关卡的警告（17c）：打开一个缺帧的关卡、一个格式不支持的文件，看到警告文字（原来的消息框标题没有了，文字相同）。
+23. 加载关卡的警告（17c、17h）：打开一个缺帧的 pli 关卡、一个每像素多于 4 个样本的图像，看到与步前相同的消息框：标题 "File load warning"、"Image format not supported"，文字逐字相同。
 24. 等待光标和进度框（17c）：调色板"载入当前调色板（按容差匹配）"时出现等待光标；打开一个 10 个关卡以上的场景时出现进度框。
 25. 渲染取消（17c）：渲染一个场景到影片，中途在进度框里取消；预览（多媒体渲染）中途取消。两种都停下、程序不卡。
 26. 方向（17f）：xsheet 竖排、横排（时间轴）各切一次，列的宽度、折叠的列、相机列与改动前相同；改"xsheet 布局"偏好后重启，尺寸照偏好变。
@@ -515,6 +515,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 28. 读写锁（17d）：打开一个大场景，快速拖动时间轴、同时开着预览，没有卡死。
 29. 界面文字（17e）：中文、日文界面下，撤销历史里调色板、舞台对象、特效、关键帧那几类的文字与改动前逐条相同；新建场景的单元格标记名字照旧翻译。
 30. psd（17e）：导入一个图层名是日文的 psd，关卡名与改动前相同。
+31. 拖帧试听（17h）：有声音列的场景，在 xsheet 或时间轴上拖动当前帧、用方向键逐帧移动，每帧听到那一帧的声音，不排队、不拖尾；停下时声音停。
 
 **结果（x86_64 macOS）。**
 
@@ -2516,9 +2517,21 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **lupdate**（`-locations none`，改前改后逐库比较）：toonz、tnztools、common 抽出的条目相同；toonzlib 和 toonzqt 之间移动了三条：17c 的 "Custom Texture"（`StyleManager` 搬家）和 17f 的 "Xsheet"、"Timeline"（方向搬家）。上下文不变，运行时照样翻译；但跑 `update.sh` 时，toonzlib.ts 里这三条的旧译文会变成废条目，要手工搬进 toonzqt.ts。
 - **第 17 步最后的验证**（17g 之后）：macOS 全量 ctest 851 个通过（含 `cli_tcomposer`）；A/B（第 14e 步的渲染，28 个场景乘 1、8 线程）634 帧里 633 帧相同，不同的 1 帧是已知的 KD-7（`fx_sweep_rand_a` 8 线程的第 1 帧）；无 Qt 构建 311 个通过；iPad 模拟器 222 个通过，演示壳编得出；所有者的真实偏好文件（只读拷贝）在改动前后各读写一遍，两种情形的转储和写出的文件逐字节相同，原文件没动。Linux 虚拟机（清洁剂构建，e2483e2cb）：只有两项不过，`golden_fx_sweep_font_a`（基准要 GitHub 跑机上的字体，虚拟机里一向不过）和 `PsdLayerNames.DecodedAsQtsShiftJis`（Linux 上只该报告差别，前 20 条差别却仍记为失败；2e4b450b3 改掉以后在虚拟机里单跑这一组和方向、声音列的测试，9 个通过）；canvas_gl 在 xvfb 下 35 个通过；无 Qt 构建 311 个通过；钉住的文件在 Linux 上没有一个不同。
 - **Linux 虚拟机查出的**：17b、17c 之后两批 Qt 头间接带来的 `<cstring>` 和只在断言里用到的 `.count()`；17d 中心线矢量化的泄漏（已知问题 92）；17e 之后 psd 图层名的解码（8.81 节）；17f 之后测试里静态常量被按引用使用（macOS 的链接器放过了，Linux 链接不过）。各自单独提交。
-- **与盘点和决定的说法不同的地方**：① 17c 矢量化的进度没有经派发器，保留一次 Qt 排队（8.79 节的理由：经派发器要排两次，进度可能落到帧完成之后）；② 17c `StyleManager` 整个搬到 toonzqt；③ 17d 的锁：持写锁的线程再加读锁算多一层写锁（Qt 5 会卡死，没有代码这样用）；④ 17f 设备格式的 Qt 实现放在 toonzlib 的 `txshsoundcolumn_qt.cpp`，不在 toonzqt 的声音输出后端（tcomposer 不装后端，放进去它的声音就变了）；⑤ 17c 加载关卡的警告没有了消息框的标题。
+- **与盘点和决定的说法不同的地方**：① 17c 矢量化的进度没有经派发器，保留一次 Qt 排队（8.79 节的理由：经派发器要排两次，进度可能落到帧完成之后）；② 17c `StyleManager` 整个搬到 toonzqt；③ 17d 的锁：持写锁的线程再加读锁算多一层写锁（Qt 5 会卡死，没有代码这样用）；④ 17f 设备格式的 Qt 实现放在 toonzlib 的 `txshsoundcolumn_qt.cpp`，不在 toonzqt 的声音输出后端（tcomposer 不装后端，放进去它的声音就变了）；⑤ 17c 加载关卡的警告没有了消息框的标题（主会话不接受，17h 恢复，8.84 节）。
 - **给所有者的跟进**：① Q17-D (b)：渲染不看设备、按场景格式出声音（已知问题 93；会改 macOS、Linux 上影片的声音）；② Q4：无 Qt 构建的标准位置缺省只有文档和桌面，iPad 壳要装自己的；③ 翻译：上面 lupdate 的三条；④ 已知问题 91（`TColorUtils::buildPalette` 读到栅格之前；修了会改变轮廓矢量化的结果）。
-- **还要定放在哪一步的**：`audioscrubplayer.h`（拖动试听）和 `tmetaimage.h` 的 `QString`。
+- **还要定放在哪一步的**：`audioscrubplayer.h`（拖动试听）和 `tmetaimage.h` 的 `QString`。主会话定在第 17 步里加做 17h（8.84 节）。
+
+### 8.84 第 17h 步：标题、拖帧试听、`tmetaimage.h`（2026-12-04）
+
+主会话看了 17g 的报告以后定的（2026-12-04，所有者委托主会话拍板）：盘点漏掉的两处 Qt 不拖到 GL 那一步，在本分支加做 17h；加载关卡警告的消息框标题是外观变化，恢复成与步前逐字相同。
+
+- **消息框的标题**：`TMessage` 加 `title`（原来自己有消息框的那几条带上那个框的标题，不翻译，与原来相同）。`TXshSimpleLevel` 的两条警告由两个静态函数造出（`partialLoadWarning`、`tooManySamplesWarning`），17a 的文字测试钉住标题和文字（两份期望文件各加四行）。应用里 toonzqt 的 `installCoreFeedbackSinks()` 装在消息接收方前面：带标题的消息照原样 `QMessageBox::warning(nullptr, 标题, 文字)`，其余照旧交给 `TMsgCore`。没有界面接收方的程序（tcomposer、tcleanupper）照 17c 打到标准错误；步前它们也建 `QApplication`，会弹同样的框（发布说明里写了）。没加"真去读一个缺帧的 pli"的测试：`pli_io.cpp` 在报"缺帧"之前先断言帧数相等，调试构建（虚拟机）会停在断言上；这条在人工验收第 23 条。
+- **拖帧试听**（照 Q17-D）：`tsound.h` 加 `TSoundScrubPlayer`（播一段、停），`TSoundOutputDevice` 加一个试听播放器的注入点（没设时没有播放器，拖帧不出声）。原来的 `audioscrubplayer.h` 除了基类以外原样搬进 `toonzlib/audioscrubplayer_qt.cpp`，带 Qt 的构建没设注入点时用它，桌面行为不变。`test_scrub_player.cpp` 用假的播放器验证每次拖帧播的是那一帧的样本、后一次先停前一次；Qt 的播放器听感在人工验收第 31 条。`txsheet.cpp` 里别的 Qt 随之去掉（列的默认名照 `QString::toInt` 读数字，两个 `QList`、一个 `QVector`，帧号字母）。
+- **`tmetaimage.h`**：`TMetaObjectType::getLocalName()` 返回 `std::wstring`（虚函数，不能照第 4 步把 Qt 版放进 `_qt.cpp`）；tnztools 的辅助线类型在覆盖处转换，编辑辅助线工具的下拉框文字不变。`txshsimplelevel.cpp` 去掉 `<QtCore>`、没用的 `tvectorgl.h`，帧号字母改用 `getLetterW()`。
+- **锁**：主会话要求写明"没有代码在持写锁时再加读锁"是怎么查的：写进了 `tthreadmessage.h` 的头注释和 `test_treadwritelock.cpp`（锁只有 `ImageManager` 用；逐个看了它持写锁的 9 个函数里调到的东西）。
+- **编译检查**：`txsheet.cpp`、`txshsimplelevel.cpp` 进了无 Qt 编译检查，123 个。
+- **虚拟机查出的泄漏（已知问题 94，单独提交，输出不变）**：`TXsheet::makeSound()` 混音抛异常时（没有声卡，声音列问设备就抛 `NoDevice`）调用方交给它的设置对象没人删，每拖一帧泄漏一次（上游就有）。改成由智能指针接管。拖帧测试另设一个设备格式服务，在没有声卡的机器上也照样跑；再加一条让混音抛异常的测试，什么都不播、不泄漏。
+- **验证**：macOS 全量 ctest 854 个通过（8ac0521a4 之后；17h 第二部分之后的全套：853 个通过，A/B 634 帧里 633 帧相同、不同的 1 帧是 KD-7，无 Qt 312 个通过，iPad 模拟器 223 个通过、演示壳编得出，真实偏好文件的拷贝改前改后逐字节相同、原文件没动）；Linux 虚拟机：a375b4559 的全量只有 `golden_fx_sweep_font_a`（一向）和拖帧测试不过（上一条），修好后在虚拟机里带 LeakSanitizer 单跑拖帧、声音列、文字、xsheet、方向的 19 个测试全部通过；canvas_gl 35 个、无 Qt 312 个通过。
 
 ## 9. 引擎 API 的第一版
 
