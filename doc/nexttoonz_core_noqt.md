@@ -3235,6 +3235,72 @@ GL 的子步（toonzlib 真正链接进无 Qt 构建、进 iPad 模拟器，也�
 - **其余按惯例定、不另问的**：tnzcore 那十几个没有 Qt 的文件直接列进无 Qt 源文件表；`tlogger` 的时刻字符串用 `strftime` 照 `QTime::toString` 的格式（钉住）；脚本的 12 个文件在无 Qt 构建里排除，第 19 步再拆库；`toonzscene` 的 `getLevelNameWithoutSceneNumber` 照 UTF-16 码元计数（与 Qt 逐个相同）。
 - **报主会话**：已知问题 95 只在 OpenGL 钉子测试里会触发（虚拟机的调试构建，那一个场景已在 Linux 上排除）；CI 不跑 `canvas_gl` 标签，golden 和别的测试都不走那条路，没有让 CI 或虚拟机断言。
 
+### 9.14 第 19 步（脚本绑定、stdfx、渲染一侧剩下的 Qt、演示壳渲染带特效的场景）的盘点与拆分（2026-12-04；只盘点，没有代码）
+
+迁移表里第 19 步是 QtScript 绑定移出 toonzlib（Q3 (a)），19b 是 stdfx 进无 Qt 构建；主会话要这一次一起盘点，外加渲染引擎一侧还剩的 Qt、toonzlib 还没进无 Qt 的文件，以及演示壳要渲染带特效的场景还缺什么。下面的数字是在 ba19f83cd 上量的。
+
+**toonzlib 还没进无 Qt 构建的文件。** 165 个源文件里 146 个在 `TOONZLIB_NOQT_SOURCES`（第 18d 步）。剩下 19 个：脚本 12 个（下一段）；7 个 `*_qt.cpp`（`preferences_qt`、`stage2_qt`、`tstageobject_qt`、`txshsoundtextlevel_qt`、`txshsoundcolumn_qt`、`audioscrubplayer_qt`、`mypaintbrushstyle_qt`），它们是第 4 步定下的"带 Qt 类型的成员放 `_qt.cpp`"，本来就只在 Qt 构建里，第 20 步收口时再看要不要搬到界面一侧。所以脚本移走以后，toonzlib 在无 Qt 构建里就是完整的。
+
+**脚本绑定（QtScript）。**
+- 12 个源文件、12 个头，约 3560 行：`scriptbinding.cpp`（基类、包装）、`_scene`、`_level`、`_image`、`_image_builder`、`_files`、`_rasterizer`、`_centerline_vectorizer`、`_outline_vectorizer`、`_toonz_raster_converter`、`_renderer`（用 `MovieRenderer`，经 `QEventLoop`、`QWaitCondition` 等渲染完），`scriptengine.cpp`（`ScriptEngine`，`QObject`，在自己的线程里跑脚本、把输出经信号送出）。12 个头都在 toonzlib 的 moc 列表里；toonzlib 链接 `Qt5::Script` 只为它们。
+- 用的地方：toonzqt 的 `ScriptConsole` 控件（包含 `toonz/scriptengine.h`）、应用的 `scriptconsolepanel.cpp`、应用 `main.cpp`（命令行打开 `.toonzscript` 时直接跑脚本）。tcomposer 等命令行程序不用。`toonz/scriptengine.cpp`（另一个带 `QScriptEngineDebugger` 的引擎）不在任何 CMake 列表里，是死文件。
+- 现在没有任何脚本的测试；参考工程有 `scripts/` 目录，只有 `scenes.xml`。
+- 翻译：这 11 个绑定文件里有约 83 处 `tr()`，现在在各语言的 `toonzlib.ts` 里。移到别的库，如果翻译跟着库走，`toonzlib.ts` 就会变（Q2 要求 lupdate 产出的 .ts 不变）；翻译按上下文查找，与在哪个库无关，所以可以让 toonzlib 的翻译源列表照旧包含这些文件，.ts 一字不变（见 Q19-A）。
+- 做法（Q3 (a)，不换引擎）：新库 `toonzscript`，在 toonzlib 上面、toonzqt 下面（toonzqt 的控件要用它），源文件原样搬过去，头文件路径不变（调用点不改），导出宏换成它自己的；toonzlib 不再链接 `Qt5::Script`，toonzqt 和应用链接 `toonzscript`。
+
+**stdfx。** 在无 Qt 的编译选项下逐个试编了 stdfx 在 CMake 里列出的 193 个源文件（只做语法检查，`-fsyntax-only`）：163 个已经编得过，30 个编不过。按原因分：
+- **只是 Qt 的值类型**，约 20 个：`QList`、`QVector`、`QMap`、`QSet`、`QPair`（粒子、散景、辉光、肥皂泡、色调曲线等），`QPointF`、`QPoint`、`QRect`、`QSize`，`QVector2D`、`QVector3D`、`QMatrix`、`QTransform`、`QPolygonF`（径向、旋转模糊，桶形畸变，地面凹凸，分形噪声，走廊、旋转渐变）。换成标准库和核心类型是机械的，但 `QVector2D`、`QVector3D` 用 `float` 运算，`normalized()` 等有 Qt 自己的模糊比较，`QPolygonF` 的点在内判定有填充规则：要逐个照 Qt 的语义复制，并像 tconvert 的 AsQString 函数那样在 Qt 构建里对照 Qt 测，否则输出会变。`stdfx.cpp` 只多包含了一个没用的 `<QCoreApplication>`；两个粒子特效用 `QString` 处理端口名。
+- **两个文字特效**：`Iwa_TextFx`、`Iwa_TimeCodeFx`（见下面单独一段）。
+- **GPU 特效**（OpenGL，Qt 的 OpenGL 类）：ShaderFx 一族（`shaderfx.cpp`、`shadingcontext.cpp`、`shaderinterface.cpp`，从 `library/shaders` 的接口文件在运行时声明特效，`SCMDelegate` 每次渲染开始建一个 `QOffscreenSurface`，所以 tcomposer 和引擎要 `QGuiApplication`），和 `iwa_flowpaintbrushfx.cpp`（用 `QOpenGLContext`、`QOpenGLTexture`、`QPainter` 画笔触）。迁移表已定 ShaderFx 和 GLSL 特效不进无 Qt 构建、留 Phase 3；流动画笔原来没算进去。
+- **OpenCV**：`iwa_bloomfx.cpp`（只在找得到 OpenCV 时编）和 `naru_lazybrush.cpp`。iPad 上没有 OpenCV。
+- 语法检查过了的里面还有链接时的问题：两个粒子特效在 CPU 光栅化器没选中或画不了时退到 `TOfflineGL`（与第 17.1e 步 toonzlib 的那 7 处同类）；`pins.cpp` 用 `TOfflineGL`、`wglMakeCurrent`，但它定义的三个函数在整个树里没有调用者，是死代码。stdfx 链接 `Qt5::OpenGL`、GLEW、GLU、`tnzglview`、toonzlib、OpenCV。
+- 参考工程的覆盖：GPU 特效在 `fx_sweep_gpu_a`、`fx_sweep_gpuin_a`、`shader_fx`；流动画笔、辉光（OpenCV）、散景、分形噪声在 `fx_sweep_iwa_a`；两个文字特效在 `fx_sweep_font_a`（只在 Linux 上比，依赖 CI 机器的字体）；经典粒子在 `particles_basic`。A/B 的 634 帧（1 线程和 8 线程）覆盖它们。
+
+**两个文字特效走文字服务。** 第 18b 步的 `TTextService` 还不够，要补：
+- 字体描述字符串：`Iwa_TextFx` 的字体参数（`TFontParam`）存的是 `QFont::toString()`，进 .tnz；构造时把缺省字体的描述改成 30 像素再存回。服务要能把这种字符串读成字体、再写回（Qt 的实现就是 `QFont::fromString`、`toString`；iPad 的实现要能读 Qt 的这种格式，文件格式不变）。
+- 点数字号和粗细：`Iwa_TimeCodeFx` 用 `QFont("Helvetica", 点数)`（Windows 上 Arial）、`setWeight(Normal)`，取 `ascent()`。
+- 排版标志：`Qt::TextWordWrap`、`Qt::AlignJustify`、垂直居中；外框线用有宽度的画笔（`QPen` 宽度）画 `drawRect`。
+- 画在预乘的 ARGB32 上，再按行翻进栅格（与片头板相同的做法）。
+- 测试照第 18a 步：同一进程里对照测试里留的步前 Qt 代码逐字节相同；没有服务时特效不出图、每次渲染说一次（照 Q18-A）。
+
+**渲染引擎一侧还剩的 Qt。**
+- 引擎库 `nexttoonzengine`：公开头不带 Qt；`ntengine.cpp` 在没有 Qt 应用对象时建一个 `QApplication`（为了 ShaderFx 的 `QOffscreenSurface`），并设 Qt 的组织名、应用名（`QSettings` 的存放位置跟着它）；链接 toonzlib、stdfx、sound、image、colorfx、tnzbase、tnzcore 和 Qt。stdfx 进了无 Qt 构建以后，它剩下的 Qt 只有这两件，GPU 特效经已有的 `installGraphics` 钩子装。
+- stdfx：上面那些。
+- 桌面才有、不进核心的：tcomposer、tcleanup、tconverter 的 `main`（Qt 应用对象）；ffmpegio（经 ffmpeg 外部进程的影片格式，Q6）；tfarm（渲染农场，Qt 网络）；声音输出（第 13e 步已在 toonzqt）。
+- 第 20 步的：tnzcore 里 Qt 的主线程派发器和 `TThread::QtRunnable`（`*_qt.cpp`）搬出 tnzcore。
+- 所以，没有 Qt 时要渲染一个带特效的场景，挡路的只有 stdfx（以及要不要用引擎库，Q19-F）；`buildSceneFx`、`TRenderer`、`MovieRenderer`、线程池、图像缓存都已经在无 Qt 构建和 iPad 里。
+
+**演示壳要渲染带特效的场景还缺什么。**
+- stdfx 的 CPU 部分编进 iPad（`ios_core.sh` 读一个 `TNZSTDFX_NOQT_SOURCES`），程序调 `initStdFx()`；GPU 特效、OpenCV 特效在 iPad 上不在（Q19-B、Q19-D），读到它们的场景要能读进来（见 Q19-B 的占位）。
+- 主线程派发器：`TRenderer` 把"渲染完"等消息发给主线程派发器；没有 Qt 时内建的派发器要有人在等的时候抽，iPad 的主线程是 UIKit 的事件循环。壳要装一个把消息投到主队列（GCD）的派发器（`TThread::setMainThreadDispatcher`），或者只在后台线程上渲染、用引擎的 `CallbackThread::render`。
+- 渲染入口：(a) 经引擎 API（`nt::Engine`、`RenderJob` 的 `Output::buffers`，演示壳本来就是那套 C ABI 的参照），要引擎库进无 Qt 构建；(b) 壳自己的 `demo_core` 直接用 `buildSceneFx` 加 `TRenderer`。见 Q19-F。
+- 文字特效在 iPad 上没有文字服务（与片头板相同）：不出图、警告。Plastic 变形 fx 没有 OpenGL 时 CPU 能画就画，否则警告（第 17.1 步）。
+- 与桌面比对：选不含 GPU、OpenCV、文字、随机的特效场景，单线程，和桌面（tcomposer，或 toonzlib 测试里的同一条渲染路）逐字节比，照第 18f 步的脚本做。
+
+**提议的拆分**（每个子步单独可合并，桌面像素不变）：
+
+| 子步 | 内容 | 验收 |
+|---|---|---|
+| 19a | 只加测试：新测试程序 `nexttoonz_script_tests`（带 Qt，QtScript），在参考工程上跑脚本：读场景、关卡信息、图像构建、矢量转全彩、中心线和轮廓矢量化、Toonz 栅格转换、文件操作、渲染一个场景到文件；输出（打印的文字、生成文件的哈希）钉住。进 Sanitizers 和 `NT_TARGETS` | 改前的代码上全过 |
+| 19b | 新库 `toonzscript`：12 个文件原样搬过去；toonzlib 不再链接 `Qt5::Script`、moc 列表去掉它们；toonzqt、应用链接新库；翻译按 Q19-A；删掉死文件 `toonz/scriptengine.cpp` | 19a 的钉子不变；A/B；各语言 .ts 逐字节不变；脚本控制台人工验收 |
+| 19c | stdfx 的钉子：两个文字特效照 18a 做差分测试（Qt 构建，`tests/toonzlib_text`）；一个不经 tcomposer 的特效渲染测试（toonzlib 测试里用 `buildSceneFx` 加 `TRenderer` 渲几个 CPU 特效场景的几帧，钉住哈希，之后在无 Qt 构建里对照）；值类型的替身（下一步）先写对照 Qt 的测试 | 改前的代码上全过 |
+| 19d | stdfx 的 Qt 值类型换掉（约 20 个文件），按 Qt 的语义复制 `QVector2D`、`QVector3D`、`QPolygonF` 等用到的那几个运算 | A/B（1、8 线程）逐字节；19c 的钉子不变 |
+| 19e | GPU 特效移出 stdfx：ShaderFx 一族和流动画笔搬进新的桌面库（Q19-B），程序安装它（应用、tcomposer、引擎经 `installGraphics`）；粒子的 OpenGL 退路改成注册的（Q19-C）；删掉没有调用者的 `pins.cpp`；stdfx 不再链接 Qt OpenGL、GLEW、GLU、`tnzglview` | 两种 A/B 逐字节；GPU 特效的场景不变 |
+| 19f | 文字服务补上字体描述、点数字号、粗细、排版标志、带宽度的画笔；两个文字特效经它画；没有服务时的行为和测试 | 19c 的差分测试逐字节；A/B |
+| 19g | stdfx 进无 Qt 构建（`TNZSTDFX_NOQT_SOURCES`；OpenCV 的按 Q19-D）；19c 的特效渲染测试在无 Qt 构建里跑，与 Qt 构建逐字节相同；CI 的无 Qt 检查覆盖它 | 无 Qt 构建里 stdfx 链接、测试通过 |
+| 19h | iPad：`ios_core.sh` 加 stdfx；（按 Q19-F）引擎库进无 Qt 构建；演示壳加"Fx"分段，渲染几个 CPU 特效场景，信息行同 Scene；装主线程派发器；与桌面逐字节比对 | iPad 模拟器里特效测试通过；比对结果写进报告 |
+
+**提议请主会话定的问题**：
+- **Q19-A 脚本库放哪、翻译怎么办。** (a) 新库 `toonzscript`，在 toonzlib 和 toonzqt 之间；翻译仍算在 `toonzlib.ts` 里（toonzlib 的翻译源列表照旧包含这些文件），各语言的 .ts 逐字节不变；(b) 并进 toonzqt：toonzqt 是界面库，命令行跑脚本也要拉上它；(c) 新库带自己的 .ts：约 83 条译文要从 `toonzlib.ts` 挪到新文件，翻译者的文件会变。倾向 (a)。
+- **Q19-B GPU 特效（ShaderFx 一族、流动画笔）去哪、没有时怎样。** (a) 搬进 stdfx 上面的新桌面库（比如 `tnzstdfxgl`，链接 Qt OpenGL），程序安装；没有它的程序（iPad、无 Qt）读到这些特效时用占位的特效：场景照样读进来、存回逐字节不变，渲染时这个节点不出图（透明）、每次渲染说一次（照 `WithoutOpenGl`）；ShaderFx 的接口文件仍从 `library/shaders` 读，所以占位要记下原来的标识和参数原样存回；(b) 放进 `toonzglview`：那是 toonzlib 的 OpenGL，stdfx 在它上面，层次不对；(c) 流动画笔改成 CPU 画：输出会变，归所有者。倾向 (a)。
+- **Q19-C 粒子特效的 OpenGL 退路。** (a) 照第 17.1e 步注册（桌面装、行为不变；没有时只用 CPU，CPU 画不了的粒子形状说一次）；(b) 直接删掉退路：桌面在 CPU 画不了时会少画东西，输出变化。倾向 (a)。
+- **Q19-D OpenCV 特效在 iPad 上。**（产品范围，最终归所有者，像 Q18-F）(a) 为 iPad 编 OpenCV（要下载源码，体积大、编译久）；(b) iPad 上不带，用 Q19-B 的占位（场景照读、存回不变，那个节点不出图、警告）；(c) 把辉光改成不用 OpenCV 的实现：输出可能变。倾向暂定 (b)。
+- **Q19-E 文字特效的字体描述。** (a) 文件格式不变，仍是 `QFont::toString()` 的字符串，服务负责读写（Qt 的实现照旧；iPad 的实现读 Qt 的这种格式）；(b) 换成核心自己的格式：文件变、旧场景要转换。倾向 (a)。
+- **Q19-F 演示壳经引擎 API 渲染吗。** (a) 是：19h 把引擎库也带进无 Qt 构建和 iPad（它剩下的 Qt 只是建 Qt 应用对象和设组织名，GPU 特效经 `installGraphics` 钩子装），演示壳经 `RenderJob` 的 `Output::buffers` 拿像素，顺带在 iPad 上走一遍那套 C ABI；(b) 否：壳在 `demo_core` 里直接用 `buildSceneFx` 加 `TRenderer`，引擎库留到第 20 步。倾向 (a)，工作量约多 1 天。
+- **Q19-G 迁移表的编号。** 表上"19"（脚本）和"19b"（stdfx）两行并成第 19 步，子步记作上面的 19a 到 19h（避免与旧的"19b"混淆）。倾向是。
+- **其余按惯例定、不另问的**：值类型的替身放在 stdfx 自己的私有头里，在 Qt 构建里对照 Qt 测；`stdfx.cpp` 没用的 Qt 包含直接删；新测试程序照例同步 Sanitizers 目标和 `NT_TARGETS`（只在无 Qt 构建里编的除外，照第 18d 步）；特效渲染的比对照第 18f 步的脚本做。
+- **估计**：19a、19b 约 2 天；19c 约 1 天；19d 约 2 天（替身的语义最费事）；19e 约 1 到 2 天；19f 约 1 天；19g 约 1 天；19h 约 2 天（含 Q19-F 的引擎）。合计约 10 到 12 个工作日。
+
 ## 10. 需要所有者决定的问题
 
 **所有者的决定（2026-11-18）：Q1 到 Q8 都按本节写的倾向执行，Q4、Q5 标为要跟进。** 所有者的原话是逐条的"可以"，Q4 加了"但 mark 一下需要 followup"，Q5 同上。即：
