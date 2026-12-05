@@ -1,8 +1,8 @@
 # Without Qt (WITH_QT=OFF) toonzlib is built since step 18d of
 # doc/nexttoonz_core_noqt.md from the sources that are off Qt
 # (TOONZLIB_NOQT_SOURCES), with libmypaint where it is installed (the
-# desktop). Left out: the scripts (QtScript, step 19) and the *_qt.cpp files
-# that hold the members with Qt types. The iPad build reads this list from
+# desktop). Left out: the *_qt.cpp files that hold the members with Qt
+# types (the scripts are toonzscript's since step 19b). The iPad build reads this list from
 # step 18e (tests/core/ios_core.sh, with mypainttable.h for libmypaint).
 if(NOT WITH_QT)
     # What compiles without Qt (steps 15e, 16e, 17b, 18c, 18d); a list
@@ -162,21 +162,6 @@ if(NOT WITH_QT)
         ${MYPAINT_LIB_LDFLAGS})
     return()
 endif()
-
-set(MOC_HEADERS
-    ../include/toonz/scriptbinding.h
-    ../include/toonz/scriptbinding_centerline_vectorizer.h
-    ../include/toonz/scriptbinding_files.h
-    ../include/toonz/scriptbinding_image.h
-    ../include/toonz/scriptbinding_image_builder.h
-    ../include/toonz/scriptbinding_level.h
-    ../include/toonz/scriptbinding_outline_vectorizer.h
-    ../include/toonz/scriptbinding_rasterizer.h
-    ../include/toonz/scriptbinding_renderer.h
-    ../include/toonz/scriptbinding_scene.h
-    ../include/toonz/scriptbinding_toonz_raster_converter.h
-    ../include/toonz/scriptengine.h
-)
 
 set(HEADERS
     ../include/toonz/fullcolorpalette.h
@@ -389,18 +374,6 @@ set(SOURCES
     scenefx.cpp
     sceneproperties.cpp
     sceneresources.cpp
-    scriptbinding.cpp
-    scriptbinding_centerline_vectorizer.cpp
-    scriptbinding_files.cpp
-    scriptbinding_image.cpp
-    scriptbinding_image_builder.cpp
-    scriptbinding_level.cpp
-    scriptbinding_outline_vectorizer.cpp
-    scriptbinding_rasterizer.cpp
-    scriptbinding_renderer.cpp
-    scriptbinding_scene.cpp
-    scriptbinding_toonz_raster_converter.cpp
-    scriptengine.cpp
     skeleton.cpp
     skeletonlut.cpp
     stage.cpp
@@ -506,12 +479,17 @@ if(BUILD_TARGET_WIN)
     )
 endif()
 
-qt5_wrap_cpp(SOURCES ${MOC_HEADERS})
-
 add_library(toonzlib SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)
-    add_translation(toonzlib ${HEADERS} ${SOURCES})
+    # The scripts, in this folder but built into toonzscript since step 19b
+    # of doc/nexttoonz_core_noqt.md: their texts stay in toonzlib.ts
+    # (decision Q19-A), which does not change.
+    file(GLOB TOONZSCRIPT_TRANSLATED_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/scriptbinding*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/scriptengine.cpp)
+    add_translation(toonzlib ${HEADERS} ${SOURCES}
+        ${TOONZSCRIPT_TRANSLATED_SOURCES})
     add_compile_translations_command(toonzlib toonzlib)
 endif()
 
@@ -537,7 +515,7 @@ include_directories(
 
 if(BUILD_ENV_MSVC)
     target_link_libraries(toonzlib
-        Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia
+        Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia
         ${MYPAINT_LIB_LDFLAGS} vfw32.lib
         tnzcore tnzbase tnzext
     )
@@ -550,7 +528,7 @@ elseif(BUILD_ENV_APPLE)
         ${MYPAINT_LIB_LDFLAGS}
     )
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${EXTRA_LIBS})
+    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia ${EXTRA_LIBS})
 elseif(BUILD_ENV_UNIXLIKE)
     _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext")
 
@@ -558,7 +536,7 @@ elseif(BUILD_ENV_UNIXLIKE)
         set(EXTRA_LIBS ${EXTRA_LIBS} -lvfw32)
     endif()
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
+    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
 endif()
 
 # Styles of this library draw on the canvas interface.

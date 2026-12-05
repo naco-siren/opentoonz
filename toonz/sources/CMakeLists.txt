@@ -850,6 +850,8 @@ add_subdirectory(sound)
 add_subdirectory(colorfx)
 add_subdirectory(tnzglview)
 add_subdirectory(toonzglview)
+# the scripts (QtScript), out of toonzlib since step 19b
+add_subdirectory(toonzscript)
 add_subdirectory(image)
 add_subdirectory(toonzqt)
 add_subdirectory(tnztools)

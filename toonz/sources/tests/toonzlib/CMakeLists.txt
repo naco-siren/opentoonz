@@ -59,7 +59,7 @@ target_link_libraries(nexttoonz_toonzlib_tests
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
     toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore tfarm
-    ffmpegio sound toonzqt
+    ffmpegio sound toonzqt toonzscript
 )
 
 # Every test is registered as "toonzlib.<Suite>.<Test>" with the label
