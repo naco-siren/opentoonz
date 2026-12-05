@@ -255,6 +255,8 @@ if(WITH_QT)
     # the scripts (QtScript bindings), pinned before they leave toonzlib
     # (step 19a)
     add_subdirectory(script)
+    # stdfx's effects, pinned before step 19 changes them (step 19c)
+    add_subdirectory(fx)
 endif()
 
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
