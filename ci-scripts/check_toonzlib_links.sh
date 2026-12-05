@@ -14,7 +14,13 @@ if [ -z "$lib" ]; then
     echo "no libtoonzlib in $build" >&2
     exit 1
 fi
-links=$( { otool -L "$lib" 2>/dev/null || ldd "$lib"; } | tail -n +2)
+# What it links itself: otool -L on macOS, the NEEDED entries on Linux (ldd
+# would also list what Qt's libraries bring, libGL among them).
+if [ "$(uname)" = Darwin ]; then
+    links=$(otool -L "$lib" | tail -n +2)
+else
+    links=$(readelf -d "$lib" | grep NEEDED)
+fi
 if echo "$links" | grep -E 'tnzglview|toonzglview|OpenGL\.framework|libGL\.|libGLU|libGLEW|libGLX|libOpenGL'; then
     echo "$lib links OpenGL (above)" >&2
     exit 1
