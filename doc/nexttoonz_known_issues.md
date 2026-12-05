@@ -108,6 +108,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 93 | `toonzlib/txshsoundcolumn.cpp`，`TXshSoundColumn::getOverallSoundTrack`（声音列把 xsheet 的声音混在一起） | **未改，现有行为，记录在案（决定 2026-12-04，所有者委托主会话拍板，Q17-D）。** 渲染出的声音格式取决于本机默认输出设备：在 macOS 和 Linux 上，混出的格式被改成默认输出设备支持的最接近的格式（采样率不在设备支持的列表里就改成 44100，再取设备的 `nearestFormat`），没有设备时抛 `NoDevice`。这不只用于播放：`TXsheet::makeSound` 也走它，所以 `MovieRenderer`（tcomposer）、`moviegenerator`、`rendercommand` 渲染出的影片的声音格式随机器的声卡变；Windows 只把采样率封顶在 48000。第 17f 步把设备查询放进声音输出服务（`TSoundOutputDevice::nearestDeviceFormat`）：带 Qt 的构建没设服务时照旧问 Qt Multimedia，代码原样搬进 `txshsoundcolumn_qt.cpp`，结果逐个相同；不带 Qt 的构建没有服务时格式不改、不抛异常。改成"渲染按场景的格式出、不看设备"会改变 macOS、Linux 上影片的声音（输出变化），列在给所有者的跟进清单里，没有做。 | 第 17 步盘点（§9.11）；`tests/toonzlib/test_sound_column_format.cpp`（第 17a、17f 步） |
 | 94 | `toonzlib/txsheet.cpp`，`TXsheet::makeSound`（把 xsheet 的声音混在一起，播放、拖帧试听、渲染都走它） | **已修复（2026-12-04，第 17h 步里单独一处，输出不变）。** 调用方 new 一个 `SoundProperties` 交给它，它在正常返回时留下或删掉；混音抛异常时（声音列问默认输出设备，没有设备就抛 `NoDevice`，见已知问题 93）这个对象没人删，每次泄漏 32 个字节（上游就有）。在没有声卡的机器上拖帧，每拖一帧泄漏一次。第 17h 步的拖帧测试在虚拟机（没有声卡）里跑，LeakSanitizer 报了出来。改成函数一开始就由智能指针接管。 | 第 17h 步 `tests/toonzlib/test_scrub_player.cpp`（虚拟机的 LeakSanitizer） |
 | 95 | `toonzlib/imagebuilders.cpp`，`ImageRasterizer::build` 的 OpenGL 退路（Plastic 贴图、meshify 走的带 placedRect 的 `ToonzScene::renderFrame` 里画矢量关卡时） | **未修，记一笔（2026-12-04，第 17.1a 步发现）。** 在 Linux 虚拟机的软件 OpenGL（Mesa、xvfb）上，`plastic_basic` 第 0 帧经这条路时留下一个 OpenGL 错误，调试构建在 `assert(glGetError() == 0)` 处中止；macOS 上没有。没有查是哪一句（这段代码里有跨上下文共用的静态 FBO 等可疑之处，上游就有）。发布构建不检查，结果像素在 Linux 上对不对没有核对过。`tests/toonzlib_gl/test_gl_fallbacks.cpp` 在 Linux 上的 placedRect 那组因此不含这个场景。 | 第 17.1a 步 `test_gl_fallbacks.cpp`（虚拟机，xvfb） |
+| 96 | `toonzlib/boardsettings.cpp`，`BoardItem::saveData`（没有文字服务的程序存片头板） | **未改，第 18c 步的已知行为（2026-12-04）。** 片头板的字体没有指定字体族时（新建的项），原来存的是 `QFont().family()`，即 Qt 的缺省字体族；现在经文字服务问缺省字体族。带 Qt 的构建有内建的服务，字节与原来相同。没有文字服务的程序（不带 Qt、也没设服务）只能存一个空的字体族名，桌面读回时等于 `setFamily("")`，Qt 会另挑一个字体。只影响在 iPad 之类的程序里新建片头板项再存场景；iPad 的文字服务做出来以后就没有这个问题。 | 第 18c 步 `BoardText.WithoutAServiceNothingIsDrawn` |
 | 5 | `tnzext/ttexturemesh` 与 `plasticdeformer.cpp` | `TTextureMesh::faceContains` 用严格符号判断，正好落在网格边上的骨骼句柄不属于任何面，`PlasticDeformer::compile()` 会静默丢掉它，网格只做刚体旋转。 | `tests/fixtures/gen_reference_project.cpp`（生成器把关节放在 y=3.3 避开边） |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `toonz/sources/tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
@@ -116,6 +117,7 @@ Phase 0 收紧清洁剂时顺手修掉、没有单独编号的两处泄漏：`Mo
 
 ## 值得知道但不算 bug 的行为
 
+- **Qt 在 Linux 上第一次画某个字形**（FreeType 字体引擎）与之后画的略有不同（字形缓存），所以同一进程里第一张片头板或帧号可能与之后的差几个像素；macOS 上没见到。第 18a 步的文字测试为此让参考代码先画一遍再比。
 - **插值**：`TDoubleParam::setValue` 创建的关键帧段是线性插值；单个关键帧处处取该值；范围外取端点值。Exponential 在任一端值不大于 0 时退化为线性。`cycle` 每轮累加（末值减首值），所以斜坡会持续上升而不是循环。
 - **`TDoubleParam::isDefault()`** 只在"无关键帧且默认值为 0"时为真。
 - **参数里的表达式**：`frame` 以 1 为基传入；新建的 `TDoubleParam` 没有语法对象，所有表达式求值为 0，直到调用 `setGrammar`。
