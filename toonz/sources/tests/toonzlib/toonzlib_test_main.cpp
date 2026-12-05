@@ -29,12 +29,17 @@
 #include "toonz/tproject.h"
 
 #include <QCoreApplication>
+#ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
+#include <QGuiApplication>
+#include <QOpenGLContext>
+#endif
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStringList>
 #include <QTemporaryDir>
 
+#include <cstdio>
 #include <string>
 
 DV_IMPORT_API void initStdFx();
@@ -182,6 +187,7 @@ void expectPinnedText(const std::string &dir, const std::string &name,
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
+#ifndef NEXTTOONZ_TOONZLIB_GL_TESTS
   // test_preferences_ini.cpp runs this binary again as its probe
   if (argc > 1 && std::string(argv[1]) == "--preferences-probe") {
     QCoreApplication app(argc, argv);
@@ -189,6 +195,26 @@ int main(int argc, char **argv) {
   }
   ::testing::InitGoogleTest(&argc, argv);
   QCoreApplication app(argc, argv);
+#else
+  // nexttoonz_toonzlib_gl_tests (tests/toonzlib_gl, step 17.1a): the same
+  // environment with a QGuiApplication, for OpenGL contexts. Listing the
+  // tests (which the build does) needs no window system; on macOS the
+  // variable keeps the test out of the Dock.
+  ::testing::InitGoogleTest(&argc, argv);
+  if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
+  qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+  QGuiApplication app(argc, argv);
+  {
+    QOpenGLContext context;
+    if (!context.create()) {
+      std::fprintf(stderr,
+                   "No OpenGL context on this Qt platform. These tests need "
+                   "a window system; on Linux run them under xvfb-run with "
+                   "QT_QPA_PLATFORM=xcb.\n");
+      return 1;
+    }
+  }
+#endif
 
   QTemporaryDir scratch(QDir::tempPath() + "/nexttoonz_toonzlib_tests-XXXXXX");
   g_scratchRoot = &scratch;

@@ -243,6 +243,8 @@ endif()
 option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they need an OpenGL context)" OFF)
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)
+    # what toonzlib draws with OpenGL (step 17.1a)
+    add_subdirectory(toonzlib_gl)
 endif()
 
 option(WITH_SKIA_SPIKE "Build the Phase 1 Skia spike test (needs WITH_SKIA)" OFF)

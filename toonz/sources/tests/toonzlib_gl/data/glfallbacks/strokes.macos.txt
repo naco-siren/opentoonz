@@ -1,0 +1,5 @@
+ink 0 rect -65 -19 65 5 200x120 39b89b58d85a137f
+ink 1 rect -65 -19 65 5 200x120 39b89b58d85a137f
+ink 2 rect -43 -43 43 43 200x120 aa10d5ae207f1f6b
+fullcolor 1 rect -66 -20 66 6 200x120 b9e64b146a36cafd
+fullcolor 0 rect -66 -20 66 6 200x120 d47efee8a497037d
