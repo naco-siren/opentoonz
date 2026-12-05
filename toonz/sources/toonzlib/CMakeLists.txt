@@ -16,6 +16,7 @@ if(NOT WITH_QT)
         captureparameters.cpp
         childstack.cpp
         cleanupcolorstyles.cpp
+        cleanuppalette.cpp
         cleanupparameters.cpp
         columnfan.cpp
         convert2tlv.cpp
@@ -33,13 +34,18 @@ if(NOT WITH_QT)
         ikjacobian.cpp
         iknode.cpp
         ikskeleton.cpp
+        imagebuilders.cpp
+        imagechanges.cpp
         imagelocation.cpp
         imagemanager.cpp
+        imagepaintersettings.cpp
+        imagestyles.cpp
         levelproperties.cpp
         levelset.cpp
         levelupdater.cpp
         logger.cpp
         multimediarenderer.cpp
+        mypaintbrushstyle.cpp
         Naa2TlvConverter.cpp
         namebuilder.cpp
         navigationtags.cpp
@@ -48,13 +54,19 @@ if(NOT WITH_QT)
         orientationcore.cpp
         palettecmd.cpp
         palettecontrollercore.cpp
+        plasticdeformerfx.cpp
         preferences.cpp
         rasterbrush.cpp
         rasterstrokegenerator.cpp
         sceneresources.cpp
         skeleton.cpp
         skeletonlut.cpp
+        stage.cpp
+        stage2.cpp
         stageobjectutil.cpp
+        stageplayer.cpp
+        stagevisitor.cpp
+        strokegenerator.cpp
         studiopalette.cpp
         studiopalettecmd.cpp
         targetcolors.cpp
@@ -67,6 +79,7 @@ if(NOT WITH_QT)
         tcenterlinetostrokes.cpp
         tcenterlinevectorizer.cpp
         tcleanupper.cpp
+        tcolumnfx.cpp
         tcolumnfxset.cpp
         tcolumnhandlecore.cpp
         tdistort.cpp
@@ -77,6 +90,7 @@ if(NOT WITH_QT)
         tobjecthandlecore.cpp
         tonionskinmaskhandlecore.cpp
         toonzfolders.cpp
+        toonzimageutils.cpp
         toutlinevectorizer.cpp
         tpalettehandlecore.cpp
         tpinnedrangeset.cpp
@@ -111,6 +125,8 @@ if(NOT WITH_QT)
         txshzeraryfxcolumn.cpp
         txshzeraryfxlevel.cpp
         vectorizerparameters.cpp
+        vectorrasterizergl.cpp
+        withoutopengl.cpp
         xshhandlemanager.cpp
         sandor_fxs/blend.cpp
         sandor_fxs/BlurMatrix.cpp
@@ -502,12 +518,6 @@ add_definitions(
 message("subdir: toonzlib")
 message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
 
-if(GLEW_FOUND)
-    include_directories(${GLEW_INCLUDE_DIRS})
-else()
-    include_directories(${SDKROOT}/glew/glew-1.9.0/include)
-endif()
-
 include_directories(
     SYSTEM
     ${SDKROOT}/libusb/libusb-1.0.9/include
@@ -519,7 +529,7 @@ include_directories(
 if(BUILD_ENV_MSVC)
     target_link_libraries(toonzlib
         Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia
-        ${GL_LIB} ${MYPAINT_LIB_LDFLAGS} ${GLEW_LIB} vfw32.lib
+        ${MYPAINT_LIB_LDFLAGS} vfw32.lib
         tnzcore tnzbase tnzext
     )
 elseif(BUILD_ENV_APPLE)
@@ -531,7 +541,7 @@ elseif(BUILD_ENV_APPLE)
         ${MYPAINT_LIB_LDFLAGS}
     )
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${GL_LIB} ${GLEW_LIB} ${EXTRA_LIBS})
+    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${EXTRA_LIBS})
 elseif(BUILD_ENV_UNIXLIKE)
     _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext")
 
@@ -539,24 +549,14 @@ elseif(BUILD_ENV_UNIXLIKE)
         set(EXTRA_LIBS ${EXTRA_LIBS} -lvfw32)
     endif()
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${GL_LIB} ${GLEW_LIB} ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
+    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Script Qt5::Multimedia ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
 endif()
 
 # Styles of this library draw on the canvas interface.
 target_link_libraries(toonzlib tnzcanvas)
 
-# The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
-# tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
-target_link_libraries(toonzlib tnzglview)
-
-# GLU, which imagebuilders.cpp, plasticdeformerfx.cpp and toonzscene.cpp
-# call directly (gluOrtho2D and the like): linked here, not
-# through another library, since on Windows a DLL must resolve its own
-# imports (doc/nexttoonz_core_noqt.md, 8.56).
-# toonzlib had it from tnzext until step 12c took tnzext's OpenGL away.
-# On macOS GLU is part of the OpenGL framework (GL_LIB).
-if(BUILD_ENV_MSVC)
-    target_link_libraries(toonzlib glu32.lib)
-elseif(GLU_LIB)
-    target_link_libraries(toonzlib ${GLU_LIB})
-endif()
+# No OpenGL since step 17.1f of doc/nexttoonz_core_noqt.md (decision Q17-B):
+# not tnzglview, OpenGL, GLU or GLEW. What toonzlib drew with OpenGL is in
+# toonzglview, above it, which the programs install (toonz/toonzglview.h).
+# CI checks that toonzlib links none of them (workflow_macos.yml,
+# workflow_linux.yml).

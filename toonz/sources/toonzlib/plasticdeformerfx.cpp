@@ -15,7 +15,6 @@
 // TnzExt includes
 #include "ext/plasticskeleton.h"
 #include "ext/plasticdeformerstorage.h"
-#include "ext/ttexturesstorage.h"
 #include "ext/plasticvisualsettings.h"
 #include "ext/meshutils.h"
 

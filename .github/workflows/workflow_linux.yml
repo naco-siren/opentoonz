@@ -129,6 +129,10 @@ jobs:
           -DWITH_SKIA=ON -Dunofficial-skia_DIR="$RUNNER_TEMP/skia-vcpkg/x64-linux-release/share/unofficial-skia"
         ninja
 
+    - name: toonzlib links no OpenGL
+      # step 17.1f of doc/nexttoonz_core_noqt.md (decision Q17-B)
+      run: ci-scripts/check_toonzlib_links.sh toonz/build
+
     - name: Compiler cache statistics
       if: always()
       run: ccache -s

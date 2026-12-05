@@ -23,7 +23,6 @@
 #include "ttoonzimage.h"
 #include "tvectorimage.h"
 #include "tpalette.h"
-#include "tofflinegl.h"
 #include "tvectorrenderdata.h"
 #include "tgeometry.h"
 #include "tfiletype.h"

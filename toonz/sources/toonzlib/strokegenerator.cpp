@@ -1,7 +1,6 @@
 
 
 #include "toonz/strokegenerator.h"
-//#include "tofflinegl.h"
 
 #include "tstroke.h"
 

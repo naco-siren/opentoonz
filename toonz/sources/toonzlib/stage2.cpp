@@ -11,7 +11,6 @@
 #include "tvectorrenderdata.h"
 #include "tstream.h"
 #include "tsystem.h"
-#include "tstencilcontrol.h"
 #include "tvectorimage.h"
 #include "trasterimage.h"
 

@@ -1,7 +1,6 @@
 
 
 // TnzCore includes
-#include "tstencilcontrol.h"
 #include "tvectorrenderdata.h"
 #include "tcolorfunctions.h"
 #include "tpalette.h"
