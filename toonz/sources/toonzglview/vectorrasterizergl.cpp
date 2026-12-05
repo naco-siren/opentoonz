@@ -1,7 +1,8 @@
 // toonzlib's OpenGL fallbacks for vector drawings on rasters
 // (toonz/vectorrasterizergl.h), out of toonzimageutils.cpp,
 // trasterimageutils.cpp, tcolumnfx.cpp and imagebuilders.cpp with step
-// 17.1e of doc/nexttoonz_core_noqt.md, unchanged but for their inputs being
+// 17.1e of doc/nexttoonz_core_noqt.md (and stdfx's two particle fxs with
+// step 19e), unchanged but for their inputs being
 // parameters. ToonzGlView::install() installs them.
 
 #include "toonz/toonzglview.h"
@@ -30,6 +31,18 @@ namespace {
 
 class VectorRasterizerGlImpl final : public VectorRasterizerGl {
 public:
+  TRasterP particleShape(const TDimension& size, const TVectorRenderData& rd,
+                         TVectorImage* vi) const override {
+    // as particlesfx.cpp and iwa_particlesfx.cpp drew it until step 19e
+    TOfflineGL* offlineGlContext = new TOfflineGL(size);
+    offlineGlContext->makeCurrent();
+    offlineGlContext->clear(TPixel32(0, 0, 0, 0));
+    offlineGlContext->draw(TVectorImageP(vi), rd);
+    TRasterP particle = offlineGlContext->getRaster()->clone();
+    delete offlineGlContext;
+    return particle;
+  }
+
   TRaster32P strokeOnWhite(const TDimension &size, const TVectorRenderData &rd,
                            TStroke *stroke) const override {
     TOfflineGL *gl = new TOfflineGL(size);

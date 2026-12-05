@@ -6,7 +6,6 @@
 //------------------------------------------------------------------
 #include "trop.h"
 #include "tfxparam.h"
-#include "tofflinegl.h"
 #include "tstopwatch.h"
 #include "tsystem.h"
 #include "timagecache.h"

@@ -2,7 +2,6 @@
 
 #include "trop.h"
 #include "tfxparam.h"
-#include "tofflinegl.h"
 // #include "tstroke.h"
 // #include "drawutil.h"
 #include "tstopwatch.h"

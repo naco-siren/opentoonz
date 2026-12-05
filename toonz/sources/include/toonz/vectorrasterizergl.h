@@ -80,6 +80,13 @@ public:
                                         const TVectorRenderData &rd,
                                         TVectorImage *vi,
                                         const TRectD &bbox) const = 0;
+
+  // The particle fxs' default shape (stdfx's particlesfx.cpp and
+  // iwa_particlesfx.cpp, since step 19e)
+  //! \p vi drawn as \p rd says on transparent pixels of \p size.
+  virtual TRasterP particleShape(const TDimension& size,
+                                 const TVectorRenderData& rd,
+                                 TVectorImage* vi) const = 0;
 };
 
 //! Sets it, returning the one it replaces (nullptr: none).

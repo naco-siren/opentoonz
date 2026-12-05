@@ -45,4 +45,8 @@ target_link_libraries(nexttoonzengine
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
+        # the OpenGL fallback of a converted vector level (ntconvertjob.cpp,
+        # TOfflineGL): it came through stdfx until stdfx stopped linking
+        # OpenGL (step 19e)
+        tnzglview
 )

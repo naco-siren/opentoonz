@@ -30,7 +30,13 @@
 #ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
 #include "toonz/toonzglview.h"
 #endif
+#ifdef NEXTTOONZ_FX_TESTS
+// stdfx without the desktop's GPU fxs (tnzstdfxgl, step 19e): they load as
+// placeholders, as in the programs without them
+#include "stdfx/fxplaceholder.h"
+#else
 #include "stdfx/shaderfx.h"
+#endif
 #include "tpalette.h"
 #include "tsimplecolorstyles.h"
 #include "tvectorbrushstyle.h"
@@ -124,9 +130,16 @@ public:
     // it out: they are toonzlib without OpenGL (test_without_opengl.cpp)
     ToonzGlView::install();
 #endif
-    // Shader fx are declared from their interface files, as tcomposer and
-    // the generator do; scenes/shader_fx.tnz cannot be loaded otherwise.
+#ifdef NEXTTOONZ_FX_TESTS
+    FxPlaceholders::install();
+#else
+    // the GPU fxs (tnzstdfxgl, out of stdfx since step 19e), as the desktop
+    // programs; shader fx are declared from their interface files, as
+    // tcomposer and the generator do; scenes/shader_fx.tnz cannot be loaded
+    // otherwise.
+    initStdFxGl();
     loadShaderInterfaces(stuff + "library" + "shaders");
+#endif
     Preferences::instance();
 #ifdef NEXTTOONZ_RENDERING_GUI_TESTS
     // they render (TRenderer, the thread pool): as the application

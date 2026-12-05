@@ -24,7 +24,7 @@
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZSTDFX_EXPORTS
+#ifdef TNZSTDFXGL_EXPORTS  // tnzstdfxgl, since step 19e
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

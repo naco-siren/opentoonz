@@ -58,7 +58,7 @@ target_link_libraries(nexttoonz_toonzlib_tests
 # macOS: stage the @executable_path dylibs next to the
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore tfarm
+    toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore tfarm
     ffmpegio sound toonzqt toonzscript
 )
 
@@ -69,3 +69,7 @@ gtest_discover_tests(nexttoonz_toonzlib_tests
     PROPERTIES LABELS toonzlib
     DISCOVERY_TIMEOUT 60
 )
+
+# the GPU fxs (loadShaderInterfaces() in the main), out of stdfx since
+# step 19e
+target_link_libraries(nexttoonz_toonzlib_tests PRIVATE tnzstdfxgl)

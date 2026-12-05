@@ -23,7 +23,8 @@ class Scene;
 //   cache folder               yes       yes       -
 //   image formats (5)          yes       yes       yes
 //   sound formats (5)          yes       -         -
-//   fxs (stdfx), shader fxs    yes       -(4)      -(4)
+//   fxs (stdfx)                yes       -(4)      -(4)
+//   installFxs hook            yes       -         -
 //   colorfx's styles           yes       yes       yes
 //   loadPlugins hook           yes       -         -
 //   installGraphics hook       yes       yes       yes
@@ -95,6 +96,11 @@ struct EngineConfig {
   // (TGLView::install(), the desktop OpenGL).
   HookFunction loadPlugins = nullptr;
   HookFunction installGraphics = nullptr;
+  // The fxs the engine does not link (step 19e): called once during
+  // create(), after installGraphics, where the engine declared the shader
+  // fxs until then; the desktop shells declare them there
+  // (loadShaderInterfaces(), the GPU fxs' tnzstdfxgl).
+  HookFunction installFxs = nullptr;
   void *hookContext = nullptr;
 
   // What it is for (the table above); loadPlugins is called for

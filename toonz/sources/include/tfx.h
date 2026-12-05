@@ -504,6 +504,19 @@ public:
   // parameter is loaded. Do nothing by default.
   virtual void onObsoleteParamLoaded(const std::string &paramName) {}
 
+  // An fx standing in for one this program does not have (stdfx's
+  // placeholders, step 19e of doc/nexttoonz_core_noqt.md) keeps its
+  // parameters unread and writes them back as they were, and takes the
+  // input ports the scene names. Other fxs do none of it (false, nullptr).
+  //! With the "params" tag open: keeps its content (true), or not.
+  virtual bool loadRawParams(TIStream& is) { return false; }
+  //! Writes the "params" tag it kept (true), or nothing.
+  virtual bool saveRawParams(TOStream& os) { return false; }
+  //! A port for \p portName, one the fx did not declare, or nullptr.
+  virtual TFxPort* addPortForLoading(const std::string& portName) {
+    return nullptr;
+  }
+
   void setFxVersion(int);
   int getFxVersion() const;
   virtual void onFxVersionSet() {}

@@ -162,6 +162,13 @@ reimplementation of the TPersist::loadData() function.
   void skipCurrentTag();  //!< Silently ignores the content of currently opened
                           //! tag up to its end.
 
+  //! The rest of the currently opened tag's content, unparsed, as it is in
+  //! the stream, up to its end tag, which closeChild() then matches (step
+  //! 19e of doc/nexttoonz_core_noqt.md: what an fx placeholder keeps of the
+  //! parameters it cannot read). Nothing must have been read ahead (eos(),
+  //! matchTag()) since the tag was opened.
+  std::string getRawContent();
+
   std::string getCurrentTagName();
 
 private:
@@ -264,6 +271,12 @@ public:
 
   void closeChild();  //!< Closes current tag, writing </currentTagName> to the
                       //! stream.
+
+  //! Writes the tag \p tagName with \p raw as its content (from
+  //! TIStream::getRawContent()): what openChild(), the writes that made
+  //! \p raw and closeChild() would write here, its lines indented anew for
+  //! this depth.
+  void childWithRawContent(const std::string& tagName, const std::string& raw);
 
   void cr();  //!< Writes carriage return to the stream.
 

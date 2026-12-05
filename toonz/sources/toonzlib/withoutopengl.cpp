@@ -52,6 +52,10 @@ TTranslatableText whatText(int bit) {
     return TTranslatableText(
         "WithoutOpenGl",
         QT_TRANSLATE_NOOP("WithoutOpenGl", "A frame of a vector level"));
+  case WithoutOpenGl::ParticleShape:
+    return TTranslatableText(
+        "WithoutOpenGl",
+        QT_TRANSLATE_NOOP("WithoutOpenGl", "A particle's default shape"));
   case WithoutOpenGl::ToolStroke:
   default:
     return TTranslatableText("WithoutOpenGl",
@@ -60,7 +64,7 @@ TTranslatableText whatText(int bit) {
 }
 
 void reportEach(int what) {
-  for (int bit = 1; bit <= WithoutOpenGl::ToolStroke; bit <<= 1)
+  for (int bit = 1; bit <= WithoutOpenGl::ParticleShape; bit <<= 1)
     if (what & bit)
       reportWarning(
           TTranslatableText(

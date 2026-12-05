@@ -207,6 +207,7 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   // Q13f-C, known issue 76); ffmpegio's installExternalProgramRunner() is
   // kept for the day the fx is mended.
   initStdFx();
+  initStdFxGl();  // the GPU fxs, out of stdfx since step 19e
   initColorFx();
   // The OpenGL drawing the core reaches (doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();

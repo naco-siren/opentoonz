@@ -479,3 +479,146 @@ TEST_F(TStreamTest, QStringsWriteAsUtf8AndReadBackByteBySignedByte) {
   const ushort expected[] = {'c', 'a', 'f', 0xffc3, 0xffa9};
   EXPECT_EQ(b, QString::fromUtf16(expected, 5));
 }
+
+//-----------------------------------------------------------------------------
+// Raw content (step 19e of doc/nexttoonz_core_noqt.md): what an fx
+// placeholder keeps of the parameters it cannot read comes back byte for
+// byte where it was, and as the writes themselves would be at another depth.
+
+namespace {
+
+// a "params" tag as fxs write theirs, with what the reading has to step
+// over: nested tags, values after a child, quoted text with '<', '>',
+// quotes and backslashes, a tag with attributes, an empty tag
+void writeParams(TOStream& os, bool endWithAValue) {
+  os.openChild("params");
+  os.openChild("color");
+  os.openChild("red");
+  os.openChild("default");
+  os << 0.666667;
+  os.closeChild();
+  os.closeChild();
+  os.closeChild();
+  os.openChild("angle");
+  os.openChild("default");
+  os << 0.0;
+  os.closeChild();
+  os.openChild("keyframes");
+  os.openChild("L");
+  os << 0 << 0;
+  os.closeChild();
+  os.openChild("L");
+  os.openChild("prev");
+  os << 50;
+  os.closeChild();
+  os << 7 << 50;
+  os.closeChild();
+  os.closeChild();
+  os.closeChild();
+  os.openChild("text");
+  os << std::string("a <b> \"c\" \\ d\nnext line");
+  os.closeChild();
+  os.openCloseChild("marker", {{"name", "x>y"}});
+  os.openChild("blades");
+  os << 6 << 6;
+  os.closeChild();
+  os.openChild("empty");
+  os.closeChild();
+  if (endWithAValue) os << 5;
+  os.closeChild();
+}
+
+// <doc>, <wrap> times depth, <fx> with the params (written, or raw), <after>
+void writeDocument(const TFilePath& fp, int depth, bool endWithAValue,
+                   const std::string* raw) {
+  TOStream os(fp);
+  os.openChild("doc");
+  for (int i = 0; i < depth; ++i) os.openChild("wrap");
+  os.openChild("fx");
+  if (raw)
+    os.childWithRawContent("params", *raw);
+  else
+    writeParams(os, endWithAValue);
+  os.openChild("after");
+  os << 1;
+  os.closeChild();
+  os.closeChild();
+  for (int i = 0; i < depth; ++i) os.closeChild();
+  os.closeChild();
+}
+
+std::string readRawParams(const TFilePath& fp, int depth) {
+  TIStream is(fp);
+  std::string tag;
+  EXPECT_TRUE(is.openChild(tag));
+  for (int i = 0; i < depth; ++i) EXPECT_TRUE(is.openChild(tag));
+  EXPECT_TRUE(is.openChild(tag));
+  EXPECT_EQ(tag, "fx");
+  EXPECT_TRUE(is.openChild(tag));
+  EXPECT_EQ(tag, "params");
+  std::string raw = is.getRawContent();
+  is.closeChild();
+  // the stream goes on after it
+  EXPECT_TRUE(is.openChild(tag));
+  EXPECT_EQ(tag, "after");
+  int one = 0;
+  is >> one;
+  EXPECT_EQ(one, 1);
+  is.closeChild();
+  return raw;
+}
+
+}  // namespace
+
+TEST_F(TStreamTest, RawContentIsWrittenBackByteForByte) {
+  for (bool endWithAValue : {false, true}) {
+    SCOPED_TRACE(endWithAValue ? "ending with a value" : "ending with a tag");
+    const TFilePath written = path("raw_written.xml");
+    writeDocument(written, 1, endWithAValue, nullptr);
+    const std::string raw = readRawParams(written, 1);
+    EXPECT_EQ(raw.compare(0, 1, "\n"), 0);
+
+    // where it was
+    const TFilePath again = path("raw_again.xml");
+    writeDocument(again, 1, endWithAValue, &raw);
+    EXPECT_EQ(readBytes(again), readBytes(written));
+
+    // shallower and deeper: as the writes would be there
+    for (int depth : {0, 3}) {
+      SCOPED_TRACE(depth);
+      const TFilePath direct = path("raw_direct.xml");
+      const TFilePath moved  = path("raw_moved.xml");
+      writeDocument(direct, depth, endWithAValue, nullptr);
+      writeDocument(moved, depth, endWithAValue, &raw);
+      EXPECT_EQ(readBytes(moved), readBytes(direct));
+    }
+  }
+}
+
+TEST_F(TStreamTest, RawContentOfAnEmptyTag) {
+  const TFilePath fp = path("raw_empty.xml");
+  {
+    TOStream os(fp);
+    os.openChild("fx");
+    os.openChild("params");
+    os.closeChild();
+    os.closeChild();
+  }
+  TIStream is(fp);
+  std::string tag;
+  ASSERT_TRUE(is.openChild(tag));
+  ASSERT_TRUE(is.openChild(tag));
+  const std::string raw = is.getRawContent();
+  EXPECT_EQ(raw, "\n    ");
+  is.closeChild();
+  is.closeChild();
+
+  const TFilePath again = path("raw_empty_again.xml");
+  {
+    TOStream os(again);
+    os.openChild("fx");
+    os.childWithRawContent("params", raw);
+    os.closeChild();
+  }
+  EXPECT_EQ(readBytes(again), readBytes(fp));
+}

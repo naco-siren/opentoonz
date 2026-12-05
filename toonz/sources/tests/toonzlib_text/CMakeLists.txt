@@ -43,7 +43,7 @@ target_link_libraries(nexttoonz_toonzlib_text_tests
 )
 
 nexttoonz_stage_runtime(nexttoonz_toonzlib_text_tests
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
+    toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore
     ffmpegio sound
 )
 
@@ -52,3 +52,7 @@ gtest_discover_tests(nexttoonz_toonzlib_text_tests
     PROPERTIES LABELS toonzlib_text
     DISCOVERY_TIMEOUT 60
 )
+
+# the GPU fxs (loadShaderInterfaces() in the main), out of stdfx since
+# step 19e
+target_link_libraries(nexttoonz_toonzlib_text_tests PRIVATE tnzstdfxgl)

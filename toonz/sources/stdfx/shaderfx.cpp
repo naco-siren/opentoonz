@@ -1189,6 +1189,10 @@ const TPersistDeclaration *ShaderFx::getDeclaration() const {
 //    Shader Interfaces  loading function
 //****************************************************************************
 
+void initStdFxGl() {}
+
+//-------------------------------------------------------------------
+
 void loadShaderInterfaces(const TFilePath &shadersFolder) {
   // Scan the shaders folder for xml (shader interface) files
   QDir shadersDir(QString::fromStdWString(shadersFolder.getWideString()));

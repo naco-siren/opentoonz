@@ -12,6 +12,12 @@
 
 #include "engine_test_env.h"
 
+// the GPU fxs, which the engine does not link: installed as tcomposer does
+// (step 19e of doc/nexttoonz_core_noqt.md)
+#include "stdfx/shaderfx.h"
+#include "tfilepath.h"
+#include "toonz/toonzfolders.h"
+
 #include <gtest/gtest.h>
 
 #include <cstdlib>
@@ -81,8 +87,13 @@ int main(int argc, char **argv) {
 
   std::string stuff         = (g_scratch / "stuff").string();
   const char *systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
+  initStdFxGl();
   nt::EngineConfig config;
   config.programPath = argv[0];
+  config.installFxs  = [](void*) {
+    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
+                         TFilePath("shaders"));
+  };
   config.systemPaths = systemPaths;
   config.log         = record;
 #if defined(NEXTTOONZ_ENGINE_LEVELS)

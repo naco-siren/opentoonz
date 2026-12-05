@@ -1,7 +1,8 @@
 
 
 // TnzCore includes
-#include "tofflinegl.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 #include "tvectorrasterizer.h"
 #include "tstroke.h"
 #include "tpalette.h"
@@ -472,12 +473,14 @@ void ParticlesFx::doCompute(TTile &tile, double frame,
     TRasterP particle = TRaster32P(vecsize);
     if (!TVectorRasterizer::isSelected() ||
         !TVectorRasterizer::rasterize(particle, vectmp, rd)) {
-      TOfflineGL *offlineGlContext = new TOfflineGL(vecsize);
-      offlineGlContext->makeCurrent();
-      offlineGlContext->clear(TPixel32(0, 0, 0, 0));
-      offlineGlContext->draw(vectmp, rd);
-      particle = offlineGlContext->getRaster()->clone();
-      delete offlineGlContext;
+      // with OpenGL (toonzglview's, since step 19e); without it, none
+      if (const VectorRasterizerGl* gl = vectorRasterizerGl())
+        particle = gl->particleShape(vecsize, rd, vectmp.getPointer());
+      else {
+        WithoutOpenGl::reportInRender(WithoutOpenGl::ParticleShape);
+        particle = TRaster32P(vecsize);
+        particle->clear();
+      }
     }
 
     partLevel[0]->setFrame(0, TRasterImageP(particle));

@@ -8,7 +8,6 @@
 #include "particlesengine.h"
 #include "hsvutil.h"
 #include "timage_io.h"
-#include "tofflinegl.h"
 
 /*-----------------------------------------------------------------*/
 void Particle::create_Animation(const particles_values &values, int first,

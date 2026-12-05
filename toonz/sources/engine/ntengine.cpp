@@ -28,7 +28,6 @@
 #include "tvectorbrushstyle.h"
 
 #include "colorfx.h"
-#include "stdfx/shaderfx.h"
 #include "toutputproperties.h"
 #include "toonz/filepathproperties.h"
 #include "toonz/imagestyles.h"
@@ -396,8 +395,8 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
 
     if (config.installGraphics) config.installGraphics(config.hookContext);
 
-    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
-                         TFilePath("shaders"));
+    // the shader fxs, the shell's (step 19e)
+    if (config.installFxs) config.installFxs(config.hookContext);
 
     Imp *imp        = new Imp;
     imp->m_config   = config;

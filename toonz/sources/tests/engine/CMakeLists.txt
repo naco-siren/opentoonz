@@ -24,12 +24,16 @@ target_compile_definitions(nexttoonz_engine_tests PRIVATE
 target_link_libraries(nexttoonz_engine_tests
     PRIVATE
         nexttoonzengine
+        # the GPU fxs, as tcomposer installs them (step 19e)
+        tnzstdfxgl
+        toonzlib
+        tnzbase
         image
         tnzcore
         GTest::gtest
 )
 nexttoonz_stage_runtime(nexttoonz_engine_tests
-    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
+    nexttoonzengine toonzlib tnzstdfx tnzstdfxgl sound image colorfx tnzglview tnzext
     tnzbase tnzcore)
 
 # Registered as "engine.<Suite>.<Test>" with the label "engine"; ctest runs
@@ -59,13 +63,17 @@ target_compile_definitions(nexttoonz_engine_levels_tests PRIVATE
 target_link_libraries(nexttoonz_engine_levels_tests
     PRIVATE
         nexttoonzengine
+        # the GPU fxs, as tcomposer installs them (step 19e)
+        tnzstdfxgl
+        toonzlib
+        tnzbase
         image
         tnzcore
         Qt5::Core
         GTest::gtest
 )
 nexttoonz_stage_runtime(nexttoonz_engine_levels_tests
-    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
+    nexttoonzengine toonzlib tnzstdfx tnzstdfxgl sound image colorfx tnzglview tnzext
     tnzbase tnzcore)
 
 gtest_discover_tests(nexttoonz_engine_levels_tests
@@ -92,13 +100,17 @@ target_compile_definitions(nexttoonz_engine_scenes_tests PRIVATE
 target_link_libraries(nexttoonz_engine_scenes_tests
     PRIVATE
         nexttoonzengine
+        # the GPU fxs, as tcomposer installs them (step 19e)
+        tnzstdfxgl
+        toonzlib
+        tnzbase
         image
         tnzcore
         Qt5::Core
         GTest::gtest
 )
 nexttoonz_stage_runtime(nexttoonz_engine_scenes_tests
-    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzglview tnzext
+    nexttoonzengine toonzlib tnzstdfx tnzstdfxgl sound image colorfx tnzglview tnzext
     tnzbase tnzcore)
 
 gtest_discover_tests(nexttoonz_engine_scenes_tests

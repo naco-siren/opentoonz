@@ -25,3 +25,6 @@ target_link_libraries(tcomposer
 target_link_libraries(tcomposer tnzglview)
 # toonzlib's OpenGL drawing (ToonzGlView::install()), step 17.1d
 target_link_libraries(tcomposer toonzglview)
+# the GPU fxs (initStdFxGl(); tcomposer also loads the shader fxs), out of
+# stdfx since step 19e
+target_link_libraries(tcomposer tnzstdfxgl)

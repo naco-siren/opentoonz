@@ -2415,6 +2415,7 @@ int main(int argc, char *argv[]) {
   Tiio::defineStd();
   initImageIo();
   initStdFx();
+  initStdFxGl();  // the GPU fxs, out of stdfx since step 19e
   initColorFx();
   // As tcomposer does.
   TGLView::install();

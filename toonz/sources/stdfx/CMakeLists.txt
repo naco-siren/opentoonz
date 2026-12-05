@@ -1,16 +1,12 @@
 set(HEADERS
-    ../include/stdfx/shaderfx.h
-    ../include/stdfx/shaderinterface.h
-    ../include/stdfx/shadingcontext.h
+    ../include/stdfx/fxplaceholder.h
     gradients.h
     hsvutil.h
-    offscreengl.h
     particles.h
     particlesengine.h
     particlesfx.h
     particlesmanager.h
     perlinnoise.h
-    pins.h
     stdfx.h
     shadowbevelutils.h
     texturefxP.h
@@ -90,7 +86,6 @@ set(HEADERS
     iwa_floorbumpfx.h
     iwa_tangentflowfx.h
     iwa_flowblurfx.h
-    iwa_flowpaintbrushfx.h
     iwa_motionflowfx.h
     naru_graph.h
     qtlike.h
@@ -145,7 +140,6 @@ set(SOURCES
     particlesmanager.cpp
     perlinnoise.cpp
     perlinnoisefx.cpp
-    pins.cpp
     posterizefx.cpp
     premultiplyfx.cpp
     radialblurfx.cpp
@@ -158,9 +152,6 @@ set(SOURCES
     ripplefx.cpp
     rotationalblurfx.cpp
     saltpeppernoisefx.cpp
-    shaderfx.cpp
-    shaderinterface.cpp
-    shadingcontext.cpp
     sharpenfx.cpp
     solarizefx.cpp
     squaregradientfx.cpp
@@ -292,10 +283,10 @@ set(SOURCES
     iwa_floorbumpfx.cpp
     iwa_tangentflowfx.cpp
     iwa_flowblurfx.cpp
-    iwa_flowpaintbrushfx.cpp
     iwa_motionflowfx.cpp
     iwa_smootherfx.cpp
     naru_lazybrush.cpp
+    fxplaceholder.cpp
 )
 
 if(OpenCV_FOUND)
@@ -337,23 +328,10 @@ include_directories(
 
 _find_toonz_library(TNZLIBS "tnzcore;tnzbase;toonzlib")
 
-target_link_libraries(tnzstdfx Qt5::Core Qt5::Gui Qt5::OpenGL ${GL_LIB} ${GLEW_LIB} ${TNZLIBS} tnzcanvas ${PTHREAD_LIBRARY})
+# Qt's GUI module for the glare's iris (QPainter) and the two text fxs (step
+# 19f); OpenGL, GLEW and GLU went with the GPU fxs to tnzstdfxgl (step 19e)
+target_link_libraries(tnzstdfx Qt5::Core Qt5::Gui ${TNZLIBS} tnzcanvas ${PTHREAD_LIBRARY})
 
 if(OpenCV_FOUND)
     target_link_libraries(tnzstdfx ${OpenCV_LIBS})
-endif()
-
-# The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
-# tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
-target_link_libraries(tnzstdfx tnzglview)
-
-# GLU, which shadingcontext.cpp and iwa_flowpaintbrushfx.cpp call directly
-# (gluOrtho2D and the like): linked here, not through another library, since
-# on Windows a DLL must resolve its own imports (doc/nexttoonz_core_noqt.md,
-# 8.56).
-# On macOS GLU is part of the OpenGL framework (GL_LIB).
-if(BUILD_ENV_MSVC)
-    target_link_libraries(tnzstdfx glu32.lib)
-elseif(GLU_LIB)
-    target_link_libraries(tnzstdfx ${GLU_LIB})
 endif()
