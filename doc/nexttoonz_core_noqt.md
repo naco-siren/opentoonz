@@ -3030,6 +3030,43 @@ GL 的子步（toonzlib 真正链接进无 Qt 构建、进 iPad 模拟器，也�
 - **Q17-G MyPaint 笔刷的存出。** 写出的 `.myb` 的字节由 `QJsonDocument` 决定（键的顺序、缩进、数字的写法）。(a) 这一个函数挪进 toonzlib 的 `mypaintbrushstyle_qt.cpp`，桌面照旧；无 Qt 构建里"保存改过的 MyPaint 笔刷"先不可用（返回失败和一条消息），记进 iPad 的功能差异，等有 JSON 库的决定再补。(b) 现在就引入一个 JSON 库（要下载，所有者同意），照 Qt 的格式写：多一个依赖，只为一个功能。(c) 自己写一个最小的 JSON 读写：要照 Qt 的格式逐字节对上，测试不少。倾向 (a)；读笔刷本身（libmypaint 自己解析）不受影响。
 - **其余我按惯例定、不另问的**：`QMessageBox` 改 `reportWarning`（上下文照旧）；`QThreadStorage` 改 `thread_local`；固定的正则改 `std::regex` 并在 17a 钉住匹配表；`QStandardPaths` 照第 6c 步加进应用信息服务，无 Qt 构建给 iPad 的目录留给壳（Q4 的跟进清单里加一条）；调色板表在无 Qt 构建里经内置的空存储（不保存），与第 15 步 `Preferences` 相同，同样记进 Q4 的跟进；死槽、没用的包含、`_SSDEBUG` 里的调试代码不动或直接删（输出无关，记在提交里）；只包含 GL 头而不调 GL 的 4 个文件去掉包含，随 17b、17e 做。
 
+### 9.12 第 17.1 步（toonzlib 的 GL）的细化盘点与拆分（2026-12-04；只盘点，没有代码）
+
+第 17 步按 Q17-A 把 GL 留给这一步；Q17-B 已定 (a)：在 toonzlib 上面新建一个界面一侧的 GL 库（暂名 `toonzglview`），viewer 一侧的绘制器搬进去，离线的 GL 退路由它在启动时注册，toonzlib 不再链接 `tnzglview`，CI 的依赖检查加一条"toonzlib 不链接 `tnzglview`"。下面是细化的结果。
+
+**量。** toonzlib 里直接调 GL 的源文件 14 个（`stagevisitor`、`imagepainter`、`glrasterpainter` 及其私有的 `texturemanager`、`strokegenerator`、`mypaintbrushstyle`、`imagestyles`、`textureutils`、`toonzimageutils`、`trasterimageutils`、`tcolumnfx`、`toonzscene`、`imagebuilders`、`plasticdeformerfx`；脚本的 `scriptbinding_rasterizer` 随第 19 步），只包含 GL 头、一个 GL 函数都不调的 3 个（`stage.cpp`、`stage2.cpp`、`cleanuppalette.cpp`；`txshsimplelevel.cpp` 的已在 17h 去掉）。公开头里，`stagevisitor.h`、`stage.h`、`stageplayer.h` 包含 `tgl.h`（带进 GL、GLU、GLUT 的头），`stageplayer.h`、`textureutils.h` 还带进 tnzext 的 `ttexturesstorage.h`；`stage.h` 被 24 个 toonzlib、14 个 toonz、10 个 tnztools、5 个 toonzqt、2 个 stopmotion 的文件包含，而它用不着 `tgl.h`。toonzlib 链接 `tnzglview`（第 8c 步）、GL、GLU、GLEW（`imagepainter.cpp` 还在运行时查 GLEW 的扩展）。
+
+**第 8 步留下的接缝 toonzlib 一处都没用。** tnzcore 的 `tglentries.h` 有交互画布的钩子、按名字登记的 GL 画法（`setDrawer`）、离线上下文的工厂（`OfflineContext`：清屏、画一张矢量图、读回栅格），由 `TGLView::install()` 在 toonz、tcomposer、tconverter、tcleanup、toonzpreview 启动时装上；tnzcore 和 colorfx 的退路都经它走。toonzlib 却直接用 `TOfflineGL`、`tglDraw`，`plasticdeformerfx.cpp` 还直接调 `TGLView::qtSurface`。
+
+**按用途分三类。**
+- **只在交互画布上画**（核心里没人用，搬走即可）：`OpenGlPainter`（toonz 的 `sceneviewer`、`moviegenerator`）；`ImagePainter::paintImage` 和它的 `Painter`（`sceneviewer`、`imageviewer`）；`GLRasterPainter`（toonz 的 `scanpopup`，tnztools 的 `typetool`、`rasterselectiontool`）；`StrokeGenerator` 的四个画法（tnztools 14 个文件，其余部分是几何，核心要留）；Plastic 的贴图存储（`textureutils`、`Player::texture()`）。唯一的反向依赖：模型改了要把显卡里的贴图作废，`txsheet.cpp`、`txshsimplelevel.cpp`（5 处）、`txsheethandlecore.cpp` 直接调 `texture_utils::invalidate*`。
+- **两边都用**：`Stage::RasterPainter`：交互画布画栅格和矢量；离线时 `ToonzScene::renderFrame` 先让它画到 CPU 目标（`setTarget`），画不了再整帧改用 GL。样式的 GL 画法 `TTextureStyle::drawStroke`、`drawRegion` 和 `MyPaintBrushStrokeProp::draw`：`tglDraw` 经虚函数走到它们，交互画布和离线退路都走；CPU 版本（`*OnCanvas`）已经有了。
+- **离线渲染的 GL 退路，10 处**（CPU 光栅化器画不了，或者没选它的时候）：① 4 个参数的 `renderFrame`：遇到画不到画布上的样式、界面线程里的 Plastic 变形、网格的线框、叠放或刚性、遮罩、颜色遮罩、引导线、自动闭合画失败，整帧改用 GL（场景图标、`icongenerator`、`print` 用它）；② 5 个参数的 `renderFrame`：**只有 GL**，没有 CPU 路径（`meshifypopup` 和 Plastic 贴图用，Mac、Linux 上借当前上下文开一个 `QOpenGLFramebufferObject`，读回经 `QImage`）；③ `TLevelColumnFx::doCompute`；④ `ImageRasterizer::build`；⑤ `PlasticDeformerFx::doCompute`；⑥–⑧ `toonzimageutils` 的两个笔画、一个区域；⑨⑩ `trasterimageutils` 的一个笔画、一个区域。③④⑥–⑩ 都是"开一个离线上下文、画一张矢量图（或一笔、一个区域）、读回"，正是第 8 步那个工厂做的事；①②⑤ 是整帧或整个网格的 GL 绘制，要用 `RasterPainter` 和贴图。
+- **同一批文件里的 Qt**：`stagevisitor.cpp` 三个没人调用的函数（`rasterToQImage`、`drawRasterImages(QPainter&…)`、`getRaster(int, QTransform&)`）和"是不是界面线程"的判断（`qGuiApp`、`QThread`，界面线程以外不画 Plastic 变形）；`stage.cpp` 没用的 `QImage`、`QPainter` 等包含；`imagebuilders`、`toonzscene`、`plasticdeformerfx` 的 `QImage`、`QOffscreenSurface`、FBO 只用在 GL 退路里，随 GL 走；`trasterimageutils` 往渲染结果上写帧号（`QPainter`、`QFont`）是第 18 步的写字。
+
+**能用来比对的手段。** A/B 渲染除了默认的 CPU 路径，还能用 `NEXTTOONZ_VECTOR_RASTERIZER` 强制走 GL 退路（第 6 到 8 步的"OpenGL 退路单线程 277 帧"就是这样比的）；它覆盖 ③④⑤ 和 ① 的整帧退路，覆盖不到 ②（只有界面调）和交互画布。
+
+**提议的拆分**（每步单独可合并，桌面像素不变）：
+
+| 子步 | 内容 | 验收 |
+|---|---|---|
+| 17.1a | 只加测试，在改前的代码上钉住：强制 GL 退路的 A/B 基准（单线程）；② 5 参数 `renderFrame` 在一个网格场景上的输出（Qt 构建、带 GL 的测试程序里）；⑥–⑩ 在没选 CPU 光栅化器时的输出；场景图标 | 新测试在改前的代码上通过 |
+| 17.1b | 头文件拆开：`stagevisitor.h` 拆成核心的 `Visitor`、`Picker`、`RasterPainter` 声明和 GL 的 `OpenGlPainter`；`stage.h`、`stageplayer.h` 去掉 `tgl.h`；`ImagePainter::VisualSettings` 等纯数据放进自己的头；删掉上面三个没人调用的 Qt 函数和没用的包含 | 编译通过，A/B 不变 |
+| 17.1c | 新建 `toonzglview`（链接 toonzlib、tnzglview），各程序启动时装上；只在交互画布上用的那几样搬进去（`OpenGlPainter`、`ImagePainter` 的画法、`GLRasterPainter` 和 `texturemanager`、`StrokeGenerator` 的画法、Plastic 贴图存储），贴图作废改成核心的通知（见 Q17.1-E） | A/B、golden 不变；人工：viewer、flipbook、工具的笔迹、Plastic |
+| 17.1d | `RasterPainter` 的 GL 部分和 ①②⑤ 的整帧 GL 改由 `toonzglview` 注册（见 Q17.1-B、C）；界面线程的判断改成注入的（见 Q17.1-F） | 默认和强制 GL 的 A/B 都不变；17.1a 的钉子不变 |
+| 17.1e | ③④⑥–⑩ 改经 tnzcore 的离线上下文工厂；样式的 GL 画法照第 8b 步登记成按名字的 drawer | 同上 |
+| 17.1f | toonzlib 不再链接 `tnzglview`、GL、GLU、GLEW；CI 依赖检查加"toonzlib 不链接 `tnzglview`"（Q17-B）；编译检查扩到 toonzlib 除写字、脚本以外的全部；全套检查 | 同第 16 步，外加强制 GL 的 A/B |
+
+**提议请主会话定的问题**：
+- **Q17.1-A 新库叫什么、放哪些。** (a) 叫 `toonzglview`，放上面"只在交互画布上画"的全部和 ①②⑤ 的 GL 实现；`StrokeGenerator` 拆成核心的几何类和 `toonzglview` 里的画法（tnztools 14 个文件的调用从成员函数改成自由函数，像素不变）。(b) 放进已有的 toonzqt：tcomposer 为了 ①⑤ 的退路得链接整个控件库，Q17-B 已经否了。倾向 (a)。
+- **Q17.1-B `RasterPainter` 怎么拆。** 它约 800 行的访问逻辑（`stagevisitor.cpp` 410 到 1250 行前后）两边共用，只有画法分 CPU 目标和 GL。(a) 类留在核心，GL 的那几处（开始和结束、模板遮罩、冲刷栅格、画矢量、阴影、网格、Plastic）改经一个核心声明、`toonzglview` 实现并在启动时装上的后端接口；没装后端时只有 CPU 目标能用。(b) 复制成两个类：800 行重复，以后改一处忘一处。倾向 (a)。
+- **Q17.1-C 退路在没有 GL 的构建里怎么办（iPad、无 Qt）。** 那里没有 `toonzglview`，①③④⑤⑥–⑩ 遇到 CPU 画不了的东西时没有退路可走。(a) 照 CPU 路径能画多少画多少，画不了的那部分缺着，经 `reportWarning` 说一句（每次渲染一次）；桌面照旧有退路，像素不变。(b) 当作渲染失败。(c) 先把 CPU 路径补全再拆：那是 Phase 3 画布的活，会把这一步拖得很长。倾向 (a)；CPU 路径的缺口（遮罩、颜色遮罩、网格显示等）列成清单报所有者。
+- **Q17.1-D ② 只有 GL 的那个 `renderFrame`。** 它的用户都在界面（`meshifypopup`、Plastic 贴图）。(a) 整个搬进 `toonzglview`，核心里不留；(b) 留在 `ToonzScene` 上，内部经注册的实现。倾向 (a)：核心少一个只能在桌面上用的入口。
+- **Q17.1-E 贴图作废。** (a) 核心加一个"关卡或 xsheet 的图变了"的通知（照第 16 步的 `TListenerList`），`toonzglview` 的贴图存储订阅它；作废的时机和次数与现在相同，加测试钉住。(b) 改由界面的 Handle 去作废：模型在没有 Handle 时也会变（撤销、脚本），会漏。倾向 (a)。
+- **Q17.1-F "是不是界面线程"。** `RasterPainter` 只在界面线程上画 Plastic 变形（别的线程上 `QOffscreenSurface` 会崩）。tcomposer 也建 `QApplication`，所以这里不能换成"是不是主线程"（第 17d 步记下的）。(a) 改成 `toonzglview` 注入的判断"这个线程能不能画 GL"，Qt 实现就是现在这句，结果逐个相同；没注入时为否。倾向 (a)。
+- **Q17.1-G 第 17.1 步的收尾。** Q17-A 说 toonzlib 真正链接进无 Qt 构建和 iPad 模拟器放在 17.1 的末尾，但做完 17.1 还有写字的 6 个文件（`boardsettings`、`movierenderer`、`outputproperties`、`sceneproperties` 经 `boardsettings.h`，`scenefx` 经 stdfx 的 `textawarebasefx.h`，`trasterimageutils` 的帧号）编不过，它们是第 18 步的。(a) 17.1 收尾时编译检查覆盖 toonzlib 除写字、脚本以外的全部，链接进无 Qt 和 iPad 挪到第 18 步末尾；(b) 17.1 里先放一个空的文字服务，让它们先编过、先链接：第 18 步还得回头改一遍。倾向 (a)。
+- **其余按惯例定、不另问的**：样式的 GL 画法照第 8b 步登记成按名字的 drawer（`TTextureStyle`、`MyPaintBrushStrokeProp`）；`plasticdeformerfx.cpp` 不再直接调 `TGLView::qtSurface`，改经注册的实现；`imagepainter.cpp` 的 GLEW 扩展检查随它搬走；`stage2.cpp`、`cleanuppalette.cpp` 没用的 GL 包含直接删掉；脚本的 `scriptbinding_rasterizer` 留给第 19 步。
+
 ## 10. 需要所有者决定的问题
 
 **所有者的决定（2026-11-18）：Q1 到 Q8 都按本节写的倾向执行，Q4、Q5 标为要跟进。** 所有者的原话是逐条的"可以"，Q4 加了"但 mark 一下需要 followup"，Q5 同上。即：
