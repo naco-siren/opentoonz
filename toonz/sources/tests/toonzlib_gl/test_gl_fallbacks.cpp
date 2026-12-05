@@ -25,6 +25,7 @@
 #include "ttoonzimage.h"
 #include "tvectorrasterizer.h"
 
+#include "toonz/toonzglview.h"
 #include "toonz/toonzimageutils.h"
 #include "toonz/toonzscene.h"
 #include "toonz/trasterimageutils.h"
@@ -171,8 +172,9 @@ TEST_F(GlFallbacks, PlacedRectRender) {
       // under test asserts in debug builds that it finds none
       while (glGetError() != GL_NO_ERROR) {
       }
-      scene->renderFrame(frame, row, xsh, TRectD(-160, -120, 160, 120),
-                         TAffine());
+      // ToonzScene::renderFrame() until step 17.1d
+      ToonzGlView::renderFrame(*scene, frame, row, xsh,
+                               TRectD(-160, -120, 160, 120), TAffine());
       s << name << " " << row << " " << hashOf(frame) << "\n";
     }
   }

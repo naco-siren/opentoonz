@@ -63,6 +63,7 @@
 #include <QShowEvent>
 #include <QHideEvent>
 #include <QMainWindow>
+#include "toonz/toonzglview.h"
 
 // Tunable parameters
 
@@ -180,7 +181,7 @@ TRaster32P render(const TXsheet *xsh, int row, double &rasDpi, int margin,
   TRaster32P ras(tround(bbox.getLx()), tround(bbox.getLy()));
 
   ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-  scene->renderFrame(ras, row, xsh, bbox, TScale(scale));
+  ToonzGlView::renderFrame(*scene, ras, row, xsh, bbox, TScale(scale));
 
   return ras;
 }

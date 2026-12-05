@@ -21,6 +21,7 @@ target_link_libraries(nexttoonz_gen_fixtures
         tnzstdfx
         colorfx
         tnzglview
+        toonzglview
         tnzext
         tnzbase
         tnzcore
@@ -30,5 +31,5 @@ target_link_libraries(nexttoonz_gen_fixtures
 # generator, as for the test binaries (see nexttoonz_stage_runtime in
 # ../CMakeLists.txt). Without this the generator cannot start on macOS.
 nexttoonz_stage_runtime(nexttoonz_gen_fixtures
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
+    toonzlib image tnzstdfx colorfx tnzglview toonzglview tnzext tnzbase tnzcore
 )

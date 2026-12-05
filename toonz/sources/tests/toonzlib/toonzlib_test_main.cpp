@@ -20,6 +20,9 @@
 #include "ffmpegio.h"
 #include "colorfx.h"
 #include "tglview.h"
+#ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
+#include "toonz/toonzglview.h"
+#endif
 #include "stdfx/shaderfx.h"
 #include "tpalette.h"
 #include "tsimplecolorstyles.h"
@@ -108,6 +111,11 @@ public:
     initColorFx();
     // As tcomposer does.
     TGLView::install();
+#ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
+    // toonzlib's OpenGL (step 17.1d), as tcomposer; the toonzlib tests leave
+    // it out: they are toonzlib without OpenGL (test_without_opengl.cpp)
+    ToonzGlView::install();
+#endif
     // Shader fx are declared from their interface files, as tcomposer and
     // the generator do; scenes/shader_fx.tnz cannot be loaded otherwise.
     loadShaderInterfaces(stuff + "library" + "shaders");

@@ -19,6 +19,9 @@
 class TXsheet;
 class TXshSimpleLevel;
 class TFrameId;
+namespace Stage {
+class Player;
+}
 
 //==================================================================
 
@@ -52,6 +55,10 @@ void invalidateTexture(const TXsheet *xsh, int frame);
 
 //! Invalidates any currently stored texture associated with sl.
 void invalidateTextures(const TXsheet *xsh);
+
+//! The texture of a player's image (a level's frame, or a sub-xsheet's):
+//! Stage::Player::texture() until step 17.1d.
+DrawableTextureDataP getTextureData(const Stage::Player &player);
 
 }  // namespace texture_utils
 

@@ -70,7 +70,6 @@ if(NOT WITH_QT)
         tcolumnfxset.cpp
         tcolumnhandlecore.cpp
         tdistort.cpp
-        texturemanager.cpp
         tframehandlecore.cpp
         tfxhandlecore.cpp
         tlog.cpp
@@ -182,7 +181,6 @@ set(HEADERS
     imagebuilders.h
     skeletonlut.h
     tcenterlinevectP.h
-    texturemanager.h
     xshhandlemanager.h
     sandor_fxs/BlurMatrix.h
     sandor_fxs/CIL.h
@@ -223,7 +221,6 @@ set(HEADERS
     ../include/toonz/fill.h
     ../include/toonz/fxcommand.h
     ../include/toonz/fxdag.h
-    ../include/toonz/glrasterpainter.h
     ../include/toonz/hook.h
     ../include/toonz/ikengine.h
     ../include/toonz/ikjacobian.h
@@ -232,6 +229,8 @@ set(HEADERS
     ../include/toonz/imagelocation.h
     ../include/toonz/imagemanager.h
     ../include/toonz/imagepainter.h
+    ../include/toonz/imagechanges.h
+    ../include/toonz/withoutopengl.h
     ../include/toonz/imagestyles.h
     ../include/toonz/levelproperties.h
     ../include/toonz/levelset.h
@@ -256,7 +255,6 @@ set(HEADERS
     ../include/toonz/stageobjectutil.h
     ../include/toonz/stageplayer.h
     ../include/toonz/stagevisitor.h
-    ../include/toonz/openglpainter.h
     ../include/toonz/studiopalette.h
     ../include/toonz/studiopalettecmd.h
     ../include/toonz/tapplication.h
@@ -267,7 +265,6 @@ set(HEADERS
     ../include/toonz/tcolumnfx.h
     ../include/toonz/tcolumnfxset.h
     ../include/toonz/tdistort.h
-    ../include/toonz/textureutils.h
     ../include/toonz/tlog.h
     ../include/toonz/toonzfolders.h
     ../include/toonz/toonzimageutils.h
@@ -327,7 +324,6 @@ set(SOURCES
     fillutil.cpp
     fullcolorpalette.cpp
     fxdag.cpp
-    glrasterpainter.cpp
     hook.cpp
     ikengine.cpp
     ikjacobian.cpp
@@ -337,6 +333,8 @@ set(SOURCES
     imagelocation.cpp
     imagemanager.cpp
     imagepaintersettings.cpp
+    imagechanges.cpp
+    withoutopengl.cpp
     imagestyles.cpp
     levelproperties.cpp
     levelset.cpp
@@ -397,7 +395,6 @@ set(SOURCES
     tcolumnfx.cpp
     tcolumnfxset.cpp
     tdistort.cpp
-    texturemanager.cpp
     tlog.cpp
     tnewoutlinevectorize.cpp
     toonzfolders.cpp
@@ -471,7 +468,6 @@ set(SOURCES
     tbinarizer.cpp
     plasticdeformerfx.cpp
     txshmeshcolumn.cpp
-    textureutils.cpp
     boardsettings.cpp
     filepathproperties.cpp
     navigationtags.cpp

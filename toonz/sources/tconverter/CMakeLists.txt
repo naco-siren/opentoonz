@@ -20,3 +20,5 @@ target_link_libraries(tconverter
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md; the shell installs
 # it through the engine's hook.
 target_link_libraries(tconverter tnzglview)
+# toonzlib's OpenGL drawing (ToonzGlView::install()), step 17.1d
+target_link_libraries(tconverter toonzglview)

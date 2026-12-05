@@ -34,6 +34,7 @@ target_link_libraries(nexttoonz_toonzlib_gl_tests
         tnzstdfx
         colorfx
         tnzglview
+        toonzglview
         tnzext
         tnzbase
         tnzcore
@@ -46,7 +47,7 @@ target_link_libraries(nexttoonz_toonzlib_gl_tests
 )
 
 nexttoonz_stage_runtime(nexttoonz_toonzlib_gl_tests
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
+    toonzlib image tnzstdfx colorfx tnzglview toonzglview tnzext tnzbase tnzcore
     ffmpegio sound
 )
 

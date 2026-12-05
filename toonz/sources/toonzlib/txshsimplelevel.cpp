@@ -14,7 +14,7 @@
 #include "toonz/fullcolorpalette.h"
 #include "toonz/preferences.h"
 #include "toonz/stage.h"
-#include "toonz/textureutils.h"
+#include "toonz/imagechanges.h"
 #include "toonz/mypaintbrushstyle.h"
 #include "toonz/levelset.h"
 #include "toonz/tcamera.h"
@@ -327,7 +327,7 @@ void TXshSimpleLevel::onPaletteChanged() {
       ImageManager::instance()->invalidate(id);
     }
 
-    texture_utils::invalidateTexture(this, fid);
+    ImageChanges::levelFrameChanged(this, fid);
   }
 }
 
@@ -536,7 +536,7 @@ TImageP TXshSimpleLevel::getFrame(const TFrameId& fid, UCHAR imFlags,
   TImageP img = ImageManager::instance()->getImage(imgId, imFlags, &extData);
 
   if (imFlags & ImageManager::toBeModified) {
-    texture_utils::invalidateTexture(this, fid);
+    ImageChanges::levelFrameChanged(this, fid);
   }
 
   return img;
@@ -646,7 +646,7 @@ TImageP TXshSimpleLevel::getFullsampledFrame(const TFrameId& fid,
   TImageP img = ImageManager::instance()->getImage(imageId, imFlags, &extData);
 
   if (imFlags & ImageManager::toBeModified) {
-    texture_utils::invalidateTexture(this, fid);
+    ImageChanges::levelFrameChanged(this, fid);
   }
 
   return img;
@@ -787,7 +787,7 @@ void TXshSimpleLevel::eraseFrame(const TFrameId& fid) {
     im->unbind(filled(getImageId(fid)));
   }
 
-  texture_utils::invalidateTexture(this, fid);
+  ImageChanges::levelFrameChanged(this, fid);
 }
 
 //-----------------------------------------------------------------------------
@@ -813,7 +813,7 @@ void TXshSimpleLevel::clearFrames() {
       im->unbind(filled(getImageId(fid)));
     }
 
-    texture_utils::invalidateTexture(this, fid);
+    ImageChanges::levelFrameChanged(this, fid);
   }
 
   m_frames.clear();

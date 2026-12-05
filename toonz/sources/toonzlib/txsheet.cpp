@@ -29,7 +29,7 @@
 #include "toonz/txshnoteset.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/stage.h"
-#include "toonz/textureutils.h"
+#include "toonz/imagechanges.h"
 #include "xshhandlemanager.h"
 #include "toonz/orientationcore.h"
 #include "toonz/expressionreferencemonitor.h"
@@ -213,7 +213,7 @@ TXsheet::TXsheet()
 //-----------------------------------------------------------------------------
 
 TXsheet::~TXsheet() {
-  texture_utils::invalidateTextures(this);
+  ImageChanges::xsheetChanged(this);
   // All owned members are managed by smart pointers, no manual deletion needed
 }
 

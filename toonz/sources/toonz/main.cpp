@@ -146,6 +146,7 @@ static void toonzRunOutOfContMemHandler(unsigned long size) {
 DV_IMPORT_API void initStdFx();
 DV_IMPORT_API void initColorFx();
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 
 //-----------------------------------------------------------------------------
 
@@ -209,6 +210,8 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   initColorFx();
   // The OpenGL drawing the core reaches (doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();
+  // toonzlib's OpenGL drawing (step 17.1d)
+  ToonzGlView::install();
 
   // TPluginManager::instance()->loadStandardPlugins();
 

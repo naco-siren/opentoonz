@@ -6,13 +6,11 @@
 // TnzCore includes
 #include "timage.h"
 #include "trastercm.h"
+#include "tfilepath.h"
 
 // TnzExt includes
 #include <memory>
 
-// Plastic's OpenGL textures (ext/ttexturesstorage.h)
-struct DrawableTextureData;
-typedef std::shared_ptr<DrawableTextureData> DrawableTextureDataP;
 
 #undef DVAPI
 #undef DVVAR
@@ -123,12 +121,8 @@ public:
 
   TImageP image() const;  //!< Returns the image associated to m_sl at m_fid
 
-  //! Returns the texture data associated to the player
-  /*!
-\note In case of vector images or sub-xsheet levels, the texture will have a
-fixed 1024 x 1024 resolution.
-*/
-  DrawableTextureDataP texture() const;
+  // Its OpenGL texture: texture_utils::getTextureData(player) in toonzglview
+  // (toonz/textureutils.h) since step 17.1d of doc/nexttoonz_core_noqt.md.
 };
 
 }  // namespace Stage

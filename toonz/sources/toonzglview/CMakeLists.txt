@@ -10,18 +10,36 @@
 # TOONZGLVIEW_EXPORTS.
 
 set(HEADERS
+    ../include/toonz/toonzglview.h
     ../include/toonz/imagepaintergl.h
     ../include/toonz/strokegeneratorgl.h
+    ../include/toonz/openglpainter.h
+    ../include/toonz/glrasterpainter.h
+    ../include/toonz/textureutils.h
+    texturemanager.h
 )
 
 set(SOURCES
+    toonzglview.cpp
     imagepainter.cpp
     strokegeneratorgl.cpp
+    # step 17.1d: RasterPainter's OpenGL, OpenGlPainter, the scene renders,
+    # Plastic's textures and fallback
+    stagevisitorgl.cpp
+    scenerendergl.cpp
+    plasticdeformerfxgl.cpp
+    glrasterpainter.cpp
+    texturemanager.cpp
+    textureutils.cpp
 )
 
 add_library(toonzglview SHARED ${HEADERS} ${SOURCES})
 
 target_compile_definitions(toonzglview PRIVATE TOONZGLVIEW_EXPORTS)
+
+# toonzlib's private headers (imagebuilders.h: the image loader's data, for
+# the Plastic textures of levels)
+target_include_directories(toonzglview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib)
 
 if(GLEW_FOUND)
     target_include_directories(toonzglview PRIVATE ${GLEW_INCLUDE_DIRS})

@@ -35,6 +35,7 @@
 // The desktop OpenGL (tnzglview) and the plugins (toonzqt): the engine does
 // not link them, tcomposer installs them through its hooks (decision Q11-F)
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 #include "toonzqt/pluginloader.h"
 
 // Qt includes
@@ -140,7 +141,10 @@ void loadPlugins(void *) {
   while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
 }
 
-void installGraphics(void *) { TGLView::install(); }
+void installGraphics(void *) {
+  TGLView::install();
+  ToonzGlView::install();  // toonzlib's OpenGL fallbacks (step 17.1d)
+}
 
 //-------------------------------------------------------------------------------
 

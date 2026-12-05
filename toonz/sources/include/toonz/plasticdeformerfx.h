@@ -10,11 +10,40 @@
 // TnzBase includes
 #include "trasterfx.h"
 
+#include <atomic>
+
 //=====================================================
 
 //    Forward declarations
 
 class TXsheet;
+class TMeshImage;
+struct PlasticDeformerDataGroup;
+
+#undef DVAPI
+#undef DVVAR
+#ifdef TOONZLIB_EXPORTS
+#define DVAPI DV_EXPORT_API
+#define DVVAR DV_EXPORT_VAR
+#else
+#define DVAPI DV_IMPORT_API
+#define DVVAR DV_IMPORT_VAR
+#endif
+
+//! PlasticDeformerFx's OpenGL, when the CPU cannot draw the deformed image
+//! (step 17.1d of doc/nexttoonz_core_noqt.md, decision Q17.1-B): \p mi
+//! textured with \p inTile (its pixels in \p bbox), deformed by
+//! \p dataGroup, drawn into \p tile through \p meshToTileAff. False when
+//! OpenGL failed (the tile cleared). The interface's OpenGL library
+//! (toonzglview) sets it at start-up; without it the tile stays clear and
+//! a warning says so (toonz/withoutopengl.h).
+typedef bool (*PlasticDeformerGlFallback)(
+    TTile &tile, const TTile &inTile, const TRectD &bbox, const TMeshImage &mi,
+    const PlasticDeformerDataGroup &dataGroup, const TAffine &meshToTextureAff,
+    const TAffine &meshToTileAff, const TRenderSettings &info, bool was64bit);
+//! Sets it, returning the one it replaces.
+DVAPI PlasticDeformerGlFallback
+setPlasticDeformerGlFallback(PlasticDeformerGlFallback fallback);
 
 //=====================================================
 
@@ -55,6 +84,9 @@ public:
                     const TRenderSettings &info) override;
 
   std::string getPluginId() const override { return std::string(); }
+
+  //! (setPlasticDeformerGlFallback())
+  static std::atomic<PlasticDeformerGlFallback> &glFallback();
 
 private:
   void buildRenderSettings(double, TRenderSettings &);

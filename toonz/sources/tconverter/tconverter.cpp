@@ -14,6 +14,7 @@
 #include "texception.h"
 #include "tfilepath.h"
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 #include "tsystem.h"
 
 #if defined(LINUX) || defined(FREEBSD)
@@ -93,6 +94,7 @@ void installGraphics(void *) {
   // not draw them (TOfflineGL, and the styles through the seams of
   // doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();
+  ToonzGlView::install();  // toonzlib's OpenGL fallbacks (step 17.1d)
 }
 
 }  // namespace

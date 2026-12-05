@@ -19,6 +19,7 @@
 // TnzFarm includes
 #include "tfarmcontroller.h"
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 
 // TnzLib includes
 #include "toonz/tlog.h"
@@ -124,6 +125,7 @@ void installGraphics(void *) {
   // Saving a scene makes its icon, which can be drawn through OpenGL
   // (doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();
+  ToonzGlView::install();  // toonzlib's OpenGL fallbacks (step 17.1d)
 }
 
 }  // namespace

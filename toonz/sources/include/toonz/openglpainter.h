@@ -5,14 +5,14 @@
 
 // Stage::OpenGlPainter, the viewer's 3D-capable camera-stand painter, out of
 // stagevisitor.h (step 17.1b of doc/nexttoonz_core_noqt.md): it draws with
-// OpenGL only, on the interactive canvas, and goes to the interface's OpenGL
-// library with 17.1c.
+// OpenGL only, on the interactive canvas: the interface's OpenGL library's
+// (toonzglview) since 17.1d.
 
 #include "toonz/stagevisitor.h"
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZGLVIEW_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
