@@ -2,7 +2,7 @@
 #include "iwa_noise1234.h"
 #include "tparamuiconcept.h"
 
-#include <QVector3D>
+#include "qtlike.h"
 
 namespace {
 // convert sRGB color space to power space
@@ -331,31 +331,33 @@ void Iwa_FractalNoiseFx::doCompute(TTile &tile, double frame,
               // B) eye position.
               //
               // A) 0.5 * projection position offset
-              QVector3D p(_p.x - center.x * 0.5, _p.y - center.y * 0.5, 0.0);
-              QVector3D cone_C(0.0, 0.0, V * std::tan(theta_n));
-              QVector3D cone_a(0, 0, -1);
+              qtlike::Vector3D p(_p.x - center.x * 0.5, _p.y - center.y * 0.5,
+                                 0.0);
+              qtlike::Vector3D cone_C(0.0, 0.0, V * std::tan(theta_n));
+              qtlike::Vector3D cone_a(0, 0, -1);
               // B) 0.5 * eye position offset
               double offsetAdj = 0.5 * (D + cone_C.z()) / cone_C.z();
-              QVector3D eye_O(center.x * offsetAdj, center.y * offsetAdj, -D);
-              QVector3D eye_d  = (p - eye_O).normalized();
+              qtlike::Vector3D eye_O(center.x * offsetAdj, center.y * offsetAdj,
+                                     -D);
+              qtlike::Vector3D eye_d = (p - eye_O).normalized();
               double cos_ConeT = std::sin(theta_n);
 
-              float d_a   = QVector3D::dotProduct(eye_d, cone_a);
-              float Ca_Oa = QVector3D::dotProduct(cone_C, cone_a) -
-                            QVector3D::dotProduct(eye_O, cone_a);
+              float d_a   = qtlike::Vector3D::dotProduct(eye_d, cone_a);
+              float Ca_Oa = qtlike::Vector3D::dotProduct(cone_C, cone_a) -
+                            qtlike::Vector3D::dotProduct(eye_O, cone_a);
 
               // A * t^2 + B * t + C = 0
               float A =
                   d_a * d_a - eye_d.lengthSquared() * cos_ConeT * cos_ConeT;
               float B = 2.0 *
-                            (QVector3D::dotProduct(eye_d, cone_C) -
-                             QVector3D::dotProduct(eye_d, eye_O)) *
+                            (qtlike::Vector3D::dotProduct(eye_d, cone_C) -
+                             qtlike::Vector3D::dotProduct(eye_d, eye_O)) *
                             cos_ConeT * cos_ConeT -
                         2.0 * Ca_Oa * d_a;
               float C = Ca_Oa * Ca_Oa -
                         cos_ConeT * cos_ConeT *
                             (cone_C.lengthSquared() -
-                             2.0 * QVector3D::dotProduct(eye_O, cone_C) +
+                             2.0 * qtlike::Vector3D::dotProduct(eye_O, cone_C) +
                              eye_O.lengthSquared());
 
               // obtain t
@@ -368,7 +370,7 @@ void Iwa_FractalNoiseFx::doCompute(TTile &tile, double frame,
               double t = std::min(t1, t2);
 
               // intersecting point
-              QVector3D sampleP = eye_O + eye_d * t;
+              qtlike::Vector3D sampleP = eye_O + eye_d * t;
               _p.x              = sampleP.x();
               _p.y              = sampleP.y();
               _p                = TTranslation(tile.m_pos).inv() * _p;

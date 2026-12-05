@@ -6,8 +6,7 @@
 #include <opencv2/geometry/2d.hpp>
 #endif
 
-#include <QVector>
-#include <QPair>
+#include <deque>
 
 namespace {
 // convert sRGB color space to power space
@@ -319,7 +318,7 @@ void Iwa_BloomFx::doCompute(TTile &tile, double frame,
     power_of_2 *= 2;
   }
   // store the size of resampled layers
-  QVector<cv::Size> sizes;
+  std::deque<cv::Size> sizes;
   double tmp_filterSize = no_blur_size;
   double width          = static_cast<double>(imgMat.size().width);
   double height         = static_cast<double>(imgMat.size().height);

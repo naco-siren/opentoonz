@@ -191,21 +191,21 @@ bool Iwa_Particles_Engine::port_is_used(int i,
 /*- Function to iterate sequentially from Start frame to Current frame.
  * Generation also happens here -*/
 void Iwa_Particles_Engine::roll_particles(
-    TTile *tile,                      /*- Tile to store the result -*/
-    std::map<int, TTile *> porttiles, /*- Port number/tile of control images -*/
-    const TRenderSettings
-        &ri, /*- Current frame's calculation RenderSettings -*/
-    std::list<Iwa_Particle> &myParticles, /*- List of particles -*/
-    struct particles_values &values, /*- Parameters for the current frame -*/
+    TTile* tile,                     /*- Tile to store the result -*/
+    std::map<int, TTile*> porttiles, /*- Port number/tile of control images -*/
+    const TRenderSettings&
+        ri, /*- Current frame's calculation RenderSettings -*/
+    std::list<Iwa_Particle>& myParticles, /*- List of particles -*/
+    struct particles_values& values, /*- Parameters for the current frame -*/
     float cx,                        /*- Comes in as 0 -*/
     float cy,                        /*- Comes in as 0 -*/
     int frame, /*- Current frame value (value being iterated in for loop) -*/
     int curr_frame,     /*- Current frame -*/
     int level_n,        /*- Number of texture material images -*/
-    bool *random_level, /*- Comes in as false at the beginning of the loop -*/
+    bool* random_level, /*- Comes in as false at the beginning of the loop -*/
     float dpi,          /*- Comes in as 1 -*/
     std::vector<int> lastframe, /*- Column length of each texture material -*/
-    int &totalparticles, QList<ParticleOrigin> &particleOrigins,
+    int& totalparticles, std::vector<ParticleOrigin>& particleOrigins,
     int genPartNum /*- Actual number of particles to generate -*/
 ) {
   particles_ranges ranges;
@@ -221,7 +221,7 @@ void Iwa_Particles_Engine::roll_particles(
   fill_range_struct(values, ranges);
 
   std::vector<TPointD> myregions;
-  QList<QList<int>> myHistogram;
+  std::vector<std::deque<int>> myHistogram;
 
   std::map<int, TTile *>::iterator it = porttiles.find(values.source_ctrl_val);
 
@@ -234,9 +234,9 @@ void Iwa_Particles_Engine::roll_particles(
                        particleOrigins);
 
   /*- Once particles are exhausted, stop emitting -*/
-  int actualBirthParticles = std::min(genPartNum, particleOrigins.size());
+  int actualBirthParticles = std::min(genPartNum, int(particleOrigins.size()));
   /*- Index of particles that will depart -*/
-  QList<int> leavingPartIndex;
+  std::vector<int> leavingPartIndex;
   if (myregions.size() &&
       porttiles.find(values.source_ctrl_val) != porttiles.end()) {
     int partLeft = actualBirthParticles;
@@ -244,12 +244,12 @@ void Iwa_Particles_Engine::roll_particles(
       int PrePartLeft = partLeft;
 
       int potential_sum = 0;
-      QList<int> myWeight;
+      std::vector<int> myWeight;
       /*- Calculate potential magnitude myWeight and total potential for each
        * intensity -*/
       for (int m = 0; m < 256; m++) {
-        int pot = myHistogram[m].size() * m;
-        myWeight.append(pot);
+        int pot = int(myHistogram[m].size()) * m;
+        myWeight.push_back(pot);
         potential_sum += pot;
       }
       /*- For each intensity (from darkest to lightest) -*/
@@ -258,11 +258,12 @@ void Iwa_Particles_Engine::roll_particles(
         int wariate = tceil((float)(myWeight[m]) * (float)(partLeft) /
                             (float)potential_sum);
         /*- Actual number of particles departing from this potential -*/
-        int leaveNum = std::min(myHistogram.at(m).size(), wariate);
+        int leaveNum = std::min(int(myHistogram.at(m).size()), wariate);
         /*- Register allocated particles from the beginning -*/
         for (int lp = 0; lp < leaveNum; lp++) {
           /*- Add while reducing from Histogram -*/
-          leavingPartIndex.append(myHistogram[m].takeFirst());
+          leavingPartIndex.push_back(myHistogram[m].front());
+          myHistogram[m].pop_front();
           /*- Reduce remaining count -*/
           partLeft--;
           if (partLeft == 0) break;
@@ -274,10 +275,11 @@ void Iwa_Particles_Engine::roll_particles(
       if (partLeft == PrePartLeft) break;
     }
     /*- Actual number of particles that could take off -*/
-    actualBirthParticles = leavingPartIndex.size();
+    actualBirthParticles = int(leavingPartIndex.size());
   } else /*- If nothing is connected, generate randomly -*/
   {
-    for (int i = 0; i < actualBirthParticles; i++) leavingPartIndex.append(i);
+    for (int i = 0; i < actualBirthParticles; i++)
+      leavingPartIndex.push_back(i);
   }
 
   /*- No particles to move nor to be born -*/
@@ -292,8 +294,8 @@ void Iwa_Particles_Engine::roll_particles(
     /*- Sort indexes in ascending order -*/
     std::sort(leavingPartIndex.begin(), leavingPartIndex.end());
     /*- Remove from larger indexes -*/
-    for (int lp = leavingPartIndex.size() - 1; lp >= 0; lp--)
-      particleOrigins.removeAt(leavingPartIndex.at(lp));
+    for (int lp = int(leavingPartIndex.size()) - 1; lp >= 0; lp--)
+      particleOrigins.erase(particleOrigins.begin() + leavingPartIndex.at(lp));
     return;
   }
 
@@ -455,8 +457,8 @@ void Iwa_Particles_Engine::roll_particles(
           Sort indexes in ascending order -*/
   std::sort(leavingPartIndex.begin(), leavingPartIndex.end());
   /*- Remove from larger indexes -*/
-  for (int lp = leavingPartIndex.size() - 1; lp >= 0; lp--)
-    particleOrigins.removeAt(leavingPartIndex.at(lp));
+  for (int lp = int(leavingPartIndex.size()) - 1; lp >= 0; lp--)
+    particleOrigins.erase(particleOrigins.begin() + leavingPartIndex.at(lp));
 }
 
 /*-----------------------------------------------------------------*/
@@ -578,7 +580,7 @@ void Iwa_Particles_Engine::render_particles(
   int totalparticles = 0;
 
   /*- Regularly arranged (not yet departed) particle information -*/
-  QList<ParticleOrigin> particleOrigins;
+  std::vector<ParticleOrigin> particleOrigins;
   /*- Bounding box of output image -*/
   TRectD outTileBBox(tile->m_pos, TDimensionD(tile->getRaster()->getLx(),
                                               tile->getRaster()->getLy()));
@@ -609,7 +611,7 @@ void Iwa_Particles_Engine::render_particles(
     /*- Initialize not-yet-departed particle information -*/
     initParticleOrigins(resourceTileBBox, particleOrigins, curr_frame,
                         ri.m_affine, values, level_n, last_frame, pixelMargin);
-    initialOriginsSize = particleOrigins.size();
+    initialOriginsSize = int(particleOrigins.size());
 
   }
 
@@ -623,7 +625,7 @@ void Iwa_Particles_Engine::render_particles(
     /*- Initialize not-yet-departed particle information -*/
     initParticleOrigins(resourceTileBBox, particleOrigins, curr_frame,
                         ri.m_affine, values, level_n, last_frame, pixelMargin);
-    initialOriginsSize = particleOrigins.size();
+    initialOriginsSize = int(particleOrigins.size());
   }
 
   /*- Loop from start to current frame -*/
@@ -803,7 +805,7 @@ void Iwa_Particles_Engine::render_particles(
       if (values.iw_rendermode_val == Iwa_TiledParticlesFx::REND_ALL ||
           values.iw_rendermode_val == Iwa_TiledParticlesFx::REND_BG) {
         /*- If no particles have taken off yet, draw background as is -*/
-        if (initialOriginsSize == particleOrigins.size()) {
+        if (initialOriginsSize == int(particleOrigins.size())) {
           TRop::resample(tile->getRaster(), baseImgTile.getRaster(), TAffine());
         } else {
           renderBackground(tile, particleOrigins, part_ports, ri, partLevel,
@@ -1235,9 +1237,9 @@ void Iwa_Particles_Engine::fill_subregions(
 /*- Vary emission density proportional to alpha value of input image. Give
  * weight to each Point -*/
 void Iwa_Particles_Engine::fill_single_region(
-    std::vector<TPointD> &myregions, TTile *ctrl1, int threshold,
-    bool do_source_gradation, QList<QList<int>> &myHistogram,
-    QList<ParticleOrigin> &particleOrigins) {
+    std::vector<TPointD>& myregions, TTile* ctrl1, int threshold,
+    bool do_source_gradation, std::vector<std::deque<int>>& myHistogram,
+    std::vector<ParticleOrigin>& particleOrigins) {
   assert(ctrl1->getRaster());
 
   TRaster32P raster32(ctrl1->getRaster()->getSize());
@@ -1250,13 +1252,13 @@ void Iwa_Particles_Engine::fill_single_region(
 
   /*- Initialize -*/
   for (int i = 0; i < 256; i++) {
-    QList<int> tmpVec;
+    std::deque<int> tmpVec;
     myHistogram.push_back(tmpVec);
   }
 
   if (!do_source_gradation) /*- Single tone case -*/
   {
-    for (int po = 0; po < particleOrigins.size(); po++) {
+    for (int po = 0; po < int(particleOrigins.size()); po++) {
       int index_x = (int)particleOrigins.at(po).pixPos[0];
       int index_y = (int)particleOrigins.at(po).pixPos[1];
       if (index_x < 0)
@@ -1283,7 +1285,7 @@ void Iwa_Particles_Engine::fill_single_region(
   else {
     TRandom rand = TRandom(1);
 
-    for (int po = 0; po < particleOrigins.size(); po++) {
+    for (int po = 0; po < int(particleOrigins.size()); po++) {
       int index_x = (int)particleOrigins.at(po).pixPos[0];
       int index_y = (int)particleOrigins.at(po).pixPos[1];
       if (index_x < 0)
@@ -1319,10 +1321,10 @@ static bool potentialLessThan(const ParticleOrigin &po1,
 }
 
 void Iwa_Particles_Engine::initParticleOrigins(
-    TRectD &resourceTileBBox, QList<ParticleOrigin> &particleOrigins,
-    const double frame, const TAffine affine, struct particles_values &values,
+    TRectD& resourceTileBBox, std::vector<ParticleOrigin>& particleOrigins,
+    const double frame, const TAffine affine, struct particles_values& values,
     int level_n,
-    std::vector<int> &lastframe, /*- Frame length of material column -*/
+    std::vector<int>& lastframe, /*- Frame length of material column -*/
     double pixelMargin) {
   /*- Convert side length of tiling triangle to pixel units -*/
   TPointD vect(values.iw_triangleSize, 0.0);
@@ -1397,7 +1399,7 @@ void Iwa_Particles_Engine::initParticleOrigins(
     while (curr_x <= inchBBox.x1 + d_hori * 0.5) {
       unsigned char level =
           (unsigned char)(values.random_val->getFloat() * level_n);
-      particleOrigins.append(ParticleOrigin(
+      particleOrigins.push_back(ParticleOrigin(
           curr_x, curr_y + off, values.random_val->getFloat(), isUp, level,
           getInitSourceFrame(values, 0, lastframe[level]),
           (short int)tround(curr_x_pix),
@@ -1445,15 +1447,15 @@ unsigned char Iwa_Particles_Engine::getInitSourceFrame(
  Here, draw background with holes for departed particles
 --------------------------------------------------*/
 void Iwa_Particles_Engine::renderBackground(
-    TTile *tile, QList<ParticleOrigin> &origins,
-    std::vector<TRasterFxPort *> part_ports, const TRenderSettings &ri,
+    TTile* tile, std::vector<ParticleOrigin>& origins,
+    std::vector<TRasterFxPort*> part_ports, const TRenderSettings& ri,
     std::vector<TLevelP> partLevel,
-    std::map<std::pair<int, int>, float> &partScales, TTile *baseImgTile) {
+    std::map<std::pair<int, int>, float>& partScales, TTile* baseImgTile) {
   TRasterP tileRas(tile->getRaster());
   int unit = 1 + (int)origins.size() / 100;
 
   /*- For remaining particle sources -*/
-  for (int po = 0; po < origins.size(); po++) {
+  for (int po = 0; po < int(origins.size()); po++) {
     ParticleOrigin origin = origins.at(po);
 
     int ndx = origin.initSourceFrame;
@@ -1553,5 +1555,4 @@ void Iwa_Particles_Engine::renderBackground(
   TRop::resample(resizedBGRas, baseImgTile->getRaster(), aff);
 
   TRop::ropin(resizedBGRas, tileRas, tileRas);
-
 }

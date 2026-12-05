@@ -13,7 +13,7 @@
 
 #include "iwa_particlesfx.h"
 #include "iwa_particlesengine.h"
-#include <QList>
+#include <vector>
 //------------------------------------------------------------------------------
 
 struct particles_values {

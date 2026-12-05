@@ -5,7 +5,7 @@
 #include "tspectrumparam.h"
 #include "gradients.h"
 
-#include <QPolygonF>
+#include "qtlike.h"
 
 #include <array>
 #include <algorithm>
@@ -22,11 +22,12 @@ Iwa_CorridorGradientFx::Iwa_CorridorGradientFx()
     std::string inout_str = (inout == 0) ? "_in" : "_out";
 
     for (int c = 0; c < 4; c++) {
-      Qt::Corner corner = (Qt::Corner)c;
+      qtlike::Corner corner = (qtlike::Corner)c;
       TPointD basePos(1, 1);
-      if (corner == Qt::TopLeftCorner || corner == Qt::BottomLeftCorner)
+      if (corner == qtlike::TopLeftCorner || corner == qtlike::BottomLeftCorner)
         basePos.x *= -1;
-      if (corner == Qt::BottomLeftCorner || corner == Qt::BottomRightCorner)
+      if (corner == qtlike::BottomLeftCorner ||
+          corner == qtlike::BottomRightCorner)
         basePos.y *= -1;
 
       m_points[inout][corner] = basePos * size;
@@ -35,13 +36,13 @@ Iwa_CorridorGradientFx::Iwa_CorridorGradientFx()
       m_points[inout][corner]->getY()->setMeasureName("fxLength");
 
       std::string TB_str =
-          (corner == Qt::TopLeftCorner || corner == Qt::TopRightCorner)
+          (corner == qtlike::TopLeftCorner || corner == qtlike::TopRightCorner)
               ? "top"
               : "bottom";
-      std::string LR_str =
-          (corner == Qt::TopLeftCorner || corner == Qt::BottomLeftCorner)
-              ? "_left"
-              : "_right";
+      std::string LR_str = (corner == qtlike::TopLeftCorner ||
+                            corner == qtlike::BottomLeftCorner)
+                               ? "_left"
+                               : "_right";
 
       bindParam(this, TB_str + LR_str + inout_str, m_points[inout][corner]);
     }
@@ -76,7 +77,7 @@ bool Iwa_CorridorGradientFx::doGetBBox(double frame, TRectD &bBox,
 
 namespace {
 
-QPointF toQPointF(const TPointD &p) { return QPointF(p.x, p.y); }
+qtlike::PointF toQPointF(const TPointD& p) { return qtlike::PointF(p.x, p.y); }
 
 double WedgeProduct(const TPointD v, const TPointD w) {
   return v.x * w.y - v.y * w.x;
@@ -130,13 +131,14 @@ double getFactor(const TPointD &p, const BilinearParam &param,
 template <typename RASTER, typename PIXEL>
 void doQuadrangleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
                    const TSpectrumT<PIXEL> &spectrum, GradientCurveType type) {
-  auto buildPolygon = [&](QPolygonF &pol, Qt::Corner c1, Qt::Corner c2) {
+  auto buildPolygon = [&](qtlike::PolygonF& pol, qtlike::Corner c1,
+                          qtlike::Corner c2) {
     pol << toQPointF(pos[0][(int)c1]) << toQPointF(pos[1][(int)c1])
         << toQPointF(pos[1][(int)c2]) << toQPointF(pos[0][(int)c2]);
   };
 
-  auto buildBilinearParam = [&](BilinearParam &bp, Qt::Corner c1,
-                                Qt::Corner c2) {
+  auto buildBilinearParam = [&](BilinearParam& bp, qtlike::Corner c1,
+                                qtlike::Corner c2) {
     bp.p0 = pos[0][(int)c1];
     bp.b1 = pos[0][(int)c2] - pos[0][(int)c1];
     bp.b2 = pos[1][(int)c1] - pos[0][(int)c1];
@@ -144,27 +146,31 @@ void doQuadrangleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
         pos[0][(int)c1] - pos[0][(int)c2] - pos[1][(int)c1] + pos[1][(int)c2];
   };
 
-  std::array<QPolygonF, 4> polygons;
+  std::array<qtlike::PolygonF, 4> polygons;
   std::array<BilinearParam, 4> params;
 
   // Top
-  buildPolygon(polygons[0], Qt::TopLeftCorner, Qt::TopRightCorner);
-  buildBilinearParam(params[0], Qt::TopLeftCorner, Qt::TopRightCorner);
+  buildPolygon(polygons[0], qtlike::TopLeftCorner, qtlike::TopRightCorner);
+  buildBilinearParam(params[0], qtlike::TopLeftCorner, qtlike::TopRightCorner);
   // Left
-  buildPolygon(polygons[1], Qt::BottomLeftCorner, Qt::TopLeftCorner);
-  buildBilinearParam(params[1], Qt::BottomLeftCorner, Qt::TopLeftCorner);
+  buildPolygon(polygons[1], qtlike::BottomLeftCorner, qtlike::TopLeftCorner);
+  buildBilinearParam(params[1], qtlike::BottomLeftCorner,
+                     qtlike::TopLeftCorner);
   // Bottom
-  buildPolygon(polygons[2], Qt::BottomRightCorner, Qt::BottomLeftCorner);
-  buildBilinearParam(params[2], Qt::BottomRightCorner, Qt::BottomLeftCorner);
+  buildPolygon(polygons[2], qtlike::BottomRightCorner,
+               qtlike::BottomLeftCorner);
+  buildBilinearParam(params[2], qtlike::BottomRightCorner,
+                     qtlike::BottomLeftCorner);
   // Right
-  buildPolygon(polygons[3], Qt::TopRightCorner, Qt::BottomRightCorner);
-  buildBilinearParam(params[3], Qt::TopRightCorner, Qt::BottomRightCorner);
+  buildPolygon(polygons[3], qtlike::TopRightCorner, qtlike::BottomRightCorner);
+  buildBilinearParam(params[3], qtlike::TopRightCorner,
+                     qtlike::BottomRightCorner);
 
-  QPolygonF innerPolygon;
-  innerPolygon << toQPointF(pos[0][Qt::TopLeftCorner])
-               << toQPointF(pos[0][Qt::TopRightCorner])
-               << toQPointF(pos[0][Qt::BottomRightCorner])
-               << toQPointF(pos[0][Qt::BottomLeftCorner]);
+  qtlike::PolygonF innerPolygon;
+  innerPolygon << toQPointF(pos[0][qtlike::TopLeftCorner])
+               << toQPointF(pos[0][qtlike::TopRightCorner])
+               << toQPointF(pos[0][qtlike::BottomRightCorner])
+               << toQPointF(pos[0][qtlike::BottomLeftCorner]);
 
   ras->lock();
   for (int j = 0; j < ras->getLy(); j++) {
@@ -172,19 +178,19 @@ void doQuadrangleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
     PIXEL *endPix = pix + ras->getLx();
     int i         = 0;
     while (pix < endPix) {
-      QPointF p(i, j);
+      qtlike::PointF p(i, j);
 
       double factor;
       bool found = false;
       for (int edge = 0; edge < 4; edge++) {
-        if (polygons[edge].containsPoint(p, Qt::WindingFill)) {
+        if (polygons[edge].containsPoint(p, qtlike::WindingFill)) {
           factor = getFactor(TPointD(i, j), params.at(edge), type);
           found  = true;
           break;
         }
       }
       if (!found) {
-        if (innerPolygon.containsPoint(p, Qt::WindingFill))
+        if (innerPolygon.containsPoint(p, qtlike::WindingFill))
           factor = 0.0;
         else
           factor = 1.0;
@@ -206,10 +212,10 @@ void doCircleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
     return p1 * (1 - f) + p2 * f;
   };
   auto bilinearPos = [&](TPointD uv, int inout) {
-    return lerp(lerp(pos[inout][Qt::BottomLeftCorner],
-                     pos[inout][Qt::BottomRightCorner], uv.x),
-                lerp(pos[inout][Qt::TopLeftCorner],
-                     pos[inout][Qt::TopRightCorner], uv.x),
+    return lerp(lerp(pos[inout][qtlike::BottomLeftCorner],
+                     pos[inout][qtlike::BottomRightCorner], uv.x),
+                lerp(pos[inout][qtlike::TopLeftCorner],
+                     pos[inout][qtlike::TopRightCorner], uv.x),
                 uv.y);
   };
 
@@ -231,7 +237,7 @@ void doCircleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
 
   // - - - - - - - -
 
-  auto buildPolygon = [&](QPolygonF &pol, int id1, int id2) {
+  auto buildPolygon = [&](qtlike::PolygonF& pol, int id1, int id2) {
     pol << toQPointF(innerPos[id2]) << toQPointF(outerPos[id2])
         << toQPointF(outerPos[id1]) << toQPointF(innerPos[id1]);
   };
@@ -242,9 +248,9 @@ void doCircleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
     bp.b2 = outerPos[id2] - innerPos[id2];
     bp.b3 = innerPos[id2] - innerPos[id1] - outerPos[id2] + outerPos[id1];
   };
-  std::array<QPolygonF, DIVNUM> polygons;
+  std::array<qtlike::PolygonF, DIVNUM> polygons;
   std::array<BilinearParam, DIVNUM> params;
-  QPolygonF innerPolygon;
+  qtlike::PolygonF innerPolygon;
   for (int div = 0; div < DIVNUM; div++) {
     int next_div = (div == DIVNUM - 1) ? 0 : div + 1;
     // create polygon and bilinear parameters for each piece surrounding the
@@ -264,12 +270,12 @@ void doCircleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
     PIXEL *endPix = pix + ras->getLx();
     int i         = 0;
     while (pix < endPix) {
-      QPointF p(i, j);
+      qtlike::PointF p(i, j);
       double factor;
       bool found = false;
       for (int div = 0; div < DIVNUM; div++) {
         // check if the point is inside of the surrounding pieces
-        if (polygons[div].containsPoint(p, Qt::WindingFill)) {
+        if (polygons[div].containsPoint(p, qtlike::WindingFill)) {
           // compute factor by invert bilinear interpolation
           factor = getFactor(TPointD(i, j), params.at(div), type);
           found  = true;
@@ -277,7 +283,7 @@ void doCircleT(RASTER ras, TDimensionI dim, TPointD pos[2][4],
         }
       }
       if (!found) {
-        if (innerPolygon.containsPoint(p, Qt::WindingFill))
+        if (innerPolygon.containsPoint(p, qtlike::WindingFill))
           factor = 0.0;
         else
           factor = 1.0;
@@ -361,15 +367,15 @@ void Iwa_CorridorGradientFx::getParamUIs(TParamUIConcept *&concepts,
 
   int vectorUiIdOffset = 2;
 
-  std::array<Qt::Corner, 4> loopIds{Qt::TopLeftCorner, Qt::TopRightCorner,
-                                    Qt::BottomRightCorner,
-                                    Qt::BottomLeftCorner};
+  std::array<qtlike::Corner, 4> loopIds{
+      qtlike::TopLeftCorner, qtlike::TopRightCorner, qtlike::BottomRightCorner,
+      qtlike::BottomLeftCorner};
 
   for (int inout = 0; inout < 2; inout++) {
     concepts[inout].m_type = TParamUIConcept::QUAD;
 
     for (int c = 0; c < 4; c++) {
-      Qt::Corner corner = loopIds[c];
+      qtlike::Corner corner = loopIds[c];
 
       // quad ui
       concepts[inout].m_params.push_back(m_points[inout][(int)corner]);

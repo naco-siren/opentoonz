@@ -7,14 +7,15 @@
 
 #include "kiss_fft.h"
 
-#include <QPair>
-#include <QVector>
-#include <QMap>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 
 namespace {
 
-bool isFurtherLayer(const QPair<int, double> val1,
-                    const QPair<int, double> val2) {
+bool isFurtherLayer(const std::pair<int, double> val1,
+                    const std::pair<int, double> val2) {
   // if the layers are at the same depth, then put the layer with smaller index
   // above
   if (val1.second == val2.second) return val1.first > val2.first;
@@ -29,10 +30,10 @@ TRasterGR8P allocateRasterAndLock(T** buf, TDimensionI dim) {
   return ras;
 }
 // release all registered raster memories and free all fft plans
-void releaseAllRastersAndPlans(QList<TRasterGR8P>& rasterList,
-                               QList<kiss_fftnd_cfg>& planList) {
-  for (int r = 0; r < rasterList.size(); r++) rasterList.at(r)->unlock();
-  for (int p = 0; p < planList.size(); p++) kiss_fft_free(planList.at(p));
+void releaseAllRastersAndPlans(std::vector<TRasterGR8P>& rasterList,
+                               std::vector<kiss_fftnd_cfg>& planList) {
+  for (int r = 0; r < int(rasterList.size()); r++) rasterList.at(r)->unlock();
+  for (int p = 0; p < int(planList.size()); p++) kiss_fft_free(planList.at(p));
 }
 
 };  // namespace
@@ -57,13 +58,13 @@ Iwa_BokehFx::Iwa_BokehFx() {
     // The premultiply option is not displayed anymore for simplicity
     m_layerParams[layer].m_premultiply = TBoolParamP(false);
 
-    std::string str = QString("Source%1").arg(layer + 1).toStdString();
+    std::string str = "Source" + std::to_string(layer + 1);
     addInputPort(str, m_layerParams[layer].m_source);
-    bindParam(this, QString("distance%1").arg(layer + 1).toStdString(),
+    bindParam(this, "distance" + std::to_string(layer + 1),
               m_layerParams[layer].m_distance, false);
-    bindParam(this, QString("bokeh_adjustment%1").arg(layer + 1).toStdString(),
+    bindParam(this, "bokeh_adjustment" + std::to_string(layer + 1),
               m_layerParams[layer].m_bokehAdjustment, false);
-    bindParam(this, QString("premultiply%1").arg(layer + 1).toStdString(),
+    bindParam(this, "premultiply" + std::to_string(layer + 1),
               m_layerParams[layer].m_premultiply, false);
 
     m_layerParams[layer].m_distance->setValueRange(0.0, 1.0);
@@ -125,7 +126,7 @@ void Iwa_BokehFx::doCompute(TTile& tile, double frame,
   }
 
   // Sort source layers by distance
-  QList<int> sourceIndices = getSortedSourceIndices(frame);
+  std::vector<int> sourceIndices = getSortedSourceIndices(frame);
 
   // Get the pixel size of bokehAmount ( referenced ino_blur.cpp )
   double bokehPixelAmount = BokehUtils::getBokehPixelAmount(
@@ -134,7 +135,7 @@ void Iwa_BokehFx::doCompute(TTile& tile, double frame,
   // Compute the bokeh size for each layer. The source tile will be enlarged by
   // the largest size of them.
   double maxIrisSize;
-  QMap<int, double> irisSizes =
+  std::map<int, double> irisSizes =
       getIrisSizes(frame, sourceIndices, bokehPixelAmount, maxIrisSize);
 
   int margin = tceil(maxIrisSize / 2.0);
@@ -167,7 +168,7 @@ void Iwa_BokehFx::doCompute(TTile& tile, double frame,
 
   //----------------------------
   // Compute the input tiles first
-  QMap<int, TTile*> sourceTiles;
+  std::map<int, TTile*> sourceTiles;
   for (auto index : sourceIndices) {
     TTile* layerTile = new TTile();
     m_layerParams[index].m_source->allocateAndCompute(
@@ -199,45 +200,45 @@ void Iwa_BokehFx::doCompute(TTile& tile, double frame,
     if (tile.getRaster()->isLinear()) masterGamma /= settings.m_colorSpaceGamma;
   }
 
-  QMap<int, unsigned char*> ctrls;
+  std::map<int, unsigned char*> ctrls;
 
-  QList<LayerValue> layerValues;
+  std::vector<LayerValue> layerValues;
   for (auto index : sourceIndices) {
     LayerValue layerValue;
     layerValue.sourceTile  = sourceTiles[index];
     layerValue.premultiply = m_layerParams[index].m_premultiply->getValue();
     layerValue.layerGamma  = masterGamma;
     layerValue.depth_ref   = 0;
-    layerValue.irisSize    = irisSizes.value(index);
+    layerValue.irisSize    = irisSizes[index];
     layerValue.distance    = m_layerParams[index].m_distance->getValue(frame);
     layerValue.bokehAdjustment =
         m_layerParams[index].m_bokehAdjustment->getValue(frame);
-    layerValues.append(layerValue);
+    layerValues.push_back(layerValue);
   }
 
   Iwa_BokehCommonFx::doFx(tile, frame, settings, bokehPixelAmount, margin,
                           dimOut, irisBBox, irisTile, layerValues, ctrls);
-  qDeleteAll(sourceTiles);
+  for (auto& sourceTile : sourceTiles) delete sourceTile.second;
 }
 
 // Sort the layers by distances
-QList<int> Iwa_BokehFx::getSortedSourceIndices(double frame) {
-  QList<QPair<int, double>> usedSourceList;
+std::vector<int> Iwa_BokehFx::getSortedSourceIndices(double frame) {
+  std::vector<std::pair<int, double>> usedSourceList;
 
   // Gather the source layers connected to the ports
   for (int i = 0; i < LAYER_NUM; i++) {
     if (m_layerParams[i].m_source.isConnected())
-      usedSourceList.push_back(
-          QPair<int, double>(i, m_layerParams[i].m_distance->getValue(frame)));
+      usedSourceList.push_back(std::pair<int, double>(
+          i, m_layerParams[i].m_distance->getValue(frame)));
   }
 
-  if (usedSourceList.empty()) return QList<int>();
+  if (usedSourceList.empty()) return std::vector<int>();
 
   // Sort the layers in descending distance order
   std::sort(usedSourceList.begin(), usedSourceList.end(), isFurtherLayer);
 
-  QList<int> indicesList;
-  for (int i = 0; i < usedSourceList.size(); i++) {
+  std::vector<int> indicesList;
+  for (int i = 0; i < int(usedSourceList.size()); i++) {
     indicesList.push_back(usedSourceList.at(i).first);
   }
 
@@ -246,13 +247,12 @@ QList<int> Iwa_BokehFx::getSortedSourceIndices(double frame) {
 
 // Compute the bokeh size for each layer. The source tile will be enlarged by
 // the largest size of them.
-QMap<int, double> Iwa_BokehFx::getIrisSizes(const double frame,
-                                            const QList<int> sourceIndices,
-                                            const double bokehPixelAmount,
-                                            double& maxIrisSize) {
+std::map<int, double> Iwa_BokehFx::getIrisSizes(
+    const double frame, const std::vector<int> sourceIndices,
+    const double bokehPixelAmount, double& maxIrisSize) {
   double max = 0.0;
-  QMap<int, double> irisSizes;
-  for (int s = 0; s < sourceIndices.size(); s++) {
+  std::map<int, double> irisSizes;
+  for (int s = 0; s < int(sourceIndices.size()); s++) {
     int index       = sourceIndices.at(s);
     double irisSize = (m_onFocusDistance->getValue(frame) -
                        m_layerParams[index].m_distance->getValue(frame)) *

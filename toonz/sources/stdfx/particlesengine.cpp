@@ -27,8 +27,7 @@
 
 #include <sstream>
 
-#include <QPointF>
-#include <QMatrix4x4>
+#include "qtlike.h"
 
 /*-----------------------------------------------------------------*/
 
@@ -897,8 +896,8 @@ bool Particles_Engine::do_render_motion_blur(
     Particle *part, TTile *tile, TRasterP tileRas, TRaster32P rfinalpart,
     TAffine &M, const TRectD &bbox, const DoublePair &trailOpacity,
     const double gamma_adjust, const TRenderSettings &ri) {
-  QList<TPointD> points;
-  QList<double> lengths;
+  std::vector<TPointD> points;
+  std::vector<double> lengths;
 
   // do not render new-born particles as it has no trace
   if (part->genlifetime - part->lifetime == 0) return true;
@@ -923,8 +922,8 @@ bool Particles_Engine::do_render_motion_blur(
     TPointD p1(part->oldx[0], part->oldy[0]);
     p0 = ri.m_affine * p0;
     p1 = ri.m_affine * p1;
-    points.append(TPointD(0, 0));
-    points.append(p1 - p0);
+    points.push_back(TPointD(0, 0));
+    points.push_back(p1 - p0);
   }
   // Cubic spline interpolation
   else {
@@ -948,28 +947,28 @@ bool Particles_Engine::do_render_motion_blur(
     u[2] = u[1] + norm(keyP[2] - keyP[1]);
     u[3] = u[2] + norm(keyP[3] - keyP[2]);
 
-    QMatrix4x4 mat(u[0] * u[0] * u[0], u[0] * u[0], u[0], 1.,
-                   u[1] * u[1] * u[1], u[1] * u[1], u[1], 1.,
-                   u[2] * u[2] * u[2], u[2] * u[2], u[2], 1.,
-                   u[3] * u[3] * u[3], u[3] * u[3], u[3], 1.);
+    qtlike::Matrix4x4 mat(u[0] * u[0] * u[0], u[0] * u[0], u[0], 1.,
+                          u[1] * u[1] * u[1], u[1] * u[1], u[1], 1.,
+                          u[2] * u[2] * u[2], u[2] * u[2], u[2], 1.,
+                          u[3] * u[3] * u[3], u[3] * u[3], u[3], 1.);
 
     bool ok;
     mat = mat.inverted(&ok);
     if (!ok) return false;
 
-    QPointF coeff[4];
+    qtlike::PointF coeff[4];
     for (int i = 0; i < 4; i++) {
-      coeff[i] = mat(i, 0) * QPointF(keyP[0].x, keyP[0].y) +
-                 mat(i, 1) * QPointF(keyP[1].x, keyP[1].y) +
-                 mat(i, 2) * QPointF(keyP[2].x, keyP[2].y) +
-                 mat(i, 3) * QPointF(keyP[3].x, keyP[3].y);
+      coeff[i] = mat(i, 0) * qtlike::PointF(keyP[0].x, keyP[0].y) +
+                 mat(i, 1) * qtlike::PointF(keyP[1].x, keyP[1].y) +
+                 mat(i, 2) * qtlike::PointF(keyP[2].x, keyP[2].y) +
+                 mat(i, 3) * qtlike::PointF(keyP[3].x, keyP[3].y);
     }
 
     for (int p = 0; p <= pointAmount; p++) {
       double ratio = (double)p / (double)pointAmount;
       double cur_u = u[0] * ratio + u[1] * (1 - ratio);
 
-      points.append(TPointD(
+      points.push_back(TPointD(
           cur_u * cur_u * cur_u * coeff[0].x() + cur_u * cur_u * coeff[1].x() +
               cur_u * coeff[2].x() + coeff[3].x(),
           cur_u * cur_u * cur_u * coeff[0].y() + cur_u * cur_u * coeff[1].y() +
@@ -978,9 +977,9 @@ bool Particles_Engine::do_render_motion_blur(
   }
 
   // compute lengths
-  for (int p = 0; p < points.size() - 1; p++) {
+  for (int p = 0; p < int(points.size()) - 1; p++) {
     TPointD vec = points[p + 1] - points[p];
-    lengths.append(norm(vec));
+    lengths.push_back(norm(vec));
   }
 
   /* Get upper, lower, left and right margin */
@@ -988,7 +987,7 @@ bool Particles_Engine::do_render_motion_blur(
   double maxX = 0.0;
   double minY = 0.0;
   double maxY = 0.0;
-  for (int p = 0; p < points.size(); p++) {
+  for (int p = 0; p < int(points.size()); p++) {
     if (points.at(p).x > maxX) maxX = points.at(p).x;
     if (points.at(p).x < minX) minX = points.at(p).x;
     if (points.at(p).y > maxY) maxY = points.at(p).y;
@@ -1030,7 +1029,7 @@ bool Particles_Engine::do_render_motion_blur(
       float nearestFramePosRatio = 0.0f;
 
       /* Find the nearest point for each pair of sample points */
-      for (int v = 0; v < points.count() - 1; v++) {
+      for (int v = 0; v < int(points.size()) - 1; v++) {
         TPointD p0 = points[v];
         TPointD p1 = points[v + 1];
 
@@ -1166,7 +1165,7 @@ bool Particles_Engine::do_render_motion_blur(
       float opacity = 1.0f;
       if (end_opacity < 1.0f) {
         float ratio = ((float)nearestIndex + nearestFramePosRatio) /
-                      (float)(points.size() - 1);
+                      (float)(int(points.size()) - 1);
         opacity = ratio + end_opacity * (1.f - ratio);
       }
       /* Store field value */

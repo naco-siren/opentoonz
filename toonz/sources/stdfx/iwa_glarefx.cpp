@@ -14,9 +14,7 @@
 
 #include <random>
 
-#include <QPair>
-#include <QVector>
-#include <QMap>
+#include <vector>
 #include <QImage>
 #include <QPainter>
 
@@ -224,7 +222,7 @@ void Iwa_GlareFx::drawPresetIris(TRaster32P irisRas, double irisSize,
   case Iris_GearShape: {
     int edgeCount   = (int)std::round(m_irisGearEdgeCount->getValue(frame));
     QPointF* points = new QPointF[edgeCount * 2];
-    QList<double> thickness;
+    std::vector<double> thickness;
     double angleUnit = M_PI / (double)edgeCount;
     std::mt19937_64 mt;
     mt.seed(m_irisRandomSeed->getValue());
@@ -236,11 +234,11 @@ void Iwa_GlareFx::drawPresetIris(TRaster32P irisRas, double irisSize,
       double theta =
           baseAngle + random_plusminus1(mt) * angleUnit * (1.0 - symmetry);
       points[e * 2] = QPointF(std::cos(theta), std::sin(theta));
-      thickness.append(random_thickness(mt));
+      thickness.push_back(random_thickness(mt));
       baseAngle += angleUnit;
       theta = baseAngle + random_plusminus1(mt) * angleUnit * (1.0 - symmetry);
       points[e * 2 + 1] = QPointF(0.5 * std::cos(theta), 0.5 * std::sin(theta));
-      thickness.append(random_thickness(mt));
+      thickness.push_back(random_thickness(mt));
     }
 
     if (appearance != Appearance_Fill) {
@@ -707,11 +705,11 @@ void Iwa_GlareFx::distortGlarePattern(const double frame, const TAffine affine,
   double cos_t = std::cos(theta);
   double sin_t = std::sin(theta);
 
-  QList<double> noise_intensity;
+  std::vector<double> noise_intensity;
   double intensity_sum = 0.0;
   double tmp_intensity = 1.0;
   for (int i = 0; i < octave; i++) {
-    noise_intensity.append(tmp_intensity);
+    noise_intensity.push_back(tmp_intensity);
     intensity_sum += tmp_intensity;
     tmp_intensity *= 0.5;
   }

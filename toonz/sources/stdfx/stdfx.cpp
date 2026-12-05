@@ -11,8 +11,6 @@
 #include "tunit.h"
 #include "tparamuiconcept.h"
 
-#include <QCoreApplication>
-
 #ifdef _MSC_VER
 #pragma warning(disable : 4996)
 #endif

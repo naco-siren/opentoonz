@@ -7,7 +7,7 @@
 #include "ttonecurveparam.h"
 #include "tcurves.h"
 #include "globalcontrollablefx.h"
-#include <QList>
+#include <vector>
 
 //===================================================================
 
@@ -55,13 +55,13 @@ void truncateSpeeds(double aFrame, double bFrame, TPointD &aSpeedTrunc,
 }
 
 template <typename PIXEL, typename T>
-void fill_lut(QList<TPointD> points, std::vector<T> &lut, bool isLinear) {
+void fill_lut(std::vector<TPointD> points, std::vector<T>& lut, bool isLinear) {
   int i;
   TPointD p0 = points.at(0);
   TCubic cubic;
   TSegment segment;
   double s0 = 0.0;
-  for (i = 1; i < points.size(); i++) {
+  for (i = 1; i < int(points.size()); i++) {
     TPointD p1 = points.at(i);
     TPointD p2 = points.at(++i);
     TPointD p3 = points.at(++i);
@@ -158,8 +158,8 @@ void update_param(double &param, TRasterFP ras) {
   return;
 }
 
-QList<TPointD> getParamSetPoints(const TParamSet *paramSet, int frame) {
-  QList<TPointD> points;
+std::vector<TPointD> getParamSetPoints(const TParamSet* paramSet, int frame) {
+  std::vector<TPointD> points;
   int i;
   for (i = 0; i < paramSet->getParamCount(); i++) {
     TPointParamP pointParam = paramSet->getParam(i);
@@ -177,21 +177,21 @@ QList<TPointD> getParamSetPoints(const TParamSet *paramSet, int frame) {
 template <typename PIXEL, typename CHANNEL_TYPE>
 void doToneCurveFx(TRasterPT<PIXEL> ras, double frame,
                    const TToneCurveParam *toneCurveParam) {
-  QList<QList<TPointD>> pointsList;
+  std::vector<std::vector<TPointD>> pointsList;
   int e;
   for (e = 0; e < 6; e++) {
     TParamSet *paramSet =
         toneCurveParam->getParamSet(TToneCurveParam::ToneChannel(e))
             .getPointer();
-    QList<TPointD> points = getParamSetPoints(paramSet, frame);
+    std::vector<TPointD> points = getParamSetPoints(paramSet, frame);
     pointsList.push_back(points);
   }
   bool isLinear = toneCurveParam->isLinear();
 
   int i, t;
-  for (i = 0; i < pointsList.size(); i++) {
-    QList<TPointD> &points = pointsList[i];
-    for (t = 0; t < points.size(); t++) {
+  for (i = 0; i < int(pointsList.size()); i++) {
+    std::vector<TPointD>& points = pointsList[i];
+    for (t = 0; t < int(points.size()); t++) {
       TPointD &p = points[t];
       double &x  = p.x;
       double &y  = p.y;
@@ -247,21 +247,21 @@ void doToneCurveFx(TRasterPT<PIXEL> ras, double frame,
 template <>
 void doToneCurveFx<TPixelF, float>(TRasterFP ras, double frame,
                                    const TToneCurveParam *toneCurveParam) {
-  QList<QList<TPointD>> pointsList;
+  std::vector<std::vector<TPointD>> pointsList;
   int e;
   for (e = 0; e < 6; e++) {
     TParamSet *paramSet =
         toneCurveParam->getParamSet(TToneCurveParam::ToneChannel(e))
             .getPointer();
-    QList<TPointD> points = getParamSetPoints(paramSet, frame);
+    std::vector<TPointD> points = getParamSetPoints(paramSet, frame);
     pointsList.push_back(points);
   }
   bool isLinear = toneCurveParam->isLinear();
 
   int i, t;
-  for (i = 0; i < pointsList.size(); i++) {
-    QList<TPointD> &points = pointsList[i];
-    for (t = 0; t < points.size(); t++) {
+  for (i = 0; i < int(pointsList.size()); i++) {
+    std::vector<TPointD>& points = pointsList[i];
+    for (t = 0; t < int(points.size()); t++) {
       TPointD &p = points[t];
       double &x  = p.x;
       double &y  = p.y;

@@ -7,7 +7,7 @@
 #include "stdfx.h"
 #include "tparamset.h"
 
-#include <QVector3D>
+#include "qtlike.h"
 struct float4 {
   float x, y, z, w;
   float4 operator*(const float &v) const {
@@ -67,17 +67,17 @@ public:
     double d_PT;  // u
 
     // Z-Y position of the center of top edge of the projection plane (A)
-    QPointF A;  // u
+    qtlike::PointF A;  // u
     // Z-Y position of the center of bottom edge of the projection plane (B)
-    QPointF B;  // u
+    qtlike::PointF B;  // u
 
     // (C) is an intersection between the XZ plane and the line P->B
     double C_z;               // u
-    QVector3D sunVec;         // u
+    qtlike::Vector3D sunVec;  // u
     double base_fresnel_ref;  // u
     double depth, r_index;    // uu
     double distance;          // u
-    QVector3D eyePos;         // u
+    qtlike::Vector3D eyePos;  // u
   };
 
 protected:

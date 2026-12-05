@@ -3,8 +3,10 @@
 #include "trop.h"
 
 #include <shared_mutex>
-#include <QSet>
-#include <QMap>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 #include <math.h>
 
 namespace {
@@ -20,15 +22,15 @@ TRasterGR8P allocateRasterAndLock(T** buf, TDimensionI dim) {
 }
 
 // release all registered raster memories
-void releaseAllRasters(QList<TRasterGR8P>& rasterList) {
-  for (int r = 0; r < rasterList.size(); r++) rasterList.at(r)->unlock();
+void releaseAllRasters(std::vector<TRasterGR8P>& rasterList) {
+  for (int r = 0; r < int(rasterList.size()); r++) rasterList.at(r)->unlock();
 }
 
 // release all registered raster memories and free all fft plans
-void releaseAllRastersAndPlans(QList<TRasterGR8P>& rasterList,
-                               QList<kiss_fftnd_cfg>& planList) {
+void releaseAllRastersAndPlans(std::vector<TRasterGR8P>& rasterList,
+                               std::vector<kiss_fftnd_cfg>& planList) {
   releaseAllRasters(rasterList);
-  for (int p = 0; p < planList.size(); p++) kiss_fft_free(planList.at(p));
+  for (int p = 0; p < int(planList.size()); p++) kiss_fft_free(planList.at(p));
 }
 };  // namespace
 
@@ -134,7 +136,7 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
     return;
   }
 
-  QList<TRasterGR8P> rasterList;
+  std::vector<TRasterGR8P> rasterList;
 
   // Get the pixel size of bokehAmount ( referenced ino_blur.cpp )
   double bokehPixelAmount = BokehUtils::getBokehPixelAmount(
@@ -179,7 +181,7 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
 
   // source image buffer
   // double4* source_buff;
-  // rasterList.append(allocateRasterAndLock<double4>(&source_buff, dimOut));
+  // rasterList.push_back(allocateRasterAndLock<double4>(&source_buff, dimOut));
 
   LayerValue layerValue;
   ;
@@ -222,10 +224,11 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
 
   // compute the reference image
   std::vector<TRasterGR8P> ctrl_rasters;  // to be stored in uchar
-  QMap<int, unsigned char*>
+  std::map<int, unsigned char*>
       ctrls;  // container of [port number, reference image buffer in uchar]
   unsigned char* depth_buff;
-  rasterList.append(allocateRasterAndLock<unsigned char>(&depth_buff, dimOut));
+  rasterList.push_back(
+      allocateRasterAndLock<unsigned char>(&depth_buff, dimOut));
   {
     TTile depthTile;
     m_depth->allocateAndCompute(depthTile, rectOut.getP00(), dimOut,
@@ -271,8 +274,8 @@ void Iwa_BokehRefFx::doCompute(TTile& tile, double frame,
   layerValue.distancePrecision = m_distancePrecision->getValue();
   layerValue.fillGap           = m_fillGap->getValue();
   layerValue.doMedian          = m_doMedian->getValue();
-  QList<LayerValue> layerValues;
-  layerValues.append(layerValue);
+  std::vector<LayerValue> layerValues;
+  layerValues.push_back(layerValue);
 
   Iwa_BokehCommonFx::doFx(tile, frame, settings, bokehPixelAmount, margin,
                           dimOut, irisBBox, irisTile, layerValues, ctrls);

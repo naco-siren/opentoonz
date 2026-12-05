@@ -12,10 +12,8 @@ Inherits Iwa_SpectrumFx.
 
 #include "trop.h"
 
-#include <QList>
-#include <QPoint>
-#include <QSize>
-#include <QRect>
+#include <vector>
+#include "qtlike.h"
 
 namespace {
 const float PI = 3.14159265f;
@@ -323,7 +321,7 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
 
   TDimensionI dim(tile.getRaster()->getLx(), tile.getRaster()->getLy());
   TRectD bBox(tile.m_pos, TPointD(dim.lx, dim.ly));
-  QList<TRasterGR8P> allocatedRasList;
+  std::vector<TRasterGR8P> allocatedRasList;
 
   if (m_renderMode->getValue() == RENDER_MODE_DEPTH && m_depth.isConnected()) {
     m_depth->allocateAndCompute(tile, bBox.getP00(), dim, tile.getRaster(),
@@ -334,7 +332,7 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
   /* soap bubble color map */
   TRasterGR8P bubbleColor_ras(sizeof(float3) * 256 * 256, 1);
   bubbleColor_ras->lock();
-  allocatedRasList.append(bubbleColor_ras);
+  allocatedRasList.push_back(bubbleColor_ras);
   float3* bubbleColor_p = (float3*)bubbleColor_ras->getRawData();
   if (m_renderMode->getValue() == RENDER_MODE_BUBBLE)
     calcBubbleMap(bubbleColor_p, frame, tile.getRaster()->isLinear(),
@@ -345,22 +343,22 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
   /* depth map */
   TRasterGR8P depth_map_ras(sizeof(float) * dim.lx * dim.ly, 1);
   depth_map_ras->lock();
-  allocatedRasList.append(depth_map_ras);
+  allocatedRasList.push_back(depth_map_ras);
   float* depth_map_p = (float*)depth_map_ras->getRawData();
 
   /* alpha map */
   TRasterGR8P alpha_map_ras(sizeof(float) * dim.lx * dim.ly, 1);
   alpha_map_ras->lock();
-  allocatedRasList.append(alpha_map_ras);
+  allocatedRasList.push_back(alpha_map_ras);
   float* alpha_map_p = (float*)alpha_map_ras->getRawData();
 
   /* region indices */
   TRasterGR8P regionIds_ras(sizeof(USHORT) * dim.lx * dim.ly, 1);
   regionIds_ras->lock();
   regionIds_ras->clear();
-  allocatedRasList.append(regionIds_ras);
+  allocatedRasList.push_back(regionIds_ras);
   USHORT* regionIds_p = (USHORT*)regionIds_ras->getRawData();
-  QList<QRect> regionBoundingRects;
+  std::vector<qtlike::Rect> regionBoundingRects;
 
   /* if the depth image is connected, use it */
   if (m_depth.isConnected()) {
@@ -390,7 +388,7 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
     depthRas->unlock();
 
     // set one region covering whole camera rect
-    regionBoundingRects.append(QRect(0, 0, dim.lx, dim.ly));
+    regionBoundingRects.push_back(qtlike::Rect(0, 0, dim.lx, dim.ly));
   }
   /* or, use the shape image to obtain pseudo depth */
   else { /* m_shape.isConnected */
@@ -414,7 +412,7 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
   // compute thickness
   TRasterGR8P thickness_map_ras(sizeof(float) * dim.lx * dim.ly, 1);
   thickness_map_ras->lock();
-  allocatedRasList.append(thickness_map_ras);
+  allocatedRasList.push_back(thickness_map_ras);
   float* thickness_map_p = (float*)thickness_map_ras->getRawData();
 
   TRasterP tileRas = tile.getRaster();
@@ -476,7 +474,7 @@ void Iwa_SoapBubbleFx::doCompute(TTile& tile, double frame,
     convertToRaster<TRasterFP, TPixelF>(rasF, thickness_map_p, depth_map_p,
                                         alpha_map_p, dim, bubbleColor_p);
 
-  for (int i = 0; i < allocatedRasList.size(); i++)
+  for (int i = 0; i < int(allocatedRasList.size()); i++)
     allocatedRasList.at(i)->unlock();
 }
 
@@ -507,12 +505,10 @@ void Iwa_SoapBubbleFx::convertToBrightness(const RASTER srcRas, float* dst,
 
 //------------------------------------
 
-void Iwa_SoapBubbleFx::processShape(double frame, TTile& shape_tile,
-                                    float* depth_map_p, float* alpha_map_p,
-                                    USHORT* regionIds_p,
-                                    QList<QRect>& regionBoundingRects,
-                                    TDimensionI dim,
-                                    const TRenderSettings& settings) {
+void Iwa_SoapBubbleFx::processShape(
+    double frame, TTile& shape_tile, float* depth_map_p, float* alpha_map_p,
+    USHORT* regionIds_p, std::vector<qtlike::Rect>& regionBoundingRects,
+    TDimensionI dim, const TRenderSettings& settings) {
   TRaster32P shapeRas = shape_tile.getRaster();
   shapeRas->lock();
 
@@ -589,10 +585,10 @@ void Iwa_SoapBubbleFx::processShape(double frame, TTile& shape_tile,
 
 //------------------------------------
 
-int Iwa_SoapBubbleFx::do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
-                                  float* distance_p, float* alpha_map_p,
-                                  QList<QRect>& regionBoundingRects,
-                                  TDimensionI dim) {
+int Iwa_SoapBubbleFx::do_binarize(
+    TRaster32P srcRas, USHORT* dst_p, float thres, float* distance_p,
+    float* alpha_map_p, std::vector<qtlike::Rect>& regionBoundingRects,
+    TDimensionI dim) {
   TPixel32::Channel channelThres =
       (TPixel32::Channel)(thres * (float)TPixel32::maxChannelValue);
   USHORT* tmp_p   = dst_p;
@@ -610,10 +606,10 @@ int Iwa_SoapBubbleFx::do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
   // label regions when multi bubble option is on
   if (!m_multi_source->getValue()) {
     if (m_fit_thickness->getValue()) {
-      regionBoundingRects.append(QRect());
+      regionBoundingRects.push_back(qtlike::Rect());
       // calc boundingRect of the bubble
-      QPoint topLeft(dim.lx, dim.ly);
-      QPoint bottomRight(0, 0);
+      qtlike::Point topLeft(dim.lx, dim.ly);
+      qtlike::Point bottomRight(0, 0);
       USHORT* tmp_p = dst_p;
       for (int j = 0; j < dim.ly; j++) {
         for (int i = 0; i < dim.lx; i++, tmp_p++) {
@@ -624,14 +620,14 @@ int Iwa_SoapBubbleFx::do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
           if (bottomRight.y() < j) bottomRight.setY(j);
         }
       }
-      regionBoundingRects.append(QRect(topLeft, bottomRight));
+      regionBoundingRects.push_back(qtlike::Rect(topLeft, bottomRight));
     }
 
     return 1;
   }
 
-  QList<int> lut;
-  for (int i = 0; i < 65536; i++) lut.append(i);
+  std::vector<int> lut;
+  for (int i = 0; i < 65536; i++) lut.push_back(i);
   tmp_p           = dst_p;
   int regionCount = 0;
   for (int j = 0; j < dim.ly; j++) {
@@ -661,16 +657,16 @@ int Iwa_SoapBubbleFx::do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
   }
 
   // organize lut
-  QList<int> convIndex;
+  std::vector<int> convIndex;
   int currentIndex = 0;
   for (int i = 0; i < 65536; i++) {
     if (lut.at(i) == i) {
       lut[i] = currentIndex;
       currentIndex++;
     } else
-      convIndex.append(i);
+      convIndex.push_back(i);
   }
-  for (int i = 0; i < convIndex.count(); i++)
+  for (int i = 0; i < int(convIndex.size()); i++)
     lut[convIndex.at(i)] = lut.at(lut.at(convIndex.at(i)));
 
   // apply lut
@@ -685,14 +681,14 @@ int Iwa_SoapBubbleFx::do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
 
   // compute bounding boxes of each bubble
   if (m_fit_thickness->getValue()) {
-    regionBoundingRects.append(QRect());
+    regionBoundingRects.push_back(qtlike::Rect());
     USHORT* tmp_p = dst_p;
     for (int j = 0; j < dim.ly; j++) {
       for (int i = 0; i < dim.lx; i++, tmp_p++) {
         int rId = (*tmp_p);
         if (rId == 0) continue;
-        while (regionBoundingRects.size() <= rId)
-          regionBoundingRects.append(QRect());
+        while (int(regionBoundingRects.size()) <= rId)
+          regionBoundingRects.push_back(qtlike::Rect());
 
         if (regionBoundingRects.at(rId).isNull())
           regionBoundingRects[rId].setRect(i, j, 1, 1);
@@ -798,19 +794,19 @@ void Iwa_SoapBubbleFx::processNoise(float* thickness_map_p, float* depth_map_p,
   float noise_evolution = (float)m_noise_evolution->getValue(frame);
 
   /* initialize the phase map */
-  QList<int> noise_amount;
-  QList<QSize> noise_base_resolution;
+  std::vector<int> noise_amount;
+  std::vector<qtlike::Size> noise_base_resolution;
   int whole_noise_amount = 0;
 
   for (int layer = 0; layer < noise_sub_depth; layer++) {
     /* noise resolution */
     /* width: circumferential direction   height:distal direction */
-    QSize size;
+    qtlike::Size size;
     size.setWidth(std::pow(2, layer) * noise_resolution_s);
     size.setHeight(std::pow(2, layer) * noise_resolution_t + 1);
-    noise_base_resolution.append(size);
+    noise_base_resolution.push_back(size);
     int amount = size.width() * size.height();
-    noise_amount.append(amount);
+    noise_amount.push_back(amount);
     whole_noise_amount += amount;
   }
 
@@ -830,12 +826,12 @@ void Iwa_SoapBubbleFx::processNoise(float* thickness_map_p, float* depth_map_p,
 
   /* make noise base */
   /* compute composite ratio of each layer */
-  QList<float> comp_ratios;
-  comp_ratios.append(10.0f);
+  std::vector<float> comp_ratios;
+  comp_ratios.push_back(10.0f);
   float ratio_sum = 10.0f;
   for (int i = 1; i < noise_sub_depth; i++) {
-    comp_ratios.append(comp_ratios.last() * noise_composite_ratio);
-    ratio_sum += comp_ratios.last();
+    comp_ratios.push_back(comp_ratios.back() * noise_composite_ratio);
+    ratio_sum += comp_ratios.back();
   }
   /* normalize */
   for (int i = 0; i < noise_sub_depth; i++) comp_ratios[i] /= ratio_sum;
@@ -923,11 +919,11 @@ void Iwa_SoapBubbleFx::calc_norm_angle(float* norm_angle_p, float* depth_map_p,
 
 //------------------------------------
 
-void Iwa_SoapBubbleFx::make_noise_map(float* noise_map_p, float* depth_map_p,
-                                      float* norm_angle_p, TDimensionI dim,
-                                      const QList<int>& noise_amount,
-                                      const QList<QSize>& noise_base_resolution,
-                                      int noise_sub_depth, float* noise_base) {
+void Iwa_SoapBubbleFx::make_noise_map(
+    float* noise_map_p, float* depth_map_p, float* norm_angle_p,
+    TDimensionI dim, const std::vector<int>& noise_amount,
+    const std::vector<qtlike::Size>& noise_base_resolution, int noise_sub_depth,
+    float* noise_base) {
   float* dst_p   = noise_map_p;
   float* depth_p = depth_map_p;
   float* norm_p  = norm_angle_p;
@@ -945,7 +941,7 @@ void Iwa_SoapBubbleFx::make_noise_map(float* noise_map_p, float* depth_map_p,
       float* noise_layer_base = noise_base;
       for (int layer = 0; layer < noise_sub_depth; layer++) {
         /* obtain pseudo polar coords */
-        QSize reso = noise_base_resolution.at(layer);
+        qtlike::Size reso = noise_base_resolution.at(layer);
         float polar_s =
             tmp_s * (float)(reso.width()); /* because it is circumferential */
         float polar_t = tmp_t * (float)(reso.height() - 1);
@@ -1029,8 +1025,8 @@ void Iwa_SoapBubbleFx::do_distance_transform(float* dst_p, USHORT* binarized_p,
   int max_dim = std::max(dim.lx, dim.ly);
   std::unique_ptr<float[]> f(new float[max_dim]);
 
-  QList<float> max_val;
-  for (int r = 0; r <= regionCount; r++) max_val.append(0.0f);
+  std::vector<float> max_val;
+  for (int r = 0; r <= regionCount; r++) max_val.push_back(0.0f);
 
   float* tmp_dst = dst_p;
   /* transform along rows */
@@ -1076,10 +1072,10 @@ void Iwa_SoapBubbleFx::do_distance_transform(float* dst_p, USHORT* binarized_p,
 //------------------------------------
 
 bool Iwa_SoapBubbleFx::checkCancelAndReleaseRaster(
-    const QList<TRasterGR8P>& allocatedRasList, TTile& tile,
+    const std::vector<TRasterGR8P>& allocatedRasList, TTile& tile,
     const TRenderSettings& settings) {
   if (settings.m_isCanceled && *settings.m_isCanceled) {
-    for (int i = 0; i < allocatedRasList.size(); i++)
+    for (int i = 0; i < int(allocatedRasList.size()); i++)
       allocatedRasList.at(i)->unlock();
     tile.getRaster()->clear();
     return true;
@@ -1111,18 +1107,17 @@ void Iwa_SoapBubbleFx::onObsoleteParamLoaded(const std::string& paramName) {
 
 //------------------------------------
 // patch the thickness images to each bounding box of the bubble
-void Iwa_SoapBubbleFx::fitThicknessPatches(TRasterP thickRas,
-                                           TDimensionI thickDim,
-                                           float* thickness_map_p,
-                                           TDimensionI dim, USHORT* regionIds_p,
-                                           QList<QRect>& regionBoundingRects) {
-  int regionCount = regionBoundingRects.size() - 1;
+void Iwa_SoapBubbleFx::fitThicknessPatches(
+    TRasterP thickRas, TDimensionI thickDim, float* thickness_map_p,
+    TDimensionI dim, USHORT* regionIds_p,
+    std::vector<qtlike::Rect>& regionBoundingRects) {
+  int regionCount = int(regionBoundingRects.size()) - 1;
 
   // compute resized thickness rasters
-  QList<TRasterGR16P> resizedThicks;
-  resizedThicks.append(TRasterGR16P());
+  std::vector<TRasterGR16P> resizedThicks;
+  resizedThicks.push_back(TRasterGR16P());
   for (int r = 1; r <= regionCount; r++) {
-    QRect regionRect = regionBoundingRects.at(r);
+    qtlike::Rect regionRect = regionBoundingRects.at(r);
     TRaster64P resizedThickness(
         TDimension(regionRect.width(), regionRect.height()));
     resizedThickness->lock();
@@ -1145,7 +1140,7 @@ void Iwa_SoapBubbleFx::fitThicknessPatches(TRasterP thickRas,
     TRop::convert(thickRas_gray, resizedThickness);
 
     resizedThickness->unlock();
-    resizedThicks.append(thickRas_gray);
+    resizedThicks.push_back(thickRas_gray);
   }
 
   float* out_p  = thickness_map_p;
@@ -1156,8 +1151,8 @@ void Iwa_SoapBubbleFx::fitThicknessPatches(TRasterP thickRas,
         (*out_p) = 0.0f;
         continue;
       }
-      QRect regionBBox = regionBoundingRects.at((int)(*rId_p));
-      QPoint coordInRegion(i - regionBBox.left(), j - regionBBox.top());
+      qtlike::Rect regionBBox = regionBoundingRects.at((int)(*rId_p));
+      qtlike::Point coordInRegion(i - regionBBox.left(), j - regionBBox.top());
       TPixelGR16 pix = resizedThicks.at((int)(*rId_p))
                            ->pixels(coordInRegion.y())[coordInRegion.x()];
       (*out_p) = (float)pix.value / (float)TPixelGR16::maxChannelValue;

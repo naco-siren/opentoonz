@@ -93,6 +93,7 @@ set(HEADERS
     iwa_flowpaintbrushfx.h
     iwa_motionflowfx.h
     naru_graph.h
+    qtlike.h
 )
 
 if(OpenCV_FOUND)

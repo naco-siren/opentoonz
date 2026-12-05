@@ -10,7 +10,7 @@ Available to composite exposure value with background.
 #include "toonz/tstageobject.h"
 
 #include "trop.h"
-#include <QList>
+#include <vector>
 
 /* Normalize the source image to 0 - 1 and read it into the host memory.
  * Check if the source image is premultiped or not here, if it is not specified
@@ -709,7 +709,7 @@ void Iwa_MotionBlurCompFx::doCompute(TTile &tile, double frame,
   }
 
   /* Get parameters */
-  QList<TPointD> points = getAttributes()->getMotionPoints();
+  std::vector<TPointD> points = getAttributes()->motionPoints();
   double gamma;
   // The hardness value had been used inversely with the bokeh fxs.
   // Now the conversion functions are shared with the bokeh fxs,
@@ -734,7 +734,7 @@ void Iwa_MotionBlurCompFx::doCompute(TTile &tile, double frame,
   float endCurve      = (float)m_endCurve->getValue(frame);
 
   /* Do not process if there are no more than two trajectory data */
-  if (points.size() < 2) {
+  if (int(points.size()) < 2) {
     if (!m_background.isConnected()) m_input->compute(tile, frame, settings);
     /* If there is a background and the foreground does not move, simply over */
     else
@@ -753,7 +753,7 @@ void Iwa_MotionBlurCompFx::doCompute(TTile &tile, double frame,
   double maxX = 0.0;
   double minY = 0.0;
   double maxY = 0.0;
-  for (int p = 0; p < points.size(); p++) {
+  for (int p = 0; p < int(points.size()); p++) {
     if (points.at(p).x > maxX) maxX = points.at(p).x;
     if (points.at(p).x < minX) minX = points.at(p).x;
     if (points.at(p).y > maxY) maxY = points.at(p).y;
@@ -808,7 +808,7 @@ void Iwa_MotionBlurCompFx::doCompute(TTile &tile, double frame,
                         marginTop + marginBottom + 1);
 
   /* Release of pointsTable is done within each doCompute */
-  int pointAmount     = points.size();
+  int pointAmount     = int(points.size());
   float4 *pointsTable = new float4[pointAmount];
   float dt = (float)(shutterStart + shutterEnd) / (float)traceResolution;
   for (int p = 0; p < pointAmount; p++) {
@@ -979,7 +979,7 @@ bool Iwa_MotionBlurCompFx::doGetBBox(double frame, TRectD &bBox,
 
   if (bBox == TConsts::infiniteRectD) return true;
 
-  QList<TPointD> points = getAttributes()->getMotionPoints();
+  std::vector<TPointD> points = getAttributes()->motionPoints();
   /* Compute the margin from the bounding box of the moved trajectory */
   /* Obtain the maximum absolute value of the coordinates of each trajectory
    * point */
@@ -988,7 +988,7 @@ bool Iwa_MotionBlurCompFx::doGetBBox(double frame, TRectD &bBox,
   double maxX = 0.0;
   double minY = 0.0;
   double maxY = 0.0;
-  for (int p = 0; p < points.size(); p++) {
+  for (int p = 0; p < int(points.size()); p++) {
     if (points.at(p).x > maxX) maxX = points.at(p).x;
     if (points.at(p).x < minX) minX = points.at(p).x;
     if (points.at(p).y > maxY) maxY = points.at(p).y;

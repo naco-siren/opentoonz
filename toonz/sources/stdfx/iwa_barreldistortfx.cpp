@@ -10,8 +10,7 @@ by Fitzgibbon, 2001
 #include "tparamset.h"
 #include "tparamuiconcept.h"
 
-#include <QVector2D>
-#include <QPointF>
+#include "qtlike.h"
 
 namespace {
 struct float4 {
@@ -318,7 +317,8 @@ void Iwa_BarrelDistortFx::doCompute_CPU(
   float squaredSize =
       (float)(ri.m_cameraBox.getLx() * ri.m_cameraBox.getLy()) * 0.25f;
 
-  QPointF offsetCenter(sourcePoint.x - offset.x, sourcePoint.y - offset.y);
+  qtlike::PointF offsetCenter(sourcePoint.x - offset.x,
+                              sourcePoint.y - offset.y);
 
   bool doVignette = !areAlmostEqual(vignetteAmount, 0.0);
 
@@ -328,13 +328,13 @@ void Iwa_BarrelDistortFx::doCompute_CPU(
   // Such adjustment can be seen in Lens Correction feature of PhotoShop.
   float sizeAdjust = (dist < 0.0f) ? (1.0f + dist) : 1.0f;
 
-  QVector2D distAspectVec(1, 1);
+  qtlike::Vector2D distAspectVec(1, 1);
   if (distAspect > 0.0f && distAspect != 1.0f) {
     float aspectSqrt = std::sqrt(distAspect);
     if (dist < 0.0f)
-      distAspectVec = QVector2D(1.0 / aspectSqrt, aspectSqrt);
+      distAspectVec = qtlike::Vector2D(1.0 / aspectSqrt, aspectSqrt);
     else
-      distAspectVec = QVector2D(aspectSqrt, 1.0 / aspectSqrt);
+      distAspectVec = qtlike::Vector2D(aspectSqrt, 1.0 / aspectSqrt);
   }
 
   TPointD outImgOrigin =
@@ -343,9 +343,9 @@ void Iwa_BarrelDistortFx::doCompute_CPU(
 
   for (int j = 0; j < (int)rectOut.getLy(); j++) {
     for (int i = 0; i < (int)rectOut.getLx(); i++, result_p++) {
-      QVector2D ru(QPointF((float)i, (float)j) +
-                   QPointF(outImgOrigin.x, outImgOrigin.y) -
-                   QPointF(point.x, point.y));
+      qtlike::Vector2D ru(qtlike::PointF((float)i, (float)j) +
+                          qtlike::PointF(outImgOrigin.x, outImgOrigin.y) -
+                          qtlike::PointF(point.x, point.y));
       // apply global scaling
       ru /= scale;
       float val = (ru * distAspectVec).lengthSquared() / squaredSize;
@@ -354,16 +354,16 @@ void Iwa_BarrelDistortFx::doCompute_CPU(
         continue;
       }
       float distortRatio = sizeAdjust / (1.0f + dist * val);
-      QVector2D rd       = distortRatio * ru;
-      QPointF samplePos  = offsetCenter + rd.toPointF() * precision;
+      qtlike::Vector2D rd      = distortRatio * ru;
+      qtlike::PointF samplePos = offsetCenter + rd.toPointF() * precision;
       if (samplePos.x() <= -1.0f || samplePos.x() >= (float)(sourceDim.lx) ||
           samplePos.y() <= -1.0f || samplePos.y() >= (float)(sourceDim.ly)) {
         (*result_p) = {0.0f, 0.0f, 0.0f, 0.0f};
         continue;
       }
-      QPoint pos(std::floor(samplePos.x()), std::floor(samplePos.y()));
-      QPointF ratio(samplePos.x() - (float)pos.x(),
-                    samplePos.y() - (float)pos.y());
+      qtlike::Point pos(std::floor(samplePos.x()), std::floor(samplePos.y()));
+      qtlike::PointF ratio(samplePos.x() - (float)pos.x(),
+                           samplePos.y() - (float)pos.y());
       (*result_p) = interp_CPU(
           interp_CPU(
               getSource_CPU(source_host, sourceDim, pos.x(), pos.y()),
@@ -398,7 +398,8 @@ void Iwa_BarrelDistortFx::doCompute_chroma_CPU(
   float4 *result_p = result_host;
   float squaredSize =
       (float)(ri.m_cameraBox.getLx() * ri.m_cameraBox.getLy()) * 0.25f;
-  QPointF offsetCenter(sourcePoint.x - offset.x, sourcePoint.y - offset.y);
+  qtlike::PointF offsetCenter(sourcePoint.x - offset.x,
+                              sourcePoint.y - offset.y);
   float dist_ch[3] = {dist + chroma, dist, dist - chroma};
 
   bool doVignette = !areAlmostEqual(vignetteAmount, 0.0);
@@ -409,13 +410,13 @@ void Iwa_BarrelDistortFx::doCompute_chroma_CPU(
   // Such adjustment can be seen in Lens Correction feature of PhotoShop.
   float sizeAdjust = (dist < 0.0f) ? (1.0f + dist) : 1.0f;
 
-  QVector2D distAspectVec(1, 1);
+  qtlike::Vector2D distAspectVec(1, 1);
   if (distAspect > 0.0f && distAspect != 1.0f) {
     float aspectSqrt = std::sqrt(distAspect);
     if (dist < 0.0f)
-      distAspectVec = QVector2D(1.0 / aspectSqrt, aspectSqrt);
+      distAspectVec = qtlike::Vector2D(1.0 / aspectSqrt, aspectSqrt);
     else
-      distAspectVec = QVector2D(aspectSqrt, 1.0 / aspectSqrt);
+      distAspectVec = qtlike::Vector2D(aspectSqrt, 1.0 / aspectSqrt);
   }
 
   TPointD outImgOrigin =
@@ -425,9 +426,9 @@ void Iwa_BarrelDistortFx::doCompute_chroma_CPU(
   for (int j = 0; j < (int)rectOut.getLy(); j++) {
     for (int i = 0; i < (int)rectOut.getLx(); i++, result_p++) {
       for (int c = 0; c < 3; c++) {
-        QVector2D ru(QPointF((float)i, (float)j) +
-                     QPointF(outImgOrigin.x, outImgOrigin.y) -
-                     QPointF(point.x, point.y));
+        qtlike::Vector2D ru(qtlike::PointF((float)i, (float)j) +
+                            qtlike::PointF(outImgOrigin.x, outImgOrigin.y) -
+                            qtlike::PointF(point.x, point.y));
         // apply global scaling
         ru /= scale;
         float val = (ru * distAspectVec).lengthSquared() / squaredSize;
@@ -436,16 +437,16 @@ void Iwa_BarrelDistortFx::doCompute_chroma_CPU(
           continue;
         }
         float distortRatio = sizeAdjust / (1.0f + dist_ch[c] * val);
-        QVector2D rd       = distortRatio * ru;
-        QPointF samplePos  = offsetCenter + rd.toPointF() * precision;
+        qtlike::Vector2D rd      = distortRatio * ru;
+        qtlike::PointF samplePos = offsetCenter + rd.toPointF() * precision;
         if (samplePos.x() <= -1.0f || samplePos.x() >= (float)(sourceDim.lx) ||
             samplePos.y() <= -1.0f || samplePos.y() >= (float)(sourceDim.ly)) {
           (*result_p) = {0.0f, 0.0f, 0.0f, 0.0f};
           continue;
         }
-        QPoint pos(std::floor(samplePos.x()), std::floor(samplePos.y()));
-        QPointF ratio(samplePos.x() - (float)pos.x(),
-                      samplePos.y() - (float)pos.y());
+        qtlike::Point pos(std::floor(samplePos.x()), std::floor(samplePos.y()));
+        qtlike::PointF ratio(samplePos.x() - (float)pos.x(),
+                             samplePos.y() - (float)pos.y());
         float4 result_tmp = interp_CPU(
             interp_CPU(
                 getSource_CPU(source_host, sourceDim, pos.x(), pos.y()),

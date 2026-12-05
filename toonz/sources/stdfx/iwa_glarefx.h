@@ -12,8 +12,6 @@ Iwa_GlareFx
 #include "traster.h"
 #include "tparamset.h"
 
-#include <QList>
-
 #include "kiss_fftnd.h"
 
 const int LAYER_NUM = 5;

@@ -14,10 +14,8 @@ Inherits Iwa_SpectrumFx.
 #include "iwa_spectrumfx.h"
 
 // Forward declarations for Qt types
-class QRect;
-template <class T>
-class QList;
-class QSize;
+#include "qtlike.h"
+#include <vector>
 
 // Forward declarations for internal types
 struct float3;
@@ -67,12 +65,13 @@ protected:
 
   void processShape(double frame, TTile& shape_tile, float* depth_map_p,
                     float* alpha_map_p, USHORT* regionIds_p,
-                    QList<QRect>& regionBoundingRects, TDimensionI dim,
-                    const TRenderSettings& settings);
+                    std::vector<qtlike::Rect>& regionBoundingRects,
+                    TDimensionI dim, const TRenderSettings& settings);
 
   int do_binarize(TRaster32P srcRas, USHORT* dst_p, float thres,
                   float* distance_p, float* alpha_map_p,
-                  QList<QRect>& regionBoundingRects, TDimensionI dim);
+                  std::vector<qtlike::Rect>& regionBoundingRects,
+                  TDimensionI dim);
 
   void do_createBlurFilter(float* dst_p, int size, float radius);
 
@@ -89,8 +88,8 @@ protected:
 
   void make_noise_map(float* noise_map_p, float* depth_map_p,
                       float* norm_angle_p, TDimensionI dim,
-                      const QList<int>& noise_amount,
-                      const QList<QSize>& noise_base_resolution,
+                      const std::vector<int>& noise_amount,
+                      const std::vector<qtlike::Size>& noise_base_resolution,
                       int noise_sub_depth, float* noise_base);
 
   float noise_interp(int left, int right, int bottom, int top, float ratio_s,
@@ -104,7 +103,7 @@ protected:
                              TDimensionI dim, double frame);
 
   // if the rendering process is canceled, release raster and return TRUE
-  bool checkCancelAndReleaseRaster(const QList<TRasterGR8P>&, TTile&,
+  bool checkCancelAndReleaseRaster(const std::vector<TRasterGR8P>&, TTile&,
                                    const TRenderSettings&);
 
   void applyDistanceToAlpha(float* distance_p, float* alpha_map_p,
@@ -113,7 +112,7 @@ protected:
   void fitThicknessPatches(TRasterP thickRas, TDimensionI thickDim,
                            float* thickness_map_p, TDimensionI dim,
                            USHORT* regionIds_p,
-                           QList<QRect>& regionBoundingRects);
+                           std::vector<qtlike::Rect>& regionBoundingRects);
 
 public:
   Iwa_SoapBubbleFx();
