@@ -705,6 +705,15 @@ std::string toUtf8AsQString(const std::wstring &s) {
   return out;
 }
 
+std::u16string toUtf16AsQString(const std::wstring &s) {
+  return wideToUtf16(s);
+}
+
+std::wstring fromUtf16AsQString(const std::u16string &units) {
+  if (sizeof(wchar_t) == 2) return std::wstring(units.begin(), units.end());
+  return codesToWide(utf16ToCodes(units));
+}
+
 std::wstring to_wstring(std::string s) {
   std::u32string codes = decodeUtf8(s);
   std::wstring ws;

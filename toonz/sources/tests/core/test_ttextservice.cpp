@@ -53,3 +53,11 @@ TEST(TextService, SetAndRestore) {
   // restoring when nothing is set returns the built-in one
   EXPECT_EQ(builtIn, TTextService::setService(nullptr));
 }
+
+TEST(TextService, NoneLeavesNoService) {
+  TTextService::Service *builtIn = TTextService::service();
+  EXPECT_EQ(builtIn, TTextService::setService(TTextService::none()));
+  EXPECT_EQ(nullptr, TTextService::service());
+  EXPECT_EQ(TTextService::none(), TTextService::setService(nullptr));
+  EXPECT_EQ(builtIn, TTextService::service());
+}

@@ -23,6 +23,8 @@
 #include "toonz/levelupdater.h"
 #include "toutputproperties.h"
 #include "toonz/boardsettings.h"
+#include "toonz/withouttext.h"
+#include "ttextservice.h"
 
 // tcg includes
 #include "tcg/tcg_macros.h"
@@ -30,7 +32,9 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <locale>
 #include <set>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -97,8 +101,24 @@ void getRange(ToonzScene *scene, bool isPreview, int &from, int &to) {
 
 //---------------------------------------------------------
 
-QString getPreviewName(unsigned long renderSessionId) {
-  return "previewed" + QString::number(renderSessionId) + ".noext";
+std::string getPreviewName(unsigned long renderSessionId) {
+  return "previewed" + std::to_string(renderSessionId) + ".noext";
+}
+
+// QString::number(double): %g with 6 significant digits, in the C locale
+// whatever the program's (QCoreApplication sets the environment's on Unix)
+std::string numberAsQString(double v) {
+  std::ostringstream os;
+  os.imbue(std::locale::classic());
+  os << v;
+  return os.str();
+}
+
+// The clapperboard's frames: none when it is off, or without a text
+// service (the caller says so)
+int boardDuration(BoardSettings *bs) {
+  if (!bs->isActive() || !TTextService::service()) return 0;
+  return bs->getDuration();
 }
 
 }  // namespace
@@ -132,6 +152,8 @@ public:
   TThread::Mutex m_mutex;
 
   int m_renderSessionId;
+  // what this render left out for want of a text service, said once each
+  WithoutText::OncePerRender m_withoutText;
   long m_whiteSample;
 
   int m_nextFrameIdxToSave;
@@ -216,7 +238,7 @@ MovieRenderer::Imp::Imp(ToonzScene *scene, const TFilePath &moviePath,
     , m_seqRequired(isSequencialRequired(moviePath)) {
   m_renderCacheId =
       m_fp.withName(m_fp.getName() + "#RENDERID" +
-                    QString::number(m_renderSessionId).toStdString())
+                    std::to_string(m_renderSessionId))
           .getLevelName();
 
   m_renderer.addPort(this);
@@ -423,8 +445,10 @@ void MovieRenderer::Imp::postProcessImage(const TRasterImageP &img,
 
   if (mark) addMark(mark, img);
 
-  if (Preferences::instance()->isSceneNumberingEnabled())
-    TRasterImageUtils::addGlobalNumbering(img, m_scene->getSceneName(), frame);
+  if (Preferences::instance()->isSceneNumberingEnabled() &&
+      !TRasterImageUtils::addGlobalNumbering(img, m_scene->getSceneName(),
+                                             frame))
+    m_withoutText.report(WithoutText::FrameNumbers);
 }
 
 //---------------------------------------------------------------------
@@ -444,7 +468,7 @@ std::pair<bool, int> MovieRenderer::Imp::saveFrame(
   if (m_movieType) {
     BoardSettings *bs =
         m_scene->getProperties()->getOutputProperties()->getBoardSettings();
-    boardDuration = (bs->isActive()) ? bs->getDuration() : 0;
+    boardDuration = ::boardDuration(bs);
   }
 
   TFrameId fid(fr + 1 + boardDuration);
@@ -727,7 +751,7 @@ void MovieRenderer::Imp::doPreviewRasterCompleted(
 
   TThread::MutexLocker sl(&m_mutex);
 
-  QString name = getPreviewName(m_renderSessionId);
+  std::string name = getPreviewName(m_renderSessionId);
 
   TRasterP ras = renderData.m_rasA->clone();
   if (renderData.m_rasB) {
@@ -748,17 +772,18 @@ void MovieRenderer::Imp::doPreviewRasterCompleted(
       img->setRaster(aux);
     }
 
-    QString frameName = name + QString::number(renderData.m_frames[0] + 1);
+    std::string frameName =
+        name + numberAsQString(renderData.m_frames[0] + 1);
 
-    TImageCache::instance()->add(frameName.toStdString(), img);
+    TImageCache::instance()->add(frameName, img);
 
     // controlla se ci sono frame(uguali ad altri) da mettere in cache
 
     std::vector<double>::const_iterator jt;
     for (jt = renderData.m_frames.begin(), ++jt;
          jt != renderData.m_frames.end(); ++jt) {
-      frameName = name + QString::number(*jt + 1);
-      TImageCache::instance()->add(frameName.toStdString(), img);
+      frameName = name + numberAsQString(*jt + 1);
+      TImageCache::instance()->add(frameName, img);
     }
   } catch (...) {
   }
@@ -776,8 +801,8 @@ void MovieRenderer::Imp::doPreviewRasterCompleted(
     int from, to;
     getRange(m_scene, true, from, to);
     for (int i = from; i < to; i++) {
-      QString frameName = name + QString::number(i + 1);
-      TImageCache::instance()->remove(frameName.toStdString());
+      std::string frameName = name + std::to_string(i + 1);
+      TImageCache::instance()->remove(frameName);
     }
 
     m_renderer.stopRendering();
@@ -848,7 +873,7 @@ void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
   TFilePath levelName(
       m_levelUpdaterA.get()
           ? m_fp
-          : TFilePath(getPreviewName(m_renderSessionId).toStdWString()));
+          : TFilePath(::to_wstring(getPreviewName(m_renderSessionId))));
 
   if (m_waitAfterFinish) {
     // Wait half a second to add some stability before finalizing; what is
@@ -891,6 +916,10 @@ int MovieRenderer::Imp::addBoard() {
   if (!boardSettings->isActive()) return 0;
   int duration = boardSettings->getDuration();
   if (duration == 0) return 0;
+  if (!TTextService::service()) {
+    m_withoutText.report(WithoutText::Board);
+    return 0;
+  }
   // Get the image size
   int shrinkX = m_renderSettings.m_shrinkX,
       shrinkY = m_renderSettings.m_shrinkY;
@@ -927,6 +956,10 @@ void MovieRenderer::Imp::saveBoardFrame() {
   if (!boardSettings->isActive()) return;
   int duration = boardSettings->getDuration();
   if (duration == 0) return;
+  if (!TTextService::service()) {
+    m_withoutText.report(WithoutText::Board);
+    return;
+  }
 
   // Get the image size
   int shrinkX = m_renderSettings.m_shrinkX,
@@ -944,15 +977,18 @@ void MovieRenderer::Imp::saveBoardFrame() {
       TRasterImageP img(boardRas);
 
       TFilePath rendPath = m_levelUpdaterA->getLevelWriter()->getFilePath();
-      QString baseName   = QString::fromStdString(rendPath.getName());
-      QString levelName  = QString::fromStdString(rendPath.getLevelName());
-      int dotPos         = levelName.lastIndexOf('.');
-      QString suffix     = boardSettings->fileNameSuffix();
+      std::wstring baseName  = ::to_wstring(rendPath.getName());
+      std::wstring levelName = ::to_wstring(rendPath.getLevelName());
+      // QString::lastIndexOf('.'): -1 when there is none
+      const std::wstring::size_type dot = levelName.rfind(L'.');
+      std::wstring suffix                = boardSettings->fileNameSuffix();
       // if the suffix starts with "." or "_", then replace the sepchar
-      if (!suffix.startsWith('.') && !suffix.startsWith('_'))
-        suffix.prepend(rendPath.getSepChar());
-      QString fileName =
-          baseName + suffix + levelName.right(levelName.size() - dotPos);
+      if (suffix.empty() || (suffix[0] != L'.' && suffix[0] != L'_'))
+        suffix.insert(0, 1, rendPath.getSepCharW());
+      // levelName.right(size - dotPos): from the dot, all of it without one
+      std::wstring fileName =
+          baseName + suffix +
+          (dot == std::wstring::npos ? levelName : levelName.substr(dot));
       TFilePath boardPath = rendPath.getParentDir() + TFilePath(fileName);
 
       TImageWriterP imgWriter =

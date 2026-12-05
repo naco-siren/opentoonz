@@ -4,11 +4,14 @@
 
 #include "tfxparam.h"
 #include "stdfx.h"
-#include <QString>
+
+#include <string>
 
 class TextAwareBaseFx : public TStandardZeraryFx {
 protected:
-  QString m_noteLevelStr;
+  // the note column's text, set by the scene's fx builder (toonzlib's
+  // scenefx.cpp); a std::wstring since step 18c, toonzlib having no Qt
+  std::wstring m_noteLevelStr;
 
   TIntEnumParamP m_targetType;
   TIntParamP m_columnIndex;
@@ -25,7 +28,7 @@ public:
 
   bool isZerary() const override { return true; }
 
-  void setNoteLevelStr(QString str) { m_noteLevelStr = str; }
+  void setNoteLevelStr(const std::wstring &str) { m_noteLevelStr = str; }
   SourceType getSourceType() { return (SourceType)(m_targetType->getValue()); }
   int getNoteColumnIndex() { return m_columnIndex->getValue() - 1; }
 };

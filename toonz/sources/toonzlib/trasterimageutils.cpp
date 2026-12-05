@@ -13,34 +13,14 @@
 #include "tregion.h"
 #include "tcolorstyles.h"
 
-#include <QPainter>
-#include <QColor>
-#include <QImage>
+#include "ttextservice.h"
+
+#include <memory>
+#include <string>
 
 //--------------------------------------------------------------------------
 
 namespace {
-QImage rasterToQImage(const TRasterP &ras, bool premultiplied, bool mirrored) {
-  if (TRaster32P ras32 = ras) {
-    QImage image(ras->getRawData(), ras->getLx(), ras->getLy(),
-                 premultiplied ? QImage::Format_ARGB32_Premultiplied
-                               : QImage::Format_ARGB32);
-    if (mirrored) return image.mirrored();
-    return image;
-  } else if (TRasterGR8P ras8 = ras) {
-    QImage image(ras->getRawData(), ras->getLx(), ras->getLy(), ras->getWrap(),
-                 QImage::Format_Indexed8);
-    static QVector<QRgb> colorTable;
-    if (colorTable.size() == 0) {
-      int i;
-      for (i = 0; i < 256; i++) colorTable.append(QColor(i, i, i).rgb());
-    }
-    image.setColorTable(colorTable);
-    if (mirrored) return image.mirrored();
-    return image;
-  }
-  return QImage();
-}
 
 //--------------------------------------------------------------------------
 
@@ -321,95 +301,111 @@ std::vector<TRect> TRasterImageUtils::paste(const TRasterImageP &ri,
 }
 //-------------------------------------------------------------------
 
-void TRasterImageUtils::addSceneNumbering(const TRasterImageP &ri,
+namespace {
+
+// The numbers' painter, set up as the Qt code set up its QPainter: the
+// default font, bold, its pixel size 4% of the height, drawing upside down.
+// Null for a raster that is not 32-bit (Qt painted nothing on those either:
+// no QPainter on an Indexed8 QImage, nor on a null one).
+std::unique_ptr<TTextService::Painter> numberingPainter(
+    const TTextService::Service &service, const TRasterP &raster) {
+  TRaster32P ras32 = raster;
+  if (!ras32) return nullptr;
+  std::unique_ptr<TTextService::Painter> p = service.paintOn(ras32, true);
+  if (!p) return nullptr;
+  TTextService::Font numberingFont;
+  numberingFont.pixelSize = raster->getLy() * 0.04;
+  numberingFont.bold      = true;
+  p->setFont(numberingFont);
+  p->flipVertically(raster->getLy());
+  return p;
+}
+
+// QString::number(n) with zeros in front up to 4 characters
+std::wstring fourDigits(int n) {
+  std::wstring s = std::to_wstring(n);
+  while (s.size() < 4) s.insert(0, 1, L'0');
+  return s;
+}
+
+}  // namespace
+
+bool TRasterImageUtils::addSceneNumbering(const TRasterImageP &ri,
                                           int globalIndex,
                                           const std::wstring &sceneName,
                                           int sceneIndex) {
-  if (!ri) return;
+  if (!ri) return true;
+  TTextService::Service *service = TTextService::service();
+  if (!service) return false;
   TRasterP raster = ri->getRaster();
   int lx = raster->getLx(), ly = raster->getLy();
-  QColor greyOverlay(100, 100, 100, 140);
-  QImage image = rasterToQImage(raster, true, false);
-  QPainter p(&image);
-  QFont numberingFont = QFont();
-  numberingFont.setPixelSize(ly * 0.04);
-  numberingFont.setBold(true);
-  p.setFont(numberingFont);
-  QTransform transform;
-  p.setTransform(transform.translate(0, ly).scale(1, -1), true);
-  QFontMetrics fm = p.fontMetrics();
-  int fontHeight  = fm.height();
-  int offset      = fontHeight * 0.2;
+  const TPixel32 greyOverlay(100, 100, 100, 140);
+  std::unique_ptr<TTextService::Painter> p =
+      numberingPainter(*service, raster);
+  if (!p) return true;
+  int fontHeight = p->fontHeight();
+  int offset     = fontHeight * 0.2;
 
   // write the scenename and the scene frame
-  QString sceneFrame = QString::number(sceneIndex);
-  while (sceneFrame.size() < 4) sceneFrame.push_front("0");
-  QString sceneNumberingString =
-      QString::fromStdWString(sceneName) + ": " + sceneFrame;
+  std::wstring sceneFrame           = fourDigits(sceneIndex);
+  std::wstring sceneNumberingString = sceneName + L": " + sceneFrame;
 
-  int sceneNumberingWidth = fm.horizontalAdvance(sceneNumberingString);
-  p.setPen(Qt::NoPen);
-  p.setBrush(QColor(255, 255, 255, 255));
-  p.drawRect(offset, ly - offset - fontHeight, sceneNumberingWidth + offset * 2,
-             fontHeight);
-  p.setBrush(greyOverlay);
-  p.drawRect(offset, ly - offset - fontHeight, sceneNumberingWidth + offset * 2,
-             fontHeight);
-  p.setPen(Qt::white);
-  p.drawText(2 * offset, ly - 2 * offset, sceneNumberingString);
+  int sceneNumberingWidth = p->horizontalAdvance(sceneNumberingString);
+  p->setNoPen();
+  p->setBrush(TPixel32(255, 255, 255, 255));
+  p->drawRect(offset, ly - offset - fontHeight, sceneNumberingWidth + offset * 2,
+              fontHeight);
+  p->setBrush(greyOverlay);
+  p->drawRect(offset, ly - offset - fontHeight, sceneNumberingWidth + offset * 2,
+              fontHeight);
+  p->setPen(TPixel32(255, 255, 255, 255));
+  p->drawText(2 * offset, ly - 2 * offset, sceneNumberingString);
 
   // write the global frame
-  QString globalFrame = QString::number(globalIndex);
-  while (globalFrame.size() < 4) globalFrame.push_front("0");
+  std::wstring globalFrame = fourDigits(globalIndex);
 
-  int gloablNumberingWidth = fm.horizontalAdvance(globalFrame);
-  p.setPen(Qt::NoPen);
-  p.setBrush(QColor(255, 255, 255, 255));
-  p.drawRect(lx - 3 * offset - gloablNumberingWidth, ly - offset - fontHeight,
-             gloablNumberingWidth + offset * 2, fontHeight);
-  p.setBrush(greyOverlay);
-  p.drawRect(lx - 3 * offset - gloablNumberingWidth, ly - offset - fontHeight,
-             gloablNumberingWidth + offset * 2, fontHeight);
-  p.setPen(Qt::white);
-  p.drawText(lx - 2 * offset - gloablNumberingWidth, ly - 2 * offset,
-             globalFrame);
-  p.end();
+  int gloablNumberingWidth = p->horizontalAdvance(globalFrame);
+  p->setNoPen();
+  p->setBrush(TPixel32(255, 255, 255, 255));
+  p->drawRect(lx - 3 * offset - gloablNumberingWidth, ly - offset - fontHeight,
+              gloablNumberingWidth + offset * 2, fontHeight);
+  p->setBrush(greyOverlay);
+  p->drawRect(lx - 3 * offset - gloablNumberingWidth, ly - offset - fontHeight,
+              gloablNumberingWidth + offset * 2, fontHeight);
+  p->setPen(TPixel32(255, 255, 255, 255));
+  p->drawText(lx - 2 * offset - gloablNumberingWidth, ly - 2 * offset,
+              globalFrame);
+  return true;
 }
 
 //-------------------------------------------------------------------
 
-void TRasterImageUtils::addGlobalNumbering(const TRasterImageP &ri,
+bool TRasterImageUtils::addGlobalNumbering(const TRasterImageP &ri,
                                            const std::wstring &sceneName,
                                            int globalIndex) {
-  if (!ri) return;
+  if (!ri) return true;
+  TTextService::Service *service = TTextService::service();
+  if (!service) return false;
   TRasterP raster = ri->getRaster();
-  int lx = raster->getLx(), ly = raster->getLy();
-  QColor greyOverlay(100, 100, 100, 140);
-  QImage image = rasterToQImage(raster, true, false);
-  QPainter p(&image);
-  QFont numberingFont = QFont();
-  numberingFont.setPixelSize(ly * 0.04);
-  numberingFont.setBold(true);
-  p.setFont(numberingFont);
-  QTransform transform;
-  p.setTransform(transform.translate(0, ly).scale(1, -1), true);
-  QFontMetrics fm     = p.fontMetrics();
-  int fontHeight      = fm.height();
-  int offset          = fontHeight * 0.2;
-  QString globalFrame = QString::number(globalIndex);
-  while (globalFrame.size() < 4) globalFrame.push_front("0");
-  QString globalNumberingString =
-      QString::fromStdWString(sceneName) + ": " + globalFrame;
+  int ly          = raster->getLy();
+  const TPixel32 greyOverlay(100, 100, 100, 140);
+  std::unique_ptr<TTextService::Painter> p =
+      numberingPainter(*service, raster);
+  if (!p) return true;
+  int fontHeight                     = p->fontHeight();
+  int offset                         = fontHeight * 0.2;
+  std::wstring globalFrame           = fourDigits(globalIndex);
+  std::wstring globalNumberingString = sceneName + L": " + globalFrame;
 
-  int globalNumberingWidth = fm.horizontalAdvance(globalNumberingString);
-  p.setPen(Qt::NoPen);
-  p.setBrush(QColor(255, 255, 255, 255));
-  p.drawRect(offset, ly - offset - fontHeight,
-             globalNumberingWidth + offset * 2, fontHeight);
-  p.setBrush(greyOverlay);
-  p.drawRect(offset, ly - offset - fontHeight,
-             globalNumberingWidth + offset * 2, fontHeight);
-  p.setPen(Qt::white);
-  p.drawText(2 * offset, ly - 2 * offset, globalNumberingString);
-  p.end();
+  int globalNumberingWidth = p->horizontalAdvance(globalNumberingString);
+  p->setNoPen();
+  p->setBrush(TPixel32(255, 255, 255, 255));
+  p->drawRect(offset, ly - offset - fontHeight,
+              globalNumberingWidth + offset * 2, fontHeight);
+  p->setBrush(greyOverlay);
+  p->drawRect(offset, ly - offset - fontHeight,
+              globalNumberingWidth + offset * 2, fontHeight);
+  p->setPen(TPixel32(255, 255, 255, 255));
+  p->drawText(2 * offset, ly - 2 * offset, globalNumberingString);
+  return true;
 }

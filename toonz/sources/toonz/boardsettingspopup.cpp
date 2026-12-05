@@ -59,8 +59,57 @@ void setCurrentBoardItem(BoardItem* item) {
   BoardSettingsPopup::currentBoardItem = item;
 }
 
+// The board's data is in standard types since step 18c of
+// doc/nexttoonz_core_noqt.md (decision Q18-E): to and from Qt's here.
+static_assert(int(BoardItem::IgnoreAspectRatio) == int(Qt::IgnoreAspectRatio) &&
+                  int(BoardItem::KeepAspectRatio) == int(Qt::KeepAspectRatio) &&
+                  int(BoardItem::KeepAspectRatioByExpanding) ==
+                      int(Qt::KeepAspectRatioByExpanding),
+              "BoardItem::AspectRatioMode has Qt's values");
+
+QString qs(const std::wstring& s) { return QString::fromStdWString(s); }
+QRectF toQRectF(const TTextService::Rect& r) {
+  return QRectF(r.x, r.y, r.width, r.height);
+}
+TTextService::Rect fromQRectF(const QRectF& r) {
+  return {r.x(), r.y(), r.width(), r.height()};
+}
+QColor toQColor(const TPixel32& c) { return QColor(c.r, c.g, c.b, c.m); }
+TPixel32 fromQColor(const QColor& c) {
+  return TPixel32(c.red(), c.green(), c.blue(), c.alpha());
+}
+TDimension toDimension(const QSize& s) {
+  return TDimension(s.width(), s.height());
+}
+// the item's font as the QFont it was
+QFont toQFont(const TTextService::Font& f) {
+  QFont font;
+  if (f.hasFamily) font.setFamily(qs(f.family));
+  font.setBold(f.bold);
+  font.setItalic(f.italic);
+  return font;
+}
+// the board as BoardSettings::getBoardImage() gave it before: an ARGB32
+// QImage, top row first
+QImage boardImageOf(BoardSettings* boardSettings, TDimension& dim, int shrink,
+                  ToonzScene* scene) {
+  TRaster32P ras = boardSettings->getBoardRaster(dim, shrink, scene);
+  QImage img(dim.lx, dim.ly, QImage::Format_ARGB32);
+  if (!ras) {
+    img.fill(Qt::white);
+    return img;
+  }
+  for (int j = 0; j < dim.ly; j++) {
+    const TPixel32* pix = ras->pixels(dim.ly - 1 - j);
+    QRgb* img_p         = (QRgb*)img.scanLine(j);
+    for (int i = 0; i < dim.lx; i++, pix++, img_p++)
+      *img_p = qRgba(pix->r, pix->g, pix->b, pix->m);
+  }
+  return img;
+}
+
 void editListWidgetItem(QListWidgetItem* listItem, BoardItem* item) {
-  QString itemText = item->getName() + "\n(" +
+  QString itemText = qs(item->getName()) + "\n(" +
                      stringByItemType.value(item->getType(), "Unknown type") +
                      ")";
   listItem->setText(itemText);
@@ -73,7 +122,7 @@ void editListWidgetItem(QListWidgetItem* listItem, BoardItem* item) {
     listItem->setIcon(QIcon(iconPm));
   } else {
     QPixmap iconPm(20, 20);
-    iconPm.fill(item->getColor());
+    iconPm.fill(toQColor(item->getColor()));
     listItem->setIcon(QIcon(iconPm));
   }
 }
@@ -139,7 +188,7 @@ void BoardView::paintEvent(QPaintEvent* event) {
     TDimension frameSize = scene->getCurrentCamera()->getRes();
     TDimension cameraRes(frameSize.lx / shrinkX, frameSize.ly / shrinkY);
 
-    m_boardImg = boardSettings->getBoardImage(cameraRes, shrinkX, scene);
+    m_boardImg = boardImageOf(boardSettings, cameraRes, shrinkX, scene);
     m_valid    = true;
   }
 
@@ -155,7 +204,8 @@ void BoardView::paintEvent(QPaintEvent* event) {
     } else {
       p.setPen(QPen(QColor(64, 64, 255), 1, Qt::DashLine));
     }
-    p.drawRect(item->getItemRect(m_boardImgRect.size().toSize()));
+    p.drawRect(toQRectF(
+        item->getItemRect(toDimension(m_boardImgRect.size().toSize()))));
   }
 }
 
@@ -192,8 +242,8 @@ void BoardView::mouseMoveEvent(QMouseEvent* event) {
 
     QPointF posOnImg = QPointF(event->pos()) - m_boardImgRect.topLeft();
 
-    QRectF itemRect =
-        currentBoardItem()->getItemRect(m_boardImgRect.size().toSize());
+    QRectF itemRect = toQRectF(currentBoardItem()->getItemRect(
+        toDimension(m_boardImgRect.size().toSize())));
 
     qreal distance = 10.0;
 
@@ -320,7 +370,7 @@ void BoardView::mouseMoveEvent(QMouseEvent* event) {
     break;
   }
 
-  currentBoardItem()->setRatioRect(newRect.normalized());
+  currentBoardItem()->setRatioRect(fromQRectF(newRect.normalized()));
   invalidate();
   update();
 }
@@ -329,7 +379,7 @@ void BoardView::mousePressEvent(QMouseEvent* event) {
   // only the left button counts
   if (event->button() != Qt::LeftButton) return;
   // store the current item rect and mouse pos, relative to the image size
-  m_dragStartItemRect = currentBoardItem()->getRatioRect();
+  m_dragStartItemRect = toQRectF(currentBoardItem()->getRatioRect());
   QPointF posOnImg    = QPointF(event->pos()) - m_boardImgRect.topLeft();
   m_dragStartPos      = QPointF(posOnImg.x() / m_boardImgRect.width(),
                                 posOnImg.y() / m_boardImgRect.height());
@@ -513,18 +563,18 @@ void ItemInfoView::setCurrentItem(int index) {
   setCurrentBoardItem(newItem);
 
   // sync
-  m_nameEdit->setText(newItem->getName());
+  m_nameEdit->setText(qs(newItem->getName()));
   m_maxFontSizeEdit->setValue(newItem->getMaximumFontSize());
   m_typeCombo->setCurrentIndex((int)newItem->getType());
-  m_textEdit->setText(newItem->getFreeText());
+  m_textEdit->setText(qs(newItem->getFreeText()));
   m_imgPathField->setPath(newItem->getImgPath().getQString());
-  m_fontCombo->setCurrentFont(newItem->font());
-  m_boldButton->setChecked(newItem->font().bold());
-  m_italicButton->setChecked(newItem->font().italic());
-  QColor col = newItem->getColor();
+  m_fontCombo->setCurrentFont(toQFont(newItem->font()));
+  m_boldButton->setChecked(newItem->font().bold);
+  m_italicButton->setChecked(newItem->font().italic);
+  QColor col = toQColor(newItem->getColor());
   m_fontColorField->setColor(
       TPixel32(col.red(), col.green(), col.blue(), col.alpha()));
-  int ARModeIndex = m_imgARModeCombo->findData(newItem->getImgARMode());
+  int ARModeIndex = m_imgARModeCombo->findData((int)newItem->getImgARMode());
   if (ARModeIndex >= 0) m_imgARModeCombo->setCurrentIndex(ARModeIndex);
 
   switch (newItem->getType()) {
@@ -556,9 +606,9 @@ void ItemInfoView::onNameEdited() {
     m_nameEdit->setText(newName);
   }
 
-  if (currentBoardItem()->getName() == newName) return;
+  if (qs(currentBoardItem()->getName()) == newName) return;
 
-  currentBoardItem()->setName(newName);
+  currentBoardItem()->setName(newName.toStdWString());
 
   emit itemPropertyChanged(true);
 }
@@ -608,7 +658,7 @@ void ItemInfoView::onTypeComboActivated(int) {
 void ItemInfoView::onFreeTextChanged() {
   assert(currentBoardItem());
 
-  currentBoardItem()->setFreeText(m_textEdit->toPlainText());
+  currentBoardItem()->setFreeText(m_textEdit->toPlainText().toStdWString());
 
   emit itemPropertyChanged(false);
 }
@@ -635,7 +685,7 @@ void ItemInfoView::onImgPathChanged() {
 void ItemInfoView::onFontComboChanged(const QFont& newFont) {
   assert(currentBoardItem());
 
-  currentBoardItem()->font().setFamily(newFont.family());
+  currentBoardItem()->setFontFamily(newFont.family().toStdWString());
 
   emit itemPropertyChanged(false);
 }
@@ -643,7 +693,7 @@ void ItemInfoView::onFontComboChanged(const QFont& newFont) {
 void ItemInfoView::onBoldButtonClicked(bool on) {
   assert(currentBoardItem());
 
-  currentBoardItem()->font().setBold(on);
+  currentBoardItem()->setFontBold(on);
 
   emit itemPropertyChanged(false);
 }
@@ -651,7 +701,7 @@ void ItemInfoView::onBoldButtonClicked(bool on) {
 void ItemInfoView::onItalicButtonClicked(bool on) {
   assert(currentBoardItem());
 
-  currentBoardItem()->font().setItalic(on);
+  currentBoardItem()->setFontItalic(on);
 
   emit itemPropertyChanged(false);
 }
@@ -662,8 +712,8 @@ void ItemInfoView::onFontColorChanged(const TPixel32& color, bool isDragging) {
   if (isDragging) return;
 
   QColor newColor((int)color.r, (int)color.g, (int)color.b, (int)color.m);
-  if (currentBoardItem()->getColor() == newColor) return;
-  currentBoardItem()->setColor(newColor);
+  if (toQColor(currentBoardItem()->getColor()) == newColor) return;
+  currentBoardItem()->setColor(fromQColor(newColor));
 
   emit itemPropertyChanged(true);
 }
@@ -672,7 +722,7 @@ void ItemInfoView::onImgARModeComboActivated() {
   assert(currentBoardItem());
 
   currentBoardItem()->setImgARMode(
-      (Qt::AspectRatioMode)m_imgARModeCombo->currentData().toInt());
+      (BoardItem::AspectRatioMode)m_imgARModeCombo->currentData().toInt());
 
   emit itemPropertyChanged(false);
 }
@@ -965,7 +1015,7 @@ void BoardSettingsPopup::initialize() {
   BoardSettings* boardSettings = outProp->getBoardSettings();
 
   m_durationEdit->setValue(boardSettings->getDuration());
-  m_fileNameSuffixFld->setText(boardSettings->fileNameSuffix());
+  m_fileNameSuffixFld->setText(qs(boardSettings->fileNameSuffix()));
   if (isMovieType(outProp->getPath().getType())) {
     m_fileNameSuffixFld->setDisabled(true);
     m_exportBoardBtn->setDisabled(true);
@@ -1044,13 +1094,13 @@ void BoardSettingsPopup::onFileNameSuffixEdited() {
 
   if (m_fileNameSuffixFld->text().isEmpty()) {
     DVGui::warning(tr("File name suffix can't be empty."));
-    m_fileNameSuffixFld->setText(boardSettings->fileNameSuffix());
+    m_fileNameSuffixFld->setText(qs(boardSettings->fileNameSuffix()));
     m_fileNameSuffixFld->setFocus();
     m_fileNameSuffixFld->selectAll();
     return;
   }
 
-  boardSettings->setFileNameSuffix(m_fileNameSuffixFld->text());
+  boardSettings->setFileNameSuffix(m_fileNameSuffixFld->text().toStdWString());
 
   m_boardView->update();
 }
@@ -1154,7 +1204,7 @@ void BoardSettingsPopup::onExportBoardImage() {
   QString levelName = QString::fromStdString(rendPath.getLevelName());
   int dotPos        = levelName.lastIndexOf('.');
 
-  QString suffix = boardSettings->fileNameSuffix();
+  QString suffix = qs(boardSettings->fileNameSuffix());
   // if the suffix starts with "." or "_", then replace the sepchar
   if (!suffix.startsWith('.') && !suffix.startsWith('_'))
     suffix.prepend(rendPath.getSepChar());

@@ -68,7 +68,7 @@ void Iwa_TextFx::doCompute(TTile &tile, double frame,
   if (m_targetType->getValue() == INPUT_TEXT)
     text = QString::fromStdWString(m_text->getValue());
   else
-    text = m_noteLevelStr;
+    text = QString::fromStdWString(m_noteLevelStr);
   if (text.isEmpty()) return;
 
   QFont font;

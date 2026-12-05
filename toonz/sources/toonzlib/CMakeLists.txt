@@ -5,7 +5,7 @@
 # them; what they call (ToonzFolder, TCamera...) still needs Qt to link.
 # Not a *_NOQT_SOURCES list: the iPad build must not pick it up.
 if(NOT WITH_QT)
-    # What compiles without Qt so far (steps 15e, 16e, 17b): the sources
+    # What compiles without Qt so far (steps 15e, 16e, 17b, 18c): the sources
     # whose headers and bodies are off Qt; the rest of toonzlib joins step by
     # step (the models of step 17c on, the viewer's OpenGL with 17.1, the
     # writing of 18, the scripts of 19).
@@ -13,6 +13,7 @@ if(NOT WITH_QT)
         autoadjust.cpp
         autoclose.cpp
         autopos.cpp
+        boardsettings.cpp
         captureparameters.cpp
         childstack.cpp
         cleanupcolorstyles.cpp
@@ -44,6 +45,7 @@ if(NOT WITH_QT)
         levelset.cpp
         levelupdater.cpp
         logger.cpp
+        movierenderer.cpp
         multimediarenderer.cpp
         mypaintbrushstyle.cpp
         Naa2TlvConverter.cpp
@@ -52,12 +54,14 @@ if(NOT WITH_QT)
         observer.cpp
         onionskinmask.cpp
         orientationcore.cpp
+        outputproperties.cpp
         palettecmd.cpp
         palettecontrollercore.cpp
         plasticdeformerfx.cpp
         preferences.cpp
         rasterbrush.cpp
         rasterstrokegenerator.cpp
+        scenefx.cpp
         sceneresources.cpp
         skeleton.cpp
         skeletonlut.cpp
@@ -91,11 +95,13 @@ if(NOT WITH_QT)
         tonionskinmaskhandlecore.cpp
         toonzfolders.cpp
         toonzimageutils.cpp
+        toonzscene.cpp
         toutlinevectorizer.cpp
         tpalettehandlecore.cpp
         tpinnedrangeset.cpp
         tproject.cpp
         trastercentroid.cpp
+        trasterimageutils.cpp
         tscenehandlecore.cpp
         tstageobject.cpp
         tstageobjectcmd.cpp
@@ -127,6 +133,7 @@ if(NOT WITH_QT)
         vectorizerparameters.cpp
         vectorrasterizergl.cpp
         withoutopengl.cpp
+        withouttext.cpp
         xshhandlemanager.cpp
         sandor_fxs/blend.cpp
         sandor_fxs/BlurMatrix.cpp
@@ -247,6 +254,7 @@ set(HEADERS
     ../include/toonz/imagepainter.h
     ../include/toonz/imagechanges.h
     ../include/toonz/withoutopengl.h
+    ../include/toonz/withouttext.h
     ../include/toonz/vectorrasterizergl.h
     ../include/toonz/imagestyles.h
     ../include/toonz/levelproperties.h
@@ -352,6 +360,7 @@ set(SOURCES
     imagepaintersettings.cpp
     imagechanges.cpp
     withoutopengl.cpp
+    withouttext.cpp
     vectorrasterizergl.cpp
     imagestyles.cpp
     levelproperties.cpp

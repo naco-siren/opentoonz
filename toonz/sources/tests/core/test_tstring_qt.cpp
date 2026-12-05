@@ -200,6 +200,40 @@ TEST(TStringQtDifferential, ToStringOnRandomWideStrings) {
   EXPECT_EQ(check.failures, 0);
 }
 
+// toUtf16AsQString and fromUtf16AsQString (step 18c, toonzscene.cpp's level
+// names) against QString::fromStdWString's code units and
+// QString::toStdWString, on random wide strings and on random code units.
+TEST(TStringQtDifferential, Utf16AsQString) {
+  std::mt19937 rng(18122026);
+  std::uniform_int_distribution<int> length(0, 12), pick(0, 99);
+  std::uniform_int_distribution<uint32_t> bmp(0, 0xffff), any(0, 0x10ffff),
+      surrogate(0xd800, 0xdfff);
+  int failures = 0;
+  for (int n = 0; n < 100000 && failures < 10; ++n) {
+    std::wstring w;
+    std::u16string u;
+    int len = length(rng);
+    for (int i = 0; i < len; ++i) {
+      int p      = pick(rng);
+      uint32_t c = p < 30   ? 0x20 + p
+                   : p < 55 ? bmp(rng)
+                   : p < 85 ? any(rng)
+                   : p < 95 ? surrogate(rng)
+                            : 0xfeff;
+      w.push_back(wchar_t(c));
+      u.push_back(char16_t(bmp(rng) % 3 ? 0x41 + p : surrogate(rng)));
+    }
+    const QString q = QString::fromStdWString(w);
+    const std::u16string want(reinterpret_cast<const char16_t *>(q.utf16()),
+                              size_t(q.size()));
+    if (toUtf16AsQString(w) != want) ++failures;
+    const std::wstring back =
+        QString::fromUtf16(u.data(), int(u.size())).toStdWString();
+    if (fromUtf16AsQString(u) != back) ++failures;
+  }
+  EXPECT_EQ(failures, 0);
+}
+
 // equalsIgnoringCaseAsQString (step 6a, QFile::rename's case check) against
 // QString::compare(..., Qt::CaseInsensitive) for every code point paired with
 // its folding, lowercase and uppercase, and inside a longer name.

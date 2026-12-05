@@ -1082,9 +1082,8 @@ PlacedFx FxBuilder::makePF(TZeraryColumnFx *zcfx) {
       int noteColumnIndex = textFx->getNoteColumnIndex();
       bool getNeighbor =
           (textFx->getSourceType() == TextAwareBaseFx::NEARBY_COLUMN);
-      // (stdfx's text fx keeps the text in a QString: step 18)
-      textFx->setNoteLevelStr(QString::fromStdWString(getNoteText(
-          m_xsh, m_frame, pf.m_columnIndex, noteColumnIndex, getNeighbor)));
+      textFx->setNoteLevelStr(getNoteText(m_xsh, m_frame, pf.m_columnIndex,
+                                          noteColumnIndex, getNeighbor));
     }
   }
   if (pf.m_fx->getAttributes()->isSpeedAware()) {

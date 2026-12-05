@@ -144,6 +144,11 @@ DVAPI Service *service();
 //! with Qt (QtGui, a QGuiApplication made before it draws), none without.
 DVAPI Service *setService(Service *service);
 
+//! A marker, not a service: after setService(none()) there is no service
+//! (service() is nullptr), as in the build without Qt; for the tests of
+//! what goes without one, there and in the build with Qt.
+DVAPI Service *none();
+
 }  // namespace TTextService
 
 #endif

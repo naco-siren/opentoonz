@@ -25,6 +25,9 @@
 #include "tthread.h"
 #include "tthreadmessage.h"
 
+#include "tmessage.h"
+#include "ttextservice.h"
+#include "toonz/boardsettings.h"
 #include "toonz/movierenderer.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/tcamera.h"
@@ -37,6 +40,7 @@
 #include <filesystem>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -110,7 +114,7 @@ void processEventsUntil(const std::function<bool()> &done,
 
 struct Outcome {
   int completed, failed, sequenceCompleted, sequenceFailed, rendererFinished,
-      files;
+      files, filesInFolder;
 };
 
 // MovieRenderer reads the Preferences, which need a stuff directory (its
@@ -150,7 +154,10 @@ void setUpStuffOnce() {
   (void)done;
 }
 
-Outcome renderThreeFrames(const std::string &name, int failFrame) {
+// withBoard: a clapperboard of two frames (a file of its own for an image
+// sequence)
+Outcome renderThreeFrames(const std::string &name, int failFrame,
+                          bool withBoard = false) {
   setUpStuffOnce();
   TThread::Executor::init();
 
@@ -163,6 +170,12 @@ Outcome renderThreeFrames(const std::string &name, int failFrame) {
 
   ToonzScene scene;
   scene.getCurrentCamera()->setRes(TDimension(16, 16));
+  if (withBoard) {
+    BoardSettings *board =
+        scene.getProperties()->getOutputProperties()->getBoardSettings();
+    board->setActive(true);
+    board->setDuration(2);
+  }
 
   MovieFrameFx::s_failFrame = failFrame;
   TRasterFxP fx             = new MovieFrameFx;
@@ -193,10 +206,16 @@ Outcome renderThreeFrames(const std::string &name, int failFrame) {
   int files = 0;
   for (int f = 1; f <= 3; ++f)
     if (TFileStatus(out.withFrame(f)).doesExist()) ++files;
+  int filesInFolder = 0;
+  for (const auto &entry : std::filesystem::directory_iterator(dir)) {
+    (void)entry;
+    ++filesInFolder;
+  }
   std::filesystem::remove_all(dir);
   return {listener.m_completed,         listener.m_failed,
           listener.m_sequenceCompleted, listener.m_sequenceFailed,
-          endPort.m_finished,           files};
+          endPort.m_finished,           files,
+          filesInFolder};
 }
 
 }  // namespace
@@ -223,4 +242,31 @@ TEST(MovieRendererEnd, AFailedFrameEndsTheSequenceAsFailed) {
   EXPECT_EQ(o.completed + o.failed, 3);
   EXPECT_EQ(o.sequenceCompleted, 0);
   EXPECT_EQ(o.sequenceFailed, 1);
+}
+
+// Step 18c, decision Q18-A: without a text service the clapperboard is left
+// out of the render (no file of its own beside the image sequence), and
+// said so once.
+namespace {
+std::vector<std::string> g_warnings;
+void keepWarning(const TMessage &m) {
+  if (m.level == TMessage::Warning) g_warnings.push_back(messagePlainText(m));
+}
+}  // namespace
+
+TEST(MovieRendererText, WithoutATextServiceTheBoardIsLeftOutOnce) {
+  g_warnings.clear();
+  TMessageSink previousSink = setMessageSink(&keepWarning);
+  TTextService::Service *previous =
+      TTextService::setService(TTextService::none());
+  Outcome o = renderThreeFrames("movierenderer_noboard", -1, true);
+  TTextService::setService(previous);
+  setMessageSink(previousSink);
+  EXPECT_EQ(o.completed, 3);
+  EXPECT_EQ(o.sequenceCompleted, 1);
+  EXPECT_EQ(o.files, 3);
+  EXPECT_EQ(o.filesInFolder, 3);
+  ASSERT_EQ(g_warnings.size(), 1u);
+  EXPECT_NE(g_warnings[0].find("clapperboard"), std::string::npos)
+      << g_warnings[0];
 }

@@ -48,7 +48,6 @@
 
 #include "tmessage.h"
 #include "toonz/withoutopengl.h"
-#include <QString>  // came through <QImage> until step 17.1d
 #include <cstring>
 //=============================================================================
 // Utility functions
@@ -499,7 +498,8 @@ void ToonzScene::loadTnzFile(const TFilePath &fp) {
             historyData += s;
           }
           TContentHistory *history = getContentHistory(true);
-          history->deserialize(QString::fromStdString(historyData));
+          // QString::fromStdString(): UTF-8, as ::to_wstring reads it
+          history->deserializeW(::to_wstring(historyData));
         } else
           throw TException(tagName + " : unexpected tag");
 
@@ -606,8 +606,7 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
                            "scene.\n All resources have been saved.");
 
   TFilePath scenePath = decodeFilePath(fp);
-  TFilePath scenePathTemp(scenePath.getWideString() +
-                          QString(".tmp").toStdWString());
+  TFilePath scenePathTemp(scenePath.getWideString() + L".tmp");
 
   if (Preferences::instance()->isBackupEnabled() &&
       oldScenePath == newScenePath && TFileStatus(scenePath).doesExist())
@@ -632,17 +631,15 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
 
     std::map<std::string, std::string> attr;
     attr["version"] =
-        (QString::number(l_currentVersion.first) +
+        (std::to_string(l_currentVersion.first) +
          "."  // From now on, version numbers in saved files will have
-         + QString::number(
-               l_currentVersion.second))  // the signature "MAJOR.MINOR", where:
-            .toStdString();               //
+         + std::to_string(
+               l_currentVersion.second));  // the signature "MAJOR.MINOR", where:
     attr["framecount"] =
-        QString::number(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
-            xsh->getFrameCount())
-            .toStdString();  //    MINOR = Reset to 0 after each major
-                             //    increment,
-                             //    and
+        std::to_string(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
+            xsh->getFrameCount());  //    MINOR = Reset to 0 after each major
+                                    //    increment,
+                                    //    and
     //            advancing on its own when fixing bugs.
     os.openChild("tnz", attr);
 
@@ -668,18 +665,21 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
 
     if (getContentHistory()) {
       os.openChild("history");
-      QString data = getContentHistory()->serialize();
-      int i        = 0, j;
+      // what went through a QString (serialize()): the cuts are at ASCII
+      // characters, so the pieces are the same as the QString's were
+      const std::wstring data =
+          roundTripAsQString(getContentHistory()->serializeW());
+      std::wstring::size_type i = 0, j;
       // non scrivo tutta la std::string di seguito per evitare problemi se
       // diventa
       // troppo lunga. Cerco di spezzarla in modo che sia "bella da leggere" nel
       // tnz
-      while ((j = data.indexOf("||", i)) >= i) {
-        os << data.mid(i, j - i + 1).toStdWString();
+      while ((j = data.find(L"||", i)) != std::wstring::npos) {
+        os << data.substr(i, j - i + 1);
         os.cr();
         i = j + 1;
       }
-      os << data.mid(i).toStdWString();
+      os << data.substr(i);
       os.closeChild();
     }
 
@@ -1042,8 +1042,7 @@ bool ToonzScene::convertLevelIfNeeded(TFilePath &levelPath) {
       }
     } catch (TException &e) {
       // devo buttare il tlv che stavo salvando!
-      QString msg = QString::fromStdWString(e.getMessage());
-      if (msg == QString("Old 4.1 Palette")) {
+      if (roundTripAsQString(e.getMessage()) == L"Old 4.1 Palette") {
         lw = TLevelWriterP();
         if (TSystem::doesExistFileOrLevel(levelPath))
           TSystem::removeFileOrLevel(levelPath);
@@ -1070,7 +1069,7 @@ TXshLevel *ToonzScene::loadLevel(const TFilePath &actualPath,
 
   // Ensure the level name is unique
 
-  if (QString::fromStdWString(levelName).isEmpty()) {
+  if (roundTripAsQString(levelName).empty()) {
     // if the option is set in the preferences,
     // remove the scene numbers("c####_") from the file name
     levelName = getLevelNameWithoutSceneNumber(levelPath.getWideName());
@@ -1544,21 +1543,23 @@ std::wstring ToonzScene::getLevelNameWithoutSceneNumber(std::wstring orgName) {
   if (!Preferences::instance()->isRemoveSceneNumberFromLoadedLevelNameEnabled())
     return orgName;
 
-  QString orgNameQstr = QString::fromStdWString(orgName);
+  // counted in UTF-16 code units, as the QString it was
+  const std::u16string orgNameQstr = toUtf16AsQString(orgName);
 
   // do nothing if the file name has less than 7 letters
   if (orgNameQstr.size() <= 6) return orgName;
 
-  QString sceneName = QString::fromStdWString(getSceneName()).left(5);
+  const std::u16string sceneName =
+      toUtf16AsQString(getSceneName()).substr(0, 5);
 
   // check if the first 5 letters of the level name is the same as the scene
   // name.
   // note that we must consider following both cases; "c0001_hogehoge.tif" and
   // "c0001A_####.tif"
-  if (!orgNameQstr.startsWith(sceneName)) return orgName;
+  if (orgNameQstr.compare(0, sceneName.size(), sceneName) != 0) return orgName;
 
-  if (!orgNameQstr.contains("_")) return orgName;
+  const std::u16string::size_type underscore = orgNameQstr.find(u'_');
+  if (underscore == std::u16string::npos) return orgName;
 
-  return orgNameQstr.right(orgNameQstr.size() - orgNameQstr.indexOf("_") - 1)
-      .toStdWString();
+  return fromUtf16AsQString(orgNameQstr.substr(underscore + 1));
 }

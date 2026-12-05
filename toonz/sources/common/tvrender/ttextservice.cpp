@@ -25,14 +25,42 @@ TTextService::Service *builtIn() {
 // nullptr: the built-in one
 std::atomic<TTextService::Service *> current{nullptr};
 
+// what none() points to; never called
+class NoService final : public TTextService::Service {
+public:
+  std::wstring defaultFontFamily() const override { return std::wstring(); }
+  TTextService::Rect boundingRect(const TTextService::Font &,
+                                  const TTextService::Rect &, int,
+                                  const std::wstring &) const override {
+    return {};
+  }
+  std::unique_ptr<TTextService::Image> readImage(
+      const TFilePath &) const override {
+    return nullptr;
+  }
+  std::unique_ptr<TTextService::Painter> paintOn(const TRaster32P &,
+                                                 bool) const override {
+    return nullptr;
+  }
+  std::wstring formatDate(long long, bool, const std::string &) const override {
+    return std::wstring();
+  }
+};
+
 }  // namespace
 
 TTextService::Image::~Image() {}
 TTextService::Painter::~Painter() {}
 TTextService::Service::~Service() {}
 
+TTextService::Service *TTextService::none() {
+  static NoService marker;
+  return &marker;
+}
+
 TTextService::Service *TTextService::service() {
   Service *s = current.load();
+  if (s == none()) return nullptr;
   return s ? s : builtIn();
 }
 

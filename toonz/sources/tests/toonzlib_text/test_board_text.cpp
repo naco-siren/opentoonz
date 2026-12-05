@@ -19,7 +19,8 @@
 // compared are then the second or later.
 //
 // The date items (CurrentDate, CurrentDateTime) read the clock and the
-// system's locale: left out here; 18c injects both and tests them.
+// system's locale: since step 18c through the text service, which the date
+// test replaces with one of a fixed locale and time (decision Q18-D).
 
 #include "toonzlib_test_env.h"
 
@@ -46,6 +47,7 @@
 #include <QString>
 
 #include <cstdio>
+#include <QDateTime>
 #include <memory>
 #include <string>
 #include <vector>
@@ -70,19 +72,32 @@ struct RefItem {
 };
 
 // BoardItem's data, as the reference reads it (the one place that changes
-// when BoardItem's types do)
+// when BoardItem's types do): since step 18c in standard types, made back
+// into the Qt ones BoardItem held (a QFont() given the family when one was
+// set, and its boldness and slant, as loading and the popup did)
 RefItem toRef(BoardItem &item) {
   RefItem r;
-  r.type            = item.getType();
-  r.rect            = item.getRatioRect();
+  r.type = item.getType();
+  const TTextService::Rect rect = item.getRatioRect();
+  r.rect            = QRectF(rect.x, rect.y, rect.width, rect.height);
   r.maximumFontSize = item.getMaximumFontSize();
-  r.color           = item.getColor();
-  r.font            = item.font();
-  r.text            = item.getFreeText();
-  r.imgPath         = item.getImgPath();
-  r.imgARMode       = item.getImgARMode();
+  const TPixel32 c  = item.getColor();
+  r.color           = QColor(c.r, c.g, c.b, c.m);
+  if (item.font().hasFamily)
+    r.font.setFamily(QString::fromStdWString(item.font().family));
+  r.font.setBold(item.font().bold);
+  r.font.setItalic(item.font().italic);
+  r.text      = QString::fromStdWString(item.getFreeText());
+  r.imgPath   = item.getImgPath();
+  r.imgARMode = (Qt::AspectRatioMode)item.getImgARMode();
   return r;
 }
+
+// The dates' locale and time, which the Qt code took from the system and
+// the clock (QLocale::system(), QDate::currentDate()): fixed by the date
+// test (decision Q18-D)
+QLocale g_refLocale = QLocale::c();
+QDateTime g_refNow;
 
 QString refContentText(const RefItem &it, ToonzScene *scene) {
   auto getDuration = [&]() {
@@ -124,6 +139,10 @@ QString refContentText(const RefItem &it, ToonzScene *scene) {
            QString::number(ss).rightJustified(2, '0') + ":" +
            QString::number(ff).rightJustified(2, '0');
   }
+  case BoardItem::CurrentDate:
+    return g_refLocale.toString(g_refNow.date());
+  case BoardItem::CurrentDateTime:
+    return g_refLocale.toString(g_refNow);
   case BoardItem::UserName:
     return QString::fromStdWString(TSystem::getUserNameW());
   case BoardItem::ScenePath_Aliased:
@@ -385,20 +404,20 @@ void fillBoard(BoardSettings &board) {
     BoardItem &it = board.getItem(i);
     it.setType(types[i]);
     const double x = (i % 4) * 0.25, y = (i / 4) * 0.25;
-    it.setRatioRect(QRectF(x + 0.01, y + 0.01, 0.23, 0.2 + 0.01 * (i % 3)));
-    it.setColor(QColor(20 * i, 255 - 15 * i, 100, 255 - 5 * i));
+    it.setRatioRect({x + 0.01, y + 0.01, 0.23, 0.2 + 0.01 * (i % 3)});
+    it.setColor(TPixel32(20 * i, 255 - 15 * i, 100, 255 - 5 * i));
     it.setMaximumFontSize(i % 2 ? 300 : 24);
     // a family named, so that the saved bytes are the same everywhere (the
     // default is the platform's); drawn with whatever the machine has
-    it.font().setFamily("Helvetica");
-    it.font().setBold(i % 3 == 1);
-    it.font().setItalic(i % 3 == 2);
+    it.setFontFamily(L"Helvetica");
+    it.setFontBold(i % 3 == 1);
+    it.setFontItalic(i % 3 == 2);
     if (types[i] == BoardItem::FreeText)
-      it.setFreeText(QString::fromStdWString(
-          L"Lorem ipsum\ndolor sit amet, été 日本"));
+      it.setFreeText(L"Lorem ipsum\ndolor sit amet, été 日本");
     if (types[i] == BoardItem::Image) {
       it.setImgPath(fixturePath("drawings/bg_gradient.0001.png"));
-      it.setImgARMode(i == n - 1 ? Qt::IgnoreAspectRatio : Qt::KeepAspectRatio);
+      it.setImgARMode(i == n - 1 ? BoardItem::IgnoreAspectRatio
+                                 : BoardItem::KeepAspectRatio);
     }
   }
 }
@@ -434,12 +453,12 @@ TEST(BoardText, WithoutTextIsPinned) {
   board.addNewItem(1);
   BoardItem &a = board.getItem(0);
   a.setType(BoardItem::Image);
-  a.setRatioRect(QRectF(0.25, 0.25, 0.5, 0.5));
+  a.setRatioRect({0.25, 0.25, 0.5, 0.5});
   a.setImgPath(fixturePath("drawings/bg_gradient.0001.png"));
-  a.setImgARMode(Qt::IgnoreAspectRatio);
+  a.setImgARMode(BoardItem::IgnoreAspectRatio);
   BoardItem &b = board.getItem(1);
   b.setType(BoardItem::FreeText);
-  b.setFreeText(QString());
+  b.setFreeText(std::wstring());
   std::string s;
   for (TDimension dim : {TDimension(320, 180), TDimension(640, 360)}) {
     TRaster32P ras = board.getBoardRaster(dim, 1, scene.get());
@@ -492,9 +511,9 @@ TEST(BoardText, SavedBytes) {
   fillBoard(board);
   board.setActive(true);
   board.setDuration(12);
-  board.setFileNameSuffix(QString::fromStdWString(L"board_é"));
-  board.getItem(0).setName(QString::fromStdWString(L"näme"));
-  board.getItem(1).font().setFamily(QString::fromStdWString(L"Fönt"));
+  board.setFileNameSuffix(L"board_é");
+  board.getItem(0).setName(L"näme");
+  board.getItem(1).setFontFamily(L"Fönt");
   const TFilePath dir = nexttoonz_test::makeScratchDir("board_saved");
   {
     TOStream os(dir + "a.xml");
@@ -536,4 +555,130 @@ TEST(BoardText, SavedBytes) {
   for (size_t p; (p = b.find(fixture)) != std::string::npos;)
     b.replace(p, fixture.size(), "<fixture>");
   expectPinnedText("board", "savedagain", b);
+}
+
+// Decision Q18-D: the dates come from the text service, asked for the
+// system's locale (an empty name) and the time now; a service that answers
+// with a fixed locale and time makes the board what the Qt code drew with
+// them.
+namespace {
+
+class FixedDates final : public TTextService::Service {
+public:
+  TTextService::Service *m_qt;
+  long long m_at;
+  std::vector<std::pair<long long, bool>> m_asked;
+  std::vector<std::string> m_locales;
+
+  FixedDates(TTextService::Service *qt, long long at) : m_qt(qt), m_at(at) {}
+  std::wstring defaultFontFamily() const override {
+    return m_qt->defaultFontFamily();
+  }
+  TTextService::Rect boundingRect(const TTextService::Font &font,
+                                  const TTextService::Rect &rect, int align,
+                                  const std::wstring &text) const override {
+    return m_qt->boundingRect(font, rect, align, text);
+  }
+  std::unique_ptr<TTextService::Image> readImage(
+      const TFilePath &path) const override {
+    return m_qt->readImage(path);
+  }
+  std::unique_ptr<TTextService::Painter> paintOn(
+      const TRaster32P &raster, bool premultiplied) const override {
+    return m_qt->paintOn(raster, premultiplied);
+  }
+  std::wstring formatDate(long long msecs, bool withTime,
+                          const std::string &locale) const override {
+    auto self = const_cast<FixedDates *>(this);
+    self->m_asked.push_back({msecs, withTime});
+    self->m_locales.push_back(locale);
+    return m_qt->formatDate(m_at, withTime, "de_DE");
+  }
+};
+
+}  // namespace
+
+TEST(BoardText, DatesComeFromTheService) {
+  std::unique_ptr<ToonzScene> scene = loadScene("vector_basic");
+  BoardSettings board;
+  board.addNewItem(1);
+  board.getItem(0).setType(BoardItem::CurrentDate);
+  board.getItem(0).setRatioRect({0.05, 0.05, 0.9, 0.4});
+  board.getItem(0).setFontFamily(L"Helvetica");
+  board.getItem(1).setType(BoardItem::CurrentDateTime);
+  board.getItem(1).setRatioRect({0.05, 0.55, 0.9, 0.4});
+  board.getItem(1).setFontFamily(L"Helvetica");
+
+  const long long at =
+      QDateTime(QDate(2026, 12, 4), QTime(12, 0), Qt::UTC).toMSecsSinceEpoch();
+  FixedDates fixed(TTextService::service(), at);
+  TTextService::Service *previous = TTextService::setService(&fixed);
+  const long long before          = QDateTime::currentMSecsSinceEpoch();
+  TDimension dim(640, 360);
+  refBoardRaster(board, dim, 1, scene.get());  // the glyph cache
+  TRaster32P ras = board.getBoardRaster(dim, 1, scene.get());
+  const long long after = QDateTime::currentMSecsSinceEpoch();
+  TTextService::setService(previous);
+
+  // asked once each, in drawing order (the last item first), for now, in
+  // the system's locale
+  ASSERT_EQ(2u, fixed.m_asked.size());
+  EXPECT_TRUE(fixed.m_asked[0].second);
+  EXPECT_FALSE(fixed.m_asked[1].second);
+  for (const auto &a : fixed.m_asked) {
+    EXPECT_GE(a.first, before);
+    EXPECT_LE(a.first, after);
+  }
+  for (const std::string &l : fixed.m_locales) EXPECT_EQ("", l);
+
+  g_refLocale = QLocale("de_DE");
+  g_refNow    = QDateTime::fromMSecsSinceEpoch(at);
+  TRaster32P ref = refBoardRaster(board, dim, 1, scene.get());
+  g_refLocale    = QLocale::c();
+  std::string where;
+  EXPECT_TRUE(samePixels(ras, ref, where)) << where;
+}
+
+// Decision Q18-A: without a text service (the build without Qt, until a
+// program sets one) there is no board and no frame numbers; the pixels are
+// left as they were, the callers say so (MovieRenderer, once per render:
+// tests/thread). A font with no family saves an empty one.
+TEST(BoardText, WithoutAServiceNothingIsDrawn) {
+  std::unique_ptr<ToonzScene> scene = loadScene("vector_basic");
+  BoardSettings board;
+  fillBoard(board);
+  board.addNewItem(0);  // the default item: no family
+  TTextService::Service *previous =
+      TTextService::setService(TTextService::none());
+  TDimension dim(320, 180);
+  EXPECT_FALSE(board.getBoardRaster(dim, 1, scene.get()));
+
+  TRaster32P base(320, 180);
+  base->fill(TPixel32(10, 20, 30, 255));
+  TRaster32P got = base->clone();
+  EXPECT_FALSE(TRasterImageUtils::addSceneNumbering(TRasterImageP(got), 1,
+                                                    L"scene", 1));
+  EXPECT_FALSE(
+      TRasterImageUtils::addGlobalNumbering(TRasterImageP(got), L"scene", 1));
+  EXPECT_EQ(0, changedPixels(got, base));
+
+  const TFilePath dir = nexttoonz_test::makeScratchDir("board_noservice");
+  {
+    TOStream os(dir + "a.xml");
+    os.openChild("clapperboardSettings");
+    board.saveData(os);
+    os.closeChild();
+  }
+  TTextService::setService(previous);
+  BoardSettings loaded;
+  {
+    TIStream is(dir + "a.xml");
+    std::string tag;
+    ASSERT_TRUE(is.matchTag(tag));
+    loaded.loadData(is);
+    is.closeChild();
+  }
+  EXPECT_TRUE(loaded.getItem(0).font().hasFamily);
+  EXPECT_EQ(L"", loaded.getItem(0).font().family);
+  EXPECT_EQ(L"Helvetica", loaded.getItem(1).font().family);
 }

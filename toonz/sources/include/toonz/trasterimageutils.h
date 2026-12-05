@@ -38,9 +38,11 @@ DVAPI TRasterImageP vectorToFullColorImage(
 DVAPI TRect eraseRect(const TRasterImageP &ri, const TRectD &area);
 DVAPI std::vector<TRect> paste(const TRasterImageP &ti,
                                const TTileSetFullColor *tileSet);
-DVAPI void addSceneNumbering(const TRasterImageP &ri, int globalIndex,
+// The frame numbers drawn on a 32-bit raster through the text service
+// (ttextservice.h, step 18c); false, nothing drawn, without a service.
+DVAPI bool addSceneNumbering(const TRasterImageP &ri, int globalIndex,
                              const std::wstring &sceneName, int sceneIndex);
-DVAPI void addGlobalNumbering(const TRasterImageP &ri,
+DVAPI bool addGlobalNumbering(const TRasterImageP &ri,
                               const std::wstring &sceneName, int globalIndex);
 }  // namespace
 

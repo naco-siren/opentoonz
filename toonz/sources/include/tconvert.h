@@ -64,6 +64,15 @@ DVAPI bool equalsIgnoringCaseAsQString(const std::wstring &a,
 //                            (Qt took any Unicode decimal digit) (step 17e)
 DVAPI std::wstring argAsQString(const std::wstring &s, const std::wstring &a);
 
+//   toUtf16AsQString(s)      the UTF-16 code units of
+//                            QString::fromStdWString(s), for code that
+//                            counted and cut them (size(), left(), indexOf())
+//   fromUtf16AsQString(u)    QString(u).toStdWString(): on Linux and macOS a
+//                            surrogate that is not half of a pair becomes
+//                            U+FFFD (step 18c)
+DVAPI std::u16string toUtf16AsQString(const std::wstring &s);
+DVAPI std::wstring fromUtf16AsQString(const std::u16string &units);
+
 //   fromShiftJisAsQString(b)  QTextCodec::codecForName("SJIS")->toUnicode(b)
 //                            (Qt 5.15): JIS X 0208 through CP932 (iconv; on
 //                            Windows the system's), not CP932's NEC and IBM
