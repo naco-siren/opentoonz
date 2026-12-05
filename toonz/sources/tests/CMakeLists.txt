@@ -241,6 +241,11 @@ if(WITH_SKIA)
 endif()
 
 option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they need an OpenGL context)" OFF)
+if(WITH_QT)
+    # the text toonzlib writes into rendered pictures (step 18a)
+    add_subdirectory(toonzlib_text)
+endif()
+
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)
     # what toonzlib draws with OpenGL (step 17.1a)

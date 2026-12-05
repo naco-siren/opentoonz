@@ -1,0 +1,271 @@
+<clapperboardSettings>
+  <active>
+    1 
+  </active>
+  <duration>
+    12 
+  </duration>
+  <fileNameSuffix>
+    "board_é"
+  </fileNameSuffix>
+  <boardItems>
+    <item>
+      <type>
+        FreeText 
+      </type>
+      <name>
+        "näme"
+      </name>
+      <rect>
+        0.01 0.01 0.23 0.2 
+      </rect>
+      <text>
+        "Lorem ipsum
+dolor sit amet, été 日本"
+      </text>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        0 255 100 255 
+      </color>
+      <font>
+        Helvetica 0 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        ProjectName 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.26 0.01 0.23 0.21 
+      </rect>
+      <maximumFontSize>
+        300 
+      </maximumFontSize>
+      <color>
+        20 240 100 250 
+      </color>
+      <font>
+        "Fönt"1 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        SceneName 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.51 0.01 0.23 0.22 
+      </rect>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        40 225 100 245 
+      </color>
+      <font>
+        Helvetica 0 1 
+      </font>
+      </item>
+    <item>
+      <type>
+        Duration_Frame 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.76 0.01 0.23 0.2 
+      </rect>
+      <maximumFontSize>
+        300 
+      </maximumFontSize>
+      <color>
+        60 210 100 240 
+      </color>
+      <font>
+        Helvetica 0 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        Duration_SecFrame 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.01 0.26 0.23 0.21 
+      </rect>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        80 195 100 235 
+      </color>
+      <font>
+        Helvetica 1 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        Duration_HHMMSSFF 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.26 0.26 0.23 0.22 
+      </rect>
+      <maximumFontSize>
+        300 
+      </maximumFontSize>
+      <color>
+        100 180 100 230 
+      </color>
+      <font>
+        Helvetica 0 1 
+      </font>
+      </item>
+    <item>
+      <type>
+        UserName 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.51 0.26 0.23 0.2 
+      </rect>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        120 165 100 225 
+      </color>
+      <font>
+        Helvetica 0 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        ScenePath_Aliased 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.76 0.26 0.23 0.21 
+      </rect>
+      <maximumFontSize>
+        300 
+      </maximumFontSize>
+      <color>
+        140 150 100 220 
+      </color>
+      <font>
+        Helvetica 1 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        ScenePath_Full 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.01 0.51 0.23 0.22 
+      </rect>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        160 135 100 215 
+      </color>
+      <font>
+        Helvetica 0 1 
+      </font>
+      </item>
+    <item>
+      <type>
+        MoviePath_Aliased 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.26 0.51 0.23 0.2 
+      </rect>
+      <maximumFontSize>
+        300 
+      </maximumFontSize>
+      <color>
+        180 120 100 210 
+      </color>
+      <font>
+        Helvetica 0 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        MoviePath_Full 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.51 0.51 0.23 0.21 
+      </rect>
+      <maximumFontSize>
+        24 
+      </maximumFontSize>
+      <color>
+        200 105 100 205 
+      </color>
+      <font>
+        Helvetica 1 0 
+      </font>
+      </item>
+    <item>
+      <type>
+        Image 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.76 0.51 0.23 0.22 
+      </rect>
+      <imgPath>
+        0 "<fixture>/bg_gradient.0001.png"
+      </imgPath>
+      <imgARMode>
+        1 
+      </imgARMode>
+      </item>
+    <item>
+      <type>
+        Image 
+      </type>
+      <name>
+        Item 
+      </name>
+      <rect>
+        0.01 0.76 0.23 0.2 
+      </rect>
+      <imgPath>
+        0 "<fixture>/bg_gradient.0001.png"
+      </imgPath>
+      <imgARMode>
+        0 
+      </imgARMode>
+      </item>
+    </boardItems>
+  </clapperboardSettings>
