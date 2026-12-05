@@ -56,6 +56,22 @@ int nt_demo_level_render(NtDemoLevel *level, int index, double scale,
                          NtDemoImage *image);
 void nt_demo_image_free(NtDemoImage *image);
 
+/* A scene (.tnz, UTF-8 path), with the project it is in (`project`, the
+ * folder of its *_otprj.xml), loaded by toonzlib (step 18f); NULL if it
+ * cannot be. Call after nt_demo_set_places. */
+typedef struct NtDemoScene NtDemoScene;
+NtDemoScene *nt_demo_scene_open(const char *path, const char *project);
+void nt_demo_scene_close(NtDemoScene *scene);
+int nt_demo_scene_frame_count(const NtDemoScene *scene);
+/* The camera's resolution, in pixels. */
+void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
+                               int *height);
+/* Frame `index` (0 to count - 1) on the camera stand, as the desktop draws
+ * scene icons and printed frames (ToonzScene::renderFrame): the camera's
+ * view fitted in width x height, over white. 0 on failure. */
+int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
+                         NtDemoImage *image);
+
 #ifdef __cplusplus
 }
 #endif

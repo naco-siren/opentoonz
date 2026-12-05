@@ -1,13 +1,19 @@
 // The iPad demo shell (step 14.1 of doc/nexttoonz_core_noqt.md): three
-// levels of the reference project, read and drawn by the core without Qt.
-// Nothing more: no editing, no scenes. Made to be thrown away; the core is
-// reached only through demo_core.h.
+// levels of the reference project, read and drawn by the core without Qt,
+// and since step 18f three of its scenes, loaded by toonzlib and drawn on
+// the camera stand. Nothing more: no editing. Made to be thrown away; the
+// core is reached only through demo_core.h.
 //
 // A tap on the segments switches the level, the slider picks the frame, the
 // button plays the level. A vector level zooms with two fingers and is drawn
 // again at the new size when the fingers lift (the core's canvas IR and
 // Skia); a raster level is enlarged as a picture. The corner shows the
-// level, its format, the frame and how long reading and drawing it took.
+// level, its format, the frame and how long reading and drawing it took;
+// for a scene, its name, the frame, the size and how long drawing it took.
+//
+// Started with --dump-camstand <folder> it draws frames of the scenes into
+// that folder (raw B G R A, the top row first) and quits: the comparison
+// with the desktop's camera stand (step 18f).
 
 #import <UIKit/UIKit.h>
 
@@ -28,6 +34,10 @@ const DemoLevelInfo kLevels[] = {
     {@"Full colour", @"bg_gradient..png", @"png"},
 };
 const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
+// the scenes, in the bundle's project/reference_project/scenes
+NSString *const kScenes[] = {@"vector_basic", @"raster_png_basic",
+                             @"toonz_raster_basic"};
+const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
 }  // namespace
 
 @interface DemoViewController : UIViewController <UIScrollViewDelegate>
@@ -35,7 +45,10 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 
 @implementation DemoViewController {
   NtDemoLevel *_levels[kLevelCount];
-  int _current;
+  NtDemoScene *_scenes[kSceneCount];
+  int _current;  // a level, or kLevelCount: the scenes
+  int _scene;
+  UISegmentedControl *_scenePicker;
   int _frame;
   UISegmentedControl *_picker;
   UIScrollView *_scroll;
@@ -60,6 +73,23 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
     _levels[i] = nt_demo_level_open(path.fileSystemRepresentation);
     [titles addObject:kLevels[i].title];
   }
+  [titles addObject:@"Scene"];
+  NSString *project = [NSBundle.mainBundle.resourcePath
+      stringByAppendingPathComponent:@"project/reference_project"];
+  NSMutableArray *sceneTitles = [NSMutableArray array];
+  for (int i = 0; i < kSceneCount; ++i) {
+    NSString *path = [[project stringByAppendingPathComponent:@"scenes"]
+        stringByAppendingPathComponent:[kScenes[i]
+                                           stringByAppendingString:@".tnz"]];
+    _scenes[i] = nt_demo_scene_open(path.fileSystemRepresentation,
+                                    project.fileSystemRepresentation);
+    [sceneTitles addObject:kScenes[i]];
+  }
+  _scenePicker = [[UISegmentedControl alloc] initWithItems:sceneTitles];
+  _scenePicker.selectedSegmentIndex = 0;
+  _scenePicker.hidden = YES;
+  [_scenePicker addTarget:self action:@selector(pickScene)
+         forControlEvents:UIControlEventValueChanged];
 
   _picker = [[UISegmentedControl alloc] initWithItems:titles];
   _picker.selectedSegmentIndex = 0;
@@ -87,7 +117,7 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   _info.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
   _info.textColor = UIColor.secondaryLabelColor;
 
-  for (UIView *v in @[ _picker, _scroll, _slider, _play, _info ]) {
+  for (UIView *v in @[ _picker, _scenePicker, _scroll, _slider, _play, _info ]) {
     v.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:v];
   }
@@ -95,7 +125,9 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   [NSLayoutConstraint activateConstraints:@[
     [_picker.topAnchor constraintEqualToAnchor:g.topAnchor constant:12],
     [_picker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
-    [_scroll.topAnchor constraintEqualToAnchor:_picker.bottomAnchor constant:12],
+    [_scenePicker.topAnchor constraintEqualToAnchor:_picker.bottomAnchor constant:8],
+    [_scenePicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_scroll.topAnchor constraintEqualToAnchor:_scenePicker.bottomAnchor constant:12],
     [_scroll.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:12],
     [_scroll.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-12],
     [_scroll.bottomAnchor constraintEqualToAnchor:_slider.topAnchor constant:-12],
@@ -146,10 +178,25 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   }
 }
 
+- (BOOL)sceneMode {
+  return _current == kLevelCount;
+}
+
+- (int)frameCount {
+  return [self sceneMode] ? nt_demo_scene_frame_count(_scenes[_scene])
+                          : nt_demo_level_frame_count(_levels[_current]);
+}
+
+- (void)pickScene {
+  _scene = (int)_scenePicker.selectedSegmentIndex;
+  [self pickLevel];
+}
+
 - (void)pickLevel {
   _current = (int)_picker.selectedSegmentIndex;
+  _scenePicker.hidden = ![self sceneMode];
   _frame = 0;
-  int count = nt_demo_level_frame_count(_levels[_current]);
+  int count = [self frameCount];
   _slider.minimumValue = 0;
   _slider.maximumValue = std::max(0, count - 1);
   _slider.value = 0;
@@ -175,7 +222,7 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   _timer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 12
                                            repeats:YES
                                              block:^(NSTimer *t) {
-    int count = nt_demo_level_frame_count(self->_levels[self->_current]);
+    int count = [self frameCount];
     if (count == 0) return;
     self->_frame = (self->_frame + 1) % count;
     self->_slider.value = self->_frame;
@@ -186,6 +233,10 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 // The frame, drawn by the core: a vector level at the size the picture has
 // on the screen now (zoom included), a raster level at its own.
 - (void)drawFrame {
+  if ([self sceneMode]) {
+    [self drawSceneFrame];
+    return;
+  }
   NtDemoLevel *level = _levels[_current];
   if (!level) {
     _imageView.image = nil;
@@ -212,6 +263,16 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
                                             kLevels[_current].file, _frame + 1];
     return;
   }
+  [self show:image];
+  _info.text = [NSString
+      stringWithFormat:@"%@  ·  %@  ·  frame %d/%d  ·  %dx%d px  ·  %.1f ms",
+                       kLevels[_current].file, kLevels[_current].format,
+                       _frame + 1, nt_demo_level_frame_count(level), image.width,
+                       image.height, image.milliseconds];
+  nt_demo_image_free(&image);
+}
+
+- (void)show:(const NtDemoImage &)image {
   CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
   CGContextRef bitmap = CGBitmapContextCreate(
       image.pixels, image.width, image.height, 8, image.bytes_per_row, rgb,
@@ -221,12 +282,69 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
   CGImageRelease(cg);
   CGContextRelease(bitmap);
   CGColorSpaceRelease(rgb);
+}
+
+// A scene's frame on the camera stand, at the size the picture has on the
+// screen now (zoom included)
+- (void)drawSceneFrame {
+  NtDemoScene *scene = _scenes[_scene];
+  if (!scene) {
+    _imageView.image = nil;
+    _info.text = [NSString stringWithFormat:@"%@: could not be loaded",
+                                            kScenes[_scene]];
+    return;
+  }
+  int cw, ch;
+  nt_demo_scene_camera_size(scene, &cw, &ch);
+  CGSize box = _scroll.bounds.size;
+  if (box.width <= 0 || cw <= 0 || ch <= 0) return;
+  CGFloat zoom = _scroll.zoomScale * self.view.window.screen.scale;
+  if (zoom <= 0) zoom = UIScreen.mainScreen.scale;
+  double fit = std::min(box.width / cw, box.height / ch) * zoom;
+  fit = std::min(fit, 4096.0 / std::max(cw, ch));
+  const int w = std::max(1, (int)std::lround(cw * fit));
+  const int h = std::max(1, (int)std::lround(ch * fit));
+  NtDemoImage image;
+  if (!nt_demo_scene_render(scene, _frame, w, h, &image)) {
+    _info.text = [NSString stringWithFormat:@"%@: frame %d could not be drawn",
+                                            kScenes[_scene], _frame + 1];
+    return;
+  }
+  [self show:image];
   _info.text = [NSString
-      stringWithFormat:@"%@  ·  %@  ·  frame %d/%d  ·  %dx%d px  ·  %.1f ms",
-                       kLevels[_current].file, kLevels[_current].format,
-                       _frame + 1, nt_demo_level_frame_count(level), image.width,
+      stringWithFormat:@"%@  ·  camera stand  ·  frame %d/%d  ·  %dx%d px  ·  %.1f ms",
+                       kScenes[_scene], _frame + 1,
+                       nt_demo_scene_frame_count(scene), image.width,
                        image.height, image.milliseconds];
   nt_demo_image_free(&image);
+}
+
+// --dump-camstand <folder>: frames of the scenes, for the comparison with
+// the desktop (<scene>_<frame>_<width>x<height>.bgra)
+- (void)dumpCamstandTo:(NSString *)folder {
+  [NSFileManager.defaultManager createDirectoryAtPath:folder
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  for (int i = 0; i < kSceneCount; ++i) {
+    NtDemoScene *scene = _scenes[i];
+    const int count = nt_demo_scene_frame_count(scene);
+    for (int frame : {0, count / 2, count - 1}) {
+      NtDemoImage image;
+      if (!nt_demo_scene_render(scene, frame, 640, 360, &image)) {
+        NSLog(@"dump: %@ frame %d could not be drawn", kScenes[i], frame);
+        continue;
+      }
+      NSString *name = [NSString stringWithFormat:@"%@_%d_%dx%d.bgra",
+                                                  kScenes[i], frame,
+                                                  image.width, image.height];
+      [[NSData dataWithBytes:image.pixels
+                      length:(NSUInteger)image.bytes_per_row * image.height]
+          writeToFile:[folder stringByAppendingPathComponent:name]
+           atomically:YES];
+      nt_demo_image_free(&image);
+    }
+  }
 }
 
 - (UIView *)viewForZoomingInScrollView:(UIScrollView *)scrollView {
@@ -237,7 +355,8 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 - (void)scrollViewDidEndZooming:(UIScrollView *)scrollView
                        withView:(UIView *)view
                         atScale:(CGFloat)scale {
-  if (nt_demo_level_is_vector(_levels[_current])) [self drawFrame];
+  if ([self sceneMode] || nt_demo_level_is_vector(_levels[_current]))
+    [self drawFrame];
 }
 
 @end
@@ -250,8 +369,16 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)options {
   self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-  self.window.rootViewController = [[DemoViewController alloc] init];
+  DemoViewController *controller = [[DemoViewController alloc] init];
+  self.window.rootViewController = controller;
   [self.window makeKeyAndVisible];
+  NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
+  NSUInteger at = [args indexOfObject:@"--dump-camstand"];
+  if (at != NSNotFound && at + 1 < args.count) {
+    [controller loadViewIfNeeded];
+    [controller dumpCamstandTo:args[at + 1]];
+    exit(0);
+  }
   return YES;
 }
 @end

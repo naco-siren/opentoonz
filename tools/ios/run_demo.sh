@@ -76,6 +76,17 @@ cp "$stuff"/config/*.txt "$stuff"/config/*.xml "$stuff"/config/*.ini "$app/stuff
 cp -R "$stuff"/config/fdg "$stuff"/config/pap "$app/stuff/config/"
 cp "$stuff"/profiles/project_folders.txt "$app/stuff/profiles/"
 cp -R "$stuff"/profiles/layouts/settings "$app/stuff/profiles/layouts/"
+# the three basic scenes of the reference project (step 18f), in their
+# project (scenes.xml says which), with the levels they use
+project=$root/toonz/sources/tests/fixtures/reference_project
+dst=$app/project/reference_project
+mkdir -p "$dst/scenes" "$dst/drawings"
+cp "$project"/reference_project_otprj.xml "$dst/"
+cp "$project"/scenes/scenes.xml "$project"/scenes/vector_basic.tnz \
+   "$project"/scenes/raster_png_basic.tnz "$project"/scenes/toonz_raster_basic.tnz \
+   "$dst/scenes/"
+cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
+   "$levels"/bg_gradient.0*.png "$dst/drawings/"
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
   fail "给演示程序签名（本机的临时签名）失败。"
 echo "  （用了 $((SECONDS - started)) 秒）"
@@ -115,4 +126,8 @@ cat <<'EOF'
   2. 拖下方的滑杆换帧，或者点 Play 播放。
   3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
   4. 左下角的小字是：关卡名、格式、帧号、画面尺寸，以及读出并画出这一帧用了多少毫秒。
+  5. 点上方第四个分段"Scene"：下面会出现三个场景（vector_basic、raster_png_basic、
+     toonz_raster_basic），由 toonzlib 读入、在相机台上画出（和桌面版场景图标、打印用的
+     是同一种画法）。拖滑杆换帧、点 Play 播放；左下角是场景名、帧号、画面尺寸和画这一帧
+     用的毫秒数。
 EOF

@@ -24,13 +24,23 @@
 #include "tvectorimage.h"
 #include "tvectorrasterizer.h"
 #include "tvectorrenderdata.h"
+#include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toonz/tcamera.h"
+#include "toonz/toonzscene.h"
+#include "toonz/tproject.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <vector>
+
+struct NtDemoScene {
+  ToonzScene scene;
+};
 
 struct NtDemoLevel {
   TLevelReaderP reader;
@@ -221,6 +231,77 @@ void nt_demo_image_free(NtDemoImage *image) {
   if (!image) return;
   std::free(image->pixels);
   image->pixels = nullptr;
+}
+
+NtDemoScene *nt_demo_scene_open(const char *path, const char *project) {
+  try {
+    Preferences::instance();
+    const TFilePath projectDir(::to_wstring(std::string(project)));
+    TProjectManager *pm = TProjectManager::instance();
+    pm->addProjectsRoot(projectDir.getParentDir());
+    pm->setCurrentProjectPath(projectDir +
+                              (projectDir.getWideName() + L"_otprj.xml"));
+    NtDemoScene *scene = new NtDemoScene();
+    try {
+      scene->scene.load(TFilePath(::to_wstring(std::string(path))));
+    } catch (...) {
+      delete scene;
+      throw;
+    }
+    if (scene->scene.getFrameCount() <= 0) {
+      std::fprintf(stderr, "nt_demo_scene_open: %s has no frames\n", path);
+      delete scene;
+      return nullptr;
+    }
+    return scene;
+  } catch (TException &e) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: %s\n", path,
+                 ::to_string(e.getMessage()).c_str());
+    return nullptr;
+  } catch (std::exception &e) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: %s\n", path, e.what());
+    return nullptr;
+  } catch (...) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: failed\n", path);
+    return nullptr;
+  }
+}
+
+void nt_demo_scene_close(NtDemoScene *scene) { delete scene; }
+
+int nt_demo_scene_frame_count(const NtDemoScene *scene) {
+  return scene ? const_cast<ToonzScene &>(scene->scene).getFrameCount() : 0;
+}
+
+void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
+                               int *height) {
+  *width = *height = 0;
+  if (!scene) return;
+  TCamera *camera = const_cast<ToonzScene &>(scene->scene).getCurrentCamera();
+  if (!camera) return;
+  *width  = camera->getRes().lx;
+  *height = camera->getRes().ly;
+}
+
+int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
+                         NtDemoImage *image) {
+  std::memset(image, 0, sizeof *image);
+  if (!scene || index < 0 || index >= nt_demo_scene_frame_count(scene) ||
+      width <= 0 || height <= 0)
+    return 0;
+  const auto start = std::chrono::steady_clock::now();
+  try {
+    TRaster32P out(width, height);
+    out->fill(TPixel32(255, 255, 255, 255));
+    scene->scene.renderFrame(out, index, 0, false);
+    if (!toImage(out, image)) return 0;
+  } catch (...) {
+    return 0;
+  }
+  image->milliseconds = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - start)
+                            .count();
+  return 1;
 }
 
 }  // extern "C"
