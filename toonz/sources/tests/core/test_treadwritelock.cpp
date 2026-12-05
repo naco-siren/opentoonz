@@ -37,6 +37,18 @@ TEST(ReadWriteLock, TheWriterTakesItAgain) {
 // Where TThread::ReadWriteLock differs from Qt's: the writer may also
 // read-lock it, which counts as one more write lock (Qt's waits for ever;
 // nothing relied on either).
+//
+// How "nothing relied on it" was checked (step 17h): the lock's one user
+// is ImageManager (a search of the sources for ReadWriteLock, ReadLocker and
+// WriteLocker). Its builders' lock is only ever write-locked. In each scope
+// that write-locks its table lock (bind, unbind, rebind, clear, invalidate,
+// setImage, getBuilder, isCached, isModified) the calls are: the builders
+// map's own operations; TImageCache (tnzcore, which cannot call back into
+// toonzlib); ImageBuilder::setImageInfo (static, fills a struct); and the
+// builders' invalidate() and destructors, which in every builder there is
+// (ImageBuilder, ImageLoader, ImageRasterizer, ImageFiller) only assign or
+// destroy members. None reaches a read lock. A new user, or a builder whose
+// invalidate() asks ImageManager for anything, must check this again.
 TEST(ReadWriteLock, TheWriterMayRead) {
   TThread::ReadWriteLock lock;
   lock.lockForWrite();

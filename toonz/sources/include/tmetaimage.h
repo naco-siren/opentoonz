@@ -8,8 +8,7 @@
 #include "tsmartpointer.h"
 #include "tvariant.h"
 #include "tconstwrapper.h"
-
-#include <QString>
+#include "tconvert.h"
 
 #include <mutex>
 #include <shared_mutex>
@@ -49,8 +48,10 @@ public:
 
   virtual TMetaObjectHandler* createHandler(TMetaObject &obj) const
     { return 0; }
-  virtual QString getLocalName() const
-    { return QString::fromStdString(name.str()); }
+  //! The name the interface shows (translated by the types that have one).
+  //! A QString until step 17h of doc/nexttoonz_core_noqt.md.
+  virtual std::wstring getLocalName() const
+    { return ::to_wstring(name.str()); }
 };
 
 //-------------------------------------------------------------------

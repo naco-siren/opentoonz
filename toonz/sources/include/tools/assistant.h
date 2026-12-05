@@ -187,9 +187,11 @@ public:
 
   TAssistantBase* createAssistant(TMetaObject &obj) const override
     { return new Type(obj); }
-  QString getLocalName() const override {
+  std::wstring getLocalName() const override {
     QString localName = Type::getLocalName();
-    return localName.isEmpty() ? QString::fromStdString(name.str()) : localName;
+    return (localName.isEmpty() ? QString::fromStdString(name.str())
+                                : localName)
+        .toStdWString();
   }
 };
 

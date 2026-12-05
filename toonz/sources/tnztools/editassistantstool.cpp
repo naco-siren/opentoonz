@@ -303,7 +303,7 @@ public:
         if (assistantType->name)
           m_assistantType.addValueWithUIName(
             to_wstring(assistantType->name.str()),
-            assistantType->getLocalName() );
+            QString::fromStdWString(assistantType->getLocalName()) );
 
     if (m_assistantType.indexOf(value) >= 0)
       m_assistantType.setValue(value);

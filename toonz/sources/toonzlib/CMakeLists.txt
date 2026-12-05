@@ -94,6 +94,7 @@ if(NOT WITH_QT)
         txshcell.cpp
         txshchildlevel.cpp
         txshcolumn.cpp
+        txsheet.cpp
         txsheetexpr.cpp
         txsheethandlecore.cpp
         txshlevel.cpp
@@ -103,6 +104,7 @@ if(NOT WITH_QT)
         txshnoteset.cpp
         txshpalettecolumn.cpp
         txshpalettelevel.cpp
+        txshsimplelevel.cpp
         txshsoundcolumn.cpp
         txshsoundlevel.cpp
         txshsoundtextcolumn.cpp

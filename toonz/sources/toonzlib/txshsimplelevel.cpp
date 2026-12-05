@@ -28,7 +28,6 @@
 #include "tmetaimage.h"
 #include "tmeshimage.h"
 #include "timagecache.h"
-#include "tvectorgl.h"
 #include "tvectorrenderdata.h"
 #include "tropcm.h"
 #include "tpixelutils.h"
@@ -40,12 +39,10 @@
 #include "tcontenthistory.h"
 #include "tfilepath.h"
 
-// Qt includes
 #include "tconvert.h"
 #include "tmessage.h"
 #include <cwctype>
 #include <algorithm>
-#include <QtCore>
 
 #include "../common/psdlib/psd.h"
 #include "toonz/toonzfolders.h"
@@ -452,7 +449,7 @@ int TXshSimpleLevel::guessStep() const {
   TFrameId firstFid  = *ft++;
   TFrameId secondFid = *ft++;
 
-  if (!firstFid.getLetter().isEmpty() || !secondFid.getLetter().isEmpty()) {
+  if (!firstFid.getLetterW().empty() || !secondFid.getLetterW().empty()) {
     return 1;
   }
 
@@ -461,7 +458,7 @@ int TXshSimpleLevel::guessStep() const {
 
   // check immediately if the step applies to the last frame
   TFrameId lastFid = *m_frames.rbegin();
-  if (!lastFid.getLetter().isEmpty()) return 1;
+  if (!lastFid.getLetterW().empty()) return 1;
 
   if (lastFid.getNumber() != firstFid.getNumber() + step * (frameCount - 1)) {
     return 1;
@@ -469,7 +466,7 @@ int TXshSimpleLevel::guessStep() const {
 
   for (int i = 2; ft != m_frames.end(); ++ft, ++i) {
     const TFrameId& fid = *ft;
-    if (!fid.getLetter().isEmpty()) return 1;
+    if (!fid.getLetterW().empty()) return 1;
     if (fid.getNumber() != firstFid.getNumber() + step * i) return 1;
   }
 
