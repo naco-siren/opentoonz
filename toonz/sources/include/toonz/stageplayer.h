@@ -6,10 +6,13 @@
 // TnzCore includes
 #include "timage.h"
 #include "trastercm.h"
-#include "tgl.h"
 
 // TnzExt includes
-#include "ext/ttexturesstorage.h"
+#include <memory>
+
+// Plastic's OpenGL textures (ext/ttexturesstorage.h)
+struct DrawableTextureData;
+typedef std::shared_ptr<DrawableTextureData> DrawableTextureDataP;
 
 #undef DVAPI
 #undef DVVAR

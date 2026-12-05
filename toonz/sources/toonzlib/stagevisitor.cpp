@@ -52,15 +52,12 @@
 #include "toonz/preferences.h"
 
 // Qt includes
-#include <QImage>
-#include <QPainter>
-#include <QPolygon>
-#include <QTransform>
 #include <memory>
 #include <QThread>
 #include <QGuiApplication>
 
 #include "toonz/stagevisitor.h"
+#include "toonz/openglpainter.h"
 #include "tvectorrasterizer.h"
 
 //**********************************************************************************************
@@ -95,44 +92,6 @@ double getOnionSkinOpacity(const Stage::Player &player) {
   if (player.m_onionSkinOpacity >= 0.0) return player.m_onionSkinOpacity;
   return 1.0 -
          OnionSkinMask::getOnionSkinFade(player.m_onionSkinDistance);
-}
-
-//----------------------------------------------------------------
-
-QImage rasterToQImage(const TRaster32P &ras) {
-  QImage image(ras->getRawData(), ras->getLx(), ras->getLy(),
-               QImage::Format_ARGB32_Premultiplied);
-  return image;
-}
-
-//----------------------------------------------------------------
-
-QImage rasterToQImage(const TRasterGR8P &ras) {
-  QImage image(ras->getLx(), ras->getLy(), QImage::Format_ARGB32_Premultiplied);
-  int lx = ras->getLx(), ly = ras->getLy();
-
-  for (int y = 0; y < ly; y++) {
-    TPixelGR8 *pix    = ras->pixels(y);
-    TPixelGR8 *endPix = pix + lx;
-    QRgb *outPix      = (QRgb *)image.scanLine(y);
-    for (; pix < endPix; ++pix) {
-      int value = pix->value;
-      *outPix++ = qRgba(value, value, value, 255);
-    }
-  }
-  return image;
-}
-
-//----------------------------------------------------------------
-
-QImage rasterToQImage(const TRasterP &ras) {
-  if (TRaster32P src32 = ras)
-    return rasterToQImage(src32);
-  else if (TRasterGR8P srcGr8 = ras)
-    return rasterToQImage(srcGr8);
-
-  // assert(!"Cannot use drawImage with this image!");
-  return QImage();
 }
 
 //----------------------------------------------------------------
@@ -445,29 +404,6 @@ void RasterPainter::clearNodes() { m_nodes.clear(); }
 
 //-----------------------------------------------------------------------------
 
-TRasterP RasterPainter::getRaster(int index, QTransform &matrix) {
-  if ((int)m_nodes.size() <= index) return TRasterP();
-
-  if (m_nodes[index].m_onionMode != Node::eOnionSkinNone) return TRasterP();
-
-  if (m_nodes.empty()) return TRasterP();
-
-  double delta = sqrt(fabs(m_nodes[0].m_aff.det()));
-  TRectD bbox  = m_nodes[0].m_bbox.enlarge(delta);
-
-  int i;
-  for (i = 1; i < (int)m_nodes.size(); i++) {
-    delta = sqrt(fabs(m_nodes[i].m_aff.det()));
-    bbox += m_nodes[i].m_bbox.enlarge(delta);
-  }
-  TRect rect(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1), tceil(bbox.y1));
-  rect = rect * TRect(0, 0, m_dim.lx - 1, m_dim.ly - 1);
-
-  TAffine aff = TTranslation(-rect.x0, -rect.y0) * m_nodes[index].m_aff;
-  matrix = QTransform(aff.a11, aff.a21, aff.a12, aff.a22, aff.a13, aff.a23);
-
-  return m_nodes[index].m_raster;
-}
 
 //-----------------------------------------------------------------------------
 
@@ -796,44 +732,6 @@ void RasterPainter::flushRasterImages() {
 }
 
 //-----------------------------------------------------------------------------
-/*! Make frame visualization in QPainter.
-\n	Draw in painter mode just raster image in m_nodes.
-\n  Onion-skin or channel mode are not considered.
-*/
-void RasterPainter::drawRasterImages(QPainter &p, QPolygon cameraPol) {
-  if (m_nodes.empty()) return;
-
-  double delta = sqrt(fabs(m_nodes[0].m_aff.det()));
-  TRectD bbox  = m_nodes[0].m_bbox.enlarge(delta);
-
-  int i;
-  for (i = 1; i < (int)m_nodes.size(); i++) {
-    delta = sqrt(fabs(m_nodes[i].m_aff.det()));
-    bbox += m_nodes[i].m_bbox.enlarge(delta);
-  }
-  TRect rect(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1), tceil(bbox.y1));
-  rect = rect * TRect(0, 0, m_dim.lx - 1, m_dim.ly - 1);
-
-  TRect r = rect - rect.getP00();
-  TAffine flipY(1, 0, 0, 0, -1, m_dim.ly);
-  p.setClipRegion(QRegion(cameraPol));
-  for (i = 0; i < (int)m_nodes.size(); i++) {
-    if (m_nodes[i].m_onionMode != Node::eOnionSkinNone) continue;
-    p.resetTransform();
-    TRasterP ras = m_nodes[i].m_raster;
-    TAffine aff  = TTranslation(-rect.x0, -rect.y0) * flipY * m_nodes[i].m_aff;
-    QTransform matrix(aff.a11, aff.a12, aff.a21, aff.a22, aff.a13,
-                      aff.a23);  // Updated line
-    QImage image = rasterToQImage(ras);
-    if (image.isNull()) continue;
-    p.setWorldTransform(matrix);
-    p.drawImage(rect.getP00().x, rect.getP00().y, image);
-  }
-
-  p.resetTransform();
-  m_nodes.clear();
-}
-
 static void buildAutocloseImage(
     TVectorImage *vaux, TVectorImage *vi,
     const std::vector<std::pair<int, double>> &startPoints,

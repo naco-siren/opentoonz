@@ -27,6 +27,7 @@
 
 #include "vectorizerswatch.h"
 #include "toonz/txshcell.h"
+#include "tgl.h"
 
 //*****************************************************************************
 //    Local namespace stuff

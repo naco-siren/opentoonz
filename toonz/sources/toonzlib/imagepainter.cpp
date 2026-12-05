@@ -1,7 +1,7 @@
 // Glew include
 #include <GL/glew.h>
 
-#include "toonz/imagepainter.h"
+#include "toonz/imagepaintergl.h"
 // Include shared flipbook background toggle settings (e.g., for m_bg) from
 // toonz/
 #include "toonz/flipbooksettings.h"

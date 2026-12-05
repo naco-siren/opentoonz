@@ -144,6 +144,16 @@ since underlying onion-skinned drawings must be visible.
     m_ghostFrame[index] = offset;
   }
 
+  //! The keys that show one shift-trace ghost while held: the viewer passes
+  //! the Qt key code, so these are Qt::Key_F1, Key_F2 and Key_F3 (consecutive;
+  //! sceneviewerevents.cpp checks they stay equal). The core compared with Qt
+  //! itself until step 17.1b of doc/nexttoonz_core_noqt.md.
+  enum GhostFlipKey : int {
+    GhostFlipKeyF1 = 0x01000030,
+    GhostFlipKeyF2 = 0x01000031,
+    GhostFlipKeyF3 = 0x01000032
+  };
+
   const int getGhostFlipKey() {
     return (m_ghostFlipKeys.empty()) ? 0 : m_ghostFlipKeys.back();
   }

@@ -48,6 +48,8 @@
 #include "toonz/stage.h"
 #include "toonz/stageplayer.h"
 #include "toonz/stagevisitor.h"
+#include "toonz/openglpainter.h"
+#include "toonz/imagepaintergl.h"
 #include "toonz/txsheet.h"
 #include "toonz/tstageobjecttree.h"
 #include "toonz/tstageobjectspline.h"
@@ -94,6 +96,7 @@
 
 #include "sceneviewer.h"
 #include "toonz/txshcell.h"
+#include "tgldisplaylistsmanager.h"
 
 TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 TEnv::DoubleVar RotateAngle("RotateAngle", 90);

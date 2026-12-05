@@ -31,6 +31,7 @@
 #include "toonz/palettecontroller.h"
 #include "toonz/tpalettehandle.h"
 #include "toonz/preferences.h"
+#include "toonz/imagepaintergl.h"
 
 // TnzCore includes
 #include "tgl.h"

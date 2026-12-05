@@ -232,6 +232,7 @@ set(HEADERS
     ../include/toonz/imagelocation.h
     ../include/toonz/imagemanager.h
     ../include/toonz/imagepainter.h
+    ../include/toonz/imagepaintergl.h
     ../include/toonz/imagestyles.h
     ../include/toonz/levelproperties.h
     ../include/toonz/levelset.h
@@ -256,6 +257,7 @@ set(HEADERS
     ../include/toonz/stageobjectutil.h
     ../include/toonz/stageplayer.h
     ../include/toonz/stagevisitor.h
+    ../include/toonz/openglpainter.h
     ../include/toonz/studiopalette.h
     ../include/toonz/studiopalettecmd.h
     ../include/toonz/tapplication.h

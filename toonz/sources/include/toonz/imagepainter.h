@@ -102,15 +102,6 @@ public:
 
 const double DefaultCompareValue = 0.01;
 
-//*************************************************************************************************
-//    ImagePainter  global functions
-//*************************************************************************************************
-
-DVAPI void paintImage(const TImageP &image, const TDimension &imageSize,
-                      const TDimension &viewerSize, const TAffine &aff,
-                      const VisualSettings &visualSettings,
-                      const CompareSettings &compareSettings,
-                      const TRect &loadbox);
 }  // namespace ImagePainter
 
 #endif  // IMAGEPAINTER_H

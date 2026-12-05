@@ -30,6 +30,7 @@
 
 // For Qt translation support
 #include <QCoreApplication>
+#include "tgl.h"
 
 using namespace ToolUtils;
 

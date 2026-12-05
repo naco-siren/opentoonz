@@ -14,6 +14,7 @@
 #include <QKeyEvent>
 
 #include <memory>
+#include "tgl.h"
 
 using namespace ToolUtils;
 using namespace DragSelectionTool;

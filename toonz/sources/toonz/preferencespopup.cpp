@@ -65,6 +65,7 @@
 #include <QGroupBox>
 #include <QKeySequence>
 #include <QSignalBlocker>
+#include "tgl.h"
 
 using namespace DVGui;
 

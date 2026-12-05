@@ -34,6 +34,7 @@
 #include <QTimer>
 
 #include "cleanuppreview.h"
+#include "tgl.h"
 
 // TODO: Avoid rebuilding the preview as long as parameters are untouched. Use a
 // flag associated to
