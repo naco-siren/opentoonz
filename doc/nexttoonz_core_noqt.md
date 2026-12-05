@@ -2581,6 +2581,7 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 
 - toonzlib 的 CMake 去掉 `tnzglview`、OpenGL、GLU、GLEW；剩下几个没用的 GL 包含删掉。新脚本 `ci-scripts/check_toonzlib_links.sh` 检查 toonzlib 不链接 `tnzglview`、`toonzglview`、OpenGL、GLU、GLEW，macOS 和 Linux 的 CI 在构建后跑它（Q17-B 的要求）；对步前的库它确实报错。
 - 无 Qt 编译检查：toonzlib 157 个源文件里 138 个（第 17 步末 123 个）。剩下 19 个：脚本 12 个（第 19 步）；经 `boardsettings.h` 的 4 个（`boardsettings`、`movierenderer`、`outputproperties`、`sceneproperties`，片头板写字，第 18 步）；`scenefx`（stdfx 的 `textawarebasefx.h`，18）；`trasterimageutils`（往渲染图上写帧号，18）；`toonzscene`（上面 8.88 节的 8 处 `QString`）。检查里的 138 个，依赖记录里没有一个包含 OpenGL 的头。
+- **待办（主会话 2026-12-04）**：`test_without_opengl.cpp`（Q17.1-B，没装 OpenGL 后端时 `RasterPainter` 的行为）暂在 toonzlib 的测试程序里跑；toonzlib 链接进无 Qt 构建以后（第 18 步末尾），把它搬进无 Qt 构建的测试。
 - **第 17.1 步最后的验证**：macOS 全量 ctest 863 个通过（含 OpenGL 钉子测试）；默认 A/B 634 帧里只有 KD-7 那 1 帧不同；强制 OpenGL 的 A/B 317 帧全同（每个子步都跑了这两组）；无 Qt 构建 312 个通过；iPad 模拟器 223 个通过，演示壳编得出；所有者的真实偏好文件拷贝改前改后逐字节相同，原文件没动。Linux 虚拟机（c4c96e153）：只有 `golden_fx_sweep_font_a` 不过（一向如此），canvas_gl 和 OpenGL 钉子在 xvfb 下 38 个通过，无 Qt 312 个通过，Linux 的钉子没有变。依赖检查在 Linux 上一开始误报：`ldd` 把 Qt 的库带进来的 libGL 也列出来；改成只看库自己的 NEEDED（`readelf -d`），通过。
 - **把 toonzlib 提前链接进无 Qt 构建和 iPad 的估计**（Q17.1-G，只估不做）：要做的是 ① `toonzscene.cpp` 的 8 处 `QString`（约半天）；② `boardsettings.h` 的数据部分去 Qt、画法挂到空的文字服务上，`sceneproperties`、`outputproperties`、`movierenderer` 才编得过（1 到 2 天，与第 18 步重叠，第 18 步还得回头接真的文字服务）；③ `scenefx` 的音符文字（改 stdfx 的 `textawarebasefx.h`，约半天）；④ `trasterimageutils` 的帧号挂空（约半天）；⑤ 无 Qt 构建里排除脚本的源文件、让 toonzlib 真的链接（缺符号、第三方库：libmypaint、json-c，约 1 天）；⑥ iPad：`ios_core.sh` 加 toonzlib 的源文件和依赖，libmypaint 和 json-c 仓库里只有 Windows 的构建脚本，要么取源码（要所有者同意下载），要么 iPad 先不带 MyPaint 样式（1 到 3 天，未知最多）；⑦ 演示壳读场景：`ToonzScene::load` 要 stuff 目录、项目管理器在 iPad 上的布局（1 到 2 天）。合计约 5 到 9 个工作日；会牵出的：第 18 步的一部分要先做一遍空的再做真的，以及 MyPaint 在 iPad 上的去留（产品范围，归所有者）。
 
@@ -3521,6 +3522,13 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - Q17.1-G：链接进无 Qt 和 iPad 挪到第 18 步末尾。17.1f 的报告里估一下：若暂时把写字的 6 个文件像 QtScript 那样排除（必要时加桩），toonzlib 在 17.1 末尾就链接进无 Qt 构建和 iPad 要多少工作量、会牵出什么（所有者想早点在演示壳上看到读场景）；只估不做，提不提前由主会话定。
 - 每个子步两种 A/B（默认、强制 GL）都要全同（KD 登记的除外）；强制 GL 那组的基线在 17.1a 里用步前的构建录下来。
 - 节奏同第 17 步：17.1a 到 17.1f 连着做，各自提交、各自检查；遇到新的要拍板的问题、输出变化、检查不过才停。全部做完整体报告。
+
+**决定（2026-12-04，所有者委托主会话拍板）：第 17.1 步按 8.85 到 8.90 节接受，与 9.12 节不同的三处做法（17.1c 的顺序、17.1e 的退路不走 tnzcore 的工厂、脚本栅格化器顺手换上下文）同意。** 另外：
+- Q17.1-G：不提前。toonzlib 链接进无 Qt 构建和 iPad 仍在第 18 步末尾。MyPaint 样式在 iPad 上怎么办（下载源码还是先不带）由主会话先问所有者；第 18 步的盘点写清楚各选项的技术做法和代价。
+- Q17.1-B 的测试暂留在 toonzlib 的测试程序里；toonzlib 进无 Qt 构建以后搬过去（8.90 节的待办）。
+- `toonzscene.cpp` 的 8 处 `QString` 并进第 18 步。
+- 已知问题 95 只登记，不修；它若让虚拟机或 CI 的调试构建断言，报主会话。
+- 第 18 步先盘点（9.13 节），从 de010f9e2 另开 `wip/phase2-step18`；`wip/phase2-step17.1` 冻结在 de010f9e2。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
