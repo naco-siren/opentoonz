@@ -2,6 +2,8 @@
 
 // TnzCore includes
 #include "tsystem.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 #include "tstream.h"
 #include "tthreadmessage.h"
 #include "tconvert.h"
@@ -13,7 +15,6 @@
 #include "timagecache.h"
 #include "timageinfo.h"
 #include "tropcm.h"
-#include "tofflinegl.h"
 #include "tvectorrenderdata.h"
 
 // TnzBase includes
@@ -837,16 +838,14 @@ public:
 //****************************************************************************************
 
 TLevelColumnFx::TLevelColumnFx()
-    : m_levelColumn(0), m_isCachable(true), m_mutex(), m_offlineContext(0) {
+    : m_levelColumn(0), m_isCachable(true), m_mutex() {
   setName(L"LevelColumn");
   enableComputeInFloat(true);
 }
 
 //--------------------------------------------------
 
-TLevelColumnFx::~TLevelColumnFx() {
-  if (m_offlineContext) delete m_offlineContext;
-}
+TLevelColumnFx::~TLevelColumnFx() {}
 
 //-------------------------------------------------------------------
 
@@ -1094,23 +1093,15 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
         rasterized =
             TVectorRasterizer::isSelected() &&
             TVectorRasterizer::rasterize(tile.getRaster(), vectorImage, rd);
+        // with OpenGL (toonzglview, since step 17.1e), through a context
+        // this fx keeps; without it, nothing
         if (!rasterized) {
-          if (!m_offlineContext || m_offlineContext->getLx() < size.lx ||
-              m_offlineContext->getLy() < size.ly) {
-            if (m_offlineContext) delete m_offlineContext;
-            m_offlineContext = new TOfflineGL(size);
-          }
-
-          m_offlineContext->makeCurrent();
-          m_offlineContext->clear(TPixel32(0, 0, 0, 0));
-          m_offlineContext->draw(vectorImage, rd, true);
+          if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+            gl->levelColumnFrame(m_glContext, size, vectorImage.getPointer(), rd,
+                                 tile.getRaster());
+          else
+            WithoutOpenGl::reportInRender(WithoutOpenGl::VectorLevel);
         }
-      }
-
-      if (!rasterized) {
-        m_offlineContext->getRaster(tile.getRaster());
-
-        m_offlineContext->doneCurrent();
       }
     }
   } else {

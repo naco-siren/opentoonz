@@ -1,0 +1,263 @@
+// toonzlib's OpenGL fallbacks for vector drawings on rasters
+// (toonz/vectorrasterizergl.h), out of toonzimageutils.cpp,
+// trasterimageutils.cpp, tcolumnfx.cpp and imagebuilders.cpp with step
+// 17.1e of doc/nexttoonz_core_noqt.md, unchanged but for their inputs being
+// parameters. ToonzGlView::install() installs them.
+
+#include "toonz/toonzglview.h"
+#include "toonz/vectorrasterizergl.h"
+
+#include "tgl.h"
+#include "tofflinegl.h"
+#include "tvectorgl.h"
+#include "tvectorimage.h"
+#include "tvectorrenderdata.h"
+#include "tpalette.h"
+#include "tcolorstyles.h"
+#include "tstroke.h"
+#include "tstrokeprop.h"
+#include "tregion.h"
+#include "tthreadmessage.h"
+
+#include <QOffscreenSurface>
+#include <QOpenGLFramebufferObject>
+#include <QSurfaceFormat>
+
+#include <cassert>
+#include <memory>
+
+namespace {
+
+class VectorRasterizerGlImpl final : public VectorRasterizerGl {
+public:
+  TRaster32P strokeOnWhite(const TDimension &size, const TVectorRenderData &rd,
+                           TStroke *stroke) const override {
+    TOfflineGL *gl = new TOfflineGL(size);
+    gl->makeCurrent();
+    gl->clear(TPixel32::White);
+
+    tglDraw(rd, stroke);
+
+    glFinish();
+
+    TRaster32P ras = gl->getRaster();
+    delete gl;
+    return ras;
+  }
+
+  TRaster32P strokeOrFillOnWhite(const TDimension &size,
+                                 const TVectorRenderData &rd, TStroke *stroke,
+                                 TVectorImage *filled) const override {
+    TOfflineGL *gl = new TOfflineGL(size);
+    gl->makeCurrent();
+    glClearColor(1, 1, 1, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    if (filled)
+      tglDraw(rd, filled);
+    else
+      tglDraw(rd, stroke);
+
+    glFinish();
+    TRaster32P ras = gl->getRaster();
+    delete gl;
+    return ras;
+  }
+
+  TRaster32P regionOnWhite(const TDimension &size, const TVectorRenderData &rd,
+                           TRegion *region) const override {
+    TOfflineGL *gl = new TOfflineGL(size);
+    gl->makeCurrent();
+    gl->clear(TPixel32::White);
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glEnable(GL_ALPHA_TEST);
+    glAlphaFunc(GL_GREATER, 0);
+
+    tglDraw(rd, region);
+
+    glDisable(GL_ALPHA_TEST);
+    glPopAttrib();
+
+    glFinish();
+    TRaster32P ras = gl->getRaster();
+    delete gl;
+    return ras;
+  }
+
+  TRaster32P wholeStroke(const TRect &rect, TStroke *stroke, TPalette *palette,
+                         bool doAnialias) const override {
+  TOfflineGL *gl = new TOfflineGL(rect.getSize());
+  gl->makeCurrent();
+  gl->clear(TPixel32(0, 0, 0, 0));
+  glEnable(GL_ALPHA_TEST);
+  glAlphaFunc(GL_GREATER, 0);
+
+  TPaletteP plt      = palette->clone();
+  int styleId        = stroke->getStyle();
+  TColorStyleP style = plt->getStyle(styleId);
+  TTranslation affine(-convert(rect.getP00()));
+  TVectorRenderData rd(affine, gl->getBounds(), plt.getPointer(), 0, true,
+                       true);
+  if (doAnialias)
+    tglDraw(rd, stroke);
+  else {
+    TStrokeProp *prop = stroke->getProp();
+    if (prop) prop->getMutex()->lock();
+
+    if (!style->isStrokeStyle() || style->isEnabled() == false) {
+      if (prop) prop->getMutex()->unlock();
+
+      prop = 0;
+    } else {
+      if (!prop || style.getPointer() != prop->getColorStyle()) {
+        if (prop) prop->getMutex()->unlock();
+
+        stroke->setProp(style->makeStrokeProp(stroke));
+        prop = stroke->getProp();
+        if (prop) prop->getMutex()->lock();
+      }
+    }
+
+    if (!prop) {
+      // The old code returned here leaving the context to its caller,
+      // which laid its pixels, all transparent, over the image: nothing.
+      delete gl;
+      return TRaster32P();
+    }
+    prop->getMutex()->lock();
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    prop->draw(rd);
+    glPopAttrib();
+  }
+  glDisable(GL_ALPHA_TEST);
+  glFinish();
+  TRaster32P ras = gl->getRaster();
+  gl->doneCurrent();
+  delete gl;
+  return ras;
+  }
+
+  TRaster32P regionOnTransparent(const TDimension &size,
+                                 const TVectorRenderData &rd,
+                                 TRegion *region) const override {
+  TOfflineGL *gl = new TOfflineGL(size);
+  gl->makeCurrent();
+  gl->clear(TPixel32::Transparent);
+  glPushAttrib(GL_ALL_ATTRIB_BITS);
+  glEnable(GL_ALPHA_TEST);
+  glAlphaFunc(GL_GREATER, 0);
+  tglDraw(rd, region);
+  glDisable(GL_ALPHA_TEST);
+  glPopAttrib();
+  glFinish();
+  TRaster32P ras = gl->getRaster();
+  gl->doneCurrent();
+  delete gl;
+  return ras;
+  }
+
+  void levelColumnFrame(std::shared_ptr<void> &context, const TDimension &size,
+                        TVectorImage *vectorImage, const TVectorRenderData &rd,
+                        const TRasterP &out) const override {
+    // the fx's TOfflineGL, made again when too small
+    TOfflineGL *offlineContext = static_cast<TOfflineGL *>(context.get());
+    if (!offlineContext || offlineContext->getLx() < size.lx ||
+        offlineContext->getLy() < size.ly) {
+      // the old one goes first, as it did
+      context.reset();
+      offlineContext = new TOfflineGL(size);
+      context.reset(offlineContext,
+                    [](void *gl) { delete static_cast<TOfflineGL *>(gl); });
+    }
+
+    offlineContext->makeCurrent();
+    offlineContext->clear(TPixel32(0, 0, 0, 0));
+    offlineContext->draw(vectorImage, rd, true);
+
+    offlineContext->getRaster(out);
+
+    offlineContext->doneCurrent();
+  }
+
+  TRasterImageP rasterizerFrame(const TDimension &d,
+                                const TVectorRenderData &rd, TVectorImage *vi,
+                                const TRectD &bbox) const override {
+  //Is this too slow?
+  {
+    QSurfaceFormat format;
+    format.setProfile(QSurfaceFormat::CompatibilityProfile);
+
+    static QOffscreenSurface *surface = nullptr;
+    if (!surface) {
+      surface = new QOffscreenSurface();
+      surface->setFormat(format);
+      surface->create();
+    }
+
+    TRaster32P ras(d);
+
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glMatrixMode(GL_MODELVIEW), glPushMatrix();
+    glMatrixMode(GL_PROJECTION), glPushMatrix();
+    {
+      static std::unique_ptr<QOpenGLFramebufferObject> fb;
+      static int lastLx = 0, lastLy = 0;
+      static bool bboxChanged;
+
+      if (!fb || d.lx != lastLx || d.ly != lastLy) {
+        bboxChanged = true;
+      }
+      if (bboxChanged){
+        fb.reset(new QOpenGLFramebufferObject(d.lx, d.ly));
+        lastLx = d.lx;
+        lastLy = d.ly;
+      }
+      fb->bind();
+
+      if (bboxChanged) {
+        glViewport(0, 0, d.lx, d.ly);
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        gluOrtho2D(bbox.x0, bbox.x1, bbox.y0, bbox.y1);
+
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+      }
+      
+      tglDraw(rd, vi);
+
+      glFlush();
+
+      glReadPixels(0, 0, d.lx, d.ly, GL_BGRA, GL_UNSIGNED_BYTE,
+                   ras->getRawData());
+
+      fb->release();
+    }
+    glMatrixMode(GL_MODELVIEW), glPopMatrix();
+    glMatrixMode(GL_PROJECTION), glPopMatrix();
+
+    glPopAttrib();
+
+    TRasterImageP ri = TRasterImageP(ras);
+
+    int offsetX      = bbox.x1 - (d.lx / 2);
+    int offsetY      = bbox.y1 - (d.ly / 2);
+    ri->setOffset(TPoint(offsetX, offsetY));
+
+    assert(glGetError() == 0);
+
+    return ri;
+  }
+  }
+};
+
+const VectorRasterizerGlImpl vectorRasterizerGlImpl;
+
+}  // namespace
+
+void ToonzGlView::installVectorRasterizer() {
+  setVectorRasterizerGl(&vectorRasterizerGlImpl);
+}

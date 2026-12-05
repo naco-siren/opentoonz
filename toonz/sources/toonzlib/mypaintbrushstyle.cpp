@@ -12,7 +12,7 @@
 
 #include "tstrokeprop.h"
 #include "tvectorrenderdata.h"
-#include "tgl.h"
+#include "tglentries.h"
 #include "tmathutil.h"
 
 #include "toonz/mypaintbrushstyle.h"
@@ -57,10 +57,12 @@ void MyPaintBrushStrokeProp::draw(const TVectorRenderData &rd) {
       !convert(rd.m_aff * m_stroke->getBBox()).overlaps(rd.m_clippingRect))
     return;
 
-  glPushMatrix();
-  tglMultMatrix(rd.m_aff);
+  // the viewer's OpenGL transform, through tnzcore's hooks (tglentries.h,
+  // as tnzcore's props since step 8b; glPushMatrix and tglMultMatrix, and
+  // tglGetPixelSize2, until step 17.1e)
+  TGLEntries::pushTransform(rd.m_aff);
 
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize = sqrt(TGLEntries::pixelSize2());
 
   if (m_stroke->isCenterLine()) {
     TCenterLineStrokeStyle *appStyle =
@@ -76,7 +78,7 @@ void MyPaintBrushStrokeProp::draw(const TVectorRenderData &rd) {
       m_altStyle.drawAliasedStroke(rd.m_cf, &m_outline, m_stroke);
   }
 
-  glPopMatrix();
+  TGLEntries::popTransform();
 }
 
 //-----------------------------------------------------------------------------

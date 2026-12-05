@@ -8,7 +8,8 @@
 // calls ToonzGlView::install() in main(), after TGLView::install()
 // (tglview.h). It gives toonzlib what it drew with OpenGL until 17.1:
 // RasterPainter's OpenGL, the whole-frame fallback of
-// ToonzScene::renderFrame(), the Plastic deformer's fallback, and the
+// ToonzScene::renderFrame(), the Plastic deformer's fallback, the vector
+// rasterising fallbacks (step 17.1e), TTextureStyle's drawing, and the
 // dropping of Plastic textures when images change.
 
 #include "tcommon.h"
@@ -46,6 +47,8 @@ void installStageGl();
 void installSceneRenders();
 void installTextures();
 void installPlasticDeformerFx();
+void installVectorRasterizer();
+void installStyles();
 
 }  // namespace ToonzGlView
 

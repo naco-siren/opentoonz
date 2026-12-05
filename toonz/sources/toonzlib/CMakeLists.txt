@@ -231,6 +231,7 @@ set(HEADERS
     ../include/toonz/imagepainter.h
     ../include/toonz/imagechanges.h
     ../include/toonz/withoutopengl.h
+    ../include/toonz/vectorrasterizergl.h
     ../include/toonz/imagestyles.h
     ../include/toonz/levelproperties.h
     ../include/toonz/levelset.h
@@ -335,6 +336,7 @@ set(SOURCES
     imagepaintersettings.cpp
     imagechanges.cpp
     withoutopengl.cpp
+    vectorrasterizergl.cpp
     imagestyles.cpp
     levelproperties.cpp
     levelset.cpp

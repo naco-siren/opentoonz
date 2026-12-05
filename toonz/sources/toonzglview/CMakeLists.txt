@@ -31,6 +31,9 @@ set(SOURCES
     glrasterpainter.cpp
     texturemanager.cpp
     textureutils.cpp
+    # step 17.1e: the vector rasterising fallbacks, TTextureStyle's drawing
+    vectorrasterizergl.cpp
+    stylesgl.cpp
 )
 
 add_library(toonzglview SHARED ${HEADERS} ${SOURCES})

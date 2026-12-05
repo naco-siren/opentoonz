@@ -5,7 +5,9 @@
 #include "toonz/scriptbinding_level.h"
 #include "toonz/tcamera.h"
 #include "toonz/stage.h"
-#include "tofflinegl.h"
+#include "tglentries.h"
+
+#include <memory>
 #include "tvectorrasterizer.h"
 #include "tvectorrenderdata.h"
 #include "ttoonzimage.h"
@@ -49,7 +51,10 @@ TDimension size(bbox.getLx(), bbox.getLy());
   return ti;
 }
 
-static TImageP renderVectorImage(TOfflineGL *glContext,
+// (glContext a TOfflineGL until step 17.1e of doc/nexttoonz_core_noqt.md,
+// now tnzcore's offline context of the same size, \p size)
+static TImageP renderVectorImage(TGLEntries::OfflineContext *glContext,
+                                 const TDimension &size,
                                  const TVectorRenderData &rd,
                                  const TPointD &dpi, const TImageP &img,
                                  const TPixel32 &color) {
@@ -58,14 +63,14 @@ static TImageP renderVectorImage(TOfflineGL *glContext,
   // image can be drawn that way; otherwise, as before, with OpenGL.
   TVectorImageP vi = img;
   if (vi && TVectorRasterizer::isSelected()) {
-    TRaster32P ras(glContext->getLx(), glContext->getLy());
+    TRaster32P ras(size.lx, size.ly);
     ras->fill(color);
     if (TVectorRasterizer::draw(ras, vi.getPointer(), rd))
       rimg = TRasterImageP(ras);
   }
   if (!rimg) {
     glContext->clear(color);
-    glContext->draw(img, rd);
+    glContext->draw(TVectorImageP(img).getPointer(), rd);
     rimg = TRasterImageP(glContext->getRaster());
   }
   rimg->setDpi(dpi.x, dpi.y);
@@ -136,7 +141,8 @@ Q_INVOKABLE QScriptValue Rasterizer::rasterize(QScriptValue arg) {
     // vector -> full color
     TPixel32 bgColor = TPixel32::White;
 
-    TOfflineGL *glContext = new TOfflineGL(res);
+    std::unique_ptr<TGLEntries::OfflineContext> glContext =
+        TGLEntries::openOffline(res, false);
     glContext->makeCurrent();
 
     TVectorRenderData rd(TVectorRenderData::ProductionSettings(), aff, TRect(),
@@ -145,7 +151,8 @@ Q_INVOKABLE QScriptValue Rasterizer::rasterize(QScriptValue arg) {
 
     if (img) {
       TImageP outImg =
-          renderVectorImage(glContext, rd, dpi, img->getImg(), bgColor);
+          renderVectorImage(glContext.get(), res, rd, dpi, img->getImg(),
+                            bgColor);
       result = create(engine(), new Image(outImg));
     } else {
       for (int i = 0; i < n; i++) {
@@ -153,11 +160,11 @@ Q_INVOKABLE QScriptValue Rasterizer::rasterize(QScriptValue arg) {
         TImageP drawing = sl->getFrame(fid, false);
         glContext->clear(TPixel32::White);
         TImageP outImg =
-            renderVectorImage(glContext, rd, dpi, drawing, bgColor);
+            renderVectorImage(glContext.get(), res, rd, dpi, drawing,
+                              bgColor);
         setFrame(engine(), result, fid, outImg);
       }
     }
-    delete glContext;
   }
 
   return result;

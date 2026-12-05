@@ -14,10 +14,16 @@
 #include <gtest/gtest.h>
 
 #include "tmessage.h"
+#include "tpalette.h"
+#include "trasterimage.h"
+#include "tstroke.h"
+#include "ttoonzimage.h"
 #include "traster.h"
 #include "tvectorrasterizer.h"
 
 #include "toonz/stage.h"
+#include "toonz/toonzimageutils.h"
+#include "toonz/trasterimageutils.h"
 #include "toonz/stagevisitor.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
@@ -72,7 +78,7 @@ long drawnPixels(const TRaster32P &ras) {
 }
 
 // The CPU rasteriser as the test says, put back afterwards.
-class WithoutOpenGl : public ::testing::Test {
+class NoOpenGl : public ::testing::Test {
 protected:
   bool m_wasSelected = false;
   void SetUp() override {
@@ -86,7 +92,7 @@ protected:
 }  // namespace
 
 // No raster, no OpenGL: nothing drawn, nothing crashes, the painter says so.
-TEST_F(WithoutOpenGl, APainterWithNowhereToDrawDrawsNothing) {
+TEST_F(NoOpenGl, APainterWithNowhereToDrawDrawsNothing) {
   std::unique_ptr<ToonzScene> scene = loadScene("vector_basic");
   ImagePainter::VisualSettings vs;
   const TDimension size(160, 90);
@@ -101,14 +107,14 @@ TEST_F(WithoutOpenGl, APainterWithNowhereToDrawDrawsNothing) {
     painter.endMask();
     painter.flushRasterImages();
     EXPECT_EQ(painter.hasTargetFailed(), !goOn);
-    EXPECT_TRUE(painter.missing() & ::WithoutOpenGl::NoContext);
+    EXPECT_TRUE(painter.missing() & WithoutOpenGl::NoContext);
   }
 }
 
 // What the CPU cannot draw (here the colour channels' mask): the painter
 // gives up, as before (the caller then uses OpenGL), or with
 // setDrawWhatItCan() draws the rest and notes it.
-TEST_F(WithoutOpenGl, WhatTheCpuCannotDrawIsLeftOutOnlyWhenAsked) {
+TEST_F(NoOpenGl, WhatTheCpuCannotDrawIsLeftOutOnlyWhenAsked) {
   if (!TVectorRasterizer::isAvailable()) GTEST_SKIP() << "no CPU rasteriser";
   TVectorRasterizer::select(true);
   std::unique_ptr<ToonzScene> scene = loadScene("vector_basic");
@@ -125,14 +131,14 @@ TEST_F(WithoutOpenGl, WhatTheCpuCannotDrawIsLeftOutOnlyWhenAsked) {
     Stage::visit(painter, scene.get(), scene->getXsheet(), 0);
     painter.flushRasterImages();
     EXPECT_EQ(painter.hasTargetFailed(), !goOn);
-    EXPECT_TRUE(painter.missing() & ::WithoutOpenGl::ColorMask);
+    EXPECT_TRUE(painter.missing() & WithoutOpenGl::ColorMask);
     if (goOn) EXPECT_GT(drawnPixels(frame), 100);
   }
 }
 
 // renderFrame() with neither the CPU rasteriser nor OpenGL: the raster as it
 // was, and one warning; with the CPU, a frame it draws whole, no warning.
-TEST_F(WithoutOpenGl, RenderFrameSaysWhatItLeftOut) {
+TEST_F(NoOpenGl, RenderFrameSaysWhatItLeftOut) {
   std::unique_ptr<ToonzScene> scene = loadScene("vector_basic");
   {
     TVectorRasterizer::select(false);
@@ -161,11 +167,12 @@ TEST_F(WithoutOpenGl, RenderFrameSaysWhatItLeftOut) {
 }
 
 // One warning per reason: report() each time it is called with it,
-// reportInRender() once in a render.
-TEST_F(WithoutOpenGl, WarningsComeOncePerReason) {
+// reportInRender() once in a render. (Outside renders every call is in the
+// same "render": the reasons used here are used by no other test.)
+TEST_F(NoOpenGl, WarningsComeOncePerReason) {
   {
     Warnings w;
-    ::WithoutOpenGl::report(::WithoutOpenGl::Mask | ::WithoutOpenGl::Plastic);
+    WithoutOpenGl::report(WithoutOpenGl::Mask | WithoutOpenGl::Plastic);
     ASSERT_EQ(g_warnings.size(), 2u);
     EXPECT_EQ(g_warnings[0],
               "A Plastic deformation was left out: without OpenGL it cannot "
@@ -175,10 +182,56 @@ TEST_F(WithoutOpenGl, WarningsComeOncePerReason) {
   }
   {
     Warnings w;
-    ::WithoutOpenGl::reportInRender(::WithoutOpenGl::PlasticFx);
-    ::WithoutOpenGl::reportInRender(::WithoutOpenGl::PlasticFx);
-    ::WithoutOpenGl::reportInRender(::WithoutOpenGl::PlasticFx |
-                                    ::WithoutOpenGl::ToolStroke);
+    WithoutOpenGl::reportInRender(WithoutOpenGl::PlasticFx);
+    WithoutOpenGl::reportInRender(WithoutOpenGl::PlasticFx);
+    WithoutOpenGl::reportInRender(WithoutOpenGl::PlasticFx |
+                                    WithoutOpenGl::VectorLevel);
     EXPECT_EQ(g_warnings.size(), 2u);
   }
+}
+
+// The tools' strokes when the CPU cannot draw them and there is no OpenGL
+// (step 17.1e): nothing added, nothing crashes, one warning per render.
+TEST_F(NoOpenGl, ToolStrokesAreLeftOut) {
+  TVectorRasterizer::select(false);
+  std::vector<TThickPoint> points;
+  for (int i = 0; i < 9; ++i)
+    points.push_back(TThickPoint(-60 + 15 * i, ((i % 2) ? 14 : -14), 4));
+  Warnings w;
+  {
+    TRasterCM32P ras(200, 120);
+    ras->fill(TPixelCM32());
+    TToonzImageP ti(new TToonzImage(ras, ras->getBounds()));
+    ti->setPalette(new TPalette());
+    TStroke stroke(points);
+    stroke.setStyle(1);
+    for (bool filled : {false, true}) {
+      TRect r = ToonzImageUtils::addInkStroke(ti, &stroke, 1, false, filled,
+                                              TRectD(0, 0, 200, 120));
+      EXPECT_TRUE(r.isEmpty());
+    }
+    bool untouched = true;
+    for (int y = 0; y < ras->getLy(); ++y)
+      for (int x = 0; x < ras->getLx(); ++x)
+        untouched = untouched && ras->pixels(y)[x] == TPixelCM32();
+    EXPECT_TRUE(untouched);
+  }
+  {
+    TRaster32P ras(200, 120);
+    ras->fill(TPixel32(255, 255, 255, 255));
+    TRasterImageP ri(new TRasterImage(ras));
+    ri->setPalette(new TPalette());
+    TStroke stroke(points);
+    stroke.setStyle(1);
+    TRasterImageUtils::addStroke(ri, &stroke, TRectD(), 1.0, true);
+    long white = 0;
+    for (int y = 0; y < ras->getLy(); ++y)
+      for (int x = 0; x < ras->getLx(); ++x)
+        white += ras->pixels(y)[x] == TPixel32(255, 255, 255, 255);
+    EXPECT_EQ(white, 200L * 120L);
+  }
+  // one warning: the same reason, the same render
+  ASSERT_EQ(g_warnings.size(), 1u);
+  EXPECT_EQ(g_warnings[0],
+            "A stroke was left out: without OpenGL it cannot be drawn.");
 }

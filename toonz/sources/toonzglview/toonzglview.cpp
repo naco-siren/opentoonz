@@ -12,5 +12,7 @@ void ToonzGlView::install() {
     installSceneRenders();
     installTextures();
     installPlasticDeformerFx();
+    installVectorRasterizer();  // 17.1e
+    installStyles();            // 17.1e
   });
 }

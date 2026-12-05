@@ -1,13 +1,13 @@
 
 
 #include "toonz/trasterimageutils.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 #include "toonz/ttileset.h"
 #include "tstroke.h"
-#include "tofflinegl.h"
 #include "tpalette.h"
 #include "tvectorrenderdata.h"
 #include "ttzpimagefx.h"
-#include "tvectorgl.h"
 #include "tvectorrasterizer.h"
 #include "trop.h"
 #include "tregion.h"
@@ -63,55 +63,11 @@ TRaster32P rasterizeWholeStroke(TStroke *stroke, TPalette *palette,
     if (TVectorRasterizer::draw(ras, stroke, rd)) return ras;
   }
 
-  TOfflineGL *gl = new TOfflineGL(rect.getSize());
-  gl->makeCurrent();
-  gl->clear(TPixel32(0, 0, 0, 0));
-  glEnable(GL_ALPHA_TEST);
-  glAlphaFunc(GL_GREATER, 0);
-
-  TPaletteP plt      = palette->clone();
-  int styleId        = stroke->getStyle();
-  TColorStyleP style = plt->getStyle(styleId);
-  TTranslation affine(-convert(rect.getP00()));
-  TVectorRenderData rd(affine, gl->getBounds(), plt.getPointer(), 0, true,
-                       true);
-  if (doAnialias)
-    tglDraw(rd, stroke);
-  else {
-    TStrokeProp *prop = stroke->getProp();
-    if (prop) prop->getMutex()->lock();
-
-    if (!style->isStrokeStyle() || style->isEnabled() == false) {
-      if (prop) prop->getMutex()->unlock();
-
-      prop = 0;
-    } else {
-      if (!prop || style.getPointer() != prop->getColorStyle()) {
-        if (prop) prop->getMutex()->unlock();
-
-        stroke->setProp(style->makeStrokeProp(stroke));
-        prop = stroke->getProp();
-        if (prop) prop->getMutex()->lock();
-      }
-    }
-
-    if (!prop) {
-      // The old code returned here leaving the context to its caller,
-      // which laid its pixels, all transparent, over the image: nothing.
-      delete gl;
-      return TRaster32P();
-    }
-    prop->getMutex()->lock();
-    glPushAttrib(GL_ALL_ATTRIB_BITS);
-    prop->draw(rd);
-    glPopAttrib();
-  }
-  glDisable(GL_ALPHA_TEST);
-  glFinish();
-  TRaster32P ras = gl->getRaster();
-  gl->doneCurrent();
-  delete gl;
-  return ras;
+  // with OpenGL (toonzglview, since step 17.1e); without it, nothing
+  if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+    return gl->wholeStroke(rect, stroke, palette, doAnialias);
+  WithoutOpenGl::reportInRender(WithoutOpenGl::ToolStroke);
+  return TRaster32P();
 }
 
 //--------------------------------------------------------------------------
@@ -166,20 +122,12 @@ TRaster32P rasterizeRegion(TRect &rect, TRect rasBounds, TRegion *region,
     if (TVectorRasterizer::draw(ras, region, rd)) return ras;
   }
 
-  TOfflineGL *gl = new TOfflineGL(rect.getSize());
-  gl->makeCurrent();
-  gl->clear(TPixel32::Transparent);
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  glEnable(GL_ALPHA_TEST);
-  glAlphaFunc(GL_GREATER, 0);
-  tglDraw(rd, region);
-  glDisable(GL_ALPHA_TEST);
-  glPopAttrib();
-  glFinish();
-  TRaster32P ras = gl->getRaster();
-  gl->doneCurrent();
-  delete gl;
-  return ras;
+  // with OpenGL (toonzglview, since step 17.1e); without it, nothing
+  if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+    return gl->regionOnTransparent(rect.getSize(), rd, region);
+  WithoutOpenGl::reportInRender(WithoutOpenGl::ToolStroke);
+  rect = TRect();
+  return TRaster32P();
 }
 
 //-------------------------------------------------------------------
