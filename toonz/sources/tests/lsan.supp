@@ -73,3 +73,10 @@ leak:libfontconfig.so
 # what hangs from it) when the QGuiApplication goes. Seen in the text tests
 # (tests/toonzlib_text, step 18a), whose QGuiApplication is on the stack.
 leak:libqoffscreen.so
+
+# Not ours: QtScript's JavaScriptCore keeps a few 8-byte allocations made
+# when a QScriptEngine is created and when it collects garbage after the
+# engine is deleted. Seen in the script tests (tests/script, step 19a),
+# after ScriptEngine started deleting its QScriptEngine (known issue 98).
+leak:QScriptEngine::QScriptEngine
+leak:QScriptEngine::collectGarbage
