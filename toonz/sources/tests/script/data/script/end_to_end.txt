@@ -1,0 +1,4 @@
+0: frames 8
+0: vec_circle Vector 8
+0: Raster 64 48
+0: true true

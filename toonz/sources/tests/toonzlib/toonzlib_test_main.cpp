@@ -14,6 +14,7 @@
 
 #include "tenv.h"
 #include "tsystem.h"
+#include "tthread.h"
 #include "tfilepath.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
@@ -32,7 +33,8 @@
 #include "toonz/tproject.h"
 
 #include <QCoreApplication>
-#if defined(NEXTTOONZ_TOONZLIB_GL_TESTS) || defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS)
+#if defined(NEXTTOONZ_TOONZLIB_GL_TESTS) || \
+    defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) || defined(NEXTTOONZ_SCRIPT_TESTS)
 #include <QGuiApplication>
 #include <QOpenGLContext>
 #endif
@@ -120,6 +122,10 @@ public:
     // the generator do; scenes/shader_fx.tnz cannot be loaded otherwise.
     loadShaderInterfaces(stuff + "library" + "shaders");
     Preferences::instance();
+#ifdef NEXTTOONZ_SCRIPT_TESTS
+    // scripts render (TRenderer, the thread pool): as the application
+    TThread::init();
+#endif
     // Colour styles that draw with an asset (pattern strokes, vector
     // brushes, textures) look it up under the library, as in tcomposer. The
     // scratch copy only has the shaders, so read the assets from the source
@@ -195,7 +201,9 @@ void expectPinnedText(const std::string &dir, const std::string &name,
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
-#if !defined(NEXTTOONZ_TOONZLIB_GL_TESTS) && !defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS)
+#if !defined(NEXTTOONZ_TOONZLIB_GL_TESTS) && \
+    !defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) && \
+    !defined(NEXTTOONZ_SCRIPT_TESTS)
   // test_preferences_ini.cpp runs this binary again as its probe
   if (argc > 1 && std::string(argv[1]) == "--preferences-probe") {
     QCoreApplication app(argc, argv);
@@ -203,15 +211,27 @@ int main(int argc, char **argv) {
   }
   ::testing::InitGoogleTest(&argc, argv);
   QCoreApplication app(argc, argv);
-#elif defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS)
-  // nexttoonz_toonzlib_text_tests (tests/toonzlib_text, step 18a): the same
-  // environment with a QGuiApplication, for fonts, on Qt's offscreen
-  // platform unless told otherwise (no window system: CI runs these)
+#elif defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) || defined(NEXTTOONZ_SCRIPT_TESTS)
+  // nexttoonz_toonzlib_text_tests (tests/toonzlib_text, step 18a) and
+  // nexttoonz_script_tests (tests/script, step 19a): the same environment
+  // with a QGuiApplication, for fonts and the shader fxs a render starts,
+  // on Qt's offscreen platform unless told otherwise (no window system: CI
+  // runs these)
   ::testing::InitGoogleTest(&argc, argv);
   if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
   qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+#ifdef NEXTTOONZ_SCRIPT_TESTS
+  // a script's renderer starts the shader fxs' OpenGL context, which the
+  // offscreen platform has on Linux and not on macOS: there the default
+  // platform, as the engine tests
+#ifdef __linux__
   if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
     qputenv("QT_QPA_PLATFORM", "offscreen");
+#endif
+#else
+  if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+#endif
   QGuiApplication app(argc, argv);
 #else
   // nexttoonz_toonzlib_gl_tests (tests/toonzlib_gl, step 17.1a): the same

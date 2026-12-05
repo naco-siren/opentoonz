@@ -1,0 +1,12 @@
+text: ImageBuilder(Empty image)
+text: Raster image ( 320 x 180 ) 320 180
+text: Empty image
+text: Rasterizer 720 576 72 true false
+text: Raster image ( 200 x 150 ) Raster 200 150
+text: ToonzRasterConverter false
+text: Toonz raster image ( 320 x 180 ) ToonzRaster 320 180
+text: Centerline Vectorizer 8 9
+text: Vector image Vector
+text: Outline Vectorizer 8 50
+text: Vector image Vector
+built.png 320x180 c672f6dc8295f827

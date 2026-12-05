@@ -252,6 +252,9 @@ option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they 
 if(WITH_QT)
     # the text toonzlib writes into rendered pictures (step 18a)
     add_subdirectory(toonzlib_text)
+    # the scripts (QtScript bindings), pinned before they leave toonzlib
+    # (step 19a)
+    add_subdirectory(script)
 endif()
 
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)

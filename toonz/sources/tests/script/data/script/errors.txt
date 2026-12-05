@@ -1,0 +1,5 @@
+syntax error: SyntaxError: Parse error
+syntax error: Error: Argument doesn't look like a file path : 42
+syntax error: ReferenceError: Can't find variable: noSuchFunction
+result: 3
+syntax error: Error: can't read file <fixture>/drawings/no_such.js
