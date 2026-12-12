@@ -74,13 +74,17 @@ std::string slashes(const TFilePath &fp) {
 // thread's events.
 ScriptRun run(const std::string &code, int timeoutMs = 120000) {
   ScriptRun r;
-  std::mutex mutex;
-  ScriptEngine engine;
+  // left alone if the script hangs (below), with what its output goes to
+  auto *mutexPtr    = new std::mutex;
+  auto *outputPtr   = new std::string;
+  auto *enginePtr   = new ScriptEngine;
+  std::mutex &mutex = *mutexPtr;
+  ScriptEngine &engine = *enginePtr;
   QObject::connect(&engine, &ScriptEngine::output,
-                   [&](int type, const QString &value) {
-                     std::lock_guard<std::mutex> lock(mutex);
-                     r.output += std::string(typeName(type)) + ": " +
-                                 value.toStdString() + "\n";
+                   [mutexPtr, outputPtr](int type, const QString &value) {
+                     std::lock_guard<std::mutex> lock(*mutexPtr);
+                     *outputPtr += std::string(typeName(type)) + ": " +
+                                   value.toStdString() + "\n";
                    });
   QEventLoop loop;
   QTimer timer;
@@ -96,10 +100,21 @@ ScriptRun run(const std::string &code, int timeoutMs = 120000) {
   loop.exec();
   if (!r.finished) {
     engine.interrupt();
-    engine.wait(10000);
+    if (!engine.wait(10000)) {
+      // stuck in a binding (as Renderer was, known issue 97), where no
+      // interruption reaches: the test fails, and nothing of the engine is
+      // destroyed under the running thread
+      ADD_FAILURE() << "the script hangs";
+      std::lock_guard<std::mutex> lock(mutex);
+      r.output = *outputPtr;
+      return r;
+    }
     QCoreApplication::processEvents();
   }
-  std::lock_guard<std::mutex> lock(mutex);
+  delete enginePtr;
+  r.output = *outputPtr;
+  delete outputPtr;
+  delete mutexPtr;
   return r;
 }
 
@@ -268,6 +283,33 @@ TEST(ScriptBindings, Rasterizer) {
   ScriptRun r = run(code);
   EXPECT_TRUE(r.finished);
   expectPinnedText("script", "rasterizer", portable(r.output, scratch));
+}
+
+// Renderer: a scene's frame into an image, and the frames and columns asked
+// for into a level. Until known issue 97 was fixed the binding never learnt
+// that the render had ended, and the script waited for ever; should it wait
+// again, the test fails after a minute.
+TEST(ScriptBindings, Renderer) {
+  const TFilePath scratch = nexttoonz_test::makeScratchDir("script_render");
+  const std::string code =
+      "s = new Scene('" + fixture("scenes/raster_png_basic.tnz") +
+      "');\n"
+      "r = new Renderer(); print(r);\n"
+      "i = r.renderFrame(s, 2); print(i, i.type, i.width, i.height);\n"
+      "i.save('" + slashes(scratch) +
+      "/frame.png');\n"
+      "r.frames = [0, 5]; l = r.renderScene(s);\n"
+      "print(l.type, l.frameCount, l.getFrameIds());\n"
+      "l.getFrameByIndex(1).save('" + slashes(scratch) +
+      "/second.png');\n"
+      "r.columns = [0]; r.renderFrame(s, 2).save('" + slashes(scratch) +
+      "/column.png');\n";
+  ScriptRun r = run(code, 60000);
+  ASSERT_TRUE(r.finished) << r.output;
+  std::string pinned = portable(r.output, scratch);
+  for (const char *name : {"frame.png", "second.png", "column.png"})
+    pinned += std::string(name) + " " + pixelHash(scratch + name) + "\n";
+  expectPinnedText("script", "renderer", pinned);
 }
 
 // Errors: a syntax error, a wrong argument, an unknown function.

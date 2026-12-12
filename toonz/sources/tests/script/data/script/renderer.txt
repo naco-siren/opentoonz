@@ -1,0 +1,7 @@
+text: Renderer
+text: Raster image ( 320 x 180 ) Raster 320 180
+text: Raster 2 [0001,0006]
+result: Raster image ( 320 x 180 )
+frame.png 320x180 7ef312e928f349d7
+second.png 320x180 6bac90c0d91b4387
+column.png 320x180 7ef312e928f349d7
