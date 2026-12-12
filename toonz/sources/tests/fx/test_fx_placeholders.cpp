@@ -133,9 +133,11 @@ TEST(FxPlaceholders, DrawNothingAndSaySoOnce) {
   // its ports, connected as in the file
   EXPECT_EQ(brush->getInputPortCount(), 4);
 
-  TRectD box(1, 2, 3, 4);
-  EXPECT_FALSE(brush->getBBox(0, box, TRenderSettings()));
-  EXPECT_TRUE(box.isEmpty());
+  // where its inputs are (they are there on frame 11 only), so that a
+  // render comes to it
+  TRectD box;
+  EXPECT_TRUE(brush->getBBox(10, box, TRenderSettings()));
+  EXPECT_FALSE(box.isEmpty());
 
   g_warnings.clear();
   TMessageSink previous = setMessageSink(&keep);

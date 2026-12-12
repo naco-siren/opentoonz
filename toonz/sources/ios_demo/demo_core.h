@@ -11,19 +11,21 @@
 extern "C" {
 #endif
 
-/* Registers the image formats (as a host does). Call once, first. */
-void nt_demo_init(void);
-
 /* Where the core finds and keeps its files on the iPad (step 18e,
  * decisions Q18-H and Q18-I): `stuff`, the stuff folder (a writable copy
  * the shell makes of the minimal one in its bundle); the standard places:
  * `documents` (Documents), `caches` (Library/Caches), `app_support`
  * (Library/Application Support, also the app's own data); `executable`, the
  * program's path, for TEnv. UTF-8 paths. The shell's arrangement, not where
- * the iPad product is to keep its settings. Call after nt_demo_init. */
-void nt_demo_set_places(const char *stuff, const char *documents,
-                        const char *caches, const char *app_support,
-                        const char *executable);
+ * the iPad product is to keep its settings.
+ *
+ * Then makes the engine (nt::Engine, since step 19h), which sets the core
+ * up: the image formats, the colour styles, the effects, the thread pool,
+ * with the iPad's main thread dispatcher, and placeholders for the effects
+ * the iPad does not have. Call once, first, on the main thread. 0 when
+ * there is no engine (the reason on standard error). */
+int nt_demo_start(const char* stuff, const char* documents, const char* caches,
+                  const char* app_support, const char* executable);
 
 /* A level: a tlv, a pli, a png sequence ("name..png"), opened from a path
  * (UTF-8). NULL if it cannot be read. */
@@ -58,7 +60,7 @@ void nt_demo_image_free(NtDemoImage *image);
 
 /* A scene (.tnz, UTF-8 path), with the project it is in (`project`, the
  * folder of its *_otprj.xml), loaded by toonzlib (step 18f); NULL if it
- * cannot be. Call after nt_demo_set_places. */
+ * cannot be. Call after nt_demo_start. */
 typedef struct NtDemoScene NtDemoScene;
 NtDemoScene *nt_demo_scene_open(const char *path, const char *project);
 void nt_demo_scene_close(NtDemoScene *scene);
@@ -71,6 +73,22 @@ void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
  * view fitted in width x height, over white. 0 on failure. */
 int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
                          NtDemoImage *image);
+
+/* A scene with its effects, rendered through the engine API (nt::Scene,
+ * nt::RenderJob; step 19h, decision Q19-F): what tcomposer renders. The
+ * project is found from the scene's folder (scenes.xml). NULL if it cannot
+ * be opened. */
+typedef struct NtDemoFxScene NtDemoFxScene;
+NtDemoFxScene* nt_demo_fx_open(const char* path);
+void nt_demo_fx_close(NtDemoFxScene* scene);
+int nt_demo_fx_frame_count(const NtDemoFxScene* scene);
+/* Frame `index` (0 to count - 1) at the camera's resolution, one thread.
+ * What the render had to leave out (an effect the iPad does not have, text
+ * with no text service) is said in `warnings` (UTF-8, at most `size` bytes,
+ * "" when nothing). 0 on failure, and `warnings` says why. On the main
+ * thread; it handles the main thread's events while it waits. */
+int nt_demo_fx_render(NtDemoFxScene* scene, int index, NtDemoImage* image,
+                      char* warnings, int size);
 
 #ifdef __cplusplus
 }

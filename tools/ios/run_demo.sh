@@ -85,6 +85,12 @@ cp "$project"/reference_project_otprj.xml "$dst/"
 cp "$project"/scenes/scenes.xml "$project"/scenes/vector_basic.tnz \
    "$project"/scenes/raster_png_basic.tnz "$project"/scenes/toonz_raster_basic.tnz \
    "$dst/scenes/"
+# and its scenes with effects (step 19h)
+cp "$project"/scenes/fx_blur_over_colorcard.tnz "$project"/scenes/particles_basic.tnz \
+   "$project"/scenes/fx_sweep_iwa_a.tnz "$project"/scenes/shader_fx.tnz \
+   "$dst/scenes/"
+cp "$levels"/vec_blurred.* "$levels"/card_main.*.png "$levels"/card_back.*.png \
+   "$levels"/card_ref.*.png "$dst/drawings/"
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$dst/drawings/"
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
@@ -122,7 +128,7 @@ xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
 cat <<'EOF'
 
 演示程序已经在 iPad 模拟器里打开了（Simulator 窗口）。怎么试：
-  1. 点上方的三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
+  1. 点上方的前三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
   2. 拖下方的滑杆换帧，或者点 Play 播放。
   3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
   4. 左下角的小字是：关卡名、格式、帧号、画面尺寸，以及读出并画出这一帧用了多少毫秒。
@@ -130,4 +136,8 @@ cat <<'EOF'
      toonz_raster_basic），由 toonzlib 读入、在相机台上画出（和桌面版场景图标、打印用的
      是同一种画法）。拖滑杆换帧、点 Play 播放；左下角是场景名、帧号、画面尺寸和画这一帧
      用的毫秒数。
+  6. 点第五个分段"Fx"：下面出现四个带特效的场景，由核心的特效库渲染（与桌面的 tcomposer 走同一条路）：
+     Blur（色卡上的模糊）、Particles（粒子）、One fx a frame（每一帧是一种不同的特效，左下角写着名字，
+     拖滑杆一帧帧看）、GPU fx（用显卡的特效）。iPad 上还没有的特效（GPU 特效、Bloom、Flow Paint Brush）
+     不画出来，左下角会有一行 ⚠️ 说明少了什么，这是预期的。
 EOF

@@ -1,7 +1,8 @@
 // The iPad demo shell (step 14.1 of doc/nexttoonz_core_noqt.md): three
 // levels of the reference project, read and drawn by the core without Qt,
-// and since step 18f three of its scenes, loaded by toonzlib and drawn on
-// the camera stand. Nothing more: no editing. Made to be thrown away; the
+// since step 18f three of its scenes, loaded by toonzlib and drawn on the
+// camera stand, and since step 19h four scenes with effects, rendered by
+// stdfx through the engine API. Nothing more: no editing. Made to be thrown away; the
 // core is reached only through demo_core.h.
 //
 // A tap on the segments switches the level, the slider picks the frame, the
@@ -9,11 +10,14 @@
 // again at the new size when the fingers lift (the core's canvas IR and
 // Skia); a raster level is enlarged as a picture. The corner shows the
 // level, its format, the frame and how long reading and drawing it took;
-// for a scene, its name, the frame, the size and how long drawing it took.
+// for a scene, its name, the frame, the size and how long drawing it took;
+// for a render, also what it had to leave out (an effect the iPad does not
+// have).
 //
 // Started with --dump-camstand <folder> it draws frames of the scenes into
 // that folder (raw B G R A, the top row first) and quits: the comparison
-// with the desktop's camera stand (step 18f).
+// with the desktop's camera stand (step 18f). With --dump-fx <folder>, every
+// frame of the scenes with effects (step 19h).
 
 #import <UIKit/UIKit.h>
 
@@ -38,6 +42,37 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 NSString *const kScenes[] = {@"vector_basic", @"raster_png_basic",
                              @"toonz_raster_basic"};
 const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
+// the scenes with effects, in the same folder (tests/engine/
+// test_fx_frames.cpp renders the same on the desktop)
+struct DemoFxInfo {
+  NSString *title;
+  NSString *scene;
+};
+const DemoFxInfo kFx[] = {
+    {@"Blur", @"fx_blur_over_colorcard"},
+    {@"Particles", @"particles_basic"},
+    {@"One fx a frame", @"fx_sweep_iwa_a"},
+    {@"GPU fx", @"shader_fx"},
+};
+const int kFxCount = sizeof kFx / sizeof kFx[0];
+// fx_sweep_iwa_a shows one effect a frame
+NSString *const kSweep[] = {@"Adjust Exposure",
+                            @"Barrel Distort",
+                            @"Bloom",
+                            @"Bokeh Advanced",
+                            @"Bokeh",
+                            @"Bokeh Ref",
+                            @"Corridor Gradient",
+                            @"Directional Blur",
+                            @"Floor Bump",
+                            @"Flow Blur",
+                            @"Flow Paint Brush",
+                            @"Fractal Noise",
+                            @"Glare",
+                            @"Gradient Warp",
+                            @"Linear Gradient",
+                            @"Motion Blur"};
+const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 }  // namespace
 
 @interface DemoViewController : UIViewController <UIScrollViewDelegate>
@@ -46,9 +81,13 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
 @implementation DemoViewController {
   NtDemoLevel *_levels[kLevelCount];
   NtDemoScene *_scenes[kSceneCount];
-  int _current;  // a level, or kLevelCount: the scenes
+  // a level, or kLevelCount: the scenes; kLevelCount + 1: the effects
+  int _current;
   int _scene;
   UISegmentedControl *_scenePicker;
+  NtDemoFxScene *_fxs[kFxCount];
+  int _fx;
+  UISegmentedControl *_fxPicker;
   int _frame;
   UISegmentedControl *_picker;
   UIScrollView *_scroll;
@@ -57,14 +96,15 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   UIButton *_play;
   UILabel *_info;
   NSTimer *_timer;
+  BOOL _rendering;    // inside a render, which handles events
+  BOOL _renderAgain;  // another frame was asked for meanwhile
 }
 
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.backgroundColor = UIColor.systemGray5Color;
 
-  nt_demo_init();
-  [self setUpPlaces];
+  [self setUpCore];
   NSString *folder =
       [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"levels"];
   NSMutableArray *titles = [NSMutableArray array];
@@ -74,6 +114,7 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
     [titles addObject:kLevels[i].title];
   }
   [titles addObject:@"Scene"];
+  [titles addObject:@"Fx"];
   NSString *project = [NSBundle.mainBundle.resourcePath
       stringByAppendingPathComponent:@"project/reference_project"];
   NSMutableArray *sceneTitles = [NSMutableArray array];
@@ -90,6 +131,18 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   _scenePicker.hidden = YES;
   [_scenePicker addTarget:self action:@selector(pickScene)
          forControlEvents:UIControlEventValueChanged];
+
+  NSMutableArray *fxTitles = [NSMutableArray array];
+  for (int i = 0; i < kFxCount; ++i) {
+    NSString *path = [[project stringByAppendingPathComponent:@"scenes"]
+        stringByAppendingPathComponent:[kFx[i].scene stringByAppendingString:@".tnz"]];
+    _fxs[i]        = nt_demo_fx_open(path.fileSystemRepresentation);
+    [fxTitles addObject:kFx[i].title];
+  }
+  _fxPicker                      = [[UISegmentedControl alloc] initWithItems:fxTitles];
+  _fxPicker.selectedSegmentIndex = 0;
+  _fxPicker.hidden               = YES;
+  [_fxPicker addTarget:self action:@selector(pickFx) forControlEvents:UIControlEventValueChanged];
 
   _picker = [[UISegmentedControl alloc] initWithItems:titles];
   _picker.selectedSegmentIndex = 0;
@@ -116,8 +169,9 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   _info = [[UILabel alloc] init];
   _info.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
   _info.textColor = UIColor.secondaryLabelColor;
+  _info.numberOfLines = 0;  // the warnings go on lines of their own
 
-  for (UIView *v in @[ _picker, _scenePicker, _scroll, _slider, _play, _info ]) {
+  for (UIView *v in @[ _picker, _scenePicker, _fxPicker, _scroll, _slider, _play, _info ]) {
     v.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:v];
   }
@@ -127,6 +181,8 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
     [_picker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
     [_scenePicker.topAnchor constraintEqualToAnchor:_picker.bottomAnchor constant:8],
     [_scenePicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_fxPicker.topAnchor constraintEqualToAnchor:_scenePicker.topAnchor],
+    [_fxPicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
     [_scroll.topAnchor constraintEqualToAnchor:_scenePicker.bottomAnchor constant:12],
     [_scroll.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:12],
     [_scroll.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-12],
@@ -146,8 +202,9 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
 
 // The stuff folder and the standard places (step 18e, decision Q18-H: the
 // shell's arrangement, not the iPad product's): the bundle's minimal stuff
-// copied once to Library/Application Support, where the core may write.
-- (void)setUpPlaces {
+// copied once to Library/Application Support, where the core may write; and
+// the engine.
+- (void)setUpCore {
   NSFileManager *fm = NSFileManager.defaultManager;
   NSString *documents = NSSearchPathForDirectoriesInDomains(
       NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -162,11 +219,9 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
     [fm copyItemAtPath:[NSBundle.mainBundle.resourcePath
                            stringByAppendingPathComponent:@"stuff"]
                 toPath:stuff error:nil];
-  nt_demo_set_places(stuff.fileSystemRepresentation,
-                     documents.fileSystemRepresentation,
-                     caches.fileSystemRepresentation,
-                     support.fileSystemRepresentation,
-                     NSBundle.mainBundle.executablePath.fileSystemRepresentation);
+  nt_demo_start(stuff.fileSystemRepresentation, documents.fileSystemRepresentation,
+                caches.fileSystemRepresentation, support.fileSystemRepresentation,
+                NSBundle.mainBundle.executablePath.fileSystemRepresentation);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -182,7 +237,12 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   return _current == kLevelCount;
 }
 
+- (BOOL)fxMode {
+  return _current == kLevelCount + 1;
+}
+
 - (int)frameCount {
+  if ([self fxMode]) return nt_demo_fx_frame_count(_fxs[_fx]);
   return [self sceneMode] ? nt_demo_scene_frame_count(_scenes[_scene])
                           : nt_demo_level_frame_count(_levels[_current]);
 }
@@ -192,9 +252,23 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   [self pickLevel];
 }
 
+- (void)showFx:(int)fx frame:(int)frame {
+  _picker.selectedSegmentIndex   = kLevelCount + 1;
+  _fxPicker.selectedSegmentIndex = std::min(std::max(0, fx), kFxCount - 1);
+  [self pickFx];
+  _slider.value = frame;
+  [self pickFrame];
+}
+
+- (void)pickFx {
+  _fx = (int)_fxPicker.selectedSegmentIndex;
+  [self pickLevel];
+}
+
 - (void)pickLevel {
   _current = (int)_picker.selectedSegmentIndex;
   _scenePicker.hidden = ![self sceneMode];
+  _fxPicker.hidden     = ![self fxMode];
   _frame = 0;
   int count = [self frameCount];
   _slider.minimumValue = 0;
@@ -233,6 +307,10 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
 // The frame, drawn by the core: a vector level at the size the picture has
 // on the screen now (zoom included), a raster level at its own.
 - (void)drawFrame {
+  if ([self fxMode]) {
+    [self drawFxFrame];
+    return;
+  }
   if ([self sceneMode]) {
     [self drawSceneFrame];
     return;
@@ -319,6 +397,85 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
   nt_demo_image_free(&image);
 }
 
+// A scene's frame with its effects, rendered at the camera's resolution. The
+// engine handles the main thread's events while it renders: a touch in the
+// meantime may ask for another frame, which is drawn after this one.
+- (void)drawFxFrame {
+  if (_rendering) {
+    _renderAgain = YES;
+    return;
+  }
+  _rendering = YES;
+  do {
+    _renderAgain = NO;
+    const int fx = _fx, frame = _frame;
+    NtDemoFxScene *scene = _fxs[fx];
+    NSString *name       = kFx[fx].scene;
+    if (!scene) {
+      _imageView.image = nil;
+      _info.text       = [NSString stringWithFormat:@"%@: could not be opened", name];
+      continue;
+    }
+    NtDemoImage image;
+    char warnings[1024];
+    if (!nt_demo_fx_render(scene, frame, &image, warnings, sizeof warnings)) {
+      _info.text = [NSString
+          stringWithFormat:@"%@: frame %d could not be rendered: %s", name, frame + 1, warnings];
+      continue;
+    }
+    if ([self fxMode]) {
+      [self show:image];
+      NSString *what =
+          fx == 2 && frame < kSweepCount ? [@"  ·  " stringByAppendingString:kSweep[frame]] : @"";
+      NSString *text =
+          [NSString stringWithFormat:@"%@%@  ·  render  ·  frame %d/%d  ·  %dx%d px  ·  %.1f ms",
+                                     name, what, frame + 1, nt_demo_fx_frame_count(scene),
+                                     image.width, image.height, image.milliseconds];
+      if (warnings[0]) text = [text stringByAppendingFormat:@"\n⚠️ %s", warnings];
+      _info.text = text;
+    }
+    nt_demo_image_free(&image);
+  } while (_renderAgain && [self fxMode]);
+  _rendering = NO;
+  if (_renderAgain) [self drawFrame];
+}
+
+// --dump-fx <folder>: every frame of the scenes with effects, for the
+// comparison with the desktop (<scene>_<frame from 1>.bgra)
+- (void)dumpFxTo:(NSString *)folder {
+  [NSFileManager.defaultManager createDirectoryAtPath:folder
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  for (int i = 0; i < kFxCount; ++i) {
+    const int count = nt_demo_fx_frame_count(_fxs[i]);
+    for (int frame = 0; frame < count; ++frame) {
+      NtDemoImage image;
+      char warnings[1024];
+      if (!nt_demo_fx_render(_fxs[i], frame, &image, warnings, sizeof warnings)) {
+        NSLog(@"dump: %@ frame %d: %s", kFx[i].scene, frame + 1, warnings);
+        continue;
+      }
+      NSString *name = [NSString stringWithFormat:@"%@_%d", kFx[i].scene, frame + 1];
+      NSString *path = [folder stringByAppendingPathComponent:name];
+      if (warnings[0])
+        [[NSString stringWithUTF8String:warnings] writeToFile:[path stringByAppendingString:@".txt"]
+                                                   atomically:YES
+                                                     encoding:NSUTF8StringEncoding
+                                                        error:nil];
+      [[NSData dataWithBytes:image.pixels length:(NSUInteger)image.bytes_per_row * image.height]
+          writeToFile:[path stringByAppendingString:@".bgra"]
+           atomically:YES];
+      nt_demo_image_free(&image);
+    }
+  }
+  // the script waits for it
+  [@"" writeToFile:[folder stringByAppendingPathComponent:@"done"]
+        atomically:YES
+          encoding:NSUTF8StringEncoding
+             error:nil];
+}
+
 // --dump-camstand <folder>: frames of the scenes, for the comparison with
 // the desktop (<scene>_<frame>_<width>x<height>.bgra)
 - (void)dumpCamstandTo:(NSString *)folder {
@@ -355,6 +512,7 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
 - (void)scrollViewDidEndZooming:(UIScrollView *)scrollView
                        withView:(UIView *)view
                         atScale:(CGFloat)scale {
+  if ([self fxMode]) return;  // rendered at the camera's resolution
   if ([self sceneMode] || nt_demo_level_is_vector(_levels[_current]))
     [self drawFrame];
 }
@@ -378,6 +536,18 @@ const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
     [controller loadViewIfNeeded];
     [controller dumpCamstandTo:args[at + 1]];
     exit(0);
+  }
+  at = [args indexOfObject:@"--dump-fx"];
+  if (at != NSNotFound && at + 1 < args.count) {
+    [controller loadViewIfNeeded];
+    [controller dumpFxTo:args[at + 1]];
+    exit(0);
+  }
+  // --show-fx <scene> <frame>: starts there (for a screenshot)
+  at = [args indexOfObject:@"--show-fx"];
+  if (at != NSNotFound && at + 2 < args.count) {
+    [controller loadViewIfNeeded];
+    [controller showFx:args[at + 1].intValue frame:args[at + 2].intValue];
   }
   return YES;
 }

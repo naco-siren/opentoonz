@@ -79,10 +79,22 @@ public:
   const TPersistDeclaration* getDeclaration() const override;
   std::string getPluginId() const override { return PLUGIN_PREFIX; }
 
+  // Where it would have drawn, so that a render comes to it and it can say
+  // that it is left out (an empty box is never computed): everywhere for
+  // one without inputs, as the shader fxs, else where its inputs are.
   bool doGetBBox(double frame, TRectD& bBox,
                  const TRenderSettings& info) override {
+    if (this->getInputPortCount() == 0) {
+      bBox = TConsts::infiniteRectD;
+      return true;
+    }
     bBox = TRectD();
-    return false;
+    for (int p = 0; p < this->getInputPortCount(); ++p) {
+      TRasterFxP input = this->getInputPort(p)->getFx();
+      TRectD box;
+      if (input && input->doGetBBox(frame, box, info)) bBox += box;
+    }
+    return !bBox.isEmpty();
   }
   bool canHandle(const TRenderSettings& info, double frame) override {
     return true;

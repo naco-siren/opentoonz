@@ -4,7 +4,8 @@
 // are pinned (data/fx_frames.<platform>.txt) and the same with Qt and
 // without, but for the fxs the build without Qt does not have (the shader
 // fxs, the flow paint brush, the bloom: placeholders there), which are
-// neither pinned nor compared.
+// neither pinned nor compared. Each of those is left out with one warning a
+// render, and nothing else is.
 //
 // With NEXTTOONZ_FX_DUMP=<folder> every frame, those too, is written there
 // as <scene>_<frame>.rgba, for tools/ios/compare_fx.sh.
@@ -14,15 +15,20 @@
 #include "engine/ntpixelbuffer.h"
 #include "engine/ntrenderjob.h"
 
+#include "tmessage.h"
+
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using engine_test::engine;
 using engine_test::project;
@@ -32,13 +38,16 @@ namespace {
 struct FxScene {
   const char *name;
   std::set<int> desktopOnly;  // frames with a GPU or OpenCV fx
+  std::vector<std::string> leftOut;  // those fxs, without Qt
 };
 // the shell's, in its order (ios_demo/main.mm)
 const FxScene kScenes[] = {
-    {"fx_blur_over_colorcard", {}},
-    {"particles_basic", {}},
-    {"fx_sweep_iwa_a", {3, 11}},  // the bloom, the flow paint brush
-    {"shader_fx", {1, 2, 3, 4, 5, 6, 7, 8}},
+    {"fx_blur_over_colorcard", {}, {}},
+    {"particles_basic", {}, {}},
+    {"fx_sweep_iwa_a",
+     {3, 11},
+     {"STD_iwa_BloomFx", "STD_iwa_FlowPaintBrushFx"}},
+    {"shader_fx", {1, 2, 3, 4, 5, 6, 7, 8}, {"SHADER_sunflare"}},
 };
 
 struct Kept {
@@ -62,6 +71,13 @@ void keep(void *context, const nt::FrameReport &report) {
   for (int y = 0; y < b.height; ++y)
     f.write(reinterpret_cast<const char *>(b.data + y * b.stride),
             std::streamsize(b.width) * 4);
+}
+
+std::mutex g_warningsMutex;
+std::vector<std::string> g_warnings;
+void keepWarnings(const TMessage& m) {
+  std::lock_guard<std::mutex> lock(g_warningsMutex);
+  if (m.level != TMessage::Info) g_warnings.push_back(messagePlainText(m));
 }
 
 std::string platform() {
@@ -95,8 +111,20 @@ TEST(FxFrames, TheDemoShellsScenes) {
     job->setOutput(nt::Output::buffers);
     job->setThreadCount(nt::threadsSingle);
     job->setFrameCallback(&keep, &kept);
-    status = job->run();
+    g_warnings.clear();
+    TMessageSink sink = setMessageSink(&keepWarnings);
+    status            = job->run();
+    setMessageSink(sink);
     EXPECT_TRUE(status.ok()) << status.message();
+#ifdef NEXTTOONZ_WITH_QT
+    EXPECT_TRUE(g_warnings.empty()) << g_warnings[0];
+#else
+    std::sort(g_warnings.begin(), g_warnings.end());
+    EXPECT_EQ(g_warnings.size(), fx.leftOut.size());
+    for (size_t i = 0; i < std::min(g_warnings.size(), fx.leftOut.size()); ++i)
+      EXPECT_NE(g_warnings[i].find(fx.leftOut[i]), std::string::npos)
+          << g_warnings[i];
+#endif
     EXPECT_FALSE(kept.hashes.empty());
     for (const auto &h : kept.hashes)
       if (!fx.desktopOnly.count(h.first))
