@@ -29,20 +29,20 @@
 #include "toonz/txshnoteset.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/stage.h"
-#include "toonz/textureutils.h"
+#include "toonz/imagechanges.h"
 #include "xshhandlemanager.h"
-#include "orientation.h"
+#include "toonz/orientationcore.h"
 #include "toonz/expressionreferencemonitor.h"
 #include "toonz/navigationtags.h"
 
 #include "toonz/txsheet.h"
 #include "toonz/preferences.h"
-#include "audioscrubplayer.h"
 
 // STD includes
 #include <set>
 #include <memory>
 #include <vector>
+#include "tconvert.h"
 #include <cmath>  // for std::round
 
 using namespace std;
@@ -53,7 +53,7 @@ DEFINE_CLASS_CODE(TXsheet, 18)
 namespace {
 //-----------------------------------------------------------------------------
 
-string getColumnDefaultName(TXsheet *xsh, int col, const QString &oldName) {
+string getColumnDefaultName(TXsheet *xsh, int col, const string &oldName) {
   TXshColumn *column = xsh->getColumn(col);
   if (column) {
     TXshLevelColumn *lc = column->getLevelColumn();
@@ -64,9 +64,12 @@ string getColumnDefaultName(TXsheet *xsh, int col, const QString &oldName) {
         assert(!cell.isEmpty());
         TXshLevel *level = cell.m_level.getPointer();
         if (level) {
-          bool isNumber = true;
-          oldName.right(oldName.size() - 3).toInt(&isNumber);
-          if (oldName.left(3) == "Col" && isNumber)
+          // "Col" and a number as QString::toInt() reads one (until step
+          // 17h: the name's QString's left(3) and the rest's toInt())
+          bool isNumber = false;
+          if (oldName.compare(0, 3, "Col") == 0)
+            toIntAsQString(oldName.substr(3), &isNumber);
+          if (isNumber)
             return ::to_string(level->getName());
           else
             return "";
@@ -81,7 +84,7 @@ string getColumnDefaultName(TXsheet *xsh, int col, const QString &oldName) {
 
 void setColumnName(TXsheet *xsh, int col) {
   TStageObject *obj = xsh->getStageObject(TStageObjectId::ColumnId(col));
-  QString oldName   = QString::fromStdString(obj->getName());
+  string oldName    = obj->getName();
   string name       = getColumnDefaultName(xsh, col, oldName);
   if (!name.empty()) obj->setName(name);
 }
@@ -107,8 +110,8 @@ struct TXsheet::TXsheetImp {
   int m_viewColumn;
 
   TSoundTrackP m_mixedSound;
-  std::unique_ptr<AudioScrubPlayer> m_scrubPlayer;
-  ColumnFan m_columnFans[Orientations::COUNT];
+  std::unique_ptr<TSoundScrubPlayer> m_scrubPlayer;
+  ColumnFan m_columnFans[OrientationsCore::COUNT];
   ToonzScene *m_scene;
 
 public:
@@ -172,7 +175,7 @@ TXsheet::TXsheetImp::TXsheetImp()
 //-----------------------------------------------------------------------------
 
 void TXsheet::TXsheetImp::initColumnFans() {
-  for (auto o : Orientations::all()) {
+  for (auto o : OrientationsCore::all()) {
     int index = o->dimension(PredefinedDimension::INDEX);
     m_columnFans[index].setDimensions(
         o->dimension(PredefinedDimension::LAYER),
@@ -181,7 +184,7 @@ void TXsheet::TXsheetImp::initColumnFans() {
 }
 
 void TXsheet::TXsheetImp::copyFoldedState() {
-  for (int i = 1; i < Orientations::COUNT; i++)
+  for (int i = 1; i < OrientationsCore::COUNT; i++)
     m_columnFans[i].copyFoldedStateFrom(m_columnFans[0]);
 }
 
@@ -210,7 +213,7 @@ TXsheet::TXsheet()
 //-----------------------------------------------------------------------------
 
 TXsheet::~TXsheet() {
-  texture_utils::invalidateTextures(this);
+  ImageChanges::xsheetChanged(this);
   // All owned members are managed by smart pointers, no manual deletion needed
 }
 
@@ -766,7 +769,7 @@ void TXsheet::stepCells(int r0, int c0, int r1, int c1, int type) {
 //-----------------------------------------------------------------------------
 
 void TXsheet::increaseStepCells(int r0, int c0, int &r1, int c1) {
-  QList<int> ends;
+  std::vector<int> ends;
   for (int c = c0; c <= c1; c++) {
     int r = r0, rEnd = r1;
     while (r <= rEnd) {
@@ -780,11 +783,11 @@ void TXsheet::increaseStepCells(int r0, int c0, int &r1, int c1) {
       } else
         r++;
     }
-    ends.append(rEnd);
+    ends.push_back(rEnd);
   }
-  if (ends.isEmpty()) return;
+  if (ends.empty()) return;
   bool allIncreaseIsEqual = true;
-  for (int c = 0; c < ends.size() - 1 && allIncreaseIsEqual; c++)
+  for (int c = 0; c < (int)ends.size() - 1 && allIncreaseIsEqual; c++)
     allIncreaseIsEqual = allIncreaseIsEqual && ends[c] == ends[c + 1];
   if (allIncreaseIsEqual) r1 = ends[0];
 }
@@ -792,7 +795,7 @@ void TXsheet::increaseStepCells(int r0, int c0, int &r1, int c1) {
 //-----------------------------------------------------------------------------
 
 void TXsheet::decreaseStepCells(int r0, int c0, int &r1, int c1) {
-  QList<int> ends;
+  std::vector<int> ends;
   for (int c = c0; c <= c1; c++) {
     int r = r0, rEnd = r1;
     while (r <= rEnd) {
@@ -811,11 +814,11 @@ void TXsheet::decreaseStepCells(int r0, int c0, int &r1, int c1) {
       } else
         r++;
     }
-    ends.append(rEnd);
+    ends.push_back(rEnd);
   }
-  if (ends.isEmpty()) return;
+  if (ends.empty()) return;
   bool allDecreaseIsEqual = true;
-  for (int c = 0; c < ends.size() - 1 && allDecreaseIsEqual; c++)
+  for (int c = 0; c < (int)ends.size() - 1 && allDecreaseIsEqual; c++)
     allDecreaseIsEqual = allDecreaseIsEqual && ends[c] == ends[c + 1];
   if (allDecreaseIsEqual) r1 = ends[0];
 }
@@ -859,12 +862,12 @@ int TXsheet::reframeCells(int r0, int r1, int col, int step, int withBlank) {
 
   if (nr < 1) return 0;
 
-  QVector<TXshCell> cells;
+  std::vector<TXshCell> cells;
 
   cells.clear();
 
   for (int r = r0; r <= r1; r++) {
-    if (cells.size() == 0 || cells.last() != getCell(CellPosition(r, col)))
+    if (cells.size() == 0 || cells.back() != getCell(CellPosition(r, col)))
       cells.push_back(getCell(CellPosition(r, col)));
   }
 
@@ -1127,7 +1130,7 @@ int TXsheet::exposeLevel(int row, int col, TXshLevel *xl,
       loopCount = frameCount / step;
 
       for (int loop = 0; loop < loopCount; loop++) {
-        TFrameId id(xFrom.getNumber() + loop * inc, xFrom.getLetter());
+        TFrameId id(xFrom.getNumber() + loop * inc, xFrom.getLetterW());
         for (int s = 0; s < step; s++) {
           setCell(row++, col, TXshCell(levelHolder.getPointer(), id));
         }
@@ -1274,7 +1277,7 @@ void TXsheet::saveData(TOStream &os) {
   os.closeChild();
 
   // save cell marks in the camera column
-  if (!m_cameraColumn->getCellColumn()->getCellMarks().isEmpty()) {
+  if (!m_cameraColumn->getCellColumn()->getCellMarks().empty()) {
     os.openChild("cameraColumn");
     m_cameraColumn->getCellColumn()->saveCellMarks(os);
     os.closeChild();
@@ -1290,7 +1293,7 @@ void TXsheet::saveData(TOStream &os) {
   os.closeChild();
 
   // does not matter which Orientation to take, as all fans share folded data
-  ColumnFan *columnFan = getColumnFan(Orientations::topToBottom());
+  ColumnFan *columnFan = getColumnFan(OrientationsCore::topToBottom());
   if (!columnFan->isEmpty()) {
     os.openChild("columnFan");
     columnFan->saveData(os);
@@ -1478,6 +1481,9 @@ void searchAudioColumn(TXsheet *xsh, std::vector<TXshSoundColumn *> &sounds,
 //-----------------------------------------------------------------------------
 
 TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
+  // owned here until kept, so that it goes also when mixing throws (the
+  // sound device's exceptions: known issue 94)
+  std::unique_ptr<SoundProperties> owned(properties);
   std::vector<TXshSoundColumn *> sounds;
   searchAudioColumn(this, sounds, properties->m_isPreview);
   if (!m_imp->m_mixedSound || *properties != *m_soundProperties) {
@@ -1487,13 +1493,31 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
           properties->m_frameRate);
     else
       m_imp->m_mixedSound = TSoundTrackP();
-    m_soundProperties.reset(properties);
-  } else
-    delete properties;
+    m_soundProperties.reset(owned.release());
+  }
   return m_imp->m_mixedSound.getPointer();
 }
 
 //-----------------------------------------------------------------------------
+
+#ifdef QT_MULTIMEDIA_LIB
+// audioscrubplayer_qt.cpp: Qt Multimedia's, as before step 17h
+std::unique_ptr<TSoundScrubPlayer> newQtScrubPlayer();
+#endif
+
+namespace {
+
+// The scrub player (step 17h): the service's set on TSoundOutputDevice; the
+// build with Qt makes Qt Multimedia's when none is; without Qt and without
+// one, none (scrubbing plays nothing).
+std::unique_ptr<TSoundScrubPlayer> newScrubPlayer() {
+#ifdef QT_MULTIMEDIA_LIB
+  if (!TSoundOutputDevice::scrubPlayerService()) return newQtScrubPlayer();
+#endif
+  return TSoundOutputDevice::newScrubPlayer();
+}
+
+}  // namespace
 
 void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
   // Cancel the previous audition even if this position has no usable audio.
@@ -1525,8 +1549,8 @@ void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
       return;
     TSoundTrackP snippet = st->extract(int(begin), int(end) - 1);
     if (!m_imp->m_scrubPlayer)
-      m_imp->m_scrubPlayer = std::make_unique<AudioScrubPlayer>();
-    m_imp->m_scrubPlayer->play(snippet);
+      m_imp->m_scrubPlayer = newScrubPlayer();
+    if (m_imp->m_scrubPlayer) m_imp->m_scrubPlayer->play(snippet);
   } catch (TSoundDeviceException &e) {
     // A failed audition must not escape a frame-navigation event handler.
     std::cout << ::to_string(e.getMessage()) << '\n';
@@ -1565,7 +1589,7 @@ FxDag *TXsheet::getFxDag() const { return m_imp->m_fxDag.get(); }
 
 //-----------------------------------------------------------------------------
 
-ColumnFan *TXsheet::getColumnFan(const Orientation *o) const {
+ColumnFan *TXsheet::getColumnFan(const OrientationCore *o) const {
   int index = o->dimension(PredefinedDimension::INDEX);
   return &m_imp->m_columnFans[index];
 }

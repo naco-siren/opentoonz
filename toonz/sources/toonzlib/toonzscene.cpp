@@ -34,7 +34,6 @@
 #include "timagecache.h"
 #include "tstream.h"
 #include "tstreamexception.h"
-#include "tofflinegl.h"
 #include "tvectorrasterizer.h"
 #include "tenv.h"
 #include "tsystem.h"
@@ -47,14 +46,9 @@
 #include "toutputproperties.h"
 #include "trop.h"
 
-#include <QProgressDialog>
-
-#if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-#include <QSurfaceFormat>
-#include <QOffscreenSurface>
-#include <QOpenGLContext>
-#include <QOpenGLFramebufferObject>
-#endif
+#include "tmessage.h"
+#include "toonz/withoutopengl.h"
+#include <cstring>
 //=============================================================================
 // Utility functions
 //=============================================================================
@@ -404,30 +398,37 @@ void ToonzScene::loadNoResources(const TFilePath &fp) {
  * --*/
 void ToonzScene::loadResources(bool withProgressDialog) {
   /*--- m_levelSet->getLevelCount()が10個以上のとき表示させる　---*/
-  QProgressDialog *progressDialog = 0;
-  if (withProgressDialog && m_levelSet->getLevelCount() >= 10) {
-    progressDialog = new QProgressDialog("Loading Scene Resources", "", 0,
-                                         m_levelSet->getLevelCount());
-    progressDialog->setModal(true);
-    progressDialog->setAutoReset(
-        true); /*--maximumに到達したら自動でresetを呼ぶ--*/
-    progressDialog->setAutoClose(true); /*--resetが呼ばれたら自動で閉じる--*/
-    progressDialog->setAttribute(Qt::WA_DeleteOnClose,
-                                 true); /*--閉じたら自動でDeleteされる--*/
-    progressDialog->setCancelButton(0);
-    progressDialog->setValue(0);
-    progressDialog->show();
+  // The program shows it (a modal QProgressDialog here until step 17c of
+  // doc/nexttoonz_core_noqt.md; the interface's progress sink now).
+  const bool progress =
+      withProgressDialog && m_levelSet->getLevelCount() >= 10;
+  if (progress) {
+    TProgressEvent begin;
+    begin.kind    = TProgressEvent::Begin;
+    begin.label   = TTranslatableText::untranslated("Loading Scene Resources");
+    begin.maximum = m_levelSet->getLevelCount();
+    reportProgress(begin);
   }
 
   int i;
   for (i = 0; i < m_levelSet->getLevelCount(); i++) {
-    if (progressDialog) progressDialog->setValue(i + 1);
+    if (progress) {
+      TProgressEvent step;
+      step.kind  = TProgressEvent::Value;
+      step.value = i + 1;
+      reportProgress(step);
+    }
 
     TXshLevel *level = m_levelSet->getLevel(i);
     try {
       level->load();
     } catch (...) {
     }
+  }
+  if (progress) {
+    TProgressEvent end;
+    end.kind = TProgressEvent::End;
+    reportProgress(end);
   }
   getXsheet()->updateFrameCount();
 }
@@ -497,7 +498,8 @@ void ToonzScene::loadTnzFile(const TFilePath &fp) {
             historyData += s;
           }
           TContentHistory *history = getContentHistory(true);
-          history->deserialize(QString::fromStdString(historyData));
+          // QString::fromStdString(): UTF-8, as ::to_wstring reads it
+          history->deserializeW(::to_wstring(historyData));
         } else
           throw TException(tagName + " : unexpected tag");
 
@@ -604,8 +606,7 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
                            "scene.\n All resources have been saved.");
 
   TFilePath scenePath = decodeFilePath(fp);
-  TFilePath scenePathTemp(scenePath.getWideString() +
-                          QString(".tmp").toStdWString());
+  TFilePath scenePathTemp(scenePath.getWideString() + L".tmp");
 
   if (Preferences::instance()->isBackupEnabled() &&
       oldScenePath == newScenePath && TFileStatus(scenePath).doesExist())
@@ -630,17 +631,15 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
 
     std::map<std::string, std::string> attr;
     attr["version"] =
-        (QString::number(l_currentVersion.first) +
+        (std::to_string(l_currentVersion.first) +
          "."  // From now on, version numbers in saved files will have
-         + QString::number(
-               l_currentVersion.second))  // the signature "MAJOR.MINOR", where:
-            .toStdString();               //
+         + std::to_string(
+               l_currentVersion.second));  // the signature "MAJOR.MINOR", where:
     attr["framecount"] =
-        QString::number(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
-            xsh->getFrameCount())
-            .toStdString();  //    MINOR = Reset to 0 after each major
-                             //    increment,
-                             //    and
+        std::to_string(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
+            xsh->getFrameCount());  //    MINOR = Reset to 0 after each major
+                                    //    increment,
+                                    //    and
     //            advancing on its own when fixing bugs.
     os.openChild("tnz", attr);
 
@@ -666,18 +665,21 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
 
     if (getContentHistory()) {
       os.openChild("history");
-      QString data = getContentHistory()->serialize();
-      int i        = 0, j;
+      // what went through a QString (serialize()): the cuts are at ASCII
+      // characters, so the pieces are the same as the QString's were
+      const std::wstring data =
+          roundTripAsQString(getContentHistory()->serializeW());
+      std::wstring::size_type i = 0, j;
       // non scrivo tutta la std::string di seguito per evitare problemi se
       // diventa
       // troppo lunga. Cerco di spezzarla in modo che sia "bella da leggere" nel
       // tnz
-      while ((j = data.indexOf("||", i)) >= i) {
-        os << data.mid(i, j - i + 1).toStdWString();
+      while ((j = data.find(L"||", i)) != std::wstring::npos) {
+        os << data.substr(i, j - i + 1);
         os.cr();
         i = j + 1;
       }
-      os << data.mid(i).toStdWString();
+      os << data.substr(i);
       os.closeChild();
     }
 
@@ -748,133 +750,47 @@ void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
       TRop::over(ras, frame);
       return;
     }
-    // Something only OpenGL draws: the whole frame is drawn with it
   }
 
-  TOfflineGL ogl(ras->getSize());
+  // Something only OpenGL draws: the whole frame is drawn with it
+  if (GlFrameRenderer gl = glFrameRenderer().load()) {
+    gl(*this, ras, row, xsh, viewAff, clipRect, vs, checkFlags);
+    return;
+  }
 
-  ogl.makeCurrent();
-  {
-    glTranslated(0.5 * ras->getLx(), 0.5 * ras->getLy(), 0.0);
-
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+  // No OpenGL (decision Q17.1-C): what the CPU draws, the rest left out
+  int missing = WithoutOpenGl::NoContext;
+  if (TVectorRasterizer::isSelected()) {
+    TRaster32P frame(ras->getSize());
+    frame->clear();
 
     Stage::RasterPainter painter(ras->getSize(), viewAff, clipRect, vs,
                                  checkFlags);
+    painter.setTarget(frame);
+    painter.setDrawWhatItCan(true);
     Stage::visit(painter, const_cast<ToonzScene *>(this),
                  const_cast<TXsheet *>(xsh), row);
-
     painter.flushRasterImages();
-    glFlush();
 
-    TRop::over(ras, ogl.getRaster());
+    TRop::over(ras, frame);
+    missing = painter.missing();
   }
-  ogl.doneCurrent();
-
+  WithoutOpenGl::report(missing);
 }
 
 //-----------------------------------------------------------------------------
 
-//! Performs a camera-stand render of the specified xsheet in the specified
-//! placedRect,
-//! with known world/placed reference change - and returns the result in a
-//! 32-bit raster.
-
-void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
-                             const TRectD &placedRect,
-                             const TAffine &worldToPlacedAff) const {
-  // Build reference change affines
-  const TAffine &placedToOglRefAff =
-      TScale(ras->getLx() / placedRect.getLx(),
-             ras->getLy() / placedRect.getLy()) *
-      TTranslation(-0.5 * (placedRect.x0 + placedRect.x1),
-                   -0.5 * (placedRect.y0 + placedRect.y1));
-
-  const TAffine &cameraAff =
-      xsh->getPlacement(xsh->getStageObjectTree()->getCurrentCameraId(), row);
-
-  const TAffine &worldToOglRefAff =
-      placedToOglRefAff * worldToPlacedAff * cameraAff.inv();
-
-  TRect clipRect(ras->getBounds());
-
-// fix for plastic tool applied to subxsheet
-#if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-  QSurfaceFormat format;
-  format.setProfile(QSurfaceFormat::CompatibilityProfile);
-
-  std::unique_ptr<QOffscreenSurface> surface(new QOffscreenSurface());
-  surface->setFormat(format);
-  surface->create();
-
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  glMatrixMode(GL_MODELVIEW), glPushMatrix();
-  glMatrixMode(GL_PROJECTION), glPushMatrix();
-#else
-  TOfflineGL ogl(ras->getSize());
-  ogl.makeCurrent();
-#endif
-  {
-#if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-    std::unique_ptr<QOpenGLFramebufferObject> fb(
-        new QOpenGLFramebufferObject(ras->getLx(), ras->getLy()));
-
-    fb->bind();
-    assert(glGetError() == GL_NO_ERROR);
-
-    glViewport(0, 0, ras->getLx(), ras->getLy());
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    gluOrtho2D(0, ras->getLx(), 0, ras->getLy());
-
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-#endif
-    glTranslated(0.5 * ras->getLx(), 0.5 * ras->getLy(), 0.0);
-
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    ImagePainter::VisualSettings vs;
-    vs.m_plasticVisualSettings.m_drawMeshesWireframe = false;
-
-    Stage::RasterPainter painter(ras->getSize(), worldToOglRefAff, clipRect, vs,
-                                 false);
-    Stage::visit(painter, const_cast<ToonzScene *>(this),
-                 const_cast<TXsheet *>(xsh), row);
-
-    painter.flushRasterImages();
-    glFlush();
-#if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-    QImage img =
-        fb->toImage().scaled(QSize(ras->getLx(), ras->getLy()),
-                             Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-
-    int wrap      = ras->getLx() * sizeof(TPixel32);
-    uchar *srcPix = img.bits();
-    uchar *dstPix = ras->getRawData() + wrap * (ras->getLy() - 1);
-    for (int y = 0; y < ras->getLy(); y++) {
-      memcpy(dstPix, srcPix, wrap);
-      dstPix -= wrap;
-      srcPix += wrap;
-    }
-    fb->release();
-    assert(glGetError() == GL_NO_ERROR);
-#else
-    TRop::over(ras, ogl.getRaster());
-#endif
-  }
-#if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-  glMatrixMode(GL_MODELVIEW), glPopMatrix();
-  glMatrixMode(GL_PROJECTION), glPopMatrix();
-
-  glPopAttrib();
-#else
-  ogl.doneCurrent();
-#endif
+std::atomic<ToonzScene::GlFrameRenderer> &ToonzScene::glFrameRenderer() {
+  static std::atomic<GlFrameRenderer> renderer{nullptr};
+  return renderer;
 }
+
+ToonzScene::GlFrameRenderer ToonzScene::setGlFrameRenderer(
+    GlFrameRenderer renderer) {
+  return glFrameRenderer().exchange(renderer);
+}
+
+//-----------------------------------------------------------------------------
 
 //-----------------------------------------------------------------------------
 
@@ -1126,8 +1042,7 @@ bool ToonzScene::convertLevelIfNeeded(TFilePath &levelPath) {
       }
     } catch (TException &e) {
       // devo buttare il tlv che stavo salvando!
-      QString msg = QString::fromStdWString(e.getMessage());
-      if (msg == QString("Old 4.1 Palette")) {
+      if (roundTripAsQString(e.getMessage()) == L"Old 4.1 Palette") {
         lw = TLevelWriterP();
         if (TSystem::doesExistFileOrLevel(levelPath))
           TSystem::removeFileOrLevel(levelPath);
@@ -1154,7 +1069,7 @@ TXshLevel *ToonzScene::loadLevel(const TFilePath &actualPath,
 
   // Ensure the level name is unique
 
-  if (QString::fromStdWString(levelName).isEmpty()) {
+  if (roundTripAsQString(levelName).empty()) {
     // if the option is set in the preferences,
     // remove the scene numbers("c####_") from the file name
     levelName = getLevelNameWithoutSceneNumber(levelPath.getWideName());
@@ -1628,21 +1543,23 @@ std::wstring ToonzScene::getLevelNameWithoutSceneNumber(std::wstring orgName) {
   if (!Preferences::instance()->isRemoveSceneNumberFromLoadedLevelNameEnabled())
     return orgName;
 
-  QString orgNameQstr = QString::fromStdWString(orgName);
+  // counted in UTF-16 code units, as the QString it was
+  const std::u16string orgNameQstr = toUtf16AsQString(orgName);
 
   // do nothing if the file name has less than 7 letters
   if (orgNameQstr.size() <= 6) return orgName;
 
-  QString sceneName = QString::fromStdWString(getSceneName()).left(5);
+  const std::u16string sceneName =
+      toUtf16AsQString(getSceneName()).substr(0, 5);
 
   // check if the first 5 letters of the level name is the same as the scene
   // name.
   // note that we must consider following both cases; "c0001_hogehoge.tif" and
   // "c0001A_####.tif"
-  if (!orgNameQstr.startsWith(sceneName)) return orgName;
+  if (orgNameQstr.compare(0, sceneName.size(), sceneName) != 0) return orgName;
 
-  if (!orgNameQstr.contains("_")) return orgName;
+  const std::u16string::size_type underscore = orgNameQstr.find(u'_');
+  if (underscore == std::u16string::npos) return orgName;
 
-  return orgNameQstr.right(orgNameQstr.size() - orgNameQstr.indexOf("_") - 1)
-      .toStdWString();
+  return fromUtf16AsQString(orgNameQstr.substr(underscore + 1));
 }

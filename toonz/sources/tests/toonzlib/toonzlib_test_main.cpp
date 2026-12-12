@@ -8,19 +8,35 @@
 // ctest runs every test in its own process (gtest_discover_tests), so the
 // set-up below runs once per test there; keep it cheap.
 
+// nexttoonz_script_tests (step 19a) and nexttoonz_fx_tests (step 19c)
+// render with stdfx loaded: a QGuiApplication, and the thread pool
+#if defined(NEXTTOONZ_SCRIPT_TESTS) || defined(NEXTTOONZ_FX_TESTS)
+#define NEXTTOONZ_RENDERING_GUI_TESTS 1
+#endif
+
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
 
 #include "tenv.h"
 #include "tsystem.h"
+#include "tthread.h"
 #include "tfilepath.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
 #include "ffmpegio.h"
 #include "colorfx.h"
 #include "tglview.h"
+#ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
+#include "toonz/toonzglview.h"
+#endif
+#ifdef NEXTTOONZ_FX_TESTS
+// stdfx without the desktop's GPU fxs (tnzstdfxgl, step 19e): they load as
+// placeholders, as in the programs without them
+#include "stdfx/fxplaceholder.h"
+#else
 #include "stdfx/shaderfx.h"
+#endif
 #include "tpalette.h"
 #include "tsimplecolorstyles.h"
 #include "tvectorbrushstyle.h"
@@ -29,12 +45,18 @@
 #include "toonz/tproject.h"
 
 #include <QCoreApplication>
+#if defined(NEXTTOONZ_TOONZLIB_GL_TESTS) || \
+    defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) || defined(NEXTTOONZ_RENDERING_GUI_TESTS)
+#include <QGuiApplication>
+#include <QOpenGLContext>
+#endif
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStringList>
 #include <QTemporaryDir>
 
+#include <cstdio>
 #include <string>
 
 DV_IMPORT_API void initStdFx();
@@ -103,10 +125,26 @@ public:
     initColorFx();
     // As tcomposer does.
     TGLView::install();
-    // Shader fx are declared from their interface files, as tcomposer and
-    // the generator do; scenes/shader_fx.tnz cannot be loaded otherwise.
+#ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
+    // toonzlib's OpenGL (step 17.1d), as tcomposer; the toonzlib tests leave
+    // it out: they are toonzlib without OpenGL (test_without_opengl.cpp)
+    ToonzGlView::install();
+#endif
+#ifdef NEXTTOONZ_FX_TESTS
+    FxPlaceholders::install();
+#else
+    // the GPU fxs (tnzstdfxgl, out of stdfx since step 19e), as the desktop
+    // programs; shader fx are declared from their interface files, as
+    // tcomposer and the generator do; scenes/shader_fx.tnz cannot be loaded
+    // otherwise.
+    initStdFxGl();
     loadShaderInterfaces(stuff + "library" + "shaders");
+#endif
     Preferences::instance();
+#ifdef NEXTTOONZ_RENDERING_GUI_TESTS
+    // they render (TRenderer, the thread pool): as the application
+    TThread::init();
+#endif
     // Colour styles that draw with an asset (pattern strokes, vector
     // brushes, textures) look it up under the library, as in tcomposer. The
     // scratch copy only has the shaders, so read the assets from the source
@@ -159,9 +197,32 @@ TFilePath copyFixtureProject(const std::string &scratchName) {
   return project;
 }
 
+void expectPinnedText(const std::string &dir, const std::string &name,
+                      const std::string &text) {
+  const QString folder =
+      QString::fromUtf8(NEXTTOONZ_TOONZLIB_DATA_DIR) + "/" +
+      QString::fromStdString(dir);
+  const QString path = folder + "/" + QString::fromStdString(name) + ".txt";
+  if (qEnvironmentVariableIsSet("NEXTTOONZ_PINNED_WRITE")) {
+    QDir().mkpath(folder);
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly)) << path.toStdString();
+    f.write(text.data(), qint64(text.size()));
+    return;
+  }
+  QFile f(path);
+  ASSERT_TRUE(f.open(QIODevice::ReadOnly)) << path.toStdString();
+  const QByteArray pinned = f.readAll();
+  EXPECT_EQ(text, std::string(pinned.constData(), size_t(pinned.size())))
+      << dir << "/" << name;
+}
+
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
+#if !defined(NEXTTOONZ_TOONZLIB_GL_TESTS) && \
+    !defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) && \
+    !defined(NEXTTOONZ_RENDERING_GUI_TESTS)
   // test_preferences_ini.cpp runs this binary again as its probe
   if (argc > 1 && std::string(argv[1]) == "--preferences-probe") {
     QCoreApplication app(argc, argv);
@@ -169,6 +230,55 @@ int main(int argc, char **argv) {
   }
   ::testing::InitGoogleTest(&argc, argv);
   QCoreApplication app(argc, argv);
+#elif defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) || defined(NEXTTOONZ_RENDERING_GUI_TESTS)
+  // nexttoonz_toonzlib_text_tests (tests/toonzlib_text, step 18a),
+  // nexttoonz_script_tests (tests/script, step 19a) and nexttoonz_fx_tests
+  // (tests/fx, step 19c): the same environment
+  // with a QGuiApplication, for fonts and the shader fxs a render starts,
+  // on Qt's offscreen platform unless told otherwise (no window system: CI
+  // runs these)
+  ::testing::InitGoogleTest(&argc, argv);
+  if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
+  qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+#ifdef NEXTTOONZ_RENDERING_GUI_TESTS
+  // a render starts the shader fxs' OpenGL context, which the
+  // offscreen platform has on Linux and not on macOS: there the default
+  // platform, as the engine tests
+#ifdef __linux__
+  if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+#endif
+#else
+  if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+#endif
+  QGuiApplication app(argc, argv);
+#ifdef NEXTTOONZ_RENDERING_GUI_TESTS
+  // the object the shader fxs' context hangs from (shaderfx.cpp), as
+  // tcomposer and the engine make it
+  QObject *mainScope = new QObject(&app);
+  mainScope->setObjectName("mainScope");
+#endif
+#else
+  // nexttoonz_toonzlib_gl_tests (tests/toonzlib_gl, step 17.1a): the same
+  // environment with a QGuiApplication, for OpenGL contexts. Listing the
+  // tests (which the build does) needs no window system; on macOS the
+  // variable keeps the test out of the Dock.
+  ::testing::InitGoogleTest(&argc, argv);
+  if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
+  qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+  QGuiApplication app(argc, argv);
+  {
+    QOpenGLContext context;
+    if (!context.create()) {
+      std::fprintf(stderr,
+                   "No OpenGL context on this Qt platform. These tests need "
+                   "a window system; on Linux run them under xvfb-run with "
+                   "QT_QPA_PLATFORM=xcb.\n");
+      return 1;
+    }
+  }
+#endif
 
   QTemporaryDir scratch(QDir::tempPath() + "/nexttoonz_toonzlib_tests-XXXXXX");
   g_scratchRoot = &scratch;

@@ -1,6 +1,7 @@
 #ifdef _WIN32
 
 #include "tscannerwia.h"
+#include <QString>  // came through tscanner.h until step 18d
 
 #include <windows.h>
 #include <wia.h>

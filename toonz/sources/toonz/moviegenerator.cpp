@@ -27,6 +27,7 @@
 #include "toonz/stage.h"
 #include "toonz/stage2.h"
 #include "toonz/stagevisitor.h"
+#include "toonz/openglpainter.h"
 #include "toonz/stageplayer.h"
 #include "toonz/tcamera.h"
 #include "toonz/preferences.h"

@@ -829,7 +829,7 @@ void ExportXDTSCommand::execute() {
     int currentId = 0;
 
     for (const auto& mark : marks) {
-      const QString label = QString("%1: %2").arg(currentId).arg(mark.name);
+      const QString label = QString("%1: %2").arg(currentId).arg(QString::fromStdWString(mark.name));
       combo->addItem(createColorChipIcon(mark.color), label, currentId);
       ++currentId;
     }

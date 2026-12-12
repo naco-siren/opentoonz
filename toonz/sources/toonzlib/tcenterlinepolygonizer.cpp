@@ -1,6 +1,7 @@
 
 
 #include "tcenterlinevectP.h"
+#include <cstring>
 
 //==========================================================================
 
@@ -876,4 +877,5 @@ void polygonize(const TRasterP &ras, Contours &polygons,
   borders = extractBorders(ras, g.currConfig->m_threshold,
                            g.currConfig->m_despeckling);
   reduceBorders(*borders, polygons, g.currConfig->m_maxThickness > 0.0);
+  delete borders;  // its borders are deleted above (known issue 92)
 }

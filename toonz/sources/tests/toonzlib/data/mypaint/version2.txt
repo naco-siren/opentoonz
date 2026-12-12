@@ -1,0 +1,34 @@
+saved
+{
+    "comment": "# mypaint brush file# made by hand",
+    "group": "",
+    "parent_brush_name": "<source>",
+    "settings": {
+        "hardness": {
+            "base_value": 0.5,
+            "inputs": {
+            }
+        },
+        "opaque": {
+            "base_value": 0.85,
+            "inputs": {
+            }
+        },
+        "radius_logarithmic": {
+            "base_value": 1.2,
+            "inputs": {
+                "pressure": [
+                    [
+                        0,
+                        0
+                    ],
+                    [
+                        1,
+                        0.5
+                    ]
+                ]
+            }
+        }
+    },
+    "version": 3
+}

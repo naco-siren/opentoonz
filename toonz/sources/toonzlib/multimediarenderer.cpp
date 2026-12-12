@@ -16,7 +16,7 @@
 #include "toonz/tcolumnfx.h"
 
 // Idle processing
-#include <QEventLoop>
+#include "tthreadmessage.h"
 
 //----------------------------------------------------------------------------
 
@@ -66,7 +66,7 @@ public:
   TFxSet m_fxsToRender;
   std::set<double> m_framesToRender;
 
-  QEventLoop m_eventLoop;
+  bool m_sequenceEnded;  //!< the column being rendered has ended
 
   int m_multimediaMode;
 
@@ -107,6 +107,7 @@ MultimediaRenderer::Imp::Imp(ToonzScene *scene, const TFilePath &moviePath,
     , m_listeners()
     , m_precomputingEnabled(true)
     , m_canceled(false)
+    , m_sequenceEnded(false)
     , m_currentFx(0)
     , m_currentFrame()
     , m_multimediaMode(multimediaMode) {
@@ -381,6 +382,7 @@ void MultimediaRenderer::Imp::start() {
     m_currentFrame     = m_framesToRender.begin();
     m_currentTRenderer = movieRenderer.getTRenderer();
 
+    m_sequenceEnded = false;
     movieRenderer.start();
 
     // I don't recall Toonz currently supports different, simultaneous rendering
@@ -390,7 +392,10 @@ void MultimediaRenderer::Imp::start() {
     // on its own - so, we'll just set up an idle (but GUI-reactive) loop here.
     // It will quit looping whenever the "onSequenceCompleted" notification gets
     // called.
-    m_eventLoop.exec();
+    // (a nested QEventLoop until step 17c; the dispatcher's wait runs what
+    // is posted to the main thread, with Qt every event)
+    TThread::mainThreadDispatcher()->waitUntil(
+        [this] { return m_sequenceEnded; });
 
     //---------------------- Loops here --------------------------
   }
@@ -427,7 +432,8 @@ void MultimediaRenderer::Imp::onSequenceFailed(const TFilePath &fp) {
   // a frame of this column failed to compute (known issue 54): its render
   // has ended all the same, go on with the next column
   m_currentTRenderer = 0;
-  m_eventLoop.quit();
+  m_sequenceEnded = true;
+  TThread::mainThreadDispatcher()->post([] {});  // wakes the wait
 }
 
 //---------------------------------------------------------
@@ -439,7 +445,8 @@ void MultimediaRenderer::Imp::onSequenceCompleted(const TFilePath &fp) {
   for (unsigned int i = 0; i < m_listeners.size(); ++i)
     m_listeners[i]->onSequenceCompleted(m_currentFx);
 
-  m_eventLoop.quit();
+  m_sequenceEnded = true;
+  TThread::mainThreadDispatcher()->post([] {});  // wakes the wait
 }
 
 //---------------------------------------------------------

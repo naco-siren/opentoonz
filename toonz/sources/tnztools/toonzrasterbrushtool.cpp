@@ -466,7 +466,8 @@ public:
     if (m_isPaletteOrder) {
       QSet<int> aboveStyleIds;
       getAboveStyleIdSet(m_styleId, image->getPalette(), aboveStyleIds);
-      rasterTrack.setAboveStyleIds(aboveStyleIds);
+      rasterTrack.setAboveStyleIds(
+          std::set<int>(aboveStyleIds.begin(), aboveStyleIds.end()));
     }
     rasterTrack.setPointsSequence(m_points);
     rasterTrack.generateStroke(m_isPencil, m_isStraight);
@@ -1390,7 +1391,8 @@ void ToonzRasterBrushTool::inputPaintTrackPoint(const TTrackPoint &point,
       if (drawOrder == PaletteOrder) {
         QSet<int> aboveStyleIds;
         getAboveStyleIdSet(m_painting.styleId, ri->getPalette(), aboveStyleIds);
-        handler->brush.setAboveStyleIds(aboveStyleIds);
+        handler->brush.setAboveStyleIds(
+            std::set<int>(aboveStyleIds.begin(), aboveStyleIds.end()));
       }
       track.handler = handler;
     }

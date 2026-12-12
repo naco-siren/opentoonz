@@ -30,7 +30,6 @@
 #include "tvectorrenderdata.h"
 #include "tgeometry.h"
 #include "tfiletype.h"
-#include "tofflinegl.h"
 #include "tlevel_io.h"
 
 // Qt includes

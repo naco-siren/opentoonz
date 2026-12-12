@@ -1,0 +1,10 @@
+text: Vector level (vec_circle, 8 frames)
+text: vec_circle Vector 8 [0001,0002,0003,0004,0005,0006,0007,0008]
+text: Vector image Vector 0 0 0
+text: tz_rect ToonzRaster 8
+text: ToonzRaster 320 180 20
+text: Raster image ( 320 x 180 ) Raster 320 180 20
+text: Raster 320 180
+text: ToonzRaster 8 [0001,0002,0003,0004,0005,0006,0007,0008]
+syntax error: Error: File <fixture>/drawings/no_such_file.png doesn't exist
+saved.png 320x180 7ef312e928f349d7

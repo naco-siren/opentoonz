@@ -731,6 +731,11 @@ void TFx::loadData(TIStream &is) {
         is.skipCurrentTag();
         continue;
       }
+      // kept as it is by a placeholder
+      if (loadRawParams(is)) {
+        is.closeChild();
+        continue;
+      }
       while (!is.eos()) {
         std::string paramName;
         while (is.openChild(paramName)) {
@@ -781,6 +786,9 @@ void TFx::loadData(TIStream &is) {
               }
             }
           }
+
+          // a placeholder takes any
+          if (!port) port = addPortForLoading(portName);
 
           // Could not find (or add) a port with the corresponding name - throw
           if (!port)
@@ -880,7 +888,9 @@ void TFx::saveData(TOStream &os) {
     assert(linkedSetRoot);
   }
   if (linkedSetRoot == this) {
-    if (!isInSuperTag) {  // Skip saving "params" tag under "super" tag
+    if (!isInSuperTag && saveRawParams(os)) {
+      // a placeholder's, as it was loaded
+    } else if (!isInSuperTag) {  // Skip saving "params" tag under "super" tag
       os.openChild("params");
       for (int i = 0; i < getParams()->getParamCount(); i++) {
         std::string paramName     = getParams()->getParamName(i);

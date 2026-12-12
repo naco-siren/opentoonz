@@ -15,6 +15,7 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/strokegenerator.h"
+#include "toonz/strokegeneratorgl.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/stage2.h"
@@ -23,6 +24,7 @@
 #include "toonzqt/tselectionhandle.h"
 #include <QKeyEvent>
 #include "toonz/txshcell.h"
+#include "tgl.h"
 
 using namespace ToolUtils;
 
@@ -377,7 +379,7 @@ void ControlPointEditorTool::draw() {
                        ? TPixel32::White
                        : TPixel32::Black;
     tglColor(color);
-    m_track.drawAllFragments();
+    drawAllFragments(m_track);
   }
 
   if (m_controlPointEditorStroke.getControlPointCount() <= 0) return;

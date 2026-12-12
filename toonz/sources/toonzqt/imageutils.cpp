@@ -841,7 +841,7 @@ void convertNaa2Tlv(const TFilePath &source, const TFilePath &dest,
   converter.setPalette(palette);
   converter.setAllowOnlyWhiteBG(allowOnlyWhiteBG);
 
-  QList<int> usedStyleIds({0});
+  std::vector<int> usedStyleIds({0});
 
   int f, fCount = int(frames.size());
   for (f = 0; f != fCount; ++f) {

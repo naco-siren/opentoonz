@@ -285,6 +285,9 @@ jobs:
             -DWITH_TRANSLATION=OFF \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
           ninja -j $(sysctl -n hw.ncpu)
+      - name: toonzlib links no OpenGL
+        # step 17.1f of doc/nexttoonz_core_noqt.md (decision Q17-B)
+        run: ci-scripts/check_toonzlib_links.sh toonz/build
       - name: Compiler cache statistics
         if: always()
         run: ccache -s

@@ -1,11 +1,11 @@
 
 
 #include "toonz/toonzimageutils.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 #include "tstroke.h"
 #include "tpalette.h"
-#include "tofflinegl.h"
 #include "tvectorrenderdata.h"
-#include "tvectorgl.h"
 #include "tvectorrasterizer.h"
 #include "trop.h"
 #include "toonz/ttileset.h"
@@ -70,17 +70,12 @@ TRaster32P rasterizeStroke(TRect &rect, const TRect &rasBounds,
     if (TVectorRasterizer::draw(ras, stroke, rd)) return ras;
   }
 
-  TOfflineGL *gl = new TOfflineGL(rect.getSize());
-  gl->makeCurrent();
-  gl->clear(TPixel32::White);
-
-  tglDraw(rd, stroke);
-
-  glFinish();
-
-  TRaster32P ras = gl->getRaster();
-  delete gl;
-  return ras;
+  // with OpenGL (toonzglview, since step 17.1e); without it, nothing
+  if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+    return gl->strokeOnWhite(rect.getSize(), rd, stroke);
+  WithoutOpenGl::reportInRender(WithoutOpenGl::ToolStroke);
+  rect = TRect();
+  return TRaster32P();
 }
 
 //-------------------------------------------------------------------
@@ -128,19 +123,14 @@ TRaster32P rasterizeStroke(TRect &rect, TRect rasBounds, TStroke *stroke,
   }
 
   if (!ras) {
-    TOfflineGL *gl = new TOfflineGL(rect.getSize());
-    gl->makeCurrent();
-    glClearColor(1, 1, 1, 1);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    if (filled)
-      tglDraw(rd, vi.get());
-    else
-      tglDraw(rd, stroke);
-
-    glFinish();
-    ras = gl->getRaster();
-    delete gl;
+    // with OpenGL (toonzglview, since step 17.1e); without it, nothing
+    if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+      ras = gl->strokeOrFillOnWhite(rect.getSize(), rd, stroke,
+                                    filled ? vi.get() : nullptr);
+    else {
+      WithoutOpenGl::reportInRender(WithoutOpenGl::ToolStroke);
+      rect = TRect();
+    }
   }
 
   vi.reset();
@@ -175,21 +165,13 @@ TRaster32P rasterizeRegion(TRect &rect, TRect rasBounds, TRegion *region,
   }
 
   if (!ras) {
-    TOfflineGL *gl = new TOfflineGL(rect.getSize());
-    gl->makeCurrent();
-    gl->clear(TPixel32::White);
-    glPushAttrib(GL_ALL_ATTRIB_BITS);
-    glEnable(GL_ALPHA_TEST);
-    glAlphaFunc(GL_GREATER, 0);
-
-    tglDraw(rd, region);
-
-    glDisable(GL_ALPHA_TEST);
-    glPopAttrib();
-
-    glFinish();
-    ras = gl->getRaster();
-    delete gl;
+    // with OpenGL (toonzglview, since step 17.1e); without it, nothing
+    if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+      ras = gl->regionOnWhite(rect.getSize(), rd, region);
+    else {
+      WithoutOpenGl::reportInRender(WithoutOpenGl::ToolStroke);
+      rect = TRect();
+    }
   }
 
   region->setStyle(oldStyle);

@@ -1,7 +1,8 @@
 
 
 // TnzCore includes
-#include "tofflinegl.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 #include "tvectorrasterizer.h"
 #include "tstroke.h"
 #include "tpalette.h"
@@ -23,7 +24,7 @@
 #include "particlesmanager.h"
 
 #include "particlesfx.h"
-#include <QString>
+#include "qtlike.h"
 
 //**************************************************************************
 //    Particles Fx  implementation
@@ -368,8 +369,8 @@ void ParticlesFx::doDryCompute(TRectD &rect, double frame,
         TRasterFxP fx = port->getFx();
 
         // Now, consider that source ports work different than control ones
-        QString portName = QString::fromStdString(tmpName);
-        if (portName.startsWith("C")) {
+        std::string portName = tmpName;
+        if (qtlike::startsWith(portName, "C")) {
           // Control ports are calculated from start to current frame, since
           // particle mechanics at current frame is influenced by previous ones
           // (and therefore by all previous control images).
@@ -378,7 +379,7 @@ void ParticlesFx::doDryCompute(TRectD &rect, double frame,
           fx->getBBox(frame, bbox, infoOnInput);
           if (bbox == TConsts::infiniteRectD) bbox = info.m_affine.inv() * rect;
           fx->dryCompute(bbox, frame, infoOnInput);
-        } else if (portName.startsWith("T")) {
+        } else if (qtlike::startsWith(portName, "T")) {
           // Particles handle source ports caching procedures on its own.
         }
       }
@@ -404,18 +405,18 @@ void ParticlesFx::doCompute(TTile &tile, double frame,
 
   for (int i = 0; i < portsCount; ++i) {
     std::string tmpName = this->getInputPortName(i);
-    QString portName    = QString::fromStdString(tmpName);
+    std::string portName = tmpName;
 
-    if (portName.startsWith("T")) {
+    if (qtlike::startsWith(portName, "T")) {
       TRasterFxPort *tmpPart = (TRasterFxPort *)this->getInputPort(tmpName);
       if (tmpPart->isConnected())
         part_ports.push_back((TRasterFxPort *)this->getInputPort(tmpName));
     } else {
-      portName.replace(QString("Control"), QString(""));
+      qtlike::removeAll(portName, "Control");
       TRasterFxPort *tmpCtrl = (TRasterFxPort *)this->getInputPort(tmpName);
       if (tmpCtrl->isConnected())
-        ctrl_ports[portName.toInt()] =
-            (TRasterFxPort *)this->getInputPort(tmpName);
+        ctrl_ports[qtlike::toInt(portName)] =
+            (TRasterFxPort*)this->getInputPort(tmpName);
     }
   }
   /*-- テクスチャ素材のバウンディングボックスを足し合わせる --*/
@@ -472,12 +473,14 @@ void ParticlesFx::doCompute(TTile &tile, double frame,
     TRasterP particle = TRaster32P(vecsize);
     if (!TVectorRasterizer::isSelected() ||
         !TVectorRasterizer::rasterize(particle, vectmp, rd)) {
-      TOfflineGL *offlineGlContext = new TOfflineGL(vecsize);
-      offlineGlContext->makeCurrent();
-      offlineGlContext->clear(TPixel32(0, 0, 0, 0));
-      offlineGlContext->draw(vectmp, rd);
-      particle = offlineGlContext->getRaster()->clone();
-      delete offlineGlContext;
+      // with OpenGL (toonzglview's, since step 19e); without it, none
+      if (const VectorRasterizerGl* gl = vectorRasterizerGl())
+        particle = gl->wholeImage(vecsize, rd, vectmp.getPointer());
+      else {
+        WithoutOpenGl::reportInRender(WithoutOpenGl::ParticleShape);
+        particle = TRaster32P(vecsize);
+        particle->clear();
+      }
     }
 
     partLevel[0]->setFrame(0, TRasterImageP(particle));

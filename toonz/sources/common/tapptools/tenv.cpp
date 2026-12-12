@@ -16,6 +16,17 @@
 
 #include <iostream>
 
+// iOS (the iPad, step 18e of doc/nexttoonz_core_noqt.md, decision Q18-I):
+// built with MACOSX, as macOS is; the branches below only where an iOS
+// app bundle differs (it is flat: <name>.app/<executable>, no Contents).
+// No desktop path changes (tests/core/test_tenv_paths.cpp pins macOS's).
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if defined(MACOSX) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#define NEXTTOONZ_TENV_IOS 1
+#endif
+
 #ifdef LEVO_MACOSX
 
 #include "macofflinegl.h"
@@ -90,7 +101,17 @@ public:
   // getSystemVarPath() so that first-run seeding writes the file where this
   // reads it, instead of duplicating the per-platform layout.
   std::wstring getSystemVarFile() {
-#ifdef MACOSX
+#ifdef NEXTTOONZ_TENV_IOS
+    // <name>.app/SystemVar.ini relative to the current folder when it is
+    // there (as on macOS, for a host that makes one), otherwise the bundle's
+    // own, beside its executable
+    std::wstring relative =
+        ::to_wstring(getApplicationFileName()) + L".app/SystemVar.ini";
+    if (TFileStatus(TFilePath(relative)).doesExist()) return relative;
+    std::wstring exeDir = TSystemQtSemantics::applicationDirPath();
+    if (!exeDir.empty()) return exeDir + L"/SystemVar.ini";
+    return relative;
+#elif defined(MACOSX)
     // Relative to the current folder: the app makes it the bundle's parent
     // folder first. A program started elsewhere (tcleanup, tconverter, from
     // a shell) found none there, and so no stuff folder (known issues 34
@@ -595,7 +616,10 @@ void Variable::assignValue(std::string value) {
 
 void TEnv::setApplicationFileName(std::string appFileName) {
   TFilePath fp(appFileName);
-#ifdef MACOSX
+#ifdef NEXTTOONZ_TENV_IOS
+  // the bundle, the executable's folder
+  if (fp.getParentDir().getType() == "app") fp = fp.getParentDir();
+#elif defined(MACOSX)
   if (fp.getWideName().find(L".app"))
     for (int i = 0; i < 3; i++) fp = fp.getParentDir();
 #elif defined(LINUX) || defined(FREEBSD)

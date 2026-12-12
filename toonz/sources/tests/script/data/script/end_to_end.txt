@@ -1,0 +1,4 @@
+0: frames 8
+0: bg_gradient Raster 8
+0: Raster 320 180
+0: true true

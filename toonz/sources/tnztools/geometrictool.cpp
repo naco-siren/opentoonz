@@ -47,6 +47,7 @@
 #include <QRadialGradient>
 #include <vector>
 #include <map>
+#include "tgl.h"
 
 using namespace ToolUtils;
 

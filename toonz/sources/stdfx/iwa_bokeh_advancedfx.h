@@ -48,13 +48,13 @@ protected:
   std::array<LAYERPARAM, LAYER_NUM> m_layerParams;
 
   // sort source images
-  QList<int> getSortedSourceIndices(double frame);
+  std::vector<int> getSortedSourceIndices(double frame);
   // Compute the bokeh size for each layer. The source tile will be enlarged by
   // the largest size of them.
-  QMap<int, double> getIrisSizes(const double frame,
-                                 const QList<int> sourceIndices,
-                                 const double bokehPixelAmount,
-                                 double& maxIrisSize);
+  std::map<int, double> getIrisSizes(const double frame,
+                                     const std::vector<int> sourceIndices,
+                                     const double bokehPixelAmount,
+                                     double& maxIrisSize);
   // return true if the control image is available and used
   bool portIsUsed(int portIndex);
 

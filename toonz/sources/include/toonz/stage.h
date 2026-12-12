@@ -5,7 +5,6 @@
 
 #include "timage.h"
 #include "trastercm.h"
-#include "tgl.h"
 
 #undef DVAPI
 #undef DVVAR

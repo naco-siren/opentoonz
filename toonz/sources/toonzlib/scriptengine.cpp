@@ -227,6 +227,9 @@ engine.globalObject().setProperty("run", run);
 ScriptEngine::~ScriptEngine() {
   delete m_mainThreadEvaluationData;
   delete m_voidValue;
+  // and the engine, with what the scripts made (it was never deleted: known
+  // issue 98, step 19a of doc/nexttoonz_core_noqt.md)
+  delete m_engine;
 }
 
 const QScriptValue &ScriptEngine::evaluateOnMainThread(

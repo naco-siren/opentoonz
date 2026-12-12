@@ -1,13 +1,6 @@
 
 #include <streambuf>
 
-#include <QFile>
-#include <QFileInfo>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QSaveFile>
-
-#include <QStandardPaths>
 
 #include "tfilepath_io.h"
 #include "timage_io.h"
@@ -19,14 +12,13 @@
 
 #include "tstrokeprop.h"
 #include "tvectorrenderdata.h"
-#include "tgl.h"
+#include "tglentries.h"
 #include "tmathutil.h"
 
 #include "toonz/mypaintbrushstyle.h"
 
 #include "tcanvasutil.h"
 
-#include <QDebug>
 
 #include <sstream>
 
@@ -65,10 +57,12 @@ void MyPaintBrushStrokeProp::draw(const TVectorRenderData &rd) {
       !convert(rd.m_aff * m_stroke->getBBox()).overlaps(rd.m_clippingRect))
     return;
 
-  glPushMatrix();
-  tglMultMatrix(rd.m_aff);
+  // the viewer's OpenGL transform, through tnzcore's hooks (tglentries.h,
+  // as tnzcore's props since step 8b; glPushMatrix and tglMultMatrix, and
+  // tglGetPixelSize2, until step 17.1e)
+  TGLEntries::pushTransform(rd.m_aff);
 
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize = sqrt(TGLEntries::pixelSize2());
 
   if (m_stroke->isCenterLine()) {
     TCenterLineStrokeStyle *appStyle =
@@ -84,7 +78,7 @@ void MyPaintBrushStrokeProp::draw(const TVectorRenderData &rd) {
       m_altStyle.drawAliasedStroke(rd.m_cf, &m_outline, m_stroke);
   }
 
-  glPopMatrix();
+  TGLEntries::popTransform();
 }
 
 //-----------------------------------------------------------------------------
@@ -154,7 +148,8 @@ TMyPaintBrushStyle::TMyPaintBrushStyle(const TMyPaintBrushStyle &other)
     , m_brushModified(other.m_brushModified)
     , m_preview(other.m_preview)
     , m_color(other.m_color)
-    , m_baseValues(other.m_baseValues) {}
+    , m_baseValues(other.m_baseValues)
+    , m_brushUnread(other.m_brushUnread) {}
 
 //-----------------------------------------------------------------------------
 
@@ -180,6 +175,7 @@ TColorStyle &TMyPaintBrushStyle::copy(const TColorStyle &other) {
     m_brushModified = otherBrushStyle->m_brushModified;
     m_preview       = otherBrushStyle->m_preview;
     m_baseValues    = otherBrushStyle->m_baseValues;
+    m_brushUnread   = otherBrushStyle->m_brushUnread;
   }
   assignBlend(other, other, 0.0);
   return *this;
@@ -208,11 +204,10 @@ std::string TMyPaintBrushStyle::getBrushType() { return "myb"; }
 TFilePathSet TMyPaintBrushStyle::getBrushesDirs() {
   TFilePathSet paths;
   paths.push_back(m_libraryDir + "mypaint brushes");
-  QStringList genericLocations =
-      QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
-  for (QStringList::iterator i = genericLocations.begin();
-       i != genericLocations.end(); ++i)
-    paths.push_back(TFilePath(*i) + "mypaint" + "brushes");
+  // (QStandardPaths until step 17e: the system's standard locations)
+  for (const std::wstring &l :
+       TSystem::standardLocations(TSystem::StandardLocation::GenericData))
+    paths.push_back(TFilePath(l) + "mypaint" + "brushes");
   return paths;
 }
 
@@ -238,7 +233,8 @@ TFilePath TMyPaintBrushStyle::decodePath(const TFilePath &path) const {
 }
 
 //-----------------------------------------------------------------------------
-static std::string mybToVersion3(std::string origStr) {
+// a version 2 brush as version 3 (also mypaintbrushstyle_qt.cpp)
+std::string mybToVersion3(std::string origStr) {
   std::string outStr   = "";
   std::string comment  = "";
   bool settingsStarted = false;
@@ -330,9 +326,12 @@ void TMyPaintBrushStyle::loadBrush(const TFilePath &path) {
   m_path     = path;
   m_fullpath = decodePath(path);
   m_brushOriginal.fromDefaults();
+  m_brushUnread = false;
 
   Tifstream is(m_fullpath);
-  if (is) {
+  if (is && !mypaint::Brush::readsFiles())
+    m_brushUnread = true;
+  else if (is) {
     std::string str;
     str.assign(std::istreambuf_iterator<char>(is),
                std::istreambuf_iterator<char>());
@@ -357,100 +356,12 @@ void TMyPaintBrushStyle::loadBrush(const TFilePath &path) {
 
 //-----------------------------------------------------------------------------
 
-bool TMyPaintBrushStyle::saveBrushAs(const TFilePath &path,
-                                     QString &errorMessage) const {
-  const QFileInfo sourceInfo(m_fullpath.getQString());
-  const QFileInfo destinationInfo(path.getQString());
-  const QString sourcePath      = sourceInfo.canonicalFilePath().isEmpty()
-                                      ? sourceInfo.absoluteFilePath()
-                                      : sourceInfo.canonicalFilePath();
-  const QString destinationPath = destinationInfo.canonicalFilePath().isEmpty()
-                                      ? destinationInfo.absoluteFilePath()
-                                      : destinationInfo.canonicalFilePath();
-#ifdef _WIN32
-  const Qt::CaseSensitivity pathCaseSensitivity = Qt::CaseInsensitive;
-#else
-  const Qt::CaseSensitivity pathCaseSensitivity = Qt::CaseSensitive;
-#endif
-  if (QString::compare(sourcePath, destinationPath, pathCaseSensitivity) == 0) {
-    errorMessage = QObject::tr(
-        "Save As cannot replace the source MyPaint brush. Choose a new name "
-        "or location.");
-    return false;
-  }
-
-  QFile source(sourcePath);
-  if (!source.open(QIODevice::ReadOnly)) {
-    errorMessage = QObject::tr("The source MyPaint brush could not be read: %1")
-                       .arg(m_fullpath.getQString());
-    return false;
-  }
-
-  const QByteArray data = source.readAll();
-  std::string brushData(data.constData(), data.size());
-  if (brushData.find("version 2") != std::string::npos)
-    brushData = mybToVersion3(brushData);
-
-  QJsonParseError parseError;
-  QJsonDocument document = QJsonDocument::fromJson(
-      QByteArray::fromStdString(brushData), &parseError);
-  if (document.isNull() || !document.isObject()) {
-    errorMessage = QObject::tr("The source MyPaint brush is not valid JSON: %1")
-                       .arg(parseError.errorString());
-    return false;
-  }
-
-  QJsonObject root     = document.object();
-  QJsonObject settings = root.value("settings").toObject();
-  for (const auto &entry : m_baseValues) {
-    const QString key =
-        QString::fromStdString(mypaint::Setting::byId(entry.first).key);
-    QJsonObject setting = settings.value(key).toObject();
-    setting.insert("base_value", static_cast<double>(entry.second));
-    settings.insert(key, setting);
-  }
-  root.insert("settings", settings);
-  root.insert("parent_brush_name", m_path.withType("").getQString());
-  root.insert("version", 3);
-
-  if (!TSystem::touchParentDir(path)) {
-    errorMessage =
-        QObject::tr("The destination folder could not be created: %1")
-            .arg(path.getParentDir().getQString());
-    return false;
-  }
-
-  QSaveFile output(destinationInfo.absoluteFilePath());
-  if (!output.open(QIODevice::WriteOnly)) {
-    errorMessage = QObject::tr("The MyPaint brush could not be written: %1")
-                       .arg(path.getQString());
-    return false;
-  }
-  output.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-  if (!output.commit()) {
-    errorMessage = QObject::tr("The MyPaint brush could not be saved: %1")
-                       .arg(path.getQString());
-    return false;
-  }
-
-  const TFilePath sourcePreview =
-      m_fullpath.getParentDir() + (m_fullpath.getWideName() + L"_prev.png");
-  const TFilePath destinationPreview =
-      path.getParentDir() + (path.getWideName() + L"_prev.png");
-  if (TFileStatus(sourcePreview).doesExist()) {
-    QFile::remove(destinationPreview.getQString());
-    QFile::copy(sourcePreview.getQString(), destinationPreview.getQString());
-  }
-
-  return true;
-}
-
 //-----------------------------------------------------------------------------
 
 void TMyPaintBrushStyle::setBaseValue(MyPaintBrushSetting id, bool enable,
                                       float value) {
   float def = m_brushOriginal.getBaseValue(id);
-  if (enable && fabsf(value - def) > 0.01) {
+  if (enable && (m_brushUnread || fabsf(value - def) > 0.01)) {
     m_baseValues[id] = value;
     m_brushModified.setBaseValue(id, value);
   } else {

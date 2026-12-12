@@ -28,7 +28,7 @@ class ExpressionReferenceManager : public QObject,
 
   ExpressionReferenceMonitor* currentMonitor();
 
-  QMap<TDoubleParam*, ExpressionReferenceMonitorInfo>& info(
+  std::map<TDoubleParam*, ExpressionReferenceMonitorInfo>& info(
       TXsheet* xsh = nullptr);
 
   ExpressionReferenceMonitorInfo& touchInfo(TDoubleParam* param,

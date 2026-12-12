@@ -17,9 +17,12 @@
 #include <QString>
 #include <QOffscreenSurface>
 
+// The style chooser's managers: interface (chips are QImages drawn through
+// OpenGL), in toonzqt since step 17c of doc/nexttoonz_core_noqt.md; the
+// header keeps its path.
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZLIB_EXPORTS
+#ifdef TOONZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

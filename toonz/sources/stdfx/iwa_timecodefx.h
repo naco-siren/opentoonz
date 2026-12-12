@@ -6,7 +6,7 @@
 #include "stdfx.h"
 #include "tfxparam.h"
 #include "tparamset.h"
-#include <QImage>
+#include <string>
 
 //******************************************************************
 //	Iwa_TimeCode Fx  class
@@ -26,10 +26,11 @@ public:
   TBoolParamP m_showBox;
   TPixelParamP m_boxColor;
 
-  QString getTimeCodeStr(double frame, const TRenderSettings &ri);
+  std::wstring getTimeCodeStr(double frame, const TRenderSettings& ri);
 
   template <typename RASTER, typename PIXEL>
-  void putTimeCodeImage(const RASTER srcRas, TPoint &pos, QImage &img);
+  void putTimeCodeImage(const RASTER srcRas, TPoint& pos,
+                        const TRaster32P& img);
 
 public:
   enum { TYPE_HHMMSSFF, TYPE_FRAME, TYPE_HHMMSSFF2 };

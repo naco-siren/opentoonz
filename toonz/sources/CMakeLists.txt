@@ -816,6 +816,10 @@ if(NOT WITH_QT)
     # since step 15e: toonzlib's sources that are off Qt, compiled only
     # (Preferences)
     add_subdirectory(toonzlib)
+    # since step 19g: the effects, but those made with OpenCV
+    add_subdirectory(stdfx)
+    # since step 19h: the engine API, which the iPad renders through
+    add_subdirectory(engine)
 
     if(WITH_TESTS)
         enable_testing()
@@ -849,6 +853,11 @@ add_subdirectory(stdfx)
 add_subdirectory(sound)
 add_subdirectory(colorfx)
 add_subdirectory(tnzglview)
+add_subdirectory(toonzglview)
+# the GPU fxs, out of stdfx (step 19e)
+add_subdirectory(stdfxgl)
+# the scripts (QtScript), out of toonzlib since step 19b
+add_subdirectory(toonzscript)
 add_subdirectory(image)
 add_subdirectory(toonzqt)
 add_subdirectory(tnztools)

@@ -17,7 +17,10 @@ distributed with a 3-clause BSD-style license.
 #include "stdfx.h"
 #include "tfxparam.h"
 
-#include <QVector>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 
 #include "iwa_bokeh_util.h"
 

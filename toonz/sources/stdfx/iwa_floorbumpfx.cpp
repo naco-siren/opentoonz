@@ -3,18 +3,19 @@
 #include "tparamuiconcept.h"
 #include "iwa_fresnel.h"
 
-#include <QMatrix>
+#include "qtlike.h"
 
 namespace {
 
-inline double cross(const QPointF a, const QPointF b) {
+inline double cross(const qtlike::PointF a, const qtlike::PointF b) {
   return a.x() * b.y() - a.y() * b.x();
 };
 
 inline float lerp(const float v1, const float v2, const float r) {
   return v1 * (1.0f - r) + v2 * r;
 };
-inline QPointF lerpUV(const QPointF p1, const QPointF p2, const float r) {
+inline qtlike::PointF lerpUV(const qtlike::PointF p1, const qtlike::PointF p2,
+                             const float r) {
   return p1 * (1.0 - r) + p2 * r;
 };
 float4 lerp4(const float4 v1, const float4 v2, const float r) {
@@ -22,13 +23,13 @@ float4 lerp4(const float4 v1, const float4 v2, const float r) {
                 v1.z * (1.0f - r) + v2.z * r, v1.w * (1.0f - r) + v2.w * r};
 };
 
-inline QVector3D lerpPos(const QVector3D v1, const QVector3D v2,
-                         const float r) {
+inline qtlike::Vector3D lerpPos(const qtlike::Vector3D v1,
+                                const qtlike::Vector3D v2, const float r) {
   return (v1 * (1.0 - r) + v2 * r);
 };
 
-inline QVector3D lerpNormal(const QVector3D v1, const QVector3D v2,
-                            const float r) {
+inline qtlike::Vector3D lerpNormal(const qtlike::Vector3D v1,
+                                   const qtlike::Vector3D v2, const float r) {
   return lerpPos(v1, v2, r).normalized();
 };
 
@@ -50,25 +51,26 @@ inline bool isTextureUsed(int renderMode) {
 }
 
 // pixel height projected on the projection plane
-inline double getVPos(const QPointF &zyPos,
-                      const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  QPointF a1   = QPointF(0, vars.P_y) - zyPos;
-  QPointF a2   = vars.A - vars.B;
-  QPointF b1   = vars.A - zyPos;
-  QPointF b2   = vars.B - zyPos;
+inline double getVPos(const qtlike::PointF& zyPos,
+                      const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  qtlike::PointF a1 = qtlike::PointF(0, vars.P_y) - zyPos;
+  qtlike::PointF a2 = vars.A - vars.B;
+  qtlike::PointF b1 = vars.A - zyPos;
+  qtlike::PointF b2 = vars.B - zyPos;
   double s1    = cross(b2, a1) / 2.0;
   double s2    = cross(a1, b1) / 2.0;
   double ratio = s1 / (s1 + s2);
   return vars.H * ratio;
 };
 
-inline float4 getSourcePix(QPointF p, float4 *source_host,
-                           const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  auto source = [&](QPoint p) {
+inline float4 getSourcePix(qtlike::PointF p, float4* source_host,
+                           const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  auto source = [&](qtlike::Point p) {
     return source_host[p.y() * vars.sourceDim.lx + p.x()];
   };
 
-  QPointF uv = (p + QPointF(vars.margin, vars.margin)) * vars.precision;
+  qtlike::PointF uv =
+      (p + qtlike::PointF(vars.margin, vars.margin)) * vars.precision;
   int inc_x = 1, inc_y = 1;
   if (uv.x() < 0.0)
     uv.setX(0.0);
@@ -82,21 +84,23 @@ inline float4 getSourcePix(QPointF p, float4 *source_host,
     uv.setY(vars.sourceDim.ly - 1);
     inc_y = 0;
   }
-  QPoint p00(int(std::floor(uv.x())), int(std::floor(uv.y())));
-  QPointF frac = uv - QPointF(p00);
+  qtlike::Point p00(int(std::floor(uv.x())), int(std::floor(uv.y())));
+  qtlike::PointF frac = uv - qtlike::PointF(p00);
   if (frac.isNull()) return source(p00);
-  QPoint p01 = p00 + QPoint(inc_x, 0);
-  QPoint p10 = p00 + QPoint(0, inc_y);
-  QPoint p11 = p00 + QPoint(inc_x, inc_y);
+  qtlike::Point p01 = p00 + qtlike::Point(inc_x, 0);
+  qtlike::Point p10 = p00 + qtlike::Point(0, inc_y);
+  qtlike::Point p11 = p00 + qtlike::Point(inc_x, inc_y);
 
   return lerp4(lerp4(source(p00), source(p01), frac.x()),
                lerp4(source(p10), source(p11), frac.x()), frac.y());
 };
 
-inline float getMapValue(QPointF p, float *map_host,
-                         const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  auto map = [&](QPoint p) { return map_host[p.y() * vars.refDim.lx + p.x()]; };
-  QPointF uv = p + QPointF(vars.margin, vars.margin);
+inline float getMapValue(qtlike::PointF p, float* map_host,
+                         const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  auto map = [&](qtlike::Point p) {
+    return map_host[p.y() * vars.refDim.lx + p.x()];
+  };
+  qtlike::PointF uv = p + qtlike::PointF(vars.margin, vars.margin);
   int inc_x = 1, inc_y = 1;
   if (uv.x() < 0.0)
     uv.setX(0.0);
@@ -110,12 +114,12 @@ inline float getMapValue(QPointF p, float *map_host,
     uv.setY(vars.refDim.ly - 1);
     inc_y = 0;
   }
-  QPoint p00(int(std::floor(uv.x())), int(std::floor(uv.y())));
-  QPointF frac = uv - QPointF(p00);
+  qtlike::Point p00(int(std::floor(uv.x())), int(std::floor(uv.y())));
+  qtlike::PointF frac = uv - qtlike::PointF(p00);
   if (frac.isNull()) return map(p00);
-  QPoint p01 = p00 + QPoint(inc_x, 0);
-  QPoint p10 = p00 + QPoint(0, inc_y);
-  QPoint p11 = p00 + QPoint(inc_x, inc_y);
+  qtlike::Point p01 = p00 + qtlike::Point(inc_x, 0);
+  qtlike::Point p10 = p00 + qtlike::Point(0, inc_y);
+  qtlike::Point p11 = p00 + qtlike::Point(inc_x, inc_y);
 
   return lerp(lerp(map(p00), map(p01), frac.x()),
               lerp(map(p10), map(p11), frac.x()), frac.y());
@@ -123,8 +127,8 @@ inline float getMapValue(QPointF p, float *map_host,
 
 // compute horizontal position of the projected point on the projection
 // plane
-inline double getXPos(QVector3D pos,
-                      const Iwa_FloorBumpFx::FloorBumpVars &vars) {
+inline double getXPos(qtlike::Vector3D pos,
+                      const Iwa_FloorBumpFx::FloorBumpVars& vars) {
   double angle_Q = vars.angle_el - atan((vars.P_y - pos.y()) / pos.z());
   double dist =
       vars.d_PT * cos(vars.angle_el - angle_Q) / (cos(angle_Q) * pos.z());
@@ -136,16 +140,17 @@ inline float4 getTextureOffsetColor(double preTexOff, double texOff,
   float val = lerp(preTexOff, texOff, ratio);
   return float4{val, val, val, 1.0};
 };
-inline float4 getDiffuseColor(QVector3D n,
-                              const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  float val = QVector3D::dotProduct(n, vars.sunVec);
+inline float4 getDiffuseColor(qtlike::Vector3D n,
+                              const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  float val = qtlike::Vector3D::dotProduct(n, vars.sunVec);
   if (val < 0.0) val = 0.0;
   return float4{val, val, val, 1.0};
 };
 inline float4 getDiffuseDifferenceColor(
-    QVector3D n, QVector3D base_n, const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  float val      = QVector3D::dotProduct(n, vars.sunVec);
-  float base_val = QVector3D::dotProduct(base_n, vars.sunVec);
+    qtlike::Vector3D n, qtlike::Vector3D base_n,
+    const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  float val      = qtlike::Vector3D::dotProduct(n, vars.sunVec);
+  float base_val = qtlike::Vector3D::dotProduct(base_n, vars.sunVec);
   val            = (val - base_val) * 0.5 + 0.5;
   if (val < 0.0)
     val = 0.0;
@@ -153,40 +158,40 @@ inline float4 getDiffuseDifferenceColor(
     val = 1.0;
   return float4{val, val, val, 1.0};
 };
-inline float4 getSpecularColor(QVector3D n, QVector3D pos,
-                               const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  QVector3D halfVector =
+inline float4 getSpecularColor(qtlike::Vector3D n, qtlike::Vector3D pos,
+                               const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  qtlike::Vector3D halfVector =
       ((vars.eyePos - pos).normalized() + vars.sunVec).normalized();
-  float val = QVector3D::dotProduct(n, halfVector);
+  float val = qtlike::Vector3D::dotProduct(n, halfVector);
   if (val < 0.0) val = 0.0;
   val = std::pow(val, 50.0);
   return float4{val, val, val, 1.0};
 };
 inline float4 getSpecularDifferenceColor(
-    QVector3D n, QVector3D base_n, QVector3D pos, QVector3D base_pos,
-    const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  QVector3D halfVector =
+    qtlike::Vector3D n, qtlike::Vector3D base_n, qtlike::Vector3D pos,
+    qtlike::Vector3D base_pos, const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  qtlike::Vector3D halfVector =
       ((vars.eyePos - pos).normalized() + vars.sunVec).normalized();
-  float ang = std::acos(QVector3D::dotProduct(n, halfVector));
+  float ang = std::acos(qtlike::Vector3D::dotProduct(n, halfVector));
   halfVector =
       ((vars.eyePos - base_pos).normalized() + vars.sunVec).normalized();
-  float base_ang = std::acos(QVector3D::dotProduct(base_n, halfVector));
+  float base_ang = std::acos(qtlike::Vector3D::dotProduct(base_n, halfVector));
   float val      = std::abs(ang - base_ang) / M_PI_2;
   if (val > 1.0) val = 1.0;
   return float4{val, val, val, 1.0};
 };
-inline float4 getFresnelColor(QVector3D n, QVector3D pos,
-                              const Iwa_FloorBumpFx::FloorBumpVars &vars) {
+inline float4 getFresnelColor(qtlike::Vector3D n, qtlike::Vector3D pos,
+                              const Iwa_FloorBumpFx::FloorBumpVars& vars) {
   float angle =
-      acos(QVector3D::dotProduct(n, (vars.eyePos - pos).normalized()));
+      acos(qtlike::Vector3D::dotProduct(n, (vars.eyePos - pos).normalized()));
   float val = (fresnelFactor(angle) - vars.base_fresnel_ref) /
               (1.0f - vars.base_fresnel_ref);
   if (val < 0.0) val = 0.0;
   return float4{val, val, val, 1.0};
 };
 inline float4 getFresnelDifferenceColor(
-    QVector3D n, QVector3D base_n, QVector3D pos,
-    const Iwa_FloorBumpFx::FloorBumpVars &vars) {
+    qtlike::Vector3D n, qtlike::Vector3D base_n, qtlike::Vector3D pos,
+    const Iwa_FloorBumpFx::FloorBumpVars& vars) {
   float val =
       getFresnelColor(n, pos, vars).x - getFresnelColor(base_n, pos, vars).x;
   if (val < 0.0) val = 0.0;
@@ -195,33 +200,35 @@ inline float4 getFresnelDifferenceColor(
 // currently the texture is assumed as an image of the bottom WITHOUT WATER.
 // would it be nice to have a mode to handle the texture as
 // an image of the bottom refracted on the surface WITHOUT WAVES?
-inline float4 getRefractionColor(QVector3D n, QVector3D pos,
-                                 float4 *source_host,
-                                 const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  QVector3D eyeVec = (vars.eyePos - pos).normalized();
+inline float4 getRefractionColor(qtlike::Vector3D n, qtlike::Vector3D pos,
+                                 float4* source_host,
+                                 const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  qtlike::Vector3D eyeVec = (vars.eyePos - pos).normalized();
   // incident angle
-  float n_eye       = QVector3D::dotProduct(n, eyeVec);
+  float n_eye       = qtlike::Vector3D::dotProduct(n, eyeVec);
   double angle_inci = acos(n_eye);
   // refraction angle
   double angle_refr = asin(sin(angle_inci) / vars.r_index);
-  QVector3D refrRay =
+  qtlike::Vector3D refrRay =
       sin(angle_refr) * (n_eye * n - eyeVec).normalized() - cos(angle_refr) * n;
   double travelLength = -(vars.depth + pos.y()) / refrRay.y();
-  QVector3D bottomPos = pos + refrRay * travelLength;
+  qtlike::Vector3D bottomPos = pos + refrRay * travelLength;
   return getSourcePix(
-      QPointF(getXPos(bottomPos, vars),
-              getVPos(QPointF(bottomPos.z(), bottomPos.y()), vars)),
+      qtlike::PointF(
+          getXPos(bottomPos, vars),
+          getVPos(qtlike::PointF(bottomPos.z(), bottomPos.y()), vars)),
       source_host, vars);
 };
 
-inline float4 getReflectionColor(QVector3D n, QVector3D pos,
-                                 float4 *source_host,
-                                 const Iwa_FloorBumpFx::FloorBumpVars &vars) {
+inline float4 getReflectionColor(qtlike::Vector3D n, qtlike::Vector3D pos,
+                                 float4* source_host,
+                                 const Iwa_FloorBumpFx::FloorBumpVars& vars) {
   // draw nothing behind the reflected object
   if (vars.distance > 0.0 && pos.z() >= vars.distance)
     return float4{0.0, 0.0, 0.0, 0.0};
-  QVector3D eyeVec = (vars.eyePos - pos).normalized();
-  QVector3D refVec = -eyeVec + 2.0 * QVector3D::dotProduct(eyeVec, n) * n;
+  qtlike::Vector3D eyeVec = (vars.eyePos - pos).normalized();
+  qtlike::Vector3D refVec =
+      -eyeVec + 2.0 * qtlike::Vector3D::dotProduct(eyeVec, n) * n;
   if (refVec.z() <= 0.0) return float4{0.0, 0.0, 0.0, 0.0};
   // if the object is at infinite length, compute the reflected UV by
   // using only the angles of reflection vector
@@ -233,27 +240,28 @@ inline float4 getReflectionColor(QVector3D n, QVector3D pos,
     double ref_u =
         vars.d_PT * tan(angle_ref_azim) / cos(vars.angle_el - angle_ref_elev) +
         vars.W / 2.0;
-    return getSourcePix(QPointF(ref_u, ref_v), source_host, vars);
+    return getSourcePix(qtlike::PointF(ref_u, ref_v), source_host, vars);
   }
   // compute the reflected UV
   double length      = (vars.distance - pos.z()) / refVec.z();
-  QVector3D boardPos = pos + length * refVec;
+  qtlike::Vector3D boardPos = pos + length * refVec;
   // invert Y coordinate since the texture image is already vertically
   // "reflected"
   boardPos.setY(-boardPos.y());
   return getSourcePix(
-      QPointF(getXPos(boardPos, vars),
-              getVPos(QPointF(boardPos.z(), boardPos.y()), vars)),
+      qtlike::PointF(getXPos(boardPos, vars),
+                     getVPos(qtlike::PointF(boardPos.z(), boardPos.y()), vars)),
       source_host, vars);
 };
 
-inline float4 getColor(QVector3D pre_n, QVector3D cur_n, QVector3D pre_p,
-                       QVector3D cur_p, float ratio, float4 *source_host,
-                       const Iwa_FloorBumpFx::FloorBumpVars &vars,
-                       QVector3D pre_base_n   = QVector3D(0, 1, 0),
-                       QVector3D cur_base_n   = QVector3D(0, 1, 0),
-                       QVector3D pre_base_pos = QVector3D(),
-                       QVector3D cur_base_pos = QVector3D()) {
+inline float4 getColor(qtlike::Vector3D pre_n, qtlike::Vector3D cur_n,
+                       qtlike::Vector3D pre_p, qtlike::Vector3D cur_p,
+                       float ratio, float4* source_host,
+                       const Iwa_FloorBumpFx::FloorBumpVars& vars,
+                       qtlike::Vector3D pre_base_n = qtlike::Vector3D(0, 1, 0),
+                       qtlike::Vector3D cur_base_n = qtlike::Vector3D(0, 1, 0),
+                       qtlike::Vector3D pre_base_pos = qtlike::Vector3D(),
+                       qtlike::Vector3D cur_base_pos = qtlike::Vector3D()) {
   if (vars.renderMode == Iwa_FloorBumpFx::DiffuseMode) {
     if (vars.differenceMode)
       return getDiffuseDifferenceColor(
@@ -289,9 +297,9 @@ inline float4 getColor(QVector3D pre_n, QVector3D cur_n, QVector3D pre_p,
   return float4();
 };
 
-QList<QPointF> getSubPointsList(int subAmount,
-                                const Iwa_FloorBumpFx::FloorBumpVars &vars) {
-  QList<QPointF> ret;
+std::vector<qtlike::PointF> getSubPointsList(
+    int subAmount, const Iwa_FloorBumpFx::FloorBumpVars& vars) {
+  std::vector<qtlike::PointF> ret;
   if (!areAlmostEqual(vars.textureOffsetAmount, 0.0)) {
     for (int su = -subAmount; su <= subAmount; su++) {
       double sub_u = float(su) / float(subAmount);
@@ -300,7 +308,7 @@ QList<QPointF> getSubPointsList(int subAmount,
         // 円の外ならcontinue
         if (sub_u * sub_u + sub_v * sub_v > 1.0) continue;
         if (su == 0 && sv == 0) continue;
-        ret.append(QPointF(vars.spread * sub_u, vars.spread * sub_v));
+        ret.push_back(qtlike::PointF(vars.spread * sub_u, vars.spread * sub_v));
       }
     }
   }
@@ -508,17 +516,17 @@ inline void Iwa_FloorBumpFx::initVars(FloorBumpVars &vars, TTile &tile,
   // distance from the Eye (P) to the center of the projection plane (T)
   vars.d_PT = vars.H / (2.0 * tan(angle_halfFov));
 
-  QMatrix cam_tilt;
+  qtlike::Matrix cam_tilt;
   cam_tilt.rotate(-vars.angle_el / M_PI_180);
   // Z-Y position of the center of top edge of the projection plane (A)
-  vars.A =
-      cam_tilt.map(QPointF(vars.d_PT, vars.H / 2.0)) + QPointF(0, vars.P_y);
+  vars.A = cam_tilt.map(qtlike::PointF(vars.d_PT, vars.H / 2.0)) +
+           qtlike::PointF(0, vars.P_y);
   // Z-Y position of the center of bottom edge of the projection plane (B)
-  vars.B =
-      cam_tilt.map(QPointF(vars.d_PT, -vars.H / 2.0)) + QPointF(0, vars.P_y);
+  vars.B = cam_tilt.map(qtlike::PointF(vars.d_PT, -vars.H / 2.0)) +
+           qtlike::PointF(0, vars.P_y);
 
   vars.C_z    = vars.P_y / tan(angle_halfFov + vars.angle_el);
-  vars.eyePos = QVector3D(0.0, vars.P_y, 0.0);
+  vars.eyePos = qtlike::Vector3D(0.0, vars.P_y, 0.0);
 
   switch (vars.renderMode) {
     // for shading modes ( diffuse & specular )
@@ -526,8 +534,9 @@ inline void Iwa_FloorBumpFx::initVars(FloorBumpVars &vars, TTile &tile,
   case SpecularMode: {
     double angle_azim = m_lightAzimuth->getValue(frame) * M_PI_180;
     double angle_elev = m_lightElevation->getValue(frame) * M_PI_180;
-    vars.sunVec = QVector3D(sin(angle_azim) * cos(angle_elev), sin(angle_elev),
-                            cos(angle_azim) * cos(angle_elev));
+    vars.sunVec =
+        qtlike::Vector3D(sin(angle_azim) * cos(angle_elev), sin(angle_elev),
+                         cos(angle_azim) * cos(angle_elev));
     break;
   }
   case FresnelMode: {  // for fresnel mode
@@ -566,7 +575,7 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
   if (vars.renderMode == TextureMode) {
     // テクスチャの勾配を調べるサンプリング点
     int subAmount = 10;  // これ、パラメータ化するか…？
-    QList<QPointF> subPoints = getSubPointsList(subAmount, vars);
+    std::vector<qtlike::PointF> subPoints = getSubPointsList(subAmount, vars);
 
     // render pixels in column-major order, from bottom to top
     for (int i = 0; i < vars.resultDim.lx; i++) {
@@ -575,7 +584,7 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
 
       double maxVPos         = 0.0;  // maximum height of drawn pixels
       double preVPos         = 0.0;  // height of the previous segment
-      QPointF preUV          = QPointF(i, -vars.margin);
+      qtlike::PointF preUV   = qtlike::PointF(i, -vars.margin);
       float4 *result_p       = &result_host[i * vars.resultDim.ly];
       float4 *end_p          = &result_host[(i + 1) * vars.resultDim.ly - 1];
       float preTextureOffset = 0.0;
@@ -595,16 +604,18 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
         // compute (S), a point on the bumped surface in Y-axis direction from
         // (R)
         float refVal =
-            getMapValue(QPointF(double(i), double(j)), ref_host, vars);
-        QPointF S(R_z, vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
+            getMapValue(qtlike::PointF(double(i), double(j)), ref_host, vars);
+        qtlike::PointF S(R_z,
+                         vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
         // height of (S) projected on the projection plane
         double vPos = getVPos(S, vars);
 
         // UV coordinate of the texture image
-        QPointF currentUV;
+        qtlike::PointF currentUV;
         float currentTextureOffset = 0.0;
         if (areAlmostEqual(vars.textureOffsetAmount, 0.0))
-          currentUV = QPointF(double(i), getVPos(QPointF(R_z, 0), vars));
+          currentUV =
+              qtlike::PointF(double(i), getVPos(qtlike::PointF(R_z, 0), vars));
         else {
           // length of (1,0,0) vector on the XZ plane, projected on the
           // projection plane
@@ -614,24 +625,27 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
           // points
 
           // compute gradient of the height image
-          QPointF offset;
-          for (const QPointF &subPoint : subPoints) {
+          qtlike::PointF offset;
+          for (const qtlike::PointF& subPoint : subPoints) {
             // この地点のRefの値を取る
-            QPointF subRefPos(double(i) + dist * subPoint.x(),
-                              getVPos(QPointF(R_z + subPoint.y(), 0), vars));
+            qtlike::PointF subRefPos(
+                double(i) + dist * subPoint.x(),
+                getVPos(qtlike::PointF(R_z + subPoint.y(), 0), vars));
 
             int sign_u = (subPoint.x() > 0) - (subPoint.x() < 0);  // -1, 0, 1
             int sign_v = (subPoint.y() > 0) - (subPoint.y() < 0);  // -1, 0, 1
 
             float subRefValue = getMapValue(subRefPos, ref_host, vars);
-            offset += subRefValue * QPointF(sign_u, sign_v);
+            offset += subRefValue * qtlike::PointF(sign_u, sign_v);
           }
 
-          offset *= 1.0 / float(subPoints.count() - subAmount);  // サンプル数
+          offset *=
+              1.0 / float(int(subPoints.size()) - subAmount);  // サンプル数
           offset *= vars.textureOffsetAmount /
                     (vars.spread * (0.5 + 0.5 / float(subAmount)));  // 距離
-          currentUV = QPointF(double(i) + offset.x() * dist,
-                              getVPos(QPointF(R_z + offset.y(), 0), vars));
+          currentUV = qtlike::PointF(
+              double(i) + offset.x() * dist,
+              getVPos(qtlike::PointF(R_z + offset.y(), 0), vars));
           if (vars.differenceMode)
             currentTextureOffset =
                 std::sqrt(offset.x() * offset.x() + offset.y() * offset.y()) /
@@ -727,10 +741,11 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
 
       double maxVPos = 0.0;  // maximum height of drawn pixels
       double preVPos = 0.0;  // height of the previous segment
-      QVector3D preNormal(0, 1, 0);
-      QVector3D prePos(i, 0,
-                       vars.C_z);  // actually the x coordinate is not i at the
-                                   // initial position.., but no problem.
+      qtlike::Vector3D preNormal(0, 1, 0);
+      qtlike::Vector3D prePos(
+          i, 0,
+          vars.C_z);  // actually the x coordinate is not i at the
+                      // initial position.., but no problem.
       float4 *result_p = &result_host[i * vars.resultDim.ly];
       float4 *end_p    = &result_host[(i + 1) * vars.resultDim.ly - 1];
       // get height pixels from bottom to top
@@ -746,19 +761,25 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
             R_z >= vars.distance)
           break;
         // compute normal vector from cross-product of surface vectors
-        QVector3D currentNormal;
+        qtlike::Vector3D currentNormal;
         // length of (1,0,0) vector on the XZ plane, projected on the projection
         // plane
         double dist = (vars.d_PT * sin(vars.angle_el - angle_Q)) / vars.P_y *
                       cos(angle_Q);
         double xRefGrad =
-            getMapValue(QPointF(double(i) + dist, double(j)), ref_host, vars) -
-            getMapValue(QPointF(double(i) - dist, double(j)), ref_host, vars);
+            getMapValue(qtlike::PointF(double(i) + dist, double(j)), ref_host,
+                        vars) -
+            getMapValue(qtlike::PointF(double(i) - dist, double(j)), ref_host,
+                        vars);
         double zRefGrad =
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z + 1, 0), vars)),
-                        ref_host, vars) -
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z - 1, 0), vars)),
-                        ref_host, vars);
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z + 1, 0), vars)),
+                ref_host, vars) -
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z - 1, 0), vars)),
+                ref_host, vars);
         currentNormal.setX(-xRefGrad * vars.waveHeight * 2.0);
         currentNormal.setY(4.0);
         currentNormal.setZ(-zRefGrad * vars.waveHeight * 2.0);
@@ -767,12 +788,13 @@ void Iwa_FloorBumpFx::doCompute_CPU(TTile &tile, const double frame,
         // compute (S), a point on the bumped surface in Y-axis direction from
         // (R)
         float refVal =
-            getMapValue(QPointF(double(i), double(j)), ref_host, vars);
-        QPointF S(R_z, vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
+            getMapValue(qtlike::PointF(double(i), double(j)), ref_host, vars);
+        qtlike::PointF S(R_z,
+                         vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
         // height of (S) projected on the projection plane
         double vPos = getVPos(S, vars);
-        QVector3D currentPos(double(i - vars.resultDim.lx / 2) / dist, S.y(),
-                             S.x());
+        qtlike::Vector3D currentPos(double(i - vars.resultDim.lx / 2) / dist,
+                                    S.y(), S.x());
 
         // continue if the current point is behind the forward bumps
         if (vPos <= maxVPos) {
@@ -846,7 +868,7 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
 
   // テクスチャの勾配を調べるサンプリング点
   int subAmount            = 10;  // これ、パラメータ化するか…？
-  QList<QPointF> subPoints = getSubPointsList(subAmount, vars);
+  std::vector<qtlike::PointF> subPoints = getSubPointsList(subAmount, vars);
 
   //-----------
   // Texture Mode
@@ -858,7 +880,7 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
 
       double maxVPos         = 0.0;  // maximum height of drawn pixels
       double preVPos         = 0.0;  // height of the previous segment
-      QPointF preUV          = QPointF(i, -vars.margin);
+      qtlike::PointF preUV   = qtlike::PointF(i, -vars.margin);
       float4 *result_p       = &result_host[i * vars.resultDim.ly];
       float4 *end_p          = &result_host[(i + 1) * vars.resultDim.ly - 1];
       float preTextureOffset = 0.0;
@@ -874,8 +896,9 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
         // compute (S), a point on the bumped surface in Y-axis direction from
         // (R)
         float refVal =
-            getMapValue(QPointF(double(i), double(j)), ref_host, vars);
-        QPointF S(R_z, vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
+            getMapValue(qtlike::PointF(double(i), double(j)), ref_host, vars);
+        qtlike::PointF S(R_z,
+                         vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
 
         // length of (1,0,0) vector on the XZ plane, projected on the
         // projection plane
@@ -883,59 +906,68 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
                       cos(angle_Q);
 
         // UV coordinate of the texture image
-        QVector3D uvOffset;
+        qtlike::Vector3D uvOffset;
         float currentTextureOffset = 0.0;
         if (vars.textureOffsetAmount == 0.0) {
-          // currentUV = QPointF(double(i), getVPos(QPointF(R_z, 0)));
+          // currentUV = qtlike::PointF(double(i), getVPos(qtlike::PointF(R_z,
+          // 0)));
         } else {
           // approximate the gradient by difference of the heights of neighbor
           // points
 
           // compute gradient of the height image
-          QPointF offset;
-          for (const QPointF &subPoint : subPoints) {
+          qtlike::PointF offset;
+          for (const qtlike::PointF& subPoint : subPoints) {
             // この地点のRefの値を取る
-            QPointF subRefPos(double(i) + dist * subPoint.x(),
-                              getVPos(QPointF(R_z + subPoint.y(), 0), vars));
+            qtlike::PointF subRefPos(
+                double(i) + dist * subPoint.x(),
+                getVPos(qtlike::PointF(R_z + subPoint.y(), 0), vars));
 
             int sign_u = (subPoint.x() > 0) - (subPoint.x() < 0);  // -1, 0, 1
             int sign_v = (subPoint.y() > 0) - (subPoint.y() < 0);  // -1, 0, 1
 
             float subRefValue = getMapValue(subRefPos, ref_host, vars);
-            offset += subRefValue * QPointF(sign_u, sign_v);
+            offset += subRefValue * qtlike::PointF(sign_u, sign_v);
           }
-          offset *= 1.0 / float(subPoints.count() - subAmount);  // サンプル数
+          offset *=
+              1.0 / float(int(subPoints.size()) - subAmount);  // サンプル数
           offset *= vars.textureOffsetAmount /
                     (vars.spread * (0.5 + 0.5 / float(subAmount)));  // 距離
 
           uvOffset.setX(offset.x() * dist);
           uvOffset.setZ(offset.y());
-          // currentUV = QPointF(double(i) + offset.x() * dist,
-          //   getVPos(QPointF(R_z + offset.y(), 0)));
+          // currentUV = qtlike::PointF(double(i) + offset.x() * dist,
+          //   getVPos(qtlike::PointF(R_z + offset.y(), 0)));
           if (vars.differenceMode)
             currentTextureOffset =
                 1000 *
                 std::sqrt(offset.x() * offset.x() + offset.y() * offset.y()) /
                 vars.textureOffsetAmount;
         }
-        QPointF currentDispUV =
-            QPointF(double(i) + uvOffset.x(),
-                    getVPos(QPointF(R_z + uvOffset.z(), 0), vars));
+        qtlike::PointF currentDispUV = qtlike::PointF(
+            double(i) + uvOffset.x(),
+            getVPos(qtlike::PointF(R_z + uvOffset.z(), 0), vars));
 
         // この地点の変位の値を取得する
         float dispValue  = getMapValue(currentDispUV, disp_host, vars);
         float dispHeight = dispValue * vars.displacement;
 
         // この地点の法線を取得
-        QVector3D currentNormal;
+        qtlike::Vector3D currentNormal;
         double xRefGrad =
-            getMapValue(QPointF(double(i) + dist, double(j)), ref_host, vars) -
-            getMapValue(QPointF(double(i) - dist, double(j)), ref_host, vars);
+            getMapValue(qtlike::PointF(double(i) + dist, double(j)), ref_host,
+                        vars) -
+            getMapValue(qtlike::PointF(double(i) - dist, double(j)), ref_host,
+                        vars);
         double zRefGrad =
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z + 1, 0), vars)),
-                        ref_host, vars) -
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z - 1, 0), vars)),
-                        ref_host, vars);
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z + 1, 0), vars)),
+                ref_host, vars) -
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z - 1, 0), vars)),
+                ref_host, vars);
         currentNormal.setX(-xRefGrad * vars.waveHeight * 2.0);
         currentNormal.setY(4.0);
         currentNormal.setZ(-zRefGrad * vars.waveHeight * 2.0);
@@ -945,19 +977,20 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
         // ※法線のX成分は強引にY座標の変位に持ち込んで近似する
         float dispXY = std::sqrt(currentNormal.x() * currentNormal.x() +
                                  currentNormal.y() * currentNormal.y());
-        QPointF M    = S + QPointF(currentNormal.z(), dispXY) * dispHeight;
+        qtlike::PointF M =
+            S + qtlike::PointF(currentNormal.z(), dispXY) * dispHeight;
         // float dispXRatio = std::sqrt(currentNormal.x()*currentNormal.x() +
-        // currentNormal.y()*currentNormal.y()) / currentNormal.y(); QPointF M =
-        // S + QPointF(currentNormal.z(), currentNormal.y()* dispXRatio) *
-        // dispHeight;
+        // currentNormal.y()*currentNormal.y()) / currentNormal.y();
+        // qtlike::PointF M = S + qtlike::PointF(currentNormal.z(),
+        // currentNormal.y()* dispXRatio) * dispHeight;
 
         // height of (M) projected on the projection plane
         double vPos = getVPos(M, vars);
 
         uvOffset.setY(dispHeight);
-        QPointF currentUV =
-            QPointF(double(i) + uvOffset.x(),
-                    getVPos(QPointF(R_z + uvOffset.z(), uvOffset.y()), vars));
+        qtlike::PointF currentUV = qtlike::PointF(
+            double(i) + uvOffset.x(),
+            getVPos(qtlike::PointF(R_z + uvOffset.z(), uvOffset.y()), vars));
 
         // 手前のDisplacementで隠されている部分かどうかの判定
         bool isBehind = false;
@@ -966,8 +999,8 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
         /*
         if ((vars.displacement > 0.0 && dispValue < 1.0) ||
             (vars.displacement < 0.0 && dispValue > 0.0)) {
-          QPointF dUV     = (currentDispUV - currentUV) * 0.1;
-          QPointF tmpUV   = currentUV + dUV;
+          qtlike::PointF dUV     = (currentDispUV - currentUV) * 0.1;
+          qtlike::PointF tmpUV   = currentUV + dUV;
           float dHeight   = dispHeight * 0.1;
           float tmpHeight = dHeight;
           for (int k = 1; k < 10; k++, tmpUV += dUV, tmpHeight += dHeight) {
@@ -1076,12 +1109,13 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
 
       double maxVPos = 0.0;  // maximum height of drawn pixels
       double preVPos = 0.0;  // height of the previous segment
-      QVector3D preDispNormal(0, 1, 0);
-      QVector3D preBaseNormal(0, 1, 0);
-      QVector3D prePos(i, 0,
-                       vars.C_z);  // actually the x coordinate is not i at the
-                                   // initial position.., but no problem.
-      QVector3D preBasePos(i, 0, vars.C_z);
+      qtlike::Vector3D preDispNormal(0, 1, 0);
+      qtlike::Vector3D preBaseNormal(0, 1, 0);
+      qtlike::Vector3D prePos(
+          i, 0,
+          vars.C_z);  // actually the x coordinate is not i at the
+                      // initial position.., but no problem.
+      qtlike::Vector3D preBasePos(i, 0, vars.C_z);
 
       float4 *result_p = &result_host[i * vars.resultDim.ly];
       float4 *end_p    = &result_host[(i + 1) * vars.resultDim.ly - 1];
@@ -1101,92 +1135,105 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
         // compute (S), a point on the bumped surface in Y-axis direction from
         // (R)
         float refVal =
-            getMapValue(QPointF(double(i), double(j)), ref_host, vars);
-        QPointF S(R_z, vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
+            getMapValue(qtlike::PointF(double(i), double(j)), ref_host, vars);
+        qtlike::PointF S(R_z,
+                         vars.waveHeight * (refVal - vars.zeroLevel) * 2.0);
         // length of (1,0,0) vector on the XZ plane, projected on the projection
         // plane
         double dist = (vars.d_PT * sin(vars.angle_el - angle_Q)) / vars.P_y *
                       cos(angle_Q);
 
         // UV coordinate of the texture image
-        QVector3D uvOffset;
+        qtlike::Vector3D uvOffset;
         if (vars.textureOffsetAmount == 0.0) {
-          // currentUV = QPointF(double(i), getVPos(QPointF(R_z, 0)));
+          // currentUV = qtlike::PointF(double(i), getVPos(qtlike::PointF(R_z,
+          // 0)));
         } else {
           // approximate the gradient by difference of the heights of neighbor
           // points
 
           // compute gradient of the height image
-          QPointF offset;
-          for (const QPointF &subPoint : subPoints) {
+          qtlike::PointF offset;
+          for (const qtlike::PointF& subPoint : subPoints) {
             // この地点のRefの値を取る
-            QPointF subRefPos(double(i) + dist * subPoint.x(),
-                              getVPos(QPointF(R_z + subPoint.y(), 0), vars));
+            qtlike::PointF subRefPos(
+                double(i) + dist * subPoint.x(),
+                getVPos(qtlike::PointF(R_z + subPoint.y(), 0), vars));
 
             int sign_u = (subPoint.x() > 0) - (subPoint.x() < 0);  // -1, 0, 1
             int sign_v = (subPoint.y() > 0) - (subPoint.y() < 0);  // -1, 0, 1
 
             float subRefValue = getMapValue(subRefPos, ref_host, vars);
-            offset += subRefValue * QPointF(sign_u, sign_v);
+            offset += subRefValue * qtlike::PointF(sign_u, sign_v);
           }
-          offset *= 1.0 / float(subPoints.count() - subAmount);  // サンプル数
+          offset *=
+              1.0 / float(int(subPoints.size()) - subAmount);  // サンプル数
           offset *= vars.textureOffsetAmount /
                     (vars.spread * (0.5 + 0.5 / float(subAmount)));  // 距離
 
           uvOffset.setX(offset.x() * dist);
           uvOffset.setZ(offset.y());
-          // currentUV = QPointF(double(i) + offset.x() * dist,
-          //   getVPos(QPointF(R_z + offset.y(), 0)));
+          // currentUV = qtlike::PointF(double(i) + offset.x() * dist,
+          //   getVPos(qtlike::PointF(R_z + offset.y(), 0)));
         }
-        QPointF currentDispUV =
-            QPointF(double(i) + uvOffset.x(),
-                    getVPos(QPointF(R_z + uvOffset.z(), 0), vars));
+        qtlike::PointF currentDispUV = qtlike::PointF(
+            double(i) + uvOffset.x(),
+            getVPos(qtlike::PointF(R_z + uvOffset.z(), 0), vars));
 
         // この地点の変位の値を取得する
         float dispHeight =
             getMapValue(currentDispUV, disp_host, vars) * vars.displacement;
 
         // compute normal vector from cross-product of surface vectors
-        QVector3D rightPos(
+        qtlike::Vector3D rightPos(
             1.0,
-            getMapValue(QPointF(double(i) + dist, double(j)), ref_host, vars) *
+            getMapValue(qtlike::PointF(double(i) + dist, double(j)), ref_host,
+                        vars) *
                 vars.waveHeight,
             0.0);
-        QVector3D leftPos(
+        qtlike::Vector3D leftPos(
             -1.0,
-            getMapValue(QPointF(double(i) - dist, double(j)), ref_host, vars) *
+            getMapValue(qtlike::PointF(double(i) - dist, double(j)), ref_host,
+                        vars) *
                 vars.waveHeight,
             0.0);
-        QVector3D farPos(
+        qtlike::Vector3D farPos(
             0.0,
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z + 1, 0), vars)),
-                        ref_host, vars) *
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z + 1, 0), vars)),
+                ref_host, vars) *
                 vars.waveHeight,
             1.0);
-        QVector3D nearPos(
+        qtlike::Vector3D nearPos(
             0.0,
-            getMapValue(QPointF(double(i), getVPos(QPointF(R_z - 1, 0), vars)),
-                        ref_host, vars) *
+            getMapValue(
+                qtlike::PointF(double(i),
+                               getVPos(qtlike::PointF(R_z - 1, 0), vars)),
+                ref_host, vars) *
                 vars.waveHeight,
             -1.0);
         // 左手系座標なので外積を反転する
-        QVector3D currentNormal =
-            -QVector3D::crossProduct(rightPos - leftPos, farPos - nearPos);
+        qtlike::Vector3D currentNormal = -qtlike::Vector3D::crossProduct(
+            rightPos - leftPos, farPos - nearPos);
         currentNormal.normalize();
 
         // 変位後の表面座標 (M)
         // ※法線のX成分は強引にY座標の変位に持ち込んで近似する
         float dispXY = std::sqrt(currentNormal.x() * currentNormal.x() +
                                  currentNormal.y() * currentNormal.y());
-        QPointF M    = S + QPointF(currentNormal.z(), dispXY) * dispHeight;
+        qtlike::PointF M =
+            S + qtlike::PointF(currentNormal.z(), dispXY) * dispHeight;
 
         // 前後左右の座標に変位を加える
-        QPointF rightDispUV = currentDispUV + QPointF(dist, 0);
-        QPointF leftDispUV  = currentDispUV + QPointF(-dist, 0);
-        QPointF farDispUV(currentDispUV.x(),
-                          getVPos(QPointF(R_z + uvOffset.z() + 1, 0), vars));
-        QPointF nearDispUV(currentDispUV.x(),
-                           getVPos(QPointF(R_z + uvOffset.z() - 1, 0), vars));
+        qtlike::PointF rightDispUV = currentDispUV + qtlike::PointF(dist, 0);
+        qtlike::PointF leftDispUV  = currentDispUV + qtlike::PointF(-dist, 0);
+        qtlike::PointF farDispUV(
+            currentDispUV.x(),
+            getVPos(qtlike::PointF(R_z + uvOffset.z() + 1, 0), vars));
+        qtlike::PointF nearDispUV(
+            currentDispUV.x(),
+            getVPos(qtlike::PointF(R_z + uvOffset.z() - 1, 0), vars));
         float rightDispHeight =
             getMapValue(rightDispUV, disp_host, vars) * vars.displacement;
         float leftDispHeight =
@@ -1202,25 +1249,25 @@ void Iwa_FloorBumpFx::doCompute_with_Displacement(
         nearPos += currentNormal * nearDispHeight;
 
         // 外積で法線を求める 左手系座標なので外積を反転する
-        QVector3D dispNormal =
-            -QVector3D::crossProduct(rightPos - leftPos, farPos - nearPos);
+        qtlike::Vector3D dispNormal = -qtlike::Vector3D::crossProduct(
+            rightPos - leftPos, farPos - nearPos);
         dispNormal.normalize();
 
         // height of (M) projected on the projection plane
         double vPos = getVPos(M, vars);
-        QVector3D currentPos(double(i - vars.resultDim.lx / 2) / dist, M.y(),
-                             M.x());
+        qtlike::Vector3D currentPos(double(i - vars.resultDim.lx / 2) / dist,
+                                    M.y(), M.x());
 
         // Diffuse差分取得のために、変形無しの状態の法線を取得する
-        QVector3D baseNormal;
+        qtlike::Vector3D baseNormal;
         // Specular差分取得のために、変形無しの状態の位置も取得
-        QVector3D basePos;
+        qtlike::Vector3D basePos;
         if (vars.differenceMode) {
-          baseNormal = -QVector3D::crossProduct(
-              QVector3D(2.0, rightDispHeight - leftDispHeight, 0.0),
-              QVector3D(0.0, farDispHeight - nearDispHeight, 2.0));
-          basePos = QVector3D(currentPos.x() + uvOffset.x() / dist, dispHeight,
-                              currentPos.z() + uvOffset.z());
+          baseNormal = -qtlike::Vector3D::crossProduct(
+              qtlike::Vector3D(2.0, rightDispHeight - leftDispHeight, 0.0),
+              qtlike::Vector3D(0.0, farDispHeight - nearDispHeight, 2.0));
+          basePos = qtlike::Vector3D(currentPos.x() + uvOffset.x() / dist,
+                                     dispHeight, currentPos.z() + uvOffset.z());
         }
 
         // continue if the current point is behind the forward bumps

@@ -8,7 +8,6 @@
 #include "tdoubleparam.h"
 #include "tdoublekeyframe.h"
 
-#include <QDebug>
 
 //=============================================================================
 

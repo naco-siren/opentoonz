@@ -3,9 +3,6 @@
 // TnzCore includes
 #include "tpixelutils.h"
 #include "tstroke.h"
-#include "tofflinegl.h"
-#include "tstencilcontrol.h"
-#include "tvectorgl.h"
 #include "tvectorrenderdata.h"
 #include "tcolorfunctions.h"
 #include "tpalette.h"
@@ -41,7 +38,6 @@
 #include "toonz/dpiscale.h"
 #include "toonz/imagemanager.h"
 #include "toonz/tstageobjecttree.h"
-#include "toonz/glrasterpainter.h"
 #include "toonz/preferences.h"
 #include "toonz/fill.h"
 #include "toonz/levelproperties.h"
@@ -52,15 +48,11 @@
 #include "toonz/preferences.h"
 
 // Qt includes
-#include <QImage>
-#include <QPainter>
-#include <QPolygon>
-#include <QThreadStorage>
-#include <QTransform>
-#include <QThread>
-#include <QGuiApplication>
+#include <atomic>
+#include <memory>
 
 #include "toonz/stagevisitor.h"
+#include "toonz/withoutopengl.h"
 #include "tvectorrasterizer.h"
 
 //**********************************************************************************************
@@ -99,103 +91,6 @@ double getOnionSkinOpacity(const Stage::Player &player) {
 
 //----------------------------------------------------------------
 
-QImage rasterToQImage(const TRaster32P &ras) {
-  QImage image(ras->getRawData(), ras->getLx(), ras->getLy(),
-               QImage::Format_ARGB32_Premultiplied);
-  return image;
-}
-
-//----------------------------------------------------------------
-
-QImage rasterToQImage(const TRasterGR8P &ras) {
-  QImage image(ras->getLx(), ras->getLy(), QImage::Format_ARGB32_Premultiplied);
-  int lx = ras->getLx(), ly = ras->getLy();
-
-  for (int y = 0; y < ly; y++) {
-    TPixelGR8 *pix    = ras->pixels(y);
-    TPixelGR8 *endPix = pix + lx;
-    QRgb *outPix      = (QRgb *)image.scanLine(y);
-    for (; pix < endPix; ++pix) {
-      int value = pix->value;
-      *outPix++ = qRgba(value, value, value, 255);
-    }
-  }
-  return image;
-}
-
-//----------------------------------------------------------------
-
-QImage rasterToQImage(const TRasterP &ras) {
-  if (TRaster32P src32 = ras)
-    return rasterToQImage(src32);
-  else if (TRasterGR8P srcGr8 = ras)
-    return rasterToQImage(srcGr8);
-
-  // assert(!"Cannot use drawImage with this image!");
-  return QImage();
-}
-
-//----------------------------------------------------------------
-
-//! Draw orthogonal projection of \b bbox onto x-axis and y-axis.
-void draw3DShadow(const TRectD &bbox, double z, double phi) {
-  // Not the most elegant solution
-
-  double a = bigBoxSize[0];
-  double b = bigBoxSize[1];
-
-  glColor3d(0.9, 0.9, 0.86);
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(bbox.x0, bbox.y0, z);
-  glVertex3d(bbox.x0, bbox.y1, z);
-  glVertex3d(bbox.x1, bbox.y1, z);
-  glVertex3d(bbox.x1, bbox.y0, z);
-  glVertex3d(bbox.x0, bbox.y0, z);
-  glEnd();
-
-  double y = -b;
-  double x = phi >= 0 ? a : -a;
-
-  double xm = 0.5 * (bbox.x0 + bbox.x1);
-  double ym = 0.5 * (bbox.y0 + bbox.y1);
-
-  if (bbox.y0 > y) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(xm, y, z);
-    glVertex3d(xm, bbox.y0, z);
-    glEnd();
-  } else if (bbox.y1 < y) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(xm, y, z);
-    glVertex3d(xm, bbox.y1, z);
-    glEnd();
-  }
-
-  if (bbox.x0 > x) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x, ym, z);
-    glVertex3d(bbox.x0, ym, z);
-    glEnd();
-  } else if (bbox.x1 < x) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x, ym, z);
-    glVertex3d(bbox.x1, ym, z);
-    glEnd();
-  }
-
-  glColor3d(0.0, 0.0, 0.0);
-
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(bbox.x0, -b, z);
-  glVertex3d(bbox.x1, -b, z);
-  glEnd();
-
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(x, bbox.y0, z);
-  glVertex3d(x, bbox.y1, z);
-  glEnd();
-}
-
 //=====================================================================
 
 //  Plastic function declarations
@@ -207,16 +102,6 @@ void draw3DShadow(const TRectD &bbox, double z, double phi) {
 TStageObject *plasticDeformedObj(const Stage::Player &player,
                                  const PlasticVisualSettings &pvs);
 
-//! Draws the specified mesh image
-void onMeshImage(TMeshImage *mi, const Stage::Player &player,
-                 const ImagePainter::VisualSettings &vs,
-                 const TAffine &viewAff);
-
-//! Applies Plastic deformation of the specified player's stage object.
-void onPlasticDeformedImage(TStageObject *playerObj,
-                            const Stage::Player &player,
-                            const ImagePainter::VisualSettings &vs,
-                            const TAffine &viewAff);
 
 //----------------------------------------------------------------
 // Transparency Check helper
@@ -408,33 +293,51 @@ RasterPainter::RasterPainter(const TDimension &dim, const TAffine &viewAff,
 
 //! Used only for TAB Pro
 void RasterPainter::beginMask() {
-  if (m_target) {
-    m_targetFailed = true;  // no stencil on a raster
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (m_target || !gl) {
+    // no stencil on a raster (nor without OpenGL): the mask is not drawn,
+    // what it masks is drawn whole
+    if (cannotDraw(WithoutOpenGl::Mask)) ++m_hiddenMaskLevel;
     return;
   }
   flushRasterImages();  // to avoid doing it after beginMask
   ++m_maskLevel;
-  TStencilControl::instance()->beginMask();
+  gl->beginMask();
 }
 //! Used only for TAB Pro
 void RasterPainter::endMask() {
-  if (m_target) return;
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (m_target || !gl) {
+    if (m_hiddenMaskLevel > 0) --m_hiddenMaskLevel;
+    return;
+  }
   flushRasterImages();  // if there are raster images in the mask, they must
                         // come out now
   --m_maskLevel;
-  TStencilControl::instance()->endMask();
+  gl->endMask();
 }
 //! Used only for TAB Pro
 void RasterPainter::enableMask() {
-  if (m_target) return;
-  TStencilControl::instance()->enableMask(TStencilControl::SHOW_INSIDE);
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (m_target || !gl) return;
+  gl->enableMask();
 }
 //! Used only for TAB Pro
 void RasterPainter::disableMask() {
-  if (m_target) return;
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (m_target || !gl) return;
   flushRasterImages();  // if there are masked raster images, they must come out
                         // now
-  TStencilControl::instance()->disableMask();
+  gl->disableMask();
+}
+
+//-----------------------------------------------------------------------------
+
+bool RasterPainter::cannotDraw(int what) {
+  m_missing |= what;
+  if (m_drawWhatItCan) return true;
+  m_targetFailed = true;
+  return false;
 }
 
 int RasterPainter::getNodesCount() { return m_nodes.size(); }
@@ -445,29 +348,6 @@ void RasterPainter::clearNodes() { m_nodes.clear(); }
 
 //-----------------------------------------------------------------------------
 
-TRasterP RasterPainter::getRaster(int index, QTransform &matrix) {
-  if ((int)m_nodes.size() <= index) return TRasterP();
-
-  if (m_nodes[index].m_onionMode != Node::eOnionSkinNone) return TRasterP();
-
-  if (m_nodes.empty()) return TRasterP();
-
-  double delta = sqrt(fabs(m_nodes[0].m_aff.det()));
-  TRectD bbox  = m_nodes[0].m_bbox.enlarge(delta);
-
-  int i;
-  for (i = 1; i < (int)m_nodes.size(); i++) {
-    delta = sqrt(fabs(m_nodes[i].m_aff.det()));
-    bbox += m_nodes[i].m_bbox.enlarge(delta);
-  }
-  TRect rect(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1), tceil(bbox.y1));
-  rect = rect * TRect(0, 0, m_dim.lx - 1, m_dim.ly - 1);
-
-  TAffine aff = TTranslation(-rect.x0, -rect.y0) * m_nodes[index].m_aff;
-  matrix = QTransform(aff.a11, aff.a21, aff.a12, aff.a22, aff.a13, aff.a23);
-
-  return m_nodes[index].m_raster;
-}
 
 //-----------------------------------------------------------------------------
 
@@ -479,7 +359,9 @@ recall \b TRop::quickPut with argument current frame and new raster.
 */
 
 namespace {
-QThreadStorage<std::vector<char> *> threadBuffers;
+// one per thread, freed when the thread ends (a QThreadStorage until step
+// 17d of doc/nexttoonz_core_noqt.md)
+thread_local std::unique_ptr<std::vector<char>> threadBuffer;
 }
 
 void RasterPainter::flushRasterImages() {
@@ -510,12 +392,11 @@ void RasterPainter::flushRasterImages() {
 
   // Build a raster buffer of sufficient size to hold said union.
   // The buffer is per-thread cached in order to improve the rendering speed.
-  if (!threadBuffers.hasLocalData())
-    threadBuffers.setLocalData(new std::vector<char>());
+  if (!threadBuffer) threadBuffer.reset(new std::vector<char>());
 
   int size = dim.lx * dim.ly * sizeof(TPixel32);
 
-  std::vector<char> *vbuff = (std::vector<char> *)threadBuffers.localData();
+  std::vector<char> *vbuff = threadBuffer.get();
   if (size > (int)vbuff->size()) vbuff->resize(size);
 
   TRaster32P ras(dim.lx, dim.ly, dim.lx, (TPixel32 *)&(*vbuff)[0]);
@@ -731,108 +612,23 @@ void RasterPainter::flushRasterImages() {
   }
 
   // Now, output the raster buffer on top of the OpenGL buffer
-  glPushAttrib(GL_COLOR_BUFFER_BIT);  // Preserve blending and stuff
-
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE,
-              GL_ONE_MINUS_SRC_ALPHA);  // The raster buffer is intended in
-  // premultiplied form thus the GL_ONE on src
-  glDisable(GL_DEPTH_TEST);
-  glDisable(GL_DITHER);
-  glDisable(GL_LOGIC_OP);
-
-  /* disable, since these features are never enabled, and cause OpenGL to assert
-   * on systems that don't support them: see #591 */
-#if 0
-#ifdef GL_EXT_convolution
-  if( GLEW_EXT_convolution ) {
-    glDisable(GL_CONVOLUTION_1D_EXT);
-    glDisable(GL_CONVOLUTION_2D_EXT);
-    glDisable(GL_SEPARABLE_2D_EXT);
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (!gl) {
+    cannotDraw(WithoutOpenGl::NoContext);
+    ras->unlock();
+    m_nodes.clear();
+    return;
   }
-#endif
-
-#ifdef GL_EXT_histogram
-  if( GLEW_EXT_histogram ) {
-    glDisable(GL_HISTOGRAM_EXT);
-    glDisable(GL_MINMAX_EXT);
-  }
-#endif
-#endif
-
-#ifdef GL_EXT_texture3D
-  if (GL_EXT_texture3D) {
-    glDisable(GL_TEXTURE_3D_EXT);
-  }
-#endif
-
-  glPushMatrix();
-  glLoadIdentity();
-
-  glRasterPos2d(rect.x0, rect.y0);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-  glDrawPixels(ras2->getLx(), ras2->getLy(), TGL_FMT, TGL_TYPE,
-               ras2->getRawData());
-
+  gl->drawPixels(ras2, rect.getP00());
   ras->unlock();
-  glPopMatrix();
 
-  glPopAttrib();  // Restore blending status
-
-  if (m_vs.m_showBBox && current > -1) {
-    glPushMatrix();
-    glLoadIdentity();
-    tglColor(TPixel(200, 200, 200));
-    tglMultMatrix(m_nodes[current].m_aff);
-    tglDrawRect(TRect(0, 0, m_nodes[current].m_raster->getLx(),
-                      m_nodes[current].m_raster->getLy()));
-    glPopMatrix();
-  }
+  if (m_vs.m_showBBox && current > -1)
+    gl->drawBBox(m_nodes[current].m_aff, m_nodes[current].m_raster->getSize());
 
   m_nodes.clear();
 }
 
 //-----------------------------------------------------------------------------
-/*! Make frame visualization in QPainter.
-\n	Draw in painter mode just raster image in m_nodes.
-\n  Onion-skin or channel mode are not considered.
-*/
-void RasterPainter::drawRasterImages(QPainter &p, QPolygon cameraPol) {
-  if (m_nodes.empty()) return;
-
-  double delta = sqrt(fabs(m_nodes[0].m_aff.det()));
-  TRectD bbox  = m_nodes[0].m_bbox.enlarge(delta);
-
-  int i;
-  for (i = 1; i < (int)m_nodes.size(); i++) {
-    delta = sqrt(fabs(m_nodes[i].m_aff.det()));
-    bbox += m_nodes[i].m_bbox.enlarge(delta);
-  }
-  TRect rect(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1), tceil(bbox.y1));
-  rect = rect * TRect(0, 0, m_dim.lx - 1, m_dim.ly - 1);
-
-  TRect r = rect - rect.getP00();
-  TAffine flipY(1, 0, 0, 0, -1, m_dim.ly);
-  p.setClipRegion(QRegion(cameraPol));
-  for (i = 0; i < (int)m_nodes.size(); i++) {
-    if (m_nodes[i].m_onionMode != Node::eOnionSkinNone) continue;
-    p.resetTransform();
-    TRasterP ras = m_nodes[i].m_raster;
-    TAffine aff  = TTranslation(-rect.x0, -rect.y0) * flipY * m_nodes[i].m_aff;
-    QTransform matrix(aff.a11, aff.a12, aff.a21, aff.a22, aff.a13,
-                      aff.a23);  // Updated line
-    QImage image = rasterToQImage(ras);
-    if (image.isNull()) continue;
-    p.setWorldTransform(matrix);
-    p.drawImage(rect.getP00().x, rect.getP00().y, image);
-  }
-
-  p.resetTransform();
-  m_nodes.clear();
-}
-
 static void buildAutocloseImage(
     TVectorImage *vaux, TVectorImage *vi,
     const std::vector<std::pair<int, double>> &startPoints,
@@ -875,9 +671,9 @@ static void drawAutocloses(TVectorImage *vi, TVectorRenderData &rd,
   // temporarily disable fill check, to preserve the gap indicator color
   bool tCheckEnabledOriginal = rd.m_tcheckEnabled;
   rd.m_tcheckEnabled         = false;
-  // draw
+  // draw (with no target the painter has OpenGL)
   if (!target)
-    tglDraw(rd, vaux);
+    rasterPainterGl()->drawVectorImage(rd, vaux, false, nullptr);
   else if (!TVectorRasterizer::draw(target, vaux, rd))
     *failed = true;
   // restore original value
@@ -894,6 +690,13 @@ image recall \b onRasterImage() for toonz image    recall \b onToonzImage().
 void RasterPainter::onImage(const Stage::Player &player) {
   if (m_singleColumnEnabled && !player.m_isCurrentColumn) return;
   if (m_targetFailed) return;
+  if (m_hiddenMaskLevel > 0) return;  // a mask's shape, not drawn
+
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (!m_target && !gl) {
+    cannotDraw(WithoutOpenGl::NoContext);  // nowhere to draw
+    return;
+  }
 
   // Attempt Plastic-deformed drawing
   // For now generating icons of plastic-deformed image causes crash as
@@ -904,16 +707,16 @@ void RasterPainter::onImage(const Stage::Player &player) {
   // since it causes unknown error with opengl contexts..
   TStageObject *obj =
       ::plasticDeformedObj(player, m_vs.m_plasticVisualSettings);
-  // (The scene icon is asked about first: with no QGuiApplication, as in a
-  // command line tool, there is no gui thread to compare with.)
-  if (obj && !m_vs.m_forSceneIcon && qGuiApp &&
-      QThread::currentThread() == qGuiApp->thread()) {
+  // (The scene icon is asked about first. Whether this is the interface's
+  // thread was a comparison with qGuiApp's until step 17.1d; without
+  // OpenGL it is never.)
+  if (obj && !m_vs.m_forSceneIcon && gl && gl->canDrawPlasticHere()) {
     if (m_target) {
-      m_targetFailed = true;  // the deformation is drawn with OpenGL
+      cannotDraw(WithoutOpenGl::Plastic);  // the deformation is drawn with OpenGL
       return;
     }
     flushRasterImages();
-    ::onPlasticDeformedImage(obj, player, m_vs, m_viewAff);
+    gl->drawPlasticDeformedImage(obj, player, m_vs, m_viewAff);
   } else {
     // Common image draw
     const TImageP &img = player.image();
@@ -926,14 +729,14 @@ void RasterPainter::onImage(const Stage::Player &player) {
       onToonzImage(ti.getPointer(), player);
     else if (TMeshImageP mi = img) {
       if (m_target) {
-        // onMeshImage() draws nothing unless one of these is on
+        // drawMeshImage() draws nothing unless one of these is on
         const PlasticVisualSettings &pvs = m_vs.m_plasticVisualSettings;
         if (pvs.m_drawMeshesWireframe || pvs.m_drawSO || pvs.m_drawRigidity)
-          m_targetFailed = true;
+          cannotDraw(WithoutOpenGl::Mesh);
         return;
       }
       flushRasterImages();
-      ::onMeshImage(mi.getPointer(), player, m_vs, m_viewAff);
+      gl->drawMeshImage(mi.getPointer(), player, m_vs, m_viewAff);
     }
   }
 }
@@ -1077,20 +880,32 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
       prefs.getTranspCheckData(dummy, rd.m_tCheckInk, rd.m_tCheckPaint);
   }
 
-  if (m_target && (m_vs.m_colorMask != 0 || rd.m_showGuidedDrawing)) {
-    // Neither can be drawn on a raster
-    m_targetFailed = true;
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (!m_target && !gl) {
+    cannotDraw(WithoutOpenGl::NoContext);
     vPalette->setFrame(oldFrame);
     delete cf;
     delete guidedCf;
     return;
   }
 
-  if (m_vs.m_colorMask != 0) {
-    glColorMask((m_vs.m_colorMask & TRop::RChan) ? GL_TRUE : GL_FALSE,
-                (m_vs.m_colorMask & TRop::GChan) ? GL_TRUE : GL_FALSE,
-                (m_vs.m_colorMask & TRop::BChan) ? GL_TRUE : GL_FALSE, GL_TRUE);
+  if (m_target && (m_vs.m_colorMask != 0 || rd.m_showGuidedDrawing)) {
+    // Neither can be drawn on a raster: left out when the painter goes on
+    if (!cannotDraw(m_vs.m_colorMask != 0 ? WithoutOpenGl::ColorMask
+                                          : WithoutOpenGl::GuidedDrawing)) {
+      vPalette->setFrame(oldFrame);
+      delete cf;
+      delete guidedCf;
+      return;
+    }
+    if (rd.m_showGuidedDrawing) {
+      m_missing |= WithoutOpenGl::GuidedDrawing;
+      rd.m_showGuidedDrawing = false;
+    }
+    if (m_vs.m_colorMask != 0) m_missing |= WithoutOpenGl::ColorMask;
   }
+
+  if (m_vs.m_colorMask != 0 && !m_target) gl->setColorMask(m_vs.m_colorMask);
   TVectorImageP viDelete;
   if (tc & ToonzCheck::eGap) {
     viDelete = vi->clone();
@@ -1103,18 +918,18 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
     // The context's origin is the raster's centre
     rd.m_aff = TTranslation(0.5 * m_dim.lx, 0.5 * m_dim.ly) * rd.m_aff;
     if (!TVectorRasterizer::draw(m_target, vi, rd))
-      m_targetFailed = true;
-    else if (tc & ToonzCheck::eAutoclose)
-      drawAutocloses(vi, rd, m_target, &m_targetFailed);
+      cannotDraw(WithoutOpenGl::VectorStyle);
+    else if (tc & ToonzCheck::eAutoclose) {
+      bool failed = false;
+      drawAutocloses(vi, rd, m_target, &failed);
+      if (failed) cannotDraw(WithoutOpenGl::Autoclose);
+    }
   } else {
-    if (m_maskLevel > 0)
-      tglDrawMask(rd, vi);
-    else
-      tglDraw(rd, vi, &guidedStroke);
+    gl->drawVectorImage(rd, vi, m_maskLevel > 0, &guidedStroke);
 
     if (tc & ToonzCheck::eAutoclose) drawAutocloses(vi, rd);
 
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl->setColorMask(0);
   }
   vPalette->setFrame(oldFrame);
 
@@ -1234,225 +1049,6 @@ void RasterPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
 }
 
 //**********************************************************************************************
-//    OpenGLPainter  implementation
-//**********************************************************************************************
-
-OpenGlPainter::OpenGlPainter(const TAffine &viewAff, const TRect &rect,
-                             const ImagePainter::VisualSettings &vs,
-                             bool isViewer, bool alphaEnabled)
-    : Visitor(vs)
-    , m_viewAff(viewAff)
-    , m_clipRect(rect)
-    , m_camera3d(false)
-    , m_phi(0)
-    , m_maskLevel(0)
-    , m_isViewer(isViewer)
-    , m_alphaEnabled(alphaEnabled)
-    , m_paletteHasChanged(false)
-    , m_minZ(0) {}
-
-//-----------------------------------------------------------------------------
-
-void OpenGlPainter::onImage(const Stage::Player &player) {
-  if (player.m_z < m_minZ) m_minZ = player.m_z;
-
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  glPushMatrix();
-
-  if (m_camera3d)
-    glTranslated(
-        0, 0,
-        player.m_z);  // Ok, move object along z as specified in the player
-
-  // Attempt Plastic-deformed drawing
-  if (TStageObject *obj =
-          ::plasticDeformedObj(player, m_vs.m_plasticVisualSettings))
-    ::onPlasticDeformedImage(obj, player, m_vs, m_viewAff);
-  else if (const TImageP &image = player.image()) {
-    if (TVectorImageP vi = image)
-      onVectorImage(vi.getPointer(), player);
-    else if (TRasterImageP ri = image)
-      onRasterImage(ri.getPointer(), player);
-    else if (TToonzImageP ti = image)
-      onToonzImage(ti.getPointer(), player);
-    else if (TMeshImageP mi = image)
-      onMeshImage(mi.getPointer(), player, m_vs, m_viewAff);
-  }
-
-  glPopMatrix();
-  glPopAttrib();
-}
-
-//-----------------------------------------------------------------------------
-
-void OpenGlPainter::onVectorImage(TVectorImage *vi,
-                                  const Stage::Player &player) {
-  if (m_camera3d && (player.m_onionSkinDistance == c_noOnionSkin ||
-                     player.m_onionSkinDistance == 0)) {
-    const TRectD &bbox = player.m_placement * player.m_dpiAff * vi->getBBox();
-    draw3DShadow(bbox, player.m_z, m_phi);
-  }
-
-  TColorFunction *cf = 0;
-
-  TPalette *vPalette = vi->getPalette();
-
-  int oldFrame = vPalette->getFrame();
-  vPalette->setFrame(player.m_frame);  // Hehe. Should be locking
-                                       // vPalette's mutex here...
-  if (player.m_onionSkinDistance != c_noOnionSkin) {
-    TPixel32 bgColor = TPixel32::White;
-    double opacity   = getOnionSkinOpacity(player);
-    double m[4]      = {1.0, 1.0, 1.0, opacity};
-    double c[4]      = {(1.0 - opacity) * bgColor.r,
-                        (1.0 - opacity) * bgColor.g,
-                        (1.0 - opacity) * bgColor.b, 0.0};
-    cf               = new TGenericColorFunction(m, c);
-  }
-
-  TVectorRenderData rd =
-      isViewer() ? TVectorRenderData(TVectorRenderData::ViewerSettings(),
-                                     m_viewAff * player.m_placement, m_clipRect,
-                                     vPalette, cf)
-                 : TVectorRenderData(TVectorRenderData::ProductionSettings(),
-                                     m_viewAff * player.m_placement, m_clipRect,
-                                     vPalette, cf);
-
-  rd.m_alphaChannel = m_alphaEnabled;
-  rd.m_is3dView     = m_camera3d;
-
-  if (m_maskLevel > 0)
-    tglDrawMask(rd, vi);
-  else
-    tglDraw(rd, vi);
-
-  vPalette->setFrame(oldFrame);
-  delete cf;
-}
-
-//-----------------------------------------------------------------------------
-
-void OpenGlPainter::onRasterImage(TRasterImage *ri,
-                                  const Stage::Player &player) {
-  if (m_camera3d && (player.m_onionSkinDistance == c_noOnionSkin ||
-                     player.m_onionSkinDistance == 0)) {
-    TRectD bbox(ri->getBBox());
-
-    // Since bbox is in image coordinates, adjust to level coordinates first
-    bbox -= ri->getRaster()->getCenterD() - convert(ri->getOffset());
-
-    // Then, to world coordinates
-    bbox = player.m_placement * player.m_dpiAff * bbox;
-
-    draw3DShadow(bbox, player.m_z, m_phi);
-  }
-
-  bool tlvFlag = player.m_sl && player.m_sl->getType() == TZP_XSHLEVEL;
-
-  if (tlvFlag &&
-      m_paletteHasChanged)  // o.o! Raster images here - should never be
-    assert(false);          // dealing with tlv stuff!
-
-  bool premultiplied = tlvFlag;  // xD
-  static std::vector<char>
-      matteChan;  // Wtf this is criminal. Although probably this
-                  // stuff is used only in the main thread... hmmm....
-  TRaster32P r = (TRaster32P)ri->getRaster();
-  r->lock();
-
-  if (c_noOnionSkin != player.m_onionSkinDistance) {
-    double opacity =
-        player.m_onionSkinOpacity >= 0.0
-            ? player.m_onionSkinOpacity
-            : 0.5 - 0.45 *
-                        (1 - 1 /
-                                 (1 + 0.15 * abs(player.m_onionSkinDistance)));
-    if ((int)matteChan.size() < r->getLx() * r->getLy())
-      matteChan.resize(r->getLx() * r->getLy());
-
-    int k = 0;
-    for (int y = 0; y < r->getLy(); ++y) {
-      TPixel32 *pix    = r->pixels(y);
-      TPixel32 *endPix = pix + r->getLx();
-
-      while (pix < endPix) {
-        matteChan[k++] = pix->m;
-        pix->m         = (int)(pix->m * opacity);
-        pix++;
-      }
-    }
-
-    premultiplied = false;  // pfff
-  }
-
-  TAffine aff = player.m_dpiAff;
-
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-  GLRasterPainter::drawRaster(m_viewAff * player.m_placement * aff *
-                                  TTranslation(convert(ri->getOffset())),
-                              ri, premultiplied);
-
-  glPopAttrib();
-
-  if (c_noOnionSkin != player.m_onionSkinDistance) {
-    int k = 0;
-    for (int y = 0; y < r->getLy(); ++y) {
-      TPixel32 *pix    = r->pixels(y);
-      TPixel32 *endPix = pix + r->getLx();
-
-      while (pix < endPix) pix++->m = matteChan[k++];
-    }
-  }
-
-  r->unlock();
-}
-
-//-----------------------------------------------------------------------------
-
-void OpenGlPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
-  if (m_camera3d && (player.m_onionSkinDistance == c_noOnionSkin ||
-                     player.m_onionSkinDistance == 0)) {
-    TRectD bbox(ti->getBBox());
-
-    bbox -= ti->getRaster()->getCenterD();
-    bbox = player.m_placement * player.m_dpiAff * bbox;
-
-    draw3DShadow(bbox, player.m_z, m_phi);
-  }
-
-  TRasterCM32P ras = ti->getRaster();
-  TRaster32P ras32(ras->getSize());
-  ras32->fill(TPixel32(0, 0, 0, 0));
-
-  // onionSkin
-  TRop::quickPut(ras32, ras, ti->getPalette(), TAffine());
-  TAffine aff = player.m_dpiAff;
-
-  TRasterImageP ri(ras32);
-
-  GLRasterPainter::drawRaster(m_viewAff * player.m_placement * aff, ri, true);
-}
-
-//-----------------------------------------------------------------------------
-
-void OpenGlPainter::beginMask() {
-  ++m_maskLevel;
-  TStencilControl::instance()->beginMask();
-}
-void OpenGlPainter::endMask() {
-  --m_maskLevel;
-  TStencilControl::instance()->endMask();
-}
-void OpenGlPainter::enableMask() {
-  TStencilControl::instance()->enableMask(TStencilControl::SHOW_INSIDE);
-}
-void OpenGlPainter::disableMask() {
-  TStencilControl::instance()->disableMask();
-}
-
-//**********************************************************************************************
 //    Plastic functions  implementation
 //**********************************************************************************************
 
@@ -1500,259 +1096,25 @@ TStageObject *plasticDeformedObj(const Stage::Player &player,
   return 0;
 }
 
-//-----------------------------------------------------------------------------
-
-void onMeshImage(TMeshImage *mi, const Stage::Player &player,
-                 const ImagePainter::VisualSettings &vs,
-                 const TAffine &viewAff) {
-  assert(mi);
-
-  static const double soMinColor[4]  = {0.0, 0.0, 0.0,
-                                        0.6};  // Translucent black
-  static const double soMaxColor[4]  = {1.0, 1.0, 1.0,
-                                        0.6};  // Translucent white
-  static const double rigMinColor[4] = {0.0, 1.0, 0.0,
-                                        0.6};  // Translucent green
-  static const double rigMaxColor[4] = {1.0, 0.0, 0.0, 0.6};  // Translucent red
-
-  bool doOnionSkin    = (player.m_onionSkinDistance != c_noOnionSkin);
-  bool onionSkinImage = doOnionSkin && (player.m_onionSkinDistance != 0);
-  bool drawMeshes =
-      vs.m_plasticVisualSettings.m_drawMeshesWireframe && !onionSkinImage;
-  bool drawSO = vs.m_plasticVisualSettings.m_drawSO && !onionSkinImage;
-  bool drawRigidity =
-      vs.m_plasticVisualSettings.m_drawRigidity && !onionSkinImage;
-
-  // Currently skipping onion skinned meshes
-  if (onionSkinImage) return;
-
-  // Build dpi
-  TPointD meshSlDpi(player.m_sl->getDpi(player.m_fid, 0));
-  assert(meshSlDpi.x != 0.0 && meshSlDpi.y != 0.0);
-
-  // Build reference change affines
-
-  const TAffine &worldMeshToMeshAff =
-      TScale(meshSlDpi.x / Stage::inch, meshSlDpi.y / Stage::inch);
-  const TAffine &meshToWorldMeshAff =
-      TScale(Stage::inch / meshSlDpi.x, Stage::inch / meshSlDpi.y);
-  const TAffine &worldMeshToWorldAff = player.m_placement;
-
-  const TAffine &meshToWorldAff = worldMeshToWorldAff * meshToWorldMeshAff;
-
-  // Prepare OpenGL
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glEnable(GL_LINE_SMOOTH);
-
-  // Push mesh coordinates
-  glPushMatrix();
-  tglMultMatrix(viewAff * meshToWorldAff);
-
-  // Fetch deformation
-  PlasticSkeletonDeformation *deformation = 0;
-  double sdFrame;
-
-  if (vs.m_plasticVisualSettings.m_applyPlasticDeformation &&
-      player.m_column >= 0) {
-    TXshColumn *column = player.m_xsh->getColumn(player.m_column);
-
-    if (column != vs.m_plasticVisualSettings.m_showOriginalColumn) {
-      TStageObject *playerObj = player.m_xsh->getStageObject(
-          TStageObjectId::ColumnId(player.m_column));
-
-      deformation = playerObj->getPlasticSkeletonDeformation().getPointer();
-      sdFrame     = playerObj->paramsTime(player.m_frame);
-    }
-  }
-
-  if (deformation) {
-    // Retrieve the associated plastic deformers data (this may eventually
-    // update the deforms)
-    const PlasticDeformerDataGroup *dataGroup =
-        PlasticDeformerStorage::instance()->process(
-            sdFrame, mi, deformation, deformation->skeletonId(sdFrame),
-            worldMeshToMeshAff);
-
-    // Draw faces first
-    if (drawSO)
-      tglDrawSO(*mi, (double *)soMinColor, (double *)soMaxColor, dataGroup,
-                true);
-
-    if (drawRigidity)
-      tglDrawRigidity(*mi, (double *)rigMinColor, (double *)rigMaxColor,
-                      dataGroup, true);
-
-    // Draw edges next
-    if (drawMeshes) {
-      glColor4d(0.0, 1.0, 0.0, 0.7 * player.m_opacity / 255.0);  // Green
-      tglDrawEdges(*mi, dataGroup);  // The mesh must be deformed
-    }
-  } else {
-    // Draw un-deformed data
-
-    // Draw faces first
-    if (drawSO) tglDrawSO(*mi, (double *)soMinColor, (double *)soMaxColor);
-
-    if (drawRigidity)
-      tglDrawRigidity(*mi, (double *)rigMinColor, (double *)rigMaxColor);
-
-    // Just draw the mesh image next
-    if (drawMeshes) {
-      glColor4d(0.0, 1.0, 0.0, 0.7 * player.m_opacity / 255.0);  // Green
-      tglDrawEdges(*mi);
-    }
-  }
-
-  // Cleanup OpenGL
-  glPopMatrix();
-
-  glDisable(GL_LINE_SMOOTH);
-  glDisable(GL_BLEND);
-}
-
-//-----------------------------------------------------------------------------
-
-//! Applies Plastic deformation of the specified player's stage object.
-void onPlasticDeformedImage(TStageObject *playerObj,
-                            const Stage::Player &player,
-                            const ImagePainter::VisualSettings &vs,
-                            const TAffine &viewAff) {
-  bool doOnionSkin    = (player.m_onionSkinDistance != c_noOnionSkin);
-  bool onionSkinImage = doOnionSkin && (player.m_onionSkinDistance != 0);
-
-  // Deal with color scaling due to transparency / onion skin
-  double pixScale[4] = {1.0, 1.0, 1.0, 1.0};
-
-  if (doOnionSkin) {
-    if (onionSkinImage) {
-      TPixel32 frontOnionColor, backOnionColor;
-      bool inksOnly;
-
-      Preferences::instance()->getOnionData(frontOnionColor, backOnionColor,
-                                            inksOnly);
-
-      const TPixel32 &refColor =
-          (player.m_onionSkinDistance < 0) ? backOnionColor : frontOnionColor;
-
-      pixScale[3] = getOnionSkinOpacity(player);
-      pixScale[0] =
-          (refColor.r / 255.0) * pixScale[3];  // refColor is not premultiplied
-      pixScale[1] = (refColor.g / 255.0) * pixScale[3];
-      pixScale[2] = (refColor.b / 255.0) * pixScale[3];
-    }
-  } else if (player.m_opacity < 255) {
-    pixScale[3] = player.m_opacity / 255.0;
-    pixScale[0] = pixScale[1] = pixScale[2] = 0.0;
-  }
-
-  // Build the Mesh-related data
-  const TXshCell &cell =
-      player.m_xsh->getCell(player.m_frame, playerObj->getParent().getIndex());
-
-  TXshSimpleLevel *meshLevel = cell.getSimpleLevel();
-  const TFrameId &meshFid    = cell.getFrameId();
-
-  const TMeshImageP &mi = meshLevel->getFrame(meshFid, false);
-  if (!mi) return;
-
-  // Build deformation-related data
-  TStageObject *parentObj =
-      player.m_xsh->getStageObject(playerObj->getParent());
-  assert(playerObj);
-
-  const PlasticSkeletonDeformationP &deformation =
-      parentObj->getPlasticSkeletonDeformation().getPointer();
-  assert(deformation);
-
-  double sdFrame = parentObj->paramsTime(player.m_frame);
-
-  // Build dpis
-
-  TPointD meshSlDpi(meshLevel->getDpi(meshFid, 0));
-  assert(meshSlDpi.x != 0.0 && meshSlDpi.y != 0.0);
-
-  TPointD slDpi(player.m_sl ? player.m_sl->getDpi(player.m_fid, 0) : TPointD());
-  if (slDpi.x == 0.0 || slDpi.y == 0.0 ||
-      player.m_sl->getType() == PLI_XSHLEVEL)
-    slDpi.x = slDpi.y = Stage::inch;
-
-  // Build reference transforms
-
-  const TAffine &worldTextureToWorldMeshAff =
-      playerObj->getLocalPlacement(player.m_frame);
-  const TAffine &worldTextureToWorldAff = player.m_placement;
-
-  if (fabs(worldTextureToWorldMeshAff.det()) < 1e-6)
-    return;  // Skip near-singular mesh/texture placements
-
-  const TAffine &worldMeshToWorldTextureAff = worldTextureToWorldMeshAff.inv();
-  const TAffine &worldMeshToWorldAff =
-      worldTextureToWorldAff * worldMeshToWorldTextureAff;
-
-  const TAffine &meshToWorldMeshAff =
-      TScale(Stage::inch / meshSlDpi.x, Stage::inch / meshSlDpi.y);
-  const TAffine &worldMeshToMeshAff =
-      TScale(meshSlDpi.x / Stage::inch, meshSlDpi.y / Stage::inch);
-  const TAffine &worldTextureToTextureAff = TScale(
-      slDpi.x / Stage::inch,
-      slDpi.y /
-          Stage::inch);  // ::getDpiScale().inv() should be used instead...
-
-  const TAffine &meshToWorldAff   = worldMeshToWorldAff * meshToWorldMeshAff;
-  const TAffine &meshToTextureAff = worldTextureToTextureAff *
-                                    worldMeshToWorldTextureAff *
-                                    meshToWorldMeshAff;
-
-  // Retrieve a drawable texture from the player's simple level
-  const DrawableTextureDataP &texData = player.texture();
-  if (!texData) return;
-
-  // Retrieve the associated plastic deformers data (this may eventually
-  // update the deforms)
-  const PlasticDeformerDataGroup *dataGroup =
-      PlasticDeformerStorage::instance()->process(
-          sdFrame, mi.getPointer(), deformation.getPointer(),
-          deformation->skeletonId(sdFrame), worldMeshToMeshAff);
-  assert(dataGroup);
-
-  // Set up OpenGL stuff
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glEnable(GL_LINE_SMOOTH);
-
-  // Push mesh coordinates
-  glPushMatrix();
-
-  tglMultMatrix(viewAff * meshToWorldAff);
-
-  glEnable(GL_TEXTURE_2D);
-
-  // Applying modulation by the specified transparency parameter
-
-  glColor4d(pixScale[3], pixScale[3], pixScale[3], pixScale[3]);
-  tglDraw(*mi, *texData, meshToTextureAff, *dataGroup);
-
-  glDisable(GL_TEXTURE_2D);
-
-  if (onionSkinImage) {
-    glBlendFunc(GL_ONE, GL_ONE);
-
-    // Add Onion skin color. Observe that this way we don't consider blending
-    // with the texture's alpha to obtain that, there is no simple way...
-
-    double k = (1.0 - pixScale[3]);
-    glColor4d(k * pixScale[0], k * pixScale[1], k * pixScale[2], 0.0);
-    tglDrawFaces(*mi, dataGroup);
-
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  }
-
-  glPopMatrix();
-
-  glDisable(GL_LINE_SMOOTH);
-  glDisable(GL_BLEND);
-  assert(glGetError() == GL_NO_ERROR);
-}
-
 }  // namespace
+
+//-----------------------------------------------------------------------------
+
+TStageObject *Stage::plasticDeformedObject(const Player &player,
+                                           const PlasticVisualSettings &pvs) {
+  return ::plasticDeformedObj(player, pvs);
+}
+
+//**********************************************************************************************
+//    RasterPainter's OpenGL  (step 17.1d)
+//**********************************************************************************************
+
+namespace {
+std::atomic<const RasterPainterGl *> installedGl{nullptr};
+}
+
+const RasterPainterGl *Stage::setRasterPainterGl(const RasterPainterGl *gl) {
+  return installedGl.exchange(gl);
+}
+
+const RasterPainterGl *Stage::rasterPainterGl() { return installedGl.load(); }

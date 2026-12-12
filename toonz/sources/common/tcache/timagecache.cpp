@@ -449,6 +449,7 @@ CompressedOnMemoryCacheItem::CompressedOnMemoryCacheItem(
 //------------------------------------------------------------------------------
 
 CompressedOnMemoryCacheItem::~CompressedOnMemoryCacheItem() {
+  delete m_builder;
   delete m_imageInfo;
 }
 
@@ -526,6 +527,7 @@ CompressedOnDiskCacheItem::CompressedOnDiskCacheItem(
 //------------------------------------------------------------------------------
 
 CompressedOnDiskCacheItem::~CompressedOnDiskCacheItem() {
+  delete m_builder;
   delete m_imageInfo;
   TSystem::deleteFile(m_fp);
 }
@@ -837,7 +839,7 @@ void TImageCache::Imp::doCompress() {
     std::map<TUINT32, std::string>::iterator itu2 = itu;
     itu++;
     m_itemHistory.erase(itu2);
-    m_itemsByImagePointer.erase(item->getImage().getPointer());
+    m_itemsByImagePointer.erase(getPointer(item->getImage()));
     m_uncompressedItems.erase(it);
 #endif
 
@@ -925,7 +927,7 @@ void TImageCache::Imp::doCompress(std::string id) {
   std::map<TUINT32, std::string>::iterator itu2 = itu;
   itu++;
   m_itemHistory.erase(itu2);
-  m_itemsByImagePointer.erase(item->getImage().getPointer());
+  m_itemsByImagePointer.erase(getPointer(item->getImage()));
 #endif
 
   // delete item from m_uncompressedItems
@@ -1044,7 +1046,7 @@ UCHAR *TImageCache::Imp::compressAndMalloc(TUINT32 size) {
     std::map<TUINT32, std::string>::iterator itu2 = itu;
     itu++;
     m_itemHistory.erase(itu2);
-    m_itemsByImagePointer.erase(item->getImage().getPointer());
+    m_itemsByImagePointer.erase(getPointer(item->getImage()));
     m_uncompressedItems.erase(it);
 #endif
   }

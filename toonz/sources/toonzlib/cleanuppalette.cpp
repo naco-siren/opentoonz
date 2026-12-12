@@ -3,7 +3,6 @@
 #include "tpalette.h"
 #include "toonz/cleanupcolorstyles.h"
 #include "toonz/targetcolors.h"
-#include "tgl.h"
 
 #include "cleanuppalette.h"
 

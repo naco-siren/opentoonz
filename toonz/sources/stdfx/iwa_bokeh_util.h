@@ -11,7 +11,11 @@
 #include "stdfx.h"
 #include "tfxparam.h"
 
-#include <QVector>
+#include <climits>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 
 #include <atomic>
 #include <thread>
@@ -201,8 +205,8 @@ void setDepthRaster(const RASTER srcRas, unsigned char* dstMem,
 void defineSegemntDepth(
     const unsigned char* indexMap_main, const unsigned char* indexMap_sub,
     const double* mainSub_ratio, const unsigned char* depth_host,
-    const TDimensionI& dimOut, QVector<double>& segmentDepth_main,
-    QVector<double>& segmentDepth_sub, const double focusDepth,
+    const TDimensionI& dimOut, std::vector<double>& segmentDepth_main,
+    std::vector<double>& segmentDepth_sub, const double focusDepth,
     int distancePrecision = 10, double nearDepth = 0.0, double farDepth = 1.0);
 
 // convert source image value rgb -> exposure
@@ -323,8 +327,9 @@ protected:
 
   void doFx(TTile& tile, double frame, const TRenderSettings& settings,
             double bokehPixelAmount, int margin, TDimensionI& dimOut,
-            TRectD& irisBBox, TTile& irisTile, QList<LayerValue>& layerValues,
-            QMap<int, unsigned char*>& ctrls);
+            TRectD& irisBBox, TTile& irisTile,
+            std::vector<LayerValue>& layerValues,
+            std::map<int, unsigned char*>& ctrls);
 
   void doBokehRef(double4* result, double frame,
                   const TRenderSettings& settings, double bokehPixelAmount,

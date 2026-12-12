@@ -4,6 +4,7 @@
 #define TCOLUMNFX_H
 
 // TnzCore includes
+#include <memory>
 #include "tthreadmessage.h"
 #include "trastercm.h"
 
@@ -35,7 +36,6 @@ class TXshColumn;
 class TXshSimpleLevel;
 class FxDag;
 class TImageInfo;
-class TOfflineGL;
 class TVectorImageP;
 class TVectorRenderData;
 
@@ -67,7 +67,10 @@ class TLevelColumnFx : public TColumnFx {
   std::atomic<bool> m_isCachable;
 
   TThread::Mutex m_mutex;
-  TOfflineGL *m_offlineContext;
+  //! The OpenGL context vector frames are drawn into when the CPU cannot
+  //! (VectorRasterizerGl::levelColumnFrame(), toonzglview; a TOfflineGL*
+  //! until step 17.1e)
+  std::shared_ptr<void> m_glContext;
 
 public:
   TLevelColumnFx();

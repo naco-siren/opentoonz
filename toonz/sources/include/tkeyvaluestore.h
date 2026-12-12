@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -109,6 +110,9 @@ public:
   //! "name" at the top, "a/name" inside group "a" (QSettings::childGroups()
   //! inside the parent group contains "name").
   virtual bool containsGroup(const std::string &group) const = 0;
+  //! Every key with a value, groups' keys as "group/key"
+  //! (QSettings::allKeys; step 17e: the studio palettes' table).
+  virtual std::vector<std::string> allKeys() const = 0;
 
   //! Writes what was set to the file (QSettings::sync). The store also
   //! writes it when it is destroyed.

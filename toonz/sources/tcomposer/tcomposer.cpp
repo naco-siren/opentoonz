@@ -35,6 +35,9 @@
 // The desktop OpenGL (tnzglview) and the plugins (toonzqt): the engine does
 // not link them, tcomposer installs them through its hooks (decision Q11-F)
 #include "tglview.h"
+#include "toonz/toonzglview.h"
+#include "toonz/toonzfolders.h"
+#include "stdfx/shaderfx.h"
 #include "toonzqt/pluginloader.h"
 
 // Qt includes
@@ -140,7 +143,16 @@ void loadPlugins(void *) {
   while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
 }
 
-void installGraphics(void *) { TGLView::install(); }
+void installGraphics(void *) {
+  TGLView::install();
+  ToonzGlView::install();  // toonzlib's OpenGL fallbacks (step 17.1d)
+}
+
+// The shader fxs, declared from their interfaces where the engine did it
+// until step 19e (the GPU fxs are the desktop's, tnzstdfxgl)
+void installFxs(void*) {
+  loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
+}
 
 //-------------------------------------------------------------------------------
 
@@ -288,12 +300,17 @@ int main(int argc, char *argv[]) {
   // the core's messages go to the farm, as before step 13c
   TMsgCore::installAsMessageSink();
 
+  // the GPU fxs' library: the flow paint brush declares itself as it
+  // loads (step 19e)
+  initStdFxGl();
+
   nt::EngineConfig config;
   config.programPath     = argv[0];
   config.systemPaths     = systemPaths.data();
   config.log             = engineLog;
   config.loadPlugins     = loadPlugins;
   config.installGraphics = installGraphics;
+  config.installFxs      = installFxs;
   nt::Status status;
   std::unique_ptr<nt::Engine> engine(nt::Engine::create(config, &status));
   if (!engine) fatalError(status.message());

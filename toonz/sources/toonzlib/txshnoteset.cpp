@@ -4,7 +4,7 @@
 #include "tstream.h"
 #include "texception.h"
 
-#include <QString>
+#include "tconvert.h"
 
 //=============================================================================
 // TXshNoteSet
@@ -22,7 +22,7 @@ int TXshNoteSet::addNote(Note note) {
 
 void TXshNoteSet::removeNote(int index) {
   if (m_notes.empty() || index >= (int)m_notes.size()) return;
-  m_notes.removeAt(index);
+  m_notes.erase(m_notes.begin() + index);
 }
 
 //-----------------------------------------------------------------------------
@@ -35,80 +35,80 @@ int TXshNoteSet::getCount() const {
 //-----------------------------------------------------------------------------
 
 int TXshNoteSet::getNoteColorIndex(int noteIndex) const {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return 0;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return 0;
   return m_notes[noteIndex].m_colorIndex;
 }
 
 //-----------------------------------------------------------------------------
 
 void TXshNoteSet::setNoteColorIndex(int noteIndex, int colorIndex) {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return;
   m_notes[noteIndex].m_colorIndex = colorIndex;
 }
 
 //-----------------------------------------------------------------------------
 
-QString TXshNoteSet::getNoteHtmlText(int noteIndex) const {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return QString();
+std::wstring TXshNoteSet::getNoteHtmlText(int noteIndex) const {
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return std::wstring();
   return m_notes[noteIndex].m_text;
 }
 
 //-----------------------------------------------------------------------------
 
-void TXshNoteSet::setNoteHtmlText(int noteIndex, QString text) {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return;
+void TXshNoteSet::setNoteHtmlText(int noteIndex, const std::wstring &text) {
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return;
   m_notes[noteIndex].m_text = text;
 }
 
 //-----------------------------------------------------------------------------
 
 int TXshNoteSet::getNoteRow(int noteIndex) const {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return 0;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return 0;
   return m_notes[noteIndex].m_row;
 }
 
 //-----------------------------------------------------------------------------
 
 void TXshNoteSet::setNoteRow(int noteIndex, int row) {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return;
   m_notes[noteIndex].m_row = row;
 }
 
 //-----------------------------------------------------------------------------
 
 int TXshNoteSet::getNoteCol(int noteIndex) const {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return 0;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return 0;
   return m_notes[noteIndex].m_col;
 }
 
 //-----------------------------------------------------------------------------
 
 void TXshNoteSet::setNoteCol(int noteIndex, int col) {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return;
   m_notes[noteIndex].m_col = col;
 }
 
 //-----------------------------------------------------------------------------
 
 TPointD TXshNoteSet::getNotePos(int noteIndex) const {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return TPointD(5, 5);
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return TPointD(5, 5);
   return m_notes[noteIndex].m_pos;
 }
 
 //-----------------------------------------------------------------------------
 
 void TXshNoteSet::setNotePos(int noteIndex, TPointD pos) {
-  assert(noteIndex < m_notes.size());
-  if (noteIndex >= m_notes.size()) return;
+  assert(noteIndex < (int)m_notes.size());
+  if (noteIndex >= (int)m_notes.size()) return;
   m_notes[noteIndex].m_pos = pos;
 }
 
@@ -127,7 +127,8 @@ void TXshNoteSet::loadData(TIStream &is) {
               is >> note.m_colorIndex;
               std::wstring text;
               is >> text;
-              note.m_text = QString::fromStdWString(text);
+              // as it went through QString
+              note.m_text = roundTripAsQString(text);
               is >> note.m_row;
               is >> note.m_col;
               is >> note.m_pos.x;
@@ -155,7 +156,7 @@ void TXshNoteSet::saveData(TOStream &os) {
     os.openChild("note");
     Note note = m_notes.at(i);
     os << note.m_colorIndex;
-    os << note.m_text.toStdWString();
+    os << note.m_text;
     os << note.m_row;
     os << note.m_col;
     os << note.m_pos.x;

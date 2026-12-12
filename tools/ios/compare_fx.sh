@@ -1,0 +1,98 @@
+#!/bin/bash
+# The iPad demo shell's frames of scenes with effects against the desktop's
+# (step 19h of doc/nexttoonz_core_noqt.md): every frame of the four scenes
+# of its "Fx" segment, at the camera's resolution. The desktop renders them
+# through the engine API in the engine tests (FxFrames.*, with Qt and, when
+# given, without); the shell, installed in an iPad simulator, with
+# --dump-fx, through the same API. Each frame compared byte for byte; for
+# those that differ, how many pixels and by how much, and what the iPad said
+# it left out (the GPU effects and OpenCV's: placeholders there).
+#
+#   tools/ios/compare_fx.sh <work dir> <engine tests with Qt> \
+#       [<engine tests without Qt>]
+#
+# The shell must be built (tools/ios/run_demo.sh, or --build-only);
+# NEXTTOONZ_IOS_DEMO_WORK says where (default toonz/build-ios-demo),
+# NEXTTOONZ_IOS_SIMULATOR which simulator (default the booted iPad). Ends
+# with 1 when a frame differs and the iPad said nothing about it.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+work=${1:?usage: $0 <work dir> <engine tests with Qt> [<without Qt>]}
+withqt=$2
+noqt=${3:-}
+app=${NEXTTOONZ_IOS_DEMO_WORK:-$root/toonz/build-ios-demo}/NextToonzDemo.app
+mkdir -p "$work"
+work=$(cd "$work" && pwd)
+rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"
+mkdir -p "$work/desktop" "$work/desktop_noqt" "$work/ipad"
+
+echo "--- the desktop, with Qt"
+QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
+  NEXTTOONZ_FX_DUMP=$work/desktop \
+  "$withqt" --gtest_filter='FxFrames.*' | tail -1
+if [ -n "$noqt" ]; then
+  echo "--- the desktop, without Qt"
+  NEXTTOONZ_FX_DUMP=$work/desktop_noqt \
+    "$noqt" --gtest_filter='FxFrames.*' | tail -1
+fi
+
+echo "--- the iPad simulator"
+device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices booted |
+    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
+[ -n "$device" ] || { echo "no booted iPad simulator" >&2; exit 1; }
+xcrun simctl install "$device" "$app"
+xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
+xcrun simctl launch "$device" org.nexttoonz.demo --dump-fx "$work/ipad" \
+    > /dev/null
+for _ in $(seq 300); do
+  [ -f "$work/ipad/done" ] && break
+  sleep 1
+done
+[ -f "$work/ipad/done" ] || { echo "the shell did not finish" >&2; exit 1; }
+
+echo "--- compared"
+python3 - "$work" <<'PY'
+import os, re, sys
+work = sys.argv[1]
+def swapped(data):  # B G R A as R G B A
+    out = bytearray(data)
+    out[0::4], out[2::4] = data[2::4], data[0::4]
+    return bytes(out)
+def compare(x, y):
+    if x == y: return None
+    if len(x) != len(y): return 'different sizes'
+    n = m = 0
+    for i in range(0, len(x), 4):
+        if x[i:i+4] != y[i:i+4]:
+            n += 1
+            m = max(m, max(abs(x[i+k] - y[i+k]) for k in range(4)))
+    return f'{n} pixels differ, by up to {m}'
+def key(n):
+    s, f = re.match(r'(.*)_(\d+)\.rgba$', n).groups()
+    return s, int(f)
+read = lambda p: open(p, 'rb').read()
+names = sorted(os.listdir(os.path.join(work, 'desktop')), key=key)
+unexplained = 0
+for other, ext in (('ipad', '.bgra'), ('desktop_noqt', '.rgba')):
+    folder = os.path.join(work, other)
+    if not os.listdir(folder): continue
+    same = 0
+    print(f'desktop with Qt against {other}:')
+    for n in names:
+        stem = n[:-5]
+        p = os.path.join(folder, stem + ext)
+        if not os.path.exists(p):
+            print(f'  {stem}: missing'); unexplained += 1; continue
+        data = read(p)
+        d = compare(read(os.path.join(work, 'desktop', n)),
+                    swapped(data) if ext == '.bgra' else data)
+        if d is None:
+            same += 1
+            continue
+        said = os.path.join(folder, stem + '.txt')
+        said = read(said).decode() if os.path.exists(said) else ''
+        print(f'  {stem}: {d}' + (f'; said: {said}' if said else ''))
+        if other == 'ipad' and not said: unexplained += 1
+    print(f'  same bytes: {same} of {len(names)} frames')
+sys.exit(1 if unexplained else 0)
+PY

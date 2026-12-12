@@ -7,13 +7,12 @@
 #include "tpalette.h"
 #include "tsystem.h"
 
-#include <QDir>
-#include <QObject>
-#include <QTemporaryFile>
 
 #include <algorithm>
+#include <random>
 #include <limits>
 #include <set>
+#include "ttranslatabletext.h"
 
 namespace CustomVectorBrushExporter {
 namespace {
@@ -23,8 +22,8 @@ constexpr int VectorBrushStyleTag        = 3000;
 
 using FrameIds = std::set<TFrameId>;
 
-QString exceptionMessage(const TException &exception) {
-  return QString::fromStdWString(exception.getMessage());
+std::wstring exceptionMessage(const TException &exception) {
+  return exception.getMessage();
 }
 
 bool hasUnsupportedStyles(const TVectorImageP &image) {
@@ -43,6 +42,23 @@ bool hasUnsupportedStyles(const TVectorImageP &image) {
   return false;
 }
 
+// folder/.custom-vector-brush-XXXXXX.pli with six random letters and digits
+// that no file has (empty when a hundred tries all found one)
+TFilePath unusedTemporaryPath(const TFilePath &folder) {
+  static const char chars[] =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  std::random_device device;
+  std::mt19937 random(device());
+  std::uniform_int_distribution<int> pick(0, 61);
+  for (int attempt = 0; attempt < 100; ++attempt) {
+    std::wstring name = L".custom-vector-brush-";
+    for (int i = 0; i < 6; ++i) name += wchar_t(chars[pick(random)]);
+    TFilePath path = folder + (name + L".pli");
+    if (!TFileStatus(path).doesExist()) return path;
+  }
+  return TFilePath();
+}
+
 void removeTemporaryFile(const TFilePath &path) {
   if (path.isEmpty()) return;
   try {
@@ -53,9 +69,9 @@ void removeTemporaryFile(const TFilePath &path) {
 
 bool validateSource(const Source &source,
                     std::vector<const SourceFrame *> &orderedFrames,
-                    QString &errorMessage) {
+                    std::wstring &errorMessage) {
   if (source.frames.empty()) {
-    errorMessage = QObject::tr("No vector brush frames were supplied.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "No vector brush frames were supplied."));
     return false;
   }
 
@@ -63,26 +79,25 @@ bool validateSource(const Source &source,
   auto preferred = source.frames.end();
   for (auto it = source.frames.begin(); it != source.frames.end(); ++it) {
     if (!it->image || it->image->getStrokeCount() == 0) {
-      errorMessage = QObject::tr("A vector brush frame is empty.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "A vector brush frame is empty."));
       return false;
     }
     if (!frameIds.insert(it->sourceFrameId).second) {
-      errorMessage = QObject::tr("A vector brush source frame is duplicated.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "A vector brush source frame is duplicated."));
       return false;
     }
     if (it->sourceFrameId == source.preferredFirstFrame) preferred = it;
     if (hasUnsupportedStyles(it->image)) {
-      errorMessage = QObject::tr(
-          "The selection uses a Vector Brush or Vector Image Pattern style. "
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The selection uses a Vector Brush or Vector Image Pattern style. "
           "Nested vector brush dependencies cannot be saved as a custom "
-          "vector brush.");
+          "vector brush."));
       return false;
     }
   }
 
   if (preferred == source.frames.end()) {
     errorMessage =
-        QObject::tr("The preferred first frame is not in the brush source.");
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The preferred first frame is not in the brush source."));
     return false;
   }
 
@@ -97,7 +112,7 @@ bool validateSource(const Source &source,
 
 TVectorImageP prepareFrame(const TVectorImageP &source,
                            const TPaletteP &sharedPalette,
-                           QString &errorMessage) {
+                           std::wstring &errorMessage) {
   TVectorImageP sourceCopy = source->clone();
   TVectorImageP output     = new TVectorImage();
   output->setPalette(sharedPalette.getPointer());
@@ -107,8 +122,7 @@ TVectorImageP prepareFrame(const TVectorImageP &source,
 
   const TRectD bounds = output->getBBox();
   if (bounds.isEmpty() || bounds.x0 >= bounds.x1 || bounds.y0 >= bounds.y1) {
-    errorMessage = QObject::tr(
-        "The selection has no usable width or height for a vector brush.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The selection has no usable width or height for a vector brush."));
     return TVectorImageP();
   }
 
@@ -117,14 +131,13 @@ TVectorImageP prepareFrame(const TVectorImageP &source,
 
 bool validateWrittenLevel(const TFilePath &path,
                           const FrameIds &expectedFrameIds,
-                          QString &errorMessage) {
+                          std::wstring &errorMessage) {
   try {
     TLevelReaderP reader(path);
     TLevelP level = reader->loadInfo();
     if (!level ||
         level->getFrameCount() != static_cast<int>(expectedFrameIds.size())) {
-      errorMessage = QObject::tr(
-          "The custom vector brush file could not be validated after writing.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The custom vector brush file could not be validated after writing."));
       return false;
     }
 
@@ -132,9 +145,8 @@ bool validateWrittenLevel(const TFilePath &path,
     for (TLevel::Iterator it = level->begin(); it != level->end(); ++it)
       writtenFrameIds.insert(it->first);
     if (writtenFrameIds != expectedFrameIds) {
-      errorMessage = QObject::tr(
-          "The custom vector brush file contains unexpected frame IDs after "
-          "writing.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The custom vector brush file contains unexpected frame IDs after "
+          "writing."));
       return false;
     }
 
@@ -144,30 +156,28 @@ bool validateWrittenLevel(const TFilePath &path,
       if (frameReader) frame = frameReader->load();
       if (!frame) {
         errorMessage =
-            QObject::tr(
-                "The custom vector brush file does not contain a valid frame "
-                "%1.")
-                .arg(QString::fromStdString(frameId.expand(TFrameId::NO_PAD)));
+            withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The custom vector brush file does not contain a valid frame "
+                "%1.")),
+             {::to_wstring(frameId.expand(TFrameId::NO_PAD))});
         return false;
       }
     }
   } catch (const TException &exception) {
-    errorMessage = QObject::tr("Could not validate the custom vector brush: %1")
-                       .arg(exceptionMessage(exception));
+    errorMessage = withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not validate the custom vector brush: %1")),
+             {exceptionMessage(exception)});
     return false;
   } catch (...) {
-    errorMessage = QObject::tr(
-        "An unexpected error occurred while validating the custom vector "
-        "brush.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "An unexpected error occurred while validating the custom vector "
+        "brush."));
     return false;
   }
   return true;
 }
 
 bool prepareLevel(const TLevelP &level, const FrameIds &expectedFrameIds,
-                  const TFilePath &destinationFolder, const QString &creator,
+                  const TFilePath &destinationFolder, const std::wstring &creator,
                   const TContentHistory *contentHistory, PreparedFile &prepared,
-                  QString &errorMessage) {
+                  std::wstring &errorMessage) {
   removeTemporaryFile(prepared.temporaryPath);
   prepared = PreparedFile();
 
@@ -175,36 +185,32 @@ bool prepareLevel(const TLevelP &level, const FrameIds &expectedFrameIds,
     if (!TFileStatus(destinationFolder).doesExist())
       TSystem::mkDir(destinationFolder);
     if (!TFileStatus(destinationFolder).isWritableDir()) {
-      errorMessage = QObject::tr("The destination folder is not writable: %1")
-                         .arg(destinationFolder.getQString());
+      errorMessage = withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The destination folder is not writable: %1")),
+             {destinationFolder.getWideString()});
       return false;
     }
 
-    QDir folder(destinationFolder.getQString());
     {
-      // The Windows PLI stream requires the temporary-file reservation to be
-      // released before it can open the path.
-      QTemporaryFile temporaryFile(
-          folder.filePath(".custom-vector-brush-XXXXXX.pli"));
-      temporaryFile.setAutoRemove(true);
-      if (!temporaryFile.open()) {
-        errorMessage = QObject::tr(
-            "Could not reserve a temporary PLI file in the destination "
-            "folder.");
+      // A name no file has, as QTemporaryFile reserved and released it
+      // until step 17e (the Windows PLI stream cannot open a path another
+      // handle holds).
+      prepared.temporaryPath = unusedTemporaryPath(destinationFolder);
+      if (prepared.temporaryPath.isEmpty()) {
+        errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not reserve a temporary PLI file in the destination "
+            "folder."));
         return false;
       }
-      prepared.temporaryPath = TFilePath(temporaryFile.fileName());
     }
 
     if (TFileStatus(prepared.temporaryPath).doesExist()) {
-      errorMessage = QObject::tr("Could not release the temporary PLI file.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not release the temporary PLI file."));
       removeTemporaryFile(prepared.temporaryPath);
       prepared = PreparedFile();
       return false;
     }
 
     TLevelWriterP writer(prepared.temporaryPath);
-    if (!creator.isEmpty()) writer->setCreator(creator);
+    if (!creator.empty()) writer->setCreatorW(creator);
     if (contentHistory) writer->setContentHistory(contentHistory->clone());
     writer->save(level);
     writer = TLevelWriterP();  // PLI serialization finishes in the destructor.
@@ -212,14 +218,14 @@ bool prepareLevel(const TLevelP &level, const FrameIds &expectedFrameIds,
     TFileStatus fileStatus(prepared.temporaryPath);
     if (!fileStatus.doesExist()) {
       errorMessage =
-          QObject::tr("The PLI writer could not create a temporary file in: %1")
-              .arg(destinationFolder.getQString());
+          withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The PLI writer could not create a temporary file in: %1")),
+             {destinationFolder.getWideString()});
       removeTemporaryFile(prepared.temporaryPath);
       prepared = PreparedFile();
       return false;
     }
     if (fileStatus.getSize() <= 0) {
-      errorMessage = QObject::tr("The PLI writer created an empty file.");
+      errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The PLI writer created an empty file."));
       removeTemporaryFile(prepared.temporaryPath);
       prepared = PreparedFile();
       return false;
@@ -234,14 +240,14 @@ bool prepareLevel(const TLevelP &level, const FrameIds &expectedFrameIds,
       return false;
     }
   } catch (const TException &exception) {
-    errorMessage = QObject::tr("Could not save the PLI file: %1")
-                       .arg(exceptionMessage(exception));
+    errorMessage = withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not save the PLI file: %1")),
+             {exceptionMessage(exception)});
     removeTemporaryFile(prepared.temporaryPath);
     prepared = PreparedFile();
     return false;
   } catch (...) {
     errorMessage =
-        QObject::tr("An unexpected error occurred while saving the PLI file.");
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "An unexpected error occurred while saving the PLI file."));
     removeTemporaryFile(prepared.temporaryPath);
     prepared = PreparedFile();
     return false;
@@ -258,7 +264,7 @@ void discard(PreparedFile &prepared) {
 }
 
 bool prepare(const Source &source, const TFilePath &destinationFolder,
-             PreparedFile &prepared, QString &errorMessage) {
+             PreparedFile &prepared, std::wstring &errorMessage) {
   discard(prepared);
   errorMessage.clear();
 
@@ -281,12 +287,12 @@ bool prepare(const Source &source, const TFilePath &destinationFolder,
     expectedFrameIds.insert(outputFrameId);
   }
 
-  return prepareLevel(level, expectedFrameIds, destinationFolder, QString(),
+  return prepareLevel(level, expectedFrameIds, destinationFolder, std::wstring(),
                       nullptr, prepared, errorMessage);
 }
 
 bool prepareAppend(const Source &source, const TFilePath &destinationPath,
-                   PreparedFile &prepared, QString &errorMessage) {
+                   PreparedFile &prepared, std::wstring &errorMessage) {
   discard(prepared);
   errorMessage.clear();
 
@@ -298,14 +304,14 @@ bool prepareAppend(const Source &source, const TFilePath &destinationPath,
     TLevelP existingLevel = reader->loadInfo();
     if (!existingLevel || existingLevel->getFrameCount() == 0) {
       errorMessage =
-          QObject::tr("The existing PLI file does not contain any frames.");
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The existing PLI file does not contain any frames."));
       return false;
     }
 
     TPalette *existingPalette = existingLevel->getPalette();
     if (!existingPalette) {
       errorMessage =
-          QObject::tr("The existing PLI file does not contain a palette.");
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The existing PLI file does not contain a palette."));
       return false;
     }
 
@@ -325,8 +331,8 @@ bool prepareAppend(const Source &source, const TFilePath &destinationPath,
       if (frameReader) frame = frameReader->load();
       if (!frame) {
         errorMessage =
-            QObject::tr("Could not load frame %1 from the existing PLI file.")
-                .arg(QString::fromStdString(frameId.expand(TFrameId::NO_PAD)));
+            withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not load frame %1 from the existing PLI file.")),
+             {::to_wstring(frameId.expand(TFrameId::NO_PAD))});
         return false;
       }
 
@@ -339,7 +345,7 @@ bool prepareAppend(const Source &source, const TFilePath &destinationPath,
     if (highestFrameNumber >
         maximumFrameNumber - static_cast<int>(orderedFrames.size())) {
       errorMessage =
-          QObject::tr("The existing PLI file has no available frame numbers.");
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "The existing PLI file has no available frame numbers."));
       return false;
     }
 
@@ -355,26 +361,25 @@ bool prepareAppend(const Source &source, const TFilePath &destinationPath,
     }
 
     return prepareLevel(outputLevel, expectedFrameIds,
-                        destinationPath.getParentDir(), reader->getCreator(),
+                        destinationPath.getParentDir(), reader->getCreatorW(),
                         reader->getContentHistory(), prepared, errorMessage);
   } catch (const TException &exception) {
-    errorMessage = QObject::tr("Could not append to the PLI file: %1")
-                       .arg(exceptionMessage(exception));
+    errorMessage = withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not append to the PLI file: %1")),
+             {exceptionMessage(exception)});
     return false;
   } catch (...) {
-    errorMessage = QObject::tr(
-        "An unexpected error occurred while appending to the PLI "
-        "file.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "An unexpected error occurred while appending to the PLI "
+        "file."));
     return false;
   }
 }
 
 bool commit(PreparedFile &prepared, const TFilePath &destinationPath,
-            QString &errorMessage) {
+            std::wstring &errorMessage) {
   errorMessage.clear();
   if (prepared.temporaryPath.isEmpty() ||
       !TFileStatus(prepared.temporaryPath).doesExist()) {
-    errorMessage = QObject::tr("No prepared custom vector brush file exists.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "No prepared custom vector brush file exists."));
     return false;
   }
 
@@ -382,13 +387,12 @@ bool commit(PreparedFile &prepared, const TFilePath &destinationPath,
     TSystem::replaceFile(destinationPath, prepared.temporaryPath);
     prepared = PreparedFile();
   } catch (const TException &exception) {
-    errorMessage = QObject::tr("Could not install the custom vector brush: %1")
-                       .arg(exceptionMessage(exception));
+    errorMessage = withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Could not install the custom vector brush: %1")),
+             {exceptionMessage(exception)});
     return false;
   } catch (...) {
-    errorMessage = QObject::tr(
-        "An unexpected error occurred while installing the custom vector "
-        "brush.");
+    errorMessage = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "An unexpected error occurred while installing the custom vector "
+        "brush."));
     return false;
   }
   return true;

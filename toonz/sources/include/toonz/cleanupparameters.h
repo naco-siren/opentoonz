@@ -4,7 +4,6 @@
 #define CLEANUPPARAMETERS_INCLUDED
 
 // Qt includes
-#include <QString>
 
 // Toonz includes
 #include "tfilepath.h"

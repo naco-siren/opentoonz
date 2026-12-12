@@ -20,6 +20,7 @@
 #include "tnzimage.h"
 #include "colorfx.h"
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 #include "tvectorimage.h"
 #include "tstroke.h"
 #include "tregion.h"
@@ -2414,9 +2415,12 @@ int main(int argc, char *argv[]) {
   Tiio::defineStd();
   initImageIo();
   initStdFx();
+  initStdFxGl();  // the GPU fxs, out of stdfx since step 19e
   initColorFx();
   // As tcomposer does.
   TGLView::install();
+  // toonzlib's OpenGL fallbacks, as tcomposer (step 17.1d)
+  ToonzGlView::install();
   // Shader fx are declared from their interface files, as tcomposer does.
   loadShaderInterfaces(stuff + "library" + "shaders");
   TSoundTrackReader::define("wav", FixtureWavReader::create);

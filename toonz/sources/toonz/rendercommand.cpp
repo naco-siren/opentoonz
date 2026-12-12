@@ -540,9 +540,15 @@ void RenderCommand::rasterRender(bool isPreview) {
   RenderListener *listener =
       new RenderListener(movieRenderer.getTRenderer(), m_fp,
                          ((m_numFrames - 1) / m_step) + 1, isPreview);
-  // Use modern syntax for connection
-  QObject::connect(listener, &RenderListener::canceled, &movieRenderer,
-                   &MovieRenderer::onCanceled);
+  // (the renderer is no QObject since step 17c: the connection goes when
+  // this function ends, as it went with the renderer before)
+  QMetaObject::Connection cancelConnection =
+      QObject::connect(listener, &RenderListener::canceled,
+                       [&movieRenderer] { movieRenderer.onCanceled(); });
+  struct Disconnect {
+    QMetaObject::Connection &c;
+    ~Disconnect() { QObject::disconnect(c); }
+  } disconnectCancel{cancelConnection};
   movieRenderer.addListener(listener);
 
   bool fieldRendering = rs.m_fieldPrevalence != TRenderSettings::NoField;
@@ -777,9 +783,15 @@ void RenderCommand::multimediaRender() {
 
   MultimediaProgressBar *listener =
       new MultimediaProgressBar(&multimediaRenderer);
-  // Use modern syntax for connection
-  QObject::connect(listener, &MultimediaProgressBar::canceled,
-                   &multimediaRenderer, &MultimediaRenderer::onCanceled);
+  // (the renderer is no QObject since step 17c: the connection goes when
+  // this function ends, as it went with the renderer before)
+  QMetaObject::Connection cancelConnection = QObject::connect(
+      listener, &MultimediaProgressBar::canceled,
+      [&multimediaRenderer] { multimediaRenderer.onCanceled(); });
+  struct Disconnect {
+    QMetaObject::Connection &c;
+    ~Disconnect() { QObject::disconnect(c); }
+  } disconnectCancel{cancelConnection};
   multimediaRenderer.addListener(listener);
 
   multimediaRenderer.start();

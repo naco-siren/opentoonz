@@ -66,6 +66,33 @@ cp "$demo/Info.plist" "$app/"
 levels=$root/toonz/sources/tests/fixtures/reference_project/drawings
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$app/levels/"
+# a minimal stuff folder (step 18e, decision Q18-H: the shell's arrangement,
+# not where the iPad product keeps its settings): the configuration files,
+# the project folders' names and the default settings; no interface (qss,
+# translations, icons, rooms), no library
+stuff=$root/stuff
+mkdir -p "$app/stuff/config" "$app/stuff/profiles/layouts" "$app/stuff/projects"
+cp "$stuff"/config/*.txt "$stuff"/config/*.xml "$stuff"/config/*.ini "$app/stuff/config/"
+cp -R "$stuff"/config/fdg "$stuff"/config/pap "$app/stuff/config/"
+cp "$stuff"/profiles/project_folders.txt "$app/stuff/profiles/"
+cp -R "$stuff"/profiles/layouts/settings "$app/stuff/profiles/layouts/"
+# the three basic scenes of the reference project (step 18f), in their
+# project (scenes.xml says which), with the levels they use
+project=$root/toonz/sources/tests/fixtures/reference_project
+dst=$app/project/reference_project
+mkdir -p "$dst/scenes" "$dst/drawings"
+cp "$project"/reference_project_otprj.xml "$dst/"
+cp "$project"/scenes/scenes.xml "$project"/scenes/vector_basic.tnz \
+   "$project"/scenes/raster_png_basic.tnz "$project"/scenes/toonz_raster_basic.tnz \
+   "$dst/scenes/"
+# and its scenes with effects (step 19h)
+cp "$project"/scenes/fx_blur_over_colorcard.tnz "$project"/scenes/particles_basic.tnz \
+   "$project"/scenes/fx_sweep_iwa_a.tnz "$project"/scenes/shader_fx.tnz \
+   "$dst/scenes/"
+cp "$levels"/vec_blurred.* "$levels"/card_main.*.png "$levels"/card_back.*.png \
+   "$levels"/card_ref.*.png "$dst/drawings/"
+cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
+   "$levels"/bg_gradient.0*.png "$dst/drawings/"
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
   fail "给演示程序签名（本机的临时签名）失败。"
 echo "  （用了 $((SECONDS - started)) 秒）"
@@ -101,8 +128,16 @@ xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
 cat <<'EOF'
 
 演示程序已经在 iPad 模拟器里打开了（Simulator 窗口）。怎么试：
-  1. 点上方的三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
+  1. 点上方的前三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
   2. 拖下方的滑杆换帧，或者点 Play 播放。
   3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
   4. 左下角的小字是：关卡名、格式、帧号、画面尺寸，以及读出并画出这一帧用了多少毫秒。
+  5. 点上方第四个分段"Scene"：下面会出现三个场景（vector_basic、raster_png_basic、
+     toonz_raster_basic），由 toonzlib 读入、在相机台上画出（和桌面版场景图标、打印用的
+     是同一种画法）。拖滑杆换帧、点 Play 播放；左下角是场景名、帧号、画面尺寸和画这一帧
+     用的毫秒数。
+  6. 点第五个分段"Fx"：下面出现四个带特效的场景，由核心的特效库渲染（与桌面的 tcomposer 走同一条路）：
+     Blur（色卡上的模糊）、Particles（粒子）、One fx a frame（每一帧是一种不同的特效，左下角写着名字，
+     拖滑杆一帧帧看）、GPU fx（用显卡的特效）。iPad 上还没有的特效（GPU 特效、Bloom、Flow Paint Brush）
+     不画出来，左下角会有一行 ⚠️ 说明少了什么，这是预期的。
 EOF

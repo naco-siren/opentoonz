@@ -18,6 +18,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QSettings>
 #include <QVariant>
 #include <QThread>
@@ -82,6 +83,15 @@ QDateTime TFileStatus::getCreationTime() const {
 }
 
 //-----------------------------------------------------------------------------------
+
+#ifdef _WIN32
+TINT64 TFileStatus::getLastModificationMsecs() const {
+  if (!m_exist) return 0;
+  return QFileInfo(QString::fromStdWString(m_path))
+      .lastModified()
+      .toMSecsSinceEpoch();
+}
+#endif
 
 #ifdef _WIN32
 
@@ -842,3 +852,36 @@ void moveFileToRecycleBinWithQt(const TFilePath &fp) {
   file.rename(FileName.absoluteFilePath(), trashFilePath+FileName.completeBaseName() + "." + FileName.completeSuffix());  // rename(original path, trash path)
 }
 #endif
+
+//------------------------------------------------------------
+
+// The built-in standard locations of the build with Qt (tsystem.cpp)
+std::vector<std::wstring> standardLocationsWithQt(TSystem::StandardLocation which,
+                                                  bool writable) {
+  QStandardPaths::StandardLocation q = QStandardPaths::DocumentsLocation;
+  switch (which) {
+  case TSystem::StandardLocation::Documents:
+    q = QStandardPaths::DocumentsLocation;
+    break;
+  case TSystem::StandardLocation::Desktop:
+    q = QStandardPaths::DesktopLocation;
+    break;
+  case TSystem::StandardLocation::Cache:
+    q = QStandardPaths::CacheLocation;
+    break;
+  case TSystem::StandardLocation::AppLocalData:
+    q = QStandardPaths::AppLocalDataLocation;
+    break;
+  case TSystem::StandardLocation::GenericData:
+    q = QStandardPaths::GenericDataLocation;
+    break;
+  }
+  std::vector<std::wstring> out;
+  if (writable) {
+    QString w = QStandardPaths::writableLocation(q);
+    if (!w.isEmpty()) out.push_back(w.toStdWString());
+  } else
+    for (const QString &l : QStandardPaths::standardLocations(q))
+      out.push_back(l.toStdWString());
+  return out;
+}

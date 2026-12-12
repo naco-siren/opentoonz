@@ -20,9 +20,10 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/txsheet.h"
-#include <QApplication>
+#include <memory>
 
 #include "historytypes.h"
+#include "ttranslatabletext.h"
 
 /*! \namespace StudioPaletteCmd
                 \brief Provides a collection of methods to manage \b
@@ -85,8 +86,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Load into Current Palette  > %1")
-        .arg(QString::fromStdWString(m_targetPalette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Load into Current Palette  > %1")),
+             {m_targetPalette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -126,8 +127,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Replace with Current Palette  > %1")
-        .arg(QString::fromStdString(m_fp.getLevelName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Replace with Current Palette  > %1")),
+             {::to_wstring(m_fp.getLevelName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -152,8 +153,8 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Delete Studio Palette  : %1")
-        .arg(QString::fromStdString(m_palettePath.getLevelName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Delete Studio Palette  : %1")),
+             {::to_wstring(m_palettePath.getLevelName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -178,8 +179,8 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Create Studio Palette  : %1")
-        .arg(QString::fromStdString(m_palettePath.getLevelName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Studio Palette  : %1")),
+             {::to_wstring(m_palettePath.getLevelName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -190,7 +191,7 @@ public:
 class DeleteFolderUndo final : public TUndo {
   TFilePath m_path;
   TFilePathSet m_pathSet;
-  QList<TPaletteP> m_paletteList;
+  std::vector<TPaletteP> m_paletteList;
 
 public:
   DeleteFolderUndo(const TFilePath &path, const TFilePathSet &pathSet)
@@ -223,8 +224,8 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Delete Studio Palette Folder  : %1")
-        .arg(QString::fromStdString(m_path.getName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Delete Studio Palette Folder  : %1")),
+             {::to_wstring(m_path.getName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -247,8 +248,8 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Create Studio Palette Folder  : %1")
-        .arg(QString::fromStdString(m_folderPath.getName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Studio Palette Folder  : %1")),
+             {::to_wstring(m_folderPath.getName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -304,14 +305,11 @@ public:
   int getSize() const override { return sizeof(*this); }
   std::wstring getHistoryString() override {
     if (m_isRename)
-      return (QObject::tr("Rename Studio Palette : %1 > %2")
-          .arg(QString::fromStdString(m_srcPath.getName()))
-          .arg(QString::fromStdString(m_dstPath.getName()))).toStdWString();
+      return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Studio Palette : %1 > %2")),
+             {::to_wstring(m_srcPath.getName()), ::to_wstring(m_dstPath.getName())});
     else
-      return (QObject::tr("Move Studio Palette Folder  : %1 : %2 > %3")
-          .arg(QString::fromStdString(m_srcPath.getName()))
-          .arg(QString::fromStdString(m_srcPath.getParentDir().getName()))
-          .arg(QString::fromStdString(m_dstPath.getParentDir().getName()))).toStdWString();
+      return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Studio Palette Folder  : %1 : %2 > %3")),
+             {::to_wstring(m_srcPath.getName()), ::to_wstring(m_srcPath.getParentDir().getName()), ::to_wstring(m_dstPath.getParentDir().getName())});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -491,7 +489,8 @@ void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
                          TPaletteHandleCore *paletteHandle, TPalette *plt,
                          int tolerance, bool noUndo) {
   TXshSimpleLevel *sl = currentLevelHandle->getSimpleLevel();
-  QApplication::setOverrideCursor(Qt::WaitCursor);
+  // a wait cursor (Qt's override cursor until step 17c)
+  std::unique_ptr<TBusyScope> busy(new TBusyScope);
 
   TPalette *oldPalette = sl->getPalette();
 
@@ -516,7 +515,7 @@ void adaptLevelToPalette(TXshLevelHandleCore *currentLevelHandle,
     adaptIndexes(timg, colorMap, plt, tolerance);
     timg->setPalette(plt);
   }
-  QApplication::restoreOverrideCursor();
+  busy.reset();
 
   currentLevelHandle->getSimpleLevel()->setPalette(plt);
 

@@ -10,7 +10,8 @@
 #include "tlevel.h"
 #include "iwa_particles.h"
 #include "iwa_particlesfx.h"
-#include <QList>
+#include <deque>
+#include <vector>
 
 struct float3 {
   float x, y, z;
@@ -66,14 +67,15 @@ public:
 
   void fill_value_struct(struct particles_values &value, double frame);
 
-  void roll_particles(TTile *tile, std::map<int, TTile *> porttiles,
-                      const TRenderSettings &ri,
-                      std::list<Iwa_Particle> &myParticles,
-                      struct particles_values &values, float cx, float cy,
+  void roll_particles(TTile* tile, std::map<int, TTile*> porttiles,
+                      const TRenderSettings& ri,
+                      std::list<Iwa_Particle>& myParticles,
+                      struct particles_values& values, float cx, float cy,
                       int frame, int curr_frame, int level_n,
-                      bool *random_level, float dpi, std::vector<int> lastframe,
-                      int &totalparticles,
-                      QList<ParticleOrigin> &particleOrigin, int genPartNum);
+                      bool* random_level, float dpi, std::vector<int> lastframe,
+                      int& totalparticles,
+                      std::vector<ParticleOrigin>& particleOrigin,
+                      int genPartNum);
 
   void normalize_values(struct particles_values &values,
                         const TRenderSettings &ri);
@@ -99,10 +101,10 @@ public:
 
   bool port_is_used(int i, struct particles_values &values);
 
-  void fill_single_region(std::vector<TPointD> &myregions, TTile *ctrl1,
+  void fill_single_region(std::vector<TPointD>& myregions, TTile* ctrl1,
                           int thres, bool do_source_gradation,
-                          QList<QList<int>> &myHistogram,
-                          QList<ParticleOrigin> &particleOrigins);
+                          std::vector<std::deque<int>>& myHistogram,
+                          std::vector<ParticleOrigin>& particleOrigins);
 
   void fill_subregions(int cont_index,
                        std::vector<std::vector<TPointD>> &myregions,
@@ -117,11 +119,11 @@ public:
                   std::vector<int> &lista, std::vector<int> &listb, int thres);
 
   /*- For tiling. Initializes particle information that has not yet departed -*/
-  void initParticleOrigins(TRectD &outTileBBox,
-                           QList<ParticleOrigin> &particleOrigins,
+  void initParticleOrigins(TRectD& outTileBBox,
+                           std::vector<ParticleOrigin>& particleOrigins,
                            const double frame, const TAffine affine,
-                           struct particles_values &values, int level_n,
-                           std::vector<int> &lastframe, double pixelMargin);
+                           struct particles_values& values, int level_n,
+                           std::vector<int>& lastframe, double pixelMargin);
 
   /*- Same as Particle::create_Animation. To pre-calculate and hold in
    * particlesOrigin before particle generation -*/
@@ -129,12 +131,12 @@ public:
                                    int last);
 
   /*- Draw background with holes where particles have departed -*/
-  void renderBackground(TTile *tile, QList<ParticleOrigin> &origins,
-                        std::vector<TRasterFxPort *> part_ports,
-                        const TRenderSettings &ri,
+  void renderBackground(TTile* tile, std::vector<ParticleOrigin>& origins,
+                        std::vector<TRasterFxPort*> part_ports,
+                        const TRenderSettings& ri,
                         std::vector<TLevelP> partLevel,
-                        std::map<std::pair<int, int>, float> &partScales,
-                        TTile *baseImgTile);
+                        std::map<std::pair<int, int>, float>& partScales,
+                        TTile* baseImgTile);
 };
 
 #endif

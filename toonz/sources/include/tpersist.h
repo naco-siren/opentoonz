@@ -85,6 +85,16 @@ public:
           \sa getDeclaration()
   */
   static TPersist *create(const std::string &name);
+
+  //! Makes a stand-in for a tag no declaration matches, or nullptr; \p parent
+  //! is the tag that contains it.
+  typedef TPersist* (*FallbackCreator)(const std::string& tagName,
+                                       const std::string& parentTagName);
+  //! Sets the function streams call when nothing is declared for a tag
+  //! (nullptr, the default: none), returning the one it replaces. Programs
+  //! without some fxs set one (stdfx's fx placeholders, step 19e of
+  //! doc/nexttoonz_core_noqt.md); the desktop does not.
+  static FallbackCreator setFallbackCreator(FallbackCreator creator);
 };
 
 //===================================================================

@@ -55,6 +55,40 @@ DVAPI std::string toUtf8AsQString(const std::wstring &s);
 DVAPI bool equalsIgnoringCaseAsQString(const std::wstring &a,
                                        const std::wstring &b);
 
+//   argAsQString(s, a)       QString::fromStdWString(s).arg(
+//                            QString::fromStdWString(a)).toStdWString()
+//                            (Qt 5.15): every occurrence of the lowest
+//                            placeholder %n (n of one or two digits, %Ln as
+//                            well) replaced by a; s unchanged when it has
+//                            none. Only the ASCII digits count as digits
+//                            (Qt took any Unicode decimal digit) (step 17e)
+DVAPI std::wstring argAsQString(const std::wstring &s, const std::wstring &a);
+
+//   toUtf16AsQString(s)      the UTF-16 code units of
+//                            QString::fromStdWString(s), for code that
+//                            counted and cut them (size(), left(), indexOf())
+//   fromUtf16AsQString(u)    QString(u).toStdWString(): on Linux and macOS a
+//                            surrogate that is not half of a pair becomes
+//                            U+FFFD (step 18c)
+DVAPI std::u16string toUtf16AsQString(const std::wstring &s);
+DVAPI std::wstring fromUtf16AsQString(const std::u16string &units);
+
+//   fromShiftJisAsQString(b)  QTextCodec::codecForName("SJIS")->toUnicode(b)
+//                            (Qt 5.15): JIS X 0208 through CP932 (iconv; on
+//                            Windows the system's), not CP932's NEC and IBM
+//                            extensions, U+FFFD for what it cannot decode, a
+//                            lead byte at the end dropped. For the names of
+//                            psd layers (step 17e; the other way round from
+//                            decision Q14-C's encoding in the image library)
+DVAPI std::wstring fromShiftJisAsQString(const std::string &bytes);
+
+//   fromShiftJis(b)          the names of psd layers: in the build with Qt
+//                            QTextCodec::codecForName("SJIS")->toUnicode(b)
+//                            itself (Qt's own codec on macOS and Windows,
+//                            ICU's on Linux: known issue 85), without Qt
+//                            fromShiftJisAsQString(b) (Qt's own codec)
+DVAPI std::wstring fromShiftJis(const std::string &bytes);
+
 // Numbers and wildcards as Qt 5.15 wrote and read them (step 8a):
 //   toStringAsQString(v)          QString::number(v, 'g', 17), in UTF-8
 //   toFixedAsQTextStream(v, n)    see below
@@ -62,6 +96,9 @@ DVAPI bool equalsIgnoringCaseAsQString(const std::wstring &a,
 //   toIntAsQString(s, ok)         QString::fromStdString(s).toInt(ok)
 //   matchesWildcardsAsQDir(f, n)  QDir::match(f, n)
 DVAPI std::string toStringAsQString(double v);
+//   toStringAsQString(v, p)       QString::number(v, 'g', p), in UTF-8; p 6
+//                                 is QString::number(v) (step 17e)
+DVAPI std::string toStringAsQString(double v, int precision);
 //   toFixedAsQTextStream(v, n)   what a QTextStream with FixedNotation and
 //                                realNumberPrecision n writes for v (step
 //                                14c: the svg writer's coordinates)

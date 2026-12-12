@@ -6,7 +6,13 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/txshcell.h"
 
-#include <QList>
+#include <string>
+#include <vector>
+
+// QList, QString: the interface's overload, txshsoundtextlevel_qt.cpp
+template <typename T>
+class QList;
+class QString;
 
 #undef DVAPI
 #undef DVVAR
@@ -34,7 +40,8 @@ public:
   TXshColumn::ColumnType getColumnType() const override;
   TXshSoundTextColumn *getSoundTextColumn() override { return this; }
 
-  void createSoundTextLevel(int row, QList<QString> textList);
+  void createSoundTextLevel(int row, const std::vector<std::wstring> &textList);
+  void createSoundTextLevel(int row, QList<QString> textList);  // with Qt only
 
   bool canSetCell(const TXshCell &cell) const override;
 

@@ -5,10 +5,11 @@
 
 #include "toonz/vectorizerparameters.h"
 #include "tvectorimage.h"
+#include "tlistenerlist.h"
+
+#include <atomic>
 #include <deque>
 #include <list>
-
-#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
@@ -25,7 +26,8 @@
 //==============================
 
 //! Contains specific vectorization methods and deals with partial progress
-//! notifications (using Qt signals).
+//! notifications (to listeners, on the thread that vectorizes; Qt signals
+//! until step 17c of doc/nexttoonz_core_noqt.md).
 /*!VectorizerCore class is the lowest layer of a vectorization process, it
 provides vectorization of a
 single input raster image by calling the \b vectorize method.
@@ -34,13 +36,12 @@ It can also deal notifications about its progress status, and is receptive to
 user cancels.
 
 \sa VectorizerPopup, Vectorizer, VectorizerConfiguration classes.*/
-class DVAPI VectorizerCore final : public QObject {
-  Q_OBJECT
-
+class DVAPI VectorizerCore final {
   int m_currPartial;
   int m_totalPartials;
 
-  bool m_isCanceled;
+  std::atomic<bool> m_isCanceled;  // set from another thread
+  TListenerList<int, int> m_partialDone;
 
 public:
   VectorizerCore() : m_currPartial(0), m_isCanceled(false) {}
@@ -57,6 +58,17 @@ Returns the \b TVectorImageP converted image.*/
 
   //! Returns true if vectorization was aborted at user's request
   bool isCanceled() { return m_isCanceled; }
+
+  //! The listener hears each partial progress \b par1 of overall \b par2,
+  //! on the thread that vectorizes (the partialDone signal until step 17c).
+  int addPartialDoneListener(std::function<void(int, int)> listener) {
+    return m_partialDone.add(std::move(listener));
+  }
+  void removePartialDoneListener(int id) { m_partialDone.remove(id); }
+
+  //! A user cancel: the vectorization exits early. Any thread, any time;
+  //! it takes effect at once (the onCancel slot until step 17c).
+  void cancel() { m_isCanceled = true; }
 
   //!\b (\b Internal \b use \b only) Sets the maximum number of partial
   //! notifications.
@@ -106,16 +118,6 @@ Returns image converted.*/
   bool isInkRegionEdgeReversed(TStroke *stroke);
   void clearInkRegionFlags(TVectorImageP vi);
 
-signals:
-
-  //! Partial progress \b par1 of overall \b par2 is notified.
-  void partialDone(int, int);
-
-protected slots:
-
-  //! Receives a user cancel signal and attempts an early exit from
-  //! vectorization process.
-  void onCancel() { m_isCanceled = true; }
 };
 
 #endif  // T_CENTERLINE_VECTORIZER

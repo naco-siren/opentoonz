@@ -9,6 +9,7 @@
 //  MyMessage().send();
 
 #include <functional>
+#include <utility>
 #include <mutex>
 
 #undef DVAPI
@@ -49,6 +50,14 @@ public:
   //! event that makes it true is not enough by itself: the wait can go back
   //! to sleep after it until another event comes (known issue 47).
   virtual void waitUntil(const std::function<bool()> &done) = 0;
+
+  //! On the main thread: runs \p task on it once \p msecs milliseconds have
+  //! passed, as a single-shot timer would (step 17f: the sound column's
+  //! check on Windows). By default, as post(): without a dispatcher, at once.
+  virtual void postAfter(int msecs, std::function<void()> task) {
+    (void)msecs;
+    post(std::move(task));
+  }
 };
 
 namespace TThread {
@@ -140,6 +149,78 @@ private:
 
   MutexLocker(const MutexLocker &)            = delete;
   MutexLocker &operator=(const MutexLocker &) = delete;
+};
+
+//! A read-write lock a thread may take again (step 17d of
+//! doc/nexttoonz_core_noqt.md): what QReadWriteLock(QReadWriteLock::Recursive)
+//! was for ImageManager. The C++ library's shared_mutex cannot be taken again
+//! by the thread that holds it. The rules kept from Qt 5:
+//!  - a thread that holds the lock for reading may read-lock it again, at
+//!    once, even while a writer waits (Qt counted readers per thread in
+//!    recursive mode); others start reading only when no writer holds the
+//!    lock or waits for it (writers go first);
+//!  - a thread that holds the lock for writing may write-lock it again; it
+//!    may also read-lock it, which counts as one more write lock (the one
+//!    difference: Qt 5 waited for ever there; nothing relied on it);
+//!  - a writer waits until no thread reads or writes; a thread that holds
+//!    the lock for reading and asks to write waits for ever (as with Qt);
+//!  - every lock is undone by one unlock(); when the last one goes, waiting
+//!    writers are woken first, else all waiting readers.
+//!
+//! How "nothing relied on it" was checked (step 17h): the lock's one user
+//! is ImageManager (a search of the sources for ReadWriteLock, ReadLocker and
+//! WriteLocker). Its builders' lock is only ever write-locked. In each scope
+//! that write-locks its table lock (bind, unbind, rebind, clear, invalidate,
+//! setImage, getBuilder, isCached, isModified) the calls are: the builders
+//! map's own operations; TImageCache (tnzcore, which cannot call back into
+//! toonzlib); ImageBuilder::setImageInfo (static, fills a struct); and the
+//! builders' invalidate() and destructors, which in every builder there is
+//! (ImageBuilder, ImageLoader, ImageRasterizer, ImageFiller) only assign or
+//! destroy members. None reaches a read lock. A new user, or a builder whose
+//! invalidate() asks ImageManager for anything, must check this again.
+class DVAPI ReadWriteLock final {
+public:
+  ReadWriteLock();
+  ~ReadWriteLock();
+
+  void lockForRead();
+  void lockForWrite();
+  void unlock();
+
+private:
+  struct Imp;
+  Imp *m_imp;
+
+  ReadWriteLock(const ReadWriteLock &)            = delete;
+  ReadWriteLock &operator=(const ReadWriteLock &) = delete;
+};
+
+//! Holds a ReadWriteLock for reading for its lifetime (as QReadLocker).
+class ReadLocker final {
+public:
+  explicit ReadLocker(ReadWriteLock *lock) : m_lock(lock) {
+    m_lock->lockForRead();
+  }
+  ~ReadLocker() { m_lock->unlock(); }
+
+private:
+  ReadWriteLock *m_lock;
+  ReadLocker(const ReadLocker &)            = delete;
+  ReadLocker &operator=(const ReadLocker &) = delete;
+};
+
+//! Holds a ReadWriteLock for writing for its lifetime (as QWriteLocker).
+class WriteLocker final {
+public:
+  explicit WriteLocker(ReadWriteLock *lock) : m_lock(lock) {
+    m_lock->lockForWrite();
+  }
+  ~WriteLocker() { m_lock->unlock(); }
+
+private:
+  ReadWriteLock *m_lock;
+  WriteLocker(const WriteLocker &)            = delete;
+  WriteLocker &operator=(const WriteLocker &) = delete;
 };
 
 }  // namespace  TThread

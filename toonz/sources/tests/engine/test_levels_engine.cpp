@@ -9,7 +9,9 @@
 
 #include <gtest/gtest.h>
 
+#ifdef NEXTTOONZ_WITH_QT
 #include <QCoreApplication>
+#endif
 
 #include <memory>
 #include <string>
@@ -19,7 +21,9 @@ using engine_test::project;
 
 TEST(LevelsEngine, MakesNoApplicationObject) {
   EXPECT_EQ(engine()->use(), nt::EngineUse::levels);
+#ifdef NEXTTOONZ_WITH_QT
   EXPECT_EQ(QCoreApplication::instance(), nullptr);
+#endif
   EXPECT_STRNE(engine()->stuffDir(), "");
 }
 

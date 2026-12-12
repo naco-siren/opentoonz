@@ -19,7 +19,7 @@
 #include <sys/types.h>
 #include <string.h>
 
-#include <QSettings>
+#include "tkeyvaluestore.h"
 
 //===================================================================
 
@@ -706,10 +706,9 @@ void StudioPalette::removeEntry(const std::wstring paletteId) {
     if (rootFp.isEmpty()) continue;
     TFilePath tablePath = rootFp + pathTableFileName;
     if (!TFileStatus(tablePath).doesExist()) continue;
-    QSettings tableSettings(QString::fromStdWString(tablePath.getWideString()),
-                            QSettings::IniFormat);
-    if (tableSettings.contains(QString::fromStdWString(paletteId))) {
-      tableSettings.remove(QString::fromStdWString(paletteId));
+    std::unique_ptr<TKeyValueStore> table = TKeyValueStore::open(tablePath);
+    if (table->contains(toUtf8AsQString(paletteId))) {
+      table->remove(toUtf8AsQString(paletteId));
       break;
     }
   }
@@ -725,10 +724,9 @@ void StudioPalette::addEntry(const std::wstring paletteId,
     if (!rootFp.isAncestorOf(path)) continue;
 
     TFilePath tablePath = rootFp + pathTableFileName;
-    QSettings tableSettings(QString::fromStdWString(tablePath.getWideString()),
-                            QSettings::IniFormat);
-    QString pathValue = (path - rootFp).getQString();
-    tableSettings.setValue(QString::fromStdWString(paletteId), pathValue);
+    std::unique_ptr<TKeyValueStore> table = TKeyValueStore::open(tablePath);
+    table->setStringValue(toUtf8AsQString(paletteId),
+                          (path - rootFp).getWideString());
   }
 }
 
@@ -742,11 +740,10 @@ void StudioPalette::onProjectSwitched() {
     if (rootFp.isEmpty()) continue;
     TFilePath tablePath = rootFp + pathTableFileName;
     if (!TFileStatus(tablePath).doesExist()) continue;
-    QSettings tableSettings(QString::fromStdWString(tablePath.getWideString()),
-                            QSettings::IniFormat);
-    for (auto key : tableSettings.allKeys())
-      table_cached[key.toStdWString()] =
-          rootFp + TFilePath(tableSettings.value(key, "").toString());
+    std::unique_ptr<TKeyValueStore> table = TKeyValueStore::open(tablePath);
+    for (const std::string &key : table->allKeys())
+      table_cached[::to_wstring(key)] =
+          rootFp + TFilePath(table->stringValue(key, L""));
   }
 }
 

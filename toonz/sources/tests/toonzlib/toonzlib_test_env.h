@@ -31,6 +31,12 @@ TFilePath makeScratchDir(const std::string &name);
 // returns the path of the copy (its folder is named "reference_project").
 TFilePath copyFixtureProject(const std::string &scratchName);
 
+// Compares \p text with data/<dir>/<name>.txt byte for byte (the files the
+// step 17a tests pin). With NEXTTOONZ_PINNED_WRITE=1 in the environment the
+// file is written instead (only to pin it again; Fixtures-Update).
+void expectPinnedText(const std::string &dir, const std::string &name,
+                      const std::string &text);
+
 // The probe of test_preferences_ini.cpp: main() runs it when the binary is
 // started with --preferences-probe <stuff> <action> <dump file>.
 int runPreferencesProbe(int argc, char **argv);

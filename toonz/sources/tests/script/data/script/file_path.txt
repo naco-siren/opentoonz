@@ -1,0 +1,7 @@
+text: "<fixture>/drawings/tz_rect.tlv"
+text: tz_rect tlv true false
+text: "<fixture>/drawings"
+text: "<fixture>/drawings/tz_rect.png"
+text: "<fixture>/drawings/other.tlv"
+text: true true
+text: animated_palette_pli.pli animated_palette_pli_cmapped.pli animated_palette_tlv.tlv animated_palette_tlv.tpl animated_palette_tlv_aa.tlv animated_palette_tlv_aa.tpl arm.mesh arm.pli bg_gradient.png card_back.png card_main.png card_ref.png card_tz.tlv card_tz.tpl scenes.xml texture_sequence_tlv.tlv texture_sequence_tlv.tpl tz_rect.tlv tz_rect.tpl vec_bar.pli vec_blurred.pli vec_circle.pli vec_cm_areas.pli vec_cm_calligraphic.pli vec_cm_filter.pli vec_cm_outborder.pli vec_dot.pli vec_glow.pli vec_markers.pli vec_square.pli vec_styles.pli vec_sub.pli vec_wave.pli

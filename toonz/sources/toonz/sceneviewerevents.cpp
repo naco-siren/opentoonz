@@ -1581,6 +1581,10 @@ void SceneViewer::keyPressEvent(QKeyEvent *event) {
       }
 
       // Handle onion skin ghost flip keys
+      static_assert(Qt::Key_F1 == OnionSkinMask::GhostFlipKeyF1 &&
+                        Qt::Key_F2 == OnionSkinMask::GhostFlipKeyF2 &&
+                        Qt::Key_F3 == OnionSkinMask::GhostFlipKeyF3,
+                    "the core's ghost flip keys are Qt's");
       if (CommandManager::instance()->getAction(MI_ShiftTrace)->isChecked() &&
           (Qt::Key_F1 <= key && key <= Qt::Key_F3)) {
         OnionSkinMask osm =

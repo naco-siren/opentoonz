@@ -3,11 +3,14 @@
 #include "tthreadmessage.h"
 
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <condition_variable>
 #include <exception>
 #include <future>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <thread>
 
 // The main thread dispatcher and TThread::Message, without Qt (step 9b of
@@ -101,4 +104,82 @@ void TThread::Message::sendBlocking() {
     delivered->set_value();
   });
   done.wait();
+}
+
+//------------------------------------------------------------------------------
+// TThread::ReadWriteLock (step 17d): QReadWriteLock's recursive mode, as Qt
+// 5.15 implements it (qreadwritelock.cpp, QReadWriteLockPrivate with
+// recursive set), on the C++ library.
+
+struct TThread::ReadWriteLock::Imp {
+  std::mutex mutex;
+  std::condition_variable readerCond, writerCond;
+  int readerCount = 0;  // read locks held, all threads, recursions included
+  int writerCount = 0;  // write locks held by the writer, recursions included
+  int waitingReaders = 0, waitingWriters = 0;
+  std::thread::id writer;                  // valid while writerCount > 0
+  std::map<std::thread::id, int> readers;  // read locks per thread
+};
+
+TThread::ReadWriteLock::ReadWriteLock() : m_imp(new Imp) {}
+
+TThread::ReadWriteLock::~ReadWriteLock() { delete m_imp; }
+
+void TThread::ReadWriteLock::lockForRead() {
+  std::unique_lock<std::mutex> lock(m_imp->mutex);
+  const std::thread::id self = std::this_thread::get_id();
+  if (m_imp->writerCount && m_imp->writer == self) {
+    ++m_imp->writerCount;  // the writer reads: one more write lock
+    return;
+  }
+  auto it = m_imp->readers.find(self);
+  if (it != m_imp->readers.end()) {
+    ++it->second;  // again, at once, even with a writer waiting
+    ++m_imp->readerCount;
+    return;
+  }
+  while (m_imp->writerCount || m_imp->waitingWriters) {
+    ++m_imp->waitingReaders;
+    m_imp->readerCond.wait(lock);
+    --m_imp->waitingReaders;
+  }
+  m_imp->readers[self] = 1;
+  ++m_imp->readerCount;
+}
+
+void TThread::ReadWriteLock::lockForWrite() {
+  std::unique_lock<std::mutex> lock(m_imp->mutex);
+  const std::thread::id self = std::this_thread::get_id();
+  if (m_imp->writerCount && m_imp->writer == self) {
+    ++m_imp->writerCount;
+    return;
+  }
+  while (m_imp->readerCount || m_imp->writerCount) {
+    ++m_imp->waitingWriters;
+    m_imp->writerCond.wait(lock);
+    --m_imp->waitingWriters;
+  }
+  m_imp->writer      = self;
+  m_imp->writerCount = 1;
+}
+
+void TThread::ReadWriteLock::unlock() {
+  std::unique_lock<std::mutex> lock(m_imp->mutex);
+  const std::thread::id self = std::this_thread::get_id();
+  if (m_imp->writerCount && m_imp->writer == self) {
+    if (--m_imp->writerCount) return;
+    m_imp->writer = std::thread::id();
+  } else {
+    auto it = m_imp->readers.find(self);
+    assert(it != m_imp->readers.end() && "unlock() of a lock not held");
+    if (it == m_imp->readers.end()) return;
+    --m_imp->readerCount;
+    if (--it->second) return;
+    m_imp->readers.erase(it);
+    if (m_imp->readerCount) return;
+  }
+  if (m_imp->waitingWriters)
+    m_imp->writerCond.notify_one();
+  else if (m_imp->waitingReaders)
+    m_imp->readerCond.notify_all();
 }

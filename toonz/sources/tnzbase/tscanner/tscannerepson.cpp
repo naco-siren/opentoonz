@@ -3,6 +3,7 @@
 #include <errno.h>
 #include "texception.h"
 #include "tscanner.h"
+#include <QString>  // came through tscanner.h until step 18d
 #include "tscannerepson.h"
 #include "tscannerutil.h"
 #include "tsystem.h"

@@ -1,5 +1,6 @@
 
 
+#include "toonzqt/qtstd.h"
 #include "toonzqt/fxschematicnode.h"
 
 // TnzQt includes
@@ -903,7 +904,7 @@ void FxPainter::contextMenuEvent(QGraphicsSceneContextMenuEvent *cme) {
                 defaults->setName(target->getName());
                 QList<TFxP> fxs;
                 fxs.append(target);
-                TFxCommand::replaceFx(defaults.getPointer(), fxs,
+                TFxCommand::replaceFx(defaults.getPointer(), toStd(fxs),
                                       fxScene->getXsheetHandle(),
                                       fxScene->getFxHandle());
               });

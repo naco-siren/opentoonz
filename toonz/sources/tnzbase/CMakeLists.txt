@@ -113,10 +113,12 @@ set(SOURCES
     ../common/tunit/tunit.cpp
     tscanner/tscannerutil.cpp
     tscanner/tscannerepson.cpp
+    tscanner/tscannerparameters.cpp
 )
 
 # Without Qt (step 10h of doc/nexttoonz_core_noqt.md): all of tnzbase but
-# the scanners (tscanner/, TWAIN) and the members that keep Qt types in their
+# the scanners (tscanner/, TWAIN; their parameters, which the scene keeps,
+# since step 18d) and the members that keep Qt types in their
 # interface (*_qt.cpp). The iPad simulator build reads this list too
 # (tests/core/run_ios_noqt.sh).
 set(TNZBASE_NOQT_SOURCES
@@ -163,6 +165,7 @@ set(TNZBASE_NOQT_SOURCES
     ../common/expressions/tparser.cpp
     ../common/expressions/ttokenizer.cpp
     ../common/tunit/tunit.cpp
+    tscanner/tscannerparameters.cpp
 )
 foreach(_source ${TNZBASE_NOQT_SOURCES})
     if(NOT _source IN_LIST SOURCES)

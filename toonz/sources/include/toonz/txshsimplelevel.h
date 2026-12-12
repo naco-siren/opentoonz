@@ -20,8 +20,6 @@
 #include "tpalette.h"  // for TPaletteP
 
 // Qt includes
-#include <QObject>
-#include <QStringList>
 
 // boost includes
 #include <boost/container/flat_set.hpp>
@@ -48,6 +46,7 @@ class TFrameId;
 class TFilePath;
 class TImageInfo;
 class TRasterImageP;
+struct TMessage;
 
 //*************************************************************************************************
 // TXshSimpleLevel declaration
@@ -60,8 +59,6 @@ class TRasterImageP;
 */
 
 class DVAPI TXshSimpleLevel final : public TXshLevel {
-  Q_OBJECT
-
   PERSIST_DECLARATION(TXshSimpleLevel)
   DECLARE_CLASS_CODE
 
@@ -324,7 +321,8 @@ public:
           of them. Only the latest file format is considered when loading a
     level.
   */
-  static QStringList getHookFiles(const TFilePath &decodedLevelPath);
+  static std::vector<std::wstring> getHookFiles(
+      const TFilePath &decodedLevelPath);  // names, newest first
 
   /*!
     \brief Returns the path of the newest \a existing hook file associated to
@@ -338,7 +336,23 @@ public:
   static void setCompatibilityMasks(int writeMask, int neededMask,
                                     int forbiddenMask);
 
-public Q_SLOTS:
+  //! The compatibility mask a level's creator string holds ("CM(<hex>)"),
+  //! 0 for none (what matching CM\([0-9A-Fa-f]*\) gave).
+  static int creatorCompatibilityMask(const std::wstring &creator);
+
+  //! Which of the patterns getExistingHookFile() ranks a hook file name by
+  //! matches first: 0 for "whatever.(.)ext.xml", 1 for "whatever.xml", -1
+  //! for none (the regular expressions it matched with until step 17e).
+  static int hookFilePattern(const std::wstring &name);
+
+  //! The warnings load() gives, with the titles of the message boxes they
+  //! were shown in until step 17c (step 17h: named, so tests pin them): a pli
+  //! of which not all frames could be read, and an image with more than four
+  //! samples per pixel. \b path as the level holds it (not decoded).
+  static TMessage partialLoadWarning(const TFilePath &path);
+  static TMessage tooManySamplesWarning(const TFilePath &path);
+
+public:
   void onPaletteChanged();  //!< Invoked when some colorstyle has been changed
 
 private:

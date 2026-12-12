@@ -12,6 +12,19 @@
 
 #include "engine_test_env.h"
 
+#ifdef NEXTTOONZ_WITH_QT
+// the GPU fxs, which the engine does not link: installed as tcomposer does
+// (step 19e of doc/nexttoonz_core_noqt.md)
+#include "stdfx/shaderfx.h"
+#include "tfilepath.h"
+#include "toonz/toonzfolders.h"
+#else
+// as the iPad's shell (step 19h): placeholders for the fxs stdfx does not
+// have, and its main thread dispatcher
+#include "stdfx/fxplaceholder.h"
+#include "tgcddispatcher.h"
+#endif
+
 #include <gtest/gtest.h>
 
 #include <cstdlib>
@@ -80,9 +93,21 @@ int main(int argc, char **argv) {
   copyTree(NEXTTOONZ_FIXTURE_DIR, g_scratch / "reference_project");
 
   std::string stuff         = (g_scratch / "stuff").string();
-  const char *systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
+  const char* systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
   nt::EngineConfig config;
   config.programPath = argv[0];
+#ifdef NEXTTOONZ_WITH_QT
+  initStdFxGl();
+  config.installFxs = [](void*) {
+    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
+                         TFilePath("shaders"));
+  };
+#else
+#ifdef __APPLE__
+  TThread::setMainThreadDispatcher(TThread::gcdMainThreadDispatcher());
+#endif
+  config.installFxs = [](void*) { FxPlaceholders::install(); };
+#endif
   config.systemPaths = systemPaths;
   config.log         = record;
 #if defined(NEXTTOONZ_ENGINE_LEVELS)

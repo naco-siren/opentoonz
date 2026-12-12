@@ -43,7 +43,10 @@
 #include <boost/range/adaptor/transformed.hpp>
 #include <boost/range/adaptor/filtered.hpp>
 
-#include <QHash>
+#include "tconvert.h"
+
+#include <map>
+#include "ttranslatabletext.h"
 
 //===================================================================
 
@@ -247,8 +250,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Arrange Styles  in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Arrange Styles  in Palette %1")),
+             {m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -319,9 +322,8 @@ public:
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Create Style#%1  in Palette %2")
-        .arg(QString::number(m_styleId))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Create Style#%1  in Palette %2")),
+             {std::to_wstring(m_styleId), m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -376,7 +378,7 @@ void PaletteCmd::createStyle(TPaletteHandleCore *paletteHandle,
   }
 
   page->getStyle(newIndex)->setName(
-      QString("color_%1").arg(newStyleId).toStdWString());
+      L"color_" + std::to_wstring(newStyleId));
   paletteHandle->setStyleIndex(newStyleId);
 
   palette->setDirtyFlag(true);
@@ -450,8 +452,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Add Style  to Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Add Style  to Palette %1")),
+             {m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -670,9 +672,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Add Page %1 to Palette %2")
-        .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Add Page %1 to Palette %2")),
+             {m_pageName, m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -735,9 +736,8 @@ public:
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Delete Page %1 from Palette %2")
-        .arg(QString::fromStdWString(m_pageName))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Delete Page %1 from Palette %2")),
+             {m_pageName, m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -790,10 +790,9 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(TPalette) * 2; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Load Color Model %1  to Palette %2")
-        .arg(QString::fromStdString(
-            m_newPalette->getRefImgPath().getLevelName()))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Load Color Model %1  to Palette %2")),
+             {::to_wstring(
+            m_newPalette->getRefImgPath().getLevelName()), m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -809,7 +808,7 @@ int loadRefImage(TPaletteHandleCore *paletteHandle,
   TFilePath fp = scene->decodeFilePath(_fp);
 
   // enable to store multiple frames in the level
-  QList<TImageP> imgs;
+  std::vector<TImageP> imgs;
   try {
     TLevelReaderP lr(fp);
     if (!lr) return 1;
@@ -874,7 +873,7 @@ int loadRefImage(TPaletteHandleCore *paletteHandle,
   TUndo *undo = new SetReferenceImageUndo(levelPalette, paletteHandle);
 
   bool isRasterLevel = false;
-  if (TRasterImageP ri = imgs.first()) isRasterLevel = true;
+  if (TRasterImageP ri = imgs.front()) isRasterLevel = true;
 
   if (config.behavior != PaletteCmd::ReplaceColorModelPlt)  // ret==1 or 3)
   {
@@ -888,7 +887,9 @@ int loadRefImage(TPaletteHandleCore *paletteHandle,
         imagePalette = levelPalette->clone();
         /*- Add new page and store color model's styles in it -*/
         pageIndex =
-            imagePalette->addPage(QObject::tr("color model").toStdWString())
+            imagePalette
+                ->addPage(translateForData(TTranslatableText(  // saved data
+                    "QObject", QT_TRANSLATE_NOOP("QObject", "color model"))))
                 ->getIndex();
       }
 
@@ -905,12 +906,12 @@ int loadRefImage(TPaletteHandleCore *paletteHandle,
 
         if (config.rasterPickType == PaletteCmd::PickColorChipGrid) {
           // colors will be sorted according to config.colorChipOrder
-          QList<QPair<TPixel32, TPoint>> colors;
+          std::vector<std::pair<TPixel32, TPoint>> colors;
           TColorUtils::buildColorChipPalette(
               colors, raster, availableColorCount, config.gridColor,
               config.gridLineWidth, config.colorChipOrder);
 
-          QList<QPair<TPixel32, TPoint>>::const_iterator it = colors.begin();
+          auto it = colors.cbegin();
           for (; it != colors.end(); ++it) {
             int indexInPage =
                 imagePalette->getPage(pageIndex)->addStyle((*it).first);
@@ -940,7 +941,7 @@ int loadRefImage(TPaletteHandleCore *paletteHandle,
         }
       }
     } else
-      imagePalette = imgs.first()->getPalette();
+      imagePalette = imgs.front()->getPalette();
 
     if (imagePalette) {
       std::wstring gName = levelPalette->getGlobalName();
@@ -1056,7 +1057,7 @@ public:
     m_paletteHandle->notifyPaletteChanged();
   }
   int getSize() const override { return sizeof *this; }
-  std::wstring getHistoryString() override { return (QObject::tr("Move Page")).toStdWString(); }
+  std::wstring getHistoryString() override { return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Page")); }
   int getHistoryType() override { return HistoryType::Palette; }
 };
 
@@ -1107,9 +1108,8 @@ public:
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Rename Page  %1 > %2")
-        .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Page  %1 > %2")),
+             {m_oldName, m_newName});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1171,11 +1171,8 @@ public:
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Rename Style#%1 in Palette%2  : %3 > %4")
-        .arg(QString::number(m_styleId))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))
-        .arg(QString::fromStdWString(m_oldName))
-        .arg(QString::fromStdWString(m_newName))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Style#%1 in Palette%2  : %3 > %4")),
+             {std::to_wstring(m_styleId), m_palette->getPaletteName(), m_oldName, m_newName});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1236,11 +1233,8 @@ public:
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Picked Position of Style#%1 in Palette%2 : %3,%4")
-        .arg(QString::number(m_styleId))
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))
-        .arg(QString::number(m_newPos.pos.x))
-        .arg(QString::number(m_newPos.pos.y))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Picked Position of Style#%1 in Palette%2 : %3,%4")),
+             {std::to_wstring(m_styleId), m_palette->getPaletteName(), std::to_wstring(m_newPos.pos.x), std::to_wstring(m_newPos.pos.y)});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1267,9 +1261,8 @@ public:
   int getSize() const override { return sizeof *this; }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Current Style from #%1 to %2")
-        .arg(QString::number(m_oldStyleId))
-        .arg(QString::number(m_styleId))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Current Style from #%1 to %2")),
+             {std::to_wstring(m_oldStyleId), std::to_wstring(m_styleId)});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1322,42 +1315,42 @@ namespace {
 class pickColorByUsingPickedPositionUndo final : public TUndo {
   TPaletteHandleCore *m_paletteHandle;  // Used in undo and redo to notify change
   TPaletteP m_palette;
-  QHash<int, QPair<TPixel32, TPixel32>> m_styleList;
+  std::map<int, std::pair<TPixel32, TPixel32>> m_styleList;
 
 public:
   pickColorByUsingPickedPositionUndo(
       TPaletteHandleCore *paletteHandle,
-      QHash<int, QPair<TPixel32, TPixel32>> styleList)
+      std::map<int, std::pair<TPixel32, TPixel32>> styleList)
       : m_paletteHandle(paletteHandle), m_styleList(styleList) {
     m_palette = paletteHandle->getPalette();
     assert(m_palette);
   }
   void undo() const override {
-    QHash<int, QPair<TPixel32, TPixel32>>::const_iterator i =
-        m_styleList.constBegin();
-    while (i != m_styleList.constEnd()) {
-      TColorStyle *style = m_palette->getStyle(i.key());
+    std::map<int, std::pair<TPixel32, TPixel32>>::const_iterator i =
+        m_styleList.cbegin();
+    while (i != m_styleList.cend()) {
+      TColorStyle *style = m_palette->getStyle(i->first);
       assert(style);
-      style->setMainColor(i.value().first);
+      style->setMainColor(i->second.first);
       ++i;
     }
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   void redo() const override {
-    QHash<int, QPair<TPixel32, TPixel32>>::const_iterator i =
-        m_styleList.constBegin();
-    while (i != m_styleList.constEnd()) {
-      TColorStyle *style = m_palette->getStyle(i.key());
+    std::map<int, std::pair<TPixel32, TPixel32>>::const_iterator i =
+        m_styleList.cbegin();
+    while (i != m_styleList.cend()) {
+      TColorStyle *style = m_palette->getStyle(i->first);
       assert(style);
-      style->setMainColor(i.value().second);
+      style->setMainColor(i->second.second);
       ++i;
     }
     m_paletteHandle->notifyColorStyleChanged(false);
   }
   int getSize() const override { return sizeof *this; }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Update Colors by Using Picked Positions in Palette %1")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Update Colors by Using Picked Positions in Palette %1")),
+             {m_palette->getPaletteName()});
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -1389,7 +1382,7 @@ void PaletteCmd::pickColorByUsingPickedPosition(TPaletteHandleCore *paletteHandl
   if (!currentPalette) return;
 
   TDimension imgSize = ri->getRaster()->getSize();
-  QHash<int, QPair<TPixel32, TPixel32>> styleList;
+  std::map<int, std::pair<TPixel32, TPixel32>> styleList;
 
   // For all styles (starting from #1 as #0 is reserved for the transparent)
   for (int sId = 1; sId < currentPalette->getStyleCount(); sId++) {
@@ -1404,12 +1397,12 @@ void PaletteCmd::pickColorByUsingPickedPosition(TPaletteHandleCore *paletteHandl
       TPixel32 afterColor  = pickColor(ri, pp);
       style->setMainColor(afterColor);
       //... store the style in the list for undo
-      styleList.insert(sId, QPair<TPixel32, TPixel32>(beforeColor, afterColor));
+      styleList[sId] = std::make_pair(beforeColor, afterColor);
     }
   }
 
   // if some style has been changed, then register undo and notify changes
-  if (!styleList.isEmpty()) {
+  if (!styleList.empty()) {
     pickColorByUsingPickedPositionUndo *undo =
         new pickColorByUsingPickedPositionUndo(paletteHandle, styleList);
     TUndoManager::manager()->add(undo);

@@ -25,8 +25,9 @@
 #include "historytypes.h"
 
 // Qt includes
-#include <QMap>
-#include <QString>
+#include <algorithm>
+#include <map>
+#include "ttranslatabletext.h"
 
 namespace {
 
@@ -82,8 +83,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Camera  %1")
-        .arg(QString::fromStdString(m_cameraId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Camera  %1")),
+             {::to_wstring(m_cameraId.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 
@@ -137,8 +138,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Pegbar  %1")
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Pegbar  %1")),
+             {::to_wstring(m_id.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -184,9 +185,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Active Camera  %1 > %2")
-        .arg(QString::fromStdString(m_oldCameraId.toString()))
-        .arg(QString::fromStdString(m_newCameraId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Set Active Camera  %1 > %2")),
+             {::to_wstring(m_oldCameraId.toString()), ::to_wstring(m_newCameraId.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -242,8 +242,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Spline  %1")
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Spline  %1")),
+             {::to_wstring(m_id.toString())});
   }
 
   int getHistoryType() override { return HistoryType::Schematic; }
@@ -288,8 +288,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("New Motion Path  %1")
-        .arg(QString::fromStdString(m_spline->getName()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "New Motion Path  %1")),
+             {::to_wstring(m_spline->getName())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -331,9 +331,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Link Motion Path  %1 > %2")
-        .arg(QString::fromStdString(m_spline->getName()))
-        .arg(QString::fromStdString(m_id.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Link Motion Path  %1 > %2")),
+             {::to_wstring(m_spline->getName()), ::to_wstring(m_id.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -397,7 +396,7 @@ class RemovePegbarNodeUndo final : public TUndo {
   TStageObjectId m_objId;
   TXshColumnP m_column;
   TStageObjectParams *m_params;
-  QList<TStageObjectId> m_linkedObj;
+  std::vector<TStageObjectId> m_linkedObj;
   TXsheetHandleCore *m_xshHandle;
 
 public:
@@ -412,7 +411,7 @@ public:
 
   ~RemovePegbarNodeUndo() { delete m_params; }
 
-  void setLinkedObjects(const QList<TStageObjectId> &linkedObj) {
+  void setLinkedObjects(const std::vector<TStageObjectId> &linkedObj) {
     m_linkedObj = linkedObj;
   }
 
@@ -457,8 +456,8 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Object  %1")
-        .arg(QString::fromStdString(m_objId.toString()))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Object  %1")),
+             {::to_wstring(m_objId.toString())});
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -472,15 +471,15 @@ public:
 class RemoveColumnsUndo final : public TUndo {
   std::vector<TFx *> m_deletedFx;
   std::vector<TFx *> m_terminalFx;
-  QMap<TStageObjectId, QList<TFxPort *>> m_columnFxConnections;
-  QList<TFx *> m_notTerminalColumns;
+  std::map<TStageObjectId, std::vector<TFxPort *>> m_columnFxConnections;
+  std::vector<TFx *> m_notTerminalColumns;
   TXsheetHandleCore *m_xshHandle;
 
 public:
   RemoveColumnsUndo(
       const std::vector<TFx *> &deletedFx, const std::vector<TFx *> &terminalFx,
-      const QMap<TStageObjectId, QList<TFxPort *>> columnFxConnections,
-      const QList<TFx *> &notTerminalColumns, TXsheetHandleCore *xshHandle)
+      const std::map<TStageObjectId, std::vector<TFxPort *>> columnFxConnections,
+      const std::vector<TFx *> &notTerminalColumns, TXsheetHandleCore *xshHandle)
       : TUndo()
       , m_deletedFx(deletedFx)
       , m_terminalFx(terminalFx)
@@ -505,11 +504,11 @@ public:
       internalFxs->addFx(m_deletedFx[i]);
     for (i = 0; i < (int)m_terminalFx.size(); i++)
       terminalFxs->addFx(m_terminalFx[i]);
-    QMap<TStageObjectId, QList<TFxPort *>>::const_iterator it;
+    std::map<TStageObjectId, std::vector<TFxPort *>>::const_iterator it;
     for (it = m_columnFxConnections.begin(); it != m_columnFxConnections.end();
          it++) {
-      TStageObjectId id      = it.key();
-      QList<TFxPort *> ports = it.value();
+      TStageObjectId id      = it->first;
+      std::vector<TFxPort *> ports = it->second;
       TXshColumnP column     = xsh->getColumn(id.getIndex());
       assert(column);
       int j;
@@ -543,16 +542,16 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    QString str = QObject::tr("Remove Column  ");
-    QMap<TStageObjectId, QList<TFxPort *>>::const_iterator it;
+    std::wstring str =
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Remove Column  "));
+    std::map<TStageObjectId, std::vector<TFxPort *>>::const_iterator it;
     for (it = m_columnFxConnections.begin(); it != m_columnFxConnections.end();
          it++) {
-      TStageObjectId id = it.key();
-      if (it != m_columnFxConnections.begin())
-        str += QString::fromStdString(", ");
-      str += QString::fromStdString(id.toString());
+      TStageObjectId id = it->first;
+      if (it != m_columnFxConnections.begin()) str += L", ";
+      str += ::to_wstring(id.toString());
     }
-    return (str).toStdWString();
+    return str;
   }
   int getHistoryType() override { return HistoryType::Schematic; }
 };
@@ -564,14 +563,14 @@ public:
 //-------------------------------------------------------------------
 
 class UndoGroup final : public TUndo {
-  QList<TStageObjectId> m_ids;
+  std::vector<TStageObjectId> m_ids;
   int m_groupId;
-  QList<int> m_positions;
+  std::vector<int> m_positions;
   TXsheetHandleCore *m_xshHandle;
 
 public:
-  UndoGroup(const QList<TStageObjectId> &ids, int groupId,
-            const QList<int> &positions, TXsheetHandleCore *xshHandle)
+  UndoGroup(const std::vector<TStageObjectId> &ids, int groupId,
+            const std::vector<int> &positions, TXsheetHandleCore *xshHandle)
       : m_ids(ids)
       , m_groupId(groupId)
       , m_positions(positions)
@@ -618,19 +617,19 @@ public:
 //-------------------------------------------------------------------
 
 class UndoUngroup final : public TUndo {
-  QList<TStageObjectId> m_objsId;
-  QList<int> m_positions;
+  std::vector<TStageObjectId> m_objsId;
+  std::vector<int> m_positions;
   int m_groupId;
   std::wstring m_groupName;
   TXsheetHandleCore *m_xshHandle;
 
 public:
-  UndoUngroup(const QList<TStageObject *> &objs, TXsheetHandleCore *xshHandle)
+  UndoUngroup(const std::vector<TStageObject *> &objs, TXsheetHandleCore *xshHandle)
       : m_xshHandle(xshHandle) {
     assert(objs.size() > 0);
     int i;
     for (i = 0; i < objs.size(); i++) {
-      m_objsId.append(objs[i]->getId());
+      m_objsId.push_back(objs[i]->getId());
       if (i == 0) {
         m_groupId   = objs[i]->getGroupId();
         m_groupName = objs[i]->getGroupName(false);
@@ -640,7 +639,7 @@ public:
 
   ~UndoUngroup() {}
 
-  void setStackPositions(const QList<int> &positions) {
+  void setStackPositions(const std::vector<int> &positions) {
     m_positions = positions;
   }
 
@@ -682,15 +681,15 @@ public:
 //-------------------------------------------------------------------
 
 class UndoRenameGroup final : public TUndo {
-  QList<TStageObject *> m_objs;
-  QList<int> m_positions;
+  std::vector<TStageObject *> m_objs;
+  std::vector<int> m_positions;
   std::wstring m_oldGroupName;
   std::wstring m_newGroupName;
   TXsheetHandleCore *m_xshHandle;
 
 public:
-  UndoRenameGroup(const QList<TStageObject *> &objs,
-                  const QList<int> &positions, const std::wstring &newName,
+  UndoRenameGroup(const std::vector<TStageObject *> &objs,
+                  const std::vector<int> &positions, const std::wstring &newName,
                   const std::wstring &oldName, TXsheetHandleCore *xshHandle)
       : m_objs(objs)
       , m_newGroupName(newName)
@@ -799,7 +798,7 @@ void removeStageObjectNode(const TStageObjectId &id, TXsheetHandleCore *xshHandl
         xsh->getStageObjectTree()->getCurrentCameraId().getIndex());
 
   // stacco tutti i figli e li attacco al padre
-  QList<TStageObjectId> linkedObjects;
+  std::vector<TStageObjectId> linkedObjects;
   int pegbarsCount = xsh->getStageObjectTree()->getStageObjectCount();
   int i;
   for (i = 0; i < pegbarsCount; ++i) {
@@ -831,14 +830,14 @@ void removeStageObjectNode(const TStageObjectId &id, TXsheetHandleCore *xshHandl
 //
 //-------------------------------------------------------------------
 
-void removeColumns(const QVector<int> &columnIndexes, TXsheetHandleCore *xshHandle,
+void removeColumns(const std::vector<int> &columnIndexes, TXsheetHandleCore *xshHandle,
                   TObjectHandleCore *objHandle, TFxHandleCore *fxHandle,
                   bool doUndo = true) {
   TXsheet *xsh = xshHandle->getXsheet();
   int i;
-  QMap<TStageObjectId, QList<TFxPort *>> columnFxConnection;
+  std::map<TStageObjectId, std::vector<TFxPort *>> columnFxConnection;
   std::set<TFx *> leafesFx;
-  QList<TFx *> notTerminalColumns;
+  std::vector<TFx *> notTerminalColumns;
   for (i = columnIndexes.size() - 1; i >= 0; i--) {
     TStageObjectId id  = TStageObjectId::ColumnId(columnIndexes[i]);
     TXshColumnP column = xsh->getColumn(id.getIndex());
@@ -849,10 +848,10 @@ void removeColumns(const QVector<int> &columnIndexes, TXsheetHandleCore *xshHand
 
     int j;
     for (j = 0; j < columnFx->getOutputConnectionCount(); j++)
-      columnFxConnection[id].append(columnFx->getOutputConnection(j));
+      columnFxConnection[id].push_back(columnFx->getOutputConnection(j));
     leafesFx.insert(columnFx);
     if (!xsh->getFxDag()->getTerminalFxs()->containsFx(columnFx))
-      notTerminalColumns.append(columnFx);
+      notTerminalColumns.push_back(columnFx);
   }
 
   std::vector<TFx *> fxsToKill;
@@ -920,7 +919,7 @@ void removeSpline(TStageObjectSpline *spline, TXsheetHandleCore *xshHandle,
   // xshHandle->notifyXsheetChanged();
 }
 
-void removeLink(const QPair<TStageObjectId, TStageObjectId> &link,
+void removeLink(const std::pair<TStageObjectId, TStageObjectId> &link,
                 TXsheetHandleCore *xshHandle, TObjectHandleCore *objHandle,
                 bool doUndo = true) {
   TStageObjectTree *objTree = xshHandle->getXsheet()->getStageObjectTree();
@@ -1000,14 +999,13 @@ public:
 
   int getHistoryType() override { return HistoryType::Unidentified; }
   std::wstring getHistoryString() override {
-    return (QString("%1 %2 : %3 -> %4")
-        .arg(getActionName())
-        .arg(QString::fromStdString(getId().toString()))
-        .arg(getStringFromValue(m_oldValue))
-        .arg(getStringFromValue(m_newValue))).toStdWString();
+    return withArgs(L"%1 %2 : %3 -> %4",
+                    {getActionName(), ::to_wstring(getId().toString()),
+                     getStringFromValue(m_oldValue),
+                     getStringFromValue(m_newValue)});
   }
-  virtual QString getActionName() { return QString(); }
-  virtual QString getStringFromValue(T value) { return QString(); }
+  virtual std::wstring getActionName() { return std::wstring(); }
+  virtual std::wstring getStringFromValue(T value) { return std::wstring(); }
 };
 
 //-------------------------------------------------------------------
@@ -1020,9 +1018,9 @@ public:
   void setAttribute(TStageObject *pegbar, std::string name) const override {
     pegbar->setName(name);
   }
-  QString getActionName() override { return QString("Rename Object"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Rename Object"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1036,11 +1034,10 @@ public:
   void setAttribute(TStageObject *pegbar, TPointD offset) const override {
     pegbar->setOffset(offset);
   }
-  QString getActionName() override { return QString("Reset Center"); }
-  QString getStringFromValue(TPointD value) override {
-    return QString("(%1,%2)")
-        .arg(QString::number(value.x))
-        .arg(QString::number(value.y));
+  std::wstring getActionName() override { return L"Reset Center"; }
+  std::wstring getStringFromValue(TPointD value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(toStringAsQString(value.x, 6)),
+                                 ::to_wstring(toStringAsQString(value.y, 6))});
   }
 };
 
@@ -1054,11 +1051,10 @@ public:
   void setAttribute(TStageObject *pegbar, TPointD offset) const override {
     pegbar->setCenterAndOffset(offset, offset);
   }
-  QString getActionName() override { return QString("Reset Center"); }
-  QString getStringFromValue(TPointD value) override {
-    return QString("(%1,%2)")
-        .arg(QString::number(value.x))
-        .arg(QString::number(value.y));
+  std::wstring getActionName() override { return L"Reset Center"; }
+  std::wstring getStringFromValue(TPointD value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(toStringAsQString(value.x, 6)),
+                                 ::to_wstring(toStringAsQString(value.y, 6))});
   }
 };
 
@@ -1085,9 +1081,9 @@ public:
     if (pegbar) pegbar->setCenterAndOffset(m_center, m_offset);
     m_xshHandle->notifyXsheetChanged();
   }
-  QString getActionName() override { return QString("Set Handle"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Set Handle"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1101,9 +1097,9 @@ public:
   void setAttribute(TStageObject *pegbar, std::string handle) const override {
     pegbar->setParentHandle(handle);
   }
-  QString getActionName() override { return QString("Set Parent Handle"); }
-  QString getStringFromValue(std::string value) override {
-    return QString::fromStdString(value);
+  std::wstring getActionName() override { return L"Set Parent Handle"; }
+  std::wstring getStringFromValue(std::string value) override {
+    return ::to_wstring(value);
   }
 };
 
@@ -1124,11 +1120,10 @@ public:
     pegbar->setParent(parent.first);
     pegbar->setParentHandle(parent.second);
   }
-  QString getActionName() override { return QString("Set Parent Handle"); }
-  QString getStringFromValue(ParentIdAndHandle value) override {
-    return QString("(%1,%2)")
-        .arg(QString::fromStdString(value.first.toString()))
-        .arg(QString::fromStdString(value.second));
+  std::wstring getActionName() override { return L"Set Parent Handle"; }
+  std::wstring getStringFromValue(ParentIdAndHandle value) override {
+    return withArgs(L"(%1,%2)", {::to_wstring(value.first.toString()),
+                                 ::to_wstring(value.second)});
   }
 };
 
@@ -1360,7 +1355,7 @@ void TStageObjectCmd::setSplineParent(TStageObjectSpline *spline,
 
 void TStageObjectCmd::addNewCamera(TXsheetHandleCore *xshHandle,
                                    TObjectHandleCore *objHandle,
-                                   QPointF initialPos) {
+                                   const TPointD &initialPos) {
   TXsheet *xsh           = xshHandle->getXsheet();
   int cameraIndex        = 0;
   TStageObjectTree *tree = xsh->getStageObjectTree();
@@ -1377,8 +1372,8 @@ void TStageObjectCmd::addNewCamera(TXsheetHandleCore *xshHandle,
   TStageObject *newCameraPegbar = xsh->getStageObject(cameraId);
 
   // make the new peg at the cursor position
-  if (!initialPos.isNull())
-    newCameraPegbar->setDagNodePos(TPointD(initialPos.x(), initialPos.y()));
+  if (initialPos.x != 0 || initialPos.y != 0)  // QPointF::isNull
+    newCameraPegbar->setDagNodePos(initialPos);
 
   // settings uguali a quelli della camera corrente
   TCamera *currentCamera        = tree->getCurrentCamera();
@@ -1397,7 +1392,7 @@ void TStageObjectCmd::addNewCamera(TXsheetHandleCore *xshHandle,
 
 void TStageObjectCmd::addNewPegbar(TXsheetHandleCore *xshHandle,
                                    TObjectHandleCore *objHandle,
-                                   QPointF initialPos) {
+                                   const TPointD &initialPos) {
   TXsheet *xsh = xshHandle->getXsheet();
   // crea la nuova pegbar
   TStageObjectTree *pTree = xsh->getStageObjectTree();
@@ -1407,8 +1402,8 @@ void TStageObjectCmd::addNewPegbar(TXsheetHandleCore *xshHandle,
   TStageObjectId id = TStageObjectId::PegbarId(pegbarIndex);
 
   TStageObject *obj = pTree->getStageObject(id, true);
-  if (!initialPos.isNull())
-    obj->setDagNodePos(TPointD(initialPos.x(), initialPos.y()));
+  if (initialPos.x != 0 || initialPos.y != 0)  // QPointF::isNull
+    obj->setDagNodePos(initialPos);
 
   TUndoManager::manager()->add(new NewPegbarUndo(id, xshHandle, objHandle));
   xshHandle->notifyXsheetChanged();
@@ -1447,12 +1442,12 @@ void TStageObjectCmd::setAsActiveCamera(TXsheetHandleCore *xshHandle,
 void TStageObjectCmd::addNewSpline(TXsheetHandleCore *xshHandle,
                                    TObjectHandleCore *objHandle,
                                    TColumnHandleCore *colHandle,
-                                   QPointF initialPos) {
+                                   const TPointD &initialPos) {
   TXsheet *xsh               = xshHandle->getXsheet();
   TStageObjectSpline *spline = xsh->getStageObjectTree()->createSpline();
 
-  if (!initialPos.isNull())
-    spline->setDagNodePos(TPointD(initialPos.x(), initialPos.y()));
+  if (initialPos.x != 0 || initialPos.y != 0)  // QPointF::isNull
+    spline->setDagNodePos(initialPos);
 
   TStageObjectId objId = objHandle->getObjectId();
   if (objId == TStageObjectId::NoneId) {
@@ -1476,28 +1471,28 @@ void TStageObjectCmd::addNewSpline(TXsheetHandleCore *xshHandle,
 
 void TStageObjectCmd::deleteSelection(
     const std::vector<TStageObjectId> &objIds,
-    const std::list<QPair<TStageObjectId, TStageObjectId>> &links,
+    const std::list<std::pair<TStageObjectId, TStageObjectId>> &links,
     const std::list<int> &splineIds, TXsheetHandleCore *xshHandle,
     TObjectHandleCore *objHandle, TFxHandleCore *fxHandle, bool doUndo) {
   if (doUndo) TUndoManager::manager()->beginBlock();
 
-  QVector<int> columnIndexes;
-  QVector<int> pegbarIndexes;
-  QVector<int> cameraIndexes;
+  std::vector<int> columnIndexes;
+  std::vector<int> pegbarIndexes;
+  std::vector<int> cameraIndexes;
 
   std::vector<TStageObjectId>::const_iterator it2;
   for (it2 = objIds.begin(); it2 != objIds.end(); it2++) {
-    if (it2->isColumn()) columnIndexes.append(it2->getIndex());
-    if (it2->isPegbar()) pegbarIndexes.append(it2->getIndex());
-    if (it2->isCamera()) cameraIndexes.append(it2->getIndex());
+    if (it2->isColumn()) columnIndexes.push_back(it2->getIndex());
+    if (it2->isPegbar()) pegbarIndexes.push_back(it2->getIndex());
+    if (it2->isCamera()) cameraIndexes.push_back(it2->getIndex());
   }
-  if (!columnIndexes.isEmpty()) {
+  if (!columnIndexes.empty()) {
     std::sort(columnIndexes.begin(), columnIndexes.end());
   }
-  if (!pegbarIndexes.isEmpty()) {
+  if (!pegbarIndexes.empty()) {
     std::sort(pegbarIndexes.begin(), pegbarIndexes.end());
   }
-  if (!cameraIndexes.isEmpty()) {
+  if (!cameraIndexes.empty()) {
     std::sort(cameraIndexes.begin(), cameraIndexes.end());
   }
 
@@ -1511,7 +1506,7 @@ void TStageObjectCmd::deleteSelection(
     removeStageObjectNode(TStageObjectId::CameraId(cameraIndexes[i]), xshHandle,
                           objHandle, fxHandle, doUndo);
 
-  std::list<QPair<TStageObjectId, TStageObjectId>>::const_iterator it1;
+  std::list<std::pair<TStageObjectId, TStageObjectId>>::const_iterator it1;
   for (it1 = links.begin(); it1 != links.end() && objIds.empty(); it1++)
     removeLink(*it1, xshHandle, objHandle, doUndo);
 
@@ -1538,18 +1533,18 @@ void TStageObjectCmd::deleteSelection(
 //
 //-------------------------------------------------------------------
 
-void TStageObjectCmd::group(const QList<TStageObjectId> ids,
+void TStageObjectCmd::group(const std::vector<TStageObjectId> &ids,
                             TXsheetHandleCore *xshHandle) {
   TStageObjectTree *pegTree = xshHandle->getXsheet()->getStageObjectTree();
   int groupId               = pegTree->getNewGroupId();
   int i;
-  QList<int> positions;
+  std::vector<int> positions;
   for (i = 0; i < ids.size(); i++) {
     TStageObject *obj = pegTree->getStageObject(ids[i], false);
     if (obj) {
       int position = obj->setGroupId(groupId);
       obj->setGroupName(L"Group " + std::to_wstring(groupId));
-      positions.append(position);
+      positions.push_back(position);
     }
   }
   TUndoManager::manager()->add(
@@ -1565,14 +1560,14 @@ void TStageObjectCmd::group(const QList<TStageObjectId> ids,
 void TStageObjectCmd::ungroup(int groupId, TXsheetHandleCore *xshHandle) {
   TStageObjectTree *objTree = xshHandle->getXsheet()->getStageObjectTree();
   if (!objTree) return;
-  QList<TStageObject *> objs;
+  std::vector<TStageObject *> objs;
   int i;
   for (i = 0; i < objTree->getStageObjectCount(); i++) {
     TStageObject *obj = objTree->getStageObject(i);
     if (!obj) continue;
     if (obj->getGroupId() == groupId) objs.push_back(obj);
   }
-  QList<int> positions;
+  std::vector<int> positions;
   UndoUngroup *undo = new UndoUngroup(objs, xshHandle);
   TUndoManager::manager()->add(undo);
   for (i = 0; i < objs.size(); i++) {
@@ -1580,7 +1575,7 @@ void TStageObjectCmd::ungroup(int groupId, TXsheetHandleCore *xshHandle) {
     if (obj) {
       obj->removeGroupName();
       int position = obj->removeGroupId();
-      positions.append(position);
+      positions.push_back(position);
     }
   }
   undo->setStackPositions(positions);
@@ -1592,12 +1587,12 @@ void TStageObjectCmd::ungroup(int groupId, TXsheetHandleCore *xshHandle) {
 //
 //-------------------------------------------------------------------
 
-void TStageObjectCmd::renameGroup(const QList<TStageObject *> objs,
+void TStageObjectCmd::renameGroup(const std::vector<TStageObject *> &objs,
                                   const std::wstring &name, bool fromEditor,
                                   TXsheetHandleCore *xshHandle) {
   std::wstring oldName;
   TStageObjectTree *pegTree = xshHandle->getXsheet()->getStageObjectTree();
-  QList<int> positions;
+  std::vector<int> positions;
   int i;
   for (i = 0; i < objs.size(); i++) {
     if (i == 0) oldName = objs[i]->getGroupName(fromEditor);
@@ -1615,7 +1610,7 @@ void TStageObjectCmd::renameGroup(const QList<TStageObject *> objs,
 //
 //-------------------------------------------------------------------
 
-void TStageObjectCmd::duplicateObject(const QList<TStageObjectId> ids,
+void TStageObjectCmd::duplicateObject(const std::vector<TStageObjectId> &ids,
                                       TXsheetHandleCore *xshHandle) {
   TXsheet *xsh              = xshHandle->getXsheet();
   TStageObjectTree *objTree = xsh->getStageObjectTree();

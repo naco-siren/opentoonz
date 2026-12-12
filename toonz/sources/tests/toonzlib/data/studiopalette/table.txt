@@ -1,0 +1,16 @@
+> added
+[General]
+a%3Db%3Bc="Global Palettes/sub dir/c=d.tpl"
+plain=Global Palettes/sub dir/a2.tpl
+with%20space="Global Palettes/sub dir/\x30d1\x30ec\x30c3\x30c8, 1.tpl"
+%U65E5%U672C%U8A9E=Global Palettes/nihon \"go\".tpl
+> removed a=b;c
+[General]
+plain=Global Palettes/sub dir/a2.tpl
+with%20space="Global Palettes/sub dir/\x30d1\x30ec\x30c3\x30c8, 1.tpl"
+%U65E5%U672C%U8A9E=Global Palettes/nihon \"go\".tpl
+> looked up
+[General]
+lookup-id=Global Palettes/sub dir/look up.tpl
+plain=Global Palettes/sub dir/a2.tpl
+with%20space="Global Palettes/sub dir/\x30d1\x30ec\x30c3\x30c8, 1.tpl"

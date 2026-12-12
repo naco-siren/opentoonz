@@ -1,5 +1,5 @@
 // TnzLib includes
-#include "toonz/textureutils.h"
+#include "toonz/imagechanges.h"
 
 #include "toonz/txsheethandlecore.h"
 
@@ -23,8 +23,8 @@ void TXsheetHandleCore::setXsheet(TXsheet *xsheet) {
   if (m_xsheet == xsheet) return;
   m_xsheet = xsheet;
   if (m_xsheet) {
-    texture_utils::invalidateTextures(m_xsheet);  // We'll be editing m_xsheet -
-                                                  // which may be of a sub-xsheet
+    // We'll be editing m_xsheet - which may be of a sub-xsheet
+    ImageChanges::xsheetChanged(m_xsheet);
     m_listeners.notify(Event::XsheetSwitched, 0);
   }
 }

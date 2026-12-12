@@ -6,7 +6,6 @@
 #include "tsmartpointer.h"
 #include "tgeometry.h"
 #include "tpersist.h"
-#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
@@ -48,7 +47,7 @@ class DVAPI TStageObjectSpline final : public TSmartObject, public TPersist {
 
   // For Tahoma2D Motion Path compatibility
   bool m_externalDataFound;
-  QList<TPointD> m_interpolationStroke;
+  std::vector<TPointD> m_interpolationStroke;
   bool m_active;
   int m_color;
   int m_steps;

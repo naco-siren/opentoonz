@@ -1,5 +1,6 @@
 set(MOC_HEADERS
     ../include/toonz/palettecontroller.h
+    ../include/toonz/stylemanager.h
     ../include/toonz/tcolumnhandle.h
     ../include/toonz/tframehandle.h
     ../include/toonz/tfxhandle.h
@@ -71,6 +72,7 @@ set(MOC_HEADERS
     ../include/toonzqt/seethroughwindow.h
     ../include/toonzqt/spectrumfield.h
     ../include/toonzqt/spreadsheetviewer.h
+    ../include/orientation.h
     ../include/toonzqt/stageschematicnode.h
     ../include/toonzqt/stageschematicscene.h
     ../include/toonzqt/studiopaletteviewer.h
@@ -222,6 +224,9 @@ set(SOURCES
 	preferencessignals.cpp
 	tundomanagersignals.cpp
 	palettecontroller.cpp
+	corefeedback.cpp
+	stylemanager.cpp
+	orientation.cpp
 	tcolumnhandle.cpp
 	tframehandle.cpp
 	tfxhandle.cpp
@@ -291,8 +296,8 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
-# GLU, which planeviewer.cpp calls directly (gluOrtho2D and the like): linked
-# here, not through another library, since on Windows a DLL must resolve its
+# GLU, which planeviewer.cpp and stylemanager.cpp (since step 17c) call
+# directly (gluOrtho2D and the like): linked here, not through another library, since on Windows a DLL must resolve its
 # own imports (doc/nexttoonz_core_noqt.md, 8.56).
 # On macOS GLU is part of the OpenGL framework (GL_LIB).
 if(BUILD_ENV_MSVC)
@@ -306,5 +311,8 @@ target_link_libraries(toonzqt Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
 # tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
 target_link_libraries(toonzqt tnzglview)
+# the script console (scriptconsole.cpp): the engine is toonzscript's since
+# step 19b of doc/nexttoonz_core_noqt.md
+target_link_libraries(toonzqt toonzscript)
 # TMsgCore and DVGui::warning, in tfarm since step 13c
 target_link_libraries(toonzqt tfarm)

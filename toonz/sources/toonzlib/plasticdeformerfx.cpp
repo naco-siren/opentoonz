@@ -15,7 +15,6 @@
 // TnzExt includes
 #include "ext/plasticskeleton.h"
 #include "ext/plasticdeformerstorage.h"
-#include "ext/ttexturesstorage.h"
 #include "ext/plasticvisualsettings.h"
 #include "ext/meshutils.h"
 
@@ -23,23 +22,17 @@
 #include "trenderer.h"
 
 // TnzCore includes
-#include "tgl.h"
-#include "tofflinegl.h"
-#include "tgldisplaylistsmanager.h"
 #include "tconvert.h"
 #include "trop.h"
 #include "tvectorrasterizer.h"
 #include "tcanvasutil.h"
 
-#include <QOpenGLFramebufferObject>
-#include <QOffscreenSurface>
 
-#include "tglview.h"
-#include <QSurfaceFormat>
-#include <QOpenGLContext>
-#include <QImage>
-#include <QThread>
+#include "toonz/withoutopengl.h"
+
 #include <algorithm>
+#include <atomic>
+#include <cstring>
 
 FX_IDENTIFIER_IS_HIDDEN(PlasticDeformerFx, "plasticDeformerFx")
 
@@ -428,128 +421,31 @@ void PlasticDeformerFx::doCompute(TTile &tile, double frame,
                        meshToWorldMeshAff))
     return;
 
-  // Draw the textured mesh using the working approach
-  {
-    // Prepare texture
-    TRaster32P tex(inTile.getRaster());
-    TRop::depremultiply(tex);
-    static TAtomicVar var;
-    const std::string &texId = "render_tex " + std::to_string(++var);
-
-    // Use the working context creation approach
-    std::unique_ptr<QOpenGLContext> context(new QOpenGLContext());
-    context->moveToThread(QThread::currentThread());
-
-    // Share context with current if available
-    if (QOpenGLContext::currentContext())
-      context->setShareContext(QOpenGLContext::currentContext());
-
-    context->setFormat(QSurfaceFormat::defaultFormat());
-
-    if (!context->create()) {
-      TSysLog::error("PlasticDeformerFx: Failed to create OpenGL context");
-      tile.getRaster()->clear();
-      return;
-    }
-
-    if (!context->makeCurrent(
-                 TGLView::qtSurface(info.m_offScreenSurface.get()))) {
-      TSysLog::error("PlasticDeformerFx: Failed to make context current");
-      tile.getRaster()->clear();
-      return;
-    }
-
-    TDimension d = tile.getRaster()->getSize();
-    QOpenGLFramebufferObject fb(d.lx, d.ly);
-
-    if (!fb.bind()) {
-      TSysLog::error("PlasticDeformerFx: Failed to bind FBO");
-      tile.getRaster()->clear();
-      return;
-    }
-
-    // Load texture
-    TTexturesStorage *ts                = TTexturesStorage::instance();
-    const DrawableTextureDataP &texData = ts->loadTexture(texId, tex, bbox);
-    if (!texData) {
-      TSysLog::error("PlasticDeformerFx: Failed to load texture data");
-      fb.release();
-      tile.getRaster()->clear();
-      return;
-    }
-
-    // Set up OpenGL for rendering
-    glViewport(0, 0, d.lx, d.ly);
-    glClearColor(0, 0, 0, 0);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    gluOrtho2D(0, d.lx, 0, d.ly);
-
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-
-    // Use the working transformation
-    tglMultMatrix(TTranslation(-tile.m_pos) * info.m_affine *
-                  meshToWorldMeshAff);
-
-    glEnable(GL_BLEND);
-    glEnable(GL_TEXTURE_2D);
-
-    // Draw the mesh
-    tglDraw(*mi, *texData, meshToTextureAff, *dataGroup);
-
-    // Retrieve drawing and copy to output tile
-
-    QImage img = fb.toImage().scaled(QSize(d.lx, d.ly), Qt::IgnoreAspectRatio,
-                                     Qt::SmoothTransformation);
-    int wrap   = tile.getRaster()->getLx() * sizeof(TPixel32);
-    if (!m_was64bit) {
-      uchar *srcPix = img.bits();
-      uchar *dstPix = tile.getRaster()->getRawData() + wrap * (d.ly - 1);
-      for (int y = 0; y < d.ly; y++) {
-        memcpy(dstPix, srcPix, wrap);
-        dstPix -= wrap;
-        srcPix += wrap;
-      }
-    } else if (m_was64bit) {
-      TRaster64P newRaster(tile.getRaster()->getSize());
-      TRaster32P tempRaster(tile.getRaster()->getSize());
-      uchar *srcPix = img.bits();
-      uchar *dstPix = tempRaster.getPointer()->getRawData() + wrap * (d.ly - 1);
-      for (int y = 0; y < d.ly; y++) {
-        memcpy(dstPix, srcPix, wrap);
-        dstPix -= wrap;
-        srcPix += wrap;
-      }
-      TRop::convert(newRaster, tempRaster);
-      int size = tile.getRaster()->getLx() * tile.getRaster()->getLy() *
-                 sizeof(TPixel64);
-      srcPix = newRaster.getPointer()->getRawData();
-      dstPix = tile.getRaster()->getRawData();
-      memcpy(dstPix, srcPix, size);
+  // Draw the textured mesh with OpenGL (toonzglview, since step 17.1d)
+  if (PlasticDeformerGlFallback gl = glFallback().load()) {
+    if (gl(tile, inTile, bbox, *mi, *dataGroup, meshToTextureAff,
+           TTranslation(-tile.m_pos) * info.m_affine * meshToWorldMeshAff,
+           info, m_was64bit) &&
+        m_was64bit)
       texInfo.m_bpp = 64;
-    }
-
-    fb.release();
-
-    // Cleanup context->getRaster(tile.getRaster());
-    glFlush();
-    glFinish();
-
-    // Unload texture to prevent memory leaks
-    // ts->unloadTexture(texId); // Auto-released ttexturesstorage??
-
-    context->doneCurrent();
+    return;
   }
 
-  // Verify no OpenGL errors
-  GLenum err = glGetError();
-  if (err != GL_NO_ERROR) {
-    TSysLog::warning("PlasticDeformerFx: OpenGL error after draw: " +
-                     std::to_string(err));
-  }
+  // No OpenGL (decision Q17.1-C): nothing drawn
+  tile.getRaster()->clear();
+  WithoutOpenGl::reportInRender(WithoutOpenGl::PlasticFx);
+}
+
+//-----------------------------------------------------------------------------------
+
+std::atomic<PlasticDeformerGlFallback> &PlasticDeformerFx::glFallback() {
+  static std::atomic<PlasticDeformerGlFallback> fallback{nullptr};
+  return fallback;
+}
+
+PlasticDeformerGlFallback setPlasticDeformerGlFallback(
+    PlasticDeformerGlFallback fallback) {
+  return PlasticDeformerFx::glFallback().exchange(fallback);
 }
 
 //-----------------------------------------------------------------------------------

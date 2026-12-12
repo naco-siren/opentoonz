@@ -38,6 +38,7 @@
 #include <QGraphicsSceneContextMenuEvent>
 #include <QGraphicsSceneMouseEvent>
 #include <QFileDialog>
+#include <QStack>
 
 TEnv::IntVar ShowLetterOnOutputPortOfStageNode(
     "ShowLetterOnOutputPortOfStageNode", 0);
@@ -927,7 +928,8 @@ void StageSchematicScene::onPegbarAdded() {
   // clickedPos will be null(0,0) if it called from the toolbar
   QPointF clickedPos = qobject_cast<QAction *>(sender())->data().toPointF();
 
-  TStageObjectCmd::addNewPegbar(m_xshHandle, m_objHandle, clickedPos);
+  TStageObjectCmd::addNewPegbar(m_xshHandle, m_objHandle,
+                                TPointD(clickedPos.x(), clickedPos.y()));
 }
 
 //------------------------------------------------------------------
@@ -939,7 +941,7 @@ void StageSchematicScene::onSplineAdded() {
   QPointF clickedPos = qobject_cast<QAction *>(sender())->data().toPointF();
 
   TStageObjectCmd::addNewSpline(m_xshHandle, m_objHandle, m_colHandle,
-                                clickedPos);
+                                TPointD(clickedPos.x(), clickedPos.y()));
 }
 
 //------------------------------------------------------------------
@@ -950,7 +952,8 @@ void StageSchematicScene::onCameraAdded() {
   // clickedPos will be null(0,0) if it called from the toolbar
   QPointF clickedPos = qobject_cast<QAction *>(sender())->data().toPointF();
 
-  TStageObjectCmd::addNewCamera(m_xshHandle, m_objHandle, clickedPos);
+  TStageObjectCmd::addNewCamera(m_xshHandle, m_objHandle,
+                                TPointD(clickedPos.x(), clickedPos.y()));
 }
 
 //------------------------------------------------------------------

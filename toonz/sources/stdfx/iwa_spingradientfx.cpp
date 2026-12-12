@@ -5,8 +5,6 @@
 #include "tspectrumparam.h"
 #include "gradients.h"
 
-#include <QPolygonF>
-
 #include <array>
 #include <algorithm>
 

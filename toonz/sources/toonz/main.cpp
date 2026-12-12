@@ -13,6 +13,8 @@
 #include "thirdparty.h"
 #include "ffmpegio.h"
 #include "tmsgcore.h"
+#include "toonzqt/corefeedback.h"
+#include "orientation.h"
 #include "toonzqt/qtsoundoutput.h"
 
 // TnzTools includes
@@ -144,6 +146,7 @@ static void toonzRunOutOfContMemHandler(unsigned long size) {
 DV_IMPORT_API void initStdFx();
 DV_IMPORT_API void initColorFx();
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 
 //-----------------------------------------------------------------------------
 
@@ -204,9 +207,12 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
   // Q13f-C, known issue 76); ffmpegio's installExternalProgramRunner() is
   // kept for the day the fx is mended.
   initStdFx();
+  initStdFxGl();  // the GPU fxs, out of stdfx since step 19e
   initColorFx();
   // The OpenGL drawing the core reaches (doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();
+  // toonzlib's OpenGL drawing (step 17.1d)
+  ToonzGlView::install();
 
   // TPluginManager::instance()->loadStandardPlugins();
 
@@ -284,6 +290,10 @@ int main(int argc, char *argv[]) {
   // The core's messages (tmessage.h) go to the message viewer and popups,
   // as before step 13c of doc/nexttoonz_core_noqt.md
   TMsgCore::installAsMessageSink();
+  // the wait cursor and progress dialog the core asks for (step 17c)
+  installCoreFeedbackSinks();
+  // the xsheet layouts of the preferences for the core (step 17f)
+  Orientations::provideToCore();
 
 #ifndef _WIN32
   // The sound output, Qt Multimedia (step 13e of doc/nexttoonz_core_noqt.md;

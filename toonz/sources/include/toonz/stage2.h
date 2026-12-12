@@ -7,6 +7,8 @@
 #include "toonz/stage.h"
 #include "toonz/autoclose.h"
 
+#include <functional>
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TOONZLIB_EXPORTS
@@ -21,7 +23,19 @@
 
 //    Forward declarations
 
+// The menu action a check follows (setToggle(QAction *)): defined in
+// stage2_qt.cpp, built with Qt only (step 17b of doc/nexttoonz_core_noqt.md).
 class QAction;
+
+//! The interface's on/off switch a check follows: its state, how to flip it
+//! as the user would (so that whatever listens to the switch hears it), and
+//! how to set it without that.
+struct DVAPI StageCheckToggle {
+  std::function<bool()> isChecked;
+  std::function<void()> trigger;
+  std::function<void(bool)> setChecked;
+  explicit operator bool() const { return bool(isChecked); }
+};
 
 namespace Stage {
 DVVAR extern const double bigBoxSize[];
@@ -97,12 +111,13 @@ private:
 //*****************************************************************************
 
 class DVAPI CameraTestCheck {
-  QAction *m_toggle;
+  StageCheckToggle m_toggle;
 
 public:
   static CameraTestCheck *instance();
 
-  void setToggle(QAction *toggle);
+  void setToggle(const StageCheckToggle &toggle);
+  void setToggle(QAction *toggle);  // with Qt only
 
   bool isEnabled() const;
   void setIsEnabled(bool on);
@@ -114,12 +129,13 @@ private:
 //=============================================================================
 
 class DVAPI CleanupPreviewCheck {
-  QAction *m_toggle;
+  StageCheckToggle m_toggle;
 
 public:
   static CleanupPreviewCheck *instance();
 
-  void setToggle(QAction *toggle);
+  void setToggle(const StageCheckToggle &toggle);
+  void setToggle(QAction *toggle);  // with Qt only
 
   bool isEnabled() const;
   void setIsEnabled(bool on);
@@ -132,12 +148,13 @@ private:
 
 class DVAPI SetScanCropboxCheck {
   bool m_enabled;
-  QAction *m_toggle;
+  StageCheckToggle m_toggle;
 
 public:
   static SetScanCropboxCheck *instance();
 
-  void setToggle(QAction *toggle);
+  void setToggle(const StageCheckToggle &toggle);
+  void setToggle(QAction *toggle);  // with Qt only
 
   bool isEnabled() const { return m_enabled; }
   void setIsEnabled(bool on);

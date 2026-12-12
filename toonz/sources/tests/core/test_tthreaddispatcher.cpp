@@ -184,3 +184,11 @@ TEST(TMainThreadDispatcher, TheDefaultWaitEndsWhenPostedWorkMakesItTrue) {
   other.join();
   EXPECT_TRUE(done);
 }
+
+// postAfter() (step 17f): without a dispatcher, at once, as post().
+TEST(TMainThreadDispatcher, WithoutOnePostAfterRunsAtOnce) {
+  TThread::setMainThreadDispatcher(nullptr);
+  bool ran = false;
+  TThread::mainThreadDispatcher()->postAfter(500, [&] { ran = true; });
+  EXPECT_TRUE(ran);
+}

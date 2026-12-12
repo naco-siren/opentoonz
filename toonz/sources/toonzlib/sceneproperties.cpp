@@ -19,41 +19,45 @@
 #include "tscanner.h"
 
 // TnzCore includes
+#include "tconvert.h"
 #include "tstream.h"
 #include "tpalette.h"
 #include "tproperty.h"
 #include "tiio.h"
+#include "ttranslatabletext.h"
 
 namespace {
-const QList<TSceneProperties::CellMark> getDefaultCellMarks() {
-  return QList<TSceneProperties::CellMark>{
-      {QObject::tr("Red"), TPixel32(167, 55, 55)},
-      {QObject::tr("Orange"), TPixel32(195, 115, 40)},
-      {QObject::tr("Yellow"), TPixel32(214, 183, 22)},
-      {QObject::tr("Light Green"), TPixel32(165, 179, 57)},
-      {QObject::tr("Green"), TPixel32(82, 157, 79)},
-      {QObject::tr("Light Blue"), TPixel32(71, 142, 165)},
-      {QObject::tr("Blue"), TPixel32(64, 103, 172)},
-      {QObject::tr("Dark Blue"), TPixel32(60, 49, 187)},
-      {QObject::tr("Purple"), TPixel32(108, 66, 170)},
-      {QObject::tr("Pink"), TPixel32(161, 75, 140)},
-      {QObject::tr("Dark Pink"), TPixel32(111, 29, 108)},
-      {QObject::tr("White"), TPixel32(255, 255, 255)}};
+// The default names are saved with the scene: translated as data (decision
+// Q7-B), in the context tr() had.
+const std::vector<TSceneProperties::CellMark> getDefaultCellMarks() {
+  return std::vector<TSceneProperties::CellMark>{
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Red"))), TPixel32(167, 55, 55)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Orange"))), TPixel32(195, 115, 40)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Yellow"))), TPixel32(214, 183, 22)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Light Green"))), TPixel32(165, 179, 57)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Green"))), TPixel32(82, 157, 79)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Light Blue"))), TPixel32(71, 142, 165)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Blue"))), TPixel32(64, 103, 172)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Dark Blue"))), TPixel32(60, 49, 187)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Purple"))), TPixel32(108, 66, 170)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Pink"))), TPixel32(161, 75, 140)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Dark Pink"))), TPixel32(111, 29, 108)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "White"))), TPixel32(255, 255, 255)}};
 }
 
-const QList<TSceneProperties::ColorFilter> getDefaultColorFilters() {
-  return QList<TSceneProperties::ColorFilter>{
-      {QObject::tr("None"), TPixel::Black},  // not editable
-      {QObject::tr("Red"), TPixel::Red},
-      {QObject::tr("Green"), TPixel::Green},
-      {QObject::tr("Blue"), TPixel::Blue},
-      {QObject::tr("DarkYellow"), TPixel(128, 128, 0)},
-      {QObject::tr("DarkCyan"), TPixel32(0, 128, 128)},
-      {QObject::tr("DarkMagenta"), TPixel32(128, 0, 128)},
-      {"", TPixel::Black},
-      {"", TPixel::Black},
-      {"", TPixel::Black},
-      {"", TPixel::Black}};
+const std::vector<TSceneProperties::ColorFilter> getDefaultColorFilters() {
+  return std::vector<TSceneProperties::ColorFilter>{
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "None"))), TPixel::Black},  // not editable
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Red"))), TPixel::Red},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Green"))), TPixel::Green},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "Blue"))), TPixel::Blue},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkYellow"))), TPixel(128, 128, 0)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkCyan"))), TPixel32(0, 128, 128)},
+      {translateForData(TTranslatableText("QObject", QT_TRANSLATE_NOOP("QObject", "DarkMagenta"))), TPixel32(128, 0, 128)},
+      {L"", TPixel::Black},
+      {L"", TPixel::Black},
+      {L"", TPixel::Black},
+      {L"", TPixel::Black}};
 }
 }  // namespace
 
@@ -132,12 +136,12 @@ void TSceneProperties::assign(const TSceneProperties *sprop) {
   m_fieldGuideAspectRatio     = sprop->m_fieldGuideAspectRatio;
   m_columnColorFilterOnRender = sprop->m_columnColorFilterOnRender;
   int i;
-  for (i = 0; i < m_notesColor.size(); i++)
-    m_notesColor.replace(i, sprop->getNoteColor(i));
-  for (i = 0; i < m_cellMarks.size(); i++)
-    m_cellMarks.replace(i, sprop->getCellMark(i));
-  for (i = 0; i < m_colorFilters.size(); i++)
-    m_colorFilters.replace(i, sprop->getColorFilter(i));
+  for (i = 0; i < (int)m_notesColor.size(); i++)
+    m_notesColor[i] = sprop->getNoteColor(i);
+  for (i = 0; i < (int)m_cellMarks.size(); i++)
+    m_cellMarks[i] = sprop->getCellMark(i);
+  for (i = 0; i < (int)m_colorFilters.size(); i++)
+    m_colorFilters[i] = sprop->getColorFilter(i);
 }
 
 //-----------------------------------------------------------------------------
@@ -371,7 +375,8 @@ void TSceneProperties::saveData(TOStream &os) const {
             TFrameId().getStartSeqInd()) {
       os.openChild("frameFormat");
       os.child("padding") << (int)out.formatTemplateFId().getZeroPadding();
-      os.child("sepchar") << QString(out.formatTemplateFId().getStartSeqInd());
+      os.child("sepchar")
+          << std::string(1, out.formatTemplateFId().getStartSeqInd());
       os.closeChild();
     }
 
@@ -396,18 +401,19 @@ void TSceneProperties::saveData(TOStream &os) const {
     os.child("cameraCaputureSaveInPath") << m_camCapSaveInPath;
 
   os.openChild("noteColors");
-  for (i = 0; i < m_notesColor.size(); i++) os << m_notesColor.at(i);
+  for (i = 0; i < (int)m_notesColor.size(); i++) os << m_notesColor.at(i);
   os.closeChild();
 
   if (!hasDefaultCellMarks()) {
     os.openChild("cellMarks");
-    for (auto mark : m_cellMarks) os << mark.name.toStdString() << mark.color;
+    for (auto mark : m_cellMarks)
+      os << toUtf8AsQString(mark.name) << mark.color;
     os.closeChild();
   }
   if (!hasDefaultColorFilters()) {
     os.openChild("colorFilters");
     for (auto filter : m_colorFilters)
-      os << filter.name.toStdString() << filter.color;
+      os << toUtf8AsQString(filter.name) << filter.color;
     os.closeChild();
   }
 }
@@ -777,9 +783,12 @@ void TSceneProperties::loadData(TIStream &is, bool isLoadingProject) {
                   is >> padding;
                   out.formatTemplateFId().setZeroPadding(padding);
                 } else if (tagName == "sepchar") {
-                  QString sepChar;
+                  // the first character, as QString::toLatin1 gave it (a
+                  // byte from 0x80 up was not Latin-1 there: 0)
+                  std::string sepChar;
                   is >> sepChar;
-                  out.formatTemplateFId().setStartSeqInd(sepChar[0].toLatin1());
+                  const char c = sepChar.empty() ? 0 : sepChar[0];
+                  out.formatTemplateFId().setStartSeqInd((c & 0x80) ? 0 : c);
                 } else
                   throw TException("unexpected tag: " + tagName);
                 is.closeChild();
@@ -821,7 +830,7 @@ void TSceneProperties::loadData(TIStream &is, bool isLoadingProject) {
       while (!is.eos()) {
         TPixel32 color;
         is >> color;
-        m_notesColor.replace(i, color);
+        if (i < (int)m_notesColor.size()) m_notesColor[i] = color;
         i++;
       }
       assert(i == 7);
@@ -833,7 +842,8 @@ void TSceneProperties::loadData(TIStream &is, bool isLoadingProject) {
         TPixel32 color;
         std::string name;
         is >> name >> color;
-        m_cellMarks.replace(i, {QString::fromStdString(name), color});
+        if (i < (int)m_cellMarks.size())
+          m_cellMarks[i] = {::to_wstring(name), color};
         i++;
       }
     } else if (tagName == "colorFilters") {
@@ -842,7 +852,8 @@ void TSceneProperties::loadData(TIStream &is, bool isLoadingProject) {
         TPixel32 color;
         std::string name;
         is >> name >> color;
-        m_colorFilters.replace(i, {QString::fromStdString(name), color});
+        if (i < (int)m_colorFilters.size())
+          m_colorFilters[i] = {::to_wstring(name), color};
         i++;
       }
     } else {
@@ -912,7 +923,9 @@ void TSceneProperties::cloneCamerasTo(TStageObjectTree *stageObjects) const {
 
 //-----------------------------------------------------------------------------
 
-QList<TPixel32> TSceneProperties::getNoteColors() const { return m_notesColor; }
+std::vector<TPixel32> TSceneProperties::getNoteColors() const {
+  return m_notesColor;
+}
 
 //-----------------------------------------------------------------------------
 
@@ -928,7 +941,7 @@ void TSceneProperties::setNoteColor(TPixel32 color, int colorIndex) {
 
 //-----------------------------------------------------------------------------
 
-QList<TSceneProperties::CellMark> TSceneProperties::getCellMarks() const {
+std::vector<TSceneProperties::CellMark> TSceneProperties::getCellMarks() const {
   return m_cellMarks;
 }
 
@@ -954,7 +967,8 @@ bool TSceneProperties::hasDefaultCellMarks() const {
 
 //-----------------------------------------------------------------------------
 
-QList<TSceneProperties::ColorFilter> TSceneProperties::getColorFilters() const {
+std::vector<TSceneProperties::ColorFilter> TSceneProperties::getColorFilters()
+    const {
   return m_colorFilters;
 }
 

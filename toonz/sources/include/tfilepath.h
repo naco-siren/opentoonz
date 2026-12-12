@@ -202,6 +202,13 @@ public:
   static bool useStandard() { return m_useStandard; }
   static QString fidRegExpStr();  // tfilepath_qt.cpp
 
+  //! The frame of a cell as a saved xsheet column writes it ("12", "3a",
+  //! "-1" or "" for an empty cell, "-" or "-2" for no frame): what matching
+  //! "^" + fidRegExpStr() + "$" gave, under the current suffix settings
+  //! (step 17e of doc/nexttoonz_core_noqt.md); TFrameId() when it does not
+  //! match.
+  static TFrameId frameIdFromCellString(const std::wstring &str);
+
   /*!This constructor creates a string by removing redundancies ('//', './',
      etc.) and trailing slashes, correcting (redressing) "twisted" slashes.
       Note: if the current directory is ".", it becomes "".

@@ -62,7 +62,7 @@ public:
     m_markAfter = {m_markBefore.name, color};
   }
   EditCellMarkUndo(int id, QString name) : EditCellMarkUndo(id) {
-    m_markAfter = {name, m_markBefore.color};
+    m_markAfter = {name.toStdWString(), m_markBefore.color};
   }
 
   void set(const TSceneProperties::CellMark &mark) const {
@@ -101,7 +101,7 @@ public:
                          ->getScene()
                          ->getProperties()
                          ->getColorFilter(id);
-    m_filterAfter = {name, color};
+    m_filterAfter = {name.toStdWString(), color};
   }
 
   void set(const TSceneProperties::ColorFilter &filter) const {
@@ -166,7 +166,7 @@ QImage::Format_ARGB32);
 CellMarksPopup::CellMarksPopup(QWidget *parent) : QDialog(parent) {
   setWindowTitle(tr("Cell Marks Settings"));
 
-  QList<TSceneProperties::CellMark> marks = TApp::instance()
+  std::vector<TSceneProperties::CellMark> marks = TApp::instance()
                                                 ->getCurrentScene()
                                                 ->getScene()
                                                 ->getProperties()
@@ -181,7 +181,8 @@ CellMarksPopup::CellMarksPopup(QWidget *parent) : QDialog(parent) {
     for (auto mark : marks) {
       ColorField *colorF = new ColorField(this, false, mark.color, 20);
       colorF->hideChannelsFields(true);
-      QLineEdit *nameF = new QLineEdit(mark.name, this);
+      QLineEdit *nameF =
+          new QLineEdit(QString::fromStdWString(mark.name), this);
       m_fields.append({id, colorF, nameF});
 
       int row = layout->rowCount();
@@ -203,17 +204,17 @@ CellMarksPopup::CellMarksPopup(QWidget *parent) : QDialog(parent) {
 }
 
 void CellMarksPopup::update() {
-  QList<TSceneProperties::CellMark> marks = TApp::instance()
+  std::vector<TSceneProperties::CellMark> marks = TApp::instance()
                                                 ->getCurrentScene()
                                                 ->getScene()
                                                 ->getProperties()
                                                 ->getCellMarks();
-  assert(marks.count() == m_fields.count());
+  assert((int)marks.size() == m_fields.count());
   int id = 0;
   for (auto mark : marks) {
     assert(m_fields[id].id == id);
     m_fields[id].colorField->setColor(mark.color);
-    m_fields[id].nameField->setText(mark.name);
+    m_fields[id].nameField->setText(QString::fromStdWString(mark.name));
     id++;
   }
 }
@@ -258,12 +259,12 @@ void CellMarksPopup::onNameChanged() {
   if (id < 0) return;
 
   // return if the value is unchanged
-  QString oldName = TApp::instance()
-                        ->getCurrentScene()
-                        ->getScene()
-                        ->getProperties()
-                        ->getCellMark(id)
-                        .name;
+  QString oldName = QString::fromStdWString(TApp::instance()
+                                                ->getCurrentScene()
+                                                ->getScene()
+                                                ->getProperties()
+                                                ->getCellMark(id)
+                                                .name);
   if (nameF->text() == oldName) return;
   // reject empty string
   if (nameF->text().isEmpty()) {
@@ -283,7 +284,7 @@ void CellMarksPopup::onNameChanged() {
 ColorFiltersPopup::ColorFiltersPopup(QWidget *parent) : QDialog(parent) {
   setWindowTitle(tr("Color Filters Settings"));
 
-  QList<TSceneProperties::ColorFilter> filters = TApp::instance()
+  std::vector<TSceneProperties::ColorFilter> filters = TApp::instance()
                                                      ->getCurrentScene()
                                                      ->getScene()
                                                      ->getProperties()
@@ -303,13 +304,14 @@ ColorFiltersPopup::ColorFiltersPopup(QWidget *parent) : QDialog(parent) {
       }
       ColorField *colorF = new ColorField(this, false, filter.color, 20);
       colorF->hideChannelsFields(true);
-      QLineEdit *nameF      = new QLineEdit(filter.name, this);
+      QLineEdit *nameF =
+          new QLineEdit(QString::fromStdWString(filter.name), this);
       QPushButton *clearBtn = new QPushButton(this);
       clearBtn->setFixedSize(20, 20);
       clearBtn->setToolTip(tr("Clear"));
       clearBtn->setIcon(createQIcon("delete"));
       clearBtn->setFocusPolicy(Qt::NoFocus);
-      clearBtn->setDisabled(filter.name.isEmpty());
+      clearBtn->setDisabled(filter.name.empty());
 
       m_fields.insert(id, {colorF, nameF, clearBtn});
 
@@ -331,12 +333,12 @@ ColorFiltersPopup::ColorFiltersPopup(QWidget *parent) : QDialog(parent) {
 }
 
 void ColorFiltersPopup::updateContents() {
-  QList<TSceneProperties::ColorFilter> filters = TApp::instance()
+  std::vector<TSceneProperties::ColorFilter> filters = TApp::instance()
                                                      ->getCurrentScene()
                                                      ->getScene()
                                                      ->getProperties()
                                                      ->getColorFilters();
-  assert(filters.count() == m_fields.count() + 1);
+  assert((int)filters.size() == m_fields.count() + 1);
   int id = 0;
   for (const auto &filter : filters) {
     // skip filter#0 (None)
@@ -346,8 +348,8 @@ void ColorFiltersPopup::updateContents() {
     }
     assert(m_fields.contains(id));
     m_fields[id].colorField->setColor(filter.color);
-    m_fields[id].nameField->setText(filter.name);
-    m_fields[id].clearBtn->setDisabled(filter.name.isEmpty());
+    m_fields[id].nameField->setText(QString::fromStdWString(filter.name));
+    m_fields[id].clearBtn->setDisabled(filter.name.empty());
     id++;
   }
 }
@@ -373,7 +375,7 @@ void ColorFiltersPopup::onColorChanged(const TPixel32 &color, bool isDragging) {
                                             ->getColorFilter(id);
   if (color == oldCF.color) return;
 
-  QString name = oldCF.name;
+  QString name = QString::fromStdWString(oldCF.name);
   if (name.isEmpty()) {
     name = tr("Color Filter %1").arg(id);
     m_fields[id].nameField->setText(name);
@@ -403,15 +405,15 @@ void ColorFiltersPopup::onNameChanged() {
                                             ->getScene()
                                             ->getProperties()
                                             ->getColorFilter(id);
-  if (nameF->text() == oldCF.name) return;
+  if (nameF->text() == QString::fromStdWString(oldCF.name)) return;
   // reject empty string
   if (nameF->text().isEmpty()) {
-    nameF->setText(oldCF.name);
+    nameF->setText(QString::fromStdWString(oldCF.name));
     return;
   }
 
   TPixel32 color = oldCF.color;
-  if (oldCF.name.isEmpty()) {
+  if (oldCF.name.empty()) {
     color = TPixel::Red;
     m_fields[id].colorField->setColor(color);
     m_fields[id].clearBtn->setEnabled(true);
@@ -441,7 +443,7 @@ void ColorFiltersPopup::onClearButtonClicked() {
                                             ->getScene()
                                             ->getProperties()
                                             ->getColorFilter(id);
-  if (oldCF.name.isEmpty()) return;
+  if (oldCF.name.empty()) return;
 
   m_fields[id].colorField->setColor(TPixel::Black);
   m_fields[id].nameField->setText("");

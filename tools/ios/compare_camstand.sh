@@ -1,0 +1,74 @@
+#!/bin/bash
+# The iPad demo shell's camera-stand frames against the desktop's (step 18f
+# of doc/nexttoonz_core_noqt.md): the three basic scenes, frames 0, count/2
+# and count - 1, at 640 x 360. The desktop draws them in the toonzlib tests
+# (CamstandFrames.*, with Qt and, when given, without); the shell, installed
+# in an iPad simulator, with --dump-camstand. Each file compared byte for
+# byte; for those that differ, how many pixels and by how much.
+#
+#   tools/ios/compare_camstand.sh <work dir> <toonzlib tests with Qt> \
+#       [<toonzlib tests without Qt>]
+#
+# The shell must be built (tools/ios/run_demo.sh, or --build-only with
+# NEXTTOONZ_IOS_DEMO_WORK); NEXTTOONZ_IOS_DEMO_WORK says where (default
+# toonz/build-ios-demo), NEXTTOONZ_IOS_SIMULATOR which simulator (default
+# the booted iPad).
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+work=${1:?usage: $0 <work dir> <toonzlib tests with Qt> [<without Qt>]}
+withqt=$2
+noqt=${3:-}
+app=${NEXTTOONZ_IOS_DEMO_WORK:-$root/toonz/build-ios-demo}/NextToonzDemo.app
+mkdir -p "$work"
+work=$(cd "$work" && pwd)
+rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"
+mkdir -p "$work/desktop" "$work/desktop_noqt" "$work/ipad"
+
+echo "--- the desktop, with Qt"
+QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
+  NEXTTOONZ_CAMSTAND_DUMP=$work/desktop \
+  "$withqt" --gtest_filter='BasicScenes/CamstandFrames.*' | tail -1
+if [ -n "$noqt" ]; then
+  echo "--- the desktop, without Qt"
+  NEXTTOONZ_CAMSTAND_DUMP=$work/desktop_noqt \
+    "$noqt" --gtest_filter='BasicScenes/CamstandFrames.*' | tail -1
+fi
+
+echo "--- the iPad simulator"
+device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices booted |
+    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
+[ -n "$device" ] || { echo "no booted iPad simulator" >&2; exit 1; }
+xcrun simctl install "$device" "$app"
+xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
+xcrun simctl launch "$device" org.nexttoonz.demo --dump-camstand "$work/ipad" \
+    > /dev/null
+for _ in $(seq 120); do
+  [ "$(ls "$work/ipad" | wc -l)" -ge 9 ] && break
+  sleep 1
+done
+sleep 1
+
+echo "--- compared"
+python3 - "$work" <<'PY'
+import os, sys
+work = sys.argv[1]
+def compare(a, b):
+    x, y = open(a, 'rb').read(), open(b, 'rb').read()
+    if x == y: return 'same bytes'
+    if len(x) != len(y): return 'different sizes'
+    n = m = 0
+    for i in range(0, len(x), 4):
+        if x[i:i+4] != y[i:i+4]:
+            n += 1
+            m = max(m, max(abs(x[i+k] - y[i+k]) for k in range(4)))
+    return f'{n} pixels differ, by up to {m}'
+names = sorted(os.listdir(os.path.join(work, 'desktop')))
+for other in ('ipad', 'desktop_noqt'):
+    folder = os.path.join(work, other)
+    if not os.listdir(folder): continue
+    print(f'desktop with Qt against {other}:')
+    for n in names:
+        p = os.path.join(folder, n)
+        print(f'  {n}: ' + (compare(os.path.join(work, 'desktop', n), p)
+                            if os.path.exists(p) else 'missing'))
+PY

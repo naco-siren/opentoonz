@@ -59,6 +59,11 @@ private:
   TPixel32 m_color;
 
   std::map<MyPaintBrushSetting, float> m_baseValues;
+  // The brush's file is there but could not be read: without libmypaint
+  // (mypainttable.h; decision Q18-F of doc/nexttoonz_core_noqt.md). Its own
+  // values unknown, the values given are kept as they are, so that the
+  // palette saves what it loaded.
+  bool m_brushUnread = false;
 
   TFilePath decodePath(const TFilePath &path) const;
   void loadBrush(const TFilePath &path);
@@ -104,7 +109,8 @@ public:
 
   void setBaseValue(MyPaintBrushSetting id, bool enable, float value);
   void resetBaseValues();
-  bool saveBrushAs(const TFilePath &path, QString &errorMessage) const;
+  bool saveBrushAs(const TFilePath &path,
+                   QString &errorMessage) const;  // with Qt only
 
   void setBaseValue(MyPaintBrushSetting id, float value) {
     setBaseValue(id, true, value);

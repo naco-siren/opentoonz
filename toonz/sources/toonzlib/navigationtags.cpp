@@ -1,5 +1,6 @@
 #include "toonz/navigationtags.h"
 
+#include "tconvert.h"
 #include "tstream.h"
 #include "texception.h"
 #include "tenv.h"
@@ -8,13 +9,23 @@
 #include <limits.h>
 #endif
 
+namespace {
+// What QColor(r, g, b) held: a component out of 0..255 made it invalid, and
+// an invalid colour gave 0, 0, 0 (opaque).
+TPixel32 color(int r, int g, int b) {
+  if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255)
+    return TPixel32(0, 0, 0, 255);
+  return TPixel32(r, g, b, 255);
+}
+}  // namespace
+
 TEnv::IntVar NavigationTagLastColorR("NavigationTagLastColorR", 255);
 TEnv::IntVar NavigationTagLastColorG("NavigationTagLastColorG", 0);
 TEnv::IntVar NavigationTagLastColorB("NavigationTagLastColorB", 255);
 
 NavigationTags::NavigationTags() {
-  m_lastTagColorUsed = QColor(NavigationTagLastColorR, NavigationTagLastColorG,
-                              NavigationTagLastColorB);
+  m_lastTagColorUsed = color(NavigationTagLastColorR, NavigationTagLastColorG,
+                             NavigationTagLastColorB);
 }
 
 //-----------------------------------------------------------------------------
@@ -35,7 +46,7 @@ NavigationTags::Tag NavigationTags::getTag(int frame) {
 
 //-----------------------------------------------------------------------------
 
-void NavigationTags::addTag(int frame, QString label) {
+void NavigationTags::addTag(int frame, const std::wstring &label) {
   if (frame < 0 || isTagged(frame)) return;
 
   m_tags.push_back(Tag(frame, label, m_lastTagColorUsed));
@@ -133,7 +144,7 @@ int NavigationTags::getNextTag(int currentFrame) {
 
 //-----------------------------------------------------------------------------
 
-QString NavigationTags::getTagLabel(int frame) {
+std::wstring NavigationTags::getTagLabel(int frame) {
   Tag tag = getTag(frame);
 
   return tag.m_label;
@@ -141,7 +152,7 @@ QString NavigationTags::getTagLabel(int frame) {
 
 //-----------------------------------------------------------------------------
 
-void NavigationTags::setTagLabel(int frame, QString label) {
+void NavigationTags::setTagLabel(int frame, const std::wstring &label) {
   if (frame < 0) return;
 
   for (int i = 0; i < m_tags.size(); i++)
@@ -153,7 +164,7 @@ void NavigationTags::setTagLabel(int frame, QString label) {
 
 //-----------------------------------------------------------------------------
 
-QColor NavigationTags::getTagColor(int frame) {
+TPixel32 NavigationTags::getTagColor(int frame) {
   Tag tag = getTag(frame);
 
   return (tag.m_frame == -1) ? m_lastTagColorUsed : tag.m_color;
@@ -161,7 +172,8 @@ QColor NavigationTags::getTagColor(int frame) {
 
 //-----------------------------------------------------------------------------
 
-void NavigationTags::setTagColor(int frame, QColor color) {
+void NavigationTags::setTagColor(int frame, TPixel32 color) {
+  color.m = 255;
   if (frame < 0) return;
 
   for (int i = 0; i < m_tags.size(); i++)
@@ -171,9 +183,9 @@ void NavigationTags::setTagColor(int frame, QColor color) {
     }
 
   m_lastTagColorUsed      = color;
-  NavigationTagLastColorR = color.red();
-  NavigationTagLastColorG = color.green();
-  NavigationTagLastColorB = color.blue();
+  NavigationTagLastColorR = color.r;
+  NavigationTagLastColorG = color.g;
+  NavigationTagLastColorB = color.b;
 }
 
 //-----------------------------------------------------------------------------
@@ -185,10 +197,10 @@ void NavigationTags::saveData(TOStream &os) {
     os.openChild("tag");
     Tag tag = m_tags.at(i);
     os << tag.m_frame;
-    os << tag.m_label;
-    os << tag.m_color.red();
-    os << tag.m_color.green();
-    os << tag.m_color.blue();
+    os << toUtf8AsQString(tag.m_label);  // as the QString was written
+    os << (int)tag.m_color.r;
+    os << (int)tag.m_color.g;
+    os << (int)tag.m_color.b;
     os.closeChild();
   }
   os.closeChild();
@@ -209,12 +221,12 @@ void NavigationTags::loadData(TIStream &is) {
               is >> tag.m_frame;
               std::wstring text;
               is >> text;
-              tag.m_label = QString::fromStdWString(text);
+              tag.m_label = roundTripAsQString(text);  // as it went through QString
               int r, g, b;
               is >> r;
               is >> g;
               is >> b;
-              tag.m_color = QColor(r, g, b);
+              tag.m_color = color(r, g, b);
               m_tags.push_back(tag);
             }
           } else

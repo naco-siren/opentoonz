@@ -83,7 +83,9 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_toffscreensurface.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trectunion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreaddispatcher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_gcddispatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreadmutex.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_treadwritelock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttranslatabletext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tzcompress.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_timagecache.cpp
@@ -101,6 +103,8 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_sound_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_externfx_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tundo.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttextservice.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tenv_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_image_formats.cpp
 )
@@ -209,6 +213,14 @@ if(WITH_QT AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/toonzlib/CMakeLists.txt)
     add_subdirectory(toonzlib)
 endif()
 
+# toonzlib without Qt (step 18d of doc/nexttoonz_core_noqt.md): the
+# toonzlib tests that need no Qt, in the build without it
+if(NOT WITH_QT)
+    add_subdirectory(toonzlib_noqt)
+    # stdfx without Qt (step 19g): the fx tests that need no Qt
+    add_subdirectory(fx_noqt)
+endif()
+
 #-----------------------------------------------------------------------------
 # The Qt side of the thread pool (TThread::QtRunnable)
 
@@ -226,9 +238,9 @@ endif()
 #-----------------------------------------------------------------------------
 # The engine API (nexttoonzengine, step 11 of doc/nexttoonz_core_noqt.md)
 
-if(WITH_QT)
-    add_subdirectory(engine)
-endif()
+# (without Qt too since step 19h)
+
+add_subdirectory(engine)
 
 #-----------------------------------------------------------------------------
 # Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas),
@@ -240,8 +252,20 @@ if(WITH_SKIA)
 endif()
 
 option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they need an OpenGL context)" OFF)
+if(WITH_QT)
+    # the text toonzlib writes into rendered pictures (step 18a)
+    add_subdirectory(toonzlib_text)
+    # the scripts (QtScript bindings), pinned before they leave toonzlib
+    # (step 19a)
+    add_subdirectory(script)
+    # stdfx's effects, pinned before step 19 changes them (step 19c)
+    add_subdirectory(fx)
+endif()
+
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)
+    # what toonzlib draws with OpenGL (step 17.1a)
+    add_subdirectory(toonzlib_gl)
 endif()
 
 option(WITH_SKIA_SPIKE "Build the Phase 1 Skia spike test (needs WITH_SKIA)" OFF)

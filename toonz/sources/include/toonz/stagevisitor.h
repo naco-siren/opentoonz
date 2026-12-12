@@ -6,7 +6,7 @@
 // TnzCore includes
 #include "timage.h"
 #include "trastercm.h"
-#include "tgl.h"
+#include "trasterimage.h"
 #include <string>
 
 // TnzExt includes
@@ -42,9 +42,10 @@ class TVectorImage;
 class TRasterImage;
 class TToonzImage;
 class TMeshImage;
-class QPainter;
-class QPolygon;
-class QTransform;
+class TStroke;
+class TStageObject;
+class TVectorRenderData;
+struct PlasticVisualSettings;
 
 namespace Stage {
 class Player;
@@ -181,6 +182,68 @@ DVAPI void visit(Visitor &visitor, TXshSimpleLevel *level, const TFrameId &fid,
 DVAPI void visit(Visitor &visitor, TXshLevel *level, const TFrameId &fid,
                  const OnionSkinMask &osm, bool isPlaying);
 
+//! The stage object of \p player to be Plastic-deformed, or 0 if the rules
+//! do not deform it (a column under a mesh column, the mesh level there,
+//! the deformation shown).
+DVAPI TStageObject *plasticDeformedObject(const Player &player,
+                                          const PlasticVisualSettings &pvs);
+
+//**********************************************************************************************
+//    RasterPainter's OpenGL
+//**********************************************************************************************
+
+/*!
+  What RasterPainter draws with OpenGL, on the current context, when it has
+  no raster to draw on (step 17.1d of doc/nexttoonz_core_noqt.md, decision
+  Q17.1-B): the interface's OpenGL library (toonzglview) installs it at
+  start-up (ToonzGlView::install()). Without it a RasterPainter can draw
+  only on a raster set with setTarget(); without either it draws nothing
+  and hasTargetFailed() says so.
+*/
+class DVAPI RasterPainterGl {
+public:
+  virtual ~RasterPainterGl() {}
+
+  //! The stencil masks (TStencilControl).
+  virtual void beginMask() const   = 0;
+  virtual void endMask() const     = 0;
+  virtual void enableMask() const  = 0;
+  virtual void disableMask() const = 0;
+
+  //! \p ras (premultiplied) blended over the context, its bottom left
+  //! corner at \p pos, in the context's pixels.
+  virtual void drawPixels(const TRaster32P &ras, const TPoint &pos) const = 0;
+  //! The grey outline of a raster of \p size placed by \p aff (the
+  //! bounding box option).
+  virtual void drawBBox(const TAffine &aff, const TDimension &size) const = 0;
+
+  //! Writes only the channels of \p colorMask (TRop::RChan, ...); 0: all.
+  virtual void setColorMask(int colorMask) const = 0;
+  //! A vector image, as a stencil mask when \p asMask; the guided
+  //! drawing's stroke, if any, in \p guidedStroke.
+  virtual void drawVectorImage(const TVectorRenderData &rd, TVectorImage *vi,
+                               bool asMask,
+                               TStroke **guidedStroke) const = 0;
+
+  //! A mesh image's wireframe, stacking order and rigidity, as the visual
+  //! settings say.
+  virtual void drawMeshImage(TMeshImage *mi, const Player &player,
+                             const ImagePainter::VisualSettings &vs,
+                             const TAffine &viewAff) const = 0;
+  //! \p player's image, textured on its Plastic-deformed mesh.
+  virtual void drawPlasticDeformedImage(TStageObject *obj,
+                                        const Player &player,
+                                        const ImagePainter::VisualSettings &vs,
+                                        const TAffine &viewAff) const = 0;
+  //! Whether the calling thread may draw a Plastic deformation: on the
+  //! interface's thread only, as before (decision Q17.1-F).
+  virtual bool canDrawPlasticHere() const = 0;
+};
+
+//! Sets it, returning the one it replaces (nullptr: none).
+DVAPI const RasterPainterGl *setRasterPainterGl(const RasterPainterGl *gl);
+DVAPI const RasterPainterGl *rasterPainterGl();
+
 //**********************************************************************************************
 //    Specific Visitor  declarations
 //**********************************************************************************************
@@ -271,6 +334,13 @@ private:
 
   TRaster32P m_target;  //!< Drawn on, on the CPU, instead of OpenGL (if set)
   bool m_targetFailed;  //!< Something could not be drawn on m_target
+  bool m_drawWhatItCan = false;  //!< See setDrawWhatItCan()
+  int m_hiddenMaskLevel = 0;  //!< Masks drawn without a stencil: not shown
+  int m_missing        = 0;      //!< See missing()
+
+  //! Something cannot be drawn on m_target (or anywhere): false when the
+  //! painter is to give up, true when it goes on without it.
+  bool cannotDraw(int what);  // a WithoutOpenGl::What
 
 public:
   RasterPainter(const TDimension &dim, const TAffine &viewAff,
@@ -290,10 +360,8 @@ public:
   int getNodesCount();
   void clearNodes();
 
-  TRasterP getRaster(int index, QTransform &matrix);
 
   void flushRasterImages();
-  void drawRasterImages(QPainter &p, QPolygon cameraRect);
 
   void enableSingleColumn(bool on) { m_singleColumnEnabled = on; }
   bool isSingleColumnEnabled() const { return m_singleColumnEnabled; }
@@ -316,6 +384,14 @@ public:
   */
   void setTarget(const TRaster32P &target) { m_target = target; }
   bool hasTargetFailed() const { return m_targetFailed; }
+
+  //! What could not be drawn on the raster (decision Q17.1-C): normally the
+  //! painter stops at the first such thing (the caller then starts again
+  //! with OpenGL); with setDrawWhatItCan(true) it leaves that out, goes on,
+  //! and notes why in missing() (a set of WithoutOpenGl::What,
+  //! toonz/withoutopengl.h).
+  void setDrawWhatItCan(bool on) { m_drawWhatItCan = on; }
+  int missing() const { return m_missing; }
 };
 
 //=============================================================================
@@ -348,43 +424,6 @@ public:
   int getRow() const;
 
   void setCurrentColumnIndex(int index) { m_currentColumnIndex = index; }
-};
-
-//=============================================================================
-
-//! The derived Stage::Visitor responsible for camera-stand rendering in 3D mode
-
-class DVAPI OpenGlPainter final : public Visitor  // Yep, the name sucks...
-{
-  TAffine m_viewAff;
-  TRect m_clipRect;
-  bool m_camera3d;
-  double m_phi;
-  int m_maskLevel;
-  bool m_isViewer, m_alphaEnabled, m_paletteHasChanged;
-  double m_minZ;
-
-public:
-  OpenGlPainter(const TAffine &viewAff, const TRect &rect,
-                const ImagePainter::VisualSettings &vs, bool isViewer,
-                bool isAlphaEnabled);
-
-  bool isViewer() const { return m_isViewer; }
-  void enableCamera3D(bool on) { m_camera3d = on; }
-  void setPhi(double phi) { m_phi = phi; }
-  void setPaletteHasChanged(bool on) { m_paletteHasChanged = on; }
-
-  void onImage(const Stage::Player &data) override;
-  void onVectorImage(TVectorImage *vi, const Stage::Player &data);
-  void onRasterImage(TRasterImage *ri, const Stage::Player &data) override;
-  void onToonzImage(TToonzImage *ti, const Stage::Player &data);
-
-  void beginMask() override;
-  void endMask() override;
-  void enableMask() override;
-  void disableMask() override;
-
-  double getMinZ() const { return m_minZ; }
 };
 
 }  // namespace Stage

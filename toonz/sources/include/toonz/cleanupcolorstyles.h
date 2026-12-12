@@ -15,7 +15,6 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-#include <QString>
 
 //-------------------------------------------------------------------
 

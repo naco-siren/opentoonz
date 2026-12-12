@@ -28,8 +28,32 @@ tests=()
 while read -r f; do tests+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$sources/tests}"); done \
   < <(ios_cmake_list "$sources/tests/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
 
-exec "$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
+"$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
     "${ios_core_flags[@]}" \
     -DNEXTTOONZ_FIXTURE_DIR="\"$sources/tests/fixtures/reference_project\"" \
     -DNEXTTOONZ_CORE_DATA_DIR="\"$sources/tests/core/data\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
     "${tests[@]}" "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+
+# Since step 19h stdfx's tests and the engine's, as the WITH_QT=OFF build has
+# them (tests/fx_noqt, tests/engine), each with its own main(): on an Intel
+# Mac the simulator is held to the same pinned pixels as macOS.
+tests=$sources/tests
+export NEXTTOONZ_GTEST_OWN_MAIN=1
+"$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_fx_noqt_tests -- \
+    "${ios_core_flags[@]}" -DNEXTTOONZ_FX_TESTS -I"$tests/toonzlib" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/fx/data\"" \
+    "$tests/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
+    "$tests/fx/test_fx_pins.cpp" "$tests/fx/test_fx_placeholders.cpp" \
+    "$tests/fx_noqt/test_without_service_noqt.cpp" \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+"$here/../ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
+    "${ios_core_flags[@]}" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_GOLDEN_DIR="\"$tests/golden/expected\"" \
+    -DNEXTTOONZ_ENGINE_DATA_DIR="\"$tests/engine/data\"" \
+    "$tests"/engine/{engine_test_main,test_engine,test_renderjob,test_renderbuffers,test_scenefile,test_convertjob,test_cleanupjob,test_fx_frames}.cpp \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"

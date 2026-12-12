@@ -1,17 +1,24 @@
 // The demo shell's C functions over the core without Qt (demo_core.h, step
 // 14.1 of doc/nexttoonz_core_noqt.md): levels read by the image library's
 // readers, vector frames drawn by tnzcore's rasteriser (the canvas IR, drawn
-// by Skia: Phase 1), colour-mapped ones through their palette.
+// by Skia: Phase 1), colour-mapped ones through their palette. Since step
+// 19h the core is set up by the engine API, which also renders the scenes
+// with effects.
 
 #include "demo_core.h"
 
-#include "colorfx.h"
+#include "engine/ntengine.h"
+#include "engine/ntpixelbuffer.h"
+#include "engine/ntrenderjob.h"
+#include "engine/ntscene.h"
+#include "stdfx/fxplaceholder.h"
 #include "tconvert.h"
+#include "tgcddispatcher.h"
+#include "tmessage.h"
+#include "tsystem.h"
 #include "tfilepath.h"
-#include "tiio_std.h"
 #include "timage_io.h"
 #include "tlevel_io.h"
-#include "tnzimage.h"
 #include "tpalette.h"
 #include "traster.h"
 #include "trastercm.h"
@@ -22,13 +29,30 @@
 #include "tvectorimage.h"
 #include "tvectorrasterizer.h"
 #include "tvectorrenderdata.h"
+#include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toonz/tcamera.h"
+#include "toonz/toonzscene.h"
+#include "toonz/tproject.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <memory>
+#include <mutex>
+#include <string>
 #include <vector>
+
+struct NtDemoScene {
+  ToonzScene scene;
+};
+
+struct NtDemoFxScene {
+  std::unique_ptr<nt::Scene> scene;
+};
 
 struct NtDemoLevel {
   TLevelReaderP reader;
@@ -60,14 +84,101 @@ bool toImage(const TRaster32P &ras, NtDemoImage *image) {
   return true;
 }
 
+// The iPad's standard places (nt_demo_start)
+std::wstring g_documents, g_caches, g_appSupport;
+
+std::vector<std::wstring> iPadLocations(TSystem::StandardLocation which,
+                                        bool) {
+  using L = TSystem::StandardLocation;
+  switch (which) {
+  case L::Documents:
+    return {g_documents};
+  case L::Cache:
+    return {g_caches};
+  case L::AppLocalData:
+  case L::GenericData:
+    return {g_appSupport};
+  case L::Desktop:
+  default:
+    return {};  // the iPad has none
+  }
+}
+
+// The engine, made once and kept as long as the program
+nt::Engine* g_engine = nullptr;
+
+void engineLog(void*, nt::LogLevel level, const char* message) {
+  if (level != nt::LogLevel::info)
+    std::fprintf(stderr, "engine: %s\n", message);
+}
+
+// The warnings of the core during a render (they come from its thread)
+std::mutex g_warningsMutex;
+std::vector<std::string> g_warnings;
+
+void keepWarnings(const TMessage& m) {
+  const std::string text = messagePlainText(m);
+  std::fprintf(stderr, "%s\n", text.c_str());
+  if (m.level == TMessage::Info) return;
+  std::lock_guard<std::mutex> lock(g_warningsMutex);
+  g_warnings.push_back(text);
+}
+
+void say(char* out, int size, const std::string& text) {
+  if (out && size > 0) std::snprintf(out, size, "%s", text.c_str());
+}
+
+// The engine's buffer (R G B A, premultiplied, the top row first) as Core
+// Graphics wants it
+void keepFrame(void* context, const nt::FrameReport& report) {
+  NtDemoImage* image = static_cast<NtDemoImage*>(context);
+  if (!report.buffer || report.buffer->format != nt::PixelFormat::rgba8) return;
+  const nt::PixelBuffer& b = *report.buffer;
+  image->width             = b.width;
+  image->height            = b.height;
+  image->bytes_per_row     = b.width * 4;
+  image->pixels =
+      (unsigned char*)std::malloc((size_t)image->bytes_per_row * b.height);
+  if (!image->pixels) return;
+  for (int y = 0; y < b.height; ++y) {
+    const std::uint8_t* in = b.data + y * b.stride;
+    unsigned char* out     = image->pixels + (size_t)y * image->bytes_per_row;
+    for (int x = 0; x < b.width; ++x, in += 4, out += 4) {
+      out[0] = in[2];
+      out[1] = in[1];
+      out[2] = in[0];
+      out[3] = in[3];
+    }
+  }
+}
+
 }  // namespace
 
 extern "C" {
 
-void nt_demo_init(void) {
-  Tiio::defineStd();
-  initImageIo();
-  initColorFx();
+int nt_demo_start(const char* stuff, const char* documents, const char* caches,
+                  const char* app_support, const char* executable) {
+  if (g_engine) return 1;
+  g_documents  = ::to_wstring(std::string(documents));
+  g_caches     = ::to_wstring(std::string(caches));
+  g_appSupport = ::to_wstring(std::string(app_support));
+  TSystem::setStandardLocationsService(&iPadLocations);
+
+  TThread::setMainThreadDispatcher(TThread::gcdMainThreadDispatcher());
+  setMessageSink(&keepWarnings);
+  const char* const systemPaths[] = {"TOONZROOT", stuff, nullptr};
+  nt::EngineConfig config;
+  config.programPath = executable;
+  config.systemPaths = systemPaths;
+  config.log         = &engineLog;
+  // the GPU effects and OpenCV's are not on the iPad: scenes that use them
+  // open all the same, and render without them
+  config.installFxs = [](void*) { FxPlaceholders::install(); };
+  nt::Status status;
+  g_engine = nt::Engine::create(config, &status);
+  if (!g_engine)
+    std::fprintf(stderr, "nt_demo_start: no engine: %s\n", status.message());
+  return g_engine ? 1 : 0;
 }
 
 NtDemoLevel *nt_demo_level_open(const char *path) {
@@ -186,6 +297,132 @@ void nt_demo_image_free(NtDemoImage *image) {
   if (!image) return;
   std::free(image->pixels);
   image->pixels = nullptr;
+}
+
+NtDemoScene *nt_demo_scene_open(const char *path, const char *project) {
+  try {
+    Preferences::instance();
+    const TFilePath projectDir(::to_wstring(std::string(project)));
+    TProjectManager *pm = TProjectManager::instance();
+    pm->addProjectsRoot(projectDir.getParentDir());
+    pm->setCurrentProjectPath(projectDir +
+                              (projectDir.getWideName() + L"_otprj.xml"));
+    NtDemoScene *scene = new NtDemoScene();
+    try {
+      scene->scene.load(TFilePath(::to_wstring(std::string(path))));
+    } catch (...) {
+      delete scene;
+      throw;
+    }
+    if (scene->scene.getFrameCount() <= 0) {
+      std::fprintf(stderr, "nt_demo_scene_open: %s has no frames\n", path);
+      delete scene;
+      return nullptr;
+    }
+    return scene;
+  } catch (TException &e) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: %s\n", path,
+                 ::to_string(e.getMessage()).c_str());
+    return nullptr;
+  } catch (std::exception &e) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: %s\n", path, e.what());
+    return nullptr;
+  } catch (...) {
+    std::fprintf(stderr, "nt_demo_scene_open: %s: failed\n", path);
+    return nullptr;
+  }
+}
+
+void nt_demo_scene_close(NtDemoScene *scene) { delete scene; }
+
+int nt_demo_scene_frame_count(const NtDemoScene *scene) {
+  return scene ? const_cast<ToonzScene &>(scene->scene).getFrameCount() : 0;
+}
+
+void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
+                               int *height) {
+  *width = *height = 0;
+  if (!scene) return;
+  TCamera *camera = const_cast<ToonzScene &>(scene->scene).getCurrentCamera();
+  if (!camera) return;
+  *width  = camera->getRes().lx;
+  *height = camera->getRes().ly;
+}
+
+int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
+                         NtDemoImage *image) {
+  std::memset(image, 0, sizeof *image);
+  if (!scene || index < 0 || index >= nt_demo_scene_frame_count(scene) ||
+      width <= 0 || height <= 0)
+    return 0;
+  const auto start = std::chrono::steady_clock::now();
+  try {
+    TRaster32P out(width, height);
+    out->fill(TPixel32(255, 255, 255, 255));
+    scene->scene.renderFrame(out, index, 0, false);
+    if (!toImage(out, image)) return 0;
+  } catch (...) {
+    return 0;
+  }
+  image->milliseconds = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - start)
+                            .count();
+  return 1;
+}
+
+NtDemoFxScene* nt_demo_fx_open(const char* path) {
+  if (!g_engine) return nullptr;
+  nt::Status status;
+  std::unique_ptr<nt::Scene> scene(g_engine->openScene(path, &status));
+  if (!scene) {
+    std::fprintf(stderr, "nt_demo_fx_open: %s: %s\n", path, status.message());
+    return nullptr;
+  }
+  NtDemoFxScene* fx = new NtDemoFxScene();
+  fx->scene         = std::move(scene);
+  return fx;
+}
+
+void nt_demo_fx_close(NtDemoFxScene* scene) { delete scene; }
+
+int nt_demo_fx_frame_count(const NtDemoFxScene* scene) {
+  return scene ? scene->scene->frameCount() : 0;
+}
+
+int nt_demo_fx_render(NtDemoFxScene* scene, int index, NtDemoImage* image,
+                      char* warnings, int size) {
+  std::memset(image, 0, sizeof *image);
+  say(warnings, size, "");
+  if (!scene || index < 0 || index >= nt_demo_fx_frame_count(scene)) return 0;
+  {
+    std::lock_guard<std::mutex> lock(g_warningsMutex);
+    g_warnings.clear();
+  }
+  const auto start = std::chrono::steady_clock::now();
+  nt::Status status;
+  std::unique_ptr<nt::RenderJob> job(
+      scene->scene->newRenderJob(nullptr, &status));
+  if (job) {
+    job->setRange(index + 1, index + 1);
+    job->setStep(1);
+    job->setThreadCount(nt::threadsSingle);
+    job->setOutput(nt::Output::buffers);
+    job->setFrameCallback(&keepFrame, image);
+    status = job->run();
+  }
+  image->milliseconds = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - start)
+                            .count();
+  if (!status.ok() || !image->pixels) {
+    say(warnings, size, status.ok() ? "no picture" : status.message());
+    nt_demo_image_free(image);
+    return 0;
+  }
+  std::string said;
+  std::lock_guard<std::mutex> lock(g_warningsMutex);
+  for (const std::string& w : g_warnings) said += (said.empty() ? "" : " ") + w;
+  say(warnings, size, said);
+  return 1;
 }
 
 }  // extern "C"

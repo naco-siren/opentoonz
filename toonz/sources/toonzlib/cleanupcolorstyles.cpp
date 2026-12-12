@@ -4,7 +4,6 @@
 #include "tvectorimage.h"
 #include "trop.h"
 
-#include <QApplication>
 
 #include "toonz/cleanupcolorstyles.h"
 

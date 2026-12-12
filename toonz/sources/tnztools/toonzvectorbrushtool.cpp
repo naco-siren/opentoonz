@@ -60,6 +60,7 @@
 #include <QPainter>
 #include <limits>
 #include "toonz/txshcell.h"
+#include "toonz/strokegeneratorgl.h"
 
 using namespace ToolUtils;
 
@@ -1834,7 +1835,7 @@ void ToonzVectorBrushTool::draw() {
     TPointD offset2 = TPointD(-offset1.x, offset1.y);
     TPointD point   = i->getFirstPoint();
     glColor3d(1.0, 0.0, 0.0);
-    i->drawAllFragments();
+    drawAllFragments(*i);
     glColor3d(0.0, 0.6, 0.0);
     tglDrawSegment(point - offset1, point + offset1);
     tglDrawSegment(point - offset2, point + offset2);
@@ -1848,7 +1849,7 @@ void ToonzVectorBrushTool::draw() {
   // draw track
   tglColor(m_currentColor);
   for(TrackList::iterator i = m_tracks.begin(); i != m_tracks.end(); ++i)
-    i->drawAllFragments();
+    drawAllFragments(*i);
   
   // draw snapping
   double snapMarkRadius = 6.0 * m_pixelSize;

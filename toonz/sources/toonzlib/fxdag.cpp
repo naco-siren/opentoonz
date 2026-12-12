@@ -13,7 +13,6 @@
 
 // TnzCore includes
 #include "tstream.h"
-#include <QString>
 
 // STD includes
 //#include <cwctypes>
@@ -145,7 +144,10 @@ void FxDag::assignUniqueId(TFx *fx) {
       name);  // fx ids are used as XML tag names - thus, we'll restrict
               // the char set to alnums. Specifically, '/' must be ruled out.
               // E.g.: "Erode/Dilate 1" must become "ErodeDilate1"
-  name = name + QString::number(count).rightJustified(2, '0').toStdWString();
+  // QString::number(count).rightJustified(2, '0')
+  std::wstring number = std::to_wstring(count);
+  if (number.size() < 2) number.insert(0, 2 - number.size(), L'0');
+  name = name + number;
 
   if (fx->getName() == L"") fx->setName(name);
   fx->setFxId(name);

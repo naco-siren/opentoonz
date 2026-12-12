@@ -44,7 +44,7 @@ public:
     int m_totalParticles;
 
     /*- しきつめ情報 -*/
-    QList<ParticleOrigin> m_particleOrigins;
+    std::vector<ParticleOrigin> m_particleOrigins;
 
     FrameData(FxData *fxData);
     ~FrameData();

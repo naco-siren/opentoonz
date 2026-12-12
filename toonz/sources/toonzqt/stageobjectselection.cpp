@@ -69,7 +69,7 @@ public:
   void undo() const override {
     m_xshHandle->blockSignals(true);
     TStageObjectCmd::deleteSelection(
-        m_pastedId, std::list<QPair<TStageObjectId, TStageObjectId>>(),
+        m_pastedId, std::list<std::pair<TStageObjectId, TStageObjectId>>(),
         m_pastedSplineIds, m_xshHandle, m_objHandle, m_fxHandle, false);
     m_xshHandle->blockSignals(false);
     m_xshHandle->notifyXsheetChanged();
@@ -281,7 +281,9 @@ bool StageObjectSelection::isConnected() const {
 
 void StageObjectSelection::groupSelection() {
   if (m_selectedObjects.size() <= 1) return;
-  TStageObjectCmd::group(m_selectedObjects, m_xshHandle);
+  TStageObjectCmd::group(std::vector<TStageObjectId>(m_selectedObjects.begin(),
+                                                     m_selectedObjects.end()),
+                         m_xshHandle);
   selectNone();
   m_xshHandle->notifyXsheetChanged();
 }

@@ -3,7 +3,6 @@
 #ifndef MOVIERENDERER_INCLUDED
 #define MOVIERENDERER_INCLUDED
 
-#include <QObject>
 #include "trenderer.h"
 
 #undef DVAPI
@@ -39,8 +38,7 @@ In a more generic view, the term 'movie' represents here a generic sequence
 of images, which may even be kept in memory rather than written to file.
 */
 
-class DVAPI MovieRenderer final : public QObject {
-  Q_OBJECT
+class DVAPI MovieRenderer final {
 
   class Imp;
   Imp *m_imp;
@@ -89,8 +87,8 @@ public:
 
   void start();
 
-public slots:
-
+public:
+  //! Stops the render (it was a Qt slot nothing connected to).
   void onCanceled();
 
 private:

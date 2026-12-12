@@ -40,6 +40,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tsmartpointer.h
     ../include/tstopwatch.h
     ../include/tthreadmessage.h
+    ../include/tgcddispatcher.h
     ../include/toffscreensurface.h
     ../include/tzcompress.h
     ../include/tsha256.h
@@ -96,6 +97,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tstrokeutil.h
     ../include/tvectorcanvas.h
     ../include/tvectorrasterizer.h
+    ../include/ttextservice.h
     ../include/tcanvasutil.h
     ../include/tglentries.h
     ../include/tvectorbrushstyle.h
@@ -128,6 +130,7 @@ set(SOURCES
     ../common/tcore/tdebugmessage.cpp
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
+    ../common/tcore/gcddispatcher.cpp
     ../common/tcore/threadmessage_qt.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
@@ -141,6 +144,7 @@ set(SOURCES
     ../common/tcore/tsmartpointer.cpp
     ../common/tcore/tstopwatch.cpp
     ../common/tcore/tstring.cpp
+    ../common/tcore/tstring_qt.cpp
     ../common/tcore/ttranslatabletext.cpp
     ../common/tcore/ttranslatabletext_qt.cpp
     ../common/tcore/tthread.cpp
@@ -255,6 +259,8 @@ set(SOURCES
     ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
     ../common/tvrender/tfont_qt.cpp
+    ../common/tvrender/ttextservice.cpp
+    ../common/tvrender/ttextservice_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp
     ../common/tstringid.cpp
     ../common/tvariant.cpp
@@ -297,13 +303,18 @@ endif()
 # replaced qCompress() there (tzcompress.cpp). The others never needed Qt.
 # (since step 14e of doc/nexttoonz_core_noqt.md also the standard formats,
 # jpg and bmp of Tiio::defineStd(), the psd parser the image library's
-# reader uses, and TRop::computeBBox, for the tlv icons; tests/core/run_ios_noqt.sh reads this list a line a file, so
+# reader uses, and TRop::computeBBox, for the tlv icons; since step 18b
+# the text service's registry, ttextservice.cpp, with nothing built in;
+# since step 18d what toonzlib needs that never needed Qt (the raster
+# operations of trop/, the logger, the plugin manager, the meta image...);
+# tests/core/run_ios_noqt.sh reads this list a line a file, so
 # no comments inside it)
 set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tdata.cpp
     ../common/tcore/tdebugmessage.cpp
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
+    ../common/tcore/gcddispatcher.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
@@ -397,6 +408,27 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tvrender/tvectorbrushstyle.cpp
     ../common/tvrender/tvectorcanvas.cpp
     ../common/tvrender/tvectorrasterizer.cpp
+    ../common/tvrender/ttextservice.cpp
+    ../common/tsystem/cpuextensions.cpp
+    ../common/tsystem/tlogger.cpp
+    ../common/tsystem/tpluginmanager.cpp
+    ../common/tsound/tsop.cpp
+    ../common/trop/brush.cpp
+    ../common/trop/runsmap.cpp
+    ../common/trop/tantialias.cpp
+    ../common/trop/tconvolve.cpp
+    ../common/trop/tdespeckle.cpp
+    ../common/trop/tdistancetransform.cpp
+    ../common/trop/terodilate.cpp
+    ../common/trop/tfracmove.cpp
+    ../common/trop/traylit.cpp
+    ../common/trop/trgbmscale.cpp
+    ../common/trop/trop_borders.cpp
+    ../common/tstream/tstreamexception.cpp
+    ../common/tstream/tpersistset.cpp
+    ../common/tmetaimage/tmetaimage.cpp
+    ../common/tvariant.cpp
+    ../common/tsystem/uncpath.cpp
 )
 foreach(_source ${TNZCORE_NOQT_SOURCES})
     if(NOT _source IN_LIST SOURCES)
@@ -523,9 +555,10 @@ if(NOT WITH_QT)
     # step 8d the canvas the vector images draw on, and Skia to rasterise
     # them (tvectorrasterizer.cpp, as in the build with Qt).
     if(APPLE)
-        # CoreServices: the macOS recycle bin (tsystempd.cpp)
+        # CoreServices: the macOS recycle bin (tsystempd.cpp); iconv:
+        # Shift-JIS (tstring.cpp, step 17e; glibc has it)
         target_link_libraries(tnzcore "-framework CoreFoundation"
-            "-framework CoreServices")
+            "-framework CoreServices" iconv)
     endif()
     # libjpeg: the jpg format, since step 14e
     target_link_libraries(tnzcore ${Z_LIB} ${LZ4_LIB} ${JPEG_LIB} tnzcanvas)
@@ -555,6 +588,11 @@ target_link_libraries(tnzcore
 # The canvas interface the vector renderer draws through (the OpenGL canvas
 # went with the old drawing code to tnzglview).
 target_link_libraries(tnzcore tnzcanvas)
+
+# Shift-JIS (fromShiftJisAsQString, tstring.cpp, step 17e); glibc has iconv
+if(APPLE)
+    target_link_libraries(tnzcore iconv)
+endif()
 
 # With Skia, vector images can also be rasterised without OpenGL
 # (tvectorrasterizer.h). Only that one file knows.

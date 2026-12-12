@@ -1,0 +1,3 @@
+text: Rasterizer 720 576 72 true false
+text: Raster image ( 200 x 150 ) Raster 200 150
+result: Raster image ( 200 x 150 )

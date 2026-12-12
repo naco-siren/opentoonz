@@ -1055,6 +1055,21 @@ bool TFileStatus::isLink() const {
 
 //------------------------------------------------------------
 
+#ifndef _WIN32
+TINT64 TFileStatus::getLastModificationMsecs() const {
+  struct stat st;
+  if (!m_exist || ::stat(encodeName(m_path).c_str(), &st) != 0) return 0;
+#ifdef __APPLE__
+  const struct timespec &t = st.st_mtimespec;
+#else
+  const struct timespec &t = st.st_mtim;
+#endif
+  return (TINT64)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+#endif
+
+//------------------------------------------------------------
+
 namespace {
 TFilePathSet getPathsToCreate(const TFilePath &path) {
   TFilePathSet pathList;
@@ -1453,6 +1468,65 @@ TSystem::ShowDocumentService TSystem::setShowDocumentService(
 bool TSystem::showDocument(const TFilePath &path) {
   ShowDocumentService service = currentShowDocument.load();
   return (service ? service : builtInShowDocument())(path);
+}
+
+//------------------------------------------------------------
+//  Standard locations: an injected service (step 17e)
+//------------------------------------------------------------
+
+#ifdef QT_CORE_LIB
+// tsystem_qt.cpp: QStandardPaths
+std::vector<std::wstring> standardLocationsWithQt(TSystem::StandardLocation which,
+                                                  bool writable);
+#endif
+
+namespace {
+
+std::vector<std::wstring> homeLocations(TSystem::StandardLocation which,
+                                        bool) {
+  const std::wstring home = TSystemQtSemantics::homePath();
+  switch (which) {
+  case TSystem::StandardLocation::Documents:
+    return {home + L"/Documents"};
+  case TSystem::StandardLocation::Desktop:
+    return {home + L"/Desktop"};
+  default:
+    return {};
+  }
+}
+
+TSystem::StandardLocationsService builtInStandardLocations() {
+#ifdef QT_CORE_LIB
+  return &standardLocationsWithQt;
+#else
+  return &homeLocations;
+#endif
+}
+
+std::atomic<TSystem::StandardLocationsService> currentStandardLocations{
+    nullptr};
+
+std::vector<std::wstring> askStandardLocations(TSystem::StandardLocation which,
+                                               bool writable) {
+  TSystem::StandardLocationsService service = currentStandardLocations.load();
+  return (service ? service : builtInStandardLocations())(which, writable);
+}
+
+}  // namespace
+
+TSystem::StandardLocationsService TSystem::setStandardLocationsService(
+    StandardLocationsService service) {
+  StandardLocationsService previous = currentStandardLocations.exchange(service);
+  return previous ? previous : builtInStandardLocations();
+}
+
+std::vector<std::wstring> TSystem::standardLocations(StandardLocation which) {
+  return askStandardLocations(which, false);
+}
+
+std::wstring TSystem::writableLocation(StandardLocation which) {
+  std::vector<std::wstring> l = askStandardLocations(which, true);
+  return l.empty() ? std::wstring() : l.front();
 }
 
 //------------------------------------------------------------

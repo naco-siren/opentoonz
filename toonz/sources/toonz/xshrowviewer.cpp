@@ -663,7 +663,8 @@ void RowArea::drawNavigationTags(QPainter &p, int r0, int r1) {
                            ->path(PredefinedPath::NAVIGATION_TAG)
                            .translated(QPoint(frameMid, frameTop));
     p.setPen(Qt::black);
-    p.setBrush(tags->getTagColor(r));
+    const TPixel32 tagColor = tags->getTagColor(r);
+    p.setBrush(QColor(tagColor.r, tagColor.g, tagColor.b));
     p.drawPath(tag);
     p.setBrush(Qt::NoBrush);
   }
@@ -1508,7 +1509,8 @@ void RowArea::mouseMoveEvent(QMouseEvent *event) {
                .adjusted(0, 0, -frameAdj.x(), -frameAdj.y())
                .contains(mouseInCell)) {
     TXsheet *xsh  = m_viewer->getXsheet();
-    QString label = xsh->getNavigationTags()->getTagLabel(m_row);
+    QString label =
+        QString::fromStdWString(xsh->getNavigationTags()->getTagLabel(m_row));
     if (label.isEmpty()) label = "-";
     if (xsh->isFrameTagged(m_row)) m_tooltip = tr("Tag: %1").arg(label);
   } else if (row == currentRow) {
@@ -1620,7 +1622,8 @@ void RowArea::contextMenuEvent(QContextMenuEvent *event) {
     for (int i = 0; i < tags.size(); i++) {
       int frame     = tags[i].m_frame;
       QString label = tr("Frame %1").arg(frame + 1);
-      if (!tags[i].m_label.isEmpty()) label += ": " + tags[i].m_label;
+      if (!tags[i].m_label.empty())
+        label += ": " + QString::fromStdWString(tags[i].m_label);
       tagAction = tagMenu->addAction(label);
       tagAction->setData(frame);
       connect(tagAction, SIGNAL(triggered()), this, SLOT(onJumpToTag()));

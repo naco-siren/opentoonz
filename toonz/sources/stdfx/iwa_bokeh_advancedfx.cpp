@@ -5,15 +5,19 @@
 #include "trasterimage.h"
 
 #include <shared_mutex>
-#include <QVector>
-#include <QMap>
-#include <QSet>
+#include "qtlike.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 
 namespace {
 // only ever locked for reading (step 10e: from Qt to std, as it was)
 std::shared_mutex lock;
-bool isFurtherLayer(const QPair<int, double> val1,
-                    const QPair<int, double> val2) {
+bool isFurtherLayer(const std::pair<int, double> val1,
+                    const std::pair<int, double> val2) {
   // if the layers are at the same depth, then put the layer with smaller index
   // above
   if (val1.second == val2.second) return val1.first > val2.first;
@@ -29,33 +33,33 @@ TRasterGR8P allocateRasterAndLock(T** buf, TDimensionI dim) {
 }
 
 // release all registered raster memories and free all fft plans
-void releaseAllRastersAndPlans(QList<TRasterGR8P>& rasterList,
-                               QList<kiss_fftnd_cfg>& planList) {
-  for (int r = 0; r < rasterList.size(); r++) rasterList.at(r)->unlock();
-  for (int p = 0; p < planList.size(); p++) kiss_fft_free(planList.at(p));
+void releaseAllRastersAndPlans(std::vector<TRasterGR8P>& rasterList,
+                               std::vector<kiss_fftnd_cfg>& planList) {
+  for (int r = 0; r < int(rasterList.size()); r++) rasterList.at(r)->unlock();
+  for (int p = 0; p < int(planList.size()); p++) kiss_fft_free(planList.at(p));
 }
 
 };  // namespace
 
 //--------------------------------------------
 // sort source images
-QList<int> Iwa_BokehAdvancedFx::getSortedSourceIndices(double frame) {
-  QList<QPair<int, double>> usedSourceList;
+std::vector<int> Iwa_BokehAdvancedFx::getSortedSourceIndices(double frame) {
+  std::vector<std::pair<int, double>> usedSourceList;
 
   // gather connected sources
   for (int i = 0; i < LAYER_NUM; i++) {
     if (m_layerParams[i].m_source.isConnected())
-      usedSourceList.push_back(
-          QPair<int, double>(i, m_layerParams[i].m_distance->getValue(frame)));
+      usedSourceList.push_back(std::pair<int, double>(
+          i, m_layerParams[i].m_distance->getValue(frame)));
   }
 
-  if (usedSourceList.empty()) return QList<int>();
+  if (usedSourceList.empty()) return std::vector<int>();
 
   // sort by distance
   std::sort(usedSourceList.begin(), usedSourceList.end(), isFurtherLayer);
 
-  QList<int> indicesList;
-  for (int i = 0; i < usedSourceList.size(); i++) {
+  std::vector<int> indicesList;
+  for (int i = 0; i < int(usedSourceList.size()); i++) {
     indicesList.push_back(usedSourceList.at(i).first);
   }
 
@@ -65,21 +69,21 @@ QList<int> Iwa_BokehAdvancedFx::getSortedSourceIndices(double frame) {
 //--------------------------------------------
 // Compute the bokeh size for each layer. The source tile will be enlarged by
 // the largest size of them.
-QMap<int, double> Iwa_BokehAdvancedFx::getIrisSizes(
-    const double frame, const QList<int> sourceIndices,
+std::map<int, double> Iwa_BokehAdvancedFx::getIrisSizes(
+    const double frame, const std::vector<int> sourceIndices,
     const double bokehPixelAmount, double& maxIrisSize) {
   // create a list of available reference image ports
-  QList<int> availableCtrPorts;
+  std::vector<int> availableCtrPorts;
   for (int i = 0; i < getInputPortCount(); ++i) {
-    QString portName = QString::fromStdString(getInputPortName(i));
-    if (portName.startsWith("Depth") && getInputPort(i)->isConnected())
-      availableCtrPorts.push_back(portName.remove(0, 5).toInt());
+    std::string portName = getInputPortName(i);
+    if (qtlike::startsWith(portName, "Depth") && getInputPort(i)->isConnected())
+      availableCtrPorts.push_back(qtlike::toInt(portName.substr(5)));
   }
 
   double focus = m_onFocusDistance->getValue(frame);
   double max   = 0.0;
-  QMap<int, double> irisSizes;
-  for (int s = 0; s < sourceIndices.size(); s++) {
+  std::map<int, double> irisSizes;
+  for (int s = 0; s < int(sourceIndices.size()); s++) {
     int index = sourceIndices.at(s);
 
     double layer  = m_layerParams[index].m_distance->getValue(frame);
@@ -88,8 +92,9 @@ QMap<int, double> Iwa_BokehAdvancedFx::getIrisSizes(
     double irisSize;
     // In case there is no available reference image
     if (m_layerParams[index].m_depth_ref->getValue() == 0 ||
-        !availableCtrPorts.contains(
-            m_layerParams[index].m_depth_ref->getValue())) {
+        std::find(availableCtrPorts.begin(), availableCtrPorts.end(),
+                  m_layerParams[index].m_depth_ref->getValue()) ==
+            availableCtrPorts.end()) {
       irisSize = (focus - layer) * bokehPixelAmount * adjust;
     }
     // in case using the reference image
@@ -151,26 +156,26 @@ Iwa_BokehAdvancedFx::Iwa_BokehAdvancedFx()
     m_layerParams[layer].m_fillGap     = TBoolParamP(true);
     m_layerParams[layer].m_doMedian    = TBoolParamP(false);
 
-    std::string str = QString("Source%1").arg(layer + 1).toStdString();
+    std::string str = "Source" + std::to_string(layer + 1);
     addInputPort(str, m_layerParams[layer].m_source);
-    bindParam(this, QString("distance%1").arg(layer + 1).toStdString(),
+    bindParam(this, "distance" + std::to_string(layer + 1),
               m_layerParams[layer].m_distance);
-    bindParam(this, QString("bokeh_adjustment%1").arg(layer + 1).toStdString(),
+    bindParam(this, "bokeh_adjustment" + std::to_string(layer + 1),
               m_layerParams[layer].m_bokehAdjustment);
 
-    bindParam(this, QString("gamma%1").arg(layer + 1).toStdString(),
+    bindParam(this, "gamma" + std::to_string(layer + 1),
               m_layerParams[layer].m_gamma);
-    bindParam(this, QString("gammaAdjust%1").arg(layer + 1).toStdString(),
+    bindParam(this, "gammaAdjust" + std::to_string(layer + 1),
               m_layerParams[layer].m_gammaAdjust);
-    bindParam(this, QString("hardness%1").arg(layer + 1).toStdString(),
+    bindParam(this, "hardness" + std::to_string(layer + 1),
               m_layerParams[layer].m_hardness);
-    bindParam(this, QString("depth_ref%1").arg(layer + 1).toStdString(),
+    bindParam(this, "depth_ref" + std::to_string(layer + 1),
               m_layerParams[layer].m_depth_ref);
-    bindParam(this, QString("depthRange%1").arg(layer + 1).toStdString(),
+    bindParam(this, "depthRange" + std::to_string(layer + 1),
               m_layerParams[layer].m_depthRange);
-    bindParam(this, QString("fillGap%1").arg(layer + 1).toStdString(),
+    bindParam(this, "fillGap" + std::to_string(layer + 1),
               m_layerParams[layer].m_fillGap);
-    bindParam(this, QString("doMedian%1").arg(layer + 1).toStdString(),
+    bindParam(this, "doMedian" + std::to_string(layer + 1),
               m_layerParams[layer].m_doMedian);
 
     m_layerParams[layer].m_distance->setValueRange(0.0, 1.0);
@@ -213,10 +218,10 @@ void Iwa_BokehAdvancedFx::onFxVersionSet() {
   getParams()->getParamVar("masterGammaAdjust")->setIsHidden(useGamma);
   for (int layer = 0; layer < LAYER_NUM; layer++) {
     getParams()
-        ->getParamVar(QString("gamma%1").arg(layer + 1).toStdString())
+        ->getParamVar("gamma" + std::to_string(layer + 1))
         ->setIsHidden(!useGamma);
     getParams()
-        ->getParamVar(QString("gammaAdjust%1").arg(layer + 1).toStdString())
+        ->getParamVar("gammaAdjust" + std::to_string(layer + 1))
         ->setIsHidden(useGamma);
   }
 }
@@ -243,7 +248,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
   }
 
   // Sort source layers by distance
-  QList<int> sourceIndices = getSortedSourceIndices(frame);
+  std::vector<int> sourceIndices = getSortedSourceIndices(frame);
 
   // Get the pixel size of bokehAmount ( referenced ino_blur.cpp )
   double bokehPixelAmount = BokehUtils::getBokehPixelAmount(
@@ -252,7 +257,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
   // Compute the bokeh size for each layer. The source tile will be enlarged by
   // the largest size of them.
   double maxIrisSize;
-  QMap<int, double> irisSizes =
+  std::map<int, double> irisSizes =
       getIrisSizes(frame, sourceIndices, bokehPixelAmount, maxIrisSize);
 
   int margin = (int)std::ceil(maxIrisSize * 0.5);
@@ -283,7 +288,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
   }
 
   // compute the input tiles
-  QMap<int, TTile*> sourceTiles;
+  std::map<int, TTile*> sourceTiles;
   for (auto index : sourceIndices) {
     TTile* layerTile = new TTile();
     m_layerParams[index].m_source->allocateAndCompute(
@@ -305,12 +310,13 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
 
   // compute the reference image
   std::vector<TRasterGR8P> ctrl_rasters;  // to be stored in uchar
-  QMap<int, unsigned char*>
+  std::map<int, unsigned char*>
       ctrls;  // container of [port number, reference image buffer in uchar]
   for (int i = 0; i < getInputPortCount(); ++i) {
-    QString portName = QString::fromStdString(getInputPortName(i));
-    if (portName.startsWith("Depth") && getInputPort(i)->isConnected()) {
-      int portIndex = portName.remove(0, 5).toInt();
+    std::string portName = getInputPortName(i);
+    if (qtlike::startsWith(portName, "Depth") &&
+        getInputPort(i)->isConnected()) {
+      int portIndex = qtlike::toInt(portName.substr(5));
       if (portIsUsed(portIndex)) {
         TTile tmpTile;
         TRasterFxPort* tmpCtrl = dynamic_cast<TRasterFxPort*>(getInputPort(i));
@@ -351,7 +357,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
     if (tile.getRaster()->isLinear()) masterGamma /= settings.m_colorSpaceGamma;
   }
 
-  QList<LayerValue> layerValues;
+  std::vector<LayerValue> layerValues;
   for (auto index : sourceIndices) {
     LayerValue layerValue;
     layerValue.sourceTile = sourceTiles[index];
@@ -376,7 +382,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
       layerValue.layerGamma = masterGamma;
 
     layerValue.depth_ref = m_layerParams[index].m_depth_ref->getValue();
-    layerValue.irisSize  = irisSizes.value(index);
+    layerValue.irisSize  = irisSizes[index];
     layerValue.distance  = m_layerParams[index].m_distance->getValue(frame);
     layerValue.bokehAdjustment =
         m_layerParams[index].m_bokehAdjustment->getValue(frame);
@@ -385,7 +391,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
     layerValue.fillGap           = m_layerParams[index].m_fillGap->getValue();
     layerValue.doMedian          = m_layerParams[index].m_doMedian->getValue();
 
-    layerValues.append(layerValue);
+    layerValues.push_back(layerValue);
   }
 
   Iwa_BokehCommonFx::doFx(tile, frame, settings, bokehPixelAmount, margin,
@@ -394,7 +400,7 @@ void Iwa_BokehAdvancedFx::doCompute(TTile& tile, double frame,
   // release control image buffers
   for (int r = 0; r < ctrl_rasters.size(); r++) ctrl_rasters[r]->unlock();
 
-  qDeleteAll(sourceTiles);
+  for (auto& sourceTile : sourceTiles) delete sourceTile.second;
 }
 
 //--------------------------------------------

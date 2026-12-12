@@ -179,14 +179,16 @@ public:
     }
   }
   void onRenderFailure(const RenderData &renderData, TException &e) override {}
-  void onRenderFinished() { m_completed = true; }
+  void onRenderFinished(bool isCanceled = false) override {
+    m_completed = true;
+  }
 };  // class RenderEngine
 
 //=======================================================
 
 Renderer::Renderer() : m_imp(new Imp()) {}
 
-Renderer::~Renderer() {}
+Renderer::~Renderer() { delete m_imp; }
 
 QScriptValue Renderer::ctor(QScriptContext *context, QScriptEngine *engine) {
   QScriptValue r = create(engine, new Renderer());

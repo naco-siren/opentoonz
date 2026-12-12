@@ -1265,7 +1265,10 @@ bool IoCmd::saveSceneIfNeeded(QString msg) {
     QStringList dirtyResources;
     {
       SceneResources resources(scene, 0);
-      resources.getDirtyResources(dirtyResources);
+      std::vector<std::wstring> names;
+      resources.getDirtyResources(names);
+      for (const std::wstring &name : names)
+        dirtyResources << QString::fromStdWString(name);
     }
     if (FullColorPalette::instance()->getDirtyFlag()) {
       dirtyResources << QStringLiteral("Raster Drawing Palette.tpl");
@@ -2967,7 +2970,7 @@ void IoCmd::convertNAARaster2TLV(
       }
 
       Convert2Tlv converter(path, TFilePath(), dstPath.getParentDir(),
-                            QString::fromStdWString(dstPath.getWideName()),
+                            dstPath.getWideName(),
                             from, to, false, TFilePath(), 0, 0, 50, true, true,
                             dpi);
 

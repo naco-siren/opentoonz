@@ -12,6 +12,8 @@
 #include "toonz/tstageobjecttree.h"
 
 #include "toonz/stageobjectutil.h"
+#include "tconvert.h"
+#include "ttranslatabletext.h"
 
 //=============================================================================
 // TStageObjectValues
@@ -153,56 +155,55 @@ void TStageObjectValues::setGlobalKeyframe() {
 
 //-----------------------------------------------------------------------------
 /*-- HistoryViewerに、動かしたObject/Channel名・フレーム番号の文字列を返す --*/
-QString TStageObjectValues::getStringForHistory() {
+std::wstring TStageObjectValues::getStringForHistory() {
   /*-- どのチャンネルを動かしたか --*/
-  QString channelStr;
+  std::wstring channelStr;
   if (m_channels.size() > 1) /*--複数チャンネルを動かした場合--*/
-    channelStr = QObject::tr("Move");
+    channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move"));
   else {
     switch (m_channels.at(0).m_actionId) {
     case TStageObject::T_Angle:
-      channelStr = QObject::tr("Edit Rotation");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Rotation"));
       break;
     case TStageObject::T_X:
-      channelStr = QObject::tr("Move X");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move X"));
       break;
     case TStageObject::T_Y:
-      channelStr = QObject::tr("Move Y");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Y"));
       break;
     case TStageObject::T_Z:
-      channelStr = QObject::tr("Move Z");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Z"));
       break;
     case TStageObject::T_SO:
-      channelStr = QObject::tr("Edit Stack Order");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Stack Order"));
       break;
     case TStageObject::T_ScaleX:
-      channelStr = QObject::tr("Edit Scale W");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Scale W"));
       break;
     case TStageObject::T_ScaleY:
-      channelStr = QObject::tr("Edit Scale H");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Scale H"));
       break;
     case TStageObject::T_Scale:
-      channelStr = QObject::tr("Edit Scale");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Scale"));
       break;
     case TStageObject::T_Path:
-      channelStr = QObject::tr("Edit PosPath");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit PosPath"));
       break;
     case TStageObject::T_ShearX:
-      channelStr = QObject::tr("Edit Shear X");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Shear X"));
       break;
     case TStageObject::T_ShearY:
-      channelStr = QObject::tr("Edit Shear Y");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Edit Shear Y"));
       break;
     default:
-      channelStr = QObject::tr("Move");
+      channelStr = uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move"));
       break;
     }
   }
 
-  return QObject::tr("%1  %2  Frame : %3")
-      .arg(channelStr)
-      .arg(QString::fromStdString(m_objectId.toString()))
-      .arg(m_frame + 1);
+  return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "%1  %2  Frame : %3")),
+                  {channelStr, ::to_wstring(m_objectId.toString()),
+                   std::to_wstring(m_frame + 1)});
 }
 
 //-----------------------------------------------------------------------------

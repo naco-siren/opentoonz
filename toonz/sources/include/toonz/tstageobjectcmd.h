@@ -4,8 +4,11 @@
 #define PEGBARCMD_INCLUDED
 
 #include "tcommon.h"
-#include <QPair>
-#include <QPointF>
+#include "tgeometry.h"
+
+#include <list>
+#include <utility>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -44,25 +47,25 @@ DVAPI void setSplineParent(TStageObjectSpline *spline, TStageObject *parentObj,
                            TXsheetHandleCore *xshHandle);
 
 DVAPI void addNewCamera(TXsheetHandleCore *xshHandle, TObjectHandleCore *objHandle,
-                        QPointF initialPos = QPointF());
+                        const TPointD &initialPos = TPointD());
 DVAPI void addNewPegbar(TXsheetHandleCore *xshHandle, TObjectHandleCore *objHandle,
-                        QPointF initialPos = QPointF());
+                        const TPointD &initialPos = TPointD());
 DVAPI void setAsActiveCamera(TXsheetHandleCore *xshHandle,
                              TObjectHandleCore *objHandle);
 DVAPI void addNewSpline(TXsheetHandleCore *xshHandle, TObjectHandleCore *objHandle,
                         TColumnHandleCore *colHandle,
-                        QPointF initialPos = QPointF());
+                        const TPointD &initialPos = TPointD());
 DVAPI void deleteSelection(
     const std::vector<TStageObjectId> &objIds,
-    const std::list<QPair<TStageObjectId, TStageObjectId>> &links,
+    const std::list<std::pair<TStageObjectId, TStageObjectId>> &links,
     const std::list<int> &splineIds, TXsheetHandleCore *xshHandle,
     TObjectHandleCore *objHandle, TFxHandleCore *fxHandle, bool doUndo = true);
-DVAPI void group(const QList<TStageObjectId> ids, TXsheetHandleCore *xshHandle);
+DVAPI void group(const std::vector<TStageObjectId> &ids, TXsheetHandleCore *xshHandle);
 DVAPI void ungroup(int groupId, TXsheetHandleCore *xshHandle);
-DVAPI void renameGroup(const QList<TStageObject *> objs,
+DVAPI void renameGroup(const std::vector<TStageObject *> &objs,
                        const std::wstring &name, bool fromEditor,
                        TXsheetHandleCore *xshHandle);
-DVAPI void duplicateObject(const QList<TStageObjectId> ids,
+DVAPI void duplicateObject(const std::vector<TStageObjectId> &ids,
                            TXsheetHandleCore *xshHandle);
 DVAPI void enableSplineAim(TStageObject *obj, int state,
                            TXsheetHandleCore *xshHandle);

@@ -1,6 +1,9 @@
 
 
 #include "toonz/textureutils.h"
+#include "toonz/toonzglview.h"
+#include "toonz/imagechanges.h"
+#include "toonz/stageplayer.h"
 
 // TnzLib includes
 #include "toonz/txshleveltypes.h"
@@ -193,13 +196,15 @@ DrawableTextureDataP texture_utils::getTextureData(const TXsheet *xsh,
 
 // Render the xsheet on the specified bbox
 #if defined(MACOSX) || defined(LINUX) || defined(FREEBSD)
-  xsh->getScene()->renderFrame(tex, frame, xsh, bbox, TAffine());
+  ToonzGlView::renderFrame(*xsh->getScene(), tex, frame, xsh, bbox,
+                            TAffine());
 #else
   // The call below will change context (I know, it's a shame :( )
   TGlContext currentContext = tglGetCurrentContext();
   {
     tglDoneCurrent(currentContext);
-    xsh->getScene()->renderFrame(tex, frame, xsh, bbox, TAffine());
+    ToonzGlView::renderFrame(*xsh->getScene(), tex, frame, xsh, bbox,
+                            TAffine());
     tglMakeCurrent(currentContext);
   }
 #endif
@@ -222,4 +227,61 @@ void texture_utils::invalidateTexture(const TXsheet *xsh, int frame) {
 void texture_utils::invalidateTextures(const TXsheet *xsh) {
   int f, fCount = xsh->getFrameCount();
   for (f = 0; f != fCount; ++f) invalidateTexture(xsh, f);
+}
+
+//********************************************************************************************
+//    A player's texture  (Stage::Player::texture() until step 17.1d)
+//********************************************************************************************
+
+DrawableTextureDataP texture_utils::getTextureData(
+    const Stage::Player &player) {
+  if (player.m_sl) {
+    // Ask the sLevel directly
+    return texture_utils::getTextureData(
+        player.m_sl, player.m_fid, -1);  // -1 stands for 'current subsampling'
+  }
+
+  // The level is supposedly a sub-xsheet one. It means we have to build the
+  // texture
+  // by rendering the sub-xsheet.
+  const TXshCell &cell = player.m_xsh->getCell(player.m_frame, player.m_column);
+
+  TXshChildLevel *cl = cell.getChildLevel();
+  if (!cl) return DrawableTextureDataP();  // Should never happen, though
+
+  // Fetch the xsheet data
+  TXsheet *xsh = cl->getXsheet();
+  int frame =
+      cell.getFrameId().getNumber() - 1;  // frame 1 internally stands for 0
+
+  return texture_utils::getTextureData(xsh, frame);
+}
+
+//********************************************************************************************
+//    Dropping textures when the images change  (step 17.1d, decision Q17.1-E)
+//********************************************************************************************
+
+namespace {
+
+// toonzlib called the two functions itself until 17.1d; now it notifies,
+// on the same thread, at the same points (imagechanges.h).
+class TextureInvalidation final : public ImageChanges::Listener {
+public:
+  void onLevelFrameChanged(const TXshSimpleLevel *level,
+                           const TFrameId &fid) override {
+    texture_utils::invalidateTexture(level, fid);
+  }
+  void onXsheetChanged(const TXsheet *xsheet) override {
+    texture_utils::invalidateTextures(xsheet);
+  }
+};
+
+}  // namespace
+
+void ToonzGlView::installTextures() {
+  static TextureInvalidation invalidation;
+  static bool installed = false;
+  if (installed) return;
+  installed = true;
+  ImageChanges::addListener(&invalidation);
 }

@@ -1,6 +1,9 @@
 
 
 #include "tstream.h"
+
+#include <algorithm>
+#include <atomic>
 #include "tpersist.h"
 #include "tfilepath_io.h"
 #include "tconvert.h"
@@ -195,6 +198,15 @@ TPersistDeclaration::TPersistDeclaration(const std::string &id) : m_id(id) {
 
 TPersist *TPersist::create(const std::string &name) {
   return TPersistFactory::instance()->create(name);
+}
+
+namespace {
+std::atomic<TPersist::FallbackCreator> fallbackCreator{nullptr};
+}
+
+TPersist::FallbackCreator TPersist::setFallbackCreator(
+    FallbackCreator creator) {
+  return fallbackCreator.exchange(creator);
 }
 
 //===============================================================
@@ -504,6 +516,50 @@ void TOStream::closeChild() {
   m_imp->m_tab--;
   if (!m_imp->m_justStarted) cr();
   *(m_imp->m_os) << "</" << tagName << ">";
+  cr();
+  m_imp->m_justStarted = true;
+}
+
+//---------------------------------------------------------------
+
+void TOStream::childWithRawContent(const std::string& tagName,
+                                   const std::string& raw) {
+  assert(tagName != "");
+  std::ostream& os = *(m_imp->m_os);
+  if (m_imp->m_justStarted == false) cr();
+  os << "<" << tagName << ">";
+  // raw starts with the line break and the indentation openChild() wrote
+  // where it was written: its lines move by the difference
+  int oldIndent = 0;
+  if (!raw.empty() && raw[0] == '\n')
+    while (oldIndent + 1 < int(raw.size()) && raw[oldIndent + 1] == ' ')
+      ++oldIndent;
+  const int shift = 2 * (m_imp->m_tab + 1) - oldIndent;
+  bool inQuotes   = false;
+  for (std::string::size_type i = 0; i < raw.size(); ++i) {
+    const char c = raw[i];
+    if (inQuotes) {
+      os << c;
+      if (c == '\\' && i + 1 < raw.size())
+        os << raw[++i];
+      else if (c == '"')
+        inQuotes = false;
+      continue;
+    }
+    if (c == '"') inQuotes = true;
+    if (c != '\n') {
+      os << c;
+      continue;
+    }
+    os << std::endl;
+    int spaces = 0;
+    while (i + 1 < raw.size() && raw[i + 1] == ' ') {
+      ++spaces;
+      ++i;
+    }
+    for (int k = std::max(0, spaces + shift); k > 0; --k) os << ' ';
+  }
+  os << "</" << tagName << ">";
   cr();
   m_imp->m_justStarted = true;
 }
@@ -1073,6 +1129,13 @@ TIStream &TIStream::operator>>(TPersist *&v) {
   Imp::PersistTable::iterator pit = m_imp->m_table.find(id);
   if (pit == m_imp->m_table.end()) {
     v = TPersistFactory::instance()->create(tagName);
+    if (!v) {
+      // a stand-in, in programs that have one for it
+      if (TPersist::FallbackCreator fallback = fallbackCreator.load())
+        v = fallback(tagName, m_imp->m_tagStack.empty()
+                                  ? std::string()
+                                  : m_imp->m_tagStack.back());
+    }
     if (!v) throw TException("unable to create a persistent '" + tagName + "'");
     m_imp->m_table[id] = v;
     if (tag.m_type != StreamTag::BeginTag)
@@ -1224,6 +1287,67 @@ void TIStream::setVersion(const VersionNumber &version) {
 //---------------------------------------------------------------
 
 void TIStream::skipCurrentTag() { m_imp->skipCurrentTag(); }
+
+//---------------------------------------------------------------
+
+std::string TIStream::getRawContent() {
+  if (m_imp->m_currentTag)
+    throw TException("getRawContent(): a tag was read ahead");
+  std::istream& is = *(m_imp->m_is);
+  std::string raw;
+  int level = 0;
+  auto next = [&]() {
+    int c = m_imp->getNextChar();
+    if (c < 0) throw TException("unexpected EOF");
+    raw.append(1, char(c));
+    return c;
+  };
+  // a quoted value, its escapes as they are
+  auto quoted = [&](int quote) {
+    for (;;) {
+      int c = next();
+      if (c == '\\')
+        next();
+      else if (c == quote)
+        return;
+    }
+  };
+  for (;;) {
+    int c = is.peek();
+    if (c == EOF) throw TException("unexpected EOF");
+    if (c == '"') {
+      next();
+      quoted('"');
+      continue;
+    }
+    if (c != '<') {
+      next();
+      continue;
+    }
+    // a tag: the end of this one is left in the stream
+    m_imp->getNextChar();
+    if (is.peek() == '/' && level == 0) {
+      is.unget();
+      break;
+    }
+    raw.append(1, '<');
+    const bool endTag = is.peek() == '/';
+    int last          = 0;
+    for (;;) {
+      c = next();
+      if (c == '"' || c == '\'')
+        quoted(c);
+      else if (c == '>')
+        break;
+      last = c;
+    }
+    if (endTag)
+      --level;
+    else if (last != '/')
+      ++level;
+  }
+  return raw;
+}
 
 //---------------------------------------------------------------
 

@@ -6,6 +6,7 @@
 #include "toonzqt/dvdialog.h"
 #include "toonz/txshsimplelevel.h"
 #include "traster.h"
+#include "toonz/txshlevelhandle.h"  // TXshLevel * in a signal or slot
 
 class QSlider;
 class ImageViewer;

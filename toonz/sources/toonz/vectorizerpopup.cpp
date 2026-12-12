@@ -195,11 +195,19 @@ TVectorImageP Vectorizer::doVectorize(TImageP img, TPalette *palette,
   if (!ti && !ri) return TVectorImageP();
 
   VectorizerCore vCore;
-  connect(&vCore, SIGNAL(partialDone(int, int)), this,
-          SIGNAL(partialDone(int, int)));
-  connect(this, SIGNAL(transmitCancel()), &vCore, SLOT(onCancel()),
-          Qt::DirectConnection);  // Direct connection *must* be
-                                  // established for child cancels
+  // The progress, told on this (the vectorizing) thread, goes on as this
+  // object's signal: the popup gets it through its queued connection on the
+  // interface thread, as before step 17c (one hop, in order with frameDone).
+  vCore.addPartialDoneListener(
+      [this](int current, int total) { emit partialDone(current, total); });
+  // Direct connection *must* be established for child cancels: the cancel
+  // takes effect at once, from the interface thread.
+  QMetaObject::Connection cancel =
+      connect(this, &Vectorizer::transmitCancel, [&vCore] { vCore.cancel(); });
+  struct Disconnect {
+    QMetaObject::Connection &c;
+    ~Disconnect() { QObject::disconnect(c); }
+  } disconnectCancel{cancel};
   return vCore.vectorize(img, conf, palette);
 }
 

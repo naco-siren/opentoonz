@@ -2441,7 +2441,9 @@ void StageSchematicGroupNode::onNameChanged() {
     }
     // Rename the group if there are valid objects
     if (!currentObjs.isEmpty()) {
-      TStageObjectCmd::renameGroup(currentObjs, nameCopy, false, xshHandle);
+      TStageObjectCmd::renameGroup(
+          std::vector<TStageObject *>(currentObjs.begin(), currentObjs.end()),
+          nameCopy, false, xshHandle);
     }
 
     xshHandle->notifyXsheetChanged();

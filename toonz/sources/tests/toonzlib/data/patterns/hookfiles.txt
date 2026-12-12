@@ -1,0 +1,16 @@
+"a.xml" -> 1
+"a.png.xml" -> 0
+"a..png.xml" -> 0
+"a_hooks.xml" -> 1
+"a..xml" -> 1
+"a.xml.bak" -> -1
+"xml" -> -1
+".xml" -> 1
+"..xml" -> 1
+"a.XML" -> -1
+"a.png_hooks.xml" -> 0
+"dir/a.tlv.xml" -> 0
+"a.b.c.xml" -> 0
+"a
+.xml" -> 1
+"a.xmlx" -> -1

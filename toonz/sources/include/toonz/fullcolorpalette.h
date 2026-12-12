@@ -3,7 +3,6 @@
 #ifndef FULLCOLOR_PALETTE
 #define FULLCOLOR_PALETTE
 
-#include <QObject>
 #include "tcommon.h"
 #include "tfilepath.h"
 
@@ -21,8 +20,7 @@
 class TPalette;
 class ToonzScene;
 
-class DVAPI FullColorPalette final : public QObject {
-  Q_OBJECT
+class DVAPI FullColorPalette final {
 
   TPalette *m_palette;
   const TFilePath m_fullcolorPalettePath;

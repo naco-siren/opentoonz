@@ -11,7 +11,6 @@
 #include "iwa_particlesengine.h"
 #include "hsvutil.h"
 #include "timage_io.h"
-#include "tofflinegl.h"
 
 /*-----------------------------------------------------------------*/
 

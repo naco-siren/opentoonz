@@ -20,7 +20,8 @@
 # so this builds what that build does: the vector images drawn by Skia
 # (tnzcanvas, tnzskia, colorfx, since step 8d), tnzext (12f), LZO (13a), the
 # sound library (13e) and the image formats with libjpeg, libpng and libtiff
-# (14e; decision Q14-D: from the tree, nothing downloaded).
+# (14e; decision Q14-D: from the tree, nothing downloaded), toonzlib (18e),
+# stdfx without its OpenCV fxs and the engine API (19h).
 #
 # Objects are compiled again when their source, or any header of the tree,
 # is newer than they are; several at a time.
@@ -55,7 +56,7 @@ ios_cxx=(xcrun --sdk "$ios_sdk" clang++ -arch "$ios_arch" "$ios_min" -std=c++17 
 
 # The entries of a set(<name> ...) block of a CMakeLists.txt, one per line.
 ios_cmake_list() {
-  sed -n "/^set($2\$/,/^)/p" "$1" | sed '1d;$d' | sed 's/^ *//'
+  sed -n "/^ *set($2\$/,/^ *)/p" "$1" | sed '1d;$d' | sed 's/^ *//'
 }
 
 # The newest header of the tree: an object older than it is compiled again.
@@ -220,6 +221,23 @@ ios_core_files+=("$ios_sources"/colorfx/colorfx.cpp "$ios_sources"/colorfx/color
                  "$ios_sources"/colorfx/strokestyles.cpp
                  "$ios_sources"/colorfx/flowlinestrokestyle.cpp
                  "$ios_sources"/tnzcanvas/*.cpp "$ios_sources"/tnzskia/*.cpp)
+# toonzlib since step 18e: its sources off Qt (TOONZLIB_NOQT_SOURCES), with
+# MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
+while read -r f; do ios_core_files+=("$ios_sources/toonzlib/$f"); done \
+  < <(ios_cmake_list "$ios_sources/toonzlib/CMakeLists.txt" TOONZLIB_NOQT_SOURCES)
+
+# stdfx since step 19h: its effects without OpenCV (TNZSTDFX_NOQT_SOURCES),
+# with kiss_fft from the tree; and the engine API, which renders with them
+# (decision Q19-F (a)).
+ios_kiss=$ios_third/kiss_fft
+while read -r f; do
+  case "$f" in
+    '${SDKROOT}'/*) ios_core_files+=("$ios_third/${f#'${SDKROOT}'/}") ;;
+    *) ios_core_files+=("$ios_sources/stdfx/$f") ;;
+  esac
+done < <(ios_cmake_list "$ios_sources/stdfx/CMakeLists.txt" TNZSTDFX_NOQT_SOURCES)
+while read -r f; do ios_core_files+=("$ios_sources/engine/$f"); done \
+  < <(ios_cmake_list "$ios_sources/engine/CMakeLists.txt" SOURCES)
 
 # The macros of the Apple desktop build (toonz/sources/CMakeLists.txt):
 # tnztypes.h picks the integer types by platform, and tmachine.h the order
@@ -231,11 +249,14 @@ ios_core_flags=(
     -DMACOSX -Di386 -D__MACOS__ -DTNZ_LITTLE_ENDIAN=1 -Dx64
     -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS
     -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS
-    -DIMAGE_EXPORTS -DTNZIMAGE_DLL
+    -DIMAGE_EXPORTS -DTNZIMAGE_DLL -DTNZBASE_EXPORTS -DTOONZLIB_EXPORTS
+    -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD
+    -DNEXTTOONZ_MYPAINT_TABLE -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
     -I"$ios_sources/include" -I"$ios_sources/common/flash" -I"$ios_lz4"
     -I"$ios_skia" -I"$ios_slu" -I"$ios_minilzo" -I"$ios_lzoinc"
+    -I"$ios_sources/stdfx" -I"$ios_kiss" -I"$ios_sources/engine"
     -I"$ios_sources/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"
     -I"$ios_pngsrc" -I"$ios_tiffsrc" -I"$ios_third/tinyexr"
     -idirafter "$ios_boost"

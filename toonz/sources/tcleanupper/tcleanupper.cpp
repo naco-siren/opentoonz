@@ -19,6 +19,8 @@
 // TnzFarm includes
 #include "tfarmcontroller.h"
 #include "tglview.h"
+#include "toonz/toonzglview.h"
+#include "stdfx/shaderfx.h"
 
 // TnzLib includes
 #include "toonz/tlog.h"
@@ -124,6 +126,7 @@ void installGraphics(void *) {
   // Saving a scene makes its icon, which can be drawn through OpenGL
   // (doc/nexttoonz_core_noqt.md, 8c).
   TGLView::install();
+  ToonzGlView::install();  // toonzlib's OpenGL fallbacks (step 17.1d)
 }
 
 }  // namespace
@@ -163,6 +166,10 @@ int main(int argc, char *argv[]) {
   config.log             = &onLog;
   config.logContext      = &shell;
   config.installGraphics = &installGraphics;
+  // the GPU fxs' library, as before step 19e when they were in stdfx: the
+  // flow paint brush declares itself as it loads (the shader fxs are
+  // not declared here, as before)
+  initStdFxGl();
   nt::Status status;
   std::unique_ptr<nt::Engine> engine(nt::Engine::create(config, &status));
   if (!engine) fatalError(status.message());

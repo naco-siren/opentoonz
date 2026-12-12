@@ -4,7 +4,8 @@
 #define TTILESET_HEADER
 
 #include "trastercm.h"
-#include <QString>
+#include <cstdint>
+#include <string>
 
 #undef DVAPI
 #undef DVVAR
@@ -31,7 +32,7 @@ public:
     Tile();
     Tile(const TRasterP &ras, const TPoint &p);
     virtual ~Tile();
-    virtual QString id() const = 0;
+    virtual std::string id() const = 0;
 
     virtual Tile *clone() const = 0;
 
@@ -83,8 +84,8 @@ public:
     Tile();
     Tile(const TRasterCM32P &ras, const TPoint &p);
     ~Tile();
-    QString id() const override {
-      return "TileCM" + QString::number((uintptr_t) this);
+    std::string id() const override {
+      return "TileCM" + std::to_string((uintptr_t)this);
     }
 
     Tile *clone() const override;
@@ -123,8 +124,8 @@ public:
     Tile();
     Tile(const TRasterP &ras, const TPoint &p);
     ~Tile();
-    QString id() const override {
-      return "TTileSet32::Tile" + QString::number((uintptr_t) this);
+    std::string id() const override {
+      return "TTileSet32::Tile" + std::to_string((uintptr_t)this);
     }
 
     Tile *clone() const override;

@@ -3,6 +3,7 @@
 #ifndef TOONZSCENE_H
 #define TOONZSCENE_H
 
+#include <atomic>
 #include <memory>
 
 // TnzCore includes
@@ -40,6 +41,10 @@ class LevelOptions;
 //**********************************************************************************
 //    ToonzScene  definition
 //**********************************************************************************
+
+namespace ImagePainter {
+class VisualSettings;
+}
 
 class DVAPI ToonzScene {
 public:
@@ -155,16 +160,24 @@ the specified
   void renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh = 0,
                    bool checkFlags = true) const;
 
-  /*!
-Performs a camera-stand render of the specified xsheet in the specified
-placedRect,
-with known world/placed reference change - and returns the result on top of the
-specified
-32-bit raster.
-*/
-  void renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
-                   const TRectD &placedRect,
-                   const TAffine &worldToPlacedAff) const;
+  // The render of an xsheet in a placed rectangle, OpenGL only (meshify,
+  // Plastic textures), is ToonzGlView::renderFrame() (toonz/toonzglview.h)
+  // since step 17.1d of doc/nexttoonz_core_noqt.md.
+
+  //! What renderFrame() above draws with OpenGL when the CPU cannot draw a
+  //! frame (step 17.1d, decision Q17.1-B): \p ras gets the frame drawn over
+  //! it, in \p viewAff, clipped to \p clipRect, as \p vs says. The
+  //! interface's OpenGL library (toonzglview) sets it at start-up; without
+  //! it renderFrame() draws what the CPU can and says what it left out
+  //! (toonz/withoutopengl.h).
+  typedef void (*GlFrameRenderer)(const ToonzScene &scene,
+                                  const TRaster32P &ras, int row,
+                                  const TXsheet *xsh, const TAffine &viewAff,
+                                  const TRect &clipRect,
+                                  const ImagePainter::VisualSettings &vs,
+                                  bool checkFlags);
+  //! Sets it, returning the one it replaces.
+  static GlFrameRenderer setGlFrameRenderer(GlFrameRenderer renderer);
 
   /*!
 Return scene frame count.
@@ -264,6 +277,9 @@ If \b scene is in +scenes/name.tnz return name,
 
   bool isLoading() { return m_isLoading; }
   void setIsLoading(bool isLoading) { m_isLoading = isLoading; }
+
+private:
+  static std::atomic<GlFrameRenderer> &glFrameRenderer();
 
 private:
   TFilePath m_scenePath;  //!< Full path to the scene file (.tnz).

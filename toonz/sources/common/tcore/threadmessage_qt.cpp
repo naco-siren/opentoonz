@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QMetaObject>
+#include <QTimer>
 
 #include <cassert>
 
@@ -59,4 +60,14 @@ void TThreadMessageDispatcher::waitUntil(const std::function<bool()> &done) {
   while (!done())
     QCoreApplication::processEvents(QEventLoop::AllEvents |
                                     QEventLoop::WaitForMoreEvents);
+}
+
+//------------------------------------------------------------------------------
+
+// A single-shot QTimer of the calling (main) thread, as the sound column's
+// own QTimer was before step 17f.
+void TThreadMessageDispatcher::postAfter(int msecs,
+                                         std::function<void()> task) {
+  assert(TThread::isMainThread());
+  QTimer::singleShot(msecs, this, std::move(task));
 }

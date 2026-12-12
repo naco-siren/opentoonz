@@ -1,8 +1,6 @@
 
 
 // TnzCore includes
-#include "tstencilcontrol.h"
-#include "tvectorgl.h"
 #include "tvectorrenderdata.h"
 #include "tcolorfunctions.h"
 #include "tpalette.h"
@@ -11,7 +9,6 @@
 #include "tvectorimage.h"
 #include "tcolorstyles.h"
 #include "timage_io.h"
-#include "tofflinegl.h"
 #include "tpixelutils.h"
 #include "tstroke.h"
 #include "tenv.h"
@@ -41,11 +38,6 @@
 #include "toonz/tcamera.h"
 
 // Qt includes
-#include <QImage>
-#include <QPainter>
-#include <QPolygon>
-#include <QThreadStorage>
-#include <QMatrix>
 
 #include "toonz/stage.h"
 
@@ -476,16 +468,16 @@ void StageBuilder::addCell(PlayerSet &players, ToonzScene *scene, TXsheet *xsh,
     if (m_shiftTraceGhostId != NO_GHOST) {
       // if F1, F2 or F3 key is pressed, then draw only the corresponding ghost
       int flipKey = m_onionSkinMask.getGhostFlipKey();
-      if (Qt::Key_F1 <= flipKey && flipKey <= Qt::Key_F3) {
-        if (m_shiftTraceGhostId == TRACED && flipKey == Qt::Key_F2) {
+      if (OnionSkinMask::GhostFlipKeyF1 <= flipKey && flipKey <= OnionSkinMask::GhostFlipKeyF3) {
+        if (m_shiftTraceGhostId == TRACED && flipKey == OnionSkinMask::GhostFlipKeyF2) {
           players.push_back(player);
         } else if (m_shiftTraceGhostId == FIRST_GHOST &&
-                   flipKey == Qt::Key_F1) {
+                   flipKey == OnionSkinMask::GhostFlipKeyF1) {
           player.m_placement =
               m_onionSkinMask.getShiftTraceGhostAff(0) * player.m_placement;
           players.push_back(player);
         } else if (m_shiftTraceGhostId == SECOND_GHOST &&
-                   flipKey == Qt::Key_F3) {
+                   flipKey == OnionSkinMask::GhostFlipKeyF3) {
           player.m_placement =
               m_onionSkinMask.getShiftTraceGhostAff(1) * player.m_placement;
           players.push_back(player);
@@ -653,10 +645,10 @@ void StageBuilder::addCellWithOnionSkin(PlayerSet &players, ToonzScene *scene,
     // flip non-current columns as well
     else {
       int flipKey = m_onionSkinMask.getGhostFlipKey();
-      if (flipKey == Qt::Key_F1) {
+      if (flipKey == OnionSkinMask::GhostFlipKeyF1) {
         int r = row + m_onionSkinMask.getShiftTraceGhostFrameOffset(0);
         addCell(players, scene, xsh, r, col, level, subSheetColIndex);
-      } else if (flipKey == Qt::Key_F3) {
+      } else if (flipKey == OnionSkinMask::GhostFlipKeyF3) {
         int r = row + m_onionSkinMask.getShiftTraceGhostFrameOffset(1);
         addCell(players, scene, xsh, r, col, level, subSheetColIndex);
       } else
@@ -814,11 +806,11 @@ void StageBuilder::addSimpleLevelFrame(PlayerSet &players,
     // If F1, F2 or F3 key is pressed, then only
     // display the corresponding ghost
     int flipKey = m_onionSkinMask.getGhostFlipKey();
-    if (Qt::Key_F1 <= flipKey && flipKey <= Qt::Key_F3) {
-      if (flipKey == Qt::Key_F1 && previousOffset != 0) {
+    if (OnionSkinMask::GhostFlipKeyF1 <= flipKey && flipKey <= OnionSkinMask::GhostFlipKeyF3) {
+      if (flipKey == OnionSkinMask::GhostFlipKeyF1 && previousOffset != 0) {
         addGhost(0, row + previousOffset, true);
         return;
-      } else if (flipKey == Qt::Key_F3 && forwardOffset != 0) {
+      } else if (flipKey == OnionSkinMask::GhostFlipKeyF3 && forwardOffset != 0) {
         addGhost(1, row + forwardOffset, true);
         return;
       }

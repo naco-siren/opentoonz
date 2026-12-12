@@ -4,11 +4,10 @@
 
 #include <algorithm>
 
-#include <QObject>
-#include <QString>
 
 #include "tundo.h"
 #include "historytypes.h"
+#include "ttranslatabletext.h"
 
 //=============================================================================
 // AutopaintToggleUndo
@@ -42,9 +41,8 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Toggle Autopaint Option  Palette : %1  Style#%2")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))
-        .arg(QString::number(m_styleId))).toStdWString();
+    return withArgs(uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Toggle Autopaint Option  Palette : %1  Style#%2")),
+             {m_palette->getPaletteName(), std::to_wstring(m_styleId)});
   }
 
   int getHistoryType() override { return HistoryType::Palette; }

@@ -1,7 +1,3 @@
-
-
-#include <qstringlist.h>
-
 #include "tsimplecolorstyles.h"
 
 #include "trop.h"
@@ -15,9 +11,8 @@
 #include "toonz/imagestyles.h"
 
 #include "tcanvasutil.h"
-#include "tglcanvasbridge.h"
+#include "tglentries.h"
 #include "tregionoutline.h"
-#include "tgl.h"
 #include "tcg/tcg_numeric_ops.h"
 
 #include <memory>
@@ -250,14 +245,10 @@ TCanvasPaint texturePaint(const TRaster32P &texture,
 void TTextureStyle::drawStroke(const TColorFunction *cf,
                                TStrokeOutline *outline,
                                const TStroke *stroke) const {
-  {
-    TLegacyGlCanvas gl;
-    // The old function drew its two side lines with whatever line smoothing
-    // its caller had set, which is what the canvas does through OpenGL.
-    drawStrokeOnCanvas(gl.canvas(), cf, outline, stroke,
-                       glIsEnabled(GL_LINE_SMOOTH));
-  }
-  glDisable(GL_TEXTURE_2D);
+  // Sets OpenGL state of its own: drawn on the OpenGL side (tglentries.h;
+  // toonzglview's since step 17.1e of doc/nexttoonz_core_noqt.md).
+  TGLEntries::draw<TGLEntries::OutlineStrokeDrawer>(
+      "TTextureStyle::drawStroke", *this, cf, outline, stroke);
 }
 
 //-----------------------------------------------------------------------------
@@ -295,11 +286,9 @@ void TTextureStyle::drawStrokeOnCanvas(TCanvas &canvas,
 void TTextureStyle::drawRegion(const TColorFunction *cf,
                                const bool antiAliasing,
                                TRegionOutline &boundary) const {
-  {
-    TLegacyGlCanvas gl;
-    drawRegionOnCanvas(gl.canvas(), cf, antiAliasing, boundary);
-  }
-  glDisable(GL_TEXTURE_2D);
+  // As drawStroke() (step 17.1e).
+  TGLEntries::draw<TGLEntries::RegionDrawer>("TTextureStyle::drawRegion",
+                                             *this, cf, antiAliasing, boundary);
 }
 
 //-----------------------------------------------------------------------------

@@ -88,6 +88,42 @@ void TSoundOutputDevice::detach(TSoundOutputDeviceListener *listener) {
   if (m_imp) m_imp->detach(listener);
 }
 
+namespace {
+std::atomic<TSoundOutputDevice::DeviceFormatService> deviceFormat{nullptr};
+std::atomic<TSoundOutputDevice::ScrubPlayerService> scrubPlayer{nullptr};
+}
+
+std::unique_ptr<TSoundScrubPlayer> TSoundOutputDevice::newScrubPlayer() {
+  ScrubPlayerService service = scrubPlayer.load();
+  return service ? service() : nullptr;
+}
+
+TSoundOutputDevice::ScrubPlayerService
+TSoundOutputDevice::setScrubPlayerService(ScrubPlayerService service) {
+  return scrubPlayer.exchange(service);
+}
+
+TSoundOutputDevice::ScrubPlayerService
+TSoundOutputDevice::scrubPlayerService() {
+  return scrubPlayer.load();
+}
+
+TSoundTrackFormat TSoundOutputDevice::nearestDeviceFormat(
+    const TSoundTrackFormat &format) {
+  DeviceFormatService service = deviceFormat.load();
+  return service ? service(format) : format;
+}
+
+TSoundOutputDevice::DeviceFormatService
+TSoundOutputDevice::setDeviceFormatService(DeviceFormatService service) {
+  return deviceFormat.exchange(service);
+}
+
+TSoundOutputDevice::DeviceFormatService
+TSoundOutputDevice::deviceFormatService() {
+  return deviceFormat.load();
+}
+
 TSoundTrackFormat TSoundOutputDevice::getPreferredFormat(TUINT32 sampleRate,
                                                          int channelCount,
                                                          int bitPerSample) {

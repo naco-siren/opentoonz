@@ -4,6 +4,7 @@
 #include "tiio_std.h"
 #include "tnzimage.h"
 #include "tglview.h"
+#include "toonz/toonzglview.h"
 
 #include "toonzqt/icongenerator.h"
 #include "timagecache.h"
@@ -809,6 +810,7 @@ IFACEMETHODIMP CToonzThumbnailProvider::GetThumbnail(UINT cx, HBITMAP *phbmp,
       initImageIo();
       // The icons are drawn through OpenGL (doc/nexttoonz_core_noqt.md, 8c).
       TGLView::install();
+      ToonzGlView::install();  // toonzlib's OpenGL (step 17.1d)
       TThread::init();
       DebugLog("Tiio and ImageIo initialized successfully.");
     });

@@ -15,8 +15,9 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-#include <QString>
-#include <QColor>
+#include "tpixel.h"
+
+#include <string>
 
 class TOStream;
 class TIStream;
@@ -25,13 +26,13 @@ class DVAPI NavigationTags {
 public:
   struct Tag {
     int m_frame;
-    QString m_label;
-    QColor m_color;
-    Tag() : m_frame(-1), m_label(), m_color(Qt::magenta) {}
-    Tag(int frame) : m_frame(frame), m_label(), m_color(Qt::magenta) {}
-    Tag(int frame, QString label)
-        : m_frame(frame), m_label(label), m_color(Qt::magenta) {}
-    Tag(int frame, QString label, QColor color)
+    std::wstring m_label;
+    TPixel32 m_color;  // opaque
+    Tag() : m_frame(-1), m_label(), m_color(TPixel32::Magenta) {}
+    Tag(int frame) : m_frame(frame), m_label(), m_color(TPixel32::Magenta) {}
+    Tag(int frame, const std::wstring &label)
+        : m_frame(frame), m_label(label), m_color(TPixel32::Magenta) {}
+    Tag(int frame, const std::wstring &label, TPixel32 color)
         : m_frame(frame), m_label(label), m_color(color) {}
     ~Tag() {}
 
@@ -41,7 +42,7 @@ public:
   };
   std::vector<Tag> m_tags;
 
-  QColor m_lastTagColorUsed;
+  TPixel32 m_lastTagColorUsed;
 
   NavigationTags();
   ~NavigationTags() {}
@@ -51,7 +52,7 @@ public:
   int getCount() const;
 
   Tag getTag(int frame);
-  void addTag(int frame, QString label = "");
+  void addTag(int frame, const std::wstring &label = L"");
   void removeTag(int frame);
   void clearTags();
   bool isTagged(int frame);
@@ -60,11 +61,11 @@ public:
   void moveTag(int fromFrame, int toFrame);
   void shiftTags(int startFrame, int shift);
 
-  QString getTagLabel(int frame);
-  void setTagLabel(int frame, QString label);
+  std::wstring getTagLabel(int frame);
+  void setTagLabel(int frame, const std::wstring &label);
 
-  QColor getTagColor(int frame);
-  void setTagColor(int frame, QColor color);
+  TPixel32 getTagColor(int frame);
+  void setTagColor(int frame, TPixel32 color);  // opaque
 
   void saveData(TOStream &os);
   void loadData(TIStream &is);

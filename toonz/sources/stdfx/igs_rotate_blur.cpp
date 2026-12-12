@@ -6,8 +6,7 @@
 #include "igs_ifx_common.h"
 #include "igs_rotate_blur.h"
 
-#include <QVector2D>
-#include <QTransform>
+#include "qtlike.h"
 namespace {
 
 enum Type { Accelerator = 0, Uniform_Angle, Uniform_Length };
@@ -27,7 +26,7 @@ class Rotator {
   const int type_;
   const double ellipse_aspect_ratio_;
   const double ellipse_angle_;
-  QTransform tr_, tr_inv_;
+  qtlike::Transform tr_, tr_inv_;
 
 public:
   Rotator(const float* in_top, const int height, const int width,
@@ -52,10 +51,10 @@ public:
       double axis_x =
           2.0 * ellipse_aspect_ratio_ / (ellipse_aspect_ratio_ + 1.0);
       double axis_y = axis_x / ellipse_aspect_ratio_;
-      tr_           = QTransform()
-                .rotateRadians(this->ellipse_angle_)
-                .scale(axis_x, axis_y);
-      tr_inv_ = QTransform(tr_).inverted();
+      tr_           = qtlike::Transform()
+                          .rotateRadians(this->ellipse_angle_)
+                          .scale(axis_x, axis_y);
+      tr_inv_       = qtlike::Transform(tr_).inverted();
     }
   }
   void pixel_value(const float* in_current_pixel, const int xx, const int yy,
@@ -69,8 +68,9 @@ public:
     auto interp = [&](float v1, float v2, float r) {
       return v1 * (1.f - r) + v2 * r;
     };
-    auto accum_interp_in_values = [&](QPointF pos, std::vector<float>& accumP,
-                                      int z1, int z2, float weight) {
+    auto accum_interp_in_values = [&](qtlike::PointF pos,
+                                      std::vector<float>& accumP, int z1,
+                                      int z2, float weight) {
       int xId          = (int)std::floor(pos.x());
       float rx         = pos.x() - (float)xId;
       int yId          = (int)std::floor(pos.y());
@@ -84,8 +84,8 @@ public:
                                       interp(p10[zz], p11[zz], rx), ry);
       }
     };
-    auto accum_in_values = [&](QPointF pos, std::vector<float>& accumP, int z1,
-                               int z2, float weight) {
+    auto accum_in_values = [&](qtlike::PointF pos, std::vector<float>& accumP,
+                               int z1, int z2, float weight) {
       int xId        = (int)std::round(pos.x());
       int yId        = (int)std::round(pos.y());
       const float* p = in_pixel(xId, yId);
@@ -110,12 +110,12 @@ public:
       c2 = igs::image::rgba::alp;
     }
 
-    const QPointF center(this->center_.x, this->center_.y);
+    const qtlike::PointF center(this->center_.x, this->center_.y);
     /* Pixel位置 */
-    const QPointF p(static_cast<float>(xx), static_cast<float>(yy));
+    const qtlike::PointF p(static_cast<float>(xx), static_cast<float>(yy));
 
     /* 中心からPixel位置へのベクトルと長さ */
-    const QVector2D v(p - center);
+    const qtlike::Vector2D v(p - center);
     const float dist = v.length();
 
     /* 指定半径の範囲内なら何もしない */
@@ -124,7 +124,7 @@ public:
       is_in_blur_radius = (dist <= this->blur_radius_);
     } else {
       is_in_blur_radius =
-          QVector2D(this->tr_inv_.map(v.toPointF())).lengthSquared() <=
+          qtlike::Vector2D(this->tr_inv_.map(v.toPointF())).lengthSquared() <=
           (this->blur_radius_ * this->blur_radius_);
     }
     if (is_in_blur_radius) {
@@ -169,19 +169,21 @@ public:
 
       // compute for both side
       float sample_radian = sample_length / dist;
-      QPointF vrot1, vrot2;
+      qtlike::PointF vrot1, vrot2;
       if (this->ellipse_aspect_ratio_ == 1.f) {
         float cos = std::cos(sample_radian);
         float sin = std::sin(sample_radian);
 
-        vrot1 = QPointF(cos * v.x() - sin * v.y(), sin * v.x() + cos * v.y());
-        vrot2 = QPointF(cos * v.x() + sin * v.y(), -sin * v.x() + cos * v.y());
+        vrot1 = qtlike::PointF(cos * v.x() - sin * v.y(),
+                               sin * v.x() + cos * v.y());
+        vrot2 = qtlike::PointF(cos * v.x() + sin * v.y(),
+                               -sin * v.x() + cos * v.y());
       } else {
-        vrot1 =
-            (this->tr_inv_ * QTransform(this->tr_).rotateRadians(sample_radian))
-                .map(v.toPointF());
+        vrot1 = (this->tr_inv_ *
+                 qtlike::Transform(this->tr_).rotateRadians(sample_radian))
+                    .map(v.toPointF());
         vrot2 = (this->tr_inv_ *
-                 QTransform(this->tr_).rotateRadians(-sample_radian))
+                 qtlike::Transform(this->tr_).rotateRadians(-sample_radian))
                     .map(v.toPointF());
       }
       if (antialias_sw_) {
@@ -328,9 +330,9 @@ double reference_margin_length_(const TPointD center, const double xp,
                                 const double yp, double radian,
                                 const double blur_radius,
                                 const double spin_radius, const int type) {
-  const QPointF c(center.x, center.y);
-  const QPointF p(xp, yp);
-  const QVector2D v(p - c);
+  const qtlike::PointF c(center.x, center.y);
+  const qtlike::PointF p(xp, yp);
+  const qtlike::Vector2D v(p - c);
   const float dist = v.length();
 
   if (type == Accelerator) { /* 外への強調 */
@@ -344,12 +346,12 @@ double reference_margin_length_(const TPointD center, const double xp,
 
   double cosval = cos(radian / 2.0);
   double sinval = sin(radian / 2.0);
-  QPointF vrot1(v.x() * cosval - v.y() * sinval,
-                v.x() * sinval + v.y() * cosval);
-  QPointF vrot2(v.x() * cosval + v.y() * sinval,
-                -v.x() * sinval + v.y() * cosval);
-  float dist1 = QVector2D(vrot1 + c - p).length();
-  float dist2 = QVector2D(vrot2 + c - p).length();
+  qtlike::PointF vrot1(v.x() * cosval - v.y() * sinval,
+                       v.x() * sinval + v.y() * cosval);
+  qtlike::PointF vrot2(v.x() * cosval + v.y() * sinval,
+                       -v.x() * sinval + v.y() * cosval);
+  float dist1 = qtlike::Vector2D(vrot1 + c - p).length();
+  float dist2 = qtlike::Vector2D(vrot2 + c - p).length();
 
   return (dist1 < dist2) ? dist2 : dist1;
 }

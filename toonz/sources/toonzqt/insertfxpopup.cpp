@@ -1,5 +1,6 @@
 
 
+#include "toonzqt/qtstd.h"
 #include "toonzqt/insertfxpopup.h"
 
 // TnzQt includes
@@ -551,7 +552,7 @@ void InsertFxPopup::onItemDoubleClicked(QTreeWidgetItem *w, int c) {
     onInsert();
   else {
     TFxP fx = createFx();
-    TFxCommand::addFx(fx.getPointer(), QList<TFxP>(), m_app,
+    TFxCommand::addFx(fx.getPointer(), std::vector<TFxP>(), m_app,
                       m_app->getCurrentColumn()->getColumnIndex(),
                       m_app->getCurrentFrame()->getFrameIndex(), false);
   }
@@ -573,7 +574,7 @@ void InsertFxPopup::onInsert() {
       fxs   = selection->getFxs();
       links = selection->getLinks();
     }
-    TFxCommand::insertFx(fx, fxs, links, m_app,
+    TFxCommand::insertFx(fx, toStd(fxs), toStd(links), m_app,
                          m_app->getCurrentColumn()->getColumnIndex(),
                          m_app->getCurrentFrame()->getFrameIndex());
     xshHandle->notifyXsheetChanged();
@@ -592,7 +593,7 @@ void InsertFxPopup::onAdd() {
     FxSelection *selection = dynamic_cast<FxSelection *>(
         m_app->getCurrentSelection()->getSelection());
     if (selection) fxs = selection->getFxs();
-    TFxCommand::addFx(fx, fxs, m_app,
+    TFxCommand::addFx(fx, toStd(fxs), m_app,
                       m_app->getCurrentColumn()->getColumnIndex(),
                       m_app->getCurrentFrame()->getFrameIndex());
     xshHandle->notifyXsheetChanged();
@@ -611,7 +612,7 @@ void InsertFxPopup::onReplace() {
     FxSelection *selection = dynamic_cast<FxSelection *>(
         m_app->getCurrentSelection()->getSelection());
     if (selection) fxs = selection->getFxs();
-    TFxCommand::replaceFx(fx, fxs, m_app->getCurrentXsheet(),
+    TFxCommand::replaceFx(fx, toStd(fxs), m_app->getCurrentXsheet(),
                           m_app->getCurrentFx());
     xshHandle->notifyXsheetChanged();
   }

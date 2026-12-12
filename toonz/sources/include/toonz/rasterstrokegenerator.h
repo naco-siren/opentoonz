@@ -4,7 +4,7 @@
 #include "ttilesaver.h"
 #include "tstopwatch.h"
 #include <fstream>
-#include <QSet>
+#include <set>
 #undef DVAPI
 #undef DVVAR
 #ifdef TOONZLIB_EXPORTS
@@ -38,7 +38,7 @@ class DVAPI RasterStrokeGenerator {
   bool m_isPaletteOrder;  // Used in the Draw Order option of Brush Tool,
                           // use style order to define line stacking order
   bool m_modifierLockAlpha;
-  QSet<int> m_aboveStyleIds;
+  std::set<int> m_aboveStyleIds;
 
   // Ricalcola i punti in un nuovo sistema di riferimento
   void translatePoints(std::vector<TThickPoint> &points,
@@ -63,7 +63,7 @@ public:
   bool isKeepAntiAlias() { return m_keepAntiAlias; }
 
   bool isPaletteOrder() { return m_isPaletteOrder; }
-  void setAboveStyleIds(QSet<int> &ids) { m_aboveStyleIds = ids; }
+  void setAboveStyleIds(const std::set<int> &ids) { m_aboveStyleIds = ids; }
 
   // Inserisce un punto in "m_points"
   void add(const TThickPoint &p);

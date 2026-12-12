@@ -6,8 +6,10 @@
 
 #include <array>
 
-#include <QSet>
-#include <QMap>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
 
 #include <chrono>
 #include <mutex>
@@ -54,10 +56,10 @@ TRasterGR8P allocateRasterAndLock(T** buf, TDimensionI dim) {
 }
 
 // release all registered raster memories and free all fft plans
-void releaseAllRastersAndPlans(QList<TRasterGR8P>& rasterList,
-                               QList<kiss_fftnd_cfg>& planList) {
-  for (int r = 0; r < rasterList.size(); r++) rasterList.at(r)->unlock();
-  for (int p = 0; p < planList.size(); p++) kiss_fft_free(planList.at(p));
+void releaseAllRastersAndPlans(std::vector<TRasterGR8P>& rasterList,
+                               std::vector<kiss_fftnd_cfg>& planList) {
+  for (int r = 0; r < int(rasterList.size()); r++) rasterList.at(r)->unlock();
+  for (int p = 0; p < int(planList.size()); p++) kiss_fft_free(planList.at(p));
 }
 }  // namespace
 
@@ -479,10 +481,13 @@ void BokehUtils::setDepthRaster(const RASTER srcRas, unsigned char* dstMem,
 void BokehUtils::defineSegemntDepth(
     const unsigned char* indexMap_main, const unsigned char* indexMap_sub,
     const double* mainSub_ratio, const unsigned char* depth_buff,
-    const TDimensionI& dimOut, QVector<double>& segmentDepth_main,
-    QVector<double>& segmentDepth_sub, const double focusDepth,
+    const TDimensionI& dimOut, std::vector<double>& segmentDepth_main,
+    std::vector<double>& segmentDepth_sub, const double focusDepth,
     int distancePrecision, double nearDepth, double farDepth) {
-  QSet<int> segmentValues;
+  // a QSet<int> until step 19d: its order of iteration (which decides the
+  // ties below) followed Qt's hash seed, random for each process; now
+  // ascending
+  std::set<int> segmentValues;
 
   // histogram parameters
   struct HISTO {
@@ -530,26 +535,28 @@ void BokehUtils::defineSegemntDepth(
         (double)UCHAR_MAX * (focusDepth - nearDepth) / (farDepth - nearDepth)));
 
   // set the initial segmentation for each depth value
+  const std::vector<int> initialSegmentValues(segmentValues.begin(),
+                                              segmentValues.end());
   for (int h = 0; h < 256; h++) {
-    for (int seg = 0; seg < segmentValues.size(); seg++) {
+    for (int seg = 0; seg < int(initialSegmentValues.size()); seg++) {
       // set the segment
       if (histo[h].belongingSegmentValue == -1) {
-        histo[h].belongingSegmentValue = segmentValues.values().at(seg);
+        histo[h].belongingSegmentValue = initialSegmentValues.at(seg);
         continue;
       }
       // error amount at the current registered layers
       int tmpError = std::abs(h - histo[h].belongingSegmentValue);
       if (tmpError == 0) break;
       // new error amount
-      int newError = std::abs(h - segmentValues.values().at(seg));
+      int newError = std::abs(h - initialSegmentValues.at(seg));
       // compare the two and update
       if (newError < tmpError)
-        histo[h].belongingSegmentValue = segmentValues.values().at(seg);
+        histo[h].belongingSegmentValue = initialSegmentValues.at(seg);
     }
   }
 
   // add the segment layers to the distance precision value
-  while (segmentValues.size() < distancePrecision) {
+  while (int(segmentValues.size()) < distancePrecision) {
     // add a new segment at the value which will reduce the error amount in
     // maximum
     double tmpMaxErrorMod = 0;
@@ -601,7 +608,7 @@ void BokehUtils::defineSegemntDepth(
 
   // set indices from the farthest and create the index table for each depth
   // value
-  QVector<int> segValVec;
+  std::vector<int> segValVec;
   int tmpSegVal = -1;
   int tmpSegId  = -1;
   for (int h = 255; h >= 0; h--) {
@@ -616,15 +623,16 @@ void BokehUtils::defineSegemntDepth(
   }
 
   // "sub" depth segment value list for interpolation
-  for (int d = 0; d < segmentDepth_main.size() - 1; d++)
+  for (int d = 0; d < int(segmentDepth_main.size()) - 1; d++)
     segmentDepth_sub.push_back(
         (segmentDepth_main.at(d) + segmentDepth_main.at(d + 1)) / 2.0);
 
   // create the "sub" index table for each depth value
   tmpSegId = 0;
-  for (int seg = 0; seg < segValVec.size() - 1; seg++) {
+  for (int seg = 0; seg < int(segValVec.size()) - 1; seg++) {
     int hMax = (seg == 0) ? 255 : segValVec.at(seg);
-    int hMin = (seg == segValVec.size() - 2) ? 0 : segValVec.at(seg + 1) + 1;
+    int hMin =
+        (seg == int(segValVec.size()) - 2) ? 0 : segValVec.at(seg + 1) + 1;
     for (int h = hMax; h >= hMin; h--) histo[h].segmentId_sub = tmpSegId;
     tmpSegId++;
   }
@@ -1413,23 +1421,24 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
                              const TRenderSettings& settings,
                              double bokehPixelAmount, int margin,
                              TDimensionI& dimOut, TRectD& irisBBox,
-                             TTile& irisTile, QList<LayerValue>& layerValues,
-                             QMap<int, unsigned char*>& ctrls) {
+                             TTile& irisTile,
+                             std::vector<LayerValue>& layerValues,
+                             std::map<int, unsigned char*>& ctrls) {
   // This fx is relatively heavy so the multi thread computation is introduced.
   // Lock the mutex here in order to prevent multiple rendering tasks run at the
   // same time.
   // QMutexLocker fx_locker(&fx_mutex);
 
-  QList<TRasterGR8P> rasterList;
-  QList<kiss_fftnd_cfg> planList;
+  std::vector<TRasterGR8P> rasterList;
+  std::vector<kiss_fftnd_cfg> planList;
 
   kiss_fft_cpx* kissfft_comp_iris;
   double* alpha_bokeh = nullptr;
   double4* result     = nullptr;
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&kissfft_comp_iris, dimOut));
-  rasterList.append(allocateRasterAndLock<double>(&alpha_bokeh, dimOut));
-  rasterList.append(allocateRasterAndLock<double4>(&result, dimOut));
+  rasterList.push_back(allocateRasterAndLock<double>(&alpha_bokeh, dimOut));
+  rasterList.push_back(allocateRasterAndLock<double4>(&result, dimOut));
 
   double4 zero = {0.0, 0.0, 0.0, 0.0};
   // initialize
@@ -1450,7 +1459,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
   }
 
   // compute layers from further to nearer
-  for (int i = 0; i < layerValues.size(); i++) {
+  for (int i = 0; i < int(layerValues.size()); i++) {
     // cancel check
     if (settings.m_isCanceled && *settings.m_isCanceled) {
       releaseAllRastersAndPlans(rasterList, planList);
@@ -1463,7 +1472,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
 
     // separate layer by the reference image
     int ctrlIndex = layer.depth_ref;
-    if (ctrlIndex > 0 && ctrls.contains(ctrlIndex) && ctrls[ctrlIndex] != 0) {
+    if (ctrlIndex > 0 && ctrls.count(ctrlIndex) != 0 && ctrls[ctrlIndex] != 0) {
       TTile* layerTile = layer.sourceTile;
       if (!layer.premultiply) TRop::depremultiply(layerTile->getRaster());
 
@@ -1501,7 +1510,7 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
     {
       // prepare for iris FFT
       kiss_fft_cpx* kissfft_comp_iris_before;
-      rasterList.append(allocateRasterAndLock<kiss_fft_cpx>(
+      rasterList.push_back(allocateRasterAndLock<kiss_fft_cpx>(
           &kissfft_comp_iris_before, dimOut));
       // Resize / flip the iris image according to the size ratio.
       // Normalize the brightness of the iris image.
@@ -1528,7 +1537,8 @@ void Iwa_BokehCommonFx::doFx(TTile& tile, double frame,
                  kissfft_comp_iris);
       kiss_fft_free(iris_kissfft_plan);
       // release the iris buffer
-      rasterList.takeLast()->unlock();
+      rasterList.back()->unlock();
+      rasterList.pop_back();
     }
 
     // Up to here, FFT-ed iris data is stored in kissfft_comp_iris
@@ -1722,11 +1732,11 @@ void Iwa_BokehCommonFx::doBokehRef(
     double bokehPixelAmount, int margin, TDimensionI& dimOut, TRectD& irisBBox,
     TTile& irisTile, kiss_fft_cpx* kissfft_comp_iris, LayerValue layer,
     unsigned char* ctrl, const bool isLinear) {
-  QList<TRasterGR8P> rasterList;
-  QList<kiss_fftnd_cfg> planList;
+  std::vector<TRasterGR8P> rasterList;
+  std::vector<kiss_fftnd_cfg> planList;
   // source image
   double4* source_buff;
-  rasterList.append(allocateRasterAndLock<double4>(&source_buff, dimOut));
+  rasterList.push_back(allocateRasterAndLock<double4>(&source_buff, dimOut));
 
   TRaster32P ras32 = (TRaster32P)layer.sourceTile->getRaster();
   TRaster64P ras64 = (TRaster64P)layer.sourceTile->getRaster();
@@ -1749,14 +1759,15 @@ void Iwa_BokehCommonFx::doBokehRef(
   unsigned char* indexMap_sub_buff;
   double* mainSub_ratio_buff;
 
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<unsigned char>(&indexMap_main_buff, dimOut));
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<unsigned char>(&indexMap_sub_buff, dimOut));
-  rasterList.append(allocateRasterAndLock<double>(&mainSub_ratio_buff, dimOut));
+  rasterList.push_back(
+      allocateRasterAndLock<double>(&mainSub_ratio_buff, dimOut));
 
-  QVector<double> segmentDepth_main;
-  QVector<double> segmentDepth_sub;
+  std::vector<double> segmentDepth_main;
+  std::vector<double> segmentDepth_sub;
 
   double layerDitance = layer.distance;
   double nearDepth    = layerDitance - layer.depthRange * layerDitance;
@@ -1773,18 +1784,19 @@ void Iwa_BokehCommonFx::doBokehRef(
   int size = dimOut.lx * dimOut.ly;
 
   double4* layer_buff;
-  rasterList.append(allocateRasterAndLock<double4>(&layer_buff, dimOut));
+  rasterList.push_back(allocateRasterAndLock<double4>(&layer_buff, dimOut));
 
   kiss_fft_cpx* kissfft_comp_iris_before;
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&kissfft_comp_iris_before, dimOut));
 
   // alpha channel
   kiss_fft_cpx* fftcpx_alpha_before;
   kiss_fft_cpx* fftcpx_alpha;
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_alpha_before, dimOut));
-  rasterList.append(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_alpha, dimOut));
+  rasterList.push_back(
+      allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_alpha, dimOut));
 
   // RGB channels
   kiss_fft_cpx* fftcpx_r_before;
@@ -1793,21 +1805,23 @@ void Iwa_BokehCommonFx::doBokehRef(
   kiss_fft_cpx* fftcpx_r;
   kiss_fft_cpx* fftcpx_g;
   kiss_fft_cpx* fftcpx_b;
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_r_before, dimOut));
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_g_before, dimOut));
-  rasterList.append(
+  rasterList.push_back(
       allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_b_before, dimOut));
-  rasterList.append(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_r, dimOut));
-  rasterList.append(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_g, dimOut));
-  rasterList.append(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_b, dimOut));
+  rasterList.push_back(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_r, dimOut));
+  rasterList.push_back(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_g, dimOut));
+  rasterList.push_back(allocateRasterAndLock<kiss_fft_cpx>(&fftcpx_b, dimOut));
 
   // for accumulating result image
   double4* result_main_buff;
   double4* result_sub_buff;
-  rasterList.append(allocateRasterAndLock<double4>(&result_main_buff, dimOut));
-  rasterList.append(allocateRasterAndLock<double4>(&result_sub_buff, dimOut));
+  rasterList.push_back(
+      allocateRasterAndLock<double4>(&result_main_buff, dimOut));
+  rasterList.push_back(
+      allocateRasterAndLock<double4>(&result_sub_buff, dimOut));
 
   // cancel check
   if (settings.m_isCanceled && *settings.m_isCanceled) {
@@ -1819,8 +1833,8 @@ void Iwa_BokehCommonFx::doBokehRef(
   int dims[2]                      = {dimOut.ly, dimOut.lx};
   kiss_fftnd_cfg kissfft_plan_fwd  = kiss_fftnd_alloc(dims, 2, false, 0, 0);
   kiss_fftnd_cfg kissfft_plan_bkwd = kiss_fftnd_alloc(dims, 2, true, 0, 0);
-  planList.append(kissfft_plan_fwd);
-  planList.append(kissfft_plan_bkwd);
+  planList.push_back(kissfft_plan_fwd);
+  planList.push_back(kissfft_plan_bkwd);
 
   kiss_fftnd_cfg kissfft_plan_r_fwd  = kiss_fftnd_alloc(dims, 2, false, 0, 0);
   kiss_fftnd_cfg kissfft_plan_r_bkwd = kiss_fftnd_alloc(dims, 2, true, 0, 0);
@@ -1828,12 +1842,12 @@ void Iwa_BokehCommonFx::doBokehRef(
   kiss_fftnd_cfg kissfft_plan_g_bkwd = kiss_fftnd_alloc(dims, 2, true, 0, 0);
   kiss_fftnd_cfg kissfft_plan_b_fwd  = kiss_fftnd_alloc(dims, 2, false, 0, 0);
   kiss_fftnd_cfg kissfft_plan_b_bkwd = kiss_fftnd_alloc(dims, 2, true, 0, 0);
-  planList.append(kissfft_plan_r_fwd);
-  planList.append(kissfft_plan_r_bkwd);
-  planList.append(kissfft_plan_g_fwd);
-  planList.append(kissfft_plan_g_bkwd);
-  planList.append(kissfft_plan_b_fwd);
-  planList.append(kissfft_plan_b_bkwd);
+  planList.push_back(kissfft_plan_r_fwd);
+  planList.push_back(kissfft_plan_r_bkwd);
+  planList.push_back(kissfft_plan_g_fwd);
+  planList.push_back(kissfft_plan_g_bkwd);
+  planList.push_back(kissfft_plan_b_fwd);
+  planList.push_back(kissfft_plan_b_bkwd);
 
   // initialize result memory
   memset(result_main_buff, 0, sizeof(double4) * size);
@@ -1865,7 +1879,7 @@ void Iwa_BokehCommonFx::doBokehRef(
 
   for (int mainSub = 0; mainSub < 2; mainSub++) {
     double4* result_buff_mainSub;
-    QVector<double> segmentDepth_mainSub;
+    std::vector<double> segmentDepth_mainSub;
     unsigned char* indexMap_mainSub;
     if (mainSub == 0) {
       result_buff_mainSub  = result_main_buff;
@@ -1878,7 +1892,7 @@ void Iwa_BokehCommonFx::doBokehRef(
     }
 
     // compute from further to nearer
-    for (int index = 0; index < segmentDepth_mainSub.size(); index++) {
+    for (int index = 0; index < int(segmentDepth_mainSub.size()); index++) {
       // cancel check
       if (settings.m_isCanceled && *settings.m_isCanceled) {
         releaseAllRastersAndPlans(rasterList, planList);
@@ -1894,7 +1908,7 @@ void Iwa_BokehCommonFx::doBokehRef(
       BokehUtils::retrieveLayer(
           source_buff, layer_buff, indexMap_mainSub, index, dimOut.lx,
           dimOut.ly, layer.fillGap, layer.doMedian,
-          (index == segmentDepth_mainSub.size() - 1) ? 0 : margin);
+          (index == int(segmentDepth_mainSub.size()) - 1) ? 0 : margin);
 
       // in case the current segment is at the focus
       if (-1.0 <= irisSize && 1.0 >= irisSize) {

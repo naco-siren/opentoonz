@@ -301,7 +301,7 @@ void RasterStrokeGenerator::placeOver(const TRasterCM32P &out,
           }
           if (outPix->isPureInk() && m_selective) {
             if (!m_isPaletteOrder ||
-                m_aboveStyleIds.contains(outPix->getInk())) {
+                m_aboveStyleIds.count(outPix->getInk())) {
               *outPix =
                   TPixelCM32(outPix->getInk(), outPix->getPaint(), outTone);
               continue;

@@ -45,6 +45,7 @@ public:
   void setStringMapValue(const std::string &, const StringMap &) override {}
   void remove(const std::string &) override {}
   bool containsGroup(const std::string &) const override { return false; }
+  std::vector<std::string> allKeys() const override { return {}; }
   void sync() override {}
 };
 

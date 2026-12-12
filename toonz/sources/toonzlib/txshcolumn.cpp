@@ -18,12 +18,8 @@
 #include "toonz/preferences.h"
 #include "toonz/txshleveltypes.h"
 
-#include <QMap>
+#include "tconvert.h"
 #include "tstream.h"
-
-namespace {
-QMap<int, QPair<QString, TPixel32>> filterColors;
-};
 
 //=============================================================================
 // TXshCellColumn
@@ -431,26 +427,23 @@ bool TXshCellColumn::getLevelRange(int row, int &r0, int &r1) const {
 //-----------------------------------------------------------------------------
 
 void TXshCellColumn::saveCellMarks(TOStream &os) {
-  if (m_cellMarkIds.isEmpty()) return;
+  if (m_cellMarkIds.empty()) return;
   // gather frame numbers with the same id
-  QMap<int, QString> idStrMap;
-  QMap<int, int>::const_iterator i = m_cellMarkIds.constBegin();
-  while (i != m_cellMarkIds.constEnd()) {
-    if (!idStrMap.contains(i.value()))
-      idStrMap.insert(i.value(), QString::number(i.key()));
+  std::map<int, std::string> idStrMap;
+  for (const auto &i : m_cellMarkIds) {
+    auto it = idStrMap.find(i.second);
+    if (it == idStrMap.end())
+      idStrMap.emplace(i.second, std::to_string(i.first));
     else
-      idStrMap[i.value()] += " " + QString::number(i.key());
-    ++i;
+      it->second += " " + std::to_string(i.first);
   }
   os.openChild("cellMarks");
-  QMap<int, QString>::const_iterator j = idStrMap.constBegin();
-  while (j != idStrMap.constEnd()) {
+  for (const auto &j : idStrMap) {
     std::map<std::string, std::string> attr;
-    attr["id"] = std::to_string(j.key());
+    attr["id"] = std::to_string(j.first);
     os.openChild("cellMark", attr);
-    os << j.value();
+    os << j.second;
     os.closeChild();
-    ++j;
   }
   os.closeChild();
 }
@@ -461,11 +454,18 @@ bool TXshCellColumn::loadCellMarks(std::string tagName, TIStream &is) {
   while (is.openChild(tagName)) {
     if (tagName == "cellMark") {
       int id;
-      QString frameStr;
+      std::string frameStr;
       if (is.getTagParam("id", id)) {
         is >> frameStr;
-        QStringList frameStrList = frameStr.split(" ", Qt::SkipEmptyParts);
-        for (auto fStr : frameStrList) m_cellMarkIds.insert(fStr.toInt(), id);
+        // the numbers between spaces (QMap::insert kept the last id)
+        size_t from = 0;
+        while (from <= frameStr.size()) {
+          size_t to = frameStr.find(' ', from);
+          if (to == std::string::npos) to = frameStr.size();
+          if (to > from)
+            m_cellMarkIds[toIntAsQString(frameStr.substr(from, to - from))] = id;
+          from = to + 1;
+        }
       }
     }
     is.closeChild();
@@ -475,16 +475,19 @@ bool TXshCellColumn::loadCellMarks(std::string tagName, TIStream &is) {
 
 void TXshCellColumn::setCellMark(int frame, int id) {
   if (id < 0)
-    m_cellMarkIds.remove(frame);
+    m_cellMarkIds.erase(frame);
   else
-    m_cellMarkIds.insert(frame, id);
+    m_cellMarkIds[frame] = id;
 }
 
 int TXshCellColumn::getCellMark(int frame) const {
-  return m_cellMarkIds.value(frame, -1);
+  auto it = m_cellMarkIds.find(frame);
+  return it == m_cellMarkIds.end() ? -1 : it->second;
 }
 
-QMap<int, int> TXshCellColumn::getCellMarks() const { return m_cellMarkIds; }
+std::map<int, int> TXshCellColumn::getCellMarks() const {
+  return m_cellMarkIds;
+}
 
 void TXshCellColumn::clearCellMarks() { m_cellMarkIds.clear(); }
 

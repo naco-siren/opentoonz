@@ -5,11 +5,12 @@
 #include "tthreadmessage.h"
 #include "tconvert.h"
 
+#include <chrono>
+#include <cstdio>
+#include <ctime>
 #include <fstream>
 #include <set>
 #include <vector>
-#include <QTimer>
-#include <QTime>
 
 class TLogger::Imp {
 public:
@@ -51,10 +52,31 @@ TLogger *TLogger::instance() {
   return &_instance;
 }
 
+namespace {
+// QTime::currentTime().toString("hh:mm:ss.zzz"): the local time, to the
+// millisecond (step 18c of doc/nexttoonz_core_noqt.md)
+std::string timestampNow() {
+  using namespace std::chrono;
+  const system_clock::time_point now = system_clock::now();
+  const std::time_t t                = system_clock::to_time_t(now);
+  const long long ms =
+      duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
+  std::tm local{};
+#ifdef _WIN32
+  localtime_s(&local, &t);
+#else
+  localtime_r(&t, &local);
+#endif
+  char buf[32];
+  std::snprintf(buf, sizeof buf, "%02d:%02d:%02d.%03d", local.tm_hour,
+                local.tm_min, local.tm_sec, int(ms < 0 ? ms + 1000 : ms));
+  return buf;
+}
+}  // namespace
+
 TLogger::Message::Message(MessageType type, std::string text)
     : m_type(type), m_text(text) {
-  QTime t     = QTime::currentTime();
-  m_timestamp = t.toString("hh:mm:ss.zzz").toStdString();
+  m_timestamp = timestampNow();
 }
 
 void TLogger::addMessage(const Message &msg) {
@@ -114,6 +136,7 @@ TLogger::Stream &TLogger::Stream::operator<<(double v) {
 }
 
 TLogger::Stream &TLogger::Stream::operator<<(const TFilePath &v) {
-  m_text += v.getQString().toStdString();
+  // QString::fromStdWString(...).toStdString()
+  m_text += toUtf8AsQString(roundTripAsQString(v.getWideString()));
   return *this;
 }

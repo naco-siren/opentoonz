@@ -22,8 +22,9 @@
 #include "tconvert.h"
 
 // Qt includes
-#include <QFileInfo>
-#include <QDir>
+#include "tconvert.h"
+
+#include <algorithm>
 
 // STD includes
 #include <fstream>
@@ -126,16 +127,34 @@ std::wstring getProjectSuffix(const TFilePath &path) {
 TFilePath getProjectFile(const TFilePath &fp) {
   const std::wstring &fpName     = fp.getWideName();
   const std::wstring &folderName = fp.getParentDir().getWideName();
-  QDir dir(fp.getQString());
   for (int i = 0; i < prjSuffixCount; ++i) {
     TFilePath path = fp + (fpName + prjSuffix[i] + xmlExt);
     if (TFileStatus(path).doesExist()) return path;
 
-    QStringList filters;
-    filters << "*" + QString::fromStdWString(prjSuffix[i] + xmlExt);
-    QStringList prjfiles =
-        dir.entryList(filters, QDir::Files, (QDir::Time | QDir::Reversed));
-    if (prjfiles.size()) return fp + TFilePath(prjfiles[0]);
+    // what QDir::entryList("*<suffix>.xml", Files, Time | Reversed) gave
+    // first until step 17e: the oldest of the files matching (no matter the
+    // case), the last by name among those as old
+    const std::vector<std::wstring> filter = {L"*" + prjSuffix[i] + xmlExt};
+    TFilePathSet files;
+    try {
+      TSystem::readDirectory(files, fp, false, true, false);
+    } catch (...) {
+    }
+    bool found = false;
+    TINT64 oldest = 0;
+    std::wstring first;
+    for (const TFilePath &f : files) {
+      const std::wstring name = f.withoutParentDir().getWideString();
+      if (!matchesWildcardsAsQDir(filter, name)) continue;
+      const TINT64 modified = TFileStatus(f).getLastModificationMsecs();
+      if (!found || modified < oldest ||
+          (modified == oldest && name > first)) {
+        found  = true;
+        oldest = modified;
+        first  = name;
+      }
+    }
+    if (found) return fp + TFilePath(first);
   }
 
   // Tahoma2D stores otherwise-compatible project metadata in a fixed
@@ -189,13 +208,30 @@ TFilePath searchProjectPath(TFilePath folder) {
 //===================================================================
 
 bool isFolderUnderVersionControl(const TFilePath &folderPath) {
-  QDir dir(QString::fromStdWString(folderPath.getWideString()));
-  if (dir.entryList(QDir::AllDirs | QDir::Hidden).contains(".svn")) return true;
+  // a folder named exactly ".svn" in it (QDir::entryList until step 17e)
+  auto hasSvn = [](const TFilePath &folder) {
+    TFilePathSet entries;
+    try {
+      TSystem::readDirectory(entries, folder, false, false, true);
+    } catch (...) {
+      return false;
+    }
+    for (const TFilePath &e : entries)
+      if (e.withoutParentDir().getWideString() == L".svn" &&
+          TFileStatus(e).isDirectory())
+        return true;
+    return false;
+  };
+  if (hasSvn(folderPath)) return true;
   // For SVN 1.7 and greater, check parent directories to see if it's under
   // version control
-  while (dir.cdUp()) {
-    if (dir.entryList(QDir::AllDirs | QDir::Hidden).contains(".svn"))
-      return true;
+  for (TFilePath folder = folderPath;;) {
+    const TFilePath parent = folder.getParentDir();
+    if (parent.isEmpty() || parent == folder ||
+        !TFileStatus(parent).isDirectory())
+      break;
+    folder = parent;
+    if (hasSvn(folder)) return true;
   }
 
   return false;

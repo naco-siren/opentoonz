@@ -2,6 +2,8 @@
 
 // TnzCore includes
 #include "tcommon.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 
 #include "timageinfo.h"
 #include "timage_io.h"
@@ -13,10 +15,7 @@
 #include "tvectorrenderdata.h"
 #include "tpalette.h"
 
-#include "tgl.h"
-#include "tvectorgl.h"
 #include "tvectorrasterizer.h"
-#include "tofflinegl.h"
 
 #include "timagecache.h"
 
@@ -29,13 +28,6 @@
 #include "toonz/stage.h"
 #include "toonz/tcamera.h"
 #include "toonz/preferences.h"
-
-// Qt includes
-#include <QImage>
-#include <QThread>
-#include <QOpenGLContext>
-#include <QOffscreenSurface>
-#include <QOpenGLFramebufferObject>
 
 #include "imagebuilders.h"
 
@@ -62,8 +54,8 @@ bool ImageLoader::getInfo(TImageInfo &info, int imFlags, void *extData) {
 
     return ImageBuilder::setImageInfo(info, fr.getPointer());
   } catch (TException &e) {
-    QString msg = QString::fromStdWString(e.getMessage());
-    if (msg == QString("Old 4.1 Palette")) throw;
+    // (compared as QStrings until step 17.1e: the same test)
+    if (e.getMessage() == L"Old 4.1 Palette") throw;
 
     return false;
   }
@@ -338,75 +330,16 @@ TImageP ImageRasterizer::build(int imFlags, void *extData) {
             }
           }
 
-          //Is this too slow?
-          {
-            QSurfaceFormat format;
-            format.setProfile(QSurfaceFormat::CompatibilityProfile);
-
-            static QOffscreenSurface *surface = nullptr;
-            if (!surface) {
-              surface = new QOffscreenSurface();
-              surface->setFormat(format);
-              surface->create();
-            }
-
-            TRaster32P ras(d);
-
-            glPushAttrib(GL_ALL_ATTRIB_BITS);
-            glMatrixMode(GL_MODELVIEW), glPushMatrix();
-            glMatrixMode(GL_PROJECTION), glPushMatrix();
-            {
-              static std::unique_ptr<QOpenGLFramebufferObject> fb;
-              static int lastLx = 0, lastLy = 0;
-              static bool bboxChanged;
-
-              if (!fb || d.lx != lastLx || d.ly != lastLy) {
-                bboxChanged = true;
-              }
-              if (bboxChanged){
-                fb.reset(new QOpenGLFramebufferObject(d.lx, d.ly));
-                lastLx = d.lx;
-                lastLy = d.ly;
-              }
-              fb->bind();
-
-              if (bboxChanged) {
-                glViewport(0, 0, d.lx, d.ly);
-                glClearColor(0, 0, 0, 0);
-                glClear(GL_COLOR_BUFFER_BIT);
-
-                glMatrixMode(GL_PROJECTION);
-                glLoadIdentity();
-                gluOrtho2D(bbox.x0, bbox.x1, bbox.y0, bbox.y1);
-
-                glMatrixMode(GL_MODELVIEW);
-                glLoadIdentity();
-              }
-              
-              tglDraw(rd, vi.getPointer());
-
-              glFlush();
-
-              glReadPixels(0, 0, d.lx, d.ly, GL_BGRA, GL_UNSIGNED_BYTE,
-                           ras->getRawData());
-
-              fb->release();
-            }
-            glMatrixMode(GL_MODELVIEW), glPopMatrix();
-            glMatrixMode(GL_PROJECTION), glPopMatrix();
-
-            glPopAttrib();
-
-            TRasterImageP ri = TRasterImageP(ras);
-
-            int offsetX      = bbox.x1 - (d.lx / 2);
-            int offsetY      = bbox.y1 - (d.ly / 2);
-            ri->setOffset(TPoint(offsetX, offsetY));
-
-            assert(glGetError() == 0);
-
-            return ri;
-          }
+          // with OpenGL (toonzglview, since step 17.1e); without it, an
+          // empty raster in its place
+          if (const VectorRasterizerGl *gl = vectorRasterizerGl())
+            return gl->rasterizerFrame(d, rd, vi.getPointer(), bbox);
+          WithoutOpenGl::reportInRender(WithoutOpenGl::VectorLevel);
+          TRaster32P ras(d);
+          ras->clear();
+          TRasterImageP ri = TRasterImageP(ras);
+          ri->setOffset(TPoint(bbox.x1 - (d.lx / 2), bbox.y1 - (d.ly / 2)));
+          return ri;
       }
     }
   }

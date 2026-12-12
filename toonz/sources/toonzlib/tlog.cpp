@@ -4,7 +4,7 @@
 //#include "tfilepath.h"
 #include "tfilepath_io.h"
 
-#include <QDateTime>
+#include <ctime>
 
 #ifdef _MSC_VER
 #pragma warning(disable : 4996)
@@ -169,8 +169,17 @@ namespace {
 //--------------------------------------------------------------------
 
 std::string myGetCurrentTime() {
-  QString tmp = QTime::currentTime().toString("hh:mm:ss");
-  return tmp.toStdString();
+  // QTime::currentTime().toString("hh:mm:ss") until step 17e
+  const std::time_t now = std::time(nullptr);
+  std::tm local{};
+#ifdef _WIN32
+  localtime_s(&local, &now);
+#else
+  localtime_r(&now, &local);
+#endif
+  char buf[16];
+  std::strftime(buf, sizeof buf, "%H:%M:%S", &local);
+  return buf;
 }
 
 }  // namespace

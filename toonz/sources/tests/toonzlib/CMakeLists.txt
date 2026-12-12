@@ -42,19 +42,24 @@ target_link_libraries(nexttoonz_toonzlib_tests
         tfarm
         # the external program fx's runner (test_externfx_runner.cpp, 13f)
         ffmpegio
+        # the sound readers (initSoundIo: test_orientation_core.cpp,
+        # test_sound_column_format.cpp, step 17a)
+        sound
         # the handles' Qt classes and PaletteController
         # (test_handle_signals.cpp, step 16c)
         toonzqt
         Qt5::Core
         Qt5::Gui
+        # the output device's formats (test_sound_column_format.cpp, 17a)
+        Qt5::Multimedia
         GTest::gtest
 )
 
 # macOS: stage the @executable_path dylibs next to the
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
-    toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore tfarm
-    ffmpegio sound toonzqt
+    toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore tfarm
+    ffmpegio sound toonzqt toonzscript
 )
 
 # Every test is registered as "toonzlib.<Suite>.<Test>" with the label
@@ -64,3 +69,7 @@ gtest_discover_tests(nexttoonz_toonzlib_tests
     PROPERTIES LABELS toonzlib
     DISCOVERY_TIMEOUT 60
 )
+
+# the GPU fxs (loadShaderInterfaces() in the main), out of stdfx since
+# step 19e
+target_link_libraries(nexttoonz_toonzlib_tests PRIVATE tnzstdfxgl)

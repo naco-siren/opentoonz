@@ -948,7 +948,7 @@ Convert2Tlv *ConvertPopup::makeTlvConverter(const TFilePath &sourceFilePath) {
       sc->decodeFilePath(TFilePath(m_saveInFileFld->getPath().toStdWString()));
 
   Convert2Tlv *converter = new Convert2Tlv(
-      fn, unpaintedfilePath, out, m_fileNameFld->text(), from, to,
+      fn, unpaintedfilePath, out, m_fileNameFld->text().toStdWString(), from, to,
       m_applyAutoclose->isChecked(), palettePath, m_tolerance->getValue(),
       m_antialias->currentIndex(), m_antialiasIntensity->getValue(),
       getTlvMode() == TlvMode_UnpaintedFromNonAA,

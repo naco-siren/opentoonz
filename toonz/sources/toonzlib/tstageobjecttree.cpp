@@ -14,7 +14,7 @@
 
 #include "toonz/txsheetexpr.h"
 #include "toonz/columnfan.h"
-#include "../include/orientation.h"
+#include "toonz/orientationcore.h"
 
 using namespace TSyntax;
 
@@ -403,7 +403,7 @@ void TStageObjectTree::loadData(TIStream &is, TXsheet *xsh) {
         if (is.getTagAttribute("columnLocked") == "yes")
           xsh->setCameraColumnLocked(true);
         if (is.getTagAttribute("columnFolded") == "yes")
-          xsh->getColumnFan(Orientations::topToBottom())->deactivate(-1);
+          xsh->getColumnFan(OrientationsCore::topToBottom())->deactivate(-1);
       }
 
       TStageObject *pegbar =
@@ -464,7 +464,7 @@ void TStageObjectTree::saveData(TOStream &os, int occupiedColumnCount,
     if ((objectId == m_imp->m_currentCameraId ||
          objectId == m_imp->m_currentPreviewCameraId)) {
       if (xsh->isCameraColumnLocked()) attr["columnLocked"] = "yes";
-      if (!xsh->getColumnFan(Orientations::topToBottom())->isActive(-1))
+      if (!xsh->getColumnFan(OrientationsCore::topToBottom())->isActive(-1))
         attr["columnFolded"] = "yes";
     }
 
