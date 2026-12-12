@@ -40,6 +40,7 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tsmartpointer.h
     ../include/tstopwatch.h
     ../include/tthreadmessage.h
+    ../include/tgcddispatcher.h
     ../include/toffscreensurface.h
     ../include/tzcompress.h
     ../include/tsha256.h
@@ -129,6 +130,7 @@ set(SOURCES
     ../common/tcore/tdebugmessage.cpp
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
+    ../common/tcore/gcddispatcher.cpp
     ../common/tcore/threadmessage_qt.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
@@ -312,6 +314,7 @@ set(TNZCORE_NOQT_SOURCES
     ../common/tcore/tdebugmessage.cpp
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
+    ../common/tcore/gcddispatcher.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp

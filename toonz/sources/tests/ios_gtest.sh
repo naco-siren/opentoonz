@@ -15,6 +15,9 @@
 #
 # <googletest source dir> can be _deps/googletest-src of a build directory
 # that fetched GoogleTest.
+#
+# With NEXTTOONZ_GTEST_OWN_MAIN set the sources have a main() of their own
+# and GoogleTest's is left out.
 set -euo pipefail
 
 mode=$1
@@ -43,7 +46,9 @@ fi
 
 binary=$work/${name}_$mode
 "${cxx[@]}" -I"$gtest/googletest/include" "$@" \
-    "$objects/gtest-all.o" "$objects/gtest_main.o" -o "$binary"
+    "$objects/gtest-all.o" \
+    $([ -n "${NEXTTOONZ_GTEST_OWN_MAIN:-}" ] || echo "$objects/gtest_main.o") \
+    -o "$binary"
 echo "built $binary"
 
 if [ "$mode" = simulator ]; then

@@ -28,7 +28,6 @@
 #include "timageinfo.h"
 #include "tlevel.h"
 #include "tlevel_io.h"
-#include "tofflinegl.h"
 #include "tpalette.h"
 #include "tproperty.h"
 #include "trasterimage.h"
@@ -46,6 +45,8 @@
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/toonzscene.h"
+#include "toonz/vectorrasterizergl.h"
+#include "toonz/withoutopengl.h"
 
 #include <exception>
 #include <memory>
@@ -260,10 +261,16 @@ void ConvertJob::Imp::fromVectors(const TLevelWriterP &lw,
       TRaster32P rasImage(size);
       if (!TVectorRasterizer::isSelected() ||
           !TVectorRasterizer::rasterize(rasImage, vectorImage, rd)) {
-        std::unique_ptr<TOfflineGL> glContext(new TOfflineGL(size));
-        glContext->clear(TPixel32::Transparent);
-        glContext->draw(vectorImage, rd);
-        rasImage = glContext->getRaster();
+        // (toonzglview's, which the installGraphics hook installs: the
+        // engine itself draws with no OpenGL since step 19h); without it,
+        // an empty picture
+        if (const VectorRasterizerGl* gl = vectorRasterizerGl())
+          rasImage = gl->wholeImage(size, rd, vectorImage.getPointer());
+        else {
+          WithoutOpenGl::report(WithoutOpenGl::VectorLevel);
+          rasImage = TRaster32P(size);
+          rasImage->clear();
+        }
       }
       TImageWriterP iw = lw->getFrameWriter(frames[i]);
       iw->save(TRasterImageP(rasImage));

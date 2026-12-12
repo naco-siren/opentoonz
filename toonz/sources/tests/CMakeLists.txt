@@ -83,6 +83,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_toffscreensurface.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_trectunion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreaddispatcher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_gcddispatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tthreadmutex.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_treadwritelock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_ttranslatabletext.cpp
@@ -237,9 +238,9 @@ endif()
 #-----------------------------------------------------------------------------
 # The engine API (nexttoonzengine, step 11 of doc/nexttoonz_core_noqt.md)
 
-if(WITH_QT)
-    add_subdirectory(engine)
-endif()
+# (without Qt too since step 19h)
+
+add_subdirectory(engine)
 
 #-----------------------------------------------------------------------------
 # Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas),

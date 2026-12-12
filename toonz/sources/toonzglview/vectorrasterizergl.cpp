@@ -31,16 +31,17 @@ namespace {
 
 class VectorRasterizerGlImpl final : public VectorRasterizerGl {
 public:
-  TRasterP particleShape(const TDimension& size, const TVectorRenderData& rd,
-                         TVectorImage* vi) const override {
-    // as particlesfx.cpp and iwa_particlesfx.cpp drew it until step 19e
+  TRaster32P wholeImage(const TDimension& size, const TVectorRenderData& rd,
+                        TVectorImage* vi) const override {
+    // as particlesfx.cpp and iwa_particlesfx.cpp drew it until step 19e,
+    // and ntconvertjob.cpp until 19h
     TOfflineGL* offlineGlContext = new TOfflineGL(size);
     offlineGlContext->makeCurrent();
     offlineGlContext->clear(TPixel32(0, 0, 0, 0));
     offlineGlContext->draw(TVectorImageP(vi), rd);
-    TRasterP particle = offlineGlContext->getRaster()->clone();
+    TRaster32P ras = offlineGlContext->getRaster()->clone();
     delete offlineGlContext;
-    return particle;
+    return ras;
   }
 
   TRaster32P strokeOnWhite(const TDimension &size, const TVectorRenderData &rd,

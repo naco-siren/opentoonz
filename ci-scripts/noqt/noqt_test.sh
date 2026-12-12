@@ -44,7 +44,7 @@ fi
 # ...and no library of it links Qt.
 libs=$(find "$build" \( -name 'libtnz*.dylib' -o -name 'libtnz*.so' \
     -o -name 'libcolorfx.*' -o -name 'libimage.*' -o -name 'libsound.*' \
-    -o -name 'libtoonzlib.*' \) -type f)
+    -o -name 'libtoonzlib.*' -o -name 'libnexttoonzengine.*' \) -type f)
 for lib in $libs; do
     if { otool -L "$lib" 2>/dev/null || ldd "$lib"; } | grep -E 'Qt[A-Za-z]*\.framework|libQt'; then
         echo "$lib links Qt" >&2

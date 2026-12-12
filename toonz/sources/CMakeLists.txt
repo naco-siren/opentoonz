@@ -818,6 +818,8 @@ if(NOT WITH_QT)
     add_subdirectory(toonzlib)
     # since step 19g: the effects, but those made with OpenCV
     add_subdirectory(stdfx)
+    # since step 19h: the engine API, which the iPad renders through
+    add_subdirectory(engine)
 
     if(WITH_TESTS)
         enable_testing()

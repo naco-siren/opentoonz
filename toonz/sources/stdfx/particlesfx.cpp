@@ -475,7 +475,7 @@ void ParticlesFx::doCompute(TTile &tile, double frame,
         !TVectorRasterizer::rasterize(particle, vectmp, rd)) {
       // with OpenGL (toonzglview's, since step 19e); without it, none
       if (const VectorRasterizerGl* gl = vectorRasterizerGl())
-        particle = gl->particleShape(vecsize, rd, vectmp.getPointer());
+        particle = gl->wholeImage(vecsize, rd, vectmp.getPointer());
       else {
         WithoutOpenGl::reportInRender(WithoutOpenGl::ParticleShape);
         particle = TRaster32P(vecsize);

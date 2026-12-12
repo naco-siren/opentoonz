@@ -82,11 +82,12 @@ public:
                                         const TRectD &bbox) const = 0;
 
   // The particle fxs' default shape (stdfx's particlesfx.cpp and
-  // iwa_particlesfx.cpp, since step 19e)
+  // iwa_particlesfx.cpp, since step 19e), a converted vector level's frames
+  // (the engine's ntconvertjob.cpp, since step 19h)
   //! \p vi drawn as \p rd says on transparent pixels of \p size.
-  virtual TRasterP particleShape(const TDimension& size,
-                                 const TVectorRenderData& rd,
-                                 TVectorImage* vi) const = 0;
+  virtual TRaster32P wholeImage(const TDimension& size,
+                                const TVectorRenderData& rd,
+                                TVectorImage* vi) const = 0;
 };
 
 //! Sets it, returning the one it replaces (nullptr: none).
