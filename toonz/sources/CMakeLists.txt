@@ -816,6 +816,8 @@ if(NOT WITH_QT)
     # since step 15e: toonzlib's sources that are off Qt, compiled only
     # (Preferences)
     add_subdirectory(toonzlib)
+    # since step 19g: the effects, but those made with OpenCV
+    add_subdirectory(stdfx)
 
     if(WITH_TESTS)
         enable_testing()

@@ -216,6 +216,8 @@ endif()
 # toonzlib tests that need no Qt, in the build without it
 if(NOT WITH_QT)
     add_subdirectory(toonzlib_noqt)
+    # stdfx without Qt (step 19g): the fx tests that need no Qt
+    add_subdirectory(fx_noqt)
 endif()
 
 #-----------------------------------------------------------------------------

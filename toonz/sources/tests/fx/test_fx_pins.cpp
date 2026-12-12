@@ -21,6 +21,7 @@
 #include "traster.h"
 #include "trasterfx.h"
 #include "trenderer.h"
+#include "ttextservice.h"
 #include "tthreadmessage.h"
 #include "tvectorrasterizer.h"
 
@@ -230,6 +231,8 @@ TEST(FxPins, GlareWithADrawnIris) {
       std::string(NEXTTOONZ_TOONZLIB_DATA_DIR) + "/fx/glare." + plat + ".txt";
   if (!std::getenv("NEXTTOONZ_PINNED_WRITE") && !std::ifstream(file).good())
     GTEST_SKIP() << "no pinned file for this platform yet: " << file;
+  if (!TTextService::service())
+    GTEST_SKIP() << "no service to draw the iris (the build without Qt)";
   TRasterFxP pattern = new PinPatternFx;
   std::string out;
   TRasterFxP rfx = TFx::create("STD_iwa_GlareFx");

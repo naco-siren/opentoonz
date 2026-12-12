@@ -3,7 +3,9 @@
 // doc/nexttoonz_core_noqt.md), where toonzlib links since then. The same
 // set-up as ../toonzlib/toonzlib_test_main.cpp, without Qt: a scratch copy
 // of stuff/ as TOONZROOT, the standard image readers and writers, colorfx;
-// no stdfx and no OpenGL (neither is in that build).
+// no OpenGL (not in that build). And of nexttoonz_fx_noqt_tests
+// (../fx_noqt, step 19g; NEXTTOONZ_FX_TESTS), with stdfx and the
+// placeholders of the fxs that build does not have.
 
 #include "toonzlib_test_env.h"
 
@@ -21,6 +23,12 @@
 #include "toonz/imagestyles.h"
 #include "toonz/preferences.h"
 #include "toonz/tproject.h"
+#ifdef NEXTTOONZ_FX_TESTS
+#include "stdfx/fxplaceholder.h"
+#include "tthread.h"
+
+DV_IMPORT_API void initStdFx();
+#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -78,8 +86,15 @@ public:
 
     Tiio::defineStd();
     initImageIo();
+#ifdef NEXTTOONZ_FX_TESTS
+    initStdFx();
+    FxPlaceholders::install();
+#endif
     initColorFx();
     Preferences::instance();
+#ifdef NEXTTOONZ_FX_TESTS
+    TThread::init();  // they render
+#endif
     const TFilePath library = toTFilePath(stuffSource / "library");
     TRasterImagePatternStrokeStyle::setRootDir(library);
     TVectorImagePatternStrokeStyle::setRootDir(library);

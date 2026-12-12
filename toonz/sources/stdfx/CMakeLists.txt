@@ -95,7 +95,14 @@ if(OpenCV_FOUND)
     list(APPEND HEADERS iwa_bloomfx.h)
 endif()
 
-set(SOURCES
+# The effects without OpenCV: the whole library in the build without Qt
+# (WITH_QT=OFF, since step 19g of doc/nexttoonz_core_noqt.md) and on the
+# iPad, whose build reads this list from here (tests/core/ios_core.sh).
+# Nothing in stdfx uses Qt or OpenGL since step 19f; the GPU fxs are
+# tnzstdfxgl's (19e). The two made with OpenCV, the lazy brush and the
+# bloom, are the desktop's for now (decision Q19-D (b), provisional); where
+# they are missing they load as placeholders (stdfx/fxplaceholder.h).
+set(TNZSTDFX_NOQT_SOURCES
     adjustlevelsfx.cpp
     artcontourfx.cpp
     backlitfx.cpp
@@ -285,9 +292,18 @@ set(SOURCES
     iwa_flowblurfx.cpp
     iwa_motionflowfx.cpp
     iwa_smootherfx.cpp
-    naru_lazybrush.cpp
     fxplaceholder.cpp
 )
+
+if(NOT WITH_QT)
+    add_library(tnzstdfx SHARED ${TNZSTDFX_NOQT_SOURCES})
+    target_compile_definitions(tnzstdfx PRIVATE TNZSTDFX_EXPORTS)
+    target_include_directories(tnzstdfx SYSTEM PRIVATE ${SDKROOT}/kiss_fft)
+    target_link_libraries(tnzstdfx toonzlib tnzbase tnzcore tnzcanvas)
+    return()
+endif()
+
+set(SOURCES ${TNZSTDFX_NOQT_SOURCES} naru_lazybrush.cpp)
 
 if(OpenCV_FOUND)
     list(APPEND SOURCES iwa_bloomfx.cpp)
@@ -310,27 +326,15 @@ endif()
 message("subdir: tnzstdfx")
 message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
 
-if(GLEW_FOUND)
-    include_directories(
-        SYSTEM
-        ${GLEW_INCLUDE_DIRS}
-    )
-else()
-    include_directories(
-        SYSTEM
-        ${SDKROOT}/glew/glew-1.9.0/include
-    )
-endif()
-
 include_directories(
     ${SDKROOT}/kiss_fft
 )
 
 _find_toonz_library(TNZLIBS "tnzcore;tnzbase;toonzlib")
 
-# Qt's GUI module for the glare's iris (QPainter) and the two text fxs (step
-# 19f); OpenGL, GLEW and GLU went with the GPU fxs to tnzstdfxgl (step 19e)
-target_link_libraries(tnzstdfx Qt5::Core Qt5::Gui ${TNZLIBS} tnzcanvas ${PTHREAD_LIBRARY})
+# No Qt, OpenGL, GLEW or GLU of its own (steps 19d to 19f); Qt comes with
+# toonzlib's and tnzcore's headers in this build.
+target_link_libraries(tnzstdfx ${TNZLIBS} tnzcanvas ${PTHREAD_LIBRARY})
 
 if(OpenCV_FOUND)
     target_link_libraries(tnzstdfx ${OpenCV_LIBS})
