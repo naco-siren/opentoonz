@@ -2691,6 +2691,48 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - **触发的原因不知道。** 排除了：系统更新（11 月 14 日以后没有重启过）、Qt 更换（10 月 3 日以后没动）、装了新字体（两个字体文件夹 12 月里没有变化）。这段时间里查到的与字体有关的变化只有一处：苹果可下载字体的目录文件 12 月 9 日刷新过，没有证据说明有关系。
   - 这个场景的字体没有指定字族，用系统缺省字体，8.3 节起就见过隔夜变化；规矩不变："改动前"要当天重渲。
 
+### 8.105 第 20a 步：钩子的测量和清单（2026-12-12）
+
+只加测试，没有改产品代码。
+
+**有没有哪个钩子在 `main()` 之前就被用到。** 只有一个：写进数据的翻译（`translateForData`），共 4 次，都是全局对象里的调色板给第一页取名字（"colors"）：`toonzlib/cleanupparameters.cpp` 的两个 `CleanupParameters`，`toonz/tpanels.cpp` 的两个颜色编辑控制器。那时还没有应用对象，也没有装翻译器，Qt 给的就是源文字，与核心自己的版本相同。所以 20e 改成程序在 `main()` 里安装，这 4 处的结果不变。
+- 怎么量的：不启动应用。把应用自己的目标文件（去掉 `main.cpp`）和全部库链成一个 `main` 只打印一行的程序，在 lldb 里给 15 个钩子下断点。只在 macOS 上量过。没有包括帧字母的排序（Linux 上是直接编进去的，不经钩子）和移到回收站。
+- 钉子：`DesktopServices.PalettesMadeBeforeMainHaveTheSourceText`。
+
+**程序装了哪些服务。** 现在没有一个桌面程序自己装：带 Qt 的构建里，核心内建的就是 Qt 的。iPad 演示壳装标准目录和派发器两个。`tests/toonzlib/test_desktop_services.cpp` 把"什么都不装时，每个都是 Qt 的"逐项钉住：设置、两种翻译、撤销历史的缺省文字、文字服务、缺省字体、标准目录、打开文档、历史日期、Shift-JIS、关卡格式的正则。20e 之后同一张单子要在程序装过之后仍然成立。派发器、声音、psd 图层名已有各自的测试。
+
+**帧字母在 Linux 上的差别（Q9 要的）。** Qt（ICU）与 C 库的 `wcscoll`，在 C、C.UTF-8、en_US.UTF-8 下**完全相同**：24 万多对同一大小写的字母，861 对混合大小写，325 对带重音的拉丁字母，78 对日文和中文。只有系统没有生成对应的语言环境时才不同（虚拟机上的 ja_JP：混合大小写 861 对里差 276 对，日文 78 对里差 11 对），因为 ICU 自带规则，C 库退回按码点排。测试是 `FrameLettersQt.*`，ctest 里另用 en_US 跑一遍。
+
+**钩子的清单：改用核心自己的版本，输出会不会变**（Q20-C 补充要的）：
+
+| 钩子 | 会不会变 | 20e 怎么做 |
+|---|---|---|
+| 设置存储 | 会：核心自己的什么都不存 | 服务 |
+| 写进数据的翻译、界面文字的翻译 | 会：非英文界面 | 服务 |
+| 撤销历史的缺省文字 | 会：非英文界面 | 并进界面文字的翻译，不另开接口 |
+| 文字服务、缺省字体 | 会 | 服务 |
+| 打开文档、标准目录 | 会 | 服务 |
+| 主线程派发器 | 会 | 服务 |
+| 声音设备格式、拖动播放 | 会 | 服务 |
+| 历史记录的日期 | 会：系统语言不是英文时，月份名不同 | 服务 |
+| Shift-JIS 解码、psd 图层名的编码 | macOS 不会；Linux 会（已知问题 85） | 服务 |
+| 关卡格式的正则 | 用户写了 PCRE 才有的语法时会 | 服务 |
+| 移到回收站 | 会：Linux 上核心自己的不会移 | 服务 |
+| 帧字母的排序 | 只在 Linux 缺语言环境时会；Windows 没有测过 | 服务。Q9 (b) 原来接受 Linux 的差别，按 Q20-C 的补充改为不变 |
+| `TGLEntries` 没装时的警告 | 不影响输出 | 用核心自己的 |
+| `renumberFids` | macOS、Linux 不会；Windows 没有测过 | 20b 已换；Windows 保留 Qt 版 |
+
+### 8.106 第 20b 步：清理（2026-12-12）
+
+- **删掉没有调用者的 Qt 成员**：六个读写类的 `define(QString…)`，`TImageReader::getSupportedFormats(QStringList &)`，`TLevelReader`、`TLevelWriter`、`ParsedPli` 的 `QString` 作者，`buildColorChipPalette` 和轨迹点的 `QList` 版，`TContentHistory::deserialize(QString)`，`getUniqueFile(QString)`，`getLastAccessTime()`，`Preferences` 的四个取值，`TEnumProperty` 的三个。少了 `pli_io_qt.cpp`、`tcolorutils_qt.cpp` 两个文件。只在测试里用到的，测试改用不带 Qt 的成员。
+- **盘点里有一处错**：`TFrameId(int, QString, …)` 有人用（tnztools 的 4 处），编译时发现，保留。9.15 节已改。
+- **`renumberFids`**：macOS、Linux 用核心自己的版本；Qt 的旧代码留在差分测试里做对照。Windows 仍用 Qt 的，因为那里不编测试，等于没有证明过。
+- **tzm 进无 Qt 构建**，原来只在带 Qt 的构建里跑的 tzm 测试，现在无 Qt 构建和 iPad 也跑，字节校验值相同。
+- **链接**：sound、colorfx 不再链接 Qt；image 的 CMake 只剩 `Qt5::Core`（psd 图层名的编码，和 Windows 的 avi），不再链接 GLUT、OpenGL。它的 dylib 上还看得到 QtGui、QtWidgets，是经 tnzcore、tnzbase 等间接带来的，自己不用，随后面的子步消失。
+- `TFileStatus` 的 `getLastModificationTime`、`getCreationTime` 也只有测试在用，没有删：差分测试靠它们比对新旧实现。
+- **验证**（7fc676f81，全程在 11.1 节的写保护下跑）：macOS 全量 ctest 936 个通过；A/B（对 `before171`，1 和 8 线程）644 帧里 643 帧相同，不同的 1 帧是 KD-7（`fx_sweep_rand_a` 8 线程的第 1 帧）；OpenGL 光栅化的 A/B 322 帧全部相同；无 Qt 505 个通过，iPad 模拟器核心 234 个、特效 6 个、引擎 46 个通过（无 Qt 和 iPad 核心比第 19h 步各多 1 个，就是 tzm）。Linux 虚拟机（清洁剂构建）897 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 497 个通过。
+- **没有验证**：Windows。链接去掉了 Qt、GLUT、OpenGL，本机查不了 Windows 能不能链上，等下一次 Windows CI。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -3381,7 +3423,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 
 **`*_qt.cpp` 里的接口成员。**
 - 除了下面说的内建钩子，**核心自己不用它们**：用的是 173 个界面和桌面的目标文件（toonz 87、tnztools 38、toonzqt 29、ffmpegio 9、tfarm 4、tnzstdfxgl 2，tcomposer、tcleanupper、tconverter、toonzscript 各 1）。没有一个是虚函数。
-- 约 15 个在本机构建里没有调用者，可以直接删：`TImageReader`、`TImageWriter`、`TLevelReader`、`TLevelWriter`、`TSoundTrackReader`、`TSoundTrackWriter` 的 `define(QString…)`，`TImageReader::getSupportedFormats(QStringList &)`，`ParsedPli::getCreator`、`setCreator`，`TColorUtils::buildColorChipPalette(QList…)`，`TFrameId(int, QString, …)`，`TSystem::getUniqueFile(QString)`，`TFileStatus::getLastAccessTime()` 等。删之前再查测试和 Windows 专用的代码。
+- 约 15 个在本机构建里没有调用者，可以直接删：`TImageReader`、`TImageWriter`、`TLevelReader`、`TLevelWriter`、`TSoundTrackReader`、`TSoundTrackWriter` 的 `define(QString…)`，`TImageReader::getSupportedFormats(QStringList &)`，`ParsedPli::getCreator`、`setCreator`，`TColorUtils::buildColorChipPalette(QList…)`，`TSystem::getUniqueFile(QString)`，`TFileStatus::getLastAccessTime()` 等。删之前再查测试和 Windows 专用的代码。（原来还列了 `TFrameId(int, QString, …)`，是错的：构造函数有两个链接符号，统计时只看了没人引用的那个；tnztools 有 4 处在用，20b 编译时发现，没有删。）
 - 试链接：把这些目标文件（连同 `TFunctorInvoker` 和 moc，共 36 个）单独链成一个动态库，放在**无 Qt 构建**的 tnzcore、tnzbase、image、toonzlib 之上，macOS 上一次链成（只另外要 libmypaint）。也就是说它们只用核心已经导出的东西，不必为搬家另开接口。
 
 **Windows 上定义在别的库里的成员（第 11 节记的风险）。** 用 clang 以 MSVC 为目标编了一个最小的例子，只看目标文件里的符号，**没有链接，也没有用 MSVC 试**：
@@ -3394,7 +3436,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 
 | 钩子 | 带 Qt 与不带 Qt 的差别 |
 |---|---|
-| `renumberFidsWithQt` | 没有，差分测试已证明；Qt 版可以删 |
+| `renumberFidsWithQt` | macOS、Linux 上没有，差分测试已证明，Qt 版可以删；Windows 上没有测过（那里不编测试），20b 在 Windows 上保留 Qt 版 |
 | 撤销历史的缺省文字（`tr`） | 只差翻译 |
 | 历史记录的日期 | 月份名：系统语言与英文 |
 | 图层名、Shift-JIS 解码 | macOS 相同；Linux 因 ICU 不同（已知问题 85） |
@@ -3402,7 +3444,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 | 关卡格式的正则 | 内建和常见的写法相同；用户写了 PCRE 才有的语法时不同 |
 | 移到回收站 | 只有 Linux 走 Qt |
 
-- 没有验证的：有没有哪个钩子在 `main()` 之前（静态初始化里）就被用到。内建的改成程序安装，这是唯一会悄悄变行为的地方，20a 先查清。
+- 有没有哪个钩子在 `main()` 之前（静态初始化里）就被用到：20a 查了，只有一个，没有影响（8.105 节）。
 
 **线程池和派发器。** 线程池本身早已是标准库。`TThread::QtRunnable` 的 7 个子类都在界面里（`tnzcamera.h`、样片查看器、图标生成、样式管理器、文件浏览器、矢量化样片、批处理），`TFunctorInvoker` 只有 tnzstdfxgl、tnztools、toonzqt 用，Qt 的派发器由 `TThread::init()` 装。三样都可以整体搬走，核心不用改逻辑。
 
