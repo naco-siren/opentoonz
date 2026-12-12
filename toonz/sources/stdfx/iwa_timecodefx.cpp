@@ -5,6 +5,7 @@
 #include "ttextservice.h"
 #include "toonz/withouttext.h"
 
+#include <climits>
 #include <cstdlib>
 #include <memory>
 

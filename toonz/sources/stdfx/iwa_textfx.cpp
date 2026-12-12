@@ -6,6 +6,11 @@
 
 #include "qtlike.h"
 
+#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <memory>
+
 // The text is laid out and drawn by the text service (ttextservice.h) since
 // step 19f of doc/nexttoonz_core_noqt.md, with the same calls the fx made to
 // Qt before; the font parameter keeps QFont::toString()'s description

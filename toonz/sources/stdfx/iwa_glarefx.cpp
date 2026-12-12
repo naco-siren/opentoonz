@@ -15,6 +15,7 @@
 #include <random>
 
 #include <algorithm>
+#include <climits>
 #include <memory>
 #include <vector>
 
