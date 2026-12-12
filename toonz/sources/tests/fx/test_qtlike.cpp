@@ -222,6 +222,29 @@ TEST(QtLike, RectAndSize) {
     EXPECT_EQ(g.height(), qg.height());
     EXPECT_EQ(g.isNull(), qg.isNull());
 
+    // centred and shrunk, as the text fx's box and picture
+    const int cx = in.integer(-300, 300), cy = in.integer(-300, 300);
+    const double fw = in.positive(0, 400), fh = in.positive(0, 400);
+    qtlike::Rect box(0, 0, fw, fh);
+    QRect qbox(0, 0, fw, fh);
+    box.moveCenter(qtlike::Point(cx, cy));
+    qbox.moveCenter(QPoint(cx, cy));
+    EXPECT_EQ(box.left(), qbox.left());
+    EXPECT_EQ(box.top(), qbox.top());
+    EXPECT_EQ(box.width(), qbox.width());
+    EXPECT_EQ(box.height(), qbox.height());
+    EXPECT_EQ(box.center().x(), qbox.center().x());
+    EXPECT_EQ(box.center().y(), qbox.center().y());
+    EXPECT_EQ(r.center().x(), qr.center().x());
+    EXPECT_EQ(r.center().y(), qr.center().y());
+    const double lw        = in.positive(0, 20);
+    const qtlike::Rect in2 = box.adjusted(lw / 2, lw / 2, -lw / 2, -lw / 2);
+    const QRect qin2       = qbox.adjusted(lw / 2, lw / 2, -lw / 2, -lw / 2);
+    EXPECT_EQ(in2.left(), qin2.left());
+    EXPECT_EQ(in2.top(), qin2.top());
+    EXPECT_EQ(in2.width(), qin2.width());
+    EXPECT_EQ(in2.height(), qin2.height());
+
     // sizes set from doubles (truncation), as the soap bubble's
     const double dw = std::pow(2, in.integer(0, 6)) * in.positive(0, 40);
     qtlike::Size z;

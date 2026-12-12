@@ -14,11 +14,13 @@
 
 #include "tdoubleparam.h"
 #include "tfx.h"
+#include "tmessage.h"
 #include "tnotanimatableparam.h"
 #include "tparamcontainer.h"
 #include "tparamset.h"
 #include "traster.h"
 #include "trasterfx.h"
+#include "ttextservice.h"
 
 #include <QColor>
 #include <QFont>
@@ -351,6 +353,59 @@ TEST(TextFxs, TextIsWhatTheQtCodeDrew) {
                 "text #" + std::to_string(n));
       }
   EXPECT_GT(g_drawn, n * 3 / 4);
+  // scaled to nothing: the font's size comes to 0, which QFont ignores
+  TRenderSettings tiny;
+  tiny.m_affine = TScale(0.02);
+  compare(fx.getPointer(), 3, tiny, refTextFx, "text at 2%");
+}
+
+// The font parameter of a new text fx: the default font's description with
+// its size made 30 pixels, in QFont::toString()'s format (decision Q19-E).
+TEST(TextFxs, TheFontParameterIsQtsDescription) {
+  TFxP fx = TFx::create("STD_iwa_TextFx");
+  ASSERT_TRUE(fx);
+  QFont font;
+  font.fromString(QString::fromStdWString(TFontParam::defaultFont()));
+  font.setPixelSize(30);
+  EXPECT_EQ(param<TFontParam>(fx.getPointer(), "font")->getValue(),
+            font.toString().toStdWString());
+}
+
+namespace {
+std::vector<std::string> g_warnings;
+void keep(const TMessage& m) {
+  if (m.level == TMessage::Warning) g_warnings.push_back(messagePlainText(m));
+}
+}  // namespace
+
+// Without a text service (the build without Qt until a program sets one):
+// transparent, said once in a render for each of the two; a new text fx
+// keeps the default description as it is.
+TEST(TextFxs, WithoutAServiceNothingIsDrawnAndSaidOnce) {
+  TTextService::Service* service =
+      TTextService::setService(TTextService::none());
+  g_warnings.clear();
+  TMessageSink sink = setMessageSink(&keep);
+  for (const char* id : {"STD_iwa_TextFx", "STD_iwa_TimeCodeFx"}) {
+    TRasterFxP fx = TFx::create(id);
+    ASSERT_TRUE(fx);
+    if (std::string(id) == "STD_iwa_TextFx") {
+      EXPECT_EQ(param<TFontParam>(fx.getPointer(), "font")->getValue(),
+                TFontParam::defaultFont());
+    }
+    for (int i = 0; i < 2; ++i) {
+      TRaster32P ras(64, 48);
+      ras->fill(TPixel32::Red);
+      TTile tile(ras);
+      DoCompute::call(fx.getPointer(), tile, i, TRenderSettings());
+      for (int y = 0; y < ras->getLy(); ++y)
+        for (int x = 0; x < ras->getLx(); ++x)
+          ASSERT_EQ(ras->pixels(y)[x], TPixel32::Transparent) << id;
+    }
+  }
+  setMessageSink(sink);
+  TTextService::setService(service);
+  EXPECT_EQ(g_warnings.size(), 2u);
 }
 
 TEST(TextFxs, TimeCodeIsWhatTheQtCodeDrew) {
@@ -369,7 +424,9 @@ TEST(TextFxs, TimeCodeIsWhatTheQtCodeDrew) {
         param<TIntParam>(fx.getPointer(), "startFrame")->setValue(start);
         param<TIntParam>(fx.getPointer(), "frameRate")->setValue(n % 2 ? 24 : 30);
         param<TBoolParam>(fx.getPointer(), "showBox")->setValue(n % 3 != 0);
-        param<TDoubleParam>(fx.getPointer(), "size")->setDefaultValue(10 + n % 4 * 9);
+        // one of them 0: QFont's own 12 points
+        param<TDoubleParam>(fx.getPointer(), "size")
+            ->setDefaultValue(n == 5 ? 0 : 10 + n % 4 * 9);
         param<TPointParam>(fx.getPointer(), "position")
             ->setDefaultValue(TPointD(n % 5 * 10 - 40, n % 3 * 8 - 8));
         compare(fx.getPointer(), frame, n % 2 ? plain : scaled, refTimeCodeFx,

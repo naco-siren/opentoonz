@@ -12,7 +12,9 @@
 // service of the build with Qt (ttextservice_qt.cpp) draws exactly what the
 // core drew. The build without Qt has no built-in one: a program that wants
 // text (the iPad shell) sets its own; without one, what needs it is left out
-// and said so (the clapperboard and the frame numbers of toonzlib).
+// and said so (the clapperboard and the frame numbers of toonzlib). Since
+// step 19f stdfx's text and time code fxs use it, and the glare fx, whose
+// iris is shapes and no text: for it the painter has a few drawing calls.
 
 #include "tcommon.h"
 #include "traster.h"
@@ -45,6 +47,40 @@ struct Font {
   int pixelSize = -1;
   bool bold     = false;
   bool italic   = false;
+
+  // Since step 19f (the text fxs):
+  //! a font as its description says, in QFont::toString()'s format (what
+  //! the text fx's font parameter stores, decision Q19-E (a)): when not
+  //! empty, the font starts from it (QFont::fromString()) instead of
+  //! QFont() and the family; pixelSize and the rest apply after
+  std::wstring description;
+  //! QFont(family, pointSize) instead of QFont() and the family (the time
+  //! code fx's font): a size not above 0 is the toolkit's 12 points, not
+  //! marked as set
+  bool familyAndPointSize = false;
+  int pointSize           = 0;
+  //! QFont::setWeight() (0 to 99, QFont::Normal is 50); < 0: not set
+  int weight = -1;
+};
+
+//! A point in pixels (QPointF).
+struct Point {
+  double x = 0, y = 0;
+};
+
+//! A solid pen (QPen(color)) and what is set on it.
+struct Pen {
+  TPixel32 color;
+  double width   = 1;      //!< setWidthF()
+  bool roundCap  = false;  //!< setCapStyle(Qt::RoundCap), else square
+  bool miterJoin = false;  //!< setJoinStyle(Qt::MiterJoin), else bevel
+};
+
+//! A font's measures in whole pixels (QFontMetrics).
+struct Metrics {
+  int ascent            = 0;
+  int height            = 0;
+  int horizontalAdvance = 0;  //!< of the text asked about
 };
 
 //! A rectangle in pixels (QRectF).
@@ -60,7 +96,10 @@ enum Alignment : int {
   AlignTop     = 0x0020,
   AlignBottom  = 0x0040,
   AlignVCenter = 0x0080,
-  AlignCenter  = AlignHCenter | AlignVCenter
+  AlignCenter  = AlignHCenter | AlignVCenter,
+  // since step 19f (the text fx)
+  AlignJustify = 0x0008,
+  TextWordWrap = 0x1000  //!< Qt::TextWordWrap
 };
 
 //! A picture read from a file (QImage(path)); a null one, 0 x 0, when the
@@ -85,6 +124,9 @@ public:
   virtual void setPen(const TPixel32 &color)   = 0;
   virtual void setNoPen()                      = 0;
   virtual void setBrush(const TPixel32 &color) = 0;
+  //! a pen with a width, caps and joins (QPen; the text fx's border, the
+  //! glare fx's iris)
+  virtual void setPen(const Pen& pen) = 0;
   //! setTransform(QTransform().translate(0, height).scale(1, -1), true)
   virtual void flipVertically(int height) = 0;
 
@@ -98,6 +140,22 @@ public:
   virtual void drawText(int x, int y, const std::wstring &text) = 0;
   //! QPainter::drawImage(QRectF, QImage)
   virtual void drawImage(const Rect &rect, const Image &image) = 0;
+
+  // What the glare fx draws its iris with (step 19f): only the calls it
+  // makes, not a general canvas.
+  //! setRenderHint(QPainter::Antialiasing, on)
+  virtual void setAntialiasing(bool on) = 0;
+  //! translate(QPointF), scale(qreal, qreal), on the transformation so far
+  virtual void translate(double dx, double dy) = 0;
+  virtual void scale(double sx, double sy)     = 0;
+  //! setBrush(Qt::NoBrush)
+  virtual void setNoBrush() = 0;
+  //! drawRect(QRectF), drawLine(QPointF, QPointF), drawPolyline(points,
+  //! count), drawPolygon(points, count)
+  virtual void drawRect(const Rect& rect)                   = 0;
+  virtual void drawLine(const Point& a, const Point& b)     = 0;
+  virtual void drawPolyline(const Point* points, int count) = 0;
+  virtual void drawPolygon(const Point* points, int count)  = 0;
 
   //! the painter's font metrics (QPainter::fontMetrics()): height(),
   //! horizontalAdvance(text)
@@ -116,6 +174,15 @@ public:
   //! QFontMetricsF(font).boundingRect(rect, alignment, text)
   virtual Rect boundingRect(const Font &font, const Rect &rect, int alignment,
                             const std::wstring &text) const = 0;
+
+  // Since step 19f (the text fxs):
+  //! QFontMetrics(font): ascent(), height(), horizontalAdvance(text)
+  virtual Metrics metrics(const Font& font, const std::wstring& text) const = 0;
+  //! the font's description (QFont::toString()), which the text fx stores
+  virtual std::wstring fontDescription(const Font& font) const = 0;
+  //! the font's size in pixels (QFont::pixelSize(): -1 when it was given
+  //! in points)
+  virtual int fontPixelSize(const Font& font) const = 0;
 
   //! The picture in the file (QImage(path), Qt's readers), never null.
   virtual std::unique_ptr<Image> readImage(const TFilePath &path) const = 0;

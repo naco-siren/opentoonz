@@ -14,9 +14,12 @@
 
 #include <random>
 
+#include <algorithm>
+#include <memory>
 #include <vector>
-#include <QImage>
-#include <QPainter>
+
+#include "ttextservice.h"
+#include "toonz/withouttext.h"
 
 namespace {
 // FFT coordinate -> Normal coordinate
@@ -138,90 +141,96 @@ double Iwa_GlareFx::getSizePixelAmount(const double val, const TAffine affine) {
 
 void Iwa_GlareFx::drawPresetIris(TRaster32P irisRas, double irisSize,
                                  const double frame) {
-  QImage img(irisRas->getLx(), irisRas->getLy(),
-             QImage::Format_ARGB32_Premultiplied);
-  img.fill(Qt::black);
-  QPainter painter(&img);
-  painter.setRenderHint(QPainter::Antialiasing, true);
-  painter.translate(
-      QPointF((float)irisRas->getLx() / 2.0, (float)irisRas->getLy() / 2.0));
-  painter.scale(irisSize, irisSize);
+  // Drawn by the text service's painter since step 19f of
+  // doc/nexttoonz_core_noqt.md, with the same calls the fx made to Qt before,
+  // into a premultiplied picture whose rows go from its first byte (the
+  // QImage's scan lines).
+  typedef TTextService::Point Point;
+  TRaster32P img(irisRas->getLx(), irisRas->getLy());
+  img->fill(TPixel32::Black);
+  std::unique_ptr<TTextService::Painter> painter =
+      TTextService::service()->paintOn(img, /*premultiplied=*/true);
+  painter->setAntialiasing(true);
+  painter->translate((float)irisRas->getLx() / 2.0,
+                     (float)irisRas->getLy() / 2.0);
+  painter->scale(irisSize, irisSize);
   // shrink a bit
-  painter.scale(0.9, 0.9);
+  painter->scale(0.9, 0.9);
 
-  QPen pen(Qt::white);
-  double lineWidthRatio;
-  int appearance = m_irisAppearance->getValue();
+  TTextService::Pen pen;
+  pen.color             = TPixel32::White;
+  double lineWidthRatio = 0.0;
+  int appearance        = m_irisAppearance->getValue();
   if (appearance == Appearance_Fill) {
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(Qt::white);
+    painter->setNoPen();
+    painter->setBrush(TPixel32::White);
   } else {
     assert(appearance >= 0 && appearance <= 2);
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::MiterJoin);
+    pen.roundCap    = true;
+    pen.miterJoin   = true;
     double ratio[3] = {0.05, 0.1, 0.2};
     lineWidthRatio  = ratio[appearance];
-    pen.setWidthF(lineWidthRatio);
-    painter.setPen(pen);
-    painter.setBrush(Qt::NoBrush);
+    pen.width       = lineWidthRatio;
+    painter->setPen(pen);
+    painter->setNoBrush();
   }
 
   double symmetry = m_irisSymmetry->getValue(frame);
 
   switch (m_irisMode->getValue()) {
   case Iris_Square:
-    painter.scale(1.0, symmetry);
-    painter.drawRect(QRectF(-1.0, -1.0, 2.0, 2.0));
+    painter->scale(1.0, symmetry);
+    painter->drawRect(TTextService::Rect{-1.0, -1.0, 2.0, 2.0});
     break;
   case Iris_Hexagon: {
-    QPointF p(1.0 - 0.5 * symmetry, symmetry * std::sqrt(3) * 0.5);
-    const QPointF points[6] = {-p, QPointF(-1.0, 0.0), QPointF(-p.x(), p.y()),
-                               p,  QPointF(1.0, 0.0),  QPointF(p.x(), -p.y())};
+    Point p{1.0 - 0.5 * symmetry, symmetry * std::sqrt(3) * 0.5};
+    const Point points[6] = {{-p.x, -p.y}, {-1.0, 0.0}, {-p.x, p.y}, p,
+                             {1.0, 0.0},   {p.x, -p.y}};
     if (appearance != Appearance_Fill) {
       if (symmetry < 1.0) {
-        painter.drawPolyline(points, 3);
-        painter.drawPolyline(&points[3], 3);
+        painter->drawPolyline(points, 3);
+        painter->drawPolyline(&points[3], 3);
       }
-      pen.setWidthF(lineWidthRatio * symmetry);
-      painter.setPen(pen);
+      pen.width = lineWidthRatio * symmetry;
+      painter->setPen(pen);
     }
-    painter.drawPolygon(points, 6);
+    painter->drawPolygon(points, 6);
     if (appearance != Appearance_Fill && symmetry < 1.0) {
-      pen.setColor(Qt::black);
-      painter.setPen(pen);
-      painter.setBrush(Qt::NoBrush);
-      painter.drawRect(
-          QRectF(-1.2, -p.y() - symmetry, 2.4, (p.y() + symmetry) * 2.0));
+      pen.color = TPixel32::Black;
+      painter->setPen(pen);
+      painter->setNoBrush();
+      painter->drawRect(TTextService::Rect{-1.2, -p.y - symmetry, 2.4,
+                                           (p.y + symmetry) * 2.0});
     }
   } break;
   case Iris_Octagon: {
     double u = (2 + std::sqrt(2) * (1 - symmetry)) / (2 * std::sqrt(2) + 2);
     double v = (2 + std::sqrt(2) * (1 + symmetry)) / (2 * std::sqrt(2) + 2);
-    const QPointF points[8] = {QPointF(u, v),  QPointF(v, u),   QPointF(v, -u),
-                               QPointF(u, -v), QPointF(-u, -v), QPointF(-v, -u),
-                               QPointF(-v, u), QPointF(-u, v)};
+    const Point points[8] = {{u, v},   {v, u},   {v, -u}, {u, -v},
+                             {-u, -v}, {-v, -u}, {-v, u}, {-u, v}};
     if (appearance != Appearance_Fill) {
       if (symmetry < 1.0) {
-        painter.drawLine(points[0], points[1]);
-        painter.drawLine(points[2], points[3]);
-        painter.drawLine(points[4], points[5]);
-        painter.drawLine(points[6], points[7]);
+        painter->drawLine(points[0], points[1]);
+        painter->drawLine(points[2], points[3]);
+        painter->drawLine(points[4], points[5]);
+        painter->drawLine(points[6], points[7]);
       }
-      pen.setWidthF(lineWidthRatio * symmetry);
-      painter.setPen(pen);
+      pen.width = lineWidthRatio * symmetry;
+      painter->setPen(pen);
     }
-    painter.drawPolygon(points, 8);
+    painter->drawPolygon(points, 8);
     if (appearance != Appearance_Fill && symmetry < 1.0) {
-      pen.setColor(Qt::black);
-      painter.setPen(pen);
-      painter.setBrush(Qt::NoBrush);
-      painter.drawRect(QRectF(-v - symmetry, -v - symmetry,
-                              (v + symmetry) * 2.0, (v + symmetry) * 2.0));
+      pen.color = TPixel32::Black;
+      painter->setPen(pen);
+      painter->setNoBrush();
+      painter->drawRect(TTextService::Rect{-v - symmetry, -v - symmetry,
+                                           (v + symmetry) * 2.0,
+                                           (v + symmetry) * 2.0});
     }
   } break;
   case Iris_GearShape: {
-    int edgeCount   = (int)std::round(m_irisGearEdgeCount->getValue(frame));
-    QPointF* points = new QPointF[edgeCount * 2];
+    int edgeCount = (int)std::round(m_irisGearEdgeCount->getValue(frame));
+    std::vector<Point> points(edgeCount * 2);
     std::vector<double> thickness;
     double angleUnit = M_PI / (double)edgeCount;
     std::mt19937_64 mt;
@@ -233,39 +242,33 @@ void Iwa_GlareFx::drawPresetIris(TRaster32P irisRas, double irisSize,
       double baseAngle = angleUnit * e * 2.0;
       double theta =
           baseAngle + random_plusminus1(mt) * angleUnit * (1.0 - symmetry);
-      points[e * 2] = QPointF(std::cos(theta), std::sin(theta));
+      points[e * 2] = {std::cos(theta), std::sin(theta)};
       thickness.push_back(random_thickness(mt));
       baseAngle += angleUnit;
       theta = baseAngle + random_plusminus1(mt) * angleUnit * (1.0 - symmetry);
-      points[e * 2 + 1] = QPointF(0.5 * std::cos(theta), 0.5 * std::sin(theta));
+      points[e * 2 + 1] = {0.5 * std::cos(theta), 0.5 * std::sin(theta)};
       thickness.push_back(random_thickness(mt));
     }
 
     if (appearance != Appearance_Fill) {
       for (int v = 0; v < edgeCount * 2; v++) {
         int next_v = (v == edgeCount * 2 - 1) ? 0 : v + 1;
-        pen.setWidthF(thickness.at(v));
-        painter.setPen(pen);
-        painter.drawLine(points[v], points[next_v]);
+        pen.width  = thickness.at(v);
+        painter->setPen(pen);
+        painter->drawLine(points[v], points[next_v]);
       }
     } else {
-      painter.drawPolygon(points, edgeCount * 2);
+      painter->drawPolygon(points.data(), edgeCount * 2);
     }
-    delete[] points;
   } break;
   default:
     break;
   }
+  painter.reset();  // the drawing ends with it
 
-  for (int j = 0; j < img.height(); j++) {
-    TPixel32* pix = irisRas->pixels(j);
-    QRgb* img_p   = (QRgb*)img.scanLine(img.height() - j - 1);
-    for (int i = 0; i < img.width(); i++, img_p++, pix++) {
-      pix->r = (unsigned char)(qRed(*img_p));
-      pix->g = (unsigned char)(qGreen(*img_p));
-      pix->b = (unsigned char)(qBlue(*img_p));
-      pix->m = (unsigned char)(qAlpha(*img_p));
-    }
+  for (int j = 0; j < img->getLy(); j++) {
+    const TPixel32* img_p = img->pixels(img->getLy() - j - 1);
+    std::copy(img_p, img_p + img->getLx(), irisRas->pixels(j));
   }
 }
 
@@ -301,6 +304,11 @@ void Iwa_GlareFx::doCompute(TTile& tile, double frame,
                    static_cast<int>(irisBBox.getLy() + 0.5)),
         tile.getRaster(), frame, settings);
     irisRas = irisTile.getRaster();
+  } else if (!TTextService::service()) {
+    // no one to draw the iris
+    tile.getRaster()->clear();
+    WithoutText::reportInRender(WithoutText::GlareIris);
+    return;
   } else {
     // obtain iris bbox based on the glare pattern size
     double irisSize = size * m_irisScale->getValue(frame);

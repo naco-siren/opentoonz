@@ -2,10 +2,16 @@
 
 #include "tparamuiconcept.h"
 
-#include <QFont>
-#include <QFontMetrics>
-#include <QImage>
-#include <QPainter>
+#include "ttextservice.h"
+#include "toonz/withouttext.h"
+
+#include <cstdlib>
+#include <memory>
+
+// The time code is measured and drawn by the text service (ttextservice.h)
+// since step 19f of doc/nexttoonz_core_noqt.md, with the same calls the fx
+// made to Qt before. Without a service the fx draws nothing and says so once
+// in a render.
 //------------------------------------------------------------------
 
 Iwa_TimeCodeFx::Iwa_TimeCodeFx()
@@ -52,34 +58,48 @@ void Iwa_TimeCodeFx::doCompute(TTile &tile, double frame,
       fac * m_position->getValue(frame) -
       (tile.m_pos + tile.getRaster()->getCenterD()) +
       TPointD(ri.m_cameraBox.getLx() / 2.0, ri.m_cameraBox.getLy() / 2.0));
+  TTextService::Service* service = TTextService::service();
+  if (!service) {
+    tile.getRaster()->clear();
+    WithoutText::reportInRender(WithoutText::TimeCodeFx);
+    return;
+  }
+
+  // QFont(family, size) in points, of normal weight
+  TTextService::Font font;
 #ifdef _WIN32
-  QFont font("Arial", size);
+  font.family = L"Arial";
 #else
-  QFont font("Helvetica", size);
+  font.family = L"Helvetica";
 #endif
-  font.setWeight(QFont::Normal);
-  QFontMetrics fm(font);
-  QString timeCodeStr = getTimeCodeStr(frame, ri);
-  int width           = fm.horizontalAdvance(timeCodeStr);
-  int height          = fm.height();
+  font.familyAndPointSize  = true;
+  font.pointSize           = size;
+  font.weight              = 50;  // QFont::Normal
+  std::wstring timeCodeStr = getTimeCodeStr(frame, ri);
+  TTextService::Metrics fm = service->metrics(font, timeCodeStr);
+  int width                = fm.horizontalAdvance;
+  int height               = fm.height;
 
-  QImage img(width, height, QImage::Format_ARGB32);
+  // a QImage until step 19f, not premultiplied: none when a side is 0
+  TRaster32P img;
+  if (width > 0 && height > 0) {
+    img = TRaster32P(width, height);
+    if (m_showBox->getValue()) {
+      TPixel32 boxColor = m_boxColor->getValue(frame);
+      img->fill(boxColor);
+    } else
+      img->clear();
 
-  if (m_showBox->getValue()) {
-    TPixel32 boxColor = m_boxColor->getValue(frame);
-    img.fill(QColor((int)boxColor.r, (int)boxColor.g, (int)boxColor.b,
-                    (int)boxColor.m));
-  } else
-    img.fill(Qt::transparent);
-
-  QPainter painter(&img);
-  TPixel32 color = m_textColor->getValue(frame);
-  painter.setPen(
-      QColor((int)color.r, (int)color.g, (int)color.b, (int)color.m));
-  painter.setFont(font);
-  painter.drawText(QPoint(0, fm.ascent()), timeCodeStr);
+    std::unique_ptr<TTextService::Painter> painter =
+        service->paintOn(img, /*premultiplied=*/false);
+    TPixel32 color = m_textColor->getValue(frame);
+    painter->setPen(color);
+    painter->setFont(font);
+    painter->drawText(0, fm.ascent, timeCodeStr);
+  }
 
   tile.getRaster()->clear();
+  if (!img) return;
   TRaster32P ras32 = (TRaster32P)tile.getRaster();
   TRaster64P ras64 = (TRaster64P)tile.getRaster();
   if (ras32)
@@ -119,13 +139,22 @@ std::string Iwa_TimeCodeFx::getAlias(double frame,
 
 //------------------------------------------------------------------
 
-QString Iwa_TimeCodeFx::getTimeCodeStr(double frame,
-                                       const TRenderSettings &ri) {
+namespace {
+// QString::number(value).rightJustified(width, '0')
+std::wstring zeroPadded(int value, int width) {
+  std::wstring s = std::to_wstring(value);
+  if ((int)s.size() < width) s.insert(0, width - s.size(), L'0');
+  return s;
+}
+}  // namespace
+
+std::wstring Iwa_TimeCodeFx::getTimeCodeStr(double frame,
+                                            const TRenderSettings& ri) {
   int f = (int)frame + m_startFrame->getValue();
 
   if (m_displayType->getValue() != TYPE_FRAME) {
-    QString separator =
-        (m_displayType->getValue() == TYPE_HHMMSSFF ? ";" : ":");
+    std::wstring separator =
+        (m_displayType->getValue() == TYPE_HHMMSSFF ? L";" : L":");
     bool neg = (f < 0);
     f        = abs(f);
     int fps  = m_frameRate->getValue();
@@ -135,43 +164,41 @@ QString Iwa_TimeCodeFx::getTimeCodeStr(double frame,
     f -= mm * fps * 60;
     int ss = f / fps;
     int ff = f % fps;
-    return QString((neg) ? "-" : "") +
-           QString::number(hh).rightJustified(2, '0') + separator +
-           QString::number(mm).rightJustified(2, '0') + separator +
-           QString::number(ss).rightJustified(2, '0') + separator +
-           QString::number(ff).rightJustified(2, '0');
+    return std::wstring((neg) ? L"-" : L"") + zeroPadded(hh, 2) + separator +
+           zeroPadded(mm, 2) + separator + zeroPadded(ss, 2) + separator +
+           zeroPadded(ff, 2);
   } else {   // TYPE_FRAMENUMBER
     f += 1;  // starting from "000001" with no frame offset.
-    return QString((f < 0) ? "-" : "") +
-           QString::number(abs(f)).rightJustified(6, '0');
+    return std::wstring((f < 0) ? L"-" : L"") + zeroPadded(abs(f), 6);
   }
 }
 
 //------------------------------------------------------------------
 
 template <typename RASTER, typename PIXEL>
-void Iwa_TimeCodeFx::putTimeCodeImage(const RASTER srcRas, TPoint &pos,
-                                      QImage &img) {
-  for (int j = 0; j < img.height(); j++) {
+void Iwa_TimeCodeFx::putTimeCodeImage(const RASTER srcRas, TPoint& pos,
+                                      const TRaster32P& img) {
+  // the picture's rows from its first byte, as the QImage's scan lines were
+  for (int j = 0; j < img->getLy(); j++) {
     int rasY = pos.y + j;
     if (rasY < 0) continue;
     if (srcRas->getLy() <= rasY) break;
 
-    PIXEL *pix  = srcRas->pixels(rasY);
-    QRgb *img_p = (QRgb *)img.scanLine(img.height() - j - 1);
-    for (int i = 0; i < img.width(); i++, img_p++) {
+    PIXEL* pix            = srcRas->pixels(rasY);
+    const TPixel32* img_p = img->pixels(img->getLy() - j - 1);
+    for (int i = 0; i < img->getLx(); i++, img_p++) {
       int rasX = pos.x + i;
       if (rasX < 0) continue;
       if (srcRas->getLx() <= rasX) break;
 
       pix[rasX].r = (typename PIXEL::Channel)(
-          qRed(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->r * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].g = (typename PIXEL::Channel)(
-          qGreen(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->g * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].b = (typename PIXEL::Channel)(
-          qBlue(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->b * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].m = (typename PIXEL::Channel)(
-          qAlpha(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->m * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
     }
   }
 }

@@ -5,7 +5,6 @@
 
 #include "tparamset.h"
 #include "textawarebasefx.h"
-#include <QImage>
 
 //******************************************************************
 //	Iwa_Text Fx  class
@@ -28,7 +27,7 @@ protected:
   TBoolParamP m_showBorder;
 
   template <typename RASTER, typename PIXEL>
-  void putTextImage(const RASTER srcRas, TPoint &pos, QImage &img);
+  void putTextImage(const RASTER srcRas, TPoint& pos, const TRaster32P& img);
 
 public:
   Iwa_TextFx();

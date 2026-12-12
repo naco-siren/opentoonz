@@ -18,6 +18,14 @@ public:
                                   const std::wstring &) const override {
     return {};
   }
+  TTextService::Metrics metrics(const TTextService::Font&,
+                                const std::wstring&) const override {
+    return {};
+  }
+  std::wstring fontDescription(const TTextService::Font&) const override {
+    return L"";
+  }
+  int fontPixelSize(const TTextService::Font&) const override { return -1; }
   std::unique_ptr<TTextService::Image> readImage(
       const TFilePath &) const override {
     return nullptr;

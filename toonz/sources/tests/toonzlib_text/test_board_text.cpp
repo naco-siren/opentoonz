@@ -579,6 +579,16 @@ public:
                                   const std::wstring &text) const override {
     return m_qt->boundingRect(font, rect, align, text);
   }
+  TTextService::Metrics metrics(const TTextService::Font& font,
+                                const std::wstring& text) const override {
+    return m_qt->metrics(font, text);
+  }
+  std::wstring fontDescription(const TTextService::Font& font) const override {
+    return m_qt->fontDescription(font);
+  }
+  int fontPixelSize(const TTextService::Font& font) const override {
+    return m_qt->fontPixelSize(font);
+  }
   std::unique_ptr<TTextService::Image> readImage(
       const TFilePath &path) const override {
     return m_qt->readImage(path);

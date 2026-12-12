@@ -16,6 +16,7 @@
 
 #include "tdoubleparam.h"
 #include "tfx.h"
+#include "tnotanimatableparam.h"
 #include "tparamcontainer.h"
 #include "traster.h"
 #include "trasterfx.h"
@@ -217,4 +218,48 @@ TEST(FxPins, EachChangedFxAtItsDefaults) {
   }
   TVectorRasterizer::select(wasSelected);
   nexttoonz_test::expectPinnedText("fx", "pins." + plat, out);
+}
+
+// The glare fx with an iris it draws itself (its default is a picture on its
+// Iris port, above): each shape, outlined and filled, as the filter's
+// preview and as a render. Pinned with the Qt code that drew it before step
+// 19f (data/fx/glare.<platform>.txt).
+TEST(FxPins, GlareWithADrawnIris) {
+  const std::string plat = platform();
+  const std::string file =
+      std::string(NEXTTOONZ_TOONZLIB_DATA_DIR) + "/fx/glare." + plat + ".txt";
+  if (!std::getenv("NEXTTOONZ_PINNED_WRITE") && !std::ifstream(file).good())
+    GTEST_SKIP() << "no pinned file for this platform yet: " << file;
+  TRasterFxP pattern = new PinPatternFx;
+  std::string out;
+  TRasterFxP rfx = TFx::create("STD_iwa_GlareFx");
+  ASSERT_TRUE(rfx);
+  rfx->getInputPort(0)->setFx(pattern.getPointer());
+  auto set = [&](const char* name, double value) {
+    TParam* param = rfx->getParams()->getParam(name);
+    if (auto* d = dynamic_cast<TDoubleParam*>(param))
+      d->setDefaultValue(value);
+    else if (auto* e = dynamic_cast<TIntEnumParam*>(param))
+      e->setValue((int)value);
+    else
+      ADD_FAILURE() << name;
+  };
+  set("size", 60);
+  set("irisSymmetry", 0.6);
+  set("intensity", 2);
+  for (int mode : {0, 1})           // preview, render
+    for (int shape : {1, 2, 3, 4})  // square, hexagon, octagon, gear
+      for (int look : {1, 3}) {     // outlined, filled
+        set("renderMode", mode);
+        set("irisMode", shape);
+        set("irisAppearance", look);
+        TRaster32P ras = render(rfx, 0, TRectD(-128, -96, 128, 96));
+        ASSERT_TRUE(ras);
+        long opaque;
+        const std::string h = hashOf(ras, opaque);
+        out += "mode " + std::to_string(mode) + " shape " +
+               std::to_string(shape) + " look " + std::to_string(look) + ": " +
+               h + " (" + std::to_string(opaque) + " not transparent)\n";
+      }
+  nexttoonz_test::expectPinnedText("fx", "glare." + plat, out);
 }

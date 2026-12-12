@@ -14,9 +14,13 @@
 #include <QImage>
 #include <QLocale>
 #include <QPainter>
+#include <QPen>
+#include <QPointF>
 #include <QRectF>
 #include <QString>
 #include <QTransform>
+
+#include <vector>
 
 namespace {
 
@@ -31,13 +35,26 @@ QRectF qrect(const TTextService::Rect &r) {
 // QFont() and what the core set on it
 QFont qfont(const TTextService::Font &f) {
   QFont font;
-  if (f.hasFamily) font.setFamily(qs(f.family));
+  if (!f.description.empty())
+    font.fromString(qs(f.description));
+  else if (f.familyAndPointSize)
+    font = QFont(qs(f.family), f.pointSize);
+  else if (f.hasFamily)
+    font.setFamily(qs(f.family));
   if (f.pixelSize >= 0) font.setPixelSize(f.pixelSize);
+  if (f.weight >= 0) font.setWeight(f.weight);
   // set only when asked, as the core did: setBold(false) would mark the
   // weight as set
   if (f.bold) font.setBold(true);
   if (f.italic) font.setItalic(true);
   return font;
+}
+
+std::vector<QPointF> qpoints(const TTextService::Point* points, int count) {
+  std::vector<QPointF> qp;
+  qp.reserve(count);
+  for (int i = 0; i < count; ++i) qp.emplace_back(points[i].x, points[i].y);
+  return qp;
 }
 
 class QtImage final : public TTextService::Image {
@@ -69,6 +86,34 @@ public:
     m_painter.setPen(qcolor(color));
   }
   void setNoPen() override { m_painter.setPen(Qt::NoPen); }
+  void setPen(const TTextService::Pen& p) override {
+    QPen pen(qcolor(p.color));
+    pen.setWidthF(p.width);
+    if (p.roundCap) pen.setCapStyle(Qt::RoundCap);
+    if (p.miterJoin) pen.setJoinStyle(Qt::MiterJoin);
+    m_painter.setPen(pen);
+  }
+  void setAntialiasing(bool on) override {
+    m_painter.setRenderHint(QPainter::Antialiasing, on);
+  }
+  void translate(double dx, double dy) override {
+    m_painter.translate(QPointF(dx, dy));
+  }
+  void scale(double sx, double sy) override { m_painter.scale(sx, sy); }
+  void setNoBrush() override { m_painter.setBrush(Qt::NoBrush); }
+  void drawRect(const TTextService::Rect& rect) override {
+    m_painter.drawRect(qrect(rect));
+  }
+  void drawLine(const TTextService::Point& a,
+                const TTextService::Point& b) override {
+    m_painter.drawLine(QPointF(a.x, a.y), QPointF(b.x, b.y));
+  }
+  void drawPolyline(const TTextService::Point* points, int count) override {
+    m_painter.drawPolyline(qpoints(points, count).data(), count);
+  }
+  void drawPolygon(const TTextService::Point* points, int count) override {
+    m_painter.drawPolygon(qpoints(points, count).data(), count);
+  }
   void setBrush(const TPixel32 &color) override {
     m_painter.setBrush(qcolor(color));
   }
@@ -113,6 +158,24 @@ public:
     QRectF r =
         QFontMetricsF(qfont(font)).boundingRect(qrect(rect), alignment, qs(text));
     return {r.x(), r.y(), r.width(), r.height()};
+  }
+
+  TTextService::Metrics metrics(const TTextService::Font& font,
+                                const std::wstring& text) const override {
+    QFontMetrics fm(qfont(font));
+    TTextService::Metrics m;
+    m.ascent            = fm.ascent();
+    m.height            = fm.height();
+    m.horizontalAdvance = fm.horizontalAdvance(qs(text));
+    return m;
+  }
+
+  std::wstring fontDescription(const TTextService::Font& font) const override {
+    return qfont(font).toString().toStdWString();
+  }
+
+  int fontPixelSize(const TTextService::Font& font) const override {
+    return qfont(font).pixelSize();
   }
 
   std::unique_ptr<TTextService::Image> readImage(

@@ -1,15 +1,22 @@
 #include "iwa_textfx.h"
 
 #include "tparamuiconcept.h"
-#include <QFontMetrics>
-#include <QImage>
-#include <QPainter>
+#include "ttextservice.h"
+#include "toonz/withouttext.h"
+
+#include "qtlike.h"
+
+// The text is laid out and drawn by the text service (ttextservice.h) since
+// step 19f of doc/nexttoonz_core_noqt.md, with the same calls the fx made to
+// Qt before; the font parameter keeps QFont::toString()'s description
+// (decision Q19-E (a)). Without a service the fx draws nothing and says so
+// once in a render.
 
 //------------------------------------------------------------------
 
 Iwa_TextFx::Iwa_TextFx()
     : m_text(L"Lorem ipsum")
-    , m_hAlign(new TIntEnumParam(Qt::AlignLeft, "Left"))
+    , m_hAlign(new TIntEnumParam(TTextService::AlignLeft, "Left"))
     , m_center(TPointD(0.0, 0.0))
     , m_width(200.0)
     , m_height(60.0)
@@ -19,9 +26,9 @@ Iwa_TextFx::Iwa_TextFx()
     , m_showBorder(false) {
   m_targetType->setValue(INPUT_TEXT);
 
-  m_hAlign->addItem(Qt::AlignRight, "Right");
-  m_hAlign->addItem(Qt::AlignHCenter, "Center");
-  m_hAlign->addItem(Qt::AlignJustify, "Justify");
+  m_hAlign->addItem(TTextService::AlignRight, "Right");
+  m_hAlign->addItem(TTextService::AlignHCenter, "Center");
+  m_hAlign->addItem(TTextService::AlignJustify, "Justify");
 
   m_text->setMultiLineEnabled(true);
 
@@ -33,11 +40,14 @@ Iwa_TextFx::Iwa_TextFx()
   m_width->setValueRange(1.0, (std::numeric_limits<double>::max)());
   m_height->setValueRange(1.0, (std::numeric_limits<double>::max)());
 
-  // set the initial font size to 30
-  QFont font;
-  font.fromString(QString::fromStdWString(m_font->getValue()));
-  font.setPixelSize(30);
-  m_font->setValue(font.toString().toStdWString(), true);
+  // set the initial font size to 30 (without a text service, the
+  // description stays as the parameter has it)
+  if (TTextService::Service* service = TTextService::service()) {
+    TTextService::Font font;
+    font.description = m_font->getValue();
+    font.pixelSize   = 30;
+    m_font->setValue(service->fontDescription(font), true);
+  }
 
   bindParam(this, "targetType", m_targetType);
   bindParam(this, "columnIndex", m_columnIndex);
@@ -64,51 +74,67 @@ bool Iwa_TextFx::doGetBBox(double frame, TRectD &bBox,
 
 void Iwa_TextFx::doCompute(TTile &tile, double frame,
                            const TRenderSettings &ri) {
-  QString text;
+  std::wstring text;
   if (m_targetType->getValue() == INPUT_TEXT)
-    text = QString::fromStdWString(m_text->getValue());
+    text = m_text->getValue();
   else
-    text = QString::fromStdWString(m_noteLevelStr);
-  if (text.isEmpty()) return;
+    text = m_noteLevelStr;
+  if (text.empty()) return;
 
-  QFont font;
-  font.fromString(QString::fromStdWString(m_font->getValue()));
+  TTextService::Service* service = TTextService::service();
+  if (!service) {
+    tile.getRaster()->clear();
+    WithoutText::reportInRender(WithoutText::TextFx);
+    return;
+  }
+
+  // the font as the parameter describes it (QFont::fromString())
+  TTextService::Font font;
+  font.description = m_font->getValue();
 
   double fac = sqrt(fabs(ri.m_affine.det()));
-  int size   = (int)(fac * std::abs(font.pixelSize()));
+  int size   = (int)(fac * std::abs(service->fontPixelSize(font)));
 
   TPoint center = convert(
       fac * m_center->getValue(frame) -
       (tile.m_pos + tile.getRaster()->getCenterD()) +
       TPointD(ri.m_cameraBox.getLx() / 2.0, ri.m_cameraBox.getLy() / 2.0));
 
-  QRect textBoxRect(0, 0, fac * m_width->getValue(frame),
-                    fac * m_height->getValue(frame));
-  textBoxRect.moveCenter(QPoint(center.x, center.y));
+  // a QRect until step 19f (qtlike.h): the sizes truncated, the centre moved
+  // as QRect::moveCenter() does
+  qtlike::Rect textBoxRect(0, 0, fac * m_width->getValue(frame),
+                           fac * m_height->getValue(frame));
+  textBoxRect.moveCenter(qtlike::Point(center.x, center.y));
+  const TTextService::Rect textBox = {
+      double(textBoxRect.left()), double(textBoxRect.top()),
+      double(textBoxRect.width()), double(textBoxRect.height())};
 
-  Qt::AlignmentFlag hAlignFlag = (Qt::AlignmentFlag)m_hAlign->getValue();
+  int hAlignFlag = m_hAlign->getValue();
 
   // For simplification, text will always be "wrapped".
   // If user would like to make the line with no break, they can just expand the
   // boundary or set the smaller font size.
-  int flag = hAlignFlag | Qt::AlignVCenter | Qt::TextWordWrap;
+  int flag =
+      hAlignFlag | TTextService::AlignVCenter | TTextService::TextWordWrap;
 
-  QFont tmpFont(font);
-  tmpFont.setPixelSize(100);
-  QFontMetricsF tmpFm(tmpFont);
-  QRectF bbox = tmpFm.boundingRect(textBoxRect, flag, text);
+  // the font tried, as a QFont whose pixel size is set again and again
+  // (QFont::setPixelSize() ignores a size not above 0)
+  TTextService::Font tmpFont = font;
+  auto setPixelSize          = [](TTextService::Font& f, int pixelSize) {
+    if (pixelSize > 0) f.pixelSize = pixelSize;
+  };
+  setPixelSize(tmpFont, 100);
+  TTextService::Rect bbox = service->boundingRect(tmpFont, textBox, flag, text);
 
-  float ratio = std::min(textBoxRect.width() / bbox.width(),
-                         textBoxRect.height() / bbox.height());
+  float ratio = std::min(textBoxRect.width() / bbox.width,
+                         textBoxRect.height() / bbox.height);
 
   // compute the font size which will just fit the item region
   int fontSize = (int)(100.0f * ratio);
-  tmpFont.setPixelSize(fontSize);
-  tmpFm = QFontMetricsF(tmpFont);
-  bbox  = tmpFm.boundingRect(textBoxRect, flag, text);
+  setPixelSize(tmpFont, fontSize);
+  bbox = service->boundingRect(tmpFont, textBox, flag, text);
   bool isInRect;
-  if (textBoxRect.width() >= bbox.width() &&
-      textBoxRect.height() >= bbox.height())
+  if (textBoxRect.width() >= bbox.width && textBoxRect.height() >= bbox.height)
     isInRect = true;
   else
     isInRect = false;
@@ -117,12 +143,11 @@ void Iwa_TextFx::doCompute(TTile &tile, double frame,
     if (fontSize <= 0)  // cannot draw
       return;
     if (isInRect && fontSize >= size) break;
-    tmpFont.setPixelSize(fontSize);
-    tmpFm = QFontMetricsF(tmpFont);
-    bbox  = tmpFm.boundingRect(textBoxRect, flag, text);
+    setPixelSize(tmpFont, fontSize);
+    bbox = service->boundingRect(tmpFont, textBox, flag, text);
 
-    bool newIsInRect = (textBoxRect.width() >= bbox.width() &&
-                        textBoxRect.height() >= bbox.height());
+    bool newIsInRect = (textBoxRect.width() >= bbox.width &&
+                        textBoxRect.height() >= bbox.height);
     if (isInRect != newIsInRect) {
       if (isInRect) fontSize--;
       break;
@@ -133,45 +158,56 @@ void Iwa_TextFx::doCompute(TTile &tile, double frame,
     fontSize = size;
   }
 
-  font.setPixelSize(fontSize);
-  tmpFm = QFontMetricsF(font);
-  bbox  = tmpFm.boundingRect(textBoxRect, flag, text);
+  // font.setPixelSize(fontSize): ignored when not above 0, as Qt does
+  font.pixelSize = fontSize;
+  bbox           = service->boundingRect(font, textBox, flag, text);
 
   double lineWidth = 0.1 * (double)fontSize;
 
   // Usually the text bounding box has less horizontal margin than vertical.
   // So here I added more margin to width.
-  QImage img(bbox.width() + (int)(lineWidth * 4),
-             bbox.height() + (int)(lineWidth * 2),
-             QImage::Format_ARGB32_Premultiplied);
-  img.fill(Qt::transparent);
+  // (a QImage until step 19f, premultiplied)
+  const int imgWidth  = int(bbox.width + (int)(lineWidth * 4));
+  const int imgHeight = int(bbox.height + (int)(lineWidth * 2));
+  const qtlike::Rect imgRect(0, 0, imgWidth, imgHeight);
 
-  bbox.moveCenter(img.rect().center());
+  // bbox.moveCenter(img.rect().center())
+  const qtlike::Point imgCenter = imgRect.center();
+  bbox.x                        = imgCenter.x() - bbox.width / 2;
+  bbox.y                        = imgCenter.y() - bbox.height / 2;
 
-  QPainter painter(&img);
-  TPixel32 boxColor = m_boxColor->getValue(frame);
-  TPixel32 color    = m_textColor->getValue(frame);
+  TRaster32P img;
+  if (imgWidth > 0 && imgHeight > 0) {
+    img = TRaster32P(imgWidth, imgHeight);
+    img->clear();
+    std::unique_ptr<TTextService::Painter> painter =
+        service->paintOn(img, /*premultiplied=*/true);
+    TPixel32 boxColor = m_boxColor->getValue(frame);
+    TPixel32 color    = m_textColor->getValue(frame);
 
-  if (boxColor.m > 0)
-    painter.fillRect(img.rect(), QColor((int)boxColor.r, (int)boxColor.g,
-                                        (int)boxColor.b, (int)boxColor.m));
+    if (boxColor.m > 0) painter->fillRect(0, 0, imgWidth, imgHeight, boxColor);
 
-  QPen pen(QColor((int)color.r, (int)color.g, (int)color.b, (int)color.m));
-  painter.setPen(pen);
-  painter.setFont(font);
-  painter.drawText(bbox, flag, text);
+    painter->setPen(color);
+    painter->setFont(font);
+    painter->drawText(bbox, flag, text);
 
-  if (m_showBorder->getValue()) {
-    pen.setWidthF(lineWidth);
-    pen.setJoinStyle(Qt::MiterJoin);
-    painter.setPen(pen);
-    painter.drawRect(img.rect().adjusted(lineWidth / 2, lineWidth / 2,
-                                         -lineWidth / 2, -lineWidth / 2));
+    if (m_showBorder->getValue()) {
+      TTextService::Pen pen;
+      pen.color     = color;
+      pen.width     = lineWidth;
+      pen.miterJoin = true;
+      painter->setPen(pen);
+      const qtlike::Rect border = imgRect.adjusted(
+          lineWidth / 2, lineWidth / 2, -lineWidth / 2, -lineWidth / 2);
+      painter->drawRect(border.left(), border.top(), border.width(),
+                        border.height());
+    }
   }
 
-  TPoint imgRootPos = center - TPoint(img.width() / 2, img.height() / 2);
+  TPoint imgRootPos = center - TPoint(imgWidth / 2, imgHeight / 2);
 
   tile.getRaster()->clear();
+  if (!img) return;
   TRaster32P ras32 = (TRaster32P)tile.getRaster();
   TRaster64P ras64 = (TRaster64P)tile.getRaster();
   if (ras32)
@@ -220,27 +256,29 @@ std::string Iwa_TextFx::getAlias(double frame,
 //------------------------------------------------------------------
 
 template <typename RASTER, typename PIXEL>
-void Iwa_TextFx::putTextImage(const RASTER srcRas, TPoint &pos, QImage &img) {
-  for (int j = 0; j < img.height(); j++) {
+void Iwa_TextFx::putTextImage(const RASTER srcRas, TPoint& pos,
+                              const TRaster32P& img) {
+  // the picture's rows from its first byte, as the QImage's scan lines were
+  for (int j = 0; j < img->getLy(); j++) {
     int rasY = pos.y + j;
     if (rasY < 0) continue;
     if (srcRas->getLy() <= rasY) break;
 
-    PIXEL *pix  = srcRas->pixels(rasY);
-    QRgb *img_p = (QRgb *)img.scanLine(img.height() - j - 1);
-    for (int i = 0; i < img.width(); i++, img_p++) {
+    PIXEL* pix            = srcRas->pixels(rasY);
+    const TPixel32* img_p = img->pixels(img->getLy() - j - 1);
+    for (int i = 0; i < img->getLx(); i++, img_p++) {
       int rasX = pos.x + i;
       if (rasX < 0) continue;
       if (srcRas->getLx() <= rasX) break;
 
       pix[rasX].r = (typename PIXEL::Channel)(
-          qRed(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->r * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].g = (typename PIXEL::Channel)(
-          qGreen(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->g * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].b = (typename PIXEL::Channel)(
-          qBlue(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->b * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
       pix[rasX].m = (typename PIXEL::Channel)(
-          qAlpha(*img_p) * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
+          img_p->m * (int)PIXEL::maxChannelValue / (int)UCHAR_MAX);
     }
   }
 }

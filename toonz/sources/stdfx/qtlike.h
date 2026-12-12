@@ -227,6 +227,22 @@ public:
     x2 = x + w - 1;
     y2 = y + h - 1;
   }
+  // the text fx's box and picture (step 19f)
+  Point center() const {
+    return Point(int((static_cast<long long>(x1) + x2) / 2),
+                 int((static_cast<long long>(y1) + y2) / 2));
+  }
+  void moveCenter(const Point& p) {
+    int w = x2 - x1;
+    int h = y2 - y1;
+    x1    = p.x() - w / 2;
+    y1    = p.y() - h / 2;
+    x2    = x1 + w;
+    y2    = y1 + h;
+  }
+  Rect adjusted(int xp1, int yp1, int xp2, int yp2) const {
+    return Rect(Point(x1 + xp1, y1 + yp1), Point(x2 + xp2, y2 + yp2));
+  }
   void setLeft(int pos) { x1 = pos; }
   void setRight(int pos) { x2 = pos; }
   void setTop(int pos) { y1 = pos; }
