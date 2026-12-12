@@ -194,6 +194,14 @@ gtest_discover_tests(nexttoonz_core_tests
     PROPERTIES LABELS core
     DISCOVERY_TIMEOUT 60
 )
+# The order of frame letters against Qt's once more in a locale with rules of
+# its own (test_frame_letters_qt.cpp; skipped where it is not installed).
+if(WITH_QT AND UNIX AND NOT APPLE)
+    add_test(NAME core_frame_letters_en_US
+        COMMAND nexttoonz_core_tests --gtest_filter=FrameLettersQt.*)
+    set_tests_properties(core_frame_letters_en_US PROPERTIES LABELS core
+        ENVIRONMENT "LC_ALL=en_US.UTF-8")
+endif()
 # The data the core tests pin (core/data/), as an absolute path in both
 # builds: a test cannot find it from __FILE__ or the current folder (with
 # ccache's base_dir the compiler sees relative paths, and ctest runs the
