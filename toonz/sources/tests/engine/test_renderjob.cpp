@@ -91,8 +91,15 @@ TEST(RenderJob, RendersTheOutputRangeWithTheMainThreadReports) {
   EXPECT_EQ(framesIn(dir), (std::set<int>{1, 2, 3, 4, 5, 6, 7, 8}));
   // every report arrived before run() returned, on this (the main) thread
   EXPECT_EQ(reports.done, (std::set<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+#if defined(NEXTTOONZ_WITH_QT) || defined(__APPLE__)
   EXPECT_EQ(reports.threads,
             (std::set<std::thread::id>{std::this_thread::get_id()}));
+#else
+  // without Qt and not on Apple no main thread dispatcher is installed
+  // (engine_test_main.cpp): posted work runs where it is posted
+  // (tthreadmessage.h), on the render threads
+  EXPECT_EQ(reports.threads.count(std::this_thread::get_id()), 0u);
+#endif
   EXPECT_EQ(fs::path(reports.firstFile).parent_path(), dir);
 }
 
