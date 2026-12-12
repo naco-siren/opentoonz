@@ -188,7 +188,7 @@ public:
 
 Renderer::Renderer() : m_imp(new Imp()) {}
 
-Renderer::~Renderer() {}
+Renderer::~Renderer() { delete m_imp; }
 
 QScriptValue Renderer::ctor(QScriptContext *context, QScriptEngine *engine) {
   QScriptValue r = create(engine, new Renderer());
