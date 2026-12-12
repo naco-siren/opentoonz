@@ -3886,6 +3886,14 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 
 **进度（2026-12-12，主会话转告）：第 17、17.1、18、19 步的里程碑已获所有者批准，合并推送为 b0ba56c60。** 这是这四步第一次上 Windows、arm64 和 Fedora 的 CI，写这一行时还在跑。第 20 步先盘点（9.15 节），问题 Q20-A 到 Q20-H 待定。
 
+**决定（2026-12-12，所有者委托主会话拍板）：第 20 步。**
+- Q20-A、C、D、E、F 按 9.15 节的倾向；拆分 20a 到 20h 同意。
+- Q20-C 补充：凡是改用核心版本会改变输出的钩子，一律做成服务，桌面输出不变；清单报给主会话，不自行改输出。
+- Q20-B、Q20-G、Q20-H，和 20c 推一次看 Windows CI，归所有者，**待答复**；答复之前不做依赖它们的部分。
+- 先做 20a 和 20b，报告后停在 20c 之前。
+- 20a 查钩子有没有在 `main()` 之前用到时，用测试程序，不启动应用。
+- 操作上的硬规矩：启动应用进程必须在沙箱里，见 11.1 节。`popups.ini` 不去改。
+
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
 下面每个问题都写了选项和本稿的倾向。
@@ -3971,3 +3979,25 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 | `tsimplecolorstyles.h` | 27 | `tiio.h` | 26 |
 
 第 1 步之前排第一的 `tthreadmessage.h`（470）和 `tpalette.h`（140）、`tstroke.h`（76）、`tgldisplaylistsmanager.h`（13）已经不在表里：它们自己不再包含 Qt，包含它们的编译单元仍可能经别的头碰到 Qt。一共有 122 个头在第 1 步之前是泄漏者。
+
+### 11.1 操作须知：启动应用进程必须在沙箱里（硬规矩，2026-12-12 起）
+
+**规矩。** 任何会启动应用进程的操作（手工运行、lldb、sample，也包括 tcomposer、tcleanup、tconverter），都要先把 stuff 目录指到沙箱，启动前确认解析到的 profiles 不在 `/Applications/OpenToonz/OpenToonz_stuff`。做不到就不启动，改用测试程序。所有者自己上手试不受这条限制。
+
+**为什么。** 构建出来的应用包里，`Contents/Resources/SystemVar.ini` 指向所有者正在用的 `/Applications/OpenToonz/OpenToonz_stuff`，而 OpenToonz 一启动就重写那里的设置。两次出过问题：
+- 2026-12-12 为了下断点，直接用 `lldb -b … -- …/OpenToonz.app/Contents/MacOS/OpenToonz` 启动，没有给 `-TOONZROOT`。断点没有停住，`alarm` 只结束了 lldb，应用留了下来。`preferences.ini`、`popups.ini` 和个人房间列表被重写；前后对照 11 月 19 日的副本，只有 `popups.ini` 里启动窗口的一个坐标不同，不能确定是不是这次造成的。
+- 测试 `cli_tcleanup` 里已知问题 64 的用例，从第 11.2c 步起在 macOS 上每跑一次，就往真实目录的 `toonzfarm/tcleanup.log` 追加几行（这个用例要看 tcleanup 能不能找到自己应用包里的 `SystemVar.ini`）。现在它在自己的应用包里跑一份 tcleanup 的副本，指向测试的 stuff 副本。
+
+**怎么做。** 一律经 `tools/sandbox/run_app.py`（macOS）：
+
+```
+tools/sandbox/run_app.py -- <构建目录>/toonz/OpenToonz.app/Contents/MacOS/OpenToonz [参数]
+tools/sandbox/run_app.py --lldb "breakpoint set -n main" --lldb run -- <程序> [参数]
+tools/sandbox/run_app.py --guard-only -- ctest …
+```
+
+- 它自己建一份 stuff 的副本，经 `-TOONZROOT` 或 `SystemVar.ini` 交给程序，并打印 profiles 的位置；`--stuff` 指到真实目录、或命令行自带 `-TOONZROOT` 时拒绝启动。
+- 真正的保证不靠参数：程序在 `sandbox-exec` 下跑，系统拒绝它和它启动的一切（包括 lldb 下的程序）写 `/Applications/OpenToonz` 和应用包的 `SystemVar.ini` 指到的目录。启动前先试一次，确认确实写不进去。
+- 到时间或结束后，连同 lldb 留下的程序一起结束。
+- 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑。
+- 它管不到绕过它直接启动的情况。要连这种情况也堵住，得让开发构建的 `SystemVar.ini` 默认不指向真实目录；那会改变所有者直接打开构建产物时用的设置，没有做。

@@ -98,8 +98,9 @@ class TcleanupCli(unittest.TestCase):
         self.project = self.work / "project"
         shutil.copytree(ARGS.project, self.project, symlinks=True)
 
-    def tcleanup(self, *args: str, home: Path | None = None, cwd: Path | None = None) -> Run:
-        cmd = [str(ARGS.tcleanup.resolve()),
+    def tcleanup(self, *args: str, home: Path | None = None, cwd: Path | None = None,
+                 program: Path | None = None) -> Run:
+        cmd = [str(program or ARGS.tcleanup.resolve()),
                *[a.replace("@P", str(self.project)).replace("@W", str(self.work)) for a in args]]
         env = dict(os.environ, QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM="1")
         if LINUX:
@@ -282,11 +283,31 @@ class TcleanupCli(unittest.TestCase):
     @unittest.skipIf(LINUX, "macOS: the bundle's SystemVar.ini (known issue 64)")
     def test_known_issue_64_the_bundle_settings_are_found_from_any_folder(self):
         # without a SystemVar.ini under the current folder it aborted
-        # ('Undefined: ""'); now it reads the one of its bundle, whatever
-        # stuff folder that names on this machine
-        r = self.tcleanup("@P/scenes/raster_png_basic.tnz", cwd=self.work)
-        self.assertNotIn(r.rc, (-6, 134), r.err)
+        # ('Undefined: ""'); now it reads the one of its bundle. The bundle of
+        # the build names the stuff folder in use on this machine, and
+        # tcleanup writes its log there: so this runs a copy of the program in
+        # a bundle of its own (the libraries are found beside it), whose
+        # SystemVar.ini names the copy of stuff.
+        here = ARGS.tcleanup.resolve().parent
+        contents = self.work / "Own.app" / "Contents"
+        macos = contents / "MacOS"
+        macos.mkdir(parents=True)
+        for p in here.iterdir():
+            if p.suffix in (".dylib", ".so"):
+                (macos / p.name).symlink_to(p)
+        for name in ("Frameworks", "PlugIns"):
+            if (here.parent / name).is_dir():
+                (contents / name).symlink_to(here.parent / name)
+        shutil.copy2(ARGS.tcleanup.resolve(), macos / "tcleanup")
+        (contents / "Resources").mkdir()
+        shutil.copy(self.with_ini / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini",
+                    contents / "Resources")
+        log = self.root / "stuff" / "toonzfarm" / "tcleanup.log"
+        before = log.read_text(errors="replace") if log.exists() else ""
+        r = self.tcleanup("@P/scenes/raster_png_basic.tnz", cwd=self.work, program=macos / "tcleanup")
+        self.assertEqual(r.rc, 0, r.err)
         self.assertNotIn('Undefined: ""', r.out_lines)
+        self.assertNotEqual(log.read_text(errors="replace"), before)  # that stuff folder
 
     # --- errors -------------------------------------------------------------------
 
