@@ -48,7 +48,6 @@ public:
 
   //! history can come only from a deserialization
   //! WARNING! any preexistent history will be erased by calling this method
-  void deserialize(const QString &history);  // tcontenthistory_qt.cpp
   void deserializeW(const std::wstring &history);
 
   //! the returned string is only for visualitation and serialization

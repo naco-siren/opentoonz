@@ -467,8 +467,6 @@ public:
             double autocloseTolerance);
   ~ParsedPli();
 
-  QString getCreator() const;               // pli_io_qt.cpp
-  void setCreator(const QString &creator);  // pli_io_qt.cpp
   std::wstring getCreatorW() const;
   void setCreatorW(const std::wstring &creator);
 

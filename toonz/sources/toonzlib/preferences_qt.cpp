@@ -161,15 +161,8 @@ void Preferences::setValue(const PreferencesItemId id, const QSize &value,
 
 // --- the getters of strings and lists ------------------------------------
 
-QString Preferences::getCustomProjectRoot() {
-  return getStringValue(customProjectRoot);
-}
 QString Preferences::getAdditionalStyleSheet() const {
   return getStringValue(additionalStyleSheet);
-}
-QString Preferences::getOldUnits() const { return getStringValue(oldUnits); }
-QString Preferences::getOldCameraUnits() const {
-  return getStringValue(oldCameraUnits);
 }
 QString Preferences::getUnits() const { return getStringValue(linearUnits); }
 QString Preferences::getCameraUnits() const {
@@ -206,9 +199,6 @@ QString Preferences::getDefaultStartupTool() const {
 }
 QString Preferences::getDefaultNewSceneTool() const {
   return getStringValue(defaultNewSceneTool);
-}
-QString Preferences::getXsheetLayoutPreference() const {
-  return getStringValue(xsheetLayoutPreference);
 }
 QString Preferences::getLoadedXsheetLayout() const {
   return getStringValue(xsheetLayoutPreference);

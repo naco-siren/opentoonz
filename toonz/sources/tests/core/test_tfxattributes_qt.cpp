@@ -111,16 +111,3 @@ TEST(FxAttributesQt, GroupStackAsBefore) {
     }
   }
 }
-
-TEST(FxAttributesQt, MotionPointsBothWays) {
-  TFxAttributes a;
-  QList<TPointD> points;
-  points << TPointD(1, 2) << TPointD(3, 4);
-  a.setMotionPoints(points);
-  EXPECT_EQ(a.getMotionPoints(), points);
-  ASSERT_EQ(a.motionPoints().size(), 2u);
-  EXPECT_EQ(a.motionPoints()[1], TPointD(3, 4));
-  a.setMotionPoints(std::vector<TPointD>{TPointD(5, 6)});
-  ASSERT_EQ(a.getMotionPoints().size(), 1);
-  EXPECT_EQ(a.getMotionPoints().front(), TPointD(5, 6));
-}

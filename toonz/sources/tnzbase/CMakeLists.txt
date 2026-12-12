@@ -103,7 +103,6 @@ set(SOURCES
     ../common/tapptools/tcli.cpp
     ../common/tapptools/tcli_qt.cpp
     ../common/tapptools/tcolorutils.cpp
-    ../common/tapptools/tcolorutils_qt.cpp
     ../common/tapptools/tparamundo.cpp
     ../common/ttest/ttest.cpp
     ../common/expressions/texpression.cpp

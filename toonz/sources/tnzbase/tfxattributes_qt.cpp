@@ -4,7 +4,6 @@
 
 #include "tfxattributes.h"
 
-#include <QList>
 #include <QStack>
 
 QStack<int> TFxAttributes::getGroupIdStack() {
@@ -17,14 +16,4 @@ QStack<std::wstring> TFxAttributes::getGroupNameStack() {
   QStack<std::wstring> stack;
   for (const std::wstring &name : m_groupName) stack.push(name);
   return stack;
-}
-
-void TFxAttributes::setMotionPoints(const QList<TPointD> &motionPoints) {
-  m_motionPoints.assign(motionPoints.begin(), motionPoints.end());
-}
-
-QList<TPointD> TFxAttributes::getMotionPoints() {
-  QList<TPointD> points;
-  for (const TPointD &p : m_motionPoints) points.append(p);
-  return points;
 }

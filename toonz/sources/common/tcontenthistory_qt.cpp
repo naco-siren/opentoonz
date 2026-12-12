@@ -6,10 +6,6 @@
 #include <QDateTime>
 #include <QString>
 
-void TContentHistory::deserialize(const QString &history) {
-  deserializeW(history.toStdWString());
-}
-
 const QString TContentHistory::serialize() const {
   return QString::fromStdWString(serializeW());
 }

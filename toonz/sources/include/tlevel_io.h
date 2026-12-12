@@ -10,7 +10,6 @@
 #include <string>
 #include <vector>
 
-class QString;
 class QStringList;
 
 #ifdef _MSC_VER
@@ -69,7 +68,6 @@ public:
   //! Who made the level, as the file says (a level format that records it
   //! overrides this).
   virtual std::wstring getCreatorW() { return std::wstring(); }
-  QString getCreator();  // tlevel_io_qt.cpp: getCreatorW() as a QString
 
   virtual void doReadPalette(bool) {}
   virtual void enableRandomAccessRead(bool) {}
@@ -92,13 +90,11 @@ public:
 
   static FormatType getFormatType(std::string extension);
 
-  static void define(const std::string &extension, int reader,
+  static void define(const std::string& extension, int reader,
                      // nel caso in cui ci siano piu' lettori per lo stesso
                      // formato (es. flash)
 
-                     TLevelReaderCreateProc *proc);
-  static void define(QString extension, int reader,
-                     TLevelReaderCreateProc *proc);  // tlevel_io_qt.cpp
+                     TLevelReaderCreateProc* proc);
   static void define(const char *extension, int reader,
                      TLevelReaderCreateProc *proc) {
     define(std::string(extension), reader, proc);
@@ -108,8 +104,6 @@ public:
                             TLevelReaderCreateProc *proc) {
     define(extension, 0, proc);
   }
-  static void define(QString extension,
-                     TLevelReaderCreateProc *proc);  // tlevel_io_qt.cpp
   static inline void define(const char *extension,
                             TLevelReaderCreateProc *proc) {
     define(std::string(extension), 0, proc);
@@ -158,8 +152,6 @@ protected:
   TContentHistory *m_contentHistory;
   std::wstring m_creatorW;
 
-  QString creator() const;  // tlevel_io_qt.cpp: m_creatorW as a QString
-
   // if template is not used, frame number is set to TFrameId::NO_FRAME
   TFrameId m_frameFormatTemplateFId;
 
@@ -168,7 +160,6 @@ public:
                TPropertyGroup *winfo = 0);  // ottiene l'ownership
   virtual ~TLevelWriter();
 
-  void setCreator(const QString &creator);  // tlevel_io_qt.cpp
   void setCreatorW(const std::wstring &creator) { m_creatorW = creator; }
 
   virtual void setPalette(TPalette *){};
@@ -232,10 +223,8 @@ public:
   // note. set the content history first
   void setContentHistory(TContentHistory *contentHistory);
 
-  static void define(const std::string &extension,
-                     TLevelWriterCreateProc *proc, bool isRenderFormat);
-  static void define(QString extension, TLevelWriterCreateProc *proc,
-                     bool isRenderFormat);  // tlevel_io_qt.cpp
+  static void define(const std::string& extension, TLevelWriterCreateProc* proc,
+                     bool isRenderFormat);
   static void define(const char *extension, TLevelWriterCreateProc *proc,
                      bool isRenderFormat) {
     define(std::string(extension), proc, isRenderFormat);

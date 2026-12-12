@@ -63,13 +63,6 @@ QString TFileStatus::getUser() const {
 
 //-----------------------------------------------------------------------------------
 
-QDateTime TFileStatus::getLastAccessTime() const {
-  if (!m_exist) return QDateTime();
-  return QFileInfo(QString::fromStdWString(m_path)).lastRead();
-}
-
-//-----------------------------------------------------------------------------------
-
 QDateTime TFileStatus::getLastModificationTime() const {
   if (!m_exist) return QDateTime();
   return QFileInfo(QString::fromStdWString(m_path)).lastModified();
@@ -226,12 +219,6 @@ QString TSystem::getHostName() {
 QString TSystem::getUserName() {
   return QString::fromStdWString(getUserNameW());
 }
-
-TFilePath TSystem::getUniqueFile(QString field) {
-  return getUniqueFileW(field.toStdWString());
-}
-
-TFilePath TSystem::getUniqueFile() { return getUniqueFileW(L""); }
 
 //------------------------------------------------------------
 

@@ -1,14 +1,16 @@
-// The Qt members of TLevelReader and TLevelWriter (tlevel_io.h) and the
-// renumbering of frame files as it was, with QDir and QFile; built with Qt
-// only (doc/nexttoonz_core_noqt.md, 8d-0).
+// The QStringList members of TLevelReader and TLevelWriter (tlevel_io.h) and,
+// on Windows, the renumbering of frame files with QDir and QFile; built with
+// Qt only (doc/nexttoonz_core_noqt.md, 8d-0).
 
 #include "tlevel_io.h"
 #include "tsystem.h"
 
-#include <QDir>
-#include <QFile>
 #include <QString>
 #include <QStringList>
+#ifdef _WIN32
+#include <QDir>
+#include <QFile>
+#endif
 
 namespace {
 void append(QStringList &out, const std::vector<std::string> &names) {
@@ -16,34 +18,13 @@ void append(QStringList &out, const std::vector<std::string> &names) {
 }
 }  // namespace
 
-QString TLevelReader::getCreator() {
-  return QString::fromStdWString(getCreatorW());
-}
-
 void TLevelReader::getSupportedFormats(QStringList &names) {
   std::vector<std::string> v;
   getSupportedFormats(v);
   append(names, v);
 }
 
-void TLevelReader::define(QString extension, int reader,
-                          TLevelReaderCreateProc *proc) {
-  define(extension.toStdString(), reader, proc);
-}
-
-void TLevelReader::define(QString extension, TLevelReaderCreateProc *proc) {
-  define(extension.toStdString(), 0, proc);
-}
-
 //-----------------------------------------------------------
-
-QString TLevelWriter::creator() const {
-  return QString::fromStdWString(m_creatorW);
-}
-
-void TLevelWriter::setCreator(const QString &creator) {
-  m_creatorW = creator.toStdWString();
-}
 
 void TLevelWriter::getSupportedFormats(QStringList &names,
                                        bool onlyRenderFormats) {
@@ -52,15 +33,13 @@ void TLevelWriter::getSupportedFormats(QStringList &names,
   append(names, v);
 }
 
-void TLevelWriter::define(QString extension, TLevelWriterCreateProc *proc,
-                          bool isRenderFormat) {
-  define(extension.toStdString(), proc, isRenderFormat);
-}
-
 //-----------------------------------------------------------
 
-// TLevelWriter::renumberFids() as it was (tlevel_io.cpp chooses it in the
-// build with Qt).
+#ifdef _WIN32
+// TLevelWriter::renumberFids() as it was before the core had a version
+// without Qt. Only Windows still uses it: the differential test that found
+// the two to leave the same files (test_tlevel_io_qt.cpp, which keeps a copy
+// of this one) runs on macOS and Linux only.
 void renumberFidsWithQt(const TFilePath &m_path,
                         const std::map<TFrameId, TFrameId> &table) {
   typedef std::map<TFrameId, TFrameId> Table;
@@ -140,3 +119,4 @@ void renumberFidsWithQt(const TFilePath &m_path,
     }
   }
 }
+#endif

@@ -76,7 +76,6 @@ public:
   QString getGroup() const;                  // tsystem_qt.cpp
   QString getUser() const;                   // tsystem_qt.cpp
   TINT64 getSize() const;
-  QDateTime getLastAccessTime() const;       // tsystem_qt.cpp
   QDateTime getLastModificationTime() const;  // tsystem_qt.cpp
   QDateTime getCreationTime() const;          // tsystem_qt.cpp
   //! The last modification, in milliseconds since the epoch, following a
@@ -357,9 +356,7 @@ DVAPI QString getHostName();
 DVAPI QString getUserName();
 DVAPI QString getSystemValue(const TFilePath &name);
 //! getSystemValue(name).toStdString(), for code that does not use Qt types
-DVAPI std::string getSystemValueUtf8(const TFilePath &name);
-DVAPI TFilePath getUniqueFile(QString field);
-DVAPI TFilePath getUniqueFile();  // getUniqueFile(""), which the default was
+DVAPI std::string getSystemValueUtf8(const TFilePath& name);
 
 DVAPI bool isDLLBlackListed(QString dllFile);
 

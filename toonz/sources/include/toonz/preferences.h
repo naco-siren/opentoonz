@@ -222,7 +222,6 @@ public:
     return getBoolValue(fileBrowserFolderDoubleClick);
   }
   int getProjectRoot() { return getIntValue(projectRoot); }
-  QString getCustomProjectRoot();
   PathAliasPriority getPathAliasPriority() const {
     return PathAliasPriority(getIntValue(pathAliasPriority));
   }
@@ -245,8 +244,6 @@ public:
   QString getCurrentStyleSheet() const;
   QString getAdditionalStyleSheet() const;
   bool getPixelsOnly() const { return getBoolValue(pixelsOnly); }
-  QString getOldUnits() const;
-  QString getOldCameraUnits() const;
   QString getUnits() const;
   QString getCameraUnits() const;
   QString getCurrentRoomChoice() const;
@@ -424,7 +421,6 @@ public:
   QString getDefaultNewSceneTool() const;
 
   // Xsheet  tab
-  QString getXsheetLayoutPreference() const;
   QString getLoadedXsheetLayout() const;
   int getXsheetStep() const {
     return getIntValue(xsheetStep);

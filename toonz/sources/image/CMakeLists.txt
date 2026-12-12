@@ -26,7 +26,6 @@ set(SOURCES
     pli/pli_io.cpp
     pli/tags.cpp
     pli/tiio_pli.cpp
-    pli/pli_io_qt.cpp
     tga/tiio_tga.cpp
     compatibility/inforegion.c
     compatibility/tfile_io.c
@@ -77,9 +76,8 @@ if(BUILD_TARGET_WIN)
 endif()
 
 # The sources that build without Qt (doc/nexttoonz_core_noqt.md): since
-# step 14e every format but tzm (TMetaImage's handlers still name themselves
-# with a QString, tmetaimage.h) and avi (Windows only); the *_qt.cpp files
-# are the build with Qt's. With WITH_QT=OFF the image library is made of
+# step 20b every format but avi (Windows only); the *_qt.cpp files are the
+# build with Qt's. With WITH_QT=OFF the image library is made of
 # these alone.
 set(IMAGE_NOQT_SOURCES
     tiio.cpp
@@ -100,6 +98,7 @@ set(IMAGE_NOQT_SOURCES
     tzl/tiio_tzl.cpp
     mesh/tiio_mesh.cpp
     exr/tiio_exr.cpp
+    tzm/tiio_tzm.cpp
     tif/tiio_tif.cpp
     tzp/tiio_plt.cpp
     tzp/tiio_tzp.cpp
@@ -240,4 +239,7 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
-target_link_libraries(image Qt5::Core Qt5::Gui Qt5::Network ${Z_LIB} ${GLUT_LIB} ${GL_LIB} ${JPEG_LIB} ${TIFF_LIB} ${PNG_LIB} ${EXTRA_LIBS})
+# Qt only for psd/tiio_psd_qt.cpp and, on Windows, avi (step 20b of
+# doc/nexttoonz_core_noqt.md: not Gui, Network, GLUT nor OpenGL, which
+# nothing here uses)
+target_link_libraries(image Qt5::Core ${Z_LIB} ${JPEG_LIB} ${TIFF_LIB} ${PNG_LIB} ${EXTRA_LIBS})

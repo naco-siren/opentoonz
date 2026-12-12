@@ -3,7 +3,7 @@
 // their code changes, in the toonzlib tests of the build with Qt (whose
 // main() registers the formats as the programs do); 14e builds the same
 // file into the core tests without Qt and runs it in the iPad simulator
-// (all but the sprite sheet and tzm, which are not there).
+// (all but the sprite sheet, which is not there; tzm since step 20b).
 //
 // What is checked:
 // - Reading the files in core/data/image_formats/, made by Pillow and by
@@ -34,9 +34,7 @@
 #include "tlevel_io.h"
 #include "tfilepath.h"
 #include "tmeshimage.h"
-#ifdef QT_CORE_LIB
-#include "tmetaimage.h"  // (tzm: the build with Qt only)
-#endif
+#include "tmetaimage.h"
 #include "tpalette.h"
 #include "tproperty.h"
 #include "traster.h"
@@ -747,8 +745,6 @@ TEST_F(ImageFormats, SpriteSheetsAreWrittenTheSame) {
 //-----------------------------------------------------------------------------
 // tzm (meta levels) and mesh: the formats of the meta and mesh images
 
-#ifdef QT_CORE_LIB
-// (tzm is not in the build without Qt yet: TMetaImage, image/CMakeLists.txt)
 TEST_F(ImageFormats, TzmIsWrittenAndReadBackTheSame) {
   const TFilePath fp = scratch("tzm") + "meta.tzm";
   {
@@ -780,8 +776,6 @@ TEST_F(ImageFormats, TzmIsWrittenAndReadBackTheSame) {
   EXPECT_EQ((*reader)[0]->data()["name"].getString(), "caf\xc3\xa9");
   EXPECT_EQ((*reader)[0]->data()["x"].getDouble(), 12.5);
 }
-
-#endif  // QT_CORE_LIB
 
 TEST_F(ImageFormats, MeshIsWrittenAndReadBackTheSame) {
   TMeshImageP mi(new TMeshImage());

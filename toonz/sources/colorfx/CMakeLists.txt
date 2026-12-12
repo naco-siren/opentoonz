@@ -53,8 +53,9 @@ _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase")
 message("FIND_FILE:" ${EXTRA_LIBS})
 
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): the OpenGL drawers
-# of these styles (colorfx_gl.cpp) are built into tnzglview.
-target_link_libraries(colorfx Qt5::Core Qt5::Gui ${EXTRA_LIBS})
+# of these styles (colorfx_gl.cpp) are built into tnzglview. No Qt of its own
+# since step 20b.
+target_link_libraries(colorfx ${EXTRA_LIBS})
 
 # The styles of this library draw on the canvas interface.
 target_link_libraries(colorfx tnzcanvas)

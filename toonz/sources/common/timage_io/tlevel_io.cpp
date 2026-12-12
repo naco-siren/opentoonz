@@ -269,7 +269,7 @@ void TLevelWriter::setContentHistory(TContentHistory *contentHistory) {
 
 //-----------------------------------------------------------
 
-#ifdef QT_CORE_LIB
+#if defined(_WIN32) && defined(QT_CORE_LIB)
 // tlevel_io_qt.cpp: the code as it was, with QDir and QFile
 void renumberFidsWithQt(const TFilePath &path,
                         const std::map<TFrameId, TFrameId> &table);
@@ -278,8 +278,8 @@ void renumberFidsWithQt(const TFilePath &path,
 // renumberFidsWithQt() without Qt (doc/nexttoonz_core_noqt.md, 8d-0): the
 // directory read as the QDir of Files there did (the file name filters
 // matched as QDir::match does), the frames removed and renamed as QFile did
-// (a rename never replaces a file). The build with Qt keeps the Qt version;
-// a differential test compares the two.
+// (a rename never replaces a file). A differential test compares it with the
+// Qt version on macOS and Linux; only Windows still uses that one (step 20b).
 void renumberFidsWithoutQt(const TFilePath &path,
                            const std::map<TFrameId, TFrameId> &table) {
   typedef std::map<TFrameId, TFrameId> Table;
@@ -360,7 +360,7 @@ void renumberFidsWithoutQt(const TFilePath &path,
 }
 
 void TLevelWriter::renumberFids(const std::map<TFrameId, TFrameId> &table) {
-#ifdef QT_CORE_LIB
+#if defined(_WIN32) && defined(QT_CORE_LIB)
   renumberFidsWithQt(m_path, table);
 #else
   renumberFidsWithoutQt(m_path, table);
