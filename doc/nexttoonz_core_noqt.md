@@ -285,8 +285,7 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 17（已完成，9.11 节盘点，8.77 到 8.84 节做成的样子） | 其余 QObject 模型类去 QObject；`QMessageBox`、光标、进度改成核心的回调；`orientation.cpp` 移到 toonzqt，核心留尺寸表（Q17-E）；声音列的设备查询进声音输出服务（Q17-D）；toonzlib 的线程原语（Q9-B）：`stagevisitor.cpp` 的 `QThreadStorage`、`imagemanager` 的 `QReadWriteLock`；界面文字（Q17-C）、文件级的零散 Qt。viewer 一侧的 GL 拆出去另做第 17.1 步（`scriptengine` 的 `QWaitCondition` 随第 19 步的脚本库） | toonzlib 的大部分 | 同第 16 步 |
 | 17.1（已完成，9.12 节盘点，8.85 到 8.90 节做成的样子） | toonzlib 的 OpenGL 全部移到其上的新库 `toonzglview`（Q17-B、Q17.1-A）：只在交互画布上画的（`OpenGlPainter`、`ImagePainter` 的画法、`GLRasterPainter`、笔迹预览、Plastic 贴图），`RasterPainter` 的 OpenGL 改经后端接口（Q17.1-B），整帧和 placedRect 的渲染、Plastic 变形 fx 与矢量栅格化的退路改由 `toonzglview` 注册；toonzlib 不再链接 `tnzglview`、OpenGL、GLU、GLEW，CI 检查这一条（Q17-B） | toonzlib 的 GL 部分 | 同第 16 步，外加强制 OpenGL 的 A/B |
 | 18（已完成，9.13 节盘点，8.91 到 8.96 节做成的样子） | 文字：toonzlib 里写字的 QPainter（片头板、帧号）改成 tnzcore 的文字服务 `TTextService`，带 Qt 的构建内建 Qt 的实现（Q18-A 到 Q18-D）；片头板数据用标准类型（Q18-E）；toonzlib 最后的 `QString`；toonzlib 链接进无 Qt 构建和 iPad（MyPaint 暂按 Q18-F (b)，用生成的设置表）；TEnv 的 iOS 分支（Q18-I）；演示壳读场景、相机台渲染（Q18-G、Q18-H）。stdfx 的文字特效随第 19b 步，`TFont` 仍只在带 Qt 的构建里（Q18-B） | toonzlib 除脚本和 `*_qt.cpp` 以外全部 | 片头板和帧号对照步前的 Qt 代码逐字节相同（18a）；A/B；演示壳的相机台与桌面逐字节相同 |
-| 19 | QtScript 绑定移出成单独的可选库（Q7 之外的 Q3） | toonzlib 全部 | 脚本控制台的测试（新写：跑一段脚本加载场景、栅格化） |
-| 19b | stdfx 进无 Qt 构建（第 10 步没做到，8.33 节；2026-11-25 的决定）：直接用 Qt 的 27 个源文件照 Q2 的做法清理（核心用标准库，带 Qt 类型的接口放 `*_qt.cpp`）；对桌面 GL 和 `tnzglview` 的依赖按 Q1 的决定走，ShaderFx 和其余 GLSL 特效受编译选项控制、不进无 Qt 构建，留 Phase 3；用 OpenCV 的特效在 iPad 上怎么取舍（带上 OpenCV，或这些特效在 iPad 上不可用）这一步开始时再定。排在这里，是因为 stdfx 的 11 个源文件包含 toonzlib、tnzext 的头，要等那两个库先进无 Qt 构建（第 12、19 步） | stdfx 除 ShaderFx、GLSL 特效（和视取舍而定的 OpenCV 特效）以外的全部；`TNZSTDFX_NOQT_SOURCES` | 同第 9 步的多线程 golden；无 Qt 构建里用 tcomposer 之外的测试程序渲几个 CPU 特效场景，与 Qt 构建逐字节相同；iPad 模拟器里跑特效的单测 |
+| 19（已完成，9.14 节盘点，8.97 到 8.104 节做成的样子；原来的 19、19b 两行并成一步，Q19-G） | QtScript 绑定移到新库 `toonzscript`（Q3、Q19-A）；stdfx 去 Qt：值类型照 Qt 的语义复制，GPU 特效移到桌面库 `tnzstdfxgl`（Q19-B），粒子的 OpenGL 退路改成注册的（Q19-C），文字特效和辉光的光圈经文字服务画（Q19-E）；stdfx 进无 Qt 构建；引擎 API 进无 Qt 构建和 iPad（Q19-F）；iPad 的主线程派发器（GCD）；演示壳的 "Fx"。没有的特效读成占位特效，场景照读、存回不变。OpenCV 的两个特效暂不上 iPad（Q19-D 暂定 (b)）。ShaderFx 和其余 GLSL 特效不进无 Qt 构建，留 Phase 3 | stdfx 除 OpenCV 的两个以外全部；引擎库 | 特效的钉子带不带 Qt 逐字节相同；文字特效、辉光与步前的 Qt 代码同进程逐字节相同；iPad 与桌面同场景同帧逐字节相同；两种 A/B |
 | 20 | 收口：核心库的默认目标不链接 Qt；`<库>_NOQT_SOURCES` 删掉；无 Qt 的 CI job 改为阻塞，核心库不链接桌面 GL，全部核心单测在 iPad 模拟器里通过（Q1）；Qt 的派发器和 `TThread::QtRunnable`（第 9 步放在 tnzcore 的 `*_qt.cpp` 里，Q9-A）搬出 tnzcore，放进界面一侧的适配库；Windows 的声音输出（`tsound_nt.cpp`，WinMM，不用 Qt）仍在 tnzcore，作为内置的后端（第 13e 步的决定），分叉时再搬 | 全部 | Phase 2 的完成判据（第 4 节） |
 | 21 | 界面里的编辑命令搬进库、配 characterization 测试；插件宿主的渲染适配器搬到核心。按 Q7 只做 iPad MVP 需要的命令（cell、column、level 的基本编辑），其余放到 Phase 3 | | 命令的单测；应用里人工验收 |
 
@@ -532,6 +531,11 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 42. 帧号（18c）：偏好设置里打开场景编号（Scene Numbering），渲染一段：每帧左下角的"场景名: 帧号"与改动前相同。
 43. 扫描设置（18d）：扫描弹窗打开，扫描仪名字、纸张格式、模式和 dpi 等照常；存场景再打开，扫描参数都在（参数的代码搬了文件）。
 44. iPad 演示壳的 Scene（18f）：`tools/ios/run_demo.sh`，点"Scene"，三个场景都显示，滑杆换帧、Play 播放；左下角是场景名、帧号、尺寸、毫秒；双指缩放后松手按新大小重画。
+45. 脚本控制台（19b、已知问题 97）：打开脚本控制台面板，敲 `print(1+2)`、读一个场景（`s = new Scene('...')`）、`s.getLevels()`，输出和错误的颜色与以前相同；跑一个 `.toonzscript` 文件（控制台的 `run(...)`，和从命令行用应用打开）。**以前卡死、现在应该能用的**：`r = new Renderer(); i = r.renderFrame(s, 0); i.save('...png')`，`r.renderScene(s)` 返回一个关卡。
+46. GPU 特效（19e）：特效浏览器里 ShaderFx 一族（SunFlare、HSLBlendGPU 等）和 Flow Paint Brush 都在，能加到场景里、调参数、预览、渲染；打开含它们的旧场景，画面与改动前相同。
+47. 文字特效和辉光（19f）：Text、Time Code 特效的预览和渲染与改动前相同（字体选择、对齐、边框、底色、缩放预览）；Glare 特效的光圈选方形、六边形、八边形、齿轮，粗细和填充都试一下，预览与改动前相同；存场景再打开，字体不变。
+48. 内存紧张时（已知问题 99，macOS）：把偏好里的内存上限调低或同时开很多大图，翻动画面，不应出现别的帧的画面。
+49. iPad 演示壳的 Fx（19h）：`tools/ios/run_demo.sh`，点 "Fx"：Blur、Particles、One fx a frame（每帧一种特效，左下角有名字）、GPU fx；滑杆换帧、Play 播放。第 3、11 帧和 GPU fx 左下角有一行 ⚠️ 说明少了哪个特效，这是预期的。
 
 **结果（x86_64 macOS）。**
 
@@ -2631,6 +2635,58 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **第 18 步整体**：toonzlib 不再用 Qt 写字、不再有 `QString`，整个（除脚本和 `*_qt.cpp`）链接进无 Qt 构建和 iPad；片头板和帧号经文字服务，桌面画出的与改动前逐字节相同；MyPaint 在 iPad 上暂按 (b)。toonzlib 测试里不用 Qt 的 82 个在无 Qt 构建里跑；iPad 模拟器 227 个（含 toonzlib 的样式和 TEnv 的 iOS 分支）。
 - **第 18 步最后的验证**：见报告和下面的数字：macOS 全量 ctest、默认 A/B（只有 KD-7 的 1 帧不同）、强制 OpenGL 的 A/B（317 帧全同）、无 Qt 构建、iPad 模拟器、演示壳、Linux 虚拟机、所有者真实偏好文件的拷贝，每个子步都跑了。
 
+### 8.97 第 19a、19b 步：脚本绑定移到 `toonzscript`（2026-12-04）
+
+- **先钉住**：新测试程序 `nexttoonz_script_tests` 在参考工程上跑脚本：场景、关卡和图像、文件、图像处理、矢量转全彩、出错的情形，和一个照应用的做法从头跑到尾的 `.toonzscript` 文件；打印的文字和生成图片的像素都钉住（`tests/script/data/`）。
+- **新库 `toonzscript`**（Q19-A）：在 toonzlib 上面、toonzqt 下面，toonzlib 不再链接 QtScript。**文件没有搬**：捷克、挪威、俄语的 `toonzlib.ts` 记着每条文字所在的文件（`../../toonzlib/scriptbinding*.cpp`），搬走以后 lupdate 会改写这些路径，所以源文件留在 `toonzlib/`，由 `toonzscript/CMakeLists.txt` 去编，toonzlib 的翻译源列表照旧列着它们。实际跑过 lupdate 验证：各语言的 `toonzlib.ts` 改前改后产出逐字节相同。
+- **顺手修的**：`ScriptEngine` 从来不删它的 `QScriptEngine`（已知问题 98）；脚本的 `Renderer` 从 2016 年起一调用就卡死（已知问题 97，2026-12-04 决定修）；它能跑以后又查出图像缓存的一个真缺陷（已知问题 99，macOS 和 Linux）和两处泄漏（已知问题 100）。
+- 矢量转全彩（`Rasterizer`）在脚本线程上建 OpenGL 上下文，Qt 的 offscreen 平台做不到，这一条在 Linux 上跳过。
+
+### 8.98 第 19c 步：钉住特效（2026-12-04）
+
+- `nexttoonz_fx_tests`：19d、19e 要动的 17 个特效各自单独渲两帧，按平台钉住哈希（`tests/fx/data/fx/pins.<平台>.txt`；macOS 和 Linux 有 3 个值不同）；两个文字特效照第 18a 步，与测试里留的步前 Qt 代码在同一进程里各画一遍，逐字节相同（63 种参数，32 位和 64 位）。
+- A/B 补了 `fx_sweep_gpu_a`。`fx_sweep_gpuin_a` 在 macOS 上会让 tcomposer 崩溃（`known_differences.yaml` 里早有记录），仍跳过。
+- 在 19f 又补了一组（8.101 节）：参考场景里的辉光用的都是输入的光圈图片，从来没画过光圈。
+
+### 8.99 第 19d 步：stdfx 的 Qt 值类型（2026-12-04）
+
+- **`stdfx/qtlike.h`**（stdfx 私有）：`QVector2D`、`QVector3D`（`float` 运算，`length()`、`normalized()` 走 `double`）、`QTransform`（记着变换的种类，种类决定乘、映射、求逆用哪个公式）、`QMatrix`、`QMatrix4x4`、`QPolygonF::containsPoint`、`QPointF`（模糊比较）、`QPoint`、`QRect`（右下在内）、`QSize`，只有特效用到的那些运算。`tests/fx/test_qtlike.cpp` 逐项与所链接的 Qt 5.15 比，随机和特殊输入各两万轮，逐位相同。
+- 容器换成标准库。**一处次序从随机变成固定**：散景的深度分段原来是 `QSet<int>`，遍历次序跟着 Qt 的哈希种子，每个进程随机，次序决定两个分段一样近时选谁；现在按升序，是原来可能出现的次序之一。钉子和 A/B 都没有变。
+
+### 8.100 第 19e 步：GPU 特效移出 stdfx；占位特效（2026-12-04，有改动 2026-12-12）
+
+- **新库 `tnzstdfxgl`**（桌面，Q19-B）：ShaderFx 一族、流动画笔，和没有调用者的 `pins.cpp`（留给所有者定）。文件没有搬。应用、tcomposer、tconverter、tcleanup 都装（`initStdFxGl()`）；引擎不再自己声明 ShaderFx，`EngineConfig` 多了一个钩子 `installFxs`，在原来的位置调。stdfx 不再链接 Qt 的 OpenGL、GLEW、GLU 和 `tnzglview`。
+- **占位特效**（`stdfx/fxplaceholder.h`）：没有这个库的程序装上以后，场景里的 ShaderFx、流动画笔、Bloom、Lazy Brush 读成占位：参数原样留着不解析（`TIStream::getRawContent()`），端口照场景里的名字建、照连，存的时候原样写回（`TOStream::childWithRawContent()`，按所在的层次重新缩进）；渲染时透明，每次渲染每种特效说一次。桌面程序不装，读不了的特效照旧报错。
+- **"存回逐字节相同"怎样验的**：同一个程序、真的特效，同一场景存两次字节就不一样（演员表、特效图的几个集合按指针顺序写，原有的行为），所以整个文件没法逐字节比。改成两层：四个含 GPU 特效的场景，占位程序存出的与真特效的程序存出的比**规范形式**（每个对象的每个词都比，次序也比，只把那几个集合排序；`tests/toonzlib/scene_canonical.h`）；参数原样写回则在流的层面逐字节测，包括换了层次的情形。
+- **粒子的 OpenGL 退路**（Q19-C）经 toonzlib 已有的 `VectorRasterizerGl` 注册；没有时画不出的粒子形状每次渲染说一次。
+- 占位特效起初报一个空的范围，真的渲染因此根本不去算它，警告也就从来没有出现过（单元测试直接调了画的函数，没看出来）；19h 在 iPad 上看到以后改成报它输入的范围，并加了整次渲染的测试。
+
+### 8.101 第 19f 步：文字特效和辉光经文字服务（2026-12-12）
+
+- `TTextService` 补上（每个都照搬一个 Qt 调用）：字体的描述字符串（Q19-E (a)，.tnz 里的格式不变）、`QFont(族, 点数)`、粗细、整数的字体度量、两端对齐和自动换行、带宽度的画笔；辉光画光圈用到的抗锯齿、平移、缩放、直线、折线、多边形、矩形。只加实际用到的，不是通用画布（2026-12-04 的决定）。
+- 没有服务时（无 Qt 构建、iPad）：Text、Time Code、自己画光圈的 Glare 不出图，每次渲染说一次；光圈从输入端口来的 Glare 不需要服务，照常渲染。
+- **验证**：文字特效照 19c；辉光 144 种组合（形状、粗细、对称、大小）与步前的 Qt 代码同进程逐字节相同；另钉住 16 个渲染结果（由步前的代码写出，macOS 和 Linux 相同）；A/B 补 96 帧（48 种组合，1 和 8 线程），与第 17.1 步之前的应用逐字节相同。
+- 这一步以后 stdfx 的 192 个源文件不带 Qt 的头都编得过。
+
+### 8.102 第 19g 步：stdfx 进无 Qt 构建（2026-12-12）
+
+- `TNZSTDFX_NOQT_SOURCES`：除 OpenCV 的 Lazy Brush、Bloom 以外的全部（Q19-D 暂定 (b)）；带 Qt 的构建就是它加上这两个。`nexttoonz_fx_noqt_tests` 用同一份钉子：17 个特效不带 Qt 渲出的与带 Qt 的逐字节相同。
+
+### 8.103 第 19h 步：引擎、stdfx 上 iPad；演示壳的 "Fx"（2026-12-12）
+
+- **引擎库进无 Qt 构建**（Q19-F）：它剩下的 OpenGL（矢量关卡转图片的退路）也改经 `VectorRasterizerGl`，不再链接 `tnzglview`。引擎的 88 个测试不带 Qt 也全部通过，包括打开每一个参考场景。
+- **iPad 的主线程派发器**（`tgcddispatcher.h`，只在 Apple 上）：任务放在自己的队列里，由 GCD 的主队列逐个执行；在一个任务里面等待时（渲染开始时就会），等待自己取队列里的任务来跑，因为主队列不会嵌套执行。macOS 的核心测试、不带 Qt 的引擎测试和 iPad 模拟器用的是同一份代码。
+- `run_ios_noqt.sh` 在核心测试之后再跑特效测试和引擎测试；Intel Mac 上模拟器对的就是 macOS 的钉子。
+- **演示壳的第五个分段 "Fx"**：模糊、粒子、每帧一种特效的 `fx_sweep_iwa_a`、GPU 特效，经引擎 API 的像素缓冲渲染；渲染略去了什么另起一行显示 ⚠️。整个壳的核心现在都由引擎设置。
+- **与桌面的像素比对**（`tools/ios/compare_fx.sh`）：四个场景全部 40 帧，同场景同帧，桌面（带 Qt）也经引擎 API：**不含 GPU、OpenCV 特效的 30 帧与 iPad 模拟器逐字节相同，不带 Qt 的桌面也一样**；另外 10 帧（`fx_sweep_iwa_a` 第 3 帧 Bloom、第 11 帧 Flow Paint Brush，`shader_fx` 的 8 帧）不同，iPad 上每一帧都说明了少的是哪个特效。
+
+### 8.104 第 19 步整体（2026-12-12）
+
+- 脚本、GPU 特效各自成库；stdfx 和引擎 API 不带 Qt 都能编、能测、能上 iPad。iPad 上现在能打开一个带特效的场景并渲染出与桌面逐字节相同的画面，除非用到它没有的特效。
+- 留给第 20 步的 Qt：tnzcore、toonzlib、tnzbase 的 `*_qt.cpp`，引擎在带 Qt 的构建里建的应用对象，`QtRunnable`。
+- **iPad 上还与桌面不同的**：ShaderFx、Flow Paint Brush（GPU）；Bloom、Lazy Brush（OpenCV，Q19-D 暂定）；Text、Time Code 特效和自己画光圈的 Glare（没有文字服务）；片头板和帧号（第 18 步）。都是场景照读、存回不变、渲染时略去并警告。
+- 验证的数字见第 19 步的报告。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -3720,6 +3776,10 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - 19h：演示壳加"Fx"分段（或并进 Scene），与桌面同场景同帧逐字节比对，结果写进报告；GPU、OpenCV 的占位在信息行里显示警告。iPad 的主线程派发器要有测试（至少在 macOS 上用同一份 GCD 代码跑）。
 - 新测试程序照例同步 Sanitizers 目标和 `NT_TARGETS`（能在带 Qt 的构建里编的）。
 - 节奏：19a 到 19h 连着做，各自提交、各自检查；19b 做完、19e 做完各报一次简短进度（不停）；遇到新的要拍板的问题、输出变化、检查不过才停。19h 做完整体报告并停下。不 push、不合并；`wip/phase2-step17`、`17.1`、`18` 保持冻结。
+
+**决定（2026-12-04，所有者委托主会话拍板）：第 19 步中途的两件事。**
+- 已知问题 97（脚本的 `Renderer` 卡死）：修。现状必然卡死，没有现有输出会被改变。单独一个提交；测试取消 DISABLED、钉住输出、给等待加超时；查 `TRenderPort` 其它子类有没有同样漏写 override，只查不改。
+- `Iwa_GlareFx` 画光圈的 `QPainter`：文字服务扩成小的 2D 绘图服务，Qt 实现逐调用照搬，桌面逐字节不变；只加辉光实际用到的调用，不设计成通用画布；测试照 18a 新旧同进程各画一遍，另加渲染钉子，A/B 没有覆盖就补。iPad 和无 Qt 构建这一步不做实现，没有服务时按占位处理（不出图、警告一次），列进 iPad 的功能差异和给所有者的跟进（以后用 Skia 还是别的来画、像素与桌面不同是否接受，归所有者）。
 
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
