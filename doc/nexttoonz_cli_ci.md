@@ -271,7 +271,7 @@ Phase 1 把离线矢量换成 Skia 的 CPU 光栅化以后，"同一输入同一
 
 ### 3.6 不带 Qt，以及 iPad
 
-- `nexttoonz` 自己的代码不包含任何 Qt 头，只链接引擎库。引擎库在 Phase 2 结束（第 20 步）前内部仍链接 Qt，所以在那之前它在桌面上和 tcomposer 一样需要一个 Qt 应用对象；这个对象由引擎在初始化时按需创建（第 9、10 步之后只剩字体，第 18 步之后连字体也不需要），`nexttoonz` 的 `main` 不碰它。
+- `nexttoonz` 自己的代码不包含任何 Qt 头，只链接引擎库。引擎库从第 20f 步起不链接 Qt，也不再建 Qt 应用对象（2026-12-12）。带 Qt 的 `nexttoonz` 要画字、渲染着色器特效，就得像 tcomposer 那样在 `main` 里自己建应用对象、调 `TnzQt::installServices()`；这几行放在程序里，不进 `ntcli`。
 - 第 20 步之后，`WITH_QT=OFF` 的构建里也有 `nexttoonz`，能在不装 Qt 的 macOS runner 上跑 `render`、`inspect`、`diff`。
 - iPad 不能起子进程、没有终端。做法是把子命令实现成一个库（`ntcli`，入口 `int nt_cli_main(int argc, char **argv, nt_cli_io *io)`），桌面的 `nexttoonz` 只是它的 `main`；iPad 模拟器这条线用一个 iOS 测试宿主程序链接同一个库，经 `simctl spawn` 传参数、把结果写到模拟器的沙盒目录再取回，和 `tests/ios_gtest.sh` 跑单测的方式一样。这样"iPad 上的核心画出来的帧和 macOS 一样"就是一条 `render --hash-only` 加一次 `diff`。
 - 图像比较（`diff images`）只需要解码 PNG 和数数，第一版用 Python（numpy、Pillow，CI 已经装了），C++ 版在 iPad 线需要时再做。
