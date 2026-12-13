@@ -1,0 +1,15 @@
+# what stays behind of a sound when the rest is dragged to another column,
+# one cell first (known issue 132), then two
+scene sound_column
+move 0 1 6 1 a 12,3
+undo
+redo
+undo
+move 1 1 7 1 a 12,3
+undo
+redo
+undo
+move 0 1 5 1 a 12,3
+undo
+redo
+undo

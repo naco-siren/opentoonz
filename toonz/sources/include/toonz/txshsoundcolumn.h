@@ -136,7 +136,8 @@ public:
 
   /*! r0 : min row not empty, r1 : max row not empty. Return row count.*/
   int getRange(int &r0, int &r1) const override;
-  /*! Last not empty row - first not empty row. */
+  /*! The rows up to the last not empty one, as for the other columns; it is 0
+      only for a column without sound (isEmpty()). */
   int getRowCount() const override;
   /*! Return max row not empty. */
   int getMaxFrame() const override;

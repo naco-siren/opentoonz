@@ -8,11 +8,14 @@
 #include <gtest/gtest.h>
 
 #include "tfx.h"
+#include "tnzsound.h"
+#include "toutputproperties.h"
 #include "trasterfx.h"
 #include "tundo.h"
 #include "toonz/celldatacore.h"
 #include "toonz/fxdag.h"
 #include "toonz/levelset.h"
+#include "toonz/sceneproperties.h"
 #include "toonz/stageobjectsdatacore.h"
 #include "toonz/tcellcmd.h"
 #include "toonz/tcelldrag.h"
@@ -34,10 +37,14 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/txshsoundcolumn.h"
+#include "toonz/txshsoundlevel.h"
 #include "toonz/txshsoundtextcolumn.h"
 
 #include <memory>
+#include <mutex>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -738,6 +745,48 @@ TEST_F(XsheetCmds, CellsAreInsertedAndHoldsFollowThem) {
   EXPECT_EQ("a1 a2 a2 b1 b1 b1", cells(0));
   redo();
   EXPECT_EQ("a1 b1 b1 a2 a2 a2", cells(0));
+}
+
+// Known issue 132: a column with one frame of sound was taken for an empty one;
+// a drag that takes the columns' properties along put a new column in its place.
+TEST_F(XsheetCmds, TheLastCellOfASoundStays) {
+  static std::once_flag soundIo;
+  std::call_once(soundIo, initSoundIo);  // the wav reader
+  TXshSoundLevel *sound = new TXshSoundLevel(L"s");
+  sound->setType(SND_XSHLEVEL);
+  scene()->getLevelSet()->insertLevel(sound);
+  sound->loadSoundTrack(nexttoonz_test::fixturePath("extras/tone_440hz.wav"));
+  sound->setName(L"s");
+  sound->setFrameRate(
+      scene()->getProperties()->getOutputProperties()->getFrameRate());
+  ASSERT_GE(sound->getFrameCount(), 8);
+  std::vector<TXshCell> block;
+  for (int r = 0; r < 8; ++r) block.push_back(cell(sound, r));
+  m_xsh->setCells(0, 0, 8, block.data());
+  ASSERT_EQ("s0 s1 s2 s3 s4 s5 s6 s7", cells(0));
+  ASSERT_TRUE(m_xsh->getColumn(0)->getSoundColumn());
+
+  for (int kept : {7, 0}) {  // the last cell, then the first one
+    TCellMoveDrag drag(kept ? 0 : 1, 0, kept ? 6 : 7, 0,
+                       TCellMoveDrag::eMoveColumns, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(12, 0));
+    const std::string moved = cells(0);
+    EXPECT_EQ(kept ? "- - - - - - - s7 - - - - s0 s1 s2 s3 s4 s5 s6"
+                   : "s0 - - - - - - - - - - - s1 s2 s3 s4 s5 s6 s7",
+              moved);
+    EXPECT_TRUE(drag.moveTo(12, 1));
+    EXPECT_EQ(kept ? "- - - - - - - s7" : "s0", cells(0));
+    EXPECT_FALSE(m_xsh->isColumnEmpty(0));
+    drag.end();
+    undo();
+    EXPECT_EQ("s0 s1 s2 s3 s4 s5 s6 s7", cells(0));
+    redo();
+    EXPECT_EQ(kept ? "- - - - - - - s7" : "s0", cells(0));
+    undo();
+    EXPECT_EQ("s0 s1 s2 s3 s4 s5 s6 s7", cells(0));
+  }
+  m_xsh->clearCells(0, 0, 8);
+  EXPECT_TRUE(m_xsh->isColumnEmpty(0));
 }
 
 // Known issue 129: what is left of the hold the block was taken from is lost

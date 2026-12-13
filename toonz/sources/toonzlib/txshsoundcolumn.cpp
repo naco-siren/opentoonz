@@ -292,7 +292,7 @@ int TXshSoundColumn::getRange(int &r0, int &r1) const {
 //-----------------------------------------------------------------------------
 
 int TXshSoundColumn::getRowCount() const {
-  return getMaxFrame() - getFirstRow();
+  return getMaxFrame() + 1;
 }
 
 //-----------------------------------------------------------------------------

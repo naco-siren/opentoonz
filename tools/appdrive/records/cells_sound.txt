@@ -270,6 +270,7 @@ cells 0 3 0 3
 do MI_Paste
   signals levelSwitched sound xsheet
   current: row 0 column 3 scene level tone_440hz object Col4 sheet top
+  file b503485f
   history: 10 of 10 13 Paste Cells
   selection: cells 0,3-2,3
   top: columns 4 frames 14
@@ -278,11 +279,14 @@ do MI_Paste
 undo
   signals levelSwitched sound xsheet
   current: row 0 column 3 scene level none object Col4 sheet top
+  file 8e64ba3e
   history: 9 of 10 13 Reverse
   selection: cells 0,0--1,-1
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | -1:-
 redo
-  signals sound xsheet
+  signals levelSwitched sound xsheet
+  current: row 0 column 3 scene level tone_440hz object Col4 sheet top
+  file b503485f
   history: 10 of 10 13 Paste Cells
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 2:tone_440hz.0
 DONE
