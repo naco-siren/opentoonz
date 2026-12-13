@@ -822,19 +822,34 @@ TEST_F(XsheetCmds, TheColumnGoesWithItsCells) {
   EXPECT_EQ("walk", name(2));
 }
 
-// Known issue 125: a redo clears the cells that were copied.
-TEST_F(XsheetCmds, CellsAreCopied) {
-  put(0, "a1 a2 - b1 b2");
-  TCellMoveDrag drag(0, 0, 1, 0,
-                     TCellMoveDrag::eCopyCells | TCellMoveDrag::eOverwriteCells,
-                     false, m_ctx);
-  EXPECT_TRUE(drag.moveTo(3, 0));
-  EXPECT_EQ("a1 a2 - a1 a2", cells(0));
-  drag.end();
-  undo();
-  EXPECT_EQ("a1 a2 - b1 b2", cells(0));
-  redo();
-  EXPECT_EQ("- - - a1 a2", cells(0));
+// Redoing leaves what dragging did (known issue 125): a copy leaves the cells
+// it was made of, an insertion takes them out.
+TEST_F(XsheetCmds, CellsAreCopiedOrTakenOut) {
+  const struct {
+    int qualifiers;
+    const char *after;
+  } cases[] = {
+      {TCellMoveDrag::eCopyCells | TCellMoveDrag::eOverwriteCells,
+       "a1 a2 - a1 a2"},
+      {TCellMoveDrag::eInsertCells | TCellMoveDrag::eOverwriteCells,
+       "- b1 b2 a1 a2"},
+      {TCellMoveDrag::eOverwriteCells, "- - - a1 a2"},
+  };
+  for (const auto &c : cases) {
+    SCOPED_TRACE(c.qualifiers);
+    m_xsh->clearCells(0, 0, 10);
+    put(0, "a1 a2 - b1 b2");
+    TCellMoveDrag drag(0, 0, 1, 0, c.qualifiers, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ(c.after, cells(0));
+    drag.end();
+    undo();
+    EXPECT_EQ("a1 a2 - b1 b2", cells(0));
+    redo();
+    EXPECT_EQ(c.after, cells(0));
+    undo();
+    EXPECT_EQ("a1 a2 - b1 b2", cells(0));
+  }
 }
 
 // Known issue 126: a redo takes the rows for columns.

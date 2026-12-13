@@ -346,13 +346,14 @@ public:
       if (m_cells.m_columnsPlaced) m_cells.restoreColumns(cb);
     }
 
-    if (!(m_cells.m_qualifiers & (eCopyCells | eOverwriteCells)))
-      m_cells.undoMoveCells(m_cells.m_startRow, m_cells.m_startCol);
-    if (m_cells.m_qualifiers & eOverwriteCells) {
-      // known issue 125: a copy leaves them
-      TXsheet *xsh = m_cells.getXsheet();
-      for (int i = 0; i < m_cells.m_colCount; i++)
-        xsh->clearCells(m_cells.m_startRow, ca + i, m_cells.m_rowCount);
+    if (!(m_cells.m_qualifiers & eCopyCells)) {
+      if ((m_cells.m_qualifiers & eOverwriteCells) &&
+          !(m_cells.m_qualifiers & eInsertCells)) {
+        TXsheet *xsh = m_cells.getXsheet();
+        for (int i = 0; i < m_cells.m_colCount; i++)
+          xsh->clearCells(m_cells.m_startRow, ca + i, m_cells.m_rowCount);
+      } else
+        m_cells.undoMoveCells(m_cells.m_startRow, m_cells.m_startCol);
     }
     m_cells.moveCells();
     notify();
