@@ -2,8 +2,9 @@
 // levels of the reference project, read and drawn by the core without Qt,
 // since step 18f three of its scenes, loaded by toonzlib and drawn on the
 // camera stand, and since step 19h four scenes with effects, rendered by
-// stdfx through the engine API. Nothing more: no editing. Made to be thrown away; the
-// core is reached only through demo_core.h.
+// stdfx through the engine API. Since step 21g the scenes on the camera stand
+// have a few buttons that edit their xsheet. Made to be thrown away; the core
+// is reached only through demo_core.h.
 //
 // A tap on the segments switches the level, the slider picks the frame, the
 // button plays the level. A vector level zooms with two fingers and is drawn
@@ -42,6 +43,16 @@ const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 NSString *const kScenes[] = {@"vector_basic", @"raster_png_basic",
                              @"toonz_raster_basic"};
 const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
+// the commands on their xsheet
+const struct {
+  NSString *title;
+  NtDemoEdit edit;
+} kEdits[]           = {{@"Hold longer", NT_DEMO_HOLD_LONGER},
+                        {@"Duplicate column", NT_DEMO_DUPLICATE_COLUMN},
+                        {@"Delete cells", NT_DEMO_DELETE_CELLS},
+                        {@"Undo", NT_DEMO_UNDO},
+                        {@"Redo", NT_DEMO_REDO}};
+const int kEditCount = sizeof kEdits / sizeof kEdits[0];
 // the scenes with effects, in the same folder (tests/engine/
 // test_fx_frames.cpp renders the same on the desktop)
 struct DemoFxInfo {
@@ -85,6 +96,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   int _current;
   int _scene;
   UISegmentedControl *_scenePicker;
+  UIStackView *_edits;  // the commands on the scene's xsheet
+  NSString *_editNote;  // why the last one did nothing
   NtDemoFxScene *_fxs[kFxCount];
   int _fx;
   UISegmentedControl *_fxPicker;
@@ -132,6 +145,17 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   [_scenePicker addTarget:self action:@selector(pickScene)
          forControlEvents:UIControlEventValueChanged];
 
+  _edits         = [[UIStackView alloc] init];
+  _edits.spacing = 20;
+  _edits.hidden  = YES;
+  for (int i = 0; i < kEditCount; ++i) {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setTitle:kEdits[i].title forState:UIControlStateNormal];
+    button.tag = kEdits[i].edit;
+    [button addTarget:self action:@selector(edit:) forControlEvents:UIControlEventTouchUpInside];
+    [_edits addArrangedSubview:button];
+  }
+
   NSMutableArray *fxTitles = [NSMutableArray array];
   for (int i = 0; i < kFxCount; ++i) {
     NSString *path = [[project stringByAppendingPathComponent:@"scenes"]
@@ -171,7 +195,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _info.textColor = UIColor.secondaryLabelColor;
   _info.numberOfLines = 0;  // the warnings go on lines of their own
 
-  for (UIView *v in @[ _picker, _scenePicker, _fxPicker, _scroll, _slider, _play, _info ]) {
+  for (UIView *v in @[ _picker, _scenePicker, _edits, _fxPicker, _scroll, _slider, _play, _info ]) {
     v.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:v];
   }
@@ -183,7 +207,9 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [_scenePicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
     [_fxPicker.topAnchor constraintEqualToAnchor:_scenePicker.topAnchor],
     [_fxPicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
-    [_scroll.topAnchor constraintEqualToAnchor:_scenePicker.bottomAnchor constant:12],
+    [_edits.topAnchor constraintEqualToAnchor:_scenePicker.bottomAnchor constant:8],
+    [_edits.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_scroll.topAnchor constraintEqualToAnchor:_edits.bottomAnchor constant:8],
     [_scroll.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:12],
     [_scroll.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-12],
     [_scroll.bottomAnchor constraintEqualToAnchor:_slider.topAnchor constant:-12],
@@ -252,6 +278,21 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   [self pickLevel];
 }
 
+// A command on the scene's xsheet, at the frame on the screen
+- (void)edit:(UIButton *)button {
+  char message[512];
+  const int done = nt_demo_scene_edit(_scenes[_scene], (NtDemoEdit)button.tag, _frame, message,
+                                      sizeof message);
+  const int last       = std::max(0, [self frameCount] - 1);
+  _slider.maximumValue = last;
+  _frame               = std::min(_frame, last);
+  _slider.value        = _frame;
+  _editNote = done ? nil
+                   : [NSString stringWithFormat:@"%@: %@", button.currentTitle,
+                                                message[0] ? @(message) : @"nothing to do"];
+  [self drawFrame];
+}
+
 - (void)showFx:(int)fx frame:(int)frame {
   _picker.selectedSegmentIndex   = kLevelCount + 1;
   _fxPicker.selectedSegmentIndex = std::min(std::max(0, fx), kFxCount - 1);
@@ -268,6 +309,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 - (void)pickLevel {
   _current = (int)_picker.selectedSegmentIndex;
   _scenePicker.hidden = ![self sceneMode];
+  _edits.hidden       = ![self sceneMode];
+  _editNote           = nil;
   _fxPicker.hidden     = ![self fxMode];
   _frame = 0;
   int count = [self frameCount];
@@ -281,7 +324,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 - (void)pickFrame {
   int frame = (int)std::lround(_slider.value);
   if (frame == _frame) return;
-  _frame = frame;
+  _frame    = frame;
+  _editNote = nil;
   [self drawFrame];
 }
 
@@ -395,6 +439,10 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
                        nt_demo_scene_frame_count(scene), image.width,
                        image.height, image.milliseconds];
   nt_demo_image_free(&image);
+  char sheet[512];
+  nt_demo_scene_describe(scene, _frame, sheet, sizeof sheet);
+  _info.text = [_info.text stringByAppendingFormat:@"\n%@", @(sheet)];
+  if (_editNote) _info.text = [_info.text stringByAppendingFormat:@"\n%@", _editNote];
 }
 
 // A scene's frame with its effects, rendered at the camera's resolution. The

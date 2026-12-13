@@ -31,9 +31,22 @@
 #include "tvectorrenderdata.h"
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/stageobjectsdatacore.h"
 #include "toonz/tcamera.h"
+#include "toonz/tcellcmd.h"
+#include "toonz/tcolumncmd.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tfxhandlecore.h"
+#include "toonz/tobjecthandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txshcell.h"
+#include "toonz/txsheet.h"
+#include "toonz/txsheetcmdcontext.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevel.h"
+#include "tundo.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -43,11 +56,19 @@
 #include <exception>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
 struct NtDemoScene {
   ToonzScene scene;
+  // what the commands work on (nt_demo_scene_edit)
+  TSceneHandleCore sceneHandle;
+  TXsheetHandleCore xsheetHandle;
+  TObjectHandleCore objectHandle;
+  TFxHandleCore fxHandle;
+  TColumnHandleCore columnHandle;
+  TXsheetCmdContext ctx;
 };
 
 struct NtDemoFxScene {
@@ -299,6 +320,11 @@ void nt_demo_image_free(NtDemoImage *image) {
   image->pixels = nullptr;
 }
 
+namespace {
+// whose commands are in the history
+const NtDemoScene *g_edited = nullptr;
+}  // namespace
+
 NtDemoScene *nt_demo_scene_open(const char *path, const char *project) {
   try {
     Preferences::instance();
@@ -319,6 +345,13 @@ NtDemoScene *nt_demo_scene_open(const char *path, const char *project) {
       delete scene;
       return nullptr;
     }
+    scene->sceneHandle.setScene(&scene->scene);
+    scene->xsheetHandle.setXsheet(scene->scene.getXsheet());
+    scene->ctx.scene  = &scene->sceneHandle;
+    scene->ctx.xsheet = &scene->xsheetHandle;
+    scene->ctx.object = &scene->objectHandle;
+    scene->ctx.fx     = &scene->fxHandle;
+    scene->ctx.column = &scene->columnHandle;
     return scene;
   } catch (TException &e) {
     std::fprintf(stderr, "nt_demo_scene_open: %s: %s\n", path,
@@ -333,7 +366,13 @@ NtDemoScene *nt_demo_scene_open(const char *path, const char *project) {
   }
 }
 
-void nt_demo_scene_close(NtDemoScene *scene) { delete scene; }
+void nt_demo_scene_close(NtDemoScene *scene) {
+  if (scene && g_edited == scene) {
+    TUndoManager::manager()->reset();
+    g_edited = nullptr;
+  }
+  delete scene;
+}
 
 int nt_demo_scene_frame_count(const NtDemoScene *scene) {
   return scene ? const_cast<ToonzScene &>(scene->scene).getFrameCount() : 0;
@@ -368,6 +407,70 @@ int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
                             std::chrono::steady_clock::now() - start)
                             .count();
   return 1;
+}
+
+int nt_demo_scene_edit(NtDemoScene *scene, NtDemoEdit edit, int frame,
+                       char *message, int size) {
+  say(message, size, "");
+  if (!scene) return 0;
+  TUndoManager *history = TUndoManager::manager();
+  if (g_edited != scene) {
+    history->reset();
+    g_edited = scene;
+  }
+  try {
+    const TXsheetCmdContext &ctx = scene->ctx;
+    const int last = scene->scene.getXsheet()->getColumnCount() - 1;
+    if (edit == NT_DEMO_UNDO) return history->undo();
+    if (edit == NT_DEMO_REDO) return history->redo();
+    if (last < 0 || frame < 0) return 0;
+    if (edit == NT_DEMO_HOLD_LONGER) {
+      int r1 = frame;
+      TCellCmd::increaseStepCells(frame, 0, r1, last, ctx);
+      return 1;
+    }
+    if (edit == NT_DEMO_DELETE_CELLS)
+      return TCellCmd::deleteCells(frame, 0, frame, last, true, ctx);
+    if (edit == NT_DEMO_DUPLICATE_COLUMN) {
+      StageObjectsDataCore data;
+      data.storeColumns({last}, scene->scene.getXsheet(),
+                        StageObjectsDataCore::eDoClone);
+      std::set<int> where    = {last + 1};
+      const TCmdResult result = TColumnCmd::pasteColumns(where, data, ctx);
+      say(message, size, ::to_string(result.error));
+      return result.done;
+    }
+  } catch (TException &e) {
+    say(message, size, ::to_string(e.getMessage()));
+  } catch (std::exception &e) {
+    say(message, size, e.what());
+  } catch (...) {
+    say(message, size, "failed");
+  }
+  return 0;
+}
+
+void nt_demo_scene_describe(const NtDemoScene *scene, int frame, char *text,
+                            int size) {
+  say(text, size, "");
+  if (!scene) return;
+  TXsheet *xsh    = const_cast<ToonzScene &>(scene->scene).getXsheet();
+  const int count = xsh->getColumnCount();
+  std::string s   = std::to_string(count) + (count == 1 ? " column" : " columns");
+  for (int c = 0; c < count; ++c) {
+    const TXshCell cell = xsh->getCell(frame, c);
+    s += c ? " | " : ": ";
+    s += cell.isEmpty() ? std::string("-")
+                        : ::to_string(cell.m_level->getName()) + " " +
+                              std::to_string(cell.m_frameId.getNumber());
+  }
+  TUndoManager *history = TUndoManager::manager();
+  const int at = g_edited == scene ? history->getCurrentHistoryIndex() : 0;
+  if (at > 0)
+    s += "\nhistory " + std::to_string(at) + "/" +
+         std::to_string(history->getHistoryCount()) + ": " +
+         ::to_string(history->getUndoItem(at)->getHistoryString());
+  say(text, size, s);
 }
 
 NtDemoFxScene* nt_demo_fx_open(const char* path) {
