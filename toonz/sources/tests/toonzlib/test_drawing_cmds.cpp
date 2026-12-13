@@ -8,6 +8,8 @@
 #include <gtest/gtest.h>
 
 #include "tconvert.h"
+#include "tfx.h"
+#include "tfxutil.h"
 #include "timagecache.h"
 #include "tpalette.h"
 #include "tstroke.h"
@@ -24,6 +26,7 @@
 #include "toonz/tfxhandlecore.h"
 #include "toonz/tlevelcmd.h"
 #include "toonz/tobjecthandlecore.h"
+#include "toonz/tcolumnfx.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tpalettehandlecore.h"
 #include "toonz/tproject.h"
@@ -35,6 +38,7 @@
 #include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/txshzeraryfxcolumn.h"
 
 #include <map>
 #include <memory>
@@ -276,6 +280,21 @@ TEST_F(DrawingCmds, BlankDrawingInAnEmptyColumnIsUndone) {
             L"The current column is locked");
   EXPECT_EQ(TDrawingCmd::createBlankDrawing(1, -1, false, AnyType, m_ctx).error,
             L"Unable to create a blank drawing on the camera column");
+}
+
+// Known issue 133: the level is made before it turns out that the column does
+// not take its drawings, and stays in the scene.
+TEST_F(DrawingCmds, AFailedBlankDrawingLeavesAnEmptyLevel) {
+  TFxP card = TFxUtil::makeColorCard(TPixel32::Red);
+  TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
+  column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
+  m_xsh->insertColumn(0, column);
+  const int levels  = scene()->getLevelSet()->getLevelCount();
+  const int history = TUndoManager::manager()->getHistoryCount();
+  EXPECT_FALSE(
+      TDrawingCmd::createBlankDrawing(8, 0, false, AnyType, m_ctx).error.empty());
+  EXPECT_EQ(levels + 1, scene()->getLevelSet()->getLevelCount());
+  EXPECT_EQ(history, TUndoManager::manager()->getHistoryCount());
 }
 
 TEST_F(DrawingCmds, BlankDrawingIsInsertedAfterTheHold) {

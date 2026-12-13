@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "tfx.h"
+#include "tfxutil.h"
 #include "tnzsound.h"
 #include "toutputproperties.h"
 #include "trasterfx.h"
@@ -40,6 +41,7 @@
 #include "toonz/txshsoundcolumn.h"
 #include "toonz/txshsoundlevel.h"
 #include "toonz/txshsoundtextcolumn.h"
+#include "toonz/txshzeraryfxcolumn.h"
 
 #include <memory>
 #include <mutex>
@@ -834,6 +836,29 @@ TEST_F(XsheetCmds, TheTypeOfAColumnFurtherOnKeepsABlockOut) {
     drag.moveTo(0, 4);
     EXPECT_FALSE(drag.canMoveToAim());
   }
+}
+
+// Known issue 131: a column of an fx without a drawing does not take the empty
+// cells it is made shorter with; only a redo does it.
+TEST_F(XsheetCmds, AnFxColumnIsMadeShorterByTheRedoOnly) {
+  TFxP card = TFxUtil::makeColorCard(TPixel32::Red);
+  TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
+  column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
+  m_xsh->insertColumn(0, column);
+  auto rows = [column] {
+    int r0, r1;
+    return column->getRange(r0, r1);
+  };
+  ASSERT_EQ(8, rows());
+  TCellExtendDrag drag(0, 0, 7, 0, false, false, m_ctx);
+  EXPECT_TRUE(drag.dragTo(5));
+  EXPECT_EQ(4, drag.getLastRow());
+  EXPECT_EQ(8, rows());
+  drag.end();
+  undo();
+  EXPECT_EQ(8, rows());
+  redo();
+  EXPECT_EQ(5, rows());
 }
 
 TEST_F(XsheetCmds, CellsAreOverwritten) {
