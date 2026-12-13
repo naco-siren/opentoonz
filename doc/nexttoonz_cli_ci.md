@@ -108,10 +108,12 @@ golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类�
 | Linux Build | Ubuntu gcc、Ubuntu clang | ubuntu-22.04 | 全部，`WITH_SKIA`（vcpkg 编的 Skia） | ctest 全部（386 个，golden 在 Xvfb 下）；装好的树上跑 tconverter 冒烟 | 任何分支推送、PR（排除 `doc/**` 等） |
 | | Fedora | fedora:latest 容器 | 全部，不带 Skia，**无编译缓存** | 无 | 同上 |
 | MacOS Build | arm64、x86_64 | macos-15、macos-15-intel | 全部，`WITH_SKIA`（skia-pack） | ctest 全部（381 个） | 同上 |
-| | macOS-noqt（仅在 wip，未推送） | macos-15-intel | `WITH_QT=OFF` | 无 Qt 的单测，iPad 模拟器 | |
+| | macOS-noqt | macos-15-intel | `WITH_QT=OFF`，不装 OpenCV 和 GLEW | 无 Qt 的单测，iPad 模拟器 | |
 | Sanitizers | ASan + UBSan | ubuntu-24.04 | 测试程序和 tcomposer | ctest 全部（386 个，含 golden） | 同上 |
 | Windows（**2026-12-12 起停用**，所有者定：目标平台之外，待 macOS 和 iOS 完成） | | windows-2025 | 全部 | 无 | 停用前：只在 master 推送、PR、手动 |
 | clang-format | | ubuntu-latest | | 只查改动的行 | 只在 PR |
+
+两个 `macos-15-intel` 作业的 Homebrew 包固定在 2026-08-23 的版本（`ci-scripts/macos/brew_install.sh`）：Homebrew 不再给 Intel 出新的预编译包，见 `nexttoonz_core_noqt.md` 11.2 节。
 
 `84f17b336` 那次（2026-11-17）各作业的时间，单位分钟，只列超过 20 秒的步骤：
 

@@ -4230,3 +4230,11 @@ tools/sandbox/run_app.py --guard-only -- ctest …
 - 到时间或结束后，连同 lldb 留下的程序一起结束。
 - 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑。
 - 它管不到绕过它直接启动的情况。要连这种情况也堵住，得让开发构建的 `SystemVar.ini` 默认不指向真实目录；那会改变所有者直接打开构建产物时用的设置，没有做。
+
+### 11.2 操作须知：这台 Intel iMac 的 Homebrew 包不要升级（2026-12-13 起）
+
+**规矩。** 不要在本机跑 `brew upgrade`，也不要装会连带升级已有包的东西；装新包前先用 `brew install --dry-run` 看它要动什么。（决定，2026-12-13，所有者委托主会话拍板。）
+
+**为什么。** Homebrew 从 2026 年 9 月起不再给 Intel 出预编译包。升级就要从源码编（cmake 半小时，OpenCV 后面还有 Qt 6 和 VTK），而且库的版本一变，本机的测试结果也可能跟着变。
+
+**CI 怎么办。** `macos-15-intel` 的两个作业用 `ci-scripts/macos/brew_install.sh`：把 homebrew-core 固定在 2026-08-23 的提交，装那时的官方预编译包。有包要从源码编时，脚本马上停下报错。这个脚本只给 CI 用，在本机会拒绝运行。以后要加一个包，先确认它在那个提交里有 Intel 包。
