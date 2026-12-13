@@ -60,60 +60,6 @@
 #include <memory>
 #include <algorithm>
 
-//=============================================================================
-
-TFrameId operator+(const TFrameId &fid, int d) {
-  return TFrameId(fid.getNumber() + d, fid.getLetter(), fid.getZeroPadding(),
-                  fid.getStartSeqInd());
-}
-
-//-----------------------------------------------------------------------------
-/*
-void doUpdateXSheet(TXshSimpleLevel *sl, std::vector<TFrameId> oldFids,
-                    std::vector<TFrameId> newFids, TXsheet *xsh,
-                    std::vector<TXshChildLevel *> &childLevels) {
-  for (int c = 0; c < xsh->getColumnCount(); ++c) {
-    int r0, r1;
-    int n = xsh->getCellRange(c, r0, r1);
-    if (n > 0) {
-      bool changed = false;
-      std::vector<TXshCell> cells(n);
-      xsh->getCells(r0, c, n, &cells[0]);
-      for (int i = 0; i < n; i++) {
-        TXshCell currCell = cells[i];
-        // check the sub xsheets too
-        if (!cells[i].isEmpty() &&
-            cells[i].m_level->getType() == CHILD_XSHLEVEL) {
-          TXshChildLevel *level = cells[i].m_level->getChildLevel();
-          // make sure we haven't already checked the level
-          if (level && std::find(childLevels.begin(), childLevels.end(),
-                                 level) == childLevels.end()) {
-            childLevels.push_back(level);
-            TXsheet *subXsh = level->getXsheet();
-            doUpdateXSheet(sl, oldFids, newFids, subXsh, childLevels);
-          }
-        }
-        for (int j = 0; j < oldFids.size(); j++) {
-          if (oldFids.at(j) == newFids.at(j)) continue;
-          TXshCell tempCell(sl, oldFids.at(j));
-          bool sameSl  = tempCell.getSimpleLevel() == currCell.getSimpleLevel();
-          bool sameFid = tempCell.getFrameId() == currCell.getFrameId();
-          if (sameSl && sameFid) {
-            TXshCell newCell(sl, newFids.at(j));
-            cells[i] = newCell;
-            changed  = true;
-            break;
-          }
-        }
-      }
-      if (changed) {
-        xsh->setCells(r0, c, n, &cells[0]);
-        TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      }
-    }
-  }
-}
-*/
 //-----------------------------------------------------------------------------
 
 static void updateXSheet(TXshSimpleLevel *sl, std::vector<TFrameId> oldFids,
@@ -134,29 +80,10 @@ static void updateXSheet(TXshSimpleLevel *sl, std::vector<TFrameId> oldFids,
 
 void makeSpaceForFids(TXshSimpleLevel *sl,
                       const std::set<TFrameId> &framesToInsert) {
-  std::vector<TFrameId> fids, oldFids;
-  sl->getFids(fids);
-  oldFids = fids;
-  std::set<TFrameId> touchedFids;
-  for (const TFrameId &fidBase : framesToInsert) {
-    TFrameId fid = fidBase;
-    auto j       = fids.begin();
-    while ((j = std::find(j, fids.end(), fid)) != fids.end()) {
-      touchedFids.insert(fid);
-      fid = fid + 1;
-      touchedFids.insert(fid);
-      *j = fid;
- // Now I need to check that the new fid is not already
-// in the remaining part of the fids array
-      ++j;
-    }
-  }
-  if (!touchedFids.empty()) {
-    if (Preferences::instance()->isSyncLevelRenumberWithXsheetEnabled())
-      updateXSheet(sl, oldFids, fids);
-    sl->renumber(fids);
-    sl->setDirtyFlag(true);
-  }
+  if (makeSpaceForFrames(
+          sl, framesToInsert,
+          TApp::instance()->getCurrentScene()->getScene()->getTopXsheet()))
+    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
 }
 
 //=============================================================================
@@ -383,17 +310,17 @@ bool pasteFramesWithoutUndo(const DrawingData *data, TXshSimpleLevel *sl,
 
 // "Clear" the frames: the existing frames are discarded
 // and replaced with empty frames.
-std::map<TFrameId, QString> clearFramesWithoutUndo(
+std::map<TFrameId, std::string> clearFramesWithoutUndo(
     const TXshSimpleLevelP &sl, const std::set<TFrameId> &frames) {
-  std::map<TFrameId, QString> clearedFrames;
+  std::map<TFrameId, std::string> clearedFrames;
   if (!sl || frames.empty()) return clearedFrames;
 
   for (const TFrameId &frameId : frames) {
 /* You shouldn’t cast to UINT */
 // QString id =
 // "clearFrames"+QString::number((UINT)sl.getPointer())+"-"+QString::number(it->getNumber());
-    QString id = "clearFrames" + QString::number((uintptr_t)sl.getPointer()) +
-                 "-" + QString::number(frameId.getNumber());
+    std::string id = "clearFrames" + std::to_string((uintptr_t)sl.getPointer()) +
+                 "-" + std::to_string(frameId.getNumber());
     TImageCache::instance()->add(id, sl->getFrame(frameId, false));
     clearedFrames[frameId] = id;
     TImageP emptyFrame     = sl->createEmptyFrame();
@@ -420,14 +347,14 @@ void removeFramesWithoutUndo(const TXshSimpleLevelP &sl,
 //-----------------------------------------------------------------------------
 
 void cutFramesWithoutUndo(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
-  std::map<TFrameId, QString> imageSet;
+  std::map<TFrameId, std::string> imageSet;
 
   HookSet *levelHooks   = sl->getHookSet();
   int currentFrameIndex = TApp::instance()->getCurrentFrame()->getFrameIndex();
   int i                 = 0;
   for (const TFrameId &frameId : frames) {
-    QString id = "cutFrames" + QString::number((uintptr_t)sl) + "-" +
-                 QString::number(frameId.getNumber());
+    std::string id = "cutFrames" + std::to_string((uintptr_t)sl) + "-" +
+                 std::to_string(frameId.getNumber());
     TImageCache::instance()->add(id, sl->getFrame(frameId, false));
     imageSet[frameId] = id;
   }
@@ -453,7 +380,7 @@ void cutFramesWithoutUndo(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
 //-----------------------------------------------------------------------------
 
 void insertNotEmptyframes(const TXshSimpleLevelP &sl,
-                          const std::map<TFrameId, QString> &framesToInsert) {
+                          const std::map<TFrameId, std::string> &framesToInsert) {
   if (framesToInsert.empty() || !sl) return;
   std::vector<TFrameId> fids;
   sl->getFids(fids);
@@ -1600,7 +1527,7 @@ void FilmstripCmd::clear(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
 
   HookSet *levelHooks          = sl->getHookSet();
   std::set<TFrameId> oldFrames = frames;
-  std::map<TFrameId, QString> clearedFrames =
+  std::map<TFrameId, std::string> clearedFrames =
       clearFramesWithoutUndo(sl, frames);
   auto *oldData = new DrawingData();
   oldData->setFrames(clearedFrames, sl, *levelHooks);
@@ -1618,11 +1545,11 @@ void FilmstripCmd::clear(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
 void FilmstripCmd::remove(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
   if (!sl || frames.empty() || sl->isSubsequence() || sl->isReadOnly()) return;
 
-  std::map<TFrameId, QString> imageSet;
+  std::map<TFrameId, std::string> imageSet;
   int i = 0;
   for (const TFrameId &frameId : frames) {
-    QString id = "removeFrames" + QString::number((uintptr_t)sl) + "-" +
-                 QString::number(frameId.getNumber());
+    std::string id = "removeFrames" + std::to_string((uintptr_t)sl) + "-" +
+                 std::to_string(frameId.getNumber());
     TImageCache::instance()->add(id, sl->getFrame(frameId, false));
     imageSet[frameId] = id;
   }
@@ -2012,7 +1939,7 @@ void FilmstripCmd::step(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
 //-----------------------------------------------------------------------------
 namespace {
 
-std::map<TFrameId, QString> eachFilmstripFrames(
+std::map<TFrameId, std::string> eachFilmstripFrames(
     const TXshSimpleLevelP &sl, const std::set<TFrameId> &frames, int each) {
   if (frames.empty() || !sl || each < 2) return {};
   std::vector<TFrameId> framesToDelete;
@@ -2021,13 +1948,13 @@ std::map<TFrameId, QString> eachFilmstripFrames(
     if ((k % each) > 0) framesToDelete.push_back(fid);
     ++k;
   }
-  std::map<TFrameId, QString> cutFrames;
+  std::map<TFrameId, std::string> cutFrames;
   for (auto fit = framesToDelete.rbegin(); fit != framesToDelete.rend();
        ++fit) {
     TImageP img = sl->getFrame(*fit, false);
     if (img) {
-      QString id = "eachFrames" + QString::number((uintptr_t)sl.getPointer()) +
-                   "-" + QString::number(fit->getNumber());
+      std::string id = "eachFrames" + std::to_string((uintptr_t)sl.getPointer()) +
+                   "-" + std::to_string(fit->getNumber());
       TImageCache::instance()->add(id, img);
       cutFrames[*fit] = id;
     }
@@ -2043,13 +1970,13 @@ std::map<TFrameId, QString> eachFilmstripFrames(
 class EachFilmstripUndo final : public TUndo {
   TXshSimpleLevelP m_level;
   std::set<TFrameId> m_frames;
-  std::map<TFrameId, QString> m_cutFrames;
+  std::map<TFrameId, std::string> m_cutFrames;
   int m_each;
 
 public:
   EachFilmstripUndo(const TXshSimpleLevelP &level, int each,
                     const std::set<TFrameId> &frames,
-                    std::map<TFrameId, QString> deletedFrames)
+                    std::map<TFrameId, std::string> deletedFrames)
       : m_level(level)
       , m_cutFrames(std::move(deletedFrames))
       , m_each(each)
@@ -2089,7 +2016,7 @@ private:
 void FilmstripCmd::each(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
                         int each) {
   if (!sl || sl->isSubsequence() || sl->isReadOnly()) return;
-  std::map<TFrameId, QString> deletedFrames =
+  std::map<TFrameId, std::string> deletedFrames =
       eachFilmstripFrames(sl, frames, each);
   TUndoManager::manager()->add(
       new EachFilmstripUndo(sl, each, frames, std::move(deletedFrames)));
@@ -2184,14 +2111,14 @@ void FilmstripCmd::duplicate(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
 
   TFrameId insertPoint = (*frames.rbegin()) + 1;
 
-  std::map<TFrameId, QString> framesToInsert;
+  std::map<TFrameId, std::string> framesToInsert;
   std::set<TFrameId> newFrames;
   int i = 0;
   for (const TFrameId &fid : frames) {
     TImageP img      = sl->getFrame(fid, false);
     TImageP imgClone = (img) ? img->cloneImage() : nullptr;
-    QString id       = "dupFrames" + QString::number((uintptr_t)sl) + "-" +
-                 QString::number(fid.getNumber());
+    std::string id       = "dupFrames" + std::to_string((uintptr_t)sl) + "-" +
+                 std::to_string(fid.getNumber());
     TImageCache::instance()->add(id, imgClone);
     framesToInsert[insertPoint + i] = id;
     newFrames.insert(insertPoint + i);

@@ -21,6 +21,9 @@ set(HEADERS
     ../include/toonz/tpalettehandlecore.h
     ../include/toonz/tscenehandlecore.h
     ../include/toonz/txsheethandlecore.h
+    ../include/toonz/celldatacore.h
+    ../include/toonz/drawingdatacore.h
+    ../include/toonz/stageobjectsdatacore.h
     ../include/toonz/txshlevelhandlecore.h
     autoadjust.h
     autopos.h
@@ -293,6 +296,9 @@ set(SOURCES
     tpalettehandlecore.cpp
     tscenehandlecore.cpp
     txsheethandlecore.cpp
+    celldatacore.cpp
+    drawingdatacore.cpp
+    stageobjectsdatacore.cpp
     txshlevelhandlecore.cpp
     doubleparamcmd.cpp
     fxcommand.cpp

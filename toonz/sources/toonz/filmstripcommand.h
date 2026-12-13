@@ -74,9 +74,6 @@ void renumberDrawing(TXshSimpleLevel *sl, const TFrameId &oldFid,
 
 }  // namespace FilmstripCmd
 
-// Operator overload for TFrameId
-TFrameId operator+(const TFrameId &fid, int d);
-
 // Utility function to make space for frame IDs in a level
 void makeSpaceForFids(TXshSimpleLevel *sl,
                       const std::set<TFrameId> &framesToInsert);

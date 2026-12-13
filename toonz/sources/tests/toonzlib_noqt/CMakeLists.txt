@@ -30,6 +30,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_style_canvas.cpp
     ../toonzlib/test_texture_style.cpp
     ../toonzlib/test_vectorizer_progress.cpp
+    ../toonzlib/test_xsheet_data.cpp
     ../toonzlib/test_xsheet_ops.cpp
 )
 
