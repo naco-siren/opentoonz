@@ -148,6 +148,7 @@ int main(int argc, char *argv[]) {
   TSystem::disableWindowStateRestoration();
 
   QApplication app(argc, argv);
+  TnzQt::nameApplication();
 
   int i;
   for (i = 0; i < argc; i++)  // tmsg must be set as soon as it's possible

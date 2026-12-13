@@ -41,12 +41,6 @@
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
 
-#ifdef NEXTTOONZ_WITH_QT
-#include <QApplication>
-#include <QCoreApplication>
-#include <QGuiApplication>
-#endif
-
 #include <clocale>
 #include <exception>
 #include <stdexcept>
@@ -125,42 +119,6 @@ void unsetPremultiplyOptionsInPngLevels(ToonzScene *scene,
         "version:" +
             names);
 }
-
-#ifdef NEXTTOONZ_WITH_QT
-// Decision Q11-D: a temporary desktop shim, removed in step 20. The shader
-// fxs (SCMDelegate) make a QOffscreenSurface at every render start, which
-// needs a GUI application object; tcomposer's is a QApplication.
-// The child of the application object the shader fxs' context hangs from
-// (ShadingContextManager looks it up; tcomposer and the app make it).
-void ensureMainScope(QCoreApplication *app) {
-  if (app->findChild<QObject *>("mainScope")) return;
-  QObject *scope = new QObject(app);
-  scope->setObjectName("mainScope");
-}
-
-bool ensureQtApplication(const char *program, Status *status) {
-  QCoreApplication *app = QCoreApplication::instance();
-  if (!app) {
-    TSystem::disableWindowStateRestoration();
-    static std::string programCopy;
-    static char *argv[2] = {nullptr, nullptr};
-    static int argc      = 1;
-    programCopy          = program;
-    argv[0]              = &programCopy[0];
-    ensureMainScope(new QApplication(argc, argv));  // lives as long as
-                                                    // the process
-    return true;
-  }
-  if (!qobject_cast<QGuiApplication *>(app)) {
-    report(status, Code::environment,
-           "the Qt application object is a QCoreApplication; the engine "
-           "needs a QGuiApplication");
-    return false;
-  }
-  ensureMainScope(app);
-  return true;
-}
-#endif
 
 }  // namespace
 
@@ -257,14 +215,6 @@ Engine *Engine::createForScenes(const EngineConfig &config,
   TEnv::setApplicationFileName(program);
   TEnv::initUserStuffDir();
 
-#ifdef NEXTTOONZ_WITH_QT
-  if (QCoreApplication::instance()) {
-    QCoreApplication::setOrganizationName("OpenToonz");
-    QCoreApplication::setOrganizationDomain("");
-    QCoreApplication::setApplicationName(
-        QString::fromStdString(TEnv::getApplicationName()));
-  }
-#endif
 
   TSystem::hasMainLoop(false);
   try {
@@ -330,9 +280,6 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
       return nullptr;
     }
 
-#ifdef NEXTTOONZ_WITH_QT
-    if (!ensureQtApplication(program, status)) return nullptr;
-#endif
     setlocale(LC_NUMERIC, "C");
     TThread::init();
 
@@ -340,13 +287,6 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     TEnv::setSystemVarPrefix("TOONZ");
     TEnv::setApplicationFileName(program);
     TEnv::initUserStuffDir();
-
-#ifdef NEXTTOONZ_WITH_QT
-    QCoreApplication::setOrganizationName("OpenToonz");
-    QCoreApplication::setOrganizationDomain("");
-    QCoreApplication::setApplicationName(
-        QString::fromStdString(TEnv::getApplicationName()));
-#endif
 
     try {
       applySystemPaths(config);
@@ -396,7 +336,12 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     if (config.installGraphics) config.installGraphics(config.hookContext);
 
     // the shader fxs, the shell's (step 19e)
-    if (config.installFxs) config.installFxs(config.hookContext);
+    try {
+      if (config.installFxs) config.installFxs(config.hookContext);
+    } catch (TException &e) {
+      report(status, Code::environment, ::to_string(e.getMessage()));
+      return nullptr;
+    }
 
     Imp *imp        = new Imp;
     imp->m_config   = config;

@@ -152,7 +152,7 @@ void installGraphics(void *) {
 // The shader fxs, declared from their interfaces where the engine did it
 // until step 19e (the GPU fxs are the desktop's, tnzstdfxgl)
 void installFxs(void*) {
-  loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
+  installShaderFxs(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
 }
 
 //-------------------------------------------------------------------------------
@@ -271,9 +271,11 @@ int main(int argc, char *argv[]) {
   for (const std::string &s : systemPathStrings) systemPaths.push_back(s.c_str());
   systemPaths.push_back(nullptr);
 
-  // the engine reuses this application object (decision Q11-D)
+  // fonts and the shader fxs need an application object, which the engine
+  // does not make (step 20f of doc/nexttoonz_core_noqt.md)
   TSystem::disableWindowStateRestoration();
   QApplication app(argc, argv);
+  TnzQt::nameApplication();
   // the object the shader fxs' context hangs from (ShadingContextManager)
   std::unique_ptr<QObject> mainScope(new QObject(&app));
   mainScope->setObjectName("mainScope");

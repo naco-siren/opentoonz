@@ -1,6 +1,6 @@
 # Tests of the engine API (nexttoonzengine, step 11 of
 # doc/nexttoonz_core_noqt.md). A program of its own: the engine is created
-# once per process and makes the Qt application object itself. Its headers
+# once per process. Its headers
 # alone are also compiled in the core tests (core/test_engine_headers.cpp),
 # which the build without Qt and the iPad simulator run. Since step 19h the
 # engine builds without Qt and these run there too (WITH_QT=OFF): no GPU fxs
@@ -10,7 +10,7 @@ if(WITH_QT)
     # the GPU fxs, as tcomposer installs them (step 19e)
     set(_engine_shell_libs tnzstdfxgl tnzqt)
     set(_engine_runtime tnzstdfxgl tnzqt tnzglview)
-    set(_engine_qt Qt5::Core)
+    set(_engine_qt Qt5::Core Qt5::Gui Qt5::Widgets)
 else()
     set(_engine_shell_libs tnzstdfx)
     set(_engine_runtime "")
@@ -44,6 +44,7 @@ target_link_libraries(nexttoonz_engine_tests
         tnzbase
         image
         tnzcore
+        ${_engine_qt}
         GTest::gtest
 )
 nexttoonz_stage_runtime(nexttoonz_engine_tests
@@ -57,6 +58,14 @@ gtest_discover_tests(nexttoonz_engine_tests
     PROPERTIES LABELS engine
     DISCOVERY_TIMEOUT 120
 )
+if(WITH_QT)
+    # without the application object rendering needs, the engine says so
+    add_test(NAME engine.without_an_application_object
+        COMMAND nexttoonz_engine_tests)
+    set_tests_properties(engine.without_an_application_object PROPERTIES
+        LABELS engine
+        ENVIRONMENT NEXTTOONZ_ENGINE_WITHOUT_APPLICATION=1)
+endif()
 
 # The same main with an engine for levels only (EngineUse::levels, step
 # 11.1b): its own program, as the engine is made once per process. It

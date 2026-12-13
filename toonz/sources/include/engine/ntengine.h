@@ -115,12 +115,13 @@ struct EngineConfig {
 // dispatcher). At most one at a time, and one per process: the core's
 // registries cannot be set up twice.
 //
-// In the build with Qt (until step 20), create() for EngineUse::render
-// also makes the Qt application object if there is none, a QApplication as tcomposer's, and
-// reuses the one there is if it is a QGuiApplication (decision Q11-D: a
-// temporary desktop shim; the shader fxs need a GUI application object).
-// It installs the Qt main thread dispatcher (TThread::init()), so the
-// thread that calls create() is the main thread and must run Qt's events.
+// The engine has no Qt (step 20f of doc/nexttoonz_core_noqt.md). What a
+// desktop program does before create(): TnzQt::installServices() (tnzqt.h),
+// and to render, a QGuiApplication or QApplication, which fonts and the
+// shader fxs need (installShaderFxs(), as the installFxs hook, fails without
+// one and create() then says so). create() for EngineUse::render calls
+// TThread::init(), which makes the main thread dispatcher the program chose:
+// the thread that calls create() is the main thread, and must run its events.
 class NT_ENGINE_API Engine final {
 public:
   // Null, and *status says why, on failure; *status is ok otherwise.

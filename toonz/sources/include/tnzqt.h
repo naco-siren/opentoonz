@@ -30,6 +30,12 @@ namespace TnzQt {
 //! core; it needs no application object. Calling it again sets them again.
 DVAPI void installServices();
 
+//! Names the organisation and the application for QSettings and
+//! QStandardPaths (the cache and local data folders), as the engine did until
+//! step 20f: for tcomposer and tcleanup, once they have their application
+//! object and before they create the engine. OpenToonz names itself.
+DVAPI void nameApplication();
+
 }  // namespace TnzQt
 
 #endif

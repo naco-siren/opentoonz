@@ -6,6 +6,7 @@
 
 #include "../common/tcontenthistorydate.h"
 #include "tconvert.h"
+#include "tenv.h"
 #include "tfilepath.h"
 #include "tglentries.h"
 #include "tkeyvaluestore.h"
@@ -16,6 +17,9 @@
 #include "ttextservice.h"
 #include "tthread.h"
 #include "ttranslatabletext.h"
+
+#include <QCoreApplication>
+#include <QString>
 
 #include <atomic>
 #include <cassert>
@@ -59,4 +63,11 @@ void TnzQt::installServices() {
   TSoundOutputDevice::setDeviceFormatService(&nearestQtDeviceFormat);
   TSoundOutputDevice::setScrubPlayerService(&newQtScrubPlayer);
   TGLEntries::setMissingHandler(&tellMissingGl);
+}
+
+void TnzQt::nameApplication() {
+  QCoreApplication::setOrganizationName("OpenToonz");
+  QCoreApplication::setOrganizationDomain("");
+  QCoreApplication::setApplicationName(
+      QString::fromStdString(TEnv::getApplicationName()));
 }

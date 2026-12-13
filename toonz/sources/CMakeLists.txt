@@ -789,7 +789,7 @@ if(NOT WITH_QT)
     # Without Qt: the canvas libraries, tnzcore made of its sources that are
     # off Qt already (TNZCORE_NOQT_SOURCES in tnzcore/CMakeLists.txt),
     # colorfx, the image library's pli reader and writer
-    # (IMAGE_NOQT_SOURCES) and, since step 10h, tnzbase but its scanners
+    # (IMAGE_NOQT_SOURCES) and, since step 10h, tnzbase
     # (TNZBASE_NOQT_SOURCES), and since step 12f tnzext whole. Since step 8d
     # tnzcore draws vector images on the canvas, rasterised by Skia; the
     # OpenGL canvas is not built. The lists grow with the migration in
@@ -850,6 +850,7 @@ add_subdirectory(tnzext)
 add_subdirectory(toonzlib)
 # the members of the core's classes with Qt types (step 20c)
 add_subdirectory(tnzqt)
+add_subdirectory(tnzscanner)
 add_subdirectory(toonzfarm/tfarm)
 add_subdirectory(stdfx)
 add_subdirectory(sound)

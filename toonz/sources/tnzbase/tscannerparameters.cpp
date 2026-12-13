@@ -1,8 +1,8 @@
 // The scan parameters and the paper formats (tscanner.h), off Qt: the
 // scene's properties hold the parameters (step 18d of
-// doc/nexttoonz_core_noqt.md). Moved out of tscanner.cpp as they were; the
-// scanners themselves, and TScannerParameters::adaptToCurrentScanner()
-// which asks them, stay there, with Qt.
+// doc/nexttoonz_core_noqt.md). The scanners themselves, and
+// TScannerParameters::adaptToCurrentScanner() which asks them, are in the
+// desktop library tnzscanner.
 
 #include "tscanner.h"
 #include "texception.h"

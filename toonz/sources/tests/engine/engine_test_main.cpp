@@ -1,6 +1,6 @@
 // The engine API's tests (step 11b of doc/nexttoonz_core_noqt.md). A program
-// of its own: the engine is created once per process, and makes the Qt
-// application object itself (decision Q11-D), so main() makes none. Each
+// of its own: the engine is created once per process. With Qt, main() makes
+// the application object rendering needs, as tcomposer (step 20f). Each
 // process gets scratch copies of stuff/ and of the reference project,
 // removed when it ends.
 //
@@ -8,7 +8,10 @@
 // with NEXTTOONZ_ENGINE_LEVELS, nexttoonz_engine_levels_tests with one for
 // levels only (EngineUse::levels, step 11.1b); with NEXTTOONZ_ENGINE_SCENES,
 // nexttoonz_engine_scenes_tests with one for scenes (EngineUse::scenes, step
-// 11.2b). The last two make no application object either.
+// 11.2b). The last two make no application object.
+//
+// With NEXTTOONZ_ENGINE_WITHOUT_APPLICATION set it makes none to render
+// either, and checks that create() says so (a ctest of its own).
 
 #include "engine_test_env.h"
 
@@ -19,6 +22,9 @@
 #include "tfilepath.h"
 #include "tnzqt.h"
 #include "toonz/toonzfolders.h"
+#include "tsystem.h"
+
+#include <QApplication>
 #else
 // as the iPad's shell (step 19h): placeholders for the fxs stdfx does not
 // have, and its main thread dispatcher
@@ -96,6 +102,19 @@ int main(int argc, char **argv) {
   fs::create_directories(g_scratch / "stuff" / "projects");
   copyTree(NEXTTOONZ_FIXTURE_DIR, g_scratch / "reference_project");
 
+#if defined(NEXTTOONZ_WITH_QT) && !defined(NEXTTOONZ_ENGINE_LEVELS) && \
+    !defined(NEXTTOONZ_ENGINE_SCENES)
+  const bool withoutApplication =
+      getenv("NEXTTOONZ_ENGINE_WITHOUT_APPLICATION") != nullptr;
+  if (!withoutApplication) {
+    TSystem::disableWindowStateRestoration();
+    new QApplication(argc, argv);  // lives as long as the process
+    TnzQt::nameApplication();
+  }
+#else
+  const bool withoutApplication = false;
+#endif
+
   std::string stuff         = (g_scratch / "stuff").string();
   const char* systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
   nt::EngineConfig config;
@@ -103,8 +122,7 @@ int main(int argc, char **argv) {
 #ifdef NEXTTOONZ_WITH_QT
   initStdFxGl();
   config.installFxs = [](void*) {
-    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
-                         TFilePath("shaders"));
+    installShaderFxs(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
   };
 #else
 #ifdef __APPLE__
@@ -121,6 +139,15 @@ int main(int argc, char **argv) {
 #endif
   nt::Status status;
   g_engine = nt::Engine::create(config, &status);
+  if (withoutApplication) {
+    const bool told =
+        !g_engine && status.code() == nt::Code::environment &&
+        std::string(status.message()).find("QGuiApplication") !=
+            std::string::npos;
+    fprintf(stderr, "without an application object: %s\n", status.message());
+    fs::remove_all(g_scratch);
+    return told ? 0 : 1;
+  }
   if (!g_engine) {
     fprintf(stderr, "engine_test_main: no engine: %s\n", status.message());
     return 1;
