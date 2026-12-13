@@ -1302,7 +1302,9 @@ void Loader::doLoad(const QString &file) {
   HMODULE handle = LoadLibraryA(file.toLocal8Bit().data());
   printf("doLoad handle:%p path:%s\n", handle, file.toLocal8Bit().data());
 #else
-  void *handle = dlopen(file.toUtf8().data(), RTLD_LOCAL);
+  // (glibc refuses a mode without RTLD_LAZY or RTLD_NOW; on macOS lazy is the
+  // default)
+  void *handle = dlopen(file.toUtf8().data(), RTLD_LAZY | RTLD_LOCAL);
   printf("doLoad handle:%p path:%s\n", handle, file.toUtf8().data());
 #endif
   PluginInformation *pi = new PluginInformation;
