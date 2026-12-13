@@ -260,6 +260,19 @@ jobs:
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
           key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+      - name: Python for the tests
+        # The golden and command line tests need numpy and Pillow, in the
+        # interpreter CMake gives them: an environment of their own, named to
+        # CMake below. Left to itself CMake takes the newest python3.x it
+        # finds, and the runner has one newer than the python3 in the PATH,
+        # which is where pip put the packages.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/test-python"
+          py="$RUNNER_TEMP/test-python/bin/python3"
+          "$py" -m pip install --quiet --only-binary :all: numpy pillow
+          "$py" -c 'import sys, numpy, PIL; print(sys.version, "numpy", numpy.__version__, "Pillow", PIL.__version__)'
+          echo "TEST_PYTHON=$py" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/test-python/bin" >> "$GITHUB_PATH" # for "Collect results"
       - name: Build
         run: |
           export PKG_CONFIG_PATH="$(brew --prefix jpeg-turbo)/lib/pkgconfig:$PKG_CONFIG_PATH"
@@ -274,6 +287,7 @@ jobs:
             -DQt5_DIR=$(brew --prefix qt@5)/lib/cmake/Qt5 \
             -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)/lib/cmake/Qt5;$(brew --prefix googletest)" \
             -DOpenCV_DIR=$(brew --prefix opencv@4)/lib/cmake/opencv4 \
+            -DPython3_EXECUTABLE="$TEST_PYTHON" \
             -DWITH_TRANSLATION=OFF \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
           ninja -j $(sysctl -n hw.ncpu)
@@ -295,7 +309,6 @@ jobs:
           # fails: the table for a new platform comes from there
           NEXTTOONZ_HASHES_FILE: ${{ runner.temp }}/vector_hashes.inc
         run: |
-          python3 -m pip install --quiet --break-system-packages numpy pillow || python3 -m pip install --quiet numpy pillow
           mkdir -p "$RUNNER_TEMP/results/junit"
           cd toonz/build
           ctest --output-on-failure --timeout 600 --output-junit "$RUNNER_TEMP/results/junit/ctest.xml"
