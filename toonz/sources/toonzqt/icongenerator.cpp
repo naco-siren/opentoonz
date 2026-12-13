@@ -262,20 +262,20 @@ void makeChessBackground(const TRaster32P &ras) {
 
 namespace {
 
-TRaster32P convertToIcon(TVectorImageP vimage, int frame,
-                         const TDimension &iconSize,
+// palette: the image's one, or a copy; it is left as it is.
+TRaster32P convertToIcon(TVectorImageP vimage, const TPaletteP &palette,
+                         int frame, const TDimension &iconSize,
                          const IconGenerator::Settings &settings) {
-  if (!vimage) return TRaster32P();
+  if (!vimage || !palette) return TRaster32P();
 
-  TPalette *plt = vimage->getPalette()->clone();
-  if (!plt) return TRaster32P();
+  TPalette *plt = palette->clone();
   plt->setFrame(frame);
 
   // Image bounding box with a small margin to prevent issues with empty images
   TRectD imageBox;
   {
     TThread::MutexLocker sl(vimage->getMutex());
-    imageBox = vimage->getBBox().enlarge(.1);
+    imageBox = vimage->getBBox(palette.getPointer()).enlarge(.1);
   }
 
   TPointD imageCenter = (imageBox.getP00() + imageBox.getP11()) * 0.5;
@@ -489,7 +489,8 @@ TRaster32P convertToIcon(TImageP image, int frame, const TDimension &iconSize,
   if (ti) return convertToIcon(ti, frame, iconSize, settings);
 
   TVectorImageP vi(image);
-  if (vi) return convertToIcon(vi, frame, iconSize, settings);
+  if (vi)
+    return convertToIcon(vi, vi->getPalette(), frame, iconSize, settings);
 
   TMeshImageP mi(image);
   if (mi) return convertToIcon(mi, frame, iconSize, settings);
@@ -591,16 +592,21 @@ class VectorImageIconRenderer final : public IconRenderer {
   TVectorImageP m_vimage;
   TXshSimpleLevelP m_sl;
   TFrameId m_fid;
+  // The palette when the icon was asked for: the main thread changes the
+  // level's one while this thread works, with nothing to keep them apart.
+  TPaletteP m_palette;
   IconGenerator::Settings m_settings;
 
 public:
   VectorImageIconRenderer(const std::string &id, const TDimension &iconSize,
                           TXshSimpleLevelP sl, const TFrameId &fid,
+                          const TPaletteP &palette,
                           const IconGenerator::Settings &settings)
       : IconRenderer(id, iconSize)
       , m_vimage()
       , m_sl(sl)
       , m_fid(fid)
+      , m_palette(palette)
       , m_settings(settings) {}
 
   VectorImageIconRenderer(const std::string &id, const TDimension &iconSize,
@@ -610,6 +616,7 @@ public:
       , m_vimage(vimage)
       , m_sl(0)
       , m_fid(-1)
+      , m_palette(vimage->getPalette())
       , m_settings(settings) {}
 
   TRaster32P generateRaster(const TDimension &iconSize) const;
@@ -635,7 +642,7 @@ TRaster32P VectorImageIconRenderer::generateRaster(
     vimage = m_vimage;
   assert(vimage);
 
-  TRaster32P ras(convertToIcon(vimage, frame, iconSize, m_settings));
+  TRaster32P ras(convertToIcon(vimage, m_palette, frame, iconSize, m_settings));
 
   return ras;
 }
@@ -844,13 +851,8 @@ void ToonzImageIconRenderer::run() {
     rasCM32 = auxCM32;
   }
 
+  // The colors are applied when the icon is shown (see getIcon())
   if (!m_sl->getPalette()) return;
-
-  TPaletteP plt = m_sl->getPalette()->clone();
-  if (!plt) return;
-
-  int frame = m_sl->guessIndex(m_fid);
-  plt->setFrame(frame);
 
   setIcon_TnzImg(rasCM32);
 }
@@ -1402,7 +1404,8 @@ void SceneIconRenderer::run() { setIcon(generateIcon(getIconSize())); }
 //
 //-----------------------------------
 
-IconGenerator::IconGenerator() : m_iconSize(FilmstripIconSize) {
+IconGenerator::IconGenerator()
+    : m_iconSize(FilmstripIconSize), m_sharedPalettes(0) {
   m_executor.setMaxActiveTasks(1);  // Only one thread to render icons...
   m_executor.setDedicatedThreads(true);
 }
@@ -1463,6 +1466,35 @@ TOfflineGL *IconGenerator::getOfflineGLContext(const TDimension &minSize) {
 
   return context;
 }
+//-----------------------------------------------------------------------------
+
+IconGenerator::SharedPalettes::SharedPalettes() {
+  ++IconGenerator::instance()->m_sharedPalettes;
+}
+
+IconGenerator::SharedPalettes::~SharedPalettes() {
+  IconGenerator *generator = IconGenerator::instance();
+  if (--generator->m_sharedPalettes == 0) generator->m_paletteCopies.clear();
+}
+
+//-----------------------------------------------------------------------------
+
+// A copy of the palette of the level's image: the image's own, or, if it is
+// still to be loaded, the level's, which it gets then.
+TPaletteP IconGenerator::copyPalette(TXshSimpleLevel *sl, const TFrameId &fid) {
+  TPalette *palette = sl->getPalette();
+  if (sl->isFid(fid)) {
+    TImageP image = TImageCache::instance()->get(sl->getImageId(fid), false);
+    if (image && image->getPalette()) palette = image->getPalette();
+  }
+  if (!palette) return TPaletteP();
+  if (!m_sharedPalettes) return palette->clone();
+
+  TPaletteP &copy = m_paletteCopies[palette];
+  if (!copy) copy = palette->clone();
+  return copy;
+}
+
 //-----------------------------------------------------------------------------
 
 void IconGenerator::addTask(const std::string &id,
@@ -1530,8 +1562,9 @@ QPixmap IconGenerator::getIcon(TXshLevel *xl, const TFrameId &fid,
       addTask(id, new RasterImageIconRenderer(id, iconSize, sl, fid));
       break;
     case PLI_XSHLEVEL:
-      addTask(id,
-              new VectorImageIconRenderer(id, iconSize, sl, fid, m_settings));
+      addTask(id, new VectorImageIconRenderer(id, iconSize, sl, fid,
+                                              copyPalette(sl, fid),
+                                              m_settings));
       break;
     case TZP_XSHLEVEL:
       // Yep, we could have rasters, due to a cleanupping process
@@ -1618,8 +1651,9 @@ QPixmap IconGenerator::getSizedIcon(TXshLevel *xl, const TFrameId &fid,
       addTask(id, new RasterImageIconRenderer(id, iconSize, sl, fid));
       break;
     case PLI_XSHLEVEL:
-      addTask(id,
-              new VectorImageIconRenderer(id, iconSize, sl, fid, m_settings));
+      addTask(id, new VectorImageIconRenderer(id, iconSize, sl, fid,
+                                              copyPalette(sl, fid),
+                                              m_settings));
       break;
     case TZP_XSHLEVEL:
       // Yep, we could have rasters, due to a cleanupping process
@@ -1678,6 +1712,7 @@ void IconGenerator::invalidate(TXshLevel *xl, const TFrameId &fid,
     case PLI_XSHLEVEL:
       removeIcon(id);
       addTask(id, new VectorImageIconRenderer(id, getIconSize(), sl, fid,
+                                              copyPalette(sl, fid),
                                               m_settings));
       break;
     case TZP_XSHLEVEL:
@@ -1715,6 +1750,7 @@ void IconGenerator::invalidate(TXshLevel *xl, const TFrameId &fid,
       break;
     case PLI_XSHLEVEL:
       addTask(id, new VectorImageIconRenderer(id, TDimension(80, 60), sl, fid,
+                                              copyPalette(sl, fid),
                                               m_settings));
       break;
     case TZP_XSHLEVEL:

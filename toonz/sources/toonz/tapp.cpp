@@ -742,6 +742,7 @@ static void notifyPaletteChanged(TXshSimpleLevel *simpleLevel) {
     IconGenerator::instance()->notifyIconGenerated();
   else {  // ToonzVector needs to re-generate icons since it includes colors in
           // the cache.
+    IconGenerator::SharedPalettes sharedPalettes;
     for (int i = 0; i < (int)fids.size(); i++)
       IconGenerator::instance()->invalidate(simpleLevel, fids[i]);
   }

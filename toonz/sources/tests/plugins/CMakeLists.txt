@@ -13,7 +13,9 @@ set(_libs tnzfxplugins toonzlib image tnzstdfx colorfx tnzext tnzbase tnzcore
 set(_runtime ${_libs})
 if(WITH_QT)
     list(APPEND _sources ../toonzlib/toonzlib_test_main.cpp
-        test_plugin_pages.cpp)
+        test_plugin_pages.cpp
+        # not the host's, but toonzqt's too, with the same environment
+        test_icon_palette.cpp)
     list(APPEND _libs tnzqt toonzqt tnzglview ffmpegio Qt5::Core Qt5::Gui
         Qt5::Widgets)
     list(APPEND _runtime tnzqt toonzqt tnzglview ffmpegio toonzscript
