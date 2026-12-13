@@ -798,21 +798,32 @@ void pasteFrames(const DrawingDataCore &data, TXshSimpleLevel *sl,
 
 //-----------------------------------------------------------------------------
 
-// The frames' images in the image cache, with the hooks, as they are now.
-std::unique_ptr<DrawingDataCore> storeFrames(const std::string &name,
-                                             TXshSimpleLevel *sl,
-                                             const std::set<TFrameId> &frames) {
-  std::map<TFrameId, std::string> images;
-  for (const TFrameId &fid : frames) {
-    const std::string id = name + std::to_string((uintptr_t)sl) + "-" +
-                           std::to_string(fid.getNumber());
-    TImageCache::instance()->add(id, sl->getFrame(fid, false));
-    images[fid] = id;
-  }
-  std::unique_ptr<DrawingDataCore> data(new DrawingDataCore());
-  data->setFrames(images, sl, *sl->getHookSet());
-  return data;
+// A name in the image cache that no other image has or had.
+std::string newImageId() {
+  static int count = 0;
+  return "drawingCmd" + std::to_string(++count);
 }
+
+//-----------------------------------------------------------------------------
+
+// A level's frames as they are now: the images, in the image cache for as long
+// as this is there, and the hooks.
+class StoredFrames final : public DrawingDataCore {
+public:
+  StoredFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames) {
+    std::map<TFrameId, std::string> images;
+    for (const TFrameId &fid : frames) {
+      const std::string id = newImageId();
+      TImageCache::instance()->add(id, sl->getFrame(fid, false));
+      images[fid] = id;
+    }
+    setFrames(images, sl, *sl->getHookSet());
+  }
+  ~StoredFrames() {
+    for (const auto &image : m_imageSet)
+      TImageCache::instance()->remove(image.second);
+  }
+};
 
 //-----------------------------------------------------------------------------
 
@@ -1018,11 +1029,11 @@ class RemoveFramesUndo final : public TUndo {
   TXsheetCmdContext m_ctx;
   TXshSimpleLevelP m_level;
   std::set<TFrameId> m_frames;
-  std::unique_ptr<DrawingDataCore> m_oldData;
+  std::unique_ptr<StoredFrames> m_oldData;
 
 public:
   RemoveFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
-                   std::unique_ptr<DrawingDataCore> oldData,
+                   std::unique_ptr<StoredFrames> oldData,
                    const TXsheetCmdContext &ctx)
       : m_ctx(ctx)
       , m_level(level)
@@ -1059,8 +1070,7 @@ bool TDrawingCmd::removeFrames(TXshSimpleLevel *sl,
   if (!sl || frames.empty() || sl->isSubsequence() || sl->isReadOnly())
     return false;
 
-  std::unique_ptr<DrawingDataCore> oldData =
-      storeFrames("removeFrames", sl, frames);
+  std::unique_ptr<StoredFrames> oldData(new StoredFrames(sl, frames));
   removeFramesWithoutUndo(sl, frames, ctx);
   TUndoManager::manager()->add(
       new RemoveFramesUndo(sl, frames, std::move(oldData), ctx));
@@ -1080,12 +1090,12 @@ class ClearFramesUndo final : public TUndo {
   TXsheetCmdContext m_ctx;
   TXshSimpleLevelP m_level;
   std::set<TFrameId> m_frames;
-  std::unique_ptr<DrawingDataCore> m_oldData;
+  std::unique_ptr<StoredFrames> m_oldData;
   std::unique_ptr<DrawingDataCore> m_newData;
 
 public:
   ClearFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
-                  std::unique_ptr<DrawingDataCore> oldData,
+                  std::unique_ptr<StoredFrames> oldData,
                   std::unique_ptr<DrawingDataCore> newData,
                   const TXsheetCmdContext &ctx)
       : m_ctx(ctx)
@@ -1128,8 +1138,7 @@ bool TDrawingCmd::clearFrames(TXshSimpleLevel *sl,
       if (editableFrames.count(fid) == 0) return false;
   }
 
-  std::unique_ptr<DrawingDataCore> oldData =
-      storeFrames("clearFrames", sl, frames);
+  std::unique_ptr<StoredFrames> oldData(new StoredFrames(sl, frames));
   for (const TFrameId &fid : frames) {
     TImageP emptyFrame = sl->createEmptyFrame();
     sl->eraseFrame(fid);

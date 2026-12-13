@@ -383,17 +383,62 @@ TEST_F(DrawingCmds, FramesAreRemovedAndCleared) {
   EXPECT_EQ(frames(sl), "1:1 2:0 3:0");
 }
 
-// Known issue 124: the images the history keeps go by the frame's number, so
-// clearing a frame once more takes the place of what the first time kept.
-TEST_F(DrawingCmds, AFrameClearedTwiceComesBackWrong) {
+// The history keeps the images of each command apart (known issue 124).
+TEST_F(DrawingCmds, AFrameClearedTwiceComesBack) {
   TXshSimpleLevel *sl = level({1, 2});
   TDrawingCmd::clearFrames(sl, {TFrameId(2)}, m_ctx);
+  EXPECT_EQ(frames(sl), "1:1 2:0");
   draw(sl, TFrameId(2), 5);
   TDrawingCmd::clearFrames(sl, {TFrameId(2)}, m_ctx);
+  EXPECT_EQ(frames(sl), "1:1 2:0");
   undo();
   EXPECT_EQ(frames(sl), "1:1 2:5");
   undo();
-  EXPECT_EQ(frames(sl), "1:1 2:5");  // should be 2:2
+  EXPECT_EQ(frames(sl), "1:1 2:2");
+  redo();
+  redo();
+  EXPECT_EQ(frames(sl), "1:1 2:0");
+  undo();
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2:2");
+}
+
+TEST_F(DrawingCmds, AFrameRemovedTwiceComesBack) {
+  TXshSimpleLevel *sl = level({1, 2});
+  TDrawingCmd::removeFrames(sl, {TFrameId(2)}, m_ctx);
+  EXPECT_EQ(frames(sl), "1:1");
+  sl->setFrame(TFrameId(2), sl->createEmptyFrame());
+  draw(sl, TFrameId(2), 5);
+  TDrawingCmd::removeFrames(sl, {TFrameId(2)}, m_ctx);
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2:5");
+  // the first one again, over the frame made in between
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2:2");
+}
+
+TEST_F(DrawingCmds, FramesThatDifferByTheirLetterAreKeptApart) {
+  TXshSimpleLevel *sl = level({1});
+  const TFrameId a(2, 'a'), b(2, 'b');
+  for (const TFrameId &fid : {a, b})
+    sl->setFrame(fid, sl->createEmptyFrame());
+  draw(sl, a, 3);
+  draw(sl, b, 4);
+  const std::string before = frames(sl);
+  EXPECT_EQ(before, "1:1 2a:3 2b:4");
+  TDrawingCmd::clearFrames(sl, {a, b}, m_ctx);
+  EXPECT_EQ(frames(sl), "1:1 2a:0 2b:0");
+  undo();
+  EXPECT_EQ(frames(sl), before);
+  redo();
+  EXPECT_EQ(frames(sl), "1:1 2a:0 2b:0");
+  // two frames, not the same one twice
+  draw(sl, a, 1);
+  EXPECT_EQ(frames(sl), "1:1 2a:1 2b:0");
+  undo();
+  TDrawingCmd::removeFrames(sl, {a, b}, m_ctx);
+  undo();
+  EXPECT_EQ(frames(sl), before);
 }
 
 //-----------------------------------------------------------------------------
