@@ -1,0 +1,106 @@
+# moving cells: plain, inserting, copying, overwriting, whole columns
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+move 0 0 1 0 - 5,0
+undo
+redo
+move 0 0 1 0 - 9,0
+undo
+redo
+move 0 1 1 1 - 3,2 9,2
+undo
+redo
+move 0 1 3 1 - 0,5
+undo
+redo
+move 0 1 3 1 s 3,1
+undo
+redo
+move 0 2 2 2 s 4,0
+undo
+redo
+move 0 0 2 0 ca 4,1 9,4
+undo
+redo
+move 0 0 2 0 cas 1,0
+undo
+redo
+move 0 2 1 3 a 3,0
+undo
+redo
+move 0 2 9 2 - 2,6
+undo
+redo
+move 0 0 0 0 - 0,0
+undo
+redo
+move 0 3 2 3 - 2,3 0,3
+undo
+redo
+pref dragColumns 1
+move 0 0 1 0 - 5,0
+undo
+redo
+move 0 0 1 0 - 9,0
+undo
+redo
+move 0 1 1 1 - 3,2 9,2
+undo
+redo
+move 0 1 3 1 - 0,5
+undo
+redo
+move 0 1 3 1 s 3,1
+undo
+redo
+move 0 2 2 2 s 4,0
+undo
+redo
+move 0 0 2 0 ca 4,1 9,4
+undo
+redo
+move 0 0 2 0 cas 1,0
+undo
+redo
+move 0 2 1 3 a 3,0
+undo
+redo
+move 0 2 9 2 - 2,6
+undo
+redo
+move 0 0 0 0 - 0,0
+undo
+redo
+move 0 3 2 3 - 2,3 0,3
+undo
+redo
+flip
+move 0 0 1 0 - 5,0
+undo
+redo
+move 0 0 1 0 - 9,0
+undo
+redo
+move 0 1 1 1 - 3,2 9,2
+undo
+redo
+move 0 1 3 1 - 0,5
+undo
+redo
+move 0 1 3 1 s 3,1
+undo
+redo
+move 0 2 2 2 s 4,0
+undo
+redo
+move 0 0 2 0 ca 4,1 9,4
+undo
+redo
+move 0 0 2 0 cas 1,0
+undo
+redo

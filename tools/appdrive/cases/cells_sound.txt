@@ -1,0 +1,58 @@
+# cells of a sound column beside a level
+scene sound_column
+cells 0 0 3 1
+do MI_Copy
+cells 5 0 5 0
+do MI_Paste
+undo
+redo
+cells 1 0 2 0
+do MI_Cut
+undo
+redo
+cells 1 0 2 0
+do MI_Insert
+undo
+redo
+cells 1 0 2 0
+do MI_Clear
+undo
+redo
+cells 1 1 2 1
+do MI_Cut
+undo
+redo
+cells 1 1 2 1
+do MI_Insert
+undo
+redo
+cells 1 1 2 1
+do MI_Clear
+undo
+redo
+cells 0 0 3 1
+do MI_Reframe2
+undo
+redo
+cells 0 0 3 1
+do MI_IncreaseStep
+undo
+redo
+cells 0 0 3 1
+do MI_DecreaseStep
+undo
+redo
+cells 0 0 3 1
+do MI_Reverse
+undo
+redo
+cells 0 1 2 1
+do MI_Copy
+cells 0 0 0 0
+do MI_Paste
+undo
+redo
+cells 0 3 0 3
+do MI_Paste
+undo
+redo

@@ -1,0 +1,163 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+newlevel vector v 1 4 2 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 8556779a
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+current 0 2
+  signals column levelSwitched object
+  current: row 0 column 2 scene level none object Col3 sheet top
+newlevel toonz t 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 6bb0840e
+  history: 2 of 2 0 Create Level t at Column 3
+  level t: type 18 path +drawings/t.tlv dirty 0 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  top: columns 3 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+current 0 3
+  signals column levelSwitched object
+  current: row 0 column 3 scene level none object Col4 sheet top
+newlevel raster r 1 2 3 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 6a8bfa82
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top: columns 4 frames 8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+tool T_Brush
+pref levelType vector
+current 2 4
+  signals column frame levelSwitched object
+  current: row 2 column 4 scene level none object Col5 sheet top
+draw -20 -10 20 10
+  signals cast level*2 levelSwitched scene*4 xsheet
+  current: row 2 column 4 scene level A object Col5 sheet top
+  file 2af253b8
+  history: 4 of 4 1 Vector Brush Tool   Level : A  Frame : 1
+  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-9c218a8d
+  top: columns 5 frames 8
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 2:A.1
+undo
+  signals cast level levelSwitched xsheet
+  - level A
+  current: row 2 column 4 scene level none object Col5 sheet top
+  file 6a8bfa82
+  history: 3 of 4 0 Create Level r at Column 4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+redo
+  signals cast level levelSwitched scene*4 xsheet
+  current: row 2 column 4 scene level A object Col5 sheet top
+  file 2af253b8
+  history: 4 of 4 1 Vector Brush Tool   Level : A  Frame : 1
+  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-9c218a8d
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 2:A.1
+pref levelType toonz
+current 2 5
+  signals column levelSwitched object
+  current: row 2 column 5 scene level none object Col6 sheet top
+draw -20 -10 20 10
+  signals cast level*2 levelSwitched scene*4 xsheet
+  current: row 2 column 5 scene level B object Col6 sheet top
+  file 1c93f321
+  history: 5 of 5 1 Brush Tool   Level : B  Frame : 1
+  level B: type 18 path +drawings/B.tlv dirty 1 | 1=r1920x1080-cb99c37c[937,527,982,552]
+  top: columns 6 frames 8
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 2:B.1
+undo
+  signals cast level levelSwitched xsheet
+  - level B
+  current: row 2 column 5 scene level none object Col6 sheet top
+  file 2af253b8
+  history: 4 of 5 1 Vector Brush Tool   Level : A  Frame : 1
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
+redo
+  signals cast level levelSwitched scene*4 xsheet
+  current: row 2 column 5 scene level B object Col6 sheet top
+  file 1c93f321
+  history: 5 of 5 1 Brush Tool   Level : B  Frame : 1
+  level B: type 18 path +drawings/B.tlv dirty 1 | 1=r1920x1080-cb99c37c[937,527,982,552]
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 2:B.1
+pref levelType raster
+current 2 6
+  signals column levelSwitched object
+  current: row 2 column 6 scene level none object Col7 sheet top
+draw -20 -10 20 10
+  signals cast level*2 levelSwitched xsheet
+  current: row 2 column 6 scene level C object Col7 sheet top
+  file 4497592a
+  history: 6 of 6 1 Raster Brush Tool   Level : C  Frame : 1
+  level C: type 34 path +extras/C..tif dirty 1 | 1=r1920x1080-4e422ef6
+  top: columns 7 frames 8
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 2:C.1
+undo
+  signals level levelSwitched xsheet
+  current: row 2 column 6 scene level none object Col7 sheet top
+  file f7c80dc7
+  history: 5 of 6 1 Brush Tool   Level : B  Frame : 1
+  level C: type 34 path +extras/C..tif dirty 1 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+redo
+  signals level levelSwitched xsheet
+  current: row 2 column 6 scene level C object Col7 sheet top
+  file 4497592a
+  history: 6 of 6 1 Raster Brush Tool   Level : C  Frame : 1
+  level C: type 34 path +extras/C..tif dirty 1 | 1=r1920x1080-4e422ef6
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 2:C.1
+current 1 2
+  signals column frame levelSwitched*2 object scene*4
+  current: row 1 column 2 scene level t object Col3 sheet top
+draw -20 -10 20 10
+  signals level
+  history: 7 of 7 1 Brush Tool   Level : t  Frame : 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals xsheet
+  history: 6 of 7 1 Raster Brush Tool   Level : C  Frame : 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals xsheet
+  history: 7 of 7 1 Brush Tool   Level : t  Frame : 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-f8a0c67d[0,0,79,39]
+current 1 3
+  signals column levelSwitched object scene*4
+  current: row 1 column 3 scene level r object Col4 sheet top
+draw -20 -10 20 10
+  signals cast level*2 xsheet
+  file 05fde7b9
+  history: 8 of 8 1 Raster Brush Tool   Level : r  Frame : 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-7934533e 3=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2 3-5:r.3
+undo
+  signals level xsheet*2
+  file 4497592a
+  history: 7 of 8 1 Brush Tool   Level : t  Frame : 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  signals level xsheet*2
+  file 05fde7b9
+  history: 8 of 8 1 Raster Brush Tool   Level : r  Frame : 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-7934533e 3=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2 3-5:r.3
+DONE

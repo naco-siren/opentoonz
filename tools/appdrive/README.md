@@ -1,0 +1,61 @@
+# appdrive：照脚本操作应用，记下每一步改了什么（macOS）
+
+用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑。
+
+```bash
+tools/appdrive/drive.py <OpenToonz.app> <输出目录> tools/appdrive/cases/*.txt
+tools/appdrive/drive.py <OpenToonz.app> <输出目录> fuzz:stage_showcase:3:80
+tools/appdrive/drive.py --compare <目录甲> <目录乙>
+tools/appdrive/drive.py --compare tools/appdrive/records <目录>
+```
+
+- 应用总是经 `tools/sandbox/run_app.py` 启动：设置、素材、工程都是 `/private/tmp/nt_appdrive` 里的副本，碰不到真的设置；应用用自己的剪贴板，不动本机的；不进程序坞、不抢焦点。那个目录是固定的（日志里因此没有随机路径），所以同一时间只能跑一份。
+- `driver.mm` 编成动态库插进应用，用本检出的头文件编译。新旧两版应用如果在驱动用到的类上布局不同，旧应用要用它自己那个提交的检出来跑。
+- 一条用例一到两分钟。输出放 `local/runs/appdrive/`。
+- `records/` 是 `cases/` 在应用里的记录，也就是钉住的行为。有意改变行为时重录，提交说明里写明哪几行变了、为什么（`Fixtures-Update:`）。
+
+## 日志
+
+每个步骤一行，下面缩进的是它引起的变化，没有变化就什么都没有：
+
+| 行 | 内容 |
+|---|---|
+| `signals` | 发出的通知（场景、表、列、帧、级别、选择等），`*2` 是两次 |
+| `current`、`selection` | 当前行、列、级别、对象、所在的表；当前的选择 |
+| `history` | 撤销栈的位置、总数、最上面一条的类型和说明文字 |
+| `top`、`top col NN` | 当前表的列数、帧数；每列的类型、名字、父节点、开关，`行:级别.帧` |
+| `sub …` | 子表，格式相同 |
+| `level …` | 级别的类型、路径、每帧图像的摘要 |
+| `file` | 级别集合和表按存盘格式写出来的摘要；全文在输出目录的 `files/<摘要>.txt` |
+| `clipboard`、`scene` | 剪贴板里是哪种数据；场景改没改过 |
+| `ASKED`、`ANSWER` | 弹出的对话框和按钮；选了哪个。没有给答案的一律关掉 |
+| `returned` | 步骤没有做成，或者函数有返回值 |
+
+最后一行是 `DONE`。没有的话就是应用崩溃或超时，看 `<用例>.app.log`（里面有调用栈）。
+
+## 步骤
+
+用例的第一行写说明（`#`），然后 `scene <参考工程的场景>`，再往下一行一步。行和列从 0 数起。
+
+| 步骤 | 做什么 |
+|---|---|
+| `do MI_X` | 执行菜单命令 |
+| `undo`、`redo` | 撤销、重做 |
+| `answer <问题的一部分>=><按钮>` | 以后弹出这个问题时按哪个按钮 |
+| `cells r0 c0 r1 c1` | 选格子，当前位置移到左上角 |
+| `columns a b …` | 选列 |
+| `frames <级别> <帧> …` | 在级别条里选帧，不存在的跳过 |
+| `current r c` | 当前行和列 |
+| `extend r0 c0 r1 c1 <插入> <向上> r …` | 选这些格子，拖它们的拖柄，依次经过各行 |
+| `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
+| `movecolumns <抓住的列> c …` | 拖选中的列 |
+| `addframes <从> <到> <步长>` | “添加帧”弹窗按确定 |
+| `newlevel vector\|toonz\|raster <名> <从> <到> <步长> <增量>` | “新建级别”弹窗按确定 |
+| `removelevel <名>` | 从场景里删掉级别 |
+| `tool T_X`、`draw x0 y0 x1 y1` | 换工具；用当前工具画一笔 |
+| `pref <名> <值>` | 改首选项，名字见 `driver.mm` 的 `preference()` |
+| `flip` | 换时间表的方向 |
+| `save <路径>` | 存场景（工作目录里） |
+| `put r c <级别\|-> <帧> <数>`、`lock c 0\|1`、`name c <名>`、`expression c <式子>` | 布置现场，不进撤销 |
+
+`fuzz:<场景>:<种子>:<次数>` 是随机的步骤，同一个种子总是同样的步骤；最后撤销 25 次、重做 25 次。它用来对照两版应用，不存记录：应用自己在一些组合下会崩溃，两版要停在同一步。

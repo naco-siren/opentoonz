@@ -1,0 +1,261 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/subxsheet.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level sub01 object Col1 sheet top
+  file 15ef8c2e
+  history: 0 of 0
+  level sub01: child
+  level vec_sub: type 10 path +drawings/vec_sub.pli dirty 0 | 1=v1-4994e24b 2=v1-176644fb 3=v1-6fd08436 4=v1-9dd3c36a 5=v1-23b21d2d 6=v1-2e56d469 7=v1-2c21d83e 8=v1-db54c41d
+  scene: dirty 0
+  selection: none
+  sub sub01: columns 1 frames 8
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+columns 0
+  signals selection
+  selection: columns 0
+do MI_Copy
+  clipboard: StageObjectsData
+columns 0
+do MI_Paste
+  signals object xsheet
+  file 6a7991f4
+  history: 1 of 1 13 Paste Column :  Col1
+  scene: dirty 1
+  top: columns 3 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+undo
+  signals object xsheet
+  - top col 02
+  file 15ef8c2e
+  history: 0 of 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+redo
+  signals object xsheet
+  file 6a7991f4
+  history: 1 of 1 13 Paste Column :  Col1
+  top: columns 3 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+columns 0
+do MI_Clear
+  signals object xsheet
+  - top col 02
+  file 15ef8c2e
+  history: 2 of 2 13 Delete Column :  Col1
+  selection: columns
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+undo
+  signals object xsheet
+  file 6a7991f4
+  history: 1 of 2 13 Paste Column :  Col1
+  top: columns 3 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+redo
+  signals object xsheet
+  - top col 02
+  file 15ef8c2e
+  history: 2 of 2 13 Delete Column :  Col1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+cells 0 0 3 0
+  signals selection
+  selection: cells 0,0-3,0
+do MI_Copy
+  clipboard: TCellData
+cells 0 4 0 4
+  signals column levelSwitched object
+  current: row 0 column 4 scene level none object Col5 sheet top
+  selection: cells 0,4-0,4
+do MI_Paste
+  signals levelSwitched xsheet
+  current: row 0 column 4 scene level sub01 object Col5 sheet top
+  file cfab2ffa
+  history: 3 of 3 13 Paste Cells
+  selection: cells 0,4-3,4
+  top: columns 5 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+undo
+  signals levelSwitched xsheet
+  current: row 0 column 4 scene level none object Col5 sheet top
+  file 15ef8c2e
+  history: 2 of 3 13 Delete Column :  Col1
+  selection: cells 0,0--1,-1
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+redo
+  signals levelSwitched xsheet
+  current: row 0 column 4 scene level sub01 object Col5 sheet top
+  file cfab2ffa
+  history: 3 of 3 13 Paste Cells
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+cells 1 0 2 0
+  signals column frame object
+  current: row 1 column 0 scene level sub01 object Col1 sheet top
+  selection: cells 1,0-2,0
+do MI_Cut
+  signals selectionChanged sound xsheet
+  file 91a84eb3
+  history: 4 of 4 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+undo
+  signals xsheet
+  file cfab2ffa
+  history: 3 of 4 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+redo
+  signals xsheet
+  file 91a84eb3
+  history: 4 of 4 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+cells 1 0 2 0
+  selection: cells 1,0-2,0
+do MI_Insert
+  signals xsheet
+  file 4f503ef9
+  history: 5 of 5 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+undo
+  signals xsheet
+  file 91a84eb3
+  history: 4 of 5 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+redo
+  signals xsheet
+  file 4f503ef9
+  history: 5 of 5 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+current 0 1
+  signals column frame object
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+do MI_OpenChild
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Critical': Select a sub-xsheet cell. [OK]
+cells 1 0 2 0
+  signals column frame object
+  current: row 1 column 0 scene level sub01 object Col1 sheet top
+do MI_Cut
+  signals selectionChanged sound xsheet
+  file 91a84eb3
+  history: 6 of 6 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+undo
+  signals xsheet
+  file 4f503ef9
+  history: 5 of 6 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+redo
+  signals xsheet
+  file 91a84eb3
+  history: 6 of 6 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+cells 1 0 2 0
+  selection: cells 1,0-2,0
+do MI_Paste
+  signals xsheet
+  file 4f503ef9
+  history: 7 of 7 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+undo
+  signals xsheet
+  file 91a84eb3
+  history: 6 of 7 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.4 2:sub01.5 3:sub01.6 4:sub01.7 5:sub01.8
+redo
+  signals xsheet
+  file 4f503ef9
+  history: 7 of 7 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+columns 0
+  signals selection
+  selection: columns 0
+do MI_Copy
+  clipboard: StageObjectsData
+columns 0
+do MI_Paste
+  signals object xsheet
+  file ea153b0e
+  history: 8 of 8 13 Paste Column :  Col1
+  top: columns 6 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+undo
+  signals object xsheet
+  - top col 05
+  file 4f503ef9
+  history: 7 of 8 13 Paste Cells
+  top: columns 5 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+redo
+  signals object xsheet
+  file ea153b0e
+  history: 8 of 8 13 Paste Column :  Col1
+  top: columns 6 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+columns 0
+do MI_Clear
+  signals object xsheet
+  - top col 05
+  file 4f503ef9
+  history: 9 of 9 13 Delete Column :  Col1
+  selection: columns
+  top: columns 5 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+undo
+  signals object xsheet
+  file ea153b0e
+  history: 8 of 9 13 Paste Column :  Col1
+  top: columns 6 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+redo
+  signals object xsheet
+  - top col 05
+  file 4f503ef9
+  history: 9 of 9 13 Delete Column :  Col1
+  top: columns 5 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+do MI_CloseChild
+undo
+  signals object xsheet
+  file ea153b0e
+  history: 8 of 9 13 Paste Column :  Col1
+  top: columns 6 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.1 1-2:- 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+undo
+  signals object xsheet
+  - top col 05
+  file 4f503ef9
+  history: 7 of 9 13 Paste Cells
+  top: columns 5 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4
+DONE
