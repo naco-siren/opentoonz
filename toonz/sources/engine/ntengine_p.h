@@ -21,7 +21,9 @@ struct Engine::Imp {
 };
 
 struct Scene::Imp {
-  std::unique_ptr<ToonzScene> m_scene;
+  std::unique_ptr<ToonzScene> m_ownScene;  // null: the program's (adopted)
+  ToonzScene *m_scene = nullptr;
+  bool m_adopted      = false;
   const EngineConfig *m_config = nullptr;  // the engine's
   std::string m_name, m_path, m_projectName, m_outputPath;
   bool m_fileOnly = false;  // SceneOpen::fileOnly: no project, no render
@@ -44,6 +46,9 @@ void setCameraSize(double size);
 // (known issue 51)
 void setCurrentScene(ToonzScene *scene);
 ToonzScene *currentScene();
+
+// the output path as tcomposer chose it without -o, decoded
+TFilePath defaultOutputPath(ToonzScene *scene);
 
 // Scene::output() of the scene with these internals
 OutputInfo outputOf(const Scene::Imp *imp);

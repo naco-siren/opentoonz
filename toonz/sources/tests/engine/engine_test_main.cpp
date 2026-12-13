@@ -4,16 +4,22 @@
 // process gets scratch copies of stuff/ and of the reference project,
 // removed when it ends.
 //
-// Built three times: nexttoonz_engine_tests with an engine for rendering;
+// Built four times: nexttoonz_engine_tests with an engine for rendering;
 // with NEXTTOONZ_ENGINE_LEVELS, nexttoonz_engine_levels_tests with one for
 // levels only (EngineUse::levels, step 11.1b); with NEXTTOONZ_ENGINE_SCENES,
 // nexttoonz_engine_scenes_tests with one for scenes (EngineUse::scenes, step
-// 11.2b). The last two make no application object.
+// 11.2b); these two make no application object. And with
+// NEXTTOONZ_ENGINE_PROGRAM, nexttoonz_engine_program_tests with one for
+// rendering over a core that main() sets up itself, as the application
+// (EngineSetup::byProgram, step 20.1b; program_setup.cpp).
 //
 // With NEXTTOONZ_ENGINE_WITHOUT_APPLICATION set it makes none to render
 // either, and checks that create() says so (a ctest of its own).
 
 #include "engine_test_env.h"
+#ifdef NEXTTOONZ_ENGINE_PROGRAM
+#include "program_setup.h"
+#endif
 
 #ifdef NEXTTOONZ_WITH_QT
 // the GPU fxs, which the engine does not link: installed as tcomposer does
@@ -93,6 +99,8 @@ int main(int argc, char **argv) {
   const char *name = "nexttoonz_engine_levels_tests_";
 #elif defined(NEXTTOONZ_ENGINE_SCENES)
   const char *name = "nexttoonz_engine_scenes_tests_";
+#elif defined(NEXTTOONZ_ENGINE_PROGRAM)
+  const char *name = "nexttoonz_engine_program_tests_";
 #else
   const char *name = "nexttoonz_engine_tests_";
 #endif
@@ -115,7 +123,12 @@ int main(int argc, char **argv) {
   const bool withoutApplication = false;
 #endif
 
-  std::string stuff         = (g_scratch / "stuff").string();
+  std::string stuff = (g_scratch / "stuff").string();
+  nt::Status status;
+#ifdef NEXTTOONZ_ENGINE_PROGRAM
+  g_engine =
+      engine_test::setUpAsTheApplication(argv[0], stuff, record, &status);
+#else
   const char* systemPaths[] = {"TOONZROOT", stuff.c_str(), nullptr};
   nt::EngineConfig config;
   config.programPath = argv[0];
@@ -137,8 +150,8 @@ int main(int argc, char **argv) {
 #elif defined(NEXTTOONZ_ENGINE_SCENES)
   config.use = nt::EngineUse::scenes;
 #endif
-  nt::Status status;
   g_engine = nt::Engine::create(config, &status);
+#endif
   if (withoutApplication) {
     const bool told =
         !g_engine && status.code() == nt::Code::environment &&
@@ -154,7 +167,11 @@ int main(int argc, char **argv) {
   }
 
   int result = RUN_ALL_TESTS();
+#ifdef NEXTTOONZ_ENGINE_PROGRAM
+  if (!engine_test::deleteTheProgramsEngine(g_engine)) result = 1;
+#else
   delete g_engine;
+#endif
   std::error_code ec;
   fs::remove_all(g_scratch, ec);
   return result;

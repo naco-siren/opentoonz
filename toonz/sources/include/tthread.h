@@ -24,6 +24,9 @@ namespace TThread {
 //! Initializes all TThread namespace components.
 void DVAPI init();
 
+//! Whether init() was called.
+bool DVAPI isInitialized();
+
 //! What init() calls to install the program's main thread dispatcher
 //! (tthreadmessage.h), when one is set: the desktop's is Qt's (tnzqt). A
 //! program that never calls init() (tcleanup, tconverter) has none, as ever.

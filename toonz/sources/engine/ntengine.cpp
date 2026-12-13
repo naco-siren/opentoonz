@@ -15,6 +15,7 @@
 #include "texception.h"
 #include "tfilepath.h"
 #include "tfilepath_io.h"
+#include "tfiletype.h"
 #include "timagecache.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
@@ -24,6 +25,7 @@
 #include "tsimplecolorstyles.h"
 #include "tsystem.h"
 #include "tthread.h"
+#include "tthreadmessage.h"
 #include "tunit.h"
 #include "tvectorbrushstyle.h"
 
@@ -187,7 +189,7 @@ Engine *Engine::createForLevels(const EngineConfig &config,
 }
 
 Scene::Imp::~Imp() {
-  if (currentScene() == m_scene.get()) setCurrentScene(nullptr);
+  if (!m_adopted && currentScene() == m_scene) setCurrentScene(nullptr);
 }
 
 //------------------------------------------------------------------------------
@@ -196,7 +198,8 @@ Engine::Engine(Imp *imp) noexcept : m_imp(imp) {}
 
 Engine::~Engine() {
   try {
-    TImageCache::instance()->clear(true);
+    if (m_imp->m_config.setup == EngineSetup::byEngine)
+      TImageCache::instance()->clear(true);
   } catch (...) {
   }
   delete m_imp;
@@ -260,11 +263,70 @@ Engine *Engine::createForScenes(const EngineConfig &config,
   return new Engine(imp);
 }
 
+// EngineSetup::byProgram: the application's main() and TApp did what
+// create() does below. Each thing looked for here is one whose lack would
+// otherwise show far from its cause.
+Engine *Engine::createOnProgram(const EngineConfig &config, Status *status) {
+  if (config.use != EngineUse::render) {
+    report(status, Code::invalidArgument,
+           "a program that sets the core up makes an engine for renders");
+    return nullptr;
+  }
+  if (config.systemPaths || config.loadPlugins || config.installGraphics ||
+      config.installFxs) {
+    report(status, Code::invalidArgument,
+           "the system paths and the hooks are for an engine that sets the "
+           "core up");
+    return nullptr;
+  }
+  auto missing = [status](const char *what) {
+    report(status, Code::environment,
+           std::string("the program has not set up ") + what);
+    return nullptr;
+  };
+  const TFilePath stuff = TEnv::getStuffDir();
+  if (stuff == TFilePath() || !TFileStatus(stuff).isDirectory())
+    return missing("the stuff directory");
+  if (TVectorBrushStyle::getRootDir().isEmpty())
+    return missing("the library folders");
+  if (TFileType::getInfoFromExtension("png") == TFileType::UNKNOW_FILE)
+    return missing("the image formats");
+  if (!TMeasureManager::instance()->get("zdepth"))
+    return missing("the camera's units (addCameraMeasures())");
+  if (!TThread::mainThreadDispatcher()->isMainThread()) {
+    report(status, Code::environment,
+           "the engine is made on the main thread");
+    return nullptr;
+  }
+  if (!TThread::isInitialized())
+    return missing("the threads (TThread::init())");
+
+  Imp *imp        = new Imp;
+  imp->m_config   = config;
+  imp->m_stuffDir = toUtf8(stuff);
+  return new Engine(imp);
+}
+
 Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
   if (status) *status = Status();
   if (g_created) {
     report(status, Code::invalidArgument,
            "an engine was already created in this process");
+    return nullptr;
+  }
+  if (config.setup == EngineSetup::byProgram) {
+    Engine *engine = nullptr;
+    try {
+      engine = createOnProgram(config, status);
+    } catch (...) {
+      report(status, Code::internal, "unknown exception while looking at the "
+                                     "program's setup");
+    }
+    g_created = engine != nullptr;
+    return engine;
+  }
+  if (config.setup != EngineSetup::byEngine) {
+    report(status, Code::invalidArgument, "unknown engine setup");
     return nullptr;
   }
   g_created = true;
@@ -441,25 +503,13 @@ Scene *Engine::openScene(const char *path, Status *status,
       setCameraSize(scene->getCurrentCamera()->getSize().lx);
     }
 
-    // the output path as tcomposer chose it without -o
-    TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
-    if (out == TFilePath())
-      out = TFilePath("+outputs") + "$scenename.tif";
-    else if (out.getName() == "")
-      out = (out.getParentDir() + scene->getSceneName())
-                .withType(out.getType());
-    out = scene->decodeFilePath(out);
-    try {
-      out = TSystem::toLocalPath(out);
-    } catch (...) {
-    }
-
     Scene::Imp *imp     = new Scene::Imp;
     imp->m_name         = fp.getName();
     imp->m_path         = path;
     imp->m_projectName  = project->getName().getName();
-    imp->m_outputPath   = toUtf8(out);
-    imp->m_scene        = std::move(scene);
+    imp->m_outputPath   = toUtf8(defaultOutputPath(scene.get()));
+    imp->m_scene        = scene.get();
+    imp->m_ownScene     = std::move(scene);
     imp->m_config       = &m_imp->m_config;
     return new Scene(imp);
   } catch (TException &e) {
@@ -493,7 +543,8 @@ Scene *Engine::openSceneFile(const char *path, Status *status) noexcept {
     Scene::Imp *imp  = new Scene::Imp;
     imp->m_name      = fp.getName();
     imp->m_path      = path;
-    imp->m_scene     = std::move(scene);
+    imp->m_scene     = scene.get();
+    imp->m_ownScene  = std::move(scene);
     imp->m_config    = &m_imp->m_config;
     imp->m_fileOnly  = true;
     return new Scene(imp);
@@ -541,9 +592,24 @@ CameraInfo Scene::camera() const noexcept {
 
 OutputInfo Scene::output() const noexcept { return outputOf(m_imp); }
 
+TFilePath detail::defaultOutputPath(ToonzScene *scene) {
+  TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
+  if (out == TFilePath())
+    out = TFilePath("+outputs") + "$scenename.tif";
+  else if (out.getName() == "")
+    out =
+        (out.getParentDir() + scene->getSceneName()).withType(out.getType());
+  out = scene->decodeFilePath(out);
+  try {
+    out = TSystem::toLocalPath(out);
+  } catch (...) {
+  }
+  return out;
+}
+
 OutputInfo detail::outputOf(const Scene::Imp *imp) {
   OutputInfo info;
-  ToonzScene *scene     = imp->m_scene.get();
+  ToonzScene *scene     = imp->m_scene;
   TOutputProperties *op = scene->getProperties()->getOutputProperties();
   int from, to, step;
   op->getRange(from, to, step);

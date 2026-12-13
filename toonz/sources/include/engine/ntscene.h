@@ -37,6 +37,13 @@ struct OutputInfo {
   const char *path = nullptr;
 };
 
+// How Scene::save() saves (step 20.1b).
+struct SaveOptions {
+  // the scene's icon (sceneIcons/<scene> .png); without it nothing is drawn,
+  // as the application's automatic saves
+  bool icon = true;
+};
+
 // An open scene. Read-only in this first version (section 9.1): later
 // versions add views (palettes, levels, xsheet) to it without changing
 // what is here.
@@ -68,9 +75,11 @@ public:
   // as the app and tcleanup save it: the old file kept as .bak, the scene
   // icon made (through the installGraphics hook's OpenGL where the CPU
   // cannot draw it). Not for a scene opened as a file only
-  // (invalidArgument). internal, with the exception's message, when it
-  // cannot be written.
+  // (invalidArgument). When it cannot be written: environment, with the
+  // message, when that is the system's (a read-only scene, no such folder:
+  // the core's TSystemException), internal otherwise.
   Status save(const char *path) noexcept;
+  Status save(const char *path, const SaveOptions &options) noexcept;
 
   // A cleanup of the scene's scanned and full raster levels (step 11.2b),
   // as tcleanup did; it writes the levels, and leaves saving the scene to
@@ -83,6 +92,7 @@ public:
 private:
   friend class Engine;
   friend class ConvertJob;
+  friend class SceneAccess;
   Imp *m_imp;
 
   explicit Scene(Imp *imp) noexcept;

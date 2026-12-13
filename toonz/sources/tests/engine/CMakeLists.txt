@@ -30,6 +30,7 @@ add_executable(nexttoonz_engine_tests
     application_render.h
     application_render.cpp
     test_application_render.cpp
+    test_scene_access.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
@@ -139,6 +140,55 @@ nexttoonz_stage_runtime(nexttoonz_engine_scenes_tests
 
 gtest_discover_tests(nexttoonz_engine_scenes_tests
     TEST_PREFIX "engine_scenes."
+    PROPERTIES LABELS engine
+    DISCOVERY_TIMEOUT 120
+)
+
+# And with an engine over a core that the program has set up itself, as the
+# application does (EngineSetup::byProgram, step 20.1b): its own tests, and
+# the others' renders, jobs and scene files with the same expectations.
+add_executable(nexttoonz_engine_program_tests
+    engine_test_main.cpp
+    engine_test_env.h
+    program_setup.h
+    program_setup.cpp
+    test_program_engine.cpp
+    test_scene_access.cpp
+    test_renderjob.cpp
+    test_renderbuffers.cpp
+    test_scenefile.cpp
+    test_fx_frames.cpp
+    application_render.h
+    application_render.cpp
+    test_application_render.cpp
+)
+target_compile_definitions(nexttoonz_engine_program_tests PRIVATE
+    NEXTTOONZ_ENGINE_PROGRAM
+    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
+    NEXTTOONZ_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../golden/expected"
+    NEXTTOONZ_ENGINE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+)
+target_link_libraries(nexttoonz_engine_program_tests
+    PRIVATE
+        nexttoonzengine
+        ${_engine_shell_libs}
+        toonzlib
+        tnzstdfx
+        sound
+        image
+        colorfx
+        tnzbase
+        tnzcore
+        ${_engine_qt}
+        GTest::gtest
+)
+nexttoonz_stage_runtime(nexttoonz_engine_program_tests
+    nexttoonzengine toonzlib tnzstdfx sound image colorfx tnzext
+    tnzbase tnzcore ${_engine_runtime})
+
+gtest_discover_tests(nexttoonz_engine_program_tests
+    TEST_PREFIX "engine_program."
     PROPERTIES LABELS engine
     DISCOVERY_TIMEOUT 120
 )

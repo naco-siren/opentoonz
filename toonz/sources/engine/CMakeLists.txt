@@ -13,6 +13,7 @@ set(HEADERS
     ../include/engine/ntpixelbuffer.h
     ../include/engine/ntengine.h
     ../include/engine/ntscene.h
+    ../include/engine/ntsceneaccess.h
     ../include/engine/ntrenderjob.h
     ../include/engine/ntconvertjob.h
     ../include/engine/ntcleanupjob.h
@@ -21,6 +22,7 @@ set(HEADERS
 set(SOURCES
     ntstatus.cpp
     ntengine.cpp
+    ntscene.cpp
     ntrenderjob.cpp
     ntconvertjob.cpp
     ntcleanupjob.cpp

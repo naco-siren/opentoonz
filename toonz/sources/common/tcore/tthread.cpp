@@ -826,6 +826,10 @@ void Executor::init() {
 
 //---------------------------------------------------------------------
 
+bool TThread::isInitialized() { return globalImp != nullptr; }
+
+//---------------------------------------------------------------------
+
 //! This static method, which \b must be invoked in the controller thread,
 //! declares
 //! termination of all Executor-based components, forcing the execution of tasks

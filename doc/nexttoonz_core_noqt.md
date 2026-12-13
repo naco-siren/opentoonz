@@ -2815,6 +2815,23 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **内存缓存其实不影响最终渲染**：缓存管理器只认预览登记过的渲染，最终渲染没有登记。`RenderJob` 关掉它的害处在应用里是另一件事：关了不再打开，之后的预览就没有缓存了。20.1c 里应用一侧不许动它。
 - **参考工程加了三个场景** `output_stretch`、`output_stereo`、`output_opaque`（素材用现成的 `vec_square`）。它们没有 golden 图：立体的文件名不同，而且要钉的是两种取帧，由上面的测试管。A/B 渲染和 `nt` 也跳过它们。
 
+检查：macOS 测试 946 个全过；A/B 渲染 644 张只有已知的 KD-7 一张不同；OpenGL 的 322 张全同；不带 Qt 的 512 个全过。Linux 上除 `golden_fx_sweep_font_a`（一直如此）全过，不带 Qt 的 504 个全过。Linux 的对照 `application_render.linux.txt` 由 clang 生成，gcc 比对也相同。
+
+### 8.114 第 20.1b 步：引擎用在已初始化的程序和它自己的场景上（2026-12-12）
+
+应用还没有用上它们，应用行为不变。
+
+- **`EngineSetup::byProgram`**（`EngineConfig::setup`，Q20.1-A）：`Engine::create()` 什么都不初始化，只检查程序做过没有：stuff 目录、库目录、图像格式、相机单位、`TThread::init()`、是否在主线程。缺哪样就报哪样（`environment`），补上以后可以再调用。只用于渲染的引擎；给了系统路径或钩子会被拒绝，因为没有人会去用它们。引擎删除时不清图像缓存，那是程序的。
+- **`nt::SceneAccess`**（单独的头 `engine/ntsceneaccess.h`，Q20.1-B）：`adopt()` 在程序的 `ToonzScene` 上包一层 `nt::Scene`，不拥有它，也不动"样式的当前场景"；之后改了场景，帧数、相机、输出设置和渲染都跟着变。`saveSubXsheet()` 把一个子表存成单独的场景。这种场景暂不能用引擎清稿。
+- **`Scene::save(path, SaveOptions)`**：可以不做缩略图。错误分两种：系统的错误（只读、目录不存在）是 `environment`，其余是 `internal`，应用要靠它决定显示哪句话。tcleanup 只看成败，输出不变。
+- core 加了一个查询 `TThread::isInitialized()`。
+
+**证明**（新测试程序 `nexttoonz_engine_program_tests`，`main()` 照应用的顺序自己初始化，再用 `byProgram` 建引擎）：
+
+- *没有二次初始化*：`main()` 在初始化之后留下四个记号（线程初始化的次数、相机单位、笔刷目录、一种格式的类型），建好引擎后都还在。试着让 `create()` 重做一遍这四样，四处检查都报了错。
+- *没有漏掉引擎才做的部分*：渲染、特效、缓冲区、读场景和 20.1a 的对照，这几组测试原样在新程序里再跑一遍，用同一批对照文件，全部相同。
+- 接管的场景与引擎自己打开的相比，信息和像素相同；存出的文件（整个场景、子表、有无缩略图）与直接调 `ToonzScene::save()` 逐字节相同。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
