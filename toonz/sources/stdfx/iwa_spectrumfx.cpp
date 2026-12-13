@@ -104,7 +104,9 @@ void Iwa_SpectrumFx::calcBubbleMap(float3 *bubbleColor, double frame,
       // apply lens factor
       t = powf(t, lensFactor);
 
-      float tmp_rgb[2][3];
+      // zero: the second row is not computed when its ratio is 0, but it is
+      // added below, and what was there before may be a NaN
+      float tmp_rgb[2][3] = {};
       float tmp_t[2];
       float tmp_ratio[2];
 
