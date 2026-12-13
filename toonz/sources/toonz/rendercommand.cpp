@@ -29,6 +29,7 @@
 #include "toonz/scenefx.h"
 #include "toonz/movierenderer.h"
 #include "toonz/multimediarenderer.h"
+#include "toonz/renderframes.h"
 #include "toutputproperties.h"
 
 #ifdef _WIN32
@@ -192,12 +193,10 @@ public:
 class RenderCommand {
   int m_r0, m_r1, m_step;
   TFilePath m_fp;
-  int m_numFrames;
+  RenderFrames m_frames;  // what is rendered, but for a preview
   TPixel32 m_oldBgColor;
   static TPixel32 m_priorBgColor;
   TDimension m_oldCameraRes;
-  double m_r, m_stepd;
-  double m_timeStretchFactor;
 
   int m_multimediaRender;
 
@@ -206,11 +205,7 @@ public:
       : m_r0(0)
       , m_r1(-1)
       , m_step(1)
-      , m_numFrames(0)
-      , m_r(0)
-      , m_stepd(1)
       , m_oldCameraRes(0, 0)
-      , m_timeStretchFactor(1)
       , m_multimediaRender(0) {
     setCommandHandler("MI_Render", this, &RenderCommand::onRender);
     setCommandHandler("MI_FastRender", this, &RenderCommand::onFastRender);
@@ -239,13 +234,7 @@ bool RenderCommand::init(bool isPreview) {
                                                 : *sprop->getOutputProperties();
   outputSettings.getRange(m_r0, m_r1, m_step);
   /*-- For whole scene rendering, set m_r1 to scene length --*/
-  if (m_r0 == 0 && m_r1 == -1) {
-    m_r0 = 0;
-    m_r1 = scene->getFrameCount() - 1;
-  }
-  if (m_r0 < 0) m_r0 = 0;
-  if (m_r1 >= scene->getFrameCount()) m_r1 = scene->getFrameCount() - 1;
-  if (m_r1 < m_r0) {
+  if (!clampRenderRange(m_r0, m_r1, scene->getFrameCount())) {
     DVGui::warning(QObject::tr(
         "The command cannot be executed because the scene is empty."));
     return false;
@@ -266,13 +255,7 @@ sprop->getPreviewProperties()->setRenderSettings(rs);
 sprop->getOutputProperties()->setRenderSettings(rso);*/
 
   if (isPreview) {
-    /*--
-     * In Preview, time stretch is not considered, so store frame values as they
-     * are
-     * --*/
-    m_numFrames        = (int)(m_r1 - m_r0 + 1);
-    m_r                = m_r0;
-    m_stepd            = m_step;
+    // (the PreviewFxManager takes its frames from the preview settings)
     m_multimediaRender = 0;
     return true;
   }
@@ -329,14 +312,8 @@ sprop->getOutputProperties()->setRenderSettings(rso);*/
   double stretchFrom =
       (double)outputSettings.getRenderSettings().m_timeStretchFrom;
 
-  m_timeStretchFactor = stretchTo / stretchFrom;
-  m_stepd             = m_step / m_timeStretchFactor;
-
-  int stretchedR0 = tfloor(m_r0 * m_timeStretchFactor);
-  int stretchedR1 = tceil((m_r1 + 1) * m_timeStretchFactor) - 1;
-
-  m_r         = stretchedR0 / m_timeStretchFactor;
-  m_numFrames = (stretchedR1 - stretchedR0) / m_step + 1;
+  m_frames =
+      applicationRenderFrames(m_r0, m_r1, m_step, stretchFrom, stretchTo);
 
   // Update the multimedia render switch
   m_multimediaRender = outputSettings.getMultimediaRendering();
@@ -458,7 +435,8 @@ void RenderCommand::rasterRender(bool isPreview) {
     return;
   }
 
-  std::string ext = m_fp.getType();
+  std::string ext     = m_fp.getType();
+  const int numFrames = (int)m_frames.m_frames.size();
 
 #ifdef _WIN32
   if (ext == "avi" && !isPreview) {
@@ -539,7 +517,7 @@ void RenderCommand::rasterRender(bool isPreview) {
   /*-- Create progress dialog --*/
   RenderListener *listener =
       new RenderListener(movieRenderer.getTRenderer(), m_fp,
-                         ((m_numFrames - 1) / m_step) + 1, isPreview);
+                         ((numFrames - 1) / m_step) + 1, isPreview);
   // (the renderer is no QObject since step 17c: the connection goes when
   // this function ends, as it went with the renderer before)
   QMetaObject::Connection cancelConnection =
@@ -559,32 +537,33 @@ void RenderCommand::rasterRender(bool isPreview) {
   buildSceneProgressBar->setAttribute(Qt::WA_DeleteOnClose);
   buildSceneProgressBar->setWindowFlags(Qt::SubWindow | Qt::Dialog);
   buildSceneProgressBar->setMinimum(0);
-  buildSceneProgressBar->setMaximum(m_numFrames - 1);
+  buildSceneProgressBar->setMaximum(numFrames - 1);
   buildSceneProgressBar->setValue(0);
   buildSceneProgressBar->move(600, 500);
   buildSceneProgressBar->setWindowTitle(
       QObject::tr("Building Schematic...", "RenderCommand"));
   buildSceneProgressBar->show();
 
-  for (int i = 0; i < m_numFrames; ++i, m_r += m_stepd) {
+  for (int i = 0; i < numFrames; ++i) {
+    const double r = m_frames.m_frames[i];
     buildSceneProgressBar->setValue(i);
 
     if (rs.m_stereoscopic) scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
     TFxPair fx;
-    fx.m_frameA = buildSceneFx(scene, m_r, rs.m_shrinkX, isPreview);
+    fx.m_frameA = buildSceneFx(scene, r, rs.m_shrinkX, isPreview);
 
     if (fieldRendering && !isPreview)
-      fx.m_frameB = buildSceneFx(scene, m_r + 0.5 / m_timeStretchFactor,
+      fx.m_frameB = buildSceneFx(scene, r + m_frames.m_halfFrame,
                                  rs.m_shrinkX, isPreview);
     else if (rs.m_stereoscopic) {
       scene->shiftCameraX(rs.m_stereoscopicShift);
-      fx.m_frameB = buildSceneFx(scene, m_r + 0.5 / m_timeStretchFactor,
+      fx.m_frameB = buildSceneFx(scene, r + m_frames.m_halfFrame,
                                  rs.m_shrinkX, isPreview);
       scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
     } else
       fx.m_frameB = TRasterFxP();
     /*-- Register Fx for each frame to movieRenderer --*/
-    movieRenderer.addFrame(m_r, fx);
+    movieRenderer.addFrame(r, fx);
   }
   /*-- Close progress bar --*/
   buildSceneProgressBar->close();
@@ -778,8 +757,7 @@ void RenderCommand::multimediaRender() {
   multimediaRenderer.setDpi(cameraDpi.x, cameraDpi.y);
   multimediaRenderer.enablePrecomputing(true);
 
-  for (int i = 0; i < m_numFrames; ++i, m_r += m_stepd)
-    multimediaRenderer.addFrame(m_r);
+  for (double r : m_frames.m_frames) multimediaRenderer.addFrame(r);
 
   MultimediaProgressBar *listener =
       new MultimediaProgressBar(&multimediaRenderer);

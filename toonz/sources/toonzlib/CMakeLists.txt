@@ -6,6 +6,7 @@
 set(HEADERS
     ../include/toonz/fullcolorpalette.h
     ../include/toonz/movierenderer.h
+    ../include/toonz/renderframes.h
     ../include/toonz/multimediarenderer.h
     ../include/toonz/tcenterlinevectorizer.h
     ../include/toonz/txshlevel.h
@@ -192,6 +193,7 @@ set(SOURCES
     levelupdater.cpp
     logger.cpp
     movierenderer.cpp
+    renderframes.cpp
     multimediarenderer.cpp
     mypaintbrushstyle.cpp
     namebuilder.cpp

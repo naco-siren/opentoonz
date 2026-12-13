@@ -144,4 +144,6 @@ def render_scene(tcomposer: Path, ws: Workspace, scene: str, out_dir: Path, *, t
 
 
 def list_scenes(project: Path) -> list[str]:
-    return sorted(p.stem for p in (project / "scenes").glob("*.tnz"))
+    # output_*: no goldens (tests/golden/CMakeLists.txt), and a stereoscopic
+    # one is written under other names; the engine's tests pin them
+    return sorted(p.stem for p in (project / "scenes").glob("*.tnz") if not p.stem.startswith("output_"))

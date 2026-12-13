@@ -24,6 +24,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_offscreen_canvas.cpp
     ../toonzlib/test_palette_format.cpp
     ../toonzlib/test_region_style_canvas.cpp
+    ../toonzlib/test_renderframes.cpp
     ../toonzlib/test_scrub_player.cpp
     ../toonzlib/test_stroke_style_canvas.cpp
     ../toonzlib/test_style_canvas.cpp

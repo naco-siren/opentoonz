@@ -27,6 +27,9 @@ add_executable(nexttoonz_engine_tests
     test_convertjob.cpp
     test_cleanupjob.cpp
     test_fx_frames.cpp
+    application_render.h
+    application_render.cpp
+    test_application_render.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"

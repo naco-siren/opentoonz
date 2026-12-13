@@ -61,6 +61,13 @@ endif()
 foreach(_scene ${_scenes})
     get_filename_component(_name ${_scene} NAME_WE)
 
+    # output_*: the output settings the application and tcomposer treat
+    # differently (known issue 104). The engine's tests pin what each of them
+    # renders (engine/test_application_render.cpp).
+    if(_name MATCHES "^output_")
+        continue()
+    endif()
+
     # Scenes whose output depends on more than the code under test. Their
     # goldens come from Linux (glibc, and Mesa llvmpipe for the GLSL ones)
     # and they are compared there only:
