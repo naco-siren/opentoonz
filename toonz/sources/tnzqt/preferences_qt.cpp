@@ -1,9 +1,8 @@
 // The interface's view of Preferences in Qt types (step 15c of
 // doc/nexttoonz_core_noqt.md): the members of preferences.h that take or
-// give Qt types, the items as the preferences popup shows them, the style
-// sheet, and the level formats' matching with QRegularExpression. Only the
-// build with Qt compiles this file (the way of step 4); the data are in
-// preferences.cpp.
+// give Qt types, the items as the preferences popup shows them, and the style
+// sheet. Only the build with Qt compiles this file (the way of step 4); the
+// data are in preferences.cpp.
 
 #include "toonz/preferences.h"
 #include "toonz/preferencesitem.h"
@@ -64,17 +63,6 @@ QVariant toVariant(const PreferencesValue &value) {
 }
 
 }  // namespace
-
-// --- the level formats' matching, as before step 15c ----------------------
-
-bool levelFormatMatchesWithQt(const std::wstring &pattern,
-                              const std::wstring &path) {
-  const QRegularExpression re(qs(pattern),
-                              QRegularExpression::CaseInsensitiveOption);
-  const QString subject           = qs(path);
-  const QRegularExpressionMatch m = re.match(subject);
-  return m.hasMatch() && m.capturedLength(0) == subject.length();
-}
 
 // --- the items ------------------------------------------------------------
 

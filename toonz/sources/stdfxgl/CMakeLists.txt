@@ -51,6 +51,7 @@ _find_toonz_library(TNZLIBS "tnzcore;tnzbase;toonzlib")
 
 target_link_libraries(tnzstdfxgl
     tnzstdfx
+    tnzqt
     ${TNZLIBS}
     tnzglview
     Qt5::Core Qt5::Gui Qt5::OpenGL

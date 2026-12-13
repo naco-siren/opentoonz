@@ -1,41 +1,14 @@
-// The QStringList members of TLevelReader and TLevelWriter (tlevel_io.h) and,
-// on Windows, the renumbering of frame files with QDir and QFile; built with
-// Qt only (doc/nexttoonz_core_noqt.md, 8d-0).
+// Windows only, with Qt: see renumberFidsWithQt() below. Not built since the
+// Windows CI is off (known issue 103).
 
 #include "tlevel_io.h"
 #include "tsystem.h"
 
-#include <QString>
-#include <QStringList>
-#ifdef _WIN32
 #include <QDir>
 #include <QFile>
-#endif
+#include <QString>
+#include <QStringList>
 
-namespace {
-void append(QStringList &out, const std::vector<std::string> &names) {
-  for (const std::string &n : names) out.push_back(QString::fromStdString(n));
-}
-}  // namespace
-
-void TLevelReader::getSupportedFormats(QStringList &names) {
-  std::vector<std::string> v;
-  getSupportedFormats(v);
-  append(names, v);
-}
-
-//-----------------------------------------------------------
-
-void TLevelWriter::getSupportedFormats(QStringList &names,
-                                       bool onlyRenderFormats) {
-  std::vector<std::string> v;
-  getSupportedFormats(v, onlyRenderFormats);
-  append(names, v);
-}
-
-//-----------------------------------------------------------
-
-#ifdef _WIN32
 // TLevelWriter::renumberFids() as it was before the core had a version
 // without Qt. Only Windows still uses it: the differential test that found
 // the two to leave the same files (test_tlevel_io_qt.cpp, which keeps a copy
@@ -119,4 +92,3 @@ void renumberFidsWithQt(const TFilePath &m_path,
     }
   }
 }
-#endif

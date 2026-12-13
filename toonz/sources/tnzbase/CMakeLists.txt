@@ -80,7 +80,6 @@ set(SOURCES
     ../common/tparam/trangeparam.cpp
     ../common/tparam/tspectrumparam.cpp
     ../common/tparam/ttonecurveparam.cpp
-    ../common/tparam/ttonecurveparam_qt.cpp
     ../common/txsheet/tcolumnset.cpp
     ../common/tfx/binaryFx.cpp
     texternfx.cpp
@@ -91,7 +90,6 @@ set(SOURCES
     ../common/tfx/tpassivecachemanager.cpp
     ../common/tfx/tpredictivecachemanager.cpp
     tfxattributes.cpp
-    tfxattributes_qt.cpp
     tfxutil.cpp
     ../common/tfx/tmacrofx.cpp
     trasterfx.cpp
@@ -101,7 +99,6 @@ set(SOURCES
     ../common/tfx/unaryFx.cpp
     ../common/tfx/zeraryFx.cpp
     ../common/tapptools/tcli.cpp
-    ../common/tapptools/tcli_qt.cpp
     ../common/tapptools/tcolorutils.cpp
     ../common/tapptools/tparamundo.cpp
     ../common/ttest/ttest.cpp

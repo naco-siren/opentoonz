@@ -8,8 +8,8 @@
 # thread dispatcher (tgcddispatcher.h).
 if(WITH_QT)
     # the GPU fxs, as tcomposer installs them (step 19e)
-    set(_engine_shell_libs tnzstdfxgl)
-    set(_engine_runtime tnzstdfxgl tnzglview)
+    set(_engine_shell_libs tnzstdfxgl tnzqt)
+    set(_engine_runtime tnzstdfxgl tnzqt tnzglview)
     set(_engine_qt Qt5::Core)
 else()
     set(_engine_shell_libs tnzstdfx)

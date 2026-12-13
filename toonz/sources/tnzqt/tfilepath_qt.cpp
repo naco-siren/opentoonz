@@ -1,7 +1,7 @@
 // The members of TFilePath, TFrameId and TFileType that take or give Qt
 // types (tfilepath.h, tfiletype.h). They are for the code on the Qt side and
 // are built only with Qt; the rest of these classes no longer uses Qt
-// (doc/nexttoonz_core_noqt.md, migration step 4).
+// (doc/nexttoonz_core_noqt.md, migration step 4). In tnzqt since step 20c.
 
 #include "tfilepath.h"
 #include "tfiletype.h"
@@ -15,16 +15,6 @@ TFrameId::TFrameId(int f, QString str, int p, char s)
     , m_startSeqInd(s) {}
 
 QString TFrameId::getLetter() const { return QString::fromStdWString(m_letter); }
-
-#ifndef __APPLE__
-// On Apple, tfilepath.cpp asks CoreFoundation, which is what Qt does there.
-// Elsewhere Qt uses ICU or the C library; this keeps it until the core no
-// longer links Qt.
-int TFrameId::compareLetters(const std::wstring &a, const std::wstring &b) {
-  return QString::localeAwareCompare(QString::fromStdWString(a),
-                                     QString::fromStdWString(b));
-}
-#endif
 
 //-----------------------------------------------------------------------------
 

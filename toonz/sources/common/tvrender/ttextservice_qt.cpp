@@ -181,7 +181,7 @@ public:
   std::unique_ptr<TTextService::Image> readImage(
       const TFilePath &path) const override {
     return std::unique_ptr<TTextService::Image>(
-        new QtImage(QImage(path.getQString())));
+        new QtImage(QImage(qs(path.getWideString()))));
   }
 
   std::unique_ptr<TTextService::Painter> paintOn(

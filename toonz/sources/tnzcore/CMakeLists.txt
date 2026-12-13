@@ -139,7 +139,6 @@ set(SOURCES
     ../common/tsound/tsound_output.cpp
     ../common/tcore/tmathutil.cpp
     ../common/tproperty.cpp
-    ../common/tproperty_qt.cpp
     ../common/tcore/trandom.cpp
     ../common/tcore/tsmartpointer.cpp
     ../common/tcore/tstopwatch.cpp
@@ -167,17 +166,16 @@ set(SOURCES
     ../common/tsystem/cpuextensions.cpp
     ../common/tsystem/tbigmemorymanager.cpp
     ../common/tcontenthistory.cpp
-    ../common/tcontenthistory_qt.cpp
+    ../common/tcontenthistorydate_qt.cpp
     ../common/tsystem/tfilepath.cpp
-    ../common/tsystem/tfilepath_qt.cpp
+    ../common/tsystem/tfilepath_letters_qt.cpp
     ../common/tsystem/tfilepath_io.cpp
     ../common/tsystem/tfiletype.cpp
     ../common/tcache/timagecache.cpp
-    ../common/tcache/timagecache_qt.cpp
     ../common/tsystem/tlogger.cpp
     ../common/tsystem/tpluginmanager.cpp
     ../common/tsystem/tsystem.cpp
-    ../common/tsystem/tsystem_qt.cpp
+    ../common/tsystem/tsystem_services_qt.cpp
     ../common/tvectorimage/cornerdetector.cpp
     ../common/tvectorimage/drawutil.cpp
     ../common/tvectorimage/tcomputeregions.cpp
@@ -190,15 +188,11 @@ set(SOURCES
     ../common/tsound/tsop.cpp
     ../common/tsound/tsound.cpp
     ../common/tsound/tsound_io.cpp
-    ../common/tsound/tsound_io_qt.cpp
     ../common/timage_io/timage_io.cpp
-    ../common/timage_io/timage_io_qt.cpp
     ../common/timage_io/tlevel_io.cpp
-    ../common/timage_io/tlevel_io_qt.cpp
     ../common/trasterimage/tcodec.cpp
     ../common/trasterimage/trasterimage.cpp
     ../common/tvrender/tcolorstyles.cpp
-    ../common/tvrender/tcolorstyles_qt.cpp
     ../common/tvrender/tellipticbrush.cpp
     ../common/tvrender/tvectorcanvas.cpp
     ../common/tvrender/tinbetween.cpp
@@ -237,7 +231,6 @@ set(SOURCES
     ../common/trop/tropcm.cpp
     ../common/trop/trop_borders.cpp
     ../common/tstream/tstream.cpp
-    ../common/tstream/tstream_qt.cpp
     ../common/tstream/tstreamexception.cpp
     ../common/tstream/tpersistset.cpp
     ../common/tiio/tiio.cpp
@@ -269,6 +262,9 @@ set(SOURCES
 if(BUILD_TARGET_WIN)
     set(SOURCES ${SOURCES}
         ../common/tsound/tsound_nt.cpp
+        # on Qt still (step 20c of doc/nexttoonz_core_noqt.md)
+        ../common/tsystem/tsystem_win_qt.cpp
+        ../common/timage_io/tlevel_io_win_qt.cpp
     )
 elseif(BUILD_TARGET_APPLE)
     # The sound output on macOS and Linux (tsound_qt.cpp, Qt Multimedia) is
@@ -285,9 +281,9 @@ endif()
 # mutexes) took Qt out of tthreadmessage.h, which is what kept
 # tsmartpointer.cpp on it; step 3 (the string conversions) freed tconvert.h
 # and with it the next eight; step 4 TFilePath and TFrameId, whose Qt members
-# are in tfilepath_qt.cpp; step 5 the sound track registry and tdata.cpp, as
+# are in tnzqt/tfilepath_qt.cpp; step 5 the sound track registry and tdata.cpp, as
 # the stream, image cache and image I/O headers lost Qt; step 6a the file
-# system part of tsystem.cpp, whose Qt members are in tsystem_qt.cpp; step 6b
+# system part of tsystem.cpp, whose Qt members are in tnzqt/tsystem_qt.cpp; step 6b
 # the key-value store, whose QSettings store is in tkeyvaluestore_qt.cpp; step
 # 6c tenv.cpp and tfilepath_io.cpp, as the process information left Qt; step 7
 # the translatable text (the vector image and style sources compile without
@@ -571,7 +567,7 @@ if(NOT WITH_QT)
 endif()
 
 if(NOT APPLE)
-    # Off Apple, frame letters are still ordered by Qt (tfilepath_qt.cpp).
+    # Off Apple, frame letters are still ordered by Qt (tfilepath_letters_qt.cpp).
     set_source_files_properties(../common/tsystem/tfilepath.cpp
         PROPERTIES COMPILE_DEFINITIONS NEXTTOONZ_LETTER_ORDER_FROM_QT)
 endif()
@@ -579,7 +575,7 @@ endif()
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
-    # Network: the host name (QHostInfo, tsystem_qt.cpp)
+    # Network: the host name (QHostInfo, tsystem_win_qt.cpp)
     Qt5::Core Qt5::Gui Qt5::Network
     ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}

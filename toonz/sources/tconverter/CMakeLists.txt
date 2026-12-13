@@ -10,6 +10,7 @@ target_link_libraries(tconverter
     Qt5::Core
     Qt5::Gui
     nexttoonzengine
+    tnzqt
     # the formats through ffmpeg (step 13d)
     ffmpegio
     tnzbase

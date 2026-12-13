@@ -49,6 +49,7 @@ endif()
 
 target_link_libraries(ffmpegio
     PRIVATE
+        tnzqt
         toonzlib
         image
         sound

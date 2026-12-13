@@ -30,6 +30,7 @@ target_compile_definitions(nexttoonz_toonzlib_tests
 
 target_link_libraries(nexttoonz_toonzlib_tests
     PRIVATE
+        tnzqt
         toonzlib
         image
         tnzstdfx
@@ -58,7 +59,7 @@ target_link_libraries(nexttoonz_toonzlib_tests
 # macOS: stage the @executable_path dylibs next to the
 # test binary (no-op elsewhere; see nexttoonz_stage_runtime in ../CMakeLists.txt).
 nexttoonz_stage_runtime(nexttoonz_toonzlib_tests
-    toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore tfarm
+    tnzqt toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore tfarm
     ffmpegio sound toonzqt toonzscript
 )
 

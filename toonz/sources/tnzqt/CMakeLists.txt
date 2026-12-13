@@ -1,0 +1,53 @@
+# tnzqt: the Qt side of the core (step 20 of doc/nexttoonz_core_noqt.md,
+# decision Q20-A (b)): the members of the core's classes that take or give
+# Qt types (TFilePath(QString) and the like), declared in the core's headers
+# and defined here, and not in the core's libraries, which link no Qt. The
+# interface, the desktop programs and the libraries between them link it; a
+# build without Qt has no such members and does not build it.
+#
+# The classes are the core's: on Windows, where they are imported from the
+# core's DLLs, defining a member of theirs here has not been tried with MSVC
+# (known issue 103).
+
+set(SOURCES
+    preferences_qt.cpp
+    stage2_qt.cpp
+    tcli_qt.cpp
+    tcolorstyles_qt.cpp
+    tcontenthistory_qt.cpp
+    tfilepath_qt.cpp
+    tfxattributes_qt.cpp
+    timage_io_qt.cpp
+    timagecache_qt.cpp
+    tlevel_io_qt.cpp
+    tproperty_qt.cpp
+    tsound_io_qt.cpp
+    tstageobject_qt.cpp
+    tstream_qt.cpp
+    ttonecurveparam_qt.cpp
+    txshsoundtextlevel_qt.cpp
+)
+
+# Windows keeps its file-system code, these members with it, in tnzcore
+if(NOT BUILD_TARGET_WIN)
+    list(APPEND SOURCES tsystem_qt.cpp)
+endif()
+
+add_library(tnzqt SHARED ${SOURCES})
+
+target_compile_definitions(tnzqt PRIVATE TNZQT_EXPORTS)
+
+if(BUILD_ENV_APPLE)
+    set_target_properties(tnzqt PROPERTIES
+        INSTALL_NAME_DIR "@executable_path"
+        BUILD_WITH_INSTALL_NAME_DIR ON
+    )
+endif()
+
+target_link_libraries(tnzqt
+    toonzlib
+    tnzbase
+    tnzcore
+    # Widgets: QAction (stage2_qt.cpp)
+    Qt5::Core Qt5::Gui Qt5::Widgets
+)

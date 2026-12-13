@@ -14,7 +14,7 @@ bool fromStr(std::string &value, std::string s) {
 }
 
 bool fromStr(TFilePath &value, std::string s) {
-  value = TFilePath(QString::fromLocal8Bit(s.c_str()));
+  value = TFilePath(QString::fromLocal8Bit(s.c_str()).toStdWString());
   return true;
 }
 

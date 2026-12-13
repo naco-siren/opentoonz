@@ -56,6 +56,7 @@ endif()
 
 target_link_libraries(toonzscript
     PRIVATE
+        tnzqt
         toonzlib
         tnzext
         tnzbase

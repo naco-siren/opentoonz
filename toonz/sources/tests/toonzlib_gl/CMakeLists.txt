@@ -29,6 +29,7 @@ target_compile_definitions(nexttoonz_toonzlib_gl_tests
 
 target_link_libraries(nexttoonz_toonzlib_gl_tests
     PRIVATE
+        tnzqt
         toonzlib
         image
         tnzstdfx
@@ -47,7 +48,7 @@ target_link_libraries(nexttoonz_toonzlib_gl_tests
 )
 
 nexttoonz_stage_runtime(nexttoonz_toonzlib_gl_tests
-    toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview toonzglview tnzext tnzbase tnzcore
+    tnzqt toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview toonzglview tnzext tnzbase tnzcore
     ffmpegio sound
 )
 

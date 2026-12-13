@@ -38,6 +38,11 @@ function(nexttoonz_stage_runtime target)
         list(APPEND _deps ${NEXTTOONZ_CANVAS_LIBS})
         list(REMOVE_DUPLICATES _deps)
     endif()
+    # what tnzqt loads
+    if("tnzqt" IN_LIST _deps)
+        list(APPEND _deps toonzlib tnzext tnzbase)
+        list(REMOVE_DUPLICATES _deps)
+    endif()
     foreach(_dep ${_deps})
         add_custom_command(TARGET ${target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -145,6 +150,7 @@ if(WITH_QT)
         ${CMAKE_CURRENT_SOURCE_DIR}/core)
     target_link_libraries(nexttoonz_core_tests
         PRIVATE
+            tnzqt
             tnzcore
             tnzbase
             # Plastic without Qt (test_plastic_noqt.cpp, step 12f)
@@ -157,14 +163,14 @@ if(WITH_QT)
             GTest::gtest
             GTest::gtest_main
     )
-    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase tnzext sound)
+    nexttoonz_stage_runtime(nexttoonz_core_tests tnzqt tnzcore tnzbase tnzext sound)
 
     # Prints the executable's path as the core and Qt see it; the core tests
     # launch it in several ways (step 6c of doc/nexttoonz_core_noqt.md).
     add_executable(nexttoonz_appinfo_probe
         ${CMAKE_CURRENT_SOURCE_DIR}/core/appinfo_probe.cpp)
-    target_link_libraries(nexttoonz_appinfo_probe PRIVATE tnzcore Qt5::Core)
-    nexttoonz_stage_runtime(nexttoonz_appinfo_probe tnzcore)
+    target_link_libraries(nexttoonz_appinfo_probe PRIVATE tnzqt tnzcore Qt5::Core)
+    nexttoonz_stage_runtime(nexttoonz_appinfo_probe tnzqt tnzcore)
     add_dependencies(nexttoonz_core_tests nexttoonz_appinfo_probe)
     target_compile_definitions(nexttoonz_core_tests PRIVATE
         NEXTTOONZ_APPINFO_PROBE="$<TARGET_FILE:nexttoonz_appinfo_probe>")

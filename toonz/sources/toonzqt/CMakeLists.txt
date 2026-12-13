@@ -268,6 +268,11 @@ if(WITH_TRANSLATION)
     add_compile_translations_command(toonzqt toonzqt)
 endif()
 
+# Saving an edited MyPaint brush, out of toonzlib since step 20c of
+# doc/nexttoonz_core_noqt.md: added here, after the translations, because its
+# texts stay in toonzlib.ts (toonzlib/CMakeLists.txt).
+target_sources(toonzqt PRIVATE mypaintbrushstyle_qt.cpp)
+
 if(BUILD_ENV_APPLE)
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-install_name,@executable_path/libtoonzqt.dylib")
     add_dependencies(toonzqt tnzcore tnzbase tnzext toonzlib sound)
@@ -316,3 +321,5 @@ target_link_libraries(toonzqt tnzglview)
 target_link_libraries(toonzqt toonzscript)
 # TMsgCore and DVGui::warning, in tfarm since step 13c
 target_link_libraries(toonzqt tfarm)
+# The core's members with Qt types (step 20c of doc/nexttoonz_core_noqt.md)
+target_link_libraries(toonzqt tnzqt)

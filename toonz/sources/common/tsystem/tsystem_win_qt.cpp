@@ -1,8 +1,7 @@
-// The members of TSystem and TFileStatus that take or give Qt types
-// (tsystem.h), and the ones that still use Qt: everything on Windows, where
-// tsystem.cpp's file-system code is not built, and elsewhere what step 6c of
-// doc/nexttoonz_core_noqt.md gives the core its own versions of. The build
-// without Qt leaves this file out.
+// Windows only: its file system, processes and names, still on Qt, with the
+// members of TSystem and TFileStatus that take or give Qt types (elsewhere
+// in tnzqt/tsystem_qt.cpp). Not built since the Windows CI is off (known
+// issue 103); it goes when Windows comes back.
 
 #include "tsystem.h"
 #include "tconvert.h"
@@ -29,12 +28,10 @@
 #include <QDesktopServices>
 #include <QHostInfo>
 
-#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
 #include <shellapi.h>
 #include <winnt.h>
-#endif
 
 #include <cwctype>  // Include the header for towlower
 
@@ -77,16 +74,13 @@ QDateTime TFileStatus::getCreationTime() const {
 
 //-----------------------------------------------------------------------------------
 
-#ifdef _WIN32
 TINT64 TFileStatus::getLastModificationMsecs() const {
   if (!m_exist) return 0;
   return QFileInfo(QString::fromStdWString(m_path))
       .lastModified()
       .toMSecsSinceEpoch();
 }
-#endif
 
-#ifdef _WIN32
 
 TFileStatus::TFileStatus(const TFilePath &path)
     : m_path(path.getWideString()) {
@@ -103,11 +97,9 @@ bool TFileStatus::isLink() const {
   return QFileInfo(QString::fromStdWString(m_path)).isSymLink();
 }
 
-#endif  // _WIN32
 
 //------------------------------------------------------------
 
-#ifdef _WIN32
 
 //------------------------------------------------------------
 // Windows: the process and its machine as Qt gives them (step 6c did the
@@ -207,7 +199,6 @@ std::wstring environmentVariable(const char *name) {
 
 }  // namespace TSystemQtSemantics
 
-#endif  // _WIN32
 
 //------------------------------------------------------------
 // The QString versions
@@ -243,31 +234,6 @@ QString TSystem::getSystemValue(const TFilePath &name) {
 
 std::string TSystem::getSystemValueUtf8(const TFilePath &name) {
   return getSystemValue(name).toStdString();
-}
-
-//------------------------------------------------------------
-
-// The built-in showDocument service of the build with Qt (tsystem.cpp)
-bool showDocumentWithQt(const TFilePath &path) {
-#ifdef _WIN32
-  HINSTANCE ret = ShellExecuteW(0, L"open", path.getWideString().c_str(), 0, 0,
-                                SW_SHOWNORMAL);
-
-  // ShellExecute returns a value greater than 32 if successful
-  if (reinterpret_cast<intptr_t>(ret) <= 32) {
-    qWarning("Can't open document: %ls", path.getWideString().c_str());
-    return false;
-  }
-  return true;
-#else
-  // Use QDesktopServices for cross-platform support
-  QUrl url = QUrl::fromLocalFile(toQString(path));
-  if (!QDesktopServices::openUrl(url)) {
-    qWarning("Can't open document: %s", toQString(path).toUtf8().constData());
-    return false;
-  }
-  return true;
-#endif
 }
 
 //------------------------------------------------------------
@@ -326,7 +292,6 @@ void TSystem::readDirectory(TFilePathSet &dst, const QDir &dir,
     throw TSystemException(TFilePath(dir.path().toStdWString()),
                            " is not a directory");
   QStringList entries;
-#ifdef _WIN32
   WIN32_FIND_DATA find_dir_data;
   QString dir_search_path = dir.absolutePath() + "\\*";
   QDir::Filters filter    = dir.filter();
@@ -389,9 +354,6 @@ void TSystem::readDirectory(TFilePathSet &dst, const QDir &dir,
     } while (FindNextFile(hFind, &find_dir_data));
     FindClose(hFind);  // FIXED: Added FindClose
   }
-#else
-  entries = (dir.entryList(dir.filter() | QDir::NoDotAndDotDot));
-#endif
 
   TFilePath dirPath(dir.path().toStdWString());
 
@@ -410,15 +372,6 @@ void TSystem::readDirectory(TFilePathSet &dst, const QDir &dir,
 
 //------------------------------------------------------------
 
-#ifndef _WIN32
-
-void TSystem::readDirectory_DirItems(QStringList &dst, const TFilePath &path) {
-  std::vector<std::wstring> items;
-  readDirectory_DirItems(items, path);
-  for (const std::wstring &item : items) dst.append(QString::fromStdWString(item));
-}
-
-#else
 
 //------------------------------------------------------------
 // Windows: the file-system code as it was, on Qt
@@ -438,7 +391,6 @@ void TSystem::readDirectory_DirItems(QStringList &dst, const TFilePath &path) {
 
   QDir dir(toQString(path));
 
-#ifdef _WIN32
   QString pathStr = toQString(path);
   if (pathStr.startsWith("\\\\") || pathStr.startsWith("//")) {
     dst = dir.entryList(QDir::AllDirs | QDir::NoDotAndDotDot | QDir::Readable,
@@ -477,10 +429,6 @@ void TSystem::readDirectory_DirItems(QStringList &dst, const TFilePath &path) {
 
   for (const QString &name : entries) dst.push_back(QString(name));
 
-#else
-  dst = dir.entryList(QDir::AllDirs | QDir::NoDotAndDotDot | QDir::Readable,
-                      QDir::Name | QDir::LocaleAware);
-#endif
 }
 
 //------------------------------------------------------------
@@ -494,7 +442,6 @@ void TSystem::readDirectory(TFilePathSet &groupFpSet, TFilePathSet &allFpSet,
   std::set<TFilePath, CaselessFilepathLess> fileSet_all;
 
   QStringList fil;
-#ifdef _WIN32
   WIN32_FIND_DATA find_dir_data;
   QString dir_search_path = QDir(toQString(path)).absolutePath() + "\\*";
   auto addEntry           = [&]() {
@@ -516,10 +463,6 @@ void TSystem::readDirectory(TFilePathSet &groupFpSet, TFilePathSet &allFpSet,
     } while (FindNextFile(hFind, &find_dir_data));
     FindClose(hFind);  // FIXED: Added FindClose
   }
-#else
-  fil = QDir(toQString(path))
-            .entryList(QDir::Files | QDir::NoDotAndDotDot | QDir::Readable);
-#endif
 
   if (fil.empty()) return;
 
@@ -687,7 +630,7 @@ void TSystem::copyDir(const TFilePath &dst, const TFilePath &src) {
       TFilePath dstDir = dst + srcDir.getName();
       copyDir(dstDir, srcDir);
     } else {
-      TFilePath srcFi = dst + TFilePath(fi.fileName());
+      TFilePath srcFi = dst + TFilePath(fi.fileName().toStdWString());
       QFile::copy(fi.filePath(), toQString(srcFi));
     }
   }
@@ -743,18 +686,11 @@ void TSystem::replaceFile(const TFilePath &dst,
 
   if (dst == src) return;
 
-#ifdef _WIN32
   const std::wstring srcPath = src.getWideString();
   const std::wstring dstPath = dst.getWideString();
   if (!MoveFileExW(srcPath.c_str(), dstPath.c_str(),
                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
     throw TSystemException(dst, "can't replace file!");
-#else
-  const QByteArray srcPath = QFile::encodeName(toQString(src));
-  const QByteArray dstPath = QFile::encodeName(toQString(dst));
-  if (std::rename(srcPath.constData(), dstPath.constData()) != 0)
-    throw TSystemException(dst, "can't replace file!");
-#endif
 }
 
 //------------------------------------------------------------
@@ -768,107 +704,6 @@ void TSystem::deleteFile(const TFilePath &fp) {
 //------------------------------------------------------------
 
 void TSystem::hideFile(const TFilePath &fp) {
-#ifdef _WIN32
   if (!SetFileAttributesW(fp.getWideString().c_str(), FILE_ATTRIBUTE_HIDDEN))
     throw TSystemException(fp, "can't hide file!");
-#else  // MACOSX, and others
-  TSystem::renameFile(TFilePath(fp.getParentDir() + L"." + fp.getLevelNameW()),
-                      fp);
-#endif
-}
-
-#endif  // _WIN32
-
-//------------------------------------------------------------
-
-#ifdef LINUX
-#include <QStorageInfo>
-#include <QTextStream>
-
-// The Linux branch of TSystem::moveFileToRecycleBin (tsystempd.cpp), moved
-// here as it was (doc/nexttoonz_core_noqt.md, 8d-0).
-void moveFileToRecycleBinWithQt(const TFilePath &fp) {
-  using TSystem::outputDebug;
-  //
-  // From https://stackoverflow.com/questions/17964439/move-files-to-trash-recycle-bin-in-qt
-  //
-  QString fileToRecycle = fp.getQString();
-  QFileInfo FileName(fileToRecycle);
-
-  QDateTime currentTime(QDateTime::currentDateTime());    // get system time
-
-  // check if the file is on the local drive
-  const QStorageInfo fileStorageInfo(fileToRecycle);
-  const QStorageInfo homeStorageInfo(QDir::homePath());
-  const bool isOnHomeDrive = fileStorageInfo == homeStorageInfo;
-
-  QString trashFilePath = QDir::homePath() + "/.local/share/Trash/files/";    // this folder contains deleted files
-  QString trashInfoPath = QDir::homePath() + "/.local/share/Trash/info/";     // this folder contains information about the deleted files
-
-  // different paths are used for external drives
-  if (!isOnHomeDrive) {
-    //trashFilePath = fileStorageInfo.rootPath() + "/.Trash-1000/files/";
-    //trashInfoPath = fileStorageInfo.rootPath() + "/.Trash-1000/info/";
-
-    // TODO: Implement this... The standard is /.Trash-<UID>/...
-    outputDebug("Deleting files on external drives in Linux is not implemented yet.");
-    return;
-  }
-
-  // check paths exist
-  if( !QDir(trashFilePath).exists() || !QDir(trashInfoPath).exists() ) {
-    outputDebug("Could not find the right paths to send the file to the recycle bin.");
-    return;
-  }
-
-  // create file for the "Trash/info" folder
-  QFile infoFile(trashInfoPath + FileName.completeBaseName() + "." + FileName.completeSuffix() + ".trashinfo");     // filename+extension+.trashinfo
-
-  infoFile.open(QIODevice::ReadWrite);
-
-  QTextStream stream(&infoFile);
-
-  stream << "[Trash Info]" << Qt::endl;
-  stream << "Path=" + QString(QUrl::toPercentEncoding(FileName.absoluteFilePath(), "~_-./")) << Qt::endl;     // convert path to percentage encoded string
-  stream << "DeletionDate=" + currentTime.toString("yyyy-MM-dd") + "T" + currentTime.toString("hh:mm:ss") << Qt::endl;      // get date and time in format YYYY-MM-DDThh:mm:ss
-
-  infoFile.close();
-
-  // move the original file to the "Trash/files" folder
-  QDir file;
-  file.rename(FileName.absoluteFilePath(), trashFilePath+FileName.completeBaseName() + "." + FileName.completeSuffix());  // rename(original path, trash path)
-}
-#endif
-
-//------------------------------------------------------------
-
-// The built-in standard locations of the build with Qt (tsystem.cpp)
-std::vector<std::wstring> standardLocationsWithQt(TSystem::StandardLocation which,
-                                                  bool writable) {
-  QStandardPaths::StandardLocation q = QStandardPaths::DocumentsLocation;
-  switch (which) {
-  case TSystem::StandardLocation::Documents:
-    q = QStandardPaths::DocumentsLocation;
-    break;
-  case TSystem::StandardLocation::Desktop:
-    q = QStandardPaths::DesktopLocation;
-    break;
-  case TSystem::StandardLocation::Cache:
-    q = QStandardPaths::CacheLocation;
-    break;
-  case TSystem::StandardLocation::AppLocalData:
-    q = QStandardPaths::AppLocalDataLocation;
-    break;
-  case TSystem::StandardLocation::GenericData:
-    q = QStandardPaths::GenericDataLocation;
-    break;
-  }
-  std::vector<std::wstring> out;
-  if (writable) {
-    QString w = QStandardPaths::writableLocation(q);
-    if (!w.isEmpty()) out.push_back(w.toStdWString());
-  } else
-    for (const QString &l : QStandardPaths::standardLocations(q))
-      out.push_back(l.toStdWString());
-  return out;
 }

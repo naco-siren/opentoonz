@@ -1,8 +1,9 @@
 // Saving an edited MyPaint brush (TMyPaintBrushStyle::saveBrushAs): built
 // with Qt only since step 17e of doc/nexttoonz_core_noqt.md (decision
-// Q17-G (a)). The .myb is written by QJsonDocument, whose bytes (key order,
-// indentation, numbers) no JSON writer at hand reproduces; without Qt
-// saving an edited brush is not available.
+// Q17-G (a)), in toonzqt since step 20c. The .myb is written by
+// QJsonDocument, whose bytes (key order, indentation, numbers) no JSON
+// writer at hand reproduces; without Qt saving an edited brush is not
+// available.
 
 #include "toonz/mypaintbrushstyle.h"
 

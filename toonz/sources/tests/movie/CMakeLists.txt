@@ -6,6 +6,7 @@
 add_executable(nexttoonz_movie_tests test_movie_formats.cpp)
 target_link_libraries(nexttoonz_movie_tests
     PRIVATE
+        tnzqt
         ffmpegio
         toonzlib
         image
@@ -17,7 +18,7 @@ target_link_libraries(nexttoonz_movie_tests
 target_compile_definitions(nexttoonz_movie_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
 nexttoonz_stage_runtime(nexttoonz_movie_tests
-    ffmpegio tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
+    tnzqt ffmpegio tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 
 # Registered as "movie.<Suite>.<Test>" with the label "movie".
 gtest_discover_tests(nexttoonz_movie_tests

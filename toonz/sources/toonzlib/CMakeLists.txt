@@ -362,11 +362,7 @@ set(SOURCES
     orientationcore.cpp
     outputproperties.cpp
     preferences.cpp
-    mypaintbrushstyle_qt.cpp
-    preferences_qt.cpp
-    stage2_qt.cpp
-    tstageobject_qt.cpp
-    txshsoundtextlevel_qt.cpp
+    levelformat_qt.cpp
     txshsoundcolumn_qt.cpp
     audioscrubplayer_qt.cpp
     rasterbrush.cpp
@@ -489,7 +485,9 @@ if(WITH_TRANSLATION)
         ${CMAKE_CURRENT_SOURCE_DIR}/scriptbinding*.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/scriptengine.cpp)
     add_translation(toonzlib ${HEADERS} ${SOURCES}
-        ${TOONZSCRIPT_TRANSLATED_SOURCES})
+        ${TOONZSCRIPT_TRANSLATED_SOURCES}
+        # and the texts of toonzqt's brush saving (step 20c)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../toonzqt/mypaintbrushstyle_qt.cpp)
     add_compile_translations_command(toonzlib toonzlib)
 endif()
 
