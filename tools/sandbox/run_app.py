@@ -164,7 +164,8 @@ def main() -> int:
     check_denied(sandbox, folders)
     print("run_app.py: no writing to " + ", ".join(map(str, folders)), file=sys.stderr)
     if args.lldb:
-        run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "--", *run]
+        # in batch mode a crash skips what is left of the -o commands for the -k ones
+        run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "-k", "bt 40", "--", *run]
 
     child = subprocess.Popen([*sandbox, *run], env=env, cwd=cwd)
     try:

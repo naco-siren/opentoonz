@@ -327,6 +327,7 @@ struct Driver : QObject {
       return;
     }
     if (m->inherits("DVGui::ProgressDialog")) return;
+    if (QString(m->metaObject()->className()) == "LevelCreatePopup") return;  // newlevel's own
     QStringList l, bs;
     QList<QPushButton *> buttons = m->findChildren<QPushButton *>();
     for (QLabel *x : m->findChildren<QLabel *>()) if (!x->text().isEmpty()) l << x->text();

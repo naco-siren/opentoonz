@@ -80,7 +80,7 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
     settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())
     with open(out / f"{name}.app.log", "w") as o:
         subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(limit + 60),
-                        "--lldb", settings, "--lldb", "run", "--lldb", "bt 25", "--", str(app / "Contents/MacOS/OpenToonz"),
+                        "--lldb", settings, "--lldb", "run", "--", str(app / "Contents/MacOS/OpenToonz"),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""
     done = text.endswith("DONE\n")
