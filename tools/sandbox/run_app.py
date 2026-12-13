@@ -15,16 +15,22 @@ sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
    tcomposer, a SystemVar.ini under the current folder for the others;
 2. refuses when that folder is, holds or is inside a protected one: the
    default one and every folder the bundle's own SystemVar.ini names;
-3. runs it under sandbox-exec with writing to the protected folders denied by
+3. gives it a home of its own for what macOS keeps per user (CFFIXED_USER_HOME:
+   ~/Library/Caches, where the app makes folders for untitled scenes and the
+   image cache, Application Support with its crash reports, Documents), also
+   with --guard-only;
+4. runs it under sandbox-exec with writing to the protected folders denied by
    the system, for the program and everything it starts (the program under
-   lldb as well), and first checks that the denial works;
-4. ends what is left of it when it is done or the time is up: lldb's program
+   lldb as well), and to the app's own folders in the real ~/Library, and
+   first checks that the denial works;
+5. ends what is left of it when it is done or the time is up: lldb's program
    does not end with lldb.
 """
 
 from __future__ import annotations
 
 import argparse
+import atexit
 import configparser
 import os
 import shutil
@@ -38,6 +44,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 REAL_STUFF = Path("/Applications/OpenToonz")
+REAL_LIBRARY = [Path.home() / "Library" / f / "OpenToonz" for f in ("Caches", "Application Support")]
 TAKES_TOONZROOT = ("OpenToonz", "tcomposer")
 TAKES_INI = ("tcleanup", "tconverter")
 FOLDERS = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
@@ -72,16 +79,23 @@ def profile(protected: list[Path]) -> str:
 
 def check_denied(sandbox: list[str], protected: list[Path]) -> None:
     """Opens an existing file of each folder for writing, in the sandbox,
-    without writing: it has to be refused."""
+    without writing (or makes one in it when it holds none): it has to be
+    refused."""
     for folder in protected:
         if not folder.is_dir():
             continue
         found = next((Path(d) / f for d, _, files in os.walk(folder) for f in files
                       if os.access(Path(d) / f, os.W_OK)), None)
+        made = None
         if found is None:
-            continue
-        code = "import os,sys\ntry: os.close(os.open(sys.argv[1], os.O_WRONLY))\nexcept PermissionError: sys.exit(7)\n"
-        if subprocess.run([*sandbox, sys.executable, "-c", code, str(found)]).returncode != 7:
+            found = made = folder / f"nt-sandbox-{uuid.uuid4().hex}"
+        code = ("import os,sys\ntry: os.close(os.open(sys.argv[1], os.O_WRONLY | int(sys.argv[2])))\n"
+                "except PermissionError: sys.exit(7)\n")
+        rc = subprocess.run([*sandbox, sys.executable, "-c", code, str(found),
+                             str(os.O_CREAT if made else 0)]).returncode
+        if made:
+            made.unlink(missing_ok=True)
+        if rc != 7:
             refuse(f"the sandbox does not protect {folder}")
 
 
@@ -112,10 +126,14 @@ def main() -> int:
         refuse(f"no program {command[0]}")
     program = Path(found).resolve()
 
-    protected = {REAL_STUFF.resolve(), *(p.resolve() for p in args.protect)}
-    env = dict(os.environ, NEXTTOONZ_SANDBOX=uuid.uuid4().hex)
+    protected = {REAL_STUFF.resolve(), *(p.resolve() for p in REAL_LIBRARY + args.protect)}
+    work = Path(tempfile.mkdtemp(prefix="nt-sandbox-")).resolve()
+    atexit.register(shutil.rmtree, work, ignore_errors=True)
+    home = work / "home"
+    for folder in ("Library/Caches", "Library/Application Support", "Library/Preferences", "Documents", "Desktop"):
+        (home / folder).mkdir(parents=True)
+    env = dict(os.environ, NEXTTOONZ_SANDBOX=uuid.uuid4().hex, CFFIXED_USER_HOME=str(home))
     cwd = None
-    work = None
     if args.guard_only:
         run = [str(found), *command[1:]]
     else:
@@ -124,7 +142,6 @@ def main() -> int:
         if any(a.upper().startswith("-TOONZ") for a in command[1:]):
             refuse("the stuff folder is this script's to give (--stuff)")
         protected |= {p for p in ini_folders(program)}
-        work = Path(tempfile.mkdtemp(prefix="nt-sandbox-")).resolve()
         stuff = (args.stuff or work / "stuff").resolve()
         for p in protected:
             if overlap(stuff, p):
@@ -165,8 +182,6 @@ def main() -> int:
             except ProcessLookupError:
                 pass
     time.sleep(0.2)
-    if work and not args.stuff:
-        shutil.rmtree(work, ignore_errors=True)
     return rc
 
 
