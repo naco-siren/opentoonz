@@ -3051,12 +3051,13 @@ tools/sandbox/run_app.py --timeout 0 -- toonz/build/toonz/OpenToonz.app/Contents
 | 声音列里选中除第一格以外的全部，拖到别的列，撤销 | 第一格留着，撤销后整段声音回来（132） |
 | `tools/ios/run_demo.sh`，点 Scene 页的按钮 | 格子和历史在左下角变化，画面随着变 |
 
-**验证**（代码在 `ebdf65446`，之后只改了文档）：
-- macOS：全量 ctest 1074 条全过。
+**验证**（连同 8.123 节的全部修复；产品代码在 `60d01ce10`，之后只改了文档和漏检的放行名单）：
+- macOS：全量 ctest 1084 条全过。
 - A/B（35 个场景，1 和 8 线程，644 帧）：639 帧逐字节相同。不同的 5 帧都是以前就有的：`fx_sweep_font_a` 的 4 帧（基线是另一天的系统字体，8.104 节），`fx_sweep_rand_a` 8 线程的 1 帧（KD-7）。OpenGL 那一组 322 帧里 320 帧相同，另 2 帧也是 `fx_sweep_font_a`。
-- 不带 Qt 的构建：macOS 632 条、Linux 624 条全过；iPad 模拟器的测试程序全过，也不起进程。
-- Linux 的清洁剂构建（AddressSanitizer 等）：1072 条里，没有显示器时 38 条 OpenGL 测试跑不了，用 xvfb 重跑全过；其余只有一直就失败的 `golden_fx_sweep_font_a`。类型信息的检查（同一个类不在两个库里）通过。
-- appdrive：19 份记录全部相同（`cells_sound`、`drag_move` 用更新后的）。
+- 不带 Qt 的构建：macOS 639 条、Linux 631 条全过；iPad 模拟器的测试程序全过，也不起进程。
+- Linux 的清洁剂构建（AddressSanitizer 等）：1082 条里，没有显示器时 38 条 OpenGL 测试跑不了，用 xvfb 重跑全过；132 的新测试先报出一处上游就有的漏内存（登记成 136，漏检时放行），之后重跑通过；其余只有一直就失败的 `golden_fx_sweep_font_a`。类型信息的检查（同一个类不在两个库里）通过。
+- appdrive：22 份记录全部相同。`cells_sound` 因 132 重录过，另有三份是 130、132 新加的。
+- 随机编辑 `fuzz:stage_showcase:1:80`（116 就是它发现的，旧应用几次里崩一次）：新应用连跑五次都跑完，五份日志逐字节相同。
 
 ## 9. 引擎 API 的第一版
 
