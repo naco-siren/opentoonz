@@ -923,25 +923,17 @@ int TXsheet::reframeCells(int r0, int r1, int col, int step, int withBlank) {
 //-----------------------------------------------------------------------------
 
 void TXsheet::resetStepCells(int r0, int c0, int r1, int c1) {
-  int c, size = r1 - r0 + 1;
-  for (c = c0; c <= c1; c++) {
-    int r = r0, i = 0;
-    TXshCell *cells = new TXshCell[size];
-    while (r <= r1) {
-      // take the cells I need
-      cells[i] = getCell(CellPosition(r, c));
-      r++;
-      while (cells[i] == getCell(CellPosition(r, c)) && r <= r1) r++;
-      i++;
+  for (int c = c0; c <= c1; c++) {
+    // take the first cell of each run of equal ones
+    std::vector<TXshCell> cells;
+    for (int r = r0; r <= r1; r++) {
+      const TXshCell cell = getCell(CellPosition(r, c));
+      if (cells.empty() || cells.back() != cell) cells.push_back(cell);
     }
 
-    size = i;
     removeCells(r0, c, r1 - r0 + 1);
-    insertCells(r0, c, i);
-    i = 0;
-    r = r0;
-    for (i = 0; i < size; i++, r++) setCell(r, c, cells[i]);
-    delete[] cells;
+    insertCells(r0, c, (int)cells.size());
+    for (int i = 0; i < (int)cells.size(); i++) setCell(r0 + i, c, cells[i]);
   }
 }
 

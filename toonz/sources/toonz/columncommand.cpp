@@ -46,6 +46,7 @@
 #include "toonz/tcamera.h"
 #include "toonz/tstageobjectspline.h"
 #include "toonz/fxcommand.h"
+#include "toonz/tcolumncmd.h"
 #include "toonz/preferences.h"
 #include "toonz/tstageobjectid.h"
 
@@ -83,23 +84,6 @@
 //*************************************************************************
 
 namespace {
-
-bool canRemoveFx(const std::set<TFx *> &leaves, TFx *fx) {
-  bool removeFx = false;
-  for (int i = 0; i < fx->getInputPortCount(); i++) {
-    TFx *inputFx = fx->getInputPort(i)->getFx();
-    if (!inputFx) continue;
-    if (leaves.count(inputFx) > 0) {
-      removeFx = true;
-      continue;
-    }
-    if (!canRemoveFx(leaves, inputFx)) return false;
-    removeFx = true;
-  }
-  return removeFx;
-}
-
-//-----------------------------------------------------------------------------
 
 void getColumnLinkedFxs(TFx *startFx, TFx *newStartFx,
                         QMap<TFx *, TFx *> &fxs) {
@@ -287,160 +271,6 @@ void cloneXsheetTStageObjectTree(TXsheet *xsh, TXsheet *newXsh) {
       newStageObject->setSpline(newSpline);
     }
   }
-}
-
-//-----------------------------------------------------------------------------
-
-bool pasteColumnsWithoutUndo(std::set<int> *indices, bool doClone,
-                             const StageObjectsData *data) {
-  if (!data)
-    data = dynamic_cast<const StageObjectsData *>(
-        QApplication::clipboard()->mimeData());
-
-  if (!data) return false;
-
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-  // Check Circular References
-  if (data->checkCircularReferences(xsh)) {
-    DVGui::error(
-        QObject::tr("It is not possible to paste the columns: there is a "
-                    "circular reference."));
-    return false;
-  }
-
-  std::list<int> restoredSplineIds;
-  data->restoreObjects(*indices, restoredSplineIds, xsh,
-                       doClone ? StageObjectsData::eDoClone : 0,
-                       TConst::nowhere);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentObject()->notifyObjectIdSwitched();
-  return true;
-}
-
-//-----------------------------------------------------------------------------
-
-void deleteColumnsWithoutUndo(std::set<int> *indices,
-                              bool onlyColumns = false) {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  // non posso buttare la colonna di camera
-  indices->erase(-1);
-
-  // cerco le fx da eliminare. prima trovo le foglie
-  /*-- leavesに消されるカラムのColumnFxを格納していく --*/
-  std::set<TFx *> leaves;
-  std::set<int>::iterator it2;
-  for (it2 = indices->begin(); it2 != indices->end(); ++it2) {
-    int index = *it2;
-    if (index < 0) continue;
-    TXshColumn *column = xsh->getColumn(index);
-    if (!column) continue;
-    TFx *fx = column->getFx();
-    if (fx) leaves.insert(fx);
-  }
-
-  // e poi ...
-  /*-- カラムを消した時、一緒に消してもよいFxを格納していく --*/
-  std::vector<TFx *> fxsToKill;
-  TFxSet *fxSet = xsh->getFxDag()->getInternalFxs();
-  int i;
-  for (i = 0; i < fxSet->getFxCount(); i++) {
-    TFx *fx = fxSet->getFx(i);
-    if (canRemoveFx(leaves, fx)) fxsToKill.push_back(fx);
-  }
-
-  bool soundColumnRemoved = false;
-  int firstIndex          = *indices->begin();
-  std::set<int>::reverse_iterator it;
-  for (it = indices->rbegin(); it != indices->rend(); ++it) {
-    TXshColumn *column = xsh->getColumn(*it);
-    if (column && column->getSoundColumn()) soundColumnRemoved = true;
-    if (column && column->getFx()) app->getCurrentFx()->setFx(0);
-    xsh->removeColumn(*it);
-  }
-
-  for (i = 0; i < (int)fxsToKill.size() && !onlyColumns; i++) {
-    TFx *fx = fxsToKill[i];
-
-    if (fx == app->getCurrentFx()->getFx()) app->getCurrentFx()->setFx(0);
-    if (fx->getLinkedFx() != fx) fx->unlinkParams();
-
-    int j, outputPortCount = fx->getOutputConnectionCount();
-    for (j = outputPortCount - 1; j >= 0; j--) {
-      TFxPort *port = fx->getOutputConnection(j);
-
-      TFx *outFx = port->getOwnerFx();
-      if (TZeraryFx *zeraryFx = dynamic_cast<TZeraryFx *>(outFx))
-        outFx = zeraryFx->getColumnFx();
-
-      std::vector<TFx *>::iterator it =
-          std::find(fxsToKill.begin(), fxsToKill.end(), outFx);
-      std::set<TFx *>::iterator it2 =
-          std::find(leaves.begin(), leaves.end(), outFx);
-
-      if (it == fxsToKill.end() && it2 == leaves.end()) port->setFx(0);
-    }
-
-    fxSet->removeFx(fx);
-    xsh->getFxDag()->getTerminalFxs()->removeFx(fx);
-  }
-
-  xsh->updateFrameCount();
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentObject()->notifyObjectIdSwitched();
-  if (soundColumnRemoved) {
-    app->getCurrentScene()->notifyCastChange();
-    app->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-  indices->clear();
-}
-
-//-----------------------------------------------------------------------------
-
-void resetColumns(
-    const QMimeData *mimeData, std::set<int> *indices,
-    const QMap<TFxPort *, TFx *> &columnFxLinks,
-    const QMap<TStageObjectId, TStageObjectId> &columnObjParents,
-    const QMap<TStageObjectId, QList<TStageObjectId>> &columnObjChildren) {
-  const StageObjectsData *data =
-      dynamic_cast<const StageObjectsData *>(mimeData);
-  if (!data) return;
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-  std::list<int> restoredSplineIds;
-  data->restoreObjects(*indices, restoredSplineIds, xsh, 0);
-  QMap<TFxPort *, TFx *>::const_iterator it;
-  for (it = columnFxLinks.begin(); it != columnFxLinks.end(); it++)
-    it.key()->setFx(it.value());
-
-  // Devo rimettere le stesse connessioni tra gli stage object
-  QMap<TStageObjectId, TStageObjectId>::const_iterator it2;
-  for (it2 = columnObjParents.begin(); it2 != columnObjParents.end();
-       it2++) {  // Parents
-    TStageObject *obj = xsh->getStageObject(it2.key());
-    if (obj) {
-      obj->setParent(it2.value());
-    }
-  }
-
-  QMap<TStageObjectId, QList<TStageObjectId>>::const_iterator it3;
-  for (it3 = columnObjChildren.begin(); it3 != columnObjChildren.end();
-       it3++) {  // Children
-    QList<TStageObjectId> children = it3.value();
-    int i;
-    for (i = 0; i < children.size(); i++) {
-      TStageObject *child = xsh->getStageObject(children[i]);
-      if (child) {
-        child->setParent(it3.key());
-      }
-    }
-  }
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentObject()->notifyObjectIdSwitched();
 }
 
 //-----------------------------------------------------------------------------
@@ -729,167 +559,6 @@ void fullCloneContents(TXsheet *clonedRoot, std::vector<TXshLevelP> &inserted) {
   for (TXsheet *xsh : sheets) remapAndCloneLevels(xsh, levelMap, inserted);
 }
 
-//=============================================================================
-//  PasteColumnsUndo
-//-----------------------------------------------------------------------------
-
-class PasteColumnsUndo : public TUndo {
-  std::set<int> m_indices;
-  StageObjectsData *m_data;
-  QMap<TFxPort *, TFx *> m_columnLinks;
-
-public:
-  PasteColumnsUndo(std::set<int> indices) : m_indices(indices) {
-    TApp *app    = TApp::instance();
-    m_data       = new StageObjectsData();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    m_data->storeColumns(indices, xsh, 0);
-    m_data->storeColumnFxs(indices, xsh, 0);
-    std::set<int>::iterator it;
-    for (it = m_indices.begin(); it != m_indices.end(); it++) {
-      TXshColumn *column = xsh->getColumn(*it);
-      if (!column || !column->getFx()) continue;
-      TFx *fx = column->getFx();
-      int i;
-      for (i = 0; i < fx->getOutputConnectionCount(); i++)
-        m_columnLinks[fx->getOutputConnection(i)] = fx;
-    }
-  }
-
-  ~PasteColumnsUndo() { delete m_data; }
-
-  void undo() const override {
-    std::set<int> indices;
-    std::set<int>::const_iterator indicesIt = m_indices.begin();
-    while (indicesIt != m_indices.end()) indices.insert(*indicesIt++);
-    deleteColumnsWithoutUndo(&indices);
-  }
-
-  void redo() const override {
-    std::set<int> indices;
-    std::set<int>::const_iterator indicesIt = m_indices.begin();
-    while (indicesIt != m_indices.end()) indices.insert(*indicesIt++);
-    resetColumns(m_data, &indices, m_columnLinks,
-                 QMap<TStageObjectId, TStageObjectId>(),
-                 QMap<TStageObjectId, QList<TStageObjectId>>());
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    QString str = QObject::tr("Paste Column :  ");
-
-    std::set<int>::iterator it;
-    for (it = m_indices.begin(); it != m_indices.end(); it++) {
-      if (it != m_indices.begin()) str += QString(", ");
-      str += QString("Col%1").arg(QString::number((*it) + 1));
-    }
-    return (str).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//=============================================================================
-//  DeleteColumnsUndo
-//-----------------------------------------------------------------------------
-
-class DeleteColumnsUndo final : public TUndo {
-  std::set<int> m_indices;
-
-  QMap<TFxPort *, TFx *> m_columnFxLinks;
-  QMap<TStageObjectId, QList<TStageObjectId>> m_columnObjChildren;
-  QMap<TStageObjectId, TStageObjectId> m_columnObjParents;
-
-  mutable std::unique_ptr<StageObjectsData> m_data;
-  bool m_onlyColumns;
-
-public:
-  DeleteColumnsUndo(const std::set<int> &indices, bool onlyColumns)
-      : m_indices(indices)
-      , m_data(new StageObjectsData)
-      , m_onlyColumns(onlyColumns) {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-    m_data->storeColumns(m_indices, xsh, 0);
-    m_data->storeColumnFxs(m_indices, xsh, 0);
-
-    std::set<int>::iterator it;
-    for (it = m_indices.begin(); it != m_indices.end(); ++it) {
-      TXshColumn *column = xsh->getColumn(*it);
-      if (!column) continue;
-
-      // Store output links
-      if (TFx *fx = column->getFx()) {
-        for (int i = 0; i < fx->getOutputConnectionCount(); ++i) {
-          // Only links whose output-connected fx is in the xsheet (ie not
-          // temporary)
-          // are stored. Temporaries may be erased without an undo
-          // notification...
-
-          TFx *outFx = fx->getOutputConnection(i)->getOwnerFx();
-          if (xsh->getFxDag()->getInternalFxs()->containsFx(outFx))
-            m_columnFxLinks[fx->getOutputConnection(i)] = fx;
-        }
-      }
-
-      // Store TStageObject children
-      int pegbarsCount     = xsh->getStageObjectTree()->getStageObjectCount();
-      TStageObjectId id    = TStageObjectId::ColumnId(*it);
-      TStageObject *pegbar = xsh->getStageObject(id);
-      for (int i = 0; i < pegbarsCount; ++i) {
-        TStageObject *other = xsh->getStageObjectTree()->getStageObject(i);
-        if (other == pegbar) continue;
-
-        if (other->getParent() == id) {
-          // other->setParent(pegbar->getParent());
-          m_columnObjChildren[id].append(other->getId());
-        }
-      }
-
-      // Mi salvo il parent
-      m_columnObjParents[id] = pegbar->getParent();
-    }
-  }
-
-  void redo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-    assert(!m_data.get());
-    m_data.reset(new StageObjectsData);
-
-    m_data->storeColumns(m_indices, xsh, 0);
-    m_data->storeColumnFxs(m_indices, xsh, 0);
-
-    std::set<int> indices = m_indices;
-    deleteColumnsWithoutUndo(&indices, m_onlyColumns);
-  }
-
-  void undo() const override {
-    std::set<int> indices = m_indices;
-    resetColumns(m_data.get(), &indices, m_columnFxLinks, m_columnObjParents,
-                 m_columnObjChildren);
-
-    m_data.reset();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    QString str = QObject::tr("Delete Column :  ");
-
-    std::set<int>::iterator it;
-    for (it = m_indices.begin(); it != m_indices.end(); it++) {
-      if (it != m_indices.begin()) str += QString(", ");
-      str += QString("Col%1").arg(QString::number((*it) + 1));
-    }
-    return (str).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
 //---------------------------------------------------------------------------
 
 void doUnifyColumnVisibilityToggles_Recursive(const TXsheet *xsh,
@@ -935,135 +604,13 @@ void doUnifyColumnVisibilityToggles_Recursive(const TXsheet *xsh,
 }  // namespace
 
 //*************************************************************************
-//    Column Command  Undo
-//*************************************************************************
-
-class ColumnCommandUndo : public TUndo {
-public:
-  virtual ~ColumnCommandUndo() {}
-  virtual bool isConsistent() const = 0;
-
-protected:
-};
-
-//*************************************************************************
 //    Insert Empty Columns  Command
 //*************************************************************************
 
-class InsertEmptyColumnsUndo final : public ColumnCommandUndo {
-  std::vector<std::pair<int, int>> m_columnBlocks;
-
-public:
-  InsertEmptyColumnsUndo(const std::vector<int> &indices, bool insertAfter) {
-    initialize(indices, insertAfter);
-  }
-
-  bool isConsistent() const override { return true; }
-
-  void redo() const override;
-  void undo() const override;
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    QString str = QObject::tr("Insert Column :  ");
-
-    std::vector<std::pair<int, int>>::iterator it;
-    for (it = m_columnBlocks.begin(); it != m_columnBlocks.end(); it++) {
-      if (it != m_columnBlocks.begin()) str += QString(", ");
-      str += QString("Col%1").arg(QString::number((*it).first + 1));
-    }
-    return (str).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-private:
-  void initialize(const std::vector<int> &indices, bool insertAfter = false);
-};
-
-//------------------------------------------------------
-
-void InsertEmptyColumnsUndo::initialize(const std::vector<int> &indices,
-                                        bool insertAfter) {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  std::vector<int>::const_iterator cb, ce, cEnd = indices.end();
-
-  for (cb = indices.begin(); cb != cEnd; cb = ce)  // As long as block end is ok
-  {
-    int c = *cb;  // Find a corresponding block start
-    for (ce = cb, ++ce, ++c;
-         (ce != cEnd) && (*ce == c);)  // by iterating as long as the next
-      ++ce, ++c;                       // column index is the previous one + 1
-
-    int insertAt = (insertAfter ? c : *cb);
-    m_columnBlocks.push_back(std::make_pair(insertAt, c - *cb));
-  }
-
-  assert(!m_columnBlocks.empty());
-}
-
-//------------------------------------------------------
-
-void InsertEmptyColumnsUndo::redo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  // If this is the very first column, add one now since there is always
-  // 1 visible on the screen but its not actually there yet.
-  if (!xsh->getColumnCount()) xsh->insertColumn(0);
-
-  std::vector<std::pair<int, int>>::const_reverse_iterator bt,
-      bEnd = m_columnBlocks.rend();
-  for (bt = m_columnBlocks.rbegin(); bt != bEnd; ++bt)
-    for (int n = 0; n != bt->second; ++n) xsh->insertColumn(bt->first);
-
-  app->getCurrentScene()->setDirtyFlag(true);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentObject()->notifyObjectIdSwitched();
-}
-
-//------------------------------------------------------
-
-void InsertEmptyColumnsUndo::undo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  std::vector<std::pair<int, int>>::const_iterator bt,
-      bEnd = m_columnBlocks.end();
-  for (bt = m_columnBlocks.begin(); bt != bEnd; ++bt)
-    for (int n = 0; n != bt->second; ++n) xsh->removeColumn(bt->first);
-
-  app->getCurrentScene()->setDirtyFlag(true);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentObject()->notifyObjectIdSwitched();
-}
-
-//======================================================
-
 void ColumnCmd::insertEmptyColumns(const std::set<int> &indices,
                                    bool insertAfter) {
-  if (indices.empty()) return;
-  // Filter out all less than 0 indices (in particular, the 'camera' column
-  // in the Toonz derivative product "Tab")
-  std::vector<int> positiveIndices(indices.begin(), indices.end());
-  if (positiveIndices[0] < 0) {
-    if (!insertAfter) return;
-    // If inserting after on camera column, change it to insert before on column
-    // 1
-    positiveIndices[0] = 0;
-    insertAfter        = false;
-  }
-  if (positiveIndices.empty()) return;
-
-  std::unique_ptr<ColumnCommandUndo> undo(
-      new InsertEmptyColumnsUndo(positiveIndices, insertAfter));
-  if (undo->isConsistent()) {
-    undo->redo();
-    TUndoManager::manager()->add(undo.release());
-  }
+  TColumnCmd::insertEmptyColumns(
+      indices, TApp::instance()->getXsheetCmdContext(), insertAfter);
 }
 
 //======================================================
@@ -1109,11 +656,17 @@ void ColumnCmd::copyColumns(const std::set<int> &indices) {
 
 void ColumnCmd::pasteColumns(std::set<int> &indices,
                              const StageObjectsData *data) {
+  if (!data)
+    data = dynamic_cast<const StageObjectsData *>(
+        QApplication::clipboard()->mimeData());
+
+  if (!data) return;
+
   // indices will be updated here by inserted column ids after pasting
-  bool isPaste = pasteColumnsWithoutUndo(&indices, true, data);
-  if (!isPaste) return;
-  TUndoManager::manager()->add(new PasteColumnsUndo(indices));
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
+  TCmdResult result = TColumnCmd::pasteColumns(
+      indices, *data, TApp::instance()->getXsheetCmdContext());
+  if (!result.error.empty())
+    DVGui::error(QString::fromStdWString(result.error));
 }
 
 //*************************************************************************
@@ -1122,14 +675,8 @@ void ColumnCmd::pasteColumns(std::set<int> &indices,
 
 void ColumnCmd::deleteColumns(std::set<int> &indices, bool onlyColumns,
                               bool withoutUndo) {
-  indices.erase(-1);  // Ignore camera column
-  if (indices.empty()) return;
-
-  if (!withoutUndo)
-    TUndoManager::manager()->add(new DeleteColumnsUndo(indices, onlyColumns));
-
-  deleteColumnsWithoutUndo(&indices, onlyColumns);
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
+  TColumnCmd::deleteColumns(indices, TApp::instance()->getXsheetCmdContext(),
+                            onlyColumns, withoutUndo);
 }
 
 //=============================================================================
@@ -1146,18 +693,11 @@ void ColumnCmd::deleteColumn(int index, bool onlyColumns) {
 // cutColumns
 //-----------------------------------------------------------------------------
 
-static void cutColumnsWithoutUndo(std::set<int> *indices) {
-  copyColumns_internal(*indices);
-  deleteColumnsWithoutUndo(indices);
-}
-
 void ColumnCmd::cutColumns(std::set<int> &indices) {
   if (indices.empty()) return;
 
-  TUndoManager::manager()->add(new DeleteColumnsUndo(indices, false));
-
-  cutColumnsWithoutUndo(&indices);
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
+  copyColumns_internal(indices);
+  deleteColumns(indices, false, false);
 }
 
 //=============================================================================
@@ -1615,11 +1155,8 @@ bool ColumnCmd::checkExpressionReferences(const std::set<int> &indices,
   }
 
   // store relevant fxs which will be deleted along with the columns
-  TFxSet *fxSet = xsh->getFxDag()->getInternalFxs();
-  for (int i = 0; i < fxSet->getFxCount(); i++) {
-    TFx *fx = fxSet->getFx(i);
-    if (canRemoveFx(leaves, fx)) fxsToBeDeleted.insert(fx);
-  }
+  for (TFx *fx : TColumnCmd::getFxsOfColumns(xsh, leaves))
+    fxsToBeDeleted.insert(fx);
 
   // store object ids which will be duplicated in the child xsheet on collapse
   QList<TStageObjectId> objIdsToBeDuplicated;
@@ -1720,11 +1257,8 @@ bool ColumnCmd::checkExpressionReferences(
   }
 
   // store relevant fxs which will be deleted along with the columns
-  TFxSet *fxSet = xsh->getFxDag()->getInternalFxs();
-  for (int i = 0; i < fxSet->getFxCount(); i++) {
-    TFx *fx = fxSet->getFx(i);
-    if (canRemoveFx(leaves, fx)) fxsToBeDeleted.insert(fx);
-  }
+  for (TFx *fx : TColumnCmd::getFxsOfColumns(xsh, leaves))
+    fxsToBeDeleted.insert(fx);
 
   return ExpressionReferenceManager::instance()->checkReferenceDeletion(
       colIdsToBeDeleted, fxsToBeDeleted, objIdsToBeDuplicated, true);
@@ -1917,17 +1451,10 @@ ColumnsStatusCommand
 // ConvertToVectorUndo
 //-----------------------------------------------------------------------------
 
-// Same in functionality to PasteColumnsUndo; think of it perhaps like
+// Same in functionality to pasting columns; think of it perhaps like
 // pasting the newly created vector column.
-class ConvertToVectorUndo final : public PasteColumnsUndo {
-public:
-  ConvertToVectorUndo(std::set<int> indices) : PasteColumnsUndo(indices){};
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Convert to Vectors")).toStdWString();
-  }
-};
-
 void ColumnCmd::addConvertToVectorUndo(std::set<int> &newColumnIndices) {
-  TUndoManager::manager()->add(new ConvertToVectorUndo(newColumnIndices));
+  TColumnCmd::addPasteColumnsUndo(
+      newColumnIndices, TApp::instance()->getXsheetCmdContext(),
+      QObject::tr("Convert to Vectors").toStdWString());
 }

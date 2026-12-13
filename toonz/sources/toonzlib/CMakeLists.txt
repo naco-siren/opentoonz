@@ -127,6 +127,10 @@ set(HEADERS
     ../include/toonz/trasterimageutils.h
     ../include/toonz/tstageobject.h
     ../include/toonz/tstageobjectcmd.h
+    ../include/toonz/tcellcmd.h
+    ../include/toonz/tcolumncmd.h
+    ../include/toonz/tlevelcmd.h
+    ../include/toonz/txsheetcmdcontext.h
     ../include/toonz/tstageobjectid.h
     ../include/toonz/tstageobjectkeyframe.h
     ../include/toonz/tstageobjectspline.h
@@ -305,6 +309,9 @@ set(SOURCES
     palettecmd.cpp
     studiopalettecmd.cpp
     tstageobjectcmd.cpp
+    tcellcmd.cpp
+    tcolumncmd.cpp
+    tlevelcmd.cpp
     tbinarizer.cpp
     plasticdeformerfx.cpp
     txshmeshcolumn.cpp

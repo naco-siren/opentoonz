@@ -10,6 +10,7 @@
 #include "levelcommand.h"
 
 // TnzLib includes
+#include "toonz/tlevelcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/txsheet.h"
@@ -331,33 +332,8 @@ void TColumnSelection::hideColumns() {
 
 // obtain level set contained in the column specified by indices
 // it is used for checking and updating the scene cast when pasting
-// based on TXsheet::getUsedLevels
-void TColumnSelection::getLevelSetFromColumnIndices(const std::set<int>& indices,
-    std::set<TXshLevel*>& levelSet) {
-    TXsheet* xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (auto c : indices) {
-        TXshColumnP column = const_cast<TXsheet*>(xsh)->getColumn(c);
-        if (!column) continue;
-
-        TXshCellColumn* cellColumn = column->getCellColumn();
-        if (!cellColumn) continue;
-
-        int r0, r1;
-        if (!cellColumn->getRange(r0, r1)) continue;
-
-        TXshLevel* level = 0;
-        for (int r = r0; r <= r1; r++) {
-            TXshCell cell = cellColumn->getCell(r);
-            if (cell.isEmpty() || !cell.m_level) continue;
-
-            if (level != cell.m_level.getPointer()) {
-                level = cell.m_level.getPointer();
-                levelSet.insert(level);
-                if (level->getChildLevel()) {
-                    TXsheet* childXsh = level->getChildLevel()->getXsheet();
-                    childXsh->getUsedLevels(levelSet);
-                }
-            }
-        }
-    }
+void TColumnSelection::getLevelSetFromColumnIndices(
+    const std::set<int>& indices, std::set<TXshLevel*>& levelSet) {
+  TXsheet* xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
+  for (int c : indices) TLevelCmd::getUsedLevels(xsh->getColumn(c), levelSet);
 }

@@ -8,6 +8,8 @@
 
 #include "tools/tool.h"
 
+#include "toonz/txsheetcmdcontext.h"
+
 // forward declaration
 class TSceneHandle;
 class TXsheetHandle;
@@ -101,6 +103,8 @@ class TApp final : public QObject,
   bool m_isStarting;
   bool m_isPenCloseToTablet;
 
+  TXsheetCmdContext m_xsheetCmdContext;
+
 public:
   /*!
           A static pointer to the main application.
@@ -155,6 +159,14 @@ public:
 
   PaletteController *getPaletteController() const override {
     return m_paletteController;
+  }
+  /*!
+          Returns what the core's commands on the xsheet work on: the handles
+     above, the question about expressions that refer to deleted columns, the
+     current selection of cells.
+  */
+  const TXsheetCmdContext &getXsheetCmdContext() const {
+    return m_xsheetCmdContext;
   }
   /*!
           Sets a pointer to the main window..

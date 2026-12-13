@@ -7,6 +7,7 @@
 #include "iocommand.h"
 #include "mainwindow.h"
 #include "cellselection.h"
+#include "columncommand.h"
 #include "canvassizepopup.h"
 
 // TnzTools includes
@@ -125,6 +126,21 @@ TApp::TApp()
   m_currentSelection     = TSelectionHandle::getCurrent();
 
   m_paletteController = new PaletteController();
+
+  m_xsheetCmdContext.xsheet           = m_currentXsheet;
+  m_xsheetCmdContext.scene            = m_currentScene;
+  m_xsheetCmdContext.object           = m_currentObject;
+  m_xsheetCmdContext.fx               = m_currentFx;
+  m_xsheetCmdContext.canDeleteColumns = [](const std::set<int> &columns) {
+    return ColumnCmd::checkExpressionReferences(columns, std::set<TFx *>(),
+                                                true);
+  };
+  m_xsheetCmdContext.cellsRemoved = [this]() {
+    // If the current selection is TCellSelection, clear the selection.
+    TCellSelection *cellSelection =
+        dynamic_cast<TCellSelection *>(m_currentSelection->getSelection());
+    if (cellSelection) cellSelection->selectNone();
+  };
 
   connect(m_currentXsheet, &TXsheetHandle::xsheetChanged, this,
           &TApp::onXsheetChanged);

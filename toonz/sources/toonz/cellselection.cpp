@@ -60,6 +60,7 @@
 #include "toonz/sceneproperties.h"
 #include "toutputproperties.h"
 #include "toonz/tstageobjectcmd.h"
+#include "toonz/tcellcmd.h"
 
 // TnzCore includes
 #include "timagecache.h"
@@ -110,355 +111,14 @@ bool pasteCellsWithoutUndo(const TCellData *cellData, int &r0, int &c0, int &r1,
 
 //-----------------------------------------------------------------------------
 
-// Delete cells without undo
-void deleteCellsWithoutUndo(int &r0, int &c0, int &r1, int &c1, bool doShift) {
-  try {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    int c;
-    for (c = c0; c <= c1; c++) {
-      if (xsh->isColumnEmpty(c)) continue;
+// Remove cells without undo
 
-      if (doShift)
-        xsh->removeCells(r0, c, r1 - r0 + 1);
-      else
-        xsh->clearCells(r0, c, r1 - r0 + 1);
-      // when the column becomes empty after deletion,
-      // ColumnCmd::DeleteColumn() will take care of column related operations
-      // like disconnecting from fx nodes etc.
-      /*
-      TXshColumn* column = xsh->getColumn(c);
-      if (column && column->isEmpty()) {
-        column->resetColumnProperties();
-        TFx *fx = column->getFx();
-        if (fx) {
-          int i;
-          for (i = fx->getOutputConnectionCount() - 1; i >= 0; i--) {
-            TFxPort *port = fx->getOutputConnection(i);
-            port->setFx(0);
-          }
-        }
-      }
-      */
-    }
-  } catch (...) {
-    DVGui::error(QObject::tr("It is not possible to delete the selection."));
-  }
+void cutCellsWithoutUndo(int r0, int c0, int r1, int c1) {
+  TApp *app    = TApp::instance();
+  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
+  for (int c = c0; c <= c1; c++) xsh->removeCells(r0, c, r1 - r0 + 1);
+  app->getXsheetCmdContext().cellsRemoved();
 }
-
-//-----------------------------------------------------------------------------
-
-// Cut cells without undo
-void cutCellsWithoutUndo(int &r0, int &c0, int &r1, int &c1) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  int c;
-  for (c = c0; c <= c1; c++) {
-    xsh->removeCells(r0, c, r1 - r0 + 1);
-    // when the column becomes empty after deletion,
-    // ColumnCmd::DeleteColumn() will take care of column related operations
-    // like disconnecting from fx nodes etc.
-    /*
-    TXshColumn* column = xsh->getColumn(c);
-    if (column && column->isEmpty()) {
-      column->resetColumnProperties();
-      TFx* fx = column->getFx();
-      if (!fx) continue;
-      int i;
-      for (i = fx->getOutputConnectionCount() - 1; i >= 0; i--) {
-        TFxPort* port = fx->getOutputConnection(i);
-        port->setFx(0);
-      }
-    }
-    */
-  }
-
-  // If the current selection is TCellSelection, clear the selection.
-  TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
-      TApp::instance()->getCurrentSelection()->getSelection());
-  if (cellSelection) cellSelection->selectNone();
-}
-
-//-----------------------------------------------------------------------------
-// Check if the operation may remove expression reference as column becomes
-// empty and deleted after the operation. Return true to continue the operation.
-
-bool checkColumnRemoval(const int r0, const int c0, const int r1, const int c1,
-                        std::set<int> &removedColIds) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  // std::set<int> colIndicesToBeRemoved;
-  for (int c = c0; c <= c1; c++) {
-    TXshColumnP column = xsh->getColumn(c);
-    if (!column || column->isEmpty() || column->isLocked()) continue;
-    int tmp_r0, tmp_r1;
-    xsh->getCellRange(c, tmp_r0, tmp_r1);
-    if (r0 <= tmp_r0 && r1 >= tmp_r1) removedColIds.insert(c);
-  }
-
-  if (removedColIds.empty() ||
-      !Preferences::instance()->isModifyExpressionOnMovingReferencesEnabled())
-    return true;
-  std::set<TFx *> dummy_fxs;
-  return ColumnCmd::checkExpressionReferences(removedColIds, dummy_fxs, true);
-}
-
-//=============================================================================
-//  PasteCellsUndo
-//-----------------------------------------------------------------------------
-
-class PasteCellsUndo final : public TUndo {
-  TCellSelection *m_oldSelection;
-  TCellSelection *m_newSelection;
-  TCellData *m_data;
-  std::vector<bool> m_areOldColumnsEmpty;
-  bool m_containsSoundColumn;
-  std::map<int, std::string> m_oldEmptyColumnNames;
-
-public:
-  PasteCellsUndo(int r0, int c0, int r1, int c1, int oldR0, int oldC0,
-                 int oldR1, int oldC1, const std::vector<bool> &areColumnsEmpty,
-                 bool containsSoundColumn,
-                 const std::map<int, std::string> &oldEmptyColumnNames =
-                     std::map<int, std::string>())
-      : m_areOldColumnsEmpty(areColumnsEmpty)
-      , m_containsSoundColumn(containsSoundColumn)
-      , m_oldEmptyColumnNames(oldEmptyColumnNames) {
-    m_data       = new TCellData();
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    m_data->setCells(xsh, r0, c0, r1, c1);
-    m_newSelection = new TCellSelection();
-    m_newSelection->selectCells(r0, c0, r1, c1);
-    m_oldSelection = new TCellSelection();
-    m_oldSelection->selectCells(oldR0, oldC0, oldR1, oldC1);
-  }
-
-  ~PasteCellsUndo() {
-    delete m_newSelection;
-    delete m_oldSelection;
-    delete m_data;
-  }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, r1, c1);
-
-    int oldR0, oldC0, oldR1, oldC1;
-    m_oldSelection->getSelectedCells(oldR0, oldC0, oldR1, oldC1);
-
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (const auto &item : m_oldEmptyColumnNames) {
-      xsh->getStageObject(TStageObjectId::ColumnId(item.first))
-          ->setName(item.second);
-    }
-
-    // Cut cells that are in newSelection
-    cutCellsWithoutUndo(r0, c0, r1, c1);
-    // If the columns were empty, reset them (this is necessary for special
-    // columns, sound columns or palette)
-    assert(c1 - c0 + 1 == (int)m_areOldColumnsEmpty.size());
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, c1, r1);
-    // Cut cells that are in newSelection
-    pasteCellsWithoutUndo(m_data, r0, c0, c1, r1, true, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Paste Cells")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//=============================================================================
-//  DeleteCellsUndo
-//  Recovering the column information (such as reconnecting nodes) when
-//  undoing deletion of entire column will be done by DeleteColumnsUndo which
-//  will be called in the same undo block. So here we only need to recover the
-//  cell arrangement.
-//-----------------------------------------------------------------------------
-
-class DeleteCellsUndo final : public TUndo {
-  TCellSelection *m_selection;
-  TCellData *m_data;
-
-  bool m_doShift;  // whether clear cell or remove and shift cells up
-  bool m_containsSoundColumn;
-
-public:
-  DeleteCellsUndo(TCellSelection *selection, TCellData *data, bool doShift)
-      : m_data(data), m_doShift(doShift), m_containsSoundColumn(false) {
-    int r0, c0, r1, c1;
-    selection->getSelectedCells(r0, c0, r1, c1);
-    if (c0 < 0) c0 = 0;  // Ignore camera column
-    m_selection = new TCellSelection();
-    m_selection->selectCells(r0, c0, r1, c1);
-
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (int c = c0; c <= c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (column && column->getSoundColumn()) {
-        m_containsSoundColumn = true;
-        break;
-      }
-    }
-  }
-
-  ~DeleteCellsUndo() { delete m_selection; }
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-
-    // insert cells if the delete operation had shifted cells up
-    pasteCellsWithoutUndo(m_data, r0, c0, r1, c1, m_doShift, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    deleteCellsWithoutUndo(r0, c0, r1, c1, m_doShift);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Delete Cells")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-  bool containsSoundColumn() { return m_containsSoundColumn; }
-};
-
-//=============================================================================
-//  CutCellsUndo
-//  Just like DeleteCellsUndo, recovering the column information (such as
-//  reconnecting nodes) when undoing deletion of entire column will be done
-//  by DeleteColumnsUndo which will be called in the same undo block.
-//-----------------------------------------------------------------------------
-
-class CutCellsUndo final : public TUndo {
-  TCellSelection *m_selection;
-  TCellData *m_data;
-
-  bool m_containsSoundColumn;
-
-public:
-  CutCellsUndo(TCellSelection *selection)
-      : m_data(), m_containsSoundColumn(false) {
-    int r0, c0, r1, c1;
-    selection->getSelectedCells(r0, c0, r1, c1);
-    if (c0 < 0) c0 = 0;  // Ignore camera column
-    m_selection = new TCellSelection();
-    m_selection->selectCells(r0, c0, r1, c1);
-  }
-
-  void setCurrentData(int r0, int c0, int r1, int c1) {
-    m_data       = new TCellData();
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    m_data->setCells(xsh, r0, c0, r1, c1);
-
-    for (int c = c0; c <= c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (column && column->getSoundColumn()) {
-        m_containsSoundColumn = true;
-        break;
-      }
-    }
-  }
-
-  ~CutCellsUndo() {
-    delete m_selection;
-    delete m_data;
-  }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-
-    pasteCellsWithoutUndo(m_data, r0, c0, r1, c1, true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  void redo() const override {
-    QClipboard *clipboard  = QApplication::clipboard();
-    QMimeData *currentData = cloneData(clipboard->mimeData());
-
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    cutCellsWithoutUndo(r0, c0, r1, c1);
-
-    clipboard->setMimeData(currentData, QClipboard::Clipboard);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Cut Cells")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-  bool containsSoundColumn() { return m_containsSoundColumn; }
-};
-
-//=============================================================================
-//  InsertUndo
-//-----------------------------------------------------------------------------
-
-class InsertUndo final : public TUndo {
-  TCellSelection::Range m_range;
-  bool m_containsSoundColumn = false;
-
-public:
-  InsertUndo(const TCellSelection::Range &range) : m_range(range) {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (int c = m_range.m_c0; c <= m_range.m_c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (column && column->getSoundColumn()) {
-        m_containsSoundColumn = true;
-        break;
-      }
-    }
-  }
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    int rowCount = m_range.getRowCount();
-    int c;
-    for (c = m_range.m_c0; c <= m_range.m_c1; c++)
-      xsh->removeCells(m_range.m_r0, c, rowCount);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-  void redo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    int rowCount = m_range.getRowCount();
-    int c;
-    for (c = m_range.m_c0; c <= m_range.m_c1; c++)
-      xsh->insertCells(m_range.m_r0, c, rowCount);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-  int getSize() const override { return sizeof(*this); }
-  std::wstring getHistoryString() override { return (QObject::tr("Insert Cells")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
 
 //=============================================================================
 //  RenumberUndo
@@ -1712,13 +1372,9 @@ bool TCellSelection::isColSelected(int c) const {
 //-----------------------------------------------------------------------------
 
 bool TCellSelection::areAllColSelectedLocked() const {
-  int c;
-  for (c = m_range.m_c0; c <= m_range.m_c1; c++) {
-    TXsheet *xsh       = TApp::instance()->getCurrentXsheet()->getXsheet();
-    TXshColumn *column = xsh->getColumn(c);
-    if (column && !xsh->getColumn(c)->isLocked()) return false;
-  }
-  return true;
+  return TCellCmd::areColumnsLocked(
+      TApp::instance()->getCurrentXsheet()->getXsheet(), m_range.m_c0,
+      m_range.m_c1);
 }
 
 //-----------------------------------------------------------------------------
@@ -1874,92 +1530,30 @@ void TCellSelection::pasteCells() {
     if (isEmpty())  // If the cell selection is empty, return.
       return;
 
-    if (cellData->getCellCount() == 0) {
-      DVGui::error(QObject::tr("No data to paste."));
-      return;
-    }
-
     if (viewer && !viewer->orientation()->isVerticalTimeline()) {
       int cAdj = cellData->getColCount() - 1;
       c0 -= cAdj;
       c1 -= cAdj;
     }
 
-    int oldR0 = r0;
-    int oldC0 = c0;
-    int oldR1 = r1;
-    int oldC1 = c1;
-    if (!cellData->canChange(xsh, c0)) return;
-
-    // Check Circular References
-    int i;
-    for (i = 0; i < cellData->getCellCount(); i++) {
-      if (!xsh->checkCircularReferences(cellData->getCell(i))) continue;
-      DVGui::error(
-          QObject::tr("It is not possible to paste the cells: there is a "
-                      "circular reference."));
+    const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
+    // the undo block, which throws the undone commands away, only once the
+    // cells will be pasted
+    TCmdResult result = TCellCmd::canPasteCells(*cellData, r0, c0, ctx);
+    if (!result) {
+      if (!result.error.empty())
+        DVGui::error(QString::fromStdWString(result.error));
       return;
     }
 
-    // pasting cells may change empty column names. So keep old column names for
-    // undo
-    std::map<int, std::string> emptyColumnNames;
-    if (Preferences::instance()->isLinkColumnNameWithLevelEnabled()) {
-      for (int c = c0; c < c0 + cellData->getColCount(); c++) {
-        TXshColumn *column = xsh->getColumn(c);
-        if (!column || column->isEmpty()) {
-          if (!xsh->getStageObject(TStageObjectId::ColumnId(c))
-                   ->hasSpecifiedName())
-            emptyColumnNames[c] = "";
-          else
-            emptyColumnNames[c] =
-                xsh->getStageObject(TStageObjectId::ColumnId(c))->getName();
-        }
-      }
-    }
-
-    bool isPaste = pasteCellsWithoutUndo(cellData, r0, c0, r1, c1);
+    initUndo = true;
+    TUndoManager::manager()->beginBlock();
+    TCellCmd::pasteCells(*cellData, r0, c0, r1, c1, ctx);
 
     // If the current selection is TCellSelection, select the pasted cells
     TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
         TApp::instance()->getCurrentSelection()->getSelection());
     if (cellSelection) cellSelection->selectCells(r0, c0, r1, c1);
-
-    // Check if the columns were empty before the paste
-    // n.b. must do this after paste to get the correct column range
-    std::vector<bool> areColumnsEmpty;
-    bool containsSoundColumn = false;
-    int c;
-    for (c = c0; c <= c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (!column) {
-        areColumnsEmpty.push_back(false);
-        continue;
-      }
-      if (!containsSoundColumn && column->getSoundColumn())
-        containsSoundColumn = true;
-      int newCr0, newCr1;
-      column->getRange(newCr0, newCr1);
-      areColumnsEmpty.push_back(!column || column->isEmpty() ||
-                                (newCr0 == r0 && newCr1 == r1));
-    }
-    if (!isPaste) return;
-
-    initUndo = true;
-    TUndoManager::manager()->beginBlock();
-
-    // make sure that the pasting levels are registered in the scene cast
-    // it may rename the level if there is another level with the same name
-    std::set<TXshLevel *> pastedLevels;
-    getLevelSetFromData(cellData, pastedLevels);
-    LevelCmd::addMissingLevelsToCast(pastedLevels);
-
-    TUndoManager::manager()->add(new PasteCellsUndo(
-        r0, c0, r1, c1, oldR0, oldC0, oldR1, oldC1, areColumnsEmpty,
-        containsSoundColumn, emptyColumnNames));
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    if (containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
   }
 
   const TKeyframeData *keyframeData =
@@ -2479,23 +2073,6 @@ void TCellSelection::pasteDuplicateCells() {
         TApp::instance()->getCurrentSelection()->getSelection());
     if (cellSelection) cellSelection->selectCells(r0, c0, r1, c1);
 
-    std::vector<bool> areColumnsEmpty;
-    bool containsSoundColumn = false;
-    int c;
-    for (c = c0; c <= c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (!column) {
-        areColumnsEmpty.push_back(false);
-        continue;
-      }
-      if (!containsSoundColumn && column->getSoundColumn())
-        containsSoundColumn = true;
-      int newCr0, newCr1;
-      column->getRange(newCr0, newCr1);
-      areColumnsEmpty.push_back(!column || column->isEmpty() ||
-                                (newCr0 == r0 && newCr1 == r1));
-    }
-
     if (!isPaste) {
       TUndoManager::manager()->endBlock();
       if (cellPairs.size() > 0) {
@@ -2511,9 +2088,8 @@ void TCellSelection::pasteDuplicateCells() {
     getLevelSetFromData(newCellData, pastedLevels);
     LevelCmd::addMissingLevelsToCast(pastedLevels);
 
-    TUndoManager::manager()->add(
-        new PasteCellsUndo(r0, c0, r1, c1, oldR0, oldC0, oldR1, oldC1,
-                           areColumnsEmpty, containsSoundColumn));
+    TUndoManager::manager()->add(TCellCmd::newPasteCellsUndo(
+        r0, c0, r1, c1, TApp::instance()->getXsheetCmdContext()));
     TApp::instance()->getCurrentScene()->setDirtyFlag(true);
   }
 
@@ -2591,61 +2167,9 @@ void TCellSelection::deleteCells(bool withShift) {
   if (isEmpty()) return;
   int r0, c0, r1, c1;
   getSelectedCells(r0, c0, r1, c1);
-  if (c0 < 0) c0 = 0;  // Ignore camera column
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  // if with "Clear Cell" behavior and all the selected cells are already
-  // empty, then do nothing
-  if (!withShift &&
-      xsh->isRectEmpty(CellPosition(r0, c0), CellPosition(r1, c1)))
+  if (!TCellCmd::deleteCells(r0, c0, r1, c1, withShift,
+                             TApp::instance()->getXsheetCmdContext()))
     return;
-
-  std::set<int> removedColIds;
-  // check if the operation may remove expression reference as column becomes
-  // empty and deleted after the operation.
-  if (!checkColumnRemoval(r0, c0, r1, c1, removedColIds)) return;
-
-  // Remove implicate cells for the last Frame
-  if (c0 == c1 && xsh->getCell(r1, c0).getFrameId() != TFrameId::EMPTY_FRAME &&
-      xsh->getCell(r1 - 1, c0) != xsh->getCell(r1, c0))
-    for (; xsh->getCell(r1, c0) == xsh->getCell(r1 + 1, c0); ++r1);
-
-  TCellData *data = new TCellData();
-  data->setCells(xsh, r0, c0, r1, c1);
-
-  // clear empty column
-  if (!removedColIds.empty()) {
-    TUndoManager::manager()->beginBlock();
-    // remove, then insert empty column
-    for (auto colId : removedColIds) {
-      // keep column name if specified
-      std::string columnName = "";
-      if (Preferences::instance()->isLinkColumnNameWithLevelEnabled() &&
-          xsh->getStageObject(TStageObjectId::ColumnId(colId))
-              ->hasSpecifiedName())
-        columnName =
-            xsh->getStageObject(TStageObjectId::ColumnId(colId))->getName();
-
-      ColumnCmd::deleteColumn(colId, true);
-      ColumnCmd::insertEmptyColumn(colId);
-
-      if (!columnName.empty())
-        TStageObjectCmd::rename(TStageObjectId::ColumnId(colId), columnName,
-                                TApp::instance()->getCurrentXsheet());
-    }
-  }
-
-  // Use unique_ptr to prevent memory leak in case of early return
-  std::unique_ptr<DeleteCellsUndo> undo(
-      new DeleteCellsUndo(new TCellSelection(m_range), data, withShift));
-
-  deleteCellsWithoutUndo(r0, c0, r1, c1, withShift);
-
-  // Transfer ownership to TUndoManager
-  TUndoManager::manager()->add(undo.release());
-
-  if (!removedColIds.empty()) {
-    TUndoManager::manager()->endBlock();
-  }
 
   // emit selectionChanged() signal so that the rename field will update
   // accordingly
@@ -2653,10 +2177,6 @@ void TCellSelection::deleteCells(bool withShift) {
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   else
     selectNone();
-
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
 }
 
 //-----------------------------------------------------------------------------
@@ -2668,62 +2188,36 @@ void TCellSelection::cutCells() { cutCells(false); }
 void TCellSelection::cutCells(bool withoutCopy) {
   if (isEmpty()) return;
 
-  std::unique_ptr<CutCellsUndo> undo(
-      new CutCellsUndo(new TCellSelection(m_range)));
-
   int r0, c0, r1, c1;
   getSelectedCells(r0, c0, r1, c1);
   if (c0 < 0) c0 = 0;  // Ignore camera column
 
-  std::set<int> removedColIds;
-  // check if the operation may remove expression reference as column becomes
-  // empty and deleted after the operation.
-  if (!checkColumnRemoval(r0, c0, r1, c1, removedColIds)) {
-    return;  // unique_ptr will be automatically deleted
-  }
+  std::unique_ptr<TCellData> copied(new TCellData());
+  copied->setCells(TApp::instance()->getCurrentXsheet()->getXsheet(), r0, c0,
+                   r1, c1);
 
-  undo->setCurrentData(r0, c0, r1, c1);
-  if (!withoutCopy) copyCellsWithoutUndo(r0, c0, r1, c1);
+  if (!TCellCmd::cutCells(r0, c0, r1, c1,
+                          TApp::instance()->getXsheetCmdContext()))
+    return;
 
-  // clear empty column
-  if (!removedColIds.empty()) {
-    TUndoManager::manager()->beginBlock();
-    // remove, then insert empty column
-    for (auto colId : removedColIds) {
-      ColumnCmd::deleteColumn(colId, true);
-      ColumnCmd::insertEmptyColumn(colId);
-    }
-  }
+  if (!withoutCopy)
+    QApplication::clipboard()->setMimeData(copied.release(),
+                                           QClipboard::Clipboard);
 
-  cutCellsWithoutUndo(r0, c0, r1, c1);
-
-  // Transfer ownership to TUndoManager
-  TUndoManager::manager()->add(undo.release());
-
-  if (!removedColIds.empty()) {
-    TUndoManager::manager()->endBlock();
-  }
-
-  // cutCellsWithoutUndo will clear the selection, so select cells again
+  // cutting clears the selection, so select cells again
   if (Preferences::instance()->isUseArrowKeyToShiftCellSelectionEnabled()) {
     selectCells(r0, c0, r1, c1);
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   } else
     selectNone();
-
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
 }
 
 //-----------------------------------------------------------------------------
 
 void TCellSelection::insertCells() {
   if (isEmpty()) return;
-  InsertUndo *undo = new InsertUndo(getSelectedCells());
-  undo->redo();
-  TUndoManager::manager()->add(undo);
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
+  TCellCmd::insertCells(m_range.m_r0, m_range.m_c0, m_range.m_r1, m_range.m_c1,
+                        TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -2816,12 +2310,10 @@ static void createBlankDrawingImpl(int row, int col, bool multiple,
   }
 
   // Do not add insertion to history until blank creation succeeds.
-  std::unique_ptr<InsertUndo> insertUndo;
+  std::unique_ptr<TUndo> insertUndo;
   if (insert) {
-    TCellSelection::Range range;
-    range.m_r0 = range.m_r1 = row;
-    range.m_c0 = range.m_c1 = col;
-    insertUndo.reset(new InsertUndo(range));
+    insertUndo.reset(TCellCmd::newInsertCellsUndo(
+        row, col, row, col, TApp::instance()->getXsheetCmdContext()));
     xsh->insertCells(row, col, 1);
     TApp::instance()->getCurrentFrame()->setCurrentFrame(row + 1);
   }

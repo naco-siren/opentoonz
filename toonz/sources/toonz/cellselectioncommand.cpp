@@ -19,6 +19,7 @@
 #include "historytypes.h"
 
 // TnzLib includes
+#include "toonz/tcellcmd.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/levelset.h"
@@ -347,101 +348,10 @@ void TCellSelection::randomCells() {
 //    Step Cells  command
 //*********************************************************************************
 
-namespace {
-
-class StepUndo final : public TUndo {
-  int m_r0, m_c0, m_r1, m_c1;
-  int m_rowsCount, m_colsCount;
-
-  int m_step;
-  int m_newRows;
-
-  std::unique_ptr<TXshCell[]> m_cells;
-
-public:
-  StepUndo(int r0, int c0, int r1, int c1, int step);
-
-  void redo() const override;
-  void undo() const override;
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Step %1").arg(QString::number(m_step))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-StepUndo::StepUndo(int r0, int c0, int r1, int c1, int step)
-    : m_r0(r0)
-    , m_c0(c0)
-    , m_r1(r1)
-    , m_c1(c1)
-    , m_rowsCount(r1 - r0 + 1)
-    , m_colsCount(c1 - c0 + 1)
-    , m_step(step)
-    , m_newRows(m_rowsCount * (step - 1))
-    , m_cells(new TXshCell[m_rowsCount * m_colsCount]) {
-  assert(m_rowsCount > 0 && m_colsCount > 0 && step > 0);
-  assert(m_cells);
-
-  int k = 0;
-  for (int r = r0; r <= r1; ++r)
-    for (int c = c0; c <= c1; ++c)
-      m_cells[k++] =
-          TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(r, c);
-}
-
-//-----------------------------------------------------------------------------
-
-void StepUndo::redo() const {
-  TCG_ASSERT(m_rowsCount > 0 && m_colsCount > 0, return);
-
-  TApp::instance()->getCurrentXsheet()->getXsheet()->stepCells(m_r0, m_c0, m_r1,
-                                                               m_c1, m_step);
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-//-----------------------------------------------------------------------------
-
-void StepUndo::undo() const {
-  TCG_ASSERT(m_rowsCount > 0 && m_colsCount > 0 && m_cells, return);
-
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  for (int c = m_c0; c <= m_c1; ++c) xsh->removeCells(m_r1 + 1, c, m_newRows);
-
-  int k = 0;
-  for (int r = m_r0; r <= m_r1; ++r)
-    for (int c = m_c0; c <= m_c1; ++c) {
-      if (m_cells[k].isEmpty())
-        xsh->clearCells(r, c);
-      else
-        xsh->setCell(r, c, m_cells[k]);
-      k++;
-    }
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentScene()->setDirtyFlag(true);
-}
-
-}  // namespace
-
-//=============================================================================
-
 void TCellSelection::stepCells(int step) {
-  if (isEmpty() || areAllColSelectedLocked()) return;
-
-  TUndo *undo = new StepUndo(m_range.m_r0, m_range.m_c0, m_range.m_r1,
-                             m_range.m_c1, step);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-  m_range.m_r1 += (step - 1) * m_range.getRowCount();
+  if (isEmpty()) return;
+  TCellCmd::stepCells(m_range.m_r0, m_range.m_c0, m_range.m_r1, m_range.m_c1,
+                      step, TApp::instance()->getXsheetCmdContext());
 }
 
 //*********************************************************************************
@@ -554,165 +464,6 @@ void TCellSelection::eachCells(int each) {
 
 namespace {
 
-class ReframeUndo final : public TUndo {
-  int m_r0, m_r1;
-  int m_step;
-
-  std::vector<int> m_orgRows;
-  std::vector<int> m_newRows;
-  int m_maximumRows;
-
-  int m_withBlank;
-  std::unique_ptr<TXshCell[]> m_cells;
-  std::vector<int> m_columnIndeces;
-
-public:
-  ReframeUndo(int r0, int r1, std::vector<int> columnIndeces, int step,
-              int withBlank = -1);
-  ~ReframeUndo();
-  void undo() const override;
-  void redo() const override;
-  void onAdd() override;  // run initial reframing
-  int maximumRows() { return m_maximumRows; }
-  bool isValid() { return !m_columnIndeces.empty(); }
-  void repeat() const;
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    if (m_withBlank == -1)
-      return (QObject::tr("Reframe to %1's").arg(QString::number(m_step))).toStdWString();
-    else
-      return (QObject::tr("Reframe to %1's with %2 blanks")
-          .arg(QString::number(m_step))
-          .arg(QString::number(m_withBlank))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-ReframeUndo::ReframeUndo(int r0, int r1, std::vector<int> columnIndeces,
-                         int step, int withBlank)
-    : m_r0(r0)
-    , m_r1(r1)
-    , m_step(step)
-    , m_columnIndeces(columnIndeces)
-    , m_withBlank(withBlank) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  // check if columns are cell column and not empty
-  auto colItr = m_columnIndeces.begin();
-  while (colItr != m_columnIndeces.end()) {
-    if (xsh->isColumnEmpty(*colItr) ||
-        !xsh->getColumn(*colItr)->getCellColumn())
-      colItr = m_columnIndeces.erase(colItr);
-    else
-      colItr++;
-  }
-  if (m_columnIndeces.empty()) return;
-
-  int orgCellAmount = 0;
-  // if the bottom cells are followed by hold cells, include them as target rows
-  // for each column
-  for (auto colIndex : m_columnIndeces) {
-    int rTo                = m_r1;
-    TXshCellColumn *column = xsh->getColumn(colIndex)->getCellColumn();
-    int colLen0, colLen1;
-    column->getRange(colLen0, colLen1);
-    TXshCell tmpCell = column->getCell(m_r1);
-    while (rTo < colLen1) {
-      if (column->getCell(rTo + 1) != tmpCell) break;
-      rTo++;
-    }
-    int nr = rTo - m_r0 + 1;
-    m_orgRows.push_back(nr);
-    orgCellAmount += nr;
-  }
-  m_cells.reset(new TXshCell[orgCellAmount]);
-  assert(m_cells);
-  int k = 0;
-  for (int c = 0; c < (int)m_columnIndeces.size(); c++)
-    for (int r = r0; r < r0 + m_orgRows[c]; r++)
-      m_cells[k++] = xsh->getCell(r, m_columnIndeces[c]);
-
-  m_newRows.clear();
-}
-
-//-----------------------------------------------------------------------------
-
-ReframeUndo::~ReframeUndo() {}
-
-//-----------------------------------------------------------------------------
-
-void ReframeUndo::undo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-  int rowCount = m_r1 - m_r0;
-  if (rowCount < 0 || m_columnIndeces.empty()) return;
-
-  for (int c = 0; c < m_columnIndeces.size(); c++) {
-    /*-- コマンド後に縮んだカラムはその分引き伸ばす --*/
-    if (m_newRows[c] < m_orgRows[c])
-      xsh->insertCells(m_r0 + m_newRows[c], m_columnIndeces[c],
-                       m_orgRows[c] - m_newRows[c]);
-    /*-- コマンド後に延びたカラムはその分縮める --*/
-    else if (m_newRows[c] > m_orgRows[c])
-      xsh->removeCells(m_r0 + m_orgRows[c], m_columnIndeces[c],
-                       m_newRows[c] - m_orgRows[c]);
-  }
-
-  if (m_cells) {
-    int k = 0;
-    for (int c = 0; c < m_columnIndeces.size(); c++)
-      for (int r = m_r0; r < m_r0 + m_orgRows[c]; r++) {
-        if (m_cells[k].isEmpty())
-          xsh->clearCells(r, m_columnIndeces[c]);
-        else
-          xsh->setCell(r, m_columnIndeces[c], m_cells[k]);
-        k++;
-      }
-  }
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-//-----------------------------------------------------------------------------
-
-void ReframeUndo::redo() const {
-  if (m_r1 - m_r0 < 0 || m_columnIndeces.empty()) return;
-
-  TApp *app = TApp::instance();
-
-  for (int c = 0; c < m_columnIndeces.size(); c++)
-    app->getCurrentXsheet()->getXsheet()->reframeCells(
-        m_r0, m_r0 + m_orgRows[c] - 1, m_columnIndeces[c], m_step, m_withBlank);
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-//-----------------------------------------------------------------------------
-
-void ReframeUndo::onAdd() {
-  if (m_r1 - m_r0 < 0 || m_columnIndeces.empty()) return;
-
-  TApp *app = TApp::instance();
-
-  m_maximumRows = 0;
-
-  for (int c = 0; c < m_columnIndeces.size(); c++) {
-    int nrows = app->getCurrentXsheet()->getXsheet()->reframeCells(
-        m_r0, m_r0 + m_orgRows[c] - 1, m_columnIndeces[c], m_step, m_withBlank);
-    m_newRows.push_back(nrows);
-    m_maximumRows = std::max(m_maximumRows, nrows);
-  }
-
-  app->getCurrentScene()->setDirtyFlag(true);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-//-----------------------------------------------------------------------------
-
-void ReframeUndo::repeat() const {}
-
 //-----------------------------------------------------------------------------
 // return true if
 // 1) cells in the range contain at least one blank cell, OR
@@ -772,16 +523,8 @@ void TCellSelection::reframeCells(int count) {
   std::vector<int> colIndeces;
   for (int c = m_range.m_c0; c <= m_range.m_c1; c++) colIndeces.push_back(c);
 
-  ReframeUndo *undo =
-      new ReframeUndo(m_range.m_r0, m_range.m_r1, colIndeces, count);
-
-  if (!undo->isValid()) {
-    delete undo;
-    return;
-  }
-
-  // reframing executed on adding undo
-  TUndoManager::manager()->add(undo);
+  TCellCmd::reframeCells(m_range.m_r0, m_range.m_r1, colIndeces, count,
+                         TApp::instance()->getXsheetCmdContext());
 }
 
 void TColumnSelection::reframeCells(int count) {
@@ -794,15 +537,8 @@ void TColumnSelection::reframeCells(int count) {
   for (it = m_indices.begin(); it != m_indices.end(); it++)
     colIndeces.push_back(*it);
 
-  ReframeUndo *undo = new ReframeUndo(0, rowCount - 1, colIndeces, count);
-
-  if (!undo->isValid()) {
-    delete undo;
-    return;
-  }
-
-  // reframing executed on adding undo
-  TUndoManager::manager()->add(undo);
+  TCellCmd::reframeCells(0, rowCount - 1, colIndeces, count,
+                         TApp::instance()->getXsheetCmdContext());
 }
 
 //=============================================================================
@@ -831,20 +567,14 @@ void TCellSelection::reframeWithEmptyInbetweens() {
   int step, blank;
   m_reframePopup->getValues(step, blank);
 
-  ReframeUndo *undo =
-      new ReframeUndo(m_range.m_r0, m_range.m_r1, colIndeces, step, blank);
-
-  if (!undo->isValid()) {
-    delete undo;
-    return;
-  }
-
-  // reframing executed on adding undo
-  TUndoManager::manager()->add(undo);
+  int rows =
+      TCellCmd::reframeCells(m_range.m_r0, m_range.m_r1, colIndeces, step,
+                             TApp::instance()->getXsheetCmdContext(), blank);
+  if (rows < 0) return;
 
   // select reframed range
-  selectCells(m_range.m_r0, m_range.m_c0,
-              m_range.m_r0 + undo->maximumRows() - 1, m_range.m_c1);
+  selectCells(m_range.m_r0, m_range.m_c0, m_range.m_r0 + rows - 1,
+              m_range.m_c1);
 }
 
 void TColumnSelection::reframeWithEmptyInbetweens() {
@@ -874,204 +604,24 @@ void TColumnSelection::reframeWithEmptyInbetweens() {
   int step, blank;
   m_reframePopup->getValues(step, blank);
 
-  ReframeUndo *undo = new ReframeUndo(0, rowCount - 1, colIndeces, step, blank);
-
-  if (!undo->isValid()) {
-    delete undo;
-    return;
-  }
-
-  // reframing executed on adding undo
-  TUndoManager::manager()->add(undo);
+  TCellCmd::reframeCells(0, rowCount - 1, colIndeces, step,
+                         TApp::instance()->getXsheetCmdContext(), blank);
 }
 
 //*********************************************************************************
 //    Reset Step Cells  command
 //*********************************************************************************
 
-namespace {
-
-class ResetStepUndo final : public TUndo {
-  int m_r0, m_c0, m_r1, m_c1;
-  int m_rowsCount, m_colsCount;
-
-  std::unique_ptr<TXshCell[]> m_cells;
-  QMap<int, int> m_insertedCells;  //!< Count of inserted cells, by column
-
-public:
-  ResetStepUndo(int r0, int c0, int r1, int c1);
-
-  void redo() const override;
-  void undo() const override;
-
-  int getSize() const override { return sizeof(*this); }
-};
-
-//-----------------------------------------------------------------------------
-
-ResetStepUndo::ResetStepUndo(int r0, int c0, int r1, int c1)
-    : m_r0(r0)
-    , m_c0(c0)
-    , m_r1(r1)
-    , m_c1(c1)
-    , m_rowsCount(m_r1 - m_r0 + 1)
-    , m_colsCount(m_c1 - m_c0 + 1)
-    , m_cells(new TXshCell[m_rowsCount * m_colsCount]) {
-  assert(m_rowsCount > 0 && m_colsCount > 0);
-  assert(m_cells);
-
-  TApp *app = TApp::instance();
-
-  int k = 0;
-  for (int c = c0; c <= c1; ++c) {
-    TXshCell prevCell;
-    m_insertedCells[c] = 0;
-
-    for (int r = r0; r <= r1; ++r) {
-      const TXshCell &cell =
-          app->getCurrentXsheet()->getXsheet()->getCell(r, c);
-      m_cells[k++] = cell;
-
-      if (prevCell != cell) {
-        prevCell = cell;
-        m_insertedCells[c]++;
-      }
-    }
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void ResetStepUndo::redo() const {
-  TCG_ASSERT(m_rowsCount > 0 && m_colsCount > 0, return);
-
-  TApp::instance()->getCurrentXsheet()->getXsheet()->resetStepCells(m_r0, m_c0,
-                                                                    m_r1, m_c1);
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-//-----------------------------------------------------------------------------
-
-void ResetStepUndo::undo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  int k = 0;
-  for (int c = m_c0; c <= m_c1; ++c) {
-    xsh->removeCells(m_r0, c, m_insertedCells[c]);
-
-    xsh->insertCells(m_r0, c, m_rowsCount);
-    for (int r = m_r0; r <= m_r1; ++r) xsh->setCell(r, c, m_cells[k++]);
-  }
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-}  // namespace
-
-//=============================================================================
-
 void TCellSelection::resetStepCells() {
-  if (isEmpty() || areAllColSelectedLocked()) return;
-
-  TUndo *undo =
-      new ResetStepUndo(m_range.m_r0, m_range.m_c0, m_range.m_r1, m_range.m_c1);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
+  if (isEmpty()) return;
+  TCellCmd::resetStepCells(m_range.m_r0, m_range.m_c0, m_range.m_r1,
+                           m_range.m_c1,
+                           TApp::instance()->getXsheetCmdContext());
 }
 
 //*********************************************************************************
 //    Increase Step Cells  command
 //*********************************************************************************
-
-namespace {
-
-class IncreaseStepUndo final : public TUndo {
-  int m_r0, m_c0, m_r1, m_c1;
-  int m_rowsCount, m_colsCount;
-
-  std::unique_ptr<TXshCell[]> m_cells;
-  QMap<int, int> m_insertedCells;
-
-public:
-  mutable int m_newR1;  //!< r1 updated by TXsheet::increaseStepCells()
-
-public:
-  IncreaseStepUndo(int r0, int c0, int r1, int c1);
-
-  void redo() const override;
-  void undo() const override;
-
-  int getSize() const override { return sizeof(*this); }
-};
-
-//-----------------------------------------------------------------------------
-
-IncreaseStepUndo::IncreaseStepUndo(int r0, int c0, int r1, int c1)
-    : m_r0(r0)
-    , m_c0(c0)
-    , m_r1(r1)
-    , m_c1(c1)
-    , m_rowsCount(m_r1 - m_r0 + 1)
-    , m_colsCount(m_c1 - m_c0 + 1)
-    , m_cells(new TXshCell[m_rowsCount * m_colsCount])
-    , m_newR1(m_r1) {
-  assert(m_cells);
-
-  int k = 0;
-  for (int c = c0; c <= c1; ++c) {
-    TXshCell prevCell;
-    m_insertedCells[c] = 0;
-
-    for (int r = r0; r <= r1; ++r) {
-      const TXshCell &cell =
-          TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(r, c);
-      m_cells[k++] = cell;
-
-      if (prevCell != cell) {
-        prevCell = cell;
-        m_insertedCells[c]++;
-      }
-    }
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void IncreaseStepUndo::redo() const {
-  m_newR1 = m_r1;
-  TApp::instance()->getCurrentXsheet()->getXsheet()->increaseStepCells(
-      m_r0, m_c0, m_newR1, m_c1);
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-//-----------------------------------------------------------------------------
-
-void IncreaseStepUndo::undo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  int k = 0;
-  for (int c = m_c0; c <= m_c1; ++c) {
-    xsh->removeCells(m_r0, c, m_rowsCount + m_insertedCells[c]);
-
-    xsh->insertCells(m_r0, c, m_rowsCount);
-    for (int r = m_r0; r <= m_r1; ++r) xsh->setCell(r, c, m_cells[k++]);
-  }
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-}  // namespace
-
-//=============================================================================
 
 void TCellSelection::increaseStepCells() {
   if (isEmpty()) {
@@ -1086,16 +636,13 @@ void TCellSelection::increaseStepCells() {
     cell = xsh->getCell(row, col);
     if (cell.isEmpty()) return;
   }
-  if (areAllColSelectedLocked()) return;
 
-  IncreaseStepUndo *undo = new IncreaseStepUndo(m_range.m_r0, m_range.m_c0,
-                                                m_range.m_r1, m_range.m_c1);
-  TUndoManager::manager()->add(undo);
+  int r1 = m_range.m_r1;
+  TCellCmd::increaseStepCells(m_range.m_r0, m_range.m_c0, r1, m_range.m_c1,
+                              TApp::instance()->getXsheetCmdContext());
 
-  undo->redo();
-
-  if (undo->m_newR1 != m_range.m_r1) {
-    m_range.m_r1 = undo->m_newR1;
+  if (r1 != m_range.m_r1) {
+    m_range.m_r1 = r1;
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   }
 }
@@ -1103,100 +650,6 @@ void TCellSelection::increaseStepCells() {
 //*********************************************************************************
 //    Decrease Step Cells  command
 //*********************************************************************************
-
-namespace {
-
-class DecreaseStepUndo final : public TUndo {
-  int m_r0, m_c0, m_r1, m_c1;
-  int m_rowsCount, m_colsCount;
-
-  std::unique_ptr<TXshCell[]> m_cells;
-  QMap<int, int> m_removedCells;
-
-public:
-  mutable int m_newR1;  //!< r1 updated by TXsheet::decreaseStepCells()
-
-public:
-  DecreaseStepUndo(int r0, int c0, int r1, int c1);
-
-  void redo() const override;
-  void undo() const override;
-
-  int getSize() const override { return sizeof(*this); }
-};
-
-//-----------------------------------------------------------------------------
-
-DecreaseStepUndo::DecreaseStepUndo(int r0, int c0, int r1, int c1)
-    : m_r0(r0)
-    , m_c0(c0)
-    , m_r1(r1)
-    , m_c1(c1)
-    , m_rowsCount(m_r1 - m_r0 + 1)
-    , m_colsCount(m_c1 - m_c0 + 1)
-    , m_cells(new TXshCell[m_rowsCount * m_colsCount])
-    , m_newR1(m_r1) {
-  assert(m_cells);
-
-  int k = 0;
-  for (int c = c0; c <= c1; ++c) {
-    TXshCell prevCell =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(r0, c);
-    m_removedCells[c] = 0;
-
-    bool removed = false;
-    m_cells[k++] = prevCell;
-
-    for (int r = r0 + 1; r <= r1; ++r) {
-      const TXshCell &cell =
-          TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(r, c);
-      m_cells[k++] = cell;
-
-      if (prevCell == cell) {
-        if (!removed) {
-          removed = true;
-          m_removedCells[c]++;
-        }
-      } else {
-        removed  = false;
-        prevCell = cell;
-      }
-    }
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void DecreaseStepUndo::redo() const {
-  m_newR1 = m_r1;
-  TApp::instance()->getCurrentXsheet()->getXsheet()->decreaseStepCells(
-      m_r0, m_c0, m_newR1, m_c1);
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-//-----------------------------------------------------------------------------
-
-void DecreaseStepUndo::undo() const {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-
-  int k = 0;
-  for (int c = m_c0; c <= m_c1; ++c) {
-    xsh->removeCells(m_r0, c, m_rowsCount - m_removedCells[c]);
-
-    xsh->insertCells(m_r0, c, m_rowsCount);
-    for (int r = m_r0; r <= m_r1; ++r) xsh->setCell(r, c, m_cells[k++]);
-  }
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  app->getCurrentScene()->setDirtyFlag(true);
-}
-
-}  // namespace
-
-//=============================================================================
 
 void TCellSelection::decreaseStepCells() {
   if (isEmpty()) {
@@ -1224,14 +677,13 @@ void TCellSelection::decreaseStepCells() {
     m_range.m_c1 = col;
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   }
-  DecreaseStepUndo *undo = new DecreaseStepUndo(m_range.m_r0, m_range.m_c0,
-                                                m_range.m_r1, m_range.m_c1);
-  TUndoManager::manager()->add(undo);
 
-  undo->redo();
+  int r1 = m_range.m_r1;
+  TCellCmd::decreaseStepCells(m_range.m_r0, m_range.m_c0, r1, m_range.m_c1,
+                              TApp::instance()->getXsheetCmdContext());
 
-  if (undo->m_newR1 != m_range.m_r1) {
-    m_range.m_r1 = undo->m_newR1;
+  if (r1 != m_range.m_r1) {
+    m_range.m_r1 = r1;
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   }
 }
