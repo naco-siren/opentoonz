@@ -35,6 +35,20 @@ inline bool fuzzyCompare(double p1, double p2) {
 // true for +0 and -0 only
 inline bool isNull(double d) { return d == 0.0; }
 
+// The sine and the cosine of one angle, as Qt's library gets them. GCC, which
+// the Linux distributions build Qt with, turns the pair into one sincos()
+// call; Clang calls sin() and cos(). In older glibcs (2.35, Ubuntu 22.04) the
+// two ways differ in the last bit for about one angle in a thousand on a CPU
+// with FMA: there sin() and cos() have an FMA version and sincos() has none.
+inline void sinCos(double a, double &sina, double &cosa) {
+#ifdef __GLIBC__
+  ::sincos(a, &sina, &cosa);
+#else
+  sina = std::sin(a);
+  cosa = std::cos(a);
+#endif
+}
+
 // qnamespace.h (the values are used as indices)
 enum Corner {
   TopLeftCorner     = 0x00000,
@@ -454,8 +468,7 @@ public:
       cosa = -1;
     else {
       double b = 0.017453292519943295769 * a;
-      sina     = std::sin(b);
-      cosa     = std::cos(b);
+      sinCos(b, sina, cosa);
     }
     double tmp11 = cosa * m11 + sina * m21;
     double tmp12 = cosa * m12 + sina * m22;
@@ -575,8 +588,8 @@ public:
 
   // about the Z axis
   Transform &rotateRadians(double a) {
-    double sina = std::sin(a);
-    double cosa = std::cos(a);
+    double sina, cosa;
+    sinCos(a, sina, cosa);
     switch (inline_type()) {
     case TxNone:
     case TxTranslate:
