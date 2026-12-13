@@ -1,6 +1,6 @@
 // The editing commands on cells, columns and the scene's levels, without Qt
-// (steps 21b, 21c of doc/nexttoonz_core_noqt.md): TCellCmd, TColumnCmd,
-// TLevelCmd. What the application does with them is pinned in the running
+// (steps 21b, 21c, 21e of doc/nexttoonz_core_noqt.md): TCellCmd, TColumnCmd,
+// TLevelCmd, and dragging cells. What the application does with them is pinned in the running
 // application (tools/appdrive).
 
 #include "toonzlib_test_env.h"
@@ -15,6 +15,7 @@
 #include "toonz/levelset.h"
 #include "toonz/stageobjectsdatacore.h"
 #include "toonz/tcellcmd.h"
+#include "toonz/tcelldrag.h"
 #include "toonz/tcolumncmd.h"
 #include "toonz/tcolumnfx.h"
 #include "toonz/tcolumnfxset.h"
@@ -660,4 +661,294 @@ TEST_F(XsheetCmds, OnlyUnusedLevelsAreRemoved) {
   EXPECT_EQ(result.error, L"No unused levels");
   undo();
   EXPECT_EQ(levels->getLevelCount(), 2);
+}
+
+//-----------------------------------------------------------------------------
+// dragging cells
+
+TEST_F(XsheetCmds, CellsAreMovedWhereThereIsRoom) {
+  put(0, "a1 a2 b1 - - - b2");
+  {
+    TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ("- - b1 a1 a2 - b2", cells(0));
+    EXPECT_FALSE(drag.moveTo(3, 0));  // the same place again
+    // b2 is in the way: the block stays where it was
+    EXPECT_TRUE(drag.moveTo(5, 0));
+    EXPECT_FALSE(drag.canMoveToAim());
+    EXPECT_EQ(5, drag.getAimedRow());
+    EXPECT_EQ(3, drag.getRow());
+    EXPECT_EQ("- - b1 a1 a2 - b2", cells(0));
+    EXPECT_TRUE(drag.moveTo(8, 0));
+    EXPECT_EQ("- - b1 - - - b2 - a1 a2", cells(0));
+    EXPECT_EQ("", history());
+    drag.end();
+  }
+  EXPECT_EQ("Move Level", history());
+  undo();
+  EXPECT_EQ("a1 a2 b1 - - - b2", cells(0));
+  redo();
+  EXPECT_EQ("- - b1 - - - b2 - a1 a2", cells(0));
+}
+
+TEST_F(XsheetCmds, ADragBackToTheStartIsNotInTheHistory) {
+  put(0, "a1 a2");
+  TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_TRUE(drag.moveTo(-2, -1));  // out of the sheet: the first cell
+  drag.end();
+  EXPECT_EQ("a1 a2", cells(0));
+  EXPECT_EQ("", history());
+}
+
+TEST_F(XsheetCmds, CellsAreInsertedAndHoldsFollowThem) {
+  put(0, "a1 a2 a2 b1 b1 b1");
+  TCellMoveDrag drag(1, 0, 2, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  // the rest of the hold it falls in becomes the inserted cell's
+  EXPECT_EQ("a1 b1 b1 a2 a2 a2", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 a2 b1 b1 b1", cells(0));
+  redo();
+  EXPECT_EQ("a1 b1 b1 a2 a2 a2", cells(0));
+}
+
+// Known issue 129: what is left of the hold the block was taken from is lost
+// if the pointer stops on the way, and comes back with a redo.
+TEST_F(XsheetCmds, AHoldFromTheFirstRowDependsOnTheWay) {
+  put(0, "a1 a1 a1 b1 b1 b1");
+  TCellMoveDrag drag(0, 0, 0, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(1, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_EQ("- - b1 a1 a1 a1", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a1 a1 b1 b1 b1", cells(0));
+  redo();
+  EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
+}
+
+TEST_F(XsheetCmds, CellsAreOverwritten) {
+  put(0, "a1 a2 b1 b2 b3");
+  TCellMoveDrag drag(0, 0, 1, 0, TCellMoveDrag::eOverwriteCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_EQ("- - a1 a2 b3", cells(0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_EQ("- - b1 a1 a2", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 b1 b2 b3", cells(0));
+  redo();
+  EXPECT_EQ("- - b1 a1 a2", cells(0));
+}
+
+// Known issue 115: the column was not there when the drag began.
+TEST_F(XsheetCmds, EmptyCellsOfNoColumnAreInserted) {
+  put(1, "a1 a2 a3");
+  TCellMoveDrag drag(2, 3, 3, 3, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(5, 3));
+  EXPECT_TRUE(drag.moveTo(6, 3));
+  drag.end();
+  m_xsh->setCell(0, 3, cell(m_b, 1));
+  m_xsh->setCell(9, 3, cell(m_b, 2));
+  undo();
+  EXPECT_EQ("a1 a2 a3", cells(1));
+  // what came in the column after the drag is not lost
+  ASSERT_FALSE(m_xsh->isColumnEmpty(3));
+  EXPECT_EQ(cell(m_b, 1), m_xsh->getCell(0, 3));
+  redo();
+  EXPECT_EQ(cell(m_b, 1), m_xsh->getCell(0, 3));
+}
+
+TEST_F(XsheetCmds, HoldsOfTheRightColumnsComeBack) {
+  // the first column of the block is locked: it has no arrangement kept
+  put(0, "b1 b1 b1");
+  put(1, "a1 a1 a2 a2");
+  m_xsh->getColumn(0)->lock(true);
+  TCellMoveDrag drag(1, 0, 1, 1, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  drag.end();
+  EXPECT_EQ("b1 b1 b1", cells(0));
+  m_xsh->getColumn(0)->lock(false);
+  undo();
+  EXPECT_EQ("a1 a1 a2 a2", cells(1));
+}
+
+TEST_F(XsheetCmds, TheColumnGoesWithItsCells) {
+  put(0, "a1 a2");
+  m_xsh->getStageObject(TStageObjectId::ColumnId(0))->setName("walk");
+  auto name = [this](int c) {
+    return m_xsh->getStageObject(TStageObjectId::ColumnId(c))->getName();
+  };
+  TCellMoveDrag drag(0, 0, 1, 0, TCellMoveDrag::eMoveColumns, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(0, 2));
+  EXPECT_EQ("a1 a2", cells(2));
+  EXPECT_EQ("walk", name(2));
+  EXPECT_NE("walk", name(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2", cells(0));
+  EXPECT_EQ("", cells(2));
+  EXPECT_EQ("walk", name(0));
+  redo();
+  EXPECT_EQ("a1 a2", cells(2));
+  EXPECT_EQ("walk", name(2));
+}
+
+// Known issue 125: a redo clears the cells that were copied.
+TEST_F(XsheetCmds, CellsAreCopied) {
+  put(0, "a1 a2 - b1 b2");
+  TCellMoveDrag drag(0, 0, 1, 0,
+                     TCellMoveDrag::eCopyCells | TCellMoveDrag::eOverwriteCells,
+                     false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_EQ("a1 a2 - a1 a2", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 - b1 b2", cells(0));
+  redo();
+  EXPECT_EQ("- - - a1 a2", cells(0));
+}
+
+// Known issue 126: a redo takes the rows for columns.
+TEST_F(XsheetCmds, TheColumnGoesWithItsCellsInAHorizontalTimeline) {
+  put(0, "a1 a2");
+  put(1, "b1");
+  m_xsh->getStageObject(TStageObjectId::ColumnId(0))->setName("walk");
+  TCellMoveDrag drag(0, 0, 1, 0, TCellMoveDrag::eMoveColumns, true, m_ctx);
+  EXPECT_TRUE(drag.moveTo(5, 2));
+  EXPECT_EQ("- - - - - a1 a2", cells(2));
+  EXPECT_EQ(3, m_xsh->getColumnCount());
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2", cells(0));
+  redo();
+  EXPECT_EQ("- - - - - a1 a2", cells(2));
+  EXPECT_EQ(6, m_xsh->getColumnCount());
+}
+
+TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
+  put(0, "a1");
+  put(1, "b1");
+  TCellMoveDrag drag(0, 0, 0, 0, 0, true, m_ctx);
+  EXPECT_TRUE(drag.moveTo(0, 7));
+  EXPECT_EQ(2, drag.getColumn());
+  EXPECT_EQ("a1", cells(2));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1", cells(0));
+  redo();
+  EXPECT_EQ("", cells(0));
+  EXPECT_EQ("a1", cells(2));
+}
+
+TEST_F(XsheetCmds, TheInterfaceCanRefuseAPlace) {
+  put(0, "a1");
+  TCellMoveDrag drag(0, 0, 0, 0, 0, false, m_ctx);
+  drag.setCanMove([](int row, int) { return row != 3; });
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_FALSE(drag.canMoveToAim());
+  EXPECT_EQ("- - a1", cells(0));
+  drag.end();
+}
+
+//-----------------------------------------------------------------------------
+// the smart tab
+
+TEST_F(XsheetCmds, TheSmartTabGoesOnAsTheFramesDo) {
+  const struct {
+    const char *cells;
+    int rows;
+    const char *longer;  // up to row 9
+  } cases[] = {
+      {"a1", 1, "a1 a1 a1 a1 a1 a1 a1 a1 a1 a1"},
+      {"a1 a2", 2, "a1 a2 a3 a4 a5 a6 a7 a8 a9 a10"},
+      {"a1 a1 a3 a3", 4, "a1 a1 a3 a3 a5 a5 a7 a7 a9 a9"},
+      {"a1 a2 a3 a1", 4, "a1 a2 a3 a1 a2 a3 a1 a2 a3 a1"},
+      {"a1 b4 a2", 3, "a1 b4 a2 a1 b4 a2 a1 b4 a2 a1"},
+  };
+  for (const auto &c : cases) {
+    SCOPED_TRACE(c.cells);
+    m_xsh->clearCells(0, 0, 20);
+    put(0, c.cells);
+    TCellExtendDrag drag(0, 0, c.rows - 1, 0, true, false, m_ctx);
+    EXPECT_FALSE(drag.takeHold(10));
+    EXPECT_TRUE(drag.dragTo(6));
+    EXPECT_TRUE(drag.dragTo(10));
+    EXPECT_EQ(9, drag.getLastRow());
+    EXPECT_EQ(c.longer, cells(0));
+    drag.end();
+    EXPECT_EQ("Use Level Extender", history());
+    undo();
+    EXPECT_EQ(c.cells, cells(0));
+    redo();
+    EXPECT_EQ(c.longer, cells(0));
+  }
+}
+
+TEST_F(XsheetCmds, TheSmartTabMovesWhatFollows) {
+  put(0, "a1 a2 b1 b2");
+  TCellExtendDrag drag(0, 0, 1, 0, false, false, m_ctx);  // no room: inserts
+  EXPECT_TRUE(drag.dragTo(4));
+  EXPECT_EQ("a1 a2 a3 a4 b1 b2", cells(0));
+  EXPECT_TRUE(drag.dragTo(1));
+  EXPECT_EQ("a1 b1 b2", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 b1 b2", cells(0));
+  redo();
+  EXPECT_EQ("a1 b1 b2", cells(0));
+}
+
+TEST_F(XsheetCmds, TheSmartTabFillsOnlyEmptyCells) {
+  put(0, "a1 a2 - - b1");
+  TCellExtendDrag drag(0, 0, 1, 0, false, false, m_ctx);
+  EXPECT_TRUE(drag.dragTo(9));
+  EXPECT_EQ("a1 a2 a3 a4 b1", cells(0));
+  EXPECT_FALSE(drag.dragTo(9));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 - - b1", cells(0));
+  redo();
+  EXPECT_EQ("a1 a2 a3 a4 b1", cells(0));
+}
+
+TEST_F(XsheetCmds, TheSmartTabGoesUpwards) {
+  put(0, "b1 - - - a4 a5 a6");
+  {
+    TCellExtendDrag drag(4, 0, 6, 0, false, true, m_ctx);
+    EXPECT_TRUE(drag.dragTo(-1));
+    EXPECT_EQ(1, drag.getFirstRow());
+    EXPECT_EQ("b1 a1 a2 a3 a4 a5 a6", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("b1 - - - a4 a5 a6", cells(0));
+  redo();
+  EXPECT_EQ("b1 a1 a2 a3 a4 a5 a6", cells(0));
+  {
+    TCellExtendDrag drag(1, 0, 6, 0, false, true, m_ctx);
+    EXPECT_TRUE(drag.dragTo(4));
+    EXPECT_EQ("b1 - - - - a5 a6", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("b1 a1 a2 a3 a4 a5 a6", cells(0));
+}
+
+// Known issue 127: the hold's last cell does not come back.
+TEST_F(XsheetCmds, AHoldIsMadeShorterFromItsLastCell) {
+  put(0, "a1 a2 a2 a2 a2");
+  TCellExtendDrag drag(4, 0, 4, 0, false, false, m_ctx);
+  EXPECT_TRUE(drag.takeHold(4));
+  EXPECT_EQ(1, drag.getFirstRow());
+  EXPECT_TRUE(drag.dragTo(4));
+  EXPECT_EQ("a1 a2 a2 a2", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("a1 a2 a2 a2", cells(0));
 }

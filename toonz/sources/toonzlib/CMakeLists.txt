@@ -131,6 +131,7 @@ set(HEADERS
     ../include/toonz/tcolumncmd.h
     ../include/toonz/tlevelcmd.h
     ../include/toonz/tdrawingcmd.h
+    ../include/toonz/tcelldrag.h
     ../include/toonz/txsheetcmdcontext.h
     ../include/toonz/tstageobjectid.h
     ../include/toonz/tstageobjectkeyframe.h
@@ -314,6 +315,7 @@ set(SOURCES
     tcolumncmd.cpp
     tlevelcmd.cpp
     tdrawingcmd.cpp
+    tcelldrag.cpp
     tbinarizer.cpp
     plasticdeformerfx.cpp
     txshmeshcolumn.cpp
