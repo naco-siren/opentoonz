@@ -384,17 +384,12 @@ public:
     int r0       = m_row + m_rowCount - count;
     int r1       = m_row + m_rowCount - 1;
     for (int c = 0; c < m_colCount; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      bool isSoundColumn = (column && column->getSoundColumn());
-      int col            = m_col + c;
+      int col = m_col + c;
       xsh->insertCells(r0, col, count);
-      int r;
-      for (r = r0; r <= r1; r++) {
+      // sound columns too: they put their cells back by the same call
+      for (int r = r0; r <= r1; r++) {
         int k = (r - m_row) * m_colCount + c;
-        if (isSoundColumn)
-          xsh->setCell(r, col, TXshCell());
-        else
-          xsh->setCell(r, col, m_cells[k]);
+        xsh->setCell(r, col, m_cells[k]);
       }
     }
   }
@@ -430,15 +425,10 @@ public:
       r1 = m_row + m_rowCount - 1;
     }
     for (int c = 0; c < m_colCount; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      bool isSoundColumn = (column && column->getSoundColumn());
-      int col            = m_col + c;
+      int col = m_col + c;
       for (int r = r0; r <= r1; r++) {
         int k = (r - m_row) * m_colCount + c;
-        if (isSoundColumn)
-          xsh->setCell(r, col, TXshCell());
-        else
-          xsh->setCell(r, col, m_cells[k]);
+        xsh->setCell(r, col, m_cells[k]);
       }
     }
   }

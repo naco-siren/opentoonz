@@ -111,17 +111,19 @@ extend 0 0 3 1 1 0 2
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1
 undo
   signals sound xsheet
-  file e47e8c4b
+  file 61e01676
   history: 5 of 6 13 Use Level Extender
   selection: cells 0,0--1,-1
   top: columns 2 frames 4
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.7 3:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.6 3:tone_440hz.7
 redo
   signals sound xsheet
   file 94888ee8
   history: 6 of 6 13 Use Level Extender
   top: columns 2 frames 2
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1
 extend 0 0 3 1 1 0 8
   signals sound xsheet
   file 43758c53
@@ -184,13 +186,17 @@ extend 0 1 3 1 0 0 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
 undo
   signals xsheet
-  file ac63a93c
+  file 553e84cb
   history: 9 of 10 13 Use Level Extender
   selection: cells 0,0--1,-1
-  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1
+  top: columns 2 frames 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.1 3:vec_wave.2
 redo
   signals xsheet
+  file e7ce3dba
   history: 10 of 10 13 Use Level Extender
+  top: columns 2 frames 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
 extend 0 0 3 0 1 0 2
   signals column levelSwitched object scene*4 sound xsheet
   current: row 0 column 0 scene level tone_440hz object Col1 sheet top
@@ -209,11 +215,8 @@ extend 0 0 3 0 0 0 2
   selection: cells 0,0-1,0
 undo
   signals sound xsheet
-  file 3025bf31
   history: 11 of 12 13 Use Level Extender
   selection: cells 0,0--1,-1
-  top: columns 2 frames 1
-  top col 00: type 1 name Col1* parent Table see11 lock0 op255 | 0:tone_440hz.0
 redo
   signals sound xsheet
   history: 12 of 12 13 Use Level Extender
