@@ -213,8 +213,22 @@ TEST(FxPins, EachChangedFxAtItsDefaults) {
       ASSERT_TRUE(ras) << id;
       long opaque;
       const std::string h = hashOf(ras, opaque);
+      std::string result =
+          h + " (" + std::to_string(opaque) + " not transparent)";
+#if defined(__GNUC__) && !defined(__clang__)
+      // The order in which the tiles take off depends on the compiler (known
+      // issue 105): Iwa_Particles_Engine::initParticleOrigins() draws two
+      // random numbers in the arguments of one call, which GCC evaluates from
+      // right to left and Clang from left to right. Every other line of the
+      // files is the same for both. At frame 0 the tiles are still in place.
+      if (std::string(id) == "STD_iwa_TiledParticlesFx" && frame == 7) {
+        EXPECT_EQ(result, "83b330e9b00333ed (17646 not transparent)")
+            << id << " frame 7, as GCC makes it";
+        result = "c94b4bb7263790f1 (17459 not transparent)";  // as in the files
+      }
+#endif
       out += std::string(id) + " frame " + std::to_string((int)frame) + ": " +
-             h + " (" + std::to_string(opaque) + " not transparent)\n";
+             result + "\n";
     }
   }
   TVectorRasterizer::select(wasSelected);
