@@ -315,14 +315,12 @@ void TCellMoveDrag::Cells::emptyColumns(int c) const {
 //-----------------------------------------------------------------------------
 
 class TCellMoveDrag::Undo final : public TUndo {
-  bool m_horizontal;
-
 public:
   Cells m_cells;
 
-  Undo(int r0, int c0, int r1, int c1, int qualifiers, bool horizontal,
+  Undo(int r0, int c0, int r1, int c1, int qualifiers,
        const TXsheetCmdContext &ctx)
-      : m_horizontal(horizontal), m_cells(r0, c0, r1, c1, qualifiers, ctx) {}
+      : m_cells(r0, c0, r1, c1, qualifiers, ctx) {}
 
   void undo() const override {
     m_cells.undoMoveCells();
@@ -338,12 +336,9 @@ public:
   }
 
   void redo() const override {
-    // known issue 126: in horizontal timelines these are the rows
-    const int ca = m_horizontal ? m_cells.m_startRow : m_cells.m_startCol;
-    const int cb = m_horizontal ? m_cells.m_row : m_cells.m_col;
-    if (ca != cb) {
-      if (m_cells.m_startEmptied) m_cells.emptyColumns(ca);
-      if (m_cells.m_columnsPlaced) m_cells.restoreColumns(cb);
+    if (m_cells.m_startCol != m_cells.m_col) {
+      if (m_cells.m_startEmptied) m_cells.emptyColumns(m_cells.m_startCol);
+      if (m_cells.m_columnsPlaced) m_cells.restoreColumns(m_cells.m_col);
     }
 
     if (!(m_cells.m_qualifiers & eCopyCells)) {
@@ -351,7 +346,8 @@ public:
           !(m_cells.m_qualifiers & eInsertCells)) {
         TXsheet *xsh = m_cells.getXsheet();
         for (int i = 0; i < m_cells.m_colCount; i++)
-          xsh->clearCells(m_cells.m_startRow, ca + i, m_cells.m_rowCount);
+          xsh->clearCells(m_cells.m_startRow, m_cells.m_startCol + i,
+                          m_cells.m_rowCount);
       } else
         m_cells.undoMoveCells(m_cells.m_startRow, m_cells.m_startCol);
     }
@@ -382,7 +378,7 @@ public:
 TCellMoveDrag::TCellMoveDrag(int r0, int c0, int r1, int c1, int qualifiers,
                              bool keepInColumns, const TXsheetCmdContext &ctx)
     : m_ctx(ctx)
-    , m_undo(new Undo(r0, c0, r1, c1, qualifiers, keepInColumns, ctx))
+    , m_undo(new Undo(r0, c0, r1, c1, qualifiers, ctx))
     , m_startRow(r0)
     , m_startCol(c0)
     , m_lastRow(r0)

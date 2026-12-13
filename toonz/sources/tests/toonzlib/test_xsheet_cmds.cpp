@@ -852,21 +852,29 @@ TEST_F(XsheetCmds, CellsAreCopiedOrTakenOut) {
   }
 }
 
-// Known issue 126: a redo takes the rows for columns.
+// Known issue 126: a redo took the rows for columns.
 TEST_F(XsheetCmds, TheColumnGoesWithItsCellsInAHorizontalTimeline) {
   put(0, "a1 a2");
   put(1, "b1");
   m_xsh->getStageObject(TStageObjectId::ColumnId(0))->setName("walk");
+  auto sheet = [this] {
+    std::string s;
+    for (int c = 0; c < m_xsh->getColumnCount(); ++c)
+      s += m_xsh->getStageObject(TStageObjectId::ColumnId(c))->getName() +
+           "[" + cells(c) + "]";
+    return s;
+  };
   TCellMoveDrag drag(0, 0, 1, 0, TCellMoveDrag::eMoveColumns, true, m_ctx);
   EXPECT_TRUE(drag.moveTo(5, 2));
-  EXPECT_EQ("- - - - - a1 a2", cells(2));
-  EXPECT_EQ(3, m_xsh->getColumnCount());
+  const std::string after = sheet();
+  EXPECT_EQ("Col1[]Col2[b1]walk[- - - - - a1 a2]", after);
   drag.end();
-  undo();
-  EXPECT_EQ("a1 a2", cells(0));
+  undo();  // as in vertical timelines an empty column is left
+  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
   redo();
-  EXPECT_EQ("- - - - - a1 a2", cells(2));
-  EXPECT_EQ(6, m_xsh->getColumnCount());
+  EXPECT_EQ(after, sheet());
+  undo();
+  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
 }
 
 TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
