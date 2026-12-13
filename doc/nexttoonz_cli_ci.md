@@ -110,7 +110,7 @@ golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类�
 | MacOS Build | arm64、x86_64 | macos-15、macos-15-intel | 全部，`WITH_SKIA`（skia-pack） | ctest 全部（381 个） | 同上 |
 | | macOS-noqt（仅在 wip，未推送） | macos-15-intel | `WITH_QT=OFF` | 无 Qt 的单测，iPad 模拟器 | |
 | Sanitizers | ASan + UBSan | ubuntu-24.04 | 测试程序和 tcomposer | ctest 全部（386 个，含 golden） | 同上 |
-| Windows | | windows-2025 | 全部 | 无 | 只在 master 推送、PR、手动 |
+| Windows（**2026-12-12 起停用**，所有者定：目标平台之外，待 macOS 和 iOS 完成） | | windows-2025 | 全部 | 无 | 停用前：只在 master 推送、PR、手动 |
 | clang-format | | ubuntu-latest | | 只查改动的行 | 只在 PR |
 
 `84f17b336` 那次（2026-11-17）各作业的时间，单位分钟，只列超过 20 秒的步骤：
@@ -304,7 +304,7 @@ viewer（Phase 3 之前是 OpenGL）、工具的辅助线和手感、对话框�
 | 阶段 | 内容 | 托管 runner | 主机（iMac） |
 |---|---|---|---|
 | S0 格式 | clang-format-14 查改动的行 | 每个 PR | |
-| S1 构建 | Linux gcc/clang、Fedora、macOS arm64/x86_64、无 Qt（macOS x86_64）、Windows（手动） | 每次推送和 PR | 增量构建被测提交；检查点时干净构建 |
+| S1 构建 | Linux gcc/clang、Fedora、macOS arm64/x86_64、无 Qt（macOS x86_64）。Windows 已停用（2.5 节） | 每次推送和 PR | 增量构建被测提交；检查点时干净构建 |
 | S2 单测 | ctest 去掉 golden，`--output-junit` | 每次 | 每次 |
 | S3 golden | 对仓库里的基线；有哈希清单的平台逐字节 | 每次（Linux 在 Xvfb 下，macOS 两种架构） | 每次（x86_64 macOS 有哈希清单） |
 | S4 A/B | 被测提交对基准提交：全部场景 × 线程 1 与 8，逐字节比较像素哈希；基准一边的结果取自基准提交的 CI 产物（不用再编一遍基准） | 每个 PR（同平台对同平台） | 每次；检查点加 GL 退路、加"之前"包的 GUI 截图 |
@@ -435,7 +435,7 @@ tools/ci/post.sh ~/nexttoonz-ci/results/<sha> --pr 123  # commit status 与 PR �
 
 | | 每个 PR（或推送） | 每个检查点（例如"Phase 2 第 1 到 8 步"） |
 |---|---|---|
-| 托管 runner | S0 到 S6 全部；S4 用基准提交的产物；对照总览图；不打包 | 同左，加打包（.app、.dmg、Linux 包）、Windows（手动触发）、S7 的趋势 |
+| 托管 runner | S0 到 S6 全部；S4 用基准提交的产物；对照总览图；不打包 | 同左，加打包（.app、.dmg、Linux 包）、S7 的趋势 |
 | 主机 | `quick`：增量构建、单测、golden、A/B（线程 1 与 8）、GUI 3 个场景、AI 验收（一轮盲比） | `checkpoint`：干净构建、A/B 加 GL 退路与"之前"包、GUI 全部场景、性能判定、Linux 虚拟机、iPad 模拟器、AI 验收（两轮盲比，更多图） |
 | 人 | 读简报，2 到 5 分钟 | 读简报，加 10 分钟以内的固定手动清单（3.8 节第 4 条） |
 

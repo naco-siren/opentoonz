@@ -193,7 +193,7 @@ Windows workflow 用反斜杠写 `cd toonz\build`、`..\..\thirdparty\...`，而
 
 ### 3.4 平台
 
-第一目标是 x86_64 macOS 加 iPadOS；Linux（gcc、clang、Fedora、清洁剂）和 Windows 的 CI 要一直绿，但不是产品目标。所以本机工具只为这台 Intel Mac 和 lima 里的 Linux 虚拟机设计；Windows 只需要“CI 还能编”，它的预编译包不动。Windows workflow 推分支不触发，凡是改到它路径的步骤都要手动触发一次（Phase 2 已经给它加了 `workflow_dispatch`）。
+第一目标是 x86_64 macOS 加 iPadOS；Linux（gcc、clang、Fedora、清洁剂）的 CI 要一直绿，但不是产品目标；Windows 的 CI 2026-12-12 起停用，构建允许坏着。所以本机工具只为这台 Intel Mac 和 lima 里的 Linux 虚拟机设计；Windows 只需要“CI 还能编”，它的预编译包不动。Windows workflow 推分支不触发，凡是改到它路径的步骤都要手动触发一次（Phase 2 已经给它加了 `workflow_dispatch`）。
 
 ---
 
