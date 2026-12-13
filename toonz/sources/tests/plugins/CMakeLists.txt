@@ -1,0 +1,76 @@
+# The host of third-party fx plugins, pinned before step 21f of
+# doc/nexttoonz_core_noqt.md takes it out of the interface library: the three
+# sample plugins of the repository (plugins/) are built and loaded, then their
+# menu entries, parameters, parameter pages and pictures are compared with
+# data/plugins/.
+# The toonzlib tests' environment (../toonzlib/toonzlib_test_main.cpp) with a
+# QApplication, for the pages' widgets.
+
+add_executable(nexttoonz_plugin_tests
+    ../toonzlib/toonzlib_test_main.cpp
+    ../toonzlib/toonzlib_test_env.h
+    test_plugin_host.cpp
+)
+
+# as plugins/*/CMakeLists.txt build them for their own use
+set(_plugins ${CMAKE_SOURCE_DIR}/../../plugins)
+foreach(_plugin blur geom multi)
+    set(_source ${_plugins}/${_plugin}/${_plugin}.cpp)
+    if(_plugin STREQUAL "multi")
+        set(_source ${_plugins}/multiplugin/multi.cpp)
+    endif()
+    add_library(nexttoonz_plugin_${_plugin} MODULE ${_source})
+    set_target_properties(nexttoonz_plugin_${_plugin} PROPERTIES
+        PREFIX "" SUFFIX ".plugin" OUTPUT_NAME ${_plugin}
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/plugins)
+    target_include_directories(nexttoonz_plugin_${_plugin} PRIVATE
+        ${CMAKE_SOURCE_DIR}/toonzqt ${_plugins})
+    if(NOT BUILD_ENV_MSVC)
+        target_compile_options(nexttoonz_plugin_${_plugin} PRIVATE -w)
+    endif()
+    add_dependencies(nexttoonz_plugin_tests nexttoonz_plugin_${_plugin})
+endforeach()
+
+target_include_directories(nexttoonz_plugin_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib
+)
+
+target_compile_definitions(nexttoonz_plugin_tests
+    PRIVATE
+        NEXTTOONZ_PLUGIN_TESTS
+        NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
+        NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+        NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+        NEXTTOONZ_TEST_PLUGINS_DIR="${CMAKE_CURRENT_BINARY_DIR}/plugins"
+)
+
+target_link_libraries(nexttoonz_plugin_tests
+    PRIVATE
+        tnzqt
+        toonzqt
+        toonzlib
+        image
+        tnzstdfx
+        colorfx
+        tnzglview
+        tnzext
+        tnzbase
+        tnzcore
+        ffmpegio
+        sound
+        Qt5::Core
+        Qt5::Gui
+        Qt5::Widgets
+        GTest::gtest
+)
+
+nexttoonz_stage_runtime(nexttoonz_plugin_tests
+    tnzqt toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
+    ffmpegio sound toonzqt toonzscript tnzstdfxgl tfarm toonzglview
+)
+
+gtest_discover_tests(nexttoonz_plugin_tests
+    TEST_PREFIX "plugins."
+    PROPERTIES LABELS plugins
+    DISCOVERY_TIMEOUT 60
+)

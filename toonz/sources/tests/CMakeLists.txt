@@ -280,6 +280,8 @@ if(WITH_QT)
     add_subdirectory(script)
     # stdfx's effects, pinned before step 19 changes them (step 19c)
     add_subdirectory(fx)
+    # third-party fx plugins, pinned before their host leaves toonzqt (step 21f)
+    add_subdirectory(plugins)
 endif()
 
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)

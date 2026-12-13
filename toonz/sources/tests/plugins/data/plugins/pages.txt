@@ -1,0 +1,105 @@
+--- libblur.plugin
+page
+  group 'Group1'
+  group 'Group2'
+  group 'Group3'
+  label '1st' tip 'description of the first param'
+  field MeasuredDoubleParamField
+  label '2nd' tip ''
+  field MeasuredRangeParamField
+  label '3rd' tip ''
+  field PixelParamField
+  label '4th' tip ''
+  field PointParamField
+  label '5th' tip ''
+  field EnumParamField
+  label '6th' tip 'this is integer'
+  field IntParamField
+  label '7th' tip ''
+  field BoolParamField
+  label '8th' tip ''
+  field StringParamField
+  label '9th' tip ''
+  field SpectrumParamField
+  label '10th' tip ''
+  field ToneCurveParamField
+the last page
+  group 'Name'
+  group 'Vendor'
+  group 'Version'
+  group 'Note'
+  label 'blur-plugin' tip ''
+  label 'dwango' tip ''
+  label '1.0' tip ''
+  label 'a blur plugin for test' tip ''
+--- geom.plugin
+page
+  group 'First Group'
+  group 'Second Group'
+  label 'geom.plugin.p1st' tip ''
+  field MeasuredDoubleParamField
+  label 'geom.plugin.p2nd' tip ''
+  field MeasuredRangeParamField
+  label 'geom.plugin.p3rd' tip ''
+  field PointParamField
+  label 'geom.plugin.g1st' tip ''
+  field MeasuredDoubleParamField
+  label 'geom.plugin.g2nd' tip ''
+  field MeasuredRangeParamField
+  label 'geom.plugin.g3rd' tip ''
+  field PointParamField
+page
+  group 'Third Group'
+  label 'geom.plugin.pp1st' tip ''
+  field MeasuredDoubleParamField
+  label 'geom.plugin.pp2nd' tip ''
+  field MeasuredRangeParamField
+  label 'geom.plugin.pp3rd' tip ''
+  field PointParamField
+the last page
+  group 'Name'
+  group 'Vendor'
+  group 'Version'
+  group 'Note'
+  label 'geom-plugin' tip ''
+  label 'dwango' tip ''
+  label '1.0' tip ''
+  label 'a geom plugin for test' tip ''
+--- multi1.plugin
+page
+  group 'Group'
+  label 'integer' tip 'this is integer'
+  field IntParamField
+  label 'enumuration' tip ''
+  field EnumParamField
+  label 'boolean' tip ''
+  field BoolParamField
+  label 'string' tip ''
+  field StringParamField
+the last page
+  group 'Name'
+  group 'Vendor'
+  group 'Version'
+  group 'Note'
+  label 'multi1-plugin' tip ''
+  label 'dwango' tip ''
+  label '1.0' tip ''
+  label '1st plugin from the single module' tip ''
+--- multi2.plugin
+page
+  group 'Group'
+  label 'color' tip ''
+  field PixelParamField
+  label 'spectrum' tip ''
+  field SpectrumParamField
+  label 'tone curve' tip ''
+  field ToneCurveParamField
+the last page
+  group 'Name'
+  group 'Vendor'
+  group 'Version'
+  group 'Note'
+  label 'multi2-plugin' tip ''
+  label 'dwango' tip ''
+  label '1.0' tip ''
+  label '2nd plugin from the single module' tip ''
