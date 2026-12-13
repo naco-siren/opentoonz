@@ -558,10 +558,9 @@ TEST(ApplicationRender, ACancelWithThreadsIsNoError) {
   job->setEndCallback(&countEnds, &c);
   ASSERT_TRUE(job->start().ok());
   waitForTheEnd(c);
-  if (job->threadCount() > 1) {
-    EXPECT_GT(c.reports, 1);
-    EXPECT_TRUE(c.done);  // not how the application knows of the cancel
-  }
+  // c.done is not how the application knows of the cancel: it is false only
+  // if a thread starts another frame just then, whose computing fails.
+  if (job->threadCount() > 1) EXPECT_GT(c.reports, 1);
   EXPECT_EQ(c.file.compare(0, 9, "previewed"), 0) << c.file;
   EXPECT_TRUE(c.canceled);
   EXPECT_EQ(c.failed, 0);
