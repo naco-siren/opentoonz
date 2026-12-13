@@ -2,9 +2,22 @@
 
 #ifndef TOONZ_STDFX_PLUGIN_HOST_H__
 #define TOONZ_STDFX_PLUGIN_HOST_H__
-#include <QThread>
-#include <string>
+
+// The host of third-party fx plugins: the library tnzfxplugins, out of
+// toonzqt since step 21f of doc/nexttoonz_core_noqt.md. Here are the plugins
+// that are loaded and the fxs made from them; a program loads the plugins and
+// makes fxs through fxplugins/pluginloader.h. What a plugin's settings look
+// like is data (PluginParamPage); toonzqt builds the widgets
+// (toonzqt/pluginpages.h).
+//
+// The interface a plugin is written against stays where its authors take it
+// from: toonz_plugin.h, toonz_hostif.h and toonz_params.h in toonzqt/, which
+// the users of this header need in their include path.
+
+#include <map>
 #include <memory>
+#include <string>
+#include <vector>
 #include "tzeraryfx.h"
 #if defined(_WIN32) || defined(_CYGWIN_)
 #include <windows.h>
@@ -12,13 +25,15 @@
 #include "toonz_plugin.h"
 #include "toonz_hostif.h"
 
-/*
-namespace toonz {
-        struct nodal_rasterfx_handler_t;
-        struct host_interface_t;
-        struct plugin_probe_t;
-}
-*/
+#undef DVAPI
+#undef DVVAR
+#ifdef TNZFXPLUGINS_EXPORTS
+#define DVAPI DV_EXPORT_API
+#define DVVAR DV_EXPORT_VAR
+#else
+#define DVAPI DV_IMPORT_API
+#define DVVAR DV_IMPORT_VAR
+#endif
 
 /* probe で得られる静的な plugin 情報 */
 class PluginDescription {
@@ -53,11 +68,17 @@ private:
   PluginInformation *pi_;
 };
 
-class UIPage;
 class Param;
-class ParamView;
 
-class ParamsPageSet;
+/* A page of a plugin's settings: groups of parameters, by name */
+struct PluginParamPage {
+  struct Group {
+    std::string name_;
+    std::vector<std::string> params_;
+  };
+  std::string name_;
+  std::vector<Group> groups_;
+};
 
 struct port_description_t {
   bool input_;
@@ -75,23 +96,24 @@ typedef std::shared_ptr<std::remove_pointer<HMODULE>::type> library_t;
 typedef std::shared_ptr<void> library_t;
 #endif
 
-class PluginInformation {
+class DVAPI PluginInformation {
 public:
+  /* never deleted: the fx factory keeps it */
   PluginDeclaration *decl_;
-  PluginDescription *desc_;
+  std::unique_ptr<PluginDescription> desc_;
 
   library_t library_;
 
-  toonz::nodal_rasterfx_handler_t *handler_;
-  toonz::host_interface_t *host_;
+  std::unique_ptr<toonz::nodal_rasterfx_handler_t> handler_;
+  std::unique_ptr<toonz::host_interface_t> host_;
   int (*ini_)(toonz::host_interface_t *);
   void (*fin_)(void);
   int ref_count_;
   int param_page_num_;
   std::unique_ptr<toonz_param_page_t[]> param_pages_;
 
-  std::vector<UIPage *> ui_pages_;
-  std::vector<ParamView *> param_views_;
+  /* once for each fx made (known issue 120) */
+  std::vector<PluginParamPage> ui_pages_;
   std::map<std::string, port_description_t> port_mapper_;
 
   std::vector<std::shared_ptr<void>>
@@ -102,10 +124,8 @@ public:
 
 public:
   PluginInformation()
-      : desc_(NULL)
+      : decl_(NULL)
       , library_(NULL)
-      , handler_(NULL)
-      , host_(NULL)
       , ini_(NULL)
       , fin_(NULL)
       , ref_count_(1)
@@ -117,39 +137,12 @@ public:
   void release();
 };
 
-class Loader final : public QObject {
-  Q_OBJECT;
+/* The loaded plugins, by their ids. Filled by PluginLoader::load() on the main
+   thread; used there. */
+typedef std::map<std::string, PluginInformation *> PluginTable;
+DVAPI PluginTable &pluginTable();
 
-public:
-  Loader();
-
-protected:
-  void doLoad(const QString &file);
-  void walkDirectory_(const QString &file);
-public slots:
-  void walkDirectory(const QString &file);
-  void walkDictionary(const QString &file);
-signals:
-  void load_finished(PluginInformation *pi);
-  void fixup();
-};
-
-class PluginLoadController final : public QObject {
-  Q_OBJECT;
-  QThread work_entity;
-
-public:
-  PluginLoadController(const std::string &basedir, QObject *listener);
-  bool wait(int timeout_in_ms) { return work_entity.wait(timeout_in_ms); };
-public slots:
-  void result(PluginInformation *pi);
-  void finished();
-
-signals:
-  void start(const QString &filepath);
-};
-
-class RasterFxPluginHost final : public TRasterFx, public TPluginInterface {
+class DVAPI RasterFxPluginHost final : public TRasterFx, public TPluginInterface {
   PluginInformation *pi_;
 
   std::vector<std::shared_ptr<TFxPort>> inputs_;
@@ -182,9 +175,7 @@ public:
 
   TFx *clone(bool recursive) const override;
 
-  // UIPage
-  UIPage *createUIPage(const char *name);
-  void build(ParamsPageSet *);
+  const PluginInformation *getPluginInformation() const { return pi_; }
   std::string getUrl() const;
 
   // setup
@@ -193,9 +184,7 @@ public:
   bool addPortDesc(port_description_t &&);
 
   Param *createParam(const toonz_param_desc_t *);
-  Param *createParam(const char *name, toonz_param_type_enum e);
   Param *getParam(const char *name) const;
-  ParamView *createParamView();
 
   bool isPlugin() const override { return true; }
   bool isPluginZerary() const override {

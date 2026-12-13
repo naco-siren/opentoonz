@@ -33,13 +33,13 @@
 #include "tstopwatch.h"
 #include "tsystem.h"
 
-// The desktop OpenGL (tnzglview) and the plugins (toonzqt): the engine does
+// The desktop OpenGL (tnzglview) and the plugins (tnzfxplugins): the engine does
 // not link them, tcomposer installs them through its hooks (decision Q11-F)
 #include "tglview.h"
 #include "toonz/toonzglview.h"
 #include "toonz/toonzfolders.h"
 #include "stdfx/shaderfx.h"
-#include "toonzqt/pluginloader.h"
+#include "fxplugins/pluginloader.h"
 
 // Qt includes
 #include <QApplication>
@@ -141,7 +141,7 @@ void engineLog(void *, nt::LogLevel level, const char *message) {
 }
 
 void loadPlugins(void *) {
-  while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
+  PluginLoader::load();
 }
 
 void installGraphics(void *) {

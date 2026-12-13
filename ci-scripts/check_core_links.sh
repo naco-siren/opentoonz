@@ -12,7 +12,7 @@
 set -eu
 build=$1
 core="tnzcore tnzcanvas tnzskia tnzbase tnzext toonzlib image sound colorfx
-      tnzstdfx nexttoonzengine"
+      tnzstdfx nexttoonzengine tnzfxplugins"
 above='tnzqt|tnzscanner|tnzglview|toonzglview|tnzglcanvas|tnzstdfxgl|toonzqt|toonzscript|tnztools|tfarm|ffmpegio'
 bad=0
 checked=0

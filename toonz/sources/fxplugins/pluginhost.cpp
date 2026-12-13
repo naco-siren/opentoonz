@@ -1,10 +1,13 @@
-
-
-#include <sstream>
 #include <string>
 #include <utility>
 #include <stdexcept>
 #include <stdint.h>
+#include <atomic>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <thread>
+#include <type_traits>
 #if defined(_WIN32) || defined(_CYGWIN_)
 #define UUID UUID_
 #include <windows.h>
@@ -12,19 +15,15 @@
 #else
 #include <dlfcn.h>
 #endif
-#include <map>
-#include <type_traits>
-#include <functional>
 
-// #include "tfxparam.h"
-#include <toonzqt/addfxcontextmenu.h>  // as receiver
-#include <toonzqt/fxsettings.h>
-#include <toonzqt/pluginloader.h>
-
+#include "tconvert.h"
 #include "tenv.h"
-#include "toonz/tcolumnfx.h"
+#include "tfilepath.h"
+#include "tsystem.h"
+#include "tthreadmessage.h"
 
-#include "pluginhost.h"
+#include "fxplugins/pluginhost.h"
+#include "fxplugins/pluginloader.h"
 #include "toonz_plugin.h"
 #include "toonz_hostif.h"
 #include "toonz_params.h"
@@ -32,15 +31,7 @@
 #include "plugin_port_interface.h"
 #include "plugin_fxnode_interface.h"
 #include "plugin_param_interface.h"
-#include "plugin_param_view_interface.h"
-#include "plugin_ui_page_interface.h"
 #include "plugin_utilities.h"
-#include <QFileInfo>
-#include <QDir>
-#include <QLabel>
-#include <QHBoxLayout>
-#include <QFormLayout>
-// #include <QtConcurrent>
 
 #include "plugin_param_traits.h"
 
@@ -53,28 +44,15 @@ int set_parameter_pages_with_error(toonz_node_handle_t, int num,
                                    toonz_param_page_t *params, int *, void **);
 }
 
-extern std::map<std::string, PluginInformation *> plugin_dict_;
-
-/*
-  Since PluginLoadController uses the main thread queue, and waiting for other
-  threads in QThread is difficult (if the sender thread is blocked in
-  QThread::wait(), emitted signals cannot be processed, causing deadlock), we
-  stick to polling.
-*/
-bool PluginLoader::load_entries(const std::string &basepath) {
-  static PluginLoadController *aw = NULL; /* called only once from main() */
-  if (!aw) {
-    aw = new PluginLoadController(basepath, NULL);
-  }
-  bool ret = aw->wait(16 /* ms */);
-  if (ret) aw = NULL; /* should be deleted by deleteLater */
-  return ret;
+PluginTable &pluginTable() {
+  static PluginTable table;
+  return table;
 }
 
 TFx *PluginLoader::create_host(const std::string &fxId) {
   std::string id = fxId.substr(5);
-  auto it        = plugin_dict_.find(id);
-  if (it != plugin_dict_.end()) {
+  auto it        = pluginTable().find(id);
+  if (it != pluginTable().end()) {
     auto plugin = new RasterFxPluginHost(it->second);
     plugin->notify();
     return plugin;
@@ -82,29 +60,9 @@ TFx *PluginLoader::create_host(const std::string &fxId) {
   return NULL;
 }
 
-std::map<std::string, QTreeWidgetItem *> PluginLoader::create_menu_items(
-    std::function<void(QTreeWidgetItem *)> &&l1_handler,
-    std::function<void(QTreeWidgetItem *)> &&l2_handler) {
-  std::map<std::string, QTreeWidgetItem *> vendors;
-  for (auto plugin : plugin_dict_) {
-    PluginDescription *desc = plugin.second->desc_;
-    if (vendors.count(desc->vendor_) == 0) {
-      auto vendor = new QTreeWidgetItem(
-          (QTreeWidget *)NULL,
-          QStringList(QString::fromStdString(desc->vendor_)));
-      vendors.insert(std::make_pair(desc->vendor_, vendor));
-      l1_handler(vendor);
-    }
-
-    auto vendor = vendors[desc->vendor_];
-    auto item   = new QTreeWidgetItem(
-        (QTreeWidget *)NULL, QStringList(QString::fromStdString(desc->name_)));
-    item->setData(0, Qt::UserRole,
-                  QVariant("_plg_" + QString::fromStdString(desc->id_)));
-    l2_handler(item);
-    vendor->addChild(item);
-  }
-  return vendors;
+void PluginLoader::clear() {
+  for (auto &plugin : pluginTable()) plugin.second->release();
+  pluginTable().clear();
 }
 
 static bool copy_rendering_setting(toonz_rendering_setting_t *dst,
@@ -166,30 +124,6 @@ RasterFxPluginHost::RasterFxPluginHost(PluginInformation *pinfo)
   pi_->add_ref();
 }
 
-static int create_param_view(toonz_node_handle_t node,
-                             toonz_param_view_handle_t *view) {
-  ParamView *p = NULL;
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) {
-      printf("create_param_view: invalid toonz_node_handle_t\n");
-      return TOONZ_ERROR_INVALID_HANDLE;
-    }
-
-    if ((p = fx->createParamView())) {
-      *view = p;
-    } else {
-      printf("create_param_view: invalid param name");
-      return TOONZ_ERROR_FAILED_TO_CREATE;
-    }
-  } catch (const std::exception &e) {
-    printf("create_param_view: exception: %s\n", e.what());
-    delete p;
-    return TOONZ_ERROR_UNKNOWN;
-  }
-  return TOONZ_OK;
-}
-
 static int setup_input_port(toonz_node_handle_t node, const char *name,
                             int type) {
   try {
@@ -201,41 +135,6 @@ static int setup_input_port(toonz_node_handle_t node, const char *name,
     }
   } catch (const std::exception &e) {
     printf("setup_putput_port: exception: %s\n", e.what());
-    return TOONZ_ERROR_UNKNOWN;
-  }
-  return TOONZ_OK;
-}
-
-static int setup_output_port(toonz_node_handle_t node, const char *name,
-                             int type) {
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) return TOONZ_ERROR_INVALID_HANDLE;
-    if (!fx->addPortDesc({false, name, type})) {
-      printf("add_input_port: failed to add: already have\n");
-      return TOONZ_ERROR_BUSY;
-    }
-  } catch (const std::exception &e) {
-    printf("setup_putput_port: exception: %s\n", e.what());
-    return TOONZ_ERROR_UNKNOWN;
-  }
-  return TOONZ_OK;
-}
-
-static int add_input_port(toonz_node_handle_t node, const char *name, int type,
-                          toonz_port_handle_t *port) {
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) return TOONZ_ERROR_INVALID_HANDLE;
-    auto p = std::make_shared<TRasterFxPort>();
-    /* TRasterFxPort is a non-copyable smart pointer, so pass it as pointer */
-    if (!fx->addInputPort(name, p)) {  // overloaded version
-      printf("add_input_port: failed to add: already have\n");
-      return TOONZ_ERROR_BUSY;
-    }
-    *port = p.get();
-  } catch (const std::exception &e) {
-    printf("add_input_port: exception: %s\n", e.what());
     return TOONZ_ERROR_UNKNOWN;
   }
   return TOONZ_OK;
@@ -255,26 +154,6 @@ static int get_input_port(toonz_node_handle_t node, const char *name,
   }
   *port = tfxport;
 
-  return TOONZ_OK;
-}
-
-static int add_output_port(toonz_node_handle_t node, const char *name, int type,
-                           toonz_port_handle_t *port) {
-  TRasterFxPort *p = NULL;
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) return TOONZ_ERROR_INVALID_HANDLE;
-    p = new TRasterFxPort();
-    /* TRasterFxPort is a non-copyable smart pointer, so pass it as pointer */
-    if (fx->addOutputPort(name, p)) {  // overloaded version
-      delete p;
-      return TOONZ_ERROR_BUSY;
-    }
-    *port = p;
-  } catch (const std::exception &) {
-    delete p;
-    return TOONZ_ERROR_UNKNOWN;
-  }
   return TOONZ_OK;
 }
 
@@ -300,54 +179,6 @@ static int set_rect(toonz_rect_t *rect, double x0, double y0, double x1,
   rect->x1 = x1;
   rect->y1 = y1;
   return 0;
-}
-
-static int add_preference(toonz_node_handle_t node, const char *name,
-                          toonz_ui_page_handle_t *ui) {
-  UIPage *p = NULL;
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) {
-      printf("add_preference: invalid toonz_node_handle_t\n");
-      return TOONZ_ERROR_INVALID_HANDLE;
-    }
-
-    if ((p = fx->createUIPage(name))) {
-      *ui = p;
-    } else {
-      printf("add_preference: failed to get UIPage\n");
-      return TOONZ_ERROR_FAILED_TO_CREATE;
-    }
-  } catch (const std::exception &e) {
-    printf("add_preference: exception: %s\n", e.what());
-    delete p;
-    return TOONZ_ERROR_UNKNOWN;
-  }
-  return TOONZ_OK;
-}
-
-static int add_param(toonz_node_handle_t node, const char *name, int type,
-                     toonz_param_handle_t *param) {
-  Param *p = NULL;
-  try {
-    RasterFxPluginHost *fx = reinterpret_cast<RasterFxPluginHost *>(node);
-    if (!fx) {
-      printf("add_param: invalid toonz_node_handle_t\n");
-      return TOONZ_ERROR_INVALID_HANDLE;
-    }
-
-    if ((p = fx->createParam(name, toonz_param_type_enum(type)))) {
-      *param = p;
-    } else {
-      printf("add_param: invalid type");
-      return TOONZ_ERROR_FAILED_TO_CREATE;
-    }
-  } catch (const std::exception &e) {
-    printf("add_param: exception: %s\n", e.what());
-    delete p;
-    return TOONZ_ERROR_UNKNOWN;
-  }
-  return TOONZ_OK;
 }
 
 static int get_param(toonz_node_handle_t node, const char *name,
@@ -397,8 +228,7 @@ bool RasterFxPluginHost::addPortDesc(port_description_t &&desc) {
 
 void RasterFxPluginHost::notify() {
   /* Do the minimum required setup then notify */
-  QString nm = QString::fromStdString(pi_->desc_->name_.c_str());
-  setName(nm.toStdWString());
+  setName(::to_wstring(pi_->desc_->name_));
 
   createParamsByDesc();
   createPortsByDesc();
@@ -584,23 +414,6 @@ void RasterFxPluginHost::callEndRenderFrameHandler(const TRenderSettings *rs,
 
 std::string RasterFxPluginHost::getUrl() const { return pi_->desc_->url_; }
 
-UIPage *RasterFxPluginHost::createUIPage(const char *name) {
-  pi_->ui_pages_.push_back(NULL);
-  pi_->ui_pages_.back() = new UIPage(name);
-  return pi_->ui_pages_.back();
-}
-
-// deprecated. for migration.
-Param *RasterFxPluginHost::createParam(const char *name,
-                                       toonz_param_type_enum e) {
-  toonz_param_desc_t *desc = new toonz_param_desc_t;
-  memset(desc, 0, sizeof(toonz_param_desc_t));
-  desc->base.ver   = {1, 0};
-  desc->key        = name;
-  desc->traits_tag = e;
-  return createParam(desc);
-}
-
 Param *RasterFxPluginHost::createParam(const toonz_param_desc_t *desc) {
   TParamP p = parameter_factory(desc);
   if (!p) return nullptr;
@@ -609,10 +422,13 @@ Param *RasterFxPluginHost::createParam(const toonz_param_desc_t *desc) {
   p->setDescription(desc->note ? desc->note : "");
   p->setUILabel(desc->base.label);
 
-  bindPluginParam(this, desc->key, p);
+  // (a copy: the descriptions are packed, a reference to a member of theirs
+  // may not be aligned)
+  const std::string key = desc->key;
+  bindPluginParam(this, key, p);
 
   params_.push_back(std::make_shared<Param>(
-      this, desc->key, toonz_param_type_enum(desc->traits_tag), desc));
+      this, key, toonz_param_type_enum(desc->traits_tag), desc));
   return params_.back().get();
 }
 
@@ -623,46 +439,6 @@ Param *RasterFxPluginHost::getParam(const char *name) const {
     }
   }
   return nullptr;
-}
-
-ParamView *RasterFxPluginHost::createParamView() {
-  pi_->param_views_.push_back(NULL);
-  pi_->param_views_.back() = new ParamView();
-  return pi_->param_views_.back();
-}
-
-/* The GUI built by build() is not tied to the plugin instance.
-   It is usually called once and reused. */
-void RasterFxPluginHost::build(ParamsPageSet *pages) {
-  printf(">>>> RasterFxPluginHost::build: ui_pages:%d\n",
-         (int)pi_->ui_pages_.size());
-  for (std::size_t i = 0, size = pi_->ui_pages_.size(); i < size; ++i) {
-    pi_->ui_pages_[i]->build(this, pages);
-  }
-  auto aboutpage = pages->createParamsPage();
-
-#if 1
-  /* FIXME: fxsettings does various measurements, so the usable layout/widgets
-     may be limited. However, for some reason only the last widget appears. */
-  aboutpage->beginGroup("Name");
-  aboutpage->addWidget(new QLabel(pi_->desc_->name_.c_str(), aboutpage));
-  aboutpage->endGroup();
-  aboutpage->beginGroup("Vendor");
-  aboutpage->addWidget(new QLabel(pi_->desc_->vendor_.c_str(), aboutpage));
-  aboutpage->endGroup();
-  aboutpage->beginGroup("Version");
-  auto version =
-      QString::fromStdString(std::to_string(pi_->desc_->plugin_ver_.major)) +
-      "." +
-      QString::fromStdString(std::to_string(pi_->desc_->plugin_ver_.minor));
-  aboutpage->addWidget(new QLabel(version, aboutpage));
-  aboutpage->endGroup();
-  aboutpage->beginGroup("Note");
-  aboutpage->addWidget(new QLabel(pi_->desc_->note_.c_str()), aboutpage);
-  aboutpage->endGroup();
-#endif
-  pages->addParamsPage(aboutpage, "Version");
-  aboutpage->setPageSpace();
 }
 
 template <typename T, uint32_t compat_maj, uint32_t compat_min>
@@ -790,6 +566,13 @@ bool RasterFxPluginHost::setParamStructure(int n, toonz_param_page_t *p,
     };
 
     param_resources.clear();
+    // freed with the plugin
+    auto keep = [&](auto *array) {
+      typedef std::remove_pointer_t<decltype(array)> T;
+      param_resources.push_back(
+          std::shared_ptr<T>(array, std::default_delete<T[]>()));
+      return array;
+    };
 
     std::unique_ptr<toonz_param_page_t[]> origin_pages(
         new toonz_param_page_t[n]);
@@ -800,7 +583,7 @@ bool RasterFxPluginHost::setParamStructure(int n, toonz_param_page_t *p,
       deep_copy_base(dst_page.base, src_page.base);
 
       const int group_num = dst_page.num = src_page.num;
-      dst_page.array                     = new toonz_param_group_t[group_num];
+      dst_page.array = keep(new toonz_param_group_t[group_num]);
 
       for (int j = 0; j < group_num; j++) {
         toonz_param_group_t &dst_group       = dst_page.array[j];
@@ -809,7 +592,7 @@ bool RasterFxPluginHost::setParamStructure(int n, toonz_param_page_t *p,
         deep_copy_base(dst_group.base, src_group.base);
 
         const int desc_num = dst_group.num = src_group.num;
-        dst_group.array                    = new toonz_param_desc_t[desc_num];
+        dst_group.array = keep(new toonz_param_desc_t[desc_num]);
         for (int k = 0; k < desc_num; k++) {
           toonz_param_desc_t &dst_desc       = dst_group.array[k];
           const toonz_param_desc_t &src_desc = src_group.array[k];
@@ -826,20 +609,14 @@ bool RasterFxPluginHost::setParamStructure(int n, toonz_param_page_t *p,
           if (dst_desc.traits_tag == TOONZ_PARAM_TYPE_ENUM) {
             dst_desc.traits.e.def = src_desc.traits.e.def;
             int enums = dst_desc.traits.e.enums = src_desc.traits.e.enums;
-            auto a = std::shared_ptr<void>(new char *[enums]);
-            param_resources.push_back(a);
-            dst_desc.traits.e.array = static_cast<const char **>(a.get());
+            dst_desc.traits.e.array = keep(new const char *[enums]);
             for (int i = 0; i < enums; i++)
               dst_desc.traits.e.array[i] =
                   patch_string(src_desc.traits.e.array[i]);
           } else if (dst_desc.traits_tag == TOONZ_PARAM_TYPE_SPECTRUM) {
             int points = dst_desc.traits.g.points = src_desc.traits.g.points;
-            auto ptr                              = std::shared_ptr<void>(
-                new toonz_param_traits_spectrum_t::valuetype[points]);
-            param_resources.push_back(ptr);
             dst_desc.traits.g.array =
-                static_cast<toonz_param_traits_spectrum_t::valuetype *>(
-                    ptr.get());
+                keep(new toonz_param_traits_spectrum_t::valuetype[points]);
 
             for (int i = 0; i < dst_desc.traits.g.points; i++)
               memcpy(&dst_desc.traits.g.array[i], &src_desc.traits.g.array[i],
@@ -867,16 +644,11 @@ void RasterFxPluginHost::createParamsByDesc() {
          pi_->param_page_num_);
   for (int k = 0; k < pi_->param_page_num_; k++) {
     toonz_param_page_t *pg = &pi_->param_pages_[k];
-    void *page             = NULL;
-    int r                  = add_preference(this, pg->base.label, &page);
-    printf(
-        "RasterFxPluginHost::createParamsByDesc: add_preference: r:0x%x "
-        "page:%p\n",
-        r, page);
+    pi_->ui_pages_.push_back({pg->base.label, {}});
 
     for (int l = 0; l < pg->num; l++) {
       toonz_param_group_t *grp = &pg->array[l];
-      begin_group(page, grp->base.label);
+      pi_->ui_pages_.back().groups_.push_back({grp->base.label, {}});
 
       for (int i = 0; i < grp->num; i++) {
         toonz_param_desc_t *desc = &grp->array[i];
@@ -884,22 +656,10 @@ void RasterFxPluginHost::createParamsByDesc() {
         printf("RasterFxPluginHost::createParam: p:%p key:%s tag:%d\n", p,
                desc->key, desc->traits_tag);
         if (p) {
-          void *v = NULL;
-          int r   = create_param_view(this, &v);
-          printf(
-              "RasterFxPluginHost::createParam: create_param_view: r:0x%x "
-              "v:%p\n",
-              r, v);
-          r = add_param_field(v, NULL);
-          printf(
-              "RasterFxPluginHost::createParam: add_param_field: r:0x%x v:%p "
-              "p:%p\n",
-              r, v, p);
+          pi_->ui_pages_.back().groups_.back().params_.push_back(p->name());
+
           /* set_param_range() does type checking, so it's safe to call for all
              types */
-
-          r = bind_param(page, p, v);
-
           set_param_default<tpbind_dbl_t>(p, desc);
           set_param_default<tpbind_int_t>(p, desc);
           set_param_default<tpbind_rng_t>(p, desc);
@@ -915,11 +675,8 @@ void RasterFxPluginHost::createParamsByDesc() {
           set_param_range<tpbind_int_t>(p, desc);
           set_param_range<tpbind_rng_t>(p, desc);
           set_param_range<tpbind_pnt_t>(p, desc);
-
-          printf("RasterFxPluginHost::createParam: bind_param: r:0x%x\n", r);
         }
       }
-      end_group(page, grp->base.label);
     }
   }
 }
@@ -1264,31 +1021,58 @@ static void release_interface(void *interf) {
   // All interfaces are static global, nothing to delete
 }
 
-Loader::Loader() {}
+/*
+  Looks for the plugins on a thread of its own: their toonz_plugin_init() runs
+  there. What the main thread is for, the table and the plugins' setup(), goes
+  through the dispatcher (tthreadmessage.h).
+*/
+class Loader {
+public:
+  void walkDirectory(const TFilePath &path);
 
-void Loader::walkDirectory(const QString &path) {
-  walkDirectory_(path);
-  emit fixup();
+private:
+  void doLoad(const TFilePath &file);
+  void load_finished(PluginInformation *pi);
+};
+
+void Loader::load_finished(PluginInformation *pi) {
+  TThread::mainThreadDispatcher()->post([pi] {
+    pluginTable().insert(
+        std::pair<std::string, PluginInformation *>(pi->desc_->id_, pi));
+  });
 }
 
-void Loader::walkDictionary(const QString &path) {
-  /* only for emitting a signal for fixup */
-  printf("walkDictionary: %s [dry]\n", path.toLocal8Bit().data());
-  emit fixup();
-}
-
-void Loader::walkDirectory_(const QString &path) {
-  printf("walkDirectory_: %s\n", path.toLocal8Bit().data());
-  QDir dir(path, QString::fromStdString("*.plugin"), QDir::Name,
-           QDir::AllDirs | QDir::Files | QDir::NoDot | QDir::NoDotDot);
-  auto lst = dir.entryInfoList();
-  for (auto &e : lst) {
-    if (e.isDir()) {
-      walkDirectory_(e.filePath());
-    } else if (e.isFile()) {  // file or symlink-to-file
-      doLoad(e.filePath());
+void Loader::walkDirectory(const TFilePath &path) {
+  printf("walkDirectory_: %s\n", ::to_string(path.getWideString()).c_str());
+  TFilePathSet entries;
+  TSystem::readDirectory(entries, path, false);
+  /* by name, in the order of the UTF-16 code units: of two plugins with the
+     same id the first is taken */
+  entries.sort([](const TFilePath &a, const TFilePath &b) {
+    return toUtf16AsQString(a.withoutParentDir().getWideString()) <
+           toUtf16AsQString(b.withoutParentDir().getWideString());
+  });
+  for (const TFilePath &e : entries) {
+    if (TFileStatus(e).isDirectory()) {
+      walkDirectory(e);
+    } else if (matchesWildcardsAsQDir(
+                   {L"*.plugin"}, e.withoutParentDir().getWideString())) {
+      doLoad(e);
     }
   }
+}
+
+void PluginLoader::load() {
+  const TFilePath base = TEnv::getStuffDir() + "plugins";
+  printf("plugin search directory:%s\n",
+         ::to_string(base.getWideString()).c_str());
+  std::atomic<bool> finished(false);
+  std::thread loader([&] {
+    if (TFileStatus(base).isDirectory()) Loader().walkDirectory(base);
+    TThread::mainThreadDispatcher()->post([&finished] { finished = true; });
+  });
+  TThread::mainThreadDispatcher()->waitUntil([&] { return finished.load(); });
+  loader.join();
 }
 
 #if defined(_WIN32) || defined(_CYGWIN_)
@@ -1297,15 +1081,16 @@ static void end_library(HMODULE mod) { FreeLibrary(mod); }
 static void end_library(void *mod) { dlclose(mod); }
 #endif
 
-void Loader::doLoad(const QString &file) {
+void Loader::doLoad(const TFilePath &file) {
+  const std::string path = ::to_string(file.getWideString());
 #if defined(_WIN32) || defined(_CYGWIN_)
-  HMODULE handle = LoadLibraryA(file.toLocal8Bit().data());
-  printf("doLoad handle:%p path:%s\n", handle, file.toLocal8Bit().data());
+  HMODULE handle = LoadLibraryW(file.getWideString().c_str());
+  printf("doLoad handle:%p path:%s\n", handle, path.c_str());
 #else
   // (glibc refuses a mode without RTLD_LAZY or RTLD_NOW; on macOS lazy is the
   // default)
-  void *handle = dlopen(file.toUtf8().data(), RTLD_LAZY | RTLD_LOCAL);
-  printf("doLoad handle:%p path:%s\n", handle, file.toUtf8().data());
+  void *handle = dlopen(path.c_str(), RTLD_LAZY | RTLD_LOCAL);
+  printf("doLoad handle:%p path:%s\n", handle, path.c_str());
 #endif
   PluginInformation *pi = new PluginInformation;
   if (handle) {
@@ -1390,14 +1175,14 @@ void Loader::doLoad(const QString &file) {
 
       for (const plugin_probe_t *probinfo = probinfo_begin;
            probinfo < probinfo_end; probinfo++) {
-        pi->desc_                       = new PluginDescription(probinfo);
+        pi->desc_.reset(new PluginDescription(probinfo));
         nodal_rasterfx_handler_t *nodal = probinfo->handler;
         /* probinfo passed sanity check, handler only confirmed non-null */
         if (is_compatible<nodal_rasterfx_handler_t, 1, 0>(*nodal)) {
           uint32_t c = probinfo->clss & ~(TOONZ_PLUGIN_CLASS_MODIFIER_MASK);
           if (c == TOONZ_PLUGIN_CLASS_POSTPROCESS_SLAB) {
-            pi->handler_ = new nodal_rasterfx_handler_t;
-            if (!check_and_copy(pi->handler_, nodal))
+            pi->handler_.reset(new nodal_rasterfx_handler_t);
+            if (!check_and_copy(pi->handler_.get(), nodal))
               throw std::domain_error("ill-formed nodal interface");
           } else {
             // unknown plugin-class : gracefully end
@@ -1424,7 +1209,7 @@ void Loader::doLoad(const QString &file) {
               throw std::domain_error(
                   "failed initialized: error on _toonz_plugin_init");
             }
-            pi->host_ = host.release();
+            pi->host_ = std::move(host);
             pi->decl_ = new PluginDeclaration(pi);
           } else {
             /* Could exit earlier, but being too sensitive makes debugging
@@ -1437,7 +1222,7 @@ void Loader::doLoad(const QString &file) {
 
         const library_t library = pi->library_;
         if (started) {
-          emit load_finished(pi);
+          load_finished(pi);
 
           if (pi->handler_ && pi->handler_->setup) {
             PluginSetupMessage(pi).sendBlocking();
@@ -1492,52 +1277,6 @@ void RasterFxPluginHost::createPortsByDesc() {
   }
 }
 
-/*
- TODO: should be moved to addfxcontextmenu
- */
-PluginLoadController::PluginLoadController(const std::string &basedir,
-                                           QObject *listener) {
-  Loader *ld = new Loader;
-
-  ld->moveToThread(&work_entity);
-  connect(&work_entity, &QThread::finished, ld, &QObject::deleteLater);
-  /* Was called from AddFxContextMenu, but now plugin search is done at startup
-     via load_entries(). To keep backward compatibility, we distinguish
-     receivers based on presence of listener. If listener exists, connect to
-     AddFxContextMenu::fixup() for context menu building; otherwise connect to
-     PluginLoadController::finished() to add to plugin_dict_. */
-  if (listener) {
-    AddFxContextMenu *a = qobject_cast<AddFxContextMenu *>(listener);
-    connect(ld, &Loader::fixup, a, &AddFxContextMenu::fixup);
-    connect(this, &PluginLoadController::start, ld, &Loader::walkDictionary);
-  } else {
-    connect(this, &PluginLoadController::start, ld, &Loader::walkDirectory);
-    connect(ld, &Loader::load_finished, this, &PluginLoadController::result);
-    if (!connect(ld, &Loader::fixup, this, &PluginLoadController::finished))
-      assert(false);
-  }
-  work_entity.start();
-
-  QString pluginbase = (TEnv::getStuffDir() + "plugins").getQString();
-  printf("plugin search directory:%s\n", pluginbase.toLocal8Bit().data());
-  emit start(pluginbase);
-}
-
-void PluginLoadController::finished() {
-  printf("===== PluginLoadController::finished() =====\n");
-  work_entity.exit();
-}
-
-void PluginLoadController::result(PluginInformation *pi) {
-  /* slot receives PluginInformation on the main thread (probably) */
-  printf("PluginLoadController::result() pi:%p\n", pi);
-  if (pi) {
-    /* register in dictionary (addfxcontextmenu.cpp) */
-    plugin_dict_.insert(
-        std::pair<std::string, PluginInformation *>(pi->desc_->id_, pi));
-  }
-}
-
 static bool copy_rendering_setting(toonz_rendering_setting_t *dst,
                                    const TRenderSettings &src) {
   plugin::utils::copy_affine(&dst->affine, src.m_affine);
@@ -1558,5 +1297,3 @@ static bool copy_rendering_setting(toonz_rendering_setting_t *dst,
   plugin::utils::copy_rect(&dst->camera_box, src.m_cameraBox);
   return true;
 }
-
-// #include "pluginhost.moc"

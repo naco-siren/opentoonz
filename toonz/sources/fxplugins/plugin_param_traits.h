@@ -5,6 +5,15 @@
 
 #include <toonz_params.h>
 #include <functional>
+#include <string>
+#include <vector>
+#include "tconvert.h"
+#include "tdoubleparam.h"
+#include "tnotanimatableparam.h"
+#include "tparamset.h"
+#include "tpixelutils.h"
+#include "tspectrumparam.h"
+#include "ttonecurveparam.h"
 
 template <typename First, typename Second>
 struct param_bind_t {
@@ -296,7 +305,7 @@ struct set_param_default_t<tpbind_str_t, std::true_type> {
       const tpbind_str_t::traittype &t =
           *reinterpret_cast<const tpbind_str_t::traittype *>(&desc->traits.d);
       printf("a->set_param_default: str\n");
-      std::wstring wstr = QString::fromStdString(t.def).toStdWString();
+      std::wstring wstr = ::to_wstring(std::string(t.def));
       p->setDefaultValue(wstr);
       p->setValue(wstr, false);
     }
@@ -327,7 +336,7 @@ struct set_param_default_t<tpbind_tcv_t, std::true_type> {
             const tpbind_tcv_t::traittype& t = *reinterpret_cast< const
     tpbind_tcv_t::traittype* >(&desc->traits.d);
             printf("a->set_param_default: spec\n");
-            QList< TPointD > pt;
+            std::vector< TPointD > pt;
             for (int i = 0; i < t.cps; i ++) {
                     pt.push_back(TPointD(t.array[i].x, t.array[i].y));
             }
@@ -650,7 +659,7 @@ inline bool param_read_value_<tpbind_str_t>(TParam *p,
                                             void *ptr, double frame,
                                             size_t isize, size_t &osize) {
   auto r                = reinterpret_cast<tpbind_str_t::realtype *>(p);
-  const std::string str = QString::fromStdWString(r->getValue()).toStdString();
+  const std::string str = toUtf8AsQString(roundTripAsQString(r->getValue()));
   std::size_t len       = str.length() + 1;
   /* get_type() の返す大きさも文字列長+1 を含んでいる */
   if (isize < len)
@@ -748,8 +757,8 @@ inline bool param_read_value_<tpbind_tcv_t>(TParam *p,
                                             void *ptr, double frame,
                                             size_t isize, size_t &osize) {
   auto r                = reinterpret_cast<tpbind_tcv_t::realtype *>(p);
-  QList<TPointD> points = r->getValue(frame);
-  size_t ps             = points.size();
+  std::vector<TPointD> points = r->getPoints(frame);
+  size_t ps                   = points.size();
   /* コントロールポイントのリストしか戻って来ない！ */
   if (isize >= ps) {
     int channel = r->getCurrentChannel();

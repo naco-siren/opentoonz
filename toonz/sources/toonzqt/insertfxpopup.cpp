@@ -8,7 +8,8 @@
 #include "toonzqt/gutil.h"
 #include "toonzqt/fxselection.h"
 #include "toonzqt/tselectionhandle.h"
-#include "toonzqt/pluginloader.h"  // inter-module plugin loader accessor
+#include "toonzqt/pluginpages.h"
+#include "fxplugins/pluginloader.h"
 #include "fxdata.h"
 
 // TnzLib includes
@@ -343,7 +344,7 @@ InsertFxPopup::InsertFxPopup(QWidget *parent, Qt::WindowFlags flags)
 
   // send a special setup for the menu item
   std::map<std::string, QTreeWidgetItem *> vendors =
-      PluginLoader::create_menu_items(
+      createPluginMenuItems(
           [&](QTreeWidgetItem *firstlevel_item) {
             plugins->addChild(firstlevel_item);
             firstlevel_item->setIcon(0, createQIcon("folder"));

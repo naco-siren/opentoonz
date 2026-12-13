@@ -1,6 +1,5 @@
 
 #include <ttonecurveparam.h>
-#include <toonzqt/fxsettings.h>
 
 #include "plugin_param_interface.h"
 #include "plugin_utilities.h"
@@ -98,15 +97,15 @@ int hint_default_value(toonz_param_handle_t param, int size_in_bytes,
         return TOONZ_ERROR_INVALID_SIZE;
       }
       const char *values = reinterpret_cast<const char *>(default_value);
-      p->setDefaultValue(QString::fromStdString(values).toStdWString());
+      p->setDefaultValue(::to_wstring(std::string(values)));
     } else if (TToneCurveParamP p = param) {
       const double *values = reinterpret_cast<const double *>(default_value);
       const int count      = size_in_bytes / (sizeof(double) * 2);
-      QList<TPointD> list;
+      std::vector<TPointD> list;
       for (int i = 0; i < count; ++i) {
         list.push_back(TPointD(values[2 * i + 0], values[2 * i + 1]));
       }
-      p->setDefaultValue(list);
+      p->setDefaultPoints(list);
     } else {
       return TOONZ_ERROR_NOT_IMPLEMENTED;
     }
@@ -287,12 +286,12 @@ int get_type(toonz_param_handle_t param, double frame, int *ptype,
         TStringParam *r =
             reinterpret_cast<TStringParam *>(p->param().getPointer());
         const std::string str =
-            QString::fromStdWString(r->getValue()).toStdString();
+            toUtf8AsQString(roundTripAsQString(r->getValue()));
         *pcount = str.length() + 1;
       } else if (e == TOONZ_PARAM_TYPE_TONECURVE) {
         TToneCurveParam *r =
             reinterpret_cast<TToneCurveParam *>(p->param().getPointer());
-        auto lst = r->getValue(frame);
+        auto lst = r->getPoints(frame);
         *pcount  = lst.size();
       } else {
         *pcount = 1;  // static_cast< int >(v);
@@ -431,15 +430,15 @@ int set_value(toonz_param_handle_t param, double frame, int size_in_bytes,
         return TOONZ_ERROR_INVALID_SIZE;
       }
       const char *values = reinterpret_cast<const char *>(pvalue);
-      p->setValue(QString::fromStdString(values).toStdWString());
+      p->setValue(::to_wstring(std::string(values)));
     } else if (TToneCurveParamP p = param) {
       const double *values = reinterpret_cast<const double *>(pvalue);
       const int count      = size_in_bytes / (sizeof(double) * 2);
-      QList<TPointD> list;
+      std::vector<TPointD> list;
       for (int i = 0; i < count; ++i) {
         list.push_back(TPointD(values[2 * i + 0], values[2 * i + 1]));
       }
-      p->setValue(frame, list);
+      p->setPoints(frame, list);
     } else {
       return TOONZ_ERROR_NOT_IMPLEMENTED;
     }

@@ -35,26 +35,17 @@
 #include <QAction>
 #include <QStack>
 
-#include "pluginhost.h"
+#include "fxplugins/pluginhost.h"
+#include "fxplugins/pluginloader.h"
 #include <map>
 #include <string>
-
-std::map<std::string, PluginInformation *> plugin_dict_;
 
 namespace {
 
 TFx *createFxByName(std::string fxId) {
   if (fxId.find("_ext_") == 0) return TExternFx::create(fxId.substr(5));
   if (fxId.find("_plg_") == 0) {
-    std::string id = fxId.substr(5);
-    std::map<std::string, PluginInformation *>::iterator it =
-        plugin_dict_.find(id);
-    if (it != plugin_dict_.end()) {
-      RasterFxPluginHost *plugin = new RasterFxPluginHost(it->second);
-      plugin->notify();
-      return plugin;
-    }
-    return NULL;
+    return PluginLoader::create_host(fxId);
   } else {
     return TFx::create(fxId);
   }
@@ -178,16 +169,7 @@ AddFxContextMenu::AddFxContextMenu()
 }
 
 //---------------------------------------------------
-static void clear_all_plugins() {
-  for (std::map<std::string, PluginInformation *>::iterator it =
-           plugin_dict_.begin();
-       it != plugin_dict_.end(); ++it) {
-    it->second->release();
-  }
-  plugin_dict_.clear();
-}
-
-AddFxContextMenu::~AddFxContextMenu() { clear_all_plugins(); }
+AddFxContextMenu::~AddFxContextMenu() { PluginLoader::clear(); }
 
 //---------------------------------------------------
 
@@ -210,22 +192,6 @@ void AddFxContextMenu::fillMenus() {
 
 //---------------------------------------------------
 
-static void scan_all_plugins(const std::string &basedir, QObject *listener) {
-  // clear_all_plugins();
-  new PluginLoadController(basedir, listener);
-}
-
-void AddFxContextMenu::result(PluginInformation *pi) {
-  /* slot receives PluginInformation on the main thread たぶん */
-  printf("AddFxContextMenu::result() pi:%p\n", pi);
-  /* addfxcontextmenu.cpp の dict に登録する */
-  if (pi)
-    plugin_dict_.insert(
-        std::pair<std::string, PluginInformation *>(pi->desc_->id_, pi));
-  // RasterFxPluginHost* plug = new RasterFxPluginHost(pi);
-  // pi->handler_->create(plug);
-}
-
 void AddFxContextMenu::fixup() { loadFxPluginGroup(); }
 
 void AddFxContextMenu::loadFxs() {
@@ -240,7 +206,8 @@ void AddFxContextMenu::loadFxs() {
   } catch (...) {
   }
 
-  scan_all_plugins("", this);
+  // once the menus are filled: the plugins go last
+  QMetaObject::invokeMethod(this, "fixup", Qt::QueuedConnection);
 }
 
 //---------------------------------------------------
@@ -289,8 +256,8 @@ void AddFxContextMenu::loadFxPlugins(QMenu *insertFxGroup, QMenu *addFxGroup,
                                      QMenu *replaceFxGroup) {
   // list vendors
   std::vector<std::string> vendors;
-  for (auto &&plugin : plugin_dict_) {
-    PluginDescription *desc = plugin.second->desc_;
+  for (auto &&plugin : pluginTable()) {
+    PluginDescription *desc = plugin.second->desc_.get();
     vendors.push_back(desc->vendor_);
   }
   std::sort(std::begin(vendors), std::end(vendors));
@@ -313,8 +280,8 @@ void AddFxContextMenu::loadFxPlugins(QMenu *insertFxGroup, QMenu *addFxGroup,
   }
 
   // add actions
-  for (auto &&plugin : plugin_dict_) {
-    PluginDescription *desc = plugin.second->desc_;
+  for (auto &&plugin : pluginTable()) {
+    PluginDescription *desc = plugin.second->desc_.get();
     QString label           = QString::fromStdString(desc->name_);
 
     QAction *insertAction  = new QAction(label, insertFxGroup);

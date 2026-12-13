@@ -1,39 +1,26 @@
 // Third-party fx plugins, through the calls the programs make
-// (toonzqt/pluginloader.h): what is loaded, the menu entries, the fxs with
-// their parameters and pages, a save and a load, their pictures. Pinned with
-// the host as it was before step 21f of doc/nexttoonz_core_noqt.md.
+// (fxplugins/pluginloader.h): what is loaded, the fxs with their parameters, a
+// save and a load, their pictures. Pinned with the host as it was before step
+// 21f of doc/nexttoonz_core_noqt.md. Their menu entries and the pages of their
+// settings are toonzqt's: test_plugin_pages.cpp.
 
-#include "toonzlib_test_env.h"
-
-#include <gtest/gtest.h>
+#include "plugin_test_env.h"
 
 #include "tdoubleparam.h"
-#include "tenv.h"
-#include "tfx.h"
 #include "tnotanimatableparam.h"
-#include "toonzqt/fxsettings.h"
-#include "toonzqt/pluginloader.h"
 #include "tparamcontainer.h"
 #include "tparamset.h"
 #include "traster.h"
 #include "trasterfx.h"
 #include "trenderer.h"
+#include "tspectrumparam.h"
 #include "tstream.h"
-#include "tsystem.h"
-#include "ttonecurveparam.h"
 #include "tthreadmessage.h"
-
-#include <QCoreApplication>
-#include <QDir>
-#include <QFile>
-#include <QGroupBox>
-#include <QLabel>
-#include <QTreeWidgetItem>
+#include "ttonecurveparam.h"
 
 #include <atomic>
 #include <chrono>
 #include <cstdio>
-#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -42,45 +29,14 @@
 
 namespace {
 
-const char *const kIds[] = {"libblur.plugin", "geom.plugin", "multi1.plugin",
-                            "multi2.plugin"};
-
 std::string text(const std::wstring &s) {
-  return QString::fromStdWString(s).toStdString();
+  return toUtf8AsQString(s);
 }
 
 std::string read(const std::string &path) {
   std::ifstream f(path);
   return std::string(std::istreambuf_iterator<char>(f), {});
 }
-
-// Loads the plugins once for the process, as main() and tcomposer do.
-class PluginHost : public ::testing::Test {
-protected:
-  // what the plugin that cannot start was asked for (failing_plugin.cpp)
-  static std::string s_failingLog;
-
-  static void SetUpTestSuite() {
-    if (!s_failingLog.empty()) return;
-    const TFilePath dir = TEnv::getStuffDir() + "plugins";
-    TSystem::mkDir(dir);
-    // (in a folder: they are looked for in folders of any depth)
-    const QString to = dir.getQString() + "/samples";
-    QDir().mkpath(to);
-    const QDir from(NEXTTOONZ_TEST_PLUGINS_DIR);
-    for (const QString &name : from.entryList({"*.plugin"}, QDir::Files))
-      ASSERT_TRUE(QFile::copy(from.filePath(name), to + "/" + name));
-    s_failingLog = dir.getQString().toStdString() + "/failing.log";
-    qputenv("NEXTTOONZ_FAILING_PLUGIN_LOG", s_failingLog.c_str());
-    while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
-  }
-
-  static TFx *create(const std::string &id) {
-    return PluginLoader::create_host("_plg_" + id);
-  }
-};
-
-std::string PluginHost::s_failingLog;
 
 // Without the range of whole numbers for a copy: TIntParam's copy
 // constructor does not set it (known issue 118)
@@ -154,7 +110,7 @@ std::string saved(TFx *fx, const std::string &name) {
     TOStream os(path, false);
     os << fx;
   }
-  return read(path.getQString().toStdString());
+  return read(::to_string(path.getWideString()));
 }
 
 // A picture that fills 200 x 150
@@ -241,54 +197,14 @@ std::string rendered(TFx *fx, double frame, const TAffine &affine) {
   return t;
 }
 
-// The widgets of the parameter pages: tabs, groups, labels, fields
-std::vector<std::string> pages(TFx *fx) {
-  ParamsPageSet set;
-  set.createControls(fx);
-  std::vector<std::string> all;
-  for (int i = 0; i < set.getParamsPageCount(); ++i) {
-    ParamsPage *page = set.getParamsPage(i);
-    std::ostringstream s;
-    for (QGroupBox *group :
-         page->findChildren<QGroupBox *>(QString(), Qt::FindDirectChildrenOnly))
-      s << "  group '" << group->title().toStdString() << "'\n";
-    for (QWidget *w : page->findChildren<QWidget *>()) {
-      if (auto *label = qobject_cast<QLabel *>(w)) {
-        if (label->objectName() == "FxSettingsLabel" ||
-            label->parentWidget()->inherits("QGroupBox"))
-          s << "  label '" << label->text().toStdString() << "' tip '"
-            << label->toolTip().toStdString() << "'\n";
-      } else if (w->inherits("ParamField"))
-        s << "  field " << w->metaObject()->className() << "\n";
-    }
-    all.push_back(s.str());
-  }
-  return all;
-}
-
 }  // namespace
 
 FX_IDENTIFIER(SourceFx, "nexttoonzPluginTestSourceFx")
 
-TEST_F(PluginHost, MenuEntriesByVendor) {
-  std::ostringstream s;
-  for (auto &vendor : PluginLoader::create_menu_items(
-           [](QTreeWidgetItem *) {}, [](QTreeWidgetItem *) {})) {
-    s << vendor.first << ": " << vendor.second->text(0).toStdString() << "\n";
-    for (int i = 0; i < vendor.second->childCount(); ++i) {
-      QTreeWidgetItem *item = vendor.second->child(i);
-      s << "  " << item->text(0).toStdString() << " -> "
-        << item->data(0, Qt::UserRole).toString().toStdString() << "\n";
-    }
-    delete vendor.second;
-  }
-  nexttoonz_test::expectPinnedText("plugins", "menu", s.str());
-}
-
 // Known issue 113: the host went on with a plugin that had reported a failure,
 // and setup() got an interface already freed.
 TEST_F(PluginHost, PluginThatCannotStartIsLeftOut) {
-  EXPECT_EQ(read(s_failingLog), "init\n");
+  EXPECT_EQ(read(failingLog()), "init\n");
   EXPECT_EQ(create("failing.plugin"), nullptr);
 }
 
@@ -320,7 +236,7 @@ TEST_F(PluginHost, SavedAndLoaded) {
 
     const TFilePath path =
         nexttoonz_test::makeScratchDir("again") + "fx.xml";
-    std::ofstream(path.getQString().toStdString()) << once;
+    std::ofstream(::to_string(path.getWideString())) << once;
     TIStream is(path);
     TPersist *p = nullptr;
     is >> p;
@@ -351,29 +267,4 @@ TEST_F(PluginHost, Pictures) {
              rendered(fx.getPointer(), frame, view.second) + "\n";
   }
   nexttoonz_test::expectPinnedText("plugins", "pictures", s);
-}
-
-// Each fx a plugin makes adds the plugin's pages to the ones it has already
-// (ui_pages_ of plugininfo): the settings window shows them once for every fx
-// made so far, then the page about the plugin. The pages are pinned once, the
-// repetition is checked here.
-TEST_F(PluginHost, ParameterPages) {
-  std::string s;
-  for (const char *id : kIds) {
-    TFxP fx = create(id);
-    ASSERT_TRUE(fx) << id;
-    const std::vector<std::string> before = pages(fx.getPointer());
-    fx = create(id);
-    const std::vector<std::string> after = pages(fx.getPointer());
-    // the ones of one fx
-    const size_t own = after.size() - before.size();
-    ASSERT_GT(own, 0u) << id;
-    ASSERT_EQ((after.size() - 1) % own, 0u) << id;
-    for (size_t i = own; i + 1 < after.size(); ++i)
-      EXPECT_EQ(after[i], after[i - own]) << id << " page " << i;
-    s += "--- " + std::string(id) + "\n";
-    for (size_t i = 0; i < own; ++i) s += "page\n" + after[i];
-    s += "the last page\n" + after.back();
-  }
-  nexttoonz_test::expectPinnedText("plugins", "pages", s);
 }

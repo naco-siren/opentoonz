@@ -28,7 +28,7 @@
 #include "toonzqt/tmessageviewer.h"
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/gutil.h"
-#include "toonzqt/pluginloader.h"
+#include "fxplugins/pluginloader.h"
 
 // TnzStdfx includes
 #include "stdfx/shaderfx.h"
@@ -691,15 +691,13 @@ int main(int argc, char *argv[]) {
   splash.showMessage(offsetStr + "Loading Plugins...", Qt::AlignCenter,
                      Qt::white);
   a.processEvents();
-  /* poll the thread ends:
+  /* wait for the thread's end, handling events:
    絶対に必要なわけではないが PluginLoader は中で setup
    ハンドラが常に固有のスレッドで呼ばれるよう main thread queue の blocking
    をしているので
    processEvents を行う必要がある
 */
-  while (!PluginLoader::load_entries("")) {
-    a.processEvents();
-  }
+  PluginLoader::load();
 
   splash.showMessage(offsetStr + "Creating main window ...", Qt::AlignCenter,
                      Qt::white);

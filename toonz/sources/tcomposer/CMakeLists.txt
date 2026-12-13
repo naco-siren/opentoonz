@@ -18,7 +18,8 @@ target_link_libraries(tcomposer
     sound
     image
     colorfx
-    toonzqt
+    # third-party fx plugins; not toonzqt, which had their host before step 21f
+    tnzfxplugins
 )
 
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in

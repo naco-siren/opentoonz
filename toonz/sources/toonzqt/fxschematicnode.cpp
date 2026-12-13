@@ -43,7 +43,7 @@
 #include "tmacrofx.h"
 #include "trasterfx.h"
 #include "texternfx.h"
-#include "pluginhost.h"
+#include "fxplugins/pluginhost.h"
 #include "tpassivecachemanager.h"
 
 // TnzCore includes

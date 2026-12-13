@@ -1,4 +1,4 @@
-#include "pluginhost.h"
+#include "fxplugins/pluginhost.h"
 #include "toonz_params.h"
 
 extern "C" {

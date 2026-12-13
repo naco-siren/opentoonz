@@ -49,6 +49,11 @@ function(nexttoonz_stage_runtime target)
         list(APPEND _deps toonzlib tnzext tnzbase)
         list(REMOVE_DUPLICATES _deps)
     endif()
+    # what toonzqt loads
+    if("toonzqt" IN_LIST _deps)
+        list(APPEND _deps tnzfxplugins)
+        list(REMOVE_DUPLICATES _deps)
+    endif()
     foreach(_dep ${_deps})
         add_custom_command(TARGET ${target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -280,9 +285,9 @@ if(WITH_QT)
     add_subdirectory(script)
     # stdfx's effects, pinned before step 19 changes them (step 19c)
     add_subdirectory(fx)
-    # third-party fx plugins, pinned before their host leaves toonzqt (step 21f)
-    add_subdirectory(plugins)
 endif()
+# third-party fx plugins, pinned before their host left toonzqt (step 21f)
+add_subdirectory(plugins)
 
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)

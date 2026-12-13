@@ -108,7 +108,7 @@ struct EngineConfig {
   // What the engine does not link (decision Q11-F): the shell installs it.
   // Called once each during create(), on the calling thread, at the points
   // tcomposer did them: loadPlugins before the image formats and fxs are
-  // registered (toonzqt's PluginLoader), installGraphics after them
+  // registered (tnzfxplugins' PluginLoader), installGraphics after them
   // (TGLView::install(), the desktop OpenGL).
   HookFunction loadPlugins = nullptr;
   HookFunction installGraphics = nullptr;

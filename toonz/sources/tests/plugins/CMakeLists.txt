@@ -3,14 +3,29 @@
 # sample plugins of the repository (plugins/) are built and loaded, then their
 # menu entries, parameters, parameter pages and pictures are compared with
 # data/plugins/. With them goes one that cannot start (failing_plugin.cpp).
-# The toonzlib tests' environment (../toonzlib/toonzlib_test_main.cpp) with a
-# QApplication, for the pages' widgets.
+# With Qt the toonzlib tests' environment (../toonzlib/toonzlib_test_main.cpp)
+# with a QApplication, for the pages' widgets; without (WITH_QT=OFF) the host
+# alone (test_plugin_host.cpp), with the same pinned files.
 
-add_executable(nexttoonz_plugin_tests
-    ../toonzlib/toonzlib_test_main.cpp
-    ../toonzlib/toonzlib_test_env.h
-    test_plugin_host.cpp
-)
+set(_sources plugin_test_env.h test_plugin_host.cpp)
+set(_libs tnzfxplugins toonzlib image tnzstdfx colorfx tnzext tnzbase tnzcore
+    sound)
+set(_runtime ${_libs})
+if(WITH_QT)
+    list(APPEND _sources ../toonzlib/toonzlib_test_main.cpp
+        test_plugin_pages.cpp)
+    list(APPEND _libs tnzqt toonzqt tnzglview ffmpegio Qt5::Core Qt5::Gui
+        Qt5::Widgets)
+    list(APPEND _runtime tnzqt toonzqt tnzglview ffmpegio toonzscript
+        tnzstdfxgl tfarm toonzglview)
+else()
+    list(APPEND _sources ../toonzlib_noqt/toonzlib_noqt_test_main.cpp)
+    # (stdfx and the thread pool, for the renders)
+    set(_definitions NEXTTOONZ_FX_TESTS)
+endif()
+
+add_executable(nexttoonz_plugin_tests ../toonzlib/toonzlib_test_env.h
+    ${_sources})
 
 # as plugins/*/CMakeLists.txt build them for their own use
 set(_plugins ${CMAKE_SOURCE_DIR}/../../plugins)
@@ -39,37 +54,16 @@ target_include_directories(nexttoonz_plugin_tests PRIVATE
 
 target_compile_definitions(nexttoonz_plugin_tests
     PRIVATE
-        NEXTTOONZ_PLUGIN_TESTS
+        NEXTTOONZ_PLUGIN_TESTS ${_definitions}
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
         NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
         NEXTTOONZ_TEST_PLUGINS_DIR="${CMAKE_CURRENT_BINARY_DIR}/plugins"
 )
 
-target_link_libraries(nexttoonz_plugin_tests
-    PRIVATE
-        tnzqt
-        toonzqt
-        toonzlib
-        image
-        tnzstdfx
-        colorfx
-        tnzglview
-        tnzext
-        tnzbase
-        tnzcore
-        ffmpegio
-        sound
-        Qt5::Core
-        Qt5::Gui
-        Qt5::Widgets
-        GTest::gtest
-)
+target_link_libraries(nexttoonz_plugin_tests PRIVATE ${_libs} GTest::gtest)
 
-nexttoonz_stage_runtime(nexttoonz_plugin_tests
-    tnzqt toonzlib image tnzstdfx colorfx tnzglview tnzext tnzbase tnzcore
-    ffmpegio sound toonzqt toonzscript tnzstdfxgl tfarm toonzglview
-)
+nexttoonz_stage_runtime(nexttoonz_plugin_tests ${_runtime})
 
 gtest_discover_tests(nexttoonz_plugin_tests
     TEST_PREFIX "plugins."
