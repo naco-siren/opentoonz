@@ -4,11 +4,13 @@
 
 #include <gtest/gtest.h>
 
+#include "tnzqt.h"
 #include "tthread.h"
 
 #include <QCoreApplication>
 
 int main(int argc, char **argv) {
+  TnzQt::installServices();
   QCoreApplication app(argc, argv);
   TThread::init();
   ::testing::InitGoogleTest(&argc, argv);

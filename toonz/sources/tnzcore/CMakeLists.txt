@@ -1,8 +1,4 @@
-set(MOC_HEADERS
-    ../common/tcore/tthreadp.h
-)
-
-set(HEADERS ${MOC_HEADERS}
+set(HEADERS
     ../common/trop/loop_macros.h
     ../common/trop/optimize_for_lp64.h
     ../common/trop/quickputP.h
@@ -128,7 +124,6 @@ set(SOURCES
     ../common/tcore/texception.cpp
     ../common/tcore/threadmessage.cpp
     ../common/tcore/gcddispatcher.cpp
-    ../common/tcore/threadmessage_qt.cpp
     ../common/tcore/toffscreensurface.cpp
     ../common/tcore/tzcompress.cpp
     ../common/tcore/tsha256.cpp
@@ -140,12 +135,9 @@ set(SOURCES
     ../common/tcore/tsmartpointer.cpp
     ../common/tcore/tstopwatch.cpp
     ../common/tcore/tstring.cpp
-    ../common/tcore/tstring_qt.cpp
     ../common/tcore/ttranslatabletext.cpp
-    ../common/tcore/ttranslatabletext_qt.cpp
     ../common/tcore/tthread.cpp
     ../common/tcore/tundo.cpp
-    ../common/tcore/tundo_qt.cpp
     ../common/tcolor/tcolorfunctions.cpp
     ../common/tcolor/tcolorvalue.cpp
     ../common/tcolor/tpixel.cpp
@@ -161,16 +153,13 @@ set(SOURCES
     ../common/tsystem/cpuextensions.cpp
     ../common/tsystem/tbigmemorymanager.cpp
     ../common/tcontenthistory.cpp
-    ../common/tcontenthistorydate_qt.cpp
     ../common/tsystem/tfilepath.cpp
-    ../common/tsystem/tfilepath_letters_qt.cpp
     ../common/tsystem/tfilepath_io.cpp
     ../common/tsystem/tfiletype.cpp
     ../common/tcache/timagecache.cpp
     ../common/tsystem/tlogger.cpp
     ../common/tsystem/tpluginmanager.cpp
     ../common/tsystem/tsystem.cpp
-    ../common/tsystem/tsystem_services_qt.cpp
     ../common/tvectorimage/cornerdetector.cpp
     ../common/tvectorimage/drawutil.cpp
     ../common/tvectorimage/tcomputeregions.cpp
@@ -244,10 +233,8 @@ set(SOURCES
     ../common/tsystem/tsystempd.cpp
     ../common/tapptools/tenv.cpp
     ../common/tapptools/tkeyvaluestore.cpp
-    ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
     ../common/tvrender/ttextservice.cpp
-    ../common/tvrender/ttextservice_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp
     ../common/tstringid.cpp
     ../common/tvariant.cpp
@@ -427,7 +414,6 @@ foreach(_source ${TNZCORE_NOQT_SOURCES})
 endforeach()
 
 if(WITH_QT)
-    qt5_wrap_cpp(SOURCES ${MOC_HEADERS})
     add_library(tnzcore SHARED ${HEADERS} ${SOURCES})
 else()
     add_library(tnzcore SHARED ${TNZCORE_NOQT_SOURCES})
@@ -560,20 +546,19 @@ if(NOT WITH_QT)
     return()
 endif()
 
-if(NOT APPLE)
-    # Off Apple, frame letters are still ordered by Qt (tfilepath_letters_qt.cpp).
-    set_source_files_properties(../common/tsystem/tfilepath.cpp
-        PROPERTIES COMPILE_DEFINITIONS NEXTTOONZ_LETTER_ORDER_FROM_QT)
-endif()
-
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
-    # Network: the host name (QHostInfo, tsystem_win_qt.cpp)
-    Qt5::Core Qt5::Gui Qt5::Network
     ${Z_LIB} ${JPEG_LIB} ${LZ4_LIB}
     ${EXTRA_LIBS}
 )
+
+# No Qt since step 20e (the Qt side is in tnzqt), but on Windows: its file
+# system and host name (tsystem_win_qt.cpp) and the renumbering of frame files
+# (tlevel_io_win_qt.cpp), until Windows comes back (known issue 103).
+if(BUILD_TARGET_WIN)
+    target_link_libraries(tnzcore Qt5::Core Qt5::Gui Qt5::Network)
+endif()
 
 # The canvas interface the vector renderer draws through (the OpenGL canvas
 # went with the old drawing code to tnzglview).

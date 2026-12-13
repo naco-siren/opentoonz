@@ -13,6 +13,7 @@
 // only declared here (their GLSL runs in tcomposer), and the plastic mesh is
 // built from a CPU rasterisation of its texture.
 
+#include "tnzqt.h"
 #include "tenv.h"
 #include "tsystem.h"
 #include "tfilepath.h"
@@ -2385,6 +2386,7 @@ void sceneVectorCmappedFx(const TFilePath &projectFolder) {
 //-----------------------------------------------------------------------------
 
 int main(int argc, char *argv[]) {
+  TnzQt::installServices();
   QCoreApplication app(argc, argv);
   const bool listOnly = argc == 3 && std::string(argv[1]) == "--list-fx";
   if (argc != 3) {

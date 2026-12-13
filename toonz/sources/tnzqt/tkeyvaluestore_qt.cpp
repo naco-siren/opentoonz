@@ -3,6 +3,8 @@
 // (doc/nexttoonz_core_noqt.md, step 6b). The build without Qt leaves this
 // file out.
 
+#include "qtservices.h"
+
 #include "tkeyvaluestore.h"
 
 #include <QSettings>

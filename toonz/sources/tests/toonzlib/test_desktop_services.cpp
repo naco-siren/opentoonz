@@ -1,8 +1,8 @@
-// The services a program has in the build with Qt (step 20a of
-// doc/nexttoonz_core_noqt.md): Qt's, behind every seam of the core, with
-// nothing installed by the program. Step 20e makes them services each
-// program installs at the start of its main(); they must then still all be
-// there, and this list says which. What each does is tested elsewhere
+// The services of the desktop's programs (steps 20a and 20e of
+// doc/nexttoonz_core_noqt.md): Qt's, behind every seam of the core. Until
+// step 20e they were built in; since then each program sets them first in its
+// main(), with TnzQt::installServices(), as this one does, and this list says
+// which. What each does is tested elsewhere
 // (test_tkeyvaluestore_qt, test_ttranslatabletext_qt, test_text_service,
 // test_sound_column_format, test_scrub_player, test_level_format_patterns,
 // test_psd_layer_names, test_tcontenthistory_qt, ...); here only that it is
@@ -17,6 +17,8 @@
 #include "toonz/cleanupparameters.h"
 #include "toonz/preferences.h"
 #include "tpalette.h"
+#include "tconvert.h"
+#include "tsound.h"
 #include "tsystem.h"
 #include "ttextservice.h"
 #include "ttranslatabletext.h"
@@ -32,7 +34,7 @@
 #include <QTextCodec>
 #include <QTranslator>
 
-// tsystem_qt.cpp
+// tnzqt/tsystem_services_qt.cpp
 bool showDocumentWithQt(const TFilePath& path);
 
 namespace {
@@ -108,7 +110,8 @@ TEST(DesktopServices, TextAndFontsAreQts) {
 }
 
 TEST(DesktopServices, FoldersAndDocumentsAreQts) {
-  EXPECT_EQ(TSystem::setShowDocumentService(nullptr), &showDocumentWithQt);
+  EXPECT_EQ(TSystem::setShowDocumentService(&showDocumentWithQt),
+            &showDocumentWithQt);
   const std::vector<std::wstring> folders =
       TSystem::standardLocations(TSystem::StandardLocation::Documents);
   const QStringList expected =
@@ -136,4 +139,31 @@ TEST(DesktopServices, LevelFormatsAreMatchedByQt) {
   EXPECT_FALSE(format.matches(TFilePath(L"a.png")));
   EXPECT_FALSE(
       Preferences::matchesWithStdRegex(L".*(?<=_final)\\.png", L"a_final.png"));
+}
+
+// Those that say little by what they do here: the sound's, and on Linux the
+// trash and the order of frame letters (on Apple the core's own are the
+// system's, as Qt's).
+TEST(DesktopServices, TheOthersAreSet) {
+  EXPECT_NE(TSoundOutputDevice::deviceFormatService(), nullptr);
+  EXPECT_NE(TSoundOutputDevice::scrubPlayerService(), nullptr);
+  ASSERT_NE(shiftJisCodec(), nullptr);
+  const std::string name = "\xE3\x82\xA2\xE5\xB1\xB1";  // U+30A2 U+5C71
+  EXPECT_EQ(shiftJisCodec()->encode(name),
+            QTextCodec::codecForName("SJIS")
+                ->fromUnicode(QString::fromStdString(name))
+                .toStdString());
+  TSystem::RecycleBinService trash = TSystem::setRecycleBinService(nullptr);
+  TSystem::setRecycleBinService(trash);
+  TFrameId::LetterOrder order = TFrameId::setLetterOrder(nullptr);
+  TFrameId::setLetterOrder(order);
+#ifdef __linux__
+  EXPECT_NE(trash, nullptr);
+  EXPECT_NE(order, nullptr);
+#else
+  EXPECT_EQ(trash, nullptr);
+#endif
+#ifdef __APPLE__
+  EXPECT_EQ(order, nullptr);
+#endif
 }

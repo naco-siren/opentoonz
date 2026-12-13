@@ -1500,25 +1500,6 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
 
 //-----------------------------------------------------------------------------
 
-#ifdef QT_MULTIMEDIA_LIB
-// audioscrubplayer_qt.cpp: Qt Multimedia's, as before step 17h
-std::unique_ptr<TSoundScrubPlayer> newQtScrubPlayer();
-#endif
-
-namespace {
-
-// The scrub player (step 17h): the service's set on TSoundOutputDevice; the
-// build with Qt makes Qt Multimedia's when none is; without Qt and without
-// one, none (scrubbing plays nothing).
-std::unique_ptr<TSoundScrubPlayer> newScrubPlayer() {
-#ifdef QT_MULTIMEDIA_LIB
-  if (!TSoundOutputDevice::scrubPlayerService()) return newQtScrubPlayer();
-#endif
-  return TSoundOutputDevice::newScrubPlayer();
-}
-
-}  // namespace
-
 void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
   // Cancel the previous audition even if this position has no usable audio.
   if (m_imp->m_scrubPlayer) m_imp->m_scrubPlayer->stop();
@@ -1549,7 +1530,7 @@ void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
       return;
     TSoundTrackP snippet = st->extract(int(begin), int(end) - 1);
     if (!m_imp->m_scrubPlayer)
-      m_imp->m_scrubPlayer = newScrubPlayer();
+      m_imp->m_scrubPlayer = TSoundOutputDevice::newScrubPlayer();
     if (m_imp->m_scrubPlayer) m_imp->m_scrubPlayer->play(snippet);
   } catch (TSoundDeviceException &e) {
     // A failed audition must not escape a frame-navigation event handler.

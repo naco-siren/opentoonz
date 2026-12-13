@@ -1,15 +1,10 @@
-// The factory of TKeyValueStore (tkeyvaluestore.h) and the store the build
-// without Qt falls back on. The QSettings store, the default of the build
-// with Qt, is in tkeyvaluestore_qt.cpp.
+// The factory of TKeyValueStore (tkeyvaluestore.h) and the store there is
+// when a program sets none. The desktop's QSettings store is in
+// tnzqt/tkeyvaluestore_qt.cpp.
 
 #include "tkeyvaluestore.h"
 
 #include <atomic>
-
-#ifdef QT_CORE_LIB
-// tkeyvaluestore_qt.cpp
-std::unique_ptr<TKeyValueStore> openQSettingsStore(const TFilePath &path);
-#endif
 
 namespace {
 
@@ -53,14 +48,6 @@ std::unique_ptr<TKeyValueStore> openEmptyStore(const TFilePath &) {
   return std::unique_ptr<TKeyValueStore>(new EmptyStore());
 }
 
-TKeyValueStore::Factory builtInFactory() {
-#ifdef QT_CORE_LIB
-  return &openQSettingsStore;
-#else
-  return &openEmptyStore;
-#endif
-}
-
 std::atomic<TKeyValueStore::Factory> currentFactory{nullptr};
 
 }  // namespace
@@ -69,10 +56,10 @@ TKeyValueStore::~TKeyValueStore() {}
 
 std::unique_ptr<TKeyValueStore> TKeyValueStore::open(const TFilePath &path) {
   Factory factory = currentFactory.load();
-  return (factory ? factory : builtInFactory())(path);
+  return (factory ? factory : &openEmptyStore)(path);
 }
 
 TKeyValueStore::Factory TKeyValueStore::setFactory(Factory factory) {
   Factory previous = currentFactory.exchange(factory);
-  return previous ? previous : builtInFactory();
+  return previous ? previous : &openEmptyStore;
 }

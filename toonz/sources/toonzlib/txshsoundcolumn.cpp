@@ -17,29 +17,6 @@
 
 #include <algorithm>
 
-#ifndef _WIN32
-#ifdef QT_MULTIMEDIA_LIB
-// txshsoundcolumn_qt.cpp: the default output device of Qt Multimedia, as the
-// column asked before step 17f
-TSoundTrackFormat nearestQtDeviceFormat(const TSoundTrackFormat &format);
-#endif
-
-namespace {
-
-// The default output device's format nearest to the given one (decision
-// Q17-D): the service set on TSoundOutputDevice; the build with Qt asks Qt
-// Multimedia when none is; without Qt and without one, the format itself.
-TSoundTrackFormat nearestDeviceFormat(const TSoundTrackFormat &format) {
-#ifdef QT_MULTIMEDIA_LIB
-  if (!TSoundOutputDevice::deviceFormatService())
-    return nearestQtDeviceFormat(format);
-#endif
-  return TSoundOutputDevice::nearestDeviceFormat(format);
-}
-
-}  // namespace
-#endif
-
 //=============================================================================
 
 ColumnLevel::ColumnLevel(TXshSoundLevel *soundLevel, int startFrame,
@@ -1014,7 +991,9 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 #ifdef _WIN32
   if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
 #else
-  format = nearestDeviceFormat(format);
+  // the default output device's format nearest to this one (decision
+  // Q17-D); without a service, the format itself
+  format = TSoundOutputDevice::nearestDeviceFormat(format);
 #endif
   // Create the soundTrack
   double samplePerFrame = format.m_sampleRate / fps;

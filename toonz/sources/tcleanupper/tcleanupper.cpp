@@ -11,6 +11,7 @@
 // project" and exits with -2 (it dereferenced a null project); the default
 // cleanup palette is found (known issue 66).
 
+#include "tnzqt.h"
 #include "engine/ntcleanupjob.h"
 #include "ffmpegio.h"
 #include "engine/ntengine.h"
@@ -140,6 +141,10 @@ void installGraphics(void *) {
 //------------------------------------------------------------------------
 
 int main(int argc, char *argv[]) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
   TSystem::disableWindowStateRestoration();
 
   QApplication app(argc, argv);

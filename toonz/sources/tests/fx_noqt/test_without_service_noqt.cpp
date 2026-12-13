@@ -2,7 +2,7 @@
 // doc/nexttoonz_core_noqt.md), in the build without Qt, which has none: the
 // text, the time code and the glare with a drawn iris leave their tile
 // transparent and say so once in a render. The build with Qt tests the same
-// with TTextService::none() (tests/fx).
+// with no service set (tests/fx).
 
 #include <gtest/gtest.h>
 

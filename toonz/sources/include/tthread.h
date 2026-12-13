@@ -24,6 +24,13 @@ namespace TThread {
 //! Initializes all TThread namespace components.
 void DVAPI init();
 
+//! What init() calls to install the program's main thread dispatcher
+//! (tthreadmessage.h), when one is set: the desktop's is Qt's (tnzqt). A
+//! program that never calls init() (tcomposer) has no dispatcher, as ever.
+//! Returns the one it replaces.
+typedef void (*DispatcherInstaller)();
+DispatcherInstaller DVAPI setDispatcherInstaller(DispatcherInstaller installer);
+
 //! Closes all TThread components as soon as possible in a safe manner.
 //! \sa Executor::shutdown() method
 void DVAPI shutdown();

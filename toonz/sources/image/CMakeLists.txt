@@ -35,7 +35,6 @@ set(SOURCES
     quantel/tiio_quantel.cpp
     png/tiio_png.cpp
     psd/tiio_psd.cpp
-    psd/tiio_psd_qt.cpp
     svg/tiio_svg.cpp
     tzl/tiio_tzl.cpp
     mesh/tiio_mesh.cpp
@@ -220,7 +219,6 @@ elseif(BUILD_ENV_APPLE)
         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -F ${OSX_10_6_SDK_PATH}")
     endif()
     set(EXTRA_LIBS
-        Qt5::Widgets
         ${TNZLIBS}
         # psd layer names without Qt (psd/tiio_psd.cpp); glibc has iconv
         iconv
@@ -239,7 +237,8 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 
-# Qt only for psd/tiio_psd_qt.cpp and, on Windows, avi (step 20b of
-# doc/nexttoonz_core_noqt.md: not Gui, Network, GLUT nor OpenGL, which
-# nothing here uses)
-target_link_libraries(image Qt5::Core ${Z_LIB} ${JPEG_LIB} ${TIFF_LIB} ${PNG_LIB} ${EXTRA_LIBS})
+# No Qt since step 20e of doc/nexttoonz_core_noqt.md, but on Windows, for avi
+if(BUILD_TARGET_WIN)
+    target_link_libraries(image Qt5::Core)
+endif()
+target_link_libraries(image ${Z_LIB} ${JPEG_LIB} ${TIFF_LIB} ${PNG_LIB} ${EXTRA_LIBS})

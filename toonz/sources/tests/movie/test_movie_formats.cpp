@@ -29,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include "tnzqt.h"
 #include "tconvert.h"
 #include "tenv.h"
 #include "tfilepath.h"
@@ -203,6 +204,7 @@ INSTANTIATE_TEST_SUITE_P(Ffmpeg, MovieFormat,
 // found into it), the image formats, Preferences: as the toonzlib tests, but
 // without stdfx (see the top of the file).
 int main(int argc, char **argv) {
+  TnzQt::installServices();
   ::testing::InitGoogleTest(&argc, argv);
   QCoreApplication app(argc, argv);
   QTemporaryDir scratch(QDir::tempPath() + "/nexttoonz_movie_tests-XXXXXX");

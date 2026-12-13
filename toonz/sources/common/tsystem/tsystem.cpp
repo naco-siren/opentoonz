@@ -1438,22 +1438,9 @@ TFilePath TSystem::getDllDir() { return getBinDir(); }
 //  showDocument: an injected service (step 6c)
 //------------------------------------------------------------
 
-#ifdef QT_CORE_LIB
-// tsystem_qt.cpp: QDesktopServices (ShellExecute on Windows)
-bool showDocumentWithQt(const TFilePath &path);
-#endif
-
 namespace {
 
 bool showNothing(const TFilePath &) { return false; }
-
-TSystem::ShowDocumentService builtInShowDocument() {
-#ifdef QT_CORE_LIB
-  return &showDocumentWithQt;
-#else
-  return &showNothing;
-#endif
-}
 
 std::atomic<TSystem::ShowDocumentService> currentShowDocument{nullptr};
 
@@ -1462,23 +1449,17 @@ std::atomic<TSystem::ShowDocumentService> currentShowDocument{nullptr};
 TSystem::ShowDocumentService TSystem::setShowDocumentService(
     ShowDocumentService service) {
   ShowDocumentService previous = currentShowDocument.exchange(service);
-  return previous ? previous : builtInShowDocument();
+  return previous ? previous : &showNothing;
 }
 
 bool TSystem::showDocument(const TFilePath &path) {
   ShowDocumentService service = currentShowDocument.load();
-  return (service ? service : builtInShowDocument())(path);
+  return (service ? service : &showNothing)(path);
 }
 
 //------------------------------------------------------------
 //  Standard locations: an injected service (step 17e)
 //------------------------------------------------------------
-
-#ifdef QT_CORE_LIB
-// tsystem_qt.cpp: QStandardPaths
-std::vector<std::wstring> standardLocationsWithQt(TSystem::StandardLocation which,
-                                                  bool writable);
-#endif
 
 namespace {
 
@@ -1495,21 +1476,13 @@ std::vector<std::wstring> homeLocations(TSystem::StandardLocation which,
   }
 }
 
-TSystem::StandardLocationsService builtInStandardLocations() {
-#ifdef QT_CORE_LIB
-  return &standardLocationsWithQt;
-#else
-  return &homeLocations;
-#endif
-}
-
 std::atomic<TSystem::StandardLocationsService> currentStandardLocations{
     nullptr};
 
 std::vector<std::wstring> askStandardLocations(TSystem::StandardLocation which,
                                                bool writable) {
   TSystem::StandardLocationsService service = currentStandardLocations.load();
-  return (service ? service : builtInStandardLocations())(which, writable);
+  return (service ? service : &homeLocations)(which, writable);
 }
 
 }  // namespace
@@ -1517,7 +1490,7 @@ std::vector<std::wstring> askStandardLocations(TSystem::StandardLocation which,
 TSystem::StandardLocationsService TSystem::setStandardLocationsService(
     StandardLocationsService service) {
   StandardLocationsService previous = currentStandardLocations.exchange(service);
-  return previous ? previous : builtInStandardLocations();
+  return previous ? previous : &homeLocations;
 }
 
 std::vector<std::wstring> TSystem::standardLocations(StandardLocation which) {

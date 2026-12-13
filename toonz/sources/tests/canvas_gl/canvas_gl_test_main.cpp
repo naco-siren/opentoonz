@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include "tnzqt.h"
 #include "tthread.h"
 
 #include <QGuiApplication>
@@ -14,6 +15,7 @@
 #include <cstdio>
 
 int main(int argc, char **argv) {
+  TnzQt::installServices();
   ::testing::InitGoogleTest(&argc, argv);
   // Listing the tests (which the build does) needs no window system.
   if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();

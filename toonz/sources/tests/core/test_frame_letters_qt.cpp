@@ -1,7 +1,7 @@
 // The order of frame letters on Linux, Qt's against the C library's (step
 // 20a of doc/nexttoonz_core_noqt.md, decision Q9). In the build with Qt
-// TFrameId::compareLetters asks QString::localeAwareCompare there (ICU);
-// without Qt it asks wcscoll. Q9 accepts that the order of letters which
+// TFrameId::compareLetters asks QString::localeAwareCompare there (ICU; since
+// step 20e TnzQt::installServices() sets it); without Qt it asks wcscoll. Q9 accepts that the order of letters which
 // differ in case or are not ASCII may change, and asks for the difference to
 // be measured: in the C and en_US locales there is none. They do differ for
 // a locale the system has not generated: ICU brings its own rules, the C

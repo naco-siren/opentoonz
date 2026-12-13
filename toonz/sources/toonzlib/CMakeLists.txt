@@ -362,9 +362,6 @@ set(SOURCES
     orientationcore.cpp
     outputproperties.cpp
     preferences.cpp
-    levelformat_qt.cpp
-    txshsoundcolumn_qt.cpp
-    audioscrubplayer_qt.cpp
     rasterbrush.cpp
     rasterstrokegenerator.cpp
     scenefx.cpp
@@ -513,7 +510,6 @@ include_directories(
 
 if(BUILD_ENV_MSVC)
     target_link_libraries(toonzlib
-        Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia
         ${MYPAINT_LIB_LDFLAGS} vfw32.lib
         tnzcore tnzbase tnzext
     )
@@ -526,7 +522,7 @@ elseif(BUILD_ENV_APPLE)
         ${MYPAINT_LIB_LDFLAGS}
     )
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia ${EXTRA_LIBS})
+    target_link_libraries(toonzlib ${EXTRA_LIBS})
 elseif(BUILD_ENV_UNIXLIKE)
     _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext")
 
@@ -534,7 +530,13 @@ elseif(BUILD_ENV_UNIXLIKE)
         set(EXTRA_LIBS ${EXTRA_LIBS} -lvfw32)
     endif()
 
-    target_link_libraries(toonzlib Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
+    target_link_libraries(toonzlib ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
+endif()
+
+# No Qt since step 20e of doc/nexttoonz_core_noqt.md (the Qt side is in
+# tnzqt), but on Windows: the codecs of avi (avicodecrestrictions.cpp).
+if(BUILD_TARGET_WIN)
+    target_link_libraries(toonzlib Qt5::Core)
 endif()
 
 # Styles of this library draw on the canvas interface.

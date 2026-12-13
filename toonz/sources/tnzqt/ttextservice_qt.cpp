@@ -2,6 +2,8 @@
 // doc/nexttoonz_core_noqt.md): the Qt calls the core made itself before,
 // one for one.
 
+#include "qtservices.h"
+
 #include "ttextservice.h"
 
 #include "tfilepath.h"
@@ -204,9 +206,7 @@ public:
 
 }  // namespace
 
-namespace TTextService {
-Service *builtInWithQt() {
+TTextService::Service *textServiceWithQt() {
   static QtService service;
   return &service;
 }
-}  // namespace TTextService

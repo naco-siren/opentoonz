@@ -14,6 +14,7 @@
 #define NEXTTOONZ_RENDERING_GUI_TESTS 1
 #endif
 
+#include "tnzqt.h"
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
@@ -220,6 +221,7 @@ void expectPinnedText(const std::string &dir, const std::string &name,
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
+  TnzQt::installServices();
 #if !defined(NEXTTOONZ_TOONZLIB_GL_TESTS) && \
     !defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) && \
     !defined(NEXTTOONZ_RENDERING_GUI_TESTS)

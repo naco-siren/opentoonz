@@ -1,6 +1,7 @@
 // The level formats' matching with QRegularExpression, as before step 15c of
-// doc/nexttoonz_core_noqt.md (Preferences::LevelFormat::matches). Only the
-// build with Qt compiles this file.
+// doc/nexttoonz_core_noqt.md (Preferences::setLevelFormatMatcher).
+
+#include "qtservices.h"
 
 #include <QRegularExpression>
 #include <QString>

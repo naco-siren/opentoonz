@@ -126,9 +126,9 @@ public:
   static std::unique_ptr<TKeyValueStore> open(const TFilePath &path);
 
   //! The one place where the stores come from: sets the factory open()
-  //! uses and returns the one it replaces; nullptr restores the built-in
-  //! one, which is the QSettings store in the build with Qt and, without
-  //! Qt, a store that holds nothing and writes nothing.
+  //! uses and returns the one it replaces; nullptr restores the core's own,
+  //! which holds nothing and writes nothing. The desktop's is the QSettings
+  //! store (tnzqt).
   static Factory setFactory(Factory factory);
 };
 

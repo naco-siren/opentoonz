@@ -1,7 +1,6 @@
 // TFontParam and TToneCurveParam after step 10g of
 // doc/nexttoonz_core_noqt.md. The default font is QFont().toString() in the
-// build with Qt, as before (the provider tnotanimatableparam_qt.cpp installs
-// when tnzbase loads), and an empty description without a provider; what a
+// build with Qt, as before (the provider TnzQt::installServices() sets), and an empty description without a provider; what a
 // font parameter saves and loads is its string, unchanged. The tone curve
 // gives the same points through its QList and std::vector members.
 

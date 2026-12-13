@@ -1,6 +1,7 @@
 
 
 // Tnz6 includes
+#include "tnzqt.h"
 #include "crashhandler.h"
 #include "mainwindow.h"
 #include "flipbook.h"
@@ -283,6 +284,10 @@ int main(int argc, char *argv[]) {
     atexit([]() { ::FreeConsole(); });
   }
 #endif
+
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
 
   // Install signal handlers to catch crashes
   CrashHandler::install();

@@ -170,16 +170,18 @@ DEFINE_CLASS_CODE(TThread::Runnable, 21)
 //    Global init() initializer function
 //------------------------------------------
 
-#ifdef QT_CORE_LIB
-// tthread_qt.cpp: the Qt dispatcher, and RunnableP for queued signals
-void initThreadQt();
-#endif
+namespace {
+std::atomic<TThread::DispatcherInstaller> dispatcherInstaller{nullptr};
+}  // namespace
+
+TThread::DispatcherInstaller TThread::setDispatcherInstaller(
+    DispatcherInstaller installer) {
+  return dispatcherInstaller.exchange(installer);
+}
 
 void TThread::init() {
   Executor::init();
-#ifdef QT_CORE_LIB
-  initThreadQt();
-#endif
+  if (DispatcherInstaller installer = dispatcherInstaller.load()) installer();
 }
 
 //---------------------------------------------------------------------

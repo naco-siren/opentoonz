@@ -1,8 +1,7 @@
-
-
-// The main thread dispatcher of the build with Qt (step 9b of
+// The main thread dispatcher of the desktop (step 9b of
 // doc/nexttoonz_core_noqt.md): what TThread::Message did with Qt signals.
-// To leave tnzcore with the rest of the Qt adapters at step 20.
+
+#include "qtservices.h"
 
 #include "tthreadp.h"
 #include "tthread.h"
@@ -76,7 +75,7 @@ void TThreadMessageDispatcher::postAfter(int msecs,
 
 //------------------------------------------------------------------------------
 
-// Called by TThread::init() in the build with Qt: the Qt dispatcher of
+// Called by TThread::init() (setDispatcherInstaller): the Qt dispatcher of
 // TThread::Message, and RunnableP as an argument of queued signals.
 void initThreadQt() {
   qRegisterMetaType<TThread::RunnableP>("TThread::RunnableP");

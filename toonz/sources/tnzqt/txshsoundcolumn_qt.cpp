@@ -1,8 +1,9 @@
 // The sound column's default output device with Qt Multimedia (step 17f of
 // doc/nexttoonz_core_noqt.md, decision Q17-D): the code
 // TXshSoundColumn::getOverallSoundTrack ran on macOS and Linux before, moved
-// here unchanged. What the column asks when no service is set on
-// TSoundOutputDevice (txshsoundcolumn.cpp). Built with Qt only.
+// here unchanged (TSoundOutputDevice::setDeviceFormatService).
+
+#include "qtservices.h"
 
 #include "tsound.h"
 

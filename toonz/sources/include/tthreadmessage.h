@@ -26,9 +26,9 @@
 
 //! Runs work on the main thread for the other threads (step 9b of
 //! doc/nexttoonz_core_noqt.md). A program installs one at start-up
-//! (TThread::setMainThreadDispatcher); the build with Qt installs its own in
-//! TThread::init(), which queues the work on the Qt event loop as the queued
-//! signals of TThread::Message did. Without one, work runs at once on the
+//! (TThread::setMainThreadDispatcher); the desktop's programs install theirs
+//! in TThread::init() (TThread::setDispatcherInstaller), which queues the work
+//! on the Qt event loop as the queued signals of TThread::Message did. Without one, work runs at once on the
 //! thread that posts it.
 class DVAPI TMainThreadDispatcher {
 public:

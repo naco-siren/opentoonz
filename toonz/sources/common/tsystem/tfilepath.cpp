@@ -2,6 +2,7 @@
 
 #ifdef _WIN32
 // #define UNICODE  // for UNC conversion functions
+#include <atomic>
 #include <windows.h>
 #include <lm.h>
 
@@ -145,8 +146,8 @@ TFrameId::TFrameId(const std::wstring &str, char s)
 // QString::localeAwareCompare's. Qt compares an empty string with any other
 // by code units, and otherwise compares the two in their composed normal
 // form (NFC) by the platform's rules: on Apple CFStringCompare with
-// kCFCompareLocalized, which is what this does too. Elsewhere the Qt build
-// keeps asking Qt (tfilepath_qt.cpp).
+// kCFCompareLocalized, which is what this does too. Elsewhere the desktop
+// sets Qt's comparison (tnzqt/tfilepath_letters_qt.cpp).
 #if defined(__APPLE__)
 namespace {
 CFMutableStringRef makeNfcString(const std::wstring &s) {
@@ -168,9 +169,17 @@ CFMutableStringRef makeNfcString(const std::wstring &s) {
 }  // namespace
 #endif
 
-#if defined(__APPLE__) || !defined(NEXTTOONZ_LETTER_ORDER_FROM_QT)
+namespace {
+std::atomic<TFrameId::LetterOrder> currentLetterOrder{nullptr};
+}  // namespace
+
+TFrameId::LetterOrder TFrameId::setLetterOrder(LetterOrder order) {
+  return currentLetterOrder.exchange(order);
+}
+
 int TFrameId::compareLetters(const std::wstring &a, const std::wstring &b) {
   if (a.empty() || b.empty()) return int(a.size()) - int(b.size());
+  if (LetterOrder order = currentLetterOrder.load()) return order(a, b);
 #if defined(__APPLE__)
   CFMutableStringRef ca = makeNfcString(a), cb = makeNfcString(b);
   int result = (int)CFStringCompare(ca, cb, kCFCompareLocalized);
@@ -178,14 +187,13 @@ int TFrameId::compareLetters(const std::wstring &a, const std::wstring &b) {
   CFRelease(cb);
   return result;
 #else
-  // Without Qt on a platform that is not Apple's: the C library's collation
-  // for the current locale, then code points. Not what Qt gave there (ICU);
-  // see doc/nexttoonz_core_noqt.md, section 10.
+  // The C library's collation for the current locale, then code points: what
+  // Qt gives (ICU) but for a locale the system has not generated
+  // (doc/nexttoonz_core_noqt.md, 8.105).
   int result = std::wcscoll(a.c_str(), b.c_str());
   return result != 0 ? result : a.compare(b);
 #endif
 }
-#endif
 
 // TFrameId::operator string() const
 std::string TFrameId::expand(FrameFormat format) const {

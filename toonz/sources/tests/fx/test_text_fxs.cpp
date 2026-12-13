@@ -383,7 +383,7 @@ void keep(const TMessage& m) {
 // keeps the default description as it is.
 TEST(TextFxs, WithoutAServiceNothingIsDrawnAndSaidOnce) {
   TTextService::Service* service =
-      TTextService::setService(TTextService::none());
+      TTextService::setService(nullptr);
   g_warnings.clear();
   TMessageSink sink = setMessageSink(&keep);
   for (const char* id : {"STD_iwa_TextFx", "STD_iwa_TimeCodeFx"}) {

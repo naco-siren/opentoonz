@@ -1,5 +1,7 @@
-// The date TContentHistory writes, in the build with Qt: with the system
-// locale's month names (doc/nexttoonz_core_noqt.md, 8d-0).
+// The date TContentHistory writes on the desktop: with the system locale's
+// month names (doc/nexttoonz_core_noqt.md, 8d-0).
+
+#include "qtservices.h"
 
 #include <QDateTime>
 #include <QString>

@@ -1,7 +1,7 @@
 // TKeyValueStore's factory (step 6b of doc/nexttoonz_core_noqt.md), in both
 // builds: an injected factory is the one open() uses, setFactory hands back
-// the one it replaced, and nullptr restores the built-in one. Without Qt the
-// built-in store holds nothing and writes nothing.
+// the one it replaced, and nullptr restores the core's own, which holds
+// nothing and writes nothing.
 
 #include <gtest/gtest.h>
 
@@ -35,8 +35,8 @@ std::unique_ptr<TKeyValueStore> openMemory(const TFilePath &path) {
 TEST(TKeyValueStore, InjectedFactoryIsTheOneOpenUses) {
   memory.clear();
   opened.clear();
-  TKeyValueStore::Factory builtIn = TKeyValueStore::setFactory(&openMemory);
-  ASSERT_NE(builtIn, nullptr);
+  TKeyValueStore::Factory programs = TKeyValueStore::setFactory(&openMemory);
+  ASSERT_NE(programs, nullptr);
   {
     auto store = TKeyValueStore::open(TFilePath("some/settings.ini"));
     EXPECT_FALSE(store->contains("group/key"));
@@ -48,16 +48,17 @@ TEST(TKeyValueStore, InjectedFactoryIsTheOneOpenUses) {
   EXPECT_EQ(text("group/key"), L"café, \"quoted\"");
   EXPECT_TRUE(TKeyValueStore::open(TFilePath("x.ini"))->contains("group/key"));
 
-  // setFactory hands back what it replaces; nullptr means the built-in one
-  EXPECT_EQ(TKeyValueStore::setFactory(nullptr), &openMemory);
-  EXPECT_EQ(TKeyValueStore::setFactory(nullptr), builtIn);
+  // setFactory hands back what it replaces
+  EXPECT_EQ(TKeyValueStore::setFactory(programs), &openMemory);
+  EXPECT_EQ(TKeyValueStore::setFactory(programs), programs);
   opened.clear();
   TKeyValueStore::open(TFilePath("y.ini"));
   EXPECT_TRUE(opened.empty());
 }
 
-#ifndef QT_CORE_LIB
-TEST(TKeyValueStore, BuiltInStoreWithoutQtHoldsNothing) {
+// nullptr is the core's own
+TEST(TKeyValueStore, TheStoreWithoutAFactoryHoldsNothing) {
+  TKeyValueStore::Factory programs = TKeyValueStore::setFactory(nullptr);
   auto store = TKeyValueStore::open(TFilePath("anything.ini"));
   store->setStringValue("key", L"value");
   store->sync();
@@ -81,8 +82,8 @@ TEST(TKeyValueStore, BuiltInStoreWithoutQtHoldsNothing) {
   EXPECT_EQ(store->sizeValue("size", TDimension(8, 9)), TDimension(8, 9));
   EXPECT_TRUE(store->stringMapValue("map").empty());
   store->remove("int");
+  TKeyValueStore::setFactory(programs);
 }
-#endif
 
 // The memory store of the tests holds what is set, typed, and is what an
 // injected store looks like from the core (the store of a host without

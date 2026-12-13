@@ -13,7 +13,7 @@
 //    TThreadMessageDispatcher class
 //--------------------------------------
 
-//! The main thread dispatcher of the build with Qt (threadmessage_qt.cpp):
+//! The main thread dispatcher of the desktop (threadmessage_qt.cpp):
 //! posted work is queued on the Qt event loop of the main thread, as the
 //! queued signals of TThread::Message were. TThread::init() installs it.
 class TThreadMessageDispatcher final : public QObject,

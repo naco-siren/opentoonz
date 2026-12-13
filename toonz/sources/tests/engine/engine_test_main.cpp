@@ -17,6 +17,7 @@
 // (step 19e of doc/nexttoonz_core_noqt.md)
 #include "stdfx/shaderfx.h"
 #include "tfilepath.h"
+#include "tnzqt.h"
 #include "toonz/toonzfolders.h"
 #else
 // as the iPad's shell (step 19h): placeholders for the fxs stdfx does not
@@ -71,6 +72,9 @@ std::vector<std::string> &log() { return g_log; }
 }  // namespace engine_test
 
 int main(int argc, char **argv) {
+#ifdef NEXTTOONZ_WITH_QT
+  TnzQt::installServices();  // as every desktop program
+#endif
   ::testing::InitGoogleTest(&argc, argv);
   // ctest lists the tests at build time: no engine for that
   if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();

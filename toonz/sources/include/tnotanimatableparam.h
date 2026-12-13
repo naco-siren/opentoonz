@@ -416,8 +416,8 @@ class DVAPI TFontParam final : public TNotAnimatableParam<std::wstring> {
 public:
   //! The description of the default font (QFont().toString() before step
   //! 10g of doc/nexttoonz_core_noqt.md): what the installed provider gives,
-  //! or an empty description without one. The build with Qt installs the one
-  //! that gives QFont().toString() (tnotanimatableparam_qt.cpp), as before.
+  //! or an empty description without one. The desktop's gives
+  //! QFont().toString() (tnzqt), as before.
   static std::wstring defaultFont();
   typedef std::wstring (*DefaultFontProvider)();
   static void setDefaultFontProvider(DefaultFontProvider provider);

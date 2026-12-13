@@ -1,18 +1,10 @@
-// The Qt side of TFontParam (step 10g of doc/nexttoonz_core_noqt.md): the
-// default font is QFont().toString(), as the default argument of its
-// constructor was before. Installed when the library is loaded, so every
-// program of the build with Qt gets it with nothing to call.
+// The default font of TFontParam on the desktop (step 10g of
+// doc/nexttoonz_core_noqt.md): QFont().toString(), as the default argument
+// of its constructor was before.
 
-#include "tnotanimatableparam.h"
+#include "qtservices.h"
 
 #include <QFont>
+#include <QString>
 
-namespace {
-
-std::wstring qtDefaultFont() { return QFont().toString().toStdWString(); }
-
-struct InstallQtDefaultFont {
-  InstallQtDefaultFont() { TFontParam::setDefaultFontProvider(&qtDefaultFont); }
-} installQtDefaultFont;
-
-}  // namespace
+std::wstring defaultFontWithQt() { return QFont().toString().toStdWString(); }

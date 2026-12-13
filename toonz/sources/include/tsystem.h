@@ -211,6 +211,11 @@ DVAPI void replaceFile(const TFilePath &dst, const TFilePath &src);
 DVAPI void deleteFile(const TFilePath &dst);
 DVAPI void hideFile(const TFilePath &dst);
 DVAPI void moveFileToRecycleBin(const TFilePath &fp);
+//! What moveFileToRecycleBin() calls, when set, instead of the system's own
+//! trash (Windows, macOS; elsewhere, and on iOS, there is none and nothing
+//! moves). The desktop sets one on Linux. Returns the one it replaces.
+typedef void (*RecycleBinService)(const TFilePath &fp);
+DVAPI RecycleBinService setRecycleBinService(RecycleBinService service);
 
 DVAPI void copyFileOrLevel_throw(const TFilePath &dst, const TFilePath &src);
 DVAPI bool renameImageSequence(const TFilePathSet &files,
@@ -314,9 +319,9 @@ DVAPI TFilePath toLocalPath(const TFilePath &fp);
 DVAPI bool showDocument(const TFilePath &fp);
 
 //! The one place the showDocument service comes from: sets it and returns
-//! the one it replaces; nullptr restores the built-in one (QDesktopServices,
-//! or ShellExecute on Windows, in the build with Qt; without Qt, one that
-//! opens nothing and returns false).
+//! the one it replaces; nullptr restores the core's own, which opens nothing
+//! and returns false. The desktop's is QDesktopServices, or ShellExecute on
+//! Windows (tnzqt).
 typedef bool (*ShowDocumentService)(const TFilePath &fp);
 DVAPI ShowDocumentService setShowDocumentService(ShowDocumentService service);
 
@@ -333,9 +338,9 @@ DVAPI std::vector<std::wstring> standardLocations(StandardLocation which);
 DVAPI std::wstring writableLocation(StandardLocation which);
 
 //! The one place the service comes from: sets it and returns the one it
-//! replaces; nullptr restores the built-in one: QStandardPaths in the build
-//! with Qt; without Qt, the home folder's Documents and Desktop and nothing
-//! else (a program that needs the others, the iPad shell, sets its own).
+//! replaces; nullptr restores the core's own: the home folder's Documents
+//! and Desktop and nothing else. The desktop's is QStandardPaths (tnzqt);
+//! the iPad shell sets its own.
 typedef std::vector<std::wstring> (*StandardLocationsService)(
     StandardLocation which, bool writable);
 DVAPI StandardLocationsService

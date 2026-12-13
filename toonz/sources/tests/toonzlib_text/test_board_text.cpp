@@ -659,7 +659,7 @@ TEST(BoardText, WithoutAServiceNothingIsDrawn) {
   fillBoard(board);
   board.addNewItem(0);  // the default item: no family
   TTextService::Service *previous =
-      TTextService::setService(TTextService::none());
+      TTextService::setService(nullptr);
   TDimension dim(320, 180);
   EXPECT_FALSE(board.getBoardRaster(dim, 1, scene.get()));
 

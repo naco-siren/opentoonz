@@ -145,7 +145,8 @@ if(WITH_QT)
             ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tsystem.cpp)
     endif()
     add_executable(nexttoonz_core_tests ${NEXTTOONZ_CORE_TEST_SOURCES}
-        ${NEXTTOONZ_LEGACY_SOURCES})
+        ${NEXTTOONZ_LEGACY_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/install_qt_services.cpp)
     target_include_directories(nexttoonz_core_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/core)
     target_link_libraries(nexttoonz_core_tests

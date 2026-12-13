@@ -71,7 +71,6 @@ set(SOURCES
     ../common/tparam/tdoubleparamfile.cpp
     ../common/tparam/tdoubleparamrelayproperty.cpp
     ../common/tparam/tnotanimatableparam.cpp
-    ../common/tparam/tnotanimatableparam_qt.cpp
     ../common/tparam/tparam.cpp
     ../common/tparam/tparamcontainer.cpp
     ../common/tparam/tparamset.cpp

@@ -86,17 +86,22 @@ public:
     LevelFormat(const std::wstring &name = std::wstring())
         : m_name(name), m_pathFormat(L".*"), m_priority(1) {}
 
-    //! With QRegularExpression (PCRE) in the build with Qt, with std::regex
-    //! (ECMAScript) without it; a pattern the engine cannot compile matches
-    //! nothing (decision Q15-C).
+    //! With the matcher the program set (the desktop's is
+    //! QRegularExpression: PCRE), else with std::regex (ECMAScript); a
+    //! pattern the engine cannot compile matches nothing (decision Q15-C).
     bool matches(const TFilePath &fp) const;
   };
 
-  //! The matching of the build without Qt (std::regex, ECMAScript,
-  //! case-insensitive, from the first character, spanning the whole path);
-  //! public so that the tests compare it with the build with Qt's.
+  //! The core's own matching (std::regex, ECMAScript, case-insensitive, from
+  //! the first character, spanning the whole path); public so that the tests
+  //! compare it with the desktop's.
   static bool matchesWithStdRegex(const std::wstring &pattern,
                                   const std::wstring &path);
+
+  //! Returns the matcher it replaces; nullptr, the core's own.
+  typedef bool (*LevelFormatMatcher)(const std::wstring &pattern,
+                                     const std::wstring &path);
+  static LevelFormatMatcher setLevelFormatMatcher(LevelFormatMatcher matcher);
 
   enum ColumnIconLoadingPolicy {
     LoadAtOnce,  /**< it tells to load and display column icon

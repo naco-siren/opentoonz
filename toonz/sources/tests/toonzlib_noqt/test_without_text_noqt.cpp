@@ -2,7 +2,7 @@
 // 18c and 18d of doc/nexttoonz_core_noqt.md, decision Q18-A): no service
 // is built in; the clapperboard and the frame numbers are not drawn, the
 // pixels are left as they were. The build with Qt tests the same with
-// TTextService::none() (tests/toonzlib_text) and MovieRenderer's warning
+// no service set (tests/toonzlib_text) and MovieRenderer's warning
 // (tests/thread).
 
 #include "toonzlib_test_env.h"

@@ -1,7 +1,8 @@
 // The scrub player of the build with Qt (step 17h of
 // doc/nexttoonz_core_noqt.md): audioscrubplayer.h until then, unchanged but
-// for the base class. TXsheet::scrub() makes one when no service is set on
-// TSoundOutputDevice (txsheet.cpp). Built with Qt only.
+// for the base class (TSoundOutputDevice::setScrubPlayerService).
+
+#include "qtservices.h"
 
 #include "tsound.h"
 #include "tsop.h"

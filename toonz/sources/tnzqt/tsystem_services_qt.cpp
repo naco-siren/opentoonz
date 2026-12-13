@@ -1,6 +1,7 @@
 // What TSystem asks of the desktop, with Qt (tsystem.cpp, tsystempd.cpp):
-// opening a document, the standard locations and, on Linux, the trash. The
-// build without Qt leaves this file out.
+// opening a document, the standard locations and, on Linux, the trash.
+
+#include "qtservices.h"
 
 #include "tsystem.h"
 
@@ -22,7 +23,6 @@
 #include <shellapi.h>
 #endif
 
-// The built-in showDocument service of the build with Qt (tsystem.cpp)
 bool showDocumentWithQt(const TFilePath &path) {
 #ifdef _WIN32
   HINSTANCE ret = ShellExecuteW(0, L"open", path.getWideString().c_str(), 0, 0,
@@ -102,7 +102,6 @@ void moveFileToRecycleBinWithQt(const TFilePath &fp) {
 }
 #endif
 
-// The built-in standard locations of the build with Qt (tsystem.cpp)
 std::vector<std::wstring> standardLocationsWithQt(TSystem::StandardLocation which,
                                                   bool writable) {
   QStandardPaths::StandardLocation q = QStandardPaths::DocumentsLocation;

@@ -9,6 +9,7 @@
 // up the core, opens the scene and renders it.
 
 // The engine API
+#include "tnzqt.h"
 #include "engine/ntengine.h"
 #include "ffmpegio.h"
 #include "engine/ntrenderjob.h"
@@ -204,6 +205,10 @@ void onFrame(void *context, const nt::FrameReport &report) {
 //==============================================================================================
 
 int main(int argc, char *argv[]) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
   TCli::UsageLine usageLine;
   //  setCurrentModule("tcomposer");
   TCli::FilePathArgument srcName("srcName", "Source file");

@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "tthreadmessage.h"
-#include "../../common/tcore/tthreadp.h"
+#include "../../tnzqt/tthreadp.h"
 
 #include <QCoreApplication>
 #include <QEventLoop>

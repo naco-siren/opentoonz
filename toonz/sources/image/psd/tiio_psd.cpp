@@ -1,3 +1,4 @@
+#include "tconvert.h"
 #include "tiio_psd.h"
 #include "trasterimage.h"
 #include "timageinfo.h"
@@ -12,27 +13,17 @@
 #include <windows.h>
 #endif
 
-#ifdef QT_CORE_LIB
-// tiio_psd_qt.cpp
-std::string psdLayerNameWithQt(const std::string &utf8, const char *encoding);
-#endif
-
 namespace {
 
-// The layer names of psd files are looked up in this encoding: the
-// preference's value, which nothing ever set or saved ("Fixed to SJIS for
-// now", Preferences::getLayerNameEncoding(); decision Q14-C of
-// doc/nexttoonz_core_noqt.md).
-const char kLayerNameEncoding[] = "SJIS";
-
-// A layer's name from a file name (UTF-8) as the file stores it: through
-// QTextCodec in the build with Qt, as before; without Qt, Code Page 932.
+// A layer's name from a file name (UTF-8) as the file stores it, in
+// Shift-JIS whatever the language (the preference's value, which nothing
+// ever set or saved: "Fixed to SJIS for now",
+// Preferences::getLayerNameEncoding(); decision Q14-C of
+// doc/nexttoonz_core_noqt.md): through the program's codec, as the desktop
+// sets one, else Code Page 932.
 std::string layerNameBytes(const std::string &utf8) {
-#ifdef QT_CORE_LIB
-  return psdLayerNameWithQt(utf8, kLayerNameEncoding);
-#else
-  return psdLayerNameWithIconv(utf8);
-#endif
+  const TShiftJisCodec *codec = shiftJisCodec();
+  return codec ? codec->encode(utf8) : psdLayerNameWithIconv(utf8);
 }
 
 }  // namespace
