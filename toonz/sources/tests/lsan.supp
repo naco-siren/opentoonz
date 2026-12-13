@@ -32,12 +32,10 @@ leak:TXshZeraryFxColumn::TXshZeraryFxColumn
 # 23: objects that live until the process exits but are not reachable from
 # a global by then: the measures and units of TMeasureManager, the generator
 # registered by a static initialiser in stdfx/shaderfx.cpp, and in tcomposer
-# the writer properties registered by Tiio::defineStd() and the plugin
-# loader's thread object.
+# the writer properties registered by Tiio::defineStd().
 leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
-leak:PluginLoader::load_entries
 
 # 24: the fxs ported from Toonz 4.6 (artContourFx, blendTzFx, calligraphicFx,
 # outBorderFx, and applyCmappedFx in toonzlib/tcolumnfx.cpp) pass their
@@ -52,6 +50,10 @@ leak:LevelUpdater::open
 # and never frees it. Reading a tif level hits it: tcleanup's settings-file
 # cleanup, and nt::CleanupJob's (step 11.2b).
 leak:TLevelReader::getImageInfo
+
+# 121: every page of the Fx Settings makes a renderer for the histograms
+# (FxHistogramRender) and never frees it.
+leak:FxHistogramRender::FxHistogramRender
 
 # Not ours: Qt's xcb event thread can still be inside libxcb when tcomposer
 # exits under xvfb-run.

@@ -359,6 +359,8 @@ void do_compute(toonz::node_handle_t node, const toonz::rendering_setting_t *rs,
 				v[2] = static_cast<uint8_t>(b / 9);
 				v[3] = static_cast<uint8_t>(m / 9);
 			});
+
+			tileif->destroy(result);
 		}
 	}
 }
