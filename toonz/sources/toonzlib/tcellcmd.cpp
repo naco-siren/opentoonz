@@ -700,7 +700,7 @@ bool TCellCmd::deleteCells(int r0, int c0, int r1, int c1, bool shift,
     }
   }
 
-  DeleteCellsUndo *undo = new DeleteCellsUndo(range, data, shift, ctx);
+  DeleteCellsUndo *undo = new DeleteCellsUndo(wholeRange, data, shift, ctx);
   deleteCellsWithoutUndo(xsh, wholeRange, shift);
   um->add(undo);
 

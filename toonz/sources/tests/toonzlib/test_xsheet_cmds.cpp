@@ -192,16 +192,23 @@ TEST_F(XsheetCmds, TheHistoryFreesTheCellsItKept) {
   EXPECT_EQ(m_a->getRefCount(), count);
 }
 
-// If only the first cell of a hold is selected the whole hold goes; redoing
-// takes away just the cell (known issue 122).
+// If only the first cell of a hold is selected the whole hold goes, with a redo
+// too (known issue 122).
 TEST_F(XsheetCmds, AHoldGoesWithItsFirstCell) {
-  put(0, "a1 a2 a2 a2 a3");
-  TCellCmd::deleteCells(1, 0, 1, 0, false, m_ctx);
-  EXPECT_EQ(cells(0), "a1 - - - a3");
-  undo();
-  EXPECT_EQ(cells(0), "a1 a2 a2 a2 a3");
-  redo();
-  EXPECT_EQ(cells(0), "a1 - a2 a2 a3");
+  for (bool shift : {false, true}) {
+    SCOPED_TRACE(shift);
+    m_xsh->clearCells(0, 0, 10);
+    put(0, "a1 a2 a2 a2 a3");
+    TCellCmd::deleteCells(1, 0, 1, 0, shift, m_ctx);
+    const std::string after = cells(0);
+    EXPECT_EQ(after, shift ? "a1 a3" : "a1 - - - a3");
+    undo();
+    EXPECT_EQ(cells(0), "a1 a2 a2 a2 a3");
+    redo();
+    EXPECT_EQ(cells(0), after);
+    undo();
+    EXPECT_EQ(cells(0), "a1 a2 a2 a2 a3");
+  }
 }
 
 TEST_F(XsheetCmds, AColumnLeftEmptyIsANewOne) {
