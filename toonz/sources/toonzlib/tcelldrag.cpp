@@ -770,8 +770,7 @@ private:
       if (m_upwards)
         putCells(m_row, m_row + count - 1, c);
       else
-        // known issue 127: a row too many, above the block if it was a hold
-        putCells(m_row + m_rowCount - count - 1, m_row + m_rowCount - 1, c);
+        putCells(m_row + m_rowCount - count, m_row + m_rowCount - 1, c);
     }
   }
 
@@ -828,8 +827,7 @@ bool TCellExtendDrag::takeHold(int row) {
     }
   m_columns.clear();
   m_columns.push_back(Sequence(xsh, m_r0, m_c0, m_rowCount, false));
-  // known issue 127: the hold's last cell is left out
-  if (m_rowCount > 1) m_undo->setCells(m_r0, m_c0, m_rowCount - 1, m_colCount);
+  m_undo->setCells(m_r0, m_c0, m_rowCount, m_colCount);
   return true;
 }
 

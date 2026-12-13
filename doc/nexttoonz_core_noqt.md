@@ -2981,6 +2981,23 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 
 **登记的**：125、126、127（撤销或重做后不对），先原样搬、用测试钉住，修复在后面单独的提交里。128（目标列的类型查错列）、129（结果取决于指针路上停没停）、130（剪切帧和 Each 的存法）只登记。
 
+### 8.123 修撤销和重做的六处（2026-12-13，已知问题 122 到 127）
+
+第 21b、21d、21e 步先原样搬，再逐处修，每处一个提交，所有者可以逐条否决：
+
+| 已知问题 | 提交标题 | 一句话 |
+| --- | --- | --- |
+| 122 | `cells: redoing the deletion of a hold deletes the whole hold` | 删掉一段停留，重做只删一格 |
+| 123 | `cells: undoing increase and decrease step counts drawings only` | 选区里夹着空格子时，撤销 Step 丢格子 |
+| 124 | `drawings: the history keeps the images of each clear and delete apart` | 同一帧清空或删除两次，撤销回来的画不对 |
+| 125 | `xsheet: redoing a copying or inserting drag does what the drag did` | 拖动复制后重做，原来的格子没了 |
+| 126 | `xsheet: redoing a drag in a horizontal timeline finds its columns` | 横向时间线里重做拖动，弄乱别的列 |
+| 127 | `xsheet: undoing a hold made shorter from its last cell` | 缩短停留后撤销少一格，还会读到数组外面 |
+
+每处的测试都改前失败，断言两条：做了再撤销，回到原样；撤销再重做，与直接做相同。正常操作的结果都不变。
+
+114 和 127 另在虚拟机的 AddressSanitizer 构建里复现过：把 `TXsheet::resetStepCells` 换回改前的版本，`StepIsResetInColumnsOfDifferentLengths` 报 heap-buffer-overflow；127 改前的代码也是。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。

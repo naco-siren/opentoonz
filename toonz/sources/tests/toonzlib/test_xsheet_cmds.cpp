@@ -987,15 +987,26 @@ TEST_F(XsheetCmds, TheSmartTabGoesUpwards) {
   EXPECT_EQ("b1 a1 a2 a3 a4 a5 a6", cells(0));
 }
 
-// Known issue 127: the hold's last cell does not come back.
+// Known issue 127: the undo kept a cell too few, and read one before them.
 TEST_F(XsheetCmds, AHoldIsMadeShorterFromItsLastCell) {
-  put(0, "a1 a2 a2 a2 a2");
-  TCellExtendDrag drag(4, 0, 4, 0, false, false, m_ctx);
-  EXPECT_TRUE(drag.takeHold(4));
-  EXPECT_EQ(1, drag.getFirstRow());
-  EXPECT_TRUE(drag.dragTo(4));
-  EXPECT_EQ("a1 a2 a2 a2", cells(0));
-  drag.end();
-  undo();
-  EXPECT_EQ("a1 a2 a2 a2", cells(0));
+  const std::string before = "a1 a2 a2 a2 a2";
+  const std::string after[] = {"a1 a2", "a1 a2 a2", "a1 a2 a2 a2"};
+  for (bool insert : {true, false})
+    for (int length = 1; length <= 3; ++length) {
+      SCOPED_TRACE(std::to_string(length) + (insert ? " inserting" : ""));
+      m_xsh->clearCells(0, 0, 20);
+      put(0, before);
+      TCellExtendDrag drag(4, 0, 4, 0, insert, false, m_ctx);
+      EXPECT_TRUE(drag.takeHold(4));
+      EXPECT_EQ(1, drag.getFirstRow());
+      EXPECT_TRUE(drag.dragTo(1 + length));
+      EXPECT_EQ(after[length - 1], cells(0));
+      drag.end();
+      undo();
+      EXPECT_EQ(before, cells(0));
+      redo();
+      EXPECT_EQ(after[length - 1], cells(0));
+      undo();
+      EXPECT_EQ(before, cells(0));
+    }
 }
