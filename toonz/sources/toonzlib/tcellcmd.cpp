@@ -345,6 +345,18 @@ protected:
     return m_cells[(c - m_range.c0) * m_range.rowCount() + r - m_range.r0];
   }
 
+  // How many runs of equal cells, empty ones left out, the column has in the
+  // range that are at least that long.
+  int holdCount(int c, int minLength) const {
+    int count = 0;
+    for (int r = m_range.r0, next; r <= m_range.r1; r = next) {
+      for (next = r + 1; next <= m_range.r1 && cell(next, c) == cell(r, c);)
+        ++next;
+      if (!cell(r, c).isEmpty() && next - r >= minLength) count++;
+    }
+    return count;
+  }
+
   void notifyStep() const {
     m_ctx.xsheet->notifyXsheetChanged();
     m_ctx.scene->setDirtyFlag(true);
@@ -380,16 +392,9 @@ public:
 
   IncreaseStepUndo(const CellRect &range, const TXsheetCmdContext &ctx)
       : ChangeStepUndo(range, ctx), m_newR1(range.r1) {
-    for (int c = range.c0; c <= range.c1; ++c) {
-      TXshCell prevCell;
-      int inserted = 0;
-      for (int r = range.r0; r <= range.r1; ++r)
-        if (prevCell != cell(r, c)) {
-          prevCell = cell(r, c);
-          inserted++;
-        }
-      m_newRowCounts.push_back(range.rowCount() + inserted);
-    }
+    // one cell more for each drawing
+    for (int c = range.c0; c <= range.c1; ++c)
+      m_newRowCounts.push_back(range.rowCount() + holdCount(c, 1));
   }
 
   void redo() const override {
@@ -407,22 +412,9 @@ public:
 
   DecreaseStepUndo(const CellRect &range, const TXsheetCmdContext &ctx)
       : ChangeStepUndo(range, ctx), m_newR1(range.r1) {
-    for (int c = range.c0; c <= range.c1; ++c) {
-      TXshCell prevCell = cell(range.r0, c);
-      int removedCount  = 0;
-      bool removed      = false;
-      for (int r = range.r0 + 1; r <= range.r1; ++r)
-        if (prevCell == cell(r, c)) {
-          if (!removed) {
-            removed = true;
-            removedCount++;
-          }
-        } else {
-          removed  = false;
-          prevCell = cell(r, c);
-        }
-      m_newRowCounts.push_back(range.rowCount() - removedCount);
-    }
+    // one cell less for each drawing that has two or more
+    for (int c = range.c0; c <= range.c1; ++c)
+      m_newRowCounts.push_back(range.rowCount() - holdCount(c, 2));
   }
 
   void redo() const override {

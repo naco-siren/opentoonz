@@ -414,22 +414,39 @@ TEST_F(XsheetCmds, HoldsGetLongerAndShorter) {
   EXPECT_EQ(cells(0), "a1 a1 a1 a2 a2 a9");
 }
 
-// With empty cells inside the range undoing takes a cell of the ones below
-// away, or leaves one too many (known issue 123).
-TEST_F(XsheetCmds, HoldsAroundEmptyCellsComeBackWrong) {
-  put(0, "a1 - - a2 b1 b2");
-  int r1 = 3;
-  TCellCmd::increaseStepCells(0, 0, r1, 0, m_ctx);
-  EXPECT_EQ(cells(0), "a1 a1 - - a2 a2 b1 b2");
-  undo();
-  EXPECT_EQ(cells(0), "a1 - - a2 b2");
-
-  put(1, "a1 - - a2 b1 b2");
-  r1 = 3;
-  TCellCmd::decreaseStepCells(0, 1, r1, 1, m_ctx);
-  EXPECT_EQ(cells(1), "a1 - - a2 b1 b2");
-  undo();
-  EXPECT_EQ(cells(1), "a1 - - a2 a2 b1 b2");
+// Empty cells, before, between and after the holds, are not steps (known issue
+// 123).
+TEST_F(XsheetCmds, HoldsAroundEmptyCellsComeBack) {
+  const struct {
+    const char *before, *longer, *shorter;
+    int rows;
+  } cases[] = {
+      {"a1 - - a2 b1 b2", "a1 a1 - - a2 a2 b1 b2", "a1 - - a2 b1 b2", 4},
+      {"a1 a1 - - a1 a1 b1 b2", "a1 a1 a1 - - a1 a1 a1 b1 b2",
+       "a1 - - a1 b1 b2", 6},
+      {"- - a1 a1 - b1 b2", "- - a1 a1 a1 - b1 b2", "- - a1 - b1 b2", 5},
+  };
+  for (const auto &c : cases) {
+    SCOPED_TRACE(c.before);
+    for (bool increase : {true, false}) {
+      SCOPED_TRACE(increase);
+      m_xsh->clearCells(0, 0, 20);
+      put(0, c.before);
+      int r1 = c.rows - 1;
+      if (increase)
+        TCellCmd::increaseStepCells(0, 0, r1, 0, m_ctx);
+      else
+        TCellCmd::decreaseStepCells(0, 0, r1, 0, m_ctx);
+      const char *after = increase ? c.longer : c.shorter;
+      EXPECT_EQ(cells(0), after);
+      undo();
+      EXPECT_EQ(cells(0), c.before);
+      redo();
+      EXPECT_EQ(cells(0), after);
+      undo();
+      EXPECT_EQ(cells(0), c.before);
+    }
+  }
 }
 
 TEST_F(XsheetCmds, CellsAreReframed) {
