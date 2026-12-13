@@ -131,15 +131,20 @@ TApp::TApp()
   m_xsheetCmdContext.scene            = m_currentScene;
   m_xsheetCmdContext.object           = m_currentObject;
   m_xsheetCmdContext.fx               = m_currentFx;
+  m_xsheetCmdContext.column           = m_currentColumn;
   m_xsheetCmdContext.canDeleteColumns = [](const std::set<int> &columns) {
     return ColumnCmd::checkExpressionReferences(columns, std::set<TFx *>(),
                                                 true);
   };
-  m_xsheetCmdContext.cellsRemoved = [this]() {
+  m_xsheetCmdContext.dropCellSelection = [this]() {
     // If the current selection is TCellSelection, clear the selection.
     TCellSelection *cellSelection =
         dynamic_cast<TCellSelection *>(m_currentSelection->getSelection());
     if (cellSelection) cellSelection->selectNone();
+  };
+  m_xsheetCmdContext.dropSelection = [this]() {
+    TSelection *selection = m_currentSelection->getSelection();
+    if (selection) selection->selectNone();
   };
 
   connect(m_currentXsheet, &TXsheetHandle::xsheetChanged, this,

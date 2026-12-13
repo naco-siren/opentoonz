@@ -7,7 +7,10 @@
 #include "toonz/stageobjectsdatacore.h"
 #include "toonz/tcolumnfx.h"
 #include "toonz/tcolumnfxset.h"
+#include "toonz/preferences.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/tfxhandlecore.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/tstageobject.h"
@@ -303,6 +306,53 @@ public:
 };
 
 //=============================================================================
+//  MoveColumnsUndo
+//-----------------------------------------------------------------------------
+
+class MoveColumnsUndo final : public TUndo {
+  TXsheetCmdContext m_ctx;
+  std::set<int> m_indices;  // after the move
+  int m_delta;
+
+public:
+  MoveColumnsUndo(const std::set<int> &indices, int delta,
+                  const TXsheetCmdContext &ctx)
+      : m_ctx(ctx), m_indices(indices), m_delta(delta) {
+    assert(delta != 0);
+    assert(!indices.empty());
+    assert(*indices.begin() >= 0);
+    assert(delta < 0 || *indices.begin() - delta >= 0);
+  }
+
+  void undo() const override {
+    TColumnCmd::moveColumnsWithoutUndo(m_indices, -m_delta, m_ctx);
+    notify();
+  }
+
+  void redo() const override {
+    std::set<int> indices;
+    for (int index : m_indices) indices.insert(index - m_delta);
+    TColumnCmd::moveColumnsWithoutUndo(indices, m_delta, m_ctx);
+    notify();
+  }
+
+  int getSize() const override {
+    return sizeof(*this) + m_indices.size() * sizeof(int);
+  }
+
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Columns"));
+  }
+  int getHistoryType() override { return HistoryType::Xsheet; }
+
+private:
+  void notify() const {
+    if (m_ctx.dropSelection) m_ctx.dropSelection();
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+};
+
+//=============================================================================
 //  InsertEmptyColumnsUndo
 //-----------------------------------------------------------------------------
 
@@ -444,8 +494,17 @@ TCmdResult TColumnCmd::pasteColumns(std::set<int> &indices,
   ctx.xsheet->notifyXsheetChanged();
   ctx.object->notifyObjectIdSwitched();
 
+  TUndoScopedBlock undoBlock;
   addPasteColumnsUndo(indices, ctx);
   ctx.scene->setDirtyFlag(true);
+
+  // make sure that the levels contained in the pasted columns are registered
+  // in the scene cast it may rename the level if there is another level with
+  // the same name
+  std::set<TXshLevel *> levels;
+  for (int index : indices)
+    TLevelCmd::getUsedLevels(xsh->getColumn(index), levels);
+  TLevelCmd::addMissingLevelsToCast(levels, ctx);
   return TCmdResult::ok();
 }
 
@@ -455,4 +514,94 @@ void TColumnCmd::addPasteColumnsUndo(const std::set<int> &indices,
                                      const TXsheetCmdContext &ctx,
                                      const std::wstring &historyText) {
   TUndoManager::manager()->add(new PasteColumnsUndo(indices, ctx, historyText));
+}
+
+//-----------------------------------------------------------------------------
+
+void TColumnCmd::moveColumnsWithoutUndo(const std::set<int> &indices, int delta,
+                                        const TXsheetCmdContext &ctx) {
+  if (indices.empty()) return;
+  if (delta < 0 && *indices.begin() + delta < 0) delta = -*indices.begin();
+  if (delta == 0) return;
+
+  TXsheet *xsh = ctx.xsheet->getXsheet();
+  if (delta > 0)
+    for (auto it = indices.rbegin(); it != indices.rend(); ++it)
+      xsh->moveColumn(*it, *it + delta);
+  else
+    for (int index : indices) xsh->moveColumn(index, index + delta);
+
+  int col = ctx.column->getColumnIndex();
+  if (indices.count(col) > 0) ctx.column->setColumnIndex(col + delta);
+}
+
+//-----------------------------------------------------------------------------
+
+void TColumnCmd::addMoveColumnsUndo(const std::set<int> &indices, int delta,
+                                    const TXsheetCmdContext &ctx) {
+  TUndoManager::manager()->add(new MoveColumnsUndo(indices, delta, ctx));
+  ctx.scene->setDirtyFlag(true);
+  ctx.xsheet->notifyXsheetChanged();
+}
+
+//-----------------------------------------------------------------------------
+
+void TColumnCmd::moveColumns(const std::set<int> &indices, int delta,
+                             const TXsheetCmdContext &ctx) {
+  if (indices.empty() || *indices.begin() < 0) return;
+  delta = std::max(delta, -*indices.begin());
+  if (delta == 0) return;
+
+  moveColumnsWithoutUndo(indices, delta, ctx);
+  std::set<int> moved;
+  for (int index : indices) moved.insert(index + delta);
+  addMoveColumnsUndo(moved, delta, ctx);
+}
+
+//-----------------------------------------------------------------------------
+
+bool TColumnCmd::switchColumns(Switch what, SwitchTo to, SwitchTarget target,
+                               const std::set<int> &selected,
+                               const TXsheetCmdContext &ctx) {
+  TXsheet *xsh      = ctx.xsheet->getXsheet();
+  Preferences *pref = Preferences::instance();
+  int current       = ctx.column->getColumnIndex();
+  bool switched = false, soundChanged = false;
+
+  for (int i = pref->isXsheetCameraColumnVisible() ? -1 : 0;
+       i < xsh->getColumnCount(); i++) {
+    if (i >= 0 && xsh->isColumnEmpty(i)) continue;
+    TXshColumn *column = xsh->getColumn(i);
+    if (!column) continue;
+    if (target == SwitchTarget::Selected && selected.count(i) == 0) continue;
+    if (target == SwitchTarget::Upper && i < current) continue;
+
+    bool negate = (target == SwitchTarget::Current && i != current) ||
+                  (target == SwitchTarget::Upper && i == current);
+    auto state = [&](bool on) {
+      return to == SwitchTo::Opposite ? !on : (to == SwitchTo::On) != negate;
+    };
+
+    switch (what) {
+    case Switch::Lock:
+      column->lock(state(column->isLocked()));
+      break;
+    case Switch::Preview:
+      column->setPreviewVisible(state(column->isPreviewVisible()));
+      // sync camstand visibility
+      if (pref->isUnifyColumnVisibilityTogglesEnabled())
+        column->setCamstandVisible(column->isPreviewVisible());
+      break;
+    case Switch::Camstand:
+      column->setCamstandVisible(state(column->isCamstandVisible()));
+      if (column->getSoundColumn()) soundChanged = true;
+      break;
+    }
+    switched = true;
+  }
+
+  if (soundChanged) ctx.xsheet->notifyXsheetSoundChanged();
+  ctx.xsheet->notifyXsheetChanged();
+  ctx.scene->setDirtyFlag(true);
+  return switched;
 }

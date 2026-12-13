@@ -29,6 +29,7 @@
 #include "toonz/tscenehandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
+#include "toonz/tcolumncmd.h"
 #include "toonz/tcolumnhandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/tonionskinmaskhandle.h"
@@ -1610,72 +1611,6 @@ XsheetGUI::DragTool *XsheetGUI::DragTool::makeColumnSelectionTool(
 // Column Movement
 //-----------------------------------------------------------------------------
 
-static void moveColumns(const std::set<int> &indices, int delta) {
-  if (indices.empty()) return;
-  if (delta < 0 && *indices.begin() + delta < 0) delta = -*indices.begin();
-  if (delta == 0) return;
-
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-  std::vector<int> ii;
-  if (delta > 0)
-    ii.assign(indices.rbegin(), indices.rend());
-  else
-    ii.assign(indices.begin(), indices.end());
-  int i, m = ii.size();
-  for (i = 0; i < m; i++) {
-    int a = ii[i];
-    int b = a + delta;
-    xsh->moveColumn(a, b);
-  }
-  int col = app->getCurrentColumn()->getColumnIndex();
-  if (indices.count(col) > 0)
-    app->getCurrentColumn()->setColumnIndex(col + delta);
-}
-
-//-----------------------------------------------------------------------------
-
-class ColumnMoveUndo final : public TUndo {
-  std::set<int> m_indices;
-  int m_delta;
-
-public:
-  // nota: indices sono gli indici DOPO aver fatto il movimento
-  ColumnMoveUndo(const std::set<int> &indices, int delta)
-      : m_indices(indices), m_delta(delta) {
-    assert(delta != 0);
-    assert(!indices.empty());
-    assert(*indices.begin() >= 0);
-    assert(delta < 0 || *indices.begin() - delta >= 0);
-  }
-  void undo() const override {
-    moveColumns(m_indices, -m_delta);
-    TSelection *selection =
-        TApp::instance()->getCurrentSelection()->getSelection();
-    if (selection) selection->selectNone();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-  void redo() const override {
-    std::set<int> ii;
-    for (std::set<int>::const_iterator it = m_indices.begin();
-         it != m_indices.end(); ++it)
-      ii.insert(*it - m_delta);
-    moveColumns(ii, m_delta);
-    TSelection *selection =
-        TApp::instance()->getCurrentSelection()->getSelection();
-    if (selection) selection->selectNone();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-  int getSize() const override {
-    return sizeof(*this) + m_indices.size() * sizeof(int);
-  }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Move Columns")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
 class ColumnMoveDragTool final : public XsheetGUI::DragTool {
   int m_offset, m_firstCol, m_lastCol, m_origOffset, m_columnLimit;
 
@@ -1773,7 +1708,8 @@ public:
 
     assert(*indices.begin() + dCol >= 0);
 
-    moveColumns(indices, dCol);
+    TColumnCmd::moveColumnsWithoutUndo(indices, dCol,
+                                       app->getXsheetCmdContext());
 
     selection->selectNone();
     for (std::set<int>::iterator it = indices.begin(); it != indices.end();
@@ -1786,11 +1722,9 @@ public:
     if (delta != 0) {
       TColumnSelection *selection = getViewer()->getColumnSelection();
       std::set<int> indices       = selection->getIndices();
-      if (!indices.empty()) {
-        TUndoManager::manager()->add(new ColumnMoveUndo(indices, delta));
-        TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-        TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      }
+      if (!indices.empty())
+        TColumnCmd::addMoveColumnsUndo(indices, delta,
+                                       TApp::instance()->getXsheetCmdContext());
     }
 
     if (!getViewer()->orientation()->isVerticalTimeline())

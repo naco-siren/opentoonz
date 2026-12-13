@@ -42,7 +42,7 @@ DVAPI void deleteColumns(std::set<int> &indices, const TXsheetCmdContext &ctx,
                          bool onlyColumns = false, bool withoutUndo = false);
 
 //! Inserts the data's columns, cloned, at \p indices, which gets the
-//! indices of the pasted ones.
+//! indices of the pasted ones, and registers their levels in the scene.
 DVAPI TCmdResult pasteColumns(std::set<int> &indices,
                               const StageObjectsDataCore &data,
                               const TXsheetCmdContext &ctx);
@@ -53,6 +53,38 @@ DVAPI TCmdResult pasteColumns(std::set<int> &indices,
 DVAPI void addPasteColumnsUndo(const std::set<int> &indices,
                                const TXsheetCmdContext &ctx,
                                const std::wstring &historyText = L"");
+
+//! Moves the columns by \p delta places, not beyond the first one; the
+//! current column goes with them.
+DVAPI void moveColumns(const std::set<int> &indices, int delta,
+                       const TXsheetCmdContext &ctx);
+//! The same in two parts, for dragging: the moves as they happen, and the
+//! undo of them all at the end (\p indices: where the columns are now).
+DVAPI void moveColumnsWithoutUndo(const std::set<int> &indices, int delta,
+                                  const TXsheetCmdContext &ctx);
+DVAPI void addMoveColumnsUndo(const std::set<int> &indices, int delta,
+                              const TXsheetCmdContext &ctx);
+
+//! What can be switched on and off in a column.
+enum class Switch {
+  Lock,
+  Preview,  //!< in the preview and the render
+  Camstand  //!< in the viewer; the sound of a sound column
+};
+enum class SwitchTo { On, Off, Opposite };
+enum class SwitchTarget {
+  All,
+  Selected,
+  Current,  //!< the others the other way
+  Upper     //!< from the current one on, that one the other way
+};
+
+//! Switches the columns that are not empty, the camera's too if the xsheet
+//! shows it. Not in the history. \p selected: for Selected. Returns
+//! whether there was any.
+DVAPI bool switchColumns(Switch what, SwitchTo to, SwitchTarget target,
+                         const std::set<int> &selected,
+                         const TXsheetCmdContext &ctx);
 
 //! The fxs of the sheet that go with the columns whose fxs are \p columnFxs:
 //! the ones whose inputs all lead to them.

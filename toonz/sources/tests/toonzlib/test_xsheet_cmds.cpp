@@ -18,6 +18,7 @@
 #include "toonz/tcolumncmd.h"
 #include "toonz/tcolumnfx.h"
 #include "toonz/tcolumnfxset.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/tfxhandlecore.h"
 #include "toonz/tlevelcmd.h"
 #include "toonz/tobjecthandlecore.h"
@@ -75,6 +76,7 @@ protected:
     m_ctx.scene  = &m_sceneHandle;
     m_ctx.object = &m_objectHandle;
     m_ctx.fx     = &m_fxHandle;
+    m_ctx.column = &m_columnHandle;
 
     m_xsheetHandle.addListener([this](TXsheetHandleCore::Event e, int) {
       if (e == TXsheetHandleCore::Event::XsheetChanged) m_changes++;
@@ -139,6 +141,7 @@ protected:
   TXsheetHandleCore m_xsheetHandle;
   TObjectHandleCore m_objectHandle;
   TFxHandleCore m_fxHandle;
+  TColumnHandleCore m_columnHandle;
   TXsheetCmdContext m_ctx;
   TXsheet *m_xsh       = nullptr;
   TXshSimpleLevel *m_a = nullptr;
@@ -238,7 +241,7 @@ TEST_F(XsheetCmds, TheInterfaceCanStopADeletionAndDropsItsSelection) {
     asked = columns;
     return answer;
   };
-  m_ctx.cellsRemoved = [&]() { dropped++; };
+  m_ctx.dropCellSelection = [&]() { dropped++; };
 
   EXPECT_FALSE(TCellCmd::deleteCells(0, 0, 1, 1, false, m_ctx));
   EXPECT_FALSE(TCellCmd::cutCells(0, 0, 1, 1, m_ctx));
@@ -538,6 +541,101 @@ TEST_F(XsheetCmds, ColumnsArePasted) {
   EXPECT_EQ(history(), "As if pasted");
   undo();
   EXPECT_EQ(m_xsh->getColumnCount(), 3);
+}
+
+TEST_F(XsheetCmds, PastedColumnsBringTheirLevels) {
+  TXshLevelP other(new TXshSimpleLevel(L"c"));
+  other->setType(PLI_XSHLEVEL);
+  other->setScene(scene());
+  m_xsh->setCell(0, 0, cell(other.getPointer(), 1));
+  StageObjectsDataCore data;
+  data.storeColumns({0}, m_xsh, StageObjectsDataCore::eDoClone);
+  data.storeColumnFxs({0}, m_xsh, StageObjectsDataCore::eDoClone);
+
+  std::set<int> indices = {0};
+  EXPECT_TRUE(TColumnCmd::pasteColumns(indices, data, m_ctx));
+  EXPECT_EQ(scene()->getLevelSet()->getLevel(L"c"), other.getPointer());
+  // one step of the history
+  undo();
+  EXPECT_EQ(scene()->getLevelSet()->getLevel(L"c"), nullptr);
+  EXPECT_EQ(m_xsh->getColumnCount(), 1);
+  EXPECT_EQ(history(), "");
+}
+
+TEST_F(XsheetCmds, ColumnsAreMovedWithTheCurrentOne) {
+  put(0, "a1");
+  put(1, "a2");
+  put(2, "a3");
+  put(3, "a4");
+  auto order = [this]() {
+    return cells(0) + " " + cells(1) + " " + cells(2) + " " + cells(3);
+  };
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_columnHandle.setColumnIndex(1);
+
+  TColumnCmd::moveColumns({0, 1}, 2, m_ctx);
+  EXPECT_EQ(order(), "a3 a4 a1 a2");
+  EXPECT_EQ(m_columnHandle.getColumnIndex(), 3);
+  EXPECT_EQ(history(), "Move Columns");
+  EXPECT_EQ(dropped, 0);
+  undo();
+  EXPECT_EQ(order(), "a1 a2 a3 a4");
+  EXPECT_EQ(m_columnHandle.getColumnIndex(), 1);
+  EXPECT_EQ(dropped, 1);
+  redo();
+  EXPECT_EQ(order(), "a3 a4 a1 a2");
+
+  // not beyond the first one
+  TColumnCmd::moveColumns({1, 3}, -5, m_ctx);
+  EXPECT_EQ(order(), "a4 a3 a2 a1");
+  EXPECT_EQ(m_columnHandle.getColumnIndex(), 2);
+  undo();
+  EXPECT_EQ(order(), "a3 a4 a1 a2");
+  TColumnCmd::moveColumns({0}, -1, m_ctx);
+  EXPECT_EQ(history(), "Move Columns");
+  undo();
+  EXPECT_EQ(history(), "");
+}
+
+TEST_F(XsheetCmds, ColumnsAreSwitched) {
+  using namespace TColumnCmd;
+  put(0, "a1");
+  m_xsh->insertColumn(1);
+  put(2, "a2");
+  put(3, "a3");
+  m_columnHandle.setColumnIndex(2);
+  // locked, seen in the preview, in the viewer
+  auto states = [this]() {
+    std::string s;
+    for (int c : {0, 2, 3}) {
+      TXshColumn *column = m_xsh->getColumn(c);
+      if (!s.empty()) s += ' ';
+      s += column->isLocked() ? 'L' : '-';
+      s += column->isPreviewVisible() ? 'P' : '-';
+      s += column->isCamstandVisible() ? 'C' : '-';
+    }
+    return s;
+  };
+  auto run = [this](Switch what, SwitchTo to, SwitchTarget target) {
+    return switchColumns(what, to, target, {0, 1}, m_ctx);
+  };
+  EXPECT_EQ(states(), "-PC -PC -PC");
+  EXPECT_TRUE(run(Switch::Lock, SwitchTo::On, SwitchTarget::Selected));
+  EXPECT_EQ(states(), "LPC -PC -PC");
+  run(Switch::Lock, SwitchTo::Opposite, SwitchTarget::All);
+  EXPECT_EQ(states(), "-PC LPC LPC");
+  run(Switch::Lock, SwitchTo::Off, SwitchTarget::All);
+  run(Switch::Camstand, SwitchTo::On, SwitchTarget::Current);
+  EXPECT_EQ(states(), "-P- -PC -P-");
+  run(Switch::Camstand, SwitchTo::On, SwitchTarget::All);
+  run(Switch::Camstand, SwitchTo::Off, SwitchTarget::Upper);
+  EXPECT_EQ(states(), "-PC -PC -P-");
+
+  EXPECT_FALSE(m_xsh->getColumn(1) && !m_xsh->isColumnEmpty(1));
+  m_xsh->clearCells(0, 0);
+  EXPECT_FALSE(run(Switch::Lock, SwitchTo::On, SwitchTarget::Selected));
+  EXPECT_EQ(history(), "");
 }
 
 //-----------------------------------------------------------------------------

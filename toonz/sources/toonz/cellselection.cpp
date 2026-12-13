@@ -117,7 +117,7 @@ void cutCellsWithoutUndo(int r0, int c0, int r1, int c1) {
   TApp *app    = TApp::instance();
   TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
   for (int c = c0; c <= c1; c++) xsh->removeCells(r0, c, r1 - r0 + 1);
-  app->getXsheetCmdContext().cellsRemoved();
+  app->getXsheetCmdContext().dropCellSelection();
 }
 
 //=============================================================================

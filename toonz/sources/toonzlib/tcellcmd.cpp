@@ -88,7 +88,7 @@ void cutCellsWithoutUndo(const TXsheetCmdContext &ctx, const CellRect &range) {
   TXsheet *xsh = ctx.xsheet->getXsheet();
   for (int c = range.c0; c <= range.c1; c++)
     xsh->removeCells(range.r0, c, range.rowCount());
-  if (ctx.cellsRemoved) ctx.cellsRemoved();
+  if (ctx.dropCellSelection) ctx.dropCellSelection();
 }
 
 //=============================================================================

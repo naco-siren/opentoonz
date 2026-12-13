@@ -7,10 +7,8 @@
 #include "menubarcommandids.h"
 #include "columncommand.h"
 #include "tapp.h"
-#include "levelcommand.h"
 
 // TnzLib includes
-#include "toonz/tlevelcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/txsheet.h"
@@ -101,15 +99,6 @@ void TColumnSelection::pasteColumns() {
 
   ColumnCmd::pasteColumns(indices);
 
-  if (!indices.empty()) {
-    // make sure that the levels contained in the pasted columns are registered
-    // in the scene cast it may rename the level if there is another level with
-    // the same name
-    std::set<TXshLevel*> pastedLevels;
-    getLevelSetFromColumnIndices(indices, pastedLevels);
-    LevelCmd::addMissingLevelsToCast(pastedLevels);
-  }
-
   TUndoManager::manager()->endBlock();
 }
 
@@ -126,15 +115,6 @@ void TColumnSelection::pasteColumnsAbove() {
   TUndoManager::manager()->beginBlock();
 
   ColumnCmd::pasteColumns(indices);
-
-  if (!indices.empty()) {
-    // make sure that the levels contained in the pasted columns are registered
-    // in the scene cast it may rename the level if there is another level with
-    // the same name
-    std::set<TXshLevel*> pastedLevels;
-    getLevelSetFromColumnIndices(indices, pastedLevels);
-    LevelCmd::addMissingLevelsToCast(pastedLevels);
-  }
 
   TUndoManager::manager()->endBlock();
 }
@@ -328,12 +308,4 @@ void TColumnSelection::hideColumns() {
   // colonne)
   //  TApp::instance()->->notify(TColumnHeadChange());
   app->getCurrentScene()->setDirtyFlag(true);
-}
-
-// obtain level set contained in the column specified by indices
-// it is used for checking and updating the scene cast when pasting
-void TColumnSelection::getLevelSetFromColumnIndices(
-    const std::set<int>& indices, std::set<TXshLevel*>& levelSet) {
-  TXsheet* xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  for (int c : indices) TLevelCmd::getUsedLevels(xsh->getColumn(c), levelSet);
 }

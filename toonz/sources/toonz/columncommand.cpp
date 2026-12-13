@@ -1288,163 +1288,70 @@ void ColumnCmd::unifyColumnVisibilityToggles() {
 
 //=============================================================================
 
-namespace {
-
-enum {
-  CMD_LOCK        = 0x0001,
-  CMD_UNLOCK      = 0x0002,
-  CMD_TOGGLE_LOCK = 0x0004,
-
-  CMD_ENABLE_PREVIEW  = 0x0008,
-  CMD_DISABLE_PREVIEW = 0x0010,
-  CMD_TOGGLE_PREVIEW  = 0x0020,
-
-  CMD_ENABLE_CAMSTAND  = 0x0040,
-  CMD_DISABLE_CAMSTAND = 0x0080,
-  CMD_TOGGLE_CAMSTAND  = 0x0100
-};
-
-enum {
-  TARGET_ALL,
-  TARGET_SELECTED,
-  TARGET_CURRENT,
-  TARGET_OTHER,
-  TARGET_UPPER /*-- カレントカラムより右側にあるカラムを非表示にするコマンド
-                  --*/
-};
-
-}  // namespace
-
 class ColumnsStatusCommand final : public MenuItemHandler {
-  int m_cmd, m_target;
+  TColumnCmd::Switch m_what;
+  TColumnCmd::SwitchTo m_to;
+  TColumnCmd::SwitchTarget m_target;
 
 public:
-  ColumnsStatusCommand(CommandId id, int cmd, int target)
-      : MenuItemHandler(id), m_cmd(cmd), m_target(target) {}
+  ColumnsStatusCommand(CommandId id, TColumnCmd::Switch what,
+                       TColumnCmd::SwitchTo to, TColumnCmd::SwitchTarget target)
+      : MenuItemHandler(id), m_what(what), m_to(to), m_target(target) {}
 
   void execute() override {
+    TApp *app = TApp::instance();
+    // without selected columns the current one
     TColumnSelection *selection = dynamic_cast<TColumnSelection *>(
-        TApp::instance()->getCurrentSelection()->getSelection());
-    TXsheet *xsh       = TApp::instance()->getCurrentXsheet()->getXsheet();
-    int cc             = TApp::instance()->getCurrentColumn()->getColumnIndex();
-    bool sound_changed = false;
-    TTool *tool        = TApp::instance()->getCurrentTool()->getTool();
+        app->getCurrentSelection()->getSelection());
+    std::set<int> selected;
+    if (selection && !selection->isEmpty())
+      selected = selection->getIndices();
+    else
+      selected.insert(app->getCurrentColumn()->getColumnIndex());
+
+    TTool *tool         = app->getCurrentTool()->getTool();
     TToolViewer *viewer = tool ? tool->getViewer() : nullptr;
-    bool viewer_changed   = false;
 
-    int startCol =
-        Preferences::instance()->isXsheetCameraColumnVisible() ? -1 : 0;
-
-    for (int i = startCol; i < xsh->getColumnCount(); i++) {
-      /*- Skip if empty column -*/
-      if (i >= 0 && xsh->isColumnEmpty(i)) continue;
-      /*- Skip if column cannot be obtained -*/
-      TXshColumn *column = xsh->getColumn(i);
-      if (!column) continue;
-      /*- Skip if target is in selected column mode and not selected -*/
-      bool isSelected = selection && !selection->isEmpty()
-                      ? selection->isColumnSelected(i)
-                      : cc == i;
-      if (m_target == TARGET_SELECTED && !isSelected) continue;
-
-      /*-
-       * Skip if target is "right side of current column" mode and i is left of
-       * current column
-       * -*/
-      if (m_target == TARGET_UPPER && i < cc) continue;
-
-      bool negate = ((m_target == TARGET_CURRENT && cc != i) ||
-                     (m_target == TARGET_OTHER && cc == i) ||
-                     (m_target == TARGET_UPPER && cc == i));
-
-      int cmd = m_cmd;
-
-      if (cmd & (CMD_LOCK | CMD_UNLOCK | CMD_TOGGLE_LOCK)) {
-        if (cmd & CMD_LOCK)
-          column->lock(!negate);
-        else if (cmd & CMD_UNLOCK)
-          column->lock(negate);
-        else
-          column->lock(!column->isLocked());
-        viewer_changed = true;
-      }
-      if (cmd &
-          (CMD_ENABLE_PREVIEW | CMD_DISABLE_PREVIEW | CMD_TOGGLE_PREVIEW)) {
-        if (cmd & CMD_ENABLE_PREVIEW)
-          column->setPreviewVisible(!negate);
-        else if (cmd & CMD_DISABLE_PREVIEW)
-          column->setPreviewVisible(negate);
-        else
-          column->setPreviewVisible(!column->isPreviewVisible());
-
-        // sync camstand visibility
-        if (Preferences::instance()->isUnifyColumnVisibilityTogglesEnabled())
-          column->setCamstandVisible(column->isPreviewVisible());
-      }
-      if (cmd &
-          (CMD_ENABLE_CAMSTAND | CMD_DISABLE_CAMSTAND | CMD_TOGGLE_CAMSTAND)) {
-        if (cmd & CMD_ENABLE_CAMSTAND)
-          column->setCamstandVisible(!negate);
-        else if (cmd & CMD_DISABLE_CAMSTAND)
-          column->setCamstandVisible(negate);
-        else
-          column->setCamstandVisible(!column->isCamstandVisible());
-        if (column->getSoundColumn()) sound_changed = true;
-        viewer_changed = true;
-      }
-      /*TAB
-if(cmd & (CMD_ENABLE_PREVIEW|CMD_DISABLE_PREVIEW|CMD_TOGGLE_PREVIEW))
-{ //In Tab preview e cameraStand vanno settati entrambi
-if(cmd&CMD_ENABLE_PREVIEW)
-{
-column->setPreviewVisible(!negate);
-column->setCamstandVisible(!negate);
-}
-else if(cmd&CMD_DISABLE_PREVIEW)
-{
-column->setPreviewVisible(negate);
-column->setCamstandVisible(negate);
-}
-else
-{
-column->setPreviewVisible(!column->isPreviewVisible());
-column->setCamstandVisible(!column->isCamstandVisible());
-}
-}
-      */
-    }
-    if (sound_changed)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    if (viewer && viewer_changed) viewer->invalidateToolStatus();
+    bool switched = TColumnCmd::switchColumns(m_what, m_to, m_target, selected,
+                                              app->getXsheetCmdContext());
+    if (viewer && switched && m_what != TColumnCmd::Switch::Preview)
+      viewer->invalidateToolStatus();
   }
 };
 
 namespace {
+const auto Lock = TColumnCmd::Switch::Lock, Preview = TColumnCmd::Switch::Preview,
+           Camstand = TColumnCmd::Switch::Camstand;
+const auto On = TColumnCmd::SwitchTo::On, Off = TColumnCmd::SwitchTo::Off,
+           Opposite = TColumnCmd::SwitchTo::Opposite;
+const auto All      = TColumnCmd::SwitchTarget::All,
+           Selected = TColumnCmd::SwitchTarget::Selected,
+           Current  = TColumnCmd::SwitchTarget::Current,
+           Upper    = TColumnCmd::SwitchTarget::Upper;
+
 ColumnsStatusCommand
 
-    c00(MI_ActivateAllColumns, CMD_ENABLE_CAMSTAND, TARGET_ALL),
-    c01(MI_DeactivateAllColumns, CMD_DISABLE_CAMSTAND, TARGET_ALL),
-    c02(MI_ActivateThisColumnOnly, CMD_ENABLE_CAMSTAND, TARGET_CURRENT),
-    c03(MI_ToggleColumnsActivation, CMD_TOGGLE_CAMSTAND, TARGET_ALL),
-    c04(MI_ActivateSelectedColumns, CMD_ENABLE_CAMSTAND, TARGET_SELECTED),
-    c05(MI_DeactivateSelectedColumns, CMD_DISABLE_CAMSTAND, TARGET_SELECTED),
-    c18(MI_DeactivateUpperColumns, CMD_DISABLE_CAMSTAND, TARGET_UPPER),
+    c00(MI_ActivateAllColumns, Camstand, On, All),
+    c01(MI_DeactivateAllColumns, Camstand, Off, All),
+    c02(MI_ActivateThisColumnOnly, Camstand, On, Current),
+    c03(MI_ToggleColumnsActivation, Camstand, Opposite, All),
+    c04(MI_ActivateSelectedColumns, Camstand, On, Selected),
+    c05(MI_DeactivateSelectedColumns, Camstand, Off, Selected),
+    c18(MI_DeactivateUpperColumns, Camstand, Off, Upper),
 
-    c06(MI_EnableAllColumns, CMD_ENABLE_PREVIEW, TARGET_ALL),
-    c07(MI_DisableAllColumns, CMD_DISABLE_PREVIEW, TARGET_ALL),
-    c08(MI_EnableThisColumnOnly, CMD_ENABLE_PREVIEW, TARGET_CURRENT),
-    c09(MI_SwapEnabledColumns, CMD_TOGGLE_PREVIEW, TARGET_ALL),
-    c10(MI_EnableSelectedColumns, CMD_ENABLE_PREVIEW, TARGET_SELECTED),
-    c11(MI_DisableSelectedColumns, CMD_DISABLE_PREVIEW, TARGET_SELECTED),
+    c06(MI_EnableAllColumns, Preview, On, All),
+    c07(MI_DisableAllColumns, Preview, Off, All),
+    c08(MI_EnableThisColumnOnly, Preview, On, Current),
+    c09(MI_SwapEnabledColumns, Preview, Opposite, All),
+    c10(MI_EnableSelectedColumns, Preview, On, Selected),
+    c11(MI_DisableSelectedColumns, Preview, Off, Selected),
 
-    c12(MI_LockAllColumns, CMD_LOCK, TARGET_ALL),
-    c13(MI_UnlockAllColumns, CMD_UNLOCK, TARGET_ALL),
-    c14(MI_LockThisColumnOnly, CMD_LOCK, TARGET_CURRENT),
-    c15(MI_ToggleColumnLocks, CMD_TOGGLE_LOCK, TARGET_ALL),
-    c16(MI_LockSelectedColumns, CMD_LOCK, TARGET_SELECTED),
-    c17(MI_UnlockSelectedColumns, CMD_UNLOCK, TARGET_SELECTED);
+    c12(MI_LockAllColumns, Lock, On, All),
+    c13(MI_UnlockAllColumns, Lock, Off, All),
+    c14(MI_LockThisColumnOnly, Lock, On, Current),
+    c15(MI_ToggleColumnLocks, Lock, Opposite, All),
+    c16(MI_LockSelectedColumns, Lock, On, Selected),
+    c17(MI_UnlockSelectedColumns, Lock, Off, Selected);
 }  // namespace
 
 //=============================================================================

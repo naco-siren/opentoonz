@@ -11,6 +11,7 @@ class TXsheetHandleCore;
 class TSceneHandleCore;
 class TObjectHandleCore;
 class TFxHandleCore;
+class TColumnHandleCore;
 
 //! What the commands that edit the xsheet (toonz/tcellcmd.h,
 //! toonz/tcolumncmd.h, toonz/tlevelcmd.h; step 21 of
@@ -23,6 +24,7 @@ struct TXsheetCmdContext {
   TSceneHandleCore *scene   = nullptr;
   TObjectHandleCore *object = nullptr;
   TFxHandleCore *fx         = nullptr;
+  TColumnHandleCore *column = nullptr;
 
   //! Asked before a command on cells deletes the columns it leaves empty:
   //! false stops the command. The interface's looks for expressions that
@@ -31,7 +33,12 @@ struct TXsheetCmdContext {
 
   //! Called when cells were cut, or a paste was undone, before the sheet's
   //! listeners are told: the interface drops its selection of cells.
-  std::function<void()> cellsRemoved;
+  std::function<void()> dropCellSelection;
+
+  //! Called when columns changed places by undoing or redoing, before the
+  //! sheet's listeners are told: the interface drops its selection, whatever
+  //! is selected.
+  std::function<void()> dropSelection;
 };
 
 //! Whether a command did something; if it did not and the user should know
