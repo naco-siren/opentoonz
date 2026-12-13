@@ -28,10 +28,16 @@ include(GoogleTest)
 # they sit next to it. The app bundle gets them copied in by the OpenToonz
 # target; test executables stage their own copies here. Call this BEFORE
 # gtest_discover_tests so the copy runs before test discovery.
+# The copying is part of the program's link step. Programs in one folder
+# (tests/engine) would copy the same libraries onto each other when Ninja
+# links them at once, and a copy then fails now and then ("No such file or
+# directory"), so they link one at a time.
+set_property(GLOBAL APPEND PROPERTY JOB_POOLS nexttoonz_staging=1)
 function(nexttoonz_stage_runtime target)
     if(NOT APPLE)
         return()
     endif()
+    set_target_properties(${target} PROPERTIES JOB_POOL_LINK nexttoonz_staging)
     # tnzcore loads the canvas libraries, so they go wherever it goes.
     set(_deps ${ARGN})
     if("tnzcore" IN_LIST _deps)

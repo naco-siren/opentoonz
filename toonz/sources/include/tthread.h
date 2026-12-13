@@ -26,7 +26,7 @@ void DVAPI init();
 
 //! What init() calls to install the program's main thread dispatcher
 //! (tthreadmessage.h), when one is set: the desktop's is Qt's (tnzqt). A
-//! program that never calls init() (tcomposer) has no dispatcher, as ever.
+//! program that never calls init() (tcleanup, tconverter) has none, as ever.
 //! Returns the one it replaces.
 typedef void (*DispatcherInstaller)();
 DispatcherInstaller DVAPI setDispatcherInstaller(DispatcherInstaller installer);
