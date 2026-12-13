@@ -1,7 +1,5 @@
 set(MOC_HEADERS
-    ../include/tthread_qt.h
     ../common/tcore/tthreadp.h
-    ../include/tfunctorinvoker.h
 )
 
 set(HEADERS ${MOC_HEADERS}
@@ -86,7 +84,6 @@ set(HEADERS ${MOC_HEADERS}
     ../include/tcodec.h
     ../include/trasterimage.h
     ../include/tcolorstyles.h
-    ../include/tfont.h
     ../include/tinbetween.h
     ../include/tpalette.h
     ../include/tpaletteutil.h
@@ -147,10 +144,8 @@ set(SOURCES
     ../common/tcore/ttranslatabletext.cpp
     ../common/tcore/ttranslatabletext_qt.cpp
     ../common/tcore/tthread.cpp
-    ../common/tcore/tthread_qt.cpp
     ../common/tcore/tundo.cpp
     ../common/tcore/tundo_qt.cpp
-    ../common/tcore/tfunctorinvoker.cpp
     ../common/tcolor/tcolorfunctions.cpp
     ../common/tcolor/tcolorvalue.cpp
     ../common/tcolor/tpixel.cpp
@@ -251,7 +246,6 @@ set(SOURCES
     ../common/tapptools/tkeyvaluestore.cpp
     ../common/tapptools/tkeyvaluestore_qt.cpp
     ../common/tmeshimage/tmeshimage.cpp
-    ../common/tvrender/tfont_qt.cpp
     ../common/tvrender/ttextservice.cpp
     ../common/tvrender/ttextservice_qt.cpp
     ../common/tmetaimage/tmetaimage.cpp

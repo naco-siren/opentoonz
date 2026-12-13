@@ -5,10 +5,12 @@
 // To leave tnzcore with the rest of the Qt adapters at step 20.
 
 #include "tthreadp.h"
+#include "tthread.h"
 
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QMetaObject>
+#include <QMetaType>
 #include <QTimer>
 
 #include <cassert>
@@ -70,4 +72,13 @@ void TThreadMessageDispatcher::postAfter(int msecs,
                                          std::function<void()> task) {
   assert(TThread::isMainThread());
   QTimer::singleShot(msecs, this, std::move(task));
+}
+
+//------------------------------------------------------------------------------
+
+// Called by TThread::init() in the build with Qt: the Qt dispatcher of
+// TThread::Message, and RunnableP as an argument of queued signals.
+void initThreadQt() {
+  qRegisterMetaType<TThread::RunnableP>("TThread::RunnableP");
+  TThreadMessageDispatcher::init();
 }

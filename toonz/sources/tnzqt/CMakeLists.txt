@@ -1,13 +1,19 @@
 # tnzqt: the Qt side of the core (step 20 of doc/nexttoonz_core_noqt.md,
 # decision Q20-A (b)): the members of the core's classes that take or give
 # Qt types (TFilePath(QString) and the like), declared in the core's headers
-# and defined here, and not in the core's libraries, which link no Qt. The
+# and defined here, and not in the core's libraries; and the classes that
+# are Qt's by nature (TFont, QtRunnable, TFunctorInvoker). The
 # interface, the desktop programs and the libraries between them link it; a
 # build without Qt has no such members and does not build it.
 #
 # The classes are the core's: on Windows, where they are imported from the
 # core's DLLs, defining a member of theirs here has not been tried with MSVC
 # (known issue 103).
+
+set(MOC_HEADERS
+    ../include/tfunctorinvoker.h
+    ../include/tthread_qt.h
+)
 
 set(SOURCES
     preferences_qt.cpp
@@ -16,6 +22,8 @@ set(SOURCES
     tcolorstyles_qt.cpp
     tcontenthistory_qt.cpp
     tfilepath_qt.cpp
+    tfont_qt.cpp
+    tfunctorinvoker.cpp
     tfxattributes_qt.cpp
     timage_io_qt.cpp
     timagecache_qt.cpp
@@ -24,6 +32,7 @@ set(SOURCES
     tsound_io_qt.cpp
     tstageobject_qt.cpp
     tstream_qt.cpp
+    tthread_qt.cpp
     ttonecurveparam_qt.cpp
     txshsoundtextlevel_qt.cpp
 )
@@ -33,7 +42,9 @@ if(NOT BUILD_TARGET_WIN)
     list(APPEND SOURCES tsystem_qt.cpp)
 endif()
 
-add_library(tnzqt SHARED ${SOURCES})
+qt5_wrap_cpp(SOURCES ${MOC_HEADERS})
+
+add_library(tnzqt SHARED ${MOC_HEADERS} ${SOURCES})
 
 target_compile_definitions(tnzqt PRIVATE TNZQT_EXPORTS)
 

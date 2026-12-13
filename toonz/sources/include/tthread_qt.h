@@ -5,8 +5,7 @@
 
 // The Qt side of TThread::Runnable (step 9d of doc/nexttoonz_core_noqt.md):
 // a task that is a QObject and emits Qt signals, as Runnable itself did until
-// then. In tnzcore's build with Qt for now (decision Q9-A); it leaves tnzcore
-// with the other Qt adapters at step 20.
+// then. In the library tnzqt since step 20 (decisions Q9-A and Q20-A).
 
 #include "tthread.h"
 
@@ -15,7 +14,7 @@
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZCORE_EXPORTS
+#ifdef TNZQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

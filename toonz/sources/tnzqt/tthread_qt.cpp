@@ -1,13 +1,9 @@
 
 
-// The Qt side of the thread pool (step 9d of doc/nexttoonz_core_noqt.md):
-// QtRunnable, the task whose notifications are Qt signals, and the part of
-// TThread::init() that needs Qt. To leave tnzcore at step 20 (decision Q9-A).
+// QtRunnable, the task of the thread pool whose notifications are Qt
+// signals (step 9d of doc/nexttoonz_core_noqt.md).
 
 #include "tthread_qt.h"
-#include "tthreadp.h"
-
-#include <QMetaType>
 
 static_assert(TThread::IdlePriority == (int)QThread::IdlePriority &&
                   TThread::LowestPriority == (int)QThread::LowestPriority &&
@@ -21,13 +17,6 @@ static_assert(TThread::IdlePriority == (int)QThread::IdlePriority &&
               "TThread::Priority follows QThread::Priority");
 
 using namespace TThread;
-
-// Called by TThread::init() in the build with Qt: the Qt dispatcher of
-// TThread::Message, and RunnableP as an argument of queued signals.
-void initThreadQt() {
-  qRegisterMetaType<TThread::RunnableP>("TThread::RunnableP");
-  TThreadMessageDispatcher::init();
-}
 
 //------------------------------------------------------------------------------
 
