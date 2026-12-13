@@ -1281,11 +1281,17 @@ inline void Worker::takeTask() {
   // mutex-protected environment -
   // since user code may be executed upon task destruction - including the mutex
   // relock!!
+  // The worker lets go of it before, with the mutex locked: cancelAll() and
+  // the others that look at the workers' tasks must not find one that is
+  // being freed (known issue 135).
+
+  RunnableP oldTask = m_task;
+  m_task            = 0;
 
   globalImp->m_transitionMutex.unlock();
 
-  m_task = 0;
-  oldId  = TSmartPointerT<ExecutorId>();
+  oldTask = 0;
+  oldId   = TSmartPointerT<ExecutorId>();
 
   globalImp->m_transitionMutex.lock();
 

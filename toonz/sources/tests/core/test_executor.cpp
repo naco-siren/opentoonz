@@ -463,6 +463,33 @@ TEST_F(ExecutorTest, CancelAllCancelsThisExecutorsTasksOnly) {
   EXPECT_EQ(g_log.count("canceled", 10) + g_log.count("canceled", 11), 0);
 }
 
+// Known issue 135: a worker frees the task it has finished outside the pool's
+// mutex. The pool still knew the task then: cancelAll() told it of the cancel
+// and freed it a second time.
+TEST_F(ExecutorTest, CancelAllLeavesATaskThatIsBeingFreedAlone) {
+  TThread::Executor a;
+  std::atomic<bool> freeing(false);
+  Gate gate;
+  {
+    Probe *task = watched(0);
+    // goes with the task, in the thread that frees it
+    std::shared_ptr<void> last(nullptr, [&](void *) {
+      freeing = true;
+      gate.wait();
+    });
+    task->m_body = [last] {};
+    last.reset();
+    a.addTask(task);
+  }
+  ASSERT_TRUE(runEventsUntil([&] { return freeing.load(); }));
+  a.cancelAll();
+  EXPECT_EQ(g_log.count("canceled"), 0);
+  gate.release();
+
+  a.addTask(watched(1));
+  ASSERT_TRUE(runEventsUntil([] { return g_log.count("finished", 1) == 1; }));
+}
+
 TEST_F(ExecutorTest, DedicatedPersistentThreadsServeTheirExecutorOnly) {
   std::thread::id dedicatedThread;
   {
