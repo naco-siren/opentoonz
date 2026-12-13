@@ -17,9 +17,6 @@ public:
   DrawingData() {}
   DrawingData(const DrawingData *src) : DrawingDataCore(src) {}
 
-  void releaseData() override;
-  ~DrawingData();
-
   DrawingData *clone() const override;
 
   // data -> filmstrip

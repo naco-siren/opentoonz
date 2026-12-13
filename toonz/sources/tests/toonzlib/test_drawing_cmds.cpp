@@ -8,12 +8,14 @@
 #include <gtest/gtest.h>
 
 #include "tconvert.h"
+#include "timagecache.h"
 #include "tpalette.h"
 #include "tstroke.h"
 #include "tsystem.h"
 #include "ttoonzimage.h"
 #include "tundo.h"
 #include "tvectorimage.h"
+#include "toonz/drawingdatacore.h"
 #include "toonz/levelset.h"
 #include "toonz/preferences.h"
 #include "toonz/tcolumnhandlecore.h"
@@ -35,6 +37,9 @@
 #include "toonz/txshsimplelevel.h"
 
 #include <map>
+#include <memory>
+#include <optional>
+#include <set>
 #include <string>
 
 namespace {
@@ -439,6 +444,54 @@ TEST_F(DrawingCmds, FramesThatDifferByTheirLetterAreKeptApart) {
   TDrawingCmd::removeFrames(sl, {a, b}, m_ctx);
   undo();
   EXPECT_EQ(frames(sl), before);
+}
+
+// Known issue 130: the images of a copy went in the image cache by the frame's
+// number, under the address of the data.
+TEST_F(DrawingCmds, FramesThatDifferByTheirLetterAreCopied) {
+  TXshSimpleLevel *sl = level({1});
+  const TFrameId a(2, 'a'), b(2, 'b');
+  for (const TFrameId &fid : {a, b})
+    sl->setFrame(fid, sl->createEmptyFrame());
+  draw(sl, a, 3);
+  draw(sl, b, 4);
+  TDrawingCmd::duplicateFrames(sl, {a, b}, m_ctx);
+  EXPECT_EQ(frames(sl), "1:1 2a:3 2b:4 3b:3 4b:4");
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2a:3 2b:4");
+  redo();
+  EXPECT_EQ(frames(sl), "1:1 2a:3 2b:4 3b:3 4b:4");
+
+  std::set<TFrameId> copied = {a, b}, pasted = {TFrameId(8), TFrameId(9)};
+  DrawingDataCore data;
+  data.setLevelFrames(sl, copied);
+  data.getLevelFrames(sl, pasted, DrawingDataCore::OVER_SELECTION, true, true,
+                      m_xsh);
+  EXPECT_EQ(frames(sl), "1:1 2a:3 2b:4 3b:3 4b:4 8:3 9:4");
+}
+
+TEST_F(DrawingCmds, ACopyKeepsItsImagesForAsLongAsItIsThere) {
+  TXshSimpleLevel *sl     = level({1, 2});
+  std::set<TFrameId> two  = {TFrameId(2)};
+  std::set<TFrameId> nine = {TFrameId(9)};
+  // the second data is where the first one was
+  std::optional<DrawingDataCore> clipboard(std::in_place);
+  clipboard->setLevelFrames(sl, two);
+  std::unique_ptr<DrawingDataCore> history(new DrawingDataCore(&*clipboard));
+  const std::string id = history->m_imageSet.begin()->second;
+  clipboard.reset();
+  draw(sl, TFrameId(2), 5);
+  clipboard.emplace();
+  clipboard->setLevelFrames(sl, two);
+  history->getLevelFrames(sl, nine, DrawingDataCore::OVER_SELECTION, true,
+                          true, m_xsh);
+  EXPECT_EQ(frames(sl), "1:1 2:5 9:2");
+  clipboard->getLevelFrames(sl, nine, DrawingDataCore::OVER_SELECTION, true,
+                            true, m_xsh);
+  EXPECT_EQ(frames(sl), "1:1 2:5 9:5");
+  EXPECT_TRUE(TImageCache::instance()->isCached(id));
+  history.reset();
+  EXPECT_FALSE(TImageCache::instance()->isCached(id));
 }
 
 //-----------------------------------------------------------------------------

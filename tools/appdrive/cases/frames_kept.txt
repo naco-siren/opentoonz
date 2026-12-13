@@ -1,0 +1,57 @@
+# the history and the clipboard keep the images of each command apart (known issue 130)
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 1 1
+tool T_Brush
+frames v 1
+draw -20 -10 20 10
+frames v 2
+draw -20 10 20 -10
+draw -30 10 20 -10
+frames v 3
+draw -20 10 20 -10
+draw -30 10 20 -10
+draw -40 10 20 -10
+frames v 2
+do MI_Cut
+addframes 2 2 1
+frames v 2
+draw -50 10 20 -10
+do MI_Cut
+undo
+undo
+undo
+undo
+frames v 1 2 3 4
+do MI_Each2
+addframes 2 2 1
+frames v 2
+draw -50 10 20 -10
+frames v 1 2
+do MI_Each2
+undo
+undo
+undo
+undo
+redo
+undo
+redo
+undo
+frames v 2
+do MI_Cut
+undo
+frames v 2
+do MI_Copy
+frames v 4
+do MI_Paste
+frames v 2
+draw -10 10 20 -10
+do MI_Copy
+frames v 5
+do MI_Paste
+undo
+undo
+undo
+redo
+redo
+redo

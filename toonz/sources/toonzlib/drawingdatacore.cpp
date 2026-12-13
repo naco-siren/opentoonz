@@ -22,6 +22,7 @@
 #include "tvectorimage.h"
 
 #include <algorithm>
+#include <atomic>
 
 //=============================================================================
 
@@ -116,8 +117,36 @@ bool makeSpaceForFrames(TXshSimpleLevel *sl,
   return xsheetChanged;
 }
 
+//-----------------------------------------------------------------------------
+
+std::string addToImageCache(const TImageP &img) {
+  static std::atomic<int> count{0};
+  const std::string id = "DrawingData" + std::to_string(++count);
+  TImageCache::instance()->add(id, img);
+  return id;
+}
+
 //=============================================================================
 // DrawingDataCore
+//-----------------------------------------------------------------------------
+
+// Shared by the copies of a data; the last one takes the images away.
+class DrawingDataCore::CachedImages {
+  std::vector<std::string> m_ids;
+
+public:
+  CachedImages() {}
+  CachedImages(const CachedImages &)            = delete;
+  CachedImages &operator=(const CachedImages &) = delete;
+  ~CachedImages() {
+    for (const std::string &id : m_ids) TImageCache::instance()->remove(id);
+  }
+  std::string add(const TImageP &img) {
+    m_ids.push_back(addToImageCache(img));
+    return m_ids.back();
+  }
+};
+
 //-----------------------------------------------------------------------------
 namespace {
 
@@ -145,13 +174,6 @@ void shiftHooks(TXshSimpleLevel *sl, const TFrameId &startFrameId,
       }
     }
   }
-}
-
-//-----------------------------------------------------------------------------
-
-std::string makeCacheId(UINT id, const TFrameId &fid) {
-  return "DrawingData" + std::to_string(id) + "-" +
-         std::to_string(fid.getNumber());
 }
 
 //-----------------------------------------------------------------------------
@@ -257,6 +279,7 @@ void DrawingDataCore::setLevelFrames(TXshSimpleLevel *sl,
 
   m_level = sl;
   m_imageSet.clear();
+  m_cachedImages.reset(new CachedImages());
 
   std::set<TFrameId>::iterator it;
 
@@ -274,13 +297,10 @@ void DrawingDataCore::setLevelFrames(TXshSimpleLevel *sl,
                                                      // it.
     if (!img) continue;
 
-    // Clone the image and store it in the image cache
-    std::string id = makeCacheId(
-        (uintptr_t) this,
-        it->getNumber());  // Cloning is necessary since the user may
-    TImageCache::instance()->add(
-        id, img->cloneImage());  // modify and save the original AFTER the copy
-    m_imageSet[frameId] = id;    // has been done.
+    // Clone the image and store it in the image cache. Cloning is necessary
+    // since the user may modify and save the original AFTER the copy has been
+    // done.
+    m_imageSet[frameId] = m_cachedImages->add(img->cloneImage());
 
     for (i = 0; i < hookCount; i++) {
       Hook *levelHook = levelHooks->getHook(i);
@@ -488,15 +508,15 @@ TImageP DrawingDataCore::getImage(const std::string &imageId, TXshSimpleLevel *s
 
 //-----------------------------------------------------------------------------
 
-void DrawingDataCore::setFrames(const std::map<TFrameId, std::string> &imageSet,
-                            TXshSimpleLevel *level, const HookSet &levelHooks) {
-  m_levelHooks = levelHooks;
+void DrawingDataCore::takeLevelFrames(TXshSimpleLevel *sl,
+                                      const std::set<TFrameId> &frames) {
+  assert(!frames.empty());
+  m_level      = sl;
+  m_levelHooks = *sl->getHookSet();
   m_imageSet.clear();
-
-  assert(!imageSet.empty());
-
-  m_imageSet = imageSet;
-  m_level    = level;
+  m_cachedImages.reset(new CachedImages());
+  for (const TFrameId &fid : frames)
+    m_imageSet[fid] = m_cachedImages->add(sl->getFrame(fid, false));
 }
 
 //-----------------------------------------------------------------------------

@@ -312,24 +312,13 @@ void removeFramesWithoutUndo(const TXshSimpleLevelP &sl,
 //-----------------------------------------------------------------------------
 
 void cutFramesWithoutUndo(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
-  std::map<TFrameId, std::string> imageSet;
-
-  HookSet *levelHooks   = sl->getHookSet();
   int currentFrameIndex = TApp::instance()->getCurrentFrame()->getFrameIndex();
-  int i                 = 0;
-  for (const TFrameId &frameId : frames) {
-    std::string id = "cutFrames" + std::to_string((uintptr_t)sl) + "-" +
-                 std::to_string(frameId.getNumber());
-    TImageCache::instance()->add(id, sl->getFrame(frameId, false));
-    imageSet[frameId] = id;
-  }
+  auto *data            = new DrawingData();
+  data->takeLevelFrames(sl, frames);
   removeIcons(sl, frames);
   sl->setDirtyFlag(true);
 
-  QClipboard *clipboard = QApplication::clipboard();
-  auto *data            = new DrawingData();
-  data->setFrames(imageSet, sl, *levelHooks);
-  clipboard->setMimeData(data, QClipboard::Clipboard);
+  QApplication::clipboard()->setMimeData(data, QClipboard::Clipboard);
 
   for (const TFrameId &fid : frames) sl->eraseFrame(fid);
 
@@ -684,11 +673,6 @@ public:
     assert(m_newData);
     m_updateXSheet =
         Preferences::instance()->isSyncLevelRenumberWithXsheetEnabled();
-  }
-
-  ~PasteFramesUndo() {
-    if (m_oldData) m_oldData->releaseData();
-    // m_newData automatically deleted by unique_ptr
   }
 
   void undo() const override {
@@ -1679,12 +1663,7 @@ std::map<TFrameId, std::string> eachFilmstripFrames(
   for (auto fit = framesToDelete.rbegin(); fit != framesToDelete.rend();
        ++fit) {
     TImageP img = sl->getFrame(*fit, false);
-    if (img) {
-      std::string id = "eachFrames" + std::to_string((uintptr_t)sl.getPointer()) +
-                   "-" + std::to_string(fit->getNumber());
-      TImageCache::instance()->add(id, img);
-      cutFrames[*fit] = id;
-    }
+    if (img) cutFrames[*fit] = addToImageCache(img);
     sl->eraseFrame(*fit);
     IconGenerator::instance()->remove(sl.getPointer(), *fit);
   }
@@ -1697,7 +1676,7 @@ std::map<TFrameId, std::string> eachFilmstripFrames(
 class EachFilmstripUndo final : public TUndo {
   TXshSimpleLevelP m_level;
   std::set<TFrameId> m_frames;
-  std::map<TFrameId, std::string> m_cutFrames;
+  mutable std::map<TFrameId, std::string> m_cutFrames;  // while it is done
   int m_each;
 
 public:
@@ -1715,11 +1694,12 @@ public:
     TSelection *selection = TSelection::getCurrent();
     if (selection) selection->selectNone();
     insertNotEmptyframes(m_level, m_cutFrames);
+    m_cutFrames.clear();
   }
   void redo() const override {
     TSelection *selection = TSelection::getCurrent();
     if (selection) selection->selectNone();
-    eachFilmstripFrames(m_level, m_frames, m_each);
+    m_cutFrames = eachFilmstripFrames(m_level, m_frames, m_each);
   }
   int getSize() const override { return sizeof(*this); }
 

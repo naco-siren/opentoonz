@@ -71,23 +71,3 @@ bool DrawingData::getLevelFrames(TXshSimpleLevel *sl,
   QApplication::restoreOverrideCursor();
   return true;
 }
-
-//-----------------------------------------------------------------------------
-
-DrawingData::~DrawingData() {
-  // cannot do that here! if you have cloned this class, the images in the cache
-  // are still used...
-  // int i;
-  // for(i=0; i<m_imageSet.size(); i++)
-  //  TImageCache::instance()->remove(m_imageSet[i]);
-}
-
-//-----------------------------------------------------------------------------
-
-void DrawingData::releaseData() {
-  // do it when you're sure you no t need images anymore... (for example in an
-  // undo destructor)
-  // int i;
-  // for(i=0; i<m_imageSet.size(); i++)
-  //  TImageCache::instance()->remove(m_imageSet[i]);
-}
