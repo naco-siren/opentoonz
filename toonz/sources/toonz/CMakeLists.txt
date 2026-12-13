@@ -375,6 +375,7 @@ set(SOURCES
     brightnessandcontrastpopup.cpp
     linesfadepopup.cpp
     rendercommand.cpp
+    appengine.cpp
     curveio.cpp
     meshifypopup.cpp
     selectionutils.cpp
@@ -608,6 +609,9 @@ endif()
 
 # The Qt conveniences of the core headers (tconvert.h's fromStr on a QString).
 target_link_libraries(OpenToonz nexttoonz_qt_interop)
+
+# The renders go through the engine API (appengine.h, rendercommand.cpp).
+target_link_libraries(OpenToonz nexttoonzengine)
 
 if(BUILD_ENV_APPLE)
     # CMAKE_RUNTIME_OUTPUT_DIRECTORY should be equivalent to usage on windows despite empty

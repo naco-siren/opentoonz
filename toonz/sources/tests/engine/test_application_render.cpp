@@ -4,18 +4,22 @@
 // (data/application_render.<platform>.txt, written with
 // NEXTTOONZ_PINNED_WRITE=1), and next to them what tcomposer's way gives for
 // the same scenes: the two stay as they are until the owner decides about
-// known issue 104.
+// known issue 104. Since step 20.1c the application renders through
+// nt::RenderJob (RenderWay::application), which is held to the same here.
 
 #include "application_render.h"
 #include "engine_test_env.h"
 
 #include "engine/ntpixelbuffer.h"
 #include "engine/ntrenderjob.h"
+#include "engine/ntsceneaccess.h"
 
 #include "tfx.h"
 #include "timage_io.h"
+#include "tconvert.h"
 #include "tpassivecachemanager.h"
 #include "trasterfx.h"
+#include "tthreadmessage.h"
 
 #include "toonz/fxdag.h"
 #include "toonz/preferences.h"
@@ -29,6 +33,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -39,6 +46,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -186,24 +194,119 @@ std::string describe(const Case &c, Render render) {
   return out;
 }
 
+//-----------------------------------------------------------------------------
+// The same through the engine, as toonz/rendercommand.cpp has it
+
+struct EngineRender {
+  Render &out;
+  std::mutex mutex;
+  std::vector<std::string> ends;
+};
+
+void onPrepare(void *context, const nt::PrepareReport &report) {
+  Render &out = static_cast<EngineRender *>(context)->out;
+  if (report.columns) {
+    out.dialogTotal = report.frames * report.columns;
+    return;
+  }
+  out.schematicMaximum = report.frames - 1;
+  if (report.prepared < report.frames)
+    out.schematic.push_back(report.prepared);
+  else
+    EXPECT_EQ((int)out.schematic.size(), report.frames);
+}
+
+void onFrame(void *context, const nt::FrameReport &report) {
+  EngineRender &render = *static_cast<EngineRender *>(context);
+  std::lock_guard<std::mutex> lock(render.mutex);
+  render.out.reported.push_back({report.frame - 1, report.column});
+  if (!report.done) ++render.out.failed;
+  if (!report.buffer) return;
+  application_render::Pixels pixels;
+  pixels.left  = report.bufferPixels;
+  pixels.right = report.bufferPixelsRight;
+  const nt::PixelBuffer &buffer = *report.buffer;
+  const std::uint8_t *corner =
+      buffer.data + (buffer.height - 1) * buffer.stride;
+  for (int i = 0; i < 4; ++i) pixels.corner[i] = corner[i];
+  render.out.pixels[report.frame - 1] = pixels;
+}
+
+void onEnd(void *context, const nt::EndReport &report) {
+  EngineRender &render = *static_cast<EngineRender *>(context);
+  render.ends.push_back(std::to_string(report.column) +
+                        (report.done ? " " : " failed ") + report.file);
+}
+
+void renderByTheEngine(ToonzScene &scene, const Options &options,
+                       Render &out) {
+  nt::Status status;
+  std::unique_ptr<nt::Scene> adopted(
+      nt::SceneAccess::adopt(engine(), &scene, &status));
+  ASSERT_TRUE(adopted) << status.message();
+  const std::string path = ::to_string(options.path.getWideString());
+  std::unique_ptr<nt::RenderJob> job(
+      adopted->newRenderJob(path.c_str(), &status));
+  ASSERT_TRUE(job) << status.message();
+  EngineRender render{out};
+  job->setWay(nt::RenderWay::application);
+  job->setPrecompute(options.precompute);
+  if (options.threads) job->setThreadCount(options.threads);
+  job->setOutput(options.writeFiles ? nt::Output::filesAndBuffers
+                                    : nt::Output::buffers);
+  job->setPrepareCallback(&onPrepare, &render);
+  job->setFrameCallback(&onFrame, &render, nt::CallbackThread::render);
+  job->setEndCallback(&onEnd, &render);
+  const TPixel32 background = scene.getProperties()->getBgColor();
+  status                    = job->start();
+  ASSERT_TRUE(status.ok()) << status.message();
+  // the scene is as it was already, whatever is still being rendered
+  EXPECT_EQ(scene.getProperties()->getBgColor(), background);
+  EXPECT_TRUE(job->wait());
+  EXPECT_TRUE(job->status().ok()) << job->status().message();
+  if (out.schematicMaximum >= 0) {
+    EXPECT_EQ(job->framesTotal(), (int)out.schematic.size());
+    int r0, r1, step;
+    output(scene).getRange(r0, r1, step);
+    out.dialogTotal = ((job->framesTotal() - 1) / step) + 1;
+    ASSERT_EQ(render.ends.size(), 1u);
+    if (options.writeFiles) {
+      EXPECT_EQ(render.ends[0], "-1 " + path);
+    }
+  } else {
+    ASSERT_FALSE(render.ends.empty());
+    for (int i = 0; i + 1 < (int)render.ends.size(); ++i)
+      EXPECT_EQ(render.ends[i], std::to_string(i) + " ");
+    EXPECT_EQ(render.ends.back(), "-1 ");
+  }
+}
+
+//-----------------------------------------------------------------------------
+
+enum Way { theReference, theEngine };
+
 struct Rendered {
   std::string text;
   Render render;
 };
 
-Rendered renderAs(const Case &c) {
+Rendered renderAs(const Case &c, Way way = theReference) {
   Rendered r;
   std::unique_ptr<ToonzScene> scene = load(c.scene);
   if (c.change) c.change(*scene);
   const TPixel32 background = scene->getProperties()->getBgColor();
-  const fs::path dir        = outDir(c.name);
+  const fs::path dir =
+      outDir(std::string(c.name) + (way == theEngine ? "_engine" : ""));
   Options options;
   options.path       = TFilePath((dir / (std::string("x.") + c.type)).wstring());
   options.writeFiles = c.files;
   options.precompute = c.precompute;
   options.threads    = c.threads;
   TPassiveCacheManager::instance()->setEnabled(true);
-  EXPECT_TRUE(application_render::render(scene.get(), options, r.render));
+  if (way == theEngine)
+    renderByTheEngine(*scene, options, r.render);
+  else
+    EXPECT_TRUE(application_render::render(scene.get(), options, r.render));
   EXPECT_EQ(r.render.failed, 0);
   EXPECT_TRUE(TPassiveCacheManager::instance()->isEnabled());
   // the background is the scene's again
@@ -287,6 +390,126 @@ TEST(ApplicationRender, IsPinned) {
   std::stringstream pinned;
   pinned << in.rdbuf();
   EXPECT_EQ(out, pinned.str());
+}
+
+// Byte for byte: the pixels, the files, what the dialogs show.
+TEST(ApplicationRender, TheEngineGivesTheSame) {
+  std::vector<Case> all = cases();
+  all.push_back({"jpeg", "output_opaque", "jpg", {}, true});
+  all.push_back({"threads_4", "output_stretch", "png", {}, true, true, 4});
+  for (const Case &c : all) {
+    SCOPED_TRACE(c.name);
+    const Rendered reference = renderAs(c);
+    EXPECT_FALSE(reference.render.reported.empty());
+    EXPECT_EQ(renderAs(c, theEngine).text, reference.text);
+    const fs::path dir = fs::path(engine_test::scratch()) / "application";
+    for (const auto &f : fs::directory_iterator(dir / c.name)) {
+      auto bytes = [](const fs::path &path) {
+        std::ifstream in(path, std::ios::binary);
+        std::stringstream s;
+        s << in.rdbuf();
+        return s.str();
+      };
+      EXPECT_EQ(bytes(dir / (std::string(c.name) + "_engine") /
+                      f.path().filename()),
+                bytes(f.path()))
+          << f.path();
+    }
+  }
+  EXPECT_EQ(TImageWriter::getBackgroundColor(),
+            Preferences::instance()->getRasterBackgroundColor());
+}
+
+namespace {
+
+struct Cancel {
+  nt::RenderJob *job = nullptr;
+  std::atomic<int> reports{0};
+  int ends = 0, columns = 0;
+  bool done = true;
+};
+
+void cancelTheFirst(void *context, const nt::FrameReport &) {
+  Cancel &c = *static_cast<Cancel *>(context);
+  if (c.reports++ == 0) c.job->cancel();
+}
+
+void countEnds(void *context, const nt::EndReport &report) {
+  Cancel &c = *static_cast<Cancel *>(context);
+  ++(report.column < 0 ? c.ends : c.columns);
+  c.done &= report.done;
+}
+
+}  // namespace
+
+// The application does not wait(): it deletes the job some time after the
+// render has said that it has ended, here after a cancel.
+TEST(ApplicationRender, ACanceledRenderEndsWithoutAWait) {
+  std::unique_ptr<ToonzScene> scene = load("output_opaque");
+  std::unique_ptr<nt::Scene> adopted(
+      nt::SceneAccess::adopt(engine(), scene.get(), nullptr));
+  std::unique_ptr<nt::RenderJob> job(adopted->newRenderJob(
+      (outDir("canceled") / "x.jpg").string().c_str(), nullptr));
+  Cancel c;
+  c.job = job.get();
+  job->setWay(nt::RenderWay::application);
+  job->setThreadCount(1);
+  job->setFrameCallback(&cancelTheFirst, &c, nt::CallbackThread::render);
+  job->setEndCallback(&countEnds, &c);
+  ASSERT_TRUE(job->start().ok());
+  while (!c.ends) {  // (the application's event loop)
+    const auto until =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
+    std::thread waker([&] {
+      std::this_thread::sleep_until(until);
+      TThread::mainThreadDispatcher()->post([] {});
+    });
+    TThread::mainThreadDispatcher()->waitUntil(
+        [&] { return std::chrono::steady_clock::now() >= until; });
+    waker.join();
+  }
+  EXPECT_EQ(TImageWriter::getBackgroundColor(),
+            Preferences::instance()->getRasterBackgroundColor());
+  EXPECT_LT(c.reports, 4);
+  job.reset();
+  EXPECT_EQ(c.ends, 1);
+  EXPECT_FALSE(c.done);
+}
+
+// In multimedia rendering: the first column's other frames and the other
+// columns are left out. From the main thread, and from a render thread.
+TEST(ApplicationRender, ACanceledMultimediaRenderLeavesTheOtherColumns) {
+  for (nt::CallbackThread thread :
+       {nt::CallbackThread::main, nt::CallbackThread::render}) {
+    std::unique_ptr<ToonzScene> scene = load("pegbar_hierarchy");
+    output(*scene).setMultimediaRendering(1);
+    std::unique_ptr<nt::Scene> adopted(
+        nt::SceneAccess::adopt(engine(), scene.get(), nullptr));
+    auto run = [&](nt::FrameFunction onFrame, Cancel &c) {
+      std::unique_ptr<nt::RenderJob> job(adopted->newRenderJob(
+          (outDir("canceled_columns") / "x.png").string().c_str(), nullptr));
+      c.job = job.get();
+      job->setWay(nt::RenderWay::application);
+      job->setThreadCount(1);
+      job->setFrameCallback(onFrame, &c, thread);
+      job->setEndCallback(&countEnds, &c);
+      EXPECT_TRUE(job->start().ok());
+      EXPECT_TRUE(job->finished());
+    };
+    Cancel all, canceled;
+    run([](void *c, const nt::FrameReport &) {
+      ++static_cast<Cancel *>(c)->reports;
+    }, all);
+    run(&cancelTheFirst, canceled);
+    EXPECT_GT(all.columns, 1);
+    EXPECT_TRUE(all.done);
+    // (its other frames may have been computed before the main thread got to
+    // the first one's report)
+    EXPECT_LE(canceled.columns, 1);
+    EXPECT_FALSE(canceled.done);
+    EXPECT_LT(canceled.reports, all.reports);
+    EXPECT_EQ(canceled.ends, 1);
+  }
 }
 
 // Frames 3 to 6, twice as long: 5 to 12, two different halves of each.

@@ -18,6 +18,8 @@
 // Idle processing
 #include "tthreadmessage.h"
 
+#include <atomic>
+
 //----------------------------------------------------------------------------
 
 //  Local stuff
@@ -57,7 +59,8 @@ public:
   std::vector<MultimediaRenderer::Listener *> m_listeners;
 
   bool m_precomputingEnabled;
-  bool m_canceled;
+  std::atomic<bool> m_canceled;  // set by any thread
+  bool m_lastColumn;             // stopAfterCurrent(); the main thread's
 
   int m_currentFx;
   std::set<double>::iterator m_currentFrame;
@@ -107,9 +110,11 @@ MultimediaRenderer::Imp::Imp(ToonzScene *scene, const TFilePath &moviePath,
     , m_listeners()
     , m_precomputingEnabled(true)
     , m_canceled(false)
+    , m_lastColumn(false)
     , m_sequenceEnded(false)
     , m_currentFx(0)
     , m_currentFrame()
+    , m_currentTRenderer(0)
     , m_multimediaMode(multimediaMode) {
   // Retrieve all fx nodes to be rendered in this process.
   scanSceneForRenderNodes();
@@ -296,7 +301,7 @@ void MultimediaRenderer::Imp::start() {
   int i, count = m_fxsToRender.getFxCount();
   for (i = 0; i < count; ++i) {
     // In case the process has been canceled, return
-    if (m_canceled) return;
+    if (m_canceled || m_lastColumn) return;
 
     // Then, build the scene fx for each frame to be rendered
     std::vector<std::pair<double, TFxPair>> pairsToBeRendered;
@@ -552,6 +557,14 @@ void MultimediaRenderer::start() { m_imp->start(); }
 //---------------------------------------------------------
 
 void MultimediaRenderer::onCanceled() { m_imp->m_canceled = true; }
+
+//---------------------------------------------------------
+
+void MultimediaRenderer::stopAfterCurrent() {
+  m_imp->m_lastColumn = true;
+  if (m_imp->m_currentTRenderer)
+    m_imp->m_currentTRenderer->stopRendering(false);
+}
 
 //---------------------------------------------------------
 

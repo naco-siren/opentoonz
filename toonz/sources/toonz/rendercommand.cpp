@@ -1,6 +1,7 @@
 
 
 // Tnz6 includes
+#include "appengine.h"
 #include "tapp.h"
 #include "mainwindow.h"
 #include "formatsettingspopups.h"
@@ -26,15 +27,14 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/onionskinmask.h"
 #include "toonz/observer.h"
-#include "toonz/scenefx.h"
-#include "toonz/movierenderer.h"
 #include "toonz/multimediarenderer.h"
 #include "toonz/renderframes.h"
 #include "toutputproperties.h"
 
-#ifdef _WIN32
-#include "avicodecrestrictions.h"
-#endif
+// The engine
+#include "engine/ntrenderjob.h"
+#include "engine/ntscene.h"
+#include "engine/ntsceneaccess.h"
 
 // TnzBase includes
 #include "tenv.h"
@@ -55,6 +55,9 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QRegularExpression>  // Added to replace QRegExp
+
+#include <memory>
+#include <string>
 
 //---------------------------------------------------------
 
@@ -194,8 +197,6 @@ class RenderCommand {
   int m_r0, m_r1, m_step;
   TFilePath m_fp;
   RenderFrames m_frames;  // what is rendered, but for a preview
-  TPixel32 m_oldBgColor;
-  static TPixel32 m_priorBgColor;
   TDimension m_oldCameraRes;
 
   int m_multimediaRender;
@@ -218,7 +219,6 @@ public:
   void onRender();
   void onFastRender();
   void onPreview();
-  static void resetBgColor();
   void doRender(bool isPreview);
 };
 
@@ -323,11 +323,43 @@ sprop->getOutputProperties()->setRenderSettings(rso);*/
 
 //===================================================================
 
-class RenderListener final : public DVGui::ProgressDialog,
-                             public MovieRenderer::Listener {
+// What a render through the engine needs while it runs. The scene is the
+// application's, which goes on being edited.
+struct EngineRender {
+  std::unique_ptr<nt::Scene> m_scene;
+  std::unique_ptr<nt::RenderJob> m_job;  // deleted before the scene
+
+  // Throws a TException
+  EngineRender(ToonzScene *scene, const TFilePath &fp) {
+    nt::Status status;
+    m_scene.reset(nt::SceneAccess::adopt(appEngine(), scene, &status));
+    if (m_scene)
+      m_job.reset(m_scene->newRenderJob(
+          ::to_string(fp.getWideString()).c_str(), &status));
+    if (!m_job) throw TException(status.message());
+    m_job->setWay(nt::RenderWay::application);
+  }
+
+  // Throws a TException, but for what has a message of its own here: false.
+  bool start() {
+    const nt::Status status = m_job->start();
+    if (status.code() == nt::Code::badInput) {
+      QString msg(
+          QObject::tr("The resolution of the output camera does not fit with "
+                      "the options chosen for the output file format."));
+      DVGui::warning(msg);
+      return false;
+    }
+    if (!status.ok()) throw TException(status.message());
+    return true;
+  }
+};
+
+//===================================================================
+
+class RenderListener final : public DVGui::ProgressDialog {
   QString m_progressBarString;
   int m_frameCounter, m_totalFrames;
-  TRenderer *m_renderer;
   bool m_error;
 
   class Message final : public TThread::Message {
@@ -363,15 +395,13 @@ class RenderListener final : public DVGui::ProgressDialog,
   };
 
 public:
-  RenderListener(TRenderer *renderer, const TFilePath &path, int steps,
-                 bool isPreview)
+  RenderListener(const TFilePath &path, int steps, bool isPreview)
       : DVGui::ProgressDialog(
             QObject::tr("Precomputing %1 Frames", "RenderListener").arg(steps) +
                 ((isPreview) ? ""
                              : QObject::tr(" of %1", "RenderListener")
                                    .arg(toQString(path))),
             QObject::tr("Cancel"), 0, steps, TApp::instance()->getMainWindow())
-      , m_renderer(renderer)
       , m_frameCounter(0)
       , m_error(false) {
 #ifdef MACOSX
@@ -392,9 +422,8 @@ public:
     show();
   }
 
-  /*-- The following three functions are implementations of pure virtual
-   * functions of MovieRenderer::Listener --*/
-  bool onFrameCompleted(int frame) override {
+  // On the render's threads; false: stop
+  bool onFrameCompleted() {
     bool ret = wasCanceled();
     if (m_frameCounter + 1 < m_totalFrames)
       Message(this, ret ? -1 : ++m_frameCounter, m_progressBarString).send();
@@ -402,23 +431,101 @@ public:
       Message(this, -2, "").send();
     return !ret;
   }
-  bool onFrameFailed(int frame, TException &) override {
+  bool onFrameFailed() {
     m_error = true;
-    return onFrameCompleted(frame);
+    return onFrameCompleted();
   }
-  void onSequenceCompleted(const TFilePath &fp) override {
+  void onSequenceCompleted(const TFilePath &fp) {
     Message(this, -1, "").send();
     OnRenderCompleted(fp, m_error).send();
     m_error = false;
-    RenderCommand::resetBgColor();
   }
 
   void onCancel() override {
-    m_isCanceled = true;
+    m_isCanceled = true;  // the next frame that ends stops the render
     setLabelText(QObject::tr("Aborting render...", "RenderListener"));
     reset();
     hide();
-    RenderCommand::resetBgColor();
+  }
+};
+
+//---------------------------------------------------------
+
+// A raster render: goes on after rasterRender() has returned, and deletes
+// itself when the render has ended.
+class RasterRender {
+  EngineRender m_render;
+  TFilePath m_fp;
+  int m_dialogFrames;
+  RenderListener *m_listener            = nullptr;
+  QProgressBar *m_buildSceneProgressBar = nullptr;
+  bool m_startReturned = false, m_ended = false;  // the main thread's
+
+public:
+  RasterRender(ToonzScene *scene, const TFilePath &fp, int dialogFrames)
+      : m_render(scene, fp), m_fp(fp), m_dialogFrames(dialogFrames) {
+    nt::RenderJob &job = *m_render.m_job;
+    // Precomputing causes a long delay for ffmpeg imported types
+    job.setPrecompute(Preferences::instance()->getPrecompute());
+    job.setPrepareCallback(&RasterRender::onPrepare, this);
+    job.setFrameCallback(&RasterRender::onFrame, this,
+                         nt::CallbackThread::render);
+    job.setEndCallback(&RasterRender::onEnd, this);
+  }
+
+  static void start(std::unique_ptr<RasterRender> render) {
+    if (!render->m_render.start()) return;
+    render->m_startReturned = true;
+    if (!render->m_ended) render.release();
+  }
+
+private:
+  static void onPrepare(void *context, const nt::PrepareReport &report) {
+    static_cast<RasterRender *>(context)->prepare(report);
+  }
+  static void onFrame(void *context, const nt::FrameReport &report) {
+    RasterRender *render     = static_cast<RasterRender *>(context);
+    RenderListener *listener = render->m_listener;
+    if (!(report.done ? listener->onFrameCompleted()
+                      : listener->onFrameFailed()))
+      render->m_render.m_job->cancel();
+  }
+  static void onEnd(void *context, const nt::EndReport &report) {
+    RasterRender *render = static_cast<RasterRender *>(context);
+    // (when a frame failed to compute, the dialog stays, as it always has:
+    // known issue 107)
+    if (report.done)
+      render->m_listener->onSequenceCompleted(
+          TFilePath(::to_wstring(std::string(report.file))));
+    // the job is not deleted inside its own call
+    TThread::mainThreadDispatcher()->post([render] {
+      render->m_ended = true;
+      if (render->m_startReturned) delete render;
+    });
+  }
+
+  void prepare(const nt::PrepareReport &report) {
+    if (report.prepared == 0) {
+      /*-- Create progress dialog --*/
+      m_listener = new RenderListener(m_fp, m_dialogFrames, false);
+
+      /*-- Progress bar showing buildSceneFx progress --*/
+      m_buildSceneProgressBar =
+          new QProgressBar(TApp::instance()->getMainWindow());
+      m_buildSceneProgressBar->setAttribute(Qt::WA_DeleteOnClose);
+      m_buildSceneProgressBar->setWindowFlags(Qt::SubWindow | Qt::Dialog);
+      m_buildSceneProgressBar->setMinimum(0);
+      m_buildSceneProgressBar->setMaximum(report.frames - 1);
+      m_buildSceneProgressBar->setValue(0);
+      m_buildSceneProgressBar->move(600, 500);
+      m_buildSceneProgressBar->setWindowTitle(
+          QObject::tr("Building Schematic...", "RenderCommand"));
+      m_buildSceneProgressBar->show();
+    }
+    if (report.prepared < report.frames)
+      m_buildSceneProgressBar->setValue(report.prepared);
+    else /*-- Close progress bar --*/
+      m_buildSceneProgressBar->close();
   }
 };
 
@@ -435,165 +542,20 @@ void RenderCommand::rasterRender(bool isPreview) {
     return;
   }
 
-  std::string ext     = m_fp.getType();
   const int numFrames = (int)m_frames.m_frames.size();
-
-#ifdef _WIN32
-  if (ext == "avi" && !isPreview) {
-    TPropertyGroup *props =
-        scene->getProperties()->getOutputProperties()->getFileFormatProperties(
-            ext);
-    std::string codecName = props->getProperty(0)->getValueAsString();
-    TDimension res        = scene->getCurrentCamera()->getRes();
-    if (!AviCodecRestrictions::canWriteMovie(::to_wstring(codecName), res)) {
-      QString msg(
-          QObject::tr("The resolution of the output camera does not fit with "
-                      "the options chosen for the output file format."));
-      DVGui::warning(msg);
-      return;
-    }
-  }
-#endif
-
-  TPixel32 currBgColor = scene->getProperties()->getBgColor();
-  m_priorBgColor       = currBgColor;
-  // fixes background colors for non alpha-enabled movie types (eventually
-  // transparent gif would be good)
-  currBgColor.m = 255;
-  // Mov may have alpha channel under some settings (Millions of Colors+ color
-  // depth). I tried to make OT to detect the mov settings and adaptively switch
-  // the behavior, but ended in vain :-(
-  // So I just omitted every mov from applying solid background as a quick fix.
-  if (isMovieTypeOpaque(ext)) {
-    scene->getProperties()->setBgColor(currBgColor);
-  }
-  // for non alpha-enabled images (like jpg), background color will be inserted
-  // in  TImageWriter::save() (see timage_io.cpp)
-  else
-    TImageWriter::setBackgroundColor(currBgColor);
-
-  // Extract output properties
-  TOutputProperties *prop = isPreview
-                                ? scene->getProperties()->getPreviewProperties()
-                                : scene->getProperties()->getOutputProperties();
-
-  // Build thread count
-  /*-- Dedicated CPUs combo box (Single, Half, All) --*/
-  int index = prop->getThreadIndex();
-
-  const int procCount       = TSystem::getProcessorCount();
-  const int threadCounts[3] = {1, procCount / 2, procCount};
-
-  int threadCount = threadCounts[index];
-
-  /*-- Create MovieRenderer. For Preview, the file path is empty --*/
-  MovieRenderer movieRenderer(scene, isPreview ? TFilePath() : m_fp,
-                              threadCount, isPreview);
-
-  TRenderSettings rs = prop->getRenderSettings();
-
-  // Build raster granularity size
-  index = prop->getMaxTileSizeIndex();
-
-  const int maxTileSizes[4] = {
-      (std::numeric_limits<int>::max)(), TOutputProperties::LargeVal,
-      TOutputProperties::MediumVal, TOutputProperties::SmallVal};
-  rs.m_maxTileSize = maxTileSizes[index];
-
-  // Build
-
-  /*-- Set RenderSettings --*/
-  movieRenderer.setRenderSettings(rs);
-  /*-- Get and set camera DPI --*/
-  TPointD cameraDpi = isPreview ? scene->getCurrentPreviewCamera()->getDpi()
-                                : scene->getCurrentCamera()->getDpi();
-  movieRenderer.setDpi(cameraDpi.x, cameraDpi.y);
-  // Precomputing causes a long delay for ffmpeg imported types
-  if (!isPreview && !Preferences::instance()->getPrecompute())
-    movieRenderer.enablePrecomputing(false);
-  else
-    movieRenderer.enablePrecomputing(true);
-
-  /*-- Create progress dialog --*/
-  RenderListener *listener =
-      new RenderListener(movieRenderer.getTRenderer(), m_fp,
-                         ((numFrames - 1) / m_step) + 1, isPreview);
-  // (the renderer is no QObject since step 17c: the connection goes when
-  // this function ends, as it went with the renderer before)
-  QMetaObject::Connection cancelConnection =
-      QObject::connect(listener, &RenderListener::canceled,
-                       [&movieRenderer] { movieRenderer.onCanceled(); });
-  struct Disconnect {
-    QMetaObject::Connection &c;
-    ~Disconnect() { QObject::disconnect(c); }
-  } disconnectCancel{cancelConnection};
-  movieRenderer.addListener(listener);
-
-  bool fieldRendering = rs.m_fieldPrevalence != TRenderSettings::NoField;
-
-  /*-- Progress bar showing buildSceneFx progress --*/
-  QProgressBar *buildSceneProgressBar =
-      new QProgressBar(TApp::instance()->getMainWindow());
-  buildSceneProgressBar->setAttribute(Qt::WA_DeleteOnClose);
-  buildSceneProgressBar->setWindowFlags(Qt::SubWindow | Qt::Dialog);
-  buildSceneProgressBar->setMinimum(0);
-  buildSceneProgressBar->setMaximum(numFrames - 1);
-  buildSceneProgressBar->setValue(0);
-  buildSceneProgressBar->move(600, 500);
-  buildSceneProgressBar->setWindowTitle(
-      QObject::tr("Building Schematic...", "RenderCommand"));
-  buildSceneProgressBar->show();
-
-  for (int i = 0; i < numFrames; ++i) {
-    const double r = m_frames.m_frames[i];
-    buildSceneProgressBar->setValue(i);
-
-    if (rs.m_stereoscopic) scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
-    TFxPair fx;
-    fx.m_frameA = buildSceneFx(scene, r, rs.m_shrinkX, isPreview);
-
-    if (fieldRendering && !isPreview)
-      fx.m_frameB = buildSceneFx(scene, r + m_frames.m_halfFrame,
-                                 rs.m_shrinkX, isPreview);
-    else if (rs.m_stereoscopic) {
-      scene->shiftCameraX(rs.m_stereoscopicShift);
-      fx.m_frameB = buildSceneFx(scene, r + m_frames.m_halfFrame,
-                                 rs.m_shrinkX, isPreview);
-      scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
-    } else
-      fx.m_frameB = TRasterFxP();
-    /*-- Register Fx for each frame to movieRenderer --*/
-    movieRenderer.addFrame(r, fx);
-  }
-  /*-- Close progress bar --*/
-  buildSceneProgressBar->close();
-
-  // resetViewer(); //TODO cancella le immagini dell'eventuale render precedente
-  // FileViewerPopupPool::instance()->getCurrent()->onClose();
-
-  movieRenderer.start();
-}
-
-TPixel32 RenderCommand::m_priorBgColor;
-
-void RenderCommand::resetBgColor() {
-  ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-  scene->getProperties()->setBgColor(m_priorBgColor);
-
-  // revert background color settings
-  TImageWriter::setBackgroundColor(
-      Preferences::instance()->getRasterBackgroundColor());
+  RasterRender::start(std::unique_ptr<RasterRender>(
+      new RasterRender(scene, m_fp, ((numFrames - 1) / m_step) + 1)));
 }
 
 //===================================================================
 
-class MultimediaProgressBar final : public DVGui::ProgressDialog,
-                                    public MultimediaRenderer::Listener {
+class MultimediaProgressBar final : public DVGui::ProgressDialog {
   QString m_progressBarString;
   int m_frameCounter;
   int m_columnCounter;
   int m_pbCounter;
-  MultimediaRenderer *m_renderer;
+  int m_mode;
+  nt::RenderJob *m_job;  // null once the render has ended
 
   //----------------------------------------------------------
 
@@ -621,7 +583,7 @@ class MultimediaProgressBar final : public DVGui::ProgressDialog,
         m_pb->hide();
       else {
         QString modeStr(
-            m_pb->m_renderer->getMultimediaMode() == MultimediaRenderer::COLUMNS
+            m_pb->m_mode == MultimediaRenderer::COLUMNS
                 ? QObject::tr("column ",
                               "MultimediaProgressBar label (mode name)")
                 : QObject::tr("layer ",
@@ -640,14 +602,15 @@ class MultimediaProgressBar final : public DVGui::ProgressDialog,
   //----------------------------------------------------------
 
 public:
-  MultimediaProgressBar(MultimediaRenderer *renderer)
+  MultimediaProgressBar(nt::RenderJob *job, const TFilePath &path, int frames,
+                        int columns)
       : ProgressDialog(
             QObject::tr("Rendering %1 frames of %2", "MultimediaProgressBar")
-                .arg(renderer->getFrameCount())
-                .arg(toQString(renderer->getFilePath())),
-            QObject::tr("Cancel"), 0,
-            renderer->getFrameCount() * renderer->getColumnsCount())
-      , m_renderer(renderer)
+                .arg(frames)
+                .arg(toQString(path)),
+            QObject::tr("Cancel"), 0, frames * columns)
+      , m_mode(job->multimedia())
+      , m_job(job)
       , m_frameCounter(0)
       , m_columnCounter(0)
       , m_pbCounter(0) {
@@ -662,26 +625,20 @@ public:
     m_progressBarString =
         QObject::tr("%1 of %2",
                     "MultimediaProgressBar - [totalframe] of [path]")
-            .arg(m_renderer->getFrameCount())
-            .arg(toQString(m_renderer->getFilePath()));
+            .arg(frames)
+            .arg(toQString(path));
     show();
   }
 
-  MultimediaRenderer *getRenderer() { return m_renderer; }
-
-  bool onFrameCompleted(int frame, int column) override {
+  // On the render's threads
+  void onFrameCompleted() {
     bool ret = wasCanceled();
     Message(this, ++m_frameCounter, m_columnCounter, ret ? -1 : ++m_pbCounter,
             m_progressBarString)
         .send();
-    return !ret;
   }
 
-  bool onFrameFailed(int frame, int column, TException &) override {
-    return onFrameCompleted(frame, column);
-  }
-
-  void onSequenceCompleted(int column) override {
+  void onSequenceCompleted() {
     m_frameCounter = 0;
     Message(this, m_frameCounter, ++m_columnCounter, m_pbCounter,
             m_progressBarString)
@@ -690,16 +647,21 @@ public:
     // - and no viewfile to be called...
   }
 
-  void onRenderCompleted() override {
+  void onRenderCompleted() {
     Message(this, -1, -1, -1, "").send();
     // OnRenderCompleted(fp).send();
   }
 
+  // Hidden when the frames being computed have ended: then the render's
+  // start() returns, and rendered() is called.
   void onCancel() override {
     m_isCanceled = true;
     setLabelText(QObject::tr("Aborting render...", "MultimediaProgressBar"));
-    TRenderer *trenderer(m_renderer->getTRenderer());
-    if (m_renderer) trenderer->stopRendering(true);
+    if (m_job) m_job->cancel();
+  }
+  void rendered() {
+    m_job = nullptr;
+    if (!wasCanceled()) return;
     reset();
     hide();
   }
@@ -710,69 +672,41 @@ public:
 //! Specialized render invocation for multimedia rendering.
 void RenderCommand::multimediaRender() {
   ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-  std::string ext   = m_fp.getType();
 
-#ifdef _WIN32
-  if (ext == "avi") {
-    TPropertyGroup *props =
-        scene->getProperties()->getOutputProperties()->getFileFormatProperties(
-            ext);
-    std::string codecName = props->getProperty(0)->getValueAsString();
-    TDimension res        = scene->getCurrentCamera()->getRes();
-    if (!AviCodecRestrictions::canWriteMovie(::to_wstring(codecName), res)) {
-      QString msg(
-          QObject::tr("The resolution of the output camera does not fit with "
-                      "the options chosen for the output file format."));
-      DVGui::warning(msg);
-      return;
+  struct Context {
+    EngineRender m_render;
+    TFilePath m_fp;
+    MultimediaProgressBar *m_listener = nullptr;
+    ~Context() {
+      if (m_listener) m_listener->rendered();
     }
-  }
-#endif
+  } context{{scene, m_fp}, m_fp};
 
-  TOutputProperties *prop = scene->getProperties()->getOutputProperties();
+  nt::RenderJob &job = *context.m_render.m_job;
+  job.setPrepareCallback(
+      [](void *c, const nt::PrepareReport &report) {
+        Context &context   = *static_cast<Context *>(c);
+        context.m_listener = new MultimediaProgressBar(
+            context.m_render.m_job.get(), context.m_fp, report.frames,
+            report.columns);
+      },
+      &context);
+  job.setFrameCallback(
+      [](void *c, const nt::FrameReport &) {
+        static_cast<Context *>(c)->m_listener->onFrameCompleted();
+      },
+      &context, nt::CallbackThread::render);
+  job.setEndCallback(
+      [](void *c, const nt::EndReport &report) {
+        MultimediaProgressBar *listener = static_cast<Context *>(c)->m_listener;
+        if (report.column >= 0)
+          listener->onSequenceCompleted();
+        else if (!listener->wasCanceled())
+          listener->onRenderCompleted();
+      },
+      &context);
 
-  // Build thread count
-  int index = prop->getThreadIndex();
-
-  const int procCount       = TSystem::getProcessorCount();
-  const int threadCounts[3] = {1, procCount / 2, procCount};
-
-  int threadCount = threadCounts[index];
-
-  // Build raster granularity size
-  index = prop->getMaxTileSizeIndex();
-
-  const int maxTileSizes[4] = {
-      (std::numeric_limits<int>::max)(), TOutputProperties::LargeVal,
-      TOutputProperties::MediumVal, TOutputProperties::SmallVal};
-
-  TRenderSettings rs = prop->getRenderSettings();
-  rs.m_maxTileSize   = maxTileSizes[index];
-
-  MultimediaRenderer multimediaRenderer(
-      scene, m_fp, prop->getMultimediaRendering(), threadCount);
-  multimediaRenderer.setRenderSettings(rs);
-
-  TPointD cameraDpi = scene->getCurrentCamera()->getDpi();
-  multimediaRenderer.setDpi(cameraDpi.x, cameraDpi.y);
-  multimediaRenderer.enablePrecomputing(true);
-
-  for (double r : m_frames.m_frames) multimediaRenderer.addFrame(r);
-
-  MultimediaProgressBar *listener =
-      new MultimediaProgressBar(&multimediaRenderer);
-  // (the renderer is no QObject since step 17c: the connection goes when
-  // this function ends, as it went with the renderer before)
-  QMetaObject::Connection cancelConnection = QObject::connect(
-      listener, &MultimediaProgressBar::canceled,
-      [&multimediaRenderer] { multimediaRenderer.onCanceled(); });
-  struct Disconnect {
-    QMetaObject::Connection &c;
-    ~Disconnect() { QObject::disconnect(c); }
-  } disconnectCancel{cancelConnection};
-  multimediaRenderer.addListener(listener);
-
-  multimediaRenderer.start();
+  context.m_render.start();  // returns when the render has ended
 }
 
 //===================================================================
