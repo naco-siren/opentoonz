@@ -33,6 +33,17 @@ public:
   static Scene *adopt(Engine *engine, ToonzScene *scene,
                       Status *status) noexcept;
 
+  // Reads the scene file at path (UTF-8) into scene, a new one of the
+  // program's, with its levels (ToonzScene::load()). Only that: unlike
+  // Engine::openScene() it sets no camera size, file path properties or
+  // scene of the colour styles, and leaves the levels' premultiply options of
+  // old scenes; those are the program's to see to.
+  // The errors say what went wrong, and the scene is then as far as it was
+  // read, which the program may go on with, as the application does:
+  // badInput, with the reader's message; internal for anything else.
+  static Status load(Engine *engine, ToonzScene *scene,
+                     const char *path) noexcept;
+
   // Saves one xsheet of the scene as a scene of its own
   // (ToonzScene::save()'s subxsh); the scene keeps its path. path is needed.
   // The errors are Scene::save()'s.

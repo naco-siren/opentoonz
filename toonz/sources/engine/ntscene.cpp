@@ -90,6 +90,25 @@ Scene *SceneAccess::adopt(Engine *engine, ToonzScene *scene,
   return nullptr;
 }
 
+Status SceneAccess::load(Engine *engine, ToonzScene *scene,
+                         const char *path) noexcept {
+  if (!engine || !scene || !path || !*path)
+    return Status(Code::invalidArgument, "no engine, no scene or no path");
+  if (engine->use() == EngineUse::levels)
+    return Status(Code::invalidArgument,
+                  "a levels engine opens scenes as files only");
+  try {
+    scene->load(fromUtf8(path));
+    return Status();
+  } catch (TException &e) {
+    return Status(Code::badInput, ::to_string(e.getMessage()).c_str());
+  } catch (std::exception &e) {
+    return Status(Code::internal, e.what());
+  } catch (...) {
+    return Status(Code::internal, "unknown exception while loading the scene");
+  }
+}
+
 Status SceneAccess::saveSubXsheet(Scene *scene, TXsheet *xsheet,
                                   const char *path,
                                   const SaveOptions &options) noexcept {

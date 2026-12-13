@@ -2,6 +2,7 @@
 // doc/nexttoonz_core_noqt.md, decision Q20.1-B): the engine on a scene that
 // is the program's, as the application's. In both programs that render.
 
+#include "../toonzlib/scene_canonical.h"
 #include "engine_test_env.h"
 
 #include "engine/ntrenderjob.h"
@@ -142,6 +143,94 @@ TEST(SceneAccess, SaysWhatItCannotDo) {
   EXPECT_EQ(status.code(), nt::Code::invalidArgument);
   EXPECT_EQ(nt::SceneAccess::saveSubXsheet(adopted.get(), nullptr,
                                            file("x").c_str(), {})
+                .code(),
+            nt::Code::invalidArgument);
+}
+
+//-----------------------------------------------------------------------------
+// Loading into the program's scene: what ToonzScene::load() makes of it
+
+namespace {
+
+// the scene as its file says it, whatever the order of its sets
+std::string saved(ToonzScene &scene) {
+  forget("saved");
+  scene.save(TFilePath(file("saved")), nullptr, false);
+  const std::string contents = read(file("saved"));
+  forget("saved");
+  EXPECT_FALSE(contents.empty());
+  return nexttoonz_test::canonicalScene(contents);
+}
+
+// what ToonzScene::load() throws for the file; "" if nothing
+std::string loadError(ToonzScene &scene, const std::string &path) {
+  try {
+    scene.load(TFilePath(path));
+  } catch (TException &e) {
+    return ::to_string(e.getMessage());
+  }
+  return "";
+}
+
+}  // namespace
+
+TEST(SceneLoad, IntoTheProgramsScene) {
+  for (const char *name :
+       {"raster_png_basic", "fx_blur_over_colorcard", "subxsheet",
+        "pegbar_hierarchy", "output_stretch"}) {
+    SCOPED_TRACE(name);
+    ToonzScene expected, scene;
+    expected.load(TFilePath(file(name)));
+    nt::Status status =
+        nt::SceneAccess::load(engine(), &scene, file(name).c_str());
+    EXPECT_TRUE(status.ok()) << status.message();
+    EXPECT_EQ(scene.getScenePath(), expected.getScenePath());
+    EXPECT_EQ(scene.getFrameCount(), expected.getFrameCount());
+    EXPECT_EQ(scene.getVersionNumber(), expected.getVersionNumber());
+    ASSERT_TRUE(scene.getProject());
+    EXPECT_EQ(scene.getProject()->getProjectPath(),
+              expected.getProject()->getProjectPath());
+    EXPECT_FALSE(scene.isLoading());
+    // the levels were loaded too
+    ASSERT_EQ(scene.getLevelSet()->getLevelCount(),
+              expected.getLevelSet()->getLevelCount());
+    for (int i = 0; i < scene.getLevelSet()->getLevelCount(); ++i)
+      EXPECT_EQ(scene.getLevelSet()->getLevel(i)->getFrameCount(),
+                expected.getLevelSet()->getLevel(i)->getFrameCount());
+    EXPECT_EQ(saved(scene), saved(expected));
+  }
+}
+
+// The application shows the reader's message and goes on with what was read.
+TEST(SceneLoad, TheReadersErrors) {
+  forget("broken");
+  const std::string whole = read(file("raster_png_basic"));
+  const size_t middle     = whole.find("<xsheet>");
+  ASSERT_NE(middle, std::string::npos);
+  std::ofstream(file("broken"), std::ios::binary)
+      << whole.substr(0, middle + 8) << "<nonsense>1</nonsense></xsheet></tnz>";
+  for (const char *name : {"broken", "not_there"}) {
+    SCOPED_TRACE(name);
+    ToonzScene expected, scene;
+    const std::string message = loadError(expected, file(name));
+    ASSERT_FALSE(message.empty());
+    nt::Status status =
+        nt::SceneAccess::load(engine(), &scene, file(name).c_str());
+    EXPECT_EQ(status.code(), nt::Code::badInput);
+    EXPECT_EQ(status.message(), message);
+    EXPECT_EQ(scene.getLevelSet()->getLevelCount(),
+              expected.getLevelSet()->getLevelCount());
+    EXPECT_FALSE(scene.isLoading());
+  }
+  forget("broken");
+  ToonzScene scene;
+  EXPECT_EQ(nt::SceneAccess::load(engine(), &scene, "").code(),
+            nt::Code::invalidArgument);
+  EXPECT_EQ(
+      nt::SceneAccess::load(engine(), nullptr, file("subxsheet").c_str())
+          .code(),
+      nt::Code::invalidArgument);
+  EXPECT_EQ(nt::SceneAccess::load(nullptr, &scene, file("subxsheet").c_str())
                 .code(),
             nt::Code::invalidArgument);
 }

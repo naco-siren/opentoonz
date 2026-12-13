@@ -1,5 +1,7 @@
 #include <memory>
 #include <cwctype>
+#include <stdexcept>
+#include <string>
 
 #include "iocommand.h"
 
@@ -26,6 +28,7 @@
 #include "levelcommand.h"
 #include "columncommand.h"
 #include "tstreamexception.h"
+#include "appengine.h"
 
 // TnzTools includes
 #include "tools/toolhandle.h"
@@ -73,6 +76,11 @@
 #include "toutputproperties.h"
 #include "toonz/studiopalette.h"
 #include "convert2tlv.h"
+
+// The engine
+#include "engine/ntscene.h"
+#include "engine/ntsceneaccess.h"
+#include "engine/ntstatus.h"
 
 // TnzCore includes
 #include "tofflinegl.h"
@@ -1430,6 +1438,25 @@ void IoCmd::newScene() {
 // IoCmd::saveScene(scenePath, flags)
 //---------------------------------------------------------------------------
 
+namespace {
+
+// Writes the scene, or one xsheet of it, through the engine
+nt::Status writeScene(ToonzScene *scene, TXsheet *subXsheet,
+                      const TFilePath &path, bool icon) {
+  nt::Status status;
+  std::unique_ptr<nt::Scene> adopted(
+      nt::SceneAccess::adopt(appEngine(), scene, &status));
+  if (!adopted) return status;
+  const std::string file = ::to_string(path.getWideString());
+  nt::SaveOptions options;
+  options.icon = icon;
+  return subXsheet ? nt::SceneAccess::saveSubXsheet(adopted.get(), subXsheet,
+                                                    file.c_str(), options)
+                   : adopted->save(file.c_str(), options);
+}
+
+}  // namespace
+
 bool IoCmd::saveScene(const TFilePath &path, int flags) {
   bool overwrite     = (flags & SILENTLY_OVERWRITE) != 0;
   bool saveSubxsheet = (flags & SAVE_SUBXSHEET) != 0;
@@ -1553,12 +1580,15 @@ bool IoCmd::saveScene(const TFilePath &path, int flags) {
 
   bool saveSucceeded = true;
   try {
-    scene->save(scenePath, xsheet, !isAutosave);
-  } catch (const TSystemException &se) {
-    if (!isAutosave)
-      DVGui::warning(QString::fromStdWString(se.getMessage()));
-    saveSucceeded = false;
-  } catch (...) {
+    nt::Status status = writeScene(scene, xsheet, scenePath, !isAutosave);
+    saveSucceeded     = status.ok();
+    if (!saveSucceeded && !isAutosave) {
+      if (status.code() == nt::Code::environment)  // the system's own message
+        DVGui::warning(QString::fromUtf8(status.message()));
+      else
+        DVGui::error(QObject::tr("Couldn't save %1").arg(toQString(scenePath)));
+    }
+  } catch (...) {  // no engine
     if (!isAutosave)
       DVGui::error(QObject::tr("Couldn't save %1").arg(toQString(scenePath)));
     saveSucceeded = false;
@@ -1926,6 +1956,21 @@ bool IoCmd::loadScene(ToonzScene &scene, const TFilePath &scenePath,
 // IoCmd::loadScene(scenePath)
 //---------------------------------------------------------------------------
 
+namespace {
+
+// Reads a tnz into the application's new scene through the engine. Throws as
+// ToonzScene::load() does: a TException with the reader's message, or
+// something without one.
+void readScene(ToonzScene *scene, const TFilePath &path) {
+  nt::Status status = nt::SceneAccess::load(
+      appEngine(), scene, ::to_string(path.getWideString()).c_str());
+  if (status.code() == nt::Code::badInput)
+    throw TException(::to_wstring(std::string(status.message())));
+  if (!status.ok()) throw std::runtime_error(status.message());
+}
+
+}  // namespace
+
 bool IoCmd::loadScene(const TFilePath &path, bool updateRecentFile,
                       bool checkSaveOldScene) {
   RenderingSuspender suspender;
@@ -2044,7 +2089,7 @@ bool IoCmd::loadScene(const TFilePath &path, bool updateRecentFile,
       SxfIo::loadSxfScene(scene, scenePath);
     else
       /*-- プログレス表示を行いながらLoad --*/
-      scene->load(scenePath);
+      readScene(scene, scenePath);
     // import if needed
     auto currentProject = TProjectManager::instance()->getCurrentProject();
     if (!scene->getProject() || scene->getProject()->getProjectPath() !=
