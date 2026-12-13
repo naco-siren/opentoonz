@@ -2,7 +2,6 @@
 
 #ifdef _WIN32
 // #define UNICODE  // for UNC conversion functions
-#include <atomic>
 #include <windows.h>
 #include <lm.h>
 
@@ -22,6 +21,7 @@ const wchar_t wauxslash = L'\\';
 #include "tfilepath.h"
 #include "tconvert.h"
 #include "tfiletype.h"
+#include <atomic>
 #include <cmath>
 #include <cctype>
 #include <sstream>
