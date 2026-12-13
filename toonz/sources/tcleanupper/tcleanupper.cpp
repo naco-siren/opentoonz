@@ -145,7 +145,7 @@ int main(int argc, char *argv[]) {
   // doc/nexttoonz_core_noqt.md)
   TnzQt::installServices();
 
-  TSystem::disableWindowStateRestoration();
+  TnzQt::disableWindowStateRestoration();
 
   QApplication app(argc, argv);
   TnzQt::nameApplication();

@@ -36,6 +36,13 @@ DVAPI void installServices();
 //! object and before they create the engine. OpenToonz names itself.
 DVAPI void nameApplication();
 
+//! For command-line tools that create a QApplication (tcomposer, tcleanup):
+//! call it before the QApplication is constructed. On macOS it makes AppKit
+//! ignore saved window state, so that a previous crash of any program in the
+//! app bundle cannot leave the tool waiting on the modal "reopen windows?"
+//! alert. Does nothing on other platforms. (TSystem's until step 20g.)
+DVAPI void disableWindowStateRestoration();
+
 }  // namespace TnzQt
 
 #endif

@@ -58,6 +58,10 @@ if(NOT BUILD_TARGET_WIN)
     list(APPEND SOURCES tsystem_qt.cpp)
 endif()
 
+if(BUILD_TARGET_APPLE)
+    list(APPEND SOURCES windowrestoration_mac.mm)
+endif()
+
 qt5_wrap_cpp(SOURCES ${MOC_HEADERS})
 
 add_library(tnzqt SHARED ${MOC_HEADERS} ${SOURCES})
@@ -79,3 +83,6 @@ target_link_libraries(tnzqt
     # scrub player
     Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Multimedia
 )
+if(BUILD_TARGET_APPLE)
+    target_link_libraries(tnzqt "-framework Foundation")
+endif()

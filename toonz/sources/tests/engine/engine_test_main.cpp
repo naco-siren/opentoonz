@@ -107,7 +107,7 @@ int main(int argc, char **argv) {
   const bool withoutApplication =
       getenv("NEXTTOONZ_ENGINE_WITHOUT_APPLICATION") != nullptr;
   if (!withoutApplication) {
-    TSystem::disableWindowStateRestoration();
+    TnzQt::disableWindowStateRestoration();
     new QApplication(argc, argv);  // lives as long as the process
     TnzQt::nameApplication();
   }

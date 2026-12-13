@@ -247,177 +247,16 @@ if(BUILD_TARGET_WIN)
         ../common/tsystem/tsystem_win_qt.cpp
         ../common/timage_io/tlevel_io_win_qt.cpp
     )
-elseif(BUILD_TARGET_APPLE)
-    # The sound output on macOS and Linux (tsound_qt.cpp, Qt Multimedia) is
-    # toonzqt's since step 13e of doc/nexttoonz_core_noqt.md; Windows keeps
-    # tsound_nt.cpp (WinMM) here as the built-in one.
-    set(SOURCES ${SOURCES}
-        ../common/tsystem/tsystem_mac.mm
-    )
 endif()
 
-# The sources that build without Qt (doc/nexttoonz_core_noqt.md). With
-# WITH_QT=OFF tnzcore is made of these alone; each migration step that moves
-# a source off Qt adds it here, until the list is all of SOURCES. Step 1 (the
-# mutexes) took Qt out of tthreadmessage.h, which is what kept
-# tsmartpointer.cpp on it; step 3 (the string conversions) freed tconvert.h
-# and with it the next eight; step 4 TFilePath and TFrameId, whose Qt members
-# are in tnzqt/tfilepath_qt.cpp; step 5 the sound track registry and tdata.cpp, as
-# the stream, image cache and image I/O headers lost Qt; step 6a the file
-# system part of tsystem.cpp, whose Qt members are in tnzqt/tsystem_qt.cpp; step 6b
-# the key-value store, whose QSettings store is in tkeyvaluestore_qt.cpp; step
-# 6c tenv.cpp and tfilepath_io.cpp, as the process information left Qt; step 7
-# the translatable text (the vector image and style sources compile without
-# Qt since then, but link only once their GL has moved out, in step 8); step
-# 8b the seams to OpenGL, tglentries.cpp, with nothing installed in them;
-# step 8d the vector images, the styles and what they need (rasters, images
-# and their I/O, the image cache, the raster operations), once 8d-0 had
-# taken the Qt out of the last of them; step 9b the main thread dispatcher
-# and TThread::Message (threadmessage.cpp); step 9d the thread pool
-# (tthread.cpp); step 10c the offscreen surface's factory
-# (toffscreensurface.cpp); step 10f the union of rectangles that replaced
-# QRegion in the fx cache (trectunion.cpp) and the zlib compression that
-# replaced qCompress() there (tzcompress.cpp). The others never needed Qt.
-# (since step 14e of doc/nexttoonz_core_noqt.md also the standard formats,
-# jpg and bmp of Tiio::defineStd(), the psd parser the image library's
-# reader uses, and TRop::computeBBox, for the tlv icons; since step 18b
-# the text service's registry, ttextservice.cpp, with nothing built in;
-# since step 18d what toonzlib needs that never needed Qt (the raster
-# operations of trop/, the logger, the plugin manager, the meta image...);
-# tests/core/run_ios_noqt.sh reads this list a line a file, so
-# no comments inside it)
-set(TNZCORE_NOQT_SOURCES
-    ../common/tcore/tdata.cpp
-    ../common/tcore/tdebugmessage.cpp
-    ../common/tcore/texception.cpp
-    ../common/tcore/threadmessage.cpp
-    ../common/tcore/gcddispatcher.cpp
-    ../common/tcore/toffscreensurface.cpp
-    ../common/tcore/tzcompress.cpp
-    ../common/tcore/tsha256.cpp
-    ../common/tcore/tmessage.cpp
-    ../common/tsound/tsound_output.cpp
-    ../common/tcore/tthread.cpp
-    ../common/tcore/tmathutil.cpp
-    ../common/tcore/trandom.cpp
-    ../common/tcore/tsmartpointer.cpp
-    ../common/tcore/tstopwatch.cpp
-    ../common/tcore/tstring.cpp
-    ../common/tcolor/tcolorfunctions.cpp
-    ../common/tcolor/tcolorvalue.cpp
-    ../common/tcolor/tpixel.cpp
-    ../common/tcolor/tpixelutils.cpp
-    ../common/tcolor/tspectrum.cpp
-    ../common/tgeometry/tgeometry.cpp
-    ../common/tgeometry/trectunion.cpp
-    ../common/tgeometry/tcurves.cpp
-    ../common/tgeometry/tcurveutil.cpp
-    ../common/tvectorimage/tstrokeoutline.cpp
-    ../common/tvectorimage/cornerdetector.cpp
-    ../common/tsound/tsound.cpp
-    ../common/tsound/tsound_io.cpp
-    ../common/tsystem/tfilepath.cpp
-    ../common/tsystem/tfiletype.cpp
-    ../common/tsystem/tsystem.cpp
-    ../common/tapptools/tkeyvaluestore.cpp
-    ../common/tapptools/tenv.cpp
-    ../common/tsystem/tfilepath_io.cpp
-    ../common/tcore/ttranslatabletext.cpp
-    ../common/tcore/tundo.cpp
-    ../common/tvrender/tglentries.cpp
-    ../common/tcache/timagecache.cpp
-    ../common/tcontenthistory.cpp
-    ../common/tiio/tiio.cpp
-    ../common/tiio/tiio_bmp.cpp
-    ../common/tiio/tiio_jpg.cpp
-    ../common/tiio/tiio_jpg_util.cpp
-    ../common/tiio/tiio_jpg_exif.cpp
-    ../common/tiio/tiio_std.cpp
-    ../common/tiio/compatibility/tfile_io.c
-    ../common/tiio/bmp/filebmp.c
-    ../common/psdlib/psd.cpp
-    ../common/psdlib/psdutils.cpp
-    ../common/timage/timage.cpp
-    ../common/timage/tlevel.cpp
-    ../common/timage_io/timage_io.cpp
-    ../common/timage_io/tlevel_io.cpp
-    ../common/tmeshimage/tmeshimage.cpp
-    ../common/tproperty.cpp
-    ../common/traster/traster.cpp
-    ../common/trasterimage/tcodec.cpp
-    ../common/trasterimage/trasterimage.cpp
-    ../common/trop/bbox.cpp
-    ../common/trop/quickput.cpp
-    ../common/trop/tblur.cpp
-    ../common/trop/tcheckboard.cpp
-    ../common/trop/tconvert.cpp
-    ../common/trop/tinvert.cpp
-    ../common/trop/toperators.cpp
-    ../common/trop/tover.cpp
-    ../common/trop/tresample.cpp
-    ../common/trop/trop.cpp
-    ../common/trop/tropcm.cpp
-    ../common/tstream/tstream.cpp
-    ../common/tstringid.cpp
-    ../common/tsystem/tbigmemorymanager.cpp
-    ../common/tsystem/tsystempd.cpp
-    ../common/ttoonzimage/ttonzimage.cpp
-    ../common/tvectorimage/drawutil.cpp
-    ../common/tvectorimage/outlineApproximation.cpp
-    ../common/tvectorimage/tcomputeregions.cpp
-    ../common/tvectorimage/tl2lautocloser.cpp
-    ../common/tvectorimage/tregion.cpp
-    ../common/tvectorimage/tsegmentadjuster.cpp
-    ../common/tvectorimage/tstroke.cpp
-    ../common/tvectorimage/tsweepboundary.cpp
-    ../common/tvectorimage/tvectorimage.cpp
-    ../common/tvrender/tcolorstyles.cpp
-    ../common/tvrender/tellipticbrush.cpp
-    ../common/tvrender/tinbetween.cpp
-    ../common/tvrender/tpalette.cpp
-    ../common/tvrender/tpaletteutil.cpp
-    ../common/tvrender/tregionprop.cpp
-    ../common/tvrender/tsimplecolorstyles.cpp
-    ../common/tvrender/tstrokedeformations.cpp
-    ../common/tvrender/tstrokeprop.cpp
-    ../common/tvrender/tstrokeutil.cpp
-    ../common/tvrender/tvectorbrush.cpp
-    ../common/tvrender/tvectorbrushstyle.cpp
-    ../common/tvrender/tvectorcanvas.cpp
-    ../common/tvrender/tvectorrasterizer.cpp
-    ../common/tvrender/ttextservice.cpp
-    ../common/tsystem/cpuextensions.cpp
-    ../common/tsystem/tlogger.cpp
-    ../common/tsystem/tpluginmanager.cpp
-    ../common/tsound/tsop.cpp
-    ../common/trop/brush.cpp
-    ../common/trop/runsmap.cpp
-    ../common/trop/tantialias.cpp
-    ../common/trop/tconvolve.cpp
-    ../common/trop/tdespeckle.cpp
-    ../common/trop/tdistancetransform.cpp
-    ../common/trop/terodilate.cpp
-    ../common/trop/tfracmove.cpp
-    ../common/trop/traylit.cpp
-    ../common/trop/trgbmscale.cpp
-    ../common/trop/trop_borders.cpp
-    ../common/tstream/tstreamexception.cpp
-    ../common/tstream/tpersistset.cpp
-    ../common/tmetaimage/tmetaimage.cpp
-    ../common/tvariant.cpp
-    ../common/tsystem/uncpath.cpp
-)
-foreach(_source ${TNZCORE_NOQT_SOURCES})
-    if(NOT _source IN_LIST SOURCES)
-        message(FATAL_ERROR "TNZCORE_NOQT_SOURCES: ${_source} is not in SOURCES")
-    endif()
-endforeach()
-
-if(WITH_QT)
-    add_library(tnzcore SHARED ${HEADERS} ${SOURCES})
-else()
-    add_library(tnzcore SHARED ${TNZCORE_NOQT_SOURCES})
-endif()
+# The sound output on macOS and Linux (tsound_qt.cpp, Qt Multimedia) is
+# toonzqt's since step 13e of doc/nexttoonz_core_noqt.md; Windows keeps
+# tsound_nt.cpp (WinMM) above as the built-in one.
+#
+# One library, with Qt in the build or without (WITH_QT=OFF) since step 20g:
+# what has Qt types is tnzqt's. The iPad build reads SOURCES too
+# (tests/core/ios_core.sh), a line a file: no comments inside it.
+add_library(tnzcore SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)
     add_translation(tnzcore ${HEADERS} ${SOURCES})
@@ -473,24 +312,15 @@ if(BUILD_ENV_MSVC)
         dbghelp.lib
     )
 elseif(BUILD_ENV_APPLE)
-    find_library(AUDIOUNIT_LIB AudioUnit)
-    find_library(AUDIOTB_LIB AudioToolbox)
-    find_library(CARBON_LIB Carbon)
-    find_library(FOUNDATION_LIB Foundation)
-
+    # CoreFoundation: the order of frame letters (tfilepath.cpp);
+    # CoreServices: the trash (tsystempd.cpp); iconv: Shift-JIS
+    # (tstring.cpp, step 17e; glibc has it)
     set(EXTRA_LIBS
-        ${AUDIOUNIT_LIB}
-        ${AUDIOTB_LIB}
-        ${CARBON_LIB}
-        ${FOUNDATION_LIB}
+        "-framework CoreFoundation"
+        "-framework CoreServices"
+        iconv
     )
 elseif(BUILD_ENV_UNIXLIKE)
-    if(NOT BUILD_TARGET_WIN)
-        include_directories(
-            SYSTEM
-            ${FREETYPE_INCLUDE_DIRS}
-        )
-    endif()
     set(EXTRA_LIBS)
     if(BUILD_TARGET_WIN)
         set(EXTRA_LIBS
@@ -524,28 +354,6 @@ endif()
 target_include_directories(tnzcore SYSTEM PRIVATE ${_lzo_include})
 target_link_libraries(tnzcore ${_lzo_library})
 
-if(NOT WITH_QT)
-    # What TNZCORE_NOQT_SOURCES need: the C++ library, on Apple
-    # CoreFoundation (the order of frame letters, tfilepath.cpp), the
-    # compression libraries of the rasters and the image cache, and since
-    # step 8d the canvas the vector images draw on, and Skia to rasterise
-    # them (tvectorrasterizer.cpp, as in the build with Qt).
-    if(APPLE)
-        # CoreServices: the macOS recycle bin (tsystempd.cpp); iconv:
-        # Shift-JIS (tstring.cpp, step 17e; glibc has it)
-        target_link_libraries(tnzcore "-framework CoreFoundation"
-            "-framework CoreServices" iconv)
-    endif()
-    # libjpeg: the jpg format, since step 14e
-    target_link_libraries(tnzcore ${Z_LIB} ${LZ4_LIB} ${JPEG_LIB} tnzcanvas)
-    if(WITH_SKIA)
-        target_link_libraries(tnzcore tnzskia)
-        set_source_files_properties(../common/tvrender/tvectorrasterizer.cpp
-            PROPERTIES COMPILE_DEFINITIONS NEXTTOONZ_WITH_SKIA)
-    endif()
-    return()
-endif()
-
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.
 target_link_libraries(tnzcore
@@ -563,11 +371,6 @@ endif()
 # The canvas interface the vector renderer draws through (the OpenGL canvas
 # went with the old drawing code to tnzglview).
 target_link_libraries(tnzcore tnzcanvas)
-
-# Shift-JIS (fromShiftJisAsQString, tstring.cpp, step 17e); glibc has iconv
-if(APPLE)
-    target_link_libraries(tnzcore iconv)
-endif()
 
 # With Skia, vector images can also be rasterised without OpenGL
 # (tvectorrasterizer.h). Only that one file knows.

@@ -1,168 +1,8 @@
-# Without Qt (WITH_QT=OFF) toonzlib is built since step 18d of
-# doc/nexttoonz_core_noqt.md from the sources that are off Qt
-# (TOONZLIB_NOQT_SOURCES), with libmypaint where it is installed (the
-# desktop). Left out: the *_qt.cpp files that hold the members with Qt
-# types (the scripts are toonzscript's since step 19b). The iPad build reads this list from
-# step 18e (tests/core/ios_core.sh, with mypainttable.h for libmypaint).
-if(NOT WITH_QT)
-    # What compiles without Qt (steps 15e, 16e, 17b, 18c, 18d); a list
-    # line by line, no comments inside: ios_core.sh reads it.
-    set(TOONZLIB_NOQT_SOURCES
-        autoadjust.cpp
-        autoclose.cpp
-        autopos.cpp
-        boardsettings.cpp
-        captureparameters.cpp
-        childstack.cpp
-        cleanupcolorstyles.cpp
-        cleanuppalette.cpp
-        cleanupparameters.cpp
-        columnfan.cpp
-        convert2tlv.cpp
-        customvectorbrushexporter.cpp
-        doubleparamcmd.cpp
-        dpiscale.cpp
-        filepathproperties.cpp
-        fill.cpp
-        fillutil.cpp
-        fullcolorpalette.cpp
-        fxcommand.cpp
-        fxdag.cpp
-        hook.cpp
-        ikengine.cpp
-        ikjacobian.cpp
-        iknode.cpp
-        ikskeleton.cpp
-        imagebuilders.cpp
-        imagechanges.cpp
-        imagelocation.cpp
-        imagemanager.cpp
-        imagepaintersettings.cpp
-        imagestyles.cpp
-        levelproperties.cpp
-        levelset.cpp
-        levelupdater.cpp
-        logger.cpp
-        movierenderer.cpp
-        multimediarenderer.cpp
-        mypaintbrushstyle.cpp
-        Naa2TlvConverter.cpp
-        namebuilder.cpp
-        navigationtags.cpp
-        observer.cpp
-        onionskinmask.cpp
-        orientationcore.cpp
-        outputproperties.cpp
-        palettecmd.cpp
-        palettecontrollercore.cpp
-        plasticdeformerfx.cpp
-        preferences.cpp
-        rasterbrush.cpp
-        rasterstrokegenerator.cpp
-        scenefx.cpp
-        sceneproperties.cpp
-        sceneresources.cpp
-        skeleton.cpp
-        skeletonlut.cpp
-        stage.cpp
-        stage2.cpp
-        stageobjectutil.cpp
-        stageplayer.cpp
-        stagevisitor.cpp
-        strokegenerator.cpp
-        studiopalette.cpp
-        studiopalettecmd.cpp
-        targetcolors.cpp
-        tbinarizer.cpp
-        tcamera.cpp
-        tcenterlineadjustments.cpp
-        tcenterlinecolors.cpp
-        tcenterlinepolygonizer.cpp
-        tcenterlineskeletonizer.cpp
-        tcenterlinetostrokes.cpp
-        tcenterlinevectorizer.cpp
-        tcleanupper.cpp
-        tcolumnfx.cpp
-        tcolumnfxset.cpp
-        tcolumnhandlecore.cpp
-        tdistort.cpp
-        tframehandlecore.cpp
-        tfxhandlecore.cpp
-        tlog.cpp
-        tnewoutlinevectorize.cpp
-        tobjecthandlecore.cpp
-        tonionskinmaskhandlecore.cpp
-        toonzfolders.cpp
-        toonzimageutils.cpp
-        toonzscene.cpp
-        toutlinevectorizer.cpp
-        tpalettehandlecore.cpp
-        tpinnedrangeset.cpp
-        tproject.cpp
-        trastercentroid.cpp
-        trasterimageutils.cpp
-        tscenehandlecore.cpp
-        tstageobject.cpp
-        tstageobjectcmd.cpp
-        tstageobjectspline.cpp
-        tstageobjecttree.cpp
-        ttilesaver.cpp
-        ttileset.cpp
-        tvectorimageutils.cpp
-        txshcell.cpp
-        txshchildlevel.cpp
-        txshcolumn.cpp
-        txsheet.cpp
-        txsheetexpr.cpp
-        txsheethandlecore.cpp
-        txshlevel.cpp
-        txshlevelcolumn.cpp
-        txshlevelhandlecore.cpp
-        txshmeshcolumn.cpp
-        txshnoteset.cpp
-        txshpalettecolumn.cpp
-        txshpalettelevel.cpp
-        txshsimplelevel.cpp
-        txshsoundcolumn.cpp
-        txshsoundlevel.cpp
-        txshsoundtextcolumn.cpp
-        txshsoundtextlevel.cpp
-        txshzeraryfxcolumn.cpp
-        txshzeraryfxlevel.cpp
-        vectorizerparameters.cpp
-        vectorrasterizergl.cpp
-        withoutopengl.cpp
-        withouttext.cpp
-        xshhandlemanager.cpp
-        sandor_fxs/blend.cpp
-        sandor_fxs/BlurMatrix.cpp
-        sandor_fxs/CallCircle.cpp
-        sandor_fxs/calligraph.cpp
-        sandor_fxs/CallParam.cpp
-        sandor_fxs/CIL.cpp
-        sandor_fxs/EraseContour.cpp
-        sandor_fxs/InputParam.cpp
-        sandor_fxs/Params.cpp
-        sandor_fxs/Pattern.cpp
-        sandor_fxs/patternmap.cpp
-        sandor_fxs/PatternMapParam.cpp
-        sandor_fxs/PatternPosition.cpp
-        sandor_fxs/SDirection.cpp
-        sandor_fxs/SError.cpp
-        sandor_fxs/STColSelPic.cpp
-        sandor_fxs/STPic.cpp
-        sandor_fxs/toonz4_6staff.cpp
-        sandor_fxs/YOMBInputParam.cpp
-        sandor_fxs/YOMBParam.cpp
-    )
-    add_library(toonzlib SHARED ${TOONZLIB_NOQT_SOURCES})
-    target_compile_definitions(toonzlib PRIVATE TOONZLIB_EXPORTS)
-    target_include_directories(toonzlib SYSTEM PRIVATE ${MYPAINT_LIB_INCLUDE_DIRS})
-    target_link_libraries(toonzlib tnzcore tnzbase tnzext tnzcanvas
-        ${MYPAINT_LIB_LDFLAGS})
-    return()
-endif()
-
+# One library, with Qt in the build or without (WITH_QT=OFF), since step 20g
+# of doc/nexttoonz_core_noqt.md. The members with Qt types are tnzqt's, the
+# scripts toonzscript's, the OpenGL toonzglview's. The iPad build reads
+# SOURCES too (tests/core/ios_core.sh, with mypainttable.h for libmypaint),
+# a line a file: no comments inside it.
 set(HEADERS
     ../include/toonz/fullcolorpalette.h
     ../include/toonz/movierenderer.h
@@ -181,7 +21,6 @@ set(HEADERS
     ../include/toonz/tscenehandlecore.h
     ../include/toonz/txsheethandlecore.h
     ../include/toonz/txshlevelhandlecore.h
-    ${MOC_HEADERS}
     autoadjust.h
     autopos.h
     cleanupcommon.h
@@ -473,6 +312,7 @@ if(BUILD_TARGET_WIN)
 endif()
 
 add_library(toonzlib SHARED ${HEADERS} ${SOURCES})
+target_include_directories(toonzlib SYSTEM PRIVATE ${MYPAINT_LIB_INCLUDE_DIRS})
 
 if(WITH_TRANSLATION)
     # The scripts, in this folder but built into toonzscript since step 19b
@@ -504,28 +344,11 @@ include_directories(
     ../toonzfarm/include
 )
 
+target_link_libraries(toonzlib tnzcore tnzbase tnzext ${MYPAINT_LIB_LDFLAGS})
 if(BUILD_ENV_MSVC)
-    target_link_libraries(toonzlib
-        ${MYPAINT_LIB_LDFLAGS} vfw32.lib
-        tnzcore tnzbase tnzext
-    )
-elseif(BUILD_ENV_APPLE)
-    set(EXTRA_LIBS
-        "$<TARGET_FILE:tnzcore>"
-	    "$<TARGET_FILE:tnzbase>"
-	    "$<TARGET_FILE:tnzext>"
-        ${MYPAINT_LIB_LDFLAGS}
-    )
-
-    target_link_libraries(toonzlib ${EXTRA_LIBS})
-elseif(BUILD_ENV_UNIXLIKE)
-    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext")
-
-    if(BUILD_TARGET_WIN)
-        set(EXTRA_LIBS ${EXTRA_LIBS} -lvfw32)
-    endif()
-
-    target_link_libraries(toonzlib ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
+    target_link_libraries(toonzlib vfw32.lib)
+elseif(BUILD_TARGET_WIN)
+    target_link_libraries(toonzlib -lvfw32)
 endif()
 
 # No Qt since step 20e of doc/nexttoonz_core_noqt.md (the Qt side is in
@@ -540,5 +363,4 @@ target_link_libraries(toonzlib tnzcanvas)
 # No OpenGL since step 17.1f of doc/nexttoonz_core_noqt.md (decision Q17-B):
 # not tnzglview, OpenGL, GLU or GLEW. What toonzlib drew with OpenGL is in
 # toonzglview, above it, which the programs install (toonz/toonzglview.h).
-# CI checks that toonzlib links none of them (workflow_macos.yml,
-# workflow_linux.yml).
+# CI checks it (ci-scripts/check_core_links.sh).

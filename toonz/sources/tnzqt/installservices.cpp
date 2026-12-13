@@ -71,3 +71,8 @@ void TnzQt::nameApplication() {
   QCoreApplication::setApplicationName(
       QString::fromStdString(TEnv::getApplicationName()));
 }
+
+#ifndef MACOSX
+// The macOS implementation is in windowrestoration_mac.mm.
+void TnzQt::disableWindowStateRestoration() {}
+#endif

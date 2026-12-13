@@ -14,10 +14,9 @@
 #   ios_core_objects           every object of the core (array)
 #   ios_core_libs              what to link them with (array)
 #
-# The file lists are read from the CMake lists the WITH_QT=OFF build uses
-# (TNZCORE_NOQT_SOURCES in tnzcore/CMakeLists.txt, IMAGE_NOQT_SOURCES in
-# image/CMakeLists.txt, TNZBASE_NOQT_SOURCES, tnzext's and sound's SOURCES),
-# so this builds what that build does: the vector images drawn by Skia
+# The file lists are read from each library's CMakeLists.txt (SOURCES, the
+# one list of every build since step 20g), so this builds what the desktop
+# does, but its additions on Windows and for OpenCV: the vector images drawn by Skia
 # (tnzcanvas, tnzskia, colorfx, since step 8d), tnzext (12f), LZO (13a), the
 # sound library (13e) and the image formats with libjpeg, libpng and libtiff
 # (14e; decision Q14-D: from the tree, nothing downloaded), toonzlib (18e),
@@ -207,11 +206,11 @@ done
 # The core's own sources.
 ios_core_files=()
 while read -r f; do ios_core_files+=("$ios_sources/tnzcore/$f"); done \
-  < <(ios_cmake_list "$ios_sources/tnzcore/CMakeLists.txt" TNZCORE_NOQT_SOURCES)
+  < <(ios_cmake_list "$ios_sources/tnzcore/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_sources/image/$f"); done \
-  < <(ios_cmake_list "$ios_sources/image/CMakeLists.txt" IMAGE_NOQT_SOURCES)
+  < <(ios_cmake_list "$ios_sources/image/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_sources/tnzbase/$f"); done \
-  < <(ios_cmake_list "$ios_sources/tnzbase/CMakeLists.txt" TNZBASE_NOQT_SOURCES)
+  < <(ios_cmake_list "$ios_sources/tnzbase/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_sources/tnzext/$f"); done \
   < <(ios_cmake_list "$ios_sources/tnzext/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_sources/sound/$f"); done \
@@ -221,12 +220,12 @@ ios_core_files+=("$ios_sources"/colorfx/colorfx.cpp "$ios_sources"/colorfx/color
                  "$ios_sources"/colorfx/strokestyles.cpp
                  "$ios_sources"/colorfx/flowlinestrokestyle.cpp
                  "$ios_sources"/tnzcanvas/*.cpp "$ios_sources"/tnzskia/*.cpp)
-# toonzlib since step 18e: its sources off Qt (TOONZLIB_NOQT_SOURCES), with
+# toonzlib since step 18e, with
 # MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
 while read -r f; do ios_core_files+=("$ios_sources/toonzlib/$f"); done \
-  < <(ios_cmake_list "$ios_sources/toonzlib/CMakeLists.txt" TOONZLIB_NOQT_SOURCES)
+  < <(ios_cmake_list "$ios_sources/toonzlib/CMakeLists.txt" SOURCES)
 
-# stdfx since step 19h: its effects without OpenCV (TNZSTDFX_NOQT_SOURCES),
+# stdfx since step 19h: its effects without OpenCV (SOURCES),
 # with kiss_fft from the tree; and the engine API, which renders with them
 # (decision Q19-F (a)).
 ios_kiss=$ios_third/kiss_fft
@@ -235,7 +234,7 @@ while read -r f; do
     '${SDKROOT}'/*) ios_core_files+=("$ios_third/${f#'${SDKROOT}'/}") ;;
     *) ios_core_files+=("$ios_sources/stdfx/$f") ;;
   esac
-done < <(ios_cmake_list "$ios_sources/stdfx/CMakeLists.txt" TNZSTDFX_NOQT_SOURCES)
+done < <(ios_cmake_list "$ios_sources/stdfx/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_sources/engine/$f"); done \
   < <(ios_cmake_list "$ios_sources/engine/CMakeLists.txt" SOURCES)
 

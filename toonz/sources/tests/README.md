@@ -54,14 +54,14 @@ ctest -R TFilePath
 
 ## Building the core without Qt
 
-Phase 2 of the plan moves the core libraries off Qt one step at a time
-(`doc/nexttoonz_core_noqt.md`). `-DWITH_QT=OFF` configures a build that does
-not look for Qt at all: it has the canvas libraries, tnzcore made of the
-sources that are off Qt already (`TNZCORE_NOQT_SOURCES` in
-`tnzcore/CMakeLists.txt`) and the unit tests that need no more
-(`NEXTTOONZ_CORE_NOQT_TEST_SOURCES` here, still registered as `core.*`). The
-application, the command-line tools, the toonzlib and GL canvas tests, the
-golden renders and the fixture generator are left out. Use a build directory
+The core libraries have no Qt (Phase 2 of the plan,
+`doc/nexttoonz_core_noqt.md`). `-DWITH_QT=OFF` configures a build that does
+not look for Qt at all: it has the core, the same libraries from the same
+source lists as the full build (stdfx without its two OpenCV fxs,
+`WITH_OPENCV_FXS`), the engine API, and the unit tests that need no Qt
+(`NEXTTOONZ_CORE_NOQT_TEST_SOURCES` here, still registered as `core.*`, and
+the `*_noqt` ones). The application, the command-line tools, the GL canvas
+tests, the golden renders and the fixture generator are left out. Use a build directory
 of its own; the third-party libraries are found as in the full build:
 
 ```

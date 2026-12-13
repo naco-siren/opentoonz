@@ -115,6 +115,10 @@ option(WITH_TESTS "Build the GoogleTest unit tests and register ctest targets" O
 option(WITH_SKIA "Build tnzskia, the canvas backend that rasterises with Skia (see tnzskia/CMakeLists.txt for where Skia comes from)" OFF)
 option(WITH_QT "Build everything that needs Qt. OFF builds only the core libraries, or the parts of them, that are off Qt already, with their tests (doc/nexttoonz_core_noqt.md)" ON)
 
+# The fxs made with OpenCV (the lazy brush and the bloom): the build without Qt
+# stands for the iPad, which has no OpenCV (decisions Q19-D (b), Q20-F).
+option(WITH_OPENCV_FXS "Build the fxs made with OpenCV into stdfx" ${WITH_QT})
+
 # Always export compile_commands.json for clangd, clang-tidy and friends.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -354,10 +358,13 @@ endif()
 
 
 if(PLATFORM EQUAL 64)
-    if(BUILD_ENV_UNIXLIKE)
-        find_package(OpenCV REQUIRED)
-    else() # Windows and MacOS case
-        find_package(OpenCV 4.1 REQUIRED)
+    # (the application's stop motion uses it as well)
+    if(WITH_QT OR WITH_OPENCV_FXS)
+        if(BUILD_ENV_UNIXLIKE)
+            find_package(OpenCV REQUIRED)
+        else() # Windows and MacOS case
+            find_package(OpenCV 4.1 REQUIRED)
+        endif()
     endif()
     #include_directories(
     #    ${SDKROOT}/libjpeg-turbo64/include
@@ -786,14 +793,9 @@ set(CMAKE_C_FLAGS "${C_WARNINGS} ${CMAKE_C_FLAGS}")
 set(CMAKE_CXX_FLAGS "${CXX_WARNINGS} ${CMAKE_CXX_FLAGS}")
 
 if(NOT WITH_QT)
-    # Without Qt: the canvas libraries, tnzcore made of its sources that are
-    # off Qt already (TNZCORE_NOQT_SOURCES in tnzcore/CMakeLists.txt),
-    # colorfx, the image library's pli reader and writer
-    # (IMAGE_NOQT_SOURCES) and, since step 10h, tnzbase
-    # (TNZBASE_NOQT_SOURCES), and since step 12f tnzext whole. Since step 8d
-    # tnzcore draws vector images on the canvas, rasterised by Skia; the
-    # OpenGL canvas is not built. The lists grow with the migration in
-    # doc/nexttoonz_core_noqt.md.
+    # Without Qt: the core, the same libraries from the same sources as in
+    # the build with Qt (step 20g of doc/nexttoonz_core_noqt.md), without what
+    # is above it: OpenGL's, Qt's, the programs'.
     set(NEXTTOONZ_CANVAS_LIBS tnzcanvas)
     if(WITH_SKIA)
         list(APPEND NEXTTOONZ_CANVAS_LIBS tnzskia)
@@ -807,18 +809,10 @@ if(NOT WITH_QT)
     add_subdirectory(colorfx)
     add_subdirectory(image)
     add_subdirectory(tnzbase)
-    # since step 12f: Plastic and the stroke deformations (no Qt, no
-    # OpenGL since 12b and 12c), with SuperLU
     add_subdirectory(tnzext)
-    # since step 13e: wav, aiff and raw (the formats through ffmpeg are
-    # ffmpegio's, desktop only)
     add_subdirectory(sound)
-    # since step 15e: toonzlib's sources that are off Qt, compiled only
-    # (Preferences)
     add_subdirectory(toonzlib)
-    # since step 19g: the effects, but those made with OpenCV
     add_subdirectory(stdfx)
-    # since step 19h: the engine API, which the iPad renders through
     add_subdirectory(engine)
 
     if(WITH_TESTS)

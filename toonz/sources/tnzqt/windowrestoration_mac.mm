@@ -1,4 +1,4 @@
-#include "tsystem.h"
+#include "tnzqt.h"
 
 #import <Foundation/Foundation.h>
 
@@ -7,7 +7,7 @@
 // YES. The registration domain is enough for that lookup and, unlike a
 // stored preference, is not shared with the OpenToonz application that
 // lives in the same bundle.
-void TSystem::disableWindowStateRestoration() {
+void TnzQt::disableWindowStateRestoration() {
   @autoreleasepool {
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
       @"ApplePersistenceIgnoreState" : @YES

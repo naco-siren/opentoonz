@@ -68,9 +68,8 @@ list(REMOVE_ITEM NEXTTOONZ_CORE_TEST_SOURCES
 list(APPEND NEXTTOONZ_CORE_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp)
 
-# The ones that need no more of tnzcore than its sources that are off Qt
-# (TNZCORE_NOQT_SOURCES), and no Qt themselves: with WITH_QT=OFF the core
-# test binary is made of these alone.
+# The ones that need no Qt themselves: with WITH_QT=OFF the core test binary is
+# made of these alone.
 # Since step 10h the tests of tnzbase (test_tunit, test_tparam,
 # test_texpression, test_trenderer) too. test_executor.cpp stays last: it
 # shuts the thread pool down for the whole process (the iPad simulator runs
