@@ -57,11 +57,11 @@ std::string read(const std::string &path) {
 // Loads the plugins once for the process, as main() and tcomposer do.
 class PluginHost : public ::testing::Test {
 protected:
-  static bool s_loaded;
+  // what the plugin that cannot start was asked for (failing_plugin.cpp)
+  static std::string s_failingLog;
 
   static void SetUpTestSuite() {
-    if (s_loaded) return;
-    s_loaded = true;
+    if (!s_failingLog.empty()) return;
     const TFilePath dir = TEnv::getStuffDir() + "plugins";
     TSystem::mkDir(dir);
     // (in a folder: they are looked for in folders of any depth)
@@ -70,6 +70,8 @@ protected:
     const QDir from(NEXTTOONZ_TEST_PLUGINS_DIR);
     for (const QString &name : from.entryList({"*.plugin"}, QDir::Files))
       ASSERT_TRUE(QFile::copy(from.filePath(name), to + "/" + name));
+    s_failingLog = dir.getQString().toStdString() + "/failing.log";
+    qputenv("NEXTTOONZ_FAILING_PLUGIN_LOG", s_failingLog.c_str());
     while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
   }
 
@@ -78,7 +80,7 @@ protected:
   }
 };
 
-bool PluginHost::s_loaded = false;
+std::string PluginHost::s_failingLog;
 
 // Without the range of whole numbers for a copy: TIntParam's copy
 // constructor does not set it (known issue 118)
@@ -281,6 +283,13 @@ TEST_F(PluginHost, MenuEntriesByVendor) {
     delete vendor.second;
   }
   nexttoonz_test::expectPinnedText("plugins", "menu", s.str());
+}
+
+// Known issue 113: the host went on with a plugin that had reported a failure,
+// and setup() got an interface already freed.
+TEST_F(PluginHost, PluginThatCannotStartIsLeftOut) {
+  EXPECT_EQ(read(s_failingLog), "init\n");
+  EXPECT_EQ(create("failing.plugin"), nullptr);
 }
 
 TEST_F(PluginHost, FxsAndTheirParameters) {

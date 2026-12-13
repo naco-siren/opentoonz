@@ -2,7 +2,7 @@
 # doc/nexttoonz_core_noqt.md takes it out of the interface library: the three
 # sample plugins of the repository (plugins/) are built and loaded, then their
 # menu entries, parameters, parameter pages and pictures are compared with
-# data/plugins/.
+# data/plugins/. With them goes one that cannot start (failing_plugin.cpp).
 # The toonzlib tests' environment (../toonzlib/toonzlib_test_main.cpp) with a
 # QApplication, for the pages' widgets.
 
@@ -14,10 +14,12 @@ add_executable(nexttoonz_plugin_tests
 
 # as plugins/*/CMakeLists.txt build them for their own use
 set(_plugins ${CMAKE_SOURCE_DIR}/../../plugins)
-foreach(_plugin blur geom multi)
+foreach(_plugin blur geom multi failing)
     set(_source ${_plugins}/${_plugin}/${_plugin}.cpp)
     if(_plugin STREQUAL "multi")
         set(_source ${_plugins}/multiplugin/multi.cpp)
+    elseif(_plugin STREQUAL "failing")
+        set(_source failing_plugin.cpp)
     endif()
     add_library(nexttoonz_plugin_${_plugin} MODULE ${_source})
     set_target_properties(nexttoonz_plugin_${_plugin} PROPERTIES

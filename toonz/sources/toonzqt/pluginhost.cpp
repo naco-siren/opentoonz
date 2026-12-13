@@ -1405,48 +1405,54 @@ void Loader::doLoad(const QString &file) {
           // unknown version : gracefully end
         }
 
-        emit load_finished(pi);
-
-        if (pi) {
-          try {
-            if (pi->ini_) {
-              /* interface is allocated per plugin instance to avoid affecting
-                 others if destroyed inside plugin. */
-              host_interface_t *host  = new host_interface_t;
-              host->ver.major         = 1;
-              host->ver.minor         = 0;
-              host->query_interface   = query_interface;
-              host->release_interface = release_interface;
-              int ret                 = pi->ini_(host);
-              if (ret) {
-                delete host;
-                std::domain_error(
-                    "failed initialized: error on _toonz_plugin_init");
-              }
-              pi->host_ = host;
-              pi->decl_ = new PluginDeclaration(pi);
-            } else {
-              /* Could exit earlier, but being too sensitive makes debugging
-                 hard, so tolerate to some extent. */
-              throw std::domain_error("not found _toonz_plugin_init");
+        /* A plugin that reports a failure is left out: neither listed nor set
+           up, and its toonz_plugin_exit() is not called. */
+        bool started = true;
+        try {
+          if (pi->ini_) {
+            /* interface is allocated per plugin instance to avoid affecting
+               others if destroyed inside plugin. */
+            std::unique_ptr<host_interface_t> host(new host_interface_t);
+            host->ver.major         = 1;
+            host->ver.minor         = 0;
+            host->query_interface   = query_interface;
+            host->release_interface = release_interface;
+            if (pi->ini_(host.get())) {
+              started = false;
+              throw std::domain_error(
+                  "failed initialized: error on _toonz_plugin_init");
             }
-          } catch (const std::exception &e) {
-            printf("Exception occurred after plugin loading: %s\n", e.what());
+            pi->host_ = host.release();
+            pi->decl_ = new PluginDeclaration(pi);
+          } else {
+            /* Could exit earlier, but being too sensitive makes debugging
+               hard, so tolerate to some extent. */
+            throw std::domain_error("not found _toonz_plugin_init");
           }
+        } catch (const std::exception &e) {
+          printf("Exception occurred after plugin loading: %s\n", e.what());
+        }
+
+        const library_t library = pi->library_;
+        if (started) {
+          emit load_finished(pi);
 
           if (pi->handler_ && pi->handler_->setup) {
             PluginSetupMessage(pi).sendBlocking();
           }
+        } else {
+          pi->fin_ = nullptr;
+          delete pi;
+          pi = nullptr;
+        }
 
-          if (probinfo + 1 < probinfo_end) {
-            /* for a next plugin on the library */
-            auto prev = pi->library_;
-            pi        = new PluginInformation;
-            /* instance‑independent unique resources need to be carried over */
-            pi->library_ = prev;
-            pi->ini_     = ini;
-            pi->fin_     = fin;
-          }
+        if (probinfo + 1 < probinfo_end) {
+          /* for a next plugin on the library */
+          pi = new PluginInformation;
+          /* instance-independent unique resources need to be carried over */
+          pi->library_ = library;
+          pi->ini_     = ini;
+          pi->fin_     = fin;
         }
       }
     } catch (const std::exception &e) {
