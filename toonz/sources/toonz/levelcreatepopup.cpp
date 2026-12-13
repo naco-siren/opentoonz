@@ -5,7 +5,6 @@
 // Tnz6 includes
 #include "menubarcommandids.h"
 #include "tapp.h"
-#include "levelcommand.h"
 #include "formatsettingspopups.h"
 
 // TnzTools includes
@@ -15,7 +14,6 @@
 #include "toonzqt/menubarcommand.h"
 #include "toonzqt/gutil.h"
 #include "toonzqt/doublefield.h"
-#include "historytypes.h"
 
 // TnzTools includes
 #include "tools/assistant.h"
@@ -23,35 +21,23 @@
 
 // TnzLib includes
 #include "toonz/toonzscene.h"
-#include "toonz/txsheet.h"
-#include "toonz/txshcell.h"
-#include "toonz/txshsimplelevel.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/txshleveltypes.h"
-#include "toonz/levelset.h"
-#include "toonz/levelproperties.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/childstack.h"
+#include "toonz/levelset.h"
+#include "toonz/namebuilder.h"
 #include "toonz/tcamera.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
 #include "toonz/tscenehandle.h"
-#include "toonz/txsheethandle.h"
 #include "toonz/tpalettehandle.h"
 #include "toonz/preferences.h"
 #include "toonz/palettecontroller.h"
 #include "toonz/tproject.h"
-#include "toonz/namebuilder.h"
-#include "toonz/childstack.h"
 #include "toutputproperties.h"
 
 // TnzCore includes
 #include "tsystem.h"
-#include "tpalette.h"
-#include "tvectorimage.h"
-#include "trasterimage.h"
-#include "ttoonzimage.h"
 #include "tmetaimage.h"
-#include "timagecache.h"
-#include "tundo.h"
 #include "filebrowsermodel.h"
 
 // Qt includes
@@ -64,116 +50,6 @@
 #include <QRegularExpression>
 
 using namespace DVGui;
-
-//=============================================================================
-namespace {
-//-----------------------------------------------------------------------------
-
-//=============================================================================
-// CreateLevelUndo
-//-----------------------------------------------------------------------------
-
-class CreateLevelUndo final : public TUndo {
-  int m_rowIndex;
-  int m_columnIndex;
-  int m_frameCount;
-  int m_oldLevelCount;
-  int m_step;
-  TXshSimpleLevelP m_sl;
-  bool m_areColumnsShifted;
-
-public:
-  CreateLevelUndo(int row, int column, int frameCount, int step,
-                  bool areColumnsShifted)
-      : m_rowIndex(row)
-      , m_columnIndex(column)
-      , m_frameCount(frameCount)
-      , m_step(step)
-      , m_sl(nullptr)
-      , m_areColumnsShifted(areColumnsShifted) {
-    TApp *app         = TApp::instance();
-    ToonzScene *scene = app->getCurrentScene()->getScene();
-    m_oldLevelCount   = scene->getLevelSet()->getLevelCount();
-  }
-
-  ~CreateLevelUndo() override = default;
-
-  void onAdd(const TXshSimpleLevelP &sl) { m_sl = sl; }
-
-  void undo() const override {
-    TApp *app         = TApp::instance();
-    ToonzScene *scene = app->getCurrentScene()->getScene();
-    TXsheet *xsh      = scene->getXsheet();
-
-    if (m_areColumnsShifted) {
-      xsh->removeColumn(m_columnIndex);
-    } else if (m_frameCount > 0) {
-      xsh->removeCells(m_rowIndex, m_columnIndex, m_frameCount);
-    }
-
-    if (TLevelSet *levelSet = scene->getLevelSet()) {
-      int m = levelSet->getLevelCount();
-      while (m > 0 && m > m_oldLevelCount) {
-        --m;
-        if (TXshLevel *level = levelSet->getLevel(m)) {
-          levelSet->removeLevel(level);
-        }
-      }
-    }
-
-    app->getCurrentScene()->notifySceneChanged();
-    app->getCurrentScene()->notifyCastChange();
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    if (!m_sl) return;
-
-    TApp *app         = TApp::instance();
-    ToonzScene *scene = app->getCurrentScene()->getScene();
-    // Using getPointer() instead of get()
-    scene->getLevelSet()->insertLevel(m_sl.getPointer());
-
-    TXsheet *xsh = scene->getXsheet();
-    if (m_areColumnsShifted) {
-      xsh->insertColumn(m_columnIndex);
-    }
-
-    std::vector<TFrameId> fids;
-    m_sl->getFids(fids);
-
-    int i = m_rowIndex;
-    int f = 0;
-    while (i < m_frameCount + m_rowIndex) {
-      TFrameId fid = (!fids.empty()) ? fids[f] : TFrameId(i);
-      // Using getPointer() instead of get()
-      TXshCell cell(m_sl.getPointer(), fid);
-      f++;
-      xsh->setCell(i, m_columnIndex, cell);
-      int temp = i++;
-
-      while (i < m_step + temp) {
-        xsh->setCell(i++, m_columnIndex, cell);
-      }
-    }
-
-    app->getCurrentScene()->notifySceneChanged();
-    app->getCurrentScene()->notifyCastChange();
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Create Level %1 at Column %2")
-        .arg(QString::fromStdWString(m_sl->getName()))
-        .arg(QString::number(m_columnIndex + 1))).toStdWString();
-  }
-};
-
-//-----------------------------------------------------------------------------
-}  // anonymous namespace
-//-----------------------------------------------------------------------------
 
 //=============================================================================
 /*! \class LevelCreatePopup
@@ -486,240 +362,89 @@ void LevelCreatePopup::onFrameFormatButton() {
 
 //-----------------------------------------------------------------------------
 
+// The assistant that a new level begins with when Auto-Switch & Keep is
+// enabled and a type is memorized.
+static TImageP createDefaultAssistant() {
+  if (!isEditAssistantsAutoSwitchAndKeepEnabled()) return TImageP();
+  QString defType = Preferences::instance()->getDefAssistantType();
+  if (defType.isEmpty()) return TImageP();
+  TStringId typeId = TStringId::find(defType.toStdString());
+  if (!TMetaObject::findType(typeId)) return TImageP();
+  TMetaObjectP object(new TMetaObject(typeId));
+  TAssistantBase *assistant = object->getHandler<TAssistantBase>();
+  if (!assistant) return TImageP();
+  assistant->setDefaults();
+  assistant->move(TPointD(0, 0));
+  TMetaImage *metaImage = new TMetaImage();
+  TImageP img(metaImage);
+  TMetaImage::Writer writer(*metaImage);
+  writer->push_back(object);
+  return img;
+}
+
+//-----------------------------------------------------------------------------
+
 bool LevelCreatePopup::apply() {
-  TApp *app = TApp::instance();
-  int row   = app->getCurrentFrame()->getFrame();
-  int col   = app->getCurrentColumn()->getColumnIndex();
+  TApp *app                    = TApp::instance();
+  const TXsheetCmdContext &ctx = app->getXsheetCmdContext();
+  ToonzScene *scene            = app->getCurrentScene()->getScene();
 
-  ToonzScene *scene = app->getCurrentScene()->getScene();
-  TXsheet *xsh      = scene->getXsheet();
+  TLevelCmd::TNewLevel params;
+  params.type = getLevelType();
+  params.from = static_cast<int>(m_fromFld->getValue());
+  params.to   = static_cast<int>(m_toFld->getValue());
+  params.inc  = static_cast<int>(m_incFld->getValue());
+  params.step = static_cast<int>(m_stepFld->getValue());
+  params.dpi  = m_dpiFld->getValue();
+  params.resolution =
+      TDimension(std::max(tround(m_widthFld->getValue() * params.dpi), 1),
+                 std::max(tround(m_heightFld->getValue() * params.dpi), 1));
+  params.folder = TFilePath(m_pathFld->getPath().toStdWString());
+  params.format = m_rasterFormatOm->currentData().toString().toStdString();
+  if (params.type == META_XSHLEVEL)
+    params.firstImage = createDefaultAssistant();
 
-  bool validColumn = true;
-  if (TXshColumn *column = xsh->getColumn(col)) {
-    validColumn = (column->getColumnType() == TXshColumn::eLevelType);
-  }
-
-  int from   = static_cast<int>(m_fromFld->getValue());
-  int to     = static_cast<int>(m_toFld->getValue());
-  int inc    = static_cast<int>(m_incFld->getValue());
-  int step   = static_cast<int>(m_stepFld->getValue());
-  double w   = m_widthFld->getValue();
-  double h   = m_heightFld->getValue();
-  double dpi = m_dpiFld->getValue();
-  int xres   = std::max(tround(w * dpi), 1);
-  int yres   = std::max(tround(h * dpi), 1);
-  int lType  = getLevelType();
-
-  std::wstring levelName = m_nameFld->text().toStdWString();
+  params.name = m_nameFld->text().toStdWString();
   // Remove leading and trailing whitespace
-  auto start = levelName.find_first_not_of(L' ');
-  if (start == std::wstring::npos) {
-    levelName.clear();
-  } else {
-    auto end  = levelName.find_last_not_of(L' ');
-    levelName = levelName.substr(start, end - start + 1);
-  }
+  auto start = params.name.find_first_not_of(L' ');
+  if (start == std::wstring::npos)
+    params.name.clear();
+  else
+    params.name = params.name.substr(
+        start, params.name.find_last_not_of(L' ') - start + 1);
 
-  if (levelName.empty()) {
-    error(tr("No level name specified: please choose a valid level name"));
+  if (!params.name.empty() &&
+      isReservedFileName_message(QString::fromStdWString(params.name)))
+    return false;
+
+  bool nameTaken;
+  const TCmdResult check = TLevelCmd::checkNewLevel(params, ctx, nameTaken);
+  if (!check) {
+    error(QString::fromStdWString(check.error));
+    if (nameTaken) m_nameFld->selectAll();
     return false;
   }
 
-  if (isReservedFileName_message(QString::fromStdWString(levelName))) {
-    return false;
-  }
-
-  if (from > to) {
-    error(tr("Invalid frame range"));
-    return false;
-  }
-  if (inc <= 0) {
-    error(tr("Invalid increment value"));
-    return false;
-  }
-  if (step <= 0) {
-    error(tr("Invalid step value"));
-    return false;
-  }
-
-  int numFrames = step * (((to - from) / inc) + 1);
-
-  TXshLevel *existingLevel = scene->getLevelSet()->getLevel(levelName);
-  if (existingLevel) {
-    // Check if the existing level can be removed
-    if (!Preferences::instance()->isAutoRemoveUnusedLevelsEnabled() ||
-        scene->getChildStack()->getTopXsheet()->isLevelUsed(existingLevel)) {
-      error(
-          tr("The level name specified is already used: please choose a "
-             "different level name"));
-      m_nameFld->selectAll();
-      return false;
-    }
-    // If existingLevel is not null, it will be removed afterwards
-  }
-
-  TFilePath parentDir(m_pathFld->getPath().toStdWString());
-  TFilePath fp =
-      scene->getDefaultLevelPath(lType, levelName).withParentDir(parentDir);
-
-  if (lType == OVL_XSHLEVEL || lType == TZI_XSHLEVEL) {
-    fp = fp.withType(m_rasterFormatOm->currentData().toString().toStdString());
-  }
-
-  TFilePath actualFp = scene->decodeFilePath(fp);
-  if (TSystem::doesExistFileOrLevel(actualFp)) {
-    error(
-        tr("The level name specified is already used: please choose a "
-           "different level name"));
-    m_nameFld->selectAll();
-    return false;
-  }
-
-  parentDir = scene->decodeFilePath(parentDir);
-  if (!TFileStatus(parentDir).doesExist()) {
+  const TFilePath folder = scene->decodeFilePath(params.folder);
+  const bool newFolder   = !TFileStatus(folder).doesExist();
+  if (newFolder) {
     QString question = tr("Folder %1 doesn't exist.\nDo you want to create it?")
-                           .arg(toQString(parentDir));
+                           .arg(toQString(folder));
     int ret = DVGui::MsgBox(question, QObject::tr("Yes"), QObject::tr("No"));
     if (ret == 0 || ret == 2) return false;
-
-    try {
-      TSystem::mkDir(parentDir);
-      DvDirModel::instance()->refreshFolder(parentDir.getParentDir());
-    } catch (...) {
-      error(tr("Unable to create %1").arg(toQString(parentDir)));
-      return false;
-    }
   }
 
-  TUndoManager::manager()->beginBlock();
-
-  // existingLevel is not nullptr only if the level is unused AND
-  // the preference option AutoRemoveUnusedLevels is ON
-  if (existingLevel) {
-    bool ok = LevelCmd::removeLevelFromCast(existingLevel, scene, false);
-    Q_ASSERT(ok);
-    DVGui::info(QObject::tr("Removed unused level %1 from the scene cast. "
-                            "(This behavior can be disabled in Preferences.)")
-                    .arg(QString::fromStdWString(levelName)));
+  const TCmdResult result = TLevelCmd::createLevel(params, ctx);
+  if (newFolder && TFileStatus(folder).doesExist())
+    DvDirModel::instance()->refreshFolder(folder.getParentDir());
+  if (!result) {
+    error(QString::fromStdWString(result.error));
+    return false;
   }
 
-  // Check if the cells where we want to place the level are empty
-  bool areColumnsShifted = false;
-  bool isInRange         = true;
-
-  if (col < 0) {
-    isInRange = false;
-  } else {
-    for (int i = row; i < row + numFrames; ++i) {
-      if (!xsh->getCell(i, col).isEmpty()) {
-        isInRange = false;
-        break;
-      }
-    }
-  }
-
-  if (!validColumn) {
-    isInRange = false;
-  }
-
-  // If the range is occupied by another level, shift the column one to the
-  // right
-  if (!isInRange) {
-    col += 1;
-    TApp::instance()->getCurrentColumn()->setColumnIndex(col);
-    areColumnsShifted = true;
-    xsh->insertColumn(col);
-  }
-
-  auto *undo =
-      new CreateLevelUndo(row, col, numFrames, step, areColumnsShifted);
-  TUndoManager::manager()->add(undo);
-
-  TXshLevel *level =
-      scene->createNewLevel(lType, levelName, TDimension(), 0, fp);
-  TXshSimpleLevel *sl = dynamic_cast<TXshSimpleLevel *>(level);
-
-  Q_ASSERT(sl);
-  sl->setPath(fp, true);
-
-  if (lType == TZP_XSHLEVEL || lType == OVL_XSHLEVEL) {
-    sl->getProperties()->setDpiPolicy(LevelProperties::DP_ImageDpi);
-    sl->getProperties()->setDpi(dpi);
-    sl->getProperties()->setImageDpi(TPointD(dpi, dpi));
-    sl->getProperties()->setImageRes(TDimension(xres, yres));
-  }
-
-  for (int i = from; i <= to; i += inc) {
-    TFrameId fid(i);
-    if (lType == PLI_XSHLEVEL) {
-      sl->setFrame(fid, new TVectorImage());
-    } else if (lType == META_XSHLEVEL) {
-      TImageP metaImg(new TMetaImage());
-      // Add default assistant to first frame only when Auto-Switch & Keep is
-      // enabled and a type is memorized
-      if (i == from &&
-          isEditAssistantsAutoSwitchAndKeepEnabled()) {
-        QString defType = Preferences::instance()->getDefAssistantType();
-        if (!defType.isEmpty()) {
-          TStringId typeId = TStringId::find(defType.toStdString());
-          if (TMetaObject::findType(typeId)) {
-            TMetaObjectP object(new TMetaObject(typeId));
-            if (TAssistantBase *assistant =
-                    object->getHandler<TAssistantBase>()) {
-              assistant->setDefaults();
-              assistant->move(TPointD(0, 0));
-              if (TMetaImage *metaImage =
-                      dynamic_cast<TMetaImage *>(metaImg.getPointer())) {
-                TMetaImage::Writer writer(*metaImage);
-                writer->push_back(object);
-              }
-            }
-          }
-        }
-      }
-      sl->setFrame(fid, metaImg);
-    }
-    else if (lType == TZP_XSHLEVEL) {
-      TRasterCM32P raster(xres, yres);
-      raster->fill(TPixelCM32());
-      TToonzImageP ti(raster, TRect());
-      ti->setDpi(dpi, dpi);
-      sl->setFrame(fid, ti);
-      ti->setSavebox(TRect(0, 0, xres - 1, yres - 1));
-
-      // This update should be called at least once, or it won't be rendered
-      // Almost every level tool will call ToolUtils::updateSavebox() to update
-      // But since fill tool tends to not update the savebox, we call it here
-      TImageInfo *info = sl->getFrameInfo(fid, true);
-      ImageBuilder::setImageInfo(*info, ti.getPointer());
-    } else if (lType == OVL_XSHLEVEL) {
-      TRaster32P raster(xres, yres);
-      raster->clear();
-      TRasterImageP ri(raster);
-      ri->setDpi(dpi, dpi);
-      // Modify frameId to have the same frame format as existing frames
-      TFrameId tmplFId = scene->getProperties()->formatTemplateFIdForInput();
-      sl->formatFId(fid, tmplFId);
-      sl->setFrame(fid, ri);
-    }
-
-    TXshCell cell(sl, fid);
-    for (int j = 0; j < step; ++j) {
-      xsh->setCell(row++, col, cell);
-    }
-  }
-
-  if (lType == TZP_XSHLEVEL || lType == OVL_XSHLEVEL) {
-    sl->save(fp);
-    DvDirModel::instance()->refreshFolder(fp.getParentDir());
-  }
-
-  undo->onAdd(sl);
-  TUndoManager::manager()->endBlock();
-
-  app->getCurrentScene()->notifySceneChanged();
-  app->getCurrentScene()->notifyCastChange();
-  app->getCurrentXsheet()->notifyXsheetChanged();
+  if (params.type == TZP_XSHLEVEL || params.type == OVL_XSHLEVEL)
+    DvDirModel::instance()->refreshFolder(
+        TLevelCmd::getNewLevelPath(params, scene).getParentDir());
 
   // Change the current image but don't change the current frame or column
   // (both notify the image change to the tool).

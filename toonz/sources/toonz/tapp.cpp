@@ -11,6 +11,7 @@
 #include "canvassizepopup.h"
 
 // TnzTools includes
+#include "tools/toolutils.h"
 #include "tools/tool.h"
 #include "tools/toolhandle.h"
 #include "tools/toolcommandids.h"
@@ -132,6 +133,10 @@ TApp::TApp()
   m_xsheetCmdContext.object           = m_currentObject;
   m_xsheetCmdContext.fx               = m_currentFx;
   m_xsheetCmdContext.column           = m_currentColumn;
+  m_xsheetCmdContext.frame            = m_currentFrame;
+  m_xsheetCmdContext.level            = m_currentLevel;
+  m_xsheetCmdContext.levelPalette =
+      m_paletteController->getCurrentLevelPalette();
   m_xsheetCmdContext.canDeleteColumns = [](const std::set<int> &columns) {
     return ColumnCmd::checkExpressionReferences(columns, std::set<TFx *>(),
                                                 true);
@@ -141,6 +146,15 @@ TApp::TApp()
     TCellSelection *cellSelection =
         dynamic_cast<TCellSelection *>(m_currentSelection->getSelection());
     if (cellSelection) cellSelection->selectNone();
+  };
+  m_xsheetCmdContext.drawingChanged = ToolUtils::notifyDrawingChanged;
+  m_xsheetCmdContext.iconsChanged   = [](TXshSimpleLevel *level,
+                                       const std::set<TFrameId> &frames,
+                                       bool removed) {
+    if (removed)
+      removeIcons(level, frames);
+    else
+      invalidateIcons(level, frames);
   };
   m_xsheetCmdContext.dropSelection = [this]() {
     TSelection *selection = m_currentSelection->getSelection();

@@ -61,6 +61,7 @@
 #include "toutputproperties.h"
 #include "toonz/tstageobjectcmd.h"
 #include "toonz/tcellcmd.h"
+#include "toonz/tdrawingcmd.h"
 
 // TnzCore includes
 #include "timagecache.h"
@@ -942,84 +943,6 @@ public:
 //-----------------------------------------------------------------------------
 
 // Create blank drawing undo class
-class CreateBlankDrawingUndo final : public ToolUtils::TToolUndo {
-  int row;
-  int col;
-
-public:
-  CreateBlankDrawingUndo(TXshSimpleLevel *level, const TFrameId &frameId,
-                         bool levelCreated, const TPaletteP &oldPalette)
-      : TToolUndo(level, frameId, true, levelCreated, oldPalette) {}
-
-  ~CreateBlankDrawingUndo() {}
-
-  void undo() const override {
-    removeLevelAndFrameIfNeeded();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    notifyImageChanged();
-  }
-
-  void redo() const override {
-    insertLevelAndFrameIfNeeded();
-
-    IconGenerator::instance()->invalidate(m_level.getPointer(), m_frameId);
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    notifyImageChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Create Blank Drawing")).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-  //-----------------------------------------------------------------------------
-};
-
-//-----------------------------------------------------------------------------
-
-// Duplicate drawing undo class
-class DuplicateDrawingUndo final : public ToolUtils::TToolUndo {
-  TFrameId origFrameId;
-  TFrameId dupFrameId;
-
-public:
-  DuplicateDrawingUndo(TXshSimpleLevel *level, const TFrameId &srcFrameId,
-                       const TFrameId &tgtFrameId)
-      : TToolUndo(level, tgtFrameId, true) {
-    origFrameId = srcFrameId;
-    dupFrameId  = tgtFrameId;
-  }
-
-  ~DuplicateDrawingUndo() {}
-
-  void undo() const override {
-    removeLevelAndFrameIfNeeded();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    notifyImageChanged();
-  }
-
-  void redo() const override {
-    insertLevelAndFrameIfNeeded();
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    notifyImageChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Duplicate Drawing")).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-  //-----------------------------------------------------------------------------
-};
-
-//-----------------------------------------------------------------------------
-
 // Fill empty cell undo class
 class FillEmptyCellUndo final : public TUndo {
   TCellSelection *m_selection;
@@ -1980,7 +1903,7 @@ void TCellSelection::pasteDuplicateCells() {
           std::set<TFrameId> frames;
           TFrameId fid = uniqueCells[i].getFrameId();
           frames.insert(fid);
-          FilmstripCmd::duplicate(sl, frames, true);
+          FilmstripCmd::duplicate(sl, frames);
 
           // see if we need to increment the frameId of
           // other cells in the same level
@@ -2257,138 +2180,13 @@ void TCellSelection::pasteKeyframesInto() {
 
 //-----------------------------------------------------------------------------
 
-static void createBlankDrawingImpl(int row, int col, bool multiple,
-                                   bool insert) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  if (col < 0) {
-    if (!multiple)
-      DVGui::warning(
-          QObject::tr("Unable to create a blank drawing on the camera column"));
-    return;
-  }
-
-  TXshColumn *column = xsh->getColumn(col);
-  if (column && column->isLocked()) {
-    if (!multiple) DVGui::warning(QObject::tr("The current column is locked"));
-    return;
-  }
-
-  TApp::instance()->getCurrentColumn()->setColumnIndex(col);
-  // Validate the level preceding an inserted cell, rather than the drawing
-  // that will be shifted down. Insertion is only requested after a hold.
-  TApp::instance()->getCurrentFrame()->setCurrentFrame(insert ? row : row + 1);
-
-  TXshLevel *level = TApp::instance()->getCurrentLevel()->getLevel();
-  if (!level && Preferences::instance()->isAutoCreateEnabled() &&
-      Preferences::instance()->isAnimationSheetEnabled()) {
-    int r0, r1;
-    xsh->getCellRange(col, r0, r1);
-    for (int r = std::min(r1, row); r > r0; r--) {
-      TXshCell cell = xsh->getCell(r, col);
-      if (cell.isEmpty()) continue;
-      level = cell.m_level.getPointer();
-      if (!level) continue;
-      break;
-    }
-  }
-  if (level) {
-    int levelType = level->getType();
-    if (levelType == ZERARYFX_XSHLEVEL || levelType == PLT_XSHLEVEL ||
-        levelType == SND_XSHLEVEL || levelType == SND_TXT_XSHLEVEL ||
-        levelType == MESH_XSHLEVEL) {
-      if (!multiple)
-        DVGui::warning(
-            QObject::tr("Cannot create a blank drawing on the current column"));
-      return;
-    } else if (level->getSimpleLevel() &&
-               level->getSimpleLevel()->isReadOnly()) {
-      if (!multiple)
-        DVGui::warning(QObject::tr("The current level is not editable"));
-      return;
-    }
-  }
-
-  // Do not add insertion to history until blank creation succeeds.
-  std::unique_ptr<TUndo> insertUndo;
-  if (insert) {
-    insertUndo.reset(TCellCmd::newInsertCellsUndo(
-        row, col, row, col, TApp::instance()->getXsheetCmdContext()));
-    xsh->insertCells(row, col, 1);
-    TApp::instance()->getCurrentFrame()->setCurrentFrame(row + 1);
-  }
-
-  ToolHandle *toolHandle = TApp::instance()->getCurrentTool();
-
-  // If autocreate disabled, let's turn it on temporarily
-  bool isAutoCreateEnabled = Preferences::instance()->isAutoCreateEnabled();
-  if (!isAutoCreateEnabled)
-    Preferences::instance()->setValue(EnableAutocreation, true, false);
-  // Enable inserting in the hold cells temporarily too.
-  bool isCreationInHoldCellsEnabled =
-      Preferences::instance()->isCreationInHoldCellsEnabled();
-  if (!isCreationInHoldCellsEnabled)
-    Preferences::instance()->setValue(EnableCreationInHoldCells, true, false);
-
-  TImage *img = toolHandle->getTool()->touchImage();
-
-  TXshCell cell       = xsh->getCell(row, col);
-  TXshSimpleLevel *sl = cell.getSimpleLevel();
-
-  if (!img || !sl) {
-    if (insertUndo) insertUndo->undo();
-    if (!isAutoCreateEnabled)
-      Preferences::instance()->setValue(EnableAutocreation, false, false);
-    if (!isCreationInHoldCellsEnabled)
-      Preferences::instance()->setValue(EnableCreationInHoldCells, false,
-                                        false);
-    if (!multiple)
-      DVGui::warning(QObject::tr(
-          "Unable to create a blank drawing on the current column"));
-    return;
-  }
-
-  if (!toolHandle->getTool()->m_isFrameCreated) {
-    if (insertUndo) insertUndo->undo();
-    if (!isAutoCreateEnabled)
-      Preferences::instance()->setValue(EnableAutocreation, false, false);
-    if (!isCreationInHoldCellsEnabled)
-      Preferences::instance()->setValue(EnableCreationInHoldCells, false,
-                                        false);
-    if (!multiple)
-      DVGui::warning(QObject::tr(
-          "Unable to replace the current drawing with a blank drawing"));
-    return;
-  }
-
-  sl->setDirtyFlag(true);
-
-  TPalette *palette = sl->getPalette();
-  TFrameId frame    = cell.getFrameId();
-
-  CreateBlankDrawingUndo *undo = new CreateBlankDrawingUndo(
-      sl, frame, toolHandle->getTool()->m_isLevelCreated, palette);
-  if (insertUndo) {
-    TUndoManager::manager()->beginBlock();
-    TUndoManager::manager()->add(insertUndo.release());
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-  TUndoManager::manager()->add(undo);
-  if (insert) TUndoManager::manager()->endBlock();
-
-  IconGenerator::instance()->invalidate(sl, frame);
-
-  // Reset back to what these were
-  if (!isAutoCreateEnabled)
-    Preferences::instance()->setValue(EnableAutocreation, false, false);
-  if (!isCreationInHoldCellsEnabled)
-    Preferences::instance()->setValue(EnableCreationInHoldCells, false, false);
-}
-
-//-----------------------------------------------------------------------------
-
 void TCellSelection::createBlankDrawing(int row, int col, bool multiple) {
-  createBlankDrawingImpl(row, col, multiple, false);
+  TApp *app = TApp::instance();
+  const TCmdResult result = TDrawingCmd::createBlankDrawing(
+      row, col, false, app->getCurrentTool()->getTool()->getNewLevelTypes(),
+      app->getXsheetCmdContext());
+  if (!result.error.empty() && !multiple)
+    DVGui::warning(QString::fromStdWString(result.error));
 }
 
 //-----------------------------------------------------------------------------
@@ -2424,162 +2222,24 @@ void TCellSelection::insertBlankDrawing() {
     return;
   }
 
-  int col      = TApp::instance()->getCurrentColumn()->getColumnIndex();
-  int row      = fh->getFrameIndex();
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  if (col < 0) {
-    DVGui::warning(
-        QObject::tr("Unable to create a blank drawing on the camera column"));
-    return;
-  }
-
-  TXshColumn *column = xsh->getColumn(col);
-  if (column && column->isLocked()) {
-    DVGui::warning(QObject::tr("The current column is locked"));
-    return;
-  }
-
-  TXshCell cell   = xsh->getCell(row, col);
-  int targetRow   = row;
-  bool needInsert = false;
-
-  if (!cell.isEmpty()) {
-    targetRow = row + 1;
-    while (xsh->getCell(targetRow, col) == cell) ++targetRow;
-    // Insert only when the next cell is already a drawing.
-    needInsert = !xsh->getCell(targetRow, col).isEmpty();
-  }
-
-  createBlankDrawingImpl(targetRow, col, false, needInsert);
+  TApp *app = TApp::instance();
+  const TCmdResult result = TDrawingCmd::insertBlankDrawing(
+      fh->getFrameIndex(), app->getCurrentColumn()->getColumnIndex(),
+      app->getCurrentTool()->getTool()->getNewLevelTypes(),
+      app->getXsheetCmdContext());
+  if (!result.error.empty())
+    DVGui::warning(QString::fromStdWString(result.error));
 }
 
 //-----------------------------------------------------------------------------
 
 void TCellSelection::duplicateFrame(int row, int col, bool multiple) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  if (col < 0) {
-    if (!multiple)
-      DVGui::warning(QObject::tr(
-          "There are no drawings in the camera column to duplicate"));
-    return;
-  }
-
-  TXshColumn *column = xsh->getColumn(col);
-  if (column && column->isLocked()) {
-    if (!multiple) DVGui::warning(QObject::tr("The current column is locked"));
-    return;
-  }
-
-  TApp::instance()->getCurrentColumn()->setColumnIndex(col);
-  TApp::instance()->getCurrentFrame()->setCurrentFrame(row + 1);
-
-  TXshLevel *level = TApp::instance()->getCurrentLevel()->getLevel();
-  if (!level && Preferences::instance()->isAutoCreateEnabled() &&
-      Preferences::instance()->isAnimationSheetEnabled()) {
-    int r0, r1;
-    xsh->getCellRange(col, r0, r1);
-    for (int r = std::min(r1, row); r > r0; r--) {
-      TXshCell cell = xsh->getCell(r, col);
-      if (cell.isEmpty()) continue;
-      level = cell.m_level.getPointer();
-      if (!level) continue;
-      break;
-    }
-  }
-  if (level) {
-    int levelType = level->getType();
-    if (levelType == ZERARYFX_XSHLEVEL || levelType == PLT_XSHLEVEL ||
-        levelType == SND_XSHLEVEL || levelType == SND_TXT_XSHLEVEL ||
-        levelType == MESH_XSHLEVEL) {
-      if (!multiple)
-        DVGui::warning(
-            QObject::tr("Cannot duplicate a drawing in the current column"));
-      return;
-    } else if (level->getSimpleLevel() &&
-               level->getSimpleLevel()->isReadOnly()) {
-      if (!multiple)
-        DVGui::warning(QObject::tr("The current level is not editable"));
-      return;
-    }
-  }
-
-  TXshCell targetCell = xsh->getCell(row, col);
-  TXshCell prevCell   = xsh->getCell(row - 1, col);
-  ;
-
-  // check if we use the current cell to duplicate or the previous cell
-  if (!targetCell.isEmpty() && targetCell != prevCell) {
-    // Current cell has a drawing to duplicate and it's not a hold shift focus
-    // to next cell as if they selected that one to duplicate into
-    prevCell = targetCell;
-    TApp::instance()->getCurrentFrame()->setCurrentFrame(row + 2);
-    row++;
-  }
-
-  if (prevCell.isEmpty() || !(prevCell.m_level->getSimpleLevel())) return;
-
-  TXshSimpleLevel *sl = prevCell.getSimpleLevel();
-  if (!sl || sl->isSubsequence() || sl->isReadOnly()) return;
-
-  ToolHandle *toolHandle = TApp::instance()->getCurrentTool();
-
-  // If autocreate disabled, let's turn it on temporarily
-  bool isAutoCreateEnabled = Preferences::instance()->isAutoCreateEnabled();
-  if (!isAutoCreateEnabled)
-    Preferences::instance()->setValue(EnableAutocreation, true, false);
-  // Enable inserting in the hold cells temporarily too.
-  bool isCreationInHoldCellsEnabled =
-      Preferences::instance()->isCreationInHoldCellsEnabled();
-  if (!isCreationInHoldCellsEnabled)
-    Preferences::instance()->setValue(EnableCreationInHoldCells, true, false);
-
-  TImage *img = toolHandle->getTool()->touchImage();
-  if (!img) {
-    if (!isAutoCreateEnabled)
-      Preferences::instance()->setValue(EnableAutocreation, false, false);
-    if (!isCreationInHoldCellsEnabled)
-      Preferences::instance()->setValue(EnableCreationInHoldCells, false,
-                                        false);
-    if (!multiple)
-      DVGui::warning(
-          QObject::tr("Unable to duplicate a drawing on the current column"));
-    return;
-  }
-
-  bool frameCreated = toolHandle->getTool()->m_isFrameCreated;
-  if (!frameCreated) {
-    if (!isAutoCreateEnabled)
-      Preferences::instance()->setValue(EnableAutocreation, false, false);
-    if (!isCreationInHoldCellsEnabled)
-      Preferences::instance()->setValue(EnableCreationInHoldCells, false,
-                                        false);
-    if (!multiple)
-      DVGui::warning(
-          QObject::tr("Unable to replace the current or next drawing with a "
-                      "duplicate drawing"));
-    return;
-  }
-
-  targetCell           = xsh->getCell(row, col);
-  TPalette *palette    = sl->getPalette();
-  TFrameId srcFrame    = prevCell.getFrameId();
-  TFrameId targetFrame = targetCell.getFrameId();
-  std::set<TFrameId> frames;
-
-  FilmstripCmd::duplicateFrameWithoutUndo(sl, srcFrame, targetFrame);
-
-  TApp::instance()->getCurrentLevel()->notifyLevelChange();
-
-  DuplicateDrawingUndo *undo =
-      new DuplicateDrawingUndo(sl, srcFrame, targetFrame);
-  TUndoManager::manager()->add(undo);
-
-  if (!isAutoCreateEnabled)
-    Preferences::instance()->setValue(EnableAutocreation, false, false);
-  if (!isCreationInHoldCellsEnabled)
-    Preferences::instance()->setValue(EnableCreationInHoldCells, false, false);
+  TApp *app = TApp::instance();
+  const TCmdResult result = TDrawingCmd::duplicateDrawing(
+      row, col, app->getCurrentTool()->getTool()->getNewLevelTypes(),
+      app->getXsheetCmdContext());
+  if (!result.error.empty() && !multiple)
+    DVGui::warning(QString::fromStdWString(result.error));
 }
 
 //-----------------------------------------------------------------------------

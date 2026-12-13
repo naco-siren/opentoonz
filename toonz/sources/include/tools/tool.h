@@ -7,6 +7,7 @@
 #include "toonz/tstageobjectid.h"
 #include "toonz/txsheet.h"
 #include "toonz/imagepainter.h"
+#include "toonz/tdrawingcmd.h"
 #include "toonzqt/tapplicationqt.h"
 #include "tools/cursors.h"
 
@@ -344,7 +345,14 @@ public:
       int subsampling = 0);  //!< Returns the image to be edited by the tool.
 
   TImage *touchImage();  //!< Returns a pointer to the actual image - the
-                         //!  one of the frame that has been selected.
+                         //!  one of the frame that has been selected;
+                         //!  creates it if needed (TDrawingCmd).
+
+  //! The types of level that the tool can draw on, the preferred one first.
+  std::vector<int> getNewLevelTypes() const;
+
+  //! The application's handles, for the commands of the core.
+  static TXsheetCmdContext getCmdContext();
 
   /*! \details      This function is necessary since tools are created before
 the main
@@ -569,11 +577,7 @@ transformation.
   void flipGuideStrokeDirection(int mode);
 
 public:
-  struct CellOps {
-    int r0;
-    int r1;
-    enum Type { ExistingToNew = 0, BlankToExisting, BlankToNew } type;
-  };
+  typedef TDrawingCreation::CellOps CellOps;
   static std::vector<CellOps>
       m_cellsData;  //!< \deprecated  brutto brutto. fix
                     //! quick & dirty del baco #6213 (undo

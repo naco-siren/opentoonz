@@ -361,7 +361,7 @@ void TFilmstripSelection::eachFrames(int each) {
 
 void TFilmstripSelection::duplicateFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::duplicate(sl, m_selectedFrames, true);
+  if (sl) FilmstripCmd::duplicate(sl, m_selectedFrames);
 }
 
 //-----------------------------------------------------------------------------

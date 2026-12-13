@@ -12,6 +12,11 @@ class TSceneHandleCore;
 class TObjectHandleCore;
 class TFxHandleCore;
 class TColumnHandleCore;
+class TFrameHandleCore;
+class TXshLevelHandleCore;
+class TPaletteHandleCore;
+class TXshSimpleLevel;
+class TFrameId;
 
 //! What the commands that edit the xsheet (toonz/tcellcmd.h,
 //! toonz/tcolumncmd.h, toonz/tlevelcmd.h; step 21 of
@@ -25,6 +30,10 @@ struct TXsheetCmdContext {
   TObjectHandleCore *object = nullptr;
   TFxHandleCore *fx         = nullptr;
   TColumnHandleCore *column = nullptr;
+  TFrameHandleCore *frame   = nullptr;
+  TXshLevelHandleCore *level = nullptr;
+  //! The current level's palette (PaletteControllerCore).
+  TPaletteHandleCore *levelPalette = nullptr;
 
   //! Asked before a command on cells deletes the columns it leaves empty:
   //! false stops the command. The interface's looks for expressions that
@@ -39,6 +48,17 @@ struct TXsheetCmdContext {
   //! sheet's listeners are told: the interface drops its selection, whatever
   //! is selected.
   std::function<void()> dropSelection;
+
+  //! Called when undoing or redoing created or took away a drawing, which
+  //! may be the one on the screen.
+  std::function<void(TXshSimpleLevel *level, const TFrameId &fid)>
+      drawingChanged;
+
+  //! Called when the pictures the interface may keep of these frames, to
+  //! show them small, are not right any more, or are not needed.
+  std::function<void(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                     bool removed)>
+      iconsChanged;
 };
 
 //! Whether a command did something; if it did not and the user should know

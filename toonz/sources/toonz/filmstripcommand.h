@@ -48,10 +48,7 @@ void swing(TXshSimpleLevel *sl, std::set<TFrameId> &frames);
 void step(TXshSimpleLevel *sl, std::set<TFrameId> &frames, int step);
 void each(TXshSimpleLevel *sl, std::set<TFrameId> &frames, int each);
 
-// Duplicate operations
-void duplicateFrameWithoutUndo(TXshSimpleLevel *sl, TFrameId srcFrame,
-                               TFrameId targetFrame);
-void duplicate(TXshSimpleLevel *sl, std::set<TFrameId> &frames, bool withUndo);
+void duplicate(TXshSimpleLevel *sl, std::set<TFrameId> &frames);
 
 // // TODO: Need to be moved to another location - Level to scene operations
 void moveToScene(TXshLevel *sl, std::set<TFrameId> &frames);
