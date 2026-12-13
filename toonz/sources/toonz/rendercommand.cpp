@@ -105,11 +105,11 @@ TRaster32P loadLight() {
 
 class OnRenderCompleted final : public TThread::Message {
   TFilePath m_fp;
-  bool m_error;
+  bool m_error, m_view;
 
 public:
-  OnRenderCompleted(const TFilePath &fp, bool error)
-      : m_fp(fp), m_error(error) {}
+  OnRenderCompleted(const TFilePath &fp, bool error, bool view)
+      : m_fp(fp), m_error(error), m_view(view) {}
 
   TThread::Message *clone() const override {
     return new OnRenderCompleted(*this);
@@ -129,6 +129,7 @@ public:
     TImageCache::instance()->remove(::to_string(m_fp.getWideString() + L".0"));
     TNotifier::instance()->notify(TSceneNameChange());
 
+    if (!m_view) return;
     if (Preferences::instance()->isGeneratedMovieViewEnabled()) {
       if (!isPreview && (Preferences::instance()->isDefaultViewerEnabled()) &&
           (m_fp.getType() == "mov" || m_fp.getType() == "avi" ||
@@ -360,7 +361,6 @@ struct EngineRender {
 class RenderListener final : public DVGui::ProgressDialog {
   QString m_progressBarString;
   int m_frameCounter, m_totalFrames;
-  bool m_error;
 
   class Message final : public TThread::Message {
     RenderListener *m_pb;
@@ -402,8 +402,7 @@ public:
                              : QObject::tr(" of %1", "RenderListener")
                                    .arg(toQString(path))),
             QObject::tr("Cancel"), 0, steps, TApp::instance()->getMainWindow())
-      , m_frameCounter(0)
-      , m_error(false) {
+      , m_frameCounter(0) {
 #ifdef MACOSX
     // Modal dialogs seem to be preventing the execution of
     // Qt::BlockingQueuedConnections on MAC...!
@@ -422,7 +421,7 @@ public:
     show();
   }
 
-  // On the render's threads; false: stop
+  // On the render's threads, also for a frame that failed; false: stop
   bool onFrameCompleted() {
     bool ret = wasCanceled();
     if (m_frameCounter + 1 < m_totalFrames)
@@ -431,14 +430,18 @@ public:
       Message(this, -2, "").send();
     return !ret;
   }
-  bool onFrameFailed() {
-    m_error = true;
-    return onFrameCompleted();
-  }
-  void onSequenceCompleted(const TFilePath &fp) {
+  // output: the path asked for
+  void onSequenceCompleted(const nt::EndReport &report,
+                           const TFilePath &output) {
     Message(this, -1, "").send();
-    OnRenderCompleted(fp, m_error).send();
-    m_error = false;
+    if (!report.canceled)
+      OnRenderCompleted(TFilePath(::to_wstring(std::string(report.file))),
+                        report.failed > 0, true)
+          .send();
+    else if (report.failed > 0)
+      // Frames that could not be written before the cancel. (Those left out
+      // by it are not errors, and there is no level to view: known issue 108.)
+      OnRenderCompleted(output, true, false).send();
   }
 
   void onCancel() override {
@@ -483,11 +486,9 @@ private:
   static void onPrepare(void *context, const nt::PrepareReport &report) {
     static_cast<RasterRender *>(context)->prepare(report);
   }
-  static void onFrame(void *context, const nt::FrameReport &report) {
-    RasterRender *render     = static_cast<RasterRender *>(context);
-    RenderListener *listener = render->m_listener;
-    if (!(report.done ? listener->onFrameCompleted()
-                      : listener->onFrameFailed()))
+  static void onFrame(void *context, const nt::FrameReport &) {
+    RasterRender *render = static_cast<RasterRender *>(context);
+    if (!render->m_listener->onFrameCompleted())
       render->m_render.m_job->cancel();
   }
   static void onEnd(void *context, const nt::EndReport &report) {
@@ -495,8 +496,7 @@ private:
     // (when a frame failed to compute, the dialog stays, as it always has:
     // known issue 107)
     if (report.done)
-      render->m_listener->onSequenceCompleted(
-          TFilePath(::to_wstring(std::string(report.file))));
+      render->m_listener->onSequenceCompleted(report, render->m_fp);
     // the job is not deleted inside its own call
     TThread::mainThreadDispatcher()->post([render] {
       render->m_ended = true;

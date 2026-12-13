@@ -279,6 +279,8 @@ void RenderJob::Imp::reportEnd(int column, bool done,
   report.column = column;
   report.done   = done;
   report.file   = file.c_str();
+  report.canceled = m_canceled;
+  report.failed   = m_failed;
   m_endCallback(m_endContext, report);
 }
 

@@ -422,22 +422,93 @@ TEST(ApplicationRender, TheEngineGivesTheSame) {
 
 namespace {
 
+// Passes its input on: the first frame at once, the others only after a
+// cancel and time enough for the render to have stopped writing.
+class AfterTheCancelFx final : public TRasterFx {
+  FX_DECLARATION(AfterTheCancelFx)
+  TRasterFxPort m_input;
+
+public:
+  static std::atomic<int> s_first;
+  static std::atomic<bool> s_canceled;
+
+  AfterTheCancelFx() { addInputPort("Source", m_input); }
+
+  bool doGetBBox(double frame, TRectD &bBox,
+                 const TRenderSettings &info) override {
+    return m_input->doGetBBox(frame, bBox, info);
+  }
+  bool canHandle(const TRenderSettings &, double) override { return true; }
+  std::string getPluginId() const override { return std::string(); }
+  void doCompute(TTile &tile, double frame,
+                 const TRenderSettings &info) override {
+    int first = -1;
+    if (!s_first.compare_exchange_strong(first, int(frame)) &&
+        first != int(frame)) {
+      const auto limit =
+          std::chrono::steady_clock::now() + std::chrono::seconds(20);
+      while (!s_canceled && std::chrono::steady_clock::now() < limit)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    }
+    m_input->compute(tile, frame, info);
+  }
+};
+FX_IDENTIFIER(AfterTheCancelFx, "nexttoonzTestAfterTheCancelFx")
+std::atomic<int> AfterTheCancelFx::s_first(-1);
+std::atomic<bool> AfterTheCancelFx::s_canceled(false);
+
+// under everything the scene shows
+void addAfterTheCancelFx(ToonzScene &scene) {
+  FxDag *dag       = scene.getXsheet()->getFxDag();
+  TFxSet *terminal = dag->getTerminalFxs();
+  ASSERT_EQ(terminal->getFxCount(), 1);
+  TFxP shown = terminal->getFx(0);
+  TFx *fx          = new AfterTheCancelFx;
+  fx->getInputPort(0)->setFx(shown.getPointer());
+  dag->getInternalFxs()->addFx(fx);
+  terminal->removeFx(shown.getPointer());
+  terminal->addFx(fx);
+}
+
 struct Cancel {
   nt::RenderJob *job = nullptr;
   std::atomic<int> reports{0};
   int ends = 0, columns = 0;
-  bool done = true;
+  bool done = true, canceled = false;
+  int failed = 0;
+  std::string file;
 };
 
 void cancelTheFirst(void *context, const nt::FrameReport &) {
   Cancel &c = *static_cast<Cancel *>(context);
-  if (c.reports++ == 0) c.job->cancel();
+  if (c.reports++ > 0) return;
+  c.job->cancel();
+  AfterTheCancelFx::s_canceled = true;
 }
 
 void countEnds(void *context, const nt::EndReport &report) {
   Cancel &c = *static_cast<Cancel *>(context);
   ++(report.column < 0 ? c.ends : c.columns);
   c.done &= report.done;
+  c.canceled = report.canceled;
+  c.failed   = report.failed;
+  c.file     = report.file;
+}
+
+// the application's event loop, until the render has said that it has ended
+void waitForTheEnd(const Cancel &c) {
+  while (!c.ends) {
+    const auto until =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
+    std::thread waker([&] {
+      std::this_thread::sleep_until(until);
+      TThread::mainThreadDispatcher()->post([] {});
+    });
+    TThread::mainThreadDispatcher()->waitUntil(
+        [&] { return std::chrono::steady_clock::now() >= until; });
+    waker.join();
+  }
 }
 
 }  // namespace
@@ -457,23 +528,66 @@ TEST(ApplicationRender, ACanceledRenderEndsWithoutAWait) {
   job->setFrameCallback(&cancelTheFirst, &c, nt::CallbackThread::render);
   job->setEndCallback(&countEnds, &c);
   ASSERT_TRUE(job->start().ok());
-  while (!c.ends) {  // (the application's event loop)
-    const auto until =
-        std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
-    std::thread waker([&] {
-      std::this_thread::sleep_until(until);
-      TThread::mainThreadDispatcher()->post([] {});
-    });
-    TThread::mainThreadDispatcher()->waitUntil(
-        [&] { return std::chrono::steady_clock::now() >= until; });
-    waker.join();
-  }
+  waitForTheEnd(c);
   EXPECT_EQ(TImageWriter::getBackgroundColor(),
             Preferences::instance()->getRasterBackgroundColor());
   EXPECT_LT(c.reports, 4);
   job.reset();
   EXPECT_EQ(c.ends, 1);
   EXPECT_FALSE(c.done);
+  EXPECT_TRUE(c.canceled);
+  EXPECT_EQ(c.failed, 0);
+}
+
+// With several threads the other frames being computed when the cancel comes
+// are reported as failed, for they are not written any more. They are no
+// errors: the application says one only for what the end's report counts
+// (known issue 108).
+TEST(ApplicationRender, ACancelWithThreadsIsNoError) {
+  std::unique_ptr<ToonzScene> scene = load("output_opaque");
+  addAfterTheCancelFx(*scene);
+  std::unique_ptr<nt::Scene> adopted(
+      nt::SceneAccess::adopt(engine(), scene.get(), nullptr));
+  std::unique_ptr<nt::RenderJob> job(adopted->newRenderJob(
+      (outDir("canceled_threads") / "x.png").string().c_str(), nullptr));
+  Cancel c;
+  c.job = job.get();
+  job->setWay(nt::RenderWay::application);
+  job->setThreadCount(4);
+  job->setFrameCallback(&cancelTheFirst, &c, nt::CallbackThread::render);
+  job->setEndCallback(&countEnds, &c);
+  ASSERT_TRUE(job->start().ok());
+  waitForTheEnd(c);
+  if (job->threadCount() > 1) {
+    EXPECT_GT(c.reports, 1);
+    EXPECT_TRUE(c.done);  // not how the application knows of the cancel
+  }
+  EXPECT_EQ(c.file.compare(0, 9, "previewed"), 0) << c.file;
+  EXPECT_TRUE(c.canceled);
+  EXPECT_EQ(c.failed, 0);
+  EXPECT_EQ(job->framesDone(), 1);
+}
+
+// But a frame that could not be written before the cancel is one.
+TEST(ApplicationRender, AFailureBeforeTheCancelIsCounted) {
+  std::unique_ptr<ToonzScene> scene = load("output_opaque");
+  std::unique_ptr<nt::Scene> adopted(
+      nt::SceneAccess::adopt(engine(), scene.get(), nullptr));
+  const fs::path dir = outDir("canceled_unwritable");
+  fs::permissions(dir, fs::perms::owner_read | fs::perms::owner_exec);
+  std::unique_ptr<nt::RenderJob> job(
+      adopted->newRenderJob((dir / "x.png").string().c_str(), nullptr));
+  Cancel c;
+  c.job = job.get();
+  job->setWay(nt::RenderWay::application);
+  job->setThreadCount(1);
+  job->setFrameCallback(&cancelTheFirst, &c, nt::CallbackThread::render);
+  job->setEndCallback(&countEnds, &c);
+  ASSERT_TRUE(job->start().ok());
+  waitForTheEnd(c);
+  fs::permissions(dir, fs::perms::owner_all);
+  EXPECT_TRUE(c.canceled);
+  EXPECT_EQ(c.failed, 1);
 }
 
 // In multimedia rendering: the first column's other frames and the other

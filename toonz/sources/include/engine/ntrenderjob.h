@@ -87,10 +87,14 @@ struct PrepareReport {
 // were all computed.
 struct EndReport {
   int column = -1;    // how many such columns came before it; -1: the render
-  bool done  = true;  // false: a frame failed to compute (not told in
-                      // multimedia rendering), or a cancel() left some out.
-                      // Frames that were computed and could not be written
-                      // have their own reports only
+  bool done     = true;  // false: a frame failed to compute (not told in
+                         // multimedia rendering), or a cancel() left some out.
+                         // Frames that were computed and could not be written
+                         // are counted in failed only
+  bool canceled = false;  // cancel() was called before the end
+  int failed    = 0;      // frames that could not be computed or written, up
+                          // to the cancel() if there was one: after it, those
+                          // not written count as skipped
   // what was written, as the renderer names it (UTF-8): the output path with
   // the writer's changes; a name of no file ("previewed<n>.noext") when the
   // writing had stopped, as after a cancel(); "" in multimedia rendering.
