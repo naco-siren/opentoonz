@@ -2736,6 +2736,21 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **验证**（7fc676f81，全程在 11.1 节的写保护下跑）：macOS 全量 ctest 936 个通过；A/B（对 `before171`，1 和 8 线程）644 帧里 643 帧相同，不同的 1 帧是 KD-7（`fx_sweep_rand_a` 8 线程的第 1 帧）；OpenGL 光栅化的 A/B 322 帧全部相同；无 Qt 505 个通过，iPad 模拟器核心 234 个、特效 6 个、引擎 46 个通过（无 Qt 和 iPad 核心比第 19h 步各多 1 个，就是 tzm）。Linux 虚拟机（清洁剂构建）897 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 497 个通过。
 - **没有验证**：Windows。链接去掉了 Qt、GLUT、OpenGL，本机查不了 Windows 能不能链上（Windows 的 CI 已停用，记在已知问题 103）。
 
+### 8.107 第 20c 步：`tnzqt`，核心类的 Qt 成员（2026-12-12）
+
+- **新库 `tnzqt`**（`toonz/sources/tnzqt/`，在 toonzlib 之上）：核心类里收发 Qt 类型的成员，声明仍在核心的头里，定义搬到这里（Q20-A (b)）。头和调用方都没有改。链接它的是界面、桌面程序、tfarm、ffmpegio、toonzscript、tnzstdfxgl 和测试。
+- 搬过去的：`TFilePath`、`TFrameId`、`TSystem`、`TFileStatus`、`Preferences`、`TImageCache`、`TProperty`、流、读写类的格式列表、颜色样式、参数、舞台对象等 17 个文件。`TMyPaintBrushStyle::saveBrushAs` 搬进 toonzqt，它的文字仍在 `toonzlib.ts` 里提取。
+- 搬的时候拆开了三个文件，因为其中一部分是服务的实现，到 20e 才搬：历史日期、关卡格式的正则、打开文档和标准目录和 Linux 的回收站。
+- **Windows**：它的文件系统代码本来就写在 Qt 上，和这些成员在同一个文件里，所以整份留在 tnzcore（`tsystem_win_qt.cpp`、`tlevel_io_win_qt.cpp`），没有编译过（已知问题 103）。
+- **验证**（df4953336）：macOS ctest 936 个里 `cli_tcomposer` 失败一次，重跑 5 遍都过，原因见已知问题 83；A/B 644 帧里只有 KD-7 不同；OpenGL 的 322 帧相同；无 Qt 505 个通过；iPad 模拟器 234、6、46 个通过；Linux 虚拟机 897 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 497 个通过。
+- **A/B 的基线换了一个场景。** `fx_sweep_font_a` 用的是系统缺省字体，它的 2 帧这次与基线不同。拿 2026-12-04 的旧快照在同一时刻渲染，结果与新的逐字节相同，所以变的是这台机器的环境，不是代码。系统偏好设置当天 17:19 改过，是哪一项没有查。基线里只有这个场景用旧快照重做了（`before171dark`、`before171gldark`）。以后这个场景再不同，先用旧快照比。
+
+### 8.108 第 20d 步：生来就是 Qt 的类（2026-12-12）
+
+- `TFont`、`QtRunnable`、`TFunctorInvoker` 搬进 `tnzqt`，头的导出宏跟着换。
+- 核心库里剩下的 Qt：各个服务的实现（20e）、扫描仪和引擎的应用对象（20f）、Windows 的那两个文件。
+- **验证**（fdff02de0）：macOS ctest 936 个通过；A/B 只有 KD-7 不同；无 Qt、iPad 模拟器、Linux 虚拟机的结果与 20c 相同。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
