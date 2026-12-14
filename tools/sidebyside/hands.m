@@ -11,7 +11,15 @@
 // release, our builds and, later, the AppKit version.
 //
 // Besides, it keeps the application out of the way of the person at the
-// machine: no Dock icon, the focus is given back, the clipboard is its own.
+// machine, and fit to be driven from behind other windows. This list is
+// complete; anything to add to it is a decision (doc/nexttoonz_core_noqt.md,
+// section 10):
+//   - no Dock icon, and the focus is given back;
+//   - the clipboard is its own;
+//   - panels stay on the screen while the application is not in front;
+//   - a window is told that it has the keyboard when it gets a key;
+//   - a crash leaves its stack in the log and ends the process at once,
+//     without the dialogs of the system and of the application.
 //
 // Commands come as lines on the FIFO HANDS_IN, fields separated by tabs; every
 // one is answered by a line of JSON on the FIFO HANDS_OUT. Coordinates are in
@@ -19,6 +27,8 @@
 
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#import <execinfo.h>
+#import <signal.h>
 #import <stdio.h>
 #import <stdlib.h>
 #import <unistd.h>
@@ -157,6 +167,9 @@ static NSDictionary *tree(id e, NSWindow *window, int depth) {
     }
   }
   NSArray *children = attribute(e, NSAccessibilityChildrenAttribute);
+  // The first menu is the system's: it names the owner's documents, and can
+  // shut the computer down. Neither is any of our business.
+  if (depth == 0 && !window && children.count) children = [children subarrayWithRange:NSMakeRange(1, children.count - 1)];
   if (children.count && depth < 40) {
     NSMutableArray *kids = [NSMutableArray array];
     for (id k in children) [kids addObject:tree(k, window, depth + 1)];
@@ -167,18 +180,18 @@ static NSDictionary *tree(id e, NSWindow *window, int depth) {
 
 // ---- input
 
-static void mouse(NSInteger number, NSEventType type, double x, double y, int clicks) {
+static void mouse(NSInteger number, NSEventType type, double x, double y, int clicks, NSUInteger modifiers) {
   NSWindow *w = windowOf(number);
   if (!w) return;
   NSRect c = contentOf(w);
   NSPoint at = NSMakePoint(x + c.origin.x - w.frame.origin.x, NSMaxY(c) - y - w.frame.origin.y);
-  [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:now() windowNumber:number
+  [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:modifiers timestamp:now() windowNumber:number
                                        context:nil eventNumber:0 clickCount:clicks
                                       pressure:type == NSEventTypeLeftMouseUp || type == NSEventTypeMouseMoved ? 0 : 1]
            atStart:NO];
 }
 
-static void key(NSInteger number, NSString *characters, int code, NSUInteger modifiers) {
+static void key(NSInteger number, NSString *characters, int code, NSUInteger modifiers, BOOL menus) {
   // A key with Command works as for an application in front. The others NSApp
   // gives to the window that has the keyboard, which ours never is. So they
   // go the same way by hand: first to the menus, then to the window, which is
@@ -192,7 +205,7 @@ static void key(NSInteger number, NSString *characters, int code, NSUInteger mod
                                    keyCode:(unsigned short)code];
     if (!w) [NSApp postEvent:e atStart:NO];
     else dispatch_async(dispatch_get_main_queue(), ^{
-      if (e.type == NSEventTypeKeyUp || ![NSApp.mainMenu performKeyEquivalent:e]) [w sendEvent:e];
+      if (e.type == NSEventTypeKeyUp || !menus || ![NSApp.mainMenu performKeyEquivalent:e]) [w sendEvent:e];
     });
   }
 }
@@ -232,22 +245,22 @@ static id run(NSArray<NSString *> *a) {
       [w setFrame:[w frameRectForContentRect:NSMakeRect(number(2), number(3), number(4), number(5))] display:YES];
       reply = @{@"windows": windows()};
     });
-  } else if ([what isEqual:@"mouse"]) {  // mouse <window> x y [x y ...]: press, through all of them, release
-    NSUInteger last = a.count - 2;
-    answered = onMain(^{ mouse(window, NSEventTypeMouseMoved, number(2), number(3), 0); });
+  } else if ([what isEqual:@"mouse"]) {  // mouse <window> <modifiers> x y [x y ...]: press, through all of them, release
+    NSUInteger last = a.count - 2, modifiers = (NSUInteger)number(2);
+    answered = onMain(^{ mouse(window, NSEventTypeMouseMoved, number(3), number(4), 0, modifiers); });
     usleep(40000);
-    onMain(^{ mouse(window, NSEventTypeLeftMouseDown, number(2), number(3), 1); });
+    onMain(^{ mouse(window, NSEventTypeLeftMouseDown, number(3), number(4), 1, modifiers); });
     usleep(40000);
-    for (NSUInteger i = 4; i <= last; i += 2)
+    for (NSUInteger i = 5; i <= last; i += 2)
       for (int k = 1; k <= 10; ++k) {
         double x = number(i - 2) + (number(i) - number(i - 2)) * k / 10;
         double y = number(i - 1) + (number(i + 1) - number(i - 1)) * k / 10;
-        onMain(^{ mouse(window, NSEventTypeLeftMouseDragged, x, y, 1); });
+        onMain(^{ mouse(window, NSEventTypeLeftMouseDragged, x, y, 1, modifiers); });
         usleep(30000);  // (OpenToonz drops moves that come within 10 ms: no point may be left to chance)
       }
-    onMain(^{ mouse(window, NSEventTypeLeftMouseUp, number(last), number(last + 1), 1); });
-  } else if ([what isEqual:@"key"]) {  // key <window> <characters> <key code> <modifiers>
-    answered = onMain(^{ key(window, a[2], a[3].intValue, (NSUInteger)a[4].longLongValue); });
+    onMain(^{ mouse(window, NSEventTypeLeftMouseUp, number(last), number(last + 1), 1, modifiers); });
+  } else if ([what isEqual:@"key"]) {  // key <window> <characters> <key code> <modifiers> [text]: text does not go to the menus
+    answered = onMain(^{ key(window, a[2], a[3].intValue, (NSUInteger)a[4].longLongValue, a.count < 6); });
   } else if ([what isEqual:@"settle"]) {  // settle <seconds> <quiet>: until no window changes for that long
     double end = now() + number(1), quietSince = now();
     __block NSString *seen = nil;
@@ -293,6 +306,22 @@ static void say(id reply) {
   fflush(out);
 }
 
+static void crashed(int which) {
+  static const char what[] = "\nHANDS: the application crashed, signal ";
+  char number[] = {(char)('0' + which / 10), (char)('0' + which % 10), '\n'};
+  (void)!write(2, what, sizeof what - 1);
+  (void)!write(2, number, sizeof number);
+  void *stack[64];
+  backtrace_symbols_fd(stack, backtrace(stack, 64), 2);
+  _exit(80 + which);
+}
+
+// Again and again: the application has a handler of its own.
+static void watchForCrashes(void) {
+  static const int all[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP};
+  for (unsigned i = 0; i < sizeof all / sizeof *all; ++i) signal(all[i], crashed);
+}
+
 static void keepOutOfTheWay(void) {
   [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
   NSNotificationCenter *c = NSNotificationCenter.defaultCenter;
@@ -328,6 +357,7 @@ __attribute__((constructor)) static void begin(void) {
       NSString *s = [[[NSString alloc] initWithBytes:line length:n encoding:NSUTF8StringEncoding]
           stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet];
       if ([s isEqual:@"end"]) break;
+      watchForCrashes();
       if (s.length) say(run([s componentsSeparatedByString:@"\t"]));
     }
     _exit(0);  // without saving settings

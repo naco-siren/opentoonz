@@ -1,0 +1,7 @@
+# 已知问题 127：选中一段停留的最后一格，按住 Command 用智能标签往上缩短，再撤销
+scene holds
+extend 3 1 3 1 cmd 1
+undo
+save
+redo
+save

@@ -1,0 +1,18 @@
+# 中文界面：格子的复制粘贴、画笔、存盘，界面文字用中文
+scene four
+language 中文
+answer 更改项目 to 属于项目
+menus
+cells 1 0 3 0
+menu 编辑/拷贝帧格
+cell 10 0
+menu 编辑/粘贴帧格
+undo
+redo
+tool 画笔工具
+cell 0 1
+stroke 300 500 900 500
+undo
+redo
+menu 文件/保存全部
+keep

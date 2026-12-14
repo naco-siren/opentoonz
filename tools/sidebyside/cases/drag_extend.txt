@@ -1,0 +1,33 @@
+# appdrive 的 drag_extend：智能标签拉长、缩短，插入和不插入（按住 Command）
+scene four
+extend 0 0 3 0 - 6 9
+undo
+redo
+extend 0 0 3 0 - 3 1 2
+undo
+redo
+extend 0 0 0 0 - 5
+undo
+redo
+extend 0 1 7 2 cmd 9 12
+undo
+redo
+extend 0 1 7 2 cmd 4
+undo
+redo
+extend 0 1 1 1 - 14
+undo
+redo
+extend 0 3 5 3 cmd 30 8
+undo
+redo
+extend 0 0 0 0 - 4 0 1
+undo
+redo
+extend 2 0 2 0 - 1
+undo
+redo
+extend 3 4 4 5 - 8
+undo
+redo
+save

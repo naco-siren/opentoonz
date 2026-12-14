@@ -1,0 +1,43 @@
+# appdrive 的 columns_child：子表的列和格子，进到子表里再做
+scene subxsheet
+columns 0
+menu Edit/Copy Columns
+columns 0
+menu Edit/Paste Columns
+undo
+redo
+columns 0
+menu Edit/Delete Columns
+undo
+redo
+cells 0 0 3 0
+menu Edit/Copy Cells
+cell 0 4
+menu Edit/Paste Cells
+undo
+redo
+cells 1 0 2 0
+menu Edit/Cut Cells
+undo
+redo
+cells 1 0 2 0
+menu Edit/Insert Cells
+undo
+redo
+cell 0 1
+menu Xsheet/Open Sub-Xsheet
+cells 1 0 2 0
+menu Edit/Cut Cells
+undo
+redo
+cells 1 0 2 0
+menu Edit/Paste Cells
+undo
+redo
+columns 0
+menu Edit/Delete Columns
+undo
+redo
+menu Xsheet/Close Sub-Xsheet
+undo 2
+save

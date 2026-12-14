@@ -1,0 +1,22 @@
+# 已知问题 114：在内容块数不同的几列上反复 Reset Step、撤销、重做：旧版写到数组外面，崩不崩、在哪一步崩都看运气
+scene holds
+cells 0 0 11 3
+menu Cells/Step/Reset Step
+undo
+redo
+undo
+redo
+undo
+cells 0 1 11 3
+menu Cells/Step/Reset Step
+undo
+redo
+undo
+redo
+undo
+cells 0 0 11 3
+menu Cells/Step/Reset Step
+undo
+redo
+undo
+save

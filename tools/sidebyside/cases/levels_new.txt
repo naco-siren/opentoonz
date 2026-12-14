@@ -1,0 +1,22 @@
+# 新建关卡对话框（填起止帧号、步长、增量）、撤销重做、给关卡加帧
+scene four
+room strip
+cell 0 5
+menu Level/New/New Level...
+in New Level field 1 2
+in New Level field 2 9
+in New Level field 3 3
+in New Level field 4 2
+in New Level press OK
+save all
+undo
+redo
+frames 0
+menu Level/Add Frames...
+in Add Frames field 0 10
+in Add Frames field 1 14
+in Add Frames field 2 2
+in Add Frames press Add
+undo
+redo
+save all

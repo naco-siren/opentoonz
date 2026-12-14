@@ -1,0 +1,8 @@
+# 已知问题 114：选区开头是空格子时用 Reset Step，再撤销、重做
+scene holds
+cells 4 1 11 1
+menu Cells/Step/Reset Step
+undo
+save
+redo
+save

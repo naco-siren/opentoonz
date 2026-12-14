@@ -1,0 +1,9 @@
+# 已知问题 122：只选中一段停留的第一格来删除，撤销再重做
+scene holds
+cell 0 1
+menu Edit/Delete Cells
+undo
+redo
+save
+undo
+save

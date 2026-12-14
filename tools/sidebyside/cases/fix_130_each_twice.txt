@@ -1,0 +1,20 @@
+# 已知问题 130：在胶片条里改一帧（不存盘），用 Each 2，补上同一编号的另一张画，再用 Each 2，撤销到底；再剪切那一帧、撤销
+scene four
+room strip
+cell 0 1
+frames 1
+tool Brush Tool
+stroke 300 500 900 500
+frames 0 1 2 3
+menu Cells/Each/Each 2
+frames 0
+menu Cells/Duplicate Drawing
+frames 0 1
+menu Cells/Each/Each 2
+undo
+undo
+undo
+frames 1
+menu Edit/Cut
+undo
+save all

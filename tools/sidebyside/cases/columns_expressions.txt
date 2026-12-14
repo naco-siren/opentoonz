@@ -1,0 +1,9 @@
+# appdrive 的 columns_expressions：删掉表达式引用着的列，对话框里选取消
+scene four_expr
+pref modifyExpressionOnMovingReferences 1
+answer Cancel to xpression
+columns 0
+menu Edit/Delete Columns
+columns 1
+menu Edit/Cut Columns
+save

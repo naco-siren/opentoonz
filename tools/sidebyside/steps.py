@@ -2,7 +2,7 @@
 
 Everything is found by what can be seen from outside: menus, buttons and
 dialogs by their titles in the accessibility tree; cells and canvas, which are
-not in it, by their place in the room all sides are given (room.ini).
+not in it, by their place in the room all sides are given (rooms/*.ini).
 """
 
 from __future__ import annotations
@@ -12,17 +12,34 @@ import shlex
 import time
 from pathlib import Path
 
+from PIL import Image
+
 from apps import Session, Stopped
 
-# Content of the main window, in points, and where the things of room.ini are
-# in it. All sides agree on these; the title bars are of different heights.
+# Content of the main window, in points, and where the things of rooms/*.ini
+# are in it. All sides agree on these; the title bars are of different heights.
 PLACE = (60, 60, 1920, 1009)
-CANVAS = (52, 62, 1390, 942)
-CELL_0, CELL_SIZE = (1533, 196), (74, 15)     # the middle of the first one
+ROOMS = {
+    # canvas: its corners. cell: the middle of the first one, and from one to the next column and row.
+    # tab: the handle of a selection, from the middle of its last cell. (The one above it shows only
+    # while the application itself sees the Control key go down, which it does not from here.)
+    # grip: the bar cells are dragged by, from the middle of a cell. head: the name of the first column,
+    # thumb: its thumbnail, lock: its padlock.
+    "default": {"canvas": (52, 62, 1390, 942), "cell": (1533, 196), "col": (74, 0), "row": (0, 15), "pick": (-10, 0),
+                "tab": (16, 11), "grip": (-34, 0), "head": (1520, 78), "thumb": (1533, 140), "lock": (1561, 93)},
+}
+ROOMS["strip"] = {**ROOMS["default"], "canvas": (52, 62, 1270, 942), "frame": (1327, 88, 74)}  # (71 from one to the next in the release, 77 in ours: upstream)
+ROOMS["horizontal"] = {**ROOMS["default"], "canvas": (52, 62, 1890, 664), "cell": (356, 929), "col": (0, -24), "row": (50, 0),
+                       "pick": (-8, 5), "grip": (0, -9), "head": (240, 928), "thumb": (139, 929),
+                       # The columns go upwards from the camera's row, and that moves with their number; the release
+                       # has one row less (upstream b661104a4). So it is looked for: the colours of its name.
+                       "camera": (320, 941, ((48, 109, 166), (52, 117, 178)))}
+CANVAS = ROOMS["default"]["canvas"]
 
 MODIFIERS = {"shift": 1 << 17, "ctrl": 1 << 18, "alt": 1 << 19, "cmd": 1 << 20}
 KEY_CODES = {"c": 8, "v": 9, "x": 7, "z": 6, "y": 16, "a": 0, "s": 1, "b": 11, ".": 47, ",": 43, "/": 44,
              "delete": 51, "left": 123, "right": 124, "down": 125, "up": 126}
+DIGITS = (29, 18, 19, 20, 21, 23, 22, 26, 28, 25)
 SPECIAL = {"delete": "\x7f", "left": "", "right": "", "down": "", "up": ""}
 DIALOG = re.compile(r" - (Question|Critical|Warning|Information)$")
 
@@ -37,9 +54,14 @@ def walk(element: dict):
         yield from walk(child)
 
 
+def words(line: str) -> list[str]:
+    return line.split() if line.startswith(("menu ", "tool ", "button ", "in ")) else shlex.split(line)  # ("Reframe on 2's")
+
+
 def parse(path: Path) -> dict:
     """scene <name>, answer <button> to <text in the dialog>, then steps."""
-    case = {"name": path.stem, "about": [], "scene": None, "answers": [(" belongs to ", "Change Project")], "steps": []}
+    case = {"name": path.stem, "about": [], "scene": None, "answers": [(" belongs to ", "Change Project")], "steps": [],
+            "room": "default", "preferences": {}}
     for line in path.read_text().splitlines():
         line = line.strip()
         if line.startswith("#"):
@@ -47,6 +69,13 @@ def parse(path: Path) -> dict:
                 case["about"].append(line[1:].strip())
         elif line.startswith("scene "):
             case["scene"] = line.split()[1]
+        elif line.startswith("room "):
+            case["room"] = line.split()[1]
+        elif line.startswith("pref "):
+            _, name, value = line.split(" ", 2)
+            case["preferences"][name] = value
+        elif line.startswith("language "):  # (as QSettings writes it)
+            case["preferences"]["CurrentLanguageName"] = '"' + "".join(f"\\x{ord(c):x}" if ord(c) > 127 else c for c in line.split()[1]) + '"'
         elif line.startswith("answer "):
             button, text = line[7:].split(" to ", 1)
             case["answers"].append((text, button))
@@ -56,9 +85,10 @@ def parse(path: Path) -> dict:
 
 
 class Hand:
-    def __init__(self, session: Session, case: dict):
+    def __init__(self, session: Session, case: dict, keep):
         self.s, self.case = session, case
-        self.main = None
+        self.main, self.keep, self.coming, self.typing = None, keep, "", False
+        self.room = ROOMS[case["room"]]
         self.records: list[dict] = []
 
     # ---- looking
@@ -95,6 +125,8 @@ class Hand:
             if not open_now:
                 return
             d = open_now[-1]
+            if d["title"] and (self.coming + " ").startswith(f"in {d['title']} "):
+                return  # (the next step deals with it)
             button = next((b for text, b in self.case["answers"] if text in d["text"]), None)
             record.setdefault("dialogs", []).append(f"{d['title']}: {d['text']} [{' | '.join(d['buttons'])}] -> {button or 'not expected'}")
             if button is None or button not in d["buttons"]:
@@ -115,16 +147,30 @@ class Hand:
                 name = f"{record['n']:02d}_{kind}.png"
                 try:
                     self.s.ask("picture", w["id"], self.s.results / name)
+                    if self.typing and kind != "main":
+                        self.without_chance(w["id"], self.s.results / name)
                 except Stopped as e:
                     if "no picture" not in str(e):
                         raise
                     gone = w
                     break
-                record["pictures"].append({"file": name, "main": kind == "main", "title": w["title"], "bar": w["bar"], "scale": w["scale"]})
+                record["pictures"].append({"file": name, "main": kind == "main", "title": w["title"], "bar": w["bar"], "scale": w["scale"],
+                                           "canvas": self.room["canvas"]})
             if gone is None:
                 return
             self.settle()
         raise Stopped(f"no picture of the window {gone}")
+
+    def without_chance(self, window: int, picture: Path) -> None:
+        """The caret of a text field is there or not, by when one looks. Of
+        its two pictures all sides keep the same one."""
+        for _ in range(7):
+            time.sleep(0.2)
+            again = picture.with_suffix(".again.png")
+            self.s.ask("picture", window, again)
+            if Image.open(again).tobytes() < Image.open(picture).tobytes():
+                again.replace(picture)
+            again.unlink(missing_ok=True)
 
     # ---- doing
 
@@ -151,12 +197,26 @@ class Hand:
         record["settled"] = self.settle(30, 1.0)
         self.look(record)
 
+    def menus(self) -> None:
+        """The titles of all menus, kept like a file of the project."""
+        def titles(e, depth):
+            for i in self.items(e):
+                if i.get("title") and "://" not in i["title"] and ".tnz" not in i["title"]:
+                    yield "  " * depth + i["title"]
+                    yield from titles(i, depth + 1)
+        # (the first is the application's, where the system adds its own)
+        bar = {"children": self.items(self.s.ask("tree", 0))[1:]}
+        to = self.s.results / f"files/{self.records[-1]['n']:02d}/menus.txt"
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_text("\n".join(titles(bar, 0)) + "\n")
+
     def menu(self, path: str) -> None:
+        """File/Save All; a slash in a title is written twice."""
         bar = self.s.ask("tree", 0)
         level = [bar]
-        for title in path.split("/"):
+        for title in (t.replace("//", "/") for t in re.split(r"(?<!/)/(?!/)", path)):
             items = [i for e in level for i in self.items(e)]
-            item = next((i for i in items if i.get("title") == title), None)
+            item = next((i for i in items if i.get("title", "").strip() == title), None)
             if item is None:
                 raise Failed(f"no {title} in the menu ({', '.join(i['title'] for i in items if i.get('title'))})")
             level = [item]
@@ -179,25 +239,122 @@ class Hand:
         if e is None:
             raise Failed(f"no {title} in the window")
         x, y, w, h = e["box"]
-        self.s.ask("mouse", self.main, x + w / 2, y + h / 2)
+        self.mouse((x + w / 2, y + h / 2))
 
-    @staticmethod
-    def cell(row: str, col: str) -> tuple[float, float]:
-        return CELL_0[0] + CELL_SIZE[0] * int(col), CELL_0[1] + CELL_SIZE[1] * int(row)
+    # ---- places in the room
+
+    def find_columns(self) -> None:
+        """Where the timeline has its columns now, from a picture."""
+        if "camera" not in self.room:
+            return
+        x, at, colours = self.room["camera"]
+        picture = self.s.results / "columns.png"
+        self.s.ask("picture", self.main, picture)
+        w = next(w for w in self.windows() if w["id"] == self.main)
+        im = Image.open(picture).convert("RGB")
+        picture.unlink()
+        y = next((y for y in range(760, int(w["size"][1]) - 1) if im.getpixel((round(x * w["scale"]), round((y + w["bar"]) * w["scale"]))) in colours), None)
+        if y is None:
+            raise Failed("the camera's row of the timeline is not to be seen")
+        self.room = {**ROOMS[self.case["room"]]}
+        for k in ("cell", "head", "thumb"):
+            self.room[k] = (self.room[k][0], self.room[k][1] + y - at)
+
+    def cell(self, row, col, part: str | None = None) -> tuple[float, float]:
+        g = self.room
+        at = g[part] if part else (0, 0)
+        return tuple(g["cell"][i] + g["col"][i] * int(col) + g["row"][i] * int(row) + at[i] for i in (0, 1))
+
+    def column(self, col, part: str) -> tuple[float, float]:
+        return tuple(self.room[part][i] + self.room["col"][i] * int(col) for i in (0, 1))
+
+    def mouse(self, *points, modifiers: str = "-") -> None:
+        held = 0 if modifiers == "-" else sum(MODIFIERS[m] for m in modifiers.split("+"))
+        self.s.ask("mouse", self.main, held, *[v for p in points for v in p])
+
+    def select(self, r0, c0, r1, c1) -> None:
+        """One cell by a click, more by a drag from the first to the last. (Beside
+        the middle: the handle of the last selection may cover that.)"""
+        a, b = self.cell(r0, c0, "pick"), self.cell(r1, c1, "pick")
+        self.mouse(a, *([b] if a != b else []))
 
     def do(self, words: list[str], line: str) -> None:
         what = words[0]
+        if what in ("cell", "cells", "extend", "move", "columns", "movecolumns", "lock"):
+            self.find_columns()
         if what == "menu":
             self.menu(line[5:])
+        elif what == "menus":
+            self.menus()
         elif what == "tool" or what == "button":
             self.click(line.split(" ", 1)[1])
+        elif what in ("undo", "redo"):     # undo [how often]
+            for k in range(int(words[1]) if len(words) > 1 else 1):
+                if k:
+                    self.settle()
+                key = "z" if what == "undo" else "y"
+                self.s.ask("key", self.main, key, KEY_CODES[key], MODIFIERS["cmd"])
         elif what == "cell":       # cell <row> <col>
-            self.s.ask("mouse", self.main, *self.cell(*words[1:3]))
-        elif what == "cells":      # cells <row> <col> <row> <col>: drag from the first to the last
-            self.s.ask("mouse", self.main, *self.cell(*words[1:3]), *self.cell(*words[3:5]))
+            self.select(*words[1:3], *words[1:3])
+        elif what == "cells":      # cells <row> <col> <row> <col>
+            self.select(*words[1:5])
+        elif what == "extend":     # extend <r0> <c0> <r1> <c1> <modifiers> <row>...: the handle of the cells, over these rows
+            r0, c0, r1, c1, held = words[1:6]
+            self.select(r0, c0, r1, c1)
+            self.settle()
+            self.mouse(self.cell(r1, c1, "tab"), *[self.cell(r, c1, "pick") for r in words[6:]], modifiers=held)
+        elif what == "move":       # move <r0> <c0> <r1> <c1> <modifiers> <row>,<col>...: the cells, by their bar
+            r0, c0, r1, c1, held = words[1:6]
+            self.select(r0, c0, r1, c1)
+            self.settle()
+            self.mouse(self.cell(r0, c0, "grip"), *[self.cell(*p.split(","), "grip") for p in words[6:]], modifiers=held)
+        elif what == "columns":    # columns <col>...: by their thumbnails
+            for k, c in enumerate(words[1:]):
+                if k:
+                    self.settle()
+                self.mouse(self.column(c, "thumb"), modifiers="cmd" if k else "-")
+        elif what == "movecolumns":  # movecolumns <taken> <col>...: by the name
+            self.mouse(*[self.column(c, "head") for c in words[1:]])
+        elif what == "lock":       # lock <col>: its padlock
+            self.mouse(self.column(words[1], "lock"))
+        elif what == "frames":     # frames <place in the strip>...
+            for k, f in enumerate(words[1:]):
+                if k:
+                    self.settle()
+                g = self.room["frame"]
+                self.mouse((g[0], g[1] + g[2] * int(f)), modifiers="cmd" if k else "-")
+        elif what == "save" or what == "keep":
+            # save [all]: the scene (and its levels). Both keep what is new in the project then, under the step's number.
+            if what == "save":
+                self.menu("File/Save All" if len(words) > 1 else "File/Save Scene Only")
+                time.sleep(0.2)
+                self.settle()
+                self.answer(self.records[-1])
+            self.keep(self.s.app.home / "project/reference_project", self.s.results / f"files/{self.records[-1]['n']:02d}")
         elif what == "stroke":     # stroke x y x y ...: on the canvas
             points = [float(w) for w in words[1:]]
-            self.s.ask("mouse", self.main, *[v + CANVAS[i % 2] for i, v in enumerate(points)])
+            x0, y0 = self.room["canvas"][:2]
+            self.mouse(*[(points[i] + x0, points[i + 1] + y0) for i in range(0, len(points), 2)])
+        elif what == "in":         # in <window> press <button>, in <window> field <n> <digits>: in a dialog, or a window that is not one
+            title, act = line[3:].split(f" {next(w for w in words if w in ('press', 'field'))} ", 1)
+            w = next((w for w in self.windows() if w["title"] == title), None)
+            if w is None:
+                raise Failed(f"no window {title}")
+            inside = list(walk(self.s.ask("tree", w["id"])))
+            if " press " in line:
+                e = next((e for e in inside if e["role"] == "AXButton" and e.get("title") == act), None)
+            else:
+                n, digits = act.split()
+                fields = [e for e in inside if e["role"] == "AXTextField"]
+                e = fields[int(n)] if int(n) < len(fields) else None
+            if e is None:
+                raise Failed(f"not in the window {title}: {act}")
+            x, y, width, height = e["box"]
+            self.s.ask("mouse", w["id"], 0, x + width - 4 if " field " in line else x + width / 2, y + height / 2)
+            if " field " in line:
+                # (digits only: letters would go by the owner's input method)
+                for c in "\x7f" * len(str(e.get("value", ""))) + digits:
+                    self.s.ask("key", w["id"], c, 51 if c == "\x7f" else DIGITS[int(c)], 0, "text")
         elif what == "key":        # key cmd+z
             *mods, key = words[1].split("+")
             if mods and "cmd" not in mods:
@@ -218,11 +375,14 @@ class Hand:
         self.open()
         for n, line in enumerate(self.case["steps"], 1):
             record = {"n": n, "step": line}
+            self.coming = self.case["steps"][n] if n < len(self.case["steps"]) else ""
             self.records.append(record)
             try:
-                self.do(shlex.split(line), line)
+                self.do(words(line), line)
                 time.sleep(0.2)  # (the events are only on their way)
-                record["settled"] = self.settle()
+                # (a dialog with a text field never does, its caret blinks)
+                self.typing = self.coming.startswith("in ") or " field " in line and line.startswith("in ")
+                record["settled"] = self.settle(3 if self.typing else 30)
                 self.answer(record)
             except Failed as e:
                 record["failed"] = str(e)

@@ -27,37 +27,42 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "nt")]
 import build  # noqa: E402
-from apps import PROJECT, App, NotStarted, Session, Stopped  # noqa: E402
+from apps import App, Crashed, NotStarted, Session, Stopped, project_files  # noqa: E402
 from ntpy.paths import default_run_dir, git_head  # noqa: E402
 from steps import Hand, parse  # noqa: E402
 
 
 def keep_files(project: Path, to: Path) -> None:
     """What the case made or changed in the project."""
+    given = project_files()
     for p in project.rglob("*"):
         rel = p.relative_to(project)
-        if p.is_file() and not ((PROJECT / rel).is_file() and filecmp.cmp(p, PROJECT / rel, shallow=False)):
+        if p.is_file() and not (rel in given and filecmp.cmp(p, given[rel], shallow=False)):
             (to / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(p, to / rel)
 
 
 def run_one(app: App, library: Path, case: dict, folder: Path) -> None:
-    session = Session(app, library, case["scene"], folder, limit=240 + 30 * len(case["steps"]))
-    hand = Hand(session, case)
-    stopped = None
+    session = Session(app, library, case, folder, limit=240 + 30 * len(case["steps"]))
+    hand = Hand(session, case, keep_files)
+    stopped = crashed = None
     try:
         session.start()
         hand.run()
+    except Crashed:
+        crashed = {"after": hand.records[-1]["step"] if hand.records else "the start", "n": len(hand.records) - 1, "log": session.crash}
     except (NotStarted, Stopped) as e:
         stopped = f"{type(e).__name__}: {e}"
     except Exception:
         stopped = traceback.format_exc()
     finally:
         session.stop()
+        if session.crash and not crashed:
+            crashed = {"after": "the end", "n": len(hand.records) - 1, "log": session.crash}
     (folder / "files").mkdir(parents=True, exist_ok=True)
-    if not isinstance(stopped, str) or "NotStarted" not in stopped:
+    if not crashed and not any(l.split()[0] in ("save", "keep", "menus") for l in case["steps"]) and (not stopped or "NotStarted" not in stopped):
         keep_files(app.home / "project/reference_project", folder / "files")
-    text = json.dumps({"records": hand.records, "checks": session.checks, "stopped": stopped,
+    text = json.dumps({"records": hand.records, "checks": session.checks, "stopped": stopped, "crashed": crashed,
                        "active": getattr(session, "active", None)}, indent=1, ensure_ascii=False)
     (folder / "run.json").write_text(text.replace(str(app.home), "<sandbox>"))
 

@@ -1,0 +1,14 @@
+# 已知问题 124：在胶片条里清掉一帧、重画、再清掉，撤销到底，第一次的画要回来
+scene four
+room strip
+cell 0 1
+frames 1
+menu Edit/Delete
+tool Brush Tool
+stroke 300 500 900 500
+frames 1
+menu Edit/Delete
+undo
+undo
+undo
+save all

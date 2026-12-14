@@ -1,0 +1,10 @@
+# 已知问题 123：选区里夹着空格子时 Increase Step、Decrease Step，再撤销
+scene holds
+cells 0 1 9 1
+menu Cells/Step/Increase Step
+undo
+save
+cells 0 3 10 3
+menu Cells/Step/Decrease Step
+undo
+save

@@ -1,0 +1,29 @@
+# appdrive 的 level_frames：胶片条里帧的复制、插入、剪切、粘贴、清空（toonz 关卡）
+scene four
+room strip
+cell 0 2
+frames 1
+menu Cells/Duplicate Drawing
+undo
+redo
+frames 1
+menu Edit/Insert
+undo
+redo
+frames 1
+menu Edit/Cut
+undo
+redo
+frames 0
+menu Edit/Paste Insert
+undo
+redo
+frames 0 1
+menu Cells/Duplicate Drawing
+undo
+redo
+frames 0 1
+menu Edit/Delete
+undo
+redo
+save all

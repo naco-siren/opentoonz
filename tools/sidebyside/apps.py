@@ -32,7 +32,16 @@ PROTECTED = [run_app.REAL_STUFF, *run_app.REAL_LIBRARY]
 USER = getpass.getuser()
 # of whoever uses the stuff folder that is copied
 PERSONAL = shutil.ignore_patterns("env", "personal", "settings.*", "sandbox", "cache", "*_history.txt", ".DS_Store", "*.log")
-PREFERENCES = "[General]\nlatestVersionCheckEnabled=false\nstartupPopupEnabled=false\n"
+PREFERENCES = {"latestVersionCheckEnabled": "false", "startupPopupEnabled": "false"}
+EXTRA = HERE / "project"     # scenes of the cases, added to the project
+LRELEASE = next((p for p in ("/usr/local/opt/qt@5/bin/lrelease", "/opt/homebrew/opt/qt@5/bin/lrelease") if os.path.exists(p)), shutil.which("lrelease"))
+# the folders of the sources' translations, by the name of the language in the preferences
+LANGUAGES = {"中文": "chinese", "日本語": "japanese", "한국어": "korean"}
+
+
+def project_files() -> dict[Path, Path]:
+    """Every file of the project a case starts with, by its place in it."""
+    return {p.relative_to(top): p for top in (PROJECT, EXTRA) for p in top.rglob("*") if p.is_file()}
 
 
 class NotStarted(Exception):
@@ -41,6 +50,10 @@ class NotStarted(Exception):
 
 class Stopped(Exception):
     """The application is gone, or does not answer."""
+
+
+class Crashed(Stopped):
+    """The application crashed: a result like any other."""
 
 
 def system_clipboard() -> int:
@@ -96,6 +109,19 @@ class App:
     def stuff_folder(self) -> Path:
         return self.home / "stuff"
 
+    def translate(self, stuff: Path) -> None:
+        """The translations of that commit, compiled as its build would: the
+        repository has their sources only, the release comes with them."""
+        for name, folder in LANGUAGES.items():
+            tar = subprocess.run(["git", "-C", str(REPO), "archive", self.stuff[4:], f"toonz/sources/translations/{folder}"], capture_output=True, check=True).stdout
+            with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+                t.extractall(self.home, filter="data")
+            to = stuff / "config/loc" / name
+            to.mkdir(parents=True, exist_ok=True)
+            for ts in sorted((self.home / "toonz/sources/translations" / folder).glob("*.ts")):
+                if LRELEASE:
+                    subprocess.run([LRELEASE, "-silent", str(ts), "-qm", str(to / f"{ts.stem}.qm")], check=True, capture_output=True)
+
     def prepare(self, home: Path) -> None:
         """Copies of the bundle and of the stuff, which name nothing outside."""
         self.home = home
@@ -107,6 +133,7 @@ class App:
             with tarfile.open(fileobj=io.BytesIO(tar)) as t:
                 t.extractall(home, filter="data")
             (home / "stuff").rename(pristine)
+            self.translate(pristine)
         else:
             shutil.copytree(self.stuff, pristine, ignore=PERSONAL, symlinks=True)
             shutil.rmtree(pristine / "projects", ignore_errors=True)  # the person's
@@ -114,10 +141,7 @@ class App:
         layouts = pristine / "profiles/layouts"
         for folder in (layouts / f"settings.{USER}", layouts / f"personal/Default.{USER}"):
             folder.mkdir(parents=True)
-        (layouts / f"settings.{USER}/preferences.ini").write_text(PREFERENCES)
-        # the same room for all: the drawing tools, the viewer, the xsheet
         (layouts / f"personal/Default.{USER}/layouts.txt").write_text("room1.ini \n")
-        shutil.copy(HERE / "room.ini", layouts / f"personal/Default.{USER}/room1.ini")
         # (the cache folder can be given by this file only)
         ini = home / "OpenToonz.app/Contents/Resources/SystemVar.ini"
         ini.write_text("[General]\n" + "".join(f'{k}="{self.stuff_folder}{v}"\n' for k, v in run_app.FOLDERS.items()))
@@ -130,8 +154,9 @@ class App:
 class Session:
     """The application running one case."""
 
-    def __init__(self, app: App, hands: Path, scene: str, results: Path, limit: int):
-        self.app, self.hands, self.scene, self.results, self.limit = app, hands, scene, results, limit
+    def __init__(self, app: App, hands: Path, case: dict, results: Path, limit: int):
+        self.app, self.hands, self.case, self.results, self.limit = app, hands, case, results, limit
+        self.crash: list[str] | None = None
         self.checks: list[dict] = []
         self.child = self.to = self.back = None
         self.buffer = b""
@@ -172,7 +197,15 @@ class Session:
         for name in ("stuff", "project"):
             shutil.rmtree(home / name, ignore_errors=True)
         subprocess.run(["cp", "-Rc", str(home / "stuff.pristine"), str(app.stuff_folder)], check=True)
-        shutil.copytree(PROJECT, home / "project/reference_project")
+        for rel, p in project_files().items():
+            to = home / "project/reference_project" / rel
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(p, to)
+        # what the case sets: the preferences, the room
+        layouts = app.stuff_folder / "profiles/layouts"
+        (layouts / f"settings.{USER}/preferences.ini").write_text(
+            "[General]\n" + "".join(f"{k}={v}\n" for k, v in {**PREFERENCES, **self.case["preferences"]}.items()), encoding="utf-8")
+        shutil.copy(HERE / "rooms" / f"{self.case['room']}.ini", layouts / f"personal/Default.{USER}/room1.ini")
         self.checks_before()
 
         self.reports, self.clipboard, self.real = crash_reports(), system_clipboard(), listing()
@@ -184,12 +217,15 @@ class Session:
         self.to = os.open(pipes[0], os.O_RDWR)
         # through Python: the system takes DYLD_INSERT_LIBRARIES away on the way through sandbox-exec
         start = ("import os,sys; os.environ.update(DYLD_INSERT_LIBRARIES=sys.argv[1],HANDS_IN=sys.argv[2],"
-                 "HANDS_OUT=sys.argv[3]); os.execv(sys.argv[4],sys.argv[4:])")
+                 "HANDS_OUT=sys.argv[3],TMPDIR=sys.argv[4]); os.execv(sys.argv[5],sys.argv[5:])")
+        # A temporary folder for each: saving a Toonz raster level goes by way of a file there whose name
+        # is only the name of the level, and the sides save the same levels at the same time (known issue 139).
+        (home / "tmp").mkdir(exist_ok=True)
         self.log = open(self.results / "app.log", "w")
         self.child = subprocess.Popen(
             [sys.executable, str(RUN_APP), "--guard-only", "--no-read", "--timeout", str(self.limit), "--", sys.executable, "-c", start,
-             str(self.hands), *map(str, pipes), str(app.program), "-TOONZROOT", str(app.stuff_folder),
-             str(home / f"project/reference_project/scenes/{self.scene}.tnz")], cwd=home, stdout=self.log, stderr=subprocess.STDOUT)
+             str(self.hands), *map(str, pipes), str(home / "tmp"), str(app.program), "-TOONZROOT", str(app.stuff_folder),
+             str(home / f"project/reference_project/scenes/{self.case['scene']}.tnz")], cwd=home, stdout=self.log, stderr=subprocess.STDOUT)
         self.read(60)
         self.pid = self.ask("windows")["pid"]
 
@@ -199,6 +235,11 @@ class Session:
         end = time.time() + seconds
         while b"\n" not in self.buffer:
             if self.child.poll() is not None:
+                self.log.flush()
+                text = (self.results / "app.log").read_text(errors="replace")
+                if "HANDS: the application crashed" in text:
+                    self.crash = text.split("HANDS: the application crashed", 1)[1].strip(", ").splitlines()[:40]
+                    raise Crashed(self.crash[0])
                 raise Stopped(f"the application ended (see {self.results / 'app.log'})")
             if time.time() > end:
                 raise Stopped("the application does not answer")
@@ -224,11 +265,15 @@ class Session:
             return
         info = {}
         try:
+            if self.crash:
+                raise Crashed
             info = self.ask("windows")
             opened = subprocess.run(["lsof", "-p", str(self.pid), "-Fn"], capture_output=True, text=True).stdout.splitlines()
             outside = sorted({l[1:] for l in opened if any(l[1:].startswith(str(p) + "/") for p in PROTECTED)})
             self.check("after", "it has no file of the real folders open", not outside, "; ".join(outside))
             os.write(self.to, b"end\n")
+        except Crashed:
+            pass  # (a result, not a check that failed)
         except (Stopped, OSError) as e:
             self.check("after", "it was still there at the end", False, str(e))
         try:

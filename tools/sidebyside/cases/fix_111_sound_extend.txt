@@ -1,0 +1,8 @@
+# 已知问题 111：表里有声音列时，用智能标签缩短别的列、缩短声音列，再撤销
+scene sound_column
+extend 0 0 7 0 - 3
+undo
+save
+extend 0 0 7 1 - 3
+undo
+save

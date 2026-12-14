@@ -17,7 +17,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import compare  # noqa: E402
-from steps import CANVAS, parse  # noqa: E402
+import report  # noqa: E402
+from apps import project_files  # noqa: E402
+from steps import CANVAS, ROOMS, parse, words  # noqa: E402
 
 BAR = 28
 
@@ -116,6 +118,38 @@ class Comparison(unittest.TestCase):
         self.assertEqual(self.found(self.side("c", steps=("a",)), self.side("d", steps=("a",), dialogs=["q"])), [("steps", None)])
         self.assertEqual(self.found(self.side("e"), self.side("f", steps=("a",))), [("steps", None)])
 
+    def test_crash(self):
+        """A crash is a difference of its own; what the other side did from
+        that step on has nothing to be compared with."""
+        a = self.side("a", files={"01/s.tnz": b"1\n"}, steps=("a", "b", "c")) | {"crashed": {"n": 2, "after": "c", "log": ["signal 11"]}}
+        del a["records"][2]["pictures"]
+        b = self.side("b", [(2, 300, 300, 0), (3, 300, 300, 0)], files={"01/s.tnz": b"2\n", "03/s.tnz": b"3\n"}, steps=("a", "b", "c", "d"))
+        found = compare.case(a, b, "x", [])["differences"]
+        self.assertEqual([(d["layer"], d["where"], d["what"]) for d in found], [("steps", "02 c", "崩溃：signal 11 / 无"), ("files", "01/s.tnz", "2 行不同")])
+        self.assertEqual(self.found(a, a), [])
+
+    def test_whole_windows(self):
+        x, y = CANVAS[2] + 50, 300
+        box = {"id": "t", "category": "phase1", "title": "", "reason": "", "applies_to": {"layer": "window", "box": f"{x},{y},{x + 5},{y + 5}"}, "bounds": {"peak": 20}}
+        a = self.side("a")
+        for name, pixels, expected in (("b", [(1, x, y + BAR, 110)], ["t"]), ("c", [(1, x, y + BAR, 130)], [None]), ("d", [(1, x, y + BAR, 110), (1, x + 5, y + BAR, 110)], ["t", None])):
+            found = compare.case(a, self.side(name, pixels), "x", [box], whole=True)["differences"]
+            self.assertEqual([d["known"] for d in found if d["layer"] == "window"], expected)
+
+    def test_digest(self):
+        entry = {"id": "t", "category": "phase2", "title": "", "reason": "", "applies_to": {"layer": "files", "digest": ["0" * 12]}}
+        a, b, c = (self.side(n, files={"s.tnz": t}) for n, t in (("a", b"1\n"), ("b", b"2\n"), ("c", b"3\n")))
+        d = compare.case(a, b, "x", [entry])["differences"][0]
+        self.assertIsNone(d["known"])
+        entry["applies_to"]["digest"] = [d["digest"]]
+        self.assertEqual([compare.case(a, s, "x", [entry])["differences"][0]["known"] for s in (b, c)], ["t", None])
+
+    def test_the_third_version_must_agree(self):
+        for category, whose, ok in (("phase2", report.OURS, True), ("phase2", report.UPSTREAM, False), ("phase2", report.ALL, False),
+                                    ("upstream", report.UPSTREAM, True), ("upstream", report.OURS, False), ("phase1", "", True)):
+            self.assertEqual(report.agrees({"category": category}, {"whose": whose}), ok)
+        self.assertTrue(report.agrees({"category": "upstream"}, {"whose": report.ALL, "ours_known": True}))
+
     def test_text(self):
         scene = (b'"| #    DATE: |%s"\n<level id=\'1\'/><level id=\'2\'/>\n'
                  b"<terminal>\n<fxnode>\n4\n</fxnode>\n<fxnode>\n6\n</fxnode>\n</terminal>\n<x>%s</x>\n")
@@ -161,7 +195,22 @@ class Cases(unittest.TestCase):
         for p in (HERE / "cases").glob("*.txt"):
             c = parse(p)
             self.assertTrue(c["about"] and c["scene"] and c["steps"], p.name)
+            self.assertIn(Path(f"scenes/{c['scene']}.tnz"), project_files(), p.name)
+            self.assertTrue(c["room"] in ROOMS and (HERE / f"rooms/{c['room']}.ini").is_file(), p.name)
+            for line in c["steps"]:
+                self.assertTrue(words(line))
             json.dumps(c)
+
+    def test_words(self):
+        self.assertEqual(words("menu Cells/Reframe/Reframe on 2's")[0], "menu")
+        self.assertEqual(words('type "a b"'), ["type", "a b"])
+
+    def test_registry_names_cases(self):
+        """An entry for a case that is no longer there would never be missed."""
+        names = {p.stem for p in (HERE / "cases").glob("*.txt")}
+        for e in compare.known():
+            cases = e["applies_to"].get("cases", [])
+            self.assertLessEqual({cases} if isinstance(cases, str) else set(cases), names, e["id"])
 
 
 if __name__ == "__main__":

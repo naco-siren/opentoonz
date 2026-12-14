@@ -1,0 +1,39 @@
+# appdrive 的 columns_rich：带摄像机、骨架、特效、调色板的列
+scene stage_showcase
+columns 0
+menu Edit/Delete Columns
+undo
+redo
+columns 0
+menu Edit/Insert Columns
+undo
+redo
+columns 2
+menu Edit/Delete Columns
+undo
+redo
+columns 2
+menu Edit/Insert Columns
+undo
+redo
+columns 1 2 3
+menu Edit/Copy Columns
+columns 0
+menu Edit/Paste Columns
+undo
+redo
+columns 2 3
+menu Edit/Cut Columns
+undo
+redo
+columns 4
+menu Edit/Paste Insert Above//After
+undo
+redo
+columns 2
+movecolumns 2 4 1
+undo
+redo
+undo 8
+redo 8
+save

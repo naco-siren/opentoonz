@@ -1,0 +1,6 @@
+# 已知问题 125：按住 Command+Option 拖动是复制格子，撤销再重做
+scene four
+move 0 0 2 0 cmd+alt 10,0
+undo
+redo
+save

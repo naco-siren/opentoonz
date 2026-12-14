@@ -1,0 +1,5 @@
+# 已知问题 115：按住 Shift 把格子拖到还没有的列里，再撤销
+scene four
+move 0 3 2 4 shift 1,4
+undo
+save

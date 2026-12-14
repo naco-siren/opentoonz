@@ -8,11 +8,20 @@
 # category   upstream  changed upstream after 1.8.0, before we forked (572d59ac5)
 #            phase1    the rendering changes accepted in Phase 1
 #            phase2    the behaviour fixed in Phase 2
-# applies_to layer (steps | canvas | files); cases, where (the step, or the
-#            file), what (the text of the report): glob patterns, all
-#            optional. colours "r,g,b -> r,g,b": the pixels of the canvas that
-#            are exactly the first on the left and the second on the right;
-#            the others are judged without them
+#            With a third version in the run the category is checked as well: what
+#            is "upstream" must be in that version already, what is "phase1" or
+#            "phase2" must not be. If not, the entry does not count.
+# applies_to layer (steps | canvas | files | window | picture); cases, where
+#            (the step, or the file), what (the text of the report): glob
+#            patterns, all optional. digest: of what differs in a file, so that
+#            another difference in the same file is not taken for this one.
+#            window: whole windows, only for the third version against ours.
+#            box "x0,y0,x1,y1", without the title bar, and room: only what is
+#            in there, the rest is judged without it. picture: not matched with
+#            anything, but listed in the report for who looks at the pictures,
+#            with the steps at which the box differs. colours "r,g,b -> r,g,b":
+#            the pixels of the canvas that are exactly the first on the left and
+#            the second on the right; the others are judged without them
 # bounds     fraction_over_tolerance, fraction_differing, peak, lines
 #
 # Read by the small YAML loader of tools/nt/ntpy/known.py.
@@ -26,6 +35,107 @@ entries:
       layer: canvas
       colours: "153,166,178 -> 153,166,179"
     reason: "上游 ec9dced36（Add Table Color Preference option）把写死的 glColor3d(.6, .65, .7) 换成偏好项，默认 153,166,179；Phase 0 快照已经是这样"
+
+  - id: menu-items
+    category: upstream
+    title: "菜单里多出八项"
+    applies_to:
+      layer: files
+      where: "*menus.txt"
+      digest: ["4d645de24946", "d82dcb72d99b"]
+    reason: "按上游提交：New Assistant Level 移进 Level 菜单（15fecfa30）；Full Clone Sub-Xsheet（572d59ac5）；Insert Blank Drawing、Previous/Next Frame Past End（61f2e6630）；4:3 Center-Cut Guide（2036dcbb9）；Align and Distribute Panel（a4d7d08e5）；Quicklink（868d795e7）。中文界面里只有第一项有译名。登记的是这八行本身"
+
+  - id: insert-blank-drawing-steps
+    category: upstream
+    title: "Insert Blank Drawing 官方版没有，用例在官方版里停在那一步：这一步"
+    applies_to:
+      layer: steps
+      cases: "insert_blank_drawing"
+    reason: "上游 61f2e6630 加的命令"
+
+  - id: insert-blank-drawing-canvas
+    category: upstream
+    title: "Insert Blank Drawing 官方版没有，用例在官方版里停在那一步：画布"
+    applies_to:
+      layer: canvas
+      cases: "insert_blank_drawing"
+    reason: "上游 61f2e6630 加的命令"
+
+  - id: insert-blank-drawing-files
+    category: upstream
+    title: "Insert Blank Drawing 官方版没有，用例在官方版里停在那一步：存出的文件"
+    applies_to:
+      layer: files
+      cases: "insert_blank_drawing"
+    reason: "上游 61f2e6630 加的命令"
+
+  - id: stroke-left-behind
+    category: upstream
+    title: "关掉自动新建，在空格子上画一笔（画不上去），再点有画的格子：官方版里那一笔还留在画面上"
+    applies_to:
+      layer: canvas
+      cases: "drawings_created_none"
+      where: "04 *"
+    reason: "上游 61dc72d7c（avoid crash when changing frame with the arrows）给矢量画笔加了 onImageChanged，换帧时丢掉没画成的笔画；只在画面上，存出的文件相同"
+
+  - id: redo-savebox
+    category: upstream
+    title: "色指定栅格：空格子上画一笔自动建关卡，撤销、重做、存盘，官方版存出的画是空的"
+    applies_to:
+      layer: files
+      cases: "drawings_new_level_toonz"
+      where: "*/A.tlv"
+      digest: "e09b69356db6"
+    reason: "上游 78469a7c2（Keep Toonz Raster brush redo savebox on its recorded level and frame）。重做以后没有更新内容框，官方版存出的框是 0，画面上看得见，重新打开就没了"
+
+  - id: xsheet-toolbar-button
+    category: upstream
+    title: "xsheet 工具栏多一个按钮（New Assistant Level），后面的按钮右移"
+    applies_to:
+      layer: picture
+      box: "1402,45,1918,66"
+    reason: "上游 15fecfa30（add shortcuts and menu entries for assistant types）改了 xsheettoolbar.xml"
+
+  - id: current-column-frame
+    category: upstream
+    title: "当前列的列头多一圈蓝框"
+    applies_to:
+      layer: picture
+      box: "1489,69,1905,88"
+    reason: "上游 bf0092be7（Add customizable current Xsheet cell and column outlines），ColumnFocusColor #69ade8"
+
+  - id: cell-colours
+    category: upstream
+    title: "xsheet 里列和格子的颜色亮一档，选中的格子亮得更多，空格子也亮一点；面板标题的字淡一点"
+    applies_to:
+      layer: picture
+      box: "1489,188,1905,310"
+    reason: "上游 0ca527917（fix neutral xsh colors）重出了 Default 主题的 qss。量到的与第三方的不同是 cells_sound 里的 fix-123"
+
+  - id: title-bar
+    category: upstream
+    title: "窗口标题栏高 32 点，官方版 28 点（构建环境，不是上游的提交）"
+    applies_to:
+      layer: picture
+    reason: "标题栏由系统按应用链接的 SDK 来画，官方版用 10.14 的 SDK，Phase 0 快照和我们都用 26.5 的"
+
+  - id: strip-thumbnails
+    category: upstream
+    title: "胶片条里的缩略图大一点（随面板宽度，每格 77 点，官方版 71 点）"
+    applies_to:
+      layer: picture
+      room: "strip"
+      box: "1274,62,1396,400"
+    reason: "上游 382cb8604（add responsive thumbnails option）。量到的与第三方的不同是缩略图边缘，见 thumbnails-*"
+
+  - id: timeline-free-row
+    category: upstream
+    title: "横向时间线最上面总有一个空列"
+    applies_to:
+      layer: picture
+      room: "horizontal"
+      box: "40,820,1900,940"
+    reason: "上游 b661104a4（Add always free column to Timeline）。量到的与第三方的不同是缩略图边缘，见 thumbnails-*"
 
   - id: vector-edges-render
     category: phase1
@@ -43,8 +153,522 @@ entries:
     title: "存场景时写的场景小图标，矢量边缘的反走样不同"
     applies_to:
       layer: files
-      where: "scenes/sceneIcons/vector_*.png"
+      where: ["*scenes/sceneIcons/vector_*.png", "*scenes/sceneIcons/four*.png", "*scenes/sceneIcons/holds*.png", "*scenes/sceneIcons/letters*.png", "*scenes/sceneIcons/subxsheet*.png"]
     bounds:
       fraction_over_tolerance: 0.06
-      peak: 60
-    reason: "场景图标也改在 CPU 上画（同一份说明列明了）；2026-12-13 量得 4.08%、34 级。小图里边缘占的比例大"
+      peak: 80
+    reason: "场景图标也改在 CPU 上画（同一份说明列明了）；量得最多 4.08%（2026-12-13）、76 级（2026-12-14）。小图里边缘占的比例大"
+
+  - id: vector-edges-sound-icon
+    category: phase1
+    title: "同上，sound_column 的图标全是细线，差得多些"
+    applies_to:
+      layer: files
+      where: "*scenes/sceneIcons/sound_column*.png"
+    bounds:
+      fraction_over_tolerance: 0.05
+      peak: 115
+    reason: "2026-12-14 量得 3.79%、106 级，放大看过：只在线和圆点的边缘，形状、位置相同"
+
+  - id: vector-edges-showcase-icon
+    category: phase1
+    title: "同上，stage_showcase 的图标里全是小图形，差得多些"
+    applies_to:
+      layer: files
+      where: "*scenes/sceneIcons/stage_showcase*.png"
+    bounds:
+      fraction_over_tolerance: 0.07
+      peak: 115
+    reason: "2026-12-14 量得 6.64%、110 级，放大看过：只在每个小图形的边缘"
+
+  - id: thumbnails-default
+    category: phase1
+    title: "界面里矢量关卡的缩略图，边缘的反走样不同（列头）"
+    applies_to:
+      layer: window
+      room: "default"
+      box: "1489,124,1920,168"
+    bounds:
+      fraction_over_tolerance: 0.045
+      peak: 50
+    reason: "缩略图改在 CPU 上画，与场景图标同一条；2026-12-14 量得最多 3.82%、39 级"
+
+  - id: thumbnails-strip
+    category: phase1
+    title: "界面里矢量关卡的缩略图，边缘的反走样不同（胶片条）"
+    applies_to:
+      layer: window
+      room: "strip"
+      box: "1274,69,1396,950"
+    bounds:
+      fraction_over_tolerance: 0.01
+      peak: 45
+    reason: "缩略图改在 CPU 上画，与场景图标同一条；2026-12-14 量得最多 0.75%、33 级"
+
+  - id: thumbnails-strip-columns
+    category: phase1
+    title: "界面里矢量关卡的缩略图，边缘的反走样不同（胶片条那间房间的列头）"
+    applies_to:
+      layer: window
+      room: "strip"
+      box: "1489,124,1920,168"
+    bounds:
+      fraction_over_tolerance: 0.005
+      peak: 35
+    reason: "缩略图改在 CPU 上画，与场景图标同一条；2026-12-14 量得最多 0.30%、26 级"
+
+  - id: thumbnails-horizontal
+    category: phase1
+    title: "界面里矢量关卡的缩略图，边缘的反走样不同（横向时间线的列头）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      box: "118,815,160,1000"
+    bounds:
+      fraction_over_tolerance: 0.003
+      peak: 15
+    reason: "缩略图改在 CPU 上画，与场景图标同一条；2026-12-14 量得最多 0.18%、10 级"
+
+  - id: flipbook-vector
+    category: phase1
+    title: "渲染完打开的翻页窗口里，矢量内容的边缘不同"
+    applies_to:
+      layer: window
+      cases: "render_vector"
+      where: "*[[]Flipbook*"
+    bounds:
+      fraction_over_tolerance: 0.02
+      peak: 80
+    reason: "与 vector-edges-render 是同样的帧"
+
+  - id: fix-111-files
+    category: phase2
+    title: "声音列，拉长缩短之后撤销：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_111_sound_extend"]
+      digest: ["7d9237a26efd"]
+    reason: "已知问题 111。旧版撤销、重做时按从 0 数的列号判断是不是声音列，格子补错，声音少一段"
+
+  - id: fix-111-window
+    category: phase2
+    title: "声音列，拉长缩短之后撤销：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_111_sound_extend"]
+      where: ["05 *", "06 *"]
+    reason: "已知问题 111。旧版撤销、重做时按从 0 数的列号判断是不是声音列，格子补错，声音少一段"
+
+  - id: fix-111-more-files
+    category: phase2
+    title: "同上，drag_extend_sound 里碰到的：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["drag_extend_sound"]
+      digest: ["d3318347585a"]
+    reason: "已知问题 111。旧版撤销以后声音缺一段或多一段，和操作之前不同；我们的撤销以后与操作之前逐像素相同"
+
+  - id: fix-111-more-window
+    category: phase2
+    title: "同上，drag_extend_sound 里碰到的：整窗"
+    applies_to:
+      layer: window
+      cases: ["drag_extend_sound"]
+      where: ["08 *", "21 *", "22 *", "23 *"]
+    reason: "已知问题 111。旧版撤销以后声音缺一段或多一段，和操作之前不同；我们的撤销以后与操作之前逐像素相同"
+
+  - id: fix-114-files
+    category: phase2
+    title: "Reset Step 的撤销和重做：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_114_reset_step"]
+      digest: ["a1128265d4ab", "aab039961f1e"]
+    reason: "已知问题 114。旧版给每一列清掉的格数用错，撤销以后最后一格变短，重做少一格"
+
+  - id: fix-114-window
+    category: phase2
+    title: "Reset Step 的撤销和重做：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_114_reset_step"]
+      where: ["03 *", "04 *", "05 *", "06 *"]
+    reason: "已知问题 114。旧版给每一列清掉的格数用错，撤销以后最后一格变短，重做少一格"
+
+  - id: fix-114-memory-canvas
+    category: phase2
+    title: "几列一起 Reset Step：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_114_memory"]
+      where: ["*"]
+    reason: "已知问题 114。旧版写到数组外面，在哪一步崩要看运气，也可能不崩、只是格子不对，所以这条用例的差别整条放过；确定的那一半看 fix_114_reset_step"
+
+  - id: fix-114-memory-crash
+    category: phase2
+    title: "几列一起 Reset Step：旧版崩溃"
+    applies_to:
+      layer: steps
+      cases: ["fix_114_memory"]
+      what: "崩溃：signal * / 无"
+    reason: "已知问题 114。旧版写到数组外面，在哪一步崩要看运气，也可能不崩、只是格子不对，所以这条用例的差别整条放过；确定的那一半看 fix_114_reset_step"
+
+  - id: fix-114-memory-window
+    category: phase2
+    title: "几列一起 Reset Step：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_114_memory"]
+      where: ["*"]
+    reason: "已知问题 114。旧版写到数组外面，在哪一步崩要看运气，也可能不崩、只是格子不对，所以这条用例的差别整条放过；确定的那一半看 fix_114_reset_step"
+
+  - id: fix-114-memory-files
+    category: phase2
+    title: "几列一起 Reset Step：没有崩时存出来的场景"
+    applies_to:
+      layer: files
+      cases: "fix_114_memory"
+    reason: "已知问题 114。同上"
+
+  - id: fix-115-crash
+    category: phase2
+    title: "Shift 拖动插入，拖过一列都没有的地方：旧版崩溃"
+    applies_to:
+      layer: steps
+      cases: ["fix_115_insert_drag"]
+      what: "崩溃：signal * / 无"
+    reason: "已知问题 115。旧版从空的列表里取值，拖的时候就崩"
+
+  - id: fix-115-locked-crash
+    category: phase2
+    title: "Shift 拖动插入，中间隔着锁住的列，解锁后撤销：旧版崩溃"
+    applies_to:
+      layer: steps
+      cases: ["fix_115_locked_between"]
+      what: "崩溃：signal * / 无"
+    reason: "已知问题 115。旧版只给没锁的列记了原来的排列，撤销时按现在没锁的列数，数过了头"
+
+  - id: fix-122-files
+    category: phase2
+    title: "删掉一段停留再重做：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_122_delete_hold"]
+      digest: ["940d68eabd22"]
+    reason: "已知问题 122。旧版重做只删一格"
+
+  - id: fix-122-window
+    category: phase2
+    title: "删掉一段停留再重做：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_122_delete_hold"]
+      where: ["04 *", "05 *"]
+    reason: "已知问题 122。旧版重做只删一格"
+
+  - id: fix-123-files
+    category: phase2
+    title: "选区里有空格子，Increase Step、Decrease Step 再撤销：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_123_steps_gap"]
+      digest: ["69381afbc5b9", "61e9f10a2d5b"]
+    reason: "已知问题 123。旧版把空格子也数进去，撤销以后丢格子"
+
+  - id: fix-123-window
+    category: phase2
+    title: "选区里有空格子，Increase Step、Decrease Step 再撤销：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_123_steps_gap"]
+      where: ["03 *", "04 *", "05 *", "06 *", "07 *", "08 *"]
+    reason: "已知问题 123。旧版把空格子也数进去，撤销以后丢格子"
+
+  - id: fix-123-sound-files
+    category: phase2
+    title: "同上，cells_sound 里碰到的：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["cells_sound"]
+      digest: ["d36faba404e5"]
+    reason: "已知问题 123。旧版撤销 Increase Step 丢了一格，从第 37 步起后面都少一格"
+
+  - id: fix-123-sound-window
+    category: phase2
+    title: "同上，cells_sound 里碰到的：整窗"
+    applies_to:
+      layer: window
+      cases: ["cells_sound"]
+      where: ["3[789] *", "4? *", "5? *"]
+    reason: "已知问题 123。旧版撤销 Increase Step 丢了一格，从第 37 步起后面都少一格"
+
+  - id: fix-123-sound-steps
+    category: phase2
+    title: "同上：末一步粘贴的重做，旧版里画面没有变"
+    applies_to:
+      layer: steps
+      cases: "cells_sound"
+      where: "56 redo"
+    reason: "已知问题 123。前面少了一格，粘贴的内容正好与原来的相同"
+
+  - id: fix-124-files
+    category: phase2
+    title: "清空一帧，画一笔，再清空，全部撤销：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_124_clear_frame"]
+      digest: ["3e5ad0a1f483"]
+    reason: "已知问题 124。旧版两次清空给存下的画同一个名字，撤销到底回不到原来的画"
+
+  - id: fix-124-canvas
+    category: phase2
+    title: "清空一帧，画一笔，再清空，全部撤销：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_124_clear_frame"]
+      where: ["10 *", "11 *"]
+    reason: "已知问题 124。旧版两次清空给存下的画同一个名字，撤销到底回不到原来的画"
+
+  - id: fix-124-window
+    category: phase2
+    title: "清空一帧，画一笔，再清空，全部撤销：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_124_clear_frame"]
+      where: ["10 *", "11 *"]
+    reason: "已知问题 124。旧版两次清空给存下的画同一个名字，撤销到底回不到原来的画"
+
+  - id: fix-125-files
+    category: phase2
+    title: "拖动复制格子再重做：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_125_copy_drag"]
+      digest: ["66705421aeb4"]
+    reason: "已知问题 125。旧版重做时按移动算，原来位置的格子没了"
+
+  - id: fix-125-icons
+    category: phase2
+    title: "拖动复制格子再重做：场景图标跟着不同"
+    applies_to:
+      layer: files
+      cases: ["fix_125_copy_drag"]
+      where: ["04/scenes/sceneIcons/*"]
+    reason: "已知问题 125。旧版重做时按移动算，原来位置的格子没了"
+
+  - id: fix-125-canvas
+    category: phase2
+    title: "拖动复制格子再重做：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_125_copy_drag"]
+      where: ["03 *", "04 *"]
+    reason: "已知问题 125。旧版重做时按移动算，原来位置的格子没了"
+
+  - id: fix-125-window
+    category: phase2
+    title: "拖动复制格子再重做：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_125_copy_drag"]
+      where: ["03 *", "04 *"]
+    reason: "已知问题 125。旧版重做时按移动算，原来位置的格子没了"
+
+  - id: fix-125-insert-files
+    category: phase2
+    title: "按 Shift 和 Option 拖动插入再重做：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_125_overwrite_insert"]
+      digest: ["74fde3b6c22d"]
+    reason: "已知问题 125。旧版重做以后格子的位置与拖的时候不同"
+
+  - id: fix-125-insert-icons
+    category: phase2
+    title: "按 Shift 和 Option 拖动插入再重做：场景图标跟着不同"
+    applies_to:
+      layer: files
+      cases: ["fix_125_overwrite_insert"]
+      where: ["04/scenes/sceneIcons/*"]
+    reason: "已知问题 125。旧版重做以后格子的位置与拖的时候不同"
+
+  - id: fix-125-insert-canvas
+    category: phase2
+    title: "按 Shift 和 Option 拖动插入再重做：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_125_overwrite_insert"]
+      where: ["03 *", "04 *"]
+    reason: "已知问题 125。旧版重做以后格子的位置与拖的时候不同"
+
+  - id: fix-125-insert-window
+    category: phase2
+    title: "按 Shift 和 Option 拖动插入再重做：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_125_overwrite_insert"]
+      where: ["03 *", "04 *"]
+    reason: "已知问题 125。旧版重做以后格子的位置与拖的时候不同"
+
+  - id: fix-126-files
+    category: phase2
+    title: "横向时间线里拖动格子再重做：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_126_horizontal"]
+      digest: ["36c9bb6c2ad1"]
+    reason: "已知问题 126。旧版把行当成列去找，重做清掉了别的列"
+
+  - id: fix-126-icons
+    category: phase2
+    title: "横向时间线里拖动格子再重做：场景图标跟着不同"
+    applies_to:
+      layer: files
+      cases: ["fix_126_horizontal"]
+      where: ["06/scenes/sceneIcons/*"]
+    reason: "已知问题 126。旧版把行当成列去找，重做清掉了别的列"
+
+  - id: fix-126-canvas
+    category: phase2
+    title: "横向时间线里拖动格子再重做：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_126_horizontal"]
+      where: ["05 *", "06 *"]
+    reason: "已知问题 126。旧版把行当成列去找，重做清掉了别的列"
+
+  - id: fix-126-window
+    category: phase2
+    title: "横向时间线里拖动格子再重做：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_126_horizontal"]
+      where: ["05 *", "06 *"]
+    reason: "已知问题 126。旧版把行当成列去找，重做清掉了别的列"
+
+  - id: fix-127-files
+    category: phase2
+    title: "从最后一格缩短一段停留：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_127_shorten_hold", "fix_127_one_cell_left"]
+      digest: ["e614012881f8", "4efc5af632ba"]
+    reason: "已知问题 127。旧版撤销少一格，重做又读到数组外面"
+
+  - id: fix-127-icons
+    category: phase2
+    title: "从最后一格缩短一段停留：场景图标跟着不同"
+    applies_to:
+      layer: files
+      cases: ["fix_127_shorten_hold", "fix_127_one_cell_left"]
+      where: ["0[456]/scenes/sceneIcons/*"]
+    reason: "已知问题 127。旧版撤销少一格，重做又读到数组外面"
+
+  - id: fix-127-canvas
+    category: phase2
+    title: "从最后一格缩短一段停留：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_127_shorten_hold", "fix_127_one_cell_left"]
+      where: ["04 *", "05 *"]
+    reason: "已知问题 127。旧版撤销少一格，重做又读到数组外面"
+
+  - id: fix-127-window
+    category: phase2
+    title: "从最后一格缩短一段停留：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_127_shorten_hold", "fix_127_one_cell_left"]
+      where: ["02 *", "03 *", "04 *", "05 *", "06 *"]
+    reason: "已知问题 127。旧版撤销少一格，重做又读到数组外面"
+
+  - id: fix-130-cut-files
+    category: phase2
+    title: "剪切、复制、再剪切同一帧，全部撤销：存出来的关卡"
+    applies_to:
+      layer: files
+      cases: "fix_130_cut_twice"
+      where: "11/drawings/v.pli*"
+      what: "只有左边有"
+    reason: "已知问题 130。我们的回到了原来的画，关卡文件逐字节不变，所以只有旧版有新文件"
+
+  - id: fix-130-cut-window
+    category: phase2
+    title: "剪切、复制、再剪切同一帧，全部撤销：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_130_cut_twice"]
+      where: ["10 *", "11 *"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-each-files
+    category: phase2
+    title: "两次 Each 2，中间有没存盘的一笔，全部撤销：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_130_each_twice"]
+      digest: ["765b9795931a"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-each-canvas
+    category: phase2
+    title: "两次 Each 2，中间有没存盘的一笔，全部撤销：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_130_each_twice"]
+      where: ["1[34567] *"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-each-window
+    category: phase2
+    title: "两次 Each 2，中间有没存盘的一笔，全部撤销：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_130_each_twice"]
+      where: ["1[34567] *"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-letters-files
+    category: phase2
+    title: "帧号带字母的关卡，粘贴插入：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_130_frames_letters"]
+      digest: ["08e5d5ac42c3", "b71e28160824"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-letters-canvas
+    category: phase2
+    title: "帧号带字母的关卡，粘贴插入：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_130_frames_letters"]
+      where: ["0[567] *", "1[01] *"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-130-letters-window
+    category: phase2
+    title: "帧号带字母的关卡，粘贴插入：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_130_frames_letters"]
+      where: ["0[567] *", "1[01] *"]
+    reason: "已知问题 130。旧版给拷贝、剪切、Each 存下的画同样的名字，后一次盖掉前一次，撤销以后画是别的一张"
+
+  - id: fix-132-files
+    category: phase2
+    title: "声音列只留一格：存出来的文件"
+    applies_to:
+      layer: files
+      cases: ["fix_132_sound_last"]
+      digest: ["5d9c52311bc1", "3383a1640725"]
+    reason: "已知问题 132。旧版把只有一格的声音列当成空的，留下的那一格没了"
+
+  - id: fix-132-window
+    category: phase2
+    title: "声音列只留一格：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_132_sound_last"]
+      where: ["01 *", "02 *", "03 *", "04 *"]
+    reason: "已知问题 132。旧版把只有一格的声音列当成空的，留下的那一格没了"
