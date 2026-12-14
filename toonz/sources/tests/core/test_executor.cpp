@@ -468,19 +468,23 @@ TEST_F(ExecutorTest, CancelAllCancelsThisExecutorsTasksOnly) {
 // and freed it a second time.
 TEST_F(ExecutorTest, CancelAllLeavesATaskThatIsBeingFreedAlone) {
   TThread::Executor a;
-  std::atomic<bool> freeing(false);
-  Gate gate;
+  std::atomic<bool> freeing(false), freed(false);
+  Gate added, gate;
   {
     Probe *task = watched(0);
     // goes with the task, in the thread that frees it
     std::shared_ptr<void> last(nullptr, [&](void *) {
       freeing = true;
       gate.wait();
+      freed = true;
     });
-    task->m_body = [last] {};
+    // the task does not end before addTask() has let go of it: this thread
+    // would free it, and wait for itself
+    task->m_body = [last, &added] { added.wait(); };
     last.reset();
     a.addTask(task);
   }
+  added.release();
   ASSERT_TRUE(runEventsUntil([&] { return freeing.load(); }));
   a.cancelAll();
   EXPECT_EQ(g_log.count("canceled"), 0);
@@ -488,6 +492,8 @@ TEST_F(ExecutorTest, CancelAllLeavesATaskThatIsBeingFreedAlone) {
 
   a.addTask(watched(1));
   ASSERT_TRUE(runEventsUntil([] { return g_log.count("finished", 1) == 1; }));
+  // the gates go with this test: the worker must have left them
+  ASSERT_TRUE(runEventsUntil([&] { return freed.load(); }));
 }
 
 TEST_F(ExecutorTest, DedicatedPersistentThreadsServeTheirExecutorOnly) {
