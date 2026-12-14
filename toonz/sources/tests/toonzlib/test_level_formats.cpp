@@ -29,8 +29,14 @@
 #include "trastercm.h"
 #include "tpixelcm.h"
 
+#include <map>
 #include <string>
 #include <vector>
+
+#ifndef _WIN32
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 using nexttoonz_test::fixturePath;
 using nexttoonz_test::makeScratchDir;
@@ -346,6 +352,78 @@ TEST(TlvLevel, RoundTripIsPixelExact) {
     EXPECT_EQ(countCMDifferences(a->getRaster(), b->getRaster()), 0);
   }
 }
+
+#ifndef _WIN32
+// Taking a frame out of a tlv writes the level again by way of a file in the
+// temporary folder. Its name was "~<level>tmp&.tlv", so two applications that
+// saved levels of the same name at the same time took each other's: levels
+// came out with frames missing, without a word (known issue 139). Here each
+// process has a level of its own, in its own folder, called the same.
+TEST(TlvLevel, ProcessesSavingLevelsOfTheSameName) {
+  const int processes = 4, rounds = 25;
+  const LoadedLevel original = loadLevel(fixturePath("drawings/tz_rect.tlv"));
+  ASSERT_EQ(original.images.size(), size_t(kFrames));
+  const TFilePath dir = makeScratchDir("tlv_same_name");
+
+  // 0: every round left the level with all its frames but the first
+  // (in a process of its own: no expectations here)
+  auto save = [&](const TFilePath &path) {
+    for (int round = 0; round < rounds; ++round) {
+      if (TFileStatus(path).doesExist()) TSystem::deleteFile(path);
+      {
+        TLevelWriterP writer(path);
+        for (size_t i = 0; i < original.images.size(); ++i)
+          writer->getFrameWriter(original.fids[i])->save(original.images[i]);
+      }
+      {
+        std::map<TFrameId, TFrameId> kept;
+        for (size_t i = 1; i < original.fids.size(); ++i)
+          kept[original.fids[i]] = original.fids[i];
+        TLevelWriterP(path)->renumberFids(kept);
+      }
+      const LoadedLevel saved = loadLevel(path);
+      if (!saved.level) return 1;
+      if (saved.images.size() != original.images.size() - 1) return 2;
+      for (size_t i = 0; i < saved.images.size(); ++i) {
+        TToonzImageP a = original.images[i + 1], b = saved.images[i];
+        if (!b) return 3;
+        if (countCMDifferences(a->getRaster(), b->getRaster())) return 4;
+      }
+    }
+    return 0;
+  };
+
+  std::vector<pid_t> children;
+  for (int i = 0; i < processes; ++i) {
+    const TFilePath folder = dir + std::to_string(i);
+    TSystem::mkDir(folder);
+    const pid_t pid = fork();
+    ASSERT_GE(pid, 0);
+    if (pid == 0) {
+      int result = 5;
+      try {
+        result = save(folder + "nexttoonz_same_name.tlv");
+      } catch (...) {
+      }
+      _exit(result);
+    }
+    children.push_back(pid);
+  }
+  for (pid_t pid : children) {
+    int status = 0;
+    ASSERT_EQ(waitpid(pid, &status, 0), pid);
+    EXPECT_TRUE(WIFEXITED(status) && WEXITSTATUS(status) == 0)
+        << "status " << status;
+  }
+
+  // and nothing stays behind
+  TFilePathSet left;
+  TSystem::readDirectory(left, TSystem::getTempDir(), false, true);
+  for (const TFilePath &fp : left)
+    EXPECT_EQ(fp.getName().find("~nexttoonz_same_name"), std::string::npos)
+        << ::to_string(fp.getWideString());
+}
+#endif
 
 //=============================================================================
 // .png frame sequence
