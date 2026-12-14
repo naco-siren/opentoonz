@@ -3061,14 +3061,14 @@ tools/sandbox/run_app.py --timeout 0 -- toonz/build/toonz/OpenToonz.app/Contents
 
 ### 8.125 Phase 2 收尾的状态（2026-12-13）
 
-迁移表的 21 步（含 20.1）都做完了，合在 `nexttoonz/phase0` 的 `03aa917bb`（所有者批准的里程碑，已推送）。五条判据都满足；arm64 的 Mac 上还差一轮 CI（见第 2 条）。剩下的都要所有者定，或要所有者亲手试，见本节末尾的清单。
+迁移表的 21 步（含 20.1）都做完了，合在 `nexttoonz/phase0` 的 `03aa917bb`（所有者批准的里程碑，已推送）。五条判据里四条满足；第 2 条只差无 Qt 的作业再绿一次。剩下的都要所有者定，或要所有者亲手试，见本节末尾的清单。
 
 **判据（第 4 节）**
 
 | 判据 | 状态 | 依据 |
 |---|---|---|
 | 1 核心库的默认目标不链接 Qt | 满足（macOS、Linux） | `ci-scripts/check_core_links.sh`：12 个核心库不链接 Qt，也不链接桌面 OpenGL；本机的默认构建上又跑过一次。macOS、Linux 的 CI 作业都跑它。Windows 的 tnzcore、toonzlib、image 仍链接 Qt（已知问题 103，目标平台之外） |
-| 2 无 Qt 的 CI 作业在，而且绿 | 满足 | 第 20 步以后的代码 2026-12-13 第一次上 CI（`03aa917bb`）：[无 Qt 的作业和 macOS x86_64](https://github.com/naco-siren/opentoonz/actions/runs/49208615506)、[清洁剂](https://github.com/naco-siren/opentoonz/actions/runs/49208615437)、[Linux 三个](https://github.com/naco-siren/opentoonz/actions/runs/49208615408)都过。**macOS arm64 的默认构建没有过**，停在链接示例插件 geom（已知问题 137，`86d056e16` 修了，等下一轮 CI 证实）；它后面还有二十来个目标没有链接，测试也没有跑到 |
+| 2 无 Qt 的 CI 作业在，而且绿 | 满足过一次，**等再绿一次** | 第 20 步以后的代码 2026-12-13 上了两轮 CI。[第一轮](https://github.com/naco-siren/opentoonz/actions/runs/49208615506)（`03aa917bb`）：无 Qt 的作业过，macOS arm64 的默认构建停在链接示例插件（已知问题 137）。[第二轮](https://github.com/naco-siren/opentoonz/actions/runs/49217564401)（`9727e7fe1`，修了 137）：arm64 过，无 Qt 的作业在 iPad 模拟器里挂住一次，是已知问题 135 的测试写错了，不是产品的问题，`5c899515e` 修了。两轮里其余的作业（macOS x86_64、Linux 三个、清洁剂）都过 |
 | 3 核心和渲染不起子进程 | 满足 | `noqt_test.sh` 查无 Qt 构建的 64 个库和 iPad 的测试程序，都不引用起进程的函数。外部程序特效默认不启动任何程序（已知问题 76） |
 | 4 三个命令行程序，和应用的打开、保存、渲染经引擎 API，golden 全部通过 | 满足 | 第 11 到 11.2 步和第 20.1 步（8.113 到 8.116 节）。macOS 的 golden 全过；Linux 虚拟机里 `golden_fx_sweep_font_a` 一直失败，因为它的系统字体与基线的不同，不是 Phase 2 带来的 |
 | 5 无 Qt 的构建不链接桌面 OpenGL，核心单测在 iPad 模拟器里通过 | 满足 | 同一个脚本：iPad 模拟器里核心 234 条、特效 6 条、引擎 46 条全过 |
@@ -3109,7 +3109,7 @@ tools/sandbox/run_app.py --timeout 0 -- toonz/build/toonz/OpenToonz.app/Contents
 - 8.124 节的表：桌面 12 条，演示壳 1 条。
 - 8.112、8.115 到 8.118、8.121 节各有几句“可以试的”，多数与上面重合。
 
-提议的顺序不变：arm64 的 CI 变绿 → 所有者验收 → 合并上游 → 布局 → 改名。
+提议的顺序不变：CI 全绿 → 所有者验收 → 合并上游 → 布局 → 改名。
 
 ## 9. 引擎 API 的第一版
 
@@ -4018,7 +4018,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 | 项 | 现状 | 谁定 | 估计 |
 |---|---|---|---|
 | 第 21 步 | 做完（2026-12-13，8.117 到 8.124 节），等所有者试用；MVP 的范围（Q21-A）所有者可改 | 范围归所有者，做法归主会话 | |
-| 判据 2：无 Qt 的 CI 作业必须绿 | 满足（2026-12-13，`03aa917bb`）；arm64 的默认构建要再跑一轮（8.125 节） | | |
+| 判据 2：无 Qt 的 CI 作业必须绿 | `03aa917bb` 上绿过；修了一条测试，等再绿一次（8.125 节） | | |
 | 第 20、20.1、21 步合进 `nexttoonz/phase0` | 做完（2026-12-13，`03aa917bb`） | | |
 | 人工验收 | 8.6 节的清单 49 条，加 8.124 节的表和另外几节"可以试的"（8.125 节列全了）；文档里没有做过的记录 | 所有者做 | 所有者约半天到一天 |
 | 发布说明 | 草稿 `nexttoonz_phase2_release_note.md`，随步更新 | 所有者认可 | |
