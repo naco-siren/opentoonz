@@ -26,14 +26,18 @@ ROOMS = {
     # grip: the bar cells are dragged by, from the middle of a cell. head: the name of the first column,
     # thumb: its thumbnail, lock: its padlock.
     "default": {"canvas": (52, 62, 1390, 942), "cell": (1533, 196), "col": (74, 0), "row": (0, 15), "pick": (-10, 0),
-                "tab": (16, 11), "grip": (-34, 0), "head": (1520, 78), "thumb": (1533, 140), "lock": (1561, 93)},
+                "tab": (16, 11), "grip": (-34, 0), "head": (1520, 78), "thumb": (1533, 140), "lock": (1561, 93),
+                # work: where a command shows what it did, canvas and panels. Not the bars above and below them:
+                # buttons light up there also for a command that does nothing.
+                "work": ((52, 62, 1390, 942), (1400, 62, 1920, 1009))},
 }
-ROOMS["strip"] = {**ROOMS["default"], "canvas": (52, 62, 1270, 942), "frame": (1327, 88, 74)}  # (71 from one to the next in the release, 77 in ours: upstream)
-ROOMS["horizontal"] = {**ROOMS["default"], "canvas": (52, 62, 1890, 664), "cell": (356, 929), "col": (0, -24), "row": (50, 0),
+ROOMS["strip"] = {**ROOMS["default"], "canvas": (52, 62, 1270, 942), "work": ((52, 62, 1270, 942), (1270, 62, 1920, 1009)), "frame": (1327, 88, 74)}  # (71 from one to the next in the release, 77 in ours: upstream)
+ROOMS["horizontal"] = {**ROOMS["default"], "canvas": (52, 62, 1890, 664), "work": ((52, 62, 1890, 664), (52, 664, 1920, 1009)), "cell": (356, 929), "col": (0, -24), "row": (50, 0),
                        "pick": (-8, 5), "grip": (0, -9), "head": (240, 928), "thumb": (139, 929),
                        # The columns go upwards from the camera's row, and that moves with their number; the release
                        # has one row less (upstream b661104a4). So it is looked for: the colours of its name.
                        "camera": (320, 941, ((48, 109, 166), (52, 117, 178)))}
+ROOMS["cast"] = {**ROOMS["default"], "canvas": (52, 62, 1390, 575), "work": ((52, 62, 1390, 575), (38, 646, 1920, 1009), (1400, 62, 1920, 1009))}
 CANVAS = ROOMS["default"]["canvas"]
 
 MODIFIERS = {"shift": 1 << 17, "ctrl": 1 << 18, "alt": 1 << 19, "cmd": 1 << 20}
@@ -59,9 +63,14 @@ def words(line: str) -> list[str]:
 
 
 def parse(path: Path) -> dict:
-    """scene <name>, answer <button> to <text in the dialog>, then steps."""
+    """scene <name>, answer <button> to <text in the dialog>, then steps.
+    unchanged <why>: the step after it is not to change the picture. What to
+    expect of ours, whatever the others do, is in <name>.expected."""
     case = {"name": path.stem, "about": [], "scene": None, "answers": [(" belongs to ", "Change Project")], "steps": [],
-            "room": "default", "preferences": {}}
+            "room": "default", "preferences": {}, "unchanged": {}, "expected": []}
+    beside = path.with_suffix(".expected")
+    if beside.is_file():
+        case["expected"] = [l.strip() for l in beside.read_text().splitlines() if l.strip() and not l.startswith("#")]
     for line in path.read_text().splitlines():
         line = line.strip()
         if line.startswith("#"):
@@ -79,6 +88,8 @@ def parse(path: Path) -> dict:
         elif line.startswith("answer "):
             button, text = line[7:].split(" to ", 1)
             case["answers"].append((text, button))
+        elif line.startswith("unchanged "):
+            case["unchanged"][str(len(case["steps"]) + 1)] = line[10:]
         elif line:
             case["steps"].append(line)
     return case
@@ -204,7 +215,7 @@ class Hand:
                 if i.get("title") and "://" not in i["title"] and ".tnz" not in i["title"]:
                     yield "  " * depth + i["title"]
                     yield from titles(i, depth + 1)
-        # (the first is the application's, where the system adds its own)
+        # (the first is the application's own, where the system adds things)
         bar = {"children": self.items(self.s.ask("tree", 0))[1:]}
         to = self.s.results / f"files/{self.records[-1]['n']:02d}/menus.txt"
         to.parent.mkdir(parents=True, exist_ok=True)
@@ -269,12 +280,19 @@ class Hand:
         return tuple(self.room[part][i] + self.room["col"][i] * int(col) for i in (0, 1))
 
     def mouse(self, *points, modifiers: str = "-") -> None:
+        outside = [p for p in points if not (0 <= p[0] < PLACE[2] and 0 <= p[1] < PLACE[3])]
+        if outside:
+            raise Failed(f"outside the window: {outside}")
         held = 0 if modifiers == "-" else sum(MODIFIERS[m] for m in modifiers.split("+"))
         self.s.ask("mouse", self.main, held, *[v for p in points for v in p])
 
     def select(self, r0, c0, r1, c1) -> None:
         """One cell by a click, more by a drag from the first to the last. (Beside
         the middle: the handle of the last selection may cover that.)"""
+        for c in (c0, c1):
+            x, width = self.cell(0, c)[0], self.room["col"][0]
+            if x + width / 2 > PLACE[2] - 15:  # (the timeline scrolls then, and the next cells are elsewhere)
+                raise Failed(f"column {c} is not whole in the window")
         a, b = self.cell(r0, c0, "pick"), self.cell(r1, c1, "pick")
         self.mouse(a, *([b] if a != b else []))
 
@@ -376,6 +394,8 @@ class Hand:
         self.open()
         for n, line in enumerate(self.case["steps"], 1):
             record = {"n": n, "step": line}
+            if str(n) in self.case["unchanged"]:
+                record["unchanged"] = self.case["unchanged"][str(n)]
             self.coming = self.case["steps"][n] if n < len(self.case["steps"]) else ""
             self.records.append(record)
             try:

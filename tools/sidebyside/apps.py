@@ -271,6 +271,9 @@ class Session:
             opened = subprocess.run(["lsof", "-p", str(self.pid), "-Fn"], capture_output=True, text=True).stdout.splitlines()
             outside = sorted({l[1:] for l in opened if any(l[1:].startswith(str(p) + "/") for p in PROTECTED)})
             self.check("after", "it has no file of the real folders open", not outside, "; ".join(outside))
+            # (hands.m answers with an error if the menu bar is not as it should be, and reads none of it)
+            titles = [m.get("title") for m in self.ask("tree", 0)["children"]]
+            self.check("after", "of the menu bar only the application's own menus are read", len(titles) > 3 and "Apple" not in titles, f"{len(titles)} menus")
             os.write(self.to, b"end\n")
         except Crashed:
             pass  # (a result, not a check that failed)

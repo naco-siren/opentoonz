@@ -1,6 +1,6 @@
 # appdrive 的 cells_steps：Reframe、Step、Each、Roll、Reverse、Swing，菜单和 xsheet 工具栏都用
 scene four
-cells 0 0 7 0
+cells 0 1 7 1
 menu Cells/Reframe/Reframe on 1's
 undo
 redo
@@ -48,11 +48,11 @@ cells 1 0 3 2
 menu Cells/Each/Each 2
 undo
 redo
-cells 1 0 3 2
+cells 9 0 13 2
 menu Cells/Roll Up
 undo
 redo
-cells 1 0 3 2
+cells 9 0 13 2
 menu Cells/Roll Down
 undo
 redo

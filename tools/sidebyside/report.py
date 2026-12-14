@@ -23,6 +23,7 @@ figcaption{font-size:12px;color:#555} pre{font-size:11px;background:#f5f5f5;padd
 """
 LAYERS = {"steps": "步骤", "canvas": "画布", "files": "文件"}
 WINDOW = {"window": "整窗"}
+QUIET = {"failed": "应当改变而没有变：算失败", "case": "用例写明为什么不变", "nature": "本来就不该变"}
 
 
 UPSTREAM = "第三方与官方也不同、与我们相同：上游的改动或构建环境"
@@ -82,7 +83,7 @@ def upstream_list(out: Path, cases: list[dict], labels: list[str], entries: list
     it: not judged, but shown to be there, and not ours."""
     rows = ""
     for e in (e for e in entries if e["applies_to"]["layer"] == "picture"):
-        seen = ours = 0
+        seen, ours, some = 0, 0, []
         if e["applies_to"].get("box") and len(labels) == 3:
             x0, y0, x1, y1 = (int(v) for v in e["applies_to"]["box"].split(","))
             some = [c for c in cases if c["room"] == e["applies_to"].get("room", "default")][:6]
@@ -94,11 +95,31 @@ def upstream_list(out: Path, cases: list[dict], labels: list[str], entries: list
                     seen += a.shape != d.shape or bool((a != d).any())
                     ours += b.shape != d.shape or bool((b != d).any())
         rows += (f"<tr><td>{esc(e['id'])}<td>{esc(compare.CATEGORIES[e['category']])}<td>{esc(e['title'])}<td>{esc(e['reason'])}"
-                 f"<td>{f'{len(some)} 条用例里 {seen} 步与官方版不同，{ours} 步与第三方不同' if e['applies_to'].get('box') else ''}</tr>")
+                 f"<td>{f'{len(some)} 条用例里 {seen} 步与官方版不同，{ours} 步与第三方不同' if some else ''}</tr>")
     return f"<h3>看截图时会看到的、与官方版的界面差别</h3><table><tr><th>编号<th>类别<th>内容<th>来历<th>在它那块地方量到的</tr>{rows}</table>" if rows else ""
 
 
-def measure(out: Path, name: str, labels: list[str], entries: list[dict]) -> tuple[dict, dict, dict | None]:
+def quiet_list(label: str, quiet: list[dict]) -> str:
+    """The steps after which nothing was to be seen, by whether that is right."""
+    if not quiet:
+        return ""
+    rows = "".join(f"<tr class={'bad' if q['kind'] == 'failed' else ''}><td>{esc(QUIET[q['kind']])}<td>{esc(q['where'])}<td>{esc(q['why'])}</tr>"
+                   for kind in QUIET for q in quiet if q["kind"] == kind)
+    count = "，".join(f"{t} {sum(q['kind'] == k for q in quiet)}" for k, t in QUIET.items())
+    return (f"<details{' open' if any(q['kind'] == 'failed' for q in quiet) else ''}><summary>{esc(label)} 画面没变的步骤 {len(quiet)}（{count}）</summary>"
+            f"<table><tr><th>类别<th>步骤<th>说明</tr>{rows}</table></details>")
+
+
+def expected_list(label: str, checks: list[dict]) -> str:
+    """What the case expects of our side, line by line."""
+    if not checks:
+        return ""
+    bad = sum(not k["ok"] for k in checks)
+    rows = "".join(f"<tr class={'good' if k['ok'] else 'bad'}><td><code>{esc(k['what'])}</code><td>{'对' if k['ok'] else '不对：' + esc(k['got'])}</tr>" for k in checks)
+    return f"<details{' open' if bad else ''}><summary>{esc(label)} 与预期记录逐项核对 {len(checks)} 项，不对 {bad} 项</summary><table>{rows}</table></details>"
+
+
+def measure(out: Path, name: str, labels: list[str], entries: list[dict], expected: list[str]) -> tuple[dict, dict, dict | None]:
     """What there is to compute for one case, in a process of its own."""
     sides = {l: {"folder": out / name / l, **json.loads((out / name / l / "run.json").read_text())} for l in labels}
     first, last = sides[labels[0]], sides[labels[-1]]
@@ -107,7 +128,8 @@ def measure(out: Path, name: str, labels: list[str], entries: list[dict]) -> tup
         middle = sides[labels[1]]
         others = {"first": compare.case(first, middle, name, entries)["differences"],
                   "last": compare.case(middle, last, name, entries, whole=True)["differences"]}
-    return sides, compare.case(first, last, name, entries), others
+    return sides, {**compare.case(first, last, name, entries), "quiet": compare.unchanged(last["folder"], last["records"]),
+                   "expected": compare.expected(last, expected)}, others
 
 
 def write(out: Path) -> int:
@@ -118,7 +140,7 @@ def write(out: Path) -> int:
     result = {"run": run, "cases": []}
     body, failures = [], 0
     with ProcessPoolExecutor(max_workers=6) as pool:
-        measured = {i["name"]: pool.submit(measure, out, i["name"], labels, entries) for i in run["cases"]}
+        measured = {i["name"]: pool.submit(measure, out, i["name"], labels, entries, i.get("expected", [])) for i in run["cases"]}
     for info in run["cases"]:
         name = info["name"]
         sides, c, others = measured[name].result()
@@ -137,7 +159,9 @@ def write(out: Path) -> int:
         crashed = [(l, sides[l]["crashed"]) for l in labels if sides[l].get("crashed")]
         # (the same failure on all sides is no difference, but the case did not test what it says)
         nowhere = [f"{r['n']:02d} {r['step']}：{r['failed']}" for r in sides[last]["records"] if r.get("failed")]
-        failures += len(nowhere) + len(new) + len(bad_checks) + len(stopped)
+        # (nor did it where a command changed nothing, or ours is not as expected)
+        wrong = [f"{q['where']}：{q['why']}" for q in c["quiet"] if q["kind"] == "failed"] + [f"预期 {k['what']}，不对：{k['got']}" for k in c["expected"] if not k["ok"]]
+        failures += len(nowhere) + len(wrong) + len(new) + len(bad_checks) + len(stopped)
 
         def line(layer, clean):
             ds = [d for d in c["differences"] if d["layer"] == layer]
@@ -165,8 +189,7 @@ def write(out: Path) -> int:
         n_checks = sum(len(sides[l]["checks"]) for l in labels)
         active = " / ".join(f"{sides[l]['active'] or 0:.2f}" for l in labels)
         body.append(f"<details{' open' if bad_checks else ''}><summary>启动前后的检查 {n_checks} 项，没过 {len(bad_checks)} 项；占用前台 {active} 秒</summary><table>{rows}</table></details>")
-        if c["idle"]:
-            body.append(f"<p>主窗口的画面没有变的步骤（复制、渲染这类操作本该如此，否则是用例写错了）：{esc('、'.join(c['idle']))}</p>")
+        body += [quiet_list(last, c["quiet"]), expected_list(last, c["expected"])]
         for title, ds in (("未登记的差异（先当作我们的回归来查）", [d for d in c["differences"] if not d["known"]]), ("已登记的差异", [d for d in c["differences"] if d["known"]])):
             if ds:
                 body.append(f"<h3>{title}</h3><table><tr><th>层<th>在哪<th>差别（{esc(first)} / {esc(last)}）<th>登记<th>归属</tr>")
@@ -193,20 +216,21 @@ def write(out: Path) -> int:
                         figures.append(f"<figure><figcaption>{esc(l)}：没有这个窗口</figcaption></figure>")
                 body.append(f"<div class=pair>{''.join(figures)}</div>")
                 pairs.append(pair)
-        result["cases"].append({"name": name, "room": room_of(sides[last]), **{k: v for k, v in c.items()}, "pairs": pairs, "stopped": stopped, "crashed": crashed, "near": near, "failed": nowhere,
+        result["cases"].append({"name": name, "room": room_of(sides[last]), **{k: v for k, v in c.items()}, "pairs": pairs, "stopped": stopped, "crashed": crashed, "near": near, "failed": nowhere, "wrong": wrong,
                                 "checks_failed": [[l, k] for l, k in bad_checks]})
 
     used = {d["known"] for c in result["cases"] for d in [*c["differences"], *c["near"]] if d["known"]}
     registered = "".join(f"<tr><td>{esc(e['id'])}<td>{esc(compare.CATEGORIES[e['category']])}<td>{esc(e['title'])}<td>{esc(e['reason'])}</tr>" for e in entries if e["id"] in used)
     top = "".join(
-        f"<tr class={'bad' if any(not d['known'] for d in [*c['differences'], *c['near']]) or c['stopped'] or c['failed'] or c['checks_failed'] else 'good'}><td><a href='#{esc(c['name'])}'>{esc(c['name'])}</a>"
+        f"<tr class={'bad' if any(not d['known'] for d in [*c['differences'], *c['near']]) or c['stopped'] or c['failed'] or c['wrong'] or c['checks_failed'] else 'good'}><td><a href='#{esc(c['name'])}'>{esc(c['name'])}</a>"
         + "".join(f"<td>{sum(d['layer'] == l for d in c['differences'])}（未登记 {sum(d['layer'] == l and not d['known'] for d in c['differences'])}）" for l in LAYERS)
         + f"<td>{len({d['where'] for d in c['near']})}（未登记 {len({d['where'] for d in c['near'] if not d['known']})}）"
+        + f"<td>{sum(q['kind'] != 'failed' for q in c['quiet'])}<td>{len(c['wrong'])}"
         + f"<td>{esc('、'.join(l for l, _ in c['crashed']))}<td>{len(c['stopped']) + len(c['failed']) + len(c['checks_failed'])}</tr>" for c in result["cases"])
     apps = "".join(f"<li><b>{esc(a['label'])}</b>：{esc(a['bundle'])}，stuff {esc(a['stuff'])}</li>" for a in run["apps"])
     page = (f"<!doctype html><meta charset=utf-8><title>并排对照 {esc(run['when'])}</title><style>{STYLE}</style><h1>并排对照 {esc(run['when'])}</h1><ul>{apps}</ul>"
             f"<p>比较的是 {esc(first)} 和 {esc(last)}{f'；{esc(middle)} 只用来分清差异是谁的' if middle else ''}。工具的提交：{esc(run['tool'])}。截图由人或模型判读，工具不判。</p>"
-            f"<table><tr><th>用例<th>步骤<th>画布<th>文件<th>整窗与第三方不同的步<th>崩溃<th>没跑完、没做成、检查没过</tr>{top}</table>"
+            f"<table><tr><th>用例<th>步骤<th>画布<th>文件<th>整窗与第三方不同的步<th>画面没变，应该的<th>该变没变，或与预期不符<th>崩溃<th>没跑完、没做成、检查没过</tr>{top}</table>"
             + everything_near(result["cases"], middle, last) + upstream_list(out, result["cases"], labels, entries)
             + (f"<h3>用到的登记</h3><table><tr><th>编号<th>类别<th>内容<th>理由</tr>{registered}</table>" if registered else "") + "\n".join(body))
     (out / "index.html").write_text(page)
@@ -214,6 +238,6 @@ def write(out: Path) -> int:
     for c in result["cases"]:
         ds = c["differences"]
         print(f"{c['name']}: " + ", ".join(f"{LAYERS[l]} {sum(d['layer'] == l for d in ds)} 处（未登记 {sum(d['layer'] == l and not d['known'] for d in ds)}）" for l in LAYERS)
-              + f", 整窗与第三方不同的步未登记 {len({d['where'] for d in c['near'] if not d['known']})}/{len({d['where'] for d in c['near']})}, 崩溃 {[l for l, _ in c['crashed']] or '无'}, 没跑完 {len(c['stopped'])}, 没做成 {c['failed'] or '无'}, 检查没过 {len(c['checks_failed'])}, 画面没变的步骤 {c['idle'] or '无'}")
+              + f", 整窗与第三方不同的步未登记 {len({d['where'] for d in c['near'] if not d['known']})}/{len({d['where'] for d in c['near']})}, 崩溃 {[l for l, _ in c['crashed']] or '无'}, 没跑完 {len(c['stopped'])}, 没做成 {c['failed'] or '无'}, 检查没过 {len(c['checks_failed'])}, 该变没变或与预期不符 {c['wrong'] or '无'}")
     print(out / "index.html")
     return 1 if failures else 0

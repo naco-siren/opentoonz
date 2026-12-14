@@ -10,6 +10,11 @@
 // seen in the saved files and the pictures. So one binary serves the official
 // release, our builds and, later, the AppKit version.
 //
+// Of the menu bar it reads the application's own menus only, never the
+// system's first one: that names the documents and servers the person at the
+// machine used last. ownMenus() is the only way to the menu bar; build.py tries it
+// on a small application every time, and refuses the library otherwise.
+//
 // Besides, it keeps the application out of the way of the person at the
 // machine, and fit to be driven from behind other windows. This list is
 // complete; anything to add to it is a decision (doc/nexttoonz_core_noqt.md,
@@ -143,7 +148,23 @@ static NSString *text(id v) {
   return [v description];
 }
 
-// window: whose content the positions are from (nil: the menu, without any)
+// The application's own menus in the menu bar. Nothing of the first item is
+// asked for, not even its name; the others have to be the main menu, by number
+// and by title (but for the application's own menu, whose title the system
+// makes), or none is read at all.
+static NSArray *ownMenus(void) {
+  NSArray *all = attribute(attribute(NSApp, NSAccessibilityMenuBarAttribute), NSAccessibilityChildrenAttribute);
+  NSArray<NSMenuItem *> *own = NSApp.mainMenu.itemArray;
+  if (!own.count || all.count != own.count + 1) return nil;
+  all = [all subarrayWithRange:NSMakeRange(1, own.count)];
+  for (NSUInteger i = 1; i < own.count; ++i) {
+    NSString *title = text(attribute(all[i], NSAccessibilityTitleAttribute));
+    if (![title isEqual:own[i].title] && ![title isEqual:own[i].submenu.title]) return nil;
+  }
+  return all;
+}
+
+// window: whose content the positions are from (nil: a menu, without any)
 static NSDictionary *tree(id e, NSWindow *window, int depth) {
   NSMutableDictionary *d = [NSMutableDictionary dictionary];
   d[@"n"] = @(elements.count);
@@ -167,9 +188,6 @@ static NSDictionary *tree(id e, NSWindow *window, int depth) {
     }
   }
   NSArray *children = attribute(e, NSAccessibilityChildrenAttribute);
-  // The first menu is the system's: it names the owner's documents, and can
-  // shut the computer down. Neither is any of our business.
-  if (depth == 0 && !window && children.count) children = [children subarrayWithRange:NSMakeRange(1, children.count - 1)];
   if (children.count && depth < 40) {
     NSMutableArray *kids = [NSMutableArray array];
     for (id k in children) [kids addObject:tree(k, window, depth + 1)];
@@ -222,12 +240,18 @@ static id run(NSArray<NSString *> *a) {
   if ([what isEqual:@"windows"]) {
     answered = onMain(^{ reply = @{@"windows": windows(), @"active": @(NSApp.active), @"activeSeconds": @(activeTotal + (activeSince ? now() - activeSince : 0)),
                                    @"ownClipboard": @(ownClipboard), @"pid": @(getpid())}; });
-  } else if ([what isEqual:@"tree"]) {  // tree <window>; 0: the menu bar
+  } else if ([what isEqual:@"tree"]) {  // tree <window>; 0: the application's own menus
     answered = onMain(^{
       elements = [NSMutableArray array];
-      NSWindow *w = windowOf(window);
-      id root = window ? w : attribute(NSApp, NSAccessibilityMenuBarAttribute) ?: NSApp.mainMenu;
-      reply = root ? tree(root, w, 0) : @{@"error": @"nothing there"};
+      if (window) {
+        NSWindow *w = windowOf(window);
+        reply = w ? tree(w, w, 0) : @{@"error": @"nothing there"};
+        return;
+      }
+      NSArray *menus = ownMenus();
+      NSMutableArray *kids = [NSMutableArray array];
+      for (id m in menus) [kids addObject:tree(m, nil, 1)];
+      reply = menus ? @{@"role": @"AXMenuBar", @"children": kids} : @{@"error": @"the menu bar is not one menu of the system's and then the application's own"};
     });
   } else if ([what isEqual:@"press"]) {  // press <element of the last tree>
     answered = onMain(^{

@@ -1,7 +1,7 @@
 # 新建关卡对话框（填起止帧号、步长、增量）、撤销重做、给关卡加帧
 scene four
 room strip
-cell 0 5
+cell 0 4
 menu Level/New/New Level...
 in New Level field 1 2
 in New Level field 2 9

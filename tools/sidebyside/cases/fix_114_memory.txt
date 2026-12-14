@@ -4,6 +4,7 @@ cells 0 0 11 3
 menu Cells/Step/Reset Step
 undo
 redo
+save
 undo
 redo
 undo
@@ -11,6 +12,7 @@ cells 0 1 11 3
 menu Cells/Step/Reset Step
 undo
 redo
+save
 undo
 redo
 undo

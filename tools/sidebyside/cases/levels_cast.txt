@@ -1,5 +1,6 @@
 # appdrive 的 levels_cast：去掉没用到的关卡
 scene four
+room cast
 answer OK to unused
 pref autoRemoveUnusedLevels false
 columns 1 2

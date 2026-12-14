@@ -82,7 +82,7 @@ def run(args) -> Path:
         (out / "run.json").write_text(json.dumps({
             "when": datetime.datetime.now().isoformat(timespec="minutes"), "tool": git_head(),
             "apps": [{"label": a.label, "bundle": str(a.bundle), "stuff": a.stuff} for a in apps],
-            "cases": [{"name": c["name"], "about": " ".join(c["about"]), "scene": c["scene"]} for c in cases]}, indent=1, ensure_ascii=False))
+            "cases": [{"name": c["name"], "about": " ".join(c["about"]), "scene": c["scene"], "expected": c["expected"]} for c in cases]}, indent=1, ensure_ascii=False))
         for case in cases:
             print(case["name"], flush=True)
             folders = [out / case["name"] / a.label for a in apps]

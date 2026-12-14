@@ -7,7 +7,7 @@ cell 0 2
 menu Edit/Paste Cells
 undo
 redo
-cell 0 6
+cell 0 4
 menu Edit/Paste Cells
 undo
 redo

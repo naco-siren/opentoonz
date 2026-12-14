@@ -16,6 +16,7 @@ frames 1
 menu Edit/Cut
 undo
 redo
+unchanged 剪切以后应用自己已经选到第 1 帧
 frames 0
 menu Edit/Paste Insert
 undo

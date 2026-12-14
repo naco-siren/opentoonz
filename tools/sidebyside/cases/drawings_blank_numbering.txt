@@ -21,7 +21,7 @@ cells 1 1 4 1
 menu Cells/Create Blank Drawing
 undo
 redo
-cell 0 5
+cell 0 4
 menu Cells/Create Blank Drawing
 undo
 redo

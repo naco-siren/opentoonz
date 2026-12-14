@@ -8,14 +8,21 @@ ignorant of all of them. Checked on every build:
   - every header it includes, directly or not, is the SDK's or the compiler's;
   - it links nothing outside /System/Library and /usr/lib;
   - it has no C++ symbol (OpenToonz and Qt have little else) and calls nothing
-    that looks up a symbol, a class or a method by name.
+    that looks up a symbol, a class or a method by name;
+  - put into a small application of three menus (menus.m), it reads these three
+    and nothing else of the menu bar: the first menu there is the system's, with
+    the documents and servers the person at the machine used last.
 """
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import select
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -56,6 +63,10 @@ def check_source(source: Path) -> None:
     sdk = Path(out("xcrun", "--show-sdk-path").strip()).resolve()
     compiler = Path(out("clang", "-print-resource-dir").strip()).resolve()
     refuse([f"it includes {h}" for h in headers(source, sdk, compiler)])
+    # one way only to the menu bar: ownMenus()
+    ways = re.findall(r"NSAccessibility\w*MenuBar\w*|accessibility\w*MenuBar\w*|AX\w*MenuBar\w*\"\)", source.read_text())
+    if ways != ["NSAccessibilityMenuBarAttribute"]:
+        raise Refused(f"hands.m may go to the menu bar in ownMenus() only: {ways}")
 
 
 def check_library(library: Path) -> None:
@@ -75,6 +86,42 @@ def check_library(library: Path) -> None:
     refuse(bad)
 
 
+OWN = ["File", "Edit"]   # of menus.m, after the application's own
+
+
+def only_own_menus(bar: dict) -> bool:
+    menus = bar.get("children", [])
+    return len(menus) == 1 + len(OWN) and [m.get("title") for m in menus[1:]] == OWN
+
+
+def check_menus(library: Path) -> None:
+    """The library in an application of ours: what it reads of the menu bar."""
+    folder = library.parent
+    program, pipes = folder / "menus", [folder / "menus_in", folder / "menus_out"]
+    out("clang", "-fobjc-arc", "-framework", "AppKit", str(HERE / "menus.m"), "-o", str(program))
+    for p in pipes:
+        p.unlink(missing_ok=True)
+        os.mkfifo(p)
+    back, to = os.open(pipes[1], os.O_RDONLY | os.O_NONBLOCK), os.open(pipes[0], os.O_RDWR)
+    child = subprocess.Popen([str(program)], env={**os.environ, "DYLD_INSERT_LIBRARIES": str(library), "HANDS_IN": str(pipes[0]), "HANDS_OUT": str(pipes[1])})
+    try:
+        os.write(to, b"tree\t0\nend\n")
+        got, end = b"", time.time() + 30
+        while got.count(b"\n") < 2 and time.time() < end:
+            if select.select([back], [], [], 0.2)[0]:
+                got += os.read(back, 1 << 20)
+                time.sleep(0.02)
+        lines = got.splitlines()
+        if len(lines) < 2 or not only_own_menus(json.loads(lines[1])):
+            # (what it read instead is nobody's business, and not shown)
+            raise Refused("hands.m may read the application's own menus only: in menus.m it read something else of the menu bar, or nothing")
+    finally:
+        child.kill()
+        child.wait()
+        os.close(to)
+        os.close(back)
+
+
 def build(folder: Path, source: Path = HERE / "hands.m") -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     library = folder / NAME
@@ -84,6 +131,7 @@ def build(folder: Path, source: Path = HERE / "hands.m") -> Path:
     out("clang", "-arch", "x86_64", "-arch", "arm64", "-O1", "-Wall", "-Werror", "-fobjc-arc", "-mmacosx-version-min=11.0",
         "-dynamiclib", "-framework", "AppKit", "-framework", "Carbon", "-install_name", NAME, str(source), "-o", str(made))
     check_library(made)
+    check_menus(made)
     made.rename(library)  # only a checked one gets the name
     return library
 

@@ -110,12 +110,107 @@ def numbers(m: dict) -> str:
     return f"{m['pixels_differing']} 个像素不同（{100 * m['fraction_differing']:.2f}%），最多差 {m['peak']} 级，超过 2 级的 {100 * m['fraction_over_tolerance']:.2f}%"
 
 
-def steps(a: Path, b: Path, ra: list, rb: list) -> tuple[list[dict], list[str]]:
+SELECTS = ("cell ", "cells ", "columns ", "frames ")
+# Steps that have nothing to show in the windows, by what they are.
+STILL = ((re.compile(r"(save|keep|menus|files)\b|menu File/Save"), "存盘、存菜单、等文件，看文件那一层"),
+         (re.compile(r"menu .*/(Copy|拷贝)[^/]*$|key cmd\+c$"), "复制不改画面，看后面的粘贴"),
+         (re.compile(r"menu Render/"), "渲染的结果是文件，看文件那一层"))
+
+
+def work(folder: Path, record: dict) -> list[np.ndarray]:
+    """What a step can show: canvas and panels of the main window (all of it
+    for the buttons and keys that choose a tool), and every other window."""
+    found = []
+    for p in record.get("pictures", []):
+        bar, s = round(p["bar"] * p["scale"]), p["scale"]
+        im = window(folder / p["file"], bar)
+        if p["main"] and not record["step"].startswith(("tool ", "button ", "key ")):
+            found += [im[round(y0 * s):round(y1 * s), round(x0 * s):round(x1 * s)] for x0, y0, x1, y1 in ROOMS[room(p)]["work"]]
+        else:
+            found.append(im)
+    return found
+
+
+def same(a: list[np.ndarray], b: list[np.ndarray]) -> bool:
+    return len(a) == len(b) and all(x.shape == y.shape and not (x != y).any() for x, y in zip(a, b))
+
+
+def unchanged(folder: Path, records: list[dict]) -> list[dict]:
+    """The steps of one side that changed nothing to be seen, and why:
+      nature   the step is one that shows nothing: copying, saving, the same
+               selection once more, or a dialog that was answered instead
+      case     the case says so, with its reason
+      failed   it should have changed something. All sides agreeing on nothing
+               is no test of anything: this counts as a failure. So does a
+               step that the case says changes nothing, and that does."""
+    found, last = [], None
+    for old, new in zip(records, records[1:]):
+        step = new["step"]
+        again = step.startswith(SELECTS) and step == last
+        if step.startswith(SELECTS):
+            last = step
+        if "failed" in new or not old.get("pictures") or not new.get("pictures"):
+            continue
+        # (both by what the new step can show)
+        is_same = same(work(folder, {**old, "step": step}), work(folder, new))
+        said, where = new.get("unchanged"), f"{new['n']:02d} {step}"
+        if not is_same:
+            if said:
+                found.append({"where": where, "kind": "failed", "why": f"用例写明不该变（{said}），却变了"})
+            continue
+        nature = next((why for pattern, why in STILL if pattern.match(step)), None)
+        if again:
+            nature = "选的还是同一处"
+        elif not nature and new.get("dialogs"):
+            nature = "没有做，弹的是：" + "；".join(new["dialogs"])
+        if said:
+            found.append({"where": where, "kind": "case", "why": said})
+        elif nature:
+            found.append({"where": where, "kind": "nature", "why": nature})
+        else:
+            found.append({"where": where, "kind": "failed", "why": "应当改变画面，却没有变"})
+    return found
+
+
+def column_cells(scene: bytes, column: int) -> str:
+    """The cells of a column of the top xsheet, "1 1 - 2": the drawing of every
+    row to the last that has one."""
+    found: dict[int, str] = {}
+    columns = re.findall(rb"<cells>(.*?)</cells>", scene, re.S)
+    for row, count, frame, step in re.findall(rb"<cell>\s*(\d+) (\d+) <(?:level|childLevel) id='\d+'/>(\S+) (-?\d+)", columns[column] if column < len(columns) else b""):
+        for k in range(int(count)):
+            found[int(row) + k] = str(int(frame) + k * int(step))
+    return " ".join(found.get(r, "-") for r in range(max(found, default=-1) + 1))
+
+
+def expected(side: dict, lines: list[str]) -> list[dict]:
+    """What a case expects of one side, whatever the others do:
+         same <step> <step>               the windows look the same after both
+         differ <step> <step>             they do not
+         cells <file> <column>: 1 1 - 2   the saved column, row by row"""
+    records, found = {r["n"]: r for r in side["records"]}, []
+    for line in lines:
+        what, rest = line.split(" ", 1)
+        try:
+            if what in ("same", "differ"):
+                a, b = (work(side["folder"], records[int(n)]) for n in rest.split())
+                ok, got = same(a, b) == (what == "same"), "不同" if what == "same" else "相同"
+            elif what == "cells":
+                (name, column), cells = (p.split() if k == 0 else p.strip() for k, p in enumerate(rest.split(":", 1)))
+                got = column_cells((side["folder"] / "files" / name).read_bytes(), int(column))
+                ok = got == cells
+            else:
+                raise ValueError(f"unknown expectation {line}")
+        except (KeyError, OSError) as e:
+            ok, got = False, f"没有可比的：{e}"
+        found.append({"what": line, "ok": bool(ok), "got": "" if ok else got})
+    return found
+
+
+def steps(a: Path, b: Path, ra: list, rb: list) -> list[dict]:
     """What can be told of a step without judging the pictures: whether it
-    could be done, the dialogs, the windows, and whether anything changed. And
-    the steps that changed nothing on either side: copying does that, but so
-    does a step that is written wrongly and does nothing."""
-    found, idle, before = [], [], (None, None)
+    could be done, the dialogs, the windows, and whether anything changed."""
+    found, before = [], (None, None)
     if len(ra) != len(rb):
         found.append({"layer": "steps", "where": "end", "what": f"做完的步数不同：{len(ra)} 和 {len(rb)}"})
     for x, y in zip(ra, rb):
@@ -130,12 +225,10 @@ def steps(a: Path, b: Path, ra: list, rb: list) -> tuple[list[dict], list[str]]:
         now = (content(a, x), content(b, y))
         if before[0] is not None and all(v is not None for v in (*now, *before)):
             did = [n.shape != o.shape or bool((n != o).any()) for n, o in zip(now, before)]
-            if not any(did):
-                idle.append(f"{x['n']:02d} {x['step']}")
             if did[0] != did[1]:
                 differ(f"画面变了没有：{did[0]} / {did[1]}")
         before = now
-    return found, idle
+    return found
 
 
 def colours(entry: dict) -> list[tuple]:
@@ -251,10 +344,9 @@ def case(a: dict, b: dict, name: str, entries: list[dict], whole: bool = False) 
     fs, total, same = files(a["folder"] / "files", b["folder"] / "files")
     if end is not None:  # what was saved before it
         fs = [d for d in fs if re.match(r"\d\d/", d["where"]) and int(d["where"][:2]) < end]
-    ss, idle = steps(a["folder"], b["folder"], ra, rb)
-    found += [*ss, *cs, *fs]
+    found += [*steps(a["folder"], b["folder"], ra, rb), *cs, *fs]
     if whole:
         found += windows(a["folder"], b["folder"], ra, rb, name, entries)
     for d in found:
         d["known"] = next((e["id"] for e in entries if matches(e, name, d)), None)
-    return {"differences": found, "canvases": pictures, "files": total, "files_same": same, "idle": idle}
+    return {"differences": found, "canvases": pictures, "files": total, "files_same": same}

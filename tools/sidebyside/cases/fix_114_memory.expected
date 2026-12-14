@@ -1,0 +1,37 @@
+# 我们的一方逐项核对。旧版在这条用例里写到数组外面，每次的结果可以不同，拿不来比。
+# 步骤：1 选四列，2 Reset Step，3 撤销，4 重做，5 存，6 撤销，7 重做，8 撤销，
+# 9 选后三列，10 Reset Step，11 撤销，12 重做，13 存，14 撤销，15 重做，16 撤销，
+# 17 选四列，18 Reset Step，19 撤销，20 重做，21 撤销，22 存
+# 撤销回到命令之前，重做回到命令之后
+differ 2 1
+same 3 1
+same 4 2
+same 6 1
+same 7 2
+same 8 1
+differ 10 9
+same 11 9
+same 12 10
+same 14 9
+same 15 10
+same 16 9
+differ 18 17
+same 19 17
+same 20 18
+same 21 17
+same 18 2
+# Reset Step：一列里连着相同的格子（空的也算）并成一格。按 scenes/holds.tnz 手算
+cells 05/scenes/holds.tnz 0: 1 2 3 4 5 6 7 8
+cells 05/scenes/holds.tnz 1: 1 - 2 3 4
+cells 05/scenes/holds.tnz 2: 1 2 3 1 2
+cells 05/scenes/holds.tnz 3: - 1 - 2
+# 只选后三列：第一列不动
+cells 13/scenes/holds.tnz 0: 1 2 3 4 5 6 7 8
+cells 13/scenes/holds.tnz 1: 1 - 2 3 4
+cells 13/scenes/holds.tnz 2: 1 2 3 1 2
+cells 13/scenes/holds.tnz 3: - 1 - 2
+# 全部撤销以后存出的就是原来的场景
+cells 22/scenes/holds.tnz 0: 1 2 3 4 5 6 7 8
+cells 22/scenes/holds.tnz 1: 1 1 1 1 - - 2 2 2 3 4 4
+cells 22/scenes/holds.tnz 2: 1 1 2 2 2 2 2 3 1 2
+cells 22/scenes/holds.tnz 3: - - - - 1 1 1 - - 2 2

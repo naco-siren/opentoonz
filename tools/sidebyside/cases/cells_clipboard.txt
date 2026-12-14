@@ -28,7 +28,7 @@ cells 1 0 2 1
 menu Edit/Cut Cells
 undo
 redo
-cell 0 5
+cell 0 4
 menu Edit/Paste Cells
 undo
 redo
@@ -49,6 +49,7 @@ menu Edit/Insert Cells
 undo
 redo
 cells 30 1 31 1
+unchanged 空格子里没有东西可删，也不记进撤销：后面撤销的是前一条命令
 menu Edit/Delete Cells
 undo
 redo

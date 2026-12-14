@@ -62,6 +62,18 @@ class Library(unittest.TestCase):
         self.refused("static FILE *out;", 'void q(void) __asm("__ZN7QString4nullEv");\nvoid q(void){}\nstatic FILE *out;\nvoid k(void){q();}')
 
 
+    def test_menus(self):
+        """Only the application's own menus are read: one left out is told, and
+        so is another way to the menu bar. (That the system's is not read is
+        checked without ever reading it, on a tree made up here.)"""
+        self.refused("NSMakeRange(1, own.count)", "NSMakeRange(2, own.count - 1)")
+        self.refused("static FILE *out;", "static FILE *out;\nid k(void){return [NSApp accessibilityAttributeValue:NSAccessibilityMenuBarAttribute];}")
+        own = [{"title": "menus"}, {"title": "File"}, {"title": "Edit"}]
+        self.assertTrue(build.only_own_menus({"children": own}))
+        self.assertFalse(build.only_own_menus({"children": [{"title": "Apple"}, *own]}))
+        self.assertFalse(build.only_own_menus({"error": "x"}))
+
+
 class Comparison(unittest.TestCase):
     ENTRIES = compare.known()
 
@@ -108,10 +120,34 @@ class Comparison(unittest.TestCase):
         x = CANVAS[2] + 50
         self.assertEqual(self.found(self.side("a"), self.side("b", [(1, x, 300, 0)])), [("steps", None)])
 
-    def test_idle(self):
-        idle = compare.case(self.side("a", [(1, 300, 300, 0)], steps=("a", "b", "c")), self.side("b", [(1, 300, 300, 0), (2, 300, 300, 0)], steps=("a", "b", "c")), "x", [])["idle"]
-        self.assertEqual(idle, [])
-        self.assertEqual(compare.case(self.side("c"), self.side("d"), "x", [])["idle"], ["01 b"])
+    def test_unchanged(self):
+        """A command that changes nothing to be seen fails, unless nothing is
+        what it does, or the case says why."""
+        steps = ("open x", "cells 0 0 1 0", "menu Edit/Copy Cells", "menu Edit/Paste Cells", "undo", "cells 0 0 1 0", "menu Edit/Cut Cells", "save")
+        a = self.side("a", [(n, 300, 300, 0) for n in range(1, 6)], steps=steps)
+        def kinds(side):
+            return [(q["where"], q["kind"]) for q in compare.unchanged(side["folder"], side["records"])]
+        self.assertEqual(kinds(a), [("02 menu Edit/Copy Cells", "nature"), ("03 menu Edit/Paste Cells", "failed"), ("04 undo", "failed"),
+                                    ("05 cells 0 0 1 0", "nature"), ("07 save", "nature")])
+        a["records"][3]["unchanged"] = a["records"][6]["unchanged"] = "because"   # the second one does change it
+        a["records"][4]["dialogs"] = ["No more Undo"]
+        self.assertEqual(kinds(a), [("02 menu Edit/Copy Cells", "nature"), ("03 menu Edit/Paste Cells", "case"), ("04 undo", "nature"),
+                                    ("05 cells 0 0 1 0", "nature"), ("06 menu Edit/Cut Cells", "failed"), ("07 save", "nature")])
+
+    def test_unchanged_but_for_a_button(self):
+        """What lights up in the bars is not what the command did."""
+        b = self.side("b", [(1, 300, 30, 0)], steps=("open x", "menu Edit/Paste Cells"))
+        self.assertEqual([q["kind"] for q in compare.unchanged(b["folder"], b["records"])], ["failed"])
+        c = self.side("c", [(1, 300, 30, 0)], steps=("open x", "tool Brush Tool"))
+        self.assertEqual(compare.unchanged(c["folder"], c["records"]), [])
+
+    def test_expected(self):
+        scene = (b"<cells>\n<cell>\n 0 2 <level id='1'/>0001 1 \n</cell>\n<cell>\n 3 2 <level id='1'/>0004 0 \n</cell>\n</cells>\n<cells></cells>")
+        a = self.side("a", [(1, 300, 300, 0)], files={"01/s.tnz": scene}, steps=("a", "b", "c"))
+        lines = ["same 0 2", "differ 0 1", "cells 01/s.tnz 0: 1 2 - 4 4", "cells 01/s.tnz 1:"]
+        self.assertEqual([k["ok"] for k in compare.expected(a, lines)], [True] * 4)
+        wrong = ["same 0 1", "differ 0 2", "cells 01/s.tnz 0: 1 2 - 4", "same 0 9", "cells 02/s.tnz 0: 1"]
+        self.assertEqual([k["ok"] for k in compare.expected(a, wrong)], [False] * 5)
 
     def test_failed_and_dialogs(self):
         self.assertEqual(self.found(self.side("a", steps=("a",)), self.side("b", steps=("a",), failed="no x")), [("steps", None)])
@@ -202,6 +238,10 @@ class Cases(unittest.TestCase):
             for line in c["steps"]:
                 self.assertTrue(words(line))
             json.dumps(c)
+            for line in c["expected"]:
+                self.assertIn(line.split()[0], ("same", "differ", "cells"), p.name)
+        for p in (HERE / "cases").glob("*.expected"):
+            self.assertTrue(p.with_suffix(".txt").is_file(), p.name)
 
     def test_words(self):
         self.assertEqual(words("menu Cells/Reframe/Reframe on 2's")[0], "menu")

@@ -9,11 +9,13 @@ redo
 frames 1
 menu Edit/Insert
 undo
+unchanged 毛病，三方都有：普通栅格关卡里插入空帧不能重做（已知问题 140）
 redo
 frames 1
 menu Edit/Cut
 undo
 redo
+unchanged 剪切以后应用自己已经选到第 1 帧
 frames 0
 menu Edit/Paste Insert
 undo
