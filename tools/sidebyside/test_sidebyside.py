@@ -186,6 +186,17 @@ class Comparison(unittest.TestCase):
             self.assertEqual(report.agrees({"category": category}, {"whose": whose}), ok)
         self.assertTrue(report.agrees({"category": "upstream"}, {"whose": report.ALL, "ours_known": True}))
 
+    def test_whose_crash(self):
+        """The third version crashed at another step: still not ours. It did
+        not crash, or ours did: not so."""
+        def crash(n, what):
+            return {"layer": "steps", "where": f"{n:02d} x", "what": what}
+        d = crash(2, "崩溃：signal 11 / 无")
+        self.assertEqual(report.whose(d, {"first": [d], "last": [crash(4, "崩溃：signal 11 / 无")]}), report.OURS)
+        self.assertEqual(report.whose(d, {"first": [d], "last": []}), report.UPSTREAM)
+        self.assertEqual(report.whose(crash(2, "崩溃：无 / signal 11"), {"first": [], "last": [crash(2, "崩溃：无 / signal 11")]}), report.OURS)
+        self.assertEqual(report.whose(d, {"first": [d], "last": [crash(4, "崩溃：无 / signal 11")]}), report.UPSTREAM)
+
     def test_text(self):
         scene = (b'"| #    DATE: |%s"\n<level id=\'1\'/><level id=\'2\'/>\n'
                  b"<terminal>\n<fxnode>\n4\n</fxnode>\n<fxnode>\n6\n</fxnode>\n</terminal>\n<x>%s</x>\n")

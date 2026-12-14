@@ -41,6 +41,11 @@ def whose(d: dict, others: dict[str, list[dict]] | None) -> str:
     one in between: does it differ from the first, from the last?"""
     if others is None:
         return ""
+    # A crash by writing outside an array comes at one step or another: that
+    # the third version crashed too, and ours did not, is what counts.
+    if d["what"].startswith("崩溃：") and d["what"].endswith(" / 无") and any(
+            o["what"].startswith("崩溃：") and o["what"].endswith(" / 无") for o in others["last"]):
+        return OURS
     has = {k: any(o["layer"] == d["layer"] and o["where"] == d["where"] and o.get("kind") == d.get("kind") for o in v) for k, v in others.items()}
     return {(True, False): UPSTREAM, (False, True): OURS, (True, True): ALL, (False, False): NOBODY}[has["first"], has["last"]]
 
