@@ -330,6 +330,7 @@ class Hand:
                 time.sleep(0.2)
                 self.settle()
                 self.answer(self.records[-1])
+                time.sleep(2.7)  # ("Saved All" stays on the window for 2.5 s: gone by the next picture or not, by chance)
             self.keep(self.s.app.home / "project/reference_project", self.s.results / f"files/{self.records[-1]['n']:02d}")
         elif what == "stroke":     # stroke x y x y ...: on the canvas
             points = [float(w) for w in words[1:]]

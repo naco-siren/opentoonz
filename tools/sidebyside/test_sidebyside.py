@@ -157,6 +157,8 @@ class Comparison(unittest.TestCase):
         a = scene % (row % 1, b"1")
         b = (scene % (row % 59, b"1")).replace(b"id='1'/><level id='2'", b"id='2'/><level id='1'").replace(b"\n4\n", b"\n_\n").replace(b"\n6\n", b"\n4\n").replace(b"\n_\n", b"\n6\n")
         self.assertNotEqual(a, b)
+        child = a.replace(b"<level id='1'/>", b"<childLevel id='1'/>"), a.replace(b"<level id='1'/><level id='2'/>", b"<level id='2'/><childLevel id='1'/>")
+        self.assertEqual(*map(compare.canonical, child))
         self.assertEqual(self.found(self.side("a", files={"s.tnz": a}), self.side("b", files={"s.tnz": b})), [])
         self.assertEqual(self.found(self.side("c", files={"s.tnz": a}), self.side("d", files={"s.tnz": b.replace(b"<x>1", b"<x>2")})), [("files", None)])
         self.assertEqual(self.found(self.side("e", files={"s.tnz": a}), self.side("f", files={"s.tnz": b.replace(b"<level id='1'/>", b"<level id='3'/>")})), [("files", None)])

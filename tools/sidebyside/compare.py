@@ -36,7 +36,8 @@ TEXT = (".tnz", ".tpl", ".xml", ".txt")
 HISTORY = re.compile(rb"\| #\d+ +\d+ [^ |]+ \d+ +\d+:\d+ ([^|]{0,80}\|)")
 # Two lists of a scene are in the order of pointers, another one every time
 # (known issue 68): the levels of a folder, and what goes into the xsheet.
-FOLDER = re.compile(rb"(?:<level id='\d+'/>){2,}")
+LEVEL = rb"<(?:level|childLevel) id='\d+'/>"
+FOLDER = re.compile(rb"(?:" + LEVEL + rb"){2,}")
 TERMINAL = re.compile(rb"(<terminal>)(.*?)(</terminal>)", re.S)
 FXNODE = re.compile(rb"<fxnode>.*?</fxnode>", re.S)
 
@@ -48,7 +49,7 @@ def canonical(text: bytes) -> bytes:
         return pattern.sub(lambda m: parts.pop(0), t)
     rows = sorted(HISTORY.findall(text))
     text = HISTORY.sub(lambda m: rows.pop(0), text)
-    text = FOLDER.sub(lambda m: in_order(re.compile(rb"<level id='\d+'/>"), m[0]), text)
+    text = FOLDER.sub(lambda m: in_order(re.compile(LEVEL), m[0]), text)
     return TERMINAL.sub(lambda m: m[1] + in_order(FXNODE, m[2]) + m[3], text)
 
 
