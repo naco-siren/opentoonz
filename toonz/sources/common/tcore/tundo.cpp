@@ -1,20 +1,12 @@
 
 
 #include "tundo.h"
+#include "ttranslatabletext.h"
 #include <cassert>
 #include <deque>
 
-#ifdef QT_CORE_LIB
-// tundo_qt.cpp: QObject::tr("Unidentified Action"), as before step 16
-std::wstring undoDefaultHistoryString();
-#endif
-
 std::wstring TUndo::getHistoryString() {
-#ifdef QT_CORE_LIB
-  return undoDefaultHistoryString();
-#else
-  return L"Unidentified Action";
-#endif
+  return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Unidentified Action"));
 }
 
 //-----------------------------------------------------------------------------

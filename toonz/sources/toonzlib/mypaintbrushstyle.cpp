@@ -233,7 +233,7 @@ TFilePath TMyPaintBrushStyle::decodePath(const TFilePath &path) const {
 }
 
 //-----------------------------------------------------------------------------
-// a version 2 brush as version 3 (also mypaintbrushstyle_qt.cpp)
+// a version 2 brush as version 3 (also toonzqt's mypaintbrushstyle_qt.cpp)
 std::string mybToVersion3(std::string origStr) {
   std::string outStr   = "";
   std::string comment  = "";

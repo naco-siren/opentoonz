@@ -152,25 +152,14 @@ TStroke *merge(const ArrayOfStroke &a);
 
 //================================================================================================
 
-class DVAPI TToolUndo : public TUndo {
-protected:
-  TXshSimpleLevelP m_level;
-  TFrameId m_frameId;
-  int m_row, m_col;
-  bool m_isEditingLevel;
-  bool m_createdFrame;
-  bool m_createdLevel;
-  bool m_renumberedLevel;
-  std::vector<TTool::CellOps>
-      m_cellsData;  // represent original frame range when
-                    // m_animationSheetEnabled, m_createdFrame and
-                    // !m_isEditingLevel; see tool.cpp
-  std::vector<TFrameId> m_oldFids;
-  std::vector<TFrameId> m_newFids;
-  TPaletteP m_oldPalette;
-  std::string m_imageId;
-  static int m_idCount;
+//! Tells the current tool, the pictures the interface keeps of the drawings
+//! and what is cached of them that this drawing changed.
+DVAPI void notifyDrawingChanged(TXshSimpleLevel *level, const TFrameId &fid);
 
+//================================================================================================
+
+class DVAPI TToolUndo : public TUndo, protected TDrawingCreationRecord {
+protected:
   void insertLevelAndFrameIfNeeded() const;
   void removeLevelAndFrameIfNeeded() const;
 
@@ -520,13 +509,6 @@ TRasterPT<PIXEL> rotate90(const TRasterPT<PIXEL> &ras, bool toRight) {
   }
   return workRas;
 }
-
-bool DVAPI doUpdateXSheet(TXshSimpleLevel *sl, std::vector<TFrameId> oldFids,
-                          std::vector<TFrameId> newFids, TXsheet *xsh,
-                          std::vector<TXshChildLevel *> &childLevels);
-
-bool DVAPI renumberForInsertFId(TXshSimpleLevel *sl, const TFrameId &fid,
-                                const TFrameId &maxFid, TXsheet *xsh);
 
 }  // namespace ToolUtils
 

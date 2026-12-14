@@ -155,7 +155,7 @@ TEST_F(ContentHistoryAgainstQt, TheHistoryTextIsTheSame) {
               round % 2 ? "| #    DATE:       Time:   MACHINE:    USER:          FRAMES MODIFIED:     || #7   01 Jan 20   10:00   m           u              1                    |"
                         : "| #12 x";
           before.deserialize(frozen);
-          after.deserialize(frozen);
+          after.deserializeW(frozen.toStdWString());
         }
         const long long start = TContentHistoryDate::now();
         int edits = 1 + int(rnd() % 6);

@@ -17,6 +17,8 @@
 
 // Project-specific headers
 #include "tsystem.h"
+
+#include <atomic>
 //#include "tunicode.h"  // Uncomment if needed
 #include "tfilepath_io.h"
 #include "tconvert.h"
@@ -543,11 +545,20 @@ bool TSystem::moveFileOrLevelToRecycleBin(const TFilePath &fp) {
 
 //--------------------------------------------------------------
 
-#if defined(LINUX) && defined(QT_CORE_LIB)
-void moveFileToRecycleBinWithQt(const TFilePath &fp);  // tsystem_qt.cpp
-#endif
+namespace {
+std::atomic<TSystem::RecycleBinService> currentRecycleBin{nullptr};
+}  // namespace
+
+TSystem::RecycleBinService TSystem::setRecycleBinService(
+    RecycleBinService service) {
+  return currentRecycleBin.exchange(service);
+}
 
 void TSystem::moveFileToRecycleBin(const TFilePath &fp) {
+  if (RecycleBinService service = currentRecycleBin.load()) {
+    service(fp);
+    return;
+  }
 #if defined(_WIN32)
   //
   // from http://msdn.microsoft.com/msdnmag/issues/01/04/c/default.aspx
@@ -605,13 +616,9 @@ void TSystem::moveFileToRecycleBin(const TFilePath &fp) {
     }
   }
 #elif defined(LINUX)
-  // The freedesktop.org trash, written with Qt (tsystem_qt.cpp); the build
-  // without Qt has no recycle bin on Linux (doc/nexttoonz_core_noqt.md, 8d-0).
-#ifdef QT_CORE_LIB
-  moveFileToRecycleBinWithQt(fp);
-#else
-  outputDebug("Moving files to the trash needs Qt on Linux.");
-#endif
+  // The desktop sets the freedesktop.org trash, written with Qt
+  // (tnzqt/tsystem_services_qt.cpp); the core has none of its own.
+  outputDebug("No service moves files to the trash.");
 #else
   assert(!"Not implemented yet");
 #endif

@@ -82,12 +82,20 @@ DVAPI std::wstring fromUtf16AsQString(const std::u16string &units);
 //                            decision Q14-C's encoding in the image library)
 DVAPI std::wstring fromShiftJisAsQString(const std::string &bytes);
 
-//   fromShiftJis(b)          the names of psd layers: in the build with Qt
-//                            QTextCodec::codecForName("SJIS")->toUnicode(b)
-//                            itself (Qt's own codec on macOS and Windows,
-//                            ICU's on Linux: known issue 85), without Qt
-//                            fromShiftJisAsQString(b) (Qt's own codec)
+//   fromShiftJis(b)          the names of psd layers: through the codec the
+//                            program set, else fromShiftJisAsQString(b)
 DVAPI std::wstring fromShiftJis(const std::string &bytes);
+
+// The codec of the psd layers' names (step 20e). The desktop sets
+// QTextCodec's "SJIS", which is Qt's own on macOS and Windows and ICU's on
+// Linux (known issue 85). Not owned. setShiftJisCodec() returns the one it
+// replaces; nullptr, the core's own.
+struct TShiftJisCodec {
+  std::wstring (*decode)(const std::string &bytes);
+  std::string (*encode)(const std::string &utf8);
+};
+DVAPI const TShiftJisCodec *setShiftJisCodec(const TShiftJisCodec *codec);
+DVAPI const TShiftJisCodec *shiftJisCodec();
 
 // Numbers and wildcards as Qt 5.15 wrote and read them (step 8a):
 //   toStringAsQString(v)          QString::number(v, 'g', 17), in UTF-8

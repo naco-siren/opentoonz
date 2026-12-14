@@ -170,16 +170,18 @@ DEFINE_CLASS_CODE(TThread::Runnable, 21)
 //    Global init() initializer function
 //------------------------------------------
 
-#ifdef QT_CORE_LIB
-// tthread_qt.cpp: the Qt dispatcher, and RunnableP for queued signals
-void initThreadQt();
-#endif
+namespace {
+std::atomic<TThread::DispatcherInstaller> dispatcherInstaller{nullptr};
+}  // namespace
+
+TThread::DispatcherInstaller TThread::setDispatcherInstaller(
+    DispatcherInstaller installer) {
+  return dispatcherInstaller.exchange(installer);
+}
 
 void TThread::init() {
   Executor::init();
-#ifdef QT_CORE_LIB
-  initThreadQt();
-#endif
+  if (DispatcherInstaller installer = dispatcherInstaller.load()) installer();
 }
 
 //---------------------------------------------------------------------
@@ -824,6 +826,10 @@ void Executor::init() {
 
 //---------------------------------------------------------------------
 
+bool TThread::isInitialized() { return globalImp != nullptr; }
+
+//---------------------------------------------------------------------
+
 //! This static method, which \b must be invoked in the controller thread,
 //! declares
 //! termination of all Executor-based components, forcing the execution of tasks
@@ -1275,11 +1281,17 @@ inline void Worker::takeTask() {
   // mutex-protected environment -
   // since user code may be executed upon task destruction - including the mutex
   // relock!!
+  // The worker lets go of it before, with the mutex locked: cancelAll() and
+  // the others that look at the workers' tasks must not find one that is
+  // being freed (known issue 135).
+
+  RunnableP oldTask = m_task;
+  m_task            = 0;
 
   globalImp->m_transitionMutex.unlock();
 
-  m_task = 0;
-  oldId  = TSmartPointerT<ExecutorId>();
+  oldTask = 0;
+  oldId   = TSmartPointerT<ExecutorId>();
 
   globalImp->m_transitionMutex.lock();
 

@@ -20,6 +20,7 @@ add_executable(nexttoonz_thread_tests
 set_target_properties(nexttoonz_thread_tests PROPERTIES AUTOMOC ON)
 target_link_libraries(nexttoonz_thread_tests
     PRIVATE
+        tnzqt
         tnzcore
         tnzbase
         # MovieRenderer (test_movierenderer.cpp, step 11a) and the image
@@ -36,7 +37,7 @@ target_link_libraries(nexttoonz_thread_tests
 target_compile_definitions(nexttoonz_thread_tests PRIVATE
     NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
 nexttoonz_stage_runtime(nexttoonz_thread_tests
-    tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
+    tnzqt tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 
 # Registered as "thread.<Suite>.<Test>" with the label "thread"; ctest runs
 # each test in a process of its own.

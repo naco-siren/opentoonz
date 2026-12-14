@@ -1,4 +1,5 @@
 
+#include "tnzqt.h"
 #include "tfarmserver.h"
 #include "tfarmexecutor.h"
 #include "tfarmcontroller.h"
@@ -1097,6 +1098,10 @@ void FarmServerService::unmountDisks() {
 //==============================================================================
 
 int main(int argc, char **argv) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
   QCoreApplication a(argc, argv);
 
   bool console = false;

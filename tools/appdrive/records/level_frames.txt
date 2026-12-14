@@ -1,0 +1,961 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+newlevel vector v 1 4 2 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 8556779a
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+current 0 2
+  signals column levelSwitched object
+  current: row 0 column 2 scene level none object Col3 sheet top
+newlevel toonz t 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 6bb0840e
+  history: 2 of 2 0 Create Level t at Column 3
+  level t: type 18 path +drawings/t.tlv dirty 0 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  top: columns 3 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+current 0 3
+  signals column levelSwitched object
+  current: row 0 column 3 scene level none object Col4 sheet top
+newlevel raster r 1 2 3 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 6a8bfa82
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top: columns 4 frames 8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+tool T_Brush
+frames v 1
+  signals frame levelSwitched scene*4 selection
+  current: row 0 column 3 frame 1 level v object Col4 sheet top
+  selection: frames 1
+draw -20 -10 20 10
+  signals level
+  history: 4 of 4 1 Vector Brush Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+frames v 2
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 2 level v object Col4 sheet top
+  selection: frames 2
+draw -20 10 20 -10
+  signals level
+  history: 5 of 5 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+frames t 1
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 1 level t object Col4 sheet top
+  selection: frames 1
+draw -20 -10 20 10
+  signals level
+  history: 6 of 6 1 Brush Tool   Level : t  Frame : 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+frames t 2
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 2 level t object Col4 sheet top
+  selection: frames 2
+draw -20 10 20 -10
+  signals level
+  history: 7 of 7 1 Brush Tool   Level : t  Frame : 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-84772d1a[17,7,62,32] 3=r80x40-f8a0c67d[0,0,79,39]
+frames r 1
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 1 level r object Col4 sheet top
+  selection: frames 1
+draw -20 -10 20 10
+  signals level
+  history: 8 of 8 1 Raster Brush Tool   Level : r  Frame : 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-430077b0
+frames r 2
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 2 level r object Col4 sheet top
+  selection: frames 2
+draw -20 10 20 -10
+  signals level
+  history: 9 of 9 1 Raster Brush Tool   Level : r  Frame : 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe
+frames v 2
+  signals levelSwitched scene*4 selection*2 selectionChanged
+  current: row 0 column 3 frame 2 level v object Col4 sheet top
+do MI_Duplicate
+  signals level xsheet
+  file 7f35fe99
+  history: 10 of 10 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
+undo
+  signals level*2 xsheet
+  file 6a8bfa82
+  history: 9 of 10 1 Raster Brush Tool   Level : r  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+redo
+  signals level xsheet
+  file 7f35fe99
+  history: 10 of 10 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
+frames v 2
+do MI_Insert
+  signals level xsheet
+  file 21cf6e51
+  history: 11 of 11 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
+undo
+  signals level*2 xsheet
+  file 7f35fe99
+  history: 10 of 11 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
+redo
+  signals level xsheet
+  file 21cf6e51
+  history: 11 of 11 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
+frames v 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  clipboard: DrawingData
+  current: row 0 column 3 frame 1 level v object Col4 sheet top
+  history: 12 of 12 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 11 of 12 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+redo
+  signals level xsheet
+  history: 12 of 12 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+frames v 1
+  signals selection
+do MI_Paste
+  signals level xsheet
+  file af1c9f06
+  history: 13 of 13 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
+undo
+  signals level*2 xsheet
+  file 21cf6e51
+  history: 12 of 13 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  selection: frames
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
+redo
+  signals level xsheet
+  file af1c9f06
+  history: 13 of 13 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
+frames v 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level xsheet
+  file c6c926b6
+  history: 14 of 14 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
+undo
+  signals level*2 xsheet
+  file af1c9f06
+  history: 13 of 14 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
+redo
+  signals level xsheet
+  file c6c926b6
+  history: 14 of 14 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
+frames v 1 2
+do MI_Clear
+  signals level
+  history: 15 of 15 14 Delete Frames  : Level v : Frame 1, 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  selection: frames
+undo
+  signals level
+  history: 14 of 15 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+redo
+  signals level
+  history: 15 of 15 14 Delete Frames  : Level v : Frame 1, 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+frames v 1
+  selection: frames 1
+addframes 5 9 2
+  signals level xsheet
+  file b7815ae1
+  history: 16 of 16 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
+undo
+  signals level*2 xsheet
+  file c6c926b6
+  history: 15 of 16 14 Delete Frames  : Level v : Frame 1, 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
+redo
+  signals level xsheet
+  file b7815ae1
+  history: 16 of 16 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
+addframes 2 3 1
+  signals level xsheet
+  file 44086733
+  history: 17 of 17 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.4 2-3:v.8 4-5:v.12 6-7:v.13
+undo
+  signals level*2 xsheet
+  file b7815ae1
+  history: 16 of 17 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
+redo
+  signals level xsheet
+  file 44086733
+  history: 17 of 17 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.4 2-3:v.8 4-5:v.12 6-7:v.13
+pref deleteShifts 1
+frames v 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level v object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 18 of 18 14 Remove Frames  : Level v : Frame 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+undo
+  signals level xsheet
+  history: 17 of 18 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+redo
+  signals level
+  history: 18 of 18 14 Remove Frames  : Level v : Frame 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+pref deleteShifts 0
+frames t 2
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 2 level t object Col4 sheet top
+  selection: frames 2
+do MI_Duplicate
+  signals level xsheet
+  file 14a933eb
+  history: 19 of 19 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-84772d1a[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.4
+undo
+  signals level*2 xsheet
+  file 44086733
+  history: 18 of 19 14 Remove Frames  : Level v : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-84772d1a[17,7,62,32] 3=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+redo
+  signals level xsheet
+  file 14a933eb
+  history: 19 of 19 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-84772d1a[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.4
+frames t 2
+do MI_Insert
+  signals level xsheet
+  file f7964fdc
+  history: 20 of 20 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.3 2:t.5
+undo
+  signals level*2 xsheet
+  file 14a933eb
+  history: 19 of 20 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-84772d1a[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.4
+redo
+  signals level xsheet
+  file f7964fdc
+  history: 20 of 20 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.3 2:t.5
+frames t 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  current: row 0 column 3 frame 1 level t object Col4 sheet top
+  history: 21 of 21 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 20 of 21 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level xsheet
+  history: 21 of 21 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+frames t 1
+  signals selection
+do MI_Paste
+  signals level xsheet
+  file 4518a313
+  history: 22 of 22 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.3 2:t.5
+undo
+  signals level*2 xsheet
+  file f7964fdc
+  history: 21 of 22 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.3 2:t.5
+redo
+  signals level xsheet
+  file 4518a313
+  history: 22 of 22 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.3 2:t.5
+frames t 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level xsheet
+  file 8a1409e3
+  history: 23 of 23 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.5 2:t.7
+undo
+  signals level*2 xsheet
+  file 4518a313
+  history: 22 of 23 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-84772d1a[17,7,62,32] 4=r80x40-84772d1a[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.3 2:t.5
+redo
+  signals level xsheet
+  file 8a1409e3
+  history: 23 of 23 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.5 2:t.7
+frames t 1 2
+do MI_Clear
+  signals level
+  history: 24 of 24 14 Delete Frames  : Level t : Frame 1, 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames
+undo
+  signals level
+  history: 23 of 24 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-03b2e33c[17,7,62,32] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 24 of 24 14 Delete Frames  : Level t : Frame 1, 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+frames t 1
+  selection: frames 1
+addframes 5 9 2
+  signals level xsheet
+  file aac1dd62
+  history: 25 of 25 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.6 2:t.10
+undo
+  signals level*2 xsheet
+  file 8a1409e3
+  history: 24 of 25 14 Delete Frames  : Level t : Frame 1, 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-84772d1a[17,7,62,32] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.5 2:t.7
+redo
+  signals level xsheet
+  file aac1dd62
+  history: 25 of 25 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.6 2:t.10
+addframes 2 3 1
+  signals level xsheet
+  file 7f25b9f0
+  history: 26 of 26 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.4 1:t.8 2:t.12
+undo
+  signals level*2 xsheet
+  file aac1dd62
+  history: 25 of 26 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-cb3ca772[17,7,62,32] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-84772d1a[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.6 2:t.10
+redo
+  signals level xsheet
+  file 7f25b9f0
+  history: 26 of 26 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.4 1:t.8 2:t.12
+pref deleteShifts 1
+frames t 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level t object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 27 of 27 14 Remove Frames  : Level t : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level xsheet
+  history: 26 of 27 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 27 of 27 14 Remove Frames  : Level t : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+pref deleteShifts 0
+frames r 2
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 2 level r object Col4 sheet top
+  selection: frames 2
+do MI_Duplicate
+  signals level
+  history: 28 of 28 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe 3=r80x40-0ed5defe
+undo
+  signals level*2
+  history: 27 of 28 14 Remove Frames  : Level t : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe
+redo
+  signals level
+  history: 28 of 28 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe 3=r80x40-0ed5defe
+frames r 2
+do MI_Insert
+  signals level xsheet
+  file c2df5e89
+  history: 29 of 29 14 Insert  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-0ed5defe
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.3
+undo
+  signals level*2 xsheet
+  file 7f25b9f0
+  history: 28 of 29 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe 3=r80x40-0ed5defe
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  history: 29 of 29 14 Insert  : Level r
+frames r 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  current: row 0 column 3 frame 1 level r object Col4 sheet top
+  history: 30 of 30 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 3=r80x40-0ed5defe
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 29 of 30 14 Insert  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 2=r80x40-0ed5defe 3=r80x40-0ed5defe
+redo
+  signals level xsheet
+  history: 30 of 30 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 3=r80x40-0ed5defe
+frames r 1
+  signals selection
+do MI_Paste
+  signals level xsheet
+  file 47f6b588
+  history: 31 of 31 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.2
+undo
+  signals level*2 xsheet
+  file 1ca2bc8d
+  history: 30 of 31 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-7934533e 3=r80x40-0ed5defe
+  selection: frames
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.1
+redo
+  signals level xsheet
+  file 47f6b588
+  history: 31 of 31 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.2
+frames r 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level
+  history: 32 of 32 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+undo
+  signals level*2
+  history: 31 of 32 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe
+redo
+  signals level
+  history: 32 of 32 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+frames r 1 2
+do MI_Clear
+  signals level
+  history: 33 of 33 14 Delete Frames  : Level r : Frame 1, 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+  selection: frames
+undo
+  signals level
+  history: 32 of 33 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+redo
+  signals level
+  history: 33 of 33 14 Delete Frames  : Level r : Frame 1, 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+frames r 1
+  selection: frames 1
+addframes 5 9 2
+  signals level
+  history: 34 of 34 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-430077b0 6=r80x40-0ed5defe 7=r80x40-430077b0 9=r80x40-430077b0
+undo
+  signals level*2
+  history: 33 of 34 14 Delete Frames  : Level r : Frame 1, 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-0ed5defe
+redo
+  signals level
+  history: 34 of 34 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-430077b0 6=r80x40-0ed5defe 7=r80x40-430077b0 9=r80x40-430077b0
+addframes 2 3 1
+  signals level xsheet
+  file 9ec4731e
+  history: 35 of 35 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.4
+undo
+  signals level*2 xsheet
+  file 47f6b588
+  history: 34 of 35 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-0ed5defe 4=r80x40-7934533e 5=r80x40-430077b0 6=r80x40-0ed5defe 7=r80x40-430077b0 9=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.2
+redo
+  signals level xsheet
+  file 9ec4731e
+  history: 35 of 35 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-5:r.4
+pref deleteShifts 1
+frames r 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level r object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 36 of 36 14 Remove Frames  : Level r : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+undo
+  signals level xsheet
+  history: 35 of 36 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+redo
+  signals level
+  history: 36 of 36 14 Remove Frames  : Level r : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+pref deleteShifts 0
+pref syncRenumber 0
+frames v 2
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 2 level v object Col4 sheet top
+  selection: frames 2
+do MI_Duplicate
+  signals level
+  history: 37 of 37 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+undo
+  signals level*2
+  history: 36 of 37 14 Remove Frames  : Level r : Frame 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+redo
+  signals level
+  history: 37 of 37 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+frames v 2
+do MI_Insert
+  signals level
+  history: 38 of 38 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+undo
+  signals level*2
+  history: 37 of 38 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+redo
+  signals level
+  history: 38 of 38 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+frames v 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  current: row 0 column 3 frame 1 level v object Col4 sheet top
+  history: 39 of 39 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 38 of 39 14 Insert  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+redo
+  signals level xsheet
+  history: 39 of 39 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+frames v 1
+  signals selection
+do MI_Paste
+  signals level
+  history: 40 of 40 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+undo
+  signals level*2
+  history: 39 of 40 14 Cut Frames  : Level v : Frame 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  selection: frames
+redo
+  signals level
+  history: 40 of 40 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+frames v 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level
+  history: 41 of 41 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+undo
+  signals level*2
+  history: 40 of 41 14 Paste  : Level v : Frame 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+redo
+  signals level
+  history: 41 of 41 14 Duplicate  : Level v
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+frames v 1 2
+do MI_Clear
+  signals level
+  history: 42 of 42 14 Delete Frames  : Level v : Frame 1, 2
+  selection: frames
+undo
+  signals level
+  history: 41 of 42 14 Duplicate  : Level v
+redo
+  signals level
+  history: 42 of 42 14 Delete Frames  : Level v : Frame 1, 2
+frames v 1
+  selection: frames 1
+addframes 5 9 2
+  signals level
+  history: 43 of 43 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+undo
+  signals level*2
+  history: 42 of 43 14 Delete Frames  : Level v : Frame 1, 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+redo
+  signals level
+  history: 43 of 43 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+addframes 2 3 1
+  signals level
+  history: 44 of 44 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+undo
+  signals level*2
+  history: 43 of 44 14 Add Frames  : Level v : Frame 5, 7, 9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+redo
+  signals level
+  history: 44 of 44 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+pref deleteShifts 1
+frames v 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level v object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 45 of 45 14 Remove Frames  : Level v : Frame 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+undo
+  signals level xsheet
+  history: 44 of 45 14 Add Frames  : Level v : Frame 2, 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+redo
+  signals level
+  history: 45 of 45 14 Remove Frames  : Level v : Frame 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+pref deleteShifts 0
+frames t 2
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 2 level t object Col4 sheet top
+  selection: frames 2
+do MI_Duplicate
+  signals level
+  history: 46 of 46 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 45 of 46 14 Remove Frames  : Level v : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 46 of 46 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+frames t 2
+do MI_Insert
+  signals level
+  history: 47 of 47 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 46 of 47 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-cb3ca772[17,7,62,32] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-84772d1a[17,7,62,32] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-84772d1a[17,7,62,32] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 47 of 47 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+frames t 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  current: row 0 column 3 frame 1 level t object Col4 sheet top
+  history: 48 of 48 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 47 of 48 14 Insert  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level xsheet
+  history: 48 of 48 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+frames t 1
+  signals selection
+do MI_Paste
+  signals level
+  history: 49 of 49 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 48 of 49 14 Cut Frames  : Level t : Frame 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames
+redo
+  signals level
+  history: 49 of 49 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+frames t 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level
+  history: 50 of 50 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,-1,-1] 8=r80x40-f8a0c67d[0,0,-1,-1] 9=r80x40-cb3ca772[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-84772d1a[17,7,62,32] 14=r80x40-f8a0c67d[0,0,79,39] 15=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 49 of 50 14 Paste  : Level t : Frame 1
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-cb3ca772[17,7,62,32] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-84772d1a[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 50 of 50 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,-1,-1] 8=r80x40-f8a0c67d[0,0,-1,-1] 9=r80x40-cb3ca772[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-84772d1a[17,7,62,32] 14=r80x40-f8a0c67d[0,0,79,39] 15=r80x40-f8a0c67d[0,0,79,39]
+frames t 1 2
+do MI_Clear
+  signals level
+  history: 51 of 51 14 Delete Frames  : Level t : Frame 1, 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,-1,-1] 8=r80x40-f8a0c67d[0,0,-1,-1] 9=r80x40-cb3ca772[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-84772d1a[17,7,62,32] 14=r80x40-f8a0c67d[0,0,79,39] 15=r80x40-f8a0c67d[0,0,79,39]
+  selection: frames
+undo
+  signals level
+  history: 50 of 51 14 Duplicate  : Level t
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,-1,-1] 8=r80x40-f8a0c67d[0,0,-1,-1] 9=r80x40-cb3ca772[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-84772d1a[17,7,62,32] 14=r80x40-f8a0c67d[0,0,79,39] 15=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 51 of 51 14 Delete Frames  : Level t : Frame 1, 2
+frames t 1
+  selection: frames 1
+addframes 5 9 2
+  signals level
+  history: 52 of 52 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,-1,-1] 11=r80x40-f8a0c67d[0,0,-1,-1] 12=r80x40-cb3ca772[17,7,62,32] 13=r80x40-f8a0c67d[0,0,79,39] 14=r80x40-84772d1a[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 51 of 52 14 Delete Frames  : Level t : Frame 1, 2
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,-1,-1] 8=r80x40-f8a0c67d[0,0,-1,-1] 9=r80x40-cb3ca772[17,7,62,32] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-84772d1a[17,7,62,32] 12=r80x40-f8a0c67d[0,0,79,39] 13=r80x40-84772d1a[17,7,62,32] 14=r80x40-f8a0c67d[0,0,79,39] 15=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 52 of 52 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,-1,-1] 11=r80x40-f8a0c67d[0,0,-1,-1] 12=r80x40-cb3ca772[17,7,62,32] 13=r80x40-f8a0c67d[0,0,79,39] 14=r80x40-84772d1a[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-f8a0c67d[0,0,79,39]
+addframes 2 3 1
+  signals level
+  history: 53 of 53 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,-1,-1] 13=r80x40-f8a0c67d[0,0,-1,-1] 14=r80x40-cb3ca772[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-84772d1a[17,7,62,32] 19=r80x40-f8a0c67d[0,0,79,39] 20=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level*2
+  history: 52 of 53 14 Add Frames  : Level t : Frame 5, 7, 9
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,-1,-1] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,79,39] 6=r80x40-f8a0c67d[0,0,79,39] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,-1,-1] 11=r80x40-f8a0c67d[0,0,-1,-1] 12=r80x40-cb3ca772[17,7,62,32] 13=r80x40-f8a0c67d[0,0,79,39] 14=r80x40-84772d1a[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 53 of 53 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,-1,-1] 13=r80x40-f8a0c67d[0,0,-1,-1] 14=r80x40-cb3ca772[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-84772d1a[17,7,62,32] 19=r80x40-f8a0c67d[0,0,79,39] 20=r80x40-f8a0c67d[0,0,79,39]
+pref deleteShifts 1
+frames t 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level t object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 54 of 54 14 Remove Frames  : Level t : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,-1,-1] 13=r80x40-f8a0c67d[0,0,-1,-1] 14=r80x40-cb3ca772[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-84772d1a[17,7,62,32] 19=r80x40-f8a0c67d[0,0,79,39] 20=r80x40-f8a0c67d[0,0,79,39]
+undo
+  signals level xsheet
+  history: 53 of 54 14 Add Frames  : Level t : Frame 2, 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,-1,-1] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,-1,-1] 13=r80x40-f8a0c67d[0,0,-1,-1] 14=r80x40-cb3ca772[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-84772d1a[17,7,62,32] 19=r80x40-f8a0c67d[0,0,79,39] 20=r80x40-f8a0c67d[0,0,79,39]
+redo
+  signals level
+  history: 54 of 54 14 Remove Frames  : Level t : Frame 3
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,-1,-1] 2=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,-1,-1] 5=r80x40-f8a0c67d[0,0,-1,-1] 6=r80x40-f8a0c67d[0,0,-1,-1] 7=r80x40-f8a0c67d[0,0,79,39] 8=r80x40-f8a0c67d[0,0,79,39] 9=r80x40-f8a0c67d[0,0,79,39] 10=r80x40-f8a0c67d[0,0,79,39] 11=r80x40-f8a0c67d[0,0,79,39] 12=r80x40-f8a0c67d[0,0,-1,-1] 13=r80x40-f8a0c67d[0,0,-1,-1] 14=r80x40-cb3ca772[17,7,62,32] 15=r80x40-f8a0c67d[0,0,79,39] 16=r80x40-84772d1a[17,7,62,32] 17=r80x40-f8a0c67d[0,0,79,39] 18=r80x40-84772d1a[17,7,62,32] 19=r80x40-f8a0c67d[0,0,79,39] 20=r80x40-f8a0c67d[0,0,79,39]
+pref deleteShifts 0
+frames r 2
+  signals frame levelSwitched scene*4 selection*2 selectionChanged*2
+  current: row 0 column 3 frame 2 level r object Col4 sheet top
+  selection: frames 2
+do MI_Duplicate
+  signals level
+  history: 55 of 55 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+undo
+  signals level*2
+  history: 54 of 55 14 Remove Frames  : Level t : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+redo
+  signals level
+  history: 55 of 55 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+frames r 2
+do MI_Insert
+  signals level
+  history: 56 of 56 14 Insert  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-0ed5defe 7=r80x40-7934533e 8=r80x40-430077b0 9=r80x40-0ed5defe 10=r80x40-430077b0 11=r80x40-430077b0
+undo
+  signals level*2
+  history: 55 of 56 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+redo
+  history: 56 of 56 14 Insert  : Level r
+frames r 2
+do MI_Cut
+  signals frame*2 level selection selectionChanged*2 xsheet
+  current: row 0 column 3 frame 1 level r object Col4 sheet top
+  history: 57 of 57 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+  selection: frames 1
+undo
+  signals level xsheet
+  history: 56 of 57 14 Insert  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+redo
+  signals level xsheet
+  history: 57 of 57 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+frames r 1
+  signals selection
+do MI_Paste
+  signals level
+  history: 58 of 58 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+undo
+  signals level*2
+  history: 57 of 58 14 Cut Frames  : Level r : Frame 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+  selection: frames
+redo
+  signals level
+  history: 58 of 58 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+frames r 1 2
+  selection: frames 1 2
+do MI_Duplicate
+  signals level
+  history: 59 of 59 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-0ed5defe 8=r80x40-7934533e 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-430077b0 12=r80x40-430077b0
+undo
+  signals level*2
+  history: 58 of 59 14 Paste  : Level r : Frame 1
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-0ed5defe 6=r80x40-7934533e 7=r80x40-430077b0 8=r80x40-0ed5defe 9=r80x40-430077b0 10=r80x40-430077b0
+redo
+  signals level
+  history: 59 of 59 14 Duplicate  : Level r
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-0ed5defe 8=r80x40-7934533e 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-430077b0 12=r80x40-430077b0
+frames r 1 2
+do MI_Clear
+  signals level
+  history: 60 of 60 14 Delete Frames  : Level r : Frame 1, 2
+  selection: frames
+undo
+  signals level
+  history: 59 of 60 14 Duplicate  : Level r
+redo
+  signals level
+  history: 60 of 60 14 Delete Frames  : Level r : Frame 1, 2
+frames r 1
+  selection: frames 1
+addframes 5 9 2
+  signals level
+  history: 61 of 61 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-7934533e 12=r80x40-430077b0 13=r80x40-0ed5defe 14=r80x40-430077b0 15=r80x40-430077b0
+undo
+  signals level*2
+  history: 60 of 61 14 Delete Frames  : Level r : Frame 1, 2
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-0ed5defe 8=r80x40-7934533e 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-430077b0 12=r80x40-430077b0
+redo
+  signals level
+  history: 61 of 61 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-7934533e 12=r80x40-430077b0 13=r80x40-0ed5defe 14=r80x40-430077b0 15=r80x40-430077b0
+addframes 2 3 1
+  signals level
+  history: 62 of 62 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-430077b0 11=r80x40-430077b0 12=r80x40-0ed5defe 13=r80x40-7934533e 14=r80x40-430077b0 15=r80x40-0ed5defe 16=r80x40-430077b0 17=r80x40-430077b0
+undo
+  signals level*2
+  history: 61 of 62 14 Add Frames  : Level r : Frame 5, 7, 9
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-0ed5defe 11=r80x40-7934533e 12=r80x40-430077b0 13=r80x40-0ed5defe 14=r80x40-430077b0 15=r80x40-430077b0
+redo
+  signals level
+  history: 62 of 62 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-430077b0 11=r80x40-430077b0 12=r80x40-0ed5defe 13=r80x40-7934533e 14=r80x40-430077b0 15=r80x40-0ed5defe 16=r80x40-430077b0 17=r80x40-430077b0
+pref deleteShifts 1
+frames r 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 3 frame 3 level r object Col4 sheet top
+  selection: frames 3
+do MI_Clear
+  signals level
+  history: 63 of 63 14 Remove Frames  : Level r : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-430077b0 11=r80x40-430077b0 12=r80x40-0ed5defe 13=r80x40-7934533e 14=r80x40-430077b0 15=r80x40-0ed5defe 16=r80x40-430077b0 17=r80x40-430077b0
+undo
+  signals level xsheet
+  history: 62 of 63 14 Add Frames  : Level r : Frame 2, 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 3=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-430077b0 11=r80x40-430077b0 12=r80x40-0ed5defe 13=r80x40-7934533e 14=r80x40-430077b0 15=r80x40-0ed5defe 16=r80x40-430077b0 17=r80x40-430077b0
+redo
+  signals level
+  history: 63 of 63 14 Remove Frames  : Level r : Frame 3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0 4=r80x40-430077b0 5=r80x40-430077b0 6=r80x40-430077b0 7=r80x40-430077b0 8=r80x40-430077b0 9=r80x40-430077b0 10=r80x40-430077b0 11=r80x40-430077b0 12=r80x40-0ed5defe 13=r80x40-7934533e 14=r80x40-430077b0 15=r80x40-0ed5defe 16=r80x40-430077b0 17=r80x40-430077b0
+pref deleteShifts 0
+DONE

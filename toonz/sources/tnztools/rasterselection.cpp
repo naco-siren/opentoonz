@@ -555,14 +555,14 @@ public:
     m_currentSelection->selectNone();
     m_currentSelection->notify();
     removeLevelAndFrameIfNeeded();
-    if (m_createdFrame)
+    if (m_creation.frameCreated)
       TTool::getApplication()->getCurrentXsheet()->notifyXsheetChanged();
     notifyImageChanged();
   }
 
   void redo() const override {
     insertLevelAndFrameIfNeeded();
-    if (m_createdFrame)
+    if (m_creation.frameCreated)
       TTool::getApplication()->getCurrentXsheet()->notifyXsheetChanged();
     notifyImageChanged();
     *m_currentSelection = m_newSelection;
@@ -707,7 +707,7 @@ public:
         ->notifyPaletteChanged();
 
     removeLevelAndFrameIfNeeded();
-    if (m_createdFrame) app->getCurrentXsheet()->notifyXsheetChanged();
+    if (m_creation.frameCreated) app->getCurrentXsheet()->notifyXsheetChanged();
 
     if (!m_tool) return;
     m_tool->notifyImageChanged(m_frameId);
@@ -722,7 +722,7 @@ public:
 
     TTool::Application *app = TTool::getApplication();
     insertLevelAndFrameIfNeeded();
-    if (m_createdFrame) app->getCurrentXsheet()->notifyXsheetChanged();
+    if (m_creation.frameCreated) app->getCurrentXsheet()->notifyXsheetChanged();
 
     TRasterP floatingRas = getRaster(floatingImage);
 

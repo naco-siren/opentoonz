@@ -28,25 +28,21 @@ Drawers &drawers() {
 }
 const TGLEntries::ViewerCanvas *canvas() { return currentCanvas.load(); }
 
-// A seam asked for and not installed: say so, once, in the build with Qt
-// (where a program that draws with OpenGL forgot TGLView::install()).
+std::atomic<TGLEntries::MissingHandler> currentMissing{nullptr};
+
+// A seam asked for and not installed
 void missing(const char *what) {
-#ifdef QT_CORE_LIB
-  static std::atomic<bool> told{false};
-  if (!told.exchange(true))
-    std::fprintf(stderr,
-                 "NextToonz: %s needs the OpenGL view (TGLView::install()), "
-                 "which this program has not installed; nothing is drawn\n",
-                 what);
-  assert(!"an OpenGL seam is not installed");
-#else
-  (void)what;
-#endif
+  if (TGLEntries::MissingHandler handler = currentMissing.load())
+    handler(what);
 }
 
 }  // namespace
 
 namespace TGLEntries {
+
+MissingHandler setMissingHandler(MissingHandler handler) {
+  return currentMissing.exchange(handler);
+}
 
 const ViewerCanvas *setViewerCanvas(const ViewerCanvas *hooks) {
   return currentCanvas.exchange(hooks);

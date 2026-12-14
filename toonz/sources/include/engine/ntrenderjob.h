@@ -51,6 +51,60 @@ enum class CallbackThread : int {
   render = 1,
 };
 
+// Whose way of rendering a scene. The application's Render command and
+// tcomposer (the batches, the farm) do not agree, and each keeps its own
+// until the owner decides about it (step 20.1c, decision Q20.1-C of
+// 2026-12-13, known issue 104).
+enum class RenderWay : int {
+  tcomposer = 0,
+  // - The range is the scene's frames, stretched afterwards (tcomposer's: of
+  //   the stretched frames), and what the stretch gives is rounded up.
+  // - The right eye is half a frame later than the left one.
+  // - A movie type without transparency (avi, 3gp, mp4) gets the scene's
+  //   background colour opaque; the scene's own is unchanged when start()
+  //   returns. Any other type's writer gets it for the pictures without
+  //   transparency (jpg), until the render ends.
+  // - The fxs' cache (TPassiveCacheManager) is left as it is: tcomposer's
+  //   turns it off for the rest of the process.
+  // - After a cancel(), the frames that were computed but no longer written
+  //   are reported too, as failed.
+  // setShrink() is the only setting it does not take from the scene's as it
+  // is: without it, the scene's two shrinks.
+  application = 1,
+};
+
+// Before each frame of the scene is made ready (the fx tree built), on the
+// thread of start(); and once more after the last, with prepared == frames.
+// The first report (prepared 0) comes before anything is, whatever the
+// render. In multimedia rendering it is the only one.
+struct PrepareReport {
+  int prepared = 0;
+  int frames   = 0;  // to render; in multimedia rendering, for each column
+  int columns  = 0;  // multimedia rendering: how many; otherwise 0
+};
+
+// The render's end, or in multimedia rendering also a column's whose frames
+// were all computed.
+struct EndReport {
+  int column = -1;    // how many such columns came before it; -1: the render
+  bool done     = true;  // false: a frame failed to compute (not told in
+                         // multimedia rendering), or a cancel() left some out.
+                         // Frames that were computed and could not be written
+                         // are counted in failed only
+  bool canceled = false;  // cancel() was called before the end
+  int failed    = 0;      // frames that could not be computed or written, up
+                          // to the cancel() if there was one: after it, those
+                          // not written count as skipped
+  // what was written, as the renderer names it (UTF-8): the output path with
+  // the writer's changes; a name of no file ("previewed<n>.noext") when the
+  // writing had stopped, as after a cancel(); "" in multimedia rendering.
+  // Valid during the call.
+  const char *file = "";
+};
+
+typedef void (*PrepareFunction)(void *context, const PrepareReport &report);
+typedef void (*EndFunction)(void *context, const EndReport &report);
+
 // Thread counts other than a number (RenderJob::setThreadCount).
 enum : int {
   threadsFromSettings = 0,   // the scene's output settings (the default)
@@ -98,6 +152,16 @@ public:
   void setFrameCallback(FrameFunction function, void *context,
                         CallbackThread thread = CallbackThread::main) noexcept;
   void setOutput(Output output) noexcept;
+  void setWay(RenderWay way) noexcept;
+  // Whether the fxs say beforehand what they need (on by default; the
+  // application's "Precompute" preference). Not in multimedia rendering.
+  void setPrecompute(bool on) noexcept;
+  void setPrepareCallback(PrepareFunction function, void *context) noexcept;
+  // On the main thread, through its dispatcher, after the frames' reports:
+  // for a caller that does not wait(), as the application. The job may be
+  // deleted once the call has returned (deleting it then waits for nothing),
+  // not inside it.
+  void setEndCallback(EndFunction function, void *context) noexcept;
 
   // What the render will use, the settings' values resolved.
   int threadCount() const noexcept;
@@ -118,7 +182,10 @@ public:
 
   // Asks the render to stop, from any thread, a frame report included: the
   // frames being computed are finished, the others are not computed
-  // (framesSkipped()). Not an error: status() stays ok.
+  // (framesSkipped()). Not an error: status() stays ok. In multimedia
+  // rendering the columns not begun are left out; asked from another thread
+  // than the main one, the column's frames being computed may not be
+  // written.
   void cancel() noexcept;
 
   bool finished() const noexcept;

@@ -10,6 +10,7 @@
 #ifdef _WIN32
 #include "windows.h"
 #else
+#include <atomic>
 #include <iconv.h>
 #endif
 
@@ -1121,15 +1122,17 @@ std::wstring fromShiftJisAsQString(const std::string &bytes) {
   return out;
 }
 
-#ifdef QT_CORE_LIB
-// tstring_qt.cpp: QTextCodec's "SJIS"
-std::wstring fromShiftJisWithQt(const std::string &bytes);
-#endif
+namespace {
+std::atomic<const TShiftJisCodec *> currentShiftJisCodec{nullptr};
+}  // namespace
+
+const TShiftJisCodec *setShiftJisCodec(const TShiftJisCodec *codec) {
+  return currentShiftJisCodec.exchange(codec);
+}
+
+const TShiftJisCodec *shiftJisCodec() { return currentShiftJisCodec.load(); }
 
 std::wstring fromShiftJis(const std::string &bytes) {
-#ifdef QT_CORE_LIB
-  return fromShiftJisWithQt(bytes);
-#else
-  return fromShiftJisAsQString(bytes);
-#endif
+  const TShiftJisCodec *codec = shiftJisCodec();
+  return codec ? codec->decode(bytes) : fromShiftJisAsQString(bytes);
 }

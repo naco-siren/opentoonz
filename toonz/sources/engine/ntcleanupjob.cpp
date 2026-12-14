@@ -543,6 +543,11 @@ CleanupJob::~CleanupJob() { delete m_imp; }
 
 CleanupJob *Scene::newCleanupJob(Status *status) noexcept {
   if (status) *status = Status();
+  if (m_imp->m_adopted) {
+    report(status, Code::invalidArgument,
+           "a program's own scene is not cleaned up in this version");
+    return nullptr;
+  }
   if (m_imp->m_fileOnly || m_imp->m_config->use == EngineUse::levels) {
     report(status, Code::invalidArgument,
            "a cleanup needs a scene opened in its project, in an engine for "
@@ -551,7 +556,7 @@ CleanupJob *Scene::newCleanupJob(Status *status) noexcept {
   }
   CleanupJob::Imp *imp = new CleanupJob::Imp;
   imp->m_config        = m_imp->m_config;
-  imp->m_scene         = m_imp->m_scene.get();
+  imp->m_scene         = m_imp->m_scene;
   imp->m_projectName   = m_imp->m_projectName;
   return new CleanupJob(imp);
 }
@@ -630,24 +635,5 @@ Status CleanupJob::run() noexcept {
 
 bool CleanupJob::stopped() const noexcept { return m_imp->m_stopped; }
 int CleanupJob::levelsDone() const noexcept { return m_imp->m_levelsDone; }
-
-//==============================================================================
-
-Status Scene::save(const char *path) noexcept {
-  if (m_imp->m_fileOnly)
-    return Status(Code::invalidArgument,
-                  "a scene opened as a file only is not saved");
-  try {
-    TFilePath fp = fromUtf8(path && *path ? path : m_imp->m_path.c_str());
-    m_imp->m_scene->save(fp);
-    return Status();
-  } catch (TException &e) {
-    return Status(Code::internal, ::to_string(e.getMessage()).c_str());
-  } catch (std::exception &e) {
-    return Status(Code::internal, e.what());
-  } catch (...) {
-    return Status(Code::internal, "unknown exception while saving the scene");
-  }
-}
 
 }  // namespace nt

@@ -56,10 +56,10 @@ jobs:
         timeout-minutes: 30
         run: |
           # The libraries the configuration looks for, as in the macOS job,
-          # but no Qt (nothing of the build may find it) and no GLEW (no
-          # OpenGL here). boost and libusb are only looked for or used for
-          # their headers; OpenCV is required until step 20g.
-          ci-scripts/macos/brew_install.sh pkg-config lz4 libpng lzo boost libusb libmypaint jpeg-turbo ninja opencv@4 googletest ccache
+          # but no Qt (nothing of the build may find it), no OpenCV (off
+          # without Qt since step 20g) and no GLEW (no OpenGL here). boost
+          # and libusb are only looked for or used for their headers.
+          ci-scripts/macos/brew_install.sh pkg-config lz4 libpng lzo boost libusb libmypaint jpeg-turbo ninja googletest ccache
           if brew list --formula | grep -q '^qt'; then
             echo "Qt is installed on the runner:"; brew list --formula | grep '^qt'
           fi
@@ -119,7 +119,6 @@ jobs:
           ci-scripts/noqt/noqt_test.sh toonz/build-noqt "$RUNNER_TEMP/googletest" "$IOS_SKIA_PACK_DIR" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_PREFIX_PATH="$(brew --prefix googletest)" \
-            -DOpenCV_DIR=$(brew --prefix opencv@4)/lib/cmake/opencv4 \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
 
       # The iPad demo shell (tools/ios/run_demo.sh, step 14.1 of
@@ -291,9 +290,9 @@ jobs:
             -DWITH_TRANSLATION=OFF \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
           ninja -j $(sysctl -n hw.ncpu)
-      - name: toonzlib links no OpenGL
-        # step 17.1f of doc/nexttoonz_core_noqt.md (decision Q17-B)
-        run: ci-scripts/check_toonzlib_links.sh toonz/build
+      - name: The core links no Qt and no OpenGL
+        # steps 17.1f and 20g of doc/nexttoonz_core_noqt.md
+        run: ci-scripts/check_core_links.sh toonz/build
       - name: Compiler cache statistics
         if: always()
         run: ccache -s

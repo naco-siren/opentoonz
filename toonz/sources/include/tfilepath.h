@@ -81,8 +81,14 @@ public:
     return (m_frame < f.m_frame ||
             (m_frame == f.m_frame && compareLetters(m_letter, f.m_letter) < 0));
   }
-  //! Orders two letters as QString::localeAwareCompare did.
+  //! Orders two letters as QString::localeAwareCompare did: on Apple by
+  //! CoreFoundation, elsewhere by the C library, unless the program sets an
+  //! order (the desktop sets Qt's off Apple; step 20e).
   static int compareLetters(const std::wstring &a, const std::wstring &b);
+  //! Returns the order it replaces; nullptr, the core's own. Never asked
+  //! about an empty letter.
+  typedef int (*LetterOrder)(const std::wstring &a, const std::wstring &b);
+  static LetterOrder setLetterOrder(LetterOrder order);
   inline bool operator>(const TFrameId &f) const { return f < *this; }
   inline bool operator>=(const TFrameId &f) const { return !operator<(f); }
   inline bool operator<=(const TFrameId &f) const { return !operator>(f); }

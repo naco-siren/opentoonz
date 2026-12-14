@@ -13,6 +13,7 @@
 // only declared here (their GLSL runs in tcomposer), and the plastic mesh is
 // built from a CPU rasterisation of its texture.
 
+#include "tnzqt.h"
 #include "tenv.h"
 #include "tsystem.h"
 #include "tfilepath.h"
@@ -711,6 +712,63 @@ void sceneCheckerboardCamera(const TFilePath &projectFolder) {
   setKey(b.xsh, cam, TStageObject::T_Angle, 0, 0.0);
   setKey(b.xsh, cam, TStageObject::T_Angle, kFrames - 1, 15.0);
   saveScene(b, projectFolder, "checkerboard_camera");
+}
+
+// The output settings the application and tcomposer treat differently
+// (doc/nexttoonz_core_noqt.md, section 9.16; known issue 104): the square of
+// pegbar_hierarchy (its level, not a new one) moving and turning at a
+// constant speed, so that every frame and half frame is a picture of its own.
+SceneBuild newOutputScene(const TFilePath &projectFolder,
+                          const std::string &name) {
+  SceneBuild b  = newScene(name);
+  TXshLevel *xl = b.scene->loadLevel(projectFolder + "drawings" +
+                                     "vec_square.pli");
+  for (int r = 0; r < kFrames; ++r)
+    b.xsh->setCell(r, 0, TXshCell(xl, TFrameId(1)));
+  TStageObjectId col = TStageObjectId::ColumnId(0);
+  setKey(b.xsh, col, TStageObject::T_X, 0, -4.0);
+  setKey(b.xsh, col, TStageObject::T_X, kFrames - 1, 4.0);
+  setKey(b.xsh, col, TStageObject::T_Angle, 0, 0.0);
+  setKey(b.xsh, col, TStageObject::T_Angle, kFrames - 1, 70.0);
+  for (TStageObject::Channel c : {TStageObject::T_X, TStageObject::T_Angle})
+    for (int k : {0, 1}) {
+      TDoubleParam *param = b.xsh->getStageObject(col)->getParam(c);
+      TDoubleKeyframe key = param->getKeyframe(k);
+      key.m_type          = TDoubleKeyframe::Linear;
+      param->setKeyframe(k, key);
+    }
+  return b;
+}
+
+void scenesOutput(const TFilePath &projectFolder) {
+  {  // twice as long, and not from the first frame
+    SceneBuild b           = newOutputScene(projectFolder, "output_stretch");
+    TOutputProperties *out = b.scene->getProperties()->getOutputProperties();
+    TRenderSettings rs     = out->getRenderSettings();
+    rs.m_timeStretchFrom   = 25;
+    rs.m_timeStretchTo     = 50;
+    out->setRenderSettings(rs);
+    out->setRange(2, 5, 1);
+    saveScene(b, projectFolder, "output_stretch");
+  }
+  {  // the left and the right eye
+    SceneBuild b           = newOutputScene(projectFolder, "output_stereo");
+    TOutputProperties *out = b.scene->getProperties()->getOutputProperties();
+    TRenderSettings rs     = out->getRenderSettings();
+    rs.m_stereoscopic      = true;
+    rs.m_stereoscopicShift = 0.2;
+    out->setRenderSettings(rs);
+    out->setRange(0, 3, 1);
+    saveScene(b, projectFolder, "output_stereo");
+  }
+  {  // a movie without an alpha channel, over a translucent background
+    SceneBuild b           = newOutputScene(projectFolder, "output_opaque");
+    TOutputProperties *out = b.scene->getProperties()->getOutputProperties();
+    b.scene->getProperties()->setBgColor(TPixel32(40, 80, 160, 128));
+    out->setPath(TFilePath("+outputs") + "output_opaque.mp4");
+    out->setRange(0, 3, 1);
+    saveScene(b, projectFolder, "output_opaque");
+  }
 }
 
 // A sound column next to a vector level. The 1-second 440 Hz tone is
@@ -2385,6 +2443,7 @@ void sceneVectorCmappedFx(const TFilePath &projectFolder) {
 //-----------------------------------------------------------------------------
 
 int main(int argc, char *argv[]) {
+  TnzQt::installServices();
   QCoreApplication app(argc, argv);
   const bool listOnly = argc == 3 && std::string(argv[1]) == "--list-fx";
   if (argc != 3) {
@@ -2474,6 +2533,7 @@ int main(int argc, char *argv[]) {
     sceneAnimatedPaletteVector(projectFolder);
     sceneAnimatedPaletteVectorCmapped(projectFolder);
     sceneTextureSequenceToonzRaster(projectFolder);
+    scenesOutput(projectFolder);
   } catch (const TException &e) {
     std::cerr << "error: " << ::to_string(e.getMessage()) << std::endl;
     return 1;

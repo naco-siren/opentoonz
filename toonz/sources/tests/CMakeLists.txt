@@ -28,14 +28,30 @@ include(GoogleTest)
 # they sit next to it. The app bundle gets them copied in by the OpenToonz
 # target; test executables stage their own copies here. Call this BEFORE
 # gtest_discover_tests so the copy runs before test discovery.
+# The copying is part of the program's link step. Programs in one folder
+# (tests/engine) would copy the same libraries onto each other when Ninja
+# links them at once, and a copy then fails now and then ("No such file or
+# directory"), so they link one at a time.
+set_property(GLOBAL APPEND PROPERTY JOB_POOLS nexttoonz_staging=1)
 function(nexttoonz_stage_runtime target)
     if(NOT APPLE)
         return()
     endif()
+    set_target_properties(${target} PROPERTIES JOB_POOL_LINK nexttoonz_staging)
     # tnzcore loads the canvas libraries, so they go wherever it goes.
     set(_deps ${ARGN})
     if("tnzcore" IN_LIST _deps)
         list(APPEND _deps ${NEXTTOONZ_CANVAS_LIBS})
+        list(REMOVE_DUPLICATES _deps)
+    endif()
+    # what tnzqt loads
+    if("tnzqt" IN_LIST _deps)
+        list(APPEND _deps toonzlib tnzext tnzbase)
+        list(REMOVE_DUPLICATES _deps)
+    endif()
+    # what toonzqt loads
+    if("toonzqt" IN_LIST _deps)
+        list(APPEND _deps tnzfxplugins)
         list(REMOVE_DUPLICATES _deps)
     endif()
     foreach(_dep ${_deps})
@@ -63,9 +79,8 @@ list(REMOVE_ITEM NEXTTOONZ_CORE_TEST_SOURCES
 list(APPEND NEXTTOONZ_CORE_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp)
 
-# The ones that need no more of tnzcore than its sources that are off Qt
-# (TNZCORE_NOQT_SOURCES), and no Qt themselves: with WITH_QT=OFF the core
-# test binary is made of these alone.
+# The ones that need no Qt themselves: with WITH_QT=OFF the core test binary is
+# made of these alone.
 # Since step 10h the tests of tnzbase (test_tunit, test_tparam,
 # test_texpression, test_trenderer) too. test_executor.cpp stays last: it
 # shuts the thread pool down for the whole process (the iPad simulator runs
@@ -140,11 +155,13 @@ if(WITH_QT)
             ${CMAKE_CURRENT_SOURCE_DIR}/core/legacy/legacy_tsystem.cpp)
     endif()
     add_executable(nexttoonz_core_tests ${NEXTTOONZ_CORE_TEST_SOURCES}
-        ${NEXTTOONZ_LEGACY_SOURCES})
+        ${NEXTTOONZ_LEGACY_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/install_qt_services.cpp)
     target_include_directories(nexttoonz_core_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/core)
     target_link_libraries(nexttoonz_core_tests
         PRIVATE
+            tnzqt
             tnzcore
             tnzbase
             # Plastic without Qt (test_plastic_noqt.cpp, step 12f)
@@ -157,14 +174,14 @@ if(WITH_QT)
             GTest::gtest
             GTest::gtest_main
     )
-    nexttoonz_stage_runtime(nexttoonz_core_tests tnzcore tnzbase tnzext sound)
+    nexttoonz_stage_runtime(nexttoonz_core_tests tnzqt tnzcore tnzbase tnzext sound)
 
     # Prints the executable's path as the core and Qt see it; the core tests
     # launch it in several ways (step 6c of doc/nexttoonz_core_noqt.md).
     add_executable(nexttoonz_appinfo_probe
         ${CMAKE_CURRENT_SOURCE_DIR}/core/appinfo_probe.cpp)
-    target_link_libraries(nexttoonz_appinfo_probe PRIVATE tnzcore Qt5::Core)
-    nexttoonz_stage_runtime(nexttoonz_appinfo_probe tnzcore)
+    target_link_libraries(nexttoonz_appinfo_probe PRIVATE tnzqt tnzcore Qt5::Core)
+    nexttoonz_stage_runtime(nexttoonz_appinfo_probe tnzqt tnzcore)
     add_dependencies(nexttoonz_core_tests nexttoonz_appinfo_probe)
     target_compile_definitions(nexttoonz_core_tests PRIVATE
         NEXTTOONZ_APPINFO_PROBE="$<TARGET_FILE:nexttoonz_appinfo_probe>")
@@ -194,6 +211,14 @@ gtest_discover_tests(nexttoonz_core_tests
     PROPERTIES LABELS core
     DISCOVERY_TIMEOUT 60
 )
+# The order of frame letters against Qt's once more in a locale with rules of
+# its own (test_frame_letters_qt.cpp; skipped where it is not installed).
+if(WITH_QT AND UNIX AND NOT APPLE)
+    add_test(NAME core_frame_letters_en_US
+        COMMAND nexttoonz_core_tests --gtest_filter=FrameLettersQt.*)
+    set_tests_properties(core_frame_letters_en_US PROPERTIES LABELS core
+        ENVIRONMENT "LC_ALL=en_US.UTF-8")
+endif()
 # The data the core tests pin (core/data/), as an absolute path in both
 # builds: a test cannot find it from __FILE__ or the current folder (with
 # ccache's base_dir the compiler sees relative paths, and ctest runs the
@@ -261,6 +286,8 @@ if(WITH_QT)
     # stdfx's effects, pinned before step 19 changes them (step 19c)
     add_subdirectory(fx)
 endif()
+# third-party fx plugins, pinned before their host left toonzqt (step 21f)
+add_subdirectory(plugins)
 
 if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)

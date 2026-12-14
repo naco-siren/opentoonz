@@ -48,10 +48,7 @@ void swing(TXshSimpleLevel *sl, std::set<TFrameId> &frames);
 void step(TXshSimpleLevel *sl, std::set<TFrameId> &frames, int step);
 void each(TXshSimpleLevel *sl, std::set<TFrameId> &frames, int each);
 
-// Duplicate operations
-void duplicateFrameWithoutUndo(TXshSimpleLevel *sl, TFrameId srcFrame,
-                               TFrameId targetFrame);
-void duplicate(TXshSimpleLevel *sl, std::set<TFrameId> &frames, bool withUndo);
+void duplicate(TXshSimpleLevel *sl, std::set<TFrameId> &frames);
 
 // // TODO: Need to be moved to another location - Level to scene operations
 void moveToScene(TXshLevel *sl, std::set<TFrameId> &frames);
@@ -73,9 +70,6 @@ void renumberDrawing(TXshSimpleLevel *sl, const TFrameId &oldFid,
                      const TFrameId &desiredNewFid);
 
 }  // namespace FilmstripCmd
-
-// Operator overload for TFrameId
-TFrameId operator+(const TFrameId &fid, int d);
 
 // Utility function to make space for frame IDs in a level
 void makeSpaceForFids(TXshSimpleLevel *sl,

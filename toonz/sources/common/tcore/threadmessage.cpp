@@ -14,8 +14,8 @@
 #include <thread>
 
 // The main thread dispatcher and TThread::Message, without Qt (step 9b of
-// doc/nexttoonz_core_noqt.md). The Qt dispatcher that TThread::init()
-// installs in the build with Qt is in threadmessage_qt.cpp.
+// doc/nexttoonz_core_noqt.md). The Qt dispatcher, which TThread::init()
+// installs on the desktop, is in tnzqt/threadmessage_qt.cpp.
 
 namespace {
 

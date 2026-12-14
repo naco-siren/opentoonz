@@ -182,8 +182,14 @@ class TcomposerCli(unittest.TestCase):
             "x_so_2_to_8(Col15)", "x_so_5(Col14)", "x_timing(Col19)", "x_y_const(Col8)", "x_y_ease(Col4)",
             "x_y_ease_pct(Col5)", "x_y_expo(Col6)", "x_y_expr(Col7)", "x_y_linear(Col2)", "x_y_speed(Col3)"]))
         self.assertEqual(len(r.files()), 36)
-        out = str(r.out_dir)
-        self.assertIn(f"{out}/x.png, column 0, frame 1 computed", r.out_lines)
+        # one line for each frame of each column. The number is the column's
+        # place in a set ordered by address, where the column without frames
+        # takes one too: any 18 numbers (known issue 83)
+        line = re.compile(re.escape(str(r.out_dir)) + r"/x\.png, column (\d+), frame (\d+) computed$")
+        computed = [m.groups() for m in map(line.match, r.out_lines) if m]
+        self.assertEqual(len(set(computed)), 36, r.out_lines)
+        self.assertEqual(len({column for column, _ in computed}), 18)
+        self.assertEqual({frame for _, frame in computed}, {"1", "2"})
 
     def test_a_corrupt_or_missing_input_frame_still_renders(self):
         # the level's image cannot be read: that layer is left out of the

@@ -18,6 +18,7 @@
 #include "tbigmemorymanager.h"
 #include "timage_io.h"
 
+#include <atomic>
 #include <algorithm>
 #include <cassert>
 #include <climits>
@@ -313,22 +314,23 @@ PreferencesValue coerced(PreferencesItemType type,
 
 }  // namespace
 
-#ifdef QT_CORE_LIB
-// preferences_qt.cpp: QRegularExpression, as before step 15c
-bool levelFormatMatchesWithQt(const std::wstring &pattern,
-                              const std::wstring &path);
-#endif
+namespace {
+std::atomic<Preferences::LevelFormatMatcher> levelFormatMatcher{nullptr};
+}  // namespace
 
 //**********************************************************************************
 //    Preferences::LevelFormat implementation
 //**********************************************************************************
 
 bool Preferences::LevelFormat::matches(const TFilePath &fp) const {
-#ifdef QT_CORE_LIB
-  return levelFormatMatchesWithQt(m_pathFormat, fp.getWideString());
-#else
-  return matchesWithStdRegex(m_pathFormat, fp.getWideString());
-#endif
+  LevelFormatMatcher matcher = levelFormatMatcher.load();
+  return (matcher ? matcher : &matchesWithStdRegex)(m_pathFormat,
+                                                    fp.getWideString());
+}
+
+Preferences::LevelFormatMatcher Preferences::setLevelFormatMatcher(
+    LevelFormatMatcher matcher) {
+  return levelFormatMatcher.exchange(matcher);
 }
 
 bool Preferences::matchesWithStdRegex(const std::wstring &pattern,

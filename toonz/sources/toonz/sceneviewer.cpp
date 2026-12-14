@@ -325,6 +325,7 @@ void invalidateIcons() {
   if (sl) {
     std::vector<TFrameId> fids;
     sl->getFids(fids);
+    IconGenerator::SharedPalettes sharedPalettes;
     for (const auto &fid : fids) {
       IconGenerator::instance()->invalidate(sl, fid);
     }

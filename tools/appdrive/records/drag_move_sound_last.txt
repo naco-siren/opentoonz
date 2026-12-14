@@ -1,0 +1,107 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/sound_column.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level vec_wave object Col1 sheet top
+  file 83020fd8
+  history: 0 of 0
+  level tone_440hz: type 384 path +extras/tone_440hz.wav dirty 0 |
+  level vec_wave: type 10 path +drawings/vec_wave.pli dirty 0 | 1=v2-c35d017e 2=v2-3a3c2e25 3=v2-df9d084e 4=v2-dd52533f 5=v2-3d07d72b 6=v2-1849c447 7=v2-9332ad02 8=v2-43f748ad
+  scene: dirty 0
+  selection: none
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+move 0 1 6 1 a 12,3
+  signals column levelSwitched object scene*4 selection sound xsheet
+  current: row 0 column 1 scene level tone_440hz object Col2 sheet top
+  file f13fda8e
+  history: 1 of 1 13 Move Level
+  scene: dirty 1
+  selection: cells 12,3-18,3
+  top: columns 4 frames 19
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 7:tone_440hz.7
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5 18:tone_440hz.6
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+redo
+  signals sound xsheet
+  file f13fda8e
+  history: 1 of 1 13 Move Level
+  top: columns 4 frames 19
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 7:tone_440hz.7
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5 18:tone_440hz.6
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+move 1 1 7 1 a 12,3
+  signals frame sound xsheet
+  current: row 1 column 1 scene level tone_440hz object Col2 sheet top
+  file da824e81
+  history: 1 of 1 13 Move Level
+  top: columns 4 frames 19
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.1 13:tone_440hz.2 14:tone_440hz.3 15:tone_440hz.4 16:tone_440hz.5 17:tone_440hz.6 18:tone_440hz.7
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+redo
+  signals sound xsheet
+  file da824e81
+  history: 1 of 1 13 Move Level
+  top: columns 4 frames 19
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.1 13:tone_440hz.2 14:tone_440hz.3 15:tone_440hz.4 16:tone_440hz.5 17:tone_440hz.6 18:tone_440hz.7
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+move 0 1 5 1 a 12,3
+  signals frame sound xsheet
+  current: row 0 column 1 scene level tone_440hz object Col2 sheet top
+  file eae972ba
+  history: 1 of 1 13 Move Level
+  selection: cells 12,3-17,3
+  top: columns 4 frames 18
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+redo
+  signals sound xsheet
+  file eae972ba
+  history: 1 of 1 13 Move Level
+  top: columns 4 frames 18
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5
+undo
+  signals object sound xsheet*2
+  file 83020fd8
+  history: 0 of 1
+  top: columns 4 frames 8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+DONE

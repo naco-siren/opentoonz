@@ -13,6 +13,7 @@ set(HEADERS
     ../include/engine/ntpixelbuffer.h
     ../include/engine/ntengine.h
     ../include/engine/ntscene.h
+    ../include/engine/ntsceneaccess.h
     ../include/engine/ntrenderjob.h
     ../include/engine/ntconvertjob.h
     ../include/engine/ntcleanupjob.h
@@ -21,6 +22,7 @@ set(HEADERS
 set(SOURCES
     ntstatus.cpp
     ntengine.cpp
+    ntscene.cpp
     ntrenderjob.cpp
     ntconvertjob.cpp
     ntcleanupjob.cpp
@@ -46,9 +48,3 @@ target_link_libraries(nexttoonzengine
         tnzbase
         tnzcore
 )
-if(WITH_QT)
-    # the Qt application object the shader fxs need, and its name
-    # (decision Q11-D; until step 20)
-    target_link_libraries(nexttoonzengine
-        PRIVATE Qt5::Core Qt5::Gui Qt5::Widgets)
-endif()

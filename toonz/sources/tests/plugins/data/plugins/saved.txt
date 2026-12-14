@@ -1,0 +1,2525 @@
+--- libblur.plugin
+<libblur.plugin id='1'>
+  
+  <params>
+    <first>
+      <default>
+        1 
+      </default>
+      <keyframes>
+        <L>
+          3 0.5 
+        </L>
+        </keyframes>
+      </first>
+    <second>
+      <min>
+        <default>
+          48 
+        </default>
+        </min>
+      <max>
+        <default>
+          64 
+        </default>
+        </max>
+      </second>
+    <third>
+      <red>
+        <default>
+          1 
+        </default>
+        </red>
+      <green>
+        <default>
+          1 
+        </default>
+        </green>
+      <blue>
+        <default>
+          1 
+        </default>
+        </blue>
+      <matte>
+        <default>
+          1 
+        </default>
+        </matte>
+      </third>
+    <fourth>
+      <x>
+        <default>
+          64 
+        </default>
+        </x>
+      <y>
+        <default>
+          -64 
+        </default>
+        </y>
+      </fourth>
+    <fifth>
+      2 
+    </fifth>
+    <sixth>
+      2 2 
+    </sixth>
+    <seventh>
+      1 1 
+    </seventh>
+    <eighth>
+      "this is sample message""this is sample message"
+    </eighth>
+    <ninth>
+      <spectrum>
+        <s_value>
+          <default>
+            0 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              1 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        <s_value>
+          <default>
+            0.5 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              0.501961 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0.501961 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        <s_value>
+          <default>
+            1 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              0 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0.501961 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        </spectrum>
+      </ninth>
+    <tenth>
+      <tonecurve>
+        <redgreenbluealphachannel>
+          <point>
+            <pointParam id='2'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='3'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='4'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='5'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='6'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='7'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='8'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='9'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='10'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='11'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redgreenbluealphachannel>
+        <redgreenbluechannel>
+          <point>
+            <pointParam id='12'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='13'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='14'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='15'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='16'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='17'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='18'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='19'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='20'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='21'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redgreenbluechannel>
+        <redchannel>
+          <point>
+            <pointParam id='22'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='23'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='24'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='25'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='26'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='27'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='28'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='29'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='30'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='31'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redchannel>
+        <greenchannel>
+          <point>
+            <pointParam id='32'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='33'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='34'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='35'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='36'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='37'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='38'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='39'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='40'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='41'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </greenchannel>
+        <bluechannel>
+          <point>
+            <pointParam id='42'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='43'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='44'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='45'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='46'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='47'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='48'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='49'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='50'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='51'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </bluechannel>
+        <alphachannel>
+          <point>
+            <pointParam id='52'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='53'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='54'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='55'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='56'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='57'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='58'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='59'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='60'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='61'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </alphachannel>
+        <isLineaer>
+          0 0 
+        </isLineaer>
+        </tonecurve>
+      </tenth>
+    </params>
+  <ports>
+    <IPort>
+      </IPort>
+    </ports>
+  <numberId>
+    0 
+  </numberId>
+  <name>
+    "blur-plugin"
+  </name>
+  <fxId>
+    "" 
+  </fxId>
+  <opened>
+    0 
+  </opened>
+  
+</libblur.plugin>
+--- geom.plugin
+<geom.plugin id='1'>
+  
+  <params>
+    <p1st>
+      <default>
+        1 
+      </default>
+      </p1st>
+    <p2nd>
+      <min>
+        <default>
+          48 
+        </default>
+        </min>
+      <max>
+        <default>
+          64 
+        </default>
+        </max>
+      </p2nd>
+    <p3rd>
+      <x>
+        <default>
+          0 
+        </default>
+        </x>
+      <y>
+        <default>
+          0 
+        </default>
+        </y>
+      </p3rd>
+    <g1st>
+      <default>
+        1 
+      </default>
+      </g1st>
+    <g2nd>
+      <min>
+        <default>
+          48 
+        </default>
+        </min>
+      <max>
+        <default>
+          64 
+        </default>
+        </max>
+      </g2nd>
+    <g3rd>
+      <x>
+        <default>
+          1 
+        </default>
+        </x>
+      <y>
+        <default>
+          1 
+        </default>
+        </y>
+      </g3rd>
+    <pp1st>
+      <default>
+        1 
+      </default>
+      </pp1st>
+    <pp2nd>
+      <min>
+        <default>
+          48 
+        </default>
+        </min>
+      <max>
+        <default>
+          64 
+        </default>
+        </max>
+      </pp2nd>
+    <pp3rd>
+      <x>
+        <default>
+          1 
+        </default>
+        </x>
+      <y>
+        <default>
+          1 
+        </default>
+        </y>
+      </pp3rd>
+    </params>
+  <ports>
+    <IPort>
+      </IPort>
+    </ports>
+  <numberId>
+    0 
+  </numberId>
+  <name>
+    "geom-plugin"
+  </name>
+  <fxId>
+    "" 
+  </fxId>
+  <opened>
+    0 
+  </opened>
+  
+</geom.plugin>
+--- multi1.plugin
+<multi1.plugin id='1'>
+  
+  <params>
+    <p1st>
+      2 2 
+    </p1st>
+    <p2nd>
+      1 
+    </p2nd>
+    <p3rd>
+      1 1 
+    </p3rd>
+    <p4th>
+      "a message""a message"
+    </p4th>
+    </params>
+  <ports>
+    </ports>
+  <numberId>
+    0 
+  </numberId>
+  <name>
+    "multi1-plugin"
+  </name>
+  <fxId>
+    "" 
+  </fxId>
+  <opened>
+    0 
+  </opened>
+  
+</multi1.plugin>
+--- multi2.plugin
+<multi2.plugin id='1'>
+  
+  <params>
+    <p1st>
+      <red>
+        <default>
+          0 
+        </default>
+        </red>
+      <green>
+        <default>
+          0 
+        </default>
+        </green>
+      <blue>
+        <default>
+          1 
+        </default>
+        </blue>
+      <matte>
+        <default>
+          1 
+        </default>
+        </matte>
+      </p1st>
+    <p2nd>
+      <spectrum>
+        <s_value>
+          <default>
+            0 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              1 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        <s_value>
+          <default>
+            0.5 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              0.501961 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0.501961 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        <s_value>
+          <default>
+            1 
+          </default>
+          </s_value>
+        <col_value>
+          <red>
+            <default>
+              0 
+            </default>
+            </red>
+          <green>
+            <default>
+              0 
+            </default>
+            </green>
+          <blue>
+            <default>
+              0.501961 
+            </default>
+            </blue>
+          <matte>
+            <default>
+              1 
+            </default>
+            </matte>
+          </col_value>
+        </spectrum>
+      </p2nd>
+    <p3rd>
+      <tonecurve>
+        <redgreenbluealphachannel>
+          <point>
+            <pointParam id='2'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='3'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='4'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='5'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='6'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='7'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='8'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='9'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='10'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='11'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redgreenbluealphachannel>
+        <redgreenbluechannel>
+          <point>
+            <pointParam id='12'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='13'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='14'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='15'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='16'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='17'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='18'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='19'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='20'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='21'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redgreenbluechannel>
+        <redchannel>
+          <point>
+            <pointParam id='22'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='23'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='24'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='25'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='26'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='27'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='28'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='29'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='30'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='31'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </redchannel>
+        <greenchannel>
+          <point>
+            <pointParam id='32'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='33'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='34'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='35'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='36'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='37'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='38'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='39'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='40'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='41'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </greenchannel>
+        <bluechannel>
+          <point>
+            <pointParam id='42'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='43'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='44'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='45'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='46'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='47'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='48'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='49'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='50'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='51'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </bluechannel>
+        <alphachannel>
+          <point>
+            <pointParam id='52'>
+              
+              <x>
+                <default>
+                  -40 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='53'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='54'>
+              
+              <x>
+                <default>
+                  -20 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='55'>
+              
+              <x>
+                <default>
+                  0 
+                </default>
+                </x>
+              <y>
+                <default>
+                  0 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='56'>
+              
+              <x>
+                <default>
+                  16 
+                </default>
+                </x>
+              <y>
+                <default>
+                  16 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='57'>
+              
+              <x>
+                <default>
+                  239 
+                </default>
+                </x>
+              <y>
+                <default>
+                  239 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='58'>
+              
+              <x>
+                <default>
+                  255 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='59'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='60'>
+              
+              <x>
+                <default>
+                  275 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          <point>
+            <pointParam id='61'>
+              
+              <x>
+                <default>
+                  295 
+                </default>
+                </x>
+              <y>
+                <default>
+                  255 
+                </default>
+                </y>
+              
+            </pointParam>
+            
+          </point>
+          </alphachannel>
+        <isLineaer>
+          0 0 
+        </isLineaer>
+        </tonecurve>
+      </p3rd>
+    </params>
+  <ports>
+    </ports>
+  <numberId>
+    0 
+  </numberId>
+  <name>
+    "multi2-plugin"
+  </name>
+  <fxId>
+    "" 
+  </fxId>
+  <opened>
+    0 
+  </opened>
+  
+</multi2.plugin>

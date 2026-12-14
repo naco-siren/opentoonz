@@ -6,10 +6,12 @@
 |---|---|---|---|
 | `setup/bootstrap.sh` | 建 `local/`，把 `local/cache` 补齐：venv（numpy、Pillow）、skia-pack（经 `ci-scripts/skia/skia_pack.sh`，校验 SHA-256）、钉住的 vcpkg 和它的二进制缓存，可选静态 OpenCV 4.10；可选在本检出里编自带的 libtiff；最后打印配置构建要用的 CMake 参数。已有的项不动，可以反复跑 | `tools/setup/bootstrap.sh [--opencv] [--tiff] [--check]`，`--help` 看全部 | Python 3.11 以上（默认挑 3.14），curl、git、cmake、ninja |
 | `upstream/merge.sh` | 合并上游：`merge.renameLimit=0`、`-X find-renames=25%`，停在提交之前；按种类数冲突，列出“新文件放哪”（file location）的提示待确认；日志在 `local/runs/upstream-merge/` | `tools/upstream/merge.sh [--dry-run] [<ref>]`（默认先取 `upstream/master`） | 工作区干净（`--dry-run` 不要求） |
+| `sandbox/run_app.py` | **启动应用进程的唯一办法**（手工、lldb、sample 都算）：给它自己的 stuff 副本，系统层面禁止写所有者正在用的 `/Applications/OpenToonz`，结束时清掉留下的进程（`doc/nexttoonz_core_noqt.md` 11.1 节） | `tools/sandbox/run_app.py -- <程序> [参数]`；`--lldb <命令>`；测试用 `--guard-only -- ctest …` | macOS |
 | `docs/check_links.py` | 检查 `doc/**/*.md` 里每个相对链接和图片路径都存在、并且不是被忽略的文件；跳过代码片段和代码块 | `tools/docs/check_links.py [--all] [文件…]`；改文档后跑 | Python 3 |
 | `vm/` | 在 lima 虚拟机里复现 Linux 的 Sanitizers CI 作业：建虚拟机、装依赖并克隆、配置构建、同步重编、跑测试；`vm/records/` 是各步一次性的验收脚本 | 见 `vm/README.md` | lima（`limactl`） |
 | `gltrace/` | 截获一个程序的 OpenGL 画线调用（点画、线宽、开关、begin/end 和每个顶点、颜色掩码）写成日志，用来对比两次构建画法的差别 | 编：`clang -dynamiclib -Wno-deprecated-declarations -framework OpenGL -o build/tools/libgltrace.dylib tools/gltrace/gltrace.c`；用：`DYLD_INSERT_LIBRARIES=build/tools/libgltrace.dylib GLTRACE=<日志> <程序>` | macOS |
 | `bench/palette_frames.py` | 动画调色板的多线程渲染基准：把参考工程的动画调色板场景放大（分辨率、帧数），1、2、4、8 线程各渲几遍，记墙钟时间和峰值内存；可用环境变量对照同一构建的两条路径。CI 不跑 | 见 `bench/README.md` | venv（numpy、Pillow），一个 tcomposer |
+| `appdrive/` | 照脚本操作沙箱里的应用（格子、列、级别的编辑命令和拖动），记下每一步改了什么，用来对照两版应用的行为 | 见 `appdrive/README.md` | macOS，一个带 Qt 的构建 |
 | `setup-hooks.sh` | 装夹具与基线的保护钩子（每个克隆一次） | `tools/setup-hooks.sh` | |
 
 `ab/`（改动前后对照）、`ci/`、`nt/` 由命令行与 CI 的工作入库（`doc/nexttoonz_cli_ci.md`），说明在它们各自的目录里。

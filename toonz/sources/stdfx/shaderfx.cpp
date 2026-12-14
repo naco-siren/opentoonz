@@ -1,5 +1,6 @@
 
 
+#include "texception.h"
 #include "stdfx/shaderfx.h"
 
 // TnzStdfx includes
@@ -21,6 +22,7 @@
 #include "tmessage.h"
 
 // Qt includes
+#include <QGuiApplication>
 #include <QDir>
 #include <QMutex>
 #include <QOpenGLShaderProgram>
@@ -1216,4 +1218,19 @@ void loadShaderInterfaces(const TFilePath &shadersFolder) {
                          new ShaderFxDeclaration(shaderInterface)));
     }
   }
+}
+
+//-------------------------------------------------------------------
+
+void installShaderFxs(const TFilePath &shadersFolder) {
+  QCoreApplication *app = QCoreApplication::instance();
+  if (!qobject_cast<QGuiApplication *>(app))
+    throw TException(
+        "The shader fxs need a QGuiApplication or a QApplication, made before "
+        "the engine");
+  if (!app->findChild<QObject *>("mainScope")) {
+    QObject *scope = new QObject(app);
+    scope->setObjectName("mainScope");
+  }
+  loadShaderInterfaces(shadersFolder);
 }

@@ -286,6 +286,10 @@ get the stroke nearest at point
   //! Return the image bounding box in the image coordinate system
   TRectD getBBox() const override;
 
+  //! The same with the styles of another palette, such as a copy of its own
+  //! for a thread that must not read that one.
+  TRectD getBBox(const TPalette *palette) const;
+
   //! Call the following method after stroke modification
   //! \note you must specify, using the second argument, whether the
   //! modification was a reflection

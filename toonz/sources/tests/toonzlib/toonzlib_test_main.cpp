@@ -8,12 +8,18 @@
 // ctest runs every test in its own process (gtest_discover_tests), so the
 // set-up below runs once per test there; keep it cheap.
 
+// nexttoonz_plugin_tests (step 21f): as the fx tests, with a QApplication
+// for the widgets
+#ifdef NEXTTOONZ_PLUGIN_TESTS
+#define NEXTTOONZ_FX_TESTS
+#endif
 // nexttoonz_script_tests (step 19a) and nexttoonz_fx_tests (step 19c)
 // render with stdfx loaded: a QGuiApplication, and the thread pool
 #if defined(NEXTTOONZ_SCRIPT_TESTS) || defined(NEXTTOONZ_FX_TESTS)
 #define NEXTTOONZ_RENDERING_GUI_TESTS 1
 #endif
 
+#include "tnzqt.h"
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
@@ -49,6 +55,9 @@
     defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) || defined(NEXTTOONZ_RENDERING_GUI_TESTS)
 #include <QGuiApplication>
 #include <QOpenGLContext>
+#endif
+#ifdef NEXTTOONZ_PLUGIN_TESTS
+#include <QApplication>
 #endif
 #include <QDir>
 #include <QFile>
@@ -220,6 +229,7 @@ void expectPinnedText(const std::string &dir, const std::string &name,
 }  // namespace nexttoonz_test
 
 int main(int argc, char **argv) {
+  TnzQt::installServices();
 #if !defined(NEXTTOONZ_TOONZLIB_GL_TESTS) && \
     !defined(NEXTTOONZ_TOONZLIB_TEXT_TESTS) && \
     !defined(NEXTTOONZ_RENDERING_GUI_TESTS)
@@ -252,7 +262,11 @@ int main(int argc, char **argv) {
   if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
     qputenv("QT_QPA_PLATFORM", "offscreen");
 #endif
+#ifdef NEXTTOONZ_PLUGIN_TESTS
+  QApplication app(argc, argv);
+#else
   QGuiApplication app(argc, argv);
+#endif
 #ifdef NEXTTOONZ_RENDERING_GUI_TESTS
   // the object the shader fxs' context hangs from (shaderfx.cpp), as
   // tcomposer and the engine make it

@@ -9,6 +9,7 @@
 #include "tfilepath.h"
 #include "traster.h"
 #include "timage.h"
+#include "tpalette.h"
 #include "tpixel.h"
 
 // Qt includes
@@ -37,6 +38,7 @@
 
 class TFilePath;
 class TXshLevel;
+class TXshSimpleLevel;
 class TStageObjectSpline;
 class ToonzScene;
 class TOfflineGL;
@@ -87,6 +89,16 @@ public:
         , m_inkCheckEnabled(false)
         , m_ink1CheckEnabled(false)
         , m_paintCheckEnabled(false) {}
+  };
+
+  //! While it lives, the icons asked for share the copies made of their
+  //! palettes: for many icons at once, with no palette changing meanwhile.
+  class DVAPI SharedPalettes {
+  public:
+    SharedPalettes();
+    ~SharedPalettes();
+    SharedPalettes(const SharedPalettes &)            = delete;
+    SharedPalettes &operator=(const SharedPalettes &) = delete;
   };
 
 public:
@@ -174,7 +186,11 @@ private:
 
   Settings m_settings;
 
+  int m_sharedPalettes;  //!< How many SharedPalettes there are.
+  std::map<TPalette *, TPaletteP> m_paletteCopies;  //!< Made meanwhile.
+
 private:
+  TPaletteP copyPalette(TXshSimpleLevel *sl, const TFrameId &fid);
   void addTask(const std::string &id, TThread::RunnableP iconRenderer);
 };
 
@@ -185,6 +201,7 @@ private:
 template <class It>
 inline void invalidateIcons(TXshLevel *sl, It fBegin, It fEnd,
                             bool onlyFilmStrip = false) {
+  IconGenerator::SharedPalettes sharedPalettes;
   for (It ft = fBegin; ft != fEnd; ++ft)
     IconGenerator::instance()->invalidate(sl, *ft, onlyFilmStrip);
 }

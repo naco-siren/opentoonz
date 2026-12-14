@@ -1,0 +1,42 @@
+# the same, of frames that differ only by their letter (known issue 130)
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 3 1
+tool T_Brush
+frames v 2
+draw -20 10 20 -10
+pref animationSheet 1
+pref autoRenumber 0
+pref inHold 1
+cells 1 1 1 1
+do MI_CreateBlankDrawing
+frames v 2a
+draw -30 10 20 -10
+draw -40 10 20 -10
+frames v 2 2a
+do MI_Copy
+frames v 4
+do MI_Paste
+undo
+redo
+undo
+frames v 2 2a
+do MI_Duplicate
+undo
+redo
+undo
+frames v 2 2a
+do MI_Cut
+undo
+redo
+undo
+frames v 1 2 2a
+do MI_Each3
+undo
+redo
+undo
+frames v 2 2a
+do MI_Each2
+undo
+redo
+undo

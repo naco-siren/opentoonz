@@ -258,7 +258,7 @@ TEST(MovieRendererText, WithoutATextServiceTheBoardIsLeftOutOnce) {
   g_warnings.clear();
   TMessageSink previousSink = setMessageSink(&keepWarning);
   TTextService::Service *previous =
-      TTextService::setService(TTextService::none());
+      TTextService::setService(nullptr);
   Outcome o = renderThreeFrames("movierenderer_noboard", -1, true);
   TTextService::setService(previous);
   setMessageSink(previousSink);

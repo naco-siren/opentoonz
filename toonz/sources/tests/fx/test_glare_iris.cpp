@@ -257,7 +257,7 @@ TEST(GlareIris, WithoutAServiceNothingIsDrawnAndSaidOnce) {
   set(fx.getPointer(), "irisMode", 1);
   g_warnings.clear();
   TMessageSink sink              = setMessageSink(&keep);
-  TTextService::Service *service = TTextService::setService(TTextService::none());
+  TTextService::Service *service = TTextService::setService(nullptr);
   TRaster32P ras = tileRaster();
   TTile tile(ras);
   DoCompute::call(fx.getPointer(), tile, 0, TRenderSettings());

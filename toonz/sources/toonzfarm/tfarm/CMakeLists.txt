@@ -63,6 +63,7 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 endif()
 target_link_libraries(tfarm
+    tnzqt
     Qt5::Core Qt5::Gui Qt5::OpenGL Qt5::Network
     ${GLUT_LIB} ${GL_LIB} ${EXTRA_LIBS}
 )

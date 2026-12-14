@@ -1,5 +1,6 @@
 
 
+#include "tnzqt.h"
 #include "tfarmcontroller.h"
 #include "tfarmexecutor.h"
 #include "tfarmserver.h"
@@ -2376,6 +2377,10 @@ void ControllerService::onStop() {
 //==============================================================================
 
 int main(int argc, char **argv) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
   QCoreApplication a(argc, argv);
 
   // LO METTO A TRUE COSI' VEDO QUELLO CHE SCRIVE !!

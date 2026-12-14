@@ -17,6 +17,7 @@
 #include "toonz/txsheet.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/txshcell.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 
@@ -51,7 +52,8 @@ namespace SelectionUtils{
         else if (columnSelection) {
             std::set<int> indices = columnSelection->getIndices();
             if (indices.empty())return false;
-            TColumnSelection::getLevelSetFromColumnIndices(indices, levels);
+            for (int col : indices)
+                TLevelCmd::getUsedLevels(xsheet->getColumn(col), levels);
             r0 = INT_MAX, r1 = -1;
             c0 = INT_MAX, c1 = -1;
             for (int col : indices) {

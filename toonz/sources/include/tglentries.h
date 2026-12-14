@@ -37,9 +37,14 @@ class TVectorRenderData;
 //! OpenGL, go through three seams, each settable in one place. The OpenGL
 //! implementations are in tnzglview; a program that draws with OpenGL
 //! installs them with TGLView::install() (tglview.h). With a seam missing
-//! nothing is drawn; the build with Qt says so on the standard error, once
-//! (and asserts in Debug).
+//! nothing is drawn; the handler, if the program has set one, is told what
+//! was asked for (the desktop's says so on the standard error, once, and
+//! asserts in Debug; tnzqt).
 namespace TGLEntries {
+
+//! Returns the handler it replaces; nullptr, none.
+typedef void (*MissingHandler)(const char *what);
+DVAPI MissingHandler setMissingHandler(MissingHandler handler);
 
 //------------------------------------------------------------------
 //  1. The viewer canvas: the OpenGL context current where the viewer draws.

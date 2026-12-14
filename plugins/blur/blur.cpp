@@ -103,7 +103,7 @@ bool get_and_check(toonz::node_handle_t node, const char *nm, double frame, doub
 {
 	auto nodeif = grab_interf<toonz::node_interface_t>(TOONZ_UUID_NODE);
 	auto pif = grab_interf<toonz::param_interface_t>(TOONZ_UUID_PARAM);
-	toonz_param_handle_t p1;
+	toonz_param_handle_t p1 = nullptr; // stays so when there is no such parameter
 	int ret;
 	ret = nodeif->get_param(node, nm, &p1);
 	printf("get_param(%s): ret:%d\n", nm, ret);
@@ -127,7 +127,7 @@ bool get_and_check<toonz_param_traits_string_t>(toonz::node_handle_t node, const
 {
 	auto nodeif = grab_interf<toonz::node_interface_t>(TOONZ_UUID_NODE);
 	auto pif = grab_interf<toonz::param_interface_t>(TOONZ_UUID_PARAM);
-	toonz_param_handle_t p1;
+	toonz_param_handle_t p1 = nullptr; // stays so when there is no such parameter
 	int ret;
 	ret = nodeif->get_param(node, nm, &p1);
 	printf("get_param(%s): ret:%d\n", nm, ret);
@@ -152,7 +152,7 @@ bool get_and_check<toonz_param_traits_spectrum_t>(toonz::node_handle_t node, con
 {
 	auto nodeif = grab_interf<toonz::node_interface_t>(TOONZ_UUID_NODE);
 	auto pif = grab_interf<toonz::param_interface_t>(TOONZ_UUID_PARAM);
-	toonz_param_handle_t p1;
+	toonz_param_handle_t p1 = nullptr; // stays so when there is no such parameter
 	int ret;
 	ret = nodeif->get_param(node, nm, &p1);
 	printf("get_param(%s): ret:%d\n", nm, ret);
@@ -176,7 +176,7 @@ bool get_and_check<toonz_param_traits_tonecurve_t>(toonz::node_handle_t node, co
 {
 	auto nodeif = grab_interf<toonz::node_interface_t>(TOONZ_UUID_NODE);
 	auto pif = grab_interf<toonz::param_interface_t>(TOONZ_UUID_PARAM);
-	toonz_param_handle_t p1;
+	toonz_param_handle_t p1 = nullptr; // stays so when there is no such parameter
 	int ret;
 	ret = nodeif->get_param(node, nm, &p1);
 	printf("get_param(%s): ret:%d\n", nm, ret);
@@ -359,6 +359,8 @@ void do_compute(toonz::node_handle_t node, const toonz::rendering_setting_t *rs,
 				v[2] = static_cast<uint8_t>(b / 9);
 				v[3] = static_cast<uint8_t>(m / 9);
 			});
+
+			tileif->destroy(result);
 		}
 	}
 }

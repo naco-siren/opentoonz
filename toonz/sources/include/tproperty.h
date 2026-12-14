@@ -359,10 +359,8 @@ public:
     std::wstring m_iconName;
 
     Item() {}
-    Item(const std::wstring &name, const std::wstring &icon = std::wstring())
+    Item(const std::wstring& name, const std::wstring& icon = std::wstring())
         : m_uiName(name), m_iconName(icon) {}
-    Item(const QString &name);                      // tproperty_qt.cpp
-    Item(const QString &name, const QString &icon);  // tproperty_qt.cpp
 
     QString getUIName() const;    // tproperty_qt.cpp
     QString getIconName() const;  // tproperty_qt.cpp
@@ -405,9 +403,7 @@ public:
     m_items.push_back(Item(name, iconName));
   }
   // tproperty_qt.cpp
-  void addValueWithUIName(std::wstring value, const QString &name);
-  void addValueWithUIName(std::wstring value, const QString &name,
-                          const QString &iconName);
+  void addValueWithUIName(std::wstring value, const QString& name);
 
   void addValue(std::wstring value) { addValueWithUINameW(value, value); }
   void addValue(std::wstring value, const QString &iconName);  // tproperty_qt.cpp

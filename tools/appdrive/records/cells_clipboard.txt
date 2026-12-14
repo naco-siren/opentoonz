@@ -1,0 +1,490 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+newlevel vector v 1 4 2 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 8556779a
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+current 0 2
+  signals column levelSwitched object
+  current: row 0 column 2 scene level none object Col3 sheet top
+newlevel toonz t 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 6bb0840e
+  history: 2 of 2 0 Create Level t at Column 3
+  level t: type 18 path +drawings/t.tlv dirty 0 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  top: columns 3 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+current 0 3
+  signals column levelSwitched object
+  current: row 0 column 3 scene level none object Col4 sheet top
+newlevel raster r 1 2 3 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 6a8bfa82
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top: columns 4 frames 8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+cells 0 0 2 1
+  signals column levelSwitched object selection
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-2,1
+do MI_Copy
+  clipboard: TCellData
+cells 5 0 5 0
+  signals frame
+  current: row 5 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 5,0-5,0
+do MI_Paste
+  signals xsheet
+  file 9aacad33
+  history: 4 of 4 13 Paste Cells
+  selection: cells 5,0-7,1
+  top: columns 4 frames 11
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4
+undo
+  signals xsheet
+  file 6a8bfa82
+  history: 3 of 4 0 Create Level r at Column 4
+  selection: cells 0,0--1,-1
+  top: columns 4 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+redo
+  signals xsheet
+  file 9aacad33
+  history: 4 of 4 13 Paste Cells
+  top: columns 4 frames 11
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4
+cells 1 4 1 4
+  signals column frame levelSwitched object
+  current: row 1 column 4 scene level none object Col5 sheet top
+  selection: cells 1,4-1,4
+do MI_Paste
+  signals levelSwitched scene*4 xsheet
+  current: row 1 column 4 scene level bg_gradient object Col5 sheet top
+  file 2236d306
+  history: 5 of 5 13 Paste Cells
+  selection: cells 1,4-3,5
+  top: columns 6 frames 11
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 1:bg_gradient.1 2:bg_gradient.2 3:bg_gradient.3
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 1-2:v.1 3:v.2
+undo
+  signals levelSwitched xsheet
+  current: row 1 column 4 scene level none object Col5 sheet top
+  file 9aacad33
+  history: 4 of 5 13 Paste Cells
+  selection: cells 0,0--1,-1
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 1 column 4 scene level bg_gradient object Col5 sheet top
+  file 2236d306
+  history: 5 of 5 13 Paste Cells
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 1:bg_gradient.1 2:bg_gradient.2 3:bg_gradient.3
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 1-2:v.1 3:v.2
+cells 20 0 20 0
+  signals column frame*3 levelSwitched object
+  current: row 20 column 0 scene level none object Col1 sheet top
+  selection: cells 20,0-20,0
+do MI_Paste
+  signals levelSwitched xsheet
+  current: row 20 column 0 scene level bg_gradient object Col1 sheet top
+  file 68618dc3
+  history: 6 of 6 13 Paste Cells
+  selection: cells 20,0-22,1
+  top: columns 6 frames 23
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8 11-19:- 20:bg_gradient.1 21:bg_gradient.2 22:bg_gradient.3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4 11-19:- 20-21:v.1 22:v.2
+undo
+  signals levelSwitched xsheet
+  current: row 20 column 0 scene level none object Col1 sheet top
+  file 2236d306
+  history: 5 of 6 13 Paste Cells
+  selection: cells 0,0--1,-1
+  top: columns 6 frames 11
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4
+redo
+  signals levelSwitched xsheet
+  current: row 20 column 0 scene level bg_gradient object Col1 sheet top
+  file 68618dc3
+  history: 6 of 6 13 Paste Cells
+  top: columns 6 frames 23
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8 11-19:- 20:bg_gradient.1 21:bg_gradient.2 22:bg_gradient.3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4 11-19:- 20-21:v.1 22:v.2
+cells 0 0 0 0
+  signals frame
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-0,0
+do MI_Copy
+cells 2 1 5 3
+  signals column frame levelSwitched object scene*4
+  current: row 2 column 1 scene level v object Col2 sheet top
+  selection: cells 2,1-5,3
+do MI_Paste
+  signals levelSwitched scene*4 xsheet
+  current: row 2 column 1 scene level bg_gradient object Col2 sheet top
+  file 43e42475
+  history: 7 of 7 13 Paste Cells
+  selection: cells 2,1-2,1
+  top: columns 6 frames 24
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 2 column 1 scene level v object Col2 sheet top
+  file 68618dc3
+  history: 6 of 7 13 Paste Cells
+  selection: cells 0,0--1,-1
+  top: columns 6 frames 23
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4:v.3 5-6:v.1 7:v.2 8:v.3 9-10:v.4 11-19:- 20-21:v.1 22:v.2
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 2 column 1 scene level bg_gradient object Col2 sheet top
+  file 43e42475
+  history: 7 of 7 13 Paste Cells
+  top: columns 6 frames 24
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+cells 0 1 3 1
+  signals frame levelSwitched scene*4
+  current: row 0 column 1 scene level v object Col2 sheet top
+  selection: cells 0,1-3,1
+do MI_PasteInto
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level bg_gradient object Col2 sheet top
+  file a1459b54
+  history: 8 of 8 13 Overwrite Paste Cells
+  selection: cells 0,1-0,1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 43e42475
+  history: 7 of 8 13 Paste Cells
+  selection: cells 0,1-3,1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level bg_gradient object Col2 sheet top
+  file a1459b54
+  history: 8 of 8 13 Overwrite Paste Cells
+  selection: cells 0,1-0,1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+cells 0 1 3 1
+  selection: cells 0,1-3,1
+do MI_PasteNumbers
+  signals xsheet
+  history: 9 of 9 13 Paste Numbers
+  selection: cells 0,1-0,1
+undo
+  signals xsheet
+  history: 8 of 9 13 Overwrite Paste Cells
+  selection: cells 0,1-3,1
+redo
+  signals xsheet
+  history: 9 of 9 13 Paste Numbers
+  selection: cells 0,1-0,1
+cells 1 0 2 1
+  signals column frame levelSwitched*2 object scene*8
+  current: row 1 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 1,0-2,1
+do MI_Cut
+  signals selectionChanged sound xsheet
+  file c5e9e481
+  history: 10 of 10 13 Cut Cells
+  top: columns 6 frames 22
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.4 2:bg_gradient.5 3:bg_gradient.1 4:bg_gradient.2 5:bg_gradient.3 6:bg_gradient.6 7:bg_gradient.7 8:bg_gradient.8 9-17:- 18:bg_gradient.1 19:bg_gradient.2 20:bg_gradient.3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3:v.3 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+undo
+  signals xsheet
+  file a1459b54
+  history: 9 of 10 13 Paste Numbers
+  top: columns 6 frames 24
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.1 6:bg_gradient.2 7:bg_gradient.3 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8 11-19:- 20:bg_gradient.1 21:bg_gradient.2 22:bg_gradient.3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.1 2:bg_gradient.1 3-4:v.2 5:v.3 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+redo
+  signals xsheet
+  file c5e9e481
+  history: 10 of 10 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top: columns 6 frames 22
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.4 2:bg_gradient.5 3:bg_gradient.1 4:bg_gradient.2 5:bg_gradient.3 6:bg_gradient.6 7:bg_gradient.7 8:bg_gradient.8 9-17:- 18:bg_gradient.1 19:bg_gradient.2 20:bg_gradient.3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3:v.3 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+cells 0 5 0 5
+  signals column frame levelSwitched object
+  current: row 0 column 5 scene level none object Col6 sheet top
+  selection: cells 0,5-0,5
+do MI_Paste
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 5 scene level bg_gradient object Col6 sheet top
+  file 21ffcadd
+  history: 11 of 11 13 Paste Cells
+  selection: cells 0,5-1,6
+  top: columns 7 frames 22
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:bg_gradient.2 1:bg_gradient.3 2:- 3-4:v.1 5:v.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 0:v.1 1:bg_gradient.1
+undo
+  signals levelSwitched xsheet
+  current: row 0 column 5 scene level none object Col6 sheet top
+  file c5e9e481
+  history: 10 of 11 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 1-2:v.1 3:v.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 5 scene level bg_gradient object Col6 sheet top
+  file 21ffcadd
+  history: 11 of 11 13 Paste Cells
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:bg_gradient.2 1:bg_gradient.3 2:- 3-4:v.1 5:v.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 0:v.1 1:bg_gradient.1
+cells 0 0 40 0
+  signals column object
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-40,0
+do MI_Cut
+  signals levelSwitched object*2 selectionChanged sound xsheet*3
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 5951a30f
+  history: 12 of 12 13 Cut Cells  etc..
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 |
+undo
+  signals levelSwitched object*2 scene*4 xsheet*3
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 21ffcadd
+  history: 11 of 12 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.4 2:bg_gradient.5 3:bg_gradient.1 4:bg_gradient.2 5:bg_gradient.3 6:bg_gradient.6 7:bg_gradient.7 8:bg_gradient.8 9-17:- 18:bg_gradient.1 19:bg_gradient.2 20:bg_gradient.3
+redo
+  signals levelSwitched object*2 xsheet*3
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 5951a30f
+  history: 12 of 12 13 Cut Cells  etc..
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 |
+cells 0 0 0 0
+  selection: cells 0,0-0,0
+do MI_Paste
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 21ffcadd
+  history: 13 of 13 13 Paste Cells
+  selection: cells 0,0-40,0
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.4 2:bg_gradient.5 3:bg_gradient.1 4:bg_gradient.2 5:bg_gradient.3 6:bg_gradient.6 7:bg_gradient.7 8:bg_gradient.8 9-17:- 18:bg_gradient.1 19:bg_gradient.2 20:bg_gradient.3
+undo
+  signals levelSwitched xsheet
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 5951a30f
+  history: 12 of 13 13 Cut Cells  etc..
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 |
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 21ffcadd
+  history: 13 of 13 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.4 2:bg_gradient.5 3:bg_gradient.1 4:bg_gradient.2 5:bg_gradient.3 6:bg_gradient.6 7:bg_gradient.7 8:bg_gradient.8 9-17:- 18:bg_gradient.1 19:bg_gradient.2 20:bg_gradient.3
+cells 2 1 3 2
+  signals column frame levelSwitched object scene*4
+  current: row 2 column 1 scene level v object Col2 sheet top
+  selection: cells 2,1-3,2
+do MI_Clear
+  signals selectionChanged sound xsheet
+  file 8b0e7b82
+  history: 14 of 14 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+undo
+  signals xsheet
+  file 21ffcadd
+  history: 13 of 14 13 Paste Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3:v.3 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+redo
+  signals xsheet
+  file 8b0e7b82
+  history: 14 of 14 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+cells 2 1 3 2
+do MI_Insert
+  signals xsheet
+  file f54b933b
+  history: 15 of 15 13 Insert Cells
+  top: columns 7 frames 24
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-5:- 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+undo
+  signals xsheet
+  file 8b0e7b82
+  history: 14 of 15 13 Delete Cells
+  top: columns 7 frames 22
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+redo
+  signals xsheet
+  file f54b933b
+  history: 15 of 15 13 Insert Cells
+  top: columns 7 frames 24
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-5:- 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+pref deleteShifts 1
+cells 2 1 3 2
+do MI_Clear
+  signals selectionChanged sound xsheet
+  file 8b0e7b82
+  history: 16 of 16 13 Delete Cells
+  top: columns 7 frames 22
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+undo
+  signals xsheet
+  file f54b933b
+  history: 15 of 16 13 Insert Cells
+  top: columns 7 frames 24
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-5:- 6-7:v.1 8:v.2 9:v.3 10-11:v.4 12-20:- 21-22:v.1 23:v.2
+redo
+  signals xsheet
+  file 8b0e7b82
+  history: 16 of 16 13 Delete Cells
+  top: columns 7 frames 22
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+cells 0 2 40 2
+  signals column frame levelSwitched*2 object scene*8
+  current: row 0 column 2 scene level t object Col3 sheet top
+  selection: cells 0,2-40,2
+do MI_Clear
+  signals levelSwitched*2 object*2 scene*4 selectionChanged sound xsheet*3
+  current: row 0 column 2 scene level none object Col3 sheet top
+  file 1e98491b
+  history: 17 of 17 13 Delete Cells  etc..
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+undo
+  signals levelSwitched*3 object*2 scene*12 xsheet*3
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 8b0e7b82
+  history: 16 of 17 13 Delete Cells
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+redo
+  signals levelSwitched*2 object*2 scene*4 xsheet*3
+  current: row 0 column 2 scene level none object Col3 sheet top
+  file 1e98491b
+  history: 17 of 17 13 Delete Cells  etc..
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+cells 30 2 31 2
+  signals frame*3
+  current: row 30 column 2 scene level none object Col3 sheet top
+  selection: cells 30,2-31,2
+do MI_Clear
+  signals selectionChanged sound xsheet
+  history: 18 of 18 13 Delete Cells
+undo
+  signals xsheet
+  history: 17 of 18 13 Delete Cells  etc..
+redo
+  signals xsheet
+  history: 18 of 18 13 Delete Cells
+pref deleteShifts 0
+cells 0 3 40 3
+  signals column frame levelSwitched object scene*4
+  current: row 0 column 3 scene level r object Col4 sheet top
+  selection: cells 0,3-40,3
+do MI_Clear
+  signals levelSwitched object*2 selectionChanged sound xsheet*3
+  current: row 0 column 3 scene level none object Col4 sheet top
+  file 3e265478
+  history: 19 of 19 13 Delete Cells  etc..
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+undo
+  signals levelSwitched*3 object*2 scene*4 xsheet*3
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 1e98491b
+  history: 18 of 19 13 Delete Cells
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  signals levelSwitched object*2 xsheet*3
+  current: row 0 column 3 scene level none object Col4 sheet top
+  file 3e265478
+  history: 19 of 19 13 Delete Cells  etc..
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+cells 30 1 31 1
+  signals column frame*3 object
+  current: row 30 column 1 scene level none object Col2 sheet top
+  selection: cells 30,1-31,1
+do MI_Clear
+undo
+  signals object*2 xsheet*3
+  file 1e98491b
+  history: 18 of 19 13 Delete Cells
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  signals object*2 xsheet*3
+  file 3e265478
+  history: 19 of 19 13 Delete Cells  etc..
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+lock 1 1
+  file 31ee68a3
+  top col 01: type 0 name Col2* parent Table see11 lock1 op255 out0 | 0:bg_gradient.1 1:v.2 2-3:- 4-5:v.1 6:v.2 7:v.3 8-9:v.4 10-18:- 19-20:v.1 21:v.2
+cells 0 1 2 1
+  signals frame levelSwitched scene*4
+  current: row 0 column 1 scene level bg_gradient object Col2 sheet top
+  selection: cells 0,1-2,1
+do MI_Clear
+  signals selectionChanged sound xsheet
+  history: 20 of 20 13 Delete Cells
+undo
+  signals xsheet
+  history: 19 of 20 13 Delete Cells  etc..
+redo
+  signals xsheet
+  history: 20 of 20 13 Delete Cells
+cells 0 1 2 1
+do MI_Insert
+  signals xsheet
+  history: 21 of 21 13 Insert Cells
+undo
+  signals xsheet
+  history: 20 of 21 13 Delete Cells
+redo
+  signals xsheet
+  history: 21 of 21 13 Insert Cells
+cells 0 1 2 1
+do MI_Cut
+  signals selectionChanged sound xsheet
+  history: 22 of 22 13 Cut Cells
+undo
+  signals xsheet
+  history: 21 of 22 13 Insert Cells
+redo
+  signals xsheet
+  history: 22 of 22 13 Cut Cells
+  selection: cells 0,0--1,-1
+cells 0 1 2 1
+  selection: cells 0,1-2,1
+do MI_Paste
+undo
+  signals xsheet
+  history: 21 of 22 13 Insert Cells
+redo
+  signals xsheet
+  history: 22 of 22 13 Cut Cells
+  selection: cells 0,0--1,-1
+DONE

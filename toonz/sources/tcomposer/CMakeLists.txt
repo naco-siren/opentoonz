@@ -6,6 +6,7 @@ target_link_libraries(tcomposer
     # the scene, the render: through the engine API (step 11c of
     # doc/nexttoonz_core_noqt.md)
     nexttoonzengine
+    tnzqt
     # the formats through ffmpeg (step 13d)
     ffmpegio
     Qt5::Core
@@ -17,7 +18,8 @@ target_link_libraries(tcomposer
     sound
     image
     colorfx
-    toonzqt
+    # third-party fx plugins; not toonzqt, which had their host before step 21f
+    tnzfxplugins
 )
 
 # The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in

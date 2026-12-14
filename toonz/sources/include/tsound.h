@@ -388,8 +388,8 @@ Returns true if on the machine there is an audio card installed correctly
   //! playing and for rendering alike (step 17f of
   //! doc/nexttoonz_core_noqt.md, decision Q17-D; known issue 93). May throw
   //! TSoundDeviceException::NoDevice. Without a service (nullptr): \p format
-  //! itself. The sound column of the build with Qt asks Qt Multimedia when no
-  //! service is set (txshsoundcolumn_qt.cpp); Windows does not ask.
+  //! itself. The desktop's asks Qt Multimedia (tnzqt); on Windows the sound
+  //! column does not ask.
   typedef TSoundTrackFormat (*DeviceFormatService)(const TSoundTrackFormat &);
   static TSoundTrackFormat nearestDeviceFormat(const TSoundTrackFormat &format);
   //! Sets the service, returning the one it replaces.
@@ -398,8 +398,8 @@ Returns true if on the machine there is an audio card installed correctly
   static DeviceFormatService deviceFormatService();
 
   //! A new scrub player from the service (step 17h); nullptr without one,
-  //! and then scrubbing plays nothing. The xsheet of the build with Qt makes
-  //! Qt Multimedia's when no service is set (audioscrubplayer_qt.cpp).
+  //! and then scrubbing plays nothing. The desktop's is Qt Multimedia's
+  //! (tnzqt).
   typedef std::unique_ptr<TSoundScrubPlayer> (*ScrubPlayerService)();
   static std::unique_ptr<TSoundScrubPlayer> newScrubPlayer();
   //! Sets the service, returning the one it replaces.

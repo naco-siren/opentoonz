@@ -923,25 +923,17 @@ int TXsheet::reframeCells(int r0, int r1, int col, int step, int withBlank) {
 //-----------------------------------------------------------------------------
 
 void TXsheet::resetStepCells(int r0, int c0, int r1, int c1) {
-  int c, size = r1 - r0 + 1;
-  for (c = c0; c <= c1; c++) {
-    int r = r0, i = 0;
-    TXshCell *cells = new TXshCell[size];
-    while (r <= r1) {
-      // take the cells I need
-      cells[i] = getCell(CellPosition(r, c));
-      r++;
-      while (cells[i] == getCell(CellPosition(r, c)) && r <= r1) r++;
-      i++;
+  for (int c = c0; c <= c1; c++) {
+    // take the first cell of each run of equal ones
+    std::vector<TXshCell> cells;
+    for (int r = r0; r <= r1; r++) {
+      const TXshCell cell = getCell(CellPosition(r, c));
+      if (cells.empty() || cells.back() != cell) cells.push_back(cell);
     }
 
-    size = i;
     removeCells(r0, c, r1 - r0 + 1);
-    insertCells(r0, c, i);
-    i = 0;
-    r = r0;
-    for (i = 0; i < size; i++, r++) setCell(r, c, cells[i]);
-    delete[] cells;
+    insertCells(r0, c, (int)cells.size());
+    for (int i = 0; i < (int)cells.size(); i++) setCell(r0 + i, c, cells[i]);
   }
 }
 
@@ -1500,25 +1492,6 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
 
 //-----------------------------------------------------------------------------
 
-#ifdef QT_MULTIMEDIA_LIB
-// audioscrubplayer_qt.cpp: Qt Multimedia's, as before step 17h
-std::unique_ptr<TSoundScrubPlayer> newQtScrubPlayer();
-#endif
-
-namespace {
-
-// The scrub player (step 17h): the service's set on TSoundOutputDevice; the
-// build with Qt makes Qt Multimedia's when none is; without Qt and without
-// one, none (scrubbing plays nothing).
-std::unique_ptr<TSoundScrubPlayer> newScrubPlayer() {
-#ifdef QT_MULTIMEDIA_LIB
-  if (!TSoundOutputDevice::scrubPlayerService()) return newQtScrubPlayer();
-#endif
-  return TSoundOutputDevice::newScrubPlayer();
-}
-
-}  // namespace
-
 void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
   // Cancel the previous audition even if this position has no usable audio.
   if (m_imp->m_scrubPlayer) m_imp->m_scrubPlayer->stop();
@@ -1549,7 +1522,7 @@ void TXsheet::scrub(int frame, bool isPreview, int endFrame) {
       return;
     TSoundTrackP snippet = st->extract(int(begin), int(end) - 1);
     if (!m_imp->m_scrubPlayer)
-      m_imp->m_scrubPlayer = newScrubPlayer();
+      m_imp->m_scrubPlayer = TSoundOutputDevice::newScrubPlayer();
     if (m_imp->m_scrubPlayer) m_imp->m_scrubPlayer->play(snippet);
   } catch (TSoundDeviceException &e) {
     // A failed audition must not escape a frame-navigation event handler.

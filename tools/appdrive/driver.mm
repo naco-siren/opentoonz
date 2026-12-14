@@ -1,0 +1,533 @@
+// Loaded into a sandboxed OpenToonz by drive.py (DYLD_INSERT_LIBRARIES): runs
+// the editing steps of a script through the application's own commands,
+// selections, drag tools and popups, and writes down what each step changed.
+// A development tool: not part of the application, not built by CMake.
+// What the steps are: tools/appdrive/README.md.
+#include "levelcreatepopup_private.h"  // (made by drive.py) first: see there
+
+#include "cellkeyframeselection.h"
+#include "cellposition.h"
+#include "cellselection.h"
+#include "columnselection.h"
+#include "expressionreferencemanager.h"
+#include "filmstripcommand.h"
+#include "filmstripselection.h"
+#include "iocommand.h"
+#include "levelcommand.h"
+#include "menubarcommandids.h"
+#include "sceneviewer.h"
+#include "tapp.h"
+#include "tools/tool.h"
+#include "tools/toolhandle.h"
+#include "toonz/childstack.h"
+#include "toonz/fxdag.h"
+#include "toonz/levelset.h"
+#include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toonz/tcolumnhandle.h"
+#include "toonz/tframehandle.h"
+#include "toonz/tobjecthandle.h"
+#include "toonz/toonzscene.h"
+#include "toonz/tscenehandle.h"
+#include "toonz/tstageobject.h"
+#include "toonz/txsheet.h"
+#include "toonz/txsheethandle.h"
+#include "toonz/txshcell.h"
+#include "toonz/txshchildlevel.h"
+#include "toonz/txshleveltypes.h"
+#include "toonz/txshlevelhandle.h"
+#include "toonz/txshsimplelevel.h"
+#include "toonzqt/doublefield.h"
+#include "toonzqt/intfield.h"
+#include "toonzqt/lineedit.h"
+#include "toonzqt/menubarcommand.h"
+#include "toonzqt/tselectionhandle.h"
+#include "tmsgcore.h"
+#include "trasterimage.h"
+#include "tstream.h"
+#include "tstroke.h"
+#include "ttoonzimage.h"
+#include "tdoubleparam.h"
+#include "tundo.h"
+#include "tvectorimage.h"
+#include "xsheetdragtool.h"
+#include "xsheetviewer.h"
+#include "tests/toonzlib/scene_canonical.h"
+
+#import <AppKit/AppKit.h>
+
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QCryptographicHash>
+#include <QDialog>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QMimeData>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QTimer>
+#include <cstdio>
+#include <cstdlib>
+#include <cxxabi.h>
+#include <fstream>
+#include <unistd.h>
+
+// The person at the machine keeps their clipboard: the application gets one
+// of its own.
+static OSStatus ownPasteboard(CFStringRef name, PasteboardRef *ref) {
+  if (name && CFEqual(name, kPasteboardClipboard)) name = kPasteboardUniqueName;
+  return PasteboardCreate(name, ref);
+}
+__attribute__((used, section("__DATA,__interpose"))) static struct {
+  const void *with, *what;
+} interposed[] = {{(const void *)ownPasteboard, (const void *)PasteboardCreate}};
+
+namespace {
+FILE *out;
+void say(const QString &s) {
+  fprintf(out, "%s\n", s.toUtf8().constData());
+  fflush(out);
+}
+QString env(const char *n) {
+  const char *v = getenv(n);
+  return v ? QString::fromUtf8(v) : QString();
+}
+QString num(double v) { return QString::number(v, 'g', 7); }
+QString text(const std::wstring &s) { return QString::fromStdWString(s); }
+TApp *app() { return TApp::instance(); }
+ToonzScene *scene() { return app()->getCurrentScene()->getScene(); }
+TXsheet *sheet() { return app()->getCurrentXsheet()->getXsheet(); }
+XsheetViewer *viewer() { return app()->getCurrentXsheetViewer(); }
+
+QString md5(const QByteArray &b) {
+  return QCryptographicHash::hash(b, QCryptographicHash::Md5).toHex().left(8);
+}
+QString className(const std::type_info &t) {
+  int s;
+  char *n   = abi::__cxa_demangle(t.name(), 0, 0, &s);
+  QString r = n;
+  free(n);
+  return r;
+}
+
+QString image(const TImageP &img) {
+  if (!img) return "none";
+  if (TVectorImageP v = img) {
+    QByteArray b;
+    for (UINT i = 0; i < v->getStrokeCount(); ++i) {
+      TStroke *s = v->getStroke(i);
+      b += QByteArray::number(s->getStyle()) + ":";
+      for (int k = 0; k < s->getControlPointCount(); ++k) {
+        const TThickPoint p = s->getControlPoint(k);
+        b += (num(p.x) + "," + num(p.y) + "," + num(p.thick) + ";").toUtf8();
+      }
+    }
+    return QString("v%1-%2").arg(v->getStrokeCount()).arg(md5(b));
+  }
+  TRasterP r;
+  QString more;
+  if (TToonzImageP t = img) {
+    r            = t->getRaster();
+    const TRect s = t->getSavebox();
+    more = QString("[%1,%2,%3,%4]").arg(s.x0).arg(s.y0).arg(s.x1).arg(s.y1);
+  } else if (TRasterImageP i = img)
+    r = i->getRaster();
+  if (!r) return "other";
+  QByteArray b;
+  r->lock();
+  for (int y = 0; y < r->getLy(); ++y)
+    b.append((const char *)r->getRawData(0, y), r->getLx() * r->getPixelSize());
+  r->unlock();
+  return QString("r%1x%2-%3").arg(r->getLx()).arg(r->getLy()).arg(md5(b)) + more;
+}
+
+QString cellName(const TXshCell &c) {
+  if (c.isEmpty()) return "-";
+  return text(c.m_level->getName()) + "." +
+         QString::fromStdString(c.m_frameId.expand(TFrameId::NO_PAD));
+}
+
+typedef std::map<QString, QString> State;
+
+void sheetState(State &s, const QString &where, TXsheet *x) {
+  s[where] = QString("columns %1 frames %2")
+                 .arg(x->getColumnCount()).arg(x->getFrameCount());
+  for (int c = 0; c < x->getColumnCount(); ++c) {
+    TXshColumn *col = x->getColumn(c);
+    if (!col) continue;
+    const TStageObjectId id = TStageObjectId::ColumnId(c);
+    TStageObject *o         = x->getStageObject(id);
+    QString l = QString("type %1").arg(int(col->getColumnType()));
+    if (o)
+      l += QString(" name %1%2 parent %3").arg(QString::fromStdString(o->getName()))
+               .arg(o->hasSpecifiedName() ? "" : "*")
+               .arg(QString::fromStdString(o->getParent().toString()));
+    l += QString(" see%1%2 lock%3 op%4").arg(int(col->isCamstandVisible()))
+             .arg(int(col->isPreviewVisible())).arg(int(col->isLocked())).arg(int(col->getOpacity()));
+    if (TFx *fx = col->getFx())
+      l += QString(" out%1").arg(fx->getOutputConnectionCount());
+    l += " |";
+    int r0, r1;
+    if (TXshCellColumn *cc = col->getCellColumn()) {
+      cc->getRange(r0, r1);
+      for (int r = r0; r <= r1;) {
+        const TXshCell cell = cc->getCell(r);
+        int e               = r;
+        while (e < r1 && cc->getCell(e + 1) == cell) ++e;
+        l += QString(" %1%2:%3").arg(r).arg(e > r ? "-" + QString::number(e) : "").arg(cellName(cell));
+        r = e + 1;
+      }
+    }
+    s[where + QString(" col %1").arg(c, 2, 10, QChar('0'))] = l;
+  }
+}
+
+State state() {
+  State s;
+  ToonzScene *sc = scene();
+  sheetState(s, "top", sc->getTopXsheet());
+  for (int i = 0; i < sc->getLevelSet()->getLevelCount(); ++i) {
+    TXshLevel *l = sc->getLevelSet()->getLevel(i);
+    QString d    = QString("type %1 path %2 dirty %3 |").arg(l->getType())
+                    .arg(l->getPath().getQString()).arg(int(l->getSimpleLevel() && l->getSimpleLevel()->getDirtyFlag()));
+    if (TXshSimpleLevel *sl = l->getSimpleLevel()) {
+      std::vector<TFrameId> fids;
+      sl->getFids(fids);
+      for (auto &f : fids)
+        d += " " + QString::fromStdString(f.expand(TFrameId::NO_PAD)) + "=" +
+             image(sl->getFrame(f, false));
+    } else if (TXshChildLevel *cl = l->getChildLevel()) {
+      d = QString("child");
+      sheetState(s, "sub " + text(l->getName()), cl->getXsheet());
+    }
+    s["level " + text(l->getName())] = d;
+  }
+  QString sel             = "none";
+  TSelection *selection   = app()->getCurrentSelection()->getSelection();
+  if (auto *ck = dynamic_cast<TCellKeyframeSelection *>(selection)) selection = ck->getCellSelection();
+  if (auto *c = dynamic_cast<TCellSelection *>(selection)) {
+    int r0, c0, r1, c1;
+    c->getSelectedCells(r0, c0, r1, c1);
+    sel = QString("cells %1,%2-%3,%4").arg(r0).arg(c0).arg(r1).arg(c1);
+  } else if (auto *c = dynamic_cast<TColumnSelection *>(selection)) {
+    sel = "columns";
+    for (int i : c->getIndices()) sel += " " + QString::number(i);
+  } else if (auto *f = dynamic_cast<TFilmstripSelection *>(selection)) {
+    sel = "frames";
+    for (auto &i : f->getSelectedFids()) sel += " " + QString::fromStdString(i.expand(TFrameId::NO_PAD));
+  } else if (selection)
+    sel = className(typeid(*selection));
+  s["selection"] = sel;
+  TFrameHandle *fh  = app()->getCurrentFrame();
+  TXshLevel *lv     = app()->getCurrentLevel()->getLevel();
+  s["current"] = QString("row %1 column %2 %3 level %4 object %5 sheet %6").arg(fh->getFrame())
+                     .arg(app()->getCurrentColumn()->getColumnIndex())
+                     .arg(fh->isEditingLevel() ? "frame " + QString::fromStdString(fh->getFid().expand(TFrameId::NO_PAD)) : QString("scene"))
+                     .arg(lv ? text(lv->getName()) : QString("none"))
+                     .arg(QString::fromStdString(app()->getCurrentObject()->getObjectId().toString()))
+                     .arg(sheet() == sc->getTopXsheet() ? "top" : "child");
+  s["scene"] = QString("dirty %1").arg(int(app()->getCurrentScene()->getDirtyFlag()));
+  const QMimeData *m = QApplication::clipboard()->mimeData();
+  s["clipboard"]     = m ? className(typeid(*m)) : QString("empty");
+  TUndoManager *u    = TUndoManager::manager();
+  const int at       = u->getCurrentHistoryIndex();
+  TUndo *item        = at > 0 ? u->getUndoItem(at) : nullptr;
+  s["history"] = QString("%1 of %2 %3").arg(at).arg(u->getHistoryCount())
+                     .arg(item ? QString::number(item->getHistoryType()) + " " + text(item->getHistoryString()) : QString());
+  // everything the file would say of the sheets (pegbars, fxs, ...)
+  const TFilePath tmp((env("DRIVE_WORK") + "/state.xml").toStdWString());
+  {
+    TOStream os(tmp);
+    os.openChild("tnz");
+    os.openChild("levelSet");
+    sc->getLevelSet()->saveData(os);
+    os.closeChild();
+    os.openChild("xsheet");
+    os << *sc->getTopXsheet();
+    os.closeChild();
+    os.closeChild();
+  }
+  std::ifstream f(tmp.getQString().toStdString(), std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  s["file"] = QString::fromStdString(nexttoonz_test::canonicalScene(ss.str()));
+  return s;
+}
+
+struct Driver : QObject {
+  QTimer timer, asks;
+  QElapsedTimer quiet, whole;
+  QStringList steps, answers;
+  int at    = -1;
+  bool busy = false;
+  State last;
+  std::map<QString, int> signalled;
+  TFilmstripSelection *frames = nullptr;
+
+  void count(const QString &n) { ++signalled[n]; }
+  void begin() {
+    QFile f(env("DRIVE_STEPS"));
+    f.open(QIODevice::ReadOnly);
+    for (QString l : QString::fromUtf8(f.readAll()).split('\n')) {
+      l = l.section('#', 0, 0).trimmed();
+      if (l.startsWith("answer ")) answers << l.mid(7);
+      else if (!l.isEmpty()) steps << l;
+    }
+    whole.start();
+    quiet.start();
+    connect(&timer, &QTimer::timeout, this, [this] { tick(); });
+    timer.start(10);
+    // (a timer does not fire inside its own call, where a question waits)
+    connect(&asks, &QTimer::timeout, this, [this] { dialogs(); });
+    asks.start(20);
+  }
+  void listen() {
+    auto *x = app()->getCurrentXsheet();
+    connect(x, &TXsheetHandle::xsheetChanged, this, [this] { count("xsheet"); });
+    connect(x, &TXsheetHandle::xsheetSwitched, this, [this] { count("xsheetSwitched"); });
+    connect(x, &TXsheetHandle::xsheetSoundChanged, this, [this] { count("sound"); });
+    auto *s = app()->getCurrentScene();
+    connect(s, &TSceneHandle::sceneChanged, this, [this] { count("scene"); });
+    connect(s, &TSceneHandle::castChanged, this, [this] { count("cast"); });
+    auto *l = app()->getCurrentLevel();
+    connect(l, &TXshLevelHandle::xshLevelChanged, this, [this] { count("level"); });
+    connect(l, &TXshLevelHandle::xshLevelSwitched, this, [this] { count("levelSwitched"); });
+    connect(app()->getCurrentColumn(), &TColumnHandle::columnIndexSwitched, this, [this] { count("column"); });
+    connect(app()->getCurrentObject(), &TObjectHandle::objectSwitched, this, [this] { count("object"); });
+    connect(app()->getCurrentFrame(), &TFrameHandle::frameSwitched, this, [this] { count("frame"); });
+    connect(app()->getCurrentSelection(), &TSelectionHandle::selectionSwitched, this, [this] { count("selection"); });
+    connect(app()->getCurrentSelection(), &TSelectionHandle::selectionChanged, this, [this] { count("selectionChanged"); });
+  }
+  // what is different from the step before
+  void changes() {
+    QString sig;
+    for (auto &i : signalled) sig += " " + i.first + (i.second > 1 ? "*" + QString::number(i.second) : QString());
+    if (!sig.isEmpty()) say("  signals" + sig);
+    signalled.clear();
+    State now = state();
+    for (auto &i : last) if (!now.count(i.first)) say("  - " + i.first);
+    for (auto &i : now) {
+      auto b = last.find(i.first);
+      if (b != last.end() && b->second == i.second) continue;
+      if (i.first != "file") { say(("  " + i.first + ": " + i.second).trimmed().prepend("  ")); continue; }
+      const QByteArray t = i.second.toUtf8();
+      const QString h    = md5(t);
+      say("  file " + h);
+      QFile f(env("DRIVE_FILES") + "/" + h + ".txt");
+      if (!f.exists() && f.open(QIODevice::WriteOnly)) f.write(QByteArray(t).replace(' ', '\n'));
+    }
+    last = now;
+  }
+  void dialogs() {
+    QWidget *m = QApplication::activeModalWidget();
+    if (!m) {
+      for (QWidget *w : QApplication::topLevelWidgets())
+        if (w->isVisible() && QString(w->metaObject()->className()) == "StartupPopup") w->hide();
+      return;
+    }
+    if (m->inherits("DVGui::ProgressDialog")) return;
+    if (QString(m->metaObject()->className()) == "LevelCreatePopup") return;  // newlevel's own
+    QStringList l, bs;
+    QList<QPushButton *> buttons = m->findChildren<QPushButton *>();
+    for (QLabel *x : m->findChildren<QLabel *>()) if (!x->text().isEmpty()) l << x->text();
+    for (QPushButton *b : buttons) bs << b->text();
+    say("  ASKED " + QString(m->metaObject()->className()) + " '" + m->windowTitle() + "': " +
+        l.join(" | ").replace('\n', ' ') + " [" + bs.join("][") + "]");
+    QString want;
+    for (const QString &rule : answers)
+      if (l.join(" | ").contains(rule.section("=>", 0, 0))) { want = rule.section("=>", 1); break; }
+    if (at < 0 && want.isEmpty()) want = "Change Project";
+    for (QPushButton *b : buttons)
+      if (b->text() == want) { say("  ANSWER " + want); b->click(); return; }
+    if (QDialog *d = qobject_cast<QDialog *>(m)) d->reject(); else m->close();
+  }
+
+  TXshLevel *level(const QString &n) { return scene()->getLevelSet()->getLevel(n.toStdWString()); }
+  static TFrameId fid(const QString &s) {
+    QRegExp e("(\\d+)([a-z]?)");
+    e.exactMatch(s);
+    return TFrameId(e.cap(1).toInt(), e.cap(2));
+  }
+  void cells(int r0, int c0, int r1, int c1) {
+    app()->getCurrentFrame()->setFrame(r0);
+    app()->getCurrentColumn()->setColumnIndex(c0);
+    TCellSelection *s = viewer()->getCellSelection();
+    s->selectNone();
+    s->selectCells(r0, c0, r1, c1);
+    s->makeCurrent();
+  }
+  void mouse(XsheetGUI::DragTool *t, int phase, int r, int c, Qt::KeyboardModifiers m) {
+    const QPoint p = viewer()->positionToXY(CellPosition(r, c)) + QPoint(3, 3);
+    const QEvent::Type ty[] = {QEvent::MouseButtonPress, QEvent::MouseMove, QEvent::MouseButtonRelease};
+    QMouseEvent e(ty[phase], p, Qt::LeftButton, Qt::LeftButton, m);
+    if (phase == 0) t->onClick(&e); else if (phase == 1) t->onDrag(&e); else t->onRelease(&e);
+  }
+  static int type(const QString &n) {
+    return n == "vector" ? PLI_XSHLEVEL : n == "toonz" ? TZP_XSHLEVEL : n == "raster" ? OVL_XSHLEVEL : n.toInt();
+  }
+  bool preference(const QString &n, int v) {
+    static const std::map<QString, PreferencesItemId> ids = {
+        {"autoCreate", EnableAutocreation}, {"inHold", EnableCreationInHoldCells}, {"autoStretch", EnableAutoStretch},
+        {"autoRenumber", EnableAutoRenumber}, {"animationSheet", NumberingSystem}, {"deleteShifts", deleteCommandBehavior},
+        {"pasteOverwrites", pasteCellsBehavior}, {"dragColumns", DragCellsBehaviour}, {"removeUnused", autoRemoveUnusedLevels},
+        {"syncRenumber", syncLevelRenumberWithXsheet}, {"linkName", linkColumnNameWithLevel}, {"moveExpressions", modifyExpressionOnMovingReferences},
+        {"levelType", DefLevelType}, {"unifyToggles", unifyColumnVisibilityToggles}};
+    auto i = ids.find(n);
+    if (i == ids.end()) return false;
+    Preferences *p = Preferences::instance();
+    static const QStringList ints = {"deleteShifts", "pasteOverwrites", "dragColumns", "levelType", "animationSheet"};
+    if (ints.contains(n)) p->setValue(i->second, v, false); else p->setValue(i->second, v != 0, false);
+    return true;
+  }
+  QString run(const QString &step) {
+    const QStringList a = step.split(' ', Qt::SkipEmptyParts);
+    const QString v     = a[0];
+    auto I = [&](int i) { return a.value(i).toInt(); };
+    if (v == "do") {
+      QAction *act = CommandManager::instance()->getAction(a.value(1).toUtf8().constData());
+      if (!act) return "no such command";
+      if (!act->isEnabled()) return "disabled";
+      CommandManager::instance()->execute(a.value(1).toUtf8().constData());
+    } else if (v == "undo") { if (!TUndoManager::manager()->undo()) return "nothing"; }
+    else if (v == "redo") { if (!TUndoManager::manager()->redo()) return "nothing"; }
+    else if (v == "cells") cells(I(1), I(2), I(3), I(4));
+    else if (v == "current") { app()->getCurrentFrame()->setFrame(I(1)); app()->getCurrentColumn()->setColumnIndex(I(2)); }
+    else if (v == "columns") {
+      TColumnSelection *s = viewer()->getColumnSelection();
+      s->selectNone();
+      app()->getCurrentColumn()->setColumnIndex(I(1));
+      for (int i = 1; i < a.size(); ++i) s->selectColumn(I(i), true);
+      s->makeCurrent();
+    } else if (v == "frames") {  // frames <level> <frame>...
+      TXshLevel *l = level(a.value(1));
+      if (!l) return "no such level";
+      std::vector<TFrameId> there;  // (others cannot be selected)
+      for (int i = 2; i < a.size(); ++i)
+        if (l->getSimpleLevel() && l->getSimpleLevel()->isFid(fid(a[i]))) there.push_back(fid(a[i]));
+      if (there.empty()) return "no such frame";
+      app()->getCurrentLevel()->setLevel(l);
+      app()->getCurrentFrame()->setFid(there.front());
+      if (!frames) frames = new TFilmstripSelection;
+      frames->selectNone();
+      for (auto &f : there) frames->select(f, true);
+      frames->makeCurrent();
+    } else if (v == "addframes") {  // addframes <from> <to> <step>: the popup's OK
+      TXshSimpleLevel *l = app()->getCurrentLevel()->getSimpleLevel();
+      if (!l) return "no level";
+      FilmstripCmd::addFrames(l, I(1), I(2), I(3));
+    } else if (v == "put") {  // put <row> <column> <level|-> <frame> <count>: no undo
+      TXshLevel *l = level(a.value(3));
+      for (int i = 0; i < I(5); ++i) sheet()->setCell(I(1) + i, I(2), l ? TXshCell(l, fid(a[4])) : TXshCell());
+      sheet()->updateFrameCount();
+      app()->getCurrentXsheet()->notifyXsheetChanged();
+    } else if (v == "lock") { if (!sheet()->getColumn(I(1))) return "no column"; sheet()->getColumn(I(1))->lock(I(2)); }
+    else if (v == "name") sheet()->getStageObject(TStageObjectId::ColumnId(I(1)))->setName(a.value(2).toStdString());
+    else if (v == "expression") {  // expression <column> <text>: of its Y
+      TDoubleParam *p = sheet()->getStageObject(TStageObjectId::ColumnId(I(1)))->getParam(TStageObject::T_Y);
+      TDoubleKeyframe k;
+      k.m_frame = 0; k.m_type = TDoubleKeyframe::Expression; k.m_expressionText = step.section(' ', 2).toStdString();
+      p->setKeyframe(k);
+      ExpressionReferenceManager::instance()->init();
+      app()->getCurrentXsheet()->notifyXsheetChanged();
+    } else if (v == "extend") {  // extend <r0> <c0> <r1> <c1> <insert> <upwards> <row>...
+      cells(I(1), I(2), I(3), I(4));
+      std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeLevelExtenderTool(viewer(), I(5), I(6)));
+      const int c = I(2);
+      t->onClick(CellPosition(I(6) ? I(1) - 1 : I(3) + 1, c));
+      for (int i = 7; i < a.size(); ++i) t->onDrag(CellPosition(I(i), c));
+      t->onRelease(CellPosition(I(a.size() - 1), c));
+    } else if (v == "move") {  // move <r0> <c0> <r1> <c1> <keys|-> <row,column>...
+      cells(I(1), I(2), I(3), I(4));
+      Qt::KeyboardModifiers m = Qt::NoModifier;
+      if (a[5].contains('s')) m |= Qt::ShiftModifier;
+      if (a[5].contains('c')) m |= Qt::ControlModifier;
+      if (a[5].contains('a')) m |= Qt::AltModifier;
+      std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeLevelMoverTool(viewer()));
+      mouse(t.get(), 0, I(1), I(2), m);
+      int r = 0, c = 0;
+      for (int i = 6; i < a.size(); ++i) mouse(t.get(), 1, r = a[i].section(',', 0, 0).toInt(), c = a[i].section(',', 1).toInt(), m);
+      mouse(t.get(), 2, r, c, m);
+    } else if (v == "movecolumns") {  // movecolumns <grabbed> <column>...: of the selection
+      std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeColumnMoveTool(viewer()));
+      mouse(t.get(), 0, 0, I(1), Qt::NoModifier);
+      for (int i = 2; i < a.size(); ++i) mouse(t.get(), 1, 0, I(i), Qt::NoModifier);
+      mouse(t.get(), 2, 0, I(a.size() - 1), Qt::NoModifier);
+    } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
+      CommandManager::instance()->execute(MI_NewLevel);
+      LevelCreatePopup *p = nullptr;
+      for (QWidget *w : QApplication::topLevelWidgets()) if (auto *q = dynamic_cast<LevelCreatePopup *>(w)) p = q;
+      if (!p) return "no popup";
+      p->m_levelTypeOm->setCurrentIndex(p->m_levelTypeOm->findData(type(a.value(1))));
+      p->m_nameFld->setText(a.value(2));
+      p->m_fromFld->setValue(I(3)); p->m_toFld->setValue(I(4)); p->m_stepFld->setValue(I(5)); p->m_incFld->setValue(I(6));
+      p->m_widthFld->setValue(2.0); p->m_heightFld->setValue(1.0); p->m_dpiFld->setValue(40.0);
+      const bool ok = p->apply();
+      p->close();
+      return ok ? "true" : "false";
+    } else if (v == "removelevel") {
+      TXshLevel *l = level(a.value(1));
+      if (!l) return "no such level";
+      return LevelCmd::removeLevelFromCast(l, nullptr, true) ? "true" : "false";
+    } else if (v == "tool") app()->getCurrentTool()->setTool(a.value(1));
+    else if (v == "draw") {  // draw <x0> <y0> <x1> <y1>: a stroke of the current tool, as SceneViewer::onPress
+      TTool *t = app()->getCurrentTool()->getTool();
+      if (!t || !t->isEnabled()) return "tool not enabled";
+      t->setViewer(app()->getActiveViewer());
+      if (t->preLeftButtonDown()) { t = app()->getCurrentTool()->getTool(); if (!t || !t->isEnabled()) return "tool not enabled now"; t->setViewer(app()->getActiveViewer()); }
+      TMouseEvent e;
+      e.m_buttons = Qt::LeftButton; e.m_button = Qt::LeftButton;
+      const TPointD p(I(1), I(2)), q(I(3), I(4));
+      app()->getCurrentTool()->setToolBusy(true);
+      t->leftButtonDown(p, e);
+      for (int i = 1; i <= 4; ++i) t->leftButtonDrag(p + (i / 4.0) * (q - p), e);
+      t->leftButtonUp(q, e);
+      app()->getCurrentTool()->setToolBusy(false);
+    } else if (v == "pref") { if (!preference(a.value(1), a.value(1) == "levelType" ? type(a.value(2)) : I(2))) return "no such preference"; }
+    else if (v == "flip") viewer()->flipOrientation();
+    else if (v == "save") return IoCmd::saveScene(TFilePath((env("DRIVE_WORK") + "/" + a.value(1)).toStdWString()), 0) ? "true" : "false";
+    else return "unknown step";
+    return "";
+  }
+  void tick() {
+    if (whole.elapsed() > env("DRIVE_LIMIT").toInt() * 1000) { say("TIMEOUT"); _exit(3); }
+    if (busy) { quiet.restart(); return; }
+    if (at < 0) {
+      if (!scene() || text(scene()->getSceneName()) != env("DRIVE_SCENE")) { quiet.restart(); return; }
+      if (quiet.elapsed() < 2500) return;
+      // (the viewer becomes the current one when the mouse enters it)
+      for (QWidget *w : QApplication::allWidgets())
+        if (auto *x = dynamic_cast<XsheetViewer *>(w)) if (x->isVisible()) app()->setCurrentXsheetViewer(x);
+      for (QWidget *w : QApplication::allWidgets())
+        if (auto *x = dynamic_cast<SceneViewer *>(w)) if (x->isVisible() && !app()->getActiveViewer()) app()->setActiveViewer(x);
+      if (!viewer() || !app()->getActiveViewer()) { say("NO XSHEET OR SCENE VIEWER"); _exit(4); }
+      listen();
+      say("START"); changes(); at = 0; quiet.restart(); return;
+    }
+    if (quiet.elapsed() < 30) return;  // what a step leaves for the event loop
+    busy = true;
+    QMetaObject::invokeMethod(this, [this] { next(); }, Qt::QueuedConnection);
+  }
+  void next() {
+    if (at > 0) changes();
+    if (at >= steps.size()) { say("DONE"); _exit(0); }
+    say(steps[at]);
+    const QString r = run(steps[at]);
+    if (!r.isEmpty()) say("  returned " + r);
+    ++at;
+    busy = false;
+    quiet.restart();
+  }
+};
+
+void start() {
+  unsetenv("DYLD_INSERT_LIBRARIES");
+  if (env("DRIVE_STEPS").isEmpty() || out) return;
+  out = fopen(getenv("DRIVE_LOG"), "w");
+  if (!out) return;
+  // no place in the Dock, and the focus stays where it is
+  [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+  (new Driver)->begin();
+}
+}  // namespace
+Q_COREAPP_STARTUP_FUNCTION(start)

@@ -173,7 +173,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 | Windows | windows-2025，VS 2026 | 自定义 Qt 5.15.2 WinTab 版 | 无 |
 | clang-format | ubuntu-latest，仅 PR | | 仅检查改动行，clang-format-14 |
 
-- Linux 和 macOS workflow 对任何分支的 push 都触发，但排除 `doc/**`、README、`.github/**` 的改动；Windows 只在 master 的 push 和 PR 上触发。
+- Linux 和 macOS workflow 对任何分支的 push 都触发，但排除 `doc/**`、README、`.github/**` 的改动；Windows 只在 master 的 push 和 PR 上触发（2026-12-12 起在本 fork 上停用）。
 - 本 fork 有 4 个 workflow 文件但 0 次运行，匿名访问 Actions 页面时侧边栏不列出任何 workflow。这与"fork 继承的 workflow 默认禁用，需要仓库所有者在 Actions 标签页启用"的状态一致。Settings 里的 Actions permissions 是另一个开关，已经是 Allow all。
 - 没有 `.clang-tidy`、sanitizer、覆盖率、`CMakePresets.json`。只有 GCC 得到少量警告标志，Clang 没有任何额外警告，没有 `-Wall`。
 - `tcomposer` 是唯一可驱动 golden 测试的命令行渲染器：`tcomposer <scene.tnz> [-o dst] [-range a b] [-step n] [-nthreads N] [-TOONZROOT dir]`。它创建完整的 `QApplication`，要求 stuff 目录（缺失时非 Windows 直接 abort，Windows 以 1 退出）和项目文件（找不到项目或场景、场景加载异常时返回 -2），矢量层和 GL 特效需要 GL 上下文。退出码：0 全部完成，-1 有帧未完成或未捕获异常，-2 项目或场景加载失败，1 参数错误，2 连续内存耗尽。
@@ -278,7 +278,8 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 决策：
 
 - macOS arm64 与 macOS x86_64 保持 parity：两者都是阻塞 CI，都出发布产物。arm64 用 `macos-15` 或 `macos-26` runner，x86_64 用 `macos-15-intel`，后者在 2027 年 8 月退役前保持。
-- x64 Linux 与 x64 Windows 的产品支持状态待定（见第 5 节）。在决定之前，继承的 Linux 和 Windows workflow 继续运行，但不阻塞。
+- x64 Linux 的产品支持状态待定（见第 5 节），它的 CI 必须绿。
+- x64 Windows 是目标平台之外：所有者 2026-12-12 决定停用它的 CI，允许构建坏着；待 macOS 和 iOS 完成后再定外壳和核心的去 Qt。代码里 Windows 的分支和 CMake 里 Windows 的部分不删。
 - aarch64 Linux 不做。所有者判断消费级 arm Linux 桌面没有市场。
 - CI 只用 GitHub 托管的标准 runner。公开仓库上标准 runner 免费且不限时长，含 Linux x64、Windows x64、macOS arm64（M1，3 vCPU，7 GB）与 macOS Intel；只有 larger runner 收费。免费账户并发 20 个 job，其中 macOS 最多 5 个；单 job 6 小时；cache 每仓库 10 GB。不使用自托管 runner（公开仓库上有安全风险），不付费。
 - 不使用 `macos-14`，它在 2026 年 11 月 2 日下线。
@@ -419,7 +420,7 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 
 完成判据：
 
-- 核心库的默认 CMake 目标不链接 Qt；"无 Qt"构建作为阻塞 CI job 常驻，编译、链接并通过全部单测与 round-trip 测试。
+- 核心库的默认 CMake 目标不链接 Qt；"无 Qt"构建有常驻的 CI job，存在且必须绿（2026-12-12 所有者定，不加分支保护；原文是"阻塞 CI job"），编译、链接并通过全部单测与 round-trip 测试。
 - 核心与渲染路径无任何 `QProcess` 或等价的子进程调用。
 - tcomposer、tconverter、tcleanupper 与应用的打开、保存、渲染入口通过引擎 API 调用核心，golden 全部通过（2026-11-18 按 Q7 修改，原文是"桌面 Qt UI 通过引擎 API 调用核心"）。
 - 核心库不链接桌面 OpenGL；无 Qt 构建的核心单测在 iPad 模拟器里通过（同日，按 Q1 新增）。
@@ -503,7 +504,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | 事项 | 当前倾向 | 需要的输入 |
 |---|---|---|
 | x64 Linux 作为产品目标 | 不论是否作为产品，Linux x64 都是最便宜的无头 golden 测试平台，建议至少保留为 CI 测试床 | 所有者决定 |
-| x64 Windows 作为产品目标 | 继承的 workflow 继续跑，不阻塞 | 所有者决定 |
+| x64 Windows 作为产品目标 | 目标平台之外（2026-12-12 所有者定）：workflow 已停用，构建允许坏着（已知问题 103） | macOS 和 iOS 完成后，再定外壳和核心的去 Qt |
 | Windows 上的测试可移植性 | 库和程序在 Windows 上已全部能编译链接（2026-11-20，`78ed1ce07`）；只有测试没移植到 MSVC，Windows 的 CI 因此不编测试（`-DWITH_TESTS=OFF`），只回答"产品能不能在 Windows 上构建"。剩下三类：(1) `test_tlevel_io_qt.cpp` 的测试体没按 `_WIN32` 排除，它比较的 `renumberFidsWithQt`/`WithoutQt` 在 Windows 上不编，链接缺这两个符号；(2) Qt 5.15.2 的 `qlist.h` 在 VS 18 下用已去掉的 `stdext::make_checked_array_iterator`，`test_d0_io.cpp` 还有一处 `QStringList` 的 `==`；(3) `test_style_canvas.cpp:175` 的局部变量叫 `small`，Windows 的 `rpcndr.h` 有 `#define small char`。改完这三类，后面可能还有没编到的测试 | Windows 成为产品目标时，或有人在 Windows 上开发时 |
 | Skia 的获取方式 | 优先 vcpkg 的 skia port（metal、vulkan、graphite 特性），不可行时转 D6 的触发条件 1 | Phase 1 开工时试 |
 | Qt6 最低版本 | 6.7 是 QRhiWidget 的下限，倾向 6.8 LTS 或更高 | 合并 #6919 时确认其目标版本 |

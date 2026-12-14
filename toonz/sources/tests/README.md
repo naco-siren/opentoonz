@@ -54,14 +54,14 @@ ctest -R TFilePath
 
 ## Building the core without Qt
 
-Phase 2 of the plan moves the core libraries off Qt one step at a time
-(`doc/nexttoonz_core_noqt.md`). `-DWITH_QT=OFF` configures a build that does
-not look for Qt at all: it has the canvas libraries, tnzcore made of the
-sources that are off Qt already (`TNZCORE_NOQT_SOURCES` in
-`tnzcore/CMakeLists.txt`) and the unit tests that need no more
-(`NEXTTOONZ_CORE_NOQT_TEST_SOURCES` here, still registered as `core.*`). The
-application, the command-line tools, the toonzlib and GL canvas tests, the
-golden renders and the fixture generator are left out. Use a build directory
+The core libraries have no Qt (Phase 2 of the plan,
+`doc/nexttoonz_core_noqt.md`). `-DWITH_QT=OFF` configures a build that does
+not look for Qt at all: it has the core, the same libraries from the same
+source lists as the full build (stdfx without its two OpenCV fxs,
+`WITH_OPENCV_FXS`), the engine API, and the unit tests that need no Qt
+(`NEXTTOONZ_CORE_NOQT_TEST_SOURCES` here, still registered as `core.*`, and
+the `*_noqt` ones). The application, the command-line tools, the GL canvas
+tests, the golden renders and the fixture generator are left out. Use a build directory
 of its own; the third-party libraries are found as in the full build:
 
 ```
@@ -614,6 +614,7 @@ every frame, so that a regression anywhere shows up somewhere.
 | `animated_palette_tlv_aa`, `animated_palette_tlv`, `animated_palette_pli` | 8 each | an animated palette (known issue 41): one style keyed to a different colour on every frame fills the same shape, on a tlv level with antialias softness 1, the same without it, and a pli level; every frame must show its own keyframe's colour, with any number of render threads |
 | `animated_palette_pli_cmapped` | 8 | the same animated palette on a vector level under a palette filter on lines, which turns the frame into a Toonz raster image first and keeps the level's palette (known issue 49) |
 | `texture_sequence_tlv` | 8 | a Toonz raster level whose palette has no animation, filled with a texture style whose texture is an image sequence (`extras/texture_seq..png`, one colour per frame); frame f must show texture frame f with any number of render threads (known issue 48) |
+| `output_stretch`, `output_stereo`, `output_opaque` | 4 each | the output settings the application and tcomposer treat differently (known issue 104): a time stretch over part of the scene, the two eyes of a stereoscopic render, a movie type without an alpha channel over a translucent background. No goldens: `engine/test_application_render.cpp` pins what each of the two renders |
 | `stage_showcase` | 12 | keyframe interpolation types, rotation, non-uniform scale, shear, a two-level pegbar hierarchy, a motion path, stacking order, column opacity, colour filter and visibility, cell timing |
 
 `fx_sweep_font_*`, `fx_sweep_rand_*`, `fx_sweep_gpu*_*` and `vector_styles`

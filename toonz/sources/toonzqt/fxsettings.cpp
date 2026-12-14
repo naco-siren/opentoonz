@@ -13,7 +13,8 @@
 #include "tspectrumparam.h"
 #include "tfxattributes.h"
 #include "toutputproperties.h"
-#include "pluginhost.h"
+#include "fxplugins/pluginhost.h"
+#include "toonzqt/pluginpages.h"
 #include "tenv.h"
 #include "tsystem.h"
 #include "docklayout.h"
@@ -1161,7 +1162,7 @@ void ParamsPageSet::createControls(const TFxP& fx, int index,
     m_buildingMacroFx      = owningMacro;
     m_buildingMacroFxPath  = macroFxPath;
     m_buildingMacroFxIndex = index;
-    plugin->build(this);
+    buildPluginPages(plugin, this);
     m_buildingMacroFx = nullptr;
     m_buildingMacroFxPath.clear();
     m_buildingMacroFxIndex = -1;

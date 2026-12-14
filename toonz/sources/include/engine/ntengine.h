@@ -74,6 +74,22 @@ typedef void (*LogFunction)(void *context, LogLevel level,
                             const char *message);
 typedef void (*HookFunction)(void *context);
 
+// Who sets the core up (step 20.1b, decision Q20.1-A of 2026-12-13).
+enum class EngineSetup : int {
+  // create(), as the table above says
+  byEngine = 0,
+  // The program has done it, all the table says for EngineUse::render and in
+  // its own order: the desktop application, whose main() does it between the
+  // splash screen, the translations and the plugins. create() sets nothing
+  // up. It looks whether the program has (the stuff directory, the library
+  // folders, the image formats, the camera's units, TThread::init()), and
+  // says what is missing (environment); it may be called again then. For
+  // EngineUse::render, and without systemPaths and the hooks, which nobody
+  // would use (invalidArgument). The program's image cache is not cleared
+  // when the engine is deleted.
+  byProgram = 1,
+};
+
 // How the engine is set up. Every field may stay at its default.
 struct EngineConfig {
   // argv[0] of the program: where the portable stuff directory is looked
@@ -92,7 +108,7 @@ struct EngineConfig {
   // What the engine does not link (decision Q11-F): the shell installs it.
   // Called once each during create(), on the calling thread, at the points
   // tcomposer did them: loadPlugins before the image formats and fxs are
-  // registered (toonzqt's PluginLoader), installGraphics after them
+  // registered (tnzfxplugins' PluginLoader), installGraphics after them
   // (TGLView::install(), the desktop OpenGL).
   HookFunction loadPlugins = nullptr;
   HookFunction installGraphics = nullptr;
@@ -108,6 +124,8 @@ struct EngineConfig {
   // What it is for (the table above); loadPlugins is called for
   // EngineUse::render only.
   EngineUse use = EngineUse::render;
+
+  EngineSetup setup = EngineSetup::byEngine;
 };
 
 // The engine: the core's setup for one process (the stuff directory,
@@ -115,12 +133,13 @@ struct EngineConfig {
 // dispatcher). At most one at a time, and one per process: the core's
 // registries cannot be set up twice.
 //
-// In the build with Qt (until step 20), create() for EngineUse::render
-// also makes the Qt application object if there is none, a QApplication as tcomposer's, and
-// reuses the one there is if it is a QGuiApplication (decision Q11-D: a
-// temporary desktop shim; the shader fxs need a GUI application object).
-// It installs the Qt main thread dispatcher (TThread::init()), so the
-// thread that calls create() is the main thread and must run Qt's events.
+// The engine has no Qt (step 20f of doc/nexttoonz_core_noqt.md). What a
+// desktop program does before create(): TnzQt::installServices() (tnzqt.h),
+// and to render, a QGuiApplication or QApplication, which fonts and the
+// shader fxs need (installShaderFxs(), as the installFxs hook, fails without
+// one and create() then says so). create() for EngineUse::render calls
+// TThread::init(), which makes the main thread dispatcher the program chose:
+// the thread that calls create() is the main thread, and must run its events.
 class NT_ENGINE_API Engine final {
 public:
   // Null, and *status says why, on failure; *status is ok otherwise.
@@ -166,6 +185,7 @@ public:
   const char *stuffDir() const noexcept;
 
 private:
+  friend class SceneAccess;
   struct Imp;
   Imp *m_imp;
 
@@ -174,6 +194,7 @@ private:
                                  const char *program, Status *status);
   static Engine *createForScenes(const EngineConfig &config,
                                  const char *program, Status *status);
+  static Engine *createOnProgram(const EngineConfig &config, Status *status);
   Scene *openSceneFile(const char *path, Status *status) noexcept;
 };
 

@@ -9,8 +9,6 @@
 // Qt's containers in the members below that keep the old interface: their
 // definitions are in tfxattributes_qt.cpp, built with Qt only (step 10g of
 // doc/nexttoonz_core_noqt.md).
-template <typename T>
-class QList;
 template <class T>
 class QStack;
 
@@ -74,10 +72,7 @@ public:
   void setMotionPoints(const std::vector<TPointD> &motionPoints) {
     m_motionPoints = motionPoints;
   }
-  const std::vector<TPointD> &motionPoints() const { return m_motionPoints; }
-  // with Qt only (tfxattributes_qt.cpp)
-  void setMotionPoints(const QList<TPointD> &motionPoints);
-  QList<TPointD> getMotionPoints();
+  const std::vector<TPointD>& motionPoints() const { return m_motionPoints; }
 
   void setMotionAffines(TAffine aff_Before, TAffine aff_After) {
     m_motionAffine[0] = aff_Before;

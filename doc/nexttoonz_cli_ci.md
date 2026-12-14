@@ -108,10 +108,12 @@ golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类�
 | Linux Build | Ubuntu gcc、Ubuntu clang | ubuntu-22.04 | 全部，`WITH_SKIA`（vcpkg 编的 Skia） | ctest 全部（386 个，golden 在 Xvfb 下）；装好的树上跑 tconverter 冒烟 | 任何分支推送、PR（排除 `doc/**` 等） |
 | | Fedora | fedora:latest 容器 | 全部，不带 Skia，**无编译缓存** | 无 | 同上 |
 | MacOS Build | arm64、x86_64 | macos-15、macos-15-intel | 全部，`WITH_SKIA`（skia-pack） | ctest 全部（381 个） | 同上 |
-| | macOS-noqt（仅在 wip，未推送） | macos-15-intel | `WITH_QT=OFF` | 无 Qt 的单测，iPad 模拟器 | |
+| | macOS-noqt | macos-15-intel | `WITH_QT=OFF`，不装 OpenCV 和 GLEW | 无 Qt 的单测，iPad 模拟器 | |
 | Sanitizers | ASan + UBSan | ubuntu-24.04 | 测试程序和 tcomposer | ctest 全部（386 个，含 golden） | 同上 |
-| Windows | | windows-2025 | 全部 | 无 | 只在 master 推送、PR、手动 |
+| Windows（**2026-12-12 起停用**，所有者定：目标平台之外，待 macOS 和 iOS 完成） | | windows-2025 | 全部 | 无 | 停用前：只在 master 推送、PR、手动 |
 | clang-format | | ubuntu-latest | | 只查改动的行 | 只在 PR |
+
+两个 `macos-15-intel` 作业的 Homebrew 包固定在 2026-08-23 的版本（`ci-scripts/macos/brew_install.sh`）：Homebrew 不再给 Intel 出新的预编译包，见 `nexttoonz_core_noqt.md` 11.2 节。
 
 `84f17b336` 那次（2026-11-17）各作业的时间，单位分钟，只列超过 20 秒的步骤：
 
@@ -271,7 +273,7 @@ Phase 1 把离线矢量换成 Skia 的 CPU 光栅化以后，"同一输入同一
 
 ### 3.6 不带 Qt，以及 iPad
 
-- `nexttoonz` 自己的代码不包含任何 Qt 头，只链接引擎库。引擎库在 Phase 2 结束（第 20 步）前内部仍链接 Qt，所以在那之前它在桌面上和 tcomposer 一样需要一个 Qt 应用对象；这个对象由引擎在初始化时按需创建（第 9、10 步之后只剩字体，第 18 步之后连字体也不需要），`nexttoonz` 的 `main` 不碰它。
+- `nexttoonz` 自己的代码不包含任何 Qt 头，只链接引擎库。引擎库从第 20f 步起不链接 Qt，也不再建 Qt 应用对象（2026-12-12）。带 Qt 的 `nexttoonz` 要画字、渲染着色器特效，就得像 tcomposer 那样在 `main` 里自己建应用对象、调 `TnzQt::installServices()`；这几行放在程序里，不进 `ntcli`。
 - 第 20 步之后，`WITH_QT=OFF` 的构建里也有 `nexttoonz`，能在不装 Qt 的 macOS runner 上跑 `render`、`inspect`、`diff`。
 - iPad 不能起子进程、没有终端。做法是把子命令实现成一个库（`ntcli`，入口 `int nt_cli_main(int argc, char **argv, nt_cli_io *io)`），桌面的 `nexttoonz` 只是它的 `main`；iPad 模拟器这条线用一个 iOS 测试宿主程序链接同一个库，经 `simctl spawn` 传参数、把结果写到模拟器的沙盒目录再取回，和 `tests/ios_gtest.sh` 跑单测的方式一样。这样"iPad 上的核心画出来的帧和 macOS 一样"就是一条 `render --hash-only` 加一次 `diff`。
 - 图像比较（`diff images`）只需要解码 PNG 和数数，第一版用 Python（numpy、Pillow，CI 已经装了），C++ 版在 iPad 线需要时再做。
@@ -304,7 +306,7 @@ viewer（Phase 3 之前是 OpenGL）、工具的辅助线和手感、对话框�
 | 阶段 | 内容 | 托管 runner | 主机（iMac） |
 |---|---|---|---|
 | S0 格式 | clang-format-14 查改动的行 | 每个 PR | |
-| S1 构建 | Linux gcc/clang、Fedora、macOS arm64/x86_64、无 Qt（macOS x86_64）、Windows（手动） | 每次推送和 PR | 增量构建被测提交；检查点时干净构建 |
+| S1 构建 | Linux gcc/clang、Fedora、macOS arm64/x86_64、无 Qt（macOS x86_64）。Windows 已停用（2.5 节） | 每次推送和 PR | 增量构建被测提交；检查点时干净构建 |
 | S2 单测 | ctest 去掉 golden，`--output-junit` | 每次 | 每次 |
 | S3 golden | 对仓库里的基线；有哈希清单的平台逐字节 | 每次（Linux 在 Xvfb 下，macOS 两种架构） | 每次（x86_64 macOS 有哈希清单） |
 | S4 A/B | 被测提交对基准提交：全部场景 × 线程 1 与 8，逐字节比较像素哈希；基准一边的结果取自基准提交的 CI 产物（不用再编一遍基准） | 每个 PR（同平台对同平台） | 每次；检查点加 GL 退路、加"之前"包的 GUI 截图 |
@@ -435,7 +437,7 @@ tools/ci/post.sh ~/nexttoonz-ci/results/<sha> --pr 123  # commit status 与 PR �
 
 | | 每个 PR（或推送） | 每个检查点（例如"Phase 2 第 1 到 8 步"） |
 |---|---|---|
-| 托管 runner | S0 到 S6 全部；S4 用基准提交的产物；对照总览图；不打包 | 同左，加打包（.app、.dmg、Linux 包）、Windows（手动触发）、S7 的趋势 |
+| 托管 runner | S0 到 S6 全部；S4 用基准提交的产物；对照总览图；不打包 | 同左，加打包（.app、.dmg、Linux 包）、S7 的趋势 |
 | 主机 | `quick`：增量构建、单测、golden、A/B（线程 1 与 8）、GUI 3 个场景、AI 验收（一轮盲比） | `checkpoint`：干净构建、A/B 加 GL 退路与"之前"包、GUI 全部场景、性能判定、Linux 虚拟机、iPad 模拟器、AI 验收（两轮盲比，更多图） |
 | 人 | 读简报，2 到 5 分钟 | 读简报，加 10 分钟以内的固定手动清单（3.8 节第 4 条） |
 

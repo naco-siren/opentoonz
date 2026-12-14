@@ -206,3 +206,5 @@ target_link_libraries(tnztools tnzglview)
 target_link_libraries(tnztools toonzglview)
 # DVGui::warning, in tfarm since step 13c
 target_link_libraries(tnztools tfarm)
+# The core's members with Qt types (step 20c of doc/nexttoonz_core_noqt.md)
+target_link_libraries(tnztools tnzqt)

@@ -4,6 +4,7 @@
 // conversion is nt::ConvertJob's, on an engine for levels only
 // (EngineUse::levels), which sets up what this main() did.
 
+#include "tnzqt.h"
 #include "engine/ntconvertjob.h"
 #include "ffmpegio.h"
 #include "engine/ntengine.h"
@@ -103,6 +104,10 @@ void installGraphics(void *) {
 //------------------------------------------------------------------------
 
 int main(int argc, char *argv[]) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
 #if defined(LINUX) || defined(FREEBSD)
   QGuiApplication app(argc, argv);
 #elif !defined(_WIN32) && !defined(MACOSX)

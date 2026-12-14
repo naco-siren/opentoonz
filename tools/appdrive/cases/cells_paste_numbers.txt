@@ -1,0 +1,29 @@
+# pasting when the preference says numbers only
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+pref pasteOverwrites 1
+cells 0 1 3 1
+do MI_Copy
+cells 0 2 0 2
+do MI_Paste
+undo
+redo
+cells 0 2 0 2
+do MI_PasteCellContent
+undo
+redo
+cells 0 6 0 6
+do MI_Paste
+undo
+redo
+cells 0 2 2 3
+do MI_Copy
+cells 6 1 6 1
+do MI_Paste
+undo
+redo

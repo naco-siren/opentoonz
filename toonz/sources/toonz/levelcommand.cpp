@@ -12,6 +12,7 @@
 #include "cellselection.h"
 #include "timagecache.h"
 
+#include "toonz/tlevelcmd.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/toonzscene.h"
 #include "toonz/txsheet.h"
@@ -37,88 +38,23 @@
 #include <QMainWindow>
 #include <QApplication>
 
-namespace {
-
-class DeleteLevelUndo final : public TUndo {
-  TXshLevelP m_xl;
-
-public:
-  DeleteLevelUndo(TXshLevel *xl) : m_xl(xl) {}
-
-  void undo() const override {
-    ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-    scene->getLevelSet()->insertLevel(m_xl.getPointer());
-    TApp::instance()->getCurrentScene()->notifyCastChange();
-  }
-  void redo() const override {
-    ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-    scene->getLevelSet()->removeLevel(m_xl.getPointer());
-    TApp::instance()->getCurrentScene()->notifyCastChange();
-  }
-
-  int getSize() const override { return sizeof *this + 100; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Delete Level  : %1")
-        .arg(QString::fromStdWString(m_xl->getName()))).toStdWString();
-  }
-};
-
-}  // namespace
-
 //-----------------------------------------------------------------------------
 
 bool LevelCmd::removeUnusedLevelsFromCast(bool showMessage) {
-  TApp *app         = TApp::instance();
-  ToonzScene *scene = app->getCurrentScene()->getScene();
-
-  TLevelSet *levelSet = scene->getLevelSet();
-
-  std::set<TXshLevel *> usedLevels;
-  scene->getTopXsheet()->getUsedLevels(usedLevels);
-
-  std::vector<TXshLevel *> unused;
-
-  for (int i = 0; i < levelSet->getLevelCount(); i++) {
-    TXshLevel *xl = levelSet->getLevel(i);
-    if (usedLevels.count(xl) == 0) unused.push_back(xl);
-  }
-  if (unused.empty()) {
-    if (showMessage) DVGui::error(QObject::tr("No unused levels"));
-    return false;
-  } else {
-    TUndoManager *um = TUndoManager::manager();
-    um->beginBlock();
-    for (int i = 0; i < (int)unused.size(); i++) {
-      TXshLevel *xl = unused[i];
-      um->add(new DeleteLevelUndo(xl));
-      scene->getLevelSet()->removeLevel(xl);
-    }
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->notifyCastChange();
-
-    um->endBlock();
-  }
-  return true;
+  TCmdResult result = TLevelCmd::removeUnusedLevelsFromCast(
+      TApp::instance()->getXsheetCmdContext());
+  if (!result && showMessage)
+    DVGui::error(QString::fromStdWString(result.error));
+  return result.done;
 }
 
 bool LevelCmd::removeLevelFromCast(TXshLevel *level, ToonzScene *scene,
                                    bool showMessage) {
-  if (!scene) scene = TApp::instance()->getCurrentScene()->getScene();
-  if (scene->getChildStack()->getTopXsheet()->isLevelUsed(level)) {
-    if (showMessage) {
-      DVGui::error(
-          QObject::tr("It is not possible to delete the used level %1.")
-              .arg(QString::fromStdWString(
-                  level->getName())));  //"E_CantDeleteUsedLevel_%1"
-    }
-    return false;
-  } else {
-    TUndoManager *um = TUndoManager::manager();
-    um->add(new DeleteLevelUndo(level));
-    scene->getLevelSet()->removeLevel(level);
-  }
-  return true;
+  TCmdResult result = TLevelCmd::removeLevelFromCast(
+      level, scene, TApp::instance()->getXsheetCmdContext());
+  if (!result && showMessage)
+    DVGui::error(QString::fromStdWString(result.error));
+  return result.done;
 }
 
 void LevelCmd::loadAllUsedRasterLevelsAndPutInCache(bool cacheImagesAsWell) {
@@ -494,142 +430,18 @@ public:
 } revertToLastSaveCommand;
 
 //-----------------------------------------------------------------------------
-namespace {
-class addLevelToCastUndo final : public TUndo {
-  TXshLevelP m_xl;
-  std::wstring m_newName, m_oldName;
-
-public:
-  addLevelToCastUndo(TXshLevel *xl, const std::wstring newName = L"",
-                     const std::wstring oldName = L"")
-      : m_xl(xl), m_newName(newName), m_oldName(oldName) {}
-
-  void undo() const override {
-    TLevelSet *levelSet =
-        TApp::instance()->getCurrentScene()->getScene()->getLevelSet();
-    levelSet->removeLevel(m_xl.getPointer());
-    if (m_oldName != L"") m_xl->setName(m_oldName);
-    if (m_isLastInBlock)
-      TApp::instance()->getCurrentScene()->notifyCastChange();
-  }
-  void redo() const override {
-    TLevelSet *levelSet =
-        TApp::instance()->getCurrentScene()->getScene()->getLevelSet();
-    if (m_newName != L"") m_xl->setName(m_newName);
-    levelSet->insertLevel(m_xl.getPointer());
-    if (m_isLastInRedoBlock)
-      TApp::instance()->getCurrentScene()->notifyCastChange();
-  }
-
-  int getSize() const override { return sizeof *this + 100; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Add Level to Scene Cast : %1")
-        .arg(QString::fromStdWString(m_xl->getName()))).toStdWString();
-  }
-};
-
-};  // namespace
 
 void LevelCmd::addMissingLevelsToCast(const QList<TXshColumnP> &columns) {
   // make sure that the levels contained in the pasted columns are registered in
   // the scene cast it may rename the level if there is another level with the
   // same name
   std::set<TXshLevel *> levels;
-  // obtain level set contained in the specified columns
-  // it is used for checking and updating the scene cast when pasting
-  // based on TXsheet::getUsedLevels
-  for (auto column : columns) {
-    if (!column) continue;
-
-    TXshCellColumn *cellColumn = column->getCellColumn();
-    if (!cellColumn) continue;
-
-    int r0, r1;
-    if (!cellColumn->getRange(r0, r1)) continue;
-
-    TXshLevel *level = 0;
-    for (int r = r0; r <= r1; r++) {
-      TXshCell cell = cellColumn->getCell(r);
-      if (cell.isEmpty() || !cell.m_level) continue;
-
-      if (level != cell.m_level.getPointer()) {
-        level = cell.m_level.getPointer();
-        levels.insert(level);
-        if (level->getChildLevel()) {
-          TXsheet *childXsh = level->getChildLevel()->getXsheet();
-          childXsh->getUsedLevels(levels);
-        }
-      }
-    }
-  }
+  for (auto column : columns)
+    TLevelCmd::getUsedLevels(column.getPointer(), levels);
   LevelCmd::addMissingLevelsToCast(levels);
 }
 
 void LevelCmd::addMissingLevelsToCast(std::set<TXshLevel *> &levels) {
-  // remove zerary fx levels which are not registered in the cast
-  for (auto it = levels.begin(); it != levels.end();) {
-    if ((*it)->getZeraryFxLevel())
-      it = levels.erase(it);
-    else
-      ++it;
-  }
-
-  if (levels.empty()) return;
-  TUndoManager::manager()->beginBlock();
-  TLevelSet *levelSet =
-      TApp::instance()->getCurrentScene()->getScene()->getLevelSet();
-  bool castChanged = false;
-  // for each level
-  for (auto level : levels) {
-    std::wstring levelName = level->getName();
-
-    // search by level name
-    if (TXshLevel *levelInCast = levelSet->getLevel(levelName)) {
-      // continue if it is the same level. This should be in most cases
-      if (level == levelInCast) continue;
-
-      // if the the name is occupied by another level, then rename and register
-      // it
-      std::wstring oldName = levelName;
-      NameModifier nm(levelName);
-      levelName = nm.getNext();
-      while (1) {
-        TXshLevel *existingLevel = levelSet->getLevel(levelName);
-        // if the level name is not used in the cast, nothing to do
-        if (!existingLevel) break;
-        // try if the existing level is unused in the xsheet and remove from the
-        // cast
-        else if (Preferences::instance()->isAutoRemoveUnusedLevelsEnabled() &&
-                 LevelCmd::removeLevelFromCast(
-                     existingLevel,
-                     TApp::instance()->getCurrentScene()->getScene(), false)) {
-          DVGui::info(
-              QObject::tr("Removed unused level %1 from the scene cast. (This "
-                          "behavior can be disabled in Preferences.)")
-                  .arg(QString::fromStdWString(levelName)));
-          break;
-        }
-        levelName = nm.getNext();
-      }
-      addLevelToCastUndo *undo =
-          new addLevelToCastUndo(level, levelName, oldName);
-      undo->m_isLastInRedoBlock = false;  // prevent to emit signal
-      undo->redo();
-      TUndoManager::manager()->add(undo);
-      castChanged = true;
-    }
-    // if not found
-    else {
-      // register the level
-      addLevelToCastUndo *undo = new addLevelToCastUndo(level);
-      undo->redo();
-      TUndoManager::manager()->add(undo);
-      castChanged = true;
-    }
-  }
-
-  TUndoManager::manager()->endBlock();
-
-  if (castChanged) TApp::instance()->getCurrentScene()->notifyCastChange();
+  TLevelCmd::addMissingLevelsToCast(levels,
+                                    TApp::instance()->getXsheetCmdContext());
 }

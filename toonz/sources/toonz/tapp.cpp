@@ -7,9 +7,11 @@
 #include "iocommand.h"
 #include "mainwindow.h"
 #include "cellselection.h"
+#include "columncommand.h"
 #include "canvassizepopup.h"
 
 // TnzTools includes
+#include "tools/toolutils.h"
 #include "tools/tool.h"
 #include "tools/toolhandle.h"
 #include "tools/toolcommandids.h"
@@ -125,6 +127,39 @@ TApp::TApp()
   m_currentSelection     = TSelectionHandle::getCurrent();
 
   m_paletteController = new PaletteController();
+
+  m_xsheetCmdContext.xsheet           = m_currentXsheet;
+  m_xsheetCmdContext.scene            = m_currentScene;
+  m_xsheetCmdContext.object           = m_currentObject;
+  m_xsheetCmdContext.fx               = m_currentFx;
+  m_xsheetCmdContext.column           = m_currentColumn;
+  m_xsheetCmdContext.frame            = m_currentFrame;
+  m_xsheetCmdContext.level            = m_currentLevel;
+  m_xsheetCmdContext.levelPalette =
+      m_paletteController->getCurrentLevelPalette();
+  m_xsheetCmdContext.canDeleteColumns = [](const std::set<int> &columns) {
+    return ColumnCmd::checkExpressionReferences(columns, std::set<TFx *>(),
+                                                true);
+  };
+  m_xsheetCmdContext.dropCellSelection = [this]() {
+    // If the current selection is TCellSelection, clear the selection.
+    TCellSelection *cellSelection =
+        dynamic_cast<TCellSelection *>(m_currentSelection->getSelection());
+    if (cellSelection) cellSelection->selectNone();
+  };
+  m_xsheetCmdContext.drawingChanged = ToolUtils::notifyDrawingChanged;
+  m_xsheetCmdContext.iconsChanged   = [](TXshSimpleLevel *level,
+                                       const std::set<TFrameId> &frames,
+                                       bool removed) {
+    if (removed)
+      removeIcons(level, frames);
+    else
+      invalidateIcons(level, frames);
+  };
+  m_xsheetCmdContext.dropSelection = [this]() {
+    TSelection *selection = m_currentSelection->getSelection();
+    if (selection) selection->selectNone();
+  };
 
   connect(m_currentXsheet, &TXsheetHandle::xsheetChanged, this,
           &TApp::onXsheetChanged);
@@ -707,6 +742,7 @@ static void notifyPaletteChanged(TXshSimpleLevel *simpleLevel) {
     IconGenerator::instance()->notifyIconGenerated();
   else {  // ToonzVector needs to re-generate icons since it includes colors in
           // the cache.
+    IconGenerator::SharedPalettes sharedPalettes;
     for (int i = 0; i < (int)fids.size(); i++)
       IconGenerator::instance()->invalidate(simpleLevel, fids[i]);
   }

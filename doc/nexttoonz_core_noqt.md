@@ -184,17 +184,19 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 **过渡期（现在起到 Phase 2 结束前）**：CMake 选项 `WITH_QT`，默认 `ON`。
 
 - `WITH_QT=ON` 是今天的构建，什么都不变。
-- `WITH_QT=OFF` 配出一个不找 Qt 的构建：Qt 的包不查、`QT_*_LIB` 不定义、翻译关掉；只加入已经迁移完的库，以及还没迁移完的库里已经不用 Qt 的源文件（每个库一个 `<库>_NOQT_SOURCES` 清单，第 1 步只有 tnzcore 有）；单测只编不需要更多东西的那些。界面、命令行工具、golden、fixture 生成器都不进这个构建。
-- 防线是构建本身：不找 Qt 就没有 Qt 的头文件目录，清单里的源文件只要经任何一个头碰到 Qt 就编译失败；库链接不到 Qt，任何隐含的 Qt 依赖都在链接时失败（macOS 的动态库默认不允许未定义符号）。不需要另外写检查脚本。
+- `WITH_QT=OFF` 配出一个不找 Qt 的构建：Qt 的包不查、`QT_*_LIB` 不定义、翻译关掉；只加入核心库，与默认构建是同一份源文件（第 20g 步起；在那之前每个库一个 `<库>_NOQT_SOURCES` 清单）；单测只编不需要更多东西的那些。界面、命令行工具、golden、fixture 生成器都不进这个构建。
+- 防线是构建本身：不找 Qt 就没有 Qt 的头文件目录，清单里的源文件只要经任何一个头碰到 Qt 就编译失败；库链接不到 Qt，任何隐含的 Qt 依赖都在链接时失败（macOS 的动态库默认不允许未定义符号）。默认构建另有一个检查脚本（`ci-scripts/check_core_links.sh`，第 20g 步）。
 - 默认构建不受这个选项影响：配置时只多出新加的源文件，第 1 步实测编译命令逐字相同。
 
 **Phase 2 结束时**（计划的完成判据，加上 iPad）：
 
 1. 核心库的默认 CMake 目标不链接 Qt：每个 `<库>_NOQT_SOURCES` 等于它的全部源文件，清单和 `WITH_QT=OFF` 下的特殊处理就删掉；`WITH_QT=OFF` 从此只意味着"不构建界面"。
-2. 无 Qt 构建是阻塞的 CI job，编译、链接并通过全部单测与 round-trip 测试。按所有者的平台重点，放在 macOS x86_64 上（Q8）。
+2. 无 Qt 构建有自己的 CI job，它必须存在且必须绿（2026-12-12，所有者定，Q20-G：不加分支保护），编译、链接并通过全部单测与 round-trip 测试。按所有者的平台重点，放在 macOS x86_64 上（Q8）。
 3. 核心与渲染路径没有 `QProcess` 或等价的子进程调用（D10 第 2 条）。
 4. 桌面 Qt UI 经引擎 API 调用核心的入口（范围见 Q7），golden 全部通过。
 5. 同一个无 Qt 构建也不链接桌面 GL，能用 iOS 工具链为 iPad 模拟器编译，核心单测在模拟器里通过（Q1）。
+
+平台：macOS、Linux、iPadOS。Windows 是目标平台之外（2026-12-12，所有者定，见第 10 节），这几条不要求它。
 
 第 4 条按 Q7 的决定只要求入口：tcomposer、tconverter、tcleanupper 和应用的打开、保存、渲染经引擎 API；编辑命令只搬 iPad MVP 需要的那部分，其余随 Phase 3 的 viewer 上画布一起做。
 
@@ -286,8 +288,9 @@ tnzcanvas、tnzskia 本来就不带 Qt，已经在 iPad 模拟器里跑过单测
 | 17.1（已完成，9.12 节盘点，8.85 到 8.90 节做成的样子） | toonzlib 的 OpenGL 全部移到其上的新库 `toonzglview`（Q17-B、Q17.1-A）：只在交互画布上画的（`OpenGlPainter`、`ImagePainter` 的画法、`GLRasterPainter`、笔迹预览、Plastic 贴图），`RasterPainter` 的 OpenGL 改经后端接口（Q17.1-B），整帧和 placedRect 的渲染、Plastic 变形 fx 与矢量栅格化的退路改由 `toonzglview` 注册；toonzlib 不再链接 `tnzglview`、OpenGL、GLU、GLEW，CI 检查这一条（Q17-B） | toonzlib 的 GL 部分 | 同第 16 步，外加强制 OpenGL 的 A/B |
 | 18（已完成，9.13 节盘点，8.91 到 8.96 节做成的样子） | 文字：toonzlib 里写字的 QPainter（片头板、帧号）改成 tnzcore 的文字服务 `TTextService`，带 Qt 的构建内建 Qt 的实现（Q18-A 到 Q18-D）；片头板数据用标准类型（Q18-E）；toonzlib 最后的 `QString`；toonzlib 链接进无 Qt 构建和 iPad（MyPaint 暂按 Q18-F (b)，用生成的设置表）；TEnv 的 iOS 分支（Q18-I）；演示壳读场景、相机台渲染（Q18-G、Q18-H）。stdfx 的文字特效随第 19b 步，`TFont` 仍只在带 Qt 的构建里（Q18-B） | toonzlib 除脚本和 `*_qt.cpp` 以外全部 | 片头板和帧号对照步前的 Qt 代码逐字节相同（18a）；A/B；演示壳的相机台与桌面逐字节相同 |
 | 19（已完成，9.14 节盘点，8.97 到 8.104 节做成的样子；原来的 19、19b 两行并成一步，Q19-G） | QtScript 绑定移到新库 `toonzscript`（Q3、Q19-A）；stdfx 去 Qt：值类型照 Qt 的语义复制，GPU 特效移到桌面库 `tnzstdfxgl`（Q19-B），粒子的 OpenGL 退路改成注册的（Q19-C），文字特效和辉光的光圈经文字服务画（Q19-E）；stdfx 进无 Qt 构建；引擎 API 进无 Qt 构建和 iPad（Q19-F）；iPad 的主线程派发器（GCD）；演示壳的 "Fx"。没有的特效读成占位特效，场景照读、存回不变。OpenCV 的两个特效暂不上 iPad（Q19-D 暂定 (b)）。ShaderFx 和其余 GLSL 特效不进无 Qt 构建，留 Phase 3 | stdfx 除 OpenCV 的两个以外全部；引擎库 | 特效的钉子带不带 Qt 逐字节相同；文字特效、辉光与步前的 Qt 代码同进程逐字节相同；iPad 与桌面同场景同帧逐字节相同；两种 A/B |
-| 20 | 收口：核心库的默认目标不链接 Qt；`<库>_NOQT_SOURCES` 删掉；无 Qt 的 CI job 改为阻塞，核心库不链接桌面 GL，全部核心单测在 iPad 模拟器里通过（Q1）；Qt 的派发器和 `TThread::QtRunnable`（第 9 步放在 tnzcore 的 `*_qt.cpp` 里，Q9-A）搬出 tnzcore，放进界面一侧的适配库；Windows 的声音输出（`tsound_nt.cpp`，WinMM，不用 Qt）仍在 tnzcore，作为内置的后端（第 13e 步的决定），分叉时再搬 | 全部 | Phase 2 的完成判据（第 4 节） |
-| 21 | 界面里的编辑命令搬进库、配 characterization 测试；插件宿主的渲染适配器搬到核心。按 Q7 只做 iPad MVP 需要的命令（cell、column、level 的基本编辑），其余放到 Phase 3 | | 命令的单测；应用里人工验收 |
+| 20（已完成，9.15 节盘点，8.105 到 8.112 节做成的样子） | 收口：核心库的默认目标不链接 Qt；`<库>_NOQT_SOURCES` 删掉；无 Qt 的 CI job 存在且必须绿（Q20-G），核心库不链接桌面 GL，全部核心单测在 iPad 模拟器里通过（Q1）；Qt 的派发器和 `TThread::QtRunnable`（第 9 步放在 tnzcore 的 `*_qt.cpp` 里，Q9-A）搬出 tnzcore，放进界面一侧的适配库；Windows 的声音输出（`tsound_nt.cpp`，WinMM，不用 Qt）仍在 tnzcore，作为内置的后端（第 13e 步的决定），分叉时再搬 | 全部 | Phase 2 的完成判据（第 4 节） |
+| 20.1（已完成，9.16 节盘点，8.113 到 8.116 节做成的样子） | 应用的打开、保存、渲染经引擎 API（第 4 节判据第 4 条）：引擎的 `Scene` 要先能接管一个已在内存里、正被编辑的场景 | | 盘点时定 |
+| 21（已完成，9.17 节盘点，8.117 到 8.124 节做成的样子；MVP 的范围 Q21-A 是暂定，所有者可改） | 界面里的编辑命令搬进库、配 characterization 测试；插件宿主的渲染适配器搬到核心。按 Q7 只做 iPad MVP 需要的命令（cell、column、level 的基本编辑），其余放到 Phase 3 | | 命令的单测；应用里人工验收 |
 
 几点说明：
 
@@ -2691,6 +2694,371 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
   - **触发的原因不知道。** 排除了：系统更新（11 月 14 日以后没有重启过）、Qt 更换（10 月 3 日以后没动）、装了新字体（两个字体文件夹 12 月里没有变化）。这段时间里查到的与字体有关的变化只有一处：苹果可下载字体的目录文件 12 月 9 日刷新过，没有证据说明有关系。
   - 这个场景的字体没有指定字族，用系统缺省字体，8.3 节起就见过隔夜变化；规矩不变："改动前"要当天重渲。
 
+### 8.105 第 20a 步：钩子的测量和清单（2026-12-12）
+
+只加测试，没有改产品代码。
+
+**有没有哪个钩子在 `main()` 之前就被用到。** 只有一个：写进数据的翻译（`translateForData`），共 4 次，都是全局对象里的调色板给第一页取名字（"colors"）：`toonzlib/cleanupparameters.cpp` 的两个 `CleanupParameters`，`toonz/tpanels.cpp` 的两个颜色编辑控制器。那时还没有应用对象，也没有装翻译器，Qt 给的就是源文字，与核心自己的版本相同。所以 20e 改成程序在 `main()` 里安装，这 4 处的结果不变。
+- 怎么量的：不启动应用。把应用自己的目标文件（去掉 `main.cpp`）和全部库链成一个 `main` 只打印一行的程序，在 lldb 里给 15 个钩子下断点。只在 macOS 上量过。没有包括帧字母的排序（Linux 上是直接编进去的，不经钩子）和移到回收站。
+- 钉子：`DesktopServices.PalettesMadeBeforeMainHaveTheSourceText`。
+
+**程序装了哪些服务。** 现在没有一个桌面程序自己装：带 Qt 的构建里，核心内建的就是 Qt 的。iPad 演示壳装标准目录和派发器两个。`tests/toonzlib/test_desktop_services.cpp` 把"什么都不装时，每个都是 Qt 的"逐项钉住：设置、两种翻译、撤销历史的缺省文字、文字服务、缺省字体、标准目录、打开文档、历史日期、Shift-JIS、关卡格式的正则。20e 之后同一张单子要在程序装过之后仍然成立。派发器、声音、psd 图层名已有各自的测试。
+
+**帧字母在 Linux 上的差别（Q9 要的）。** Qt（ICU）与 C 库的 `wcscoll`，在 C、C.UTF-8、en_US.UTF-8 下**完全相同**：24 万多对同一大小写的字母，861 对混合大小写，325 对带重音的拉丁字母，78 对日文和中文。只有系统没有生成对应的语言环境时才不同（虚拟机上的 ja_JP：混合大小写 861 对里差 276 对，日文 78 对里差 11 对），因为 ICU 自带规则，C 库退回按码点排。测试是 `FrameLettersQt.*`，ctest 里另用 en_US 跑一遍。
+
+**钩子的清单：改用核心自己的版本，输出会不会变**（Q20-C 补充要的）：
+
+| 钩子 | 会不会变 | 20e 怎么做 |
+|---|---|---|
+| 设置存储 | 会：核心自己的什么都不存 | 服务 |
+| 写进数据的翻译、界面文字的翻译 | 会：非英文界面 | 服务 |
+| 撤销历史的缺省文字 | 会：非英文界面 | 并进界面文字的翻译，不另开接口 |
+| 文字服务、缺省字体 | 会 | 服务 |
+| 打开文档、标准目录 | 会 | 服务 |
+| 主线程派发器 | 会 | 服务 |
+| 声音设备格式、拖动播放 | 会 | 服务 |
+| 历史记录的日期 | 会：系统语言不是英文时，月份名不同 | 服务 |
+| Shift-JIS 解码、psd 图层名的编码 | macOS 不会；Linux 会（已知问题 85） | 服务 |
+| 关卡格式的正则 | 用户写了 PCRE 才有的语法时会 | 服务 |
+| 移到回收站 | 会：Linux 上核心自己的不会移 | 服务 |
+| 帧字母的排序 | 只在 Linux 缺语言环境时会；Windows 没有测过 | 服务。Q9 (b) 原来接受 Linux 的差别，按 Q20-C 的补充改为不变 |
+| `TGLEntries` 没装时的警告 | 不影响输出 | 用核心自己的 |
+| `renumberFids` | macOS、Linux 不会；Windows 没有测过 | 20b 已换；Windows 保留 Qt 版 |
+
+### 8.106 第 20b 步：清理（2026-12-12）
+
+- **删掉没有调用者的 Qt 成员**：六个读写类的 `define(QString…)`，`TImageReader::getSupportedFormats(QStringList &)`，`TLevelReader`、`TLevelWriter`、`ParsedPli` 的 `QString` 作者，`buildColorChipPalette` 和轨迹点的 `QList` 版，`TContentHistory::deserialize(QString)`，`getUniqueFile(QString)`，`getLastAccessTime()`，`Preferences` 的四个取值，`TEnumProperty` 的三个。少了 `pli_io_qt.cpp`、`tcolorutils_qt.cpp` 两个文件。只在测试里用到的，测试改用不带 Qt 的成员。
+- **盘点里有一处错**：`TFrameId(int, QString, …)` 有人用（tnztools 的 4 处），编译时发现，保留。9.15 节已改。
+- **`renumberFids`**：macOS、Linux 用核心自己的版本；Qt 的旧代码留在差分测试里做对照。Windows 仍用 Qt 的，因为那里不编测试，等于没有证明过。
+- **tzm 进无 Qt 构建**，原来只在带 Qt 的构建里跑的 tzm 测试，现在无 Qt 构建和 iPad 也跑，字节校验值相同。
+- **链接**：sound、colorfx 不再链接 Qt；image 的 CMake 只剩 `Qt5::Core`（psd 图层名的编码，和 Windows 的 avi），不再链接 GLUT、OpenGL。它的 dylib 上还看得到 QtGui、QtWidgets，是经 tnzcore、tnzbase 等间接带来的，自己不用，随后面的子步消失。
+- `TFileStatus` 的 `getLastModificationTime`、`getCreationTime` 也只有测试在用，没有删：差分测试靠它们比对新旧实现。
+- **验证**（7fc676f81，全程在 11.1 节的写保护下跑）：macOS 全量 ctest 936 个通过；A/B（对 `before171`，1 和 8 线程）644 帧里 643 帧相同，不同的 1 帧是 KD-7（`fx_sweep_rand_a` 8 线程的第 1 帧）；OpenGL 光栅化的 A/B 322 帧全部相同；无 Qt 505 个通过，iPad 模拟器核心 234 个、特效 6 个、引擎 46 个通过（无 Qt 和 iPad 核心比第 19h 步各多 1 个，就是 tzm）。Linux 虚拟机（清洁剂构建）897 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 497 个通过。
+- **没有验证**：Windows。链接去掉了 Qt、GLUT、OpenGL，本机查不了 Windows 能不能链上（Windows 的 CI 已停用，记在已知问题 103）。
+
+### 8.107 第 20c 步：`tnzqt`，核心类的 Qt 成员（2026-12-12）
+
+- **新库 `tnzqt`**（`toonz/sources/tnzqt/`，在 toonzlib 之上）：核心类里收发 Qt 类型的成员，声明仍在核心的头里，定义搬到这里（Q20-A (b)）。头和调用方都没有改。链接它的是界面、桌面程序、tfarm、ffmpegio、toonzscript、tnzstdfxgl 和测试。
+- 搬过去的：`TFilePath`、`TFrameId`、`TSystem`、`TFileStatus`、`Preferences`、`TImageCache`、`TProperty`、流、读写类的格式列表、颜色样式、参数、舞台对象等 17 个文件。`TMyPaintBrushStyle::saveBrushAs` 搬进 toonzqt，它的文字仍在 `toonzlib.ts` 里提取。
+- 搬的时候拆开了三个文件，因为其中一部分是服务的实现，到 20e 才搬：历史日期、关卡格式的正则、打开文档和标准目录和 Linux 的回收站。
+- **Windows**：它的文件系统代码本来就写在 Qt 上，和这些成员在同一个文件里，所以整份留在 tnzcore（`tsystem_win_qt.cpp`、`tlevel_io_win_qt.cpp`），没有编译过（已知问题 103）。
+- **验证**（df4953336）：macOS ctest 936 个里 `cli_tcomposer` 失败一次，重跑 5 遍都过，原因见已知问题 83；A/B 644 帧里只有 KD-7 不同；OpenGL 的 322 帧相同；无 Qt 505 个通过；iPad 模拟器 234、6、46 个通过；Linux 虚拟机 897 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 497 个通过。
+- **A/B 的基线换了一个场景。** `fx_sweep_font_a` 用的是系统缺省字体，它的 2 帧这次与基线不同。拿 2026-12-04 的旧快照在同一时刻渲染，结果与新的逐字节相同，所以变的是这台机器的环境，不是代码。系统偏好设置当天 17:19 改过，是哪一项没有查。基线里只有这个场景用旧快照重做了（`before171dark`、`before171gldark`）。以后这个场景再不同，先用旧快照比。
+
+### 8.108 第 20d 步：生来就是 Qt 的类（2026-12-12）
+
+- `TFont`、`QtRunnable`、`TFunctorInvoker` 搬进 `tnzqt`，头的导出宏跟着换。
+- 核心库里剩下的 Qt：各个服务的实现（20e）、扫描仪和引擎的应用对象（20f）、Windows 的那两个文件。
+- **验证**（fdff02de0）：macOS ctest 936 个通过；A/B 只有 KD-7 不同；无 Qt、iPad 模拟器、Linux 虚拟机的结果与 20c 相同。
+
+### 8.109 第 20e 步：核心的服务由桌面程序安装（2026-12-12）
+
+- **核心不再按宏挑 Qt**。`QT_CORE_LIB`、`QT_GUI_LIB`、`QT_MULTIMEDIA_LIB` 的分支全部去掉，只有 Windows 的 `renumberFids` 还留着一处（已知问题 103）。8.105 节清单上的每一项，核心里只有自己的版本，外加一个设定函数；没有人设定就用核心自己的。
+- **`TnzQt::installServices()`**（`include/tnzqt.h`、`tnzqt/installservices.cpp`）把 Qt 的实现一次装好。应用、tcomposer、tcleanup、tconverter、农场的两个程序、fixture 生成器和带 Qt 的测试程序，都在 `main()` 的第一行调它。不需要应用对象。
+- **派发器例外**：`installServices()` 只登记怎么装，真正装还是 `TThread::init()`：应用的 `main()` 和渲染用途的引擎（tcomposer）调它，tcleanup、tconverter 不调，所以什么时候有派发器与以前一样。（f2a396108 的提交说明里写成"tcomposer 不调"，是错的，以这里为准。）
+- **撤销历史的缺省文字**并进了界面文字的翻译，上下文仍是 `QObject`，译文不变。
+- 新加的设定函数：`setShiftJisCodec`、`TContentHistoryDate::setFormatter`、`TSystem::setRecycleBinService`、`TFrameId::setLetterOrder`、`TThread::setDispatcherInstaller`、`TGLEntries::setMissingHandler`、`Preferences::setLevelFormatMatcher`。帧字母只在 Linux 上装 Qt 的，macOS 两边相同（8.105 节）。
+- **链接**：tnzcore、toonzlib、image 在 macOS、Linux 上不再链接 Qt。
+- **一处返工**：`tfilepath.cpp` 的 `<atomic>` 放进了只给 Windows 的那段，macOS 上照样能编，Linux 上编不过。第一次在虚拟机里编译失败，测试跑的是旧程序，那次结果作废；改正（b2ab4290b）后重跑。
+- **验证**（f2a396108，Linux 是 b2ab4290b）：macOS ctest 937 个通过；A/B 644 帧里只有 KD-7 不同；OpenGL 322 帧相同；无 Qt 504 个（少的一个是随 `TTextService::none()` 删掉的），iPad 模拟器 233、6、46 个通过；Linux 虚拟机 898 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 496 个通过。
+
+### 8.110 第 20f 步：扫描仪，引擎的应用对象（2026-12-12）
+
+- **新库 `tnzscanner`**（Q20-D (a)）：TWAIN、WIA、Epson 的扫描仪从 tnzbase 搬出来，只有应用的扫描对话框用它。扫描参数和纸张格式是场景设置的一部分，留在 tnzbase（`tnzbase/tscannerparameters.cpp`）。tnzbase 不再链接 Qt，toonzlib 去掉没用的 libusb。
+- **引擎不再建应用对象**（Q20-E (a)，Q11-D 到此结束）：`ensureQtApplication()` 删掉。渲染用的程序自己先建；tcomposer 本来就建了，引擎的测试程序改成自己建。组织名和应用名由 `TnzQt::nameApplication()` 设，tcomposer、tcleanup 各调一次，时机与原来相同（建引擎之前）。
+- **明确的错误**：着色器特效改经 `installShaderFxs()` 装（tnzstdfxgl），它负责 `mainScope` 那个对象，没有 `QGuiApplication` 就报错；`Engine::create()` 于是返回 `Code::environment` 和原因。测试是 `engine.without_an_application_object`。只管到经引擎装着色器特效的程序：一个不装它们、也没有应用对象的带 Qt 的程序，画文字时仍会在 Qt 里失败，头文件里写明了。
+- **验证**（9956985ac）：macOS ctest 938 个通过；A/B 只有 KD-7 不同；OpenGL 322 帧相同；无 Qt 504 个、iPad 模拟器 233、6、46 个通过；Linux 虚拟机 899 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 496 个通过。
+- **没有验证**：真的扫描仪（没有设备）。扫描对话框要人工看一眼。
+
+### 8.111 第 20g 步：一份源文件列表（2026-12-12）
+
+- tnzcore、image、tnzbase、toonzlib、tnzstdfx 各只剩一份 `SOURCES`，`CMakeLists.txt` 里也只剩一条路径：带不带 Qt，建的是同一个库。`<库>_NOQT_SOURCES` 全部删掉，`ios_core.sh` 改读 `SOURCES`。不带 Qt 的构建因此换成了桌面的链接顺序。
+- **OpenCV 的两个特效**（Q20-F）：CMake 选项 `WITH_OPENCV_FXS`，带 Qt 时默认开，不带时默认关。不带 Qt 的构建从此不要求装 OpenCV。
+- tnzcore 在 macOS 上唯一的专用文件（关掉 AppKit 的"重新打开窗口"提示，只有 tcomposer、tcleanup 用）搬进 `tnzqt`，叫 `TnzQt::disableWindowStateRestoration()`。核心不再链接 Carbon、AudioUnit、AudioToolbox。
+- **CI 的检查**：`ci-scripts/check_core_links.sh` 接替 `check_toonzlib_links.sh`，在 macOS 和 Linux 的默认构建上检查 11 个核心库：不链接 Qt、OpenGL、GLU、GLEW，也不链接核心之上的库，未定义符号里也没有 Qt 的类和 OpenGL 的函数（Linux 的动态库允许未定义符号，只看链接不够）。拿界面一侧的库试过，它会报错。
+- **验证**（4c63877bd，20h 的整套检查）：macOS ctest 938 个通过；A/B 644 帧里只有 KD-7 不同；OpenGL 322 帧相同；无 Qt 504 个，iPad 模拟器 233、6、46 个通过；Linux 虚拟机 899 个里只有一向失败的 `golden_fx_sweep_font_a`，canvas_gl 38 个、无 Qt 496 个通过，链接检查通过。
+- **顺手修的一处测试毛病**（4c63877bd）：第一次检查时无 Qt 构建失败，原因不在这一步的代码。macOS 上三个引擎测试程序链接后，同时把同一批动态库复制进同一个目录，偶尔会失败。改成一次只链接一个。
+
+### 8.112 第 20h 步：第 4 节的判据逐条核对（2026-12-12）
+
+| 判据 | 结果 | 依据 |
+|---|---|---|
+| 1 核心库默认不链接 Qt，没有特殊清单 | 满足（macOS、Linux） | `check_core_links.sh` 在两个平台的默认构建上通过；`_NOQT_SOURCES` 已删。Windows 的 tnzcore、toonzlib、image 仍链接 Qt（已知问题 103） |
+| 2 无 Qt 的 CI 作业在、必须绿 | 作业在；**这一步的代码还没有在 CI 上跑过**（没有推送） | 同一个脚本 `noqt_test.sh` 在本机通过 |
+| 3 核心和渲染不起子进程 | 满足 | `noqt_test.sh` 检查无 Qt 构建的库和 iPad 程序不引用任何起进程的函数；两种构建现在是同一份源文件 |
+| 4 应用经引擎 API 打开、保存、渲染 | 满足（第 20.1 步之后）：三个命令行程序，以及应用的三个入口 | 8.115、8.116 节 |
+| 5 不链接桌面 OpenGL，iPad 模拟器里核心单测通过 | 满足 | 同一个检查；iPad 模拟器 233、6、46 个通过 |
+
+**应用启动过一次**：在 11.1 节的沙箱里启动 4c63877bd 的应用约 45 秒，主窗口的事件循环在跑，`tnzqt`、`tnzscanner`、`tnzstdfxgl` 都载入了；真实的设置目录里没有文件被改。没有操作界面。
+
+**所有者可以试的**（第 20 步应该看不出任何变化）：打开、保存一个场景；渲染一次；改几项设置，重启后还在；中文界面的撤销历史、文件菜单；播放和拖动声音；"扫描"对话框能打开（没有扫描仪时应照旧提示）。演示壳没有新的可见能力。
+
+所以 Phase 2 还剩：第 20.1 步（后来做完，8.113 到 8.116 节）、第 21 步，以及推送一次让 CI 证实第 2 条。9.15 节末尾的表仍然成立。
+
+### 8.113 第 20.1a 步：钉住应用的渲染（2026-12-12）
+
+只加测试和一次等价的搬动，应用行为不变。
+
+- **取帧**从 `RenderCommand::init()` 搬到 toonzlib 的 `toonz/renderframes.h`：`clampRenderRange()` 定范围，`applicationRenderFrames()` 给出每一帧的时刻和"半帧"。时刻仍是一步步累加出来的。测试 `RenderFrames.*` 里留着原来的代码，拿 9 种拉伸、几千种范围和步长的组合逐位比较。
+- **应用的渲染**抄成一份没有界面的代码（`tests/engine/application_render.cpp`），这份是对照，以后不跟着应用改。`test_application_render.cpp` 用它渲染 16 种情形，帧号、像素、写出的文件、组图进度都钉在 `data/application_render.<平台>.txt`；三个新场景按 tcomposer 的做法出的结果钉在同一个文件里。
+
+| 9.16 节的差别 | 情形 | 结果 |
+|---|---|---|
+| 时间拉伸 | 25→50、50→25、100→30、24→40 步长 3、带场渲染 | 与 tcomposer 取的帧不同，已知问题 104 |
+| 立体右眼 | 有、无拉伸 | 左眼与 tcomposer 相同，右眼不同 |
+| 不透明背景 | mp4；png 和 jpg 作对照 | mp4 的帧是不透明的，场景的背景色事后还原。jpg 的背景由写文件的一层加 |
+| 预计算 | 关、开、关加 4 线程 | 像素相同 |
+| 内存缓存 | 每个特效都勾上"缓存" | 像素相同，缓存管理器事后仍开着 |
+| 组图 | 每种情形 | 进度从 0 到帧数减 1 |
+
+- 另外钉了多层渲染的三种情形（按列、按层、按列加拉伸）。
+- **内存缓存其实不影响最终渲染**：缓存管理器只认预览登记过的渲染，最终渲染没有登记。`RenderJob` 关掉它的害处在应用里是另一件事：关了不再打开，之后的预览就没有缓存了。20.1c 里应用一侧不许动它。
+- **参考工程加了三个场景** `output_stretch`、`output_stereo`、`output_opaque`（素材用现成的 `vec_square`）。它们没有 golden 图：立体的文件名不同，而且要钉的是两种取帧，由上面的测试管。A/B 渲染和 `nt` 也跳过它们。
+
+检查：macOS 测试 946 个全过；A/B 渲染 644 张只有已知的 KD-7 一张不同；OpenGL 的 322 张全同；不带 Qt 的 512 个全过。Linux 上除 `golden_fx_sweep_font_a`（一直如此）全过，不带 Qt 的 504 个全过。Linux 的对照 `application_render.linux.txt` 由 clang 生成，gcc 比对也相同。
+
+### 8.114 第 20.1b 步：引擎用在已初始化的程序和它自己的场景上（2026-12-12）
+
+应用还没有用上它们，应用行为不变。
+
+- **`EngineSetup::byProgram`**（`EngineConfig::setup`，Q20.1-A）：`Engine::create()` 什么都不初始化，只检查程序做过没有：stuff 目录、库目录、图像格式、相机单位、`TThread::init()`、是否在主线程。缺哪样就报哪样（`environment`），补上以后可以再调用。只用于渲染的引擎；给了系统路径或钩子会被拒绝，因为没有人会去用它们。引擎删除时不清图像缓存，那是程序的。
+- **`nt::SceneAccess`**（单独的头 `engine/ntsceneaccess.h`，Q20.1-B）：`adopt()` 在程序的 `ToonzScene` 上包一层 `nt::Scene`，不拥有它，也不动"样式的当前场景"；之后改了场景，帧数、相机、输出设置和渲染都跟着变。`saveSubXsheet()` 把一个子表存成单独的场景。这种场景暂不能用引擎清稿。
+- **`Scene::save(path, SaveOptions)`**：可以不做缩略图。错误分两种：系统的错误（只读、目录不存在）是 `environment`，其余是 `internal`，应用要靠它决定显示哪句话。tcleanup 只看成败，输出不变。
+- core 加了一个查询 `TThread::isInitialized()`。
+
+**证明**（新测试程序 `nexttoonz_engine_program_tests`，`main()` 照应用的顺序自己初始化，再用 `byProgram` 建引擎）：
+
+- *没有二次初始化*：`main()` 在初始化之后留下四个记号（线程初始化的次数、相机单位、笔刷目录、一种格式的类型），建好引擎后都还在。试着让 `create()` 重做一遍这四样，四处检查都报了错。
+- *没有漏掉引擎才做的部分*：渲染、特效、缓冲区、读场景和 20.1a 的对照，这几组测试原样在新程序里再跑一遍，用同一批对照文件，全部相同。
+- 接管的场景与引擎自己打开的相比，信息和像素相同；存出的文件（整个场景、子表、有无缩略图）与直接调 `ToonzScene::save()` 逐字节相同。
+
+检查：macOS 993 个测试全过，A/B 和 OpenGL 对照照旧（只有 KD-7），不带 Qt 的 553 个全过；Linux 953 个里只有 `golden_fx_sweep_font_a`，不带 Qt 的 545 个全过。
+
+### 8.115 第 20.1c 步：应用的渲染经引擎 API（2026-12-12）
+
+普通、快速、多层渲染都改成 `nt::RenderJob`，场景是应用自己的（`nt::SceneAccess::adopt()`）；引擎在第一次渲染时建（`toonz/appengine.h`）。进度窗、提示、完成后打开翻页窗仍在 `rendercommand.cpp`。预览没有动。
+
+- **`RenderWay::application`**：按应用的算法取帧、右眼晚半帧、不透明背景、不动内存缓存。缺省仍是 `RenderWay::tcomposer`，tcomposer 的输出不变。`setPrecompute()` 单独一项。
+- **两种新回报**：`setPrepareCallback()`（组图的进度，Q20.1-E）和 `setEndCallback()`（渲染结束；应用不等渲染，靠它收尾）。
+- **`cancel()` 对多层渲染也有效了**，以前引擎里没有作用。正在算的帧照样写完，后面的列不再开始，与应用原来一样。
+
+**与原来不同、但不影响输出的地方**：场景的背景色只在组图时临时改成不透明，渲染还没开始就改回。原来要到渲染结束才改回，而且改的是"那时的当前场景"，渲染失败时干脆不改回（实测：写 mp4 失败后，旧版的场景背景停在不透明）。现在渲染期间改背景色、存盘、换场景都不受影响。
+
+**检查**：
+- 引擎的新算法与 20.1a 抄下的旧代码比较：18 种情形的帧号、像素、进度全同，写出的文件逐字节相同。
+- 完整检查：macOS 999 个测试全过，A/B 644 张只有 KD-7，OpenGL 322 张全同，不带 Qt 的 559 个全过；Linux 959 个里只有 `golden_fx_sweep_font_a`，不带 Qt 的 551 个全过。
+- **真的应用**：在沙箱里让第 20 步的旧版和这一版各跑 12 个场景，执行菜单命令、点"取消"。11 个场景写出的文件相同（mp4 比的是解码后的帧）。多线程取消留下几个文件要看点击的时机，两版各次都在变，留下的文件都与完整渲染的相同。
+- 这样跑还查出应用原有的毛病，已知问题 108；读代码查出的是 107。108 后来修了（8.116 节），107 没有。
+- 没有试过：渲染时人在界面上继续编辑；Windows（已知问题 103）。
+
+**所有者可以试的**（应该看不出变化）：渲染成 png 和 mp4；快速渲染；多层渲染；渲染途中取消，再渲染一次；渲染途中继续编辑、改背景色、换场景。演示壳没有新的可见能力。
+
+### 8.116 已知问题 108 的修复，和第 20.1d 步：应用的打开、保存经引擎 API（2026-12-13）
+
+**已知问题 108**（fe7902a30，单独一个提交）。引擎的 `EndReport` 加了 `canceled` 和 `failed`；引擎本来就把取消以后没写出的帧算作跳过、不算失败，应用现在照它办：取消以后不提示、不开翻页窗，除非取消之前真有帧写不出来。新测试用一个"取消以后才算完"的特效重现原来的情形。应用里多线程取消 3 次，误报和空翻页窗都没有再出现；单线程取消和另外 4 种渲染与原来相同。
+
+**第 20.1d 步**（377fff687）。与盘点一致，真正读和写文件的各只有一行，换掉的也就是这两行：
+
+- **打开**：`IoCmd::loadScene()` 读 tnz 改用新的 `nt::SceneAccess::load()`，读进应用自己的场景。它就是 `ToonzScene::load()` 加错误返回，不像 `Engine::openScene()` 那样设工程的文件名规则、相机尺寸、老场景的预乘选项，这些应用自己管。读坏了的场景停在读到的地方，应用照旧接着用；`badInput` 带读取器的原话，其余是 `internal`，应用靠它决定显示哪一句。
+- **保存**：`IoCmd::saveScene()` 改用 `Scene::save()`；子表用 `SceneAccess::saveSubXsheet()`；自动保存不做缩略图。
+- **没有动的**：询问、换项目、从别的项目导入、清缓存、提示、刷新界面；xdts 和 sxf 的解析（在界面一侧）；另外约 15 处临时读场景，包括导出场景用的 `IoCmd::loadScene(scene, path, import)`（Q20.1-D）。
+- **一处时机变了**：引擎以前在第一次渲染时建，现在第一次打开或保存场景时就建。它只做检查（8.114 节）。建不成时打开和保存会报错，而不是绕过引擎。
+
+**检查**：
+- 新测试：5 个场景经引擎读入，与直接调 `ToonzScene::load()` 相比，帧数、关卡、工程、存出的规范形式都相同；坏文件和不存在的文件，错误原话相同。存盘的逐字节比较是 20.1b 已有的。
+- **真的应用**：沙箱里让改之前和改之后的两版各走 9 组、97 步，每一步之后记下场景路径、工程、关卡、相机、清稿参数、标题栏、"恢复"菜单是否可用。内容：打开参考工程的全部场景；保存、另存、覆盖、自动保存、全部保存、放弃修改重新打开；存子表；换项目、从别的项目导入、取消；新场景；只读文件、只读目录、错误扩展名、坏文件、空文件、缺关卡、上次保存中断留下的 `.tmp`、老版本场景、xdts；带空格和中文的文件名。两版弹出的每一句话、每一步的状态、存出的文件（tnz 比规范形式，其余逐字节）全部相同。
+- 完整检查：macOS 1007 个测试全过，不带 Qt 的 567 个全过（含 iPad 模拟器）；A/B 644 张、OpenGL 322 张，与已知的原因以外全同：KD-7 一张，`fx_sweep_font_a` 各张随系统的深浅外观变（这次是浅色，与浅色时存的对照逐字节相同）。Linux 967 个里只有 `golden_fx_sweep_font_a`（一直如此），不带 Qt 的 559 个全过。
+- 没有试过：真人操作文件对话框（驱动程序直接调对话框最后调的那个函数）；sxf；`$scenefolder` 素材的询问；Windows（已知问题 103）。
+
+这样跑又查出应用原有的一处毛病，已知问题 110，没有修。
+
+**所有者可以试的**（应该看不出变化）：打开、保存、另存；开着自动保存画一会儿；在子表里用"子表另存为"；打开另一个项目的场景，选"换项目"和"导入"各一次；改了不存，关掉或打开别的场景时的询问。演示壳没有新的可见能力。
+
+### 8.117 第 21a 步：钉住应用的编辑命令；剪贴板数据类的核心部分（2026-12-13）
+
+**驱动**（`tools/appdrive`，说明在它的 README）。把一个小动态库插进沙箱里的应用，照脚本一步步操作：菜单命令、撤销、重做、选格子、拖选区、拖拖柄、拖列、加帧、新建级别、画一笔。每一步记下发出的通知、当前位置和选择、撤销栈、变了的列和格子、每张画的摘要、存盘内容的摘要、弹出的每句话。钉住的范围是 9.17 节提议的 MVP 清单：19 份用例，共 1600 多步，记录存在 `records/`，以后各子步的新应用都要得出同样的记录。没有照盘点说的把拖动的旧代码抄进测试：驱动直接拖应用里的选区和拖柄，比抄一份更可信。
+
+另有随机编辑（`fuzz:场景:种子:次数`），用来对照两版应用，不存记录。
+
+**数据类**（cd1528ecd）。`TCellData`、`StageObjectsData`、`DrawingData` 对表和级别做的事移进 toonzlib，叫 `TCellDataCore`、`StageObjectsDataCore`、`DrawingDataCore`；界面的三个类名字不变，从它们派生，只留 `QMimeData`、询问调色板的对话框、等待光标和通知。胶片条与工具共用的帧号计算（`updateLevelFramesInXsheet`、`makeSpaceForFrames`）一起移过去。新测试 `XsheetData` 在两种构建里都跑。
+
+**已知问题 111**：在应用里复现，并且比登记的范围大。单独一个提交修了，记录只有 `drag_extend_sound` 变。所有者可否决。
+
+**检查：**
+- 拆分前后两版应用，19 份用例的记录全部相同。
+- 111 修了以后再跑一遍：只有 `drag_extend_sound` 变，变的都是以前撤销、重做会丢格子的步骤。
+- 随机编辑 12 份（3 个场景各 4 个种子，每份约 250 到 280 步）：9 份两版完全相同，其中一份两版都在同一步崩溃（114）。其余 3 份，两版都在的那一段操作结果相同，不同的是停在哪：116 的竞争和 114 的坏内存，每次跑都可能停在别处。其中一份还有存盘内容的摘要不同：两个关联在一起的特效，存盘先后随内存地址变，旧应用自己跑两次也会不同。
+- 完整检查与第 21f 步一起做，见 8.118 节。
+- 没有试过：竖排以外的时间表方向只有一份用例；真人用鼠标拖。
+
+**查出的应用原有的毛病**（都没有修）：114（选中几列用 Reset Step 时写到数组外面）、115（按住 Shift 拖空格子，撤销时崩溃）、116（后台画小图标时与主线程争用调色板）。114 在第 21b 步、115 在第 21e 步搬到的时候一起修，116 属于界面，只登记。
+
+**所有者可以试的**：新建场景，第 1 列放一段声音、第 2 列放一段图画；选中图画列的格子，拖选区下边的拖柄缩短，再撤销，格子应该原样回来（以前会变空）。再把两列一起选中缩短、撤销。其余编辑操作应该和以前一样。演示壳没有新的可见能力。
+
+### 8.118 第 21f 步：插件宿主离开 toonzqt（2026-12-13）
+
+**先钉住**（2bb348ee4）。新的测试程序 `nexttoonz_plugin_tests`（`tests/plugins/`）编出仓库里的三个示例插件，用旧宿主记下：菜单条目、每个特效的端口和参数、参数页、存盘再读回、渲出的画面。搬家之后数据文件一个字节没改。
+
+**搬之前修的**：已知问题 113（插件初始化失败后还用已释放的内存，测试用一个专门起不来的插件）；已知问题 119（Linux 上 `dlopen` 的方式不合法，插件一个也装不上，钉行为时才发现；所有者可否决）。
+
+**新库 `tnzfxplugins`**（eebcb90c2；`fxplugins/`，头在 `include/fxplugins/`）。插件表、加载、渲染适配器、参数和端口的接口实现。不链接 Qt 也不链接 OpenGL，列进 `ci-scripts/check_core_links.sh`，无 Qt 构建也编它、跑它的测试。
+
+- 插件描述的参数页变成数据（`PluginParamPage`），控件由 toonzqt 的 `pluginpages.cpp` 照着建；菜单条目也在那里。
+- 加载仍在后台线程打开和初始化、在主线程设置（Q21-G），`QThread` 和排队的信号换成 `std::thread` 加主线程派发器。`PluginLoader::load()` 等到加载完才返回，`main()` 和 tcomposer 各自的等待循环去掉了。
+- tcomposer 改为链接新库，不再链接 toonzqt。
+- 给插件作者用的三个头（`toonz_plugin.h`、`toonz_hostif.h`、`toonz_params.h`）留在 toonzqt/，没有改。
+- 清洁剂在 Linux 上查出旧宿主还有：插件描述的数组没有按数组释放、直接引用按字节紧排的结构里的成员。新库里都改好了。示例插件 blur 的两处毛病也改了：漏放一块临时图像；取一个不存在的参数以后照用没初始化的句柄（Linux 上优化过的构建会崩溃）。
+- iPad 不装载第三方动态库（9.17 节），这个库没有编进 iPad。
+
+**检查：**
+- 插件测试：带 Qt 的 6 个、不带 Qt 的 4 个全过；Linux 虚拟机（ASan、UBSan、泄漏检测）6 个全过。
+- 完整检查（72565bc42，含第 21a 步）：macOS 1023 个测试全过，不带 Qt 的 581 个全过，iPad 模拟器 285 个过、2 个跳过（与以前相同）。A/B 渲染 644 张里 639 张、OpenGL 322 张里 320 张相同，不同的几张与第 20.1 步那次逐张相同（KD-7 一张，`fx_sweep_font_a` 各张随系统外观变）。
+- Linux：清洁剂构建 1021 个里只有 `golden_fx_sweep_font_a` 失败（一直如此；其中 38 个要窗口系统的 OpenGL 测试在 xvfb 下另跑），不带 Qt 的 573 个全过。清洁剂那一轮在 57353e883 上跑，之后只改了 blur 示例插件、驱动和应用的 `xsheetdragtool.cpp`，插件测试在最后的提交上重跑过。
+- 没有试过：在真的应用界面里点插件的菜单和参数页（测试覆盖了菜单条目和参数页的内容）；真正的第三方插件，手上只有仓库里的三个示例；Windows（已知问题 103）。
+
+**没有修、登记的**：118（`TIntParam` 的拷贝不带取值范围，复制整数参数以后范围是乱的）、120（每新建一个插件特效，它的参数页就重复一遍，原有行为，修不修归所有者）、121（特效设置每一页泄漏一个直方图渲染器）。
+
+**所有者可以试的**：装有第三方特效插件时，从 FX 菜单加一个、改参数、渲染，应该和以前一样。仓库里的三个示例插件只是演示用的，可以拿来试。演示壳没有新的可见能力。
+
+### 8.119 第 21b 步：格子的命令进核心（2026-12-13）
+
+搬进 toonzlib（d83bf7c9a）：
+
+- `TCellCmd`（`toonz/tcellcmd.h`）：删除、剪切、粘贴、插入空格子，Step（1 到 4、Increase、Decrease、Reset）、Reframe。`TColumnCmd`：插入、删除、粘贴整列。`TLevelCmd`：从 cast 里去掉没用到的关卡。
+- `TXsheetCmdContext`（`toonz/txsheetcmdcontext.h`）：命令要的几个句柄，由界面传进来，撤销对象各留一份；另有界面装上的几个回调（丢掉选区、删除前检查表达式引用）。应用在 `TApp::getXsheetCmdContext()` 里填。
+- 剪贴板、选区、提示框留在界面：复制给出数据，粘贴拿走数据，做不成时返回译好的文字。
+
+**修好的**：112（撤销历史里的格子不释放）、114（Reset Step 读到格子数组外面，选区从空格子开始时撤销不对）。各有测试，写进了发布说明。
+
+**有意的小差别**（19 份应用记录里都没有出现）：
+- 粘贴时第一列会落到第 0 列左边、因而做不成的，选区不再跟着移动。
+- 剪切先改表、后放剪贴板；重做剪切不再重新放一次剪贴板。
+- 删除、剪切、粘贴以后，选区在表的通知发出之后才变。
+
+**登记、没有修**：122、123（撤销或重做后少一格、多一格）。
+
+**检查**：应用驱动的 19 份记录全部相同；`XsheetCmds` 测试 19 个，不带 Qt 全过。
+
+### 8.120 第 21c 步：列的移动和开关进核心（2026-12-13）
+
+搬进 toonzlib（dec57a052）：`TColumnCmd::moveColumns`、`switchColumns`（锁定、预览可见、摄影台可见等开关，对选中的列、全部列或当前列以后的列）。粘贴列时登记关卡，与粘贴放在同一个撤销块里。`toonz/columncommand.cpp` 里的 `ColumnsStatusCommand` 改为调用核心；那里一个从没用到的目标（`TARGET_OTHER`）去掉了。
+
+**检查**：应用驱动的 19 份记录全部相同；`XsheetCmds` 测试增到 22 个，不带 Qt 全过。
+
+### 8.121 第 21d 步：新建画、关卡的帧、新关卡进核心（2026-12-13）
+
+**搬了什么**：
+- `TDrawingCmd`（`toonz/tdrawingcmd.h`）：`TTool::touchImage()` 里建画的部分（在空格子、停留或空列上下笔时，要不要新建一张画或一个关卡、往哪些格子里放、怎么重新编号）；新建空白画、插入空白画、复制画；胶片条的增加、删除、清空、复制帧。
+- `TDrawingCreationRecord`：“下笔时新建了什么”的记录和它的撤销。所有画图工具的撤销（`TToolUndo`）从它派生。
+- `TLevelCmd::createLevel`、`checkNewLevel`：新建关卡和它的检查。新建关卡窗口只剩界面：取值、要不要建文件夹的提问、刷新文件夹列表。
+- `TXsheetCmdContext` 加了当前帧、当前关卡、关卡调色板，和“这张画变了”“这些缩略图变了”两个回调。
+
+**有意的小差别**：
+- 新建空白画、复制画不再临时改首选项再改回来，选项直接传给命令。
+- 新建关卡时，上一级文件夹的列表在关卡建好之后才刷新。
+- 画图的撤销里那份调色板副本原来泄漏，现在会释放；帧的撤销用智能指针留住关卡。
+
+**登记、没有修**：124（同一帧清空两次，撤销回来的画不对）。
+
+**检查**：应用驱动的 19 份记录全部相同；新测试 `DrawingCmds` 10 个，不带 Qt 全过。驱动的记录里，画是由命令放进去的，没有用鼠标真的画过每一种工具。
+
+**所有者可以试的**（所有画图工具都经过这里）：
+1. 在空列、空格子、一段停留的中间各画一笔，撤销、重做，看格子和画是不是一起回来。画笔、油漆桶、橡皮、几何、打字各试一下；矢量、Smart Raster、Raster 关卡各一遍。
+2. 右键新建空白画、复制画，再撤销。
+3. 新建三种关卡，撤销。
+4. 在胶片条里增加、删除、清空、复制几帧，撤销、重做。
+
+演示壳没有新的可见能力。
+
+### 8.122 第 21e 步：拖动格子和智能标签进核心（2026-12-13）
+
+**搬了什么**（`toonz/tcelldrag.h`）：
+- `TCellMoveDrag`：拖动一块格子。五种方式（直接移动、插入、复制、覆盖、连列的属性一起走）、能不能放、撤销。界面在按下时建一个，告诉它指针在哪一行哪一列，松开时结束。
+- `TCellExtendDrag`：智能标签。按帧号的规律往下接，或往上接、缩短、撤销。
+- 界面只剩：按键对应哪种方式、选区、光标、画框。
+
+**修好的**：115（撤销插入方式的拖动可能崩溃），带两个测试，写进了发布说明。
+
+**登记的**：125、126、127（撤销或重做后不对），先原样搬、用测试钉住，修复在后面单独的提交里。128（目标列的类型查错列）、129（结果取决于指针路上停没停）、130（剪切帧和 Each 的存法）当时只登记；130 后来修了（8.123 节）。
+
+**验证**：appdrive 的 19 份记录，新旧应用全部相同（对原样搬的那个提交，修复之前）。
+
+### 8.123 修撤销和重做的六处，图像存法、声音列、小图标各一处（2026-12-13，已知问题 122 到 127、130、132、116）
+
+第 21b、21d、21e 步先原样搬，再逐处修，每处一个提交，所有者可以逐条否决：
+
+| 已知问题 | 提交标题 | 一句话 |
+| --- | --- | --- |
+| 122 | `cells: redoing the deletion of a hold deletes the whole hold` | 删掉一段停留，重做只删一格 |
+| 123 | `cells: undoing increase and decrease step counts drawings only` | 选区里夹着空格子时，撤销 Step 丢格子 |
+| 124 | `drawings: the history keeps the images of each clear and delete apart` | 同一帧清空或删除两次，撤销回来的画不对 |
+| 125 | `xsheet: redoing a copying or inserting drag does what the drag did` | 拖动复制后重做，原来的格子没了 |
+| 126 | `xsheet: redoing a drag in a horizontal timeline finds its columns` | 横向时间线里重做拖动，弄乱别的列 |
+| 127 | `xsheet: undoing a hold made shorter from its last cell` | 缩短停留后撤销少一格，还会读到数组外面 |
+
+每处的测试都改前失败，断言两条：做了再撤销，回到原样；撤销再重做，与直接做相同。正常操作的结果都不变。
+
+114 和 127 另在虚拟机的 AddressSanitizer 构建里复现过：把 `TXsheet::resetStepCells` 换回改前的版本，`StepIsResetInColumnsOfDifferentLengths` 报 heap-buffer-overflow；127 改前的代码也是。
+
+修完以后，appdrive 的 19 份记录里有两份变了，都随各自的修复更新：`cells_sound.txt`（123）、`drag_move.txt`（125）。另外 17 份不变。
+
+**130**（提交 `frames: the images of a copy, a cut and an Each have names of their own`）与 124 同一类，但直接做的结果也会变对，所以单独决定、单独提交。复制、拷贝、剪切、Each 各用测试或应用用例试过，四条都有毛病，一并修了：
+- 图像放进缓存只有一个入口 `addToImageCache()`，名字不重复。
+- `DrawingDataCore` 的各份拷贝共用它的图像，最后一份没了才从缓存里删掉。以前剪贴板的图像从不删，靠地址重用时覆盖，这正是弄混的来源。
+- 124 里单独写的 `StoredFrames` 并进了 `DrawingDataCore::takeLevelFrames()`，剪切也用它；`setFrames()` 没有人用，删了。
+- appdrive 多了两份用例（共 21 份）；原来的 19 份记录一份也没有变。
+
+**128、129** 只登记、钉住现状（决定同 130 一起作出），等所有者试过拖动再定。写 128 的测试时发现它比登记的窄：该拒绝的不会放行，只会把该放行的拒绝掉。
+
+**132**（提交 `sound columns: one frame of sound is not an empty column`）原因不在拖动，在声音列的 `getRowCount()`：它是最后一格减第一格，一格声音得 0，于是整列算空的，拖动就换上一个新的空列。改成与别的列同样的算法。粘贴后重做丢掉那一格、排在最后时存盘不写，也是它，`cells_sound` 的旧记录里就有。appdrive 多一份用例 `drag_move_sound_last`（共 22 份）。随之有一处输出变化：只有一格的声音列现在会出声、会进影片。
+
+**116**（提交 `icons: the thread draws with a copy of the palette`）小图标的线程复制关卡的调色板时，主线程可能正在改它。
+- 做法：主线程要图标的时候就复制一份调色板，交给线程；线程只碰这份副本。第一版只换了绘制用的调色板，ThreadSanitizer 的测试又报出一处：算图像外框的 `TVectorImage::getBBox()` 也读图像自己的调色板，于是给它加了一个接受调色板的重载。一次要许多帧的图标（改了调色板、整个关卡重画）时共用一份，`IconGenerator::SharedPalettes`。
+- 为什么不加锁：样式是经 `getStyle()` 直接改的，遍布样式编辑器、撤销和各种工具，锁要加到每一处，漏一处就白加。
+- 为什么图标不变：线程以前也是先复制再画，只是晚一点复制；复制的还是同一个调色板（图像自己的，图像还没读进来就用关卡的）。查过所有改调色板的地方，都是改完再通知，通知会重新要图标，所以最后画出来的总是改完的颜色。测试另外核对了图标与文件浏览器里同一张画的图标逐像素相同，改前改后都通过。
+- 验证：`IconPalette` 的三个测试。改前：ThreadSanitizer 报 40 份竞争，普通构建里压力测试 5 次崩 5 次，图标的颜色不是要图标时的颜色；改后（连同下面的 135）：ThreadSanitizer 跑三遍都没有报告，普通构建每个测试连过 15 次。
+- 没有覆盖的写在已知问题 116 里。
+
+**135**（提交 `the thread pool forgets a task before it frees it`）是 116 的测试在 ThreadSanitizer 下带出来的另一处崩溃，在线程池里，与图标无关：任务刚做完、正在锁外释放时有人 `cancelAll()`，会释放两次。改成先在锁里拿掉、再到锁外释放；116 的测试需要它，所以先做了这个小修，单独一个提交。
+
+**131、133、134** 只登记；131、133 各有一个测试钉住现状，134（把格子拖到还不存在的列，撤销后留下空列）由 126 的测试钉着。
+
+### 8.124 第 21g 步：演示壳的编辑按钮，收口（2026-12-13）
+
+**演示壳**：Scene 页多了一排按钮：Hold longer（当前帧的画多停一格）、Duplicate column（复制最后一列）、Delete cells（删掉当前帧的格子）、Undo、Redo。它们调的是 toonzlib 的 `TCellCmd`、`TColumnCmd` 和 `TUndoManager`，与桌面应用同一套。左下角写着表有几列、当前帧是哪张画、历史走到哪一步；没有东西可撤销时也会说。只改内存里的场景，不写文件。在 iPad Air 模拟器里逐个点过；Redo 另核对过一次：在 `vector_basic` 上点 Duplicate column，信息行是 `2 columns: vec_circle 1 | vec_circle 1`、`history 1/1: Paste Column :  Col2`，Undo 以后回到 `1 column: vec_circle 1`，Redo 以后这两行与直接做时一字不差。
+
+**随机编辑**：旧应用会崩溃的两组（`fuzz:sound_column:6:80`、`fuzz:stage_showcase:4:80`），新应用都能跑完，崩溃就是已知问题 115。另跑了六组：五组跑完；一组在小图标的线程里崩了一次，是旧有的 116，重跑三次都没有再崩。这一轮新登记了 131、132、133，都是第 21 步之前就有的；132 和 116 后来修了（8.123 节）。
+
+**所有者可以试的。** 应用要经沙箱启动，不会碰到真正的设置。在仓库根下运行：
+
+```
+tools/sandbox/run_app.py --timeout 0 -- toonz/build/toonz/OpenToonz.app/Contents/MacOS/OpenToonz
+```
+
+| 试什么 | 应当看到 |
+| --- | --- |
+| 选几格，复制、剪切、粘贴、插入、删除，各撤销、重做一次 | 与以前一样 |
+| 只选一段停留的第一格，删除，撤销，重做 | 重做也删掉整段（122） |
+| 选区里夹着空格子，Increase Step，撤销 | 下面的格子都在（123） |
+| 同一帧清空，画几笔，再清空，撤销到底 | 两次的画都回来（124） |
+| 按住 ⌘ 和 Option（其他系统是 Ctrl 和 Alt）拖动一块格子，撤销，重做 | 原来的格子还在，拷贝也在（125） |
+| 切到横向时间线，把格子拖到别的列，撤销，重做 | 别的列的名字不变（126） |
+| 选一段停留的最后一格，把智能标签往上拖，撤销 | 格子全部回来（127） |
+| 移动、复制、删除列，开关列的显示和锁 | 与以前一样 |
+| 空格子上直接用画笔画（自动新建画），撤销 | 与以前一样；每种画图工具都走这里 |
+| 胶片条里复制、粘贴、删除、重新编号 | 与以前一样 |
+| 胶片条里选几帧，Each 2，撤销，再 Each 2，撤销；同一帧剪切、补一帧画几笔、再剪切，一路撤销 | 每一次的画都回来（130） |
+| 声音列里选中除第一格以外的全部，拖到别的列，撤销 | 第一格留着，撤销后整段声音回来（132） |
+| `tools/ios/run_demo.sh`，点 Scene 页的按钮 | 格子和历史在左下角变化，画面随着变 |
+
+**验证**（连同 8.123 节的全部修复；产品代码在 `60d01ce10`，之后只改了文档和漏检的放行名单）：
+- macOS：全量 ctest 1084 条全过。
+- A/B（35 个场景，1 和 8 线程，644 帧）：639 帧逐字节相同。不同的 5 帧都是以前就有的：`fx_sweep_font_a` 的 4 帧（基线是另一天的系统字体，8.104 节），`fx_sweep_rand_a` 8 线程的 1 帧（KD-7）。OpenGL 那一组 322 帧里 320 帧相同，另 2 帧也是 `fx_sweep_font_a`。
+- 不带 Qt 的构建：macOS 639 条、Linux 631 条全过；iPad 模拟器的测试程序全过，也不起进程。
+- Linux 的清洁剂构建（AddressSanitizer 等）：1082 条里，没有显示器时 38 条 OpenGL 测试跑不了，用 xvfb 重跑全过；132 的新测试先报出一处上游就有的漏内存（登记成 136，漏检时放行），之后重跑通过；其余只有一直就失败的 `golden_fx_sweep_font_a`。类型信息的检查（同一个类不在两个库里）通过。
+- appdrive：22 份记录全部相同。`cells_sound` 因 132 重录过，另有三份是 130、132 新加的。
+- 随机编辑 `fuzz:stage_showcase:1:80`（116 就是它发现的，旧应用几次里崩一次）：新应用连跑五次都跑完，五份日志逐字节相同。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -3361,6 +3729,275 @@ GL 的子步（toonzlib 真正链接进无 Qt 构建、进 iPad 模拟器，也�
 - **其余按惯例定、不另问的**：值类型的替身放在 stdfx 自己的私有头里，在 Qt 构建里对照 Qt 测；`stdfx.cpp` 没用的 Qt 包含直接删；新测试程序照例同步 Sanitizers 目标和 `NT_TARGETS`（只在无 Qt 构建里编的除外，照第 18d 步）；特效渲染的比对照第 18f 步的脚本做。
 - **估计**：19a、19b 约 2 天；19c 约 1 天；19d 约 2 天（替身的语义最费事）；19e 约 1 到 2 天；19f 约 1 天；19g 约 1 天；19h 约 2 天（含 Q19-F 的引擎）。合计约 10 到 12 个工作日。
 
+### 9.15 第 20 步（收口：核心库不链接 Qt）的盘点与拆分（2026-12-12；只盘点，没有代码）
+
+数字在 b0ba56c60 的 x86_64 macOS 构建上量：库的依赖用 `otool`、`nm` 看，"谁在用"按链接符号精确数（1576 个目标文件，不含测试）。
+
+**核心库现在还带多少 Qt。**
+
+| 库 | CMake 链接的 Qt | 实际用到的 Qt 符号 | 只在带 Qt 的构建里编的文件 |
+|---|---|---|---|
+| stdfx、tnzext、tnzcanvas、tnzskia | 无 | 0 | stdfx 的两个 OpenCV 特效（不是 Qt 的原因） |
+| sound、colorfx | Core；Core、Gui | 0，只剩链接行 | 无 |
+| image | Core、Gui、Network、Widgets，外加 GLUT 和 OpenGL | 7 个 Core | `pli_io_qt`、`tiio_psd_qt`、`tiio_tzm`，Windows 的 avi |
+| tnzcore | Core、Gui、Network | 122 个 Core，89 个 Gui | 18 个 `*_qt.cpp` 和 `tfunctorinvoker.cpp` |
+| tnzbase | Core、Gui | 17 个 Core，3 个 Gui | 5 个 `*_qt.cpp` 和扫描仪 |
+| toonzlib | Core、Gui、Multimedia、Widgets | 96、5、35、3 | 7 个 `*_qt.cpp` |
+| 引擎 | Core、Gui、Widgets | 12、1、1 | 无，`ntengine.cpp` 里有一段 |
+
+image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上。判据"核心不链接桌面 GL"在带 Qt 的构建里因此还没满足（无 Qt 构建已满足）。
+
+**`*_qt.cpp` 里的接口成员。**
+- 除了下面说的内建钩子，**核心自己不用它们**：用的是 173 个界面和桌面的目标文件（toonz 87、tnztools 38、toonzqt 29、ffmpegio 9、tfarm 4、tnzstdfxgl 2，tcomposer、tcleanupper、tconverter、toonzscript 各 1）。没有一个是虚函数。
+- 约 15 个在本机构建里没有调用者，可以直接删：`TImageReader`、`TImageWriter`、`TLevelReader`、`TLevelWriter`、`TSoundTrackReader`、`TSoundTrackWriter` 的 `define(QString…)`，`TImageReader::getSupportedFormats(QStringList &)`，`ParsedPli::getCreator`、`setCreator`，`TColorUtils::buildColorChipPalette(QList…)`，`TSystem::getUniqueFile(QString)`，`TFileStatus::getLastAccessTime()` 等。删之前再查测试和 Windows 专用的代码。（原来还列了 `TFrameId(int, QString, …)`，是错的：构造函数有两个链接符号，统计时只看了没人引用的那个；tnztools 有 4 处在用，20b 编译时发现，没有删。）
+- 试链接：把这些目标文件（连同 `TFunctorInvoker` 和 moc，共 36 个）单独链成一个动态库，放在**无 Qt 构建**的 tnzcore、tnzbase、image、toonzlib 之上，macOS 上一次链成（只另外要 libmypaint）。也就是说它们只用核心已经导出的东西，不必为搬家另开接口。
+
+**Windows 上定义在别的库里的成员（第 11 节记的风险）。** 用 clang 以 MSVC 为目标编了一个最小的例子，只看目标文件里的符号，**没有链接，也没有用 MSVC 试**：
+- 整个类是 `dllimport` 时，`inline` 的成员在 `/Od` 和 `/O2` 下仍然会向 DLL 要符号；核心不带 Qt 就导不出这些符号，所以**第 6 节和 Q2 说的内联适配在 Windows 上链接不上**。`__forceinline` 和模板成员在 clang 下可以，但 MSVC 的 `/Ob0`（调试构建）不保证强制内联。
+- 在另一个库里定义这些成员：clang 给警告（`dllexport` 与原来的 `dllimport` 不一致），目标文件里有定义、有导出指令，名字正是调用者要的。按这个结果，第 11 节写的"搬走就链接不上"可能过于悲观。MSVC 预计是警告 C4273，要在 Windows CI 上证实。
+
+**核心自己用的内建钩子**（`#ifdef QT_CORE_LIB`、`QT_GUI_LIB`、`QT_MULTIMEDIA_LIB`，这几个宏是全局定义的）。
+- 已经有安装函数的，改成由程序安装即可：设置存储（QSettings）、写进数据的翻译、打开文档、标准目录、文字服务、拖动播放、声音设备格式、缺省字体、主线程派发器。
+- 还没有安装函数的：
+
+| 钩子 | 带 Qt 与不带 Qt 的差别 |
+|---|---|
+| `renumberFidsWithQt` | macOS、Linux 上没有，差分测试已证明，Qt 版可以删；Windows 上没有测过（那里不编测试），20b 在 Windows 上保留 Qt 版 |
+| 撤销历史的缺省文字（`tr`） | 只差翻译 |
+| 历史记录的日期 | 月份名：系统语言与英文 |
+| 图层名、Shift-JIS 解码 | macOS 相同；Linux 因 ICU 不同（已知问题 85） |
+| 帧字母的顺序（Q9） | macOS 相同；Linux 是 ICU 与 `wcscoll`，Q9 定了第 20 步要量 |
+| 关卡格式的正则 | 内建和常见的写法相同；用户写了 PCRE 才有的语法时不同 |
+| 移到回收站 | 只有 Linux 走 Qt |
+
+- 有没有哪个钩子在 `main()` 之前（静态初始化里）就被用到：20a 查了，只有一个，没有影响（8.105 节）。
+
+**线程池和派发器。** 线程池本身早已是标准库。`TThread::QtRunnable` 的 7 个子类都在界面里（`tnzcamera.h`、样片查看器、图标生成、样式管理器、文件浏览器、矢量化样片、批处理），`TFunctorInvoker` 只有 tnzstdfxgl、tnztools、toonzqt 用，Qt 的派发器由 `TThread::init()` 装。三样都可以整体搬走，核心不用改逻辑。
+
+**引擎建的应用对象（Q11-D 说好第 20 步去掉）。** `ensureQtApplication()` 做三件事：没有 `QApplication` 时建一个，建 ShaderFx 要找的 `mainScope` 子对象，设 Qt 的组织名和应用名（QSettings 的位置跟着它）。tcomposer、tcleanup、tconverter 和应用都自己先建了应用对象，只有引擎的测试程序靠引擎建。
+
+**Windows。** `tsystem_qt.cpp`（887 行）在 Windows 上是**整个**文件系统和进程信息的实现（文件状态、目录列表、复制、改名、主机名、临时目录），核心直接调用它；`tsound_nt.cpp` 只用 `QString`，扫描仪的 WIA 用 `QImage`，avi 用 `tr()`。所以 Windows 的 tnzcore 不改写这一块就离不开 Qt。
+
+**扫描仪。** 只有应用用（5 个目标文件）。`TScannerParameters` 是场景设置的一部分，要留在核心；其余 6 个文件里，拦住无 Qt 的只是名字用了 `QString`。
+
+**可以顺手做的。** `tiio_tzm.cpp` 现在已经能不带 Qt 编过（第 17h 步把 `TMetaImage` 的 `QString` 去掉了），`image/CMakeLists.txt` 里排除它的注释和 `tiio.cpp` 的 `#ifdef` 已过时。
+
+**提议的拆分**（每个子步单独可合并，桌面输出不变）：
+
+| 子步 | 内容 | 验收 |
+|---|---|---|
+| 20a | 只加测试和测量：帧字母在 Linux 上的差分测试（Q9 要的）；查 `main()` 之前有没有用到钩子；各程序装了哪些钩子的清单测试 | 改前的代码上全过；差别写进报告 |
+| 20b | 清理：没有调用者的成员、`renumberFidsWithQt` 删掉；tzm 进无 Qt 构建；sound、colorfx、image 去掉没用的 Qt、GLUT、OpenGL 链接 | 全部测试；A/B；tzm 的读写在无 Qt 构建里通过 |
+| 20c | 新的适配库（Q20-A）：先只搬 `tfilepath_qt.cpp` 一个文件，再搬其余（原来要先推上去看 Windows CI，2026-12-12 取消） | macOS、Linux 全部测试 |
+| 20d | 其余接口成员、`QtRunnable`、`TFunctorInvoker`、`TFont` 搬进适配库；`saveBrushAs` 搬进 toonzqt | 同上；翻译文件逐字节不变 |
+| 20e | 内建钩子改成由适配库一次装好，每个程序的 `main` 开头调一次；核心里的 `QT_*_LIB` 分支删掉 | 20a 的清单；设置文件逐字节不变；A/B；命令行测试 |
+| 20f | 扫描仪（Q20-D）、引擎的应用对象（Q20-E） | 引擎、命令行测试；扫描对话框人工看一眼 |
+| 20g | 一份源文件列表：`_NOQT_SOURCES` 删掉，`ios_core.sh` 改读 `SOURCES`；默认构建里也检查核心库不链接 Qt、不链接桌面 GL | 两种构建的核心目标文件来自同一列表；检查进 CI |
+| 20h | 收口：第 4 节的判据逐条验证；iPad 模拟器全部核心单测；写 Phase 2 还剩什么 | 判据表 |
+
+**提议请主会话定的问题**（标了"所有者"的要转）：
+- **Q20-A 带 Qt 类型的成员搬到哪。** (a) 头文件里的内联适配（第 6 节、Q2 原来的写法）：上面的试验说明 Windows 上不行；(b) 一个新的桌面库，在 toonzlib 之上，装这些成员的定义和有状态的东西（派发器、QSettings、文字服务等）：调用点一处不改，macOS 上试链接通过，Windows 要靠 20c 证实；(c) 改成普通函数：最干净，但 173 个目标文件的源码要改。倾向 (b)，名字暂叫 `tnzqt`；Windows 不行时，只在 Windows 上把这些文件留在 tnzcore 里（与 Q20-B 一致）。
+- **Q20-B Windows 的 tnzcore。**（平台范围，所有者）(a) Windows 上允许 tnzcore 继续链接 Qt，判据只管 macOS、Linux、iPad；(b) 用 Win32 重写 `tsystem_qt.cpp` 的 Windows 部分：本机没有 Windows，CI 也不在 Windows 上跑测试，等于盲写文件操作。倾向 (a)。**不用定了：所有者 2026-12-12 把 Windows 放到目标平台之外，见第 10 节。**
+- **Q20-C 没有安装函数的钩子。** (a) 有差别的全部做成可安装的服务，桌面照旧用 Qt，输出不变；(b) 直接改用核心自己的版本：少几个接口，但 Linux 的排序和解码、历史日期的语言、用户写的 PCRE 正则会变（所有者）。倾向 (a)；`renumberFidsWithQt` 已证明相同，直接删。
+- **Q20-D 扫描仪。** (a) 搬进单独的桌面库，`TScannerParameters` 留在核心；(b) 留在 tnzbase，名字改成标准字符串，iPad 上不编。扫描仪的去留所有者还没定，倾向 (a)：以后要删就是删一个库。
+- **Q20-E 引擎的应用对象。** (a) 去掉，由程序负责，头文件里写明；渲染用途下没有应用对象时返回明确的错误；组织名由适配库设；(b) 留着。倾向 (a)。
+- **Q20-F OpenCV 的两个特效。** 合成一份列表后用 CMake 选项控制，找不到 OpenCV 或 iPad 上关掉（Q19-D 不变）。倾向是。
+- **Q20-G 无 Qt 的 CI job "阻塞"。**（所有者）这要给分支加保护并改走 PR，是仓库设置；单人项目也可以维持"推送前看 CI"。倾向维持，把判据改写成"job 在且必须绿"。
+- **Q20-H 应用的打开、保存、渲染经引擎 API，放在哪一步。** 第 4 节判据第 4 条要求它，三个命令行程序已经做到，但**应用里没有一处用 `nt::`，迁移表里也没有哪一行写着要做**。(a) 加一步 20.1，先单独盘点；(b) 并进第 21 步；(c) 改判据，移到 Phase 3（范围变化，所有者）。倾向 (a)。难点是引擎的 `Scene` 自己读文件、自己拥有场景，而应用的场景在内存里、正被编辑，API 要先能接管一个已有的场景；这一点是看接口得出的，没有试做。
+
+**其余按惯例定、不另问的**：每个子步都跑 Linux 虚拟机；测试程序照例同步 Sanitizers 目标和 `NT_TARGETS`；翻译仍算在原来的 .ts 里（照 Q19-A），.ts 逐字节不变。
+
+**第 20 步之后，Phase 2 还差什么。**（2026-12-13 起以 9.17 节末尾的表为准。）
+
+| 项 | 现状 | 放在 |
+|---|---|---|
+| 判据 4：应用的打开、保存、渲染经引擎 API | 没做，没有步号：`iocommand.cpp`（3624 行）直接 `scene->load`、`save`，`rendercommand.cpp` 直接建 `MovieRenderer` | Q20-H |
+| 第 21 步：编辑命令进库（cell、column、level 的基本编辑，Q7） | 没做。主要在 `cellselection.cpp` 4006 行、`columncommand.cpp` 1933、`xsheetcmd.cpp` 2353、`filmstripcommand.cpp` 2504；只搬 iPad MVP 要的，要单独盘点 | 21 |
+| 第 21 步：插件宿主的渲染适配器进核心 | 没做。`toonzqt/pluginhost.cpp` 1554 行，渲染和参数界面（`QLabel`、`QFormLayout`）混在一个文件里，要先拆 | 21 |
+| 分叉与改名、布局第 8、9 步（清理遗留，核心搬进 `core/`） | 等第 20 步的库边界；时机归所有者 | 20 之后 |
+| 命令行计划的 C9、C10 | 第 20 步之后可以做，不在 Phase 2 判据里 | 另排 |
+| 所有者的待定事项 | 农场、扫描仪、Canon、stopmotion 的去留，设置的后续（Q4），iPad 的文字（Q5）、MyPaint（Q18-F）、OpenCV 特效（Q19-D） | 所有者 |
+
+留给 Phase 3、不算欠账的：ShaderFx 和其余 GLSL 特效、交互画布、Qt6。
+
+**估计**：20a 约 1 天，20b 约 1 天，20c 约 1 天加一次 Windows CI 的来回，20d 约 2 天，20e 约 2 天，20f 约 1 到 2 天，20g 约 1 天，20h 约 1 天，合计约 10 到 12 个工作日。Q20-H 选 (a) 时另算，先盘点再估。
+
+### 9.16 第 20.1 步（应用的打开、保存、渲染经引擎 API）的盘点（2026-12-12；只盘点，没有代码）
+
+**现在的样子。** 应用里没有一处用 `nt::`。
+
+| 入口 | 应用里的代码 | 引擎现有的 | 差什么 |
+|---|---|---|---|
+| 打开 | `IoCmd::loadScene()`，约 290 行：询问、换项目、清缓存、`scene->load()`、导入资源、出错后的提示、刷新界面 | `Engine::openScene()` | 真正读文件的只有一行；其余是界面的事。应用还能打开 xdts、sxf（解析在界面一侧，用 Qt 的 JSON），能把别的项目的场景导入当前项目 |
+| 保存 | `IoCmd::saveScene()`，约 180 行，真正写文件的也是一行 | `Scene::save(路径)` | 应用还要：只存一个子表、自动保存时不做缩略图、分清系统错误和其它错误（提示不同） |
+| 渲染 | `RenderCommand`（911 行）：普通、快速、多层渲染 | `RenderJob` | 见下面"渲染的差别" |
+
+应用里另外还有约 15 处临时读一个场景：看信息、做缩略图、导出片段、批处理、版本控制；两处批量改写场景（预乘选项、导出场景）。各种预览（`Previewer`、`PreviewFxManager`、样本窗）直接用渲染器，是交互画面的一部分。
+
+**两个结构上的障碍。**
+1. **场景是谁的。** 引擎的 `Scene` 自己读文件、自己拥有场景。应用的场景归 `TSceneHandleCore`，一直在被编辑，换场景 3 秒后才删。API 要先能接管一个已有的场景。
+2. **引擎的初始化。** `Engine::create()` 做一整套初始化（项目、图像格式、特效、线程池），每个进程只能做一次；应用的 `main()` 自己也做同一套，中间穿插启动画面、翻译、插件。要有一种"初始化已经做过"的用法。
+
+**渲染的差别。** `RenderJob` 是照 tcomposer 搬的，应用的算法与它不完全一样。**直接换过去，下面前两条会改变应用的输出：**
+
+| 项 | 应用 | `RenderJob`（tcomposer） |
+|---|---|---|
+| 时间拉伸下取哪些帧 | 范围是场景的帧，拉伸后取整向上 | 范围当作拉伸以后的帧，取整向下 |
+| 立体渲染的右眼 | 比左眼晚半帧 | 与左眼同一帧 |
+| 背景色 | 不支持透明的视频格式，渲染时把背景改成不透明，完成后改回 | 不改 |
+| 预计算 | 看偏好设置 | 总是开 |
+| 渲染时的内存缓存（`TPassiveCacheManager`） | 不动 | 关掉，而且不再打开 |
+| 组图的进度 | 有进度条 | 没有回报 |
+
+第一条是用两边代码里的公式算出来的，没有实际渲染对照：没有时间拉伸时，范围 40 帧以内、步长 1 到 5 的全部组合都相同。有拉伸时，例如 25 拉到 50、渲染第 11 到 20 帧，应用取源帧 10.0 到 19.5，tcomposer 取 5.0 到 14.5；100 拉到 30、第 1 到 11 帧，应用出 4 帧，tcomposer 出 3 帧。批处理和农场用 tcomposer，所以同一个场景在应用里直接渲染和放进批处理渲染，今天就可能不一样（已知问题 104）。
+
+**提议的拆分**（每个子步可以单独合并，应用的输出不变）：
+
+| 子步 | 内容 | 验收 | 估计 |
+|---|---|---|---|
+| 20.1a | 只加测试：把应用算帧的部分提成不带界面的函数，钉住它取的帧；用参考场景按应用的做法渲染一遍，存下对照 | 应用行为不变 | 1 天 |
+| 20.1b | 引擎：已初始化的程序可以直接用；接管一个已有的场景（不拥有它）；`save` 补子表、缩略图、错误种类 | 新单测；命令行工具逐字节不变 | 2 天 |
+| 20.1c | `RenderJob` 补上面表里的差别（由调用者选），应用的三种渲染改用它 | 与 20.1a 的对照逐字节相同；**所有者在应用里试**：渲染、取消、渲染时继续编辑 | 2 到 3 天 |
+| 20.1d | 应用的打开、保存改用它 | 存出的文件规范形式相同；**所有者在应用里试**：打开、保存、另存、自动保存、子表、换项目 | 1 到 2 天 |
+
+合计约 6 到 8 个工作日。风险最大的是 20.1c：应用没有自动测试，渲染时界面还在响应，只能靠人工。
+
+**要定的问题**：
+- **Q20.1-A 应用怎么得到引擎。** (a) 加一种"初始化已由程序做好"的用法，应用的 `main()` 不动；(b) 应用的 `main()` 改由 `Engine::create()` 初始化。倾向 (a)：(b) 要改启动顺序，没有自动测试能看住。
+- **Q20.1-B 场景归谁。** (a) 引擎借用应用的场景，只在打开、保存、渲染时包一层；(b) 引擎拥有场景，应用拿指针。倾向 (a)：应用里直接拿 `ToonzScene *` 的地方太多，(b) 等于提前做 Phase 3。接管的接口放在单独的头里，不进给别的程序用的公共头。
+- **Q20.1-C 应用与 tcomposer 取帧不同怎么办。** (a) 两边各保持现在的输出，`RenderJob` 多一个选项；(b) 统一成应用的算法，tcomposer 在有时间拉伸时的输出会变（**输出变化，归所有者**）。倾向这一步先 (a)；要不要统一另问所有者，因为今天的不一致本身像是缺陷。
+- **Q20.1-D 范围。** 只算上面表里的三个入口，还是连那 15 处临时读场景和各种预览一起。倾向只算三个入口；预览随 Phase 3 的 viewer，临时读场景的以后顺手换。
+- **Q20.1-E 组图的进度条。** (a) 引擎加一个进度回报，界面不变；(b) 去掉这个进度条（**界面变化，归所有者**）。倾向 (a)。
+
+### 9.17 第 21 步（编辑命令进库、插件宿主进核心）和 Phase 2 收尾的盘点（2026-12-13；只盘点，没有代码）
+
+行数是按函数粗量的，包含注释。
+
+**现在的样子。** 编辑 xsheet 的算法大多早就在 toonzlib（`TXsheet` 的插入、删除、重排等，`test_xsheet_ops.cpp` 有测试）。留在应用里的是外面一层：取当前的表、记撤销、处理选区和剪贴板、弹提示、刷新界面。这一层没有自动测试。
+
+已经有的条件：
+
+- 撤销管理器、`Preferences`、界面文字（`uiText()`）都不带 Qt。
+- "当前场景、当前表、当前列"等句柄的核心部分在 toonzlib（第 16 步），不带 Qt，能通知变化。
+- 同类命令已有先例在库里：`tstageobjectcmd.cpp`、`fxcommand.cpp`，做法是把句柄作参数传进去。
+
+挡路的四样：
+
+| 障碍 | 在哪 | 说明 |
+|---|---|---|
+| 剪贴板的数据类 | `TCellData`（226 行）、`StageObjectsData`（1229 行）、`DrawingData`（460 行） | 都派生自 `QMimeData`，而撤销也用它们存旧内容，所以不只是复制粘贴的事 |
+| `TApp::instance()` | 六个命令文件里约 420 处 | 大部分是取当前表、通知变化、标记"改过了"，句柄的核心部分都有 |
+| 提示和询问 | 错误、警告，以及"会破坏表达式引用，继续吗"（`expressionreferencemanager.cpp`，1036 行，连着函数编辑器） | 命令里直接弹窗 |
+| 新建一张画的逻辑 | `TTool::touchImage()`（约 300 行）和 `ToolUtils::TToolUndo`，在 tnztools | "新建空白画""复制画"靠它，画笔落在空格子上也靠它；它读当前工具，还临时改偏好 |
+
+**提议的 iPad MVP 范围（Q21-A，归所有者）。** 依据是 Phase 4 的"画、播、xsheet 基本编辑、导入导出"：在触屏的时间轴上做完一段逐帧动画，不缺哪一步。
+
+| 类 | 要搬的 | 为什么 MVP 少不了 | 现在在哪 |
+|---|---|---|---|
+| 格子 | 复制、剪切、粘贴、删除、插入空格 | 最基本的编辑 | `cellselection.cpp`，约 760 行 |
+| 格子 | 增减一格停留；一拍一、一拍二、一拍三 | 定节奏 | `cellselectioncommand.cpp`，约 500 行 |
+| 格子 | 拖动选区换位置；拖柄拉长、缩短 | 触屏上的主要手势，比菜单用得多 | `xshcellmover.cpp`、`xsheetdragtool.cpp`，约 850 行 |
+| 画 | 新建空白画、复制一张画、在空格子上落笔时自动建画 | 逐帧作画每一张都要 | `cellselection.cpp` 约 500 行，`tool.cpp` 约 300 行 |
+| 列 | 插入、删除、复制、剪切、粘贴、换位置 | 分层 | `columncommand.cpp` 约 580 行，拖动约 70 行 |
+| 列 | 显示、锁定的开关 | 画的时候要隐藏、锁住别的层 | `columncommand.cpp`；改名已在库里 |
+| 关卡 | 新建关卡（矢量、Smart Raster、栅格） | 没有它就没有东西可画 | `levelcreatepopup.cpp` 里约 340 行，和对话框写在一起 |
+| 关卡 | 加帧、删帧、复制帧；从场景里清掉不用的关卡 | 管理画 | `filmstripcommand.cpp` 约 340 行，`levelcommand.cpp` 约 210 行 |
+
+加上三个数据类，一共约 6000 行；计划原来说的"全部"是约 25000 行。
+
+不搬、留给 Phase 3 的：
+
+- 关键帧的编辑、曲线；子表（合并、展开、克隆）；中间画。
+- 只贴数字、改帧号、自动输入帧号、标签、批注、打印摄影表。
+- 把选中的笔画或图像贴进格子（属于画图工具）；矢量列的转换；还原到清理后的版本。
+
+三处要所有者知道的边界：
+
+- **便宜的可以顺带**：倒放、来回（swing）、每隔几格、覆盖粘贴、填满空格。每条只有几十行，算法已在库里，全带上约多 1 天。倾向这一步不带，范围写得越窄越好验收。
+- **导入没有算进来**：MVP 要"导入导出"，而应用里导入一个文件的代码（`IoCmd::loadResources`）连着进度条、复制到项目的询问、文件夹展开。核心部分（读关卡、放进格子）已在库里。倾向留到 Phase 4，按 iPad 的文件选择方式做。
+- **画笔本身不在这一步**：工具（tnztools）还带 Qt 和 OpenGL，去掉是 Phase 3 的事。所以第 21 步之后 iPad 上能编辑 xsheet，还不能画。
+
+**插件宿主的现状。** 第三方插件是动态库，接口是纯 C，不带 Qt。宿主在 toonzqt：`pluginhost.cpp` 1554 行，连同接口实现和头文件共约 4500 行。
+
+- 真正用 Qt 控件的只有三处：特效菜单的条目、参数页面（`ParamView`、`UIPage` 在加载插件时就带上了建控件的代码）、"关于"页。渲染一侧只有几处 `QString`、`QList`、找文件的 `QDir`，以及一个加载线程（`QThread`）。
+- 插件表 `plugin_dict_` 定义在菜单的文件里（`addfxcontextmenu.cpp`），菜单析构时清空它。
+- tcomposer 的源码只为它包含 toonzqt 的头文件；宿主搬走后，应当不必再链接整个界面库（没有试）。
+- 没有自动测试。仓库里有三个示例插件（`plugins/blur`、`geom`、`multiplugin`），单独编译，可以拿来当测试对象。
+- iPad 上不允许装载第三方的动态库，所以宿主进核心对 iPad 的好处只是"含插件的场景有同一套适配器"，真正得益的是 tcomposer。
+
+**读代码时看到的毛病**（都没有在程序里试过；登记为已知问题 111 到 113，没有修）：
+
+- 111：第 1 列是声音列时，用拖柄缩短别的列再撤销，应当会发现格子回来是空的（撤销里列号算错）。
+- 112：删除、剪切格子的撤销对象泄漏（选区和格子数据）。
+- 113：插件初始化报告失败时没有中止加载，接着使用刚释放的内存。
+
+另外，列的显示、锁定开关在桌面上一直不能撤销。照搬，不改。
+
+**提议的拆分。**
+
+| 子步 | 内容 | 验收 | 估计 |
+|---|---|---|---|
+| 21a | 先钉住现状：用 8.115、8.116 节那套驱动让**旧的应用**在沙箱里逐条执行上表的菜单命令、撤销、重做，每步存下场景。拖动和新建关卡没有菜单命令可用，照 20.1a 把旧代码抄进测试当参照。三个数据类拆成"不带 Qt 的内容"（toonzlib）和"剪贴板外壳"（界面） | 两个版本的应用，每步场景相同 | 3 到 4 天 |
+| 21b | 格子：复制、剪切、粘贴、删除、插入、停留、一拍几 | 与 21a 的记录相同；新单测在三个平台的两种构建和 iPad 模拟器里过 | 3 天 |
+| 21c | 列：插入、删除、复制、剪切、粘贴、换位置、开关 | 同上 | 2 到 3 天 |
+| 21d | 画和关卡：`touchImage()` 里建画的部分、空白画、复制画、新建关卡、加减帧、清掉不用的关卡 | 同上；加上画笔落在空格子上的几种偏好组合 | 3 到 4 天 |
+| 21e | 拖动：移动选区、拉长缩短。鼠标处理留在界面，计算和撤销进库 | 与抄下的旧代码逐步比较，含随机的拖动序列 | 2 到 3 天 |
+| 21f | 插件宿主：加载、插件表、渲染适配器进核心；菜单和参数页面留在 toonzqt；tcomposer 不再链接 toonzqt | 先用三个示例插件钉住旧宿主渲出的画面和建出的参数，再搬；画面逐字节相同 | 3 天 |
+| 21g | 收口：所有者试用的应用、验收清单、文档；演示壳的 Scene 页加几个编辑按钮（加一格、复制列、删除、撤销） | 所有者在应用和模拟器里试 | 1 到 2 天 |
+
+合计约 17 到 22 个工作日。桌面输出和操作都不变。21f 与别的子步没有关系，可以先做、后做或不做。风险最大的是 21d：`touchImage()` 每个画图工具都用。
+
+**要定的问题**：
+
+- **Q21-A MVP 的范围（归所有者）。** 上面两张清单。倾向照表，不顺带便宜的，不含导入。
+- **Q21-B 命令放在哪。** (a) toonzlib，照 `TStageObjectCmd` 的写法；(b) 新库；(c) 直接写成引擎的公共接口。倾向 (a)：先例和依赖都在那里。
+- **Q21-C 命令怎样知道"当前的表"。** (a) 传一个小结构，里面是几个句柄的指针，撤销对象也拿着它；(b) 核心里设一个全局的"当前应用"。倾向 (a)：一个进程里可以有两个场景，测试也好写。撤销时用的仍是"那一刻的当前表"，与现在一样。
+- **Q21-D 剪贴板。** (a) 命令只收、只给数据，剪贴板归外壳；(b) 核心里加剪贴板服务。倾向 (a)：iPad 的剪贴板本来就另有一套。
+- **Q21-E 提示和询问。** (a) 命令返回"做了、没做、为什么"和已翻译的文字，外壳决定怎么显示；"会破坏表达式引用"做成外壳可装的检查，没装就直接做，等于桌面关掉这项偏好；(b) 把表达式检查也搬进核心。倾向 (a)。
+- **Q21-F 建画的逻辑。** (a) 从 `TTool::touchImage()` 抽出，工具改为调用它；(b) 抄一份，工具不动。倾向 (a)，(b) 会留下两份以后各走各的。
+- **Q21-G 插件宿主。** 放哪：(a) 单独的小库；(b) toonzlib。加载线程：(a) 照旧在后台线程装载、在主线程设置；(b) 都在主线程。倾向都取 (a)：插件的初始化函数今天就在后台线程里跑，不给第三方代码换环境。给插件作者用的三个头留在原处。
+- **Q21-H 引擎 API 要不要现在就给编辑接口。** 倾向不要：命令行计划的 C7 和 Phase 4 的 C 接口才有用户，到那时按用法定。
+- **Q21-I 三个毛病。** 112 不改变输出，搬的时候顺手修。111 和 113 倾向在搬之前各用一个单独的提交修：111 会丢内容，113 是内存错误。111 的修法会改变撤销的结果，请定夺。
+
+---
+
+**Phase 2 收尾还剩什么**（取代 9.15 节末尾的表）：
+
+| 项 | 现状 | 谁定 | 估计 |
+|---|---|---|---|
+| 第 21 步 | 做完（2026-12-13，8.117 到 8.124 节），等所有者试用；MVP 的范围（Q21-A）所有者可改 | 范围归所有者，做法归主会话 | |
+| 判据 2：无 Qt 的 CI 作业必须绿 | 第 20 步之后的代码还没在 CI 上跑过 | 推送归所有者 | 一轮 CI，加可能的修补 |
+| 第 20、20.1 步合进 `nexttoonz/phase0` | 已冻结 | 所有者；主会话执行 | 0.5 天 |
+| 人工验收 | 8.6 节的清单 49 条，加 8.112、8.115、8.116 节"可以试的"；文档里没有做过的记录 | 所有者做 | 所有者约半天到一天 |
+| 发布说明 | 草稿 `nexttoonz_phase2_release_note.md`，随步更新 | 所有者认可 | |
+| 布局第 4a 到 7 步 | **还没做**，本来排在第 8 步之后的间隙里。第 8、9 步要在它们之后：`core/` 在仓库根下，得先有根的 CMake 入口 | 主会话（Q4、Q5 除外） | 约 5 到 6 天 |
+| 布局第 8 步：清理遗留 | 清单 2026-11-19 已同意，在分叉时删。**其中一项做不到**：`include/toonz4.6` 仍有 10 个源文件在用（tnzcore、tnztools、toonzlib），只能改成搬到用它的库旁边。`appveyor.yml` 另有四个 workflow 和 README 的徽标引用 | 主会话 | 0.5 到 1 天 |
+| 布局第 9 步：核心库搬进 `core/` | 纯搬，公共头分到各库，加一个包含路径的检查 | 形状（布局 Q4）、时机（布局 Q5）归所有者，还没定 | 3 到 5 天 |
+| 分叉（D9） | 计划写明 Phase 2 起不再承诺能与上游合并。现在落后上游 13 个提交（到 2026-11-19，本机取回的）。Phase 3 开头还要合并上游的 Qt6（#6919） | 所有者 | 最后一次合并约 1 天 |
+| 改名为 NextToonz | 见下 | 所有者 | 2 到 4 天，看范围 |
+| 所有者的旧待定 | 农场、扫描仪、Canon、stopmotion 的去留；设置的后续（Q4）；iPad 的文字（Q5）、MyPaint（Q18-F 暂定）、OpenCV 特效（Q19-D 暂定）；已知问题 104、105、107、110 | 所有者 | 都不挡 Phase 2 |
+
+不在 Phase 2 判据里、另排的：命令行计划的 C7（等第 21 步）、C9、C10（现在就能做）。脚本引擎已定留到 Phase 3（Q3）。Windows 照旧停用（已知问题 103）。
+
+**改名是什么。** 不算翻译，`toonz/` 下有 96 个文件提到 OpenToonz；翻译文件里另有 518 处。分四层，可以分开做：
+
+| 层 | 内容 | 风险 |
+|---|---|---|
+| 1 看得见的名字 | 窗口标题、关于、启动画面、图标、安装包 | 小；翻译里的文字要跟着改 |
+| 2 程序和包的身份 | `OpenToonz.app`、bundle id `io.github.opentoonz.OpenToonz`、CMake 的工程名 | macOS 当成另一个应用，摄像头、麦克风要重新授权 |
+| 3 用户数据的位置 | `/Applications/OpenToonz/OpenToonz_stuff`、`~/.config/OpenToonz`、`~/Library/Caches/OpenToonz`、`SystemVar.ini` | 最大：已有的设置、库、项目要带过来；好处是从此不与上游的 OpenToonz 共用一份设置 |
+| 4 格式和命令行 | `.tnz` 等文件、`TOONZROOT` 等变量名、tcomposer 等三个程序名 | 倾向不改，改了会坏掉旧场景和农场脚本 |
+
+**提议的收尾顺序**：第 21 步 → 合并、推送、看 CI → 所有者验收 → 最后一次合并上游 → 布局第 4a 到 9 步 → 改名。理由：第 21 步还要往核心加文件，放在搬家之前；上游的合并放在搬家之前，冲突最少；改名最后，不与搬家混在一起。改名也可以不等，第 1 层任何时候都能做。
+
+**归所有者的问题**：
+
+1. 第 21 步的 MVP 范围（Q21-A）。
+2. 布局 Q4（源码按 `core/`、`ui/`、`apps/` 分层）和 Q5（核心在 Phase 2 收口时搬）。倾向都照原稿的 (a)。
+3. 分叉之后怎样对待上游。倾向：搬家之前最后合并一次，之后只挑需要的修复，Phase 3 开头合并 Qt6 那一支。
+4. 改名的时机和范围。倾向收尾时做第 1 到 3 层，第 4 层不动；第 3 层首次启动时把旧的设置复制一份，不动原来的。
+5. 上表里的旧待定事项，不急。
+
 ## 10. 需要所有者决定的问题
 
 **所有者的决定（2026-11-18）：Q1 到 Q8 都按本节写的倾向执行，Q4、Q5 标为要跟进。** 所有者的原话是逐条的"可以"，Q4 加了"但 mark 一下需要 followup"，Q5 同上。即：
@@ -3791,6 +4428,58 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - `fx_sweep_font_a` 的 A/B 基线重做：同意；原因的记录见 8.104 节。
 - `FxHistogramRenderPort::onRenderFinished()` 的漏写：不改，记为已知问题 102。
 
+**进度（2026-12-12，主会话转告）：第 17、17.1、18、19 步的里程碑已获所有者批准，合并推送为 b0ba56c60。** 这是这四步第一次上 Windows、arm64 和 Fedora 的 CI，写这一行时还在跑。第 20 步先盘点（9.15 节），问题 Q20-A 到 Q20-H 待定。
+
+**决定（2026-12-12，所有者委托主会话拍板）：第 20 步。**
+- Q20-A、C、D、E、F 按 9.15 节的倾向；拆分 20a 到 20h 同意。
+- Q20-C 补充：凡是改用核心版本会改变输出的钩子，一律做成服务，桌面输出不变；清单报给主会话，不自行改输出。
+- Q20-B、Q20-G、Q20-H，和 20c 推一次看 Windows CI，归所有者（当天已答复，见下一条决定）。
+- 先做 20a 和 20b，报告后停在 20c 之前。
+- 20a 查钩子有没有在 `main()` 之前用到时，用测试程序，不启动应用。
+- 操作上的硬规矩：启动应用进程必须在沙箱里，见 11.1 节。`popups.ini` 不去改。
+
+**决定（2026-12-12，所有者本人，主会话转告）：第 20 步归所有者的几个问题。**
+- **Windows（Q20-B 和 20c 的 Windows CI）**：所有者的原话是"我倾向于在彻底实现 windows 之前先 disable 它的 CI，keep it broken until macOS & iOS are done"。
+  - fork 上的 `workflow_windows.yml` 已停用（`gh workflow disable`，文件不动），里程碑也不再触发它。20c 不需要 Windows 验证。
+  - Windows 是**目标平台之外**，待 macOS 和 iOS 完成后再定外壳和核心的去 Qt。在那之前构建允许坏着，不为它花工夫，也不盲写 Win32；Windows 的 tnzcore 链不链接 Qt 现在不定。
+  - 不删 Windows 的代码分支（`#ifdef _WIN32` 等）和 CMake 里 Windows 的部分；顺手能保持的就保持，保持不了的记进已知问题 103。
+  - Q20-A 的新库仍按"定义在另一个库里"做，只是不在 Windows 上验证。
+  - Linux 的 CI 不变，仍必须绿。
+- **Q20-G**：无 Qt 的 CI job "存在且必须绿"，不加分支保护。第 4 节的判据照此改写。
+- **Q20-H 取 (a)**：Phase 2 加一步 20.1，应用的打开、保存、渲染经引擎 API。第 20 步做完后先单独盘点，带问题停下。
+- 节奏（主会话定）：20c 到 20h 连着做，各自提交、各自检查；20d 之后发一条简短进度；遇到要拍板的新问题、输出变化、检查不过才停。
+
+**决定（2026-12-13，所有者委托主会话拍板）：第 20.1 步。**
+- Q20.1-A (a)、B (a)、D 只算三个入口、E (a)；拆分 20.1a 到 20.1d 同意。
+- Q20.1-C 先 (a)：这一步两边各保持现在的输出。应用与 tcomposer 取帧不一致要不要统一（已知问题 104）、瓦片粒子在 gcc 与 clang 下要不要统一（已知问题 105），都是输出变化，由主会话转给所有者，这一步都不动。
+- 20.1a 的对照要覆盖 9.16 节表里六项差别的每一项，每项至少一个场景；没有就在参考工程里补。
+- 20.1b：接管已有场景的接口放单独的头；"初始化已做好"的用法要有测试证明不会二次初始化，也不会漏掉引擎自己才做的那部分。
+- 20.1c、20.1d 各自做完都停一下，简短报告，给出所有者在应用里试的具体步骤；不必等所有者试完再做下一个子步。
+- 分支 `wip/phase2-step20.1` 从 61034419d 开；`wip/phase2-step20` 冻结在那里，已被主会话接受。不推送、不合并。
+
+**决定（2026-12-13，所有者委托主会话拍板）：第 21 步。**
+- Q21-B、C、D、E、F、G、H 都按 9.17 节的倾向；拆分 21a 到 21g 同意。
+- Q21-I：
+  - 112（泄漏）：搬的时候顺手修，带测试。
+  - 113（插件初始化失败后用已释放的内存）：搬之前单独一个提交修，带测试，清洁剂构建下要能抓到。
+  - 111（第 1 列是声音列时拖柄缩短再撤销丢格子）：先在 21a 的驱动里实际复现并钉住现状；复现得了就单独一个提交修（撤销应恢复原样），写进发布说明，**所有者可否决**；复现不了就只登记、不改。
+- Q21-A（MVP 的范围）和 9.17 节末尾归所有者的几项，由主会话去问。答复之前先做不依赖范围的 21a（按提议的清单钉）和 21f；到 21b 之前还没有答复就停下等。
+- 从 7f998be51 接着在 `wip/phase2-step21` 上做；21a、21f 各自做完发简短报告。不推送、不合并。
+
+**决定（2026-12-13，所有者委托主会话拍板）：21a 报告之后。**
+- 已知问题 114、115：搬的时候修，各带一个测试（清洁剂构建下改之前要失败），写进发布说明。116 只登记。
+- 已知问题 130：修，单独一个提交，所有者可否决；剪切帧、Each、拷贝帧各写测试去试，有同样毛病的同一提交里修。128、129 只登记并钉住现状，等所有者试过拖动再定。
+- 第 21d 步三处有意的小差别（8.121 节）：同意，写进发布说明。
+- 第 21 步的报告：接受。132、116 修，各自单独提交，所有者可否决；116 要说明做法和为什么不改变画出的图标。128、129、131、133 只登记并钉住现状，不修，转所有者；撤销后留下空列登记成 134，不改。
+- 之后的事（最后一次合并上游、布局 4a 到 9、改名）都归所有者，没有他的答复不开始。
+- Q21-A（MVP 的范围）：**暂定按 9.17 节提议的清单做，所有者可改。** 清单里都是任何范围都会包含的基本编辑，以后增减不返工。所以 21b、21c、21d、21e、21g 连着做，不停在 21b 之前。
+- 每个子步用 appdrive 的 19 份记录对照新旧应用，必须全部相同，已登记的修复除外。21d 经过所有画图工具，做完单独发报告，并给所有者试用步骤；21g 做完发整体报告，停下。
+- **已知问题 122 到 127 六处都修**（2026-12-13，所有者委托主会话拍板；所有者可否决）：都是撤销、重做之后结果不对，正常操作的结果不变。先原样搬完并钉住现状，再修；每处单独一个提交，带一个改前失败的测试，断言“做了再撤销回到原样”和“撤销再重做与直接做相同”；写进发布说明。
+- 已知问题 119（Linux 上插件装不上）的修复保留（同上）。118、121 只登记；120 归所有者，不修。
+- 虚拟机的全量测试要跑在当时的尖端上，报告写明是哪个提交。
+
+**决定（2026-12-13，所有者委托主会话拍板，所有者可否决）：已知问题 108 修。** 单独一个提交，带测试，写进发布说明。
+
 下面保留原文，作为决定的依据。原文里的步号已经按加了第 8 步之后的编号改过。
 
 下面每个问题都写了选项和本稿的倾向。
@@ -3830,16 +4519,17 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 - **应用本身没有自动测试。** golden 和单测覆盖的是 tcomposer 和库；线程、Handle、Preferences 这几步改的是应用每天都走的路径，只能靠人工验收。第 9、10、15、16、17 步在合并前都要所有者在应用里试用。
 - **std 与 Qt 的细微语义差别。** 字符串：无效 UTF-8 的替换字符、大小写不敏感比较（QString 用 Unicode 大小写折叠）。路径：`QDir::cleanPath` 的规则、大小写不敏感的文件系统。时间：`QDateTime` 的时区与夏令时。线程：`QThreadStorage` 在线程退出时析构，`thread_local` 的析构顺序不同；线程优先级（Qt 在 macOS 上设 QoS）。容器：`QHash` 的遍历顺序。这些都要靠差分测试逐一钉住，不能靠读代码。
 - **头文件改动的波及。** 第 1 步一个互斥锁改了 68 个源文件，其中界面 27 个；而且第一次只在 macOS 上编译，Linux 上又查出 14 个文件要改（一处只在 Linux 编译的代码，13 处间接包含），每一步都必须在 Linux 虚拟机里全量编译一次。字符串和路径那几步的波及会大一个量级；第 6 节的适配能减少，但减不到零。界面文件只在本机和 CI 的全量构建里编译，Windows 只在 master 上跑 CI。
+- **Windows 从第 20 步起不再验证。** 所有者 2026-12-12 决定停用它的 CI，允许构建坏着；待 macOS 和 iOS 完成后再定外壳和核心的去 Qt（第 10 节；已知会坏的地方在已知问题 103）。
 - **Windows 是盲改的。** 第 1 步改了三个只在 Windows 上编译的文件（avi、mov、3gp 的读写器），本机和 Linux 都编不到。D5 里 Windows 的产品地位待定，CI 的 Windows workflow 只在 master 上跑，这些文件可能长期没人编译。第 6a 步把 Windows 的 `TFileStatus` 也改了（仍由 `QFileInfo` 填，搬进 `tsystem_qt.cpp`，去掉了提前退出），同样没有编译过。
 - **OpenGL 退路在多线程下不确定，还会崩溃**（已知问题第 26 条，第 1 步验证时发现）。用 `NEXTTOONZ_VECTOR_RASTERIZER=gl` 加 `-nthreads 8` 渲染，同一个构建两次的结果不同，`vector_cmapped_fx` 间歇段错误；改动前的构建也一样。默认的 Skia 路径在 8 线程下确定。它的后果是：碰线程的步骤在 GL 退路上只能做单线程对照。
 - **`TRenderer` 的等待方式**（第 5 节"线程"）：桌面靠"等的时候处理事件"保持响应。新的派发器接口要保留这个能力，否则界面会在渲染时冻结；只有人工能验证。
 - **arm64 没有跑过。** 第 1 步在 x86_64 macOS、x86_64 Linux 和 x86_64 的 iPad 模拟器上测过；arm64 只编译链接过（iPad device 模式）。
 - **CI 没有跑过第 1 步。** 分支没有推送。macOS arm64、Ubuntu gcc、Fedora 三个 job 本机没有对应的环境（Linux 虚拟机是 Ubuntu 24.04 的 clang 清洁剂构建）。
-- **无 Qt 构建仍然要求全部第三方库。** 它走同一个顶层配置，OpenCV、TIFF、Boost、SuperLU 等都要找到，`superlu41` 也会编译，虽然第 1 步的那 10 个文件一个都不用。iPad 构建时第三方库的来源是另一回事（Phase 1 的 Skia 用的是预编译包），本稿没有设计。
+- **无 Qt 构建仍然要求全部第三方库。** 它走同一个顶层配置，TIFF、Boost、SuperLU 等都要找到（OpenCV 从第 20g 步起不要），`superlu41` 也会编译，虽然第 1 步的那 10 个文件一个都不用。iPad 构建时第三方库的来源是另一回事（Phase 1 的 Skia 用的是预编译包），本稿没有设计。
 - **第一个改变运行时行为的改动**（6a，`TFileStatus` 去掉"没有 `QCoreApplication` 就当不存在"的检查）。只有在应用对象建立之前的调用会看到不同的结果：以前一律"不存在"，现在是真实状态。6a 的"做成的样子"逐个列了这些调用和判断；自动测试覆盖不到应用自己的启动路径（便携模式、首次运行、stuff 目录缺失时的创建），列成了人工验收清单，到里程碑时交给所有者。Phase 2 的发布说明要提这一条。实测（lldb，macOS 的 6 个程序）应用、tcomposer、tcleanup 和农场的两个程序在应用对象之前一次都不问；受影响的只有 tconverter，它在 macOS 和 Windows 上根本不建应用对象，6a 之前在这两个平台上什么都转不了，之后能用了。
 - **要跟进的两个决定。** Q4（设置存储收缩到哪一步、iPad 存在哪）和 Q5（各平台文字像素不一致、要不要改用 Skia 文字）是按"行为不变"先做的，所有者要求跟进，分别在第 15 步和第 18 步做完时回到所有者；计划的待定事项表里各有一行。
 - **GL 退路搬家以后的验证。** 第 8 步之后，离线渲染的 GL 退路要由 tcomposer 链接 `tnzglview` 才有；Phase 1 以来用它证明"OpenGL 路径逐位不变"的那套对照（画布文档 8.1 节）从此只在链接了它的程序里能做。
-- **定义在别的库里的成员函数**（第 6 节的补充）。`tfilepath_qt.cpp` 现在在 tnzcore 里，到第 20 步核心不链接 Qt 时，它要搬进界面一侧的库。在 macOS 和 Linux 上，一个类的成员定义在另一个动态库里没有问题；在 Windows 上 `TFilePath` 整个类是 `__declspec(dllimport)` 的，成员必须从 tnzcore 的 DLL 导出，搬走就链接不上。那时要么给这几个成员单独去掉导入标记，要么在 Windows 上把它们留在一个链接 Qt 的小库里。Windows 的地位待定，记下，不在现在处理。
+- **定义在别的库里的成员函数**（第 6 节的补充）。`tfilepath_qt.cpp` 原来在 tnzcore 里，第 20c 步搬进了 `tnzqt`。在 macOS 和 Linux 上，一个类的成员定义在另一个动态库里没有问题；在 Windows 上 `TFilePath` 整个类是 `__declspec(dllimport)` 的，成员必须从 tnzcore 的 DLL 导出，搬走就链接不上。那时要么给这几个成员单独去掉导入标记，要么在 Windows 上把它们留在一个链接 Qt 的小库里。Windows 的地位待定，记下，不在现在处理。**2026-12-12 补充**：用 clang 以 MSVC 为目标试编，在另一个库里定义这些成员能得到正确的导出名（有警告），内联反而不行；没有链接、没有用 MSVC 试，见 9.15 节和 Q20-A。
 - **无 Qt 构建里内容历史的日期**（8d-0）：Qt 构建照旧用系统语言环境的月份名；无 Qt 构建用英文月份名，只在英文语言环境下与桌面相同，存进关卡和场景的历史记录会不同。iPad 壳要不要按语言环境写，到 iPad 时再定。
 - **`qWarning` 换成了 `fprintf(stderr, ...)`**（第 4 步，`tfilepath.cpp` 的四处警告）。在默认的 Qt 消息处理下两者都写到标准错误；Qt 在 macOS 上没有控制台时会改写系统日志，这几条警告在应用里因此可能换了去处。只是警告，不是行为。
 - **iPad 上线程优先级尚未按 QoS 调整**（第 9 步，Q9-C）。线程池的优先级照 `QThread::setPriority` 在 macOS 和 Linux 上的映射做，桌面的调度行为不变；iPadOS 上照样走 pthread 的调度参数，没有按 Apple 建议的 QoS 类设定。要不要改、改成什么，iPad 壳的性能调优时再定。
@@ -3876,3 +4566,34 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 | `tsimplecolorstyles.h` | 27 | `tiio.h` | 26 |
 
 第 1 步之前排第一的 `tthreadmessage.h`（470）和 `tpalette.h`（140）、`tstroke.h`（76）、`tgldisplaylistsmanager.h`（13）已经不在表里：它们自己不再包含 Qt，包含它们的编译单元仍可能经别的头碰到 Qt。一共有 122 个头在第 1 步之前是泄漏者。
+
+### 11.1 操作须知：启动应用进程必须在沙箱里（硬规矩，2026-12-12 起）
+
+**规矩。** 任何会启动应用进程的操作（手工运行、lldb、sample，也包括 tcomposer、tcleanup、tconverter），都要先把 stuff 目录指到沙箱，启动前确认解析到的 profiles 不在 `/Applications/OpenToonz/OpenToonz_stuff`。做不到就不启动，改用测试程序。所有者自己上手试不受这条限制。
+
+**为什么。** 构建出来的应用包里，`Contents/Resources/SystemVar.ini` 指向所有者正在用的 `/Applications/OpenToonz/OpenToonz_stuff`，而 OpenToonz 一启动就重写那里的设置。两次出过问题：
+- 2026-12-12 为了下断点，直接用 `lldb -b … -- …/OpenToonz.app/Contents/MacOS/OpenToonz` 启动，没有给 `-TOONZROOT`。断点没有停住，`alarm` 只结束了 lldb，应用留了下来。`preferences.ini`、`popups.ini` 和个人房间列表被重写；前后对照 11 月 19 日的副本，只有 `popups.ini` 里启动窗口的一个坐标不同，不能确定是不是这次造成的。
+- 测试 `cli_tcleanup` 里已知问题 64 的用例，从第 11.2c 步起在 macOS 上每跑一次，就往真实目录的 `toonzfarm/tcleanup.log` 追加几行（这个用例要看 tcleanup 能不能找到自己应用包里的 `SystemVar.ini`）。现在它在自己的应用包里跑一份 tcleanup 的副本，指向测试的 stuff 副本。
+
+**怎么做。** 一律经 `tools/sandbox/run_app.py`（macOS）：
+
+```
+tools/sandbox/run_app.py -- <构建目录>/toonz/OpenToonz.app/Contents/MacOS/OpenToonz [参数]
+tools/sandbox/run_app.py --lldb "breakpoint set -n main" --lldb run -- <程序> [参数]
+tools/sandbox/run_app.py --guard-only -- ctest …
+```
+
+- 它自己建一份 stuff 的副本，经 `-TOONZROOT` 或 `SystemVar.ini` 交给程序，并打印 profiles 的位置；`--stuff` 指到真实目录、或命令行自带 `-TOONZROOT` 时拒绝启动。
+- 真正的保证不靠参数：程序在 `sandbox-exec` 下跑，系统拒绝它和它启动的一切（包括 lldb 下的程序）写 `/Applications/OpenToonz` 和应用包的 `SystemVar.ini` 指到的目录。启动前先试一次，确认确实写不进去。
+- 到时间或结束后，连同 lldb 留下的程序一起结束。
+- **用户的 `~/Library` 也不动**（2026-12-13 起）。stuff 沙箱管不到 `~/Library/Caches/OpenToonz`：应用在那里给未命名的场景建 `temp/untitled<N>`，每个渲染进程用自己的进程号建一个图像缓存目录。到那天为止，自动操作和测试在那里留下了约 950 个空目录，没有删。现在脚本给程序一个自己的用户目录（`CFFIXED_USER_HOME`，缓存、崩溃报告、Documents 都在里面，结束后删掉），同时拒绝它写真实的 `~/Library/Caches/OpenToonz` 和 `~/Library/Application Support/OpenToonz`；`--guard-only` 也一样。
+- 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑。
+- 它管不到绕过它直接启动的情况。要连这种情况也堵住，得让开发构建的 `SystemVar.ini` 默认不指向真实目录；那会改变所有者直接打开构建产物时用的设置，没有做。
+
+### 11.2 操作须知：这台 Intel iMac 的 Homebrew 包不要升级（2026-12-13 起）
+
+**规矩。** 不要在本机跑 `brew upgrade`，也不要装会连带升级已有包的东西；装新包前先用 `brew install --dry-run` 看它要动什么。（决定，2026-12-13，所有者委托主会话拍板。）
+
+**为什么。** Homebrew 从 2026 年 9 月起不再给 Intel 出预编译包。升级就要从源码编（cmake 半小时，OpenCV 后面还有 Qt 6 和 VTK），而且库的版本一变，本机的测试结果也可能跟着变。
+
+**CI 怎么办。** `macos-15-intel` 的两个作业用 `ci-scripts/macos/brew_install.sh`：把 homebrew-core 固定在 2026-08-23 的提交，装那时的官方预编译包。有包要从源码编时，脚本马上停下报错。这个脚本只给 CI 用，在本机会拒绝运行。以后要加一个包，先确认它在那个提交里有 Intel 包。

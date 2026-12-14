@@ -1,0 +1,292 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/sound_column.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level vec_wave object Col1 sheet top
+  file 83020fd8
+  history: 0 of 0
+  level tone_440hz: type 384 path +extras/tone_440hz.wav dirty 0 |
+  level vec_wave: type 10 path +drawings/vec_wave.pli dirty 0 | 1=v2-c35d017e 2=v2-3a3c2e25 3=v2-df9d084e 4=v2-dd52533f 5=v2-3d07d72b 6=v2-1849c447 7=v2-9332ad02 8=v2-43f748ad
+  scene: dirty 0
+  selection: none
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+cells 0 0 3 1
+  signals selection
+  selection: cells 0,0-3,1
+do MI_Copy
+  clipboard: TCellData
+cells 5 0 5 0
+  signals frame
+  current: row 5 column 0 scene level vec_wave object Col1 sheet top
+  selection: cells 5,0-5,0
+do MI_Paste
+  signals sound xsheet
+  file 1d8e4e43
+  history: 1 of 1 13 Paste Cells
+  scene: dirty 1
+  selection: cells 5,0-8,1
+  top: columns 2 frames 12
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+undo
+  signals sound xsheet
+  file 83020fd8
+  history: 0 of 1
+  selection: cells 0,0--1,-1
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
+redo
+  signals sound xsheet
+  file 1d8e4e43
+  history: 1 of 1 13 Paste Cells
+  top: columns 2 frames 12
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+cells 1 0 2 0
+  signals frame
+  current: row 1 column 0 scene level vec_wave object Col1 sheet top
+  selection: cells 1,0-2,0
+do MI_Cut
+  signals selectionChanged sound xsheet
+  file 0f8aad30
+  history: 2 of 2 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.4 2:vec_wave.5 3:vec_wave.1 4:vec_wave.2 5:vec_wave.3 6:vec_wave.4 7:vec_wave.6 8:vec_wave.7 9:vec_wave.8
+undo
+  signals xsheet
+  file 1d8e4e43
+  history: 1 of 2 13 Paste Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+redo
+  signals xsheet
+  file 0f8aad30
+  history: 2 of 2 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.4 2:vec_wave.5 3:vec_wave.1 4:vec_wave.2 5:vec_wave.3 6:vec_wave.4 7:vec_wave.6 8:vec_wave.7 9:vec_wave.8
+cells 1 0 2 0
+  selection: cells 1,0-2,0
+do MI_Insert
+  signals xsheet
+  file f713c9d8
+  history: 3 of 3 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1-2:- 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+undo
+  signals xsheet
+  file 0f8aad30
+  history: 2 of 3 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.4 2:vec_wave.5 3:vec_wave.1 4:vec_wave.2 5:vec_wave.3 6:vec_wave.4 7:vec_wave.6 8:vec_wave.7 9:vec_wave.8
+redo
+  signals xsheet
+  file f713c9d8
+  history: 3 of 3 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1-2:- 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+cells 1 0 2 0
+do MI_Clear
+undo
+  signals xsheet
+  file 0f8aad30
+  history: 2 of 3 13 Cut Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.4 2:vec_wave.5 3:vec_wave.1 4:vec_wave.2 5:vec_wave.3 6:vec_wave.4 7:vec_wave.6 8:vec_wave.7 9:vec_wave.8
+redo
+  signals xsheet
+  file f713c9d8
+  history: 3 of 3 13 Insert Cells
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1-2:- 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+cells 1 1 2 1
+  signals column levelSwitched object scene*4
+  current: row 1 column 1 scene level tone_440hz object Col2 sheet top
+  selection: cells 1,1-2,1
+do MI_Cut
+  signals selectionChanged sound xsheet
+  file cd3ba20b
+  history: 4 of 4 13 Cut Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.3 2:tone_440hz.4 3:tone_440hz.0 4:tone_440hz.1 5:tone_440hz.2 6:tone_440hz.3 7:tone_440hz.5 8:tone_440hz.6 9:tone_440hz.7
+undo
+  signals sound xsheet
+  file f713c9d8
+  history: 3 of 4 13 Insert Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+redo
+  signals sound xsheet
+  file cd3ba20b
+  history: 4 of 4 13 Cut Cells
+  selection: cells 0,0--1,-1
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.3 2:tone_440hz.4 3:tone_440hz.0 4:tone_440hz.1 5:tone_440hz.2 6:tone_440hz.3 7:tone_440hz.5 8:tone_440hz.6 9:tone_440hz.7
+cells 1 1 2 1
+  selection: cells 1,1-2,1
+do MI_Insert
+  signals sound xsheet
+  file 62fe1047
+  history: 5 of 5 13 Insert Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1-2:- 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+undo
+  signals sound xsheet
+  file cd3ba20b
+  history: 4 of 5 13 Cut Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.3 2:tone_440hz.4 3:tone_440hz.0 4:tone_440hz.1 5:tone_440hz.2 6:tone_440hz.3 7:tone_440hz.5 8:tone_440hz.6 9:tone_440hz.7
+redo
+  signals sound xsheet
+  file 62fe1047
+  history: 5 of 5 13 Insert Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1-2:- 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+cells 1 1 2 1
+do MI_Clear
+undo
+  signals sound xsheet
+  file cd3ba20b
+  history: 4 of 5 13 Cut Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.3 2:tone_440hz.4 3:tone_440hz.0 4:tone_440hz.1 5:tone_440hz.2 6:tone_440hz.3 7:tone_440hz.5 8:tone_440hz.6 9:tone_440hz.7
+redo
+  signals sound xsheet
+  file 62fe1047
+  history: 5 of 5 13 Insert Cells
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1-2:- 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+cells 0 0 3 1
+  signals column frame levelSwitched object scene*4
+  current: row 0 column 0 scene level vec_wave object Col1 sheet top
+  selection: cells 0,0-3,1
+do MI_Reframe2
+  signals xsheet
+  file 10ee239b
+  history: 6 of 6 13 Reframe to 2's
+  top: columns 2 frames 14
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+undo
+  signals xsheet
+  file 62fe1047
+  history: 5 of 6 13 Insert Cells
+  top: columns 2 frames 12
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1-2:- 3:vec_wave.4 4:vec_wave.5 5:vec_wave.1 6:vec_wave.2 7:vec_wave.3 8:vec_wave.4 9:vec_wave.6 10:vec_wave.7 11:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1-2:- 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.0 6:tone_440hz.1 7:tone_440hz.2 8:tone_440hz.3 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7
+redo
+  signals xsheet
+  file 10ee239b
+  history: 6 of 6 13 Reframe to 2's
+  top: columns 2 frames 14
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+cells 0 0 3 1
+do MI_IncreaseStep
+  signals selectionChanged xsheet
+  file 0b15eaa0
+  history: 7 of 7 0 Unidentified Action
+  selection: cells 0,0-4,1
+  top: columns 2 frames 15
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-2:vec_wave.1 3-4:- 5-6:vec_wave.4 7:vec_wave.5 8:vec_wave.1 9:vec_wave.2 10:vec_wave.3 11:vec_wave.4 12:vec_wave.6 13:vec_wave.7 14:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-2:tone_440hz.0 3-4:- 5-6:tone_440hz.3 7:tone_440hz.4 8:tone_440hz.0 9:tone_440hz.1 10:tone_440hz.2 11:tone_440hz.3 12:tone_440hz.5 13:tone_440hz.6 14:tone_440hz.7
+undo
+  signals xsheet
+  file 10ee239b
+  history: 6 of 7 13 Reframe to 2's
+  top: columns 2 frames 14
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+redo
+  signals xsheet
+  file 0b15eaa0
+  history: 7 of 7 0 Unidentified Action
+  top: columns 2 frames 15
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-2:vec_wave.1 3-4:- 5-6:vec_wave.4 7:vec_wave.5 8:vec_wave.1 9:vec_wave.2 10:vec_wave.3 11:vec_wave.4 12:vec_wave.6 13:vec_wave.7 14:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-2:tone_440hz.0 3-4:- 5-6:tone_440hz.3 7:tone_440hz.4 8:tone_440hz.0 9:tone_440hz.1 10:tone_440hz.2 11:tone_440hz.3 12:tone_440hz.5 13:tone_440hz.6 14:tone_440hz.7
+cells 0 0 3 1
+  selection: cells 0,0-3,1
+do MI_DecreaseStep
+  signals selectionChanged xsheet
+  file 10ee239b
+  history: 8 of 8 0 Unidentified Action
+  selection: cells 0,0-2,1
+  top: columns 2 frames 14
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+undo
+  signals xsheet
+  file 0b15eaa0
+  history: 7 of 8 0 Unidentified Action
+  top: columns 2 frames 15
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-2:vec_wave.1 3-4:- 5-6:vec_wave.4 7:vec_wave.5 8:vec_wave.1 9:vec_wave.2 10:vec_wave.3 11:vec_wave.4 12:vec_wave.6 13:vec_wave.7 14:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-2:tone_440hz.0 3-4:- 5-6:tone_440hz.3 7:tone_440hz.4 8:tone_440hz.0 9:tone_440hz.1 10:tone_440hz.2 11:tone_440hz.3 12:tone_440hz.5 13:tone_440hz.6 14:tone_440hz.7
+redo
+  signals xsheet
+  file 10ee239b
+  history: 8 of 8 0 Unidentified Action
+  top: columns 2 frames 14
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+cells 0 0 3 1
+  selection: cells 0,0-3,1
+do MI_Reverse
+  signals levelSwitched xsheet
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 8e64ba3e
+  history: 9 of 9 13 Reverse
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 2-3:vec_wave.1 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 2-3:tone_440hz.0 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level vec_wave object Col1 sheet top
+  file 10ee239b
+  history: 8 of 9 0 Unidentified Action
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+redo
+  signals levelSwitched xsheet
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 8e64ba3e
+  history: 9 of 9 13 Reverse
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 2-3:vec_wave.1 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 2-3:tone_440hz.0 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+cells 0 1 2 1
+  signals column levelSwitched object
+  current: row 0 column 1 scene level tone_440hz object Col2 sheet top
+  selection: cells 0,1-2,1
+do MI_Copy
+cells 0 0 0 0
+  signals column levelSwitched object
+  current: row 0 column 0 scene level none object Col1 sheet top
+  selection: cells 0,0-0,0
+do MI_Paste
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level vec_wave object Col1 sheet top
+  file 10ee239b
+  history: 8 of 9 0 Unidentified Action
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:vec_wave.1 2-3:- 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0-1:tone_440hz.0 2-3:- 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+redo
+  signals levelSwitched xsheet
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 8e64ba3e
+  history: 9 of 9 13 Reverse
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 2-3:vec_wave.1 4-5:vec_wave.4 6:vec_wave.5 7:vec_wave.1 8:vec_wave.2 9:vec_wave.3 10:vec_wave.4 11:vec_wave.6 12:vec_wave.7 13:vec_wave.8
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 2-3:tone_440hz.0 4-5:tone_440hz.3 6:tone_440hz.4 7:tone_440hz.0 8:tone_440hz.1 9:tone_440hz.2 10:tone_440hz.3 11:tone_440hz.5 12:tone_440hz.6 13:tone_440hz.7
+cells 0 3 0 3
+  signals column object
+  current: row 0 column 3 scene level none object Col4 sheet top
+  selection: cells 0,3-0,3
+do MI_Paste
+  signals levelSwitched sound xsheet
+  current: row 0 column 3 scene level tone_440hz object Col4 sheet top
+  file b503485f
+  history: 10 of 10 13 Paste Cells
+  selection: cells 0,3-2,3
+  top: columns 4 frames 14
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 2:tone_440hz.0
+undo
+  signals levelSwitched sound xsheet
+  current: row 0 column 3 scene level none object Col4 sheet top
+  file 8e64ba3e
+  history: 9 of 10 13 Reverse
+  selection: cells 0,0--1,-1
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | -1:-
+redo
+  signals levelSwitched sound xsheet
+  current: row 0 column 3 scene level tone_440hz object Col4 sheet top
+  file b503485f
+  history: 10 of 10 13 Paste Cells
+  top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 2:tone_440hz.0
+DONE

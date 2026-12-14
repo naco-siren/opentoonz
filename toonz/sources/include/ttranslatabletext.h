@@ -57,10 +57,9 @@ struct TTranslatableText {
 DVAPI std::wstring translateForData(const TTranslatableText& text);
 
 //! The one place that translator comes from: sets it and returns the one it
-//! replaces; nullptr restores the built-in one, which is
-//! QCoreApplication::translate in the build with Qt and, without Qt, the
-//! source text as it is (so that a new palette's page is "colors" until the
-//! iPad shell injects a translator).
+//! replaces; nullptr restores the core's own, the source text as it is (so
+//! that a new palette's page is "colors" until a program sets a translator).
+//! The desktop's is QCoreApplication::translate (tnzqt).
 typedef std::wstring (*DataTranslator)(const TTranslatableText& text);
 DVAPI DataTranslator setDataTranslator(DataTranslator translator);
 
@@ -70,8 +69,8 @@ DVAPI DataTranslator setDataTranslator(DataTranslator translator);
 //! doc/nexttoonz_core_noqt.md. Written with QT_TRANSLATE_NOOP at the call,
 //! in the same context tr() had, so that lupdate extracts it as before:
 //!   uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Rename Fx : %1 > %2"))
-//! The translator is the interface's: QCoreApplication::translate in the
-//! build with Qt, the source text without Qt, until a program sets another.
+//! The translator is the interface's: QCoreApplication::translate on the
+//! desktop (tnzqt); the source text until a program sets one.
 DVAPI std::wstring translateForInterface(const TTranslatableText& text);
 
 inline std::wstring uiText(const char* context, const char* source) {

@@ -375,6 +375,7 @@ set(SOURCES
     brightnessandcontrastpopup.cpp
     linesfadepopup.cpp
     rendercommand.cpp
+    appengine.cpp
     curveio.cpp
     meshifypopup.cpp
     selectionutils.cpp
@@ -462,7 +463,7 @@ else()
     set(MACOSX_BUNDLE_ICON_FILE "OpenToonz.icns")
     set_source_files_properties(OpenToonz.icns PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
     add_executable(OpenToonz MACOSX_BUNDLE OpenToonz.icns ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES})
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnztools tnzstdfx tnzstdfxgl tfarm)
+    add_dependencies(OpenToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm)
     #add_definitions(
     #    -DTNZBASE_EXPORTS
     #    -DTPARAM_EXPORTS
@@ -532,15 +533,15 @@ if(BUILD_ENV_MSVC)
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB} glu32.lib
         ${EXTRA_LIBS} strmiids
-        tnzcore tnzbase toonzlib colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio
+        tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio
     )
 elseif(BUILD_ENV_APPLE)
     find_library(COCOA_LIB Cocoa)
 
-    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
+    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
 
     # Workaround for non-standard library output locations
-    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tfarm>")
+    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tnzfxplugins>" "$<TARGET_FILE:tfarm>")
     # the formats through ffmpeg (step 13d); listed here so that macOS copies
     # it into the bundle with the others
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:ffmpegio>")
@@ -567,7 +568,7 @@ elseif(BUILD_ENV_APPLE)
     )
 
     # ADDED/UPDATED: Expanded dependencies for all libs and utilities (ensures build order)
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
+    add_dependencies(OpenToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
     add_dependencies(OpenToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
@@ -581,10 +582,10 @@ elseif(BUILD_ENV_APPLE)
     )
 
 elseif(BUILD_ENV_UNIXLIKE)
-    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
+    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
 
     # Workaround for non-standard library output locations
-    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tfarm>")
+    set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tnzfxplugins>" "$<TARGET_FILE:tfarm>")
     # the formats through ffmpeg (step 13d); listed here so that macOS copies
     # it into the bundle with the others
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:ffmpegio>")
@@ -608,6 +609,9 @@ endif()
 
 # The Qt conveniences of the core headers (tconvert.h's fromStr on a QString).
 target_link_libraries(OpenToonz nexttoonz_qt_interop)
+
+# The renders go through the engine API (appengine.h, rendercommand.cpp).
+target_link_libraries(OpenToonz nexttoonzengine)
 
 if(BUILD_ENV_APPLE)
     # CMAKE_RUNTIME_OUTPUT_DIRECTORY should be equivalent to usage on windows despite empty
@@ -700,6 +704,9 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnzcore>"
             "$<TARGET_FILE:tnzbase>"
             "$<TARGET_FILE:toonzlib>"
+            # the core's members with Qt types (step 20c)
+            "$<TARGET_FILE:tnzqt>"
+            "$<TARGET_FILE:tnzscanner>"
             "$<TARGET_FILE:colorfx>"
             "$<TARGET_FILE:tnzglview>"
             "$<TARGET_FILE:toonzglview>"
@@ -712,6 +719,7 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnzstdfx>"
             # the GPU fxs (step 19e)
             "$<TARGET_FILE:tnzstdfxgl>"
+            "$<TARGET_FILE:tnzfxplugins>"
             "$<TARGET_FILE:tfarm>"
             # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
             "$<TARGET_FILE:nexttoonzengine>"
@@ -763,6 +771,9 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnzcore>"
             "$<TARGET_FILE:tnzbase>"
             "$<TARGET_FILE:toonzlib>"
+            # the core's members with Qt types (step 20c)
+            "$<TARGET_FILE:tnzqt>"
+            "$<TARGET_FILE:tnzscanner>"
             "$<TARGET_FILE:colorfx>"
             "$<TARGET_FILE:tnzglview>"
             "$<TARGET_FILE:toonzglview>"
@@ -775,6 +786,7 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:tnzstdfx>"
             # the GPU fxs (step 19e)
             "$<TARGET_FILE:tnzstdfxgl>"
+            "$<TARGET_FILE:tnzfxplugins>"
             "$<TARGET_FILE:tfarm>"
             # tcomposer renders through it (doc/nexttoonz_core_noqt.md, 11c)
             "$<TARGET_FILE:nexttoonzengine>"

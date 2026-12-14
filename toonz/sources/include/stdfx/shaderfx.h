@@ -35,4 +35,11 @@ DVAPI void initStdFxGl();
 
 void DVAPI loadShaderInterfaces(const TFilePath &shaderInterfacesFolder);
 
+//! loadShaderInterfaces() for a program that renders through the engine
+//! (nt::EngineConfig::installFxs): makes sure first of what rendering these
+//! fxs needs, the "mainScope" object their OpenGL context hangs from, which
+//! it makes if the program has not, and throws a TException when there is no
+//! QGuiApplication.
+void DVAPI installShaderFxs(const TFilePath &shaderInterfacesFolder);
+
 #endif  // SHADERFX_H

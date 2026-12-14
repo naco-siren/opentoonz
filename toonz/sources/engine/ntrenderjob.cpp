@@ -6,7 +6,9 @@
 // QCoreApplication::exec() until its listener quit it), and it ends when the
 // render ends, also when a frame failed to compute (known issue 54). Step
 // 11d adds the pixel buffers (MovieRenderer::Listener::onFrameRasters()),
-// start()/wait()/cancel(), and the frames' hashes.
+// start()/wait()/cancel(), and the frames' hashes. Step 20.1c adds the
+// application's way (RenderWay), from its rendercommand.cpp, and the reports
+// its dialogs need.
 
 #include "engine/ntrenderjob.h"
 #include "engine/ntscene.h"
@@ -15,6 +17,8 @@
 #include "tconvert.h"
 #include "texception.h"
 #include "tfilepath.h"
+#include "timage_io.h"
+#include "tlevel_io.h"
 #include "tpassivecachemanager.h"
 #include "traster.h"
 #include "trasterfx.h"
@@ -25,6 +29,8 @@
 #include "toutputproperties.h"
 #include "toonz/movierenderer.h"
 #include "toonz/multimediarenderer.h"
+#include "toonz/preferences.h"
+#include "toonz/renderframes.h"
 #include "toonz/scenefx.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/tcamera.h"
@@ -189,10 +195,16 @@ struct RenderJob::Imp {
   int m_threads = threadsFromSettings, m_tile = tilesFromSettings;
   int m_multimedia = -1;
   Output m_output  = Output::files;
+  RenderWay m_way  = RenderWay::tcomposer;
+  bool m_precompute = true;
 
   FrameFunction m_callback = nullptr;
   void *m_callbackContext  = nullptr;
   CallbackThread m_callbackThread = CallbackThread::main;
+  PrepareFunction m_prepareCallback = nullptr;
+  void *m_prepareContext            = nullptr;
+  EndFunction m_endCallback         = nullptr;
+  void *m_endContext                = nullptr;
 
   std::atomic<int> m_total{0}, m_done{0}, m_failed{0}, m_skipped{0};
   std::atomic<bool> m_started{false}, m_ended{false}, m_canceled{false};
@@ -204,7 +216,16 @@ struct RenderJob::Imp {
   std::mutex m_rendererMutex;
   std::unique_ptr<MovieRenderer> m_movie;
   std::unique_ptr<MovieListener> m_listener;
+  // the running multimedia render, start()'s; under the mutex as well
+  MultimediaRenderer *m_multimediaRenderer = nullptr;
+  // the writers' background colour is the scene's until the render ends
+  bool m_writerBackground = false;
 
+  bool application() const { return m_way == RenderWay::application; }
+  void reportPrepared(int prepared, int frames, int columns) const;
+  void reportEnd(int column, bool done, const std::string &file);
+  void resetWriterBackground();
+  Status frames(RenderFrames &out, double &rightEye) const;
   bool wantsBuffers() const { return m_output != Output::files; }
   void deliver(std::shared_ptr<FrameData> data);
   int resolvedThreads() const;
@@ -218,9 +239,8 @@ struct RenderJob::Imp {
 void RenderJob::Imp::deliver(std::shared_ptr<FrameData> data) {
   if (!data->done && m_canceled) {
     ++m_skipped;  // not computed: the render was canceled
-    return;
-  }
-  if (data->done)
+    if (!application()) return;
+  } else if (data->done)
     ++m_done;
   else
     ++m_failed;
@@ -238,6 +258,38 @@ void RenderJob::Imp::deliver(std::shared_ptr<FrameData> data) {
     data->report(report);
     callback(context, report);
   });
+}
+
+void RenderJob::Imp::reportPrepared(int prepared, int frames,
+                                    int columns) const {
+  if (!m_prepareCallback) return;
+  PrepareReport report;
+  report.prepared = prepared;
+  report.frames   = frames;
+  report.columns  = columns;
+  m_prepareCallback(m_prepareContext, report);
+}
+
+// On the main thread: the renderers say it there, after their frames.
+void RenderJob::Imp::reportEnd(int column, bool done,
+                               const std::string &file) {
+  if (column < 0) resetWriterBackground();
+  if (!m_endCallback) return;
+  EndReport report;
+  report.column = column;
+  report.done   = done;
+  report.file   = file.c_str();
+  report.canceled = m_canceled;
+  report.failed   = m_failed;
+  m_endCallback(m_endContext, report);
+}
+
+// the application's resetBgColor()
+void RenderJob::Imp::resetWriterBackground() {
+  if (!m_writerBackground) return;
+  m_writerBackground = false;
+  TImageWriter::setBackgroundColor(
+      Preferences::instance()->getRasterBackgroundColor());
 }
 
 int RenderJob::Imp::resolvedThreads() const {
@@ -359,8 +411,15 @@ public:
     m_job->deliver(data);
     return !m_job->m_canceled;
   }
-  void onSequenceCompleted(const TFilePath &) override { m_ended = true; }
-  void onSequenceFailed(const TFilePath &) override { m_ended = true; }
+  // m_ended last: who waits for it deletes this
+  void onSequenceCompleted(const TFilePath &fp) override {
+    m_job->reportEnd(-1, true, toUtf8(fp));
+    m_ended = true;
+  }
+  void onSequenceFailed(const TFilePath &fp) override {
+    m_job->reportEnd(-1, false, toUtf8(fp));
+    m_ended = true;
+  }
 };
 
 // tcomposer's MyMultimediaRenderListener, reporting instead of printing.
@@ -368,6 +427,7 @@ class MultimediaListener final : public MultimediaRenderer::Listener {
 public:
   RenderJob::Imp *m_job;
   std::string m_file, m_format;
+  int m_columns = 0;  // ended
 
   MultimediaListener(RenderJob::Imp *job, const TFilePath &fp)
       : m_job(job), m_file(::to_string(fp)), m_format(toLower(fp.getType())) {}
@@ -394,8 +454,10 @@ public:
     m_job->deliver(data);
     return !m_job->m_canceled;
   }
-  void onSequenceCompleted(int) override {}
-  void onRenderCompleted() override {}
+  void onSequenceCompleted(int) override {
+    m_job->reportEnd(m_columns++, true, "");
+  }
+  void onRenderCompleted() override {}  // not called after a cancel
 };
 
 namespace {
@@ -413,38 +475,75 @@ void flushMainThread() {
 
 //------------------------------------------------------------------------------
 
-Status RenderJob::Imp::start() {
-  ToonzScene *scene = m_scene->m_scene.get();
-  TOutputProperties *outProp = scene->getProperties()->getOutputProperties();
-  // the scene the texture styles decode their paths with is the one being
-  // rendered, whatever was opened since (known issue 51)
-  setCurrentScene(scene);
-
-  // tcomposer's main(): the values the command line did not give
-  OutputInfo settings = outputOf(m_scene);
-  int r0     = m_rangeSet ? m_from : settings.from;
-  int r1     = m_rangeSet ? m_to : settings.to;
-  int step   = m_stepSet ? m_step : settings.step;
-  int shrink = m_shrinkSet ? m_shrink : settings.shrink;
+// The frames of the scene to compute, and how much later than its left eye
+// the right one is.
+Status RenderJob::Imp::frames(RenderFrames &out, double &rightEye) const {
+  ToonzScene *scene        = m_scene->m_scene;
+  TOutputProperties *op    = scene->getProperties()->getOutputProperties();
+  const TRenderSettings rs = op->getRenderSettings();
+  const double stretchTo   = (double)rs.m_timeStretchTo;
+  const double stretchFrom = (double)rs.m_timeStretchFrom;
+  const OutputInfo settings = outputOf(m_scene);
+  const int step            = m_stepSet ? m_step : settings.step;
   // tcomposer looped for ever on these
   if (step < 1)
     return Status(Code::invalidArgument, "the step must be 1 or more");
+  // tcomposer waited for ever on an empty range
+  const Status empty(Code::invalidArgument,
+                     "the range is empty: it ends before it starts");
+
+  if (application()) {  // RenderCommand::init()
+    int r0, r1, ignored;
+    op->getRange(r0, r1, ignored);
+    if (m_rangeSet) {
+      r0 = m_from - 1;
+      r1 = m_to - 1;
+    }
+    if (!clampRenderRange(r0, r1, scene->getFrameCount())) return empty;
+    out      = applicationRenderFrames(r0, r1, step, stretchFrom, stretchTo);
+    rightEye = out.m_halfFrame;
+    return Status();
+  }
+
+  // tcomposer's main() and generateMovie()
+  int r0 = (m_rangeSet ? m_from : settings.from) - 1;
+  int r1 = (m_rangeSet ? m_to : settings.to) - 1;
+  if (r0 < 0) r0 = 0;
+  if (r1 < 0 || r1 >= scene->getFrameCount()) r1 = scene->getFrameCount() - 1;
+  if (r1 < r0) return empty;
+  double timeStretchFactor = stretchFrom / stretchTo;
+  int numFrames            = (int)((r1 - r0 + 1) / timeStretchFactor);
+  double r                 = (r0)*timeStretchFactor;
+  double stepd             = step * timeStretchFactor;
+  out.m_frames.clear();
+  for (int i = 0; i < numFrames; i += step, r += stepd)
+    out.m_frames.push_back(r);
+  out.m_halfFrame = 0.5 * timeStretchFactor;
+  rightEye        = 0;
+  return Status();
+}
+
+//------------------------------------------------------------------------------
+
+Status RenderJob::Imp::start() {
+  ToonzScene *scene = m_scene->m_scene;
+  TOutputProperties *outProp = scene->getProperties()->getOutputProperties();
+  // the scene the texture styles decode their paths with is the one being
+  // rendered, whatever was opened since (known issue 51); the program has
+  // seen to it for its own scene
+  if (!m_scene->m_adopted) setCurrentScene(scene);
+
+  RenderFrames toRender;
+  double rightEye;
+  Status framesStatus = frames(toRender, rightEye);
+  if (!framesStatus.ok()) return framesStatus;
   if (m_multimedia >= 0) outProp->setMultimediaRendering(m_multimedia);
   int threadCount = resolvedThreads();
   int maxTileSize = resolvedTile();
-  TPassiveCacheManager::instance()->setEnabled(false);
+  if (!application()) TPassiveCacheManager::instance()->setEnabled(false);
 
   // tcomposer's generateMovie()
   const TFilePath &fp = m_localOutPath;
-  r0 = r0 - 1;
-  r1 = r1 - 1;
-  if (r0 < 0) r0 = 0;
-  if (r1 < 0 || r1 >= scene->getFrameCount()) r1 = scene->getFrameCount() - 1;
-  // tcomposer waited for ever on an empty range
-  if (r1 < r0)
-    return Status(Code::invalidArgument,
-                  "the range is empty: it ends before it starts");
-
   TOutputProperties outputSettings = *outProp;
   setCameraSize(scene->getCurrentCamera()->getSize().lx);
   if (m_output != Output::buffers) TSystem::touchParentDir(fp);
@@ -466,27 +565,22 @@ Status RenderJob::Imp::start() {
   double cameraXDpi = camDpi.x, cameraYDpi = camDpi.y;
 
   int which = outputSettings.getWhichLevels();
-  double stretchTo =
-      (double)outputSettings.getRenderSettings().m_timeStretchTo;
-  double stretchFrom =
-      (double)outputSettings.getRenderSettings().m_timeStretchFrom;
-  double timeStretchFactor = stretchFrom / stretchTo;
-  int numFrames            = (int)((r1 - r0 + 1) / timeStretchFactor);
-  double r                 = (r0)*timeStretchFactor;
-  double stepd             = step * timeStretchFactor;
+  TRenderSettings rs = outputSettings.getRenderSettings();
+  rs.m_maxTileSize   = maxTileSize;
+  if (m_shrinkSet)
+    rs.m_shrinkX = rs.m_shrinkY = m_shrink;
+  else if (!application())
+    rs.m_shrinkY = rs.m_shrinkX;
+  const int shrink = rs.m_shrinkX;
 
   int multimediaRender = outputSettings.getMultimediaRendering();
   if (multimediaRender) {
     MultimediaRenderer multimediaRenderer(scene, fp, multimediaRender,
                                           threadCount);
-    TRenderSettings rs = outputSettings.getRenderSettings();
-    rs.m_maxTileSize   = maxTileSize;
-    rs.m_shrinkX = rs.m_shrinkY = shrink;
     multimediaRenderer.setRenderSettings(rs);
     multimediaRenderer.setDpi(cameraXDpi, cameraYDpi);
     multimediaRenderer.enablePrecomputing(true);
-    for (int i = 0; i < numFrames; i += step, r += stepd)
-      multimediaRenderer.addFrame(r);
+    for (double r : toRender.m_frames) multimediaRenderer.addFrame(r);
     // an overestimate, as tcomposer's: the columns that do not appear on
     // some frames are not rendered there
     m_total = multimediaRenderer.getFrameCount() *
@@ -494,9 +588,27 @@ Status RenderJob::Imp::start() {
     MultimediaListener listener(this, fp);
     multimediaRenderer.addListener(&listener);
     m_multimediaRender = true;
-    m_started          = true;
-    multimediaRenderer.start();  // returns when the render has ended
+    reportPrepared(0, multimediaRenderer.getFrameCount(),
+                   multimediaRenderer.getColumnsCount());
+    struct Running {  // for cancel()
+      RenderJob::Imp &job;
+      Running(RenderJob::Imp &j, MultimediaRenderer *renderer) : job(j) {
+        std::lock_guard<std::mutex> lock(job.m_rendererMutex);
+        job.m_multimediaRenderer = renderer;
+        if (job.m_canceled) renderer->onCanceled();
+      }
+      ~Running() {
+        std::lock_guard<std::mutex> lock(job.m_rendererMutex);
+        job.m_multimediaRenderer = nullptr;
+      }
+    };
+    m_started = true;
+    {
+      Running running(*this, &multimediaRenderer);
+      multimediaRenderer.start();  // returns when the render has ended
+    }
     flushMainThread();
+    reportEnd(-1, !m_canceled, "");
     m_ended = true;
     finish();
     return Status();
@@ -504,36 +616,65 @@ Status RenderJob::Imp::start() {
 
   std::unique_ptr<MovieRenderer> movie(
       new MovieRenderer(scene, fp, threadCount, false));
-  TRenderSettings rs = outputSettings.getRenderSettings();
-  rs.m_maxTileSize   = maxTileSize;
-  rs.m_shrinkX = rs.m_shrinkY = shrink;
   movie->setRenderSettings(rs);
   movie->setDpi(cameraXDpi, cameraYDpi);
-  movie->enablePrecomputing(true);
+  movie->enablePrecomputing(m_precompute);
   movie->setWriteFiles(m_output != Output::buffers);
-  m_total = (int)std::ceil(numFrames / (float)step);
+  const int frameCount = (int)toRender.m_frames.size();
+  m_total              = frameCount;
   std::unique_ptr<MovieListener> listener(
       new MovieListener(this, fp, rs.m_stereoscopic));
   movie->addListener(listener.get());
 
-  for (int i = 0; i < numFrames; i += step, r += stepd) {
+  // The application's background: the fx tree takes the scene's colour as it
+  // is built, so that it is the scene's own again before this returns.
+  struct SceneBackground {
+    TSceneProperties *properties;
+    TPixel32 color;
+    ~SceneBackground() {
+      if (properties) properties->setBgColor(color);
+    }
+  } background{nullptr, scene->getProperties()->getBgColor()};
+  struct WriterBackground {  // if this throws
+    RenderJob::Imp *job;
+    ~WriterBackground() {
+      if (job) job->resetWriterBackground();
+    }
+  } writerBackground{this};
+  if (application()) {
+    TPixel32 opaque = background.color;
+    opaque.m        = 255;
+    if (isMovieTypeOpaque(ext)) {
+      background.properties = scene->getProperties();
+      background.properties->setBgColor(opaque);
+    } else {  // for what has no alpha channel (TImageWriter::save())
+      TImageWriter::setBackgroundColor(opaque);
+      m_writerBackground = true;
+    }
+  }
+
+  auto build = [&](double frame) {
+    return (TRasterFxP)buildSceneFx(scene, scene->getXsheet(), frame, which,
+                                    shrink, false);
+  };
+  for (int i = 0; i < frameCount; ++i) {
+    const double r = toRender.m_frames[i];
+    reportPrepared(i, frameCount, 0);
     TFxPair fx;
     if (rs.m_stereoscopic) scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
-    fx.m_frameA = (TRasterFxP)buildSceneFx(scene, scene->getXsheet(), r,
-                                           which, shrink, false);
+    fx.m_frameA = build(r);
     if (rs.m_fieldPrevalence != TRenderSettings::NoField)
-      fx.m_frameB = (TRasterFxP)buildSceneFx(scene, scene->getXsheet(),
-                                             r + 0.5 * timeStretchFactor,
-                                             which, shrink, false);
+      fx.m_frameB = build(r + toRender.m_halfFrame);
     else if (rs.m_stereoscopic) {
       scene->shiftCameraX(rs.m_stereoscopicShift);
-      fx.m_frameB = (TRasterFxP)buildSceneFx(scene, scene->getXsheet(), r,
-                                             which, shrink, false);
+      fx.m_frameB = build(r + rightEye);
       scene->shiftCameraX(-rs.m_stereoscopicShift / 2);
     } else
       fx.m_frameB = TRasterFxP();
     movie->addFrame(r, fx);
   }
+  reportPrepared(frameCount, frameCount, 0);
+  writerBackground.job = nullptr;  // until the render ends
 
   {
     std::lock_guard<std::mutex> lock(m_rendererMutex);
@@ -583,7 +724,7 @@ RenderJob *Scene::newRenderJob(const char *outputPath,
     return nullptr;
   }
   try {
-    ToonzScene *scene = m_imp->m_scene.get();
+    ToonzScene *scene = m_imp->m_scene;
     TFilePath out;
     if (outputPath && *outputPath) {
       out = scene->decodeFilePath(fromUtf8(outputPath));
@@ -613,8 +754,15 @@ RenderJob::RenderJob(Imp *imp) noexcept : m_imp(imp) {}
 
 RenderJob::~RenderJob() {
   if (m_imp->m_started && !m_imp->m_ended) {
-    cancel();
-    wait(-1);
+    if (m_imp->m_listener && m_imp->m_listener->m_ended) {
+      // nobody waited, and nothing is left to come: the frames' reports
+      // were before the end's
+      m_imp->m_ended = true;
+      m_imp->finish();
+    } else {
+      cancel();
+      wait(-1);
+    }
   }
   delete m_imp;
 }
@@ -640,6 +788,17 @@ void RenderJob::setThreadCount(int count) noexcept { m_imp->m_threads = count; }
 void RenderJob::setMaxTileSize(int size) noexcept { m_imp->m_tile = size; }
 void RenderJob::setMultimedia(int mode) noexcept { m_imp->m_multimedia = mode; }
 void RenderJob::setOutput(Output output) noexcept { m_imp->m_output = output; }
+void RenderJob::setWay(RenderWay way) noexcept { m_imp->m_way = way; }
+void RenderJob::setPrecompute(bool on) noexcept { m_imp->m_precompute = on; }
+void RenderJob::setPrepareCallback(PrepareFunction function,
+                                   void *context) noexcept {
+  m_imp->m_prepareCallback = function;
+  m_imp->m_prepareContext  = context;
+}
+void RenderJob::setEndCallback(EndFunction function, void *context) noexcept {
+  m_imp->m_endCallback = function;
+  m_imp->m_endContext  = context;
+}
 void RenderJob::setFrameCallback(FrameFunction function, void *context,
                                  CallbackThread thread) noexcept {
   m_imp->m_callback        = function;
@@ -757,6 +916,12 @@ void RenderJob::cancel() noexcept {
   try {
     std::lock_guard<std::mutex> lock(job.m_rendererMutex);
     if (job.m_movie) job.m_movie->getTRenderer()->stopRendering(false);
+    if (job.m_multimediaRenderer) {
+      if (TThread::mainThreadDispatcher()->isMainThread())
+        job.m_multimediaRenderer->stopAfterCurrent();
+      else
+        job.m_multimediaRenderer->onCanceled();
+    }
   } catch (...) {
   }
 }

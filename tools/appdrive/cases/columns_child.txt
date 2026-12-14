@@ -1,0 +1,49 @@
+# columns and cells with a sub-sheet, and inside it
+scene subxsheet
+columns 0
+do MI_Copy
+columns 0
+do MI_Paste
+undo
+redo
+columns 0
+do MI_Clear
+undo
+redo
+cells 0 0 3 0
+do MI_Copy
+cells 0 4 0 4
+do MI_Paste
+undo
+redo
+cells 1 0 2 0
+do MI_Cut
+undo
+redo
+cells 1 0 2 0
+do MI_Insert
+undo
+redo
+current 0 1
+do MI_OpenChild
+cells 1 0 2 0
+do MI_Cut
+undo
+redo
+cells 1 0 2 0
+do MI_Paste
+undo
+redo
+columns 0
+do MI_Copy
+columns 0
+do MI_Paste
+undo
+redo
+columns 0
+do MI_Clear
+undo
+redo
+do MI_CloseChild
+undo
+undo

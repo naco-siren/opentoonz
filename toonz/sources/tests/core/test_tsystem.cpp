@@ -157,16 +157,14 @@ bool recordShow(const TFilePath &fp) {
 
 TEST(TSystemProcess, ShowDocumentGoesThroughTheService) {
   shown.clear();
-  TSystem::ShowDocumentService builtIn =
+  TSystem::ShowDocumentService programs =
       TSystem::setShowDocumentService(&recordShow);
-  ASSERT_NE(builtIn, nullptr);
+  ASSERT_NE(programs, nullptr);
   EXPECT_TRUE(TSystem::showDocument(TFilePath("/some/file.pdf")));
   EXPECT_EQ(shown, std::vector<std::wstring>{L"/some/file.pdf"});
+  // nullptr is the core's own, which opens nothing
   EXPECT_EQ(TSystem::setShowDocumentService(nullptr), &recordShow);
-  EXPECT_EQ(TSystem::setShowDocumentService(nullptr), builtIn);
-#ifndef QT_CORE_LIB
-  // without Qt nothing opens documents until a program injects a service
   EXPECT_FALSE(TSystem::showDocument(TFilePath("/some/file.pdf")));
-#endif
+  TSystem::setShowDocumentService(programs);
   EXPECT_EQ(shown.size(), 1u);
 }

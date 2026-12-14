@@ -18,17 +18,21 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_without_opengl.cpp
     ../toonzlib/test_camstand_canvas.cpp
     ../toonzlib/test_camstand_frames.cpp
+    ../toonzlib/test_drawing_cmds.cpp
     ../toonzlib/test_handle_listeners.cpp
     ../toonzlib/test_image_changes.cpp
     ../toonzlib/test_level_formats.cpp
     ../toonzlib/test_offscreen_canvas.cpp
     ../toonzlib/test_palette_format.cpp
     ../toonzlib/test_region_style_canvas.cpp
+    ../toonzlib/test_renderframes.cpp
     ../toonzlib/test_scrub_player.cpp
     ../toonzlib/test_stroke_style_canvas.cpp
     ../toonzlib/test_style_canvas.cpp
     ../toonzlib/test_texture_style.cpp
     ../toonzlib/test_vectorizer_progress.cpp
+    ../toonzlib/test_xsheet_cmds.cpp
+    ../toonzlib/test_xsheet_data.cpp
     ../toonzlib/test_xsheet_ops.cpp
 )
 

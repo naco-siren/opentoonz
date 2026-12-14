@@ -99,6 +99,10 @@ public:
 public:
   //! Stops the render (it was a Qt slot nothing connected to).
   void onCanceled();
+  //! The same, on the main thread while start() runs there: the frames being
+  //! computed are still written, no other and no other column is begun. Does
+  //! not wait.
+  void stopAfterCurrent();
 
 private:
   // not implemented

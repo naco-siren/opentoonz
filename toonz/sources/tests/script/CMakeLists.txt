@@ -32,6 +32,7 @@ target_compile_definitions(nexttoonz_script_tests
 
 target_link_libraries(nexttoonz_script_tests
     PRIVATE
+        tnzqt
         toonzscript
         toonzlib
         image
@@ -50,7 +51,7 @@ target_link_libraries(nexttoonz_script_tests
 )
 
 nexttoonz_stage_runtime(nexttoonz_script_tests
-    toonzscript toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore
+    tnzqt toonzscript toonzlib image tnzstdfx tnzstdfxgl colorfx tnzglview tnzext tnzbase tnzcore
     ffmpegio sound
 )
 

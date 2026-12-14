@@ -21,6 +21,7 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/preferences.h"
 #include "toonz/tscenehandle.h"
+#include "toonz/tdrawingcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/tcolumnhandle.h"
@@ -97,43 +98,6 @@ public:
 //===================================================================
 
 // Local functions
-
-TFrameId getNewFrameId(TXshSimpleLevel *sl, int row) {
-  TFrameId fid(row + 1);
-  if (sl->isFid(fid)) {
-    fid = TFrameId(fid.getNumber(), 'a');
-    while (fid.getLetter().toUtf8().at(0) < 'z' && sl->isFid(fid))
-      fid = TFrameId(fid.getNumber(), fid.getLetter().toUtf8().at(0) + 1);
-  }
-  return fid;
-}
-
-TFrameId getDesiredFId(TXshCellColumn *column, int r0, TXshSimpleLevel *sl,
-                       int row, TFrameId &maxFId) {
-  // search upper cells in the current column and return the next fids to be
-  // inserted if the maximum fid has no suffix it returns next number, otherwise
-  // returns next suffix.
-  maxFId = TFrameId(0);
-  // in case inserting a new frame on the top
-  if (row <= r0) return TFrameId(1);
-  TFrameId neighborFId;
-  for (int r = row - 1; r >= r0; r--) {
-    if (sl != column->getCell(r).getSimpleLevel()) continue;
-    TFrameId tmpFId = column->getCell(r).getFrameId();
-    if (neighborFId.isEmptyFrame()) neighborFId = tmpFId;
-    if (maxFId < tmpFId) maxFId = tmpFId;
-  }
-
-  QByteArray suffix = maxFId.getLetter().toUtf8();
-  // increment letter
-  if (suffix.size() == 1 &&
-      ((suffix.at(0) >= 'A' && suffix.at(0) < 'Z') ||
-       (suffix.at(0) >= 'a' && suffix.at(0) < 'z')) &&
-      maxFId == neighborFId) {
-    return TFrameId(maxFId.getNumber(), suffix.at(0) + 1);
-  } else
-    return TFrameId(maxFId.getNumber() + 1);
-}
 
 }  // namespace
 
@@ -340,272 +304,47 @@ TImage *TTool::getImage(bool toBeModified, int subsampling) {
 
 //-----------------------------------------------------------------------------
 
+TXsheetCmdContext TTool::getCmdContext() {
+  TXsheetCmdContext ctx;
+  ctx.xsheet       = m_application->getCurrentXsheet();
+  ctx.scene        = m_application->getCurrentScene();
+  ctx.object       = m_application->getCurrentObject();
+  ctx.fx           = m_application->getCurrentFx();
+  ctx.column       = m_application->getCurrentColumn();
+  ctx.frame        = m_application->getCurrentFrame();
+  ctx.level        = m_application->getCurrentLevel();
+  ctx.levelPalette = m_application->getPaletteController()->getCurrentLevelPalette();
+  return ctx;
+}
+
+//-----------------------------------------------------------------------------
+
+std::vector<int> TTool::getNewLevelTypes() const {
+  std::vector<int> types;
+  if (m_targetType & VectorImage) types.push_back(PLI_XSHLEVEL);
+  if (m_targetType & ToonzImage) types.push_back(TZP_XSHLEVEL);
+  if (m_targetType & RasterImage) types.push_back(OVL_XSHLEVEL);
+  if (m_targetType & MetaImage) types.push_back(META_XSHLEVEL);
+  return types;
+}
+
+//-----------------------------------------------------------------------------
+
 TImage *TTool::touchImage() {
   if (!m_application) return 0;
 
-  m_cellsData.clear();
-  m_oldFids.clear();
-  m_newFids.clear();
+  TDrawingCreation creation;
+  TImage *img = TDrawingCmd::touchCurrentDrawing(
+      TDrawingCmd::TouchOptions::fromPreferences(getNewLevelTypes()), creation,
+      getCmdContext());
 
-  m_isLevelCreated     = false;
-  m_isFrameCreated     = false;
-  m_isLevelRenumbererd = false;
-  Preferences *pref    = Preferences::instance();
-
-  bool isAutoCreateEnabled        = pref->isAutoCreateEnabled();
-  bool animationSheetEnabled      = pref->isAnimationSheetEnabled();
-  bool isAutoStretchEnabled       = pref->isAutoStretchEnabled();
-  bool isAutoRenumberEnabled      = pref->isAutorenumberEnabled();
-  bool isCreateInHoldCellsEnabled = pref->isCreationInHoldCellsEnabled();
-
-  TFrameHandle *currentFrame    = m_application->getCurrentFrame();
-  TXshLevelHandle *currentLevel = m_application->getCurrentLevel();
-
-  TFrameId tmplFId = m_application->getCurrentScene()
-                         ->getScene()
-                         ->getProperties()
-                         ->formatTemplateFIdForInput();
-
-  if (currentFrame->isEditingLevel()) {
-    // Editing level
-
-    // no level => return 0
-    TXshLevel *xl = currentLevel->getLevel();
-    if (!xl) return 0;
-    TXshSimpleLevel *sl = xl->getSimpleLevel();
-    if (!sl || sl->isEmpty()) return 0;
-
-    TFrameId fid = currentFrame->getFid();
-    TImageP img  = sl->getFrame(fid, true);
-    if (!img) {
-      // no drawing found
-      if (sl->isSubsequence() || sl->isReadOnly() || !isAutoCreateEnabled)
-        return 0;
-
-      // create a new drawing
-      img = sl->createEmptyFrame();
-      // modify frameId to be with the same frame format as existing frames
-      sl->formatFId(fid, tmplFId);
-      sl->setFrame(fid, img);
-      currentLevel->notifyLevelChange();
-      m_isFrameCreated = true;
-    }
-    return img.getPointer();
-  }
-
-  //- - - - editing xsheet case starts here - - - -
-
-  if (m_application->getCurrentObject()->isSpline()) return 0;
-
-  TSceneHandle *currentScene = m_application->getCurrentScene();
-  ToonzScene *scene          = currentScene->getScene();
-  int row                    = currentFrame->getFrame();
-  int col = m_application->getCurrentColumn()->getColumnIndex();
-  if (col < 0) return 0;
-
-  TXsheetHandle *currentXsheet = m_application->getCurrentXsheet();
-  TXsheet *xsh                 = currentXsheet->getXsheet();
-  if (!xsh) return 0;
-
-  TXshCell cell       = xsh->getCell(row, col);
-  TXshSimpleLevel *sl = cell.getSimpleLevel();
-
-  if (sl) {
-    // current cell is not empty
-    if (isCreateInHoldCellsEnabled && row > 0 &&
-        xsh->getCell(row - 1, col) == xsh->getCell(row, col)) {
-      // CreateInHoldCells is enabled and the current cell is a "hold".
-      // We must create a new drawing.
-      // measure the hold length (starting from the current row) : r0-r1
-      int r0 = row, r1 = row;
-      if (isAutoStretchEnabled)
-        while (xsh->getCell(r1 + 1, col) == cell) r1++;
-      // find the proper frameid (possibly addisng suffix, in order to avoid a
-      // fid already used)
-      // find the proper frameid
-      TFrameId fid;
-      TXshCellColumn *column = xsh->getColumn(col)->getCellColumn();
-      if (isAutoRenumberEnabled && column) {
-        TFrameId maxFid;
-        if (animationSheetEnabled) {
-          fid    = TFrameId(row + 1);
-          maxFid = TFrameId(row);
-        } else {
-          int r_begin, r_end;
-          column->getRange(r_begin, r_end);
-          fid = getDesiredFId(column, r_begin, sl, row, maxFid);
-        }
-        // renumber fids
-        sl->getFids(m_oldFids);
-        m_isLevelRenumbererd = ToolUtils::renumberForInsertFId(
-            sl, fid, maxFid, scene->getTopXsheet());
-        if (m_isLevelRenumbererd) sl->getFids(m_newFids);
-      } else
-        fid = (animationSheetEnabled) ? getNewFrameId(sl, row)
-                                      : sl->index2fid(sl->getFrameCount());
-      // create the new drawing
-      TImageP img      = sl->createEmptyFrame();
-      m_isFrameCreated = true;
-      // modify frameId to be with the same frame format as existing frames
-      sl->formatFId(fid, tmplFId);
-      // insert the drawing in the level
-      sl->setFrame(fid, img);
-      // update the cell
-      cell = TXshCell(sl, fid);
-      // update the xsheet (change the current cell and possibly all the
-      // following "hold")
-      for (int r = r0; r <= r1; r++) xsh->setCell(r, col, cell);
-      // notify
-      currentXsheet->notifyXsheetChanged();
-      currentScene->notifyCastChange();
-      currentLevel->notifyLevelChange();
-      m_cellsData.push_back({r0, r1, CellOps::ExistingToNew});
-    }
-    // if the level does not contain a frame in the current cell
-    // (i.e. drawing on the cell with red numbers)
-    else if (!sl->isFid(cell.getFrameId())) {
-      // no drawing found
-      if (sl->isSubsequence() || sl->isReadOnly() || !isAutoCreateEnabled)
-        return 0;
-      // create a new drawing
-      TImageP img = sl->createEmptyFrame();
-      sl->setFrame(cell.getFrameId(), img);
-      currentXsheet->notifyXsheetChanged();
-      currentLevel->notifyLevelChange();
-      m_isFrameCreated = true;
-      return img.getPointer();
-    }
-
-    // we've found the image. return it.
-    return cell.getImage(true).getPointer();
-  }
-
-  // current cell is empty.
-  if (!isAutoCreateEnabled) return 0;
-
-  // get the column range
-  int r0, r1;
-  xsh->getCellRange(col, r0, r1);
-  // in case the column is not empty
-  if (r0 <= r1) {
-    // We must create a new drawing in the column level and possibly add "holds"
-
-    // find the last not-empty cell before the current one (a) and the first
-    // after (b)
-    int a = row - 1, b = row + 1;
-    while (a >= r0 && xsh->getCell(a, col).isEmpty()) a--;
-    while (b <= r1 && xsh->getCell(b, col).isEmpty()) b++;
-
-    // find the level we must attach to
-    if (a >= r0) {
-      // there is a not-empty cell before the current one
-      sl = xsh->getCell(a, col).getSimpleLevel();
-    } else if (b <= r1) {
-      sl = xsh->getCell(b, col).getSimpleLevel();
-    }
-    if (sl && !sl->isSubsequence() && !sl->isReadOnly()) {
-      // note: sl should be always !=0 (the column is not empty)
-      // if - for some reason - it is == 0 or it is not editable,
-      // then we skip to empty-column behaviour
-
-      // create the drawing
-      // find the proper frameid
-      TFrameId fid;
-      TXshCellColumn *column = xsh->getColumn(col)->getCellColumn();
-      if (isAutoRenumberEnabled && column) {
-        TFrameId maxFid(row);
-        fid = (animationSheetEnabled)
-                  ? TFrameId(row + 1)
-                  : getDesiredFId(column, r0, sl, row, maxFid);
-        sl->getFids(m_oldFids);
-        m_isLevelRenumbererd = ToolUtils::renumberForInsertFId(
-            sl, fid, maxFid, scene->getTopXsheet());
-        if (m_isLevelRenumbererd) sl->getFids(m_newFids);
-      } else
-        fid = (animationSheetEnabled) ? getNewFrameId(sl, row)
-                                      : sl->index2fid(sl->getFrameCount());
-      // create the new drawing
-      TImageP img      = sl->createEmptyFrame();
-      m_isFrameCreated = true;
-
-      // modify frameId to be with the same frame format as existing frames
-      sl->formatFId(fid, tmplFId);
-      // insert the drawing in the level
-      sl->setFrame(fid, img);
-      // update the cell
-      cell = TXshCell(sl, fid);
-      xsh->setCell(row, col, cell);
-
-      // create holds
-      if (!isAutoStretchEnabled) {
-        m_cellsData.push_back({row, row, CellOps::BlankToNew});
-      } else {
-        if (a >= r0) {
-          // create a hold before : [a+1, row-1]
-          TXshCell aCell = xsh->getCell(a, col);
-          for (int i = a + 1; i < row; i++) xsh->setCell(i, col, aCell);
-          m_cellsData.push_back({a + 1, row - 1, CellOps::BlankToExisting});
-
-          if (b <= r1 && xsh->getCell(b, col).getSimpleLevel() == sl) {
-            // create also a hold after
-            for (int i = row + 1; i < b; i++) xsh->setCell(i, col, cell);
-            m_cellsData.push_back({row, b - 1, CellOps::BlankToNew});
-          } else {
-            m_cellsData.push_back({row, row, CellOps::BlankToNew});
-          }
-        } else if (b <= r1) {
-          // create a hold after
-          for (int i = row + 1; i < b; i++) xsh->setCell(i, col, cell);
-          m_cellsData.push_back({row, b - 1, CellOps::BlankToNew});
-        }
-      }
-      // notify & return
-      currentXsheet->notifyXsheetChanged();
-      currentScene->notifyCastChange();
-      currentLevel->notifyLevelChange();
-      return cell.getImage(true).getPointer();
-    }
-  }
-
-  // - - - - empty column case starts here - - - -
-  // autoCreate is enabled: we must create a new level
-  
-  // select one from supported level types
-  // default level type is preferred
-  int levelType = pref->getDefLevelType();
-  int toolLevelType = UNKNOWN_XSHLEVEL;
-  bool found = false;
-
-  if ( m_targetType & MetaImage )
-    { toolLevelType = META_XSHLEVEL; found = found || toolLevelType == levelType; }
-  if ( m_targetType & RasterImage )
-    { toolLevelType = OVL_XSHLEVEL;  found = found || toolLevelType == levelType; }
-  if ( m_targetType & ToonzImage )
-    { toolLevelType = TZP_XSHLEVEL;  found = found || toolLevelType == levelType; }
-  if ( m_targetType & VectorImage )
-    { toolLevelType = PLI_XSHLEVEL;  found = found || toolLevelType == levelType; }
-
-  if (toolLevelType == UNKNOWN_XSHLEVEL) return 0;
-  if (!found) levelType = toolLevelType;
-
-  TXshLevel *xl    = scene->createNewLevel(levelType);
-  sl               = xl->getSimpleLevel();
-  m_isLevelCreated = true;
-
-  // create the drawing
-  TFrameId fid = animationSheetEnabled ? getNewFrameId(sl, row) : TFrameId(1);
-  TImageP img  = sl->createEmptyFrame();
-  m_isFrameCreated = true;
-  // modify frameId to be with the same frame format as existing frames
-  sl->formatFId(fid, tmplFId);
-  sl->setFrame(fid, img);
-  cell = TXshCell(sl, fid);
-  xsh->setCell(row, col, cell);
-  m_cellsData.push_back({row, row, CellOps::BlankToNew});  // vuoto => nuovo
-  currentXsheet->notifyXsheetChanged();
-  currentScene->notifyCastChange();
-  currentLevel->notifyLevelChange();
-  return img.getPointer();
+  m_isLevelCreated     = creation.levelCreated;
+  m_isFrameCreated     = creation.frameCreated;
+  m_isLevelRenumbererd = creation.levelRenumbered;
+  m_cellsData          = creation.cells;
+  m_oldFids            = creation.oldFids;
+  m_newFids            = creation.newFids;
+  return img;
 }
 
 //-----------------------------------------------------------------------------

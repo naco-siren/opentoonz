@@ -1,0 +1,5 @@
+dwango: dwango
+  geom-plugin -> _plg_geom.plugin
+  blur-plugin -> _plg_libblur.plugin
+  multi1-plugin -> _plg_multi1.plugin
+  multi2-plugin -> _plg_multi2.plugin

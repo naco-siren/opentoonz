@@ -624,11 +624,14 @@ int TVectorImage::getStrokeIndex(TStroke *stroke) const {
 
 //-----------------------------------------------------------------------------
 
-TRectD TVectorImage::getBBox() const {
+TRectD TVectorImage::getBBox() const { return getBBox(getPalette()); }
+
+//-----------------------------------------------------------------------------
+
+TRectD TVectorImage::getBBox(const TPalette *plt) const {
   UINT strokeCount = m_imp->m_strokes.size();
   if (strokeCount == 0) return TRectD();
 
-  TPalette *plt = getPalette();
   TRectD bbox;
 
   for (UINT i = 0; i < strokeCount; ++i) {

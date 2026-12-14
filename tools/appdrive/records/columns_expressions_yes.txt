@@ -1,0 +1,169 @@
+  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+newlevel vector v 1 4 2 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 8556779a
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+current 0 2
+  signals column levelSwitched object
+  current: row 0 column 2 scene level none object Col3 sheet top
+newlevel toonz t 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 6bb0840e
+  history: 2 of 2 0 Create Level t at Column 3
+  level t: type 18 path +drawings/t.tlv dirty 0 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  top: columns 3 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+current 0 3
+  signals column levelSwitched object
+  current: row 0 column 3 scene level none object Col4 sheet top
+newlevel raster r 1 2 3 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 6a8bfa82
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top: columns 4 frames 8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+pref moveExpressions 1
+expression 1 col1.y+1
+  signals xsheet
+  file 715896d9
+expression 2 col4.y
+  signals xsheet
+  file 0c0dd99a
+columns 0
+  signals column levelSwitched object selection
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: columns 0
+do MI_Clear
+  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': Following parameters will lose reference in expressions:   Col2 Y Do you want to continue the operation anyway ? [Continue][Cancel]
+undo
+  signals cast scene xsheet
+  - level r
+  file 50086494
+  history: 2 of 3 0 Create Level t at Column 3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
+redo
+  signals cast scene xsheet
+  file 0c0dd99a
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+columns 1
+  signals column levelSwitched object scene*4
+  current: row 0 column 1 scene level v object Col2 sheet top
+  selection: columns 1
+do MI_Cut
+  signals levelSwitched object scene*4 xsheet
+  - top col 03
+  clipboard: StageObjectsData
+  current: row 0 column 1 scene level t object Col2 sheet top
+  file a51700d0
+  history: 4 of 4 13 Delete Column :  Col2
+  selection: columns
+  top: columns 3 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+undo
+  signals levelSwitched object scene*4 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 0c0dd99a
+  history: 3 of 4 0 Create Level r at Column 4
+  top: columns 4 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  signals levelSwitched object scene*4 xsheet
+  - top col 03
+  current: row 0 column 1 scene level t object Col2 sheet top
+  file a51700d0
+  history: 4 of 4 13 Delete Column :  Col2
+  top: columns 3 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+do MI_Paste
+  signals levelSwitched object scene*4 xsheet
+  current: row 0 column 1 scene level bg_gradient object Col2 sheet top
+  file 7fd6c309
+  history: 5 of 5 13 Paste Column :  Col1
+  top: columns 4 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+undo
+  signals levelSwitched object scene*4 xsheet
+  - top col 03
+  current: row 0 column 1 scene level t object Col2 sheet top
+  file a51700d0
+  history: 4 of 5 13 Delete Column :  Col2
+  top: columns 3 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+redo
+  signals levelSwitched object scene*4 xsheet
+  current: row 0 column 1 scene level bg_gradient object Col2 sheet top
+  file 7fd6c309
+  history: 5 of 5 13 Paste Column :  Col1
+  top: columns 4 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+cells 0 2 40 2
+  signals column levelSwitched object scene*4 selection
+  current: row 0 column 2 scene level t object Col3 sheet top
+  selection: cells 0,2-40,2
+do MI_Clear
+  signals levelSwitched*2 object*2 scene*4 selectionChanged sound xsheet*3
+  current: row 0 column 2 scene level none object Col3 sheet top
+  file d3ec4313
+  history: 6 of 6 13 Delete Cells  etc..
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+undo
+  signals levelSwitched*3 object*2 scene*12 xsheet*3
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 7fd6c309
+  history: 5 of 6 13 Paste Column :  Col1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+redo
+  signals levelSwitched*2 object*2 scene*4 xsheet*3
+  current: row 0 column 2 scene level none object Col3 sheet top
+  file d3ec4313
+  history: 6 of 6 13 Delete Cells  etc..
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
+do MI_Cut
+  signals selectionChanged sound xsheet
+  clipboard: TCellData
+  history: 7 of 7 13 Cut Cells
+undo
+  signals xsheet
+  history: 6 of 7 13 Delete Cells  etc..
+redo
+  signals xsheet
+  history: 7 of 7 13 Cut Cells
+  selection: cells 0,0--1,-1
+DONE

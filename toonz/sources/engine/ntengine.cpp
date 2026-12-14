@@ -15,6 +15,7 @@
 #include "texception.h"
 #include "tfilepath.h"
 #include "tfilepath_io.h"
+#include "tfiletype.h"
 #include "timagecache.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
@@ -24,6 +25,7 @@
 #include "tsimplecolorstyles.h"
 #include "tsystem.h"
 #include "tthread.h"
+#include "tthreadmessage.h"
 #include "tunit.h"
 #include "tvectorbrushstyle.h"
 
@@ -40,12 +42,6 @@
 #include "toonz/toonzfolders.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
-
-#ifdef NEXTTOONZ_WITH_QT
-#include <QApplication>
-#include <QCoreApplication>
-#include <QGuiApplication>
-#endif
 
 #include <clocale>
 #include <exception>
@@ -126,42 +122,6 @@ void unsetPremultiplyOptionsInPngLevels(ToonzScene *scene,
             names);
 }
 
-#ifdef NEXTTOONZ_WITH_QT
-// Decision Q11-D: a temporary desktop shim, removed in step 20. The shader
-// fxs (SCMDelegate) make a QOffscreenSurface at every render start, which
-// needs a GUI application object; tcomposer's is a QApplication.
-// The child of the application object the shader fxs' context hangs from
-// (ShadingContextManager looks it up; tcomposer and the app make it).
-void ensureMainScope(QCoreApplication *app) {
-  if (app->findChild<QObject *>("mainScope")) return;
-  QObject *scope = new QObject(app);
-  scope->setObjectName("mainScope");
-}
-
-bool ensureQtApplication(const char *program, Status *status) {
-  QCoreApplication *app = QCoreApplication::instance();
-  if (!app) {
-    TSystem::disableWindowStateRestoration();
-    static std::string programCopy;
-    static char *argv[2] = {nullptr, nullptr};
-    static int argc      = 1;
-    programCopy          = program;
-    argv[0]              = &programCopy[0];
-    ensureMainScope(new QApplication(argc, argv));  // lives as long as
-                                                    // the process
-    return true;
-  }
-  if (!qobject_cast<QGuiApplication *>(app)) {
-    report(status, Code::environment,
-           "the Qt application object is a QCoreApplication; the engine "
-           "needs a QGuiApplication");
-    return false;
-  }
-  ensureMainScope(app);
-  return true;
-}
-#endif
-
 }  // namespace
 
 //==============================================================================
@@ -229,7 +189,7 @@ Engine *Engine::createForLevels(const EngineConfig &config,
 }
 
 Scene::Imp::~Imp() {
-  if (currentScene() == m_scene.get()) setCurrentScene(nullptr);
+  if (!m_adopted && currentScene() == m_scene) setCurrentScene(nullptr);
 }
 
 //------------------------------------------------------------------------------
@@ -238,7 +198,8 @@ Engine::Engine(Imp *imp) noexcept : m_imp(imp) {}
 
 Engine::~Engine() {
   try {
-    TImageCache::instance()->clear(true);
+    if (m_imp->m_config.setup == EngineSetup::byEngine)
+      TImageCache::instance()->clear(true);
   } catch (...) {
   }
   delete m_imp;
@@ -257,14 +218,6 @@ Engine *Engine::createForScenes(const EngineConfig &config,
   TEnv::setApplicationFileName(program);
   TEnv::initUserStuffDir();
 
-#ifdef NEXTTOONZ_WITH_QT
-  if (QCoreApplication::instance()) {
-    QCoreApplication::setOrganizationName("OpenToonz");
-    QCoreApplication::setOrganizationDomain("");
-    QCoreApplication::setApplicationName(
-        QString::fromStdString(TEnv::getApplicationName()));
-  }
-#endif
 
   TSystem::hasMainLoop(false);
   try {
@@ -310,11 +263,70 @@ Engine *Engine::createForScenes(const EngineConfig &config,
   return new Engine(imp);
 }
 
+// EngineSetup::byProgram: the application's main() and TApp did what
+// create() does below. Each thing looked for here is one whose lack would
+// otherwise show far from its cause.
+Engine *Engine::createOnProgram(const EngineConfig &config, Status *status) {
+  if (config.use != EngineUse::render) {
+    report(status, Code::invalidArgument,
+           "a program that sets the core up makes an engine for renders");
+    return nullptr;
+  }
+  if (config.systemPaths || config.loadPlugins || config.installGraphics ||
+      config.installFxs) {
+    report(status, Code::invalidArgument,
+           "the system paths and the hooks are for an engine that sets the "
+           "core up");
+    return nullptr;
+  }
+  auto missing = [status](const char *what) {
+    report(status, Code::environment,
+           std::string("the program has not set up ") + what);
+    return nullptr;
+  };
+  const TFilePath stuff = TEnv::getStuffDir();
+  if (stuff == TFilePath() || !TFileStatus(stuff).isDirectory())
+    return missing("the stuff directory");
+  if (TVectorBrushStyle::getRootDir().isEmpty())
+    return missing("the library folders");
+  if (TFileType::getInfoFromExtension("png") == TFileType::UNKNOW_FILE)
+    return missing("the image formats");
+  if (!TMeasureManager::instance()->get("zdepth"))
+    return missing("the camera's units (addCameraMeasures())");
+  if (!TThread::mainThreadDispatcher()->isMainThread()) {
+    report(status, Code::environment,
+           "the engine is made on the main thread");
+    return nullptr;
+  }
+  if (!TThread::isInitialized())
+    return missing("the threads (TThread::init())");
+
+  Imp *imp        = new Imp;
+  imp->m_config   = config;
+  imp->m_stuffDir = toUtf8(stuff);
+  return new Engine(imp);
+}
+
 Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
   if (status) *status = Status();
   if (g_created) {
     report(status, Code::invalidArgument,
            "an engine was already created in this process");
+    return nullptr;
+  }
+  if (config.setup == EngineSetup::byProgram) {
+    Engine *engine = nullptr;
+    try {
+      engine = createOnProgram(config, status);
+    } catch (...) {
+      report(status, Code::internal, "unknown exception while looking at the "
+                                     "program's setup");
+    }
+    g_created = engine != nullptr;
+    return engine;
+  }
+  if (config.setup != EngineSetup::byEngine) {
+    report(status, Code::invalidArgument, "unknown engine setup");
     return nullptr;
   }
   g_created = true;
@@ -330,9 +342,6 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
       return nullptr;
     }
 
-#ifdef NEXTTOONZ_WITH_QT
-    if (!ensureQtApplication(program, status)) return nullptr;
-#endif
     setlocale(LC_NUMERIC, "C");
     TThread::init();
 
@@ -340,13 +349,6 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     TEnv::setSystemVarPrefix("TOONZ");
     TEnv::setApplicationFileName(program);
     TEnv::initUserStuffDir();
-
-#ifdef NEXTTOONZ_WITH_QT
-    QCoreApplication::setOrganizationName("OpenToonz");
-    QCoreApplication::setOrganizationDomain("");
-    QCoreApplication::setApplicationName(
-        QString::fromStdString(TEnv::getApplicationName()));
-#endif
 
     try {
       applySystemPaths(config);
@@ -396,7 +398,12 @@ Engine *Engine::create(const EngineConfig &config, Status *status) noexcept {
     if (config.installGraphics) config.installGraphics(config.hookContext);
 
     // the shader fxs, the shell's (step 19e)
-    if (config.installFxs) config.installFxs(config.hookContext);
+    try {
+      if (config.installFxs) config.installFxs(config.hookContext);
+    } catch (TException &e) {
+      report(status, Code::environment, ::to_string(e.getMessage()));
+      return nullptr;
+    }
 
     Imp *imp        = new Imp;
     imp->m_config   = config;
@@ -496,25 +503,13 @@ Scene *Engine::openScene(const char *path, Status *status,
       setCameraSize(scene->getCurrentCamera()->getSize().lx);
     }
 
-    // the output path as tcomposer chose it without -o
-    TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
-    if (out == TFilePath())
-      out = TFilePath("+outputs") + "$scenename.tif";
-    else if (out.getName() == "")
-      out = (out.getParentDir() + scene->getSceneName())
-                .withType(out.getType());
-    out = scene->decodeFilePath(out);
-    try {
-      out = TSystem::toLocalPath(out);
-    } catch (...) {
-    }
-
     Scene::Imp *imp     = new Scene::Imp;
     imp->m_name         = fp.getName();
     imp->m_path         = path;
     imp->m_projectName  = project->getName().getName();
-    imp->m_outputPath   = toUtf8(out);
-    imp->m_scene        = std::move(scene);
+    imp->m_outputPath   = toUtf8(defaultOutputPath(scene.get()));
+    imp->m_scene        = scene.get();
+    imp->m_ownScene     = std::move(scene);
     imp->m_config       = &m_imp->m_config;
     return new Scene(imp);
   } catch (TException &e) {
@@ -548,7 +543,8 @@ Scene *Engine::openSceneFile(const char *path, Status *status) noexcept {
     Scene::Imp *imp  = new Scene::Imp;
     imp->m_name      = fp.getName();
     imp->m_path      = path;
-    imp->m_scene     = std::move(scene);
+    imp->m_scene     = scene.get();
+    imp->m_ownScene  = std::move(scene);
     imp->m_config    = &m_imp->m_config;
     imp->m_fileOnly  = true;
     return new Scene(imp);
@@ -596,9 +592,24 @@ CameraInfo Scene::camera() const noexcept {
 
 OutputInfo Scene::output() const noexcept { return outputOf(m_imp); }
 
+TFilePath detail::defaultOutputPath(ToonzScene *scene) {
+  TFilePath out = scene->getProperties()->getOutputProperties()->getPath();
+  if (out == TFilePath())
+    out = TFilePath("+outputs") + "$scenename.tif";
+  else if (out.getName() == "")
+    out =
+        (out.getParentDir() + scene->getSceneName()).withType(out.getType());
+  out = scene->decodeFilePath(out);
+  try {
+    out = TSystem::toLocalPath(out);
+  } catch (...) {
+  }
+  return out;
+}
+
 OutputInfo detail::outputOf(const Scene::Imp *imp) {
   OutputInfo info;
-  ToonzScene *scene     = imp->m_scene.get();
+  ToonzScene *scene     = imp->m_scene;
   TOutputProperties *op = scene->getProperties()->getOutputProperties();
   int from, to, step;
   op->getRange(from, to, step);

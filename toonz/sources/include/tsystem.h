@@ -76,7 +76,6 @@ public:
   QString getGroup() const;                  // tsystem_qt.cpp
   QString getUser() const;                   // tsystem_qt.cpp
   TINT64 getSize() const;
-  QDateTime getLastAccessTime() const;       // tsystem_qt.cpp
   QDateTime getLastModificationTime() const;  // tsystem_qt.cpp
   QDateTime getCreationTime() const;          // tsystem_qt.cpp
   //! The last modification, in milliseconds since the epoch, following a
@@ -127,13 +126,6 @@ extern const int MaxHostNameLen;  // Maximum length of the host name  ==64
 
 DVAPI bool doHaveMainLoop();
 DVAPI void hasMainLoop(bool state);
-
-// For command-line tools that still create a QApplication (tcomposer,
-// tcleanup): call it before the QApplication is constructed. On macOS it
-// makes AppKit ignore saved window state, so that a previous crash of any
-// program in the app bundle cannot leave the tool waiting on the modal
-// "reopen windows?" alert. Does nothing on other platforms.
-DVAPI void disableWindowStateRestoration();
 
 // DVAPI void enableFrameGrouping(bool on);
 // DVAPI bool isFrameGroupingEnabled();
@@ -212,6 +204,11 @@ DVAPI void replaceFile(const TFilePath &dst, const TFilePath &src);
 DVAPI void deleteFile(const TFilePath &dst);
 DVAPI void hideFile(const TFilePath &dst);
 DVAPI void moveFileToRecycleBin(const TFilePath &fp);
+//! What moveFileToRecycleBin() calls, when set, instead of the system's own
+//! trash (Windows, macOS; elsewhere, and on iOS, there is none and nothing
+//! moves). The desktop sets one on Linux. Returns the one it replaces.
+typedef void (*RecycleBinService)(const TFilePath &fp);
+DVAPI RecycleBinService setRecycleBinService(RecycleBinService service);
 
 DVAPI void copyFileOrLevel_throw(const TFilePath &dst, const TFilePath &src);
 DVAPI bool renameImageSequence(const TFilePathSet &files,
@@ -315,9 +312,9 @@ DVAPI TFilePath toLocalPath(const TFilePath &fp);
 DVAPI bool showDocument(const TFilePath &fp);
 
 //! The one place the showDocument service comes from: sets it and returns
-//! the one it replaces; nullptr restores the built-in one (QDesktopServices,
-//! or ShellExecute on Windows, in the build with Qt; without Qt, one that
-//! opens nothing and returns false).
+//! the one it replaces; nullptr restores the core's own, which opens nothing
+//! and returns false. The desktop's is QDesktopServices, or ShellExecute on
+//! Windows (tnzqt).
 typedef bool (*ShowDocumentService)(const TFilePath &fp);
 DVAPI ShowDocumentService setShowDocumentService(ShowDocumentService service);
 
@@ -334,9 +331,9 @@ DVAPI std::vector<std::wstring> standardLocations(StandardLocation which);
 DVAPI std::wstring writableLocation(StandardLocation which);
 
 //! The one place the service comes from: sets it and returns the one it
-//! replaces; nullptr restores the built-in one: QStandardPaths in the build
-//! with Qt; without Qt, the home folder's Documents and Desktop and nothing
-//! else (a program that needs the others, the iPad shell, sets its own).
+//! replaces; nullptr restores the core's own: the home folder's Documents
+//! and Desktop and nothing else. The desktop's is QStandardPaths (tnzqt);
+//! the iPad shell sets its own.
 typedef std::vector<std::wstring> (*StandardLocationsService)(
     StandardLocation which, bool writable);
 DVAPI StandardLocationsService
@@ -357,9 +354,7 @@ DVAPI QString getHostName();
 DVAPI QString getUserName();
 DVAPI QString getSystemValue(const TFilePath &name);
 //! getSystemValue(name).toStdString(), for code that does not use Qt types
-DVAPI std::string getSystemValueUtf8(const TFilePath &name);
-DVAPI TFilePath getUniqueFile(QString field);
-DVAPI TFilePath getUniqueFile();  // getUniqueFile(""), which the default was
+DVAPI std::string getSystemValueUtf8(const TFilePath& name);
 
 DVAPI bool isDLLBlackListed(QString dllFile);
 

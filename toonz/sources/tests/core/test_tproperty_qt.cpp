@@ -25,7 +25,7 @@ TEST(TPropertyQt, ItemsGiveTheirNamesAndIcons) {
   e.addValue(L"Lines");
   e.addValue(L"Areas", "areas_icon");
   e.addValueWithUIName(L"Both", QString::fromUtf8("Les deux"));
-  e.addValueWithUIName(L"None", "Aucun", "none_icon");
+  e.addValueWithUINameW(L"None", L"Aucun", L"none_icon");
   const TEnumProperty::Items &items = e.getItems();
   ASSERT_EQ(items.size(), 4u);
   EXPECT_EQ(items[0].getUIName(), QString("Lines"));

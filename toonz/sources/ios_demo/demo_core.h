@@ -74,6 +74,25 @@ void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
 int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
                          NtDemoImage *image);
 
+/* The commands on the xsheet (step 21g): toonzlib's, the ones the desktop
+ * application calls. The scene's file is not touched. `frame` is the row (0
+ * to count - 1). There is one history, of the scene edited last: editing
+ * another one empties it. */
+typedef enum {
+  NT_DEMO_HOLD_LONGER,      /* every drawing at `frame` held one frame more */
+  NT_DEMO_DUPLICATE_COLUMN, /* the last column once more, after it */
+  NT_DEMO_DELETE_CELLS,     /* the cells at `frame`; the next ones move up */
+  NT_DEMO_UNDO,
+  NT_DEMO_REDO
+} NtDemoEdit;
+/* 1 if it did something; otherwise `message` may say why not. */
+int nt_demo_scene_edit(NtDemoScene *scene, NtDemoEdit edit, int frame,
+                       char *message, int size);
+/* What is in the sheet at `frame`, and the last command of the history, in
+ * UTF-8, at most `size` bytes. */
+void nt_demo_scene_describe(const NtDemoScene *scene, int frame, char *text,
+                            int size);
+
 /* A scene with its effects, rendered through the engine API (nt::Scene,
  * nt::RenderJob; step 19h, decision Q19-F): what tcomposer renders. The
  * project is found from the scene's folder (scenes.xml). NULL if it cannot

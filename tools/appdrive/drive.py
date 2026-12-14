@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Drive a sandboxed OpenToonz through a script of editing steps (macOS).
+
+    drive.py <OpenToonz.app> <out> <case>...
+    drive.py --compare <out a> <out b>
+
+A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
+<steps> for steps made at random from the seed. For each case <out> gets
+<name>.txt: every step and what it changed, and the folder files/ the sheets
+as a saved file has them, by the digest in the log. Two builds behave the same
+when their logs are the same. See README.md.
+"""
+
+from __future__ import annotations
+
+import difflib
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+SOURCES = REPO / "toonz/sources"
+PROJECT = SOURCES / "tests/fixtures/reference_project"
+BUILD = Path(os.environ.get("NT_BUILD", REPO / "toonz/build"))
+
+
+def driver(work: Path) -> Path:
+    """The driver, compiled as the application's own files are."""
+    lib = work / "driver.dylib"
+    # The popup's fields are private. Only its own header is changed, in a
+    # copy; the layout and the names of the symbols do not depend on this.
+    header = (SOURCES / "toonz/levelcreatepopup.h").read_text()
+    body = header.index("class LevelCreatePopup final")
+    header = (header[:body] + header[body:].replace("Q_OBJECT\n", "Q_OBJECT\npublic:\n", 1)
+              .replace("protected:", "public:"))
+    (work / "levelcreatepopup_private.h").write_text(header)
+    line = subprocess.run(["ninja", "-t", "commands", "toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o"],
+                          cwd=BUILD, capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
+    words = shlex.split(line)
+    words = words[next(i for i, w in enumerate(words) if "c++" in Path(w).name or "clang" in Path(w).name):]
+    words = words[:next(i for i, w in enumerate(words) if w in ("-MD", "-o"))]
+    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(SOURCES / "include"),
+                    "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
+                    "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
+    return lib
+
+
+def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
+    scene = re.search(r"^scene (\S+)$", steps, re.M)[1]
+    steps = re.sub(r"^scene \S+$", "", steps, count=1, flags=re.M)
+    # (one fixed path, so that what is written down does not depend on it)
+    work = Path("/private/tmp/nt_appdrive")
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir()
+    shutil.copytree(PROJECT, work / "reference_project")
+    stuff = work / "stuff"
+    shutil.copytree(REPO / "stuff", stuff, symlinks=True)
+    for layouts in ("layouts/personal", f"layouts/settings.{os.environ['USER']}", "env"):
+        shutil.rmtree(stuff / "profiles" / layouts, ignore_errors=True)  # of whoever uses this checkout
+    ini = stuff / f"profiles/layouts/settings.{os.environ['USER']}/preferences.ini"
+    ini.parent.mkdir(parents=True, exist_ok=True)
+    ini.write_text("[General]\nlatestVersionCheckEnabled=false\nstartupPopupEnabled=false\n")
+    (work / "steps.txt").write_text(steps)
+    log = out / f"{name}.txt"
+    log.unlink(missing_ok=True)
+    files = out / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    count = len([l for l in steps.splitlines() if l.strip()])
+    limit = 60 + count
+    env = {"DYLD_INSERT_LIBRARIES": lib, "DRIVE_LOG": log, "DRIVE_SCENE": scene, "DRIVE_STEPS": work / "steps.txt",
+           "DRIVE_WORK": work, "DRIVE_FILES": files, "DRIVE_LIMIT": limit}
+    # through lldb, because the system takes DYLD_INSERT_LIBRARIES away on the
+    # way through sandbox-exec
+    settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())
+    with open(out / f"{name}.app.log", "w") as o:
+        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(limit + 60),
+                        "--lldb", settings, "--lldb", "run", "--", str(app / "Contents/MacOS/OpenToonz"),
+                        str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
+    text = log.read_text() if log.exists() else ""
+    done = text.endswith("DONE\n")
+    print(f"{name}: {count} steps, {'done' if done else 'NOT DONE, see ' + str(out / (name + '.app.log'))}", flush=True)
+    return done
+
+
+def compare(a: Path, b: Path) -> int:
+    bad = 0
+    names = sorted({p.name for d in (a, b) for p in d.glob("*.txt")})
+    for n in names:
+        x, y = ((d / n).read_text().splitlines() if (d / n).exists() else [] for d in (a, b))
+        if x == y and x:
+            continue
+        bad += 1
+        print(f"--- {n}")
+        print("\n".join(list(difflib.unified_diff(x, y, str(a), str(b), lineterm="", n=2))[:40]))
+    print(f"{len(names)} cases, {bad} different")
+    return 1 if bad or not names else 0
+
+
+def main() -> None:
+    if sys.argv[1] == "--compare":
+        sys.exit(compare(Path(sys.argv[2]), Path(sys.argv[3])))
+    app, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    ok = True
+    with tempfile.TemporaryDirectory() as t:
+        lib = driver(Path(t))
+        for case in sys.argv[3:]:
+            if case.startswith("fuzz:"):
+                import fuzz
+                _, scene, seed, count = case.split(":")
+                name, steps = f"fuzz_{scene}_{seed}", fuzz.steps(scene, int(seed), int(count))
+            else:
+                name, steps = Path(case).stem, Path(case).read_text()
+            ok = run(app, out, name, steps, lib) and ok
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,32 @@
+type libblur.plugin name 'blur-plugin' plugin libblur.plugin zerary 0
+  port IPort
+  param first = '1st' 'description of the first param': double 1 in -1..1 measure ''
+  param second = '2nd' '': range { double 48 in 0..180 measure ''; double 64 in 0..180 measure '' }
+  param third = '3rd' '': color 255,255,255,255
+  param fourth = '4th' '': point { double 64 in -200..200 measure ''; double -64 in -200..200 measure '' }
+  param fifth = '5th' '': enum 2 of 0=tokyo 1=osaka 2=nagoya
+  param sixth = '6th' 'this is integer': int 2 default 2 in -10..10
+  param seventh = '7th' '': bool 1 default 1
+  param eighth = '8th' '': string 'this is sample message' default 'this is sample message'
+  param ninth = '9th' '': spectrum 0=255,0,0,255 0.5=128,0,128,255 1=0,0,128,255
+  param tenth = '10th' '': tone curve -40,0 -20,0 -20,0 0,0 16,16 239,239 255,255 275,255 275,255 295,255
+type geom.plugin name 'geom-plugin' plugin geom.plugin zerary 1
+  port IPort
+  param p1st = '' '': double 1 in -1..1 measure ''
+  param p2nd = '' '': range { double 48 in 0..180 measure ''; double 64 in 0..180 measure '' }
+  param p3rd = '' '': point { double 0 in -10..10 measure ''; double 0 in -200..200 measure '' }
+  param g1st = '' '': double 1 in -1..1 measure ''
+  param g2nd = '' '': range { double 48 in 0..180 measure ''; double 64 in 0..180 measure '' }
+  param g3rd = '' '': point { double 1 in -10..10 measure ''; double 1 in -200..200 measure '' }
+  param pp1st = '' '': double 1 in -1..1 measure ''
+  param pp2nd = '' '': range { double 48 in 0..90 measure ''; double 64 in 0..90 measure '' }
+  param pp3rd = '' '': point { double 1 in -10..10 measure ''; double 1 in -200..200 measure '' }
+type multi1.plugin name 'multi1-plugin' plugin multi1.plugin zerary 1
+  param p1st = 'integer' 'this is integer': int 2 default 2 in -10..10
+  param p2nd = 'enumuration' '': enum 1 of 0=tokyo 1=osaka 2=kobe
+  param p3rd = 'boolean' '': bool 1 default 1
+  param p4th = 'string' '': string 'a message' default 'a message'
+type multi2.plugin name 'multi2-plugin' plugin multi2.plugin zerary 1
+  param p1st = 'color' '': color 0,0,255,255
+  param p2nd = 'spectrum' '': spectrum 0=255,0,0,255 0.5=128,0,128,255 1=0,0,128,255
+  param p3rd = 'tone curve' '': tone curve -40,0 -20,0 -20,0 0,0 16,16 239,239 255,255 275,255 275,255 295,255

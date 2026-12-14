@@ -11,7 +11,6 @@ set(MOC_HEADERS
     ../include/toonz/txsheethandle.h
     ../include/toonz/txshlevelhandle.h
     palettesscanpopup.h
-    pluginhost.h
     stageobjectselection.h
     tdockwindows.h
     docktabstrip.h
@@ -96,12 +95,7 @@ set(HEADERS
     functionpaneltools.h
     fxdata.h
     palettedata.h
-    plugin_fxnode_interface.h
-    plugin_port_interface.h
-    plugin_tile_interface.h
     styledata.h
-    toonz_hostif.h
-    toonz_plugin.h
     ../include/historytypes.h
     ../include/toonzqt/dvmimedata.h
     ../include/toonzqt/flipconsoleowner.h
@@ -111,6 +105,7 @@ set(HEADERS
     ../include/toonzqt/lutcalibrator.h
     ../include/toonzqt/multipleselection.h
     ../include/toonzqt/pickrgbutils.h
+    ../include/toonzqt/pluginpages.h
     ../include/toonzqt/rasterimagedata.h
     ../include/toonzqt/selection.h
     ../include/toonzqt/selectioncommandids.h
@@ -212,14 +207,7 @@ set(SOURCES
     combohistogram.cpp
     fxiconmanager.cpp
     insertfxpopup.cpp
-    pluginhost.cpp
-    plugin_tile_interface.cpp
-    plugin_port_interface.cpp
-    plugin_fxnode_interface.cpp
-    plugin_param_interface.cpp
-    plugin_param_view_interface.cpp
-    plugin_ui_page_interface.cpp
-    toonz_params.cpp
+    pluginpages.cpp
 	lutcalibrator.cpp
 	preferencessignals.cpp
 	tundomanagersignals.cpp
@@ -267,6 +255,11 @@ if(WITH_TRANSLATION)
     add_translation(toonzqt ${HEADERS} ${SOURCES})
     add_compile_translations_command(toonzqt toonzqt)
 endif()
+
+# Saving an edited MyPaint brush, out of toonzlib since step 20c of
+# doc/nexttoonz_core_noqt.md: added here, after the translations, because its
+# texts stay in toonzlib.ts (toonzlib/CMakeLists.txt).
+target_sources(toonzqt PRIVATE mypaintbrushstyle_qt.cpp)
 
 if(BUILD_ENV_APPLE)
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-install_name,@executable_path/libtoonzqt.dylib")
@@ -316,3 +309,7 @@ target_link_libraries(toonzqt tnzglview)
 target_link_libraries(toonzqt toonzscript)
 # TMsgCore and DVGui::warning, in tfarm since step 13c
 target_link_libraries(toonzqt tfarm)
+# third-party fx plugins (step 21f)
+target_link_libraries(toonzqt tnzfxplugins)
+# The core's members with Qt types (step 20c of doc/nexttoonz_core_noqt.md)
+target_link_libraries(toonzqt tnzqt)

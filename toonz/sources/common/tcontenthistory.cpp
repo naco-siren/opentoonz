@@ -2,6 +2,7 @@
 #include "tcontenthistorydate.h"
 #include "tconvert.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -300,16 +301,16 @@ std::wstring TContentHistoryDate::formatWithoutQt(long long msecs) {
   return buf;
 }
 
-#ifdef QT_CORE_LIB
-// tcontenthistory_qt.cpp: QDateTime::toString, with the system locale's
-// month names
-std::wstring formatHistoryDateWithQt(long long msecs);
-#endif
+namespace {
+std::atomic<TContentHistoryDate::Formatter> currentFormatter{nullptr};
+}  // namespace
+
+TContentHistoryDate::Formatter TContentHistoryDate::setFormatter(
+    Formatter formatter) {
+  return currentFormatter.exchange(formatter);
+}
 
 std::wstring TContentHistoryDate::format(long long msecs) {
-#ifdef QT_CORE_LIB
-  return formatHistoryDateWithQt(msecs);
-#else
-  return formatWithoutQt(msecs);
-#endif
+  Formatter formatter = currentFormatter.load();
+  return formatter ? formatter(msecs) : formatWithoutQt(msecs);
 }

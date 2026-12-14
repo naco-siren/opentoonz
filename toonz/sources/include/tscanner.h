@@ -16,6 +16,14 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+// The scanners are in the desktop library tnzscanner; the parameters and the
+// paper formats in tnzbase (step 20f of doc/nexttoonz_core_noqt.md).
+#ifdef TNZSCANNER_EXPORTS
+#define TNZSCANNER_API DV_EXPORT_API
+#else
+#define TNZSCANNER_API DV_IMPORT_API
+#endif
+
 // forward declaration
 class TOStream;
 class TIStream;
@@ -136,7 +144,7 @@ public:
 
   // se e' stato definito uno scanner aggiorna lo stato (enabled/disabled,
   // range, etc.)
-  // dei parametri rispetto a quest'ultimo
+  // dei parametri rispetto a quest'ultimo (defined in tnzscanner)
   void adaptToCurrentScanner();
   void adaptToCurrentScannerIfNeeded() {
     if (!m_validatedByCurrentScanner) adaptToCurrentScanner();
@@ -161,7 +169,7 @@ public:
 
 //----------------------------------------
 
-class DVAPI TScanner {
+class TNZSCANNER_API TScanner {
   std::set<TScannerListener *> m_listeners;
 
 protected:
@@ -209,7 +217,7 @@ public:
   void setPaperLeftCount(int count) { m_paperLeft = count; }
   void decrementPaperLeftCount() { --m_paperLeft; }
 
-  // tscanner.cpp, with Qt
+  // with Qt
   QString getName() const;
   void setName(const QString &name);
 };

@@ -6,7 +6,6 @@
 // The members that take or give these are for the code on the Qt side and
 // are defined in tsound_io_qt.cpp, which the build without Qt leaves out
 // (doc/nexttoonz_core_noqt.md, section 6).
-class QString;
 class QStringList;
 
 #include <string>
@@ -54,9 +53,7 @@ public:
   static bool load(const TFilePath &, TSoundTrackP &);
 
   static void getSupportedFormats(QStringList &names);  // tsound_io_qt.cpp
-  static void getSupportedFormats(std::vector<std::string> &names);
-  static void define(QString extension,
-                     TSoundTrackReaderCreateProc *proc);  // tsound_io_qt.cpp
+  static void getSupportedFormats(std::vector<std::string>& names);
   static void define(const std::string &extension,
                      TSoundTrackReaderCreateProc *proc);
   static void define(const char *extension,
@@ -103,8 +100,6 @@ public:
   static void getSupportedFormats(QStringList &names);  // tsound_io_qt.cpp
   static void getSupportedFormats(std::vector<std::string> &names);
 
-  static void define(QString extension,
-                     TSoundTrackWriterCreateProc *proc);  // tsound_io_qt.cpp
   static void define(const std::string &extension,
                      TSoundTrackWriterCreateProc *proc);
   static void define(const char *extension,

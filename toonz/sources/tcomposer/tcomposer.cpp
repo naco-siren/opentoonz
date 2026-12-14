@@ -9,6 +9,7 @@
 // up the core, opens the scene and renders it.
 
 // The engine API
+#include "tnzqt.h"
 #include "engine/ntengine.h"
 #include "ffmpegio.h"
 #include "engine/ntrenderjob.h"
@@ -32,13 +33,13 @@
 #include "tstopwatch.h"
 #include "tsystem.h"
 
-// The desktop OpenGL (tnzglview) and the plugins (toonzqt): the engine does
+// The desktop OpenGL (tnzglview) and the plugins (tnzfxplugins): the engine does
 // not link them, tcomposer installs them through its hooks (decision Q11-F)
 #include "tglview.h"
 #include "toonz/toonzglview.h"
 #include "toonz/toonzfolders.h"
 #include "stdfx/shaderfx.h"
-#include "toonzqt/pluginloader.h"
+#include "fxplugins/pluginloader.h"
 
 // Qt includes
 #include <QApplication>
@@ -140,7 +141,7 @@ void engineLog(void *, nt::LogLevel level, const char *message) {
 }
 
 void loadPlugins(void *) {
-  while (!PluginLoader::load_entries("")) QCoreApplication::processEvents();
+  PluginLoader::load();
 }
 
 void installGraphics(void *) {
@@ -151,7 +152,7 @@ void installGraphics(void *) {
 // The shader fxs, declared from their interfaces where the engine did it
 // until step 19e (the GPU fxs are the desktop's, tnzstdfxgl)
 void installFxs(void*) {
-  loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
+  installShaderFxs(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
 }
 
 //-------------------------------------------------------------------------------
@@ -204,6 +205,10 @@ void onFrame(void *context, const nt::FrameReport &report) {
 //==============================================================================================
 
 int main(int argc, char *argv[]) {
+  // Qt behind the core's services, before anything of the core (step 20e of
+  // doc/nexttoonz_core_noqt.md)
+  TnzQt::installServices();
+
   TCli::UsageLine usageLine;
   //  setCurrentModule("tcomposer");
   TCli::FilePathArgument srcName("srcName", "Source file");
@@ -266,9 +271,11 @@ int main(int argc, char *argv[]) {
   for (const std::string &s : systemPathStrings) systemPaths.push_back(s.c_str());
   systemPaths.push_back(nullptr);
 
-  // the engine reuses this application object (decision Q11-D)
-  TSystem::disableWindowStateRestoration();
+  // fonts and the shader fxs need an application object, which the engine
+  // does not make (step 20f of doc/nexttoonz_core_noqt.md)
+  TnzQt::disableWindowStateRestoration();
   QApplication app(argc, argv);
+  TnzQt::nameApplication();
   // the object the shader fxs' context hangs from (ShadingContextManager)
   std::unique_ptr<QObject> mainScope(new QObject(&app));
   mainScope->setObjectName("mainScope");

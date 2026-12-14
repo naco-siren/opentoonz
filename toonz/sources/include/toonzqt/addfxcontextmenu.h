@@ -18,7 +18,6 @@ class TColumnHandle;
 class TFrameHandle;
 class TApplicationQt;
 
-class PluginInformation;
 
 //! Create Insert - Add - Replace menus for the context menu of a
 //! FxSchematicScene and its items!
@@ -75,7 +74,6 @@ private slots:
   void onFxPresetHandled();
   void onAgainCommand();
 public slots:
-  void result(PluginInformation *);
   void fixup();
 };
 

@@ -30,6 +30,7 @@
 #include "toonz/trasterimageutils.h"
 #include "toonz/levelset.h"
 #include "toonz/toonzscene.h"
+#include "toonz/drawingdatacore.h"
 #include "toonz/preferences.h"
 #include "toonz/palettecontroller.h"
 #include "toonz/txshchildlevel.h"
@@ -492,132 +493,55 @@ TStroke *ToolUtils::merge(const ArrayOfStroke &a) {
 //
 //================================================================================================
 
-ToolUtils::TToolUndo::TToolUndo(TXshSimpleLevel *level, const TFrameId &frameId,
-                                bool createdFrame, bool createdLevel,
-                                const TPaletteP &oldPalette,
-                                bool renumberedLevel)
-    : TUndo()
-    , m_level(level)
-    , m_frameId(frameId)
-    , m_oldPalette(oldPalette)
-    , m_col(-2)
-    , m_row(-1)
-    , m_isEditingLevel(false)
-    , m_createdFrame(createdFrame)
-    , m_createdLevel(createdLevel)
-    , m_renumberedLevel(renumberedLevel)
-    , m_imageId("") {
-  TTool::Application *app = TTool::getApplication();
-  m_isEditingLevel        = app->getCurrentFrame()->isEditingLevel();
-  if (!m_isEditingLevel) {
-    m_col       = app->getCurrentColumn()->getColumnIndex();
-    m_row       = app->getCurrentFrame()->getFrameIndex();
-    m_cellsData = TTool::m_cellsData;
-  }
-  if (m_renumberedLevel) {
-    m_oldFids = TTool::m_oldFids;
-    m_newFids = TTool::m_newFids;
-  }
-  if (createdFrame) {
-    m_imageId = "TToolUndo" + std::to_string(m_idCount++);
-    TImageCache::instance()->add(m_imageId, level->getFrame(frameId, false),
-                                 false);
-  }
+static TDrawingCreation touchedDrawing(bool createdFrame, bool createdLevel,
+                                       bool renumberedLevel) {
+  TDrawingCreation creation;
+  creation.frameCreated    = createdFrame;
+  creation.levelCreated    = createdLevel;
+  creation.levelRenumbered = renumberedLevel;
+  creation.cells           = TTool::m_cellsData;
+  creation.oldFids         = TTool::m_oldFids;
+  creation.newFids         = TTool::m_newFids;
+  return creation;
 }
 
 //------------------------------------------------------------------------------------------
 
-ToolUtils::TToolUndo::~TToolUndo() {
-  TImageCache::instance()->remove(m_imageId);
-}
+ToolUtils::TToolUndo::TToolUndo(TXshSimpleLevel *level, const TFrameId &frameId,
+                                bool createdFrame, bool createdLevel,
+                                const TPaletteP &oldPalette,
+                                bool renumberedLevel)
+    : TDrawingCreationRecord(
+          level, frameId,
+          touchedDrawing(createdFrame, createdLevel, renumberedLevel),
+          oldPalette, TTool::getCmdContext()) {}
+
+//------------------------------------------------------------------------------------------
+
+ToolUtils::TToolUndo::~TToolUndo() {}
 
 //-----------------------------------------------------------------------------
 
 void ToolUtils::TToolUndo::insertLevelAndFrameIfNeeded() const {
-  TTool::Application *app = TTool::getApplication();
-  if (m_renumberedLevel) {
-    TXsheet *xsh = app->getCurrentScene()->getScene()->getTopXsheet();
-    std::vector<TXshChildLevel *> childLevels;
-    ToolUtils::doUpdateXSheet(m_level.getPointer(), m_oldFids, m_newFids, xsh,
-                              childLevels);
-    m_level->renumber(m_newFids);
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-  if (m_createdLevel) {
-    TLevelSet *levelSet = app->getCurrentScene()->getScene()->getLevelSet();
-    if (levelSet) {
-      levelSet->insertLevel(m_level.getPointer());
-      app->getCurrentScene()->notifyCastChange();
-    }
-  }
-  if (m_createdFrame) {
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    TImageP img  = TImageCache::instance()->get(m_imageId, false);
-    m_level->setFrame(m_frameId, img);
-    if (!m_isEditingLevel) {
-      for (const TTool::CellOps &cellOps : m_cellsData) {
-        TXshCell cell;
-        if (cellOps.type == TTool::CellOps::BlankToExisting)
-          cell = xsh->getCell(cellOps.r0 - 1, m_col);
-        else
-          cell = TXshCell(m_level.getPointer(), m_frameId);
-        for (int r = cellOps.r0; r <= cellOps.r1; r++)
-          xsh->setCell(r, m_col, cell);
-      }
-    }
-    app->getCurrentLevel()->notifyLevelChange();
-  }
+  insertLevelAndFrame(TTool::getCmdContext());
 }
 
 //-----------------------------------------------------------------------------
 
 void ToolUtils::TToolUndo::removeLevelAndFrameIfNeeded() const {
-  TTool::Application *app = TTool::getApplication();
-  if (m_createdFrame) {
-    m_level->eraseFrame(m_frameId);
-    if (!m_isEditingLevel) {
-      TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-      TXshCell cell;
-      for (const TTool::CellOps &cellOps : m_cellsData) {
-        if (cellOps.type == TTool::CellOps::ExistingToNew)
-          cell = xsh->getCell(cellOps.r0 - 1, m_col);
-        for (int r = cellOps.r0; r <= cellOps.r1; r++)
-          xsh->setCell(r, m_col, cell);
-      }
-      if (m_cellsData.size() < 1) {
-        xsh->setCell(m_row, m_col, cell);
-      }
-    }
-    if (m_createdLevel) {
-      // butta il livello
-      TLevelSet *levelSet = app->getCurrentScene()->getScene()->getLevelSet();
-      if (levelSet) {
-        levelSet->removeLevel(m_level.getPointer());
-        app->getCurrentScene()->notifyCastChange();
-      }
-    }
-  }
-  if (m_oldPalette.getPointer()) {
-    m_level->getPalette()->assign(m_oldPalette->clone());
-    app->getPaletteController()
-        ->getCurrentLevelPalette()
-        ->notifyPaletteChanged();
-  }
-  if (m_renumberedLevel) {
-    TXsheet *xsh = app->getCurrentScene()->getScene()->getTopXsheet();
-    std::vector<TXshChildLevel *> childLevels;
-    ToolUtils::doUpdateXSheet(m_level.getPointer(), m_newFids, m_oldFids, xsh,
-                              childLevels);
-    m_level->renumber(m_oldFids);
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-  if (m_createdFrame || m_createdLevel)
-    app->getCurrentLevel()->notifyLevelChange();
+  removeLevelAndFrame(TTool::getCmdContext());
 }
 
 //------------------------------------------------------------------------------------------
 
 void ToolUtils::TToolUndo::notifyImageChanged() const {
+  notifyDrawingChanged(m_level.getPointer(), m_frameId);
+}
+
+//------------------------------------------------------------------------------------------
+
+void ToolUtils::notifyDrawingChanged(TXshSimpleLevel *level,
+                                     const TFrameId &fid) {
   TTool::Application *app = TTool::getApplication();
 
   TXshSimpleLevel *currentSl = 0;
@@ -637,20 +561,20 @@ void ToolUtils::TToolUndo::notifyImageChanged() const {
     currentSl      = cell.getSimpleLevel();
     currentFrameId = cell.getFrameId();
   }
-  if (currentSl == m_level.getPointer() && currentFrameId == m_frameId) {
+  if (currentSl == level && currentFrameId == fid) {
     TTool *tool = app->getCurrentTool()->getTool();
     if (tool) tool->onImageChanged();
   }
 
-  IconGenerator::instance()->invalidate(m_level.getPointer(), m_frameId);
+  IconGenerator::instance()->invalidate(level, fid);
   IconGenerator::instance()->invalidateSceneIcon();
 
-  if (m_level && m_level->getType() == PLI_XSHLEVEL) {
-    std::string id = m_level->getImageId(m_frameId) + "_rasterized";
+  if (level && level->getType() == PLI_XSHLEVEL) {
+    std::string id = level->getImageId(fid) + "_rasterized";
     ImageManager::instance()->invalidate(id);
   }
   if(ToonzCheck::instance()->getChecks() & ToonzCheck::eAutoclose)
-    TAutocloser::invalidateSegmentCache(m_level->getImageId(m_frameId));
+    TAutocloser::invalidateSegmentCache(level->getImageId(fid));
 }
 
 //------------------------------------------------------------------------------------------
@@ -662,9 +586,6 @@ void ToolUtils::TToolUndo::onAdd() {
   TTool::m_isLevelRenumbererd = false;
 }
 
-//------------------------------------------------------------------------------------------
-
-int ToolUtils::TToolUndo::m_idCount = 0;
 
 //================================================================================================
 
@@ -1833,112 +1754,3 @@ TRasterPT<PIXEL> ToolUtils::rotate90(const TRasterPT<PIXEL> &ras, bool toRight)
         }
         return workRas;
 }*/
-
-//-----------------------------------------------------------------------------
-
-bool ToolUtils::doUpdateXSheet(TXshSimpleLevel *sl,
-                               std::vector<TFrameId> oldFids,
-                               std::vector<TFrameId> newFids, TXsheet *xsh,
-                               std::vector<TXshChildLevel *> &childLevels) {
-  bool ret = false;
-  for (int c = 0; c < xsh->getColumnCount(); ++c) {
-    int r0, r1;
-    int n = xsh->getCellRange(c, r0, r1);
-    if (n > 0) {
-      bool changed = false;
-      std::vector<TXshCell> cells(n);
-      xsh->getCells(r0, c, n, &cells[0]);
-      for (int i = 0; i < n; i++) {
-        TXshCell currCell = cells[i];
-        // check the sub xsheets too
-        if (!cells[i].isEmpty() &&
-            cells[i].m_level->getType() == CHILD_XSHLEVEL) {
-          TXshChildLevel *level = cells[i].m_level->getChildLevel();
-          // make sure we haven't already checked the level
-          if (level && std::find(childLevels.begin(), childLevels.end(),
-                                 level) == childLevels.end()) {
-            childLevels.push_back(level);
-            TXsheet *subXsh = level->getXsheet();
-            ret |= doUpdateXSheet(sl, oldFids, newFids, subXsh, childLevels);
-          }
-        }
-        for (int j = 0; j < oldFids.size(); j++) {
-          if (oldFids.at(j) == newFids.at(j)) continue;
-          TXshCell tempCell(sl, oldFids.at(j));
-          bool sameSl  = tempCell.getSimpleLevel() == currCell.getSimpleLevel();
-          bool sameFid = tempCell.getFrameId() == currCell.getFrameId();
-          if (sameSl && sameFid) {
-            TXshCell newCell(sl, newFids.at(j));
-            cells[i] = newCell;
-            changed  = true;
-            break;
-          }
-        }
-      }
-      if (changed) {
-        xsh->setCells(r0, c, n, &cells[0]);
-        ret = true;
-        // TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      }
-    }
-  }
-  return ret;
-}
-
-//-----------------------------------------------------------------------------
-
-bool ToolUtils::renumberForInsertFId(TXshSimpleLevel *sl, const TFrameId &fid,
-                                     const TFrameId &maxFid, TXsheet *xsh) {
-  auto getNextLetter = [](const QString &letter) {
-    if (letter.isEmpty()) return QString('a');
-    if (letter == 'z' || letter == 'Z') return QString();
-    QByteArray byteArray = letter.toUtf8();
-    // return incrementing the last letter
-    byteArray.data()[byteArray.size() - 1]++;
-    return QString::fromUtf8(byteArray);
-  };
-
-  std::vector<TFrameId> fids;
-  std::vector<TFrameId> oldFrames;
-  sl->getFids(oldFrames);
-  sl->getFids(fids);
-  std::vector<TFrameId>::iterator it = std::find(fids.begin(), fids.end(), fid);
-  if (it == fids.end()) return false;
-
-  std::set<TFrameId> fidsSet(fids.begin(), fids.end());
-  QList<TFrameId> fIdsToBeShifted;
-  TFrameId tmpFid = fid;
-  for (auto itr = fidsSet.upper_bound(maxFid); itr != fidsSet.end(); ++itr) {
-    if (*itr > tmpFid) break;
-    fIdsToBeShifted.push_back(*itr);
-    if (!fid.getLetter().isEmpty()) {
-      QString nextLetter = getNextLetter((*itr).getLetter());
-      if (!nextLetter.isEmpty())
-        tmpFid = TFrameId((*itr).getNumber(), nextLetter);
-      else
-        tmpFid = TFrameId((*itr).getNumber() + 1);
-    } else
-      tmpFid = TFrameId((*itr).getNumber() + 1, (*itr).getLetter());
-  }
-
-  if (fIdsToBeShifted.isEmpty()) return false;
-
-  for (TFrameId &tmpFid : fids) {
-    if (fIdsToBeShifted.contains(tmpFid)) {
-      if (!fid.getLetter().isEmpty()) {
-        QString nextLetter = getNextLetter(tmpFid.getLetter());
-        if (!nextLetter.isEmpty())
-          tmpFid = TFrameId(tmpFid.getNumber(), nextLetter);
-        else
-          tmpFid = TFrameId(tmpFid.getNumber() + 1);
-      } else
-        tmpFid = TFrameId(tmpFid.getNumber() + 1, tmpFid.getLetter());
-    }
-  }
-
-  std::vector<TXshChildLevel *> childLevels;
-  doUpdateXSheet(sl, oldFrames, fids, xsh, childLevels);
-  sl->renumber(fids);
-
-  return true;
-}

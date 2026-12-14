@@ -9,7 +9,7 @@
 //
 // The calls mirror the Qt ones the core made before, one for one (QFont,
 // QFontMetricsF, QPainter, QImage's readers, QLocale), so that the built-in
-// service of the build with Qt (ttextservice_qt.cpp) draws exactly what the
+// service of the desktop (tnzqt/ttextservice_qt.cpp) draws exactly what the
 // core drew. The build without Qt has no built-in one: a program that wants
 // text (the iPad shell) sets its own; without one, what needs it is left out
 // and said so (the clapperboard and the frame numbers of toonzlib). Since
@@ -202,19 +202,13 @@ public:
                                   const std::string &localeName) const = 0;
 };
 
-//! The current service; nullptr when there is none (the build without Qt,
-//! until a program sets one).
+//! The current service; nullptr until a program sets one.
 DVAPI Service *service();
 
-//! Sets the service (not owned; it must outlive its use) and returns the
-//! one it replaces; nullptr restores the built-in one: Qt's in the build
-//! with Qt (QtGui, a QGuiApplication made before it draws), none without.
+//! Sets the service (not owned; it must outlive its use; nullptr: none) and
+//! returns the one it replaces. The desktop's is Qt's (tnzqt; QtGui, a
+//! QGuiApplication made before it draws).
 DVAPI Service *setService(Service *service);
-
-//! A marker, not a service: after setService(none()) there is no service
-//! (service() is nullptr), as in the build without Qt; for the tests of
-//! what goes without one, there and in the build with Qt.
-DVAPI Service *none();
 
 }  // namespace TTextService
 

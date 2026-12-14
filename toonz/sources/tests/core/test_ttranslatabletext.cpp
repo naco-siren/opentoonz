@@ -31,18 +31,17 @@ TEST(TTranslatableText, HoldsContextSourceAndWhetherToTranslate) {
 
 TEST(TTranslatableText, DataTranslatorIsTheInjectedOne) {
   asked.clear();
-  DataTranslator builtIn = setDataTranslator(&injected);
-  ASSERT_NE(builtIn, nullptr);
+  DataTranslator programs = setDataTranslator(&injected);
+  ASSERT_NE(programs, nullptr);
   EXPECT_EQ(translateForData(TTranslatableText("QObject", "colors")), L"<colors>");
   EXPECT_EQ(asked, std::vector<std::string>{"QObject|colors"});
   // text not to be translated never reaches the translator
   EXPECT_EQ(translateForData(TTranslatableText::untranslated("caf\xC3\xA9")),
             L"café");
   EXPECT_EQ(asked.size(), 1u);
+  // nullptr is the core's own: the source as it is
   EXPECT_EQ(setDataTranslator(nullptr), &injected);
-  EXPECT_EQ(setDataTranslator(nullptr), builtIn);
-#ifndef QT_CORE_LIB
-  // without Qt, the source as it is until a program injects a translator
   EXPECT_EQ(translateForData(TTranslatableText("QObject", "colors")), L"colors");
-#endif
+  setDataTranslator(programs);
+  EXPECT_EQ(setDataTranslator(programs), programs);
 }
