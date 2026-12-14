@@ -1,0 +1,23 @@
+# appdrive 的 drag_move_sound：拖动声音列的格子
+scene sound_column
+answer OK to No more Undo
+answer OK to No more Redo
+move 0 0 3 0 - 5,0
+undo
+redo
+move 0 0 3 0 - 0,1
+undo
+redo
+move 0 0 3 0 - 0,3
+undo
+redo
+move 0 1 3 1 - 0,0
+undo
+redo
+move 0 1 3 1 - 2,4
+undo
+redo
+move 0 0 3 1 - 2,2
+undo
+redo
+save

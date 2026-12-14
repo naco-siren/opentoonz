@@ -1,0 +1,14 @@
+# 已知问题 130：在胶片条里复制、粘贴、剪切只差字母的两帧（2 和 2a）
+scene letters
+room strip
+cell 0 1
+frames 1 2
+menu Edit/Copy
+frames 4
+menu Edit/Paste Insert
+save all
+undo
+frames 1 2
+menu Edit/Cut
+undo
+save all

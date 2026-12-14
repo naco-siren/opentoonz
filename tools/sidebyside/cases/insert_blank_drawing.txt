@@ -1,0 +1,11 @@
+# drawings_blank 里的 Insert Blank Drawing：官方版没有这条命令（上游后来加的）
+scene four
+cell 1 1
+menu Cells/Insert Blank Drawing
+undo
+redo
+cells 1 1 4 1
+menu Cells/Insert Blank Drawing
+undo
+redo
+save all

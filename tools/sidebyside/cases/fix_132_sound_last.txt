@@ -1,0 +1,6 @@
+# 已知问题 132：把声音列的格子拖走，只留下一格，再撤销
+scene sound_column
+move 0 1 6 1 alt 12,3
+save
+undo
+save

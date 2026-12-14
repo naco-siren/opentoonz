@@ -1,0 +1,15 @@
+# 已知问题 130：在胶片条里剪切一帧，补上同一编号的另一张画，再剪切，撤销到底，第一次的画要回来
+scene four
+room strip
+cell 0 1
+frames 1
+menu Edit/Cut
+unchanged 剪切以后应用自己已经选到第 1 帧
+frames 0
+menu Cells/Duplicate Drawing
+frames 1
+menu Edit/Cut
+undo
+undo
+undo
+save all

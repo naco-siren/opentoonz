@@ -1,0 +1,10 @@
+# 已知问题 126：横向时间线里，把整列格子连同列的属性拖到空出来的一列，撤销再重做
+scene four
+room horizontal
+pref DragCellsBehaviour 1
+cells 0 1 7 1
+menu Edit/Delete Cells
+move 0 2 2 2 - 9,1
+undo
+redo
+save

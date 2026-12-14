@@ -1,0 +1,4 @@
+# 矢量场景从菜单渲染成 png；边缘与官方不同，是 Phase 1 认可的变化
+scene vector_basic
+menu Render/Render
+files outputs 8

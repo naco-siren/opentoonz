@@ -1,0 +1,12 @@
+# columns 的横向时间线部分：拖动列
+scene four
+room horizontal
+columns 1
+movecolumns 1 3 0
+undo
+redo
+columns 0
+movecolumns 0 2
+undo
+redo
+save

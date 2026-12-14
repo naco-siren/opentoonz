@@ -1,0 +1,21 @@
+# appdrive 的 columns_expressions_yes：删掉表达式引用着的列，对话框里选继续
+scene four_expr
+pref modifyExpressionOnMovingReferences 1
+answer Save to save the scene anyway
+answer Continue to xpression
+columns 0
+menu Edit/Delete Columns
+undo
+redo
+columns 1
+menu Edit/Cut Columns
+undo
+redo
+menu Edit/Paste Columns
+undo
+redo
+cells 0 2 30 2
+menu Edit/Delete Cells
+undo
+redo
+save

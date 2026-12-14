@@ -1,0 +1,7 @@
+# 已知问题 115：按住 Shift 拖几列格子，中间隔着锁住的一列；解锁之后再撤销
+scene holds
+lock 2
+move 0 1 4 3 shift 2,1
+lock 2
+undo
+save

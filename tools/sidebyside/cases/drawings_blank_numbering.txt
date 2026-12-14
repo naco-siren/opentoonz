@@ -1,0 +1,36 @@
+# drawings_blank 的后半：不自动拉长，动画表编号方式
+scene four
+pref EnableAutoStretch false
+pref NumberingSystem 1
+answer OK to Unable to replace
+answer OK to No more Undo
+answer OK to No more Redo
+cell 1 1
+menu Cells/Create Blank Drawing
+undo
+redo
+cell 0 2
+menu Cells/Create Blank Drawing
+undo
+redo
+cell 10 3
+menu Cells/Create Blank Drawing
+undo
+redo
+cells 1 1 4 1
+menu Cells/Create Blank Drawing
+undo
+redo
+cell 0 4
+menu Cells/Create Blank Drawing
+undo
+redo
+cell 1 1
+menu Cells/Duplicate Drawing
+undo
+redo
+cell 0 2
+menu Cells/Duplicate Drawing
+undo
+redo
+save all

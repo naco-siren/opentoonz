@@ -48,6 +48,14 @@ int currentVersion() {
   return 15;
 }
 
+// A file in the temporary folder for a copy of the level, which no other
+// writer has: two applications can save levels of the same name at the same
+// time (known issue 139). It went by the name of the level alone.
+TFilePath temporaryLevel(const TFilePath &level, const std::string &field) {
+  return TSystem::getTempDir() + ("~" + level.getName() + field +
+                                  TSystem::getUniqueFileW().getName() + ".tlv");
+}
+
 }  // namespace
 
 static int tfwrite(const char *data, const unsigned int count, FILE *f) {
@@ -823,11 +831,9 @@ bool TLevelWriterTzl::convertToLatestVersion() {
   fclose(m_chan);
   m_chan = 0;
 
-  std::string tempName = "~" + m_path.getName() + "tmp&.tlv";
-  TFilePath tempPath   = TSystem::getTempDir() + tempName;
+  TFilePath tempPath = temporaryLevel(m_path, "tmp&");
   if (TSystem::doesExistFileOrLevel(m_path)) {
     assert(m_path != tempPath);
-    if (TSystem::doesExistFileOrLevel(tempPath)) TSystem::deleteFile(tempPath);
     TSystem::copyFile(tempPath, m_path);
   } else
     return false;
@@ -1360,11 +1366,9 @@ bool TLevelWriterTzl::resizeIcons(const TDimension &newSize) {
   TFileStatus fs(m_path);
   assert(fs.doesExist());
   if (!fs.doesExist()) return false;
-  std::string tempName = "~" + m_path.getName() + "tmpIcon&.tlv";
-  TFilePath tempPath   = TSystem::getTempDir() + tempName;
+  TFilePath tempPath = temporaryLevel(m_path, "tmpIcon&");
   if (TSystem::doesExistFileOrLevel(m_path)) {
     assert(m_path != tempPath);
-    if (TSystem::doesExistFileOrLevel(tempPath)) TSystem::deleteFile(tempPath);
     TSystem::copyFile(tempPath, m_path);
   } else
     return false;
@@ -1434,18 +1438,21 @@ bool TLevelWriterTzl::optimize() {
   TFileStatus fs(m_path);
   assert(fs.doesExist());
 
-  std::string tempName = "~" + m_path.getName() + "tmp&.tlv";
-  TFilePath tempPath =
-      TSystem::getTempDir() + tempName;  // Path temporaneo del file ottimizzato
-
-  if (TSystem::doesExistFileOrLevel(tempPath)) TSystem::deleteFile(tempPath);
+  // Path temporaneo del file ottimizzato
+  TFilePath tempPath = temporaryLevel(m_path, "tmp&");
 
   TLevelWriterP lw(tempPath);
+  // only the level is wanted: a palette would stay behind in the folder
+  lw->setOverwritePaletteFlag(false);
 
   TLevelReaderP lr(m_path);
   lw->setIconSize(m_userIconSize);
   TLevelP level = lr->loadInfo();
-  if (!level || level->getFrameCount() == 0) return false;
+  if (!level || level->getFrameCount() == 0) {
+    lw = TLevelWriterP();
+    if (TSystem::doesExistFileOrLevel(tempPath)) TSystem::deleteFile(tempPath);
+    return false;
+  }
   TLevel::Iterator levelIt = level->begin();
   for (; levelIt != level->end(); ++levelIt) {
     TToonzImageP img = lr->getFrameReader(levelIt->first)->load();

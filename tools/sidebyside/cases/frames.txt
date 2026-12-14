@@ -1,0 +1,12 @@
+# 打开参考场景，用格子、菜单、播放按钮翻帧
+scene stage_showcase
+cell 3 0
+cell 8 2
+menu Play/Next Frame
+menu Play/Previous Frame
+menu Play/Last Frame
+button Previous Frame
+button Next Frame
+button First Frame
+button Last Frame
+menu Play/First Frame

@@ -1,0 +1,60 @@
+# appdrive 的 cells_sound：声音列和图画列一起的剪贴、停留、反转
+scene sound_column
+cells 0 0 3 1
+menu Edit/Copy Cells
+cell 5 0
+menu Edit/Paste Cells
+undo
+redo
+cells 1 0 2 0
+menu Edit/Cut Cells
+undo
+redo
+cells 1 0 2 0
+menu Edit/Insert Cells
+undo
+redo
+cells 4 0 5 0
+menu Edit/Delete Cells
+undo
+redo
+cells 1 1 2 1
+menu Edit/Cut Cells
+undo
+redo
+cells 1 1 2 1
+menu Edit/Insert Cells
+undo
+redo
+cells 5 1 6 1
+menu Edit/Delete Cells
+undo
+redo
+cells 0 0 3 1
+menu Cells/Reframe/Reframe on 2's
+undo
+redo
+cells 0 0 3 1
+menu Cells/Step/Increase Step
+undo
+redo
+cells 0 0 3 1
+menu Cells/Step/Decrease Step
+undo
+redo
+cells 0 0 3 1
+menu Cells/Reverse
+undo
+redo
+cells 0 1 2 1
+menu Edit/Copy Cells
+cell 0 0
+unchanged 声音的格子贴不进图画列，也不记进撤销：后面撤销的是前一条命令
+menu Edit/Paste Cells
+undo
+redo
+cell 0 3
+menu Edit/Paste Cells
+undo
+redo
+save

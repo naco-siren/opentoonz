@@ -1,0 +1,32 @@
+# level_frames 的后半：表不跟着重编号，删除时后面的帧往前移
+scene four
+room strip
+pref syncLevelRenumberWithXsheet false
+pref deleteCommandBehavior 1
+cell 0 1
+frames 1
+menu Cells/Duplicate Drawing
+undo
+redo
+frames 1
+menu Edit/Insert
+undo
+redo
+frames 1
+menu Edit/Cut
+undo
+redo
+unchanged 剪切以后应用自己已经选到第 1 帧
+frames 0
+menu Edit/Paste Insert
+undo
+redo
+frames 0 1
+menu Cells/Duplicate Drawing
+undo
+redo
+frames 0 1
+menu Edit/Delete
+undo
+redo
+save all

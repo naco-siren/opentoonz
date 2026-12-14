@@ -1,0 +1,9 @@
+# drawings_created 的最后一段：关掉自动新建，画不上去
+scene four
+pref EnableAutocreation false
+tool Brush Tool
+cell 12 1
+stroke 400 300 900 600
+cell 1 1
+stroke 400 300 900 600
+save all

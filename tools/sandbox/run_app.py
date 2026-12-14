@@ -72,15 +72,15 @@ def ini_folders(program: Path) -> list[Path]:
             for v in parser[s].values() if v.strip().strip('"').startswith("/")]
 
 
-def profile(protected: list[Path]) -> str:
+def profile(protected: list[Path], no_read: bool = False) -> str:
     quoted = " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in protected)
-    return f"(version 1)(allow default)(deny file-write* {quoted})"
+    return f"(version 1)(allow default)(deny file-write* {quoted})" + (f"(deny file-read-data {quoted})" if no_read else "")
 
 
-def check_denied(sandbox: list[str], protected: list[Path]) -> None:
+def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = False) -> None:
     """Opens an existing file of each folder for writing, in the sandbox,
     without writing (or makes one in it when it holds none): it has to be
-    refused."""
+    refused; with no_read, opening it for reading as well."""
     for folder in protected:
         if not folder.is_dir():
             continue
@@ -93,6 +93,9 @@ def check_denied(sandbox: list[str], protected: list[Path]) -> None:
                 "except PermissionError: sys.exit(7)\n")
         rc = subprocess.run([*sandbox, sys.executable, "-c", code, str(found),
                              str(os.O_CREAT if made else 0)]).returncode
+        if rc == 7 and no_read and not made:
+            rc = subprocess.run([*sandbox, sys.executable, "-c", code.replace("os.O_WRONLY", "os.O_RDONLY"),
+                                 str(found), "0"]).returncode
         if made:
             made.unlink(missing_ok=True)
         if rc != 7:
@@ -113,6 +116,7 @@ def main() -> int:
                     help="run it under lldb -b with these commands (repeatable)")
     ap.add_argument("--guard-only", action="store_true",
                     help="only deny the writes; for test suites, which make their own stuff folders")
+    ap.add_argument("--no-read", action="store_true", help="deny reading the protected folders too")
     ap.add_argument("--protect", type=Path, action="append", default=[], help="another folder to protect")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
@@ -160,9 +164,9 @@ def main() -> int:
 
     # A folder inside another protected one adds nothing.
     folders = sorted(p for p in protected if not any(q in p.parents for q in protected))
-    sandbox = ["sandbox-exec", "-p", profile(folders)]
-    check_denied(sandbox, folders)
-    print("run_app.py: no writing to " + ", ".join(map(str, folders)), file=sys.stderr)
+    sandbox = ["sandbox-exec", "-p", profile(folders, args.no_read)]
+    check_denied(sandbox, folders, args.no_read)
+    print(f"run_app.py: no {'reading or ' if args.no_read else ''}writing to " + ", ".join(map(str, folders)), file=sys.stderr)
     if args.lldb:
         # in batch mode a crash skips what is left of the -o commands for the -k ones
         run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "-k", "bt 40", "--", *run]

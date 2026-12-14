@@ -1,0 +1,22 @@
+# appdrive 的 drawings_created：画笔在停留处、空格子上自动建画；编号方式 0，停留中新建 false，自动拉长 true，自动重编号 true
+scene holds
+pref NumberingSystem 0
+pref EnableCreationInHoldCells false
+pref EnableAutoStretch true
+pref EnableAutoRenumber true
+tool Brush Tool
+cell 1 1
+stroke 400 300 900 600
+undo
+redo
+undo
+cell 12 1
+stroke 400 300 900 600
+undo
+redo
+undo
+cell 9 1
+stroke 400 300 900 600
+undo
+redo
+save all
