@@ -1,0 +1,5 @@
+# 栅格场景从菜单渲染成 png，帧要逐像素相同
+scene raster_png_basic
+menu Render/Render
+files outputs 8
+cell 4 0

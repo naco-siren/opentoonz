@@ -1,0 +1,27 @@
+# 格子的复制、粘贴、剪切、删除、插入，各自撤销重做，菜单和快捷键都用，最后存盘
+scene toonz_raster_basic
+cells 1 0 3 0
+menu Edit/Copy Cells
+cell 10 0
+menu Edit/Paste Cells
+menu Edit/Undo
+menu Edit/Redo
+cells 4 0 5 0
+key cmd+c
+cell 2 1
+key cmd+v
+key cmd+z
+key cmd+y
+cells 0 0 1 0
+menu Edit/Cut Cells
+menu Edit/Undo
+menu Edit/Redo
+cell 3 0
+menu Edit/Delete Cells
+menu Edit/Undo
+menu Edit/Redo
+cell 5 0
+menu Edit/Insert Cells
+menu Edit/Undo
+menu Edit/Redo
+menu File/Save All

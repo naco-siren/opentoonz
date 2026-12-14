@@ -1,0 +1,191 @@
+"""What two sides made of the same case, compared in three layers.
+
+Every difference is a dict: layer (steps | canvas | files), where (the step or
+the file), what, metrics if there are any, and after judge() the id of the
+registered difference it is (known_differences.yaml) or None.
+"""
+
+from __future__ import annotations
+
+import difflib
+import fnmatch
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from steps import CANVAS
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "nt"))
+from ntpy.images import diff_metrics, load as load_frame  # noqa: E402
+from ntpy.known import load_yaml  # noqa: E402
+
+CATEGORIES = {"upstream": "上游 1.8.0 到分叉基点之间的改动", "phase1": "Phase 1 认可的渲染变化",
+              "phase2": "Phase 2 的行为修复"}
+BOUNDS = ("fraction_over_tolerance", "fraction_differing", "peak", "lines")
+TEXT = (".tnz", ".tpl", ".xml", ".txt")
+# "| #1   13 Dec 26   23:22     <machine>  <user>  5      |" in a saved scene
+# or level: when, and in a level which frames. The rows of one minute are in
+# the order of their milliseconds, which is chance (known issue 138).
+HISTORY = re.compile(rb"\| #\d+ +\d+ [^ |]+ \d+ +\d+:\d+ ([^|]{0,80}\|)")
+# Two lists of a scene are in the order of pointers, another one every time
+# (known issue 68): the levels of a folder, and what goes into the xsheet.
+FOLDER = re.compile(rb"(?:<level id='\d+'/>){2,}")
+TERMINAL = re.compile(rb"(<terminal>)(.*?)(</terminal>)", re.S)
+FXNODE = re.compile(rb"<fxnode>.*?</fxnode>", re.S)
+
+
+def canonical(text: bytes) -> bytes:
+    """A text file without what differs from one saving to the next."""
+    def in_order(pattern, t):
+        parts = sorted(pattern.findall(t))
+        return pattern.sub(lambda m: parts.pop(0), t)
+    rows = sorted(HISTORY.findall(text))
+    text = HISTORY.sub(lambda m: rows.pop(0), text)
+    text = FOLDER.sub(lambda m: in_order(re.compile(rb"<level id='\d+'/>"), m[0]), text)
+    return TERMINAL.sub(lambda m: m[1] + in_order(FXNODE, m[2]) + m[3], text)
+
+
+def known(path: Path = HERE / "known_differences.yaml") -> list[dict]:
+    entries = load_yaml(path.read_text())["entries"] or []
+    seen = set()
+    for e in entries:
+        missing = {"id", "category", "title", "applies_to", "reason"} - e.keys()
+        if missing or e["id"] in seen or e["category"] not in CATEGORIES:
+            raise ValueError(f"known_differences.yaml, {e.get('id', '?')}: missing {missing}, twice, or an unknown category")
+        unknown = (e["applies_to"].keys() - {"layer", "cases", "where", "what", "colours"}) | ((e.get("bounds") or {}).keys() - set(BOUNDS))
+        if unknown or "layer" not in e["applies_to"]:
+            raise ValueError(f"known_differences.yaml, {e['id']}: {unknown or 'no layer'}")
+        seen.add(e["id"])
+    return entries
+
+
+def matches(entry: dict, case: str, d: dict) -> bool:
+    if entry["applies_to"].get("colours"):
+        return d.get("kind") == entry["id"]
+    if d.get("kind"):
+        return False
+    def any_of(patterns, value):
+        return any(fnmatch.fnmatchcase(value, p) for p in (patterns if isinstance(patterns, list) else [patterns]))
+    to = entry["applies_to"]
+    if to["layer"] != d["layer"] or not any_of(to.get("cases", "*"), case) or not any_of(to.get("where", "*"), d["where"]) \
+            or not any_of(to.get("what", "*"), d["what"]):
+        return False
+    m = d.get("metrics") or {}
+    return all(k in m and m[k] <= v for k, v in (entry.get("bounds") or {}).items())
+
+
+def canvas(folder: Path, record: dict) -> np.ndarray | None:
+    """The canvas in the picture of the main window."""
+    p = next((p for p in record.get("pictures", []) if p["main"]), None)
+    if p is None:
+        return None
+    x0, y0, x1, y1 = (round(v * p["scale"]) for v in (CANVAS[0], CANVAS[1] + p["bar"], CANVAS[2], CANVAS[3] + p["bar"]))
+    return np.asarray(Image.open(folder / p["file"]).convert("RGBA"))[y0:y1, x0:x1]
+
+
+def content(folder: Path, record: dict) -> np.ndarray | None:
+    p = next((p for p in record.get("pictures", []) if p["main"]), None)
+    return None if p is None else np.asarray(Image.open(folder / p["file"]).convert("RGB"))[round(p["bar"] * p["scale"]):]
+
+
+def numbers(m: dict) -> str:
+    if not m.get("same_size"):
+        return f"大小不同：{m['a_size']} 和 {m['b_size']}"
+    return f"{m['pixels_differing']} 个像素不同（{100 * m['fraction_differing']:.2f}%），最多差 {m['peak']} 级，超过 2 级的 {100 * m['fraction_over_tolerance']:.2f}%"
+
+
+def steps(a: Path, b: Path, ra: list, rb: list) -> list[dict]:
+    """What can be told of a step without judging the pictures: whether it
+    could be done, the dialogs, the windows, and whether anything changed."""
+    found, before = [], (None, None)
+    if len(ra) != len(rb):
+        found.append({"layer": "steps", "where": "end", "what": f"做完的步数不同：{len(ra)} 和 {len(rb)}"})
+    for x, y in zip(ra, rb):
+        def differ(what):
+            found.append({"layer": "steps", "where": f"{x['n']:02d} {x['step']}", "what": what})
+        for key, name in (("failed", "没做成"), ("dialogs", "对话框")):
+            if x.get(key) != y.get(key):
+                differ(f"{name}：{x.get(key) or '无'} / {y.get(key) or '无'}")
+        titles = [[re.sub(r" : OpenToonz .*", "", p["title"]) for p in r.get("pictures", [])] for r in (x, y)]
+        if titles[0] != titles[1]:
+            differ(f"窗口：{titles[0]} / {titles[1]}")
+        now = (content(a, x), content(b, y))
+        if before[0] is not None and all(v is not None for v in (*now, *before)):
+            did = [n.shape != o.shape or bool((n != o).any()) for n, o in zip(now, before)]
+            if did[0] != did[1]:
+                differ(f"画面变了没有：{did[0]} / {did[1]}")
+        before = now
+    return found
+
+
+def colours(entry: dict) -> list[tuple]:
+    """"153,166,178 -> 153,166,179": what a pixel is on the left and on the right."""
+    return [tuple(int(v) for v in side.split(",")) for side in entry["applies_to"]["colours"].split("->")]
+
+
+def canvases(a: Path, b: Path, ra: list, rb: list, entries: list[dict]) -> tuple[list[dict], int]:
+    """One difference per step, and one more per registered pair of colours,
+    whose pixels are taken out of it: nothing hides behind them."""
+    found, count = [], 0
+    for x, y in zip(ra, rb):
+        p, q = canvas(a, x), canvas(b, y)
+        if p is None or q is None:
+            continue
+        count += 1
+        where = f"{x['n']:02d} {x['step']}"
+        for e in entries:
+            if e["applies_to"].get("colours") and p.shape == q.shape:
+                left, right = colours(e)
+                mask = (p[..., :3] == left).all(axis=2) & (q[..., :3] == right).all(axis=2)
+                if mask.any():
+                    found.append({"layer": "canvas", "where": where, "kind": e["id"],
+                                  "what": f"{int(mask.sum())} 个像素左边是 {left}、右边是 {right}", "metrics": {"pixels_differing": int(mask.sum())}})
+                    p = np.where(mask[..., None], q, p)
+        m = diff_metrics(p, q)
+        if not m["same_size"] or m["pixels_differing"]:
+            found.append({"layer": "canvas", "where": where, "what": numbers(m), "metrics": m})
+    return found, count
+
+
+def files(a: Path, b: Path) -> tuple[list[dict], int, int]:
+    """The files the case left in the project: (differences, how many, how many of them are byte for byte the same)."""
+    names = [{str(p.relative_to(d)) for p in d.rglob("*") if p.is_file()} for d in (a, b)]
+    found, same = [], 0
+    for n in sorted(names[0] ^ names[1]):
+        found.append({"layer": "files", "where": n, "what": "只有左边有" if n in names[0] else "只有右边有"})
+    for n in sorted(names[0] & names[1]):
+        x, y = ((d / n).read_bytes() for d in (a, b))
+        if x == y:
+            same += 1
+            continue
+        d = {"layer": "files", "where": n}
+        if n.endswith(".png"):
+            m = diff_metrics(load_frame(a / n), load_frame(b / n))
+            if m["same_size"] and not m["pixels_differing"]:
+                continue  # the same picture, packed differently
+            d |= {"what": numbers(m), "metrics": m}
+        elif canonical(x) == canonical(y):
+            continue
+        elif Path(n.removesuffix(".bak")).suffix in TEXT:
+            x, y = map(canonical, (x, y))
+            lines = [l for l in difflib.unified_diff(*(t.decode(errors="replace").splitlines() for t in (x, y)), "左", "右", lineterm="", n=1)]
+            changed = [l for l in lines[2:] if l[:1] in ("+", "-")]
+            d |= {"what": f"{len(changed)} 行不同", "metrics": {"lines": len(changed)}, "diff": lines[:60]}
+        else:
+            d |= {"what": f"内容不同（{len(x)} 和 {len(y)} 字节）"}
+        found.append(d)
+    return found, len(names[0] | names[1]), same
+
+
+def case(a: dict, b: dict, name: str, entries: list[dict]) -> dict:
+    """a, b: {folder, records} of one case."""
+    cs, pictures = canvases(a["folder"], b["folder"], a["records"], b["records"], entries)
+    fs, total, same = files(a["folder"] / "files", b["folder"] / "files")
+    found = [*steps(a["folder"], b["folder"], a["records"], b["records"]), *cs, *fs]
+    for d in found:
+        d["known"] = next((e["id"] for e in entries if matches(e, name, d)), None)
+    return {"differences": found, "canvases": pictures, "files": total, "files_same": same}

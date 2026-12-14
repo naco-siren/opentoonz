@@ -1,0 +1,13 @@
+# 在已有的矢量关卡上画、在空列上新建关卡画，存盘，比存出的场景和关卡文件
+scene vector_basic
+cell 0 0
+tool Brush Tool
+stroke 200 240 450 340
+cell 1 0
+stroke 900 600 1100 700 1200 500
+cell 0 1
+stroke 600 100 900 180
+menu File/Save All
+cell 4 0
+stroke 250 700 600 800
+menu File/Save All

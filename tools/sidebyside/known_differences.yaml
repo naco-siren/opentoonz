@@ -1,0 +1,50 @@
+# Differences between the official release and our builds that are understood.
+#
+# A difference in a report is "registered" only when an entry here matches it
+# by program (compare.py): the conditions of applies_to hold, and every value
+# is within the bounds. Anything else counts as a regression of ours until it
+# has been looked into, and only then gets an entry.
+#
+# category   upstream  changed upstream after 1.8.0, before we forked (572d59ac5)
+#            phase1    the rendering changes accepted in Phase 1
+#            phase2    the behaviour fixed in Phase 2
+# applies_to layer (steps | canvas | files); cases, where (the step, or the
+#            file), what (the text of the report): glob patterns, all
+#            optional. colours "r,g,b -> r,g,b": the pixels of the canvas that
+#            are exactly the first on the left and the second on the right;
+#            the others are judged without them
+# bounds     fraction_over_tolerance, fraction_differing, peak, lines
+#
+# Read by the small YAML loader of tools/nt/ntpy/known.py.
+
+version: 1
+entries:
+  - id: table-colour
+    category: upstream
+    title: "画布上摄像机外的桌面底色从 178 变成 179（蓝，差 1 级）"
+    applies_to:
+      layer: canvas
+      colours: "153,166,178 -> 153,166,179"
+    reason: "上游 ec9dced36（Add Table Color Preference option）把写死的 glColor3d(.6, .65, .7) 换成偏好项，默认 153,166,179；Phase 0 快照已经是这样"
+
+  - id: vector-edges-render
+    category: phase1
+    title: "渲染出的矢量内容，边缘的反走样不同"
+    applies_to:
+      layer: files
+      where: "outputs/vector_*.png"
+    bounds:
+      fraction_over_tolerance: 0.02
+      peak: 80
+    reason: "Phase 1 起在 CPU 上按覆盖率画，所有者 2026-11-16 认可（doc/nexttoonz_phase1_release_note.md，边缘一条：320x180 时每帧 0.8% 到 2% 的像素超过 2 级）；2026-12-13 量得最多 1.72%、75 级"
+
+  - id: vector-edges-scene-icon
+    category: phase1
+    title: "存场景时写的场景小图标，矢量边缘的反走样不同"
+    applies_to:
+      layer: files
+      where: "scenes/sceneIcons/vector_*.png"
+    bounds:
+      fraction_over_tolerance: 0.06
+      peak: 60
+    reason: "场景图标也改在 CPU 上画（同一份说明列明了）；2026-12-13 量得 4.08%、34 级。小图里边缘占的比例大"
