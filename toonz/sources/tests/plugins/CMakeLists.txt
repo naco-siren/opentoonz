@@ -47,6 +47,11 @@ foreach(_plugin blur geom multi failing)
     if(NOT BUILD_ENV_MSVC)
         target_compile_options(nexttoonz_plugin_${_plugin} PRIVATE -w)
     endif()
+    if(APPLE)
+        # unaligned pointers in the packed tables (plugins/geom/CMakeLists.txt)
+        set_property(TARGET nexttoonz_plugin_${_plugin} APPEND_STRING PROPERTY
+            LINK_FLAGS " -Wl,-no_fixup_chains")
+    endif()
     add_dependencies(nexttoonz_plugin_tests nexttoonz_plugin_${_plugin})
 endforeach()
 

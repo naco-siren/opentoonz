@@ -23,4 +23,13 @@ set_target_properties(blur PROPERTIES
     SUFFIX ".plugin"
 )
 
+# The public structures are packed, so the pointers in a static table of
+# parameters (toonz_param_desc_t...) are not aligned. Apple's linker cannot put
+# those in chained fixups, its default from macOS 12 on: for x86_64 it turns
+# them off by itself, for arm64 it is an error ("pointer not aligned").
+if(APPLE)
+    set_property(TARGET blur APPEND_STRING PROPERTY
+        LINK_FLAGS " -Wl,-no_fixup_chains")
+endif()
+
 include_directories(${PLUGINSDK_ROOT} ${PLUGINSDK_UTILS_PATH})
