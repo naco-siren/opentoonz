@@ -106,6 +106,11 @@ class Comparison(unittest.TestCase):
         x = CANVAS[2] + 50
         self.assertEqual(self.found(self.side("a"), self.side("b", [(1, x, 300, 0)])), [("steps", None)])
 
+    def test_idle(self):
+        idle = compare.case(self.side("a", [(1, 300, 300, 0)], steps=("a", "b", "c")), self.side("b", [(1, 300, 300, 0), (2, 300, 300, 0)], steps=("a", "b", "c")), "x", [])["idle"]
+        self.assertEqual(idle, [])
+        self.assertEqual(compare.case(self.side("c"), self.side("d"), "x", [])["idle"], ["01 b"])
+
     def test_failed_and_dialogs(self):
         self.assertEqual(self.found(self.side("a", steps=("a",)), self.side("b", steps=("a",), failed="no x")), [("steps", None)])
         self.assertEqual(self.found(self.side("c", steps=("a",)), self.side("d", steps=("a",), dialogs=["q"])), [("steps", None)])

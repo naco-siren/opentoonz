@@ -200,6 +200,9 @@ class Hand:
             self.s.ask("mouse", self.main, *[v + CANVAS[i % 2] for i, v in enumerate(points)])
         elif what == "key":        # key cmd+z
             *mods, key = words[1].split("+")
+            if mods and "cmd" not in mods:
+                # The menus then go by what the owner's input method makes of the key.
+                raise Failed(f"{words[1]}: Shift, Option or Control need Command as well")
             self.s.ask("key", self.main, SPECIAL.get(key, key), KEY_CODES[key], sum(MODIFIERS[m] for m in mods))
         elif what == "files":      # files <folder> <how many>: wait until the project has so many there
             folder = self.s.app.home / "project/reference_project" / words[1]

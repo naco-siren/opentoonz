@@ -83,6 +83,8 @@ def write(out: Path) -> int:
         n_checks = sum(len(sides[l]["checks"]) for l in labels)
         active = " / ".join(f"{sides[l]['active'] or 0:.2f}" for l in labels)
         body.append(f"<details{' open' if bad_checks else ''}><summary>启动前后的检查 {n_checks} 项，没过 {len(bad_checks)} 项；占用前台 {active} 秒</summary><table>{rows}</table></details>")
+        if c["idle"]:
+            body.append(f"<p>主窗口的画面没有变的步骤（复制这类操作本该如此，否则是用例写错了）：{esc('、'.join(c['idle']))}</p>")
         for title, ds in (("未登记的差异（先当作我们的回归来查）", new), ("已登记的差异", [d for d in c["differences"] if d["known"]])):
             if ds:
                 body.append(f"<h3>{title}</h3><table><tr><th>层<th>在哪<th>差别（{esc(first)} / {esc(last)}）<th>登记<th>归属</tr>")
@@ -127,6 +129,6 @@ def write(out: Path) -> int:
     for c in result["cases"]:
         ds = c["differences"]
         print(f"{c['name']}: " + ", ".join(f"{LAYERS[l]} {sum(d['layer'] == l for d in ds)} 处（未登记 {sum(d['layer'] == l and not d['known'] for d in ds)}）" for l in LAYERS)
-              + f", 没跑完 {len(c['stopped'])}, 检查没过 {len(c['checks_failed'])}")
+              + f", 没跑完 {len(c['stopped'])}, 检查没过 {len(c['checks_failed'])}, 画面没变的步骤 {c['idle'] or '无'}")
     print(out / "index.html")
     return 1 if failures else 0

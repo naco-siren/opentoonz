@@ -1,7 +1,7 @@
-# 在空格子上用画笔落一笔（自动建关卡），再落一笔，撤销到底再重做到底
+# 在空格子上用画笔（快捷键 B）落一笔（自动建关卡），再落一笔，撤销到底再重做到底
 scene vector_basic
 cell 2 1
-tool Brush Tool
+key b
 stroke 300 300 600 420 800 300
 stroke 300 600 900 600
 menu Edit/Undo

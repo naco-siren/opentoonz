@@ -98,10 +98,12 @@ def numbers(m: dict) -> str:
     return f"{m['pixels_differing']} 个像素不同（{100 * m['fraction_differing']:.2f}%），最多差 {m['peak']} 级，超过 2 级的 {100 * m['fraction_over_tolerance']:.2f}%"
 
 
-def steps(a: Path, b: Path, ra: list, rb: list) -> list[dict]:
+def steps(a: Path, b: Path, ra: list, rb: list) -> tuple[list[dict], list[str]]:
     """What can be told of a step without judging the pictures: whether it
-    could be done, the dialogs, the windows, and whether anything changed."""
-    found, before = [], (None, None)
+    could be done, the dialogs, the windows, and whether anything changed. And
+    the steps that changed nothing on either side: copying does that, but so
+    does a step that is written wrongly and does nothing."""
+    found, idle, before = [], [], (None, None)
     if len(ra) != len(rb):
         found.append({"layer": "steps", "where": "end", "what": f"做完的步数不同：{len(ra)} 和 {len(rb)}"})
     for x, y in zip(ra, rb):
@@ -116,10 +118,12 @@ def steps(a: Path, b: Path, ra: list, rb: list) -> list[dict]:
         now = (content(a, x), content(b, y))
         if before[0] is not None and all(v is not None for v in (*now, *before)):
             did = [n.shape != o.shape or bool((n != o).any()) for n, o in zip(now, before)]
+            if not any(did):
+                idle.append(f"{x['n']:02d} {x['step']}")
             if did[0] != did[1]:
                 differ(f"画面变了没有：{did[0]} / {did[1]}")
         before = now
-    return found
+    return found, idle
 
 
 def colours(entry: dict) -> list[tuple]:
@@ -185,7 +189,8 @@ def case(a: dict, b: dict, name: str, entries: list[dict]) -> dict:
     """a, b: {folder, records} of one case."""
     cs, pictures = canvases(a["folder"], b["folder"], a["records"], b["records"], entries)
     fs, total, same = files(a["folder"] / "files", b["folder"] / "files")
-    found = [*steps(a["folder"], b["folder"], a["records"], b["records"]), *cs, *fs]
+    ss, idle = steps(a["folder"], b["folder"], a["records"], b["records"])
+    found = [*ss, *cs, *fs]
     for d in found:
         d["known"] = next((e["id"] for e in entries if matches(e, name, d)), None)
-    return {"differences": found, "canvases": pictures, "files": total, "files_same": same}
+    return {"differences": found, "canvases": pictures, "files": total, "files_same": same, "idle": idle}

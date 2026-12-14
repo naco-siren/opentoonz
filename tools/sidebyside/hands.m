@@ -179,12 +179,22 @@ static void mouse(NSInteger number, NSEventType type, double x, double y, int cl
 }
 
 static void key(NSInteger number, NSString *characters, int code, NSUInteger modifiers) {
-  for (int up = 0; up < 2; ++up)
-    [NSApp postEvent:[NSEvent keyEventWithType:up ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint
-                                 modifierFlags:modifiers timestamp:now() windowNumber:number context:nil
-                                    characters:characters charactersIgnoringModifiers:characters isARepeat:NO
-                                       keyCode:(unsigned short)code]
-             atStart:NO];
+  // A key with Command works as for an application in front. The others NSApp
+  // gives to the window that has the keyboard, which ours never is. So they
+  // go the same way by hand: first to the menus, then to the window, which is
+  // told that it has the keyboard. The real focus stays where it is.
+  NSWindow *w = modifiers & NSEventModifierFlagCommand || NSApp.keyWindow ? nil : [NSApp windowWithWindowNumber:number];
+  if (w) [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidBecomeKeyNotification object:w];
+  for (int up = 0; up < 2; ++up) {
+    NSEvent *e = [NSEvent keyEventWithType:up ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint
+                             modifierFlags:modifiers timestamp:now() windowNumber:number context:nil
+                                characters:characters charactersIgnoringModifiers:characters isARepeat:NO
+                                   keyCode:(unsigned short)code];
+    if (!w) [NSApp postEvent:e atStart:NO];
+    else dispatch_async(dispatch_get_main_queue(), ^{
+      if (e.type == NSEventTypeKeyUp || ![NSApp.mainMenu performKeyEquivalent:e]) [w sendEvent:e];
+    });
+  }
 }
 
 // ---- commands
