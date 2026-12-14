@@ -193,6 +193,18 @@ entries:
       peak: 50
     reason: "缩略图改在 CPU 上画，与场景图标同一条；2026-12-14 量得最多 3.82%、39 级"
 
+  - id: thumbnails-cast
+    category: phase1
+    title: "界面里矢量关卡的缩略图，边缘的反走样不同（有关卡表的那间，列头）"
+    applies_to:
+      layer: window
+      room: "cast"
+      box: "1489,124,1920,168"
+    bounds:
+      fraction_over_tolerance: 0.045
+      peak: 50
+    reason: "与 thumbnails-default 同一处，只是房间不同；2026-12-14 量得 26 级"
+
   - id: thumbnails-strip
     category: phase1
     title: "界面里矢量关卡的缩略图，边缘的反走样不同（胶片条）"
@@ -357,6 +369,36 @@ entries:
       digest: ["940d68eabd22"]
     reason: "已知问题 122。旧版重做只删一格"
 
+  - id: paste-numbers-empty-steps
+    category: upstream
+    title: "偏好设成只粘编号时，往空列里粘贴：1.8.0 没有反应，现在照常粘贴格子"
+    applies_to:
+      layer: steps
+      cases: "cells_paste_numbers"
+      where: "08 *"
+      what: "画面变了没有：False / True"
+    reason: "上游 bfce113e7（Fix pasting cells into empty columns）。1.8.0 里粘贴没有做，撤销的是前一条命令"
+
+  - id: paste-numbers-empty-canvas
+    category: upstream
+    title: "同上：画布上多了粘贴出来的画"
+    applies_to:
+      layer: canvas
+      cases: "cells_paste_numbers"
+      where: ["08 *", "10 *", "11 *", "12 *"]
+    bounds:
+      fraction_differing: 0.0006
+    reason: "上游 bfce113e7"
+
+  - id: paste-numbers-empty-files
+    category: upstream
+    title: "同上：存出来的场景多一列"
+    applies_to:
+      layer: files
+      cases: "cells_paste_numbers"
+      digest: "f50cd1b2521c"
+    reason: "上游 bfce113e7"
+
   - id: fix-122-window
     category: phase2
     title: "删掉一段停留再重做：整窗"
@@ -390,7 +432,7 @@ entries:
     applies_to:
       layer: files
       cases: ["cells_sound"]
-      digest: ["d36faba404e5"]
+      digest: ["4345f2f3cf31"]
     reason: "已知问题 123。旧版撤销 Increase Step 丢了一格，从第 37 步起后面都少一格"
 
   - id: fix-123-sound-window

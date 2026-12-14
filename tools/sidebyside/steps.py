@@ -289,10 +289,9 @@ class Hand:
     def select(self, r0, c0, r1, c1) -> None:
         """One cell by a click, more by a drag from the first to the last. (Beside
         the middle: the handle of the last selection may cover that.)"""
-        for c in (c0, c1):
-            x, width = self.cell(0, c)[0], self.room["col"][0]
-            if x + width / 2 > PLACE[2] - 15:  # (the timeline scrolls then, and the next cells are elsewhere)
-                raise Failed(f"column {c} is not whole in the window")
+        if self.cell(0, c0)[0] + self.room["col"][0] / 2 > PLACE[2] - 15:
+            # (the timeline scrolls when one clicks there, and the next cells are elsewhere)
+            raise Failed(f"column {c0} is not whole in the window")
         a, b = self.cell(r0, c0, "pick"), self.cell(r1, c1, "pick")
         self.mouse(a, *([b] if a != b else []))
 

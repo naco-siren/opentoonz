@@ -30,8 +30,8 @@ columns 0
 menu Edit/Paste Insert Above//After
 undo
 redo
-columns 2
-movecolumns 2 4 1
+columns 1
+movecolumns 1 4 2
 undo
 redo
 undo 8
