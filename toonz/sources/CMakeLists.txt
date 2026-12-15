@@ -63,6 +63,14 @@ else()
     message(ERROR "Unsupported build environment, only MSVC, APPLE and UNIXLIKE are supported")
 endif()
 
+# Integers, floats and pixels are read through each other's pointers in many
+# places, which the strict aliasing rule forbids: an optimising compiler may
+# then read before it writes (known issues 145 and 146). For all that is built
+# in this tree, third parties' sources too. MSVC does not use the rule.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" AND NOT MSVC)
+    add_compile_options(-fno-strict-aliasing)
+endif()
+
 
 # initialize to ON
 macro(option_defaults_init)
