@@ -466,7 +466,7 @@ int column();                 //!< Returns current global xsheet column index.
 TXshColumn *xshColumn();      //!< Returns current xsheet column object.
 TStageObject *stageObject();  //!< Returns current stage object.
 
-const TXshCell &xshCell();  //!< Returns current xsheet cell.
+TXshCell xshCell();  //!< Returns current xsheet cell.
 void setCell(
     int row,
     int col);  //!< Moves current xsheet cell to the specified position.

@@ -227,17 +227,15 @@ int TXsheet::getFrameCount() const { return m_imp->m_frameCount; }
 
 //-----------------------------------------------------------------------------
 
-const TXshCell &TXsheet::getCell(int row, int col) const {
+TXshCell TXsheet::getCell(int row, int col) const {
   return getCell(CellPosition(row, col));
 }
 
-const TXshCell &TXsheet::getCell(const CellPosition &pos) const {
-  static const TXshCell emptyCell;
-
+TXshCell TXsheet::getCell(const CellPosition &pos) const {
   TXshColumnP column = m_imp->m_columnSet.getColumn(pos.layer());
-  if (!column) return emptyCell;
+  if (!column) return TXshCell();
   TXshCellColumn *xshColumn = column->getCellColumn();
-  if (!xshColumn) return emptyCell;
+  if (!xshColumn) return TXshCell();
   return xshColumn->getCell(pos.frame());
 }
 

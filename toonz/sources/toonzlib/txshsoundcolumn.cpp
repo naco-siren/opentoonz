@@ -312,25 +312,16 @@ int TXshSoundColumn::getFirstRow() const {
 
 //-----------------------------------------------------------------------------
 
-const TXshCell &TXshSoundColumn::getCell(int row) const {
-  static TXshCell emptyCell;
-
+TXshCell TXshSoundColumn::getCell(int row) const {
+  // The cells are made as they are asked for, by value (known issue 136:
+  // each call made a new cell, never freed, whose reference to the level
+  // was released at once to make up for it). Outside the column, an empty
+  // cell: the static one returned there was given a level when a column
+  // level covered the row, which cannot be since the column spans them.
+  if (row < 0 || row < getFirstRow() || row > getMaxFrame()) return TXshCell();
   ColumnLevel *l = getColumnLevelByFrame(row);
-  if (row < 0 || row < getFirstRow() || row > getMaxFrame()) {
-    if (l) emptyCell.m_level = l->getSoundLevel();
-    return emptyCell;
-  }
-
-  if (!l) return emptyCell;
-  TXshSoundLevel *soundLevel = l->getSoundLevel();
-  TXshCell *cell = new TXshCell(soundLevel, TFrameId(row - l->getStartFrame()));
-  // The new cell adds a reference to the TXshSoundLevel;
-  // since the cells of the TXshSoundColumn are not persistent structures
-  // but are dynamic structures (they are recreated every time) I have to take
-  // care of making the release otherwise the TXshSoundLevel is never thrown
-  // away.
-  soundLevel->release();
-  return *cell;
+  if (!l) return TXshCell();
+  return TXshCell(l->getSoundLevel(), TFrameId(row - l->getStartFrame()));
 }
 
 //-----------------------------------------------------------------------------

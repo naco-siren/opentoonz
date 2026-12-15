@@ -189,8 +189,8 @@ public:
      an empty cell.
           \sa setCell(), getCells(), setCells()
   */
-  const TXshCell &getCell(int row, int col) const;
-  const TXshCell &getCell(const CellPosition &pos) const;
+  TXshCell getCell(int row, int col) const;
+  TXshCell getCell(const CellPosition &pos) const;
 
   bool setCell(int row, int col, const TXshCell &cell);
   /*! Set \b \e cells[] to \b \e rowCount cells of column identified by index \b

@@ -120,7 +120,7 @@ TStageObject *stageObject() {
 
 //------------------------------------------------------------------------
 
-const TXshCell &xshCell() {
+TXshCell xshCell() {
   TXsheet *xsh = TTool::getApplication()->getCurrentXsheet()->getXsheet();
   return xsh->getCell(frame(), column());
 }
