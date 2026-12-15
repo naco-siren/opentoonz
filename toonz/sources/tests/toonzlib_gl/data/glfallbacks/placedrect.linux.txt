@@ -1,3 +1,5 @@
+plastic_basic 0 256x192 5be3e74f2342bfc2
+plastic_basic 5 256x192 e08d79285f5f3d1f
 vector_basic 0 256x192 07cc0778ccc0165e
 vector_basic 5 256x192 20a1217d51920f91
 subxsheet 0 256x192 2c752dd39acf7794
