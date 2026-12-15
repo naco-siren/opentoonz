@@ -990,8 +990,11 @@ bool TTextureStyle::doCompute(const Params &params) const {
     p += params.m_p;
   else if (m_params.m_type == TTextureParams::RANDOM) {
     std::lock_guard<std::mutex> lock(RandomMutex);
-    p += TPoint(Random.getUInt(m_texture->getLx()),
-                Random.getUInt(m_texture->getLy()));
+    // x first, then y (known issue 105: in the arguments of one call, in
+    // the compiler's order)
+    const int x = Random.getUInt(m_texture->getLx());
+    const int y = Random.getUInt(m_texture->getLy());
+    p += TPoint(x, y);
   }
 
   if (m_params.m_scale != 1.0 || m_params.m_rotation != 0.0) {

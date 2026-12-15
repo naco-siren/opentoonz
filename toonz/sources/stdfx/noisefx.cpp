@@ -71,8 +71,12 @@ public:
     else
       sigma = 257.0 * 2.0 * sigma * sigma * sigma * sigma;
     for (int i = 0; i < PIXEL::maxChannelValue + 1; i++) {
-      noise_buf[i] = sigma * sqrt(-log(1.0 - random.getFloat())) *
-                     cos(M_PI * (2.0 * random.getFloat() - 1.0));
+      // the radius first, then the angle (known issue 105: the two sides of
+      // the product were drawn in the compiler's order)
+      const double radius = random.getFloat();
+      const double angle  = random.getFloat();
+      noise_buf[i] = sigma * sqrt(-log(1.0 - radius)) *
+                     cos(M_PI * (2.0 * angle - 1.0));
     }
   }
   double get_value(int index) {

@@ -53,12 +53,17 @@ BlurPattern::BlurPattern(double distance, unsigned int samplesCount,
     // NOTE: The following method ensures a perfectly flat probability
     // distribution.
 
-    TPoint candidatePoint(tround(rand() * randFactor - distance),
-                          tround(rand() * randFactor - distance));
-    double distanceSq = sq(distance);
+    // x first, then y (known issue 105: in the arguments of one call, in
+    // the compiler's order)
+    auto draw = [&]() {
+      const int x = tround(rand() * randFactor - distance);
+      const int y = tround(rand() * randFactor - distance);
+      return TPoint(x, y);
+    };
+    TPoint candidatePoint = draw();
+    double distanceSq     = sq(distance);
     while (sq(candidatePoint.x) + sq(candidatePoint.y) > distanceSq)
-      candidatePoint = TPoint(tround(rand() * randFactor - distance),
-                              tround(rand() * randFactor - distance));
+      candidatePoint = draw();
 
     m_samples[i] = candidatePoint;
   }
