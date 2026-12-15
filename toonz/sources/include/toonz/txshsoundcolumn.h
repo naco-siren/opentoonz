@@ -144,7 +144,7 @@ public:
   /*! Return min row not empty.*/
   int getFirstRow() const override;
 
-  const TXshCell &getCell(int row) const override;
+  TXshCell getCell(int row) const override;
   TXshCell getSoundCell(int row);
   void getCells(int row, int rowCount, TXshCell cells[]) override;
 
@@ -201,13 +201,17 @@ when the user play a single level and hence the audio behind..*/
 
   void scrub(int fromFrame, int toFrame);
 
+  // forDevice: in the format nearest to it that the default output device
+  // takes (to play it), or else in the format asked for or the levels' (for
+  // a file; known issue 93: a rendered movie's sound depended on the
+  // machine's sound card). Windows caps the sample rate at 48000 either way.
   TSoundTrackP getOverallSoundTrack(
       int fromFrame = -1, int toFram = -1, double fps = -1,
-      TSoundTrackFormat format = TSoundTrackFormat());
+      TSoundTrackFormat format = TSoundTrackFormat(), bool forDevice = true);
 
   TSoundTrackP mixingTogether(const std::vector<TXshSoundColumn *> &vect,
                               int fromFrame = -1, int toFram = -1,
-                              double fps = -1);
+                              double fps = -1, bool forDevice = true);
 
 protected:
   bool setCell(int row, const TXshCell &cell, bool updateSequence);

@@ -135,7 +135,10 @@ ParamsPage::ParamsPage(QWidget *parent, ParamViewer *paramViewer)
 
 //-----------------------------------------------------------------------------
 
-ParamsPage::~ParamsPage() {}
+ParamsPage::~ParamsPage() {
+  // it was never freed (known issue 121); a render of it may be running
+  m_fxHistogramRender->close();
+}
 
 //-----------------------------------------------------------------------------
 

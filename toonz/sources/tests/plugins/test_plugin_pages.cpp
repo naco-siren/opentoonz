@@ -58,27 +58,24 @@ TEST_F(PluginHost, MenuEntriesByVendor) {
   nexttoonz_test::expectPinnedText("plugins", "menu", s.str());
 }
 
-// Each fx a plugin makes adds the plugin's pages to the ones it has already
-// (ui_pages_ of plugininfo): the settings window shows them once for every fx
-// made so far, then the page about the plugin. The pages are pinned once, the
-// repetition is checked here.
+// Known issue 120: each fx a plugin made added the plugin's pages to the ones
+// it had already (ui_pages_ of plugininfo), and the settings window showed
+// them once for every fx made so far. Now every fx shows them once, then the
+// page about the plugin, however many fxs were made.
 TEST_F(PluginHost, ParameterPages) {
   std::string s;
   for (const char *id : kIds) {
     TFxP fx = create(id);
     ASSERT_TRUE(fx) << id;
-    const std::vector<std::string> before = pages(fx.getPointer());
+    const std::vector<std::string> first = pages(fx.getPointer());
     fx = create(id);
-    const std::vector<std::string> after = pages(fx.getPointer());
-    // the ones of one fx
-    const size_t own = after.size() - before.size();
-    ASSERT_GT(own, 0u) << id;
-    ASSERT_EQ((after.size() - 1) % own, 0u) << id;
-    for (size_t i = own; i + 1 < after.size(); ++i)
-      EXPECT_EQ(after[i], after[i - own]) << id << " page " << i;
+    fx = create(id);
+    const std::vector<std::string> third = pages(fx.getPointer());
+    EXPECT_EQ(first, third) << id;
+    ASSERT_GT(third.size(), 1u) << id;
     s += "--- " + std::string(id) + "\n";
-    for (size_t i = 0; i < own; ++i) s += "page\n" + after[i];
-    s += "the last page\n" + after.back();
+    for (size_t i = 0; i + 1 < third.size(); ++i) s += "page\n" + third[i];
+    s += "the last page\n" + third.back();
   }
   nexttoonz_test::expectPinnedText("plugins", "pages", s);
 }

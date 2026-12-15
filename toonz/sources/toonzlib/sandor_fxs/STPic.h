@@ -34,6 +34,7 @@ m_ras - stores the pointer to the original RASTER picture
 #include "timagecache.h"
 #include "trasterimage.h"
 #include <cstring>
+#include "sandorrandom.h"
 
 #define ISINPIC(x, y) (m_pic && x >= 0 && x < m_lX && y >= 0 && y < m_lY)
 
@@ -618,7 +619,7 @@ public:
     P *pPic = m_pic;
     for (int i = 0; i < xy; i++, pPic++)
       if (isSameColor(&c1, pPic)) {
-        double q = (rand() % 101) / 100.0;
+        double q = (sandor::rand() % 101) / 100.0;
         q        = d * q;
         q        = q > 1.0 ? 1.0 : q;
         double r = (1.0 - q) * (double)c1.r + q * (double)c2.r;
@@ -641,7 +642,7 @@ void hlsNoise(const double d)
           if ( p->m>0 ) {
                   double h,l,s,q;
                   rgb2hls(p->r,p->g,p->b,&h,&l,&s);
-                  q=1.0-d*(double)((rand()%201)-100)/100.0;
+                  q=1.0-d*(double)((sandor::rand()%201)-100)/100.0;
                   l*=q;
                   hls2rgb(h,l,s,&(p->r),&(p->g),&(p->b));
           }

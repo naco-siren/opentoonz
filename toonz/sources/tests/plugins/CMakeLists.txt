@@ -15,7 +15,8 @@ if(WITH_QT)
     list(APPEND _sources ../toonzlib/toonzlib_test_main.cpp
         test_plugin_pages.cpp
         # not the host's, but toonzqt's too, with the same environment
-        test_icon_palette.cpp)
+        test_icon_palette.cpp
+        test_fx_histogram_render.cpp)
     list(APPEND _libs tnzqt toonzqt tnzglview ffmpegio Qt5::Core Qt5::Gui
         Qt5::Widgets)
     list(APPEND _runtime tnzqt toonzqt tnzglview ffmpegio toonzscript

@@ -138,6 +138,10 @@ public:
     int m_toFrame;
     int m_frameRate;
     bool m_isPreview;
+    // false: for a file (a rendered movie, an exported sound track), in the
+    // scene's format; true: for the default output device, in the format
+    // nearest to it that the device takes (known issue 93)
+    bool m_forDevice;
 
     SoundProperties();
     ~SoundProperties();
@@ -189,8 +193,8 @@ public:
      an empty cell.
           \sa setCell(), getCells(), setCells()
   */
-  const TXshCell &getCell(int row, int col) const;
-  const TXshCell &getCell(const CellPosition &pos) const;
+  TXshCell getCell(int row, int col) const;
+  TXshCell getCell(const CellPosition &pos) const;
 
   bool setCell(int row, int col, const TXshCell &cell);
   /*! Set \b \e cells[] to \b \e rowCount cells of column identified by index \b
@@ -231,16 +235,17 @@ public:
   /*! If column identified by index \b \e col is not empty, is a \b
      TXshCellColumn and is not locked, this method removes \b \e rowCount cells
      starting from \b \e
-     row, it calls TXshCellColumn::removeCells(). It removes cells without shift
-     remaining cells. An update of xsheet's frame count is performed.
+     row, it calls TXshCellColumn::removeCells(). The cells below move up to
+     fill the gap. An update of xsheet's frame count is performed.
           \sa  clearCells(), insertCells()
   */
   void removeCells(int row, int col, int rowCount = 1);
 
   /*! If column identified by index \b \e col is not empty, is a \b
     TXshCellColumn and is not locked, clear \b \e rowCount cells starting from
-    \b \e row and it recalls TXshCellColumn::clearCells(). Clears cells and it
-    shifts remaining cells. Xsheet's frame count is updated. \sa removeCells(),
+    \b \e row and it recalls TXshCellColumn::clearCells(). The cells are left
+    empty in place; the cells below do not move. Xsheet's frame count is
+    updated. \sa removeCells(),
     insertCells()
 */ void clearCells(int row, int col, int rowCount = 1);
   /*! Clears xsheet. It sets to default values all xsheet elements contained in

@@ -365,6 +365,7 @@ void MovieRenderer::Imp::addSoundtrack(int r0, int r1, double fps,
   TXsheet::SoundProperties *prop =
       new TXsheet::SoundProperties();  // Ownership will be surrendered ...
   prop->m_frameRate = fps;
+  prop->m_forDevice = false;  // for the movie (known issue 93)
 
   TSoundTrack *snd = m_scene->getXsheet()->makeSound(prop);  // ... here
   if (!snd) {

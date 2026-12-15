@@ -6,6 +6,8 @@
 #include "tcolumnset.h"
 #include "tpersist.h"
 #include "traster.h"
+// (getCell() gives a cell by value)
+#include "toonz/txshcell.h"
 
 #include <map>
 
@@ -336,10 +338,12 @@ Return true if cell in \b row is empty.
   bool isCellEmpty(int row) const override;
 
   /*!
-Return cell in \b row.
+Return cell in \b row, by value: a sound column makes its cells as they
+are asked for (known issue 136: it returned a reference to a new cell each
+time, never freed).
 \sa getCells and setCell()
 */
-  virtual const TXshCell &getCell(int row) const;
+  virtual TXshCell getCell(int row) const;
   /*!
 Set cell in \b row to \b TXshCell \b cell.
 \sa setCells() and getCell(); return false if cannot set cells.

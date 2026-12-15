@@ -14,6 +14,7 @@
 #include <QDir>
 
 #include "stdfx/shaderinterface.h"
+#include "stdfx/shadingcontext.h"
 
 //=========================================================
 
@@ -178,9 +179,10 @@ std::pair<QOpenGLShaderProgram *, QDateTime> ShaderInterface::makeProgram(
 
   ::loadShader(sd.m_type, sd.m_path, result);
 
+  // (OpenGL 3.0's, or the extension's on macOS: known issue 15)
   if (varyingsCount > 0)
-    glTransformFeedbackVaryings(result.first->programId(), varyingsCount,
-                                varyingNames, GL_INTERLEAVED_ATTRIBS);
+    ShadingContext::transformFeedbackVaryings(result.first->programId(),
+                                              varyingsCount, varyingNames);
   // NOTE: Since we'll be drawing a single vertex, GL_INTERLEAVED_ATTRIBS is
   // less restrictive than GL_SEPARATE_ATTRIBS.
 

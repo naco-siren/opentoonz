@@ -332,7 +332,15 @@ static void deleteSubRegionWithStroke(TRegion *region, TStroke *s) {
 //-----------------------------------------------------------------------------
 
 TStroke *TVectorImage::removeStroke(int index, bool doComputeRegions) {
-  return m_imp->removeStroke(index, doComputeRegions);
+  // The caller gets the stroke; its wrapper goes, with the edges it owns, as
+  // removeStrokes() and splitStroke() delete theirs (known issue 10: it was
+  // never freed). Inside the image, splitStroke() still uses the wrappers it
+  // removes, and deletes them itself.
+  VIStroke *vs = m_imp->m_strokes[index];
+  TStroke *s   = m_imp->removeStroke(index, doComputeRegions);
+  vs->m_s      = nullptr;
+  delete vs;
+  return s;
 }
 
 TStroke *TVectorImage::Imp::removeStroke(int index, bool doComputeRegions) {
@@ -1650,6 +1658,10 @@ TVectorImageP TVectorImage::splitSelected(bool removeFlag) {
 void TVectorImage::validateRegions(bool state) {
   m_imp->m_areValidRegions = state;
 }
+
+//-----------------------------------------------------------------------------
+
+bool TVectorImage::areValidRegions() { return m_imp->m_areValidRegions; }
 
 //-----------------------------------------------------------------------------
 

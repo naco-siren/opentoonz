@@ -74,8 +74,8 @@ public:
 
       int shrink = tround((info.m_shrinkX + info.m_shrinkY) / 2.0);
       int argc   = 8;
-      const char *argv[8];
-      argv[0] = strsave(::to_string(m_colorIndex->getValue()).c_str());
+      std::string argv[8];
+      argv[0] = ::to_string(m_colorIndex->getValue());
       getValues(argv, argc, frame);
       SandorFxRenderData *calligraphicData =
           new SandorFxRenderData(Calligraphic, argc, argv, 0, shrink);
@@ -104,7 +104,7 @@ public:
   bool allowUserCacheOnPort(int port) override { return false; }
 
 private:
-  void getValues(const char *argv[], int argc, double frame) {
+  void getValues(std::string argv[], int argc, double frame) {
     double values[8];
     values[1] = m_noise->getValue(frame);
     values[2] = m_accuracy->getValue(frame);
@@ -117,20 +117,9 @@ private:
   }
   //----------------------------------------------------------------------
 
-  char *strsave(const char *t) {
-    char *s;
-    s = (char *)malloc(strlen(t) + 1);
-    strcpy(s, t);
-    return s;
-  }
-
-  //-----------------------------------------------------------------------
-
-  void convertParam(double param[], const char *cParam[], int cParamLen) {
-    std::string app;
+  void convertParam(double param[], std::string cParam[], int cParamLen) {
     for (int i = 1; i < cParamLen; i++) {
-      app       = std::to_string(param[i]);
-      cParam[i] = strsave(app.c_str());
+      cParam[i] = std::to_string(param[i]);
     }
   }
 
@@ -140,8 +129,8 @@ private:
 
     int shrink = tround((ri.m_shrinkX + ri.m_shrinkY) / 2.0);
     int argc   = 8;
-    const char *argv[8];
-    argv[0] = strsave(::to_string(m_colorIndex->getValue()).c_str());
+    std::string argv[8];
+    argv[0] = ::to_string(m_colorIndex->getValue());
     getValues(argv, argc, frame);
     TRenderSettings ri2(ri);
     SandorFxRenderData *calligraphicData =
@@ -169,8 +158,8 @@ private:
     int shrink =
         tround((infoOnOutput.m_shrinkX + infoOnOutput.m_shrinkY) / 2.0);
     int argc = 8;
-    const char *argv[8];
-    argv[0] = strsave(::to_string(m_colorIndex->getValue()).c_str());
+    std::string argv[8];
+    argv[0] = ::to_string(m_colorIndex->getValue());
     getValues(argv, argc, frame);
     SandorFxRenderData *calligraphicData =
         new SandorFxRenderData(Calligraphic, argc, argv, 0, shrink);
@@ -238,7 +227,7 @@ public:
 
       int shrink = tround((info.m_shrinkX + info.m_shrinkY) / 2.0);
       int argc   = 8;
-      const char *argv[8];
+      std::string argv[8];
       argv[0] = "-1";
       getValues(argv, argc, frame);
       SandorFxRenderData *outBorderData =
@@ -266,7 +255,7 @@ public:
   }
 
 private:
-  void getValues(const char *argv[], int argc, double frame) {
+  void getValues(std::string argv[], int argc, double frame) {
     double values[8];
     values[1] = m_noise->getValue(frame);
     values[2] = m_accuracy->getValue(frame);
@@ -279,20 +268,9 @@ private:
   }
   //----------------------------------------------------------------------
 
-  char *strsave(const char *t) {
-    char *s;
-    s = (char *)malloc(strlen(t) + 1);
-    strcpy(s, t);
-    return s;
-  }
-
-  //-----------------------------------------------------------------------
-
-  void convertParam(double param[], const char *cParam[], int cParamLen) {
-    std::string app;
+  void convertParam(double param[], std::string cParam[], int cParamLen) {
     for (int i = 1; i < cParamLen; i++) {
-      app       = std::to_string(param[i]);
-      cParam[i] = strsave(app.c_str());
+      cParam[i] = std::to_string(param[i]);
     }
   }
 
@@ -302,7 +280,7 @@ private:
 
     int shrink = tround((ri.m_shrinkX + ri.m_shrinkY) / 2.0);
     int argc   = 8;
-    const char *argv[8];
+    std::string argv[8];
     argv[0] = "-1";
     getValues(argv, argc, frame);
     TRenderSettings ri2(ri);
@@ -330,7 +308,7 @@ private:
     int shrink =
         tround((infoOnOutput.m_shrinkX + infoOnOutput.m_shrinkY) / 2.0);
     int argc = 8;
-    const char *argv[8];
+    std::string argv[8];
     argv[0] = "-1";
     getValues(argv, argc, frame);
     SandorFxRenderData *outBorderData =

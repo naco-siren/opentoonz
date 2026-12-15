@@ -1331,9 +1331,11 @@ public:
 
   void redo() const override {
     if (!m_level || m_frames.empty()) return;
-    if (m_level->getType() == PLI_XSHLEVEL) {
+    if (m_level->getType() != TZP_XSHLEVEL) {
+      // as the command did it (known issue 140: only vector levels were
+      // redone, and the frames of a raster level did not come back)
       FilmstripCmd::insert(m_level.getPointer(), m_frames, false);
-    } else if (m_level->getType() == TZP_XSHLEVEL) {
+    } else {
       makeSpaceForFids(m_level.getPointer(), m_frames);
       TToonzImageP image = (TToonzImageP)TImageCache::instance()->get(
           "UndoInsertEmptyFrames" + QString::number((uintptr_t)this), true);

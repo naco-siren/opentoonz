@@ -9,21 +9,10 @@
 # Do not add an entry to make a new leak go away: fix it, or record it in
 # the known issues first. Remove an entry when its issue is fixed.
 
-# 10: TVectorImage::removeStroke() never frees the stroke's VIStroke wrapper.
-# Only the three tests that call it are let through, so that any other leak
-# of a wrapper still shows.
-leak:TVectorImage_AddGetRemoveStrokes_Test
-leak:TVectorImage_RemovingTheClosedStrokeRemovesItsRegion_Test
-leak:TVectorImage_CloneImageIsIndependent_Test
-
 # 20: createStandardCleanupPalette() returns a palette with a reference that
 # nobody releases; every CleanupParameters (one per TSceneProperties) leaks
 # its palette.
 leak:createStandardCleanupPalette
-
-# 21: TOutputProperties::getFileFormatProperties() replaces the property
-# group of a format without deleting the old one.
-leak:TOutputProperties::getFileFormatProperties
 
 # 22: TXshZeraryFxColumn and its TXshZeraryFxLevel hold a reference on each
 # other, so no zerary column is ever freed, nor the fx inside it.
@@ -36,28 +25,6 @@ leak:TXshZeraryFxColumn::TXshZeraryFxColumn
 leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
-
-# 24: the fxs ported from Toonz 4.6 (artContourFx, blendTzFx, calligraphicFx,
-# outBorderFx, and applyCmappedFx in toonzlib/tcolumnfx.cpp) pass their
-# parameters as C strings made by strsave(), which nothing frees.
-leak:strsave
-
-# 25: a TLevelWriter does not free the property group it is given, and
-# LevelUpdater hands it a fresh clone every time it opens one.
-leak:LevelUpdater::open
-
-# 65: TLevelReader::getImageInfo() clones the first frame's property group
-# and never frees it. Reading a tif level hits it: tcleanup's settings-file
-# cleanup, and nt::CleanupJob's (step 11.2b).
-leak:TLevelReader::getImageInfo
-
-# 121: every page of the Fx Settings makes a renderer for the histograms
-# (FxHistogramRender) and never frees it.
-leak:FxHistogramRender::FxHistogramRender
-
-# 136: TXshSoundColumn::getCell() returns a reference to a cell it makes for
-# each call, which nobody frees.
-leak:TXshSoundColumn::getCell
 
 # Not ours: Qt's xcb event thread can still be inside libxcb when tcomposer
 # exits under xvfb-run.

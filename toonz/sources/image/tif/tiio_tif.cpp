@@ -124,8 +124,11 @@ void TifReader::open(FILE *file) {
   // TIFFSetDirectory(m_tiff,1);
   TIFFGetField(m_tiff, TIFFTAG_IMAGEWIDTH, &w);
   TIFFGetField(m_tiff, TIFFTAG_IMAGELENGTH, &h);
-  TIFFGetField(m_tiff, TIFFTAG_BITSPERSAMPLE, &bps);
-  TIFFGetField(m_tiff, TIFFTAG_SAMPLESPERPIXEL, &spp);
+  // with TIFF's defaults (1 and 1) when the file leaves them out, as Pillow
+  // does for black and white and for grey pictures (known issue 79: they
+  // were 0, and a black and white tif read as no picture)
+  TIFFGetFieldDefaulted(m_tiff, TIFFTAG_BITSPERSAMPLE, &bps);
+  TIFFGetFieldDefaulted(m_tiff, TIFFTAG_SAMPLESPERPIXEL, &spp);
   TIFFGetField(m_tiff, TIFFTAG_ROWSPERSTRIP, &rps);
   // int stripCount = TIFFNumberOfStrips(m_tiff);
   // int tileCount = TIFFNumberOfTiles(m_tiff);

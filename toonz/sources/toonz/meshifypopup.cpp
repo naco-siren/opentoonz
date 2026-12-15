@@ -197,7 +197,7 @@ inline void xshPos(int &r, int &c) {
 
 //-----------------------------------------------------------------------
 
-inline const TXshCell &xshCell() {
+inline TXshCell xshCell() {
   TApp *app = TApp::instance();
   return app->getCurrentXsheet()->getXsheet()->getCell(
       app->getCurrentFrame()->getFrame(),

@@ -1975,9 +1975,11 @@ bool IoCmd::loadScene(const TFilePath &path, bool updateRecentFile,
                       bool checkSaveOldScene) {
   RenderingSuspender suspender;
 
-  // - Check if old Scene saved
-  if (checkSaveOldScene)
-    if (!saveSceneIfNeeded(QApplication::tr("Load Scene"))) return false;
+  // The scene to load is checked before the current one is asked about and
+  // cleared (known issue 110: a scene that was not there, of a wrong type or
+  // whose interrupted save the user chose to salvage left the current scene
+  // empty, the old name still in the title bar, and a missing one said
+  // nothing).
 
   // - Check if the scenePath is valid
   assert(!path.isEmpty());
@@ -1992,11 +1994,16 @@ bool IoCmd::loadScene(const TFilePath &path, bool updateRecentFile,
     DVGui::error(msg);
     return false;
   }
-  if (!TSystem::doesExistFileOrLevel(scenePath)) return false;
+  if (!TSystem::doesExistFileOrLevel(scenePath)) {
+    DVGui::warning(QObject::tr("The scene %1 doesn't exist.")
+                       .arg(toQString(scenePath)));
+    return false;
+  }
 
   // - Check if a .tmp file exists
   TFilePath scenePathTemp(scenePath.getWideString() +
                           QString(".tmp").toStdWString());
+  bool removeTemp = false;  // once the current scene is let go
   if (TSystem::doesExistFileOrLevel(scenePathTemp)) {
     QString question =
         QObject::tr(
@@ -2011,8 +2018,13 @@ bool IoCmd::loadScene(const TFilePath &path, bool updateRecentFile,
     if (ret == 2)
       return false;
     else
-      TSystem::removeFileOrLevel(scenePathTemp);
+      removeTemp = true;
   }
+
+  // - Check if old Scene saved
+  if (checkSaveOldScene)
+    if (!saveSceneIfNeeded(QApplication::tr("Load Scene"))) return false;
+  if (removeTemp) TSystem::removeFileOrLevel(scenePathTemp);
 
   // - Try find the project of the scene if scenes.xml exist
   // if the .xml doesn't exist, load scene as standalone scene

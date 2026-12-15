@@ -1,0 +1,8 @@
+# 已知问题 134：把格子拖到还没有的列里，再撤销
+scene four
+move 0 3 1 3 - 0,4
+save
+undo
+save
+redo
+save

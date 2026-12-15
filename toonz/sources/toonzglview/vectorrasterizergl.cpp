@@ -26,13 +26,22 @@
 
 #include <cassert>
 #include <memory>
+#include <mutex>
 
 namespace {
+
+// One drawing at a time over the whole fallback (known issue 26): the render
+// threads made, made current, drew on and destroyed their offline contexts
+// at the same time, and shared a column fx's; with -nthreads 8 tcomposer
+// crashed now and then (in QOffscreenSurface's destructor).
+// (recursive: a style may be drawn by the fallback while it draws)
+std::recursive_mutex glMutex;
 
 class VectorRasterizerGlImpl final : public VectorRasterizerGl {
 public:
   TRaster32P wholeImage(const TDimension& size, const TVectorRenderData& rd,
                         TVectorImage* vi) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
     // as particlesfx.cpp and iwa_particlesfx.cpp drew it until step 19e,
     // and ntconvertjob.cpp until 19h
     TOfflineGL* offlineGlContext = new TOfflineGL(size);
@@ -46,6 +55,7 @@ public:
 
   TRaster32P strokeOnWhite(const TDimension &size, const TVectorRenderData &rd,
                            TStroke *stroke) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
     TOfflineGL *gl = new TOfflineGL(size);
     gl->makeCurrent();
     gl->clear(TPixel32::White);
@@ -62,6 +72,7 @@ public:
   TRaster32P strokeOrFillOnWhite(const TDimension &size,
                                  const TVectorRenderData &rd, TStroke *stroke,
                                  TVectorImage *filled) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
     TOfflineGL *gl = new TOfflineGL(size);
     gl->makeCurrent();
     glClearColor(1, 1, 1, 1);
@@ -80,6 +91,7 @@ public:
 
   TRaster32P regionOnWhite(const TDimension &size, const TVectorRenderData &rd,
                            TRegion *region) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
     TOfflineGL *gl = new TOfflineGL(size);
     gl->makeCurrent();
     gl->clear(TPixel32::White);
@@ -100,6 +112,7 @@ public:
 
   TRaster32P wholeStroke(const TRect &rect, TStroke *stroke, TPalette *palette,
                          bool doAnialias) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
   TOfflineGL *gl = new TOfflineGL(rect.getSize());
   gl->makeCurrent();
   gl->clear(TPixel32(0, 0, 0, 0));
@@ -154,6 +167,7 @@ public:
   TRaster32P regionOnTransparent(const TDimension &size,
                                  const TVectorRenderData &rd,
                                  TRegion *region) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
   TOfflineGL *gl = new TOfflineGL(size);
   gl->makeCurrent();
   gl->clear(TPixel32::Transparent);
@@ -173,10 +187,14 @@ public:
   void levelColumnFrame(std::shared_ptr<void> &context, const TDimension &size,
                         TVectorImage *vectorImage, const TVectorRenderData &rd,
                         const TRasterP &out) const override {
-    // the fx's TOfflineGL, made again when too small
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
+    // the fx's TOfflineGL, made again when its size is not the frame's: a
+    // bigger one left from another frame drew a few edge pixels 1 or 2
+    // levels apart, so with several threads the result hung on the order of
+    // the frames (known issue 26)
     TOfflineGL *offlineContext = static_cast<TOfflineGL *>(context.get());
-    if (!offlineContext || offlineContext->getLx() < size.lx ||
-        offlineContext->getLy() < size.ly) {
+    if (!offlineContext || offlineContext->getLx() != size.lx ||
+        offlineContext->getLy() != size.ly) {
       // the old one goes first, as it did
       context.reset();
       offlineContext = new TOfflineGL(size);
@@ -196,6 +214,7 @@ public:
   TRasterImageP rasterizerFrame(const TDimension &d,
                                 const TVectorRenderData &rd, TVectorImage *vi,
                                 const TRectD &bbox) const override {
+    std::lock_guard<std::recursive_mutex> lock(glMutex);
   //Is this too slow?
   {
     QSurfaceFormat format;

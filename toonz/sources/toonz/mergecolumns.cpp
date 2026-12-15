@@ -413,15 +413,6 @@ void mergeColumns(int column, int mColumn, bool isRedo, bool groupLevels) {
 
 namespace {
 
-const TXshCell *findCell(int column, const TFrameId &fid) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  int i;
-  for (i = 0; i < xsh->getColumn(column)->getMaxFrame(); i++)
-    if (xsh->getCell(i, column).getFrameId() == fid)
-      return &(xsh->getCell(i, column));
-  return 0;
-}
-
 bool contains(const std::vector<TFrameId> &v, const TFrameId &val) {
   int i;
   for (i = 0; i < (int)v.size(); i++)

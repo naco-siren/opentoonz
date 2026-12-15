@@ -1398,9 +1398,14 @@ void Iwa_Particles_Engine::initParticleOrigins(
     while (curr_x <= inchBBox.x1 + d_hori * 0.5) {
       unsigned char level =
           (unsigned char)(values.random_val->getFloat() * level_n);
+      // one after the other (known issue 105: as two arguments of one call
+      // they were drawn in the compiler's order, and the tiles took off in
+      // another order when GCC made the program)
+      const float takeOff = values.random_val->getFloat();
+      const unsigned char initSourceFrame =
+          getInitSourceFrame(values, 0, lastframe[level]);
       particleOrigins.push_back(ParticleOrigin(
-          curr_x, curr_y + off, values.random_val->getFloat(), isUp, level,
-          getInitSourceFrame(values, 0, lastframe[level]),
+          curr_x, curr_y + off, takeOff, isUp, level, initSourceFrame,
           (short int)tround(curr_x_pix),
           (short int)tround(curr_y_pix + off_pix)));
 

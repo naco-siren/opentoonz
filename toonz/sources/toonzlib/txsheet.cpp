@@ -136,7 +136,11 @@ private:
 //-----------------------------------------------------------------------------
 
 TXsheet::SoundProperties::SoundProperties()
-    : m_fromFrame(-1), m_toFrame(-1), m_frameRate(-1), m_isPreview(false) {}
+    : m_fromFrame(-1)
+    , m_toFrame(-1)
+    , m_frameRate(-1)
+    , m_isPreview(false)
+    , m_forDevice(true) {}
 
 //-----------------------------------------------------------------------------
 
@@ -147,7 +151,8 @@ TXsheet::SoundProperties::~SoundProperties() {}
 inline bool TXsheet::SoundProperties::operator==(
     const SoundProperties &c) const {
   return m_fromFrame == c.m_fromFrame && m_toFrame == c.m_toFrame &&
-         m_frameRate == c.m_frameRate && m_isPreview == c.m_isPreview;
+         m_frameRate == c.m_frameRate && m_isPreview == c.m_isPreview &&
+         m_forDevice == c.m_forDevice;
 }
 inline bool TXsheet::SoundProperties::operator!=(
     const SoundProperties &c) const {
@@ -227,17 +232,15 @@ int TXsheet::getFrameCount() const { return m_imp->m_frameCount; }
 
 //-----------------------------------------------------------------------------
 
-const TXshCell &TXsheet::getCell(int row, int col) const {
+TXshCell TXsheet::getCell(int row, int col) const {
   return getCell(CellPosition(row, col));
 }
 
-const TXshCell &TXsheet::getCell(const CellPosition &pos) const {
-  static const TXshCell emptyCell;
-
+TXshCell TXsheet::getCell(const CellPosition &pos) const {
   TXshColumnP column = m_imp->m_columnSet.getColumn(pos.layer());
-  if (!column) return emptyCell;
+  if (!column) return TXshCell();
   TXshCellColumn *xshColumn = column->getCellColumn();
-  if (!xshColumn) return emptyCell;
+  if (!xshColumn) return TXshCell();
   return xshColumn->getCell(pos.frame());
 }
 
@@ -1336,6 +1339,12 @@ void TXsheet::insertColumn(int col, TXshColumn *column) {
                                    m_imp->m_columnSet.getColumnCount() - col);
   }
 
+  // a column with cells counts at once (known issue 7: only once
+  // updateFrameCount() was called)
+  if (!column->isEmpty())
+    m_imp->m_frameCount =
+        std::max(m_imp->m_frameCount, column->getMaxFrame() + 1);
+
   notify(TXsheetColumnChange(TXsheetColumnChange::Insert, col));
 }
 
@@ -1343,6 +1352,10 @@ void TXsheet::insertColumn(int col, TXshColumn *column) {
 
 void TXsheet::removeColumn(int col) {
   TXshColumn *column = getColumn(col);
+  // whether it was the longest: then the frame count is counted again
+  // (known issue 7: only once updateFrameCount() was called)
+  const bool longest = column && !column->isEmpty() &&
+                       column->getMaxFrame() + 1 >= m_imp->m_frameCount;
   if (column) {
     TFx *fx = column->getFx();
     if (fx) {
@@ -1360,6 +1373,8 @@ void TXsheet::removeColumn(int col) {
     columnFan.rollLeftFoldedState(col,
                                   m_imp->m_columnSet.getColumnCount() - col);
   }
+
+  if (longest) updateFrameCount();
 
   notify(TXsheetColumnChange(TXsheetColumnChange::Remove, col));
 }
@@ -1482,7 +1497,7 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
     if (!sounds.empty() && properties->m_fromFrame <= properties->m_toFrame)
       m_imp->m_mixedSound = sounds[0]->mixingTogether(
           sounds, properties->m_fromFrame, properties->m_toFrame,
-          properties->m_frameRate);
+          properties->m_frameRate, properties->m_forDevice);
     else
       m_imp->m_mixedSound = TSoundTrackP();
     m_soundProperties.reset(owned.release());

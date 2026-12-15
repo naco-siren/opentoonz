@@ -791,14 +791,23 @@ TEST_F(XsheetCmds, TheLastCellOfASoundStays) {
   EXPECT_TRUE(m_xsh->isColumnEmpty(0));
 }
 
-// Known issue 129: what is left of the hold the block was taken from is lost
-// if the pointer stops on the way, and comes back with a redo.
-TEST_F(XsheetCmds, AHoldFromTheFirstRowDependsOnTheWay) {
+// Known issue 129: what was left of the hold the block was taken from was
+// lost if the pointer stopped on the way, and came back with a redo. It is
+// kept, the same whichever way the pointer goes.
+TEST_F(XsheetCmds, AHoldFromTheFirstRowIsTheSameWhateverTheWay) {
   put(0, "a1 a1 a1 b1 b1 b1");
+  {
+    TCellMoveDrag drag(0, 0, 0, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("a1 a1 a1 b1 b1 b1", cells(0));
   TCellMoveDrag drag(0, 0, 0, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
   EXPECT_TRUE(drag.moveTo(1, 0));
   EXPECT_TRUE(drag.moveTo(3, 0));
-  EXPECT_EQ("- - b1 a1 a1 a1", cells(0));
+  EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
   drag.end();
   undo();
   EXPECT_EQ("a1 a1 a1 b1 b1 b1", cells(0));
@@ -806,9 +815,33 @@ TEST_F(XsheetCmds, AHoldFromTheFirstRowDependsOnTheWay) {
   EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
 }
 
-// Known issue 128: for a block of several columns, the type of a column beyond
-// the ones it goes to counts: the one as many further as the block has rows.
-TEST_F(XsheetCmds, TheTypeOfAColumnFurtherOnKeepsABlockOut) {
+// The same away from the first row: the cell after the block repeats the
+// block's last cell, and was not recorded where the block had been.
+TEST_F(XsheetCmds, AHoldTheBlockWasTakenFromIsKept) {
+  put(0, "b2 a1 a1 b1");
+  {
+    TCellMoveDrag drag(1, 0, 1, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ("b2 a1 b1 a1", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("b2 a1 a1 b1", cells(0));
+  TCellMoveDrag drag(1, 0, 1, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_EQ("b2 a1 b1 a1", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("b2 a1 a1 b1", cells(0));
+  redo();
+  EXPECT_EQ("b2 a1 b1 a1", cells(0));
+}
+
+// Known issue 128: the type of the column i rows further was looked at, not
+// of the i-th column of the block, so a column further on kept the block
+// out though its own columns were free.
+TEST_F(XsheetCmds, TheTypeOfTheColumnsOfTheBlockCounts) {
   auto putText = [this](int col) {
     TXshSoundTextColumn *column = new TXshSoundTextColumn();
     m_xsh->insertColumn(col, column);
@@ -820,27 +853,19 @@ TEST_F(XsheetCmds, TheTypeOfAColumnFurtherOnKeepsABlockOut) {
   {
     TCellMoveDrag drag(0, 0, 1, 1, 0, false, m_ctx);
     drag.moveTo(0, 2);
-    EXPECT_FALSE(drag.canMoveToAim());  // though 2 and 3 are free
-    EXPECT_EQ("b1 b2", cells(1));
-    EXPECT_EQ("", cells(3));
-  }
-  // with it one column further nothing is in the way
-  m_xsh->insertColumn(3, TXshColumn::eLevelType);
-  {
-    TCellMoveDrag drag(0, 0, 1, 1, 0, false, m_ctx);
-    drag.moveTo(0, 2);
-    EXPECT_TRUE(drag.canMoveToAim());
+    EXPECT_TRUE(drag.canMoveToAim());  // 2 and 3 are free
     EXPECT_EQ("", cells(1));
     EXPECT_EQ("b1 b2", cells(3));
-    // and where it does not belong it is kept out, by another check
-    drag.moveTo(0, 4);
+    // where a column of the block would be the text column, it is kept out
+    drag.moveTo(0, 3);
     EXPECT_FALSE(drag.canMoveToAim());
   }
 }
 
-// Known issue 131: a column of an fx without a drawing does not take the empty
-// cells it is made shorter with; only a redo does it.
-TEST_F(XsheetCmds, AnFxColumnIsMadeShorterByTheRedoOnly) {
+// Known issue 131: a column of an fx without a drawing did not take the empty
+// cells it was made shorter with; only a redo made it shorter. The drag
+// clears the cells, as the redo does.
+TEST_F(XsheetCmds, AnFxColumnIsMadeShorterAtOnce) {
   TFxP card = TFxUtil::makeColorCard(TPixel32::Red);
   TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
   column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
@@ -853,7 +878,7 @@ TEST_F(XsheetCmds, AnFxColumnIsMadeShorterByTheRedoOnly) {
   TCellExtendDrag drag(0, 0, 7, 0, false, false, m_ctx);
   EXPECT_TRUE(drag.dragTo(5));
   EXPECT_EQ(4, drag.getLastRow());
-  EXPECT_EQ(8, rows());
+  EXPECT_EQ(5, rows());
   drag.end();
   undo();
   EXPECT_EQ(8, rows());
@@ -976,12 +1001,12 @@ TEST_F(XsheetCmds, TheColumnGoesWithItsCellsInAHorizontalTimeline) {
   const std::string after = sheet();
   EXPECT_EQ("Col1[]Col2[b1]walk[- - - - - a1 a2]", after);
   drag.end();
-  undo();  // as in vertical timelines an empty column is left
-  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
+  undo();  // and the column the drag made goes (known issue 134)
+  EXPECT_EQ("walk[a1 a2]Col2[b1]", sheet());
   redo();
   EXPECT_EQ(after, sheet());
   undo();
-  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
+  EXPECT_EQ("walk[a1 a2]Col2[b1]", sheet());
 }
 
 TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
@@ -992,11 +1017,15 @@ TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
   EXPECT_EQ(2, drag.getColumn());
   EXPECT_EQ("a1", cells(2));
   drag.end();
+  EXPECT_EQ(3, m_xsh->getColumnCount());
   undo();
   EXPECT_EQ("a1", cells(0));
+  EXPECT_EQ(2, m_xsh->getColumnCount());  // known issue 134
   redo();
   EXPECT_EQ("", cells(0));
   EXPECT_EQ("a1", cells(2));
+  undo();
+  EXPECT_EQ(2, m_xsh->getColumnCount());
 }
 
 TEST_F(XsheetCmds, TheInterfaceCanRefuseAPlace) {

@@ -283,8 +283,8 @@ int main(int argc, char *argv[]) {
     cerr << status.message() << endl;
     return -1;
   }
-  // a nopaint folder that could not be made (known issue 67): as before,
-  // nothing more
+  // (a nopaint folder that cannot be made is an error since known issue 67
+  // was fixed: -1 above; the job no longer stops saying ok)
   if (job->stopped()) return 0;
 
   // a settings file's cleanup saves no scene

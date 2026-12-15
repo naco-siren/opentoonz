@@ -1,0 +1,11 @@
+# 已知问题 129：按住 Shift 把第三列第一格（一段停留的第一格）拖到第 3 行，中途停在第 1、2 行；撤销；再一步拖到第 3 行；撤销、重做
+scene holds
+move 0 2 0 2 shift 1,2 2,2 3,2
+save
+undo
+save
+move 0 2 0 2 shift 3,2
+save
+undo
+redo
+save

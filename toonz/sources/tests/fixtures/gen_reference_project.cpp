@@ -714,8 +714,9 @@ void sceneCheckerboardCamera(const TFilePath &projectFolder) {
   saveScene(b, projectFolder, "checkerboard_camera");
 }
 
-// The output settings the application and tcomposer treat differently
-// (doc/nexttoonz_core_noqt.md, section 9.16; known issue 104): the square of
+// The output settings the application and tcomposer treated differently
+// (doc/nexttoonz_core_noqt.md, section 9.16; known issue 104, where the time
+// stretch and the right eye are now taken alike): the square of
 // pegbar_hierarchy (its level, not a new one) moving and turning at a
 // constant speed, so that every frame and half frame is a picture of its own.
 SceneBuild newOutputScene(const TFilePath &projectFolder,

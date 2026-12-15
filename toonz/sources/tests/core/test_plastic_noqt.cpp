@@ -23,6 +23,7 @@
 #include "tmeshimage.h"
 #include "tstream.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -172,4 +173,52 @@ TEST(PlasticNoQt, SolvesTheSameDeformation) {
   EXPECT_NEAR(sx, 8660.632714143554, 1e-8);
   EXPECT_NEAR(sy, 7249.789543703733, 1e-8);
   EXPECT_NEAR(sw, 2018306.829721851274, 1e-6);
+}
+
+// Known issue 5: a point on an edge of the mesh belongs to the faces on its
+// sides. It belonged to none when their vertices came in counterclockwise
+// order: in grid(), the bottom and right sides' middles and the corner
+// (40, 0), 6 points; in the meshes the application makes, inner edges too.
+// A skeleton handle there was left out of the deformation.
+TEST(PlasticNoQt, AHandleOnAnEdgeIsKept) {
+  TTextureMeshP mesh = grid(4, 4, 10.0);
+  // every vertex, and the middle of every edge
+  int lost = 0;
+  for (int f = 0; f < mesh->facesCount(); ++f) {
+    int v[3];
+    mesh->faceVertices(f, v[0], v[1], v[2]);
+    for (int i = 0; i < 3; ++i) {
+      const TPointD a = mesh->vertex(v[i]).P(),
+                    b = mesh->vertex(v[(i + 1) % 3]).P();
+      if (mesh->faceContaining(a) < 0) ++lost;
+      if (mesh->faceContaining((a + b) * 0.5) < 0) ++lost;
+    }
+  }
+  EXPECT_EQ(lost, 0);
+  EXPECT_LT(mesh->faceContaining(TPointD(41, 20)), 0);
+
+  // handles along the bottom side (y = 0), stretched to the right; and the
+  // same just above it. They were all left out: no deformation at all.
+  auto stretch = [&](double y) {
+    std::vector<PlasticHandle> from;
+    std::vector<TPointD> to;
+    for (int i = 0; i < 4; ++i) {
+      from.push_back(PlasticHandle(TPointD(5 + 10.0 * i, y)));
+      to.push_back(TPointD(5 + 15.0 * i, y));
+    }
+    PlasticDeformer deformer;
+    deformer.initialize(mesh);
+    EXPECT_TRUE(deformer.compile(from));
+    std::vector<double> coords(2 * mesh->verticesCount());
+    deformer.deform(to.data(), coords.data());
+    return coords;
+  };
+  std::vector<double> on = stretch(0), off = stretch(0.001);
+  ASSERT_EQ(on.size(), off.size());
+  double worst = 0;
+  for (size_t i = 0; i < on.size(); ++i)
+    worst = std::max(worst, std::abs(on[i] - off[i]));
+  EXPECT_LT(worst, 0.05);
+  // stretched: the bottom right corner, at x = 40, is further right
+  EXPECT_GT(on[2 * 4], 50.0);
 }

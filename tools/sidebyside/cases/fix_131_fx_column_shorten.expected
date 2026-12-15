@@ -1,0 +1,5 @@
+# 我们的一方逐项核对：直接做就变短，与重做的结果相同。
+# 步骤：1 缩短，2 存，3 撤销，4 存，5 重做，6 存
+cells 02/scenes/checkerboard_camera.tnz 0: fx fx fx fx
+cells 04/scenes/checkerboard_camera.tnz 0: fx fx fx fx fx fx fx fx
+cells 06/scenes/checkerboard_camera.tnz 0: fx fx fx fx

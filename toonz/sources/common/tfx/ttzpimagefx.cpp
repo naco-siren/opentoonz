@@ -120,9 +120,9 @@ std::string PaletteFilterFxRenderData::toString() const {
 //    SandorFxRenderData  implementation
 //**********************************************************************************************
 
-SandorFxRenderData::SandorFxRenderData(Type type, int argc, const char *argv[],
-                                       int border, int shrink,
-                                       const TRectD &controllerBBox,
+SandorFxRenderData::SandorFxRenderData(Type type, int argc,
+                                       const std::string argv[], int border,
+                                       int shrink, const TRectD &controllerBBox,
                                        const TRasterP &controller)
     : m_type(type)
     , m_border(border)
@@ -134,7 +134,10 @@ SandorFxRenderData::SandorFxRenderData(Type type, int argc, const char *argv[],
     , m_controllerBBox(controllerBBox)
     , m_controller(controller)
     , m_controllerAlias() {
-  for (int i = 0; i < argc; i++) m_argv[i] = argv[i];
+  for (int i = 0; i < 12; i++) {
+    if (i < argc) m_args[i] = argv[i];
+    m_argv[i] = i < argc ? m_args[i].c_str() : nullptr;
+  }
 }
 
 //------------------------------------------------------------------------------

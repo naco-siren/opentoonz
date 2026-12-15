@@ -37,6 +37,17 @@ void TIntParam::saveData(TOStream &os) {
 }
 //---------------------------------------------------------
 
+void TIntParam::copy(TParam *src) {
+  TNotAnimatableParam<int>::copy(src);
+  TIntParam *p     = dynamic_cast<TIntParam *>(src);
+  if (!p) return;  // (the base has thrown already)
+  minValue         = p->minValue;
+  maxValue         = p->maxValue;
+  m_isWheelEnabled = p->m_isWheelEnabled;
+}
+
+//---------------------------------------------------------
+
 bool TIntParam::isWheelEnabled() const { return m_isWheelEnabled; }
 //---------------------------------------------------------
 

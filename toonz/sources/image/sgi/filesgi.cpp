@@ -18,6 +18,7 @@
 #endif
 
 #include <stdlib.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
@@ -130,22 +131,13 @@ static int do_rgb_write_header(IMAGERGB *img, int fd) {
   count += write(fd, img->name, (int)sizeof(img->name));
   count += write(fd, &img->colormap, (int)sizeof(TUINT32));
 
-  count += write(fd, &img->file, (int)sizeof(TINT32));
-  count += write(fd, &img->flags, (int)sizeof(unsigned short));
-  count += write(fd, &img->dorev, (int)sizeof(short));
-  count += write(fd, &img->x, (int)sizeof(short));
-  count += write(fd, &img->y, (int)sizeof(short));
-  count += write(fd, &img->z, (int)sizeof(short));
-  count += write(fd, &img->cnt, (int)sizeof(short));
-  count += write(fd, &img->ptr, (int)sizeof(unsigned short *));
-  count += write(fd, &img->base, (int)sizeof(unsigned short *));
-  count += write(fd, &img->tmpbuf, (int)sizeof(unsigned short *));
-  count += write(fd, &img->offset, (int)sizeof(TUINT32));
-  count += write(fd, &img->rleend, (int)sizeof(TUINT32));
-  count += write(fd, &img->rowstart, (int)sizeof(TUINT32 *));
-  count += write(fd, &img->rowsize, (int)sizeof(TINT32 *));
-  if (sizeof(void *) == 8)  // 64-bit: header has padding bytes
-    count = (count + 0x7) & (~0x7);
+  // The rest of the 512 bytes of the header is unused in the file. The fields
+  // the writer keeps in memory there (its file descriptor, its pointers) were
+  // written as they were (known issue 78): zeros now, as many bytes as before
+  // (which says the header was written).
+  static const char zeros[sizeof(IMAGERGB)] = {};
+  const int rest = (int)(sizeof(IMAGERGB) - offsetof(IMAGERGB, file));
+  count += write(fd, zeros, rest);
   return count;
 }
 

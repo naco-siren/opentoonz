@@ -11,14 +11,14 @@ TOStream &TOStream::operator<<(QString v) {
 }
 
 TIStream &TIStream::operator>>(QString &v) {
-  // It read what operator>>(std::string &) reads, appending each byte to the
-  // QString with QString::append(char). That went through QChar's integer
-  // constructor, so a byte from 0x80 up became the 16-bit value of the
-  // signed char: 0xC3 became U+FFC3, not U+00C3. Kept as it was.
+  // What operator>>(std::string &) reads, as UTF-8, the way it is written
+  // (known issue 28: each byte was appended through QChar's integer
+  // constructor, so a byte from 0x80 up became 0xFF00 plus the byte: 0xC3
+  // came back as U+FFC3, and a name grew each time it was read and saved).
+  // A file saved after such a read keeps those characters, which now read
+  // back as they were saved.
   std::string s;
   operator>>(s);
-  v.clear();
-  v.reserve(int(s.size()));
-  for (char c : s) v.append(QChar(ushort(short((signed char)c))));
+  v = QString::fromStdString(s);
   return *this;
 }

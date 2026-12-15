@@ -78,10 +78,9 @@ int TXshCellColumn::getFirstRow() const { return m_first; }
 
 //-----------------------------------------------------------------------------
 
-const TXshCell &TXshCellColumn::getCell(int row) const {
-  static TXshCell emptyCell;
+TXshCell TXshCellColumn::getCell(int row) const {
   if (row < 0 || row < m_first || row >= m_first + (int)m_cells.size())
-    return emptyCell;
+    return TXshCell();
   return m_cells[row - m_first];
 }
 

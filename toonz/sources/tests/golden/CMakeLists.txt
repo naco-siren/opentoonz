@@ -61,29 +61,32 @@ endif()
 foreach(_scene ${_scenes})
     get_filename_component(_name ${_scene} NAME_WE)
 
-    # output_*: the output settings the application and tcomposer treat
-    # differently (known issue 104). The engine's tests pin what each of them
-    # renders (engine/test_application_render.cpp).
+    # output_*: the output settings the application and tcomposer treated
+    # differently (known issue 104), and still do for the background of a
+    # movie without an alpha channel. The engine's tests pin what each of
+    # them renders (engine/test_application_render.cpp).
     if(_name MATCHES "^output_")
         continue()
     endif()
 
     # Scenes whose output depends on more than the code under test. Their
-    # goldens come from Linux (glibc, and Mesa llvmpipe for the GLSL ones)
+    # goldens come from Linux (Mesa llvmpipe for the GLSL ones)
     # and they are compared there only:
     #   fx_sweep_font_*   text fxs draw with the system's fonts
-    #   fx_sweep_rand_*   fxs that call rand(), whose sequence is the C
-    #                     library's
-    #   fx_sweep_gpu*_*   GLSL shader fxs: the result is the driver's, and the
-    #                     ones with input ports crash tcomposer on macOS
-    #                     (doc/nexttoonz_known_issues.md, item 15)
+    #   fx_sweep_gpu_*    GLSL shader fxs: the result is the driver's. The
+    #                     ones with input ports (fx_sweep_gpuin_*) are
+    #                     compared everywhere: on macOS, without transform
+    #                     feedback, they ask their inputs for the whole rect
+    #                     and agree within the tolerance (item 15)
     #   vector_styles     the special colour styles: drawn with OpenGL they
     #                     rasterised differently on every driver (item 18);
     #                     drawn with Skia, macOS and Linux still differ on
     #                     up to 2.8% of the pixels (by at most 49 levels),
     #                     spread over many of the styles and not yet traced
+    # fx_sweep_rand_* is compared everywhere: its fxs draw from generators of
+    # their own since item 18a, not from the C library's rand().
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND _name MATCHES
-            "^(fx_sweep_font_|fx_sweep_rand_|fx_sweep_gpu_|fx_sweep_gpuin_|vector_styles$)")
+            "^(fx_sweep_font_|fx_sweep_gpu_|vector_styles$)")
         continue()
     endif()
 
@@ -104,5 +107,23 @@ foreach(_scene ${_scenes})
         TIMEOUT 900
     )
 endforeach()
+
+# The OpenGL fallback for vector levels with eight render threads gives
+# what it gives with one (known issue 26), on the scenes whose frames came
+# out different or crashed.
+add_test(
+    NAME golden_gl_threads
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_gl_threads.py
+        --tcomposer ${_tcomposer}
+        --stuff ${_stuff_dir}
+        --project ${_fixture_root}
+        --work ${_golden_work}/gl_threads
+        ${_xvfb_arg}
+        stage_showcase subxsheet pegbar_hierarchy vector_cmapped_fx
+)
+set_tests_properties(golden_gl_threads PROPERTIES
+    LABELS "golden"
+    TIMEOUT 1800
+)
 
 message(STATUS "Golden tests: registered ${_scenes}")

@@ -312,25 +312,16 @@ int TXshSoundColumn::getFirstRow() const {
 
 //-----------------------------------------------------------------------------
 
-const TXshCell &TXshSoundColumn::getCell(int row) const {
-  static TXshCell emptyCell;
-
+TXshCell TXshSoundColumn::getCell(int row) const {
+  // The cells are made as they are asked for, by value (known issue 136:
+  // each call made a new cell, never freed, whose reference to the level
+  // was released at once to make up for it). Outside the column, an empty
+  // cell: the static one returned there was given a level when a column
+  // level covered the row, which cannot be since the column spans them.
+  if (row < 0 || row < getFirstRow() || row > getMaxFrame()) return TXshCell();
   ColumnLevel *l = getColumnLevelByFrame(row);
-  if (row < 0 || row < getFirstRow() || row > getMaxFrame()) {
-    if (l) emptyCell.m_level = l->getSoundLevel();
-    return emptyCell;
-  }
-
-  if (!l) return emptyCell;
-  TXshSoundLevel *soundLevel = l->getSoundLevel();
-  TXshCell *cell = new TXshCell(soundLevel, TFrameId(row - l->getStartFrame()));
-  // The new cell adds a reference to the TXshSoundLevel;
-  // since the cells of the TXshSoundColumn are not persistent structures
-  // but are dynamic structures (they are recreated every time) I have to take
-  // care of making the release otherwise the TXshSoundLevel is never thrown
-  // away.
-  soundLevel->release();
-  return *cell;
+  if (!l) return TXshCell();
+  return TXshCell(l->getSoundLevel(), TFrameId(row - l->getStartFrame()));
 }
 
 //-----------------------------------------------------------------------------
@@ -941,7 +932,8 @@ void TXshSoundColumn::scrub(int fromFrame, int toFrame) {
 
 TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
                                                    double fps,
-                                                   TSoundTrackFormat format) {
+                                                   TSoundTrackFormat format,
+                                                   bool forDevice) {
   int levelsCount = m_levels.size();
 
   if (levelsCount == 0) return 0;
@@ -991,9 +983,9 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 #ifdef _WIN32
   if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
 #else
-  // the default output device's format nearest to this one (decision
-  // Q17-D); without a service, the format itself
-  format = TSoundOutputDevice::nearestDeviceFormat(format);
+  // to play it: the default output device's format nearest to this one
+  // (decision Q17-D); without a service, the format itself
+  if (forDevice) format = TSoundOutputDevice::nearestDeviceFormat(format);
 #endif
   // Create the soundTrack
   double samplePerFrame = format.m_sampleRate / fps;
@@ -1061,7 +1053,7 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 
 TSoundTrackP TXshSoundColumn::mixingTogether(
     const std::vector<TXshSoundColumn *> &vect, int fromFrame, int toFrame,
-    double fps) {
+    double fps, bool forDevice) {
   int offset       = 0xffff;
   long sampleCount = 0;
   std::vector<TSoundTrackP> tracks;
@@ -1089,7 +1081,7 @@ TSoundTrackP TXshSoundColumn::mixingTogether(
     TXshSoundColumn *oldC = c;
     c                     = vect[j];
     if (j == 0) {
-      mix = c->getOverallSoundTrack(fromFrame, toFrame, fps, format);
+      mix = c->getOverallSoundTrack(fromFrame, toFrame, fps, format, forDevice);
       TSoundTrackP mixedTrack =
           TSoundTrack::create(mix->getFormat(), mix->getSampleCount());
       mix = TSop::mix(mixedTrack, mix, 1.0, c->getVolume());
@@ -1101,7 +1093,9 @@ TSoundTrackP TXshSoundColumn::mixingTogether(
       continue;
     }
     mix =
-        TSop::mix(mix, c->getOverallSoundTrack(fromFrame, toFrame, fps, format),
+        TSop::mix(mix,
+                  c->getOverallSoundTrack(fromFrame, toFrame, fps, format,
+                                          forDevice),
                   1.0, c->getVolume());
   }
 

@@ -681,8 +681,9 @@ Convert a TRectD into a TRect
 */
 
 inline TRect convert(const TRectD &r) {
-  return TRect((int)(r.x0 + 0.5), (int)(r.y0 + 0.5), (int)(r.x1 + 0.5),
-               (int)(r.y1 + 0.5));
+  // saturated out of the range of an int (known issue 14)
+  return TRect(tsaturatedInt(r.x0 + 0.5), tsaturatedInt(r.y0 + 0.5),
+               tsaturatedInt(r.x1 + 0.5), tsaturatedInt(r.y1 + 0.5));
 }
 /*!
 \relates TRectT

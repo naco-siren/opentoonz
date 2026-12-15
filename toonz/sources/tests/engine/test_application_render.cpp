@@ -3,8 +3,8 @@
 // doc/nexttoonz_core_noqt.md. The frames are pinned
 // (data/application_render.<platform>.txt, written with
 // NEXTTOONZ_PINNED_WRITE=1), and next to them what tcomposer's way gives for
-// the same scenes: the two stay as they are until the owner decides about
-// known issue 104. Since step 20.1c the application renders through
+// the same scenes: since known issue 104 was fixed, the same frames and the
+// same two eyes. Since step 20.1c the application renders through
 // nt::RenderJob (RenderWay::application), which is held to the same here.
 
 #include "application_render.h"
@@ -636,8 +636,9 @@ TEST(ApplicationRender, ATimeStretch) {
   EXPECT_EQ(r.schematicMaximum, 7);
 }
 
-// The two eyes are neither the same picture, nor (known issue 104) the same
-// instant as tcomposer's right one.
+// The two eyes are not the same picture, and tcomposer's are the same as
+// the application's (known issue 104: its right eye was at the left one's
+// instant, half a frame earlier).
 TEST(ApplicationRender, TheRightEye) {
   const Render r = renderAs(named("stereo")).render;
   ASSERT_EQ(r.pixels.size(), 4u);
@@ -645,8 +646,25 @@ TEST(ApplicationRender, TheRightEye) {
   for (const auto &p : r.pixels) {
     EXPECT_NE(p.second.left, p.second.right);
     EXPECT_NE(tcomposer.find(p.second.left), std::string::npos) << p.first;
-    EXPECT_EQ(tcomposer.find(p.second.right), std::string::npos) << p.first;
+    EXPECT_NE(tcomposer.find(p.second.right), std::string::npos) << p.first;
   }
+}
+
+// A time stretch over part of the scene: tcomposer takes the frames the
+// application takes (known issue 104: it took the range as frames of the
+// stretched scene).
+TEST(ApplicationRender, TcomposerTakesTheSameFrames) {
+  const Render r = renderAs(named("stretch_to_twice")).render;
+  const std::string tcomposer = tcomposers("output_stretch");
+  ASSERT_FALSE(r.pixels.empty());
+  std::size_t frames = 0;
+  for (std::size_t at = 0; (at = tcomposer.find("sha256:", at)) !=
+                           std::string::npos;
+       ++at)
+    ++frames;
+  EXPECT_EQ(frames, r.pixels.size());
+  for (const auto &p : r.pixels)
+    EXPECT_NE(tcomposer.find(p.second.left), std::string::npos) << p.first;
 }
 
 // The background is (40, 80, 160) at 128 of 255.

@@ -206,6 +206,10 @@ class Session:
         (layouts / f"settings.{USER}/preferences.ini").write_text(
             "[General]\n" + "".join(f"{k}={v}\n" for k, v in {**PREFERENCES, **self.case["preferences"]}.items()), encoding="utf-8")
         shutil.copy(HERE / "rooms" / f"{self.case['room']}.ini", layouts / f"personal/Default.{USER}/room1.ini")
+        if self.case.get("recent"):  # the list of File > Open Recent Scene File
+            scene = home / "project/reference_project/scenes" / f"{self.case['recent']}.tnz"
+            (layouts / f"settings.{USER}/RecentFiles.ini").write_text(
+                f"[General]\nScenes={scene}\nSceneProjects=-\n", encoding="utf-8")
         self.checks_before()
 
         self.reports, self.clipboard, self.real = crash_reports(), system_clipboard(), listing()

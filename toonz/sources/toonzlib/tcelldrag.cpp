@@ -54,6 +54,8 @@ public:
   // whether their properties were put where the block is.
   bool m_startEmptied   = false;
   bool m_columnsPlaced = false;
+  // the columns there were before the drag: the drag makes those it goes to
+  int m_startColumnCount = 0;
 
   Cells(int r0, int c0, int r1, int c1, int qualifiers,
         const TXsheetCmdContext &ctx)
@@ -64,7 +66,8 @@ public:
       , m_col(c0)
       , m_rowCount(r1 - r0 + 1)
       , m_colCount(c1 - c0 + 1)
-      , m_qualifiers(qualifiers) {
+      , m_qualifiers(qualifiers)
+      , m_startColumnCount(ctx.xsheet->getXsheet()->getColumnCount()) {
     assert(m_rowCount > 0);
     assert(m_colCount > 0);
     getCells(m_cells, r0, c0);
@@ -93,6 +96,8 @@ public:
 
   void restoreColumns(int c) const;
   void emptyColumns(int c) const;
+  void removeNewColumns() const;
+  void makeColumns(int c) const;
 
   TXshColumn::ColumnType getColumnType(int i) const {
     const TXshLevelP &xl = m_cells[i * m_rowCount].m_level;
@@ -140,7 +145,13 @@ void TCellMoveDrag::Cells::storeHolds() {
     TXshCell currentCell;
     for (int r = r0; r <= r1 + 1; r++) {
       TXshCell cell = column->getCellColumn()->getCell(r);
-      if (cell == currentCell) continue;
+      // The cell after the block starts where the block was, even when it
+      // repeats the block's last cell (known issue 129: it was not recorded
+      // then, and putting the arrangement back lost what was left of the
+      // hold, so the result depended on where the pointer had stopped).
+      const bool afterBlock =
+          !(m_qualifiers & eCopyCells) && r == m_startRow + m_rowCount;
+      if (cell == currentCell && !afterBlock) continue;
       if (m_qualifiers & eCopyCells)
         changes[r] = cell;
       else if (r < m_startRow)
@@ -259,8 +270,7 @@ bool TCellMoveDrag::Cells::canMoveCells(int r, int c,
     int count = 0;
     for (int i = 0; i < m_colCount; i++) {
       const TXshColumn::ColumnType srcType = getColumnType(i);
-      // known issue 128: the column i rows further, not the i-th
-      TXshColumn *dstColumn = xsh->getColumn(c + i * m_rowCount);
+      TXshColumn *dstColumn = xsh->getColumn(c + i);
       if (srcType == TXshColumn::eZeraryFxType ||
           srcType == TXshColumn::eSoundTextType)
         return false;
@@ -302,6 +312,26 @@ void TCellMoveDrag::Cells::restoreColumns(int c) const {
 
 //-----------------------------------------------------------------------------
 
+// The empty columns at the end that the drag made go again (known issue 134:
+// an undo left them).
+void TCellMoveDrag::Cells::removeNewColumns() const {
+  TXsheet *xsh = getXsheet();
+  for (int c = xsh->getColumnCount() - 1; c >= m_startColumnCount; c--) {
+    TXshColumn *column = xsh->getColumn(c);
+    if (column && !column->isEmpty()) break;
+    xsh->removeColumn(c);
+  }
+}
+
+// Columns up to these, for a redo after removeNewColumns().
+void TCellMoveDrag::Cells::makeColumns(int c) const {
+  TXsheet *xsh = getXsheet();
+  while (xsh->getColumnCount() < c + m_colCount)
+    xsh->insertColumn(xsh->getColumnCount());
+}
+
+//-----------------------------------------------------------------------------
+
 // New empty columns take the place of these.
 void TCellMoveDrag::Cells::emptyColumns(int c) const {
   std::set<int> indices = columnsFrom(c, m_colCount);
@@ -332,13 +362,17 @@ public:
     // cells at start pos
     if (!(m_cells.m_qualifiers & eCopyCells))
       m_cells.moveCells(m_cells.m_startRow, m_cells.m_startCol);
+    m_cells.removeNewColumns();
     notify();
   }
 
   void redo() const override {
     if (m_cells.m_startCol != m_cells.m_col) {
       if (m_cells.m_startEmptied) m_cells.emptyColumns(m_cells.m_startCol);
-      if (m_cells.m_columnsPlaced) m_cells.restoreColumns(m_cells.m_col);
+      if (m_cells.m_columnsPlaced) {
+        m_cells.makeColumns(m_cells.m_col);
+        m_cells.restoreColumns(m_cells.m_col);
+      }
     }
 
     if (!(m_cells.m_qualifiers & eCopyCells)) {
@@ -849,10 +883,13 @@ bool TCellExtendDrag::dragDown(int row) {
   // shrink
   if (dr < 0) {
     for (int c = m_c0; c < m_c0 + m_colCount; c++) {
+      // cleared as dragUp() and the redo clear them (known issue 131:
+      // they were set empty one by one, which the column of an fx refuses,
+      // so only the redo made it shorter)
       if (m_insert)
         xsh->removeCells(row, c, -dr);
       else
-        for (int r = row; r <= m_r1; r++) xsh->setCell(r, c, TXshCell());
+        xsh->clearCells(row, c, -dr);
     }
   }
   // extend

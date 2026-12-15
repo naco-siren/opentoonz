@@ -561,6 +561,8 @@ static void convertForWriting(TRasterP &ras, const TRasterP &rin, int bpp) {
     ras = TRasterGR8P(rin->getSize());
     TRop::convert(ras, rin);
     break;
+  case 16:  // tga's 16 bits: its writer takes them from 32-bit lines (known
+            // issue 77: this crashed)
   case 24:
   case 32:
     ras = TRaster32P(rin->getSize());
@@ -640,7 +642,7 @@ void TImageWriter::save(const TImageP &img) {
       else
         convertForWriting(ras, rasGr, bpp);
     } else if (ras32) {
-      if (bpp == 32 || bpp == 24)
+      if (bpp == 32 || bpp == 24 || bpp == 16)
         ras = ras32;
       else
         convertForWriting(ras, ras32, bpp);
@@ -672,7 +674,7 @@ void TImageWriter::save(const TImageP &img) {
     // add background colors for non alpha-enabled image types
     if ((ras32 || ras64 || rasF) && !writer->writeAlphaSupported() &&
         TImageWriter::getBackgroundColor() != TPixel::Black) {
-      if (bpp == 32 || bpp == 24)
+      if (bpp == 32 || bpp == 24 || bpp == 16)
         TRop::addBackground(ras, TImageWriter::getBackgroundColor());
       else if (bpp == 64 || bpp == 48) {
         TRaster64P bgRas(ras->getSize());

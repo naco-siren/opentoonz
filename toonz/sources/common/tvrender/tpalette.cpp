@@ -77,7 +77,9 @@ std::string fidsToString(const std::vector<TFrameId> &fids) {
     numList.clear();
     numList.push_back(num);
   }
-  if (numList.size() == 1)
+  if (numList.empty())  // (known issue 32: the first of none was read)
+    ;
+  else if (numList.size() == 1)
     str += std::to_string(numList[0]);
   else if (numList.size() == 2)
     str += std::to_string(numList[0]) + "," + std::to_string(numList[1]);
@@ -106,11 +108,10 @@ std::vector<TFrameId> strToFids(std::string fidsStr) {
   std::vector<std::string> chunks = splitSkippingEmpty(fidsStr, ',');
   for (const auto &chunk : chunks) {
     std::vector<std::string> nums = splitSkippingEmpty(chunk, '-');
-    assert(nums.size() > 0 && nums.size() <= 2);
+    // a chunk that is no number and no range ("-", "1-2-3") gives no frames
     if (nums.size() == 1)
       ret.push_back(TFrameId(toIntAsQString(nums[0])));
-    else {  // nums.size() == 2
-      assert(toIntAsQString(nums[0]) < toIntAsQString(nums[1]));
+    else if (nums.size() == 2) {  // a range backwards gives none
       for (int i = toIntAsQString(nums[0]); i <= toIntAsQString(nums[1]); i++)
         ret.push_back(TFrameId(i));
     }

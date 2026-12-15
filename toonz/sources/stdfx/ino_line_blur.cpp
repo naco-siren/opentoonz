@@ -1,4 +1,3 @@
-#ifdef NDEBUG
 
 /*------------------------------------------------------------------*/
 #include <sstream> /* std::ostringstream */
@@ -207,4 +206,3 @@ void ino_line_blur::doCompute(
     throw;
   }
 }
-#endif

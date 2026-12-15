@@ -97,15 +97,12 @@ unsigned long long rasterHash(const TRasterP &ras) {
 
 std::string readFile(const TFilePath &fp);
 
-// The bytes of a file. An sgi file's header has the writer's own in-memory
-// fields (its file descriptor, its pointers) from byte 108 to its end at
-// 512, which change from run to run (known issue 78): those are left out.
+// The bytes of a file. (An sgi file's header had the writer's own in-memory
+// fields from byte 108 on, which changed from run to run, and were left out
+// here: known issue 78. They are zeros now, and the checksums the same.)
 unsigned long long fileHash(const TFilePath &fp) {
   std::string bytes = readFile(fp);
   if (bytes.empty()) return 0;
-  const std::string type = fp.getType();
-  if ((type == "sgi" || type == "rgb") && bytes.size() >= 512)
-    std::fill(bytes.begin() + 108, bytes.begin() + 512, '\0');
   Hash h;
   h.bytes(bytes.data(), bytes.size());
   return h.h;
@@ -304,15 +301,9 @@ TEST_F(ImageFormats, FilesAreReadTheSame) {
     SCOPED_TRACE(name);
     const TFilePath fp = dataDir() + name;
     ASSERT_TRUE(TFileStatus(fp).doesExist());
-    // a 1-bit tif reads as no picture at all (pinned as it is, 14a); with
-    // assertions on, opening it stops at an assert(false) (known issue 79)
-    const bool none = std::string(name) == "tif_bw.tif";
-#ifndef NDEBUG
-    if (none) continue;
-#endif
     Hash h;
     h.text(infoLine(fp));
-    h.integer((long long)rasterHash(loadRaster(fp, !none)));
+    h.integer((long long)rasterHash(loadRaster(fp)));
     if (std::getenv("NEXTTOONZ_PRINT_HASHES"))
       std::printf("    // %s: %s\n", name, infoLine(fp).c_str());
     expectHash(std::string("read/") + name, h.h);
@@ -338,6 +329,43 @@ int largestDifference(const TRasterP &ras, bool grey) {
       if (got.m != 255) return 256;
     }
   return worst;
+}
+
+// Known issue 79: Pillow leaves the bits per sample and the samples per
+// pixel out of a black and white tif, and the samples per pixel out of a
+// grey one (TIFF's default, 1). The reader took them for 0: the black and
+// white one read as no picture, and the grey one as 0 samples a pixel.
+// Both are read as Pillow wrote them: grey levels of the pattern (Pillow's
+// fixed point: (r * 19595 + g * 38470 + b * 7471 + 0x8000) >> 16), black
+// and white where that level is below 128 or not, opaque.
+TEST_F(ImageFormats, TifsWithoutTheSampleTagsAreReadAsWritten) {
+  for (const bool bw : {false, true}) {
+    const TFilePath fp = dataDir() + (bw ? "tif_bw.tif" : "tif_grey.tif");
+    SCOPED_TRACE(::to_string(fp.getWideString()));
+    EXPECT_EQ(infoLine(fp), bw ? "37x23 bps 1 spp 1 dpi 0.00 0.00"
+                               : "37x23 bps 8 spp 1 dpi 0.00 0.00");
+    // (a grey raster, as for the other grey formats; the black and white
+    // one comes as 32 bits)
+    TRasterP ras = loadRaster(fp);
+    ASSERT_TRUE(ras);
+    ASSERT_EQ(ras->getSize(), TDimension(kW, kH));
+    TRaster32P r32 = ras;
+    TRasterGR8P r8 = ras;
+    ASSERT_TRUE(r32 || r8);
+    int wrong = 0;
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        const TPixel32 p = pattern(x, kH - 1 - y);
+        int l = (p.r * 19595 + p.g * 38470 + p.b * 7471 + 0x8000) >> 16;
+        if (bw) l = l >= 128 ? 255 : 0;
+        const TPixel32 got =
+            r32 ? r32->pixels(y)[x]
+                : TPixel32(r8->pixels(y)[x].value, r8->pixels(y)[x].value,
+                           r8->pixels(y)[x].value, 255);
+        if (got != TPixel32(l, l, l, 255)) ++wrong;
+      }
+    EXPECT_EQ(wrong, 0);
+  }
 }
 
 TEST_F(ImageFormats, JpgIsReadWithinATolerance) {
@@ -392,7 +420,6 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"alpha.png", {{"Alpha Channel", L"true"}}, false},
       {"noalpha.png", {{"Alpha Channel", L"false"}}, false},
 
-      // ("16 bits" crashes in TImageWriter::save, known issue 77)
       {"24.tga", {{"Bits Per Pixel", L"24 bits"}, {"Compression", L"false"}}, true},
       {"24rle.tga", {{"Bits Per Pixel", L"24 bits"}, {"Compression", L"true"}}, true},
       {"32.tga", {{"Bits Per Pixel", L"32 bits"}, {"Compression", L"false"}}, true},
@@ -417,8 +444,12 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"rgbahalf.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
       {"rgbfloat.exr", {{"Bits Per Pixel", L"96(RGB)_F"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
       {"rgbafloatrle.exr", {{"Bits Per Pixel", L"128(RGBA)_F"}, {"Compression Type", L"RLE"}, {"Storage Type", L"Store Image as Tiles"}}, true},
-      // (PIZ: tinyexr's encoder shifts negative numbers, which UBSan stops
-      // at, known issue 82)
+      // PIZ: tinyexr's encoder shifted negative numbers, undefined behaviour
+      // that UBSan stops at (known issue 82). Its bytes are the C++ standard
+      // library's: the Huffman table is built with std::make_heap() over the
+      // frequencies alone, and equal ones come out in the library's order
+      // (libc++ and libstdc++ differ); the pixels read back are the same.
+      {"rgbahalfpiz.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"PIZ"}, {"Storage Type", L"Store Image as Scanlines"}}, false},
       {"rgbahalfgamma1.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}, {"Color Space Gamma", L"1.0"}}, true},
       {"rgbahalfzip.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"ZIP"}, {"Storage Type", L"Store Image as Scanlines"}}, false},
 
@@ -426,6 +457,34 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"8.bmp", {{"Bits Per Pixel", L"8 bits (Greyscale)"}}, true},
   };
   writeAndReadBack(cases, img, "rasters");
+}
+
+// Known issue 77: tga's "16 bits" crashed in TImageWriter::save. They are
+// 5 bits a channel and no alpha.
+TEST_F(ImageFormats, TgaOf16BitsIsWritten) {
+  TRaster32P pattern = patternRaster();
+  TRasterImageP img(pattern);
+  const TFilePath dir = scratch("tga16");
+  for (const wchar_t *compression : {L"false", L"true"}) {
+    const TFilePath fp =
+        dir + (std::string("16") + (compression[0] == L't' ? "rle" : "") +
+               ".tga");
+    SCOPED_TRACE(fp.getLevelName());
+    writePicture(fp, img,
+                 {{"Bits Per Pixel", L"16 bits"}, {"Compression", compression}});
+    if (compression[0] == L'f')
+      EXPECT_EQ(readFile(fp).size(), size_t(18 + 2 * kW * kH));
+    TRaster32P back = loadRaster(fp);
+    ASSERT_TRUE(back);
+    ASSERT_EQ(back->getSize(), pattern->getSize());
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        const TPixel32 a = pattern->pixels(y)[x], b = back->pixels(y)[x];
+        ASSERT_EQ(a.r >> 3, b.r >> 3) << x << "," << y;
+        ASSERT_EQ(a.g >> 3, b.g >> 3) << x << "," << y;
+        ASSERT_EQ(a.b >> 3, b.b >> 3) << x << "," << y;
+      }
+  }
 }
 
 TEST_F(ImageFormats, JpgIsWrittenAndReadBackWithinATolerance) {

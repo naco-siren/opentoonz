@@ -9,6 +9,21 @@
 #include "tenv.h"
 //#include "tpixelutils.h"
 
+#include <mutex>
+
+namespace {
+// The picture of a style's icon, read from the stuff folder once; icons are
+// made on more than one thread (known issue 57: the static rasters were read
+// and assigned unguarded).
+TRasterP iconPicture(TRasterP &picture, const std::string &file) {
+  static std::mutex mutex;
+  std::lock_guard<std::mutex> lock(mutex);
+  if (picture == TRasterP())
+    TImageReader::load(TEnv::getStuffDir() + "pixmaps" + file, picture);
+  return picture;
+}
+}  // namespace
+
 //*************************************************************************************
 //    TAirbrushRasterStyle  implementation
 //*************************************************************************************
@@ -40,10 +55,8 @@ TColorStyle *TAirbrushRasterStyle::clone() const {
 //-----------------------------------------------------------------------------
 
 void TAirbrushRasterStyle::makeIcon(const TDimension &d) {
-  TFilePath dir = TEnv::getStuffDir() + "pixmaps";
-  static TRasterP normalIc;
-  if (normalIc == TRasterP())
-    TImageReader::load(dir + "airbrush.bmp", normalIc);
+  static TRasterP picture;
+  const TRasterP normalIc = iconPicture(picture, "airbrush.bmp");
 
   arrangeIcon(d, normalIc);
 }
@@ -147,9 +160,8 @@ bool inline isBorderPix(int index, TPixelCM32 *pix, int wrap, TPixelGR8 *pixGr,
 /*---------------------------------------------------------------------------*/
 
 void TBlendRasterStyle::makeIcon(const TDimension &d) {
-  TFilePath dir = TEnv::getStuffDir() + "pixmaps";
-  static TRasterP normalIc;
-  if (normalIc == TRasterP()) TImageReader::load(dir + "blend.bmp", normalIc);
+  static TRasterP picture;
+  const TRasterP normalIc = iconPicture(picture, "blend.bmp");
 
   arrangeIcon(d, normalIc);
 }
@@ -201,9 +213,8 @@ double TBlendRasterStyle::computeFactor(const Params &params) const {
 //*************************************************************************************
 
 void TNoColorRasterStyle::makeIcon(const TDimension &d) {
-  TFilePath dir = TEnv::getStuffDir() + "pixmaps";
-  static TRasterP normalIc;
-  if (normalIc == TRasterP()) TImageReader::load(dir + "markup.bmp", normalIc);
+  static TRasterP picture;
+  const TRasterP normalIc = iconPicture(picture, "markup.bmp");
 
   if (normalIc == TRasterP()) {
     m_icon = TRaster32P(d);

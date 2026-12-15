@@ -606,21 +606,21 @@ every frame, so that a regression anywhere shows up somewhere.
 |---|---|---|
 | `fx_sweep_base_a`, `fx_sweep_std_a`..`e`, `fx_sweep_ino_a`..`c`, `fx_sweep_iwa_a`..`b` | up to 16 each | every registered fx that renders on the CPU, by family, one per frame, applied to the test cards |
 | `fx_sweep_font_a` | 2 | the fxs that draw text (system fonts) |
-| `fx_sweep_rand_a` | 2 | the fxs that take random numbers from the C library's `rand()` |
+| `fx_sweep_rand_a` | 2 | the fxs that take random numbers (from the C library's `rand()` until known issue 18a; from generators of their own since, the same on every platform and with any number of threads) |
 | `fx_sweep_gpu_a` | 5 | GLSL shader fxs without inputs |
-| `fx_sweep_gpuin_a` | 4 | GLSL shader fxs with inputs (they crash tcomposer on macOS, known issue 15) |
+| `fx_sweep_gpuin_a` | 4 | GLSL shader fxs with inputs (on macOS, without transform feedback, known issue 15) |
 | `vector_styles` | 7 | every registered colour style class, eight per frame, on a stroke and a region |
 | `vector_cmapped_fx` | 4 | vector levels under the fxs that work on palette indices (palette filter on lines, palette filter on areas deleting every line, calligraphic, outBorder): the renderer converts each vector frame to a Toonz raster image first (`ToonzImageUtils::vectorToToonzImage`) |
 | `animated_palette_tlv_aa`, `animated_palette_tlv`, `animated_palette_pli` | 8 each | an animated palette (known issue 41): one style keyed to a different colour on every frame fills the same shape, on a tlv level with antialias softness 1, the same without it, and a pli level; every frame must show its own keyframe's colour, with any number of render threads |
 | `animated_palette_pli_cmapped` | 8 | the same animated palette on a vector level under a palette filter on lines, which turns the frame into a Toonz raster image first and keeps the level's palette (known issue 49) |
 | `texture_sequence_tlv` | 8 | a Toonz raster level whose palette has no animation, filled with a texture style whose texture is an image sequence (`extras/texture_seq..png`, one colour per frame); frame f must show texture frame f with any number of render threads (known issue 48) |
-| `output_stretch`, `output_stereo`, `output_opaque` | 4 each | the output settings the application and tcomposer treat differently (known issue 104): a time stretch over part of the scene, the two eyes of a stereoscopic render, a movie type without an alpha channel over a translucent background. No goldens: `engine/test_application_render.cpp` pins what each of the two renders |
+| `output_stretch`, `output_stereo`, `output_opaque` | 4 each | the output settings the application and tcomposer treated differently (known issue 104, fixed for the first two): a time stretch over part of the scene, the two eyes of a stereoscopic render, a movie type without an alpha channel over a translucent background. No goldens: `engine/test_application_render.cpp` pins what each of the two renders |
 | `stage_showcase` | 12 | keyframe interpolation types, rotation, non-uniform scale, shear, a two-level pegbar hierarchy, a motion path, stacking order, column opacity, colour filter and visibility, cell timing |
 
-`fx_sweep_font_*`, `fx_sweep_rand_*`, `fx_sweep_gpu*_*` and `vector_styles`
-depend on the system's fonts, C library or OpenGL driver (known issue 18),
-so they are compared on Linux only, where the goldens come from. The other
-scenes are compared on every platform.
+`fx_sweep_font_*`, `fx_sweep_gpu_*` and `vector_styles` depend on the
+system's fonts or OpenGL driver (known issue 18), so they are compared on
+Linux only, where the goldens come from. The other scenes are compared on
+every platform.
 
 ### What `stage_showcase` should look like
 

@@ -113,15 +113,6 @@ void setMaxMatte(TRasterP r) {
 
 //---------------------------------------------------------------------------------------------------------
 
-char *strsave(const char *t) {
-  char *s;
-  s = (char *)malloc(
-      strlen(t) +
-      1);  // I'm almost sure that this malloc is LEAKED! Please, check that !
-  strcpy(s, t);
-  return s;
-}
-
 //-------------------------------------------------------------------
 
 inline TRect myConvert(const TRectD &r) {
@@ -640,7 +631,8 @@ static TImageP applyCmappedFx(TToonzImageP &ti,
 
         double thickness =
             std::stod(std::string(sandorData->m_argv[7])) * scale * dpi;
-        argv[7] = strsave(std::to_string(thickness).c_str());
+        const std::string thicknessArg = std::to_string(thickness);
+        argv[7]                        = thicknessArg.c_str();
 
         calligraph(oldRasterIn, oldRasterOut, sandorData->m_border,
                    sandorData->m_argc, argv, sandorData->m_shrink,
@@ -652,19 +644,21 @@ static TImageP applyCmappedFx(TToonzImageP &ti,
         const char *argv[12];
         memcpy(argv, sandorData->m_argv, 12 * sizeof(const char *));
 
-        double distance =
-            std::stod(std::string(sandorData->m_argv[6])) * scale * dpi;
-        argv[6]  = strsave(std::to_string(distance).c_str());
-        distance = std::stod(std::string(sandorData->m_argv[7])) * scale * dpi;
-        argv[7]  = strsave(std::to_string(distance).c_str());
-        double density =
-            std::stod(std::string(sandorData->m_argv[8])) / sq(scale * dpi);
-        argv[8] = strsave(std::to_string(density).c_str());
-        double size =
-            std::stod(std::string(sandorData->m_argv[1])) * scale * dpi;
-        argv[1] = strsave(std::to_string(size).c_str());
-        size    = std::stod(std::string(sandorData->m_argv[2])) * scale * dpi;
-        argv[2] = strsave(std::to_string(size).c_str());
+        // the scaled ones, as text for the 4.6 code (known issue 24: they
+        // were C strings no one freed)
+        auto value = [&](int i) {
+          return std::stod(std::string(sandorData->m_argv[i]));
+        };
+        const std::string args[] = {std::to_string(value(6) * scale * dpi),
+                                    std::to_string(value(7) * scale * dpi),
+                                    std::to_string(value(8) / sq(scale * dpi)),
+                                    std::to_string(value(1) * scale * dpi),
+                                    std::to_string(value(2) * scale * dpi)};
+        argv[6]                  = args[0].c_str();
+        argv[7]                  = args[1].c_str();
+        argv[8]                  = args[2].c_str();
+        argv[1]                  = args[3].c_str();
+        argv[2]                  = args[4].c_str();
         RASTER *imgContour =
             TRop::convertRaster50to46(sandorData->m_controller, 0);
         patternmap(oldRasterIn, oldRasterOut, sandorData->m_border,
@@ -1097,8 +1091,8 @@ void TLevelColumnFx::doCompute(TTile &tile, double frame,
         // this fx keeps; without it, nothing
         if (!rasterized) {
           if (const VectorRasterizerGl *gl = vectorRasterizerGl())
-            gl->levelColumnFrame(m_glContext, size, vectorImage.getPointer(), rd,
-                                 tile.getRaster());
+            gl->levelColumnFrame(m_glContext, size, vectorImage.getPointer(),
+                                 rd, tile.getRaster());
           else
             WithoutOpenGl::reportInRender(WithoutOpenGl::VectorLevel);
         }

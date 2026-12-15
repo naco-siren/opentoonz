@@ -2,6 +2,7 @@
 
 #include "tstopwatch.h"
 
+#include <mutex>
 #include <sstream>
 
 #ifdef _WIN32
@@ -93,7 +94,17 @@ void TStopWatch::setStartToCurrentTime() {
 
 //-----------------------------------------------------------
 
+namespace {
+// The stop watches' state, which several threads change (known issue 38:
+// the global ones were a data race). Recursive: start() resets.
+std::recursive_mutex &stopWatchMutex() {
+  static std::recursive_mutex mutex;
+  return mutex;
+}
+}  // namespace
+
 void TStopWatch::reset() {
+  std::lock_guard<std::recursive_mutex> lock(stopWatchMutex());
   m_tm       = 0;
   m_tmUser   = 0;
   m_tmSystem = 0;
@@ -103,6 +114,7 @@ void TStopWatch::reset() {
 //-----------------------------------------------------------
 
 void TStopWatch::start(bool resetFlag) {
+  std::lock_guard<std::recursive_mutex> lock(stopWatchMutex());
   if (resetFlag) reset();
   if (m_isRunning) return;
   m_active    = true;
@@ -244,6 +256,7 @@ void hrCheckTime(LARGE_INTEGER start, START_USER startUser,
 //-----------------------------------------------------------
 
 void TStopWatch::stop() {
+  std::lock_guard<std::recursive_mutex> lock(stopWatchMutex());
   if (!m_isRunning) return;
   m_isRunning = false;
 #ifdef _WIN32
@@ -261,6 +274,7 @@ void TStopWatch::stop() {
 
 void TStopWatch::getElapsedTime(TM_TOTAL &tm, TM_USER &user,
                                 TM_SYSTEM &system) {
+  std::lock_guard<std::recursive_mutex> lock(stopWatchMutex());
   if (m_isRunning) {
     TM_TOTAL cur_tm        = 0;
     TM_USER cur_tmUser     = 0;
@@ -353,6 +367,7 @@ void TStopWatch::print(ostream &out) {
 //-------------------------------------------------------------------------------------------
 
 void TStopWatch::printGlobals(ostream &out) {
+  std::lock_guard<std::recursive_mutex> lock(stopWatchMutex());
   const int n = sizeof(StopWatch) / sizeof(StopWatch[0]);
   for (int i = 0; i < n; i++)
     if (StopWatch[i].m_active) StopWatch[i].print(out);

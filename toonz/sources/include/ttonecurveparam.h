@@ -65,6 +65,7 @@ public:
   void removeObserver(TParamObserver *) override;
 
   std::vector<TPointD> getPoints(double frame) const;
+  // These two take only as many points as the curve has; others are ignored.
   void setPoints(double frame, const std::vector<TPointD> &value,
                  bool undoing = false);
   void setDefaultPoints(const std::vector<TPointD> &value);

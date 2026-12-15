@@ -131,27 +131,30 @@ TEST_F(XsheetOps, InsertAndRemoveColumnShiftCells) {
   EXPECT_EQ(m_xsh->getCell(0, 0), b(1));
 }
 
-// Characterisation: removeColumn() does not recompute the frame count, so
-// removing the longest column leaves getFrameCount() stale until something
-// calls updateFrameCount() (the UI does it through its xsheet handle).
-TEST_F(XsheetOps, RemoveColumnLeavesFrameCountStale) {
+// Known issue 7: removeColumn() did not recompute the frame count, so
+// removing the longest column left getFrameCount() stale until something
+// called updateFrameCount() (the UI does it through its xsheet handle).
+TEST_F(XsheetOps, RemoveColumnUpdatesTheFrameCount) {
   fill(0, m_a, 3);
   fill(1, m_b, 6);
   ASSERT_EQ(m_xsh->getFrameCount(), 6);
 
   m_xsh->removeColumn(1);
   EXPECT_EQ(m_xsh->getColumnCount(), 1);
-  EXPECT_EQ(m_xsh->getFrameCount(), 6);  // stale
+  EXPECT_EQ(m_xsh->getFrameCount(), 3);
 
-  m_xsh->updateFrameCount();
+  // a shorter one leaves it as it is
+  fill(1, m_b, 2);
+  m_xsh->removeColumn(1);
   EXPECT_EQ(m_xsh->getFrameCount(), 3);
 }
 
-// Characterisation: inserting a column that already holds cells does not
-// update the frame count either. The fixture generator builds
-// checkerboard_camera this way (a pre-filled zerary colour-card column), so
-// that scene was saved with framecount="0" in its header.
-TEST_F(XsheetOps, InsertZeraryColumnLeavesFrameCountStale) {
+// Known issue 7: inserting a column that already holds cells did not update
+// the frame count either. The fixture generator builds checkerboard_camera
+// this way (a pre-filled zerary colour-card column), so that scene was saved
+// with framecount="0" in its header (the generator calls updateFrameCount()
+// before saving since).
+TEST_F(XsheetOps, InsertZeraryColumnUpdatesTheFrameCount) {
   TFxP card = TFxUtil::makeColorCard(TPixel32(30, 50, 110, 255));
   TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
   column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
@@ -160,7 +163,7 @@ TEST_F(XsheetOps, InsertZeraryColumnLeavesFrameCountStale) {
   EXPECT_EQ(m_xsh->getColumnCount(), 1);
   EXPECT_FALSE(m_xsh->isColumnEmpty(0));
   EXPECT_EQ(m_xsh->getColumn(0)->getMaxFrame(), 7);
-  EXPECT_EQ(m_xsh->getFrameCount(), 0);  // stale
+  EXPECT_EQ(m_xsh->getFrameCount(), 8);
 
   // The column fx is connected to the xsheet node.
   EXPECT_TRUE(m_xsh->getFxDag()->getTerminalFxs()->containsFx(
@@ -192,9 +195,9 @@ TEST_F(XsheetOps, InsertColumnShiftsStageObjects) {
                    2.5);
 }
 
-// Characterisation: clearCells() blanks cells in place and removeCells()
-// deletes them and shifts the cells below up. (The doc comments on the two
-// functions in txsheet.h describe it the other way round.)
+// clearCells() blanks cells in place and removeCells() deletes them and
+// shifts the cells below up. (Known issue 8: the doc comments on the two
+// functions in txsheet.h said it the other way round.)
 TEST_F(XsheetOps, ClearCellsBlanksInPlace) {
   fill(0, m_a, 6);
 

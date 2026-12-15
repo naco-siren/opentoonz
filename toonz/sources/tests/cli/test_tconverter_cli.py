@@ -89,7 +89,8 @@ class TconverterCli(unittest.TestCase):
     def drawings(self) -> Path:
         return self.work / "project" / "drawings"
 
-    def tconverter(self, name: str, *args: str) -> Run:
+    def tconverter(self, name: str, *args: str, cwd: Path | None = None,
+                   home: Path | None = None) -> Run:
         out_dir = self.work / "out" / name
         out_dir.mkdir(parents=True, exist_ok=True)
         cmd = [str(ARGS.tconverter.resolve()),
@@ -97,14 +98,15 @@ class TconverterCli(unittest.TestCase):
                   .replace("@PROJECT", str(self.work / "project")) for a in args]]
         env = dict(os.environ, QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM="1")
         if LINUX:
-            env["HOME"] = str(self.home)
+            env["HOME"] = str(home or self.home)
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
         if ARGS.xvfb:
             env["QT_QPA_PLATFORM"] = "xcb"
             env["LIBGL_ALWAYS_SOFTWARE"] = "1"
             cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", *cmd]
         try:
-            p = subprocess.run(cmd, env=env, cwd=self.work, capture_output=True, text=True, timeout=TIMEOUT)
+            p = subprocess.run(cmd, env=env, cwd=cwd or self.work, capture_output=True, text=True,
+                               timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             self.fail(f"tconverter did not finish in {TIMEOUT} s: {' '.join(cmd)}")
         return Run(p.returncode, p.stdout, p.stderr, out_dir)
@@ -250,6 +252,29 @@ class TconverterCli(unittest.TestCase):
         self.assertEqual(r.out_lines, ["Loading bg_gradient..png"])
         self.assertEqual(r.files(), [])
 
+    def test_without_a_stuff_folder_nothing_is_written_where_it_runs(self):
+        # Known issue 30: with no SystemVar.ini (and not portable) the stuff
+        # folder is an empty path, and every run made
+        # profiles/layouts/settings.<user>/preferences.ini in the current
+        # folder. The preferences are the defaults then, kept nowhere.
+        # On Linux the stuff folder is looked for under HOME, which must be
+        # empty too, and is not where it runs: Qt and fontconfig keep their
+        # own files there.
+        here = self.work / "no_stuff"
+        here.mkdir()
+        home = self.work / "no_stuff_home"
+        home.mkdir()
+        self.tconverter("no_stuff", "@D/bg_gradient..png", "@OUT/x..png", cwd=here, home=home)
+        self.assertEqual(sorted(p.name for p in here.iterdir()), [])
+
+    def test_ffmpeg_is_looked_for_without_an_application_object(self):
+        # Known issue 63: the folder next to the program, where a relative
+        # ffmpeg folder is, came from QCoreApplication, which tconverter does
+        # not make: Qt warned twice on stderr, and ffmpeg there was never
+        # found. Now it comes from the running program's path.
+        r = self.tconverter("ffmpeg_dir", "@D/bg_gradient..png", "@OUT/x..png")
+        self.expect_converted(r, "bg_gradient..png")
+        self.assertNotIn("Please instantiate the QApplication object first", r.err)
 
 def main(argv: list[str]) -> int:
     global ARGS

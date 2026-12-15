@@ -11,11 +11,15 @@
 
 #include "tpalette.h"
 #include "tcolorstyles.h"
+#include "tvectorbrushstyle.h"
 #include "tstream.h"
 #include "tpersist.h"
 #include "tfilepath.h"
 #include "tsystem.h"
+#include "tconvert.h"
 
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -93,6 +97,67 @@ TEST(TplPalette, FixtureContents) {
   ASSERT_EQ(palette->getPageCount(), 1);
   EXPECT_EQ(palette->getPage(0)->getName(), L"colors");
   EXPECT_EQ(palette->getPage(0)->getStyleCount(), 4);
+}
+
+// Known issue 16: a vector brush style without a brush (as made by its
+// default constructor) crashed when its palette was saved.
+TEST(TplPalette, AVectorBrushStyleWithoutABrushIsSavedAndRead) {
+  const TFilePath scratch = makeScratchDir("tpl_brushless");
+  TPaletteP palette       = new TPalette();
+  const int id = palette->getPage(0)->addStyle(new TVectorBrushStyle());
+  const TFilePath path = scratch + TFilePath("brushless.tpl");
+  savePalette(palette.getPointer(), path);
+  ASSERT_TRUE(TFileStatus(path).doesExist());
+
+  TPaletteP back = loadPaletteByTag(path);
+  ASSERT_TRUE(back);
+  expectSamePalette(palette, back);
+  auto *style = dynamic_cast<TVectorBrushStyle *>(back->getStyle(id));
+  ASSERT_NE(style, nullptr);
+  EXPECT_EQ(style->getBrushIdName(), "VectorBrushStyle:");
+  EXPECT_FALSE(style->getImage());
+}
+
+// Known issue 32: reference frames "specified" but none of them made the
+// palette write a number read from past the end of the list. Lists read
+// from "", "-" or a range backwards are such lists.
+TEST(TplPalette, AnEmptyListOfReferenceFramesIsWrittenEmpty) {
+  const TFilePath scratch = makeScratchDir("tpl_reffids");
+  TPaletteP palette       = new TPalette();
+  palette->setRefImgPath(TFilePath("ref.png"));
+  palette->setRefLevelFids({}, true);
+  const TFilePath path = scratch + TFilePath("empty.tpl");
+  savePalette(palette.getPointer(), path);
+
+  std::ifstream f(::to_string(path.getWideString()));
+  const std::string text((std::istreambuf_iterator<char>(f)), {});
+  EXPECT_NE(text.find("fids=\"\""), std::string::npos) << text;
+
+  TPaletteP back = loadPaletteByTag(path);
+  ASSERT_TRUE(back);
+  EXPECT_TRUE(back->getRefLevelFids().empty());
+
+  // what lists come from what text, written and read again
+  const std::vector<std::pair<std::string, std::vector<int>>> lists = {
+      {"-", {}}, {"3-2", {}}, {"1-2-3", {}}, {"2,5-7", {2, 5, 6, 7}}};
+  for (const auto &l : lists) {
+    SCOPED_TRACE(l.first);
+    const TFilePath p = scratch + TFilePath("list.tpl");
+    {
+      std::ofstream out(::to_string(p.getWideString()));
+      out << "<palette name=\"x\"><version>71 0 </version>"
+             "<refImgPath fids=\""
+          << l.first
+          << "\">\"ref.png\" </refImgPath><styles></styles><stylepages>"
+             "</stylepages></palette>\n";
+    }
+    TPaletteP read = loadPaletteByTag(p);
+    ASSERT_TRUE(read);
+    std::vector<int> numbers;
+    for (const TFrameId &fid : read->getRefLevelFids())
+      numbers.push_back(fid.getNumber());
+    EXPECT_EQ(numbers, l.second);
+  }
 }
 
 TEST(TplPalette, RoundTripPreservesStylesAndPages) {

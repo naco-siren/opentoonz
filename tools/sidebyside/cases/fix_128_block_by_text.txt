@@ -1,0 +1,8 @@
+# 已知问题 128：两行两列的格子按住 Option 拖过去覆盖，再往右隔一列是文字列
+scene four
+cell 0 4
+menu Level/New/New Note Level
+move 0 0 1 1 alt 0,2
+save
+undo
+save

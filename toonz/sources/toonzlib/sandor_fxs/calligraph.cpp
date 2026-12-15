@@ -26,6 +26,7 @@
 #include "CallCircle.h"
 #include "CallParam.h"
 #include "calligraph.h"
+#include "sandorrandom.h"
 //#include "tmsg.h"
 
 using namespace std;
@@ -156,7 +157,7 @@ int calligraph(const RASTER *inr, RASTER *outr, const int border, int argc,
       COPY_RASTER(inr, outr, border);
       return 0;
     }
-    srand(10);
+    sandor::srand(10);
     if (outr->type == RAS_RGBM) {
       calligraphUC(inr, outr, callP, border, isOutBorder);
     } else if (outr->type == RAS_RGBM64) {

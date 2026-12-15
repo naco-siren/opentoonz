@@ -70,7 +70,7 @@ public:
   //-----------------------------------------------------------------------------
 
 private:
-  void getValues(const char *argv[], int argc, double frame) {
+  void getValues(std::string argv[], int argc, double frame) {
     double values[6];
     values[2] = m_smoothness->getValue(frame);
     values[3] = m_amount->getValue(frame) * 0.5;
@@ -79,20 +79,9 @@ private:
   }
   //----------------------------------------------------------------------
 
-  char *strsave(const char *t) {
-    char *s;
-    s = (char *)malloc(strlen(t) + 1);
-    strcpy(s, t);
-    return s;
-  }
-
-  //-----------------------------------------------------------------------
-
-  void convertParam(double param[], const char *cParam[], int cParamLen) {
-    std::string app;
+  void convertParam(double param[], std::string cParam[], int cParamLen) {
     for (int i = 2; i < cParamLen - 1; i++) {
-      app       = std::to_string(param[i]);
-      cParam[i] = strsave(app.c_str());
+      cParam[i] = std::to_string(param[i]);
     }
   }
 
@@ -114,8 +103,8 @@ private:
   void buildBlendData(TRenderSettings &ri, double frame) {
     int shrink = tround((ri.m_shrinkX + ri.m_shrinkY) / 2.0);
     int argc   = 6;
-    const char *argv[6];
-    argv[0] = strsave(::to_string(m_colorIndex->getValue()).c_str());
+    std::string argv[6];
+    argv[0] = ::to_string(m_colorIndex->getValue());
     argv[1] = argv[0];
     argv[5] = "1";
     getValues(argv, argc, frame);

@@ -20,6 +20,7 @@
 #include "tsystem.h"
 #include "tpalette.h"
 #include "tcolorstyles.h"
+#include "tsimplecolorstyles.h"
 #include "tvectorimage.h"
 #include "tstroke.h"
 #include "tregion.h"
@@ -29,6 +30,7 @@
 #include "trastercm.h"
 #include "tpixelcm.h"
 
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
@@ -311,6 +313,69 @@ TEST(TlvLevel, FixtureContents) {
   EXPECT_EQ(corner.getTone(), 0);
   EXPECT_EQ(empty.getPaint(), 0);
   EXPECT_EQ(empty.getTone(), 255);
+}
+
+namespace {
+
+// A plain colour that counts its objects, and whose reading fails for one
+// colour: a style the reader does not know, as for colorfx's when they are
+// not registered.
+std::atomic<int> g_countedStyles{0};
+const TPixel32 kUnreadable(1, 2, 3);
+
+class CountedStyle final : public TSolidColorStyle {
+public:
+  explicit CountedStyle(const TPixel32 &color = TPixel32::Red)
+      : TSolidColorStyle(color) {
+    ++g_countedStyles;
+  }
+  CountedStyle(const CountedStyle &other) : TSolidColorStyle(other) {
+    ++g_countedStyles;
+  }
+  ~CountedStyle() { --g_countedStyles; }
+  TColorStyle *clone() const override { return new CountedStyle(*this); }
+  int getTagId() const override { return 9071; }
+  void loadData(TInputStreamInterface &is) override {
+    TSolidColorStyle::loadData(is);
+    if (getMainColor() == kUnreadable) throw TException("unreadable style");
+  }
+};
+
+}  // namespace
+
+// Known issue 71: when reading a pli failed on a style, what had been read
+// (the palette and its styles) was not freed.
+TEST(PliLevel, AStyleThatFailsLeavesNothingBehind) {
+  static const bool declared = (TColorStyle::declare(new CountedStyle()), true);
+  (void)declared;
+  const int before         = g_countedStyles;
+  const TFilePath path     = makeScratchDir("pli_unreadable") + "x.pli";
+  {
+    TPalette *palette = new TPalette();
+    palette->getPage(0)->addStyle(new CountedStyle(TPixel32::Green));
+    const int unreadable = palette->getPage(0)->addStyle(
+        new CountedStyle(kUnreadable));
+    TVectorImageP vi = new TVectorImage();
+    vi->setPalette(palette);
+    std::vector<TThickPoint> points = {TThickPoint(0, 0, 2),
+                                       TThickPoint(50, 0, 2),
+                                       TThickPoint(100, 0, 2)};
+    TStroke *stroke = new TStroke(points);
+    stroke->setStyle(unreadable);
+    vi->addStroke(stroke);
+    TLevelWriterP writer(path);
+    ASSERT_TRUE(writer);
+    writer->getFrameWriter(TFrameId(1))->save(vi);
+  }
+  ASSERT_TRUE(TFileStatus(path).doesExist());
+  EXPECT_EQ(before, g_countedStyles);
+
+  {
+    TLevelReaderP reader(path);
+    ASSERT_TRUE(reader);
+    EXPECT_ANY_THROW(reader->loadInfo());
+  }
+  EXPECT_EQ(before, g_countedStyles);
 }
 
 TEST(TlvLevel, RoundTripIsPixelExact) {

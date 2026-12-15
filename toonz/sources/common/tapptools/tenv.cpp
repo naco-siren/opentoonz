@@ -279,11 +279,9 @@ public:
   std::string getSystemVarPrefix() { return m_systemVarPrefix; }
 
   void setWorkingDirectory() {
-    // as QDir::currentPath().toLatin1(): a folder with characters outside
-    // Latin-1 has '?' in their place (known issue 31)
-    std::string workingDirectory =
-        TSystemQtSemantics::toLatin1(TSystemQtSemantics::currentPath());
-    m_workingDirectory = workingDirectory.c_str();
+    // UTF-8, as every other path here (known issue 31: it was taken as
+    // Latin-1, and portablestuff was not found in a folder named otherwise)
+    m_workingDirectory = utf8(TSystemQtSemantics::currentPath());
 
     // check if portable. Startup requires the selected stuff path to be a
     // directory and aborts otherwise, so a regular file named portablestuff

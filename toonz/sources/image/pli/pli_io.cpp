@@ -714,7 +714,8 @@ void ParsedPliImp::loadInfo(bool readPlt, TPalette *&palette,
     else if (type == PliTag::GROUP_GOBJ && readPlt)  // la paletta!!!
     {
       m_iChan.seekg(pos, ios::beg);
-      TagElem *tagElem   = readTag();
+      // (freed if the palette cannot be read, known issue 71)
+      std::unique_ptr<TagElem> tagElem(readTag());
       GroupTag *grouptag = (GroupTag *)tagElem->m_tag;
       if (grouptag->m_type == (UCHAR)GroupTag::PALETTE) {
         readPlt = false;
@@ -722,7 +723,6 @@ void ParsedPliImp::loadInfo(bool readPlt, TPalette *&palette,
                               m_minorVersionNumber);
       } else
         assert(grouptag->m_type == (UCHAR)GroupTag::STROKE);
-      delete tagElem;
     } else {
       m_iChan.seekg(m_tagLength, ios::cur);
       switch (type) {

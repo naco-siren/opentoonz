@@ -1,0 +1,9 @@
+# 已知问题 131：特效列（色卡，8 格）选中全部，按住 Cmd（Qt 的 Ctrl：不插入，只清掉）用智能标签往上缩短到 4 格，中途停在第 6 格；存；撤销；存；重做；存
+# （不按 Cmd 时拖的是删格子的那条路，官方版也一直对）
+scene checkerboard_camera
+extend 0 0 7 0 cmd 6 4
+save
+undo
+save
+redo
+save

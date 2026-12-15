@@ -149,6 +149,10 @@ class Comparison(unittest.TestCase):
         wrong = ["same 0 1", "differ 0 2", "cells 01/s.tnz 0: 1 2 - 4", "same 0 9", "cells 02/s.tnz 0: 1"]
         self.assertEqual([k["ok"] for k in compare.expected(a, wrong)], [False] * 5)
 
+    def test_cells_of_an_fx_column(self):
+        scene = b"<cells>\n<cell>\n 0 3 \n</cell>\n<cell>\n 5 1 \n</cell>\n</cells>"
+        self.assertEqual(compare.column_cells(scene, 0), "fx fx fx - - fx")
+
     def test_failed_and_dialogs(self):
         self.assertEqual(self.found(self.side("a", steps=("a",)), self.side("b", steps=("a",), failed="no x")), [("steps", None)])
         self.assertEqual(self.found(self.side("c", steps=("a",)), self.side("d", steps=("a",), dialogs=["q"])), [("steps", None)])

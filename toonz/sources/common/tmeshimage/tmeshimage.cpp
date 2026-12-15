@@ -79,10 +79,15 @@ bool TTextureMesh::faceContains(int f, const TPointD &p) const {
   const TPointD &p1 = vertex(v1).P();
   const TPointD &p2 = vertex(v2).P();
 
-  bool clockwise = (tcg::point_ops::cross(p2 - p0, p1 - p0) >= 0);
-  return ((tcg::point_ops::cross(p - p0, p1 - p0) >= 0) == clockwise) &&
-         ((tcg::point_ops::cross(p - p1, p2 - p1) >= 0) == clockwise) &&
-         ((tcg::point_ops::cross(p - p2, p0 - p2) >= 0) == clockwise);
+  // On the same side of the three edges, or on an edge: a point on an edge
+  // belongs to both faces around it (known issue 5: with the sign of 0 taken
+  // as positive, it belonged to neither when the face's vertices were in
+  // counterclockwise order, and a skeleton handle there was left out of the
+  // deformation)
+  const double c0 = tcg::point_ops::cross(p - p0, p1 - p0),
+               c1 = tcg::point_ops::cross(p - p1, p2 - p1),
+               c2 = tcg::point_ops::cross(p - p2, p0 - p2);
+  return (c0 >= 0 && c1 >= 0 && c2 >= 0) || (c0 <= 0 && c1 <= 0 && c2 <= 0);
 }
 
 //-----------------------------------------------------------------------

@@ -151,8 +151,15 @@ bool Parser::Imp::parseExpression(bool checkOnly) {
     // pattern found: start scanning it
     RunningPattern runningPattern(pattern);
     if (position ==
-        Grammar::ExpressionEnd)  // patterns of the form "<expr> ...."
+        Grammar::ExpressionEnd) {  // patterns of the form "<expr> ...."
+      // The patterns of higher priority before it make their nodes now,
+      // before the pattern parses expressions of its own: "c1 > c2 ? a : b"
+      // made "c2 > a" of the comparison, once the ternary had parsed "a"
+      // (known issue 1). For "E op E" nothing is parsed in between, and
+      // flushing here or at its end is the same.
+      flushPatterns(runningPattern.getPriority(), stackMinIndex, checkOnly);
       runningPattern.advance();
+    }
 
     // eat the first token
     if (checkOnly)

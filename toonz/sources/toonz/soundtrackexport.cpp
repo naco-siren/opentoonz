@@ -32,6 +32,7 @@ SoundtrackExport::SoundtrackExport() {
 bool SoundtrackExport::hasSoundTrack() {
   TXsheetHandle *xsheetHandle    = TApp::instance()->getCurrentXsheet();
   TXsheet::SoundProperties *prop = new TXsheet::SoundProperties();
+  prop->m_forDevice              = false;  // for the file (known issue 93)
   m_sound                        = xsheetHandle->getXsheet()->makeSound(prop);
   if (m_sound == NULL) {
     m_hasSoundtrack = false;

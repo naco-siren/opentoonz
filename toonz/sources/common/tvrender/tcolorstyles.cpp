@@ -598,10 +598,15 @@ TColorStyle *TColorStyle::load(TInputStreamInterface &is) {
   TColorStyle *style = ColorStyleList::instance()->create(id, isObsolete);
   assert(style);
   style->setFlags(flags);
-  if (isObsolete)
-    style->loadData(id, is);
-  else
-    style->loadData(is);
+  try {
+    if (isObsolete)
+      style->loadData(id, is);
+    else
+      style->loadData(is);
+  } catch (...) {
+    delete style;  // it leaked (known issue 71)
+    throw;
+  }
   style->setName(::to_wstring(name));
   style->setGlobalName(gname);
   style->setOriginalName(origName);

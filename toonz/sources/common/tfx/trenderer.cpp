@@ -917,9 +917,12 @@ void TRendererImp::notifyRenderFinished(bool isCanceled) {
     if (fx) const_cast<TFx *>(fx)->callEndRenderHandler();
   }
 
+  // with the flag it was given (known issue 53: the ports were always told
+  // false, so an aborted render looked finished; the preview counted its
+  // region as rendered)
   for (PortContainerIterator it = portsCopy.begin(); it != portsCopy.end();
        ++it)
-    (*it)->onRenderFinished();
+    (*it)->onRenderFinished(isCanceled);
 
   rootFx = TRasterFxP();
 }

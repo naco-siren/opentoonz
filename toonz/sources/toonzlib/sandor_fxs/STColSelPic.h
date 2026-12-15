@@ -25,6 +25,7 @@
 #include "SDef.h"
 #include "CIL.h"
 #include "SError.h"
+#include "sandorrandom.h"
 
 template <class P>
 class CSTColSelPic final : public CSTPic<P> {
@@ -584,7 +585,7 @@ if (*pSel==(UCHAR)250) {
       if (p->m > 0 && (*pSel) > (UCHAR)0) {
         double h, l, s, q;
         rgb2hls(p->r, p->g, p->b, &h, &l, &s);
-        q = 1.0 - d * (double)((rand() % 201) - 100) / 100.0;
+        q = 1.0 - d * (double)((sandor::rand() % 201) - 100) / 100.0;
         l *= q;
         hls2rgb(h, l, s, &(p->r), &(p->g), &(p->b));
       }

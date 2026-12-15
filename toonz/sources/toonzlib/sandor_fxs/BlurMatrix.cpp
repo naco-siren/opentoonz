@@ -26,6 +26,7 @@ int nanosleep(const struct timespec *rqtp, struct timespec *rmtp);
 
 //#include "SError.h"
 #include "BlurMatrix.h"
+#include "sandorrandom.h"
 //#include "tmsg.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -99,8 +100,8 @@ void CBlurMatrix::createRandom(const double d, const int nb)
     for (i = 0; i < NBRS; i++) {
       iNb = 1;
       while (iNb < nb && iNb <= maxNb) {
-        int x = (rand() % (ll + 1)) - l;
-        int y = (rand() % (ll + 1)) - l;
+        int x = (sandor::rand() % (ll + 1)) - l;
+        int y = (sandor::rand() % (ll + 1)) - l;
         if (((double)(x * x + y * y) <= d2) && (x != 0 || y != 0)) {
           SXYD xyd1 = {x, y, 0.0};
           if (!isIn(m_m[i], xyd1)) {

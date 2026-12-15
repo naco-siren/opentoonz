@@ -5,6 +5,8 @@
 
 #include "tfilepath.h"
 
+#include <vector>
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TOONZLIB_EXPORTS
@@ -76,6 +78,9 @@ private:
 
   std::map<std::string, TPropertyGroup *>
       m_formatProperties;  //!< [\p owned] Format properties by file extension.
+  //! [\p owned] The groups getFileFormatProperties() replaced, which callers
+  //! may still hold: freed with the object (known issue 21: they leaked).
+  std::vector<TPropertyGroup *> m_replacedFormatProperties;
 
   TRenderSettings *m_renderSettings;
 

@@ -258,11 +258,12 @@ std::vector<std::wstring> sample(const std::vector<std::wstring> &v,
   return out;
 }
 
-// Frame numbers of ten digits or more overflow an int in parseFrame(), the
-// standard settings' parser, old and new alike: undefined behaviour, which
-// the sanitizer build stops on (doc/nexttoonz_known_issues.md, item 27). The
-// project settings' parser has no such problem, so those names are compared
-// there only.
+// Frame numbers of ten digits or more overflowed an int in parseFrame(), the
+// standard settings' parser: undefined behaviour, which the sanitizer build
+// stops on (doc/nexttoonz_known_issues.md, item 27). The new one makes them
+// 0 (test_tfilepath.cpp), the old one still overflows, so those names are
+// compared under the project settings only, whose parser has no such
+// problem.
 bool hasLongNumber(const std::wstring &w) {
   int run = 0;
   for (wchar_t c : w) {

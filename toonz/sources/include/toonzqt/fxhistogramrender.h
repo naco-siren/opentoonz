@@ -44,12 +44,15 @@ public:
 
   void onRenderRasterCompleted(const RenderData &renderData) override;
   void onRenderFailure(const RenderData &renderData, TException &e) override{};
-  void onRenderFinished(){};
+  void onRenderFinished(bool isCanceled = false) override {
+    emit renderFinished();
+  }
 
 signals:
 
   void renderCompleted(const TRasterP &, UINT);
   void renderFailure(double);
+  void renderFinished();
 };
 
 //=========================================================
@@ -81,10 +84,18 @@ private:
   ToonzScene *m_scene;
   Histograms *m_histograms;
   bool m_isCameraViewMode;
+  int m_running   = 0;  // renders started and not yet finished
+  bool m_closing  = false;
 
 public:
   FxHistogramRender();
   ~FxHistogramRender();
+
+  //! Gives the object up: deleted now, or, when a render is running, aborted
+  //! and deleted once the render is over (its port must outlive it). Its
+  //! histograms and scene are no longer used. (Known issue 121: the Fx
+  //! Settings' pages made one each and never freed it.)
+  void close();
 
   static FxHistogramRender *instance();
 
@@ -105,6 +116,7 @@ private:
 
 protected slots:
   void onRenderCompleted(const TRasterP &, UINT);
+  void onRenderFinished();
 };
 
 #endif  // FXHISTOGRAMRENDER_H

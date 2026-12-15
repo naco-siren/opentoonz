@@ -67,7 +67,7 @@ def parse(path: Path) -> dict:
     unchanged <why>: the step after it is not to change the picture. What to
     expect of ours, whatever the others do, is in <name>.expected."""
     case = {"name": path.stem, "about": [], "scene": None, "answers": [(" belongs to ", "Change Project")], "steps": [],
-            "room": "default", "preferences": {}, "unchanged": {}, "expected": []}
+            "room": "default", "preferences": {}, "unchanged": {}, "expected": [], "recent": None}
     beside = path.with_suffix(".expected")
     if beside.is_file():
         case["expected"] = [l.strip() for l in beside.read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -80,6 +80,8 @@ def parse(path: Path) -> dict:
             case["scene"] = line.split()[1]
         elif line.startswith("room "):
             case["room"] = line.split()[1]
+        elif line.startswith("recent "):  # recent <scene>: the one recent scene, in scenes/ of the project
+            case["recent"] = line.split()[1]
         elif line.startswith("pref "):
             _, name, value = line.split(" ", 2)
             case["preferences"][name] = value
@@ -222,12 +224,15 @@ class Hand:
         to.write_text("\n".join(titles(bar, 0)) + "\n")
 
     def menu(self, path: str) -> None:
-        """File/Save All; a slash in a title is written twice."""
+        """File/Save All; a slash in a title is written twice; a title that
+        ends with * is the first that begins so (File/Open Recent Scene File/2.*)."""
         bar = self.s.ask("tree", 0)
         level = [bar]
         for title in (t.replace("//", "/") for t in re.split(r"(?<!/)/(?!/)", path)):
             items = [i for e in level for i in self.items(e)]
-            item = next((i for i in items if i.get("title", "").strip() == title), None)
+            def fits(t: str) -> bool:
+                return t.startswith(title[:-1]) if title.endswith("*") else t == title
+            item = next((i for i in items if fits(i.get("title", "").strip())), None)
             if item is None:
                 raise Failed(f"no {title} in the menu ({', '.join(i['title'] for i in items if i.get('title'))})")
             level = [item]

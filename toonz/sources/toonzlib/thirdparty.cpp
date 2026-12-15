@@ -13,6 +13,19 @@
 #include <QRegularExpression>
 #include <QDir>
 
+namespace {
+
+// The folder of the running program, which relative paths of the programs
+// are from. QCoreApplication::applicationDirPath() needs the application
+// object, which tconverter and the engine for levels do not make: it gave
+// an empty folder and a warning (known issue 63), so ffmpeg next to the
+// program was not found.
+QString programDir() {
+  return QString::fromStdWString(TSystem::getBinDir().getWideString());
+}
+
+}  // namespace
+
 namespace ThirdParty {
 
 //-----------------------------------------------------------------------------
@@ -64,7 +77,7 @@ void getFFmpegAudioSupported(QStringList &exts) {
 bool findFFmpeg(QString dir) {
   // Relative path
   if (dir.isEmpty() || dir.at(0) == ".") {
-    dir = QCoreApplication::applicationDirPath() + "/" + dir;
+    dir = programDir() + "/" + dir;
   }
 
   // Check if both executables exist
@@ -179,7 +192,7 @@ void setFFmpegTimeout(int secs) {
 void runFFmpeg(QProcess &process, const QStringList &arguments) {
   QString dir = Preferences::instance()->getFfmpegPath();
   if (dir.at(0) == '.')  // Relative path
-    dir = QCoreApplication::applicationDirPath() + "/" + dir;
+    dir = programDir() + "/" + dir;
 
   process.start(dir + FFMPEG_EXE, arguments);
 }
@@ -189,7 +202,7 @@ void runFFmpeg(QProcess &process, const QStringList &arguments) {
 void runFFprobe(QProcess &process, const QStringList &arguments) {
   QString dir = Preferences::instance()->getFfmpegPath();
   if (dir.at(0) == '.')  // Relative path
-    dir = QCoreApplication::applicationDirPath() + "/" + dir;
+    dir = programDir() + "/" + dir;
 
   process.start(dir + FFPROBE_EXE, arguments);
 }
@@ -258,7 +271,7 @@ bool findRhubarb(QString dir) {
 
   // Relative path
   if (dir.isEmpty() || dir.at(0) == ".") {
-    dir = QCoreApplication::applicationDirPath() + "/" + dir;
+    dir = programDir() + "/" + dir;
   }
 
   // Check if executable exist
@@ -297,7 +310,7 @@ QString autodetectRhubarb() {
 void runRhubarb(QProcess &process, const QStringList &arguments) {
   QString dir = Preferences::instance()->getRhubarbPath();
   if (dir.at(0) == '.')  // Relative path
-    dir = QCoreApplication::applicationDirPath() + "/" + dir;
+    dir = programDir() + "/" + dir;
 
   process.start(dir + RHUBARB_EXE, arguments);
 }

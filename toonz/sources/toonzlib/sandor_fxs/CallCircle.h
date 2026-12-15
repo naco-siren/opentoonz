@@ -11,6 +11,7 @@
 #include <string.h>
 #include "SDef.h"
 #include "STColSelPic.h"
+#include "sandorrandom.h"
 
 int xydwCompare(const void *a, const void *b);
 
@@ -128,7 +129,8 @@ public:
             if (*pSel > (UCHAR)0) {
               double q  = m_r * (double)((*pSel) - 1) / 254.0;
               int rani  = I_ROUND(random);
-              int ranii = rani > 0 ? rand() % (2 * rani) - 15 * rani / 8 : 0;
+              int ranii =
+                  rani > 0 ? sandor::rand() % (2 * rani) - 15 * rani / 8 : 0;
               q         = q * (1.0 + (double)ranii / 100.0);
               draw(drawB.get(), pic.m_lX, pic.m_lY, x, y, q);
             }

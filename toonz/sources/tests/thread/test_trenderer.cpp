@@ -376,9 +376,9 @@ TEST_F(TRendererNotifications, AnEscapingExceptionStillEndsTheRender) {
 }
 
 // Aborting a render: the tasks that have not run yet fail at once, on their
-// render threads, and the end arrives once on the main thread. Not as
-// canceled: TRendererImp::notifyRenderFinished() calls onRenderFinished()
-// without the flag it was given (known issue 53), and this pins it as it is.
+// render threads, and the end arrives once on the main thread, as canceled
+// (known issue 53: TRendererImp::notifyRenderFinished() called
+// onRenderFinished() without the flag it was given, always false).
 TEST_F(TRendererNotifications, AnAbortedRenderEndsCanceled) {
   g_script.delayMs = 60;
   TRenderer renderer(1);
@@ -387,8 +387,9 @@ TEST_F(TRendererNotifications, AnAbortedRenderEndsCanceled) {
   ASSERT_TRUE(waitFor([this] { return count("started") > 0; }));
   renderer.abortRendering(id);
   ASSERT_TRUE(waitFor([this] { return m_port.m_finished.load(); }));
-  EXPECT_EQ(count("finished main"), 1);
+  EXPECT_EQ(count("finished canceled main"), 1);
   EXPECT_EQ(count("finished"), 1);
+  EXPECT_TRUE(m_port.m_canceled);
   EXPECT_GT(count("failed"), 0);
   for (const std::string &e : events())
     if (e.compare(0, 6, "failed") == 0)

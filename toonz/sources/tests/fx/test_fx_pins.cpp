@@ -215,24 +215,31 @@ TEST(FxPins, EachChangedFxAtItsDefaults) {
       const std::string h = hashOf(ras, opaque);
       std::string result =
           h + " (" + std::to_string(opaque) + " not transparent)";
-#if defined(__GNUC__) && !defined(__clang__)
-      // The order in which the tiles take off depends on the compiler (known
-      // issue 105): Iwa_Particles_Engine::initParticleOrigins() draws two
-      // random numbers in the arguments of one call, which GCC evaluates from
-      // right to left and Clang from left to right. Every other line of the
-      // files is the same for both. At frame 0 the tiles are still in place.
-      if (std::string(id) == "STD_iwa_TiledParticlesFx" && frame == 7) {
-        EXPECT_EQ(result, "83b330e9b00333ed (17646 not transparent)")
-            << id << " frame 7, as GCC makes it";
-        result = "c94b4bb7263790f1 (17459 not transparent)";  // as in the files
-      }
-#endif
       out += std::string(id) + " frame " + std::to_string((int)frame) + ": " +
              result + "\n";
     }
   }
   TVectorRasterizer::select(wasSelected);
   nexttoonz_test::expectPinnedText("fx", "pins." + plat, out);
+}
+
+// Known issue 19: the line blur was left out of debug builds (its file was
+// inside #ifdef NDEBUG, for no reason found), so a scene with it did not
+// load there. It is in every build now, and renders the pattern; the
+// sanitizer job's debug build runs this with its assertions.
+TEST(FxPins, TheLineBlurIsInEveryBuild) {
+  TFx *fx = TFx::create("STD_inoLineBlurFx");
+  ASSERT_TRUE(fx);
+  TRasterFxP rfx = fx;
+  ASSERT_TRUE(rfx);
+  TRasterFxP pattern = new PinPatternFx;
+  ASSERT_EQ(fx->getInputPortCount(), 1);
+  fx->getInputPort(0)->setFx(pattern.getPointer());
+  TRaster32P ras = render(rfx, 0.0, TRectD(-128, -96, 128, 96));
+  ASSERT_TRUE(ras);
+  long opaque;
+  hashOf(ras, opaque);
+  EXPECT_GT(opaque, 0);
 }
 
 // The glare fx with an iris it draws itself (its default is a picture on its

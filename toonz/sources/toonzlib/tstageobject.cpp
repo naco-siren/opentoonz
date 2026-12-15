@@ -31,6 +31,7 @@
 
 // STD includes
 #include <fstream>
+#include <mutex>
 #include <set>
 
 using namespace std;
@@ -477,7 +478,22 @@ TStageObject::~TStageObject() {
 
 //-----------------------------------------------------------------------------
 
+namespace {
+// The lazily computed data of the stage objects (the keyframes, the frame
+// the placements are for, the local and absolute placements) is changed
+// under this lock. Render threads share the scene's stage objects and ask
+// for placements of different frames at once; one could get the placement
+// of another's frame (known issue 39). One lock for all of them: a
+// placement is made from the parents', and invalidating one invalidates
+// the children. Recursive, as getPlacement() calls itself on the parent.
+std::recursive_mutex &placementMutex() {
+  static std::recursive_mutex mutex;
+  return mutex;
+}
+}  // namespace
+
 const TStageObject::LazyData &TStageObject::lazyData() const {
+  std::lock_guard<std::recursive_mutex> lock(placementMutex());
   return m_lazyData([this](LazyData &ld) { this->update(ld); });
 }
 
@@ -509,6 +525,7 @@ void TStageObject::onChange(const class TParamChange &c) {
   // Thus, we're just SCHEDULING for a data refresh. The actual refresh happens
   // whenever the scheduled data is accessed.
 
+  std::lock_guard<std::recursive_mutex> lock(placementMutex());
   if (c.m_keyframeChanged)
     m_lazyData.invalidate();  // Both invalidate placement AND keyframes
   else
@@ -1337,6 +1354,7 @@ inline double getPosPathAtCP(const TStroke* path, int cpIndex)
 */
 
 TAffine TStageObject::computeLocalPlacement(double frame) {
+  std::lock_guard<std::recursive_mutex> lock(placementMutex());
   frame = paramsTime(frame);
 
   if (lazyData().m_time != frame) {
@@ -1396,6 +1414,7 @@ TAffine TStageObject::computeLocalPlacement(double frame) {
 //-----------------------------------------------------------------------------
 
 TAffine TStageObject::getPlacement(double t) {
+  std::lock_guard<std::recursive_mutex> lock(placementMutex());
   double &time = lazyData().m_time;
 
   if (time == t) return m_absPlacement;
@@ -1459,6 +1478,7 @@ void TStageObject::setNoScaleZ(double noScaleZ) {
 //-----------------------------------------------------------------------------
 
 void TStageObject::invalidate(LazyData &ld) const {
+  std::lock_guard<std::recursive_mutex> lock(placementMutex());
   // Since this is an invalidation function, access to the invalidable data
   // should
   // not trigger a data update

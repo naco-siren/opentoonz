@@ -17,6 +17,8 @@
 #include <QDir>
 #include <QFile>
 #include <QDateTime>
+
+#include <cmath>
 #include <QCryptographicHash>  // For MD5 hash
 #include "tmessage.h"
 #include "thirdparty.h"
@@ -358,7 +360,9 @@ ffmpegFileInfo Ffmpeg::getInfo() const {
       infoText.close();
       QString text         = QString::fromUtf8(ba.constData(), ba.size());
       QStringList textlist = text.split(" ", Qt::SkipEmptyParts);
-      if (textlist.size() >= 4) {
+      // (the fifth field: the frame count is ffprobe's own, known issue 74;
+      // a cache written before it is probed again)
+      if (textlist.size() >= 5 && textlist[4] == "count2") {
         m_lx         = textlist[0].toInt();
         m_ly         = textlist[1].toInt();
         m_frameRate  = textlist[2].toDouble();
@@ -410,7 +414,7 @@ ffmpegFileInfo Ffmpeg::getInfo() const {
   // Write to cache file (even if some values are zero)
   QFile infoText(tempPath);
   if (infoText.open(QIODevice::WriteOnly | QIODevice::Text)) {
-    QString infoToWrite = QString("%1 %2 %3 %4\n")
+    QString infoToWrite = QString("%1 %2 %3 %4 count2\n")
                               .arg(m_lx)
                               .arg(m_ly)
                               .arg(m_frameRate, 0, 'f', 3)
@@ -504,43 +508,34 @@ TDimension Ffmpeg::getSize() const {
 int Ffmpeg::getFrameCount() const {
   if (m_frameCount > 0) return m_frameCount;
 
-  QStringList frameCountArgs;
-  frameCountArgs << "-v" << "error" << "-count_frames" << "-select_streams"
-                 << "v:0" << "-show_entries" << "stream=duration" << "-of"
-                 << "default=nokey=1:noprint_wrappers=1" << m_path.getQString();
-
-  QString frameResults;
-  try {
-    frameResults = runFfprobe(frameCountArgs);
-  } catch (const TImageException &) {
-    frameResults = "";
-  }
+  // The frames ffprobe counts in the stream (-count_frames decodes it). The
+  // count was taken from the duration times the frame rate first, cut down
+  // to an integer: 8 frames of a gif, mp4 or mov came out 7.99 and were read
+  // as 7, the last one lost (known issue 74). The duration, rounded, is only
+  // the fallback now.
+  auto probe = [this](const char *entry) {
+    QStringList args;
+    args << "-v" << "error" << "-count_frames" << "-select_streams" << "v:0"
+         << "-show_entries" << entry << "-of"
+         << "default=nokey=1:noprint_wrappers=1" << m_path.getQString();
+    try {
+      return runFfprobe(args);
+    } catch (const TImageException &) {
+      return QString();
+    }
+  };
 
   int count = 0;
-  if (!frameResults.isEmpty()) {
+  QString frameResults = probe("stream=nb_read_frames");
+  if (!frameResults.isEmpty()) count = frameResults.toInt();
+
+  if (count <= 0) {
+    count        = 0;
+    frameResults = probe("stream=duration");
     bool ok         = false;
     double duration = frameResults.toDouble(&ok);
-    if (ok && duration > 0) {
-      count = static_cast<int>(duration * getFrameRate());
-    }
-  }
-
-  if (!count) {
-    frameCountArgs.clear();
-    frameCountArgs << "-v" << "error" << "-count_frames" << "-select_streams"
-                   << "v:0" << "-show_entries" << "stream=nb_read_frames"
-                   << "-of" << "default=nokey=1:noprint_wrappers=1"
-                   << m_path.getQString();
-
-    try {
-      frameResults = runFfprobe(frameCountArgs);
-    } catch (const TImageException &) {
-      frameResults = "";
-    }
-
-    if (!frameResults.isEmpty()) {
-      count = frameResults.toInt();
-    }
+    if (ok && duration > 0)
+      count = static_cast<int>(std::lround(duration * getFrameRate()));
   }
 
   m_frameCount = count;
