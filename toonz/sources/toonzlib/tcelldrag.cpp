@@ -145,7 +145,13 @@ void TCellMoveDrag::Cells::storeHolds() {
     TXshCell currentCell;
     for (int r = r0; r <= r1 + 1; r++) {
       TXshCell cell = column->getCellColumn()->getCell(r);
-      if (cell == currentCell) continue;
+      // The cell after the block starts where the block was, even when it
+      // repeats the block's last cell (known issue 129: it was not recorded
+      // then, and putting the arrangement back lost what was left of the
+      // hold, so the result depended on where the pointer had stopped).
+      const bool afterBlock =
+          !(m_qualifiers & eCopyCells) && r == m_startRow + m_rowCount;
+      if (cell == currentCell && !afterBlock) continue;
       if (m_qualifiers & eCopyCells)
         changes[r] = cell;
       else if (r < m_startRow)

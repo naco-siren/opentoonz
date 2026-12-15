@@ -791,19 +791,51 @@ TEST_F(XsheetCmds, TheLastCellOfASoundStays) {
   EXPECT_TRUE(m_xsh->isColumnEmpty(0));
 }
 
-// Known issue 129: what is left of the hold the block was taken from is lost
-// if the pointer stops on the way, and comes back with a redo.
-TEST_F(XsheetCmds, AHoldFromTheFirstRowDependsOnTheWay) {
+// Known issue 129: what was left of the hold the block was taken from was
+// lost if the pointer stopped on the way, and came back with a redo. It is
+// kept, the same whichever way the pointer goes.
+TEST_F(XsheetCmds, AHoldFromTheFirstRowIsTheSameWhateverTheWay) {
   put(0, "a1 a1 a1 b1 b1 b1");
+  {
+    TCellMoveDrag drag(0, 0, 0, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("a1 a1 a1 b1 b1 b1", cells(0));
   TCellMoveDrag drag(0, 0, 0, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
   EXPECT_TRUE(drag.moveTo(1, 0));
   EXPECT_TRUE(drag.moveTo(3, 0));
-  EXPECT_EQ("- - b1 a1 a1 a1", cells(0));
+  EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
   drag.end();
   undo();
   EXPECT_EQ("a1 a1 a1 b1 b1 b1", cells(0));
   redo();
   EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
+}
+
+// The same away from the first row: the cell after the block repeats the
+// block's last cell, and was not recorded where the block had been.
+TEST_F(XsheetCmds, AHoldTheBlockWasTakenFromIsKept) {
+  put(0, "b2 a1 a1 b1");
+  {
+    TCellMoveDrag drag(1, 0, 1, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    EXPECT_EQ("b2 a1 b1 a1", cells(0));
+    drag.end();
+  }
+  undo();
+  EXPECT_EQ("b2 a1 a1 b1", cells(0));
+  TCellMoveDrag drag(1, 0, 1, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+  EXPECT_TRUE(drag.moveTo(2, 0));
+  EXPECT_TRUE(drag.moveTo(3, 0));
+  EXPECT_EQ("b2 a1 b1 a1", cells(0));
+  drag.end();
+  undo();
+  EXPECT_EQ("b2 a1 a1 b1", cells(0));
+  redo();
+  EXPECT_EQ("b2 a1 b1 a1", cells(0));
 }
 
 // Known issue 128: the type of the column i rows further was looked at, not
