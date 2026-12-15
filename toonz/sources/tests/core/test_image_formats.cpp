@@ -392,7 +392,6 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"alpha.png", {{"Alpha Channel", L"true"}}, false},
       {"noalpha.png", {{"Alpha Channel", L"false"}}, false},
 
-      // ("16 bits" crashes in TImageWriter::save, known issue 77)
       {"24.tga", {{"Bits Per Pixel", L"24 bits"}, {"Compression", L"false"}}, true},
       {"24rle.tga", {{"Bits Per Pixel", L"24 bits"}, {"Compression", L"true"}}, true},
       {"32.tga", {{"Bits Per Pixel", L"32 bits"}, {"Compression", L"false"}}, true},
@@ -426,6 +425,34 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"8.bmp", {{"Bits Per Pixel", L"8 bits (Greyscale)"}}, true},
   };
   writeAndReadBack(cases, img, "rasters");
+}
+
+// Known issue 77: tga's "16 bits" crashed in TImageWriter::save. They are
+// 5 bits a channel and no alpha.
+TEST_F(ImageFormats, TgaOf16BitsIsWritten) {
+  TRaster32P pattern = patternRaster();
+  TRasterImageP img(pattern);
+  const TFilePath dir = scratch("tga16");
+  for (const wchar_t *compression : {L"false", L"true"}) {
+    const TFilePath fp =
+        dir + (std::string("16") + (compression[0] == L't' ? "rle" : "") +
+               ".tga");
+    SCOPED_TRACE(fp.getLevelName());
+    writePicture(fp, img,
+                 {{"Bits Per Pixel", L"16 bits"}, {"Compression", compression}});
+    if (compression[0] == L'f')
+      EXPECT_EQ(readFile(fp).size(), size_t(18 + 2 * kW * kH));
+    TRaster32P back = loadRaster(fp);
+    ASSERT_TRUE(back);
+    ASSERT_EQ(back->getSize(), pattern->getSize());
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        const TPixel32 a = pattern->pixels(y)[x], b = back->pixels(y)[x];
+        ASSERT_EQ(a.r >> 3, b.r >> 3) << x << "," << y;
+        ASSERT_EQ(a.g >> 3, b.g >> 3) << x << "," << y;
+        ASSERT_EQ(a.b >> 3, b.b >> 3) << x << "," << y;
+      }
+  }
 }
 
 TEST_F(ImageFormats, JpgIsWrittenAndReadBackWithinATolerance) {
