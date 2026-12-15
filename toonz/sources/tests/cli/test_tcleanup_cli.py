@@ -25,9 +25,10 @@ Fixed in step 11.2c (the tests say so where they do):
   from any folder (known issue 64);
 - a scene, or a cleanup settings file, outside a project dereferenced a
   null project and crashed; it says "Couldn't find the project" (-2).
-Pinned as it is: known issue 67, -overwriteNoPaint on a level cleaned
-before makes its nopaint folder from the coded path ("+drawings/nopaint"),
-fails, and returns 0 having done nothing.
+Fixed since: known issue 67, -overwriteNoPaint on a level cleaned before
+made its nopaint folder from the coded path ("+drawings/nopaint"), failed,
+and returned 0 having done nothing; it cleans into the copy without paint,
+and a folder it cannot make is an error.
 """
 
 from __future__ import annotations
@@ -185,14 +186,31 @@ class TcleanupCli(unittest.TestCase):
         for n, data in first.items():
             self.assertEqual((self.project / n).read_bytes(), data, n)
 
-    def test_known_issue_67_overwrite_no_paint_does_nothing_on_a_cleaned_level(self):
+    def test_known_issue_67_overwrite_no_paint_cleans_into_the_copy_only(self):
         self.assertEqual(self.tcleanup("@P/scenes/raster_png_basic.tnz").rc, 0)
-        scene = (self.project / "scenes" / "raster_png_basic.tnz").read_bytes()
+        level = (self.project / "drawings" / "bg_gradient.tlv").read_bytes()
+        copy = self.project / "drawings" / "nopaint" / "bg_gradient_np.tlv"
+        copy.unlink()
         r = self.tcleanup("@P/scenes/raster_png_basic.tnz", "-overwriteNoPaint")
-        # it makes "+drawings/nopaint" (the coded path), fails and returns 0
         self.assertEqual(r.rc, 0, r.err)
-        self.assertEqual(r.out_lines, ["project:reference_project"])
-        self.assertEqual((self.project / "scenes" / "raster_png_basic.tnz").read_bytes(), scene)
+        lines = ["project:reference_project", "targetPath = +drawings/nopaint/bg_gradient_np.tlv",
+                 "cleanupping bg_gradient path=<w>/project/drawings/nopaint/bg_gradient_np.tlv"]
+        lines += [f"  {f:04d}" for f in range(1, 9)] + ["updating scene raster_png_basic"]
+        self.assertEqual(r.out_lines, lines)
+        self.assertTrue(copy.is_file())
+        self.assertEqual((self.project / "drawings" / "bg_gradient.tlv").read_bytes(), level)
+        # the scene keeps the level's own path
+        text = (self.project / "scenes" / "raster_png_basic.tnz").read_text()
+        self.assertIn('"+drawings/bg_gradient.tlv"', text)
+        self.assertNotIn("nopaint", text)
+
+    def test_known_issue_67_a_nopaint_folder_it_cannot_make_is_an_error(self):
+        self.assertEqual(self.tcleanup("@P/scenes/raster_png_basic.tnz").rc, 0)
+        shutil.rmtree(self.project / "drawings" / "nopaint")
+        (self.project / "drawings" / "nopaint").write_text("a file in the way")
+        r = self.tcleanup("@P/scenes/raster_png_basic.tnz", "-overwriteNoPaint")
+        self.assertEqual(r.rc, 255, r.err)  # main() returns -1
+        self.assertIn("Can't make directory", r.err)
 
     def test_only_visible_columns(self):
         # every column of the scene is visible: the same as without

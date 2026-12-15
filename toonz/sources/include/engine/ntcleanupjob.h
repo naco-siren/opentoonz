@@ -68,13 +68,14 @@ public:
   const char *projectName() const noexcept;
 
   // Cleans up. ok when it went to the end (frames that could not be read
-  // are reported, and skipped); also ok, with stopped() true, when it gave
-  // up because a nopaint folder could not be made (known issue 67, as
-  // tcleanup did: nothing after it is done); badInput when the settings
-  // file's level cannot be loaded (the message is tcleanup's line);
-  // internal for an exception. Once per job.
+  // are reported, and skipped); environment when a nopaint folder cannot be
+  // made; badInput when the settings file's level cannot be loaded (the
+  // message is tcleanup's line); internal for an exception. Once per job.
   Status run() noexcept;
 
+  // Whether it gave up and said ok: never since known issue 67 was fixed
+  // (it gave up so when the nopaint folder, made from the coded path,
+  // could not be made). Kept for the callers.
   bool stopped() const noexcept;
   int levelsDone() const noexcept;
 

@@ -172,8 +172,12 @@ TEST(CleanupJob, ASecondCleanupSkipsAndOverwriteAllRedoesTheSame) {
   }
 }
 
-// known issue 67, as tcleanup: it gives up
-TEST(CleanupJob, OverwriteNoPaintOnACleanedLevelStops) {
+// Known issue 67: -overwriteNoPaint on a level cleaned before made its
+// nopaint folder from the coded path ("+drawings/nopaint", in the current
+// folder), failed, and gave up saying ok, having done nothing. It cleans the
+// level again into the copy without paint now; the level itself, and the
+// path the scene has for it, stay.
+TEST(CleanupJob, OverwriteNoPaintOnACleanedLevelWritesTheCopyOnly) {
   fs::path p = freshProject("nopaint");
   fs::path tnz = p / "scenes" / "raster_png_basic.tnz";
   {
@@ -182,14 +186,50 @@ TEST(CleanupJob, OverwriteNoPaintOnACleanedLevelStops) {
     ASSERT_TRUE(job->run().ok());
     ASSERT_TRUE(scene->save(nullptr).ok());
   }
+  const std::string level = read(p / "drawings" / "bg_gradient.tlv");
+  const fs::path copy     = p / "drawings" / "nopaint" / "bg_gradient_np.tlv";
+  ASSERT_TRUE(fs::exists(copy));
+  fs::remove(copy);
   auto scene = openNoResources(tnz);
   std::unique_ptr<nt::CleanupJob> job(scene->newCleanupJob(nullptr));
   job->setOverwriteNoPaint(true);
   Recorder recorder;
   job->setReportCallback(&Recorder::record, &recorder);
   EXPECT_TRUE(job->run().ok());
-  EXPECT_TRUE(job->stopped());
-  EXPECT_TRUE(recorder.lines.empty());
+  EXPECT_FALSE(job->stopped());
+  ASSERT_FALSE(recorder.lines.empty());
+  EXPECT_EQ(recorder.lines.front(),
+            "level bg_gradient +drawings/nopaint/bg_gradient_np.tlv");
+  EXPECT_EQ(recorder.count("frame "), 8);
+  EXPECT_EQ(recorder.count("error "), 0);
+  EXPECT_EQ(read(p / "drawings" / "bg_gradient.tlv"), level);
+  EXPECT_TRUE(fs::exists(copy));
+  ASSERT_TRUE(scene->save(nullptr).ok());
+  const std::string text = read(tnz);
+  EXPECT_NE(text.find("\"+drawings/bg_gradient.tlv\""), std::string::npos);
+  EXPECT_EQ(text.find("nopaint"), std::string::npos);
+}
+
+// ... and when the nopaint folder cannot be made, it says so
+TEST(CleanupJob, OverwriteNoPaintWithoutAFolderFails) {
+  fs::path p = freshProject("nopaint_fails");
+  fs::path tnz = p / "scenes" / "raster_png_basic.tnz";
+  {
+    auto scene = openNoResources(tnz);
+    std::unique_ptr<nt::CleanupJob> job(scene->newCleanupJob(nullptr));
+    ASSERT_TRUE(job->run().ok());
+    ASSERT_TRUE(scene->save(nullptr).ok());
+  }
+  const std::string level = read(p / "drawings" / "bg_gradient.tlv");
+  fs::remove_all(p / "drawings" / "nopaint");
+  std::ofstream(p / "drawings" / "nopaint") << "a file in the way";
+  auto scene = openNoResources(tnz);
+  std::unique_ptr<nt::CleanupJob> job(scene->newCleanupJob(nullptr));
+  job->setOverwriteNoPaint(true);
+  const nt::Status status = job->run();
+  EXPECT_EQ(status.code(), nt::Code::environment);
+  EXPECT_NE(std::string(status.message()).find("nopaint"), std::string::npos);
+  EXPECT_EQ(read(p / "drawings" / "bg_gradient.tlv"), level);
 }
 
 TEST(CleanupJob, ASceneWithNothingToCleanUp) {

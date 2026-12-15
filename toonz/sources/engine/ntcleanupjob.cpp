@@ -445,14 +445,18 @@ Status CleanupJob::Imp::cleanup() {
       overwrite         = true;
       originalLevelPath = scene->codeFilePath(targetPath);
       isReCleanup       = true;
-      // known issue 67: the coded path, relative to the current folder
-      TFilePath nopaintDir = targetPath.getParentDir() + "nopaint";
-      if (!TFileStatus(nopaintDir).doesExist()) {
+      // the folder where the level is (known issue 67: it was made from the
+      // coded path, "+drawings/nopaint" in the current folder, which failed,
+      // and the job gave up saying nothing)
+      TFilePath nopaintDir = actualTargetPath.getParentDir() + "nopaint";
+      if (!TFileStatus(nopaintDir).isDirectory()) {
         try {
           TSystem::mkDir(nopaintDir);
         } catch (...) {
-          m_stopped = true;
-          return status;  // tcleanup returned 0 here
+          return Status(Code::environment,
+                        ("Can't make directory " +
+                         ::to_string(nopaintDir.getWideString()))
+                            .c_str());
         }
       }
       targetPath =
