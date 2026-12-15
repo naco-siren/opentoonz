@@ -51,15 +51,15 @@ enum class CallbackThread : int {
   render = 1,
 };
 
-// Whose way of rendering a scene. The application's Render command and
-// tcomposer (the batches, the farm) do not agree, and each keeps its own
-// until the owner decides about it (step 20.1c, decision Q20.1-C of
-// 2026-12-13, known issue 104).
+// Whose way of rendering a scene: the application's Render command, or
+// tcomposer (the batches, the farm). Both take the range as the scene's
+// frames, stretched afterwards, round what the stretch gives up, and render
+// the right eye half a frame later than the left one (known issue 104:
+// tcomposer took the range as frames of the stretched scene, and its right
+// eye at the left one's instant; decision of 2026-12-14). They still differ
+// in what follows.
 enum class RenderWay : int {
   tcomposer = 0,
-  // - The range is the scene's frames, stretched afterwards (tcomposer's: of
-  //   the stretched frames), and what the stretch gives is rounded up.
-  // - The right eye is half a frame later than the left one.
   // - A movie type without transparency (avi, 3gp, mp4) gets the scene's
   //   background colour opaque; the scene's own is unchanged when start()
   //   returns. Any other type's writer gets it for the pictures without

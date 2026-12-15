@@ -84,7 +84,7 @@ TEST(RenderFrames, AreTheOnesTheRenderCommandTook) {
   EXPECT_GT(compared, 1000);
 }
 
-// The numbers themselves, where tcomposer takes others (known issue 104)
+// The numbers themselves, which tcomposer takes too since known issue 104
 TEST(RenderFrames, OfATimeStretch) {
   // twice as long, frames 11 to 20: those frames, by halves
   RenderFrames f = applicationRenderFrames(10, 19, 1, 25, 50);

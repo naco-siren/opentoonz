@@ -505,21 +505,18 @@ Status RenderJob::Imp::frames(RenderFrames &out, double &rightEye) const {
     return Status();
   }
 
-  // tcomposer's main() and generateMovie()
+  // tcomposer's main() and generateMovie(): its own range, and the frames
+  // as the application takes them (known issue 104: with a time stretch it
+  // took the range as frames of the stretched scene, and its right eye was
+  // at the left one's instant, so a scene rendered in a batch or on the farm
+  // came out otherwise than from the application)
   int r0 = (m_rangeSet ? m_from : settings.from) - 1;
   int r1 = (m_rangeSet ? m_to : settings.to) - 1;
   if (r0 < 0) r0 = 0;
   if (r1 < 0 || r1 >= scene->getFrameCount()) r1 = scene->getFrameCount() - 1;
   if (r1 < r0) return empty;
-  double timeStretchFactor = stretchFrom / stretchTo;
-  int numFrames            = (int)((r1 - r0 + 1) / timeStretchFactor);
-  double r                 = (r0)*timeStretchFactor;
-  double stepd             = step * timeStretchFactor;
-  out.m_frames.clear();
-  for (int i = 0; i < numFrames; i += step, r += stepd)
-    out.m_frames.push_back(r);
-  out.m_halfFrame = 0.5 * timeStretchFactor;
-  rightEye        = 0;
+  out      = applicationRenderFrames(r0, r1, step, stretchFrom, stretchTo);
+  rightEye = out.m_halfFrame;
   return Status();
 }
 
