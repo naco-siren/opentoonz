@@ -192,9 +192,9 @@ TEST_F(XsheetOps, InsertColumnShiftsStageObjects) {
                    2.5);
 }
 
-// Characterisation: clearCells() blanks cells in place and removeCells()
-// deletes them and shifts the cells below up. (The doc comments on the two
-// functions in txsheet.h describe it the other way round.)
+// clearCells() blanks cells in place and removeCells() deletes them and
+// shifts the cells below up. (Known issue 8: the doc comments on the two
+// functions in txsheet.h said it the other way round.)
 TEST_F(XsheetOps, ClearCellsBlanksInPlace) {
   fill(0, m_a, 6);
 
