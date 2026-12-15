@@ -462,6 +462,11 @@ TImage *TDrawingCmd::touchDrawing(int row, int col, const TouchOptions &options,
   // select one from supported level types
   // default level type is preferred
   if (options.levelTypes.empty()) return nullptr;
+  // A column of another kind (an fx column, say) takes no drawing: the level
+  // would be made, and left in the scene (known issue 133)
+  if (TXshColumn *column = xsh->getColumn(col))
+    if (!column->isEmpty() && column->getColumnType() != TXshColumn::eLevelType)
+      return nullptr;
   int levelType = pref->getDefLevelType();
   if (std::find(options.levelTypes.begin(), options.levelTypes.end(),
                 levelType) == options.levelTypes.end())

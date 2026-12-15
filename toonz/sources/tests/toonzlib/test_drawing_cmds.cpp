@@ -284,7 +284,9 @@ TEST_F(DrawingCmds, BlankDrawingInAnEmptyColumnIsUndone) {
 
 // Known issue 133: the level is made before it turns out that the column does
 // not take its drawings, and stays in the scene.
-TEST_F(DrawingCmds, AFailedBlankDrawingLeavesAnEmptyLevel) {
+// Known issue 133: it left an empty level in the scene, that no undo took
+// away.
+TEST_F(DrawingCmds, AFailedBlankDrawingLeavesNoLevel) {
   TFxP card = TFxUtil::makeColorCard(TPixel32::Red);
   TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
   column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
@@ -293,8 +295,17 @@ TEST_F(DrawingCmds, AFailedBlankDrawingLeavesAnEmptyLevel) {
   const int history = TUndoManager::manager()->getHistoryCount();
   EXPECT_FALSE(
       TDrawingCmd::createBlankDrawing(8, 0, false, AnyType, m_ctx).error.empty());
-  EXPECT_EQ(levels + 1, scene()->getLevelSet()->getLevelCount());
+  EXPECT_EQ(levels, scene()->getLevelSet()->getLevelCount());
+  // within the fx's cells too
+  EXPECT_FALSE(
+      TDrawingCmd::createBlankDrawing(3, 0, false, AnyType, m_ctx).error.empty());
+  EXPECT_FALSE(
+      TDrawingCmd::insertBlankDrawing(3, 0, AnyType, m_ctx).error.empty());
+  EXPECT_EQ(levels, scene()->getLevelSet()->getLevelCount());
   EXPECT_EQ(history, TUndoManager::manager()->getHistoryCount());
+  // and an empty column still gets one
+  EXPECT_TRUE(TDrawingCmd::createBlankDrawing(0, 1, false, AnyType, m_ctx));
+  EXPECT_EQ(levels + 1, scene()->getLevelSet()->getLevelCount());
 }
 
 TEST_F(DrawingCmds, BlankDrawingIsInsertedAfterTheHold) {
