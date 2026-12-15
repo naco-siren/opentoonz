@@ -138,6 +138,10 @@ public:
     int m_toFrame;
     int m_frameRate;
     bool m_isPreview;
+    // false: for a file (a rendered movie, an exported sound track), in the
+    // scene's format; true: for the default output device, in the format
+    // nearest to it that the device takes (known issue 93)
+    bool m_forDevice;
 
     SoundProperties();
     ~SoundProperties();

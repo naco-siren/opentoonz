@@ -932,7 +932,8 @@ void TXshSoundColumn::scrub(int fromFrame, int toFrame) {
 
 TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
                                                    double fps,
-                                                   TSoundTrackFormat format) {
+                                                   TSoundTrackFormat format,
+                                                   bool forDevice) {
   int levelsCount = m_levels.size();
 
   if (levelsCount == 0) return 0;
@@ -982,9 +983,9 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 #ifdef _WIN32
   if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
 #else
-  // the default output device's format nearest to this one (decision
-  // Q17-D); without a service, the format itself
-  format = TSoundOutputDevice::nearestDeviceFormat(format);
+  // to play it: the default output device's format nearest to this one
+  // (decision Q17-D); without a service, the format itself
+  if (forDevice) format = TSoundOutputDevice::nearestDeviceFormat(format);
 #endif
   // Create the soundTrack
   double samplePerFrame = format.m_sampleRate / fps;
@@ -1052,7 +1053,7 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 
 TSoundTrackP TXshSoundColumn::mixingTogether(
     const std::vector<TXshSoundColumn *> &vect, int fromFrame, int toFrame,
-    double fps) {
+    double fps, bool forDevice) {
   int offset       = 0xffff;
   long sampleCount = 0;
   std::vector<TSoundTrackP> tracks;
@@ -1080,7 +1081,7 @@ TSoundTrackP TXshSoundColumn::mixingTogether(
     TXshSoundColumn *oldC = c;
     c                     = vect[j];
     if (j == 0) {
-      mix = c->getOverallSoundTrack(fromFrame, toFrame, fps, format);
+      mix = c->getOverallSoundTrack(fromFrame, toFrame, fps, format, forDevice);
       TSoundTrackP mixedTrack =
           TSoundTrack::create(mix->getFormat(), mix->getSampleCount());
       mix = TSop::mix(mixedTrack, mix, 1.0, c->getVolume());
@@ -1092,7 +1093,9 @@ TSoundTrackP TXshSoundColumn::mixingTogether(
       continue;
     }
     mix =
-        TSop::mix(mix, c->getOverallSoundTrack(fromFrame, toFrame, fps, format),
+        TSop::mix(mix,
+                  c->getOverallSoundTrack(fromFrame, toFrame, fps, format,
+                                          forDevice),
                   1.0, c->getVolume());
   }
 

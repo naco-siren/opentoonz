@@ -268,6 +268,7 @@ false,0);
     m_status                       = 2;
     TXsheet::SoundProperties *prop = new TXsheet::SoundProperties();
     prop->m_frameRate              = m_fps;
+    prop->m_forDevice              = false;  // for the movie (issue 93)
     TSoundTrack *snd               = scene.getXsheet()->makeSound(prop);
     if (!snd || m_filepath.getDots() == "..") {
       m_whiteSample += sceneFrameCount * 918;

@@ -136,7 +136,11 @@ private:
 //-----------------------------------------------------------------------------
 
 TXsheet::SoundProperties::SoundProperties()
-    : m_fromFrame(-1), m_toFrame(-1), m_frameRate(-1), m_isPreview(false) {}
+    : m_fromFrame(-1)
+    , m_toFrame(-1)
+    , m_frameRate(-1)
+    , m_isPreview(false)
+    , m_forDevice(true) {}
 
 //-----------------------------------------------------------------------------
 
@@ -147,7 +151,8 @@ TXsheet::SoundProperties::~SoundProperties() {}
 inline bool TXsheet::SoundProperties::operator==(
     const SoundProperties &c) const {
   return m_fromFrame == c.m_fromFrame && m_toFrame == c.m_toFrame &&
-         m_frameRate == c.m_frameRate && m_isPreview == c.m_isPreview;
+         m_frameRate == c.m_frameRate && m_isPreview == c.m_isPreview &&
+         m_forDevice == c.m_forDevice;
 }
 inline bool TXsheet::SoundProperties::operator!=(
     const SoundProperties &c) const {
@@ -1492,7 +1497,7 @@ TSoundTrack *TXsheet::makeSound(SoundProperties *properties) {
     if (!sounds.empty() && properties->m_fromFrame <= properties->m_toFrame)
       m_imp->m_mixedSound = sounds[0]->mixingTogether(
           sounds, properties->m_fromFrame, properties->m_toFrame,
-          properties->m_frameRate);
+          properties->m_frameRate, properties->m_forDevice);
     else
       m_imp->m_mixedSound = TSoundTrackP();
     m_soundProperties.reset(owned.release());
