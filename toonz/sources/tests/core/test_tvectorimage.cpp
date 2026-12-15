@@ -408,3 +408,12 @@ TEST(TVectorImage, CloneImageIsIndependent) {
   EXPECT_EQ(vi->getStrokeCount(), 2u);
   EXPECT_EQ(copy->getStrokeCount(), 1u);
 }
+
+// Known issue 9: areValidRegions() was declared and never defined.
+TEST(TVectorImage, SaysWhetherItsRegionsAreValid) {
+  TVectorImageP vi = new TVectorImage();
+  vi->validateRegions(true);
+  EXPECT_TRUE(vi->areValidRegions());
+  vi->validateRegions(false);
+  EXPECT_FALSE(vi->areValidRegions());
+}

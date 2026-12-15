@@ -1653,6 +1653,10 @@ void TVectorImage::validateRegions(bool state) {
 
 //-----------------------------------------------------------------------------
 
+bool TVectorImage::areValidRegions() { return m_imp->m_areValidRegions; }
+
+//-----------------------------------------------------------------------------
+
 /*
 void TVectorImage::invalidateBBox()
 {

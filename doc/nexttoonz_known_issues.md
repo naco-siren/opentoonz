@@ -18,7 +18,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 6 | `toonzlib/fxdag.cpp`，`FxDag::getFxById` | id 表按小写 id 建键，查找时却不把参数转小写：`getFxById(L"Blur01")` 返回空，只有 `"blur01"` 能找到。 | `tests/toonzlib/test_scene_io.cpp` |
 | 7 | `toonzlib/txsheet.cpp`，`insertColumn`/`removeColumn` | 插入已填充的列或删除列后不更新帧数，直到调用 `updateFrameCount()`。生成器已在保存前显式调用，否则由零元列构成的场景头部会写成 `framecount="0"`。 | `tests/toonzlib/test_xsheet_ops.cpp` |
 | 8 | `include/toonz/txsheet.h` 文档注释 | `clearCells()` 原地清空、`removeCells()` 上移下方单元格，头文件注释写反了。 | `tests/toonzlib/test_xsheet_ops.cpp` |
-| 9 | `include/tvectorimage.h` | `TVectorImage::areValidRegions()` 只有声明没有定义。 | `tests/toonzlib/test_level_formats.cpp` |
+| 9 | `include/tvectorimage.h` | **已修复（2026-12-14，`wip/fix-registered`）：补了定义，返回 `validateRegions()` 设的标志。** `TVectorImage::areValidRegions()` 只有声明没有定义。 | `tests/toonzlib/test_level_formats.cpp` |
 | 10 | `common/tvectorimage/tvectorimage.cpp`，`Imp::removeStroke` | 从 `m_strokes` 移除 `VIStroke*` 包装对象并返回内部笔触，但从不删除包装对象，每次 removeStroke 泄漏一个。不能简单地在函数里删掉它：`splitStroke` 等调用方在 removeStroke 之后还在用被移除的包装对象（`s0->m_s`），直接释放会变成释放后使用；要先理清调用方。LeakSanitizer 可见，按调用它的三个测试登记在 `tests/lsan.supp`。 | `tests/core/test_tvectorimage.cpp` |
 | 11 | `common/tvectorimage/tl2lautocloser.cpp`，`Imp::getIntersection` | **已修复。** 对同一笔触求自交（`tcomputeregions.cpp` 的循环从 `j = i` 开始）时同一 map 键写两次，第一个 `StrokesIntersection` 泄漏。现在另存一份所有权来释放它；“首次调用得到原对象、之后得到交换后的副本”这个行为原样保留，因为找到的连接取决于它。 | `tests/toonzlib/test_level_formats.cpp` |
 | 12 | `toonzlib/outputproperties.cpp` | **已修复。** `~TOutputProperties()` 不删除构造函数和 `operator=` 里 new 出来的 `m_boardSettings`，每次加载场景泄漏一到两个。同时修了 `operator=`：它删除了旧的格式属性组却不清空 map，源对象没有的格式会留下悬空指针。 | `tests/toonzlib/test_scene_io.cpp` |
