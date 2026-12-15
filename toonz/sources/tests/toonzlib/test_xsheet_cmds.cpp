@@ -830,9 +830,10 @@ TEST_F(XsheetCmds, TheTypeOfTheColumnsOfTheBlockCounts) {
   }
 }
 
-// Known issue 131: a column of an fx without a drawing does not take the empty
-// cells it is made shorter with; only a redo does it.
-TEST_F(XsheetCmds, AnFxColumnIsMadeShorterByTheRedoOnly) {
+// Known issue 131: a column of an fx without a drawing did not take the empty
+// cells it was made shorter with; only a redo made it shorter. The drag
+// clears the cells, as the redo does.
+TEST_F(XsheetCmds, AnFxColumnIsMadeShorterAtOnce) {
   TFxP card = TFxUtil::makeColorCard(TPixel32::Red);
   TXshZeraryFxColumn *column = new TXshZeraryFxColumn(8);
   column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
@@ -845,7 +846,7 @@ TEST_F(XsheetCmds, AnFxColumnIsMadeShorterByTheRedoOnly) {
   TCellExtendDrag drag(0, 0, 7, 0, false, false, m_ctx);
   EXPECT_TRUE(drag.dragTo(5));
   EXPECT_EQ(4, drag.getLastRow());
-  EXPECT_EQ(8, rows());
+  EXPECT_EQ(5, rows());
   drag.end();
   undo();
   EXPECT_EQ(8, rows());

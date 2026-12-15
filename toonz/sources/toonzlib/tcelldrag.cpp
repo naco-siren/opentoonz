@@ -877,10 +877,13 @@ bool TCellExtendDrag::dragDown(int row) {
   // shrink
   if (dr < 0) {
     for (int c = m_c0; c < m_c0 + m_colCount; c++) {
+      // cleared as dragUp() and the redo clear them (known issue 131:
+      // they were set empty one by one, which the column of an fx refuses,
+      // so only the redo made it shorter)
       if (m_insert)
         xsh->removeCells(row, c, -dr);
       else
-        for (int r = row; r <= m_r1; r++) xsh->setCell(r, c, TXshCell());
+        xsh->clearCells(row, c, -dr);
     }
   }
   // extend
