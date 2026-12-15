@@ -7,6 +7,7 @@
 #include "tmachine.h"
 
 #include <math.h>
+#include <string.h>
 
 #undef DVAPI
 #undef DVVAR
@@ -41,7 +42,20 @@ class TPixelGR16;
     Note that channel ordering is platform depending. */
 
 class DVAPI DV_ALIGNED(4) TPixelRGBM32 {
-  TPixelRGBM32(TUINT32 mask) : TPixelRGBM32() { *(TUINT32 *)this = mask; };
+  // The four channels as one number. By memcpy(), which compilers make one
+  // load or store: through a TUINT32 *, which must not point to a pixel (the
+  // strict aliasing rule), clang at -O2 took the number before the channels
+  // were written, and the copies of a pixel were rubbish (known issue 145).
+  TUINT32 packed() const {
+    TUINT32 value;
+    memcpy(&value, static_cast<const void *>(this), sizeof value);
+    return value;
+  }
+  void setPacked(TUINT32 value) {
+    memcpy(static_cast<void *>(this), &value, sizeof value);
+  }
+
+  TPixelRGBM32(TUINT32 mask) : TPixelRGBM32() { setPacked(mask); };
 
 public:
   static const int maxChannelValue;
@@ -83,11 +97,11 @@ public:
 
   // Copy constructor and operator=
   TPixelRGBM32(const TPixelRGBM32 &pix) : TPixelRGBM32() {
-    *(TUINT32 *)this = *(const TUINT32 *)&pix;
+    setPacked(pix.packed());
   }
 
   TPixelRGBM32 &operator=(const TPixelRGBM32 &pix) {
-    *(TUINT32 *)this = *(const TUINT32 *)&pix;
+    setPacked(pix.packed());
     return *this;
   }
 
@@ -95,24 +109,24 @@ public:
 
 public:
   inline bool operator==(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this == *(const TUINT32 *)&p;
+    return packed() == p.packed();
   }
   inline bool operator!=(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this != *(const TUINT32 *)&p;
+    return packed() != p.packed();
   }
 
   inline bool operator<(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this < *(const TUINT32 *)&p;
+    return packed() < p.packed();
   }
   inline bool operator>=(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this >= *(const TUINT32 *)&p;
+    return packed() >= p.packed();
   }
 
   inline bool operator>(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this > *(const TUINT32 *)&p;
+    return packed() > p.packed();
   }
   inline bool operator<=(const TPixelRGBM32 &p) const {
-    return *(const TUINT32 *)this <= *(const TUINT32 *)&p;
+    return packed() <= p.packed();
   }
 
   /*
@@ -159,6 +173,16 @@ class DVAPI DV_ALIGNED(4) TPixelRGBM64 {
 #else
 class DVAPI DV_ALIGNED(8) TPixelRGBM64 {
 #endif
+  // As in TPixelRGBM32
+  TUINT64 packed() const {
+    TUINT64 value;
+    memcpy(&value, static_cast<const void *>(this), sizeof value);
+    return value;
+  }
+  void setPacked(TUINT64 value) {
+    memcpy(static_cast<void *>(this), &value, sizeof value);
+  }
+
 public:
   static const int maxChannelValue;
   typedef unsigned short Channel;
@@ -197,29 +221,29 @@ undefined machine order !!!!
 
   // Copy constructor and operator=
   TPixelRGBM64(const TPixelRGBM64 &pix) : TPixelRGBM64() {
-    *(TUINT64 *)this = *(const TUINT64 *)&pix;
+    setPacked(pix.packed());
   }
 
   TPixelRGBM64 &operator=(const TPixelRGBM64 &pix) {
-    *(TUINT64 *)this = *(const TUINT64 *)&pix;
+    setPacked(pix.packed());
     return *this;
   }
 
 public:
   inline bool operator==(const TPixelRGBM64 &p) const {
-    return *(const TUINT64 *)this == *(const TUINT64 *)&p;
+    return packed() == p.packed();
   }
   inline bool operator!=(const TPixelRGBM64 &p) const {
-    return *(const TUINT64 *)this != *(const TUINT64 *)&p;
+    return packed() != p.packed();
   }
 
   inline bool operator<(const TPixelRGBM64 &p) const {
-    return *(const TUINT64 *)this < *(const TUINT64 *)&p;
+    return packed() < p.packed();
   }
   inline bool operator>=(const TPixelRGBM64 &p) const { return !operator<(p); }
 
   inline bool operator>(const TPixelRGBM64 &p) const {
-    return *(const TUINT64 *)this > *(const TUINT64 *)&p;
+    return packed() > p.packed();
   }
   inline bool operator<=(const TPixelRGBM64 &p) const { return !operator>(p); }
 
