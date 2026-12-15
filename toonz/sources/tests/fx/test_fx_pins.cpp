@@ -235,6 +235,25 @@ TEST(FxPins, EachChangedFxAtItsDefaults) {
   nexttoonz_test::expectPinnedText("fx", "pins." + plat, out);
 }
 
+// Known issue 19: the line blur was left out of debug builds (its file was
+// inside #ifdef NDEBUG, for no reason found), so a scene with it did not
+// load there. It is in every build now, and renders the pattern; the
+// sanitizer job's debug build runs this with its assertions.
+TEST(FxPins, TheLineBlurIsInEveryBuild) {
+  TFx *fx = TFx::create("STD_inoLineBlurFx");
+  ASSERT_TRUE(fx);
+  TRasterFxP rfx = fx;
+  ASSERT_TRUE(rfx);
+  TRasterFxP pattern = new PinPatternFx;
+  ASSERT_EQ(fx->getInputPortCount(), 1);
+  fx->getInputPort(0)->setFx(pattern.getPointer());
+  TRaster32P ras = render(rfx, 0.0, TRectD(-128, -96, 128, 96));
+  ASSERT_TRUE(ras);
+  long opaque;
+  hashOf(ras, opaque);
+  EXPECT_GT(opaque, 0);
+}
+
 // The glare fx with an iris it draws itself (its default is a picture on its
 // Iris port, above): each shape, outlined and filled, as the filter's
 // preview and as a render. Pinned with the Qt code that drew it before step
