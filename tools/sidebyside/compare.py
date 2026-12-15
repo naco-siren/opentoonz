@@ -174,12 +174,16 @@ def unchanged(folder: Path, records: list[dict]) -> list[dict]:
 
 def column_cells(scene: bytes, column: int) -> str:
     """The cells of a column of the top xsheet, "1 1 - 2": the drawing of every
-    row to the last that has one."""
+    row to the last that has one ("fx" in the column of an fx)."""
     found: dict[int, str] = {}
     columns = re.findall(rb"<cells>(.*?)</cells>", scene, re.S)
     for row, count, frame, step in re.findall(rb"<cell>\s*(\d+) (\d+) <(?:level|childLevel) id='\d+'/>(\S+) (-?\d+)", columns[column] if column < len(columns) else b""):
         for k in range(int(count)):
             found[int(row) + k] = str(int(frame) + k * int(step))
+    # the column of an fx (a colour card...): its cells name no level, "fx"
+    for row, count in re.findall(rb"<cell>\s*(\d+) (\d+)\s*</cell>", columns[column] if column < len(columns) else b""):
+        for k in range(int(count)):
+            found[int(row) + k] = "fx"
     return " ".join(found.get(r, "-") for r in range(max(found, default=-1) + 1))
 
 

@@ -815,6 +815,33 @@ entries:
       where: ["14 *", "17 *"]
     reason: "已知问题 7。拖动时新建的列，撤销时删掉了，旧版不重算帧数，摄影表还按长的算（滚动条的滑块短一截）；我们的回到拖动之前的长度。存出的文件相同"
 
+  - id: fix-129-canvas
+    category: phase2
+    title: "按住 Shift 把一段停留的第一格拖走：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_129_hold_first_row"]
+      where: ["01 *", "02 *", "05 *", "06 *"]
+    reason: "已知问题 129。旧版直接拖（中途停过、一步到位都一样）把停留剩下的第一行丢成空格，第 1 帧少画一格；重做才留着。我们的三种做法结果相同，第一行还在"
+
+  - id: fix-129-files
+    category: phase2
+    title: "按住 Shift 把一段停留的第一格拖走：存出的场景"
+    applies_to:
+      layer: files
+      cases: ["fix_129_hold_first_row"]
+      where: ["02/scenes/*", "04/scenes/holds.tnz.bak", "06/scenes/*", "09/scenes/holds.tnz.bak"]
+    reason: "已知问题 129。旧版第三列存成“- 2 2 1 …”，我们的“1 2 2 1 …”（与旧版重做后的相同）；场景图标跟着第 1 帧不同。.bak 是上一次存的场景"
+
+  - id: fix-129-window
+    category: phase2
+    title: "按住 Shift 把一段停留的第一格拖走：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_129_hold_first_row"]
+      where: ["01 *", "02 *", "05 *", "06 *"]
+    reason: "已知问题 129。同画布那一条：摄影表第三列的第一格"
+
   - id: fix-110-steps
     category: phase2
     title: "从“最近打开”打开一个已经不在的场景：我们的说一句、画面不变"
@@ -841,3 +868,21 @@ entries:
       cases: ["fix_110_open_missing"]
       where: ["02 *", "03 *"]
     reason: "已知问题 110。同画布那一条：旧版的摄影表空了"
+
+  - id: fix-131-files
+    category: phase2
+    title: "按住 Cmd 用智能标签缩短特效列：存出的场景"
+    applies_to:
+      layer: files
+      cases: ["fix_131_fx_column_shorten"]
+      where: ["02/scenes/checkerboard_camera.tnz", "04/scenes/checkerboard_camera.tnz.bak"]
+    reason: "已知问题 131。旧版直接做没有效果（存出 8 格，选区却只剩 4 格），重做才变短；我们的直接就是 4 格。.bak 是上一次存的场景"
+
+  - id: fix-131-window
+    category: phase2
+    title: "按住 Cmd 用智能标签缩短特效列：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_131_fx_column_shorten"]
+      where: ["01 *", "02 *"]
+    reason: "已知问题 131。同文件那一条：旧版的特效列还是 8 格"
