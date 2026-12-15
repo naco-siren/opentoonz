@@ -16,6 +16,7 @@
 #include <QPixmap>
 #include <QThreadStorage>
 #include <QEventLoop>
+#include <QElapsedTimer>
 
 // STD includes
 #include <deque>
@@ -194,6 +195,8 @@ private:
   std::vector<TThread::RunnableP> m_loaders;
   unsigned m_requests;  //!< How many icons have been asked for.
   bool m_mainTasksScheduled;
+  QElapsedTimer m_lastInput;     //!< Since the user last did something.
+  QElapsedTimer m_lastMainTask;  //!< Since the main thread last drew an icon.
   //! For each icon, the request that the one there is was made for.
   std::map<std::string, unsigned> m_lastRequests;
 
@@ -206,6 +209,10 @@ private:
   void addMainTask(TThread::RunnableP iconRenderer);
   void scheduleMainTask();
   void runMainTask();
+
+protected:
+  //! Looks at the application's events for the user's input.
+  bool eventFilter(QObject *obj, QEvent *e) override;
 };
 
 //**********************************************************************************

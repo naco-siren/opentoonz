@@ -337,4 +337,41 @@ TEST_F(IconPalette, ASubXsheetsFilesAreLoadedByTheThread) {
   EXPECT_EQ(icon->pixels(30)[40], TPixel32::Red);
 }
 
+// While the user drags or scrolls, the icons that the main thread draws wait
+// for a pause, but for one now and then; all are drawn once there is one.
+TEST_F(IconPalette, TheIconsMakeWayForTheInput) {
+  const int kChildren      = 12;
+  IconGenerator* generator = IconGenerator::instance();
+  std::vector<std::string> ids;
+  for (int i = 0; i < kChildren; ++i) {
+    TXshChildLevel* child =
+        m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+    child->getXsheet()->setCell(0, 0, TXshCell(m_sl, TFrameId(1)));
+    ids.push_back("sub:" + ::to_string(child->getName()) + "0");
+    generator->getIcon(child, TFrameId(1), false);
+  }
+  const auto drawn = [&] {
+    int count = 0;
+    for (const std::string& id : ids)
+      if (TImageCache::instance()->get(id, false)) ++count;
+    return count;
+  };
+
+  QObject target;
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 800) {
+    QEvent move(QEvent::MouseMove);
+    QCoreApplication::sendEvent(&target, &move);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+  }
+  EXPECT_GE(drawn(), 1);
+  EXPECT_LE(drawn(), 5);
+
+  timer.start();
+  while (drawn() < kChildren && timer.elapsed() < 60000)
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  EXPECT_EQ(drawn(), kChildren);
+}
+
 }  // namespace

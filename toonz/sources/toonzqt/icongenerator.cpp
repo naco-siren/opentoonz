@@ -1538,6 +1538,8 @@ IconGenerator::IconGenerator()
     , m_sharedPalettes(0) {
   m_executor.setMaxActiveTasks(1);  // Only one thread to render icons...
   m_executor.setDedicatedThreads(true);
+  if (QCoreApplication::instance())
+    QCoreApplication::instance()->installEventFilter(this);
 }
 
 //-----------------------------------------------------------------------------
@@ -1679,10 +1681,53 @@ void IconGenerator::scheduleMainTask() {
 
 //-----------------------------------------------------------------------------
 
-// One icon at a time, so that the interface goes on between them.
+namespace {
+// While the user is dragging, scrolling or typing the icons wait for a pause
+// this long, in milliseconds; but one is drawn now and then all the same.
+const int kInputPause      = 40;
+const int kLongestIconWait = 250;
+}  // namespace
+
+bool IconGenerator::eventFilter(QObject *obj, QEvent *e) {
+  switch (e->type()) {
+  case QEvent::MouseButtonPress:
+  case QEvent::MouseButtonRelease:
+  case QEvent::MouseButtonDblClick:
+  case QEvent::MouseMove:
+  case QEvent::Wheel:
+  case QEvent::KeyPress:
+  case QEvent::KeyRelease:
+  case QEvent::TabletPress:
+  case QEvent::TabletMove:
+  case QEvent::TabletRelease:
+  case QEvent::TouchBegin:
+  case QEvent::TouchUpdate:
+  case QEvent::TouchEnd:
+  case QEvent::NativeGesture:
+    m_lastInput.start();
+    break;
+  default:
+    break;
+  }
+  return QObject::eventFilter(obj, e);
+}
+
+//-----------------------------------------------------------------------------
+
+// One icon at a time, so that the interface goes on between them, and none
+// while the user's input comes in.
 void IconGenerator::runMainTask() {
   m_mainTasksScheduled = false;
   if (m_mainTasks.empty()) return;
+
+  if (m_lastInput.isValid() && !m_lastInput.hasExpired(kInputPause)) {
+    if (!m_lastMainTask.isValid()) m_lastMainTask.start();
+    if (!m_lastMainTask.hasExpired(kLongestIconWait)) {
+      m_mainTasksScheduled = true;
+      QTimer::singleShot(kInputPause, this, &IconGenerator::runMainTask);
+      return;
+    }
+  }
   TThread::RunnableP task = m_mainTasks.front();
   m_mainTasks.pop_front();
   scheduleMainTask();
@@ -1696,8 +1741,10 @@ void IconGenerator::runMainTask() {
   try {
     task->run();
   } catch (...) {  // no icon, as in the icons' thread
+    m_lastMainTask.start();
     return;
   }
+  m_lastMainTask.start();  // from its end: the pause is the interface's
   onFinished(task);
 }
 
