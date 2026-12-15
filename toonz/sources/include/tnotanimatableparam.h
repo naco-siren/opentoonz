@@ -198,8 +198,10 @@ public:
       , minValue(-(std::numeric_limits<int>::max)())
       , maxValue((std::numeric_limits<int>::max)())
       , m_isWheelEnabled(false) {}
-  TIntParam(const TIntParam &src) : TNotAnimatableParam<int>(src) {}
+  TIntParam(const TIntParam &src) = default;
   TParam *clone() const override { return new TIntParam(*this); }
+  // Like TDoubleParam, the range and the wheel go with the value
+  void copy(TParam *src) override;
   void loadData(TIStream &is) override;
   void saveData(TOStream &os) override;
   void enableWheel(bool on);

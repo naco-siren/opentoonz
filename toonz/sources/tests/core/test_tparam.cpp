@@ -18,6 +18,9 @@
 #include "tparamset.h"
 #include "tstream.h"
 
+#include <limits>
+#include <memory>
+
 #include "tsystem.h"
 
 #include <cmath>
@@ -476,8 +479,39 @@ TEST(TIntParam, RangeIsMetadataOnly) {
   // setValue does not clamp to the range.
   i.setValue(42);
   EXPECT_EQ(i.getValue(), 42);
-  // Not tested through clone(): TIntParam's copy constructor does not copy
-  // the range or the wheel flag, which are left uninitialised in the copy.
+}
+
+// Known issue 118 (and 4): the copy constructor left the range and the
+// wheel flag of the copy uninitialised.
+TEST(TIntParam, ACopyHasTheRangeAndTheWheel) {
+  TIntParam i(3);
+  i.setValueRange(-2, 7);
+  i.enableWheel(true);
+  std::unique_ptr<TParam> copy(i.clone());
+  auto *c = dynamic_cast<TIntParam *>(copy.get());
+  ASSERT_TRUE(c);
+  int lo = 0, hi = 0;
+  EXPECT_TRUE(c->getValueRange(lo, hi));
+  EXPECT_EQ(lo, -2);
+  EXPECT_EQ(hi, 7);
+  EXPECT_TRUE(c->isWheelEnabled());
+  EXPECT_EQ(c->getValue(), 3);
+
+  // copy() too: a plugin's copy gets its parameters that way
+  TIntParam other(0);
+  other.copy(&i);
+  EXPECT_TRUE(other.getValueRange(lo, hi));
+  EXPECT_EQ(lo, -2);
+  EXPECT_EQ(hi, 7);
+  EXPECT_TRUE(other.isWheelEnabled());
+  EXPECT_EQ(other.getValue(), 3);
+
+  TIntParam plain(1);
+  TIntParam plainCopy(plain);
+  EXPECT_FALSE(plainCopy.isWheelEnabled());
+  EXPECT_TRUE(plainCopy.getValueRange(lo, hi));
+  EXPECT_EQ(lo, -std::numeric_limits<int>::max());
+  EXPECT_EQ(hi, std::numeric_limits<int>::max());
 }
 
 TEST(TEnumParam, ItemsAndCaptions) {

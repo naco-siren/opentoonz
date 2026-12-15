@@ -38,9 +38,7 @@ std::string read(const std::string &path) {
   return std::string(std::istreambuf_iterator<char>(f), {});
 }
 
-// Without the range of whole numbers for a copy: TIntParam's copy
-// constructor does not set it (known issue 118)
-std::string describe(TParam *param, bool copy = false) {
+std::string describe(TParam *param) {
   std::ostringstream s;
   double a, b, c;
   int i, j;
@@ -67,7 +65,7 @@ std::string describe(TParam *param, bool copy = false) {
     }
   } else if (auto *p = dynamic_cast<TIntParam *>(param)) {
     s << "int " << p->getValue() << " default " << p->getDefaultValue();
-    if (!copy && p->getValueRange(i, j)) s << " in " << i << ".." << j;
+    if (p->getValueRange(i, j)) s << " in " << i << ".." << j;
   } else if (auto *p = dynamic_cast<TBoolParam *>(param)) {
     s << "bool " << p->getValue() << " default " << p->getDefaultValue();
   } else if (auto *p = dynamic_cast<TStringParam *>(param)) {
@@ -88,7 +86,7 @@ std::string describe(TParam *param, bool copy = false) {
   return s.str();
 }
 
-std::string describe(TFx *fx, bool copy = false) {
+std::string describe(TFx *fx) {
   std::ostringstream s;
   s << "type " << fx->getFxType() << " name '" << text(fx->getName())
     << "' plugin " << fx->getPluginId() << " zerary " << fx->isZerary()
@@ -99,7 +97,7 @@ std::string describe(TFx *fx, bool copy = false) {
     TParam *p = fx->getParams()->getParam(i);
     s << "  param " << fx->getParams()->getParamName(i) << " = '"
       << p->getUILabel() << "' '" << p->getDescription() << "': "
-      << describe(p, copy) << "\n";
+      << describe(p) << "\n";
   }
   return s.str();
 }
@@ -214,10 +212,9 @@ TEST_F(PluginHost, FxsAndTheirParameters) {
     TFxP fx = create(id);
     ASSERT_TRUE(fx) << id;
     s += describe(fx.getPointer());
-    // a copy has the same
+    // a copy has the same, ranges of whole numbers too (known issue 118)
     TFxP copy = fx->clone(false);
-    EXPECT_EQ(describe(copy.getPointer(), true),
-              describe(fx.getPointer(), true));
+    EXPECT_EQ(describe(copy.getPointer()), describe(fx.getPointer()));
   }
   nexttoonz_test::expectPinnedText("plugins", "params", s);
   EXPECT_EQ(create("no such plugin"), nullptr);
