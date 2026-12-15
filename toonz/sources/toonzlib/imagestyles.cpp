@@ -16,6 +16,7 @@
 #include "tcg/tcg_numeric_ops.h"
 
 #include <memory>
+#include <mutex>
 
 //*************************************************************************************
 //    TTextureStyle  implementation
@@ -23,7 +24,12 @@
 
 namespace {
 
+// The random placement of textures (TTextureParams::RANDOM): one sequence,
+// drawn under a lock (known issue 57: render threads changed its state at
+// the same time). One thread draws the numbers it always drew; with more,
+// which thread gets which still depends on the order they come in.
 TRandom Random;
+std::mutex RandomMutex;
 
 #define QUAD_PRIMITIVE GL_QUAD_STRIP
 
@@ -982,9 +988,11 @@ bool TTextureStyle::doCompute(const Params &params) const {
 
   if (m_params.m_type == TTextureParams::FIXED)
     p += params.m_p;
-  else if (m_params.m_type == TTextureParams::RANDOM)
+  else if (m_params.m_type == TTextureParams::RANDOM) {
+    std::lock_guard<std::mutex> lock(RandomMutex);
     p += TPoint(Random.getUInt(m_texture->getLx()),
                 Random.getUInt(m_texture->getLy()));
+  }
 
   if (m_params.m_scale != 1.0 || m_params.m_rotation != 0.0) {
     TAffine affine = TScale(m_params.m_scale) * TRotation(-m_params.m_rotation);
