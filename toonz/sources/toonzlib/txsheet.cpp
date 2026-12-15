@@ -1336,6 +1336,12 @@ void TXsheet::insertColumn(int col, TXshColumn *column) {
                                    m_imp->m_columnSet.getColumnCount() - col);
   }
 
+  // a column with cells counts at once (known issue 7: only once
+  // updateFrameCount() was called)
+  if (!column->isEmpty())
+    m_imp->m_frameCount =
+        std::max(m_imp->m_frameCount, column->getMaxFrame() + 1);
+
   notify(TXsheetColumnChange(TXsheetColumnChange::Insert, col));
 }
 
@@ -1343,6 +1349,10 @@ void TXsheet::insertColumn(int col, TXshColumn *column) {
 
 void TXsheet::removeColumn(int col) {
   TXshColumn *column = getColumn(col);
+  // whether it was the longest: then the frame count is counted again
+  // (known issue 7: only once updateFrameCount() was called)
+  const bool longest = column && !column->isEmpty() &&
+                       column->getMaxFrame() + 1 >= m_imp->m_frameCount;
   if (column) {
     TFx *fx = column->getFx();
     if (fx) {
@@ -1360,6 +1370,8 @@ void TXsheet::removeColumn(int col) {
     columnFan.rollLeftFoldedState(col,
                                   m_imp->m_columnSet.getColumnCount() - col);
   }
+
+  if (longest) updateFrameCount();
 
   notify(TXsheetColumnChange(TXsheetColumnChange::Remove, col));
 }
