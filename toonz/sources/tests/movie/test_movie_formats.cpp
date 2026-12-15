@@ -7,9 +7,9 @@
 // or through the ffmpegPath preference); elsewhere, the CI's machines and
 // the Linux VM, the tests skip. What they pin:
 //   - each format is registered once ffmpeg is found, and a level written
-//     to it reads back with its size and, as it is today, its frame count:
-//     gif, mp4 and mov read back one frame short (8 written, 7 read; the
-//     files hold 8, ffprobe says; known issue 74);
+//     to it reads back with its size and every frame, in order (gif, mp4
+//     and mov were read one frame short until known issue 74 was fixed:
+//     8 written, 7 read, though the files hold 8);
 //   - writing the same level twice gives the same frames, and the same
 //     bytes but for webm (Matroska writes a random segment UID, 16 bytes at
 //     offset 283; the frames are the same), so that a build before 13d and
@@ -182,10 +182,9 @@ TEST_P(MovieFormat, WritesTheSameBytesAndReadsBack) {
   }
 
   std::vector<TRaster32P> framesA = readFrames(a), framesB = readFrames(b);
-  // as it is today (known issue 74): gif, mp4 and mov one frame short
-  const bool short1 = ext == "gif" || ext == "mp4" || ext == "mov";
-  EXPECT_EQ(int(framesA.size()), short1 ? kFrames - 1 : kFrames);
-  // and the one missing is the last: what is read is frames 1 to 7, in order
+  // every frame, in order (known issue 74: gif, mp4 and mov were read one
+  // frame short, the last one missing)
+  EXPECT_EQ(int(framesA.size()), kFrames);
   for (size_t i = 0; i < framesA.size(); ++i)
     if (framesA[i]) EXPECT_EQ(whichFrame(framesA[i]), int(i)) << "frame " << i;
   ASSERT_EQ(framesA.size(), framesB.size());
