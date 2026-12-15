@@ -59,12 +59,38 @@ FxHistogramRender::FxHistogramRender()
   qRegisterMetaType<UINT>("UINT");
   connect(m_renderPort, SIGNAL(renderCompleted(const TRasterP &, UINT)), this,
           SLOT(onRenderCompleted(const TRasterP &, UINT)));
+  // the end of each render, on the main thread
+  connect(m_renderPort, SIGNAL(renderFinished()), this,
+          SLOT(onRenderFinished()));
 }
 
 //-----------------------------------------------------------------------------
 
 FxHistogramRender::~FxHistogramRender() {
+  // (no render is running: close() waits for their end)
+  m_renderer.removePort(m_renderPort);
   if (m_renderPort) delete m_renderPort;
+}
+
+//-----------------------------------------------------------------------------
+
+void FxHistogramRender::close() {
+  m_histograms = nullptr;
+  m_scene      = nullptr;
+  m_closing    = true;
+  if (m_running <= 0) {
+    delete this;
+    return;
+  }
+  m_renderer.stopRendering(false);
+}
+
+//-----------------------------------------------------------------------------
+
+void FxHistogramRender::onRenderFinished() {
+  --m_running;
+  // the renderer still has the port in hand: deleted from the event loop
+  if (m_closing && m_running <= 0) deleteLater();
 }
 
 //-----------------------------------------------------------------------------
@@ -113,6 +139,7 @@ void FxHistogramRender::computeHistogram(TFxP fx, int frame) {
     m_lastFrameInfo.m_renderId =
         m_renderer.startRendering((double)frame, rs, fxPair);
     if (m_lastFrameInfo.m_renderId == (UINT)-1) return;
+    ++m_running;
 
     m_lastFrameInfo.m_frame   = frame;
     m_lastFrameInfo.m_fx      = fx;
@@ -182,6 +209,7 @@ void FxHistogramRender::remakeRender() {
   m_lastFrameInfo.m_renderId =
       m_renderer.startRendering((double)m_lastFrameInfo.m_frame, rs, fxPair);
   if (m_lastFrameInfo.m_renderId == (UINT)-1) return;
+  ++m_running;
 
   m_lastFrameInfo.m_fxAlias = alias;
 }
@@ -194,6 +222,7 @@ void FxHistogramRender::onRenderCompleted(const TRasterP &raster,
     m_abortedRendering.removeAll(renderId);
     return;
   }
+  if (m_closing) return;
 
   TThread::MutexLocker sl(&m_mutex);
   TRasterImageP img(raster);

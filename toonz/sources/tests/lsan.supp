@@ -26,10 +26,6 @@ leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
 
-# 121: every page of the Fx Settings makes a renderer for the histograms
-# (FxHistogramRender) and never frees it.
-leak:FxHistogramRender::FxHistogramRender
-
 # 136: TXshSoundColumn::getCell() returns a reference to a cell it makes for
 # each call, which nobody frees.
 leak:TXshSoundColumn::getCell
