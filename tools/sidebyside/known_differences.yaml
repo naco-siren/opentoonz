@@ -714,3 +714,40 @@ entries:
       cases: ["fix_132_sound_last"]
       where: ["01 *", "02 *", "03 *", "04 *"]
     reason: "已知问题 132。旧版把只有一格的声音列当成空的，留下的那一格没了"
+
+  - id: fix-140-steps
+    category: phase2
+    title: "胶片条里给普通栅格关卡插入空帧，撤销后重做：旧版没有反应"
+    applies_to:
+      layer: steps
+      cases: "level_frames_raster"
+      where: "09 *"
+      what: "画面变了没有：False / True"
+    reason: "已知问题 140。旧版的重做只写了矢量和色指定栅格两种关卡，普通栅格的空帧和跟着改过的帧号都不回来"
+
+  - id: fix-140-canvas
+    category: phase2
+    title: "同上：画布，之后各步跟着不同"
+    applies_to:
+      layer: canvas
+      cases: "level_frames_raster"
+      where: ["09 *", "10 *", "15 *", "17 *", "18 *", "19 *", "20 *", "21 *", "22 *", "24 *"]
+    reason: "已知问题 140。重做以后关卡少一帧，后面的剪切、粘贴、复制都落在不同的帧上"
+
+  - id: fix-140-files
+    category: phase2
+    title: "同上：存出来的文件"
+    applies_to:
+      layer: files
+      cases: "level_frames_raster"
+      where: ["26/*"]
+    reason: "已知问题 140。重做以后关卡少一帧，存出的关卡和场景跟着不同"
+
+  - id: fix-140-window
+    category: phase2
+    title: "同上：整窗"
+    applies_to:
+      layer: window
+      cases: "level_frames_raster"
+      where: ["09 *", "10 *", "11 *", "12 *", "13 *", "14 *", "15 *", "16 *", "17 *", "18 *", "19 *", "20 *", "21 *", "22 *", "23 *", "24 *", "25 *", "26 *"]
+    reason: "已知问题 140。重做以后关卡少一帧，后面的剪切、粘贴、复制都落在不同的帧上"
