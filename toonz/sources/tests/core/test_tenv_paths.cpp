@@ -116,6 +116,30 @@ TEST(TEnvPaths, MacOSSystemVarFileAsBefore) {
   fs::remove_all(dir);
 }
 
+// Known issue 31: the current folder was taken as Latin-1, so portablestuff
+// in a folder with other characters in its name ('?' in their place) or
+// with Latin-1 ones (not UTF-8 then) was not found.
+TEST(TEnvPaths, PortableStuffInAFolderOfAnyName) {
+  const fs::path base = fs::temp_directory_path() / "nexttoonz_tenv_portable";
+  fs::remove_all(base);
+  for (const char *name :
+       {"plain", "caf\xC3\xA9", "\xE6\x97\xA5\xE6\x9C\xAC"}) {
+    SCOPED_TRACE(name);
+    const fs::path dir = base / fs::u8path(name);
+    fs::create_directories(dir / "portablestuff");
+    {
+      Saved saved;
+      fs::current_path(dir);
+      TEnv::setApplicationFileName("/x/PinApp.app/Contents/MacOS/PinApp");
+      EXPECT_TRUE(TEnv::getIsPortable());
+      fs::current_path(base);
+      TEnv::setApplicationFileName("/x/PinApp.app/Contents/MacOS/PinApp");
+      EXPECT_FALSE(TEnv::getIsPortable());
+    }
+  }
+  fs::remove_all(base);
+}
+
 #else
 
 // iOS (step 18e): the name is the bundle's, one folder up from its
