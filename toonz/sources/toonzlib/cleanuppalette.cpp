@@ -19,7 +19,6 @@ TPalette *createStandardCleanupPalette() {
   // page->addStyle(palette->addStyle(new TColorCleanupStyle(TPixel32::Red)));
   // page->addStyle(palette->addStyle(new TColorCleanupStyle(TPixel32::Blue)));
   black->setName(L"color_1");
-  palette->addRef();
   palette->setIsCleanupPalette(true);
   return palette;
 }

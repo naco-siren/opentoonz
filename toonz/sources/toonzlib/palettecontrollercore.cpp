@@ -1,6 +1,7 @@
 // TnzLib includes
 #include "toonz/preferences.h"
 #include "toonz/tpalettehandlecore.h"
+#include "tpalette.h"
 
 // TnzBase includes
 #include "tenv.h"
@@ -26,6 +27,13 @@ PaletteControllerCore::PaletteControllerCore(HandleFactory makeHandle)
   // the controller's reactions, before anyone else hears of the change
   m_currentCleanupPalette->addListenerFirst(
       [this](TPaletteHandleCore::Event e, bool) {
+        // the palette switched from is let go only once the current handle
+        // follows the new one (or, in assignCleanupPalette(), later still)
+        TPaletteP previous;
+        if (e == TPaletteHandleCore::Event::PaletteSwitched) {
+          previous            = m_cleanupPaletteRef;
+          m_cleanupPaletteRef = m_currentCleanupPalette->getPalette();
+        }
         if (e == TPaletteHandleCore::Event::PaletteSwitched ||
             e == TPaletteHandleCore::Event::ColorStyleSwitched)
           editCleanupPalette();
@@ -95,6 +103,9 @@ void PaletteControllerCore::editCleanupPalette() {
 //-----------------------------------------------------------------------------
 
 void PaletteControllerCore::assignCleanupPalette(TPalette *palette) {
+  // the current handle may go on showing the palette switched from until
+  // the end (see m_cleanupPaletteRef)
+  const TPaletteP previous = m_cleanupPaletteRef;
   if (!Preferences::instance()->isRestoreStyleEditorTabEnabled()) {
     m_currentCleanupPalette->setPalette(palette);
     return;

@@ -7,6 +7,7 @@
 #include "tcommon.h"
 #include "tlistenerlist.h"
 #include "tpixel.h"
+#include "tsmartpointer.h"
 
 #include <functional>
 
@@ -22,6 +23,7 @@
 
 class TPaletteHandleCore;
 class TPalette;
+typedef TSmartPointerT<TPalette> TPaletteP;
 
 //=============================================================================
 // PaletteControllerCore
@@ -105,6 +107,12 @@ private:
                                          //! of the style editor.
   TPaletteHandleCore *m_originalCurrentPalette;  //!< Pointer to the \a original
                                                  //! handle of the current one.
+  //! A reference on the palette of the cleanup handle (and of the current
+  //! one, while it follows the cleanup handle): the handles hold plain
+  //! pointers, and the palette's owner (the CleanupParameters of a scene)
+  //! may die first, as when a scene replaces another before the handle is
+  //! told of the new palette (known issue 20).
+  TPaletteP m_cleanupPaletteRef;
   TPixel32 m_colorSample;
   bool m_colorAutoApplyEnabled;
   bool m_skipCleanupEdit;
