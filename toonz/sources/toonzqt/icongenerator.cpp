@@ -29,6 +29,7 @@
 
 // TnzLib includes
 #include "toonz/toonzscene.h"
+#include "toonz/framesnapshot.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/tcamera.h"
 #include "toonz/txsheet.h"
@@ -594,6 +595,10 @@ public:
   //! Whether it reads what the main thread edits: it is then run there
   //! (known issue 116), and not by the icons' thread.
   virtual bool readsLiveData() const { return false; }
+  //! Of one that does: whether prepare() takes all that run() needs, so that
+  //! the icons' thread runs it after all.
+  virtual bool isPrepared() const { return false; }
+  virtual void prepare() {}
   //! The images that it will need from files, which take long to load: the
   //! icons' thread puts them in memory before the main thread runs it.
   virtual std::vector<LevelFrame> imagesToLoad() const { return {}; }
@@ -1017,6 +1022,8 @@ void MeshImageIconRenderer::run() {
 class XsheetIconRenderer final : public IconRenderer {
   TXsheet *m_xsheet;
   int m_row;
+  std::unique_ptr<FrameSnapshot> m_frame;
+  TRaster32P m_background;
 
 public:
   XsheetIconRenderer(const std::string &id, const TDimension &iconSize,
@@ -1043,18 +1050,21 @@ public:
     return "sub:" + ::to_string(level->getName()) + std::to_string(row);
   }
 
-  TRaster32P generateRaster(const TDimension &iconSize) const;
+  bool isPrepared() const override { return true; }
+  void prepare() override;
+  TRaster32P generateRaster();
   void run() override;
 };
 
 //-----------------------------------------------------------------------------
 
-TRaster32P XsheetIconRenderer::generateRaster(
-    const TDimension &iconSize) const {
+//! All that is read of the xsheet and its scene.
+void XsheetIconRenderer::prepare() {
   ToonzScene *scene = m_xsheet->getScene();
-  TDimension res    = iconSize;
+  TDimension res    = getIconSize();
   if (QCoreApplication::applicationName() == "ToonzPreview") {
-    res = scene->getCurrentCamera()->getRes();
+    const TDimension iconSize = res;
+    res                       = scene->getCurrentCamera()->getRes();
     if (res.lx > iconSize.lx || res.ly > iconSize.ly) {
       double sx = (double)iconSize.lx / res.lx;
       double sy = (double)iconSize.ly / res.ly;
@@ -1064,37 +1074,36 @@ TRaster32P XsheetIconRenderer::generateRaster(
       res.ly   = tround(res.ly * s);
     }
   }
-  TRaster32P ras(res);
+  m_background = TRaster32P(res);
 
   TPixel32 bgColor = scene->getProperties()->getBgColor();
   bgColor.m        = 255;
-  ras->fill(bgColor);
-
-  struct Switches {  // put back even if the drawing throws
-    // temporarily disable "Visualize Vector As Raster" option to prevent
-    // crash. (see the issue #2862)
-    bool m_rasterizePli = TXshSimpleLevel::m_rasterizePli;
-    Switches() {
-      TImageCache::instance()->setEnabled(false);
-      TXshSimpleLevel::m_rasterizePli = false;
-    }
-    ~Switches() {
-      TXshSimpleLevel::m_rasterizePli = m_rasterizePli;
-      TImageCache::instance()->setEnabled(true);
-    }
-  } switches;
+  m_background->fill(bgColor);
 
   // All checks are disabled
-  scene->renderFrame(ras, m_row, m_xsheet, false);
+  m_frame.reset(new FrameSnapshot(*scene, res, m_row, m_xsheet));
 
-  return ras;
+  // not to be released, and maybe deleted, by the icons' thread
+  m_xsheet->release();
+  m_xsheet = 0;
+}
+
+//-----------------------------------------------------------------------------
+
+TRaster32P XsheetIconRenderer::generateRaster() {
+  if (!m_frame) prepare();
+  m_frame->draw(m_background);
+  return m_background;
 }
 
 //-----------------------------------------------------------------------------
 
 void XsheetIconRenderer::run() {
-  TRaster32P ras = generateRaster(getIconSize());
-  if (ras) setIcon(ras);
+  try {
+    setIcon(generateRaster());
+  } catch (...) {  // no icon
+  }
+  m_frame.reset();  // the copies are not needed any more
 }
 
 //=============================================================================
@@ -1345,7 +1354,7 @@ TRaster32P IconGenerator::generateSceneFileIcon(const TFilePath &path,
       return TRaster32P();
     }
     XsheetIconRenderer ir("", iconSize, scene.getXsheet(), row);
-    return ir.generateRaster(iconSize);
+    return ir.generateRaster();
   }
 }
 
@@ -1458,6 +1467,8 @@ void FileIconRenderer::run() {
 
 class SceneIconRenderer final : public IconRenderer {
   ToonzScene *m_toonzScene;
+  std::unique_ptr<FrameSnapshot> m_frame;
+  TRaster32P m_background;
 
 public:
   SceneIconRenderer(const TDimension &iconSize, ToonzScene *scene)
@@ -1472,27 +1483,34 @@ public:
 
   static std::string getId() { return "currentScene"; }
 
+  bool isPrepared() const override { return true; }
+  void prepare() override;
   void run() override;
-  TRaster32P generateIcon(const TDimension &iconSize) const;
 };
 
 //-----------------------------------------------------------------------------
 
-TRaster32P SceneIconRenderer::generateIcon(const TDimension &iconSize) const {
-  TRaster32P ras(iconSize);
+//! All that is read of the scene.
+void SceneIconRenderer::prepare() {
+  m_background = TRaster32P(getIconSize());
 
   TPixel32 bgColor = m_toonzScene->getProperties()->getBgColor();
   bgColor.m        = 255;
-  ras->fill(bgColor);
+  m_background->fill(bgColor);
 
-  m_toonzScene->renderFrame(ras, 0, 0, false);
-
-  return ras;
+  m_frame.reset(new FrameSnapshot(*m_toonzScene, getIconSize(), 0));
 }
 
 //-----------------------------------------------------------------------------
 
-void SceneIconRenderer::run() { setIcon(generateIcon(getIconSize())); }
+void SceneIconRenderer::run() {
+  try {
+    m_frame->draw(m_background);
+    setIcon(m_background);
+  } catch (...) {  // no icon
+  }
+  m_frame.reset();
+}
 
 //=============================================================================
 
@@ -1728,14 +1746,37 @@ void IconGenerator::runMainTask() {
       return;
     }
   }
-  TThread::RunnableP task = m_mainTasks.front();
-  m_mainTasks.pop_front();
+
+  // One prepared for the icons' thread at a time, since it holds copies of
+  // images: the others wait, releasePrepared() goes on with them
+  auto it = std::find_if(m_mainTasks.begin(), m_mainTasks.end(),
+                         [this](const TThread::RunnableP &task) {
+                           return !m_preparedTask ||
+                                  !static_cast<IconRenderer *>(
+                                       task.getPointer())
+                                       ->isPrepared();
+                         });
+  if (it == m_mainTasks.end()) return;
+  TThread::RunnableP task = *it;
+  m_mainTasks.erase(it);
   scheduleMainTask();
 
   // removed meanwhile: nobody wants it
-  if (iconsMap.find(static_cast<IconRenderer *>(task.getPointer())->getId()) ==
-      iconsMap.end())
+  IconRenderer *ir = static_cast<IconRenderer *>(task.getPointer());
+  if (iconsMap.find(ir->getId()) == iconsMap.end()) return;
+
+  if (ir->isPrepared()) {
+    try {
+      ir->prepare();
+    } catch (...) {  // no icon
+      m_lastMainTask.start();
+      return;
+    }
+    m_lastMainTask.start();
+    m_preparedTask = task;
+    m_executor.addTask(task);
     return;
+  }
 
   onStarted(task);
   try {
@@ -1746,6 +1787,16 @@ void IconGenerator::runMainTask() {
   }
   m_lastMainTask.start();  // from its end: the pause is the interface's
   onFinished(task);
+}
+
+//-----------------------------------------------------------------------------
+
+//! \p task has left the icons' thread: the next one can be prepared.
+void IconGenerator::releasePrepared(const TThread::RunnableP &task) {
+  if (!m_preparedTask || m_preparedTask.getPointer() != task.getPointer())
+    return;
+  m_preparedTask = TThread::RunnableP();
+  scheduleMainTask();
 }
 
 //-----------------------------------------------------------------------------
@@ -2149,6 +2200,7 @@ void IconGenerator::clearRequests() {
   tasks.swap(m_mainTasks);
   tasks.insert(tasks.end(), m_loaders.begin(), m_loaders.end());
   m_loaders.clear();
+  m_preparedTask = TThread::RunnableP();
   for (const TThread::RunnableP &task : tasks)
     removeIcon(static_cast<IconRenderer *>(task.getPointer())->getId());
 }
@@ -2183,6 +2235,7 @@ void IconGenerator::onStarted(TThread::RunnableP iconRenderer) {
 //-----------------------------------------------------------------------------
 
 void IconGenerator::onCanceled(TThread::RunnableP iconRenderer) {
+  releasePrepared(iconRenderer);
   IconRenderer *ir = static_cast<IconRenderer *>(iconRenderer.getPointer());
 
   if (!ir->hasStarted()) {
@@ -2193,6 +2246,7 @@ void IconGenerator::onCanceled(TThread::RunnableP iconRenderer) {
 //-----------------------------------------------------------------------------
 
 void IconGenerator::onFinished(TThread::RunnableP iconRenderer) {
+  releasePrepared(iconRenderer);
   IconRenderer *ir = static_cast<IconRenderer *>(iconRenderer.getPointer());
 
   // The images are in memory: the icon can be drawn, unless it has been

@@ -31,11 +31,10 @@
 namespace {
 
 // The whole frame with OpenGL, when the CPU could not draw it.
-void renderFrameWithGl(const ToonzScene &scene, const TRaster32P &ras, int row,
-                       const TXsheet *xsh, const TAffine &viewAff,
+void renderFrameWithGl(const TRaster32P &ras, const TAffine &viewAff,
                        const TRect &clipRect,
-                       const ImagePainter::VisualSettings &vs,
-                       bool checkFlags) {
+                       const ImagePainter::VisualSettings &vs, bool checkFlags,
+                       const ToonzScene::FramePaint &paint) {
 
   TOfflineGL ogl(ras->getSize());
 
@@ -48,8 +47,7 @@ void renderFrameWithGl(const ToonzScene &scene, const TRaster32P &ras, int row,
 
     Stage::RasterPainter painter(ras->getSize(), viewAff, clipRect, vs,
                                  checkFlags);
-    Stage::visit(painter, const_cast<ToonzScene *>(&scene),
-                 const_cast<TXsheet *>(xsh), row);
+    paint(painter);
 
     painter.flushRasterImages();
     glFlush();

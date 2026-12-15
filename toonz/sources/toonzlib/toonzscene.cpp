@@ -710,28 +710,50 @@ int ToonzScene::getFrameCount() const {
 
 //-----------------------------------------------------------------------------
 
-void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
-                             bool checkFlags) const {
-  if (xsh == 0) xsh = getXsheet();
-
+TAffine ToonzScene::getFrameViewAff(const TDimension &size, int row,
+                                    const TXsheet *xsh) {
   TCamera *camera        = xsh->getStageObjectTree()->getCurrentCamera();
-  TDimension cameraRes   = camera->getRes();
   TDimensionD cameraSize = camera->getSize();
 
   // voglio che la camera sia completamente contenuta dentro raster
-  double sx = (double)ras->getLx() / (double)cameraSize.lx;
-  double sy = (double)ras->getLy() / (double)cameraSize.ly;
+  double sx = (double)size.lx / (double)cameraSize.lx;
+  double sy = (double)size.ly / (double)cameraSize.ly;
   double sc = (sx < sy) ? sx : sy;
 
   const TAffine &cameraAff =
       xsh->getPlacement(xsh->getStageObjectTree()->getCurrentCameraId(), row);
-  const TAffine &viewAff = TScale(sc / Stage::inch) * cameraAff.inv();
+  return TScale(sc / Stage::inch) * cameraAff.inv();
+}
 
-  TRect clipRect(ras->getBounds());
+//-----------------------------------------------------------------------------
 
+ImagePainter::VisualSettings ToonzScene::getFrameVisualSettings() {
   ImagePainter::VisualSettings vs;
   vs.m_plasticVisualSettings.m_drawMeshesWireframe = false;
   vs.m_forSceneIcon                                = true;
+  return vs;
+}
+
+//-----------------------------------------------------------------------------
+
+void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
+                             bool checkFlags) const {
+  if (xsh == 0) xsh = getXsheet();
+
+  drawFrame(ras, getFrameViewAff(ras->getSize(), row, xsh),
+            getFrameVisualSettings(), checkFlags,
+            [&](Stage::RasterPainter &painter) {
+              Stage::visit(painter, const_cast<ToonzScene *>(this),
+                           const_cast<TXsheet *>(xsh), row);
+            });
+}
+
+//-----------------------------------------------------------------------------
+
+void ToonzScene::drawFrame(const TRaster32P &ras, const TAffine &viewAff,
+                           const ImagePainter::VisualSettings &vs,
+                           bool checkFlags, const FramePaint &paint) {
+  TRect clipRect(ras->getBounds());
 
   if (TVectorRasterizer::isSelected()) {
     // On the CPU, with no OpenGL context: the same painter, drawing on a
@@ -742,8 +764,7 @@ void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
     Stage::RasterPainter painter(ras->getSize(), viewAff, clipRect, vs,
                                  checkFlags);
     painter.setTarget(frame);
-    Stage::visit(painter, const_cast<ToonzScene *>(this),
-                 const_cast<TXsheet *>(xsh), row);
+    paint(painter);
     painter.flushRasterImages();
 
     if (!painter.hasTargetFailed()) {
@@ -754,7 +775,7 @@ void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
 
   // Something only OpenGL draws: the whole frame is drawn with it
   if (GlFrameRenderer gl = glFrameRenderer().load()) {
-    gl(*this, ras, row, xsh, viewAff, clipRect, vs, checkFlags);
+    gl(ras, viewAff, clipRect, vs, checkFlags, paint);
     return;
   }
 
@@ -768,8 +789,7 @@ void ToonzScene::renderFrame(const TRaster32P &ras, int row, const TXsheet *xsh,
                                  checkFlags);
     painter.setTarget(frame);
     painter.setDrawWhatItCan(true);
-    Stage::visit(painter, const_cast<ToonzScene *>(this),
-                 const_cast<TXsheet *>(xsh), row);
+    paint(painter);
     painter.flushRasterImages();
 
     TRop::over(ras, frame);

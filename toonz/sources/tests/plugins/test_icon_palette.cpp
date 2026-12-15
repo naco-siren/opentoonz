@@ -204,8 +204,9 @@ TEST_F(IconPalette, DrawingsChangeWhileTheIconsAreDrawn) {
   waitForIcons();
 }
 
-// A sub-xsheet's icon is the picture of its first frame when it is drawn,
-// also if it is edited all the time; asked for many times, it is drawn once.
+// A sub-xsheet's icon is the picture of its first frame when its copy is
+// taken, also if it is edited all the time; asked for many times before that,
+// it is drawn once. One whose copy is older may come first, never last.
 TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
   TXshChildLevel* child =
       m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
@@ -236,20 +237,24 @@ TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
   EXPECT_LE(drawn, 26);
 
   askForIt();
-  QElapsedTimer timer;
-  timer.start();
-  TRasterImageP ri;
-  while (!(ri = TImageCache::instance()->get(id, false)) &&
-         timer.elapsed() < 60000)
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-  ASSERT_TRUE(ri);
-
   TRaster32P expected(80, 60);
   TPixel32 background = m_scene->getProperties()->getBgColor();
   background.m        = 255;
   expected->fill(background);
   m_scene->renderFrame(expected, 0, sub, false);
-  EXPECT_TRUE(same(expected, ri->getRaster()));
+  const auto isExpected = [&] {
+    TRasterImageP ri = TImageCache::instance()->get(id, false);
+    return ri && same(expected, ri->getRaster());
+  };
+  QElapsedTimer timer;
+  timer.start();
+  while (!isExpected() && timer.elapsed() < 60000)
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  EXPECT_TRUE(isExpected());
+  timer.start();
+  while (timer.elapsed() < 200)
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  EXPECT_TRUE(isExpected());
   bool uniform = true;
   for (int y = 0; y < 60; ++y)
     for (int x = 0; x < 80; ++x)

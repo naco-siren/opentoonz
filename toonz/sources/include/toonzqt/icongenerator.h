@@ -188,11 +188,14 @@ private:
 
   Settings m_settings;
 
-  //! The icons that the main thread draws, one for each turn of its event
-  //! loop: they read what it edits (known issue 116).
+  //! The icons that read what the main thread edits (known issue 116): it
+  //! draws them, or takes a copy of what they need for the icons' thread to
+  //! draw them, one for each turn of its event loop.
   std::deque<TThread::RunnableP> m_mainTasks;
   //! What the thread is loading images from files for, before that.
   std::vector<TThread::RunnableP> m_loaders;
+  //! The one that the icons' thread draws from such a copy.
+  TThread::RunnableP m_preparedTask;
   unsigned m_requests;  //!< How many icons have been asked for.
   bool m_mainTasksScheduled;
   QElapsedTimer m_lastInput;     //!< Since the user last did something.
@@ -209,6 +212,7 @@ private:
   void addMainTask(TThread::RunnableP iconRenderer);
   void scheduleMainTask();
   void runMainTask();
+  void releasePrepared(const TThread::RunnableP &task);
 
 protected:
   //! Looks at the application's events for the user's input.
