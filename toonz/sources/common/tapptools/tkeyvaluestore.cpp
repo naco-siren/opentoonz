@@ -59,6 +59,10 @@ std::unique_ptr<TKeyValueStore> TKeyValueStore::open(const TFilePath &path) {
   return (factory ? factory : &openEmptyStore)(path);
 }
 
+std::unique_ptr<TKeyValueStore> TKeyValueStore::empty() {
+  return openEmptyStore(TFilePath());
+}
+
 TKeyValueStore::Factory TKeyValueStore::setFactory(Factory factory) {
   Factory previous = currentFactory.exchange(factory);
   return previous ? previous : &openEmptyStore;

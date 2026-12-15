@@ -356,16 +356,23 @@ Preferences::Preferences() {
   TFilePath layoutDir = ToonzFolder::getMyModuleDir();
   TFilePath prefPath  = layoutDir + TFilePath("preferences.ini");
 
-  // In case the personal settings do not exist (for new users)
-  if (!TFileStatus(prefPath).doesExist()) {
-    TFilePath templatePath =
-        ToonzFolder::getTemplateModuleDir() + TFilePath("preferences.ini");
-    // If there is a template, copy it to the personal one
-    if (TFileStatus(templatePath).doesExist())
-      TSystem::copyFile(prefPath, templatePath);
-  }
+  if (!prefPath.isAbsolute()) {
+    // No stuff folder (tconverter with no SystemVar.ini, not portable): the
+    // preferences are the defaults, read from nowhere and written nowhere,
+    // rather than a profiles folder made in the current one (known issue 30)
+    m_settings = TKeyValueStore::empty();
+  } else {
+    // In case the personal settings do not exist (for new users)
+    if (!TFileStatus(prefPath).doesExist()) {
+      TFilePath templatePath =
+          ToonzFolder::getTemplateModuleDir() + TFilePath("preferences.ini");
+      // If there is a template, copy it to the personal one
+      if (TFileStatus(templatePath).doesExist())
+        TSystem::copyFile(prefPath, templatePath);
+    }
 
-  m_settings = TKeyValueStore::open(prefPath);
+    m_settings = TKeyValueStore::open(prefPath);
+  }
 
   initializeOptions();
 
@@ -390,10 +397,9 @@ Preferences::Preferences() {
     bool found              = false;
     for (const auto &entry : m_roomMaps)
       if (entry.second == room) found = true;
-    if (!found) {
-      assert(!m_roomMaps.empty());
-      setValue(CurrentRoomChoice, m_roomMaps[0]);
-    }
+    // (no rooms without a stuff folder, known issue 30)
+    if (!found && !m_roomMaps.empty())
+      setValue(CurrentRoomChoice, m_roomMaps.begin()->second);
   }
 
   if (std::find(m_styleSheetList.begin(), m_styleSheetList.end(),

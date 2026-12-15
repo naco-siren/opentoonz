@@ -124,6 +124,9 @@ public:
 
   //! Opens the settings file at the path through the current factory.
   static std::unique_ptr<TKeyValueStore> open(const TFilePath &path);
+  //! A store that holds nothing and writes nothing, whatever the factory
+  //! (the preferences when there is no stuff folder, known issue 30).
+  static std::unique_ptr<TKeyValueStore> empty();
 
   //! The one place where the stores come from: sets the factory open()
   //! uses and returns the one it replaces; nullptr restores the core's own,
