@@ -65,7 +65,7 @@
 | `tests/ios_gtest.sh`、`ci-scripts/noqt/noqt_test.sh`（wip） | 用 Xcode 的 clang 编 GoogleTest 程序，在 iPad 模拟器里 `simctl spawn`；无 Qt 构建加三项"没碰到 Qt"的检查 | gtest 文字输出 |
 | `toonz/build-phase1/ab/`（不在仓库，被 `build*` 忽略） | Phase 1、2 的 A/B 工具：`phase2/ab_tcomposer.py` 用两个 tcomposer 各渲全部场景（可选多个线程数）再逐字节比较；`ab_*.cpp` 是专门的对照程序（样式、区域、描边、离屏、摄影台）；`vm/*.sh` 在 Linux 虚拟机里做同样的事 | 文字：`identical N, different M …` |
 
-golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类被跳过或只在 Linux 比较的场景（`fx_sweep_font_*`、`fx_sweep_rand_*`、`fx_sweep_gpu*_*`、`vector_styles`），原因在 `tests/golden/CMakeLists.txt`。
+golden 共 286 个基线帧、5.6 MB；参考工程 1.5 MB。ctest 里有 4 类被跳过或只在 Linux 比较的场景（`fx_sweep_font_*`、`fx_sweep_rand_*`、`fx_sweep_gpu*_*`、`vector_styles`），原因在 `tests/golden/CMakeLists.txt`。（2026-12-14 起 `fx_sweep_rand_*` 与 `fx_sweep_gpuin_*` 各平台都比，见已知问题 18a、15。）
 
 ### 2.3 只能经 GUI 做的事
 
@@ -238,7 +238,7 @@ Phase 1 把离线矢量换成 Skia 的 CPU 光栅化以后，"同一输入同一
 | `exact` | 同平台、同 Skia 版本逐字节相同 | 逐字节 | 有该平台的哈希清单时逐字节，否则容差 |
 | `tolerant` | 跨平台只在容差内一致（Skia 的跨平台差、`vector_styles`；含 Plastic 的场景在 macOS 与 iPad、arm64 之间，已知差异 KD-8） | 逐字节 | 容差（今天的 2 级、0.5%） |
 | `pinned` | 依赖平台的外部状态（字体、`rand()`、GLSL） | 逐字节，但同一天同一台机器渲两边（字体会变） | 只在产生基线的平台比 |
-| `unstable` | 本来就不确定（GL 退路多线程） | 只报告，不判 | 不比 |
+| `unstable` | 本来就不确定（GL 退路多线程；已知问题 26 修好以后没有了） | 只报告，不判 | 不比 |
 
 基线目录里除 PNG 外，每个平台一份哈希清单（`hashes.<platform>.json`，文本，很小）：有清单的平台逐字节比，没有的退回容差。Phase 1 的矢量校验和表（按平台分开）已经是这个做法，这里推广到 golden。
 

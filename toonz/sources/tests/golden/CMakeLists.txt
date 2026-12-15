@@ -70,11 +70,9 @@ foreach(_scene ${_scenes})
     endif()
 
     # Scenes whose output depends on more than the code under test. Their
-    # goldens come from Linux (glibc, and Mesa llvmpipe for the GLSL ones)
+    # goldens come from Linux (Mesa llvmpipe for the GLSL ones)
     # and they are compared there only:
     #   fx_sweep_font_*   text fxs draw with the system's fonts
-    #   fx_sweep_rand_*   fxs that call rand(), whose sequence is the C
-    #                     library's
     #   fx_sweep_gpu_*    GLSL shader fxs: the result is the driver's. The
     #                     ones with input ports (fx_sweep_gpuin_*) are
     #                     compared everywhere: on macOS, without transform
@@ -85,8 +83,10 @@ foreach(_scene ${_scenes})
     #                     drawn with Skia, macOS and Linux still differ on
     #                     up to 2.8% of the pixels (by at most 49 levels),
     #                     spread over many of the styles and not yet traced
+    # fx_sweep_rand_* is compared everywhere: its fxs draw from generators of
+    # their own since item 18a, not from the C library's rand().
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND _name MATCHES
-            "^(fx_sweep_font_|fx_sweep_rand_|fx_sweep_gpu_|vector_styles$)")
+            "^(fx_sweep_font_|fx_sweep_gpu_|vector_styles$)")
         continue()
     endif()
 

@@ -84,8 +84,8 @@ python3 tools/nt <子命令> …          # 同上
 |---|---|---|
 | `exact` | 同平台、同 Skia 版本逐字节相同 | 逐字节 |
 | `tolerant` | 跨平台只在容差内一致（`vector_styles`） | 逐字节 |
-| `pinned` | 依赖机器状态：字体、`rand()`、GLSL（`fx_sweep_font_*`、`fx_sweep_rand_*`、`fx_sweep_gpu*`） | 逐字节，但两边要同一天同一台机器渲 |
-| `unstable` | 本来就不确定：OpenGL 退路多线程（已知问题 26） | 只报告，不判 |
+| `pinned` | 依赖机器状态：字体、GLSL（`fx_sweep_font_*`、`fx_sweep_gpu*`；`fx_sweep_rand_*` 在已知问题 18a 修好以前也是） | 逐字节，但两边要同一天同一台机器渲 |
+| `unstable` | 本来就不确定：只报告，不判。原来是 OpenGL 退路多线程，已知问题 26 修好以后没有场景属于这一级 | 只报告，不判 |
 
 在基线目录有 `BASELINE.json`（设计文档 5.4 节）之前，级别由场景名和栅格化后端决定，规则在 `tools/nt/ntpy/determinism.py`，与 `tests/golden/CMakeLists.txt` 的"只在 Linux 比较"名单一致。
 
