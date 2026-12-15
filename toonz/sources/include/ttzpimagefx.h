@@ -176,15 +176,21 @@ public:
   ArtAtContourParams m_contourParams;
   int m_border, m_shrink;
   int m_argc;
+  // The parameters as text, which the data owns (known issue 24: they were
+  // C strings no one freed), and the C strings of these.
+  std::string m_args[12];
   const char *m_argv[12];
   TRectD m_controllerBBox;
   TRasterP m_controller;
   std::string m_controllerAlias;
 
 public:
-  SandorFxRenderData(Type type, int argc, const char *argv[], int border,
+  SandorFxRenderData(Type type, int argc, const std::string argv[], int border,
                      int shrink, const TRectD &controllerBBox = TRectD(),
                      const TRasterP &controller = TRasterP());
+  // (m_argv points into m_args)
+  SandorFxRenderData(const SandorFxRenderData &)            = delete;
+  SandorFxRenderData &operator=(const SandorFxRenderData &) = delete;
 
   float typeIndex() const override { return (m_type == BlendTz) ? 2.0f : 3.0f; }
 

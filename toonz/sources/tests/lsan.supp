@@ -37,11 +37,6 @@ leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
 
-# 24: the fxs ported from Toonz 4.6 (artContourFx, blendTzFx, calligraphicFx,
-# outBorderFx, and applyCmappedFx in toonzlib/tcolumnfx.cpp) pass their
-# parameters as C strings made by strsave(), which nothing frees.
-leak:strsave
-
 # 25: a TLevelWriter does not free the property group it is given, and
 # LevelUpdater hands it a fresh clone every time it opens one.
 leak:LevelUpdater::open

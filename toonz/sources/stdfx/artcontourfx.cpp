@@ -65,8 +65,8 @@ public:
                                       const TRectD &controlBox,
                                       const std::string &controllerAlias) {
     int argc = 12;
-    const char *argv[12];
-    argv[0] = strsave(::to_string(m_colorIndex->getValue()).c_str());
+    std::string argv[12];
+    argv[0] = ::to_string(m_colorIndex->getValue());
     getValues(argv, argc, frame);
 
     SandorFxRenderData *artContourData =
@@ -140,7 +140,7 @@ public:
   //-----------------------------------------------------------------------------
 
 private:
-  void getValues(const char *argv[], int argc, double frame) {
+  void getValues(std::string argv[], int argc, double frame) {
     double values[12];
     values[1]  = m_size->getValue(frame).second / 100;
     values[2]  = m_size->getValue(frame).first / 100;
@@ -157,20 +157,9 @@ private:
   }
   //----------------------------------------------------------------------
 
-  char *strsave(const char *t) {
-    char *s;
-    s = (char *)malloc(strlen(t) + 1);
-    strcpy(s, t);
-    return s;
-  }
-
-  //-----------------------------------------------------------------------
-
-  void convertParam(double param[], const char *cParam[], int cParamLen) {
-    std::string app;
+  void convertParam(double param[], std::string cParam[], int cParamLen) {
     for (int i = 1; i <= 11; i++) {
-      app       = std::to_string(param[i]);
-      cParam[i] = strsave(app.c_str());
+      cParam[i] = std::to_string(param[i]);
     }
   }
 };
