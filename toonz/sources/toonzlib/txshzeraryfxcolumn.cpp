@@ -20,7 +20,7 @@ TXshZeraryFxColumn::TXshZeraryFxColumn(int frameCount)
   m_zeraryColumnFx->addRef();
   m_zeraryColumnFx->setColumn(this);
   m_zeraryFxLevel->addRef();
-  m_zeraryFxLevel->setColumn(this);
+  m_zeraryFxLevel->setOwnColumn(this);
   for (int i = 0; i < frameCount; i++)
     setCell(i, TXshCell(m_zeraryFxLevel, TFrameId(1)));
 }
@@ -34,7 +34,7 @@ TXshZeraryFxColumn::TXshZeraryFxColumn(const TXshZeraryFxColumn &src)
   m_zeraryColumnFx->addRef();
   m_zeraryColumnFx->setColumn(this);
   m_zeraryFxLevel->addRef();
-  m_zeraryFxLevel->setColumn(this);
+  m_zeraryFxLevel->setOwnColumn(this);
   m_first = src.m_first;
   int i;
   for (i = 0; i < (int)src.m_cells.size(); i++)
@@ -54,6 +54,8 @@ TXshZeraryFxColumn::TXshZeraryFxColumn(const TXshZeraryFxColumn &src)
 TXshZeraryFxColumn::~TXshZeraryFxColumn() {
   m_zeraryColumnFx->setColumn(0);
   m_zeraryColumnFx->release();
+  // copied cells may keep the level (known issue 22)
+  if (m_zeraryFxLevel->getColumn() == this) m_zeraryFxLevel->setOwnColumn(0);
   m_zeraryFxLevel->release();
 }
 
@@ -89,8 +91,10 @@ bool TXshZeraryFxColumn::setCell(int row, const TXshCell &cell) {
   if (isEmpty() && getZeraryColumnFx()->getZeraryFx() == 0) {
     newCell                      = TXshCell(m_zeraryFxLevel, cell.getFrameId());
     TXshZeraryFxLevel *fxLevel   = cell.m_level->getZeraryFxLevel();
-    TXshZeraryFxColumn *fxColumn = fxLevel->getColumn();
-    m_zeraryColumnFx->setZeraryFx(fxColumn->getZeraryColumnFx()->getZeraryFx());
+    TXshZeraryFxColumn *fxColumn = fxLevel ? fxLevel->getColumn() : 0;
+    if (fxColumn)  // null: its column is gone (known issue 22)
+      m_zeraryColumnFx->setZeraryFx(
+          fxColumn->getZeraryColumnFx()->getZeraryFx());
   }
 
   return TXshCellColumn::setCell(row, newCell);
@@ -117,8 +121,10 @@ bool TXshZeraryFxColumn::setCells(int row, int rowCount,
     if (i >= rowCount) return false;
     TXshZeraryFxLevel *fxLevel =
         dynamic_cast<TXshZeraryFxLevel *>(cells[i].m_level.getPointer());
-    TXshZeraryFxColumn *fxColumn = fxLevel->getColumn();
-    m_zeraryColumnFx->setZeraryFx(fxColumn->getZeraryColumnFx()->getZeraryFx());
+    TXshZeraryFxColumn *fxColumn = fxLevel ? fxLevel->getColumn() : 0;
+    if (fxColumn)  // null: its column is gone (known issue 22)
+      m_zeraryColumnFx->setZeraryFx(
+          fxColumn->getZeraryColumnFx()->getZeraryFx());
   }
   return TXshCellColumn::setCells(row, rowCount, &newCells[0]);
 }

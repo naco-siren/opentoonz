@@ -5,6 +5,7 @@
 
 #include "toonz/txshcell.h"
 #include "tcommon.h"
+#include "tsmartpointer.h"
 
 #include <vector>
 
@@ -35,10 +36,18 @@ class TXshColumn;
 class DVAPI TCellDataCore {
   std::vector<TXshCell> m_cells;
   int m_rowCount, m_colCount;
+  //! The zerary fx columns whose cells are among m_cells: their levels
+  //! point back at them without a reference (known issue 22), and pasting
+  //! takes the fx from there, even once the columns are no longer anyone
+  //! else's.
+  std::vector<TSmartObjectP> m_zeraryColumns;
+
+  void keepZeraryColumns();
 
 public:
   TCellDataCore();
   TCellDataCore(const TCellDataCore *src);
+  ~TCellDataCore();
 
   int getRowCount() const { return m_rowCount; }
   int getColCount() const { return m_colCount; }
@@ -71,11 +80,15 @@ If skipEmptyCells == false do not skip setting empty cells in data*/
   bool canChange(TXsheet *xsh, int c0) const;
 
   // This is used when pasting duplicate frames
-  void replaceCells(std::vector<TXshCell> newCells) { m_cells = newCells; }
+  void replaceCells(std::vector<TXshCell> newCells) {
+    m_cells = newCells;
+    keepZeraryColumns();
+  }
 
 protected:
   bool canChange(TXshColumn *column, int index) const;
-  void cloneZeraryFx(int index, std::vector<TXshCell> &cells) const;
+  void cloneZeraryFx(TXsheet *xsh, int index,
+                     std::vector<TXshCell> &cells) const;
 };
 
 #endif
