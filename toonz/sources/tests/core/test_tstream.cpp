@@ -458,26 +458,31 @@ TEST_F(TStreamTest, VersionIsCarriedByTheReader) {
 }
 
 // The QString operators (tstream_qt.cpp since migration step 5 of
-// doc/nexttoonz_core_noqt.md) do what they always did: writing goes through
-// UTF-8 like a std::string, but reading appends each byte through QChar's
-// integer constructor, so a byte from 0x80 up comes back as 0xFF00 plus the
-// byte, not as text (doc/nexttoonz_known_issues.md, item 28).
-TEST_F(TStreamTest, QStringsWriteAsUtf8AndReadBackByteBySignedByte) {
+// doc/nexttoonz_core_noqt.md): written as UTF-8, like a std::string, and
+// read back as UTF-8 (known issue 28: reading appended each byte through
+// QChar's integer constructor, so a byte from 0x80 up came back as 0xFF00
+// plus the byte). A name read wrong once and saved so reads back as saved,
+// no longer growing at each save.
+TEST_F(TStreamTest, QStringsWriteAndReadBackAsUtf8) {
   const TFilePath fp = path("qstring.xml");
+  const ushort garbled[] = {'c', 'a', 'f', 0xffc3, 0xffa9};
   {
     TOStream os(fp);
     os.openChild("s");
-    os << QString("plain") << QString::fromUtf8("caf\xc3\xa9");
+    os << QString("plain") << QString::fromUtf8("caf\xc3\xa9")
+       << QString::fromUtf8("\xe6\x97\xa5\xe6\x9c\xac")
+       << QString::fromUtf16(garbled, 5);
     os.closeChild();
   }
   TIStream is(fp);
   std::string tag;
   ASSERT_TRUE(is.matchTag(tag));
-  QString a, b;
-  is >> a >> b;
+  QString a, b, c, d;
+  is >> a >> b >> c >> d;
   EXPECT_EQ(a, QString("plain"));
-  const ushort expected[] = {'c', 'a', 'f', 0xffc3, 0xffa9};
-  EXPECT_EQ(b, QString::fromUtf16(expected, 5));
+  EXPECT_EQ(b, QString::fromUtf8("caf\xc3\xa9"));
+  EXPECT_EQ(c, QString::fromUtf8("\xe6\x97\xa5\xe6\x9c\xac"));
+  EXPECT_EQ(d, QString::fromUtf16(garbled, 5));
 }
 
 //-----------------------------------------------------------------------------
