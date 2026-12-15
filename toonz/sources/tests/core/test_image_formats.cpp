@@ -413,8 +413,10 @@ TEST_F(ImageFormats, RastersAreWrittenAndReadBackTheSame) {
       {"rgbahalf.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
       {"rgbfloat.exr", {{"Bits Per Pixel", L"96(RGB)_F"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
       {"rgbafloatrle.exr", {{"Bits Per Pixel", L"128(RGBA)_F"}, {"Compression Type", L"RLE"}, {"Storage Type", L"Store Image as Tiles"}}, true},
-      // (PIZ: tinyexr's encoder shifts negative numbers, which UBSan stops
-      // at, known issue 82)
+      // PIZ: tinyexr's encoder shifted negative numbers, undefined behaviour
+      // that UBSan stops at and that made other bytes on Linux (known issue
+      // 82)
+      {"rgbahalfpiz.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"PIZ"}, {"Storage Type", L"Store Image as Scanlines"}}, true},
       {"rgbahalfgamma1.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"None"}, {"Storage Type", L"Store Image as Scanlines"}, {"Color Space Gamma", L"1.0"}}, true},
       {"rgbahalfzip.exr", {{"Bits Per Pixel", L"128(RGBA)_HF"}, {"Compression Type", L"ZIP"}, {"Storage Type", L"Store Image as Scanlines"}}, false},
 

@@ -58,6 +58,8 @@
     {"write/rgbfloat.exr/bytes", 0x4f4abcc66ed312feULL},
     {"write/rgbafloatrle.exr/read back", 0x4d8d1bb460e213cfULL},
     {"write/rgbafloatrle.exr/bytes", 0x69ddacb8f2c2c83eULL},
+    {"write/rgbahalfpiz.exr/read back", 0x0f05883110f629deULL},
+    {"write/rgbahalfpiz.exr/bytes", 0x95aad09099580165ULL},
     {"write/rgbahalfzip.exr/read back", 0x0f05883110f629deULL},
     {"write/24.bmp/read back", 0x317f00a7126dac21ULL},
     {"write/24.bmp/bytes", 0x3a4f3a9eb2bb3059ULL},

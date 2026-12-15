@@ -2201,7 +2201,10 @@ inline long long hufLength(long long code) { return code & 63; }
 
 inline long long hufCode(long long code) { return code >> 6; }
 
-inline void outputBits(int nBits, long long bits, long long &c, int &lc,
+// NextToonz (known issue 82): the bit buffers "c" of the Huffman coder are
+// unsigned, as OpenEXR's Int64 in ImfHuf.cpp: shifted left as a signed long
+// long they went negative and overflowed, undefined behaviour.
+inline void outputBits(int nBits, long long bits, unsigned long long &c, int &lc,
                        char *&out) {
   c <<= nBits;
   lc += nBits;
@@ -2211,7 +2214,8 @@ inline void outputBits(int nBits, long long bits, long long &c, int &lc,
   while (lc >= 8) *out++ = static_cast<char>((c >> (lc -= 8)));
 }
 
-inline long long getBits(int nBits, long long &c, int &lc, const char *&in) {
+inline long long getBits(int nBits, unsigned long long &c, int &lc,
+                         const char *&in) {
   while (lc < nBits) {
     c = (c << 8) | *(reinterpret_cast<const unsigned char *>(in++));
     lc += 8;
@@ -2487,7 +2491,7 @@ static void hufPackEncTable(
     char **pcode)            //  o: ptr to packed table (updated)
 {
   char *p = *pcode;
-  long long c = 0;
+  unsigned long long c = 0;
   int lc = 0;
 
   for (; im <= iM; im++) {
@@ -2535,7 +2539,7 @@ static bool hufUnpackEncTable(
   memset(hcode, 0, sizeof(long long) * HUF_ENCSIZE);
 
   const char *p = *pcode;
-  long long c = 0;
+  unsigned long long c = 0;
   int lc = 0;
 
   for (; im <= iM; im++) {
@@ -2708,12 +2712,13 @@ static void hufFreeDecTable(HufDec *hdecod)  // io: Decoding table
 // ENCODING
 //
 
-inline void outputCode(long long code, long long &c, int &lc, char *&out) {
+inline void outputCode(long long code, unsigned long long &c, int &lc,
+                       char *&out) {
   outputBits(hufLength(code), hufCode(code), c, lc, out);
 }
 
 inline void sendCode(long long sCode, int runCount, long long runCode,
-                     long long &c, int &lc, char *&out) {
+                     unsigned long long &c, int &lc, char *&out) {
   //
   // Output a run of runCount instances of the symbol sCount.
   // Output the symbols explicitly, or if that is shorter, output
@@ -2742,7 +2747,7 @@ static int hufEncode            // return: output size (in bits)
      char *out)                 //  o: compressed output buffer
 {
   char *outStart = out;
-  long long c = 0;  // bits not yet written to out
+  unsigned long long c = 0;  // bits not yet written to out
   int lc = 0;       // number of valid bits in c (LSB)
   int s = in[0];
   int cs = 0;
@@ -2816,7 +2821,8 @@ static int hufEncode            // return: output size (in bits)
     }                                            \
   }
 #else
-static bool getCode(int po, int rlc, long long &c, int &lc, const char *&in,
+static bool getCode(int po, int rlc, unsigned long long &c, int &lc,
+                    const char *&in,
                     const char *in_end, unsigned short *&out,
                     const unsigned short *ob, const unsigned short *oe) {
   (void)ob;
@@ -2864,7 +2870,7 @@ static bool hufDecode(const long long *hcode,  // i : encoding table
                       int no,  // i : expected output size (in bytes)
                       unsigned short *out)  //  o: uncompressed output buffer
 {
-  long long c = 0;
+  unsigned long long c = 0;
   int lc = 0;
   unsigned short *outb = out;          // begin
   unsigned short *oe = out + no;       // end
