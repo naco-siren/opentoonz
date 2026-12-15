@@ -938,7 +938,11 @@ void TColorUtils::buildPalette(std::set<TPixel32> &palette,
   int count       = maxColorCount;
   raster->lock();
   for (y = 1; y < ly - 1 && count > 0; y++) {
-    TPixel *pix = raster->pixels(y);
+    // the pixel of column x (known issue 91: the one of column x - 1, so that
+    // the first one's neighbours on the left were before the raster, the
+    // others' the last pixel of the row above, and the last column but one
+    // was never looked at)
+    TPixel *pix = raster->pixels(y) + 1;
     for (x = 1; x < lx - 1 && count > 0; x++, pix++) {
       TPixel color = *pix;
       if (areNear(color, *(pix - 1)) && areNear(color, *(pix + 1)) &&
