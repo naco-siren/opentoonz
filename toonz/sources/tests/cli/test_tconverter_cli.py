@@ -261,6 +261,14 @@ class TconverterCli(unittest.TestCase):
         self.tconverter("no_stuff", "@D/bg_gradient..png", "@OUT/x..png", cwd=here)
         self.assertEqual(sorted(p.name for p in here.iterdir()), [])
 
+    def test_ffmpeg_is_looked_for_without_an_application_object(self):
+        # Known issue 63: the folder next to the program, where a relative
+        # ffmpeg folder is, came from QCoreApplication, which tconverter does
+        # not make: Qt warned twice on stderr, and ffmpeg there was never
+        # found. Now it comes from the running program's path.
+        r = self.tconverter("ffmpeg_dir", "@D/bg_gradient..png", "@OUT/x..png")
+        self.expect_converted(r, "bg_gradient..png")
+        self.assertNotIn("Please instantiate the QApplication object first", r.err)
 
 def main(argv: list[str]) -> int:
     global ARGS
