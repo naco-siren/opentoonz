@@ -796,3 +796,21 @@ entries:
       cases: "fix_134_drag_new_column"
       where: ["03 *", "04 *"]
     reason: "已知问题 134。旧版撤销以后拖动时新建的列还在（摄影表的横向滚动条短一截）；空列不存进文件，所以文件相同"
+
+  - id: fix-138-history
+    category: phase2
+    title: "矢量关卡的修改历史：同一分钟里改过的几帧并成一行"
+    applies_to:
+      layer: files
+      cases: ["drawings_created_1", "drawings_created_2", "drawings_created_3", "drawings_created_4", "save"]
+      where: ["16/drawings/v.pli*", "drawings/vec_circle.pli*"]
+    reason: "已知问题 138。旧版记修改时刻时留着毫秒，每一帧各占一行（官方版这一行写“5”、下一行“3”）；我们的按分钟并成一行（“1, 3, 5”）。画不变，只有文件里的历史说明不同"
+
+  - id: fix-7-frame-count
+    category: phase2
+    title: "撤销一次让摄影表变长的拖动：竖向滚动条回到原来的长度"
+    applies_to:
+      layer: window
+      cases: "drag_move_sound"
+      where: ["14 *", "17 *"]
+    reason: "已知问题 7。拖动时新建的列，撤销时删掉了，旧版不重算帧数，摄影表还按长的算（滚动条的滑块短一截）；我们的回到拖动之前的长度。存出的文件相同"
