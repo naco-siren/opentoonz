@@ -642,13 +642,19 @@ bool RasterFxPluginHost::setParamStructure(int n, toonz_param_page_t *p,
 void RasterFxPluginHost::createParamsByDesc() {
   printf("RasterFxPluginHost::createParamsByDesc: num:%d\n",
          pi_->param_page_num_);
+  // The pages are the plugin's, shared by all its fxs: they are recorded by
+  // the first fx made, and the others only make their parameters (known
+  // issue 120: every new fx added them again, and the settings window showed
+  // each page as many times as fxs had been made).
+  const bool recordPages = pi_->ui_pages_.empty();
   for (int k = 0; k < pi_->param_page_num_; k++) {
     toonz_param_page_t *pg = &pi_->param_pages_[k];
-    pi_->ui_pages_.push_back({pg->base.label, {}});
+    if (recordPages) pi_->ui_pages_.push_back({pg->base.label, {}});
 
     for (int l = 0; l < pg->num; l++) {
       toonz_param_group_t *grp = &pg->array[l];
-      pi_->ui_pages_.back().groups_.push_back({grp->base.label, {}});
+      if (recordPages)
+        pi_->ui_pages_.back().groups_.push_back({grp->base.label, {}});
 
       for (int i = 0; i < grp->num; i++) {
         toonz_param_desc_t *desc = &grp->array[i];
@@ -656,7 +662,8 @@ void RasterFxPluginHost::createParamsByDesc() {
         printf("RasterFxPluginHost::createParam: p:%p key:%s tag:%d\n", p,
                desc->key, desc->traits_tag);
         if (p) {
-          pi_->ui_pages_.back().groups_.back().params_.push_back(p->name());
+          if (recordPages)
+            pi_->ui_pages_.back().groups_.back().params_.push_back(p->name());
 
           /* set_param_range() does type checking, so it's safe to call for all
              types */
