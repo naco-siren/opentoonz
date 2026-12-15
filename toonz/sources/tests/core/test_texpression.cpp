@@ -133,17 +133,19 @@ TEST(TExpression, TernaryOperator) {
   EXPECT_EQ(eval("(frame > 5) ? 10 : 20", 7.0), 10.0);
   EXPECT_EQ(eval("1 ? 2 + 3 : 4"), 5.0);
 
-  // BUG (characterised): a binary operator in an unparenthesised condition
-  // is reduced only after the middle operand has been parsed, so it takes
-  // the wrong operands. "c1 > c2 ? a : b" evaluates as "c1 ? (c2 > a) : b":
-  //   2 > 1 ? 10 : 20  ->  2 ? (1 > 10) : 20  ->  0
-  //   2 < 1 ? 10 : 20  ->  2 ? (1 < 10) : 20  ->  1
-  // (Parser::Imp::parseExpression flushes lower-priority patterns after a
-  // "E ? E : E" pattern has consumed its inner expressions.) Parenthesise
-  // the condition to get the intended result.
-  EXPECT_EQ(eval("2 > 1 ? 10 : 20"), 0.0);
-  EXPECT_EQ(eval("2 < 1 ? 10 : 20"), 1.0);
-  EXPECT_EQ(eval("frame > 5 ? 10 : 20", 7.0), 0.0);
+  // A comparison in the condition without brackets (known issue 1: it took
+  // the wrong operands, "c1 > c2 ? a : b" was "c1 ? (c2 > a) : b", and these
+  // gave 0, 1 and 0).
+  EXPECT_EQ(eval("2 > 1 ? 10 : 20"), 10.0);
+  EXPECT_EQ(eval("2 < 1 ? 10 : 20"), 20.0);
+  EXPECT_EQ(eval("frame > 5 ? 10 : 20", 7.0), 10.0);
+  EXPECT_EQ(eval("frame > 5 ? 10 : 20", 3.0), 20.0);
+  EXPECT_EQ(eval("1 + 1 == 2 ? 3 * 2 : 4"), 6.0);
+  // what came after "?" and ":" is as it was
+  EXPECT_EQ(eval("0 ? 1 : 2 + 3"), 5.0);
+  EXPECT_EQ(eval("1 ? 0 ? 7 : 8 : 9"), 8.0);
+  EXPECT_EQ(eval("2 * 3 + 1"), 7.0);
+  EXPECT_EQ(eval("1 - 2 - 3"), -4.0);
 }
 
 TEST(TExpression, TrigonometryUsesDegrees) {

@@ -11,7 +11,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 
 | # | 位置 | 现象 | 发现于 |
 |---|---|---|---|
-| 1 | `common/expressions/tparser.cpp`，`Parser::Imp::parseExpression` | 三元运算符的比较作用在错误的操作数上：`2 > 1 ? 10 : 20` 得 0，`frame > 5 ? 10 : 20` 恒为 0。条件加括号可绕过。 | `tests/core/test_texpression.cpp` |
+| 1 | `common/expressions/tparser.cpp`，`Parser::Imp::parseExpression` | **已修复（2026-12-14，`wip/fix-registered`；改变计算结果，所有者可反对）：“E op …”这类模式开始时，就把它前面优先级更高的模式先归约（原来要等三元运算符把中间的表达式也读完才归约，比较于是拿到了中间那个操作数）。`2 > 1 ? 10 : 20` 由 0 变 10，`2 < 1 ? 10 : 20` 由 1 变 20，`frame > 5 ? 10 : 20` 在第 7 帧由 0 变 10、第 3 帧为 20。原来的结果是把比较套错了操作数，没有人能有意依赖它；加了括号的写法、“?”和“:”之后的部分、其余运算的优先级都不变（`tests/core/test_texpression.cpp` 一并钉住）。仓库里的场景都没有这样的表达式；用户场景里有的，动画会按本来的意思走。** 原来的描述： 三元运算符的比较作用在错误的操作数上：`2 > 1 ? 10 : 20` 得 0，`frame > 5 ? 10 : 20` 恒为 0。条件加括号可绕过。 | `tests/core/test_texpression.cpp` |
 | 2 | `common/tstream/tstream.cpp` 与 `TFilePath` 的流读写 | 写入时把 `'` 转义为 `\'`，读回 `TFilePath` 时保留了反斜杠并被当成路径分隔符：`it's/a.png` 读回成 `it/'s/a.png`。纯字符串读回正常。Linux 与 FreeBSD 上可见。 | `tests/core/test_tstream.cpp` |
 | 3 | `include/trangeparam.h` | **已修复（2026-12-14，`wip/fix-registered`）：去掉了这条没有定义的声明，调用的是基类 `TParamSet` 的同名函数，结果相同。** `TRangeParam::getKeyframeCount()` 只有声明没有定义，调用即链接失败。 | `tests/core/test_tparam.cpp` |
 | 4 | `include/tintparam.h`（或其实现） | **已修复（2026-12-14，与第 118 条一起）。** `TIntParam` 的拷贝构造函数不初始化 min/max 范围和 wheel 标志，属未定义行为。与第 118 条是同一个毛病，影响写在那里。 | `tests/core/test_tparam.cpp`（仅注释，未断言） |
