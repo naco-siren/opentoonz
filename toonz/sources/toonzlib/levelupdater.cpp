@@ -236,7 +236,7 @@ void LevelUpdater::open(const TFilePath &fp, TPropertyGroup *pg,
       // is deleted and the temporary takes its place. Note that m_lw takes
       // ownership of the properties group.
       m_lwPath = getNewTemporaryFilePath(fp);
-      m_lw     = TLevelWriterP(m_lwPath, m_pg->clone());
+      m_lw     = TLevelWriterP(m_lwPath, m_pg);
 
       if (m_inputLevel)
         for (TLevel::Iterator it = m_inputLevel->begin();
@@ -245,8 +245,7 @@ void LevelUpdater::open(const TFilePath &fp, TPropertyGroup *pg,
     } else {
       m_lr =
           TLevelReaderP();  // Release the reader. This is necessary since the
-      m_lw = TLevelWriterP(
-          fp, m_pg->clone());  // original file itself will be MODIFIED.
+      m_lw = TLevelWriterP(fp, m_pg);  // original file itself will be MODIFIED.
       m_lwPath = m_lw->getFilePath();
     }
   } catch (...) {
@@ -317,10 +316,10 @@ void LevelUpdater::open(TXshSimpleLevel *sl) {
       // original level
       // is deleted and the temporary takes its place.
       m_lwPath = getNewTemporaryFilePath(fp);
-      m_lw     = TLevelWriterP(m_lwPath, m_pg->clone());
+      m_lw     = TLevelWriterP(m_lwPath, m_pg);
     } else {
-      m_lr = TLevelReaderP();                   // Release the reader
-      m_lw = TLevelWriterP(fp, m_pg->clone());  // Open for write the usual way
+      m_lr     = TLevelReaderP();          // Release the reader
+      m_lw     = TLevelWriterP(fp, m_pg);  // Open for write the usual way
       m_lwPath = fp;
     }
   } catch (...) {
@@ -528,7 +527,7 @@ void LevelUpdater::resume() {
   if (m_lw) return;
 
   try {
-    m_lw = TLevelWriterP(m_lwPath, m_pg->clone());
+    m_lw = TLevelWriterP(m_lwPath, m_pg);
   } catch (...) {
     reset();
     throw;

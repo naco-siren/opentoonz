@@ -37,10 +37,6 @@ leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
 
-# 25: a TLevelWriter does not free the property group it is given, and
-# LevelUpdater hands it a fresh clone every time it opens one.
-leak:LevelUpdater::open
-
 # 65: TLevelReader::getImageInfo() clones the first frame's property group
 # and never frees it. Reading a tif level hits it: tcleanup's settings-file
 # cleanup, and nt::CleanupJob's (step 11.2b).
