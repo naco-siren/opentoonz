@@ -125,7 +125,10 @@ public:
   }
 };
 
-Log g_log;
+// Never destroyed: a test may end, and the program with it, when its tasks have
+// done their work, while the pool's threads still note that they are finished
+// (known issue 144)
+Log &g_log = *new Log;
 
 // Waits until done() holds; false after ten seconds.
 bool runEventsUntil(const std::function<bool()> &done) {
