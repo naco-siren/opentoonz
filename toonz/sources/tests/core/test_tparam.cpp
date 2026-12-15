@@ -17,6 +17,7 @@
 #include "tparamcontainer.h"
 #include "tparamset.h"
 #include "tstream.h"
+#include "ttonecurveparam.h"
 
 #include <limits>
 #include <memory>
@@ -512,6 +513,34 @@ TEST(TIntParam, ACopyHasTheRangeAndTheWheel) {
   EXPECT_TRUE(plainCopy.getValueRange(lo, hi));
   EXPECT_EQ(lo, -std::numeric_limits<int>::max());
   EXPECT_EQ(hi, std::numeric_limits<int>::max());
+}
+
+// Known issue 17: points of another number than the curve has made
+// setDefaultPoints() read past the end of the curve's points and crash.
+TEST(TToneCurveParam, PointsOfAnotherNumberAreIgnored) {
+  TToneCurveParam curve;
+  const std::vector<TPointD> before = curve.getPoints(0);
+  ASSERT_GT(before.size(), 3u);
+
+  std::vector<TPointD> more = before;
+  more.push_back(TPointD(300, 300));
+  more.push_back(TPointD(310, 300));
+  more.push_back(TPointD(320, 300));
+  curve.setDefaultPoints(more);
+  curve.setPoints(0, more);
+  EXPECT_EQ(curve.getPoints(0), before);
+
+  std::vector<TPointD> fewer(before.begin(), before.end() - 3);
+  curve.setDefaultPoints(fewer);
+  curve.setPoints(0, fewer);
+  curve.setDefaultPoints({});
+  EXPECT_EQ(curve.getPoints(0), before);
+
+  // the same number is taken
+  std::vector<TPointD> moved = before;
+  moved[3].y += 10;
+  curve.setDefaultPoints(moved);
+  EXPECT_EQ(curve.getPoints(0), moved);
 }
 
 TEST(TEnumParam, ItemsAndCaptions) {

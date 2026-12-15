@@ -101,6 +101,9 @@ int hint_default_value(toonz_param_handle_t param, int size_in_bytes,
     } else if (TToneCurveParamP p = param) {
       const double *values = reinterpret_cast<const double *>(default_value);
       const int count      = size_in_bytes / (sizeof(double) * 2);
+      if (count != p->getCurrentParamSet()->getParamCount()) {
+        return TOONZ_ERROR_INVALID_SIZE;  // known issue 17
+      }
       std::vector<TPointD> list;
       for (int i = 0; i < count; ++i) {
         list.push_back(TPointD(values[2 * i + 0], values[2 * i + 1]));
@@ -434,6 +437,9 @@ int set_value(toonz_param_handle_t param, double frame, int size_in_bytes,
     } else if (TToneCurveParamP p = param) {
       const double *values = reinterpret_cast<const double *>(pvalue);
       const int count      = size_in_bytes / (sizeof(double) * 2);
+      if (count != p->getCurrentParamSet()->getParamCount()) {
+        return TOONZ_ERROR_INVALID_SIZE;  // known issue 17
+      }
       std::vector<TPointD> list;
       for (int i = 0; i < count; ++i) {
         list.push_back(TPointD(values[2 * i + 0], values[2 * i + 1]));

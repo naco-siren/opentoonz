@@ -231,9 +231,10 @@ std::vector<TPointD> TToneCurveParam::getPoints(double frame) const {
 void TToneCurveParam::setPoints(double frame,
                                 const std::vector<TPointD> &value,
                                 bool undoing) {
-  if (value.size() == 0) return;
   int paramCount = getCurrentParamSet()->getParamCount();
-  assert(paramCount == value.size());
+  // a curve of another number of points cannot be taken: there is no way to
+  // tell which points of this one they are
+  if (value.size() != size_t(paramCount)) return;
   int i = 0;
   for (i = 0; i < paramCount; i++) {
     TPointParamP param = getCurrentParamSet()->getParam(i);
@@ -276,10 +277,8 @@ void TToneCurveParam::removeValue(double frame, int index) {
 
 void TToneCurveParam::setDefaultPoints(const std::vector<TPointD> &value) {
   int pointCount = value.size();
-  if (pointCount == 0) return;
-
   int paramCount = getCurrentParamSet()->getParamCount();
-  assert(paramCount == pointCount);
+  if (pointCount != paramCount) return;  // (as in setPoints())
 
   int i;
   for (i = 0; i < pointCount; i++) {
