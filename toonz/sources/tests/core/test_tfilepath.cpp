@@ -35,6 +35,19 @@ const ::testing::Environment *const kRegistry =
 
 }  // namespace
 
+// Known issue 27: a frame number too big for an int overflowed (undefined
+// behaviour, which the sanitizer build stops on). It is 0 now, as the
+// project settings' parser has it; the digits still count for the padding.
+TEST(TFrameId, ANumberTooBigIsZero) {
+  EXPECT_EQ(2147483647, TFrameId(std::wstring(L"2147483647")).getNumber());
+  EXPECT_EQ(0, TFrameId(std::wstring(L"2147483648")).getNumber());
+  EXPECT_EQ(0, TFrameId(std::wstring(L"99999999999")).getNumber());
+  const TFrameId lettered(std::string("099999999999a"));
+  EXPECT_EQ(0, lettered.getNumber());
+  EXPECT_EQ(std::wstring(L"a"), lettered.getLetterW());
+  EXPECT_EQ(12, lettered.getZeroPadding());
+}
+
 TEST(TFilePath, DecomposesNameTypeAndParent) {
   TFilePath fp("scenes/shot_01/bg.png");
 

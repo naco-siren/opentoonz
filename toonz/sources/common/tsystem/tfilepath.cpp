@@ -112,9 +112,17 @@ bool parseFrame(const std::wstring &str, int &frame, std::wstring &letter,
                 int &padding) {
   if (str.empty()) return false;
 
+  // A number too big for an int is 0, as the project settings' parser
+  // (analyzePath, after QString::toInt()) has it (known issue 27: it
+  // overflowed, undefined behaviour)
   int i = 0, number = 0;
-  while (i < (int)str.size() && str[i] >= L'0' && str[i] <= L'9')
-    number = number * 10 + str[i++] - L'0';
+  bool tooBig = false;
+  while (i < (int)str.size() && str[i] >= L'0' && str[i] <= L'9') {
+    const int digit = str[i++] - L'0';
+    if (number > (INT_MAX - digit) / 10) tooBig = true;
+    if (!tooBig) number = number * 10 + digit;
+  }
+  if (tooBig) number = 0;
   int digits = i;
   wchar_t l  = str[i] >= L'a' && str[i] <= L'z'   ? str[i++]
                : str[i] >= L'A' && str[i] <= L'Z' ? str[i++]
