@@ -301,15 +301,9 @@ TEST_F(ImageFormats, FilesAreReadTheSame) {
     SCOPED_TRACE(name);
     const TFilePath fp = dataDir() + name;
     ASSERT_TRUE(TFileStatus(fp).doesExist());
-    // a 1-bit tif reads as no picture at all (pinned as it is, 14a); with
-    // assertions on, opening it stops at an assert(false) (known issue 79)
-    const bool none = std::string(name) == "tif_bw.tif";
-#ifndef NDEBUG
-    if (none) continue;
-#endif
     Hash h;
     h.text(infoLine(fp));
-    h.integer((long long)rasterHash(loadRaster(fp, !none)));
+    h.integer((long long)rasterHash(loadRaster(fp)));
     if (std::getenv("NEXTTOONZ_PRINT_HASHES"))
       std::printf("    // %s: %s\n", name, infoLine(fp).c_str());
     expectHash(std::string("read/") + name, h.h);
@@ -335,6 +329,43 @@ int largestDifference(const TRasterP &ras, bool grey) {
       if (got.m != 255) return 256;
     }
   return worst;
+}
+
+// Known issue 79: Pillow leaves the bits per sample and the samples per
+// pixel out of a black and white tif, and the samples per pixel out of a
+// grey one (TIFF's default, 1). The reader took them for 0: the black and
+// white one read as no picture, and the grey one as 0 samples a pixel.
+// Both are read as Pillow wrote them: grey levels of the pattern (Pillow's
+// fixed point: (r * 19595 + g * 38470 + b * 7471 + 0x8000) >> 16), black
+// and white where that level is below 128 or not, opaque.
+TEST_F(ImageFormats, TifsWithoutTheSampleTagsAreReadAsWritten) {
+  for (const bool bw : {false, true}) {
+    const TFilePath fp = dataDir() + (bw ? "tif_bw.tif" : "tif_grey.tif");
+    SCOPED_TRACE(::to_string(fp.getWideString()));
+    EXPECT_EQ(infoLine(fp), bw ? "37x23 bps 1 spp 1 dpi 0.00 0.00"
+                               : "37x23 bps 8 spp 1 dpi 0.00 0.00");
+    // (a grey raster, as for the other grey formats; the black and white
+    // one comes as 32 bits)
+    TRasterP ras = loadRaster(fp);
+    ASSERT_TRUE(ras);
+    ASSERT_EQ(ras->getSize(), TDimension(kW, kH));
+    TRaster32P r32 = ras;
+    TRasterGR8P r8 = ras;
+    ASSERT_TRUE(r32 || r8);
+    int wrong = 0;
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        const TPixel32 p = pattern(x, kH - 1 - y);
+        int l = (p.r * 19595 + p.g * 38470 + p.b * 7471 + 0x8000) >> 16;
+        if (bw) l = l >= 128 ? 255 : 0;
+        const TPixel32 got =
+            r32 ? r32->pixels(y)[x]
+                : TPixel32(r8->pixels(y)[x].value, r8->pixels(y)[x].value,
+                           r8->pixels(y)[x].value, 255);
+        if (got != TPixel32(l, l, l, 255)) ++wrong;
+      }
+    EXPECT_EQ(wrong, 0);
+  }
 }
 
 TEST_F(ImageFormats, JpgIsReadWithinATolerance) {
