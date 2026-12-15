@@ -89,7 +89,8 @@ class TconverterCli(unittest.TestCase):
     def drawings(self) -> Path:
         return self.work / "project" / "drawings"
 
-    def tconverter(self, name: str, *args: str, cwd: Path | None = None) -> Run:
+    def tconverter(self, name: str, *args: str, cwd: Path | None = None,
+                   home: Path | None = None) -> Run:
         out_dir = self.work / "out" / name
         out_dir.mkdir(parents=True, exist_ok=True)
         cmd = [str(ARGS.tconverter.resolve()),
@@ -97,7 +98,7 @@ class TconverterCli(unittest.TestCase):
                   .replace("@PROJECT", str(self.work / "project")) for a in args]]
         env = dict(os.environ, QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM="1")
         if LINUX:
-            env["HOME"] = str(cwd or self.home)
+            env["HOME"] = str(home or self.home)
             env.setdefault("QT_QPA_PLATFORM", "offscreen")
         if ARGS.xvfb:
             env["QT_QPA_PLATFORM"] = "xcb"
@@ -256,9 +257,14 @@ class TconverterCli(unittest.TestCase):
         # folder is an empty path, and every run made
         # profiles/layouts/settings.<user>/preferences.ini in the current
         # folder. The preferences are the defaults then, kept nowhere.
+        # On Linux the stuff folder is looked for under HOME, which must be
+        # empty too, and is not where it runs: Qt and fontconfig keep their
+        # own files there.
         here = self.work / "no_stuff"
         here.mkdir()
-        self.tconverter("no_stuff", "@D/bg_gradient..png", "@OUT/x..png", cwd=here)
+        home = self.work / "no_stuff_home"
+        home.mkdir()
+        self.tconverter("no_stuff", "@D/bg_gradient..png", "@OUT/x..png", cwd=here, home=home)
         self.assertEqual(sorted(p.name for p in here.iterdir()), [])
 
     def test_ffmpeg_is_looked_for_without_an_application_object(self):
