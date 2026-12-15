@@ -20,6 +20,7 @@
 #include <climits>
 #include <cstdint>
 #include <cstring>
+#include <fstream>
 #include <map>
 #include <string>
 
@@ -336,15 +337,49 @@ TEST_F(TStreamTest, FilePathWithApostrophe) {
   std::string s;
   is >> p >> s;
   EXPECT_EQ(s, "it's");  // std::string extraction undoes the escaping
-#if defined(LINUX) || defined(FREEBSD)
-  // BUG (characterised): on Linux and FreeBSD the writer escapes ' as \'
-  // (see escape() in tstream.cpp), but operator>>(TFilePath &) keeps escape
-  // sequences verbatim and TFilePath then turns the backslash into a path
-  // separator, so the path comes back with an extra directory level.
-  EXPECT_EQ(p, TFilePath("it/'s/a.png"));
-#else
+  // Known issue 2: on Linux and FreeBSD the writer escapes ' as \' (escape()
+  // in tstream.cpp), and operator>>(TFilePath &) kept the escape, which
+  // TFilePath took for a separator: "it/'s/a.png". It undoes it now.
   EXPECT_EQ(p, TFilePath("it's/a.png"));
-#endif
+  EXPECT_TRUE(is.matchEndTag());
+}
+
+// The escapes as a file has them, whatever the platform that wrote it: \'
+// (Linux, FreeBSD) and \" (every platform) are undone, \\ is a separator
+TEST_F(TStreamTest, FilePathEscapesAreUndone) {
+  const TFilePath fp = path("escapes.xml");
+  {
+    std::ofstream f(fp.getQString().toStdString());
+    f << "<p>\"it\\'s/a.png\" \"say \\\"hi\\\"/b.png\" \"c:\\\\d\\\\e.png\" "
+         "\"f\\\\\" </p>\n";
+  }
+  TIStream is(fp);
+  std::string tag;
+  ASSERT_TRUE(is.matchTag(tag));
+  TFilePath a, b, c, d;
+  is >> a >> b >> c >> d;
+  EXPECT_EQ(a, TFilePath("it's/a.png"));
+  EXPECT_EQ(b, TFilePath("say \"hi\"/b.png"));
+  EXPECT_EQ(c, TFilePath("c:\\d\\e.png"));  // as written on Windows
+  EXPECT_EQ(d, TFilePath("f\\"));
+  EXPECT_TRUE(is.matchEndTag());
+}
+
+TEST_F(TStreamTest, FilePathWithAQuoteRoundTrips) {
+  const TFilePath fp = path("quote.xml");
+  const TFilePath expected("say \"hi\"/it's.png");
+  {
+    TOStream os(fp);
+    os.openChild("p");
+    os << expected;
+    os.closeChild();
+  }
+  TIStream is(fp);
+  std::string tag;
+  ASSERT_TRUE(is.matchTag(tag));
+  TFilePath p;
+  is >> p;
+  EXPECT_EQ(p, expected);
   EXPECT_TRUE(is.matchEndTag());
 }
 

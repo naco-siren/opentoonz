@@ -1077,15 +1077,17 @@ TIStream &TIStream::operator>>(TFilePath &v) {
   is.get(c);
   if (c == '"') {
     is.get(c);
-    bool escapeChar = false;
-    // If processing double-quote ("), if it's escaped, keep reading.
-    while (is && (c != '"' || escapeChar)) {
-      // if(c=='\\')
-      //   is.get(c);
-      if (c == '\\' && !escapeChar)
-        escapeChar = true;
-      else
-        escapeChar = false;
+    // \' and \" are undone, as escape() made them (known issue 2: they were
+    // kept, and TFilePath took the backslash for a separator, so "it's/a.png"
+    // written on Linux came back as "it/'s/a.png"). \\ stays as it is, two
+    // separators that TFilePath makes one: a Windows path is written with
+    // its backslashes escaped.
+    while (is && c != '"') {
+      if (c == '\\') {
+        is.get(c);
+        if (!is) break;
+        if (c != '\'' && c != '"') s.append(1, '\\');
+      }
       s.append(1, c);
       is.get(c);
     }
