@@ -13,7 +13,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 |---|---|---|---|
 | 1 | `common/expressions/tparser.cpp`，`Parser::Imp::parseExpression` | 三元运算符的比较作用在错误的操作数上：`2 > 1 ? 10 : 20` 得 0，`frame > 5 ? 10 : 20` 恒为 0。条件加括号可绕过。 | `tests/core/test_texpression.cpp` |
 | 2 | `common/tstream/tstream.cpp` 与 `TFilePath` 的流读写 | 写入时把 `'` 转义为 `\'`，读回 `TFilePath` 时保留了反斜杠并被当成路径分隔符：`it's/a.png` 读回成 `it/'s/a.png`。纯字符串读回正常。Linux 与 FreeBSD 上可见。 | `tests/core/test_tstream.cpp` |
-| 3 | `include/trangeparam.h` | `TRangeParam::getKeyframeCount()` 只有声明没有定义，调用即链接失败。 | `tests/core/test_tparam.cpp` |
+| 3 | `include/trangeparam.h` | **已修复（2026-12-14，`wip/fix-registered`）：去掉了这条没有定义的声明，调用的是基类 `TParamSet` 的同名函数，结果相同。** `TRangeParam::getKeyframeCount()` 只有声明没有定义，调用即链接失败。 | `tests/core/test_tparam.cpp` |
 | 4 | `include/tintparam.h`（或其实现） | `TIntParam` 的拷贝构造函数不初始化 min/max 范围和 wheel 标志，属未定义行为。与第 118 条是同一个毛病，影响写在那里。 | `tests/core/test_tparam.cpp`（仅注释，未断言） |
 | 6 | `toonzlib/fxdag.cpp`，`FxDag::getFxById` | id 表按小写 id 建键，查找时却不把参数转小写：`getFxById(L"Blur01")` 返回空，只有 `"blur01"` 能找到。 | `tests/toonzlib/test_scene_io.cpp` |
 | 7 | `toonzlib/txsheet.cpp`，`insertColumn`/`removeColumn` | 插入已填充的列或删除列后不更新帧数，直到调用 `updateFrameCount()`。生成器已在保存前显式调用，否则由零元列构成的场景头部会写成 `framecount="0"`。 | `tests/toonzlib/test_xsheet_ops.cpp` |

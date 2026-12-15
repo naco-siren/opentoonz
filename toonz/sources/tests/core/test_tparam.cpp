@@ -433,10 +433,9 @@ TEST(TRangeParam, DefaultAndAnimatedValues) {
   EXPECT_NEAR(r.getMin()->getValue(2), 2.0, kEps);
   EXPECT_NEAR(r.getMax()->getValue(2), 12.0, kEps);
 
-  // TRangeParam::getKeyframeCount() is declared in tparamset.h
-  // but never defined (calling it fails to link); go through TParamSet.
-  const TParamSet &set = r;
-  EXPECT_EQ(set.getKeyframeCount(), 2);
+  // Known issue 3: TRangeParam declared a getKeyframeCount() of its own and
+  // never defined it, so this did not link.
+  EXPECT_EQ(r.getKeyframeCount(), 2);
 }
 
 //-----------------------------------------------------------------------------

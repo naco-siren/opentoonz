@@ -262,7 +262,6 @@ public:
 
   void loadData(TIStream &is) override;
   void saveData(TOStream &os) override;
-  int getKeyframeCount() const;
 
   TDoubleParamP &getMin();
   TDoubleParamP &getMax();
