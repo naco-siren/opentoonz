@@ -97,15 +97,12 @@ unsigned long long rasterHash(const TRasterP &ras) {
 
 std::string readFile(const TFilePath &fp);
 
-// The bytes of a file. An sgi file's header has the writer's own in-memory
-// fields (its file descriptor, its pointers) from byte 108 to its end at
-// 512, which change from run to run (known issue 78): those are left out.
+// The bytes of a file. (An sgi file's header had the writer's own in-memory
+// fields from byte 108 on, which changed from run to run, and were left out
+// here: known issue 78. They are zeros now, and the checksums the same.)
 unsigned long long fileHash(const TFilePath &fp) {
   std::string bytes = readFile(fp);
   if (bytes.empty()) return 0;
-  const std::string type = fp.getType();
-  if ((type == "sgi" || type == "rgb") && bytes.size() >= 512)
-    std::fill(bytes.begin() + 108, bytes.begin() + 512, '\0');
   Hash h;
   h.bytes(bytes.data(), bytes.size());
   return h.h;
