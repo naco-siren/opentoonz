@@ -1,20 +1,29 @@
 // The icons of vector levels are drawn in a thread of their own, with the
 // palette as it was when the icon was asked for (known issue 116: the thread
-// copied the level's palette while the main thread was changing it).
+// copied the level's palette while the main thread was changing it). What else
+// of a level they need is taken then too, and the icons of sub-xsheets and of
+// rasters in memory are drawn by the main thread itself: the thread read the
+// scene while it was being edited.
 
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
 
+#include "timage_io.h"
 #include "timagecache.h"
 #include "tlevel_io.h"
 #include "tpalette.h"
 #include "trasterimage.h"
 #include "tstroke.h"
+#include "ttoonzimage.h"
 #include "tvectorimage.h"
 #include "tvectorrasterizer.h"
+#include "toonz/imagemanager.h"
+#include "toonz/sceneproperties.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
+#include "toonz/txshchildlevel.h"
+#include "toonz/txsheet.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonzqt/icongenerator.h"
@@ -169,6 +178,163 @@ TEST_F(IconPalette, TheIconIsTheFilesOne) {
   const TRaster32P expected = IconGenerator::generateVectorFileIcon(
       path, TDimension(80, 60), TFrameId(kFrames));
   EXPECT_TRUE(same(expected, icon(kFrames)));
+}
+
+// Strokes come and go in the frames whose icons are being drawn, and frames
+// in the level.
+TEST_F(IconPalette, DrawingsChangeWhileTheIconsAreDrawn) {
+  for (int i = 0; i < 25; ++i) {
+    for (int f = 1; f <= kFrames; ++f) ask(f);
+    for (int k = 0; k < 10; ++k) {
+      for (int f = 1; f <= kFrames; ++f) {
+        TVectorImageP vi = m_sl->getFrame(TFrameId(f), true);
+        std::vector<TThickPoint> points = {TThickPoint(-40, k, 3),
+                                           TThickPoint(0, -k, 3),
+                                           TThickPoint(40, f, 3)};
+        TStroke* stroke                 = new TStroke(points);
+        stroke->setStyle(1);
+        vi->addStroke(stroke);
+        if (vi->getStrokeCount() > 4) vi->deleteStroke(1);
+      }
+      m_sl->setFrame(TFrameId(1000 + k), m_sl->createEmptyFrame());
+    }
+    for (int k = 0; k < 10; ++k) m_sl->eraseFrame(TFrameId(1000 + k));
+    QCoreApplication::processEvents();
+  }
+  waitForIcons();
+}
+
+// A sub-xsheet's icon is the picture of its first frame when it is drawn,
+// also if it is edited all the time; asked for many times, it is drawn once.
+TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
+  TXshChildLevel* child =
+      m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  TXsheet* sub = child->getXsheet();
+  const TFrameId fid(1);
+  IconGenerator* generator = IconGenerator::instance();
+  const std::string id = "sub:" + ::to_string(child->getName()) + "0";
+  int drawn            = 0;
+  // as the application does: the icon is dropped, then the xsheet asks for it
+  const auto askForIt = [&] {
+    generator->invalidate(child, fid);
+    generator->getIcon(child, fid, false);
+  };
+  const auto connection =
+      QObject::connect(generator, &IconGenerator::iconGenerated, [&] { ++drawn; });
+  for (int i = 0; i < 25; ++i) {
+    for (int f = 1; f <= kFrames; ++f) {
+      sub->setCell(0, f % 3, TXshCell(m_sl, TFrameId(f)));
+      askForIt();
+      if (f % 2) sub->clearCells(0, f % 3);
+    }
+    QCoreApplication::processEvents();
+  }
+  sub->setCell(0, 0, TXshCell(m_sl, TFrameId(3)));
+  QCoreApplication::processEvents();
+  QObject::disconnect(connection);
+  EXPECT_GE(drawn, 1);
+  EXPECT_LE(drawn, 26);
+
+  askForIt();
+  QElapsedTimer timer;
+  timer.start();
+  TRasterImageP ri;
+  while (!(ri = TImageCache::instance()->get(id, false)) &&
+         timer.elapsed() < 60000)
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  ASSERT_TRUE(ri);
+
+  TRaster32P expected(80, 60);
+  TPixel32 background = m_scene->getProperties()->getBgColor();
+  background.m        = 255;
+  expected->fill(background);
+  m_scene->renderFrame(expected, 0, sub, false);
+  EXPECT_TRUE(same(expected, ri->getRaster()));
+  bool uniform = true;
+  for (int y = 0; y < 60; ++y)
+    for (int x = 0; x < 80; ++x)
+      uniform = uniform && expected->pixels(y)[x] == expected->pixels(0)[0];
+  EXPECT_FALSE(uniform);
+}
+
+// A raster in memory is painted while its icon is asked for; the icon is
+// the one of the picture as last painted.
+TEST_F(IconPalette, ARasterChangesWhileItsIconIsDrawn) {
+  TXshSimpleLevel* tlv =
+      m_scene->createNewLevel(TZP_XSHLEVEL, L"iconsTlv")->getSimpleLevel();
+  const TFrameId fid(1);
+  TToonzImageP ti = tlv->createEmptyFrame();
+  tlv->setFrame(fid, ti);
+  const std::string id = tlv->getIconId(fid);
+  TRasterCM32P raster  = ti->getRaster();
+  for (int i = 1; i <= 40; ++i) {
+    IconGenerator::instance()->invalidate(tlv, fid);
+    for (int y = 0; y < raster->getLy(); ++y)
+      for (int x = 0; x < raster->getLx(); ++x)
+        raster->pixels(y)[x] = TPixelCM32(0, i, 255);
+    if (i % 4 == 0) QCoreApplication::processEvents();
+  }
+  IconGenerator::instance()->invalidate(tlv, fid);
+  QElapsedTimer timer;
+  timer.start();
+  auto paint = [&]() {
+    TToonzImageP icon = TImageCache::instance()->get(id, false);
+    if (!icon) return -1;
+    const TRasterCM32P ras = icon->getRaster();
+    return ras->pixels(ras->getLy() / 2)[ras->getLx() / 2].getPaint();
+  };
+  while (paint() != 40 && timer.elapsed() < 60000)
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  EXPECT_EQ(paint(), 40);
+}
+
+// The images of a sub-xsheet that are still in files are loaded by the icons'
+// thread; the main thread draws the icon once they are in memory, and not if
+// the requests are cleared before.
+TEST_F(IconPalette, ASubXsheetsFilesAreLoadedByTheThread) {
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  const TFilePath path =
+      TFilePath(dir.path().toStdWString()) + TFilePath("onfile.png");
+  TRaster32P red(400, 300);
+  red->fill(TPixel32::Red);
+  TImageWriter::save(path, red);
+  TXshLevel* level = m_scene->loadLevel(path);
+  ASSERT_TRUE(level && level->getSimpleLevel());
+  TXshSimpleLevel* sl = level->getSimpleLevel();
+  std::vector<TFrameId> fids;
+  sl->getFids(fids);
+  ASSERT_EQ(fids.size(), 1u);
+  TXshChildLevel* child =
+      m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  child->getXsheet()->setCell(0, 0, TXshCell(sl, fids[0]));
+  const std::string id     = "sub:" + ::to_string(child->getName()) + "0";
+  const std::string imgId  = sl->getImageId(fids[0]);
+  IconGenerator* generator = IconGenerator::instance();
+  const auto has           = [&] {
+    return bool(TImageCache::instance()->get(id, false));
+  };
+  const auto wait = [&](int ms) {
+    QElapsedTimer timer;
+    timer.start();
+    while (!has() && timer.elapsed() < ms)
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  };
+
+  generator->getIcon(child, TFrameId(1), false);
+  generator->clearRequests();
+  wait(500);
+  EXPECT_FALSE(has());
+
+  ImageManager::instance()->invalidate(imgId);
+  ASSERT_FALSE(ImageManager::instance()->isCached(imgId));
+  generator->getIcon(child, TFrameId(1), false);
+  wait(60000);
+  ASSERT_TRUE(has());
+  EXPECT_TRUE(ImageManager::instance()->isCached(imgId));
+  TRasterImageP ri        = TImageCache::instance()->get(id, false);
+  const TRaster32P icon   = ri->getRaster();
+  EXPECT_EQ(icon->pixels(30)[40], TPixel32::Red);
 }
 
 }  // namespace

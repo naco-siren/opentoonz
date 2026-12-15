@@ -18,6 +18,7 @@
 #include <QEventLoop>
 
 // STD includes
+#include <deque>
 #include <map>
 #include <vector>
 #include <set>
@@ -186,12 +187,25 @@ private:
 
   Settings m_settings;
 
+  //! The icons that the main thread draws, one for each turn of its event
+  //! loop: they read what it edits (known issue 116).
+  std::deque<TThread::RunnableP> m_mainTasks;
+  //! What the thread is loading images from files for, before that.
+  std::vector<TThread::RunnableP> m_loaders;
+  unsigned m_requests;  //!< How many icons have been asked for.
+  bool m_mainTasksScheduled;
+  //! For each icon, the request that the one there is was made for.
+  std::map<std::string, unsigned> m_lastRequests;
+
   int m_sharedPalettes;  //!< How many SharedPalettes there are.
   std::map<TPalette *, TPaletteP> m_paletteCopies;  //!< Made meanwhile.
 
 private:
   TPaletteP copyPalette(TXshSimpleLevel *sl, const TFrameId &fid);
   void addTask(const std::string &id, TThread::RunnableP iconRenderer);
+  void addMainTask(TThread::RunnableP iconRenderer);
+  void scheduleMainTask();
+  void runMainTask();
 };
 
 //**********************************************************************************
