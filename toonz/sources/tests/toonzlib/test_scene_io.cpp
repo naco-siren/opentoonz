@@ -313,11 +313,12 @@ TEST(SceneLoadDetails, FxBlurOverColorCard) {
   ASSERT_NE(blur, nullptr) << "no STD_blurFx connected to the xsheet node";
   EXPECT_EQ(terminal->getFxCount(), 2);
   EXPECT_EQ(blur->getFxId(), L"Blur01");
-  // Characterisation: FxDag keys its id table by the lower-cased fx id but
-  // getFxById() does not lower-case its argument, so the id as returned by
-  // getFxId() is not found.
+  // Known issue 6: the id as getFxId() gives it was not found, only the
+  // lower-cased one.
   EXPECT_EQ(dag->getFxById(L"blur01"), blur);
-  EXPECT_EQ(dag->getFxById(L"Blur01"), nullptr);
+  EXPECT_EQ(dag->getFxById(L"Blur01"), blur);
+  EXPECT_EQ(dag->getFxById(L"BLUR01"), blur);
+  EXPECT_EQ(dag->getFxById(L"Blur02"), nullptr);
   EXPECT_TRUE(dag->getInternalFxs()->containsFx(blur));
 
   ASSERT_GE(blur->getInputPortCount(), 1);
