@@ -814,3 +814,30 @@ entries:
       cases: "drag_move_sound"
       where: ["14 *", "17 *"]
     reason: "已知问题 7。拖动时新建的列，撤销时删掉了，旧版不重算帧数，摄影表还按长的算（滚动条的滑块短一截）；我们的回到拖动之前的长度。存出的文件相同"
+
+  - id: fix-110-steps
+    category: phase2
+    title: "从“最近打开”打开一个已经不在的场景：我们的说一句、画面不变"
+    applies_to:
+      layer: steps
+      cases: ["fix_110_open_missing"]
+      where: ["02 *"]
+    reason: "已知问题 110。旧版不作声，把当前场景清空成 Untitled，标题栏还是原来的名字；我们的弹“The scene … doesn't exist.”，当前场景不动"
+
+  - id: fix-110-canvas
+    category: phase2
+    title: "从“最近打开”打开一个已经不在的场景：画布"
+    applies_to:
+      layer: canvas
+      cases: ["fix_110_open_missing"]
+      where: ["02 *", "03 *"]
+    reason: "已知问题 110。旧版的场景被清空了，我们的还是原来的场景"
+
+  - id: fix-110-window
+    category: phase2
+    title: "从“最近打开”打开一个已经不在的场景：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_110_open_missing"]
+      where: ["02 *", "03 *"]
+    reason: "已知问题 110。同画布那一条：旧版的摄影表空了"

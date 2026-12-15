@@ -82,9 +82,10 @@ $PY tools/sidebyside/test_sidebyside.py               # 工具自己的测试，
 |---|---|
 | `scene vector_basic` | 打开参考工程里的场景 |
 | `room strip`、`pref <名字> <值>`、`language 中文` | 写在步骤之前：房间、偏好（`preferences.ini` 里的键）、界面语言 |
+| `recent <场景名>` | 写在步骤之前：“最近打开的场景”里起初只有参考工程 `scenes/` 下的这一个（不必存在）。用例的场景打开后排到第一，它是第二：`menu File/Open Recent Scene File/2.*` |
 | `answer <按钮> to <文字>` | 预先说好：出现含这段文字的对话框时按哪个按钮。没说好的对话框算这一步做不成 |
 | `unchanged <理由>` | 写在一个步骤前面：那一步不该改变画面，为什么 |
-| `menu Edit/Copy Cells` | 按标题走菜单。标题随选择变（选中格子时是 Copy Cells）；标题里有斜杠的写两个；不可用的项算做不成 |
+| `menu Edit/Copy Cells` | 按标题走菜单。标题随选择变（选中格子时是 Copy Cells）；标题里有斜杠的写两个；以 `*` 结尾的标题认开头相同的第一项；不可用的项算做不成 |
 | `menus` | 把全部菜单的标题存成一个文件，跟别的文件一起比 |
 | `undo`、`redo`、`undo 8` | Cmd+Z、Cmd+Y，可以带次数 |
 | `tool Brush Tool`、`button Next Frame` | 点主窗口里那个标题的按钮 |

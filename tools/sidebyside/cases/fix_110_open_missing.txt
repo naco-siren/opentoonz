@@ -1,0 +1,7 @@
+# 已知问题 110：从“最近打开的场景”打开一个已经不在的场景
+scene holds
+recent no_such_scene
+answer OK to doesn't exist
+keep
+menu File/Open Recent Scene File/2.*
+keep
