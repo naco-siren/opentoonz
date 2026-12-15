@@ -44,7 +44,7 @@ public:
 
   void onRenderRasterCompleted(const RenderData &renderData) override;
   void onRenderFailure(const RenderData &renderData, TException &e) override{};
-  void onRenderFinished(){};
+  void onRenderFinished(bool isCanceled = false) override {}
 
 signals:
 
