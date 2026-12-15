@@ -83,6 +83,7 @@ TOutputProperties::~TOutputProperties() {
 
   std::for_each(m_formatProperties.begin(), m_formatProperties.end(),
                 ::deleteValue);
+  for (TPropertyGroup *pg : m_replacedFormatProperties) delete pg;
 }
 
 //-------------------------------------------------------------------
@@ -174,9 +175,12 @@ TPropertyGroup *TOutputProperties::getFileFormatProperties(std::string ext) {
   } else if (ext == "mov" || ext == "3gp") {
     return it->second;
   } else {
-    // Try to merge settings instead of overriding them
+    // Try to merge settings instead of overriding them. The group replaced
+    // is kept until the object goes: the format settings popup may still
+    // hold it (known issue 21: it was never freed).
     TPropertyGroup *ret = Tiio::makeWriterProperties(ext);
     ret->setProperties(it->second);
+    m_replacedFormatProperties.push_back(it->second);
     m_formatProperties[ext] = ret;
     return ret;
   }

@@ -18,6 +18,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_without_opengl.cpp
     ../toonzlib/test_camstand_canvas.cpp
     ../toonzlib/test_camstand_frames.cpp
+    ../toonzlib/test_output_format_properties.cpp
     ../toonzlib/test_drawing_cmds.cpp
     ../toonzlib/test_handle_listeners.cpp
     ../toonzlib/test_image_changes.cpp

@@ -14,10 +14,6 @@
 # its palette.
 leak:createStandardCleanupPalette
 
-# 21: TOutputProperties::getFileFormatProperties() replaces the property
-# group of a format without deleting the old one.
-leak:TOutputProperties::getFileFormatProperties
-
 # 22: TXshZeraryFxColumn and its TXshZeraryFxLevel hold a reference on each
 # other, so no zerary column is ever freed, nor the fx inside it.
 leak:TXshZeraryFxColumn::TXshZeraryFxColumn
