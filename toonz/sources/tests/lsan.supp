@@ -9,13 +9,6 @@
 # Do not add an entry to make a new leak go away: fix it, or record it in
 # the known issues first. Remove an entry when its issue is fixed.
 
-# 10: TVectorImage::removeStroke() never frees the stroke's VIStroke wrapper.
-# Only the three tests that call it are let through, so that any other leak
-# of a wrapper still shows.
-leak:TVectorImage_AddGetRemoveStrokes_Test
-leak:TVectorImage_RemovingTheClosedStrokeRemovesItsRegion_Test
-leak:TVectorImage_CloneImageIsIndependent_Test
-
 # 20: createStandardCleanupPalette() returns a palette with a reference that
 # nobody releases; every CleanupParameters (one per TSceneProperties) leaks
 # its palette.
