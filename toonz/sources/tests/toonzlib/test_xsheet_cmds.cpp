@@ -968,12 +968,12 @@ TEST_F(XsheetCmds, TheColumnGoesWithItsCellsInAHorizontalTimeline) {
   const std::string after = sheet();
   EXPECT_EQ("Col1[]Col2[b1]walk[- - - - - a1 a2]", after);
   drag.end();
-  undo();  // as in vertical timelines an empty column is left
-  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
+  undo();  // and the column the drag made goes (known issue 134)
+  EXPECT_EQ("walk[a1 a2]Col2[b1]", sheet());
   redo();
   EXPECT_EQ(after, sheet());
   undo();
-  EXPECT_EQ("walk[a1 a2]Col2[b1]Col3[]", sheet());
+  EXPECT_EQ("walk[a1 a2]Col2[b1]", sheet());
 }
 
 TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
@@ -984,11 +984,15 @@ TEST_F(XsheetCmds, CellsStayInTheColumnsAndOneMore) {
   EXPECT_EQ(2, drag.getColumn());
   EXPECT_EQ("a1", cells(2));
   drag.end();
+  EXPECT_EQ(3, m_xsh->getColumnCount());
   undo();
   EXPECT_EQ("a1", cells(0));
+  EXPECT_EQ(2, m_xsh->getColumnCount());  // known issue 134
   redo();
   EXPECT_EQ("", cells(0));
   EXPECT_EQ("a1", cells(2));
+  undo();
+  EXPECT_EQ(2, m_xsh->getColumnCount());
 }
 
 TEST_F(XsheetCmds, TheInterfaceCanRefuseAPlace) {

@@ -54,6 +54,8 @@ public:
   // whether their properties were put where the block is.
   bool m_startEmptied   = false;
   bool m_columnsPlaced = false;
+  // the columns there were before the drag: the drag makes those it goes to
+  int m_startColumnCount = 0;
 
   Cells(int r0, int c0, int r1, int c1, int qualifiers,
         const TXsheetCmdContext &ctx)
@@ -64,7 +66,8 @@ public:
       , m_col(c0)
       , m_rowCount(r1 - r0 + 1)
       , m_colCount(c1 - c0 + 1)
-      , m_qualifiers(qualifiers) {
+      , m_qualifiers(qualifiers)
+      , m_startColumnCount(ctx.xsheet->getXsheet()->getColumnCount()) {
     assert(m_rowCount > 0);
     assert(m_colCount > 0);
     getCells(m_cells, r0, c0);
@@ -93,6 +96,8 @@ public:
 
   void restoreColumns(int c) const;
   void emptyColumns(int c) const;
+  void removeNewColumns() const;
+  void makeColumns(int c) const;
 
   TXshColumn::ColumnType getColumnType(int i) const {
     const TXshLevelP &xl = m_cells[i * m_rowCount].m_level;
@@ -301,6 +306,26 @@ void TCellMoveDrag::Cells::restoreColumns(int c) const {
 
 //-----------------------------------------------------------------------------
 
+// The empty columns at the end that the drag made go again (known issue 134:
+// an undo left them).
+void TCellMoveDrag::Cells::removeNewColumns() const {
+  TXsheet *xsh = getXsheet();
+  for (int c = xsh->getColumnCount() - 1; c >= m_startColumnCount; c--) {
+    TXshColumn *column = xsh->getColumn(c);
+    if (column && !column->isEmpty()) break;
+    xsh->removeColumn(c);
+  }
+}
+
+// Columns up to these, for a redo after removeNewColumns().
+void TCellMoveDrag::Cells::makeColumns(int c) const {
+  TXsheet *xsh = getXsheet();
+  while (xsh->getColumnCount() < c + m_colCount)
+    xsh->insertColumn(xsh->getColumnCount());
+}
+
+//-----------------------------------------------------------------------------
+
 // New empty columns take the place of these.
 void TCellMoveDrag::Cells::emptyColumns(int c) const {
   std::set<int> indices = columnsFrom(c, m_colCount);
@@ -331,13 +356,17 @@ public:
     // cells at start pos
     if (!(m_cells.m_qualifiers & eCopyCells))
       m_cells.moveCells(m_cells.m_startRow, m_cells.m_startCol);
+    m_cells.removeNewColumns();
     notify();
   }
 
   void redo() const override {
     if (m_cells.m_startCol != m_cells.m_col) {
       if (m_cells.m_startEmptied) m_cells.emptyColumns(m_cells.m_startCol);
-      if (m_cells.m_columnsPlaced) m_cells.restoreColumns(m_cells.m_col);
+      if (m_cells.m_columnsPlaced) {
+        m_cells.makeColumns(m_cells.m_col);
+        m_cells.restoreColumns(m_cells.m_col);
+      }
     }
 
     if (!(m_cells.m_qualifiers & eCopyCells)) {
