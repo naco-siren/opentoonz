@@ -282,6 +282,10 @@ long long TContentHistoryDate::now() {
   long long ms =
       duration_cast<milliseconds>(system_clock::now().time_since_epoch())
           .count();
+  // the start of the minute: the seconds and the milliseconds taken off, so
+  // the frames modified in the same minute have the same date (known issue
+  // 138: the milliseconds were kept, and every frame had a line of its own)
+  ms -= ms % 1000;
   std::tm tm;
   if (!localTime(ms, tm)) return ms;
   return ms - (long long)tm.tm_sec * 1000;

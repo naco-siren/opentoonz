@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "tcontenthistory.h"
+#include "tconvert.h"
 #include "../../common/tcontenthistorydate.h"
 #include "legacy/legacy_tcontenthistory.h"
 
@@ -13,6 +14,7 @@
 #include <QLocale>
 #include <QString>
 
+#include <chrono>
 #include <cstdlib>
 #include <ctime>
 #include <functional>
@@ -104,8 +106,8 @@ TEST_F(ContentHistoryAgainstQt, DatesAreWrittenAsQDateTimeWroteThem) {
   }
 }
 
-// "Now" is the current time with the local seconds taken off, the
-// milliseconds kept, as the QDateTime was.
+// "Now" is the current time with the local seconds taken off, and the
+// milliseconds too (known issue 138: the QDateTime kept them).
 TEST_F(ContentHistoryAgainstQt, NowIsTheStartOfTheMinuteInLocalTime) {
   for (const char *zone : kZones) {
     setTimeZone(zone);
@@ -116,16 +118,39 @@ TEST_F(ContentHistoryAgainstQt, NowIsTheStartOfTheMinuteInLocalTime) {
       const long long ours = TContentHistoryDate::now();
       const long long qt   = dateNoSecs.toMSecsSinceEpoch();
       if (ours / 60000 != qt / 60000) continue;  // a minute went by
-      EXPECT_LT(ours - qt, 1000);
-      EXPECT_GE(ours - qt, 0);
-      EXPECT_LT(ours % 60000, 1000);
+      EXPECT_EQ(ours, qt - qt % 1000);
+      EXPECT_EQ(ours % 60000, 0);
       break;
     }
   }
 }
 
+// Known issue 138: frames modified in the same minute, but not in the same
+// millisecond, are on one line.
+TEST_F(ContentHistoryAgainstQt, TheFramesOfAMinuteAreOnOneLine) {
+  for (int attempt = 0; attempt < 5; ++attempt) {
+    TContentHistory history(true);
+    const long long start = TContentHistoryDate::now();
+    history.frameModifiedNow(TFrameId(1));
+    const auto t0 = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(3))
+      ;
+    history.frameModifiedNow(TFrameId(2));
+    history.frameRangeModifiedNow(TFrameId(4), TFrameId(5));
+    if (TContentHistoryDate::now() / 60000 != start / 60000) continue;
+    const std::wstring text = history.serializeW();
+    size_t lines = 0;
+    for (size_t at = text.find(L"#"); at != std::wstring::npos;
+         at = text.find(L"#", at + 1))
+      ++lines;
+    EXPECT_EQ(lines, 2u) << ::to_string(text);  // the header and one line
+    return;
+  }
+  FAIL() << "a minute went by in every attempt";
+}
+
 // The same edits, made on the old class and on the new one in the same
-// minute, give the same history, and so does the history read back.
+// millisecond, give the same history, and so does the history read back.
 TEST_F(ContentHistoryAgainstQt, TheHistoryTextIsTheSame) {
   // A user and a machine whose names are cut in the middle of a pair of
   // surrogates (15 and 12 UTF-16 units). Both classes read them once.
