@@ -12,6 +12,10 @@
 #include "tstream.h"
 #include "texception.h"
 
+#include <algorithm>
+#include <tuple>
+#include <vector>
+
 TFxSet::TFxSet()
 //: m_xsheetFx(0)
 {}
@@ -35,8 +39,20 @@ void TFxSet::getFxs(std::set<TFx *> &fxs) {
 }
 
 void TFxSet::saveData(TOStream &os, int occupiedColumnCount) {
-  std::set<TFx *>::iterator it;
-  for (it = m_fxs.begin(); it != m_fxs.end(); ++it) {
+  // In an order of their own (known issue 68: by address, so that the same
+  // scene saved twice could have its fx nodes, and with them the places
+  // the fxs are defined and their ids in the file, in other orders): the
+  // column fxs by column, then the others by id, then as they were added.
+  std::vector<TFx *> fxs(m_fxs.begin(), m_fxs.end());
+  auto key = [](TFx *fx) {
+    TColumnFx *column = dynamic_cast<TColumnFx *>(fx);
+    return std::make_tuple(column ? 0 : 1, column ? column->getColumnIndex() : 0,
+                           fx->getFxId(), fx->getIdentifier());
+  };
+  std::stable_sort(fxs.begin(), fxs.end(),
+                   [&](TFx *a, TFx *b) { return key(a) < key(b); });
+  std::vector<TFx *>::iterator it;
+  for (it = fxs.begin(); it != fxs.end(); ++it) {
     TRasterFx *rasterFx = dynamic_cast<TRasterFx *>(*it);
     if (rasterFx) {
       TColumnFx *columnFx = dynamic_cast<TColumnFx *>(rasterFx);

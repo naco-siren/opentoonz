@@ -10,6 +10,8 @@
 
 #include "toonz/levelset.h"
 
+#include <algorithm>
+
 //=============================================================================
 
 namespace {
@@ -271,6 +273,13 @@ void TLevelSet::saveFolder(TOStream &os, TFilePath folder) {
   }
   std::vector<TXshLevel *> levels;
   listLevels(levels, folder);
+  // as in the level set (known issue 68: by address, which differed from
+  // one save of the same scene to the next)
+  std::stable_sort(levels.begin(), levels.end(),
+                   [this](TXshLevel *a, TXshLevel *b) {
+                     return std::find(m_levels.begin(), m_levels.end(), a) <
+                            std::find(m_levels.begin(), m_levels.end(), b);
+                   });
   if (!levels.empty()) {
     os.openChild("levels");
     for (int i = 0; i < (int)levels.size(); i++)
