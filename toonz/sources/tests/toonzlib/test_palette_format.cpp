@@ -11,6 +11,7 @@
 
 #include "tpalette.h"
 #include "tcolorstyles.h"
+#include "tvectorbrushstyle.h"
 #include "tstream.h"
 #include "tpersist.h"
 #include "tfilepath.h"
@@ -93,6 +94,25 @@ TEST(TplPalette, FixtureContents) {
   ASSERT_EQ(palette->getPageCount(), 1);
   EXPECT_EQ(palette->getPage(0)->getName(), L"colors");
   EXPECT_EQ(palette->getPage(0)->getStyleCount(), 4);
+}
+
+// Known issue 16: a vector brush style without a brush (as made by its
+// default constructor) crashed when its palette was saved.
+TEST(TplPalette, AVectorBrushStyleWithoutABrushIsSavedAndRead) {
+  const TFilePath scratch = makeScratchDir("tpl_brushless");
+  TPaletteP palette       = new TPalette();
+  const int id = palette->getPage(0)->addStyle(new TVectorBrushStyle());
+  const TFilePath path = scratch + TFilePath("brushless.tpl");
+  savePalette(palette.getPointer(), path);
+  ASSERT_TRUE(TFileStatus(path).doesExist());
+
+  TPaletteP back = loadPaletteByTag(path);
+  ASSERT_TRUE(back);
+  expectSamePalette(palette, back);
+  auto *style = dynamic_cast<TVectorBrushStyle *>(back->getStyle(id));
+  ASSERT_NE(style, nullptr);
+  EXPECT_EQ(style->getBrushIdName(), "VectorBrushStyle:");
+  EXPECT_FALSE(style->getImage());
 }
 
 TEST(TplPalette, RoundTripPreservesStylesAndPages) {

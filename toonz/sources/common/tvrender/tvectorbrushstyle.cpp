@@ -306,6 +306,8 @@ void TVectorBrushStyle::saveData(TOutputStreamInterface &osi) const {
   // Save palette
   osi << m_colorCount;
 
+  if (!m_brush) return;  // a style without a brush has no colours of its own
+
   TPalette *pal = m_brush->getPalette();
   assert(pal);
 
@@ -324,13 +326,12 @@ void TVectorBrushStyle::loadData(TInputStreamInterface &isi) {
   std::string str;
   isi >> str;
 
-  assert(!str.empty());
   loadBrush(str);
 
   int colorCount;
   isi >> colorCount;
 
-  if (colorCount != m_colorCount)
+  if (!m_brush || colorCount != m_colorCount)
     return;  // Palette mismatch! Just skip palette loading...
 
   // WARNING: Is it needed to read all colors nonetheless?
