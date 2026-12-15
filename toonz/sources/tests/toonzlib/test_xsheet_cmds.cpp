@@ -806,9 +806,10 @@ TEST_F(XsheetCmds, AHoldFromTheFirstRowDependsOnTheWay) {
   EXPECT_EQ("a1 a1 b1 a1 a1 a1", cells(0));
 }
 
-// Known issue 128: for a block of several columns, the type of a column beyond
-// the ones it goes to counts: the one as many further as the block has rows.
-TEST_F(XsheetCmds, TheTypeOfAColumnFurtherOnKeepsABlockOut) {
+// Known issue 128: the type of the column i rows further was looked at, not
+// of the i-th column of the block, so a column further on kept the block
+// out though its own columns were free.
+TEST_F(XsheetCmds, TheTypeOfTheColumnsOfTheBlockCounts) {
   auto putText = [this](int col) {
     TXshSoundTextColumn *column = new TXshSoundTextColumn();
     m_xsh->insertColumn(col, column);
@@ -820,20 +821,11 @@ TEST_F(XsheetCmds, TheTypeOfAColumnFurtherOnKeepsABlockOut) {
   {
     TCellMoveDrag drag(0, 0, 1, 1, 0, false, m_ctx);
     drag.moveTo(0, 2);
-    EXPECT_FALSE(drag.canMoveToAim());  // though 2 and 3 are free
-    EXPECT_EQ("b1 b2", cells(1));
-    EXPECT_EQ("", cells(3));
-  }
-  // with it one column further nothing is in the way
-  m_xsh->insertColumn(3, TXshColumn::eLevelType);
-  {
-    TCellMoveDrag drag(0, 0, 1, 1, 0, false, m_ctx);
-    drag.moveTo(0, 2);
-    EXPECT_TRUE(drag.canMoveToAim());
+    EXPECT_TRUE(drag.canMoveToAim());  // 2 and 3 are free
     EXPECT_EQ("", cells(1));
     EXPECT_EQ("b1 b2", cells(3));
-    // and where it does not belong it is kept out, by another check
-    drag.moveTo(0, 4);
+    // where a column of the block would be the text column, it is kept out
+    drag.moveTo(0, 3);
     EXPECT_FALSE(drag.canMoveToAim());
   }
 }

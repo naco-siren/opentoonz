@@ -259,8 +259,7 @@ bool TCellMoveDrag::Cells::canMoveCells(int r, int c,
     int count = 0;
     for (int i = 0; i < m_colCount; i++) {
       const TXshColumn::ColumnType srcType = getColumnType(i);
-      // known issue 128: the column i rows further, not the i-th
-      TXshColumn *dstColumn = xsh->getColumn(c + i * m_rowCount);
+      TXshColumn *dstColumn = xsh->getColumn(c + i);
       if (srcType == TXshColumn::eZeraryFxType ||
           srcType == TXshColumn::eSoundTextType)
         return false;
