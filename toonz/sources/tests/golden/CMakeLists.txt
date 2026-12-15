@@ -107,4 +107,22 @@ foreach(_scene ${_scenes})
     )
 endforeach()
 
+# The OpenGL fallback for vector levels with eight render threads gives
+# what it gives with one (known issue 26), on the scenes whose frames came
+# out different or crashed.
+add_test(
+    NAME golden_gl_threads
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_gl_threads.py
+        --tcomposer ${_tcomposer}
+        --stuff ${_stuff_dir}
+        --project ${_fixture_root}
+        --work ${_golden_work}/gl_threads
+        ${_xvfb_arg}
+        stage_showcase subxsheet pegbar_hierarchy vector_cmapped_fx
+)
+set_tests_properties(golden_gl_threads PROPERTIES
+    LABELS "golden"
+    TIMEOUT 1800
+)
+
 message(STATUS "Golden tests: registered ${_scenes}")
