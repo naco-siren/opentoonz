@@ -842,6 +842,24 @@ entries:
       where: ["01 *", "02 *", "05 *", "06 *"]
     reason: "已知问题 129。同画布那一条：摄影表第三列的第一格"
 
+  - id: fix-129-locked-canvas
+    category: phase2
+    title: "按住 Shift 拖几列格子、中间隔着锁住的一列：第四列停留剩下的一格"
+    applies_to:
+      layer: canvas
+      cases: ["fix_115_locked_between"]
+      where: ["02 *", "03 *"]
+    reason: "已知问题 129，在 115 的用例里也碰到。第四列拖走的那块以停留 r1（第 5、6 行）的第一格结尾；旧版把停留剩下的第 6 行丢成空格，我们的留着，拿走那块以后挪到第 1 行，第 1 帧多画一笔"
+
+  - id: fix-129-locked-window
+    category: phase2
+    title: "按住 Shift 拖几列格子、中间隔着锁住的一列：整窗"
+    applies_to:
+      layer: window
+      cases: ["fix_115_locked_between"]
+      where: ["02 *", "03 *"]
+    reason: "已知问题 129。同画布那一条：摄影表第四列第 1 行的 r1"
+
   - id: fix-110-steps
     category: phase2
     title: "从“最近打开”打开一个已经不在的场景：我们的说一句、画面不变"
