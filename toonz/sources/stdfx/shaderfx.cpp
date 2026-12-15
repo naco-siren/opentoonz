@@ -631,6 +631,9 @@ bool ShaderFx::doGetBBox(double frame, TRectD &bbox,
 
   ::ContextLocker cLocker(context);
 
+  // without transform feedback, the infinite box (known issue 15)
+  if (!ShadingContext::hasTransformFeedback()) return true;
+
   // Build the varyings data
   QOpenGLShaderProgram *prog = 0;
   {
@@ -677,7 +680,9 @@ bool ShaderFx::doGetBBox(double frame, TRectD &bbox,
     const GLsizeiptr varyingSizes[] = {sizeof(::RectF)};
     GLvoid *bufs[]                  = {bboxF.m_val};
 
-    context.transformFeedback(1, varyingSizes, bufs);
+    // nothing written: the infinite box (known issue 15)
+    if (!context.transformFeedback(1, varyingSizes, bufs))
+      bboxF = infiniteRectF;
   }
 
   // Finalize output
@@ -850,14 +855,19 @@ void ShaderFx::getInputData(const TRectD &rect, double frame,
     }
   };
 
-  const ShaderInterface::ShaderData &sd = m_shaderInterface->inputPortsShader();
-  if (!sd.isValid()) {
+  // Without the shader, the inputs are asked for the output's rect
+  auto whole = [&] {
     inputRects.resize(getInputPortCount());
     std::fill(inputRects.begin(), inputRects.end(), rect);
 
     inputAffines.resize(getInputPortCount());
     std::fill(inputAffines.begin(), inputAffines.end(), ri.m_affine);
+  };
 
+  const ShaderInterface::ShaderData &sd = m_shaderInterface->inputPortsShader();
+  // so without transform feedback too (known issue 15)
+  if (!sd.isValid() || !ShadingContext::hasTransformFeedback()) {
+    whole();
     return;
   }
 
@@ -922,7 +932,12 @@ void ShaderFx::getInputData(const TRectD &rect, double frame,
         static_cast<GLsizeiptr>(bufFloatsCount * sizeof(GLfloat))};
     GLvoid *bufs[] = {&buf[0]};
 
-    context.transformFeedback(1, varyingSizes, bufs);
+    // and when it wrote nothing (known issue 15: the rects were all zero,
+    // and the fx black)
+    if (!context.transformFeedback(1, varyingSizes, bufs)) {
+      whole();
+      return;
+    }
 
 #ifdef TRANSFORM_FEEDBACK_COUT
     std::cout << "trFeedback: ";

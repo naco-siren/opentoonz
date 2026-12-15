@@ -91,8 +91,20 @@ public:
   void draw(const TRasterP &dst);
 
   //! Performs transform feedback with the specified varying variables
-  void transformFeedback(int varyingsCount, const GLsizeiptr *varyingSizes,
+  //! Whether the primitive was written to bufs: false without transform
+  //! feedback, or when it wrote nothing (known issue 15).
+  bool transformFeedback(int varyingsCount, const GLsizeiptr *varyingSizes,
                          GLvoid **bufs);
+
+  //! Whether the current context does OpenGL 3.0's transform feedback.
+  //! macOS's legacy contexts (OpenGL 2.1) have only EXT_transform_feedback,
+  //! which writes nothing there (known issue 15). Requires a current context.
+  static bool hasTransformFeedback();
+
+  //! glTransformFeedbackVaryings(); false without transform feedback.
+  //! Requires a current context.
+  static bool transformFeedbackVaryings(GLuint program, int count,
+                                        const GLchar **names);
 
 private:
   struct Imp;

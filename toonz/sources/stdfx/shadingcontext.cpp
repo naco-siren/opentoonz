@@ -349,9 +349,28 @@ void ShadingContext::draw(const TRasterP &dst) {
 
 //--------------------------------------------------------
 
-void ShadingContext::transformFeedback(int varyingsCount,
+// OpenGL 3.0's transform feedback. macOS's legacy contexts (OpenGL 2.1)
+// have null pointers for these, which the shader fxs with input ports called
+// (known issue 15: tcomposer crashed); their EXT_transform_feedback writes
+// nothing in our offscreen context (no primitive, GL_INVALID_FRAMEBUFFER_
+// OPERATION), so it is not used either: the fxs take their fallbacks.
+bool ShadingContext::hasTransformFeedback() {
+  return glTransformFeedbackVaryings && glBindBufferBase &&
+         glBeginTransformFeedback && glEndTransformFeedback;
+}
+
+bool ShadingContext::transformFeedbackVaryings(GLuint program, int count,
+                                               const GLchar **names) {
+  if (!hasTransformFeedback()) return false;
+  glTransformFeedbackVaryings(program, count, names, GL_INTERLEAVED_ATTRIBS);
+  return true;
+}
+
+bool ShadingContext::transformFeedback(int varyingsCount,
                                        const GLsizeiptr *varyingSizes,
                                        GLvoid **bufs) {
+  if (!hasTransformFeedback()) return false;  // the callers check first
+
   // Generate buffer objects
   std::vector<GLuint> bufferObjectNames(varyingsCount, 0);
 
@@ -399,4 +418,6 @@ void ShadingContext::transformFeedback(int varyingsCount,
 
   // Delete buffer objects
   glDeleteBuffers(varyingsCount, &bufferObjectNames[0]);
+
+  return count > 0;
 }

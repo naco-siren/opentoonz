@@ -74,16 +74,18 @@ foreach(_scene ${_scenes})
     #   fx_sweep_font_*   text fxs draw with the system's fonts
     #   fx_sweep_rand_*   fxs that call rand(), whose sequence is the C
     #                     library's
-    #   fx_sweep_gpu*_*   GLSL shader fxs: the result is the driver's, and the
-    #                     ones with input ports crash tcomposer on macOS
-    #                     (doc/nexttoonz_known_issues.md, item 15)
+    #   fx_sweep_gpu_*    GLSL shader fxs: the result is the driver's. The
+    #                     ones with input ports (fx_sweep_gpuin_*) are
+    #                     compared everywhere: on macOS, without transform
+    #                     feedback, they ask their inputs for the whole rect
+    #                     and agree within the tolerance (item 15)
     #   vector_styles     the special colour styles: drawn with OpenGL they
     #                     rasterised differently on every driver (item 18);
     #                     drawn with Skia, macOS and Linux still differ on
     #                     up to 2.8% of the pixels (by at most 49 levels),
     #                     spread over many of the styles and not yet traced
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND _name MATCHES
-            "^(fx_sweep_font_|fx_sweep_rand_|fx_sweep_gpu_|fx_sweep_gpuin_|vector_styles$)")
+            "^(fx_sweep_font_|fx_sweep_rand_|fx_sweep_gpu_|vector_styles$)")
         continue()
     endif()
 
