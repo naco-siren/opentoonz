@@ -123,6 +123,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tstopwatch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tround.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tcolorutils.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/test_tpixel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/test_image_formats.cpp
 )
