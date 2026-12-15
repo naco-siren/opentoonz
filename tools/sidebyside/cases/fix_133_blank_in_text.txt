@@ -1,0 +1,8 @@
+# 已知问题 133：在不能放画的列（一列文字）的空格子上新建空白画
+scene four
+answer OK to Unable to create a blank drawing
+cell 0 4
+menu Level/New/New Note Level
+cell 3 4
+menu Cells/Create Blank Drawing
+save all

@@ -751,3 +751,48 @@ entries:
       cases: "level_frames_raster"
       where: ["09 *", "10 *", "11 *", "12 *", "13 *", "14 *", "15 *", "16 *", "17 *", "18 *", "19 *", "20 *", "21 *", "22 *", "23 *", "24 *", "25 *", "26 *"]
     reason: "已知问题 140。重做以后关卡少一帧，后面的剪切、粘贴、复制都落在不同的帧上"
+
+  - id: fix-128-canvas
+    category: phase2
+    title: "两行两列的格子拖过去覆盖，再往右隔一列是文字列：旧版拖不过去"
+    applies_to:
+      layer: canvas
+      cases: "fix_128_block_by_text"
+      where: ["03 *", "04 *"]
+    reason: "已知问题 128。旧版检查目标列的类型时查的是“行数乘 i”那一列，碰上右边的文字列就拒绝了"
+
+  - id: fix-128-files
+    category: phase2
+    title: "同上：存出来的文件"
+    applies_to:
+      layer: files
+      cases: "fix_128_block_by_text"
+      where: ["04/*", "06/scenes/four.tnz.bak"]
+    reason: "已知问题 128。旧版拖不过去，存出的场景里格子还在原处；撤销以后两边相同"
+
+  - id: fix-128-window
+    category: phase2
+    title: "同上：整窗"
+    applies_to:
+      layer: window
+      cases: "fix_128_block_by_text"
+      where: ["03 *", "04 *"]
+    reason: "已知问题 128。旧版拖不过去"
+
+  - id: fix-133-files
+    category: phase2
+    title: "在文字列的空格子上新建空白画：旧版留下一个空关卡"
+    applies_to:
+      layer: files
+      cases: "fix_133_blank_in_text"
+      where: ["05/*"]
+    reason: "已知问题 133。旧版提示不能新建，场景里却多了关卡 A，存盘时连 A.tlv、A.tpl 也写了出来；我们的什么也不建"
+
+  - id: fix-134-window
+    category: phase2
+    title: "把格子拖到还没有的列里再撤销：旧版留下一个空列"
+    applies_to:
+      layer: window
+      cases: "fix_134_drag_new_column"
+      where: ["03 *", "04 *"]
+    reason: "已知问题 134。旧版撤销以后拖动时新建的列还在（摄影表的横向滚动条短一截）；空列不存进文件，所以文件相同"
