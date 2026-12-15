@@ -444,6 +444,18 @@ public:
       OnRenderCompleted(output, true, false).send();
   }
 
+  // A frame failed to compute (an fx threw): the dialog goes, and the error
+  // is said as for a frame that could not be written (known issue 107: the
+  // dialog stayed, with no message, until Cancel was pressed).
+  void onSequenceFailed(const nt::EndReport &report, const TFilePath &output) {
+    Message(this, -1, "").send();
+    OnRenderCompleted(*report.file
+                          ? TFilePath(::to_wstring(std::string(report.file)))
+                          : output,
+                      true, false)
+        .send();
+  }
+
   void onCancel() override {
     m_isCanceled = true;  // the next frame that ends stops the render
     setLabelText(QObject::tr("Aborting render...", "RenderListener"));
@@ -493,10 +505,10 @@ private:
   }
   static void onEnd(void *context, const nt::EndReport &report) {
     RasterRender *render = static_cast<RasterRender *>(context);
-    // (when a frame failed to compute, the dialog stays, as it always has:
-    // known issue 107)
     if (report.done)
       render->m_listener->onSequenceCompleted(report, render->m_fp);
+    else if (!report.canceled)
+      render->m_listener->onSequenceFailed(report, render->m_fp);
     // the job is not deleted inside its own call
     TThread::mainThreadDispatcher()->post([render] {
       render->m_ended = true;
