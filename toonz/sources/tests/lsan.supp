@@ -37,11 +37,6 @@ leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
 
-# 65: TLevelReader::getImageInfo() clones the first frame's property group
-# and never frees it. Reading a tif level hits it: tcleanup's settings-file
-# cleanup, and nt::CleanupJob's (step 11.2b).
-leak:TLevelReader::getImageInfo
-
 # 121: every page of the Fx Settings makes a renderer for the histograms
 # (FxHistogramRender) and never frees it.
 leak:FxHistogramRender::FxHistogramRender

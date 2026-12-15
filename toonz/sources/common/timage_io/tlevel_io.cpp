@@ -43,6 +43,10 @@ TLevelReader::TLevelReader(const TFilePath &path)
 
 TLevelReader::~TLevelReader() {
   delete m_contentHistory;
+  // The reader owns its info's properties: getImageInfo() clones the first
+  // frame's, and the readers that set them (avi) never freed them (known
+  // issue 65: they leaked). TImageInfo does not own them.
+  if (m_info) delete m_info->m_properties;
   delete m_info;
 }
 
