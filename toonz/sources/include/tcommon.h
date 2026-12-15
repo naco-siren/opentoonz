@@ -103,18 +103,31 @@ inline void notMoreThan(T threshold, T &x) {
   if (x > threshold) x = threshold;
 }
 
+/*! tsaturatedInt(x) is (int)x, truncated toward zero, where (int)x is
+    defined; out of the range of an int it is the nearest end, and NaN is 0.
+    (Known issue 14: (int)x is undefined behaviour there, and x86-64 gave
+    INT_MIN where arm64 saturated, or kept the low 32 bits when vectorised.)
+ */
+inline int tsaturatedInt(double x) {
+  if (!(x == x)) return 0;
+  if (x >= (double)std::numeric_limits<int>::max())
+    return std::numeric_limits<int>::max();
+  if (x <= (double)std::numeric_limits<int>::min())
+    return std::numeric_limits<int>::min();
+  return (int)x;
+}
+
 /*! round(x) returns the nearest integer to x.
     Works well for x<0, but is slower than roundp()
     /sa roundp() */
 inline int tround(double x) {
-  return ((int)(((int)(-0.9) == 0 && x < 0.0) ? (x - 0.5) : (x + 0.5)));
-  // return ((int)(((int)(-0.9F) == 0 && x<0.0F) ? (x - 0.5F) : (x + 0.5F)));
+  return tsaturatedInt(x < 0.0 ? (x - 0.5) : (x + 0.5));
 }
 
 /*! roundp(x) is like round(x), but the result if x<0 is
     platform dependent
         /sa round() */
-inline int troundp(double x) { return ((int)((x) + 0.5F)); }
+inline int troundp(double x) { return tsaturatedInt((x) + 0.5F); }
 
 /*! byteFromUshort(u) converts integer from [0..65535] to [0..255] */
 inline UCHAR byteFromUshort(USHORT u) {

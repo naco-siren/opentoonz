@@ -32,7 +32,11 @@ inline T sq(T x) {
   \par x val to floor
   \ret largest integer that is less than or equal to x
  */
-inline int tfloor(double x) { return ((int)(x) > (x) ? (int)(x)-1 : (int)(x)); }
+inline int tfloor(double x) {
+  // saturated out of the range of an int, NaN is 0 (known issue 14)
+  const int i = tsaturatedInt(x);
+  return (i > x && i != std::numeric_limits<int>::min()) ? i - 1 : i;
+}
 
 //! Calculates the ceiling of a value.
 /*!
@@ -41,7 +45,9 @@ inline int tfloor(double x) { return ((int)(x) > (x) ? (int)(x)-1 : (int)(x)); }
   \ret smallest integer that is greater than or equal to x.
  */
 inline int tceil(double x) {
-  return ((int)(x) < (x) ? (int)(x) + 1 : (int)(x));
+  // saturated out of the range of an int, NaN is 0 (known issue 14)
+  const int i = tsaturatedInt(x);
+  return (i < x && i != std::numeric_limits<int>::max()) ? i + 1 : i;
 }
 
 //! Check if value is an integer.
