@@ -1,6 +1,9 @@
 
 
 #include "qtofflinegl.h"
+
+#include <QOpenGLContext>
+#include <QPointer>
 #include <traster.h>
 #include <tconvert.h>
 
@@ -97,7 +100,21 @@ doneCurrent();
 
 //-----------------------------------------------------------------------------
 
-QtOfflineGL::~QtOfflineGL() {}
+QtOfflineGL::~QtOfflineGL() {
+  // A context made on one thread (a render thread) and destroyed on another
+  // (the main one, with the scene): Qt hands its share group to deleteLater()
+  // on the thread that made it, which has no event loop, so the group was
+  // never freed (LeakSanitizer, tcomposer with OpenGL vector levels, known
+  // issue 26). On one thread Qt deletes it at once (QTBUG-29056); this does
+  // the same on the other. The members go in the order they always did.
+  QPointer<QOpenGLContextGroup> group =
+      m_context ? m_context->shareGroup() : nullptr;
+  m_fbo.reset();
+  m_surface.reset();
+  m_oldContext.reset();
+  m_context.reset();
+  if (group && group->shares().isEmpty()) delete group.data();
+}
 
 //-----------------------------------------------------------------------------
 
