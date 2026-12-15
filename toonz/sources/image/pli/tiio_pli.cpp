@@ -747,6 +747,11 @@ TPalette *readPalette(GroupTag *paletteTag, int majorVersion,
 
   // wstring pageName(L"colors");
   TPalette *palette = new TPalette();
+  // freed if a style cannot be read (known issue 71: it leaked)
+  struct Guard {
+    TPalette *palette;
+    ~Guard() { delete palette; }
+  } guard{palette};
   // palette->addStyleToPage(0, pageName);
   // palette->setStyle(0,TPixel32(255,255,255,0));
 
@@ -850,6 +855,7 @@ TPalette *readPalette(GroupTag *paletteTag, int majorVersion,
     // m = page->getStyleCount();
   }
   palette->setFrame(0);
+  guard.palette = nullptr;
   return palette;
 }
 
