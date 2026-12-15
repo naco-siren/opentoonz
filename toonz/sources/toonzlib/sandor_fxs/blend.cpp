@@ -12,6 +12,7 @@
 #include <cstring>
 #include <vector>
 #include <memory>
+#include "sandorrandom.h"
 
 //=================================================================================
 
@@ -43,7 +44,7 @@ public:
 // calculated.
 BlurPattern::BlurPattern(double distance, unsigned int samplesCount,
                          bool radial) {
-  const double randFactor = 2.0 * distance / RAND_MAX;
+  const double randFactor = 2.0 * distance / sandor::RandMax;
 
   m_samples.resize(samplesCount);
 
@@ -56,8 +57,8 @@ BlurPattern::BlurPattern(double distance, unsigned int samplesCount,
     // x first, then y (known issue 105: in the arguments of one call, in
     // the compiler's order)
     auto draw = [&]() {
-      const int x = tround(rand() * randFactor - distance);
-      const int y = tround(rand() * randFactor - distance);
+      const int x = tround(sandor::rand() * randFactor - distance);
+      const int y = tround(sandor::rand() * randFactor - distance);
       return TPoint(x, y);
     };
     TPoint candidatePoint = draw();
@@ -484,7 +485,8 @@ inline void doBlend(const TRasterCM32P &cmIn, RGBMRasterPair &inkLayer,
        ++pos.y, cmPix = cmBegin + pos.y * cmIn->getWrap())
     for (pos.x = 0; pos.x < lx; ++pos.x, ++inkIn, ++inkOut, ++paintIn,
         ++paintOut, ++selData, ++cmPix) {
-      blurPattern = blurPatternsBegin + (rand() % blurPatternsCount);
+      blurPattern =
+          blurPatternsBegin + (sandor::rand() % blurPatternsCount);
 
       // Build the ink blend color
       if (!selData->m_purePaint && selData->m_selectedInk) {
@@ -566,6 +568,9 @@ template <typename PIXEL>
 void blend(TToonzImageP ti, TRasterPT<PIXEL> rasOut,
            const std::vector<BlendParam> &params) {
   assert(ti->getRaster()->getSize() == rasOut->getSize());
+  // the same samples for every computation (known issue 18a: they went on
+  // from where the last computation on the thread had left the sequence)
+  sandor::srand(1);
 
   // Extract the interesting raster. It should be the savebox of passed cmap,
   // plus - if

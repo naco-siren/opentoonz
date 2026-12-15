@@ -17,6 +17,7 @@
 #include "PatternPosition.h"
 #include "SError.h"
 #include "SDef.h"
+#include "sandorrandom.h"
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -46,11 +47,11 @@ void CPatternPosition::makeRandomPositions(const int nbPat, const int nbPixel,
                                            const UCHAR *sel) {
   try {
     const UCHAR *pSel = sel;
-    int threshold     = RAND_MAX * (double)nbPat / (double)nbPixel;
+    int threshold     = sandor::RandMax * (double)nbPat / (double)nbPixel;
     for (int y = 0; y < lY; y++)
       for (int x = 0; x < lX; x++, pSel++)
         if (*pSel > (UCHAR)0) {
-          if (rand() < threshold) {
+          if (sandor::rand() < threshold) {
             SPOINT xyp = {x, y};
             m_pos.push_back(xyp);
           }
@@ -204,7 +205,7 @@ void CPatternPosition::makeDDPositions(const int lX, const int lY, UCHAR *sel,
     while (findEmptyPos(lX, lY, lSel.get(), x, y, bb)) {
       SPOINT sp = {x, y};
       m_pos.push_back(sp);
-      int iddc = nbDDC == 1 ? 0 : rand() % nbDDC;
+      int iddc = nbDDC == 1 ? 0 : sandor::rand() % nbDDC;
       eraseCurrentArea(lX, lY, lSel.get(), ddc[iddc], sp.x, sp.y);
     }
   } catch (exception) {

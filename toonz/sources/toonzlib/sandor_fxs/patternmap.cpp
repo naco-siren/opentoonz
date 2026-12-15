@@ -26,6 +26,7 @@
 #include "SError.h"
 //#include "tmsg.h"
 #include "patternmap.h"
+#include "sandorrandom.h"
 
 using namespace std;
 
@@ -84,7 +85,7 @@ static void patternmapUC(
         double angle = 0.0;
         if (pmP.m_isRandomDir)
           angle = pmP.m_minDirAngle +
-                  (double)(rand() % 1001) * 0.001 *
+                  (double)(sandor::rand() % 1001) * 0.001 *
                       (pmP.m_maxDirAngle - pmP.m_minDirAngle);
         else {
           if (pp->x >= 0 && pp->y >= 0 && pp->x < ipUC.m_lX &&
@@ -93,15 +94,14 @@ static void patternmapUC(
             if (*sel > (UCHAR)0) angle = (double)(*sel) - 50.0;
           }
           angle += pmP.m_minDirAngle +
-                   (double)(rand() % 1001) * 0.001 *
+                   (double)(sandor::rand() % 1001) * 0.001 *
                        (pmP.m_maxDirAngle - pmP.m_minDirAngle);
         }
 
         // Calculates the scale
         double scale = 1.0;
-        scale =
-            pmP.m_minScale +
-            (double)(rand() % 1001) * 0.001 * (pmP.m_maxScale - pmP.m_minScale);
+        scale = pmP.m_minScale + (double)(sandor::rand() % 1001) * 0.001 *
+                                     (pmP.m_maxScale - pmP.m_minScale);
 
         // Mapping of Pattern
         pat.mapIt(ipUC, ipOri, pp->x, pp->y, scale, angle, pmP.m_isUseInkColor,
@@ -166,7 +166,7 @@ static void patternmapUS(
         double angle = 0.0;
         if (pmP.m_isRandomDir)
           angle = pmP.m_minDirAngle +
-                  (double)(rand() % 1001) * 0.001 *
+                  (double)(sandor::rand() % 1001) * 0.001 *
                       (pmP.m_maxDirAngle - pmP.m_minDirAngle);
         else {
           if (pp->x >= 0 && pp->y >= 0 && pp->x < ipUS.m_lX &&
@@ -175,15 +175,14 @@ static void patternmapUS(
             if (*sel > (UCHAR)0) angle = (double)(*sel) - 50.0;
           }
           angle += pmP.m_minDirAngle +
-                   (double)(rand() % 1001) * 0.001 *
+                   (double)(sandor::rand() % 1001) * 0.001 *
                        (pmP.m_maxDirAngle - pmP.m_minDirAngle);
         }
 
         // Calculates the scale
         double scale = 1.0;
-        scale =
-            pmP.m_minScale +
-            (double)(rand() % 1001) * 0.001 * (pmP.m_maxScale - pmP.m_minScale);
+        scale = pmP.m_minScale + (double)(sandor::rand() % 1001) * 0.001 *
+                                     (pmP.m_maxScale - pmP.m_minScale);
 
         // Mapping of Pattern
         pat.mapIt(ipUS, ipOri, pp->x, pp->y, scale, angle, pmP.m_isUseInkColor,
@@ -215,7 +214,7 @@ int patternmap(const RASTER *iras, RASTER *oras, const int border, int argc,
       COPY_RASTER(iras, oras, border);
       return 0;
     }
-    srand(10);
+    sandor::srand(10);
     if (oras->type == RAS_RGBM) {
       patternmapUC(iras, oras, pmP, border, imgContour);
     } else if (oras->type == RAS_RGBM64) {

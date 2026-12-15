@@ -11,6 +11,7 @@ Inherits Iwa_SpectrumFx.
 #include "iwa_xyz.h"
 
 #include "trop.h"
+#include "trandom.h"
 
 #include <vector>
 #include "qtlike.h"
@@ -818,10 +819,12 @@ void Iwa_SoapBubbleFx::processNoise(float* thickness_map_p, float* depth_map_p,
   }
   float* ph_p = noise_phases;
 
-  srand(0);
   /* Set the phase differences (0-2) */
+  // (known issue 18a: with the C library's srand(0) and rand(), which give
+  // other sequences on other platforms, and one sequence for every thread)
+  TRandom random(0);
   for (int i = 0; i < whole_noise_amount; i++, ph_p++) {
-    *ph_p = (float)rand() / (float)RAND_MAX * 2.0f * PI;
+    *ph_p = random.getFloat() * 2.0f * PI;
   }
 
   /* make noise base */

@@ -13,6 +13,7 @@
 #include "InputParam.h"
 #include "YOMBInputParam.h"
 #include "BlurMatrix.h"
+#include "sandorrandom.h"
 //#pragma warning(disable: 4786)
 //#include "tmsg.h"
 
@@ -226,7 +227,7 @@ public:
       for (int x = 0; x < ipic.m_lX; x++, pSel++)
         if (*pSel > (UCHAR)0) {
           I_PIXEL col;
-          int iBm = bm.m_isRS ? rand() % NBRS : 0;
+          int iBm = bm.m_isRS ? sandor::rand() % NBRS : 0;
           if (isRealMixture(ipic, x, y, bm, iBm, *pSel))
             blurPixel(ipic, x, y, bm, col, iBm);
           else
