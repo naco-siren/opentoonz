@@ -35,7 +35,7 @@ def render(args, stuff: Path, project: Path, scene: str, threads: int, out: Path
         env["QT_QPA_PLATFORM"] = "xcb"
         env["LIBGL_ALWAYS_SOFTWARE"] = "1"
         env.setdefault("GALLIUM_DRIVER", "llvmpipe")
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", *cmd]
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -noreset", *cmd]
     proc = subprocess.run(cmd, env=env, cwd=out, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, timeout=args.timeout)
     if proc.returncode != 0:
