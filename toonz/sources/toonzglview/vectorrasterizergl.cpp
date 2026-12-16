@@ -200,8 +200,13 @@ public:
       // the old one goes first, as it did
       context.reset();
       offlineContext = new TOfflineGL(size);
-      context.reset(offlineContext,
-                    [](void *gl) { delete static_cast<TOfflineGL *>(gl); });
+      // The fx lets go of it when it is destroyed, which the last render
+      // thread to hold the fx does, while others may be drawing: that is one
+      // of the fallback's uses of OpenGL too.
+      context.reset(offlineContext, [](void *gl) {
+        std::lock_guard<std::recursive_mutex> lock(glMutex);
+        delete static_cast<TOfflineGL *>(gl);
+      });
     }
 
     offlineContext->makeCurrent();

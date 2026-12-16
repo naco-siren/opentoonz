@@ -5,9 +5,10 @@ Known issue 26: with NEXTTOONZ_VECTOR_RASTERIZER=gl and -nthreads 8,
 tcomposer's frames were not the same from one run to the next (18 of the
 reference project's 277 frames), and vector_cmapped_fx crashed now and
 then: the render threads shared a column fx's OpenGL context. Each scene
-given is rendered over that path with one thread and with eight, and the
-frames must be the same, pixel for pixel. The renders are the driver's, so
-nothing is compared with the goldens.
+given is rendered over that path twice with one thread and once with eight,
+and the frames must be the same, pixel for pixel. The renders are the
+driver's, so nothing is compared with the goldens; the second render with one
+thread tells a driver that does not repeat itself from the threads' doing.
 """
 
 from __future__ import annotations
@@ -43,6 +44,22 @@ def render(args, stuff: Path, project: Path, scene: str, threads: int, out: Path
     return sorted(out.glob(f"{scene}.*.png"))
 
 
+def differences(one: list[Path], other: list[Path]) -> list[str]:
+    """The frames that are not the same: how many pixels, and by how much."""
+    found = []
+    for a, b in zip(one, other):
+        pa, pb = (compare_images.load_rgba(f).astype(int) for f in (a, b))
+        if pa.shape != pb.shape:
+            found.append(f"{a.name}: size {pa.shape[1]}x{pa.shape[0]}, {pb.shape[1]}x{pb.shape[0]}")
+            continue
+        diff = abs(pa - pb).max(axis=2)
+        if diff.any():
+            ys, xs = diff.nonzero()
+            found.append(f"{a.name}: {len(ys)} pixel(s), peak {diff.max()}, in "
+                         f"x {xs.min()}-{xs.max()}, y {ys.min()}-{ys.max()}")
+    return found
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tcomposer", required=True, type=Path)
@@ -66,16 +83,15 @@ def main(argv: list[str]) -> int:
     failures = 0
     for scene in args.scenes:
         one = render(args, stuff, project, scene, 1, work / scene / "1")
-        eight = render(args, stuff, project, scene, 8, work / scene / "8")
-        if not one or [f.name for f in one] != [f.name for f in eight]:
-            print(f"{scene}: frames {[f.name for f in one]} with 1 thread, {[f.name for f in eight]} with 8")
-            failures += 1
-            continue
-        differ = [a.name for a, b in zip(one, eight)
-                  if compare_images.pixel_hash(compare_images.load_rgba(a))
-                  != compare_images.pixel_hash(compare_images.load_rgba(b))]
-        print(f"{scene}: {len(one)} frames, {len(differ)} differ with 8 threads {differ}")
-        failures += bool(differ)
+        for threads, folder, what in ((1, "1_again", "with 1 thread again"), (8, "8", "with 8 threads")):
+            other = render(args, stuff, project, scene, threads, work / scene / folder)
+            if not one or [f.name for f in one] != [f.name for f in other]:
+                print(f"{scene}: frames {[f.name for f in one]} with 1 thread, {[f.name for f in other]} {what}")
+                failures += 1
+                continue
+            differ = differences(one, other)
+            print(f"{scene}: {len(one)} frames, {len(differ)} differ {what} {differ}")
+            failures += bool(differ)
     return 1 if failures else 0
 
 

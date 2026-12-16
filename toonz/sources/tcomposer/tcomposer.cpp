@@ -32,6 +32,7 @@
 #include "tmsgcore.h"
 #include "tstopwatch.h"
 #include "tsystem.h"
+#include "tthread.h"
 
 // The desktop OpenGL (tnzglview) and the plugins (tnzfxplugins): the engine does
 // not link them, tcomposer installs them through its hooks (decision Q11-F)
@@ -362,6 +363,13 @@ int main(int argc, char *argv[]) {
   Sw2.stop();
   if (!scene) return -2;
 
+  // The render threads free their last tasks, and the fxs with them, after
+  // the last frame is out: wait for them, once the job is gone and before
+  // the rest is, or they went on while exit() destroyed what they use (known
+  // issue 26: a crash in an fx's OpenGL context).
+  struct RenderThreads {
+    ~RenderThreads() { TThread::shutdown(); }
+  } renderThreads;
   std::unique_ptr<nt::RenderJob> job(scene->newRenderJob(
       dstName.isSelected()
           ? ::to_string(dstName.getValue().getWideString()).c_str()
