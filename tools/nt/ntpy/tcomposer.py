@@ -124,7 +124,7 @@ def render_scene(tcomposer: Path, ws: Workspace, scene: str, out_dir: Path, *, t
     if frames:
         cmd += ["-range", str(frames[0]), str(frames[1])]
     if xvfb and sys.platform.startswith("linux"):
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", *cmd]
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -noreset", *cmd]
     start = time.monotonic()
     rec: dict = {"scene": scene, "threads": threads}
     try:

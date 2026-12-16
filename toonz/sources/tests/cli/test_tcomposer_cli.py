@@ -87,7 +87,7 @@ class TcomposerCli(unittest.TestCase):
         if ARGS.xvfb:
             env["QT_QPA_PLATFORM"] = "xcb"
             env["LIBGL_ALWAYS_SOFTWARE"] = "1"
-            cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", *cmd]
+            cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -noreset", *cmd]
         try:
             p = subprocess.run(cmd, env=env, cwd=self.work, capture_output=True, text=True, timeout=TIMEOUT)
         except subprocess.TimeoutExpired:

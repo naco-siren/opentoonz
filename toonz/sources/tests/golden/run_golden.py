@@ -141,7 +141,7 @@ def main(argv: list[str]) -> int:
         env["QT_QPA_PLATFORM"] = "xcb"
         env["LIBGL_ALWAYS_SOFTWARE"] = "1"
         env.setdefault("GALLIUM_DRIVER", "llvmpipe")
-        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24", *cmd]
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -noreset", *cmd]
 
     rc = run(cmd, env, work)
     if rc != 0:
