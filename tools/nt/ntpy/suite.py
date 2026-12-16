@@ -56,6 +56,8 @@ def _golden(program: Path, bundle: Path, scenes: list[str] | None, timeout: floa
             cmd = [sys.executable, str(run_golden), "--tcomposer", str(program), "--stuff", str(paths.stuff_dir()),
                    "--project", str(project), "--scene", f"scenes/{s}.tnz", "--expected", str(expected / s),
                    "--work", str(work), "--json", str(out_json)]
+            if not linux and determinism.GOLDEN_RENDERED_ONLY.match(s):
+                cmd.append("--rendered-only")
             env = tcomposer.environment("default", False)
             try:
                 proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)

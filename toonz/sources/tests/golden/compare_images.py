@@ -71,6 +71,27 @@ def pixel_hash(pixels: np.ndarray) -> str:
     return "sha256:" + digest.hexdigest()
 
 
+def rendered(actual: Path, max_fraction: float, metrics: dict) -> tuple[bool, str]:
+    """Whether `actual` was rendered at all: (passed, why).
+
+    For scenes whose pixels are the OpenGL driver's (run_golden.py
+    --rendered-only). `metrics` is what compare() made of it and its golden.
+    The frame has the golden's size; as many pixels are drawn on, within
+    `max_fraction` of the frame, which is the geometry's doing and not the
+    shaders'; and it is not of one colour, as the fxs with inputs came out
+    when they were given nothing to work on (known issue 15).
+    """
+    if not metrics["same_size"]:
+        return False, "not the golden's size"
+    pixels = load_rgba(actual)
+    if bool((pixels == pixels[0, 0]).all()):
+        return False, f"one flat colour, {tuple(int(c) for c in pixels[0, 0])}"
+    drawn, expected = metrics["nonblank"], metrics["nonblank_expected"]
+    if abs(drawn - expected) > max_fraction * pixels.shape[0] * pixels.shape[1]:
+        return False, f"{drawn} pixels drawn on, expected {expected}"
+    return True, f"rendered, {drawn} pixels drawn on"
+
+
 def compare(
     expected: Path,
     actual: Path,

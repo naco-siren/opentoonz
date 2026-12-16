@@ -14,6 +14,8 @@
       "required": ["max_channel_diff", "max_diff_fraction"],
       "properties": {"max_channel_diff": {"type": "integer"}, "max_diff_fraction": {"type": "number"}}
     },
+    "comparison": {"enum": ["pixels", "rendered"],
+                   "description": "rendered: the pixels are the OpenGL driver's, only that the frames were rendered is checked"},
     "expected_dir": {"type": "string"},
     "work_dir": {"type": "string"},
     "status": {"enum": ["pass", "fail", "error", "updated"]},

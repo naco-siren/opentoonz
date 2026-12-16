@@ -11,6 +11,9 @@ The script is what ctest runs for every ``golden_<scene>`` test. It
 3. compares every rendered frame with ``<expected>/<frame>.png`` using
    compare_images.py and writes diff images next to the renders;
 4. with ``--update`` copies the renders over the goldens instead;
+   With ``--rendered-only`` the pixels are not compared, only that every
+   frame was rendered: the golden's size, the same part of it drawn on, and
+   not one flat colour. For scenes whose pixels are the OpenGL driver's;
 5. with ``--json`` writes the outcome as one JSON document (schema
    ``nexttoonz.golden-scene/1``, tools/nt/schemas/golden-scene.schema.json):
    per frame the pixel hashes of the render and of the golden, the metrics
@@ -57,6 +60,7 @@ class Result:
             "host": {"os": platform.system().lower(), "arch": platform.machine()},
             "env": {k: os.environ[k] for k in ("NEXTTOONZ_VECTOR_RASTERIZER",) if k in os.environ},
             "tolerance": {"max_channel_diff": args.max_channel_diff, "max_diff_fraction": args.max_diff_fraction},
+            "comparison": "rendered" if args.rendered_only else "pixels",
             "expected_dir": str(args.expected),
             "work_dir": str(args.work.resolve()),
             "status": "error",
@@ -84,6 +88,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--work", required=True, type=Path, help="scratch directory (inside the build tree)")
     parser.add_argument("--range", nargs=2, type=int, metavar=("FROM", "TO"), default=None)
     parser.add_argument("--xvfb", action="store_true", help="run tcomposer under xvfb-run with Mesa software GL")
+    parser.add_argument("--rendered-only", action="store_true",
+                        help="check that the frames were rendered, not their pixels (the driver's)")
     parser.add_argument("--update", action="store_true", help="overwrite the goldens with this render")
     parser.add_argument("--max-channel-diff", type=int, default=compare_images.DEFAULT_MAX_CHANNEL_DIFF)
     parser.add_argument("--max-diff-fraction", type=float, default=compare_images.DEFAULT_MAX_DIFF_FRACTION)
@@ -190,8 +196,12 @@ def main(argv: list[str]) -> int:
         metrics: dict = {}
         diff = work / "diff" / f.name
         passed, summary = compare_images.compare(
-            golden, f, args.max_channel_diff, args.max_diff_fraction, diff, metrics
+            golden, f, args.max_channel_diff, args.max_diff_fraction,
+            None if args.rendered_only else diff, metrics
         )
+        if args.rendered_only:
+            passed, reason = compare_images.rendered(f, args.max_diff_fraction, metrics)
+            summary = f"{reason} (pixels not compared here: {summary})"
         print(f"{'PASS' if passed else 'FAIL'} {f.name}: {summary}")
         record.update(metrics)
         record["passed"] = passed
