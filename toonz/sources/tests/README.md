@@ -619,8 +619,10 @@ every frame, so that a regression anywhere shows up somewhere.
 
 `fx_sweep_font_*`, `fx_sweep_gpu_*` and `vector_styles` depend on the
 system's fonts or OpenGL driver (known issue 18), so they are compared on
-Linux only, where the goldens come from. The other scenes are compared on
-every platform.
+Linux only, where the goldens come from. `fx_sweep_gpuin_*` is rendered
+everywhere, but elsewhere than on Linux only checked to be rendered
+(`run_golden.py --rendered-only`): the pixels are the driver's too. The
+other scenes are compared on every platform.
 
 ### What `stage_showcase` should look like
 

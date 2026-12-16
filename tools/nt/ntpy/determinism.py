@@ -23,6 +23,8 @@ LEVELS = ("exact", "tolerant", "pinned", "unstable")
 
 # Scenes whose goldens are compared on Linux only (tests/golden/CMakeLists.txt).
 GOLDEN_LINUX_ONLY = re.compile(r"^(fx_sweep_font_|fx_sweep_gpu_|vector_styles$)")
+# Rendered everywhere, their pixels compared on Linux only (the same file).
+GOLDEN_RENDERED_ONLY = re.compile(r"^fx_sweep_gpuin_")
 
 
 def level(scene: str, rasterizer: str | None = None, threads: int = 1) -> str:
