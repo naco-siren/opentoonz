@@ -21,6 +21,7 @@
 #include <chrono>
 #include <map>
 #include <mutex>
+#include <cmath>
 #include <string>
 #include <thread>
 
@@ -49,6 +50,69 @@ public:
   }
 };
 std::atomic<int> NoQtFrameFx::s_failFrame(-1);
+
+// Paints how far, in millionths of a pixel, the affine it is drawn with is
+// moved from 0.25.
+class AffineReadingFx final : public TRasterFx {
+  FX_DECLARATION(AffineReadingFx)
+
+public:
+  bool doGetBBox(double, TRectD &bBox, const TRenderSettings &) override {
+    bBox = TRectD(-100, -100, 100, 100);
+    return true;
+  }
+  bool canHandle(const TRenderSettings &, double) override { return true; }
+  std::string getAlias(double, const TRenderSettings &) const override {
+    return "affineReadingFx";
+  }
+  std::string getPluginId() const override { return std::string(); }
+  void doCompute(TTile &tile, double, const TRenderSettings &info) override {
+    const double moved = (info.m_affine.a13 - 0.25) * 1e6;
+    if (TRaster32P ras = tile.getRaster())
+      ras->fill(TPixel32((int)std::lround(moved), 0, 0, 255));
+  }
+};
+
+// Draws its source twice, with two affines 3 millionths of a pixel apart, and
+// paints what each was drawn with.
+class TwoPlacesFx final : public TRasterFx {
+  FX_DECLARATION(TwoPlacesFx)
+  TRasterFxPort m_source;
+
+public:
+  TwoPlacesFx() { addInputPort("source", m_source); }
+
+  static TRenderSettings place(const TRenderSettings &info, int millionths) {
+    TRenderSettings moved(info);
+    moved.m_affine = TTranslation(0.25 + millionths * 1e-6, 0);
+    return moved;
+  }
+  bool doGetBBox(double, TRectD &bBox, const TRenderSettings &) override {
+    bBox = TRectD(-100, -100, 100, 100);
+    return true;
+  }
+  bool canHandle(const TRenderSettings &, double) override { return true; }
+  std::string getPluginId() const override { return std::string(); }
+  void doDryCompute(TRectD &rect, double frame,
+                    const TRenderSettings &info) override {
+    for (int millionths : {1, 4})
+      m_source->dryCompute(rect, frame, place(info, millionths));
+  }
+  void doCompute(TTile &tile, double frame,
+                 const TRenderSettings &info) override {
+    int drawnWith[2], i = 0;
+    for (int millionths : {1, 4}) {
+      TTile one;
+      m_source->allocateAndCompute(one, tile.m_pos,
+                                   tile.getRaster()->getSize(), TRasterP(),
+                                   frame, place(info, millionths));
+      TRaster32P ras = one.getRaster();
+      drawnWith[i++] = ras->pixels(0)[0].r;
+    }
+    if (TRaster32P ras = tile.getRaster())
+      ras->fill(TPixel32(drawnWith[0], drawnWith[1], 0, 255));
+  }
+};
 
 class CountingPort final : public TRenderPort {
 public:
@@ -92,6 +156,8 @@ std::vector<TRenderer::RenderData> *frames(const TRasterFxP &fx, int count) {
 }  // namespace
 
 FX_IDENTIFIER(NoQtFrameFx, "nexttoonzTestNoQtFrameFx")
+FX_IDENTIFIER(AffineReadingFx, "nexttoonzTestAffineReadingFx")
+FX_IDENTIFIER(TwoPlacesFx, "nexttoonzTestTwoPlacesFx")
 
 TEST(RendererWithoutQt, RendersEveryFrameAndEndsOnce) {
   TThread::Executor::init();  // as the core test programs do
@@ -146,4 +212,34 @@ TEST(RendererWithoutQt, StopRenderingWaits) {
   renderer.stopRendering(true);
   EXPECT_EQ(port.m_finished.load(), 1);
   renderer.removePort(&port);
+}
+
+// Known issue 149: a result is shared by its alias, which had the affine
+// rounded to 5 decimals, so the first of two affines that near was what both
+// were drawn with; with several render threads, whichever came first.
+TEST(RendererWithoutQt, EveryAffineIsDrawnWithItself) {
+  TThread::Executor::init();
+  TRasterFxP fx = new TwoPlacesFx;
+  ASSERT_TRUE(fx->connect("source", new AffineReadingFx));
+  CountingPort port;
+  port.setRenderArea(TRectD(-4, -4, 4, 4));
+  {
+    TRenderer renderer(1);
+    renderer.addPort(&port);
+    renderer.startRendering(frames(fx, 1));
+    ASSERT_TRUE(waitForFinished(port));
+    renderer.removePort(&port);
+  }
+  std::lock_guard<std::mutex> lock(port.m_mutex);
+  ASSERT_EQ(port.m_completed.size(), 1u);
+  EXPECT_EQ(port.m_completed[0], TPixel32(1, 4, 0, 255));
+}
+
+TEST(RendererWithoutQt, AnAffineAliasTellsAffinesApart) {
+  const std::string at1 = TRasterFx::affineAlias(TTranslation(1, 0));
+  EXPECT_EQ(at1, "1,0,1,0,1,0");
+  EXPECT_EQ(TRasterFx::affineAlias(TTranslation(1, -0.0)), at1);
+  EXPECT_NE(TRasterFx::affineAlias(TTranslation(std::nextafter(1.0, 2.0), 0)),
+            at1);
+  EXPECT_NE(TRasterFx::affineAlias(TTranslation(1, 7e-15)), at1);
 }
