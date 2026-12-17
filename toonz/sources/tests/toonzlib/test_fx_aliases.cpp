@@ -125,3 +125,18 @@ TEST(FxAliases, APencilLineDrawingIsEnlargedForItsThickestFx) {
   EXPECT_EQ(getSandorEnlargement(fxs, 2.0), 80);
   EXPECT_EQ(getSandorEnlargement({}, 2.0), 1);  // none: a pixel, as before
 }
+
+// Known issue 153: an art contour draws its controller as patterns at the
+// contour, scaled by its size times the render's scale; a vector drawing was
+// enlarged for it by its size only, so at more than about 1.4 (HD and over,
+// for a 16 inch camera) the patterns were cut at the drawing's enlarged edge.
+TEST(FxAliases, AVectorDrawingIsEnlargedForAnArtContourAtItsScale) {
+  std::string argv[12] = {"1", "0.3", "0.3", "0", "0",   "1",
+                          "3", "3",   "0",   "0", "0",   "1"};
+  SandorFxRenderData *data = new SandorFxRenderData(
+      ArtAtContour, 12, argv, 0, 1, TRectD(0, 0, 100, 50));
+  data->m_contourParams.m_maxSize = 0.3;
+  std::vector<TRasterFxRenderDataP> fxs = {data};
+  EXPECT_EQ(getSandorEnlargement(fxs, 1.0), 30);
+  EXPECT_EQ(getSandorEnlargement(fxs, 2.0), 60);
+}

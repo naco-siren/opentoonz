@@ -199,9 +199,10 @@ public:
 
   TRectD getBBoxEnlargement(const TRectD &bbox) override;
 
-  //! How far the fx draws out of the drawing: its blend amount (when it blends
-  //! into colour 0), its line thickness, or its controller's size times its
-  //! largest size, the first two times scale. False if it does not.
+  //! How far the fx draws out of the drawing, times scale: its blend amount
+  //! (when it blends into colour 0), its line thickness, or its controller's
+  //! size times its largest size (known issue 153: not times scale before).
+  //! False if it does not.
   bool getEnlargement(double scale, double &enlargement) const;
 };
 

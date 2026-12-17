@@ -238,7 +238,7 @@ bool SandorFxRenderData::getEnlargement(double scale,
   case ArtAtContour:
     enlargement = std::max(tceil(m_controllerBBox.getLx()),
                            tceil(m_controllerBBox.getLy())) *
-                  m_contourParams.m_maxSize;
+                  m_contourParams.m_maxSize * scale;
     return true;
 
   default:
