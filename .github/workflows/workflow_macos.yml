@@ -78,6 +78,7 @@ jobs:
           key: skia-pack-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
       - name: Fetch Skia
         run: |
+          set -o pipefail # or a failed download goes unnoticed until the build
           dir="$(ci-scripts/skia/skia_pack.sh x64 "$RUNNER_TEMP/skia-pack" | tail -n 1)"
           echo "SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
 
@@ -91,6 +92,7 @@ jobs:
           key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
       - name: Fetch Skia for the iPad simulator
         run: |
+          set -o pipefail # or a failed download goes unnoticed until the build
           dir="$(ci-scripts/skia/skia_pack.sh iosSim-x64 "$RUNNER_TEMP/skia-pack-ios" | tail -n 1)"
           echo "IOS_SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
       - name: Save Skia for the iPad simulator
@@ -251,6 +253,7 @@ jobs:
           key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
       - name: Fetch Skia
         run: |
+          set -o pipefail # or a failed download goes unnoticed until the build
           dir="$(ci-scripts/skia/skia_pack.sh ${{ matrix.skia_arch }} "$RUNNER_TEMP/skia-pack" | tail -n 1)"
           echo "SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
       - name: Save Skia
