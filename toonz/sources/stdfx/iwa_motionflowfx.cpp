@@ -141,7 +141,7 @@ std::string Iwa_MotionFlowFx::getAlias(double frame,
   std::string paramalias("");
   for (int i = 0; i < getParams()->getParamCount(); i++) {
     TParam* param = getParams()->getParam(i);
-    paramalias += param->getName() + "=" + param->getValueAlias(frame, 3);
+    paramalias += param->getName() + "=" + param->getValueAlias(frame);
   }
   unsigned long id = getIdentifier();
   return alias + std::to_string(frame) + "," + std::to_string(id) + paramalias +

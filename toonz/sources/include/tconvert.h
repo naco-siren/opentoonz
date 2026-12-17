@@ -28,6 +28,10 @@ DVAPI std::string to_string(double v, int prec);
 DVAPI std::string to_string(std::wstring s);
 DVAPI std::string to_string(const TFilePath &fp);
 DVAPI std::string to_string(void *p);
+//! A double as text that tells it apart from every other double: 17
+//! significant digits, in the classic locale, -0 written as 0. Aliases, which
+//! results are shared by, write their numbers with it (known issues 149, 150).
+DVAPI std::string to_exact_string(double v);
 
 DVAPI bool isInt(std::wstring s);
 DVAPI bool isDouble(std::wstring s);

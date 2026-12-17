@@ -503,7 +503,7 @@ void TParamSet::saveData(TOStream &os) {
 
 //---------------------------------------------------------
 
-std::string TParamSet::getValueAlias(double frame, int precision) {
+std::string TParamSet::getValueAlias(double frame) {
   std::string alias = "(";
 
   std::vector<std::pair<TParam *, std::string>>::iterator end =
@@ -513,9 +513,9 @@ std::string TParamSet::getValueAlias(double frame, int precision) {
   std::vector<std::pair<TParam *, std::string>>::iterator it =
       m_imp->m_params.begin();
   for (; it != end; ++it)
-    alias += it->first->getValueAlias(frame, precision) + ",";
+    alias += it->first->getValueAlias(frame) + ",";
 
-  alias += it->first->getValueAlias(frame, precision);
+  alias += it->first->getValueAlias(frame);
 
   alias += ")";
   return alias;

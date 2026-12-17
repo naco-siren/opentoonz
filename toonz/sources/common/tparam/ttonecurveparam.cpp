@@ -292,9 +292,9 @@ void TToneCurveParam::setDefaultPoints(const std::vector<TPointD> &value) {
 
 //---------------------------------------------------------
 
-std::string TToneCurveParam::getValueAlias(double frame, int precision) {
-  return getCurrentParamSet()->getValueAlias(frame, precision) +
-         m_isLinear->getValueAlias(frame, precision);
+std::string TToneCurveParam::getValueAlias(double frame) {
+  return getCurrentParamSet()->getValueAlias(frame) +
+         m_isLinear->getValueAlias(frame);
 }
 
 //---------------------------------------------------------

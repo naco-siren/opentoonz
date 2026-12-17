@@ -21,6 +21,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_output_format_properties.cpp
     ../toonzlib/test_drawing_cmds.cpp
     ../toonzlib/test_frame_snapshot.cpp
+    ../toonzlib/test_fx_aliases.cpp
     ../toonzlib/test_handle_listeners.cpp
     ../toonzlib/test_image_changes.cpp
     ../toonzlib/test_level_formats.cpp

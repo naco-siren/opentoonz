@@ -98,7 +98,7 @@ public:
 
   bool hasKeyframes() const override;
 
-  std::string getValueAlias(double frame, int precision) override;
+  std::string getValueAlias(double frame) override;
 
 private:
   TParamSetImp *m_imp = nullptr;

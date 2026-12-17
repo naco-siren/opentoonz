@@ -106,10 +106,11 @@ public:
 
   /*!
           This pure virtual method must return a string with the value of the
-     parameter
-          and the precision needed.
+     parameter at \e frame, exactly: results are shared by an alias made of
+     these, so two values the string does not tell apart give the same
+     picture (known issue 150: with 3 decimals they did).
   */
-  virtual std::string getValueAlias(double frame, int precision) = 0;
+  virtual std::string getValueAlias(double frame) = 0;
 
   virtual bool isAnimatable() const = 0;
   /*!

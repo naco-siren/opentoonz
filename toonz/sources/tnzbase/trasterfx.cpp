@@ -3,10 +3,9 @@
 #include "trasterfx.h"
 
 #include <cmath>
-#include <locale>
-#include <sstream>
 
 // Core-system includes
+#include "tconvert.h"
 #include "tsystem.h"
 #include "tthreadmessage.h"
 
@@ -188,13 +187,9 @@ inline QString qTraduce(const TAffine &aff) {
 //------------------------------------------------------------------------------
 
 std::string TRasterFx::affineAlias(const TAffine &aff) {
-  // 17 digits tell any two doubles apart. Adding 0.0 makes -0 a 0.
-  std::ostringstream out;
-  out.imbue(std::locale::classic());
-  out.precision(17);
-  out << aff.a11 + 0.0 << ',' << aff.a12 + 0.0 << ',' << aff.a13 + 0.0 << ','
-      << aff.a21 + 0.0 << ',' << aff.a22 + 0.0 << ',' << aff.a23 + 0.0;
-  return out.str();
+  return ::to_exact_string(aff.a11) + ',' + ::to_exact_string(aff.a12) + ',' +
+         ::to_exact_string(aff.a13) + ',' + ::to_exact_string(aff.a21) + ',' +
+         ::to_exact_string(aff.a22) + ',' + ::to_exact_string(aff.a23);
 }
 
 //------------------------------------------------------------------------------
@@ -649,7 +644,7 @@ std::string TRasterFx::getAlias(double frame,
   // alias dei valori dei parametri dell'effetto al frame dato
   for (i = 0; i < getParams()->getParamCount(); i++) {
     TParam *param = getParams()->getParam(i);
-    alias += param->getName() + "=" + param->getValueAlias(frame, 3);
+    alias += param->getName() + "=" + param->getValueAlias(frame);
   }
 
   alias += "]";
@@ -713,7 +708,7 @@ void TRasterFx::dryCompute(TRectD &rect, double frame,
   std::string alias = getAlias(frame, info) + "[" + affineAlias(info.m_affine) +
                       "][" + std::to_string(info.m_bpp) + "][" +
                       std::to_string(info.m_linearColorSpace) + "][" +
-                      std::to_string(info.m_colorSpaceGamma) + "]";
+                      ::to_exact_string(info.m_colorSpaceGamma) + "]";
 
   int renderStatus =
       TRenderer::instance().getRenderStatus(TRenderer::renderId());
@@ -942,7 +937,7 @@ void TRasterFx::compute(TTile &tile, double frame,
   std::string alias = getAlias(frame, info) + "[" + affineAlias(info.m_affine) +
                       "][" + std::to_string(info.m_bpp) + "][" +
                       std::to_string(computeInLinear) + "][" +
-                      std::to_string(info.m_colorSpaceGamma) + "]";
+                      ::to_exact_string(info.m_colorSpaceGamma) + "]";
 
   // Extract the interesting tile from requested one
   TTile interestingTile;

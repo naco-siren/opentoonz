@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <locale>
 #include <locale.h>
 #include <vector>
 #ifdef __APPLE__
@@ -755,6 +756,14 @@ std::string to_string(double value, int prec) {
   out.setf(std::ios_base::fixed, std::ios_base::floatfield);
   out.precision(prec);
   out << value;
+  return out.str();
+}
+
+std::string to_exact_string(double value) {
+  std::ostringstream out;
+  out.imbue(std::locale::classic());
+  out.precision(17);
+  out << value + 0.0;  // -0 + 0.0 is 0
   return out.str();
 }
 
