@@ -19,6 +19,7 @@
 #include "toonz/txsheet.h"
 #include "ttzpimagefx.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
@@ -60,7 +61,8 @@ TEST(FxAliases, APlasticDeformationIsInItsAliasExactly) {
 // its type, and for a calligraphic line m_upWDiagonal twice and never
 // m_doWDiagonal. The data are filled here as CalligraphicFx fills them.
 namespace {
-TRasterFxRenderDataP calligraphic(Type type, double doWDiagonal) {
+TRasterFxRenderDataP calligraphic(Type type, double doWDiagonal,
+                                  double thickness = 15) {
   std::string argv[8] = {"1",         "0.000000",   "50.000000",
                          std::to_string(doWDiagonal), "0.000000",
                          "50.000000", "100.000000", "15.000000"};
@@ -72,7 +74,7 @@ TRasterFxRenderDataP calligraphic(Type type, double doWDiagonal) {
   params.m_upWDiagonal       = 50;
   params.m_noise             = 0;
   params.m_doWDiagonal       = doWDiagonal;
-  params.m_thickness         = 15;
+  params.m_thickness         = thickness;
   params.m_vertical          = 0;
   return data;
 }
@@ -110,4 +112,16 @@ TEST(FxAliases, APaletteFiltersColoursAreToldApart) {
   a.m_colors = {1, 12};
   b.m_colors = {112};
   EXPECT_NE(a.toString(), b.toString());
+}
+
+// Known issue 152: a vector drawing is converted to a raster enlarged for the
+// pencil line fxs on its column, by the last one's reach; a thicker one before
+// it had its lines cut at the edge. The most of them, now.
+TEST(FxAliases, APencilLineDrawingIsEnlargedForItsThickestFx) {
+  std::vector<TRasterFxRenderDataP> fxs = {calligraphic(Calligraphic, 50, 40),
+                                           calligraphic(Calligraphic, 50, 10)};
+  EXPECT_EQ(getSandorEnlargement(fxs, 2.0), 80);
+  std::reverse(fxs.begin(), fxs.end());
+  EXPECT_EQ(getSandorEnlargement(fxs, 2.0), 80);
+  EXPECT_EQ(getSandorEnlargement({}, 2.0), 1);  // none: a pixel, as before
 }

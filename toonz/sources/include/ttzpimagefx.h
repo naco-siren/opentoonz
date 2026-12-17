@@ -198,6 +198,17 @@ public:
   std::string toString() const override;
 
   TRectD getBBoxEnlargement(const TRectD &bbox) override;
+
+  //! How far the fx draws out of the drawing: its blend amount (when it blends
+  //! into colour 0), its line thickness, or its controller's size times its
+  //! largest size, the first two times scale. False if it does not.
+  bool getEnlargement(double scale, double &enlargement) const;
 };
+
+//! How much the raster a vector drawing is converted to is enlarged for the
+//! pencil line fxs among fxs, in pixels at scale: 1 if none of them draws out
+//! of the drawing (known issue 152).
+int DVAPI getSandorEnlargement(const std::vector<TRasterFxRenderDataP> &fxs,
+                               double scale);
 
 #endif

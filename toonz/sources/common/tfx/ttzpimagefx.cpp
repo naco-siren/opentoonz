@@ -211,36 +211,64 @@ std::string SandorFxRenderData::toString() const {
 
 //------------------------------------------------------------------------------
 
-TRectD SandorFxRenderData::getBBoxEnlargement(const TRectD &bbox) {
+bool SandorFxRenderData::getEnlargement(double scale,
+                                        double &enlargement) const {
   switch (m_type) {
   case BlendTz: {
     // Nothing happen, unless we have color 0 among the blended ones. In such
-    // case,
-    // we have to enlarge the bbox proportionally to the amount param.
+    // case, we have to enlarge the bbox proportionally to the amount param.
     std::vector<std::string> items;
     std::string indexes = std::string(m_argv[0]);
     parseIndexes(indexes, items);
     PaletteFilterFxRenderData paletteFilterData;
     insertIndexes(items, &paletteFilterData);
 
-    if (paletteFilterData.m_colors.size() > 0 &&
-        *paletteFilterData.m_colors.begin() == 0)
-      return bbox.enlarge(m_blendParams.m_amount);
-
-    return bbox;
+    if (paletteFilterData.m_colors.empty() ||
+        *paletteFilterData.m_colors.begin() != 0)
+      return false;
+    enlargement = m_blendParams.m_amount * scale;
+    return true;
   }
 
   case Calligraphic:
   case OutBorder:
-    return bbox.enlarge(m_callParams.m_thickness);
+    enlargement = m_callParams.m_thickness * scale;
+    return true;
 
   case ArtAtContour:
-    return bbox.enlarge(std::max(tceil(m_controllerBBox.getLx()),
-                                 tceil(m_controllerBBox.getLy())) *
-                        m_contourParams.m_maxSize);
+    enlargement = std::max(tceil(m_controllerBBox.getLx()),
+                           tceil(m_controllerBBox.getLy())) *
+                  m_contourParams.m_maxSize;
+    return true;
 
   default:
     assert(false);
-    return bbox;
+    return false;
   }
+}
+
+//------------------------------------------------------------------------------
+
+TRectD SandorFxRenderData::getBBoxEnlargement(const TRectD &bbox) {
+  double enlargement;
+  return getEnlargement(1.0, enlargement) ? bbox.enlarge(enlargement) : bbox;
+}
+
+//------------------------------------------------------------------------------
+
+int getSandorEnlargement(const std::vector<TRasterFxRenderDataP> &fxs,
+                         double scale) {
+  // The most of them: each fx draws on the same raster. It was the last one's
+  // (known issue 152). One alone gives what it gave, with none it is 1.
+  bool any        = false;
+  int enlargement = 1;
+  for (const TRasterFxRenderDataP &fx : fxs) {
+    auto *sandorData = dynamic_cast<SandorFxRenderData *>(fx.getPointer());
+    double value;
+    if (sandorData && sandorData->getEnlargement(scale, value)) {
+      enlargement = any ? std::max(enlargement, (int)value) : (int)value;
+      any         = true;
+    }
+  }
+  return enlargement;
 }

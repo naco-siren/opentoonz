@@ -252,61 +252,6 @@ static bool mustApplySandorFx(const std::vector<TRasterFxRenderDataP> &fxs) {
 
 //-------------------------------------------------------------------
 
-static int getEnlargement(const std::vector<TRasterFxRenderDataP> &fxs,
-                          double scale) {
-  int enlargement = 1;
-
-  std::vector<TRasterFxRenderDataP>::const_iterator ft, fEnd(fxs.end());
-  for (ft = fxs.begin(); ft != fEnd; ++ft) {
-    SandorFxRenderData *sandorData =
-        dynamic_cast<SandorFxRenderData *>(ft->getPointer());
-
-    if (sandorData) {
-      switch (sandorData->m_type) {
-      case BlendTz: {
-        // Nothing happen, unless we have color 0 among the blended ones. In
-        // such case,
-        // we have to enlarge the bbox proportionally to the amount param.
-        std::vector<std::string> items;
-        std::string indexes = std::string(sandorData->m_argv[0]);
-        parseIndexes(indexes, items);
-        PaletteFilterFxRenderData paletteFilterData;
-        insertIndexes(items, &paletteFilterData);
-
-        if (!paletteFilterData.m_colors.empty() &&
-            *paletteFilterData.m_colors.begin() == 0) {
-          BlendTzParams &params = sandorData->m_blendParams;
-          enlargement           = params.m_amount * scale;
-        }
-
-        break;
-      }
-
-      case Calligraphic:
-      case OutBorder: {
-        CalligraphicParams &params = sandorData->m_callParams;
-        enlargement                = params.m_thickness * scale;
-
-        break;
-      }
-
-      case ArtAtContour: {
-        ArtAtContourParams &params = sandorData->m_contourParams;
-        enlargement = std::max(tceil(sandorData->m_controllerBBox.getLx()),
-                               tceil(sandorData->m_controllerBBox.getLy())) *
-                      params.m_maxSize;
-
-        break;
-      }
-      }
-    }
-  }
-
-  return enlargement;
-}
-
-//-------------------------------------------------------------------
-
 static void applyPaletteFilter(TPalette *&plt, bool keep,
                                const std::set<int> &colors,
                                const TPalette *srcPlt) {
@@ -1306,7 +1251,7 @@ void TLevelColumnFx::applyTzpFxsOnVector(const TVectorImageP &vi, TTile &tile,
   // Info's affine is not the identity only in case the loaded image is a vector
   // one.
   double scale    = sqrt(fabs(info.m_affine.det()));
-  int enlargement = getEnlargement(info.m_data, scale);
+  int enlargement = getSandorEnlargement(info.m_data, scale);
 
   // Extract the vector image's groups
   std::vector<TVectorImageP> groupsList;
