@@ -110,7 +110,8 @@ bool PaletteFilterFxRenderData::operator==(
 std::string PaletteFilterFxRenderData::toString() const {
   std::string alias;
   std::set<int>::const_iterator it = m_colors.begin();
-  for (; it != m_colors.end(); ++it) alias += std::to_string(*it);
+  // a comma after each: 1 and 12 are not 112 (known issue 151)
+  for (; it != m_colors.end(); ++it) alias += std::to_string(*it) + ",";
   alias += "keep=" + std::to_string(m_keep);
   alias += "type=" + std::to_string(m_type);
   return alias;
@@ -142,92 +143,31 @@ SandorFxRenderData::SandorFxRenderData(Type type, int argc,
 
 //------------------------------------------------------------------------------
 
+// The picture is drawn from the parameters as text, m_args; the structs of
+// parameters (m_blendParams, m_callParams, m_contourParams) are never filled,
+// and comparing or writing them, as was done, told no two settings apart
+// (known issue 151).
 bool SandorFxRenderData::operator==(const TRasterFxRenderData &data) const {
   const SandorFxRenderData *theData =
       dynamic_cast<const SandorFxRenderData *>(&data);
   if (!theData) return false;
 
-  if (m_type == BlendTz)
-    return (theData->m_blendParams.m_colorIndex == m_blendParams.m_colorIndex &&
-            theData->m_blendParams.m_noBlending == m_blendParams.m_noBlending &&
-            theData->m_blendParams.m_amount == m_blendParams.m_amount &&
-            theData->m_blendParams.m_smoothness == m_blendParams.m_smoothness);
-
-  if (m_type == Calligraphic || m_type == OutBorder)
-    return (theData->m_callParams.m_colorIndex == m_callParams.m_colorIndex &&
-            theData->m_callParams.m_thickness == m_callParams.m_thickness &&
-            theData->m_callParams.m_doWDiagonal == m_callParams.m_doWDiagonal &&
-            theData->m_callParams.m_noise == m_callParams.m_noise &&
-            theData->m_callParams.m_horizontal == m_callParams.m_horizontal &&
-            theData->m_callParams.m_vertical == m_callParams.m_vertical &&
-            theData->m_callParams.m_accuracy == m_callParams.m_accuracy &&
-            theData->m_callParams.m_upWDiagonal == m_callParams.m_upWDiagonal);
-
-  if (m_type == ArtAtContour)
-    return (
-        theData->m_contourParams.m_density == m_contourParams.m_density &&
-        theData->m_contourParams.m_colorIndex == m_contourParams.m_colorIndex &&
-        theData->m_contourParams.m_keepLine == m_contourParams.m_keepLine &&
-        theData->m_contourParams.m_maxOrientation ==
-            m_contourParams.m_maxOrientation &&
-        theData->m_contourParams.m_maxDistance ==
-            m_contourParams.m_maxDistance &&
-        theData->m_contourParams.m_maxSize == m_contourParams.m_maxSize &&
-        theData->m_contourParams.m_minOrientation ==
-            m_contourParams.m_minOrientation &&
-        theData->m_contourParams.m_minDistance ==
-            m_contourParams.m_minDistance &&
-        theData->m_contourParams.m_minSize == m_contourParams.m_minSize &&
-        theData->m_contourParams.m_randomness == m_contourParams.m_randomness &&
-        theData->m_contourParams.m_keepColor == m_contourParams.m_keepColor &&
-        theData->m_contourParams.m_includeAlpha ==
-            m_contourParams.m_includeAlpha &&
-        theData->m_controllerAlias == m_controllerAlias);
-
-  return false;
+  if (theData->m_type != m_type || theData->m_argc != m_argc ||
+      theData->m_border != m_border || theData->m_shrink != m_shrink ||
+      theData->m_controllerAlias != m_controllerAlias)
+    return false;
+  for (int i = 0; i < m_argc; i++)
+    if (theData->m_args[i] != m_args[i]) return false;
+  return true;
 }
 
 //------------------------------------------------------------------------------
 
 std::string SandorFxRenderData::toString() const {
-  std::string alias;
-  if (m_type == BlendTz) {
-    alias += ::to_string(m_blendParams.m_colorIndex) + " ";
-    alias += std::to_string(m_blendParams.m_smoothness) + " ";
-    alias += std::to_string(m_blendParams.m_amount) + " ";
-    alias += std::to_string(m_blendParams.m_noBlending);
-    return alias;
-  }
-
-  if (m_type == Calligraphic || m_type == OutBorder) {
-    alias += ::to_string(m_callParams.m_colorIndex) + " ";
-    alias += std::to_string(m_callParams.m_noise) + " ";
-    alias += std::to_string(m_callParams.m_accuracy) + " ";
-    alias += std::to_string(m_callParams.m_upWDiagonal) + " ";
-    alias += std::to_string(m_callParams.m_vertical) + " ";
-    alias += std::to_string(m_callParams.m_upWDiagonal) + " ";
-    alias += std::to_string(m_callParams.m_horizontal) + " ";
-    alias += std::to_string(m_callParams.m_thickness);
-    return alias;
-  }
-
-  if (m_type == ArtAtContour) {
-    alias += std::to_string(m_contourParams.m_maxSize) + " ";
-    alias += std::to_string(m_contourParams.m_minSize) + " ";
-    alias += std::to_string(m_contourParams.m_maxOrientation) + " ";
-    alias += std::to_string(m_contourParams.m_minOrientation) + " ";
-    alias += std::to_string(m_contourParams.m_randomness) + " ";
-    alias += std::to_string(m_contourParams.m_maxDistance) + " ";
-    alias += std::to_string(m_contourParams.m_minDistance) + " ";
-    alias += std::to_string(m_contourParams.m_density) + " ";
-    alias += std::to_string(m_contourParams.m_keepLine) + " ";
-    alias += std::to_string(m_contourParams.m_keepColor) + " ";
-    alias += std::to_string(m_contourParams.m_includeAlpha) + " ";
-    alias += ::to_string(m_contourParams.m_colorIndex) + " ";
-    alias += m_controllerAlias;
-    return alias;
-  }
-
+  std::string alias = "sandor" + std::to_string(m_type) + "(";
+  for (int i = 0; i < m_argc; i++) alias += m_args[i] + ";";
+  alias += std::to_string(m_border) + ";" + std::to_string(m_shrink) + ";" +
+           m_controllerAlias + ")";
   return alias;
 }
 

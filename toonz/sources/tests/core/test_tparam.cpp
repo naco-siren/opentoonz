@@ -739,3 +739,15 @@ TEST(ValueAlias, TellsEveryTwoValuesApart) {
   TSpectrumParam t(keys);
   EXPECT_NE(s.getValueAlias(0), t.getValueAlias(0));
 }
+
+// Known issue 151: a tone curve's alias had only the channel shown in the
+// editor, the fx draws with all six.
+TEST(ValueAlias, HasEveryChannelOfAToneCurve) {
+  TToneCurveParam a, b;
+  ASSERT_EQ(a.getCurrentChannel(), TToneCurveParam::RGBA);
+  EXPECT_EQ(a.getValueAlias(0), b.getValueAlias(0));
+  TPointParamP red = b.getParamSet(TToneCurveParam::Red)->getParam(4);
+  ASSERT_TRUE(red);
+  red->setDefaultValue(TPointD(60, 80));
+  EXPECT_NE(a.getValueAlias(0), b.getValueAlias(0));
+}
