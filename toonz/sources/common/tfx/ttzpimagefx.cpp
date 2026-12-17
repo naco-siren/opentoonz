@@ -5,6 +5,8 @@
 
 #include "ttzpimagefx.h"
 
+#include "tconvert.h"
+
 //**********************************************************************************************
 //    Global  functions
 //**********************************************************************************************
@@ -143,10 +145,46 @@ SandorFxRenderData::SandorFxRenderData(Type type, int argc,
 
 //------------------------------------------------------------------------------
 
-// The picture is drawn from the parameters as text, m_args; the structs of
-// parameters (m_blendParams, m_callParams, m_contourParams) are never filled,
-// and comparing or writing them, as was done, told no two settings apart
-// (known issue 151).
+// What the picture is drawn with: the parameters as text (m_args), and the
+// structs of parameters, which the fxs fill too and of which the blend reads
+// the smoothness and the bounding boxes the sizes. The alias had the structs
+// only, without the type and with m_upWDiagonal in place of m_doWDiagonal
+// (known issue 151); it has all of them now, exactly.
+namespace {
+std::string paramsString(const SandorFxRenderData &d) {
+  auto x = [](double v) { return ::to_exact_string(v) + " "; };
+  auto b = [](bool v) { return std::string(v ? "1 " : "0 "); };
+  std::string s;
+  switch (d.m_type) {
+  case BlendTz: {
+    const BlendTzParams &p = d.m_blendParams;
+    s = ::to_string(p.m_colorIndex) + " " + b(p.m_noBlending) + x(p.m_amount) +
+        x(p.m_smoothness) + std::to_string(p.m_superSampling);
+    break;
+  }
+  case Calligraphic:
+  case OutBorder: {
+    const CalligraphicParams &p = d.m_callParams;
+    s = ::to_string(p.m_colorIndex) + " " + x(p.m_thickness) +
+        x(p.m_horizontal) + x(p.m_vertical) + x(p.m_upWDiagonal) +
+        x(p.m_doWDiagonal) + x(p.m_accuracy) + x(p.m_noise);
+    break;
+  }
+  case ArtAtContour: {
+    const ArtAtContourParams &p = d.m_contourParams;
+    s = ::to_string(p.m_colorIndex) + " " + x(p.m_maxSize) + x(p.m_minSize) +
+        x(p.m_maxOrientation) + x(p.m_minOrientation) + b(p.m_randomness) +
+        x(p.m_maxDistance) + x(p.m_minDistance) + x(p.m_density) +
+        b(p.m_keepLine) + b(p.m_keepColor) + b(p.m_includeAlpha) +
+        x(d.m_controllerBBox.x0) + x(d.m_controllerBBox.y0) +
+        x(d.m_controllerBBox.x1) + x(d.m_controllerBBox.y1);
+    break;
+  }
+  }
+  return s;
+}
+}  // namespace
+
 bool SandorFxRenderData::operator==(const TRasterFxRenderData &data) const {
   const SandorFxRenderData *theData =
       dynamic_cast<const SandorFxRenderData *>(&data);
@@ -158,7 +196,7 @@ bool SandorFxRenderData::operator==(const TRasterFxRenderData &data) const {
     return false;
   for (int i = 0; i < m_argc; i++)
     if (theData->m_args[i] != m_args[i]) return false;
-  return true;
+  return paramsString(*theData) == paramsString(*this);
 }
 
 //------------------------------------------------------------------------------
@@ -167,7 +205,7 @@ std::string SandorFxRenderData::toString() const {
   std::string alias = "sandor" + std::to_string(m_type) + "(";
   for (int i = 0; i < m_argc; i++) alias += m_args[i] + ";";
   alias += std::to_string(m_border) + ";" + std::to_string(m_shrink) + ";" +
-           m_controllerAlias + ")";
+           m_controllerAlias + ";" + paramsString(*this) + ")";
   return alias;
 }
 

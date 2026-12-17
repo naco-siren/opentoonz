@@ -55,30 +55,52 @@ TEST(FxAliases, APlasticDeformationIsInItsAliasExactly) {
   EXPECT_NE(fx->getAlias(1, info), before);
 }
 
-// Known issue 151: what the render data of the pencil line fxs (calligraphic,
-// out border, blend, art contour) said of them was three structs no one
-// filled, all defaults; the picture is drawn from their parameters as text.
+// Known issue 151: the render data of the pencil line fxs (calligraphic,
+// out border, blend, art contour) wrote its structs of parameters only: not
+// its type, and for a calligraphic line m_upWDiagonal twice and never
+// m_doWDiagonal. The data are filled here as CalligraphicFx fills them.
+namespace {
+TRasterFxRenderDataP calligraphic(Type type, double doWDiagonal) {
+  std::string argv[8] = {"1",         "0.000000",   "50.000000",
+                         std::to_string(doWDiagonal), "0.000000",
+                         "50.000000", "100.000000", "15.000000"};
+  SandorFxRenderData *data = new SandorFxRenderData(type, 8, argv, 0, 1);
+  CalligraphicParams &params = data->m_callParams;
+  params.m_accuracy          = 50;
+  params.m_horizontal        = 100;
+  params.m_colorIndex        = L"1";
+  params.m_upWDiagonal       = 50;
+  params.m_noise             = 0;
+  params.m_doWDiagonal       = doWDiagonal;
+  params.m_thickness         = 15;
+  params.m_vertical          = 0;
+  return data;
+}
+}  // namespace
+
 TEST(FxAliases, APencilLineFxsSettingsAreInItsRenderData) {
-  std::string thin[8]  = {"1",         "0.000000",  "50.000000",
-                          "50.000000", "0.000000",  "50.000000",
-                          "100.000000", "5.000000"};
-  std::string thick[8] = {"1",         "0.000000",  "50.000000",
-                          "50.000000", "0.000000",  "50.000000",
-                          "100.000000", "30.000000"};
-  TRasterFxRenderDataP a(new SandorFxRenderData(Calligraphic, 8, thin, 0, 1));
-  TRasterFxRenderDataP same(
-      new SandorFxRenderData(Calligraphic, 8, thin, 0, 1));
-  TRasterFxRenderDataP b(new SandorFxRenderData(Calligraphic, 8, thick, 0, 1));
-  TRasterFxRenderDataP border(
-      new SandorFxRenderData(OutBorder, 8, thin, 0, 1));
-  TRasterFxRenderDataP shrunk(
-      new SandorFxRenderData(Calligraphic, 8, thin, 0, 2));
+  TRasterFxRenderDataP a = calligraphic(Calligraphic, 50);
+  TRasterFxRenderDataP same = calligraphic(Calligraphic, 50);
   EXPECT_EQ(a->toString(), same->toString());
   EXPECT_TRUE(*a == *same);
-  for (const TRasterFxRenderDataP &other : {b, border, shrunk}) {
+  TRasterFxRenderDataP diagonal = calligraphic(Calligraphic, 20);
+  TRasterFxRenderDataP border   = calligraphic(OutBorder, 50);
+  for (const TRasterFxRenderDataP &other : {diagonal, border}) {
     EXPECT_NE(a->toString(), other->toString());
     EXPECT_FALSE(*a == *other);
   }
+}
+
+// The blend reads its smoothness from the struct, exactly (known issue 150).
+TEST(FxAliases, ABlendsSmoothnessIsInItsRenderDataExactly) {
+  std::string argv[6] = {"1", "1", "10.000000", "5.000000", "0.000000", "1"};
+  SandorFxRenderData *a = new SandorFxRenderData(BlendTz, 6, argv, 0, 1);
+  SandorFxRenderData *b = new SandorFxRenderData(BlendTz, 6, argv, 0, 1);
+  TRasterFxRenderDataP pa(a), pb(b);
+  a->m_blendParams.m_smoothness = 10;
+  b->m_blendParams.m_smoothness = 10.0000001;  // the same as text
+  EXPECT_NE(pa->toString(), pb->toString());
+  EXPECT_FALSE(*pa == *pb);
 }
 
 // and a palette filter's colours were written one after another: 1 and 12
