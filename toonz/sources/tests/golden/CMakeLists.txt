@@ -120,7 +120,8 @@ endforeach()
 
 # The OpenGL fallback for vector levels with eight render threads gives
 # what it gives with one (known issue 26), on the scenes whose frames came
-# out different or crashed.
+# out different or crashed: within what four renders with one thread give,
+# as a driver need not repeat itself exactly (run_gl_threads.py).
 add_test(
     NAME golden_gl_threads
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_gl_threads.py
