@@ -39,23 +39,18 @@ float satv3(vec3 c)
 }
 
 // If any color components are outside [0,1], adjust the color to get the components in range.
-// A grey has lum == mincol == maxcol (lum is a weighted mean, and its weights
-// need not add up to exactly 1 in floating point), so each scaling is done
-// only while its divisor is positive, as Skia does, and what is left out of
-// range is clamped: a grey divided by 0 was NaN, which drew any colour on
-// some GPUs (Apple Silicon; NextToonz known issue 148).
 vec3 ClipColor(vec3 color)
 {
   float lum = lumv3(color);
   float mincol = minv3(color);
   float maxcol = maxv3(color);
-  if (mincol < 0.0 && lum > mincol) {
+  if (mincol < 0.0) {
     color = lum + ((color-lum) * lum) / (lum-mincol);
   }
-  if (maxcol > 1.0 && maxcol > lum) {
+  if (maxcol > 1.0) {
     color = lum + ((color-lum) * (1.0 -lum)) / (maxcol-lum);
   }
-  return clamp(color, 0.0, 1.0);
+  return color;
 }
 
 // Take the base RGB color <cbase> and override its luminosity
