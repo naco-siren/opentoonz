@@ -4,6 +4,8 @@
 #define TIMAGECACHE_H
 
 #include <memory>
+#include <string>
+#include <vector>
 
 // TnzCore includes
 #include "tcommon.h"
@@ -115,6 +117,12 @@ public:
   //! Returns true or false whether an image under the passed id is found in the
   //! cache.
   bool isCached(const std::string &id) const;
+
+  //! For tests: the ids whose image the cache would find by an address that is
+  //! not its raster's (or its own) any more. A new image made at that address
+  //! would be taken for theirs (known issues 99 and 157). Empty when all is
+  //! well.
+  std::vector<std::string> misplacedAddresses() const;
 
   //! Returns the subsampling level of the image under the specified id.
   bool getSubsampling(const std::string &id, int &subs) const;

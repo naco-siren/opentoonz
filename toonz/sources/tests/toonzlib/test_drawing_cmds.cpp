@@ -12,6 +12,7 @@
 #include "tfxutil.h"
 #include "timagecache.h"
 #include "tpalette.h"
+#include "trasterimage.h"
 #include "tstroke.h"
 #include "tsystem.h"
 #include "ttoonzimage.h"
@@ -81,6 +82,8 @@ protected:
   }
 
   void TearDown() override {
+    // no image is to be taken for another (known issues 99, 157)
+    EXPECT_EQ(join(TImageCache::instance()->misplacedAddresses()), "");
     TUndoManager::manager()->reset();
     m_levelHandle.setLevel(nullptr);
     m_xsheetHandle.setXsheet(nullptr);
@@ -100,6 +103,12 @@ protected:
   }
 
   ToonzScene *scene() const { return m_sceneHandle.getScene(); }
+
+  static std::string join(const std::vector<std::string> &ids) {
+    std::string s;
+    for (const std::string &id : ids) s += (s.empty() ? "" : " ") + id;
+    return s;
+  }
 
   // a level "a" with these frames, each with as many strokes as its number
   TXshSimpleLevel *level(const std::vector<int> &frames) {
@@ -586,4 +595,34 @@ TEST_F(DrawingCmds, NewLevelGoesInTheColumnOrInANewOne) {
   EXPECT_EQ(TLevelCmd::createLevel(params, m_ctx).error,
             L"Invalid increment value");
   EXPECT_EQ(m_xsh->getColumnCount(), 1);
+}
+
+//-----------------------------------------------------------------------------
+// the image cache under renumbering
+
+// The level strip's icon of a frame is in the image cache under the frame's
+// icon id. Renumbering moved the icon of frame 3 onto that of a frame 2 that
+// still had one, and the cache kept the old icon's raster address with that
+// id (known issue 157): a raster made later at the address, here the old one
+// itself, was taken for frame 2's icon. In the application that was at random
+// the copy of a frame being duplicated, which then got an icon for picture.
+TEST_F(DrawingCmds, AnIconRenumberedOverAnotherOneIsForgotten) {
+  TXshSimpleLevel *sl = level({1, 3});
+  TImageCache *cache  = TImageCache::instance();
+  TRaster32P ras(8, 6);
+  ras->fill(TPixel32::Red);
+  TRasterImageP oldIcon(ras);
+  cache->add(sl->getIconId(TFrameId(2)), oldIcon);
+
+  sl->renumber({TFrameId(1), TFrameId(2)});
+  EXPECT_EQ(frames(sl), "1:1 2:3");
+  EXPECT_EQ(join(cache->misplacedAddresses()), "");
+
+  cache->add("nt157_probe", oldIcon);
+  TRasterImageP got = cache->get("nt157_probe", false);
+  ASSERT_TRUE(got);
+  EXPECT_EQ(TRaster32P(got->getRaster())->pixels(0)[0], TPixel32::Red);
+  got = TRasterImageP();
+  cache->remove("nt157_probe");
+  EXPECT_EQ(frames(sl), "1:1 2:3");
 }
