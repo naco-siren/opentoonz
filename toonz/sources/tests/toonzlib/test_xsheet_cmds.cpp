@@ -633,6 +633,39 @@ TEST_F(XsheetCmds, ColumnsAreMovedWithTheCurrentOne) {
   EXPECT_EQ(history(), "");
 }
 
+// Undoing and redoing a move selects the columns where they are now, as
+// before and after the move (known issue 156: the selection was dropped).
+TEST_F(XsheetCmds, TheMovedColumnsSelectionComesBack) {
+  put(0, "a1");
+  put(1, "a2");
+  put(2, "a3");
+  put(3, "a4");
+  int dropped = 0;
+  std::string selected;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_ctx.selectColumns = [&](const std::set<int> &columns) {
+    selected.clear();
+    for (int c : columns) selected += (selected.empty() ? "" : " ") +
+                                      std::to_string(c);
+  };
+
+  TColumnCmd::moveColumns({0, 2}, 1, m_ctx);
+  EXPECT_EQ(cells(1) + " " + cells(3), "a1 a3");
+  EXPECT_EQ(selected, "");  // the drag selects them itself
+  undo();
+  EXPECT_EQ(selected, "0 2");
+  redo();
+  EXPECT_EQ(selected, "1 3");
+
+  // not beyond the first one
+  TColumnCmd::moveColumns({1, 3}, -5, m_ctx);
+  undo();
+  EXPECT_EQ(selected, "1 3");
+  redo();
+  EXPECT_EQ(selected, "0 2");
+  EXPECT_EQ(dropped, 0);
+}
+
 TEST_F(XsheetCmds, ColumnsAreSwitched) {
   using namespace TColumnCmd;
   put(0, "a1");

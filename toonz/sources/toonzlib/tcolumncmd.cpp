@@ -326,14 +326,12 @@ public:
 
   void undo() const override {
     TColumnCmd::moveColumnsWithoutUndo(m_indices, -m_delta, m_ctx);
-    notify();
+    notify(before());
   }
 
   void redo() const override {
-    std::set<int> indices;
-    for (int index : m_indices) indices.insert(index - m_delta);
-    TColumnCmd::moveColumnsWithoutUndo(indices, m_delta, m_ctx);
-    notify();
+    TColumnCmd::moveColumnsWithoutUndo(before(), m_delta, m_ctx);
+    notify(m_indices);
   }
 
   int getSize() const override {
@@ -346,8 +344,19 @@ public:
   int getHistoryType() override { return HistoryType::Xsheet; }
 
 private:
-  void notify() const {
-    if (m_ctx.dropSelection) m_ctx.dropSelection();
+  std::set<int> before() const {
+    std::set<int> indices;
+    for (int index : m_indices) indices.insert(index - m_delta);
+    return indices;
+  }
+
+  // The columns are selected where they are now (known issue 156: the
+  // selection was dropped)
+  void notify(const std::set<int> &selected) const {
+    if (m_ctx.selectColumns)
+      m_ctx.selectColumns(selected);
+    else if (m_ctx.dropSelection)
+      m_ctx.dropSelection();
     m_ctx.xsheet->notifyXsheetChanged();
   }
 };
