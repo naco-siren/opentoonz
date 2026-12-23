@@ -26,54 +26,68 @@ move 0 1 6 1 a 12,3
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5 18:tone_440hz.6
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 0,1-6,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 redo
   signals sound xsheet
-  file f13fda8e
+  file aa39339b
   history: 1 of 1 13 Move Level
+  selection: cells 12,3-18,3
   top: columns 4 frames 19
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 7:tone_440hz.7
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5 18:tone_440hz.6
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 0,1-6,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 move 1 1 7 1 a 12,3
   signals frame sound xsheet
   current: row 1 column 1 scene level tone_440hz object Col2 sheet top
   file da824e81
   history: 1 of 1 13 Move Level
+  selection: cells 12,3-18,3
   top: columns 4 frames 19
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.1 13:tone_440hz.2 14:tone_440hz.3 15:tone_440hz.4 16:tone_440hz.5 17:tone_440hz.6 18:tone_440hz.7
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 1,1-7,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 redo
   signals sound xsheet
-  file da824e81
+  file 65380a73
   history: 1 of 1 13 Move Level
+  selection: cells 12,3-18,3
   top: columns 4 frames 19
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.1 13:tone_440hz.2 14:tone_440hz.3 15:tone_440hz.4 16:tone_440hz.5 17:tone_440hz.6 18:tone_440hz.7
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 1,1-7,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 move 0 1 5 1 a 12,3
   signals frame sound xsheet
   current: row 0 column 1 scene level tone_440hz object Col2 sheet top
@@ -82,26 +96,33 @@ move 0 1 5 1 a 12,3
   selection: cells 12,3-17,3
   top: columns 4 frames 18
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 6:tone_440hz.6 7:tone_440hz.7
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 0,1-5,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 redo
   signals sound xsheet
-  file eae972ba
+  file e657e467
   history: 1 of 1 13 Move Level
+  selection: cells 12,3-17,3
   top: columns 4 frames 18
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 6:tone_440hz.6 7:tone_440hz.7
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 1 name Col4* parent Table see11 lock0 op255 | 12:tone_440hz.0 13:tone_440hz.1 14:tone_440hz.2 15:tone_440hz.3 16:tone_440hz.4 17:tone_440hz.5
 undo
   signals object sound xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
-  top: columns 4 frames 8
+  selection: cells 0,1-5,1
+  top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 DONE
