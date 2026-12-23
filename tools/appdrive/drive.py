@@ -3,12 +3,15 @@
 
     drive.py <OpenToonz.app> <out> <case>...
     drive.py --compare <out a> <out b>
+    drive.py --check <OpenToonz.app> <out>
 
 A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
 <steps> for steps made at random from the seed. For each case <out> gets
 <name>.txt: every step and what it changed, and the folder files/ the sheets
 as a saved file has them, by the digest in the log. Two builds behave the same
-when their logs are the same. See README.md.
+when their logs are the same. --check runs every case of cases/ and passes
+when no log has a CACHE line and each is byte for byte its record in records/.
+See README.md.
 """
 
 from __future__ import annotations
@@ -102,15 +105,39 @@ def compare(a: Path, b: Path) -> int:
     return 1 if bad or not names else 0
 
 
+def check(out: Path) -> int:
+    """Every case done, no CACHE line, each log byte for byte its record."""
+    bad = 0
+    records = sorted((HERE / "records").glob("*.txt"))
+    for record in records:
+        log = out / record.name
+        if not log.exists():
+            print(f"{record.stem}: no log")
+            bad += 1
+            continue
+        data = log.read_bytes()
+        cache = [l for l in data.decode(errors="replace").splitlines() if l.lstrip().startswith("CACHE ")]
+        for line in cache:
+            print(f"{record.stem}: {line.strip()}")
+        if data != record.read_bytes():
+            print(f"{record.stem}: differs from its record (drive.py --compare {HERE / 'records'} {out})")
+        bad += bool(cache) or data != record.read_bytes()
+    print(f"{len(records)} records, {bad} with a problem")
+    return 1 if bad or not records else 0
+
+
 def main() -> None:
     if sys.argv[1] == "--compare":
         sys.exit(compare(Path(sys.argv[2]), Path(sys.argv[3])))
-    app, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    checking = sys.argv[1] == "--check"
+    args = sys.argv[2:] if checking else sys.argv[1:]
+    app, out = Path(args[0]).resolve(), Path(args[1]).resolve()
+    cases = [str(c) for c in sorted((HERE / "cases").glob("*.txt"))] if checking else args[2:]
     out.mkdir(parents=True, exist_ok=True)
     ok = True
     with tempfile.TemporaryDirectory() as t:
         lib = driver(Path(t))
-        for case in sys.argv[3:]:
+        for case in cases:
             if case.startswith("fuzz:"):
                 import fuzz
                 _, scene, seed, count = case.split(":")
@@ -118,6 +145,8 @@ def main() -> None:
             else:
                 name, steps = Path(case).stem, Path(case).read_text()
             ok = run(app, out, name, steps, lib) and ok
+    if checking:
+        ok = check(out) == 0 and ok
     sys.exit(0 if ok else 1)
 
 
