@@ -1,0 +1,12 @@
+# 已知问题 155：拖关键帧、拖格子，撤销以后选区回到拖之前的地方，重做以后回到拖到的地方（原来都留在拖到的地方）。
+# subxsheet 两列的第 1 行各有一个关键帧。钥匙第一次按下只是选中它，再按下才拖
+scene subxsheet
+movekeys 0 0 - 0
+movekeys 0 0 - 1 2 3
+undo
+redo
+cells 4 1 5 1
+move 4 1 5 1 - 6,1 8,1 10,1
+undo
+redo
+save

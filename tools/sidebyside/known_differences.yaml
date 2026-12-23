@@ -758,12 +758,12 @@ entries:
     applies_to:
       layer: window
       room: "default"
-      cases: ["fix_141_subxsheet_icon", "columns_child"]
+      cases: ["fix_141_subxsheet_icon", "columns_child", "fix_155_move_undo"]
       box: "1489,124,1920,168"
     bounds:
       fraction_over_tolerance: 0.008
       peak: 255
-    reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，Col2 的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：Col1 的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。columns_child 也开这个场景，粘贴、插入以后从后面的帧起的列多一张，最多 0.70%。2026-12-22 量得超过 2 级的 0.58%（其中 Col2 110 个像素），范围只够这两张图标再加反走样"
+    reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，Col2 的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：Col1 的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。columns_child 也开这个场景，粘贴、插入以后从后面的帧起的列多一张，最多 0.70%。fix_155_move_undo 也开这个场景。2026-12-22 量得超过 2 级的 0.58%（其中 Col2 110 个像素），范围只够这两张图标再加反走样"
 
   - id: fix-154-window
     category: phase2
@@ -777,6 +777,34 @@ entries:
       fraction_over_tolerance: 0.2
       peak: 255
     reason: "已知问题 154。旧版撤销、重做都把选区去掉；我们的撤销选中拉长之前的格子，重做选中拉长之后的，时间表上面那行跟着写“Selected: …”。fix_127 的两例整窗本来就登记了（fix-127-*），这里不再列。2026-12-23 量得框里最多 16.1%（选中几列、好几行的一大块）"
+
+  - id: fix-155-window
+    category: phase2
+    title: "拖关键帧、拖格子再撤销、重做：时间表里的选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["fix_155_move_undo", "drag_move", "drag_move_columns", "drag_move_sound", "fix_125_copy_drag", "fix_125_overwrite_insert", "fix_128_block_by_text", "fix_129_hold_first_row"]
+      where: ["* undo", "* redo", "* save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.2
+      peak: 255
+    reason: "已知问题 155。旧版撤销以后选区留在拖到的地方（fix_155_move_undo 里关键帧选中的是第 4 行那个已经没有关键帧的位置，格子选中的是第 11–12 行的空格子），重做以后也不动，时间表上面那行“Selected: …”还写着拖之前的；我们的撤销选中拖之前的那一块，重做选中拖到的那一块，那行跟着写对。存盘的那步画面与重做后相同。列头的图标另有 fix-141-window。2026-12-23 量得框里最多 11.7%（drag_move 第 20、21 步，插入三行）"
+
+  - id: fix-155-window-horizontal
+    category: phase2
+    title: "横向时间线上拖格子再撤销、重做：选区（整窗）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      cases: ["drag_move_horizontal", "fix_126_horizontal"]
+      where: ["* undo", "* redo", "* save"]
+      box: "52,664,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 155，同 fix-155-window，在横向时间线上。2026-12-23 量得框里最多 5.9%"
 
   - id: fix-154-steps
     category: phase2

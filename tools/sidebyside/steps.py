@@ -26,9 +26,10 @@ ROOMS = {
     # tab: the handle of a selection, from the middle of its last cell. (The one above it shows only
     # while the application itself sees the Control key go down, which it does not from here.)
     # grip: the bar cells are dragged by, from the middle of a cell. head: the name of the first column,
-    # thumb: its thumbnail, lock: its padlock.
+    # thumb: its thumbnail, lock: its padlock. keyicon: a keyframe's key, from the middle of its cell.
     "default": {"canvas": (52, 62, 1390, 942), "cell": (1533, 196), "col": (74, 0), "row": (0, 15), "pick": (-10, 0),
                 "tab": (16, 11), "grip": (-34, 0), "head": (1520, 78), "thumb": (1533, 140), "lock": (1561, 93),
+                "keyicon": (31, -3),
                 # work: where a command shows what it did, canvas and panels. Not the bars above and below them:
                 # buttons light up there also for a command that does nothing.
                 "work": ((52, 62, 1390, 942), (1400, 62, 1920, 1009))},
@@ -309,7 +310,7 @@ class Hand:
 
     def do(self, words: list[str], line: str) -> None:
         what = words[0]
-        if what in ("cell", "cells", "extend", "move", "columns", "movecolumns", "lock"):
+        if what in ("cell", "cells", "extend", "move", "movekeys", "columns", "movecolumns", "lock"):
             self.find_columns()
         if what == "menu":
             self.menu(line[5:])
@@ -337,6 +338,11 @@ class Hand:
             self.select(r0, c0, r1, c1)
             self.settle()
             self.mouse(self.cell(r0, c0, "grip"), *[self.cell(*p.split(","), "grip") for p in words[6:]], modifiers=held)
+        elif what == "movekeys":   # movekeys <row> <col> <modifiers> <row>...: by the key of that keyframe, over these rows
+            if "keyicon" not in self.room:
+                raise Failed(f"the keys are not known in the room {self.case['room']}")
+            row, col, held = words[1:4]
+            self.mouse(self.cell(row, col, "keyicon"), *[self.cell(r, col, "keyicon") for r in words[4:]], modifiers=held)
         elif what == "columns":    # columns <col>...: by their thumbnails
             for k, c in enumerate(words[1:]):
                 if k:

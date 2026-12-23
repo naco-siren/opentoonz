@@ -93,6 +93,7 @@ $PY tools/sidebyside/test_sidebyside.py               # 工具自己的测试，
 | `extend 0 1 3 1 cmd 6 9` | 选中格子，按住修饰键（没有写 `-`）拖它下面的智能标签，经过各行 |
 | `move 0 1 3 1 shift 3,1 5,2` | 选中格子，按住修饰键拖它左边的把手，经过各处（行,列）。`shift` 插入，`alt` 覆盖，`cmd+alt` 复制 |
 | `columns 0 2`、`movecolumns 1 3 0` | 选中几列；拖着第一列的名字经过各列 |
+| `movekeys 0 1 - 3 5` | 按住修饰键拖那一格里关键帧的钥匙，经过各行（只在默认房间）。没选中的钥匙第一次按下只是选中它，再按下才拖 |
 | `lock 1` | 点那一列的锁 |
 | `frames 0 1` | 在胶片条里选中几帧（要 `room strip`） |
 | `in New Level field 1 2`、`in New Level press OK` | 在那个标题的窗口里：第几个输入框（从 0 起）填什么数字；按哪个按钮。只能填数字，字母会按所有者当时的输入法认 |

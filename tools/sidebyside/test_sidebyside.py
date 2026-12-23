@@ -275,7 +275,7 @@ class Cases(unittest.TestCase):
         class Session:
             def ask(self, what, *args):
                 return {"settled": True}
-        mice = ("cell", "cells", "extend", "move", "columns", "movecolumns", "lock", "frames", "stroke")
+        mice = ("cell", "cells", "extend", "move", "movekeys", "columns", "movecolumns", "lock", "frames", "stroke")
         for p in (HERE / "cases").glob("*.txt"):
             c = parse(p)
             hand = Hand(Session(), c, None)
