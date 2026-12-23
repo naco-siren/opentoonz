@@ -67,13 +67,15 @@ def known(path: Path = HERE / "known_differences.yaml") -> list[dict]:
     return entries
 
 
+def any_of(patterns, value) -> bool:
+    return any(fnmatch.fnmatchcase(value, p) for p in (patterns if isinstance(patterns, list) else [patterns]))
+
+
 def matches(entry: dict, case: str, d: dict) -> bool:
     if d.get("kind") not in (None, entry["id"]):
         return False
     if d.get("kind") is None and {"colours", "box"} & entry["applies_to"].keys():
         return False  # (those come with their kind)
-    def any_of(patterns, value):
-        return any(fnmatch.fnmatchcase(value, p) for p in (patterns if isinstance(patterns, list) else [patterns]))
     to = entry["applies_to"]
     if "digest" in to and not any_of(to["digest"], d.get("digest") or ""):
         return False
@@ -283,7 +285,8 @@ def windows(a: Path, b: Path, ra: list, rb: list, name: str, entries: list[dict]
             where = f"{x['n']:02d} {x['step']}" + ("" if p["main"] else f" [{p['title']}]")
             for e in boxes if p["main"] and u.shape == v.shape else []:
                 to = e["applies_to"]
-                if to.get("room", room(p)) != room(p):
+                # (not in other cases or steps: their pixels there would go with an entry that is not for them)
+                if to.get("room", room(p)) != room(p) or not any_of(to.get("cases", "*"), name) or not any_of(to.get("where", "*"), where):
                     continue
                 x0, y0, x1, y1 = (int(n) for n in to["box"].split(","))
                 m = diff_metrics(u[y0:y1, x0:x1], v[y0:y1, x0:x1])

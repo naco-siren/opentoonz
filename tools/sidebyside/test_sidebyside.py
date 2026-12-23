@@ -233,6 +233,17 @@ class Comparison(unittest.TestCase):
             k += 1
             self.assertEqual(self.found(self.side(f"a{k}", files={name: png(0, 0)}), self.side(f"b{k}", files={name: png(n, by)})), [("files", expected)])
 
+    def test_a_box_is_of_its_cases_only(self):
+        """A box takes its pixels out of the cases and steps it names only: elsewhere
+        they stay with the rest of the window, for the entries of that case."""
+        box = {"id": "b", "category": "phase2", "title": "t", "reason": "r",
+               "applies_to": {"layer": "window", "box": "0,0,50,50", "cases": ["y"], "where": ["01 *"]}}
+        whole = {"id": "w", "category": "phase2", "title": "t", "reason": "r", "applies_to": {"layer": "window", "cases": ["x"]}}
+        a, b = self.side("a"), self.side("b", pixels=[(0, 10, 10 + BAR, 0), (1, 10, 10 + BAR, 0)])
+        found = lambda name: [(d["where"][:2], d["known"]) for d in compare.case(a, b, name, [box, whole], whole=True)["differences"] if d["layer"] == "window"]
+        self.assertEqual(found("x"), [("00", "w"), ("01", "w")])
+        self.assertEqual(found("y"), [("00", None), ("01", "b")])
+
     def test_registry_is_checked(self):
         f = self.folder / "k.yaml"
         for entry in ('id: a\n    category: other\n    title: t\n    reason: r\n    applies_to:\n      layer: canvas',
