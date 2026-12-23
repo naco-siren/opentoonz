@@ -49,6 +49,12 @@ struct TXsheetCmdContext {
   //! is selected.
   std::function<void()> dropSelection;
 
+  //! Called when undoing or redoing a drag of the smart tab, before the
+  //! sheet's listeners are told: the interface selects these cells, as they
+  //! were selected before the drag (undoing) or after it (redoing). Without
+  //! it the selection is dropped.
+  std::function<void(int r0, int c0, int r1, int c1)> selectCells;
+
   //! Called when undoing or redoing created or took away a drawing, which
   //! may be the one on the screen.
   std::function<void(TXshSimpleLevel *level, const TFrameId &fid)>

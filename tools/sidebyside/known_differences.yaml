@@ -765,6 +765,28 @@ entries:
       peak: 255
     reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，Col2 的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：Col1 的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。columns_child 也开这个场景，粘贴、插入以后从后面的帧起的列多一张，最多 0.70%。2026-12-22 量得超过 2 级的 0.58%（其中 Col2 110 个像素），范围只够这两张图标再加反走样"
 
+  - id: fix-154-window
+    category: phase2
+    title: "智能标签拉长、缩短再撤销、重做：时间表里的选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["drag_extend", "drag_extend_sound", "fix_111_sound_extend", "fix_131_fx_column_shorten"]
+      box: "1489,20,1890,420"
+    bounds:
+      fraction_over_tolerance: 0.2
+      peak: 255
+    reason: "已知问题 154。旧版撤销、重做都把选区去掉；我们的撤销选中拉长之前的格子，重做选中拉长之后的，时间表上面那行跟着写“Selected: …”。fix_127 的两例整窗本来就登记了（fix-127-*），这里不再列。2026-12-23 量得框里最多 16.1%（选中几列、好几行的一大块）"
+
+  - id: fix-154-steps
+    category: phase2
+    title: "拉长空格子再重做：我们的画面变了（选区）"
+    applies_to:
+      layer: steps
+      cases: ["drag_extend"]
+      where: ["30 *"]
+    reason: "已知问题 154。空格子拉长，格子看不出变化；旧版重做以后选区仍是撤销时去掉的样子，画面不变，我们的重做选中拉长之后的格子"
+
   - id: fix-128-canvas
     category: phase2
     title: "两行两列的格子拖过去覆盖，再往右隔一列是文字列：旧版拖不过去"

@@ -703,6 +703,8 @@ class TCellExtendDrag::Undo final : public TUndo {
   int m_rowCount = 0;
   int m_col = 0, m_row = 0, m_deltaRow = 0;
   std::vector<TXshCell> m_cells;  // row by row
+  // the selected cells, r0 c0 r1 c1, before the drag and after it
+  int m_before[4] = {0, 0, -1, -1}, m_after[4] = {0, 0, -1, -1};
 
   bool m_insert;
   bool m_upwards;
@@ -734,6 +736,13 @@ public:
     m_deltaRow = drow;
   }
 
+  void setSelectedBefore(int r0, int c0, int r1, int c1) {
+    m_before[0] = r0, m_before[1] = c0, m_before[2] = r1, m_before[3] = c1;
+  }
+  void setSelectedAfter(int r0, int c0, int r1, int c1) {
+    m_after[0] = r0, m_after[1] = c0, m_after[2] = r1, m_after[3] = c1;
+  }
+
   void undo() const override {
     // undo for shrinking operation -> revert cells
     if (m_deltaRow < 0)
@@ -741,7 +750,7 @@ public:
     // undo for stretching operation -> remove cells
     else
       m_insert ? removeCells() : clearCells();
-    if (m_ctx.dropSelection) m_ctx.dropSelection();
+    select(m_before);
     notify();
   }
 
@@ -752,8 +761,16 @@ public:
     // redo for stretching operation -> revert cells
     else
       m_insert ? insertCells() : setCells();
-    if (m_ctx.dropSelection) m_ctx.dropSelection();
+    select(m_after);
     notify();
+  }
+
+  // As the command left them (known issue 154: both dropped the selection)
+  void select(const int (&cells)[4]) const {
+    if (m_ctx.selectCells)
+      m_ctx.selectCells(cells[0], cells[1], cells[2], cells[3]);
+    else if (m_ctx.dropSelection)
+      m_ctx.dropSelection();
   }
 
   void notify() const {
@@ -841,6 +858,7 @@ TCellExtendDrag::TCellExtendDrag(int r0, int c0, int r1, int c1, bool insert,
   }
   m_undo.reset(new Undo(m_insert, m_upwards, m_hasSound, ctx));
   m_undo->setCells(r0, c0, m_rowCount, m_colCount);
+  m_undo->setSelectedBefore(r0, c0, r1, c1);
 }
 
 //-----------------------------------------------------------------------------
@@ -969,6 +987,8 @@ void TCellExtendDrag::end() {
   }
   if (delta > 0) m_undo->setCells(m_r0, m_c0, m_r1 - m_r0 + 1, m_colCount);
   m_undo->setDeltaRow(delta);
+  m_undo->setSelectedAfter(getFirstRow(), getFirstColumn(), getLastRow(),
+                           getLastColumn());
   Undo *undo = m_undo.release();
   TUndoManager::manager()->add(undo);
   m_ctx.scene->setDirtyFlag(true);
