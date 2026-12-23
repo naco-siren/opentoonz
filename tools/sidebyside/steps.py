@@ -19,6 +19,8 @@ from apps import Session, Stopped
 # Content of the main window, in points, and where the things of rooms/*.ini
 # are in it. All sides agree on these; the title bars are of different heights.
 PLACE = (60, 60, 1920, 1009)
+# How near its border a press may come.
+EDGE = 8
 ROOMS = {
     # canvas: its corners. cell: the middle of the first one, and from one to the next column and row.
     # tab: the handle of a selection, from the middle of its last cell. (The one above it shows only
@@ -288,6 +290,11 @@ class Hand:
         outside = [p for p in points if not (0 <= p[0] < PLACE[2] and 0 <= p[1] < PLACE[3])]
         if outside:
             raise Failed(f"outside the window: {outside}")
+        # Near the border the system may take the press for itself, to resize the window: it
+        # did so at the last column of points from 2026-12-22 on, in all three versions alike
+        edge = [p for p in points if not (EDGE <= p[0] < PLACE[2] - EDGE and EDGE <= p[1] < PLACE[3] - EDGE)]
+        if edge:
+            raise Failed(f"on the border of the window, where the system may resize it: {edge}")
         held = 0 if modifiers == "-" else sum(MODIFIERS[m] for m in modifiers.split("+"))
         self.s.ask("mouse", self.main, held, *[v for p in points for v in p])
 

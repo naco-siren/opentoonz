@@ -19,7 +19,7 @@ import build  # noqa: E402
 import compare  # noqa: E402
 import report  # noqa: E402
 from apps import project_files  # noqa: E402
-from steps import CANVAS, ROOMS, parse, words  # noqa: E402
+from steps import CANVAS, ROOMS, Failed, Hand, parse, words  # noqa: E402
 
 BAR = 28
 
@@ -257,6 +257,28 @@ class Cases(unittest.TestCase):
                 self.assertIn(line.split()[0], ("same", "differ", "cells"), p.name)
         for p in (HERE / "cases").glob("*.expected"):
             self.assertTrue(p.with_suffix(".txt").is_file(), p.name)
+
+    def test_presses_keep_off_the_border(self):
+        """No press of a case comes near the border of the window, where the
+        system may resize it instead (drag_extend did, from 2026-12-22 on)."""
+        class Session:
+            def ask(self, what, *args):
+                return {"settled": True}
+        mice = ("cell", "cells", "extend", "move", "columns", "movecolumns", "lock", "frames", "stroke")
+        for p in (HERE / "cases").glob("*.txt"):
+            c = parse(p)
+            hand = Hand(Session(), c, None)
+            hand.find_columns = lambda: None
+            for line in c["steps"]:
+                if words(line)[0] in mice:
+                    try:
+                        hand.do(words(line), line)
+                    except Failed as e:
+                        self.fail(f"{p.name}: {line}: {e}")
+        hand = Hand(Session(), {"room": "default"}, None)
+        hand.find_columns = lambda: None
+        with self.assertRaisesRegex(Failed, "border"):
+            hand.do(words("extend 3 4 4 5 - 8"), "extend 3 4 4 5 - 8")
 
     def test_words(self):
         self.assertEqual(words("menu Cells/Reframe/Reframe on 2's")[0], "menu")
