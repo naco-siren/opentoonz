@@ -5,6 +5,7 @@ columns 1
 movecolumns 1 3 0
 undo
 redo
+unchanged 重做以后选中的就是拖到第 0 列的那一列（已知问题 156）
 columns 0
 movecolumns 0 2
 undo

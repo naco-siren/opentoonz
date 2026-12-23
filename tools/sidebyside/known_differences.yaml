@@ -806,6 +806,71 @@ entries:
       peak: 255
     reason: "已知问题 155，同 fix-155-window，在横向时间线上。2026-12-23 量得框里最多 5.9%"
 
+  - id: fix-156-window
+    category: phase2
+    title: "拖列再撤销、重做：时间表里的列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["fix_156_move_columns_undo"]
+      where: ["* undo", "* redo", "* save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156。旧版拖列以后撤销、重做都把选区去掉，列头和整列不再高亮；我们的撤销选中拖之前的那几列，重做选中拖到的那几列。存盘的那步画面与前一步相同。2026-12-23 量得框里最多 5.1%（拖两列）"
+
+  - id: fix-156-window-columns
+    category: phase2
+    title: "columns 里拖列以后的撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["columns"]
+      where: ["33 undo", "34 redo", "37 undo", "38 redo", "41 undo", "42 redo", "43 save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window。只登记拖列以后的那几步，别的撤销照常比。2026-12-23 量得框里最多 4.6%"
+
+  - id: fix-156-window-columns-rich
+    category: phase2
+    title: "columns_rich 里拖列以后的撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["columns_rich"]
+      where: ["33 undo", "34 redo", "35 undo 8", "36 redo 8", "37 save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window。最后撤销、重做 8 次，停在拖列以后，选区仍是拖到的那一列。2026-12-23 量得框里最多 3.4%"
+
+  - id: fix-156-window-horizontal
+    category: phase2
+    title: "横向时间线上拖列再撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      cases: ["columns_horizontal"]
+      where: ["03 undo", "04 redo", "07 undo", "08 redo", "09 save"]
+      box: "52,664,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.05
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window，在横向时间线上。2026-12-23 量得框里最多 1.6%"
+
+  - id: fix-156-steps
+    category: phase2
+    title: "横向时间线上拖列、重做以后再选同一列：我们的画面不变"
+    applies_to:
+      layer: steps
+      cases: ["columns_horizontal"]
+      where: ["05 *"]
+    reason: "已知问题 156。旧版重做以后选区已经去掉，再选第 0 列画面就变；我们的重做已经选中了拖到第 0 列的那一列，再选它画面不变（用例里写了 unchanged）"
+
   - id: fix-154-steps
     category: phase2
     title: "拉长空格子再重做：我们的画面变了（选区）"
