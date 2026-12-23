@@ -67,7 +67,7 @@ def window_list(name: str, middle: str, last: str, near: list[dict]) -> str:
     """The steps at which the version we began with and ours do not look exactly the same."""
     if not near:
         return f"<p class=good>整窗逐像素：{esc(last)} 和 {esc(middle)} 每一步都完全一样。</p>"
-    rows = "".join(f"<tr class={'reg' if d['known'] else 'bad'}><td><a href='#{esc(name)}-{esc(d['where'][:2])}'>{esc(d['where'])}</a><td>{esc(d['what'])}<td>{esc(d['known'] or '未登记')}</tr>"
+    rows = "".join(f"<tr class={'reg' if d['known'] or d.get('unstable') else 'bad'}><td><a href='#{esc(name)}-{esc(d['where'][:2])}'>{esc(d['where'])}</a><td>{esc(d['what'])}<td>{esc(d['known'] or ('不稳定' if d.get('unstable') else '未登记'))}</tr>"
                    for d in sorted(near, key=lambda d: d["where"]))
     return f"<h3>整窗逐像素：{esc(last)} 和 {esc(middle)} 不同的步骤</h3><table><tr><th>步骤<th>差别<th>登记</tr>{rows}</table>"
 
@@ -77,7 +77,7 @@ def everything_near(cases: list[dict], middle: str | None, last: str) -> str:
     registered for every case (the thumbnails) differs."""
     if not middle:
         return ""
-    rows = "".join(f"<tr class={'reg' if d['known'] else 'bad'}><td>{esc(c['name'])}<td><a href='#{esc(c['name'])}-{esc(d['where'][:2])}'>{esc(d['where'])}</a><td>{esc(d['what'])}<td>{esc(d['known'] or '未登记')}</tr>"
+    rows = "".join(f"<tr class={'reg' if d['known'] or d.get('unstable') else 'bad'}><td>{esc(c['name'])}<td><a href='#{esc(c['name'])}-{esc(d['where'][:2])}'>{esc(d['where'])}</a><td>{esc(d['what'])}<td>{esc(d['known'] or ('不稳定' if d.get('unstable') else '未登记'))}</tr>"
                    for c in cases for d in sorted(c["near"], key=lambda d: d["where"]) if not d.get("kind"))
     return (f"<h3>最该看的：{esc(last)} 和 {esc(middle)} 整窗逐像素不同的步骤</h3><p>只差按框登记的缩略图的不列在这里，各用例里有全表。</p>"
             + (f"<table><tr><th>用例<th>步骤<th>差别<th>登记</tr>{rows}</table>" if rows else "<p class=good>没有。</p>"))
@@ -137,18 +137,19 @@ def measure(out: Path, name: str, labels: list[str], entries: list[dict], expect
                    "expected": compare.expected(last, expected)}, others
 
 
-def write(out: Path) -> int:
+def analyse(out: Path) -> dict:
+    """Every case of a run that ran, measured: its differences, whose they are
+    and whether registered, and what else went wrong."""
     run = json.loads((out / "run.json").read_text())
     labels = [a["label"] for a in run["apps"]]
-    first, last, middle = labels[0], labels[-1], labels[1] if len(labels) == 3 else None
+    last = labels[-1]
     entries = compare.known()
-    result = {"run": run, "cases": []}
-    body, failures = [], 0
+    ran = [i for i in run["cases"] if not i.get("skipped")]
     with ProcessPoolExecutor(max_workers=6) as pool:
-        measured = {i["name"]: pool.submit(measure, out, i["name"], labels, entries, i.get("expected", [])) for i in run["cases"]}
-    for info in run["cases"]:
-        name = info["name"]
-        sides, c, others = measured[name].result()
+        measured = {i["name"]: pool.submit(measure, out, i["name"], labels, entries, i.get("expected", [])) for i in ran}
+    cases = {}
+    for info in ran:
+        sides, c, others = measured[info["name"]].result()
         for d in c["differences"]:
             d["whose"] = whose(d, others)
             if others:
@@ -157,20 +158,78 @@ def write(out: Path) -> int:
             if e and not agrees(e, d):
                 d["whose"] += f"（登记成 {d['known']}，类别对不上，不算）"
                 d["known"] = None
-        near = [d for d in others["last"] if d["layer"] == "window"] if others else []
-        bad_checks = [(l, k) for l in labels for k in sides[l]["checks"] if not k["ok"]]
-        stopped = [(l, sides[l]["stopped"]) for l in labels if sides[l]["stopped"]]
-        new = [d for d in [*c["differences"], *near] if not d["known"]]
-        crashed = [(l, sides[l]["crashed"]) for l in labels if sides[l].get("crashed")]
-        # (the same failure on all sides is no difference, but the case did not test what it says)
-        nowhere = [f"{r['n']:02d} {r['step']}：{r['failed']}" for r in sides[last]["records"] if r.get("failed")]
-        # (nor did it where a command changed nothing, or ours is not as expected)
-        wrong = [f"{q['where']}：{q['why']}" for q in c["quiet"] if q["kind"] == "failed"] + [f"预期 {k['what']}，不对：{k['got']}" for k in c["expected"] if not k["ok"]]
+        c.update(sides=sides, others=others,
+                 near=[d for d in others["last"] if d["layer"] == "window"] if others else [],
+                 bad_checks=[(l, k) for l in labels for k in sides[l]["checks"] if not k["ok"]],
+                 stopped=[(l, sides[l]["stopped"]) for l in labels if sides[l]["stopped"]],
+                 crashed=[(l, sides[l]["crashed"]) for l in labels if sides[l].get("crashed")],
+                 # (the same failure on all sides is no difference, but the case did not test what it says)
+                 nowhere=[(f"{r['n']:02d} {r['step']}", r["failed"]) for r in sides[last]["records"] if r.get("failed")],
+                 # (nor did it where a command changed nothing, or ours is not as expected)
+                 wrong=[(q["where"], q["why"]) for q in c["quiet"] if q["kind"] == "failed"] + [(f"预期 {k['what']}", f"不对：{k['got']}") for k in c["expected"] if not k["ok"]])
+        cases[info["name"]] = c
+    return {"run": run, "labels": labels, "entries": entries, "cases": cases}
+
+
+def problems(c: dict) -> dict[tuple, str]:
+    """What makes a case fail, by keys that are the same in another run of it:
+    an unregistered difference by its layer, step and kind (not by how many
+    pixels), a step by its number, a check by its side and name."""
+    found = {}
+    for d in [*c["differences"], *c["near"]]:
+        if not d["known"]:
+            found[("difference", d["layer"], d["where"], d.get("kind"))] = f"{LAYERS.get(d['layer'], WINDOW.get(d['layer'], d['layer']))} {d['where']}：{d['what']}"
+    for where, why in c["nowhere"]:
+        found[("failed", where)] = f"没做成 {where}：{why}"
+    for where, why in c["wrong"]:
+        found[("wrong", where, why)] = f"{where}：{why}"
+    for l, k in c["bad_checks"]:
+        found[("check", l, k["what"])] = f"{l} 检查没过：{k['what']}"
+    for l, s in c["stopped"]:
+        found[("stopped", l)] = f"{l} 没有跑完：{s.strip().splitlines()[-1] if s.strip() else s}"
+    return found
+
+
+def stability(first: dict[tuple, str], again: dict[tuple, str] | None) -> tuple[set, list[tuple[str, str]]]:
+    """Of a case run once more because it failed: what failed both times (the
+    case fails), and what failed one time only (it is unstable), by run."""
+    if again is None:
+        return set(first), []
+    return first.keys() & again.keys(), [("第一次", v) for k, v in first.items() if k not in again] + [("第二次", v) for k, v in again.items() if k not in first]
+
+
+def write(out: Path) -> int:
+    a = analyse(out)
+    run, labels, entries = a["run"], a["labels"], a["entries"]
+    again = analyse(out / "again") if (out / "again" / "run.json").is_file() else None
+    first, last, middle = labels[0], labels[-1], labels[1] if len(labels) == 3 else None
+    skipped = [(i["name"], i["skipped"]) for i in run["cases"] if i.get("skipped")]
+    result = {"run": run, "cases": [], "skipped": skipped}
+    body, failures = [], 0
+    for info in (i for i in run["cases"] if not i.get("skipped")):
+        name = info["name"]
+        c = a["cases"][name]
+        sides, others, near = c.pop("sides"), c.pop("others"), c["near"]
+        mine = problems(c)
+        theirs = problems(again["cases"][name]) if again and name in again["cases"] else None
+        stable, unstable = stability(mine, theirs)
+        if theirs is not None:
+            again["cases"][name].pop("sides"), again["cases"][name].pop("others")
+        # what failed one time only is told apart, not counted
+        for d in [*c["differences"], *near]:
+            if not d["known"] and ("difference", d["layer"], d["where"], d.get("kind")) not in stable:
+                d["unstable"] = True
+        bad_checks = [(l, k) for l, k in c["bad_checks"] if ("check", l, k["what"]) in stable]
+        stopped = [(l, s) for l, s in c["stopped"] if ("stopped", l) in stable]
+        new = [d for d in [*c["differences"], *near] if not d["known"] and not d.get("unstable")]
+        crashed = c["crashed"]
+        nowhere = [f"{w}：{y}" for w, y in c["nowhere"] if ("failed", w) in stable]
+        wrong = [f"{w}：{y}" for w, y in c["wrong"] if ("wrong", w, y) in stable]
         failures += len(nowhere) + len(wrong) + len(new) + len(bad_checks) + len(stopped)
 
         def line(layer, clean):
             ds = [d for d in c["differences"] if d["layer"] == layer]
-            n = sum(not d["known"] for d in ds)
+            n = len(unregistered(ds))
             css = "bad" if n else "reg" if ds else "good"
             return f"<tr class={css}><th>{LAYERS[layer]}</th><td>{clean}{f'；{len(ds)} 处差异，未登记 {n}' if ds else '；没有差异'}</td></tr>"
         steps_done = [len(sides[l]["records"]) for l in labels]
@@ -195,7 +254,11 @@ def write(out: Path) -> int:
         active = " / ".join(f"{sides[l]['active'] or 0:.2f}" for l in labels)
         body.append(f"<details{' open' if bad_checks else ''}><summary>启动前后的检查 {n_checks} 项，没过 {len(bad_checks)} 项；占用前台 {active} 秒</summary><table>{rows}</table></details>")
         body += [quiet_list(last, c["quiet"]), expected_list(last, c["expected"])]
-        for title, ds in (("未登记的差异（先当作我们的回归来查）", [d for d in c["differences"] if not d["known"]]), ("已登记的差异", [d for d in c["differences"] if d["known"]])):
+        if unstable:
+            rows = "".join(f"<tr class=reg><td>{esc(when)}<td>{esc(what)}</tr>" for when, what in unstable)
+            body.append(f"<h3>不稳定：重跑一次，两次结果不同（不算未登记）</h3><p>只在一次里有的问题；两次都有的照常算。第二次的截图在 <a href='again/{esc(name)}/'>again/{esc(name)}/</a>。</p>"
+                        f"<table><tr><th>哪一次<th>问题</tr>{rows}</table>")
+        for title, ds in (("未登记的差异（先当作我们的回归来查）", [d for d in c["differences"] if not d["known"] and not d.get("unstable")]), ("已登记的差异", [d for d in c["differences"] if d["known"]])):
             if ds:
                 body.append(f"<h3>{title}</h3><table><tr><th>层<th>在哪<th>差别（{esc(first)} / {esc(last)}）<th>登记<th>归属</tr>")
                 for d in ds:
@@ -221,28 +284,38 @@ def write(out: Path) -> int:
                         figures.append(f"<figure><figcaption>{esc(l)}：没有这个窗口</figcaption></figure>")
                 body.append(f"<div class=pair>{''.join(figures)}</div>")
                 pairs.append(pair)
-        result["cases"].append({"name": name, "room": room_of(sides[last]), **{k: v for k, v in c.items()}, "pairs": pairs, "stopped": stopped, "crashed": crashed, "near": near, "failed": nowhere, "wrong": wrong,
-                                "checks_failed": [[l, k] for l, k in bad_checks]})
+        result["cases"].append({"name": name, "room": room_of(sides[last]), **{k: v for k, v in c.items() if k not in ("bad_checks", "nowhere")}, "pairs": pairs, "stopped": stopped, "crashed": crashed, "near": near, "failed": nowhere, "wrong": wrong,
+                                "checks_failed": [[l, k] for l, k in bad_checks], "unstable": unstable, "ran_again": theirs is not None})
 
     used = {d["known"] for c in result["cases"] for d in [*c["differences"], *c["near"]] if d["known"]}
     registered = "".join(f"<tr><td>{esc(e['id'])}<td>{esc(compare.CATEGORIES[e['category']])}<td>{esc(e['title'])}<td>{esc(e['reason'])}</tr>" for e in entries if e["id"] in used)
     top = "".join(
-        f"<tr class={'bad' if any(not d['known'] for d in [*c['differences'], *c['near']]) or c['stopped'] or c['failed'] or c['wrong'] or c['checks_failed'] else 'good'}><td><a href='#{esc(c['name'])}'>{esc(c['name'])}</a>"
-        + "".join(f"<td>{sum(d['layer'] == l for d in c['differences'])}（未登记 {sum(d['layer'] == l and not d['known'] for d in c['differences'])}）" for l in LAYERS)
-        + f"<td>{len({d['where'] for d in c['near']})}（未登记 {len({d['where'] for d in c['near'] if not d['known']})}）"
+        f"<tr class={'bad' if unregistered(c['differences'], c['near']) or c['stopped'] or c['failed'] or c['wrong'] or c['checks_failed'] else 'reg' if c['unstable'] else 'good'}><td><a href='#{esc(c['name'])}'>{esc(c['name'])}</a>"
+        + "".join(f"<td>{sum(d['layer'] == l for d in c['differences'])}（未登记 {len(unregistered([d for d in c['differences'] if d['layer'] == l]))}）" for l in LAYERS)
+        + f"<td>{len({d['where'] for d in c['near']})}（未登记 {len({d['where'] for d in unregistered(c['near'])})}）"
         + f"<td>{sum(q['kind'] != 'failed' for q in c['quiet'])}<td>{len(c['wrong'])}"
-        + f"<td>{esc('、'.join(l for l, _ in c['crashed']))}<td>{len(c['stopped']) + len(c['failed']) + len(c['checks_failed'])}</tr>" for c in result["cases"])
+        + f"<td>{esc('、'.join(l for l, _ in c['crashed']))}<td>{len(c['stopped']) + len(c['failed']) + len(c['checks_failed'])}<td>{len(c['unstable']) or ''}</tr>" for c in result["cases"])
+    top += "".join(f"<tr class=reg><td>{esc(n)}<td colspan=8>因负载未跑：{esc(why)}<td></tr>" for n, why in skipped)
     apps = "".join(f"<li><b>{esc(a['label'])}</b>：{esc(a['bundle'])}，stuff {esc(a['stuff'])}</li>" for a in run["apps"])
     page = (f"<!doctype html><meta charset=utf-8><title>并排对照 {esc(run['when'])}</title><style>{STYLE}</style><h1>并排对照 {esc(run['when'])}</h1><ul>{apps}</ul>"
             f"<p>比较的是 {esc(first)} 和 {esc(last)}{f'；{esc(middle)} 只用来分清差异是谁的' if middle else ''}。工具的提交：{esc(run['tool'])}。截图由人或模型判读，工具不判。</p>"
-            f"<table><tr><th>用例<th>步骤<th>画布<th>文件<th>整窗与第三方不同的步<th>画面没变，应该的<th>该变没变，或与预期不符<th>崩溃<th>没跑完、没做成、检查没过</tr>{top}</table>"
+            f"<table><tr><th>用例<th>步骤<th>画布<th>文件<th>整窗与第三方不同的步<th>画面没变，应该的<th>该变没变，或与预期不符<th>崩溃<th>没跑完、没做成、检查没过<th>不稳定（重跑后只一次有）</tr>{top}</table>"
             + everything_near(result["cases"], middle, last) + upstream_list(out, result["cases"], labels, entries)
             + (f"<h3>用到的登记</h3><table><tr><th>编号<th>类别<th>内容<th>理由</tr>{registered}</table>" if registered else "") + "\n".join(body))
     (out / "index.html").write_text(page)
     (out / "report.json").write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str))
     for c in result["cases"]:
         ds = c["differences"]
-        print(f"{c['name']}: " + ", ".join(f"{LAYERS[l]} {sum(d['layer'] == l for d in ds)} 处（未登记 {sum(d['layer'] == l and not d['known'] for d in ds)}）" for l in LAYERS)
-              + f", 整窗与第三方不同的步未登记 {len({d['where'] for d in c['near'] if not d['known']})}/{len({d['where'] for d in c['near']})}, 崩溃 {[l for l, _ in c['crashed']] or '无'}, 没跑完 {len(c['stopped'])}, 没做成 {c['failed'] or '无'}, 检查没过 {len(c['checks_failed'])}, 该变没变或与预期不符 {c['wrong'] or '无'}")
+        print(f"{c['name']}: " + ", ".join(f"{LAYERS[l]} {sum(d['layer'] == l for d in ds)} 处（未登记 {len(unregistered([d for d in ds if d['layer'] == l]))}）" for l in LAYERS)
+              + f", 整窗与第三方不同的步未登记 {len({d['where'] for d in unregistered(c['near'])})}/{len({d['where'] for d in c['near']})}, 崩溃 {[l for l, _ in c['crashed']] or '无'}, 没跑完 {len(c['stopped'])}, 没做成 {c['failed'] or '无'}, 检查没过 {len(c['checks_failed'])}, 该变没变或与预期不符 {c['wrong'] or '无'}"
+              + (f", 不稳定 {[w for _, w in c['unstable']]}" if c["unstable"] else ""))
+    for n, why in skipped:
+        print(f"{n}: 因负载未跑（{why}）")
     print(out / "index.html")
-    return 1 if failures else 0
+    # (a case that did not run did not pass either)
+    return 1 if failures or skipped else 0
+
+
+def unregistered(*lists: list[dict]) -> list[dict]:
+    """The differences not registered, and not of one run only."""
+    return [d for ds in lists for d in ds if not d["known"] and not d.get("unstable")]

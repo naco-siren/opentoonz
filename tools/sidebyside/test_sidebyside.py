@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,7 @@ import build  # noqa: E402
 import compare  # noqa: E402
 import report  # noqa: E402
 from apps import project_files  # noqa: E402
+from sidebyside import quiet_enough, run_cases  # noqa: E402
 from steps import CANVAS, ROOMS, Failed, Hand, parse, words  # noqa: E402
 
 BAR = 28
@@ -252,6 +254,89 @@ class Comparison(unittest.TestCase):
             f.write_text(f"version: 1\nentries:\n  - {entry}\n")
             with self.assertRaises(ValueError):
                 compare.known(f)
+
+
+class Runs(unittest.TestCase):
+    """A busy machine runs no case; a case that fails runs once more, and what
+    failed only once is unstable, not a failure."""
+
+    APPS = [{"label": "official", "bundle": "b", "stuff": "s"}, {"label": "ours", "bundle": "b", "stuff": "s"}]
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(unittest.mock.patch("builtins.print"))
+
+    def machine(self, loads):
+        """A clock that the waiting moves on, and the loads it sees one after the other."""
+        t, slept, loads = [0.0], [], iter(loads)
+        def sleep(s):
+            slept.append(s)
+            t[0] += s
+        return dict(load=lambda: next(loads), sleep=sleep, clock=lambda: t[0]), slept
+
+    def test_waits_for_a_quiet_machine(self):
+        m, slept = self.machine([50, 40, 20, 99])
+        self.assertEqual(quiet_enough(32, 600, **m), (True, 20))
+        self.assertEqual(len(slept), 2)
+
+    def test_waits_no_longer_than_its_patience(self):
+        m, slept = self.machine([50] * 100)
+        self.assertEqual(quiet_enough(32, 60, **m), (False, 50))
+        self.assertEqual(sum(slept), 60)
+
+    def test_a_busy_machine_skips_the_case(self):
+        """Not run is neither a pass nor a difference: the run does not pass."""
+        case = {"name": "c", "about": [], "scene": "s", "expected": []}
+        apps = [type("App", (), a)() for a in self.APPS]
+        run_cases(self.folder / "out", apps, None, [case], lambda: (False, "负载 99"))
+        self.assertEqual(json.loads((self.folder / "out/run.json").read_text())["cases"][0]["skipped"], "负载 99")
+        self.assertEqual(report.write(self.folder / "out"), 1)
+        result = json.loads((self.folder / "out/report.json").read_text())
+        self.assertEqual((result["cases"], result["skipped"]), ([], [["c", "负载 99"]]))
+
+    def sides(self, out: Path, ours_differs: bool) -> None:
+        """One case in two versions: ours has one pixel of the canvas that is not
+        the official one's, or not."""
+        for a in self.APPS:
+            f = out / "c" / a["label"]
+            (f / "files").mkdir(parents=True)
+            records = []
+            for n, step in enumerate(("open s", "cell 0 0")):
+                im = np.full((CANVAS[3] + BAR + 20, CANVAS[2] + 100, 3), 100, np.uint8)
+                if n:
+                    im[300 + BAR, 300] = 200 if ours_differs and a["label"] == "ours" else 0
+                Image.fromarray(im).save(f / f"{n}.png")
+                records.append({"n": n, "step": step, "pictures": [{"file": f"{n}.png", "main": True, "title": "t", "bar": BAR, "scale": 1}]})
+            (f / "run.json").write_text(json.dumps({"records": records, "checks": [], "stopped": None, "crashed": None, "active": 0}))
+        (out / "run.json").write_text(json.dumps({"when": "w", "tool": "t", "apps": self.APPS,
+                                                   "cases": [{"name": "c", "about": "", "scene": "s", "expected": []}]}))
+
+    def outcome(self, again: bool | None) -> tuple[int, list, list]:
+        """The first run differs; again: the second does too, or not."""
+        out = self.folder / "out"
+        self.sides(out, True)
+        if again is not None:
+            self.sides(out / "again", again)
+        rc = report.write(out)
+        c = json.loads((out / "report.json").read_text())["cases"][0]
+        return rc, [d["where"] for d in report.unregistered(c["differences"], c["near"])], [w for w, _ in c["unstable"]]
+
+    def test_failed_once_only_is_unstable(self):
+        self.assertEqual(self.outcome(False), (0, [], ["第一次"]))
+
+    def test_failed_both_times_is_a_failure(self):
+        self.assertEqual(self.outcome(True), (1, ["01 cell 0 0"], []))
+
+    def test_not_run_again_is_a_failure(self):
+        self.assertEqual(self.outcome(None), (1, ["01 cell 0 0"], []))
+
+    def test_the_same_difference_by_other_pixels(self):
+        """The same place, layer and kind: the same failure, however many pixels."""
+        c = {"near": [], "nowhere": [], "wrong": [], "bad_checks": [], "stopped": []}
+        one = report.problems({**c, "differences": [{"layer": "canvas", "where": "03 x", "known": None, "what": "174 个像素不同"}]})
+        two = report.problems({**c, "differences": [{"layer": "canvas", "where": "03 x", "known": None, "what": "180 个像素不同"}]})
+        self.assertEqual(report.stability(one, two), (set(one), []))
+        self.assertEqual(report.stability(one, {}), (set(), [("第一次", "画布 03 x：174 个像素不同")]))
 
 
 class Cases(unittest.TestCase):
