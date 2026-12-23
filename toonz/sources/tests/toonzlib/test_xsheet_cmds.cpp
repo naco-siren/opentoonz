@@ -633,6 +633,39 @@ TEST_F(XsheetCmds, ColumnsAreMovedWithTheCurrentOne) {
   EXPECT_EQ(history(), "");
 }
 
+// Undoing and redoing a move selects the columns where they are now, as
+// before and after the move (known issue 156: the selection was dropped).
+TEST_F(XsheetCmds, TheMovedColumnsSelectionComesBack) {
+  put(0, "a1");
+  put(1, "a2");
+  put(2, "a3");
+  put(3, "a4");
+  int dropped = 0;
+  std::string selected;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_ctx.selectColumns = [&](const std::set<int> &columns) {
+    selected.clear();
+    for (int c : columns) selected += (selected.empty() ? "" : " ") +
+                                      std::to_string(c);
+  };
+
+  TColumnCmd::moveColumns({0, 2}, 1, m_ctx);
+  EXPECT_EQ(cells(1) + " " + cells(3), "a1 a3");
+  EXPECT_EQ(selected, "");  // the drag selects them itself
+  undo();
+  EXPECT_EQ(selected, "0 2");
+  redo();
+  EXPECT_EQ(selected, "1 3");
+
+  // not beyond the first one
+  TColumnCmd::moveColumns({1, 3}, -5, m_ctx);
+  undo();
+  EXPECT_EQ(selected, "1 3");
+  redo();
+  EXPECT_EQ(selected, "0 2");
+  EXPECT_EQ(dropped, 0);
+}
+
 TEST_F(XsheetCmds, ColumnsAreSwitched) {
   using namespace TColumnCmd;
   put(0, "a1");
@@ -747,6 +780,75 @@ TEST_F(XsheetCmds, CellsAreInsertedAndHoldsFollowThem) {
   EXPECT_EQ("a1 a2 a2 b1 b1 b1", cells(0));
   redo();
   EXPECT_EQ("a1 b1 b1 a2 a2 a2", cells(0));
+}
+
+// Undoing selects the cells where they were before the drag, redoing where the
+// drag left them: both left the selection where it was (known issue 155)
+TEST_F(XsheetCmds, TheMovedCellsSelectionComesBack) {
+  std::string selected;
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_ctx.selectCells   = [&](int r0, int c0, int r1, int c1) {
+    selected = std::to_string(r0) + "," + std::to_string(c0) + " " +
+               std::to_string(r1) + "," + std::to_string(c1);
+  };
+  auto undoRedo = [&](const std::string &before, const std::string &after) {
+    selected.clear();
+    undo();
+    EXPECT_EQ(before, selected);
+    selected.clear();
+    redo();
+    EXPECT_EQ(after, selected);
+  };
+  put(0, "a1 a2 b1 - - - b2");
+  {  // moved down
+    TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    drag.end();
+  }
+  EXPECT_EQ("- - b1 a1 a2 - b2", cells(0));
+  undoRedo("0,0 1,0", "3,0 4,0");
+  {  // to the next column, inserted
+    TCellMoveDrag drag(3, 0, 4, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(0, 1));
+    drag.end();
+  }
+  EXPECT_EQ("a1 a2", cells(1));
+  undoRedo("3,0 4,0", "0,1 1,1");
+  {  // a copy
+    TCellMoveDrag drag(0, 1, 1, 1, TCellMoveDrag::eCopyCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(5, 2));
+    drag.end();
+  }
+  EXPECT_EQ("a1 a2", cells(1));
+  EXPECT_EQ("- - - - - a1 a2", cells(2));
+  undoRedo("0,1 1,1", "5,2 6,2");
+  {  // the last place it aims at is taken: the cells stay where they were
+    TCellMoveDrag drag(5, 2, 6, 2, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(2, 2));
+    EXPECT_EQ("- - b1 - b2", cells(0));  // the inserted cells left
+    EXPECT_TRUE(drag.moveTo(1, 0));  // b1 is in the way
+    EXPECT_FALSE(drag.canMoveToAim());
+    drag.end();
+  }
+  EXPECT_EQ("- - a1 a2", cells(2));
+  undoRedo("5,2 6,2", "2,2 3,2");
+  EXPECT_EQ(0, dropped);
+}
+
+// Without the interface's selecting, the selection is not touched, as it was
+TEST_F(XsheetCmds, TheMovedCellsLeaveTheSelectionWithoutTheInterface) {
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  put(0, "a1 a2");
+  {
+    TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    drag.end();
+  }
+  undo();
+  redo();
+  EXPECT_EQ(0, dropped);
 }
 
 // Known issue 132: a column with one frame of sound was taken for an empty one;
@@ -1098,6 +1200,77 @@ TEST_F(XsheetCmds, TheSmartTabFillsOnlyEmptyCells) {
   EXPECT_EQ("a1 a2 - - b1", cells(0));
   redo();
   EXPECT_EQ("a1 a2 a3 a4 b1", cells(0));
+}
+
+// Undoing selects the cells as they were selected before the drag, redoing as
+// after it: both dropped the selection (known issue 154)
+TEST_F(XsheetCmds, TheSmartTabsSelectionComesBack) {
+  std::string selected;
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_ctx.selectCells   = [&](int r0, int c0, int r1, int c1) {
+    selected = std::to_string(r0) + "," + std::to_string(c0) + " " +
+               std::to_string(r1) + "," + std::to_string(c1);
+  };
+  auto drag = [&](int r0, int c0, int r1, int c1, bool insert, bool upwards,
+                  int row) {
+    TCellExtendDrag d(r0, c0, r1, c1, insert, upwards, m_ctx);
+    d.takeHold(row);
+    EXPECT_TRUE(d.dragTo(row));
+    d.end();
+  };
+  put(0, "a1 a2 b1");
+  put(1, "b1 b2");
+  // longer, two columns, inserting
+  drag(0, 0, 1, 1, true, false, 4);
+  EXPECT_EQ("a1 a2 a3 a4 b1", cells(0));
+  undo();
+  EXPECT_EQ("0,0 1,1", selected);
+  redo();
+  EXPECT_EQ("0,0 3,1", selected);
+  // shorter
+  drag(0, 0, 3, 1, true, false, 2);
+  undo();
+  EXPECT_EQ("0,0 3,1", selected);
+  redo();
+  EXPECT_EQ("0,0 1,1", selected);
+  // the empty cells of an empty column (drag_extend in tools/sidebyside)
+  drag(3, 4, 4, 4, true, false, 8);
+  undo();
+  EXPECT_EQ("3,4 4,4", selected);
+  redo();
+  EXPECT_EQ("3,4 7,4", selected);
+  // upwards
+  put(2, "b1 - - - a4 a5 a6");
+  drag(4, 2, 6, 2, false, true, -1);
+  undo();
+  EXPECT_EQ("4,2 6,2", selected);
+  redo();
+  EXPECT_EQ("1,2 6,2", selected);
+  // the last cell of a hold, made shorter: the hold goes
+  put(3, "b1 b1 b1 b2");
+  drag(2, 3, 2, 3, true, false, 2);
+  EXPECT_EQ("b1 b1 b2", cells(3));
+  undo();
+  EXPECT_EQ("2,3 2,3", selected);
+  redo();
+  EXPECT_EQ("0,3 1,3", selected);
+  EXPECT_EQ(0, dropped);
+}
+
+// Without the interface's selecting, the selection is dropped as it was
+TEST_F(XsheetCmds, TheSmartTabDropsTheSelectionWithoutTheInterface) {
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  put(0, "a1 a2");
+  {
+    TCellExtendDrag d(0, 0, 1, 0, true, false, m_ctx);
+    EXPECT_TRUE(d.dragTo(4));
+    d.end();
+  }
+  undo();
+  redo();
+  EXPECT_EQ(2, dropped);
 }
 
 TEST_F(XsheetCmds, TheSmartTabGoesUpwards) {

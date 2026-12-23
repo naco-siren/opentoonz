@@ -83,4 +83,13 @@ add_test(
         ${_assertions_arg}
         ${_sanitizers_arg}
 )
-set_tests_properties(cli_tcleanup PROPERTIES LABELS "cli" TIMEOUT 900)
+# The sanitizer builds take 380 s, and over 900 s on a busy machine (the
+# Linux VM, 2026-12-23): twice as long for them. The property wins over the
+# --timeout of ctest in workflow_sanitizers.yml and tools/vm/test.sh.
+if(_sanitizers_arg)
+    set(_tcleanup_timeout 1800)
+else()
+    set(_tcleanup_timeout 900)
+endif()
+set_tests_properties(cli_tcleanup PROPERTIES LABELS "cli"
+    TIMEOUT ${_tcleanup_timeout})

@@ -1,0 +1,10 @@
+# 已知问题 156：拖列以后撤销、重做，选区回到拖之前、拖到的列（原来丢掉）
+scene four
+columns 0 1
+movecolumns 0 2
+movecolumns 2 0
+undo
+redo
+undo
+undo
+save

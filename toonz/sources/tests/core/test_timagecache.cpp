@@ -78,3 +78,64 @@ TEST(TImageCache, ACompressedImagesAddressIsForgotten) {
   }
   if (!reused) GTEST_SKIP() << "no raster came back at a freed address";
 }
+
+// remap() onto an id that has an image replaces that image, and the address
+// of its raster has to be forgotten with it. It was not (known issue 157): a
+// raster at that address later, here the old one itself, was taken for the
+// id's new image, and the cache gave the new image back for it. In the
+// application the address came back at random, for the copy of a frame,
+// which got the level strip's icon of another frame.
+TEST(TImageCache, AnImageReplacedByRemapIsForgotten) {
+  TImageCache *cache = TImageCache::instance();
+  TRaster32P oldRas(8, 6), newRas(8, 6);
+  oldRas->fill(TPixel32::Red);
+  newRas->fill(TPixel32::Blue);
+  TRasterImageP oldImage(oldRas), newImage(newRas);
+  cache->add("nt157_dst", oldImage);
+  cache->add("nt157_src", newImage);
+
+  cache->remap("nt157_dst", "nt157_src");
+  EXPECT_FALSE(cache->isCached("nt157_src"));
+  EXPECT_TRUE(cache->misplacedAddresses().empty());
+  TRasterImageP got = cache->get("nt157_dst", false);
+  ASSERT_TRUE(got);
+  EXPECT_EQ(TRaster32P(got->getRaster())->pixels(0)[0], TPixel32::Blue);
+
+  cache->add("nt157_probe", oldImage);
+  got = cache->get("nt157_probe", false);
+  ASSERT_TRUE(got);
+  EXPECT_EQ(TRaster32P(got->getRaster())->pixels(0)[0], TPixel32::Red);
+  got = TRasterImageP();
+
+  // and taking either away leaves the other
+  cache->remove("nt157_dst");
+  EXPECT_TRUE(cache->isCached("nt157_probe"));
+  cache->remove("nt157_probe");
+  EXPECT_FALSE(cache->isCached("nt157_dst"));
+}
+
+// What a duplicate of the replaced id holds is kept: it is the old image.
+TEST(TImageCache, ADuplicateOfAnImageReplacedByRemapKeepsIt) {
+  TImageCache *cache = TImageCache::instance();
+  TRaster32P oldRas(8, 6), newRas(8, 6);
+  oldRas->fill(TPixel32::Red);
+  newRas->fill(TPixel32::Blue);
+  TRasterImageP oldImage(oldRas), newImage(newRas);
+  cache->add("nt157d_dst", oldImage);
+  cache->add("nt157d_copy", oldImage);  // the same image: a duplicate
+  cache->add("nt157d_src", newImage);
+
+  cache->remap("nt157d_dst", "nt157d_src");
+  EXPECT_TRUE(cache->misplacedAddresses().empty());
+  TRasterImageP got = cache->get("nt157d_dst", false);
+  ASSERT_TRUE(got);
+  EXPECT_EQ(TRaster32P(got->getRaster())->pixels(0)[0], TPixel32::Blue);
+  got = cache->get("nt157d_copy", false);
+  ASSERT_TRUE(got);
+  EXPECT_EQ(TRaster32P(got->getRaster())->pixels(0)[0], TPixel32::Red);
+  got = TRasterImageP();
+
+  cache->remove("nt157d_dst");
+  cache->remove("nt157d_copy");
+  EXPECT_FALSE(cache->isCached("nt157d_copy"));
+}

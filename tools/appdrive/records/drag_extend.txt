@@ -57,13 +57,14 @@ undo
   signals xsheet
   file 6a8bfa82
   history: 3 of 4 0 Create Level r at Column 4
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
   top: columns 4 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
 redo
   signals xsheet
   file a5691de1
   history: 4 of 4 13 Use Level Extender
+  selection: cells 0,0-8,0
   top: columns 4 frames 13
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8:bg_gradient.9 9:bg_gradient.5 10:bg_gradient.6 11:bg_gradient.7 12:bg_gradient.8
 extend 0 0 3 0 1 0 3 1 2
@@ -77,13 +78,14 @@ undo
   signals xsheet
   file a5691de1
   history: 4 of 5 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
   top: columns 4 frames 13
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8:bg_gradient.9 9:bg_gradient.5 10:bg_gradient.6 11:bg_gradient.7 12:bg_gradient.8
 redo
   signals xsheet
   file 8bad922a
   history: 5 of 5 13 Use Level Extender
+  selection: cells 0,0-1,0
   top: columns 4 frames 11
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.5 3:bg_gradient.6 4:bg_gradient.7 5:bg_gradient.8 6:bg_gradient.9 7:bg_gradient.5 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8
 extend 0 0 0 0 1 0 5
@@ -97,13 +99,14 @@ undo
   signals xsheet
   file 8bad922a
   history: 5 of 6 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-0,0
   top: columns 4 frames 11
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.5 3:bg_gradient.6 4:bg_gradient.7 5:bg_gradient.8 6:bg_gradient.9 7:bg_gradient.5 8:bg_gradient.6 9:bg_gradient.7 10:bg_gradient.8
 redo
   signals xsheet
   file 22d95a9e
   history: 6 of 6 13 Use Level Extender
+  selection: cells 0,0-4,0
   top: columns 4 frames 15
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-4:bg_gradient.1 5:bg_gradient.2 6:bg_gradient.5 7:bg_gradient.6 8:bg_gradient.7 9:bg_gradient.8 10:bg_gradient.9 11:bg_gradient.5 12:bg_gradient.6 13:bg_gradient.7 14:bg_gradient.8
 extend 0 1 7 2 0 0 9 12
@@ -118,13 +121,14 @@ undo
   signals xsheet
   file 22d95a9e
   history: 6 of 7 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-7,2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
 redo
   signals xsheet
   file 06440cd9
   history: 7 of 7 13 Use Level Extender
+  selection: cells 0,1-11,2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4 8-9:v.5 10-11:v.6
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3-7:- 8:t.1 9:t.2 10:t.3
 extend 0 1 7 2 0 0 4
@@ -138,13 +142,14 @@ undo
   signals xsheet
   file 06440cd9
   history: 7 of 8 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-7,2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4 8-9:v.5 10-11:v.6
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3-7:- 8:t.1 9:t.2 10:t.3
 redo
   signals xsheet
   file bb9f7f7b
   history: 8 of 8 13 Use Level Extender
+  selection: cells 0,1-3,2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.5 6-7:v.6
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3:- 4:t.1 5:t.2 6:t.3
 extend 0 1 1 1 1 0 14
@@ -158,13 +163,14 @@ undo
   signals xsheet
   file bb9f7f7b
   history: 8 of 9 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-1,1
   top: columns 4 frames 15
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.5 6-7:v.6
 redo
   signals xsheet
   file 7be66dd7
   history: 9 of 9 13 Use Level Extender
+  selection: cells 0,1-13,1
   top: columns 4 frames 20
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-13:v.1 14-15:v.2 16-17:v.5 18-19:v.6
 extend 0 3 5 3 0 0 30 8
@@ -178,12 +184,13 @@ undo
   signals xsheet
   file 7be66dd7
   history: 9 of 10 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 redo
   signals xsheet
   file 22f2ebca
   history: 10 of 10 13 Use Level Extender
+  selection: cells 0,3-7,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2 6-7:r.3
 extend 2 3 5 3 0 1 3 4
   signals frame xsheet
@@ -196,12 +203,13 @@ undo
   signals xsheet
   file 22f2ebca
   history: 10 of 11 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 2,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2 6-7:r.3
 redo
   signals xsheet
   file a258eda8
   history: 11 of 11 13 Use Level Extender
+  selection: cells 5,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-4:- 5:r.2 6-7:r.3
 extend 4 3 5 3 0 1 2 0
   signals frame levelSwitched*2 xsheet
@@ -215,13 +223,14 @@ undo
   current: row 4 column 3 scene level none object Col4 sheet top
   file a258eda8
   history: 11 of 12 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 4,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-4:- 5:r.2 6-7:r.3
 redo
   signals levelSwitched xsheet
   current: row 4 column 3 scene level r object Col4 sheet top
   file 9e06bb0e
   history: 12 of 12 13 Use Level Extender
+  selection: cells 2,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2:- 3:r.2 4:- 5:r.2 6-7:r.3
 extend 0 0 0 0 1 0 4 0 1
   signals column frame levelSwitched object
@@ -231,12 +240,13 @@ undo
   signals xsheet
   file a258eda8
   history: 11 of 12 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 4,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-4:- 5:r.2 6-7:r.3
 redo
   signals xsheet
   file 9e06bb0e
   history: 12 of 12 13 Use Level Extender
+  selection: cells 2,3-5,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2:- 3:r.2 4:- 5:r.2 6-7:r.3
 extend 2 0 2 0 1 0 2 1
   signals frame*2 xsheet
@@ -248,12 +258,13 @@ undo
   signals xsheet
   file 9e06bb0e
   history: 12 of 13 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 2,0-2,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-4:bg_gradient.1 5:bg_gradient.2 6:bg_gradient.5 7:bg_gradient.6 8:bg_gradient.7 9:bg_gradient.8 10:bg_gradient.9 11:bg_gradient.5 12:bg_gradient.6 13:bg_gradient.7 14:bg_gradient.8
 redo
   signals xsheet
   file 38fa9c2a
   history: 13 of 13 13 Use Level Extender
+  selection: cells 0,0-0,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-2:bg_gradient.1 3:bg_gradient.2 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8:bg_gradient.9 9:bg_gradient.5 10:bg_gradient.6 11:bg_gradient.7 12:bg_gradient.8
 extend 3 5 4 6 1 0 8
   signals column frame levelSwitched object xsheet
@@ -263,8 +274,9 @@ extend 3 5 4 6 1 0 8
 undo
   signals xsheet
   history: 13 of 14 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 3,5-4,6
 redo
   signals xsheet
   history: 14 of 14 13 Use Level Extender
+  selection: cells 3,5-7,6
 DONE

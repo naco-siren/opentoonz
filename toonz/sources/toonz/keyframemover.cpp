@@ -5,9 +5,11 @@
 // Tnz6 includes
 #include "tapp.h"
 #include "xsheetviewer.h"
+#include "cellkeyframeselection.h"
 
 // TnzQt includes
 #include "historytypes.h"
+#include "toonzqt/tselectionhandle.h"
 
 // TnzLib includes
 #include "toonz/txsheethandle.h"
@@ -237,21 +239,41 @@ namespace {
 //-----------------------------------------------------------------------------
 
 class UndoMoveKeyFrame final : public TUndo {
+  typedef std::set<TKeyframeSelection::Position> Positions;
   int m_dr;
   KeyframeMover *m_mover;
+  // the selected keyframes before the drag and after it
+  Positions m_before, m_after;
 
 public:
-  UndoMoveKeyFrame(int dr, KeyframeMover *mover) : m_dr(dr), m_mover(mover) {}
+  UndoMoveKeyFrame(int dr, KeyframeMover *mover, const Positions &before,
+                   const Positions &after)
+      : m_dr(dr), m_mover(mover), m_before(before), m_after(after) {}
 
   void undo() const override {
     m_mover->undoMoveKeyframe();
+    select(m_before);
     TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
   }
 
   void redo() const override {
     std::set<TKeyframeSelection::Position> newPositions;
     m_mover->moveKeyframes(m_dr, newPositions);
+    select(m_after);
     TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+  }
+
+  // The keyframes as the drag found them or left them, if keyframes are
+  // selected (known issue 155: the selection stayed where it was). Of a
+  // selection of cells and keyframes, the keyframes: the cells are the
+  // cells' drag's.
+  static void select(const Positions &positions) {
+    TSelection *selection =
+        TApp::instance()->getCurrentSelection()->getSelection();
+    TKeyframeSelection *keys = dynamic_cast<TKeyframeSelection *>(selection);
+    if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection))
+      keys = both->getKeyframeSelection();
+    if (keys) keys->m_positions = positions;
   }
 
   int getSize() const override { return sizeof(*this); }
@@ -481,7 +503,9 @@ void KeyframeMoverTool::onRelease(const CellPosition &pos) {
   m_offset = 0;
   int dr   = getSelection()->getFirstRow() - m_startSelection.getFirstRow();
   if (dr) {
-    TUndoManager::manager()->add(new UndoMoveKeyFrame(dr, m_mover));
+    TUndoManager::manager()->add(new UndoMoveKeyFrame(
+        dr, m_mover, m_startSelection.getSelection(),
+        getSelection()->getSelection()));
     TApp::instance()->getCurrentScene()->setDirtyFlag(true);
     TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
   }

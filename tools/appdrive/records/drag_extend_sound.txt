@@ -24,29 +24,30 @@ undo
   signals xsheet
   file 83020fd8
   history: 0 of 1
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
 redo
   signals xsheet
   file 0b52275f
   history: 1 of 1 13 Use Level Extender
+  selection: cells 0,0-1,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.5 3:vec_wave.6 4:vec_wave.7 5:vec_wave.8
 extend 0 0 3 0 0 0 2
   signals xsheet
   file 9a33ae9d
   history: 2 of 2 13 Use Level Extender
-  selection: cells 0,0-1,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.7 3:vec_wave.8
 undo
   signals xsheet
   file 0b52275f
   history: 1 of 2 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.5 3:vec_wave.6 4:vec_wave.7 5:vec_wave.8
 redo
   signals xsheet
   file 9a33ae9d
   history: 2 of 2 13 Use Level Extender
+  selection: cells 0,0-1,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.7 3:vec_wave.8
 extend 0 1 3 1 1 0 2
   signals column levelSwitched object scene*4 sound xsheet
@@ -60,33 +61,34 @@ undo
   signals sound xsheet
   file 9a33ae9d
   history: 2 of 3 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-3,1
   top: columns 2 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
 redo
   signals sound xsheet
   file 704e3c51
   history: 3 of 3 13 Use Level Extender
+  selection: cells 0,1-1,1
   top: columns 2 frames 6
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.4 3:tone_440hz.5 4:tone_440hz.6 5:tone_440hz.7
 extend 0 1 3 1 0 0 2
   signals sound xsheet
   file 61e01676
   history: 4 of 4 13 Use Level Extender
-  selection: cells 0,1-1,1
   top: columns 2 frames 4
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.6 3:tone_440hz.7
 undo
   signals sound xsheet
   file 704e3c51
   history: 3 of 4 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-3,1
   top: columns 2 frames 6
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.4 3:tone_440hz.5 4:tone_440hz.6 5:tone_440hz.7
 redo
   signals sound xsheet
   file 61e01676
   history: 4 of 4 13 Use Level Extender
+  selection: cells 0,1-1,1
   top: columns 2 frames 4
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.6 3:tone_440hz.7
 extend 0 1 3 1 1 0 9
@@ -96,10 +98,11 @@ extend 0 1 3 1 1 0 9
 undo
   signals sound xsheet
   history: 4 of 5 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-3,1
 redo
   signals sound xsheet
   history: 5 of 5 13 Use Level Extender
+  selection: cells 0,1-8,1
 extend 0 0 3 1 1 0 2
   signals column levelSwitched object scene*4 sound xsheet
   current: row 0 column 0 scene level vec_wave object Col1 sheet top
@@ -113,7 +116,7 @@ undo
   signals sound xsheet
   file 61e01676
   history: 5 of 6 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,1
   top: columns 2 frames 4
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.7 3:vec_wave.8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.6 3:tone_440hz.7
@@ -121,6 +124,7 @@ redo
   signals sound xsheet
   file 94888ee8
   history: 6 of 6 13 Use Level Extender
+  selection: cells 0,0-1,1
   top: columns 2 frames 2
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1
@@ -135,13 +139,14 @@ undo
   signals sound xsheet
   file 94888ee8
   history: 6 of 7 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,1
   top: columns 2 frames 2
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
 redo
   signals sound xsheet
   file 43758c53
   history: 7 of 7 13 Use Level Extender
+  selection: cells 0,0-7,1
   top: columns 2 frames 6
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2-3:- 4:vec_wave.1 5:vec_wave.2
 columns 1
@@ -168,33 +173,34 @@ undo
   signals xsheet
   file c1b3cf2f
   history: 8 of 9 13 Move Columns
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-3,1
   top: columns 2 frames 6
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2-3:- 4:vec_wave.1 5:vec_wave.2
 redo
   signals xsheet
   file 553e84cb
   history: 9 of 9 13 Use Level Extender
+  selection: cells 0,1-1,1
   top: columns 2 frames 4
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.1 3:vec_wave.2
 extend 0 1 3 1 0 0 2
   signals xsheet
   file e7ce3dba
   history: 10 of 10 13 Use Level Extender
-  selection: cells 0,1-1,1
   top: columns 2 frames 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
 undo
   signals xsheet
   file 553e84cb
   history: 9 of 10 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,1-3,1
   top: columns 2 frames 4
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.1 3:vec_wave.2
 redo
   signals xsheet
   file e7ce3dba
   history: 10 of 10 13 Use Level Extender
+  selection: cells 0,1-1,1
   top: columns 2 frames 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2
 extend 0 0 3 0 1 0 2
@@ -205,19 +211,20 @@ extend 0 0 3 0 1 0 2
 undo
   signals sound xsheet
   history: 10 of 11 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
 redo
   signals sound xsheet
   history: 11 of 11 13 Use Level Extender
+  selection: cells 0,0-1,0
 extend 0 0 3 0 0 0 2
   signals sound xsheet
   history: 12 of 12 13 Use Level Extender
-  selection: cells 0,0-1,0
 undo
   signals sound xsheet
   history: 11 of 12 13 Use Level Extender
-  selection: cells 0,0--1,-1
+  selection: cells 0,0-3,0
 redo
   signals sound xsheet
   history: 12 of 12 13 Use Level Extender
+  selection: cells 0,0-1,0
 DONE

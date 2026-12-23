@@ -710,7 +710,7 @@ undo
   current: row 0 column 2 scene level vec_markers object Col3 sheet top
   file b3d67400
   history: 9 of 10 13 Paste Column :  Col7, Col8
-  selection: columns
+  selection: columns 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 |
   top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
 redo
@@ -718,6 +718,7 @@ redo
   current: row 0 column 1 scene level vec_markers object Col2 sheet top
   file bb68a4a4
   history: 10 of 10 13 Move Columns
+  selection: columns 1
   top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
 undo
@@ -725,6 +726,7 @@ undo
   current: row 0 column 2 scene level vec_markers object Col3 sheet top
   file b3d67400
   history: 9 of 10 13 Paste Column :  Col7, Col8
+  selection: columns 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 |
   top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
 undo
@@ -1146,6 +1148,7 @@ redo
   current: row 0 column 1 scene level vec_markers object Col2 sheet top
   file bb68a4a4
   history: 10 of 10 13 Move Columns
+  selection: columns 1
   top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
 redo

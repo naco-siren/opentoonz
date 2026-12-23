@@ -39,17 +39,23 @@ move 0 0 3 0 - 0,3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4
 undo
   signals levelSwitched object scene*4 xsheet*2
+  - top col 02
+  - top col 03
   current: row 0 column 0 scene level vec_wave object Col1 sheet top
   file 83020fd8
   history: 0 of 1
+  selection: cells 0,0-3,0
+  top: columns 2 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 redo
   signals levelSwitched xsheet
   current: row 0 column 0 scene level none object Col1 sheet top
-  file 7d26aa04
+  file 4a7bf122
   history: 1 of 1 13 Move Level
+  selection: cells 0,3-3,3
+  top: columns 4 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4
 move 0 1 3 1 - 0,0
   signals column levelSwitched object
@@ -57,19 +63,25 @@ move 0 1 3 1 - 0,0
   selection: cells 0,1-3,1
 undo
   signals object xsheet*2
+  - top col 02
+  - top col 03
   file 83020fd8
   history: 0 of 1
+  selection: cells 0,0-3,0
+  top: columns 2 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 |
 redo
   signals xsheet
-  file 7d26aa04
+  file 4a7bf122
   history: 1 of 1 13 Move Level
+  selection: cells 0,3-3,3
+  top: columns 4 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4
 move 0 1 3 1 - 2,4
   signals sound xsheet
-  file 9ae37b22
+  file 52b28c50
   history: 2 of 2 13 Move Level
   selection: cells 2,4-5,4
   top: columns 5 frames 8
@@ -77,14 +89,18 @@ move 0 1 3 1 - 2,4
   top col 04: type 1 name Col5* parent Table see11 lock0 op255 | 2:tone_440hz.0 3:tone_440hz.1 4:tone_440hz.2 5:tone_440hz.3
 undo
   signals cast object sound*2 xsheet*2
-  file 7d26aa04
+  - top col 04
+  file 4a7bf122
   history: 1 of 2 13 Move Level
+  selection: cells 0,1-3,1
+  top: columns 4 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
 redo
   signals sound xsheet
-  file 9ae37b22
+  file 52b28c50
   history: 2 of 2 13 Move Level
+  selection: cells 2,4-5,4
+  top: columns 5 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
   top col 04: type 1 name Col5* parent Table see11 lock0 op255 | 2:tone_440hz.0 3:tone_440hz.1 4:tone_440hz.2 5:tone_440hz.3
 move 0 0 3 1 - 2,2
@@ -93,14 +109,18 @@ move 0 0 3 1 - 2,2
   selection: cells 0,0-3,1
 undo
   signals cast object sound*2 xsheet*2
-  file 7d26aa04
+  - top col 04
+  file 4a7bf122
   history: 1 of 2 13 Move Level
+  selection: cells 0,1-3,1
+  top: columns 4 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 0:tone_440hz.0 1:tone_440hz.1 2:tone_440hz.2 3:tone_440hz.3 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
-  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
 redo
   signals sound xsheet
-  file 9ae37b22
+  file 52b28c50
   history: 2 of 2 13 Move Level
+  selection: cells 2,4-5,4
+  top: columns 5 frames 8
   top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 4:tone_440hz.4 5:tone_440hz.5 6:tone_440hz.6 7:tone_440hz.7
   top col 04: type 1 name Col5* parent Table see11 lock0 op255 | 2:tone_440hz.0 3:tone_440hz.1 4:tone_440hz.2 5:tone_440hz.3
 DONE

@@ -13,6 +13,7 @@
 | `bench/palette_frames.py` | 动画调色板的多线程渲染基准：把参考工程的动画调色板场景放大（分辨率、帧数），1、2、4、8 线程各渲几遍，记墙钟时间和峰值内存；可用环境变量对照同一构建的两条路径。CI 不跑 | 见 `bench/README.md` | venv（numpy、Pillow），一个 tcomposer |
 | `appdrive/` | 照脚本操作沙箱里的应用（格子、列、级别的编辑命令和拖动），记下每一步改了什么，用来对照两版应用的行为 | 见 `appdrive/README.md` | macOS，一个带 Qt 的构建 |
 | `sidebyside/` | 同一份脚本同时喂给官方发行版和我们的应用（各在自己的沙箱里，不用系统权限，不抢鼠标），分三层比结果：画布逐像素、存出的文件和渲染的帧、整窗截图并排存档；崩溃也是一种结果；差异分已登记和未登记 | 见 `sidebyside/README.md` | macOS，venv（numpy、Pillow），装好的官方版 |
+| `full_run.sh` | 本机全量（macOS）：编 `toonz/` 下的 `build-noqt`、`build-noqt-tsan`、`build`，各跑 ctest（TSan 遇错即停），再用 `appdrive/drive.py --check` 跑 appdrive 全部用例：日志里不能有 `CACHE` 行，每份与记录逐字节相同。日志在 `local/runs/full/<日期>_<提交>/`，全过才返回 0。整套一个多小时，其中 appdrive 约半小时，跑的时候别处不能再跑 appdrive | `tools/full_run.sh [--no-build] [--skip-appdrive]` | macOS，三个构建目录，venv |
 | `setup-hooks.sh` | 装夹具与基线的保护钩子（每个克隆一次） | `tools/setup-hooks.sh` | |
 
 `ab/`（改动前后对照）、`ci/`、`nt/` 由命令行与 CI 的工作入库（`doc/nexttoonz_cli_ci.md`），说明在它们各自的目录里。

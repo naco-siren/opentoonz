@@ -42,6 +42,7 @@
 #include "toonzqt/lineedit.h"
 #include "toonzqt/menubarcommand.h"
 #include "toonzqt/tselectionhandle.h"
+#include "timagecache.h"
 #include "tmsgcore.h"
 #include "trasterimage.h"
 #include "tstream.h"
@@ -71,6 +72,7 @@
 #include <cstdlib>
 #include <cxxabi.h>
 #include <fstream>
+#include <set>
 #include <unistd.h>
 
 // The person at the machine keeps their clipboard: the application gets one
@@ -261,6 +263,7 @@ struct Driver : QObject {
   QStringList steps, answers;
   int at    = -1;
   bool busy = false;
+  std::set<std::string> misplaced;  // (said once)
   State last;
   std::map<QString, int> signalled;
   TFilmstripSelection *frames = nullptr;
@@ -510,6 +513,12 @@ struct Driver : QObject {
   }
   void next() {
     if (at > 0) changes();
+    if (at > 0) {  // an image the cache would take for another (known issues 99, 157)
+      QStringList bad;
+      for (const std::string &id : TImageCache::instance()->misplacedAddresses())
+        if (misplaced.insert(id).second) bad << QString::fromStdString(id);
+      if (!bad.isEmpty()) say("  CACHE misplaced " + bad.join(' '));
+    }
     if (at >= steps.size()) { say("DONE"); _exit(0); }
     say(steps[at]);
     const QString r = run(steps[at]);

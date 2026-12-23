@@ -752,6 +752,134 @@ entries:
       where: ["09 *", "10 *", "11 *", "12 *", "13 *", "14 *", "15 *", "16 *", "17 *", "18 *", "19 *", "20 *", "21 *", "22 *", "23 *", "24 *", "25 *", "26 *"]
     reason: "已知问题 140。重做以后关卡少一帧，后面的剪切、粘贴、复制都落在不同的帧上"
 
+  - id: fix-141-window
+    category: phase2
+    title: "子表列头的图标画列里第一个格子那一帧：整窗（Col2 从子表第 5 帧起）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["fix_141_subxsheet_icon", "columns_child", "fix_155_move_undo"]
+      box: "1489,124,1920,168"
+    bounds:
+      fraction_over_tolerance: 0.008
+      peak: 255
+    reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，Col2 的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：Col1 的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。columns_child 也开这个场景，粘贴、插入以后从后面的帧起的列多一张，最多 0.70%。fix_155_move_undo 也开这个场景。2026-12-22 量得超过 2 级的 0.58%（其中 Col2 110 个像素），范围只够这两张图标再加反走样"
+
+  - id: fix-154-window
+    category: phase2
+    title: "智能标签拉长、缩短再撤销、重做：时间表里的选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["drag_extend", "drag_extend_sound", "fix_111_sound_extend", "fix_131_fx_column_shorten"]
+      box: "1489,20,1890,420"
+    bounds:
+      fraction_over_tolerance: 0.2
+      peak: 255
+    reason: "已知问题 154。旧版撤销、重做都把选区去掉；我们的撤销选中拉长之前的格子，重做选中拉长之后的，时间表上面那行跟着写“Selected: …”。fix_127 的两例整窗本来就登记了（fix-127-*），这里不再列。2026-12-23 量得框里最多 16.1%（选中几列、好几行的一大块）"
+
+  - id: fix-155-window
+    category: phase2
+    title: "拖关键帧、拖格子再撤销、重做：时间表里的选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["fix_155_move_undo", "drag_move", "drag_move_columns", "drag_move_sound", "fix_125_copy_drag", "fix_125_overwrite_insert", "fix_128_block_by_text", "fix_129_hold_first_row"]
+      where: ["* undo", "* redo", "* save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.2
+      peak: 255
+    reason: "已知问题 155。旧版撤销以后选区留在拖到的地方（fix_155_move_undo 里关键帧选中的是第 4 行那个已经没有关键帧的位置，格子选中的是第 11–12 行的空格子），重做以后也不动，时间表上面那行“Selected: …”还写着拖之前的；我们的撤销选中拖之前的那一块，重做选中拖到的那一块，那行跟着写对。存盘的那步画面与重做后相同。列头的图标另有 fix-141-window。2026-12-23 量得框里最多 11.7%（drag_move 第 20、21 步，插入三行）"
+
+  - id: fix-155-window-horizontal
+    category: phase2
+    title: "横向时间线上拖格子再撤销、重做：选区（整窗）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      cases: ["drag_move_horizontal", "fix_126_horizontal"]
+      where: ["* undo", "* redo", "* save"]
+      box: "52,664,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 155，同 fix-155-window，在横向时间线上。2026-12-23 量得框里最多 5.9%"
+
+  - id: fix-156-window
+    category: phase2
+    title: "拖列再撤销、重做：时间表里的列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["fix_156_move_columns_undo"]
+      where: ["* undo", "* redo", "* save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156。旧版拖列以后撤销、重做都把选区去掉，列头和整列不再高亮；我们的撤销选中拖之前的那几列，重做选中拖到的那几列。存盘的那步画面与前一步相同。2026-12-23 量得框里最多 5.1%（拖两列）"
+
+  - id: fix-156-window-columns
+    category: phase2
+    title: "columns 里拖列以后的撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["columns"]
+      where: ["33 undo", "34 redo", "37 undo", "38 redo", "41 undo", "42 redo", "43 save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window。只登记拖列以后的那几步，别的撤销照常比。2026-12-23 量得框里最多 4.6%"
+
+  - id: fix-156-window-columns-rich
+    category: phase2
+    title: "columns_rich 里拖列以后的撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      cases: ["columns_rich"]
+      where: ["33 undo", "34 redo", "35 undo 8", "36 redo 8", "37 save"]
+      box: "1489,20,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.1
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window。最后撤销、重做 8 次，停在拖列以后，选区仍是拖到的那一列。2026-12-23 量得框里最多 3.4%"
+
+  - id: fix-156-window-horizontal
+    category: phase2
+    title: "横向时间线上拖列再撤销、重做：列选区（整窗）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      cases: ["columns_horizontal"]
+      where: ["03 undo", "04 redo", "07 undo", "08 redo", "09 save"]
+      box: "52,664,1920,1009"
+    bounds:
+      fraction_over_tolerance: 0.05
+      peak: 255
+    reason: "已知问题 156，同 fix-156-window，在横向时间线上。2026-12-23 量得框里最多 1.6%"
+
+  - id: fix-156-steps
+    category: phase2
+    title: "横向时间线上拖列、重做以后再选同一列：我们的画面不变"
+    applies_to:
+      layer: steps
+      cases: ["columns_horizontal"]
+      where: ["05 *"]
+    reason: "已知问题 156。旧版重做以后选区已经去掉，再选第 0 列画面就变；我们的重做已经选中了拖到第 0 列的那一列，再选它画面不变（用例里写了 unchanged）"
+
+  - id: fix-154-steps
+    category: phase2
+    title: "拉长空格子再重做：我们的画面变了（选区）"
+    applies_to:
+      layer: steps
+      cases: ["drag_extend"]
+      where: ["30 *"]
+    reason: "已知问题 154。空格子拉长，格子看不出变化；旧版重做以后选区仍是撤销时去掉的样子，画面不变，我们的重做选中拉长之后的格子"
+
   - id: fix-128-canvas
     category: phase2
     title: "两行两列的格子拖过去覆盖，再往右隔一列是文字列：旧版拖不过去"

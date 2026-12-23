@@ -44,10 +44,24 @@ struct TXsheetCmdContext {
   //! listeners are told: the interface drops its selection of cells.
   std::function<void()> dropCellSelection;
 
-  //! Called when columns changed places by undoing or redoing, before the
+  //! Called when undoing or redoing a drag of the smart tab, or of columns,
+  //! has nobody to select them (selectCells(), selectColumns()), before the
   //! sheet's listeners are told: the interface drops its selection, whatever
   //! is selected.
   std::function<void()> dropSelection;
+
+  //! Called when undoing or redoing a drag of the smart tab or of cells,
+  //! before the sheet's listeners are told: the interface selects these
+  //! cells, as they were selected before the drag (undoing) or after it
+  //! (redoing). Without it the smart tab drops the selection, the cells leave
+  //! it as it is.
+  std::function<void(int r0, int c0, int r1, int c1)> selectCells;
+
+  //! Called when undoing or redoing moved columns, before the sheet's
+  //! listeners are told: the interface selects them where they are now, as
+  //! they were selected before the move (undoing) or after it (redoing).
+  //! Without it the selection is dropped, whatever is selected.
+  std::function<void(const std::set<int> &columns)> selectColumns;
 
   //! Called when undoing or redoing created or took away a drawing, which
   //! may be the one on the screen.

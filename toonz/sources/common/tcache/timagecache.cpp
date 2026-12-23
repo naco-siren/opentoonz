@@ -1354,6 +1354,18 @@ void TImageCache::remap(const std::string &dstId, const std::string &srcId) {
 void TImageCache::Imp::remap(const std::string &dstId,
                              const std::string &srcId) {
   TThread::MutexLocker sl(&m_mutex);
+  if (dstId == srcId) return;
+
+  // What dstId had goes first, as remove() takes it away. Replacing it here
+  // left its raster's address with dstId: a raster made later at the same
+  // address was taken for dstId's image, and the cache gave that back for it
+  // (known issue 157; a frame got its icon after renumbering the level).
+  auto has = [this](const std::string &id) {
+    return m_uncompressedItems.count(id) || m_compressedItems.count(id) ||
+           m_duplicatedItems.count(id);
+  };
+  if (has(srcId) && has(dstId)) remove(dstId);
+
   std::map<std::string, CacheItemP>::iterator it =
       m_uncompressedItems.find(srcId);
   if (it != m_uncompressedItems.end()) {
@@ -1474,6 +1486,20 @@ bool TImageCache::isCached(const std::string &id) const {
               m_imp->m_uncompressedItems.end() ||
           m_imp->m_compressedItems.find(id) != m_imp->m_compressedItems.end() ||
           m_imp->m_duplicatedItems.find(id) != m_imp->m_duplicatedItems.end());
+}
+
+//------------------------------------------------------------------------------
+
+std::vector<std::string> TImageCache::misplacedAddresses() const {
+  TThread::MutexLocker sl(&m_imp->m_mutex);
+  std::vector<std::string> ids;
+  for (const auto &entry : m_imp->m_itemsByImagePointer) {
+    auto it = m_imp->m_uncompressedItems.find(entry.second);
+    if (it == m_imp->m_uncompressedItems.end() ||
+        getPointer(it->second->getImage()) != entry.first)
+      ids.push_back(entry.second);
+  }
+  return ids;
 }
 
 //------------------------------------------------------------------------------

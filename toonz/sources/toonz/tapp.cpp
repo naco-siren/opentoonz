@@ -7,6 +7,8 @@
 #include "iocommand.h"
 #include "mainwindow.h"
 #include "cellselection.h"
+#include "columnselection.h"
+#include "cellkeyframeselection.h"
 #include "columncommand.h"
 #include "canvassizepopup.h"
 
@@ -159,6 +161,25 @@ TApp::TApp()
   m_xsheetCmdContext.dropSelection = [this]() {
     TSelection *selection = m_currentSelection->getSelection();
     if (selection) selection->selectNone();
+  };
+  m_xsheetCmdContext.selectCells = [this](int r0, int c0, int r1, int c1) {
+    TSelection *selection = m_currentSelection->getSelection();
+    if (auto cells = dynamic_cast<TCellSelection *>(selection))
+      cells->selectCells(r0, c0, r1, c1);
+    else if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection))
+      // the keyframes are the keyframe drag's: a drag of both is undone keys
+      // first, cells second (and redone the other way round)
+      both->getCellSelection()->selectCells(r0, c0, r1, c1);
+    else if (selection)
+      selection->selectNone();
+  };
+  m_xsheetCmdContext.selectColumns = [this](const std::set<int> &columns) {
+    TSelection *selection = m_currentSelection->getSelection();
+    if (auto selected = dynamic_cast<TColumnSelection *>(selection)) {
+      selected->selectNone();
+      for (int c : columns) selected->selectColumn(c);
+    } else if (selection)
+      selection->selectNone();
   };
 
   connect(m_currentXsheet, &TXsheetHandle::xsheetChanged, this,

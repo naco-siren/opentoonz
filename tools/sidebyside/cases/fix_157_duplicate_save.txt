@@ -1,0 +1,14 @@
+# 已知问题 157：raster 关卡剪切、插入粘贴（关卡重新编号）以后复制两帧、撤销、重做，存盘比文件。原来重新编号把图标缓存里的一处地址留错了，之后新建的图碰巧落在那个地址上，复制出来的帧就成了胶片条的小图标（随机发生）
+scene four
+room strip
+cell 0 3
+frames 1
+menu Edit/Cut
+unchanged 剪切以后应用自己已经选到第 1 帧
+frames 0
+menu Edit/Paste Insert
+frames 0 1
+menu Cells/Duplicate Drawing
+undo
+redo
+save all

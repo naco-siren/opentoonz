@@ -330,7 +330,7 @@ undo
   current: row 0 column 1 scene level v object Col2 sheet top
   file 3af69cae
   history: 10 of 11 13 Delete Column :  Col1, Col3
-  selection: columns
+  selection: columns 1
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
 redo
@@ -338,6 +338,7 @@ redo
   current: row 0 column 2 scene level v object Col3 sheet top
   file 794b19c9
   history: 11 of 11 13 Move Columns
+  selection: columns 2
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 |
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
 movecolumns 2 0
@@ -353,7 +354,7 @@ undo
   current: row 0 column 2 scene level v object Col3 sheet top
   file 794b19c9
   history: 11 of 12 13 Move Columns
-  selection: columns
+  selection: columns 2
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 |
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
 redo
@@ -361,6 +362,7 @@ redo
   current: row 0 column 0 scene level v object Col1 sheet top
   file 8cb42adb
   history: 12 of 12 13 Move Columns
+  selection: columns 0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
 columns 0 1
@@ -378,7 +380,7 @@ undo
   current: row 0 column 0 scene level v object Col1 sheet top
   file 8cb42adb
   history: 12 of 13 13 Move Columns
-  selection: columns
+  selection: columns 0 1
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 |
 redo
@@ -386,6 +388,7 @@ redo
   current: row 0 column 2 scene level v object Col3 sheet top
   file 794b19c9
   history: 13 of 13 13 Move Columns
+  selection: columns 2 3
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 |
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
 flip
@@ -402,11 +405,12 @@ undo
   signals column object xsheet
   current: row 0 column 1 scene level none object Col2 sheet top
   history: 13 of 14 13 Move Columns
-  selection: columns
+  selection: columns 1
 redo
   signals column object xsheet
   current: row 0 column 0 scene level none object Col1 sheet top
   history: 14 of 14 13 Move Columns
+  selection: columns 0
 flip
 columns 0 2
   selection: columns 0 2

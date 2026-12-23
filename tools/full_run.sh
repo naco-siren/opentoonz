@@ -1,0 +1,70 @@
+#!/bin/bash
+# The local full run on macOS: the three ctest suites, then every appdrive
+# case checked against its record.
+#
+#   tools/full_run.sh [--no-build] [--skip-appdrive]
+#
+# Builds and tests, in this checkout's toonz/:
+#   build-noqt        ctest
+#   build-noqt-tsan   ctest under TSan (halt_on_error=1)
+#   build             ctest (with Qt), then tools/appdrive/drive.py --check:
+#                     every case of tools/appdrive/cases, no "CACHE" line, each
+#                     log byte for byte its record in tools/appdrive/records
+# A build directory that is not there is reported and counts as a failure.
+# Logs go to <local>/runs/full/<date>_<commit>/; the exit status is 0 only when
+# everything passed. The appdrive part takes about half an hour, one case at a
+# time (its sandbox path is fixed): nothing else may run appdrive meanwhile.
+
+set -o pipefail  # not -u: bash 3.2 (macOS) takes an empty "$@" for unbound
+build=1 appdrive=1
+for a in "$@"; do
+  case $a in
+    --no-build) build=0 ;;
+    --skip-appdrive) appdrive=0 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown option $a" >&2; exit 2 ;;
+  esac
+done
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+common=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
+local_root=${NEXTTOONZ_LOCAL:-$(dirname "$common")/local}
+py=$local_root/cache/venv/bin/python
+commit=$(git -C "$repo" rev-parse --short HEAD)
+out=$local_root/runs/full/$(date +%Y-%m-%d_%H%M)_$commit
+mkdir -p "$out"
+echo "full run of $commit, logs in $out"
+
+failed=""
+summary() { grep -E "tests passed|\*\*\*(Failed|Timeout|Exception)|\((Failed|Timeout)\)" "$1" | head -20; }
+
+suite() {  # suite <build dir> <name> <env...>
+  local dir=$repo/toonz/$1 name=$2; shift 2
+  if [ ! -d "$dir" ]; then echo "$name: no $dir"; failed="$failed $name"; return; fi
+  if [ $build = 1 ]; then
+    cmake --build "$dir" > "$out/$name-build.log" 2>&1 || { echo "$name: build failed, see $out/$name-build.log"; failed="$failed $name"; return; }
+  fi
+  (cd "$dir" && env "$@" ctest -j 4 --timeout 900 > "$out/$name.log" 2>&1)
+  local rc=$?
+  echo "$name: ctest rc $rc"; summary "$out/$name.log"
+  [ $rc = 0 ] || failed="$failed $name"
+}
+
+suite build-noqt noqt
+suite build-noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
+suite build qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
+
+if [ $appdrive = 1 ]; then
+  app=$repo/toonz/build/toonz/OpenToonz.app
+  if [ ! -d "$app" ] || [ ! -x "$py" ]; then
+    echo "appdrive: no $app or no $py"; failed="$failed appdrive"
+  else
+    "$py" "$repo/tools/appdrive/drive.py" --check "$app" "$out/appdrive" > "$out/appdrive.log" 2>&1
+    rc=$?
+    echo "appdrive: rc $rc"; grep -v ": [0-9]* steps, done$" "$out/appdrive.log" | tail -30
+    [ $rc = 0 ] || failed="$failed appdrive"
+  fi
+fi
+
+if [ -z "$failed" ]; then echo "all passed"; exit 0; fi
+echo "failed:$failed"; exit 1
