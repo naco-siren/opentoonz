@@ -1,0 +1,4 @@
+# 子表列头的图标画它第一个格子的那一帧（已知问题 141）：subxsheet 的第 1 列从子表的第 5 帧起，第 0 列从第 1 帧起
+scene subxsheet
+columns 1
+columns 0

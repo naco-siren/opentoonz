@@ -26,12 +26,18 @@
 #include "toonz/txsheet.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonzqt/gutil.h"
 #include "toonzqt/icongenerator.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QImage>
+#include <QPixmap>
 #include <QTemporaryDir>
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -72,6 +78,10 @@ protected:
     QCoreApplication::processEvents();
     if (m_sl) waitForIcons();
     m_scene.reset();
+    // as when the application changes scene: the next test's sub-xsheets
+    // have the same names
+    IconGenerator::instance()->clearSceneIcons();
+    TImageCache::instance()->clearSceneImages();
   }
 
   static void setColor(TPalette* palette, const TPixel32& color) {
@@ -213,7 +223,7 @@ TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
   TXsheet* sub = child->getXsheet();
   const TFrameId fid(1);
   IconGenerator* generator = IconGenerator::instance();
-  const std::string id = "sub:" + ::to_string(child->getName()) + "0";
+  const std::string id = "sub:0:" + ::to_string(child->getName());
   int drawn            = 0;
   // as the application does: the icon is dropped, then the xsheet asks for it
   const auto askForIt = [&] {
@@ -313,7 +323,7 @@ TEST_F(IconPalette, ASubXsheetsFilesAreLoadedByTheThread) {
   TXshChildLevel* child =
       m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
   child->getXsheet()->setCell(0, 0, TXshCell(sl, fids[0]));
-  const std::string id     = "sub:" + ::to_string(child->getName()) + "0";
+  const std::string id     = "sub:0:" + ::to_string(child->getName());
   const std::string imgId  = sl->getImageId(fids[0]);
   IconGenerator* generator = IconGenerator::instance();
   const auto has           = [&] {
@@ -342,6 +352,97 @@ TEST_F(IconPalette, ASubXsheetsFilesAreLoadedByTheThread) {
   EXPECT_EQ(icon->pixels(30)[40], TPixel32::Red);
 }
 
+// Known issue 141: a sub-xsheet's icon of any frame was the picture of its
+// first one, so that a column whose first cell is a later frame showed the
+// wrong picture in its header (and in the stage schematic).
+namespace {
+// The picture of the sub-xsheet's row as an icon, as the application shows it
+QImage subXsheetPicture(ToonzScene& scene, TXsheet* sub, int row) {
+  TRaster32P picture(80, 60);
+  TPixel32 background = scene.getProperties()->getBgColor();
+  background.m        = 255;
+  picture->fill(background);
+  scene.renderFrame(picture, row, sub, false);
+  return rasterToQPixmap(picture, false).toImage();
+}
+
+// Asks for the icon and waits for it, as the column header does
+QImage subXsheetIcon(TXshChildLevel* child, int frame) {
+  IconGenerator* generator = IconGenerator::instance();
+  QPixmap pixmap = generator->getIcon(child, TFrameId(frame), false);
+  QElapsedTimer timer;
+  timer.start();
+  while (pixmap.isNull() && timer.elapsed() < 60000) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    pixmap = generator->getIcon(child, TFrameId(frame), false, true);
+  }
+  return pixmap.toImage();
+}
+
+// What is not the same in two pictures, if anything
+std::string unlike(const QImage& icon, const QImage& picture) {
+  if (icon.isNull()) return "no icon";
+  if (icon.size() != picture.size())
+    return "size " + std::to_string(icon.width()) + "x" +
+           std::to_string(icon.height());
+  const QImage a = icon.convertToFormat(QImage::Format_ARGB32);
+  const QImage b = picture.convertToFormat(QImage::Format_ARGB32);
+  int pixels     = 0;
+  for (int y = 0; y < a.height(); ++y)
+    for (int x = 0; x < a.width(); ++x) pixels += a.pixel(x, y) != b.pixel(x, y);
+  return pixels ? std::to_string(pixels) + " pixel(s)" : "";
+}
+}  // namespace
+
+TEST_F(IconPalette, ASubXsheetsIconIsOfItsFrame) {
+  TXshChildLevel* child =
+      m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  TXsheet* sub = child->getXsheet();
+  const int drawings[] = {1, 6, 12};
+  for (int row = 0; row < 3; ++row)
+    sub->setCell(row, 0, TXshCell(m_sl, TFrameId(drawings[row])));
+  std::vector<QImage> pictures;
+  for (int row = 0; row < 3; ++row)
+    pictures.push_back(subXsheetPicture(*m_scene, sub, row));
+  ASSERT_NE(unlike(pictures[0], pictures[2]), "");
+  for (int row = 2; row >= 0; --row)
+    EXPECT_EQ(unlike(subXsheetIcon(child, row + 1), pictures[row]), "")
+        << "row " << row;
+}
+
+// Two sub-xsheets whose names and rows read the same one after the other
+// ("A" and its 12th frame, "A1" and its 2nd) have icons of their own.
+TEST_F(IconPalette, TwoSubXsheetsIconsAreTheirOwn) {
+  TXshChildLevel* a = m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  TXshChildLevel* a1 =
+      m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  a->setName(L"A");
+  a1->setName(L"A1");
+  a->getXsheet()->setCell(11, 0, TXshCell(m_sl, TFrameId(2)));
+  a1->getXsheet()->setCell(1, 0, TXshCell(m_sl, TFrameId(9)));
+  const QImage pictureA  = subXsheetPicture(*m_scene, a->getXsheet(), 11);
+  const QImage pictureA1 = subXsheetPicture(*m_scene, a1->getXsheet(), 1);
+  ASSERT_NE(unlike(pictureA, pictureA1), "");
+  EXPECT_EQ(unlike(subXsheetIcon(a, 12), pictureA), "");
+  EXPECT_EQ(unlike(subXsheetIcon(a1, 2), pictureA1), "");
+}
+
+// When a sub-xsheet has been edited and is closed, the application drops its
+// icon (of frame 1): those of its other frames are dropped too.
+TEST_F(IconPalette, ASubXsheetsIconsAreDroppedTogether) {
+  TXshChildLevel* child =
+      m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  TXsheet* sub = child->getXsheet();
+  sub->setCell(0, 0, TXshCell(m_sl, TFrameId(1)));
+  sub->setCell(4, 0, TXshCell(m_sl, TFrameId(4)));
+  EXPECT_EQ(unlike(subXsheetIcon(child, 5), subXsheetPicture(*m_scene, sub, 4)),
+            "");
+  sub->setCell(4, 0, TXshCell(m_sl, TFrameId(11)));
+  const QImage edited = subXsheetPicture(*m_scene, sub, 4);
+  IconGenerator::instance()->invalidate(child, TFrameId(1));
+  EXPECT_EQ(unlike(subXsheetIcon(child, 5), edited), "");
+}
+
 // While the user drags or scrolls, the icons that the main thread draws wait
 // for a pause, but for one now and then; all are drawn once there is one.
 TEST_F(IconPalette, TheIconsMakeWayForTheInput) {
@@ -352,7 +453,7 @@ TEST_F(IconPalette, TheIconsMakeWayForTheInput) {
     TXshChildLevel* child =
         m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
     child->getXsheet()->setCell(0, 0, TXshCell(m_sl, TFrameId(1)));
-    ids.push_back("sub:" + ::to_string(child->getName()) + "0");
+    ids.push_back("sub:0:" + ::to_string(child->getName()));
     generator->getIcon(child, TFrameId(1), false);
   }
   const auto drawn = [&] {
@@ -380,3 +481,71 @@ TEST_F(IconPalette, TheIconsMakeWayForTheInput) {
 }
 
 }  // namespace
+
+// How long the main thread stops at most while the icons of all the frames of
+// a heavy sub-xsheet are drawn: it only takes their snapshots, within 30 ms
+// (known issues 116 and 141). Timings, so only when NEXTTOONZ_ICON_PAUSES is
+// set, in a release build.
+TEST_F(IconPalette, MainThreadPausesForTheIconsOfEveryFrame) {
+  if (!std::getenv("NEXTTOONZ_ICON_PAUSES"))
+    GTEST_SKIP() << "timings: set NEXTTOONZ_ICON_PAUSES";
+  const int kRows = 8, kStrokes = 500;
+  // The program's first turn of its event loop takes some 30 ms, icons or
+  // not (known issue 116)
+  QElapsedTimer first;
+  first.start();
+  QCoreApplication::processEvents(QEventLoop::AllEvents);
+  std::printf("the first turn, before any icon: %.2f ms\n",
+              first.nsecsElapsed() / 1e6);
+  for (int layers : {5, 20}) {
+    TXshChildLevel* child =
+        m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+    TXsheet* sub = child->getXsheet();
+    for (int c = 0; c < layers; ++c) {
+      TXshSimpleLevel* sl =
+          m_scene->createNewLevel(PLI_XSHLEVEL)->getSimpleLevel();
+      for (int row = 0; row < kRows; ++row) {
+        TVectorImageP vi = sl->createEmptyFrame();
+        for (int k = 0; k < kStrokes; ++k) {
+          const double x = (k % 25) * 6 - 75 + row, y = (k / 25) * 5 - 50 + c;
+          const std::vector<TThickPoint> points = {
+              TThickPoint(x, y, 1), TThickPoint(x + 3, y + 2, 1),
+              TThickPoint(x + 6, y, 1)};
+          TStroke* stroke = new TStroke(points);
+          stroke->setStyle(1);
+          vi->addStroke(stroke);
+        }
+        sl->setFrame(TFrameId(row + 1), vi);
+        sub->setCell(row, c, TXshCell(sl, TFrameId(row + 1)));
+      }
+    }
+    std::vector<double> turns;
+    for (int row = 0; row < kRows; ++row)
+      IconGenerator::instance()->getIcon(child, TFrameId(row + 1), false);
+    const auto drawn = [&] {
+      int count = 0;
+      for (int row = 0; row < kRows; ++row)
+        count += !IconGenerator::instance()
+                      ->getIcon(child, TFrameId(row + 1), false, true)
+                      .isNull();
+      return count;
+    };
+    QElapsedTimer timer, turn;
+    timer.start();
+    while (drawn() < kRows && timer.elapsed() < 60000) {
+      turn.start();
+      QCoreApplication::processEvents(QEventLoop::AllEvents);
+      turns.push_back(turn.nsecsElapsed() / 1e6);
+    }
+    ASSERT_EQ(drawn(), kRows);
+    std::sort(turns.begin(), turns.end());
+    std::vector<double> longest(turns.end() - std::min<size_t>(kRows, turns.size()),
+                                turns.end());
+    std::printf("%d layers of %d strokes, %d frames: the %zu longest turns "
+                "of the event loop (ms):", layers, kStrokes, kRows,
+                longest.size());
+    for (double ms : longest) std::printf(" %.2f", ms);
+    std::printf("\n");
+    EXPECT_LT(turns.back(), 30.0);
+  }
+}

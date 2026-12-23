@@ -1046,15 +1046,40 @@ public:
     return frames;
   }
 
+  // The row first, then the name: "A" and its row 11 were "sub:A11", like
+  // "A1" and its row 1 (known issue 141)
   static std::string getId(TXshChildLevel *level, int row) {
-    return "sub:" + ::to_string(level->getName()) + std::to_string(row);
+    return idPrefix + std::to_string(row) + ":" + ::to_string(level->getName());
   }
+  static const std::string idPrefix;
 
   bool isPrepared() const override { return true; }
   void prepare() override;
   TRaster32P generateRaster();
   void run() override;
 };
+
+const std::string XsheetIconRenderer::idPrefix = "sub:";
+
+//-----------------------------------------------------------------------------
+
+namespace {
+//! Forgets the icons of all the frames of a sub-xsheet.
+void removeSubXsheetIcons(TXshChildLevel *level) {
+  const std::string prefix = XsheetIconRenderer::idPrefix;
+  const std::string name   = ::to_string(level->getName());
+  std::vector<std::string> ids;
+  for (auto it = iconsMap.lower_bound(prefix);
+       it != iconsMap.end() && it->compare(0, prefix.size(), prefix) == 0;
+       ++it) {
+    const std::string::size_type colon = it->find(':', prefix.size());
+    if (colon != std::string::npos && it->compare(colon + 1, std::string::npos,
+                                                  name) == 0)
+      ids.push_back(*it);
+  }
+  for (const std::string &id : ids) removeIcon(id);
+}
+}  // namespace
 
 //-----------------------------------------------------------------------------
 
@@ -1819,7 +1844,9 @@ QPixmap IconGenerator::getIcon(TXshLevel *xl, const TFrameId &fid,
     // The icon must be calculated - add an IconRenderer task.
     // storeIcon(id, QPixmap());   //It was automatically added by the former
     // access
-    addTask(id, new XsheetIconRenderer(id, iconSize, cl->getXsheet()));
+    // of its frame (known issue 141: it was always of row 0)
+    addTask(id, new XsheetIconRenderer(id, iconSize, cl->getXsheet(),
+                                       fid.getNumber() - 1));
   }
 
   if (TXshSimpleLevel *sl = xl->getSimpleLevel()) {
@@ -1905,7 +1932,9 @@ QPixmap IconGenerator::getSizedIcon(TXshLevel *xl, const TFrameId &fid,
     // The icon must be calculated - add an IconRenderer task.
     // storeIcon(id, QPixmap());   //It was automatically added by the former
     // access
-    addTask(id, new XsheetIconRenderer(id, iconSize, cl->getXsheet()));
+    // of its frame (known issue 141: it was always of row 0)
+    addTask(id, new XsheetIconRenderer(id, iconSize, cl->getXsheet(),
+                                       fid.getNumber() - 1));
   }
 
   if (TXshSimpleLevel *sl = xl->getSimpleLevel()) {
@@ -2070,8 +2099,8 @@ void IconGenerator::invalidate(TXshLevel *xl, const TFrameId &fid,
   } else if (TXshChildLevel *cl = xl->getChildLevel()) {
     if (onlyFilmStrip) return;
 
-    std::string id = XsheetIconRenderer::getId(cl, fid.getNumber() - 1);
-    removeIcon(id);
+    // Its other frames have changed too (known issue 141)
+    removeSubXsheetIcons(cl);
 
     getIcon(xl, fid);
   }
