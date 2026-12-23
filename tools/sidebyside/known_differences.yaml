@@ -754,16 +754,16 @@ entries:
 
   - id: fix-141-window
     category: phase2
-    title: "子表列头的图标画列里第一个格子那一帧：整窗（第 1 列从子表第 5 帧起）"
+    title: "子表列头的图标画列里第一个格子那一帧：整窗（Col2 从子表第 5 帧起）"
     applies_to:
       layer: window
       room: "default"
-      cases: ["fix_141_subxsheet_icon"]
+      cases: ["fix_141_subxsheet_icon", "columns_child"]
       box: "1489,124,1920,168"
     bounds:
       fraction_over_tolerance: 0.008
       peak: 255
-    reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，第 1 列的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：第 0 列的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。2026-12-22 量得超过 2 级的 0.58%（其中第 1 列 110 个像素），范围只够这一张图标再加反走样"
+    reason: "已知问题 141。旧版子表哪一帧的图标都画第 1 帧，Col2 的列头画的是第 1 帧的小圆；我们的画第 5 帧的大圆。整条列头一起登记：Col1 的图标另有 thumbnails-default 那种反走样差别，一个框只能放过一条登记。columns_child 也开这个场景，粘贴、插入以后从后面的帧起的列多一张，最多 0.70%。2026-12-22 量得超过 2 级的 0.58%（其中 Col2 110 个像素），范围只够这两张图标再加反走样"
 
   - id: fix-128-canvas
     category: phase2
