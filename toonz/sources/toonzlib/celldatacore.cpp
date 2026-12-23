@@ -2,6 +2,7 @@
 
 #include "toonz/celldatacore.h"
 #include <assert.h>
+#include <algorithm>
 
 #include "toonz/txsheet.h"
 #include "toonz/txshcolumn.h"
@@ -25,7 +26,28 @@ TCellDataCore::TCellDataCore() : m_rowCount(0), m_colCount(0) {}
 TCellDataCore::TCellDataCore(const TCellDataCore *src)
     : m_cells(src->m_cells)
     , m_rowCount(src->m_rowCount)
-    , m_colCount(src->m_colCount) {}
+    , m_colCount(src->m_colCount)
+    , m_zeraryColumns(src->m_zeraryColumns) {}
+
+//-----------------------------------------------------------------------------
+
+TCellDataCore::~TCellDataCore() {}
+
+//-----------------------------------------------------------------------------
+
+void TCellDataCore::keepZeraryColumns() {
+  m_zeraryColumns.clear();
+  for (const TXshCell &cell : m_cells) {
+    TXshZeraryFxLevel *fxLevel =
+        cell.m_level ? cell.m_level->getZeraryFxLevel() : 0;
+    TXshZeraryFxColumn *column = fxLevel ? fxLevel->getColumn() : 0;
+    if (!column) continue;
+    const TSmartObjectP ref(column);
+    if (std::find(m_zeraryColumns.begin(), m_zeraryColumns.end(), ref) ==
+        m_zeraryColumns.end())
+      m_zeraryColumns.push_back(ref);
+  }
+}
 
 //-----------------------------------------------------------------------------
 
@@ -55,6 +77,7 @@ void TCellDataCore::setCells(TXsheet *xsh, int r0, int c0, int r1, int c1) {
     if (!column || column->isEmpty()) continue;
     xsh->getCells(r0, c, m_rowCount, &m_cells[index * m_rowCount]);
   }
+  keepZeraryColumns();
 }
 
 //-----------------------------------------------------------------------------
@@ -89,7 +112,7 @@ bool TCellDataCore::getCells(TXsheet *xsh, int r0, int c0, int &r1, int &c1,
       /*- カラムが変更不可なら次のカラムへ -*/
       if (!canChange(column, index)) continue;
     }
-    if (doZeraryClone && isColumnEmpty) cloneZeraryFx(index, cells);
+    if (doZeraryClone && isColumnEmpty) cloneZeraryFx(xsh, index, cells);
 
     // inserisco le celle
     if (insert) xsh->insertCells(r0, c, m_rowCount);
@@ -188,7 +211,8 @@ bool TCellDataCore::canChange(TXshColumn *column, int index) const {
 
 //-----------------------------------------------------------------------------
 
-void TCellDataCore::cloneZeraryFx(int index, std::vector<TXshCell> &cells) const {
+void TCellDataCore::cloneZeraryFx(TXsheet *xsh, int index,
+                                  std::vector<TXshCell> &cells) const {
   int firstNotEmptyIndex = index * m_rowCount;
   while (firstNotEmptyIndex < (index + 1) * m_rowCount &&
          m_cells[firstNotEmptyIndex].isEmpty())
@@ -198,12 +222,15 @@ void TCellDataCore::cloneZeraryFx(int index, std::vector<TXshCell> &cells) const
       m_cells[firstNotEmptyIndex].m_level->getZeraryFxLevel();
   if (!fxLevel) return;
   TXshZeraryFxColumn *fxColumn = fxLevel->getColumn();
-  assert(fxColumn);
+  assert(fxColumn);  // kept by m_zeraryColumns (known issue 22)
+  if (!fxColumn) return;
   TFx *zeraryFx = fxColumn->getZeraryColumnFx()->getZeraryFx();
   if (zeraryFx) {
     std::wstring fxName = zeraryFx->getName();
     TFx *newZeraryFx    = zeraryFx->clone(false);
-    fxColumn->getXsheet()->getFxDag()->assignUniqueId(newZeraryFx);
+    // the id is the one free in the xsheet pasted into (it was taken from
+    // the copied column's xsheet, freed with its scene meanwhile perhaps)
+    xsh->getFxDag()->assignUniqueId(newZeraryFx);
     newZeraryFx->setName(fxName);
     newZeraryFx->linkParams(zeraryFx);
     TXshZeraryFxLevel *newFxLevel   = new TXshZeraryFxLevel();

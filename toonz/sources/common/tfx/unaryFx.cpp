@@ -88,19 +88,7 @@ std::string TGeometryFx::getAlias(double frame,
     alias += ",";
   }
 
-  return alias +
-         (areAlmostEqual(affine.a11, 0) ? "0" : ::to_string(affine.a11, 5)) +
-         "," +
-         (areAlmostEqual(affine.a12, 0) ? "0" : ::to_string(affine.a12, 5)) +
-         "," +
-         (areAlmostEqual(affine.a13, 0) ? "0" : ::to_string(affine.a13, 5)) +
-         "," +
-         (areAlmostEqual(affine.a21, 0) ? "0" : ::to_string(affine.a21, 5)) +
-         "," +
-         (areAlmostEqual(affine.a22, 0) ? "0" : ::to_string(affine.a22, 5)) +
-         "," +
-         (areAlmostEqual(affine.a23, 0) ? "0" : ::to_string(affine.a23, 5)) +
-         "]";
+  return alias + affineAlias(affine) + "]";
 }
 
 //--------------------------------------------------

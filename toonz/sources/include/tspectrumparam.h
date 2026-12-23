@@ -86,7 +86,7 @@ public:
   void enableMatte(bool on);
 
   bool isMatteEnabled() const;
-  std::string getValueAlias(double frame, int precision) override;
+  std::string getValueAlias(double frame) override;
   bool hasKeyframes() const override;
   void getKeyframes(std::set<double> &frames) const override;
   int getNextKeyframe(double frame) const override;

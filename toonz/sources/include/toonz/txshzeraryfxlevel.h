@@ -31,6 +31,7 @@ class DVAPI TXshZeraryFxLevel final : public TXshLevel {
   PERSIST_DECLARATION(TXshZeraryFxLevel)
 
   TXshZeraryFxColumn *m_zeraryFxColumn;
+  bool m_ownsColumn;  //!< Whether m_zeraryFxColumn is referenced (see below).
 
   DECLARE_CLASS_CODE
 public:
@@ -42,7 +43,15 @@ Return the \b TXshZeraryFxLevel zerary fx level.
 */
   TXshZeraryFxLevel *getZeraryFxLevel() override { return this; }
 
+  //! The column whose own level this is: it holds this level, so the level
+  //! points back at it without a reference (they held one on each other,
+  //! and neither was ever freed: known issue 22); the column sets it to
+  //! null when it dies.
+  void setOwnColumn(TXshZeraryFxColumn *column);
+  //! A level made to carry a zerary fx in copied cells holds its column
+  //! (TCellDataCore::cloneZeraryFx()).
   void setColumn(TXshZeraryFxColumn *column);
+  //! Null once the column whose own level this is has died.
   TXshZeraryFxColumn *getColumn() const { return m_zeraryFxColumn; }
 
   void loadData(TIStream &is) override;

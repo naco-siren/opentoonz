@@ -248,7 +248,7 @@ std::string Iwa_TextFx::getAlias(double frame,
   std::string paramalias("");
   for (int i = 0; i < getParams()->getParamCount(); ++i) {
     TParam *param = getParams()->getParam(i);
-    paramalias += param->getName() + "=" + param->getValueAlias(frame, 3);
+    paramalias += param->getName() + "=" + param->getValueAlias(frame);
   }
 
   if (m_targetType->getValue() == INPUT_TEXT)

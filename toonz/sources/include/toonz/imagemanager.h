@@ -3,6 +3,7 @@
 #ifndef IMAGEMANAGER_H
 #define IMAGEMANAGER_H
 
+#include <atomic>
 #include <memory>
 
 // TnzCore includes
@@ -203,6 +204,10 @@ empty, the result is equivalent to invalidate().
   //! must \b not be deleted.
   ImageBuilder *getBuilder(const std::string &id);
 
+  //! Returns the image in cache that getImage() would return, or null if
+  //! getImage() would have to build one.
+  TImageP getCachedImage(const std::string &id, int imFlags, void *extData);
+
   //! Returns whether the identifier has an associated image in cache.
   bool isCached(const std::string &id);
 
@@ -305,8 +310,8 @@ private:
   TThread::ReadWriteLock
       m_imageBuildingLock;  //!< Image building is mutexed by the ImageManager
 
-  bool m_cached;    //!< Whether the associated image was stored in cache
-  bool m_modified;  //!< Whether the associated image was modified
+  std::atomic<bool> m_cached;    //!< Whether the associated image was stored in cache
+  std::atomic<bool> m_modified;  //!< Whether the associated image was modified
 
 private:
   // Not copyable

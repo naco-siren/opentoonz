@@ -153,7 +153,7 @@ public:
   void saveData(TOStream &os) override;
   std::string getStreamTag() const;
 
-  std::string getValueAlias(double frame, int precision) override;
+  std::string getValueAlias(double frame) override;
 };
 
 DVAPI void splitSpeedInOutSegment(TDoubleKeyframe &k, TDoubleKeyframe &k0,

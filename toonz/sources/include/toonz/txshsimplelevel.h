@@ -182,7 +182,17 @@ public:
   TImageP getFullsampledFrame(const TFrameId &fid,
                               UCHAR imgManagerParamsMask) const;
   TImageInfo *getFrameInfo(const TFrameId &fid, bool toBeModified);
-  TImageP getFrameIcon(const TFrameId &fid) const;
+  //! The frame's image for its icon, if it is in memory: the very one the
+  //! tools edit. For the thread that edits the level.
+  TImageP getFrameIconInMemory(const TFrameId &fid) const;
+  //! The frame's image for its icon (with icon false, the whole image at the
+  //! given subsampling), for another thread: the caller has looked up
+  //! imageId (getImageId()) before, so that the list of the frames, which
+  //! changes meanwhile, is not read.
+  TImageP loadFrameForIcon(const std::string &imageId, const TFrameId &fid,
+                           bool icon, int subsampling = 1) const;
+  //! Puts the frame's image in memory, also for another thread.
+  void loadFrameInMemory(const std::string &imageId, const TFrameId &fid) const;
 
   // Load icon (and image) data of all frames into cache
   void loadAllIconsAndPutInCache(bool cacheImagesAsWell);

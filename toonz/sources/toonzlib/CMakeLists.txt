@@ -106,6 +106,7 @@ set(HEADERS
     ../include/toonz/stage.h
     ../include/toonz/stage2.h
     ../include/toonz/stageobjectutil.h
+    ../include/toonz/framesnapshot.h
     ../include/toonz/stageplayer.h
     ../include/toonz/stagevisitor.h
     ../include/toonz/studiopalette.h
@@ -222,6 +223,7 @@ set(SOURCES
     stage.cpp
     stage2.cpp
     stageobjectutil.cpp
+    framesnapshot.cpp
     stageplayer.cpp
     stagevisitor.cpp
     strokegenerator.cpp

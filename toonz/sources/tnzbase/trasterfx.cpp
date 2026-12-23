@@ -5,6 +5,7 @@
 #include <cmath>
 
 // Core-system includes
+#include "tconvert.h"
 #include "tsystem.h"
 #include "tthreadmessage.h"
 
@@ -181,21 +182,15 @@ inline QString qTraduce(const TAffine &aff) {
 //--------------------------------------------------
 #endif
 
-//--------------------------------------------------
-
-inline std::string traduce(const TAffine &aff) {
-  return
-      // Observe that toString distinguishes + and - 0. That is a problem
-      // when comparing aliases - so near 0 values are explicitly rounded to 0.
-      (areAlmostEqual(aff.a11, 0.0) ? "0" : ::to_string(aff.a11, 5)) + "," +
-      (areAlmostEqual(aff.a12, 0.0) ? "0" : ::to_string(aff.a12, 5)) + "," +
-      (areAlmostEqual(aff.a13, 0.0) ? "0" : ::to_string(aff.a13, 5)) + "," +
-      (areAlmostEqual(aff.a21, 0.0) ? "0" : ::to_string(aff.a21, 5)) + "," +
-      (areAlmostEqual(aff.a22, 0.0) ? "0" : ::to_string(aff.a22, 5)) + "," +
-      (areAlmostEqual(aff.a23, 0.0) ? "0" : ::to_string(aff.a23, 5));
-}
-
 }  // namespace
+
+//------------------------------------------------------------------------------
+
+std::string TRasterFx::affineAlias(const TAffine &aff) {
+  return ::to_exact_string(aff.a11) + ',' + ::to_exact_string(aff.a12) + ',' +
+         ::to_exact_string(aff.a13) + ',' + ::to_exact_string(aff.a21) + ',' +
+         ::to_exact_string(aff.a22) + ',' + ::to_exact_string(aff.a23);
+}
 
 //------------------------------------------------------------------------------
 
@@ -649,7 +644,7 @@ std::string TRasterFx::getAlias(double frame,
   // alias dei valori dei parametri dell'effetto al frame dato
   for (i = 0; i < getParams()->getParamCount(); i++) {
     TParam *param = getParams()->getParam(i);
-    alias += param->getName() + "=" + param->getValueAlias(frame, 3);
+    alias += param->getName() + "=" + param->getValueAlias(frame);
   }
 
   alias += "]";
@@ -710,10 +705,10 @@ void TRasterFx::dryCompute(TRectD &rect, double frame,
     return;
   }
 
-  std::string alias = getAlias(frame, info) + "[" + ::traduce(info.m_affine) +
+  std::string alias = getAlias(frame, info) + "[" + affineAlias(info.m_affine) +
                       "][" + std::to_string(info.m_bpp) + "][" +
                       std::to_string(info.m_linearColorSpace) + "][" +
-                      std::to_string(info.m_colorSpaceGamma) + "]";
+                      ::to_exact_string(info.m_colorSpaceGamma) + "]";
 
   int renderStatus =
       TRenderer::instance().getRenderStatus(TRenderer::renderId());
@@ -939,10 +934,10 @@ void TRasterFx::compute(TTile &tile, double frame,
   }
 
   // Build the fx result alias (in other words, its name)
-  std::string alias = getAlias(frame, info) + "[" + ::traduce(info.m_affine) +
+  std::string alias = getAlias(frame, info) + "[" + affineAlias(info.m_affine) +
                       "][" + std::to_string(info.m_bpp) + "][" +
                       std::to_string(computeInLinear) + "][" +
-                      std::to_string(info.m_colorSpaceGamma) + "]";
+                      ::to_exact_string(info.m_colorSpaceGamma) + "]";
 
   // Extract the interesting tile from requested one
   TTile interestingTile;

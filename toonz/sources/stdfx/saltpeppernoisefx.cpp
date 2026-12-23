@@ -119,8 +119,8 @@ std::string SaltPepperNoiseFx::getAlias(double frame,
   std::string paramalias("");
   for (i = 0; i < getParams()->getParamCount(); i++) {
     TParam *param = getParams()->getParam(i);
-    paramalias += param->getName() + "=" + param->getValueAlias(frame, 3);
-    if (param->getName() == "Animate" && param->getValueAlias(frame, 0) == "1")
+    paramalias += param->getName() + "=" + param->getValueAlias(frame);
+    if (param->getName() == "Animate" && param->getValueAlias(frame) == "1")
       addframe = true;
   }
 

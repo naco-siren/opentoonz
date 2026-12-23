@@ -440,9 +440,9 @@ inline std::string to_string(const TPixel32 &color) {
   return alias;
 }
 
-inline std::string toString(const TSpectrum::ColorKey &key, int precision) {
+inline std::string toString(const TSpectrum::ColorKey &key) {
   std::string alias = "(";
-  alias += ::to_string(key.first, precision) + ",";
+  alias += ::to_exact_string(key.first) + ",";
   alias += to_string(key.second);
   alias += ")";
   return alias;
@@ -450,7 +450,7 @@ inline std::string toString(const TSpectrum::ColorKey &key, int precision) {
 
 }  // namespace
 
-std::string TSpectrumParam::getValueAlias(double frame, int precision) {
+std::string TSpectrumParam::getValueAlias(double frame) {
   std::vector<TSpectrum::ColorKey> keys;
   int keyCount = m_imp->getKeyCount();
   for (int i = 0; i < keyCount; i++) {
@@ -467,10 +467,10 @@ std::string TSpectrumParam::getValueAlias(double frame, int precision) {
     std::vector<TSpectrum::ColorKey>::iterator end = keys.begin();
     std::advance(end, keys.size() - 1);
     for (; it != end; ++it) {
-      alias += toString(*it, precision);
+      alias += toString(*it);
       alias += ",";
     }
-    alias += toString(*it, precision);
+    alias += toString(*it);
   }
 
   alias += ")";

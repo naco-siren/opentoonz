@@ -365,10 +365,11 @@ TImageP ImageManager::getImage(const std::string &id, int imFlags,
   img = builder->build(imFlags, extData);
 
   if (img && _putInCache) {
-    builder->m_cached   = true;
-    builder->m_modified = _toBeModified;
-
+    // in the cache first: others look at m_cached without the building lock
     TImageCache::instance()->add(id, img, true);
+
+    builder->m_modified = _toBeModified;
+    builder->m_cached   = true;
   }
 
   return img;
@@ -472,20 +473,37 @@ ImageBuilder *ImageManager::getBuilder(const std::string &id) {
 
 //-----------------------------------------------------------------------------
 
-bool ImageManager::isCached(const std::string &id) {
-  TThread::WriteLocker locker(&m_imp->m_tableLock);
+TImageP ImageManager::getCachedImage(const std::string &id, int imFlags,
+                                     void *extData) {
+  TThread::ReadLocker tableLocker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
-  return (it == m_imp->m_builders.end()) ? false : it->second->m_cached;
+  if (it == m_imp->m_builders.end()) return TImageP();
+
+  ImageBuilderP &builder = it->second;
+  if (!builder->m_cached || !(builder->m_modified ||
+                              builder->isImageCompatible(imFlags, extData)))
+    return TImageP();
+  return TImageCache::instance()->get(id, false);
+}
+
+//-----------------------------------------------------------------------------
+
+bool ImageManager::isCached(const std::string &id) {
+  TThread::ReadLocker locker(&m_imp->m_tableLock);
+
+  std::map<std::string, ImageBuilderP>::iterator it =
+      m_imp->m_builders.find(id);
+  return it != m_imp->m_builders.end() && it->second->m_cached;
 }
 
 //-----------------------------------------------------------------------------
 
 bool ImageManager::isModified(const std::string &id) {
-  TThread::WriteLocker locker(&m_imp->m_tableLock);
+  TThread::ReadLocker locker(&m_imp->m_tableLock);
 
   std::map<std::string, ImageBuilderP>::iterator it =
       m_imp->m_builders.find(id);
-  return (it == m_imp->m_builders.end()) ? false : it->second->m_modified;
+  return it != m_imp->m_builders.end() && it->second->m_modified;
 }

@@ -59,7 +59,7 @@ std::string toString(SkVD *vd, double sdFrame) {
   std::string result;
 
   for (int p = 0; p < SkVD::PARAMS_COUNT; ++p)
-    result += ::to_string(vd->m_params[p]->getValue(sdFrame), 5) + " ";
+    result += ::to_exact_string(vd->m_params[p]->getValue(sdFrame)) + " ";
 
   return result;
 }
@@ -68,7 +68,7 @@ std::string toString(SkVD *vd, double sdFrame) {
 
 std::string toString(const PlasticSkeleton::vertex_type &vx) {
   // TODO: Add z and rigidity support
-  return ::to_string(vx.P().x, 5) + " " + ::to_string(vx.P().y, 5);
+  return ::to_exact_string(vx.P().x) + " " + ::to_exact_string(vx.P().y);
 }
 
 //-----------------------------------------------------------------------------------

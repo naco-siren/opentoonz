@@ -293,6 +293,11 @@ RasterPainter::RasterPainter(const TDimension &dim, const TAffine &viewAff,
 
 //! Used only for TAB Pro
 void RasterPainter::beginMask() {
+  if (m_record) {
+    flushRasterImages();
+    m_record->addMask(FrameRecord::Item::BeginMask);
+    return;
+  }
   const RasterPainterGl *gl = rasterPainterGl();
   if (m_target || !gl) {
     // no stencil on a raster (nor without OpenGL): the mask is not drawn,
@@ -306,6 +311,11 @@ void RasterPainter::beginMask() {
 }
 //! Used only for TAB Pro
 void RasterPainter::endMask() {
+  if (m_record) {
+    flushRasterImages();
+    m_record->addMask(FrameRecord::Item::EndMask);
+    return;
+  }
   const RasterPainterGl *gl = rasterPainterGl();
   if (m_target || !gl) {
     if (m_hiddenMaskLevel > 0) --m_hiddenMaskLevel;
@@ -318,12 +328,21 @@ void RasterPainter::endMask() {
 }
 //! Used only for TAB Pro
 void RasterPainter::enableMask() {
+  if (m_record) {
+    m_record->addMask(FrameRecord::Item::EnableMask);
+    return;
+  }
   const RasterPainterGl *gl = rasterPainterGl();
   if (m_target || !gl) return;
   gl->enableMask();
 }
 //! Used only for TAB Pro
 void RasterPainter::disableMask() {
+  if (m_record) {
+    flushRasterImages();
+    m_record->addMask(FrameRecord::Item::DisableMask);
+    return;
+  }
   const RasterPainterGl *gl = rasterPainterGl();
   if (m_target || !gl) return;
   flushRasterImages();  // if there are masked raster images, they must come out
@@ -339,6 +358,55 @@ bool RasterPainter::cannotDraw(int what) {
   m_targetFailed = true;
   return false;
 }
+
+//-----------------------------------------------------------------------------
+
+bool RasterPainter::putRaster(const TRaster32P &ras, const TPoint &pos) {
+  if (m_target) {
+    // On the raster as glDrawPixels() blends it on the context
+    if (!m_targetFailed) TRop::over(m_target, ras, pos);
+    return true;
+  }
+  const RasterPainterGl *gl = rasterPainterGl();
+  if (!gl) {
+    cannotDraw(WithoutOpenGl::NoContext);
+    return false;
+  }
+  gl->drawPixels(ras, pos);
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+void RasterPainter::replay(const FrameRecord &record) {
+  for (const FrameRecord::Item &item : record.items()) {
+    switch (item.m_kind) {
+    case FrameRecord::Item::BeginMask:
+      beginMask();
+      break;
+    case FrameRecord::Item::EndMask:
+      endMask();
+      break;
+    case FrameRecord::Item::EnableMask:
+      enableMask();
+      break;
+    case FrameRecord::Item::DisableMask:
+      disableMask();
+      break;
+    case FrameRecord::Item::VectorImage:
+    case FrameRecord::Item::Raster:
+      // as in onImage()
+      if (m_targetFailed || m_hiddenMaskLevel > 0) break;
+      if (item.m_kind == FrameRecord::Item::Raster)
+        putRaster(item.m_raster, item.m_pos);
+      else
+        onVectorImage(item.m_image.getPointer(), item.m_player);
+      break;
+    }
+  }
+}
+
+//-----------------------------------------------------------------------------
 
 int RasterPainter::getNodesCount() { return m_nodes.size(); }
 
@@ -602,28 +670,17 @@ void RasterPainter::flushRasterImages() {
     TRop::quickPut(ras2, ras, TAffine());
   }
 
-  if (m_target) {
-    // On the raster as glDrawPixels() below blends it on the context: the
-    // buffer is premultiplied, its bottom left corner at rect's
-    if (!m_targetFailed) TRop::over(m_target, ras2, rect.getP00());
-    ras->unlock();
-    m_nodes.clear();
-    return;
-  }
-
-  // Now, output the raster buffer on top of the OpenGL buffer
-  const RasterPainterGl *gl = rasterPainterGl();
-  if (!gl) {
-    cannotDraw(WithoutOpenGl::NoContext);
-    ras->unlock();
-    m_nodes.clear();
-    return;
-  }
-  gl->drawPixels(ras2, rect.getP00());
+  // Now, output the raster buffer, which is premultiplied, on top of the
+  // raster or of the OpenGL buffer: its bottom left corner at rect's
+  bool isPut = false;
+  if (m_record)
+    m_record->addRaster(ras2, rect.getP00());
+  else
+    isPut = putRaster(ras2, rect.getP00());
   ras->unlock();
 
-  if (m_vs.m_showBBox && current > -1)
-    gl->drawBBox(m_nodes[current].m_aff, m_nodes[current].m_raster->getSize());
+  if (isPut && !m_target && m_vs.m_showBBox && current > -1)
+    rasterPainterGl()->drawBBox(m_nodes[current].m_aff, m_nodes[current].m_raster->getSize());
 
   m_nodes.clear();
 }
@@ -693,7 +750,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
   if (m_hiddenMaskLevel > 0) return;  // a mask's shape, not drawn
 
   const RasterPainterGl *gl = rasterPainterGl();
-  if (!m_target && !gl) {
+  if (!m_target && !gl && !m_record) {
     cannotDraw(WithoutOpenGl::NoContext);  // nowhere to draw
     return;
   }
@@ -728,7 +785,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
     else if (TToonzImageP ti = img)
       onToonzImage(ti.getPointer(), player);
     else if (TMeshImageP mi = img) {
-      if (m_target) {
+      if (m_target || m_record) {
         // drawMeshImage() draws nothing unless one of these is on
         const PlasticVisualSettings &pvs = m_vs.m_plasticVisualSettings;
         if (pvs.m_drawMeshesWireframe || pvs.m_drawSO || pvs.m_drawRigidity)
@@ -762,6 +819,11 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
 
   if (!player.m_isPlaying && player.m_isCurrentColumn)
     vi->recomputeRegionsIfNeeded();
+
+  if (m_record) {
+    m_record->addVectorImage(vi, player);
+    return;
+  }
 
   const Preferences &prefs = *Preferences::instance();
 

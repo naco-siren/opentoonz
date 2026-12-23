@@ -9,14 +9,6 @@
 # Do not add an entry to make a new leak go away: fix it, or record it in
 # the known issues first. Remove an entry when its issue is fixed.
 
-# 20: createStandardCleanupPalette() returns a palette with a reference that
-# nobody releases; every CleanupParameters (one per TSceneProperties) leaks
-# its palette.
-leak:createStandardCleanupPalette
-
-# 22: TXshZeraryFxColumn and its TXshZeraryFxLevel hold a reference on each
-# other, so no zerary column is ever freed, nor the fx inside it.
-leak:TXshZeraryFxColumn::TXshZeraryFxColumn
 
 # 23: objects that live until the process exits but are not reachable from
 # a global by then: the measures and units of TMeasureManager, the generator

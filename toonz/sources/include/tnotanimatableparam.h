@@ -13,6 +13,7 @@
 #include "tconvert.h"
 
 #include <set>
+#include <type_traits>
 
 #undef DVAPI
 #undef DVVAR
@@ -164,9 +165,13 @@ public:
   void assignKeyframe(double, const TSmartPointerT<TParam> &, double,
                       bool) override {}
 
-  std::string getValueAlias(double, int) override {
-    using namespace std;
-    return to_string(getValue());
+  std::string getValueAlias(double) override {
+    if constexpr (std::is_same<T, double>::value)
+      return ::to_exact_string(getValue());  // std::to_string has 6 decimals
+    else {
+      using namespace std;
+      return to_string(getValue());
+    }
   }
 
   bool hasKeyframes() const override { return 0; };

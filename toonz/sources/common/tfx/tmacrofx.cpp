@@ -503,7 +503,7 @@ std::string TMacroFx::getAlias(double frame,
     for (i = 0; i < m_fxs[j]->getParams()->getParamCount(); i++) {
       if (i > 0) alias += ",";
       TParam *param = m_fxs[j]->getParams()->getParam(i);
-      alias += param->getName() + "=" + param->getValueAlias(frame, 2);
+      alias += param->getName() + "=" + param->getValueAlias(frame);
     }
     alias += ")";
   }

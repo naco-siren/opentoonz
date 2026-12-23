@@ -87,7 +87,7 @@ public:
   //  virtual void enableNotification(bool on) {}
   //  virtual bool isNotificationEnabled() const { return true;}
 
-  std::string getValueAlias(double frame, int precision) override;
+  std::string getValueAlias(double frame) override;
 
   bool isAnimatable() const override { return true; };
   bool isKeyframe(double frame) const override;

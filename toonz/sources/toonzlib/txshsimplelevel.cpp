@@ -561,7 +561,7 @@ TImageInfo* TXshSimpleLevel::getFrameInfo(const TFrameId& fid,
 
 //-----------------------------------------------------------------------------
 
-TImageP TXshSimpleLevel::getFrameIcon(const TFrameId& fid) const {
+TImageP TXshSimpleLevel::getFrameIconInMemory(const TFrameId& fid) const {
   assert(m_type != UNKNOWN_XSHLEVEL);
 
   if (m_frames.count(fid) == 0) return TImageP();
@@ -570,15 +570,28 @@ TImageP TXshSimpleLevel::getFrameIcon(const TFrameId& fid) const {
   extData.m_subs = 1;
   extData.m_icon = true;
 
-  const std::string& imgId = getImageId(fid);
-  TImageP img              = ImageManager::instance()->getImage(
-      imgId, ImageManager::dontPutInCache, &extData);
+  return ImageManager::instance()->getCachedImage(
+      getImageId(fid), ImageManager::dontPutInCache, &extData);
+}
 
-  if (TToonzImageP timg = img) {
-    if (m_palette) timg->setPalette(m_palette.getPointer());
-  }
+//-----------------------------------------------------------------------------
 
-  return img;
+TImageP TXshSimpleLevel::loadFrameForIcon(const std::string& imageId,
+                                          const TFrameId& fid, bool icon,
+                                          int subsampling) const {
+  ImageLoader::BuildExtData extData(this, fid, subsampling);
+  extData.m_icon = icon;
+
+  return ImageManager::instance()->getImage(
+      imageId, ImageManager::dontPutInCache, &extData);
+}
+
+//-----------------------------------------------------------------------------
+
+void TXshSimpleLevel::loadFrameInMemory(const std::string& imageId,
+                                        const TFrameId& fid) const {
+  ImageLoader::BuildExtData extData(this, fid);
+  ImageManager::instance()->getImage(imageId, ImageManager::none, &extData);
 }
 
 //-----------------------------------------------------------------------------

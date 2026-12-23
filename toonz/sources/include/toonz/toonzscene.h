@@ -4,6 +4,7 @@
 #define TOONZSCENE_H
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 // TnzCore includes
@@ -44,6 +45,9 @@ class LevelOptions;
 
 namespace ImagePainter {
 class VisualSettings;
+}
+namespace Stage {
+class RasterPainter;
 }
 
 class DVAPI ToonzScene {
@@ -170,14 +174,26 @@ the specified
   //! interface's OpenGL library (toonzglview) sets it at start-up; without
   //! it renderFrame() draws what the CPU can and says what it left out
   //! (toonz/withoutopengl.h).
-  typedef void (*GlFrameRenderer)(const ToonzScene &scene,
-                                  const TRaster32P &ras, int row,
-                                  const TXsheet *xsh, const TAffine &viewAff,
+  //! \p paint gives the painter what is in the frame.
+  typedef std::function<void(Stage::RasterPainter &)> FramePaint;
+  typedef void (*GlFrameRenderer)(const TRaster32P &ras, const TAffine &viewAff,
                                   const TRect &clipRect,
                                   const ImagePainter::VisualSettings &vs,
-                                  bool checkFlags);
+                                  bool checkFlags, const FramePaint &paint);
   //! Sets it, returning the one it replaces.
   static GlFrameRenderer setGlFrameRenderer(GlFrameRenderer renderer);
+
+  // renderFrame()'s parts, also for FrameSnapshot (toonz/framesnapshot.h):
+
+  //! The affine that fits the camera of \p xsh at \p row in \p size.
+  static TAffine getFrameViewAff(const TDimension &size, int row,
+                                 const TXsheet *xsh);
+  static ImagePainter::VisualSettings getFrameVisualSettings();
+  //! Draws over \p ras what \p paint gives, which may be asked for it more
+  //! than once: on the CPU, or with OpenGL if something needs it.
+  static void drawFrame(const TRaster32P &ras, const TAffine &viewAff,
+                        const ImagePainter::VisualSettings &vs, bool checkFlags,
+                        const FramePaint &paint);
 
   /*!
 Return scene frame count.

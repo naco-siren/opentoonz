@@ -16,8 +16,10 @@
 #include <QPixmap>
 #include <QThreadStorage>
 #include <QEventLoop>
+#include <QElapsedTimer>
 
 // STD includes
+#include <deque>
 #include <map>
 #include <vector>
 #include <set>
@@ -186,12 +188,35 @@ private:
 
   Settings m_settings;
 
+  //! The icons that read what the main thread edits (known issue 116): it
+  //! draws them, or takes a copy of what they need for the icons' thread to
+  //! draw them, one for each turn of its event loop.
+  std::deque<TThread::RunnableP> m_mainTasks;
+  //! What the thread is loading images from files for, before that.
+  std::vector<TThread::RunnableP> m_loaders;
+  //! The one that the icons' thread draws from such a copy.
+  TThread::RunnableP m_preparedTask;
+  unsigned m_requests;  //!< How many icons have been asked for.
+  bool m_mainTasksScheduled;
+  QElapsedTimer m_lastInput;     //!< Since the user last did something.
+  QElapsedTimer m_lastMainTask;  //!< Since the main thread last drew an icon.
+  //! For each icon, the request that the one there is was made for.
+  std::map<std::string, unsigned> m_lastRequests;
+
   int m_sharedPalettes;  //!< How many SharedPalettes there are.
   std::map<TPalette *, TPaletteP> m_paletteCopies;  //!< Made meanwhile.
 
 private:
   TPaletteP copyPalette(TXshSimpleLevel *sl, const TFrameId &fid);
   void addTask(const std::string &id, TThread::RunnableP iconRenderer);
+  void addMainTask(TThread::RunnableP iconRenderer);
+  void scheduleMainTask();
+  void runMainTask();
+  void releasePrepared(const TThread::RunnableP &task);
+
+protected:
+  //! Looks at the application's events for the user's input.
+  bool eventFilter(QObject *obj, QEvent *e) override;
 };
 
 //**********************************************************************************

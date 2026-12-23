@@ -291,6 +291,12 @@ public:
   std::string getAlias(double frame,
                        const TRenderSettings &info) const override;
 
+  //! An affine as an alias has it: the very numbers. Results are shared by
+  //! alias, so with the numbers rounded (to 5 decimals, until known issue 149)
+  //! a result drawn with one affine stood for another's, and which one was
+  //! drawn hung on the order of the render threads.
+  static std::string affineAlias(const TAffine &aff);
+
   virtual void dryCompute(TRectD &rect, double frame,
                           const TRenderSettings &info);
 

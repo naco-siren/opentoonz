@@ -8,6 +8,7 @@
 add_executable(nexttoonz_fx_noqt_tests
     ../toonzlib_noqt/toonzlib_noqt_test_main.cpp
     ../toonzlib/toonzlib_test_env.h
+    ../fx/test_fx_connections.cpp
     ../fx/test_fx_pins.cpp
     ../fx/test_fx_placeholders.cpp
     test_without_service_noqt.cpp

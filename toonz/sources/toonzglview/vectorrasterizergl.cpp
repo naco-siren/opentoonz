@@ -21,7 +21,9 @@
 #include "tthreadmessage.h"
 
 #include <QOffscreenSurface>
+#include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
 #include <QSurfaceFormat>
 
 #include <cassert>
@@ -220,17 +222,19 @@ public:
                                 const TVectorRenderData &rd, TVectorImage *vi,
                                 const TRectD &bbox) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-  //Is this too slow?
-  {
-    QSurfaceFormat format;
-    format.setProfile(QSurfaceFormat::CompatibilityProfile);
-
-    static QOffscreenSurface *surface = nullptr;
-    if (!surface) {
-      surface = new QOffscreenSurface();
-      surface->setFormat(format);
-      surface->create();
-    }
+    // Drawn on the context that is current, in a framebuffer object of its
+    // own; the caller's framebuffer is bound again afterwards (known issue
+    // 95: release() bound the context's default one, so a caller drawing in
+    // a framebuffer object of its own, as ToonzGlView::renderFrame() with a
+    // placed rectangle does for a Plastic level's texture, went on drawing
+    // where nothing read it, and the attributes popped then did not fit that
+    // framebuffer, an OpenGL error on Mesa). The framebuffer object was a
+    // static, made again on every call all the same, and an offscreen surface
+    // was made and never used.
+    QOpenGLContext *context = QOpenGLContext::currentContext();
+    assert(context);
+    GLint previous = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
 
     TRaster32P ras(d);
 
@@ -238,33 +242,20 @@ public:
     glMatrixMode(GL_MODELVIEW), glPushMatrix();
     glMatrixMode(GL_PROJECTION), glPushMatrix();
     {
-      static std::unique_ptr<QOpenGLFramebufferObject> fb;
-      static int lastLx = 0, lastLy = 0;
-      static bool bboxChanged;
+      QOpenGLFramebufferObject fb(d.lx, d.ly);
+      fb.bind();
 
-      if (!fb || d.lx != lastLx || d.ly != lastLy) {
-        bboxChanged = true;
-      }
-      if (bboxChanged){
-        fb.reset(new QOpenGLFramebufferObject(d.lx, d.ly));
-        lastLx = d.lx;
-        lastLy = d.ly;
-      }
-      fb->bind();
+      glViewport(0, 0, d.lx, d.ly);
+      glClearColor(0, 0, 0, 0);
+      glClear(GL_COLOR_BUFFER_BIT);
 
-      if (bboxChanged) {
-        glViewport(0, 0, d.lx, d.ly);
-        glClearColor(0, 0, 0, 0);
-        glClear(GL_COLOR_BUFFER_BIT);
+      glMatrixMode(GL_PROJECTION);
+      glLoadIdentity();
+      gluOrtho2D(bbox.x0, bbox.x1, bbox.y0, bbox.y1);
 
-        glMatrixMode(GL_PROJECTION);
-        glLoadIdentity();
-        gluOrtho2D(bbox.x0, bbox.x1, bbox.y0, bbox.y1);
+      glMatrixMode(GL_MODELVIEW);
+      glLoadIdentity();
 
-        glMatrixMode(GL_MODELVIEW);
-        glLoadIdentity();
-      }
-      
       tglDraw(rd, vi);
 
       glFlush();
@@ -272,7 +263,7 @@ public:
       glReadPixels(0, 0, d.lx, d.ly, GL_BGRA, GL_UNSIGNED_BYTE,
                    ras->getRawData());
 
-      fb->release();
+      context->functions()->glBindFramebuffer(GL_FRAMEBUFFER, previous);
     }
     glMatrixMode(GL_MODELVIEW), glPopMatrix();
     glMatrixMode(GL_PROJECTION), glPopMatrix();
@@ -281,14 +272,13 @@ public:
 
     TRasterImageP ri = TRasterImageP(ras);
 
-    int offsetX      = bbox.x1 - (d.lx / 2);
-    int offsetY      = bbox.y1 - (d.ly / 2);
+    int offsetX = bbox.x1 - (d.lx / 2);
+    int offsetY = bbox.y1 - (d.ly / 2);
     ri->setOffset(TPoint(offsetX, offsetY));
 
     assert(glGetError() == 0);
 
     return ri;
-  }
   }
 };
 

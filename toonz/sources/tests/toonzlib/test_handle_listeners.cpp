@@ -10,6 +10,7 @@
 
 #include "tfx.h"
 #include "tpalette.h"
+#include "toonz/cleanupparameters.h"
 #include "toonz/palettecontrollercore.h"
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tframehandlecore.h"
@@ -221,4 +222,38 @@ TEST(HandleListeners, PaletteControllerCore) {
     EXPECT_FALSE(c);
     EXPECT_FALSE(told);  // checkPaletteLock is not told by a destroyed one
   }
+}
+
+// The cleanup palette has one owner, its CleanupParameters (it had a
+// reference more, never released: known issue 20); the controller holds one
+// while its handles show it, so that they do not point at a freed palette
+// when the owner dies first, as a scene replaced by another does before the
+// handle is told of the new palette.
+TEST(HandleListeners, TheCleanupPaletteHasOneOwner) {
+  auto params = std::make_unique<CleanupParameters>();
+  TPaletteP probe = params->m_cleanupPalette;
+  EXPECT_EQ(probe->getRefCount(), 2);  // params and probe
+
+  PaletteControllerCore c;
+  c.assignCleanupPalette(probe.getPointer());
+  c.editCleanupPalette();
+  EXPECT_EQ(c.getCurrentPalette()->getPalette(), probe.getPointer());
+  EXPECT_EQ(probe->getRefCount(), 3);  // and the controller
+
+  params.reset();  // the owner goes first
+  EXPECT_EQ(probe->getRefCount(), 2);
+  EXPECT_EQ(c.getCurrentCleanupPalette()->getPalette(), probe.getPointer());
+  EXPECT_TRUE(probe->isCleanupPalette());
+
+  TPaletteP other = new TPalette();
+  c.assignCleanupPalette(other.getPointer());
+  EXPECT_EQ(c.getCurrentPalette()->getPalette(), other.getPointer());
+  EXPECT_EQ(probe->getRefCount(), 1);  // let go of: only the probe is left
+  EXPECT_EQ(other->getRefCount(), 2);
+
+  // switched through the handle itself, as the cleanup settings do
+  c.getCurrentCleanupPalette()->setPalette(probe.getPointer());
+  EXPECT_EQ(c.getCurrentPalette()->getPalette(), probe.getPointer());
+  EXPECT_EQ(other->getRefCount(), 1);
+  EXPECT_EQ(probe->getRefCount(), 2);
 }

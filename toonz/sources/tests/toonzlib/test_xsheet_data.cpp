@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include "tfxutil.h"
 #include "timagecache.h"
 #include "tpalette.h"
 #include "tstroke.h"
@@ -17,6 +18,7 @@
 #include "toonz/fxdag.h"
 #include "toonz/stageobjectsdatacore.h"
 #include "toonz/tcolumnfxset.h"
+#include "toonz/tcolumnfx.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
 #include "toonz/tstageobject.h"
@@ -27,6 +29,8 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/txshzeraryfxcolumn.h"
+#include "toonz/txshzeraryfxlevel.h"
 
 #include <memory>
 #include <string>
@@ -132,6 +136,48 @@ TEST_F(XsheetData, CellsAreInsertedOrReplaceTheOldOnes) {
   EXPECT_TRUE(data.getCells(m_xsh, 2, 0, r1, c1, false));
   EXPECT_EQ(cells(0), "a2 a3 a2 a3 a3 a4");
   EXPECT_EQ(cells(1), "b2 b3 b2 b3 b3");
+}
+
+// A zerary fx column and its level held a reference on each other, so
+// neither was ever freed (known issue 22); the level points back at its
+// column without one now. Copied cells keep the column they come from, for
+// pasting takes the fx from there, also into another scene once the first
+// one is gone.
+TEST_F(XsheetData, ZeraryColumnsAreFreedAndCopiedCellsKeepTheirFx) {
+  {
+    TXshColumnP column = new TXshZeraryFxColumn(3);
+    EXPECT_EQ(column->getRefCount(), 1);  // was 2: its level held it
+  }
+
+  TFxP card = TFxUtil::makeColorCard(TPixel32(30, 50, 110, 255));
+  auto source = std::make_unique<ToonzScene>();
+  TProjectManager::instance()->initializeScene(source.get());
+  auto *column = new TXshZeraryFxColumn(3);
+  column->getZeraryColumnFx()->setZeraryFx(card.getPointer());
+  source->getXsheet()->insertColumn(0, column);
+
+  auto data = std::make_unique<TCellDataCore>();
+  data->setCells(source->getXsheet(), 0, 0, 2, 0);
+  TXshLevelP level = data->getCell(0, 0).m_level;
+  ASSERT_TRUE(level->getZeraryFxLevel());
+  EXPECT_EQ(level->getZeraryFxLevel()->getColumn(), column);
+  source.reset();  // the column lives on in the copied cells only
+  EXPECT_EQ(level->getZeraryFxLevel()->getColumn(), column);
+
+  ToonzScene target;
+  TProjectManager::instance()->initializeScene(&target);
+  int r1, c1;
+  EXPECT_TRUE(data->getCells(target.getXsheet(), 0, 0, r1, c1));
+  TXshColumn *pasted = target.getXsheet()->getColumn(0);
+  ASSERT_TRUE(pasted && pasted->getZeraryFxColumn());
+  TFx *fx = pasted->getZeraryFxColumn()->getZeraryColumnFx()->getZeraryFx();
+  ASSERT_TRUE(fx);
+  EXPECT_NE(fx, card.getPointer());  // a clone
+  EXPECT_EQ(fx->getFxType(), card->getFxType());
+  EXPECT_EQ(pasted->getMaxFrame(), 2);
+
+  data.reset();  // and now it is freed: its level no longer points at it
+  EXPECT_EQ(level->getZeraryFxLevel()->getColumn(), nullptr);
 }
 
 TEST_F(XsheetData, CellsStayOutOfALockedColumn) {

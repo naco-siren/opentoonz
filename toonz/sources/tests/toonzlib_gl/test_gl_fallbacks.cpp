@@ -155,14 +155,10 @@ TEST_F(GlFallbacks, PlacedRectRender) {
   ASSERT_TRUE(context.makeCurrent(&surface));
 
   std::ostringstream s;
+  // plastic_basic: its level's texture is made by the vector rasteriser's
+  // fallback, which left the frame's framebuffer object unbound, so the
+  // Plastic level was drawn where nothing read it (known issue 95)
   for (const char *name : {"plastic_basic", "vector_basic", "subxsheet"}) {
-#ifdef LINUX
-    // Mesa (the VM's software OpenGL) leaves an OpenGL error behind in the
-    // vector rasteriser's fallback that a Plastic level's texture goes
-    // through, and the debug build asserts there is none (known issue 95);
-    // macOS pins this one.
-    if (std::string(name) == "plastic_basic") continue;
-#endif
     std::unique_ptr<ToonzScene> scene = loadScene(name);
     TXsheet *xsh = scene->getXsheet();
     for (int row : {0, 5}) {

@@ -1206,8 +1206,8 @@ string TDoubleParam::getStreamTag() const { return "doubleParam"; }
 
 //-------------------------------------------------------------------
 
-string TDoubleParam::getValueAlias(double frame, int precision) {
-  return ::to_string(getValue(frame), precision);
+string TDoubleParam::getValueAlias(double frame) {
+  return ::to_exact_string(getValue(frame));
 }
 
 //-------------------------------------------------------------------

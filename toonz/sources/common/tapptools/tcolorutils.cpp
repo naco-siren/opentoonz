@@ -982,7 +982,10 @@ void TColorUtils::buildPrecisePalette(std::set<TPixel32> &palette,
   int count = maxColorCount;
   raster->lock();
   for (y = 1; y < ly - 1 && count > 0; y++) {
-    TPixel *pix = raster->pixels(y);
+    // the pixel of column x, as in buildPalette() (it was the one of column
+    // x - 1: the first column, which is border, was taken, and the last but
+    // one never)
+    TPixel *pix = raster->pixels(y) + 1;
     for (x = 1; x < lx - 1 && count > 0; x++, pix++) {
       if (!find(palette, *pix)) {
         TPixel color = *pix;

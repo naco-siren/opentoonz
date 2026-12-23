@@ -5,6 +5,8 @@
 
 #include "ttzpimagefx.h"
 
+#include "tconvert.h"
+
 //**********************************************************************************************
 //    Global  functions
 //**********************************************************************************************
@@ -110,7 +112,8 @@ bool PaletteFilterFxRenderData::operator==(
 std::string PaletteFilterFxRenderData::toString() const {
   std::string alias;
   std::set<int>::const_iterator it = m_colors.begin();
-  for (; it != m_colors.end(); ++it) alias += std::to_string(*it);
+  // a comma after each: 1 and 12 are not 112 (known issue 151)
+  for (; it != m_colors.end(); ++it) alias += std::to_string(*it) + ",";
   alias += "keep=" + std::to_string(m_keep);
   alias += "type=" + std::to_string(m_type);
   return alias;
@@ -142,127 +145,130 @@ SandorFxRenderData::SandorFxRenderData(Type type, int argc,
 
 //------------------------------------------------------------------------------
 
+// What the picture is drawn with: the parameters as text (m_args), and the
+// structs of parameters, which the fxs fill too and of which the blend reads
+// the smoothness and the bounding boxes the sizes. The alias had the structs
+// only, without the type and with m_upWDiagonal in place of m_doWDiagonal
+// (known issue 151); it has all of them now, exactly.
+namespace {
+std::string paramsString(const SandorFxRenderData &d) {
+  auto x = [](double v) { return ::to_exact_string(v) + " "; };
+  auto b = [](bool v) { return std::string(v ? "1 " : "0 "); };
+  std::string s;
+  switch (d.m_type) {
+  case BlendTz: {
+    const BlendTzParams &p = d.m_blendParams;
+    s = ::to_string(p.m_colorIndex) + " " + b(p.m_noBlending) + x(p.m_amount) +
+        x(p.m_smoothness) + std::to_string(p.m_superSampling);
+    break;
+  }
+  case Calligraphic:
+  case OutBorder: {
+    const CalligraphicParams &p = d.m_callParams;
+    s = ::to_string(p.m_colorIndex) + " " + x(p.m_thickness) +
+        x(p.m_horizontal) + x(p.m_vertical) + x(p.m_upWDiagonal) +
+        x(p.m_doWDiagonal) + x(p.m_accuracy) + x(p.m_noise);
+    break;
+  }
+  case ArtAtContour: {
+    const ArtAtContourParams &p = d.m_contourParams;
+    s = ::to_string(p.m_colorIndex) + " " + x(p.m_maxSize) + x(p.m_minSize) +
+        x(p.m_maxOrientation) + x(p.m_minOrientation) + b(p.m_randomness) +
+        x(p.m_maxDistance) + x(p.m_minDistance) + x(p.m_density) +
+        b(p.m_keepLine) + b(p.m_keepColor) + b(p.m_includeAlpha) +
+        x(d.m_controllerBBox.x0) + x(d.m_controllerBBox.y0) +
+        x(d.m_controllerBBox.x1) + x(d.m_controllerBBox.y1);
+    break;
+  }
+  }
+  return s;
+}
+}  // namespace
+
 bool SandorFxRenderData::operator==(const TRasterFxRenderData &data) const {
   const SandorFxRenderData *theData =
       dynamic_cast<const SandorFxRenderData *>(&data);
   if (!theData) return false;
 
-  if (m_type == BlendTz)
-    return (theData->m_blendParams.m_colorIndex == m_blendParams.m_colorIndex &&
-            theData->m_blendParams.m_noBlending == m_blendParams.m_noBlending &&
-            theData->m_blendParams.m_amount == m_blendParams.m_amount &&
-            theData->m_blendParams.m_smoothness == m_blendParams.m_smoothness);
-
-  if (m_type == Calligraphic || m_type == OutBorder)
-    return (theData->m_callParams.m_colorIndex == m_callParams.m_colorIndex &&
-            theData->m_callParams.m_thickness == m_callParams.m_thickness &&
-            theData->m_callParams.m_doWDiagonal == m_callParams.m_doWDiagonal &&
-            theData->m_callParams.m_noise == m_callParams.m_noise &&
-            theData->m_callParams.m_horizontal == m_callParams.m_horizontal &&
-            theData->m_callParams.m_vertical == m_callParams.m_vertical &&
-            theData->m_callParams.m_accuracy == m_callParams.m_accuracy &&
-            theData->m_callParams.m_upWDiagonal == m_callParams.m_upWDiagonal);
-
-  if (m_type == ArtAtContour)
-    return (
-        theData->m_contourParams.m_density == m_contourParams.m_density &&
-        theData->m_contourParams.m_colorIndex == m_contourParams.m_colorIndex &&
-        theData->m_contourParams.m_keepLine == m_contourParams.m_keepLine &&
-        theData->m_contourParams.m_maxOrientation ==
-            m_contourParams.m_maxOrientation &&
-        theData->m_contourParams.m_maxDistance ==
-            m_contourParams.m_maxDistance &&
-        theData->m_contourParams.m_maxSize == m_contourParams.m_maxSize &&
-        theData->m_contourParams.m_minOrientation ==
-            m_contourParams.m_minOrientation &&
-        theData->m_contourParams.m_minDistance ==
-            m_contourParams.m_minDistance &&
-        theData->m_contourParams.m_minSize == m_contourParams.m_minSize &&
-        theData->m_contourParams.m_randomness == m_contourParams.m_randomness &&
-        theData->m_contourParams.m_keepColor == m_contourParams.m_keepColor &&
-        theData->m_contourParams.m_includeAlpha ==
-            m_contourParams.m_includeAlpha &&
-        theData->m_controllerAlias == m_controllerAlias);
-
-  return false;
+  if (theData->m_type != m_type || theData->m_argc != m_argc ||
+      theData->m_border != m_border || theData->m_shrink != m_shrink ||
+      theData->m_controllerAlias != m_controllerAlias)
+    return false;
+  for (int i = 0; i < m_argc; i++)
+    if (theData->m_args[i] != m_args[i]) return false;
+  return paramsString(*theData) == paramsString(*this);
 }
 
 //------------------------------------------------------------------------------
 
 std::string SandorFxRenderData::toString() const {
-  std::string alias;
-  if (m_type == BlendTz) {
-    alias += ::to_string(m_blendParams.m_colorIndex) + " ";
-    alias += std::to_string(m_blendParams.m_smoothness) + " ";
-    alias += std::to_string(m_blendParams.m_amount) + " ";
-    alias += std::to_string(m_blendParams.m_noBlending);
-    return alias;
-  }
-
-  if (m_type == Calligraphic || m_type == OutBorder) {
-    alias += ::to_string(m_callParams.m_colorIndex) + " ";
-    alias += std::to_string(m_callParams.m_noise) + " ";
-    alias += std::to_string(m_callParams.m_accuracy) + " ";
-    alias += std::to_string(m_callParams.m_upWDiagonal) + " ";
-    alias += std::to_string(m_callParams.m_vertical) + " ";
-    alias += std::to_string(m_callParams.m_upWDiagonal) + " ";
-    alias += std::to_string(m_callParams.m_horizontal) + " ";
-    alias += std::to_string(m_callParams.m_thickness);
-    return alias;
-  }
-
-  if (m_type == ArtAtContour) {
-    alias += std::to_string(m_contourParams.m_maxSize) + " ";
-    alias += std::to_string(m_contourParams.m_minSize) + " ";
-    alias += std::to_string(m_contourParams.m_maxOrientation) + " ";
-    alias += std::to_string(m_contourParams.m_minOrientation) + " ";
-    alias += std::to_string(m_contourParams.m_randomness) + " ";
-    alias += std::to_string(m_contourParams.m_maxDistance) + " ";
-    alias += std::to_string(m_contourParams.m_minDistance) + " ";
-    alias += std::to_string(m_contourParams.m_density) + " ";
-    alias += std::to_string(m_contourParams.m_keepLine) + " ";
-    alias += std::to_string(m_contourParams.m_keepColor) + " ";
-    alias += std::to_string(m_contourParams.m_includeAlpha) + " ";
-    alias += ::to_string(m_contourParams.m_colorIndex) + " ";
-    alias += m_controllerAlias;
-    return alias;
-  }
-
+  std::string alias = "sandor" + std::to_string(m_type) + "(";
+  for (int i = 0; i < m_argc; i++) alias += m_args[i] + ";";
+  alias += std::to_string(m_border) + ";" + std::to_string(m_shrink) + ";" +
+           m_controllerAlias + ";" + paramsString(*this) + ")";
   return alias;
 }
 
 //------------------------------------------------------------------------------
 
-TRectD SandorFxRenderData::getBBoxEnlargement(const TRectD &bbox) {
+bool SandorFxRenderData::getEnlargement(double scale,
+                                        double &enlargement) const {
   switch (m_type) {
   case BlendTz: {
     // Nothing happen, unless we have color 0 among the blended ones. In such
-    // case,
-    // we have to enlarge the bbox proportionally to the amount param.
+    // case, we have to enlarge the bbox proportionally to the amount param.
     std::vector<std::string> items;
     std::string indexes = std::string(m_argv[0]);
     parseIndexes(indexes, items);
     PaletteFilterFxRenderData paletteFilterData;
     insertIndexes(items, &paletteFilterData);
 
-    if (paletteFilterData.m_colors.size() > 0 &&
-        *paletteFilterData.m_colors.begin() == 0)
-      return bbox.enlarge(m_blendParams.m_amount);
-
-    return bbox;
+    if (paletteFilterData.m_colors.empty() ||
+        *paletteFilterData.m_colors.begin() != 0)
+      return false;
+    enlargement = m_blendParams.m_amount * scale;
+    return true;
   }
 
   case Calligraphic:
   case OutBorder:
-    return bbox.enlarge(m_callParams.m_thickness);
+    enlargement = m_callParams.m_thickness * scale;
+    return true;
 
   case ArtAtContour:
-    return bbox.enlarge(std::max(tceil(m_controllerBBox.getLx()),
-                                 tceil(m_controllerBBox.getLy())) *
-                        m_contourParams.m_maxSize);
+    enlargement = std::max(tceil(m_controllerBBox.getLx()),
+                           tceil(m_controllerBBox.getLy())) *
+                  m_contourParams.m_maxSize * scale;
+    return true;
 
   default:
     assert(false);
-    return bbox;
+    return false;
   }
+}
+
+//------------------------------------------------------------------------------
+
+TRectD SandorFxRenderData::getBBoxEnlargement(const TRectD &bbox) {
+  double enlargement;
+  return getEnlargement(1.0, enlargement) ? bbox.enlarge(enlargement) : bbox;
+}
+
+//------------------------------------------------------------------------------
+
+int getSandorEnlargement(const std::vector<TRasterFxRenderDataP> &fxs,
+                         double scale) {
+  // The most of them: each fx draws on the same raster. It was the last one's
+  // (known issue 152). One alone gives what it gave, with none it is 1.
+  bool any        = false;
+  int enlargement = 1;
+  for (const TRasterFxRenderDataP &fx : fxs) {
+    auto *sandorData = dynamic_cast<SandorFxRenderData *>(fx.getPointer());
+    double value;
+    if (sandorData && sandorData->getEnlargement(scale, value)) {
+      enlargement = any ? std::max(enlargement, (int)value) : (int)value;
+      any         = true;
+    }
+  }
+  return enlargement;
 }

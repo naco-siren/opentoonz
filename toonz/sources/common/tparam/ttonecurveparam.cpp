@@ -292,9 +292,13 @@ void TToneCurveParam::setDefaultPoints(const std::vector<TPointD> &value) {
 
 //---------------------------------------------------------
 
-std::string TToneCurveParam::getValueAlias(double frame, int precision) {
-  return getCurrentParamSet()->getValueAlias(frame, precision) +
-         m_isLinear->getValueAlias(frame, precision);
+std::string TToneCurveParam::getValueAlias(double frame) {
+  // every channel, as the fx draws with all of them; only the one shown in
+  // the editor was here (known issue 151)
+  std::string alias;
+  for (int c = RGBA; c <= Alpha; ++c)
+    alias += getParamSet(ToneChannel(c))->getValueAlias(frame);
+  return alias + m_isLinear->getValueAlias(frame);
 }
 
 //---------------------------------------------------------

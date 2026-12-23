@@ -7,7 +7,11 @@
 #include "timage.h"
 #include "trastercm.h"
 #include "trasterimage.h"
+#include "tpalette.h"
+#include "tvectorimage.h"
+#include <map>
 #include <string>
+#include <vector>
 
 // TnzExt includes
 #include "ext/plasticvisualsettings.h"
@@ -245,6 +249,48 @@ DVAPI const RasterPainterGl *setRasterPainterGl(const RasterPainterGl *gl);
 DVAPI const RasterPainterGl *rasterPainterGl();
 
 //**********************************************************************************************
+//    FrameRecord  declaration
+//**********************************************************************************************
+
+//! What a RasterPainter would draw of a frame, kept to be drawn later by
+//! another thread (RasterPainter::setRecord() and replay()): nothing in it
+//! belongs to the scene. See FrameSnapshot (toonz/framesnapshot.h), which is
+//! what to use.
+class DVAPI FrameRecord {
+public:
+  struct Item {
+    enum Kind {
+      VectorImage,
+      Raster,
+      BeginMask,
+      EndMask,
+      EnableMask,
+      DisableMask
+    } m_kind;
+
+    TVectorImageP m_image;  //!< A copy, with a palette of its own.
+    Player m_player;        //!< Without its level and its xsheet.
+
+    TRaster32P m_raster;  //!< Raster images already put together.
+    TPoint m_pos;         //!< Where its bottom left corner goes.
+  };
+
+private:
+  std::vector<Item> m_items;
+  //! The copies made, while recording.
+  std::map<const TVectorImage *, TVectorImageP> m_imageCopies;
+  std::map<TPalette *, TPaletteP> m_paletteCopies;
+
+public:
+  const std::vector<Item> &items() const { return m_items; }
+
+  void addVectorImage(const TVectorImage *vi, const Player &player);
+  void addRaster(const TRaster32P &ras, const TPoint &pos);
+  void addMask(Item::Kind kind);
+  void finish();
+};
+
+//**********************************************************************************************
 //    Specific Visitor  declarations
 //**********************************************************************************************
 
@@ -337,10 +383,14 @@ private:
   bool m_drawWhatItCan = false;  //!< See setDrawWhatItCan()
   int m_hiddenMaskLevel = 0;  //!< Masks drawn without a stencil: not shown
   int m_missing        = 0;      //!< See missing()
+  FrameRecord *m_record = nullptr;  //!< See setRecord()
 
   //! Something cannot be drawn on m_target (or anywhere): false when the
   //! painter is to give up, true when it goes on without it.
   bool cannotDraw(int what);  // a WithoutOpenGl::What
+
+  //! Blends \p ras (premultiplied) on what is drawn on, at \p pos.
+  bool putRaster(const TRaster32P &ras, const TPoint &pos);
 
 public:
   RasterPainter(const TDimension &dim, const TAffine &viewAff,
@@ -392,6 +442,13 @@ public:
   //! toonz/withoutopengl.h).
   void setDrawWhatItCan(bool on) { m_drawWhatItCan = on; }
   int missing() const { return m_missing; }
+
+  //! Draws nothing, and notes in \p record what it would draw; replay()
+  //! then draws it, in a painter with the same size, affine and settings and
+  //! with no checks. For the settings of ToonzScene::renderFrame() only: no
+  //! meshes, no Plastic deformations, no onion skin.
+  void setRecord(FrameRecord *record) { m_record = record; }
+  void replay(const FrameRecord &record);
 };
 
 //=============================================================================

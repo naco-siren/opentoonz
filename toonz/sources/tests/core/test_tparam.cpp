@@ -16,6 +16,7 @@
 #include "tnotanimatableparam.h"
 #include "tparamcontainer.h"
 #include "tparamset.h"
+#include "tspectrumparam.h"
 #include "tstream.h"
 #include "ttonecurveparam.h"
 
@@ -461,12 +462,12 @@ TEST(TBoolParam, ValueDefaultAndReset) {
   EXPECT_EQ(counter.m_count, 1);
   b.setValue(false);  // unchanged: no notification
   EXPECT_EQ(counter.m_count, 1);
-  EXPECT_EQ(b.getValueAlias(0, 0), "0");
+  EXPECT_EQ(b.getValueAlias(0), "0");
 
   b.reset();
   EXPECT_TRUE(b.getValue());
   EXPECT_EQ(counter.m_count, 2);
-  EXPECT_EQ(b.getValueAlias(0, 0), "1");
+  EXPECT_EQ(b.getValueAlias(0), "1");
   b.removeObserver(&counter);
 }
 
@@ -705,4 +706,48 @@ TEST(BindParam, LinkParamsSharesTheParamObjects) {
   EXPECT_NE(b->m_radius.getPointer(), a->m_radius.getPointer());
   EXPECT_EQ(b->getLinkedFx(), b);
   EXPECT_EQ(b->m_radius->getValue(0), 42.0);  // the clone keeps the values
+}
+
+//-----------------------------------------------------------------------------
+// Value aliases (known issue 150): what results are shared by, so they are
+// the values exactly. A double param had 3 decimals, a not animatable one 6.
+
+TEST(ValueAlias, TellsEveryTwoValuesApart) {
+  const double near = std::nextafter(0.25, 1.0);
+
+  TDoubleParam d(0.25);
+  const std::string at = d.getValueAlias(0);
+  EXPECT_EQ(at, "0.25");
+  d.setValue(1, near);
+  EXPECT_NE(d.getValueAlias(1), at);
+  TDoubleParam minusZero(-0.0), zero(0.0);
+  EXPECT_EQ(minusZero.getValueAlias(0), zero.getValueAlias(0));
+
+  TNADoubleParam na(0.25);
+  EXPECT_EQ(na.getValueAlias(0), "0.25");
+  na.setValue(0.2500001);
+  EXPECT_NE(na.getValueAlias(0), "0.25");
+
+  TPointParam p(TPointD(1, 2)), q(TPointD(1, 2 + 1e-9));
+  EXPECT_EQ(p.getValueAlias(0), "(1,2)");
+  EXPECT_NE(q.getValueAlias(0), p.getValueAlias(0));
+
+  std::vector<TSpectrum::ColorKey> keys = {
+      {0.0, TPixel32::Black}, {0.5, TPixel32::Red}};
+  TSpectrumParam s(keys);
+  keys[1].first = 0.5000001;
+  TSpectrumParam t(keys);
+  EXPECT_NE(s.getValueAlias(0), t.getValueAlias(0));
+}
+
+// Known issue 151: a tone curve's alias had only the channel shown in the
+// editor, the fx draws with all six.
+TEST(ValueAlias, HasEveryChannelOfAToneCurve) {
+  TToneCurveParam a, b;
+  ASSERT_EQ(a.getCurrentChannel(), TToneCurveParam::RGBA);
+  EXPECT_EQ(a.getValueAlias(0), b.getValueAlias(0));
+  TPointParamP red = b.getParamSet(TToneCurveParam::Red)->getParam(4);
+  ASSERT_TRUE(red);
+  red->setDefaultValue(TPointD(60, 80));
+  EXPECT_NE(a.getValueAlias(0), b.getValueAlias(0));
 }

@@ -14,6 +14,7 @@
 // STD includes
 #include <set>
 #include <memory>  // For std::unique_ptr
+#include <mutex>
 
 #include "tfx.h"
 
@@ -151,7 +152,10 @@ public:
 
   TParamContainer m_paramContainer;
 
+  // The frames of a render connect to the same fxs of the scene, and drop
+  // their connections in the threads that render them (known issue 142)
   std::set<TFxPort *> m_outputPort;
+  std::mutex m_outputPortMutex;
   TFxTimeRegion m_activeTimeRegion;
   std::set<TFxObserver *> m_observers;
 
@@ -505,12 +509,14 @@ void TFx::clearDynamicPortGroup(int g) {
 
 bool TFx::addOutputConnection(TFxPort *port) {
   assert(port->getFx() == this);
+  std::lock_guard<std::mutex> locker(m_imp->m_outputPortMutex);
   return m_imp->m_outputPort.insert(port).second;
 }
 
 //--------------------------------------------------
 
 bool TFx::removeOutputConnection(TFxPort *port) {
+  std::lock_guard<std::mutex> locker(m_imp->m_outputPortMutex);
   std::set<TFxPort *>::iterator it = m_imp->m_outputPort.find(port);
   if (it == m_imp->m_outputPort.end()) return false;
 
@@ -520,11 +526,15 @@ bool TFx::removeOutputConnection(TFxPort *port) {
 
 //--------------------------------------------------
 
-int TFx::getOutputConnectionCount() const { return m_imp->m_outputPort.size(); }
+int TFx::getOutputConnectionCount() const {
+  std::lock_guard<std::mutex> locker(m_imp->m_outputPortMutex);
+  return m_imp->m_outputPort.size();
+}
 
 //--------------------------------------------------
 
 TFxPort *TFx::getOutputConnection(int i) const {
+  std::lock_guard<std::mutex> locker(m_imp->m_outputPortMutex);
   assert(0 <= i && i <= (int)m_imp->m_outputPort.size());
   std::set<TFxPort *>::iterator it = m_imp->m_outputPort.begin();
   std::advance(it, i);
