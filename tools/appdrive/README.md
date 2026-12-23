@@ -30,6 +30,7 @@ tools/appdrive/drive.py --compare tools/appdrive/records <目录>
 | `clipboard`、`scene` | 剪贴板里是哪种数据；场景改没改过 |
 | `ASKED`、`ANSWER` | 弹出的对话框和按钮；选了哪个。没有给答案的一律关掉 |
 | `returned` | 步骤没有做成，或者函数有返回值 |
+| `CACHE misplaced` | 图像缓存里登记错的地址（`TImageCache::misplacedAddresses()`），每个 id 只记一次。新建的图碰巧落在这个地址上就会被当成那个 id 的图（已知问题 99、157），所以不论这次撞没撞上，有这一行就是错 |
 
 最后一行是 `DONE`。没有的话就是应用崩溃或超时，看 `<用例>.app.log`（里面有调用栈）。
 
