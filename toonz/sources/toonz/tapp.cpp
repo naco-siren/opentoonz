@@ -165,10 +165,11 @@ TApp::TApp()
     TSelection *selection = m_currentSelection->getSelection();
     if (auto cells = dynamic_cast<TCellSelection *>(selection))
       cells->selectCells(r0, c0, r1, c1);
-    else if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection)) {
-      both->getKeyframeSelection()->selectNone();
+    else if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection))
+      // the keyframes are the keyframe drag's: a drag of both is undone keys
+      // first, cells second (and redone the other way round)
       both->getCellSelection()->selectCells(r0, c0, r1, c1);
-    } else if (selection)
+    else if (selection)
       selection->selectNone();
   };
 

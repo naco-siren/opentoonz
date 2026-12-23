@@ -363,6 +363,7 @@ public:
     if (!(m_cells.m_qualifiers & eCopyCells))
       m_cells.moveCells(m_cells.m_startRow, m_cells.m_startCol);
     m_cells.removeNewColumns();
+    select(m_cells.m_startRow, m_cells.m_startCol);
     notify();
   }
 
@@ -386,7 +387,16 @@ public:
         m_cells.undoMoveCells(m_cells.m_startRow, m_cells.m_startCol);
     }
     m_cells.moveCells();
+    select(m_cells.m_row, m_cells.m_col);
     notify();
+  }
+
+  // The block where it is now (known issue 155: the selection stayed where it
+  // was, on other cells)
+  void select(int r, int c) const {
+    if (m_cells.m_ctx.selectCells)
+      m_cells.m_ctx.selectCells(r, c, r + m_cells.m_rowCount - 1,
+                                c + m_cells.m_colCount - 1);
   }
 
   void notify() const {

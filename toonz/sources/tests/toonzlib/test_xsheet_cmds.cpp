@@ -749,6 +749,75 @@ TEST_F(XsheetCmds, CellsAreInsertedAndHoldsFollowThem) {
   EXPECT_EQ("a1 b1 b1 a2 a2 a2", cells(0));
 }
 
+// Undoing selects the cells where they were before the drag, redoing where the
+// drag left them: both left the selection where it was (known issue 155)
+TEST_F(XsheetCmds, TheMovedCellsSelectionComesBack) {
+  std::string selected;
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  m_ctx.selectCells   = [&](int r0, int c0, int r1, int c1) {
+    selected = std::to_string(r0) + "," + std::to_string(c0) + " " +
+               std::to_string(r1) + "," + std::to_string(c1);
+  };
+  auto undoRedo = [&](const std::string &before, const std::string &after) {
+    selected.clear();
+    undo();
+    EXPECT_EQ(before, selected);
+    selected.clear();
+    redo();
+    EXPECT_EQ(after, selected);
+  };
+  put(0, "a1 a2 b1 - - - b2");
+  {  // moved down
+    TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    drag.end();
+  }
+  EXPECT_EQ("- - b1 a1 a2 - b2", cells(0));
+  undoRedo("0,0 1,0", "3,0 4,0");
+  {  // to the next column, inserted
+    TCellMoveDrag drag(3, 0, 4, 0, TCellMoveDrag::eInsertCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(0, 1));
+    drag.end();
+  }
+  EXPECT_EQ("a1 a2", cells(1));
+  undoRedo("3,0 4,0", "0,1 1,1");
+  {  // a copy
+    TCellMoveDrag drag(0, 1, 1, 1, TCellMoveDrag::eCopyCells, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(5, 2));
+    drag.end();
+  }
+  EXPECT_EQ("a1 a2", cells(1));
+  EXPECT_EQ("- - - - - a1 a2", cells(2));
+  undoRedo("0,1 1,1", "5,2 6,2");
+  {  // the last place it aims at is taken: the cells stay where they were
+    TCellMoveDrag drag(5, 2, 6, 2, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(2, 2));
+    EXPECT_EQ("- - b1 - b2", cells(0));  // the inserted cells left
+    EXPECT_TRUE(drag.moveTo(1, 0));  // b1 is in the way
+    EXPECT_FALSE(drag.canMoveToAim());
+    drag.end();
+  }
+  EXPECT_EQ("- - a1 a2", cells(2));
+  undoRedo("5,2 6,2", "2,2 3,2");
+  EXPECT_EQ(0, dropped);
+}
+
+// Without the interface's selecting, the selection is not touched, as it was
+TEST_F(XsheetCmds, TheMovedCellsLeaveTheSelectionWithoutTheInterface) {
+  int dropped         = 0;
+  m_ctx.dropSelection = [&]() { dropped++; };
+  put(0, "a1 a2");
+  {
+    TCellMoveDrag drag(0, 0, 1, 0, 0, false, m_ctx);
+    EXPECT_TRUE(drag.moveTo(3, 0));
+    drag.end();
+  }
+  undo();
+  redo();
+  EXPECT_EQ(0, dropped);
+}
+
 // Known issue 132: a column with one frame of sound was taken for an empty one;
 // a drag that takes the columns' properties along put a new column in its place.
 TEST_F(XsheetCmds, TheLastCellOfASoundStays) {
