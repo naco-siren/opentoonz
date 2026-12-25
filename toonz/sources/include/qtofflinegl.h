@@ -32,6 +32,7 @@ public:
   void restoreCurrentContext();
 
   void getRaster(TRaster32P raster) override;
+  bool renewFramebuffer(TDimension rasterSize) override;
 };
 
 //-----------------------------------------------------------------------------
