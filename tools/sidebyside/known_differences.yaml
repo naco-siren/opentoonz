@@ -8,9 +8,12 @@
 # category   upstream  changed upstream after 1.8.0, before we forked (572d59ac5)
 #            phase1    the rendering changes accepted in Phase 1
 #            phase2    the behaviour fixed in Phase 2
+#            upstream-merge  changed upstream after we forked, taken in by the
+#                      last merge of upstream (572d59ac5 to 0a794c66a)
 #            With a third version in the run the category is checked as well: what
-#            is "upstream" must be in that version already, what is "phase1" or
-#            "phase2" must not be. If not, the entry does not count.
+#            is "upstream" must be in that version already, what is "phase1",
+#            "phase2" or "upstream-merge" must not be. If not, the entry does not
+#            count.
 # applies_to layer (steps | canvas | files | window | picture); cases, where
 #            (the step, or the file), what (the text of the report): glob
 #            patterns, all optional. digest: of what differs in a file, so that

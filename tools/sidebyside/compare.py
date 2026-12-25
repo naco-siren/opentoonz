@@ -27,7 +27,7 @@ from ntpy.images import diff_metrics, load as load_frame  # noqa: E402
 from ntpy.known import load_yaml  # noqa: E402
 
 CATEGORIES = {"upstream": "上游 1.8.0 到分叉基点之间的改动", "phase1": "Phase 1 认可的渲染变化",
-              "phase2": "Phase 2 的行为修复"}
+              "phase2": "Phase 2 的行为修复", "upstream-merge": "最后一次合并上游收进来的改动（572d59ac5 之后到 0a794c66a）"}
 BOUNDS = ("fraction_over_tolerance", "fraction_differing", "peak", "lines")
 TEXT = (".tnz", ".tpl", ".xml", ".txt")
 # "| #1   13 Dec 26   23:22     <machine>  <user>  5      |" in a saved scene
