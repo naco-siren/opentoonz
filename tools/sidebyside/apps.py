@@ -12,6 +12,7 @@ import getpass
 import io
 import json
 import os
+import plistlib
 import select
 import shutil
 import subprocess
@@ -28,7 +29,7 @@ PROJECT = REPO / "tests/fixtures/reference_project"
 sys.path.insert(0, str(RUN_APP.parent))
 import run_app  # noqa: E402
 
-PROTECTED = [run_app.REAL_STUFF, *run_app.REAL_LIBRARY]
+PROTECTED = [*run_app.REAL_STUFF, *run_app.REAL_LIBRARY, *run_app.REAL_PROJECTS]
 USER = getpass.getuser()
 # of whoever uses the stuff folder that is copied
 PERSONAL = shutil.ignore_patterns("env", "personal", "settings.*", "sandbox", "cache", "*_history.txt", ".DS_Store", "*.log")
@@ -80,7 +81,7 @@ def listing() -> dict[str, tuple[int, int]]:
 
 def crash_reports() -> set[str]:
     folder = Path.home() / "Library/Logs/DiagnosticReports"
-    return {p.name for p in folder.glob("OpenToonz*")} if folder.is_dir() else set()
+    return {p.name for n in run_app.NAMES for p in folder.glob(f"{n}*")} if folder.is_dir() else set()
 
 
 @dataclass
@@ -102,8 +103,15 @@ class App:
         return App(label, Path(bundle).resolve(), stuff)
 
     @property
+    def name(self) -> str:
+        """The bundle's program: NextToonz for ours since the rename, OpenToonz
+        for the official release and older builds."""
+        with open(self.bundle / "Contents/Info.plist", "rb") as f:
+            return plistlib.load(f)["CFBundleExecutable"]
+
+    @property
     def program(self) -> Path:
-        return self.home / "OpenToonz.app/Contents/MacOS/OpenToonz"
+        return self.home / f"{self.name}.app/Contents/MacOS/{self.name}"
 
     @property
     def stuff_folder(self) -> Path:
@@ -126,7 +134,7 @@ class App:
         """Copies of the bundle and of the stuff, which name nothing outside."""
         self.home = home
         home.mkdir(parents=True)
-        subprocess.run(["cp", "-Rc", str(self.bundle), str(home / "OpenToonz.app")], check=True)
+        subprocess.run(["cp", "-Rc", str(self.bundle), str(home / f"{self.name}.app")], check=True)
         pristine = home / "stuff.pristine"
         if self.stuff.startswith("git:"):
             tar = subprocess.run(["git", "-C", str(REPO), "archive", self.stuff[4:], "stuff"], capture_output=True, check=True).stdout
@@ -143,7 +151,7 @@ class App:
             folder.mkdir(parents=True)
         (layouts / f"personal/Default.{USER}/layouts.txt").write_text("room1.ini \n")
         # (the cache folder can be given by this file only)
-        ini = home / "OpenToonz.app/Contents/Resources/SystemVar.ini"
+        ini = home / f"{self.name}.app/Contents/Resources/SystemVar.ini"
         ini.write_text("[General]\n" + "".join(f'{k}="{self.stuff_folder}{v}"\n' for k, v in run_app.FOLDERS.items()))
         core = self.program.parent / "libtnzcore.dylib"
         subprocess.run(["clang++", "-std=c++17", "-arch", "x86_64" if "x86_64" in subprocess.run(
