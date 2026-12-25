@@ -12,14 +12,14 @@
 
 #include "thirdparty.h"
 
-#include "../image/ffmpeg/tiio_apng.h"
-#include "../image/ffmpeg/tiio_ff_mov.h"
-#include "../image/ffmpeg/tiio_ffmpeg.h"
-#include "../image/ffmpeg/tiio_gif.h"
-#include "../image/ffmpeg/tiio_mp4.h"
-#include "../image/ffmpeg/tiio_webm.h"
-#include "../sound/ffmpeg/tsio_ffmpeg.h"
-#include "../image/sprite/tiio_sprite.h"
+#include "image/ffmpeg/tiio_apng.h"
+#include "image/ffmpeg/tiio_ff_mov.h"
+#include "image/ffmpeg/tiio_ffmpeg.h"
+#include "image/ffmpeg/tiio_gif.h"
+#include "image/ffmpeg/tiio_mp4.h"
+#include "image/ffmpeg/tiio_webm.h"
+#include "sound/ffmpeg/tsio_ffmpeg.h"
+#include "image/sprite/tiio_sprite.h"
 
 void initSpriteSheetIo() {
   // as initImageIo() did before step 14d, whatever its lightVersion

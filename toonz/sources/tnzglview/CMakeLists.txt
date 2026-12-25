@@ -11,13 +11,13 @@
 set(HEADERS
     ../include/tglview.h
     ../include/tgl.h
-    ../include/tstencilcontrol.h
+    ${NEXTTOONZ_ROOT}/core/tnzcore/include/tstencilcontrol.h
     ../include/tgldisplaylistsmanager.h
     ../include/tofflinegl.h
     ../include/qtofflinegl.h
     ../include/tvectorgl.h
     ../include/tglcanvasbridge.h
-    ../colorfx/colorfx_gl.h
+    colorfx/colorfx_gl.h
     ../include/ext/meshtexturizer.h
     ../include/ext/ttexturesstorage.h
     ../include/ext/OverallDesigner.h
@@ -25,23 +25,23 @@ set(HEADERS
 )
 
 set(SOURCES
-    ../common/tgl/tgl.cpp
-    ../common/tgl/tstencilcontrol.cpp
-    ../common/tgl/tgldisplaylistsmanager.cpp
-    ../common/tvrender/tofflinegl.cpp
-    ../common/tvrender/qtofflinegl.cpp
-    ../common/tvrender/toffscreensurface_qt.cpp
-    ../common/tvrender/tglregions.cpp
-    ../common/tvrender/tglcanvasbridge.cpp
-    ../common/tvrender/tglentries_gl.cpp
-    ../common/tvectorimage/drawutil_gl.cpp
-    ../colorfx/colorfx_gl.cpp
+    tgl/tgl.cpp
+    tgl/tstencilcontrol.cpp
+    tgl/tgldisplaylistsmanager.cpp
+    tvrender/tofflinegl.cpp
+    tvrender/qtofflinegl.cpp
+    tvrender/toffscreensurface_qt.cpp
+    tvrender/tglregions.cpp
+    tvrender/tglcanvasbridge.cpp
+    tvrender/tglentries_gl.cpp
+    tvectorimage/drawutil_gl.cpp
+    colorfx/colorfx_gl.cpp
     # tnzext's OpenGL and the mesh builder (GLU), step 12c
-    ../tnzext/meshutils_gl.cpp
-    ../tnzext/meshtexturizer.cpp
-    ../tnzext/ttexturesstorage.cpp
-    ../tnzext/OverallDesigner.cpp
-    ../tnzext/meshbuilder.cpp
+    tnzext/meshutils_gl.cpp
+    tnzext/meshtexturizer.cpp
+    tnzext/ttexturesstorage.cpp
+    tnzext/OverallDesigner.cpp
+    tnzext/meshbuilder.cpp
 )
 
 add_library(tnzglview SHARED ${HEADERS} ${SOURCES})

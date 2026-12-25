@@ -202,7 +202,7 @@ set(HEADERS
     xshcellmover.h
     xsheetdragtool.h
     castselection.h
-    ../include/cellposition.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/cellposition.h
     ../include/orientation.h
     ../include/saveloadqsettings.h
     xdtsio.h

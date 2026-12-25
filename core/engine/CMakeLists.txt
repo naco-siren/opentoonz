@@ -8,15 +8,15 @@
 # (decision Q11-F).
 
 set(HEADERS
-    ../include/engine/ntexport.h
-    ../include/engine/ntstatus.h
-    ../include/engine/ntpixelbuffer.h
-    ../include/engine/ntengine.h
-    ../include/engine/ntscene.h
-    ../include/engine/ntsceneaccess.h
-    ../include/engine/ntrenderjob.h
-    ../include/engine/ntconvertjob.h
-    ../include/engine/ntcleanupjob.h
+    include/engine/ntexport.h
+    include/engine/ntstatus.h
+    include/engine/ntpixelbuffer.h
+    include/engine/ntengine.h
+    include/engine/ntscene.h
+    include/engine/ntsceneaccess.h
+    include/engine/ntrenderjob.h
+    include/engine/ntconvertjob.h
+    include/engine/ntcleanupjob.h
     ntengine_p.h
 )
 set(SOURCES

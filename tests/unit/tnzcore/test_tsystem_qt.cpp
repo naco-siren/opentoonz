@@ -18,7 +18,7 @@
 #include "tfilepath.h"
 #include "tfiletype.h"
 #include "tsystem.h"
-#include "../../../toonz/sources/common/tsystem/tsystem_qtsemantics.h"
+#include "../../../core/tnzcore/tsystem/tsystem_qtsemantics.h"
 
 #include <QCoreApplication>
 #include <QDateTime>

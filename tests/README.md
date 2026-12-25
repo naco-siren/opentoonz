@@ -26,6 +26,7 @@ Python, OpenCV and Skia come from `local/cache` (`tools/setup/bootstrap.sh`;
 | `unit/tnzcanvas/` | GoogleTest unit tests of the canvas IR library (`tnzcanvas`): no rasteriser, no display, no other library. |
 | `unit/tnzskia/` | Pixel tests of the Skia canvas backend (`tnzskia`): what each canvas call puts into the pixels. Built with `WITH_SKIA`. |
 | `unit/tnzglcanvas/` | Tests of the OpenGL canvas backend (`tnzglcanvas`) and of how far it agrees with the Skia one. Off by default (`WITH_CANVAS_GL_TESTS`): they need an OpenGL context. |
+| `layout/` | Test of the layout (`doc/nexttoonz_layout.md`, step 9); ctest `layout.core_include_dirs` fails if a core library (`core/`) has a folder of the repository outside `core/` and `thirdparty/` on its include path, such as the UI libraries' headers in `toonz/sources/include`. |
 | `hooks/` | Test of the git hooks that guard the fixtures (`.githooks/`, see "Protected fixtures"); ctest `hooks.fixture_guard`. |
 | `ios/ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator; used by the `run_ios.sh` of `unit/tnzcanvas/` and `unit/tnzskia/`, and by `unit/tnzcore/run_ios_noqt.sh`. |
 

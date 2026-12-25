@@ -1,4 +1,4 @@
-// Prints common/tcore/tcasefoldtable.inc: the simple case folding of
+// Prints core/tnzcore/tcore/tcasefoldtable.inc: the simple case folding of
 // QChar::toCaseFolded (Qt 5), which QString::compare(..., Qt::CaseInsensitive)
 // compares by. tstring.cpp uses it to tell two names apart as QFile::rename
 // did (doc/nexttoonz_core_noqt.md, step 6a); test_tstring_qt.cpp checks
@@ -6,7 +6,7 @@
 //
 //   c++ -std=c++17 -F<qt>/lib -I<qt>/lib/QtCore.framework/Headers \
 //       gen_casefold_table.cpp -F<qt>/lib -framework QtCore -o gen
-//   ./gen > ../../../common/tcore/tcasefoldtable.inc
+//   ./gen > ../../../../core/tnzcore/tcore/tcasefoldtable.inc
 #include <QChar>
 #include <cstdio>
 

@@ -85,7 +85,7 @@ jobs:
     # workflow_linux.yml (this image has its own GCC, hence its own key).
     # Skia itself is not sanitized. vcpkg builds it without RTTI, so tnzskia
     # and the code that includes Skia's headers are compiled with
-    # -fno-sanitize=vptr (tnzskia/CMakeLists.txt); every other check applies.
+    # -fno-sanitize=vptr (core/canvas-skia/CMakeLists.txt); every other check applies.
     - name: Skia cache key
       id: skia-key
       run: echo "key=skia-vcpkg-$ImageOS-x64-linux-release-gcc$(gcc -dumpfullversion)" >> "$GITHUB_OUTPUT"

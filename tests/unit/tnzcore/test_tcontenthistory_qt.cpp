@@ -7,7 +7,7 @@
 
 #include "tcontenthistory.h"
 #include "tconvert.h"
-#include "../../../toonz/sources/common/tcontenthistorydate.h"
+#include "../../../core/tnzcore/tcontenthistorydate.h"
 #include "legacy/legacy_tcontenthistory.h"
 
 #include <QDateTime>

@@ -4,6 +4,14 @@ on:
   pull_request:
     paths:
       - "toonz/sources/**/*.c"
+      - "core/**/*.c"
+      - "core/**/*.cc"
+      - "core/**/*.cpp"
+      - "core/**/*.cxx"
+      - "core/**/*.h"
+      - "core/**/*.hh"
+      - "core/**/*.hpp"
+      - "core/**/*.hxx"
       - "tests/**/*.c"
       - "tests/**/*.cc"
       - "tests/**/*.cpp"
@@ -54,6 +62,8 @@ jobs:
             case "$file" in
               toonz/sources/*.c|toonz/sources/*.cc|toonz/sources/*.cpp|toonz/sources/*.cxx|\
               toonz/sources/*.h|toonz/sources/*.hh|toonz/sources/*.hpp|toonz/sources/*.hxx|\
+              core/*.c|core/*.cc|core/*.cpp|core/*.cxx|\
+              core/*.h|core/*.hh|core/*.hpp|core/*.hxx|\
               tests/*.c|tests/*.cc|tests/*.cpp|tests/*.cxx|\
               tests/*.h|tests/*.hh|tests/*.hpp|tests/*.hxx)
                 files+=("$file")

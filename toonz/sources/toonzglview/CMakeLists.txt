@@ -15,7 +15,7 @@ set(HEADERS
     ../include/toonz/strokegeneratorgl.h
     ../include/toonz/openglpainter.h
     ../include/toonz/glrasterpainter.h
-    ../include/toonz/textureutils.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/textureutils.h
     texturemanager.h
 )
 
@@ -42,7 +42,7 @@ target_compile_definitions(toonzglview PRIVATE TOONZGLVIEW_EXPORTS)
 
 # toonzlib's private headers (imagebuilders.h: the image loader's data, for
 # the Plastic textures of levels)
-target_include_directories(toonzglview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib)
+target_include_directories(toonzglview PRIVATE ${NEXTTOONZ_ROOT}/core/toonzlib)
 
 if(GLEW_FOUND)
     target_include_directories(toonzglview PRIVATE ${GLEW_INCLUDE_DIRS})

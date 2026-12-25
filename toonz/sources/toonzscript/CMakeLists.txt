@@ -13,32 +13,32 @@
 
 set(MOC_HEADERS
     ../include/toonz/scriptbinding.h
-    ../include/toonz/scriptbinding_centerline_vectorizer.h
-    ../include/toonz/scriptbinding_files.h
-    ../include/toonz/scriptbinding_image.h
-    ../include/toonz/scriptbinding_image_builder.h
-    ../include/toonz/scriptbinding_level.h
-    ../include/toonz/scriptbinding_outline_vectorizer.h
-    ../include/toonz/scriptbinding_rasterizer.h
-    ../include/toonz/scriptbinding_renderer.h
-    ../include/toonz/scriptbinding_scene.h
-    ../include/toonz/scriptbinding_toonz_raster_converter.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_centerline_vectorizer.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_files.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_image.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_image_builder.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_level.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_outline_vectorizer.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_rasterizer.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_renderer.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_scene.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/scriptbinding_toonz_raster_converter.h
     ../include/toonz/scriptengine.h
 )
 
 set(SOURCES
-    ../toonzlib/scriptbinding.cpp
-    ../toonzlib/scriptbinding_centerline_vectorizer.cpp
-    ../toonzlib/scriptbinding_files.cpp
-    ../toonzlib/scriptbinding_image.cpp
-    ../toonzlib/scriptbinding_image_builder.cpp
-    ../toonzlib/scriptbinding_level.cpp
-    ../toonzlib/scriptbinding_outline_vectorizer.cpp
-    ../toonzlib/scriptbinding_rasterizer.cpp
-    ../toonzlib/scriptbinding_renderer.cpp
-    ../toonzlib/scriptbinding_scene.cpp
-    ../toonzlib/scriptbinding_toonz_raster_converter.cpp
-    ../toonzlib/scriptengine.cpp
+    toonzlib/scriptbinding.cpp
+    toonzlib/scriptbinding_centerline_vectorizer.cpp
+    toonzlib/scriptbinding_files.cpp
+    toonzlib/scriptbinding_image.cpp
+    toonzlib/scriptbinding_image_builder.cpp
+    toonzlib/scriptbinding_level.cpp
+    toonzlib/scriptbinding_outline_vectorizer.cpp
+    toonzlib/scriptbinding_rasterizer.cpp
+    toonzlib/scriptbinding_renderer.cpp
+    toonzlib/scriptbinding_scene.cpp
+    toonzlib/scriptbinding_toonz_raster_converter.cpp
+    toonzlib/scriptengine.cpp
 )
 
 qt5_wrap_cpp(SOURCES ${MOC_HEADERS})

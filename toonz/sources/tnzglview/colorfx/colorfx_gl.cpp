@@ -5,9 +5,9 @@
 
 #include "colorfx_gl.h"
 
-#include "strokestyles.h"
-#include "regionstyles.h"
-#include "flowlinestrokestyle.h"
+#include "../../../../core/colorfx/strokestyles.h"
+#include "../../../../core/colorfx/regionstyles.h"
+#include "../../../../core/colorfx/flowlinestrokestyle.h"
 
 #include "tgl.h"
 #include "tglcanvasbridge.h"

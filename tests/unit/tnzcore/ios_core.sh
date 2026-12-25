@@ -35,6 +35,8 @@ ios_skia=$3
 
 ios_here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ios_sources=$(cd "$ios_here/../../../toonz/sources" && pwd)
+# the core libraries (doc/nexttoonz_layout.md, step 9)
+ios_core=$(cd "$ios_here/../../../core" && pwd)
 ios_third=$(cd "$ios_sources/../../thirdparty" && pwd)
 ios_skia_lib=$(ls "$ios_skia"/out/*/libskia.a)
 # Boost's headers (header only here): where the build found them, given by
@@ -60,7 +62,7 @@ ios_cmake_list() {
 
 # The newest header of the tree: an object older than it is compiled again.
 if [ -f "$ios_out/.stamp" ]; then
-  ios_newest_header=$(find "$ios_sources" -name '*.h' -newer "$ios_out/.stamp" \
+  ios_newest_header=$(find "$ios_core" -name '*.h' -newer "$ios_out/.stamp" \
       -print -quit)
 else
   ios_newest_header=all
@@ -85,7 +87,7 @@ ios_compile() {
   : > "$list"
   local src obj
   for src in "$@"; do
-    obj=$dir/$(echo "${src#$ios_sources/}" | tr '/' '_')
+    obj=$dir/$(echo "${src#$ios_core/}" | tr '/' '_')
     obj=${obj%.*}.o
     if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ -n "$ios_newest_header" ]; then
       printf '%s\n%s\n' "$src" "$obj" >> "$list"
@@ -205,25 +207,25 @@ done
 
 # The core's own sources.
 ios_core_files=()
-while read -r f; do ios_core_files+=("$ios_sources/tnzcore/$f"); done \
-  < <(ios_cmake_list "$ios_sources/tnzcore/CMakeLists.txt" SOURCES)
-while read -r f; do ios_core_files+=("$ios_sources/image/$f"); done \
-  < <(ios_cmake_list "$ios_sources/image/CMakeLists.txt" SOURCES)
-while read -r f; do ios_core_files+=("$ios_sources/tnzbase/$f"); done \
-  < <(ios_cmake_list "$ios_sources/tnzbase/CMakeLists.txt" SOURCES)
-while read -r f; do ios_core_files+=("$ios_sources/tnzext/$f"); done \
-  < <(ios_cmake_list "$ios_sources/tnzext/CMakeLists.txt" SOURCES)
-while read -r f; do ios_core_files+=("$ios_sources/sound/$f"); done \
-  < <(ios_cmake_list "$ios_sources/sound/CMakeLists.txt" SOURCES)
-ios_core_files+=("$ios_sources"/colorfx/colorfx.cpp "$ios_sources"/colorfx/colorfxutils.cpp
-                 "$ios_sources"/colorfx/rasterstyles.cpp "$ios_sources"/colorfx/regionstyles.cpp
-                 "$ios_sources"/colorfx/strokestyles.cpp
-                 "$ios_sources"/colorfx/flowlinestrokestyle.cpp
-                 "$ios_sources"/tnzcanvas/*.cpp "$ios_sources"/tnzskia/*.cpp)
+while read -r f; do ios_core_files+=("$ios_core/tnzcore/$f"); done \
+  < <(ios_cmake_list "$ios_core/tnzcore/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/image/$f"); done \
+  < <(ios_cmake_list "$ios_core/image/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/tnzbase/$f"); done \
+  < <(ios_cmake_list "$ios_core/tnzbase/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/tnzext/$f"); done \
+  < <(ios_cmake_list "$ios_core/tnzext/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/sound/$f"); done \
+  < <(ios_cmake_list "$ios_core/sound/CMakeLists.txt" SOURCES)
+ios_core_files+=("$ios_core"/colorfx/colorfx.cpp "$ios_core"/colorfx/colorfxutils.cpp
+                 "$ios_core"/colorfx/rasterstyles.cpp "$ios_core"/colorfx/regionstyles.cpp
+                 "$ios_core"/colorfx/strokestyles.cpp
+                 "$ios_core"/colorfx/flowlinestrokestyle.cpp
+                 "$ios_core"/canvas/*.cpp "$ios_core"/canvas-skia/*.cpp)
 # toonzlib since step 18e, with
 # MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
-while read -r f; do ios_core_files+=("$ios_sources/toonzlib/$f"); done \
-  < <(ios_cmake_list "$ios_sources/toonzlib/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/toonzlib/$f"); done \
+  < <(ios_cmake_list "$ios_core/toonzlib/CMakeLists.txt" SOURCES)
 
 # stdfx since step 19h: its effects without OpenCV (SOURCES),
 # with kiss_fft from the tree; and the engine API, which renders with them
@@ -232,11 +234,11 @@ ios_kiss=$ios_third/kiss_fft
 while read -r f; do
   case "$f" in
     '${SDKROOT}'/*) ios_core_files+=("$ios_third/${f#'${SDKROOT}'/}") ;;
-    *) ios_core_files+=("$ios_sources/stdfx/$f") ;;
+    *) ios_core_files+=("$ios_core/stdfx/$f") ;;
   esac
-done < <(ios_cmake_list "$ios_sources/stdfx/CMakeLists.txt" SOURCES)
-while read -r f; do ios_core_files+=("$ios_sources/engine/$f"); done \
-  < <(ios_cmake_list "$ios_sources/engine/CMakeLists.txt" SOURCES)
+done < <(ios_cmake_list "$ios_core/stdfx/CMakeLists.txt" SOURCES)
+while read -r f; do ios_core_files+=("$ios_core/engine/$f"); done \
+  < <(ios_cmake_list "$ios_core/engine/CMakeLists.txt" SOURCES)
 
 # The macros of the Apple desktop build (toonz/sources/CMakeLists.txt):
 # tnztypes.h picks the integer types by platform, and tmachine.h the order
@@ -253,10 +255,16 @@ ios_core_flags=(
     -DNEXTTOONZ_MYPAINT_TABLE -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
-    -I"$ios_sources/include" -I"$ios_sources/common/flash" -I"$ios_lz4"
+    -I"$ios_core/tcg/include" -I"$ios_core/canvas/include"
+    -I"$ios_core/canvas-skia/include" -I"$ios_core/tnzcore/include"
+    -I"$ios_core/tnzbase/include" -I"$ios_core/tnzext/include"
+    -I"$ios_core/image/include" -I"$ios_core/sound/include"
+    -I"$ios_core/colorfx/include" -I"$ios_core/toonzlib/include"
+    -I"$ios_core/stdfx/include" -I"$ios_core/fxplugins/include"
+    -I"$ios_core/engine/include" -I"$ios_lz4"
     -I"$ios_skia" -I"$ios_slu" -I"$ios_minilzo" -I"$ios_lzoinc"
-    -I"$ios_sources/stdfx" -I"$ios_kiss" -I"$ios_sources/engine"
-    -I"$ios_sources/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"
+    -I"$ios_core/stdfx" -I"$ios_kiss" -I"$ios_core/engine"
+    -I"$ios_core/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"
     -I"$ios_pngsrc" -I"$ios_tiffsrc" -I"$ios_third/tinyexr"
     -idirafter "$ios_boost"
 )
@@ -273,7 +281,7 @@ ios_c_files=()
 ios_cxx_files=()
 for f in "${ios_core_files[@]}"; do
   case "$f" in
-    "$ios_sources/image/compatibility/tfile_io.c") ;;
+    "$ios_core/image/compatibility/tfile_io.c") ;;
     *.c) ios_c_files+=("$f") ;;
     *) ios_cxx_files+=("$f") ;;
   esac
@@ -284,10 +292,10 @@ touch "$ios_out/.stamp"
 
 ios_core_objects=()
 for f in "${ios_c_files[@]}"; do
-  o=$(echo "${f#$ios_sources/}" | tr '/' '_'); ios_core_objects+=("$ios_out/c/${o%.*}.o")
+  o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/c/${o%.*}.o")
 done
 for f in "${ios_cxx_files[@]}"; do
-  o=$(echo "${f#$ios_sources/}" | tr '/' '_'); ios_core_objects+=("$ios_out/core/${o%.*}.o")
+  o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/core/${o%.*}.o")
 done
 ios_core_objects+=("$ios_out"/lz4/*.o "$ios_out"/lzo/*.o "$ios_out"/superlu/*.o
                    "$ios_out"/jpeg/*.o "$ios_out"/png/*.o "$ios_out"/tiff/*.o)

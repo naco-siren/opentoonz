@@ -27,7 +27,7 @@
 #include "tcg/tcg_cyclic.h"
 
 // Toonz includes
-#include "../common/trop/raster_edge_evaluator.hpp"
+#include "trop/raster_edge_evaluator.hpp"
 
 #undef INCLUDE_HPP
 

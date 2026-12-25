@@ -18,7 +18,7 @@
 
 // TnzExt includes
 #define INCLUDE_HPP
-#include "../common/trop/raster_edge_evaluator.h"
+#include "../../../../core/toonzlib/trop/raster_edge_evaluator.h"
 #undef INCLUDE_HPP
 
 #include "ext/meshbuilder.h"

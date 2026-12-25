@@ -5,7 +5,7 @@
 #
 #   -DLIBRARY=<name>          for the message
 #   -DCANVAS_SOURCE_DIR=<dir> the library's sources
-#   -DCANVAS_INCLUDE_DIR=<dir> include/canvas (optional)
+#   -DCANVAS_INCLUDE_DIR=<dir>[|<dir>...] folders of canvas/ headers (optional)
 #   -DALLOW_SKIA=ON           also accept Skia's headers ("include/...")
 
 file(GLOB _files
@@ -15,8 +15,11 @@ if(NOT _files)
     message(FATAL_ERROR "no ${LIBRARY} sources found")
 endif()
 if(CANVAS_INCLUDE_DIR)
-    file(GLOB _headers "${CANVAS_INCLUDE_DIR}/*.h")
-    list(APPEND _files ${_headers})
+    string(REPLACE "|" ";" _include_dirs "${CANVAS_INCLUDE_DIR}")
+    foreach(_dir ${_include_dirs})
+        file(GLOB _headers "${_dir}/*.h")
+        list(APPEND _files ${_headers})
+    endforeach()
 endif()
 
 set(_bad "")

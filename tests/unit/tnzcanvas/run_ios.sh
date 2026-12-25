@@ -6,8 +6,8 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-sources=$here/../../../toonz/sources
+core=$here/../../../core
 
 exec "$here/../../ios/ios_gtest.sh" "$1" "$2" "$3" nexttoonz_canvas_tests -- \
-    -DTNZCANVAS_STATIC -I"$sources/include" \
-    "$sources"/tnzcanvas/*.cpp "$here"/test_*.cpp
+    -DTNZCANVAS_STATIC -I"$core/canvas/include" \
+    "$core"/canvas/*.cpp "$here"/test_*.cpp

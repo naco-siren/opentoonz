@@ -13,7 +13,7 @@ set(HEADERS
     psd/tiio_psd.h
     svg/tiio_svg.h
     tzl/tiio_tzl.h
-    ../include/tnzimage.h
+    include/tnzimage.h
     mesh/tiio_mesh.h
     exr/tinyexr_otmod.h
     exr/tiio_exr.h
@@ -65,7 +65,7 @@ else()
 endif()
 
 
-# mov and 3gp are read and written through ffmpeg (ffmpeg/); the QuickTime
+# mov and 3gp are read and written through ffmpeg (${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/); the QuickTime
 # readers and writers and their proxies to t32bitsrv were deleted in step
 # 13b of doc/nexttoonz_core_noqt.md.
 if(BUILD_TARGET_WIN)
@@ -87,11 +87,11 @@ if(WITH_TRANSLATION)
     # strings stay in image's translations (image.ts), where they have always
     # been.
     add_translation(image ${HEADERS} ${SOURCES}
-        sprite/tiio_sprite.h sprite/tiio_sprite.cpp
-        ffmpeg/tiio_gif.h ffmpeg/tiio_webm.h ffmpeg/tiio_apng.h
-        ffmpeg/tiio_mp4.h ffmpeg/tiio_ffmpeg.h ffmpeg/tiio_ff_mov.h
-        ffmpeg/tiio_gif.cpp ffmpeg/tiio_webm.cpp ffmpeg/tiio_apng.cpp
-        ffmpeg/tiio_mp4.cpp ffmpeg/tiio_ffmpeg.cpp ffmpeg/tiio_ff_mov.cpp)
+        ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/sprite/tiio_sprite.h ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/sprite/tiio_sprite.cpp
+        ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_gif.h ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_webm.h ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_apng.h
+        ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_mp4.h ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_ffmpeg.h ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_ff_mov.h
+        ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_gif.cpp ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_webm.cpp ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_apng.cpp
+        ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_mp4.cpp ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_ffmpeg.cpp ${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/image/ffmpeg/tiio_ff_mov.cpp)
     add_compile_translations_command(image image)
 endif()
 

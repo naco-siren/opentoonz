@@ -3,7 +3,7 @@
 // different ways (doc/nexttoonz_core_noqt.md, step 6c). One "name=value"
 // per line.
 
-#include "../../../toonz/sources/common/tsystem/tsystem_qtsemantics.h"
+#include "../../../core/tnzcore/tsystem/tsystem_qtsemantics.h"
 #include "tconvert.h"
 #include "tfilepath.h"
 #include "tsystem.h"

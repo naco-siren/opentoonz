@@ -1,5 +1,5 @@
 set(HEADERS
-    ../include/colorfx.h
+    include/colorfx.h
     colorfxutils.h
     rasterstyles.h
     regionstyles.h
@@ -36,7 +36,7 @@ endif()
 message("subdir: colorfx")
 
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): the OpenGL drawers
-# of these styles (colorfx_gl.cpp) are built into tnzglview. No Qt of its own
+# of these styles (${NEXTTOONZ_ROOT}/toonz/sources/tnzglview/colorfx/colorfx_gl.cpp) are built into tnzglview. No Qt of its own
 # since step 20b. They use nothing of tnzbase.
 target_link_libraries(colorfx tnzcore)
 

@@ -1,5 +1,5 @@
 set(HEADERS
-    ../include/stdfx/fxplaceholder.h
+    include/stdfx/fxplaceholder.h
     gradients.h
     hsvutil.h
     particles.h

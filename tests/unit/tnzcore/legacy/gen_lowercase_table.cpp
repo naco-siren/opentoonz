@@ -1,11 +1,11 @@
-// Prints common/tcore/tlowercasetable.inc: the lowercase mapping of
+// Prints core/tnzcore/tcore/tlowercasetable.inc: the lowercase mapping of
 // QString::toLower (Qt 5), one code point at a time. tstring.cpp uses it to
 // lower strings exactly as QString did (doc/nexttoonz_core_noqt.md, step 4);
 // test_tstring_qt.cpp checks every code point against Qt again.
 //
 //   c++ -std=c++17 -F<qt>/lib -I<qt>/lib/QtCore.framework/Headers \
 //       gen_lowercase_table.cpp -F<qt>/lib -framework QtCore -o gen
-//   ./gen > ../../../common/tcore/tlowercasetable.inc
+//   ./gen > ../../../../core/tnzcore/tcore/tlowercasetable.inc
 #include <QString>
 #include <QVector>
 #include <cstdio>

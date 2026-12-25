@@ -2,7 +2,7 @@ set(HEADERS
     wav/tsio_wav.h
     aiff/tsio_aiff.h
     raw/tsio_raw.h
-    ../include/tnzsound.h
+    include/tnzsound.h
 )
 
 set(SOURCES
@@ -28,6 +28,6 @@ message("type:" ${CMAKE_SHARED_LIBRARY_SUFFIX})
 message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
 
 # Not toonzlib since step 13d of doc/nexttoonz_core_noqt.md: the reader
-# through ffmpeg (ffmpeg/), its only user, is built by ffmpegio. No Qt in its
+# through ffmpeg (${NEXTTOONZ_ROOT}/toonz/sources/ffmpegio/sound/ffmpeg/), its only user, is built by ffmpegio. No Qt in its
 # sources since then: in the build without Qt too since step 13e.
 target_link_libraries(sound tnzcore tnzbase)

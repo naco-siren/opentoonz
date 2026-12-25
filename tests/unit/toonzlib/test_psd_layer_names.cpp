@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../../../toonz/sources/image/psd/tiio_psd.h"
+#include "../../../core/image/psd/tiio_psd.h"
 #include "tconvert.h"
 
 #include <QByteArray>

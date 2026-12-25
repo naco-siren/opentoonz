@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../../../toonz/sources/common/tcontenthistorydate.h"
+#include "../../../core/tnzcore/tcontenthistorydate.h"
 #include "tfilepath.h"
 #include "tkeyvaluestore.h"
 #include "tnotanimatableparam.h"

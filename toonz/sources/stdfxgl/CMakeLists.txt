@@ -14,24 +14,24 @@ set(HEADERS
     ../include/stdfx/shaderfx.h
     ../include/stdfx/shaderinterface.h
     ../include/stdfx/shadingcontext.h
-    ../stdfx/iwa_flowpaintbrushfx.h
-    ../stdfx/offscreengl.h
-    ../stdfx/pins.h
+    stdfx/iwa_flowpaintbrushfx.h
+    ${NEXTTOONZ_ROOT}/core/stdfx/offscreengl.h
+    stdfx/pins.h
 )
 
 set(SOURCES
-    ../stdfx/shaderfx.cpp
-    ../stdfx/shaderinterface.cpp
-    ../stdfx/shadingcontext.cpp
-    ../stdfx/iwa_flowpaintbrushfx.cpp
-    ../stdfx/pins.cpp
+    stdfx/shaderfx.cpp
+    stdfx/shaderinterface.cpp
+    stdfx/shadingcontext.cpp
+    stdfx/iwa_flowpaintbrushfx.cpp
+    stdfx/pins.cpp
 )
 
 add_library(tnzstdfxgl SHARED ${HEADERS} ${SOURCES})
 
 target_compile_definitions(tnzstdfxgl PRIVATE _USRDLL TNZSTDFXGL_EXPORTS)
 
-target_include_directories(tnzstdfxgl PRIVATE ../stdfx)
+target_include_directories(tnzstdfxgl PRIVATE ${NEXTTOONZ_ROOT}/core/stdfx)
 
 if(GLEW_FOUND)
     target_include_directories(tnzstdfxgl SYSTEM PRIVATE ${GLEW_INCLUDE_DIRS})

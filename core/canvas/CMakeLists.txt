@@ -6,9 +6,9 @@
 # from those either.
 
 set(HEADERS
-    ../include/canvas/tcanvastypes.h
-    ../include/canvas/tcanvas.h
-    ../include/canvas/tcanvasrecorder.h
+    include/canvas/tcanvastypes.h
+    include/canvas/tcanvas.h
+    include/canvas/tcanvasrecorder.h
 )
 
 set(SOURCES
@@ -21,7 +21,7 @@ add_library(tnzcanvas SHARED ${HEADERS} ${SOURCES})
 target_compile_definitions(tnzcanvas PRIVATE TNZCANVAS_EXPORTS)
 
 target_include_directories(tnzcanvas PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 if(BUILD_ENV_APPLE)

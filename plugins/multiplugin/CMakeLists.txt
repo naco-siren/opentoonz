@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(multi_plugin)
-set(PLUGINSDK_ROOT ../../toonz/sources/toonzqt)
+set(PLUGINSDK_ROOT ../../core/fxplugins/include)
 set(PLUGINSDK_UTILS_PATH ../)
 
 set(HEADERS

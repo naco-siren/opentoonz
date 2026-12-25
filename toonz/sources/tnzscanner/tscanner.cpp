@@ -15,7 +15,7 @@
 #include "tsystem.h"
 
 extern "C" {
-#include "../common/twain/ttwain_util.h"
+#include "twain/ttwain_util.h"
 }
 
 #include <QString>

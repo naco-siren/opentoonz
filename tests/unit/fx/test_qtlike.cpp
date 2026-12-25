@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../../../toonz/sources/stdfx/qtlike.h"
+#include "../../../core/stdfx/qtlike.h"
 
 #include <QMatrix>
 #include <QMatrix4x4>

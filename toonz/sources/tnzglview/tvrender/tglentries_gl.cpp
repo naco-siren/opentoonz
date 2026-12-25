@@ -6,7 +6,7 @@
 #include "tglentries.h"
 #include "tglview.h"
 
-#include "../../colorfx/colorfx_gl.h"
+#include "../colorfx/colorfx_gl.h"
 
 #include "tgl.h"
 #include "tglcanvasbridge.h"

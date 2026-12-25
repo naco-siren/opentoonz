@@ -4,27 +4,27 @@
 # SOURCES too (tests/unit/tnzcore/ios_core.sh, with mypainttable.h for libmypaint),
 # a line a file: no comments inside it.
 set(HEADERS
-    ../include/toonz/fullcolorpalette.h
-    ../include/toonz/movierenderer.h
-    ../include/toonz/renderframes.h
-    ../include/toonz/multimediarenderer.h
-    ../include/toonz/tcenterlinevectorizer.h
-    ../include/toonz/txshlevel.h
-    ../include/toonz/txshsimplelevel.h
-    ../include/toonz/txshsoundcolumn.h
-    ../include/toonz/palettecontrollercore.h
-    ../include/toonz/tcolumnhandlecore.h
-    ../include/toonz/tframehandlecore.h
-    ../include/toonz/tfxhandlecore.h
-    ../include/toonz/tobjecthandlecore.h
-    ../include/toonz/tonionskinmaskhandlecore.h
-    ../include/toonz/tpalettehandlecore.h
-    ../include/toonz/tscenehandlecore.h
-    ../include/toonz/txsheethandlecore.h
-    ../include/toonz/celldatacore.h
-    ../include/toonz/drawingdatacore.h
-    ../include/toonz/stageobjectsdatacore.h
-    ../include/toonz/txshlevelhandlecore.h
+    include/toonz/fullcolorpalette.h
+    include/toonz/movierenderer.h
+    include/toonz/renderframes.h
+    include/toonz/multimediarenderer.h
+    include/toonz/tcenterlinevectorizer.h
+    include/toonz/txshlevel.h
+    include/toonz/txshsimplelevel.h
+    include/toonz/txshsoundcolumn.h
+    include/toonz/palettecontrollercore.h
+    include/toonz/tcolumnhandlecore.h
+    include/toonz/tframehandlecore.h
+    include/toonz/tfxhandlecore.h
+    include/toonz/tobjecthandlecore.h
+    include/toonz/tonionskinmaskhandlecore.h
+    include/toonz/tpalettehandlecore.h
+    include/toonz/tscenehandlecore.h
+    include/toonz/txsheethandlecore.h
+    include/toonz/celldatacore.h
+    include/toonz/drawingdatacore.h
+    include/toonz/stageobjectsdatacore.h
+    include/toonz/txshlevelhandlecore.h
     autoadjust.h
     autopos.h
     cleanupcommon.h
@@ -54,117 +54,117 @@ set(HEADERS
     sandor_fxs/calligraph.h
     sandor_fxs/patternmap.h
     sandor_fxs/toonz4_6staff.h
-    ../include/convert2tlv.h
-    ../include/toonz/orientationcore.h
-    ../include/toonz/Naa2TlvConverter.h
-    ../include/toonz/autoclose.h
-    ../include/toonz/boardsettings.h
-    ../include/toonz/captureparameters.h
-    ../include/toonz/childstack.h
-    ../include/toonz/cleanupcolorstyles.h
-    ../include/toonz/cleanupparameters.h
-    ../include/toonz/columnfan.h
-    ../include/toonz/controlpointobserver.h
-    ../include/toonz/customvectorbrushexporter.h
-    ../include/toonz/currentimage.h
-    ../include/toonz/doubleparamcmd.h
-    ../include/toonz/dpiscale.h
-    ../include/toonz/fill.h
-    ../include/toonz/fxcommand.h
-    ../include/toonz/fxdag.h
-    ../include/toonz/hook.h
-    ../include/toonz/ikengine.h
-    ../include/toonz/ikjacobian.h
-    ../include/toonz/iknode.h
-    ../include/toonz/ikskeleton.h
-    ../include/toonz/imagelocation.h
-    ../include/toonz/imagemanager.h
-    ../include/toonz/imagepainter.h
-    ../include/toonz/imagechanges.h
-    ../include/toonz/withoutopengl.h
-    ../include/toonz/withouttext.h
-    ../include/toonz/vectorrasterizergl.h
-    ../include/toonz/imagestyles.h
-    ../include/toonz/levelproperties.h
-    ../include/toonz/levelset.h
-    ../include/toonz/levelupdater.h
-    ../include/toonz/logger.h
-    ../include/toonz/mypaint.h
-    ../include/toonz/mypaintbrushstyle.h
-    ../include/toonz/mypainthelpers.hpp
-    ../include/toonz/namebuilder.h
-    ../include/toonz/observer.h
-    ../include/toonz/onionskinmask.h
-    ../include/toonz/palettecmd.h
-    ../include/toonz/plasticdeformerfx.h
-    ../include/toonz/rasterbrush.h
-    ../include/toonz/rasterstrokegenerator.h
-    ../include/toonz/scenefx.h
-    ../include/toonz/sceneproperties.h
-    ../include/toonz/sceneresources.h
-    ../include/toonz/skeleton.h
-    ../include/toonz/stage.h
-    ../include/toonz/stage2.h
-    ../include/toonz/stageobjectutil.h
-    ../include/toonz/framesnapshot.h
-    ../include/toonz/stageplayer.h
-    ../include/toonz/stagevisitor.h
-    ../include/toonz/studiopalette.h
-    ../include/toonz/studiopalettecmd.h
-    ../include/toonz/tapplication.h
-    ../include/toonz/targetcolors.h
-    ../include/toonz/tbinarizer.h
-    ../include/toonz/tcamera.h
-    ../include/toonz/tcleanupper.h
-    ../include/toonz/tcolumnfx.h
-    ../include/toonz/tcolumnfxset.h
-    ../include/toonz/tdistort.h
-    ../include/toonz/tlog.h
-    ../include/toonz/toonzfolders.h
-    ../include/toonz/toonzimageutils.h
-    ../include/toonz/toonzscene.h
-    ../include/toonz/tpinnedrangeset.h
-    ../include/toonz/tproject.h
-    ../include/toonz/trasterimageutils.h
-    ../include/toonz/tstageobject.h
-    ../include/toonz/tstageobjectcmd.h
-    ../include/toonz/tcellcmd.h
-    ../include/toonz/tcolumncmd.h
-    ../include/toonz/tlevelcmd.h
-    ../include/toonz/tdrawingcmd.h
-    ../include/toonz/tcelldrag.h
-    ../include/toonz/txsheetcmdcontext.h
-    ../include/toonz/tstageobjectid.h
-    ../include/toonz/tstageobjectkeyframe.h
-    ../include/toonz/tstageobjectspline.h
-    ../include/toonz/tstageobjecttree.h
-    ../include/toonz/ttilesaver.h
-    ../include/toonz/ttileset.h
-    ../include/toonz/tvectorimageutils.h
-    ../include/toonz/txshcell.h
-    ../include/toonz/txshchildlevel.h
-    ../include/toonz/txshcolumn.h
-    ../include/toonz/txsheet.h
-    ../include/toonz/txsheetexpr.h
-    ../include/toonz/txshlevelcolumn.h
-    ../include/toonz/txshleveltypes.h
-    ../include/toonz/txshmeshcolumn.h
-    ../include/toonz/txshnoteset.h
-    ../include/toonz/txshpalettecolumn.h
-    ../include/toonz/txshpalettelevel.h
-    ../include/toonz/txshsoundlevel.h
-    ../include/toonz/txshsoundtextcolumn.h
-    ../include/toonz/txshsoundtextlevel.h
-    ../include/toonz/txshzeraryfxcolumn.h
-    ../include/toonz/txshzeraryfxlevel.h
-    ../include/toonz/vectorizerparameters.h
-    ../include/toutputproperties.h
-    ../include/toonz/preferencesitemids.h
-    ../include/toonz/preferencesitem.h
-    ../include/toonz/txsheetcolumnchange.h
-    ../include/toonz/expressionreferencemonitor.h
-    ../include/toonz/filepathproperties.h
-    ../include/toonz/navigationtags.h
+    include/convert2tlv.h
+    include/toonz/orientationcore.h
+    include/toonz/Naa2TlvConverter.h
+    include/toonz/autoclose.h
+    include/toonz/boardsettings.h
+    include/toonz/captureparameters.h
+    include/toonz/childstack.h
+    include/toonz/cleanupcolorstyles.h
+    include/toonz/cleanupparameters.h
+    include/toonz/columnfan.h
+    include/toonz/controlpointobserver.h
+    include/toonz/customvectorbrushexporter.h
+    include/toonz/currentimage.h
+    include/toonz/doubleparamcmd.h
+    include/toonz/dpiscale.h
+    include/toonz/fill.h
+    include/toonz/fxcommand.h
+    include/toonz/fxdag.h
+    include/toonz/hook.h
+    include/toonz/ikengine.h
+    include/toonz/ikjacobian.h
+    include/toonz/iknode.h
+    include/toonz/ikskeleton.h
+    include/toonz/imagelocation.h
+    include/toonz/imagemanager.h
+    include/toonz/imagepainter.h
+    include/toonz/imagechanges.h
+    include/toonz/withoutopengl.h
+    include/toonz/withouttext.h
+    include/toonz/vectorrasterizergl.h
+    include/toonz/imagestyles.h
+    include/toonz/levelproperties.h
+    include/toonz/levelset.h
+    include/toonz/levelupdater.h
+    include/toonz/logger.h
+    include/toonz/mypaint.h
+    include/toonz/mypaintbrushstyle.h
+    include/toonz/mypainthelpers.hpp
+    include/toonz/namebuilder.h
+    include/toonz/observer.h
+    include/toonz/onionskinmask.h
+    include/toonz/palettecmd.h
+    include/toonz/plasticdeformerfx.h
+    include/toonz/rasterbrush.h
+    include/toonz/rasterstrokegenerator.h
+    include/toonz/scenefx.h
+    include/toonz/sceneproperties.h
+    include/toonz/sceneresources.h
+    include/toonz/skeleton.h
+    include/toonz/stage.h
+    include/toonz/stage2.h
+    include/toonz/stageobjectutil.h
+    include/toonz/framesnapshot.h
+    include/toonz/stageplayer.h
+    include/toonz/stagevisitor.h
+    include/toonz/studiopalette.h
+    include/toonz/studiopalettecmd.h
+    include/toonz/tapplication.h
+    include/toonz/targetcolors.h
+    include/toonz/tbinarizer.h
+    include/toonz/tcamera.h
+    include/toonz/tcleanupper.h
+    include/toonz/tcolumnfx.h
+    include/toonz/tcolumnfxset.h
+    include/toonz/tdistort.h
+    include/toonz/tlog.h
+    include/toonz/toonzfolders.h
+    include/toonz/toonzimageutils.h
+    include/toonz/toonzscene.h
+    include/toonz/tpinnedrangeset.h
+    include/toonz/tproject.h
+    include/toonz/trasterimageutils.h
+    include/toonz/tstageobject.h
+    include/toonz/tstageobjectcmd.h
+    include/toonz/tcellcmd.h
+    include/toonz/tcolumncmd.h
+    include/toonz/tlevelcmd.h
+    include/toonz/tdrawingcmd.h
+    include/toonz/tcelldrag.h
+    include/toonz/txsheetcmdcontext.h
+    include/toonz/tstageobjectid.h
+    include/toonz/tstageobjectkeyframe.h
+    include/toonz/tstageobjectspline.h
+    include/toonz/tstageobjecttree.h
+    include/toonz/ttilesaver.h
+    include/toonz/ttileset.h
+    include/toonz/tvectorimageutils.h
+    include/toonz/txshcell.h
+    include/toonz/txshchildlevel.h
+    include/toonz/txshcolumn.h
+    include/toonz/txsheet.h
+    include/toonz/txsheetexpr.h
+    include/toonz/txshlevelcolumn.h
+    include/toonz/txshleveltypes.h
+    include/toonz/txshmeshcolumn.h
+    include/toonz/txshnoteset.h
+    include/toonz/txshpalettecolumn.h
+    include/toonz/txshpalettelevel.h
+    include/toonz/txshsoundlevel.h
+    include/toonz/txshsoundtextcolumn.h
+    include/toonz/txshsoundtextlevel.h
+    include/toonz/txshzeraryfxcolumn.h
+    include/toonz/txshzeraryfxlevel.h
+    include/toonz/vectorizerparameters.h
+    include/toutputproperties.h
+    include/toonz/preferencesitemids.h
+    include/toonz/preferencesitem.h
+    include/toonz/txsheetcolumnchange.h
+    include/toonz/expressionreferencemonitor.h
+    include/toonz/filepathproperties.h
+    include/toonz/navigationtags.h
 )
 
 set(SOURCES
@@ -340,12 +340,12 @@ if(WITH_TRANSLATION)
     # of doc/nexttoonz_core_noqt.md: their texts stay in toonzlib.ts
     # (decision Q19-A), which does not change.
     file(GLOB TOONZSCRIPT_TRANSLATED_SOURCES
-        ${CMAKE_CURRENT_SOURCE_DIR}/scriptbinding*.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/scriptengine.cpp)
+        ${NEXTTOONZ_ROOT}/toonz/sources/toonzscript/toonzlib/scriptbinding*.cpp
+        ${NEXTTOONZ_ROOT}/toonz/sources/toonzscript/toonzlib/scriptengine.cpp)
     add_translation(toonzlib ${HEADERS} ${SOURCES}
         ${TOONZSCRIPT_TRANSLATED_SOURCES}
         # and the texts of toonzqt's brush saving (step 20c)
-        ${CMAKE_CURRENT_SOURCE_DIR}/../toonzqt/mypaintbrushstyle_qt.cpp)
+        ${NEXTTOONZ_ROOT}/toonz/sources/toonzqt/mypaintbrushstyle_qt.cpp)
     add_compile_translations_command(toonzlib toonzlib)
 endif()
 
@@ -360,10 +360,6 @@ add_definitions(
 
 message("subdir: toonzlib")
 message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
-
-include_directories(
-    ../toonzfarm/include
-)
 
 target_link_libraries(toonzlib tnzcore tnzbase tnzext ${MYPAINT_LIB_LDFLAGS})
 if(BUILD_ENV_MSVC)

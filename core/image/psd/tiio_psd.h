@@ -3,7 +3,7 @@
 #ifndef TIIO_PSD_INCLUDED
 #define TIIO_PSD_INCLUDED
 
-#include "../../common/psdlib/psd.h"
+#include "../../tnzcore/psdlib/psd.h"
 #include "tlevel_io.h"
 
 #include <string>

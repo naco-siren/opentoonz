@@ -1,36 +1,36 @@
 set(HEADERS
-    ../include/ext/ContextStatus.h
-    ../include/ext/ExtUtil.h
-    ../include/ext/Selector.h
-    ../include/ext/StrokeParametricDeformer.h
-    ../include/ext/Types.h
-    ../include/ext/Designer.h
-    ../include/ext/CornerDeformation.h
-    ../include/ext/SmoothDeformation.h
-    ../include/ext/StraightCornerDeformation.h
-    ../include/ext/StrokeDeformation.h
-    ../include/ext/StrokeDeformationImpl.h
-    ../include/ext/LinearPotential.h
-    ../include/ext/NotSymmetricBezierPotential.h
-    ../include/ext/NotSymmetricExpPotential.h
-    ../include/ext/Potential.h
-    ../include/ext/SquarePotential.h
+    include/ext/ContextStatus.h
+    include/ext/ExtUtil.h
+    include/ext/Selector.h
+    include/ext/StrokeParametricDeformer.h
+    include/ext/Types.h
+    include/ext/Designer.h
+    include/ext/CornerDeformation.h
+    include/ext/SmoothDeformation.h
+    include/ext/StraightCornerDeformation.h
+    include/ext/StrokeDeformation.h
+    include/ext/StrokeDeformationImpl.h
+    include/ext/LinearPotential.h
+    include/ext/NotSymmetricBezierPotential.h
+    include/ext/NotSymmetricExpPotential.h
+    include/ext/Potential.h
+    include/ext/SquarePotential.h
     DeformationSelector.h
-    ../include/ext/meshutils.h
-    ../include/ext/plasticdeformer.h
-    ../include/ext/plasticdeformerstorage.h
-    ../include/ext/plastichandle.h
-    ../include/ext/plasticskeleton.h
-    ../include/ext/plasticskeletondeformation.h
-    ../include/ext/plasticvisualsettings.h
-    ../include/tlin/cblas.h
-    ../include/tlin/tlin.h
-    ../include/tlin/tlin_basicops.h
-    ../include/tlin/tlin_cblas_wrap.h
-    ../include/tlin/tlin_matrix.h
-    ../include/tlin/tlin_sparsemat.h
-    ../include/tlin/tlin_superlu_wrap.h
-    ../include/tlin/tlin_vector.h
+    include/ext/meshutils.h
+    include/ext/plasticdeformer.h
+    include/ext/plasticdeformerstorage.h
+    include/ext/plastichandle.h
+    include/ext/plasticskeleton.h
+    include/ext/plasticskeletondeformation.h
+    include/ext/plasticvisualsettings.h
+    include/tlin/cblas.h
+    include/tlin/tlin.h
+    include/tlin/tlin_basicops.h
+    include/tlin/tlin_cblas_wrap.h
+    include/tlin/tlin_matrix.h
+    include/tlin/tlin_sparsemat.h
+    include/tlin/tlin_superlu_wrap.h
+    include/tlin/tlin_vector.h
 )
 
 set(SOURCES
@@ -102,7 +102,7 @@ else()
 endif()
 
 # No Qt and no OpenGL since step 12c of doc/nexttoonz_core_noqt.md: what
-# drew through OpenGL (meshutils_gl.cpp, meshtexturizer, ttexturesstorage,
+# drew through OpenGL (${NEXTTOONZ_ROOT}/toonz/sources/tnzglview/tnzext/meshutils_gl.cpp, meshtexturizer, ttexturesstorage,
 # OverallDesigner) and the mesh builder, which tessellates with GLU, are
 # built into tnzglview, their headers still in include/ext/.
 if(BUILD_ENV_MSVC)

@@ -20,9 +20,9 @@
 #include "tcg/tcg_mesh.h"
 
 // TRop::borders includes
-#include "../common/trop/pixelselectors.h"
-#include "../common/trop/raster_edge_iterator.h"
-#include "../common/trop/borders_extractor.h"
+#include "../trop/pixelselectors.h"
+#include "../trop/raster_edge_iterator.h"
+#include "../trop/borders_extractor.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -272,6 +272,6 @@ void readMeshes(const TRasterPT<Pixel> &raster,
 #endif  // TROP_BORDERS_H
 
 #ifdef INCLUDE_HPP
-#include "../common/trop/borders_extractor.hpp"
-#include "../common/trop/raster_edge_iterator.hpp"
+#include "../trop/borders_extractor.hpp"
+#include "../trop/raster_edge_iterator.hpp"
 #endif

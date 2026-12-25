@@ -96,7 +96,7 @@ set(HEADERS
     fxdata.h
     palettedata.h
     styledata.h
-    ../include/historytypes.h
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/historytypes.h
     ../include/toonzqt/dvmimedata.h
     ../include/toonzqt/flipconsoleowner.h
     ../include/toonzqt/freelayout.h
@@ -231,7 +231,7 @@ set(SOURCES
 # the application installs it. Windows keeps WinMM in tnzcore.
 if(NOT BUILD_TARGET_WIN)
     set(HEADERS ${HEADERS} ../include/toonzqt/qtsoundoutput.h)
-    set(SOURCES ${SOURCES} ../common/tsound/tsound_qt.cpp)
+    set(SOURCES ${SOURCES} tsound/tsound_qt.cpp)
 endif()
 
 set(RESOURCES toonzqt.qrc)

@@ -331,3 +331,17 @@ if(GIT_FOUND AND NEXTTOONZ_POSIX_SH AND NOT WIN32)
     )
     set_tests_properties(hooks.fixture_guard PROPERTIES LABELS hooks)
 endif()
+
+# The core libraries see no folder of the repository outside core/ and
+# thirdparty/ (doc/nexttoonz_layout.md, step 9): a header of the UI libraries
+# or the programs included from the core does not compile.
+if(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE)
+    add_test(NAME layout.core_include_dirs
+        COMMAND ${CMAKE_COMMAND}
+            -DLIST=${NEXTTOONZ_CORE_INCLUDE_DIRS_FILE}
+            -DROOT=${NEXTTOONZ_ROOT}
+            -DBINARY=${CMAKE_BINARY_DIR}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_core_include_dirs.cmake
+    )
+    set_tests_properties(layout.core_include_dirs PROPERTIES LABELS layout)
+endif()

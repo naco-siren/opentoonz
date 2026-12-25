@@ -57,7 +57,7 @@ endif()
 #-----------------------------------------------------------------------------
 
 set(HEADERS
-    ../include/canvas/tskiacanvas.h
+    include/canvas/tskiacanvas.h
 )
 
 set(SOURCES

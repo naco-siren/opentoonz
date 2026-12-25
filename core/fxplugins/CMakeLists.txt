@@ -8,11 +8,11 @@
 # take them from.
 
 set(HEADERS
-    ../include/fxplugins/pluginhost.h
-    ../include/fxplugins/pluginloader.h
-    ../toonzqt/toonz_hostif.h
-    ../toonzqt/toonz_params.h
-    ../toonzqt/toonz_plugin.h
+    include/fxplugins/pluginhost.h
+    include/fxplugins/pluginloader.h
+    include/toonz_hostif.h
+    include/toonz_params.h
+    include/toonz_plugin.h
     plugin_fxnode_interface.h
     plugin_param_interface.h
     plugin_param_traits.h
@@ -34,8 +34,8 @@ add_library(tnzfxplugins SHARED ${HEADERS} ${SOURCES})
 
 target_compile_definitions(tnzfxplugins PRIVATE TNZFXPLUGINS_EXPORTS)
 
-# toonz_plugin.h and the others, for pluginhost.h
-target_include_directories(tnzfxplugins PUBLIC ../toonzqt)
+# toonz_plugin.h and the others (the plugins' interface), for pluginhost.h
+target_include_directories(tnzfxplugins PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 if(BUILD_ENV_APPLE)
     set_target_properties(tnzfxplugins PROPERTIES

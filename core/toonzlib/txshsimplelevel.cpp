@@ -44,7 +44,7 @@
 #include <cwctype>
 #include <algorithm>
 
-#include "../common/psdlib/psd.h"
+#include "../tnzcore/psdlib/psd.h"
 #include "toonz/toonzfolders.h"
 
 //******************************************************************************************
