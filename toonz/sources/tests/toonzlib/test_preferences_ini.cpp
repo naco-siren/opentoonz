@@ -208,8 +208,15 @@ void edit(Preferences *p) {
                                    1.0 / 3.0};
   static const QColor colors[]  = {QColor(0, 0, 0, 0), QColor(255, 255, 255, 255),
                                   QColor(1, 2, 3, 4), QColor(128, 64, 32, 200)};
-  for (int i = 0; i < PreferencesItemCount; ++i) {
-    const PreferencesItemId id = PreferencesItemId(i);
+  // The value of an item comes from its index as it was when the files were
+  // pinned with QSettings: an item added since (from upstream) leaves the
+  // values of the others as they were, so that their pinned bytes are still
+  // the ones QSettings wrote.
+  int added = 0;
+  for (int id_ = 0; id_ < PreferencesItemCount; ++id_) {
+    const PreferencesItemId id = PreferencesItemId(id_);
+    const int i                = id_ - added;
+    if (id == syncSceneAndLevelView) ++added;  // a bool: not from i
     if (!isDefined(p, id)) continue;
     const PreferencesItem item = p->getItem(id);
     switch (item.type) {

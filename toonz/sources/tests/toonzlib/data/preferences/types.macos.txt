@@ -22,6 +22,7 @@ CurrentRoomChoice	string	Default
 functionEditorToggle	int	0
 moveCurrentFrameByClickCellArea	bool	true
 actualPixelViewOnSceneEditingMode	bool	false
+syncSceneAndLevelView	bool	true
 showRasterImagesDarkenBlendedInViewer	bool	false
 iconSize	size	0 0
 viewShrink	int	1
