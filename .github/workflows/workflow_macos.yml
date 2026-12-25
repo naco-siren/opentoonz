@@ -357,6 +357,63 @@ jobs:
             -executable=OpenToonz.app/Contents/MacOS/tconverter \
             -executable=OpenToonz.app/Contents/MacOS/tfarmcontroller \
             -executable=OpenToonz.app/Contents/MacOS/tfarmserver
+      # From upstream (7c01115f6, d8ada05f4, 04b742811): macdeployqt leaves the
+      # Homebrew libraries reached through @rpath, such as the GCC runtime,
+      # pointing into the runner's Homebrew; copy them in until none is left.
+      - name: Bundle Homebrew libraries
+        if: env.NEXTTOONZ_PACKAGE == 'true'
+        run: |
+          set -o pipefail
+          PREFIX=$(brew --prefix)
+          cd toonz/build/toonz/OpenToonz.app/Contents
+          WORK=$(mktemp -d "$RUNNER_TEMP/bundle.XXXXXX")
+          trap 'rm -rf "$WORK"' EXIT
+
+          # Keep framework-relative paths intact when checking Qt references.
+          scan_refs() {
+            for f in Frameworks/*.dylib MacOS/*; do
+              otool -L "$f" | awk 'NR>1 {print $1}'
+            done | awk -v prefix="$PREFIX/" 'index($0,prefix)==1 || /^@rpath\//' | sort -u
+          }
+
+          while true; do
+            scan_refs > "$WORK/refs"
+            copied=0
+            while read -r ref; do
+              name=${ref##*/}
+              [[ -e "Frameworks/$name" || -e "Frameworks/${ref#@rpath/}" ]] && continue
+              src=$ref
+              if [[ $ref == @rpath/* ]]; then
+                # Homebrew keeps GCC runtime dylibs below lib/gcc/current or a version directory.
+                for candidate in "$PREFIX/lib/$name" "$PREFIX"/opt/*/lib/"$name" \
+                                 "$PREFIX/opt/gcc/lib/gcc/current/$name" \
+                                 "$PREFIX"/opt/gcc*/lib/gcc/*/"$name"; do
+                  if [[ -f "$candidate" ]]; then
+                    src=$candidate
+                    break
+                  fi
+                done
+              fi
+              [[ -f "$src" ]] || continue
+              echo "Bundling $src"
+              lipo "$src" -verify_arch "$(uname -m)"
+              cp -L "$src" "Frameworks/$name"
+              chmod u+w "Frameworks/$name"
+              install_name_tool -id "@executable_path/../Frameworks/$name" "Frameworks/$name"
+              copied=1
+            done < "$WORK/refs"
+            [[ $copied == 0 ]] && break
+          done
+
+          # The final pass includes dependencies of every newly copied library.
+          missing=0
+          while read -r ref; do
+            if [[ ! -e "Frameworks/${ref##*/}" && ! -e "Frameworks/${ref#@rpath/}" ]]; then
+              echo "::error::Missing library $ref"
+              missing=1
+            fi
+          done < "$WORK/refs"
+          exit "$missing"
       - name: Modify Library Paths
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |

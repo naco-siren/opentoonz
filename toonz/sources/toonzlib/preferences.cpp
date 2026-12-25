@@ -529,6 +529,8 @@ void Preferences::definePreferenceItems() {
          PreferencesItemType::Bool, true);
   define(actualPixelViewOnSceneEditingMode, "actualPixelViewOnSceneEditingMode",
          PreferencesItemType::Bool, false);
+  define(syncSceneAndLevelView, "syncSceneAndLevelView",
+         PreferencesItemType::Bool, true);
   define(showRasterImagesDarkenBlendedInViewer,
          "showRasterImagesDarkenBlendedInViewer", PreferencesItemType::Bool, false);
   define(iconSize, "iconSize", PreferencesItemType::Size, TDimension(80, 45), TDimension(10, 10),

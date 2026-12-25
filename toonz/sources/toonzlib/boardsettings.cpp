@@ -1,3 +1,4 @@
+#include "trenderscale.h"
 #include "toonz/boardsettings.h"
 
 // TnzLib includes
@@ -226,7 +227,8 @@ void BoardItem::drawItem(const TTextService::Service &service,
     }
 
   //----
-  fontSize = std::min(fontSize, m_maximumFontSize / shrink);
+  fontSize =
+      std::min(fontSize, TRenderScale::pixels(m_maximumFontSize, shrink));
 
   TTextService::Font font(m_font);
   font.pixelSize = fontSize;

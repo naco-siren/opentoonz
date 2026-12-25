@@ -13,6 +13,8 @@
 #include "tparamcontainer.h"
 #include "tbasefx.h"
 #include "tfxattributes.h"
+#include "tdoubleparam.h"
+#include "tspectrumparam.h"
 
 // Images components
 #include "timagecache.h"
@@ -24,6 +26,11 @@
 #include "tfxcachemanager.h"
 #include "trenderer.h"
 
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
+
 // Diagnostics
 // #define DIAGNOSTICS
 #ifdef DIAGNOSTICS
@@ -34,6 +41,20 @@
 //===================================================
 
 namespace {
+std::string preciseSpectrumAlias(const TSpectrumParam &spectrum, double frame) {
+  std::ostringstream alias;
+  alias.imbue(std::locale::classic());
+  alias << std::setprecision(std::numeric_limits<double>::max_digits10) << "(";
+  for (int i = 0; i < spectrum.getKeyCount(); ++i) {
+    if (i) alias << ",";
+    const TPixelD color = spectrum.getColor(i)->getValueD(frame);
+    alias << "(" << spectrum.getPosition(i)->getValue(frame) << ",(" << color.r
+          << "," << color.g << "," << color.b << "," << color.m << "))";
+  }
+  alias << ")";
+  return alias.str();
+}
+
 inline bool areEqual(const TRasterFxRenderDataP &d1,
                      const TRasterFxRenderDataP &d2) {
   return (*d1 == *d2);
@@ -643,8 +664,13 @@ std::string TRasterFx::getAlias(double frame,
 
   // alias dei valori dei parametri dell'effetto al frame dato
   for (i = 0; i < getParams()->getParamCount(); i++) {
-    TParam *param = getParams()->getParam(i);
-    alias += param->getName() + "=" + param->getValueAlias(frame);
+    TParam *param                  = getParams()->getParam(i);
+    const TSpectrumParam *spectrum = requiresFullPrecisionSerialization()
+                                         ? dynamic_cast<TSpectrumParam *>(param)
+                                         : nullptr;
+    alias += param->getName() + "=" +
+             (spectrum ? preciseSpectrumAlias(*spectrum, frame)
+                       : param->getValueAlias(frame));
   }
 
   alias += "]";
@@ -697,7 +723,8 @@ void TRasterFx::dryCompute(TRectD &rect, double frame,
   // after the node has been computed.
   bool canHandleAffine =
       canHandle(info, frame) || (handledAffine(info, frame) == info.m_affine);
-  if (!info.m_affine.isIdentity() && !canHandleAffine) {
+  if ((!info.m_affine.isIdentity() || usesCustomRenderGrid()) &&
+      !canHandleAffine) {
     TrFx *transformerFx = new TrFx;
     TFxP locker(transformerFx);
     transformerFx->setFx(this);
@@ -887,7 +914,8 @@ void TRasterFx::compute(TTile &tile, double frame,
 
   bool canHandleAffine =
       canHandle(info, frame) || (handledAffine(info, frame) == info.m_affine);
-  if (!info.m_affine.isIdentity() && !canHandleAffine) {
+  if ((!info.m_affine.isIdentity() || usesCustomRenderGrid()) &&
+      !canHandleAffine) {
     TrFx *transformerFx = new TrFx;
     TFxP locker(transformerFx);
     transformerFx->setFx(this);

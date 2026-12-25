@@ -61,7 +61,7 @@ public:
 //    TLevelColumnFx  declaration
 //*******************************************************************************************
 
-class TLevelColumnFx : public TColumnFx {
+class DVAPI TLevelColumnFx : public TColumnFx {
   TXshLevelColumn *m_levelColumn;
   // written by render threads (false once the palette is animated)
   std::atomic<bool> m_isCachable;
