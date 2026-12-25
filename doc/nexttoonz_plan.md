@@ -190,7 +190,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 
 - 上游 [opentoonz/opentoonz#6919](https://github.com/opentoonz/opentoonz/pull/6919)：bgyss 的 "Moving from Qt5 -> Qt6" 草案，2026 年 6 月提出，170 个 commit。采用 `OPENTOONZ_QT_MAJOR` 双通道构建，Qt5 仍为默认；Qt6 通道新增 QJSEngine 路径而 Qt5 通道仍用 QScriptEngine，Qt6 目标彻底移除 Qt5::Script 仍在待办；Multimedia 已移植；macOS Qt6 打包已有；作者自述"not release-ready"，Windows 打包、WinTab 替代、Linux Wayland 验证、翻译生成仍未完成。
 - 上游 [opentoonz/opentoonz#5754](https://github.com/opentoonz/opentoonz/issues/5754) "Plans for Qt6?" 把摆脱 Qt5Script 称为重要的第一步，该 issue 已关闭。
-- 本 fork 与上游 master 同步，无本地 Qt6 改动。
+- 本 fork 最后一次合并上游 master 是 2026-12-24（合到上游 `0a794c66a`，合并基 `572d59ac5` 之后的 70 个提交，`core_noqt` 8.127 节）。之后不再整支合并，只挑需要的修复；Phase 3 开头另合上游的 Qt6 通道。无本地 Qt6 改动。
 
 ---
 
@@ -324,6 +324,8 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 ### D9 与上游的关系
 
 决策：Phase 0 以新增模块为主；Phase 1 虽然改写样式与离线渲染路径并改变矢量渲染结果，但仍持续合并上游 master，接受与上游的渲染结果分歧。Phase 2 开始是架构级分叉，之后不再承诺可合并。分叉时机与改名动作见待定事项。
+
+实测（2026-12-24）：在布局搬家之前做了最后一次整支合并，合到上游 `0a794c66a`。14 处内容冲突，解法以本 fork 的结构为准（核心不带 Qt、引擎 API、搬过的文件、已修的已知问题），上游的修复落到现在的位置上；上游改 CI 的部分逐条取舍。详见 `core_noqt` 8.127 节。从此与上游的关系是：只挑修复，不再整支合并；Qt6 通道在 Phase 3 开头单独合。
 
 ### D10 iPad 与 Android 后置，但三条约束前置
 
