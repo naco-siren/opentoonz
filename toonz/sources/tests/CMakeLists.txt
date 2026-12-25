@@ -272,9 +272,7 @@ endif()
 add_subdirectory(engine)
 
 #-----------------------------------------------------------------------------
-# Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas),
-# and the Phase 1 spike that proved how Skia is linked (off by default, see
-# skia_spike/README.md)
+# Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas)
 
 if(WITH_SKIA)
     add_subdirectory(canvas_skia)
@@ -297,14 +295,6 @@ if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(canvas_gl)
     # what toonzlib draws with OpenGL (step 17.1a)
     add_subdirectory(toonzlib_gl)
-endif()
-
-option(WITH_SKIA_SPIKE "Build the Phase 1 Skia spike test (needs WITH_SKIA)" OFF)
-if(WITH_SKIA_SPIKE AND WITH_QT)
-    if(NOT WITH_SKIA)
-        message(FATAL_ERROR "WITH_SKIA_SPIKE needs WITH_SKIA")
-    endif()
-    add_subdirectory(skia_spike)
 endif()
 
 #-----------------------------------------------------------------------------

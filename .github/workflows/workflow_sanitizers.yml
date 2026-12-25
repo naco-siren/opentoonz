@@ -17,7 +17,6 @@ on:
   push:
     paths:
       - '**/*'                   # Include all files in the repository
-      - '!appveyor.yml'          # Ignore changes in AppVeyor
       - '!README.md'             # Exclude README
       - '!doc/**'                # Exclude documentation
       - '!**/.github/**'         # Exclude everything in .github folder
@@ -25,7 +24,6 @@ on:
   pull_request:
     paths:
       - '**/*'
-      - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
       - '!**/.github/**'

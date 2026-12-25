@@ -26,9 +26,8 @@ Python, OpenCV and Skia come from `local/cache` (`tools/setup/bootstrap.sh`;
 | `canvas/` | GoogleTest unit tests of the canvas IR library (`tnzcanvas`): no rasteriser, no display, no other library. |
 | `canvas_skia/` | Pixel tests of the Skia canvas backend (`tnzskia`): what each canvas call puts into the pixels. Built with `WITH_SKIA`. |
 | `canvas_gl/` | Tests of the OpenGL canvas backend (`tnzglcanvas`) and of how far it agrees with the Skia one. Off by default (`WITH_CANVAS_GL_TESTS`): they need an OpenGL context. |
-| `skia_spike/` | Phase 1 spike: one test binary that links Skia and checks pixels. Off by default (`WITH_SKIA_SPIKE`, with `WITH_SKIA`); see its README. |
 | `hooks/` | Test of the git hooks that guard the fixtures (`.githooks/`, see "Protected fixtures"); ctest `hooks.fixture_guard`. |
-| `ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator; used by the `run_ios.sh` of `canvas/`, `canvas_skia/` and `skia_spike/`, and by `core/run_ios_noqt.sh`. |
+| `ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator; used by the `run_ios.sh` of `canvas/` and `canvas_skia/`, and by `core/run_ios_noqt.sh`. |
 
 ## Unit tests
 
@@ -313,7 +312,7 @@ transform, dots, meshes painted once where they overlap, clips to paths and
 to meshes, a fill that is also a clip, images and gradients.
 It is built only with `-DWITH_SKIA=ON`, which needs Skia itself:
 `-DNEXTTOONZ_SKIA_PACK_DIR=<unpacked skia-pack archive>` for the prebuilt
-one, see `skia_spike/README.md` and `doc/nexttoonz_phase1_skia.md`.
+one (`ci-scripts/skia/skia_pack.sh`), see `doc/nexttoonz_phase1_skia.md`.
 
 ```
 ctest -L canvas_skia
