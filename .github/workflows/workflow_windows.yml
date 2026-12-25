@@ -164,6 +164,8 @@ jobs:
           REM Create portablestuff directory and copy stuff folder
           mkdir Opentoonz\portablestuff
           xcopy /Y /E /I ..\..\stuff .\Opentoonz\portablestuff
+          REM the compiled translations are in the build directory (layout 4b)
+          if exist stuff xcopy /Y /E /I stuff .\Opentoonz\portablestuff
         shell: cmd
 
       # Create artifact from the build

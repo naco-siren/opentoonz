@@ -351,6 +351,8 @@ jobs:
         run: |
           cd toonz/build/toonz
           cp -pr ../../../stuff OpenToonz.app/portablestuff
+          # the compiled translations are in the build directory (layout 4b)
+          if [ -d ../stuff ]; then cp -pR ../stuff/. OpenToonz.app/portablestuff/; fi
           $(brew --prefix qt@5)/bin/macdeployqt OpenToonz.app -verbose=0 -always-overwrite \
             -executable=OpenToonz.app/Contents/MacOS/tcleanup \
             -executable=OpenToonz.app/Contents/MacOS/tcomposer \

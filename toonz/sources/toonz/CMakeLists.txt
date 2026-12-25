@@ -733,6 +733,14 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             ${NEXTTOONZ_ROOT}/stuff
         DESTINATION share/opentoonz
     )
+    if(WITH_TRANSLATION)
+        # the compiled translations, kept in the build directory (layout 4b)
+        install(
+            DIRECTORY
+                ${CMAKE_BINARY_DIR}/stuff/
+            DESTINATION share/opentoonz/stuff
+        )
+    endif()
 elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
     # Setup files on Linux/Unix platform.
     # not essential since the binary can run in-place,
@@ -800,5 +808,13 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             ${NEXTTOONZ_ROOT}/stuff
         DESTINATION share/opentoonz
     )
+    if(WITH_TRANSLATION)
+        # the compiled translations, kept in the build directory (layout 4b)
+        install(
+            DIRECTORY
+                ${CMAKE_BINARY_DIR}/stuff/
+            DESTINATION share/opentoonz/stuff
+        )
+    endif()
 
 endif()
