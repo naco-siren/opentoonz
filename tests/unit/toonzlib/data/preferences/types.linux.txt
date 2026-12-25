@@ -168,7 +168,7 @@ ink1CheckColor	color	255 0 0 255
 paintCheckColor	color	255 0 0 255
 SVNEnabled	bool	false
 automaticSVNFolderRefreshEnabled	bool	true
-latestVersionCheckEnabled	bool	true
+latestVersionCheckEnabled	bool	false
 winInkEnabled	bool	false
 useQtNativeWinInk	bool	false
 shortcutPreset	string	defopentoonz

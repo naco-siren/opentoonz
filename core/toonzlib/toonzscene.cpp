@@ -643,7 +643,7 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
     //            advancing on its own when fixing bugs.
     os.openChild("tnz", attr);
 
-    os.child("generator") << TEnv::getApplicationFullName();
+    os.child("generator") << TEnv::getFileWriterFullName();
     os.openChild("properties");
     m_properties->saveData(os);
     os.closeChild();

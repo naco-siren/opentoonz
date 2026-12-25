@@ -1118,9 +1118,12 @@ void MainWindow::onAbout() {
   label->setPixmap(pixmap);
 
   DVGui::Dialog *dialog = new DVGui::Dialog(this, true);
-  dialog->setWindowTitle(tr("About OpenToonz"));
+  dialog->setWindowTitle(tr("About NextToonz"));
   dialog->setTopMargin(0);
   dialog->addWidget(label);
+  // (decision of 2026-12-25, question 2; the picture still says OpenToonz
+  // until there is one of NextToonz's own)
+  dialog->addWidget(new QLabel(tr("NextToonz, based on OpenToonz"), dialog));
   QHBoxLayout *hLay = new QHBoxLayout();
   {
     QString name = QString::fromStdString(TEnv::getApplicationFullName());
@@ -1229,10 +1232,10 @@ void MainWindow::resetRoomsLayout() {
   }*/
 
   DVGui::info(
-      QObject::tr("The rooms will be reset the next time you run OpenToonz."));
+      QObject::tr("The rooms will be reset the next time you run NextToonz."));
 
   ret = QMessageBox::question(
-      this, tr("Reset Rooms"), tr("You must restart OpenToonz, close it now?"),
+      this, tr("Reset Rooms"), tr("You must restart NextToonz, close it now?"),
       QMessageBox::StandardButtons(QMessageBox::Yes | QMessageBox::No));
 
   if (ret == QMessageBox::Yes) close();
@@ -1794,6 +1797,12 @@ extern const char *applicationName;
 extern const char *applicationVersion;
 //-----------------------------------------------------------------------------
 void MainWindow::checkForUpdates() {
+  // NextToonz sends no request, even with the preference on: the address
+  // below is the official release's, whose version numbers are not ours.
+  // The setting and the code stay for when NextToonz has a release address
+  // of its own (decision of 2026-12-25, question 4).
+  if (true) return;
+
   // Since there is only a single version of Opentoonz, we can do a simple check
   // against a string
   QString updateUrl("http://opentoonz.github.io/opentoonz-version.txt");
@@ -2871,9 +2880,9 @@ void MainWindow::defineActions() {
   createMenuWindowsAction(MI_SeeThroughWindow,
                           QT_TR_NOOP("Toggle Main Window's See Through Mode"),
                           "Alt+`", "toggle_seethroughwin_on");
-  createMenuHelpAction(MI_About, QT_TR_NOOP("&About OpenToonz..."), "", "info");
+  createMenuHelpAction(MI_About, QT_TR_NOOP("&About NextToonz..."), "", "info");
   createMenuWindowsAction(MI_StartupPopup, QT_TR_NOOP("&Startup Popup..."),
-                          "Alt+S", "opentoonz");
+                          "Alt+S", "nexttoonz");
   createMenuWindowsAction(MI_OpenAlignmentPanel,
                           QT_TR_NOOP("Align and Distribute Panel"), "", "");
   createMenuWindowsAction(MI_OpenGuidedDrawingControls,
@@ -3818,7 +3827,7 @@ void MainWindow::clearCacheFolder() {
 
   message +=
       tr("\nAre you sure?\n\nN.B. Make sure you are not running another "
-         "process of OpenToonz,\nor you may delete necessary files for it.");
+         "process of NextToonz,\nor you may delete necessary files for it.");
 
   QMessageBox::StandardButton ret = QMessageBox::question(
       this, tr("Clear Cache Folder"), message,

@@ -578,7 +578,7 @@ The file may be corrupt or have invalid format.</source>
         <translation type="obsolete">Toonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
+        <source>NextToonz</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -589,7 +589,7 @@ The file may be corrupt or have invalid format.</source>
         <translation type="obsolete">Toonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
+        <source>NextToonz</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

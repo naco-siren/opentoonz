@@ -10,6 +10,7 @@
 #            phase2    the behaviour fixed in Phase 2
 #            upstream-merge  changed upstream after we forked, taken in by the
 #                      last merge of upstream (572d59ac5 to 0a794c66a)
+#            rename    the product's name, NextToonz, in the texts and titles
 #            With a third version in the run the category is checked as well: what
 #            is "upstream" must be in that version already, what is "phase1",
 #            "phase2" or "upstream-merge" must not be. If not, the entry does not
@@ -24,7 +25,11 @@
 #            anything, but listed in the report for who looks at the pictures,
 #            with the steps at which the box differs. colours "r,g,b -> r,g,b":
 #            the pixels of the canvas that are exactly the first on the left and
-#            the second on the right; the others are judged without them
+#            the second on the right; the others are judged without them.
+#            rename "NextToonz -> OpenToonz" (layers steps and files): a text
+#            that is the same on both sides once the first name is read as
+#            the second is this entry, and nothing else is; pixels are not
+#            judged by it
 # bounds     fraction_over_tolerance, fraction_differing, peak, lines
 #
 # Read by the small YAML loader of tools/nt/ntpy/known.py.
@@ -1172,3 +1177,19 @@ entries:
       where: "11/drawings/w.pli"
       what: "只有左边有"
     reason: "同 um-fix-130-files。第 11 步存的 w.pli 现在与原来的文件逐字节相同，所以没有算作改过的文件，只有官方版那边有；用 appdrive 走同样的几步，存出的也与原文件相同。合并之前我们存出的是另一种字节（1122 字节，内容不同）"
+
+  - id: rename-steps
+    category: rename
+    title: "对话框和窗口标题里的产品名：OpenToonz 换成 NextToonz"
+    applies_to:
+      layer: steps
+      rename: "NextToonz -> OpenToonz"
+    reason: "改名（决定 2026-12-25）：应用名是 NextToonz，对话框标题是“NextToonz 1.8 - 警告”之类，启动窗口是“NextToonz Startup”。只有把 NextToonz 读成 OpenToonz 以后两边完全相同的，才算这一条；其他差别照常判断"
+
+  - id: rename-files
+    category: rename
+    title: "用例存下的文本里的产品名：OpenToonz 换成 NextToonz"
+    applies_to:
+      layer: files
+      rename: "NextToonz -> OpenToonz"
+    reason: "改名（决定 2026-12-25）：菜单清单里有“关于 NextToonz”这样的项。只有把 NextToonz 读成 OpenToonz 以后两边完全相同的文件，才算这一条。存下的场景和画写的名字仍是 OpenToonz（问 9），所以不会落在这一条"

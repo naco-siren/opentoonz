@@ -66,7 +66,8 @@ void TnzQt::installServices() {
 }
 
 void TnzQt::nameApplication() {
-  QCoreApplication::setOrganizationName("OpenToonz");
+  QCoreApplication::setOrganizationName(
+      QString::fromStdString(TEnv::getApplicationName()));
   QCoreApplication::setOrganizationDomain("");
   QCoreApplication::setApplicationName(
       QString::fromStdString(TEnv::getApplicationName()));

@@ -673,8 +673,8 @@ The file may be corrupt or have invalid format.</source>
     <name>DVGui::ProgressDialog</name>
     <message>
         <location filename="../../toonzqt/dvdialog.cpp" line="905"/>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>
@@ -685,8 +685,8 @@ The file may be corrupt or have invalid format.</source>
     </message>
     <message>
         <location filename="../../toonzqt/dvdialog.cpp" line="834"/>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>

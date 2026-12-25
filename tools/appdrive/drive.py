@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Drive a sandboxed OpenToonz through a script of editing steps (macOS).
+"""Drive a sandboxed NextToonz (or OpenToonz) through a script of editing steps (macOS).
 
-    drive.py <OpenToonz.app> <out> <case>...
+    drive.py <NextToonz.app> <out> <case>...
     drive.py --compare <out a> <out b>
-    drive.py --check <OpenToonz.app> <out>
+    drive.py --check <NextToonz.app> <out>
 
 A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
 <steps> for steps made at random from the seed. For each case <out> gets
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import plistlib
 import re
 import shlex
 import shutil
@@ -44,9 +45,10 @@ def driver(work: Path) -> Path:
               .replace("protected:", "public:"))
     (work / "levelcreatepopup_private.h").write_text(header)
     # the object's path in the build: configured from the root (build/<preset>)
-    # or, as before layout step 6, from toonz/sources
-    for target in ("toonz/sources/toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o",
-                   "toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o"):
+    # or, as before layout step 6, from toonz/sources; the target is NextToonz
+    # since the rename
+    for target in (f"{d}/CMakeFiles/{t}.dir/rendercommand.cpp.o"
+                   for t in ("NextToonz", "OpenToonz") for d in ("toonz/sources/toonz", "toonz")):
         found = subprocess.run(["ninja", "-t", "commands", target], cwd=BUILD, capture_output=True, text=True)
         if found.returncode == 0:
             break
@@ -59,6 +61,12 @@ def driver(work: Path) -> Path:
                     "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
                     "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
     return lib
+
+
+def executable(app: Path) -> Path:
+    """The bundle's program: NextToonz since the rename, OpenToonz before."""
+    with open(app / "Contents/Info.plist", "rb") as f:
+        return app / "Contents/MacOS" / plistlib.load(f)["CFBundleExecutable"]
 
 
 def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
@@ -90,7 +98,7 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
     settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())
     with open(out / f"{name}.app.log", "w") as o:
         subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(limit + 60),
-                        "--lldb", settings, "--lldb", "run", "--", str(app / "Contents/MacOS/OpenToonz"),
+                        "--lldb", settings, "--lldb", "run", "--", str(executable(app)),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""
     done = text.endswith("DONE\n")

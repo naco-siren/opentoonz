@@ -536,7 +536,7 @@ CrashHandler::CrashHandler(QWidget *parent, TFilePath crashFile, QString crashRe
   setWindowFlag(Qt::WindowContextHelpButtonHint, false);
 
   QStringList sl;
-  sl.append(tr("<b>OpenToonz crashed unexpectedly.</b>"));
+  sl.append(tr("<b>NextToonz crashed unexpectedly.</b>"));
   sl.append("");
   sl.append(tr("A crash report has been generated."));
   sl.append(
@@ -578,7 +578,7 @@ CrashHandler::CrashHandler(QWidget *parent, TFilePath crashFile, QString crashRe
   ret = ret && connect(closeBtn, SIGNAL(clicked()), this, SLOT(accept()));
   if (!ret) throw TException();
 
-  setWindowTitle(tr("OpenToonz crashed!"));
+  setWindowTitle(tr("NextToonz crashed!"));
   setLayout(mainLayout);
 }
 

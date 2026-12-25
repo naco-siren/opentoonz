@@ -3401,6 +3401,55 @@ appdrive 的 22 份都有对应的黑盒用例，同名或拆成几条（偏好�
 
 **以后。** 不再整支合并上游，只挑需要的修复（计划 D9）；Phase 3 开头另合上游的 Qt6 通道（#6919）。
 
+### 8.128 改名为 NextToonz（2026-12-25）
+
+**决定（2026-12-25，所有者说接着做改名，主会话拍板；问 3、问 8 单独报给所有者，他可以改）。** 清单分四层（9.17 节），第 1 到 3 层改，第 4 层不动。各问的答案：
+
+| 问 | 决定 |
+|---|---|
+| 1 版本 | 窗口标题“NextToonz 1.8”，版本号不变，怎么编另议 |
+| 2 关于 | 图下加一行“NextToonz, based on OpenToonz”；版权和许可文字照留 |
+| 3 图 | 只改文件名（`NextToonz.icns`、`nexttoonz.svg`、`nexttoonz_logo.svg`、`org.nexttoonz.NextToonz.png`），不改图：图标、启动画面、启动窗口的字标里仍画着 OpenToonz，等所有者给新图 |
+| 4 指向上游的链接 | 链接和说这些网站的文字都不动。“启动时检查新版本”默认关；即使打开也不发请求（设置和代码留着，入口处直接返回，注释写明等我们自己的发布地址）。**这是行为变化** |
+| 5 bundle id | `org.nexttoonz.NextToonz` |
+| 6 stuff 的位置 | `/Applications/NextToonz/NextToonz_stuff` |
+| 7 旧的项目根 | 文档、桌面里的 `OpenToonz` 存在时也列为项目根，排在 `NextToonz` 之后，只读它的项目列表，不建、不复制、不改写（在里面打开、存项目是用户自己的操作） |
+| 8 迁移 | (b)：产品代码不自动迁移，新应用里没有旧 stuff 的路径；`tools/rename/import_settings.py` 手工导入 |
+| 9 写进文件的名字 | 仍是 OpenToonz，存出的文件与改名前逐字节相同 |
+
+**做了什么。** 分支 `wip/rename`，从 `wip/layout` 的 `ced4271dc` 开。
+
+- **第一个提交先护住两个名字**（`359229a55`，在任何启动新名字应用的步骤之前）：`tools/sandbox/run_app.py` 和并排对照对 NextToonz、OpenToonz 都禁止读写 `/Applications/<名>`、`~/Library/{Caches,Application Support}/<名>`、`~/Documents/<名>`、`~/Desktop/<名>`；给程序的用户目录里放两个空的 `OpenToonz` 项目文件夹代替真的；并排对照按包自己的可执行文件名复制包，官方版那一侧照旧是 `OpenToonz.app`。
+- **名字拆成两个**（`tversion.h`）：应用名 `NextToonz` 决定窗口和对话框标题、Qt 的组织名和应用名（因此 `~/Library/Caches/NextToonz`、`Application Support`、QSettings 都与 OpenToonz 分开）、Linux 的 `~/.config/NextToonz`、Windows 注册表根 `SOFTWARE\NextToonz\NextToonz`、农场的配置目录；写进文件的名字 `OpenToonz` 另设（`TEnv::getFileWriterName()`、`getFileWriterFullName()`），用在场景和 batch 文件的 `<generator>`、关卡的 creator、OCA 的 `originApp`。
+- **包**：CMake 工程名和目标 `NextToonz`，`NextToonz.app/Contents/MacOS/NextToonz`；包里的 `SystemVar.ini` 指向 `/Applications/NextToonz/NextToonz_stuff`。Linux 安装到 `/opt/nexttoonz`（`lib/nexttoonz`、`share/nexttoonz`、`bin/NextToonz` 加小写链接 `nexttoonz`），desktop、appdata、图标是 `org.nexttoonz.NextToonz.*`。CI 产物 `NextToonz-…`、`NextToonz.dmg`。Windows 的 workflow、注册表脚本（`ci-scripts/windows/NextToonzRegistrySetup.bat`）跟着改，没有编过、没有试过。
+- **项目根**（问 7）：`ToonzFolder::getProjectsFolders` 先列（必要时建）`<文档或桌面>/NextToonz`，再列存在的 `<文档或桌面>/OpenToonz`；新项目仍进第一个。测试 `toonzlib.ProjectsFolders`（两套构建都有）用临时的家目录钉住：旧的不存在就不列、不建；存在就排在后面；同名的文件不算；列的时候不往里写。
+- **新版本检查**（问 4）：`latestVersionCheckEnabled` 默认 false，`MainWindow::checkForUpdates` 入口直接返回。设置文件的钉住字节因此每份只变这一行（`102680e3a`，Linux 的照改，在虚拟机里核对）。
+- **界面文字**：关于、崩溃窗口、启动窗口、启动画面上的两句、偏好设置里说产品的句子（重启、FFmpeg 和 Rhubarb 没有随附、项目根的两个勾选项、版本检查）、清缓存的提示、像素模式和图像序列的提问、快捷键窗口的标题和方案名（内部 id `defopentoonz` 不变）、对话框的标题“NextToonz”。24 个 `.ts` 里这些消息的原文和译文一起改（264 条），翻译不丢。新加的“NextToonz, based on OpenToonz”还没有译文，各语言都显示英文。不改的：说 OpenToonz 网站的句子（报告问题的页面、本地手册的说明），“OpenToonz files (.tnz, .pli, .tlv)”和“OpenToonz Vector Level”（说的是格式），已经作废的消息。
+- **手工导入**（问 8）：`tools/rename/import_settings.py` 把旧 stuff 的 `profiles`、`library`、`fxs`、`studiopalette` 复制进新 stuff：只读旧的，只复制新的里没有的文件（独占创建、保留时间），同名的不覆盖、列出来，跳过链接、`.log`、`.DS_Store`，不复制 `projects`；默认只列不写，`--apply` 才复制；拒绝两边重叠、拒绝往 `/Applications/OpenToonz` 里写、拒绝新 stuff 还不存在。测试（`test_import_settings.py`）只用临时造的文件夹，在 `run_app.py --guard-only --no-read` 下跑；没有对所有者的真目录运行过。
+- **并排对照的登记**：新类别 `rename`，两条按规则登记的条目（`rename-steps`、`rename-files`）：对话框、窗口标题、存下的文本，把 NextToonz 读成 OpenToonz 以后两边完全相同的，才算这一条；没有放宽任何像素界限。
+- **工具**：`full_run.sh`、appdrive（按包的可执行文件名启动，目标文件路径认 `NextToonz.dir`）、golden 和 cli 的 CMake（`$<TARGET_FILE_DIR:NextToonz>`）、cli 测试里 `SystemVar.ini` 的位置、`tools/nt/ntpy/tcomposer.py` 的 Linux 库目录。
+
+**不动的**（第 4 层）：文件扩展名和格式、`TOONZROOT` 等变量名（包括 `OPENTOONZROOT`、`OpenToonzPROFILES`）、tcomposer 等程序名和命令行、农场的 `opentoonz.conf` 文件名、剪贴板格式 `application/x-opentoonz-*`、摄像头标定文件的标识、内部属性名、stuff 里的画笔和示例、测试夹具里的文字、上游的构建文档（布局第 11 步）、历史记录（`tools/vm/records`、本文前面各节）。Windows 缩略图提供程序的 `progId` 也没改：要改得连同它的 CLSID 一起换，Windows 不在目标里。
+
+**会改变输出或界面的。**
+
+- 界面上的产品名（上面那些文字和标题），关于窗口多一行。
+- bundle id 变了，macOS 把它当成另一个应用：摄像头、麦克风要重新授权，窗口恢复的偏好分开。
+- 用户数据换了位置：第一次启动等于全新安装，旧设置要用导入脚本自己带过来；旧的项目根照样看得见。
+- 新版本检查默认关，打开也不发请求。
+- 存出的文件不变。证据：ctest 里所有存盘的摘要（golden、appdrive 的 `file` 行）都没变。
+
+**验证。**
+
+- ctest：`build/noqt` 699 个全过；`build/dev` 1160 个（多了 `toonzlib.ProjectsFolders` 两条）全过，第一遍只有 8 条设置文件的测试因为版本检查的默认值不过，重写钉住字节以后过了。
+- appdrive 22 条用例在新应用里重录（`7dd90f35e`）：每份与原记录只差对话框标题里的名字（85 行），把 NextToonz 读成 OpenToonz 以后逐字节相同；`file` 行（存盘的摘要）一行没变，没有 `CACHE` 行。
+- Linux 虚拟机（`nt-asan`）：1117 个测试 1116 个过，没过的是虚拟机里一直不过的 `golden_fx_sweep_font_a`；Linux 的设置文件钉住字节、`~/.config/NextToonz`、cli 测试的 `SystemVar.ini` 都对。
+- `check_core_links.sh build/dev`：12 个核心库不链 Qt、不链 OpenGL。包里的 `Info.plist`、`SystemVar.ini`、图标核对过。
+- 沙箱里启动新应用 40 秒（两个名字的真目录连读都禁止）：它在给它的用户目录里只建了 `Library/Caches/NextToonz`，没有任何 OpenToonz 的目录；所有者的 `settings.naco_siren` 前后一样；进程结束后没有留下。
+- 并排对照全量（官方版、Phase 0 快照、我们的，69 个用例，`local/runs/sidebyside/rename`）：没有未登记的差别，没有不稳定的。画布 1161 处、文件 128 处，与布局之后那一次（`local/runs/sidebyside/layout`）一样多；步骤多出的 1244 处全是 `rename-steps`（每一步的窗口标题），`rename-files` 这次没有用到。
+
+**所有者能不能上手试。** 能，在沙箱里：`tools/sandbox/run_app.py -- build/dev/toonz/sources/toonz/NextToonz.app/Contents/MacOS/NextToonz`。要像平常一样不经沙箱用，得先建 `/Applications/NextToonz/NextToonz_stuff`（仓库 `stuff/` 的副本，同 OpenToonz 的老办法），这一步由所有者自己做；然后可以先 `tools/rename/import_settings.py` 看会复制什么，再加 `--apply` 带过来旧设置。演示壳没有新的可见能力。
+
 ## 9. 引擎 API 的第一版
 
 D3 定了形状：无模板、`noexcept`、具体类型的 C++ 头，错误用返回值，不暴露 Qt 类型和 `TRasterPT<T>` 之类的模板实例；C ABI 等第一个非 C++ 消费者出现时从它机械派生。本稿只定第一版覆盖什么、什么时候出现。
@@ -4316,7 +4365,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 | 布局第 8 步：清理遗留 | 清单 2026-11-19 已同意，在分叉时删。**其中一项做不到**：`include/toonz4.6` 仍有 10 个源文件在用（tnzcore、tnztools、toonzlib），只能改成搬到用它的库旁边。`appveyor.yml` 另有四个 workflow 和 README 的徽标引用 | 主会话 | 0.5 到 1 天 |
 | 布局第 9 步：核心库搬进 `core/` | 纯搬，公共头分到各库，加一个包含路径的检查 | 形状（布局 Q4）、时机（布局 Q5）归所有者，还没定 | 3 到 5 天 |
 | 分叉（D9） | 计划写明 Phase 2 起不再承诺能与上游合并。最后一次合并 2026-12-24 做了，合到上游 `0a794c66a`（70 个提交，8.127 节），在本地分支上，等合进 `nexttoonz/phase0`。以后只挑修复；Phase 3 开头还要合并上游的 Qt6（#6919） | 所有者（之后的做法）；合并已做 | 合进去以后无 |
-| 改名为 NextToonz | 见下 | 所有者 | 2 到 4 天，看范围 |
+| 改名为 NextToonz | 做完（2026-12-25，8.128 节），在本地分支 `wip/rename` 上，没合并 | 主会话拍板，问 3、问 8 所有者可改 | |
 | 所有者的旧待定 | 农场、扫描仪、Canon、stopmotion 的去留；设置的后续（Q4）；iPad 的文字（Q5）、MyPaint（Q18-F 暂定）、OpenCV 特效（Q19-D 暂定）；已知问题 104、105、107、110 | 所有者 | 都不挡 Phase 2 |
 
 不在 Phase 2 判据里、另排的：命令行计划的 C7（等第 21 步）、C9、C10（现在就能做）。脚本引擎已定留到 Phase 3（Q3）。Windows 照旧停用（已知问题 103）。
@@ -4984,7 +5033,7 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 
 ### 11.1 操作须知：启动应用进程必须在沙箱里（硬规矩，2026-12-12 起）
 
-**规矩。** 任何会启动应用进程的操作（手工运行、lldb、sample，也包括 tcomposer、tcleanup、tconverter），都要先把 stuff 目录指到沙箱，启动前确认解析到的 profiles 不在 `/Applications/OpenToonz/OpenToonz_stuff`。做不到就不启动，改用测试程序。所有者自己上手试不受这条限制。
+**规矩。** 任何会启动应用进程的操作（手工运行、lldb、sample，也包括 tcomposer、tcleanup、tconverter），都要先把 stuff 目录指到沙箱，启动前确认解析到的 profiles 不在 `/Applications/OpenToonz/OpenToonz_stuff`，改名（8.128 节）以后也不在 `/Applications/NextToonz/NextToonz_stuff`。做不到就不启动，改用测试程序。所有者自己上手试不受这条限制。
 
 **为什么。** 构建出来的应用包里，`Contents/Resources/SystemVar.ini` 指向所有者正在用的 `/Applications/OpenToonz/OpenToonz_stuff`，而 OpenToonz 一启动就重写那里的设置。两次出过问题：
 - 2026-12-12 为了下断点，直接用 `lldb -b … -- …/OpenToonz.app/Contents/MacOS/OpenToonz` 启动，没有给 `-TOONZROOT`。断点没有停住，`alarm` 只结束了 lldb，应用留了下来。`preferences.ini`、`popups.ini` 和个人房间列表被重写；前后对照 11 月 19 日的副本，只有 `popups.ini` 里启动窗口的一个坐标不同，不能确定是不是这次造成的。
@@ -4993,15 +5042,15 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 **怎么做。** 一律经 `tools/sandbox/run_app.py`（macOS）：
 
 ```
-tools/sandbox/run_app.py -- <构建目录>/toonz/OpenToonz.app/Contents/MacOS/OpenToonz [参数]
+tools/sandbox/run_app.py -- build/dev/toonz/sources/toonz/NextToonz.app/Contents/MacOS/NextToonz [参数]
 tools/sandbox/run_app.py --lldb "breakpoint set -n main" --lldb run -- <程序> [参数]
 tools/sandbox/run_app.py --guard-only -- ctest …
 ```
 
 - 它自己建一份 stuff 的副本，经 `-TOONZROOT` 或 `SystemVar.ini` 交给程序，并打印 profiles 的位置；`--stuff` 指到真实目录、或命令行自带 `-TOONZROOT` 时拒绝启动。
-- 真正的保证不靠参数：程序在 `sandbox-exec` 下跑，系统拒绝它和它启动的一切（包括 lldb 下的程序）写 `/Applications/OpenToonz` 和应用包的 `SystemVar.ini` 指到的目录。启动前先试一次，确认确实写不进去。
+- 真正的保证不靠参数：程序在 `sandbox-exec` 下跑，系统拒绝它和它启动的一切（包括 lldb 下的程序）写 `/Applications/OpenToonz`、`/Applications/NextToonz` 和应用包的 `SystemVar.ini` 指到的目录。启动前先试一次，确认确实写不进去。
 - 到时间或结束后，连同 lldb 留下的程序一起结束。
-- **用户的 `~/Library` 也不动**（2026-12-13 起）。stuff 沙箱管不到 `~/Library/Caches/OpenToonz`：应用在那里给未命名的场景建 `temp/untitled<N>`，每个渲染进程用自己的进程号建一个图像缓存目录。到那天为止，自动操作和测试在那里留下了约 950 个空目录，没有删。现在脚本给程序一个自己的用户目录（`CFFIXED_USER_HOME`，缓存、崩溃报告、Documents 都在里面，结束后删掉），同时拒绝它写真实的 `~/Library/Caches/OpenToonz` 和 `~/Library/Application Support/OpenToonz`；`--guard-only` 也一样。
+- **用户的 `~/Library` 也不动**（2026-12-13 起）。stuff 沙箱管不到 `~/Library/Caches/OpenToonz`：应用在那里给未命名的场景建 `temp/untitled<N>`，每个渲染进程用自己的进程号建一个图像缓存目录。到那天为止，自动操作和测试在那里留下了约 950 个空目录，没有删。现在脚本给程序一个自己的用户目录（`CFFIXED_USER_HOME`，缓存、崩溃报告、Documents 都在里面，结束后删掉），同时拒绝它写真实的 `~/Library/Caches/OpenToonz` 和 `~/Library/Application Support/OpenToonz`；`--guard-only` 也一样。改名以后两个名字都拒绝，连同 `~/Documents`、`~/Desktop` 下两个名字的项目文件夹；给程序的用户目录里放两个空的 `OpenToonz` 项目文件夹，代替真的（8.128 节）。
 - 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑。
 - 它管不到绕过它直接启动的情况。要连这种情况也堵住，得让开发构建的 `SystemVar.ini` 默认不指向真实目录；那会改变所有者直接打开构建产物时用的设置，没有做。
 

@@ -66,7 +66,7 @@ class TconverterCli(unittest.TestCase):
         shutil.copytree(ARGS.stuff, cls.work / "stuff", symlinks=True)
         shutil.copytree(ARGS.project, cls.work / "project", symlinks=True)
         # tconverter has no -TOONZROOT: TEnv reads the stuff folder from
-        # SystemVar.ini, on Linux in ~/.config/OpenToonz, so the tests give it
+        # SystemVar.ini, on Linux in ~/.config/NextToonz, so the tests give it
         # a home of its own with one pointing at the copy of stuff (in a
         # build with assertions, the Preferences need it). On macOS TEnv
         # reads <app>.app/Contents/Resources/SystemVar.ini relative to the
@@ -80,8 +80,8 @@ class TconverterCli(unittest.TestCase):
                    "TOONZPROFILES": "/profiles", "OpenToonzPROFILES": "/profiles",
                    "TOONZPROJECTS": "/projects", "TOONZSTUDIOPALETTE": "/studiopalette"}
         text = "[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in folders.items())
-        for ini in (cls.home / ".config" / "OpenToonz" / "SystemVar.ini",
-                    cls.work / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
+        for ini in (cls.home / ".config" / "NextToonz" / "SystemVar.ini",
+                    cls.work / "NextToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
             ini.parent.mkdir(parents=True)
             ini.write_text(text)
 

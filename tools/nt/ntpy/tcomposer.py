@@ -44,7 +44,7 @@ def build_info(binary: Path) -> dict:
     """
     binary = Path(binary).resolve()
     here = binary.parent
-    places = [here, here.parent / "Frameworks", here.parent / "lib", here.parent / "lib" / "opentoonz",
+    places = [here, here.parent / "Frameworks", here.parent / "lib", here.parent / "lib" / "nexttoonz",
               here.parent.parent / "lib"]
     skia = any(any(p.glob("libtnzskia.*")) for p in places if p.is_dir())
     if not skia and "libtnzskia" in _linked_libraries(binary):

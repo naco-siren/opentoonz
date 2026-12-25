@@ -4216,7 +4216,7 @@ Please use the frame numbers for reference.</source>
     </message>
     <message>
         <location filename="../../toonz/mainwindow.cpp" line="1087"/>
-        <source>About OpenToonz</source>
+        <source>About NextToonz</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5547,7 +5547,7 @@ Please use the frame numbers for reference.</source>
     </message>
     <message>
         <location filename="../../toonz/mainwindow.cpp" line="2314"/>
-        <source>&amp;About OpenToonz...</source>
+        <source>&amp;About NextToonz...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6978,7 +6978,7 @@ Please use the frame numbers for reference.</source>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8523,7 +8523,7 @@ Is it OK to release these shortcuts?</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="910"/>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
+        <source>* Changes will take effect the next time you run NextToonz</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8558,7 +8558,7 @@ Is it OK to release these shortcuts?</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="927"/>
-        <source>Show Startup Window when OpenToonz Starts</source>
+        <source>Show Startup Window when NextToonz Starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8958,7 +8958,7 @@ Is it OK to release these shortcuts?</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1050"/>
-        <source>Enable OpenToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
+        <source>Enable NextToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9128,7 +9128,7 @@ Is it OK to release these shortcuts?</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1100"/>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9480,12 +9480,12 @@ Is it OK to release these shortcuts?</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1267"/>
-        <source>My Documents/OpenToonz*</source>
+        <source>My Documents/NextToonz*</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1268"/>
-        <source>Desktop/OpenToonz*</source>
+        <source>Desktop/NextToonz*</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9543,13 +9543,13 @@ in non alpha-enabled image format.</source>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1556"/>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../toonz/preferencespopup.cpp" line="1557"/>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
         <translation type="unfinished"></translation>
     </message>
@@ -11296,7 +11296,7 @@ Some levels have not been loaded because their version is not supported</source>
     </message>
     <message>
         <location filename="../../toonz/iocommand.cpp" line="1965"/>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14642,7 +14642,7 @@ Please commit or revert changes first.</source>
     </message>
     <message>
         <location filename="../../toonz/shortcutpopup.cpp" line="578"/>
-        <source>OpenToonz - Setting Shortcuts</source>
+        <source>NextToonz - Setting Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15102,7 +15102,7 @@ Assign to &apos;%3&apos;?</source>
     <name>StartupPopup</name>
     <message>
         <location filename="../../toonz/startuppopup.cpp" line="96"/>
-        <source>OpenToonz Startup</source>
+        <source>NextToonz Startup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -168,7 +168,7 @@ ink1CheckColor	color	1 2 3 4
 paintCheckColor	color	128 64 32 200
 SVNEnabled	bool	true
 automaticSVNFolderRefreshEnabled	bool	false
-latestVersionCheckEnabled	bool	false
+latestVersionCheckEnabled	bool	true
 winInkEnabled	bool	true
 useQtNativeWinInk	bool	true
 shortcutPreset	string	100% sure %25

@@ -14,9 +14,9 @@ endif()
 
 # Same tcomposer and the same xvfb choice as golden/CMakeLists.txt.
 if(APPLE)
-    set(_tcomposer "$<TARGET_FILE_DIR:OpenToonz>/tcomposer")
-    set(_tconverter "$<TARGET_FILE_DIR:OpenToonz>/tconverter")
-    set(_tcleanup "$<TARGET_FILE_DIR:OpenToonz>/tcleanup")
+    set(_tcomposer "$<TARGET_FILE_DIR:NextToonz>/tcomposer")
+    set(_tconverter "$<TARGET_FILE_DIR:NextToonz>/tconverter")
+    set(_tcleanup "$<TARGET_FILE_DIR:NextToonz>/tcleanup")
 else()
     set(_tcomposer "$<TARGET_FILE:tcomposer>")
     set(_tconverter "$<TARGET_FILE:tconverter>")

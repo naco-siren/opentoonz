@@ -33,7 +33,7 @@ DVAPI void installServices();
 //! Names the organisation and the application for QSettings and
 //! QStandardPaths (the cache and local data folders), as the engine did until
 //! step 20f: for tcomposer and tcleanup, once they have their application
-//! object and before they create the engine. OpenToonz names itself.
+//! object and before they create the engine. The app names itself.
 DVAPI void nameApplication();
 
 //! For command-line tools that create a QApplication (tcomposer, tcleanup):

@@ -1,5 +1,5 @@
-  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/stage_showcase.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/stage_showcase.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
   ANSWER Change Project
 START
   clipboard: QMacPasteboardMimeSource

@@ -2345,8 +2345,8 @@ before color designing.</source>
 <context>
     <name>CrashHandler</name>
     <message>
-        <source>&lt;b&gt;OpenToonz crashed unexpectedly.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;OpenToonzは異常終了しました。&lt;/b&gt;</translation>
+        <source>&lt;b&gt;NextToonz crashed unexpectedly.&lt;/b&gt;</source>
+        <translation>&lt;b&gt;NextToonzは異常終了しました。&lt;/b&gt;</translation>
     </message>
     <message>
         <source>A crash report has been generated.</source>
@@ -2381,8 +2381,8 @@ before color designing.</source>
         <translation>アプリケーションを終了</translation>
     </message>
     <message>
-        <source>OpenToonz crashed!</source>
-        <translation>OpenToonzがクラッシュしました！</translation>
+        <source>NextToonz crashed!</source>
+        <translation>NextToonzがクラッシュしました！</translation>
     </message>
     <message>
         <source>Application is in unstable state and must be restarted.</source>
@@ -6865,16 +6865,20 @@ Please use the frame numbers for reference.</source>
         <translation>共通 - タイプ - 多角形</translation>
     </message>
     <message>
-        <source>About OpenToonz</source>
-        <translation>OpenToonzについて</translation>
+        <source>About NextToonz</source>
+        <translation>NextToonzについて</translation>
+    </message>
+    <message>
+        <source>NextToonz, based on OpenToonz</source>
+        <translation>NextToonz（OpenToonzをベースに開発）</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <source>&amp;About OpenToonz...</source>
-        <translation>OpenToonzについて (&amp;A)...</translation>
+        <source>&amp;About NextToonz...</source>
+        <translation>NextToonzについて (&amp;A)...</translation>
     </message>
     <message>
         <source>&amp;ComboViewer</source>
@@ -7296,12 +7300,12 @@ Please use the frame numbers for reference.</source>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation>
 よろしいですか？
 
-注意：OpenToonzを別プロセスで実行中でないことを確認してください。
+注意：NextToonzを別プロセスで実行中でないことを確認してください。
 必要なファイルを削除してしまう恐れがあります。</translation>
     </message>
     <message>
@@ -7831,8 +7835,8 @@ or you may delete necessary files for it.</source>
         <translation>ワークスペースを初期化する</translation>
     </message>
     <message>
-        <source>You must restart OpenToonz, close it now?</source>
-        <translation>OpenToonzの再起動が必要です。今すぐ閉じますか？</translation>
+        <source>You must restart NextToonz, close it now?</source>
+        <translation>NextToonzの再起動が必要です。今すぐ閉じますか？</translation>
     </message>
     <message>
         <source>&amp;Convert TZP Files In Folder...</source>
@@ -9890,8 +9894,8 @@ Set the output folder path to the subfolder as well.</source>
         <translation type="vanished">レベルを別名で保存した後、レベルを置き換える</translation>
     </message>
     <message>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
-        <translation>*印の項目は、次回OpenToonz起動時に反映されます</translation>
+        <source>* Changes will take effect the next time you run NextToonz</source>
+        <translation>*印の項目は、次回NextToonz起動時に反映されます</translation>
     </message>
     <message>
         <source>Move Current Frame by Clicking on Xsheet / Numerical Columns Cell Area</source>
@@ -10086,12 +10090,12 @@ Set the output folder path to the subfolder as well.</source>
         <translation>シーン以外のファイルを自動保存</translation>
     </message>
     <message>
-        <source>My Documents/OpenToonz*</source>
-        <translation>ドキュメント/OpenToonz*</translation>
+        <source>My Documents/NextToonz*</source>
+        <translation>ドキュメント/NextToonz*</translation>
     </message>
     <message>
-        <source>Desktop/OpenToonz*</source>
-        <translation>デスクトップ/OpenToonz*</translation>
+        <source>Desktop/NextToonz*</source>
+        <translation>デスクトップ/NextToonz*</translation>
     </message>
     <message>
         <source>Stuff Folder*</source>
@@ -10174,8 +10178,8 @@ Set the output folder path to the subfolder as well.</source>
         <translation>FFmpegのタイムアウト時間：</translation>
     </message>
     <message>
-        <source>Show Startup Window when OpenToonz Starts</source>
-        <translation>OpenToonzの起動時にスタートアップウィンドウを表示する</translation>
+        <source>Show Startup Window when NextToonz Starts</source>
+        <translation>NextToonzの起動時にスタートアップウィンドウを表示する</translation>
     </message>
     <message>
         <source>Numpad keys are assigned to the following commands.
@@ -10280,8 +10284,8 @@ Is it OK to release these shortcuts?</source>
         <translation>新しく作るレベルのサイズ・DPIの既定値を現在のカメラに合わせる</translation>
     </message>
     <message>
-        <source>Enable OpenToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
-        <translation>タイムシートのコマ入力時にOpenToonzコマンドのショートカットキーを有効にする</translation>
+        <source>Enable NextToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
+        <translation>タイムシートのコマ入力時にNextToonzコマンドのショートカットキーを有効にする</translation>
     </message>
     <message>
         <source>Life is too short for Comic Sans</source>
@@ -10402,15 +10406,15 @@ if both are possible on coding file path.</source>
         <translation type="vanished">文字の太さ *：</translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
-        <translation>OpenToonzは、FFmpegを用いて入出力可能なファイル形式を追加することができます。
+        <translation>NextToonzは、FFmpegを用いて入出力可能なファイル形式を追加することができます。
 </translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
-        <translation>FFmpegはOpenToonzパッケージには含まれていません。
+        <translation>FFmpegはNextToonzパッケージには含まれていません。
 </translation>
     </message>
     <message>
@@ -10430,8 +10434,8 @@ if both are possible on coding file path.</source>
         <translation>ブラシ形状を表示する</translation>
     </message>
     <message>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
-        <translation>起動時にOpenToonzのアップデートを確認する</translation>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
+        <translation>起動時にNextToonzのアップデートを確認する</translation>
     </message>
     <message>
         <source>Choosing this option will set initial location of all file browsers to $scenefolder.
@@ -10736,14 +10740,14 @@ but a random crash might occur, use at your own risk.</source>
 不規則な異常終了が発生するかもしれません。自己責任でご使用ください。</translation>
     </message>
     <message>
-        <source>OpenToonz can use Rhubarb for auto lip-syncing.
+        <source>NextToonz can use Rhubarb for auto lip-syncing.
 </source>
-        <translation>OpenToonzは、Rhubarbを用いて自動リップシンクを行うことができます。</translation>
+        <translation>NextToonzは、Rhubarbを用いて自動リップシンクを行うことができます。</translation>
     </message>
     <message>
-        <source>Rhubarb is not bundled with OpenToonz.
+        <source>Rhubarb is not bundled with NextToonz.
 </source>
-        <translation>RhubarbはOpenToonzパッケージには含まれていません。
+        <translation>RhubarbはNextToonzパッケージには含まれていません。
 </translation>
     </message>
     <message>
@@ -12921,7 +12925,7 @@ What would you like to do? </source>
         <translation> </translation>
     </message>
     <message>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
         <translation>現在のバージョンでは、このシーンはピクセル単位モードに対応していません。
 どうしますか？</translation>
@@ -13927,8 +13931,8 @@ What do you want to do?</source>
         <translation>新規ラスターレベル</translation>
     </message>
     <message>
-        <source>The rooms will be reset the next time you run OpenToonz.</source>
-        <translation>OpenToonzを次回起動するとき、ワークスペースが初期化されます。</translation>
+        <source>The rooms will be reset the next time you run NextToonz.</source>
+        <translation>NextToonzを次回起動するとき、ワークスペースが初期化されます。</translation>
     </message>
     <message>
         <source>Remove Frames  : Level %1 : Frame </source>
@@ -14182,15 +14186,15 @@ Would you like to convert it?</source>
     </message>
     <message>
         <source>Image sequence detected, but the filenames are missing a separator: 
-OpenToonz requires a separator (such as an underscore (_) or dot (.) 
+NextToonz requires a separator (such as an underscore (_) or dot (.) 
 between the name and the frame number to recognize sequences properly.
 Example: A0001.png → A.0001.png
 
-Would you like OpenToonz to automatically add a dot to fix the sequence format?
+Would you like NextToonz to automatically add a dot to fix the sequence format?
 
 %1 (and similar files)</source>
         <translation>連番画像が検知されましたが、ファイル名にセパレータがありません：
-OpenToonzが連番を正しく認識するためには、レベル名と動画番号の間にセパレータ（アンダースコア &apos;_&apos; やドット &apos;.&apos; ）が必要です。
+NextToonzが連番を正しく認識するためには、レベル名と動画番号の間にセパレータ（アンダースコア &apos;_&apos; やドット &apos;.&apos; ）が必要です。
 例：A0001.png → A.0001.png
 
 自動的にファイル名にドットを付加して連番画像形式を修正しますか？
@@ -16337,7 +16341,7 @@ Please commit or revert changes first.</source>
         <translation>は、既に存在します。置き換えてもよろしいですか？</translation>
     </message>
     <message>
-        <source>OpenToonz - Setting Shortcuts</source>
+        <source>NextToonz - Setting Shortcuts</source>
         <translation>ショートカットの設定</translation>
     </message>
     <message>
@@ -16719,8 +16723,8 @@ Assign shortcut sequence anyway?</source>
 <context>
     <name>StartupPopup</name>
     <message>
-        <source>OpenToonz Startup</source>
-        <translation>OpenToonz スタートアップ</translation>
+        <source>NextToonz Startup</source>
+        <translation>NextToonz スタートアップ</translation>
     </message>
     <message>
         <source>Choose Project</source>

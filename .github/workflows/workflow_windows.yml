@@ -123,8 +123,8 @@ jobs:
           cmake ..\.. -G "%MSVCVERSION%" -Ax64 -DQT_PATH="%QT_PATH%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%" -DWITH_WINTAB=Y -DWITH_TESTS=OFF
         shell: cmd
 
-      # Build Opentoonz using MSBuild
-      - name: Build Opentoonz
+      # Build NextToonz using MSBuild
+      - name: Build NextToonz
         run: |
           @echo on
           cd build\ci-windows
@@ -143,31 +143,31 @@ jobs:
           @echo on
           cd build\ci-windows
           
-          REM Create Opentoonz directory and copy files from RelWithDebInfo
-          mkdir Opentoonz
-          copy /Y RelWithDebInfo\*.* Opentoonz\
+          REM Create NextToonz directory and copy files from RelWithDebInfo
+          mkdir NextToonz
+          copy /Y RelWithDebInfo\*.* NextToonz\
           REM Copy required DLLs for proper functionality
-          copy /Y ..\..\thirdparty\glut\3.7.6\lib\glut64.dll Opentoonz
-          copy /Y ..\..\thirdparty\glew\glew-1.9.0\bin\64bit\glew32.dll Opentoonz
-          copy /Y ..\..\thirdparty\libmypaint\dist\64\libiconv-2.dll Opentoonz
-          copy /Y ..\..\thirdparty\libmypaint\dist\64\libintl-8.dll Opentoonz
-          copy /Y ..\..\thirdparty\libmypaint\dist\64\libjson-c-2.dll Opentoonz
-          copy /Y ..\..\thirdparty\libmypaint\dist\64\libmypaint-1-4-0.dll Opentoonz
+          copy /Y ..\..\thirdparty\glut\3.7.6\lib\glut64.dll NextToonz
+          copy /Y ..\..\thirdparty\glew\glew-1.9.0\bin\64bit\glew32.dll NextToonz
+          copy /Y ..\..\thirdparty\libmypaint\dist\64\libiconv-2.dll NextToonz
+          copy /Y ..\..\thirdparty\libmypaint\dist\64\libintl-8.dll NextToonz
+          copy /Y ..\..\thirdparty\libmypaint\dist\64\libjson-c-2.dll NextToonz
+          copy /Y ..\..\thirdparty\libmypaint\dist\64\libmypaint-1-4-0.dll NextToonz
           
           REM Copy OpenCV DLL (IMPORTANT: Update path/filename when upgrading OpenCV version)
-          copy /Y "C:\tools\opencv\build\x64\vc16\bin\opencv_world4130.dll" Opentoonz
+          copy /Y "C:\tools\opencv\build\x64\vc16\bin\opencv_world4130.dll" NextToonz
           
           REM Deploy Qt dependencies
-          "%QT_PATH%\bin\windeployqt.exe" Opentoonz\Opentoonz.exe --opengl
+          "%QT_PATH%\bin\windeployqt.exe" NextToonz\NextToonz.exe --opengl
           
-          del /Q Opentoonz\*.pdb  REM Remove .pdb files
-          del /Q Opentoonz\vc_redist.x64.exe REM Remove vc_redist.x64.exe file
+          del /Q NextToonz\*.pdb  REM Remove .pdb files
+          del /Q NextToonz\vc_redist.x64.exe REM Remove vc_redist.x64.exe file
           
           REM Create portablestuff directory and copy stuff folder
-          mkdir Opentoonz\portablestuff
-          xcopy /Y /E /I ..\..\stuff .\Opentoonz\portablestuff
+          mkdir NextToonz\portablestuff
+          xcopy /Y /E /I ..\..\stuff .\NextToonz\portablestuff
           REM the compiled translations are in the build directory (layout 4b)
-          if exist stuff xcopy /Y /E /I stuff .\Opentoonz\portablestuff
+          if exist stuff xcopy /Y /E /I stuff .\NextToonz\portablestuff
         shell: cmd
 
       # Create artifact from the build
@@ -175,7 +175,7 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           mkdir artifact
-          xcopy build\ci-windows\Opentoonz artifact\ /E /H /Y
+          xcopy build\ci-windows\NextToonz artifact\ /E /H /Y
         shell: cmd
 
       # Upload the generated artifact
@@ -183,5 +183,5 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         uses: actions/upload-artifact@v6
         with:
-          name: Opentoonz-${{ runner.os }}-${{ github.sha }}
+          name: NextToonz-${{ runner.os }}-${{ github.sha }}
           path: artifact

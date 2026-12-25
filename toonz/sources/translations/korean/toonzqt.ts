@@ -505,14 +505,14 @@ The file may be corrupt or have invalid format.</source>
 <context>
     <name>DVGui::ProgressDialog</name>
     <message>
-        <source>OpenToonz</source>
+        <source>NextToonz</source>
         <translation>오픈툰즈</translation>
     </message>
 </context>
 <context>
     <name>DVGui::RadioButtonDialog</name>
     <message>
-        <source>OpenToonz</source>
+        <source>NextToonz</source>
         <translation>오픈툰즈</translation>
     </message>
 </context>

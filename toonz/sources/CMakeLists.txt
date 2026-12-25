@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 
-project(OpenToonz LANGUAGES C CXX)
+project(NextToonz LANGUAGES C CXX)
 
 # The repository root: what is outside toonz/sources is found from it, not
 # from where this file or the build directory is (doc/nexttoonz_layout.md,
@@ -729,17 +729,17 @@ elseif(BUILD_ENV_UNIXLIKE)
     set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin)
 
     # build tree mirrors the installed bin/lib layout
-    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/opentoonz)
-    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/opentoonz)
+    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/nexttoonz)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/nexttoonz)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
     if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-        set(CMAKE_INSTALL_PREFIX "/opt/opentoonz" CACHE PATH "OpenToonz install prefix" FORCE)
+        set(CMAKE_INSTALL_PREFIX "/opt/nexttoonz" CACHE PATH "NextToonz install prefix" FORCE)
     endif()
 
-    # $ORIGIN RPATH: bin/<exe> finds ../lib/opentoonz, libraries find
+    # $ORIGIN RPATH: bin/<exe> finds ../lib/nexttoonz, libraries find
     # siblings. The build tree mirrors that layout, so no relink on install.
-    set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib/opentoonz:$ORIGIN")
+    set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib/nexttoonz:$ORIGIN")
     set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 endif()
 

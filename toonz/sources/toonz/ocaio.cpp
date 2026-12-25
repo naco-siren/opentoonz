@@ -70,7 +70,8 @@ void OCAData::write(QJsonObject &json) const {
   json["layers"] = m_layers;
 
   // Versions
-  json["originApp"] = "OpenToonz";
+  // the name saved files carry, not the application's (tversion.h)
+  json["originApp"] = QString::fromStdString(TEnv::getFileWriterName());
   json["originAppVersion"] =
       QString::fromStdString(TEnv::getApplicationVersion());
   json["ocaVersion"] = "1.1.0";

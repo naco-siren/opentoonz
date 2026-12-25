@@ -2208,7 +2208,7 @@ before color designing.</source>
 <context>
     <name>CrashHandler</name>
     <message>
-        <source>&lt;b&gt;OpenToonz crashed unexpectedly.&lt;/b&gt;</source>
+        <source>&lt;b&gt;NextToonz crashed unexpectedly.&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2244,7 +2244,7 @@ before color designing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz crashed!</source>
+        <source>NextToonz crashed!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6548,7 +6548,7 @@ Decrementa lo spessore minimo del pennello</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>About OpenToonz</source>
+        <source>About NextToonz</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6568,7 +6568,7 @@ Decrementa lo spessore minimo del pennello</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;About OpenToonz...</source>
+        <source>&amp;About NextToonz...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6941,7 +6941,7 @@ Decrementa lo spessore minimo del pennello</translation>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7446,7 +7446,7 @@ or you may delete necessary files for it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You must restart OpenToonz, close it now?</source>
+        <source>You must restart NextToonz, close it now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9410,8 +9410,8 @@ Set the output folder path to the subfolder as well.</source>
         <translation>Ignora Canale Alpha su Livelli  Colonna 1</translation>
     </message>
     <message>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
-        <translation>* I cambiamenti avranno effetto la prossima volta che OpenToonz verrà avviato</translation>
+        <source>* Changes will take effect the next time you run NextToonz</source>
+        <translation>* I cambiamenti avranno effetto la prossima volta che NextToonz verrà avviato</translation>
     </message>
     <message>
         <source>Move Current Frame by Clicking on Xsheet / Numerical Columns Cell Area</source>
@@ -9518,11 +9518,11 @@ Set the output folder path to the subfolder as well.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>My Documents/OpenToonz*</source>
+        <source>My Documents/NextToonz*</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Desktop/OpenToonz*</source>
+        <source>Desktop/NextToonz*</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9586,7 +9586,7 @@ Set the output folder path to the subfolder as well.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Show Startup Window when OpenToonz Starts</source>
+        <source>Show Startup Window when NextToonz Starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9643,7 +9643,7 @@ Is it OK to release these shortcuts?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Enable OpenToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
+        <source>Enable NextToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9764,12 +9764,12 @@ if both are possible on coding file path.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
         <translation type="unfinished"></translation>
     </message>
@@ -9782,7 +9782,7 @@ if both are possible on coding file path.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10051,12 +10051,12 @@ but a random crash might occur, use at your own risk.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz can use Rhubarb for auto lip-syncing.
+        <source>NextToonz can use Rhubarb for auto lip-syncing.
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Rhubarb is not bundled with OpenToonz.
+        <source>Rhubarb is not bundled with NextToonz.
 </source>
         <translation type="unfinished"></translation>
     </message>
@@ -12168,7 +12168,7 @@ What would you like to do? </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13108,7 +13108,7 @@ What do you want to do?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The rooms will be reset the next time you run OpenToonz.</source>
+        <source>The rooms will be reset the next time you run NextToonz.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13328,11 +13328,11 @@ Would you like to convert it?</source>
     </message>
     <message>
         <source>Image sequence detected, but the filenames are missing a separator: 
-OpenToonz requires a separator (such as an underscore (_) or dot (.) 
+NextToonz requires a separator (such as an underscore (_) or dot (.) 
 between the name and the frame number to recognize sequences properly.
 Example: A0001.png → A.0001.png
 
-Would you like OpenToonz to automatically add a dot to fix the sequence format?
+Would you like NextToonz to automatically add a dot to fix the sequence format?
 
 %1 (and similar files)</source>
         <translation type="unfinished"></translation>
@@ -15405,7 +15405,7 @@ Per favore sottometti o ripristina i cambiamenti prima di proseguire.</translati
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz - Setting Shortcuts</source>
+        <source>NextToonz - Setting Shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15781,7 +15781,7 @@ Assign shortcut sequence anyway?</source>
 <context>
     <name>StartupPopup</name>
     <message>
-        <source>OpenToonz Startup</source>
+        <source>NextToonz Startup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

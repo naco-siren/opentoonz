@@ -458,12 +458,12 @@ endif()
 qt5_wrap_cpp(SOURCES ${MOC_HEADERS})
 
 if(BUILD_ENV_MSVC)
-    add_executable(OpenToonz WIN32 ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES} ${RC_FILE})
+    add_executable(NextToonz WIN32 ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES} ${RC_FILE})
 else()
-    set(MACOSX_BUNDLE_ICON_FILE "OpenToonz.icns")
-    set_source_files_properties(OpenToonz.icns PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
-    add_executable(OpenToonz MACOSX_BUNDLE OpenToonz.icns ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES})
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm)
+    set(MACOSX_BUNDLE_ICON_FILE "NextToonz.icns")
+    set_source_files_properties(NextToonz.icns PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+    add_executable(NextToonz MACOSX_BUNDLE NextToonz.icns ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES})
+    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm)
     #add_definitions(
     #    -DTNZBASE_EXPORTS
     #    -DTPARAM_EXPORTS
@@ -476,7 +476,7 @@ endif()
 
 if(WITH_TRANSLATION)
     add_translation(toonz ${HEADERS} ${SOURCES})
-    add_compile_translations_command(OpenToonz toonz)
+    add_compile_translations_command(NextToonz toonz)
 endif()
 
 if(BUILD_TARGET_WIN)
@@ -518,7 +518,7 @@ endif()
 if(BUILD_ENV_MSVC)
     set(EXTRA_LIBS)
     if(CMAKE_CXX_FLAGS_DEBUG)
-        target_compile_options(OpenToonz PRIVATE /EHsc) # Enable C++ Exceptions in Debug Mode.
+        target_compile_options(NextToonz PRIVATE /EHsc) # Enable C++ Exceptions in Debug Mode.
     endif()
     if(PLATFORM EQUAL 64)
         set(EXTRA_LIBS ${EXTRA_LIBS} Qt5::SerialPort ${TURBOJPEG_LIB} ${OpenCV_LIBS})
@@ -528,7 +528,7 @@ if(BUILD_ENV_MSVC)
     endif()
     # glu32.lib: sceneviewer.cpp projects with GLU; it came through tnzcore
     # until step 8c of doc/nexttoonz_core_noqt.md
-    target_link_libraries(OpenToonz
+    target_link_libraries(NextToonz
         Qt5::WinMain Qt5::Core Qt5::Gui Qt5::Network Qt5::OpenGL Qt5::Svg Qt5::Xml
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB} glu32.lib
@@ -557,9 +557,9 @@ elseif(BUILD_ENV_APPLE)
         endif()
     endif()
 
-    target_link_directories(OpenToonz PRIVATE ${MYPAINT_LIB_LIBRARY_DIRS})
+    target_link_directories(NextToonz PRIVATE ${MYPAINT_LIB_LIBRARY_DIRS})
 
-    target_link_libraries(OpenToonz
+    target_link_libraries(NextToonz
         Qt5::Core Qt5::Gui Qt5::Network Qt5::OpenGL Qt5::Svg Qt5::Xml
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::MultimediaWidgets Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB}
@@ -568,17 +568,17 @@ elseif(BUILD_ENV_APPLE)
     )
 
     # ADDED/UPDATED: Expanded dependencies for all libs and utilities (ensures build order)
-    add_dependencies(OpenToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
-    add_dependencies(OpenToonz ${NEXTTOONZ_CANVAS_LIBS})
+    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
+    add_dependencies(NextToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
-    set_target_properties(OpenToonz PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${NEXTTOONZ_ROOT}/toonz/cmake/BundleInfo.plist.in)
+    set_target_properties(NextToonz PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${NEXTTOONZ_ROOT}/toonz/cmake/BundleInfo.plist.in)
 
     # ADDED/UPDATED: Merged RPATH command (single one with both paths; || true for CI; COMMENT for logs)
-    add_custom_command(TARGET OpenToonz POST_BUILD
-        COMMAND ${CMAKE_INSTALL_NAME_TOOL} -add_rpath @executable_path/. "$<TARGET_FILE:OpenToonz>" || true
-        COMMAND ${CMAKE_INSTALL_NAME_TOOL} -add_rpath ${CMAKE_INSTALL_RPATH} "$<TARGET_FILE:OpenToonz>" || true
-        COMMENT "Adding RPATHs to OpenToonz executable"
+    add_custom_command(TARGET NextToonz POST_BUILD
+        COMMAND ${CMAKE_INSTALL_NAME_TOOL} -add_rpath @executable_path/. "$<TARGET_FILE:NextToonz>" || true
+        COMMAND ${CMAKE_INSTALL_NAME_TOOL} -add_rpath ${CMAKE_INSTALL_RPATH} "$<TARGET_FILE:NextToonz>" || true
+        COMMENT "Adding RPATHs to NextToonz executable"
     )
 
 elseif(BUILD_ENV_UNIXLIKE)
@@ -600,7 +600,7 @@ elseif(BUILD_ENV_UNIXLIKE)
     endif()
 
     target_link_libraries(
-        OpenToonz Qt5::Core Qt5::Gui Qt5::Network Qt5::OpenGL Qt5::Svg Qt5::Xml
+        NextToonz Qt5::Core Qt5::Gui Qt5::Network Qt5::OpenGL Qt5::Svg Qt5::Xml
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB} ${GLU_LIB}
         ${EXTRA_LIBS}
@@ -608,71 +608,71 @@ elseif(BUILD_ENV_UNIXLIKE)
 endif()
 
 # The Qt conveniences of the core headers (tconvert.h's fromStr on a QString).
-target_link_libraries(OpenToonz nexttoonz_qt_interop)
+target_link_libraries(NextToonz nexttoonz_qt_interop)
 
 # The renders go through the engine API (appengine.h, rendercommand.cpp).
-target_link_libraries(OpenToonz nexttoonzengine)
+target_link_libraries(NextToonz nexttoonzengine)
 
 if(BUILD_ENV_APPLE)
     # CMAKE_RUNTIME_OUTPUT_DIRECTORY should be equivalent to usage on windows despite empty
     # On OSX, CMAKE_RUNTIME_OUTPUT_DIRECTORY is empty; ensuring it can be used the same way as the Windows version.
-    # Removed: get_target_property(bin OpenToonz LOCATION)
+    # Removed: get_target_property(bin NextToonz LOCATION)
     # Use generator expression for runtime directory
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:OpenToonz>")
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:NextToonz>")
     message("CMAKE_RUNTIME_OUTPUT_DIRECTORY:" ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 endif()
 
 if(BUILD_ENV_APPLE)
-    get_target_property(loc OpenToonz MACOSX_BUNDLE_NAME)
+    get_target_property(loc NextToonz MACOSX_BUNDLE_NAME)
     message(" ==> App Bundle: " ${loc})
-    message(" ==> Mach-o: " $<TARGET_FILE:OpenToonz>)  # Fixed: Use generator expression instead of ${bin}
+    message(" ==> Mach-o: " $<TARGET_FILE:NextToonz>)  # Fixed: Use generator expression instead of ${bin}
     foreach(lib ${EXTRA_LIBS})
         message(" copy:" ${lib} "==>" ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-        add_custom_command(TARGET OpenToonz POST_BUILD
+        add_custom_command(TARGET NextToonz POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy ${lib} ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}  # UPDATED: Use CMAKE_COMMAND for portability (instead of cp)
             COMMENT "Copying lib ${lib} to output dir"
         )
     endforeach()
     # ADDED: Already included in expanded dependencies above
 
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tcomposer> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tcomposer to output dir"
     )
     # tcomposer renders through the engine API since step 11c of
     # doc/nexttoonz_core_noqt.md; the app itself does not link it.
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:nexttoonzengine> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying nexttoonzengine to output dir"
     )
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tcleanup> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tcleanup to output dir"
     )
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tconverter> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tconverter to output dir"
     )
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tfarmcontroller> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tfarmcontroller to output dir"
     )
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:tfarmserver> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         COMMENT "Copying tfarmserver to output dir"
     )
     # ADDED: Already included in expanded dependencies above
 
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/../Resources
         COMMENT "Creating Resources directory"
     )
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${NEXTTOONZ_ROOT}/toonz/install/SystemVar.ini ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/../Resources
         COMMENT "Copying SystemVar.ini to Resources"
     )
 
-    add_custom_command(TARGET OpenToonz POST_BUILD
+    add_custom_command(TARGET NextToonz POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/../../../qss
         COMMENT "Creating qss directory"
     )
@@ -684,7 +684,7 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
     # Setup files on Windows platform while cross compilation.
     install(
         TARGETS
-            OpenToonz
+            NextToonz
         DESTINATION bin
     )
 
@@ -731,14 +731,14 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
     install(
         DIRECTORY
             ${NEXTTOONZ_ROOT}/stuff
-        DESTINATION share/opentoonz
+        DESTINATION share/nexttoonz
     )
     if(WITH_TRANSLATION)
         # the compiled translations, kept in the build directory (layout 4b)
         install(
             DIRECTORY
                 ${CMAKE_BINARY_DIR}/stuff/
-            DESTINATION share/opentoonz/stuff
+            DESTINATION share/nexttoonz/stuff
         )
     endif()
 elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
@@ -747,11 +747,11 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
     # but useful for package managers.
     #
     # Note that its assumed the destination can be either
-    # - /opt/opentoonz
+    # - /opt/nexttoonz
     # - /usr
     install(
         TARGETS
-            OpenToonz
+            NextToonz
         DESTINATION bin
     )
 
@@ -765,12 +765,12 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
         DESTINATION bin
     )
 
-    # lowercase symlink so the .desktop file's Exec=opentoonz keeps working
+    # lowercase symlink so the .desktop file's Exec=nexttoonz keeps working
     install(CODE "
-      file(REMOVE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/opentoonz\")
+      file(REMOVE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/nexttoonz\")
       execute_process(COMMAND \"${CMAKE_COMMAND}\" -E create_symlink
-                      OpenToonz
-                      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/opentoonz\")
+                      NextToonz
+                      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/nexttoonz\")
     ")
 
     install(
@@ -800,20 +800,20 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:nexttoonzengine>"
             # the formats through ffmpeg (doc/nexttoonz_core_noqt.md, 13d)
             "$<TARGET_FILE:ffmpegio>"
-        DESTINATION lib/opentoonz
+        DESTINATION lib/nexttoonz
     )
 
     install(
         DIRECTORY
             ${NEXTTOONZ_ROOT}/stuff
-        DESTINATION share/opentoonz
+        DESTINATION share/nexttoonz
     )
     if(WITH_TRANSLATION)
         # the compiled translations, kept in the build directory (layout 4b)
         install(
             DIRECTORY
                 ${CMAKE_BINARY_DIR}/stuff/
-            DESTINATION share/opentoonz/stuff
+            DESTINATION share/nexttoonz/stuff
         )
     endif()
 

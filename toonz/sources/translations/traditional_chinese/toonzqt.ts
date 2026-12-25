@@ -597,8 +597,8 @@ The file may be corrupt or have invalid format.</source>
         <translation type="vanished">OpenToonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>
@@ -608,8 +608,8 @@ The file may be corrupt or have invalid format.</source>
         <translation type="vanished">OpenToonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>

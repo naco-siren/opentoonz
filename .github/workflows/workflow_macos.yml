@@ -342,15 +342,15 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           cd build/ci-macos/toonz/sources/toonz
-          cp -pr "$GITHUB_WORKSPACE/stuff" OpenToonz.app/portablestuff
+          cp -pr "$GITHUB_WORKSPACE/stuff" NextToonz.app/portablestuff
           # the compiled translations are in the build directory (layout 4b)
-          if [ -d "$GITHUB_WORKSPACE/build/ci-macos/stuff" ]; then cp -pR "$GITHUB_WORKSPACE/build/ci-macos/stuff/." OpenToonz.app/portablestuff/; fi
-          $(brew --prefix qt@5)/bin/macdeployqt OpenToonz.app -verbose=0 -always-overwrite \
-            -executable=OpenToonz.app/Contents/MacOS/tcleanup \
-            -executable=OpenToonz.app/Contents/MacOS/tcomposer \
-            -executable=OpenToonz.app/Contents/MacOS/tconverter \
-            -executable=OpenToonz.app/Contents/MacOS/tfarmcontroller \
-            -executable=OpenToonz.app/Contents/MacOS/tfarmserver
+          if [ -d "$GITHUB_WORKSPACE/build/ci-macos/stuff" ]; then cp -pR "$GITHUB_WORKSPACE/build/ci-macos/stuff/." NextToonz.app/portablestuff/; fi
+          $(brew --prefix qt@5)/bin/macdeployqt NextToonz.app -verbose=0 -always-overwrite \
+            -executable=NextToonz.app/Contents/MacOS/tcleanup \
+            -executable=NextToonz.app/Contents/MacOS/tcomposer \
+            -executable=NextToonz.app/Contents/MacOS/tconverter \
+            -executable=NextToonz.app/Contents/MacOS/tfarmcontroller \
+            -executable=NextToonz.app/Contents/MacOS/tfarmserver
       # From upstream (7c01115f6, d8ada05f4, 04b742811): macdeployqt leaves the
       # Homebrew libraries reached through @rpath, such as the GCC runtime,
       # pointing into the runner's Homebrew; copy them in until none is left.
@@ -359,7 +359,7 @@ jobs:
         run: |
           set -o pipefail
           PREFIX=$(brew --prefix)
-          cd build/ci-macos/toonz/sources/toonz/OpenToonz.app/Contents
+          cd build/ci-macos/toonz/sources/toonz/NextToonz.app/Contents
           WORK=$(mktemp -d "$RUNNER_TEMP/bundle.XXXXXX")
           trap 'rm -rf "$WORK"' EXIT
 
@@ -411,7 +411,7 @@ jobs:
       - name: Modify Library Paths
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
-          cd build/ci-macos/toonz/sources/toonz/OpenToonz.app/Contents/Frameworks
+          cd build/ci-macos/toonz/sources/toonz/NextToonz.app/Contents/Frameworks
           for TARGETLIB in *.dylib; do
             otool -L "$TARGETLIB" | grep ".dylib" | grep -v "$TARGETLIB" | grep -v "@executable_path/../Frameworks" | awk '{print $1}' | while read -r FROMPATH; do
               LIBNAME=$(basename "$FROMPATH")
@@ -426,7 +426,7 @@ jobs:
           cd build/ci-macos/toonz/sources/toonz
           echo "Creating DMG..."
           ATTEMPT=1
-          until $(brew --prefix qt@5)/bin/macdeployqt OpenToonz.app -dmg -verbose=0 && [ -f OpenToonz.dmg ]; do
+          until $(brew --prefix qt@5)/bin/macdeployqt NextToonz.app -dmg -verbose=0 && [ -f NextToonz.dmg ]; do
             echo "Attempt $ATTEMPT failed to build DMG."
             if [ $ATTEMPT -eq 10 ]; then
               echo ">>> DMG file creation failed after 10 attempts. Aborting!"
@@ -440,5 +440,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: env.NEXTTOONZ_PACKAGE == 'true'
         with:
-          name: Opentoonz-${{ runner.os }}-${{ matrix.arch }}-${{ github.sha }}
-          path: build/ci-macos/toonz/sources/toonz/OpenToonz.dmg
+          name: NextToonz-${{ runner.os }}-${{ matrix.arch }}-${{ github.sha }}
+          path: build/ci-macos/toonz/sources/toonz/NextToonz.dmg

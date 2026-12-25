@@ -170,10 +170,14 @@ static void initToonzEnv(QHash<QString, QString> &argPathValues) {
     ++i;
   }
 
-  QCoreApplication::setOrganizationName("OpenToonz");
+  // the organisation, as the application, has the product's name: QSettings,
+  // the cache and the local data are NextToonz's, apart from the official
+  // release's (the rename)
+  QCoreApplication::setOrganizationName(
+      QString::fromStdString(TEnv::getApplicationName()));
   QCoreApplication::setOrganizationDomain("");
-  QGuiApplication::setDesktopFileName("io.github.OpenToonz");
-  QGuiApplication::setWindowIcon(QIcon::fromTheme("io.github.OpenToonz"));
+  QGuiApplication::setDesktopFileName("org.nexttoonz.NextToonz");
+  QGuiApplication::setWindowIcon(QIcon::fromTheme("org.nexttoonz.NextToonz"));
   QCoreApplication::setApplicationName(
       QString::fromStdString(TEnv::getApplicationName()));
 
@@ -685,7 +689,7 @@ int main(int argc, char *argv[]) {
 
   loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
 
-  splash.showMessage(offsetStr + "Initializing OpenToonz ...", Qt::AlignCenter,
+  splash.showMessage(offsetStr + "Initializing NextToonz ...", Qt::AlignCenter,
                      Qt::white);
   a.processEvents();
 
@@ -789,7 +793,7 @@ int main(int argc, char *argv[]) {
   // w.setWindowTitle(QString::fromStdString(TEnv::getApplicationFullName()));
   w.changeWindowTitle();
   if (TEnv::getIsPortable()) {
-    splash.showMessage(offsetStr + "Starting OpenToonz Portable ...",
+    splash.showMessage(offsetStr + "Starting NextToonz Portable ...",
                        Qt::AlignCenter, Qt::white);
   } else {
     splash.showMessage(offsetStr + "Starting main window ...", Qt::AlignCenter,

@@ -54,6 +54,9 @@ Phase 2（核心去 Qt，`doc/nexttoonz_core_noqt.md`）的 21 步都已合入 `
 
 ## 行为的变化
 
+- **产品改名为 NextToonz**（`nexttoonz_core_noqt.md` 8.128 节）。应用是 `NextToonz.app`（bundle id `org.nexttoonz.NextToonz`），窗口标题是“NextToonz 1.8”，界面上说产品的文字跟着改，关于窗口写“NextToonz, based on OpenToonz”。设置和库放在 `/Applications/NextToonz/NextToonz_stuff`，缓存在 `~/Library/Caches/NextToonz`，与官方 OpenToonz 的完全分开，第一次启动等于全新安装；旧的设置可以用 `tools/rename/import_settings.py` 自己复制过来（默认只列出，不写）。文档、桌面里已有的 `OpenToonz` 项目文件夹照样列出来。macOS 会把它当成另一个应用，摄像头和麦克风要重新授权。存出的场景和画与以前逐字节相同，文件里写的仍是 OpenToonz。图标和启动画面暂时还是原来的图。
+- **启动时不再检查新版本**（改名，问 4）。这一项默认关；打开也不发请求，等 NextToonz 有自己的发布地址再接上。
+
 - **给插件作者：在 Apple 芯片的 Mac 上编第三方特效插件，链接时要加 `-Wl,-no_fixup_chains`**（已知问题第 137 条）。否则部署目标在 macOS 12 以上时，链接器可能报 “pointer not aligned” 而停下。接口的头文件没有变，已经编好的插件不受影响；`plugins/` 里示例的 CMake 已经加了。
 - **新建画、新建关卡的三处小变化**（第 21d 步）。新建空白画、复制画时，不再把首选项临时改掉再改回来，结果不变。新建关卡时，上一级文件夹的列表在关卡建好之后才刷新。画图的撤销记录里有一份调色板副本，以前不释放，现在会释放。
 - **tcomposer、tcleanupper 加载关卡时的警告打到标准错误上**（第 17c 步）。打开缺帧的关卡或格式不支持的文件时，这两个程序以前也弹出消息框（"File load warning"、"Image format not supported"），要人点掉才继续；现在打到标准错误上。应用里照旧是原来的消息框，标题和文字相同（第 17h 步）。

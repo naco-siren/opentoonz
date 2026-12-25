@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""Start a program of the app (OpenToonz, tcomposer, tcleanup, tconverter),
+"""Start a program of the app (NextToonz or OpenToonz, tcomposer, tcleanup,
+tconverter),
 or anything that starts one, without touching the stuff folder in use (macOS).
 
     run_app.py [options] -- <program> [arguments]
     run_app.py --guard-only -- ctest ...       # only the write protection
 
-The bundle of a build names the real stuff folder (/Applications/OpenToonz/
-OpenToonz_stuff) in its SystemVar.ini, and OpenToonz rewrites the settings in
-it at startup. So this is the only way to start one by hand, under lldb, for
+The bundle of a build names the real stuff folder (/Applications/NextToonz/
+NextToonz_stuff; /Applications/OpenToonz/OpenToonz_stuff before the rename and
+for the official release) in its SystemVar.ini, and the app rewrites the
+settings in it at startup. So this is the only way to start one by hand, under lldb, for
 sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
 
 1. makes a stuff folder of its own (a copy of the repository's stuff/, or
    --stuff) and points the program at it: -TOONZROOT for OpenToonz and
    tcomposer, a SystemVar.ini under the current folder for the others;
 2. refuses when that folder is, holds or is inside a protected one: the
-   default one and every folder the bundle's own SystemVar.ini names;
+   default ones of both names, every folder the bundle's own SystemVar.ini
+   names, the app's folders in ~/Library and the projects folders in
+   ~/Documents and ~/Desktop, of both names;
 3. gives it a home of its own for what macOS keeps per user (CFFIXED_USER_HOME:
    ~/Library/Caches, where the app makes folders for untitled scenes and the
-   image cache, Application Support with its crash reports, Documents), also
-   with --guard-only;
+   image cache, Application Support with its crash reports, Documents and
+   Desktop, with empty OpenToonz projects folders in them), also with
+   --guard-only;
 4. runs it under sandbox-exec with writing to the protected folders denied by
    the system, for the program and everything it starts (the program under
    lldb as well), and to the app's own folders in the real ~/Library, and
@@ -43,9 +48,15 @@ import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-REAL_STUFF = Path("/Applications/OpenToonz")
-REAL_LIBRARY = [Path.home() / "Library" / f / "OpenToonz" for f in ("Caches", "Application Support")]
-TAKES_TOONZROOT = ("OpenToonz", "tcomposer")
+# Both names: the renamed app (NextToonz) and the official release with the
+# owner's settings (OpenToonz). The real ones are never to be touched.
+NAMES = ("NextToonz", "OpenToonz")
+REAL_STUFF = [Path("/Applications") / n for n in NAMES]
+REAL_LIBRARY = [Path.home() / "Library" / f / n for f in ("Caches", "Application Support") for n in NAMES]
+# the default projects folders (toonzlib's toonzfolders.cpp): the app sees the
+# sandbox's empty Documents and Desktop
+REAL_PROJECTS = [Path.home() / f / n for f in ("Documents", "Desktop") for n in NAMES]
+TAKES_TOONZROOT = (*NAMES, "tcomposer")
 TAKES_INI = ("tcleanup", "tconverter")
 FOLDERS = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
            "TOONZCONFIG": "/config", "TOONZFXPRESETS": "/fxs", "TOONZLIBRARY": "/library",
@@ -130,12 +141,16 @@ def main() -> int:
         refuse(f"no program {command[0]}")
     program = Path(found).resolve()
 
-    protected = {REAL_STUFF.resolve(), *(p.resolve() for p in REAL_LIBRARY + args.protect)}
+    protected = {p.resolve() for p in REAL_STUFF + REAL_LIBRARY + REAL_PROJECTS + args.protect}
     work = Path(tempfile.mkdtemp(prefix="nt-sandbox-")).resolve()
     atexit.register(shutil.rmtree, work, ignore_errors=True)
     home = work / "home"
     for folder in ("Library/Caches", "Library/Application Support", "Library/Preferences", "Documents", "Desktop"):
         (home / folder).mkdir(parents=True)
+    # made-up projects folders of the official release, which NextToonz lists
+    # when they are there (toonzfolders.cpp); the real ones are protected
+    for folder in ("Documents", "Desktop"):
+        (home / folder / "OpenToonz").mkdir()
     env = dict(os.environ, NEXTTOONZ_SANDBOX=uuid.uuid4().hex, CFFIXED_USER_HOME=str(home))
     cwd = None
     if args.guard_only:
@@ -161,9 +176,12 @@ def main() -> int:
             refuse(f"{stuff} is not a folder")
         (stuff / "projects").mkdir(exist_ok=True)
         cwd = work / "run"
-        ini = cwd / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"
-        ini.parent.mkdir(parents=True)
-        ini.write_text("[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in FOLDERS.items()))
+        # <name>.app/Contents/Resources/SystemVar.ini under the current folder,
+        # for the bundle name the core looks for (tenv.cpp), both names
+        for name in NAMES:
+            ini = cwd / f"{name}.app" / "Contents" / "Resources" / "SystemVar.ini"
+            ini.parent.mkdir(parents=True)
+            ini.write_text("[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in FOLDERS.items()))
         run = [str(program), *(["-TOONZROOT", str(stuff)] if program.name in TAKES_TOONZROOT else []), *command[1:]]
         print(f"run_app.py: profiles {stuff / 'profiles'}", file=sys.stderr)
 

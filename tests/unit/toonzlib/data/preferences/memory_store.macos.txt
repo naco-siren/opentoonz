@@ -89,7 +89,7 @@ interfaceFont	text	line\nbreak
 interfaceFontStyle	text	=equals=; #hash [bracket]
 keepFillOnVectorSimplify	text	0
 keyframeType	int	1138
-latestVersionCheckEnabled	text	0
+latestVersionCheckEnabled	text	1
 lazyLoadRooms	text	0
 levelBasedToolsDisplay	int	1098
 levelEditorBoxColor	text	128 64 32 200

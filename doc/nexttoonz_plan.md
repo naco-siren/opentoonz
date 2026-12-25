@@ -513,7 +513,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | Skia 的获取方式 | 优先 vcpkg 的 skia port（metal、vulkan、graphite 特性），不可行时转 D6 的触发条件 1 | Phase 1 开工时试 |
 | Qt6 最低版本 | 6.7 是 QRhiWidget 的下限，倾向 6.8 LTS 或更高 | 合并 #6919 时确认其目标版本 |
 | 脚本引擎 | 已定（2026-11-18，Q3）：QtScript 绑定在 Phase 2 移出 toonzlib 成单独的可选库，不换引擎；长期通过 C ABI 绑定 QuickJS、Lua 或 Python | Phase 3 合并 Qt6 时 |
-| 改名为 NextToonz 的时机 | Phase 2 分叉时统一改产品名、二进制名、stuff 路径 | 所有者决定 |
+| 改名为 NextToonz 的时机 | 已定（2026-12-25，主会话为所有者拍板）：布局之后做第 1 到 3 层，第 4 层（格式、变量名、命令行程序名）不动；存出的文件仍写 OpenToonz；不自动迁移，另给手工导入的脚本。做法和结果见 `nexttoonz_core_noqt.md` 8.128 节 | 无 |
 | ffmpeg 在桌面的形态 | 已定（2026-11-18，Q6）：编解码服务接口的桌面实现保留外部进程；改链 libav 以后随时可换 | 无 |
 | toonzfarm 的去留 | 暂不处理 | Phase 2 |
 | 扫描仪 twain、Canon SDK、stopmotion 的去留 | 暂不处理 | Phase 2 |

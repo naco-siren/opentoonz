@@ -3,11 +3,11 @@
 用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑；本机全量（`tools/full_run.sh`）在 ctest 三套之后用 `--check` 跑全部用例。
 
 ```bash
-tools/appdrive/drive.py <OpenToonz.app> <输出目录> tools/appdrive/cases/*.txt
-tools/appdrive/drive.py <OpenToonz.app> <输出目录> fuzz:stage_showcase:3:80
+tools/appdrive/drive.py <NextToonz.app> <输出目录> tools/appdrive/cases/*.txt
+tools/appdrive/drive.py <NextToonz.app> <输出目录> fuzz:stage_showcase:3:80
 tools/appdrive/drive.py --compare <目录甲> <目录乙>
 tools/appdrive/drive.py --compare tools/appdrive/records <目录>
-tools/appdrive/drive.py --check <OpenToonz.app> <输出目录>
+tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 ```
 
 `--check` 跑 `cases/` 里的全部用例，然后核对：每条都跑完（`DONE`）、日志里没有 `CACHE` 行、每份日志与 `records/` 里的记录逐字节相同。有一条不对就返回 1，并打印是哪条、怎么看差别。全部约半小时。

@@ -93,6 +93,12 @@ public:
 DVAPI std::string getApplicationName();
 DVAPI std::string getApplicationVersion();
 
+// The name the files the app saves carry (a scene's generator, a level's
+// creator), which is not the application's name since the rename:
+// "OpenToonz", and "OpenToonz <applicationVersion>" (tversion.h).
+DVAPI std::string getFileWriterName();
+DVAPI std::string getFileWriterFullName();
+
 // This are for the case where the file name of application changes and doesn't
 // match actual application name and we want to keep both. We will need that for
 // some stuff

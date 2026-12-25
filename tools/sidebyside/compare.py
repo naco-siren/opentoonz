@@ -12,6 +12,7 @@ from __future__ import annotations
 import difflib
 import fnmatch
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -27,7 +28,8 @@ from ntpy.images import diff_metrics, load as load_frame  # noqa: E402
 from ntpy.known import load_yaml  # noqa: E402
 
 CATEGORIES = {"upstream": "上游 1.8.0 到分叉基点之间的改动", "phase1": "Phase 1 认可的渲染变化",
-              "phase2": "Phase 2 的行为修复", "upstream-merge": "最后一次合并上游收进来的改动（572d59ac5 之后到 0a794c66a）"}
+              "phase2": "Phase 2 的行为修复", "upstream-merge": "最后一次合并上游收进来的改动（572d59ac5 之后到 0a794c66a）",
+              "rename": "改名为 NextToonz：界面文字和窗口标题里的产品名"}
 BOUNDS = ("fraction_over_tolerance", "fraction_differing", "peak", "lines")
 TEXT = (".tnz", ".tpl", ".xml", ".txt")
 # "| #1   13 Dec 26   23:22     <machine>  <user>  5      |" in a saved scene
@@ -60,11 +62,30 @@ def known(path: Path = HERE / "known_differences.yaml") -> list[dict]:
         missing = {"id", "category", "title", "applies_to", "reason"} - e.keys()
         if missing or e["id"] in seen or e["category"] not in CATEGORIES:
             raise ValueError(f"known_differences.yaml, {e.get('id', '?')}: missing {missing}, twice, or an unknown category")
-        unknown = (e["applies_to"].keys() - {"layer", "cases", "where", "what", "colours", "box", "digest", "room"}) | ((e.get("bounds") or {}).keys() - set(BOUNDS))
+        unknown = (e["applies_to"].keys() - {"layer", "cases", "where", "what", "colours", "box", "digest", "room", "rename"}) | ((e.get("bounds") or {}).keys() - set(BOUNDS))
+        if "rename" in e["applies_to"] and (e["applies_to"]["layer"] not in ("steps", "files") or "->" not in e["applies_to"]["rename"]):
+            unknown = unknown | {"rename"}
         if unknown or "layer" not in e["applies_to"]:
             raise ValueError(f"known_differences.yaml, {e['id']}: {unknown or 'no layer'}")
         seen.add(e["id"])
     return entries
+
+
+def renames(entries: list[dict], layer: str) -> list[tuple[str, str, str]]:
+    """(id, new, old) of the entries that read a name as another in that
+    layer ("NextToonz -> OpenToonz"): a text that is the same on both sides
+    after that, and only then, is the registered difference of the entry."""
+    return [(e["id"], *(s.strip() for s in e["applies_to"]["rename"].split("->")))
+            for e in entries if e["applies_to"]["layer"] == layer and "rename" in e["applies_to"]]
+
+
+def renamed(rules: list[tuple[str, str, str]], x, y) -> str | None:
+    """The id of the first rule after which x and y (texts, or lists or dicts
+    of them) are the same, if any."""
+    for kind, new, old in rules:
+        if json.loads(json.dumps(x, ensure_ascii=False).replace(new, old)) == json.loads(json.dumps(y, ensure_ascii=False).replace(new, old)):
+            return kind
+    return None
 
 
 def any_of(patterns, value) -> bool:
@@ -74,7 +95,7 @@ def any_of(patterns, value) -> bool:
 def matches(entry: dict, case: str, d: dict) -> bool:
     if d.get("kind") not in (None, entry["id"]):
         return False
-    if d.get("kind") is None and {"colours", "box"} & entry["applies_to"].keys():
+    if d.get("kind") is None and {"colours", "box", "rename"} & entry["applies_to"].keys():
         return False  # (those come with their kind)
     to = entry["applies_to"]
     if "digest" in to and not any_of(to["digest"], d.get("digest") or ""):
@@ -213,21 +234,29 @@ def expected(side: dict, lines: list[str]) -> list[dict]:
     return found
 
 
-def steps(a: Path, b: Path, ra: list, rb: list) -> list[dict]:
+def steps(a: Path, b: Path, ra: list, rb: list, entries: list[dict] = ()) -> list[dict]:
     """What can be told of a step without judging the pictures: whether it
-    could be done, the dialogs, the windows, and whether anything changed."""
+    could be done, the dialogs, the windows, and whether anything changed.
+    A text that differs only by the product's name is one difference of the
+    kind of the rename entry."""
     found, before = [], (None, None)
+    rules = renames(list(entries), "steps")
     if len(ra) != len(rb):
         found.append({"layer": "steps", "where": "end", "what": f"做完的步数不同：{len(ra)} 和 {len(rb)}"})
+    def titles(r: dict, rule: tuple = ("", "", "")) -> list[str]:
+        # (the main window's says which version: not compared)
+        return [re.sub(r" : OpenToonz .*", "", p["title"].replace(rule[1], rule[2]) if rule[1] else p["title"])
+                for p in r.get("pictures", [])]
     for x, y in zip(ra, rb):
-        def differ(what):
-            found.append({"layer": "steps", "where": f"{x['n']:02d} {x['step']}", "what": what})
+        def differ(what, kind=None):
+            d = {"layer": "steps", "where": f"{x['n']:02d} {x['step']}", "what": what}
+            found.append(d | ({"kind": kind} if kind else {}))
         for key, name in (("failed", "没做成"), ("dialogs", "对话框")):
             if x.get(key) != y.get(key):
-                differ(f"{name}：{x.get(key) or '无'} / {y.get(key) or '无'}")
-        titles = [[re.sub(r" : OpenToonz .*", "", p["title"]) for p in r.get("pictures", [])] for r in (x, y)]
-        if titles[0] != titles[1]:
-            differ(f"窗口：{titles[0]} / {titles[1]}")
+                differ(f"{name}：{x.get(key) or '无'} / {y.get(key) or '无'}", renamed(rules, x.get(key), y.get(key)))
+        if titles(x) != titles(y):
+            differ(f"窗口：{titles(x)} / {titles(y)}",
+                   next((r[0] for r in rules if titles(x, r) == titles(y, r)), None))
         now = (content(a, x), content(b, y))
         if before[0] is not None and all(v is not None for v in (*now, *before)):
             did = [n.shape != o.shape or bool((n != o).any()) for n, o in zip(now, before)]
@@ -304,8 +333,11 @@ def windows(a: Path, b: Path, ra: list, rb: list, name: str, entries: list[dict]
     return found
 
 
-def files(a: Path, b: Path) -> tuple[list[dict], int, int]:
-    """The files the case left in the project: (differences, how many, how many of them are byte for byte the same)."""
+def files(a: Path, b: Path, entries: list[dict] = ()) -> tuple[list[dict], int, int]:
+    """The files the case left in the project: (differences, how many, how many of them are byte for byte the same).
+    A text file that differs only by the product's name is one difference of
+    the kind of the rename entry."""
+    rules = renames(list(entries), "files")
     names = [{str(p.relative_to(d)) for p in d.rglob("*") if p.is_file()} for d in (a, b)]
     found, same = [], 0
     for n in sorted(names[0] ^ names[1]):
@@ -329,6 +361,9 @@ def files(a: Path, b: Path) -> tuple[list[dict], int, int]:
             changed = [l for l in lines[2:] if l[:1] in ("+", "-")]
             d |= {"what": f"{len(changed)} 行不同", "metrics": {"lines": len(changed)}, "diff": lines[:200],
                   "digest": hashlib.sha1("\n".join(changed).encode()).hexdigest()[:12]}
+            kind = renamed(rules, x.decode(errors="replace"), y.decode(errors="replace"))
+            if kind:
+                d["kind"] = kind
         else:
             d |= {"what": f"内容不同（{len(x)} 和 {len(y)} 字节）", "digest": hashlib.sha1(canonical(x) + b"|" + canonical(y)).hexdigest()[:12]}
         found.append(d)
@@ -348,10 +383,10 @@ def case(a: dict, b: dict, name: str, entries: list[dict], whole: bool = False) 
             found.append({"layer": "steps", "where": f"{end:02d} {step}", "what": f"崩溃：{told[0]} / {told[1]}"})
         ra, rb = ra[:end], rb[:end]
     cs, pictures = canvases(a["folder"], b["folder"], ra, rb, entries)
-    fs, total, same = files(a["folder"] / "files", b["folder"] / "files")
+    fs, total, same = files(a["folder"] / "files", b["folder"] / "files", entries)
     if end is not None:  # what was saved before it
         fs = [d for d in fs if re.match(r"\d\d/", d["where"]) and int(d["where"][:2]) < end]
-    found += [*steps(a["folder"], b["folder"], ra, rb), *cs, *fs]
+    found += [*steps(a["folder"], b["folder"], ra, rb, entries), *cs, *fs]
     if whole:
         found += windows(a["folder"], b["folder"], ra, rb, name, entries)
     for d in found:
