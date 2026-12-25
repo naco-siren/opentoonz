@@ -46,7 +46,7 @@ add_test(
     NAME cli_tcomposer
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tcomposer_cli.py
         --tcomposer ${_tcomposer}
-        --stuff ${CMAKE_SOURCE_DIR}/../../stuff
+        --stuff ${NEXTTOONZ_ROOT}/stuff
         --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
         --work ${CMAKE_BINARY_DIR}/cli
         ${_xvfb_arg}
@@ -60,7 +60,7 @@ add_test(
     NAME cli_tconverter
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tconverter_cli.py
         --tconverter ${_tconverter}
-        --stuff ${CMAKE_SOURCE_DIR}/../../stuff
+        --stuff ${NEXTTOONZ_ROOT}/stuff
         --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
         --work ${CMAKE_BINARY_DIR}/cli_tconverter
         ${_xvfb_arg}
@@ -76,7 +76,7 @@ add_test(
     NAME cli_tcleanup
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tcleanup_cli.py
         --tcleanup ${_tcleanup}
-        --stuff ${CMAKE_SOURCE_DIR}/../../stuff
+        --stuff ${NEXTTOONZ_ROOT}/stuff
         --project ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project
         --work ${CMAKE_BINARY_DIR}/cli_tcleanup
         ${_xvfb_arg}

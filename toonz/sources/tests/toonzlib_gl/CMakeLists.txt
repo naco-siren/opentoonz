@@ -23,7 +23,7 @@ target_compile_definitions(nexttoonz_toonzlib_gl_tests
     PRIVATE
         NEXTTOONZ_TOONZLIB_GL_TESTS
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
-        NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+        NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
 )
 

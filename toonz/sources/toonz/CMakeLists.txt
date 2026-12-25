@@ -493,10 +493,10 @@ message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
 #message("Sources:" ${SOURCES})
 
 include_directories(
-    ../../sources/toonzfarm/include
-    ../../sources/toonzqt
-    ../../sources/stopmotion
-    ../../sources/tnztools   # Required for SelectionScaleField, SelectionRotationField, etc.
+    ../toonzfarm/include
+    ../toonzqt
+    ../stopmotion
+    ../tnztools   # Required for SelectionScaleField, SelectionRotationField, etc.
 )
 
 if (WITH_CANON)
@@ -508,7 +508,7 @@ if (WITH_WINTAB AND BUILD_TARGET_WIN AND (PLATFORM EQUAL 64))
 endif()
 
 if(BUILD_ENV_APPLE)
-    include_directories(../../sources/mousedragfilter)
+    include_directories(../mousedragfilter)
     if(PLATFORM EQUAL 64)
         include_directories(${TURBOJPEG_INCLUDE_DIRS})
     endif()
@@ -572,7 +572,7 @@ elseif(BUILD_ENV_APPLE)
     add_dependencies(OpenToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
-    set_target_properties(OpenToonz PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/../cmake/BundleInfo.plist.in)
+    set_target_properties(OpenToonz PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${NEXTTOONZ_ROOT}/toonz/cmake/BundleInfo.plist.in)
 
     # ADDED/UPDATED: Merged RPATH command (single one with both paths; || true for CI; COMMENT for logs)
     add_custom_command(TARGET OpenToonz POST_BUILD
@@ -668,7 +668,7 @@ if(BUILD_ENV_APPLE)
         COMMENT "Creating Resources directory"
     )
     add_custom_command(TARGET OpenToonz POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/../install/SystemVar.ini ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/../Resources
+        COMMAND ${CMAKE_COMMAND} -E copy ${NEXTTOONZ_ROOT}/toonz/install/SystemVar.ini ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/../Resources
         COMMENT "Copying SystemVar.ini to Resources"
     )
 
@@ -730,7 +730,7 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
 
     install(
         DIRECTORY
-            ${CMAKE_SOURCE_DIR}/../../stuff
+            ${NEXTTOONZ_ROOT}/stuff
         DESTINATION share/opentoonz
     )
 elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
@@ -797,7 +797,7 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
 
     install(
         DIRECTORY
-            ${CMAKE_SOURCE_DIR}/../../stuff
+            ${NEXTTOONZ_ROOT}/stuff
         DESTINATION share/opentoonz
     )
 

@@ -31,7 +31,7 @@ add_executable(nexttoonz_plugin_tests ../toonzlib/toonzlib_test_env.h
     ${_sources})
 
 # as plugins/*/CMakeLists.txt build them for their own use
-set(_plugins ${CMAKE_SOURCE_DIR}/../../plugins)
+set(_plugins ${NEXTTOONZ_ROOT}/plugins)
 foreach(_plugin blur geom multi failing)
     set(_source ${_plugins}/${_plugin}/${_plugin}.cpp)
     if(_plugin STREQUAL "multi")
@@ -64,7 +64,7 @@ target_compile_definitions(nexttoonz_plugin_tests
     PRIVATE
         NEXTTOONZ_PLUGIN_TESTS ${_definitions}
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
-        NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+        NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
         NEXTTOONZ_TEST_PLUGINS_DIR="${CMAKE_CURRENT_BINARY_DIR}/plugins"
 )

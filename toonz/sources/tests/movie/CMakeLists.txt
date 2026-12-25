@@ -16,7 +16,7 @@ target_link_libraries(nexttoonz_movie_tests
         GTest::gtest
 )
 target_compile_definitions(nexttoonz_movie_tests PRIVATE
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff")
 nexttoonz_stage_runtime(nexttoonz_movie_tests
     tnzqt ffmpegio tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 

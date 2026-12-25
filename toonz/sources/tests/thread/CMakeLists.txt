@@ -35,7 +35,7 @@ target_link_libraries(nexttoonz_thread_tests
         GTest::gtest
 )
 target_compile_definitions(nexttoonz_thread_tests PRIVATE
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff")
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff")
 nexttoonz_stage_runtime(nexttoonz_thread_tests
     tnzqt tnzcore tnzbase toonzlib image tnzext colorfx tnzglview sound)
 

@@ -9,6 +9,13 @@ message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 
 project(OpenToonz LANGUAGES C CXX)
 
+# The repository root: what is outside toonz/sources is found from it, not
+# from where this file or the build directory is (doc/nexttoonz_layout.md,
+# step 4a). A CMakeLists.txt above this one may set it.
+if(NOT DEFINED NEXTTOONZ_ROOT)
+    get_filename_component(NEXTTOONZ_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+endif()
+
 #-----------------------------------------------------------------------------
 # Platform Specific Defaults
 
@@ -172,11 +179,11 @@ message("PLATFORM:" ${PLATFORM})
 #-----------------------------------------------------------------------------
 # Third Party & System Libs
 
-include(${CMAKE_SOURCE_DIR}/../cmake/util_compiler.cmake)
+include(${NEXTTOONZ_ROOT}/toonz/cmake/util_compiler.cmake)
 
-get_filename_component(SDKROOT ../../thirdparty/ ABSOLUTE)
+get_filename_component(SDKROOT ${NEXTTOONZ_ROOT}/thirdparty/ ABSOLUTE)
 message(STATUS "SDK Root:" ${SDKROOT})
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/../cmake")
+list(APPEND CMAKE_MODULE_PATH "${NEXTTOONZ_ROOT}/toonz/cmake")
 if(BUILD_ENV_APPLE)
     set(THIRDPARTY_LIBS_HINTS "/usr/local/Cellar/" "/opt/include" ${SDKROOT})
 elseif(BUILD_ENV_MSVC OR BUILD_ENV_UNIXLIKE)
@@ -773,10 +780,10 @@ if(WITH_TRANSLATION)
             list(GET LANG_CODES ${idx} lang)
             list(GET LANG_DISPLAY_NAMES ${idx} lang_disp_name)
             set(ts_file "${CMAKE_SOURCE_DIR}/translations/${lang}/${ts_name}.ts")
-            set(qm_dir  "${CMAKE_BINARY_DIR}/../../stuff/config/loc/${lang_disp_name}")
+            set(qm_dir  "${NEXTTOONZ_ROOT}/stuff/config/loc/${lang_disp_name}")
             set(qm_file "${qm_dir}/${ts_name}.qm")
             # Temporarily generate qm files directly under loc, then rename them to respective language folders
-            set(qm_tmp_dir  "${CMAKE_BINARY_DIR}/../../stuff/config/loc")
+            set(qm_tmp_dir  "${NEXTTOONZ_ROOT}/stuff/config/loc")
             set(qm_tmp_file "${qm_tmp_dir}/${lang}_${ts_name}.qm")
 
             # Ensure output directory exists at configure time (safe for parallel builds)

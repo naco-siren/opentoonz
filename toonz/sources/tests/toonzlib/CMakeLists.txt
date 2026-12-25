@@ -21,7 +21,7 @@ add_executable(nexttoonz_toonzlib_tests
 target_compile_definitions(nexttoonz_toonzlib_tests
     PRIVATE
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
-        NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+        NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
         # pinned files of the tests (test_lzo_bytes.cpp)
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
         # the core tests' pinned files (test_image_formats.cpp)

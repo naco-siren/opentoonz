@@ -48,7 +48,7 @@ target_include_directories(nexttoonz_toonzlib_noqt_tests PRIVATE
 target_compile_definitions(nexttoonz_toonzlib_noqt_tests
     PRIVATE
         NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
-        NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+        NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
         NEXTTOONZ_TOONZLIB_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib/data"
 )
 

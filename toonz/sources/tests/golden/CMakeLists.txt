@@ -46,7 +46,7 @@ if(NEXTTOONZ_GOLDEN_XVFB)
     endif()
 endif()
 
-set(_stuff_dir ${CMAKE_SOURCE_DIR}/../../stuff)
+set(_stuff_dir ${NEXTTOONZ_ROOT}/stuff)
 set(_golden_work ${CMAKE_BINARY_DIR}/golden)
 
 # On macOS the runnable tcomposer is the copy inside the app bundle, where

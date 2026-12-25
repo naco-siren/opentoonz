@@ -33,7 +33,7 @@ add_executable(nexttoonz_engine_tests
     test_scene_access.cpp
 )
 target_compile_definitions(nexttoonz_engine_tests PRIVATE
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
     NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
     NEXTTOONZ_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../golden/expected"
     NEXTTOONZ_ENGINE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
@@ -84,7 +84,7 @@ add_executable(nexttoonz_engine_levels_tests
 )
 target_compile_definitions(nexttoonz_engine_levels_tests PRIVATE
     NEXTTOONZ_ENGINE_LEVELS
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
     NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
 )
 target_link_libraries(nexttoonz_engine_levels_tests
@@ -120,7 +120,7 @@ add_executable(nexttoonz_engine_scenes_tests
 )
 target_compile_definitions(nexttoonz_engine_scenes_tests PRIVATE
     NEXTTOONZ_ENGINE_SCENES
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
     NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
 )
 target_link_libraries(nexttoonz_engine_scenes_tests
@@ -164,7 +164,7 @@ add_executable(nexttoonz_engine_program_tests
 )
 target_compile_definitions(nexttoonz_engine_program_tests PRIVATE
     NEXTTOONZ_ENGINE_PROGRAM
-    NEXTTOONZ_STUFF_DIR="${CMAKE_SOURCE_DIR}/../../stuff"
+    NEXTTOONZ_STUFF_DIR="${NEXTTOONZ_ROOT}/stuff"
     NEXTTOONZ_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/reference_project"
     NEXTTOONZ_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../golden/expected"
     NEXTTOONZ_ENGINE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
