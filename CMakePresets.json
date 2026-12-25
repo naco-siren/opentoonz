@@ -6,7 +6,7 @@
       "name": "base",
       "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/../build",
+      "binaryDir": "${sourceDir}/toonz/build",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "WITH_TRANSLATION": "OFF",
@@ -29,7 +29,7 @@
       "name": "asan",
       "displayName": "Debug + ASan/UBSan",
       "inherits": "base",
-      "binaryDir": "${sourceDir}/../build-asan",
+      "binaryDir": "${sourceDir}/toonz/build-asan",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",

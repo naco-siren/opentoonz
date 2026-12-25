@@ -2,7 +2,7 @@ name: Sanitizers
 
 # Builds the NextToonz unit tests and tcomposer with AddressSanitizer (with
 # leak detection) and UndefinedBehaviorSanitizer (the `asan` preset in
-# toonz/sources/CMakePresets.json) and runs the whole ctest suite: the unit
+# CMakePresets.json) and runs the whole ctest suite: the unit
 # tests and the golden renders. The renders matter here because undefined
 # behaviour in the render path can give different pixels on different
 # architectures (doc/nexttoonz_known_issues.md, item 14); UBSan catches it
@@ -114,7 +114,6 @@ jobs:
         key: ${{ steps.skia-key.outputs.key }}-${{ hashFiles('ci-scripts/skia/vcpkg.json', 'ci-scripts/skia/vcpkg_skia.sh') }}
 
     - name: Configure
-      working-directory: toonz/sources
       run: |
         cmake --preset asan \
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \

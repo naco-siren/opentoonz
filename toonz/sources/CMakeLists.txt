@@ -15,6 +15,8 @@ project(OpenToonz LANGUAGES C CXX)
 if(NOT DEFINED NEXTTOONZ_ROOT)
     get_filename_component(NEXTTOONZ_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 endif()
+# This directory, whether it is the top of the build or not (step 6).
+set(NEXTTOONZ_SOURCES ${CMAKE_CURRENT_LIST_DIR})
 
 #-----------------------------------------------------------------------------
 # Platform Specific Defaults
@@ -754,7 +756,7 @@ if(WITH_TRANSLATION)
     function(add_translation module)
         set(translation)
         foreach(lang ${LANG_CODES})
-            set(name "${CMAKE_SOURCE_DIR}/translations/${lang}/${module}.ts")
+            set(name "${NEXTTOONZ_SOURCES}/translations/${lang}/${module}.ts")
             list(APPEND translation ${name})
             set_source_files_properties(${name} PROPERTIES
                 OUTPUT_LOCATION "${CMAKE_BINARY_DIR}/loc/${lang}"
@@ -779,7 +781,7 @@ if(WITH_TRANSLATION)
         foreach(idx RANGE 0 ${LAST_INDEX})
             list(GET LANG_CODES ${idx} lang)
             list(GET LANG_DISPLAY_NAMES ${idx} lang_disp_name)
-            set(ts_file "${CMAKE_SOURCE_DIR}/translations/${lang}/${ts_name}.ts")
+            set(ts_file "${NEXTTOONZ_SOURCES}/translations/${lang}/${ts_name}.ts")
             # Into the build directory, laid out as stuff/ is: packaging and
             # install put it over the copy of the repository's stuff/
             # (doc/nexttoonz_layout.md, step 4b).

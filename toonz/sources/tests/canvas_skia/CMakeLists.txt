@@ -35,7 +35,7 @@ gtest_discover_tests(nexttoonz_canvas_skia_tests
 add_test(NAME canvas_skia.sources_are_self_contained
     COMMAND ${CMAKE_COMMAND}
         -DLIBRARY=tnzskia
-        -DCANVAS_SOURCE_DIR=${CMAKE_SOURCE_DIR}/tnzskia
+        -DCANVAS_SOURCE_DIR=${NEXTTOONZ_SOURCES}/tnzskia
         -DALLOW_SKIA=ON
         -P ${CMAKE_CURRENT_SOURCE_DIR}/../canvas/check_includes.cmake
 )

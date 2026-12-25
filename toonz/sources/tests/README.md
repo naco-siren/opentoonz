@@ -7,7 +7,7 @@ directory.
 
 ```
 cd toonz/build
-cmake ../sources -G Ninja            # or: cmake --preset release (from toonz/sources)
+cmake ../sources -G Ninja            # or: cmake --preset release (from the repository root)
 ninja
 ctest --output-on-failure
 ```
@@ -436,9 +436,8 @@ UndefinedBehaviorSanitizer) and runs the whole suite, golden scenes
 included. To do the same on a Linux machine:
 
 ```
-cd toonz/sources
-cmake --preset asan -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-cd ../build-asan
+cmake --preset asan -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++   # from the repository root
+cd toonz/build-asan
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
 export LSAN_OPTIONS=suppressions=$PWD/../sources/tests/lsan.supp:print_suppressions=0
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1

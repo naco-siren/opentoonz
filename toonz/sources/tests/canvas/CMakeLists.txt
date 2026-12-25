@@ -29,8 +29,8 @@ gtest_discover_tests(nexttoonz_canvas_tests
 add_test(NAME canvas.sources_are_self_contained
     COMMAND ${CMAKE_COMMAND}
         -DLIBRARY=tnzcanvas
-        -DCANVAS_SOURCE_DIR=${CMAKE_SOURCE_DIR}/tnzcanvas
-        -DCANVAS_INCLUDE_DIR=${CMAKE_SOURCE_DIR}/include/canvas
+        -DCANVAS_SOURCE_DIR=${NEXTTOONZ_SOURCES}/tnzcanvas
+        -DCANVAS_INCLUDE_DIR=${NEXTTOONZ_SOURCES}/include/canvas
         -P ${CMAKE_CURRENT_SOURCE_DIR}/check_includes.cmake
 )
 set_tests_properties(canvas.sources_are_self_contained PROPERTIES LABELS canvas)

@@ -44,7 +44,7 @@ foreach(_plugin blur geom multi failing)
         PREFIX "" SUFFIX ".plugin" OUTPUT_NAME ${_plugin}
         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/plugins)
     target_include_directories(nexttoonz_plugin_${_plugin} PRIVATE
-        ${CMAKE_SOURCE_DIR}/toonzqt ${_plugins})
+        ${NEXTTOONZ_SOURCES}/toonzqt ${_plugins})
     if(NOT BUILD_ENV_MSVC)
         target_compile_options(nexttoonz_plugin_${_plugin} PRIVATE -w)
     endif()

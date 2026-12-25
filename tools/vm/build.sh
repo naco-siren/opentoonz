@@ -11,7 +11,7 @@ if [ ! -d "$skia_cmake" ]; then
     echo "building Skia with vcpkg into $NT_SKIA (once; several minutes)"
     ci-scripts/skia/vcpkg_skia.sh "$NT_SKIA" > "$NT_LOGS/skia.log" 2>&1 || { tail -30 "$NT_LOGS/skia.log"; exit 1; }
 fi
-cmake -S toonz/sources --preset asan -B "$NT_BUILD" \
+cmake --preset asan -B "$NT_BUILD" \
     -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
     -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
     -DWITH_SKIA=ON -Dunofficial-skia_DIR="$skia_cmake" > "$NT_LOGS/configure.log" 2>&1 \
