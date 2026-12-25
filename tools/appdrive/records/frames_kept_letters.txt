@@ -29,7 +29,7 @@ frames v 2
 draw -20 10 20 -10
   signals level
   history: 2 of 2 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 3=v0-d41d8cd9 4=v0-d41d8cd9
 pref animationSheet 1
 pref autoRenumber 0
 pref inHold 1
@@ -41,7 +41,7 @@ do MI_CreateBlankDrawing
   signals cast level xsheet
   file db6da0dd
   history: 3 of 3 13 Create Blank Drawing
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2a 3-5:v.2 6-8:v.3 9-11:v.4
 frames v 2a
   signals frame selection
@@ -50,11 +50,11 @@ frames v 2a
 draw -30 10 20 -10
   signals level
   history: 4 of 4 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v1-6014f12a 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v1-3f376657 3=v0-d41d8cd9 4=v0-d41d8cd9
 draw -40 10 20 -10
   signals level
   history: 5 of 5 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames v 2 2a
   signals frame selection*2 selectionChanged
   current: row 1 column 1 frame 2 level v object Col2 sheet top
@@ -69,27 +69,27 @@ do MI_Paste
   signals level xsheet
   file 74fe2cee
   history: 6 of 6 14 Paste  : Level v : Frame 4, 5
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v1-70bfabb4 5=v2-d850d2ce 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v1-46c58809 5=v2-c88dea4c 6=v0-d41d8cd9
   selection: frames 4 5
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2a 3-5:v.2 6-8:v.3 9-11:v.6
 undo
   signals level*2 xsheet
   file db6da0dd
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
   selection: frames
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2a 3-5:v.2 6-8:v.3 9-11:v.4
 redo
   signals level xsheet
   file 74fe2cee
   history: 6 of 6 14 Paste  : Level v : Frame 4, 5
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v1-70bfabb4 5=v2-d850d2ce 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v1-46c58809 5=v2-c88dea4c 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2a 3-5:v.2 6-8:v.3 9-11:v.6
 undo
   signals level*2 xsheet
   file db6da0dd
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2a 3-5:v.2 6-8:v.3 9-11:v.4
 frames v 2 2a
   signals frame selection*2 selectionChanged
@@ -98,19 +98,19 @@ frames v 2 2a
 do MI_Duplicate
   signals level
   history: 6 of 6 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 3a=v1-70bfabb4 4=v0-d41d8cd9 4a=v2-d850d2ce
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 3a=v1-46c58809 4=v0-d41d8cd9 4a=v2-c88dea4c
 undo
   signals level*2
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 redo
   signals level
   history: 6 of 6 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 3a=v1-70bfabb4 4=v0-d41d8cd9 4a=v2-d850d2ce
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 3a=v1-46c58809 4=v0-d41d8cd9 4a=v2-c88dea4c
 undo
   signals level*2
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames v 2 2a
 do MI_Cut
   signals frame*2 level selection selectionChanged*2 xsheet
@@ -121,7 +121,7 @@ do MI_Cut
 undo
   signals level xsheet
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 redo
   signals level xsheet
   history: 6 of 6 14 Cut Frames  : Level v : Frame 2, 2
@@ -129,7 +129,7 @@ redo
 undo
   signals level xsheet
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames v 1 2 2a
   signals selection
   selection: frames 1 2 2a
@@ -141,7 +141,7 @@ do MI_Each3
 undo
   signals level
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 redo
   signals level
   history: 6 of 6 14 Each 3  : Level v
@@ -149,7 +149,7 @@ redo
 undo
   signals level
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames v 2 2a
   signals frame selection*2 selectionChanged
   current: row 1 column 1 frame 2 level v object Col2 sheet top
@@ -157,18 +157,18 @@ frames v 2 2a
 do MI_Each2
   signals level
   history: 6 of 6 14 Each 2  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 3=v0-d41d8cd9 4=v0-d41d8cd9
   selection: frames
 undo
   signals level
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 redo
   signals level
   history: 6 of 6 14 Each 2  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 3=v0-d41d8cd9 4=v0-d41d8cd9
 undo
   signals level
   history: 5 of 6 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-70bfabb4 2a=v2-d850d2ce 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-46c58809 2a=v2-c88dea4c 3=v0-d41d8cd9 4=v0-d41d8cd9
 DONE
