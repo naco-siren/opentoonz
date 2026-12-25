@@ -4,9 +4,10 @@
 # nothing in that build reached Qt, and, given a GoogleTest source tree,
 # runs the core tests in the iPad simulator as well.
 #
-# Usage: noqt_test.sh <build dir> <googletest source dir or -> \
+# Usage: noqt_test.sh <preset> <googletest source dir or -> \
 #            <iOS skia dir or -> [cmake args...]
-#   Run from the repository root. The third-party libraries the full build
+#   Run from the repository root. The preset (CMakePresets.json) is one without
+#   Qt, such as noqt or ci-macos-noqt; the build is in build/<preset>. The third-party libraries the full build
 #   needs must be installed (the configuration still finds them), but not Qt.
 #   "-" for the GoogleTest sources skips the iPad simulator. The iOS skia dir
 #   is an unpacked skia-pack for the simulator (ci-scripts/skia/skia_pack.sh
@@ -17,16 +18,17 @@
 set -euo pipefail
 
 if [ $# -lt 3 ]; then
-    echo "usage: $0 <build dir> <googletest source dir or -> <iOS skia dir or -> [cmake args...]" >&2
+    echo "usage: $0 <preset> <googletest source dir or -> <iOS skia dir or -> [cmake args...]" >&2
     exit 2
 fi
-build="$1"
+preset="$1"
+build="build/$preset"
 gtest_src="$2"
 ios_skia="$3"
 shift 3
 root="$(pwd)"
 
-cmake -S toonz/sources -B "$build" -G Ninja -DWITH_QT=OFF "$@"
+cmake --preset "$preset" -DWITH_QT=OFF "$@"
 cmake --build "$build"
 
 echo "--- nothing reached Qt"

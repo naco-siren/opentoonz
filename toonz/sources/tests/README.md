@@ -6,11 +6,14 @@ This directory holds the automated tests introduced by the NextToonz plan
 directory.
 
 ```
-cd toonz/build
-cmake ../sources -G Ninja            # or: cmake --preset release (from the repository root)
-ninja
-ctest --output-on-failure
+cmake --preset dev                   # from the repository root; the presets are in CMakePresets.json
+cmake --build --preset dev
+cd build/dev && ctest --output-on-failure
 ```
+
+Each preset builds in `build/<preset>`. On a developer's machine the paths of
+Python, OpenCV and Skia come from `local/cache` (`tools/setup/bootstrap.sh`;
+`toonz/cmake/NextToonzLocal.cmake`); elsewhere give them with `-D`.
 
 ## Layout
 
@@ -437,9 +440,9 @@ included. To do the same on a Linux machine:
 
 ```
 cmake --preset asan -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++   # from the repository root
-cd toonz/build-asan
+cd build/asan
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
-export LSAN_OPTIONS=suppressions=$PWD/../sources/tests/lsan.supp:print_suppressions=0
+export LSAN_OPTIONS=suppressions=$PWD/../../toonz/sources/tests/lsan.supp:print_suppressions=0
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
 ninja nexttoonz_core_tests nexttoonz_toonzlib_tests tcomposer
 ctest --output-on-failure
@@ -484,7 +487,7 @@ tcomposer rendering scenes in several threads. It lives in the checkout's
 options of the ordinary build plus the sanitizer:
 
 ```
-cmake -S toonz/sources -B build/tsan-qt -G Ninja \
+cmake -S . -B build/tsan-qt -G Ninja \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_CXX_FLAGS="-DGL_SILENCE_DEPRECATION -fsanitize=thread -g" \
     -DCMAKE_C_FLAGS="-fsanitize=thread -g" \
@@ -495,9 +498,9 @@ cmake -S toonz/sources -B build/tsan-qt -G Ninja \
 ninja -C build/tsan-qt tcomposer nexttoonz_core_tests nexttoonz_toonzlib_tests \
     nexttoonz_thread_tests
 SUPP=$PWD/toonz/sources/tests/tsan_qt.supp
-TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./build/tsan-qt/tests/nexttoonz_core_tests
-TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./build/tsan-qt/tests/thread/nexttoonz_thread_tests
-(cd build/tsan-qt/tests/toonzlib && TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./nexttoonz_toonzlib_tests)
+TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./build/tsan-qt/toonz/sources/tests/nexttoonz_core_tests
+TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./build/tsan-qt/toonz/sources/tests/thread/nexttoonz_thread_tests
+(cd build/tsan-qt/toonz/sources/tests/toonzlib && TSAN_OPTIONS="halt_on_error=1 suppressions=$SUPP" ./nexttoonz_toonzlib_tests)
 ```
 
 The test binaries report nothing. tcomposer is not in an application bundle
@@ -566,9 +569,9 @@ a commit that changes them needs `Fixtures-Update:` (see above).
 ## Regenerating the reference project
 
 ```
-cd toonz/build
+cd build/dev
 ninja nexttoonz_gen_fixtures
-./bin/nexttoonz_gen_fixtures ../../stuff ../sources/tests/fixtures/reference_project
+./bin/nexttoonz_gen_fixtures ../../stuff ../../toonz/sources/tests/fixtures/reference_project
 ```
 
 The generator deletes and recreates the project folder. The result is not

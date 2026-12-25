@@ -17,6 +17,9 @@ if(NOT DEFINED NEXTTOONZ_ROOT)
 endif()
 # This directory, whether it is the top of the build or not (step 6).
 set(NEXTTOONZ_SOURCES ${CMAKE_CURRENT_LIST_DIR})
+# What this machine's local/cache has, for what the configure did not give
+# (step 5).
+include(${NEXTTOONZ_ROOT}/toonz/cmake/NextToonzLocal.cmake)
 
 #-----------------------------------------------------------------------------
 # Platform Specific Defaults

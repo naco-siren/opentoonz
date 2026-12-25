@@ -111,21 +111,25 @@ jobs:
           copy /Y tiff-4.0.3\libtiff\tiffconf.vc.h tiff-4.0.3\libtiff\tiffconf.h
           copy /Y libpng-1.6.21\scripts\pnglibconf.h.prebuilt libpng-1.6.21\pnglibconf.h
 
-          cd ../toonz
-          rmdir /S /Q build
-          mkdir build
-          cd build
+          cd ..
+          rem From the root of the repository (doc/nexttoonz_layout.md, steps 5
+          rem and 6); no preset, as the generator is the runner's. The build is
+          rem two levels down, as toonz\build was, so ..\..\ below still finds
+          rem thirdparty and stuff.
+          if exist build\ci-windows rmdir /S /Q build\ci-windows
+          mkdir build\ci-windows
+          cd build\ci-windows
 
           rem Builds the product only: whether it builds on Windows. The tests are
           rem not ported to MSVC (doc/nexttoonz_core_noqt.md, 8.16).
-          cmake ..\sources -G "%MSVCVERSION%" -Ax64 -DQT_PATH="%QT_PATH%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%" -DWITH_WINTAB=Y -DWITH_TESTS=OFF
+          cmake ..\.. -G "%MSVCVERSION%" -Ax64 -DQT_PATH="%QT_PATH%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%" -DWITH_WINTAB=Y -DWITH_TESTS=OFF
         shell: cmd
 
       # Build Opentoonz using MSBuild
       - name: Build Opentoonz
         run: |
           @echo on
-          cd toonz\build
+          cd build\ci-windows
           msbuild /p:Configuration=RelWithDebInfo /m /verbosity:minimal ALL_BUILD.vcxproj
         shell: cmd
 
@@ -139,7 +143,7 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           @echo on
-          cd toonz\build
+          cd build\ci-windows
           
           REM Create Opentoonz directory and copy files from RelWithDebInfo
           mkdir Opentoonz
@@ -173,7 +177,7 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           mkdir artifact
-          xcopy toonz\build\Opentoonz artifact\ /E /H /Y
+          xcopy build\ci-windows\Opentoonz artifact\ /E /H /Y
         shell: cmd
 
       # Upload the generated artifact

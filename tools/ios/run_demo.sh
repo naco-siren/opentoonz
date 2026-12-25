@@ -11,7 +11,7 @@
 # skia-pack/iosSim-Release-<arch> next to the checkout. --build-only stops
 # after making the app (CI). NEXTTOONZ_IOS_SIMULATOR picks the simulator
 # (a name or UDID); by default the first iPad there is, or a new one.
-# NEXTTOONZ_IOS_DEMO_WORK is where it builds (default toonz/build-ios-demo).
+# NEXTTOONZ_IOS_DEMO_WORK is where it builds (default build/ios-demo).
 #
 # What it says to the person running it is in Chinese: it is for the
 # project's owner to try.
@@ -22,7 +22,7 @@ build_only=0
 if [ "${1:-}" = --build-only ]; then build_only=1; shift; fi
 arch=$(uname -m)
 skia=${1:-${NEXTTOONZ_IOS_SKIA:-$root/../skia-pack/iosSim-Release-$([ "$arch" = x86_64 ] && echo x64 || echo arm64)}}
-work=${NEXTTOONZ_IOS_DEMO_WORK:-$root/toonz/build-ios-demo}
+work=${NEXTTOONZ_IOS_DEMO_WORK:-$root/build/ios-demo}
 
 fail() {
   echo >&2

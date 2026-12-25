@@ -219,7 +219,8 @@ fi
 
 # --- what to pass to CMake ------------------------------------------------------------
 echo
-echo "CMake arguments for a build using this cache:"
+echo "The presets (cmake --preset dev, ...) take these from the cache by themselves"
+echo "(toonz/cmake/NextToonzLocal.cmake). For a configure without a preset:"
 echo "  -DPython3_EXECUTABLE=$cache/venv/bin/python"
 present "$opencv_dir" && echo "  -DOpenCV_DIR=$opencv_dir/lib/cmake/opencv4"
 for e in ${skia_dirs[@]+"${skia_dirs[@]}"}; do

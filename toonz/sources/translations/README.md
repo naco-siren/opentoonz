@@ -86,7 +86,7 @@ Configure an application build with `WITH_TRANSLATION=ON` and the project's Qt 5
 Linguist tools available. From the repository root, an example is:
 
 ```sh
-cmake --build toonz/build --config Release --target translate_update_toonz
+cmake --build build/release --target translate_update_toonz
 ```
 
 Use your actual build directory and configured build configuration. Other
