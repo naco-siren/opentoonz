@@ -5,7 +5,7 @@
 #   cache/venv/                         Python venv with numpy and Pillow (golden scripts, A/B tools)
 #   cache/skia-pack/<release>/<arch>/   JetBrains skia-pack, via ci-scripts/skia/skia_pack.sh
 #   cache/vcpkg/  cache/vcpkg-bincache/ vcpkg at the pinned commit (Linux-style Skia builds)
-#   cache/opencv/4.10-static-x64/       static OpenCV 4.10 (only with --opencv: about 4 minutes)
+#   cache/opencv/<x.y>-static-x64/      static OpenCV, versions.env (only with --opencv: about 4 minutes)
 #
 # With --tiff it also builds the bundled libtiff inside this checkout
 # (thirdparty/tiff-4.0.3, as CI does), which every new worktree needs before
@@ -31,11 +31,12 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../.." && pwd)
 
-skia_release=m144-e2e6623374-4
-vcpkg_commit=ec48c11eae9448c8c6e7739d93e06fa2433aa95f
-opencv_version=4.10.0
-opencv_sha256=b2171af5be6b26f7a06b1229948bbb2bdaa74fcf5cd097e0af6378fce50a6eb9
-venv_packages="numpy==2.5.4 pillow==13.0.0"
+# The pinned versions (skia_release, opencv_version, opencv_sha256,
+# venv_packages): one place, shared with skia_pack.sh and NextToonzLocal.cmake
+. "$here/versions.env"
+vcpkg_commit=$(sed -nE 's/.*"builtin-baseline": *"([0-9a-f]+)".*/\1/p' "$src/ci-scripts/skia/vcpkg.json")
+[ -n "$vcpkg_commit" ] || { echo "no builtin-baseline in ci-scripts/skia/vcpkg.json" >&2; exit 1; }
+opencv_name=${opencv_version%.*}-static-x64
 
 root=${NEXTTOONZ_LOCAL:-}
 skia_archs=default
@@ -102,7 +103,7 @@ done
 # --- report only ----------------------------------------------------------------
 if [ "$check_only" = 1 ]; then
     echo "cache:"
-    for e in venv/bin/python vcpkg/vcpkg vcpkg-bincache "opencv/4.10-static-x64/lib/cmake/opencv4"; do
+    for e in venv/bin/python vcpkg/vcpkg vcpkg-bincache "opencv/$opencv_name/lib/cmake/opencv4"; do
         if present "$cache/$e"; then status "$e" ok; else status "$e" missing; fi
     done
     for a in ${skia_archs//,/ }; do
@@ -172,7 +173,7 @@ fi
 # --- OpenCV -----------------------------------------------------------------------
 # The configuration of the build made by hand on 2026-11-04 (its CMakeCache), so
 # the result links the same eight static libraries.
-opencv_dir=$cache/opencv/4.10-static-x64
+opencv_dir=$cache/opencv/$opencv_name
 if [ "$want_opencv" = 1 ]; then
     echo "opencv:"
     if present "$opencv_dir"; then

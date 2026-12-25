@@ -73,7 +73,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -87,7 +87,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack-ios/*.zip
-          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia for the iPad simulator
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -98,7 +98,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/skia-pack-ios/*.zip
-          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
 
       - uses: actions/cache/restore@v5
         with:
@@ -248,7 +248,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -259,7 +259,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Python for the tests
         # The golden and command line tests need numpy and Pillow, in the
         # interpreter CMake gives them: an environment of their own, named to
