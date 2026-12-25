@@ -591,8 +591,8 @@ O arquivo pode estar corrompido ou ter formato inválido.</translation>
         <translation>Toonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>
@@ -602,8 +602,8 @@ O arquivo pode estar corrompido ou ter formato inválido.</translation>
         <translation>Toonz</translation>
     </message>
     <message>
-        <source>OpenToonz</source>
-        <translation>OpenToonz</translation>
+        <source>NextToonz</source>
+        <translation>NextToonz</translation>
     </message>
 </context>
 <context>

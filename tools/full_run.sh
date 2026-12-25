@@ -56,7 +56,7 @@ suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
 suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
 
 if [ $appdrive = 1 ]; then
-  app=$repo/build/dev/toonz/sources/toonz/OpenToonz.app
+  app=$repo/build/dev/toonz/sources/toonz/NextToonz.app
   if [ ! -d "$app" ] || [ ! -x "$py" ]; then
     echo "appdrive: no $app or no $py"; failed="$failed appdrive"
   else

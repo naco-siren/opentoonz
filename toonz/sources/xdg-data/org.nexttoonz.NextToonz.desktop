@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=OpenToonz
+Name=NextToonz
 Comment=2D animation
-Icon=io.github.OpenToonz
-Exec=opentoonz
+Icon=org.nexttoonz.NextToonz
+Exec=nexttoonz
 Categories=Graphics;
 Terminal=false

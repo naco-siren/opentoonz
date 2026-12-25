@@ -21,8 +21,9 @@ sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
    ~/Documents and ~/Desktop, of both names;
 3. gives it a home of its own for what macOS keeps per user (CFFIXED_USER_HOME:
    ~/Library/Caches, where the app makes folders for untitled scenes and the
-   image cache, Application Support with its crash reports, Documents), also
-   with --guard-only;
+   image cache, Application Support with its crash reports, Documents and
+   Desktop, with empty OpenToonz projects folders in them), also with
+   --guard-only;
 4. runs it under sandbox-exec with writing to the protected folders denied by
    the system, for the program and everything it starts (the program under
    lldb as well), and to the app's own folders in the real ~/Library, and
@@ -146,6 +147,10 @@ def main() -> int:
     home = work / "home"
     for folder in ("Library/Caches", "Library/Application Support", "Library/Preferences", "Documents", "Desktop"):
         (home / folder).mkdir(parents=True)
+    # made-up projects folders of the official release, which NextToonz lists
+    # when they are there (toonzfolders.cpp); the real ones are protected
+    for folder in ("Documents", "Desktop"):
+        (home / folder / "OpenToonz").mkdir()
     env = dict(os.environ, NEXTTOONZ_SANDBOX=uuid.uuid4().hex, CFFIXED_USER_HOME=str(home))
     cwd = None
     if args.guard_only:

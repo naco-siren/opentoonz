@@ -903,7 +903,7 @@ void BatchesController::doSave(const TFilePath &_fp) {
   attr["version"] = "1.0";
 
   os.openChild("tnzbatches", attr);
-  os.child("generator") << TEnv::getApplicationFullName();
+  os.child("generator") << TEnv::getFileWriterFullName();
 
   os.openChild("batch");
   std::map<QString, TFarmTask *>::const_iterator it = m_tasks.begin();

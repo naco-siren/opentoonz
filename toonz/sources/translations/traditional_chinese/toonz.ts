@@ -2367,8 +2367,8 @@ before color designing.</source>
 <context>
     <name>CrashHandler</name>
     <message>
-        <source>&lt;b&gt;OpenToonz crashed unexpectedly.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;OpenToonz 意外崩潰了。&lt;/b&gt;</translation>
+        <source>&lt;b&gt;NextToonz crashed unexpectedly.&lt;/b&gt;</source>
+        <translation>&lt;b&gt;NextToonz 意外崩潰了。&lt;/b&gt;</translation>
     </message>
     <message>
         <source>A crash report has been generated.</source>
@@ -2403,8 +2403,8 @@ before color designing.</source>
         <translation>選擇應用程式</translation>
     </message>
     <message>
-        <source>OpenToonz crashed!</source>
-        <translation>OpenToonz 已經崩潰！</translation>
+        <source>NextToonz crashed!</source>
+        <translation>NextToonz 已經崩潰！</translation>
     </message>
     <message>
         <source>Application is in unstable state and must be restarted.</source>
@@ -6890,16 +6890,16 @@ Please use the frame numbers for reference.</source>
         <translation>型別 - 多邊形</translation>
     </message>
     <message>
-        <source>About OpenToonz</source>
-        <translation>關於 OpenToonz</translation>
+        <source>About NextToonz</source>
+        <translation>關於 NextToonz</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <source>&amp;About OpenToonz...</source>
-        <translation>關於 OpenToonz(&amp;A)...</translation>
+        <source>&amp;About NextToonz...</source>
+        <translation>關於 NextToonz(&amp;A)...</translation>
     </message>
     <message>
         <source>&amp;ComboViewer</source>
@@ -7321,12 +7321,12 @@ Please use the frame numbers for reference.</source>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation>
 你確定嗎？
 
-N.B. 確保你沒有在執行其他 OpenToonz 程序、
+N.B. 確保你沒有在執行其他 NextToonz 程序、
 或者你可能刪除了它所必需的檔案。</translation>
     </message>
     <message>
@@ -7854,8 +7854,8 @@ N.B. 確保你沒有在執行其他 OpenToonz 程序、
         <translation>初始化工作區</translation>
     </message>
     <message>
-        <source>You must restart OpenToonz, close it now?</source>
-        <translation>你必須重啟 OpenToonz，現在就關閉它嗎？</translation>
+        <source>You must restart NextToonz, close it now?</source>
+        <translation>你必須重啟 NextToonz，現在就關閉它嗎？</translation>
     </message>
     <message>
         <source>&amp;Convert TZP Files In Folder...</source>
@@ -9928,8 +9928,8 @@ Set the output folder path to the subfolder as well.</source>
         <translation type="vanished">執行另存圖層命令後替換圖層</translation>
     </message>
     <message>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
-        <translation>* 更改將在下次啟動 OpenToonz 時生效</translation>
+        <source>* Changes will take effect the next time you run NextToonz</source>
+        <translation>* 更改將在下次啟動 NextToonz 時生效</translation>
     </message>
     <message>
         <source>Move Current Frame by Clicking on Xsheet / Numerical Columns Cell Area</source>
@@ -10120,12 +10120,12 @@ Set the output folder path to the subfolder as well.</source>
         <translation>自動儲存非場景檔案</translation>
     </message>
     <message>
-        <source>My Documents/OpenToonz*</source>
-        <translation>我的文件/OpenToonz*</translation>
+        <source>My Documents/NextToonz*</source>
+        <translation>我的文件/NextToonz*</translation>
     </message>
     <message>
-        <source>Desktop/OpenToonz*</source>
-        <translation>桌面/OpenToonz*</translation>
+        <source>Desktop/NextToonz*</source>
+        <translation>桌面/NextToonz*</translation>
     </message>
     <message>
         <source>Stuff Folder*</source>
@@ -10208,8 +10208,8 @@ Set the output folder path to the subfolder as well.</source>
         <translation>FFmpeg 超時:</translation>
     </message>
     <message>
-        <source>Show Startup Window when OpenToonz Starts</source>
-        <translation>當 OpenToonz 啟動時顯示啟動視窗</translation>
+        <source>Show Startup Window when NextToonz Starts</source>
+        <translation>當 NextToonz 啟動時顯示啟動視窗</translation>
     </message>
     <message>
         <source>Numpad keys are assigned to the following commands.
@@ -10314,8 +10314,8 @@ Is it OK to release these shortcuts?</source>
         <translation>新建圖層預設到當前攝影機大小</translation>
     </message>
     <message>
-        <source>Enable OpenToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
-        <translation>重新命名影格時啟用 OpenToonz 命令熱鍵</translation>
+        <source>Enable NextToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
+        <translation>重新命名影格時啟用 NextToonz 命令熱鍵</translation>
     </message>
     <message>
         <source>Font*:</source>
@@ -10428,15 +10428,15 @@ if both are possible on coding file path.</source>
         <translation type="vanished">粗細 *:</translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
-        <translation>OpenToonz 可以使用 FFmpeg 處理附加檔案格式。
+        <translation>NextToonz 可以使用 FFmpeg 處理附加檔案格式。
 </translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
-        <translation>FFmpeg 並沒有和 OpenToonz 一起打包。
+        <translation>FFmpeg 並沒有和 NextToonz 一起打包。
 </translation>
     </message>
     <message>
@@ -10456,8 +10456,8 @@ if both are possible on coding file path.</source>
         <translation>顯示游標大小輪廓線</translation>
     </message>
     <message>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
-        <translation>在 OpenToonz 啟動時檢查最新版本</translation>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
+        <translation>在 NextToonz 啟動時檢查最新版本</translation>
     </message>
     <message>
         <source>Choosing this option will set initial location of all file browsers to $scenefolder.
@@ -10762,15 +10762,15 @@ but a random crash might occur, use at your own risk.</source>
 但可能會造成隨機的崩潰，請自己承擔風險。</translation>
     </message>
     <message>
-        <source>OpenToonz can use Rhubarb for auto lip-syncing.
+        <source>NextToonz can use Rhubarb for auto lip-syncing.
 </source>
-        <translation>OpenToonz 可以使用 Rhubarb 處理自動口型同步。
+        <translation>NextToonz 可以使用 Rhubarb 處理自動口型同步。
 </translation>
     </message>
     <message>
-        <source>Rhubarb is not bundled with OpenToonz.
+        <source>Rhubarb is not bundled with NextToonz.
 </source>
-        <translation>Rhubarb 並沒有和 OpenToonz 一起打包。
+        <translation>Rhubarb 並沒有和 NextToonz 一起打包。
 </translation>
     </message>
     <message>
@@ -12942,9 +12942,9 @@ What would you like to do? </source>
         <translation> 不管</translation>
     </message>
     <message>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
-        <translation>此場景與當前 OpenToonz 版本的「僅畫素模式」不相容。
+        <translation>此場景與當前 NextToonz 版本的「僅畫素模式」不相容。
 你要怎麼做？</translation>
     </message>
     <message>
@@ -13977,8 +13977,8 @@ What do you want to do?</source>
         <translation>新建點陣圖層</translation>
     </message>
     <message>
-        <source>The rooms will be reset the next time you run OpenToonz.</source>
-        <translation>將在下次啟動 OpenToonz 時重置工作區。</translation>
+        <source>The rooms will be reset the next time you run NextToonz.</source>
+        <translation>將在下次啟動 NextToonz 時重置工作區。</translation>
     </message>
     <message>
         <source>[Drag&amp;Drop] to copy separator to %1</source>
@@ -14206,18 +14206,18 @@ Would you like to convert it?</source>
     </message>
     <message>
         <source>Image sequence detected, but the filenames are missing a separator: 
-OpenToonz requires a separator (such as an underscore (_) or dot (.) 
+NextToonz requires a separator (such as an underscore (_) or dot (.) 
 between the name and the frame number to recognize sequences properly.
 Example: A0001.png → A.0001.png
 
-Would you like OpenToonz to automatically add a dot to fix the sequence format?
+Would you like NextToonz to automatically add a dot to fix the sequence format?
 
 %1 (and similar files)</source>
         <translation>檢測到影象序列，但檔名中缺失分隔符：
-為正確識別影象序列，OpenToonz需要檔名中序號分隔符，例如下劃線(_)或小數點(.)。
+為正確識別影象序列，NextToonz需要檔名中序號分隔符，例如下劃線(_)或小數點(.)。
 例如：A0001.png → A.0001.png
 
-你需要OpenToonz自動重新命名影象檔案，新增小數點分隔符嗎？
+你需要NextToonz自動重新命名影象檔案，新增小數點分隔符嗎？
 
 %1 (以及其他相似的檔案）</translation>
     </message>
@@ -16367,8 +16367,8 @@ Please commit or revert changes first.</source>
         <translation> 已經存在你要要覆蓋它嗎？</translation>
     </message>
     <message>
-        <source>OpenToonz - Setting Shortcuts</source>
-        <translation>OpenToonz - 設定熱鍵</translation>
+        <source>NextToonz - Setting Shortcuts</source>
+        <translation>NextToonz - 設定熱鍵</translation>
     </message>
     <message>
         <source>Included presets cannot be deleted.</source>
@@ -16748,8 +16748,8 @@ Assign shortcut sequence anyway?</source>
 <context>
     <name>StartupPopup</name>
     <message>
-        <source>OpenToonz Startup</source>
-        <translation>OpenToonz 啟動</translation>
+        <source>NextToonz Startup</source>
+        <translation>NextToonz 啟動</translation>
     </message>
     <message>
         <source>Choose Project</source>

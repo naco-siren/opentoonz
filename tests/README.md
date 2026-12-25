@@ -638,20 +638,23 @@ exercises. Column 1 is the colour card behind everything.
 | `no_render` | bottom square of three, twice the size | **missing from every render**: the column's render toggle is off, so it shows in the camera stand view only |
 | `timing` | tally marks, far right | one to four bars on twos, nothing on frames 9 and 10, then three and two bars |
 
-### Looking at a scene in OpenToonz
+### Looking at a scene in NextToonz
 
 Open a copy, not the fixtures themselves, so that saving cannot change
-them, and give OpenToonz a copy of `stuff/` so it leaves any installed
+them, and give the app a copy of `stuff/` so it leaves any installed
 configuration alone:
 
 ```
 cp -R stuff /tmp/review/stuff
 cp -R tests/fixtures/reference_project /tmp/review/reference_project
-OpenToonz -TOONZROOT /tmp/review/stuff /tmp/review/reference_project/scenes/stage_showcase.tnz
+NextToonz -TOONZROOT /tmp/review/stuff /tmp/review/reference_project/scenes/stage_showcase.tnz
 ```
 
-(On macOS the binary is `OpenToonz.app/Contents/MacOS/OpenToonz`.) When
-asked which project to use, choose "Change Project".
+On macOS start it with `tools/sandbox/run_app.py` instead, which gives it
+a copy of `stuff/` and a home of its own and keeps it away from the
+settings in use (`tools/README.md`):
+`tools/sandbox/run_app.py -- build/dev/toonz/sources/toonz/NextToonz.app/Contents/MacOS/NextToonz /tmp/review/reference_project/scenes/stage_showcase.tnz`.
+When asked which project to use, choose "Change Project".
 
 The viewer starts in the camera stand view, which draws the source
 drawings only. Fxs, column opacity, colour filters and render toggles

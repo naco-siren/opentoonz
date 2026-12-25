@@ -75,8 +75,8 @@ class TcleanupCli(unittest.TestCase):
         shutil.copytree(ARGS.stuff, stuff, symlinks=True)
         (stuff / "projects").mkdir(exist_ok=True)
         # tcleanup has no -TOONZROOT: TEnv reads the stuff folder from
-        # SystemVar.ini, on Linux in ~/.config/OpenToonz (the tests give it a
-        # home of its own), on macOS in OpenToonz.app/Contents/Resources
+        # SystemVar.ini, on Linux in ~/.config/NextToonz (the tests give it a
+        # home of its own), on macOS in NextToonz.app/Contents/Resources
         # relative to the current folder (known issue 64; the tests run it
         # from a folder with one). Both point at the copy of stuff.
         folders = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
@@ -86,8 +86,8 @@ class TcleanupCli(unittest.TestCase):
         text = "[General]\n" + "".join(f'{k}="{stuff}{v}"\n' for k, v in folders.items())
         cls.home = cls.root / "home"
         cls.with_ini = cls.root / "run"
-        for ini in (cls.home / ".config" / "OpenToonz" / "SystemVar.ini",
-                    cls.with_ini / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
+        for ini in (cls.home / ".config" / "NextToonz" / "SystemVar.ini",
+                    cls.with_ini / "NextToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
             ini.parent.mkdir(parents=True)
             ini.write_text(text)
 
@@ -290,8 +290,8 @@ class TcleanupCli(unittest.TestCase):
         # there
         here = self.work / "nostuff"
         ini_text = '[General]\nTOONZROOT="' + str(self.work / "nope") + '"\n'
-        for ini in (here / "home" / ".config" / "OpenToonz" / "SystemVar.ini",
-                    here / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
+        for ini in (here / "home" / ".config" / "NextToonz" / "SystemVar.ini",
+                    here / "NextToonz.app" / "Contents" / "Resources" / "SystemVar.ini"):
             ini.parent.mkdir(parents=True)
             ini.write_text(ini_text)
         r = self.tcleanup("@P/scenes/raster_png_basic.tnz", home=here / "home", cwd=here)
@@ -318,7 +318,7 @@ class TcleanupCli(unittest.TestCase):
                 (contents / name).symlink_to(here.parent / name)
         shutil.copy2(ARGS.tcleanup.resolve(), macos / "tcleanup")
         (contents / "Resources").mkdir()
-        shutil.copy(self.with_ini / "OpenToonz.app" / "Contents" / "Resources" / "SystemVar.ini",
+        shutil.copy(self.with_ini / "NextToonz.app" / "Contents" / "Resources" / "SystemVar.ini",
                     contents / "Resources")
         log = self.root / "stuff" / "toonzfarm" / "tcleanup.log"
         before = log.read_text(errors="replace") if log.exists() else ""

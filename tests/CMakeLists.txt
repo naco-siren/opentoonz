@@ -29,7 +29,7 @@ include(GoogleTest)
 
 # On macOS the toonz shared libraries carry @executable_path install names
 # (see tnzcore/CMakeLists.txt), so a test executable can only load them when
-# they sit next to it. The app bundle gets them copied in by the OpenToonz
+# they sit next to it. The app bundle gets them copied in by the NextToonz
 # target; test executables stage their own copies here. Call this BEFORE
 # gtest_discover_tests so the copy runs before test discovery.
 # The copying is part of the program's link step. Programs in one folder

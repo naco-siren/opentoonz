@@ -184,16 +184,16 @@ jobs:
       run: |
         cd build/ci-linux
         mkdir -p appdir/usr
-        cp -r /opt/opentoonz/* appdir/usr
+        cp -r /opt/nexttoonz/* appdir/usr
         cp appdir/usr/share/applications/*.desktop appdir
         cp appdir/usr/share/icons/hicolor/*/apps/*.png appdir
 
         mkdir artifact
         # Copy rather than move: the AppImage keeps its own
-        # usr/share/opentoonz/stuff so it can seed a config when run on its
+        # usr/share/nexttoonz/stuff so it can seed a config when run on its
         # own, while the tarball still ships portablestuff next to it for
         # portable-mode testing.
-        cp -r appdir/usr/share/opentoonz/stuff artifact/portablestuff
+        cp -r appdir/usr/share/nexttoonz/stuff artifact/portablestuff
 
         wget -q -c 'https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage'
         wget -q -c 'https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage'
@@ -204,11 +204,11 @@ jobs:
 
         cat << EOF > apprun.sh
         #!/usr/bin/env bash
-        exec "\${APPDIR}/usr/bin/OpenToonz"
+        exec "\${APPDIR}/usr/bin/NextToonz"
         EOF
         chmod 755 apprun.sh
 
-        export LD_LIBRARY_PATH='appdir/usr/lib/opentoonz'
+        export LD_LIBRARY_PATH='appdir/usr/lib/nexttoonz'
         # appimagetool's AppStream check fetches URLs from the .appdata.xml
         # (e.g. the issue tracker link) to confirm they're reachable; a
         # transient network error there fails the whole build. Skip it.
@@ -219,8 +219,8 @@ jobs:
         --executable=appdir/usr/bin/tconverter \
         --executable=appdir/usr/bin/tfarmcontroller \
         --executable=appdir/usr/bin/tfarmserver
-        mv OpenToonz*.AppImage artifact/OpenToonz.AppImage
-        ARTIFACT_NAME=Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
+        mv NextToonz*.AppImage artifact/NextToonz.AppImage
+        ARTIFACT_NAME=NextToonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
         mv artifact ${ARTIFACT_NAME}
         tar zcf ${ARTIFACT_NAME}.tar.gz ${ARTIFACT_NAME}
 
@@ -230,16 +230,16 @@ jobs:
       run: |
         set -eu
         export QT_QPA_PLATFORM=offscreen
-        CONF=.config/OpenToonz
+        CONF=.config/NextToonz
 
         # $ORIGIN RPATH resolves the bundled libraries without LD_LIBRARY_PATH
-        ! ldd /opt/opentoonz/bin/tconverter | grep 'not found'
-        # tcomposer also needs the engine library (lib/opentoonz)
-        ! ldd /opt/opentoonz/bin/tcomposer | grep 'not found'
+        ! ldd /opt/nexttoonz/bin/tconverter | grep 'not found'
+        # tcomposer also needs the engine library (lib/nexttoonz)
+        ! ldd /opt/nexttoonz/bin/tcomposer | grep 'not found'
 
         # first run seeds the default root
         export HOME="$(mktemp -d)"
-        timeout 120 /opt/opentoonz/bin/tconverter || true
+        timeout 120 /opt/nexttoonz/bin/tconverter || true
         test -d "$HOME/$CONF/stuff/profiles"
         grep -q "^TOONZROOT=$HOME/$CONF/stuff$" "$HOME/$CONF/SystemVar.ini"
 
@@ -247,7 +247,7 @@ jobs:
         export HOME="$(mktemp -d)"
         mkdir -p "$HOME/$CONF"
         printf '[General]\nTOONZROOT=/nonexistent/elsewhere\n' > "$HOME/$CONF/SystemVar.ini"
-        timeout 120 /opt/opentoonz/bin/tconverter || true
+        timeout 120 /opt/nexttoonz/bin/tconverter || true
         test ! -e "$HOME/$CONF/stuff"
         grep -q '^TOONZROOT=/nonexistent/elsewhere$' "$HOME/$CONF/SystemVar.ini"
 
@@ -255,15 +255,15 @@ jobs:
         export HOME="$(mktemp -d)"
         mkdir -p "$HOME/$CONF"
         printf '[General]\nTOONZPROFILES=/keep/me\n' > "$HOME/$CONF/SystemVar.ini"
-        timeout 120 /opt/opentoonz/bin/tconverter || true
+        timeout 120 /opt/nexttoonz/bin/tconverter || true
         grep -q "^TOONZROOT=$HOME/$CONF/stuff$" "$HOME/$CONF/SystemVar.ini"
         grep -q '^TOONZPROFILES=/keep/me$' "$HOME/$CONF/SystemVar.ini"
 
     - uses: actions/upload-artifact@v6
       if: env.NEXTTOONZ_PACKAGE == 'true'
       with:
-        name: Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
-        path: build/ci-linux/Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}.tar.gz
+        name: NextToonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
+        path: build/ci-linux/NextToonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}.tar.gz
 
   # Compile-only: catches Fedora-specific breakage (package renames, newer
   # GCC/Qt) that the Ubuntu job cannot. Deliberately builds no AppImage.

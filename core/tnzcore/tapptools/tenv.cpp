@@ -72,6 +72,7 @@ class EnvGlobals {  // singleton
   std::string m_applicationFileName;  // May differ from application name
   std::string m_applicationVersion;
   std::string m_applicationFullName;
+  std::string m_fileWriterFullName;  // what saved files carry (tversion.h)
   std::string m_moduleName;
   std::string m_rootVarName;
   std::string m_systemVarPrefix;
@@ -231,12 +232,19 @@ public:
     if (m_version.hasAppNote())
       m_applicationFullName += " " + m_version.getAppNote();
 
+    m_fileWriterFullName =
+        m_version.getFileWriterName() + " " + m_applicationVersion;
+    if (m_version.hasAppNote())
+      m_fileWriterFullName += " " + m_version.getAppNote();
+
     m_moduleName  = m_version.getAppName();
     m_rootVarName = m_version.getSystemVarPrefix() + "ROOT";
 #ifdef _WIN32
-    // from v1.3, registry root is moved to SOFTWARE\\OpenToonz\\OpenToonz
-    m_registryRoot =
-        TFilePath("SOFTWARE\\OpenToonz\\") + m_version.getAppName();
+    // from v1.3, registry root is moved to SOFTWARE\\OpenToonz\\OpenToonz;
+    // SOFTWARE\\NextToonz\\NextToonz since the rename, so the new name does
+    // not take the official release's stuff folder (not tried on Windows)
+    m_registryRoot = TFilePath("SOFTWARE\\" + m_version.getAppName() + "\\") +
+                     m_version.getAppName();
 #endif
     m_systemVarPrefix = m_version.getSystemVarPrefix();
     updateEnvFile();
@@ -262,6 +270,8 @@ public:
     m_applicationFullName = applicationFullName;
   }
   std::string getApplicationFullName() { return m_applicationFullName; }
+  std::string getFileWriterName() { return m_version.getFileWriterName(); }
+  std::string getFileWriterFullName() { return m_fileWriterFullName; }
 
   void setModuleName(std::string moduleName) { m_moduleName = moduleName; }
   std::string getModuleName() { return m_moduleName; }
@@ -658,6 +668,14 @@ std::string TEnv::getApplicationFullName() {
   return EnvGlobals::instance()->getApplicationFullName();
 }
 
+std::string TEnv::getFileWriterName() {
+  return EnvGlobals::instance()->getFileWriterName();
+}
+
+std::string TEnv::getFileWriterFullName() {
+  return EnvGlobals::instance()->getFileWriterFullName();
+}
+
 void TEnv::setModuleName(std::string moduleName) {
   EnvGlobals::instance()->setModuleName(moduleName);
 }
@@ -737,10 +755,10 @@ namespace {
 // TSystem::copyDir() ignores mkdir/copy failures, so recurse and report here
 // (TSystemQtSemantics::copyDirTree, which copies symbolic links as files:
 // following them could recurse forever).
-// installed layout: <prefix>/bin/<exe>, <prefix>/share/opentoonz/stuff
+// installed layout: <prefix>/bin/<exe>, <prefix>/share/nexttoonz/stuff
 TFilePath getInstalledStuffDir() {
   TFilePath exeDir(TSystemQtSemantics::applicationDirPath());
-  return exeDir.getParentDir() + "share" + "opentoonz" + "stuff";
+  return exeDir.getParentDir() + "share" + "nexttoonz" + "stuff";
 }
 
 // Derived from the ini TEnv reads; not every platform uses ~/.config.

@@ -89,7 +89,7 @@ inline std::string filled(const std::string& id) { return id + "_filled"; }
 std::wstring getCreatorString() {
   char mask[16];
   std::snprintf(mask, sizeof mask, "%x", compatibility.writeMask);
-  return ::to_wstring(TEnv::getApplicationName()) + L" " +
+  return ::to_wstring(TEnv::getFileWriterName()) + L" " +
          ::to_wstring(TEnv::getApplicationVersion()) + L" CM(" +
          ::to_wstring(mask) + L")";
 }

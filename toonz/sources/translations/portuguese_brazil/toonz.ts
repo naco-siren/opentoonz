@@ -2337,8 +2337,8 @@ antes do design de cores.</translation>
 <context>
     <name>CrashHandler</name>
     <message>
-        <source>&lt;b&gt;OpenToonz crashed unexpectedly.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;O OpenToonz travou inesperadamente.&lt;/b&gt;</translation>
+        <source>&lt;b&gt;NextToonz crashed unexpectedly.&lt;/b&gt;</source>
+        <translation>&lt;b&gt;O NextToonz travou inesperadamente.&lt;/b&gt;</translation>
     </message>
     <message>
         <source>A crash report has been generated.</source>
@@ -2373,8 +2373,8 @@ antes do design de cores.</translation>
         <translation>Fechar aplicativo</translation>
     </message>
     <message>
-        <source>OpenToonz crashed!</source>
-        <translation>OpenToonz travou!</translation>
+        <source>NextToonz crashed!</source>
+        <translation>NextToonz travou!</translation>
     </message>
     <message>
         <source>Application is in unstable state and must be restarted.</source>
@@ -6840,8 +6840,8 @@ Por favor, use os números dos quadros como referência.</translation>
         <translation>Tipo - Polilinha</translation>
     </message>
     <message>
-        <source>About OpenToonz</source>
-        <translation>Sobre o OpenToonz</translation>
+        <source>About NextToonz</source>
+        <translation>Sobre o NextToonz</translation>
     </message>
     <message>
         <source>Close</source>
@@ -6864,8 +6864,8 @@ Por favor, use os números dos quadros como referência.</translation>
         <translation>&amp;História</translation>
     </message>
     <message>
-        <source>&amp;About OpenToonz...</source>
-        <translation>&amp;Sobre o OpenToonz...</translation>
+        <source>&amp;About NextToonz...</source>
+        <translation>&amp;Sobre o NextToonz...</translation>
     </message>
     <message>
         <source>Refresh Folder Tree</source>
@@ -7269,11 +7269,11 @@ Por favor, use os números dos quadros como referência.</translation>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation>Tem certeza?
 
-N. B. Certifique-se de não estar executando outro processo do OpenToonz,
+N. B. Certifique-se de não estar executando outro processo do NextToonz,
 ou você pode excluir os arquivos necessários para isso.</translation>
     </message>
     <message>
@@ -7801,8 +7801,8 @@ ou você pode excluir os arquivos necessários para isso.</translation>
         <translation>Redefinir salas</translation>
     </message>
     <message>
-        <source>You must restart OpenToonz, close it now?</source>
-        <translation>Você deve reiniciar o OpenToonz, fechá-lo agora?</translation>
+        <source>You must restart NextToonz, close it now?</source>
+        <translation>Você deve reiniciar o NextToonz, fechá-lo agora?</translation>
     </message>
     <message>
         <source>&amp;Convert TZP Files In Folder...</source>
@@ -9861,8 +9861,8 @@ Defina também o caminho da pasta de saída para a subpasta.</translation>
         <translation>Minimize a fragmentação da memória raster*</translation>
     </message>
     <message>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
-        <translation>* As alterações entrarão em vigor na próxima vez que você executar o OpenToonz</translation>
+        <source>* Changes will take effect the next time you run NextToonz</source>
+        <translation>* As alterações entrarão em vigor na próxima vez que você executar o NextToonz</translation>
     </message>
     <message>
         <source>Move Current Frame by Clicking on Xsheet / Numerical Columns Cell Area</source>
@@ -10033,12 +10033,12 @@ Defina também o caminho da pasta de saída para a subpasta.</translation>
         <translation>Salvar automaticamente arquivos fora da cena</translation>
     </message>
     <message>
-        <source>My Documents/OpenToonz*</source>
-        <translation>Meus Documentos/OpenToonz*</translation>
+        <source>My Documents/NextToonz*</source>
+        <translation>Meus Documentos/NextToonz*</translation>
     </message>
     <message>
-        <source>Desktop/OpenToonz*</source>
-        <translation>Desktop/OpenToonz*</translation>
+        <source>Desktop/NextToonz*</source>
+        <translation>Desktop/NextToonz*</translation>
     </message>
     <message>
         <source>Stuff Folder*</source>
@@ -10089,12 +10089,12 @@ Defina também o caminho da pasta de saída para a subpasta.</translation>
         <translation>Quartos*:</translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.</source>
-        <translation>OpenToonz pode usar FFmpeg para formatos de arquivo adicionais.</translation>
+        <source>NextToonz can use FFmpeg for additional file formats.</source>
+        <translation>NextToonz pode usar FFmpeg para formatos de arquivo adicionais.</translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz</source>
-        <translation>FFmpeg não vem junto com OpenToonz</translation>
+        <source>FFmpeg is not bundled with NextToonz</source>
+        <translation>FFmpeg não vem junto com NextToonz</translation>
     </message>
     <message>
         <source>NOTE: This is an experimental feature.</source>
@@ -10125,8 +10125,8 @@ Defina também o caminho da pasta de saída para a subpasta.</translation>
         <translation>Tempo limite do FFmpeg:</translation>
     </message>
     <message>
-        <source>Show Startup Window when OpenToonz Starts</source>
-        <translation>Mostrar janela de inicialização quando o OpenToonz inicia</translation>
+        <source>Show Startup Window when NextToonz Starts</source>
+        <translation>Mostrar janela de inicialização quando o NextToonz inicia</translation>
     </message>
     <message>
         <source>Numpad keys are assigned to the following commands.
@@ -10239,8 +10239,8 @@ Posso liberar esses atalhos?</translation>
         <translation>Novos níveis são padronizados para o tamanho atual da câmera</translation>
     </message>
     <message>
-        <source>Enable OpenToonz Commands' Shortcut Keys While Renaming Cell</source>
-        <translation>Habilite as teclas de atalho dos comandos do OpenToonz ao renomear a célula</translation>
+        <source>Enable NextToonz Commands' Shortcut Keys While Renaming Cell</source>
+        <translation>Habilite as teclas de atalho dos comandos do NextToonz ao renomear a célula</translation>
     </message>
     <message>
         <source>Life is too short for Comic Sans</source>
@@ -10365,14 +10365,14 @@ se ambos forem possíveis no caminho do arquivo de codificação.</translation>
         <translation>Peso *:</translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
-        <translation>OpenToonz pode usar FFmpeg para formatos de arquivo adicionais.</translation>
+        <translation>NextToonz pode usar FFmpeg para formatos de arquivo adicionais.</translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
-        <translation>O FFmpeg não vem com o OpenToonz.</translation>
+        <translation>O FFmpeg não vem com o NextToonz.</translation>
     </message>
     <message>
         <source>Column Header Layout*:</source>
@@ -10391,8 +10391,8 @@ se ambos forem possíveis no caminho do arquivo de codificação.</translation>
         <translation>Mostrar contornos do tamanho do cursor</translation>
     </message>
     <message>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
-        <translation>Verifique a versão mais recente do OpenToonz no lançamento</translation>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
+        <translation>Verifique a versão mais recente do NextToonz no lançamento</translation>
     </message>
     <message>
         <source>Choosing this option will set initial location of all file browsers to $scenefolder.
@@ -10699,14 +10699,14 @@ but a random crash might occur, use at your own risk.</source>
 mas pode ocorrer uma falha aleatória, use por sua conta e risco.</translation>
     </message>
     <message>
-        <source>OpenToonz can use Rhubarb for auto lip-syncing.
+        <source>NextToonz can use Rhubarb for auto lip-syncing.
 </source>
-        <translation>OpenToonz pode usar Rhubarb para sincronização labial automática.</translation>
+        <translation>NextToonz pode usar Rhubarb para sincronização labial automática.</translation>
     </message>
     <message>
-        <source>Rhubarb is not bundled with OpenToonz.
+        <source>Rhubarb is not bundled with NextToonz.
 </source>
-        <translation>O Rhubarb não vem com o OpenToonz.</translation>
+        <translation>O Rhubarb não vem com o NextToonz.</translation>
     </message>
     <message>
         <source>Please provide the path where Rhubarb is located on your computer.</source>
@@ -12861,9 +12861,9 @@ What would you like to do? </source>
         <translation>De qualquer forma</translation>
     </message>
     <message>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
-        <translation>Esta cena é incompatível com o modo somente pixels da versão atual do OpenToonz.
+        <translation>Esta cena é incompatível com o modo somente pixels da versão atual do NextToonz.
 O que você gostaria de fazer?</translation>
     </message>
     <message>
@@ -13886,8 +13886,8 @@ O que você quer fazer?</translation>
         <translation>Novo nível raster</translation>
     </message>
     <message>
-        <source>The rooms will be reset the next time you run OpenToonz.</source>
-        <translation>As salas serão redefinidas na próxima vez que você executar o OpenToonz.</translation>
+        <source>The rooms will be reset the next time you run NextToonz.</source>
+        <translation>As salas serão redefinidas na próxima vez que você executar o NextToonz.</translation>
     </message>
     <message>
         <source>[Drag&amp;Drop] to copy separator to %1</source>
@@ -14117,19 +14117,19 @@ Você gostaria de convertê-lo?</translation>
     </message>
     <message>
         <source>Image sequence detected, but the filenames are missing a separator: 
-OpenToonz requires a separator (such as an underscore (_) or dot (.) 
+NextToonz requires a separator (such as an underscore (_) or dot (.) 
 between the name and the frame number to recognize sequences properly.
 Example: A0001.png â†’ A.0001.png
 
-Would you like OpenToonz to automatically add a dot to fix the sequence format?
+Would you like NextToonz to automatically add a dot to fix the sequence format?
 
 %1 (and similar files)</source>
         <translation>Sequência de imagens detectada, mas falta um separador nos nomes dos arquivos: 
-OpenToonz requer um separador (como sublinhado (_) ou ponto (.) 
+NextToonz requer um separador (como sublinhado (_) ou ponto (.) 
 entre o nome e o número do quadro para reconhecer as sequências corretamente.
 Exemplo: A0001.png → A.0001.png
 
-Gostaria que o OpenToonz adicionasse automaticamente um ponto para corrigir o formato da sequência?
+Gostaria que o NextToonz adicionasse automaticamente um ponto para corrigir o formato da sequência?
 
 % 1 (e arquivos similares)</translation>
     </message>
@@ -16280,8 +16280,8 @@ Confirme ou reverta as alterações primeiro.</translation>
         <translation>já existe.  Você quer substituí-lo?</translation>
     </message>
     <message>
-        <source>OpenToonz - Setting Shortcuts</source>
-        <translation>OpenToonz - Configurando atalhos</translation>
+        <source>NextToonz - Setting Shortcuts</source>
+        <translation>NextToonz - Configurando atalhos</translation>
     </message>
     <message>
         <source>Included presets cannot be deleted.</source>
@@ -16662,8 +16662,8 @@ Atribuir sequência de atalhos mesmo assim?</translation>
 <context>
     <name>StartupPopup</name>
     <message>
-        <source>OpenToonz Startup</source>
-        <translation>Inicialização do OpenToonz</translation>
+        <source>NextToonz Startup</source>
+        <translation>Inicialização do NextToonz</translation>
     </message>
     <message>
         <source>Choose Project</source>

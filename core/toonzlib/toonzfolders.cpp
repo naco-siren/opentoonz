@@ -35,6 +35,20 @@ bool makePath(const std::wstring &dir) {
   }
   return TFileStatus(TFilePath(dir)).isDirectory();
 }
+
+// The projects folder of the application's name in base (Documents, Desktop),
+// made when it is not there; then the one of the official release, OpenToonz,
+// only when it is there, so the projects in it can be seen: listed, never
+// made, copied or written to by this (decision of 2026-12-25, question 7).
+// The first stays the one new projects go into.
+void addProjectsFolders(TFilePathSet &fps, const TFilePath &base) {
+  TFilePath own = base + TEnv::getApplicationName();
+  fps.push_back(own);
+  if (!TSystem::doesExistFileOrLevel(own)) TSystem::mkDir(own);
+  TFilePath official = base + "OpenToonz";
+  if (official != own && TFileStatus(official).isDirectory())
+    fps.push_back(official);
+}
 }  // namespace
 //-------------------------------------------------------------------
 
@@ -67,18 +81,8 @@ TFilePathSet ToonzFolder::getProjectsFolders() {
       fps.push_back(TEnv::getStuffDir() +
                     TEnv::getSystemPathMap().at("PROJECTS"));
   }
-  if (documents) {
-    fps.push_back(getMyDocumentsPath() + "OpenToonz");
-    if (!TSystem::doesExistFileOrLevel(getMyDocumentsPath() + "OpenToonz")) {
-      TSystem::mkDir(getMyDocumentsPath() + "OpenToonz");
-    }
-  }
-  if (desktop) {
-    fps.push_back(getDesktopPath() + "OpenToonz");
-    if (!TSystem::doesExistFileOrLevel(getDesktopPath() + "OpenToonz")) {
-      TSystem::mkDir(getDesktopPath() + "OpenToonz");
-    }
-  }
+  if (documents) addProjectsFolders(fps, getMyDocumentsPath());
+  if (desktop) addProjectsFolders(fps, getDesktopPath());
   if (custom) {
     // QString::split("**"), empty parts kept
     std::vector<std::wstring> paths;

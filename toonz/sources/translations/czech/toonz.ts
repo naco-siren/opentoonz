@@ -2336,7 +2336,7 @@ before color designing.</source>
 <context>
     <name>CrashHandler</name>
     <message>
-        <source>&lt;b&gt;OpenToonz crashed unexpectedly.&lt;/b&gt;</source>
+        <source>&lt;b&gt;NextToonz crashed unexpectedly.&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2372,7 +2372,7 @@ before color designing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz crashed!</source>
+        <source>NextToonz crashed!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6921,8 +6921,8 @@ Pro odkaz, prosím, použijte čísla snímků.</translation>
         <translation>Typ - lomená čára</translation>
     </message>
     <message>
-        <source>About OpenToonz</source>
-        <translation>O programu OpenToonz</translation>
+        <source>About NextToonz</source>
+        <translation>O programu NextToonz</translation>
     </message>
     <message>
         <source>Close</source>
@@ -6961,8 +6961,8 @@ Pro odkaz, prosím, použijte čísla snímků.</translation>
         <translation>&amp;FlipboOk</translation>
     </message>
     <message>
-        <source>&amp;About OpenToonz...</source>
-        <translation>&amp;O programu OpenToonz...</translation>
+        <source>&amp;About NextToonz...</source>
+        <translation>&amp;O programu NextToonz...</translation>
     </message>
     <message>
         <source>Hook Tool</source>
@@ -7364,12 +7364,12 @@ Pro odkaz, prosím, použijte čísla snímků.</translation>
         <source>
 Are you sure?
 
-N.B. Make sure you are not running another process of OpenToonz,
+N.B. Make sure you are not running another process of NextToonz,
 or you may delete necessary files for it.</source>
         <translation>
 Jste si jistý?
 
-Poznámka: Ujistěte se, že neběží další proces OpenToonz,
+Poznámka: Ujistěte se, že neběží další proces NextToonz,
 protože jinak můžete smazat pro něj nezbytné soubory.</translation>
     </message>
     <message>
@@ -7897,7 +7897,7 @@ protože jinak můžete smazat pro něj nezbytné soubory.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You must restart OpenToonz, close it now?</source>
+        <source>You must restart NextToonz, close it now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9928,8 +9928,8 @@ Nastavit cestu k výstupní složce také na podsložku.</translation>
         <translation type="vanished">Nahradit úroveň po příkazu Uložit úroveň jako</translation>
     </message>
     <message>
-        <source>* Changes will take effect the next time you run OpenToonz</source>
-        <translation>* Změny se projeví při příštím spuštění OpenToonz</translation>
+        <source>* Changes will take effect the next time you run NextToonz</source>
+        <translation>* Změny se projeví při příštím spuštění NextToonz</translation>
     </message>
     <message>
         <source>Move Current Frame by Clicking on Xsheet / Numerical Columns Cell Area</source>
@@ -10128,12 +10128,12 @@ Nastavit cestu k výstupní složce také na podsložku.</translation>
         <translation>Uložit automaticky nevýjevové soubory</translation>
     </message>
     <message>
-        <source>My Documents/OpenToonz*</source>
-        <translation>Moje dokumenty/OpenToonz*</translation>
+        <source>My Documents/NextToonz*</source>
+        <translation>Moje dokumenty/NextToonz*</translation>
     </message>
     <message>
-        <source>Desktop/OpenToonz*</source>
-        <translation>Plocha/OpenToonz*</translation>
+        <source>Desktop/NextToonz*</source>
+        <translation>Plocha/NextToonz*</translation>
     </message>
     <message>
         <source>Custom*</source>
@@ -10196,8 +10196,8 @@ Nastavit cestu k výstupní složce také na podsložku.</translation>
         <translation>Doba vyčkávání pro FFmpeg:</translation>
     </message>
     <message>
-        <source>Show Startup Window when OpenToonz Starts</source>
-        <translation>Při spuštění OpenToonz ukázat uvítací okno</translation>
+        <source>Show Startup Window when NextToonz Starts</source>
+        <translation>Při spuštění NextToonz ukázat uvítací okno</translation>
     </message>
     <message>
         <source>Life is too short for Comic Sans</source>
@@ -10258,8 +10258,8 @@ Je v pořádku tyto klávesové zkratky uvolnit?</translation>
         <translation type="vanished">Povolit vkládání buněk bez dvojitého poklepání</translation>
     </message>
     <message>
-        <source>Enable OpenToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
-        <translation>Povolit klávesové zkratky příkazů OpenToonz při přejmenovávání buňky</translation>
+        <source>Enable NextToonz Commands&apos; Shortcut Keys While Renaming Cell</source>
+        <translation>Povolit klávesové zkratky příkazů NextToonz při přejmenovávání buňky</translation>
     </message>
     <message>
         <source>Show Toolbar in the Xsheet</source>
@@ -10404,15 +10404,15 @@ pokud jsou obě možné na cestě ke  kódování souboru.</translation>
         <translation>Vzhled:</translation>
     </message>
     <message>
-        <source>OpenToonz can use FFmpeg for additional file formats.
+        <source>NextToonz can use FFmpeg for additional file formats.
 </source>
-        <translation>OpenToonz může používat FFmpeg pro dodatečné souborové formáty.
+        <translation>NextToonz může používat FFmpeg pro dodatečné souborové formáty.
 </translation>
     </message>
     <message>
-        <source>FFmpeg is not bundled with OpenToonz.
+        <source>FFmpeg is not bundled with NextToonz.
 </source>
-        <translation>FFmpeg není zabalený v balíku s OpenToonz.
+        <translation>FFmpeg není zabalený v balíku s NextToonz.
 </translation>
     </message>
     <message>
@@ -10424,8 +10424,8 @@ pokud jsou obě možné na cestě ke  kódování souboru.</translation>
         <translation>Ukázat obrysy velikosti ukazovátka</translation>
     </message>
     <message>
-        <source>Check for the Latest Version of OpenToonz on Launch</source>
-        <translation>Při spištění se podívat po nejnovější verzi OpenToonz</translation>
+        <source>Check for the Latest Version of NextToonz on Launch</source>
+        <translation>Při spištění se podívat po nejnovější verzi NextToonz</translation>
     </message>
     <message>
         <source>Choosing this option will set initial location of all file browsers to $scenefolder.
@@ -10725,12 +10725,12 @@ but a random crash might occur, use at your own risk.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>OpenToonz can use Rhubarb for auto lip-syncing.
+        <source>NextToonz can use Rhubarb for auto lip-syncing.
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Rhubarb is not bundled with OpenToonz.
+        <source>Rhubarb is not bundled with NextToonz.
 </source>
         <translation type="unfinished"></translation>
     </message>
@@ -12949,9 +12949,9 @@ Co chcete dělat? </translation>
         <translation> Přesto</translation>
     </message>
     <message>
-        <source>This scene is incompatible with pixels only mode of the current OpenToonz version.
+        <source>This scene is incompatible with pixels only mode of the current NextToonz version.
 What would you like to do?</source>
-        <translation>Tento výjev je neslučitelný s režimem jen obrazové body (pixely) nynější verze OpenToonz.
+        <translation>Tento výjev je neslučitelný s režimem jen obrazové body (pixely) nynější verze NextToonz.
 Co chcete dělat?</translation>
     </message>
     <message>
@@ -13943,7 +13943,7 @@ What do you want to do?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The rooms will be reset the next time you run OpenToonz.</source>
+        <source>The rooms will be reset the next time you run NextToonz.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -14163,11 +14163,11 @@ Would you like to convert it?</source>
     </message>
     <message>
         <source>Image sequence detected, but the filenames are missing a separator: 
-OpenToonz requires a separator (such as an underscore (_) or dot (.) 
+NextToonz requires a separator (such as an underscore (_) or dot (.) 
 between the name and the frame number to recognize sequences properly.
 Example: A0001.png → A.0001.png
 
-Would you like OpenToonz to automatically add a dot to fix the sequence format?
+Would you like NextToonz to automatically add a dot to fix the sequence format?
 
 %1 (and similar files)</source>
         <translation type="unfinished"></translation>
@@ -16321,8 +16321,8 @@ Nejprve, prosím, změny odešlete, nebo je vraťte zpět.</translation>
 Chcete jej nahradit?</translation>
     </message>
     <message>
-        <source>OpenToonz - Setting Shortcuts</source>
-        <translation>OpenToonz - nastavení klávesových zkratek</translation>
+        <source>NextToonz - Setting Shortcuts</source>
+        <translation>NextToonz - nastavení klávesových zkratek</translation>
     </message>
     <message>
         <source>Included presets cannot be deleted.</source>
@@ -16701,8 +16701,8 @@ Assign shortcut sequence anyway?</source>
 <context>
     <name>StartupPopup</name>
     <message>
-        <source>OpenToonz Startup</source>
-        <translation>Spuštění OpenToonz</translation>
+        <source>NextToonz Startup</source>
+        <translation>Spuštění NextToonz</translation>
     </message>
     <message>
         <source>Choose Project</source>
