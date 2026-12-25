@@ -1035,3 +1035,140 @@ entries:
       cases: ["fix_131_fx_column_shorten"]
       where: ["01 *", "02 *"]
     reason: "已知问题 131。同文件那一条：旧版的特效列还是 8 格"
+
+  # The last merge of upstream (2026-12-24, to 0a794c66a; core_noqt 8.127).
+  # Measured on the full run of 748bb87f1 against the Phase 0 snapshot. Only
+  # the steps that no earlier entry covers count for the bounds.
+
+  - id: um-xsheet-default
+    category: upstream-merge
+    title: "摄影表的列头：分隔线、列里的关卡图标、缩放滑块两头的图标（整窗）"
+    applies_to:
+      layer: window
+      room: "default"
+      box: "1489,20,1920,200"
+    bounds:
+      fraction_over_tolerance: 0.005
+    reason: "上游 7ccd773ee（Support fractional display scale factors）：摄影表的线改用按像素对齐的笔（pixelAlignedPen），当前列的 2 像素框不再多出右边和下边的一个像素，图标按窗口自己的像素比画。本机外接屏是 1 倍。2026-12-24 量得框里多数步 0.4% 以下，最多 0.7%（在已有别的条目的步上）"
+
+  - id: um-xsheet-strip
+    category: upstream-merge
+    title: "摄影表的列头（胶片条房间，整窗）"
+    applies_to:
+      layer: window
+      room: "strip"
+      box: "1489,20,1920,200"
+    bounds:
+      fraction_over_tolerance: 0.0035
+    reason: "同 um-xsheet-default。2026-12-24 量得框里最多 0.31%"
+
+  - id: um-xsheet-cast
+    category: upstream-merge
+    title: "摄影表的列头（演员表房间，整窗）"
+    applies_to:
+      layer: window
+      room: "cast"
+      box: "1489,20,1920,200"
+    bounds:
+      fraction_over_tolerance: 0.0035
+    reason: "同 um-xsheet-default。2026-12-24 量得框里最多 0.31%"
+
+  - id: um-horizontal-header
+    category: upstream-merge
+    title: "横向时间线的列头：当前列的框小一个像素（整窗）"
+    applies_to:
+      layer: window
+      room: "horizontal"
+      box: "135,860,335,1010"
+    bounds:
+      fraction_over_tolerance: 0.02
+    reason: "上游 7ccd773ee，同 um-xsheet-default：当前列的 2 像素框改成逐条画线，不再多出右边和下边的一个像素（右边从 x=327 到 325，下边从 y=972 到 970），旁边的图标边缘差几级。2026-12-24 量得框里最多 1.5%"
+
+  - id: um-ruler-top
+    category: upstream-merge
+    title: "视图上边的标尺：刻度挪了（整窗）"
+    applies_to:
+      layer: window
+      box: "0,30,1489,66"
+    bounds:
+      fraction_over_tolerance: 0.02
+    reason: "两处上游的改动。关卡编辑时：c003fb8cf（Sync Scene and Level View，默认开）让关卡视图沿用场景视图的平移缩放，标尺跟着挪；关掉这一项重跑 level_frames_vector，标尺与 Phase 0 逐像素相同。演员表房间：7ccd773ee 把视图和标尺的中心从 width() / 2 改成 width() * 0.5，视图宽是奇数时差半个像素。2026-12-24 量得框里最多 1.6%（levels_cast）"
+
+  - id: um-ruler-left
+    category: upstream-merge
+    title: "视图左边的标尺：刻度挪了（整窗）"
+    applies_to:
+      layer: window
+      box: "30,30,66,1009"
+    bounds:
+      fraction_over_tolerance: 0.005
+    reason: "同 um-ruler-top。2026-12-24 量得框里最多 0.46%（levels_new）"
+
+  - id: um-level-canvas
+    category: upstream-merge
+    title: "关卡编辑时的画布：画沿用场景视图的平移缩放"
+    applies_to:
+      layer: canvas
+      cases: ["fix_124_clear_frame", "fix_130_cut_twice", "fix_130_each_twice", "fix_130_frames_letters", "fix_157_duplicate_save", "level_frames_not_following", "level_frames_raster", "level_frames_toonz", "level_frames_vector", "levels_new"]
+    bounds:
+      fraction_over_tolerance: 0.008
+    reason: "上游 c003fb8cf（Sync Scene and Level View，默认开）：进关卡编辑时视图沿用场景视图的平移缩放，不再用关卡视图自己的那一份，画在画布上挪了位置。关掉这一项重跑 level_frames_vector 和 levels_new，画布与 Phase 0 逐像素相同。笔画的那几步另有 7ccd773ee：矢量笔刷按窗口自己的像素比分段（appdrive 的记录同样因此重录，7933f8e08），线的边缘差 1、2 级。2026-12-24 量得最多 0.68%（levels_new），其余 0.16% 以下"
+
+  - id: um-level-window
+    category: upstream-merge
+    title: "关卡编辑时的画布（整窗）"
+    applies_to:
+      layer: window
+      cases: ["fix_124_clear_frame", "fix_130_cut_twice", "fix_130_each_twice", "fix_130_frames_letters", "fix_157_duplicate_save", "level_frames_not_following", "level_frames_raster", "level_frames_toonz", "level_frames_vector", "levels_new"]
+    bounds:
+      fraction_over_tolerance: 0.005
+    reason: "同 um-level-canvas，整窗里除去标尺和列头（各有条目）以后的那部分。2026-12-24 量得最多 0.37%（levels_new）"
+
+  - id: um-cast-canvas
+    category: upstream-merge
+    title: "演员表房间的画布：整个场景右移一个像素"
+    applies_to:
+      layer: canvas
+      cases: ["levels_cast"]
+    bounds:
+      fraction_over_tolerance: 0.01
+    reason: "上游 7ccd773ee：视图的中心从 width() / 2 改成 width() * 0.5。演员表房间里视图的宽是奇数，中心差半个像素，画出来整个场景右移一个像素（按右移一个像素比，不同的像素从 6385 个降到 1039 个，剩下的是线的边缘）。与视图同步无关：关掉同步重跑仍然这样。2026-12-24 量得最多 0.92%"
+
+  - id: um-cast-window
+    category: upstream-merge
+    title: "演员表房间的画布（整窗）"
+    applies_to:
+      layer: window
+      cases: ["levels_cast"]
+    bounds:
+      fraction_over_tolerance: 0.004
+    reason: "同 um-cast-canvas。2026-12-24 量得最多 0.31%"
+
+  - id: um-menus
+    category: upstream-merge
+    title: "File 菜单里多出 Open Project Folder"
+    applies_to:
+      layer: files
+      cases: ["menus", "chinese"]
+      where: "*menus.txt"
+      digest: ["b2cc69c183cb", "238f0c0d79e6", "525b9d2191d9"]
+    reason: "上游 c76226f7b（Open Project Folder 命令）。与官方版比是 menu-items 的八行加这一行；与 Phase 0 比只有这一行。中文界面里也是英文，没有译名"
+
+  - id: um-fix-130-files
+    category: upstream-merge
+    title: "粘贴只差字母的帧、隔帧以后存出的矢量关卡：内容又变了"
+    applies_to:
+      layer: files
+      cases: ["fix_130_frames_letters", "fix_130_each_twice"]
+      digest: ["18a1b38e2695", "0615559179a7"]
+    reason: "已知问题 130 的这几处文件本来就与官方版不同（fix-130-letters-files、fix-130-each-files）。合并上游以后，上游 7dc554613 让样式没变的矢量帧粘贴时整幅照搬（区域和填色照旧，不再重算），存出的字节又变了，那两条的摘要对不上了。画不变"
+
+  - id: um-fix-130-saved-unchanged
+    category: upstream-merge
+    title: "剪切再撤销以后存：矢量关卡与原来的文件逐字节相同"
+    applies_to:
+      layer: files
+      cases: ["fix_130_frames_letters"]
+      where: "11/drawings/w.pli"
+      what: "只有左边有"
+    reason: "同 um-fix-130-files。第 11 步存的 w.pli 现在与原来的文件逐字节相同，所以没有算作改过的文件，只有官方版那边有；用 appdrive 走同样的几步，存出的也与原文件相同。合并之前我们存出的是另一种字节（1122 字节，内容不同）"
