@@ -263,7 +263,7 @@ Windows workflow 用反斜杠写 `cd toonz\build`、`..\..\thirdparty\...`，而
 tools/
 ├── README.md        每个工具一行：做什么、怎样调用、要什么前置
 ├── setup/           bootstrap.sh：建 local/，建 venv（numpy、Pillow），经 ci-scripts/skia/skia_pack.sh 取 skia-pack，
-│                    编静态 OpenCV，生成 CMakeUserPresets.json（本机路径），检查 PATH 上的 Python 与 clang；
+│                    编静态 OpenCV，检查 PATH 上的 Python 与 clang；versions.env：钉住的版本（5.7 节）；
 │                    hooks/：可选的 pre-commit（只格式化改动行，同 beautification.sh）
 ├── ab/              改动前后对照：ab_tcomposer.py、cmpdirs.py、cmpraw.sh、raw2png.py、sbs3.py、skia_metrics.py、
 │                    contact sheet；ab/canvas/：Phase 1 的对照程序与 run_*.sh（ab_*.cpp、skia_*.cpp、dbg_*.cpp、dump_style.cpp）
@@ -339,7 +339,7 @@ local/
 
 - 仓库根加 `CMakeLists.txt`，它设一个 `NEXTTOONZ_ROOT`，再 `add_subdirectory(toonz/sources)`（分叉后改为 `core`、`ui`、`apps`），测试从根挂 `add_subdirectory(tests)`。`toonz/sources` 里的 `CMAKE_SOURCE_DIR`（13 处）和 2.2 列的相对路径改用 `NEXTTOONZ_ROOT`。`project()` 的名字随产品改名再改。
 - 预设移到仓库根，`toonz/sources/CMakePresets.json` 删除。附带的好处：#6919 往 `toonz/sources/` 加的同名文件不再与我们的冲突。
-- 本机路径不进预设：`tools/setup/bootstrap.sh` 生成忽略的 `CMakeUserPresets.json`，里面的预设继承版本库的预设、只加 `OpenCV_DIR`、`NEXTTOONZ_SKIA_PACK_DIR`、`Python3_EXECUTABLE`。这是 CMake 为这件事设计的机制，取代今天手打进各个 CMakeCache 的参数。
+- 本机路径不进预设，也不进版本库：配置时由 `toonz/cmake/NextToonzLocal.cmake` 从忽略的 `local/cache` 补上没给的 `OpenCV_DIR`、`NEXTTOONZ_SKIA_PACK_DIR`、`Python3_EXECUTABLE`，每补一项在配置输出里打一行（变量、值、来自 local/cache），什么都没补也说一句；`-DNEXTTOONZ_USE_LOCAL=OFF` 关掉，没有 `local/` 的地方（CI）自然不起作用，配置日志里写着“not used”。钉住的版本只写在 `tools/setup/versions.env`，bootstrap、`skia_pack.sh` 和这个模块都读它。取代今天手打进各个 CMakeCache 的参数。（原稿是 bootstrap 生成忽略的 `CMakeUserPresets.json`，但用户预设不能重用项目预设的名字，给不了 `dev` 本机路径；见 5.7 节的决定。）
 
 按用途的预设（名字即构建目录名）：
 
@@ -573,6 +573,17 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 - Windows：CMake 和代码跟着搬、没删；CI 从根配置进 `build/ci-windows`（生成器用运行器的，不用预设）。能不能编没有验证。
 - 上游的构建文档（多语言）没改，属于第 11 步。工作树没有搬（仍在 `toonz/build-phase1/src`）。
 
+**决定（2026-12-24，所有者委托主会话拍板）。** 第 5 步的两处偏离都同意。`NextToonzLocal.cmake` 加三个条件，已做：每补一个变量就在配置输出里打一行（变量名、值、来自 local/cache），之前的配置补过、留在缓存里的也打出来，什么都没补也说一句；`-DNEXTTOONZ_USE_LOCAL=OFF` 关掉它，没有 `local/` 时不起作用并写明（CI 的配置日志里是“NextToonzLocal: not used: no local cache”）；钉住的版本只有一处来源 `tools/setup/versions.env`（skia-pack 的版本和三个摘要、OpenCV 的版本和摘要、venv 的包），`bootstrap.sh`、`ci-scripts/skia/skia_pack.sh` 和这个模块都读它，CI 的 skia-pack 缓存键也算上它；vcpkg 的基线只在 `ci-scripts/skia/vcpkg.json`，bootstrap 从那里读。GL 画布测试并进 `dev` 照做。
+
+**决定（2026-12-25，所有者委托主会话拍板）。** 第 9 步的搬法同意（逐个文件定归属；只由 UI 库编译的文件进 UI 库的目录，第 10 步再搬一次；核心看不到 UI 的头并由 ctest 守住；插件接口头进 `core/fxplugins/include`；两个提交）。附带的三点：
+
+- **测试条数。** 合并上游时默认构建 1165 条，第 5 步起 `dev` 1157 条：少的 8 条是 `skia_spike.SkiaRaster.*`（`AbuttingShapesLeaveASeamUnlessTheFirstIsGrown`、`DrawsIntoTRaster32WithoutACopy`、`FillAntialiasingIsAreaCoverage`、`FilledPathCoversItsInteriorOnly`、`MeshesInterpolateColoursButAreNotAntialiased`、`PiecesOfOnePathFillAsTheirUnion`、`RenderingIsRepeatable`、`StrokedPathCoversTheOutlineNotTheInterior`），Phase 1 的试验，第 8 步删了（结论在 `doc/nexttoonz_phase1_skia.md`）。拿旧的 `toonz/build` 与 `build/dev` 的 `ctest -N` 逐条比过：除这 8 条，名字全同；第 9 步多出 `layout.core_include_dirs`，所以现在 1158。预设没有少开选项。
+- **归属清单与挑上游修复。** `tools/layout/owners.py` 按构建的编译命令列出每个源文件现在归哪个目标、布局之前（上游）在哪。挑上游修复用 `tools/upstream/pick.sh`（`cherry-pick -x`，设置同 `merge.sh`：不限改名数、25% 的相似度）。实测（2026-12-25；上游在最后一次合并之后还没有新提交，未合并的分支也没有碰核心目录的，所以拿已经合并过的修复：先模拟撤销，再挑回来，结果应与现在的树相同；用 `git merge-tree`，不动工作区）：
+  - `2b86c40c5`（`common/tiio/tiio.cpp`）和 `372e59ccf`（`toonzlib/txshsimplelevel.cpp`）：撤销和挑回都干净地落在 `core/tnzcore/tiio/tiio.cpp`、`core/toonzlib/txshsimplelevel.cpp`，挑回后与现在的树逐字节相同。
+  - `018fb61b9`（`common/`、`tnzbase`、搬走的和留下的头、`appveyor.yml`）：改动都落到新位置；冲突只有两类，我们后来自己改过的文件（`tmacrofx.cpp`、`trasterfx.cpp`）的内容冲突，和第 8 步删掉的 `appveyor.yml`（修改/删除）。
+  - `ba1b9a238`（在 `toonzlib/` 新加 `.cpp`、在 `include/toonz/` 新加头）：`.cpp` 由目录改名检测放进 `core/toonzlib/`，报一条“file location”待确认；头留在旧的 `toonz/sources/include/toonz/`，因为那个目录被拆开了（留下 18 个 UI 的头），git 认不出它整体搬了。这种要照 `owners.py` 手工搬进 `core/<库>/include/`；不搬的话核心编译时找不到它（核心看不到 `toonz/sources/include`），不会悄悄过去。`pick.sh` 最后会列出这类文件。
+- **Windows。** 没有 `ci-windows` 预设：Windows 作业在 `build\ci-windows` 里 `cmake ..\.. -G "%MSVCVERSION%" -Ax64 …` 从根配置（生成器用运行器上的 Visual Studio，预设里写不了），只手动触发。CMake 的 Windows 分支跟着改了路径、没删；没有在 Windows 上编过，不知道能不能编。lsan/tsan 的抑制文件按符号匹配，没有源路径；夹具保护的路径清单第 7 步已经改成 `tests/…`（`.githooks/fixture-guard.sh` 里一处注释仍写着旧的测试目录名，没改）。
+
 **第 9 步。** 核心是无 Qt 构建编的 12 个库：`tnzcore`、`tnzbase`、`tnzext`、`toonzlib`、`image`、`sound`、`colorfx`、`stdfx`、`tnzcanvas`（目录 `core/canvas`）、`tnzskia`（`core/canvas-skia`）、`nexttoonzengine`（`core/engine`）、`tnzfxplugins`（`core/fxplugins`），加上只有头的 `tcg`（`core/tcg/include/tcg`）。
 
 - **归属逐个文件定。** 被哪个目标编译就归哪个库；头文件看导出宏（`DVAPI`、`DVVAR` 背后各库的宏）、所在目录、哪个 CMakeLists 列着它；核心有人用的头归用它的最底层核心库。`common/` 下各子目录跟着编它们的库走（多数进 `core/tnzcore`，`expressions` 等进 `core/tnzbase`）。头进 `core/<库>/include/<原来的相对路径>`，所以 `#include "toonz/xxx.h"` 这种写法一行没改，文件名也没改（4.3 节的 H2）。
@@ -616,7 +627,7 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 >
 > 完成判据：
 >
-> - 仓库根 `cmake --preset <名字>` 可以配置每一种构建，构建目录是 `build/<名字>`；本机路径只在忽略的 `CMakeUserPresets.json` 里。
+> - 仓库根 `cmake --preset <名字>` 可以配置每一种构建，构建目录是 `build/<名字>`；本机路径不进预设和版本库，配置时由 `NextToonzLocal.cmake` 从忽略的 `local/cache` 补上并逐项打在配置输出里，钉住的版本只在 `tools/setup/versions.env`。
 > - 主检出里不进版本库的东西只在 `build/`、`local/`、`.claude/` 下；没有工作树嵌在可删的目录里。
 > - 版本库文档引用的工具和图片都在版本库里，文档链接检查通过。
 > - Phase 2 的完成判据加一条：核心库在 `core/` 下，核心库的包含路径里没有 `ui/`、`apps/` 的目录。

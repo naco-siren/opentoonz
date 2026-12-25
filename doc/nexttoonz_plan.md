@@ -470,7 +470,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 
 完成判据：
 
-- 仓库根 `cmake --preset <名字>` 可以配置每一种构建，构建目录是 `build/<名字>`；本机路径只在忽略的 `CMakeUserPresets.json` 里。
+- 仓库根 `cmake --preset <名字>` 可以配置每一种构建，构建目录是 `build/<名字>`；本机路径不进预设和版本库，配置时由 `toonz/cmake/NextToonzLocal.cmake` 从忽略的 `local/cache` 补上并逐项打在配置输出里（`-DNEXTTOONZ_USE_LOCAL=OFF` 关掉），钉住的版本只在 `tools/setup/versions.env`。
 - 主检出里不进版本库的东西只在 `build/`、`local/`、`.claude/` 下；没有工作树嵌在可删的目录里。
 - 版本库文档引用的工具和图片都在版本库里，文档链接检查通过。
 - Phase 2 的完成判据加一条：核心库在 `core/` 下，核心库的包含路径里没有 `ui/`、`apps/` 的目录。

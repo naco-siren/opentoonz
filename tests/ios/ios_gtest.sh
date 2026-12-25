@@ -11,7 +11,8 @@
 # (a name or UDID), by default the first iPad that
 # `xcrun simctl list devices available` shows. "device" builds for arm64 and
 # stops after linking: running on a real iPad needs an app bundle and code
-# signing.
+# signing. If the script had to boot the simulator, it shuts it down again;
+# one that was already running is left as it was.
 #
 # <googletest source dir> can be _deps/googletest-src of a build directory
 # that fetched GoogleTest.
@@ -54,6 +55,14 @@ echo "built $binary"
 if [ "$mode" = simulator ]; then
   device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices available |
       grep -m1 iPad | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}
-  xcrun simctl boot "$device" 2>/dev/null || true
-  xcrun simctl spawn "$device" "$binary"
+  # Shut the simulator down afterwards only if this script booted it: one
+  # that was already running (another session's, the app's panel) stays.
+  booted_here=
+  if xcrun simctl list devices | grep -F "$device" | grep -q "(Shutdown)"; then
+    xcrun simctl boot "$device" && booted_here=1
+  fi
+  status=0
+  xcrun simctl spawn "$device" "$binary" || status=$?
+  [ -z "$booted_here" ] || xcrun simctl shutdown "$device" || true
+  exit $status
 fi
