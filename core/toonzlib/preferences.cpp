@@ -825,8 +825,10 @@ void Preferences::definePreferenceItems() {
   define(SVNEnabled, "SVNEnabled", PreferencesItemType::Bool, false);
   define(automaticSVNFolderRefreshEnabled, "automaticSVNFolderRefreshEnabled",
          PreferencesItemType::Bool, true);
+  // off: NextToonz has no release address of its own yet, and asks nobody
+  // (MainWindow::checkForUpdates; decision of 2026-12-25, question 4)
   define(latestVersionCheckEnabled, "latestVersionCheckEnabled",
-         PreferencesItemType::Bool, true);
+         PreferencesItemType::Bool, false);
 
   // Touch / Tablet Settings
   define(winInkEnabled, "winInkEnabled", PreferencesItemType::Bool, false);

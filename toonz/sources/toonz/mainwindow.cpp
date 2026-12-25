@@ -1797,6 +1797,12 @@ extern const char *applicationName;
 extern const char *applicationVersion;
 //-----------------------------------------------------------------------------
 void MainWindow::checkForUpdates() {
+  // NextToonz sends no request, even with the preference on: the address
+  // below is the official release's, whose version numbers are not ours.
+  // The setting and the code stay for when NextToonz has a release address
+  // of its own (decision of 2026-12-25, question 4).
+  if (true) return;
+
   // Since there is only a single version of Opentoonz, we can do a simple check
   // against a string
   QString updateUrl("http://opentoonz.github.io/opentoonz-version.txt");
