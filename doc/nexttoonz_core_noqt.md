@@ -3424,7 +3424,7 @@ appdrive 的 22 份都有对应的黑盒用例，同名或拆成几条（偏好�
 - **包**：CMake 工程名和目标 `NextToonz`，`NextToonz.app/Contents/MacOS/NextToonz`；包里的 `SystemVar.ini` 指向 `/Applications/NextToonz/NextToonz_stuff`。Linux 安装到 `/opt/nexttoonz`（`lib/nexttoonz`、`share/nexttoonz`、`bin/NextToonz` 加小写链接 `nexttoonz`），desktop、appdata、图标是 `org.nexttoonz.NextToonz.*`。CI 产物 `NextToonz-…`、`NextToonz.dmg`。Windows 的 workflow、注册表脚本（`ci-scripts/windows/NextToonzRegistrySetup.bat`）跟着改，没有编过、没有试过。
 - **项目根**（问 7）：`ToonzFolder::getProjectsFolders` 先列（必要时建）`<文档或桌面>/NextToonz`，再列存在的 `<文档或桌面>/OpenToonz`；新项目仍进第一个。测试 `toonzlib.ProjectsFolders`（两套构建都有）用临时的家目录钉住：旧的不存在就不列、不建；存在就排在后面；同名的文件不算；列的时候不往里写。
 - **新版本检查**（问 4）：`latestVersionCheckEnabled` 默认 false，`MainWindow::checkForUpdates` 入口直接返回。设置文件的钉住字节因此每份只变这一行（`102680e3a`，Linux 的照改，在虚拟机里核对）。
-- **界面文字**：关于、崩溃窗口、启动窗口、启动画面上的两句、偏好设置里说产品的句子（重启、FFmpeg 和 Rhubarb 没有随附、项目根的两个勾选项、版本检查）、清缓存的提示、像素模式和图像序列的提问、快捷键窗口的标题和方案名（内部 id `defopentoonz` 不变）、对话框的标题“NextToonz”。24 个 `.ts` 里这些消息的原文和译文一起改（264 条），翻译不丢。新加的“NextToonz, based on OpenToonz”还没有译文，各语言都显示英文。不改的：说 OpenToonz 网站的句子（报告问题的页面、本地手册的说明），“OpenToonz files (.tnz, .pli, .tlv)”和“OpenToonz Vector Level”（说的是格式），已经作废的消息。
+- **界面文字**：关于、崩溃窗口、启动窗口、启动画面上的两句、偏好设置里说产品的句子（重启、FFmpeg 和 Rhubarb 没有随附、项目根的两个勾选项、版本检查）、清缓存的提示、像素模式和图像序列的提问、快捷键窗口的标题和方案名（内部 id `defopentoonz` 不变）、对话框的标题“NextToonz”。24 个 `.ts` 里这些消息的原文和译文一起改（264 条），翻译不丢。新加的“NextToonz, based on OpenToonz”有简体中文和日文译文（`c56ec97b7`，主会话要求至少这两种），其余语言显示英文。不改的：说 OpenToonz 网站的句子（报告问题的页面、本地手册的说明），“OpenToonz files (.tnz, .pli, .tlv)”和“OpenToonz Vector Level”（说的是格式），已经作废的消息。
 - **手工导入**（问 8）：`tools/rename/import_settings.py` 把旧 stuff 的 `profiles`、`library`、`fxs`、`studiopalette` 复制进新 stuff：只读旧的，只复制新的里没有的文件（独占创建、保留时间），同名的不覆盖、列出来，跳过链接、`.log`、`.DS_Store`，不复制 `projects`；默认只列不写，`--apply` 才复制；拒绝两边重叠、拒绝往 `/Applications/OpenToonz` 里写、拒绝新 stuff 还不存在。测试（`test_import_settings.py`）只用临时造的文件夹，在 `run_app.py --guard-only --no-read` 下跑；没有对所有者的真目录运行过。
 - **并排对照的登记**：新类别 `rename`，两条按规则登记的条目（`rename-steps`、`rename-files`）：对话框、窗口标题、存下的文本，把 NextToonz 读成 OpenToonz 以后两边完全相同的，才算这一条；没有放宽任何像素界限。
 - **工具**：`full_run.sh`、appdrive（按包的可执行文件名启动，目标文件路径认 `NextToonz.dir`）、golden 和 cli 的 CMake（`$<TARGET_FILE_DIR:NextToonz>`）、cli 测试里 `SystemVar.ini` 的位置、`tools/nt/ntpy/tcomposer.py` 的 Linux 库目录。
@@ -3444,6 +3444,7 @@ appdrive 的 22 份都有对应的黑盒用例，同名或拆成几条（偏好�
 - ctest：`build/noqt` 699 个全过；`build/dev` 1160 个（多了 `toonzlib.ProjectsFolders` 两条）全过，第一遍只有 8 条设置文件的测试因为版本检查的默认值不过，重写钉住字节以后过了。
 - appdrive 22 条用例在新应用里重录（`7dd90f35e`）：每份与原记录只差对话框标题里的名字（85 行），把 NextToonz 读成 OpenToonz 以后逐字节相同；`file` 行（存盘的摘要）一行没变，没有 `CACHE` 行。
 - Linux 虚拟机（`nt-asan`）：1117 个测试 1116 个过，没过的是虚拟机里一直不过的 `golden_fx_sweep_font_a`；Linux 的设置文件钉住字节、`~/.config/NextToonz`、cli 测试的 `SystemVar.ini` 都对。
+- 全量运行（`tools/full_run.sh`，在已知问题 159 修好以后的 `58a62d500` 上）：noqt 701、noqt-tsan 700、dev 1160 全过，appdrive 22 条与记录逐字节相同。
 - `check_core_links.sh build/dev`：12 个核心库不链 Qt、不链 OpenGL。包里的 `Info.plist`、`SystemVar.ini`、图标核对过。
 - 沙箱里启动新应用 40 秒（两个名字的真目录连读都禁止）：它在给它的用户目录里只建了 `Library/Caches/NextToonz`，没有任何 OpenToonz 的目录；所有者的 `settings.naco_siren` 前后一样；进程结束后没有留下。
 - 并排对照全量（官方版、Phase 0 快照、我们的，69 个用例，`local/runs/sidebyside/rename`）：没有未登记的差别，没有不稳定的。画布 1161 处、文件 128 处，与布局之后那一次（`local/runs/sidebyside/layout`）一样多；步骤多出的 1244 处全是 `rename-steps`（每一步的窗口标题），`rename-files` 这次没有用到。

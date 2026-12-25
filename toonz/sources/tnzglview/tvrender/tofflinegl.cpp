@@ -654,6 +654,14 @@ NOTE: This is not an acceptable excuse in our case - as we're NOT USING
 
 //-----------------------------------------------------------------------------
 
+bool TOfflineGL::renewFramebuffer(TDimension dim) {
+  if (!m_imp->renewFramebuffer(dim)) return false;
+  initMatrix();
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
 void TOfflineGL::clear(TPixel32 color) {
   const double maxValue = 255.0;
   makeCurrent();

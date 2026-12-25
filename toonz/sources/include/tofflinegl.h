@@ -49,6 +49,9 @@ public:
     virtual void createContext(TDimension rasterSize,
                                std::shared_ptr<Imp> shared) = 0;
     virtual void getRaster(TRaster32P)                      = 0;
+    // A new frame buffer of this size in place of the old one, on the same
+    // context, current afterwards; false if the implementation cannot.
+    virtual bool renewFramebuffer(TDimension) { return false; }
     virtual int getLx() const { return m_lx; }
     virtual int getLy() const { return m_ly; }
   };
@@ -67,6 +70,13 @@ public:
   static void setContextManager(TGLContextManager *contextManager);
 
   void initMatrix();
+
+  // A new frame buffer of this size, as a TOfflineGL of that size made now
+  // would have, on this one's context, whose state is kept: makes it
+  // current and sets the matrices as the constructor does. False (nothing
+  // done) if the implementation cannot: make a new TOfflineGL then. Known
+  // issue 159: making a context costs far more than a frame buffer.
+  bool renewFramebuffer(TDimension dim);
 
   void clear(TPixel32 color);
 

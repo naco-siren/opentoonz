@@ -247,6 +247,23 @@ void QtOfflineGL::getRaster(TRaster32P raster) {
   raster->unlock();
 }
 
+//-----------------------------------------------------------------------------
+
+bool QtOfflineGL::renewFramebuffer(TDimension rasterSize) {
+  if (!m_context) return false;
+  makeCurrent();
+  // as createContext() makes it
+  m_fbo.reset();
+  QOpenGLFramebufferObjectFormat fbo_format;
+  fbo_format.setAttachment(QOpenGLFramebufferObject::CombinedDepthStencil);
+  m_fbo = std::make_shared<QOpenGLFramebufferObject>(rasterSize.lx,
+                                                     rasterSize.ly, fbo_format);
+  m_fbo->bind();
+  m_lx = rasterSize.lx;
+  m_ly = rasterSize.ly;
+  return true;
+}
+
 // QGLPixelBuffer::hasOpenGLPbuffers() (statica) -> true se la scheda supporta i
 // PBuffer
 

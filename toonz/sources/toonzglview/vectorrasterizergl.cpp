@@ -39,6 +39,89 @@ namespace {
 // (recursive: a style may be drawn by the fallback while it draws)
 std::recursive_mutex glMutex;
 
+// The offline context of a drawing below (known issue 159). Each drawing
+// made a context of its own, a frame buffer, Qt's table of OpenGL functions
+// for the context (hundreds of dlsym()) and an offscreen surface, and
+// destroyed them: one per stroke and region of a level drawn on a Toonz
+// raster, by far most of a render's time, the more so on a busy machine.
+// Now one context is kept, used by one drawing at a time (under glMutex,
+// whatever the thread), with a new frame buffer of the drawing's size each
+// time, so the pixels are a new context's: the state the drawing sets is
+// pushed when it is taken and popped when it is given back, and a context
+// not given back as it was taken (a stack left deeper, an OpenGL error) is
+// destroyed, the next drawing making a new one. A drawing within another
+// (a style drawn by the fallback while it draws) makes a context of its
+// own as before, and so does every drawing where the frame buffer cannot
+// be renewed (the Windows implementation). The kept context lives as long
+// as the program.
+TOfflineGL *keptGl = nullptr;
+bool keptGlTaken   = false;
+bool keptGlRenews  = true;
+
+// whether the kept context is as it was when taken, with its pushes
+bool asTaken() {
+  GLint attribs = 0, clientAttribs = 0, modelview = 0, projection = 0,
+        texture = 0;
+  glGetIntegerv(GL_ATTRIB_STACK_DEPTH, &attribs);
+  glGetIntegerv(GL_CLIENT_ATTRIB_STACK_DEPTH, &clientAttribs);
+  glGetIntegerv(GL_MODELVIEW_STACK_DEPTH, &modelview);
+  glGetIntegerv(GL_PROJECTION_STACK_DEPTH, &projection);
+  glGetIntegerv(GL_TEXTURE_STACK_DEPTH, &texture);
+  return attribs == 1 && clientAttribs == 1 && modelview == 1 &&
+         projection == 1 && texture == 1;
+}
+
+class OfflineGl {
+  TOfflineGL *m_gl;
+  bool m_kept;
+
+public:
+  // with glMutex locked, until this is destroyed
+  explicit OfflineGl(const TDimension &size) : m_gl(nullptr), m_kept(false) {
+    if (!keptGlTaken && keptGl && !keptGl->renewFramebuffer(size)) {
+      // the implementation cannot: none is kept from now on
+      delete keptGl;
+      keptGl       = nullptr;
+      keptGlRenews = false;
+    }
+    if (keptGlTaken || !keptGlRenews) {
+      m_gl = new TOfflineGL(size);
+      return;
+    }
+    if (!keptGl) keptGl = new TOfflineGL(size);
+    m_gl = keptGl, m_kept = keptGlTaken = true;
+    // current: made so by the constructor or renewFramebuffer()
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glPushClientAttrib(GL_CLIENT_ALL_ATTRIB_BITS);
+  }
+
+  ~OfflineGl() {
+    if (!m_kept) {
+      delete m_gl;
+      return;
+    }
+    keptGlTaken = false;
+    m_gl->m_imp->makeCurrent();
+    bool same = asTaken();
+    if (same) {
+      glPopClientAttrib();
+      glPopAttrib();
+    }
+    // every error, so that none is left for the next drawing
+    while (glGetError() != GL_NO_ERROR) same = false;
+    m_gl->doneCurrent();
+    if (!same) {
+      delete keptGl;
+      keptGl = nullptr;
+    }
+  }
+
+  TOfflineGL *operator->() const { return m_gl; }
+
+  OfflineGl(const OfflineGl &)            = delete;
+  OfflineGl &operator=(const OfflineGl &) = delete;
+};
+
 class VectorRasterizerGlImpl final : public VectorRasterizerGl {
 public:
   TRaster32P wholeImage(const TDimension& size, const TVectorRenderData& rd,
@@ -46,19 +129,18 @@ public:
     std::lock_guard<std::recursive_mutex> lock(glMutex);
     // as particlesfx.cpp and iwa_particlesfx.cpp drew it until step 19e,
     // and ntconvertjob.cpp until 19h
-    TOfflineGL* offlineGlContext = new TOfflineGL(size);
+    OfflineGl offlineGlContext(size);
     offlineGlContext->makeCurrent();
     offlineGlContext->clear(TPixel32(0, 0, 0, 0));
     offlineGlContext->draw(TVectorImageP(vi), rd);
     TRaster32P ras = offlineGlContext->getRaster()->clone();
-    delete offlineGlContext;
     return ras;
   }
 
   TRaster32P strokeOnWhite(const TDimension &size, const TVectorRenderData &rd,
                            TStroke *stroke) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-    TOfflineGL *gl = new TOfflineGL(size);
+    OfflineGl gl(size);
     gl->makeCurrent();
     gl->clear(TPixel32::White);
 
@@ -67,7 +149,6 @@ public:
     glFinish();
 
     TRaster32P ras = gl->getRaster();
-    delete gl;
     return ras;
   }
 
@@ -75,7 +156,7 @@ public:
                                  const TVectorRenderData &rd, TStroke *stroke,
                                  TVectorImage *filled) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-    TOfflineGL *gl = new TOfflineGL(size);
+    OfflineGl gl(size);
     gl->makeCurrent();
     glClearColor(1, 1, 1, 1);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -87,14 +168,13 @@ public:
 
     glFinish();
     TRaster32P ras = gl->getRaster();
-    delete gl;
     return ras;
   }
 
   TRaster32P regionOnWhite(const TDimension &size, const TVectorRenderData &rd,
                            TRegion *region) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-    TOfflineGL *gl = new TOfflineGL(size);
+    OfflineGl gl(size);
     gl->makeCurrent();
     gl->clear(TPixel32::White);
     glPushAttrib(GL_ALL_ATTRIB_BITS);
@@ -108,14 +188,13 @@ public:
 
     glFinish();
     TRaster32P ras = gl->getRaster();
-    delete gl;
     return ras;
   }
 
   TRaster32P wholeStroke(const TRect &rect, TStroke *stroke, TPalette *palette,
                          bool doAnialias) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-  TOfflineGL *gl = new TOfflineGL(rect.getSize());
+  OfflineGl gl(rect.getSize());
   gl->makeCurrent();
   gl->clear(TPixel32(0, 0, 0, 0));
   glEnable(GL_ALPHA_TEST);
@@ -150,7 +229,6 @@ public:
     if (!prop) {
       // The old code returned here leaving the context to its caller,
       // which laid its pixels, all transparent, over the image: nothing.
-      delete gl;
       return TRaster32P();
     }
     prop->getMutex()->lock();
@@ -162,7 +240,6 @@ public:
   glFinish();
   TRaster32P ras = gl->getRaster();
   gl->doneCurrent();
-  delete gl;
   return ras;
   }
 
@@ -170,7 +247,7 @@ public:
                                  const TVectorRenderData &rd,
                                  TRegion *region) const override {
     std::lock_guard<std::recursive_mutex> lock(glMutex);
-  TOfflineGL *gl = new TOfflineGL(size);
+  OfflineGl gl(size);
   gl->makeCurrent();
   gl->clear(TPixel32::Transparent);
   glPushAttrib(GL_ALL_ATTRIB_BITS);
@@ -182,7 +259,6 @@ public:
   glFinish();
   TRaster32P ras = gl->getRaster();
   gl->doneCurrent();
-  delete gl;
   return ras;
   }
 
