@@ -94,7 +94,7 @@ set(HEADERS
 # The effects without OpenCV. Nothing in stdfx uses Qt or OpenGL since step
 # 19f of doc/nexttoonz_core_noqt.md (the GPU fxs are tnzstdfxgl's, 19e), and
 # since step 20g the build without Qt is this one too. The iPad build reads
-# this list (tests/core/ios_core.sh), a line a file: no comments inside it.
+# this list (tests/unit/tnzcore/ios_core.sh), a line a file: no comments inside it.
 set(SOURCES
     adjustlevelsfx.cpp
     artcontourfx.cpp

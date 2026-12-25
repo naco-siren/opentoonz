@@ -9,7 +9,7 @@
 #
 # Usage: skia_pack.sh <arm64|x64|iosSim-x64> <directory>
 #   iosSim-x64 is for the core tests without Qt in the iPad simulator on an
-#   Intel Mac (tests/core/run_ios_noqt.sh, doc/nexttoonz_core_noqt.md 8d).
+#   Intel Mac (tests/unit/tnzcore/run_ios_noqt.sh, doc/nexttoonz_core_noqt.md 8d).
 #   The zip is kept in <directory> and downloaded only when missing, so CI
 #   caches <directory> (keyed on this file). The zip is checked against the
 #   pinned SHA-256 every time, cached or not.

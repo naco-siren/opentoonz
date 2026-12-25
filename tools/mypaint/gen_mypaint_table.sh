@@ -8,7 +8,7 @@
 #   toonz/sources/include/toonz/mypaint_table.inc       the rows
 #
 # Run it again when the desktop's libmypaint changes; the desktop test
-# MyPaintTable.* (tests/toonzlib/test_mypaint_table.cpp) fails until then.
+# MyPaintTable.* (tests/unit/toonzlib/test_mypaint_table.cpp) fails until then.
 #
 #   tools/mypaint/gen_mypaint_table.sh <work dir>
 set -euo pipefail

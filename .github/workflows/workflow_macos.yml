@@ -81,7 +81,7 @@ jobs:
           echo "SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
 
       # Skia for the iPad simulator: since step 8d the core draws vector
-      # images with it there too (tests/core/run_ios_noqt.sh).
+      # images with it there too (tests/unit/tnzcore/run_ios_noqt.sh).
       - name: Restore Skia for the iPad simulator
         id: skia-ios-cache
         uses: actions/cache/restore@v5

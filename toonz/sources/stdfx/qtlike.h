@@ -15,7 +15,7 @@
 // QTransform never becomes projective through these operations, so its
 // projective paths are left out.
 //
-// tests/fx/test_qtlike.cpp checks every operation against Qt itself, bit for
+// tests/unit/fx/test_qtlike.cpp checks every operation against Qt itself, bit for
 // bit, in the build that has Qt. Change nothing here without running it.
 
 #include <algorithm>

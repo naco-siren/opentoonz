@@ -255,7 +255,7 @@ endif()
 #
 # One library, with Qt in the build or without (WITH_QT=OFF) since step 20g:
 # what has Qt types is tnzqt's. The iPad build reads SOURCES too
-# (tests/core/ios_core.sh), a line a file: no comments inside it.
+# (tests/unit/tnzcore/ios_core.sh), a line a file: no comments inside it.
 add_library(tnzcore SHARED ${HEADERS} ${SOURCES})
 
 if(WITH_TRANSLATION)

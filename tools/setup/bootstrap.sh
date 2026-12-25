@@ -226,6 +226,6 @@ present "$opencv_dir" && echo "  -DOpenCV_DIR=$opencv_dir/lib/cmake/opencv4"
 for e in ${skia_dirs[@]+"${skia_dirs[@]}"}; do
     case "$e" in
         x64=*|arm64=*) echo "  -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR=${e#*=}" ;;
-        iosSim-x64=*)  echo "  (iPad simulator tests: tests/core/run_ios_noqt.sh with ${e#*=})" ;;
+        iosSim-x64=*)  echo "  (iPad simulator tests: tests/unit/tnzcore/run_ios_noqt.sh with ${e#*=})" ;;
     esac
 done

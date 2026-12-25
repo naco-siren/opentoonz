@@ -28,18 +28,18 @@ set -u
 
 TRAILER_KEY='Fixtures-Update'
 
-# Paths whose changes need the trailer. Keep toonz/sources/tests/README.md
+# Paths whose changes need the trailer. Keep tests/README.md
 # ("Protected fixtures") in step with this list.
 is_protected() {
     case $1 in
-    toonz/sources/tests/fixtures/reference_project/*) return 0 ;;
-    toonz/sources/tests/golden/expected/*) return 0 ;;
+    tests/fixtures/reference_project/*) return 0 ;;
+    tests/golden/expected/*) return 0 ;;
     # Checksum tables of tests (test_vector_noqt_hashes_<platform>.inc)
-    toonz/sources/tests/*_hashes*.inc) return 0 ;;
+    tests/*_hashes*.inc) return 0 ;;
     # A test suite's data/ folder: bytes a test pins, such as the tlv the
     # lzo helpers wrote before LZO moved into the process
     # (toonzlib/data/lzo_before/, core/data/lzo/)
-    toonz/sources/tests/*/data/*) return 0 ;;
+    tests/*/data/*) return 0 ;;
     esac
     return 1
 }
@@ -49,8 +49,8 @@ is_protected() {
 # icons, Finder's folder settings. Refused under the protected folders.
 is_artifact() {
     case $1 in
-    toonz/sources/tests/fixtures/reference_project/* | \
-        toonz/sources/tests/golden/expected/*) ;;
+    tests/fixtures/reference_project/* | \
+        tests/golden/expected/*) ;;
     *) return 1 ;;
     esac
     case $1 in
@@ -121,7 +121,7 @@ report_artifacts() {
     {
         echo
         echo "Unstage them (git restore --staged <file>) and delete them. Work on"
-        echo "a copy of the project instead (toonz/sources/tests/README.md)."
+        echo "a copy of the project instead (tests/README.md)."
         echo
     } >&2
 }
@@ -268,8 +268,8 @@ cmd_range() {
 
 cmd_tree() {
     artifacts=$(git -c core.quotePath=false ls-tree -r --name-only "$1" -- \
-        toonz/sources/tests/fixtures/reference_project \
-        toonz/sources/tests/golden/expected | select_files is_artifact)
+        tests/fixtures/reference_project \
+        tests/golden/expected | select_files is_artifact)
     if [ -n "$artifacts" ]; then
         {
             echo "fixture-guard: the tree of $1 contains artifacts:"

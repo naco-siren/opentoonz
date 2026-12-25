@@ -4,6 +4,13 @@ on:
   pull_request:
     paths:
       - "toonz/sources/**/*.c"
+      - "tests/**/*.c"
+      - "tests/**/*.cc"
+      - "tests/**/*.cpp"
+      - "tests/**/*.cxx"
+      - "tests/**/*.h"
+      - "tests/**/*.hh"
+      - "tests/**/*.hpp"
       - "toonz/sources/**/*.cc"
       - "toonz/sources/**/*.cpp"
       - "toonz/sources/**/*.cxx"
@@ -11,7 +18,8 @@ on:
       - "toonz/sources/**/*.hh"
       - "toonz/sources/**/*.hpp"
       - "toonz/sources/**/*.hxx"
-      - "toonz/sources/.clang-format"
+      - "tests/**/*.hxx"
+      - ".clang-format"
       - ".github/workflows/workflow_clang_format.yml"
 
 permissions:
@@ -45,7 +53,9 @@ jobs:
           while IFS= read -r -d '' file; do
             case "$file" in
               toonz/sources/*.c|toonz/sources/*.cc|toonz/sources/*.cpp|toonz/sources/*.cxx|\
-              toonz/sources/*.h|toonz/sources/*.hh|toonz/sources/*.hpp|toonz/sources/*.hxx)
+              toonz/sources/*.h|toonz/sources/*.hh|toonz/sources/*.hpp|toonz/sources/*.hxx|\
+              tests/*.c|tests/*.cc|tests/*.cpp|tests/*.cxx|\
+              tests/*.h|tests/*.hh|tests/*.hpp|tests/*.hxx)
                 files+=("$file")
                 ;;
             esac

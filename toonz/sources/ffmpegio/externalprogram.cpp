@@ -22,7 +22,7 @@ namespace {
 // reached the program (known issue 76); passing them would let a scene drive
 // an external program with arguments, which the owner decides. To pass them,
 // switch this to true (and enable the DISABLED_ test in
-// tests/toonzlib/test_externfx_runner.cpp). Windows has always passed them.
+// tests/unit/toonzlib/test_externfx_runner.cpp). Windows has always passed them.
 constexpr bool kPassArgumentsOnUnix = false;
 
 bool runExternalProgram(const std::string &executablePath,

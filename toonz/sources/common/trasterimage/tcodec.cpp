@@ -17,7 +17,7 @@
 #endif
 
 #ifdef NEXTTOONZ_MINILZO
-// the iPad build: thirdparty/lzo/2.03/minilzo (tests/core/run_ios_noqt.sh)
+// the iPad build: thirdparty/lzo/2.03/minilzo (tests/unit/tnzcore/run_ios_noqt.sh)
 #include "minilzo.h"
 #else
 #include "lzo/lzoconf.h"
@@ -581,7 +581,7 @@ namespace {
 // The built-in service: LZO in the process (step 13a of
 // doc/nexttoonz_core_noqt.md), with the calls the lzocompress and
 // lzodecompress helpers made, so the bytes are the same
-// (tests/toonzlib/test_lzo_bytes.cpp).
+// (tests/unit/toonzlib/test_lzo_bytes.cpp).
 bool lzoInit() {
   static const bool ok = lzo_init() == LZO_E_OK;
   return ok;

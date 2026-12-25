@@ -311,7 +311,7 @@ namespace {
 
   To be checked again when SuperLU is upgraded (on Linux the system's is
   used): whether those two functions, or others, still keep such statics.
-  tests/thread/test_plastic_threads.cpp under ThreadSanitizer shows it.
+  tests/unit/thread/test_plastic_threads.cpp under ThreadSanitizer shows it.
 */
 void warmUp() {
   static std::once_flag once;

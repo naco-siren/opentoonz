@@ -374,7 +374,7 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 
 - 第一条已达成。
 - 第二条：三类测试都在 Linux、macOS 双架构和清洁剂 CI 上跑（Linux 235 个、macOS 230 个）；“阻塞合并”没有落实，见待定事项。
-- 第三条：参考工程有 29 个场景。除 D7 列出的类型各有一个单一功能的场景外，还有按特效族逐帧扫过 167 个特效的场景、覆盖全部 53 个颜色样式类的场景，和一个集中了舞台与 xsheet 功能的场景。尚未覆盖的列在 `toonz/sources/tests/README.md` 的 “Not covered yet”：几个特效、遮罩列、景深与立体摄像机、调色板动画、png 和 tlv 以外的栅格格式、输出设置。
+- 第三条：参考工程有 29 个场景。除 D7 列出的类型各有一个单一功能的场景外，还有按特效族逐帧扫过 167 个特效的场景、覆盖全部 53 个颜色样式类的场景，和一个集中了舞台与 xsheet 功能的场景。尚未覆盖的列在 `tests/README.md` 的 “Not covered yet”：几个特效、遮罩列、景深与立体摄像机、调色板动画、png 和 tlv 以外的栅格格式、输出设置。
 - 计划外做掉的：tcomposer 在 macOS 上的随机启动崩溃（Qt 5.15 把被拒绝的本地连接报告为已连接，随后在套接字通知回调里读已释放的内存）；tcomposer 和 tcleanupper 崩溃后下次启动卡在“重新打开窗口”模态框上；Intel Mac 上 Homebrew 的 libtiff 头文件盖住仓库里打过补丁的版本导致构建失败。测试发现的库问题记在 `doc/nexttoonz_known_issues.md`。
 
 ### Phase 1 离线渲染去 GL
@@ -491,7 +491,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 - 流水线：托管 runner 跑构建、单测、golden、对基准提交的 A/B、清洁剂、无 Qt 与 iPad 模拟器；所有者的主机由手动启动的脚本参与（不是自托管 runner），跑 GL 退路、GUI 自动化截图、性能、Linux 虚拟机，并发 commit status 与 PR 评论。
 - AI 验收读结果包，输出带证据的结论和待看清单；机器关卡决定通过与否，AI 不能翻案；已知差异登记表、盲比、金丝雀防止它随手盖章。
 - OpenToonz 里一个薄的 GUI 自动化钩子，只覆盖命令行覆盖不了的显示部分。
-- 已落地的第一件：测试夹具与基线的保护（`.githooks/`、CI 检查，`toonz/sources/tests/README.md` "Protected fixtures"）。
+- 已落地的第一件：测试夹具与基线的保护（`.githooks/`、CI 检查，`tests/README.md` "Protected fixtures"）。
 
 完成判据：
 

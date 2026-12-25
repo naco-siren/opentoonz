@@ -8,7 +8,7 @@
 // The built-in orientations: the sizes of the default xsheet layout
 // (TopToBottomOrientation and LeftToRightOrientation of toonzqt's
 // orientation.cpp with the layout preference at its default).
-// tests/toonzlib/test_orientation_core.cpp compares them, item by item,
+// tests/unit/toonzlib/test_orientation_core.cpp compares them, item by item,
 // with the interface's (decision Q17-E (a), step 17f).
 
 namespace {

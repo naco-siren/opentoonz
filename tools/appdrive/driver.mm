@@ -53,7 +53,7 @@
 #include "tvectorimage.h"
 #include "xsheetdragtool.h"
 #include "xsheetviewer.h"
-#include "tests/toonzlib/scene_canonical.h"
+#include "tests/unit/toonzlib/scene_canonical.h"
 
 #import <AppKit/AppKit.h>
 

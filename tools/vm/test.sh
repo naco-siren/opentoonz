@@ -6,7 +6,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/env.sh"
 export ASAN_OPTIONS=${1:-detect_leaks=1:halt_on_error=1}
-lsan=${2:-suppressions=$NT_CLONE/toonz/sources/tests/lsan.supp:print_suppressions=0}
+lsan=${2:-suppressions=$NT_CLONE/tests/lsan.supp:print_suppressions=0}
 if [ "$lsan" != "-" ]; then export LSAN_OPTIONS=$lsan; fi
 shift 2 2>/dev/null || shift $#
 [ $# -gt 0 ] || set -- -j 7

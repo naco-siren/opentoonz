@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 RUN_APP = REPO / "tools/sandbox/run_app.py"
-PROJECT = REPO / "toonz/sources/tests/fixtures/reference_project"
+PROJECT = REPO / "tests/fixtures/reference_project"
 sys.path.insert(0, str(RUN_APP.parent))
 import run_app  # noqa: E402
 

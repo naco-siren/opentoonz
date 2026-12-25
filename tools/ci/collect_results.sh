@@ -50,7 +50,7 @@ done
 if [ -d "$results/renders" ]; then
     mkdir -p "$results/sheets"
     root="$(pwd)"
-    tests="$root/toonz/sources/tests"
+    tests="$root/tests"
     [ -d "$root/tests/golden" ] && tests="$root/tests"
     python3 "$root/tools/nt/nexttoonz" sheet "$results/renders" --out "$results/sheets/overview.png" \
         --title "${GITHUB_JOB:-local} ${GITHUB_SHA:-}" >/dev/null ||

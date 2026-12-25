@@ -3,7 +3,7 @@
 #
 # The only code of the tree that includes Skia's headers. Like tnzcanvas it
 # has to build for iPadOS today: no Qt, no OpenGL, no tnzcore, which
-# tests/canvas_skia checks. Built only with WITH_SKIA, because Skia is not
+# tests/unit/tnzskia checks. Built only with WITH_SKIA, because Skia is not
 # yet something every build of the tree can be asked to provide.
 
 #-----------------------------------------------------------------------------

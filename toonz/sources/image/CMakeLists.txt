@@ -50,7 +50,7 @@ set(SOURCES
 
 # Can't build this on FreeBSD: libtiff requires internal API access.
 # Probably some one get luck to fix this.
-# (The iPad build reads the list above a line a file, tests/core/ios_core.sh,
+# (The iPad build reads the list above a line a file, tests/unit/tnzcore/ios_core.sh,
 # so they are taken out here.)
 if(NOT BUILD_TARGET_BSD)
     set(HEADERS ${HEADERS}

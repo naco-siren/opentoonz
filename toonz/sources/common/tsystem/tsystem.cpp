@@ -14,7 +14,7 @@
 // The file-system functions below are the ones of macOS, iOS and Linux; on
 // Windows they are still the Qt-based ones, in tsystem_qt.cpp
 // (doc/nexttoonz_core_noqt.md, step 6a). They do what QFileInfo, QDir and
-// QFile did here before, rule for rule; tests/core/test_tsystem_qt.cpp
+// QFile did here before, rule for rule; tests/unit/tnzcore/test_tsystem_qt.cpp
 // compares them with that code on a tree of every kind of entry.
 #ifndef _WIN32
 #include <algorithm>

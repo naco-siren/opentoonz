@@ -48,7 +48,7 @@ ls "$skia"/out/*/libskia.a > /dev/null 2>&1 ||
 # --- the core, as the iPad tests build it, and the app
 echo "编核心（第一次要几分钟，之后只编改过的）……"
 started=$SECONDS
-. "$root/toonz/sources/tests/core/ios_core.sh" simulator "$work" "$skia" ||
+. "$root/tests/unit/tnzcore/ios_core.sh" simulator "$work" "$skia" ||
   fail "编核心失败，上面是编译器的输出。"
 echo "  （用了 $((SECONDS - started)) 秒）"
 
@@ -63,7 +63,7 @@ started=$SECONDS
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
   fail "编演示程序失败，上面是编译器的输出。"
 cp "$demo/Info.plist" "$app/"
-levels=$root/toonz/sources/tests/fixtures/reference_project/drawings
+levels=$root/tests/fixtures/reference_project/drawings
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$app/levels/"
 # a minimal stuff folder (step 18e, decision Q18-H: the shell's arrangement,
@@ -78,7 +78,7 @@ cp "$stuff"/profiles/project_folders.txt "$app/stuff/profiles/"
 cp -R "$stuff"/profiles/layouts/settings "$app/stuff/profiles/layouts/"
 # the three basic scenes of the reference project (step 18f), in their
 # project (scenes.xml says which), with the levels they use
-project=$root/toonz/sources/tests/fixtures/reference_project
+project=$root/tests/fixtures/reference_project
 dst=$app/project/reference_project
 mkdir -p "$dst/scenes" "$dst/drawings"
 cp "$project"/reference_project_otprj.xml "$dst/"

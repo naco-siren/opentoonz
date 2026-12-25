@@ -19,7 +19,7 @@
 // iOS (the iPad, step 18e of doc/nexttoonz_core_noqt.md, decision Q18-I):
 // built with MACOSX, as macOS is; the branches below only where an iOS
 // app bundle differs (it is flat: <name>.app/<executable>, no Contents).
-// No desktop path changes (tests/core/test_tenv_paths.cpp pins macOS's).
+// No desktop path changes (tests/unit/tnzcore/test_tenv_paths.cpp pins macOS's).
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #endif

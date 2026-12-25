@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Configures, builds and tests the core without Qt (WITH_QT=OFF; see
-# doc/nexttoonz_core_noqt.md and toonz/sources/tests/README.md), checks that
+# doc/nexttoonz_core_noqt.md and tests/README.md), checks that
 # nothing in that build reached Qt, and, given a GoogleTest source tree,
 # runs the core tests in the iPad simulator as well.
 #
@@ -90,7 +90,7 @@ if [ "$gtest_src" != "-" ]; then
     fi
     echo "--- the core tests in the iPad simulator"
     NEXTTOONZ_BOOST_INCLUDE=$(sed -n 's/^Boost_INCLUDE_DIR:PATH=//p' "$build/CMakeCache.txt") \
-        "$root/toonz/sources/tests/core/run_ios_noqt.sh" simulator "$gtest_src" "$build/ios" "$ios_skia"
+        "$root/tests/unit/tnzcore/run_ios_noqt.sh" simulator "$gtest_src" "$build/ios" "$ios_skia"
     # the iPad program holds the core, statically
     if found=$(starts_processes "$build/ios/nexttoonz_core_noqt_tests_simulator"); then
         echo "the iPad test program can start a process:" $found >&2

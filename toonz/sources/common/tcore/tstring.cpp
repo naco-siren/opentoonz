@@ -35,7 +35,7 @@
 //
 //  These went through QString until Phase 2 of doc/nexttoonz_core_noqt.md,
 //  and they still give exactly what QString (Qt 5) gave, quirks included:
-//  tests/core/test_tstring_qt.cpp compares them with the old code over all
+//  tests/unit/tnzcore/test_tstring_qt.cpp compares them with the old code over all
 //  short byte strings, every code point and random strings.
 //
 //  to_wstring(s) was QString::fromStdString(s).toStdWString(). Qt decodes
@@ -302,7 +302,7 @@ bool equalsIgnoringCaseAsQString(const std::wstring &a, const std::wstring &b) {
 
 //-----------------------------------------------------------------------------
 //  Numbers and wildcards as Qt 5.15 read and wrote them (step 8a of
-//  doc/nexttoonz_core_noqt.md); tests/core/test_tstring_qt.cpp compares them
+//  doc/nexttoonz_core_noqt.md); tests/unit/tnzcore/test_tstring_qt.cpp compares them
 //  with Qt.
 
 namespace {

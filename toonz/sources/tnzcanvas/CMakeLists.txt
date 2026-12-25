@@ -2,7 +2,7 @@
 #
 # The one library of the tree that has to build for iPadOS today, so it may
 # depend on the C++ standard library only: no Qt, no OpenGL, no tnzcore. It
-# links nothing, and tests/canvas checks that its sources include nothing
+# links nothing, and tests/unit/tnzcanvas checks that its sources include nothing
 # from those either.
 
 set(HEADERS

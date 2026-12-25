@@ -2,12 +2,12 @@ name: Fixture Guard
 
 # Every commit a pull request or a push to nexttoonz/** brings in is checked
 # by .githooks/fixture-guard.sh: a change to the test fixtures or baselines
-# (toonz/sources/tests/fixtures/reference_project/, golden/expected/, the
+# (tests/fixtures/reference_project/, golden/expected/, the
 # checksum tables) needs a "Fixtures-Update: <reason>" line in its message,
 # or in the merge commit that brings it in, or the label "fixtures-update"
 # on the pull request. Backups, scene icons and .DS_Store under those folders
 # fail whatever the message or label. The same rules run locally in the
-# hooks (tools/setup-hooks.sh); see toonz/sources/tests/README.md.
+# hooks (tools/setup-hooks.sh); see tests/README.md.
 #
 # No build: a checkout with history and a shell.
 
@@ -57,4 +57,4 @@ jobs:
           fi
 
       - name: Test the hooks
-        run: sh toonz/sources/tests/hooks/test_fixture_guard.sh
+        run: sh tests/hooks/test_fixture_guard.sh

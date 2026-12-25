@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SOURCES = REPO / "toonz/sources"
-PROJECT = SOURCES / "tests/fixtures/reference_project"
+PROJECT = REPO / "tests/fixtures/reference_project"
 BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 
@@ -55,7 +55,7 @@ def driver(work: Path) -> Path:
     words = shlex.split(line)
     words = words[next(i for i, w in enumerate(words) if "c++" in Path(w).name or "clang" in Path(w).name):]
     words = words[:next(i for i, w in enumerate(words) if w in ("-MD", "-o"))]
-    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(SOURCES / "include"),
+    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(REPO), "-I", str(SOURCES / "include"),
                     "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
                     "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
     return lib

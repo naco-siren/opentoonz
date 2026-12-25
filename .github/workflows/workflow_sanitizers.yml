@@ -45,9 +45,9 @@ jobs:
       # tests, so these must be set for the build step as well as for ctest.
       # Leak checking is on, for the unit tests and for tcomposer. The leaks
       # the library is known to have are listed, one by one, in
-      # toonz/sources/tests/lsan.supp; anything else fails the job.
+      # tests/lsan.supp; anything else fails the job.
       ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
-      LSAN_OPTIONS: suppressions=${{ github.workspace }}/toonz/sources/tests/lsan.supp:print_suppressions=0
+      LSAN_OPTIONS: suppressions=${{ github.workspace }}/tests/lsan.supp:print_suppressions=0
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
       QT_QPA_PLATFORM: offscreen
     steps:

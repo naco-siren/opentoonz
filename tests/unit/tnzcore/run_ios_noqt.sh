@@ -1,0 +1,60 @@
+#!/bin/bash
+# Builds the part of the core that is off Qt, with the core tests that need
+# no more, for iPadOS and, for the simulator, runs them (see ../../ios/ios_gtest.sh).
+# The core itself, with its third-party code from the tree, is compiled by
+# ios_core.sh (since step 14.1 of doc/nexttoonz_core_noqt.md, shared with
+# the iPad demo shell, tools/ios/run_demo.sh); the tests are the
+# NEXTTOONZ_CORE_NOQT_TEST_SOURCES of tests/CMakeLists.txt, as the
+# WITH_QT=OFF build has them.
+#
+#   run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> \
+#       <skia dir>
+#
+# <skia dir> is an unpacked JetBrains skia-pack archive for the matching
+# target (iosSim-Release-x64 on an Intel Mac, iosSim-Release-arm64 on Apple
+# Silicon, ios-Release-arm64 for a real iPad; ci-scripts/skia/skia_pack.sh).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+sources=$(cd "$here/../../../toonz/sources" && pwd)
+testsroot=$(cd "$here/../.." && pwd)
+mode=$1
+gtest=$2
+work=$3
+skia=$4
+
+. "$here/ios_core.sh" "$mode" "$work" "$skia"
+
+tests=()
+while read -r f; do tests+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$testsroot}"); done \
+  < <(ios_cmake_list "$testsroot/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
+
+"$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
+    "${ios_core_flags[@]}" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$testsroot/fixtures/reference_project\"" \
+    -DNEXTTOONZ_CORE_DATA_DIR="\"$testsroot/unit/tnzcore/data\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    "${tests[@]}" "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+
+# Since step 19h stdfx's tests and the engine's, as the WITH_QT=OFF build has
+# them (tests/unit/fx_noqt, tests/unit/engine), each with its own main(): on an Intel
+# Mac the simulator is held to the same pinned pixels as macOS.
+tests=$testsroot
+export NEXTTOONZ_GTEST_OWN_MAIN=1
+"$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_fx_noqt_tests -- \
+    "${ios_core_flags[@]}" -DNEXTTOONZ_FX_TESTS -I"$tests/unit/toonzlib" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/fx/data\"" \
+    "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
+    "$tests/unit/fx/test_fx_pins.cpp" "$tests/unit/fx/test_fx_placeholders.cpp" \
+    "$tests/unit/fx_noqt/test_without_service_noqt.cpp" \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+"$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
+    "${ios_core_flags[@]}" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_GOLDEN_DIR="\"$tests/golden/expected\"" \
+    -DNEXTTOONZ_ENGINE_DATA_DIR="\"$tests/unit/engine/data\"" \
+    "$tests"/unit/engine/{engine_test_main,test_engine,test_renderjob,test_renderbuffers,test_scenefile,test_convertjob,test_cleanupjob,test_fx_frames}.cpp \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"
