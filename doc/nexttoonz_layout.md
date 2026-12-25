@@ -12,7 +12,7 @@
 2. 现状（实测）
 3. 约束
 4. 目标布局
-5. 迁移步骤（5.3 到 5.6 节：第 0 到 3 步实际做成的样子）
+5. 迁移步骤（5.3 到 5.7 节：第 0 到 9 步实际做成的样子）
 6. 与 CLI/CI 文档的交点
 7. 路线图条目（拟加进计划的原文）
 8. 需要所有者决定的问题
@@ -552,6 +552,38 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 
 **验证。** `tools/docs/check_links.py`：34 个文件、86 个相对链接、0 个问题。
 
+### 5.7 第 4a 到 9 步实际做成的样子（2026-12-24 到 25）
+
+所有者 2026-12-24 说合并上游做完后接着做布局。分支 `wip/layout` 从 `wip/upstream-merge` 的末端（`8e5a7e764`）开，只在本地，没有合进 phase0、没有推送。顺序是 4a、4b、6、5、8、7、9：第 8 步提前到第 7 步之前，先删掉要删的，第 7 步就少搬一个目录；第 9 步分两个提交，先只有 `git mv`，再改 CMake 和路径。第 10 到 12 步没做（第 10 步按 Q5 在 Phase 3 里程碑一之后）。
+
+| 步 | 提交 | 做了什么 | 怎样验收的 |
+|---|---|---|---|
+| 4a | `8223063e2` | `NEXTTOONZ_ROOT` 在 `toonz/sources` 里设一次，取代 `../../thirdparty`、`${CMAKE_SOURCE_DIR}/../cmake`、`../install`、`../../stuff`、`../../plugins`、`../../sources/<x>`；`../../../qss` 指构建出来的包里，不动 | 三个构建路径归一后编译命令、`build.ninja`、ctest 列表逐字相同；ctest 无 Qt 698、默认 1165 全过 |
+| 4b | `71580cc82` | `.qm` 写进 `<构建>/stuff/config/loc/`，打包（macOS、Windows 的 portablestuff）、Linux 安装、沙箱脚本从那里拿 | `WITH_TRANSLATION=ON` 改前改后：70 个 `.qm` 逐字节相同，macOS 打包的 portablestuff 1835 个文件哈希相同；Windows 打包与 Linux 安装没跑 |
+| 6 | `fadd4e45b` | 根上的 `CMakeLists.txt` 与 `CMakePresets.json`；`CMAKE_SOURCE_DIR` 指 `toonz/sources` 的地方改用 `NEXTTOONZ_SOURCES` | 从 `toonz/sources` 配置的三个构建逐字相同；从根配置只有仓库外源文件（thirdparty、plugins）的目标文件名不同 |
+| 5 | `cd997f590` | 按用途的预设（4.9 节）在 `build/<预设名>`；CI 每个作业用自己的预设从根配置；本机工具改用 `build/noqt`、`build/noqt-tsan`、`build/dev` | 与旧的 `toonz/build*` 比：编译命令相同，除仓库外源文件的目标名、Skia 包经 `local/cache` 的同一目录、Skia 试验（dev 里不带）和 noqt-tsan 的 LZO；从零编：noqt 698、noqt-tsan 697、dev 1157 全过 |
+| 8 | `8b0157a8d` | 删 `translations_docs/`、`appveyor.yml`、`tests/skia_spike/` 与 `WITH_SKIA_SPIKE`、`beautification.sh`；`include/toonz4.6` 还有人用，随第 9 步搬 | 编译命令不变；noqt 698、dev 1157 全过 |
+| 7 | `b04422744` | `toonz/sources/tests` 搬到根上的 `tests/`，单元测试按库分在 `tests/unit/<库>/`（4.4 节），`.clang-format` 搬到根 | 编译命令映射后相同，只有三个测试插件的目标路径少一层 `../`；ctest 名字和标签相同；noqt 698、dev 1157 全过 |
+| 9 | `47a49110e`、`6da989ee3` | 核心库搬进 `core/`，见下 | 见下 |
+
+**与本文原计划不同的地方。**
+
+- 第 5 步没有 `CMakeUserPresets.json`：用户预设不能重用项目预设的名字，给不了 `dev` 本机路径。改为 `toonz/cmake/NextToonzLocal.cmake`：配置时没给的 `Python3_EXECUTABLE`、`OpenCV_DIR`、`NEXTTOONZ_SKIA_PACK_DIR` 从 `local/cache` 补上，主检出和工作树里 `cmake --preset dev` 都不用参数；没有 `local/` 的地方（CI）什么都不变。OpenGL 画布测试并进 `dev`，没有单独的 `gl-tests`；iOS 的预设没做（iPad 测试和演示壳仍走脚本）。
+- 测试仍由 `toonz/sources/CMakeLists.txt` 加进来（`add_subdirectory` 带二进制目录），以便看得见各库和导入的 Qt 目标；所以构建树里仍有 `toonz/sources/` 这一层，核心库也在原来的构建子目录（`build/<预设>/toonz/sources/<库>`），ctest 名字不变，CI 从构建树里读的路径（golden、Testing、目标名）不变。
+- Windows：CMake 和代码跟着搬、没删；CI 从根配置进 `build/ci-windows`（生成器用运行器的，不用预设）。能不能编没有验证。
+- 上游的构建文档（多语言）没改，属于第 11 步。工作树没有搬（仍在 `toonz/build-phase1/src`）。
+
+**第 9 步。** 核心是无 Qt 构建编的 12 个库：`tnzcore`、`tnzbase`、`tnzext`、`toonzlib`、`image`、`sound`、`colorfx`、`stdfx`、`tnzcanvas`（目录 `core/canvas`）、`tnzskia`（`core/canvas-skia`）、`nexttoonzengine`（`core/engine`）、`tnzfxplugins`（`core/fxplugins`），加上只有头的 `tcg`（`core/tcg/include/tcg`）。
+
+- **归属逐个文件定。** 被哪个目标编译就归哪个库；头文件看导出宏（`DVAPI`、`DVVAR` 背后各库的宏）、所在目录、哪个 CMakeLists 列着它；核心有人用的头归用它的最底层核心库。`common/` 下各子目录跟着编它们的库走（多数进 `core/tnzcore`，`expressions` 等进 `core/tnzbase`）。头进 `core/<库>/include/<原来的相对路径>`，所以 `#include "toonz/xxx.h"` 这种写法一行没改，文件名也没改（4.3 节的 H2）。
+- **搬了多少。** 1406 个文件 `git mv`（全部 R100）：1322 个进 `core/`，84 个原来混在核心目录里、但只由 UI 库编译的文件进各自 UI 库的目录（例如 `common/tgl` → `tnzglview/tgl/`，`image/ffmpeg` → `ffmpegio/image/ffmpeg/`，`toonzlib/scriptbinding*.cpp` → `toonzscript/toonzlib/`，`stdfx/shaderfx.cpp` 等 → `stdfxgl/stdfx/`）。这算提前做了一点第 10 步，但不这样搬，那些文件就只能留在 `core/` 里由 UI 库跨目录编译。228 个 UI 或无人用的头留在 `toonz/sources/include`（`toonzqt/` 95 个、`tw/` 44 个、`tools/` 35 个等），第 10 步再分。
+- **核心看不到 UI 的头。** `toonz/sources/CMakeLists.txt` 先加核心库，那时包含路径上只有 13 个 `core/*/include`；加完核心才加 `toonz/sources/include`，再加 UI 库和程序（带 Qt 的构建里核心库因此排到了 UI 库前面，两组内部顺序照旧）。新加 ctest `layout.core_include_dirs`（`tests/layout/`）：每个核心目标的 `INCLUDE_DIRECTORIES`（含传递来的，由 `file(GENERATE)` 写出）里不能有仓库里 `core/`、`thirdparty/`、构建目录以外的目录；拿一个故意带 `toonz/sources/include` 的列表试过，会失败。为此：插件接口的三个头搬进 `core/fxplugins/include`，`tnzfxplugins` 公开的包含目录从 `toonzqt/` 改成它自己的 `include/`（示例插件的 `PLUGINSDK_ROOT` 跟着改）；`toonzlib` 去掉 `toonzfarm/include`（ninja 的依赖表显示它从中一个头都没包含）；`tnzcore`、`tnzbase` 去掉不存在的 `common/flash`；原在 UI 目录、核心在用的 `cellposition.h`、`historytypes.h`、`tstencilcontrol.h` 归核心。
+- **其余跟着改的。** 搬家断掉的 34 行相对 `#include`（指回同一个文件）、画布头自包含测试（现在读三个库的 `canvas/` 头）、iPad 的 `ios_core.sh` 和两个 `run_ios.sh`、clang-format workflow 的路径过滤、MyPaint 表和大小写表生成器的输出路径。
+- **翻译。** 生成 `.ts` 的 `translate_update_*` 目标不在默认构建里，所以搬家不改 `.ts`。以后有人跑它，`.ts` 里的位置行（`<location filename=...>`）会变成新路径，文字不变；`toonzlib.ts` 的 scriptbinding 位置同理（Q19-A）。
+- **验收。** 与第 7 步之后的树比：`build/dev`、`build/noqt`、`build/noqt-tsan` 的每条编译命令把路径映射回去后相同，只差上面说的包含目录；ninja 的依赖表显示 `build/dev` 的 1635 个、`build/noqt` 的 756 个目标文件包含的头一个不差（映射路径后；toonzscript 的 moc 文件跟着头换了生成路径）；链接出来的 57 个库和程序相同；ctest noqt 699、dev 1158 全过（各多出新的那一个检查，golden 在内）；iPad 模拟器上核心 261、fx 7、引擎 47、画布 29、Skia 画布 56 个测试通过。没有做的：macOS 包 `Contents/` 下的逐文件比较（没有第 9 步之前的打包快照；链接目标相同、打包脚本没改）。
+
+**全量验证（第 9 步之后，`6da989ee3`）。** `tools/full_run.sh`：noqt 699、noqt-tsan 698 全过；dev 1158 里 `golden_gl_threads` 超时一次，是在机器负载 80 到 97 的时候（别的会话的模拟器占满了 CPU；已知问题第 159 条，与布局无关，布局之前的 tcomposer 在同样的负载下一样慢），负载降下来后单独重跑通过；appdrive 22 条记录全部与记录逐字相同。`ci-scripts/check_core_links.sh build/dev`：12 个核心库不链 Qt、不链 OpenGL。Linux 虚拟机（ASan/LSan，`asan` 预设，`build/asan`）：1115 个测试过了 1114 个，没过的是一向在虚拟机里不过的 `golden_fx_sweep_font_a`（基线要 GitHub 运行器上的字体）；新的布局检查在 Linux 上也过。并排对照全量（官方 1.8.0、phase0 快照、我们的 `build/dev`）：69 条用例，没有未登记的差异，没有没做成的步骤，检查全过；与合并上游后的那一轮比，每条用例的差异数都相同，只是上一轮的几处不稳定这次没出现。`tools/docs/check_links.py` 通过。
+
 ---
 
 ## 6. 与 CLI/CI 文档的交点
@@ -601,6 +633,8 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 ## 8. 需要所有者决定的问题
 
 **决定（2026-11-19，所有者委托主会话拍板的部分）：** Q1 取 (a)（`doc/review/`，普通 git，单张 300 KB、按主题定预算，超预算转 (c)）；Q2 取 (a)（主检出里忽略的 `local/`）；Q3 取 (a)（长期工作树放 `~/Workspace/opentoonz-wt/<分支>/`，Phase 2 工作树在其会话空闲、工作区干净时移动并全量重编）；Q6 取 (a)（一次性验收脚本入库到 `tools/*/records/`，不保证以后能跑）；Q8 同意按清单在分叉时删除（toonzfarm、扫描仪、stopmotion 仍按计划待定事项另议）。**留给所有者的：** Q4（源码树的目标形状）、Q5（搬家时机）、Q7（第 0 步的删除清单：约 3.3 GB 本机数据和保留哪几个 app 快照）。第 0 步（5.3 节）没有删任何东西：Q7 的候选都收在主检出的 `local/to-delete/`，`MANIFEST.md` 列着大小和理由，看过之后一条命令删掉；三个 app 快照都留着。第 3 步有 4 张图超出单张 300 KB 的预算，放在单独的提交里（5.6 节），保留还是缩小待定。下面保留原文作为依据。
+
+**决定（2026-12-24，所有者说接着做布局，主会话按稿子倾向定）：** Q4 取 (a)（`core/`、`ui/`、`apps/`，头按库分、文件名不变）；Q5 取 (a)，现在搬核心（第 9 步），UI 库和程序搬进 `ui/`、`apps/`（第 10 步）在 Phase 3 里程碑一之后。第 4a 到 9 步做成的样子见 5.7 节。Q7 仍等所有者：`local/to-delete/` 没有删。
 
 **Q1 审阅图片放在哪。** (a) 版本库的 `doc/review/`，普通 git，单张 300 KB、按主题定预算；(b) 版本库里走 LFS；(c) 单独的仓库。倾向 (a)，超预算时转 (c)。比较见 4.7 节。
 
