@@ -1,9 +1,9 @@
 """Where things are: the repository, its fixtures, and the machine-local root.
 
 Nothing is hard-coded to one machine. The repository root is found from this
-file's location; the tests directory is looked up both where it is today
-(toonz/sources/tests) and where doc/nexttoonz_layout.md (step 7) moves it
-(tests/), so the tools keep working across that move. The machine-local root
+file's location; the tests directory is looked up both in tests/, where
+doc/nexttoonz_layout.md (step 7) moved it, and in toonz/sources/tests, where it
+was before, so the tools also work on an older checkout. The machine-local root
 is local/ in the main checkout (doc/nexttoonz_layout.md, section 4.8), found
 through git's common directory so that every worktree shares it, or
 $NEXTTOONZ_LOCAL.

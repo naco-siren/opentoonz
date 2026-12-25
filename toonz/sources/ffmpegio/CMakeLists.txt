@@ -14,27 +14,27 @@
 set(HEADERS
     ../include/ffmpegio.h
     ../include/thirdparty.h
-    ../image/ffmpeg/tiio_gif.h
-    ../image/ffmpeg/tiio_webm.h
-    ../image/ffmpeg/tiio_apng.h
-    ../image/ffmpeg/tiio_mp4.h
-    ../image/ffmpeg/tiio_ffmpeg.h
-    ../image/ffmpeg/tiio_ff_mov.h
-    ../sound/ffmpeg/tsio_ffmpeg.h
-    ../image/sprite/tiio_sprite.h
+    image/ffmpeg/tiio_gif.h
+    image/ffmpeg/tiio_webm.h
+    image/ffmpeg/tiio_apng.h
+    image/ffmpeg/tiio_mp4.h
+    image/ffmpeg/tiio_ffmpeg.h
+    image/ffmpeg/tiio_ff_mov.h
+    sound/ffmpeg/tsio_ffmpeg.h
+    image/sprite/tiio_sprite.h
 )
 set(SOURCES
     ffmpegio.cpp
     externalprogram.cpp
-    ../image/ffmpeg/tiio_gif.cpp
-    ../image/ffmpeg/tiio_webm.cpp
-    ../image/ffmpeg/tiio_apng.cpp
-    ../image/ffmpeg/tiio_mp4.cpp
-    ../image/ffmpeg/tiio_ffmpeg.cpp
-    ../image/ffmpeg/tiio_ff_mov.cpp
-    ../sound/ffmpeg/tsio_ffmpeg.cpp
-    ../toonzlib/thirdparty.cpp
-    ../image/sprite/tiio_sprite.cpp
+    image/ffmpeg/tiio_gif.cpp
+    image/ffmpeg/tiio_webm.cpp
+    image/ffmpeg/tiio_apng.cpp
+    image/ffmpeg/tiio_mp4.cpp
+    image/ffmpeg/tiio_ffmpeg.cpp
+    image/ffmpeg/tiio_ff_mov.cpp
+    sound/ffmpeg/tsio_ffmpeg.cpp
+    toonzlib/thirdparty.cpp
+    image/sprite/tiio_sprite.cpp
 )
 
 add_library(ffmpegio SHARED ${HEADERS} ${SOURCES})

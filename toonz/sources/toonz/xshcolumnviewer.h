@@ -11,8 +11,8 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/txsheet.h"
 
-#include "../include/tundo.h"
-#include "../include/historytypes.h"
+#include "tundo.h"
+#include "historytypes.h"
 
 #include <QWidget>
 #include <QListWidget>

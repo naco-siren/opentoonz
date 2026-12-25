@@ -4,10 +4,11 @@
 #
 #   tools/full_run.sh [--no-build] [--skip-appdrive]
 #
-# Builds and tests, in this checkout's toonz/:
-#   build-noqt        ctest
-#   build-noqt-tsan   ctest under TSan (halt_on_error=1)
-#   build             ctest (with Qt), then tools/appdrive/drive.py --check:
+# Builds and tests, in this checkout's build/ (the presets of CMakePresets.json:
+# cmake --preset <name> makes them):
+#   noqt              ctest
+#   noqt-tsan         ctest under TSan (halt_on_error=1)
+#   dev               ctest (with Qt), then tools/appdrive/drive.py --check:
 #                     every case of tools/appdrive/cases, no "CACHE" line, each
 #                     log byte for byte its record in tools/appdrive/records
 # A build directory that is not there is reported and counts as a failure.
@@ -39,7 +40,7 @@ failed=""
 summary() { grep -E "tests passed|\*\*\*(Failed|Timeout|Exception)|\((Failed|Timeout)\)" "$1" | head -20; }
 
 suite() {  # suite <build dir> <name> <env...>
-  local dir=$repo/toonz/$1 name=$2; shift 2
+  local dir=$repo/build/$1 name=$2; shift 2
   if [ ! -d "$dir" ]; then echo "$name: no $dir"; failed="$failed $name"; return; fi
   if [ $build = 1 ]; then
     cmake --build "$dir" > "$out/$name-build.log" 2>&1 || { echo "$name: build failed, see $out/$name-build.log"; failed="$failed $name"; return; }
@@ -50,12 +51,12 @@ suite() {  # suite <build dir> <name> <env...>
   [ $rc = 0 ] || failed="$failed $name"
 }
 
-suite build-noqt noqt
-suite build-noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
-suite build qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
+suite noqt noqt
+suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
+suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
 
 if [ $appdrive = 1 ]; then
-  app=$repo/toonz/build/toonz/OpenToonz.app
+  app=$repo/build/dev/toonz/sources/toonz/OpenToonz.app
   if [ ! -d "$app" ] || [ ! -x "$py" ]; then
     echo "appdrive: no $app or no $py"; failed="$failed appdrive"
   else

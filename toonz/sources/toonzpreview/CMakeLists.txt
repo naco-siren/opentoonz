@@ -21,8 +21,8 @@ message("Bin: " ${CMAKE_CURRENT_BINARY_DIR})
 
 target_include_directories(toonzpreview PRIVATE
     ../include/toonzqt
-    ../include/toonz
-    ../include/tcg
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz
+    ${NEXTTOONZ_ROOT}/core/tcg/include/tcg
     ${Qt5Widgets_INCLUDE_DIRS}
 )
 

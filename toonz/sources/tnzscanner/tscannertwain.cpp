@@ -9,8 +9,8 @@
 using namespace TScannerUtil;
 
 extern "C" {
-#include "../common/twain/ttwain_util.h"
-#include "../common/twain/ttwain_global_def.h" /* forward declare functions */
+#include "twain/ttwain_util.h"
+#include "twain/ttwain_global_def.h" /* forward declare functions */
 }
 
 /* callback used to handle TTWAIN done/error status*/

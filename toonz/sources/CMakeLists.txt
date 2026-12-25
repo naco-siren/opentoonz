@@ -9,6 +9,18 @@ message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 
 project(OpenToonz LANGUAGES C CXX)
 
+# The repository root: what is outside toonz/sources is found from it, not
+# from where this file or the build directory is (doc/nexttoonz_layout.md,
+# step 4a). A CMakeLists.txt above this one may set it.
+if(NOT DEFINED NEXTTOONZ_ROOT)
+    get_filename_component(NEXTTOONZ_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+endif()
+# This directory, whether it is the top of the build or not (step 6).
+set(NEXTTOONZ_SOURCES ${CMAKE_CURRENT_LIST_DIR})
+# What this machine's local/cache has, for what the configure did not give
+# (step 5).
+include(${NEXTTOONZ_ROOT}/toonz/cmake/NextToonzLocal.cmake)
+
 #-----------------------------------------------------------------------------
 # Platform Specific Defaults
 
@@ -120,7 +132,7 @@ option(WITH_CANON "Build with Canon DSLR support - Requires Canon SDK" OFF)
 option(WITH_TRANSLATION "Generate translation projects as well" ON)
 option(WITH_WINTAB "(Windows only) Build with customized Qt with WinTab support. https://github.com/shun-iwasawa/qt5/releases/tag/v5.15.2_wintab" OFF)
 option(WITH_TESTS "Build the GoogleTest unit tests and register ctest targets" ON)
-option(WITH_SKIA "Build tnzskia, the canvas backend that rasterises with Skia (see tnzskia/CMakeLists.txt for where Skia comes from)" OFF)
+option(WITH_SKIA "Build tnzskia, the canvas backend that rasterises with Skia (see core/canvas-skia/CMakeLists.txt for where Skia comes from)" OFF)
 option(WITH_QT "Build everything that needs Qt. OFF builds only the core libraries, or the parts of them, that are off Qt already, with their tests (doc/nexttoonz_core_noqt.md)" ON)
 
 # The fxs made with OpenCV (the lazy brush and the bloom): the build without Qt
@@ -172,11 +184,11 @@ message("PLATFORM:" ${PLATFORM})
 #-----------------------------------------------------------------------------
 # Third Party & System Libs
 
-include(${CMAKE_SOURCE_DIR}/../cmake/util_compiler.cmake)
+include(${NEXTTOONZ_ROOT}/toonz/cmake/util_compiler.cmake)
 
-get_filename_component(SDKROOT ../../thirdparty/ ABSOLUTE)
+get_filename_component(SDKROOT ${NEXTTOONZ_ROOT}/thirdparty/ ABSOLUTE)
 message(STATUS "SDK Root:" ${SDKROOT})
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/../cmake")
+list(APPEND CMAKE_MODULE_PATH "${NEXTTOONZ_ROOT}/toonz/cmake")
 if(BUILD_ENV_APPLE)
     set(THIRDPARTY_LIBS_HINTS "/usr/local/Cellar/" "/opt/include" ${SDKROOT})
 elseif(BUILD_ENV_MSVC OR BUILD_ENV_UNIXLIKE)
@@ -315,9 +327,27 @@ if(BUILD_ENV_APPLE)
     endif()
 endif()
 
-include_directories(
-    include
+# The core libraries' public headers (doc/nexttoonz_layout.md, step 9): each
+# core library keeps its own in core/<library>/include, under the names they
+# had in include/, so no #include line changed. Only these are visible to
+# the core libraries; the headers of the UI libraries, still in include/, are
+# added after the core libraries (below), for what comes after them.
+set(NEXTTOONZ_CORE_INCLUDE_DIRS
+    ${NEXTTOONZ_ROOT}/core/tcg/include
+    ${NEXTTOONZ_ROOT}/core/canvas/include
+    ${NEXTTOONZ_ROOT}/core/canvas-skia/include
+    ${NEXTTOONZ_ROOT}/core/tnzcore/include
+    ${NEXTTOONZ_ROOT}/core/tnzbase/include
+    ${NEXTTOONZ_ROOT}/core/tnzext/include
+    ${NEXTTOONZ_ROOT}/core/image/include
+    ${NEXTTOONZ_ROOT}/core/sound/include
+    ${NEXTTOONZ_ROOT}/core/colorfx/include
+    ${NEXTTOONZ_ROOT}/core/toonzlib/include
+    ${NEXTTOONZ_ROOT}/core/stdfx/include
+    ${NEXTTOONZ_ROOT}/core/fxplugins/include
+    ${NEXTTOONZ_ROOT}/core/engine/include
   )
+include_directories(${NEXTTOONZ_CORE_INCLUDE_DIRS})
 
 # Find the QtWidgets library
 if(WITH_QT)
@@ -747,7 +777,7 @@ if(WITH_TRANSLATION)
     function(add_translation module)
         set(translation)
         foreach(lang ${LANG_CODES})
-            set(name "${CMAKE_SOURCE_DIR}/translations/${lang}/${module}.ts")
+            set(name "${NEXTTOONZ_SOURCES}/translations/${lang}/${module}.ts")
             list(APPEND translation ${name})
             set_source_files_properties(${name} PROPERTIES
                 OUTPUT_LOCATION "${CMAKE_BINARY_DIR}/loc/${lang}"
@@ -772,11 +802,14 @@ if(WITH_TRANSLATION)
         foreach(idx RANGE 0 ${LAST_INDEX})
             list(GET LANG_CODES ${idx} lang)
             list(GET LANG_DISPLAY_NAMES ${idx} lang_disp_name)
-            set(ts_file "${CMAKE_SOURCE_DIR}/translations/${lang}/${ts_name}.ts")
-            set(qm_dir  "${CMAKE_BINARY_DIR}/../../stuff/config/loc/${lang_disp_name}")
+            set(ts_file "${NEXTTOONZ_SOURCES}/translations/${lang}/${ts_name}.ts")
+            # Into the build directory, laid out as stuff/ is: packaging and
+            # install put it over the copy of the repository's stuff/
+            # (doc/nexttoonz_layout.md, step 4b).
+            set(qm_dir  "${CMAKE_BINARY_DIR}/stuff/config/loc/${lang_disp_name}")
             set(qm_file "${qm_dir}/${ts_name}.qm")
             # Temporarily generate qm files directly under loc, then rename them to respective language folders
-            set(qm_tmp_dir  "${CMAKE_BINARY_DIR}/../../stuff/config/loc")
+            set(qm_tmp_dir  "${CMAKE_BINARY_DIR}/stuff/config/loc")
             set(qm_tmp_file "${qm_tmp_dir}/${lang}_${ts_name}.qm")
 
             # Ensure output directory exists at configure time (safe for parallel builds)
@@ -800,6 +833,37 @@ endif()
 set(CMAKE_C_FLAGS "${C_WARNINGS} ${CMAKE_C_FLAGS}")
 set(CMAKE_CXX_FLAGS "${CXX_WARNINGS} ${CMAKE_CXX_FLAGS}")
 
+# A core library: its folder in core/ (named <folder> when it is not the
+# library's name), built in the build tree where it always was
+# (toonz/sources/<library> under the build directory).
+# Its compiled targets are collected in NEXTTOONZ_CORE_TARGETS.
+macro(nexttoonz_add_core lib)
+    if(${ARGC} GREATER 1)
+        set(_nt_core_dir ${NEXTTOONZ_ROOT}/core/${ARGV1})
+    else()
+        set(_nt_core_dir ${NEXTTOONZ_ROOT}/core/${lib})
+    endif()
+    add_subdirectory(${_nt_core_dir} ${lib})
+    get_property(_nt_core_targets DIRECTORY ${_nt_core_dir} PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_nt_target ${_nt_core_targets})
+        get_target_property(_nt_type ${_nt_target} TYPE)
+        if(_nt_type MATCHES "^(SHARED|STATIC|MODULE|OBJECT)_LIBRARY$")
+            list(APPEND NEXTTOONZ_CORE_TARGETS ${_nt_target})
+        endif()
+    endforeach()
+endmacro()
+
+# What each core target has on its include path, for the test
+# layout.core_include_dirs (tests/layout/check_core_include_dirs.cmake).
+macro(nexttoonz_write_core_include_dirs)
+    set(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE ${CMAKE_BINARY_DIR}/core_include_dirs.txt)
+    set(_nt_content "")
+    foreach(_nt_target ${NEXTTOONZ_CORE_TARGETS})
+        string(APPEND _nt_content "${_nt_target}=$<TARGET_PROPERTY:${_nt_target},INCLUDE_DIRECTORIES>\n")
+    endforeach()
+    file(GENERATE OUTPUT ${NEXTTOONZ_CORE_INCLUDE_DIRS_FILE} CONTENT "${_nt_content}")
+endmacro()
+
 if(NOT WITH_QT)
     # Without Qt: the core, the same libraries from the same sources as in
     # the build with Qt (step 20g of doc/nexttoonz_core_noqt.md), without what
@@ -809,24 +873,25 @@ if(NOT WITH_QT)
         list(APPEND NEXTTOONZ_CANVAS_LIBS tnzskia)
     endif()
     set(NEXTTOONZ_CANVAS_LIB_FILES "")
-    add_subdirectory(tnzcanvas)
+    nexttoonz_add_core(tnzcanvas canvas)
     if(WITH_SKIA)
-        add_subdirectory(tnzskia)
+        nexttoonz_add_core(tnzskia canvas-skia)
     endif()
-    add_subdirectory(tnzcore)
-    add_subdirectory(colorfx)
-    add_subdirectory(image)
-    add_subdirectory(tnzbase)
-    add_subdirectory(fxplugins)
-    add_subdirectory(tnzext)
-    add_subdirectory(sound)
-    add_subdirectory(toonzlib)
-    add_subdirectory(stdfx)
-    add_subdirectory(engine)
+    nexttoonz_add_core(tnzcore)
+    nexttoonz_add_core(colorfx)
+    nexttoonz_add_core(image)
+    nexttoonz_add_core(tnzbase)
+    nexttoonz_add_core(fxplugins)
+    nexttoonz_add_core(tnzext)
+    nexttoonz_add_core(sound)
+    nexttoonz_add_core(toonzlib)
+    nexttoonz_add_core(stdfx)
+    nexttoonz_add_core(engine)
+    nexttoonz_write_core_include_dirs()
 
     if(WITH_TESTS)
         enable_testing()
-        add_subdirectory(tests)
+        add_subdirectory(${NEXTTOONZ_ROOT}/tests ${CMAKE_CURRENT_BINARY_DIR}/tests)
     endif()
     return()
 endif()
@@ -842,34 +907,42 @@ foreach(_canvas_lib ${NEXTTOONZ_CANVAS_LIBS})
     list(APPEND NEXTTOONZ_CANVAS_LIB_FILES "$<TARGET_FILE:${_canvas_lib}>")
 endforeach()
 
-add_subdirectory(tnzcanvas)
+# The core libraries first (in core/, step 9 of doc/nexttoonz_layout.md):
+# they see only the core's headers.
+nexttoonz_add_core(tnzcanvas canvas)
 if(WITH_SKIA)
-    add_subdirectory(tnzskia)
+    nexttoonz_add_core(tnzskia canvas-skia)
 endif()
+nexttoonz_add_core(tnzcore)
+nexttoonz_add_core(tnzbase)
+nexttoonz_add_core(fxplugins)
+nexttoonz_add_core(tnzext)
+nexttoonz_add_core(toonzlib)
+nexttoonz_add_core(stdfx)
+nexttoonz_add_core(sound)
+nexttoonz_add_core(colorfx)
+nexttoonz_add_core(image)
+# the engine API (step 11 of doc/nexttoonz_core_noqt.md)
+nexttoonz_add_core(engine)
+nexttoonz_write_core_include_dirs()
+
+# Then the UI libraries and the programs, which see the UI libraries'
+# headers as well (include/, until step 10 gives them their own).
+include_directories(include)
+
 add_subdirectory(tnzglcanvas)
-add_subdirectory(tnzcore)
-add_subdirectory(tnzbase)
-add_subdirectory(fxplugins)
-add_subdirectory(tnzext)
-add_subdirectory(toonzlib)
 # the members of the core's classes with Qt types (step 20c)
 add_subdirectory(tnzqt)
 add_subdirectory(tnzscanner)
 add_subdirectory(toonzfarm/tfarm)
-add_subdirectory(stdfx)
-add_subdirectory(sound)
-add_subdirectory(colorfx)
 add_subdirectory(tnzglview)
 add_subdirectory(toonzglview)
 # the GPU fxs, out of stdfx (step 19e)
 add_subdirectory(stdfxgl)
 # the scripts (QtScript), out of toonzlib since step 19b
 add_subdirectory(toonzscript)
-add_subdirectory(image)
 add_subdirectory(toonzqt)
 add_subdirectory(tnztools)
-# the engine API (step 11 of doc/nexttoonz_core_noqt.md)
-add_subdirectory(engine)
 # the formats through ffmpeg, which the desktop hosts register (step 13d)
 add_subdirectory(ffmpegio)
 
@@ -895,5 +968,5 @@ endif()
 # Tests (NextToonz). GoogleTest unit tests and tcomposer golden renders.
 if(WITH_TESTS)
     enable_testing()
-    add_subdirectory(tests)
+    add_subdirectory(${NEXTTOONZ_ROOT}/tests ${CMAKE_CURRENT_BINARY_DIR}/tests)
 endif()

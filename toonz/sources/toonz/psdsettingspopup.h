@@ -5,7 +5,7 @@
 
 #include "toonzqt/dvdialog.h"
 #include "tfilepath.h"
-#include "../common/psdlib/psd.h"
+#include "../../../core/tnzcore/psdlib/psd.h"
 
 #include <QButtonGroup>
 #include <QTextEdit>

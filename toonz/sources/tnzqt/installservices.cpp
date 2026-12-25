@@ -4,7 +4,7 @@
 #include "tnzqt.h"
 #include "qtservices.h"
 
-#include "../common/tcontenthistorydate.h"
+#include "../../../core/tnzcore/tcontenthistorydate.h"
 #include "tconvert.h"
 #include "tenv.h"
 #include "tfilepath.h"

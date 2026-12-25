@@ -7,7 +7,7 @@ PY=<主检出>/local/cache/venv/bin/python   # 要 numpy 和 Pillow，tools/setu
 $PY tools/sidebyside/sidebyside.py run \
   --app official=/Applications/OpenToonz.app,/Applications/OpenToonz/OpenToonz_stuff \
   --app phase0=<快照>/OpenToonz.app,git:6d043a367 \
-  --app ours=toonz/build/toonz/OpenToonz.app,git:HEAD \
+  --app ours=build/dev/toonz/sources/toonz/OpenToonz.app,git:HEAD \
   tools/sidebyside/cases/*.txt
 $PY tools/sidebyside/sidebyside.py report <输出目录>   # 改了登记以后重新比，不重跑
 $PY tools/sidebyside/test_sidebyside.py               # 工具自己的测试，不启动 OpenToonz

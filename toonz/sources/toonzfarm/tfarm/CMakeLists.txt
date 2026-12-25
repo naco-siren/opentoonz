@@ -24,7 +24,7 @@ set(SOURCES
     tlog.cpp
     ttcpipclient.cpp
     ttcpipserver.cpp
-    ../../common/tmsgcore.cpp
+    tmsgcore.cpp
 )
 qt5_wrap_cpp(SOURCES ../../include/tmsgcore.h)
 

@@ -9,9 +9,9 @@
 #
 # Usage: skia_pack.sh <arm64|x64|iosSim-x64> <directory>
 #   iosSim-x64 is for the core tests without Qt in the iPad simulator on an
-#   Intel Mac (tests/core/run_ios_noqt.sh, doc/nexttoonz_core_noqt.md 8d).
+#   Intel Mac (tests/unit/tnzcore/run_ios_noqt.sh, doc/nexttoonz_core_noqt.md 8d).
 #   The zip is kept in <directory> and downloaded only when missing, so CI
-#   caches <directory> (keyed on this file). The zip is checked against the
+#   caches <directory> (keyed on this file and tools/setup/versions.env). The zip is checked against the
 #   pinned SHA-256 every time, cached or not.
 
 set -euo pipefail
@@ -23,17 +23,17 @@ fi
 arch="$1"
 dir="$2"
 
-release=m144-e2e6623374-4
-# The digests GitHub records for the release assets (iosSim-x64: the digest
-# of the zip downloaded with the x64 one on 2026-11-08, whose digest is the
-# one GitHub records; not compared with GitHub's record of its own).
+# The release and the digests of its assets are pinned in
+# tools/setup/versions.env, with the other versions.
+. "$(cd "$(dirname "$0")/../../tools/setup" && pwd)/versions.env"
+release=$skia_release
 case "$arch" in
-    x64)   sha256=077513011356f9d96c596def3c5b292e43c705dc6902812daa82bc147303a9f4
+    x64)   sha256=$skia_sha256_x64
            name="Skia-$release-macos-Release-x64" ;;
-    arm64) sha256=5ec2f81f28bf79ce4b9fd744dd183b3f718cb72a742a8465ae44f395a7bfb411
+    arm64) sha256=$skia_sha256_arm64
            name="Skia-$release-macos-Release-arm64" ;;
     iosSim-x64)
-           sha256=fe4a092491720c1c8332c0e96aaec7c12174ed191fb32341a4d0926d325b045b
+           sha256=$skia_sha256_iosSim_x64
            name="Skia-$release-iosSim-Release-x64" ;;
     *) echo "unknown arch '$arch' (arm64, x64 or iosSim-x64)" >&2; exit 2 ;;
 esac

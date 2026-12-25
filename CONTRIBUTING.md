@@ -23,7 +23,7 @@ We will first review the request, then we will accept it, add comments for rewor
   - `git commit` them with good commit messages.
 0. `pull` the latest changes form the `master` branch of the upstream.
   - `git pull upstream master` or `git pull --rebase upstream master`.
-  - apply [clang-format 14](https://clang.llvm.org/docs/ClangFormat.html) with `toonz/sources/.clang-format`.
+  - apply [clang-format 14](https://clang.llvm.org/docs/ClangFormat.html) with the repository's `.clang-format`.
     - CI uses `clang-format-14` and checks only changed C/C++ lines. Other versions
       may produce different formatting even with the same configuration.
     - To install version 14.0.6 with Python: `python -m pip install clang-format==14.0.6`.

@@ -29,8 +29,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SOURCES = REPO / "toonz/sources"
-PROJECT = SOURCES / "tests/fixtures/reference_project"
-BUILD = Path(os.environ.get("NT_BUILD", REPO / "toonz/build"))
+PROJECT = REPO / "tests/fixtures/reference_project"
+BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 
 def driver(work: Path) -> Path:
@@ -43,12 +43,19 @@ def driver(work: Path) -> Path:
     header = (header[:body] + header[body:].replace("Q_OBJECT\n", "Q_OBJECT\npublic:\n", 1)
               .replace("protected:", "public:"))
     (work / "levelcreatepopup_private.h").write_text(header)
-    line = subprocess.run(["ninja", "-t", "commands", "toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o"],
-                          cwd=BUILD, capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
+    # the object's path in the build: configured from the root (build/<preset>)
+    # or, as before layout step 6, from toonz/sources
+    for target in ("toonz/sources/toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o",
+                   "toonz/CMakeFiles/OpenToonz.dir/rendercommand.cpp.o"):
+        found = subprocess.run(["ninja", "-t", "commands", target], cwd=BUILD, capture_output=True, text=True)
+        if found.returncode == 0:
+            break
+    found.check_returncode()
+    line = found.stdout.strip().splitlines()[-1]
     words = shlex.split(line)
     words = words[next(i for i, w in enumerate(words) if "c++" in Path(w).name or "clang" in Path(w).name):]
     words = words[:next(i for i, w in enumerate(words) if w in ("-MD", "-o"))]
-    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(SOURCES / "include"),
+    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(REPO), "-I", str(SOURCES / "include"),
                     "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
                     "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
     return lib

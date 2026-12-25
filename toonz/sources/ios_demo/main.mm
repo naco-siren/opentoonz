@@ -53,7 +53,7 @@ const struct {
                         {@"Undo", NT_DEMO_UNDO},
                         {@"Redo", NT_DEMO_REDO}};
 const int kEditCount = sizeof kEdits / sizeof kEdits[0];
-// the scenes with effects, in the same folder (tests/engine/
+// the scenes with effects, in the same folder (tests/unit/engine/
 // test_fx_frames.cpp renders the same on the desktop)
 struct DemoFxInfo {
   NSString *title;

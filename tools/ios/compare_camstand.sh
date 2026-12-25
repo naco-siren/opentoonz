@@ -11,14 +11,14 @@
 #
 # The shell must be built (tools/ios/run_demo.sh, or --build-only with
 # NEXTTOONZ_IOS_DEMO_WORK); NEXTTOONZ_IOS_DEMO_WORK says where (default
-# toonz/build-ios-demo), NEXTTOONZ_IOS_SIMULATOR which simulator (default
+# build/ios-demo), NEXTTOONZ_IOS_SIMULATOR which simulator (default
 # the booted iPad).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=${1:?usage: $0 <work dir> <toonzlib tests with Qt> [<without Qt>]}
 withqt=$2
 noqt=${3:-}
-app=${NEXTTOONZ_IOS_DEMO_WORK:-$root/toonz/build-ios-demo}/NextToonzDemo.app
+app=${NEXTTOONZ_IOS_DEMO_WORK:-$root/build/ios-demo}/NextToonzDemo.app
 mkdir -p "$work"
 work=$(cd "$work" && pwd)
 rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"

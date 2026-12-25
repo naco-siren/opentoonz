@@ -8,7 +8,6 @@ on:
   push:
     paths:
       - '**/*'                   # Include all files in the repository
-      - '!appveyor.yml'          # Ignore changes in AppVeyor
       - '!README.md'             # Exclude README
       - '!doc/**'                # Exclude documentation
       - '!**/.github/**'         # Exclude everything in .github folder
@@ -18,7 +17,6 @@ on:
     types: [opened, synchronize, reopened, labeled]
     paths:
       - '**/*'
-      - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
       - '!**/.github/**'
@@ -122,16 +120,13 @@ jobs:
       # so C sources were not cached at all.)
       run: |
         ccache -z
-        cd toonz
-        mkdir build
-        cd build
-        cmake ../sources -G Ninja -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DWITH_TRANSLATION=OFF \
-          -DWITH_SKIA=ON -Dunofficial-skia_DIR="$RUNNER_TEMP/skia-vcpkg/x64-linux-release/share/unofficial-skia"
-        ninja
+        cmake --preset ci-linux -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_C_COMPILER=${{ matrix.cc }} \
+          -Dunofficial-skia_DIR="$RUNNER_TEMP/skia-vcpkg/x64-linux-release/share/unofficial-skia"
+        ninja -C build/ci-linux
 
     - name: The core links no Qt and no OpenGL
       # steps 17.1f and 20g of doc/nexttoonz_core_noqt.md
-      run: ci-scripts/check_core_links.sh toonz/build
+      run: ci-scripts/check_core_links.sh build/ci-linux
 
     - name: Compiler cache statistics
       if: always()
@@ -147,7 +142,7 @@ jobs:
     - name: Test
       run: |
         mkdir -p "$RUNNER_TEMP/results/junit"
-        cd toonz/build
+        cd build/ci-linux
         ctest --output-on-failure --timeout 900 --output-junit "$RUNNER_TEMP/results/junit/ctest.xml"
 
     - name: Upload golden renders on failure
@@ -156,15 +151,15 @@ jobs:
       with:
         name: golden-renders-${{ matrix.compiler }}-${{ github.sha }}
         path: |
-          toonz/build/golden/*/out/*.png
-          toonz/build/golden/*/diff/*.png
+          build/ci-linux/golden/*/out/*.png
+          build/ci-linux/golden/*/diff/*.png
         if-no-files-found: ignore
 
     - name: Collect results
       # Uploaded on every run: JUnit, golden JSON, the renders and contact
       # sheets, ccache statistics (doc/nexttoonz_cli_ci.md, 4.3 and Q3).
       if: always()
-      run: tools/ci/collect_results.sh toonz/build "$RUNNER_TEMP/results"
+      run: tools/ci/collect_results.sh build/ci-linux "$RUNNER_TEMP/results"
 
     - name: Upload results
       if: always()
@@ -177,7 +172,7 @@ jobs:
     - name: Install
       # The installed tree is what the smoke test below runs.
       run: |
-        cd toonz/build
+        cd build/ci-linux
         sudo ninja install
 
     - name: Packaging skipped
@@ -187,7 +182,7 @@ jobs:
     - name: Create Artifact
       if: env.NEXTTOONZ_PACKAGE == 'true'
       run: |
-        cd toonz/build
+        cd build/ci-linux
         mkdir -p appdir/usr
         cp -r /opt/opentoonz/* appdir/usr
         cp appdir/usr/share/applications/*.desktop appdir
@@ -268,7 +263,7 @@ jobs:
       if: env.NEXTTOONZ_PACKAGE == 'true'
       with:
         name: Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
-        path: toonz/build/Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}.tar.gz
+        path: build/ci-linux/Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}.tar.gz
 
   # Compile-only: catches Fedora-specific breakage (package renames, newer
   # GCC/Qt) that the Ubuntu job cannot. Deliberately builds no AppImage.
@@ -322,16 +317,12 @@ jobs:
       run: |
         export CCACHE_DIR="$GITHUB_WORKSPACE/.ccache" CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_MAXSIZE=500M
         ccache -z
-        cd toonz
-        mkdir build
-        cd build
-        # -Werror=return-type mirrors the distro %optflags that RPM packagers
-        # build with. A missing return is only a warning in our default build,
-        # so it survives review and breaks packaging instead (see #6940).
-        cmake ../sources -G Ninja -DWITH_TRANSLATION=OFF \
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-          -DCMAKE_CXX_FLAGS=-Werror=return-type
-        ninja
+        # The preset adds -Werror=return-type, which mirrors the distro
+        # %optflags that RPM packagers build with. A missing return is only a
+        # warning in our default build, so it survives review and breaks
+        # packaging instead (see #6940).
+        cmake --preset ci-fedora
+        ninja -C build/ci-fedora
 
     - name: Compiler cache statistics
       if: always()

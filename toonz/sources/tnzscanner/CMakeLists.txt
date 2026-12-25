@@ -5,21 +5,21 @@
 # stay in tnzbase (tscannerparameters.cpp): include/tscanner.h has both.
 
 set(HEADERS
-    ../common/twain/ttwain.h
-    ../common/twain/ttwain_capability.h
-    ../common/twain/ttwain_conversion.h
-    ../common/twain/ttwain_error.h
-    ../common/twain/ttwain_global_def.h
-    ../common/twain/ttwain_state.h
-    ../common/twain/ttwain_statePD.h
-    ../common/twain/ttwain_util.h
-    ../common/twain/ttwain_utilP.h
-    ../common/twain/ttwain_utilPD.h
-    ../common/twain/ttwain_win.h
-    ../common/twain/ttwain_winPD.h
-    ../common/twain/ttwainP.h
-    ../common/twain/twain.h
-    ../include/tscanner.h
+    twain/ttwain.h
+    twain/ttwain_capability.h
+    twain/ttwain_conversion.h
+    twain/ttwain_error.h
+    twain/ttwain_global_def.h
+    twain/ttwain_state.h
+    twain/ttwain_statePD.h
+    twain/ttwain_util.h
+    twain/ttwain_utilP.h
+    twain/ttwain_utilPD.h
+    twain/ttwain_win.h
+    twain/ttwain_winPD.h
+    twain/ttwainP.h
+    twain/twain.h
+    ${NEXTTOONZ_ROOT}/core/tnzbase/include/tscanner.h
     tscannerutil.h
     tscannerepson.h
     tscannertwain.h
@@ -40,33 +40,33 @@ else()
 endif()
 
 set(OBJCSOURCES
-    ../common/twain/ttwain_capability.c
-    ../common/twain/ttwain_conversion.c
-    ../common/twain/ttwain_error.c
-    ../common/twain/ttwain_state.c
-    ../common/twain/ttwain_util.c
-    ../common/twain/ttwain_win.c
+    twain/ttwain_capability.c
+    twain/ttwain_conversion.c
+    twain/ttwain_error.c
+    twain/ttwain_state.c
+    twain/ttwain_util.c
+    twain/ttwain_win.c
     tscanner.cpp
     tscannertwain.cpp
 )
 
 if(BUILD_TARGET_WIN)
     list(APPEND OBJCSOURCES
-        ../common/twain/ttwain_stateW.c
-        ../common/twain/ttwain_utilW.c
-        ../common/twain/ttwain_winW.c
+        twain/ttwain_stateW.c
+        twain/ttwain_utilW.c
+        twain/ttwain_winW.c
     )
 elseif(BUILD_TARGET_APPLE)
     list(APPEND OBJCSOURCES
-        ../common/twain/ttwain_stateM.c
-        ../common/twain/ttwain_utilM.c
-        ../common/twain/ttwain_winM.c
+        twain/ttwain_stateM.c
+        twain/ttwain_utilM.c
+        twain/ttwain_winM.c
     )
 elseif(BUILD_TARGET_UNIX)
     list(APPEND OBJCSOURCES
-        ../common/twain/ttwain_stateX.c
-        ../common/twain/ttwain_utilX.c
-        ../common/twain/ttwain_winX.c
+        twain/ttwain_stateX.c
+        twain/ttwain_utilX.c
+        twain/ttwain_winX.c
     )
 endif()
 

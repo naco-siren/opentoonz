@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "Every build: Ninja, build/<preset name>, tests, compile commands. Paths of this machine come from local/cache (toonz/cmake/NextToonzLocal.cmake) or the command line.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "WITH_TRANSLATION": "OFF",
+        "WITH_TESTS": "ON"
+      }
+    },
+    {
+      "name": "ccache",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+      }
+    },
+    {
+      "name": "dev",
+      "displayName": "Everyday build: Release, Skia, the OpenGL canvas tests",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "-DGL_SILENCE_DEPRECATION",
+        "WITH_SKIA": "ON",
+        "WITH_CANVAS_GL_TESTS": "ON"
+      }
+    },
+    {
+      "name": "dev-debug",
+      "displayName": "dev, Debug",
+      "inherits": "dev",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "noqt",
+      "displayName": "The core without Qt",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "WITH_QT": "OFF",
+        "WITH_SKIA": "ON"
+      }
+    },
+    {
+      "name": "noqt-tsan",
+      "displayName": "The core without Qt, under ThreadSanitizer",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "WITH_QT": "OFF",
+        "WITH_SKIA": "ON",
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread -g",
+        "CMAKE_C_FLAGS": "-fsanitize=thread",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug with ASan and UBSan (Linux; the Sanitizers job)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Packages: Release with the translations",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "WITH_SKIA": "ON",
+        "WITH_TRANSLATION": "ON"
+      }
+    },
+    {
+      "name": "ci-macos",
+      "description": "workflow_macos.yml, the build with Qt; Qt, OpenCV, Python and Skia from the runner on the command line",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": { "WITH_SKIA": "ON" }
+    },
+    {
+      "name": "ci-macos-noqt",
+      "description": "workflow_macos.yml, the build without Qt (ci-scripts/noqt/noqt_test.sh)",
+      "inherits": "noqt"
+    },
+    {
+      "name": "ci-linux",
+      "description": "workflow_linux.yml, Ubuntu; the compilers from the matrix and Skia from vcpkg on the command line",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": { "WITH_SKIA": "ON" }
+    },
+    {
+      "name": "ci-fedora",
+      "description": "workflow_linux.yml, Fedora, with the distributions' -Werror=return-type",
+      "inherits": [ "base", "ccache" ],
+      "cacheVariables": { "CMAKE_CXX_FLAGS": "-Werror=return-type" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "dev-debug", "configurePreset": "dev-debug" },
+    { "name": "noqt", "configurePreset": "noqt" },
+    { "name": "noqt-tsan", "configurePreset": "noqt-tsan" },
+    { "name": "asan", "configurePreset": "asan" },
+    { "name": "release", "configurePreset": "release" }
+  ]
+}

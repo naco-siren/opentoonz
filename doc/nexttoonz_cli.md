@@ -136,6 +136,6 @@ python3 tools/nt <子命令> …          # 同上
 ## 6. 与设计文档不同或设计文档没定的
 
 - **入口的路径**是 `tools/nt/nexttoonz`（或 `python3 tools/nt`），不是设计文档 6.1 节写的 `tools/nt`：按布局文档 4.5 节 `tools/nt/` 是目录。
-- **已知差异登记表**在 `toonz/sources/tests/known_differences.yaml`：设计文档的 `tests/known_differences.yaml` 按它的约定省略了 `toonz/sources/` 前缀；布局文档第 7 步把测试目录整体上移到 `tests/` 时它跟着走，工具两处都找。
+- **已知差异登记表**在 `tests/known_differences.yaml`（布局文档第 7 步把测试目录整体上移到 `tests/` 时跟着走；工具两处都找，旧的检出里还在 `toonz/sources/tests/`）。
 - **`validate`** 是前端附加的子命令，给 CI 和 `check_verdict.py` 用。
 - **`render` 只渲 `<工程>/scenes/` 下的场景**（工程要有 `*_otprj.xml`），与 tcomposer 的要求一致。

@@ -8,7 +8,6 @@ on:
   push:
     paths:
       - '**/*'                                  # Include all files in the repository
-      - '!appveyor.yml'                         # Ignore changes in AppVeyor
       - '!README.md'                            # Exclude README
       - '!doc/**'                               # Exclude documentation
       - '!**/.github/**'                        # Exclude everything in .github folder
@@ -17,7 +16,6 @@ on:
     types: [opened, synchronize, reopened, labeled]
     paths:
       - '**/*'
-      - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
       - '!**/.github/**'
@@ -75,7 +73,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -83,13 +81,13 @@ jobs:
           echo "SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
 
       # Skia for the iPad simulator: since step 8d the core draws vector
-      # images with it there too (tests/core/run_ios_noqt.sh).
+      # images with it there too (tests/unit/tnzcore/run_ios_noqt.sh).
       - name: Restore Skia for the iPad simulator
         id: skia-ios-cache
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack-ios/*.zip
-          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia for the iPad simulator
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -100,7 +98,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/skia-pack-ios/*.zip
-          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-iosSim-x64-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
 
       - uses: actions/cache/restore@v5
         with:
@@ -118,14 +116,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/results/junit"
           export PKG_CONFIG_PATH="$(brew --prefix jpeg-turbo)/lib/pkgconfig:$PKG_CONFIG_PATH"
           ccache -z
-          ci-scripts/noqt/noqt_test.sh toonz/build-noqt "$RUNNER_TEMP/googletest" "$IOS_SKIA_PACK_DIR" \
+          ci-scripts/noqt/noqt_test.sh ci-macos-noqt "$RUNNER_TEMP/googletest" "$IOS_SKIA_PACK_DIR" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_PREFIX_PATH="$(brew --prefix googletest)" \
             -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
 
       # The iPad demo shell (tools/ios/run_demo.sh, step 14.1 of
       # doc/nexttoonz_core_noqt.md), built and not run: on the core objects
-      # the iPad tests compiled above (toonz/build-noqt/ios), so only the app
+      # the iPad tests compiled above (build/ci-macos-noqt/ios), so only the app
       # itself is compiled here. It took 6 minutes on the runner where 12
       # seconds here (7941aae30), over the 5 agreed, so it is built only
       # where packages are (master, runs by hand, pull requests labelled
@@ -134,7 +132,7 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
           start=$(date +%s)
-          NEXTTOONZ_IOS_DEMO_WORK=toonz/build-noqt/ios \
+          NEXTTOONZ_IOS_DEMO_WORK=build/ci-macos-noqt/ios \
             tools/ios/run_demo.sh --build-only "$IOS_SKIA_PACK_DIR"
           echo "the iPad demo shell took $(( $(date +%s) - start )) s"
 
@@ -153,7 +151,7 @@ jobs:
         # Uploaded on every run: JUnit, golden JSON, the renders and contact
         # sheets, ccache statistics (doc/nexttoonz_cli_ci.md, 4.3 and Q3).
         if: always()
-        run: tools/ci/collect_results.sh toonz/build-noqt "$RUNNER_TEMP/results"
+        run: tools/ci/collect_results.sh build/ci-macos-noqt "$RUNNER_TEMP/results"
 
       - name: Upload results
         if: always()
@@ -250,7 +248,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Fetch Skia
         run: |
           set -o pipefail # or a failed download goes unnoticed until the build
@@ -261,7 +259,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/skia-pack/*.zip
-          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh') }}
+          key: skia-pack-${{ matrix.skia_arch }}-${{ hashFiles('ci-scripts/skia/skia_pack.sh', 'tools/setup/versions.env') }}
       - name: Python for the tests
         # The golden and command line tests need numpy and Pillow, in the
         # interpreter CMake gives them: an environment of their own, named to
@@ -279,23 +277,17 @@ jobs:
         run: |
           export PKG_CONFIG_PATH="$(brew --prefix jpeg-turbo)/lib/pkgconfig:$PKG_CONFIG_PATH"
           ccache -z
-          cd toonz
-          rm -rf build
-          mkdir -p build
-          cd build
-          cmake ../sources -G Ninja \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+          cmake --preset ci-macos \
             -DQT_PATH=$(brew --prefix qt@5)/lib \
             -DQt5_DIR=$(brew --prefix qt@5)/lib/cmake/Qt5 \
             -DCMAKE_PREFIX_PATH="$(brew --prefix qt@5)/lib/cmake/Qt5;$(brew --prefix googletest)" \
             -DOpenCV_DIR=$(brew --prefix opencv@4)/lib/cmake/opencv4 \
             -DPython3_EXECUTABLE="$TEST_PYTHON" \
-            -DWITH_TRANSLATION=OFF \
-            -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
-          ninja -j $(sysctl -n hw.ncpu)
+            -DNEXTTOONZ_SKIA_PACK_DIR="$SKIA_PACK_DIR"
+          ninja -C build/ci-macos -j $(sysctl -n hw.ncpu)
       - name: The core links no Qt and no OpenGL
         # steps 17.1f and 20g of doc/nexttoonz_core_noqt.md
-        run: ci-scripts/check_core_links.sh toonz/build
+        run: ci-scripts/check_core_links.sh build/ci-macos
       - name: Compiler cache statistics
         if: always()
         run: ccache -s
@@ -312,7 +304,7 @@ jobs:
           NEXTTOONZ_HASHES_FILE: ${{ runner.temp }}/vector_hashes.inc
         run: |
           mkdir -p "$RUNNER_TEMP/results/junit"
-          cd toonz/build
+          cd build/ci-macos
           ctest --output-on-failure --timeout 600 --output-junit "$RUNNER_TEMP/results/junit/ctest.xml"
       - name: Upload vector checksums on failure
         if: failure()
@@ -327,14 +319,14 @@ jobs:
         with:
           name: golden-renders-${{ matrix.arch }}-${{ github.sha }}
           path: |
-            toonz/build/golden/*/out/*.png
-            toonz/build/golden/*/diff/*.png
+            build/ci-macos/golden/*/out/*.png
+            build/ci-macos/golden/*/diff/*.png
           if-no-files-found: ignore
       - name: Collect results
         # Uploaded on every run: JUnit, golden JSON, the renders and contact
         # sheets, ccache statistics (doc/nexttoonz_cli_ci.md, 4.3 and Q3).
         if: always()
-        run: tools/ci/collect_results.sh toonz/build "$RUNNER_TEMP/results"
+        run: tools/ci/collect_results.sh build/ci-macos "$RUNNER_TEMP/results"
 
       - name: Upload results
         if: always()
@@ -349,8 +341,10 @@ jobs:
       - name: Introduce Libraries and Stuff
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
-          cd toonz/build/toonz
-          cp -pr ../../../stuff OpenToonz.app/portablestuff
+          cd build/ci-macos/toonz/sources/toonz
+          cp -pr "$GITHUB_WORKSPACE/stuff" OpenToonz.app/portablestuff
+          # the compiled translations are in the build directory (layout 4b)
+          if [ -d "$GITHUB_WORKSPACE/build/ci-macos/stuff" ]; then cp -pR "$GITHUB_WORKSPACE/build/ci-macos/stuff/." OpenToonz.app/portablestuff/; fi
           $(brew --prefix qt@5)/bin/macdeployqt OpenToonz.app -verbose=0 -always-overwrite \
             -executable=OpenToonz.app/Contents/MacOS/tcleanup \
             -executable=OpenToonz.app/Contents/MacOS/tcomposer \
@@ -365,7 +359,7 @@ jobs:
         run: |
           set -o pipefail
           PREFIX=$(brew --prefix)
-          cd toonz/build/toonz/OpenToonz.app/Contents
+          cd build/ci-macos/toonz/sources/toonz/OpenToonz.app/Contents
           WORK=$(mktemp -d "$RUNNER_TEMP/bundle.XXXXXX")
           trap 'rm -rf "$WORK"' EXIT
 
@@ -417,7 +411,7 @@ jobs:
       - name: Modify Library Paths
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
-          cd toonz/build/toonz/OpenToonz.app/Contents/Frameworks
+          cd build/ci-macos/toonz/sources/toonz/OpenToonz.app/Contents/Frameworks
           for TARGETLIB in *.dylib; do
             otool -L "$TARGETLIB" | grep ".dylib" | grep -v "$TARGETLIB" | grep -v "@executable_path/../Frameworks" | awk '{print $1}' | while read -r FROMPATH; do
               LIBNAME=$(basename "$FROMPATH")
@@ -429,7 +423,7 @@ jobs:
       - name: Create Artifact
         if: env.NEXTTOONZ_PACKAGE == 'true'
         run: |
-          cd toonz/build/toonz
+          cd build/ci-macos/toonz/sources/toonz
           echo "Creating DMG..."
           ATTEMPT=1
           until $(brew --prefix qt@5)/bin/macdeployqt OpenToonz.app -dmg -verbose=0 && [ -f OpenToonz.dmg ]; do
@@ -447,4 +441,4 @@ jobs:
         if: env.NEXTTOONZ_PACKAGE == 'true'
         with:
           name: Opentoonz-${{ runner.os }}-${{ matrix.arch }}-${{ github.sha }}
-          path: toonz/build/toonz/OpenToonz.dmg
+          path: build/ci-macos/toonz/sources/toonz/OpenToonz.dmg

@@ -86,7 +86,7 @@ Configure an application build with `WITH_TRANSLATION=ON` and the project's Qt 5
 Linguist tools available. From the repository root, an example is:
 
 ```sh
-cmake --build toonz/build --config Release --target translate_update_toonz
+cmake --build build/release --target translate_update_toonz
 ```
 
 Use your actual build directory and configured build configuration. Other
@@ -126,9 +126,11 @@ lands, compile the affected catalogs explicitly with Linguist or `lrelease`,
 or confirm a target rebuild generated the expected outputs.
 
 The runtime location is the active OpenToonz configuration directory's
-`loc/<UI language name>/<module>.qm`. For a conventional `toonz/build` tree,
-application build rules write into repository `stuff/config/loc`. Source and
-runtime directory names differ:
+`loc/<UI language name>/<module>.qm`. The build writes them into its own
+directory, laid out as `stuff/` is: `<build>/stuff/config/loc` (not the
+repository's `stuff/`, since layout step 4b). Packaging (`portablestuff`),
+`install` and `tools/sandbox/run_app.py` put that over the copy of the
+repository's `stuff/`. Source and runtime directory names differ:
 
 | Source directory | Runtime language directory |
 | --- | --- |
