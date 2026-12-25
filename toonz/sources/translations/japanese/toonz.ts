@@ -6869,6 +6869,10 @@ Please use the frame numbers for reference.</source>
         <translation>NextToonzについて</translation>
     </message>
     <message>
+        <source>NextToonz, based on OpenToonz</source>
+        <translation>NextToonz（OpenToonzをベースに開発）</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>

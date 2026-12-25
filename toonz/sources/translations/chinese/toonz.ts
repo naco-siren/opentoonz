@@ -6894,6 +6894,10 @@ Please use the frame numbers for reference.</source>
         <translation>关于 NextToonz</translation>
     </message>
     <message>
+        <source>NextToonz, based on OpenToonz</source>
+        <translation>NextToonz，基于 OpenToonz</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
