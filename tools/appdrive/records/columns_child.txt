@@ -1,5 +1,5 @@
-  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/subxsheet.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/subxsheet.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
   ANSWER Change Project
 START
   clipboard: QMacPasteboardMimeSource
@@ -139,7 +139,7 @@ current 0 1
   signals column frame object
   current: row 0 column 1 scene level sub01 object Col2 sheet top
 do MI_OpenChild
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Critical': Select a sub-xsheet cell. [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Critical': Select a sub-xsheet cell. [OK]
 cells 1 0 2 0
   signals column frame object
   current: row 1 column 0 scene level sub01 object Col1 sheet top

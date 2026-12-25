@@ -1,5 +1,5 @@
-  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
   ANSWER Change Project
 START
   clipboard: QMacPasteboardMimeSource
@@ -57,7 +57,7 @@ columns 0
   current: row 0 column 0 scene level bg_gradient object Col1 sheet top
   selection: columns 0
 do MI_Clear
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': Following parameters will lose reference in expressions:   Col2 Y Do you want to continue the operation anyway ? [Continue][Cancel]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': Following parameters will lose reference in expressions:   Col2 Y Do you want to continue the operation anyway ? [Continue][Cancel]
 undo
   signals cast scene xsheet
   - level r

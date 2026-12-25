@@ -1,5 +1,5 @@
-  ASKED StartupPopup 'OpenToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
   ANSWER Change Project
 START
   clipboard: QMacPasteboardMimeSource
@@ -78,7 +78,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2-3:v.3 4-5:v.4 6-7:v.5
 cells 1 1 1 1
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 2 column 1 scene level v object Col2 sheet top
 undo
@@ -123,7 +123,7 @@ cells 0 2 0 2
   current: row 0 column 2 scene level t object Col3 sheet top
   selection: cells 0,2-0,2
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file a01e46d9
@@ -140,7 +140,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3-4:v.4 5-6:v.5 7-8:v.6
 cells 0 2 0 2
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 2 scene level t object Col3 sheet top
 undo
@@ -387,7 +387,7 @@ cells 1 1 1 1
   current: row 1 column 1 scene level v object Col2 sheet top
   selection: cells 1,1-1,1
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file 6df0d81d
@@ -402,7 +402,7 @@ redo
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:A.1 1:A.2 2:A.3
 cells 1 1 1 1
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 2 column 1 scene level v object Col2 sheet top
 undo
@@ -444,7 +444,7 @@ cells 0 2 0 2
   current: row 0 column 2 scene level t object Col3 sheet top
   selection: cells 0,2-0,2
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file a480f766
@@ -459,7 +459,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7-8:v.8 9-10:v.9
 cells 0 2 0 2
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 2 scene level t object Col3 sheet top
 undo
@@ -501,7 +501,7 @@ cells 10 3 10 3
   current: row 10 column 3 scene level r object Col4 sheet top
   selection: cells 10,3-10,3
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file 58f95826
@@ -516,7 +516,7 @@ redo
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3:t.4 4:t.5
 cells 10 3 10 3
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 11 column 3 scene level r object Col4 sheet top
 undo
@@ -618,7 +618,7 @@ cells 0 5 0 5
   current: row 0 column 5 scene level A object Col6 sheet top
   selection: cells 0,5-0,5
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file 2d895605
@@ -633,7 +633,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7:v.8 8-9:v.9 10-11:v.10
 cells 0 5 0 5
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 5 scene level A object Col6 sheet top
 undo
@@ -676,7 +676,7 @@ cells 1 1 1 1
   current: row 1 column 1 scene level v object Col2 sheet top
   selection: cells 1,1-1,1
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file c113a556
@@ -691,7 +691,7 @@ redo
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:A.1 1:A.2 2:A.3 3:A.4
 cells 1 1 1 1
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 2 column 1 scene level v object Col2 sheet top
 undo
@@ -733,7 +733,7 @@ cells 0 2 0 2
   current: row 0 column 2 scene level t object Col3 sheet top
   selection: cells 0,2-0,2
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file 5f3a4603
@@ -748,7 +748,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7:v.8 8:v.9 9-10:v.10 11-12:v.11
 cells 0 2 0 2
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 2 scene level t object Col3 sheet top
 undo
@@ -790,7 +790,7 @@ cells 10 3 10 3
   current: row 10 column 3 scene level r object Col4 sheet top
   selection: cells 10,3-10,3
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file d456a028
@@ -805,7 +805,7 @@ redo
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3:t.4 4:t.5 5:t.6
 cells 10 3 10 3
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 11 column 3 scene level r object Col4 sheet top
 undo
@@ -907,7 +907,7 @@ cells 0 5 0 5
   current: row 0 column 5 scene level A object Col6 sheet top
   selection: cells 0,5-0,5
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file cd629920
@@ -922,7 +922,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7:v.8 8:v.9 9:v.10 10-11:v.11 12-13:v.12
 cells 0 5 0 5
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 5 scene level A object Col6 sheet top
 undo
@@ -965,7 +965,7 @@ cells 1 1 1 1
   current: row 1 column 1 scene level v object Col2 sheet top
   selection: cells 1,1-1,1
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file a0532844
@@ -980,7 +980,7 @@ redo
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:A.1 1:A.2 2:A.3 3:A.4 4:A.5
 cells 1 1 1 1
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 2 column 1 scene level v object Col2 sheet top
 undo
@@ -1022,7 +1022,7 @@ cells 0 2 0 2
   current: row 0 column 2 scene level t object Col3 sheet top
   selection: cells 0,2-0,2
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file 680173b8
@@ -1037,7 +1037,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7:v.8 8:v.9 9:v.10 10:v.11 11-12:v.12 13-14:v.13
 cells 0 2 0 2
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 2 scene level t object Col3 sheet top
 undo
@@ -1079,7 +1079,7 @@ cells 10 3 10 3
   current: row 10 column 3 scene level r object Col4 sheet top
   selection: cells 10,3-10,3
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file b53a11f6
@@ -1094,7 +1094,7 @@ redo
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3 3:t.4 4:t.5 5:t.6 6:t.7
 cells 10 3 10 3
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 11 column 3 scene level r object Col4 sheet top
 undo
@@ -1196,7 +1196,7 @@ cells 0 5 0 5
   current: row 0 column 5 scene level A object Col6 sheet top
   selection: cells 0,5-0,5
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current drawing with a blank drawing [OK]
 undo
   signals level xsheet*3
   file e1e2e1d7
@@ -1211,7 +1211,7 @@ redo
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4 4:v.5 5:v.6 6:v.7 7:v.8 8:v.9 9:v.10 10:v.11 11:v.12 12-13:v.13 14-15:v.14
 cells 0 5 0 5
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': Unable to replace the current or next drawing with a duplicate drawing [OK]
   signals frame
   current: row 1 column 5 scene level A object Col6 sheet top
 undo
@@ -1256,7 +1256,7 @@ cells 1 1 1 1
   current: row 1 column 1 scene level v object Col2 sheet top
   selection: cells 1,1-1,1
 do MI_CreateBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': The current column is locked [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': The current column is locked [OK]
 undo
   signals level xsheet*3
   file 29d00f39
@@ -1271,7 +1271,7 @@ redo
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:A.1 1:A.2 2:A.3 3:A.4 4:A.5 5:A.6
 cells 1 1 1 1
 do MI_Duplicate
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': The current column is locked [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': The current column is locked [OK]
 undo
   signals level xsheet*3
   file 29d00f39
@@ -1286,7 +1286,7 @@ redo
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:A.1 1:A.2 2:A.3 3:A.4 4:A.5 5:A.6
 cells 1 1 1 1
 do MI_InsertBlankDrawing
-  ASKED DVGui::Dialog 'OpenToonz 1.8 - Warning': The current column is locked [OK]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': The current column is locked [OK]
 undo
   signals level xsheet*3
   file 29d00f39
