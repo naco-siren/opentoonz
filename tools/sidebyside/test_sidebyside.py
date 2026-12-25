@@ -160,6 +160,25 @@ class Comparison(unittest.TestCase):
         self.assertEqual(self.found(self.side("c", steps=("a",)), self.side("d", steps=("a",), dialogs=["q"])), [("steps", None)])
         self.assertEqual(self.found(self.side("e"), self.side("f", steps=("a",))), [("steps", None)])
 
+    def test_the_rename_by_its_rule_only(self):
+        """A dialog, a title or a saved text that differs only by the
+        product's name is the rename entry; one that differs otherwise too is
+        not (the main window's title says which version and is not compared)."""
+        def titled(side, *titles):
+            for r in side["records"]:
+                r["pictures"] = [r["pictures"][0] | {"title": "scene : OpenToonz 1.8.0"},
+                                 *({"file": r["pictures"][0]["file"], "main": False, "title": t, "bar": BAR, "scale": 1} for t in titles)]
+            return side
+        old = titled(self.side("a", steps=("a",), dialogs=["OpenToonz 1.8 - Warning: x"]), "OpenToonz Startup")
+        new = titled(self.side("b", steps=("a",), dialogs=["NextToonz 1.8 - Warning: x"]), "NextToonz Startup")
+        new["records"][0]["pictures"][0]["title"] = "scene : NextToonz 1.8"
+        self.assertEqual(self.found(old, new), [("steps", "rename-steps")] * 2)
+        other = titled(self.side("c", steps=("a",), dialogs=["NextToonz 1.8 - Warning: y"]), "NextToonz Begin")
+        self.assertEqual(self.found(old, other), [("steps", None)] * 2)
+        a, b, c = (self.side(n, files={"menus.txt": t}) for n, t in (("d", b"About OpenToonz\n"), ("e", b"About NextToonz\n"), ("f", b"About NextToonz!\n")))
+        self.assertEqual(self.found(a, b), [("files", "rename-files")])
+        self.assertEqual(self.found(a, c), [("files", None)])
+
     def test_crash(self):
         """A crash is a difference of its own; what the other side did from
         that step on has nothing to be compared with."""
