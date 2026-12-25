@@ -39,7 +39,9 @@ TOfflineGL::Imp *MacOfflineGenerator1(const TDimension &dim) {
 }
 #endif
 
+#include <atomic>
 #include <map>
+#include <mutex>
 #include <sstream>
 
 using namespace TEnv;
@@ -440,10 +442,15 @@ namespace {
 
 class VariableSet {
   std::map<std::string, Variable::Imp *> m_variables;
-  bool m_loaded;
+  // Variables are read from several threads at once (e.g. the autocloser of
+  // the region computation, while a render's threads read vector levels): the
+  // first read loads them, the others wait for it.
+  std::atomic<bool> m_loaded;
+  bool m_loading;
+  std::recursive_mutex m_loadMutex;
 
 public:
-  VariableSet() : m_loaded(false) {}
+  VariableSet() : m_loaded(false), m_loading(false) {}
 
   ~VariableSet() {
     std::map<std::string, Variable::Imp *>::iterator it;
@@ -472,12 +479,16 @@ public:
   }
 
   void loadIfNeeded() {
-    if (m_loaded) return;
-    m_loaded = true;
+    if (m_loaded.load(std::memory_order_acquire)) return;
+    std::lock_guard<std::recursive_mutex> lock(m_loadMutex);
+    if (m_loading || m_loaded.load(std::memory_order_relaxed))
+      return;  // a read from within load() gets the values loaded so far
+    m_loading = true;
     try {
       load();
     } catch (...) {
     }
+    m_loaded.store(true, std::memory_order_release);
   }
 
   void load();

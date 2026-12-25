@@ -102,7 +102,7 @@ TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 TEnv::DoubleVar RotateAngle("RotateAngle", 90);
 
 void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
-                double pixelSize);
+                double pixelSize, double devPixRatio);
 
 // 0: current frame
 // 1: all frames in the preview range
@@ -196,7 +196,7 @@ void copyFrontBufferToBackBuffer() {
 T3DPointD computeNew3DPosition(T3DPointD start3DPos, TPointD delta2D,
                                TPointD &new2dPos, GLdouble modelView3D[16],
                                GLdouble projection3D[16], GLint viewport3D[4],
-                               int devPixRatio) {
+                               double devPixRatio) {
   GLdouble pos2D_x, pos2D_y, pos2D_z;
   gluProject(-start3DPos.x, -start3DPos.y, start3DPos.z, modelView3D,
              projection3D, viewport3D, &pos2D_x, &pos2D_y, &pos2D_z);
@@ -957,7 +957,9 @@ void SceneViewer::setReferenceMode(int referenceMode) {
     emit freezeStateChanged(false);
   }
 
+  bool was3D      = is3DView();
   m_referenceMode = referenceMode;
+  if (was3D) syncSceneAndLevelViewIfEnabled();
   invalidateAll();
   emit onZoomChanged();
 }
@@ -1093,7 +1095,7 @@ TPointD SceneViewer::winToWorld(const TPointD &winPos) const {
 
 TPointD SceneViewer::worldToPos(const TPointD &worldPos) const {
   TPointD p = getViewMatrix() * worldPos;
-  return TPointD(width() / 2 + p.x, height() / 2 + p.y);
+  return TPointD(width() * 0.5 + p.x, height() * 0.5 + p.y);
 }
 
 //-----------------------------------------------------------------------------
@@ -1209,6 +1211,7 @@ void SceneViewer::showEvent(QShowEvent *) {
   TApp::instance()->setActiveViewer(this);
 
   onPreferenceChanged("ColorCalibration");
+  syncSceneAndLevelViewIfEnabled();
   update();
 }
 
@@ -1337,6 +1340,10 @@ void SceneViewer::onPreferenceChanged(const QString &prefName) {
       doneCurrent();
     }
     update();
+  } else if (prefName == "SyncSceneAndLevelView") {
+    syncSceneAndLevelViewIfEnabled();
+    invalidateAll();
+    emit refreshNavi();
   }
 }
 
@@ -1368,9 +1375,10 @@ void SceneViewer::initializeGL() {
 
 //-----------------------------------------------------------------------------
 
-void SceneViewer::resizeGL(int w, int h) {
-  w *= getDevPixRatio();
-  h *= getDevPixRatio();
+void SceneViewer::resizeGL(int, int) {
+  // Device pixels; the arguments are in logical pixels.
+  int w = width();
+  int h = height();
   glViewport(0, 0, w, h);
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
@@ -1398,6 +1406,7 @@ void SceneViewer::resizeGL(int w, int h) {
     } else  // normally, initialize with GL_RGBA8 format
       m_fbo = new QOpenGLFramebufferObject(w, h);
   }
+  markDeviceSizeApplied();
 
   // for updating the navigator in levelstrip
   emit refreshNavi();
@@ -2009,18 +2018,18 @@ void SceneViewer::drawViewerIndicators() {
 
   if (!checkTexts.size()) return;
 
-  int devPixRatio = getDevPixRatio();
+  double devPixRatio = getDevPixRatio();
 
-  int x0, x1, y0, y1;
-  rect().getCoords(&x0, &y0, &x1, &y1);
-  x0 = (-(x1 / (2 * devPixRatio))) + 15;
-  y0 = ((y1 / (2 * devPixRatio))) - 25;
+  // top-left corner of the viewer, in the scaled coordinates below (the
+  // origin is at the viewer center)
+  double x0 = -(width() - 1) / (2.0 * devPixRatio) + 15.0;
+  double y0 = (height() - 1) / (2.0 * devPixRatio) - 25.0;
 
   glPushMatrix();
   glScaled(2 * devPixRatio, 2 * devPixRatio, 2 * devPixRatio);
   glColor3d(1.0, 0.0, 0.0);
   for (int i = 0; i < checkTexts.size(); i++) {
-    int y = (y0 / 2) - (i * 10);
+    double y = (y0 / 2) - (i * 10);
     tglDrawText(TPointD((x0 / 2), y), checkTexts[i].toStdString());
   }
   glPopMatrix();
@@ -2097,6 +2106,9 @@ void SceneViewer::paintGL() {
   QTime time;
   time.start();
 #endif
+
+  // When picking, the viewport and the pick projection are already set.
+  if (!m_isPicking) applyDeviceViewport();
 
   if (!m_isPicking && m_lutCalibrator && m_lutCalibrator->isValid())
     m_fbo->bind();
@@ -2371,7 +2383,8 @@ void SceneViewer::drawScene() {
     assert(glGetError() == 0);
     if (m_viewMode != LEVEL_VIEWMODE)
       drawSpline(getViewMatrix(), clipRect,
-                 m_referenceMode == CAMERA3D_REFERENCE, m_pixelSize);
+                 m_referenceMode == CAMERA3D_REFERENCE, m_pixelSize,
+                 getDevPixRatio());
     assert(glGetError() == 0);
 
     // gather animated guide strokes' bounding boxes
@@ -2512,6 +2525,21 @@ void SceneViewer::setViewMatrix(const TAffine &aff, int viewMode) {
 
 //-----------------------------------------------------------------------------
 
+void SceneViewer::syncSceneAndLevelViewIfEnabled() {
+  if (!Preferences::instance()->isSyncSceneAndLevelViewEnabled()) return;
+  if (is3DView()) return;
+
+  const int viewMode     = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                               ? LEVEL_VIEWMODE
+                               : SCENE_VIEWMODE;
+  m_viewMode             = viewMode;
+  const int other        = 1 - viewMode;
+  m_viewAff[other]       = m_viewAff[viewMode];
+  m_rotationAngle[other] = m_rotationAngle[viewMode];
+}
+
+//-----------------------------------------------------------------------------
+
 void SceneViewer::setViewZoomPan(int viewMode, const TAffine &aff) {
   if (viewMode < 0 || viewMode >= (int)m_viewAff.size()) return;
   m_viewAff[viewMode]       = aff;
@@ -2602,10 +2630,14 @@ void SceneViewer::panQt(const QPointF &delta) {
   if (is3DView())
     m_pan3D += TPointD(delta.x(), -delta.y());
   else {
+    m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                     ? LEVEL_VIEWMODE
+                     : SCENE_VIEWMODE;
     // TAffine &viewAff = m_viewAff[m_viewMode];
     // viewAff = TTranslation(delta.x(), -delta.y()) * viewAff;
     setViewMatrix(TTranslation(delta.x(), -delta.y()) * m_viewAff[m_viewMode],
                   m_viewMode);
+    syncSceneAndLevelViewIfEnabled();
   }
   invalidateAll();
   emit refreshNavi();
@@ -2614,8 +2646,8 @@ void SceneViewer::panQt(const QPointF &delta) {
 //-----------------------------------------------------------------------------
 
 void SceneViewer::zoomQt(bool forward, bool reset) {
-  TPointD delta(m_lastMousePos.x() - width() / 2,
-                -m_lastMousePos.y() + height() / 2);
+  TPointD delta(m_lastMousePos.x() - width() * 0.5,
+                -m_lastMousePos.y() + height() * 0.5);
 
   if (is3DView()) {
     if (reset || ((m_zoomScale3D < 500 || !forward) &&
@@ -2641,9 +2673,16 @@ void SceneViewer::zoomQt(bool forward, bool reset) {
         zoomScaleFittingWithScreen = getZoomScaleFittingWithScreen();
     }
 
+    m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                     ? LEVEL_VIEWMODE
+                     : SCENE_VIEWMODE;
+    const bool syncView =
+        Preferences::instance()->isSyncSceneAndLevelViewEnabled();
+
     int i;
 
     for (i = 0; i < 2; i++) {
+      if (syncView && i != m_viewMode) continue;
       TAffine &viewAff = m_viewAff[i];
       if (m_isFlippedX) viewAff = viewAff * TScale(-1, 1);
       if (m_isFlippedX) viewAff = viewAff * TScale(1, -1);
@@ -2672,6 +2711,7 @@ void SceneViewer::zoomQt(bool forward, bool reset) {
                         i);
       }
     }
+    syncSceneAndLevelViewIfEnabled();
   }
 
   GLInvalidateAll();
@@ -2790,9 +2830,9 @@ double SceneViewer::getZoomScaleFittingWithScreen() {
 //-----------------------------------------------------------------------------
 
 // center: window coordinate, pixels, topleft origin
-void SceneViewer::zoomQt(const QPoint &center, double factor) {
+void SceneViewer::zoomQt(const QPointF &center, double factor) {
   if (factor == 1.0) return;
-  TPointD delta(center.x() - width() / 2, -center.y() + height() / 2);
+  TPointD delta(center.x() - width() * 0.5, -center.y() + height() * 0.5);
   double oldZoomScale = m_zoomScale3D;
 
   if (is3DView()) {
@@ -2802,8 +2842,14 @@ void SceneViewer::zoomQt(const QPoint &center, double factor) {
       m_pan3D = -(m_zoomScale3D / oldZoomScale) * (delta - m_pan3D) + delta;
     }
   } else {
+    m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                     ? LEVEL_VIEWMODE
+                     : SCENE_VIEWMODE;
+    const bool syncView =
+        Preferences::instance()->isSyncSceneAndLevelViewEnabled();
     int i;
     for (i = 0; i < 2; i++) {
+      if (syncView && i != m_viewMode) continue;
       TAffine &viewAff = m_viewAff[i];
       double scale2    = fabs(viewAff.det());
       if ((scale2 < 100000 || factor < 1) &&
@@ -2820,6 +2866,7 @@ void SceneViewer::zoomQt(const QPoint &center, double factor) {
         }
       }
     }
+    syncSceneAndLevelViewIfEnabled();
   }
 
   GLInvalidateAll();
@@ -2827,7 +2874,7 @@ void SceneViewer::zoomQt(const QPoint &center, double factor) {
 }
 
 void SceneViewer::zoom(const TPointD &center, double factor) {
-  zoomQt(QPoint(center.x, height() - center.y), factor);
+  zoomQt(QPointF(center.x, height() - center.y), factor);
 }
 
 //-----------------------------------------------------------------------------
@@ -2919,10 +2966,14 @@ void SceneViewer::zoomOut() {
 void SceneViewer::rotate(const TPointD &center, double angle) {
   if (angle == 0) return;
   if (m_isFlippedX != m_isFlippedY) angle = -angle;
+  m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                   ? LEVEL_VIEWMODE
+                   : SCENE_VIEWMODE;
   m_rotationAngle[m_viewMode] += angle;
   TPointD realCenter = m_viewAff[m_viewMode] * center;
   setViewMatrix(TRotation(realCenter, angle) * m_viewAff[m_viewMode],
                 m_viewMode);
+  syncSceneAndLevelViewIfEnabled();
   invalidateAll();
 }
 
@@ -3081,6 +3132,9 @@ void SceneViewer::resetSceneViewer() {
 //-----------------------------------------------------------------------------
 
 void SceneViewer::resetZoom() {
+  m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                   ? LEVEL_VIEWMODE
+                   : SCENE_VIEWMODE;
   TPointD realCenter(m_viewAff[m_viewMode].a13, m_viewAff[m_viewMode].a23);
   TAffine aff =
       getNormalZoomScale() * TRotation(realCenter, m_rotationAngle[m_viewMode]);
@@ -3089,6 +3143,7 @@ void SceneViewer::resetZoom() {
   if (m_isFlippedX) aff = aff * TScale(-1, 1);
   if (m_isFlippedY) aff = aff * TScale(1, -1);
   setViewMatrix(aff, m_viewMode);
+  syncSceneAndLevelViewIfEnabled();
   invalidateAll();
   emit onZoomChanged();
 }
@@ -3113,8 +3168,12 @@ void SceneViewer::resetRotation() {
 //-----------------------------------------------------------------------------
 
 void SceneViewer::resetPosition() {
+  m_viewMode = TApp::instance()->getCurrentFrame()->isEditingLevel()
+                   ? LEVEL_VIEWMODE
+                   : SCENE_VIEWMODE;
   m_viewAff[m_viewMode].a13 = 0.0;
   m_viewAff[m_viewMode].a23 = 0.0;
+  syncSceneAndLevelViewIfEnabled();
   invalidateAll();
 }
 
@@ -3252,8 +3311,9 @@ int SceneViewer::pick(const TPointD &point) {
   // QGLWidget::makeCurrent() is not automatically called in these events.
   // (to exploit the bug: open the FxEditor preview and then select the edit
   // tool)
-  m_isPicking = true;
   makeCurrent();
+  applyDeviceViewport();
+  m_isPicking = true;
   assert(glGetError() == GL_NO_ERROR);
   GLint viewport[4];
   glGetIntegerv(GL_VIEWPORT, viewport);
@@ -3355,7 +3415,7 @@ void SceneViewer::posToColumnIndexes(const TPointD &p,
   int currentColumnIndex = app->getCurrentColumn()->getColumnIndex();
   OnionSkinMask osm      = app->getCurrentOnionSkin()->getOnionSkinMask();
 
-  TPointD pos = TPointD(p.x - width() / 2, p.y - height() / 2);
+  TPointD pos = TPointD(p.x - width() * 0.5, p.y - height() * 0.5);
   Stage::Picker picker(getViewMatrix(), pos, m_visualSettings,
                        getDevPixRatio());
   picker.setMinimumDistance(distance);
@@ -3395,7 +3455,7 @@ int SceneViewer::posToRow(const TPointD &p, double distance,
   TApp *app           = TApp::instance();
   OnionSkinMask osm   = app->getCurrentOnionSkin()->getOnionSkinMask();
 
-  TPointD pos = TPointD(p.x - width() / 2, p.y - height() / 2);
+  TPointD pos = TPointD(p.x - width() * 0.5, p.y - height() * 0.5);
   Stage::Picker picker(getViewMatrix(), pos, m_visualSettings,
                        getDevPixRatio());
   picker.setMinimumDistance(distance);
@@ -3431,7 +3491,7 @@ int SceneViewer::posToRow(const TPointD &p, double distance,
 //-----------------------------------------------------------------------------
 
 void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
-                double pixelsize) {
+                double pixelsize, double devPixRatio) {
   TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
 
   TStageObjectId objId = TApp::instance()->getCurrentObject()->getObjectId();
@@ -3503,7 +3563,7 @@ void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
 
     // draw center
     // tglDrawDisk(center,pixelSize*5);
-    tglDrawDisk(center, sqrt(tglGetPixelSize2()) * 5);
+    tglDrawDisk(center, sqrt(tglGetPixelSize2()) * devPixRatio * 5);
 
     glPopMatrix();
   }
@@ -3577,12 +3637,13 @@ void SceneViewer::invalidateToolStatus() {
 */
 
 TRectD SceneViewer::getGeometry() const {
-  int devPixRatio = getDevPixRatio();
-  TTool *tool     = TApp::instance()->getCurrentTool()->getTool();
-  TPointD topLeft =
-      tool->getMatrix().inv() * winToWorld(geometry().topLeft() * devPixRatio);
-  TPointD bottomRight = tool->getMatrix().inv() *
-                        winToWorld(geometry().bottomRight() * devPixRatio);
+  qreal devPixRatio = getDevPixRatio();
+  TTool *tool       = TApp::instance()->getCurrentTool()->getTool();
+  TPointD topLeft   = tool->getMatrix().inv() *
+                    winToWorld(QPointF(geometry().topLeft()) * devPixRatio);
+  TPointD bottomRight =
+      tool->getMatrix().inv() *
+      winToWorld(QPointF(geometry().bottomRight()) * devPixRatio);
 
   TObjectHandle *objHandle = TApp::instance()->getCurrentObject();
   if (tool->getToolType() & TTool::LevelTool && !objHandle->isSpline()) {

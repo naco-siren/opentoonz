@@ -84,4 +84,18 @@ if grep -q "would build from source" <<<"$plan"; then
     exit 1
 fi
 
-brew install --formula "${missing[@]}"
+# A download from ghcr.io sometimes fails on the runners: try again then,
+# up to three times (from upstream f58c46d84), but not on any other error.
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+for attempt in 1 2 3; do
+    if brew install --formula "${missing[@]}" 2>&1 | tee "$log"; then
+        exit 0
+    fi
+    if [ "$attempt" = 3 ] ||
+        ! grep -Eqi 'download failed|failed to download|curl: [(]|connection reset' "$log"; then
+        exit 1
+    fi
+    echo "::warning::brew install failed to download (attempt $attempt), trying again"
+    sleep $((attempt * 10))
+done

@@ -10,6 +10,7 @@
 #include "tcurveutil.h"
 #include "cornerdetector.h"
 
+#include <atomic>
 #include <limits>
 
 #include "tstroke.h"
@@ -728,8 +729,9 @@ private:
 
 namespace {
 // Atomic: strokes are made in several threads at once (a render reading
-// levels with -nthreads), and two must not get the same id. The ids are the
-// same as before in one thread (doc/nexttoonz_core_noqt.md, 8d).
+// levels with -nthreads, or the region computation), and two must not get
+// the same id. The ids are the same as before in one thread
+// (doc/nexttoonz_core_noqt.md, 8d).
 std::atomic<int> maxStrokeId{0};
 }
 

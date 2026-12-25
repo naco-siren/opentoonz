@@ -183,6 +183,7 @@ showXsheetCameraColumn	text	0
 startupPopupEnabled	text	0
 subsceneFolderEnabled	text	0
 syncLevelRenumberWithXsheet	text	0
+syncSceneAndLevelView	text	0
 tableColor	text	255 255 255 255
 tapeToolFillRiskPolicy	int	1181
 taskchunksize	int	149

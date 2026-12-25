@@ -55,7 +55,7 @@ draw -20 -10 20 10
   current: row 2 column 4 scene level A object Col5 sheet top
   file 2af253b8
   history: 4 of 4 1 Vector Brush Tool   Level : A  Frame : 1
-  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-9c218a8d
+  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-c144d7ac
   top: columns 5 frames 8
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 2:A.1
 undo
@@ -70,7 +70,7 @@ redo
   current: row 2 column 4 scene level A object Col5 sheet top
   file 2af253b8
   history: 4 of 4 1 Vector Brush Tool   Level : A  Frame : 1
-  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-9c218a8d
+  level A: type 10 path +drawings/A.pli dirty 1 | 1=v1-c144d7ac
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 2:A.1
 pref levelType toonz
 current 2 5

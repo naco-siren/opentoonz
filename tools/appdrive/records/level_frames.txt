@@ -53,7 +53,7 @@ frames v 1
 draw -20 -10 20 10
   signals level
   history: 4 of 4 1 Vector Brush Tool   Level : v  Frame : 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames v 2
   signals frame selection*2 selectionChanged
   current: row 0 column 3 frame 2 level v object Col4 sheet top
@@ -61,7 +61,7 @@ frames v 2
 draw -20 10 20 -10
   signals level
   history: 5 of 5 1 Vector Brush Tool   Level : v  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v1-46c58809 3=v0-d41d8cd9 4=v0-d41d8cd9
 frames t 1
   signals frame levelSwitched scene*4 selection*2 selectionChanged*2
   current: row 0 column 3 frame 1 level t object Col4 sheet top
@@ -101,38 +101,38 @@ do MI_Duplicate
   signals level xsheet
   file 7f35fe99
   history: 10 of 10 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v1-46c58809 3=v1-46c58809 4=v0-d41d8cd9 5=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
 undo
   signals level*2 xsheet
   file 6a8bfa82
   history: 9 of 10 1 Raster Brush Tool   Level : r  Frame : 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v0-d41d8cd9 4=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v1-46c58809 3=v0-d41d8cd9 4=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
 redo
   signals level xsheet
   file 7f35fe99
   history: 10 of 10 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v1-46c58809 3=v1-46c58809 4=v0-d41d8cd9 5=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
 frames v 2
 do MI_Insert
   signals level xsheet
   file 21cf6e51
   history: 11 of 11 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v0-d41d8cd9 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
 undo
   signals level*2 xsheet
   file 7f35fe99
   history: 10 of 11 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v1-70bfabb4 3=v1-70bfabb4 4=v0-d41d8cd9 5=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v1-46c58809 3=v1-46c58809 4=v0-d41d8cd9 5=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.4 6-7:v.5
 redo
   signals level xsheet
   file 21cf6e51
   history: 11 of 11 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v0-d41d8cd9 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
 frames v 2
 do MI_Cut
@@ -140,36 +140,36 @@ do MI_Cut
   clipboard: DrawingData
   current: row 0 column 3 frame 1 level v object Col4 sheet top
   history: 12 of 12 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   selection: frames 1
 undo
   signals level xsheet
   history: 11 of 12 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 2=v0-d41d8cd9 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 2=v0-d41d8cd9 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
 redo
   signals level xsheet
   history: 12 of 12 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
 frames v 1
   signals selection
 do MI_Paste
   signals level xsheet
   file af1c9f06
   history: 13 of 13 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
 undo
   signals level*2 xsheet
   file 21cf6e51
   history: 12 of 13 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   selection: frames
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.3 4-5:v.5 6-7:v.6
 redo
   signals level xsheet
   file af1c9f06
   history: 13 of 13 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
 frames v 1 2
   selection: frames 1 2
@@ -177,71 +177,71 @@ do MI_Duplicate
   signals level xsheet
   file c6c926b6
   history: 14 of 14 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
 undo
   signals level*2 xsheet
   file af1c9f06
   history: 13 of 14 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v1-70bfabb4 4=v1-70bfabb4 5=v0-d41d8cd9 6=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v1-46c58809 4=v1-46c58809 5=v0-d41d8cd9 6=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-5:v.5 6-7:v.6
 redo
   signals level xsheet
   file c6c926b6
   history: 14 of 14 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
 frames v 1 2
 do MI_Clear
   signals level
   history: 15 of 15 14 Delete Frames  : Level v : Frame 1, 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
   selection: frames
 undo
   signals level
   history: 14 of 15 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-9c218a8d 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v1-c144d7ac 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
 redo
   signals level
   history: 15 of 15 14 Delete Frames  : Level v : Frame 1, 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
 frames v 1
   selection: frames 1
 addframes 5 9 2
   signals level xsheet
   file b7815ae1
   history: 16 of 16 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v0-d41d8cd9 6=v1-46c58809 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
 undo
   signals level*2 xsheet
   file c6c926b6
   history: 15 of 16 14 Delete Frames  : Level v : Frame 1, 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v1-70bfabb4 6=v1-70bfabb4 7=v0-d41d8cd9 8=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v1-46c58809 6=v1-46c58809 7=v0-d41d8cd9 8=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.5 4-5:v.7 6-7:v.8
 redo
   signals level xsheet
   file b7815ae1
   history: 16 of 16 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v0-d41d8cd9 6=v1-46c58809 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
 addframes 2 3 1
   signals level xsheet
   file 44086733
   history: 17 of 17 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.4 2-3:v.8 4-5:v.12 6-7:v.13
 undo
   signals level*2 xsheet
   file b7815ae1
   history: 16 of 17 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-9c218a8d 5=v0-d41d8cd9 6=v1-70bfabb4 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v1-c144d7ac 5=v0-d41d8cd9 6=v1-46c58809 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.6 4-5:v.10 6-7:v.11
 redo
   signals level xsheet
   file 44086733
   history: 17 of 17 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.4 2-3:v.8 4-5:v.12 6-7:v.13
 pref deleteShifts 1
 frames v 3
@@ -251,15 +251,15 @@ frames v 3
 do MI_Clear
   signals level
   history: 18 of 18 14 Remove Frames  : Level v : Frame 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 undo
   signals level xsheet
   history: 17 of 18 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 redo
   signals level
   history: 18 of 18 14 Remove Frames  : Level v : Frame 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 pref deleteShifts 0
 frames t 2
   signals frame levelSwitched scene*4 selection*2 selectionChanged*2
@@ -597,72 +597,72 @@ frames v 2
 do MI_Duplicate
   signals level
   history: 37 of 37 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 undo
   signals level*2
   history: 36 of 37 14 Remove Frames  : Level r : Frame 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 redo
   signals level
   history: 37 of 37 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 frames v 2
 do MI_Insert
   signals level
   history: 38 of 38 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 undo
   signals level*2
   history: 37 of 38 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-9c218a8d 7=v0-d41d8cd9 8=v1-70bfabb4 9=v0-d41d8cd9 10=v1-70bfabb4 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v1-c144d7ac 7=v0-d41d8cd9 8=v1-46c58809 9=v0-d41d8cd9 10=v1-46c58809 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9
 redo
   signals level
   history: 38 of 38 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 frames v 2
 do MI_Cut
   signals frame*2 level selection selectionChanged*2 xsheet
   current: row 0 column 3 frame 1 level v object Col4 sheet top
   history: 39 of 39 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
   selection: frames 1
 undo
   signals level xsheet
   history: 38 of 39 14 Insert  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 redo
   signals level xsheet
   history: 39 of 39 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 frames v 1
   signals selection
 do MI_Paste
   signals level
   history: 40 of 40 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 undo
   signals level*2
   history: 39 of 40 14 Cut Frames  : Level v : Frame 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
   selection: frames
 redo
   signals level
   history: 40 of 40 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 frames v 1 2
   selection: frames 1 2
 do MI_Duplicate
   signals level
   history: 41 of 41 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-c144d7ac 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v1-46c58809 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
 undo
   signals level*2
   history: 40 of 41 14 Paste  : Level v : Frame 1
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-9c218a8d 8=v0-d41d8cd9 9=v1-70bfabb4 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v1-c144d7ac 8=v0-d41d8cd9 9=v1-46c58809 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v0-d41d8cd9
 redo
   signals level
   history: 41 of 41 14 Duplicate  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-c144d7ac 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v1-46c58809 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
 frames v 1 2
 do MI_Clear
   signals level
@@ -679,27 +679,27 @@ frames v 1
 addframes 5 9 2
   signals level
   history: 43 of 43 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-c144d7ac 13=v0-d41d8cd9 14=v1-46c58809 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
 undo
   signals level*2
   history: 42 of 43 14 Delete Frames  : Level v : Frame 1, 2
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-9c218a8d 10=v0-d41d8cd9 11=v1-70bfabb4 12=v0-d41d8cd9 13=v1-70bfabb4 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v1-c144d7ac 10=v0-d41d8cd9 11=v1-46c58809 12=v0-d41d8cd9 13=v1-46c58809 14=v0-d41d8cd9 15=v0-d41d8cd9 16=v0-d41d8cd9
 redo
   signals level
   history: 43 of 43 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-c144d7ac 13=v0-d41d8cd9 14=v1-46c58809 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
 addframes 2 3 1
   signals level
   history: 44 of 44 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-c144d7ac 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v1-46c58809 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
 undo
   signals level*2
   history: 43 of 44 14 Add Frames  : Level v : Frame 5, 7, 9
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-9c218a8d 13=v0-d41d8cd9 14=v1-70bfabb4 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v1-c144d7ac 13=v0-d41d8cd9 14=v1-46c58809 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v0-d41d8cd9 19=v0-d41d8cd9
 redo
   signals level
   history: 44 of 44 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-c144d7ac 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v1-46c58809 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
 pref deleteShifts 1
 frames v 3
   signals frame selection*2 selectionChanged
@@ -708,15 +708,15 @@ frames v 3
 do MI_Clear
   signals level
   history: 45 of 45 14 Remove Frames  : Level v : Frame 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-c144d7ac 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v1-46c58809 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
 undo
   signals level xsheet
   history: 44 of 45 14 Add Frames  : Level v : Frame 2, 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-c144d7ac 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v1-46c58809 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
 redo
   signals level
   history: 45 of 45 14 Remove Frames  : Level v : Frame 3
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-9c218a8d 15=v0-d41d8cd9 16=v1-70bfabb4 17=v0-d41d8cd9 18=v1-70bfabb4 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9 6=v0-d41d8cd9 7=v0-d41d8cd9 8=v0-d41d8cd9 9=v0-d41d8cd9 10=v0-d41d8cd9 11=v0-d41d8cd9 12=v0-d41d8cd9 13=v0-d41d8cd9 14=v1-c144d7ac 15=v0-d41d8cd9 16=v1-46c58809 17=v0-d41d8cd9 18=v1-46c58809 19=v0-d41d8cd9 20=v0-d41d8cd9 21=v0-d41d8cd9
 pref deleteShifts 0
 frames t 2
   signals frame levelSwitched scene*4 selection*2 selectionChanged*2

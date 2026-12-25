@@ -188,7 +188,8 @@ class Comparison(unittest.TestCase):
 
     def test_the_third_version_must_agree(self):
         for category, whose, ok in (("phase2", report.OURS, True), ("phase2", report.UPSTREAM, False), ("phase2", report.ALL, False),
-                                    ("upstream", report.UPSTREAM, True), ("upstream", report.OURS, False), ("phase1", "", True)):
+                                    ("upstream", report.UPSTREAM, True), ("upstream", report.OURS, False), ("phase1", "", True),
+                                    ("upstream-merge", report.OURS, True), ("upstream-merge", report.UPSTREAM, False)):
             self.assertEqual(report.agrees({"category": category}, {"whose": whose}), ok)
         self.assertTrue(report.agrees({"category": "upstream"}, {"whose": report.ALL, "ours_known": True}))
 
