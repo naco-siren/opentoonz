@@ -1485,7 +1485,7 @@ void AreaFillTool::resetMulti() {
   m_level                 = xl ? xl->getSimpleLevel() : 0;
   m_firstFrameId = m_veryFirstFrameId = m_parent->getCurrentFid();
   if (m_firstStroke) {
-    if (m_firstStroke->getRefCount()) m_firstStroke->release();
+    m_firstStroke->release();
     m_firstStroke = 0;
   }
 }
@@ -1577,6 +1577,7 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
 
   int styleIndex = app->getCurrentLevelStyleIndex();
   if (m_frameRange) {  // stroke multi
+    stroke->addRef();
     if (m_firstFrameSelected && !slFidsPairs.empty()) {
       MultiAreaFiller filler(refImgTable, m_firstStroke, stroke, m_onlyUnfilled,
                              m_colorType, styleIndex, m_autopaintLines,
@@ -1588,6 +1589,7 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
 
       m_parent->invalidate(m_selectingRect.enlarge(2));
       if (e.isShiftPressed()) {
+        m_firstStroke->release();
         m_firstStroke  = stroke;
         m_firstFrameId = m_parent->getCurrentFid();
       } else {
@@ -1597,8 +1599,10 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
         } else
           app->getCurrentFrame()->setFid(m_veryFirstFrameId);
         resetMulti();
+        stroke->release();
       }
     } else {  // first frame
+      if (m_firstStroke) m_firstStroke->release();
       m_firstFrameSelected = true;
       m_firstStroke        = stroke;
       m_currCell =
@@ -1611,14 +1615,13 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
       OnionSkinMask osMask = app->getCurrentOnionSkin()->getOnionSkinMask();
       doStrokeAutofill(m_parent->getImage(true), stroke, m_onlyUnfilled, osMask,
                        m_level.getPointer(), m_parent->getCurrentFid());
-      delete stroke;  // Delete the stroke when using onion skin
     } else {
       fillAreaWithUndo(m_parent->getImage(true), refImgTable[imgId], TRectD(),
                        stroke, m_onlyUnfilled, m_colorType,
                        m_level.getPointer(), m_parent->getCurrentFid(),
                        styleIndex, m_autopaintLines, m_paintAllAPs);
-      // fillAreaWithUndo should take on the stroke property
     }
+    delete stroke;
     TTool *t = app->getCurrentTool()->getTool();
     if (t) t->notifyImageChanged();
   }
@@ -1743,6 +1746,7 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
         filler.processSequence(slFidsPairs);
         m_parent->invalidate(m_selectingRect.enlarge(2));
         if (e.isShiftPressed()) {
+          m_firstStroke->release();
           m_firstStroke  = stroke;
           m_firstFrameId = m_parent->getCurrentFid();
         } else {
@@ -1753,9 +1757,11 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
             app->getCurrentFrame()->setFrame(m_currCell.second);
           }
           resetMulti();
+          stroke->release();
         }
       } else  // first frame
       {
+        if (m_firstStroke) m_firstStroke->release();
         m_firstFrameSelected = true;
         m_firstRect          = m_selectingRect;
         m_firstStroke        = stroke;
@@ -1768,7 +1774,10 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
     } else  // stroke non multi
     {
       std::string imgId = m_level->getImageId(m_parent->getCurrentFid(), 0);
-      if (!m_parent->getImage(true)) return;
+      if (!m_parent->getImage(true)) {
+        delete stroke;
+        return;
+      }
       if (m_onion) {
         OnionSkinMask osMask = app->getCurrentOnionSkin()->getOnionSkinMask();
         doStrokeAutofill(m_parent->getImage(true), stroke, m_onlyUnfilled,

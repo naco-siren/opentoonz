@@ -1092,6 +1092,9 @@ void SelectionTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
   if (m_polyline.size() == 0) {
     modifySelectionOnClick(image, pos, e);
 
+    // left there if the button's release never came
+    delete m_dragTool;
+    m_dragTool = nullptr;
     if (m_what == ROTATION) m_dragTool = createNewRotationTool(this);
     if (!e.isShiftPressed() && m_what == Inside)
       m_dragTool = createNewMoveSelectionTool(this);

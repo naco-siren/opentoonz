@@ -219,6 +219,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 168 | `tnztools/trackertool.cpp`（`TrackerTool::keyDown`） | **已修复（2026-12-26，`wip/phase3-canvas`；主会话：默认都修）。改变界面行为：跟踪工具选中一个跟踪点以后，右箭头把它右移一格；原来没有反应。** 上游原有的问题，官方版 1.8.0 的代码也这样：上、左、下三个箭头都对，右箭头的那一支写成了数字键 0。数字键 0 不再有这个作用。appdrive 用例 `tools_keys` 里有这两步。 | Phase 3 第 6 步读代码 |
 | 169 | `tnztools/editassistantstool.cpp`（`m_history`） | **已修复（2026-12-26，`wip/phase3-canvas`；主会话：默认都修）。改变界面行为（偶发）：编辑辅助线工具换到一张从没编辑过的图像时，不再无故选中其中一条辅助线。** 上游原有的问题，官方版 1.8.0 的代码也这样：工具按图像的内存地址记“这张图上次选中第几条”，图像删掉以后，新图像分到同一个地址就继承了旧的选中。`TMetaImage` 现在每张有一个本次运行里不重复的编号，按编号记。 | Phase 3 第 7 步：钉住工具画面的测试里，约四成的运行有一个手柄画成选中的样子 |
 | 170 | `toonzlib` 的 `toonz/ikjacobian.h`（`VectorRn`、`MatrixRmn`） | **已修复（2026-12-26，`wip/phase3-canvas`）。不改变行为。** 上游原有的问题：反向动力学的数组用 `new[]` 分配、用 `delete` 释放，骨架工具每拖一下都会碰到。 | Phase 3 第 7 步：nuc6 上 AddressSanitizer 报 `alloc-dealloc-mismatch` |
+| 171 | `tnztools` 的选择、填充、橡皮、夹捏、文字工具；`tnzcore` 的 `TVectorImage::Imp::splitStroke`；`tnzqt/tfont_qt.cpp` | **已修复（2026-12-26，`wip/phase3-canvas`）。不改变画面。** 上游原有的泄漏，九处：位图选区每拖一次漏一个小对象；填充的折线、按帧范围的手绘和折线；位图橡皮的折线、全彩橡皮的手绘、矢量橡皮的线段；夹捏每拖一次漏整个变形器和一份笔画；按笔画分割矢量图时漏掉原来的区域；字体管理器的当前字体。其中按帧范围的折线填充更严重：第一条折线在填完以后已经释放，工具还会再读它（读代码）。图标线程各留一个 OpenGL 上下文到程序结束，是有意的，登记在 `tests/lsan.supp`。 | Phase 3 第 7 步：nuc6 上 LeakSanitizer 报的。以前这些用例在软件渲染器上没有登记摘要，标成“跳过”，把泄漏盖住了 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

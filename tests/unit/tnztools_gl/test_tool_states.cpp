@@ -29,6 +29,7 @@ struct State {
   TTool::ToolTargetType target;
   Gesture gesture;
   std::vector<std::pair<std::string, std::wstring>> options;
+  int rounds = 1;  // of Clicks
 };
 
 const char *sceneFor(TTool::ToolTargetType target) {
@@ -93,6 +94,13 @@ const std::vector<State> states = {
     {"t_fill_freehand", T_Fill, T, Drag, {{"Type:", L"Freehand"}}},
     {"t_fill_polyline", T_Fill, T, Clicks, {{"Type:", L"Polyline"}}},
     {"t_fill_savebox", T_Fill, T, Hover, {{"Savebox", L"1"}}},
+    // twice around: the first one is for the first frame, the second fills
+    {"t_fill_polyline_range",
+     T_Fill,
+     T,
+     Clicks,
+     {{"Type:", L"Polyline"}, {"Frame Range", L"1"}},
+     2},
     {"t_fill_range",
      T_Fill,
      T,
@@ -280,13 +288,17 @@ TEST_P(ToolStates, Draws) {
     }
     break;
   case Clicks:
-    for (std::size_t i = 0; i < points.size(); ++i) {
-      click(points[i]);
-      move(points[i] + TPointD(21, -17));
-      take(name + "_" + std::to_string(i));
+    for (int round = 0; round < state.rounds; ++round) {
+      const std::string n =
+          round ? name + "_round" + std::to_string(round) : name;
+      for (std::size_t i = 0; i < points.size(); ++i) {
+        click(points[i]);
+        move(points[i] + TPointD(21, -17));
+        take(n + "_" + std::to_string(i));
+      }
+      m_tool->leftButtonDoubleClick(points.back(), event(points.back()));
+      take(n + "_end");
     }
-    m_tool->leftButtonDoubleClick(points.back(), event(points.back()));
-    take(name + "_end");
     break;
   }
   checkAll(name);

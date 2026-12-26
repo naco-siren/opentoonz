@@ -178,6 +178,7 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_savebox	7c8c34d6c7aaa
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_freehand	e17541e160d51d789ba2dbf0cd5c902a
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_lines	33ec8bc97d8b801126b6b9b36ee05d7b
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_range	8476e1f409a70b953cd631c02d78b4d0
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_rect	f0c28c246d95d00fb0b9029535d8bd0b
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_savebox	a48280757307c900916899d36a6da4dc

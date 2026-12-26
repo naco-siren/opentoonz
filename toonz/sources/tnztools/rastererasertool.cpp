@@ -1726,6 +1726,7 @@ void EraserTool::leftButtonDoubleClick(const TPointD &pos,
       invalidate();
     else
       invalidate(stroke->getBBox().enlarge(2));
+    delete stroke;
   }
 }
 

@@ -1078,7 +1078,10 @@ void FullColorEraserTool::leftButtonUp(const TPointD &pos,
       }
     } else  // stroke non multi
     {
-      if (!getImage(true)) return;
+      if (!getImage(true)) {
+        delete stroke;
+        return;
+      }
       TFrameId frameId = getCurrentFid();
       eraseStroke(ri, stroke, m_eraseType.getValue(), m_invertOption.getValue(),
                   /*m_multi.getValue(),*/ m_level, frameId);
@@ -1087,6 +1090,7 @@ void FullColorEraserTool::leftButtonUp(const TPointD &pos,
         invalidate();
       else
         invalidate(stroke->getBBox().enlarge(2));
+      delete stroke;
     }
   } else if (m_eraseType.getValue() == MULTIARCERASE) {
     TStroke *stroke;

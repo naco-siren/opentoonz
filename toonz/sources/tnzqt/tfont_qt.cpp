@@ -320,7 +320,10 @@ struct TFontManager::Impl {
       , m_currentFont(0)
       , m_size(0)
       , m_vertical(false) {}
-  ~Impl() { delete m_qfontdb; }
+  ~Impl() {
+    delete m_currentFont;
+    delete m_qfontdb;
+  }
 };
 
 //---------------------------------------------------------

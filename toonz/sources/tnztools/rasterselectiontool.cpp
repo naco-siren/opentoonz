@@ -322,9 +322,7 @@ void DragSelectionTool::RasterDeformTool::addTransformUndo() {
 
 DragSelectionTool::RasterRotationTool::RasterRotationTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, false) {
-  m_rotation = new Rotation(this);
-}
+    : RasterDeformTool(tool, false), m_rotation(new Rotation(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -352,9 +350,7 @@ void DragSelectionTool::RasterRotationTool::draw(TToolPainter &painter) {
 
 DragSelectionTool::RasterFreeDeformTool::RasterFreeDeformTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, true) {
-  m_freeDeform = new FreeDeform(this);
-}
+    : RasterDeformTool(tool, true), m_freeDeform(new FreeDeform(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -377,9 +373,7 @@ void DragSelectionTool::RasterFreeDeformTool::leftButtonUp(
 
 DragSelectionTool::RasterMoveSelectionTool::RasterMoveSelectionTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, false) {
-  m_moveSelection = new MoveSelection(this);
-}
+    : RasterDeformTool(tool, false), m_moveSelection(new MoveSelection(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -408,9 +402,7 @@ void DragSelectionTool::RasterMoveSelectionTool::leftButtonDrag(
 
 DragSelectionTool::RasterScaleTool::RasterScaleTool(RasterSelectionTool *tool,
                                                     ScaleType type)
-    : RasterDeformTool(tool, true) {
-  m_scale = new Scale(this, type);
-}
+    : RasterDeformTool(tool, true), m_scale(new Scale(this, type)) {}
 
 //-----------------------------------------------------------------------------
 

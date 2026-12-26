@@ -124,7 +124,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterRotationTool final : public RasterDeformTool {
-  Rotation *m_rotation;
+  std::unique_ptr<Rotation> m_rotation;
 
 public:
   RasterRotationTool(RasterSelectionTool *tool);
@@ -138,7 +138,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterFreeDeformTool final : public RasterDeformTool {
-  FreeDeform *m_freeDeform;
+  std::unique_ptr<FreeDeform> m_freeDeform;
 
 public:
   RasterFreeDeformTool(RasterSelectionTool *tool);
@@ -151,7 +151,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterMoveSelectionTool final : public RasterDeformTool {
-  MoveSelection *m_moveSelection;
+  std::unique_ptr<MoveSelection> m_moveSelection;
 
 public:
   RasterMoveSelectionTool(RasterSelectionTool *tool);
@@ -165,7 +165,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterScaleTool final : public RasterDeformTool {
-  Scale *m_scale;
+  std::unique_ptr<Scale> m_scale;
 
 public:
   RasterScaleTool(RasterSelectionTool *tool, ScaleType type);

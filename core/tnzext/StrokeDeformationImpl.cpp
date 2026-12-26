@@ -587,6 +587,7 @@ void StrokeDeformationImpl::reset() {
   old_w0_     = -1;
   old_w0_pos_ = TConsts::napd;
 
+  delete deformer_;
   deformer_       = nullptr;
   getImplStatus() = nullptr;
   this->setLastSelectedDegree(-1);

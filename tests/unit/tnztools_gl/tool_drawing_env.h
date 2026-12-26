@@ -40,6 +40,8 @@
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
 
+#include "tfunctorinvoker.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
 #include <QImage>
@@ -163,8 +165,12 @@ protected:
     return *v;
   }
 
-  // what can be undone holds objects of kinds gone at the program's end
-  void TearDown() override { TUndoManager::manager()->reset(); }
+  void TearDown() override {
+    // what the tools have put off
+    QCoreApplication::sendPostedEvents(TFunctorInvoker::instance());
+    // what can be undone holds objects of kinds gone at the program's end
+    TUndoManager::manager()->reset();
+  }
 
   std::unique_ptr<ToonzScene> m_scene;
   TTool *m_tool = nullptr;

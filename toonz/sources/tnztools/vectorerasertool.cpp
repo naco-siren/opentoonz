@@ -1046,7 +1046,8 @@ void EraserTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
     m_track.clear();
   } else if (m_eraseType.getValue() == SEGMENT_ERASE) {
     double error = (30.0 / 11) * sqrt(getPixelSize() * getPixelSize());
-    m_stroke     = m_track.makeStroke(error);
+    delete m_stroke;  // the last one
+    m_stroke = m_track.makeStroke(error);
     m_stroke->setStyle(1);
     if (m_multi.getValue()) {
       multiErase(m_stroke, e, &EraserTool::eraseSegments);
