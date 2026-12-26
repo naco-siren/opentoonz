@@ -19,11 +19,12 @@ tools/box/run.sh HEAD full       # 里程碑前
 
 | 组 | 作业（workflow 里的名字） | 容器 | 做什么 |
 |---|---|---|---|
-| `quick`（默认）、`asan` | Sanitizers：`asan-ubsan` | ubuntu:24.04，clang | `asan` 预设，全部 ctest，包括 GL 画布，查泄漏 |
+| `asan` | Sanitizers：`asan-ubsan` | ubuntu:24.04，clang | `asan` 预设，全部 ctest，包括 GL 画布，查泄漏 |
 | `gcc` | Linux：`Ubuntu`（gcc） | ubuntu:22.04 | `ci-linux` 预设，全部 ctest，安装后冒烟 |
 | `clang` | Linux：`Ubuntu`（clang） | ubuntu:22.04 | 同上；golden 的 Linux 基线来自这个作业 |
 | `fedora` | Linux：`Fedora` | fedora:latest | 只编译 |
-| `full` | 上面四个 | | |
+| `quick`（默认） | `clang` 和 `asan` | | 合并前必跑。`clang` 管“核心和工具不链接 Qt、不链接 OpenGL”的检查和优化构建，`asan` 都没有（2026-12-26 起；之前只有 `asan`，工具库在 Linux 上仍链着 OpenGL 就没有查出来） |
+| `full` | 四个作业 | | |
 
 ## 那台机器
 
@@ -37,7 +38,7 @@ tools/box/bootstrap.sh <ssh 名字>
 
 同时跑几个，按机器自己算，写在 `summary.txt` 开头：编译 = 线程数；链接 = 内存 GB ÷ 4，至少 1；测试 = 线程数的四分之三。要改就设 `NT_JOBS`、`NT_LINKS`、`NT_TESTS`。
 
-没有应答时 `run.sh` 马上退出，不等。这时 `quick` 改用本机的 lima 虚拟机（`tools/vm/`），另外三个作业没有本地替代，看 GitHub。
+没有应答时 `run.sh` 马上退出，不等。这时 `asan` 改用本机的 lima 虚拟机（`tools/vm/`），另外三个作业没有本地替代，看 GitHub。
 
 ### 磁盘
 
@@ -83,10 +84,11 @@ ssh <ssh 名字> 'podman ps -aq --filter name=nexttoonz- | xargs -r podman rm -f
 
 | 作业 | 镜像 | Skia | 编译 | 测试 | 冷，合计 | 热（只改了测试） |
 |---|---|---|---|---|---|---|
-| `asan`（`quick`） | 180 | 369 | 701 | 1091 | 约 39 分钟 | 14.7 分钟 |
+| `asan` | 180 | 369 | 701 | 1091 | 约 39 分钟 | 14.7 分钟 |
 | `gcc` | 160 | 350 | 1148 | 112 | 约 30 分钟 | 1.8 分钟 |
 | `clang` | 和 gcc 共用 | 共用 | 1015 | 178 | 约 20 分钟 | 2.9 分钟 |
 | `fedora` | 177 | 不编 | 1153 | 不测 | 约 22 分钟 | 6 秒 |
+| `quick` | | | | | 约 1 小时 | 约 18 分钟 |
 | `full` | | | | | 约 1 小时 52 分钟 | 约 20 分钟 |
 
 - 改了核心的头文件，热构建会接近冷构建，但镜像和 Skia 不用重做。

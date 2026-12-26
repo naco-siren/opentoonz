@@ -8,7 +8,8 @@
 # cmake --preset <name> makes them):
 #   noqt              ctest
 #   noqt-tsan         ctest under TSan (halt_on_error=1)
-#   dev               ctest (with Qt), then tools/appdrive/drive.py --check:
+#   dev               ctest (with Qt), ci-scripts/check_core_links.sh (the
+#                     core and the tools link no Qt, no OpenGL), then tools/appdrive/drive.py --check:
 #                     every case of tools/appdrive/cases, no "CACHE" line, each
 #                     log byte for byte its record in tools/appdrive/records
 # A build directory that is not there is reported and counts as a failure.
@@ -25,7 +26,7 @@ for a in "$@"; do
   case $a in
     --no-build) build=0 ;;
     --skip-appdrive) appdrive=0 ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -57,6 +58,13 @@ suite() {  # suite <build dir> <name> <env...>
 suite noqt noqt
 suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
 suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
+
+if [ -d "$repo/build/dev" ]; then
+  "$repo/ci-scripts/check_core_links.sh" "$repo/build/dev" > "$out/links.log" 2>&1
+  rc=$?
+  echo "links: rc $rc"; tail -5 "$out/links.log"
+  [ $rc = 0 ] || failed="$failed links"
+fi
 
 if [ $appdrive = 1 ]; then
   app=$repo/build/dev/toonz/sources/toonz/NextToonz.app

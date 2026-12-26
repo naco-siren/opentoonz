@@ -464,7 +464,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **流动画笔**也回到核心，走画布；`tnzstdfxgl` 只留它的 OpenGL 画法，`NEXTTOONZ_VECTOR_RASTERIZER=gl` 时用。
 - **CPU 画得对不对**：没有噪点的 5 个（光晕、HSL 混合、闪光、两种模糊）与 Linux 基线相同，最多 0.01% 的像素差两级以上；靠噪点的 4 个差 0% 到 6%。与本机显卡比，前 5 个相同（不到 1% 的像素），后 4 个同类而不同图：噪点是正弦值的最后几位，每种显卡都不一样，以前在两台机器之间就不同。
 - **桌面输出**：四个用到这些特效的场景，新旧 tcomposer 逐字节相同，两种矢量画法都比了。随后单独一个提交改了一处：macOS 上没有 transform feedback，着色器算不出输入要多大，现在由 CPU 算（已知问题 15）。画比相机大时，两种模糊和闪光在画面边上的内容有变化，与 Linux 一致；图在 [review/phase3/step9](review/phase3/step9/README.md)。
-- **查出一个没有改的**：太阳光晕在 AMD 的 Mac 上画出两倍的光芒（已知问题 176），要所有者定。
+- **查出并改了一个**：太阳光晕在 AMD 的 Mac 上画出两倍的光芒（已知问题 176），现在各机器都画设定的道数。
 - 两份程序要一起改：改了 GLSL 文件，也要改 C++ 那份，对照测试是 `tests/unit/toonzlib_gl/test_shader_programs.cpp`。
 - 没有动：`pins.cpp`（没有调用者，留给所有者定）。
 - **原生壳要做的**：把 `stuff/library/shaders/*.xml` 带进包里，启动时调 `loadShaderInterfaces()`。演示壳已经这样做了。

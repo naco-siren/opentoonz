@@ -12,9 +12,7 @@ decoded, premultiplied pixels, the hash of the PNG file and the number of
 non-blank pixels, plus the build and the effective vector rasteriser.
 --rasterizer sets NEXTTOONZ_VECTOR_RASTERIZER for tcomposer (gl is the
 OpenGL fallback; several threads on it are not deterministic, known issue
-26, and such scenes are reported as "unstable", never judged). On macOS the
-GLSL scenes (fx_sweep_gpu*) are skipped by default: they crash tcomposer
-there (known issue 15).
+26, and such scenes are reported as "unstable", never judged).
 
 `compare` compares two such trees on the pixel hashes (old trees without
 render.json are read from their PNG files) and writes, with --out, one
@@ -49,7 +47,7 @@ def main(argv: list[str]) -> int:
     r.add_argument("--threads", type=int, nargs="+", default=[1])
     r.add_argument("--rasterizer", choices=tcomposer.RASTERIZERS, default="default")
     r.add_argument("--scene", action="append", dest="scenes")
-    r.add_argument("--skip", action="append", help="scene name prefix to leave out (default on macOS: fx_sweep_gpu)")
+    r.add_argument("--skip", action="append", help="scene name prefix to leave out")
     r.add_argument("--label", default="render")
     r.add_argument("--timeout", type=float, default=300)
     r.add_argument("--xvfb", action="store_true", help="Linux: run tcomposer under xvfb-run (GL paths)")
@@ -66,7 +64,7 @@ def main(argv: list[str]) -> int:
     try:
         if args.cmd == "render":
             out = args.out or paths.default_run_dir("ab-tcomposer", args.label)
-            skip = tuple(args.skip) if args.skip is not None else abtree.default_skip()
+            skip = tuple(args.skip or ())
             doc, rc = abtree.render_tree(args.tcomposer, out, args.threads, rasterizer=args.rasterizer,
                                          scenes=args.scenes, skip=skip, timeout=args.timeout, xvfb=args.xvfb,
                                          project=args.project, stuff=args.stuff, label=args.label)

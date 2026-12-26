@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -26,8 +27,8 @@ WINDOW = {"window": "整窗"}
 QUIET = {"failed": "应当改变而没有变：算失败", "case": "用例写明为什么不变", "nature": "本来就不该变"}
 
 
-UPSTREAM = "第三方与官方也不同、与我们相同：上游的改动或构建环境"
-OURS = "第三方与官方相同、与我们不同：分叉之后我们改的"
+UPSTREAM = "第三方与官方也不同、与我们相同：第三方那一版里已经有了"
+OURS = "第三方与官方相同、与我们不同：第三方那一版之后我们改的"
 ALL = "三方各不相同"
 NOBODY = "说不清"
 
@@ -50,12 +51,29 @@ def whose(d: dict, others: dict[str, list[dict]] | None) -> str:
     return {(True, False): UPSTREAM, (False, True): OURS, (True, True): ALL, (False, False): NOBODY}[has["first"], has["last"]]
 
 
-def agrees(entry: dict, d: dict) -> bool:
-    """Whether the third version says the same as the category of the entry:
-    what upstream changed it has too, what we changed since it has not. (Both
-    can be in one place, if what we changed is registered as well.)"""
+PHASE0 = "6d043a367"  # the end of Phase 0: upstream's code still, none of our changes to what is seen
+
+
+def without_ours(app: dict) -> bool:
+    """Whether a build is known to have none of our changes: its commit, told
+    by its stuff ("git:<commit>"), is the end of Phase 0 or before it."""
+    commit = app["stuff"].removeprefix("git:")
+    return commit not in (app["stuff"], "HEAD") and not subprocess.run(
+        ["git", "merge-base", "--is-ancestor", commit, PHASE0], cwd=Path(__file__).parent, stderr=subprocess.DEVNULL).returncode
+
+
+def agrees(entry: dict, d: dict, bare: bool = True) -> bool:
+    """Whether the third version says the same as the category of the entry.
+    What upstream changed it has already, whichever of our builds it is. What
+    we changed since it may have or not, unless it has none of our changes
+    (bare): then not. (Both can be in one place, if what we changed is
+    registered as well.)"""
     w = d["whose"]
-    return w in ("", NOBODY) or w == (UPSTREAM if entry["category"] == "upstream" else OURS) or (w == ALL and d.get("ours_known", False))
+    if w in ("", NOBODY) or (w == ALL and d.get("ours_known", False)):
+        return True
+    if entry["category"] == "upstream":
+        return w == UPSTREAM
+    return w == OURS or not bare
 
 
 def room_of(side: dict) -> str:
@@ -144,6 +162,7 @@ def analyse(out: Path) -> dict:
     labels = [a["label"] for a in run["apps"]]
     last = labels[-1]
     entries = compare.known()
+    bare = len(labels) == 3 and without_ours(run["apps"][1])
     ran = [i for i in run["cases"] if not i.get("skipped")]
     with ProcessPoolExecutor(max_workers=6) as pool:
         measured = {i["name"]: pool.submit(measure, out, i["name"], labels, entries, i.get("expected", [])) for i in ran}
@@ -155,7 +174,7 @@ def analyse(out: Path) -> dict:
             if others:
                 d["ours_known"] = all(o["known"] for o in others["last"] if (o["layer"], o["where"]) == (d["layer"], d["where"]))
             e = next((e for e in entries if e["id"] == d["known"]), None)
-            if e and not agrees(e, d):
+            if e and not agrees(e, d, bare):
                 d["whose"] += f"（登记成 {d['known']}，类别对不上，不算）"
                 d["known"] = None
         c.update(sides=sides, others=others,

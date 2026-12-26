@@ -21,17 +21,9 @@ from __future__ import annotations
 
 import datetime
 import json
-import sys
 from pathlib import Path
 
 from . import determinism, images, jsonout, paths, tcomposer
-
-DEFAULT_SKIP_DARWIN = ("fx_sweep_gpu",)  # GLSL fxs crash tcomposer on macOS (known issue 15)
-
-
-def default_skip() -> tuple[str, ...]:
-    return DEFAULT_SKIP_DARWIN if sys.platform == "darwin" else ()
-
 
 def render_tree(program: Path, out: Path, threads: list[int], *, rasterizer: str = "default",
                 scenes: list[str] | None = None, skip: tuple[str, ...] = (), timeout: float = 300,

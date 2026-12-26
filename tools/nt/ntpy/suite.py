@@ -100,15 +100,14 @@ def _unit(build: Path, bundle: Path) -> dict:
 
 def _ab(program: Path, base: Path, bundle: Path, threads: list[int], rasterizer: str,
         scenes: list[str] | None, timeout: float) -> tuple[dict, dict]:
-    skip = abtree.default_skip()
     test_tree = bundle / "renders" / "test"
-    abtree.render_tree(program, test_tree, threads, rasterizer=rasterizer, scenes=scenes, skip=skip,
+    abtree.render_tree(program, test_tree, threads, rasterizer=rasterizer, scenes=scenes,
                        timeout=timeout, label="test")
     if (base / "render.json").is_file():
         base_tree = base
     else:
         base_tree = bundle / "renders" / "base"
-        abtree.render_tree(base, base_tree, threads, rasterizer=rasterizer, scenes=scenes, skip=skip,
+        abtree.render_tree(base, base_tree, threads, rasterizer=rasterizer, scenes=scenes,
                            timeout=timeout, label="base")
     doc, _ = abtree.compare_trees(base_tree, test_tree, bundle / "ab", bundle / "diff")
     c = doc["result"]["counts"]
