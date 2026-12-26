@@ -90,14 +90,14 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
     files = out / "files"
     files.mkdir(parents=True, exist_ok=True)
     count = len([l for l in steps.splitlines() if l.strip()])
-    limit = 60 + count
+    limit = 60 + count  # for the steps; the launch has 300 s of its own (driver.mm)
     env = {"DYLD_INSERT_LIBRARIES": lib, "DRIVE_LOG": log, "DRIVE_SCENE": scene, "DRIVE_STEPS": work / "steps.txt",
            "DRIVE_WORK": work, "DRIVE_FILES": files, "DRIVE_LIMIT": limit}
     # through lldb, because the system takes DYLD_INSERT_LIBRARIES away on the
     # way through sandbox-exec
     settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())
     with open(out / f"{name}.app.log", "w") as o:
-        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(limit + 60),
+        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(300 + limit + 60),
                         "--lldb", settings, "--lldb", "run", "--", str(executable(app)),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""
