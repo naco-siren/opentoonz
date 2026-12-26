@@ -324,6 +324,7 @@ void ViewerDraw::draw3DCamera(unsigned long flags, double zmin, double phi) {
   if (m >= 2) {
     // ombre
     glColor3d(1.0, 0.8, 0.8);
+    glBegin(GL_LINES);
     glVertex3d(cage[0][0].x, yBigBox, cageZ[0]);
     glVertex3d(cage[m - 1][0].x, yBigBox, cageZ[m - 1]);
     glVertex3d(cage[0][1].x, yBigBox, cageZ[0]);
@@ -332,6 +333,7 @@ void ViewerDraw::draw3DCamera(unsigned long flags, double zmin, double phi) {
     glVertex3d(xBigBox, cage[m - 1][1].y, cageZ[m - 1]);
     glVertex3d(xBigBox, cage[0][2].y, cageZ[0]);
     glVertex3d(xBigBox, cage[m - 1][2].y, cageZ[m - 1]);
+    glEnd();
 
     glColor3d(1.0, 0.0, 0.0);
     glBegin(GL_LINES);
