@@ -242,8 +242,9 @@ protected:
 
   Selection *selection;
   
-  // don't try to follow the pointer from history, it may be invalidated
-  typedef std::pair<const void*, int> HistoryItem;
+  // by the image's own number (TMetaImage::getId()): its address may be
+  // another image's by now
+  typedef std::pair<unsigned long long, int> HistoryItem;
   typedef std::vector<HistoryItem> History;
   History m_history;
 
@@ -381,8 +382,9 @@ public:
     { return isSelected() ? selection : 0; }
   
 protected:
-  void putHistory(const void *img, int assistantIndex) {
-    if (!img) return;
+  void putHistory(const TMetaImage *image, int assistantIndex) {
+    if (!image) return;
+    const unsigned long long img = image->getId();
     for(History::iterator i = m_history.begin(); i != m_history.end(); )
       if (i->first == img) i = m_history.erase(i); else ++i;
     if (m_history.size() >= 10) m_history.pop_back();
@@ -393,7 +395,7 @@ protected:
     int index = -1;
     if (Closer closer = read(ModeImage))
       for(History::iterator i = m_history.begin(); i != m_history.end(); ++i)
-        if (i->first == m_readImage) index = i->second;
+        if (i->first == m_readImage->getId()) index = i->second;
     if (index < 0) resetCurrentPoint(true, false); else chooseAssistant(index);
   }
   

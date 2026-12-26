@@ -2,6 +2,8 @@
 
 #include <tmetaimage.h>
 
+#include <atomic>
+
 
 //---------------------------------------------------------
 
@@ -164,10 +166,14 @@ TMetaObject::findType(const TStringId &name) {
 
 //---------------------------------------------------------
 
-TMetaImage::TMetaImage()
-  { }
+static unsigned long long newImageId() {
+  static std::atomic<unsigned long long> last(0);
+  return ++last;
+}
 
-TMetaImage::TMetaImage(const TMetaImage &other) {
+TMetaImage::TMetaImage() : m_id(newImageId()) {}
+
+TMetaImage::TMetaImage(const TMetaImage &other) : m_id(newImageId()) {
   Reader reader(other);
   m_objects.reserve(reader->size());
   for(TMetaObjectListCW::iterator i = reader->begin(); i != reader->end(); ++i)

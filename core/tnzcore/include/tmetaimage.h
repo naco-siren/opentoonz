@@ -241,6 +241,7 @@ public:
 private:
   mutable std::shared_mutex m_rwLock;
   TMetaObjectList m_objects;
+  const unsigned long long m_id;
 
   TMetaImage(const TMetaImage &other);
 
@@ -250,6 +251,9 @@ private:
 public:
   TMetaImage();
   ~TMetaImage();
+
+  //! No other image of this run has had it, clones included.
+  unsigned long long getId() const { return m_id; }
 
   //! Return the image type
   TImage::Type getType() const override { return TImage::META; }
