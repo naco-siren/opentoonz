@@ -41,6 +41,7 @@
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tfxhandlecore.h"
 #include "toonz/tobjecthandlecore.h"
+#include "toonz/toonzfolders.h"
 #include "toonz/toonzscene.h"
 #include "toonz/viewer/viewerpicture.h"
 #include "toonz/tproject.h"
