@@ -381,7 +381,11 @@ bool ShaderFx::doGetBBox(double frame, TRectD &bbox,
       inputs[p] = inputBBox;
   }
 
-  if (!programs->bbox(*m_shaderInterface, values(frame), inputs, bbox))
+  // OpenGL cannot tell on macOS (known issue 15); the CPU does for the fxs it
+  // draws
+  if (!programs->bbox(*m_shaderInterface, values(frame), inputs, bbox) &&
+      !ShaderPrograms::cpu().bbox(*m_shaderInterface, values(frame), inputs,
+                                  bbox))
     bbox = TConsts::infiniteRectD;
   return true;
 }
@@ -403,12 +407,14 @@ void ShaderFx::getInputData(ShaderPrograms &programs, const TRectD &rect,
   inputRects.resize(m_inputPorts.size());
   inputAffines.resize(m_inputPorts.size());
 
-  if (m_shaderInterface->inputPortsShader().isValid() &&
-      programs.inputs(*m_shaderInterface, values(frame), rect, ri.m_affine,
-                      inputRects, inputAffines))
-    return;
+  if (m_shaderInterface->inputPortsShader().isValid())
+    for (ShaderPrograms *teller : {&programs, &ShaderPrograms::cpu()})
+      if (teller->inputs(*m_shaderInterface, values(frame), rect, ri.m_affine,
+                         inputRects, inputAffines))
+        return;
 
-  // Without the program, the inputs are asked for the output's rect
+  // Without the program, or one that can run it, the inputs are asked for the
+  // output's rect
   std::fill(inputRects.begin(), inputRects.end(), rect);
   std::fill(inputAffines.begin(), inputAffines.end(), ri.m_affine);
 }
