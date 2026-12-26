@@ -115,9 +115,10 @@ struct EngineConfig {
   // The fxs the engine does not link (step 19e): called once during
   // create(), after installGraphics, where the engine declared the shader
   // fxs until then; the desktop shells declare them there
-  // (loadShaderInterfaces(), the GPU fxs' tnzstdfxgl). A shell without them
-  // (the iPad's) installs stdfx's placeholders there instead, so that
-  // scenes that use them open (FxPlaceholders::install()).
+  // (installShaderFxs(), on OpenGL, tnzstdfxgl). A shell without OpenGL (the
+  // iPad's) installs stdfx's placeholders there, so that scenes with fxs it
+  // does not have open (FxPlaceholders::install()), and declares the shader
+  // fxs the CPU draws (loadShaderInterfaces(), stdfx/shaderprograms.h).
   HookFunction installFxs = nullptr;
   void *hookContext = nullptr;
 

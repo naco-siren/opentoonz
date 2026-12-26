@@ -2,10 +2,12 @@
 // segment (ios_demo, step 19h of doc/nexttoonz_core_noqt.md), rendered the
 // same way: the engine API, pixel buffers, one thread. The frames' hashes
 // are pinned (data/fx_frames.<platform>.txt) and the same with Qt and
-// without, but for the fxs the build without Qt does not have (the shader
-// fxs, the flow paint brush, the bloom: placeholders there), which are
-// neither pinned nor compared. Each of those is left out with one warning a
-// render, and nothing else is.
+// without, but for the shader fxs, which OpenGL draws with Qt and the CPU
+// without (step 9 of doc/nexttoonz_phase3_canvas.md), and the fx the build
+// without Qt does not have (OpenCV's bloom: a placeholder there); these are
+// neither pinned nor compared. The bloom is left out with one warning a
+// render, and nothing else is. Without Qt the shader fxs' frames are
+// compared with the golden ones, OpenGL's on Linux.
 //
 // With NEXTTOONZ_FX_DUMP=<folder> every frame, those too, is written there
 // as <scene>_<frame>.rgba, for tools/ios/compare_fx.sh.
@@ -15,7 +17,9 @@
 #include "engine/ntpixelbuffer.h"
 #include "engine/ntrenderjob.h"
 
+#include "timage_io.h"
 #include "tmessage.h"
+#include "trasterimage.h"
 
 #include <gtest/gtest.h>
 
@@ -37,17 +41,15 @@ namespace {
 
 struct FxScene {
   const char *name;
-  std::set<int> desktopOnly;  // frames with a GPU or OpenCV fx
+  std::set<int> desktopOnly;         // frames with a shader or OpenCV fx
   std::vector<std::string> leftOut;  // those fxs, without Qt
 };
 // the shell's, in its order (ios_demo/main.mm)
 const FxScene kScenes[] = {
     {"fx_blur_over_colorcard", {}, {}},
     {"particles_basic", {}, {}},
-    {"fx_sweep_iwa_a",
-     {3, 11},
-     {"STD_iwa_BloomFx", "STD_iwa_FlowPaintBrushFx"}},
-    {"shader_fx", {1, 2, 3, 4, 5, 6, 7, 8}, {"SHADER_sunflare"}},
+    {"fx_sweep_iwa_a", {3}, {"STD_iwa_BloomFx"}},
+    {"shader_fx", {1, 2, 3, 4, 5, 6, 7, 8}, {}},
 };
 
 struct Kept {
@@ -75,10 +77,45 @@ void keep(void *context, const nt::FrameReport &report) {
 
 std::mutex g_warningsMutex;
 std::vector<std::string> g_warnings;
-void keepWarnings(const TMessage& m) {
+void keepWarnings(const TMessage &m) {
   std::lock_guard<std::mutex> lock(g_warningsMutex);
   if (m.level != TMessage::Info) g_warnings.push_back(messagePlainText(m));
 }
+
+#ifndef NEXTTOONZ_WITH_QT
+struct Golden {
+  std::string scene;
+  double most  = 0;  // the share of pixels that may differ by more than 2
+  int compared = 0;
+};
+
+void compareWithGolden(void *context, const nt::FrameReport &report) {
+  Golden &golden = *static_cast<Golden *>(context);
+  ASSERT_TRUE(report.buffer) << report.message;
+  char name[16];
+  std::snprintf(name, sizeof(name), ".%04d.png", report.frame);
+  TImageReaderP reader(TFilePath(std::string(NEXTTOONZ_GOLDEN_DIR) + "/" +
+                                 golden.scene + "/" + golden.scene + name));
+  TRasterImageP image = reader->load();
+  ASSERT_TRUE(image);
+  TRaster32P ras           = image->getRaster();
+  const nt::PixelBuffer &b = *report.buffer;
+  ASSERT_TRUE(ras && ras->getLx() == b.width && ras->getLy() == b.height);
+  int differ = 0;
+  for (int y = 0; y < b.height; ++y) {
+    const std::uint8_t *in = b.data + y * b.stride;
+    const TPixel32 *pix    = ras->pixels(b.height - 1 - y);
+    for (int x = 0; x < b.width; ++x, in += 4, ++pix)
+      differ += std::abs(in[0] - pix->r) > 2 || std::abs(in[1] - pix->g) > 2 ||
+                std::abs(in[2] - pix->b) > 2 || std::abs(in[3] - pix->m) > 2;
+  }
+  const double share = double(differ) / (b.width * b.height);
+  std::cout << golden.scene << " " << report.frame << ": " << share * 100
+            << "% differ\n";
+  EXPECT_LE(share, golden.most) << report.frame;
+  ++golden.compared;
+}
+#endif
 
 std::string platform() {
 #if defined(__APPLE__) && defined(__aarch64__)
@@ -118,7 +155,7 @@ TEST(FxFrames, TheDemoShellsScenes) {
     EXPECT_TRUE(status.ok()) << status.message();
 #ifdef NEXTTOONZ_WITH_QT
     // (a machine without OpenGL shaders says so for the shader fxs)
-    for (const std::string& w : g_warnings)
+    for (const std::string &w : g_warnings)
       EXPECT_EQ(w.find("was left out"), std::string::npos) << w;
 #else
     std::sort(g_warnings.begin(), g_warnings.end());
@@ -134,9 +171,8 @@ TEST(FxFrames, TheDemoShellsScenes) {
                h.second + "\n";
   }
 
-  const std::string path =
-      std::string(NEXTTOONZ_ENGINE_DATA_DIR) + "/fx_frames." + platform() +
-      ".txt";
+  const std::string path = std::string(NEXTTOONZ_ENGINE_DATA_DIR) +
+                           "/fx_frames." + platform() + ".txt";
   if (std::getenv("NEXTTOONZ_PINNED_WRITE")) {
     std::ofstream(path, std::ios::binary) << out;
     return;
@@ -148,3 +184,29 @@ TEST(FxFrames, TheDemoShellsScenes) {
   pinned << in.rdbuf();
   EXPECT_EQ(out, pinned.str());
 }
+
+#ifndef NEXTTOONZ_WITH_QT
+// The shader fxs on the CPU against the golden frames, Mesa's OpenGL: the
+// same pictures. Nearly so for fx_sweep_gpu_a, the generators, whose noise is
+// the last bits of a sine: 6% of the caustics' pixels on the iMac.
+TEST(FxFrames, TheShaderFxsOnTheCpuAreTheGoldenOnes) {
+  Golden goldens[] = {{"shader_fx", 0.001},
+                      {"fx_sweep_gpuin_a", 0.001},
+                      {"fx_sweep_gpu_a", 0.15}};
+  for (Golden &golden : goldens) {
+    SCOPED_TRACE(golden.scene);
+    nt::Status status;
+    std::unique_ptr<nt::Scene> scene(engine()->openScene(
+        (project() + "/scenes/" + golden.scene + ".tnz").c_str(), &status));
+    ASSERT_TRUE(scene) << status.message();
+    std::unique_ptr<nt::RenderJob> job(scene->newRenderJob(nullptr, &status));
+    ASSERT_TRUE(job) << status.message();
+    job->setOutput(nt::Output::buffers);
+    job->setThreadCount(nt::threadsSingle);
+    job->setFrameCallback(&compareWithGolden, &golden);
+    status = job->run();
+    EXPECT_TRUE(status.ok()) << status.message();
+    EXPECT_GT(golden.compared, 0);
+  }
+}
+#endif

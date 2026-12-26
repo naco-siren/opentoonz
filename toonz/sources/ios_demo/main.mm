@@ -70,7 +70,7 @@ const DemoFxInfo kFx[] = {
     {@"Blur", @"fx_blur_over_colorcard"},
     {@"Particles", @"particles_basic"},
     {@"One fx a frame", @"fx_sweep_iwa_a"},
-    {@"GPU fx", @"shader_fx"},
+    {@"Shader fx", @"shader_fx"},
 };
 const int kFxCount = sizeof kFx / sizeof kFx[0];
 // fx_sweep_iwa_a shows one effect a frame
@@ -295,6 +295,13 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [fm copyItemAtPath:[NSBundle.mainBundle.resourcePath
                            stringByAppendingPathComponent:@"stuff"]
                 toPath:stuff error:nil];
+  // the library, for one copied before the bundle had it (step 9 of
+  // doc/nexttoonz_phase3_canvas.md: the shader effects' interfaces)
+  NSString *library = [stuff stringByAppendingPathComponent:@"library"];
+  if (![fm fileExistsAtPath:library])
+    [fm copyItemAtPath:[NSBundle.mainBundle.resourcePath
+                           stringByAppendingPathComponent:@"stuff/library"]
+                toPath:library error:nil];
   nt_demo_start(stuff.fileSystemRepresentation, documents.fileSystemRepresentation,
                 caches.fileSystemRepresentation, support.fileSystemRepresentation,
                 NSBundle.mainBundle.executablePath.fileSystemRepresentation);

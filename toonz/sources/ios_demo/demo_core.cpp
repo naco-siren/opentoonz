@@ -14,6 +14,7 @@
 #include "engine/ntrenderjob.h"
 #include "engine/ntscene.h"
 #include "stdfx/fxplaceholder.h"
+#include "stdfx/shaderprograms.h"
 #include "tconvert.h"
 #include "tgcddispatcher.h"
 #include "tmessage.h"
@@ -196,9 +197,13 @@ int nt_demo_start(const char* stuff, const char* documents, const char* caches,
   config.programPath = executable;
   config.systemPaths = systemPaths;
   config.log         = &engineLog;
-  // the GPU effects and OpenCV's are not on the iPad: scenes that use them
-  // open all the same, and render without them
-  config.installFxs = [](void*) { FxPlaceholders::install(); };
+  // OpenCV's effects are not on the iPad: scenes that use them open all the
+  // same, and render without them. The shader effects are drawn on the CPU.
+  config.installFxs = [](void *) {
+    FxPlaceholders::install();
+    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
+                         TFilePath("shaders"));
+  };
   nt::Status status;
   g_engine = nt::Engine::create(config, &status);
   if (!g_engine)

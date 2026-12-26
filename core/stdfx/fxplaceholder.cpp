@@ -29,10 +29,10 @@ struct Missing {
   bool zerary;
 };
 const Missing kMissing[] = {
-    // stdfxgl (the desktop's): the shader fxs, declared at run time from
-    // the interfaces in library/shaders, all zerary (ShaderFx)
+    // the shader fxs, declared at run time from the interfaces in
+    // library/shaders, all zerary (ShaderFx): those whose interface is not
+    // there, and without OpenGL those that are not NextToonz's own
     {"SHADER_", true, true},
-    {"STD_iwa_FlowPaintBrushFx", false, false},
     // OpenCV's, where there is none
     {"STD_iwa_BloomFx", false, false},
     {"STD_naru_LazyBrushFx", false, false},

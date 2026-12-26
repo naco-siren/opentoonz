@@ -6,7 +6,10 @@
 # given, without); the shell, installed in an iPad simulator, with
 # --dump-fx, through the same API. Each frame compared byte for byte; for
 # those that differ, how many pixels and by how much, and what the iPad said
-# it left out (the GPU effects and OpenCV's: placeholders there).
+# it left out (OpenCV's effects: placeholders there). The shader effects are
+# the CPU's on the iPad and without Qt, OpenGL's with Qt (step 9 of
+# doc/nexttoonz_phase3_canvas.md): those frames are the iPad's against the
+# desktop's without Qt.
 #
 #   tools/ios/compare_fx.sh <work dir> <engine tests with Qt> \
 #       [<engine tests without Qt>]
@@ -84,7 +87,12 @@ for other, ext in (('ipad', '.bgra'), ('desktop_noqt', '.rgba')):
         if not os.path.exists(p):
             print(f'  {stem}: missing'); unexplained += 1; continue
         data = read(p)
-        d = compare(read(os.path.join(work, 'desktop', n)),
+        shader = stem.startswith('shader_fx')
+        cpu = os.path.join(work, 'desktop_noqt', n)
+        against = 'desktop'
+        if shader and other == 'ipad' and os.path.exists(cpu):
+            against = 'desktop_noqt'
+        d = compare(read(os.path.join(work, against, n)),
                     swapped(data) if ext == '.bgra' else data)
         if d is None:
             same += 1
@@ -92,7 +100,9 @@ for other, ext in (('ipad', '.bgra'), ('desktop_noqt', '.rgba')):
         said = os.path.join(folder, stem + '.txt')
         said = read(said).decode() if os.path.exists(said) else ''
         print(f'  {stem}: {d}' + (f'; said: {said}' if said else ''))
-        if other == 'ipad' and not said: unexplained += 1
+        if shader and against == 'desktop':
+            print('    (a shader effect: OpenGL against the CPU)')
+        elif other == 'ipad' and not said: unexplained += 1
     print(f'  same bytes: {same} of {len(names)} frames')
 sys.exit(1 if unexplained else 0)
 PY

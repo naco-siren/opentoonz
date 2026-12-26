@@ -7,8 +7,8 @@
 #include "tfxparam.h"
 #include "tparamset.h"
 
-#include <QVector>
-#include <QMap>
+#include <deque>
+#include <vector>
 
 struct double2 {
   double x, y;
@@ -19,7 +19,7 @@ struct colorRGBA {
 };
 
 struct BrushStroke {
-  QVector<TPointD> centerPos;
+  std::deque<TPointD> centerPos;
   TPointD originPos;
   colorRGBA color;
   double length;
@@ -75,6 +75,21 @@ struct FlowPaintBrushFxParam {
 
   int lastFrame;
 };
+
+// The OpenGL way of drawing the strokes, tnzstdfxgl's (the desktop's): used
+// where the strokes cannot be drawn on a canvas, or OpenGL is asked for
+// (NEXTTOONZ_VECTOR_RASTERIZER=gl). Each stroke is vCount of the vertices.
+typedef void (*FlowPaintBrushDraw)(
+    TTile &tile, const FlowPaintBrushFxParam &p,
+    const std::vector<TRasterP> &brushRasters, const TDimension &b_size,
+    const std::vector<BrushVertex> &brushVertices,
+    const std::vector<BrushStroke> &brushStrokes, int vCount,
+    const TRenderSettings &ri);
+#ifdef TNZSTDFX_EXPORTS
+DV_EXPORT_API void setFlowPaintBrushOpenGl(FlowPaintBrushDraw draw);
+#else
+DV_IMPORT_API void setFlowPaintBrushOpenGl(FlowPaintBrushDraw draw);
+#endif
 
 class Iwa_FlowPaintBrushFx final : public TStandardRasterFx {
   FX_PLUGIN_DECLARATION(Iwa_FlowPaintBrushFx)
@@ -152,8 +167,8 @@ private:
   void fillGapByDilateAndErode(double *buf, const TDimension &dim,
                                const int fill_gap_size);
 
-  void computeBrushVertices(QVector<BrushVertex> &brushVertices,
-                            QList<BrushStroke> &brushStrokes,
+  void computeBrushVertices(std::vector<BrushVertex> &brushVertices,
+                            std::vector<BrushStroke> &brushStrokes,
                             FlowPaintBrushFxParam &p, TTile &tile, double frame,
                             const TRenderSettings &ri);
 

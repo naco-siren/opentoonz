@@ -1,20 +1,17 @@
 
 
-// Glew include
-#include <GL/glew.h>
-
 // TnzCore includes
 #include "tstream.h"
 #include "tmessage.h"
 #include "tconvert.h"
 
-// Qt includes
-#include <QOpenGLShaderProgram>
-#include <QOpenGLShader>
-#include <QDir>
-
 #include "stdfx/shaderinterface.h"
-#include "stdfx/shadingcontext.h"
+
+// STD includes
+#include <algorithm>
+#include <cassert>
+#include <cctype>
+#include <limits>
 
 //=========================================================
 
@@ -32,30 +29,32 @@ namespace {
 
 // Filescope declarations
 
-typedef std::pair<QOpenGLShaderProgram *, QDateTime> CompiledShader;
-
 struct CaselessCompare {
-  const QString &m_str;
-  CaselessCompare(const QString &str) : m_str(str) {}
-  bool operator()(const QString &str) const {
-    return (m_str.compare(str, Qt::CaseInsensitive) == 0);
+  const std::string &m_str;
+  CaselessCompare(const std::string &str) : m_str(str) {}
+  bool operator()(const std::string &str) const {
+    return m_str.size() == str.size() &&
+           std::equal(m_str.begin(), m_str.end(), str.begin(),
+                      [](unsigned char a, unsigned char b) {
+                        return std::tolower(a) == std::tolower(b);
+                      });
   }
 };
 
 // Filescope variables
 
-const static QString l_typeNames[ShaderInterface::TYPESCOUNT] = {
+const static std::string l_typeNames[ShaderInterface::TYPESCOUNT] = {
     "",    "bool",  "float", "vec2",  "vec3", "vec4",
     "int", "ivec2", "ivec3", "ivec4", "rgba", "rgb"};
 
-const static QString l_conceptNames[ShaderInterface::CONCEPTSCOUNT] = {
+const static std::string l_conceptNames[ShaderInterface::CONCEPTSCOUNT] = {
     "none",       "percent",        "length",   "angle",    "point",
     "radius_ui",  "width_ui",       "angle_ui", "point_ui", "xy_ui",
     "vector_ui",  "polar_ui",       "size_ui",  "quad_ui",  "rect_ui",
     "compass_ui", "compass_spin_ui"};
 
-const static QString l_hwtNames[ShaderInterface::HWTCOUNT] = {"none", "any",
-                                                              "isotropic"};
+const static std::string l_hwtNames[ShaderInterface::HWTCOUNT] = {"none", "any",
+                                                                  "isotropic"};
 
 enum Names {
   MAIN_PROGRAM,
@@ -82,16 +81,14 @@ const static std::string l_names[NAMESCOUNT] = {
 
 // Filescope functions
 
-inline bool loadShader(QOpenGLShader::ShaderType type, const TFilePath &fp,
-                       CompiledShader &cs) {
-  QOpenGLShader *shader = new QOpenGLShader(type, cs.first);
+// The path a file of the interface names: from the interface's folder.
+TFilePath absolutePath(const TFilePath &file, const TFilePath &relTo) {
+  return file.isAbsolute() ? file : relTo.getParentDir() + file;
+}
 
-  const QString &qfp = QString::fromStdWString(fp.getWideString());
-
-  QFileInfo shaderFileInfo(qfp);
-  cs.second = shaderFileInfo.lastModified();
-
-  return shader->compileSourceFile(qfp) && cs.first->addShader(shader);
+TFilePath relativePath(const TFilePath &file, const TFilePath &relTo) {
+  const TFilePath folder = relTo.getParentDir();
+  return folder.isAncestorOf(file) ? file - folder : file;
 }
 
 void dumpError(TIStream &is, const std::wstring &err = std::wstring()) {
@@ -104,8 +101,8 @@ void dumpError(TIStream &is, const std::wstring &err = std::wstring()) {
 void skipTag(TIStream &is, const std::string &tagName) {
   reportInfo(TTranslatableText::untranslated(
       "Error reading " + ::to_string(is.getFilePath().getLevelNameW()) +
-      " (line " + std::to_string(is.getLine()) + "): Unknown tag '<" +
-      tagName + ">'"));
+      " (line " + std::to_string(is.getLine()) + "): Unknown tag '<" + tagName +
+      ">'"));
 
   is.skipCurrentTag();
 }
@@ -138,7 +135,7 @@ const std::vector<ShaderInterface::Parameter> &ShaderInterface::parameters()
 
 //---------------------------------------------------------
 
-const std::vector<QString> &ShaderInterface::inputPorts() const {
+const std::vector<std::string> &ShaderInterface::inputPorts() const {
   return m_ports;
 }
 
@@ -168,43 +165,7 @@ ShaderInterface::HandledWorldTransformsType ShaderInterface::hwtType() const {
 
 //---------------------------------------------------------
 
-std::pair<QOpenGLShaderProgram *, QDateTime> ShaderInterface::makeProgram(
-    const ShaderData &sd, int varyingsCount,
-    const GLchar **varyingNames) const {
-  CompiledShader result;
-
-  if (!isValid()) return result;
-
-  result.first = new QOpenGLShaderProgram;
-
-  ::loadShader(sd.m_type, sd.m_path, result);
-
-  // (OpenGL 3.0's, or the extension's on macOS: known issue 15)
-  if (varyingsCount > 0)
-    ShadingContext::transformFeedbackVaryings(result.first->programId(),
-                                              varyingsCount, varyingNames);
-  // NOTE: Since we'll be drawing a single vertex, GL_INTERLEAVED_ATTRIBS is
-  // less restrictive than GL_SEPARATE_ATTRIBS.
-
-  result.first->link();
-
-  return result;
-}
-
-//---------------------------------------------------------
-
 void ShaderInterface::saveData(TOStream &os) {
-  struct locals {
-    inline static TFilePath getRelativePath(const TFilePath &file,
-                                            const TFilePath &relTo) {
-      QDir relToDir(
-          QString::fromStdWString(relTo.getParentDir().getWideString()));
-      QString relFileStr(relToDir.relativeFilePath(
-          QString::fromStdWString(file.getWideString())));
-      return TFilePath(relFileStr.toStdWString());
-    }
-  };
-
   assert(isValid());
 
   if (isValid()) {
@@ -237,7 +198,7 @@ void ShaderInterface::saveData(TOStream &os) {
 
     if (m_hwt != ANY) {
       os.openChild(l_names[HANDLED_WORLD_TRANSFORMS]);
-      os << l_names[m_hwt];
+      os << l_hwtNames[m_hwt];
       os.closeChild();
     }
 
@@ -257,33 +218,17 @@ void ShaderInterface::saveData(TOStream &os) {
 //---------------------------------------------------------
 
 void ShaderInterface::loadData(TIStream &is) {
-  struct locals {
-    inline static TFilePath getAbsolutePath(const TFilePath &file,
-                                            const TFilePath &relTo) {
-      QDir relToDir(
-          QString::fromStdWString(relTo.getParentDir().getWideString()));
-      QString absFileStr(relToDir.absoluteFilePath(
-          QString::fromStdWString(file.getWideString())));
-      return TFilePath(absFileStr.toStdWString());
-    }
-
-    static bool nameMatch(const QString &name, const Parameter &param) {
-      return (name == param.m_name);
-    }
-  };
-
   std::string tagName;
 
   try {
     while (is.openChild(tagName)) {
       if (tagName == l_names[MAIN_PROGRAM]) {
         is >> m_mainShader;
-        m_mainShader.m_type = QOpenGLShader::Fragment;
         is.closeChild();
       } else if (tagName == l_names[INPUT_PORTS]) {
         while (is.openChild(tagName)) {
           if (tagName == l_names[INPUT_PORT]) {
-            QString portName;
+            std::string portName;
             is >> portName;
 
             m_ports.push_back(portName);
@@ -291,7 +236,7 @@ void ShaderInterface::loadData(TIStream &is) {
             is.closeChild();
           } else if (tagName == l_names[PORTS_PROGRAM]) {
             is >> m_portsShader;
-            m_portsShader.m_type = QOpenGLShader::Vertex;
+            m_portsShader.m_vertex = true;
             is.closeChild();
           } else
             ::skipTag(is, tagName);
@@ -300,10 +245,10 @@ void ShaderInterface::loadData(TIStream &is) {
         is.closeChild();
       } else if (tagName == l_names[BBOX_PROGRAM]) {
         is >> m_bboxShader;
-        m_bboxShader.m_type = QOpenGLShader::Vertex;
+        m_bboxShader.m_vertex = true;
         is.closeChild();
       } else if (tagName == l_names[HANDLED_WORLD_TRANSFORMS]) {
-        QString hwtName;
+        std::string hwtName;
         is >> hwtName;
 
         m_hwt = HandledWorldTransformsType(
@@ -314,7 +259,7 @@ void ShaderInterface::loadData(TIStream &is) {
         if (m_hwt == HWTCOUNT) {
           m_hwt = HWT_UNKNOWN;
           ::dumpError(is, L"Unrecognized HandledWorldTransforms type '" +
-                              hwtName.toStdWString() + L"'");
+                              ::to_wstring(hwtName) + L"'");
         }
 
         is.closeChild();
@@ -356,40 +301,18 @@ void ShaderInterface::loadData(TIStream &is) {
 //**********************************************************************
 
 void ShaderInterface::ShaderData::saveData(TOStream &os) {
-  struct locals {
-    inline static TFilePath getRelativePath(const TFilePath &file,
-                                            const TFilePath &relTo) {
-      QDir relToDir(
-          QString::fromStdWString(relTo.getParentDir().getWideString()));
-      QString relFileStr(relToDir.relativeFilePath(
-          QString::fromStdWString(file.getWideString())));
-      return TFilePath(relFileStr.toStdWString());
-    }
-  };
-
   os.openChild(l_names[NAME]);
   os << m_name;
   os.closeChild();
 
   os.openChild(l_names[PROGRAM_FILE]);
-  os << locals::getRelativePath(m_path, os.getFilePath());
+  os << relativePath(m_path, os.getFilePath());
   os.closeChild();
 }
 
 //---------------------------------------------------------
 
 void ShaderInterface::ShaderData::loadData(TIStream &is) {
-  struct locals {
-    inline static TFilePath getAbsolutePath(const TFilePath &file,
-                                            const TFilePath &relTo) {
-      QDir relToDir(
-          QString::fromStdWString(relTo.getParentDir().getWideString()));
-      QString absFileStr(relToDir.absoluteFilePath(
-          QString::fromStdWString(file.getWideString())));
-      return TFilePath(absFileStr.toStdWString());
-    }
-  };
-
   std::string tagName;
 
   while (is.openChild(tagName)) {
@@ -397,7 +320,7 @@ void ShaderInterface::ShaderData::loadData(TIStream &is) {
       is >> m_name, is.closeChild();
     else if (tagName == l_names[PROGRAM_FILE]) {
       is >> m_path;
-      m_path = locals::getAbsolutePath(m_path, is.getFilePath());
+      m_path = absolutePath(m_path, is.getFilePath());
       is.closeChild();
     } else
       ::skipTag(is, tagName);
@@ -411,7 +334,7 @@ void ShaderInterface::ShaderData::loadData(TIStream &is) {
 void ShaderInterface::ParameterConcept::saveData(TOStream &os) {
   os << l_conceptNames[m_type];
 
-  if (!m_label.isEmpty()) {
+  if (!m_label.empty()) {
     os.openChild(l_names[NAME]);
     os << m_label;
     os.closeChild();
@@ -429,7 +352,7 @@ void ShaderInterface::ParameterConcept::saveData(TOStream &os) {
 
 void ShaderInterface::ParameterConcept::loadData(TIStream &is) {
   // Read the concept type
-  QString conceptName;
+  std::string conceptName;
   is >> conceptName;
 
   m_type = ParameterConceptType(std::find_if(l_conceptNames,
@@ -440,7 +363,7 @@ void ShaderInterface::ParameterConcept::loadData(TIStream &is) {
   if (m_type == CONCEPTSCOUNT) {
     m_type = CONCEPT_NONE;
     ::dumpError(
-        is, L"Unrecognized concept type '" + conceptName.toStdWString() + L"'");
+        is, L"Unrecognized concept type '" + ::to_wstring(conceptName) + L"'");
   }
 
   // Read any associated parameter names
@@ -448,7 +371,7 @@ void ShaderInterface::ParameterConcept::loadData(TIStream &is) {
 
   while (is.openChild(tagName)) {
     if (tagName == l_names[PARAMETER]) {
-      QString name;
+      std::string name;
       is >> name;
 
       m_parameterNames.push_back(name);
@@ -570,7 +493,7 @@ void ShaderInterface::Parameter::saveData(TOStream &os) {
 void ShaderInterface::Parameter::loadData(TIStream &is) {
   // Load type and name
 
-  QString typeName;
+  std::string typeName;
   is >> typeName >> m_name;
 
   m_type = ShaderInterface::ParameterType(
@@ -579,8 +502,8 @@ void ShaderInterface::Parameter::loadData(TIStream &is) {
       l_typeNames);
 
   if (m_type == TYPESCOUNT)
-    throw TException(L"Unrecognized parameter type '" +
-                     typeName.toStdWString() + L"'");
+    throw TException(L"Unrecognized parameter type '" + ::to_wstring(typeName) +
+                     L"'");
 
   // Load range
   std::string tagName;
@@ -594,57 +517,57 @@ void ShaderInterface::Parameter::loadData(TIStream &is) {
     break;
   case FLOAT:
     m_default.m_float  = 0.0;
-    m_range[0].m_float = -(std::numeric_limits<GLfloat>::max)();
-    m_range[1].m_float = (std::numeric_limits<GLfloat>::max)();
+    m_range[0].m_float = -(std::numeric_limits<float>::max)();
+    m_range[1].m_float = (std::numeric_limits<float>::max)();
     break;
   case VEC2:
     m_default.m_vec2[0] = m_default.m_vec2[1] = 0.0;
     m_range[0].m_vec2[0]                      = m_range[0].m_vec2[1] =
-        -(std::numeric_limits<GLfloat>::max)();
+        -(std::numeric_limits<float>::max)();
     m_range[1].m_vec2[0] = m_range[1].m_vec2[1] =
-        (std::numeric_limits<GLfloat>::max)();
+        (std::numeric_limits<float>::max)();
     break;
   case VEC3:
     m_default.m_vec3[0] = m_default.m_vec3[1] = m_default.m_vec3[2] = 0.0;
     m_range[0].m_vec3[0] = m_range[0].m_vec3[1] = m_range[0].m_vec3[2] =
-        -(std::numeric_limits<GLfloat>::max)();
+        -(std::numeric_limits<float>::max)();
     m_range[1].m_vec3[0] = m_range[1].m_vec3[1] = m_range[1].m_vec3[2] =
-        (std::numeric_limits<GLfloat>::max)();
+        (std::numeric_limits<float>::max)();
     break;
   case VEC4:
     m_default.m_vec4[0] = m_default.m_vec4[1] = m_default.m_vec4[2] =
         m_default.m_vec4[3]                   = 0.0;
     m_range[0].m_vec4[0] = m_range[0].m_vec4[1] = m_range[0].m_vec4[2] =
-        m_range[0].m_vec4[3] = -(std::numeric_limits<GLfloat>::max)();
+        m_range[0].m_vec4[3] = -(std::numeric_limits<float>::max)();
     m_range[1].m_vec4[0] = m_range[1].m_vec4[1] = m_range[1].m_vec4[2] =
-        m_range[1].m_vec4[3] = (std::numeric_limits<GLfloat>::max)();
+        m_range[1].m_vec4[3] = (std::numeric_limits<float>::max)();
     break;
   case INT:
     m_default.m_int  = 0;
-    m_range[0].m_int = -(std::numeric_limits<GLint>::max)();
-    m_range[1].m_int = (std::numeric_limits<GLint>::max)();
+    m_range[0].m_int = -(std::numeric_limits<int>::max)();
+    m_range[1].m_int = (std::numeric_limits<int>::max)();
     break;
   case IVEC2:
     m_default.m_ivec2[0] = m_default.m_ivec2[1] = 0;
     m_range[0].m_ivec2[0]                       = m_range[0].m_ivec2[1] =
-        -(std::numeric_limits<GLint>::max)();
+        -(std::numeric_limits<int>::max)();
     m_range[1].m_ivec2[0] = m_range[1].m_ivec2[1] =
-        (std::numeric_limits<GLint>::max)();
+        (std::numeric_limits<int>::max)();
     break;
   case IVEC3:
     m_default.m_ivec3[0] = m_default.m_ivec3[1] = m_default.m_ivec3[2] = 0;
     m_range[0].m_ivec3[0] = m_range[0].m_ivec3[1] = m_range[0].m_ivec3[2] =
-        -(std::numeric_limits<GLint>::max)();
+        -(std::numeric_limits<int>::max)();
     m_range[1].m_ivec3[0] = m_range[1].m_ivec3[1] = m_range[1].m_ivec3[2] =
-        (std::numeric_limits<GLint>::max)();
+        (std::numeric_limits<int>::max)();
     break;
   case IVEC4:
     m_default.m_ivec4[0] = m_default.m_ivec4[1] = m_default.m_ivec4[2] =
         m_default.m_ivec4[3]                    = 0;
     m_range[0].m_ivec4[0] = m_range[0].m_ivec4[1] = m_range[0].m_ivec4[2] =
-        m_range[0].m_ivec4[3] = -(std::numeric_limits<GLint>::max)();
+        m_range[0].m_ivec4[3] = -(std::numeric_limits<int>::max)();
     m_range[1].m_ivec4[0] = m_range[1].m_ivec4[1] = m_range[1].m_ivec4[2] =
-        m_range[1].m_ivec4[3] = (std::numeric_limits<GLint>::max)();
+        m_range[1].m_ivec4[3] = (std::numeric_limits<int>::max)();
     break;
   case RGBA:
     m_default.m_rgba[0] = m_default.m_rgba[1] = m_default.m_rgba[2] =
@@ -811,5 +734,5 @@ void ShaderInterface::Parameter::loadData(TIStream &is) {
   }
 
   // Post-process loaded data
-  if (m_concept.m_label.isEmpty()) m_concept.m_label = m_name;
+  if (m_concept.m_label.empty()) m_concept.m_label = m_name;
 }

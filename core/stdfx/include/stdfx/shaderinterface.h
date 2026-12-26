@@ -3,40 +3,26 @@
 #ifndef SHADERINTERFACE_H
 #define SHADERINTERFACE_H
 
-// Glew includes
-#include <GL/glew.h>  // Must be included before tgl.h
-
 // TnzBase includes
 #include "tparamuiconcept.h"
 
 // TnzCore includes
 #include "tpersist.h"
 #include "tfilepath.h"
-#include "tgl.h"
-
-// Qt includes
-#include <QString>
-#include <QDateTime>
-#include <QOpenGLShader>
 
 // STD includes
+#include <string>
 #include <vector>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZSTDFXGL_EXPORTS  // tnzstdfxgl, since step 19e
+#ifdef TNZSTDFX_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
 #define DVAPI DV_IMPORT_API
 #define DVVAR DV_IMPORT_VAR
 #endif
-
-//=========================================================
-
-//    Forward declarations
-
-class QOpenGLShaderProgram;
 
 //=========================================================
 
@@ -65,8 +51,10 @@ class QOpenGLShaderProgram;
   be loaded incorrectly, remember to check the isValid() method to ensure
   that the loading process succeeds.
 
-  A loaded ShaderInterface allows access to shader parameters and
-  acts as a factory object to compiled QGLShaderProgram instances.
+  A loaded ShaderInterface allows access to shader parameters and to the
+  paths of the program files. Running them is ShaderPrograms' (since step 9
+  of doc/nexttoonz_phase3_canvas.md; the class was tnzstdfxgl's, with Qt's
+  and OpenGL's types).
 */
 class DVAPI ShaderInterface final : public TPersist {
 public:  // Enums
@@ -117,13 +105,13 @@ public:  // Sub-classes
 
   public:
     ParameterConceptType m_type;  //!< The concept type (typically composite)
-    QString m_label;              //!< Name to be shown for ui concepts
-    std::vector<QString>
+    std::string m_label;          //!< Name to be shown for ui concepts
+    std::vector<std::string>
         m_parameterNames;  //!< The involved parameters (by name)
 
   public:
     ParameterConcept() : m_type(CONCEPT_NONE) {}
-    ParameterConcept(ParameterConceptType type, const QString &label)
+    ParameterConcept(ParameterConceptType type, const std::string &label)
         : m_type(type), m_label(label) {}
 
     bool isUI() const {
@@ -136,17 +124,17 @@ public:  // Sub-classes
   };
 
   union ParameterValue {
-    GLboolean m_bool;
-    GLfloat m_float;
-    GLfloat m_vec2[2];
-    GLfloat m_vec3[3];
-    GLfloat m_vec4[4];
-    GLint m_int;
-    GLint m_ivec2[2];
-    GLint m_ivec3[3];
-    GLint m_ivec4[4];
-    GLubyte m_rgba[4];
-    GLubyte m_rgb[3];
+    bool m_bool;
+    float m_float;
+    float m_vec2[2];
+    float m_vec3[3];
+    float m_vec4[4];
+    int m_int;
+    int m_ivec2[2];
+    int m_ivec3[3];
+    int m_ivec4[4];
+    unsigned char m_rgba[4];
+    unsigned char m_rgb[3];
   };
 
   class Parameter final : public TPersist {
@@ -154,7 +142,7 @@ public:  // Sub-classes
 
   public:
     ParameterType m_type;
-    QString m_name;
+    std::string m_name;
 
     ParameterValue m_default;
     ParameterValue m_range[2];
@@ -163,7 +151,7 @@ public:  // Sub-classes
 
   public:
     Parameter() : m_type(PARAMETER_UNKNOWN) {}
-    Parameter(ParameterType type, const QString &name)
+    Parameter(ParameterType type, const std::string &name)
         : m_type(type), m_name(name) {}
 
   protected:
@@ -175,9 +163,9 @@ public:  // Sub-classes
     PERSIST_DECLARATION(ShaderData)
 
   public:
-    QString m_name;    //!< A name associated to the shader action
-    TFilePath m_path;  //!< The shader program's file path
-    QOpenGLShader::ShaderType m_type;  //!< The shader type
+    std::string m_name;     //!< A name associated to the shader action
+    TFilePath m_path;       //!< The shader program's file path
+    bool m_vertex = false;  //!< A vertex shader, or else a fragment shader
 
   public:
     bool isValid() const { return !m_path.isEmpty(); }
@@ -193,7 +181,7 @@ public:  // Public methods
   bool isValid() const;
 
   const std::vector<Parameter> &parameters() const;
-  const std::vector<QString> &inputPorts() const;
+  const std::vector<std::string> &inputPorts() const;
 
   const ShaderData &mainShader() const;
   const ShaderData &inputPortsShader() const;
@@ -201,13 +189,9 @@ public:  // Public methods
 
   HandledWorldTransformsType hwtType() const;
 
-  /*!
-Returns a compiled shader program against current OpenGL context, and the
-last modified date of the associated shader file.
-*/
-  std::pair<QOpenGLShaderProgram *, QDateTime> makeProgram(
-      const ShaderData &sd, int varyingsCount = 0,
-      const GLchar **varyingNames = 0) const;
+  const std::vector<ParameterConcept> &parameterConcepts() const {
+    return m_parConcepts;
+  }
 
 protected:
   void clear();
@@ -223,7 +207,7 @@ private:
   std::vector<ParameterConcept>
       m_parConcepts;  //!< List of (composite) parameter concepts
 
-  std::vector<QString> m_ports;
+  std::vector<std::string> m_ports;
   ShaderData m_portsShader;  //!< (Vertex) shader dedicated to input
                              //!< ports' geometries calculation
   ShaderData m_bboxShader;   //!< (Vertex) shader dedicated to extracting

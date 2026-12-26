@@ -73,13 +73,16 @@ cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
 # a minimal stuff folder (step 18e, decision Q18-H: the shell's arrangement,
 # not where the iPad product keeps its settings): the configuration files,
 # the project folders' names and the default settings; no interface (qss,
-# translations, icons, rooms), no library
+# translations, icons, rooms); of the library, the shader effects' interfaces
+# (step 9 of doc/nexttoonz_phase3_canvas.md: the programs are in the core)
 stuff=$root/stuff
 mkdir -p "$app/stuff/config" "$app/stuff/profiles/layouts" "$app/stuff/projects"
 cp "$stuff"/config/*.txt "$stuff"/config/*.xml "$stuff"/config/*.ini "$app/stuff/config/"
 cp -R "$stuff"/config/fdg "$stuff"/config/pap "$app/stuff/config/"
 cp "$stuff"/profiles/project_folders.txt "$app/stuff/profiles/"
 cp -R "$stuff"/profiles/layouts/settings "$app/stuff/profiles/layouts/"
+mkdir -p "$app/stuff/library/shaders"
+cp "$stuff"/library/shaders/*.xml "$app/stuff/library/shaders/"
 # the three basic scenes of the reference project (step 18f), in their
 # project (scenes.xml says which), with the levels they use
 project=$root/tests/fixtures/reference_project
@@ -151,7 +154,7 @@ cat <<'EOF'
      只改内存里的场景，文件不动；换一个场景再编辑，上一个场景的历史就清空。
   6. 点第五个分段"Fx"：下面出现四个带特效的场景，由核心的特效库渲染（与桌面的 tcomposer 走同一条路）：
      Blur（色卡上的模糊）、Particles（粒子）、One fx a frame（每一帧是一种不同的特效，左下角写着名字，
-     拖滑杆一帧帧看）、GPU fx（用显卡的特效）。iPad 上还没有的特效（GPU 特效、Bloom、Flow Paint Brush）
+     拖滑杆一帧帧看）、Shader fx（太阳光晕，桌面版用显卡画，这里在 CPU 上画）。iPad 上还没有的特效（Bloom）
      不画出来，左下角会有一行 ⚠️ 说明少了什么，这是预期的。
   7. 点第六个分段"Viewer"：同样这些场景，像桌面版的画布那样看：相机外面也看得到，有圆盘、相机底色、
      相机框、安全框、规格框，上方一排按钮逐样开关。一根手指（鼠标拖动）平移；按住 Option 键拖动
