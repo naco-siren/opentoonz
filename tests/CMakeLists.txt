@@ -262,6 +262,11 @@ if(WITH_QT)
 endif()
 
 #-----------------------------------------------------------------------------
+# The tools without Qt (doc/nexttoonz_native_shell_tools.md), in both builds
+
+add_subdirectory(unit/tnztools)
+
+#-----------------------------------------------------------------------------
 # The movie formats through ffmpeg (step 13d of doc/nexttoonz_core_noqt.md)
 
 if(WITH_QT)

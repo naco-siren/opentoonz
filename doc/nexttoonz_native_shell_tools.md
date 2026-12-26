@@ -2,6 +2,8 @@
 
 第三阶段第 7、10 步之后的清点（2026-12-26），给排 AppKit 壳的工期用。只有清单，没有代码。UIKit 壳要的东西相同，不同的地方单独注明。
 
+**进展（2026-12-26）：走了乙路，工具库已经拆开。** 除文字工具外，工具都在不带 Qt 的 `core/tnztools` 里；选项条等留在 `toonz/sources/tnztoolsqt`。做了什么、与原计划不同的地方见第 6 节。第 1 到 5 节是动工之前的清点，数目没有再改。
+
 相关文档：画布与工具的设计见 [nexttoonz_phase3_canvas.md](nexttoonz_phase3_canvas.md)。
 
 ---
@@ -175,3 +177,73 @@ Qt 应用的选项条共 6,513 行（`tooloptions` 与 `tooloptionscontrols`）�
 
 - 工具在不带 Qt 的构建里从来没有编译过，4.2 的数目来自按名字统计，不是编译结果。
 - CPU 画布上拖动时的速度。演示壳只画静止画面和平移缩放；工具拖动时每一步要重画的范围，还没有量过。
+
+---
+
+## 6. 拆开之后（2026-12-26）
+
+### 6.1 两个库
+
+| 库 | 在哪 | 内容 | 依赖 |
+|---|---|---|---|
+| `tnztools` | `core/tnztools`，头文件在它的 `include/tools` | 文字工具以外的全部工具、选区、`ToolHandleCore`、`TToolServices`、`TToolRaster` | `toonzlib` 及以下。不带 Qt，不带 OpenGL |
+| `tnztoolsqt` | `toonz/sources/tnztoolsqt`，头文件仍在 `toonz/sources/include/tools` | 选项条、文字工具、光标、屏幕取色、`ToolHandle`，以及 `TToolServices` 和 `TToolRaster` 的 Qt 实现 | `tnztools`、`toonzqt` |
+
+工具靠静态对象登记，文字工具在 `tnztoolsqt` 被载入时照样登记，所以应用里工具一个不少。`TTool::createOptionsBox()` 没有了，由选项条按工具建控件。界面文字仍然都在 `tnztools.ts` 里，596 条没有增减。
+
+### 6.2 工具向界面要的：`TToolServices`
+
+`core/tnztools/include/tools/toolservices.h`。壳继承它，用 `install()` 装上；不装，提问一律当作“取消”，其余什么也不做。
+
+| 函数 | 用在哪 | 壳要写的 |
+|---|---|---|
+| `ask`、`askRemembered` | 替换运动路径、胶带影响填色、Plastic 改名与粘贴 | 一个提示框；后者带“记住我的选择” |
+| `choose` | 控制点工具点到几列重叠的笔画 | 指针旁的菜单 |
+| `showHint` | 胶带按记住的选择取消时 | 指针旁的一句话 |
+| `saveVectorBrush`、`saveVectorSelectionAs` | 把选中的笔画存成矢量画笔 | 保存面板。Qt 一侧约 180 行，其中检查名字的部分以后可以共用 |
+| `handlePendingEvents` | 长操作中途让界面重画 | 可以不写 |
+| `levelIconsChanged`、`splineIconChanged`、`sceneIconChanged` | 缩略图作废 | 有缩略图时写 |
+| `cursorPicture` | 画在画布上的光标（自由手、反相等） | 与 3.4 的光标表同一段拼图 |
+| `savedFlag`、`saveFlag` | 编辑辅助线的“自动切换并保持” | `NSUserDefaults` |
+
+**回答可以晚到。** 答案都从回调回来：Qt 的模态框当场回，原生壳的面板可以过一会儿再回。工具两种都不能指望，`test_tool_services.cpp` 按晚到的次序测。
+
+### 6.3 画进图里的像素：`TToolRaster`
+
+软笔尖、它的叠加与擦除、手绘形状的填充，原来用 `QPainter`。现在是一个接口两份实现：
+
+- 核心自带一份，不用任何库，按 `QPainter` 的算式写。没有 Qt 的程序用它。
+- `tnztoolsqt` 装上原来的 `QPainter` 代码。**桌面版画出来的像素因此逐字节不变。**
+
+两份的差别由 `test_tool_raster_qt.cpp` 量，见 6.5。桌面版以后要不要也换成核心这一份，是改变输出的决定，归所有者。
+
+### 6.4 还留着 Qt 的
+
+- **文字工具**（3,310 行）：字形轮廓、排版、编辑都靠 Qt，单独一步做。原生壳的第一版没有它。
+- 选项条、屏幕取色：本来就是 Qt 部件，壳另写。
+
+### 6.5 怎么保证没有变
+
+- **画布调用逐项相同。** `tests/unit/tnztools` 用不带 Qt 的假应用把工具走一遍，82 种状态（工具、选项、拖动、点折线、悬停），每种记下它向画布要的全部内容，存摘要。同一份记录在 Mac 不带 Qt、Mac 带 Qt、Linux 上 82 种全对得上；iPad 模拟器上比了 76 种，都相同，另外 6 种的工具会留着上一个用例的半条线，要单独一个进程才能比，那里是一个进程连着跑的。数取到小数点后四位，再往后是各平台的舍入。
+- **桌面上的画面不变**：`tests/unit/tnztools_gl` 的 104 个固定图片用例、appdrive 的 34 份记录都没有改。
+- **提问晚到**：`test_tool_services.cpp`，4 项。**软笔尖、橡皮、撤销重做**：`test_tool_raster.cpp`，9 项。
+- **不许倒退**：`layout.tools_without_opengl` 查源码（`core/tnztools` 里没有任何 Qt 的名字，整个 `core` 没有 OpenGL），`ci-scripts/check_core_links.sh` 查链接。
+
+核心自己的软笔尖与 `QPainter` 的差别（`nexttoonz_tools_qt_tests` 会打印，0 到 255 级）：
+
+| | 最多差 | 平均差 |
+|---|---|---|
+| 软的笔尖、笔画 | 2 | 0.3 以下 |
+| 硬的笔尖（硬度 100） | 17 | 1.2 |
+| 硬的笔画 | 32 | 0.8 |
+| 一笔里浓淡变化 | 7 | 0.5 |
+| 叠加、擦除 | 1 | 0.05 以下 |
+| 手绘形状的填充 | 1% 的边缘像素差四分之一以上 | |
+
+差别都在硬边那一圈：`QPainter` 的圆是折线，面积比真圆小 0.55%；核心按面积算，差 0.04%。
+
+### 6.6 还没有的
+
+- **全彩画笔在 iPad 上画不出东西**：它总是经 libmypaint 画，iPad 不带它（已知问题 179）。macOS 的原生壳不受影响，可以链接 libmypaint。
+- 拖动时的速度仍没有量过：测试只量画了什么。
+- Windows 的 CMake 跟着改了，没有编过。

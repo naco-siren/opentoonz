@@ -7,7 +7,7 @@
 #include "toonzqt/trepetitionguard.h"
 #include "toonzqt/gutil.h"
 #include "toonzqt/paletteviewer.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "toonzqt/stylenameeditor.h"
 #include "toonzqt/viewcommandids.h"
 #include "palettedata.h"

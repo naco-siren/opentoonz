@@ -13,6 +13,10 @@
 #include "tcommon.h"
 #include "tproperty.h"
 
+// TnzTools includes
+#include "tools/rulerview.h"
+#include "tools/toollisteners.h"
+
 // Qt includes
 #include <QFrame>
 #include <QAction>
@@ -27,7 +31,7 @@
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZTOOLS_EXPORTS
+#ifdef TNZTOOLSQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -107,6 +111,8 @@ protected:
   QMap<std::string, QLabel *> m_labels;
 
   QHBoxLayout *m_layout;
+
+  ToolListenersScope m_listeners;  //!< on the tool and the commands
 
 public:
   ToolOptionsBox(QWidget *parent, bool isScrollable = true);
@@ -638,7 +644,8 @@ protected slots:
 //
 //=============================================================================
 
-class DVAPI RulerToolOptionsBox final : public ToolOptionsBox {
+class DVAPI RulerToolOptionsBox final : public ToolOptionsBox,
+                                        public RulerView {
   Q_OBJECT
 
   MeasuredValueField *m_Xfld;
@@ -662,9 +669,9 @@ public:
 
   void updateValues(bool isRasterLevelEditing, double X, double Y, double W,
                     double H, double A, double L, int Xpix = 0, int Ypix = 0,
-                    int Wpix = 0, int Hpix = 0);
+                    int Wpix = 0, int Hpix = 0) override;
 
-  void resetValues();
+  void resetValues() override;
 };
 
 //=============================================================================

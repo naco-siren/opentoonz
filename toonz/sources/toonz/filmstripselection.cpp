@@ -16,7 +16,6 @@
 #include "tools/tool.h"
 
 // TnzQt includes
-#include "toonzqt/strokesdata.h"
 #include "toonzqt/gutil.h"
 
 // TnzLib includes

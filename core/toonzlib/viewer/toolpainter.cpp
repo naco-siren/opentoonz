@@ -32,7 +32,9 @@ int slicesFor(double radius, double pixelSize) {
   const double part = pixelSize * 0.5 / radius;
   const double step =
       std::fabs(1.0 - part) <= 1 ? std::acos(1.0 - part) : M_PI_4;
-  const int slices = (int)(M_2PI / step);
+  // a whole number for some radii (six at one pixel), which the last bit of
+  // the pixel's size must not turn into one less
+  const int slices = (int)(M_2PI / step + 1e-6);
   return std::max(3, slices != 0 ? slices : 2);
 }
 

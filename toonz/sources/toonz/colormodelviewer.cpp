@@ -14,7 +14,7 @@
 #include "tools/toolcommandids.h"
 #include "tools/tool.h"
 #include "tools/toolhandle.h"
-#include "../tnztools/stylepickertool.h"
+#include "stylepickertool.h"
 // TnzQt includes
 #include "toonzqt/menubarcommand.h"
 #include "toonzqt/viewcommandids.h"

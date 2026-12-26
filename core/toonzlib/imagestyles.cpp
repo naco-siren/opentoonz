@@ -31,8 +31,6 @@ namespace {
 TRandom Random;
 std::mutex RandomMutex;
 
-#define QUAD_PRIMITIVE GL_QUAD_STRIP
-
 typedef std::pair<TPointD, TPointD> PointPair;
 typedef std::vector<TPointD> PointArray;
 

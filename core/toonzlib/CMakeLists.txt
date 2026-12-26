@@ -142,6 +142,17 @@ set(HEADERS
     include/toonz/tkeyframecmd.h
     include/toonz/tsheetcmd.h
     include/toonz/tsubsheetcmd.h
+    include/toonz/tcommandtable.h
+    include/toonz/tselection.h
+    include/toonz/multipleselection.h
+    include/toonz/plasticvertexselection.h
+    include/toonz/selectioncommandids.h
+    include/toonz/fillinginformation.h
+    include/toonz/tclipboard.h
+    include/toonz/strokesdata.h
+    include/toonz/rasterimagedata.h
+    include/toonz/tselectionhandlecore.h
+    include/toonz/brushpresetbridge.h
     include/toonz/tcolumncmd.h
     include/toonz/tlevelcmd.h
     include/toonz/tdrawingcmd.h
@@ -341,6 +352,14 @@ set(SOURCES
     tsheetcmd.cpp
     tsubsheetclonecmd.cpp
     tsubsheetcmd.cpp
+    tcommandtable.cpp
+    tselection.cpp
+    tclipboard.cpp
+    strokesdata.cpp
+    fillinginformation.cpp
+    rasterimagedata.cpp
+    tselectionhandlecore.cpp
+    brushpresetbridge.cpp
     tcolumncmd.cpp
     tlevelcmd.cpp
     tdrawingcmd.cpp

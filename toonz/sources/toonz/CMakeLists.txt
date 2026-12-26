@@ -462,7 +462,7 @@ else()
     set(MACOSX_BUNDLE_ICON_FILE "NextToonz.icns")
     set_source_files_properties(NextToonz.icns PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
     add_executable(NextToonz MACOSX_BUNDLE NextToonz.icns ${HEADERS} ${SOURCES} ${OBJCSOURCES} ${RESOURCES})
-    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm)
+    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnztoolsqt tnzstdfx tnzstdfxgl tfarm)
     #add_definitions(
     #    -DTNZBASE_EXPORTS
     #    -DTPARAM_EXPORTS
@@ -495,7 +495,10 @@ include_directories(
     ../toonzfarm/include
     ../toonzqt
     ../stopmotion
-    ../tnztools   # Required for SelectionScaleField, SelectionRotationField, etc.
+    ${NEXTTOONZ_ROOT}/core/tnztools
+    ${NEXTTOONZ_ROOT}/core/tnztools/include
+    ${NEXTTOONZ_ROOT}/core/tnztools/include/tools
+    ../tnztoolsqt   # Required for SelectionScaleField, SelectionRotationField, etc.
 )
 
 if (WITH_CANON)
@@ -532,12 +535,12 @@ if(BUILD_ENV_MSVC)
         Qt5::Script Qt5::Widgets Qt5::PrintSupport Qt5::Multimedia Qt5::UiTools
         ${GL_LIB} ${GLUT_LIB} glu32.lib
         ${EXTRA_LIBS} strmiids
-        tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio
+        tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnztoolsqt tnzstdfx tnzstdfxgl tfarm ffmpegio
     )
 elseif(BUILD_ENV_APPLE)
     find_library(COCOA_LIB Cocoa)
 
-    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
+    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools;tnztoolsqt")
 
     # Workaround for non-standard library output locations
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tnzfxplugins>" "$<TARGET_FILE:tfarm>")
@@ -567,7 +570,7 @@ elseif(BUILD_ENV_APPLE)
     )
 
     # ADDED/UPDATED: Expanded dependencies for all libs and utilities (ensures build order)
-    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
+    add_dependencies(NextToonz tnzcore tnzbase toonzlib tnzqt tnzscanner colorfx tnzglview toonzglview toonzscript tnzext image sound toonzqt tnzfxplugins tnztools tnztoolsqt tnzstdfx tnzstdfxgl tfarm ffmpegio tcomposer nexttoonzengine tcleanup tconverter tfarmcontroller tfarmserver)
     add_dependencies(NextToonz ${NEXTTOONZ_CANVAS_LIBS})
 
     # ADDED/UPDATED: Configure Info.plist for bundle (retina support etc.)
@@ -581,7 +584,7 @@ elseif(BUILD_ENV_APPLE)
     )
 
 elseif(BUILD_ENV_UNIXLIKE)
-    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools")
+    _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;toonzlib;tnzqt;tnzscanner;colorfx;tnzglview;toonzglview;toonzscript;tnzext;image;sound;toonzqt;tnztools;tnztoolsqt")
 
     # Workaround for non-standard library output locations
     set(EXTRA_LIBS ${EXTRA_LIBS} "$<TARGET_FILE:tnzstdfx>" "$<TARGET_FILE:tnzstdfxgl>" "$<TARGET_FILE:tnzfxplugins>" "$<TARGET_FILE:tfarm>")
@@ -715,6 +718,8 @@ if(BUILD_ENV_UNIXLIKE AND BUILD_TARGET_WIN)
             "$<TARGET_FILE:sound>"
             "$<TARGET_FILE:toonzqt>"
             "$<TARGET_FILE:tnztools>"
+            # the option bars and the type tool
+            "$<TARGET_FILE:tnztoolsqt>"
             "$<TARGET_FILE:tnzstdfx>"
             # the GPU fxs (step 19e)
             "$<TARGET_FILE:tnzstdfxgl>"
@@ -790,6 +795,8 @@ elseif(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)
             "$<TARGET_FILE:sound>"
             "$<TARGET_FILE:toonzqt>"
             "$<TARGET_FILE:tnztools>"
+            # the option bars and the type tool
+            "$<TARGET_FILE:tnztoolsqt>"
             "$<TARGET_FILE:tnzstdfx>"
             # the GPU fxs (step 19e)
             "$<TARGET_FILE:tnzstdfxgl>"

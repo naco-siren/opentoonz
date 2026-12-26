@@ -382,10 +382,10 @@ ToolPropertiesPanel::ToolPropertiesPanel(QWidget *parent)
 ToolPropertiesPanel::~ToolPropertiesPanel() {
   if (m_rulerOptionsBox && m_rulerOptionsBoxRegistered) {
     if (auto *ruler = dynamic_cast<RulerTool *>(getCurrentTool()))
-      ruler->unsetToolOptionsBox(m_rulerOptionsBox);
+      ruler->removeView(m_rulerOptionsBox);
     else if (auto *ruler = dynamic_cast<RulerTool *>(
                  TTool::getTool("T_Ruler", TTool::ToonzImage)))
-      ruler->unsetToolOptionsBox(m_rulerOptionsBox);
+      ruler->removeView(m_rulerOptionsBox);
     m_rulerOptionsBoxRegistered = false;
   }
   disconnectSignals();
@@ -938,7 +938,7 @@ void ToolPropertiesPanel::clearProperties() {
         if (m_rulerOptionsBoxRegistered) {
           if (auto *ruler = dynamic_cast<RulerTool *>(
                   TTool::getTool("T_Ruler", TTool::ToonzImage)))
-            ruler->unsetToolOptionsBox(m_rulerOptionsBox);
+            ruler->removeView(m_rulerOptionsBox);
           m_rulerOptionsBoxRegistered = false;
         }
         m_rulerOptionsBox->hide();
@@ -992,10 +992,7 @@ void ToolPropertiesPanel::clearProperties() {
   m_shiftTraceResetPrevBtn      = nullptr;
   m_shiftTraceResetFollowingBtn = nullptr;
 
-  if (TTool *tool = getCurrentTool()) {
-    if (auto *plastic = dynamic_cast<PlasticTool *>(tool))
-      disconnect(plastic, nullptr, this, nullptr);
-  }
+  m_plasticListeners.clear();
 }
 
 //-----------------------------------------------------------------------------
@@ -4107,7 +4104,7 @@ void ToolPropertiesPanel::createRulerProperties() {
   }
 
   if (!m_rulerOptionsBoxRegistered) {
-    ruler->setToolOptionsBox(m_rulerOptionsBox);
+    ruler->addView(m_rulerOptionsBox);
     m_rulerOptionsBoxRegistered = true;
   }
 
@@ -4790,10 +4787,13 @@ void ToolPropertiesPanel::createPlasticProperties() {
   m_plasticSkelPicker = buildPlasticSkeletonPicker(plastic);
   m_propertiesLayout->addWidget(m_plasticSkelPicker);
 
-  QObject::connect(plastic, SIGNAL(skelIdsListChanged()), this,
-                   SLOT(rebuildPlasticSkeletonPicker()));
-  QObject::connect(plastic, SIGNAL(skelIdChanged()), this,
-                   SLOT(updatePlasticSkeletonPicker()));
+  m_plasticListeners.clear();
+  m_plasticListeners.add(plastic, [this](PlasticTool::Event event) {
+    if (event == PlasticTool::Event::SkelIdsListChanged)
+      rebuildPlasticSkeletonPicker();
+    else
+      updatePlasticSkeletonPicker();
+  });
 
   m_propertiesLayout->addSpacing(CollapsibleStyle::kBlockGap);
 

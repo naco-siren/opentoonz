@@ -134,23 +134,6 @@ void DVAPI convertOldLevel2Tlv(
 
 double DVAPI getQuantizedZoomFactor(double zf, bool forward);
 
-void DVAPI getFillingInformationOverlappingArea(
-    const TVectorImageP &vi, std::vector<TFilledRegionInf> &regs,
-    const TRectD &area1, const TRectD &area2 = TRectD());
-
-void DVAPI getFillingInformationInArea(const TVectorImageP &vi,
-                                       std::vector<TFilledRegionInf> &regs,
-                                       const TRectD &area);
-
-void DVAPI assignFillingInformation(TVectorImage &vi,
-                                    const std::vector<TFilledRegionInf> &regs);
-
-void DVAPI getStrokeStyleInformationInArea(
-    const TVectorImageP &vi,
-    std::vector<std::pair<int, int>>
-        &strokesInfo,  // pair:strokeIndex, styleIndex
-    const TRectD &area);
-
 //*********************************************************************************************
 //    FullScreenWidget  declaration
 //*********************************************************************************************

@@ -4,6 +4,7 @@
 #define TOOLPROPERTIESPANEL_H
 
 #include "pane.h"
+#include "tools/toollisteners.h"
 #include <QWidget>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -138,6 +139,7 @@ class ToolPropertiesPanel : public TPanel {
 
   // Plastic tool persistent widgets (synced with tool options bar).
   QWidget *m_plasticModeContainer  = nullptr;
+  ToolListenersScope m_plasticListeners;
   QVBoxLayout *m_plasticModeLayout = nullptr;
   QWidget *m_plasticSkelPicker     = nullptr;
   QWidget *m_plasticVertexWidget   = nullptr;

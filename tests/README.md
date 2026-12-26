@@ -281,6 +281,13 @@ OpenGL driver in `data/tools.txt`. On a driver that has none it only checks
 that something is drawn, twice the same; `NEXTTOONZ_PINNED_WRITE=1` records
 them, `NEXTTOONZ_TOOL_PICTURES=<folder>` writes the pictures.
 
+`unit/tnztools` (label `tnztools`) runs the tools without Qt, in the build
+with Qt, the one without and on the iPad simulator: the canvas calls of 82
+states, a hash each in `data/tool_records.txt`, the same everywhere
+(`NEXTTOONZ_PINNED_WRITE=1` records them); questions that are answered later;
+the soft brush and eraser with undo. `nexttoonz_tools_qt_tests` prints how far
+the core's own soft brush is from the QPainter one the Qt program installs.
+
 ## Canvas tests
 
 `nexttoonz_canvas_tests` links `tnzcanvas` and nothing else of the tree.

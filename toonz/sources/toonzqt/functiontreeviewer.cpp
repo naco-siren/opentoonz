@@ -30,7 +30,7 @@
 #include "toonzqt/functionviewer.h"
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/gutil.h"
-#include "toonzqt/plasticvertexselection.h"
+#include "toonz/plasticvertexselection.h"
 #include "tw/stringtable.h"
 
 // Qt includes

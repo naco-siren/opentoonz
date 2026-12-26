@@ -7,8 +7,10 @@
 // doc/nexttoonz_core_noqt.md): the same getters as TApplication, which
 // gives the core's classes (TXsheetHandleCore...), returning the Qt classes
 // (TXsheetHandle...) the application made, with their signals. Covariant
-// returns: no cast anywhere. The tools' TTool::Application is this; the
-// application (TApp) implements it.
+// returns: no cast anywhere. The application (TApp) implements it. The tools'
+// TTool::Application is TApplication, without Qt; what of theirs is made of
+// Qt (the option bars) asks toolApplicationQt()
+// (tools/toolapplicationqt.h).
 
 #include "toonz/tapplication.h"
 #include "toonz/palettecontroller.h"
@@ -21,6 +23,8 @@
 #include "toonz/tscenehandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
+#include "tools/toolhandle.h"
+#include "toonzqt/tselectionhandle.h"
 
 class TApplicationQt : public TApplication {
 public:
@@ -31,7 +35,9 @@ public:
   TColumnHandle *getCurrentColumn() const override               = 0;
   TSceneHandle *getCurrentScene() const override                 = 0;
   TOnionSkinMaskHandle *getCurrentOnionSkin() const override     = 0;
+  ToolHandle *getCurrentTool() const override                    = 0;
   TPaletteHandle *getCurrentPalette() const override             = 0;
+  TSelectionHandle *getCurrentSelection() const override         = 0;
   TFxHandle *getCurrentFx() const override                       = 0;
   PaletteController *getPaletteController() const override       = 0;
 };

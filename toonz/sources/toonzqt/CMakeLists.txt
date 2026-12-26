@@ -98,26 +98,23 @@ set(HEADERS
     styledata.h
     ${NEXTTOONZ_ROOT}/core/toonzlib/include/historytypes.h
     ../include/toonzqt/dvmimedata.h
+    ../include/toonzqt/clipboarddata.h
     ../include/toonzqt/flipconsoleowner.h
     ../include/toonzqt/freelayout.h
     ../include/toonzqt/fxtypes.h
     ../include/toonzqt/glwidget_for_highdpi.h
     ../include/toonzqt/lutcalibrator.h
-    ../include/toonzqt/multipleselection.h
     ../include/toonzqt/pickrgbutils.h
     ../include/toonzqt/pluginpages.h
-    ../include/toonzqt/rasterimagedata.h
     ../include/toonzqt/selection.h
-    ../include/toonzqt/selectioncommandids.h
     ../include/toonzqt/stageobjectsdata.h
-    ../include/toonzqt/strokesdata.h
     ../include/toonzqt/styleselection.h
     ../include/toonzqt/trepetitionguard.h
     ../include/toonzqt/viewcommandids.h
 )
 
 set(SOURCES
-    ../tnztools/cursormanager.cpp
+    ../tnztoolsqt/cursormanager.cpp
     checkbox.cpp
     colorfield.cpp
     docklayout.cpp
@@ -146,21 +143,17 @@ set(SOURCES
     keyframenavigator.cpp
     lineedit.cpp
     menubarcommand.cpp
-    brushpresetbridge.cpp
     palettesscanpopup.cpp
     paletteviewer.cpp
     paletteviewergui.cpp
     paramfield.cpp
     planeviewer.cpp
     popupbutton.cpp
-    rasterimagedata.cpp
     scriptconsole.cpp
     seethroughwindow.cpp
-    selection.cpp
     stageobjectsdata.cpp
     spectrumfield.cpp
     spreadsheetviewer.cpp
-    strokesdata.cpp
     studiopaletteviewer.cpp
     styleeditor.cpp
     styleindexlineedit.cpp
@@ -183,6 +176,7 @@ set(SOURCES
     stageobjectselection.cpp
     styleselection.cpp
     dvmimedata.cpp
+    clipboarddata.cpp
     fxdata.cpp
     palettedata.cpp
     styledata.cpp
@@ -270,6 +264,10 @@ add_definitions(
     -DQT_WIDGETS_LIB
     -DTOONZQT_EXPORTS
 )
+
+# the tools' headers without their library, which is not needed here: the
+# current tool (tools/toolhandle.h), the cursors
+include_directories(${NEXTTOONZ_ROOT}/core/tnztools/include)
 
 message("subdir: toonzqt")
 message("type:" ${CMAKE_SHARED_LIBRARY_SUFFIX})

@@ -8,7 +8,9 @@
 // settings and inputs from the table generated from the desktop's libmypaint
 // (mypaint_table.inc, tools/mypaint/gen_mypaint_table.sh), and a brush that
 // holds base values only. It cannot read .myb files (Brush::readsFiles()),
-// nor paint (no Surface, no strokeTo): MyPaint styles load, save and render
+// nor paint (strokeTo() leaves the surface as it is; paints()), so the
+// full-colour brush, which paints with libmypaint whatever the style, draws
+// nothing: MyPaint styles load, save and render
 // (their strokes are drawn by another style) as on the desktop, and a style
 // keeps the values its palette gave it as they are (TMyPaintBrushStyle).
 // Chosen by NEXTTOONZ_MYPAINT_TABLE.
@@ -16,6 +18,14 @@
 #include <string>
 
 #include "mypaint_table_enums.h"
+
+// the states the tools set
+typedef enum {
+  MYPAINT_BRUSH_STATE_X,
+  MYPAINT_BRUSH_STATE_Y,
+  MYPAINT_BRUSH_STATE_ACTUAL_X,
+  MYPAINT_BRUSH_STATE_ACTUAL_Y
+} MyPaintBrushState;
 
 namespace mypaint {
 
@@ -113,6 +123,43 @@ public:
   }
 };
 
+struct Dab {
+  float x = 0, y = 0, radius = 0;
+  float colorR = 0, colorG = 0, colorB = 0;
+  float opaque = 1, hardness = 0.5f, alphaEraser = 1;
+  float aspectRatio = 1, angle = 0;
+  float lockAlpha = 0, colorize = 0;
+
+  Dab() {}
+  Dab(float x, float y, float radius, float colorR = 0, float colorG = 0,
+      float colorB = 0, float opaque = 1, float hardness = 0.5f,
+      float alphaEraser = 1, float aspectRatio = 1, float angle = 0,
+      float lockAlpha = 0, float colorize = 0)
+      : x(x)
+      , y(y)
+      , radius(radius)
+      , colorR(colorR)
+      , colorG(colorG)
+      , colorB(colorB)
+      , opaque(opaque)
+      , hardness(hardness)
+      , alphaEraser(alphaEraser)
+      , aspectRatio(aspectRatio)
+      , angle(angle)
+      , lockAlpha(lockAlpha)
+      , colorize(colorize) {}
+  void clamp() {}
+  Dab getClamped() const { return *this; }
+};
+
+class Surface {
+public:
+  virtual ~Surface() {}
+  virtual bool getColor(float x, float y, float radius, float &colorR,
+                        float &colorG, float &colorB, float &colorA) = 0;
+  virtual bool drawDab(const Dab &dab)                               = 0;
+};
+
 // A brush's base values; what libmypaint's brush also has (mappings, state)
 // is not kept.
 class Brush {
@@ -123,6 +170,19 @@ public:
 
   //! Whether .myb files are read (fromString()): not without libmypaint.
   static bool readsFiles() { return false; }
+
+  //! Whether strokeTo() paints: not without libmypaint.
+  static bool paints() { return false; }
+
+  void reset() {}
+  void newStroke() {}
+  int strokeTo(Surface &, float, float, float, float, float, double) {
+    return 0;
+  }
+  void setState(MyPaintBrushState, float) {}
+  void setMappingN(MyPaintBrushSetting, MyPaintBrushInput, int) {}
+  void setMappingPoint(MyPaintBrushSetting, MyPaintBrushInput, int, float,
+                       float) {}
 
   void fromDefaults() {
     for (int i = 0; i < MYPAINT_BRUSH_SETTINGS_COUNT; ++i)

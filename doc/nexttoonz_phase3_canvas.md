@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.8，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正；0.7 记第 8、10 步，重数第 5 节；0.8 记第 9 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.9，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正；0.7 记第 8、10 步，重数第 5 节；0.8 记第 9 步；0.9 记工具库拆开和第 11 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围；壳要承载工具得实现什么，清单在 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md)。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
@@ -468,6 +468,15 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - 两份程序要一起改：改了 GLSL 文件，也要改 C++ 那份，对照测试是 `tests/unit/toonzlib_gl/test_shader_programs.cpp`。
 - 没有动：`pins.cpp`（没有调用者，留给所有者定）。
 - **原生壳要做的**：把 `stuff/library/shaders/*.xml` 带进包里，启动时调 `loadShaderInterfaces()`。演示壳已经这样做了。
+
+**工具库拆开**（步骤表之外，主会话加的）。工具进了 `core/tnztools`，不带 Qt；选项条、文字工具等留在 `toonz/sources/tnztoolsqt`。见 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 第 6 节。本文前面写的 `tnztools` 指拆开之前的那个库。
+
+**第 11 步，收尾。** 壳还没有，能做的都做了：
+
+- **核心里没有 OpenGL 的代码了，不编译的也没有。** 删掉 `tvectorrenderer.cpp`、`macofflinegl.*`、几段只在调试构建里编译的 GL 绘制，以及只在调试构建里登记的样式 `OutlineViewerStyle`（编号 99，正式版从来没有）。用 GLU 的网格细分头文件和 `offscreengl.h` 挪到用它们的 GL 库旁边。`layout.tools_without_opengl` 现在查整个 `core`；计划里“`gl*(` 调用为 0”按它算，它列着 7 个名字像而不是的。
+- **产品的链接检查**：`check_core_links.sh --product` 现在能沿着一个程序查它带的每个库，也能查整个 `.app`（里面的每个程序和库）。拿 Qt 应用的包试过，会报错。
+- **壳出现之前谁来代替它**：工具的测试程序，它链接的就是壳要链接的（核心、工具、Skia、Metal），只差壳自己。macOS 的查 11 个文件，iPad 的查静态链接成的 4 个程序，加上演示应用；都没有 Qt、OpenGL、OpenGL ES。查的地方：`tools/full_run.sh`、macOS 无 Qt 作业的 `noqt_test.sh`、`run_ios_noqt.sh`。
+- **等壳**：AppKit 和 UIKit 的打包步骤各加一行 `check_core_links.sh --product <应用>.app`。
 
 ---
 

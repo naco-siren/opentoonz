@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include "tcommon.h"
+#include "toonz/tcommandtable.h"
 
 #include <QAction>
 #include <QKeySequence>
@@ -26,22 +27,6 @@
 // forward declaration
 //
 class QAction;
-
-//
-// base class
-//
-class DVAPI CommandHandlerInterface {
-public:
-  virtual ~CommandHandlerInterface() {}
-  virtual void execute() = 0;
-};
-
-//-----------------------------------------------------------------------------
-
-//
-// command identifier (e.g. "copy"). They are NOT command names (e.g. "&Copy")
-//
-typedef const char *CommandId;
 
 enum CommandType {
   UndefinedCommandType = 0,
@@ -199,35 +184,6 @@ public:
 
   // load user defined shortcuts
   void loadShortcuts();
-};
-
-//-----------------------------------------------------------------------------
-
-//
-// CommandHandlerHelper = target + method
-//
-
-template <class T>
-class CommandHandlerHelper final : public CommandHandlerInterface {
-  T *m_target;
-  void (T::*m_method)();
-
-public:
-  CommandHandlerHelper(T *target, void (T::*method)())
-      : m_target(target), m_method(method) {}
-  void execute() override { (m_target->*m_method)(); }
-};
-
-template <class T, typename R>
-class CommandHandlerHelper2 final : public CommandHandlerInterface {
-  T *m_target;
-  void (T::*m_method)(R value);
-  R m_value;
-
-public:
-  CommandHandlerHelper2(T *target, void (T::*method)(R), R value)
-      : m_target(target), m_method(method), m_value(value) {}
-  void execute() override { (m_target->*m_method)(m_value); }
 };
 
 //-----------------------------------------------------------------------------

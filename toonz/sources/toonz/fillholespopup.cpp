@@ -58,7 +58,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QStringLiteral("Fill Holes"); }
+  std::wstring getToolName() override { return L"Fill Holes"; }
 };
 
 //-----------------------------------------------------------------------------

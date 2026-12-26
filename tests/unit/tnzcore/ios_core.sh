@@ -20,7 +20,7 @@
 # (tnzcanvas, tnzskia, colorfx, since step 8d), tnzext (12f), LZO (13a), the
 # sound library (13e) and the image formats with libjpeg, libpng and libtiff
 # (14e; decision Q14-D: from the tree, nothing downloaded), toonzlib (18e),
-# stdfx without its OpenCV fxs and the engine API (19h).
+# stdfx without its OpenCV fxs and the engine API (19h), the tools.
 #
 # Objects are compiled again when their source, or any header of the tree,
 # is newer than they are; several at a time.
@@ -226,6 +226,10 @@ ios_core_files+=("$ios_core"/colorfx/colorfx.cpp "$ios_core"/colorfx/colorfxutil
 # MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
 while read -r f; do ios_core_files+=("$ios_core/toonzlib/$f"); done \
   < <(ios_cmake_list "$ios_core/toonzlib/CMakeLists.txt" SOURCES)
+# the tools, since they are off Qt (doc/nexttoonz_native_shell_tools.md); the
+# full-colour brush paints with libmypaint and draws nothing here
+while read -r f; do ios_core_files+=("$ios_core/tnztools/$f"); done \
+  < <(ios_cmake_list "$ios_core/tnztools/CMakeLists.txt" SOURCES)
 
 # stdfx since step 19h: its effects without OpenCV (SOURCES),
 # with kiss_fft from the tree; and the engine API, which renders with them
@@ -251,7 +255,7 @@ ios_core_flags=(
     -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS
     -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS
     -DIMAGE_EXPORTS -DTNZIMAGE_DLL -DTNZBASE_EXPORTS -DTOONZLIB_EXPORTS
-    -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD
+    -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD -DTNZTOOLS_EXPORTS
     -DNEXTTOONZ_MYPAINT_TABLE -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
@@ -261,7 +265,8 @@ ios_core_flags=(
     -I"$ios_core/image/include" -I"$ios_core/sound/include"
     -I"$ios_core/colorfx/include" -I"$ios_core/toonzlib/include"
     -I"$ios_core/stdfx/include" -I"$ios_core/fxplugins/include"
-    -I"$ios_core/engine/include" -I"$ios_lz4"
+    -I"$ios_core/engine/include" -I"$ios_core/tnztools/include"
+    -I"$ios_core/tnztools/include/tools" -I"$ios_lz4"
     -I"$ios_skia" -I"$ios_slu" -I"$ios_minilzo" -I"$ios_lzoinc"
     -I"$ios_core/stdfx" -I"$ios_kiss" -I"$ios_core/engine"
     -I"$ios_core/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"

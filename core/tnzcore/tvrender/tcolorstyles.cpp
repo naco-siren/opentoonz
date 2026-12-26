@@ -13,27 +13,6 @@
 #include "tcolorstyles.h"
 
 //*****************************************************************************
-//    Macros
-//*****************************************************************************
-
-#ifndef checkErrorsByGL
-#define checkErrorsByGL                                                        \
-  {                                                                            \
-    GLenum err = glGetError();                                                 \
-    assert(err != GL_INVALID_ENUM);                                            \
-    assert(err != GL_INVALID_VALUE);                                           \
-    assert(err != GL_INVALID_OPERATION);                                       \
-    assert(err != GL_STACK_OVERFLOW);                                          \
-    assert(err != GL_STACK_UNDERFLOW);                                         \
-    assert(err != GL_OUT_OF_MEMORY);                                           \
-    assert(err == GL_NO_ERROR);                                                \
-  }
-#endif
-
-#undef checkErrorsByGL
-#define checkErrorsByGL
-
-//*****************************************************************************
 //    TColorStyle  implementation
 //*****************************************************************************
 
@@ -161,35 +140,21 @@ void TColorStyle::updateVersionNumber() { ++m_versionNumber; }
 //-------------------------------------------------------------------
 
 const TRaster32P &TColorStyle::getIcon(const TDimension &d) {
-  checkErrorsByGL;
   if (!m_validIcon || !m_icon || m_icon->getSize() != d) {
-    checkErrorsByGL;
     makeIcon(d);
-    checkErrorsByGL;
     m_validIcon = true;
   }
-  checkErrorsByGL;
 
   if (!m_icon) {
-    checkErrorsByGL;
     TRaster32P icon(d);
-    checkErrorsByGL;
     icon->fill(TPixel32::Black);
-    checkErrorsByGL;
     int lx = icon->getLx();
-    checkErrorsByGL;
     int ly = icon->getLy();
-    checkErrorsByGL;
     for (int y = 0; y < ly; y++) {
-      checkErrorsByGL;
       int x = ((lx - 1 - 10) * y / ly);
-      checkErrorsByGL;
       icon->extractT(x, y, x + 5, y)->fill(TPixel32::Red);
-      checkErrorsByGL;
     }
-    checkErrorsByGL;
     m_icon = icon;
-    checkErrorsByGL;
   }
   return m_icon;
 }
@@ -197,23 +162,17 @@ const TRaster32P &TColorStyle::getIcon(const TDimension &d) {
 //-------------------------------------------------------------------
 
 void TColorStyle::makeIcon(const TDimension &d) {
-  checkErrorsByGL;
   TColorStyle *style = this->clone();
-  checkErrorsByGL;
 
   TPaletteP tmpPalette = new TPalette();
-  checkErrorsByGL;
   int id = tmpPalette->addStyle(style);
-  checkErrorsByGL;
 
   int contextLx = pow(2.0, tceil(log((double)d.lx) / log(2.0)));
   int contextLy = pow(2.0, tceil(log((double)d.ly) / log(2.0)));
   TDimension dim(contextLx, contextLy);
 
   TVectorImageP img = new TVectorImage;
-  checkErrorsByGL;
   img->setPalette(tmpPalette.getPointer());
-  checkErrorsByGL;
 
   std::vector<TThickPoint> points(3);
 
@@ -292,10 +251,8 @@ void TColorStyle::makeIcon(const TDimension &d) {
   }
 
   TRectD bbox = img->getBBox();
-  checkErrorsByGL;
 
   bbox = bbox.enlarge(TDimensionD(-10, -10));
-  checkErrorsByGL;
 
   double scx  = 0.9 * d.lx / bbox.getLx();
   double scy  = 0.9 * d.ly / bbox.getLy();
@@ -304,12 +261,9 @@ void TColorStyle::makeIcon(const TDimension &d) {
   double dy   = (d.ly - bbox.getLy() * sc) * 0.5;
   TAffine aff = TScale(sc) * TTranslation(-bbox.getP00() + TPointD(dx, dy));
 
-  checkErrorsByGL;
   if (isRegionStyle() && !isStrokeStyle()) aff = aff * TTranslation(-10, -10);
 
-  checkErrorsByGL;
   const TVectorRenderData rd(aff, TRect(), tmpPalette.getPointer(), 0, true);
-  checkErrorsByGL;
 
   // On the CPU when renders are to be done there and the style can be drawn
   // that way; otherwise, as before, with OpenGL.
@@ -331,18 +285,13 @@ void TColorStyle::makeIcon(const TDimension &d) {
     return;
   }
 
-  checkErrorsByGL;
   glContext->clear(TPixel32::White);
-  checkErrorsByGL;
   glContext->draw(img.getPointer(), rd);
-  checkErrorsByGL;
 
   TRect rect(d);
   if (!m_icon || m_icon->getSize() != d) {
-    checkErrorsByGL;
     m_icon = glContext->getRaster()->extract(rect)->clone();
   } else {
-    checkErrorsByGL;
     m_icon->copy(glContext->getRaster()->extract(rect));
   }
 }

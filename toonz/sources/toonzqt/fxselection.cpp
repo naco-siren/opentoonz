@@ -20,7 +20,7 @@
 // TnzQt includes
 #include "toonzqt/schematicnode.h"
 #include "toonzqt/fxschematicnode.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "fxdata.h"
 
 // Qt includes
