@@ -560,3 +560,33 @@ TEST(OpenGlPainter3D, ALayersShadowsAreAtItsDepth) {
   // (0 on macOS; with the old depth 2748)
   EXPECT_LT(differing(back, same), 60);
 }
+
+// Known issue 167: a deformed image that is half opaque lets half of what is
+// behind it through, and keeps half of its colours. (They were multiplied by
+// the opacity twice.)
+TEST(OpenGlPainterPlastic, OpacityDoesNotDarkenTheColours) {
+  ToonzScene scene;
+  scene.load(nexttoonz_test::fixturePath("scenes/plastic_basic.tnz"));
+  ImagePainter::VisualSettings vs;
+  vs.m_plasticVisualSettings.m_drawMeshesWireframe = false;
+  const auto picture = [&](int opacity) {
+    scene.getXsheet()->getColumn(0)->setOpacity(opacity);
+    return draw([&] {
+      Stage::OpenGlPainter painter(TScale(0.6), TRect(), vs, true, false);
+      Stage::visit(painter, &scene, scene.getXsheet(), 5);
+    });
+  };
+  const TRaster32P opaque = picture(255), half = picture(128);
+  const TPixel32 back     = opaque->pixels(0)[0];
+  int checked             = 0;
+  for (int y = 0; y < kHeight; ++y)
+    for (int x = 0; x < kWidth; ++x) {
+      const TPixel32 full = opaque->pixels(y)[x], seen = half->pixels(y)[x];
+      if (full != TPixel32(90, 170, 240)) continue;
+      ++checked;
+      ASSERT_NEAR(seen.r, (full.r * 128 + back.r * 127) / 255, 2);
+      ASSERT_NEAR(seen.g, (full.g * 128 + back.g * 127) / 255, 2);
+      ASSERT_NEAR(seen.b, (full.b * 128 + back.b * 127) / 255, 2);
+    }
+  EXPECT_GT(checked, 5000);
+}

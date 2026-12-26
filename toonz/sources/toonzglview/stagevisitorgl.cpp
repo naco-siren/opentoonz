@@ -231,9 +231,10 @@ void onPlasticDeformedImage(TStageObject *playerObj,
 
   glEnable(GL_TEXTURE_2D);
 
-  // Applying modulation by the specified transparency parameter
+  // Applying the specified transparency: the texture is not premultiplied, so
+  // its alpha only (the blending multiplies the colours by it)
 
-  glColor4d(pixScale[3], pixScale[3], pixScale[3], pixScale[3]);
+  glColor4d(1.0, 1.0, 1.0, pixScale[3]);
   tglDraw(*mi, *texData, meshToTextureAff, *dataGroup);
 
   glDisable(GL_TEXTURE_2D);
