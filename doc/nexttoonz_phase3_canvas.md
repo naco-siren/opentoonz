@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.7，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正；0.7 记第 8、10 步，重数第 5 节）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.8，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正；0.7 记第 8、10 步，重数第 5 节；0.8 记第 9 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围；壳要承载工具得实现什么，清单在 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md)。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
@@ -302,7 +302,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 6 | 输入去 Qt：`TMouseEvent`、按键事件、`TToolViewport` | 不变 | 编译加 appdrive 全部记录 |
 | 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`（原定分批，实际一次搬完） | 逐像素不变，除了浮动选区的边 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
 | 8 | `ImagePainter`（flipbook、预览）、`PlaneViewer` 与 9 个小样图、色轮、LUT | 目标不变 | 像素对照 |
-| 9 | ShaderFx：按用到的着色器决定改 CPU 还是等 Metal 后端 | 待定 | golden |
+| 9 | ShaderFx：按用到的着色器决定改 CPU 还是等 Metal 后端（结果：自带的 9 个加流动画笔都有 CPU 画法，桌面照旧用显卡，见 8.4 节） | 桌面不变，除了 macOS 上模糊到画面边上的内容 | golden；CPU 与显卡逐像素比 |
 | 10 | 编辑命令搬进库（第 5 节），与上面并行 | 不涉及 | appdrive 记录逐字节相同 |
 | 11 | **收尾**：删掉核心里不编译的旧文件和调试代码（2.2 节 102 处里的前两种；第三种是名字碰巧以 `gl` 开头的核心接缝，不删）；链接检查要管到 macOS 和 iPad 的产品，见本节末。留在 GL 上的清单里的东西不删 | 不变 | 链接检查；三套 ctest |
 
@@ -326,7 +326,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 - **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上的摘要 2026-12-26 补上了（已知问题 162）。
 - **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
-第 1 到第 8 步、第 10 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
+第 1 到第 10 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 
 ### 8.2 像素基线怎样立
 
@@ -451,6 +451,23 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - `PlaneViewer` 的子类只剩一个 `paint(Surface &)`，两三行。`m_useTexture` 那条路从来走不到，删了。
 - **校准**：核心算颜色；Qt 应用的窗口照旧用着色器过一遍。原生壳可以用 `Lut3d::convert(raster)`，以后换成 Metal。只认 UTF-8（旧的靠 Qt 还认 UTF-16 的文件，没有软件写这种）。
 - **界面里还有的 GL**：`sceneviewer.cpp`、`viewerdraw.cpp`（viewer 自己的），偏好设置里的 30 位显示检查，图标生成器里网格和样条的小图标（样式小图、矢量图标在 CPU 上画，GL 只是退路），`dummyprocessor.cpp`（没有入口的调试代码）。
+
+**第 9 步，着色器特效。** 特效本身（参数、端口、要多大的图）和接口文件的解析回到 `core/stdfx`，不带 Qt。跑程序的一方在 `ShaderPrograms`（`stdfx/shaderprograms.h`）后面，有两个：
+
+| | 跑什么 | 用在哪 |
+|---|---|---|
+| OpenGL（`tnzstdfxgl`） | GLSL 文件本身，任何接口都行 | 桌面应用、tcomposer，和以前一样 |
+| CPU（`shaderprogramscpu.cpp`） | 自带的 9 个，用 C++ 照着写了一遍 | 没有 OpenGL 的程序：无 Qt 构建、iPad、以后的原生壳；桌面上显卡没有着色器时也用它 |
+
+- **每个着色器的决定**：自带的 9 个都改 CPU，不等 Metal。一帧 1920×1080 在这台 iMac 上，八个用 13 到 161 毫秒，与走显卡差不多（显卡每帧都要新建上下文、来回拷贝，约 140 到 190 毫秒）；`radialblurGPU` 要 1.2 秒，每个像素最多取 4,000 个点。
+- **用户自己写的着色器**：没有 OpenGL 时照旧是占位，场景照读、存回不变、不画。要画就得有 GLSL 编译器，等 Metal 后端再说。
+- **流动画笔**也回到核心，走画布；`tnzstdfxgl` 只留它的 OpenGL 画法，`NEXTTOONZ_VECTOR_RASTERIZER=gl` 时用。
+- **CPU 画得对不对**：没有噪点的 5 个（光晕、HSL 混合、闪光、两种模糊）与 Linux 基线相同，最多 0.01% 的像素差两级以上；靠噪点的 4 个差 0% 到 6%。与本机显卡比，前 5 个相同（不到 1% 的像素），后 4 个同类而不同图：噪点是正弦值的最后几位，每种显卡都不一样，以前在两台机器之间就不同。
+- **桌面输出**：四个用到这些特效的场景，新旧 tcomposer 逐字节相同，两种矢量画法都比了。随后单独一个提交改了一处：macOS 上没有 transform feedback，着色器算不出输入要多大，现在由 CPU 算（已知问题 15）。画比相机大时，两种模糊和闪光在画面边上的内容有变化，与 Linux 一致；图在 [review/phase3/step9](review/phase3/step9/README.md)。
+- **查出一个没有改的**：太阳光晕在 AMD 的 Mac 上画出两倍的光芒（已知问题 176），要所有者定。
+- 两份程序要一起改：改了 GLSL 文件，也要改 C++ 那份，对照测试是 `tests/unit/toonzlib_gl/test_shader_programs.cpp`。
+- 没有动：`pins.cpp`（没有调用者，留给所有者定）。
+- **原生壳要做的**：把 `stuff/library/shaders/*.xml` 带进包里，启动时调 `loadShaderInterfaces()`。演示壳已经这样做了。
 
 ---
 

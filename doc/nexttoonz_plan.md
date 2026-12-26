@@ -465,7 +465,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 - 37 个工具的 `draw()` 与约 1.8k 处 GL 调用改为 IR，变换显式传入；`TMouseEvent` 去掉 Qt 类型。
 - Phase 2 没有搬的 xsheet 编辑命令搬进库（2026-11-18，Q7）。
 - 交互后端是 Metal，消费网格级 IR，macOS 与 iPad 共用（D4）。它随第一个原生壳开工，不是工具层可用的前提。
-- ShaderFx 改为 CPU 实现，或等 Metal 后端。
+- ShaderFx 改为 CPU 实现（已做：自带的 9 个；用户自己的等 Metal 后端）。
 - 15 个 GL 控件类（viewer、flipbook、PlaneViewer 及 9 个 swatch、色轮、30-bit 检测器）的绘制改为发 IR；它们在 Qt5 应用里仍由 GL 画布后端画。
 
 完成判据：
