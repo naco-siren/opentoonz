@@ -456,7 +456,7 @@ public:
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDoubleClick(const TPointD &,
                              const TMouseEvent &e) override = 0;
-  bool keyDown(QKeyEvent *) override;
+  bool keyDown(const TKeyEvent &) override;
 
   int getCursorId() const override;
 
@@ -477,7 +477,7 @@ public:
   bool onPropertyChanged(std::string propertyName) override;
 
   // returns true if the pressed key is recognized and processed.
-  bool isEventAcceptable(QEvent *e) override;
+  bool isEventAcceptable(const TKeyEvent &e) override;
 
   virtual bool isSelectionEditable() { return true; }
 

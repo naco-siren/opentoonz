@@ -751,7 +751,7 @@ int PaintBrushTool::pick(const TImageP &image, const TPointD &pos,
   TToonzImageP ti = image;
   if (!ti) return 0;
 
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   double scale2   = 1.0;
   TPointD pickPos = pos;
   // in case that the column is animated in scene-editing mode

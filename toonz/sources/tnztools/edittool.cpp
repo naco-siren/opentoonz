@@ -601,11 +601,11 @@ public:
 
 class DragZTool final : public DragChannelTool {
   TPointD m_lastPos;
-  TToolViewer *m_viewer;
+  TToolViewport *m_viewer;
   double m_dz;
 
 public:
-  DragZTool(TToolViewer *viewer, bool globalKeyframesEnabled)
+  DragZTool(TToolViewport *viewer, bool globalKeyframesEnabled)
       : DragChannelTool(TStageObject::T_Z, globalKeyframesEnabled)
       , m_viewer(viewer) {}
 
@@ -1006,31 +1006,31 @@ void EditTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //-----------------------------------------------------------------------------
 
-bool EditTool::keyDown(QKeyEvent *event) {
-  if (!event || !doesApply() || m_dragTool || getSpline() ||
+bool EditTool::keyDown(const TKeyEvent &event) {
+  if (!doesApply() || m_dragTool || getSpline() ||
       (m_activeAxis.getValue() != L"Position" &&
        m_activeAxis.getValue() != L"All"))
     return false;
 
   TPointD delta;
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     delta.y = 1.0;
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     delta.y = -1.0;
     break;
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     delta.x = -1.0;
     break;
-  case Qt::Key_Right:
+  case TKeyEvent::Key_Right:
     delta.x = 1.0;
     break;
   default:
     return false;
   }
 
-  if (event->modifiers() & Qt::ShiftModifier) delta *= 10.0;
+  if (event.isShiftPressed()) delta *= 10.0;
 
   TMouseEvent mouseEvent;
   DragPositionTool dragTool(m_lockPositionX.getValue(),
@@ -1186,7 +1186,7 @@ void EditTool::drawMainHandle() {
   TAffine parentAff    = xsh->getParentPlacement(objId, frame);
   TAffine aff          = xsh->getPlacement(objId, frame);
   TPointD center       = Stage::inch * xsh->getCenter(objId, frame);
-  qreal devPixRatio    = getDevicePixelRatio(m_viewer->viewerWidget());
+  qreal devPixRatio    = m_viewer->getDevPixRatio();
   // the gadget appears on the center of the level. orientation and dimension
   // are independent of the movement of the level
   glPushMatrix();
@@ -1691,24 +1691,24 @@ int EditTool::getCursorId() const {
 
 //-----------------------------------------------------------------------------
 // overriding TTool::updateEnabled()
-QString EditTool::updateEnabled(int rowIndex, int columnIndex) {
+std::wstring EditTool::updateEnabled(int rowIndex, int columnIndex) {
   // toolType = TTool::ColumnTool
   // targetType = TTool::AllTargets;
 
   // Disable every tool during playback
   if (m_application->getCurrentFrame()->isPlaying())
-    return (enable(false), QString());
+    return (enable(false), std::wstring());
 
   // Disable in Level Strip
   if (m_application->getCurrentFrame()->isEditingLevel())
-    return (
-        enable(false),
-        QObject::tr("The current tool cannot be used in Level Strip mode."));
+    return (enable(false),
+            QObject::tr("The current tool cannot be used in Level Strip mode.")
+                .toStdWString());
 
   // if an object other than column is selected, then enable the tool
   // regardless of the current column state
   TStageObjectId objId = m_application->getCurrentObject()->getObjectId();
-  if (!objId.isColumn()) return (enable(true), QString());
+  if (!objId.isColumn()) return (enable(true), std::wstring());
 
   // Retrieve vars and view modes
   TXsheet *xsh = m_application->getCurrentXsheet()->getXsheet();
@@ -1716,30 +1716,34 @@ QString EditTool::updateEnabled(int rowIndex, int columnIndex) {
   TXshColumn *column = xsh->getColumn(objId.getIndex());
 
   // disable if the column is empty
-  if (!column || column->isEmpty()) return (enable(false), QString());
+  if (!column || column->isEmpty()) return (enable(false), std::wstring());
 
   if (column->getSoundColumn())
     return (enable(false),
-            QObject::tr("It is not possible to edit the audio column."));
+            QObject::tr("It is not possible to edit the audio column.")
+                .toStdWString());
 
   else if (column->getSoundTextColumn())
     return (enable(false),
             QObject::tr(
-                "Note columns can only be edited in the xsheet or timeline."));
+                "Note columns can only be edited in the xsheet or timeline.")
+                .toStdWString());
 
   // Enable to control Fx gadgets even on the locked or hidden columns
   if (m_fxGadgetController && m_fxGadgetController->hasGadget())
-    return (enable(true), QString());
+    return (enable(true), std::wstring());
 
   // Check against unplaced columns
   if (column->isLocked())
-    return (enable(false), QObject::tr("The current column is locked."));
+    return (enable(false),
+            QObject::tr("The current column is locked.").toStdWString());
 
   // check if the current column and all of its child columns are hidden
   if (!hasVisibleChildColumn(xsh->getStageObject(objId), xsh))
-    return (enable(false), QObject::tr("The current column is hidden."));
+    return (enable(false),
+            QObject::tr("The current column is hidden.").toStdWString());
 
-  return (enable(true), QString());
+  return (enable(true), std::wstring());
 }
 
 //=============================================================================

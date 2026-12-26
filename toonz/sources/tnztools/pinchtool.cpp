@@ -500,7 +500,7 @@ void PinchTool::mouseMove(const TPointD &pos, const TMouseEvent &event) {
 
 //-----------------------------------------------------------------------------
 
-bool PinchTool::keyDown(QKeyEvent *event) {
+bool PinchTool::keyDown(const TKeyEvent &event) {
   if (!m_active) m_deformation->reset();
 
 #if 0

@@ -229,7 +229,7 @@ public:
   }
 
 public:
-  void draw(TToolViewer*, bool enabled) const override {
+  void draw(TToolViewport *, bool enabled) const override {
     TAffine ellipseMatrix = calcEllipseMatrix();
     if (ellipseMatrix.isZero()) return;
     

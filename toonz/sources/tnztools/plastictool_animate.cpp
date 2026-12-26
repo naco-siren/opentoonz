@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tundo.h"
+#include "tools/toolmenu.h"
 
 // TnzLib includes
 #include "toonz/tobjecthandle.h"
@@ -185,31 +186,23 @@ void PlasticTool::leftButtonUp_animate(const TPointD &pos,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_animate(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuActions_animate(TToolMenu &menu) {
   if (m_sd.getPointer() == nullptr) return;
   if (!m_svSel.isEmpty()) {
-    QAction *setKey = menu->addAction(tr("Set Key"));
-    ret = ret && connect(setKey, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(setKey_undo()));
+    menu.addAction(tr("Set Key").toStdWString(),
+                   [] { l_plasticTool.setKey_undo(); });
 
-    QAction *setRestKey = menu->addAction(tr("Set Rest Key"));
-    ret = ret && connect(setRestKey, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(setRestKey_undo()));
+    menu.addAction(tr("Set Rest Key").toStdWString(),
+                   [] { l_plasticTool.setRestKey_undo(); });
   }
 
-  QAction *setGlobalKey = menu->addAction(tr("Set Global Key"));
-  ret = ret && connect(setGlobalKey, SIGNAL(triggered()), &l_plasticTool,
-                       SLOT(setGlobalKey_undo()));
+  menu.addAction(tr("Set Global Key").toStdWString(),
+                 [] { l_plasticTool.setGlobalKey_undo(); });
 
-  QAction *setGlobalRestKey = menu->addAction(tr("Set Global Rest Key"));
-  ret = ret && connect(setGlobalRestKey, SIGNAL(triggered()), &l_plasticTool,
-                       SLOT(setGlobalRestKey_undo()));
+  menu.addAction(tr("Set Global Rest Key").toStdWString(),
+                 [] { l_plasticTool.setGlobalRestKey_undo(); });
 
-  menu->addSeparator();
-
-  assert(ret);
+  menu.addSeparator();
 }
 
 //------------------------------------------------------------------------

@@ -13,10 +13,6 @@
 #include <tgeometry.h>
 #include <tsmartpointer.h>
 
-// Qt includes
-#include <QObject>
-#include <QKeyEvent>
-
 // std includes
 #include <vector>
 #include <algorithm>
@@ -103,16 +99,14 @@ public:
   virtual void inputLeftButtonUp(const TTrackPoint&, const TTrack&) { }
   virtual void inputMouseMove(const TPointD&, const TInputState&) { }
   virtual void inputRightButtonDown(const TPointD&, const TInputState&) { }
-  virtual bool inputKeyDown(QKeyEvent *) { return false; }
+  virtual bool inputKeyDown(const TKeyEvent &) { return false; }
 
   virtual void inputSetBusy(bool) { }
-  
-  virtual bool inputKeyEvent(
-    bool press,
-    TInputState::Key key,
-    QKeyEvent *event,
-    const TInputManager &manager );
-  
+
+  virtual bool inputKeyEvent(bool press, TInputState::Key key,
+                             const TKeyEvent *event,
+                             const TInputManager &manager);
+
   virtual void inputButtonEvent(
     bool press,
     TInputState::DeviceId device,
@@ -241,11 +235,8 @@ public:
     bool hasTilt,
     bool final,
     TTimerTicks ticks );
-  bool keyEvent(
-    bool press,
-    TInputState::Key key,
-    TTimerTicks ticks,
-    QKeyEvent *event );
+  bool keyEvent(bool press, TInputState::Key key, TTimerTicks ticks,
+                const TKeyEvent *event);
   void buttonEvent(
     bool press,
     TInputState::DeviceId deviceId,

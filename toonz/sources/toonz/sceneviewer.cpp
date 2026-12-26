@@ -795,10 +795,10 @@ public:
 //-----------------------------------------------------------------------------
 
 SceneViewer::SceneViewer(ImageUtils::FullScreenWidget *parent)
-    : TToolViewer(this, parent)
+    : TToolViewer(parent)
     , m_pressure(0)
     , m_lastMousePos(0, 0)
-    , m_mouseButton(Qt::NoButton)
+    , m_mouseButton(TMouseEvent::NoButton)
     , m_foregroundDrawing(false)
     , m_tabletEvent(false)
     , m_tabletMove(false)
@@ -3488,7 +3488,7 @@ void SceneViewer::invalidateToolStatus() {
   m_toolHasAssistants = false;
   TTool *tool         = TApp::instance()->getCurrentTool()->getTool();
   if (tool) {
-    m_toolDisableReason = tool->updateEnabled();
+    m_toolDisableReason = QString::fromStdWString(tool->updateEnabled());
     if (tool->isEnabled()) {
       setToolCursor(this, tool->getCursorId());
       tool->setViewer(this);

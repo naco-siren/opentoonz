@@ -26,7 +26,6 @@
 
 #include "tgl.h"
 #include <math.h>
-#include <QKeyEvent>
 
 //=============================================================================
 
@@ -245,7 +244,7 @@ void ShiftTraceTool::drawControlRect() {  // TODO
                                           inksOnly);
     color       = (m_ghostIndex == 0) ? backOniColor : frontOniColor;
     double unit = sqrt(tglGetPixelSize2());
-    unit *= getDevicePixelRatio(m_viewer->viewerWidget());
+    unit *= m_viewer->getDevPixRatio();
     TRectD coloredBox = box.enlarge(3.0 * unit);
     tglColor(color);
     glBegin(GL_LINE_STRIP);
@@ -270,8 +269,7 @@ void ShiftTraceTool::drawControlRect() {  // TODO
   glEnd();
   color    = m_highlightedGadget == ScaleGadget ? TPixel32(200, 100, 100)
                                                 : TPixel32::White;
-  double r = 4 * sqrt(tglGetPixelSize2()) *
-             getDevicePixelRatio(m_viewer->viewerWidget());
+  double r = 4 * sqrt(tglGetPixelSize2()) * m_viewer->getDevPixRatio();
   drawDot(box.getP00(), r, color);
   drawDot(box.getP01(), r, color);
   drawDot(box.getP10(), r, color);
@@ -287,8 +285,7 @@ void ShiftTraceTool::drawControlRect() {  // TODO
 
 void ShiftTraceTool::drawCurve() {
   if (m_curveStatus == NoCurve) return;
-  double r = 4 * sqrt(tglGetPixelSize2()) *
-             getDevicePixelRatio(m_viewer->viewerWidget());
+  double r = 4 * sqrt(tglGetPixelSize2()) * m_viewer->getDevPixRatio();
   double u = getPixelSize();
   if (m_curveStatus == TwoPointsCurve) {
     TPixel32 color = m_highlightedGadget == CurveP0Gadget
@@ -598,11 +595,10 @@ int ShiftTraceTool::getCursorId() const {
     return ToolCursor::MoveCursor;
 }
 
-bool ShiftTraceTool::isEventAcceptable(QEvent *e) {
+bool ShiftTraceTool::isEventAcceptable(const TKeyEvent &e) {
   // F1, F2 and F3 keys are used for flipping
-  QKeyEvent *keyEvent = static_cast<QKeyEvent *>(e);
-  int key             = keyEvent->key();
-  return (Qt::Key_F1 <= key && key <= Qt::Key_F3);
+  const int key = e.key();
+  return (TKeyEvent::Key_F1 <= key && key <= TKeyEvent::Key_F3);
 }
 
 void ShiftTraceTool::onLeave() {

@@ -1,6 +1,7 @@
 
 
 #include "plastictool.h"
+#include "tools/toolmenu.h"
 
 // TnzTools includes
 #include "tooloptionscontrols.h"
@@ -963,7 +964,7 @@ void PlasticTool::onChange() {
   }
 
   // Passing through Qt's event system to compress repaints in a single one
-  TToolViewer *viewer = getViewer();
+  TToolViewport *viewer = getViewer();
   if (viewer)                 // This goes through paintEvent(),
     viewer->invalidateAll();  // \a unlike TTool::invalidate()
 }
@@ -979,7 +980,7 @@ void PlasticTool::onChange(const TParamChange &pc) {
 //------------------------------------------------------------------------
 
 void PlasticTool::onSetViewer() {
-  TToolViewer *viewer = getViewer();
+  TToolViewport *viewer = getViewer();
   if (viewer) {
     PlasticVisualSettings &pvs =
         viewer->visualSettings().m_plasticVisualSettings;
@@ -1034,7 +1035,7 @@ void PlasticTool::onDeactivate() {
                    SIGNAL(xsheetSwitched()), this, SLOT(onXsheetChanged())),
   assert(ret);
 
-  TToolViewer *viewer = getViewer();
+  TToolViewport *viewer = getViewer();
   if (viewer) {
     viewer->visualSettings().m_plasticVisualSettings = PlasticVisualSettings();
     // Only the mesh visibility is not reset in order to enable to keep the mesh
@@ -1489,24 +1490,20 @@ void PlasticTool::leftButtonUp(const TPointD &pos, const TMouseEvent &me) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuItems(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuItems(TToolMenu &menu) {
   // Add global actions
   if (m_sd && m_sd->skeleton(::skeletonId())) {
-    QAction *copySkeleton = menu->addAction(tr("Copy Skeleton"));
-    ret = ret && connect(copySkeleton, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(copySkeleton()));
+    menu.addAction(tr("Copy Skeleton").toStdWString(),
+                   [] { l_plasticTool.copySkeleton(); });
   }
 
   if (dynamic_cast<const PlasticSkeletonPMime *>(
           QApplication::clipboard()->mimeData())) {
-    QAction *pasteSkeleton = menu->addAction(tr("Paste Skeleton"));
-    ret = ret && connect(pasteSkeleton, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(pasteSkeleton_undo()));
+    menu.addAction(tr("Paste Skeleton").toStdWString(),
+                   [] { l_plasticTool.pasteSkeleton_undo(); });
   }
 
-  menu->addSeparator();  // Separate actions type
+  menu.addSeparator();  // Separate actions type
 
   // Add editing actions
   switch (m_mode.getIndex()) {
@@ -1525,37 +1522,20 @@ void PlasticTool::addContextMenuItems(QMenu *menu) {
   }
 
   // Add view actions
-  QAction *showMesh = menu->addAction(tr("Show Mesh"));
-  showMesh->setCheckable(true);
-  showMesh->setChecked(m_pvs.m_drawMeshesWireframe);
+  menu.addToggle(tr("Show Mesh").toStdWString(), m_pvs.m_drawMeshesWireframe,
+                 [](bool on) { l_plasticTool.onShowMeshToggled(on); });
 
-  ret = ret && connect(showMesh, SIGNAL(triggered(bool)), &l_plasticTool,
-                       SLOT(onShowMeshToggled(bool)));
+  menu.addToggle(tr("Show Rigidity").toStdWString(), m_pvs.m_drawRigidity,
+                 [](bool on) { l_plasticTool.onShowRigidityToggled(on); });
 
-  QAction *showRigidity = menu->addAction(tr("Show Rigidity"));
-  showRigidity->setCheckable(true);
-  showRigidity->setChecked(m_pvs.m_drawRigidity);
+  menu.addToggle(tr("Show SO").toStdWString(), m_pvs.m_drawSO,
+                 [](bool on) { l_plasticTool.onShowSOToggled(on); });
 
-  ret = ret && connect(showRigidity, SIGNAL(triggered(bool)), &l_plasticTool,
-                       SLOT(onShowRigidityToggled(bool)));
+  menu.addToggle(tr("Show Skeleton Onion Skin").toStdWString(),
+                 m_showSkeletonOS,
+                 [](bool on) { l_plasticTool.onShowSkelOSToggled(on); });
 
-  QAction *showSO = menu->addAction(tr("Show SO"));
-  showSO->setCheckable(true);
-  showSO->setChecked(m_pvs.m_drawSO);
-
-  ret = ret && connect(showSO, SIGNAL(triggered(bool)), &l_plasticTool,
-                       SLOT(onShowSOToggled(bool)));
-
-  QAction *showSkeletonOS = menu->addAction(tr("Show Skeleton Onion Skin"));
-  showSkeletonOS->setCheckable(true);
-  showSkeletonOS->setChecked(m_showSkeletonOS);
-
-  ret = ret && connect(showSkeletonOS, SIGNAL(triggered(bool)), &l_plasticTool,
-                       SLOT(onShowSkelOSToggled(bool)));
-
-  assert(ret);
-
-  menu->addSeparator();  // Separate from common view options
+  menu.addSeparator();  // Separate from common view options
 }
 
 //------------------------------------------------------------------------

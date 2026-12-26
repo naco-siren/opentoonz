@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tmeshimage.h"
+#include "tools/toolmenu.h"
 #include "tgl.h"
 #include "tundo.h"
 
@@ -1106,41 +1107,33 @@ void PlasticTool::leftButtonUp_mesh(const TPointD &pos, const TMouseEvent &me) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_mesh(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuActions_mesh(TToolMenu &menu) {
   if (!m_meSel.isEmpty()) {
     if (m_meSel.hasSingleObject()) {
       const MeshIndex &mIdx    = m_meSel.objects().front();
       const TTextureMesh &mesh = *m_mi->meshes()[mIdx.m_meshIdx];
 
       if (::testSwapEdge(mesh, mIdx.m_idx)) {
-        QAction *swapEdge = menu->addAction(tr("Swap Edge"));
-        ret = ret && connect(swapEdge, SIGNAL(triggered()), &l_plasticTool,
-                             SLOT(swapEdge_mesh_undo()));
+        menu.addAction(tr("Swap Edge").toStdWString(),
+                       [] { l_plasticTool.swapEdge_mesh_undo(); });
       }
 
       if (::testCollapseEdge(mesh, mIdx.m_idx)) {
-        QAction *collapseEdge = menu->addAction(tr("Collapse Edge"));
-        ret = ret && connect(collapseEdge, SIGNAL(triggered()), &l_plasticTool,
-                             SLOT(collapseEdge_mesh_undo()));
+        menu.addAction(tr("Collapse Edge").toStdWString(),
+                       [] { l_plasticTool.collapseEdge_mesh_undo(); });
       }
 
-      QAction *splitEdge = menu->addAction(tr("Split Edge"));
-      ret = ret && connect(splitEdge, SIGNAL(triggered()), &l_plasticTool,
-                           SLOT(splitEdge_mesh_undo()));
+      menu.addAction(tr("Split Edge").toStdWString(),
+                     [] { l_plasticTool.splitEdge_mesh_undo(); });
     }
 
     if (::testCutMesh(*m_mi, m_meSel)) {
-      QAction *cutEdges = menu->addAction(tr("Cut Mesh"));
-      ret = ret && connect(cutEdges, SIGNAL(triggered()), &l_plasticTool,
-                           SLOT(cutEdges_mesh_undo()));
+      menu.addAction(tr("Cut Mesh").toStdWString(),
+                     [] { l_plasticTool.cutEdges_mesh_undo(); });
     }
 
-    menu->addSeparator();
+    menu.addSeparator();
   }
-
-  assert(ret);
 }
 
 //------------------------------------------------------------------------

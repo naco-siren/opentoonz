@@ -11,8 +11,6 @@
 #include "toonz/stage2.h"
 #include "toonz/tobjecthandle.h"
 
-#include <QKeyEvent>
-
 #include <memory>
 #include "tgl.h"
 #include "toonz/strokegeneratorgl.h"
@@ -1153,22 +1151,22 @@ void SelectionTool::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 
 //-----------------------------------------------------------------------------
 
-bool SelectionTool::keyDown(QKeyEvent *event) {
+bool SelectionTool::keyDown(const TKeyEvent &event) {
   if (isSelectionEmpty()) return false;
 
   TPointD delta;
 
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     delta.y = 1;
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     delta.y = -1;
     break;
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     delta.x = -1;
     break;
-  case Qt::Key_Right:
+  case TKeyEvent::Key_Right:
     delta.x = 1;
     break;
   default:
@@ -1176,10 +1174,10 @@ bool SelectionTool::keyDown(QKeyEvent *event) {
     break;
   }
 
-  if (event->modifiers() & Qt::ShiftModifier) {
+  if (event.isShiftPressed()) {
     delta.x *= 10.0;
     delta.y *= 10.0;
-  } else if (event->modifiers() & Qt::ControlModifier) {
+  } else if (event.isCtrlPressed()) {
     delta.x *= 0.1;
     delta.y *= 0.1;
   }
@@ -1432,12 +1430,9 @@ void SelectionTool::closePolyline(const TPointD &pos) {
 
 // returns true if the pressed key is recognized and processed in the tool
 // instead of triggering the shortcut command.
-bool SelectionTool::isEventAcceptable(QEvent *e) {
+bool SelectionTool::isEventAcceptable(const TKeyEvent &e) {
   if (!isEnabled()) return false;
   if (isSelectionEmpty()) return false;
   // arrow keys will be used for moving the selected region
-  QKeyEvent *keyEvent = static_cast<QKeyEvent *>(e);
-  int key             = keyEvent->key();
-  return (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left ||
-          key == Qt::Key_Right);
+  return e.isArrow();
 }

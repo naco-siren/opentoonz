@@ -10,9 +10,6 @@
 #include <tcommon.h>
 #include <tgeometry.h>
 
-// Qt headers
-#include <Qt>
-
 // std includes
 #include <vector>
 #include <algorithm>

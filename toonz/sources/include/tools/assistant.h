@@ -40,7 +40,7 @@ class TProperty;
 class TPropertyGroup;
 
 class TTool;
-class TToolViewer;
+class TToolViewport;
 class TAssistant;
 class TAssistantBase;
 class TAssistantPoint;
@@ -349,10 +349,10 @@ public:
     { drawDot(p, getDrawingAlpha()); }
 
   virtual void updateTranslation() const;
-  virtual void draw(TToolViewer *viewer, bool enabled) const;
-  void draw(TToolViewer *viewer) const { draw(viewer, true); }
-  virtual void drawEdit(TToolViewer *viewer) const;
-  virtual void drawEdit(TToolViewer *viewer, int index) const;
+  virtual void draw(TToolViewport *viewer, bool enabled) const;
+  void draw(TToolViewport *viewer) const { draw(viewer, true); }
+  virtual void drawEdit(TToolViewport *viewer) const;
+  virtual void drawEdit(TToolViewport *viewer, int index) const;
 };
 
 

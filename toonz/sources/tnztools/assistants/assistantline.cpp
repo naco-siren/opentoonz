@@ -295,8 +295,7 @@ void TAssistantLine::drawGrid(
   }
 }
 
-
-void TAssistantLine::draw(TToolViewer*, bool enabled) const {
+void TAssistantLine::draw(TToolViewport *, bool enabled) const {
   double alpha = getDrawingAlpha(enabled);
   bool restrictA = getRestrictA();
   bool restrictB = getRestrictB();
@@ -371,8 +370,6 @@ void TAssistantLine::draw(TToolViewer*, bool enabled) const {
     }
   }
 }
-
-
 
 //*****************************************************************************************
 //    Registration

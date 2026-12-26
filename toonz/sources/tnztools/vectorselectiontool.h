@@ -328,7 +328,7 @@ protected:
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
-  void addContextMenuItems(QMenu *menu) override;
+  void addContextMenuItems(TToolMenu &menu) override;
 
   void draw() override;
 

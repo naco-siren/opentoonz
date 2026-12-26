@@ -1455,9 +1455,9 @@ int AreaFillTool::pick(const TImageP &image, const TPointD &pos,
   TVectorImageP vi = image;
   if (!ti && !vi) return 0;
 
-  TToolViewer *viewer = m_parent->getViewer();
+  TToolViewport *viewer = m_parent->getViewer();
 
-  StylePicker picker(viewer->viewerWidget(), image);
+  StylePicker picker(viewer->getDevPixRatio(), image);
   double scale2 = 1.0;
   if (vi) {
     TAffine aff =
@@ -2402,8 +2402,8 @@ void FillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //-----------------------------------------------------------------------------
 
-bool FillTool::keyDown(QKeyEvent *e) {
-  if (e && e->key() == Qt::Key_Escape) {
+bool FillTool::keyDown(const TKeyEvent &e) {
+  if (e.key() == TKeyEvent::Key_Escape) {
     if (m_fillType.getValue() != NORMALFILL)
       m_areaFillTool->resetMulti();
     else
@@ -2641,7 +2641,7 @@ int FillTool::pick(const TImageP &image, const TPointD &pos, const int frame) {
   TVectorImageP vi = image;
   if (!ti && !vi) return 0;
 
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   double scale2 = 1.0;
   if (vi) {
     TAffine aff = getViewer()->getViewMatrix() * getCurrentColumnMatrix(frame);

@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tundo.h"
+#include "tools/toolmenu.h"
 
 // TnzExt includes
 #include "ext/plasticdeformerstorage.h"
@@ -623,18 +624,13 @@ void PlasticTool::leftButtonUp_build(const TPointD &pos,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_build(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuActions_build(TToolMenu &menu) {
   if (!m_svSel.isEmpty()) {
-    QAction *deleteVertex = menu->addAction(tr("Delete Vertex"));
-    ret = ret && connect(deleteVertex, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(deleteSelectedVertex_undo()));
+    menu.addAction(tr("Delete Vertex").toStdWString(),
+                   [] { l_plasticTool.deleteSelectedVertex_undo(); });
 
-    menu->addSeparator();
+    menu.addSeparator();
   }
-
-  assert(ret);
 }
 
 //------------------------------------------------------------------------

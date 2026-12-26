@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tundo.h"
+#include "tools/toolmenu.h"
 #include "tgl.h"
 
 // TnzExt includes
@@ -244,7 +245,7 @@ void PlasticTool::leftButtonUp_rigidity(const TPointD &pos,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_rigidity(QMenu *menu) {}
+void PlasticTool::addContextMenuActions_rigidity(TToolMenu &menu) {}
 
 //------------------------------------------------------------------------
 

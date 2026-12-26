@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.4，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.5，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
@@ -139,13 +139,15 @@
 
 ### 4.3 输入与界面
 
+（调查时的样子。前七行里的输入、菜单、停用原因，以及 `TToolViewer` 一行，第 6 步已经做了，见 8.4 节。）
+
 | 依赖 | 实测 | 换成什么 |
 |---|---|---|
 | `TMouseEvent` 的 `Qt::MouseButtons`、`Qt::MouseButton`、`QPointF` | 一个类三个成员；工具直接用按键状态的 4 个文件 20 处 | 核心的枚举和 `TPointD`；Qt 的换算留在 `sceneviewerevents.cpp` |
 | `keyDown(QKeyEvent *)` | 18 处，11 个文件；`Qt::Key_*` 71 处，12 个文件 | 核心的按键事件：键、修饰、文字 |
 | `isEventAcceptable(QEvent *)` | 4 个文件 | 同上 |
 | 光标 | `getCursorId()` 返回整数，49 个文件 | 不用动。整数到 `QCursor` 的对应在界面一侧 |
-| 右键菜单 `addContextMenuItems(QMenu *)` | 4 个工具 | 返回命令名的列表，由壳建菜单 |
+| 右键菜单 `addContextMenuItems(QMenu *)` | 4 个工具 | 不带 Qt 的菜单接口 `TToolMenu`，由壳实现（见 8.4 节） |
 | 停用原因 `updateEnabled()` 返回 `QString` | 3 个文件 | 第 16 步那样的 `std::wstring` |
 | 工具条 `ToolOptionsBox` | `tooloptions*.cpp`、`createOptionsBox` | 留在 Qt 一侧；各壳按 `TPropertyGroup` 自己建 |
 | `TToolViewer` 本身是 `QOpenGLWidget` | 工具调它的方法 40 种、173 处 | 拆成不带 Qt 的接口（7.3 节），`SceneViewer` 实现它 |
@@ -373,6 +375,23 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - CPU 画的 Plastic 与 GL 的位置相同，边缘不同：GL 的贴图是阶梯边，CPU 的有抗锯齿。
 
 **留在 GL 上的**，与原计划不同，清单在 8.1 节末。理由：Q1 定下来以后，GL 画家只有 Qt5 版在用，原生壳走 `RasterPainter` 的 CPU 路，将来接 Metal 后端。这些贴图带着显存缓存，搬到 GL 画布上画面不会更好，只多一份出错的机会。
+
+**第 6 步，输入去 Qt。** 壳和工具之间的头文件都不含 Qt 和 OpenGL 了，在 `toonz/sources/include/tools/`：
+
+| 头文件 | 内容 |
+|---|---|
+| `toolevents.h` | `TMouseEvent`（自己的按键枚举，坐标是 `TPointD`）、`TKeyEvent`（键、修饰、文字、是不是粘贴） |
+| `toolviewport.h` | `TToolViewport`：工具向 viewer 要的东西，加了 `getDevPixRatio()` |
+| `toolmenu.h` | `TToolMenu`：工具往右键菜单里加命令、动作、开关、分隔线 |
+| `inputmanager.h`、`inputstate.h`、`track.h`、`keyhistory.h`、`tooltimer.h` | 笔刷的输入流水线，计时改用 `steady_clock` |
+
+- `TToolViewer` 还是 Qt5 版的 viewer 基类（`QOpenGLWidget` 加 `TToolViewport`），搬到自己的 `toolviewer.h`；`tool.h` 不再带进部件。
+- 换算只在 `sceneviewerevents.cpp` 一处。键和鼠标按键的数值特意与 Qt 的相同，由 `static_assert` 盯着；修饰键的数值不同，所以 `TKeyEvent` 不给出那几位，只能问 `isShiftPressed()`、`isCtrlPressed()`。改的时候漏过一处 `modifiers() & Qt::ControlModifier`，照样编得过，Ctrl 加方向键变成移一整格；是下面的新用例抓到的，现在这样写编不过。
+- 菜单与原计划不同，不是返回命令名的列表：骨架和 Plastic 的菜单项带勾选、带当场的对象，列表装不下。
+- `updateEnabled()`、`disableString()` 返回 `std::wstring`。
+- **对照**：appdrive 加了按键、打字、鼠标、右键菜单、工具选项等 8 种步骤和两条用例（`tools_keys`、`tools_menus`，共 158 步，18 个工具），记录取自这一步之前的应用（033db2564），新应用逐字节相同。
+- **盯着的检查**：`layout.viewer_includes` 逐个编上表的 8 个头文件，间接带进 Qt 或 GL 就失败。
+- 工具的 `.cpp` 里仍有 Qt（`tr()`、撤销说明、对话框、`TProperty` 的界面文字），也还用着 `TTool::getApplication()`，不属于这一步。
 
 ---
 

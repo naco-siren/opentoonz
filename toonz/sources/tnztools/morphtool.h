@@ -29,7 +29,7 @@ public:
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e);
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e);
 
-  bool keyDown(QKeyEvent *event);
+  bool keyDown(const TKeyEvent &event);
 
   void draw();
 };

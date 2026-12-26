@@ -135,8 +135,7 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  
-  void draw(TToolViewer*, bool enabled) const override {
+  void draw(TToolViewport *, bool enabled) const override {
     TPointD p0 = m_a.position;
     TPointD p1 = fixB();
     

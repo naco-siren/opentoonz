@@ -86,7 +86,7 @@ public:
 
   bool moveCursor(const TPointD &pos);
 
-  bool keyDown(QKeyEvent *) override;
+  bool keyDown(const TKeyEvent &) override;
 
   void onActivate() override;
   void onDeactivate() override;

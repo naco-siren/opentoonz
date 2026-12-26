@@ -24,7 +24,7 @@
 #include "tthreadmessage.h"
 
 // Qt includes
-#include <QMenu>
+#include "tools/toolmenu.h"
 
 //=============================================================================
 namespace {
@@ -783,29 +783,25 @@ void TGroupCommand::moveGroup(UCHAR moveType) {
 
 //-----------------------------------------------------------------------------
 
-void TGroupCommand::addMenuItems(QMenu *menu) {
+void TGroupCommand::addMenuItems(TToolMenu &menu) {
   UCHAR optionMask = getGroupingOptions();
   if (optionMask == 0) return;
 
-  CommandManager *cm = CommandManager::instance();
+  if (optionMask & TGroupCommand::GROUP) menu.addCommand(MI_Group);
 
-  if (optionMask & TGroupCommand::GROUP)
-    menu->addAction(cm->getAction(MI_Group));
-
-  if (optionMask & TGroupCommand::UNGROUP)
-    menu->addAction(cm->getAction(MI_Ungroup));
+  if (optionMask & TGroupCommand::UNGROUP) menu.addCommand(MI_Ungroup);
 
   if (optionMask & (TGroupCommand::GROUP | TGroupCommand::UNGROUP) &&
       optionMask & (TGroupCommand::FORWARD | TGroupCommand::BACKWARD))
-    menu->addSeparator();
+    menu.addSeparator();
 
   if (optionMask & TGroupCommand::FORWARD) {
-    menu->addAction(cm->getAction(MI_BringToFront));
-    menu->addAction(cm->getAction(MI_BringForward));
+    menu.addCommand(MI_BringToFront);
+    menu.addCommand(MI_BringForward);
   }
   if (optionMask & TGroupCommand::BACKWARD) {
-    menu->addAction(cm->getAction(MI_SendBack));
-    menu->addAction(cm->getAction(MI_SendBackward));
+    menu.addCommand(MI_SendBack);
+    menu.addCommand(MI_SendBackward);
   }
-  menu->addSeparator();
+  menu.addSeparator();
 }

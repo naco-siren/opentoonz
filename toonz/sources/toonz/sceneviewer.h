@@ -16,6 +16,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toolviewer.h"
 
 // Toonz includes
 #include "pane.h"
@@ -73,7 +74,7 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
   TPointD m_toolPos;
   bool m_toolHasAssistants = false;
   std::vector<TPointD> m_toolReplicatedPoints;
-  Qt::MouseButton m_mouseButton;
+  TMouseEvent::Button m_mouseButton;
   bool m_foregroundDrawing;
   bool m_tabletEvent, m_tabletMove;
   enum TabletState {

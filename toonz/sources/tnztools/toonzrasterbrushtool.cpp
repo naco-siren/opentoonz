@@ -1142,7 +1142,7 @@ void ToonzRasterBrushTool::handleMouseEvent(MouseEventType type,
     fixedPos = getCenteredCursorPos(pos);
     fixedPos = TPointD(tround(fixedPos.x), tround(fixedPos.y));
   }
-  if (shift && type == ME_DOWN && e.button() == Qt::LeftButton &&
+  if (shift && type == ME_DOWN && e.button() == TMouseEvent::LeftButton &&
       !m_painting.active) {
     m_modifierAssistants->magnetism = 0;
     m_inputmanager.clearModifiers();

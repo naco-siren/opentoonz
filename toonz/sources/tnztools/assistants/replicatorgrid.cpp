@@ -289,8 +289,7 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  
-  void draw(TToolViewer*, bool enabled) const override {
+  void draw(TToolViewport *, bool enabled) const override {
     double alpha = getDrawingAlpha(enabled);
     double gridAlpha = getDrawingGridAlpha();
     double pixelSize = sqrt(tglGetPixelSize2());

@@ -73,7 +73,7 @@ public:
 
   void onLeave() override;
 
-  bool isEventAcceptable(QEvent *e) override;
+  bool isEventAcceptable(const TKeyEvent &e) override;
 
   int getCursorId() const override;
 

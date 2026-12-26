@@ -660,7 +660,7 @@ bool TTool::isColumnLocked(int columnIndex) const {
 
 //-----------------------------------------------------------------------------
 
-QString TTool::updateEnabled() {
+std::wstring TTool::updateEnabled() {
   int rowIndex    = m_application->getCurrentFrame()->getFrame();
   int columnIndex = m_application->getCurrentColumn()->getColumnIndex();
 
@@ -668,7 +668,7 @@ QString TTool::updateEnabled() {
 }
 
 // See the overridden function EditTool::updateEnabled() for the Animate Tool
-QString TTool::updateEnabled(int rowIndex, int columnIndex) {
+std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
   static const struct LevelTypeDesc {
     int levelType;
     ToolTargetType targetType;
@@ -685,13 +685,13 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
   
   // Disable every tool during playback
   if (m_application->getCurrentFrame()->isPlaying())
-    return (enable(false), QString());
+    return (enable(false), std::wstring());
 
   // Release Generic tools at once
   int toolType   = getToolType();
   int targetType = getTargetType();
 
-  if (toolType == TTool::GenericTool) return (enable(true), QString());
+  if (toolType == TTool::GenericTool) return (enable(true), std::wstring());
 
   // Retrieve vars and view modes
   TXsheet *xsh = m_application->getCurrentXsheet()->getXsheet();
@@ -758,12 +758,12 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
   /*-- MultiLayerStylePickerONのときは、現状に関わらず使用可能 --*/
   if (m_name == T_StylePicker &&
       Preferences::instance()->isMultiLayerStylePickerEnabled())
-    return (enable(true), QString());
+    return (enable(true), std::wstring());
 
   // Check against camera column
   if (!filmstrip && columnIndex < 0 && (targetType & TTool::EmptyTarget) &&
       (m_name == T_Type || m_name == T_Geometric || m_name == T_Brush))
-    return (enable(false), QString());
+    return (enable(false), std::wstring());
 
   bool isZeraryCol =
       column ? (column->getZeraryFxColumn() ? true : false) : false;
@@ -774,40 +774,45 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
   // Check against splines
   if (spline && (toolType & TTool::LevelTool)) {
     return (targetType & Splines)
-               ? (enable(true), QString())
+               ? (enable(true), std::wstring())
                : (enable(false), QObject::tr("The current tool cannot be "
-                                             "used to edit a motion path."));
+                                             "used to edit a motion path.")
+                                     .toStdWString());
   }
 
   // Check against unplaced columns (not in filmstrip mode)
   if (column && !filmstrip) {
     if (column->isLocked() && m_name != T_Selection)
-      return (enable(false), QObject::tr("The current column is locked."));
+      return (enable(false),
+              QObject::tr("The current column is locked.").toStdWString());
 
     else if (!column->isCamstandVisible())
-      return (enable(false), QObject::tr("The current column is hidden."));
+      return (enable(false),
+              QObject::tr("The current column is hidden.").toStdWString());
 
     else if (column->getSoundColumn())
       return (enable(false),
-              QObject::tr("It is not possible to edit the audio column."));
+              QObject::tr("It is not possible to edit the audio column.")
+                  .toStdWString());
 
     else if (column->getSoundTextColumn())
-      return (
-          enable(false),
-          QObject::tr(
-              "Note columns can only be edited in the xsheet or timeline."));
+      return (enable(false),
+              QObject::tr(
+                  "Note columns can only be edited in the xsheet or timeline.")
+                  .toStdWString());
 
     if (toolType == TTool::ColumnTool) {
       // Check column target
       if (column->getLevelColumn() && !(targetType & LevelColumns))
         return (
             enable(false),
-            QObject::tr("The current tool cannot be used on a Level column."));
+            QObject::tr("The current tool cannot be used on a Level column.")
+                .toStdWString());
 
       if (column->getMeshColumn() && !(targetType & MeshColumns))
-        return (
-            enable(false),
-            QObject::tr("The current tool cannot be used on a Mesh column."));
+        return (enable(false),
+                QObject::tr("The current tool cannot be used on a Mesh column.")
+                    .toStdWString());
     }
   }
 
@@ -816,10 +821,11 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
     if (filmstrip)
       return (
           enable(false),
-          QObject::tr("The current tool cannot be used in Level Strip mode."));
+          QObject::tr("The current tool cannot be used in Level Strip mode.")
+              .toStdWString());
 
     if ((!column || column->isEmpty()) && !(targetType & TTool::EmptyTarget))
-      return (enable(false), QString());
+      return (enable(false), std::wstring());
   }
 
   // Check LevelRead & LevelWrite tools
@@ -828,15 +834,16 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
     if (!xl)
       return ((targetType & EmptyTarget) && !isZeraryCol && !isPaletteCol &&
               !isMeshCol)
-                 ? (enable(true), QString())
-                 : (enable(false), QString());
+                 ? (enable(true), std::wstring())
+                 : (enable(false), std::wstring());
 
     // Check against simple-level-edness
     if (!sl)
       return (enable(false),
-              QObject::tr("The current level is not editable."));  // Does it
-                                                                   // happen at
-                                                                   // all btw?
+              QObject::tr("The current level is not editable.")
+                  .toStdWString());  // Does it
+                                     // happen at
+                                     // all btw?
 
     // Check against level types
     {
@@ -882,7 +889,7 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
         }
         
         enable(false);
-        return message;
+        return message.toStdWString();
       }
     }
 
@@ -900,7 +907,8 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
           return (
               enable(false),
               QObject::tr(
-                  "The current tool cannot be used on a mesh-deformed level"));
+                  "The current tool cannot be used on a mesh-deformed level")
+                  .toStdWString());
       }
     }
 
@@ -910,7 +918,8 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
       if (sl->isFrameReadOnly(getCurrentFid()))
         return (enable(false),
                 QObject::tr(
-                    "The current frame is locked: any editing is forbidden."));
+                    "The current frame is locked: any editing is forbidden.")
+                    .toStdWString());
 
       // Check level type write support
       if (sl->getPath().isUneditable() ||
@@ -920,12 +929,13 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
           sl->getProperties()->getBpp() ==
               1)  // Black & White images. Again, could be fixed?
 
-        return (enable(false),
-                QObject::tr("The current level is not editable."));
+        return (
+            enable(false),
+            QObject::tr("The current level is not editable.").toStdWString());
     }
   }
 
-  return (enable(true), QString());
+  return (enable(true), std::wstring());
 }
 
 //-----------------------------------------------------------------------------
@@ -933,167 +943,6 @@ QString TTool::updateEnabled(int rowIndex, int columnIndex) {
 void TTool::setSelectedFrames(const std::set<TFrameId> &selectedFrames) {
   m_selectedFrames = selectedFrames;
   onSelectedFramesChanged();
-}
-
-//-------------------------------------------------------------------------------------------------------------
-
-void TToolViewer::getGuidedFrameIdx(int *backIdx, int *frontIdx) {
-  if (!Preferences::instance()->isGuidedDrawingEnabled()) return;
-
-  OnionSkinMask osMask =
-      TTool::getApplication()->getCurrentOnionSkin()->getOnionSkinMask();
-
-  if (!osMask.isEnabled() || osMask.isEmpty()) return;
-
-  TFrameHandle *currentFrame = TTool::getApplication()->getCurrentFrame();
-
-  int cidx     = currentFrame->getFrameIndex();
-  int mosBack  = 0;
-  int mosFront = 0;
-  int mosCount = osMask.getMosCount();
-  int fosBack  = -1;
-  int fosFront = -1;
-  int fosCount = osMask.getFosCount();
-
-  // Find onion-skinned drawing that is being used for guided auto inbetween
-  if (Preferences::instance()->getGuidedDrawingType() == 1) {
-    // Get closest moving unionskin
-    for (int i = 0; i < mosCount; i++) {
-      int cmos = osMask.getMos(i);
-      if (cmos == 0) continue;  // skip current
-      if (cmos < 0 && (!mosBack || cmos > mosBack)) mosBack = cmos;
-      if (cmos > 0 && (!mosFront || cmos < mosFront)) mosFront = cmos;
-    }
-    if (mosBack) *backIdx = mosBack + cidx;
-    if (mosFront) *frontIdx = mosFront + cidx;
-
-    // Get closest fixed onionskin
-    for (int i = 0; i < fosCount; i++) {
-      int cfos = osMask.getFos(i);
-      if (cfos == cidx) continue;  // skip current
-      if (cfos < cidx && (fosBack == -1 || cfos > fosBack)) fosBack = cfos;
-      if (cfos > cidx && (fosFront == -1 || cfos < fosFront)) fosFront = cfos;
-    }
-
-    if (*backIdx == -1)
-      *backIdx = fosBack;
-    else if (fosBack != -1)
-      *backIdx = std::max(*backIdx, fosBack);
-    if (*frontIdx == -1)
-      *frontIdx = fosFront;
-    else if (fosFront != -1)
-      *frontIdx = std::min(*frontIdx, fosFront);
-  } else if (Preferences::instance()->getGuidedDrawingType() ==
-             2) {  // Furthest drawing
-                   // Get moving unionskin
-    for (int i = 0; i < mosCount; i++) {
-      int cmos = osMask.getMos(i);
-      if (cmos == 0) continue;  // skip current
-      if (cmos < 0 && (!mosBack || cmos < mosBack)) mosBack = cmos;
-      if (cmos > 0 && (!mosFront || cmos > mosFront)) mosFront = cmos;
-    }
-    if (mosBack) *backIdx = mosBack + cidx;
-    if (mosFront) *frontIdx = mosFront + cidx;
-
-    // Get fixed onionskin
-    for (int i = 0; i < fosCount; i++) {
-      int cfos = osMask.getFos(i);
-      if (cfos == cidx) continue;  // skip current
-      if (cfos < cidx && (fosBack == -1 || cfos < fosBack)) fosBack = cfos;
-      if (cfos > cidx && (fosFront == -1 || cfos > fosFront)) fosFront = cfos;
-    }
-
-    if (*backIdx == -1)
-      *backIdx = fosBack;
-    else if (fosBack != -1)
-      *backIdx = std::min(*backIdx, fosBack);
-    if (*frontIdx == -1)
-      *frontIdx = fosFront;
-    else if (fosFront != -1)
-      *frontIdx = std::max(*frontIdx, fosFront);
-  }
-}
-
-//-------------------------------------------------------------------------------------------------------------
-
-void TToolViewer::doPickGuideStroke(const TPointD &pos) {
-  int pickerMode = getGuidedStrokePickerMode();
-
-  if (!pickerMode) return;
-
-  if (pickerMode >= -2 && pickerMode <= 2) setGuidedStrokePickerMode(0);
-
-  int osBack  = -1;
-  int osFront = -1;
-  int os      = -1;
-
-  getGuidedFrameIdx(&osBack, &osFront);
-
-  if (pickerMode < 0)  // Previous Frame
-    os = osBack;
-  else if (pickerMode > 0)  // Next Frame
-    os = osFront;
-
-  TFrameId fid;
-  TFrameHandle *currentFrame = TTool::getApplication()->getCurrentFrame();
-  TXshSimpleLevel *sl =
-      TTool::getApplication()->getCurrentLevel()->getLevel()->getSimpleLevel();
-  if (!sl) return;
-
-  if (currentFrame->isEditingScene()) {
-    TXsheet *xsh = TTool::getApplication()->getCurrentXsheet()->getXsheet();
-    int col      = TTool::getApplication()->getCurrentColumn()->getColumnIndex();
-    if (xsh && col >= 0) {
-      TXshCell cell = xsh->getCell(os, col);
-      if (!cell.isEmpty()) fid = cell.getFrameId();
-    }
-  } else
-    fid = sl->getFrameId(os);
-
-  if (fid.isEmptyFrame()) return;
-
-  TVectorImageP fvi = sl->getFrame(fid, false);
-  if (!fvi) return;
-
-  UINT index;
-  double t, dist2 = 0;
-  double pixelSize = getPixelSize();
-  TAffine aff      = getViewMatrix();
-  double maxDist   = 5 * pixelSize;
-  double maxDist2  = maxDist * maxDist;
-  double checkDist = maxDist2 * 4;
-  TStroke *strokeRef;
-  if (fvi->getNearestStroke(pos, t, index, dist2)) {
-    strokeRef          = fvi->getStroke(index);
-    TThickPoint cursor = strokeRef->getThickPoint(t);
-    double len         = cursor.thick * pixelSize * sqrt(aff.det());
-    checkDist          = std::max(checkDist, (len * len));
-  }
-
-  if (dist2 >= checkDist)
-    index = -1;
-  else {
-    if (pickerMode < 0)  // Previous Frame
-      setGuidedBackStroke(index);
-    else if (pickerMode > 0)  // Next Frame
-      setGuidedFrontStroke(index);
-  }
-
-  if (pickerMode <= -2) {
-    if (index != -1) setGuidedStrokePickerMode(pickerMode * -1);
-  } else if (pickerMode >= 2) {
-    if (pickerMode >= 3 && index != -1) {
-      TTool *tool = TTool::getTool(T_Brush, TTool::ToolTargetType::VectorImage);
-      ToonzVectorBrushTool *vbTool = (ToonzVectorBrushTool *)tool;
-      if (vbTool) {
-        vbTool->setViewer(this);
-        vbTool->doGuidedAutoInbetween(fid, fvi, strokeRef, false, false, false,
-                                      false);
-      }
-
-      setGuidedStrokePickerMode(pickerMode * -1);
-    }
-  }
 }
 
 //-------------------------------------------------------------------------------------------------------------

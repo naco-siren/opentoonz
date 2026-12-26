@@ -609,7 +609,7 @@ void FingerTool::pick(const TPointD &pos) {
 
   int subsampling = level->getImageSubsampling(getCurrentFid());
 
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
 
   int styleId =
       picker.pickStyleId(TScale(1.0 / subsampling) * pos + TPointD(-0.5, -0.5),

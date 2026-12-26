@@ -330,8 +330,7 @@ void TAssistantVanishingPoint::drawPerspectiveGrid(
   }
 }
 
-
-void TAssistantVanishingPoint::draw(TToolViewer*, bool enabled) const {
+void TAssistantVanishingPoint::draw(TToolViewport *, bool enabled) const {
   double pixelSize = sqrt(tglGetPixelSize2());
   const TPointD &p = m_center.position;
   TPointD dx(20.0*pixelSize, 0.0);
@@ -350,15 +349,12 @@ void TAssistantVanishingPoint::draw(TToolViewer*, bool enabled) const {
   }
 }
 
-
-void TAssistantVanishingPoint::drawEdit(TToolViewer *viewer) const {
+void TAssistantVanishingPoint::drawEdit(TToolViewport *viewer) const {
   double pixelSize = sqrt(tglGetPixelSize2());
   drawSegment(m_center.position, m_a1.position, pixelSize);
   drawSegment(m_center.position, m_b1.position, pixelSize);
   TAssistant::drawEdit(viewer);
 }
-
-
 
 //*****************************************************************************************
 //    Registration

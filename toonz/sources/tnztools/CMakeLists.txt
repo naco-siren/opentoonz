@@ -47,6 +47,10 @@ set(HEADERS
     ../include/tools/stylepicker.h
     ../include/tools/tool.h
     ../include/tools/toolcommandids.h
+    ../include/tools/toolevents.h
+    ../include/tools/toolmenu.h
+    ../include/tools/toolviewer.h
+    ../include/tools/toolviewport.h
     ../include/tools/toolutils.h
     ../include/tools/tooltimer.h
     ../include/tools/keyhistory.h
@@ -132,6 +136,7 @@ set(SOURCES
     toonzrasterbrushtool.cpp
     toonzvectorbrushtool.cpp
     tooltimer.cpp
+    toolviewport.cpp
     inputstate.cpp
     track.cpp
     inputmanager.cpp

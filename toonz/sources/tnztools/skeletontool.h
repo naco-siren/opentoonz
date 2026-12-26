@@ -120,7 +120,7 @@ public:
 
   void computeMagicLinks();
 
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
 
   void onActivate() override;
   void onDeactivate() override;
@@ -136,7 +136,7 @@ public:
   TPropertyGroup *getProperties(int targetType) override { return &m_prop; }
 
   void updateMatrix() override { setMatrix(getCurrentObjectParentMatrix()); }
-  void addContextMenuItems(QMenu *menu) override;
+  void addContextMenuItems(TToolMenu &menu) override;
   bool select(const TSelection *) { return false; }
 
   void togglePinnedStatus(int columnIndex, int frame, bool shiftPressed);

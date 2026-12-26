@@ -677,14 +677,11 @@ TAssistantBase::drawIndex(const TPointD &p, int index, bool selected, double pix
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::draw(TToolViewer*, bool) const
-  { }
+void TAssistantBase::draw(TToolViewport *, bool) const {}
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawEdit(TToolViewer *viewer) const {
+void TAssistantBase::drawEdit(TToolViewport *viewer) const {
   // paint all points
   draw(viewer);
   // handles are sized in logical pixels, like their pick radius
@@ -696,14 +693,12 @@ TAssistantBase::drawEdit(TToolViewer *viewer) const {
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawEdit(TToolViewer *viewer, int index) const {
+void TAssistantBase::drawEdit(TToolViewport *viewer, int index) const {
   drawEdit(viewer);
   drawIndex(
     getBasePoint().position + TPointD(8, 8),
     index, getBasePoint().selected, sqrt(tglGetPixelSize2()) );
 }
-
 
 //************************************************************************
 //    TAssistant implementation
@@ -841,75 +836,98 @@ TAssistant::scanAssistants(
   bool doSomething = findGuidelines || draw;
   
   if (tool)
-  if (TToolViewer *viewer = tool->getViewer())
-  if (TApplicationQt *application = tool->getApplication())
-  if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
-  if (TXshLevel *level = levelHandle->getLevel())
-  if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())
-  if (TFrameHandle *frameHandle = application->getCurrentFrame())
-  if (TXsheetHandle *XsheetHandle = application->getCurrentXsheet())
-  if (TXsheet *Xsheet = XsheetHandle->getXsheet())
-  {
-    ToonzScene *scene = Xsheet->getScene();
-    TSceneProperties *props = scene ? scene->getProperties() : nullptr;
-    TPointD dpiScale = getCurrentDpiScale(simpleLevel, tool->getCurrentFid());
-    int frame = frameHandle->getFrame();
-    int count = Xsheet->getColumnCount();
-    TAffine worldToTrack;
-    if ( tool->getToolType() & TTool::LevelTool
-      && !application->getCurrentObject()->isSpline() )
-    {
-      worldToTrack.a11 /= dpiScale.x;
-      worldToTrack.a22 /= dpiScale.y;
-    }
+    if (TToolViewport *viewer = tool->getViewer())
+      if (TApplicationQt *application = tool->getApplication())
+        if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
+          if (TXshLevel *level = levelHandle->getLevel())
+            if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())
+              if (TFrameHandle *frameHandle = application->getCurrentFrame())
+                if (TXsheetHandle *XsheetHandle =
+                        application->getCurrentXsheet())
+                  if (TXsheet *Xsheet = XsheetHandle->getXsheet()) {
+                    ToonzScene *scene = Xsheet->getScene();
+                    TSceneProperties *props =
+                        scene ? scene->getProperties() : nullptr;
+                    TPointD dpiScale =
+                        getCurrentDpiScale(simpleLevel, tool->getCurrentFid());
+                    int frame = frameHandle->getFrame();
+                    int count = Xsheet->getColumnCount();
+                    TAffine worldToTrack;
+                    if (tool->getToolType() & TTool::LevelTool &&
+                        !application->getCurrentObject()->isSpline()) {
+                      worldToTrack.a11 /= dpiScale.x;
+                      worldToTrack.a22 /= dpiScale.y;
+                    }
 
-    for(int i = 0; i < count; ++i) {
-      if (TXshColumn *column = Xsheet->getColumn(i))
-      if (column->isCamstandVisible())
-      //if (column->isPreviewVisible())
-      if (TXshSimpleLevel *sl = Xsheet->getCell(frame,i).getSimpleLevel())
-      if (sl->getType() == META_XSHLEVEL)
-      if (TImageP image = Xsheet->getCell(frame, i).getImage(false))
-      if (image != skipImage)
-      if (image->getType() == TImage::META)
-      if (TMetaImage *metaImage = dynamic_cast<TMetaImage*>(image.getPointer()))
-      {
-        TAffine imageToTrack = worldToTrack * tool->getColumnMatrix(i);
-        
-        TPixelD origColor = TAssistantBase::colorBase;
-        TPixelD color = props && column->getColorFilterId()
-                      ? toPixelD(props->getColorFilterColor( column->getColorFilterId() ))
-                      : origColor;
-        color.m *= column->getOpacity()/255.0;
-        
-        if (draw) {
-          TAssistantBase::colorBase = color;
-          glPushMatrix();
-          tglMultMatrix(imageToTrack);
-        }
+                    for (int i = 0; i < count; ++i) {
+                      if (TXshColumn *column = Xsheet->getColumn(i))
+                        if (column->isCamstandVisible())
+                          // if (column->isPreviewVisible())
+                          if (TXshSimpleLevel *sl =
+                                  Xsheet->getCell(frame, i).getSimpleLevel())
+                            if (sl->getType() == META_XSHLEVEL)
+                              if (TImageP image =
+                                      Xsheet->getCell(frame, i).getImage(false))
+                                if (image != skipImage)
+                                  if (image->getType() == TImage::META)
+                                    if (TMetaImage *metaImage =
+                                            dynamic_cast<TMetaImage *>(
+                                                image.getPointer())) {
+                                      TAffine imageToTrack =
+                                          worldToTrack *
+                                          tool->getColumnMatrix(i);
 
-        TMetaImage::Reader reader(*metaImage);
-        for(TMetaObjectListCW::iterator i = reader->begin(); i != reader->end(); ++i) {
-          if (*i)
-          if (const TAssistant *assistant = (*i)->getHandler<TAssistant>())
-          if (!enabledOnly || assistant->getEnabled())
-          {
-            found = true;
-            if (!doSomething) return true;
-            if (findGuidelines)
-              for(int i = 0; i < positionsCount; ++i)
-                assistant->getGuidelines(positions[i], imageToTrack, color, *outGuidelines);
-            if (draw) assistant->draw(viewer, assistant->getEnabled() && markEnabled);
-          }
-        } // for each meta object
-        
-        if (draw) {
-          glPopMatrix();
-          TAssistantBase::colorBase = origColor;
-        }
-      }
-    } // for each replication
-  }
+                                      TPixelD origColor =
+                                          TAssistantBase::colorBase;
+                                      TPixelD color =
+                                          props && column->getColorFilterId()
+                                              ? toPixelD(
+                                                    props->getColorFilterColor(
+                                                        column
+                                                            ->getColorFilterId()))
+                                              : origColor;
+                                      color.m *= column->getOpacity() / 255.0;
+
+                                      if (draw) {
+                                        TAssistantBase::colorBase = color;
+                                        glPushMatrix();
+                                        tglMultMatrix(imageToTrack);
+                                      }
+
+                                      TMetaImage::Reader reader(*metaImage);
+                                      for (TMetaObjectListCW::iterator i =
+                                               reader->begin();
+                                           i != reader->end(); ++i) {
+                                        if (*i)
+                                          if (const TAssistant *assistant =
+                                                  (*i)->getHandler<
+                                                      TAssistant>())
+                                            if (!enabledOnly ||
+                                                assistant->getEnabled()) {
+                                              found = true;
+                                              if (!doSomething) return true;
+                                              if (findGuidelines)
+                                                for (int i = 0;
+                                                     i < positionsCount; ++i)
+                                                  assistant->getGuidelines(
+                                                      positions[i],
+                                                      imageToTrack, color,
+                                                      *outGuidelines);
+                                              if (draw)
+                                                assistant->draw(
+                                                    viewer,
+                                                    assistant->getEnabled() &&
+                                                        markEnabled);
+                                            }
+                                      }  // for each meta object
+
+                                      if (draw) {
+                                        glPopMatrix();
+                                        TAssistantBase::colorBase = origColor;
+                                      }
+                                    }
+                    }  // for each replication
+                  }
   
   if (drawGuidelines)
     for(TGuidelineList::const_iterator i = outGuidelines->begin(); i != outGuidelines->end(); ++i)

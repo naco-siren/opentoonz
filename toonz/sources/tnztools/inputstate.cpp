@@ -3,46 +3,36 @@
 #include <tools/inputstate.h>
 
 #include <iomanip>
-#include <QKeySequence>
-
 
 //*****************************************************************************************
 //    TKey static members
 //*****************************************************************************************
 
-const TKey TKey::shift   ( Qt::Key_Shift   , true );
-const TKey TKey::control ( Qt::Key_Control , true );
-const TKey TKey::alt     ( Qt::Key_Alt     , true );
-const TKey TKey::meta    ( Qt::Key_Meta    , true );
+const TKey TKey::shift(TKeyEvent::Key_Shift, true);
+const TKey TKey::control(TKeyEvent::Key_Control, true);
+const TKey TKey::alt(TKeyEvent::Key_Alt, true);
+const TKey TKey::meta(TKeyEvent::Key_Meta, true);
 
-
-Qt::Key
-TKey::mapKey(Qt::Key key) {
+int TKey::mapKey(int key) {
   switch(key) {
-  case Qt::Key_AltGr: return Qt::Key_Alt;
+  case TKeyEvent::Key_AltGr:
+    return TKeyEvent::Key_Alt;
   default: break;
   }
   return key;
 }
 
-
-bool
-TKey::isModifier(Qt::Key key) {
+bool TKey::isModifier(int key) {
   key = mapKey(key);
-  return key == Qt::Key_Shift
-      || key == Qt::Key_Control
-      || key == Qt::Key_Alt
-      || key == Qt::Key_AltGr
-      || key == Qt::Key_Meta;
+  return key == TKeyEvent::Key_Shift || key == TKeyEvent::Key_Control ||
+         key == TKeyEvent::Key_Alt || key == TKeyEvent::Key_AltGr ||
+         key == TKeyEvent::Key_Meta;
 }
 
-
-bool
-TKey::isNumber(Qt::Key key) {
+bool TKey::isNumber(int key) {
   key = mapKey(key);
-  return key >= Qt::Key_0 && key <= Qt::Key_9;
+  return key >= TKeyEvent::Key_0 && key <= TKeyEvent::Key_9;
 }
-
 
 //*****************************************************************************************
 //    TInputState implementation
@@ -93,7 +83,7 @@ void printKey(const T &k, std::ostream &stream)
 
 template<>
 void printKey<TKey>(const TKey &k, std::ostream &stream) {
-  stream << QKeySequence(k.key).toString().toStdString() << "[" << std::hex << k.key << std::dec;
+  stream << "[" << std::hex << k.key << std::dec;
   if (k.generic) stream << "g";
   if (k.numPad) stream << "n";
   stream << "]";

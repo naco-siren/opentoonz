@@ -75,9 +75,9 @@ public:
     const TPointD &grid0,
     const TPointD &grid1,
     double alpha );
-  
-  void draw(TToolViewer *viewer, bool enabled) const override;
-  void drawEdit(TToolViewer *viewer) const override;
+
+  void draw(TToolViewport *viewer, bool enabled) const override;
+  void drawEdit(TToolViewport *viewer) const override;
 };
 
 

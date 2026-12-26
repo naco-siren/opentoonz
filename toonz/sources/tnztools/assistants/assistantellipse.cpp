@@ -619,8 +619,7 @@ void TAssistantEllipse::draw(
   }
 }
 
-
-void TAssistantEllipse::draw(TToolViewer*, bool enabled) const {
+void TAssistantEllipse::draw(TToolViewport *, bool enabled) const {
   bool restrictA = getRestrictA();
   bool restrictB = getRestrictB();
   bool repeat = getRepeat();
@@ -667,7 +666,6 @@ void TAssistantEllipse::draw(TToolViewer*, bool enabled) const {
       draw(ellipseMatrix*TAffine::translation(ox, 0.0), matrixInv, ox, pixelSize, enabled);
   }
 }
-
 
 //*****************************************************************************************
 //    Registration

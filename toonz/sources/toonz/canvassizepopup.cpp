@@ -790,12 +790,12 @@ public:
   unsigned int getToolHints() const override { return 0; }
   bool isDragging() const override { return m_dragging; }
 
-  QString updateEnabled(int, int) override {
+  std::wstring updateEnabled(int, int) override {
     TTool::Application *app = getApplication();
-    if (!app || !app->getCurrentLevel()) return (enable(false), QString());
+    if (!app || !app->getCurrentLevel()) return (enable(false), std::wstring());
     if (isRasterCanvasLevel(app->getCurrentLevel()->getSimpleLevel()))
-      return (enable(true), QString());
-    return (enable(false), QString());
+      return (enable(true), std::wstring());
+    return (enable(false), std::wstring());
   }
 
   void draw() override;
@@ -806,7 +806,7 @@ public:
   int getCursorId() const override;
   void onActivate() override;
   void onDeactivate() override;
-  bool isEventAcceptable(QEvent *e) override;
+  bool isEventAcceptable(const TKeyEvent &e) override;
 
   void refresh(bool wholeViewer);
 
@@ -1135,14 +1135,12 @@ void CanvasSizeTool::onDeactivate() {
 
 //-----------------------------------------------------------------------------
 
-bool CanvasSizeTool::isEventAcceptable(QEvent *e) {
+bool CanvasSizeTool::isEventAcceptable(const TKeyEvent &e) {
   CanvasSizePopup *popup = CanvasSizePopup::instance();
   if (!popup || !popup->isSessionActive()) return false;
-  if (e->type() != QEvent::KeyPress && e->type() != QEvent::ShortcutOverride)
-    return false;
-  int key = static_cast<QKeyEvent *>(e)->key();
-  return key == Qt::Key_Shift || key == Qt::Key_Alt || key == Qt::Key_AltGr ||
-         key == Qt::Key_Control;
+  const int key = e.key();
+  return key == TKeyEvent::Key_Shift || key == TKeyEvent::Key_Alt ||
+         key == TKeyEvent::Key_AltGr || key == TKeyEvent::Key_Control;
 }
 
 //-----------------------------------------------------------------------------

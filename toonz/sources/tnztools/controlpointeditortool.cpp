@@ -1,4 +1,5 @@
 #include "controlpointeditortool.h"
+#include "tools/toolmenu.h"
 
 #include "tundo.h"
 #include "tthreadmessage.h"
@@ -22,7 +23,6 @@
 #include "toonz/tstageobject.h"
 
 #include "toonzqt/tselectionhandle.h"
-#include <QKeyEvent>
 #include "toonz/txshcell.h"
 #include "tgl.h"
 
@@ -818,7 +818,7 @@ void ControlPointEditorTool::leftButtonUp(const TPointD &realPos,
 
 //---------------------------------------------------------------------------
 
-void ControlPointEditorTool::addContextMenuItems(QMenu *menu) {
+void ControlPointEditorTool::addContextMenuItems(TToolMenu &menu) {
   m_isMenuViewed = true;
   m_selection.addMenuItems(menu);
 }
@@ -845,22 +845,22 @@ void ControlPointEditorTool::unlinkSpeedInOut(int pointIndex) {
 
 //---------------------------------------------------------------------------
 
-bool ControlPointEditorTool::keyDown(QKeyEvent *event) {
+bool ControlPointEditorTool::keyDown(const TKeyEvent &event) {
   TVectorImageP vi(getImage(true));
   if (!vi || (vi && m_selection.isEmpty())) return false;
 
   TPointD delta;
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     delta.y = 1;
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     delta.y = -1;
     break;
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     delta.x = -1;
     break;
-  case Qt::Key_Right:
+  case TKeyEvent::Key_Right:
     delta.x = 1;
     break;
   default:
@@ -1005,17 +1005,13 @@ int ControlPointEditorTool::getCursorId() const {
 
 // returns true if the pressed key is recognized and processed in the tool
 // instead of triggering the shortcut command.
-bool ControlPointEditorTool::isEventAcceptable(QEvent *e) {
+bool ControlPointEditorTool::isEventAcceptable(const TKeyEvent &e) {
   if (!isEnabled()) return false;
   TVectorImageP vi(getImage(false));
   if (!vi || (vi && m_selection.isEmpty())) return false;
   // arrow keys will be used for moving the selected points
-  QKeyEvent *keyEvent = static_cast<QKeyEvent *>(e);
   // shift + arrow will not be recognized for now
-  if (keyEvent->modifiers() & Qt::ShiftModifier) return false;
-  int key = keyEvent->key();
-  return (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left ||
-          key == Qt::Key_Right);
+  return !e.isShiftPressed() && e.isArrow();
 }
 
 //=============================================================================

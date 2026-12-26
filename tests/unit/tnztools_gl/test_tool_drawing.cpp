@@ -20,6 +20,7 @@
 #include "tofflinegl.h"
 #include "tproperty.h"
 #include "tools/tool.h"
+#include "tools/toolviewer.h"
 #include "tools/toolcommandids.h"
 #include "tools/toolhandle.h"
 #include "toonzqt/tselectionhandle.h"
@@ -103,8 +104,6 @@ class Viewer final : public TToolViewer {
 public:
   TAffine view;
   double pixelSize = 1;
-
-  Viewer() : TToolViewer(nullptr) { m_viewerWidget = this; }
 
   double getPixelSize() const override { return pixelSize; }
   void invalidateAll() override {}
@@ -213,13 +212,13 @@ protected:
   static TMouseEvent event(const TPointD &p) {
     TMouseEvent e;
     e.m_pos     = p;
-    e.m_button  = Qt::LeftButton;
-    e.m_buttons = Qt::LeftButton;
+    e.m_button  = TMouseEvent::LeftButton;
+    e.m_buttons = TMouseEvent::LeftButton;
     return e;
   }
   void move(const TPointD &p) {
     TMouseEvent e = event(p);
-    e.m_button = Qt::NoButton, e.m_buttons = Qt::NoButton;
+    e.m_button = TMouseEvent::NoButton, e.m_buttons = TMouseEvent::NoButton;
     m_tool->mouseMove(p, e);
   }
   void down(const TPointD &p) { m_tool->leftButtonDown(p, event(p)); }

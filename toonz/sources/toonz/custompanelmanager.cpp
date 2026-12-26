@@ -1,4 +1,5 @@
 #include "custompanelmanager.h"
+#include "toonzqt/gutil.h"
 
 #include "menubarcommandids.h"
 #include "floatingpanelcommand.h"

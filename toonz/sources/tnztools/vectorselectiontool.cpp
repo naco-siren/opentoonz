@@ -1,6 +1,7 @@
 
 
 #include "vectorselectiontool.h"
+#include "tools/toolmenu.h"
 
 // TnzTools includes
 #include "tools/toolhandle.h"
@@ -1796,24 +1797,20 @@ void VectorSelectionTool::leftButtonUp(const TPointD &pos,
 
 //-----------------------------------------------------------------------------
 
-void VectorSelectionTool::addContextMenuItems(QMenu *menu) {
-  menu->addAction(CommandManager::instance()->getAction(MI_RemoveEndpoints));
-  menu->addAction(
-      CommandManager::instance()->getAction(MI_SortWithPaletteOrder));
-  menu->addSeparator();
+void VectorSelectionTool::addContextMenuItems(TToolMenu &menu) {
+  menu.addCommand(MI_RemoveEndpoints);
+  menu.addCommand(MI_SortWithPaletteOrder);
+  menu.addSeparator();
 
   m_strokeSelection.getGroupCommand()->addMenuItems(menu);
 
   if (!m_strokeSelection.isEmpty()) {
-    menu->addSeparator();
-    if (QApplication::keyboardModifiers() & Qt::ShiftModifier) {
-      QAction *saveSelectionAction =
-          menu->addAction(tr("Save Vector Selection As..."));
-      QObject::connect(saveSelectionAction, &QAction::triggered, menu,
-                       [this]() { m_strokeSelection.saveVectorSelectionAs(); });
+    menu.addSeparator();
+    if (menu.isShiftPressed()) {
+      menu.addAction(tr("Save Vector Selection As...").toStdWString(),
+                     [this] { m_strokeSelection.saveVectorSelectionAs(); });
     } else {
-      menu->addAction(
-          CommandManager::instance()->getAction(MI_SaveAsCustomVectorBrush));
+      menu.addCommand(MI_SaveAsCustomVectorBrush);
     }
   }
 }

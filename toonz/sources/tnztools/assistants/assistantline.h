@@ -92,7 +92,7 @@ public:
     bool perspective,
     double alpha );
 
-  void draw(TToolViewer *viewer, bool enabled) const override;
+  void draw(TToolViewport *viewer, bool enabled) const override;
 };
 
 

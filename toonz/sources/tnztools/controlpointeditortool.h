@@ -112,12 +112,12 @@ public:
 
   void leftButtonDrag(const TPointD& pos, const TMouseEvent& e) override;
   void leftButtonUp(const TPointD& pos, const TMouseEvent& e) override;
-  void addContextMenuItems(QMenu* menu) override;
+  void addContextMenuItems(TToolMenu& menu) override;
 
   void linkSpeedInOut(int index);
   void unlinkSpeedInOut(int pointIndex);
 
-  bool keyDown(QKeyEvent* event) override;
+  bool keyDown(const TKeyEvent& event) override;
   void onEnter() override;
   void onLeave() override;
   bool onPropertyChanged(std::string propertyName) override;
@@ -128,7 +128,7 @@ public:
   int getCursorId() const override;
 
   // returns true if the pressed key is recognized and processed.
-  bool isEventAcceptable(QEvent* e) override;
+  bool isEventAcceptable(const TKeyEvent& e) override;
 
   TPointD calculateSnap(TPointD pos);
   void drawSnap();

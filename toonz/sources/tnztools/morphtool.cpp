@@ -13,8 +13,6 @@
 #include "toonz/tframehandle.h"
 #include "toonz/txshsimplelevel.h"
 
-#include <QKeyEvent>
-
 class Deformation {
 public:
   std::vector<TPointD> m_controlPoints;
@@ -223,8 +221,8 @@ glEnd();
 */
 }
 
-bool MorphTool::keyDown(QKeyEvent *event) {
-  if (event->key() == Qt::Key_A)
+bool MorphTool::keyDown(const TKeyEvent &event) {
+  if (event.key() == TKeyEvent::Key_A)
     deformation.updateLevel();
   else
     return false;

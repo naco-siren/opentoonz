@@ -127,7 +127,7 @@ private:
     bool enabled ) const;
 
 public:
-  void draw(TToolViewer *viewer, bool enabled) const override;
+  void draw(TToolViewport *viewer, bool enabled) const override;
 };
 
 

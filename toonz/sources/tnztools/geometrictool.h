@@ -116,7 +116,7 @@ public:
   void leftButtonDrag(const TPointD& p, const TMouseEvent& e) override;
   void leftButtonUp(const TPointD& p, const TMouseEvent& e) override;
   void leftButtonDoubleClick(const TPointD& p, const TMouseEvent& e) override;
-  bool keyDown(QKeyEvent* event) override;
+  bool keyDown(const TKeyEvent& event) override;
   void onImageChanged() override;
   void onColorStyleChanged();
   void rightButtonDown(const TPointD& p, const TMouseEvent& e) override;

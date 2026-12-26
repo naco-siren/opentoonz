@@ -27,6 +27,7 @@
 #include "toonz/toonzfolders.h"
 
 #include "toonzqt/selection.h"
+#include "toonzqt/gutil.h"
 #include "toonzqt/imageutils.h"
 #include "toonzqt/dvdialog.h"
 #include "trop.h"
@@ -655,7 +656,7 @@ public:
   bool preLeftButtonDown() override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void rightButtonDown(const TPointD &pos, const TMouseEvent &) override;
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
 
   void onInputText(const std::wstring &preedit, const std::wstring &commit,
                    int replacementStart, int replacementLen) override;
@@ -2708,22 +2709,12 @@ void TypeTool::deleteKey() {
 
 //---------------------------------------------------------
 
-bool TypeTool::keyDown(QKeyEvent *event) {
-  QString text = event->text();
-  if ((event->modifiers() & Qt::ShiftModifier)) text = text.toUpper();
-
-  if (QKeySequence(event->key() + event->modifiers()) == QKeySequence::Paste) {
-    QClipboard *clipboard     = QApplication::clipboard();
-    const QMimeData *mimeData = clipboard->mimeData();
-    if (!mimeData->hasText()) return true;
-    text = mimeData->text().replace('\n', '\r');
-  }
-
-  std::wstring unicodeChar = text.toStdWString();
+bool TypeTool::keyDown(const TKeyEvent &event) {
+  const std::wstring &unicodeChar = event.text();
+  if (event.isPaste() && unicodeChar.empty()) return true;
 
   // return if only ALT, SHIFT or CTRL key is pressed
-  if (event->modifiers() != Qt::NoModifier && (unicodeChar.empty()))
-    return true;
+  if (event.hasModifiers() && unicodeChar.empty()) return true;
 
   // per sicurezza
   m_preeditRange = std::make_pair(0, 0);
@@ -2732,21 +2723,21 @@ bool TypeTool::keyDown(QKeyEvent *event) {
 
   bool textChanged = false;
 
-  switch (event->key()) {
-  case Qt::Key_Insert:
-  case Qt::Key_CapsLock:
+  switch (event.key()) {
+  case TKeyEvent::Key_Insert:
+  case TKeyEvent::Key_CapsLock:
     return true;
 
-  case Qt::Key_Home:
-  case Qt::Key_PageUp:
+  case TKeyEvent::Key_Home:
+  case TKeyEvent::Key_PageUp:
     m_cursorIndex  = 0;
     m_preeditRange = std::make_pair(m_cursorIndex, m_cursorIndex);
     updateCursorPoint();
     invalidate();
     break;
 
-  case Qt::Key_End:
-  case Qt::Key_PageDown:
+  case TKeyEvent::Key_End:
+  case TKeyEvent::Key_PageDown:
     m_cursorIndex  = (int)m_string.size();
     m_preeditRange = std::make_pair(m_cursorIndex, m_cursorIndex);
     updateCursorPoint();
@@ -2754,7 +2745,7 @@ bool TypeTool::keyDown(QKeyEvent *event) {
     break;
 
   /////////////////// cursors
-  case Qt::Key_Up:
+  case TKeyEvent::Key_Up:
     if (!m_isVertical)
       cursorUp();
     else if (m_cursorIndex > 0) {
@@ -2765,7 +2756,7 @@ bool TypeTool::keyDown(QKeyEvent *event) {
     invalidate();
     break;
 
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     if (!m_isVertical)
       cursorDown();
     else if ((UINT)m_cursorIndex < m_string.size()) {
@@ -2776,7 +2767,7 @@ bool TypeTool::keyDown(QKeyEvent *event) {
     invalidate();
     break;
 
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     if (m_isVertical)
       cursorLeft();
     else if (m_cursorIndex > 0) {
@@ -2787,7 +2778,7 @@ bool TypeTool::keyDown(QKeyEvent *event) {
     invalidate();
     break;
 
-  case Qt::Key_Right:
+  case TKeyEvent::Key_Right:
     if (m_isVertical)
       cursorRight();
     else if ((UINT)m_cursorIndex < m_string.size()) {
@@ -2800,7 +2791,7 @@ bool TypeTool::keyDown(QKeyEvent *event) {
 
     /////////////////// end cursors
 
-  case Qt::Key_Escape:
+  case TKeyEvent::Key_Escape:
     resetInputMethod();
     if (!m_string.empty())
       addTextToImage();
@@ -2808,12 +2799,12 @@ bool TypeTool::keyDown(QKeyEvent *event) {
       stopEditing();
     break;
 
-  case Qt::Key_Delete:
+  case TKeyEvent::Key_Delete:
     deleteKey();
     textChanged = true;
     break;
 
-  case Qt::Key_Backspace:
+  case TKeyEvent::Key_Backspace:
     if (m_cursorIndex > 0) {
       m_cursorIndex--;
       m_preeditRange = std::make_pair(m_cursorIndex, m_cursorIndex);
@@ -2822,8 +2813,8 @@ bool TypeTool::keyDown(QKeyEvent *event) {
     }
     break;
 
-  case Qt::Key_Return:
-  case Qt::Key_Enter:
+  case TKeyEvent::Key_Return:
+  case TKeyEvent::Key_Enter:
     addReturn();
     textChanged = true;
     break;

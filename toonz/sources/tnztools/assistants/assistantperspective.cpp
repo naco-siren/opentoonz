@@ -420,8 +420,8 @@ public:
     drawSegment(m_o.position, m_y.position, pixelSize, alpha);
     drawSegment(m_o.position, m_z.position, pixelSize, alpha);
   }
-  
-  void draw(TToolViewer*, bool enabled) const override {
+
+  void draw(TToolViewport *, bool enabled) const override {
     double pixelSize = sqrt(tglGetPixelSize2());
     double alpha = getDrawingAlpha(enabled);
     drawVanishingPoint(m_vx, pixelSize, alpha);
@@ -443,7 +443,7 @@ public:
       drawBox(alpha);
   }
 
-  void drawEdit(TToolViewer *viewer) const override {
+  void drawEdit(TToolViewport *viewer) const override {
     if (!getShowBox()) drawBox(getDrawingAlpha(false));
     TAssistant::drawEdit(viewer);
   }

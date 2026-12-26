@@ -6,14 +6,12 @@
 // TnzTools includes
 #include <tools/tooltimer.h>
 #include <tools/keyhistory.h>
+#include <tools/toolevents.h>
 
 // TnzCore includes
 #include <tcommon.h>
 #include <tsmartpointer.h>
 #include <tgeometry.h>
-
-// Qt includes
-#include <Qt>
 
 // std includes
 #include <map>
@@ -47,7 +45,7 @@ typedef std::vector<TPointD> THoverList;
 
 class DVAPI TKey {
 public:
-  Qt::Key key;
+  int key;  //!< TKeyEvent::Key
   bool generic;
   bool numPad;
 
@@ -56,11 +54,9 @@ public:
   static const TKey alt;
   static const TKey meta;
 
-  inline explicit TKey(Qt::Key key = Qt::Key(), bool generic = true, bool numPad = false):
-    key(key),
-    generic(generic),
-    numPad(numPad)
-    { }
+  inline explicit TKey(int key = TKeyEvent::Key_None, bool generic = true,
+                       bool numPad = false)
+      : key(key), generic(generic), numPad(numPad) {}
 
   inline bool operator== (const TKey &other) const {
     if (generic || other.generic)
@@ -68,17 +64,16 @@ public:
     return key == other.key && numPad == other.numPad;
   }
 
-  inline bool is(Qt::Key key) const
-    { return mapKey(this->key) == mapKey(key); }
+  inline bool is(int key) const { return mapKey(this->key) == mapKey(key); }
 
   inline bool isModifier() const
     { return isModifier(key); }
   inline bool isNumber() const
     { return isNumber(key); }
 
-  static Qt::Key mapKey(Qt::Key key);
-  static bool isNumber(Qt::Key key);
-  static bool isModifier(Qt::Key key);
+  static int mapKey(int key);
+  static bool isNumber(int key);
+  static bool isModifier(int key);
 };
 
 
@@ -92,10 +87,10 @@ template class DVAPI TSmartPointerT< TKeyStateT<TKey> >;
 template class DVAPI TKeyHistoryT<TKey>;
 template class DVAPI TKeyHistoryT<TKey>::Holder;
 
-template class DVAPI TKeyStateT<Qt::MouseButton>;
-template class DVAPI TSmartPointerT< TKeyStateT<Qt::MouseButton> >;
-template class DVAPI TKeyHistoryT<Qt::MouseButton>;
-template class DVAPI TKeyHistoryT<Qt::MouseButton>::Holder;
+template class DVAPI TKeyStateT<TMouseEvent::Button>;
+template class DVAPI TSmartPointerT<TKeyStateT<TMouseEvent::Button>>;
+template class DVAPI TKeyHistoryT<TMouseEvent::Button>;
+template class DVAPI TKeyHistoryT<TMouseEvent::Button>::Holder;
 #endif
 
 
@@ -105,14 +100,14 @@ template class DVAPI TKeyHistoryT<Qt::MouseButton>::Holder;
 
 class DVAPI TInputState {
 public:
-  typedef qint64 DeviceId;
+  typedef long long DeviceId;
   typedef long long TouchId;
 
   typedef TKey Key;
   typedef TKeyHistoryT<Key> KeyHistory;
   typedef KeyHistory::State KeyState;
 
-  typedef Qt::MouseButton Button;
+  typedef TMouseEvent::Button Button;
   typedef TKeyHistoryT<Button> ButtonHistory;
   typedef ButtonHistory::State ButtonState;
   typedef std::map<DeviceId, ButtonHistory::Pointer> ButtonHistoryMap;

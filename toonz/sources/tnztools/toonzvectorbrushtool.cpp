@@ -1438,7 +1438,7 @@ void ToonzVectorBrushTool::handleMouseEvent(MouseEventType type,
   if (m_active && shift) m_bypassAutoClose = true;
 
   if (shift && !m_autoClose.getValue() && type == ME_DOWN &&
-      e.button() == Qt::LeftButton && !m_active) {
+      e.button() == TMouseEvent::LeftButton && !m_active) {
     m_modifierAssistants->magnetism = 0;
     m_inputmanager.clearModifiers();
     m_inputmanager.addModifier(TInputModifierP(m_modifierLine.getPointer()));
@@ -1511,9 +1511,9 @@ void ToonzVectorBrushTool::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 
 //--------------------------------------------------------------------------------------------------
 
-bool ToonzVectorBrushTool::keyDown(QKeyEvent *event) {
-  if (m_active && event->key() == Qt::Key_Shift) m_bypassAutoClose = true;
-  if (event->key() == Qt::Key_Escape) resetFrameRange();
+bool ToonzVectorBrushTool::keyDown(const TKeyEvent &event) {
+  if (m_active && event.key() == TKeyEvent::Key_Shift) m_bypassAutoClose = true;
+  if (event.key() == TKeyEvent::Key_Escape) resetFrameRange();
   return false;
 }
 
@@ -1741,7 +1741,7 @@ void ToonzVectorBrushTool::snap(const TPointD &pos, bool snapEnabled, bool withS
 
     // snap to guides
     if (target != 0) {
-      if (TToolViewer *viewer = getViewer()) {
+      if (TToolViewport *viewer = getViewer()) {
         // find nearest vertical guide
         int cnt = viewer->getVGuideCount();
         for(int i = 0; i < cnt; ++i) {

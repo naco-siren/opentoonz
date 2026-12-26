@@ -111,7 +111,7 @@ public:
   void leftButtonDown(const TPointD& pos, const TMouseEvent&) override;
   void leftButtonDrag(const TPointD& pos, const TMouseEvent&) override;
   void leftButtonUp(const TPointD& pos, const TMouseEvent&) override;
-  bool keyDown(QKeyEvent* event) override;
+  bool keyDown(const TKeyEvent& event) override;
 
   void mouseMove(const TPointD&, const TMouseEvent& e) override;
 
@@ -136,7 +136,7 @@ public:
 
   void drawText(const TPointD& p, double unit, std::string text);
 
-  QString updateEnabled(int rowIndex, int columnIndex) override;
+  std::wstring updateEnabled(int rowIndex, int columnIndex) override;
 
 signals:
   void clickFlipHorizontal();

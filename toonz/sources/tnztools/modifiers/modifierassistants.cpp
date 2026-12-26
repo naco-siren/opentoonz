@@ -108,22 +108,25 @@ TModifierAssistants::modifyTrack(
   if (TInputManager *manager = getManager())
   if (TInputHandler *handler = manager->getHandler())
   if (TTool *tool = handler->inputGetTool())
-  if (TToolViewer *viewer = tool->getViewer()) {
-    TAffine trackToScreen = tool->getMatrix();
-    if (tool->getToolType() & TTool::LevelTool)
-      if (TObjectHandle *objHandle = TTool::getApplication()->getCurrentObject())
-        if (!objHandle->isSpline())
-          trackToScreen *= TScale(viewer->getDpiScale().x, viewer->getDpiScale().y);
-    trackToScreen *= viewer->get3dViewMatrix().get2d();
-    TGuidelineP guideline = TGuideline::findBest(intr->guidelines, track, trackToScreen, fixed);
-    if (guideline != intr->guidelines.front())
-      for(int i = 1; i < (int)intr->guidelines.size(); ++i)
-        if (intr->guidelines[i] == guideline) {
-          std::swap(intr->guidelines[i], intr->guidelines.front());
-          start = 0;
-          break;
-        }
-  }
+    if (TToolViewport *viewer = tool->getViewer()) {
+      TAffine trackToScreen = tool->getMatrix();
+      if (tool->getToolType() & TTool::LevelTool)
+        if (TObjectHandle *objHandle =
+                TTool::getApplication()->getCurrentObject())
+          if (!objHandle->isSpline())
+            trackToScreen *=
+                TScale(viewer->getDpiScale().x, viewer->getDpiScale().y);
+      trackToScreen *= viewer->get3dViewMatrix().get2d();
+      TGuidelineP guideline =
+          TGuideline::findBest(intr->guidelines, track, trackToScreen, fixed);
+      if (guideline != intr->guidelines.front())
+        for (int i = 1; i < (int)intr->guidelines.size(); ++i)
+          if (intr->guidelines[i] == guideline) {
+            std::swap(intr->guidelines[i], intr->guidelines.front());
+            start = 0;
+            break;
+          }
+    }
 
   // add points
   subTrack.truncate(start);

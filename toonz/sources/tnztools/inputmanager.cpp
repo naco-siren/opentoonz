@@ -124,17 +124,11 @@ TInputModifier::draw(const TTrackList &tracks, const std::vector<TPointD> &hover
 //    TInputHandler implementation
 //*****************************************************************************************
 
-
-bool
-TInputHandler::inputKeyEvent(
-  bool press,
-  TInputState::Key,
-  QKeyEvent *event,
-  const TInputManager& )
-{
-  return press && event && inputKeyDown(event);
+bool TInputHandler::inputKeyEvent(bool press, TInputState::Key,
+                                  const TKeyEvent *event,
+                                  const TInputManager &) {
+  return press && event && inputKeyDown(*event);
 }
-
 
 void
 TInputHandler::inputButtonEvent(
@@ -143,7 +137,8 @@ TInputHandler::inputButtonEvent(
   TInputState::Button button,
   const TInputManager &manager )
 {
-  if (press && button == Qt::RightButton && !manager.getOutputHovers().empty())
+  if (press && button == TMouseEvent::RightButton &&
+      !manager.getOutputHovers().empty())
     inputRightButtonDown(manager.getOutputHovers().front(), manager.state);
 }
 
@@ -508,14 +503,8 @@ TInputManager::trackEvent(
   }
 }
 
-
-bool
-TInputManager::keyEvent(
-  bool press,
-  TInputState::Key key,
-  TTimerTicks ticks,
-  QKeyEvent *event )
-{
+bool TInputManager::keyEvent(bool press, TInputState::Key key,
+                             TTimerTicks ticks, const TKeyEvent *event) {
   bool wasPressed = state.isKeyPressed(key);
   ticks = fixTicks(ticks);
   state.keyEvent(press, key, ticks);
@@ -528,7 +517,6 @@ TInputManager::keyEvent(
   }
   return result;
 }
-
 
 void
 TInputManager::buttonEvent(

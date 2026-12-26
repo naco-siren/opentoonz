@@ -208,7 +208,7 @@ public:
   void onEnter() override;
   void onLeave() override;
 
-  void addContextMenuItems(QMenu *menu) override;
+  void addContextMenuItems(TToolMenu &menu) override;
 
   void reset() override;
 
@@ -319,25 +319,25 @@ protected:
   void leftButtonDown_mesh(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDrag_mesh(const TPointD &pos, const TMouseEvent &me);
   void leftButtonUp_mesh(const TPointD &pos, const TMouseEvent &me);
-  void addContextMenuActions_mesh(QMenu *menu);
+  void addContextMenuActions_mesh(TToolMenu &menu);
 
   void mouseMove_build(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDown_build(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDrag_build(const TPointD &pos, const TMouseEvent &me);
   void leftButtonUp_build(const TPointD &pos, const TMouseEvent &me);
-  void addContextMenuActions_build(QMenu *menu);
+  void addContextMenuActions_build(TToolMenu &menu);
 
   void mouseMove_rigidity(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDown_rigidity(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDrag_rigidity(const TPointD &pos, const TMouseEvent &me);
   void leftButtonUp_rigidity(const TPointD &pos, const TMouseEvent &me);
-  void addContextMenuActions_rigidity(QMenu *menu);
+  void addContextMenuActions_rigidity(TToolMenu &menu);
 
   void mouseMove_animate(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDown_animate(const TPointD &pos, const TMouseEvent &me);
   void leftButtonDrag_animate(const TPointD &pos, const TMouseEvent &me);
   void leftButtonUp_animate(const TPointD &pos, const TMouseEvent &me);
-  void addContextMenuActions_animate(QMenu *menu);
+  void addContextMenuActions_animate(TToolMenu &menu);
 
   void draw_mesh();
   void draw_build();

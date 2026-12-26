@@ -7,7 +7,7 @@
 #include <QObject>
 
 class StrokeSelection;
-class QMenu;
+class TToolMenu;
 
 #undef DVAPI
 #undef DVVAR
@@ -39,7 +39,7 @@ public:
   void setSelection(StrokeSelection *sel) { m_sel = sel; }
   UCHAR getGroupingOptions();
 
-  void addMenuItems(QMenu *menu);
+  void addMenuItems(TToolMenu &menu);
 
   void back() {
     if (!(getGroupingOptions() & BACK)) return;

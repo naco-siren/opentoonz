@@ -1,0 +1,142 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/plastic_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level arm object Col1 sheet top
+  file 12b2ecc0
+  history: 0 of 0
+  level arm: type 10 path +drawings/arm.pli dirty 0 | 1=v6-88dd87b1
+  level arm_mesh: type 640 path +drawings/arm..mesh dirty 0 | 1=other
+  scene: dirty 0
+  selection: none
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Col2 see11 lock0 op255 out0 | 0-7:arm.1
+  top col 01: type 5 name Col1_mesh parent Table see11 lock0 op255 | 0-7:arm_mesh.1
+current 0 0
+tool T_Edit
+key Up -
+  returned left to the shortcuts, taken
+  file 52aa883c
+  history: 1 of 1 8 Move  Col1  Frame : 1  etc..
+  scene: dirty 1
+key Right s
+  returned left to the shortcuts, taken
+  file c20d90f7
+  history: 2 of 2 8 Move  Col1  Frame : 1
+key Left k
+  returned left to the shortcuts, taken
+  file 0be43e23
+  history: 3 of 3 8 Move  Col1  Frame : 1
+undo
+  file c20d90f7
+  history: 2 of 3 8 Move  Col1  Frame : 1
+undo
+  file 52aa883c
+  history: 1 of 3 8 Move  Col1  Frame : 1  etc..
+press l - 0,0 30,20 50,40
+  file de70996d
+  history: 2 of 2 8 Move  Col1  Frame : 1
+press l s 0,0 30,5 50,8
+  file db394aac
+  history: 3 of 3 8 Move  Col1  Frame : 1
+undo
+  file de70996d
+  history: 2 of 3 8 Move  Col1  Frame : 1
+menu 0,0
+  MENU Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+tool T_Skeleton
+key Up -
+  returned left to the shortcuts, taken
+key Down -
+  returned left to the shortcuts, taken
+key Left -
+  returned left to the shortcuts, taken
+undo
+  file 52aa883c
+  history: 1 of 3 8 Move  Col1  Frame : 1  etc..
+option Mode:=Inverse Kinematics
+menu 0,0
+  MENU Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+current 0 1
+  signals column levelSwitched object scene*4
+  current: row 0 column 1 scene level arm_mesh object Col2 sheet top
+tool T_Plastic
+option mode=Animate
+hover - 0,0 10,10
+menu 0,0
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [x]Show Mesh | [ ]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+menu 0,0 Show Mesh
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [x]Show Mesh | [ ]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE Show Mesh
+menu 0,0 Show Rigidity
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [ ]Show Mesh | [ ]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE Show Rigidity
+menu 0,0 Set Global Key
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE Set Global Key
+  file f6dc64c2
+  history: 2 of 2 0 Unidentified Action
+menu 0,0
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+undo
+  file 52aa883c
+  history: 1 of 2 8 Move  Col1  Frame : 1  etc..
+menu 0,0 Copy Skeleton
+  MENU Copy Skeleton | - | Set Global Key | Set Global Rest Key | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE Copy Skeleton
+  clipboard: PlasticSkeletonPMime
+menu 0,0
+  MENU Copy Skeleton | Paste Skeleton | - | Set Global Key | Set Global Rest Key | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+option mode=Build Skeleton
+menu 0,0 Paste Skeleton
+  MENU Copy Skeleton | Paste Skeleton | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE Paste Skeleton
+  signals xsheet
+  file 2ffb2769
+  history: 2 of 2 0 Unidentified Action  etc..
+undo
+  signals xsheet
+  file 52aa883c
+  history: 1 of 2 8 Move  Col1  Frame : 1  etc..
+menu 0,0
+  MENU Copy Skeleton | Paste Skeleton | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+option mode=Paint Rigid
+menu 0,0
+  MENU Copy Skeleton | Paste Skeleton | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+option mode=Edit Mesh
+hover - 0,0 10,10
+press l - 10,10
+menu 10,10
+  MENU Copy Skeleton | Paste Skeleton | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+menu 10,10 Split Edge
+  MENU Copy Skeleton | Paste Skeleton | - | [ ]Show Mesh | [x]Show Rigidity | [ ]Show SO | [x]Show Skeleton Onion Skin | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  NOT THERE Split Edge
+undo
+  file 12b2ecc0
+  history: 0 of 2
+current 0 0
+  signals column levelSwitched object scene*4
+  current: row 0 column 0 scene level arm object Col1 sheet top
+tool T_Hand
+press l - 0,0 20,10 30,30
+tool T_Zoom
+press l - 0,0 0,20 0,30
+tool T_Rotate
+press l - 40,0 40,20 30,30
+press m - 0,0 20,20 30,30
+double 0,0
+tool T_StylePicker
+press l - 0,0
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': The current tool cannot be used on a mesh-deformed level [OK]
+tool T_RGBPicker
+press l - 0,0
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Warning': The current tool cannot be used on a mesh-deformed level [OK]
+tool T_Selection
+  signals selection
+  selection: StrokeSelection
+key Up -
+  returned left to the shortcuts, taken
+menu 0,0
+  MENU &Remove Vector Overflow | &Sort Strokes with Palette Order | - | Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+DONE

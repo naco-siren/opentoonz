@@ -12,6 +12,7 @@
 #include "tools/toolhandle.h"
 #include "tools/toolcommandids.h"
 #include "tools/strokeselection.h"
+#include "tools/toolmenu.h"
 
 // TnzQt includes
 #include "toonzqt/menubarcommand.h"
@@ -35,7 +36,40 @@
 #include "tvectorimage.h"
 
 // Qt includes
+#include <QApplication>
 #include <QMenu>
+
+namespace {
+
+// Puts a tool's commands in the menu.
+class ToolMenu final : public TToolMenu {
+  QMenu *m_menu;
+
+public:
+  ToolMenu(QMenu *menu) : m_menu(menu) {}
+
+  void addCommand(const char *commandId) override {
+    m_menu->addAction(CommandManager::instance()->getAction(commandId));
+  }
+  void addAction(const std::wstring &text,
+                 std::function<void()> action) override {
+    QObject::connect(m_menu->addAction(QString::fromStdWString(text)),
+                     &QAction::triggered, m_menu, [action] { action(); });
+  }
+  void addToggle(const std::wstring &text, bool on,
+                 std::function<void(bool)> action) override {
+    QAction *item = m_menu->addAction(QString::fromStdWString(text));
+    item->setCheckable(true);
+    item->setChecked(on);
+    QObject::connect(item, &QAction::triggered, m_menu, action);
+  }
+  void addSeparator() override { m_menu->addSeparator(); }
+  bool isShiftPressed() const override {
+    return QApplication::keyboardModifiers() & Qt::ShiftModifier;
+  }
+};
+
+}  // namespace
 
 SceneViewerContextMenu::SceneViewerContextMenu(SceneViewer *parent)
     : QMenu(parent), m_viewer(parent), m_groupIndexToBeEntered(-1) {
@@ -53,7 +87,10 @@ SceneViewerContextMenu::SceneViewerContextMenu(SceneViewer *parent)
 
   // tool
   TTool *tool = app->getCurrentTool()->getTool();
-  if (tool && tool->isEnabled()) tool->addContextMenuItems(this);
+  if (tool && tool->isEnabled()) {
+    ToolMenu menu(this);
+    tool->addContextMenuItems(menu);
+  }
 
   // fullscreen
   if (ImageUtils::FullScreenWidget *fsWidget =

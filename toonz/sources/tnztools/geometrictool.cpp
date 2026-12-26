@@ -42,7 +42,6 @@
 #include "toonz/tlog.h"
 // For Qt translation support
 #include <QCoreApplication>
-#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QRadialGradient>
 #include <vector>
@@ -650,7 +649,7 @@ public:
   virtual void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) {};
   virtual void rightButtonDown(const TPointD &p, const TMouseEvent &e) {};
   virtual void mouseMove(const TPointD &p, const TMouseEvent &e) {};
-  virtual bool keyDown(QKeyEvent *event) { return false; }
+  virtual bool keyDown(const TKeyEvent &event) { return false; }
   virtual void onEnter() {};
   virtual void draw() {};
   virtual void onActivate() {};
@@ -820,7 +819,7 @@ public:
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
   TStroke *makeStroke() const override;
   void endLine();
   void onActivate() override;
@@ -950,7 +949,7 @@ public:
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
   void onEnter() override;
   void onDeactivate() override {
     delete m_stroke;
@@ -1183,7 +1182,7 @@ void GeometricTool::leftButtonDoubleClick(const TPointD &p,
 }
 //--------------------------------------------------------------------------------------------------
 
-bool GeometricTool::keyDown(QKeyEvent *event) {
+bool GeometricTool::keyDown(const TKeyEvent &event) {
   return m_primitive->keyDown(event);
 }
 
@@ -1893,7 +1892,7 @@ TPointD Primitive::checkGuideSnapping(TPointD pos) {
   if ((m_param->m_targetType & TTool::Vectors) && m_param->m_snap.getValue()) {
     int vGuideCount = 0, hGuideCount = 0;
     double guideDistance = sqrt(m_param->m_minDistance2);
-    TToolViewer *viewer  = m_tool->getViewer();
+    TToolViewport *viewer = m_tool->getViewer();
 
     // Initialize variables
     double vGuide = 0.0, hGuide = 0.0;
@@ -2491,13 +2490,14 @@ void MultiLinePrimitive::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 
 //-----------------------------------------------------------------------------
 
-bool MultiLinePrimitive::keyDown(QKeyEvent *event) {
-  if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+bool MultiLinePrimitive::keyDown(const TKeyEvent &event) {
+  if (event.key() == TKeyEvent::Key_Return ||
+      event.key() == TKeyEvent::Key_Enter) {
     endLine();
     return true;
   }
 
-  if (event->key() != Qt::Key_Escape || !m_isEditing) return false;
+  if (event.key() != TKeyEvent::Key_Escape || !m_isEditing) return false;
 
   UINT size = m_vertex.size();
   if (size <= 1) return 0;
@@ -3121,8 +3121,9 @@ void MultiArcPrimitive::leftButtonDoubleClick(const TPointD &,
 
 //-----------------------------------------------------------------------------
 
-bool MultiArcPrimitive::keyDown(QKeyEvent *event) {
-  if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+bool MultiArcPrimitive::keyDown(const TKeyEvent &event) {
+  if (event.key() == TKeyEvent::Key_Return ||
+      event.key() == TKeyEvent::Key_Enter) {
     if (m_stroke) {
       TUndoManager::manager()->popUndo(m_undoCount);
       m_undoCount = 0;

@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tstroke.h"
+#include "tools/toolmenu.h"
 #include "tgl.h"
 
 // TnzBase includes
@@ -45,7 +46,6 @@
 #include <QImage>
 #include <QFont>
 #include <QFontMetrics>
-#include <QKeyEvent>
 
 #include "skeletonsubtools.h"
 #include "skeletontool.h"
@@ -496,13 +496,13 @@ void SkeletonTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //-------------------------------------------------------------------
 
-bool SkeletonTool::keyDown(QKeyEvent *event) {
+bool SkeletonTool::keyDown(const TKeyEvent &event) {
   ChangeDrawingTool tool(this, 0);
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     tool.changeDrawing(1);
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     tool.changeDrawing(-1);
     break;
   default:
@@ -1599,7 +1599,7 @@ int SkeletonTool::getCursorId() const {
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::addContextMenuItems(QMenu *menu) {
+void SkeletonTool::addContextMenuItems(TToolMenu &menu) {
   bool ikEnabled = m_mode.getValue() == INVERSE_KINEMATICS;
 
   if (ikEnabled) {
@@ -1609,11 +1609,9 @@ void SkeletonTool::addContextMenuItems(QMenu *menu) {
         TTool::getApplication()->getCurrentColumn()->getColumnIndex());
     if (skeleton->hasPinnedRanges() || skeleton->isIKEnabled()) {
       m_commandHandler->setSkeleton(skeleton);
-      QAction *rp = menu->addAction(tr("Reset Pinned Center"));
-      menu->addSeparator();
-      bool ret = QObject::connect(rp, SIGNAL(triggered()), m_commandHandler,
-                                  SLOT(clearPinnedRanges()));
-      assert(ret);
+      menu.addAction(tr("Reset Pinned Center").toStdWString(),
+                     [this] { m_commandHandler->clearPinnedRanges(); });
+      menu.addSeparator();
     } else
       delete skeleton;
   }

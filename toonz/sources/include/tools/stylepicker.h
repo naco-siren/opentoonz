@@ -8,7 +8,6 @@
 #include "tpalette.h"
 
 class TStroke;
-class QWidget;
 
 #undef DVAPI
 #undef DVVAR
@@ -23,16 +22,16 @@ class QWidget;
 class DVAPI StylePicker {
   TImageP m_image;
   TPaletteP m_palette;
-  const QWidget *m_widget;
+  double m_devPixRatio;  //!< Of the viewer it is picked in.
 
 public:
-  StylePicker(const QWidget *parent) : m_widget(parent) {}
+  StylePicker(double devPixRatio) : m_devPixRatio(devPixRatio) {}
 
   // usa come palette la palette dell'immagine
-  StylePicker(const QWidget *parent, const TImageP &image);
+  StylePicker(double devPixRatio, const TImageP &image);
 
   // palette esterna (ad es. se image e' di tipo raster)
-  StylePicker(const QWidget *parent, const TImageP &image,
+  StylePicker(double devPixRatio, const TImageP &image,
               const TPaletteP &palette);
 
   // pickStyleId(point, radius)

@@ -5,6 +5,7 @@
 #include "toonzqt/imageutils.h"
 #include "trop.h"
 #include "tools/tool.h"
+#include "tools/toolviewer.h"
 #include "tstroke.h"
 #include "timageinfo.h"
 #include "timagecache.h"
@@ -354,43 +355,44 @@ QRadialGradient ToolUtils::getBrushPad(int size, double hardness) {
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawCursor(TToolViewer* viewer, TTool* tool,
-    TPointD pos, int toolCursorId, bool addOffSet)
-{
-    if (!viewer || !tool) return;
-    if(addOffSet){
-        pos.x += 0.5;
-        pos.y += 0.5;
-    }
-    QCursor cursor = getToolCursor(toolCursorId);
-    QPixmap cursorPixmap = cursor.pixmap();
-    if (cursorPixmap.isNull()) return;
+void ToolUtils::drawCursor(TToolViewport *viewer, TTool *tool, TPointD pos,
+                           int toolCursorId, bool addOffSet) {
+  if (!viewer || !tool) return;
+  if (addOffSet) {
+    pos.x += 0.5;
+    pos.y += 0.5;
+  }
+  QCursor cursor       = getToolCursor(toolCursorId);
+  QPixmap cursorPixmap = cursor.pixmap();
+  if (cursorPixmap.isNull()) return;
 
-    QWidget* w = viewer->viewerWidget();
-    
-    TPointD dpiScale = viewer->getDpiScale();
-    TPointD scPos(pos.x * dpiScale.x, pos.y * dpiScale.y);
+  // (this draws on the widget of the Qt application, with Qt's painter)
+  TToolViewer *w = dynamic_cast<TToolViewer *>(viewer);
+  if (!w) return;
 
-    // worldToPos() gives device pixels with the origin at the bottom-left;
-    // the painter below works in logical pixels with the origin at the top.
-    TPointD brushWinD = viewer->worldToPos(tool->getMatrix() * scPos);
-    QPointF brushWin(brushWinD.x, viewer->height() - brushWinD.y);
-    brushWin /= viewer->getDevPixRatio();
+  TPointD dpiScale = viewer->getDpiScale();
+  TPointD scPos(pos.x * dpiScale.x, pos.y * dpiScale.y);
 
-    QPoint hot = cursor.hotSpot();
-    // logical size of the pixmap
-    QSizeF cursorSize =
-        QSizeF(cursorPixmap.size()) / cursorPixmap.devicePixelRatioF();
+  // worldToPos() gives device pixels with the origin at the bottom-left;
+  // the painter below works in logical pixels with the origin at the top.
+  TPointD brushWinD = viewer->worldToPos(tool->getMatrix() * scPos);
+  QPointF brushWin(brushWinD.x, w->height() - brushWinD.y);
+  brushWin /= viewer->getDevPixRatio();
 
-    QPainter painter(w);
-    static QPointF oldBrushWin;
-    // aligned outwards, since the cursor is drawn at a fractional position
-    QRect dirtyRect =
-        QRectF(oldBrushWin - QPointF(hot), cursorSize).toAlignedRect();
-    w->update(dirtyRect.adjusted(-1, -1, 1, 1));
-    oldBrushWin = brushWin;
+  QPoint hot = cursor.hotSpot();
+  // logical size of the pixmap
+  QSizeF cursorSize =
+      QSizeF(cursorPixmap.size()) / cursorPixmap.devicePixelRatioF();
 
-    painter.drawPixmap(brushWin - QPointF(hot), cursorPixmap);
+  QPainter painter(w);
+  static QPointF oldBrushWin;
+  // aligned outwards, since the cursor is drawn at a fractional position
+  QRect dirtyRect =
+      QRectF(oldBrushWin - QPointF(hot), cursorSize).toAlignedRect();
+  w->update(dirtyRect.adjusted(-1, -1, 1, 1));
+  oldBrushWin = brushWin;
+
+  painter.drawPixmap(brushWin - QPointF(hot), cursorPixmap);
 }
 
 QList<TRect> ToolUtils::splitRect(const TRect &first, const TRect &second) {
@@ -1487,9 +1489,9 @@ void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
                             const TPixel32 &color, TPoint delta,
                             double pixelSize, bool isPicking,
                             std::vector<TRectD> *otherBalloons) {
-  TToolViewer *viewer =
+  TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = getDevicePixelRatio(viewer->viewerWidget());
+  qreal devPixRatio = viewer->getDevPixRatio();
   QString qText     = QString::fromStdString(text);
   QFont font("Arial");  // ,QFont::Bold);
   font.setPixelSize(qRound(13 * devPixRatio));
@@ -1632,9 +1634,9 @@ void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
 
 void ToolUtils::drawHook(const TPointD &pos, ToolUtils::HookType type,
                          bool highlighted, bool onionSkin) {
-  TToolViewer *viewer =
+  TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = getDevicePixelRatio(viewer->viewerWidget());
+  qreal devPixRatio = viewer->getDevPixRatio();
   int r = 10, d = r + r;
   int imageSize = qRound(d * devPixRatio);
   QImage image(imageSize, imageSize, QImage::Format_ARGB32);

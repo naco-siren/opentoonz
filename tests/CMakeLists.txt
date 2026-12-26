@@ -367,7 +367,8 @@ if(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE)
 endif()
 
 # The viewer's drawing in the core includes no Qt and no OpenGL, however
-# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md).
+# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md); nor do the
+# headers between a shell and the tools (step 6).
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
     add_test(NAME layout.viewer_includes

@@ -133,86 +133,109 @@ TReplicator::scanReplicators(
   int inputPoints = inOutPoints ? (int)inOutPoints->size() : 0;
   
   if (tool)
-  if (TToolViewer *viewer = tool->getViewer())
-  if (TApplicationQt *application = tool->getApplication())
-  if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
-  if (TXshLevel *level = levelHandle->getLevel())
-  if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())
-  if (TFrameHandle *frameHandle = application->getCurrentFrame())
-  if (TXsheetHandle *XsheetHandle = application->getCurrentXsheet())
-  if (TXsheet *Xsheet = XsheetHandle->getXsheet())
-  {
-    ToonzScene *scene = Xsheet->getScene();
-    TSceneProperties *props = scene ? scene->getProperties() : nullptr;
-    TPointD dpiScale = getCurrentDpiScale(simpleLevel, tool->getCurrentFid());
-    int frame = frameHandle->getFrame();
-    int count = Xsheet->getColumnCount();
-    TAffine worldToTrack;
-    if ( tool->getToolType() & TTool::LevelTool
-      && !application->getCurrentObject()->isSpline() )
-    {
-      worldToTrack.a11 /= dpiScale.x;
-      worldToTrack.a22 /= dpiScale.y;
-    }
+    if (TToolViewport *viewer = tool->getViewer())
+      if (TApplicationQt *application = tool->getApplication())
+        if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
+          if (TXshLevel *level = levelHandle->getLevel())
+            if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())
+              if (TFrameHandle *frameHandle = application->getCurrentFrame())
+                if (TXsheetHandle *XsheetHandle =
+                        application->getCurrentXsheet())
+                  if (TXsheet *Xsheet = XsheetHandle->getXsheet()) {
+                    ToonzScene *scene = Xsheet->getScene();
+                    TSceneProperties *props =
+                        scene ? scene->getProperties() : nullptr;
+                    TPointD dpiScale =
+                        getCurrentDpiScale(simpleLevel, tool->getCurrentFid());
+                    int frame = frameHandle->getFrame();
+                    int count = Xsheet->getColumnCount();
+                    TAffine worldToTrack;
+                    if (tool->getToolType() & TTool::LevelTool &&
+                        !application->getCurrentObject()->isSpline()) {
+                      worldToTrack.a11 /= dpiScale.x;
+                      worldToTrack.a22 /= dpiScale.y;
+                    }
 
-    for(int i = 0; i < count; ++i) {
-      if (TXshColumn *column = Xsheet->getColumn(i))
-      if (column->isCamstandVisible())
-      if (column->isPreviewVisible())
-      if (TImageP image = Xsheet->getCell(frame, i).getImage(false))
-      if (image != skipImage)
-      if (image->getType() == TImage::META)
-      if (TMetaImage *metaImage = dynamic_cast<TMetaImage*>(image.getPointer()))
-      {
-        TPixelD origColor = TAssistantBase::colorBase;
-        TAffine imageToTrack = worldToTrack * tool->getColumnMatrix(i);
-        if (draw) {
-          if (props)
-            TAssistantBase::colorBase = toPixelD(props->getColorFilterColor( column->getColorFilterId() ));
-          TAssistantBase::colorBase.m *= column->getOpacity()/255.0;
-          glPushMatrix();
-          tglMultMatrix(imageToTrack);
-        }
+                    for (int i = 0; i < count; ++i) {
+                      if (TXshColumn *column = Xsheet->getColumn(i))
+                        if (column->isCamstandVisible())
+                          if (column->isPreviewVisible())
+                            if (TImageP image =
+                                    Xsheet->getCell(frame, i).getImage(false))
+                              if (image != skipImage)
+                                if (image->getType() == TImage::META)
+                                  if (TMetaImage *metaImage =
+                                          dynamic_cast<TMetaImage *>(
+                                              image.getPointer())) {
+                                    TPixelD origColor =
+                                        TAssistantBase::colorBase;
+                                    TAffine imageToTrack =
+                                        worldToTrack * tool->getColumnMatrix(i);
+                                    if (draw) {
+                                      if (props)
+                                        TAssistantBase::colorBase =
+                                            toPixelD(props->getColorFilterColor(
+                                                column->getColorFilterId()));
+                                      TAssistantBase::colorBase.m *=
+                                          column->getOpacity() / 255.0;
+                                      glPushMatrix();
+                                      tglMultMatrix(imageToTrack);
+                                    }
 
-        TMetaImage::Reader reader(*metaImage);
-        for(TMetaObjectListCW::iterator i = reader->begin(); i != reader->end(); ++i) {
-          if (*i)
-          if (const TReplicator *replicator = (*i)->getHandler<TReplicator>())
-          if (!enabledOnly || replicator->getEnabled())
-          {
-            if (!multiplier) multiplier = 1;
-            bool enabled = replicator->getEnabled();
-            
-            if (enabled) {
-              int m = replicator->getMultipler();
-              if (m <= 0) m = 1;
-              if (multiplier*m > multiplierLimit) {
-                outOfLimit = true;
-              } else {
-                multiplier *= m;
-                if (inOutPoints)
-                  replicator->getPoints(imageToTrack, *inOutPoints);
-                if (outModifiers)
-                  replicator->getModifiers(imageToTrack, *outModifiers);
-              }
-            }
-            
-            if (draw) {
-              unsigned int oldFlags = TReplicator::drawFlags;
-              if (enabled && outOfLimit) TReplicator::drawFlags |= TReplicator::DRAW_ERROR;
-              replicator->draw(viewer, enabled && markEnabled);
-              TReplicator::drawFlags = oldFlags;
-            }
-          }
-        } // for each meta object
-        
-        if (draw) {
-          glPopMatrix();
-          TAssistantBase::colorBase = origColor;
-        }
-      }
-    } // for each column
-  }
+                                    TMetaImage::Reader reader(*metaImage);
+                                    for (TMetaObjectListCW::iterator i =
+                                             reader->begin();
+                                         i != reader->end(); ++i) {
+                                      if (*i)
+                                        if (const TReplicator *replicator =
+                                                (*i)->getHandler<TReplicator>())
+                                          if (!enabledOnly ||
+                                              replicator->getEnabled()) {
+                                            if (!multiplier) multiplier = 1;
+                                            bool enabled =
+                                                replicator->getEnabled();
+
+                                            if (enabled) {
+                                              int m =
+                                                  replicator->getMultipler();
+                                              if (m <= 0) m = 1;
+                                              if (multiplier * m >
+                                                  multiplierLimit) {
+                                                outOfLimit = true;
+                                              } else {
+                                                multiplier *= m;
+                                                if (inOutPoints)
+                                                  replicator->getPoints(
+                                                      imageToTrack,
+                                                      *inOutPoints);
+                                                if (outModifiers)
+                                                  replicator->getModifiers(
+                                                      imageToTrack,
+                                                      *outModifiers);
+                                              }
+                                            }
+
+                                            if (draw) {
+                                              unsigned int oldFlags =
+                                                  TReplicator::drawFlags;
+                                              if (enabled && outOfLimit)
+                                                TReplicator::drawFlags |=
+                                                    TReplicator::DRAW_ERROR;
+                                              replicator->draw(
+                                                  viewer,
+                                                  enabled && markEnabled);
+                                              TReplicator::drawFlags = oldFlags;
+                                            }
+                                          }
+                                    }  // for each meta object
+
+                                    if (draw) {
+                                      glPopMatrix();
+                                      TAssistantBase::colorBase = origColor;
+                                    }
+                                  }
+                    }  // for each column
+                  }
   
   
   if (drawPoints && inOutPoints && (int)inOutPoints->size() > inputPoints)

@@ -62,6 +62,7 @@
 // Qt includes
 #include <QUrl>
 #include <QApplication>
+#include <QClipboard>
 #include <QDebug>
 #include <QMimeData>
 #include <QGestureEvent>
@@ -82,15 +83,15 @@ void initToonzEvent(TMouseEvent &toonzEvent, QMouseEvent *event,
   toonzEvent.m_pos =
       TPointD(event->localPos().x() * devPixRatio,
               widgetHeight - 1 - event->localPos().y() * devPixRatio);
-  toonzEvent.m_mousePos = event->localPos();
+  toonzEvent.m_mousePos = toTPointD(event->localPos());
   toonzEvent.m_pressure = 1.0;
 
   toonzEvent.setModifiers(event->modifiers() & Qt::ShiftModifier,
                           event->modifiers() & Qt::AltModifier,
                           event->modifiers() & Qt::ControlModifier);
 
-  toonzEvent.m_buttons  = event->buttons();
-  toonzEvent.m_button   = event->button();
+  toonzEvent.m_buttons  = int(event->buttons());
+  toonzEvent.m_button   = TMouseEvent::Button(event->button());
   toonzEvent.m_isTablet = false;
 }
 
@@ -102,14 +103,14 @@ void initToonzEvent(TMouseEvent &toonzEvent, QTabletEvent *event,
   toonzEvent.m_pos =
       TPointD(event->posF().x() * devPixRatio,
               widgetHeight - 1.0 - event->posF().y() * devPixRatio);
-  toonzEvent.m_mousePos = event->posF();
+  toonzEvent.m_mousePos = toTPointD(event->posF());
   toonzEvent.m_pressure = pressure;
 
   toonzEvent.setModifiers(event->modifiers() & Qt::ShiftModifier,
                           event->modifiers() & Qt::AltModifier,
                           event->modifiers() & Qt::ControlModifier);
-  toonzEvent.m_buttons        = event->buttons();
-  toonzEvent.m_button         = event->button();
+  toonzEvent.m_buttons        = int(event->buttons());
+  toonzEvent.m_button         = TMouseEvent::Button(event->button());
   toonzEvent.m_isTablet       = true;
   toonzEvent.m_isHighFrequent = isHighFrequent;
   // this delays autosave during stylus button press until after the next
@@ -121,15 +122,84 @@ void initToonzEvent(TMouseEvent &toonzEvent, QTabletEvent *event,
 
 void initToonzEvent(TMouseEvent &toonzEvent, QKeyEvent *event) {
   toonzEvent.m_pos      = TPointD();
-  toonzEvent.m_mousePos = QPointF();
+  toonzEvent.m_mousePos = TPointD();
   toonzEvent.m_pressure = 0;
 
   toonzEvent.setModifiers(event->modifiers() & Qt::ShiftModifier,
                           event->modifiers() & Qt::AltModifier,
                           event->modifiers() & Qt::ControlModifier);
-  toonzEvent.m_buttons  = Qt::NoButton;
-  toonzEvent.m_button   = Qt::NoButton;
+  toonzEvent.m_buttons  = TMouseEvent::NoButton;
+  toonzEvent.m_button   = TMouseEvent::NoButton;
   toonzEvent.m_isTablet = false;
+}
+
+//-----------------------------------------------------------------------------
+
+// The core's buttons and keys are Qt's by value; see toolevents.h.
+#define SAME(OURS, QTS)                                                        \
+  static_assert(int(OURS) == int(QTS), "the tools' numbers are Qt's")
+SAME(TMouseEvent::NoButton, Qt::NoButton);
+SAME(TMouseEvent::LeftButton, Qt::LeftButton);
+SAME(TMouseEvent::RightButton, Qt::RightButton);
+SAME(TMouseEvent::MiddleButton, Qt::MiddleButton);
+SAME(TKeyEvent::Key_0, Qt::Key_0);
+SAME(TKeyEvent::Key_9, Qt::Key_9);
+SAME(TKeyEvent::Key_A, Qt::Key_A);
+SAME(TKeyEvent::Key_Escape, Qt::Key_Escape);
+SAME(TKeyEvent::Key_Backspace, Qt::Key_Backspace);
+SAME(TKeyEvent::Key_Return, Qt::Key_Return);
+SAME(TKeyEvent::Key_Enter, Qt::Key_Enter);
+SAME(TKeyEvent::Key_Insert, Qt::Key_Insert);
+SAME(TKeyEvent::Key_Delete, Qt::Key_Delete);
+SAME(TKeyEvent::Key_Home, Qt::Key_Home);
+SAME(TKeyEvent::Key_End, Qt::Key_End);
+SAME(TKeyEvent::Key_Left, Qt::Key_Left);
+SAME(TKeyEvent::Key_Up, Qt::Key_Up);
+SAME(TKeyEvent::Key_Right, Qt::Key_Right);
+SAME(TKeyEvent::Key_Down, Qt::Key_Down);
+SAME(TKeyEvent::Key_PageUp, Qt::Key_PageUp);
+SAME(TKeyEvent::Key_PageDown, Qt::Key_PageDown);
+SAME(TKeyEvent::Key_Shift, Qt::Key_Shift);
+SAME(TKeyEvent::Key_Control, Qt::Key_Control);
+SAME(TKeyEvent::Key_Meta, Qt::Key_Meta);
+SAME(TKeyEvent::Key_Alt, Qt::Key_Alt);
+SAME(TKeyEvent::Key_AltGr, Qt::Key_AltGr);
+SAME(TKeyEvent::Key_CapsLock, Qt::Key_CapsLock);
+SAME(TKeyEvent::Key_F1, Qt::Key_F1);
+SAME(TKeyEvent::Key_F3, Qt::Key_F3);
+#undef SAME
+
+// The key for the tools; \p withText with what it types too, for one that is
+// pressed and not only asked about.
+TKeyEvent toolKeyEvent(const QKeyEvent *event, bool withText = false) {
+  TKeyEvent key;
+  key.m_key = event->key();
+
+  static const struct {
+    Qt::KeyboardModifier qt;
+    TKeyEvent::Modifier ours;
+  } modifiers[] = {{Qt::ShiftModifier, TKeyEvent::ShiftModifier},
+                   {Qt::AltModifier, TKeyEvent::AltModifier},
+                   {Qt::ControlModifier, TKeyEvent::CtrlModifier},
+                   {Qt::MetaModifier, TKeyEvent::MetaModifier},
+                   {Qt::KeypadModifier, TKeyEvent::KeypadModifier},
+                   {Qt::GroupSwitchModifier, TKeyEvent::OtherModifier}};
+  for (const auto &m : modifiers)
+    if (event->modifiers() & m.qt) key.m_modifiers |= m.ours;
+
+  if (!withText) return key;
+
+  QString text = event->text();
+  if (event->modifiers() & Qt::ShiftModifier) text = text.toUpper();
+  if (QKeySequence(event->key() + event->modifiers()) == QKeySequence::Paste) {
+    key.m_isPaste             = true;
+    const QMimeData *mimeData = QApplication::clipboard()->mimeData();
+    text                      = mimeData && mimeData->hasText()
+                                    ? mimeData->text().replace('\n', '\r')
+                                    : QString();
+  }
+  key.m_text = text.toStdWString();
+  return key;
 }
 
 //-----------------------------------------------------------------------------
@@ -295,7 +365,7 @@ void SceneViewer::tabletEvent(QTabletEvent *e) {
 
     // create context menu on right click here
     if (e->button() == Qt::RightButton) {
-      m_mouseButton = Qt::NoButton;
+      m_mouseButton = TMouseEvent::NoButton;
       onContextMenu(e->pos(), e->globalPos());
     }
 #else
@@ -325,7 +395,7 @@ void SceneViewer::tabletEvent(QTabletEvent *e) {
     // for Linux, create context menu on right click here.
     // could possibly merge with OSX code above
     if (e->button() == Qt::RightButton) {
-      m_mouseButton = Qt::NoButton;
+      m_mouseButton = TMouseEvent::NoButton;
       onContextMenu(e->pos(), e->globalPos());
     }
 #endif
@@ -403,7 +473,7 @@ void SceneViewer::tabletEvent(QTabletEvent *e) {
       // of the stroke this condition will be passed.
       if (m_tabletState == OnStroke && m_pressure == 0.0) {
         m_tabletState       = Released;
-        mouseEvent.m_button = Qt::LeftButton;
+        mouseEvent.m_button = TMouseEvent::LeftButton;
         onRelease(mouseEvent);
       } else {
         m_tabletMove = true;
@@ -501,7 +571,9 @@ void SceneViewer::mouseMoveEvent(QMouseEvent *event) {
   }
   // Strangely, mouseMoveEvent seems to be called once just after releasing
   // tablet. This condition avoids to proceed further in such case.
-  if (event->buttons() != Qt::NoButton && m_mouseButton == Qt::NoButton) return;
+  if (event->buttons() != Qt::NoButton &&
+      m_mouseButton == TMouseEvent::NoButton)
+    return;
 
   // there are three cases to come here :
   // 1. on mouse is moved (no tablet is used)
@@ -524,18 +596,19 @@ void SceneViewer::onMove(const TMouseEvent &event) {
 
   // in case mouseReleaseEvent is not called, finish the action for the previous
   // button first.
-  if (m_mouseButton != Qt::NoButton && event.m_buttons == Qt::NoButton) {
+  if (m_mouseButton != TMouseEvent::NoButton &&
+      event.m_buttons == TMouseEvent::NoButton) {
     TMouseEvent preEvent = event;
     preEvent.m_button    = m_mouseButton;
     onRelease(preEvent);
   }
 
   qreal devPixRatio = getDevPixRatio();
-  QPointF curPos    = event.mousePos() * devPixRatio;
+  QPointF curPos    = toQPointF(event.mousePos()) * devPixRatio;
   bool cursorSet  = false;
   m_lastMousePos  = curPos;
 
-  if (event.buttons() == Qt::LeftButton && m_mouseScrubbing > 0) {
+  if (event.buttons() == TMouseEvent::LeftButton && m_mouseScrubbing > 0) {
     if (m_mouseScrubbing == 1) {
       m_mouseScrubbing = 2;
       m_dragging       = true;
@@ -593,11 +666,12 @@ void SceneViewer::onMove(const TMouseEvent &event) {
 
       m_pos = curPos;
     }
-  } else if (m_mouseButton == Qt::NoButton || m_mouseButton == Qt::LeftButton) {
+  } else if (m_mouseButton == TMouseEvent::NoButton ||
+             m_mouseButton == TMouseEvent::LeftButton) {
     if (is3DView()) {
-      if (m_current3DDevice != NONE && m_mouseButton == Qt::LeftButton)
+      if (m_current3DDevice != NONE && m_mouseButton == TMouseEvent::LeftButton)
         return;
-      else if (m_mouseButton == Qt::NoButton) {
+      else if (m_mouseButton == TMouseEvent::NoButton) {
         TRectD rect = TRectD(TPointD(m_topRasterPos.x, m_topRasterPos.y),
                              TDimensionD(20 * devPixRatio, 20 * devPixRatio));
         if (rect.contains(TPointD(curPos.x(), curPos.y())))
@@ -621,7 +695,7 @@ void SceneViewer::onMove(const TMouseEvent &event) {
     }
 
     // if the middle mouse button is pressed while dragging, then do panning
-    if (event.buttons() & Qt::MiddleButton) {
+    if (event.buttons() & TMouseEvent::MiddleButton) {
       // panning
       QPointF p = curPos - m_pos;
       if (m_pos == QPointF() && p.manhattanLength() > 300) return;
@@ -641,7 +715,7 @@ void SceneViewer::onMove(const TMouseEvent &event) {
 
 #ifdef WITH_CANON
     // grab screen picking for stop motion live view zoom
-    if ((event.buttons() & Qt::LeftButton) &&
+    if ((event.buttons() & TMouseEvent::LeftButton) &&
         StopMotion::instance()->m_canon->m_pickLiveViewZoom) {
       StopMotion::instance()->m_canon->makeZoomPoint(pos);
       return;
@@ -671,7 +745,7 @@ void SceneViewer::onMove(const TMouseEvent &event) {
       m_tabletState = OnStroke;
     }
 
-    else if (m_mouseButton == Qt::LeftButton) {
+    else if (m_mouseButton == TMouseEvent::LeftButton) {
       // sometimes the mousePressedEvent is postponed to a wrong  mouse move
       // event!
       //      if (m_buttonClicked && !m_toolSwitched) tool->leftButtonDrag(pos,
@@ -705,8 +779,9 @@ void SceneViewer::onMove(const TMouseEvent &event) {
     m_pos          = curPos;
     m_tabletMove   = false;
     m_toolSwitched = false;
-  } else if (m_mouseButton == Qt::MiddleButton) {
-    if ((event.buttons() & Qt::MiddleButton) == 0) m_mouseButton = Qt::NoButton;
+  } else if (m_mouseButton == TMouseEvent::MiddleButton) {
+    if ((event.buttons() & TMouseEvent::MiddleButton) == 0)
+      m_mouseButton = TMouseEvent::NoButton;
     // scrub with shift and middle click
     else if (event.isShiftPressed() && event.isCtrlPressed()) {
       if (curPos.x() > m_pos.x()) {
@@ -755,17 +830,17 @@ void SceneViewer::mousePressEvent(QMouseEvent *event) {
 void SceneViewer::onPress(const TMouseEvent &event) {
   m_dragging = true;
   if (m_mouseScrubbing > 0) {
-    m_pos           = event.mousePos() * getDevPixRatio();
+    m_pos           = toQPointF(event.mousePos()) * getDevPixRatio();
     m_mouseButton   = event.button();
     m_buttonClicked = true;
     if (m_tabletEvent && m_tabletState == Touched) {
       m_tabletState = StartStroke;
-    } else if (m_mouseButton == Qt::LeftButton) {
+    } else if (m_mouseButton == TMouseEvent::LeftButton) {
       m_mouseState = StartStroke;
     }
     return;
   }
-  if (m_mouseButton != Qt::NoButton) {
+  if (m_mouseButton != TMouseEvent::NoButton) {
     if (event.m_isTablet && m_mouseState != None) {
       //      qDebug() << "[onPress] Switched from MousePress to TabletPress";
       // TabletPress came immediately after MousePress. Let's switch to
@@ -788,26 +863,27 @@ void SceneViewer::onPress(const TMouseEvent &event) {
   m_toolSwitched  = false;
   if (m_freezedStatus != NO_FREEZED) return;
 
-  m_pos         = event.mousePos() * getDevPixRatio();
+  m_pos         = toQPointF(event.mousePos()) * getDevPixRatio();
   m_mouseButton = event.button();
 
   // when using tablet, avoid unexpected drawing behavior occurs when
   // middle-click
-  if (m_tabletEvent && m_mouseButton == Qt::MiddleButton &&
+  if (m_tabletEvent && m_mouseButton == TMouseEvent::MiddleButton &&
       event.isLeftButtonPressed()) {
     return;
   }
 
   if (is3DView() && m_current3DDevice != NONE &&
-      m_mouseButton == Qt::LeftButton)
+      m_mouseButton == TMouseEvent::LeftButton)
     return;
-  else if (m_mouseButton == Qt::LeftButton && m_editPreviewSubCamera) {
+  else if (m_mouseButton == TMouseEvent::LeftButton && m_editPreviewSubCamera) {
     if (!PreviewSubCameraManager::instance()->mousePressEvent(this, event)) {
       if (m_tabletEvent && m_tabletState == Touched)
         m_tabletState = StartStroke;
       return;
     }
-  } else if (m_mouseButton == Qt::LeftButton && m_visualSettings.m_doCompare) {
+  } else if (m_mouseButton == TMouseEvent::LeftButton &&
+             m_visualSettings.m_doCompare) {
     if (std::abs(m_pos.x() - width() * m_compareSettings.m_compareX) < 20) {
       m_compareSettings.m_dragCompareX = true;
       m_compareSettings.m_dragCompareY = false;
@@ -839,7 +915,7 @@ void SceneViewer::onPress(const TMouseEvent &event) {
     return;
   }
   tool->setViewer(this);
-  if (m_mouseButton == Qt::LeftButton && tool->preLeftButtonDown()) {
+  if (m_mouseButton == TMouseEvent::LeftButton && tool->preLeftButtonDown()) {
     tool = TApp::instance()->getCurrentTool()->getTool();
     if (!tool || !tool->isEnabled()) {
       m_tabletEvent = false;
@@ -873,13 +949,14 @@ void SceneViewer::onPress(const TMouseEvent &event) {
     tool->setCanUndo(false);
     m_tabletState = StartStroke;
     tool->leftButtonDown(pos, event);
-  } else if (m_mouseButton == Qt::LeftButton) {
+  } else if (m_mouseButton == TMouseEvent::LeftButton) {
     m_mouseState = StartStroke;
     TApp::instance()->getCurrentTool()->setToolBusy(true);
     tool->setCanUndo(false);
     tool->leftButtonDown(pos, event);
   }
-  if (m_mouseButton == Qt::RightButton) tool->rightButtonDown(pos, event);
+  if (m_mouseButton == TMouseEvent::RightButton)
+    tool->rightButtonDown(pos, event);
 }
 
 //-----------------------------------------------------------------------------
@@ -921,8 +998,8 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
 
   TTool *tool = TApp::instance()->getCurrentTool()->getTool();
   if (!tool || !tool->isEnabled()) {
-    if (!m_toolDisableReason.isEmpty() && m_mouseButton == Qt::LeftButton &&
-        !m_editPreviewSubCamera)
+    if (!m_toolDisableReason.isEmpty() &&
+        m_mouseButton == TMouseEvent::LeftButton && !m_editPreviewSubCamera)
       DVGui::warning(m_toolDisableReason);
   }
 
@@ -931,7 +1008,7 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
   if (m_mouseButton != event.button()) return;
 
   if (m_current3DDevice != NONE) {
-    m_mouseButton = Qt::NoButton;
+    m_mouseButton = TMouseEvent::NoButton;
     m_tabletEvent = false;
     m_pressure    = 0;
     if (m_current3DDevice == SIDE_LEFT_3D)
@@ -943,7 +1020,7 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
     return;
   }
 
-  if (m_mouseButton == Qt::LeftButton && m_editPreviewSubCamera) {
+  if (m_mouseButton == TMouseEvent::LeftButton && m_editPreviewSubCamera) {
     if (!PreviewSubCameraManager::instance()->mouseReleaseEvent(this))
       goto quit;
   }
@@ -960,7 +1037,7 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
 
   {
     TPointD pos = tool->getMatrix().inv() *
-                  winToWorld(event.mousePos() * getDevPixRatio());
+                  winToWorld(toQPointF(event.mousePos()) * getDevPixRatio());
 
     TObjectHandle *objHandle = TApp::instance()->getCurrentObject();
     if ((tool->getToolType() & TTool::LevelTool) && !objHandle->isSpline()) {
@@ -968,7 +1045,7 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
       pos.y /= m_dpiScale.y;
     }
 
-    if (m_mouseButton == Qt::LeftButton || m_tabletState == Released) {
+    if (m_mouseButton == TMouseEvent::LeftButton || m_tabletState == Released) {
       if (!m_toolSwitched) tool->leftButtonUp(pos, event);
       TApp::instance()->getCurrentTool()->setToolBusy(false);
       tool->setCanUndo(true);
@@ -976,7 +1053,7 @@ void SceneViewer::onRelease(const TMouseEvent &event) {
   }
 
 quit:
-  m_mouseButton = Qt::NoButton;
+  m_mouseButton = TMouseEvent::NoButton;
   // Leave m_tabletEvent as-is in order to check whether the onRelease is called
   // from tabletEvent or not in mouseReleaseEvent.
   if (m_tabletState == Released)  // only clear if tabletRelease event
@@ -1000,7 +1077,7 @@ quit:
 // QTBUG-53628.
 void SceneViewer::resetTabletStatus() {
   if (!m_buttonClicked) return;
-  m_mouseButton   = Qt::NoButton;
+  m_mouseButton   = TMouseEvent::NoButton;
   m_tabletEvent   = false;
   m_tabletState   = None;
   m_tabletMove    = false;
@@ -1331,7 +1408,8 @@ bool SceneViewer::event(QEvent *e) {
       e->accept();
     // for other tools, check if the pressed keys should be catched instead of
     // triggering the shortcut command actions
-    else if (tool && tool->isEventAcceptable(e)) {
+    else if (tool && tool->isEventAcceptable(
+                         toolKeyEvent(static_cast<QKeyEvent *>(e)))) {
       e->accept();
     }
     // if the Shift & Trace mode is active, then override F1, F2 and F3 key
@@ -1340,7 +1418,8 @@ bool SceneViewer::event(QEvent *e) {
                  ->getAction(MI_ShiftTrace)
                  ->isChecked() &&
              TTool::getTool("T_ShiftTrace", TTool::ToonzImage)
-                 ->isEventAcceptable(e)) {
+                 ->isEventAcceptable(
+                     toolKeyEvent(static_cast<QKeyEvent *>(e)))) {
       e->accept();
     }
 
@@ -1630,7 +1709,7 @@ void SceneViewer::keyPressEvent(QKeyEvent *event) {
 
     if (key == Qt::Key_Menu || key == Qt::Key_Meta) return false;
 
-    return tool->keyDown(event);
+    return tool->keyDown(toolKeyEvent(event, true));
   }();
 
   // Handle frame navigation if no tool handled the key

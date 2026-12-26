@@ -1310,7 +1310,7 @@ public:
       selected.insert(app->getCurrentColumn()->getColumnIndex());
 
     TTool *tool         = app->getCurrentTool()->getTool();
-    TToolViewer *viewer = tool ? tool->getViewer() : nullptr;
+    TToolViewport *viewer = tool ? tool->getViewer() : nullptr;
 
     bool switched = TColumnCmd::switchColumns(m_what, m_to, m_target, selected,
                                               app->getXsheetCmdContext());

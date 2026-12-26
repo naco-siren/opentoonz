@@ -17,6 +17,7 @@
 #include "menubarcommandids.h"
 #include "sceneviewer.h"
 #include "tapp.h"
+#include "tproperty.h"
 #include "tools/tool.h"
 #include "tools/toolhandle.h"
 #include "toonz/childstack.h"
@@ -60,13 +61,19 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
+#include <QContextMenuEvent>
 #include <QCryptographicHash>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
+#include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QOpenGLWidget>
 #include <QPushButton>
+#include <QThread>
 #include <QTimer>
 #include <cstdio>
 #include <cstdlib>
@@ -261,6 +268,7 @@ struct Driver : QObject {
   QTimer timer, asks;
   QElapsedTimer quiet, whole;
   QStringList steps, answers;
+  QString choice;  // of the context menu that opens next
   int at    = -1;
   bool busy = false;
   std::set<std::string> misplaced;  // (said once)
@@ -322,7 +330,65 @@ struct Driver : QObject {
     }
     last = now;
   }
+  // The scene viewer, as the widget it is: what the keys and the pointer do goes
+  // through Qt's events alone, so that builds whose viewer has another layout can
+  // be compared.
+  static QWidget *canvas() {
+    for (QWidget *w : QApplication::allWidgets())
+      if (w->isVisible() && QString(w->metaObject()->className()) == "SceneViewer") return w;
+    return nullptr;
+  }
+  static Qt::KeyboardModifiers modifiers(const QString &keys) {
+    Qt::KeyboardModifiers m = Qt::NoModifier;
+    if (keys.contains('s')) m |= Qt::ShiftModifier;
+    if (keys.contains('c')) m |= Qt::ControlModifier;
+    if (keys.contains('a')) m |= Qt::AltModifier;
+    if (keys.contains('k')) m |= Qt::KeypadModifier;
+    return m;
+  }
+  // pixels from the middle of the viewer, y up
+  static QPoint place(const QString &xy) {
+    return canvas()->rect().center() + QPoint(xy.section(',', 0, 0).toInt(), -xy.section(',', 1).toInt());
+  }
+  // The key as Qt sends it: first whether the viewer wants it before the
+  // shortcuts, then the key itself.
+  QString key(const QString &name, const QString &keys, const QString &text) {
+    const int k                    = QKeySequence::fromString(name)[0];
+    const Qt::KeyboardModifiers m  = modifiers(keys);
+    QKeyEvent ask(QEvent::ShortcutOverride, k, m, text), down(QEvent::KeyPress, k, m, text), up(QEvent::KeyRelease, k, m, text);
+    ask.ignore();
+    QApplication::sendEvent(canvas(), &ask);
+    QApplication::sendEvent(canvas(), &down);
+    QApplication::sendEvent(canvas(), &up);
+    return QString(ask.isAccepted() ? "wanted" : "left to the shortcuts") + (down.isAccepted() ? ", taken" : ", not taken");
+  }
+  void pointer(QEvent::Type type, Qt::MouseButton button, const QString &xy, Qt::KeyboardModifiers m) {
+    // (until 01d2645c2 the viewer took no move that came within 10 ms of another)
+    if (type == QEvent::MouseMove) QThread::msleep(12);
+    const QPoint p = place(xy);
+    QMouseEvent e(type, p, canvas()->mapToGlobal(p), type == QEvent::MouseMove ? Qt::NoButton : button,
+                  type == QEvent::MouseButtonRelease ? Qt::NoButton : button, m);
+    QApplication::sendEvent(canvas(), &e);
+  }
+  // the context menu that is open: written down, one item chosen, closed
+  bool menu() {
+    QMenu *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+    if (!m) return false;
+    QStringList l;
+    QAction *chosen = nullptr;
+    for (QAction *a : m->actions()) {
+      l << (a->isSeparator() ? "-" : (a->isCheckable() ? (a->isChecked() ? "[x]" : "[ ]") : "") + a->text() + (a->menu() ? " >" : "") + (a->isEnabled() ? "" : " (off)"));
+      if (!choice.isEmpty() && a->text() == choice) chosen = a;
+    }
+    say("  MENU " + l.join(" | "));
+    m->close();
+    if (chosen) { say("  CHOSE " + choice); chosen->trigger(); }
+    else if (!choice.isEmpty()) say("  NOT THERE " + choice);
+    choice.clear();
+    return true;
+  }
   void dialogs() {
+    if (menu()) return;
     QWidget *m = QApplication::activeModalWidget();
     if (!m) {
       for (QWidget *w : QApplication::topLevelWidgets())
@@ -386,6 +452,14 @@ struct Driver : QObject {
   QString run(const QString &step) {
     const QStringList a = step.split(' ', Qt::SkipEmptyParts);
     const QString v     = a[0];
+    // The viewer learns the scale of the level when it paints, which a window
+    // behind others may not have done since the last step.
+    static const QStringList hands = {"key", "type", "press", "hover", "double", "menu"};
+    if (hands.contains(v)) {
+      auto *w = qobject_cast<QOpenGLWidget *>(canvas());
+      if (!w) return "no viewer";
+      w->grabFramebuffer();
+    }
     auto I = [&](int i) { return a.value(i).toInt(); };
     if (v == "do") {
       QAction *act = CommandManager::instance()->getAction(a.value(1).toUtf8().constData());
@@ -451,6 +525,40 @@ struct Driver : QObject {
       int r = 0, c = 0;
       for (int i = 6; i < a.size(); ++i) mouse(t.get(), 1, r = a[i].section(',', 0, 0).toInt(), c = a[i].section(',', 1).toInt(), m);
       mouse(t.get(), 2, r, c, m);
+    } else if (v == "key") {  // key <name> <keys|-> [<text>]
+      return key(a.value(1), a.value(2), a.value(3));
+    } else if (v == "type") {  // type <text>: a key each
+      for (const QChar &c : step.section(' ', 1)) key(c.toUpper(), c.isUpper() ? "s" : "-", c);
+    } else if (v == "clipboard") QApplication::clipboard()->setText(step.section(' ', 1));
+    else if (v == "press" || v == "hover") {  // press <l|m|r> <keys|-> <x,y>...: down, through the points, up; hover: no button
+      const bool down          = v == "press";
+      const Qt::MouseButton b  = !down ? Qt::NoButton : a[1] == "m" ? Qt::MiddleButton : a[1] == "r" ? Qt::RightButton : Qt::LeftButton;
+      const int first          = down ? 3 : 2;
+      const auto m             = modifiers(a.value(first - 1));
+      if (down) pointer(QEvent::MouseButtonPress, b, a[first], m);
+      for (int i = down ? first + 1 : first; i < a.size(); ++i) pointer(QEvent::MouseMove, b, a[i], m);
+      if (down) pointer(QEvent::MouseButtonRelease, b, a.last(), m);
+    } else if (v == "double") pointer(QEvent::MouseButtonDblClick, Qt::LeftButton, a.value(1), Qt::NoModifier);
+    else if (v == "menu") {  // menu <x,y> [<item>]: the context menu there
+      choice         = step.section(' ', 2);
+      const QPoint p = place(a.value(1));
+      QContextMenuEvent e(QContextMenuEvent::Mouse, p, canvas()->mapToGlobal(p));
+      QApplication::sendEvent(canvas(), &e);
+      if (!choice.isEmpty()) { choice.clear(); return "no menu"; }
+    } else if (v == "option") {  // option <property>=<value>: of the current tool, as its options bar does
+      TTool *t           = app()->getCurrentTool()->getTool();
+      const QString name = step.section(' ', 1).section('=', 0, 0), value = step.section('=', 1);
+      for (int i = 0; TPropertyGroup *g = t->getProperties(i); ++i)
+        if (TProperty *p = g->getProperty(name.toStdString())) {
+          if (auto *e = dynamic_cast<TEnumProperty *>(p)) e->setValue(value.toStdWString());
+          else if (auto *b = dynamic_cast<TBoolProperty *>(p)) b->setValue(value != "0");
+          else if (auto *d = dynamic_cast<TDoubleProperty *>(p)) d->setValue(value.toDouble());
+          else if (auto *n = dynamic_cast<TIntProperty *>(p)) n->setValue(value.toInt());
+          else return "a kind of property the driver does not know";
+          t->onPropertyChanged(name.toStdString());
+          return "";
+        }
+      return "no such property";
     } else if (v == "movecolumns") {  // movecolumns <grabbed> <column>...: of the selection
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeColumnMoveTool(viewer()));
       mouse(t.get(), 0, 0, I(1), Qt::NoModifier);
@@ -479,7 +587,7 @@ struct Driver : QObject {
       t->setViewer(app()->getActiveViewer());
       if (t->preLeftButtonDown()) { t = app()->getCurrentTool()->getTool(); if (!t || !t->isEnabled()) return "tool not enabled now"; t->setViewer(app()->getActiveViewer()); }
       TMouseEvent e;
-      e.m_buttons = Qt::LeftButton; e.m_button = Qt::LeftButton;
+      e.m_buttons = TMouseEvent::LeftButton; e.m_button = TMouseEvent::LeftButton;
       const TPointD p(I(1), I(2)), q(I(3), I(4));
       app()->getCurrentTool()->setToolBusy(true);
       t->leftButtonDown(p, e);
