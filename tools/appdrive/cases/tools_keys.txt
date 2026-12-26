@@ -1,0 +1,102 @@
+# the tools' keys and pointer through the viewer: drawing, arrows, Shift, text and paste, Return and Escape
+scene vector_basic
+newlevel vector v 1 4 1 1
+frames v 1
+tool T_Brush
+press l - -80,-60 -40,0 0,20 60,50 90,60
+press l s -90,40 -40,40 20,60 80,40
+key Escape -
+key Shift s
+key Up -
+frames v 1
+tool T_Selection
+press l - 0,20
+key Up -
+key Right s
+key Left k
+key Down c
+key PgUp -
+menu 0,0
+press l - -200,-150 -100,-100 0,0 150,120 200,150
+menu 0,0
+menu 0,0 &Group
+menu 0,0
+key Up -
+undo
+frames v 1
+tool T_ControlPointEditor
+press l - 0,20
+press l - -200,-150 0,0 200,150
+key Up -
+key Up s
+key Left -
+menu 0,0
+undo
+frames v 2
+tool T_Geometric
+option Shape:=Polyline
+press l - -80,-60
+press l - 0,60
+press l - 80,-60
+key Return -
+press l - -40,-40
+press l - 0,20
+press l - 60,20
+key Escape -
+press l - 60,-20
+press l - 20,40
+press l - 30,-60
+key Enter k
+option Shape:=MultiArc
+press l - -80,0
+press l - 0,0
+press l - -40,50
+key Return -
+undo
+frames v 3
+tool T_Type
+press l - -100,0
+type abC
+key Backspace -
+clipboard deF
+key V c
+key Left k
+key Left -
+type x
+key Home -
+key Del -
+key End -
+key Return -
+key Shift s
+type g
+key Up -
+type h
+key Escape -
+undo
+redo
+frames v 1
+tool T_Fill
+key Escape -
+key Up -
+tool T_Eraser
+press l - 0,60 0,20 0,-20
+undo
+tool T_Tape
+hover - 0,0 -80,-60 90,60
+tool T_Hook
+press l - 30,30
+tool T_Tracker
+press l - 30,30
+key Up -
+key Left -
+key Right -
+key 0 - 0
+key Up s
+key PgDown -
+key PgUp -
+undo
+frames v 4
+key Up -
+key Left -
+key Right -
+key Down -

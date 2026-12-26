@@ -2,7 +2,7 @@
 
 // TnzCore includes
 #include "tstroke.h"
-#include "tgl.h"
+#include "tools/toolmenu.h"
 
 // TnzBase includes
 #include "tenv.h"
@@ -39,13 +39,11 @@
 // Qt includes
 #include <QCoreApplication>  // Qt translation support
 #include <QPainter>
-#include <QGLWidget>  // for QGLWidget::convertToGLFormat
 #include <QPainterPath>
 #include <QString>
 #include <QImage>
 #include <QFont>
 #include <QFontMetrics>
-#include <QKeyEvent>
 
 #include "skeletonsubtools.h"
 #include "skeletontool.h"
@@ -496,13 +494,13 @@ void SkeletonTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //-------------------------------------------------------------------
 
-bool SkeletonTool::keyDown(QKeyEvent *event) {
+bool SkeletonTool::keyDown(const TKeyEvent &event) {
   ChangeDrawingTool tool(this, 0);
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     tool.changeDrawing(1);
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     tool.changeDrawing(-1);
     break;
   default:
@@ -734,7 +732,8 @@ void SkeletonTool::togglePinnedStatus(int columnIndex, int frame,
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
+void SkeletonTool::drawSkeleton(TToolPainter &painter, const Skeleton &skeleton,
+                                int row) {
   bool buildingSkeleton = m_mode.getValue() == BUILD_SKELETON;
   bool ikEnabled        = m_mode.getValue() == INVERSE_KINEMATICS;
 
@@ -760,12 +759,12 @@ void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
     bool isCurrent       = id == currentObjectId;
     if (isCurrent && buildingSkeleton && m_parentProbeEnabled) {
       if (!m_magicLinks.empty()) {
-        drawBone(bone->getCenter(), m_magicLinks[0].m_h1.m_pos, false);
+        drawBone(painter, bone->getCenter(), m_magicLinks[0].m_h1.m_pos, false);
       }
-      drawBone(bone->getCenter(), m_parentProbe, true);
+      drawBone(painter, bone->getCenter(), m_parentProbe, true);
     } else if (ikEnabled) {
       if (bone->getParent())
-        drawIKBone(bone->getCenter(), bone->getParent()->getCenter());
+        drawIKBone(painter, bone->getCenter(), bone->getParent()->getCenter());
     } else if (bone->getParent() || isCurrent) {
       double pixelSize = getPixelSize();
       TPointD a        = bone->getCenter();
@@ -780,9 +779,9 @@ void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
       if (buildingSkeleton) {
         boneIsVisible = true;
         if (bone->isSelected())
-          drawBone(a, b, true);
+          drawBone(painter, a, b, true);
         else if (!m_showOnlyActiveSkeleton.getValue())
-          drawBone(a, b, false);
+          drawBone(painter, a, b, false);
         else
           boneIsVisible = false;
       }
@@ -792,18 +791,18 @@ void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
         if (isPicking()) {
           // int code = TD_ResetParent +
           // bone->getStageObject()->getId().getIndex();
-          glPushName(TD_ChangeParent);
-          tglDrawDisk(pm, r);
-          glPopName();
+          painter.pushId(TD_ChangeParent);
+          painter.drawDisk(pm, r);
+          painter.popId();
         } else {
           if (m_device == TD_ChangeParent) {
-            glColor4d(0.47 * alpha, 0.6 * alpha, 0.65 * alpha, alpha);
+            painter.setColor(0.47 * alpha, 0.6 * alpha, 0.65 * alpha, alpha);
             r *= 1.5;
           } else
-            glColor4d(0.37 * alpha, 0.5 * alpha, 0.55 * alpha, alpha);
-          glRectd(pm.x - r, pm.y - r, pm.x + r, pm.y + r);
-          glColor3d(0, 0, 0);
-          tglDrawRect(pm.x - r, pm.y - r, pm.x + r, pm.y + r);
+            painter.setColor(0.37 * alpha, 0.5 * alpha, 0.55 * alpha, alpha);
+          painter.fillRect(pm.x - r, pm.y - r, pm.x + r, pm.y + r);
+          painter.setColor(0, 0, 0);
+          painter.drawRect(pm.x - r, pm.y - r, pm.x + r, pm.y + r);
         }
       }
     }
@@ -811,7 +810,7 @@ void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
   for (i = 0; i < (int)showBoneIndex.size(); i++) {
     Skeleton::Bone *bone = skeleton.getBone(showBoneIndex[i]);
     if (!m_showOnlyActiveSkeleton.getValue() || bone->isSelected())
-      drawJoint(bone->getCenter(),
+      drawJoint(painter, bone->getCenter(),
                 currentObjectId == bone->getStageObject()->getId() &&
                     currentHandle.find("H") != 0);
   }
@@ -819,7 +818,8 @@ void SkeletonTool::drawSkeleton(const Skeleton &skeleton, int row) {
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::getImageBoundingBox(TRectD &bbox, TAffine &aff, int frame,
+void SkeletonTool::getImageBoundingBox(TToolPainter &painter, TRectD &bbox,
+                                       TAffine &aff, int frame,
                                        int columnIndex) {
   TAffine columnAff =
       getXsheet()->getPlacement(TStageObjectId::ColumnId(columnIndex), frame);
@@ -836,8 +836,8 @@ void SkeletonTool::getImageBoundingBox(TRectD &bbox, TAffine &aff, int frame,
     aff  = columnAff * imageDpiAff;
     bbox = ToonzImageUtils::convertRasterToWorld(convert(ti->getBBox()), ti) *
            ti->getSubsampling();
-    ToolUtils::drawRect(bbox * ti->getSubsampling(), TPixel32(200, 200, 200),
-                        0x5555);
+    ToolUtils::drawRect(painter, bbox * ti->getSubsampling(),
+                        TPixel32(200, 200, 200), 0x5555);
   } else if (vi) {
     bbox = vi->getBBox();
     aff  = columnAff;
@@ -849,153 +849,158 @@ void SkeletonTool::getImageBoundingBox(TRectD &bbox, TAffine &aff, int frame,
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawLevelBoundingBox(int frame, int columnIndex) {
+void SkeletonTool::drawLevelBoundingBox(TToolPainter &painter, int frame,
+                                        int columnIndex) {
   TAffine affine   = getCurrentColumnMatrix();
   TXshCell cell    = getXsheet()->getCell(frame, columnIndex);
   TImageP image    = cell.getImage(false);
   TToonzImageP ti  = image;
   TVectorImageP vi = image;
-  glPushMatrix();
-  if (affine != getMatrix()) tglMultMatrix(getMatrix().inv() * affine);
+  painter.save();
+  if (affine != getMatrix()) painter.concat(getMatrix().inv() * affine);
   if (ti) {
     TPointD dpiScale = getViewer()->getDpiScale();
-    glScaled(dpiScale.x, dpiScale.y, 1);
+    painter.scale(dpiScale.x, dpiScale.y);
     TRectD bbox =
         ToonzImageUtils::convertRasterToWorld(convert(ti->getBBox()), ti);
-    ToolUtils::drawRect(bbox * ti->getSubsampling(), TPixel32(200, 200, 200),
-                        0x5555);
+    ToolUtils::drawRect(painter, bbox * ti->getSubsampling(),
+                        TPixel32(200, 200, 200), 0x5555);
   }
   if (vi) {
     TRectD bbox = vi->getBBox();
-    ToolUtils::drawRect(bbox, TPixel32(200, 200, 200), 0x5555);
+    ToolUtils::drawRect(painter, bbox, TPixel32(200, 200, 200), 0x5555);
   }
-  glPopMatrix();
+  painter.restore();
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawIKJoint(const Skeleton::Bone *bone) {
+void SkeletonTool::drawIKJoint(TToolPainter &painter,
+                               const Skeleton::Bone *bone) {
   TPointD pos     = bone->getCenter();
   const double r0 = 6 * getPixelSize(), r1 = r0 / 3;
   int code = TD_LockStageObject + bone->getColumnIndex();
-  glPushName(code);
-  glColor3d(0.8, 0.5, 0.05);
+  painter.pushId(code);
+  painter.setColor(0.8, 0.5, 0.05);
   if (bone->getPinnedStatus() != Skeleton::Bone::FREE) {
     if (bone->getPinnedStatus() == Skeleton::Bone::TEMP_PINNED) {
       double r1 = r0 * 0.60;
-      glColor3d(60.0 / 255.0, 250.0 / 255.0, 1.0);
-      glRectd(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
+      painter.setColor(60.0 / 255.0, 250.0 / 255.0, 1.0);
+      painter.fillRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
 
-      glColor3d(0.78, 0.62, 0);
-      glRectd(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
+      painter.setColor(0.78, 0.62, 0);
+      painter.fillRect(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
 
-      glColor3d(0.2, 0.1, 0.05);
-      tglDrawRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
-      tglDrawRect(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
+      painter.setColor(0.2, 0.1, 0.05);
+      painter.drawRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
+      painter.drawRect(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
     } else {
-      glColor3d(0, 175.0 / 255.0, 1.0);
-      glRectd(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
-      glColor3d(0.2, 0.1, 0.05);
-      tglDrawRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
+      painter.setColor(0, 175.0 / 255.0, 1.0);
+      painter.fillRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
+      painter.setColor(0.2, 0.1, 0.05);
+      painter.drawRect(pos.x - r0, pos.y - r0, pos.x + r0, pos.y + r0);
     }
   } else {
     if (bone->isSelected())
-      glColor3d(1, 0.78, 0.19);
+      painter.setColor(1, 0.78, 0.19);
     else
-      glColor3d(0.78, 0.62, 0);
-    tglDrawDisk(pos, r0);
-    glColor3d(0.2, 0.1, 0.05);
-    tglDrawCircle(pos, r0);
+      painter.setColor(0.78, 0.62, 0);
+    painter.drawDisk(pos, r0);
+    painter.setColor(0.2, 0.1, 0.05);
+    painter.drawCircle(pos, r0);
   }
 
   if (m_device == code) {
-    glColor3d(0.9, 0.1, 0.1);
-    tglFillRect(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
+    painter.setColor(0.9, 0.1, 0.1);
+    painter.fillRect(pos.x - r1, pos.y - r1, pos.x + r1, pos.y + r1);
   } else {
-    glColor3d(0.2, 0.1, 0.05);
+    painter.setColor(0.2, 0.1, 0.05);
     const double r3 = 2 * getPixelSize();
-    tglDrawCircle(pos, r3);
+    painter.drawCircle(pos, r3);
   }
-  glPopName();
+  painter.popId();
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawJoint(const TPointD &pos, bool current) {
+void SkeletonTool::drawJoint(TToolPainter &painter, const TPointD &pos,
+                             bool current) {
   const double alpha = 0.8, ialpha = 1 - alpha;
   double r0 = 4 * getPixelSize();
   if (current) {
-    glPushName(TD_Center);
+    painter.pushId(TD_Center);
     if (m_device == TD_Center) {
-      glColor4d(0.9 * alpha, 0.8 * alpha, 0.2 * alpha, alpha);
+      painter.setColor(0.9 * alpha, 0.8 * alpha, 0.2 * alpha, alpha);
       r0 *= 1.5;
     } else {
-      glColor4d(((255.0 / 255.0) - ialpha) / alpha,
-                ((200.0 / 255.0) - ialpha) / alpha,
-                ((48.0 / 255.0) - ialpha) / alpha, alpha);
+      painter.setColor(((255.0 / 255.0) - ialpha) / alpha,
+                       ((200.0 / 255.0) - ialpha) / alpha,
+                       ((48.0 / 255.0) - ialpha) / alpha, alpha);
     }
-    tglDrawDisk(pos, r0);
-    glColor3d(0.2, 0.1, 0.05);
-    tglDrawCircle(pos, r0);
-    glPopName();
+    painter.drawDisk(pos, r0);
+    painter.setColor(0.2, 0.1, 0.05);
+    painter.drawCircle(pos, r0);
+    painter.popId();
   } else {
     // in build skeleton center is clickable, but only the current one
     if (m_mode.getValue() == BUILD_SKELETON)
-      glColor4d(0.60 * alpha, 0.60 * alpha, 0.60 * alpha, alpha);
+      painter.setColor(0.60 * alpha, 0.60 * alpha, 0.60 * alpha, alpha);
     else
-      glColor4d(0.78 * alpha, 0.62 * alpha, 0 * alpha, alpha);
-    tglDrawDisk(pos, r0);
-    glColor3d(0.2, 0.1, 0.05);
-    tglDrawCircle(pos, r0);
+      painter.setColor(0.78 * alpha, 0.62 * alpha, 0 * alpha, alpha);
+    painter.drawDisk(pos, r0);
+    painter.setColor(0.2, 0.1, 0.05);
+    painter.drawCircle(pos, r0);
   }
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawBone(const TPointD &a, const TPointD &b, bool selected) {
+void SkeletonTool::drawBone(TToolPainter &painter, const TPointD &a,
+                            const TPointD &b, bool selected) {
   const double alpha = 0.8;
   // se sono troppo vicini niente da fare
   TPointD delta = b - a;
   if (norm2(delta) < 0.001) return;
   TPointD u = getPixelSize() * 2.5 * normalize(rotate90(delta));
   if (selected)
-    glColor4d(0.9 * alpha, 0.9 * alpha, 0.9 * alpha, alpha);
+    painter.setColor(0.9 * alpha, 0.9 * alpha, 0.9 * alpha, alpha);
   else
-    glColor4d(0.58 * alpha, 0.58 * alpha, 0.58 * alpha, alpha);
-  glBegin(GL_POLYGON);
-  tglVertex(a + u);
-  tglVertex(b);
-  tglVertex(a - u);
-  glEnd();
-  glColor3d(0.2, 0.3, 0.35);
-  glBegin(GL_LINE_STRIP);
-  tglVertex(a + u);
-  tglVertex(b);
-  tglVertex(a - u);
-  glEnd();
+    painter.setColor(0.58 * alpha, 0.58 * alpha, 0.58 * alpha, alpha);
+  painter.begin(TToolPainter::Polygon);
+  painter.vertex(a + u);
+  painter.vertex(b);
+  painter.vertex(a - u);
+  painter.end();
+  painter.setColor(0.2, 0.3, 0.35);
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(a + u);
+  painter.vertex(b);
+  painter.vertex(a - u);
+  painter.end();
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawIKBone(const TPointD &a, const TPointD &b) {
+void SkeletonTool::drawIKBone(TToolPainter &painter, const TPointD &a,
+                              const TPointD &b) {
   // se sono troppo vicini niente da fare
   TPointD delta = b - a;
   if (norm2(delta) < 0.001) return;
   TPointD u = getPixelSize() * 2.5 * normalize(rotate90(delta));
-  glColor3d(0.58, 0.58, 0.58);
-  glBegin(GL_POLYGON);
-  tglVertex(a + u);
-  tglVertex(b + u);
-  tglVertex(b - u);
-  tglVertex(a - u);
-  glEnd();
-  glColor3d(0.2, 0.3, 0.35);
-  glBegin(GL_LINES);
-  tglVertex(a + u);
-  tglVertex(b + u);
-  tglVertex(a - u);
-  tglVertex(b - u);
-  glEnd();
+  painter.setColor(0.58, 0.58, 0.58);
+  painter.begin(TToolPainter::Polygon);
+  painter.vertex(a + u);
+  painter.vertex(b + u);
+  painter.vertex(b - u);
+  painter.vertex(a - u);
+  painter.end();
+  painter.setColor(0.2, 0.3, 0.35);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(a + u);
+  painter.vertex(b + u);
+  painter.vertex(a - u);
+  painter.vertex(b - u);
+  painter.end();
 }
 
 //-------------------------------------------------------------------
@@ -1006,13 +1011,13 @@ void SkeletonTool::computeMagicLinks() {
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawHooks() {
+void SkeletonTool::drawHooks(TToolPainter &painter) {
   // camera stand reference system
-  // glColor3d(0,0,1);
-  // tglDrawRect(3,3,97,97);
+  // painter.setColor(0,0,1);
+  // painter.drawRect(3,3,97,97);
 
-  // glColor3d(0,1,1);
-  // tglDrawRect(0,100,Stage::inch,110);
+  // painter.setColor(0,1,1);
+  // painter.drawRect(0,100,Stage::inch,110);
 
   QElapsedTimer time;
   time.start();
@@ -1026,8 +1031,8 @@ void SkeletonTool::drawHooks() {
   int col                 = app->getCurrentColumn()->getColumnIndex();
   TPointD dpiScale        = getViewer()->getDpiScale();
 
-  // glColor3d(1,0,1);
-  // tglDrawRect(-100*dpiScale.x, -100*dpiScale.y, 0,0);
+  // painter.setColor(1,0,1);
+  // painter.drawRect(-100*dpiScale.x, -100*dpiScale.y, 0,0);
 
   // I should not show hooks of columns already connected with the current one
   // ("linking" to those hooks would create evil loops in the hierarchy)
@@ -1108,21 +1113,21 @@ qDebug("
     if (hook.m_name == "") continue;  // should not happen
     int code    = TD_Hook + hook.m_hookId;
     TPointD pos = hook.m_pos;
-    ToolUtils::drawHook(pos, ToolUtils::OtherLevelHook);
-    glPushName(code);
+    ToolUtils::drawHook(painter, pos, ToolUtils::OtherLevelHook);
+    painter.pushId(code);
     TPixel32 color(200, 220, 205, 200);
     if (hook.m_isPivot)
       color = TPixel32(200, 200, 10, 200);
     else if (code == m_device)
       color = TPixel32(185, 255, 255);
-    ToolUtils::drawBalloon(pos, hook.m_name, color, TPoint(20, 20),
+    ToolUtils::drawBalloon(painter, pos, hook.m_name, color, TPoint(20, 20),
                            getPixelSize(), isPicking(), &balloons);
-    glPopName();
+    painter.popId();
   }
 
   if (m_parentProbeEnabled) {
     for (int i = 0; i < (int)otherColumnsHooks.size(); i++)
-      ToolUtils::drawHook(otherColumnsHooks[i].m_pos,
+      ToolUtils::drawHook(painter, otherColumnsHooks[i].m_pos,
                           ToolUtils::OtherLevelHook);
   }
 
@@ -1174,14 +1179,15 @@ qDebug("
 
     // show image bounding box
     m_otherColumn = otherColumn;
-    getImageBoundingBox(m_otherColumnBBox, m_otherColumnBBoxAff, row,
+    getImageBoundingBox(painter, m_otherColumnBBox, m_otherColumnBBoxAff, row,
                         otherColumn);
     if (!m_otherColumnBBox.isEmpty()) {
-      glPushMatrix();
-      tglMultMatrix(m_otherColumnBBoxAff);
-      ToolUtils::drawRect(m_otherColumnBBox, TPixel32(188, 202, 191), 0xF0F0);
-      // tglDrawRect(img->getBBox());
-      glPopMatrix();
+      painter.save();
+      painter.concat(m_otherColumnBBoxAff);
+      ToolUtils::drawRect(painter, m_otherColumnBBox, TPixel32(188, 202, 191),
+                          0xF0F0);
+      // painter.drawRect(img->getBBox());
+      painter.restore();
     }
 
     /*
@@ -1192,12 +1198,12 @@ TImageP img = cell.getImage(false);
 if(img)
 {
 getImageBoundingBox(m_otherColumnBBox, m_otherColumnBBoxAff, row, otherColumn);
-//glColor3d(188.0/255.0, 202.0/255.0, 191.0/255.0);
-glPushMatrix();
-tglMultMatrix(aff * imageDpiAff);
+//painter.setColor(188.0/255.0, 202.0/255.0, 191.0/255.0);
+painter.save();
+painter.concat(aff * imageDpiAff);
 ToolUtils::drawRect(img->getBBox(), TPixel32(188,202,191), 0xF0F0);
-//tglDrawRect(img->getBBox());
-glPopMatrix();
+//painter.drawRect(img->getBBox());
+painter.restore();
 }
 */
     // search for the closest hook of the picked column
@@ -1219,7 +1225,7 @@ glPopMatrix();
       int alfa = 100, ialfa = 255 - alfa;
       TPixel32 color(255 * (188 - ialfa) / alfa, 255 * (202 - ialfa) / alfa,
                      255 * (191 - ialfa) / alfa, alfa);
-      ToolUtils::drawBalloon(otherColumnsHooks[j].m_pos,
+      ToolUtils::drawBalloon(painter, otherColumnsHooks[j].m_pos,
                              otherColumnsHooks[j].m_name,  // getHandle(),
                              color, TPoint(20, 20), getPixelSize(), false,
                              &balloons);
@@ -1244,18 +1250,20 @@ glPopMatrix();
            removeTrailingH(h1.getHandle());
 
     int code = TD_MagicLink + i;
-    glPushName(code);
+    painter.pushId(code);
     TPixel32 color(100, 255, 100, 100);
     if (code == m_device) color = TPixel32(185, 255, 255);
-    ToolUtils::drawBalloon(magicLink.m_h0.m_pos, name, color, TPoint(20, -20),
-                           getPixelSize(), isPicking(), &balloons);
-    glPopName();
+    ToolUtils::drawBalloon(painter, magicLink.m_h0.m_pos, name, color,
+                           TPoint(20, -20), getPixelSize(), isPicking(),
+                           &balloons);
+    painter.popId();
   }
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawDrawingBrowser(const TXshCell &cell,
+void SkeletonTool::drawDrawingBrowser(TToolPainter &painter,
+                                      const TXshCell &cell,
                                       const TPointD &center) {
   if (!cell.m_level || cell.m_level->getFrameCount() <= 1) return;
   double pixelSize = getPixelSize();
@@ -1274,8 +1282,6 @@ void SkeletonTool::drawDrawingBrowser(const TXshCell &cell,
   TPointD p = center + TPointD(30, -arrowHeight) * pixelSize;
   QRect textRect(0, arrowHeight, textSize.width(), textSize.height());
 
-  assert(glGetError() == 0);
-
   if (isPicking()) {
     double x0 = p.x, x1 = p.x + totalSize.width() * pixelSize;
     double y0 = p.y, y3 = p.y + totalSize.height() * pixelSize;
@@ -1284,27 +1290,26 @@ void SkeletonTool::drawDrawingBrowser(const TXshCell &cell,
     double x  = (x0 + x1) * 0.5;
     double d  = arrowHeight * pixelSize;
 
-    glColor3d(0, 1, 0);
-    glPushName(TD_ChangeDrawing);
-    glRectd(x0, y1, x1, y2);
-    glPopName();
-    glPushName(TD_IncrementDrawing);
-    glBegin(GL_POLYGON);
-    glVertex2d(x, y0);
-    glVertex2d(x + d, y0 + d);
-    glVertex2d(x - d, y0 + d);
-    glEnd();
-    glPopName();
-    glPushName(TD_DecrementDrawing);
-    glBegin(GL_POLYGON);
-    glVertex2d(x, y3);
-    glVertex2d(x + d, y3 - d);
-    glVertex2d(x - d, y3 - d);
-    glEnd();
-    glPopName();
+    painter.setColor(0, 1, 0);
+    painter.pushId(TD_ChangeDrawing);
+    painter.fillRect(x0, y1, x1, y2);
+    painter.popId();
+    painter.pushId(TD_IncrementDrawing);
+    painter.begin(TToolPainter::Polygon);
+    painter.vertex(x, y0);
+    painter.vertex(x + d, y0 + d);
+    painter.vertex(x - d, y0 + d);
+    painter.end();
+    painter.popId();
+    painter.pushId(TD_DecrementDrawing);
+    painter.begin(TToolPainter::Polygon);
+    painter.vertex(x, y3);
+    painter.vertex(x + d, y3 - d);
+    painter.vertex(x - d, y3 - d);
+    painter.end();
+    painter.popId();
     return;
   } else {
-    assert(glGetError() == 0);
     bool active = m_device == TD_ChangeDrawing ||
                   m_device == TD_IncrementDrawing ||
                   m_device == TD_DecrementDrawing;
@@ -1352,36 +1357,25 @@ void SkeletonTool::drawDrawingBrowser(const TXshCell &cell,
       imgPainter.drawPath(dnArrow);
     }
 
-    QImage texture = QGLWidget::convertToGLFormat(img);
-
-    glRasterPos2f(p.x, p.y);
-    // glBitmap(0,0,0,0,  0,-size.height()+(y+delta.y),  NULL); //
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDrawPixels(texture.width(), texture.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-                 texture.bits());
-    glDisable(GL_BLEND);
-    glColor3d(0, 0, 0);
-
-    assert(glGetError() == 0);
+    ToolUtils::drawQImage(painter, p, TPointD(), img);
+    painter.setColor(0, 0, 0);
   }
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::drawMainGadget(const TPointD &center) {
-  assert(glGetError() == GL_NO_ERROR);
-
+void SkeletonTool::drawMainGadget(TToolPainter &painter,
+                                  const TPointD &center) {
   double r  = 10 * getPixelSize();
   double cx = center.x + r * 1.1;
   double cy = center.y - r * 1.1;
 
-  glColor3d(1, 0, 0);
+  painter.setColor(1, 0, 0);
 
   if (isPicking()) {
-    glPushName(TD_Translation);
-    tglDrawDisk(TPointD(cx, cy), getPixelSize() * 9);
-    glPopName();
+    painter.pushId(TD_Translation);
+    painter.drawDisk(TPointD(cx, cy), getPixelSize() * 9);
+    painter.popId();
     return;
   }
 
@@ -1412,35 +1406,22 @@ void SkeletonTool::drawMainGadget(const TPointD &center) {
 
   p.setBrush(QColor(54, 213, 54));
   p.drawRect(6, 6, 6, 6);
-  QImage texture = QGLWidget::convertToGLFormat(img);
-  // texture.save("c:\\urka.png");
-
-  glRasterPos2f(center.x + r * 1.1, center.y - r * 1.1);
-  glBitmap(0, 0, 0, 0, -9, -9, NULL);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glDrawPixels(texture.width(), texture.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-               texture.bits());
-  glDisable(GL_BLEND);
-  glColor3d(0, 0, 0);
-
-  assert(glGetError() == GL_NO_ERROR);
+  ToolUtils::drawQImage(painter, TPointD(cx, cy), TPointD(-9, -9), img);
+  painter.setColor(0, 0, 0);
 }
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::draw() {
+void SkeletonTool::draw(TToolPainter &painter) {
   // parent object reference system
-  // glColor3d(1,0,0);
-  // tglDrawRect(0,0,100,100);
+  // painter.setColor(1,0,0);
+  // painter.drawRect(0,0,100,100);
 
   if (m_label != "")
-    ToolUtils::drawBalloon(m_labelPos, m_label, TPixel32::Red, TPoint(20, -20),
-                           getPixelSize(), false);
+    ToolUtils::drawBalloon(painter, m_labelPos, m_label, TPixel32::Red,
+                           TPoint(20, -20), getPixelSize(), false);
 
   bool ikEnabled = m_mode.getValue() == INVERSE_KINEMATICS;
-  assert(glGetError() == GL_NO_ERROR);
-
   // l'xsheet, oggetto (e relativo placement), frame corrente
   TTool::Application *app = TTool::getApplication();
   TXsheet *xsh            = getXsheet();
@@ -1461,30 +1442,27 @@ void SkeletonTool::draw() {
 
   // m_unit = getPixelSize() * sqrt(fabs(aff.det()));
 
-  if (!ikEnabled) drawLevelBoundingBox(frame, col);
+  if (!ikEnabled) drawLevelBoundingBox(painter, frame, col);
 
-  glPushMatrix();
-  tglMultMatrix(aff.inv());
+  painter.save();
+  painter.concat(aff.inv());
 
   // camera stand reference system
-  // glColor3d(0,1,0);
-  // tglDrawRect(0,0,100,100);
+  // painter.setColor(0,1,0);
+  // painter.drawRect(0,0,100,100);
 
   bool changingParent = dynamic_cast<ParentChangeTool *>(m_dragTool) != 0;
 
   // !changingParent &&
   if (m_mode.getValue() == BUILD_SKELETON &&
       !xsh->getStageObjectParent(objId).isColumn()) {
-    if (!changingParent) drawHooks();
+    if (!changingParent) drawHooks(painter);
   }
 
   Skeleton skeleton;
   buildSkeleton(skeleton, col);
 
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  drawSkeleton(skeleton, frame);
-  glDisable(GL_BLEND);
+  drawSkeleton(painter, skeleton, frame);
 
   TXshCell cell            = xsh->getCell(frame, objId.getIndex());
   Skeleton::Bone *rootBone = skeleton.getRootBone();
@@ -1494,25 +1472,25 @@ void SkeletonTool::draw() {
     bool isCurrent           = (currentId == objId);
     TPointD pos              = bone->getCenter();
     if (isCurrent && m_mode.getValue() != BUILD_SKELETON) {
-      drawDrawingBrowser(cell, pos);
+      drawDrawingBrowser(painter, cell, pos);
     }
 
     bool isActiveChain = bone->isSelected();
 
-    glColor3d(0, 1, 0);
+    painter.setColor(0, 1, 0);
     if (ikEnabled) {
-      drawIKJoint(bone);
+      drawIKJoint(painter, bone);
     } else {
       TPointD pos = bone->getCenter();
       if (isCurrent && m_mode.getValue() == ANIMATE) {
-        drawMainGadget(pos);
+        drawMainGadget(painter, pos);
       }
     }
   }
   m_currentFrame = frame;
 
-  if (m_dragTool) m_dragTool->draw();
-  glPopMatrix();
+  if (m_dragTool) m_dragTool->draw(painter);
+  painter.restore();
 }
 
 //===================================================================
@@ -1599,7 +1577,7 @@ int SkeletonTool::getCursorId() const {
 
 //-------------------------------------------------------------------
 
-void SkeletonTool::addContextMenuItems(QMenu *menu) {
+void SkeletonTool::addContextMenuItems(TToolMenu &menu) {
   bool ikEnabled = m_mode.getValue() == INVERSE_KINEMATICS;
 
   if (ikEnabled) {
@@ -1609,11 +1587,9 @@ void SkeletonTool::addContextMenuItems(QMenu *menu) {
         TTool::getApplication()->getCurrentColumn()->getColumnIndex());
     if (skeleton->hasPinnedRanges() || skeleton->isIKEnabled()) {
       m_commandHandler->setSkeleton(skeleton);
-      QAction *rp = menu->addAction(tr("Reset Pinned Center"));
-      menu->addSeparator();
-      bool ret = QObject::connect(rp, SIGNAL(triggered()), m_commandHandler,
-                                  SLOT(clearPinnedRanges()));
-      assert(ret);
+      menu.addAction(tr("Reset Pinned Center").toStdWString(),
+                     [this] { m_commandHandler->clearPinnedRanges(); });
+      menu.addSeparator();
     } else
       delete skeleton;
   }

@@ -57,6 +57,12 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `newlevel vector\|toonz\|raster <名> <从> <到> <步长> <增量>` | “新建级别”弹窗按确定 |
 | `removelevel <名>` | 从场景里删掉级别 |
 | `tool T_X`、`draw x0 y0 x1 y1` | 换工具；用当前工具画一笔 |
+| `press <l\|m\|r> <键> x,y …` | 在画布上按下鼠标，依次移到各点，松开。坐标是从画布正中量起的逻辑像素，y 向上；键同 `move` |
+| `hover <键> x,y …`、`double x,y` | 不按键移过各点；双击 |
+| `key <键名> <键> [文字]`、`type <文字>` | 给画布一个按键（键名同 Qt 的快捷键写法，修饰键多一个 `k`：小键盘）；逐字输入。`returned wanted` 是工具要这个键，`left to the shortcuts` 是留给快捷键 |
+| `clipboard <文字>` | 把文字放上应用自己的剪贴板 |
+| `menu x,y [<菜单项>]` | 在画布上点右键，记下弹出菜单的各项（`[x]` 是勾上的）；给了菜单项就选它 |
+| `option <属性>=<值>` | 改当前工具的一个选项，属性用它在代码里的名字 |
 | `pref <名> <值>` | 改首选项，名字见 `driver.mm` 的 `preference()` |
 | `flip` | 换时间表的方向 |
 | `save <路径>` | 存场景（工作目录里） |

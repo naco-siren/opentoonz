@@ -171,14 +171,12 @@ void TAssistantVanishingPoint::getGuidelines(
   }
 }
 
-
-void TAssistantVanishingPoint::drawSimpleGrid(
-  const TPointD &center,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  double alpha )
-{
-  double pixelSize = sqrt(tglGetPixelSize2());
+void TAssistantVanishingPoint::drawSimpleGrid(TToolPainter &painter,
+                                              const TPointD &center,
+                                              const TPointD &grid0,
+                                              const TPointD &grid1,
+                                              double alpha) {
+  double pixelSize = painter.pixelSize();
   double minStep = 5.0*pixelSize;
 
   // calculate rays count and step
@@ -202,10 +200,7 @@ void TAssistantVanishingPoint::drawSimpleGrid(
 
   // common data about viewport
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine matrix = (projection*modelview).get2d();
+  TAffine matrix    = painter.toVisibleArea();
   TAffine matrixInv = matrix.inv();
 
   // calculate range
@@ -244,20 +239,18 @@ void TAssistantVanishingPoint::drawSimpleGrid(
     TPointD p0 = matrix*(center + dp*radiusPart);
     TPointD p1 = matrix*(center + dp);
     if (TGuidelineLineBase::truncateRay(oneBox, p0, p1))
-      drawSegment(matrixInv*p0, matrixInv*p1, pixelSize, alpha);
+      drawSegment(painter, matrixInv * p0, matrixInv * p1, pixelSize, alpha);
     dp = TPointD(c*dp.x - s*dp.y, s*dp.x + c*dp.y);
   }
 }
 
-
-void TAssistantVanishingPoint::drawPerspectiveGrid(
-  const TPointD &center,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  double alpha )
-{
+void TAssistantVanishingPoint::drawPerspectiveGrid(TToolPainter &painter,
+                                                   const TPointD &center,
+                                                   const TPointD &grid0,
+                                                   const TPointD &grid1,
+                                                   double alpha) {
   // initial calculations
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize = painter.pixelSize();
   double minStep = 5.0*pixelSize;
   
   TPointD ox = grid1 - grid0;
@@ -266,17 +259,14 @@ void TAssistantVanishingPoint::drawPerspectiveGrid(
 
   // common data about viewport
   const TRectD oneBox(-1, -1, 1, 1);
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine matrix = (projection*modelview).get2d();
+  TAffine matrix    = painter.toVisibleArea();
   TAffine matrixInv = matrix.inv();
   
   // draw horizon
   TPointD p0 = matrix*center;
   TPointD p1 = matrix*(center + ox);
   if (TGuidelineLineBase::truncateInfiniteLine(oneBox, p0, p1))
-    drawSegment(matrixInv*p0, matrixInv*p1, pixelSize, alpha);
+    drawSegment(painter, matrixInv * p0, matrixInv * p1, pixelSize, alpha);
 
   // build grid matrix
   TPointD dg = grid0 - center;
@@ -322,43 +312,41 @@ void TAssistantVanishingPoint::drawPerspectiveGrid(
     double l = dk*(fabs(x) + 1);
     TPointD p0 = gridMatrix*TPointD(x*l, l);
     TPointD p1 = gridMatrix*TPointD(x*l*2, l*2);
-    drawSegment(p0, p1, pixelSize, 0, alpha);
+    drawSegment(painter, p0, p1, pixelSize, 0, alpha);
     if (bounds.y1 > l*2 + TConsts::epsilon) {
       TPointD p2 = gridMatrix*TPointD(x*bounds.y1, bounds.y1);
-      drawSegment(p1, p2, pixelSize, alpha);
+      drawSegment(painter, p1, p2, pixelSize, alpha);
     }
   }
 }
 
-
-void TAssistantVanishingPoint::draw(TToolViewer*, bool enabled) const {
-  double pixelSize = sqrt(tglGetPixelSize2());
+void TAssistantVanishingPoint::draw(TToolPainter &painter, TToolViewport *,
+                                    bool enabled) const {
+  double pixelSize = painter.pixelSize();
   const TPointD &p = m_center.position;
   TPointD dx(20.0*pixelSize, 0.0);
   TPointD dy(0.0, 10.0*pixelSize);
   double alpha = getDrawingAlpha(enabled);
-  drawSegment(p-dx-dy, p+dx+dy, pixelSize, alpha);
-  drawSegment(p-dx+dy, p+dx-dy, pixelSize, alpha);
+  drawSegment(painter, p - dx - dy, p + dx + dy, pixelSize, alpha);
+  drawSegment(painter, p - dx + dy, p + dx - dy, pixelSize, alpha);
   if (getGrid()) {
     const TPointD &p0 = m_grid0.position;
     const TPointD &p1 = m_grid1.position;
     double gridAlpha = getDrawingGridAlpha();
     if (getPerspective())
-      drawPerspectiveGrid(p, p0, p1, gridAlpha);
+      drawPerspectiveGrid(painter, p, p0, p1, gridAlpha);
     else
-      drawSimpleGrid(p, p0, p1, gridAlpha);
+      drawSimpleGrid(painter, p, p0, p1, gridAlpha);
   }
 }
 
-
-void TAssistantVanishingPoint::drawEdit(TToolViewer *viewer) const {
-  double pixelSize = sqrt(tglGetPixelSize2());
-  drawSegment(m_center.position, m_a1.position, pixelSize);
-  drawSegment(m_center.position, m_b1.position, pixelSize);
-  TAssistant::drawEdit(viewer);
+void TAssistantVanishingPoint::drawEdit(TToolPainter &painter,
+                                        TToolViewport *viewer) const {
+  double pixelSize = painter.pixelSize();
+  drawSegment(painter, m_center.position, m_a1.position, pixelSize);
+  drawSegment(painter, m_center.position, m_b1.position, pixelSize);
+  TAssistant::drawEdit(painter, viewer);
 }
-
-
 
 //*****************************************************************************************
 //    Registration

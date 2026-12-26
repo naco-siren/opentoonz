@@ -16,11 +16,11 @@ const double TToolTimer::epsilon = 1e-10;
 //    TToolTimer  implementation
 //*****************************************************************************************
 
-TToolTimer::TToolTimer()
-  { m_timer.start(); }
+TToolTimer::TToolTimer() : m_start(std::chrono::steady_clock::now()) {}
 
- 
 TTimerTicks TToolTimer::ticks() {
   static TToolTimer timer;
-  return timer.m_timer.nsecsElapsed();
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+             std::chrono::steady_clock::now() - timer.m_start)
+      .count();
 }

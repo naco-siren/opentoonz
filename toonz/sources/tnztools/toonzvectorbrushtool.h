@@ -144,7 +144,7 @@ public:
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
 
   void inputMouseMove(const TPointD &position,
                       const TInputState &state) override;
@@ -155,7 +155,7 @@ public:
   }
   TTool *inputGetTool() override { return this; };
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void onEnter() override;
   void onLeave() override;

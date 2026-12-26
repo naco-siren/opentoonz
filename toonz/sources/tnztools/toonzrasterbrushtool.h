@@ -163,7 +163,7 @@ public:
   }
   TTool *inputGetTool() override { return this; };
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void onEnter() override;
   void onLeave() override;
@@ -326,10 +326,10 @@ protected:
   bool m_skipStrokeUntilDown = false;
 
 protected:
-  static void drawLine(const TPointD &point, const TPointD &centre,
-                       bool horizontal, bool isDecimal);
-  static void drawEmptyCircle(TPointD point, int thick, bool isLxEven,
-                              bool isLyEven, bool isPencil);
+  static void drawLine(TToolPainter &painter, const TPointD &point,
+                       const TPointD &centre, bool horizontal, bool isDecimal);
+  static void drawEmptyCircle(TToolPainter &painter, TPointD point, int thick,
+                              bool isLxEven, bool isLyEven, bool isPencil);
 
   TPointD getCenteredCursorPos(const TPointD &originalCursorPos);
 };

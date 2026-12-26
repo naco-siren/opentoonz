@@ -907,6 +907,18 @@ entries:
       where: ["03 *", "05 *"]
     reason: "已知问题 163"
 
+  - id: tools-plastic-lines
+    category: phase3
+    title: "Plastic 工具的骨架线：抗锯齿差一档"
+    applies_to:
+      layer: canvas
+      cases: "tools_handles"
+      where: ["* stroke 674 559 *", "* stroke 1034 559 *"]
+    bounds:
+      fraction_differing: 0.0002
+      peak: 20
+    reason: "Phase 3 第 7 步，工具经画布画。线的端点改由画布换算，舍入不同，一百来个像素的覆盖率差一档（1/16）"
+
   - id: fix-128-canvas
     category: phase2
     title: "两行两列的格子拖过去覆盖，再往右隔一列是文字列：旧版拖不过去"

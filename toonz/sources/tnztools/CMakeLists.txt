@@ -47,6 +47,10 @@ set(HEADERS
     ../include/tools/stylepicker.h
     ../include/tools/tool.h
     ../include/tools/toolcommandids.h
+    ../include/tools/toolevents.h
+    ../include/tools/toolmenu.h
+    ../include/tools/toolviewer.h
+    ../include/tools/toolviewport.h
     ../include/tools/toolutils.h
     ../include/tools/tooltimer.h
     ../include/tools/keyhistory.h
@@ -132,6 +136,7 @@ set(SOURCES
     toonzrasterbrushtool.cpp
     toonzvectorbrushtool.cpp
     tooltimer.cpp
+    toolviewport.cpp
     inputstate.cpp
     track.cpp
     inputmanager.cpp
@@ -196,14 +201,12 @@ include_directories(
 
 _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext;toonzlib;toonzqt")
 
-target_link_libraries(tnztools Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::OpenGL ${GLUT_LIB} ${EXTRA_LIBS} ${GL_LIB} ${MYPAINT_LIB_LDFLAGS})
+target_link_libraries(tnztools Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
 
-# The desktop OpenGL drawing (tgl.h, tvectorgl.h, tofflinegl.h, ...): in
-# tnzglview since step 8c of doc/nexttoonz_core_noqt.md.
+# The tools draw through a TToolPainter (step 7 of
+# doc/nexttoonz_phase3_canvas.md); only the style picker still renders with
+# OpenGL, off screen (tofflinegl.h).
 target_link_libraries(tnztools tnzglview)
-# The tools' stroke preview (toonz/strokegeneratorgl.h): in toonzglview since
-# step 17.1c.
-target_link_libraries(tnztools toonzglview)
 # DVGui::warning, in tfarm since step 13c
 target_link_libraries(tnztools tfarm)
 # The core's members with Qt types (step 20c of doc/nexttoonz_core_noqt.md)

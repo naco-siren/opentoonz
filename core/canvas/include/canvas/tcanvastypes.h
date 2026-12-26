@@ -221,7 +221,12 @@ struct TCanvasShader {
   TCanvasFilter filter = TCanvasFilter::Linear;
 };
 
-enum class TCanvasBlend { SrcOver };
+//! Contrast: the paint's colour times the inverse of what is there already,
+//! laid over it, s (1 - d) + d (1 - alpha of s): white turns what it covers
+//! into its negative, so a line in it shows on any drawing. What the target
+//! holds of alpha grows as with SrcOver. For fills and lines; a backend may
+//! draw the rest as SrcOver.
+enum class TCanvasBlend { SrcOver, Contrast };
 
 struct TCanvasPaint {
   TCanvasColor color;    //!< With a shader, only its alpha is used.

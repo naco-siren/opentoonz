@@ -16,6 +16,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toolviewer.h"
 
 // Toonz includes
 #include "pane.h"
@@ -73,7 +74,7 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
   TPointD m_toolPos;
   bool m_toolHasAssistants = false;
   std::vector<TPointD> m_toolReplicatedPoints;
-  Qt::MouseButton m_mouseButton;
+  TMouseEvent::Button m_mouseButton;
   bool m_foregroundDrawing;
   bool m_tabletEvent, m_tabletMove;
   enum TabletState {
@@ -150,7 +151,6 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
   QString m_backupTool;
   TRectD m_clipRect;
 
-  bool m_isPicking;
   bool m_showViewerIndicators = true;
 
   TRaster32P m_3DSideL;
@@ -346,6 +346,11 @@ protected:
 
 protected:
   void mult3DMatrix();
+
+  //! Whether the viewer shows what \p tool draws.
+  bool isToolDrawn(const TTool *tool) const;
+  //! From the coordinates \p tool draws in to those of the world.
+  TAffine getToolDrawingMatrix(TTool *tool) const;
 
   void initializeGL() override;
   void resizeGL(int width, int height) override;

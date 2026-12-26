@@ -113,7 +113,7 @@ protected:
   void addTransformUndo() override;
 
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override{};
-  void draw() override{};
+  void draw(TToolPainter &painter) override {};
 
 public:
   RasterDeformTool(RasterSelectionTool *tool, bool freeDeformer);
@@ -124,13 +124,13 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterRotationTool final : public RasterDeformTool {
-  Rotation *m_rotation;
+  std::unique_ptr<Rotation> m_rotation;
 
 public:
   RasterRotationTool(RasterSelectionTool *tool);
   void transform(TAffine aff, double angle) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //=============================================================================
@@ -138,7 +138,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterFreeDeformTool final : public RasterDeformTool {
-  FreeDeform *m_freeDeform;
+  std::unique_ptr<FreeDeform> m_freeDeform;
 
 public:
   RasterFreeDeformTool(RasterSelectionTool *tool);
@@ -151,7 +151,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterMoveSelectionTool final : public RasterDeformTool {
-  MoveSelection *m_moveSelection;
+  std::unique_ptr<MoveSelection> m_moveSelection;
 
 public:
   RasterMoveSelectionTool(RasterSelectionTool *tool);
@@ -165,7 +165,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterScaleTool final : public RasterDeformTool {
-  Scale *m_scale;
+  std::unique_ptr<Scale> m_scale;
 
 public:
   RasterScaleTool(RasterSelectionTool *tool, ScaleType type);
@@ -201,7 +201,7 @@ class RasterSelectionTool final : public SelectionTool {
   void modifySelectionOnClick(TImageP image, const TPointD &pos,
                               const TMouseEvent &e) override;
 
-  void drawFloatingSelection();
+  void drawFloatingSelection(TToolPainter &painter);
 
 public:
   RasterSelectionTool(int targetType);
@@ -220,7 +220,7 @@ public:
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   TSelection *getSelection() override;
   bool isSelectionEmpty() override;

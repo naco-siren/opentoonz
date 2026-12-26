@@ -8,7 +8,7 @@ using namespace ToonzExt;
 
 namespace {
 // the selector's sizes, in pixels (its colours and drawing are
-// OverallDesigner's, in tnzglview: step 12c of doc/nexttoonz_core_noqt.md)
+// the designer's: the pinch tool's, in tnztools)
 const double s_radius      = 5.0;
 const double s_over_size   = 10;
 const double s_length      = 15;
@@ -72,8 +72,7 @@ void Selector::draw(Designer *designer) {
   if (!strokeRef_ || !isVisible_) return;
 
   // the sizes getSelection() tests the mouse against; the drawing itself is
-  // the designer's (OverallDesigner, in tnzglview since step 12c of
-  // doc/nexttoonz_core_noqt.md)
+  // the designer's (the pinch tool's, in tnztools)
   pixel_size_ = designer ? sqrt(designer->getPixelSize2()) : 1.0;
   TThickPoint pnt = strokeRef_->getThickPoint(w_);
   height_         = (pnt.thick + s_over_size) * pixel_size_;

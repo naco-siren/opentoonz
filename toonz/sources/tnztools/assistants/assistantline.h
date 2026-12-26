@@ -8,10 +8,7 @@
 #include <tools/assistant.h>
 #include <tools/assistants/guidelineline.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TAssistantLine definition
@@ -64,35 +61,23 @@ public:
     const TPixelD &color,
     TGuidelineList &outGuidelines ) const override;
 
-  static void drawRuler(
-    const TPointD &a,
-    const TPointD &b,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    const TPointD *perspectiveBase,
-    double alpha );
+  static void drawRuler(TToolPainter &painter, const TPointD &a,
+                        const TPointD &b, const TPointD &grid0,
+                        const TPointD &grid1, const TPointD *perspectiveBase,
+                        double alpha);
 
-  static void drawLine(
-    const TAffine &matrix,
-    const TAffine &matrixInv,
-    double pixelSize,
-    const TPointD &a,
-    const TPointD &b,
-    bool restrictA,
-    bool restrictB,
-    double alpha );
+  static void drawLine(TToolPainter &painter, const TAffine &matrix,
+                       const TAffine &matrixInv, double pixelSize,
+                       const TPointD &a, const TPointD &b, bool restrictA,
+                       bool restrictB, double alpha);
 
-  static void drawGrid(
-    const TPointD &a,
-    const TPointD &b,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    bool restrictA,
-    bool restrictB,
-    bool perspective,
-    double alpha );
+  static void drawGrid(TToolPainter &painter, const TPointD &a,
+                       const TPointD &b, const TPointD &grid0,
+                       const TPointD &grid1, bool restrictA, bool restrictB,
+                       bool perspective, double alpha);
 
-  void draw(TToolViewer *viewer, bool enabled) const override;
+  void draw(TToolPainter &painter, TToolViewport *viewer,
+            bool enabled) const override;
 };
 
 

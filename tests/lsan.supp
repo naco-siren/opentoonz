@@ -18,6 +18,10 @@ leak:TMeasureManager::
 leak:SCMDelegateGenerator::SCMDelegateGenerator
 leak:Tiio::defineStd
 
+# 171: a thread that draws icons keeps its OpenGL context for the next one;
+# nothing ends these threads before the program does.
+leak:IconGenerator::getOfflineGLContext
+
 # Not ours: Qt's xcb event thread can still be inside libxcb when tcomposer
 # exits under xvfb-run.
 leak:xcb_wait_for_event

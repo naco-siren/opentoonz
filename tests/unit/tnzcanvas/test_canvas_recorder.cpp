@@ -434,3 +434,22 @@ TEST(CanvasRecorder, KeepsItsOwnCopyOfTheGeometry) {
             "fillPath nonzero color=(0 0 0 1)\n"
             "  M 0 0 L 2 0 L 2 2 L 0 2 Z\n");
 }
+
+TEST(CanvasRecorder, KeepsNamesAndTheBlendMode) {
+  TCanvasRecorder canvas(kBounds);
+  canvas.pushId(12);
+  TCanvasPaint paint(TCanvasColor(1, 1, 1));
+  paint.blend = TCanvasBlend::Contrast;
+  canvas.fillPath(square(0, 0, 2, 2), TCanvasFillRule::NonZero, paint);
+  canvas.popId();
+  const std::string expected =
+      "id 12\n"
+      "  fillPath nonzero color=(1 1 1 1) contrast\n"
+      "    M 0 0 L 2 0 L 2 2 L 0 2 Z\n"
+      "endid\n";
+  EXPECT_EQ(canvas.displayList().dump(), expected);
+
+  TCanvasRecorder again(kBounds);
+  canvas.displayList().replay(again);
+  EXPECT_EQ(again.displayList().dump(), expected);
+}

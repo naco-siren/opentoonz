@@ -4,12 +4,138 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_Position	7a339d6e0a916
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_Rotation	7a339d6e0a916f9ca8871d961aded139
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_Scale	be41d6c261936c509857d525c5798eac
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_Shear	be41d6c261936c509857d525c5798eac
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_All	4596f60fddadee8b34c5e9d2eef7aa4d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Center	15be36cf93d6e0d4b3430328f9e7bac2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Position	0acb4107d9dad84961e723e61b40e577
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Rotation	7dd924af6a2efdf4b43d7182da6c00ea
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Scale	e15fbe8845327359363f26353124ef40
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Shear	e15fbe8845327359363f26353124ef40
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_others	036605064df02ee7d8768350cfa92956
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantEllipse	97627774bd059685256fa00c6a374994
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantFisheye	f61d7a712d486c3e93f934307446bbb3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantLine	0b88fa0873b5a8e123bc4649a9fbd126
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantPerspective	bf9f0ea81a79353b35fa7e70ea50ddb5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantVanishingPoint	55e4f08f79ef0fc8bca1f6547c17bdac
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorAffine	e9752a89d960fab81d6f42a959d3f572
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorGrid	09dbf66f9ff94acb83c996f98cd0ae06
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorJitter	dbb0a579346d6c2e6570c2abf9dde3f6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorMirror	a590829a6df84911b9f1188150b109d5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorStar	bc5c8d6364868754b39d3ea23ff5873b
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	control_points	4b961f3250da47272952b1b22b4eb4a0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_SHADER_sunflare	e85870b709ce75fae8eba614fc941fbf
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_castShadowFx	c27be9aaa8d26231241048c6c06b0ba7
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_colorRaylitFx	4d881e43614a24d485d998bd9b3dcdfe
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_cornerPinFx	0039c8f816b4844dfbe02389ee962972
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_diamondGradientFx	f286095cc6c6503827d96ac79af052e4
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_directionalBlurFx	10bd4688d5769c5a5a76c07860792918
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_fourPointsGradientFx	e01d94c38ba2571fd7a33a850d694dbb
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_freeDistortFx	fb2b506ed37093666cd49d8d5c9fde7b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_inoRadialBlurFx	8165233b7ac4600976945500f9470ce2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_inoSpinBlurFx	01312cf99adb8a12c8d4d499fdfa9606
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_BarrelDistortFx	d9ab73b03b5653476c6dfb3f14f80d6f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_BloomFx	88eb759c0f084a5f4d60615fb7217120
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_CorridorGradientFx	d974efd9e47571cabb062e7252bf7d31
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_DirectionalBlurFx	f7f53aaf70eb515f6a849e5ec106bf8b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_FloorBumpFx	0bc96e7610877087bdc3fccadd0da3fe
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_FlowPaintBrushFx	dd68b3e3c4ea63c16d99b4a151d30036
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_FractalNoiseFx	83e420b086695b7e62a416c617312ace
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_GlareFx	809816f8556e296a03f0cb639478b643
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_LinearGradientFx	ef224babcad0b64160e316b37db7e8d8
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_PNPerspectiveFx	2c3d6d7a4aab7414f220d95d6e455417
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_PerspectiveDistortFx	a989ea5e90e3d3d981579d3f4446af97
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_RainbowFx	61825b0b3d68993f4da806f06c2b0ac1
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_iwa_SpinGradientFx	ad596e1e0df27bb2a22c5af4c36ac7ab
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_lightSpotFx	82f0d24c3fa85588ab029a2573bd9f94
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_linearGradientFx	700cb5a655141d66d2aff4ffb3b1913d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_multiLinearGradientFx	e2cb27a552c7aed376e2382a09f00e17
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_multiRadialGradientFx	49c3c001192bf21537aeb081414ae06d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_particlesFx	831e03f2e0bcfd534a6471ded450a2ca
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_perlinNoiseFx	4d52d6246217a55d7baab4797198b392
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_radialBlurFx	00f6d729f8873cd8c7ab5e330cbca472
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_radialGradientFx	eca063599c4e339c281ccd6ad471b46f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_randomWaveFx	672aa09e029fecd41fcb5e546086bcb9
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_raylitFx	7a11ad769368bf20a6aa8ceccaf50b2a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_rippleFx	c15b785e7f4d79496de92746befe34c3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_rotationalBlurFx	20e4ec84524cc7e832e798613afb5525
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_squareGradientFx	c57f5899400b041f5ffa86e483683bcd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_checkBoardFx	fe304bd05bf7a8a07466e6e9c1bb3e4a
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Circle	1b97f1b2bdf99a06a251f5b64f3ee610
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Ellipse	9efcea3064db850a8e01919a09c0af6c
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Rectangle	323c49ef336182de70f129c72345413f
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	hooks	5cc7db901b4285e7c249140c94eaa30f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_All	361278a3a6b7c7e832d045304b8688d5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Center	ecadc055a6208f18141de077453473d3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Position	ecadc055a6208f18141de077453473d3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Rotation	ecadc055a6208f18141de077453473d3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Scale	ecadc055a6208f18141de077453473d3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Shear	ecadc055a6208f18141de077453473d3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_SHADER_sunflare	147034d9c3a9d0873acf1c5b6d7cecaf
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_castShadowFx	95fef77c29c7e5b01462f8b1267698bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_colorRaylitFx	fbb30423253254b8c15d7348a7b1e5bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_cornerPinFx	95fef77c29c7e5b01462f8b1267698bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_diamondGradientFx	94752c6d2092afb156f9c1f0db96e069
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_directionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_fourPointsGradientFx	effc95798ea9453ae1ede1570de9acf6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_freeDistortFx	c3f55a89b48fe6748042335c5ff72ebf
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_inoRadialBlurFx	0553b360fa3dedb8e1579933f0f07676
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_inoSpinBlurFx	0553b360fa3dedb8e1579933f0f07676
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_BarrelDistortFx	dd7bce112a63496f862f4bcce015d485
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_BloomFx	94752c6d2092afb156f9c1f0db96e069
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_CorridorGradientFx	37496ba2ba01f346862f7fa182a686c5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_DirectionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FloorBumpFx	52ce102edf68ff890e3dc1e576d10685
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FlowPaintBrushFx	3a0f092c30e8e2186eda2a96a9c7a202
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FractalNoiseFx	fbb30423253254b8c15d7348a7b1e5bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_GlareFx	bb7d66b85ae66494862c6485bb62ed06
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_LinearGradientFx	89026ed9c4ba72f94932ab3ca2d10386
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_PNPerspectiveFx	dd7bce112a63496f862f4bcce015d485
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_PerspectiveDistortFx	23d66ed3b890aaa9a90ed29e2dd9f020
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_RainbowFx	ea775b09b13160924b67a589f72b979f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_SpinGradientFx	5dcaf4b1a2693330a082e0d230223743
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_lightSpotFx	a2d82712750e79c12c509f9397762981
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_linearGradientFx	681cd58893d9034e10e548c951a8b6e9
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_multiLinearGradientFx	681cd58893d9034e10e548c951a8b6e9
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_multiRadialGradientFx	94752c6d2092afb156f9c1f0db96e069
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_particlesFx	ee6a95f0ad5fdb2a908c1b318d35bfc7
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_perlinNoiseFx	dd7bce112a63496f862f4bcce015d485
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_radialBlurFx	fbb30423253254b8c15d7348a7b1e5bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_radialGradientFx	c0d22490780d1287b371b8eb6feb6415
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_randomWaveFx	dd7bce112a63496f862f4bcce015d485
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_raylitFx	fbb30423253254b8c15d7348a7b1e5bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_rippleFx	c0d22490780d1287b371b8eb6feb6415
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_rotationalBlurFx	fbb30423253254b8c15d7348a7b1e5bd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_squareGradientFx	04aa6eb4fcbfe8f7896f558bd0460daf
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_checkBoardFx	8719946993ef9dc2d0c275fd7c0312d6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_0_Animate	ce28bd4eda9695772cce24b53316d765
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_0_Build Skeleton	61ae3d89c6b98d9e81c5e95d41e8ad2b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_0_Inverse Kinematics	25432855fba17adc7b58151ffe6e70ad
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_1_Animate	d4a565a6f6995324e24f49eef0889d87
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_1_Build Skeleton	02846eee719d5a65c4591dad39cbea71
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_pegbar_hierarchy_1_Inverse Kinematics	1699901dac2a908981299c93e24ef056
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_1_Animate	d3a6ba50a93839624a0c3b0fef0ee0e5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_1_Build Skeleton	c0cae6a52d5346f2847cd0869c371a11
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_1_Inverse Kinematics	601c0bdd2b3d2eed80828d1257548e54
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_2_Animate	74070b3089e9d4e635f20e182aeb6b91
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_2_Build Skeleton	a539060b6580e761e46dad46dda91262
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_skeleton_stage_showcase_2_Inverse Kinematics	0e88e046d888f5be57a3285a974b159c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	plastic_Animate	521026c5a8d6a11e18e60a766d738095
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	plastic_Build Skeleton	75fcb8ea14defbeb969195483581e266
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	plastic_Edit Mesh	d9aaec34a7b7ae9497ea453d734613c1
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	plastic_Paint Rigid	a22978b8b594e59cc4a552ce6a70a25c
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pump_near_a_stroke	14bd42832e8e46c31018ace838eb51f2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_brush	774cc99c169fca0325e290562488bc36
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_circle	1405cb1512b1931e38a13209a2bf632f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_freehand	7bd0c66a7ab1439f85cfdb73536b5c13
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_freehand_range	67f559d0a6c41b6af9877881f6c1e007
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_multiarc	0d69c781df576d47cb53309019f779b2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_multiarc_range	0d69c781df576d47cb53309019f779b2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_normal	bf09c387c89af5e1b45619d3c2a3b704
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_polyline	d77bed0db74f2b57f46f4f765a2ec05c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_range	cd009bae69b0287d6622fe4289dedadc
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_rect	7c870dd529615f0005da60a10cd36a19
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_hook	ffb7cca9609f31972ce3a76c31eabc8a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_freehand	a316833017559ea29f90a4ac2da863a5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_rect	6026e7f180c5a0bd7cc3f0a143e66bc4
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	ruler_dragged	e84bf9cae0aff4bc4c0b46b6cd2644d6
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	ruler_highlighted	648b12ee143881b0dc47fdfe0a8406ed
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	scene_pegbar_hierarchy	0d77370e5e0cf1c0986a65106a0dbb46
@@ -21,10 +147,96 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	scene_toonz_raster_basic_onion
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	scene_vector_basic	05ed9082d5aa0402a034f997e3e41682
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	scene_vector_basic_onion_skin	031758aa469fdc79bccf31dd066d39f7
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	selection	86232ad01e421f66d506e0d400e02a78
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	selection_handles	b1dd750b057b57a5e0637029910b94f0
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	selection_rectangle	b3ea96583f4e9a638281e17782da503f
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_animate	378040c47b3b7fd26d1acd243b7968c0
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_build	6fe78320a6a5365aea78cc78c2a0d8c3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_drag_Animate	aa1df977ef378c1778365338583405c5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_drag_Build Skeleton	57c260c8db04c7f775e55e9784859a1a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_drag_Inverse Kinematics	0f1e9074a925140cbbd58cfb85a8a1dc
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_0_Animate	128bde732e8c9003c2c6d540d3b7d784
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_0_Build Skeleton	9dc1b44922ce67804918a5b9ff6b060f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_0_Inverse Kinematics	38c5022a2fabaff41b077f41da25e241
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_1_Animate	318bbfe66c87b8e0dfad8f53d79d0427
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_1_Build Skeleton	50f577d5fbfff8c154269d0407c29837
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_pegbar_hierarchy_1_Inverse Kinematics	db016a7327caaaacaac2cafb282dec63
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_1_Animate	304b1acc52625255626a00966f73690b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_1_Build Skeleton	8f4ab80f9fd1d8006f0c02cd0a235e13
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_1_Inverse Kinematics	cac6c80151aed703bdbc209521861ff5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_2_Animate	a6f5ad6bd3b5854d07bef98f811361ff
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_2_Build Skeleton	9fd0b36615434b34214dca3b75f63e4c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_stage_showcase_2_Inverse Kinematics	ee2ac8c080edd1e72c703b1548dcabbf
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_brush	b0f5fae0713f85bfd6e2b1828852dd2c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_brush_pencil	fa023f3c9412a96e063b9708b62d022d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_freehand	7bd0c66a7ab1439f85cfdb73536b5c13
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_normal	7c8c34d6c7aaa26f409ae3f4efaa0264
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_pencil	b1226d8f90af4e378466f42eaf7aae11
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_polyline	da75221b5547e0ff7a3809445a41a68f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_range	c46c1107e5eee03436d3d0c21f3f16ee
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_rect	f0c28c246d95d00fb0b9029535d8bd0b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_eraser_savebox	7c8c34d6c7aaa26f409ae3f4efaa0264
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_freehand	e17541e160d51d789ba2dbf0cd5c902a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_lines	33ec8bc97d8b801126b6b9b36ee05d7b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_range	8476e1f409a70b953cd631c02d78b4d0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_rect	f0c28c246d95d00fb0b9029535d8bd0b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_fill_savebox	a48280757307c900916899d36a6da4dc
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_finger	1d501276e119a4622b386ce7ffd0ef47
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_finger_invert	047cd4dc64a59ad4366559121fdfbda8
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_paintbrush	c5c6a9359f70a72155fd7ff270434deb
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_paintbrush_lines	047cd4dc64a59ad4366559121fdfbda8
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_rectangle	f55e7c6afb99dd2cd2f3a384dab3f2e2
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_freehand	cb803dddb534a0209ff458232d95d5a3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_polyline	35e3f9ecf8239889d725ab18bd6811b6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_rect	66ccc2f97bc7de4de3c2d2b6a080d901
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_freehand	7bd0c66a7ab1439f85cfdb73536b5c13
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_normal	71c977a8e87eb7d33c6eefe23515c4c5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_range	cd009bae69b0287d6622fe4289dedadc
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_rect	7c870dd529615f0005da60a10cd36a19
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tracker	bdbd27e1ef137ef318d5a9f04ae8a35c
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	tracker	d09e81569a49c398302b5decaa2a17b1
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_arc	4e8079bd2bd9a6c6514412b309ce6b2a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_bender	adb448a4f5508534db266462b3b8c68c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_brush	b17fa499ff21b696e3abd17a512fa2f5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_brush_range	db0d323b0ced49fc169af758b796bdfd
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_cutter	5bc1da1cd851d3e3667d9f9660028a2e
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_freehand	a6b0546be87f91e4ed334f38481ce95f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_freehand_range	4cf2147281b137b11af895d0ae37528d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_range	d77d02ad69a153ec0283299d8432fc5d
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_rect	f0c28c246d95d00fb0b9029535d8bd0b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_eraser_segment	a6b0546be87f91e4ed334f38481ce95f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_freehand	e17541e160d51d789ba2dbf0cd5c902a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_freepick	e17541e160d51d789ba2dbf0cd5c902a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_normal_range	6135df8a2b04942a837be217ea051bec
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_range	53d3641c0989b2af34d8c00799082650
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_fill_rect	f0c28c246d95d00fb0b9029535d8bd0b
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_iron	ce0ac5f5eca8bf1156d8559dde170a22
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_line	1492b9da89ca45cdee856a0bdeec4e7c
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_magnet	4fa303fc0ae16274aea3aea86d03a432
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_multiarc	f033e0e6eb4e17c70a2388d1dca6d4d6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_pinch	1672f2e7e398c2b5a566ec7e88ee8643
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_pinch_manual	6caa68375a3287f6cf785c3850df2838
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_points_freehand	d8c1640a984fd22441bca7b7f29ca7fb
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_points_rect	71f84a01cfe7ddd4cfd26f20ebfecb3a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_polygon	261b18a7689fd7dd99225987e34d3ca3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_polyline	3cb531fdb302f59254efb7eca53ab0d6
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_pump	20d191fb013edf5facfc632596ab0629
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_rgb_freehand	114dbf56e97b9164e39dc319649273b7
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_rgb_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_rgb_rect	a20a488262cb3b7085e3d106fd9e460e
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_rotate	0aba03e3e8cfc57850539f6d34e852a0
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_rotate_rect	eca6279a37e7501c462d3948b3215444
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_selection_freehand	c93f9fbbc45fe66c2289a8583ae43ef3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_selection_level	c00e5146cc5018904d1052ef6bbd2f98
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_selection_polyline	2a4e14c6cfee87d04f142175685ad4cc
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_tape	cacb70239f60572cbb41b2f9b68af349
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_tape_rect	0c259f24d7ddc8ab440731c54be575ef
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_type	c4f7f042c3d6cfed5cadeb6cd3f96da9
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	v_zoom	8dad3dec4129290ecd3b9fa1aeb96a41
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	vector_brush	2850a65693546a8aafdffd9937d64241
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_All	4bc39f60fd57dfbaff2d899b59a9ad3a
@@ -33,12 +245,138 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Rotation	adcf6423889d6ceb2deaebfe04c0e92c
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Scale	7cc6ec137a5ad6bb4b1d05fcb63b16bc
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Shear	7cc6ec137a5ad6bb4b1d05fcb63b16bc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_All	bf909f48d8d8401d627775947a17f309
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_Center	53ede89724cab08aea36a31296c9f39a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_Position	72b66d7d8d057f258e9964c5ae32907b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_Rotation	7dd924af6a2efdf4b43d7182da6c00ea
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_Scale	e15fbe8845327359363f26353124ef40
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_drag_Shear	e15fbe8845327359363f26353124ef40
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_others	b1c3905d6d85b7bd65db3ae53d739828
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantEllipse	134e4122fd5ad4586d6586fb8415e329
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantFisheye	f1c3c4dd86914d424f2fb9b0f829ad28
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantLine	bc3fd7e93cd5991d3be53ef65934d42c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantPerspective	398e87483a7a2e1891cb09f369f44711
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantVanishingPoint	e7a96e9d4a66366d06c1806cf53356ff
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorAffine	2c9560cf610a34999033e8a1f2e764cf
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorGrid	188ce9530e3726174f5474aecd1389af
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorJitter	ec54f39b4e6de1e8b9bb74b3dd0cffc0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorMirror	f068166f7187e7caa988b9e89502d9d2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorStar	b9c692515b7617a782606de534124b70
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	control_points	228548af7857d7cc127b7d3d66202326
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_SHADER_sunflare	1db887c0dc93fd0b5629b08382d230b1
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_castShadowFx	d0bf8cddaea6fb26a5fa7d98083d4a6a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_colorRaylitFx	759c5c6394cd0d07654aaf8a188056af
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_cornerPinFx	0021a6e8840750e9c157b1394d1a05d7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_diamondGradientFx	ed07d6d542a56e97bcadd5f1f2a6c700
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_directionalBlurFx	b76b5a62686c3b49eadac9520ff38747
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_fourPointsGradientFx	8bfb4c4d36420c37188a990296cea09a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_freeDistortFx	ca6645fb7f7a186dcb4c62be104afe79
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_inoRadialBlurFx	991d9f57f3088b8770558eea7681e2fd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_inoSpinBlurFx	bc2dcc694b7b5ad44c6eeead0c1d1062
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_BarrelDistortFx	0cebf01eb86ad3f29b08075414e088a1
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_BloomFx	43fbf4b90cfde409f30327109a83baee
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_CorridorGradientFx	2e293356f41b698c879836e48183473a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_DirectionalBlurFx	c224bc4f9e8970f86ade2d20cdb072aa
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_FloorBumpFx	c94a8207aed2ae29207803c740c580db
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_FlowPaintBrushFx	7cc23e3982d52d0d933d8e544d9aa7e3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_FractalNoiseFx	d2f5e12a3cecf63c53843172b28f0c23
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_GlareFx	c0c5c59f5ec82e9e18d23c72de90df23
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_LinearGradientFx	a601d46e1c643b1d070e1078e5b91100
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_PNPerspectiveFx	23f1e7f4d01d875573db1cde624341bb
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_PerspectiveDistortFx	0d3fa5556a75aa04e9582cf9ea25bda8
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_RainbowFx	29a3bd035e1dec0383f15f1a5bf4a724
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_iwa_SpinGradientFx	491c92aacd43d010195d2e17734a4cf8
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_lightSpotFx	e981f9d55d107a0767f3abd16c4b2171
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_linearGradientFx	498375cfabf083aa56fb57b7024bcc86
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_multiLinearGradientFx	ec785339c2a36d58136ea5bff36e9644
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_multiRadialGradientFx	fd04db5e2a1b84f86df85f18b574d022
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_particlesFx	2dd438996dc7cf2451e9f6c3b77d8122
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_perlinNoiseFx	0b8e2eb78b4d06d8ad0dd06fc38d13ce
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_radialBlurFx	b4fa436274e17be92665978a844e7ce3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_radialGradientFx	53ecc95a595ac1ae8a40ba5e2fc2b537
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_randomWaveFx	364f1c50f80d8bc394f710a2d5202336
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_raylitFx	0b385b9ded7e7baddcf84ae463ab1a1c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_rippleFx	3cc0e8eaebf11ca83e92a066f6157355
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_rotationalBlurFx	55ad49ff2a8132cf0faac8c4299875b6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_squareGradientFx	bdc4f9695bfdff7777113e11eea0823c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_checkBoardFx	85dc80bceb4f061c005d08b579ce0eb6
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Circle	ec49a56214c7dacee4b4da4abe48ed76
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Ellipse	37f2bbb9e357c7afa6e45b170538e1d6
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Rectangle	3c0bb08ddad346d02afb44f8b6bed193
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	hooks	60801ff93f76c2407baef2dea60b1a48
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_All	361278a3a6b7c7e832d045304b8688d5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_Center	ecadc055a6208f18141de077453473d3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_Position	ecadc055a6208f18141de077453473d3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_Rotation	ecadc055a6208f18141de077453473d3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_Scale	ecadc055a6208f18141de077453473d3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_animate_Shear	ecadc055a6208f18141de077453473d3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_SHADER_sunflare	147034d9c3a9d0873acf1c5b6d7cecaf
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_castShadowFx	95fef77c29c7e5b01462f8b1267698bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_colorRaylitFx	fbb30423253254b8c15d7348a7b1e5bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_cornerPinFx	95fef77c29c7e5b01462f8b1267698bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_diamondGradientFx	94752c6d2092afb156f9c1f0db96e069
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_directionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_fourPointsGradientFx	effc95798ea9453ae1ede1570de9acf6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_freeDistortFx	c3f55a89b48fe6748042335c5ff72ebf
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_inoRadialBlurFx	0553b360fa3dedb8e1579933f0f07676
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_inoSpinBlurFx	0553b360fa3dedb8e1579933f0f07676
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_BarrelDistortFx	dd7bce112a63496f862f4bcce015d485
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_BloomFx	94752c6d2092afb156f9c1f0db96e069
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_CorridorGradientFx	37496ba2ba01f346862f7fa182a686c5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_DirectionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FloorBumpFx	8b7ce7b4e12f231c8fa258b195026ab6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FlowPaintBrushFx	3a0f092c30e8e2186eda2a96a9c7a202
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FractalNoiseFx	fbb30423253254b8c15d7348a7b1e5bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_GlareFx	bb7d66b85ae66494862c6485bb62ed06
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_LinearGradientFx	89026ed9c4ba72f94932ab3ca2d10386
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_PNPerspectiveFx	dd7bce112a63496f862f4bcce015d485
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_PerspectiveDistortFx	23d66ed3b890aaa9a90ed29e2dd9f020
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_RainbowFx	ea775b09b13160924b67a589f72b979f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_SpinGradientFx	5dcaf4b1a2693330a082e0d230223743
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_lightSpotFx	a2d82712750e79c12c509f9397762981
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_linearGradientFx	681cd58893d9034e10e548c951a8b6e9
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_multiLinearGradientFx	681cd58893d9034e10e548c951a8b6e9
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_multiRadialGradientFx	94752c6d2092afb156f9c1f0db96e069
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_particlesFx	ee6a95f0ad5fdb2a908c1b318d35bfc7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_perlinNoiseFx	dd7bce112a63496f862f4bcce015d485
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_radialBlurFx	fbb30423253254b8c15d7348a7b1e5bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_radialGradientFx	c0d22490780d1287b371b8eb6feb6415
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_randomWaveFx	dd7bce112a63496f862f4bcce015d485
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_raylitFx	fbb30423253254b8c15d7348a7b1e5bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_rippleFx	c0d22490780d1287b371b8eb6feb6415
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_rotationalBlurFx	fbb30423253254b8c15d7348a7b1e5bd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_squareGradientFx	04aa6eb4fcbfe8f7896f558bd0460daf
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_checkBoardFx	8719946993ef9dc2d0c275fd7c0312d6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_0_Animate	ce28bd4eda9695772cce24b53316d765
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_0_Build Skeleton	61ae3d89c6b98d9e81c5e95d41e8ad2b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_0_Inverse Kinematics	25432855fba17adc7b58151ffe6e70ad
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_1_Animate	d4a565a6f6995324e24f49eef0889d87
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_1_Build Skeleton	b9c01967f16925524f42302cdd985a9e
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_pegbar_hierarchy_1_Inverse Kinematics	1699901dac2a908981299c93e24ef056
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_1_Animate	3e08baeea445a151ab7e838f422ff912
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_1_Build Skeleton	c0cae6a52d5346f2847cd0869c371a11
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_1_Inverse Kinematics	1f9c4ada768f2129dd4989d5abaec4e1
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Animate	e4a4cc1543dacb8881ceb46441c0d0fd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Build Skeleton	a539060b6580e761e46dad46dda91262
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Inverse Kinematics	a47372c0b3e666fd372d5d21ebff72eb
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Animate	3bcfa5dccd8e47ed28df71326a6b8604
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Build Skeleton	155845e37149d4ad4cf621c9461c2950
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Edit Mesh	491bdc1ef57159eb17bf89d5d2e7b3c6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Paint Rigid	26c898a7af25600bd54ebd923f43a6ef
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pump_near_a_stroke	14bd42832e8e46c31018ace838eb51f2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_brush	6d60cae6e5903a1b4bead5529f2b96ce
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_circle	cdc30c742f6371f846e7d563bb0a6c3d
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_freehand	de82bf3e84c0b0c6f2056d95eaafff1b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_freehand_range	800bedf461a76fbddedaf7c604d0d3d2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_multiarc	2236d9a3f78cd39dbcbcda67a92ed6a7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_multiarc_range	2236d9a3f78cd39dbcbcda67a92ed6a7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_normal	b1add964ccc649944a638116bee117cc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_polyline	d77bed0db74f2b57f46f4f765a2ec05c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_range	5469165af716a065ac682151552da60a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_rect	fd3c549d7cf525baa875db74a8ae0af3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_hook	d9a4c45e8836e30f2d2eb414ee79648a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_freehand	f57e0e52c5f96d26aeb882ed5ea23e00
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_rect	2214cb06bd963881fe25424e32a7b6bb
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_dragged	35b5d878031505366ab8ffcaf0dab74e
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_highlighted	e6c10be67e5530a877817cdee22698a0
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_pegbar_hierarchy	53e758b398fa947ff0ed7c42d38ef4e1
@@ -50,9 +388,95 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_vector_basic	ff36b3bf34b673c99748bcf1c7d27632
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_vector_basic_onion_skin	a5577fb25184a826f35b888a8ae28599
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection	662e59badb26773c999548ed1884fc4a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection_handles	68efbb46bb8e9078913200b01bb06c30
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection_rectangle	43e96a9cbf0e4321693aa7bd11f24400
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_animate	465f8273ce21a8d29484515329e74f08
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_build	9ad7e992a5c2256f6b1989c63af318d7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Animate	c23d9ae4b5ceb9ee302ace33ade02017
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Build Skeleton	9de684073b6613f22c96a38e773b2d8c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Inverse Kinematics	bdb78d71501caa7af8750b6aa0c82699
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_1_Animate	1b841dd71db397e252942a1698347b12
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_1_Build Skeleton	0fc43fc8837d11722fe57123698c5cda
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_1_Inverse Kinematics	0c5af7f7d77fb9ef38f197d96bd77a28
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_1_Animate	d764d0f0ae38322b7121fc77e465f07a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_1_Build Skeleton	8e96c804d14a25e5f0577567053dcdf6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_1_Inverse Kinematics	6c050f38a0005e407b6ea7f55d399a8a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_2_Animate	f78b25a61cf3f85cd98190a054efe44b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_2_Build Skeleton	8901ed924061bd7eea3fb09ea891e8c0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_stage_showcase_2_Inverse Kinematics	dc4330a16530a325ee0d6bf666f51e89
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_brush	b0f5fae0713f85bfd6e2b1828852dd2c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_brush_pencil	9e677d6526fe25df484fa584f13e36b2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_freehand	de82bf3e84c0b0c6f2056d95eaafff1b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_normal	573075d659f90d0b83b16be043999206
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_pencil	b1226d8f90af4e378466f42eaf7aae11
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_polyline	da75221b5547e0ff7a3809445a41a68f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_range	da402b2ef3fabd93846b09f25f193a5f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_rect	9a30f7448970711a2e326fb4cb86e4f5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_eraser_savebox	573075d659f90d0b83b16be043999206
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_freehand	f02c5165ada5c495573f8d8e8189a5b5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_lines	33ec8bc97d8b801126b6b9b36ee05d7b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_range	c8a04b6e25c545296488a8ed384f2cb9
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_rect	9a30f7448970711a2e326fb4cb86e4f5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_savebox	795e79bbd0f85c484dca0f37b010339c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_finger	aa29b2cf880a83903803b3f71c1a2154
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_finger_invert	beca98284c9263df53e0e63b33f4591f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_paintbrush	752bb6a0d5f95a7dc6b46d502b5c0234
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_paintbrush_lines	beca98284c9263df53e0e63b33f4591f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_rectangle	f55e7c6afb99dd2cd2f3a384dab3f2e2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_freehand	3d9ef59af228bca971f6fd6a9a40bf76
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_polyline	63a638f5e150bde6d0c6b0c155f62c37
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_rect	353ce1e83902b6855282933a45203ad2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_freehand	de82bf3e84c0b0c6f2056d95eaafff1b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_normal	71c977a8e87eb7d33c6eefe23515c4c5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_range	5469165af716a065ac682151552da60a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_rect	fd3c549d7cf525baa875db74a8ae0af3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tracker	2bdd089853dbbe21682097a7af471b10
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	tracker	f31b872d18ca3cf85900f3c8c096168b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_arc	4e8079bd2bd9a6c6514412b309ce6b2a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_bender	adb448a4f5508534db266462b3b8c68c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_brush	b17fa499ff21b696e3abd17a512fa2f5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_brush_range	67a3d775c68d555672dc9f15790d820d
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_cutter	55a23aa2b253fcccbe9912600af30fbf
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_freehand	a6b0546be87f91e4ed334f38481ce95f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_freehand_range	244c78f2032d9403b5285ddf7003b267
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_range	5c36c82366f422c40fc311aec39ff777
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_rect	9a30f7448970711a2e326fb4cb86e4f5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_eraser_segment	a6b0546be87f91e4ed334f38481ce95f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_freehand	f02c5165ada5c495573f8d8e8189a5b5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_freepick	f02c5165ada5c495573f8d8e8189a5b5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_normal_range	6135df8a2b04942a837be217ea051bec
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_range	54d7a6f70a77d226c60d326c74c6330b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_fill_rect	9a30f7448970711a2e326fb4cb86e4f5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_iron	ce0ac5f5eca8bf1156d8559dde170a22
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_line	1492b9da89ca45cdee856a0bdeec4e7c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_magnet	a00daa454f2067a45ad3e03eb74fb62a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_multiarc	731a4ed6d41ab2468400a655528bfa53
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_pinch	b67cc52919fc7e96a29a917c0d50e580
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_pinch_manual	a252f0f3de09740dfc456028198c44ab
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_points_freehand	de35f711f488eddbf77a68490f901219
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_points_rect	c529c39efe9c03f185752ec339fe20be
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_polygon	261b18a7689fd7dd99225987e34d3ca3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_polyline	3cb531fdb302f59254efb7eca53ab0d6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_pump	39f3e02ae3a8f88a8b60c7bf295c12cd
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_rgb_freehand	114dbf56e97b9164e39dc319649273b7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_rgb_polyline	956d7efe3c0e0029b9e23de9e8a309e0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_rgb_rect	080b3edb956d5ba1902a685a8902537f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_rotate	0aba03e3e8cfc57850539f6d34e852a0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_rotate_rect	e4d8033bd2ded18b8dbb2184e9f366f2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_selection_freehand	b94581fb7c0847a9df4e62ca84c535d0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_selection_level	7ae6023d7dc88296150b1bc65641e8be
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_selection_polyline	b288bf7d92cb6640ca29c911efc6211d
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_tape	161a27ec21f93b84619e7674e8ff4abc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_tape_rect	ca066a650d56731ec2830af0fff7b81b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_type	8c605c8919b100f6b3e897ef4a9c3cb9
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_zoom	8dad3dec4129290ecd3b9fa1aeb96a41
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_brush	2850a65693546a8aafdffd9937d64241
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Build Skeleton	f36032c073051bacecd38881724f9589
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Animate	4747a6148d43003fd2cc764d19cb44a6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Inverse Kinematics	4cda916f8ffbfd0e943910c94eb5923e
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b

@@ -52,19 +52,16 @@ public:
   virtual void getModifiers(const TAffine &toTool, TInputModifier::List &outModifiers) const;
   
   static void transformPoints(const TAffine &aff, PointList &points, int i0, int i1);
-  static void drawReplicatorPoints(const TPointD *points, int count);
-  
+  static void drawReplicatorPoints(TToolPainter &painter, const TPointD *points,
+                                   int count);
+
   //! return summary multiplier, or 0 is no replicators found
-  static int scanReplicators(
-    TTool *tool,
-    PointList *inOutPoints,
-    TInputModifier::List *outModifiers,
-    bool draw,
-    bool enabledOnly,
-    bool markEnabled,
-    bool drawPoints,
-    TImage *skipImage );
-  
+  static int scanReplicators(TTool *tool, PointList *inOutPoints,
+                             TInputModifier::List *outModifiers,
+                             TToolPainter *painter, bool draw, bool enabledOnly,
+                             bool markEnabled, bool drawPoints,
+                             TImage *skipImage);
+
 protected:
   TIntProperty* createCountProperty(const TStringId &id, int def = 1, int min = 1, int max = 0);
 };

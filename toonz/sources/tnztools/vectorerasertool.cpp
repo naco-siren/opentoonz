@@ -15,7 +15,7 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/strokegenerator.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/stage2.h"
 #include "toonz/preferences.h"
@@ -30,9 +30,7 @@
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
 #include "tproperty.h"
-#include "tgl.h"
 #include "tinbetween.h"
-#include "drawutil.h"
 
 // Qt includes
 #include <QCoreApplication>  // For Qt translation support
@@ -266,7 +264,7 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelWriteTool; }
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void startErase(TVectorImageP vi, const TPointD &pos);
   void erase(TVectorImageP vi, const TPointD &pos);
@@ -455,7 +453,7 @@ void EraserTool::updateTranslation() {
 
 //-----------------------------------------------------------------------------
 
-void EraserTool::draw() {
+void EraserTool::draw(TToolPainter &painter) {
   if (m_pointSize <= 0) return;
 
   double pixelSize2 = getPixelSize() * getPixelSize();
@@ -468,50 +466,49 @@ void EraserTool::draw() {
     if (m_eraseType.getValue() == RECT_ERASE) {
       TPixel color = blackBg ? TPixel32::White : TPixel32::Red;
       if (m_multi.getValue() && m_firstFrameSelected)
-        drawRect(m_firstRect, color, 0x3F33, true);
+        drawRect(painter, m_firstRect, color, 0x3F33, true);
 
       if (m_active || (m_multi.getValue() && !m_firstFrameSelected))
-        drawRect(m_selectingRect, color, 0xFFFF, true);
+        drawRect(painter, m_selectingRect, color, 0xFFFF, true);
     }
     if (m_eraseType.getValue() == NORMAL_ERASE) {
       // If toggled off, don't draw brush outline
       if (!Preferences::instance()->isCursorOutlineEnabled()) return;
 
-      tglColor(TPixel32(255, 0, 255));
-      tglDrawCircle(m_brushPos, m_pointSize);
+      painter.setColor(TPixel32(255, 0, 255));
+      painter.drawCircle(m_brushPos, m_pointSize);
     }
     if ((m_eraseType.getValue() == FREEHAND_ERASE ||
          m_eraseType.getValue() == POLYLINE_ERASE ||
          m_eraseType.getValue() == SEGMENT_ERASE) &&
         m_multi.getValue() && m_firstStroke) {
       TPixel color = blackBg ? TPixel32::White : TPixel32::Red;
-      tglColor(color);
-      glPushAttrib(GL_ALL_ATTRIB_BITS);
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA);
+      painter.setColor(color);
+      painter.saveStyle();
+      painter.setContrast(true);
       if (m_firstFrameSelected) {
-        glLineStipple(1, 0x3F33);
-        glEnable(GL_LINE_STIPPLE);
+        painter.setStipple(0x3F33);
       }
-      drawStrokeCenterline(*m_firstStroke, 1);
-      glPopAttrib();
+      painter.drawStrokeCenterline(*m_firstStroke, 1);
+      painter.restoreStyle();
     }
     if (m_eraseType.getValue() == POLYLINE_ERASE && !m_polyline.empty()) {
       TPixel color = blackBg ? TPixel32::White : TPixel32::Black;
-      tglColor(color);
-      tglDrawCircle(m_polyline[0], 2);
-      glBegin(GL_LINE_STRIP);
-      for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-      tglVertex(m_mousePos);
-      glEnd();
+      painter.setColor(color);
+      painter.drawCircle(m_polyline[0], 2);
+      painter.begin(TToolPainter::LineStrip);
+      for (UINT i = 0; i < m_polyline.size(); i++)
+        painter.vertex(m_polyline[i]);
+      painter.vertex(m_mousePos);
+      painter.end();
     } else if ((m_eraseType.getValue() == FREEHAND_ERASE ||
                 m_eraseType.getValue() == SEGMENT_ERASE) &&
                !m_track.isEmpty()) {
       TPixel color = blackBg ? TPixel32::White : TPixel32::Black;
-      tglColor(color);
-      glPushMatrix();
-      drawAllFragments(m_track);
-      glPopMatrix();
+      painter.setColor(color);
+      painter.save();
+      drawAllFragments(painter, m_track);
+      painter.restore();
     }
   }
 }
@@ -1049,7 +1046,8 @@ void EraserTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
     m_track.clear();
   } else if (m_eraseType.getValue() == SEGMENT_ERASE) {
     double error = (30.0 / 11) * sqrt(getPixelSize() * getPixelSize());
-    m_stroke     = m_track.makeStroke(error);
+    delete m_stroke;  // the last one
+    m_stroke = m_track.makeStroke(error);
     m_stroke->setStyle(1);
     if (m_multi.getValue()) {
       multiErase(m_stroke, e, &EraserTool::eraseSegments);
@@ -1194,10 +1192,7 @@ void EraserTool::onEnter() {
 
 //-----------------------------------------------------------------------------
 
-void EraserTool::onLeave() {
-  draw();
-  m_pointSize = -1;
-}
+void EraserTool::onLeave() { m_pointSize = -1; }
 
 //-----------------------------------------------------------------------------
 

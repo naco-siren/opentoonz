@@ -64,6 +64,8 @@ started=$SECONDS
     "$root/toonz/sources/tnzapple/ttextservice_apple.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
   fail "编演示程序失败，上面是编译器的输出。"
+"$root/ci-scripts/check_core_links.sh" --product "$app/NextToonzDemo" ||
+  fail "演示程序链接了 Qt 或 OpenGL，上面是检查的输出。"
 cp "$demo/Info.plist" "$app/"
 levels=$root/tests/fixtures/reference_project/drawings
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \

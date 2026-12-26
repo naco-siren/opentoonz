@@ -1,6 +1,7 @@
 
 
 #include "controlpointselection.h"
+#include "tools/toolmenu.h"
 #include "tvectorimage.h"
 #include "tmathutil.h"
 #include "controlpointeditortool.h"
@@ -1108,18 +1109,16 @@ void ControlPointSelection::selectNone() {
 
 //-----------------------------------------------------------------------------
 
-void ControlPointSelection::addMenuItems(QMenu *menu) {
+void ControlPointSelection::addMenuItems(TToolMenu &menu) {
   int currentStrokeIndex = m_controlPointEditorStroke->getStrokeIndex();
   if (isEmpty() || currentStrokeIndex == -1 ||
       (m_controlPointEditorStroke &&
        m_controlPointEditorStroke->getControlPointCount() <= 1))
     return;
 
-  menu->addAction(
-      CommandManager::instance()->getAction(MI_SetLinearControlPoint));
-  menu->addAction(
-      CommandManager::instance()->getAction(MI_SetNonLinearControlPoint));
-  menu->addSeparator();
+  menu.addCommand(MI_SetLinearControlPoint);
+  menu.addCommand(MI_SetNonLinearControlPoint);
+  menu.addSeparator();
 }
 
 //-----------------------------------------------------------------------------

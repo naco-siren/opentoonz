@@ -22,7 +22,6 @@
 #include "toonz/skeleton.h"
 
 #include "toonz/stageobjectutil.h"
-#include "tgl.h"
 #include "tconvert.h"
 
 #include <tsystem.h>
@@ -254,7 +253,7 @@ void DragRotationTool::leftButtonDrag(const TPointD &pos, const TMouseEvent &) {
 //
 //------------------------------------------------------------
 
-ParentChangeTool::ParentChangeTool(SkeletonTool *tool, TToolViewer *viewer)
+ParentChangeTool::ParentChangeTool(SkeletonTool *tool, TToolViewport *viewer)
     : DragTool(tool)
     , m_viewer(viewer)
     , m_index(-1)
@@ -417,7 +416,9 @@ void ParentChangeTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //------------------------------------------------------------
 
-void ParentChangeTool::draw() { getTool()->drawHooks(); }
+void ParentChangeTool::draw(TToolPainter &painter) {
+  getTool()->drawHooks(painter);
+}
 
 //============================================================
 //
@@ -730,7 +731,7 @@ public:
 //
 //------------------------------------------------------------
 
-IKTool::IKTool(SkeletonTool *tool, TToolViewer *viewer, Skeleton *skeleton,
+IKTool::IKTool(SkeletonTool *tool, TToolViewport *viewer, Skeleton *skeleton,
                int columnIndex)
     : DragTool(tool)
     , m_viewer(viewer)
@@ -1083,9 +1084,7 @@ void IKTool::leftButtonUp(const TPointD &p, const TMouseEvent &e) {
 
 //------------------------------------------------------------
 
-void IKTool::draw() {
-  int err = glGetError();
-  assert(err == GL_NO_ERROR);
+void IKTool::draw(TToolPainter &painter) {
   TTool::Application *app = TTool::getApplication();
   int frame               = app->getCurrentFrame()->getFrame();
 
@@ -1093,13 +1092,13 @@ void IKTool::draw() {
       TTool::getApplication()->getCurrentTool()->getTool()->getPixelSize();
 
   if (m_engine.getJointCount() > 0) {
-    glColor3d(1, 0, 1);
+    painter.setColor(1, 0, 1);
     for (int i = 0; i < m_engine.getJointCount(); i++) {
       TPointD pa = m_engine.getJoint(i);
-      tglDrawDisk(pa, 5 * unit);
+      painter.drawDisk(pa, 5 * unit);
       if (i > 0) {
         int j = m_engine.getJointParent(i);
-        tglDrawSegment(pa, m_engine.getJoint(j));
+        painter.drawSegment(pa, m_engine.getJoint(j));
       }
     }
   }

@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.4，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.6，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
@@ -120,6 +120,8 @@
 
 ### 4.1 绘制
 
+（4.1、4.2 节是调查时的样子，第 7 步已经全部搬掉，见 8.4 节。）
+
 - 立即模式的线段、圆、矩形、圆点占绝大多数：`tglDrawSegment` 251、`glVertex2d` 165、`tglColor` 109、`tglDrawCircle` 66、`tglDrawDisk` 18、`tglDrawRect` 16、`tglFillRect` 11。
 - 变换是压栈、平移、缩放、旋转：`glPushMatrix` 69、`glTranslated` 33、`glScaled` 24、`glRotated` 20。对应 `save()`、`concat()`、`restore()`。
 - 点线图案 27 处，见 6.1。
@@ -139,13 +141,15 @@
 
 ### 4.3 输入与界面
 
+（调查时的样子。前七行里的输入、菜单、停用原因，以及 `TToolViewer` 一行，第 6 步已经做了，见 8.4 节。）
+
 | 依赖 | 实测 | 换成什么 |
 |---|---|---|
 | `TMouseEvent` 的 `Qt::MouseButtons`、`Qt::MouseButton`、`QPointF` | 一个类三个成员；工具直接用按键状态的 4 个文件 20 处 | 核心的枚举和 `TPointD`；Qt 的换算留在 `sceneviewerevents.cpp` |
 | `keyDown(QKeyEvent *)` | 18 处，11 个文件；`Qt::Key_*` 71 处，12 个文件 | 核心的按键事件：键、修饰、文字 |
 | `isEventAcceptable(QEvent *)` | 4 个文件 | 同上 |
 | 光标 | `getCursorId()` 返回整数，49 个文件 | 不用动。整数到 `QCursor` 的对应在界面一侧 |
-| 右键菜单 `addContextMenuItems(QMenu *)` | 4 个工具 | 返回命令名的列表，由壳建菜单 |
+| 右键菜单 `addContextMenuItems(QMenu *)` | 4 个工具 | 不带 Qt 的菜单接口 `TToolMenu`，由壳实现（见 8.4 节） |
 | 停用原因 `updateEnabled()` 返回 `QString` | 3 个文件 | 第 16 步那样的 `std::wstring` |
 | 工具条 `ToolOptionsBox` | `tooloptions*.cpp`、`createOptionsBox` | 留在 Qt 一侧；各壳按 `TPropertyGroup` 自己建 |
 | `TToolViewer` 本身是 `QOpenGLWidget` | 工具调它的方法 40 种、173 处 | 拆成不带 Qt 的接口（7.3 节），`SceneViewer` 实现它 |
@@ -198,7 +202,7 @@
 
 ### 6.2 拾取
 
-IR 加一对调用 `pushId(int)`、`popId()`，默认什么也不做。加一个后端 `TCanvasHitTester`（在 `core/canvas`，只用标准库）：给它一个设备坐标的小矩形，对每次绘制判断形状碰没碰到，记下当时的编号。它与 `GL_SELECT` 的规则一致：后画的赢，编号取栈底，线不计宽度，剪裁有效。
+IR 加一对调用 `pushId(int)`、`popId()`，默认什么也不做。加一个后端 `TCanvasHitTester`（在 `core/canvas`，只用标准库）：给它一个设备坐标的小矩形，对每次绘制判断形状碰没碰到，记下当时的编号。它与 `GL_SELECT` 的规则一致：后画的赢，编号取栈底，线不计宽度，虚线的空隙也算，剪裁不算（`GL_SELECT` 不看模板缓冲和剪裁框；0.5 以前误写成"剪裁有效"）。
 
 这样工具只写一份 `draw`，画和拾取是同一段代码对着两个后端跑，与现在的结构相同，但不需要上下文，iPad 上直接能用，也能单测。
 
@@ -255,7 +259,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 ### 7.3 工具
 
 - **输入**：核心的 `TMouseEvent`（按键用自己的枚举，坐标用 `TPointD`）和按键事件。Qt 到核心的换算只在 `sceneviewerevents.cpp` 一处。
-- **绘制**：新的虚函数 `virtual void draw(TToolPainter &painter)`；默认实现调旧的 `draw()`，所以工具可以一个一个搬，搬过的和没搬的在同一个应用里并存。`TToolPainter` 是画布外面薄薄一层：记住当前颜色，提供圆、圆点、矩形、手柄编号，带像素大小和设备像素比。
+- **绘制**：`virtual void draw(TToolPainter &painter)`，旧的 `draw()` 没有了（第 7 步一次搬完，没有让两种并存）。`TToolPainter`（`toonz/viewer/toolpainter.h`）是画布外面薄薄一层：记住当前颜色、线宽、虚线，提供圆、圆点、矩形、手柄编号，带像素大小和设备像素比。文字和画布不画的样式由壳提供（`TToolPainter::Shell`）。
 - **viewer 接口**：`TToolViewer` 拆出不带 Qt 的 `TToolViewport`：视图仿射、像素大小、设备像素比、dpi 缩放、坐标换算、刷新、命中查询、参考线。`TToolViewer` 继承它，`SceneViewer` 不变。工具用到的 40 种方法里大部分本来就不带 Qt 类型；带的是取部件、窗口几何、光标、焦点、输入法、FBO 几种。
 - **位置**：搬完绘制、输入、撤销、上下文四样的工具进 `core/tools`。本阶段不求全部进去，先笔刷、选择、填充、编辑工具，这些是 iPad 的 MVP。
 
@@ -282,21 +286,35 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 2 | 叠加层经 IR；`ViewerDraw` 改成取数据加调用 | 逐像素不变 | 与第 1 步的对照物逐像素比；并排对照全量 |
 | 3 | 演示壳的只读 viewer（7.4 节） | 桌面不变 | iPad 模拟器与桌面 Skia 后端逐字节比 |
 | 4 | `SceneViewer` 其余部分：白底、预览红框、运动路径、状态文字；局部剪裁（立体框见 8.4 节，没有搬） | 逐像素不变 | 同第 2 步 |
-| 5 | 场景内容：网格、3D 视图的影线和相机经画布；Plastic、网格、3D 视图在 CPU 上也能画（原定还有 `RasterPainterGl` 的贴图和 `OpenGlPainter` 的逐层仿射，没有搬，原因见 8.4 节） | 2D 不变；3D 视图可能有零星像素，单列 | 像素对照；新增的 Skia 画法另立基线 |
+| 5 | 场景内容：网格、3D 视图的影线和相机经画布；Plastic、网格、3D 视图在 CPU 上也能画（比原定少搬五样，都只有 Qt5 版在用，留在 GL 上，清单在本节末） | 2D 不变；3D 视图可能有零星像素，单列 | 像素对照；新增的 Skia 画法另立基线 |
 | 6 | 输入去 Qt：`TMouseEvent`、按键事件、`TToolViewport` | 不变 | 编译加 appdrive 全部记录 |
-| 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`。分批：编辑工具与特效手柄；骨架与 Plastic；选择、几何、控制点；笔刷、橡皮、填充；辅助线；其余 | 逐像素不变 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
+| 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`（原定分批，实际一次搬完） | 逐像素不变，除了浮动选区的边 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
 | 8 | `ImagePainter`（flipbook、预览）、`PlaneViewer` 与 9 个小样图、色轮、LUT | 目标不变 | 像素对照 |
 | 9 | ShaderFx：按用到的着色器决定改 CPU 还是等 Metal 后端 | 待定 | golden |
 | 10 | 编辑命令搬进库（第 5 节），与上面并行 | 不涉及 | appdrive 记录逐字节相同 |
-| 11 | **收尾**：删掉核心里不编译的旧文件和调试代码（2.2 节 102 处里的前两种；第三种是名字碰巧以 `gl` 开头的核心接缝，不删）；链接检查：核心已有 `ci-scripts/check_core_links.sh`，原生壳有了以后加进去 | 不变 | 链接检查；三套 ctest |
+| 11 | **收尾**：删掉核心里不编译的旧文件和调试代码（2.2 节 102 处里的前两种；第三种是名字碰巧以 `gl` 开头的核心接缝，不删）；链接检查要管到 macOS 和 iPad 的产品，见本节末。留在 GL 上的清单里的东西不删 | 不变 | 链接检查；三套 ctest |
 
 **决定（2026-12-25，主会话）：“删 GL”指 macOS 和 iPad 的产品（核心加原生壳）不链接 GL、GLU、GLUT、GLEW。** Qt5 参照版和 Linux 版连同 GL 画布后端一直留着，每次 CI 都要编过、测过。
 
-- 跟着 GL 画布后端一起留的：Qt5 应用的 GL 控件、矢量层的 OpenGL 退路、测试里的旧 GL 画法副本（Q6）、遮罩列的 GL 画法（Q7，到时再问所有者）。
+- 跟着 GL 画布后端一起留的，第 5 步和第 11 步都以这张清单为准（2026-12-26，主会话认可）：
+
+  | 留在 GL 上的 | 在哪 | 原生壳用什么 |
+  |---|---|---|
+  | 栅格图像的贴图 | `RasterPainterGl`（`GLRasterPainter`、`glDrawPixels`） | `RasterPainter` 的 CPU 合成，以后是 Metal 后端 |
+  | 桌面上 Plastic 变形的贴图 | `stagevisitorgl.cpp` 的 `onPlasticDeformedImage` | `toonz/viewer/stagemesh.h` |
+  | 3D 视图的平移 | `OpenGlPainter`，用 GL 矩阵 | `RasterPainter::setLook()` |
+  | 遮罩列（Q7，到时再问所有者） | `TStencilControl`，模板缓冲 | 没有；没有界面能到达（已知问题 161） |
+  | 颜色遮罩（只看某个通道） | `RasterPainterGl::setColorMask` | 栅格图像按像素算；矢量图像还画不了，`RasterPainter` 会报告缺了它（`WithoutOpenGl::ColorMask`） |
+  | 3D 视图的立体框（Q5） | `ViewerDraw::draw3DFrame`，带深度测试 | `Viewer3D::drawBox`，按次序画 |
+  | 应用的 GL 控件、矢量层的 OpenGL 退路 | `toonz/sources/toonz`、`toonzqt` | 不适用 |
+  | 测试里的旧 GL 画法副本（Q6） | `tests/unit/*_gl` | 不适用 |
+
+- **链接检查管的是产品**：`ci-scripts/check_core_links.sh <构建目录>` 查 12 个核心库，macOS 和 Linux 的 CI 都跑；`--product <程序>` 查核心和壳合在一起的程序，连 OpenGL ES 也算。iPad 演示程序现在就查（`tools/ios/run_demo.sh` 编完就跑，CI 只编不运行时也跑）；AppKit 和 UIKit 的正式壳有了以后，各自的打包步骤加一行。
+- 两个 Apple 平台共用的壳代码先放 `toonz/sources/tnzapple/`，等界面库的目录定下来一起搬（2026-12-26，主会话）。
 - **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上的摘要 2026-12-26 补上了（已知问题 162）。
 - **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
-第 1 到第 5 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
+第 1 到第 7 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 
 ### 8.2 像素基线怎样立
 
@@ -348,7 +366,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 
 改画的次序补不齐：地板或墙的投影窄于 3 到 20 像素时先画中线，另加一档缩放后的 648 个视角里，相同的约 310 个，差 1 到 4 像素的约 250 个，差 100 像素以上的仍有 14 到 22 个，都是几乎侧对着人的角度。
 
-建议：Qt5 版的立体框留着 GL，画面不变；原生壳用画家算法的画法，差别只在几乎侧对的角度里两种浅灰谁压着谁。`draw3DCamera` 用 `GL_ALWAYS` 画，不受影响，第 5 步搬了。原生壳的画法已经写好（`Viewer3D::drawBox`），演示壳在用。
+**决定（2026-12-26，主会话）：两边有意不同。** Qt5 版的立体框留着 GL 和深度测试，画面不变；原生壳按次序画，没有深度测试。两种画法在上表 432 个视角里有 367 个不同：一般视角只在中线的端点差 1 到几个像素，明显的差别只在几乎侧对的角度，是两种浅灰谁压着谁。`draw3DCamera` 用 `GL_ALWAYS` 画，不受影响，第 5 步搬了。原生壳的画法已经写好（`Viewer3D::drawBox`），演示壳在用。
 
 **第 5 步，场景内容。** 目标是让没有 OpenGL 的壳画得出桌面 viewer 里的场景；桌面上能一份代码两边用的，就换成同一份。
 
@@ -358,7 +376,45 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - 桌面的画面：网格和影线与旧画法逐像素相同（`toonzlib_gl` 的 `StageMeshGl`、`Viewer3DGl`，旧画法抄在测试里）。相机框改成先投影再画，80 个视角里 16 个差 1 到 4 像素，是舍入。并排对照 `viewer_rest`、新加的 `viewer_plastic`，画布与改之前 0 处不同（与 033db2564 比，只多 165 的那四条线）。
 - CPU 画的 Plastic 与 GL 的位置相同，边缘不同：GL 的贴图是阶梯边，CPU 的有抗锯齿。
 
-**留在 GL 上的**，与原计划不同：`RasterPainterGl` 的贴图（`GLRasterPainter`、`glDrawPixels`）、桌面的 Plastic 贴图、`OpenGlPainter` 用 GL 矩阵的 3D 平移、遮罩（Q7）、颜色遮罩。理由：Q1 定下来以后，GL 画家只有 Qt5 版在用，原生壳走 `RasterPainter` 的 CPU 路，将来接 Metal 后端。这些贴图带着显存缓存，搬到 GL 画布上画面不会更好，只多一份出错的机会。
+**留在 GL 上的**，与原计划不同，清单在 8.1 节末。理由：Q1 定下来以后，GL 画家只有 Qt5 版在用，原生壳走 `RasterPainter` 的 CPU 路，将来接 Metal 后端。这些贴图带着显存缓存，搬到 GL 画布上画面不会更好，只多一份出错的机会。
+
+**第 6 步，输入去 Qt。** 壳和工具之间的头文件都不含 Qt 和 OpenGL 了，在 `toonz/sources/include/tools/`：
+
+| 头文件 | 内容 |
+|---|---|
+| `toolevents.h` | `TMouseEvent`（自己的按键枚举，坐标是 `TPointD`）、`TKeyEvent`（键、修饰、文字、是不是粘贴） |
+| `toolviewport.h` | `TToolViewport`：工具向 viewer 要的东西，加了 `getDevPixRatio()` |
+| `toolmenu.h` | `TToolMenu`：工具往右键菜单里加命令、动作、开关、分隔线 |
+| `inputmanager.h`、`inputstate.h`、`track.h`、`keyhistory.h`、`tooltimer.h` | 笔刷的输入流水线，计时改用 `steady_clock` |
+
+- `TToolViewer` 还是 Qt5 版的 viewer 基类（`QOpenGLWidget` 加 `TToolViewport`），搬到自己的 `toolviewer.h`；`tool.h` 不再带进部件。
+- 换算只在 `sceneviewerevents.cpp` 一处。键和鼠标按键的数值特意与 Qt 的相同，由 `static_assert` 盯着；修饰键的数值不同，所以 `TKeyEvent` 不给出那几位，只能问 `isShiftPressed()`、`isCtrlPressed()`。改的时候漏过一处 `modifiers() & Qt::ControlModifier`，照样编得过，Ctrl 加方向键变成移一整格；是下面的新用例抓到的，现在这样写编不过。
+- 菜单与原计划不同，不是返回命令名的列表：骨架和 Plastic 的菜单项带勾选、带当场的对象，列表装不下。
+- `updateEnabled()`、`disableString()` 返回 `std::wstring`。
+- **对照**：appdrive 加了按键、打字、鼠标、右键菜单、工具选项等 8 种步骤和两条用例（`tools_keys`、`tools_menus`，共 158 步，18 个工具），记录取自这一步之前的应用（033db2564），新应用逐字节相同。
+- **盯着的检查**：`layout.viewer_includes` 逐个编上表的 8 个头文件，间接带进 Qt 或 GL 就失败。
+- 工具的 `.cpp` 里仍有 Qt（`tr()`、撤销说明、对话框、`TProperty` 的界面文字），也还用着 `TTool::getApplication()`，不属于这一步。
+
+**第 7 步，工具绘制与拾取。** 工具的 `draw()` 收一个 `TToolPainter`，所有工具都经它画；点手柄用同一段 `draw()` 对着 `TCanvasHitTester` 再跑一遍，全在 CPU 上。`tnztools` 不再直接链接 OpenGL、GLUT、`Qt5::OpenGL`，只因为取色器还链着 GL 视图库 `tnzglview`。
+
+| 新东西 | 在哪 | 做什么 |
+|---|---|---|
+| `pushId()`、`popId()` | `TCanvas` | 给中间画的东西一个编号；只有记录器和命中测试看它 |
+| `TCanvasBlend::Contrast` | 画布 | 选区框的反差混合；Skia 没有现成的，用自己的 blender |
+| `TCanvasHitTester` | `core/canvas` | 哪个编号在指针下面，规则见 6.2 节 |
+| `TToolPainter`；`strokegeneratorpainter.h` 的两个函数 | `core/toonzlib/viewer` | 工具画图用的一层；正在画的笔画的预览 |
+| `TGlToolPainter`、`TToolHitTester` | `toonzglview` | Qt5 版 viewer 上的那两个，文字仍是 GLUT 的字 |
+
+- **先钉住再搬。** 搬之前补了全部工具的画面（`test_tool_states.cpp`，103 个用例、1220 张图，后来加了一个）和 55 张“每隔 6 像素点一下是哪个手柄”的图，摘要按驱动登记。搬完以后逐像素相同，例外只有：浮动位图选区的边（可见，单独一个提交，对照图在 `doc/review/phase3/step7/`）；辅助线和 Plastic 骨架的线有舍入，测试图里每张最多 8 个像素差 1 到 2 级，应用里约一百个像素的抗锯齿差一档；FloorBump 特效横线手柄的名字现在整个字框都能点，原来只有笔画能点。
+- **与原计划不同：没有分批。** 基类的虚函数和所有覆盖一起改，一个提交。公用函数（`toolutils`、特效手柄、辅助线）被各批共用，分批就要新旧各留一份；有上面的图盯着，一次搬完更稳。
+- **`SceneViewer::pick()`** 只跑工具的 `draw()`，不再重画整个 viewer；3D 视图的矩阵在 CPU 上算。viewer 冻结时照旧什么也点不中。
+- **还剩的 GL**：`tnztools` 里只有取色器（`stylepicker.cpp`）读回帧缓冲，头文件由 GL 视图库提供。新检查 `layout.tools_without_opengl` 盯着其余 162 个文件。
+- **还剩的 Qt**：气泡提示和挂钩标记仍用 `QPainter` 画成 `QImage`，再经 `drawPixels()` 贴上去；原生壳要用工具时换成平台字体。
+- **没有 GL 时缺的**：`TToolPainter::Shell` 不给就不画文字，画布不支持的矢量样式也留空。原生壳用到工具时实现它。
+- **暂时没人用、没有删的**：`tglAlphaOnlyColorMask`、`tglBuildMipmaps`、`tglGetBounds`，第 8、11 步一起清。
+- **真的应用里也比过**：并排对照新用例 `tools_handles`（编辑、选择、骨架、Plastic 的手柄，平面和 3D 视图），连同 viewer 的另外 9 条，拿第 6 步的应用比；除了上面那一处舍入，画布逐像素相同。
+- **钉图时顺手发现的老问题**，已修：跟踪工具的右箭头（168）、编辑辅助线工具偶尔无故选中一条辅助线（169）、反向动力学的数组用错 `delete`（170）、工具里的九处泄漏（171）。泄漏以前没报，是因为软件渲染器上没有摘要的用例标成“跳过”，把它盖住了；现在 104 个用例都有摘要。
+- **验证**（89054fcee）：iMac 全量（无 Qt 744、TSan 743、Qt 1324）和 Linux 四个作业（asan 1310、gcc 与 clang 各 1147、Fedora 只构建）都没有失败；appdrive 24 份记录不变（ce257b505，之后只改了测试和文档）。Windows 构建未验证。
 
 ---
 
@@ -370,12 +426,12 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 | Q2 | viewer 里的小字（相机名、规格框的数字、手柄提示）怎么画 | 已定（主会话）；出对照图给所有者看 | 平台字体，经现有的文字服务。过渡期桌面仍用旧画法，像素不变；演示壳和以后的原生壳用平台字体，中日文能显示（旧的 GLUT 字体画不出） |
 | Q3 | 叠加层放哪 | 已定（2026-12-25，主会话） | 先放 toonzlib 的单独子目录：`core/toonzlib/viewer/`，头在 `toonz/viewer/`；工具进核心时再建 `core/tools`。从第一天起不含 Qt 和 GL 头，连间接的都不行，由测试 `layout.viewer_includes` 问编译器来保证 |
 | Q4 | 过渡期桌面画面的标准 | 已定（主会话） | GL 后端上逐像素不变；做不到的逐条单列，附对照图，由主会话看 |
-| Q5 | 3D 视图改成逐层仿射（3.2 节） | 已定（主会话）；立体框待定 | 做，先用像素对照证实深度测试不起作用；证实不了就停下来报告，不硬改。**2026-12-25 量过：层不受影响，立体框受影响**（8.4 节），立体框没有搬，等主会话定 |
+| Q5 | 3D 视图改成逐层仿射（3.2 节） | 已定（主会话） | 做。2026-12-25 量过：层不受影响，立体框受影响。2026-12-26 定：Qt5 版的立体框留着带深度测试的 GL 画法，原生壳用按次序画的 `Viewer3D::drawBox`；两边有意不同，432 个视角里 367 个不同（8.4 节） |
 | Q6 | 旧 GL 画法的副本 | 已定（主会话） | 留在测试里，GL 后端在就留着；文件头写明来源提交和“只作对照物” |
 | Q7 | 遮罩列（TAB Pro） | 已定（主会话） | 保留 GL 画法，不搬，登记为“没有界面能到达”（已知问题 161）；删 GL 时再问所有者 |
 | Q8 | 完成判据 | 已定（主会话），按 Q1 收窄 | 产品的库和程序不链接 GL、GLU、GLUT、GLEW，由链接检查保证。Q1 之后限定到核心和原生壳；Qt5 参照版和 Linux 版可以链接 GL（8.1 节末的决定） |
 
-以上都是 2026-12-25 定的。
+除 Q5 的立体框以外，都是 2026-12-25 定的。
 
 ---
 
@@ -387,7 +443,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **工具状态依赖全局。** 640 处 `getApplication()` 意味着假应用要填够多的句柄，第 1 步的工具基线能覆盖哪些工具，要做了才知道。
 - **`TTool` 是静态对象**，构造时登记。测试程序链接 `tnztools` 就得到全部工具，但它们的偏好项（`TEnv`）会读设置目录，必须在沙箱里跑。
 - **Windows**：代码跟着改，不验证。
-- **Qt 应用的手感**（拖动时的刷新次数、延迟）自动测试看不到，第 7 步每批要人试。
+- **Qt 应用的手感**（拖动时的刷新次数、延迟）自动测试看不到，第 7 步以后要人试一遍各个工具。
 
 ---
 

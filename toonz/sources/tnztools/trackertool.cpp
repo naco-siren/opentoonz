@@ -13,7 +13,6 @@
 #include "tproperty.h"
 #include "tdata.h"
 #include "tconvert.h"
-#include "tgl.h"
 #include "tstroke.h"
 #include "tvectorimage.h"
 
@@ -33,7 +32,6 @@
 
 // For Qt translation support
 #include <QCoreApplication>
-#include <QKeyEvent>
 
 using namespace ToolUtils;
 
@@ -189,7 +187,7 @@ public:
 
   TrackerObjectsSet *getTrackerObjectsSet() const;
   HookSet *getHookSet() const;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void deleteSelectedTrackerRegion();
 
@@ -198,7 +196,7 @@ public:
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
 
-  bool keyDown(QKeyEvent *event) override;
+  bool keyDown(const TKeyEvent &event) override;
   // bool moveCursor(const TPointD &pos){}
   void onEnter() override;
   void onLeave() override;
@@ -218,7 +216,7 @@ public:
   int getCursorId() const override;
 
   // returns true if the pressed key is recognized and processed.
-  bool isEventAcceptable(QEvent *e) override;
+  bool isEventAcceptable(const TKeyEvent &e) override;
 
 } trackerTool;
 
@@ -273,7 +271,7 @@ HookSet *TrackerTool::getHookSet() const {
 
 //-----------------------------------------------------------------------------
 
-void TrackerTool::draw() {
+void TrackerTool::draw(TToolPainter &painter) {
   HookSet *hookSet = getHookSet();
   if (!hookSet) return;
   if (hookSet->getHookCount() <= m_hookSelectedIndex) m_hookSelectedIndex = -1;
@@ -304,12 +302,16 @@ void TrackerTool::draw() {
       if (hook->getTrackerObjectId() == selectedObjectId) {
         if (m_hookSelectedIndex == i) {
           TPixel32 frameColor(127, 127, 127);
-          drawSquare(0.5 * (rect.getP01() + rect.getP11()), pixelSize * 4,
+          drawSquare(painter, 0.5 * (rect.getP01() + rect.getP11()),
+                     pixelSize * 4,
                      frameColor);  // scaleY
-          drawSquare(0.5 * (rect.getP11() + rect.getP10()), pixelSize * 4,
-                     frameColor);                                // scaleX
-          drawSquare(rect.getP00(), pixelSize * 4, frameColor);  // scale
-          drawSquare(rect.getP10(), pixelSize * 4, frameColor);  // resize
+          drawSquare(painter, 0.5 * (rect.getP11() + rect.getP10()),
+                     pixelSize * 4,
+                     frameColor);  // scaleX
+          drawSquare(painter, rect.getP00(), pixelSize * 4,
+                     frameColor);  // scale
+          drawSquare(painter, rect.getP10(), pixelSize * 4,
+                     frameColor);  // resize
           trackerObjectColor = TPixel32(183, 227, 0);
           textColor          = TPixel32(155, 213, 219);
         } else {
@@ -319,32 +321,32 @@ void TrackerTool::draw() {
       } else
         trackerObjectColor = TPixel32(0, 0, 0);
 
-      tglColor(trackerObjectColor);
-      tglDrawRect(rect);
-      tglColor(textColor);
-      glPushMatrix();
-      glTranslated(hook->getPos(fid).x, hook->getPos(fid).y, 0);
-      glScaled(pixelSize, pixelSize, 1);
+      painter.setColor(trackerObjectColor);
+      painter.drawRect(rect);
+      painter.setColor(textColor);
+      painter.save();
+      painter.translate(hook->getPos(fid).x, hook->getPos(fid).y);
+      painter.scale(pixelSize, pixelSize);
       int objectId = hook->getTrackerObjectId();
       std::string text({static_cast<char>('A' + objectId)});
-      tglDrawText(TPointD(-15, 10), text);
-      glPopMatrix();
+      painter.drawText(TPointD(-15, 10), text);
+      painter.restore();
     }
 
     TPointD p0  = hook->getAPos(fid);
     TPointD p1  = hook->getBPos(fid);
     bool linked = p0 == p1;
-    drawHook(p0, linked ? ToolUtils::NormalHook : ToolUtils::PassHookA,
+    drawHook(painter, p0, linked ? ToolUtils::NormalHook : ToolUtils::PassHookA,
              m_hookSelectedIndex == i);
     std::string hookName = std::to_string(i + 1);
     TPixel32 balloonColor(200, 220, 205, 200);
     TPoint balloonOffset(20, 20);
-    drawBalloon(p0, hookName, balloonColor, balloonOffset, pixelSize, false,
-                &balloons);
+    drawBalloon(painter, p0, hookName, balloonColor, balloonOffset, pixelSize,
+                false, &balloons);
     if (!linked) {
-      drawHook(p1, PassHookB, m_selection.isSelected(i, 2));
-      drawBalloon(p1, hookName, balloonColor, balloonOffset, pixelSize, false,
-                  &balloons);
+      drawHook(painter, p1, PassHookB, m_selection.isSelected(i, 2));
+      drawBalloon(painter, p1, hookName, balloonColor, balloonOffset, pixelSize,
+                  false, &balloons);
     }
   }
 }
@@ -795,7 +797,7 @@ int TrackerTool::getCursorId() const {
   return ToolCursor::TrackerCursor;
 }
 
-bool TrackerTool::keyDown(QKeyEvent *event) {
+bool TrackerTool::keyDown(const TKeyEvent &event) {
   TXshLevel *xl = TTool::getApplication()->getCurrentLevel()->getLevel();
   if (!xl) return false;
   HookSet *hookSet = xl->getHookSet();
@@ -807,23 +809,23 @@ bool TrackerTool::keyDown(QKeyEvent *event) {
   TPointD delta(0, 0);
   double pixelSize = getPixelSize();
 
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     delta.y = 1;
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     delta.y = -1;
     break;
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     delta.x = -1;
     break;
-  case Qt::Key_0:
+  case TKeyEvent::Key_Right:
     delta.x = 1;
     break;
-  case Qt::Key_PageUp:  // convert to Hook
+  case TKeyEvent::Key_PageUp:  // convert to Hook
     hook->setTrackerObjectId(-1);
     break;
-  case Qt::Key_PageDown:  // convert to trackerRegion
+  case TKeyEvent::Key_PageDown:  // convert to trackerRegion
   {
     TrackerObjectsSet *trackerObjectsSet = getTrackerObjectsSet();
     if (!trackerObjectsSet) return false;
@@ -876,7 +878,7 @@ void TrackerTool::onDeactivate() {
 
 // returns true if the pressed key is recognized and processed in the tool
 // instead of triggering the shortcut command.
-bool TrackerTool::isEventAcceptable(QEvent *e) {
+bool TrackerTool::isEventAcceptable(const TKeyEvent &e) {
   if (!isEnabled()) return false;
   TXshLevel *xl = TTool::getApplication()->getCurrentLevel()->getLevel();
   if (!xl) return false;
@@ -885,12 +887,8 @@ bool TrackerTool::isEventAcceptable(QEvent *e) {
   Hook *hook = hookSet->getHook(m_hookSelectedIndex);
   if (!hook || hook->isEmpty()) return false;
 
-  QKeyEvent *keyEvent = static_cast<QKeyEvent *>(e);
   // shift + arrow will not be recognized for now
-  if (keyEvent->modifiers() & Qt::ShiftModifier) return false;
-  int key = keyEvent->key();
-  return (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left ||
-          key == Qt::Key_Right);
+  return !e.isShiftPressed() && e.isArrow();
   // no need to override page up & down keys since they cannot be
   // used as shortcut key for now
 }

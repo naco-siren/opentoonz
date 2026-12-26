@@ -138,16 +138,11 @@ void TAssistantLine::getGuidelines(
         getEnabled(), getMagnetism(), color, a,  b )));
 }
 
-
-void TAssistantLine::drawRuler(
-  const TPointD &a,
-  const TPointD &b,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  const TPointD *perspectiveBase,
-  double alpha )
-{
-  double pixelSize = sqrt(tglGetPixelSize2());
+void TAssistantLine::drawRuler(TToolPainter &painter, const TPointD &a,
+                               const TPointD &b, const TPointD &grid0,
+                               const TPointD &grid1,
+                               const TPointD *perspectiveBase, double alpha) {
+  double pixelSize = painter.pixelSize();
   double minStep = (perspectiveBase ? 5 : 10)*pixelSize;
 
   TPointD direction = b - a;
@@ -167,28 +162,21 @@ void TAssistantLine::drawRuler(
     if (!calcPerspectiveStep(minStep/dirLen, 0, 1, xa0, xg0, xg1, w, i0, i1)) return;
     for(double i = i0; i < i1; i += 1) {
       double x = xa0 + 1/(i*w + 1);
-      drawMark(a + direction*x, normal, pixelSize, alpha);
+      drawMark(painter, a + direction * x, normal, pixelSize, alpha);
     }
   } else {
     // draw linear
     double dx = fabs(xg1 - xg0);
     if (dx*dirLen < minStep) return;
     for(double x = xg0 - floor(xg0/dx)*dx; x < 1.0; x += dx)
-      drawMark(a + direction*x, normal, pixelSize, alpha);
+      drawMark(painter, a + direction * x, normal, pixelSize, alpha);
   }
 }
 
-
-void TAssistantLine::drawLine(
-  const TAffine &matrix,
-  const TAffine &matrixInv,
-  double pixelSize,
-  const TPointD &a,
-  const TPointD &b,
-  bool restrictA,
-  bool restrictB,
-  double alpha )
-{
+void TAssistantLine::drawLine(TToolPainter &painter, const TAffine &matrix,
+                              const TAffine &matrixInv, double pixelSize,
+                              const TPointD &a, const TPointD &b,
+                              bool restrictA, bool restrictB, double alpha) {
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
   TPointD aa = matrix*a;
   TPointD bb = matrix*b;
@@ -196,26 +184,16 @@ void TAssistantLine::drawLine(
       : restrictA             ? TGuidelineLineBase::truncateRay (oneBox, aa, bb)
       : restrictB             ? TGuidelineLineBase::truncateRay (oneBox, bb, aa) // aa first
       :                 TGuidelineLineBase::truncateInfiniteLine(oneBox, aa, bb) )
-        drawSegment(matrixInv*aa, matrixInv*bb, pixelSize, alpha);
+    drawSegment(painter, matrixInv * aa, matrixInv * bb, pixelSize, alpha);
 }
 
-
-void TAssistantLine::drawGrid(
-  const TPointD &a,
-  const TPointD &b,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  bool restrictA,
-  bool restrictB,
-  bool perspective,
-  double alpha )
-{
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine matrix = (projection*modelview).get2d();
+void TAssistantLine::drawGrid(TToolPainter &painter, const TPointD &a,
+                              const TPointD &b, const TPointD &grid0,
+                              const TPointD &grid1, bool restrictA,
+                              bool restrictB, bool perspective, double alpha) {
+  TAffine matrix    = painter.toVisibleArea();
   TAffine matrixInv = matrix.inv();
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize  = painter.pixelSize();
   double minStep = (perspective ? 2.5 : 10)*pixelSize;
 
   TPointD ab = b - a;
@@ -236,14 +214,26 @@ void TAssistantLine::drawGrid(
 
   // draw restriction lines
   if (perspective) {
-    if (restrictA) drawLine(matrix, matrixInv, pixelSize, a, a + ag, false, false, alpha);
-    if (restrictB) drawLine(matrix, matrixInv, pixelSize, a, a + ag + ab, false, false, alpha);
+    if (restrictA)
+      drawLine(painter, matrix, matrixInv, pixelSize, a, a + ag, false, false,
+               alpha);
+    if (restrictB)
+      drawLine(painter, matrix, matrixInv, pixelSize, a, a + ag + ab, false,
+               false, alpha);
     // horizon
-    if (!restrictA) drawLine(matrix, matrixInv, pixelSize, a - ab, a, restrictA, restrictB, alpha); else
-    if (!restrictB) drawLine(matrix, matrixInv, pixelSize, a, a + ab, restrictA, restrictB, alpha);
+    if (!restrictA)
+      drawLine(painter, matrix, matrixInv, pixelSize, a - ab, a, restrictA,
+               restrictB, alpha);
+    else if (!restrictB)
+      drawLine(painter, matrix, matrixInv, pixelSize, a, a + ab, restrictA,
+               restrictB, alpha);
   } else {
-    if (restrictA) drawLine(matrix, matrixInv, pixelSize, a, a + ag, false, false, alpha);
-    if (restrictB) drawLine(matrix, matrixInv, pixelSize, b, b + ag, false, false, alpha);
+    if (restrictA)
+      drawLine(painter, matrix, matrixInv, pixelSize, a, a + ag, false, false,
+               alpha);
+    if (restrictB)
+      drawLine(painter, matrix, matrixInv, pixelSize, b, b + ag, false, false,
+               alpha);
   }
 
   double minStepX = fabs(minStep*abLen*abpAgK);
@@ -283,20 +273,22 @@ void TAssistantLine::drawGrid(
       
       TPointD ca = a + ag*x;
       TPointD cb = ca + ab*(abk*x);
-      drawLine(matrix, matrixInv, pixelSize, ca, cb, restrictA, restrictB, alpha*curAlpha);
+      drawLine(painter, matrix, matrixInv, pixelSize, ca, cb, restrictA,
+               restrictB, alpha * curAlpha);
     }
   } else {
     double dx = fabs(x1 - x0);
     if (dx < minStepX) return;
     for(double x = x0 + ceil((minX - x0)/dx)*dx; x < maxX; x += dx) {
       TPointD ca = a + ag*x;
-      drawLine(matrix, matrixInv, pixelSize, ca, ca + ab, restrictA, restrictB, alpha);
+      drawLine(painter, matrix, matrixInv, pixelSize, ca, ca + ab, restrictA,
+               restrictB, alpha);
     }
   }
 }
 
-
-void TAssistantLine::draw(TToolViewer*, bool enabled) const {
+void TAssistantLine::draw(TToolPainter &painter, TToolViewport *,
+                          bool enabled) const {
   double alpha = getDrawingAlpha(enabled);
   bool restrictA = getRestrictA();
   bool restrictB = getRestrictB();
@@ -306,12 +298,9 @@ void TAssistantLine::draw(TToolViewer*, bool enabled) const {
 
   // common data about viewport
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine matrix = (projection*modelview).get2d();
+  TAffine matrix    = painter.toVisibleArea();
   TAffine matrixInv = matrix.inv();
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize  = painter.pixelSize();
 
   // calculate range
   TPointD aa = matrix*m_a.position;
@@ -329,15 +318,9 @@ void TAssistantLine::draw(TToolViewer*, bool enabled) const {
   if (!success) {
     // line is out of screen, bud grid still can be visible
     if (grid && getParallel())
-        drawGrid(
-          m_a.position,
-          m_b.position,
-          m_grid0.position,
-          m_grid1.position,
-          restrictA,
-          restrictB,
-          perspective,
-          getDrawingGridAlpha() );
+      drawGrid(painter, m_a.position, m_b.position, m_grid0.position,
+               m_grid1.position, restrictA, restrictB, perspective,
+               getDrawingGridAlpha());
     return;
   }
   
@@ -345,34 +328,24 @@ void TAssistantLine::draw(TToolViewer*, bool enabled) const {
   TPointD b = matrixInv*bb;
 
   // draw line
-  drawSegment(a, b, pixelSize, alpha);
+  drawSegment(painter, a, b, pixelSize, alpha);
 
   // draw restriction marks
   if (restrictA || (!parallel && grid && perspective))
-    drawDot(m_a.position);
-  if (restrictB)
-    drawDot(m_b.position);
+    drawDot(painter, m_a.position);
+  if (restrictB) drawDot(painter, m_b.position);
 
   if (grid) {
     if (getParallel()) {
-      drawGrid(
-        m_a.position,
-        m_b.position,
-        m_grid0.position,
-        m_grid1.position,
-        restrictA,
-        restrictB,
-        perspective,
-        getDrawingGridAlpha() );
+      drawGrid(painter, m_a.position, m_b.position, m_grid0.position,
+               m_grid1.position, restrictA, restrictB, perspective,
+               getDrawingGridAlpha());
     } else {
-      drawRuler(
-        a, b, m_grid0.position, m_grid1.position,
-        perspective ? &m_a.position : nullptr, getDrawingAlpha() );
+      drawRuler(painter, a, b, m_grid0.position, m_grid1.position,
+                perspective ? &m_a.position : nullptr, getDrawingAlpha());
     }
   }
 }
-
-
 
 //*****************************************************************************************
 //    Registration

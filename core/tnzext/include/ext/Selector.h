@@ -76,7 +76,7 @@ public:
 
   // what draw() worked out, for a designer to draw the selector with
   // (step 12c of doc/nexttoonz_core_noqt.md: the drawing is the
-  // designer's, OverallDesigner in tnzglview)
+  // designer's, the pinch tool's in tnztools)
   double height() const { return height_; }
   double pixelSize() const { return pixel_size_; }
   bool positionSelected() const { return isSelected_ == POSITION; }

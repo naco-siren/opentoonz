@@ -367,7 +367,8 @@ if(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE)
 endif()
 
 # The viewer's drawing in the core includes no Qt and no OpenGL, however
-# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md).
+# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md); nor do the
+# headers between a shell and the tools (step 6).
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
     add_test(NAME layout.viewer_includes
@@ -376,4 +377,14 @@ if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
             ${CMAKE_BINARY_DIR} ${NEXTTOONZ_ROOT}
     )
     set_tests_properties(layout.viewer_includes PROPERTIES LABELS layout)
+endif()
+
+# The tools draw through the canvas (step 7 of doc/nexttoonz_phase3_canvas.md).
+if(Python3_FOUND)
+    add_test(NAME layout.tools_without_opengl
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_tools_without_opengl.py
+            ${NEXTTOONZ_ROOT}
+    )
+    set_tests_properties(layout.tools_without_opengl PROPERTIES LABELS layout)
 endif()

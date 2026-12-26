@@ -1,0 +1,19 @@
+# 工具的手柄：在 viewer 里点中、拖动，画面上跟着变。编辑、选择、骨架、Plastic，平面视图和 3D 视图。画布上方负的 y 是 viewer 标题栏的按钮：1184 是 3D 视图，1163 是相机台
+scene plastic_basic
+cell 0 0
+key a
+stroke 674 439 720 400 760 380
+stroke 500 560 560 600 600 620
+key s
+stroke 250 380 700 600 1200 860
+stroke 700 640 740 600 760 580
+key v
+stroke 768 560 740 620 700 660
+cell 0 1
+key x
+stroke 674 559 700 520 720 480
+stroke 1034 559 1000 500 980 440
+key a
+stroke 1184 -32
+stroke 674 439 720 400 760 380
+stroke 1163 -32

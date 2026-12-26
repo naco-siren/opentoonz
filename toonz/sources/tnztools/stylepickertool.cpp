@@ -31,7 +31,6 @@
 #include "toonz/tcolumnfx.h"
 
 // TnzCore includes
-#include "drawutil.h"
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
 #include "tundo.h"
@@ -245,7 +244,7 @@ int StylePickerTool::pickStyleId(const TPointD& pos, const TMouseEvent& e,
   TAffine aff     = getViewer()->getViewMatrix() * getCurrentColumnMatrix();
   double scale2   = aff.det();
   int subsampling = level->getImageSubsampling(getCurrentFid());
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   int styleId =
       picker.pickStyleId(TScale(1.0 / subsampling) * pos + TPointD(-0.5, -0.5),
                          10.0, scale2, modeValue);
@@ -285,7 +284,7 @@ int StylePickerTool::pickFromColumn(int columnIndex, const TMouseEvent& e) {
   int subsampling = level->getImageSubsampling(cell.getFrameId());
   TPointD pickPos = TScale(1.0 / subsampling) * pos + TPointD(-0.5, -0.5);
   int modeValue   = m_colorType.getIndex();
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   int styleId = picker.pickStyleId(pickPos, 10.0, aff.det(), modeValue);
 
   // Lines mode: the ink of a pure paint pixel is not visible
@@ -321,9 +320,9 @@ void StylePickerTool::cancelOneShot() {
   getApplication()->getCurrentTool()->unsetPseudoTool();
 }
 
-QString StylePickerTool::updateEnabled(int rowIndex, int columnIndex) {
+std::wstring StylePickerTool::updateEnabled(int rowIndex, int columnIndex) {
   // The one-shot pick reads from the connected columns, not the current one
-  if (m_oneShot) return (enable(true), QString());
+  if (m_oneShot) return (enable(true), std::wstring());
   return TTool::updateEnabled(rowIndex, columnIndex);
 }
 
@@ -346,7 +345,7 @@ void StylePickerTool::mouseMove(const TPointD& pos, const TMouseEvent& e) {
   TAffine aff     = getViewer()->getViewMatrix() * getCurrentColumnMatrix();
   double scale2   = aff.det();
   int subsampling = level->getImageSubsampling(getCurrentFid());
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   TPointD pickPos(TScale(1.0 / subsampling) * pos + TPointD(-0.5, -0.5));
   int inkStyleId   = picker.pickStyleId(pickPos, 10.0, scale2, 1);
   int paintStyleId = picker.pickStyleId(pickPos, 10.0, scale2, 0);

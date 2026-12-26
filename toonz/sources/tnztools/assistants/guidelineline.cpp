@@ -3,8 +3,6 @@
 #include <tools/assistants/guidelineline.h>
 
 // TnzCore includes
-#include "tgl.h"
-
 
 //*****************************************************************************************
 //    TGuidelineLineBase implementation
@@ -102,13 +100,11 @@ TGuidelineLineBase::truncateLine(const TRectD &bounds, TPointD &p0, TPointD &p1)
   return truncateInfiniteLine(b, p0, p1);
 }
 
-void
-TGuidelineLineBase::drawLine(const TPointD &p0, const TPointD &p1, bool restrict0, bool restrict1, bool active, bool enabled) const {
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-
-  TAffine matrix = (projection*modelview).get2d();
+void TGuidelineLineBase::drawLine(TToolPainter &painter, const TPointD &p0,
+                                  const TPointD &p1, bool restrict0,
+                                  bool restrict1, bool active,
+                                  bool enabled) const {
+  TAffine matrix = painter.toVisibleArea();
   TPointD pp0 = matrix*p0;
   TPointD pp1 = matrix*p1;
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
@@ -117,11 +113,11 @@ TGuidelineLineBase::drawLine(const TPointD &p0, const TPointD &p1, bool restrict
      : restrict1              ? !truncateRay (oneBox, pp1, pp0) // pp1 first
      :                  !truncateInfiniteLine(oneBox, pp0, pp1) ) return;
 
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize  = painter.pixelSize();
   TAffine matrixInv = matrix.inv();
-  drawSegment(matrixInv*pp0, matrixInv*pp1, pixelSize, active, enabled);
+  drawSegment(painter, matrixInv * pp0, matrixInv * pp1, pixelSize, active,
+              enabled);
 }
-
 
 //*****************************************************************************************
 //    TGuidelineLine implementation
@@ -141,10 +137,10 @@ TGuidelineLine::transformPoint(const TTrackPoint &point) const {
   return p;
 }
 
-void
-TGuidelineLine::draw(bool active, bool enabled) const
-  { drawLine(p0, p1, true, true, active, enabled); }
-
+void TGuidelineLine::draw(TToolPainter &painter, bool active,
+                          bool enabled) const {
+  drawLine(painter, p0, p1, true, true, active, enabled);
+}
 
 //*****************************************************************************************
 //    TGuidelineInfiniteLine implementation
@@ -163,10 +159,10 @@ TGuidelineInfiniteLine::transformPoint(const TTrackPoint &point) const {
   return p;
 }
 
-void
-TGuidelineInfiniteLine::draw(bool active, bool enabled) const
-  { drawLine(p0, p1, false, false, active, enabled); }
-
+void TGuidelineInfiniteLine::draw(TToolPainter &painter, bool active,
+                                  bool enabled) const {
+  drawLine(painter, p0, p1, false, false, active, enabled);
+}
 
 //*****************************************************************************************
 //    TGuidelineRay implementation
@@ -185,7 +181,7 @@ TGuidelineRay::transformPoint(const TTrackPoint &point) const {
   return p;
 }
 
-void
-TGuidelineRay::draw(bool active, bool enabled) const
-  { drawLine(p0, p1, true, false, active, enabled); }
-
+void TGuidelineRay::draw(TToolPainter &painter, bool active,
+                         bool enabled) const {
+  drawLine(painter, p0, p1, true, false, active, enabled);
+}

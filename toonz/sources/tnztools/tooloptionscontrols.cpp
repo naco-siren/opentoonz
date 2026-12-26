@@ -1070,7 +1070,7 @@ void PegbarChannelField::onChange(TMeasuredValue *fld, bool addToUndo) {
     after.setValue(v);
   after.applyValues();
 
-  TToolViewer *viewer = m_tool->getViewer();
+  TToolViewport *viewer = m_tool->getViewer();
   if (viewer) m_tool->invalidate();
   setCursorPosition(0);
 

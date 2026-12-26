@@ -3,7 +3,6 @@
 #include "tools/tool.h"
 #include "tools/toolutils.h"
 #include "tthreadmessage.h"
-#include "tgl.h"
 #include "tstroke.h"
 #include "tvectorimage.h"
 #include "tmathutil.h"
@@ -287,22 +286,23 @@ public:
 
   TPropertyGroup *getProperties(int targetType) override { return &m_prop; }
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     TVectorImageP vi(getImage(false));
     if (!vi) return;
 
     // TAffine viewMatrix = getViewer()->getViewMatrix();
-    // glPushMatrix();
-    // tglMultMatrix(viewMatrix);
+    // painter.save();
+    // painter.concat(viewMatrix);
     if (m_type.getValue() == RECT) {
       if (!m_selectionRect.isEmpty())
-        ToolUtils::drawRect(m_selectionRect, TPixel::Black, 0x3F33, true);
+        ToolUtils::drawRect(painter, m_selectionRect, TPixel::Black, 0x3F33,
+                            true);
       return;
     }
 
     if (m_strokeIndex1 == -1 || m_strokeIndex1 >= (int)(vi->getStrokeCount()))
       return;
-    tglColor(TPixelD(0.1, 0.9, 0.1));
+    painter.setColor(TPixelD(0.1, 0.9, 0.1));
 
     TStroke *stroke1   = vi->getStroke(m_strokeIndex1);
     TThickPoint point1 = stroke1->getPoint(m_w1);
@@ -311,7 +311,7 @@ public:
     m_pixelSize  = getPixelSize();
     double thick = std::max(6.0 * m_pixelSize, point1.thick);
 
-    tglDrawCircle(point1, thick);
+    painter.drawCircle(point1, thick);
 
     TThickPoint point2;
 
@@ -321,14 +321,14 @@ public:
         point2           = stroke2->getPoint(m_w2);
         thick            = std::max(6.0 * m_pixelSize, point2.thick);
       } else {
-        tglColor(TPixelD(0.6, 0.7, 0.4));
+        painter.setColor(TPixelD(0.6, 0.7, 0.4));
         thick  = 4 * m_pixelSize;
         point2 = m_pos;
       }
-      tglDrawCircle(point2, thick);
-      tglDrawSegment(point1, point2);
+      painter.drawCircle(point2, thick);
+      painter.drawSegment(point1, point2);
     }
-    // glPopMatrix();
+    // painter.restore();
   }
 
   //-----------------------------------------------------------------------------

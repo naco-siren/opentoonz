@@ -36,7 +36,7 @@ public:
   void leftButtonDrag(const TPointD &pos);
   void leftButtonUp(const TPointD &pos);
 
-  void draw();
+  void draw(TToolPainter &painter);
 };
 
 #endif  // SETSAVEBOXTOOL_INCLUDED

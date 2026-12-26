@@ -2,12 +2,9 @@
 
 #include "rasterselectiontool.h"
 #include "vectorselectiontool.h"
-#include "drawutil.h"
-#include "tgl.h"  // drawutil.h no longer brings it (8d)
 #include "tenv.h"
 #include "tools/toolhandle.h"
 #include "toonz/tdistort.h"
-#include "toonz/glrasterpainter.h"
 #include "toonz/toonzimageutils.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/imageutils.h"
@@ -325,9 +322,7 @@ void DragSelectionTool::RasterDeformTool::addTransformUndo() {
 
 DragSelectionTool::RasterRotationTool::RasterRotationTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, false) {
-  m_rotation = new Rotation(this);
-}
+    : RasterDeformTool(tool, false), m_rotation(new Rotation(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -345,7 +340,9 @@ void DragSelectionTool::RasterRotationTool::leftButtonDrag(
 
 //-----------------------------------------------------------------------------
 
-void DragSelectionTool::RasterRotationTool::draw() { m_rotation->draw(); }
+void DragSelectionTool::RasterRotationTool::draw(TToolPainter &painter) {
+  m_rotation->draw(painter);
+}
 
 //=============================================================================
 // RasterFreeDeformTool
@@ -353,9 +350,7 @@ void DragSelectionTool::RasterRotationTool::draw() { m_rotation->draw(); }
 
 DragSelectionTool::RasterFreeDeformTool::RasterFreeDeformTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, true) {
-  m_freeDeform = new FreeDeform(this);
-}
+    : RasterDeformTool(tool, true), m_freeDeform(new FreeDeform(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -378,9 +373,7 @@ void DragSelectionTool::RasterFreeDeformTool::leftButtonUp(
 
 DragSelectionTool::RasterMoveSelectionTool::RasterMoveSelectionTool(
     RasterSelectionTool *tool)
-    : RasterDeformTool(tool, false) {
-  m_moveSelection = new MoveSelection(this);
-}
+    : RasterDeformTool(tool, false), m_moveSelection(new MoveSelection(this)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -409,9 +402,7 @@ void DragSelectionTool::RasterMoveSelectionTool::leftButtonDrag(
 
 DragSelectionTool::RasterScaleTool::RasterScaleTool(RasterSelectionTool *tool,
                                                     ScaleType type)
-    : RasterDeformTool(tool, true) {
-  m_scale = new Scale(this, type);
-}
+    : RasterDeformTool(tool, true), m_scale(new Scale(this, type)) {}
 
 //-----------------------------------------------------------------------------
 
@@ -775,13 +766,13 @@ void RasterSelectionTool::leftButtonDoubleClick(const TPointD &pos,
 
 //-----------------------------------------------------------------------------
 /*-- Paste後のフローティング状態の画像の描画 --*/
-void RasterSelectionTool::drawFloatingSelection() {
+void RasterSelectionTool::drawFloatingSelection(TToolPainter &painter) {
   double pixelSize =
       TTool::getApplication()->getCurrentTool()->getTool()->getPixelSize();
 
   TAffine aff = m_rasterSelection.getTransformation();
-  glPushMatrix();
-  tglMultMatrix(aff);
+  painter.save();
+  painter.concat(aff);
 
   // draw m_floatingSelection
   if (isFloating()) {
@@ -798,57 +789,56 @@ void RasterSelectionTool::drawFloatingSelection() {
     TRectD bbox       = points.getBox();
     TPointD center((bbox.getP00() + bbox.getP11()) * 0.5);
     if (TToonzImageP ti = (TToonzImageP)app)
-      GLRasterPainter::drawRaster(TTranslation(center), ti, false);
+      painter.drawRaster(TTranslation(center), ti);
     if (TRasterImageP ri = (TRasterImageP)app)
-      GLRasterPainter::drawRaster(TTranslation(center), ri, true);
+      painter.drawRaster(TTranslation(center), ri->getRaster());
   }
 
   std::vector<TStroke> strokes = m_rasterSelection.getStrokes();
   int i;
   for (i = 0; i < (int)strokes.size(); i++) {
     TStroke stroke = strokes[i];
-    glEnable(GL_LINE_STIPPLE);
-    glLineStipple(1, 0xF0F0);
-    tglColor(TPixel32::Black);
-    drawStrokeCenterline(stroke, pixelSize);
-    glDisable(GL_LINE_STIPPLE);
+    painter.setStipple(0xF0F0);
+    painter.setColor(TPixel32::Black);
+    painter.drawStrokeCenterline(stroke, pixelSize);
+    painter.setSolid();
   }
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------
 
-void RasterSelectionTool::draw() {
+void RasterSelectionTool::draw(TToolPainter &painter) {
   TImageP image    = getImage(false);
   TToonzImageP ti  = (TToonzImageP)image;
   TRasterImageP ri = (TRasterImageP)image;
   if (!ti && !ri) return;
 
   if (m_setSaveboxTool && m_modifySavebox.getValue()) {
-    m_setSaveboxTool->draw();
+    m_setSaveboxTool->draw(painter);
     return;
   }
 
-  glPushMatrix();
+  painter.save();
 
   /*-- フローティング画像の描画 --*/
-  drawFloatingSelection();
+  drawFloatingSelection(painter);
 
   if (m_strokeSelectionType.getValue() == POLYLINE_SELECTION &&
       !m_rasterSelection.isFloating())
-    drawPolylineSelection();
+    drawPolylineSelection(painter);
   else if (m_strokeSelectionType.getValue() == FREEHAND_SELECTION &&
            !m_rasterSelection.isFloating())
-    drawFreehandSelection();
+    drawFreehandSelection(painter);
   if (m_rasterSelection.isEmpty()) m_bboxs.clear();
 
   /*-- 選択範囲の変形ハンドルの描画 --*/
-  if (getBBoxsCount() > 0) drawCommandHandle(image.getPointer());
+  if (getBBoxsCount() > 0) drawCommandHandle(painter, image.getPointer());
 
   /*-- 選択範囲の四角形の描画 --*/
   if (m_selecting && !m_selectingRect.isEmpty())
-    drawRectSelection(image.getPointer());
+    drawRectSelection(painter, image.getPointer());
 
   /*-- バウンディングボックスの描画 --*/
   /*
@@ -860,7 +850,7 @@ true);
 }
 */
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------

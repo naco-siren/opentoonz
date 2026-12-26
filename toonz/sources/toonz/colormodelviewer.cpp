@@ -267,7 +267,7 @@ void ColorModelViewer::pick(const QPoint &p) {
   if (!currentPalette) return;
   /*- Cannot pick outside the screen -*/
   if (!m_imageViewer->rect().contains(p)) return;
-  StylePicker picker(this, img, currentPalette);
+  StylePicker picker(getDevicePixelRatio(this), img, currentPalette);
   QPoint viewP = m_imageViewer->mapFrom(this, p);
   TPointD pos  = m_imageViewer->getViewAff().inv() *
                 TPointD(viewP.x() - m_imageViewer->width() / 2,

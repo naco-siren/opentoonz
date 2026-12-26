@@ -6,8 +6,8 @@
 // TnzCore includes
 #include <tcommon.h>
 
-// Qt includes
-#include <QElapsedTimer>
+// STD includes
+#include <chrono>
 
 #undef DVAPI
 #undef DVVAR
@@ -26,12 +26,12 @@
 //    TToolTimer definition
 //*****************************************************************************************
 
-typedef qint64 TTimerTicks;
+typedef long long TTimerTicks;
 
 class DVAPI TToolTimer {
 private:
   static TToolTimer m_instance;
-  QElapsedTimer m_timer;
+  std::chrono::steady_clock::time_point m_start;
   TToolTimer();
 
 public:

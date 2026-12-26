@@ -22,7 +22,6 @@
 #include <toonz/sceneproperties.h>
 
 // TnzCore includes
-#include <tgl.h>
 #include <tproperty.h>
 #include <tmetaimage.h>
 #include <tpixelutils.h>
@@ -242,8 +241,9 @@ protected:
 
   Selection *selection;
   
-  // don't try to follow the pointer from history, it may be invalidated
-  typedef std::pair<const void*, int> HistoryItem;
+  // by the image's own number (TMetaImage::getId()): its address may be
+  // another image's by now
+  typedef std::pair<unsigned long long, int> HistoryItem;
   typedef std::vector<HistoryItem> History;
   History m_history;
 
@@ -381,8 +381,9 @@ public:
     { return isSelected() ? selection : 0; }
   
 protected:
-  void putHistory(const void *img, int assistantIndex) {
-    if (!img) return;
+  void putHistory(const TMetaImage *image, int assistantIndex) {
+    if (!image) return;
+    const unsigned long long img = image->getId();
     for(History::iterator i = m_history.begin(); i != m_history.end(); )
       if (i->first == img) i = m_history.erase(i); else ++i;
     if (m_history.size() >= 10) m_history.pop_back();
@@ -393,7 +394,7 @@ protected:
     int index = -1;
     if (Closer closer = read(ModeImage))
       for(History::iterator i = m_history.begin(); i != m_history.end(); ++i)
-        if (i->first == m_readImage) index = i->second;
+        if (i->first == m_readImage->getId()) index = i->second;
     if (index < 0) resetCurrentPoint(true, false); else chooseAssistant(index);
   }
   
@@ -816,7 +817,7 @@ public:
     getViewer()->GLInvalidateAll();
   }
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     m_currentGuidelines.clear();
     TPointD position = m_currentPosition + m_currentPointOffset;
   
@@ -847,9 +848,9 @@ public:
         {
           if (dynamic_cast<const TReplicator*>(base)) {
             ++index;
-            base->drawEdit(getViewer(), index);
+            base->drawEdit(painter, getViewer(), index);
           } else {
-            base->drawEdit(getViewer());
+            base->drawEdit(painter, getViewer());
           }
           
           if (const TAssistant *assistant = dynamic_cast<const TAssistant*>(base))
@@ -866,39 +867,38 @@ public:
     TImage *img = getImage(false);
     
     // draw assistans and guidelines from other layers
-    TAssistant::scanAssistants(
-      this,          // tool
-      &position, 1,  // pointer positions
-      &m_currentGuidelines, // out guidelines
-      true,          // draw
-      false,         // enabled only
-      false,         // mark enabled
-      true,          // draw guidelines
-      img );         // skip image
-    
+    TAssistant::scanAssistants(this,                  // tool
+                               &position, 1,          // pointer positions
+                               &m_currentGuidelines,  // out guidelines
+                               &painter,              // draw
+                               false,                 // enabled only
+                               false,                 // mark enabled
+                               true,                  // draw guidelines
+                               img);                  // skip image
+
     // draw replicators from other layers
-    TReplicator::scanReplicators(
-      this,          // tool
-      nullptr,       // in/out points
-      nullptr,       // out modifiers
-      true,          // draw
-      false,         // enabled only
-      false,         // mark enabled
-      false,         // draw points
-      img );         // skip image
-    
+    TReplicator::scanReplicators(this,     // tool
+                                 nullptr,  // in/out points
+                                 nullptr,  // out modifiers
+                                 &painter,
+                                 true,   // draw
+                                 false,  // enabled only
+                                 false,  // mark enabled
+                                 false,  // draw points
+                                 img);   // skip image
+
     // draw replicator points
     m_replicatorPoints.clear();
     m_replicatorPoints.push_back(position);
-    TReplicator::scanReplicators(
-      this,          // tool
-      &m_replicatorPoints, // in/out points
-      nullptr,       // out modifiers
-      false,         // draw
-      false,         // enabled only
-      false,         // mark enabled
-      true,          // draw points
-      nullptr );     // skip image
+    TReplicator::scanReplicators(this,                 // tool
+                                 &m_replicatorPoints,  // in/out points
+                                 nullptr,              // out modifiers
+                                 &painter,
+                                 false,     // draw
+                                 false,     // enabled only
+                                 false,     // mark enabled
+                                 true,      // draw points
+                                 nullptr);  // skip image
   }
 };
 

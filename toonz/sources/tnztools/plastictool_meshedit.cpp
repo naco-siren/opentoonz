@@ -2,7 +2,7 @@
 
 // TnzCore includes
 #include "tmeshimage.h"
-#include "tgl.h"
+#include "tools/toolmenu.h"
 #include "tundo.h"
 
 // TnzExt includes
@@ -1106,41 +1106,33 @@ void PlasticTool::leftButtonUp_mesh(const TPointD &pos, const TMouseEvent &me) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_mesh(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuActions_mesh(TToolMenu &menu) {
   if (!m_meSel.isEmpty()) {
     if (m_meSel.hasSingleObject()) {
       const MeshIndex &mIdx    = m_meSel.objects().front();
       const TTextureMesh &mesh = *m_mi->meshes()[mIdx.m_meshIdx];
 
       if (::testSwapEdge(mesh, mIdx.m_idx)) {
-        QAction *swapEdge = menu->addAction(tr("Swap Edge"));
-        ret = ret && connect(swapEdge, SIGNAL(triggered()), &l_plasticTool,
-                             SLOT(swapEdge_mesh_undo()));
+        menu.addAction(tr("Swap Edge").toStdWString(),
+                       [] { l_plasticTool.swapEdge_mesh_undo(); });
       }
 
       if (::testCollapseEdge(mesh, mIdx.m_idx)) {
-        QAction *collapseEdge = menu->addAction(tr("Collapse Edge"));
-        ret = ret && connect(collapseEdge, SIGNAL(triggered()), &l_plasticTool,
-                             SLOT(collapseEdge_mesh_undo()));
+        menu.addAction(tr("Collapse Edge").toStdWString(),
+                       [] { l_plasticTool.collapseEdge_mesh_undo(); });
       }
 
-      QAction *splitEdge = menu->addAction(tr("Split Edge"));
-      ret = ret && connect(splitEdge, SIGNAL(triggered()), &l_plasticTool,
-                           SLOT(splitEdge_mesh_undo()));
+      menu.addAction(tr("Split Edge").toStdWString(),
+                     [] { l_plasticTool.splitEdge_mesh_undo(); });
     }
 
     if (::testCutMesh(*m_mi, m_meSel)) {
-      QAction *cutEdges = menu->addAction(tr("Cut Mesh"));
-      ret = ret && connect(cutEdges, SIGNAL(triggered()), &l_plasticTool,
-                           SLOT(cutEdges_mesh_undo()));
+      menu.addAction(tr("Cut Mesh").toStdWString(),
+                     [] { l_plasticTool.cutEdges_mesh_undo(); });
     }
 
-    menu->addSeparator();
+    menu.addSeparator();
   }
-
-  assert(ret);
 }
 
 //------------------------------------------------------------------------
@@ -1231,22 +1223,22 @@ void PlasticTool::cutEdges_mesh_undo() {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw_mesh() {
+void PlasticTool::draw_mesh(TToolPainter &painter) {
   struct Locals {
     PlasticTool *m_this;
     double m_pixelSize;
 
-    void drawLine(const TPointD &a, const TPointD &b) {
-      glVertex2d(a.x, a.y);
-      glVertex2d(b.x, b.y);
+    void drawLine(TToolPainter &painter, const TPointD &a, const TPointD &b) {
+      painter.vertex(a.x, a.y);
+      painter.vertex(b.x, b.y);
     }
 
-    void drawVertexSelections() {
+    void drawVertexSelections(TToolPainter &painter) {
       typedef MeshSelection::objects_container objects_container;
       const objects_container &objects = m_this->m_mvSel.objects();
 
-      glColor3ub(255, 0, 0);  // Red
-      glLineWidth(1.0f);
+      painter.setColor(TPixel32(255, 0, 0));  // Red
+      painter.setLineWidth(1.0f);
 
       const double hSize = MESH_SELECTED_HANDLE_SIZE * m_pixelSize;
 
@@ -1255,18 +1247,18 @@ void PlasticTool::draw_mesh() {
         const TTextureVertex &vx =
             m_this->m_mi->meshes()[vt->m_meshIdx]->vertex(vt->m_idx);
 
-        ::drawFullSquare(vx.P(), hSize);
+        ::drawFullSquare(painter, vx.P(), hSize);
       }
     }
 
-    void drawEdgeSelections() {
+    void drawEdgeSelections(TToolPainter &painter) {
       typedef MeshSelection::objects_container objects_container;
       const objects_container &objects = m_this->m_meSel.objects();
 
-      glColor3ub(0, 0, 255);  // Blue
-      glLineWidth(2.0f);
+      painter.setColor(TPixel32(0, 0, 255));  // Blue
+      painter.setLineWidth(2.0f);
 
-      glBegin(GL_LINES);
+      painter.begin(TToolPainter::Lines);
 
       objects_container::const_iterator et, eEnd = objects.end();
       for (et = objects.begin(); et != eEnd; ++et) {
@@ -1276,29 +1268,29 @@ void PlasticTool::draw_mesh() {
             &vx1 =
                 m_this->m_mi->meshes()[et->m_meshIdx]->edgeVertex(et->m_idx, 1);
 
-        drawLine(vx0.P(), vx1.P());
+        drawLine(painter, vx0.P(), vx1.P());
       }
 
-      glEnd();
+      painter.end();
     }
 
-    void drawVertexHighlights() {
+    void drawVertexHighlights(TToolPainter &painter) {
       if (m_this->m_mvHigh) {
         const MeshIndex &vHigh = m_this->m_mvHigh;
 
         const TTextureMesh::vertex_type &vx =
             m_this->m_mi->meshes()[vHigh.m_meshIdx]->vertex(vHigh.m_idx);
 
-        glColor3ub(255, 0, 0);  // Red
-        glLineWidth(1.0f);
+        painter.setColor(TPixel32(255, 0, 0));  // Red
+        painter.setLineWidth(1.0f);
 
         const double hSize = MESH_HIGHLIGHTED_HANDLE_SIZE * m_pixelSize;
 
-        ::drawSquare(vx.P(), hSize);
+        ::drawSquare(painter, vx.P(), hSize);
       }
     }
 
-    void drawEdgeHighlights() {
+    void drawEdgeHighlights(TToolPainter &painter) {
       if (m_this->m_meHigh) {
         const MeshIndex &eHigh = m_this->m_meHigh;
 
@@ -1309,19 +1301,18 @@ void PlasticTool::draw_mesh() {
                 eHigh.m_idx, 1);
 
         {
-          glPushAttrib(GL_LINE_BIT);
+          painter.saveStyle();
 
-          glEnable(GL_LINE_STIPPLE);
-          glLineStipple(1, 0xCCCC);
+          painter.setStipple(0xCCCC);
 
-          glColor3ub(0, 0, 255);  // Blue
-          glLineWidth(1.0f);
+          painter.setColor(TPixel32(0, 0, 255));  // Blue
+          painter.setLineWidth(1.0f);
 
-          glBegin(GL_LINES);
-          drawLine(vx0.P(), vx1.P());
-          glEnd();
+          painter.begin(TToolPainter::Lines);
+          drawLine(painter, vx0.P(), vx1.P());
+          painter.end();
 
-          glPopAttrib();
+          painter.restoreStyle();
         }
       }
     }
@@ -1332,10 +1323,10 @@ void PlasticTool::draw_mesh() {
 
   // Draw additional overlays
   if (m_mi) {
-    locals.drawVertexSelections();
-    locals.drawEdgeSelections();
+    locals.drawVertexSelections(painter);
+    locals.drawEdgeSelections(painter);
 
-    locals.drawVertexHighlights();
-    locals.drawEdgeHighlights();
+    locals.drawVertexHighlights(painter);
+    locals.drawEdgeHighlights(painter);
   }
 }

@@ -1,0 +1,281 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/vector_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-34739d64 2=v2-1f082068 3=v2-03199369 4=v2-41453a12 5=v2-87b7e19e 6=v2-79ed6f4d 7=v2-d614dfca 8=v2-17ad4cec
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_circle.1 1:vec_circle.2 2:vec_circle.3 3:vec_circle.4 4:vec_circle.5 5:vec_circle.6 6:vec_circle.7 7:vec_circle.8
+newlevel vector v 1 4 1 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 0ed5c422
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3:v.4
+frames v 1
+  signals frame selection
+  current: row 0 column 1 frame 1 level v object Col2 sheet top
+  selection: frames 1
+tool T_Brush
+press l - -80,-60 -40,0 0,20 60,50 90,60
+  signals level
+  history: 2 of 2 1 Vector Brush Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-cbaa7f62 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+press l s -90,40 -40,40 20,60 80,40
+  signals level
+  history: 3 of 3 1 Vector Brush Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-3e8f2743 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+key Escape -
+  returned left to the shortcuts, taken
+key Shift s
+  returned left to the shortcuts, taken
+key Up -
+  returned left to the shortcuts, taken
+frames v 1
+tool T_Selection
+  signals selection
+  selection: StrokeSelection
+press l - 0,20
+  signals selectionChanged
+key Up -
+  returned wanted, taken
+  signals level
+  history: 4 of 4 0 Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-9254744d 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+key Right s
+  returned wanted, taken
+  signals level
+  history: 5 of 5 0 Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-6965da2a 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+key Left k
+  returned wanted, taken
+  signals level
+  history: 6 of 6 0 Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-198c0823 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+key Down c
+  returned wanted, taken
+  signals level
+  history: 7 of 7 0 Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+key PgUp -
+  returned left to the shortcuts, taken
+menu 0,0
+  MENU &Remove Vector Overflow | &Sort Strokes with Palette Order | - | &Group | - | &Move to Front | &Move Forward One | - | - | Save as Custom Vector Brush... | Full Screen Mode | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+press l - -200,-150 -100,-100 0,0 150,120 200,150
+  signals selectionChanged*2
+menu 0,0
+  MENU &Remove Vector Overflow | &Sort Strokes with Palette Order | - | &Group | - | &Move to Front | &Move Forward One | &Move to Back | &Move Back One | - | - | Save as Custom Vector Brush... | Full Screen Mode | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+menu 0,0 &Group
+  MENU &Remove Vector Overflow | &Sort Strokes with Palette Order | - | &Group | - | &Move to Front | &Move Forward One | &Move to Back | &Move Back One | - | - | Save as Custom Vector Brush... | Full Screen Mode | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+  CHOSE &Group
+  signals level
+  history: 8 of 8 0 Group   Level : v  Frame : 1
+menu 0,0
+  MENU &Remove Vector Overflow | &Sort Strokes with Palette Order | - | &Ungroup | - | - | Save as Custom Vector Brush... | Full Screen Mode | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | &Enter Group | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+key Up -
+  returned wanted, taken
+  signals level
+  history: 9 of 9 0 Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-e47110b3 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+undo
+  signals level*2 xsheet
+  history: 8 of 9 0 Group   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+frames v 1
+  signals selection
+  selection: frames 1
+tool T_ControlPointEditor
+  signals selection*2
+  selection: ControlPointSelection
+press l - 0,20
+press l - -200,-150 0,0 200,150
+key Up -
+  returned left to the shortcuts, taken
+key Up s
+  returned left to the shortcuts, taken
+key Left -
+  returned left to the shortcuts, taken
+menu 0,0
+  MENU Full Screen Mode | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
+undo
+  signals level
+  history: 7 of 9 0 Tool   Level : v  Frame : 1
+frames v 2
+  signals frame selection
+  current: row 0 column 1 frame 2 level v object Col2 sheet top
+  selection: frames 2
+tool T_Geometric
+option Shape:=Polyline
+press l - -80,-60
+  history: 8 of 8 6 Unidentified Action
+press l - 0,60
+  history: 9 of 9 6 Unidentified Action
+press l - 80,-60
+  history: 10 of 10 6 Unidentified Action
+key Return -
+  returned left to the shortcuts, taken
+  signals level
+  history: 8 of 8 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v1-b0640346 3=v0-d41d8cd9 4=v0-d41d8cd9
+press l - -40,-40
+  history: 9 of 9 6 Unidentified Action
+press l - 0,20
+  history: 10 of 10 6 Unidentified Action
+press l - 60,20
+  history: 11 of 11 6 Unidentified Action
+key Escape -
+  returned left to the shortcuts, taken
+  history: 8 of 8 1 Vector Brush Tool   Level : v  Frame : 2
+press l - 60,-20
+  history: 9 of 9 6 Unidentified Action
+press l - 20,40
+  history: 10 of 10 6 Unidentified Action
+press l - 30,-60
+  history: 11 of 11 6 Unidentified Action
+key Enter k
+  returned left to the shortcuts, taken
+  signals level
+  history: 9 of 9 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v0-d41d8cd9 4=v0-d41d8cd9
+option Shape:=MultiArc
+press l - -80,0
+  history: 10 of 10 6 Unidentified Action
+press l - 0,0
+  history: 11 of 11 6 Unidentified Action
+press l - -40,50
+  history: 12 of 12 6 Unidentified Action
+key Return -
+  returned left to the shortcuts, taken
+  signals level
+  history: 10 of 10 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v3-dc2f7262 3=v0-d41d8cd9 4=v0-d41d8cd9
+undo
+  signals xsheet
+  history: 9 of 10 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v0-d41d8cd9 4=v0-d41d8cd9
+frames v 3
+  signals frame selection*2 selectionChanged
+  current: row 0 column 1 frame 3 level v object Col2 sheet top
+  selection: frames 3
+tool T_Type
+press l - -100,0
+  signals selection
+  selection: none
+type abC
+key Backspace -
+  returned wanted, taken
+clipboard deF
+  clipboard: QMimeData
+key V c
+  returned wanted, taken
+key Left k
+  returned wanted, taken
+key Left -
+  returned wanted, taken
+type x
+key Home -
+  returned wanted, taken
+key Del -
+  returned wanted, taken
+key End -
+  returned wanted, taken
+key Return -
+  returned wanted, taken
+key Shift s
+  returned wanted, taken
+type g
+key Up -
+  returned wanted, taken
+type h
+key Escape -
+  returned wanted, taken
+  signals level
+  history: 10 of 10 0 Type Tool   Level : v  Frame : 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v28-c20c458d 4=v0-d41d8cd9
+undo
+  signals xsheet
+  history: 9 of 10 1 Vector Brush Tool   Level : v  Frame : 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v0-d41d8cd9 4=v0-d41d8cd9
+redo
+  signals xsheet
+  history: 10 of 10 0 Type Tool   Level : v  Frame : 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v28-c20c458d 4=v0-d41d8cd9
+frames v 1
+  signals frame selection
+  current: row 0 column 1 frame 1 level v object Col2 sheet top
+  selection: frames 1
+tool T_Fill
+key Escape -
+  returned left to the shortcuts, taken
+key Up -
+  returned left to the shortcuts, taken
+tool T_Eraser
+press l - 0,60 0,20 0,-20
+  signals level
+  history: 11 of 11 2 Vector Eraser Tool   Level : v  Frame : 1
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v3-6b62094f 2=v2-e697f5b7 3=v28-c20c458d 4=v0-d41d8cd9
+undo
+  signals xsheet
+  history: 10 of 11 0 Type Tool   Level : v  Frame : 3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v2-1fe1064a 2=v2-e697f5b7 3=v28-c20c458d 4=v0-d41d8cd9
+tool T_Tape
+hover - 0,0 -80,-60 90,60
+tool T_Hook
+  signals selection
+  selection: HookSelection
+press l - 30,30
+  history: 11 of 11 0 Unidentified Action
+tool T_Tracker
+  signals selection
+  selection: none
+press l - 30,30
+key Up -
+  returned wanted, taken
+key Left -
+  returned wanted, taken
+key Right -
+  returned wanted, taken
+key 0 - 0
+  returned left to the shortcuts, taken
+key Up s
+  returned left to the shortcuts, taken
+key PgDown -
+  returned left to the shortcuts, taken
+key PgUp -
+  returned left to the shortcuts, taken
+undo
+  history: 10 of 11 0 Type Tool   Level : v  Frame : 3
+frames v 4
+  signals frame selection
+  current: row 0 column 1 frame 4 level v object Col2 sheet top
+  selection: frames 4
+key Up -
+  returned left to the shortcuts, taken
+  signals frame selection selectionChanged
+  current: row 0 column 1 frame 3 level v object Col2 sheet top
+  selection: frames 3
+key Left -
+  returned left to the shortcuts, taken
+  signals frame selectionChanged
+  current: row 0 column 1 frame 2 level v object Col2 sheet top
+  selection: frames 2
+key Right -
+  returned left to the shortcuts, taken
+  signals frame selectionChanged
+  current: row 0 column 1 frame 3 level v object Col2 sheet top
+  selection: frames 3
+key Down -
+  returned left to the shortcuts, taken
+  signals frame selectionChanged
+  current: row 0 column 1 frame 4 level v object Col2 sheet top
+  selection: frames 4
+DONE

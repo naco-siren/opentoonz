@@ -48,7 +48,7 @@ public:
   virtual void draw(Selector *);
 
   //! The square of a pixel's size in the current coordinates: 1 here;
-  //! OverallDesigner (tnzglview) reads it from the OpenGL matrix.
+  //! the pinch tool's designer asks its painter.
   virtual double getPixelSize2() const;
 };
 }

@@ -1,9 +1,9 @@
 #include "controlpointeditortool.h"
+#include "tools/toolmenu.h"
 
 #include "tundo.h"
 #include "tthreadmessage.h"
 #include "tvectorimage.h"
-#include "drawutil.h"
 #include "tenv.h"
 
 #include "tools/tool.h"
@@ -15,16 +15,14 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/strokegenerator.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/stage2.h"
 #include "toonz/tstageobject.h"
 
 #include "toonzqt/tselectionhandle.h"
-#include <QKeyEvent>
 #include "toonz/txshcell.h"
-#include "tgl.h"
 
 using namespace ToolUtils;
 
@@ -160,11 +158,11 @@ TPointD ControlPointEditorTool::calculateSnap(TPointD pos) {
   return snapPoint;
 }
 
-void ControlPointEditorTool::drawSnap() {
+void ControlPointEditorTool::drawSnap(TToolPainter &painter) {
   double thick = 6.0;
   if (m_foundSnap) {
-    tglColor(TPixelD(0.1, 0.9, 0.1));
-    tglDrawCircle(m_snapPoint, thick);
+    painter.setColor(TPixelD(0.1, 0.9, 0.1));
+    painter.drawCircle(m_snapPoint, thick);
   }
 }
 
@@ -278,28 +276,28 @@ void ControlPointEditorTool::getNearestStrokeColumnIndexes(
 
 //---------------------------------------------------------------------------
 
-void ControlPointEditorTool::drawMovingSegment() {
+void ControlPointEditorTool::drawMovingSegment(TToolPainter &painter) {
   int beforeIndex = m_moveSegmentLimitation.first;
   int nextIndex   = m_moveSegmentLimitation.second;
   if (m_action != SEGMENT_MOVEMENT || beforeIndex == -1 || nextIndex == -1 ||
       !m_moveControlPointEditorStroke.getStroke())
     return;
-  tglColor(TPixel::Green);
+  painter.setColor(TPixel::Green);
   double w0, w1;
   double q0, q1;
   getSegmentParameter(&m_moveControlPointEditorStroke, beforeIndex, nextIndex,
                       w0, w1, q0, q1);
   if (w0 != -1 && w1 != -1)  // Dovrebbero essere sempre diversi...
-    drawStrokeCenterline(*m_moveControlPointEditorStroke.getStroke(),
-                         getPixelSize(), w0, w1);
+    painter.drawStrokeCenterline(*m_moveControlPointEditorStroke.getStroke(),
+                                 getPixelSize(), w0, w1);
   if (q0 != -1 && q1 != -1)
-    drawStrokeCenterline(*m_moveControlPointEditorStroke.getStroke(),
-                         getPixelSize(), q0, q1);
+    painter.drawStrokeCenterline(*m_moveControlPointEditorStroke.getStroke(),
+                                 getPixelSize(), q0, q1);
 }
 
 //---------------------------------------------------------------------------
 
-void ControlPointEditorTool::drawControlPoint() {
+void ControlPointEditorTool::drawControlPoint(TToolPainter &painter) {
   TPixel color1         = TPixel(79, 128, 255);
   TPixel color2         = TPixel::White;
   TPixel color_handle   = TPixel(96, 64, 201);
@@ -319,36 +317,41 @@ void ControlPointEditorTool::drawControlPoint() {
     TThickPoint point = m_controlPointEditorStroke.getControlPoint(i);
     TPointD pa        = m_controlPointEditorStroke.getSpeedInPoint(i);
     TPointD pb        = m_controlPointEditorStroke.getSpeedOutPoint(i);
-    tglColor(color_handle);
-    tglDrawSegment(pa, point);
+    painter.setColor(color_handle);
+    painter.drawSegment(pa, point);
     if (i == pointIndex && pointType == ControlPointEditorStroke::SPEED_IN)
-      tglFillRect(pa.x - pix2_5, pa.y - pix2_5, pa.x + pix2_5, pa.y + pix2_5);
+      painter.fillRect(pa.x - pix2_5, pa.y - pix2_5, pa.x + pix2_5,
+                       pa.y + pix2_5);
     else
-      tglFillRect(pa.x - pix1_5, pa.y - pix1_5, pa.x + pix1_5, pa.y + pix1_5);
+      painter.fillRect(pa.x - pix1_5, pa.y - pix1_5, pa.x + pix1_5,
+                       pa.y + pix1_5);
 
-    tglDrawSegment(pb, point);
+    painter.drawSegment(pb, point);
     if (i == pointIndex && pointType == ControlPointEditorStroke::SPEED_OUT)
-      tglFillRect(pb.x - pix2_5, pb.y - pix2_5, pb.x + pix2_5, pb.y + pix2_5);
+      painter.fillRect(pb.x - pix2_5, pb.y - pix2_5, pb.x + pix2_5,
+                       pb.y + pix2_5);
     else
-      tglFillRect(pb.x - pix1_5, pb.y - pix1_5, pb.x + pix1_5, pb.y + pix1_5);
+      painter.fillRect(pb.x - pix1_5, pb.y - pix1_5, pb.x + pix1_5,
+                       pb.y + pix1_5);
 
-    tglColor(color1);
+    painter.setColor(color1);
 
     if (i == pointIndex &&
         pointType == ControlPointEditorStroke::CONTROL_POINT) {
-      tglFillRect(point.x - pix3_5, point.y - pix3_5, point.x + pix3_5,
-                  point.y + pix3_5);
+      painter.fillRect(point.x - pix3_5, point.y - pix3_5, point.x + pix3_5,
+                       point.y + pix3_5);
       if (!m_selection.isSelected(i)) {
-        tglColor(color2);
-        tglFillRect(point.x - pix2_5, point.y - pix2_5, point.x + pix2_5,
-                    point.y + pix2_5);
+        painter.setColor(color2);
+        painter.fillRect(point.x - pix2_5, point.y - pix2_5, point.x + pix2_5,
+                         point.y + pix2_5);
       }
     } else {
-      tglFillRect(point.x - pix2, point.y - pix2, point.x + pix2,
-                  point.y + pix2);
+      painter.fillRect(point.x - pix2, point.y - pix2, point.x + pix2,
+                       point.y + pix2);
       if (!m_selection.isSelected(i)) {
-        tglColor(color2);
-        tglFillRect(point.x - pix, point.y - pix, point.x + pix, point.y + pix);
+        painter.setColor(color2);
+        painter.fillRect(point.x - pix, point.y - pix, point.x + pix,
+                         point.y + pix);
       }
     }
   }
@@ -356,7 +359,7 @@ void ControlPointEditorTool::drawControlPoint() {
 
 //---------------------------------------------------------------------------
 
-void ControlPointEditorTool::draw() {
+void ControlPointEditorTool::draw(TToolPainter &painter) {
   TVectorImageP vi(getImage(false));
   if (!m_draw) return;
 
@@ -373,13 +376,13 @@ void ControlPointEditorTool::draw() {
   {
     color1 = TPixel32::
         Black;  // TransparencyCheck::instance()->isEnabled()?TPixel32::White:TPixel32::Black;
-    drawRect(m_selectingRect, color1, 0x3F33, true);
+    drawRect(painter, m_selectingRect, color1, 0x3F33, true);
   } else if (m_action == FREEHAND_SELECTION && !m_track.isEmpty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    drawAllFragments(m_track);
+    painter.setColor(color);
+    drawAllFragments(painter, m_track);
   }
 
   if (m_controlPointEditorStroke.getControlPointCount() <= 0) return;
@@ -387,14 +390,14 @@ void ControlPointEditorTool::draw() {
   color1          = TPixel(79, 128, 255);
   color2          = TPixel::White;
   TStroke *stroke = m_controlPointEditorStroke.getStroke();
-  tglColor(color1);
-  drawStrokeCenterline(*stroke, getPixelSize());
+  painter.setColor(color1);
+  painter.drawStrokeCenterline(*stroke, getPixelSize());
 
-  drawControlPoint();
+  drawControlPoint(painter);
 
-  drawMovingSegment();
+  drawMovingSegment(painter);
 
-  drawSnap();
+  drawSnap(painter);
 }
 
 //---------------------------------------------------------------------------
@@ -818,7 +821,7 @@ void ControlPointEditorTool::leftButtonUp(const TPointD &realPos,
 
 //---------------------------------------------------------------------------
 
-void ControlPointEditorTool::addContextMenuItems(QMenu *menu) {
+void ControlPointEditorTool::addContextMenuItems(TToolMenu &menu) {
   m_isMenuViewed = true;
   m_selection.addMenuItems(menu);
 }
@@ -845,22 +848,22 @@ void ControlPointEditorTool::unlinkSpeedInOut(int pointIndex) {
 
 //---------------------------------------------------------------------------
 
-bool ControlPointEditorTool::keyDown(QKeyEvent *event) {
+bool ControlPointEditorTool::keyDown(const TKeyEvent &event) {
   TVectorImageP vi(getImage(true));
   if (!vi || (vi && m_selection.isEmpty())) return false;
 
   TPointD delta;
-  switch (event->key()) {
-  case Qt::Key_Up:
+  switch (event.key()) {
+  case TKeyEvent::Key_Up:
     delta.y = 1;
     break;
-  case Qt::Key_Down:
+  case TKeyEvent::Key_Down:
     delta.y = -1;
     break;
-  case Qt::Key_Left:
+  case TKeyEvent::Key_Left:
     delta.x = -1;
     break;
-  case Qt::Key_Right:
+  case TKeyEvent::Key_Right:
     delta.x = 1;
     break;
   default:
@@ -1005,17 +1008,13 @@ int ControlPointEditorTool::getCursorId() const {
 
 // returns true if the pressed key is recognized and processed in the tool
 // instead of triggering the shortcut command.
-bool ControlPointEditorTool::isEventAcceptable(QEvent *e) {
+bool ControlPointEditorTool::isEventAcceptable(const TKeyEvent &e) {
   if (!isEnabled()) return false;
   TVectorImageP vi(getImage(false));
   if (!vi || (vi && m_selection.isEmpty())) return false;
   // arrow keys will be used for moving the selected points
-  QKeyEvent *keyEvent = static_cast<QKeyEvent *>(e);
   // shift + arrow will not be recognized for now
-  if (keyEvent->modifiers() & Qt::ShiftModifier) return false;
-  int key = keyEvent->key();
-  return (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left ||
-          key == Qt::Key_Right);
+  return !e.isShiftPressed() && e.isArrow();
 }
 
 //=============================================================================

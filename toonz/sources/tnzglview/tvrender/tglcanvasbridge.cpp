@@ -27,4 +27,7 @@ void TGlStencilMasks::disableMask() {
 TLegacyGlCanvas::TLegacyGlCanvas()
     : m_canvas(TCanvasIRect(), m_masks, TGlCanvas::State::Callers) {}
 
+TLegacyGlCanvas::TLegacyGlCanvas(TGlCanvas::State state)
+    : m_canvas(m_masks, state) {}
+
 TLegacyGlCanvas::~TLegacyGlCanvas() {}

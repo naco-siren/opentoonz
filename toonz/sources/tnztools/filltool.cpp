@@ -31,11 +31,9 @@
 #include "toonz/stage2.h"
 #include "toonz/stagevisitor.h"
 #include "tstroke.h"
-#include "drawutil.h"
 #include "tsystem.h"
 #include "tinbetween.h"
 #include "tregion.h"
-#include "tgl.h"
 #include "trop.h"
 #include "tropcm.h"
 
@@ -60,7 +58,7 @@
 
 // For Qt translation support
 #include <QCoreApplication>
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 
 using namespace ToolUtils;
 
@@ -1382,13 +1380,13 @@ TApplicationQt::instance()->getCurrentFrameId();
 // AreaFillTool
 //-----------------------------------------------------------------------------
 
-void drawPolyline(const std::vector<TPointD> &points) {
+void drawPolyline(TToolPainter &painter, const std::vector<TPointD> &points) {
   if (points.empty()) return;
 
-  tglDrawCircle(points[0], 2);
+  painter.drawCircle(points[0], 2);
 
   for (UINT i = 0; i < points.size() - 1; i++)
-    tglDrawSegment(points[i], points[i + 1]);
+    painter.drawSegment(points[i], points[i + 1]);
 }
 
 //-----------------------------------------------------------------------------
@@ -1416,36 +1414,35 @@ AreaFillTool::AreaFillTool(TTool *parent)
     , m_autopaintLines(true)
     , m_bckStyleId(0) {}
 
-void AreaFillTool::draw() {
+void AreaFillTool::draw(TToolPainter &painter) {
   m_thick = m_parent->getPixelSize() / 2.0;
 
   TPixel color = TPixel32::Red;
   if (m_type == RECT) {
     if (m_frameRange && m_firstFrameSelected)
-      drawRect(m_firstRect, color, 0x3F33, true);
+      drawRect(painter, m_firstRect, color, 0x3F33, true);
     if (m_selecting || (m_frameRange && !m_firstFrameSelected))
-      drawRect(m_selectingRect, color, 0xFFFF, true);
+      drawRect(painter, m_selectingRect, color, 0xFFFF, true);
   } else if ((m_type == FREEHAND || m_type == POLYLINE || m_type == FREEPICK) &&
              m_frameRange) {
-    tglColor(color);
-    if (m_firstStroke) drawStrokeCenterline(*m_firstStroke, 1);
+    painter.setColor(color);
+    if (m_firstStroke) painter.drawStrokeCenterline(*m_firstStroke, 1);
   }
 
   if (m_type == POLYLINE && !m_polyline.empty()) {
-    glPushMatrix();
-    tglColor(TPixel::Red);
-    tglDrawCircle(m_polyline[0], 2);
-    glBegin(GL_LINE_STRIP);
-    for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-    tglVertex(m_mousePosition);
-    glEnd();
-    glPopMatrix();
+    painter.save();
+    painter.setColor(TPixel::Red);
+    painter.drawCircle(m_polyline[0], 2);
+    painter.begin(TToolPainter::LineStrip);
+    for (UINT i = 0; i < m_polyline.size(); i++) painter.vertex(m_polyline[i]);
+    painter.vertex(m_mousePosition);
+    painter.end();
+    painter.restore();
   } else if ((m_type == FREEHAND || m_type == FREEPICK) && !m_track.isEmpty()) {
-    tglColor(TPixelRGBM32(128, 128, 255, 76));
-    glPushMatrix();
-    drawFilledStroke(m_track);
-    drawAllFragments(m_track);
-    glPopMatrix();
+    painter.setColor(TPixelRGBM32(128, 128, 255, 76));
+    fillInside(painter, m_track);
+    painter.setColor(TPixelRGBM32(128, 128, 255));
+    drawAllFragments(painter, m_track);
   }
 }
 
@@ -1455,9 +1452,9 @@ int AreaFillTool::pick(const TImageP &image, const TPointD &pos,
   TVectorImageP vi = image;
   if (!ti && !vi) return 0;
 
-  TToolViewer *viewer = m_parent->getViewer();
+  TToolViewport *viewer = m_parent->getViewer();
 
-  StylePicker picker(viewer->viewerWidget(), image);
+  StylePicker picker(viewer->getDevPixRatio(), image);
   double scale2 = 1.0;
   if (vi) {
     TAffine aff =
@@ -1488,7 +1485,7 @@ void AreaFillTool::resetMulti() {
   m_level                 = xl ? xl->getSimpleLevel() : 0;
   m_firstFrameId = m_veryFirstFrameId = m_parent->getCurrentFid();
   if (m_firstStroke) {
-    if (m_firstStroke->getRefCount()) m_firstStroke->release();
+    m_firstStroke->release();
     m_firstStroke = 0;
   }
 }
@@ -1580,6 +1577,7 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
 
   int styleIndex = app->getCurrentLevelStyleIndex();
   if (m_frameRange) {  // stroke multi
+    stroke->addRef();
     if (m_firstFrameSelected && !slFidsPairs.empty()) {
       MultiAreaFiller filler(refImgTable, m_firstStroke, stroke, m_onlyUnfilled,
                              m_colorType, styleIndex, m_autopaintLines,
@@ -1591,6 +1589,7 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
 
       m_parent->invalidate(m_selectingRect.enlarge(2));
       if (e.isShiftPressed()) {
+        m_firstStroke->release();
         m_firstStroke  = stroke;
         m_firstFrameId = m_parent->getCurrentFid();
       } else {
@@ -1600,8 +1599,10 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
         } else
           app->getCurrentFrame()->setFid(m_veryFirstFrameId);
         resetMulti();
+        stroke->release();
       }
     } else {  // first frame
+      if (m_firstStroke) m_firstStroke->release();
       m_firstFrameSelected = true;
       m_firstStroke        = stroke;
       m_currCell =
@@ -1614,14 +1615,13 @@ void AreaFillTool::leftButtonDoubleClick(const TPointD &pos,
       OnionSkinMask osMask = app->getCurrentOnionSkin()->getOnionSkinMask();
       doStrokeAutofill(m_parent->getImage(true), stroke, m_onlyUnfilled, osMask,
                        m_level.getPointer(), m_parent->getCurrentFid());
-      delete stroke;  // Delete the stroke when using onion skin
     } else {
       fillAreaWithUndo(m_parent->getImage(true), refImgTable[imgId], TRectD(),
                        stroke, m_onlyUnfilled, m_colorType,
                        m_level.getPointer(), m_parent->getCurrentFid(),
                        styleIndex, m_autopaintLines, m_paintAllAPs);
-      // fillAreaWithUndo should take on the stroke property
     }
+    delete stroke;
     TTool *t = app->getCurrentTool()->getTool();
     if (t) t->notifyImageChanged();
   }
@@ -1746,6 +1746,7 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
         filler.processSequence(slFidsPairs);
         m_parent->invalidate(m_selectingRect.enlarge(2));
         if (e.isShiftPressed()) {
+          m_firstStroke->release();
           m_firstStroke  = stroke;
           m_firstFrameId = m_parent->getCurrentFid();
         } else {
@@ -1756,9 +1757,11 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
             app->getCurrentFrame()->setFrame(m_currCell.second);
           }
           resetMulti();
+          stroke->release();
         }
       } else  // first frame
       {
+        if (m_firstStroke) m_firstStroke->release();
         m_firstFrameSelected = true;
         m_firstRect          = m_selectingRect;
         m_firstStroke        = stroke;
@@ -1771,7 +1774,10 @@ void AreaFillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
     } else  // stroke non multi
     {
       std::string imgId = m_level->getImageId(m_parent->getCurrentFid(), 0);
-      if (!m_parent->getImage(true)) return;
+      if (!m_parent->getImage(true)) {
+        delete stroke;
+        return;
+      }
       if (m_onion) {
         OnionSkinMask osMask = app->getCurrentOnionSkin()->getOnionSkinMask();
         doStrokeAutofill(m_parent->getImage(true), stroke, m_onlyUnfilled,
@@ -1952,13 +1958,13 @@ public:
     m_parent->invalidate();
   }
 
-  void draw() {
+  void draw(TToolPainter &painter) {
     if (m_isEditing) {
-      tglColor(TPixel32::Red);
-      glBegin(GL_LINE_STRIP);
-      tglVertex(m_startPosition);
-      tglVertex(m_mousePosition);
-      glEnd();
+      painter.setColor(TPixel32::Red);
+      painter.begin(TToolPainter::LineStrip);
+      painter.vertex(m_startPosition);
+      painter.vertex(m_mousePosition);
+      painter.end();
     }
   }
 };
@@ -2402,8 +2408,8 @@ void FillTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 
 //-----------------------------------------------------------------------------
 
-bool FillTool::keyDown(QKeyEvent *e) {
-  if (e && e->key() == Qt::Key_Escape) {
+bool FillTool::keyDown(const TKeyEvent &e) {
+  if (e.key() == TKeyEvent::Key_Escape) {
     if (m_fillType.getValue() != NORMALFILL)
       m_areaFillTool->resetMulti();
     else
@@ -2609,28 +2615,28 @@ void FillTool::onFrameSwitched() {
 
 //-----------------------------------------------------------------------------
 
-void FillTool::draw() {
+void FillTool::draw(TToolPainter &painter) {
   if (Preferences::instance()->getFillOnlySavebox()) {
     TToonzImageP ti = (TToonzImageP)getImage(false);
     if (ti) {
       TRectD bbox =
           ToonzImageUtils::convertRasterToWorld(convert(ti->getBBox()), ti);
-      drawRect(bbox * ti->getSubsampling(), TPixel32(210, 210, 210), 0xF0F0,
-               true);
+      drawRect(painter, bbox * ti->getSubsampling(), TPixel32(210, 210, 210),
+               0xF0F0, true);
     }
   }
   if (m_fillType.getValue() != NORMALFILL) {
-    m_areaFillTool->draw();
+    m_areaFillTool->draw(painter);
     return;
   }
   if (m_colorType.getValue() == LINES && m_targetType == TTool::ToonzImage)
-    m_normalLineFillTool->draw();
+    m_normalLineFillTool->draw(painter);
   else if (m_frameRange.getValue() && m_firstFrameSelected) {
-    tglColor(TPixel::Red);
+    painter.setColor(TPixel::Red);
     invalidate();
-    drawCross(m_firstPoint, 6);
+    drawCross(painter, m_firstPoint, 6);
     // double distance = tdistance(m_firstPoint, m_mousePos);
-    drawLine(m_firstPoint, m_mousePos);
+    drawLine(painter, m_firstPoint, m_mousePos);
   }
 }
 
@@ -2641,7 +2647,7 @@ int FillTool::pick(const TImageP &image, const TPointD &pos, const int frame) {
   TVectorImageP vi = image;
   if (!ti && !vi) return 0;
 
-  StylePicker picker(getViewer()->viewerWidget(), image);
+  StylePicker picker(getViewer()->getDevPixRatio(), image);
   double scale2 = 1.0;
   if (vi) {
     TAffine aff = getViewer()->getViewMatrix() * getCurrentColumnMatrix(frame);

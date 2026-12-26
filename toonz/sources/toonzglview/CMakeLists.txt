@@ -12,9 +12,9 @@
 set(HEADERS
     ../include/toonz/toonzglview.h
     ../include/toonz/imagepaintergl.h
-    ../include/toonz/strokegeneratorgl.h
     ../include/toonz/openglpainter.h
     ../include/toonz/glrasterpainter.h
+    ../include/toonz/gltoolpainter.h
     ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/textureutils.h
     texturemanager.h
 )
@@ -22,13 +22,14 @@ set(HEADERS
 set(SOURCES
     toonzglview.cpp
     imagepainter.cpp
-    strokegeneratorgl.cpp
     # step 17.1d: RasterPainter's OpenGL, OpenGlPainter, the scene renders,
     # Plastic's textures and fallback
     stagevisitorgl.cpp
     scenerendergl.cpp
     plasticdeformerfxgl.cpp
     glrasterpainter.cpp
+    # the tools' painter on the OpenGL viewer
+    gltoolpainter.cpp
     texturemanager.cpp
     textureutils.cpp
     # step 17.1e: the vector rasterising fallbacks, TTextureStyle's drawing
@@ -66,7 +67,7 @@ target_link_libraries(toonzglview
         tnzbase
         tnzcore
         Qt5::Core Qt5::Gui Qt5::OpenGL
-        ${GL_LIB} ${GLU_LIB} ${GLEW_LIB}
+        ${GL_LIB} ${GLU_LIB} ${GLUT_LIB} ${GLEW_LIB}
 )
 if(BUILD_ENV_MSVC)
     target_link_libraries(toonzglview PRIVATE opengl32.lib glu32.lib)

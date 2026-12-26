@@ -5,10 +5,10 @@
 #include "toonzqt/imageutils.h"
 #include "trop.h"
 #include "tools/tool.h"
+#include "tools/toolviewer.h"
 #include "tstroke.h"
 #include "timageinfo.h"
 #include "timagecache.h"
-#include "tgl.h"
 
 #include "toonz/txsheethandle.h"
 #include "toonz/tframehandle.h"
@@ -48,7 +48,6 @@
 
 #include <QPainter>
 #include <QPainterPath>
-#include <QGLWidget>  // for QGLWidget::convertToGLFormat
 #include <QFont>
 #include <QFontMetrics>
 
@@ -161,89 +160,83 @@ TFrameId ToolUtils::getFrameId() {
 
 //------------------------------------------------------------
 
-void ToolUtils::drawRect(const TRectD &rect, const TPixel32 &color,
-                         unsigned short stipple, bool doContrast) {
-  GLint src, dst;
-  bool isEnabled;
-  tglColor(color);
+void ToolUtils::drawRect(TToolPainter &painter, const TRectD &rect,
+                         const TPixel32 &color, unsigned short stipple,
+                         bool doContrast) {
+  painter.setColor(color);
   if (doContrast) {
-    if (color == TPixel32::Black) tglColor(TPixel32(90, 90, 90));
-    isEnabled = glIsEnabled(GL_BLEND);
-    glGetIntegerv(GL_BLEND_SRC, &src);
-    glGetIntegerv(GL_BLEND_DST, &dst);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA);
+    if (color == TPixel32::Black) painter.setColor(TPixel32(90, 90, 90));
+    painter.setContrast(true);
   }
 
   if (stipple != 0xffff) {
-    glLineStipple(1, stipple);
-    glEnable(GL_LINE_STIPPLE);
+    painter.setStipple(stipple);
   }
 
-  glBegin(GL_LINE_STRIP);
-  tglVertex(rect.getP00());
-  tglVertex(rect.getP01());
-  tglVertex(rect.getP11());
-  tglVertex(rect.getP10());
-  tglVertex(rect.getP00());
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  if (doContrast) {
-    if (!isEnabled) glDisable(GL_BLEND);
-    glBlendFunc(src, dst);
-  }
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(rect.getP00());
+  painter.vertex(rect.getP01());
+  painter.vertex(rect.getP11());
+  painter.vertex(rect.getP10());
+  painter.vertex(rect.getP00());
+  painter.end();
+  painter.setSolid();
+  painter.setContrast(false);
 }
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::fillRect(const TRectD &rect, const TPixel32 &color) {
-  tglColor(color);
-  glBegin(GL_QUADS);
-  tglVertex(rect.getP00());
-  tglVertex(rect.getP01());
-  tglVertex(rect.getP11());
-  tglVertex(rect.getP10());
-  tglVertex(rect.getP00());
-  glEnd();
+void ToolUtils::fillRect(TToolPainter &painter, const TRectD &rect,
+                         const TPixel32 &color) {
+  painter.setColor(color);
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(rect.getP00());
+  painter.vertex(rect.getP01());
+  painter.vertex(rect.getP11());
+  painter.vertex(rect.getP10());
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawPoint(const TPointD &q, double pixelSize) {
+void ToolUtils::drawPoint(TToolPainter &painter, const TPointD &q,
+                          double pixelSize) {
   double size = pixelSize * 2.0;
-  glBegin(GL_QUADS);
-  glVertex2d(q.x - size, q.y - size);
-  glVertex2d(q.x - size, q.y + size);
-  glVertex2d(q.x + size, q.y + size);
-  glVertex2d(q.x + size, q.y - size);
-  glEnd();
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(q.x - size, q.y - size);
+  painter.vertex(q.x - size, q.y + size);
+  painter.vertex(q.x + size, q.y + size);
+  painter.vertex(q.x + size, q.y - size);
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawCross(const TPointD &q, double pixelSize) {
+void ToolUtils::drawCross(TToolPainter &painter, const TPointD &q,
+                          double pixelSize) {
   double size = pixelSize;
-  glBegin(GL_LINES);
-  glVertex2d(q.x - size, q.y);
-  glVertex2d(q.x + size, q.y);
-  glEnd();
-  glBegin(GL_LINES);
-  glVertex2d(q.x, q.y - size);
-  glVertex2d(q.x, q.y + size);
-  glEnd();
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(q.x - size, q.y);
+  painter.vertex(q.x + size, q.y);
+  painter.end();
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(q.x, q.y - size);
+  painter.vertex(q.x, q.y + size);
+  painter.end();
 }
 
-
 //-----------------------------------------------------------------------------
-void ToolUtils::drawLine(const TPointD &p0, const TPointD p1) {
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(p0.x, p0.y);
-  glVertex2d(p1.x, p1.y);
-  glEnd();
+void ToolUtils::drawLine(TToolPainter &painter, const TPointD &p0,
+                         const TPointD p1) {
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(p0.x, p0.y);
+  painter.vertex(p1.x, p1.y);
+  painter.end();
 }
     //-----------------------------------------------------------------------------
 
-void ToolUtils::drawArrow(const TSegment &s, double pixelSize) {
+void ToolUtils::drawArrow(TToolPainter &painter, const TSegment &s,
+                          double pixelSize) {
   TPointD v, vn;
 
   double length = s.getLength() * pixelSize;
@@ -254,10 +247,10 @@ void ToolUtils::drawArrow(const TSegment &s, double pixelSize) {
   vn = v;
 
   TPointD p1 = s.getP0() + v * length;
-  glBegin(GL_LINES);
-  tglVertex(s.getP0());
-  tglVertex(p1);
-  glEnd();
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(s.getP0());
+  painter.vertex(p1);
+  painter.end();
 
   v = v * length * 0.7;
 
@@ -265,42 +258,43 @@ void ToolUtils::drawArrow(const TSegment &s, double pixelSize) {
 
   TPointD p;
 
-  glBegin(GL_TRIANGLES);
+  painter.begin(TToolPainter::Triangles);
   p = s.getP0() + v + rotate90(vn);
-  tglVertex(p);
-  tglVertex(p1);
+  painter.vertex(p);
+  painter.vertex(p1);
   p = s.getP0() + v + rotate270(vn);
-  tglVertex(p);
-  glEnd();
+  painter.vertex(p);
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawSquare(const TPointD &pos, double r,
+void ToolUtils::drawSquare(TToolPainter &painter, const TPointD &pos, double r,
                            const TPixel32 &color) {
   TRectD rect(pos - TPointD(r, r), pos + TPointD(r, r));
-  tglColor(color);
-  glBegin(GL_LINE_STRIP);
-  tglVertex(rect.getP00());
-  tglVertex(rect.getP01());
-  tglVertex(rect.getP11());
-  tglVertex(rect.getP10());
-  tglVertex(rect.getP00());
-  glEnd();
+  painter.setColor(color);
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(rect.getP00());
+  painter.vertex(rect.getP01());
+  painter.vertex(rect.getP11());
+  painter.vertex(rect.getP10());
+  painter.vertex(rect.getP00());
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawRectWhitArrow(const TPointD &pos, double r) {
+void ToolUtils::drawRectWhitArrow(TToolPainter &painter, const TPointD &pos,
+                                  double r) {
   if (TTool::getApplication()->getCurrentObject()->isSpline()) return;
   TRectD rect(pos - TPointD(14 * r, 2 * r), pos + TPointD(14 * r, 2 * r));
-  tglColor(TPixel32::Black);
-  glBegin(GL_POLYGON);
-  tglVertex(rect.getP00());
-  tglVertex(rect.getP10());
-  tglVertex(rect.getP11());
-  tglVertex(rect.getP01());
-  glEnd();
+  painter.setColor(TPixel32::Black);
+  painter.begin(TToolPainter::Polygon);
+  painter.vertex(rect.getP00());
+  painter.vertex(rect.getP10());
+  painter.vertex(rect.getP11());
+  painter.vertex(rect.getP01());
+  painter.end();
 
   double par = 5 * r;
 
@@ -310,23 +304,23 @@ void ToolUtils::drawRectWhitArrow(const TPointD &pos, double r) {
   TPointD p12 = TPointD(p02.x, p02.y + par);
   TPointD p;
 
-  tglColor(TPixel32(130, 130, 130));
+  painter.setColor(TPixel32(130, 130, 130));
 
-  glBegin(GL_TRIANGLES);
+  painter.begin(TToolPainter::Triangles);
   p = p11 + rotate90(TPointD(0, par));
-  tglVertex(p);
-  tglVertex(p01);
+  painter.vertex(p);
+  painter.vertex(p01);
   p = p11 + rotate270(TPointD(0, par));
-  tglVertex(p);
-  glEnd();
+  painter.vertex(p);
+  painter.end();
 
-  glBegin(GL_TRIANGLES);
+  painter.begin(TToolPainter::Triangles);
   p = p12 + rotate90(TPointD(0, -par));
-  tglVertex(p);
-  tglVertex(p02);
+  painter.vertex(p);
+  painter.vertex(p02);
   p = p12 + rotate270(TPointD(0, -par));
-  tglVertex(p);
-  glEnd();
+  painter.vertex(p);
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
@@ -354,43 +348,44 @@ QRadialGradient ToolUtils::getBrushPad(int size, double hardness) {
 
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawCursor(TToolViewer* viewer, TTool* tool,
-    TPointD pos, int toolCursorId, bool addOffSet)
-{
-    if (!viewer || !tool) return;
-    if(addOffSet){
-        pos.x += 0.5;
-        pos.y += 0.5;
-    }
-    QCursor cursor = getToolCursor(toolCursorId);
-    QPixmap cursorPixmap = cursor.pixmap();
-    if (cursorPixmap.isNull()) return;
+void ToolUtils::drawCursor(TToolViewport *viewer, TTool *tool, TPointD pos,
+                           int toolCursorId, bool addOffSet) {
+  if (!viewer || !tool) return;
+  if (addOffSet) {
+    pos.x += 0.5;
+    pos.y += 0.5;
+  }
+  QCursor cursor       = getToolCursor(toolCursorId);
+  QPixmap cursorPixmap = cursor.pixmap();
+  if (cursorPixmap.isNull()) return;
 
-    QWidget* w = viewer->viewerWidget();
-    
-    TPointD dpiScale = viewer->getDpiScale();
-    TPointD scPos(pos.x * dpiScale.x, pos.y * dpiScale.y);
+  // (this draws on the widget of the Qt application, with Qt's painter)
+  TToolViewer *w = dynamic_cast<TToolViewer *>(viewer);
+  if (!w) return;
 
-    // worldToPos() gives device pixels with the origin at the bottom-left;
-    // the painter below works in logical pixels with the origin at the top.
-    TPointD brushWinD = viewer->worldToPos(tool->getMatrix() * scPos);
-    QPointF brushWin(brushWinD.x, viewer->height() - brushWinD.y);
-    brushWin /= viewer->getDevPixRatio();
+  TPointD dpiScale = viewer->getDpiScale();
+  TPointD scPos(pos.x * dpiScale.x, pos.y * dpiScale.y);
 
-    QPoint hot = cursor.hotSpot();
-    // logical size of the pixmap
-    QSizeF cursorSize =
-        QSizeF(cursorPixmap.size()) / cursorPixmap.devicePixelRatioF();
+  // worldToPos() gives device pixels with the origin at the bottom-left;
+  // the painter below works in logical pixels with the origin at the top.
+  TPointD brushWinD = viewer->worldToPos(tool->getMatrix() * scPos);
+  QPointF brushWin(brushWinD.x, w->height() - brushWinD.y);
+  brushWin /= viewer->getDevPixRatio();
 
-    QPainter painter(w);
-    static QPointF oldBrushWin;
-    // aligned outwards, since the cursor is drawn at a fractional position
-    QRect dirtyRect =
-        QRectF(oldBrushWin - QPointF(hot), cursorSize).toAlignedRect();
-    w->update(dirtyRect.adjusted(-1, -1, 1, 1));
-    oldBrushWin = brushWin;
+  QPoint hot = cursor.hotSpot();
+  // logical size of the pixmap
+  QSizeF cursorSize =
+      QSizeF(cursorPixmap.size()) / cursorPixmap.devicePixelRatioF();
 
-    painter.drawPixmap(brushWin - QPointF(hot), cursorPixmap);
+  QPainter painter(w);
+  static QPointF oldBrushWin;
+  // aligned outwards, since the cursor is drawn at a fractional position
+  QRect dirtyRect =
+      QRectF(oldBrushWin - QPointF(hot), cursorSize).toAlignedRect();
+  w->update(dirtyRect.adjusted(-1, -1, 1, 1));
+  oldBrushWin = brushWin;
+
+  painter.drawPixmap(brushWin - QPointF(hot), cursorPixmap);
 }
 
 QList<TRect> ToolUtils::splitRect(const TRect &first, const TRect &second) {
@@ -1483,13 +1478,13 @@ const double ToolUtils::ConeSubVolume::m_values[] = {
 
 //---------------------------------------------------------------------------------------------
 
-void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
-                            const TPixel32 &color, TPoint delta,
-                            double pixelSize, bool isPicking,
+void ToolUtils::drawBalloon(TToolPainter &painter, const TPointD &pos,
+                            std::string text, const TPixel32 &color,
+                            TPoint delta, double pixelSize, bool isPicking,
                             std::vector<TRectD> *otherBalloons) {
-  TToolViewer *viewer =
+  TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = getDevicePixelRatio(viewer->viewerWidget());
+  qreal devPixRatio = viewer->getDevPixRatio();
   QString qText     = QString::fromStdString(text);
   QFont font("Arial");  // ,QFont::Bold);
   font.setPixelSize(qRound(13 * devPixRatio));
@@ -1548,7 +1543,7 @@ void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
       double x1 = x0 + pixelSize * textRect.width();
       double y1 = y0 + pixelSize * textRect.height();
       double d  = pixelSize * 5;
-      glRectd(x0 - d, y0 - d, x1 + d, y1 + d);
+      painter.fillRect(x0 - d, y0 - d, x1 + d, y1 + d);
     } else {
       TPointD posBalloon = viewer->worldToPos(pos);
 
@@ -1568,12 +1563,12 @@ void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
       TPointD w3(viewer->winToWorld(p3));
       TPointD w4(viewer->winToWorld(p4));
 
-      glBegin(GL_QUADS);
-      glVertex2d(w1.x, w1.y);
-      glVertex2d(w2.x, w2.y);
-      glVertex2d(w4.x, w4.y);
-      glVertex2d(w3.x, w3.y);
-      glEnd();
+      painter.begin(TToolPainter::Quads);
+      painter.vertex(w1.x, w1.y);
+      painter.vertex(w2.x, w2.y);
+      painter.vertex(w4.x, w4.y);
+      painter.vertex(w3.x, w3.y);
+      painter.end();
     }
 
     return;
@@ -1616,33 +1611,42 @@ void ToolUtils::drawBalloon(const TPointD &pos, std::string text,
   p.setFont(font);
   p.drawText(textRect, Qt::AlignCenter | Qt::TextDontClip, qText);
 
-  QImage texture = QGLWidget::convertToGLFormat(label);
-
-  glRasterPos2f(pos.x, pos.y);
-  glBitmap(0, 0, 0, 0, 0, -size.height() + (y + delta.y), NULL);  //
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glDrawPixels(texture.width(), texture.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-               texture.bits());
-  glDisable(GL_BLEND);
-  glColor3d(0, 0, 0);
+  drawQImage(painter, pos, TPointD(0, -size.height() + (y + delta.y)), label);
+  painter.setColor(0, 0, 0);
 }
 
 //---------------------------------------------------------------------------------------------
 
-void ToolUtils::drawHook(const TPointD &pos, ToolUtils::HookType type,
-                         bool highlighted, bool onionSkin) {
-  TToolViewer *viewer =
+void ToolUtils::drawQImage(TToolPainter &painter, const TPointD &pos,
+                           const TPointD &offset, const QImage &image) {
+  // the canvas has the first row at the bottom
+  const QImage flipped =
+      image.convertToFormat(QImage::Format_ARGB32).mirrored();
+  TCanvasImage picture;
+  picture.pixels        = flipped.constBits();
+  picture.width         = flipped.width();
+  picture.height        = flipped.height();
+  picture.rowBytes      = flipped.bytesPerLine();
+  picture.premultiplied = false;
+  painter.drawPixels(pos, offset, picture);
+}
+
+//---------------------------------------------------------------------------------------------
+
+void ToolUtils::drawHook(TToolPainter &painter, const TPointD &pos,
+                         ToolUtils::HookType type, bool highlighted,
+                         bool onionSkin) {
+  TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = getDevicePixelRatio(viewer->viewerWidget());
+  qreal devPixRatio = viewer->getDevPixRatio();
   int r = 10, d = r + r;
   int imageSize = qRound(d * devPixRatio);
   QImage image(imageSize, imageSize, QImage::Format_ARGB32);
   image.fill(Qt::transparent);
   // image.fill(qRgba(200,200,0,200));
-  QPainter painter(&image);
-  painter.scale(devPixRatio, devPixRatio);
-  // painter.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing);
+  QPainter p(&image);
+  p.scale(devPixRatio, devPixRatio);
+  // p.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing);
 
   int matte = onionSkin ? 100 : 255;
 
@@ -1650,35 +1654,28 @@ void ToolUtils::drawHook(const TPointD &pos, ToolUtils::HookType type,
   if (highlighted) color = QColor(0, 175, 175, matte);
 
   if (type == NormalHook || type == PassHookA) {
-    painter.setPen(QPen(QColor(255, 255, 255, matte), 3));
-    painter.drawEllipse(5, 5, d - 10, d - 10);
-    painter.setPen(color);
-    painter.drawEllipse(5, 5, d - 10, d - 10);
+    p.setPen(QPen(QColor(255, 255, 255, matte), 3));
+    p.drawEllipse(5, 5, d - 10, d - 10);
+    p.setPen(color);
+    p.drawEllipse(5, 5, d - 10, d - 10);
   } else if (type == OtherLevelHook) {
     QColor color(0, 200, 200, 200);
-    // painter.setPen(QPen(Qt::white,3));
-    // painter.drawEllipse(5,5,d-10,d-10);
-    painter.setPen(Qt::white);
-    painter.setBrush(color);
-    painter.drawEllipse(6, 6, d - 12, d - 12);
+    // p.setPen(QPen(Qt::white,3));
+    // p.drawEllipse(5,5,d-10,d-10);
+    p.setPen(Qt::white);
+    p.setBrush(color);
+    p.drawEllipse(6, 6, d - 12, d - 12);
   }
   if (type == NormalHook || type == PassHookB) {
-    painter.setPen(QPen(QColor(255, 255, 255, matte), 3));
-    painter.drawLine(0, r, d, r);
-    painter.drawLine(r, 0, r, d);
-    painter.setPen(color);
-    painter.drawLine(0, r, d, r);
-    painter.drawLine(r, 0, r, d);
+    p.setPen(QPen(QColor(255, 255, 255, matte), 3));
+    p.drawLine(0, r, d, r);
+    p.drawLine(r, 0, r, d);
+    p.setPen(color);
+    p.drawLine(0, r, d, r);
+    p.drawLine(r, 0, r, d);
   }
 
-  QImage texture = QGLWidget::convertToGLFormat(image);
-  glRasterPos2f(pos.x, pos.y);
-  glBitmap(0, 0, 0, 0, -imageSize * 0.5, -imageSize * 0.5, NULL);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glDrawPixels(texture.width(), texture.height(), GL_RGBA, GL_UNSIGNED_BYTE,
-               texture.bits());
-  glDisable(GL_BLEND);
+  drawQImage(painter, pos, TPointD(-imageSize * 0.5, -imageSize * 0.5), image);
 }
 
 //---------------------------------------------------------------------------------------------

@@ -9,8 +9,6 @@
 #include <tools/assistants/guidelineline.h>
 
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TAssistantVanishingPoint definition
@@ -64,20 +62,17 @@ public:
     const TPixelD &color,
     TGuidelineList &outGuidelines ) const override;
 
-  static void drawSimpleGrid(
-    const TPointD &center,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    double alpha );
-  
-  static void drawPerspectiveGrid(
-    const TPointD &center,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    double alpha );
-  
-  void draw(TToolViewer *viewer, bool enabled) const override;
-  void drawEdit(TToolViewer *viewer) const override;
+  static void drawSimpleGrid(TToolPainter &painter, const TPointD &center,
+                             const TPointD &grid0, const TPointD &grid1,
+                             double alpha);
+
+  static void drawPerspectiveGrid(TToolPainter &painter, const TPointD &center,
+                                  const TPointD &grid0, const TPointD &grid1,
+                                  double alpha);
+
+  void draw(TToolPainter &painter, TToolViewport *viewer,
+            bool enabled) const override;
+  void drawEdit(TToolPainter &painter, TToolViewport *viewer) const override;
 };
 
 

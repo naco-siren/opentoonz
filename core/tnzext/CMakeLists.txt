@@ -102,8 +102,8 @@ else()
 endif()
 
 # No Qt and no OpenGL since step 12c of doc/nexttoonz_core_noqt.md: what
-# drew through OpenGL (${NEXTTOONZ_ROOT}/toonz/sources/tnzglview/tnzext/meshutils_gl.cpp, meshtexturizer, ttexturesstorage,
-# OverallDesigner) and the mesh builder, which tessellates with GLU, are
+# drew through OpenGL (${NEXTTOONZ_ROOT}/toonz/sources/tnzglview/tnzext/meshutils_gl.cpp, meshtexturizer, ttexturesstorage)
+# and the mesh builder, which tessellates with GLU, are
 # built into tnzglview, their headers still in include/ext/.
 if(BUILD_ENV_MSVC)
     target_link_libraries(tnzext

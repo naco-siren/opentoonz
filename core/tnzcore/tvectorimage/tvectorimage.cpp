@@ -1931,7 +1931,7 @@ strokeIndex = up-1;
   int styleId = vs->m_s->getStyle();
   TStroke::OutlineOptions oOptions(vs->m_s->outlineOptions());
 
-  m_regions.clear();
+  clearPointerContainer(m_regions);
 
   std::list<TEdge *> origEdgeList;  // metto al pizzo la edge std::list della
                                     // stroke, perche' la erase intersection ne

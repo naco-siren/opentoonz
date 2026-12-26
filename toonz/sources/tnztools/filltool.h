@@ -66,7 +66,7 @@ private:
 
 public:
   AreaFillTool(TTool *Parent);
-  void draw();
+  void draw(TToolPainter &painter);
   int pick(const TImageP &image, const TPointD &pos, const int frame, int mode);
   void resetMulti();
   void leftButtonDown(const TPointD &pos, const TMouseEvent &, TImage *img);
@@ -144,14 +144,14 @@ public:
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
-  bool keyDown(QKeyEvent *e) override;
+  bool keyDown(const TKeyEvent &e) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDoubleClick(const TPointD &pos, const TMouseEvent &e) override;
   void resetMulti(bool resetAreaFiller = false);
 
   bool onPropertyChanged(std::string propertyName, bool addToUndo) override;
   void onImageChanged() override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   // if frame = -1 it uses current frame
   int pick(const TImageP &image, const TPointD &pos, const int frame = -1);

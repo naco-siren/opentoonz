@@ -24,7 +24,7 @@ public:
   DragTool(SkeletonTool *tool) : m_tool(tool) {}
   virtual ~DragTool() {}
 
-  virtual void draw() {}
+  virtual void draw(TToolPainter &painter) {}
 
   virtual void leftButtonDown(const TPointD &pos, const TMouseEvent &) = 0;
   virtual void leftButtonDrag(const TPointD &pos, const TMouseEvent &) = 0;
@@ -112,7 +112,7 @@ public:
 //---------------------------------------------------------
 
 class ParentChangeTool final : public DragTool {
-  TToolViewer *m_viewer;
+  TToolViewport *m_viewer;
   TPointD m_firstWinPos;
   TPointD m_lastPos, m_lastPos2;
   TPointD m_center;
@@ -128,7 +128,7 @@ class ParentChangeTool final : public DragTool {
     TPointD m_pos;
     int m_columnIndex;
     int m_handle;  // 0=centerB,-1,-2,....=H1,H2...
-    int m_name;    // per glPushName()
+    int m_name;    // per painter.pushId()
   };
 
   struct Element {
@@ -142,13 +142,13 @@ class ParentChangeTool final : public DragTool {
   double m_pixelSize;
 
 public:
-  ParentChangeTool(SkeletonTool *tool, TToolViewer *viewer);
+  ParentChangeTool(SkeletonTool *tool, TToolViewport *viewer);
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //---------------------------------------------------------
@@ -156,7 +156,7 @@ public:
 class IKToolUndo;
 
 class IKTool final : public DragTool {
-  TToolViewer *m_viewer;
+  TToolViewport *m_viewer;
   TPointD m_pos;
   Skeleton *m_skeleton;
   int m_columnIndex;
@@ -192,7 +192,7 @@ class IKTool final : public DragTool {
   bool isParentOf(int columnIndex, int childColumnIndex) const;
 
 public:
-  IKTool(SkeletonTool *tool, TToolViewer *viewer, Skeleton *skeleton,
+  IKTool(SkeletonTool *tool, TToolViewport *viewer, Skeleton *skeleton,
          int columnIndex);
   ~IKTool();
 
@@ -206,7 +206,7 @@ public:
   void leftButtonDrag(const TPointD &, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //---------------------------------------------------------

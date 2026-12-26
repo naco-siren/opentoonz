@@ -4,8 +4,6 @@
 #include <tools/inputmanager.h>
 
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    static members
@@ -98,43 +96,33 @@ TInputModifier::calcDrawBounds(const TTrackList &tracks, const THoverList &hover
   return bounds;
 }
 
-
-void
-TInputModifier::drawTracks(const TTrackList &tracks) {
+void TInputModifier::drawTracks(TToolPainter &painter,
+                                const TTrackList &tracks) {
   for(TTrackList::const_iterator i = tracks.begin(); i != tracks.end(); ++i)
-    drawTrack(**i);
+    drawTrack(painter, **i);
 }
 
-
-void
-TInputModifier::drawHovers(const std::vector<TPointD> &hovers) {
+void TInputModifier::drawHovers(TToolPainter &painter,
+                                const std::vector<TPointD> &hovers) {
   for(std::vector<TPointD>::const_iterator i = hovers.begin(); i != hovers.end(); ++i)
-    drawHover(*i);
+    drawHover(painter, *i);
 }
 
-
-void
-TInputModifier::draw(const TTrackList &tracks, const std::vector<TPointD> &hovers) {
-  drawTracks(tracks);
-  drawHovers(hovers);
+void TInputModifier::draw(TToolPainter &painter, const TTrackList &tracks,
+                          const std::vector<TPointD> &hovers) {
+  drawTracks(painter, tracks);
+  drawHovers(painter, hovers);
 }
-
 
 //*****************************************************************************************
 //    TInputHandler implementation
 //*****************************************************************************************
 
-
-bool
-TInputHandler::inputKeyEvent(
-  bool press,
-  TInputState::Key,
-  QKeyEvent *event,
-  const TInputManager& )
-{
-  return press && event && inputKeyDown(event);
+bool TInputHandler::inputKeyEvent(bool press, TInputState::Key,
+                                  const TKeyEvent *event,
+                                  const TInputManager &) {
+  return press && event && inputKeyDown(*event);
 }
-
 
 void
 TInputHandler::inputButtonEvent(
@@ -143,7 +131,8 @@ TInputHandler::inputButtonEvent(
   TInputState::Button button,
   const TInputManager &manager )
 {
-  if (press && button == Qt::RightButton && !manager.getOutputHovers().empty())
+  if (press && button == TMouseEvent::RightButton &&
+      !manager.getOutputHovers().empty())
     inputRightButtonDown(manager.getOutputHovers().front(), manager.state);
 }
 
@@ -508,14 +497,8 @@ TInputManager::trackEvent(
   }
 }
 
-
-bool
-TInputManager::keyEvent(
-  bool press,
-  TInputState::Key key,
-  TTimerTicks ticks,
-  QKeyEvent *event )
-{
+bool TInputManager::keyEvent(bool press, TInputState::Key key,
+                             TTimerTicks ticks, const TKeyEvent *event) {
   bool wasPressed = state.isKeyPressed(key);
   ticks = fixTicks(ticks);
   state.keyEvent(press, key, ticks);
@@ -528,7 +511,6 @@ TInputManager::keyEvent(
   }
   return result;
 }
-
 
 void
 TInputManager::buttonEvent(
@@ -594,18 +576,16 @@ TInputManager::calcDrawBounds() {
   return bounds;
 }
 
-
-void
-TInputManager::draw() {
+void TInputManager::draw(TToolPainter &painter) {
   m_prevBounds = m_nextBounds;
   m_nextBounds = TRectD();
   
   // paint not fixed parts of tracks
   if (drawPreview) {
-    glPushAttrib(GL_ALL_ATTRIB_BITS);
-    tglEnableBlending();
-    tglEnableLineSmooth(true, 1.0);
-    double pixelSize = sqrt(tglGetPixelSize2());
+    painter.saveStyle();
+    painter.setSmooth(true);
+    painter.setLineWidth(1.0);
+    double pixelSize     = painter.pixelSize();
     double colorBlack[4] = { 0.0, 0.0, 0.0, 0.5 };
     double colorWhite[4] = { 1.0, 1.0, 1.0, 0.5 };
     for(TTrackList::const_iterator ti = getOutputTracks().begin(); ti != getOutputTracks().end(); ++ti) {
@@ -619,25 +599,27 @@ TInputManager::draw() {
         if (k > TConsts::epsilon*TConsts::epsilon) {
           k = 0.5*pixelSize/sqrt(k);
           d = TPointD(-k*d.y, k*d.x);
-          glColor4dv(colorWhite);
-          tglDrawSegment(*a - d, *b - d);
-          glColor4dv(colorBlack);
-          tglDrawSegment(*a + d, *b + d);
+          painter.setColor(colorWhite[0], colorWhite[1], colorWhite[2],
+                           colorWhite[3]);
+          painter.drawSegment(*a - d, *b - d);
+          painter.setColor(colorBlack[0], colorBlack[1], colorBlack[2],
+                           colorBlack[3]);
+          painter.drawSegment(*a + d, *b + d);
           a = b;
         }
       }
     }
-    glPopAttrib();
+    painter.restoreStyle();
   }
   
   // paint all tracks modifications for debug
   if (debugInputManager) {
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize = painter.pixelSize();
     double color[4] = { 0.0, 0.0, 0.0, 0.5 };
     int cnt = m_tracks.size();
     for(int li = 0; li < cnt; ++li) {
       HSV2RGB(240 + li*120.0/(cnt-1), 1, 1, &color[0], &color[1], &color[2]);
-      glColor4dv(color);
+      painter.setColor(color[0], color[1], color[2], color[3]);
       for(TTrackList::const_iterator ti = m_tracks[li].begin(); ti != m_tracks[li].end(); ++ti) {
         assert(*ti);
         const TTrack &track = **ti;
@@ -650,16 +632,15 @@ TInputManager::draw() {
             TPointD d = *b - *a;
             double k = norm2(d);
             if (k > 4*pixelSize*pixelSize) {
-              tglDrawSegment(*a, *b);
+              painter.drawSegment(*a, *b);
               radius = 0;
               a = b;
             } else {
               ++radius;
             }
           }
-          
-          if (radius && li == 0)
-            tglDrawCircle(*b, radius*pixelSize*3);
+
+          if (radius && li == 0) painter.drawCircle(*b, radius * pixelSize * 3);
         }
       }
     }
@@ -667,7 +648,7 @@ TInputManager::draw() {
 
   // paint modifiers
   for(int i = 0; i < (int)m_modifiers.size(); ++i)
-    m_modifiers[i]->draw(m_tracks[i], m_hovers[i]);
+    m_modifiers[i]->draw(painter, m_tracks[i], m_hovers[i]);
 }
 
 TInputState::TouchId

@@ -1,12 +1,9 @@
 
 
-#include "tvectorgl.h"
-#include "tgl.h"
 #include "tpalette.h"
 #include "tproperty.h"
 #include "tthreadmessage.h"
 #include "tvectorimage.h"
-#include "drawutil.h"
 #include "tcurveutil.h"
 #include "tstroke.h"
 #include "tstrokeutil.h"
@@ -109,7 +106,7 @@ public:
   void onEnter() override;
   void onLeave() override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
@@ -156,7 +153,7 @@ void PumpTool::onEnter() {
 
 //----------------------------------------------------------------------
 
-void PumpTool::draw() {
+void PumpTool::draw(TToolPainter &painter) {
   if (!m_draw || !m_enabled) return;
 
   TVectorImageP vi = TImageP(getImage(false));
@@ -174,7 +171,8 @@ void PumpTool::draw() {
     TRect bbox(tfloor(bboxD.x0), tfloor(bboxD.y0), tceil(bboxD.x1) - 1,
                tceil(bboxD.y1) - 1);
 
-    tglDraw(TVectorRenderData(TAffine(), bbox, palette, 0, true), m_outStroke);
+    painter.drawStroke(TVectorRenderData(TAffine(), bbox, palette, 0, true),
+                       m_outStroke);
   } else {
     // Hovering
 
@@ -183,9 +181,9 @@ void PumpTool::draw() {
 
     if (m_cursorEnabled) {
       // Draw cursor
-      glColor3d(1.0, 0.0, 1.0);
-      if (m_cursor.thick > 0) tglDrawCircle(m_cursor, m_cursor.thick);
-      tglDrawCircle(m_cursor, m_cursor.thick + 4 * getPixelSize());
+      painter.setColor(1.0, 0.0, 1.0);
+      if (m_cursor.thick > 0) painter.drawCircle(m_cursor, m_cursor.thick);
+      painter.drawCircle(m_cursor, m_cursor.thick + 4 * getPixelSize());
     }
 
     if (getNearestStrokeWithLock(m_cursor, w, index, dist, true)) {
@@ -193,11 +191,11 @@ void PumpTool::draw() {
       double totalLen  = stroke->getLength();
       double actionLen = actionRadius(totalLen);
 
-      tglColor(TPixel32::Red);
+      painter.setColor(TPixel32::Red);
 
       if (totalLen < actionLen ||
           (stroke->isSelfLoop() && totalLen < actionLen + actionLen))
-        drawStrokeCenterline(*stroke, getPixelSize());
+        painter.drawStrokeCenterline(*stroke, getPixelSize());
       else {
         int i, chunckIndex1, chunckIndex2;
         double t, t1, t2, w1, w2;
@@ -233,20 +231,20 @@ void PumpTool::draw() {
 
         const TThickQuadratic *q = 0;
 
-        glBegin(GL_LINE_STRIP);
+        painter.begin(TToolPainter::LineStrip);
 
         q    = stroke->getChunk(chunckIndex1);
         step = computeStep(*q, getPixelSize());
 
         if (chunckIndex1 == chunckIndex2 && t1 < t2) {
-          for (t = t1; t < t2; t += step) tglVertex(q->getPoint(t));
+          for (t = t1; t < t2; t += step) painter.vertex(q->getPoint(t));
 
-          tglVertex(stroke->getPoint(w2));
-          glEnd();
+          painter.vertex(stroke->getPoint(w2));
+          painter.end();
           return;
         }
 
-        for (t = t1; t < 1; t += step) tglVertex(q->getPoint(t));
+        for (t = t1; t < 1; t += step) painter.vertex(q->getPoint(t));
 
         for (i = chunckIndex1 + 1; i != chunckIndex2; i++) {
           if (i == chunkCount) i = 0;
@@ -255,16 +253,16 @@ void PumpTool::draw() {
 
           q    = stroke->getChunk(i);
           step = computeStep(*q, getPixelSize());
-          for (t = 0; t < 1; t += step) tglVertex(q->getPoint(t));
+          for (t = 0; t < 1; t += step) painter.vertex(q->getPoint(t));
         }
 
         q    = stroke->getChunk(chunckIndex2);
         step = computeStep(*q, getPixelSize());
-        for (t = 0; t < t2; t += step) tglVertex(q->getPoint(t));
+        for (t = 0; t < t2; t += step) painter.vertex(q->getPoint(t));
 
-        tglVertex(stroke->getPoint(w2));
+        painter.vertex(stroke->getPoint(w2));
 
-        glEnd();
+        painter.end();
       }
     }
   }

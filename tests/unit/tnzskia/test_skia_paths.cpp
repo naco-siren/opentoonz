@@ -47,6 +47,21 @@ TEST(SkiaCanvasTarget, StoresPremultipliedColourAndBlendsOverWhatIsThere) {
   EXPECT_TRUE(pixelIs(target, 1, 1, 128, 0, 127, 255));
 }
 
+TEST(SkiaCanvasTarget, ContrastTurnsWhatIsThereAround) {
+  Target target(4, 4);
+  target.fill(200, 30, 0, 255);
+  {
+    TSkiaCanvas canvas(target.pixels(), 4, 4, target.rowBytes());
+    TCanvasPaint paint = paintOf(1.f, 1.f, 1.f);
+    paint.blend        = TCanvasBlend::Contrast;
+    canvas.fillPath(rectPath(0, 0, 2, 4), TCanvasFillRule::NonZero, paint);
+    paint.color = TCanvasColor(1.f, 1.f, 1.f, 0.5f);
+    canvas.fillPath(rectPath(2, 0, 4, 4), TCanvasFillRule::NonZero, paint);
+  }
+  EXPECT_TRUE(pixelIs(target, 1, 1, 55, 225, 255, 255));
+  EXPECT_TRUE(pixelIs(target, 3, 1, 128, 128, 128, 255)) << "half way there";
+}
+
 TEST(SkiaCanvasTarget, RowsMayBeFurtherApartThanTheyAreWide) {
   // Like a TRaster that is a window on a wider one.
   const int rowBytes = 6 * 4;

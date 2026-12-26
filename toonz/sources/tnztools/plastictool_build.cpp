@@ -2,6 +2,7 @@
 
 // TnzCore includes
 #include "tundo.h"
+#include "tools/toolmenu.h"
 
 // TnzExt includes
 #include "ext/plasticdeformerstorage.h"
@@ -623,18 +624,13 @@ void PlasticTool::leftButtonUp_build(const TPointD &pos,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_build(QMenu *menu) {
-  bool ret = true;
-
+void PlasticTool::addContextMenuActions_build(TToolMenu &menu) {
   if (!m_svSel.isEmpty()) {
-    QAction *deleteVertex = menu->addAction(tr("Delete Vertex"));
-    ret = ret && connect(deleteVertex, SIGNAL(triggered()), &l_plasticTool,
-                         SLOT(deleteSelectedVertex_undo()));
+    menu.addAction(tr("Delete Vertex").toStdWString(),
+                   [] { l_plasticTool.deleteSelectedVertex_undo(); });
 
-    menu->addSeparator();
+    menu.addSeparator();
   }
-
-  assert(ret);
 }
 
 //------------------------------------------------------------------------
@@ -917,22 +913,22 @@ void PlasticTool::editSkelId_undo(int skelId) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw_build() {
+void PlasticTool::draw_build(TToolPainter &painter) {
   double pixelSize = getPixelSize();
 
   // Draw original skeleton
   const PlasticSkeletonP &skeleton = this->skeleton();
   if (skeleton) {
-    drawOnionSkinSkeletons_build(pixelSize);
-    drawSkeleton(*skeleton, pixelSize);
-    drawSelections(m_sd, *skeleton, pixelSize);
+    drawOnionSkinSkeletons_build(painter, pixelSize);
+    drawSkeleton(painter, *skeleton, pixelSize);
+    drawSelections(painter, m_sd, *skeleton, pixelSize);
   }
 
-  drawHighlights(m_sd, skeleton.getPointer(), pixelSize);
+  drawHighlights(painter, m_sd, skeleton.getPointer(), pixelSize);
 
   if (!skeleton || skeleton->vertices().empty() ||
       (m_svSel.hasSingleObject() && m_svHigh < 0 && m_seHigh < 0)) {
     // Draw a handle at current mouse pos (will add a vertex)
-    drawSquare(m_pos, HANDLE_SIZE * pixelSize);
+    drawSquare(painter, m_pos, HANDLE_SIZE * pixelSize);
   }
 }

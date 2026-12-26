@@ -530,20 +530,23 @@ private:
 // None of this with the caller's state: the old drawing code does the two
 // passes itself, around the styles.
 template <class Draw>
-void blendOver(TGlCanvas::State state, bool sourceIsPremultiplied, Draw draw) {
+void blendOver(TGlCanvas::State state, bool sourceIsPremultiplied, Draw draw,
+               TCanvasBlend blend = TCanvasBlend::SrcOver) {
   if (state == TGlCanvas::State::Callers) {
     draw();
     return;
   }
   glEnable(GL_BLEND);
-  if (sourceIsPremultiplied) {
+  const bool contrast = blend == TCanvasBlend::Contrast;
+  if (sourceIsPremultiplied && !contrast) {
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     draw();
     return;
   }
   GLboolean mask[4];
   glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glBlendFunc(contrast ? GL_ONE_MINUS_DST_COLOR : GL_SRC_ALPHA,
+              GL_ONE_MINUS_SRC_ALPHA);
   glColorMask(mask[0], mask[1], mask[2], GL_FALSE);
   draw();
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -692,13 +695,13 @@ void drawFringe(const std::vector<TCanvasPoint> &loop,
 // trace of the calls explained (the old code did not make those calls).
 // Mesa returns early from both. What the old code did make, such as putting
 // the width back to 1 after its lines, is still made as it was.
-// The widths are compared as the driver draws them, within \p range.
+// The widths are compared as the driver draws them, up to the end of
+// \p range. Its start is no guide: AMD's reports 1 and draws a smooth line
+// half as wide half as strong.
 void lineWidth(GLfloat width, const GLfloat range[2]) {
   GLfloat now = 0.f;
   glGetFloatv(GL_LINE_WIDTH, &now);
-  const auto drawn = [&](GLfloat w) {
-    return std::min(std::max(w, range[0]), range[1]);
-  };
+  const auto drawn = [&](GLfloat w) { return std::min(w, range[1]); };
   if (drawn(now) != drawn(width)) glLineWidth(width);
 }
 
@@ -821,7 +824,17 @@ void smoothLines() {
   glLineWidth(1.f);
 }
 
+TCanvasIRect viewportBounds() {
+  GLint viewport[4];
+  glGetIntegerv(GL_VIEWPORT, viewport);
+  return TCanvasIRect(viewport[0], viewport[1], viewport[0] + viewport[2],
+                      viewport[1] + viewport[3]);
+}
+
 }  // namespace
+
+TGlCanvas::TGlCanvas(TGlCanvasMasks &masks, State state)
+    : TGlCanvas(viewportBounds(), masks, state) {}
 
 TGlCanvas::TGlCanvas(const TCanvasIRect &deviceBounds, TGlCanvasMasks &masks,
                      State state)
@@ -954,8 +967,21 @@ void TGlCanvas::onClipMesh(const TCanvasMesh &mesh, TCanvasClipOp op) {
   ++m_clips.back();
 }
 
+namespace {
+// Contrast blending takes the colour premultiplied.
+TCanvasPaint forBlending(TCanvasPaint paint, TGlCanvas::State state) {
+  if (paint.blend == TCanvasBlend::Contrast && state == TGlCanvas::State::Own) {
+    paint.color.r *= paint.color.a;
+    paint.color.g *= paint.color.a;
+    paint.color.b *= paint.color.a;
+  }
+  return paint;
+}
+}  // namespace
+
 void TGlCanvas::onFillPath(const TCanvasPath &path, TCanvasFillRule rule,
-                           const TCanvasPaint &paint) {
+                           const TCanvasPaint &straightPaint) {
+  const TCanvasPaint paint            = forBlending(straightPaint, m_state);
   const std::vector<Contour> contours = flatten(path, 0.1 * pixelSize());
 
   ScopedAttributes attributes(m_state);
@@ -963,19 +989,22 @@ void TGlCanvas::onFillPath(const TCanvasPath &path, TCanvasFillRule rule,
   if (m_state == State::Own) glDisable(GL_POLYGON_SMOOTH);
   if (paint.antialias) smoothLines();
 
-  blendOver(m_state, bound.premultiplied(), [&] {
-    tessellate(contours, rule, bound.lookup(), m_state == State::Callers);
-    if (!paint.antialias) return;
-    // The fringe: every contour once more, as a smooth closed line.
-    for (const Contour &contour : contours) {
-      glBegin(GL_LINE_LOOP);
-      for (const TCanvasPoint &point : contour.points) {
-        bound.lookup().send(point.x, point.y);
-        glVertex2d(point.x, point.y);
-      }
-      glEnd();
-    }
-  });
+  blendOver(
+      m_state, bound.premultiplied(),
+      [&] {
+        tessellate(contours, rule, bound.lookup(), m_state == State::Callers);
+        if (!paint.antialias) return;
+        // The fringe: every contour once more, as a smooth closed line.
+        for (const Contour &contour : contours) {
+          glBegin(GL_LINE_LOOP);
+          for (const TCanvasPoint &point : contour.points) {
+            bound.lookup().send(point.x, point.y);
+            glVertex2d(point.x, point.y);
+          }
+          glEnd();
+        }
+      },
+      paint.blend);
 }
 
 // The fill, drawn to the screen and into a mask in one go, as the old styles
@@ -1048,7 +1077,8 @@ bool gradientAtVertices(const std::vector<Contour> &contours,
 }  // namespace
 
 void TGlCanvas::onStrokePath(const TCanvasPath &path, const TCanvasPen &pen,
-                             const TCanvasPaint &paint) {
+                             const TCanvasPaint &straightPaint) {
+  const TCanvasPaint paint      = forBlending(straightPaint, m_state);
   std::vector<Contour> contours = flatten(path, 0.1 * pixelSize());
 
   ScopedAttributes attributes(m_state);
@@ -1078,8 +1108,7 @@ void TGlCanvas::onStrokePath(const TCanvasPath &path, const TCanvasPen &pen,
   const double pixels =
       pen.unit == TCanvasPen::Unit::Device ? pen.width
                                            : pen.width / pixelSize();
-  lineWidth((GLfloat)std::min(std::max(pixels, (double)range[0]),
-                              (double)range[1]),
+  lineWidth(pixels > 0 ? (GLfloat)std::min(pixels, (double)range[1]) : range[0],
             range);
   // Whether lines are smooth is the caller's business when the state is.
   if (m_state == State::Own) {
@@ -1107,8 +1136,9 @@ void TGlCanvas::onStrokePath(const TCanvasPath &path, const TCanvasPen &pen,
     });
   } else {
     BoundPaint bound(paint, *m_textures);
-    blendOver(m_state, bound.premultiplied(),
-              [&] { drawLines(contours, bound.lookup()); });
+    blendOver(
+        m_state, bound.premultiplied(),
+        [&] { drawLines(contours, bound.lookup()); }, paint.blend);
   }
 
   if (m_state == State::Callers) {

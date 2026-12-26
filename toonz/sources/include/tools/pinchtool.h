@@ -72,7 +72,7 @@ public:
 
   void updateTranslation() override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
 
@@ -86,7 +86,7 @@ public:
 
   bool moveCursor(const TPointD &pos);
 
-  bool keyDown(QKeyEvent *) override;
+  bool keyDown(const TKeyEvent &) override;
 
   void onActivate() override;
   void onDeactivate() override;

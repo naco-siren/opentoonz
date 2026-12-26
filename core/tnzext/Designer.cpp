@@ -44,8 +44,7 @@ void ToonzExt::Designer::draw(ToonzExt::Selector *) {
 //-----------------------------------------------------------------------------
 
 // No OpenGL in tnzext (step 12c of doc/nexttoonz_core_noqt.md): one unit.
-// The designer that draws, OverallDesigner in tnzglview, reads it from the
-// OpenGL matrix.
+// The designer that draws, the pinch tool's, asks its painter.
 double ToonzExt::Designer::getPixelSize2() const { return 1.0; }
 
 //-----------------------------------------------------------------------------

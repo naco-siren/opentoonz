@@ -53,14 +53,13 @@
 #include "tregion.h"
 #include "tinbetween.h"
 
-#include "tgl.h"
 #include "trop.h"
 
 // Qt includes
 #include <QPainter>
 #include <limits>
 #include "toonz/txshcell.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 
 using namespace ToolUtils;
 
@@ -1388,8 +1387,9 @@ void ToonzVectorBrushTool::updateModifiers() {
 
   m_modifierReplicate.clear();
   if (m_assistants.getValue())
-    TReplicator::scanReplicators(this, nullptr, &m_modifierReplicate, false, true, false, false, nullptr);
-  
+    TReplicator::scanReplicators(this, nullptr, &m_modifierReplicate, nullptr,
+                                 false, true, false, false, nullptr);
+
   m_inputmanager.clearModifiers();
   m_inputmanager.addModifier(TInputModifierP(m_modifierTangents.getPointer()));
   if (smoothRadius > 0) {
@@ -1438,7 +1438,7 @@ void ToonzVectorBrushTool::handleMouseEvent(MouseEventType type,
   if (m_active && shift) m_bypassAutoClose = true;
 
   if (shift && !m_autoClose.getValue() && type == ME_DOWN &&
-      e.button() == Qt::LeftButton && !m_active) {
+      e.button() == TMouseEvent::LeftButton && !m_active) {
     m_modifierAssistants->magnetism = 0;
     m_inputmanager.clearModifiers();
     m_inputmanager.addModifier(TInputModifierP(m_modifierLine.getPointer()));
@@ -1511,9 +1511,9 @@ void ToonzVectorBrushTool::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 
 //--------------------------------------------------------------------------------------------------
 
-bool ToonzVectorBrushTool::keyDown(QKeyEvent *event) {
-  if (m_active && event->key() == Qt::Key_Shift) m_bypassAutoClose = true;
-  if (event->key() == Qt::Key_Escape) resetFrameRange();
+bool ToonzVectorBrushTool::keyDown(const TKeyEvent &event) {
+  if (m_active && event.key() == TKeyEvent::Key_Shift) m_bypassAutoClose = true;
+  if (event.key() == TKeyEvent::Key_Escape) resetFrameRange();
   return false;
 }
 
@@ -1741,7 +1741,7 @@ void ToonzVectorBrushTool::snap(const TPointD &pos, bool snapEnabled, bool withS
 
     // snap to guides
     if (target != 0) {
-      if (TToolViewer *viewer = getViewer()) {
+      if (TToolViewport *viewer = getViewer()) {
         // find nearest vertical guide
         int cnt = viewer->getVGuideCount();
         for(int i = 0; i < cnt; ++i) {
@@ -1825,9 +1825,9 @@ void ToonzVectorBrushTool::snap(const TPointD &pos, bool snapEnabled, bool withS
 
 //-------------------------------------------------------------------------------------------------------------
 
-void ToonzVectorBrushTool::draw() {
+void ToonzVectorBrushTool::draw(TToolPainter &painter) {
   m_pixelSize = getPixelSize();
-  m_inputmanager.draw();
+  m_inputmanager.draw(painter);
 
   for (TrackList::iterator i = m_rangeTracks.begin(); i != m_rangeTracks.end();
        ++i) {
@@ -1835,11 +1835,11 @@ void ToonzVectorBrushTool::draw() {
     TPointD offset1 = TPointD(5, 5);
     TPointD offset2 = TPointD(-offset1.x, offset1.y);
     TPointD point   = i->getFirstPoint();
-    glColor3d(1.0, 0.0, 0.0);
-    drawAllFragments(*i);
-    glColor3d(0.0, 0.6, 0.0);
-    tglDrawSegment(point - offset1, point + offset1);
-    tglDrawSegment(point - offset2, point + offset2);
+    painter.setColor(1.0, 0.0, 0.0);
+    drawAllFragments(painter, *i);
+    painter.setColor(0.0, 0.6, 0.0);
+    painter.drawSegment(point - offset1, point + offset1);
+    painter.drawSegment(point - offset2, point + offset2);
   }
 
   /*--ショートカットでのツール切り替え時に赤点が描かれるのを防止する--*/
@@ -1848,19 +1848,19 @@ void ToonzVectorBrushTool::draw() {
     return;
 
   // draw track
-  tglColor(m_currentColor);
+  painter.setColor(m_currentColor);
   for(TrackList::iterator i = m_tracks.begin(); i != m_tracks.end(); ++i)
-    drawAllFragments(*i);
-  
+    drawAllFragments(painter, *i);
+
   // draw snapping
   double snapMarkRadius = 6.0 * m_pixelSize;
   if (m_snapped) {
-    tglColor(TPixelD(0.1, 0.9, 0.1));
-    tglDrawCircle(m_snapPoint, snapMarkRadius);
+    painter.setColor(TPixelD(0.1, 0.9, 0.1));
+    painter.drawCircle(m_snapPoint, snapMarkRadius);
   }
   if (m_snappedSelf) {
-    tglColor(TPixelD(0.9, 0.9, 0.1));
-    tglDrawCircle(m_snapPointSelf, snapMarkRadius);
+    painter.setColor(TPixelD(0.9, 0.9, 0.1));
+    painter.drawCircle(m_snapPointSelf, snapMarkRadius);
   }
 
   if (getApplication()->getCurrentObject()->isSpline()) return;
@@ -1880,13 +1880,13 @@ void ToonzVectorBrushTool::draw() {
   if ((ToonzCheck::instance()->getChecks() & ToonzCheck::eInk) ||
       (ToonzCheck::instance()->getChecks() & ToonzCheck::ePaint) ||
       (ToonzCheck::instance()->getChecks() & ToonzCheck::eInk1))
-    glColor3d(0.5, 0.8, 0.8);
+    painter.setColor(0.5, 0.8, 0.8);
   // normally draw in red
   else
-    glColor3d(1.0, 0.0, 0.0);
+    painter.setColor(1.0, 0.0, 0.0);
 
-  tglDrawCircle(m_brushPos, 0.5 * m_minThick * Stage::inch / m_cameraDpi);
-  tglDrawCircle(m_brushPos, 0.5 * m_maxThick * Stage::inch / m_cameraDpi);
+  painter.drawCircle(m_brushPos, 0.5 * m_minThick * Stage::inch / m_cameraDpi);
+  painter.drawCircle(m_brushPos, 0.5 * m_maxThick * Stage::inch / m_cameraDpi);
 }
 
 //--------------------------------------------------------------------------------------------------------------

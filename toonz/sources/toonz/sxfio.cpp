@@ -19,6 +19,7 @@
 #include "toonzqt/menubarcommand.h"
 #include "menubarcommandids.h"
 
+#include <QApplication>
 #include <QFile>
 #include <QTextStream>
 #include <QRegularExpression>

@@ -2,7 +2,7 @@
 
 // TnzCore includes
 #include "tundo.h"
-#include "tgl.h"
+#include "tools/toolmenu.h"
 
 // TnzExt includes
 #include "ext/plasticdeformerstorage.h"
@@ -244,11 +244,11 @@ void PlasticTool::leftButtonUp_rigidity(const TPointD &pos,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::addContextMenuActions_rigidity(QMenu *menu) {}
+void PlasticTool::addContextMenuActions_rigidity(TToolMenu &menu) {}
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw_rigidity() {
+void PlasticTool::draw_rigidity(TToolPainter &painter) {
   if (TTool::getApplication()->getCurrentFrame()->isEditingScene()) {
     // In the rigidity case, we're editing the mesh level - so the implicit
     // transformation affine loaded by OpenGL gets multiplied by the level's
@@ -256,26 +256,26 @@ void PlasticTool::draw_rigidity() {
     // data.
 
     const TPointD &dpiScale = TTool::getViewer()->getDpiScale();
-    glPushMatrix();
+    painter.save();
     {
-      tglMultMatrix(TScale(1.0 / dpiScale.x, 1.0 / dpiScale.y));
+      painter.concat(TScale(1.0 / dpiScale.x, 1.0 / dpiScale.y));
 
       // logical pixels, as in the other plastic tool modes
       double pixelSize =
-          sqrt(tglGetPixelSize2()) * TTool::getViewer()->getDevPixRatio();
+          painter.pixelSize() * TTool::getViewer()->getDevPixRatio();
 
       // Draw original skeleton
       const PlasticSkeletonP &skeleton = this->skeleton();
       if (skeleton) {
-        drawOnionSkinSkeletons_build(pixelSize);
-        drawSkeleton(*skeleton, pixelSize);
-        drawSelections(m_sd, *skeleton, pixelSize);
+        drawOnionSkinSkeletons_build(painter, pixelSize);
+        drawSkeleton(painter, *skeleton, pixelSize);
+        drawSelections(painter, m_sd, *skeleton, pixelSize);
       }
     }
-    glPopMatrix();
+    painter.restore();
   }
 
   // Draw a circle centered at m_pos with m_thickness radius
-  glColor3f(1.0f, 0.0f, 0.0f);  // Red
-  tglDrawCircle(m_pos, m_thickness.getValue());
+  painter.setColor(1, 0, 0);  // Red
+  painter.drawCircle(m_pos, m_thickness.getValue());
 }

@@ -4,10 +4,7 @@
 #include <tools/replicator.h>
 #include <tools/modifiers/modifierclone.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TReplicatorAffine implementation
@@ -301,11 +298,11 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  
-  void draw(TToolViewer*, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     double alpha = getDrawingAlpha(enabled);
     double gridAlpha = getDrawingGridAlpha();
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize = painter.pixelSize();
 
     TPointD c = m_center0.position;
     TPointD a = m_a0.position;
@@ -313,15 +310,15 @@ public:
     TAffine aff = getAffine();
 
     // draw base
-    drawSegment(c, a, pixelSize, alpha);
-    drawSegment(c, b, pixelSize, alpha);
-    
+    drawSegment(painter, c, a, pixelSize, alpha);
+    drawSegment(painter, c, b, pixelSize, alpha);
+
     // draw clones
     TAffine t;
     for(int i = getCount(); i > 0; --i) {
       t = aff * t;
-      drawSegment(t*c, t*a, pixelSize, gridAlpha);
-      drawSegment(t*c, t*b, pixelSize, gridAlpha);
+      drawSegment(painter, t * c, t * a, pixelSize, gridAlpha);
+      drawSegment(painter, t * c, t * b, pixelSize, gridAlpha);
     }
     
     // draw inverted clones
@@ -329,8 +326,8 @@ public:
     aff = aff.inv();
     for(int i = getCountInv(); i > 0; --i) {
       t = aff * t;
-      drawSegment(t*c, t*a, pixelSize, gridAlpha);
-      drawSegment(t*c, t*b, pixelSize, gridAlpha);
+      drawSegment(painter, t * c, t * a, pixelSize, gridAlpha);
+      drawSegment(painter, t * c, t * b, pixelSize, gridAlpha);
     }
   }
 };

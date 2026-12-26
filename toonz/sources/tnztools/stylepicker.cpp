@@ -17,14 +17,16 @@
 
 //---------------------------------------------------------
 
-StylePicker::StylePicker(const QWidget *parent, const TImageP &image)
-    : m_widget(parent), m_image(image), m_palette(image->getPalette()) {}
+StylePicker::StylePicker(double devPixRatio, const TImageP &image)
+    : m_devPixRatio(devPixRatio)
+    , m_image(image)
+    , m_palette(image->getPalette()) {}
 
 //---------------------------------------------------------
 
-StylePicker::StylePicker(const QWidget *parent, const TImageP &image,
+StylePicker::StylePicker(double devPixRatio, const TImageP &image,
                          const TPaletteP &palette)
-    : m_widget(parent), m_image(image), m_palette(palette) {}
+    : m_devPixRatio(devPixRatio), m_image(image), m_palette(palette) {}
 
 //---------------------------------------------------------
 
@@ -87,7 +89,7 @@ int StylePicker::pickStyleId(const TPointD &pos, double radius, double scale2,
     // la thickness, cioe' la min distance dalla outline e non dalla centerLine
     strokeFound = vi->getNearestStroke(pos, w, index, dist2);
     if (strokeFound) {
-      qreal devPixRatio = getDevicePixelRatio(m_widget);
+      const double devPixRatio = m_devPixRatio;
       dist2 *= scale2;
       TStroke *stroke = vi->getStroke(index);
       thick           = stroke->getThickPoint(w).thick;

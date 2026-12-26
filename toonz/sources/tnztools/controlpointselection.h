@@ -197,7 +197,7 @@ public:
   void alignControlPoints(VectorAlignment::Type type);
 
   // Context menu management
-  void addMenuItems(QMenu* menu);
+  void addMenuItems(TToolMenu& menu);
 
   // Command enabling
   void enableCommands() override;

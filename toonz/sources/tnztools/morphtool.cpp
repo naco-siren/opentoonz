@@ -1,8 +1,6 @@
 
 
 #include "morphtool.h"
-#include "tgl.h"
-#include "tvectorgl.h"
 #include "tvectorrenderdata.h"
 #include "tvectorimage.h"
 #include "tstroke.h"
@@ -12,8 +10,6 @@
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/txshsimplelevel.h"
-
-#include <QKeyEvent>
 
 class Deformation {
 public:
@@ -173,11 +169,11 @@ void MorphTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
   m_vi2 = TVectorImageP();
 }
 
-void MorphTool::draw() {
-  m_pixelSize = sqrt(tglGetPixelSize2());
+void MorphTool::draw(TToolPainter &painter) {
+  m_pixelSize = painter.pixelSize();
   if (m_vi2) {
     TVectorRenderData rd(TTranslation(10, 10), TRect(), 0, 0);
-    tglDraw(rd, m_vi2.getPointer());
+    painter.drawImage(rd, m_vi2.getPointer());
   }
 
   double u = m_pixelSize * 5;
@@ -187,44 +183,44 @@ void MorphTool::draw() {
     bool base     = (i & 1) == 0;
     if (base)
       if (selected)
-        glColor3d(0.8, 0.8, 0.1);
+        painter.setColor(0.8, 0.8, 0.1);
       else
-        glColor3d(0.5, 0.5, 0.1);
+        painter.setColor(0.5, 0.5, 0.1);
     else if (selected)
-      glColor3d(0.8, 0.3, 0.1);
+      painter.setColor(0.8, 0.3, 0.1);
     else
-      glColor3d(0.5, 0.1, 0.1);
+      painter.setColor(0.5, 0.1, 0.1);
 
     double r = base ? u * 2 : u * 1;
-    tglDrawDisk(p, r);
-    glColor3d(0, 0, 0);
-    tglDrawCircle(p, r);
+    painter.drawDisk(p, r);
+    painter.setColor(0, 0, 0);
+    painter.drawCircle(p, r);
   }
-  glColor3f(0, 1, 0);
+  painter.setColor(0, 1, 0);
   for (int i = 0; i + 1 < (int)deformation.m_controlPoints.size(); i += 2) {
     TPointD a = deformation.m_controlPoints[i];
     TPointD b = deformation.m_controlPoints[i + 1];
-    tglDrawSegment(a, b);
+    painter.drawSegment(a, b);
   }
   /*
 deformation.update();
-glBegin(GL_LINES);
+painter.begin(TToolPainter::Lines);
 for(double x = -200; x<=200; x+=20)
 for(double y = -200; y<=200; y+=20)
 {
 TPointD p0(x,y);
 TPointD p1 = deformation.apply(p0);
-glColor3d(0,1,0);
-tglVertex(p0);
-glColor3d(1,0,0);
-tglVertex(p1);
+painter.setColor(0,1,0);
+painter.vertex(p0);
+painter.setColor(1,0,0);
+painter.vertex(p1);
 }
-glEnd();
+painter.end();
 */
 }
 
-bool MorphTool::keyDown(QKeyEvent *event) {
-  if (event->key() == Qt::Key_A)
+bool MorphTool::keyDown(const TKeyEvent &event) {
+  if (event.key() == TKeyEvent::Key_A)
     deformation.updateLevel();
   else
     return false;

@@ -43,6 +43,7 @@
 #include "toonz/toonzscene.h"
 #include "toonz/levelset.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/gltoolpainter.h"
 #include "toonz/tcamera.h"
 #include "toonz/stage2.h"
 #include "toonz/viewer/viewer3d.h"
@@ -63,7 +64,6 @@
 #include "toonz/txshlevel.h"
 #include "toonz/txshlevelcolumn.h"
 #include "toonz/preferences.h"
-#include "toonz/glrasterpainter.h"
 #include "toonz/cleanupparameters.h"
 #include "toonz/toonzimageutils.h"
 #include "toonz/txshleveltypes.h"
@@ -795,10 +795,10 @@ public:
 //-----------------------------------------------------------------------------
 
 SceneViewer::SceneViewer(ImageUtils::FullScreenWidget *parent)
-    : TToolViewer(this, parent)
+    : TToolViewer(parent)
     , m_pressure(0)
     , m_lastMousePos(0, 0)
-    , m_mouseButton(Qt::NoButton)
+    , m_mouseButton(TMouseEvent::NoButton)
     , m_foregroundDrawing(false)
     , m_tabletEvent(false)
     , m_tabletMove(false)
@@ -826,7 +826,6 @@ SceneViewer::SceneViewer(ImageUtils::FullScreenWidget *parent)
     , m_eraserPointerOn(false)
     , m_backupTool("")
     , m_clipRect()
-    , m_isPicking(false)
     , m_current3DDevice(NONE)
     , m_sideRasterPos()
     , m_topRasterPos()
@@ -1813,7 +1812,7 @@ void SceneViewer::drawOverlay() {
   }  //! cameraTest
 
   // draw 3d Top/Side Buttons
-  if (m_draw3DMode && !m_isPicking) {
+  if (m_draw3DMode) {
     tglColor(TPixel32::Black);
 
     GLdouble modelView3D[16];
@@ -1866,65 +1865,65 @@ void SceneViewer::drawOverlay() {
   }
 
   // draw tool gadgets
-  TTool *tool         = app->getCurrentTool()->getTool();
-  TXshSimpleLevel *sl = app->getCurrentLevel()->getSimpleLevel();
-  // Call tool->draw() even if the level is read only (i.e. to show hooks)
-  if (tool && (tool->isEnabled() || (sl && sl->isReadOnly()))) {
+  TTool *tool = app->getCurrentTool()->getTool();
+  if (isToolDrawn(tool)) {
     // tool->setViewer(this);                            // Moved at
     // drawBuildVars(), before drawing anything
     glPushMatrix();
-    if (m_draw3DMode) {
+    if (m_draw3DMode)
       mult3DMatrix();
-      tglMultMatrix(tool->getMatrix());
-    } else
-      tglMultMatrix(getViewMatrix() * tool->getMatrix());
-    if (tool->getToolType() & TTool::LevelTool &&
-        !app->getCurrentObject()->isSpline())
-      glScaled(m_dpiScale.x, m_dpiScale.y, 1);
-    m_pixelSize = sqrt(tglGetPixelSize2()) * getDevPixRatio();
+    else
+      tglMultMatrix(getViewMatrix());
+    tglMultMatrix(getToolDrawingMatrix(tool));
+    {
+      TGlToolPainter gl(getDevPixRatio());
+      TToolPainter &painter = gl.painter();
+      m_pixelSize           = painter.pixelSize() * getDevPixRatio();
 
-    unsigned int hints = tool->getToolHints();
+      unsigned int hints = tool->getToolHints();
 
-    // draw assistans and guidelines
-    m_toolHasAssistants = false;
-    if (hints & TTool::HintAssistantsAll) {
-      bool markEnabled    = hints & TTool::HintAssistantsEnabled;
-      bool drawGuidelines = hints & TTool::HintAssistantsGuidelines;
+      // draw assistans and guidelines
+      m_toolHasAssistants = false;
+      if (hints & TTool::HintAssistantsAll) {
+        bool markEnabled    = hints & TTool::HintAssistantsEnabled;
+        bool drawGuidelines = hints & TTool::HintAssistantsGuidelines;
 
-      m_toolHasAssistants =
-          TAssistant::scanAssistants(tool,            // tool
-                                     &m_toolPos, 1,   // pointer positions
-                                     nullptr,         // out guidelines
-                                     true,            // draw
-                                     false,           // enabled only
-                                     markEnabled,     // mark enabled
-                                     drawGuidelines,  // draw guidelines
-                                     nullptr);        // skip image
-    }
-
-    // draw replicators
-    m_toolReplicatedPoints.clear();
-    if (hints & TTool::HintReplicatorsAll) {
-      bool drawPoints                = hints & TTool::HintReplicatorsPoints;
-      bool markEnabled               = hints & TTool::HintReplicatorsEnabled;
-      TReplicator::PointList *points = nullptr;
-      if (drawPoints) {
-        m_toolReplicatedPoints.push_back(m_toolPos);
-        points = &m_toolReplicatedPoints;
+        m_toolHasAssistants =
+            TAssistant::scanAssistants(tool,            // tool
+                                       &m_toolPos, 1,   // pointer positions
+                                       nullptr,         // out guidelines
+                                       &painter,        // draw with
+                                       false,           // enabled only
+                                       markEnabled,     // mark enabled
+                                       drawGuidelines,  // draw guidelines
+                                       nullptr);        // skip image
       }
 
-      TReplicator::scanReplicators(tool,         // tool
-                                   points,       // in/out points
-                                   nullptr,      // out modifiers
-                                   true,         // draw
-                                   false,        // enabled only
-                                   markEnabled,  // mark enabled
-                                   drawPoints,   // draw points
-                                   nullptr);     // skip image
-    }
+      // draw replicators
+      m_toolReplicatedPoints.clear();
+      if (hints & TTool::HintReplicatorsAll) {
+        bool drawPoints                = hints & TTool::HintReplicatorsPoints;
+        bool markEnabled               = hints & TTool::HintReplicatorsEnabled;
+        TReplicator::PointList *points = nullptr;
+        if (drawPoints) {
+          m_toolReplicatedPoints.push_back(m_toolPos);
+          points = &m_toolReplicatedPoints;
+        }
 
-    // draw tool
-    tool->draw();
+        TReplicator::scanReplicators(tool,         // tool
+                                     points,       // in/out points
+                                     nullptr,      // out modifiers
+                                     &painter,     // draw with
+                                     true,         // draw
+                                     false,        // enabled only
+                                     markEnabled,  // mark enabled
+                                     drawPoints,   // draw points
+                                     nullptr);     // skip image
+      }
+
+      // draw tool
+      tool->draw(painter);
+    }
 
     glPopMatrix();
     // Used (only in the T_RGBPicker tool) to notify and set the currentColor
@@ -1939,6 +1938,24 @@ void SceneViewer::drawOverlay() {
     // draw cross at the center of the locator window
     if (m_isLocator) ViewerDraw::drawLocatorCross();
   }
+}
+
+//-----------------------------------------------------------------------------
+
+bool SceneViewer::isToolDrawn(const TTool *tool) const {
+  TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
+  // Call tool->draw() even if the level is read only (i.e. to show hooks)
+  return tool && (tool->isEnabled() || (sl && sl->isReadOnly()));
+}
+
+//-----------------------------------------------------------------------------
+
+TAffine SceneViewer::getToolDrawingMatrix(TTool *tool) const {
+  TAffine aff = tool->getMatrix();
+  if (tool->getToolType() & TTool::LevelTool &&
+      !TApp::instance()->getCurrentObject()->isSpline())
+    aff = aff * TScale(m_dpiScale.x, m_dpiScale.y);
+  return aff;
 }
 
 //-----------------------------------------------------------------------------
@@ -2055,11 +2072,9 @@ void SceneViewer::paintGL() {
   time.start();
 #endif
 
-  // When picking, the viewport and the pick projection are already set.
-  if (!m_isPicking) applyDeviceViewport();
+  applyDeviceViewport();
 
-  if (!m_isPicking && m_lutCalibrator && m_lutCalibrator->isValid())
-    m_fbo->bind();
+  if (m_lutCalibrator && m_lutCalibrator->isValid()) m_fbo->bind();
 
   if (m_hRuler && m_vRuler) {
     if (!viewRulerToggle.getStatus() &&
@@ -2089,7 +2104,7 @@ void SceneViewer::paintGL() {
     glPopMatrix();
     m_viewGrabImage->unlock();
 
-    if (!m_isPicking && m_lutCalibrator && m_lutCalibrator->isValid())
+    if (m_lutCalibrator && m_lutCalibrator->isValid())
       m_lutCalibrator->onEndDraw(m_fbo);
 
     drawViewerIndicators();
@@ -2104,9 +2119,9 @@ void SceneViewer::paintGL() {
 
   {
     // for as long as this lasts, what is drawn stays within the part to be
-    // refreshed (picking has no use for it: nothing is drawn)
+    // refreshed
     TLegacyGlCanvas frame;
-    if (!m_clipRect.isEmpty() && !m_draw3DMode && !m_isPicking)
+    if (!m_clipRect.isEmpty() && !m_draw3DMode)
       ViewerDraw::clipToPixels(frame.canvas(), m_actualClipRect);
 
     drawBackground();
@@ -2137,7 +2152,7 @@ void SceneViewer::paintGL() {
 #endif
   // TOfflineGL::setContextManager(0);
 
-  if (!m_isPicking && m_lutCalibrator && m_lutCalibrator->isValid())
+  if (m_lutCalibrator && m_lutCalibrator->isValid())
     m_lutCalibrator->onEndDraw(m_fbo);
 }
 
@@ -3259,90 +3274,30 @@ void SceneViewer::onToolChanged() {
 //-----------------------------------------------------------------------------
 
 int SceneViewer::pick(const TPointD &point) {
-  // pick is typically called in a mouse event handler.
-  // QGLWidget::makeCurrent() is not automatically called in these events.
-  // (to exploit the bug: open the FxEditor preview and then select the edit
-  // tool)
-  makeCurrent();
-  applyDeviceViewport();
-  m_isPicking = true;
-  assert(glGetError() == GL_NO_ERROR);
-  GLint viewport[4];
-  glGetIntegerv(GL_VIEWPORT, viewport);
-  std::array<GLuint, 512> selectBuffer;
-  glSelectBuffer(selectBuffer.size(), selectBuffer.data());
-  glRenderMode(GL_SELECT);
+  TApp *app   = TApp::instance();
+  TTool *tool = app->getCurrentTool()->getTool();
+  // a frozen viewer shows a picture of the handles
+  if (!isToolDrawn(tool) || m_freezedStatus == NORMAL_FREEZED) return -1;
 
-  // set the projection matrix
-  glMatrixMode(GL_PROJECTION);
-  GLdouble mat[16];
-  glGetDoublev(GL_PROJECTION_MATRIX, mat);
-  glPushMatrix();
-  glLoadIdentity();
-  gluPickMatrix(point.x, point.y, 5, 5, viewport);
-  glMultMatrixd(mat);
-  assert(glGetError() == GL_NO_ERROR);
-
-  // draw the scene
-  glMatrixMode(GL_MODELVIEW);
-  glPushMatrix();
-  glInitNames();
-  assert(glGetError() == GL_NO_ERROR);
-
-  // WARNING: We have to draw the scene in CAMERASTAND mode. Observe that the
-  // preview mode may
-  // invoke event processing - therefore triggering other pick events while in
-  // GL_SELECT
-  // render mode...
-  int previewMode = m_previewMode;
-  m_previewMode   = NO_PREVIEW;
-
-  //   OPTIMIZATION / QUICK FIX
-  // A 1x1 clipping rect around the picked pos can very well be used instead of
-  // redrawing
-  // the *entire viewer*.
-  // This is needed especially since some graphic cards (all NVidias we have
-  // tested) are
-  // very slow otherwise. This could be due to this particular rendering mode -
-  // or because
-  // we could be painting OUTSIDE a paintEvent()...
-
-  TRectD oldClipRect(m_clipRect);
-  m_clipRect = TRectD(point.x, point.y, point.x + 1, point.y + 1);
-
-  paintGL();  // draw identifiable objects
-
-  m_clipRect = oldClipRect;
-
-  m_previewMode = previewMode;
-
-  assert(glGetError() == GL_NO_ERROR);
-  glPopMatrix();
-
-  // restore the projection matrix
-  glMatrixMode(GL_PROJECTION);
-  glPopMatrix();
-  glMatrixMode(GL_MODELVIEW);
-
-  assert(glGetError() == GL_NO_ERROR);
-
-  // count hits
-  int ret      = -1;
-  int hitCount = glRenderMode(GL_RENDER);
-  GLuint *p    = selectBuffer.data();
-  for (int i = 0; i < hitCount; ++i) {
-    GLuint nameCount = *p++;
-    GLuint zmin      = *p++;
-    GLuint zmax      = *p++;
-    if (nameCount > 0) {
-      GLuint name = *p;
-      ret         = name;  // items.push_back(PickItem(name, zmin, zmax));
-    }
-    p += nameCount;
+  // from the middle of the viewer (see resizeGL())
+  TAffine toDevice =
+      TTranslation(0.375 + 0.5 * width(), 0.375 + 0.5 * height());
+  TPointD zAxis;
+  if (is3DView()) {
+    // mult3DMatrix(), as the depth is not seen
+    const double c = cos(m_theta3D * M_PI_180), s = sin(m_theta3D * M_PI_180);
+    const double cp = cos(m_phi3D * M_PI_180), sp = sin(m_phi3D * M_PI_180);
+    toDevice = toDevice * TTranslation(m_pan3D) * TScale(m_zoomScale3D) *
+               TAffine(cp, 0, 0, s * sp, c, 0);
+    zAxis    = m_zoomScale3D * TPointD(sp, -s * cp);
   }
-  assert(glGetError() == GL_NO_ERROR);
-  m_isPicking = false;
-  return ret;
+
+  // (getViewMatrix() is the identity in 3D)
+  TToolHitTester tester(TCanvasIRect(0, 0, width(), height()),
+                        toDevice * getViewMatrix() * getToolDrawingMatrix(tool),
+                        zAxis, point, getDevPixRatio());
+  tool->draw(tester.painter());
+  return tester.hit();
 }
 
 //-----------------------------------------------------------------------------
@@ -3488,7 +3443,7 @@ void SceneViewer::invalidateToolStatus() {
   m_toolHasAssistants = false;
   TTool *tool         = TApp::instance()->getCurrentTool()->getTool();
   if (tool) {
-    m_toolDisableReason = tool->updateEnabled();
+    m_toolDisableReason = QString::fromStdWString(tool->updateEnabled());
     if (tool->isEnabled()) {
       setToolCursor(this, tool->getCursorId());
       tool->setViewer(this);

@@ -21,6 +21,23 @@ TEST(GlCanvas, FillsWithPremultipliedColour) {
   EXPECT_EQ(target.alpha(10, 5), 0);
 }
 
+TEST(GlCanvas, ContrastTurnsWhatIsThereAround) {
+  TCanvasPaint paint  = paintOf(200 / 255.f, 30 / 255.f, 0.f);
+  paint.antialias     = false;
+  const Target target = drawWithGl(12, 12, [&](TCanvas &canvas) {
+    canvas.fillPath(rectPath(0, 0, 12, 12), TCanvasFillRule::NonZero, paint);
+    paint       = paintOf(1.f, 1.f, 1.f);
+    paint.blend = TCanvasBlend::Contrast, paint.antialias = false;
+    canvas.fillPath(rectPath(0, 0, 6, 12), TCanvasFillRule::NonZero, paint);
+    paint.color = TCanvasColor(1.f, 1.f, 1.f, 0.5f);
+    canvas.strokePath(TCanvasPath().moveTo({6, 5.5}).lineTo({12, 5.5}),
+                      TCanvasPen(), paint);
+  });
+  EXPECT_TRUE(pixelIs(target, 3, 3, 55, 225, 255, 255, 2));
+  EXPECT_TRUE(pixelIs(target, 9, 5, 128, 128, 128, 255, 2)) << "half way there";
+  EXPECT_TRUE(pixelIs(target, 9, 9, 200, 30, 0, 255, 2));
+}
+
 // The smooth line around an antialiased fill lies half outside the shape.
 TEST(GlCanvas, AnAntialiasedFillHasAFringe) {
   const Target target = drawWithGl(12, 12, [&](TCanvas &canvas) {

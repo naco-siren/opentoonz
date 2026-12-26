@@ -1,0 +1,60 @@
+# the tools on the scene: arrows of the Animate tool, the Skeleton and Plastic tools' keys and menus, the view tools
+scene plastic_basic
+current 0 0
+tool T_Edit
+key Up -
+key Right s
+key Left k
+undo
+undo
+press l - 0,0 30,20 50,40
+press l s 0,0 30,5 50,8
+undo
+menu 0,0
+tool T_Skeleton
+key Up -
+key Down -
+key Left -
+undo
+option Mode:=Inverse Kinematics
+menu 0,0
+current 0 1
+tool T_Plastic
+option mode=Animate
+hover - 0,0 10,10
+menu 0,0
+menu 0,0 Show Mesh
+menu 0,0 Show Rigidity
+menu 0,0 Set Global Key
+menu 0,0
+undo
+menu 0,0 Copy Skeleton
+menu 0,0
+option mode=Build Skeleton
+menu 0,0 Paste Skeleton
+undo
+menu 0,0
+option mode=Paint Rigid
+menu 0,0
+option mode=Edit Mesh
+hover - 0,0 10,10
+press l - 10,10
+menu 10,10
+menu 10,10 Split Edge
+undo
+current 0 0
+tool T_Hand
+press l - 0,0 20,10 30,30
+tool T_Zoom
+press l - 0,0 0,20 0,30
+tool T_Rotate
+press l - 40,0 40,20 30,30
+press m - 0,0 20,20 30,30
+double 0,0
+tool T_StylePicker
+press l - 0,0
+tool T_RGBPicker
+press l - 0,0
+tool T_Selection
+key Up -
+menu 0,0

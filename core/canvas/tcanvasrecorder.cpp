@@ -125,6 +125,7 @@ void writePaint(Writer &out, const TCanvasPaint &paint) {
         << name(shader.filter) << " " << shader.imageToLocal << ")";
     break;
   }
+  if (paint.blend == TCanvasBlend::Contrast) out << " contrast";
   if (!paint.antialias) out << " noaa";
   if (paint.growDevice != 0.0) out << " grow=" << paint.growDevice << "px";
 }
@@ -205,6 +206,16 @@ struct DumpVisitor {
     out.indent(depth);
     out << "restore\n";
   }
+  void operator()(const TCanvasOpPushId &op) const {
+    out.indent(depth);
+    out << "id " << op.id << "\n";
+    ++depth;
+  }
+  void operator()(const TCanvasOpPopId &) const {
+    if (depth > 0) --depth;
+    out.indent(depth);
+    out << "endid\n";
+  }
   void operator()(const TCanvasOpConcat &op) const {
     out.indent(depth);
     out << "concat " << op.aff << "\n";
@@ -270,6 +281,8 @@ struct ReplayVisitor {
 
   void operator()(const TCanvasOpSave &) const { canvas.save(); }
   void operator()(const TCanvasOpRestore &) const { canvas.restore(); }
+  void operator()(const TCanvasOpPushId &op) const { canvas.pushId(op.id); }
+  void operator()(const TCanvasOpPopId &) const { canvas.popId(); }
   void operator()(const TCanvasOpConcat &op) const { canvas.concat(op.aff); }
   void operator()(const TCanvasOpClipPath &op) const {
     canvas.clipPath(op.path, op.rule, op.op, op.antialias);
@@ -333,6 +346,12 @@ void TCanvasRecorder::onRestore() {
 void TCanvasRecorder::onConcat(const TCanvasAffine &aff) {
   m_list.ops.emplace_back(TCanvasOpConcat{aff});
 }
+
+void TCanvasRecorder::onPushId(int id) {
+  m_list.ops.emplace_back(TCanvasOpPushId{id});
+}
+
+void TCanvasRecorder::onPopId() { m_list.ops.emplace_back(TCanvasOpPopId()); }
 
 void TCanvasRecorder::onClipPath(const TCanvasPath &path, TCanvasFillRule rule,
                                  TCanvasClipOp op, bool antialias) {

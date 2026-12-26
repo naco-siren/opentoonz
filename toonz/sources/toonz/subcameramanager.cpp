@@ -124,7 +124,7 @@ bool PreviewSubCameraManager::mousePressEvent(SceneViewer *viewer,
   if (viewer->is3DView()) return true;
 
   m_mousePressed  = true;
-  m_mousePressPos = event.mousePos() * viewer->getDevPixRatio();
+  m_mousePressPos = toQPointF(event.mousePos()) * viewer->getDevPixRatio();
   m_dragType      = getSubCameraDragEnum(viewer, m_mousePressPos);
 
   if (bitwiseExclude(m_dragType, OUTER))
@@ -138,8 +138,8 @@ bool PreviewSubCameraManager::mousePressEvent(SceneViewer *viewer,
 bool PreviewSubCameraManager::mouseMoveEvent(SceneViewer *viewer,
                                              const TMouseEvent &event) {
   if (viewer->is3DView()) return true;
-  QPointF curPos(event.mousePos() * viewer->getDevPixRatio());
-  if (event.buttons() == Qt::LeftButton) {
+  QPointF curPos(toQPointF(event.mousePos()) * viewer->getDevPixRatio());
+  if (event.buttons() == TMouseEvent::LeftButton) {
     if (!bitwiseContains(m_dragType, INNER)) {
       double dragThres = 10 * viewer->getDevPixRatio();
       if (std::abs(curPos.x() - m_mousePressPos.x()) > dragThres ||
@@ -260,7 +260,7 @@ bool PreviewSubCameraManager::mouseMoveEvent(SceneViewer *viewer,
   }
 
   // In case, perform the pan
-  return event.buttons() == Qt::MiddleButton;
+  return event.buttons() == TMouseEvent::MiddleButton;
 }
 
 //----------------------------------------------------------------------

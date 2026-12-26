@@ -13,9 +13,14 @@
 #include "toonz/tpalettehandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "tstroke.h"
+#include "tregion.h"
+#include "tvectorimage.h"
+#include "toonz/levelproperties.h"
 #include "toonz/txshsimplelevel.h"
 
 #include "toonzqt/icongenerator.h"
+
+#include <QCoreApplication>
 
 #include <functional>
 #include <set>
@@ -56,7 +61,7 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelReadTool; }
 
-  void draw() override {}
+  void draw(TToolPainter &painter) override {}
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
 
@@ -70,7 +75,7 @@ public:
 
   int getCursorId() const override;
 
-  QString updateEnabled(int rowIndex, int columnIndex) override;
+  std::wstring updateEnabled(int rowIndex, int columnIndex) override;
 
   bool onPropertyChanged(std::string propertyName) override;
 

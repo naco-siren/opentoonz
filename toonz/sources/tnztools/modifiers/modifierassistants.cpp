@@ -15,7 +15,6 @@
 #include <toonz/dpiscale.h>
 
 // TnzCore includes
-#include <tgl.h>
 #include <tmetaimage.h>
 
 
@@ -41,31 +40,16 @@ TModifierAssistants::TModifierAssistants(double magnetism):
   magnetism(magnetism),
   sensitiveLength(50.0) { }
 
-
-bool
-TModifierAssistants::scanAssistants(
-  const TPointD *positions,
-  int positionsCount,
-  TGuidelineList *outGuidelines,
-  bool draw,
-  bool enabledOnly,
-  bool drawGuidelines ) const
-{
+bool TModifierAssistants::scanAssistants(
+    const TPointD *positions, int positionsCount, TGuidelineList *outGuidelines,
+    TToolPainter *painter, bool enabledOnly, bool drawGuidelines) const {
   if (TInputManager *manager = getManager())
   if (TInputHandler *handler = manager->getHandler())
     return TAssistant::scanAssistants(
-      handler->inputGetTool(),
-      positions,
-      positionsCount,          
-      outGuidelines,
-      draw,
-      enabledOnly,
-      magnetism > 0,
-      drawGuidelines,
-      nullptr );
+        handler->inputGetTool(), positions, positionsCount, outGuidelines,
+        painter, enabledOnly, magnetism > 0, drawGuidelines, nullptr);
   return false;
 }
-
 
 void
 TModifierAssistants::modifyTrack(
@@ -98,7 +82,8 @@ TModifierAssistants::modifyTrack(
 
   if (intr->magnetism && start <= 0) {
     intr->guidelines.clear();
-    scanAssistants(&track[0].position, 1, &intr->guidelines, false, true, false);
+    scanAssistants(&track[0].position, 1, &intr->guidelines, nullptr, true,
+                   false);
   }
   
   bool fixed = subTrack.fixedSize() || intr->guidelines.size() <= 1;
@@ -108,22 +93,25 @@ TModifierAssistants::modifyTrack(
   if (TInputManager *manager = getManager())
   if (TInputHandler *handler = manager->getHandler())
   if (TTool *tool = handler->inputGetTool())
-  if (TToolViewer *viewer = tool->getViewer()) {
-    TAffine trackToScreen = tool->getMatrix();
-    if (tool->getToolType() & TTool::LevelTool)
-      if (TObjectHandle *objHandle = TTool::getApplication()->getCurrentObject())
-        if (!objHandle->isSpline())
-          trackToScreen *= TScale(viewer->getDpiScale().x, viewer->getDpiScale().y);
-    trackToScreen *= viewer->get3dViewMatrix().get2d();
-    TGuidelineP guideline = TGuideline::findBest(intr->guidelines, track, trackToScreen, fixed);
-    if (guideline != intr->guidelines.front())
-      for(int i = 1; i < (int)intr->guidelines.size(); ++i)
-        if (intr->guidelines[i] == guideline) {
-          std::swap(intr->guidelines[i], intr->guidelines.front());
-          start = 0;
-          break;
-        }
-  }
+    if (TToolViewport *viewer = tool->getViewer()) {
+      TAffine trackToScreen = tool->getMatrix();
+      if (tool->getToolType() & TTool::LevelTool)
+        if (TObjectHandle *objHandle =
+                TTool::getApplication()->getCurrentObject())
+          if (!objHandle->isSpline())
+            trackToScreen *=
+                TScale(viewer->getDpiScale().x, viewer->getDpiScale().y);
+      trackToScreen *= viewer->get3dViewMatrix().get2d();
+      TGuidelineP guideline =
+          TGuideline::findBest(intr->guidelines, track, trackToScreen, fixed);
+      if (guideline != intr->guidelines.front())
+        for (int i = 1; i < (int)intr->guidelines.size(); ++i)
+          if (intr->guidelines[i] == guideline) {
+            std::swap(intr->guidelines[i], intr->guidelines.front());
+            start = 0;
+            break;
+          }
+    }
 
   // add points
   subTrack.truncate(start);
@@ -140,14 +128,13 @@ TModifierAssistants::modifyTrack(
 
 TRectD
 TModifierAssistants::calcDrawBounds(const TTrackList&, const THoverList&) {
-  if (scanAssistants(NULL, 0, NULL, false, false, false))
+  if (scanAssistants(NULL, 0, NULL, nullptr, false, false))
     return TConsts::infiniteRectD;
   return TRectD();
 }
 
-
-void
-TModifierAssistants::drawTrack(const TTrack &track) {
+void TModifierAssistants::drawTrack(TToolPainter &painter,
+                                    const TTrack &track) {
   Handler *handler = dynamic_cast<Handler*>(track.handler.getPointer());
   if (!handler) return;
   
@@ -158,15 +145,14 @@ TModifierAssistants::drawTrack(const TTrack &track) {
   const TGuidelineList &guidelines = intr->guidelines;
   if (guidelines.empty())
     return;
-  
-  guidelines.front()->draw(true);
+
+  guidelines.front()->draw(painter, true);
   for(TGuidelineList::const_iterator i = guidelines.begin() + 1; i != guidelines.end(); ++i)
-    (*i)->draw();
+    (*i)->draw(painter);
 }
 
-
-void
-TModifierAssistants::draw(const TTrackList &tracks, const THoverList &hovers) {
+void TModifierAssistants::draw(TToolPainter &painter, const TTrackList &tracks,
+                               const THoverList &hovers) {
   THoverList allHovers;
   allHovers.reserve(hovers.size() + tracks.size());
   if (tracks.empty()) // hide hovers if track exists
@@ -176,14 +162,9 @@ TModifierAssistants::draw(const TTrackList &tracks, const THoverList &hovers) {
       allHovers.push_back( handler->track->back().position );
   
   // draw assistants and guidelines
-  scanAssistants(
-    allHovers.empty() ? NULL : &allHovers.front(),
-    (int)allHovers.size(),
-    nullptr,
-    true,
-    false,
-    true );
+  scanAssistants(allHovers.empty() ? NULL : &allHovers.front(),
+                 (int)allHovers.size(), nullptr, &painter, false, true);
 
   // draw tracks
-  TInputModifier::drawTracks(tracks);
+  TInputModifier::drawTracks(painter, tracks);
 }

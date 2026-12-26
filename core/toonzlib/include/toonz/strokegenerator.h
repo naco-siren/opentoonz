@@ -30,9 +30,6 @@ class DVAPI StrokeGenerator {
   //! Vettore di TThickPoint
   std::vector<TThickPoint> m_points;
 
-  //! Numero dei punti visualizzati
-  int m_paintedPointCount;
-
   //! Rettangolo che contiene la regione modificata
   TRectD m_modifiedRegion;
 
@@ -40,19 +37,12 @@ class DVAPI StrokeGenerator {
   TRectD m_lastModifiedRegion;
   TRectD m_lastPointRect;
 
-  //! Ultimo punto del frammento visualizzato
-  TPointD m_p0, /*! Ultimo punto del frammento visualizzato*/ m_p1;
-  
   //! mark that stroke must be looped
   bool m_loop;
 
-  // the drawing (toonz/strokegeneratorgl.h, toonzglview, step 17.1c of
-  // doc/nexttoonz_core_noqt.md) keeps m_paintedPointCount, m_p0 and m_p1
-  friend class StrokeGeneratorDrawing;
-
 public:
   //! Costruttore
-  StrokeGenerator() : m_paintedPointCount(0) {}
+  StrokeGenerator() {}
 
   //! Distruttore
   ~StrokeGenerator() {}
@@ -62,6 +52,9 @@ public:
 
   //! Restituisce true se m_points e' vuoto, false altrimenti.
   bool isEmpty() const;
+
+  //! The points so far. (toonz/viewer/strokegeneratorpainter.h draws them.)
+  const std::vector<TThickPoint> &getPoints() const { return m_points; }
 
   //! Aggiunge un TThickPoint al vettore m_points
   /*!
