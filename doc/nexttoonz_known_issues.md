@@ -226,6 +226,9 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 175 | `toonzqt/planeviewer.cpp` | **已修复（2026-12-26，`wip/phase3-canvas`）。** 弹出窗口的小样图遇到 32 位浮点图像（EXR）会抛出没人接的异常，程序退出：`TRop::quickPut` 没有从浮点到 8 位的路。现在先转成 16 位再画。上游原有。 | Phase 3 第 8 步，新旧画法的对照测试 |
 | 176 | `stuff/library/shaders/programs/sunflare.frag` | **已修复（2026-12-26，`wip/phase3-canvas`；AMD 显卡的 macOS 上改变输出）。** 太阳光晕（SunFlare）在 AMD 显卡的 macOS 上画出两倍的光芒：设 6 道，画 12 道。程序对负数求幂，GLSL 没有规定结果；Mesa 上那里没有光芒，AMD 取了绝对值。上游原有，官方版 1.8.0 用的是同一个文件。现在正弦值（加上 Bias）不大于零的地方就没有光芒，各机器都画设定的道数，与 CPU 画法最多差 1 级（锐度为 0、Bias 为负时也是）。Linux 的画面不变；AMD 的 Mac 上做的旧场景重新渲染会变，图在 `doc/review/phase3/step9/sunflare.png`。 | Phase 3 第 9 步，CPU 与显卡的对照测试 |
 | 177 | `toonzlib/childstack.cpp`；`toonzlib/stageobjectsdatacore.cpp`，`storeFxs()` | **已修复（2026-12-26，`wip/phase3-canvas`；不改变输出）。** 两处引用计数的错，上游原有，nuc6 的泄漏检查查出来的。（1）开着子表时关掉或换掉场景，释放的是子表而不是最上层的表：最上层的表连同里面的东西都漏掉，子表少了一次引用。清空场景时也只清了开着的子表。（2）在特效图里折叠一列时，那一列的特效被多加一次引用，复制出来的列再也不释放。 | Phase 3 第 10 步的测试，在 AddressSanitizer 下跑 |
+| 178 | `tnztools/tool.cpp`，`TTool::updateEnabled()` | **已修复（2026-12-26，`wip/phase3-canvas`）。改变界面：非英文界面里，“当前工具不能用在这种图层上”的提示中，五种图层类型的名字现在显示译文，原来总是英文。** 名字登记在 `TTool` 这一组译文里，查的却是 `QObject` 组。中文、日文有现成译文，其余语言没有，照旧显示英文。上游原有。 | Phase 3，拆工具库时对照译文清单 |
+| 179 | iPad 上的全彩画笔（`tnztools/fullcolorbrushtool.cpp`） | **记下，等决定。** 全彩画笔不管什么样式都经 libmypaint 画，而 iPad 不带 libmypaint（决定 Q18-F，暂定），所以在 iPad 上这支笔能选、能动，但画不出东西；几何工具在全彩关卡上用 MyPaint 样式时也一样。桌面不受影响。iPad 壳要用它之前，得给 iPad 编 libmypaint（和 json-c），或者给普通样式另写一条不经 MyPaint 的路。 | Phase 3，工具第一次在 iPadOS 上编译 |
+| 180 | `toonzlib/viewer/toolpainter.cpp`，`slicesFor()` | **已修复（2026-12-26，`wip/phase3-canvas`）。Mac 上 82 种工具状态的记录都不变。** 半径正好一个像素的小圆，边数算出来恰好是 6，末位的舍入让 Linux 上有时只有 5 边。旧的 `tglDrawCircle()` 也是这个算式。 | Phase 3，Linux 上对工具的记录 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 
