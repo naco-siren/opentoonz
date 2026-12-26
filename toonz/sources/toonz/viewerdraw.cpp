@@ -12,6 +12,7 @@
 #include "ruler.h"
 
 #include "tgl.h"
+#include "tglcanvasbridge.h"
 #include "trop.h"
 #include "toonz/txsheet.h"
 #include "toonz/toonzscene.h"
@@ -22,6 +23,7 @@
 #include "toonz/tcamera.h"
 #include "toonz/tproject.h"
 #include "toonz/preferences.h"
+#include "toonz/vieweroverlay.h"
 #include "toonz/toonzfolders.h"
 #include "toonzqt/gutil.h"
 #include "tconvert.h"
@@ -122,29 +124,6 @@ inline void glVertex(const T3DPointD &p) { glVertex3d(p.x, p.y, p.z); }
 
 //-----------------------------------------------------------------------------
 
-// da spostare in util.h?
-
-inline int findLowerIndex(double x, double step) {
-  int index;
-  double istep = 1 / step;
-  if (x >= 0)
-    index = tfloor(x * istep);
-  else
-    index = -tceil(-x * istep);
-  assert(index * step <= x && x < (index + 1) * step);
-  return index;
-}
-
-//-----------------------------------------------------------------------------
-
-inline int findUpperIndex(double x, double step) {
-  int index = -findLowerIndex(-x, step);
-  assert((index - 1) * step < x && x <= index * step);
-  return index;
-}
-
-//-----------------------------------------------------------------------------
-
 T3DPointD make3dPoint(const TPointD &p, double z) {
   return T3DPointD(p.x, p.y, z);
 }
@@ -186,190 +165,67 @@ void getCameraSection(T3DPointD points[4], int row, double z)
 //-----------------------------------------------------------------------------
 
 //-----------------------------------------------------------------------------
+// The 2D overlays are drawn by toonz/vieweroverlay.h, on a canvas over the
+// current OpenGL state (step 2 of doc/nexttoonz_phase3_canvas.md). Here is
+// only where the application keeps what they need.
+
+namespace {
+
+// The canvas has no text yet: this draws it as the viewer always has.
+void drawCanvasText(TCanvas &, const TPointD &pos, double scale,
+                    const std::string &text, const TCanvasColor &color) {
+  glColor4f(color.r, color.g, color.b, color.a);
+  glPushMatrix();
+  glTranslated(pos.x, pos.y, 0);
+  glScaled(scale, scale, scale);
+  tglDrawText(TPointD(), text);
+  glPopMatrix();
+}
+
+TPixel32 viewerBackground() {
+  return (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
+             ? TPixel32::Black
+             : Preferences::instance()->getViewerBgColor();
+}
+
+}  // namespace
+
 /*! when camera view mode, draw the mask plane outside of the camera box
 */
 void ViewerDraw::drawCameraMask(SceneViewer *viewer) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  //  TAffine viewMatrix = viewer->getViewMatrix();
   int x1, x2, y1, y2;
   viewer->rect().getCoords(&x1, &y1, &x2, &y2);
-  TRect clipRect = TRect(x1, y1, x2 + 1, y2 + 1);
-
-  GLfloat modelView[16];
-  glGetFloatv(GL_MODELVIEW_MATRIX, modelView);
-  TAffine modelViewAff(modelView[0], modelView[4], modelView[12], modelView[1],
-                       modelView[5], modelView[13]);
-
-  TRectD cameraRect = getCameraRect();
-
-  TPointD clipCorner[] = {
-      modelViewAff.inv() * TPointD(clipRect.x0, clipRect.y0),
-      modelViewAff.inv() * TPointD(clipRect.x1, clipRect.y0),
-      modelViewAff.inv() * TPointD(clipRect.x1, clipRect.y1),
-      modelViewAff.inv() * TPointD(clipRect.x0, clipRect.y1)};
-
-  // bounds: nel sistema di riferimento "corrente" bounds e' il piu' piccolo
-  // rettangolo che copre completamente tutto il viewer
-  TRectD bounds;
-  bounds.x0 = bounds.x1 = clipCorner[0].x;
-  bounds.y0 = bounds.y1 = clipCorner[0].y;
-  int i;
-  for (i = 1; i < 4; i++) {
-    const TPointD &p = clipCorner[i];
-    if (p.x < bounds.x0)
-      bounds.x0 = p.x;
-    else if (p.x > bounds.x1)
-      bounds.x1 = p.x;
-    if (p.y < bounds.y0)
-      bounds.y0 = p.y;
-    else if (p.y > bounds.y1)
-      bounds.y1 = p.y;
-  }
-
-  // set the camera mask color same as the previewBG color
-  TPixel32 maskColor = Preferences::instance()->getPreviewBgColor();
-  double mask_r, mask_g, mask_b;
-  mask_r = (double)maskColor.r / 255.0;
-  mask_g = (double)maskColor.g / 255.0;
-  mask_b = (double)maskColor.b / 255.0;
-  glColor3d(mask_r, mask_g, mask_b);
-
-  if (cameraRect.overlaps(bounds)) {
-    double x0 = cameraRect.x0;
-    double y0 = cameraRect.y0;
-    double x1 = cameraRect.x1;
-    double y1 = cameraRect.y1;
-
-    if (bounds.x0 <= x0) tglFillRect(bounds.x0, bounds.y0, x0, bounds.y1);
-    if (x1 <= bounds.x1) tglFillRect(x1, bounds.y0, bounds.x1, bounds.y1);
-
-    if (x0 < bounds.x1 && x1 > bounds.x0) {
-      double xa = std::max(x0, bounds.x0);
-      double xb = std::min(x1, bounds.x1);
-      if (bounds.y0 < y0) tglFillRect(xa, bounds.y0, xb, y0);
-      if (y1 < bounds.y1) tglFillRect(xa, y1, xb, bounds.y1);
-    }
-  } else {
-    tglFillRect(bounds);
-  }
+  TLegacyGlCanvas gl;
+  // the camera mask has the color of the preview's background
+  ViewerOverlay::drawCameraMask(gl.canvas(), TRectD(x1, y1, x2 + 1, y2 + 1),
+                                getCameraRect(),
+                                Preferences::instance()->getPreviewBgColor());
 }
 
 //-----------------------------------------------------------------------------
 
-void ViewerDraw::drawGridAndGuides(SceneViewer *viewer, double sc, Ruler *vr,
-                                   Ruler *hr, bool gridEnabled) {
-  int vGuideCount     = 0;
-  int hGuideCount     = 0;
-  if (vr) vGuideCount = vr->getGuideCount();
-  if (hr) hGuideCount = hr->getGuideCount();
+void ViewerDraw::drawGuides(SceneViewer *viewer, double sc, Ruler *vr,
+                            Ruler *hr) {
+  ViewerOverlay::Guides guides;
+  for (int i = 0; hr && i < hr->getGuideCount(); i++)
+    guides.xs.push_back(hr->getGuide(i));
+  for (int i = 0; vr && i < vr->getGuideCount(); i++)
+    guides.ys.push_back(vr->getGuide(i));
 
-  // int xp1, yp1, xp2, yp2;
-  // viewer->geometry().getCoords(&xp1, &yp1, &xp2, &yp2);
   TRect clipRect = TRect(-20, -10, viewer->width() + 10, viewer->height() + 20);
-  // TRect clipRect = TRect(xp1- 20, yp2 + 20, xp2 + 10, yp1 - 10);
-  // viewer->rect().adjusted(-20, -10, 10, 20);
   clipRect -=
       TPoint((clipRect.x0 + clipRect.x1) / 2, (clipRect.y0 + clipRect.y1) / 2);
 
-  TAffine mat = viewer->getViewMatrix().inv();
-
-  TPointD p00 = mat * convert(clipRect.getP00());
-  TPointD p01 = mat * convert(clipRect.getP01());
-  TPointD p10 = mat * convert(clipRect.getP10());
-  TPointD p11 = mat * convert(clipRect.getP11());
-
-  double xmin = std::min({p00.x, p01.x, p10.x, p11.x});
-  double xmax = std::max({p00.x, p01.x, p10.x, p11.x});
-  double ymin = std::min({p00.y, p01.y, p10.y, p11.y});
-  double ymax = std::max({p00.y, p01.y, p10.y, p11.y});
-
-  double step  = 10;
-  double absSc = std::abs(sc);
-  if (absSc * step < 4)
-    while (absSc * step < 4) step *= 5;
-  else if (absSc * step > 20)
-    while (absSc * step > 20) step *= 0.2;
-
-  int i0 = findLowerIndex(xmin, step);
-  int i1 = findUpperIndex(xmax, step);
-
-  int j0 = findLowerIndex(ymin, step);
-  int j1 = findUpperIndex(ymax, step);
-
-  double x0 = i0 * step;
-  double x1 = i1 * step;
-  double y0 = j0 * step;
-  double y1 = j1 * step;
-
-  if (gridEnabled) {
-    glColor3d(0.7, 0.7, 0.7);
-
-    glBegin(GL_LINES);
-    glVertex2d(0, y0);
-    glVertex2d(0, y1);
-    glVertex2d(x0, 0);
-    glVertex2d(x1, 0);
-    glEnd();
-
-    glEnable(GL_LINE_STIPPLE);
-
-    glLineStipple(1, 0xAAAA);
-
-    glBegin(GL_LINES);
-    int i;
-    for (i = i0; i <= i1; i++) {
-      double x = i * step;
-      if (i == 0)
-        continue;
-      else if ((abs(i) % 10) == 0)
-        glColor3d(0.8, 0.8, 0.8);
-      else
-        glColor3d(0.9, 0.9, 0.9);
-      glVertex2d(x, y0);
-      glVertex2d(x, y1);
-    }
-    for (i = j0; i <= j1; i++) {
-      double y = i * step;
-      if (i == 0)
-        continue;
-      else if ((abs(i) % 10) == 0)
-        glColor3d(0.8, 0.8, 0.8);
-      else
-        glColor3d(0.9, 0.9, 0.9);
-      glVertex2d(x0, y);
-      glVertex2d(x1, y);
-    }
-    glEnd();
-
-    glDisable(GL_LINE_STIPPLE);
-  }
-
-  glColor3d(0.7, 0.7, 0.7);
-  glLineStipple(1, 0xAAAA);
-  glEnable(GL_LINE_STIPPLE);
-
-  int i;
-  glBegin(GL_LINES);
-  for (i = 0; i < hGuideCount; i++) {
-    double x = hr->getGuide(i);
-    glVertex2d(x, y0);
-    glVertex2d(x, y1);
-  }
-  for (i = 0; i < vGuideCount; i++) {
-    double y = vr->getGuide(i);
-    glVertex2d(x0, y);
-    glVertex2d(x1, y);
-  }
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawGuides(gl.canvas(),
+                            viewer->getViewMatrix().inv() * convert(clipRect),
+                            sc, guides);
 }
 
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::drawColorcard(UCHAR channel) {
   ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-  TRectD rect       = getCameraRect();
 
   TPixel color = (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
                      ? TPixel::Black
@@ -377,39 +233,21 @@ void ViewerDraw::drawColorcard(UCHAR channel) {
   if (channel == 0)
     color.m = 255;  // fondamentale: senno' non si vedono i fill con le texture
                     // in camera stand!
+  else if (channel == TRop::MChan)
+    color.r = color.g = color.b = color.m;
   else {
-    if (channel == TRop::MChan) {
-      switch (channel) {
-      case TRop::RChan:
-        color.r = color.g = color.b = color.m = color.r;
-        break;
-      case TRop::GChan:
-        color.r = color.g = color.b = color.m = color.g;
-        break;
-      case TRop::BChan:
-        color.r = color.g = color.b = color.m = color.b;
-        break;
-      case TRop::MChan:
-        color.r = color.g = color.b = color.m = color.m;
-        break;
-      default:
-        assert(false);
-      }
-    } else {
-      color.r = channel & TRop::RChan ? color.r : 0;
-      color.b = channel & TRop::BChan ? color.b : 0;
-      color.g = channel & TRop::GChan ? color.g : 0;
-    }
+    color.r = channel & TRop::RChan ? color.r : 0;
+    color.b = channel & TRop::BChan ? color.b : 0;
+    color.g = channel & TRop::GChan ? color.g : 0;
   }
-  tglColor(color);
-  tglFillRect(rect);
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawColorCard(gl.canvas(), getCameraRect(), color);
 }
 
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::draw3DCamera(unsigned long flags, double zmin, double phi) {
   bool cameraRef = 0 != (flags & ViewerDraw::CAMERA_REFERENCE);
-  bool safeArea  = 0 != (flags & ViewerDraw::SAFE_AREA);
 
   TApp *app               = TApp::instance();
   int frame               = app->getCurrentFrame()->getFrame();
@@ -543,124 +381,63 @@ TRectD ViewerDraw::getCameraRect() {
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::drawSafeArea() {
-  TRectD rect = getCameraRect();
-  glColor3d(1.0, 0.0, 0.0);
-  glLineStipple(1, 0xCCCC);
-  glEnable(GL_LINE_STIPPLE);
-
   QList<QList<double>> sizeList;
   getSafeAreaSizeList(sizeList);
 
-  double ux = 0.5 * rect.getLx();
-  double uy = 0.5 * rect.getLy();
-
-  for (int i = 0; i < sizeList.size(); i++) {
-    QList<double> curSize = sizeList.at(i);
-    if (curSize.size() == 5)
-      tglColor(
-          TPixel((int)curSize.at(2), (int)curSize.at(3), (int)curSize.at(4)));
-    else
-      tglColor(TPixel32::Red);
-
-    double fx = 0.01 * curSize.at(0);
-    double fy = 0.01 * curSize.at(1);
-
-    tglDrawRect(-ux * fx, -uy * fy, ux * fx, uy * fy);
+  std::vector<ViewerOverlay::SafeArea> areas;
+  for (const QList<double> &size : sizeList) {
+    TPixel32 color = TPixel32::Red;
+    if (size.size() == 5)
+      color = TPixel32((int)size.at(2), (int)size.at(3), (int)size.at(4));
+    areas.push_back({size.at(0), size.at(1), color});
   }
-
-  glDisable(GL_LINE_STIPPLE);
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawSafeAreas(gl.canvas(), getCameraRect(), areas);
 }
 
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::drawCameraGuide(const TRectD &rect) {
-  if (rect.isEmpty()) return;
+  // the caller goes on with the color and the line state it had
   glPushAttrib(GL_CURRENT_BIT | GL_LINE_BIT | GL_ENABLE_BIT);
-  glColor3d(0.0, 0.8, 1.0);
-  glLineStipple(1, 0xF0F0);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawRect(rect);
+  {
+    TLegacyGlCanvas gl;
+    ViewerOverlay::drawCameraGuide(gl.canvas(), rect);
+  }
   glPopAttrib();
 }
 
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::drawCamera(unsigned long flags, double pixelSize) {
-  bool cameraRef = 0 != (flags & ViewerDraw::CAMERA_REFERENCE);
-  bool camera3d  = 0 != (flags & ViewerDraw::CAMERA_3D);
-  bool solidLine = 0 != (flags & ViewerDraw::SOLID_LINE);
-  bool subcamera = 0 != (flags & ViewerDraw::SUBCAMERA);
+  const auto line = (flags & ViewerDraw::CAMERA_REFERENCE)
+                        ? ViewerOverlay::CameraLine::Reference
+                        : ViewerOverlay::CameraLine::Dashed;
+  const bool cleanupPreview = CleanupPreviewCheck::instance()->isEnabled();
+  const TRectD rect         = getCameraRect();
 
-  TApp *app               = TApp::instance();
-  ToonzScene *scene       = app->getCurrentScene()->getScene();
-  TXsheet *xsh            = scene->getXsheet();
-  TStageObjectId cameraId = xsh->getStageObjectTree()->getCurrentCameraId();
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawCameraBox(gl.canvas(), rect, pixelSize, line);
 
-  TRectD rect = getCameraRect();
-
-  if (cameraRef) {
-    glColor3d(1.0, 0.0, 1.0);
-    glLineStipple(1, 0xFFFC);
-  } else {
-    glColor3d(1.0, 0.0, 0.0);
-    glLineStipple(1, solidLine ? 0xFFFF : 0xCCCC);
-  }
-  glEnable(GL_LINE_STIPPLE);
-
-  // bordo
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(rect.x0, rect.y0);
-  glVertex2d(rect.x0, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y0);
-  glVertex2d(rect.x0, rect.y0);
-  glEnd();
-
-  // croce al centro
-  double dx = 0.05 * rect.getP00().x;
-  double dy = 0.05 * rect.getP00().y;
-  tglDrawSegment(TPointD(-dx, -dy), TPointD(dx, dy));
-  tglDrawSegment(TPointD(-dx, dy), TPointD(dx, -dy));
-
-  glDisable(GL_LINE_STIPPLE);
-
-  // nome della camera
-  if (!camera3d) {
-    TPointD pos = rect.getP01() + TPointD(0, 4);
-    std::string name;
-    if (CleanupPreviewCheck::instance()->isEnabled())
-      name = "Cleanup Camera";
-    else
-      name = xsh->getStageObject(cameraId)->getName();
-    glPushMatrix();
-    glTranslated(pos.x, pos.y, 0);
-    glScaled(2, 2, 2);
-    tglDrawText(TPointD(), name);
-    glPopMatrix();
+  if (!(flags & ViewerDraw::CAMERA_3D)) {
+    std::string name = "Cleanup Camera";
+    if (!cleanupPreview) {
+      TXsheet *xsh = TApp::instance()->getCurrentScene()->getScene()->getXsheet();
+      name         = xsh->getStageObject(
+                    xsh->getStageObjectTree()->getCurrentCameraId())
+                 ->getName();
+    }
+    ViewerOverlay::drawCameraName(gl.canvas(), rect, name, line,
+                                  drawCanvasText);
   }
 
   // draw preview sub-camera
-  if (!CleanupPreviewCheck::instance()->isEnabled() && subcamera) {
+  if (!cleanupPreview && (flags & ViewerDraw::SUBCAMERA)) {
     PreviewSubCameraManager *inst = PreviewSubCameraManager::instance();
     TRect previewSubRect(inst->getEditingCameraInterestRect());
-    if (previewSubRect.getLx() > 0 && previewSubRect.getLy() > 0) {
-      TRectD stagePreviewSubRect(inst->getEditingCameraInterestStageRect());
-
-      glLineStipple(1, 0xCCCC);
-      glEnable(GL_LINE_STIPPLE);
-
-      glColor3d(1.0, 0.0, 1.0);
-      glBegin(GL_LINE_STRIP);
-      glVertex2d(stagePreviewSubRect.x0, stagePreviewSubRect.y0);
-      glVertex2d(stagePreviewSubRect.x0, stagePreviewSubRect.y1 - pixelSize);
-      glVertex2d(stagePreviewSubRect.x1 - pixelSize,
-                 stagePreviewSubRect.y1 - pixelSize);
-      glVertex2d(stagePreviewSubRect.x1 - pixelSize, stagePreviewSubRect.y0);
-      glVertex2d(stagePreviewSubRect.x0, stagePreviewSubRect.y0);
-      glEnd();
-
-      glDisable(GL_LINE_STIPPLE);
-    }
+    if (previewSubRect.getLx() > 0 && previewSubRect.getLy() > 0)
+      ViewerOverlay::drawSubCamera(
+          gl.canvas(), inst->getEditingCameraInterestStageRect(), pixelSize);
   }
 }
 
@@ -708,114 +485,20 @@ void ViewerDraw::draw3DFrame(double minZ, double phi) {
 //-----------------------------------------------------------------------------
 
 void ViewerDraw::drawFieldGuide() {
-  double f = 1;  // controlla (indirettamente) la grandezza delle scritte
-
   TSceneProperties *sprop =
       TApp::instance()->getCurrentScene()->getScene()->getProperties();
-
-  int n        = sprop->getFieldGuideSize();
-  if (n < 4) n = 4;
-  double ar    = sprop->getFieldGuideAspectRatio();
-  double lx    = 0.5 * n / f * Stage::inch;  // 320;
-  double ly    = lx / ar;
-  glPushMatrix();
-  glScaled(f, f, 1);
-  double ux = lx / n;
-  double uy = ly / n;
-  glColor3d(.4, .4, .4);
-  glBegin(GL_LINES);
-  int i;
-  for (i = -n; i <= n; i++) {
-    glVertex2d(i * ux, -n * uy);
-    glVertex2d(i * ux, n * uy);
-    glVertex2d(-n * ux, i * uy);
-    glVertex2d(n * ux, i * uy);
-  }
-  glVertex2d(-n * ux, -n * uy);
-  glVertex2d(n * ux, n * uy);
-  glVertex2d(-n * ux, n * uy);
-  glVertex2d(n * ux, -n * uy);
-  glEnd();
-  for (i = 1; i <= n; i++) {
-    TPointD delta = 0.03 * TPointD(ux, uy);
-    std::string s = std::to_string(i);
-    tglDrawText(TPointD(0, i * uy) + delta, s);
-    tglDrawText(TPointD(0, -i * uy) + delta, s);
-    tglDrawText(TPointD(-i * ux, 0) + delta, s);
-    tglDrawText(TPointD(i * ux, 0) + delta, s);
-  }
-  glPopMatrix();
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawFieldGuide(gl.canvas(), sprop->getFieldGuideSize(),
+                                sprop->getFieldGuideAspectRatio(),
+                                drawCanvasText);
 }
 
 //-----------------------------------------------------------------------------
 
-void ViewerDraw::drawDisk(int &tableDLId, const QColor &tableColor) {
-  static TPixel32 currentBgColor;
-
-  TPixel32 bgColor;
-
-  if ((ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg))
-    bgColor = TPixel::Black;
-  else
-    bgColor = Preferences::instance()->getViewerBgColor();
-
-  if (tableDLId == -1 || currentBgColor != bgColor) {
-    currentBgColor = bgColor;
-    tableDLId      = createDiskDisplayList();
-  }
-  glColor3ub(tableColor.red(), tableColor.green(), tableColor.blue());
-  glCallList(tableDLId);
-}
-
-//-----------------------------------------------------------------------------
-
-unsigned int ViewerDraw::createDiskDisplayList() {
-  GLuint id = glGenLists(1);
-  static std::vector<TPointD> sinCosTable;
-  if (sinCosTable.empty()) {
-    int n = 120;
-    sinCosTable.resize(n);
-    int i;
-    for (i = 0; i < n; i++) {
-      double ang       = 2 * 3.1415293 * i / n;
-      sinCosTable[i].x = cos(ang);
-      sinCosTable[i].y = sin(ang);
-    }
-  }
-  double r = 10 * Stage::inch;
-  glNewList(id, GL_COMPILE);
-  glBegin(GL_POLYGON);
-  int i;
-  int n = 120;
-  for (i = 0; i < n; i++) tglVertex(r * sinCosTable[i]);
-  glEnd();
-
-  glColor3d(0, 0, 0);
-  glBegin(GL_LINE_STRIP);
-  for (i = 0; i < n; i++) tglVertex(r * sinCosTable[i]);
-  tglVertex(r * sinCosTable[0]);
-  glEnd();
-
-  TPixel32 bgColor;
-
-  if (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
-    bgColor = TPixel::Black;
-  else
-    bgColor = Preferences::instance()->getViewerBgColor();
-
-  tglColor(bgColor);
-
-  r *= 0.9;
-  int m = 13;
-  glBegin(GL_POLYGON);
-  for (i = n - m; i < n; i++) tglVertex(r * sinCosTable[i]);
-  for (i = 0; i <= m; i++) tglVertex(r * sinCosTable[i]);
-  for (i = n / 2 - m; i <= n / 2 + m; i++) tglVertex(r * sinCosTable[i]);
-  glEnd();
-
-  // per non lasciare il colore corrente con il matte a zero
-  glColor4d(0, 0, 0, 1);
-
-  glEndList();
-  return (id);
+void ViewerDraw::drawDisk(const QColor &tableColor) {
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawTable(
+      gl.canvas(),
+      TPixel32(tableColor.red(), tableColor.green(), tableColor.blue()),
+      viewerBackground());
 }

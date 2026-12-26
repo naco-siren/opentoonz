@@ -254,6 +254,11 @@ struct TCanvasPen {
   std::vector<double> dash;
 };
 
+//! The 16 bits of an OpenGL line stipple as TCanvasPen::dash, starting with a
+//! dash (of no length if the pattern starts with a gap). Nothing, and so a
+//! solid line, for 0.
+TNZCANVAS_API std::vector<double> stippleToDash(unsigned short stipple);
+
 enum class TCanvasClipOp { Intersect, Difference };
 
 #endif  // TCANVASTYPES_H

@@ -140,7 +140,6 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
 
   TPointD m_dpiScale;
 
-  int m_tableDLId;  // To compute table DisplayList only if necessary.
   QColor m_tableColorOverride;
 
   int m_groupIndexToBeEntered;

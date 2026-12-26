@@ -103,27 +103,6 @@ void advancePatternFrameIterator(TLevel::Iterator &it, const TLevelP &level,
 
 }  // namespace
 
-namespace {
-
-// The 16 bits of an OpenGL line stipple as lengths of dashes and gaps in
-// pixels, starting with a dash (of no length if the pattern starts with a
-// gap).
-std::vector<double> stippleToDash(USHORT stipple) {
-  std::vector<double> dash;
-  if (stipple == 0) return dash;
-  bool on = true;
-  dash.push_back(0.0);
-  for (int bit = 0; bit < 16; ++bit) {
-    const bool set = (stipple >> bit) & 1;
-    if (set != on) dash.push_back(0.0), on = set;
-    dash.back() += 1.0;
-  }
-  if (dash.size() % 2 != 0) dash.push_back(0.0);
-  return dash;
-}
-
-}  // namespace
-
 //*************************************************************************************
 //    TSimpleStrokeStyle  implementation
 //*************************************************************************************

@@ -82,6 +82,7 @@ set(HEADERS
     include/toonz/imagepainter.h
     include/toonz/imagechanges.h
     include/toonz/withoutopengl.h
+    include/toonz/vieweroverlay.h
     include/toonz/withouttext.h
     include/toonz/vectorrasterizergl.h
     include/toonz/imagestyles.h
@@ -222,6 +223,7 @@ set(SOURCES
     skeletonlut.cpp
     stage.cpp
     stage2.cpp
+    vieweroverlay.cpp
     stageobjectutil.cpp
     framesnapshot.cpp
     stageplayer.cpp
