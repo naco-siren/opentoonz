@@ -4,6 +4,7 @@
 
 #include "canvas_gl_test_util.h"
 
+#include <algorithm>
 #include <cstring>
 
 TEST(GlCanvas, FillsWithPremultipliedColour) {
@@ -143,6 +144,81 @@ TEST(GlCanvas, ClipsToTheInsideOrTheOutsideUntilRestore) {
     canvas.fillPath(all, TCanvasFillRule::NonZero, paint);
   });
   EXPECT_EQ(nothing.alpha(3, 3), 0);
+}
+
+// A clip to a rectangle of whole pixels is the scissor rectangle, any other
+// a mask in the stencil buffer. The same rectangle with a corner more is not
+// recognised: what is drawn has to be the same.
+TEST(GlCanvas, AClipToPixelsIsTheScissorRectangleAndDrawsTheSame) {
+  const auto clip = [](bool pixels, double x0, double y0, double x1,
+                       double y1) {
+    if (pixels) return rectPath(x0, y0, x1, y1);
+    const TCanvasPoint corners[5] = {
+        {x0, y0}, {0.5 * (x0 + x1), y0}, {x1, y0}, {x1, y1}, {x0, y1}};
+    TCanvasPath path;
+    return path.addPolygon(corners, 5);
+  };
+  const auto draw = [&](bool pixels) {
+    return drawWithGl(24, 24, [&](TCanvas &canvas) {
+      const auto scissor = [] { return glIsEnabled(GL_SCISSOR_TEST) != 0; };
+      TCanvasPath star;
+      star.moveTo({12, 23}).lineTo({5, 1}).lineTo({23, 15}).lineTo({1, 15});
+      star.lineTo({19, 1}).close();
+      const auto fill = [&](float r, float g, float b) {
+        canvas.fillPath(star, TCanvasFillRule::NonZero, paintOf(r, g, b));
+      };
+      canvas.save();
+      canvas.clipPath(clip(pixels, 3, 2, 20, 21), TCanvasFillRule::NonZero,
+                      TCanvasClipOp::Intersect, false);
+      EXPECT_EQ(scissor(), pixels);
+      fill(1.f, 0.f, 0.f);
+      canvas.save();
+      // turned by a quarter and mirrored it is one still
+      canvas.concat(TCanvasAffine(0, -1, 24, 1, 0, 0));
+      canvas.clipPath(clip(pixels, 0, 0, 14, 12), TCanvasFillRule::NonZero,
+                      TCanvasClipOp::Intersect, false);
+      fill(0.f, 1.f, 0.f);
+      canvas.restore();
+      canvas.concat(TCanvasAffine(0.5, 0, 6, 0, 0.5, 4));
+      fill(0.f, 0.f, 1.f);
+      canvas.restore();
+      EXPECT_FALSE(scissor());
+      canvas.concat(TCanvasAffine(0.25, 0, 0, 0, 0.25, 0));
+      fill(1.f, 1.f, 0.f);
+    });
+  };
+  const Target scissor = draw(true), mask = draw(false);
+  EXPECT_EQ(scissor.bytes, mask.bytes);
+  EXPECT_EQ(scissor.alpha(12, 22), 0);
+  EXPECT_EQ(scissor.alpha(12, 18), 255);
+}
+
+TEST(GlCanvas, AClipStaysWithinTheScissorRectangleItFinds) {
+  const Target target = drawWithGl(8, 8, [&](TCanvas &canvas) {
+    const GLint found[4] = {0, 0, 4, 8};
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(found[0], found[1], found[2], found[3]);
+    canvas.save();
+    canvas.clipPath(rectPath(2, 2, 6, 6), TCanvasFillRule::NonZero,
+                    TCanvasClipOp::Intersect, false);
+    // drawing that knows nothing of the canvas is clipped as well
+    glClearColor(1.f, 0.f, 0.f, 1.f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    // not on the borders of pixels: a mask
+    canvas.clipPath(rectPath(2.5, 2.5, 5.5, 5.5), TCanvasFillRule::NonZero,
+                    TCanvasClipOp::Intersect, false);
+    EXPECT_TRUE(glIsEnabled(GL_STENCIL_TEST));
+    canvas.restore();
+    GLint box[4];
+    glGetIntegerv(GL_SCISSOR_BOX, box);
+    EXPECT_TRUE(std::equal(box, box + 4, found));
+    EXPECT_TRUE(glIsEnabled(GL_SCISSOR_TEST));
+    glDisable(GL_SCISSOR_TEST);
+  });
+  for (int y = 0; y < 8; ++y)
+    for (int x = 0; x < 8; ++x)
+      EXPECT_EQ(target.alpha(x, y), x >= 2 && x < 4 && y >= 2 && y < 6 ? 255 : 0)
+          << x << ", " << y;
 }
 
 TEST(GlCanvas, ADevicePenKeepsItsWidthUnderATransform) {

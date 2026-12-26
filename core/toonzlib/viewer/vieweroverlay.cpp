@@ -251,3 +251,72 @@ void ViewerOverlay::drawFieldGuide(TCanvas &canvas, int size,
     text(canvas, TPointD(i * ux, 0) + delta, 1, s, color);
   }
 }
+
+//-----------------------------------------------------------------------------
+
+void ViewerOverlay::drawLevelBox(TCanvas &canvas, const TRectD &box,
+                                 const TPixel32 &color) {
+  fillRect(canvas, box, canvasColor(color));
+}
+
+void ViewerOverlay::drawPreviewPending(TCanvas &canvas, const TRectD &camera) {
+  const TCanvasColor red = canvasColor(1, 0, 0);
+  line(canvas, rectPath(camera), red);
+  line(canvas, rectPath(camera.enlarge(5)), red);
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerOverlay::drawMotionPath(TCanvas &canvas, const MotionPath &motion,
+                                   const TextPainter &text) {
+  const TCanvasColor color =
+      motion.selected ? canvasColor(1.0, 0.5, 0) : canvasColor(1, 0, 1);
+
+  TCanvasPath path;
+  for (std::size_t i = 0; i < motion.line.size(); ++i)
+    i == 0 ? path.moveTo(point(motion.line[i]))
+           : path.lineTo(point(motion.line[i]));
+  line(canvas, path, color, motion.selected ? 0x18FF : 0xCCCC);
+
+  if (text)
+    for (std::size_t i = 0; i < motion.points.size(); ++i)
+      text(canvas, motion.points[i], 1, std::to_string(i), color);
+
+  if (!motion.hasCentre) return;
+  canvas.save();
+  canvas.concat(TCanvasAffine(motion.centre.a11, motion.centre.a12,
+                              motion.centre.a13, motion.centre.a21,
+                              motion.centre.a22, motion.centre.a23));
+  TCanvasPen pen;
+  pen.unit  = TCanvasPen::Unit::Local;
+  pen.cap   = TCanvasPen::Cap::Round;
+  pen.width = 2 * motion.centreRadius * canvas.pixelSize();
+  TCanvasPaint paint(color);
+  paint.antialias = false;
+  canvas.strokePath(TCanvasPath().moveTo({0, 0}), pen, paint);
+  canvas.restore();
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerOverlay::drawLocatorCross(TCanvas &canvas) {
+  TCanvasPath path;
+  segment(path, TPointD(-4, 0), TPointD(5, 0));
+  segment(path, TPointD(0, -4), TPointD(0, 5));
+  line(canvas, path, canvasColor(1.0, 0.0, 0.0));
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerOverlay::drawStatus(TCanvas &canvas, const TPointD &topLeft,
+                               double scale,
+                               const std::vector<std::string> &lines,
+                               const TextPainter &text) {
+  if (!text) return;
+  canvas.save();
+  canvas.concat(TCanvasAffine::scale(scale, scale));
+  for (std::size_t i = 0; i < lines.size(); ++i)
+    text(canvas, TPointD(topLeft.x / scale, topLeft.y / scale - i * 10.0), 1,
+         lines[i], canvasColor(1.0, 0.0, 0.0));
+  canvas.restore();
+}

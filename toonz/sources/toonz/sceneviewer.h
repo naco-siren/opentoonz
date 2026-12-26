@@ -334,8 +334,6 @@ protected:
 
   // Paint methods
   void drawBuildVars();
-  void drawEnableScissor();
-  void drawDisableScissor();
   void drawBackground();
   void drawCameraStand();
   void drawPreview();

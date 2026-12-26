@@ -80,6 +80,10 @@ public:
     the mask in one pass: every pixel the fill touched takes what is drawn
     on it afterwards at full strength, so the edge of the whole is as
     jagged as a mask is.
+  - Except a clip to a rectangle that lies on the target's pixels, without
+    antialiasing: that is the scissor rectangle, within the one that may be
+    set already. It holds for all drawing into the context while the clip
+    lasts, whoever draws, and for glClear().
   - Gradients are textures of 256 steps. Texture coordinates are computed
     here and sent with the vertices; the texture matrix is not used.
   - The texture of an image that names what keeps its pixels alive
@@ -158,10 +162,18 @@ private:
   // For each save() not yet restored, and for the canvas itself at the
   // front: how many clips have been set since.
   std::vector<int> m_clips;
+  // The scissor rectangles that clips have replaced, to be put back.
+  struct Scissor {
+    std::size_t level;  //!< The size of m_clips when the clip was set.
+    bool enabled;
+    int box[4];
+  };
+  std::vector<Scissor> m_scissors;
   // The driver's GL_LINE_WIDTH_RANGE, once it has been asked for.
   float m_lineWidthRange[2] = {1.f, 0.f};
 
   void dropClips(int count);
+  void dropScissors();
   void drawDots(const std::vector<TCanvasPoint> &dots, const TCanvasPen &pen,
                 const TCanvasPaint &paint);
 };

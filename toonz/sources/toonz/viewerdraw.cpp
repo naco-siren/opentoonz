@@ -19,6 +19,9 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/tstageobjectid.h"
 #include "toonz/tstageobjecttree.h"
+#include "toonz/tstageobject.h"
+#include "toonz/tstageobjectspline.h"
+#include "tstroke.h"
 #include "toonz/stage2.h"
 #include "toonz/tcamera.h"
 #include "toonz/tproject.h"
@@ -37,6 +40,7 @@
 
 #include <QColor>
 #include <QSettings>
+#include <QStringList>
 
 TEnv::StringVar EnvSafeAreaName("SafeAreaName", "PR_safe");
 
@@ -405,6 +409,109 @@ void ViewerDraw::drawCameraGuide(const TRectD &rect) {
     ViewerOverlay::drawCameraGuide(gl.canvas(), rect);
   }
   glPopAttrib();
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawLevelBox(const TRectD &box) {
+  // black, if the Black BG check is on
+  const bool black = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg;
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawLevelBox(
+      gl.canvas(), box,
+      black ? TPixel32::Black
+            : Preferences::instance()->getLevelEditorBoxColor());
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawPreviewPending(const TRectD &cameraRect) {
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawPreviewPending(gl.canvas(), cameraRect);
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawMotionPath(const TAffine &viewMatrix, double pixelSize,
+                                double devPixRatio) {
+  TApp *app            = TApp::instance();
+  TXsheet *xsh         = app->getCurrentXsheet()->getXsheet();
+  TStageObjectId objId = app->getCurrentObject()->getObjectId();
+  if (objId == TStageObjectId::NoneId) return;
+  TStageObject *object  = xsh->getStageObject(objId);
+  const TStroke *stroke = object && object->getSpline()
+                              ? object->getSpline()->getStroke()
+                              : nullptr;
+  if (!stroke) return;
+
+  const int frame                 = app->getCurrentFrame()->getFrame();
+  const TStageObjectId cameraId   = xsh->getStageObjectTree()->getCurrentCameraId();
+  const TAffine parent            = xsh->getParentPlacement(objId, frame);
+  TAffine placement;
+  TStageObject::perspective(placement, xsh->getPlacement(cameraId, frame),
+                            xsh->getZ(cameraId, frame), parent,
+                            xsh->getZ(objId, frame),
+                            object->getGlobalNoScaleZ());
+
+  ViewerOverlay::MotionPath path;
+  path.selected = app->getCurrentObject()->isSpline();
+  const int n =
+      (int)(5 + (stroke->getLength() / std::max(0.1, pixelSize)) * 0.1);
+  for (int i = 0; i < n; i++)
+    path.line.push_back(stroke->getPoint((double)i / (double)(n - 1)));
+  for (int i = 0; i * 4 < stroke->getControlPointCount(); i++)
+    path.points.push_back(
+        stroke->getPoint(stroke->getParameterAtControlPoint(i * 4)));
+  path.hasCentre = true;
+  path.centre =
+      parent.inv() * TTranslation(xsh->getPlacement(objId, frame) *
+                                  (Stage::inch * xsh->getCenter(objId, frame)));
+  path.centreRadius = 5 * devPixRatio;
+
+  const TAffine aff = viewMatrix * placement;
+  TLegacyGlCanvas gl;
+  gl.canvas().concat(
+      TCanvasAffine(aff.a11, aff.a12, aff.a13, aff.a21, aff.a22, aff.a23));
+  ViewerOverlay::drawMotionPath(gl.canvas(), path, drawCanvasText);
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::clipToPixels(TCanvas &canvas, const TRect &pixels) {
+  if (pixels.isEmpty()) return;
+  const TCanvasAffine &m = canvas.transform();
+  const TAffine toLocal =
+      TAffine(m.a11, m.a12, m.a13, m.a21, m.a22, m.a23).inv();
+  TCanvasPath path;
+  for (const TPointD &corner :
+       {TPointD(pixels.x0, pixels.y0), TPointD(pixels.x1 + 1, pixels.y0),
+        TPointD(pixels.x1 + 1, pixels.y1 + 1),
+        TPointD(pixels.x0, pixels.y1 + 1)}) {
+    const TPointD p = toLocal * corner;
+    if (path.isEmpty())
+      path.moveTo({p.x, p.y});
+    else
+      path.lineTo({p.x, p.y});
+  }
+  canvas.clipPath(path.close(), TCanvasFillRule::NonZero,
+                  TCanvasClipOp::Intersect, false);
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawLocatorCross() {
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawLocatorCross(gl.canvas());
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawStatus(const TPointD &topLeft, double scale,
+                            const QStringList &lines) {
+  std::vector<std::string> texts;
+  for (const QString &line : lines) texts.push_back(line.toStdString());
+  TLegacyGlCanvas gl;
+  ViewerOverlay::drawStatus(gl.canvas(), topLeft, scale, texts, drawCanvasText);
 }
 
 //-----------------------------------------------------------------------------

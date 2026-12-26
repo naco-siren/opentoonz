@@ -62,6 +62,25 @@ TEST(ViewerOverlayCanvas, WhatIsAskedOfTheCanvas) {
                                    recorder.displayList().dump() + log.lines.str());
 }
 
+TEST(ViewerOverlayCanvas, WhatIsAskedOfTheCanvasSinceStep4) {
+  TCanvasRecorder recorder(TCanvasIRect(0, 0, 400, 300));
+  TextLog log;
+  drawLevelBox(recorder, TRectD(-310.5, -200, 299, 187.25),
+               TPixel32(255, 255, 255));
+  drawPreviewPending(recorder, kCamera);
+  MotionPath path;
+  path.line = {{-300, 0}, {0, 150}, {300, 20}}, path.points = {{0, 150}};
+  drawMotionPath(recorder, path, log.painter());
+  path.selected = path.hasCentre = true;
+  path.centre                    = TTranslation(33, -21) * TScale(2);
+  drawMotionPath(recorder, path, log.painter());
+  drawLocatorCross(recorder);
+  drawStatus(recorder, TPointD(-190, 130), 2, {"FROZEN", "Ink Check"},
+             log.painter());
+  nexttoonz_test::expectPinnedText("vieweroverlay", "calls_step4",
+                                   recorder.displayList().dump() + log.lines.str());
+}
+
 TEST(ViewerOverlayCanvas, NoTextWithoutATextPainter) {
   TCanvasRecorder recorder(TCanvasIRect(0, 0, 400, 300));
   drawCameraName(recorder, kCamera, "Camera1", CameraLine::Dashed,

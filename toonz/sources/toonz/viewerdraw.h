@@ -16,6 +16,8 @@ class SceneViewer;
 class Ruler;
 class TAffine;
 class QColor;
+class QStringList;
+class TCanvas;
 
 //=============================================================================
 // ViewerDraw
@@ -45,6 +47,20 @@ void drawColorcard(UCHAR channel);
 
 void drawSafeArea();
 void drawCameraGuide(const TRectD &rect);
+
+//! Behind the image of a level that is edited on its own.
+void drawLevelBox(const TRectD &box);
+void drawPreviewPending(const TRectD &cameraRect);
+//! The current object's, if it moves along one. \p pixelSize decides how
+//! finely the curve is cut.
+void drawMotionPath(const TAffine &viewMatrix, double pixelSize,
+                    double devPixRatio);
+void drawLocatorCross();
+void drawStatus(const TPointD &topLeft, double scale, const QStringList &lines);
+
+//! Clips \p canvas, and what else is drawn while the clip lasts, to
+//! \p pixels of the viewer. If that is empty there is no clip.
+void clipToPixels(TCanvas &canvas, const TRect &pixels);
 
 }  // namespace
 
