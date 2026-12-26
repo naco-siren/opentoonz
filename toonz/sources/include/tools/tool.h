@@ -58,7 +58,6 @@ class TOnionSkinMaskHandleCore;
 class PaletteControllerCore;
 class TFxHandleCore;
 
-class ToolOptionsBox;
 
 class TToolMenu;
 
@@ -301,14 +300,6 @@ public:
   virtual unsigned int getToolHints() const;
 
   std::string getName() const { return m_name; }
-
-  /*! \details  The default returns a generic box containing the options
-          for property group 0).
-\sa       See tooloptions.h for more details. */
-
-  virtual ToolOptionsBox *
-  createOptionsBox();  //!< Factory function returning a newly created
-                       //!  GUI options box to be displayed for the tool
 
   void setViewer(TToolViewport *viewer) {
     m_viewer = viewer;

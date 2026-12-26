@@ -64,7 +64,6 @@ public:
     { return TTool::LevelWriteTool; }
   unsigned int getToolHints() const override;
 
-  ToolOptionsBox *createOptionsBox() override;
 
   void updateTranslation() override;
 

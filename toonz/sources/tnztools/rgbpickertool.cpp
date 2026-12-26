@@ -201,7 +201,6 @@ RGBPickerTool::RGBPickerTool()
     , m_makePick(false)
     , m_firstTime(true)
     , m_passivePick("Passive Pick", false)
-    , m_toolOptionsBox(0)
     , m_mousePixelPosition() {
   bind(TTool::CommonLevels);
   m_prop.bind(m_pickType);
@@ -213,12 +212,6 @@ RGBPickerTool::RGBPickerTool()
 
   m_prop.bind(m_passivePick);
   m_passivePick.setId("PassivePick");
-}
-
-//---------------------------------------------------------
-
-void RGBPickerTool::setToolOptionsBox(RGBPickerToolOptionsBox *toolOptionsBox) {
-  m_toolOptionsBox.push_back(toolOptionsBox);
 }
 
 //---------------------------------------------------------

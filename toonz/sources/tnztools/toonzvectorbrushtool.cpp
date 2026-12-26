@@ -4,10 +4,8 @@
 #include "trailstamp.h"
 
 // TnzTools includes
-#include "tools/toolapplicationqt.h"
 #include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
-#include "tools/tooloptions.h"
 #include "tools/replicator.h"
 #include "bluredbrush.h"
 
@@ -837,15 +835,6 @@ unsigned int ToonzVectorBrushTool::getToolHints() const {
   return h;
 }
   
-//-------------------------------------------------------------------------------------------------------
-
-ToolOptionsBox *ToonzVectorBrushTool::createOptionsBox() {
-  TPaletteHandle *currPalette =
-      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
-  return new BrushToolOptionsBox(0, this, currPalette, currTool);
-}
-
 //-------------------------------------------------------------------------------------------------------
 
 void ToonzVectorBrushTool::updateTranslation() {

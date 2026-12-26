@@ -3,9 +3,9 @@
 #ifndef RULERTOOL_H
 #define RULERTOOL_H
 
+#include "tools/rulerview.h"
 #include "tools/tool.h"
 #include "tproperty.h"
-#include "tools/tooloptions.h"
 
 #include <QCoreApplication>
 
@@ -23,13 +23,13 @@ class DVAPI RulerTool final : public TTool {
 
   bool m_justClicked;
 
-  std::vector<RulerToolOptionsBox *> m_toolOptionsBox;
+  std::vector<RulerView *> m_views;
 
 public:
   RulerTool();
 
-  void setToolOptionsBox(RulerToolOptionsBox *toolOptionsBox);
-  void unsetToolOptionsBox(RulerToolOptionsBox *toolOptionsBox);
+  void addView(RulerView *view);
+  void removeView(RulerView *view);
 
   ToolType getToolType() const override { return TTool::GenericTool; }
 

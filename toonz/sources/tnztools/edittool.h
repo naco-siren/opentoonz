@@ -16,8 +16,8 @@ using EditToolGadgets::DragTool;
 // EditTool
 //-----------------------------------------------------------------------------
 
-class EditTool final : public QObject, public TTool {
-  Q_OBJECT
+class EditTool final : public TTool {
+  Q_DECLARE_TR_FUNCTIONS(EditTool)
 
   DragTool* m_dragTool;
 
@@ -138,12 +138,6 @@ public:
                 std::string text);
 
   std::wstring updateEnabled(int rowIndex, int columnIndex) override;
-
-signals:
-  void clickFlipHorizontal();
-  void clickFlipVertical();
-  void clickRotateLeft();
-  void clickRotateRight();
 };
 
 #endif  // EDITTOOL_INCLUDED

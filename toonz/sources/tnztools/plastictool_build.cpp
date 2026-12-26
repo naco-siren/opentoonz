@@ -17,6 +17,7 @@
 #include "tcg/tcg_point_ops.h"
 
 #include "plastictool.h"
+#include "toonz/tstageobject.h"
 
 using namespace PlasticToolLocals;
 
@@ -779,7 +780,7 @@ void PlasticTool::addSkeleton(int skelId, const PlasticSkeletonP &skeleton) {
   touchDeformation();
   m_sd->attach(skelId, skeleton.getPointer());
 
-  emit skelIdsListChanged();
+  m_eventListeners.notify(Event::SkelIdsListChanged);
 }
 
 //------------------------------------------------------------------------
@@ -798,7 +799,7 @@ void PlasticTool::removeSkeleton(int skelId) {
           PlasticSkeletonDeformationP());
 
     ::invalidateXsheet();  // Updates m_sd
-    emit skelIdsListChanged();
+    m_eventListeners.notify(Event::SkelIdsListChanged);
   }
 }
 

@@ -1,13 +1,11 @@
 
 
-#include "tools/toolapplicationqt.h"
 #include "tools/tool.h"
 
 // TnzTools includes
 #include "tools/toolcommandids.h"
 #include "tools/toolhandlecore.h"
 #include "tools/cursors.h"
-#include "tools/tooloptions.h"
 #include "tools/toolutils.h"
 
 // TnzQt includes
@@ -237,15 +235,6 @@ void TTool::bind(const std::string &name, int targetType) {
     if (targetType & targets[i])
       toolTable().insert(
         std::make_pair(std::make_pair(name, targets[i]), this));
-}
-
-//-----------------------------------------------------------------------------
-
-ToolOptionsBox *TTool::createOptionsBox() {
-  TPaletteHandle *currPalette =
-      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
-  return new GenericToolOptionsBox(0, this, currPalette, 0, currTool);
 }
 
 //-----------------------------------------------------------------------------

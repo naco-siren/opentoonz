@@ -36,4 +36,11 @@ private:
   std::vector<std::function<void()>> m_removers;
 };
 
+//! The same, taken off when this is destroyed: for the widgets, which go
+//! before what they listen to.
+class ToolListenersScope final : public ToolListeners {
+public:
+  ~ToolListenersScope() { clear(); }
+};
+
 #endif

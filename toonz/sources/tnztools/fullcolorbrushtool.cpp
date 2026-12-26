@@ -3,12 +3,10 @@
 #include "fullcolorbrushtool.h"
 
 // TnzTools includes
-#include "tools/toolapplicationqt.h"
 #include "tools/tool.h"
 #include "tools/cursors.h"
 #include "tools/toolutils.h"
 #include "tools/toolhandlecore.h"
-#include "tools/tooloptions.h"
 #include "tools/replicator.h"
 
 #include "mypainttoonzbrush.h"
@@ -189,15 +187,6 @@ unsigned int FullColorBrushTool::getToolHints() const {
     h |= HintReplicatorsEnabled;
   }
   return h;
-}
-
-//---------------------------------------------------------------------------------------------------
-
-ToolOptionsBox *FullColorBrushTool::createOptionsBox() {
-  TPaletteHandle *currPalette =
-      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
-  return new BrushToolOptionsBox(0, this, currPalette, currTool);
 }
 
 //---------------------------------------------------------------------------------------------------

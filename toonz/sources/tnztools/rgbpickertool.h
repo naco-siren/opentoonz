@@ -6,7 +6,7 @@
 #include "tools/tool.h"
 #include "tproperty.h"
 #include "toonz/strokegenerator.h"
-#include "tools/tooloptions.h"
+#include "tools/tool.h"
 
 #include <QCoreApplication>
 
@@ -23,7 +23,6 @@ class RGBPickerTool final : public TTool {
   TEnumProperty m_pickType;
 
   TBoolProperty m_passivePick;
-  std::vector<RGBPickerToolOptionsBox *> m_toolOptionsBox;
 
   // Aggiunte per disegnare il lazzo a la polyline
   StrokeGenerator m_drawingTrack;
@@ -43,7 +42,6 @@ public:
   RGBPickerTool();
 
   /*-- ToolOptionBox上にPassiveに拾った色を表示するため --*/
-  void setToolOptionsBox(RGBPickerToolOptionsBox *toolOptionsBox);
 
   ToolType getToolType() const override { return TTool::LevelReadTool; }
 

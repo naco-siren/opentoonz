@@ -30,7 +30,7 @@ void setSelectionScaleLinkEnabled(bool linked) {
                     ? TTool::getApplication()->getCurrentTool()->getTool()
                     : nullptr;
   if (SelectionTool *st = dynamic_cast<SelectionTool *>(tool))
-    emit st->scaleHVLinkChanged(linked);
+    st->notifyScaleHVLinkChanged(linked);
 
   if (TTool::getApplication())
     TTool::getApplication()->getCurrentTool()->notifyToolChanged();

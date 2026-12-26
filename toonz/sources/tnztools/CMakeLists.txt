@@ -1,9 +1,7 @@
 set(MOC_HEADERS
-    plastictool.h
+    plastictooloptions.h
     skeletonsubtools.h
     tooloptionscontrols.h
-    selectiontool.h
-    edittool.h
     ../include/tools/imagegrouping.h
     ../include/tools/screenpicker.h
     ../include/tools/toolhandle.h
@@ -12,10 +10,12 @@ set(MOC_HEADERS
 
 set(HEADERS
     ${MOC_HEADERS}
+    edittool.h
     edittoolgadgets.h
     filltool.h
     fullcolorbrushtool.h
     geometrictool.h
+    plastictool.h
     toonzrasterbrushtool.h
     viewtools.h
     controlpointselection.h
@@ -29,6 +29,7 @@ set(HEADERS
     rasterselectiontool.h
     rgbpickertool.h
     rulertool.h
+    selectiontool.h
     setsaveboxtool.h
     shifttracetool.h
     stylepickertool.h
@@ -44,6 +45,7 @@ set(HEADERS
     ../include/tools/rasterselection.h
     ../include/tools/strokeselection.h
     ../include/tools/vectoralignment.h
+    ../include/tools/rulerview.h
     ../include/tools/stylepicker.h
     ../include/tools/tool.h
     ../include/tools/toolcommandids.h
@@ -106,6 +108,7 @@ set(SOURCES
     pinchtool.cpp
     plastictool.cpp
     plastictool_animate.cpp
+    plastictooloptions.cpp
     plastictool_build.cpp
     plastictool_meshedit.cpp
     plastictool_rigidity.cpp

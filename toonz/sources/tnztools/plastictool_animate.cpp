@@ -8,6 +8,7 @@
 #include "toonz/tobjecthandlecore.h"
 
 #include "plastictool.h"
+#include "toonz/tstageobject.h"
 
 using namespace PlasticToolLocals;
 

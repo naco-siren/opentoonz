@@ -5,6 +5,7 @@
 
 #include "toonz/viewer/toolpainter.h"
 #include "tproperty.h"
+#include "tlistenerlist.h"
 #include "toonz/tselection.h"
 #include "tools/toolutils.h"
 #include "toonz/strokegenerator.h"
@@ -337,8 +338,10 @@ void DVAPI setSelectionScaleLinkEnabled(bool linked);
 // SelectionTool
 //-----------------------------------------------------------------------------
 
-class SelectionTool : public QObject, public TTool, public TSelection::View {
-  Q_OBJECT
+class SelectionTool : public TTool, public TSelection::View {
+  Q_DECLARE_TR_FUNCTIONS(SelectionTool)
+
+  TListenerList<bool> m_scaleLinkListeners;
 
 protected:
   bool m_firstTime;
@@ -484,14 +487,16 @@ public:
   virtual bool isSelectionEditable() { return true; }
 
   bool isScaleHVLinked() const;
-public slots:
   void setScaleHVLinked(bool linked);
-signals:
-  void clickFlipHorizontal();
-  void clickFlipVertical();
-  void clickRotateLeft();
-  void clickRotateRight();
-  void scaleHVLinkChanged(bool linked);
+
+  //! Called with the new value when the link of the two scales is switched.
+  int addListener(std::function<void(bool)> listener) {
+    return m_scaleLinkListeners.add(std::move(listener));
+  }
+  void removeListener(int id) { m_scaleLinkListeners.remove(id); }
+  void notifyScaleHVLinkChanged(bool linked) {
+    m_scaleLinkListeners.notify(linked);
+  }
 };
 
 #endif  // SELECTIONTOOL_INCLUDED

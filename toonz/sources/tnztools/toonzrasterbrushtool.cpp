@@ -6,10 +6,8 @@
 #include <algorithm>
 
 // TnzTools includes
-#include "tools/toolapplicationqt.h"
 #include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
-#include "tools/tooloptions.h"
 #include "tools/replicator.h"
 #include "tools/cursors.h"
 
@@ -824,15 +822,6 @@ unsigned int ToonzRasterBrushTool::getToolHints() const {
     h |= HintReplicatorsEnabled;
   }
   return h;
-}
-
-//-------------------------------------------------------------------------------------------------------
-
-ToolOptionsBox *ToonzRasterBrushTool::createOptionsBox() {
-  TPaletteHandle *currPalette =
-      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
-  return new BrushToolOptionsBox(0, this, currPalette, currTool);
 }
 
 //-------------------------------------------------------------------------------------------------------

@@ -16,6 +16,7 @@
 #include "fullcolorbrushtool.h"
 #include "toonzvectorbrushtool.h"
 #include "tooloptionscontrols.h"
+#include "plastictooloptions.h"
 
 // #include "rgbpickertool.h"
 #include "rulertool.h"
@@ -70,6 +71,33 @@
 #include <QStackedWidget>
 
 TEnv::IntVar ArrowGlobalKeyFrame("EditToolGlobalKeyFrame", 0);
+
+namespace {
+
+//! The buttons of the bars that are commands too: a command reaches every bar
+//! that shows the current tool.
+enum class BoxCommand { FlipHorizontal, FlipVertical, RotateLeft, RotateRight };
+
+class BoxCommands {
+  TListenerList<TTool *, BoxCommand> m_listeners;
+
+public:
+  int addListener(std::function<void(TTool *, BoxCommand)> listener) {
+    return m_listeners.add(std::move(listener));
+  }
+  void removeListener(int id) { m_listeners.remove(id); }
+  void notify(TTool *tool, BoxCommand command) {
+    m_listeners.notify(tool, command);
+  }
+};
+
+BoxCommands &boxCommands() {
+  // never destroyed: a bar may go after the static objects
+  static BoxCommands *commands = new BoxCommands;
+  return *commands;
+}
+
+}  // namespace
 
 //=============================================================================
 // ToolOptionToolBar
@@ -846,10 +874,23 @@ ArrowToolOptionsBox::ArrowToolOptionsBox(
   connect(m_leftRotateButton, SIGNAL(clicked()), SLOT(onRotateLeft()));
   connect(m_rightRotateButton, SIGNAL(clicked()), SLOT(onRotateRight()));
 
-  connect(editTool, SIGNAL(clickFlipHorizontal()), SLOT(onFlipHorizontal()));
-  connect(editTool, SIGNAL(clickFlipVertical()), SLOT(onFlipVertical()));
-  connect(editTool, SIGNAL(clickRotateLeft()), SLOT(onRotateLeft()));
-  connect(editTool, SIGNAL(clickRotateRight()), SLOT(onRotateRight()));
+  m_listeners.add(&boxCommands(), [this](TTool *tool, BoxCommand command) {
+    if (tool != m_tool) return;
+    switch (command) {
+    case BoxCommand::FlipHorizontal:
+      onFlipHorizontal();
+      break;
+    case BoxCommand::FlipVertical:
+      onFlipVertical();
+      break;
+    case BoxCommand::RotateLeft:
+      onRotateLeft();
+      break;
+    case BoxCommand::RotateRight:
+      onRotateRight();
+      break;
+    }
+  });
 }
 
 //-----------------------------------------------------------------------------
@@ -1315,21 +1356,34 @@ SelectionToolOptionsBox::SelectionToolOptionsBox(QWidget *parent, TTool *tool,
   connect(m_leftRotateButton, SIGNAL(clicked()), SLOT(onRotateLeft()));
   connect(m_rightRotateButton, SIGNAL(clicked()), SLOT(onRotateRight()));
 
-  connect(m_scaleLink, &QCheckBox::toggled, selectionTool,
-          &SelectionTool::setScaleHVLinked);
-  connect(selectionTool, &SelectionTool::scaleHVLinkChanged, this,
-          [this](bool linked) {
-            if (!m_scaleLink || m_scaleLink->isChecked() == linked) return;
-            m_scaleLink->blockSignals(true);
-            m_scaleLink->setChecked(linked);
-            m_scaleLink->blockSignals(false);
+  connect(m_scaleLink, &QCheckBox::toggled, this,
+          [selectionTool](bool linked) {
+            selectionTool->setScaleHVLinked(linked);
           });
+  m_listeners.add(selectionTool, [this](bool linked) {
+    if (!m_scaleLink || m_scaleLink->isChecked() == linked) return;
+    m_scaleLink->blockSignals(true);
+    m_scaleLink->setChecked(linked);
+    m_scaleLink->blockSignals(false);
+  });
 
-  connect(selectionTool, SIGNAL(clickFlipHorizontal()),
-          SLOT(onFlipHorizontal()));
-  connect(selectionTool, SIGNAL(clickFlipVertical()), SLOT(onFlipVertical()));
-  connect(selectionTool, SIGNAL(clickRotateLeft()), SLOT(onRotateLeft()));
-  connect(selectionTool, SIGNAL(clickRotateRight()), SLOT(onRotateRight()));
+  m_listeners.add(&boxCommands(), [this](TTool *tool, BoxCommand command) {
+    if (tool != m_tool) return;
+    switch (command) {
+    case BoxCommand::FlipHorizontal:
+      onFlipHorizontal();
+      break;
+    case BoxCommand::FlipVertical:
+      onFlipVertical();
+      break;
+    case BoxCommand::RotateLeft:
+      onRotateLeft();
+      break;
+    case BoxCommand::RotateRight:
+      onRotateRight();
+      break;
+    }
+  });
 
   // assert(ret);
 
@@ -3176,7 +3230,7 @@ void ToolOptions::onToolSwitched() {
         RulerToolOptionsBox *p = new RulerToolOptionsBox(0, tool);
         panel                  = p;
         RulerTool *rt          = dynamic_cast<RulerTool *>(tool);
-        if (rt) rt->setToolOptionsBox(p);
+        if (rt) rt->addView(p);
       } else if (tool->getName() == T_StylePicker)
         panel = new StylePickerToolOptionsBox(0, tool, currPalette, currTool,
                                               app->getPaletteController());
@@ -3190,9 +3244,14 @@ void ToolOptions::onToolSwitched() {
         panel = new HandToolOptionsBox(0, tool, currPalette, currTool);
       else if (tool->getName() == "T_Finger")
         panel = new FingerToolOptionsBox(0, tool, currPalette, currTool);
+      else if (dynamic_cast<ToonzVectorBrushTool *>(tool) ||
+               dynamic_cast<ToonzRasterBrushTool *>(tool) ||
+               dynamic_cast<FullColorBrushTool *>(tool))
+        panel = new BrushToolOptionsBox(0, tool, currPalette, currTool);
+      else if (dynamic_cast<PlasticTool *>(tool))
+        panel = new PlasticToolOptionsBox(0, tool, currPalette, currTool);
       else
-        panel = tool->createOptionsBox();  // Future: Use this virtual method
-      // for all tools
+        panel = new GenericToolOptionsBox(0, tool, currPalette, 0, currTool);
 
       m_panels[tool] = panel;
       layout()->addWidget(panel);
@@ -3237,16 +3296,8 @@ class FlipHorizontalCommandHandler final : public MenuItemHandler {
 public:
   FlipHorizontalCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TApplicationQt *app     = toolApplicationQt();
-    TTool *tool             = app->getCurrentTool()->getTool();
-    if (!tool) return;
-    if (tool->getName() == T_Edit) {
-      EditTool *editTool = dynamic_cast<EditTool *>(tool);
-      emit editTool->clickFlipHorizontal();
-    } else if (tool->getName() == T_Selection) {
-      SelectionTool *selectionTool = dynamic_cast<SelectionTool *>(tool);
-      emit selectionTool->clickFlipHorizontal();
-    }
+    TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
+    if (tool) boxCommands().notify(tool, BoxCommand::FlipHorizontal);
   }
 } flipHorizontalCHInstance("A_ToolOption_FlipHorizontal");
 
@@ -3254,16 +3305,8 @@ class FlipVerticalCommandHandler final : public MenuItemHandler {
 public:
   FlipVerticalCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TApplicationQt *app     = toolApplicationQt();
-    TTool *tool             = app->getCurrentTool()->getTool();
-    if (!tool) return;
-    if (tool->getName() == T_Edit) {
-      EditTool *editTool = dynamic_cast<EditTool *>(tool);
-      emit editTool->clickFlipVertical();
-    } else if (tool->getName() == T_Selection) {
-      SelectionTool *selectionTool = dynamic_cast<SelectionTool *>(tool);
-      emit selectionTool->clickFlipVertical();
-    }
+    TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
+    if (tool) boxCommands().notify(tool, BoxCommand::FlipVertical);
   }
 } flipVerticalCHInstance("A_ToolOption_FlipVertical");
 
@@ -3271,16 +3314,8 @@ class RotateLeftCommandHandler final : public MenuItemHandler {
 public:
   RotateLeftCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TApplicationQt *app     = toolApplicationQt();
-    TTool *tool             = app->getCurrentTool()->getTool();
-    if (!tool) return;
-    if (tool->getName() == T_Edit) {
-      EditTool *editTool = dynamic_cast<EditTool *>(tool);
-      emit editTool->clickRotateLeft();
-    } else if (tool->getName() == T_Selection) {
-      SelectionTool *selectionTool = dynamic_cast<SelectionTool *>(tool);
-      emit selectionTool->clickRotateLeft();
-    }
+    TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
+    if (tool) boxCommands().notify(tool, BoxCommand::RotateLeft);
   }
 } rotateLeftCHInstance("A_ToolOption_RotateLeft");
 
@@ -3288,16 +3323,8 @@ class RotateRightCommandHandler final : public MenuItemHandler {
 public:
   RotateRightCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TApplicationQt *app     = toolApplicationQt();
-    TTool *tool             = app->getCurrentTool()->getTool();
-    if (!tool) return;
-    if (tool->getName() == T_Edit) {
-      EditTool *editTool = dynamic_cast<EditTool *>(tool);
-      emit editTool->clickRotateRight();
-    } else if (tool->getName() == T_Selection) {
-      SelectionTool *selectionTool = dynamic_cast<SelectionTool *>(tool);
-      emit selectionTool->clickRotateRight();
-    }
+    TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
+    if (tool) boxCommands().notify(tool, BoxCommand::RotateRight);
   }
 } rotateRightCHInstance("A_ToolOption_RotateRight");
 

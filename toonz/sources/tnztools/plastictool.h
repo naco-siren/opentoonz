@@ -22,10 +22,11 @@
 // TnzTools includes
 #include "tools/tool.h"
 #include "tools/toollisteners.h"
+#include "tlistenerlist.h"
 #include "tools/cursors.h"
-#include "tools/tooloptions.h"
 
 // STD includes
+#include <functional>
 #include <memory>
 
 // tcg includes
@@ -33,7 +34,7 @@
 #include "tcg/tcg_controlled_access.h"
 
 // Qt includes
-#include <QObject>
+#include <QCoreApplication>
 
 //****************************************************************************************
 //    Metric defines
@@ -57,18 +58,14 @@
 //    PlasticTool  declaration
 //****************************************************************************************
 
-class ToolHandle;
-class TPaletteHandle;
-
-class DVAPI PlasticTool final : public QObject,
-                                public TTool,
+class DVAPI PlasticTool final : public TTool,
                                 public TParamObserver,
                                 public TSelection::View {
-  Q_OBJECT
+  Q_DECLARE_TR_FUNCTIONS(PlasticTool)
 
   friend class PlasticToolOptionsBox;
 
-  ToolListeners m_listeners;
+  ToolListeners m_listeners;  // on the application's handles
 
 public:
   class TemporaryActivation {
@@ -192,7 +189,6 @@ public:
   ToolType getToolType() const override;
   int getCursorId() const override { return ToolCursor::SplineEditorCursor; }
 
-  ToolOptionsBox *createOptionsBox() override;
 
   TPropertyGroup *getProperties(int idx) override { return &m_propGroup[idx]; }
 
@@ -296,7 +292,7 @@ public:
 
   void editSkelId_undo(int skelId);
 
-public slots:
+public:
 
   void swapEdge_mesh_undo();
   void collapseEdge_mesh_undo();
@@ -315,10 +311,15 @@ public slots:
   void copyDeformation();
   void pasteDeformation_undo();
 
-signals:  // privates
+  //! What the option bars show of the skeletons has changed.
+  enum class Event { SkelIdsListChanged, SkelIdChanged };
+  int addListener(std::function<void(Event)> listener) {
+    return m_eventListeners.add(std::move(listener));
+  }
+  void removeListener(int id) { m_eventListeners.remove(id); }
 
-  void skelIdsListChanged();
-  void skelIdChanged();
+private:
+  TListenerList<Event> m_eventListeners;
 
 protected:
   void mouseMove_mesh(const TPointD &pos, const TMouseEvent &me);
@@ -396,7 +397,7 @@ private:
 
   void onChange(const TParamChange &) override;
 
-private slots:
+private:
 
   void onFrameSwitched() override;
   void onColumnSwitched();
@@ -406,44 +407,6 @@ private slots:
   void onShowSOToggled(bool on);
   void onShowRigidityToggled(bool on);
   void onShowSkelOSToggled(bool on);
-};
-
-//****************************************************************************************
-//    PlasticToolOptionsBox  declaration
-//****************************************************************************************
-
-class PlasticToolOptionsBox final : public GenericToolOptionsBox,
-                                    public TProperty::Listener {
-  Q_OBJECT
-
-public:
-  PlasticToolOptionsBox(QWidget *parent, TTool *tool, TPaletteHandle *pltHandle,
-                        ToolHandle *toolHandle);
-
-private:
-  class SkelIdsComboBox;
-
-private:
-  TTool *m_tool;
-  GenericToolOptionsBox **m_subToolbars;
-
-  SkelIdsComboBox *m_skelIdComboBox;
-  QPushButton *m_addSkelButton, *m_removeSkelButton;
-
-private:
-  void showEvent(QShowEvent *se) override;
-  void hideEvent(QHideEvent *he) override;
-
-  void onPropertyChanged() override;
-
-private slots:
-
-  void onSkelIdsListChanged();
-  void onSkelIdChanged();
-  void onSkelIdEdited();
-
-  void onAddSkeleton();
-  void onRemoveSkeleton();
 };
 
 //****************************************************************************************

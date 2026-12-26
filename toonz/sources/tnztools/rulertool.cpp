@@ -33,14 +33,14 @@ RulerTool::RulerTool()
 
 //---------------------------------------------------------
 
-void RulerTool::setToolOptionsBox(RulerToolOptionsBox *toolOptionsBox) {
-  m_toolOptionsBox.push_back(toolOptionsBox);
+void RulerTool::addView(RulerView *view) {
+  m_views.push_back(view);
 }
 
-void RulerTool::unsetToolOptionsBox(RulerToolOptionsBox *toolOptionsBox) {
-  m_toolOptionsBox.erase(std::remove(m_toolOptionsBox.begin(),
-                                     m_toolOptionsBox.end(), toolOptionsBox),
-                         m_toolOptionsBox.end());
+void RulerTool::removeView(RulerView *view) {
+  m_views.erase(std::remove(m_views.begin(),
+                                     m_views.end(), view),
+                         m_views.end());
 }
 
 //----------------------------------------------------------------------------------------------
@@ -50,8 +50,8 @@ void RulerTool::onImageChanged() {
   m_firstPos  = TConst::nowhere;
   m_secondPos = TConst::nowhere;
 
-  for (int i = 0; i < (int)m_toolOptionsBox.size(); i++) {
-    m_toolOptionsBox[i]->resetValues();
+  for (int i = 0; i < (int)m_views.size(); i++) {
+    m_views[i]->resetValues();
   }
 }
 
@@ -163,8 +163,8 @@ void RulerTool::onActivate() {
   m_firstPos  = TConst::nowhere;
   m_secondPos = TConst::nowhere;
 
-  for (int i = 0; i < (int)m_toolOptionsBox.size(); i++) {
-    m_toolOptionsBox[i]->resetValues();
+  for (int i = 0; i < (int)m_views.size(); i++) {
+    m_views[i]->resetValues();
   }
 }
 
@@ -240,8 +240,8 @@ void RulerTool::updateToolOption() {
           a = atan2(h, w) * 180.0 / 3.14159264;
           l = sqrt(w * w + h * h);
 
-          for (int i = 0; i < (int)m_toolOptionsBox.size(); i++) {
-            m_toolOptionsBox[i]->updateValues(true, x, y, w, h, a, l, xPix,
+          for (int i = 0; i < (int)m_views.size(); i++) {
+            m_views[i]->updateValues(true, x, y, w, h, a, l, xPix,
                                               yPix, wPix, hPix);
           }
           return;
@@ -258,8 +258,8 @@ void RulerTool::updateToolOption() {
   a = atan2(h, w) * 180.0 / 3.14159264;
   l = sqrt(w * w + h * h);
 
-  for (int i = 0; i < (int)m_toolOptionsBox.size(); i++) {
-    m_toolOptionsBox[i]->updateValues(false, x, y, w, h, a, l);
+  for (int i = 0; i < (int)m_views.size(); i++) {
+    m_views[i]->updateValues(false, x, y, w, h, a, l);
   }
 }
 
