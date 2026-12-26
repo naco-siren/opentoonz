@@ -53,7 +53,6 @@
 #include "trop.h"
 
 // Qt includes
-#include <QPainter>
 
 using namespace ToolUtils;
 
@@ -1566,7 +1565,7 @@ void ToonzRasterBrushTool::draw(TToolPainter &painter) {
 
   // Whether to draw cursor at stroke end
   if (Preferences::instance()->isUseStrokeEndCursor())
-    ToolUtils::drawCursor(m_viewer, this, m_brushPos, ToolCursor::PenCursor,
+    ToolUtils::drawCursor(painter, m_viewer, m_brushPos, ToolCursor::PenCursor,
                           true);
 
   // If toggled off, don't draw brush outline

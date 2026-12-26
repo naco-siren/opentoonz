@@ -36,8 +36,6 @@
 // For Qt translation support
 #include <QCoreApplication>
 
-#include <QPainter>
-
 using namespace ToolUtils;
 
 //=============================================================================

@@ -583,6 +583,10 @@ public:
                                 const std::wstring& text) const override {
     return m_qt->metrics(font, text);
   }
+  TTextService::Rect textBounds(const TTextService::Font &font,
+                                const std::wstring &text) const override {
+    return m_qt->textBounds(font, text);
+  }
   std::wstring fontDescription(const TTextService::Font& font) const override {
     return m_qt->fontDescription(font);
   }

@@ -7,7 +7,6 @@
 #include "traster.h"
 #include "trastercm.h"
 #include "tcurves.h"
-#include <QPainter>
 #include <QImage>
 
 class RasterController {

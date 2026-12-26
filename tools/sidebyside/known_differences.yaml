@@ -919,6 +919,18 @@ entries:
       peak: 20
     reason: "Phase 3 第 7 步，工具经画布画。线的端点改由画布换算，舍入不同，一百来个像素的覆盖率差一档（1/16）"
 
+  - id: stroke-end-cursor
+    category: phase3
+    title: "笔画末端自画的光标：正好落在半个像素上时少重复一行"
+    applies_to:
+      layer: canvas
+      cases: "stroke_end_cursor"
+      where: ["02 *"]
+    bounds:
+      fraction_differing: 0.00002
+      peak: 255
+    reason: "Phase 3 第 7 步之后光标的图经画布贴，对齐整像素；旧版用 QPainter 贴在小数位置上，落在半个像素时有一行画了两次。8 个像素"
+
   - id: fix-128-canvas
     category: phase2
     title: "两行两列的格子拖过去覆盖，再往右隔一列是文字列：旧版拖不过去"

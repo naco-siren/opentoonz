@@ -1,0 +1,8 @@
+# 偏好“在笔画末端画光标”：矢量画笔的光标由应用自己画在画布上，跟着笔走，画笔的圆圈和辅助线照常
+pref useStrokeEndCursor true
+scene vector_basic
+cell 0 0
+tool Brush Tool
+stroke 300 300 400 380 520 340 600 420
+stroke 700 300 760 420 900 500
+key s

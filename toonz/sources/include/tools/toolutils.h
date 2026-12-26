@@ -112,7 +112,8 @@ QRadialGradient getBrushPad(int size, double hardness);
 
 //-----------------------------------------------------------------------------
 
-void drawCursor(TToolViewport *viewer, TTool *tool, TPointD pos,
+//! The picture of a cursor, its hot spot at \p pos.
+void drawCursor(TToolPainter &painter, TToolViewport *viewer, TPointD pos,
                 int toolCursorId, bool addOffSet = false);
 
 //! Divide il primo rettangolo in piu' sottorettsngoli, in base all'intersezione
@@ -146,10 +147,11 @@ void drawBalloon(
 //-----------------------------------------------------------------------------
 
 enum HookType { NormalHook, PassHookA, PassHookB, OtherLevelHook };
-//! A picture drawn with Qt, \p offset pixels from where \p pos is on the
-//! screen (its bottom left corner), a pixel to a pixel.
-DVAPI void drawQImage(TToolPainter &painter, const TPointD &pos,
-                      const TPointD &offset, const QImage &image);
+//! A picture drawn with the text service (its first row is the top one, not
+//! premultiplied), \p offset pixels from where \p pos is on the screen (its
+//! bottom left corner), a pixel to a pixel.
+DVAPI void drawPicture(TToolPainter &painter, const TPointD &pos,
+                       const TPointD &offset, const TRaster32P &picture);
 
 DVAPI void drawHook(TToolPainter &painter, const TPointD &p, HookType type,
                     bool highlighted = false, bool onionSkin = false);

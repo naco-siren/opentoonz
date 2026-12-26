@@ -52,7 +52,6 @@
 // Qt includes
 #include <QCoreApplication>  // For Qt translation support
 #include <QMetaObject>
-#include <QPainter>
 
 #include <algorithm>
 #include <cmath>

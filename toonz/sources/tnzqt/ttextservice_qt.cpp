@@ -116,6 +116,9 @@ public:
   void drawPolygon(const TTextService::Point* points, int count) override {
     m_painter.drawPolygon(qpoints(points, count).data(), count);
   }
+  void drawEllipse(const TTextService::Rect &rect) override {
+    m_painter.drawEllipse(qrect(rect));
+  }
   void setBrush(const TPixel32 &color) override {
     m_painter.setBrush(qcolor(color));
   }
@@ -170,6 +173,13 @@ public:
     m.height            = fm.height();
     m.horizontalAdvance = fm.horizontalAdvance(qs(text));
     return m;
+  }
+
+  TTextService::Rect textBounds(const TTextService::Font &font,
+                                const std::wstring &text) const override {
+    const QRect r = QFontMetrics(qfont(font)).boundingRect(qs(text));
+    return {double(r.x()), double(r.y()), double(r.width()),
+            double(r.height())};
   }
 
   std::wstring fontDescription(const TTextService::Font& font) const override {
