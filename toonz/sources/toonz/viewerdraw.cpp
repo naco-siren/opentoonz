@@ -23,7 +23,7 @@
 #include "toonz/tcamera.h"
 #include "toonz/tproject.h"
 #include "toonz/preferences.h"
-#include "toonz/vieweroverlay.h"
+#include "toonz/viewer/vieweroverlay.h"
 #include "toonz/toonzfolders.h"
 #include "toonzqt/gutil.h"
 #include "tconvert.h"
@@ -165,7 +165,7 @@ void getCameraSection(T3DPointD points[4], int row, double z)
 //-----------------------------------------------------------------------------
 
 //-----------------------------------------------------------------------------
-// The 2D overlays are drawn by toonz/vieweroverlay.h, on a canvas over the
+// The 2D overlays are drawn by toonz/viewer/vieweroverlay.h, on a canvas over the
 // current OpenGL state (step 2 of doc/nexttoonz_phase3_canvas.md). Here is
 // only where the application keeps what they need.
 

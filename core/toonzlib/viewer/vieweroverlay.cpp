@@ -1,4 +1,4 @@
-#include "toonz/vieweroverlay.h"
+#include "toonz/viewer/vieweroverlay.h"
 
 #include "toonz/stage.h"
 #include "tconvert.h"

@@ -9,7 +9,7 @@
 // no onion skin, no 3D. The iPad demo shell's viewer; the desktop's draws
 // the same parts itself (SceneViewer::paintGL()).
 
-#include "toonz/vieweroverlay.h"
+#include "toonz/viewer/vieweroverlay.h"
 
 #include "traster.h"
 

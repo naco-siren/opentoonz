@@ -1,4 +1,4 @@
-#include "toonz/viewerpicture.h"
+#include "toonz/viewer/viewerpicture.h"
 
 #include "toonz/sceneproperties.h"
 #include "toonz/stagevisitor.h"

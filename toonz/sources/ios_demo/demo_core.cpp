@@ -39,7 +39,7 @@
 #include "toonz/tfxhandlecore.h"
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/toonzscene.h"
-#include "toonz/viewerpicture.h"
+#include "toonz/viewer/viewerpicture.h"
 #include "toonz/tproject.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/txshcell.h"

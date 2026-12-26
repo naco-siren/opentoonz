@@ -238,7 +238,7 @@ IR 加一对调用 `pushId(int)`、`popId()`，默认什么也不做。加一个
 叠加层的形状（名字可议）：
 
 ```cpp
-// core/toonzlib/include/toonz/vieweroverlay.h
+// core/toonzlib/include/toonz/viewer/vieweroverlay.h
 struct ViewerCamera { TRectD rect; std::string name; bool isReference, isSolid; };
 
 namespace ViewerOverlay {
@@ -311,9 +311,9 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 
 **第 1 步，钉住。** `tests/unit/tnztools_gl`：假应用、假 viewer，29 张图。工具 10 个 21 张（标尺、控制点、泵、矢量选择、挂钩、跟踪、动画、骨架、几何、橡皮和笔刷的光标），场景 4 个各两张（`Stage::OpenGlPainter`，开关洋葱皮），给第 5 步用。摘要在 `data/tools.txt`，现在只有本机的 AMD Radeon Pro 5700 一栏；别的渲染器上跳过，只查画了东西、两遍相同。**没钉的**：位图类工具的光标、填充、文字、Plastic、辅助线，以及拾取（`pick()` 在假 viewer 里总是返回"没有"）。第 7 步搬到哪一批，先补哪一批。
 
-**第 2 步，叠加层。** `toonz/vieweroverlay.h`（toonzlib）收画布和数据，`ViewerDraw` 只剩取数据。旧画法抄在 `toonzlib_gl/test_viewer_overlay.cpp`，7 个视图里逐像素相同；IR 的文字记录在 `toonzlib` 与 `toonzlib_noqt`。圆盘的显示列表去掉了，它带着建表时的背景色，几个 viewer 共用，背景色不同时后建的那个会画错。`draw3DCamera`、`draw3DFrame` 还是 GL，留给第 4、5 步。
+**第 2 步，叠加层。** `toonz/viewer/vieweroverlay.h`（toonzlib）收画布和数据，`ViewerDraw` 只剩取数据。旧画法抄在 `toonzlib_gl/test_viewer_overlay.cpp`，7 个视图里逐像素相同；IR 的文字记录在 `toonzlib` 与 `toonzlib_noqt`。圆盘的显示列表去掉了，它带着建表时的背景色，几个 viewer 共用，背景色不同时后建的那个会画错。`draw3DCamera`、`draw3DFrame` 还是 GL，留给第 4、5 步。
 
-**第 3 步，iPad 只读 viewer。** `toonz/viewerpicture.h`（toonzlib）：背景、圆盘、色卡，场景，规格框、相机框、安全框，画进一块 CPU 栅格。演示壳多了第六个分段 Viewer，单指平移、双指缩放、双击复位、五个开关。三个场景各三个视图，iPad 模拟器与桌面（带 Qt、不带 Qt）逐字节相同（`tools/ios/compare_camstand.sh`）。没有相机名和规格框的数字（Q2），没有洋葱皮。
+**第 3 步，iPad 只读 viewer。** `toonz/viewer/viewerpicture.h`（toonzlib）：背景、圆盘、色卡，场景，规格框、相机框、安全框，画进一块 CPU 栅格。演示壳多了第六个分段 Viewer，单指平移、双指缩放、双击复位、五个开关。三个场景各三个视图，iPad 模拟器与桌面（带 Qt、不带 Qt）逐字节相同（`tools/ios/compare_camstand.sh`）。没有相机名和规格框的数字（Q2），没有洋葱皮。
 
 帧时间：1592×1871 像素，iPad Air 模拟器（本机 Intel），`toonz_raster_basic` 一帧 19 到 32 毫秒，每动一下整幅重画。真机没有量。
 
@@ -325,7 +325,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 |---|---|---|---|
 | Q1 | 桌面长期用 Qt 还是 AppKit 壳。决定要不要合 Qt6、要不要 `QRhiWidget` 后端 | 所有者（主会话去问） | 本文不表态；第 1 到 10 步两种答案都用得上 |
 | Q2 | viewer 里的小字（相机名、规格框的数字、手柄提示）在 IR 里怎么画。(a) 发射端只给字符串和位置，各后端用平台字体画；(b) 核心带一份单线字体数据，画成路径 | 外观归所有者 | 搬迁期用 (a) 的回调形式，桌面仍由 `tglDrawText` 画，像素不变。最终倾向 (a)：GLUT 的字体没有中文、日文，列名是中文时现在什么都画不出来。iPad 先用已有的 `TTextService`（CoreText） |
-| Q3 | 叠加层放哪 | 主会话 | 先放 toonzlib，不为几百行建库。第 7 步工具进核心时再建 `core/tools`，届时看要不要并过去 |
+| Q3 | 叠加层放哪 | 已定（2026-12-25，主会话） | 先放 toonzlib 的单独子目录：`core/toonzlib/viewer/`，头在 `toonz/viewer/`；工具进核心时再建 `core/tools`。从第一天起不含 Qt 和 GL 头，连间接的都不行，由测试 `layout.viewer_includes` 问编译器来保证 |
 | Q4 | 过渡期桌面画面的标准：第 2、4、5、7 步在 GL 后端上要不要求逐像素不变 | 主会话 | 要。只有这样并排对照才还能用。做不到的单列，不放宽 |
 | Q5 | 3D 视图改成逐层仿射（3.2 节），前提是深度测试确实不起作用 | 主会话 | 做，第 5 步先用像素对照证实 |
 | Q6 | 旧 GL 画法的副本留在测试里，直到 GL 后端删除 | 主会话 | 留。副本开头写明来源提交和删除时机 |

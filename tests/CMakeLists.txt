@@ -348,3 +348,15 @@ if(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE)
     )
     set_tests_properties(layout.core_include_dirs PROPERTIES LABELS layout)
 endif()
+
+# The viewer's drawing in the core includes no Qt and no OpenGL, however
+# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md).
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
+    add_test(NAME layout.viewer_includes
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_viewer_includes.py
+            ${CMAKE_BINARY_DIR} ${NEXTTOONZ_ROOT}
+    )
+    set_tests_properties(layout.viewer_includes PROPERTIES LABELS layout)
+endif()

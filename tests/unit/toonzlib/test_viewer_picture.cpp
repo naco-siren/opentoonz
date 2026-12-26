@@ -1,4 +1,4 @@
-// The read-only viewer on the CPU (toonz/viewerpicture.h, step 3 of
+// The read-only viewer on the CPU (toonz/viewer/viewerpicture.h, step 3 of
 // doc/nexttoonz_phase3_canvas.md): two scenes at three views each, as the
 // iPad demo shell's viewer draws them. With NEXTTOONZ_VIEWER_DUMP=<folder>
 // the pictures are written there as the shell's --dump-viewer writes them
@@ -13,7 +13,7 @@
 #include "tvectorrasterizer.h"
 #include "toonz/tcamera.h"
 #include "toonz/toonzscene.h"
-#include "toonz/viewerpicture.h"
+#include "toonz/viewer/viewerpicture.h"
 
 #include <cstdio>
 #include <cstdlib>

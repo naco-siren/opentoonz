@@ -1,11 +1,12 @@
-// The viewer's overlays (toonz/vieweroverlay.h) through the OpenGL canvas,
+// The viewer's overlays (toonz/viewer/vieweroverlay.h) through the OpenGL canvas,
 // pixel for pixel what the OpenGL calls of toonz/viewerdraw.cpp drew before
 // step 2 of doc/nexttoonz_phase3_canvas.md.
 //
 // namespace Old is that code, copied from b9d332eef with what it read from
 // TApp and the preferences turned into arguments and nothing else changed.
 // Both are drawn in the same context, one after the other, so this holds
-// whatever the driver. Old goes when the OpenGL canvas goes (question Q6).
+// whatever the driver. Old is only there to compare with, for no other use;
+// it goes when the OpenGL canvas goes (question Q6).
 
 #include <gtest/gtest.h>
 
@@ -15,7 +16,7 @@
 #include "traster.h"
 
 #include "toonz/stage.h"
-#include "toonz/vieweroverlay.h"
+#include "toonz/viewer/vieweroverlay.h"
 
 #include <cmath>
 #include <functional>

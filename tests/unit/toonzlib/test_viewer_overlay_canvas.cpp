@@ -1,4 +1,4 @@
-// The viewer's overlays (toonz/vieweroverlay.h) without a window system:
+// The viewer's overlays (toonz/viewer/vieweroverlay.h) without a window system:
 // what they ask of the canvas, call by call, pinned as text (the same on
 // every platform), and that the CPU rasteriser draws them. That they are
 // what the OpenGL viewer has always drawn is ../toonzlib_gl's to say.
@@ -12,7 +12,7 @@
 #include "tvectorrasterizer.h"
 
 #include "toonz/stage.h"
-#include "toonz/vieweroverlay.h"
+#include "toonz/viewer/vieweroverlay.h"
 
 #include <sstream>
 
