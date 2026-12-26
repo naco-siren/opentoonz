@@ -254,14 +254,14 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_others	b1c3905d6d85b7bd65db3ae53d739828
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantEllipse	134e4122fd5ad4586d6586fb8415e329
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantFisheye	f1c3c4dd86914d424f2fb9b0f829ad28
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantLine	890d7cde4ed59c1a8de079fcffb84795
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantPerspective	499eef0d3f9ec37914d382cdd0ec20ab
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantVanishingPoint	7a2f35b6c0a3bc300bb64aac8a588e93
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantLine	bc3fd7e93cd5991d3be53ef65934d42c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantPerspective	398e87483a7a2e1891cb09f369f44711
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_assistantVanishingPoint	e7a96e9d4a66366d06c1806cf53356ff
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorAffine	2c9560cf610a34999033e8a1f2e764cf
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorGrid	188ce9530e3726174f5474aecd1389af
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorJitter	ec54f39b4e6de1e8b9bb74b3dd0cffc0
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorMirror	f068166f7187e7caa988b9e89502d9d2
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorStar	c3e350d1e5155e670b9e847269b65ee8
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	assistant_replicatorStar	b9c692515b7617a782606de534124b70
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	control_points	228548af7857d7cc127b7d3d66202326
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_SHADER_sunflare	1db887c0dc93fd0b5629b08382d230b1
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	fx_STD_castShadowFx	d0bf8cddaea6fb26a5fa7d98083d4a6a
@@ -324,7 +324,7 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_BloomFx	94752c6d2092afb156f9c1f0db96e069
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_CorridorGradientFx	37496ba2ba01f346862f7fa182a686c5
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_DirectionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FloorBumpFx	9cd88493ac0bc18c06c46c1c879a4df3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FloorBumpFx	8b7ce7b4e12f231c8fa258b195026ab6
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FlowPaintBrushFx	3a0f092c30e8e2186eda2a96a9c7a202
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_FractalNoiseFx	fbb30423253254b8c15d7348a7b1e5bd
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_fx_STD_iwa_GlareFx	bb7d66b85ae66494862c6485bb62ed06
@@ -359,10 +359,10 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Animate	e4a4cc1543dacb8881ceb46441c0d0fd
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Build Skeleton	a539060b6580e761e46dad46dda91262
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pick_skeleton_stage_showcase_2_Inverse Kinematics	a47372c0b3e666fd372d5d21ebff72eb
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Animate	0cc9ec1ea118b750fd922ca43a6bb3c3
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Build Skeleton	10f3650e79037482415b4758976b6c31
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Animate	3bcfa5dccd8e47ed28df71326a6b8604
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Build Skeleton	155845e37149d4ad4cf621c9461c2950
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Edit Mesh	491bdc1ef57159eb17bf89d5d2e7b3c6
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Paint Rigid	9f4389d716675b1aecee49dc6bbb130e
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	plastic_Paint Rigid	26c898a7af25600bd54ebd923f43a6ef
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pump_near_a_stroke	14bd42832e8e46c31018ace838eb51f2
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_brush	6d60cae6e5903a1b4bead5529f2b96ce
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_circle	cdc30c742f6371f846e7d563bb0a6c3d
@@ -375,8 +375,8 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_range	5469165af716a065ac682151552da60a
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_eraser_rect	fd3c549d7cf525baa875db74a8ae0af3
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_hook	d9a4c45e8836e30f2d2eb414ee79648a
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_freehand	3b0a904952b0fdadfbd22486aaed88a7
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_rect	2620a424998ee35e58b7fad6e0e75a12
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_freehand	f57e0e52c5f96d26aeb882ed5ea23e00
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	r_selection_rect	2214cb06bd963881fe25424e32a7b6bb
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_dragged	35b5d878031505366ab8ffcaf0dab74e
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_highlighted	e6c10be67e5530a877817cdee22698a0
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_pegbar_hierarchy	53e758b398fa947ff0ed7c42d38ef4e1
@@ -424,9 +424,9 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_paintbrush	752bb6a0d5f95a7dc6b46d502b5c0234
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_paintbrush_lines	beca98284c9263df53e0e63b33f4591f
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_rectangle	f55e7c6afb99dd2cd2f3a384dab3f2e2
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_freehand	32eebc978932fb66d25fc68fdc50544b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_freehand	3d9ef59af228bca971f6fd6a9a40bf76
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_polyline	63a638f5e150bde6d0c6b0c155f62c37
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_rect	7590028d5d769eefb92704d56e5571a5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_selection_rect	353ce1e83902b6855282933a45203ad2
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_freehand	de82bf3e84c0b0c6f2056d95eaafff1b
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_normal	71c977a8e87eb7d33c6eefe23515c4c5
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_tape_polyline	956d7efe3c0e0029b9e23de9e8a309e0
@@ -476,3 +476,7 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_zoom	8dad3dec4129290ecd3b9fa1aeb96a41
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_brush	2850a65693546a8aafdffd9937d64241
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Build Skeleton	f36032c073051bacecd38881724f9589
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Animate	4747a6148d43003fd2cc764d19cb44a6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Inverse Kinematics	4cda916f8ffbfd0e943910c94eb5923e
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b
