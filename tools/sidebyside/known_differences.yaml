@@ -22,8 +22,9 @@
 #            patterns, all optional. digest: of what differs in a file, so that
 #            another difference in the same file is not taken for this one.
 #            window: whole windows, only for the third version against ours.
-#            box "x0,y0,x1,y1", without the title bar, and room: only what is
-#            in there, the rest is judged without it. picture: not matched with
+#            box "x0,y0,x1,y1" (window: without the title bar; canvas: within
+#            the canvas), and room: only what is in there, the rest is judged
+#            without it. picture: not matched with
 #            anything, but listed in the report for who looks at the pictures,
 #            with the steps at which the box differs. colours "r,g,b -> r,g,b":
 #            the pixels of the canvas that are exactly the first on the left and
@@ -943,6 +944,102 @@ entries:
       fraction_differing: 0.00002
       peak: 255
     reason: "Phase 3 第 7 步之后光标的图经画布贴，对齐整像素；旧版用 QPainter 贴在小数位置上，落在半个像素时有一行画了两次。8 个像素"
+
+  - id: animate-tool-cross
+    category: upstream
+    title: "动画工具在“全部”以外的方式下画的十字：横线原来横贯画布，现在与竖线一样长"
+    applies_to:
+      layer: canvas
+      cases: "tools_handles"
+      where: ["02 *", "14 *"]
+      box: "0,559,1338,560"
+    reason: "上游 7a6391d19（Relax animate tool handle size minimum）把横线的半长从 800 改成 100，与竖线相同。画线的代码在 Phase 0 之后只换了画笔，长度没动"
+
+  - id: animate-tool-cross-03
+    category: upstream
+    title: "同上：拖动之后，十字在 y=500"
+    applies_to:
+      layer: canvas
+      cases: "tools_handles"
+      where: "03 *"
+      box: "0,500,1338,501"
+    reason: "上游 7a6391d19"
+
+  - id: animate-tool-cross-04
+    category: upstream
+    title: "同上：再拖一次，十字在 y=560"
+    applies_to:
+      layer: canvas
+      cases: "tools_handles"
+      where: "04 *"
+      box: "0,560,1338,561"
+    reason: "上游 7a6391d19"
+
+  - id: animate-tool-cross-17
+    category: upstream
+    title: "同上：相机台视图里，十字在 y=492"
+    applies_to:
+      layer: canvas
+      cases: "tools_handles"
+      where: "17 *"
+      box: "0,492,1338,493"
+    reason: "上游 7a6391d19"
+
+  - id: view-3d-camera-lines
+    category: phase3
+    title: "3D 视图里相机框的四条红色点划线：旧版画不出来"
+    applies_to:
+      layer: canvas
+      cases: ["viewer_plastic", "viewer_rest", "tools_handles"]
+      where: ["07 stroke 1184 -32", "08 cell 6 1", "14 stroke 1184 -32", "15 cell 6 0", "15 stroke 1184 -32", "16 stroke 674 439 *"]
+      box: "1041,133,1338,879"
+    bounds:
+      fraction_differing: 0.002
+    reason: "已知问题 165，966c6ef84 恢复的。257 个像素全是这四条线"
+
+  - id: vector-edges-mesh-texture
+    category: phase1
+    title: "网格下面的矢量画（Plastic）：硬边落在整格上时，差一格"
+    applies_to:
+      layer: canvas
+      cases: ["viewer_plastic", "tools_handles"]
+      where: ["0*"]
+      box: "300,150,1040,645"
+    bounds:
+      fraction_differing: 0.0015
+    reason: "矢量画先画成一张不带抗锯齿的贴图，Phase 1 起在 CPU 上画（15d18005e，所有者 2026-11-16 认可在 CPU 上画）。描边两侧各补半格的硬边，边正好落在格线上时，显卡把它算进哪一格取决于换算的舍入：半宽 6 的竖条应宽 13 格，在 AMD 显卡上换 680 种图宽，328 种画成 12 格；CPU 总是 13 格。用例里五条同宽的竖条，官方版中间那条窄一格，我们的一样宽。2026-12-26 量得最多 526 个像素"
+
+  - id: status-text-place
+    category: upstream-merge
+    title: "画布左上角的状态文字（Ink Check、FROZEN）往左上移一个像素"
+    applies_to:
+      layer: canvas
+      cases: "viewer_rest"
+      where: ["12 *", "17 *"]
+      box: "10,0,110,20"
+    reason: "上游 7ccd773ee（Support fractional display scale factors）：位置改用小数算，不再先把画布的半宽、半高取整"
+
+  - id: stroke-end-cursor-place
+    category: upstream-merge
+    title: "笔画末端自画的光标：正好落在半个像素上时往上取整，旧版往下，差一个像素"
+    applies_to:
+      layer: canvas
+      cases: "stroke_end_cursor"
+      where: ["03 *", "04 *"]
+    bounds:
+      fraction_differing: 0.00002
+    reason: "上游 7ccd773ee：光标贴在小数位置上，不再先取整；我们的经画布贴，结果相同。9 个像素"
+
+  - id: stroke-end-cursor-no-refresh
+    category: upstream
+    title: "开着“在笔画末端画光标”时按 s 换工具：官方版的窗口不刷新，仍显示画笔和它的光标（构建环境，不是上游的提交）"
+    applies_to:
+      layer: canvas
+      cases: "stroke_end_cursor"
+      where: "05 *"
+    bounds:
+      fraction_differing: 0.002
+    reason: "工具其实换了，点一下摄影表就显示出来。源码相同（画光标时每次都要求再画一遍）；官方版按 10.14 的 SDK 构建，我们的按 26.5。2026-12-26 把 Phase 0 的应用改标成 10.14 的 SDK，每一步变的像素数就与官方版完全一样，也不刷新"
 
   - id: fix-128-canvas
     category: phase2

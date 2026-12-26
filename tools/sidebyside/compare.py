@@ -272,9 +272,30 @@ def colours(entry: dict) -> list[tuple]:
     return [tuple(int(v) for v in side.split(",")) for side in entry["applies_to"]["colours"].split("->")]
 
 
-def canvases(a: Path, b: Path, ra: list, rb: list, entries: list[dict]) -> tuple[list[dict], int]:
-    """One difference per step, and one more per registered pair of colours,
-    whose pixels are taken out of it: nothing hides behind them."""
+def in_boxes(u: np.ndarray, v: np.ndarray, boxes: list[dict], layer: str, where: str) -> tuple[np.ndarray, list[dict]]:
+    """One difference per registered box, within its bounds, and u without
+    those pixels: the rest is judged without them."""
+    found = []
+    for e in boxes:
+        x0, y0, x1, y1 = (int(n) for n in e["applies_to"]["box"].split(","))
+        m = diff_metrics(u[y0:y1, x0:x1], v[y0:y1, x0:x1])
+        if m["pixels_differing"] and all(m[k] <= n for k, n in (e.get("bounds") or {}).items()):  # (else they stay with the rest)
+            found.append({"layer": layer, "where": where, "kind": e["id"], "what": f"在 {e['applies_to']['box']} 里：{numbers(m)}", "metrics": m})
+            u = u.copy()
+            u[y0:y1, x0:x1] = v[y0:y1, x0:x1]
+    return u, found
+
+
+def boxes_for(entries: list[dict], layer: str, name: str, where: str) -> list[dict]:
+    """The entries with a box that are for that case and step (in others their
+    pixels would go with an entry that is not for them)."""
+    return [e for e in entries if (to := e["applies_to"])["layer"] == layer and to.get("box") and any_of(to.get("cases", "*"), name) and any_of(to.get("where", "*"), where)]
+
+
+def canvases(a: Path, b: Path, ra: list, rb: list, name: str, entries: list[dict]) -> tuple[list[dict], int]:
+    """One difference per step, and one more per registered pair of colours
+    and per registered box, whose pixels are taken out of it: nothing hides
+    behind them."""
     found, count = [], 0
     for x, y in zip(ra, rb):
         p, q = canvas(a, x), canvas(b, y)
@@ -292,6 +313,9 @@ def canvases(a: Path, b: Path, ra: list, rb: list, entries: list[dict]) -> tuple
                     found.append({"layer": "canvas", "where": where, "kind": e["id"],
                                   "what": f"{int(mask.sum())} 个像素左边是 {left}、右边是 {right}", "metrics": {"pixels_differing": int(mask.sum())}})
                     p = np.where(mask[..., None], q, p)
+        if p.shape == q.shape:
+            p, boxed = in_boxes(p, q, boxes_for(entries, "canvas", name, where), "canvas", where)
+            found += boxed
         m = diff_metrics(p, q)
         if not m["same_size"] or m["pixels_differing"]:
             found.append({"layer": "canvas", "where": where, "what": numbers(m), "metrics": m})
@@ -308,22 +332,13 @@ def windows(a: Path, b: Path, ra: list, rb: list, name: str, entries: list[dict]
     window and step, and one more per registered box, whose pixels are taken
     out of it."""
     found = []
-    boxes = [e for e in entries if e["applies_to"]["layer"] == "window" and e["applies_to"].get("box")]
     for x, y in zip(ra, rb):
         for p, q in zip(x.get("pictures", []), y.get("pictures", [])):
             u, v = (window(f / i["file"], round(i["bar"] * i["scale"])) for f, i in ((a, p), (b, q)))
             where = f"{x['n']:02d} {x['step']}" + ("" if p["main"] else f" [{p['title']}]")
-            for e in boxes if p["main"] and u.shape == v.shape else []:
-                to = e["applies_to"]
-                # (not in other cases or steps: their pixels there would go with an entry that is not for them)
-                if to.get("room", room(p)) != room(p) or not any_of(to.get("cases", "*"), name) or not any_of(to.get("where", "*"), where):
-                    continue
-                x0, y0, x1, y1 = (int(n) for n in to["box"].split(","))
-                m = diff_metrics(u[y0:y1, x0:x1], v[y0:y1, x0:x1])
-                if m["pixels_differing"] and all(m[k] <= v for k, v in (e.get("bounds") or {}).items()):  # (else they stay with the rest)
-                    found.append({"layer": "window", "where": where, "kind": e["id"], "what": f"在 {to['box']} 里：{numbers(m)}", "metrics": m})
-                    u = u.copy()
-                    u[y0:y1, x0:x1] = v[y0:y1, x0:x1]
+            if p["main"] and u.shape == v.shape:
+                u, boxed = in_boxes(u, v, [e for e in boxes_for(entries, "window", name, where) if e["applies_to"].get("room", room(p)) == room(p)], "window", where)
+                found += boxed
             m = diff_metrics(u, v)
             if not m["same_size"] or m["pixels_differing"]:
                 what = numbers(m)
@@ -383,7 +398,7 @@ def case(a: dict, b: dict, name: str, entries: list[dict], whole: bool = False) 
         if "无" in told:
             found.append({"layer": "steps", "where": f"{end:02d} {step}", "what": f"崩溃：{told[0]} / {told[1]}"})
         ra, rb = ra[:end], rb[:end]
-    cs, pictures = canvases(a["folder"], b["folder"], ra, rb, entries)
+    cs, pictures = canvases(a["folder"], b["folder"], ra, rb, name, entries)
     fs, total, same = files(a["folder"] / "files", b["folder"] / "files", entries)
     if end is not None:  # what was saved before it
         fs = [d for d in fs if re.match(r"\d\d/", d["where"]) and int(d["where"][:2]) < end]

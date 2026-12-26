@@ -288,6 +288,22 @@ class Comparison(unittest.TestCase):
         self.assertEqual(found("x"), [("00", "w"), ("01", "w")])
         self.assertEqual(found("y"), [("00", None), ("01", "b")])
 
+    def test_a_box_on_the_canvas(self):
+        """What is in a registered box is that entry, within its bounds; what
+        differs outside it, in the same step, still has to be explained."""
+        x0, y0 = compare.CANVAS[:2]
+        box = {"id": "b", "category": "phase1", "title": "t", "reason": "r",
+               "applies_to": {"layer": "canvas", "box": "0,0,20,20", "cases": ["x"], "where": ["00 *"]}, "bounds": {"fraction_differing": 0.003}}
+        a = self.side("a")
+
+        def found(name, *points, case="x"):
+            b = self.side(name, pixels=[(0, x0 + x, y0 + BAR + y, 0) for x, y in points])
+            return [(d["where"][:2], d["known"]) for d in compare.case(a, b, case, [box])["differences"] if d["layer"] == "canvas"]
+        self.assertEqual(found("b", (5, 5)), [("00", "b")])
+        self.assertEqual(found("c", (5, 5), (30, 5)), [("00", "b"), ("00", None)])
+        self.assertEqual(found("d", (5, 5), (6, 5)), [("00", None)])  # more than its bounds
+        self.assertEqual(found("e", (5, 5), case="y"), [("00", None)])
+
     def test_registry_is_checked(self):
         f = self.folder / "k.yaml"
         for entry in ('id: a\n    category: other\n    title: t\n    reason: r\n    applies_to:\n      layer: canvas',
