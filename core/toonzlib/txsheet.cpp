@@ -1001,7 +1001,8 @@ void TXsheet::timeStretch(int r0, int c0, int r1, int c1, int nr) {
       insertCells(r0 + 1, c, dn);
       int i;
       for (i = nr - 1; i >= 0; i--) {
-        int j = static_cast<int>(std::round(i * double(oldNr) / double(nr)));
+        // the whole part: rounded, it would be behind the last cell
+        int j = (int)((long long)i * oldNr / nr);
         if (j < i) setCell(i + r0, c, cells[j]);
       }
     }
@@ -1015,7 +1016,7 @@ void TXsheet::timeStretch(int r0, int c0, int r1, int c1, int nr) {
       getCells(r0, c, oldNr, cells.get());
       int i;
       for (i = 0; i < nr; i++) {
-        int j = static_cast<int>(std::round(i * double(oldNr) / double(nr)));
+        int j = (int)((long long)i * oldNr / nr);
         if (j > i) setCell(i + r0, c, cells[j]);
       }
       removeCells(r1 - dn + 1, c, dn);
@@ -1794,6 +1795,8 @@ void TXsheet::autoInputCellNumbers(int increment, int interval, int step,
         }
       }
     }
+
+    if (fids.empty()) continue;
 
     // input cells
     int row             = r0;
