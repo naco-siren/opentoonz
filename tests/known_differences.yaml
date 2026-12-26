@@ -101,16 +101,6 @@ entries:
     see: "doc/nexttoonz_canvas_ir.md, step 9 results; doc/nexttoonz_phase1_release_note.md"
     review: "when the OpenGL fallback is removed"
 
-  - id: KD-6
-    title: "fx_sweep_gpuin_a: GLSL fxs with input ports crash tcomposer on macOS"
-    applies_to:
-      scenes: [fx_sweep_gpuin_a]
-      platforms: ["darwin-*"]
-      status: [render-failed, skipped]
-    reason: "glTransformFeedbackVaryings is a null pointer in macOS's GL context; ShaderInterface::makeProgram calls it. The tools skip the fx_sweep_gpu* scenes on macOS by default."
-    see: "doc/nexttoonz_known_issues.md, item 15"
-    review: "when the shader fxs move off OpenGL"
-
   - id: KD-8
     title: "Plastic: the solve is not bit-identical across Apple platforms"
     applies_to:
