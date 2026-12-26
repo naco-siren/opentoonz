@@ -82,6 +82,11 @@ typedef struct {
   double pan_x, pan_y; /* where that frame's centre is from the picture's,
                           in pixels, y up */
   int table, color_card, camera, safe_areas, field_guide; /* 0 or 1 */
+  int text; /* the camera's name and the field guide's numbers, in the
+               system's font: other pixels on another system */
+  int view_3d;        /* the 3D view instead (step 5): the planes one behind
+                         the other, with the same pan and zoom */
+  double phi, theta;  /* turned by, in degrees: -90 to 90, 0 to 90 */
 } NtDemoView;
 /* 0 on failure. */
 int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,

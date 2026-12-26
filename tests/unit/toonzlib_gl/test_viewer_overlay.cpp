@@ -305,6 +305,73 @@ void drawDisk(const TPixel32 &tableColor, const TPixel32 &bgColor) {
   glDeleteLists(id, 1);
 }
 
+// From SceneViewer (toonz/sceneviewer.cpp of 3f5372983): the level's box, with
+// ToolUtils::fillRect(); the frame around a preview that is not ready;
+// drawSpline(); the locator's cross; the text of drawViewerIndicators().
+void drawLevelBox(const TRectD &rect, const TPixel32 &color) {
+  tglColor(color);
+  glBegin(GL_QUADS);
+  tglVertex(rect.getP00());
+  tglVertex(rect.getP01());
+  tglVertex(rect.getP11());
+  tglVertex(rect.getP10());
+  tglVertex(rect.getP00());
+  glEnd();
+}
+
+void drawPreviewPending(const TRectD &frameRect) {
+  glColor3d(1, 0, 0);
+
+  tglDrawRect(frameRect);
+  tglDrawRect(frameRect.enlarge(5));
+}
+
+void drawSpline(const std::vector<TPointD> &line,
+                const std::vector<TPointD> &points, bool isSpline,
+                const TAffine &centre, double devPixRatio) {
+  if (isSpline) {
+    glColor3d(1.0, 0.5, 0);
+    glLineStipple(1, 0x18FF);
+  } else {
+    glLineStipple(1, 0xCCCC);
+    glColor3d(1, 0, 1);
+  }
+
+  glEnable(GL_LINE_STIPPLE);
+  glBegin(GL_LINE_STRIP);
+  for (const TPointD &p : line) tglVertex(p);
+  glEnd();
+  glDisable(GL_LINE_STIPPLE);
+  for (int i = 0; i < (int)points.size(); i++)
+    tglDrawText(points[i], std::to_string(i).c_str());
+
+  glPushMatrix();
+  tglMultMatrix(centre);
+  tglDrawDisk(TPointD(), sqrt(tglGetPixelSize2()) * devPixRatio * 5);
+  glPopMatrix();
+}
+
+void drawLocatorCross() {
+  glColor3d(1.0, 0.0, 0.0);
+  tglDrawSegment(TPointD(-4, 0), TPointD(5, 0));
+  tglDrawSegment(TPointD(0, -4), TPointD(0, 5));
+}
+
+void drawIndicators(int width, int height, double devPixRatio,
+                    const std::vector<std::string> &checkTexts) {
+  double x0 = -(width - 1) / (2.0 * devPixRatio) + 15.0;
+  double y0 = (height - 1) / (2.0 * devPixRatio) - 25.0;
+
+  glPushMatrix();
+  glScaled(2 * devPixRatio, 2 * devPixRatio, 2 * devPixRatio);
+  glColor3d(1.0, 0.0, 0.0);
+  for (int i = 0; i < (int)checkTexts.size(); i++) {
+    double y = (y0 / 2) - (i * 10);
+    tglDrawText(TPointD((x0 / 2), y), checkTexts[i]);
+  }
+  glPopMatrix();
+}
+
 }  // namespace Old
 
 namespace {
@@ -512,6 +579,55 @@ TEST(ViewerOverlayGl, FieldGuide) {
   for (int size : {2, 12})
     compare([&] { Old::drawFieldGuide(size, 1.38); },
             [&](TCanvas &c) { drawFieldGuide(c, size, 1.38, glText); });
+}
+
+TEST(ViewerOverlayGl, LevelBox) {
+  for (const TPixel32 &color : {TPixel32(255, 255, 255), TPixel32(9, 99, 200, 90)})
+    compare([&] { Old::drawLevelBox(TRectD(-310.5, -200, 299, 187.25), color); },
+            [&](TCanvas &c) {
+              drawLevelBox(c, TRectD(-310.5, -200, 299, 187.25), color);
+            });
+}
+
+TEST(ViewerOverlayGl, PreviewPending) {
+  compare([] { Old::drawPreviewPending(kCamera); },
+          [](TCanvas &c) { drawPreviewPending(c, kCamera); });
+}
+
+TEST(ViewerOverlayGl, MotionPath) {
+  std::vector<TPointD> curve;
+  for (int i = 0; i < 90; ++i)
+    curve.push_back(TPointD(-300 + 7.1 * i, 150 * std::sin(0.09 * i)));
+  const std::vector<TPointD> points = {curve[0], curve[33], curve[89]};
+  const TAffine centre = TTranslation(33.3, -21) * TRotation(17) * TScale(1.3);
+  for (bool selected : {false, true})
+    for (double devPixRatio : {1.0, 1.5, 2.0})
+      compare(
+          [&] { Old::drawSpline(curve, points, selected, centre, devPixRatio); },
+          [&](TCanvas &c) {
+            MotionPath path;
+            path.line = curve, path.points = points;
+            path.selected = selected, path.hasCentre = true;
+            path.centre = centre, path.centreRadius = 5 * devPixRatio;
+            drawMotionPath(c, path, glText);
+          });
+}
+
+TEST(ViewerOverlayGl, LocatorCross) {
+  compare([] { Old::drawLocatorCross(); },
+          [](TCanvas &c) { drawLocatorCross(c); });
+}
+
+TEST(ViewerOverlayGl, Status) {
+  const std::vector<std::string> lines = {"FROZEN", "Ink Check"};
+  for (double dpr : {1.0, 1.25, 2.0})
+    compare([&] { Old::drawIndicators(kWidth, kHeight, dpr, lines); },
+            [&](TCanvas &c) {
+              drawStatus(c,
+                         TPointD(-(kWidth - 1) / 2.0 + 15 * dpr,
+                                 (kHeight - 1) / 2.0 - 25 * dpr),
+                         2 * dpr, lines, glText);
+            });
 }
 
 // All of them in one picture, in the viewer's order: what one leaves in the

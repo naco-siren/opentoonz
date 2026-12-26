@@ -287,7 +287,7 @@ class Hand:
     def column(self, col, part: str) -> tuple[float, float]:
         return tuple(self.room[part][i] + self.room["col"][i] * int(col) for i in (0, 1))
 
-    def mouse(self, *points, modifiers: str = "-") -> None:
+    def mouse(self, *points, modifiers: str = "-", how: str = "mouse") -> None:
         outside = [p for p in points if not (0 <= p[0] < PLACE[2] and 0 <= p[1] < PLACE[3])]
         if outside:
             raise Failed(f"outside the window: {outside}")
@@ -297,7 +297,7 @@ class Hand:
         if edge:
             raise Failed(f"on the border of the window, where the system may resize it: {edge}")
         held = 0 if modifiers == "-" else sum(MODIFIERS[m] for m in modifiers.split("+"))
-        self.s.ask("mouse", self.main, held, *[v for p in points for v in p])
+        self.s.ask(how, self.main, held, *[v for p in points for v in p])
 
     def select(self, r0, c0, r1, c1) -> None:
         """One cell by a click, more by a drag from the first to the last. (Beside
@@ -367,10 +367,12 @@ class Hand:
                 self.answer(self.records[-1])
                 time.sleep(2.7)  # ("Saved All" stays on the window for 2.5 s: gone by the next picture or not, by chance)
             self.keep(self.s.app.home / "project/reference_project", self.s.results / f"files/{self.records[-1]['n']:02d}")
-        elif what == "stroke":     # stroke x y x y ...: on the canvas
-            points = [float(w) for w in words[1:]]
+        elif what == "stroke":     # stroke [late] x y x y ...: on the canvas; late: all of it reaches the application at once
+            late = words[1] == "late"
+            points = [float(w) for w in words[1 + late:]]
             x0, y0 = self.room["canvas"][:2]
-            self.mouse(*[(points[i] + x0, points[i + 1] + y0) for i in range(0, len(points), 2)])
+            self.mouse(*[(points[i] + x0, points[i + 1] + y0) for i in range(0, len(points), 2)],
+                       how="late" if late else "mouse")
         elif what == "in":         # in <window> press <button>, in <window> field <n> <digits>: in a dialog, or a window that is not one
             title, act = line[3:].split(f" {next(w for w in words if w in ('press', 'field'))} ", 1)
             w = next((w for w in self.windows() if w["title"] == title), None)

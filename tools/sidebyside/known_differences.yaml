@@ -8,12 +8,13 @@
 # category   upstream  changed upstream after 1.8.0, before we forked (572d59ac5)
 #            phase1    the rendering changes accepted in Phase 1
 #            phase2    the behaviour fixed in Phase 2
+#            phase3    the behaviour fixed in Phase 3
 #            upstream-merge  changed upstream after we forked, taken in by the
 #                      last merge of upstream (572d59ac5 to 0a794c66a)
 #            rename    the product's name, NextToonz, in the texts and titles
 #            With a third version in the run the category is checked as well: what
 #            is "upstream" must be in that version already, what is "phase1",
-#            "phase2" or "upstream-merge" must not be. If not, the entry does not
+#            "phase2", "phase3" or "upstream-merge" must not be. If not, the entry does not
 #            count.
 # applies_to layer (steps | canvas | files | window | picture); cases, where
 #            (the step, or the file), what (the text of the report): glob
@@ -887,6 +888,24 @@ entries:
       cases: ["drag_extend"]
       where: ["30 *"]
     reason: "已知问题 154。空格子拉长，格子看不出变化；旧版重做以后选区仍是撤销时去掉的样子，画面不变，我们的重做选中拉长之后的格子"
+
+  - id: fix-163-canvas
+    category: phase3
+    title: "应用忙时画的一笔：旧版丢点"
+    applies_to:
+      layer: canvas
+      cases: "fix_163_late_stroke"
+      where: ["03 *", "05 *"]
+    reason: "已知问题 163。旧版按处理的时刻限流，积压着一起到的点大多丢掉，V 字只剩头几个点和末点"
+
+  - id: fix-163-window
+    category: phase3
+    title: "同上：整窗"
+    applies_to:
+      layer: window
+      cases: "fix_163_late_stroke"
+      where: ["03 *", "05 *"]
+    reason: "已知问题 163"
 
   - id: fix-128-canvas
     category: phase2

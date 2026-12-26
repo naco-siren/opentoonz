@@ -1377,16 +1377,20 @@ bool SceneViewer::event(QEvent *e) {
     }
   }
 
-  // discard too frequent move events
-  static QElapsedTimer clock;
+  // Discard too frequent move events. How frequent they are is a matter of when
+  // the hand was there, not of when we get to them: what has waited while we
+  // were busy (the press may have made a level) comes all at once, and is the
+  // stroke. An event without a time is kept.
+  static ulong lastTime = 0;  // of the last event not discarded, in msec
   if (e->type() == QEvent::MouseButtonPress)
-    clock.start();
+    lastTime = static_cast<QMouseEvent *>(e)->timestamp();
   else if (e->type() == QEvent::MouseMove) {
-    if (clock.isValid() && clock.elapsed() < 10) {
+    const ulong time = static_cast<QMouseEvent *>(e)->timestamp();
+    if (time > 0 && time >= lastTime && time - lastTime < 10) {
       e->accept();
       return true;
     }
-    clock.start();
+    lastTime = time;
   }
 
   return QOpenGLWidget::event(e);

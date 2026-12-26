@@ -493,7 +493,7 @@ struct Driver : QObject {
     return "";
   }
   void tick() {
-    if (whole.elapsed() > env("DRIVE_LIMIT").toInt() * 1000) { say("TIMEOUT"); _exit(3); }
+    if (whole.elapsed() > (at < 0 ? 300 : env("DRIVE_LIMIT").toInt()) * 1000) { say("TIMEOUT"); _exit(3); }
     if (busy) { quiet.restart(); return; }
     if (at < 0) {
       if (!scene() || text(scene()->getSceneName()) != env("DRIVE_SCENE")) { quiet.restart(); return; }
@@ -504,7 +504,11 @@ struct Driver : QObject {
       for (QWidget *w : QApplication::allWidgets())
         if (auto *x = dynamic_cast<SceneViewer *>(w)) if (x->isVisible() && !app()->getActiveViewer()) app()->setActiveViewer(x);
       if (!viewer() || !app()->getActiveViewer()) { say("NO XSHEET OR SCENE VIEWER"); _exit(4); }
+      // The viewer learns the size of a pixel, which the vector brush smooths by, when it paints;
+      // a window behind others may not have painted yet.
+      if (auto *x = dynamic_cast<SceneViewer *>(app()->getActiveViewer())) x->grabFramebuffer();
       listen();
+      whole.restart();  // a slow launch does not count against the steps
       say("START"); changes(); at = 0; quiet.restart(); return;
     }
     if (quiet.elapsed() < 30) return;  // what a step leaves for the event loop

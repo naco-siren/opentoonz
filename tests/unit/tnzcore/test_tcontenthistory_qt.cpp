@@ -165,12 +165,18 @@ TEST_F(ContentHistoryAgainstQt, TheHistoryTextIsTheSame) {
       // Both classes group the frames modified in the same millisecond (as
       // QDateTime compared them); the old one reads the clock itself, so a
       // millisecond can end between its edit and the new one's. A round is
-      // made again then, with the same edits; a real difference fails every
-      // time.
+      // made again then, with the same edits, as often as a busy machine
+      // needs; one that fits into a millisecond has to give the same.
       const unsigned seed = rnd();
       bool same           = false;
       std::string lastBefore, lastAfter;
-      for (int attempt = 0; attempt < 20 && !same; ++attempt) {
+      const auto millisecond = [] {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+                   std::chrono::system_clock::now().time_since_epoch())
+            .count();
+      };
+      const auto begun = std::chrono::steady_clock::now();
+      while (!same && std::chrono::steady_clock::now() - begun < std::chrono::seconds(20)) {
         std::mt19937 rnd(seed);
         const bool isLevel = round % 4 != 0;
         LegacyContentHistory before(isLevel);
@@ -182,7 +188,7 @@ TEST_F(ContentHistoryAgainstQt, TheHistoryTextIsTheSame) {
           before.deserialize(frozen);
           after.deserializeW(frozen.toStdWString());
         }
-        const long long start = TContentHistoryDate::now();
+        const long long start = TContentHistoryDate::now(), first = millisecond();
         int edits = 1 + int(rnd() % 6);
         for (int e = 0; e < edits; ++e) {
           if (!isLevel) {
@@ -205,10 +211,14 @@ TEST_F(ContentHistoryAgainstQt, TheHistoryTextIsTheSame) {
             after.fixCurrentHistory();
           }
         }
+        const bool together = millisecond() == first;
         if (TContentHistoryDate::now() / 60000 != start / 60000) continue;
         lastBefore = before.serialize().toStdString();
         lastAfter  = after.serialize().toStdString();
-        if (lastBefore != lastAfter) continue;
+        if (lastBefore != lastAfter) {
+          ASSERT_FALSE(together) << round << "\n" << lastAfter << "\n" << lastBefore;
+          continue;
+        }
         std::unique_ptr<TContentHistory> copy(after.clone());
         std::unique_ptr<LegacyContentHistory> legacyCopy(before.clone());
         ASSERT_EQ(copy->serialize().toStdString(),

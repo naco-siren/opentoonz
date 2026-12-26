@@ -46,8 +46,10 @@ const DemoLevelInfo kLevels[] = {
 const int kLevelCount = sizeof kLevels / sizeof kLevels[0];
 // the scenes, in the bundle's project/reference_project/scenes
 NSString *const kScenes[] = {@"vector_basic", @"raster_png_basic",
-                             @"toonz_raster_basic"};
+                             @"toonz_raster_basic", @"stage_showcase",
+                             @"plastic_basic"};
 const int kSceneCount = sizeof kScenes / sizeof kScenes[0];
+const int kDumpedSceneCount = 3;  // the ones the --dump- options draw
 // the commands on their xsheet
 const struct {
   NSString *title;
@@ -194,7 +196,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _imageView.contentMode = UIViewContentModeScaleAspectFit;
   [_scroll addSubview:_imageView];
 
-  _view = {1, 0, 0, 1, 1, 1, 0, 0};
+  _view = {1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 30, 20};  // the desktop's angles
   _viewer                        = [[UIImageView alloc] init];
   _viewer.hidden                 = YES;
   _viewer.userInteractionEnabled = YES;
@@ -212,7 +214,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _overlays         = [[UIStackView alloc] init];
   _overlays.spacing = 20;
   _overlays.hidden  = YES;
-  for (NSString *title in @[ @"Table", @"Camera BG", @"Camera box", @"Safe area", @"Field guide" ]) {
+  for (NSString *title in @[ @"Table", @"Camera BG", @"Camera box", @"Safe area", @"Field guide",
+                              @"3D" ]) {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     [button setTitle:title forState:UIControlStateNormal];
     button.tag = (NSInteger)_overlays.arrangedSubviews.count;
@@ -531,7 +534,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 
 - (int *)overlay:(NSInteger)index {
   int *const all[] = {&_view.table, &_view.color_card, &_view.camera, &_view.safe_areas,
-                      &_view.field_guide};
+                      &_view.field_guide, &_view.view_3d};
   return all[index];
 }
 
@@ -548,8 +551,16 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   [self drawFrame];
 }
 
+// In the 3D view one finger turns it, as the desktop's middle button.
 - (void)panViewer:(UIPanGestureRecognizer *)pan {
   const CGPoint by    = [pan translationInView:_viewer];
+  if (_view.view_3d && pan.numberOfTouches < 2) {
+    _view.phi   = std::min(std::max(_view.phi + 0.25 * by.x, -90.0), 90.0);
+    _view.theta = std::min(std::max(_view.theta + 0.25 * by.y, 0.0), 90.0);
+    [pan setTranslation:CGPointZero inView:_viewer];
+    [self drawFrame];
+    return;
+  }
   const CGFloat pixel = UIScreen.mainScreen.scale;
   _view.pan_x += by.x * pixel;
   _view.pan_y -= by.y * pixel;
@@ -575,6 +586,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 - (void)resetViewer {
   _view.zoom  = 1;
   _view.pan_x = _view.pan_y = 0;
+  _view.phi   = 30;
+  _view.theta = 20;
   [self drawFrame];
 }
 
@@ -583,11 +596,14 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   return one.view == _viewer && other.view == _viewer;
 }
 
-// --show-viewer <scene>: starts in the viewer (for a screenshot)
-- (void)showViewer:(int)scene {
+// --show-viewer <scene>, --show-viewer-3d <scene>: starts in the viewer (for
+// a screenshot)
+- (void)showViewer:(int)scene in3d:(BOOL)in3d {
   _scenePicker.selectedSegmentIndex = std::min(std::max(0, scene), kSceneCount - 1);
   _picker.selectedSegmentIndex      = kLevelCount + 2;
   _view.safe_areas = _view.field_guide = 1;
+  _view.view_3d    = in3d;
+  if (in3d) _view.zoom = 0.4;
   [self markOverlays];
   [self pickScene];
 }
@@ -605,7 +621,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   } views[] = {{@"fit", {1, 0, 0, 1, 1, 1, 1, 1}},
                {@"in", {3.5, 120, -35.5, 1, 1, 1, 1, 1}},
                {@"out", {0.3, -60, 20, 1, 0, 1, 0, 0}}};
-  for (int i = 0; i < kSceneCount; ++i)
+  for (int i = 0; i < kDumpedSceneCount; ++i)
     for (const auto &v : views) {
       NtDemoImage image;
       if (!nt_demo_viewer_render(_scenes[i], 0, &v.view, 640, 360, &image)) continue;
@@ -703,7 +719,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
                           withIntermediateDirectories:YES
                                            attributes:nil
                                                 error:nil];
-  for (int i = 0; i < kSceneCount; ++i) {
+  for (int i = 0; i < kDumpedSceneCount; ++i) {
     NtDemoScene *scene = _scenes[i];
     const int count = nt_demo_scene_frame_count(scene);
     for (int frame : {0, count / 2, count - 1}) {
@@ -763,10 +779,12 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [controller dumpViewerTo:args[at + 1]];
     exit(0);
   }
-  at = [args indexOfObject:@"--show-viewer"];
-  if (at != NSNotFound && at + 1 < args.count) {
-    [controller loadViewIfNeeded];
-    [controller showViewer:args[at + 1].intValue];
+  for (NSString *flag in @[ @"--show-viewer", @"--show-viewer-3d" ]) {
+    at = [args indexOfObject:flag];
+    if (at != NSNotFound && at + 1 < args.count) {
+      [controller loadViewIfNeeded];
+      [controller showViewer:args[at + 1].intValue in3d:[flag hasSuffix:@"3d"]];
+    }
   }
   at = [args indexOfObject:@"--dump-fx"];
   if (at != NSNotFound && at + 1 < args.count) {

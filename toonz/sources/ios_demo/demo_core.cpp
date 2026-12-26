@@ -7,6 +7,8 @@
 
 #include "demo_core.h"
 
+#include "ttextservice_apple.h"
+
 #include "engine/ntengine.h"
 #include "engine/ntpixelbuffer.h"
 #include "engine/ntrenderjob.h"
@@ -50,6 +52,7 @@
 #include "tundo.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <chrono>
 #include <cstdlib>
@@ -425,11 +428,17 @@ int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,
                    TScale(view->zoom) *
                    ViewerPicture::fitCamera(&scene->scene, 0, out->getSize(),
                                             0.9);
+    options.in3d       = view->view_3d;
+    options.look.pan   = TPointD(view->pan_x, view->pan_y);
+    options.look.zoom  = std::sqrt(std::fabs(options.view.det()));
+    options.look.phi   = view->phi;
+    options.look.theta = view->theta;
     options.table      = view->table;
     options.colorCard  = view->color_card;
     options.camera     = view->camera;
     options.safeAreas  = view->safe_areas;
     options.fieldGuide = view->field_guide;
+    if (view->text) options.text = ViewerOverlay::textBy(*textServiceOfApple());
     // the first of stuff/config/safearea.ini
     options.safeAreaList = {{80, 80, TPixel32::Red}, {90, 90, TPixel32::Red}};
     if (!ViewerPicture::draw(out, &scene->scene, index, options)) return 0;

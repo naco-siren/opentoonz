@@ -770,6 +770,51 @@ GLenum primitive(const TCanvasMesh &mesh) {
   return mesh.positions.size() % 2 == 0 ? GL_QUAD_STRIP : GL_TRIANGLE_STRIP;
 }
 
+// If \p path is a rectangle whose sides are borders of pixels of the
+// target, as OpenGL is set up now: that rectangle, in pixels.
+bool onPixels(const TCanvasPath &path, TCanvasIRect &rect) {
+  std::vector<TCanvasPoint> p;
+  for (TCanvasPath::Verb verb : path.verbs())
+    if (verb == TCanvasPath::QuadTo) return false;
+  for (const Contour &contour : flatten(path, 1)) {
+    if (contour.points.empty()) continue;
+    if (!p.empty()) return false;
+    p = contour.points;
+  }
+  if (p.size() == 5 && p[4].x == p[0].x && p[4].y == p[0].y) p.pop_back();
+  if (p.size() != 4) return false;
+
+  GLdouble modelview[16], projection[16], m[16];
+  GLint viewport[4];
+  glGetDoublev(GL_MODELVIEW_MATRIX, modelview);
+  glGetDoublev(GL_PROJECTION_MATRIX, projection);
+  glGetIntegerv(GL_VIEWPORT, viewport);
+  multiply(m, projection, modelview);
+  if (m[3] != 0 || m[7] != 0 || m[15] != 1) return false;  // perspective
+  int x[4], y[4];
+  for (int i = 0; i < 4; ++i) {
+    const double px = viewport[0] + 0.5 * viewport[2] *
+                          (m[0] * p[i].x + m[4] * p[i].y + m[12] + 1);
+    const double py = viewport[1] + 0.5 * viewport[3] *
+                          (m[1] * p[i].x + m[5] * p[i].y + m[13] + 1);
+    // the matrices are in single precision
+    if (!(std::fabs(px) < 1e6 && std::fabs(py) < 1e6) ||
+        std::fabs(px - std::round(px)) > 0.01 ||
+        std::fabs(py - std::round(py)) > 0.01)
+      return false;
+    x[i] = (int)std::round(px), y[i] = (int)std::round(py);
+  }
+  // round one way or the other, starting with a side along x or along y
+  const bool alongX = y[0] == y[1] && x[1] == x[2] && y[2] == y[3] &&
+                      x[3] == x[0];
+  const bool alongY = x[0] == x[1] && y[1] == y[2] && x[2] == x[3] &&
+                      y[3] == y[0];
+  if (!alongX && !alongY) return false;
+  rect = TCanvasIRect(std::min(x[0], x[2]), std::min(y[0], y[2]),
+                      std::max(x[0], x[2]), std::max(y[0], y[2]));
+  return true;
+}
+
 void smoothLines() {
   glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
   glEnable(GL_LINE_SMOOTH);
@@ -797,6 +842,8 @@ TGlCanvas::~TGlCanvas() {
     dropClips(count);
     glPopMatrix();
   }
+  m_clips.clear();
+  dropScissors();
 }
 
 // The same number tglGetPixelSize2() gives, from the same place: OpenGL
@@ -814,6 +861,20 @@ void TGlCanvas::dropClips(int count) {
   for (int i = 0; i < count; ++i) m_masks.disableMask();
 }
 
+// Those of clips set in levels that are gone; the oldest of them holds what
+// there was before.
+void TGlCanvas::dropScissors() {
+  while (!m_scissors.empty() && m_scissors.back().level > m_clips.size()) {
+    const Scissor &before = m_scissors.back();
+    if (before.enabled)
+      glEnable(GL_SCISSOR_TEST);
+    else
+      glDisable(GL_SCISSOR_TEST);
+    glScissor(before.box[0], before.box[1], before.box[2], before.box[3]);
+    m_scissors.pop_back();
+  }
+}
+
 void TGlCanvas::onSave() {
   m_clips.push_back(0);
   glMatrixMode(GL_MODELVIEW);
@@ -823,6 +884,7 @@ void TGlCanvas::onSave() {
 void TGlCanvas::onRestore() {
   dropClips(m_clips.back());
   m_clips.pop_back();
+  dropScissors();
   glMatrixMode(GL_MODELVIEW);
   glPopMatrix();
 }
@@ -836,6 +898,25 @@ void TGlCanvas::onConcat(const TCanvasAffine &aff) {
 
 void TGlCanvas::onClipPath(const TCanvasPath &path, TCanvasFillRule rule,
                            TCanvasClipOp op, bool antialias) {
+  TCanvasIRect rect;
+  if (op == TCanvasClipOp::Intersect && !antialias && onPixels(path, rect)) {
+    Scissor before;
+    before.level   = m_clips.size();
+    before.enabled = glIsEnabled(GL_SCISSOR_TEST);
+    glGetIntegerv(GL_SCISSOR_BOX, before.box);
+    if (before.enabled) {
+      rect.x0 = std::max(rect.x0, before.box[0]);
+      rect.y0 = std::max(rect.y0, before.box[1]);
+      rect.x1 = std::min(rect.x1, before.box[0] + before.box[2]);
+      rect.y1 = std::min(rect.y1, before.box[1] + before.box[3]);
+    }
+    m_scissors.push_back(before);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(rect.x0, rect.y0, std::max(0, rect.width()),
+              std::max(0, rect.height()));
+    return;
+  }
+
   const std::vector<Contour> contours = flatten(path, 0.1 * pixelSize());
 
   // The mask is the path filled in white, the way a region is filled:

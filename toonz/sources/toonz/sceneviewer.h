@@ -132,6 +132,7 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
   double m_phi3D;
   double m_theta3D;
   double m_minZ;
+  double m_flatMatrix[16];  // the modelview matrix outside the 3D view's
 
   // current pan/zoom matrix (two different matrices are used for editing scenes
   // and leves)
@@ -334,8 +335,6 @@ protected:
 
   // Paint methods
   void drawBuildVars();
-  void drawEnableScissor();
-  void drawDisableScissor();
   void drawBackground();
   void drawCameraStand();
   void drawPreview();

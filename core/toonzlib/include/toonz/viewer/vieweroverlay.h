@@ -32,6 +32,10 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+namespace TTextService {
+class Service;
+}
+
 namespace ViewerOverlay {
 
 //! Draws \p text with its base line starting at \p pos, \p scale times its
@@ -41,6 +45,12 @@ namespace ViewerOverlay {
 typedef std::function<void(TCanvas &canvas, const TPointD &pos, double scale,
                            const std::string &text, const TCanvasColor &color)>
     TextPainter;
+
+//! Text (UTF-8) by \p service, in \p family or, if that is empty, in the
+//! service's own font; about as large as the old viewer's. For the shells
+//! without OpenGL. \p service is kept, not copied.
+DVAPI TextPainter textBy(TTextService::Service &service,
+                         const std::wstring &family = std::wstring());
 
 //! The table: a disc with the peg bar's side cut off.
 DVAPI void drawTable(TCanvas &canvas, const TPixel32 &tableColor,
@@ -96,6 +106,35 @@ DVAPI void drawGuides(TCanvas &canvas, const TRectD &visible, double scale,
 //! \p size fields (at least 4) on either side of the centre.
 DVAPI void drawFieldGuide(TCanvas &canvas, int size, double aspectRatio,
                           const TextPainter &text);
+
+//! What is behind a drawing that is edited on its own, in place of the
+//! table and the colour card.
+DVAPI void drawLevelBox(TCanvas &canvas, const TRectD &box,
+                        const TPixel32 &color);
+
+//! Around the camera while its preview is not up to date.
+DVAPI void drawPreviewPending(TCanvas &canvas, const TRectD &camera);
+
+struct MotionPath {
+  std::vector<TPointD> line;    //!< The curve, cut into straight pieces.
+  std::vector<TPointD> points;  //!< Its control points: numbered from 0.
+  bool selected  = false;       //!< Being edited itself, not its object.
+  bool hasCentre = false;
+  TAffine centre;  //!< Takes the origin to where the object's centre is.
+  double centreRadius = 5;  //!< In pixels of the canvas.
+};
+//! The path an object moves along, in the coordinates of the path.
+DVAPI void drawMotionPath(TCanvas &canvas, const MotionPath &path,
+                          const TextPainter &text);
+
+//! The cross at the centre of a locator, around the origin.
+DVAPI void drawLocatorCross(TCanvas &canvas);
+
+//! Lines of red text, one under the other, the first with its base line
+//! starting at \p topLeft, \p scale times the usual size.
+DVAPI void drawStatus(TCanvas &canvas, const TPointD &topLeft, double scale,
+                      const std::vector<std::string> &lines,
+                      const TextPainter &text);
 
 }  // namespace ViewerOverlay
 

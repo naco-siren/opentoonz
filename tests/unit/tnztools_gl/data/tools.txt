@@ -27,3 +27,32 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	skeleton_build	6fe78320a6a5365
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	tracker	d09e81569a49c398302b5decaa2a17b1
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	vector_brush	2850a65693546a8aafdffd9937d64241
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_All	4bc39f60fd57dfbaff2d899b59a9ad3a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Center	7cc6ec137a5ad6bb4b1d05fcb63b16bc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Position	adcf6423889d6ceb2deaebfe04c0e92c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Rotation	adcf6423889d6ceb2deaebfe04c0e92c
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Scale	7cc6ec137a5ad6bb4b1d05fcb63b16bc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	animate_Shear	7cc6ec137a5ad6bb4b1d05fcb63b16bc
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	control_points	228548af7857d7cc127b7d3d66202326
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Circle	ec49a56214c7dacee4b4da4abe48ed76
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Ellipse	37f2bbb9e357c7afa6e45b170538e1d6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	geometric_Rectangle	3c0bb08ddad346d02afb44f8b6bed193
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	hooks	60801ff93f76c2407baef2dea60b1a48
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	pump_near_a_stroke	14bd42832e8e46c31018ace838eb51f2
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_dragged	35b5d878031505366ab8ffcaf0dab74e
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	ruler_highlighted	e6c10be67e5530a877817cdee22698a0
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_pegbar_hierarchy	53e758b398fa947ff0ed7c42d38ef4e1
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_pegbar_hierarchy_onion_skin	30779f6be106b9c4193d503b319a210b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_raster_png_basic	864155cec70fbd6ac47575e4c01f4119
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_raster_png_basic_onion_skin	12a5b3b01d7698e9024cebca324338e5
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_toonz_raster_basic	3444084d46cd3e7e44dfe320042dbee6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_toonz_raster_basic_onion_skin	4eca6db1bbd33bc961f0b04f242a5f92
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_vector_basic	ff36b3bf34b673c99748bcf1c7d27632
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	scene_vector_basic_onion_skin	a5577fb25184a826f35b888a8ae28599
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection	662e59badb26773c999548ed1884fc4a
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection_rectangle	43e96a9cbf0e4321693aa7bd11f24400
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_animate	465f8273ce21a8d29484515329e74f08
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_build	9ad7e992a5c2256f6b1989c63af318d7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	tracker	f31b872d18ca3cf85900f3c8c096168b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_brush	2850a65693546a8aafdffd9937d64241
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3

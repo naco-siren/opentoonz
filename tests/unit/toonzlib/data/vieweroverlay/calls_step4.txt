@@ -1,0 +1,25 @@
+drawMesh polygon hardedges color=(1 1 1 1) noaa
+  positions: (-310.5 -200) (299 -200) (299 187.25) (-310.5 187.25)
+strokePath width=1px color=(1 0 0 1) noaa
+  M -480 -270 L 480 -270 L 480 270 L -480 270 Z
+strokePath width=1px color=(1 0 0 1) noaa
+  M -485 -275 L 485 -275 L 485 275 L -485 275 Z
+strokePath width=1px dash=[0 2 2 2 2 2 2 2 2 0] color=(1 0 1 1) noaa
+  M -300 0 L 0 150 L 300 20
+strokePath width=1px dash=[8 3 2 3] color=(1 0.5 0 1) noaa
+  M -300 0 L 0 150 L 300 20
+save
+  concat [2 0 33; 0 2 -21]
+  strokePath width=5 cap=round color=(1 0.5 0 1) noaa
+    M 0 0
+restore
+strokePath width=1px color=(1 0 0 1) noaa
+  M -4 0 L 5 0
+  M 0 -4 L 0 5
+save
+  concat [2 0 0; 0 2 0]
+restore
+text 0 150 x1 0
+text 0 150 x1 0
+text -95 65 x1 FROZEN
+text -95 55 x1 Ink Check

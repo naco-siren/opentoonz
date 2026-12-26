@@ -1,0 +1,10 @@
+# 已知问题 163：应用忙的时候画的一笔，点积压着一起到。原来按处理的时刻限流，10 毫秒内的点都丢掉，这一笔只剩头尾
+scene vector_basic
+cell 2 1
+key b
+stroke late 300 300 600 700 900 300
+key cmd+z
+key cmd+y
+key cmd+z
+stroke 300 300 600 700 900 300
+save all

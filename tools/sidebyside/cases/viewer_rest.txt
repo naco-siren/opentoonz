@@ -1,0 +1,20 @@
+# viewer 其余的绘制：运动路径、左上角的状态文字、3D 视图的立体框和相机、冻结。画布上方负的 y 是 viewer 标题栏的按钮：1184 是 3D 视图，1163 是相机台，1235 是冻结
+scene stage_showcase
+cell 0 2
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+key right
+menu View/Ink Check
+menu View/Ink Check
+stroke 1184 -32
+cell 6 0
+stroke 1163 -32
+stroke 1235 -32
+stroke 1235 -32

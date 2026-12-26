@@ -302,6 +302,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 - x64 Windows 是目标平台之外：所有者 2026-12-12 决定停用它的 CI，允许构建坏着；待 macOS 和 iOS 完成后再定外壳和核心的去 Qt。代码里 Windows 的分支和 CMake 里 Windows 的部分不删。
 - aarch64 Linux 不做。所有者判断消费级 arm Linux 桌面没有市场。
 - CI 只用 GitHub 托管的标准 runner。公开仓库上标准 runner 免费且不限时长，含 Linux x64、Windows x64、macOS arm64（M1，3 vCPU，7 GB）与 macOS Intel；只有 larger runner 收费。免费账户并发 20 个 job，其中 macOS 最多 5 个；单 job 6 小时；cache 每仓库 10 GB。不使用自托管 runner（公开仓库上有安全风险），不付费。
+- 2026-12-25 起，合并不等 GitHub 的 CI：合并前的关卡是本机的 `tools/full_run.sh` 加家里 Linux 机器上的 `tools/box/run.sh`（`doc/nexttoonz_cli_ci.md` 4.2.1 节）。GitHub 的 CI 继续开着，结果到了再看；上文说的“必须绿”不变，没过要处理。
 - 不使用 `macos-14`，它在 2026 年 11 月 2 日下线。
 - iOS 模拟器 job 到 iPad 排期时再加。macos-26 runner 自带 Xcode 26.x 与 iOS 26.x 模拟器运行时（含 iPad 设备类型），Xcode 27 目前只在 `xcode-27` 公开预览标签上；`CMAKE_SYSTEM_NAME=iOS` 加 `xcrun simctl spawn` 可跑 ctest，同样免费。
 
@@ -556,7 +557,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | 文字渲染的跟进（Q5） | Phase 2 第 18 步按 Q5 (a) 做：注入的文字与字体服务，桌面仍用 Qt。要跟进：iPad 的 CoreText 与桌面 Qt 的文字像素不一致，是否、何时改用 Skia 文字使各平台一致（改变桌面文字像素，要出对照图） | 第 18 步做完时，所有者 |
 | “CI 阻塞合并”的落实方式 | 给 `nexttoonz/*` 分支加保护并改走 PR；单人项目下也可以维持现状，靠推送前看 CI | 所有者决定 |
 | 仓库布局的目标与时机 | 按层分 `core/`、`ui/`、`apps/`；核心在 Phase 2 收口时搬（已做），UI 的摆法待重新设计 | 所有者决定，见 `doc/nexttoonz_layout.md` 第 8 节 |
-| 主机参与 CI 的方式 | 手动启动的本地脚本，发 commit status 与 PR 评论；不用自托管 runner（D5 不变） | 所有者决定 |
+| 主机参与 CI 的方式 | Linux 部分已定（2026-12-25，所有者）：不等 GitHub，改在家里的 Linux 机器上跑，手动启动，用 `tools/box/`；关卡见 `doc/nexttoonz_cli_ci.md` 4.2.1 节。macOS 主机结果要不要发 commit status 与 PR 评论仍待定；不用自托管 runner（D5 不变） | 所有者决定 |
 | 改走 PR 进 `nexttoonz/phase0` | 倾向改：缓存只能跨到目标分支，每 PR 的 A/B 与 clang-format 也靠 PR；与"CI 阻塞合并的落实方式"一起定 | 所有者决定 |
 | AI 验收在哪里跑、能否挡合并 | 默认在主机上的 Claude 会话；只能提出问题，不能让红灯通过；托管 runner 上的版本可选 | 所有者决定 |
 | GUI 自动化钩子是否进发布版 | 只在开发构建里编（2026-11-19 主会话按所有者委托定） | 已定 |
@@ -570,7 +571,8 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 - **Qt5 在开发机和 CI 上的寿命。** Qt5 应用要活到 AppKit 版追平为止，而它靠 Homebrew 的 qt@5。2026-12-25 用 `brew info` 只读查询：qt@5 自 2026-05-19 起弃用（“not supported upstream”），**2027-05-19 停用**，没有替代配方；Intel 的预编译包只剩 sonoma 一个。停用之后 `brew install` 会拒绝安装，已装的不受影响。
   - CI：安装脚本把配方钉在旧的 homebrew-core 提交上（`ci-scripts/macos/brew_install.sh`）。但 Homebrew 是在运行时拿停用日期与当天比较的，钉住的配方如果已写着这个日期，到期后同样装不上。钉住的提交里写没写、旧的预编译包会留多久，都未核实。
   - 本机（Intel iMac，已装 5.15.19，204 MB）：平时没事，怕的是误升级、误卸载，或它依赖的包被升级到不兼容的版本。直接加载的有 freetype、gettext、glib、jpeg-turbo、libpng、libtiff、md4c、pcre2、sqlite、webp、zstd。
-  - 建议，**未动手，等所有者定**：(1) 本机把 `/usr/local/Cellar/qt@5/5.15.19` 连同上面 11 个依赖的 Cellar 目录打包进 `local/cache/qt5/`，附清单和校验和，写一个还原脚本并在临时目录里试过；(2) 本机再 `brew pin qt@5`，防误升级；(3) CI 在 2027 年 5 月之前改为用自存的 Qt 5.15 包（放本仓库的 Release 或 Actions 缓存，后者会过期，只能作加速），Intel 与 arm64 各一份；(4) 退路是从 Qt 官方源码自编一次。Linux 用发行版的 Qt5，不受 Homebrew 影响。
+  - 建议，(2) 起**未动手，等所有者定**：(1) 本机归档：**已做（2026-12-25）**，见下条；(2) 本机再 `brew pin qt@5`，防误升级；(3) CI 在 2027 年 5 月之前改为用自存的 Qt 5.15 包（放本仓库的 Release 或 Actions 缓存，后者会过期，只能作加速），Intel 与 arm64 各一份；(4) 退路是从 Qt 官方源码自编一次。Linux 用发行版的 Qt5，不受 Homebrew 影响。
+  - 本机归档在 `local/cache/qt5/5.15.19-x86_64/`（92 MB），由 `tools/setup/qt5_archive.py make` 从 Cellar 只读打包，没有调用 brew。包括 qt@5 和它实际连着的 17 个包（上面说的 11 个是直接依赖，还有 6 个是依赖的依赖）。演练：`restore` 恢复到一个临时前缀（改写库里的路径并重新签名），用它从空目录配置、编出整个 `dev`（1204 步），15 个 Qt 模块都取自恢复的那份；经沙箱渲三个场景 36 帧全过，加载的 Qt 没有一个来自 Homebrew。只归档了 Intel 的；arm64 的机器手边没有。
 - **macOS runner 性能。** M1 标准 runner 为 3 vCPU 7 GB，预计对 88 万行 C++ 的全量构建偏慢，Phase 0 启用后实测。缓解：ccache、分模块构建、必要时拆 job。
 - **Skia 构建重量。** 上游只支持 GN 构建。缓解：vcpkg 或预编译二进制，见待定事项。
 - **单人项目的阶段跨度。** Phase 2 与 Phase 3 并列最长，各 6 到 9 人月，且 Phase 2 全程用户不可见。缓解：每个子项（线程、路径、模型、命令搬迁）独立合并，每次合并后 golden 必须通过。

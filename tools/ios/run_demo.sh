@@ -59,7 +59,9 @@ mkdir -p "$app/levels"
 echo "编演示程序……"
 started=$SECONDS
 "${ios_cxx[@]}" "${ios_core_flags[@]}" -fobjc-arc -I"$demo" \
+    -I"$root/toonz/sources/tnzapple" -framework ImageIO \
     "$demo/main.mm" "$demo/demo_core.cpp" \
+    "$root/toonz/sources/tnzapple/ttextservice_apple.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
   fail "编演示程序失败，上面是编译器的输出。"
 cp "$demo/Info.plist" "$app/"
@@ -85,6 +87,11 @@ cp "$project"/reference_project_otprj.xml "$dst/"
 cp "$project"/scenes/scenes.xml "$project"/scenes/vector_basic.tnz \
    "$project"/scenes/raster_png_basic.tnz "$project"/scenes/toonz_raster_basic.tnz \
    "$dst/scenes/"
+# one with depth and one with a Plastic deformation, for the viewer (step 5 of
+# doc/nexttoonz_phase3_canvas.md)
+cp "$project"/scenes/stage_showcase.tnz "$project"/scenes/plastic_basic.tnz \
+   "$dst/scenes/"
+cp "$levels"/arm.* "$levels"/vec_markers.pli "$dst/drawings/"
 # and its scenes with effects (step 19h)
 cp "$project"/scenes/fx_blur_over_colorcard.tnz "$project"/scenes/particles_basic.tnz \
    "$project"/scenes/fx_sweep_iwa_a.tnz "$project"/scenes/shader_fx.tnz \
@@ -132,8 +139,8 @@ cat <<'EOF'
   2. 拖下方的滑杆换帧，或者点 Play 播放。
   3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
   4. 左下角的小字是：关卡名、格式、帧号、画面尺寸，以及读出并画出这一帧用了多少毫秒。
-  5. 点上方第四个分段"Scene"：下面会出现三个场景（vector_basic、raster_png_basic、
-     toonz_raster_basic），由 toonzlib 读入、在相机台上画出（和桌面版场景图标、打印用的
+  5. 点上方第四个分段"Scene"：下面会出现五个场景（前三个是基本的三种关卡，stage_showcase 列多，
+     plastic_basic 带 Plastic 变形——图标不画变形，所以这里是直的），由 toonzlib 读入、在相机台上画出（和桌面版场景图标、打印用的
      是同一种画法）。拖滑杆换帧、点 Play 播放；左下角是场景名、帧号、画面尺寸和画这一帧
      用的毫秒数。
      场景上方一排按钮改的是这个场景的摄影表，用的是桌面版同一套命令：Hold longer（当前帧的
@@ -144,8 +151,10 @@ cat <<'EOF'
      Blur（色卡上的模糊）、Particles（粒子）、One fx a frame（每一帧是一种不同的特效，左下角写着名字，
      拖滑杆一帧帧看）、GPU fx（用显卡的特效）。iPad 上还没有的特效（GPU 特效、Bloom、Flow Paint Brush）
      不画出来，左下角会有一行 ⚠️ 说明少了什么，这是预期的。
-  7. 点第六个分段"Viewer"：同样三个场景，像桌面版的画布那样看：相机外面也看得到，有圆盘、相机底色、
+  7. 点第六个分段"Viewer"：同样这些场景，像桌面版的画布那样看：相机外面也看得到，有圆盘、相机底色、
      相机框、安全框、规格框，上方一排按钮逐样开关。一根手指（鼠标拖动）平移；按住 Option 键拖动
      是双指缩放；连点两下回到原处。每动一下都由核心在 CPU 上按屏幕像素重新画，左下角是毫秒数。
-     只能看，不能画；相机名和规格框的数字还没有。
+     只能看，不能画。相机名和规格框的数字用系统字体写。
+     plastic_basic 在这里是弯的，上面的绿线是网格。按钮"3D"换成 3D 视图：一根手指转动，两根手指平移、
+     缩放，连点两下回到原处。看得到相机照到的范围，和各列在地面、墙上的投影线。
 EOF

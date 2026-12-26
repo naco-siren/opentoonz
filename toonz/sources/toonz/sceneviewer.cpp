@@ -45,6 +45,7 @@
 #include "toonz/txshsimplelevel.h"
 #include "toonz/tcamera.h"
 #include "toonz/stage2.h"
+#include "toonz/viewer/viewer3d.h"
 #include "toonz/stage.h"
 #include "toonz/stageplayer.h"
 #include "toonz/stagevisitor.h"
@@ -73,6 +74,7 @@
 #include "tpalette.h"
 #include "tropcm.h"
 #include "tgl.h"
+#include "tglcanvasbridge.h"
 #include "tofflinegl.h"
 #include "tstopwatch.h"
 #include "trop.h"
@@ -100,9 +102,6 @@
 
 static TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 static TEnv::DoubleVar RotateAngle("RotateAngle", 90);
-
-void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
-                double pixelSize, double devPixRatio);
 
 // 0: current frame
 // 1: all frames in the preview range
@@ -1461,26 +1460,6 @@ void SceneViewer::drawBuildVars() {
 
 //-----------------------------------------------------------------------------
 
-void SceneViewer::drawEnableScissor() {
-  if (!m_clipRect.isEmpty() && !m_draw3DMode) {
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(m_actualClipRect.x0, m_actualClipRect.y0,
-              m_actualClipRect.getLx(), m_actualClipRect.getLy());
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void SceneViewer::drawDisableScissor() {
-  if (!m_clipRect.isEmpty() && !m_draw3DMode) {
-    glDisable(GL_SCISSOR_TEST);
-  }
-  // clear the clipping rect
-  m_clipRect.empty();
-}
-
-//-----------------------------------------------------------------------------
-
 void SceneViewer::drawBackground() {
   TApp *app         = TApp::instance();
   ToonzScene *scene = app->getCurrentScene()->getScene();
@@ -1569,6 +1548,7 @@ void SceneViewer::drawCameraStand() {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_ALWAYS);
     glClear(GL_DEPTH_BUFFER_BIT);
+    glGetDoublev(GL_MODELVIEW_MATRIX, m_flatMatrix);
     glPushMatrix();
     mult3DMatrix();
   } else
@@ -1620,14 +1600,7 @@ void SceneViewer::drawCameraStand() {
     if (ti) {
       TRect imgRect(0, 0, ti->getSize().lx - 1, ti->getSize().ly - 1);
       TRectD bbox = ToonzImageUtils::convertRasterToWorld(imgRect, ti);
-
-      TPixel32 imgRectColor;
-      // draw black rectangle instead, if the BlackBG check is ON
-      if (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
-        imgRectColor = TPixel::Black;
-      else
-        imgRectColor = Preferences::instance()->getLevelEditorBoxColor();
-      ToolUtils::fillRect(bbox * ti->getSubsampling(), imgRectColor);
+      ViewerDraw::drawLevelBox(bbox * ti->getSubsampling());
     } else if (ri) {
       TRasterP ras = ri->getRaster();
       if (ras) {
@@ -1635,25 +1608,11 @@ void SceneViewer::drawCameraStand() {
         TDimension size = ras->getSize();
         TRectD imgRect(0, 0, size.lx, size.ly);
         imgRect -= ras->getCenterD();
-
-        TPixel32 imgRectColor;
-        // draw black rectangle instead, if the BlackBG check is ON
-        if (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
-          imgRectColor = TPixel::Black;
-        else
-          imgRectColor = Preferences::instance()->getLevelEditorBoxColor();
-        ToolUtils::fillRect(imgRect * ri->getSubsampling(), imgRectColor);
+        ViewerDraw::drawLevelBox(imgRect * ri->getSubsampling());
       }
     } else if (vi) {
       TRectD bbox = vi->getBBox();
-
-      TPixel32 imgRectColor;
-      // draw black rectangle instead, if the BlackBG check is ON
-      if (ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg)
-        imgRectColor = TPixel::Black;
-      else
-        imgRectColor = Preferences::instance()->getLevelEditorBoxColor();
-      ToolUtils::fillRect(bbox, imgRectColor);
+      ViewerDraw::drawLevelBox(bbox);
     }
     glPopMatrix();
   }
@@ -1722,12 +1681,8 @@ void SceneViewer::drawPreview() {
   }
 
   if (!previewer->isFrameReady(row) ||
-      (app->getCurrentFrame()->isPlaying() && previewer->isBusy())) {
-    glColor3d(1, 0, 0);
-
-    tglDrawRect(frameRect);
-    tglDrawRect(frameRect.enlarge(5));
-  }
+      (app->getCurrentFrame()->isPlaying() && previewer->isBusy()))
+    ViewerDraw::drawPreviewPending(frameRect);
 
   glPopMatrix();
 }
@@ -1774,9 +1729,18 @@ void SceneViewer::drawOverlay() {
       if (m_draw3DMode) f |= ViewerDraw::CAMERA_3D;
       if (m_previewMode == SUBCAMERA_PREVIEW || m_editPreviewSubCamera)
         f |= ViewerDraw::SUBCAMERA;
-      if (m_draw3DMode)
-        ViewerDraw::draw3DCamera(f, m_minZ, m_phi3D);
-      else {
+      if (m_draw3DMode) {
+        // it projects itself what it draws
+        Viewer3D::Look look;
+        look.pan   = m_pan3D;
+        look.zoom  = m_zoomScale3D;
+        look.phi   = m_phi3D;
+        look.theta = m_theta3D;
+        glPushMatrix();
+        glLoadMatrixd(m_flatMatrix);
+        ViewerDraw::draw3DCamera(f, m_minZ, look);
+        glPopMatrix();
+      } else {
         glPushMatrix();
         tglMultMatrix(m_drawCameraAff);
         m_pixelSize = sqrt(tglGetPixelSize2()) * getDevPixRatio();
@@ -1973,11 +1937,7 @@ void SceneViewer::drawOverlay() {
     if (tool->getName() == "T_RGBPicker") tool->onImageChanged();
 
     // draw cross at the center of the locator window
-    if (m_isLocator) {
-      glColor3d(1.0, 0.0, 0.0);
-      tglDrawSegment(TPointD(-4, 0), TPointD(5, 0));
-      tglDrawSegment(TPointD(0, -4), TPointD(0, 5));
-    }
+    if (m_isLocator) ViewerDraw::drawLocatorCross();
   }
 }
 
@@ -2017,19 +1977,10 @@ void SceneViewer::drawViewerIndicators() {
 
   double devPixRatio = getDevPixRatio();
 
-  // top-left corner of the viewer, in the scaled coordinates below (the
-  // origin is at the viewer center)
-  double x0 = -(width() - 1) / (2.0 * devPixRatio) + 15.0;
-  double y0 = (height() - 1) / (2.0 * devPixRatio) - 25.0;
-
-  glPushMatrix();
-  glScaled(2 * devPixRatio, 2 * devPixRatio, 2 * devPixRatio);
-  glColor3d(1.0, 0.0, 0.0);
-  for (int i = 0; i < checkTexts.size(); i++) {
-    double y = (y0 / 2) - (i * 10);
-    tglDrawText(TPointD((x0 / 2), y), checkTexts[i].toStdString());
-  }
-  glPopMatrix();
+  // near the top left corner of the viewer; the origin is at its centre
+  const TPointD topLeft(-(width() - 1) / 2.0 + 15.0 * devPixRatio,
+                        (height() - 1) / 2.0 - 25.0 * devPixRatio);
+  ViewerDraw::drawStatus(topLeft, 2 * devPixRatio, checkTexts);
 }
 
 //-----------------------------------------------------------------------------
@@ -2151,18 +2102,23 @@ void SceneViewer::paintGL() {
   // This seems not to be necessary for now.
   // copyFrontBufferToBackBuffer();
 
-  drawEnableScissor();
-  drawBackground();
+  {
+    // for as long as this lasts, what is drawn stays within the part to be
+    // refreshed (picking has no use for it: nothing is drawn)
+    TLegacyGlCanvas frame;
+    if (!m_clipRect.isEmpty() && !m_draw3DMode && !m_isPicking)
+      ViewerDraw::clipToPixels(frame.canvas(), m_actualClipRect);
 
-  if (m_previewMode != FULL_PREVIEW) {
-    drawCameraStand();
+    drawBackground();
+
+    if (m_previewMode != FULL_PREVIEW) drawCameraStand();
+
+    if (isPreviewEnabled()) drawPreview();
+
+    drawOverlay();
   }
-
-  if (isPreviewEnabled()) drawPreview();
-
-  drawOverlay();
-
-  drawDisableScissor();
+  // clear the clipping rect
+  m_clipRect.empty();
 
   drawViewerIndicators();
 
@@ -2379,9 +2335,8 @@ void SceneViewer::drawScene() {
 
     assert(glGetError() == 0);
     if (m_viewMode != LEVEL_VIEWMODE)
-      drawSpline(getViewMatrix(), clipRect,
-                 m_referenceMode == CAMERA3D_REFERENCE, m_pixelSize,
-                 getDevPixRatio());
+      ViewerDraw::drawMotionPath(getViewMatrix(), m_pixelSize,
+                                 getDevPixRatio());
     assert(glGetError() == 0);
 
     // gather animated guide strokes' bounding boxes
@@ -3483,89 +3438,6 @@ int SceneViewer::posToRow(const TPointD &p, double distance,
   }
   TXshSimpleLevel::m_rasterizePli = oldRasterizePli;
   return picker.getRow();
-}
-
-//-----------------------------------------------------------------------------
-
-void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
-                double pixelsize, double devPixRatio) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  TStageObjectId objId = TApp::instance()->getCurrentObject()->getObjectId();
-
-  TStageObject *pegbar =
-      objId != TStageObjectId::NoneId ? xsh->getStageObject(objId) : 0;
-  const TStroke *stroke = 0;
-  if (pegbar && pegbar->getSpline()) stroke = pegbar->getSpline()->getStroke();
-  if (!stroke) return;
-
-  int frame = TApp::instance()->getCurrentFrame()->getFrame();
-
-  TAffine aff;
-  double objZ = 0, objNoScaleZ = 0;
-  if (objId != TStageObjectId::NoneId) {
-    aff         = xsh->getParentPlacement(objId, frame);
-    objZ        = xsh->getZ(objId, frame);
-    objNoScaleZ = xsh->getStageObject(objId)->getGlobalNoScaleZ();
-  }
-
-  glPushMatrix();
-  if (camera3d) {
-    tglMultMatrix(aff);
-    aff = TAffine();
-    glTranslated(0, 0, objZ);
-  } else {
-    TStageObjectId cameraId = xsh->getStageObjectTree()->getCurrentCameraId();
-    double camZ             = xsh->getZ(cameraId, frame);
-    TAffine camAff          = xsh->getPlacement(cameraId, frame);
-    TAffine tmp;
-    TStageObject::perspective(tmp, camAff, camZ, aff, objZ, objNoScaleZ);
-    aff = viewMatrix * tmp;
-  }
-
-  if (TApp::instance()->getCurrentObject()->isSpline()) {
-    glColor3d(1.0, 0.5, 0);
-    glLineStipple(1, 0x18FF);
-  } else {
-    glLineStipple(1, 0xCCCC);
-    glColor3d(1, 0, 1);
-  }
-
-  glEnable(GL_LINE_STIPPLE);
-  tglMultMatrix(aff);
-
-  double pixelSize    = std::max(0.1, pixelsize);
-  double strokeLength = stroke->getLength();
-  int n               = (int)(5 + (strokeLength / pixelSize) * 0.1);
-
-  glBegin(GL_LINE_STRIP);
-  for (int i = 0; i < n; i++)
-    tglVertex(stroke->getPoint((double)i / (double)(n - 1)));
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  int cpCount = stroke->getControlPointCount();
-  for (int i = 0; i * 4 < cpCount; i++) {
-    double t    = stroke->getParameterAtControlPoint(i * 4);
-    TPointD pos = stroke->getPoint(t);
-    tglDrawText(pos, QString::number(i).toStdString().c_str());
-  }
-
-  if (pegbar) {
-    TAffine parentAff = xsh->getParentPlacement(objId, frame);
-    TAffine aff       = xsh->getPlacement(objId, frame);
-    TPointD center    = Stage::inch * xsh->getCenter(objId, frame);
-    glPushMatrix();
-    tglMultMatrix(parentAff.inv() * TTranslation(aff * center));
-    center = TPointD();
-
-    // draw center
-    // tglDrawDisk(center,pixelSize*5);
-    tglDrawDisk(center, sqrt(tglGetPixelSize2()) * devPixRatio * 5);
-
-    glPopMatrix();
-  }
-
-  glPopMatrix();
 }
 
 //-----------------------------------------------------------------------------

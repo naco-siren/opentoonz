@@ -118,3 +118,97 @@ TEST_P(ViewerPictures, TheSceneIsTheCameraStands) {
 INSTANTIATE_TEST_SUITE_P(BasicScenes, ViewerPictures,
                          ::testing::Values("vector_basic", "raster_png_basic",
                                            "toonz_raster_basic"));
+
+//-----------------------------------------------------------------------------
+// Step 5: Plastic deformations, meshes and the 3D view without OpenGL.
+
+namespace {
+
+class ViewerStage : public ::testing::Test {
+protected:
+  bool m_wasSelected = false;
+
+  void SetUp() override {
+    if (!TVectorRasterizer::isAvailable())
+      GTEST_SKIP() << "this build has no rasteriser but OpenGL";
+    m_wasSelected = TVectorRasterizer::isSelected();
+    TVectorRasterizer::select(true);
+  }
+  void TearDown() override { TVectorRasterizer::select(m_wasSelected); }
+
+  std::unique_ptr<ToonzScene> load(const std::string &name) {
+    std::unique_ptr<ToonzScene> scene(new ToonzScene());
+    scene->load(nexttoonz_test::fixturePath("scenes/" + name + ".tnz"));
+    return scene;
+  }
+  TRaster32P draw(ToonzScene *scene, int row, ViewerPicture::Options options) {
+    TRaster32P ras(640, 360);
+    options.view =
+        ViewerPicture::fitCamera(scene, row, ras->getSize(), 0.9);
+    options.look.zoom = 0.4 * options.view.a11;
+    EXPECT_TRUE(ViewerPicture::draw(ras, scene, row, options));
+    return ras;
+  }
+};
+
+int differing(const TRaster32P &a, const TRaster32P &b) {
+  int n = 0;
+  for (int y = 0; y < a->getLy(); ++y)
+    for (int x = 0; x < a->getLx(); ++x)
+      n += a->pixels(y)[x] != b->pixels(y)[x];
+  return n;
+}
+
+}  // namespace
+
+// The arm of plastic_basic: straight in the drawing, bent by its skeleton.
+TEST_F(ViewerStage, PlasticDeformationsAreSeen) {
+  std::unique_ptr<ToonzScene> scene = load("plastic_basic");
+  ViewerPicture::Options options;
+  options.table = options.camera = options.meshes = false;
+  options.background                              = TPixel32(255, 255, 255);
+
+  const TRaster32P first = draw(scene.get(), 0, options);
+  const TRaster32P later = draw(scene.get(), 5, options);
+  dump("plastic_basic_0", first);
+  dump("plastic_basic_5", later);
+
+  const TPixel32 fill(90, 170, 240);  // the colour of the arm
+  EXPECT_GT(count(first, fill), 5000);
+  EXPECT_NEAR(count(first, fill), count(later, fill), 1500);
+  EXPECT_GT(differing(first, later), 2000);
+
+  // the wires are the green of the desktop's
+  options.meshes          = true;
+  const TRaster32P meshes = draw(scene.get(), 5, options);
+  dump("plastic_basic_5_mesh", meshes);
+  EXPECT_GT(differing(later, meshes), 3000);
+}
+
+// Every plane where Look::plane() puts it, the box and the camera around.
+TEST_F(ViewerStage, TheSceneIn3d) {
+  for (const char *name : {"stage_showcase", "vector_basic", "toonz_raster_basic",
+                           "plastic_basic"}) {
+    std::unique_ptr<ToonzScene> scene = load(name);
+    ViewerPicture::Options options;
+    options.in3d      = true;
+    options.colorCard = std::string(name) == "plastic_basic";
+    for (double phi : {-30.0, 30.0, 90.0}) {
+      options.look.phi   = phi;
+      options.look.theta = phi == 90 ? 0 : 20;
+      options.camera     = true;
+      const TRaster32P with = draw(scene.get(), 0, options);
+      dump(std::string(name) + "_3d_" + std::to_string((int)phi), with);
+      options.camera           = false;
+      const TRaster32P without = draw(scene.get(), 0, options);
+      EXPECT_GT(differing(with, without), phi == 90 ? 50 : 300) << phi;
+    }
+    // from the front there is no depth: the drawings are the flat view's,
+    // on the same pixels
+    options.look.phi = options.look.theta = 0;
+    options.camera                        = false;
+    EXPECT_GT(differing(draw(scene.get(), 0, options),
+                        TRaster32P(TDimension(640, 360))),
+              1000);
+  }
+}

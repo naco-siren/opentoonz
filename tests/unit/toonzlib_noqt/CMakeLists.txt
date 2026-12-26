@@ -67,6 +67,22 @@ target_link_libraries(nexttoonz_toonzlib_noqt_tests
         GTest::gtest
 )
 
+# the native shells' text service (toonz/sources/tnzapple); the iPad runs it
+# in the demo shell
+if(BUILD_ENV_APPLE)
+    target_sources(nexttoonz_toonzlib_noqt_tests PRIVATE
+        apple/test_text_service_apple.cpp
+        ${NEXTTOONZ_ROOT}/toonz/sources/tnzapple/ttextservice_apple.cpp
+    )
+    target_include_directories(nexttoonz_toonzlib_noqt_tests PRIVATE
+        ${NEXTTOONZ_ROOT}/toonz/sources/tnzapple
+    )
+    target_link_libraries(nexttoonz_toonzlib_noqt_tests PRIVATE
+        "-framework CoreFoundation" "-framework CoreGraphics"
+        "-framework CoreText" "-framework ImageIO"
+    )
+endif()
+
 nexttoonz_stage_runtime(nexttoonz_toonzlib_noqt_tests
     toonzlib image colorfx tnzext tnzbase tnzcore sound
 )

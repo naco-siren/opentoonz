@@ -60,6 +60,9 @@
 #include "tvectorrasterizer.h"
 
 #include "toonz/openglpainter.h"
+#include "toonz/viewer/stagemesh.h"
+#include "toonz/viewer/viewer3d.h"
+#include "tglcanvasbridge.h"
 #include "toonz/textureutils.h"
 #include "toonz/toonzglview.h"
 #include "tstencilcontrol.h"
@@ -88,63 +91,11 @@ double getOnionSkinOpacity(const Stage::Player &player) {
 
 //----------------------------------------------------------------
 
-//! Draw orthogonal projection of \b bbox onto x-axis and y-axis.
-void draw3DShadow(const TRectD &bbox, double z, double phi) {
-  // Not the most elegant solution
-
-  double a = bigBoxSize[0];
-  double b = bigBoxSize[1];
-
-  glColor3d(0.9, 0.9, 0.86);
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(bbox.x0, bbox.y0, z);
-  glVertex3d(bbox.x0, bbox.y1, z);
-  glVertex3d(bbox.x1, bbox.y1, z);
-  glVertex3d(bbox.x1, bbox.y0, z);
-  glVertex3d(bbox.x0, bbox.y0, z);
-  glEnd();
-
-  double y = -b;
-  double x = phi >= 0 ? a : -a;
-
-  double xm = 0.5 * (bbox.x0 + bbox.x1);
-  double ym = 0.5 * (bbox.y0 + bbox.y1);
-
-  if (bbox.y0 > y) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(xm, y, z);
-    glVertex3d(xm, bbox.y0, z);
-    glEnd();
-  } else if (bbox.y1 < y) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(xm, y, z);
-    glVertex3d(xm, bbox.y1, z);
-    glEnd();
-  }
-
-  if (bbox.x0 > x) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x, ym, z);
-    glVertex3d(bbox.x0, ym, z);
-    glEnd();
-  } else if (bbox.x1 < x) {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x, ym, z);
-    glVertex3d(bbox.x1, ym, z);
-    glEnd();
-  }
-
-  glColor3d(0.0, 0.0, 0.0);
-
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(bbox.x0, -b, z);
-  glVertex3d(bbox.x1, -b, z);
-  glEnd();
-
-  glBegin(GL_LINE_STRIP);
-  glVertex3d(x, bbox.y0, z);
-  glVertex3d(x, bbox.y1, z);
-  glEnd();
+//! The layer's rectangle and its shadows on the floor and the wall, in the
+//! layer's plane.
+void draw3DShadow(const TRectD &bbox, double phi) {
+  TLegacyGlCanvas gl;
+  Viewer3D::drawLayerShadow(gl.canvas(), bbox, phi);
 }
 
 //-----------------------------------------------------------------------------
@@ -152,108 +103,13 @@ void draw3DShadow(const TRectD &bbox, double z, double phi) {
 void onMeshImage(TMeshImage *mi, const Stage::Player &player,
                  const ImagePainter::VisualSettings &vs,
                  const TAffine &viewAff) {
-  assert(mi);
-
-  static const double soMinColor[4]  = {0.0, 0.0, 0.0,
-                                        0.6};  // Translucent black
-  static const double soMaxColor[4]  = {1.0, 1.0, 1.0,
-                                        0.6};  // Translucent white
-  static const double rigMinColor[4] = {0.0, 1.0, 0.0,
-                                        0.6};  // Translucent green
-  static const double rigMaxColor[4] = {1.0, 0.0, 0.0, 0.6};  // Translucent red
-
-  bool doOnionSkin    = (player.m_onionSkinDistance != c_noOnionSkin);
-  bool onionSkinImage = doOnionSkin && (player.m_onionSkinDistance != 0);
-  bool drawMeshes =
-      vs.m_plasticVisualSettings.m_drawMeshesWireframe && !onionSkinImage;
-  bool drawSO = vs.m_plasticVisualSettings.m_drawSO && !onionSkinImage;
-  bool drawRigidity =
-      vs.m_plasticVisualSettings.m_drawRigidity && !onionSkinImage;
-
-  // Currently skipping onion skinned meshes
-  if (onionSkinImage) return;
-
-  // Build dpi
-  TPointD meshSlDpi(player.m_sl->getDpi(player.m_fid, 0));
-  assert(meshSlDpi.x != 0.0 && meshSlDpi.y != 0.0);
-
-  // Build reference change affines
-
-  const TAffine &worldMeshToMeshAff =
-      TScale(meshSlDpi.x / Stage::inch, meshSlDpi.y / Stage::inch);
-  const TAffine &meshToWorldMeshAff =
-      TScale(Stage::inch / meshSlDpi.x, Stage::inch / meshSlDpi.y);
-  const TAffine &worldMeshToWorldAff = player.m_placement;
-
-  const TAffine &meshToWorldAff = worldMeshToWorldAff * meshToWorldMeshAff;
-
-  // Prepare OpenGL
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
   glEnable(GL_LINE_SMOOTH);
-
-  // Push mesh coordinates
-  glPushMatrix();
-  tglMultMatrix(viewAff * meshToWorldAff);
-
-  // Fetch deformation
-  PlasticSkeletonDeformation *deformation = 0;
-  double sdFrame;
-
-  if (vs.m_plasticVisualSettings.m_applyPlasticDeformation &&
-      player.m_column >= 0) {
-    TXshColumn *column = player.m_xsh->getColumn(player.m_column);
-
-    if (column != vs.m_plasticVisualSettings.m_showOriginalColumn) {
-      TStageObject *playerObj = player.m_xsh->getStageObject(
-          TStageObjectId::ColumnId(player.m_column));
-
-      deformation = playerObj->getPlasticSkeletonDeformation().getPointer();
-      sdFrame     = playerObj->paramsTime(player.m_frame);
-    }
+  {
+    TLegacyGlCanvas gl;
+    StageMesh::draw(gl.canvas(), mi, player, vs, viewAff);
   }
-
-  if (deformation) {
-    // Retrieve the associated plastic deformers data (this may eventually
-    // update the deforms)
-    const PlasticDeformerDataGroup *dataGroup =
-        PlasticDeformerStorage::instance()->process(
-            sdFrame, mi, deformation, deformation->skeletonId(sdFrame),
-            worldMeshToMeshAff);
-
-    // Draw faces first
-    if (drawSO)
-      tglDrawSO(*mi, (double *)soMinColor, (double *)soMaxColor, dataGroup,
-                true);
-
-    if (drawRigidity)
-      tglDrawRigidity(*mi, (double *)rigMinColor, (double *)rigMaxColor,
-                      dataGroup, true);
-
-    // Draw edges next
-    if (drawMeshes) {
-      glColor4d(0.0, 1.0, 0.0, 0.7 * player.m_opacity / 255.0);  // Green
-      tglDrawEdges(*mi, dataGroup);  // The mesh must be deformed
-    }
-  } else {
-    // Draw un-deformed data
-
-    // Draw faces first
-    if (drawSO) tglDrawSO(*mi, (double *)soMinColor, (double *)soMaxColor);
-
-    if (drawRigidity)
-      tglDrawRigidity(*mi, (double *)rigMinColor, (double *)rigMaxColor);
-
-    // Just draw the mesh image next
-    if (drawMeshes) {
-      glColor4d(0.0, 1.0, 0.0, 0.7 * player.m_opacity / 255.0);  // Green
-      tglDrawEdges(*mi);
-    }
-  }
-
-  // Cleanup OpenGL
-  glPopMatrix();
-
   glDisable(GL_LINE_SMOOTH);
   glDisable(GL_BLEND);
 }
@@ -375,9 +231,10 @@ void onPlasticDeformedImage(TStageObject *playerObj,
 
   glEnable(GL_TEXTURE_2D);
 
-  // Applying modulation by the specified transparency parameter
+  // Applying the specified transparency: the texture is not premultiplied, so
+  // its alpha only (the blending multiplies the colours by it)
 
-  glColor4d(pixScale[3], pixScale[3], pixScale[3], pixScale[3]);
+  glColor4d(1.0, 1.0, 1.0, pixScale[3]);
   tglDraw(*mi, *texData, meshToTextureAff, *dataGroup);
 
   glDisable(GL_TEXTURE_2D);
@@ -461,7 +318,7 @@ void OpenGlPainter::onVectorImage(TVectorImage *vi,
   if (m_camera3d && (player.m_onionSkinDistance == c_noOnionSkin ||
                      player.m_onionSkinDistance == 0)) {
     const TRectD &bbox = player.m_placement * player.m_dpiAff * vi->getBBox();
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   TColorFunction *cf = 0;
@@ -515,7 +372,7 @@ void OpenGlPainter::onRasterImage(TRasterImage *ri,
     // Then, to world coordinates
     bbox = player.m_placement * player.m_dpiAff * bbox;
 
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   bool tlvFlag = player.m_sl && player.m_sl->getType() == TZP_XSHLEVEL;
@@ -590,7 +447,7 @@ void OpenGlPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
     bbox -= ti->getRaster()->getCenterD();
     bbox = player.m_placement * player.m_dpiAff * bbox;
 
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   TRasterCM32P ras = ti->getRaster();
