@@ -53,7 +53,7 @@ class TColumnHandleCore;
 class TSceneHandleCore;
 class TPaletteHandleCore;
 class ToolHandleCore;
-class TSelectionHandle;
+class TSelectionHandleCore;
 class TOnionSkinMaskHandleCore;
 class PaletteControllerCore;
 class TFxHandleCore;

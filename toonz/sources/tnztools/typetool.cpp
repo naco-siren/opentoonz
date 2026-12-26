@@ -24,7 +24,7 @@
 #include "toonz/tpalettehandlecore.h"
 #include "toonz/toonzfolders.h"
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "toonzqt/gutil.h"
 #include "toonzqt/imageutils.h"
 #include "toonzqt/dvdialog.h"

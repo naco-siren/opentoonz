@@ -38,9 +38,9 @@
 #include "toonz/stage2.h"
 #include "toonz/autoclose.h"
 
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/icongenerator.h"
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "toonzqt/gutil.h"
 
 #include "tools/cursormanager.h"

@@ -14,7 +14,7 @@
 #include "toonzqt/icongenerator.h"
 
 // TnzLib includes
-#include "toonzqt/menubarcommand.h"
+#include "toonz/tcommandtable.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/levelproperties.h"
@@ -228,7 +228,7 @@ void TTool::bind(const std::string &name, int targetType) {
           std::make_pair(std::make_pair(name, targets[i]), &theDummyTool));
 
     ToolSelector *toolSelector = new ToolSelector(name);
-    CommandManager::instance()->setHandler(
+    TCommandTable::instance()->setHandler(
         name.c_str(), new CommandHandlerHelper<ToolSelector>(
                           toolSelector, &ToolSelector::selectTool));
   }

@@ -30,7 +30,7 @@
 #include "toonz/stageobjectutil.h"
 
 // TnzQt includes
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "toonzqt/selectioncommandids.h"
 
 // TnzTools includes

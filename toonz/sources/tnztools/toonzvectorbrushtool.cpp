@@ -15,8 +15,8 @@
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/imageutils.h"
 #include "toonz/brushpresetbridge.h"
-#include "toonzqt/tselectionhandle.h"
-#include "toonzqt/selection.h"
+#include "toonz/tselectionhandlecore.h"
+#include "toonz/tselection.h"
 #include "toonzqt/styleselection.h"
 #include "tundo.h"
 

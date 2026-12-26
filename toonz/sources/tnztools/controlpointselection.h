@@ -3,7 +3,7 @@
 #ifndef CONTROLPOINT_SELECTION_INCLUDED
 #define CONTROLPOINT_SELECTION_INCLUDED
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "tools/tool.h"
 #include "tstroke.h"
 #include "tvectorimage.h"
@@ -11,6 +11,7 @@
 
 #include <memory>
 #include <set>
+#include <vector>
 
 //=============================================================================
 // ControlPointEditorStroke
@@ -35,7 +36,7 @@ private:
     ControlPoint() = default;
   };
 
-  QList<ControlPoint> m_controlPoints;
+  std::vector<ControlPoint> m_controlPoints;
   TVectorImageP m_vi;
   int m_strokeIndex = -1;
 
@@ -161,10 +162,7 @@ public:
 // ControlPointSelection
 //-----------------------------------------------------------------------------
 
-class ControlPointSelection final : public QObject, public TSelection {
-  Q_OBJECT
-
-private:
+class ControlPointSelection final : public TSelection {
   std::set<int> m_selectedPoints;
   std::vector<int> m_selectionOrder;
   int m_strokeIndex                                    = -1;
@@ -173,7 +171,7 @@ private:
 public:
   ControlPointSelection() = default;
 
-  // QObject doesn't allow copying, so we delete copy operations
+  // its commands are bound to this very object
   ControlPointSelection(const ControlPointSelection&)            = delete;
   ControlPointSelection& operator=(const ControlPointSelection&) = delete;
 
@@ -202,7 +200,7 @@ public:
   // Command enabling
   void enableCommands() override;
 
-private slots:
+private:
   void setLinear();
   void setUnlinear();
 };

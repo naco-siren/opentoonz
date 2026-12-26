@@ -5,7 +5,7 @@
 
 #include "toonz/viewer/toolpainter.h"
 #include "tproperty.h"
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "tools/toolutils.h"
 #include "toonz/strokegenerator.h"
 

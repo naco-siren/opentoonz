@@ -66,11 +66,11 @@ void TColumnSelection::enableCommands() {
 
 void TColumnSelection::setAlternativeCommandNames() {
   m_alternativeCommandNames = {
-      {MI_Copy, QObject::tr("Copy Columns", "TColumnSelection")},
-      {MI_Paste, QObject::tr("Paste Columns", "TColumnSelection")},
-      {MI_Cut, QObject::tr("Cut Columns", "TColumnSelection")},
-      {MI_Clear, QObject::tr("Delete Columns", "TColumnSelection")},
-      {MI_Insert, QObject::tr("Insert Columns", "TColumnSelection")}};
+      {MI_Copy, QObject::tr("Copy Columns", "TColumnSelection").toStdWString()},
+      {MI_Paste, QObject::tr("Paste Columns", "TColumnSelection").toStdWString()},
+      {MI_Cut, QObject::tr("Cut Columns", "TColumnSelection").toStdWString()},
+      {MI_Clear, QObject::tr("Delete Columns", "TColumnSelection").toStdWString()},
+      {MI_Insert, QObject::tr("Insert Columns", "TColumnSelection").toStdWString()}};
 }
 
 //-----------------------------------------------------------------------------

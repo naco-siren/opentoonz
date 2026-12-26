@@ -14,7 +14,7 @@ class TObjectHandleCore;
 class TColumnHandleCore;
 class TSceneHandleCore;
 class ToolHandleCore;
-class TSelectionHandle;
+class TSelectionHandleCore;
 class TOnionSkinMaskHandleCore;
 class TPaletteHandleCore;
 class TFxHandleCore;
@@ -40,7 +40,7 @@ public:
   virtual TColumnHandleCore *getCurrentColumn() const           = 0;
   virtual TSceneHandleCore *getCurrentScene() const             = 0;
   virtual ToolHandleCore *getCurrentTool() const                = 0;
-  virtual TSelectionHandle *getCurrentSelection() const     = 0;
+  virtual TSelectionHandleCore *getCurrentSelection() const     = 0;
   virtual TOnionSkinMaskHandleCore *getCurrentOnionSkin() const = 0;
   virtual TPaletteHandleCore *getCurrentPalette() const         = 0;
   virtual TFxHandleCore *getCurrentFx() const                   = 0;

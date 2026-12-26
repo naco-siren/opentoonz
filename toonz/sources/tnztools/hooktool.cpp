@@ -11,7 +11,7 @@
 #include "hookselection.h"
 #include "tools/toolhandlecore.h"
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 
 #include "toonz/tframehandlecore.h"
 #include "toonz/txshlevelhandlecore.h"

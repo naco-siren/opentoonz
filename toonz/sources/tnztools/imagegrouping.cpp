@@ -10,7 +10,7 @@
 #include "vectorselectiontool.h"
 
 // TnzQt includes
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/selectioncommandids.h"
 #include "toonzqt/dvdialog.h"
 

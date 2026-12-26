@@ -155,7 +155,6 @@ set(SOURCES
     rasterimagedata.cpp
     scriptconsole.cpp
     seethroughwindow.cpp
-    selection.cpp
     stageobjectsdata.cpp
     spectrumfield.cpp
     spreadsheetviewer.cpp

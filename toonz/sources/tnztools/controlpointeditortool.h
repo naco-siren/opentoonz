@@ -3,7 +3,7 @@
 #ifndef CONTROLPOINTEDITORTOOL_H
 #define CONTROLPOINTEDITORTOOL_H
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "tool.h"
 #include "tstroke.h"
 #include "tcurves.h"

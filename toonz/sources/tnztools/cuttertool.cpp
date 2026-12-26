@@ -18,7 +18,7 @@
 #include "tthreadmessage.h"
 
 #include "toonzqt/imageutils.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 
 using namespace ToolUtils;
 

@@ -10,8 +10,7 @@
 #include "tools/toolutils.h"
 #include "tools/strokeselection.h"
 #include "toonzqt/selectioncommandids.h"
-#include "toonzqt/tselectionhandle.h"
-#include <QMutexLocker>
+#include "toonz/tselectionhandlecore.h"
 
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/txshlevelhandlecore.h"
@@ -205,7 +204,7 @@ void ControlPointEditorStroke::resetControlPoints() {
     const TThickQuadratic *chunk = stroke->getChunk(0);
     if (chunk->getP0() == chunk->getP1() && chunk->getP0() == chunk->getP2()) {
       // It's a single point
-      m_controlPoints.append(
+      m_controlPoints.push_back(
           ControlPoint(0, TPointD(0.0, 0.0), TPointD(0.0, 0.0), true));
       return;
     }
@@ -246,7 +245,7 @@ void ControlPointEditorStroke::resetControlPoints() {
                       ? isCuspPoint(precP, p, nextP)
                       : true;
 
-    m_controlPoints.append(ControlPoint(i, speedIn, speedOut, isCusp));
+    m_controlPoints.push_back(ControlPoint(i, speedIn, speedOut, isCusp));
   }
 }
 
@@ -895,11 +894,11 @@ void ControlPointEditorStroke::deleteControlPoint(int index) {
     return;
   }
 
-  QList<int> newPointsIndex;
+  std::vector<int> newPointsIndex;
   for (int i = 0; i < static_cast<int>(getControlPointCount()) - 1; ++i)
     newPointsIndex.push_back(m_controlPoints[i].m_pointIndex);
 
-  m_controlPoints.removeAt(index);
+  m_controlPoints.erase(m_controlPoints.begin() + index);
   updatePoints();
 
   // Update point indices in stroke
@@ -1085,7 +1084,7 @@ void ControlPointSelection::select(int index) {
   bool wasEmpty = isEmpty();
   if (m_selectedPoints.insert(index).second) m_selectionOrder.push_back(index);
   if (wasEmpty && !isEmpty() && TSelection::getCurrent() == this)
-    TSelectionHandle::getCurrent()->notifySelectionChanged();
+    TSelectionHandleCore::getCurrent()->notifySelectionChanged();
 }
 
 //-----------------------------------------------------------------------------
@@ -1096,7 +1095,7 @@ void ControlPointSelection::unselect(int index) {
       std::remove(m_selectionOrder.begin(), m_selectionOrder.end(), index),
       m_selectionOrder.end());
   if (isEmpty() && TSelection::getCurrent() == this)
-    TSelectionHandle::getCurrent()->notifySelectionChanged();
+    TSelectionHandleCore::getCurrent()->notifySelectionChanged();
 }
 
 void ControlPointSelection::selectNone() {
@@ -1104,7 +1103,7 @@ void ControlPointSelection::selectNone() {
   m_selectedPoints.clear();
   m_selectionOrder.clear();
   if (!wasEmpty && TSelection::getCurrent() == this)
-    TSelectionHandle::getCurrent()->notifySelectionChanged();
+    TSelectionHandleCore::getCurrent()->notifySelectionChanged();
 }
 
 //-----------------------------------------------------------------------------

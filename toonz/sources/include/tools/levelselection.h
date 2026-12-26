@@ -4,7 +4,7 @@
 #define LEVELSELECTION_H
 
 // TnzQt includes
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 
 // TnzCore includes
 #include "tcommon.h"

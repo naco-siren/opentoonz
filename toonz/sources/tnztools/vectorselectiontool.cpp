@@ -10,7 +10,7 @@
 
 // TnzQt includes
 #include "toonzqt/selectioncommandids.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/imageutils.h"
 
 // TnzLib includes

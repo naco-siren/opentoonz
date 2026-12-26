@@ -9,7 +9,7 @@
 #include "toonz/tscenehandlecore.h"
 #include "toonzqt/selectioncommandids.h"
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "tproperty.h"
 #include "tdata.h"
 #include "tconvert.h"

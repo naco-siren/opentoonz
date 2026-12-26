@@ -8,7 +8,7 @@
 #include "tools/toolcommandids.h"
 
 // TnzQt includes
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/styleselection.h"
 #include "toonzqt/gutil.h"
 #include "toonzqt/icongenerator.h"

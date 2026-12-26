@@ -1,5 +1,4 @@
 set(MOC_HEADERS
-    controlpointselection.h
     plastictool.h
     skeletonsubtools.h
     tooloptionscontrols.h
@@ -19,6 +18,7 @@ set(HEADERS
     geometrictool.h
     toonzrasterbrushtool.h
     viewtools.h
+    controlpointselection.h
     controlpointeditortool.h
     fullcolorfilltool.h
     autofill.h

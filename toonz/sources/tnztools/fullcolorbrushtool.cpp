@@ -16,7 +16,7 @@
 // TnzQt includes
 #include "toonzqt/dvdialog.h"
 #include "toonz/brushpresetbridge.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/styleselection.h"
 #include "tundo.h"
 

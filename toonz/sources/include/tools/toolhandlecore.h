@@ -44,11 +44,7 @@ public:
     ToolEditingFinished,
     //! the tool cursor changed by a short cut key of a tool option
     ToolCursorTypeChanged,
-    ToolComboBoxListChanged,  //!< the text: the id of the property
-    //! Another tool than the hand is being chosen while the viewer shows the
-    //! cleanup preview: the application leaves that preview. Told between the
-    //! end of the old tool and the start of the new one.
-    LeaveCleanupPreview
+    ToolComboBoxListChanged  //!< the text: the id of the property
   };
   typedef std::function<void(Event event, const std::string &text)> Listener;
 

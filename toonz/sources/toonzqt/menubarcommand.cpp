@@ -73,8 +73,47 @@ CommandManager::~CommandManager() {
 
 //---------------------------------------------------------
 
+namespace {
+
+// The menus' commands, for the core and the tools.
+class MenuCommandTable final : public TCommandTable {
+  static QAction *action(CommandId id) {
+    return CommandManager::instance()->getAction(id);
+  }
+
+public:
+  void setHandler(CommandId id, CommandHandlerInterface *handler) override {
+    CommandManager::instance()->setHandler(id, handler);
+  }
+  void execute(CommandId id) override {
+    if (QAction *a = action(id)) CommandManager::instance()->execute(a);
+  }
+  bool isChecked(CommandId id) const override {
+    QAction *a = action(id);
+    return a && a->isChecked();
+  }
+  void setChecked(CommandId id, bool checked) override {
+    if (QAction *a = action(id)) a->setChecked(checked);
+  }
+  void setEnabled(CommandId id, bool enabled) override {
+    if (QAction *a = action(id)) a->setEnabled(enabled);
+  }
+  void setText(CommandId id, const std::wstring &text) override {
+    if (QAction *a = action(id))
+      a->setText(text.empty() ? a->iconText() : QString::fromStdWString(text));
+  }
+};
+
+}  // namespace
+
 CommandManager *CommandManager::instance() {
   static CommandManager _instance;
+  // Not in the constructor: the handlers handed over come back here.
+  static bool installed = false;
+  if (!installed) {
+    installed = true;
+    TCommandTable::install(new MenuCommandTable());
+  }
   return &_instance;
 }
 

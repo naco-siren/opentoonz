@@ -19,7 +19,7 @@
 #include "toonz/dpiscale.h"
 #include "toonz/stage.h"
 #include "tpixel.h"
-#include "toonzqt/menubarcommand.h"
+#include "toonz/tcommandtable.h"
 
 #include "toonz/preferences.h"
 #include "toonzqt/gutil.h"
@@ -347,12 +347,10 @@ void ShiftTraceTool::onActivate() {
 void ShiftTraceTool::onDeactivate() {
   // Deactivating Shift and Trace mode resets the pseudo tool with keeping the
   // Edit Shift checkbox unchanged
-  QAction *shiftTrace = CommandManager::instance()->getAction("MI_ShiftTrace");
-  if (!shiftTrace->isChecked()) return;
-  QAction *action = CommandManager::instance()->getAction("MI_EditShift");
-  action->setChecked(false);
-  action = CommandManager::instance()->getAction("MI_NoShift");
-  action->setEnabled(true);
+  TCommandTable *commands = TCommandTable::instance();
+  if (!commands->isChecked("MI_ShiftTrace")) return;
+  commands->setChecked("MI_EditShift", false);
+  commands->setEnabled("MI_NoShift", true);
 
   TApplication *app = TTool::getApplication();
   OnionSkinMask osm = app->getCurrentOnionSkin()->getOnionSkinMask();

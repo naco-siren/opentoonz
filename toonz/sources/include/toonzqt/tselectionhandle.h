@@ -3,12 +3,11 @@
 #ifndef TSELECTIONHANDLE_H
 #define TSELECTIONHANDLE_H
 
-#include <QObject>
-#include <string>
-#include <vector>
-
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/menubarcommand.h"
 #include "tcommon.h"
+
+#include <QObject>
 
 #undef DVAPI
 #undef DVVAR
@@ -22,32 +21,22 @@
 
 // forward declaration
 class TSelection;
-class CommandHandlerInterface;
 
 //=============================================================================
 // TSelectionHandle
 //-----------------------------------------------------------------------------
 
-class DVAPI TSelectionHandle final : public QObject {
+//! The current selection for the interface: TSelectionHandleCore (no Qt) with
+//! the Qt signals this class always had, emitted by a listener it adds to
+//! itself first. The Qt program's current one (also the core's
+//! TSelectionHandleCore::getCurrent()) is always one of these.
+class DVAPI TSelectionHandle final : public QObject,
+                                     public TSelectionHandleCore {
   Q_OBJECT
-
-  std::vector<TSelection *> m_selectionStack;
-  std::vector<std::string> m_enabledCommandIds;
 
 public:
   TSelectionHandle();
   ~TSelectionHandle();
-
-  TSelection *getSelection() const;
-  void setSelection(TSelection *selection);
-
-  void pushSelection();
-  void popSelection();
-
-  // called by TSelection::enableCommand
-  void enableCommand(std::string cmdId, CommandHandlerInterface *handler);
-
-  void notifySelectionChanged();
 
   static TSelectionHandle *getCurrent();
 

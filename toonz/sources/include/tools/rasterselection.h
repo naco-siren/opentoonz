@@ -16,7 +16,7 @@
 #include "toonz/txshcell.h"
 
 // TnzQt includes
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 
 #undef DVAPI
 #undef DVVAR

@@ -38,7 +38,7 @@
 #include <QCoreApplication>
 
 #include "tools/stylepicker.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/styleselection.h"
 #include "historytypes.h"
 

@@ -3,7 +3,7 @@
 #ifndef HOOK_SELECTION
 #define HOOK_SELECTION
 
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 #include "toonzqt/dvmimedata.h"
 #include "toonz/txshlevel.h"
 #include "toonz/hook.h"

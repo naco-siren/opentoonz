@@ -24,6 +24,7 @@
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "tools/toolhandle.h"
+#include "toonzqt/tselectionhandle.h"
 
 class TApplicationQt : public TApplication {
 public:
@@ -36,6 +37,7 @@ public:
   TOnionSkinMaskHandle *getCurrentOnionSkin() const override     = 0;
   ToolHandle *getCurrentTool() const override                    = 0;
   TPaletteHandle *getCurrentPalette() const override             = 0;
+  TSelectionHandle *getCurrentSelection() const override         = 0;
   TFxHandle *getCurrentFx() const override                       = 0;
   PaletteController *getPaletteController() const override       = 0;
 };

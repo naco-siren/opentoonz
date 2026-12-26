@@ -12,7 +12,7 @@
 #include "toonzqt/rasterimagedata.h"
 #include "toonzqt/strokesdata.h"
 #include "toonzqt/selectioncommandids.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/dvdialog.h"
 #include "toonz/stage.h"
 #include "toonz/toonzimageutils.h"

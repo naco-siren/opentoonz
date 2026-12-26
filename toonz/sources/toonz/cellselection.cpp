@@ -721,12 +721,12 @@ void TCellSelection::enableCommands() {
 
 void TCellSelection::setAlternativeCommandNames() {
   m_alternativeCommandNames = {
-      {MI_Copy, QObject::tr("Copy Cells", "TCellSelection")},
-      {MI_Paste, QObject::tr("Paste Cells", "TCellSelection")},
-      {MI_PasteInto, QObject::tr("Overwrite Paste Cells", "TCellSelection")},
-      {MI_Cut, QObject::tr("Cut Cells", "TCellSelection")},
-      {MI_Clear, QObject::tr("Delete Cells", "TCellSelection")},
-      {MI_Insert, QObject::tr("Insert Cells", "TCellSelection")}};
+      {MI_Copy, QObject::tr("Copy Cells", "TCellSelection").toStdWString()},
+      {MI_Paste, QObject::tr("Paste Cells", "TCellSelection").toStdWString()},
+      {MI_PasteInto, QObject::tr("Overwrite Paste Cells", "TCellSelection").toStdWString()},
+      {MI_Cut, QObject::tr("Cut Cells", "TCellSelection").toStdWString()},
+      {MI_Clear, QObject::tr("Delete Cells", "TCellSelection").toStdWString()},
+      {MI_Insert, QObject::tr("Insert Cells", "TCellSelection").toStdWString()}};
 }
 
 //-----------------------------------------------------------------------------

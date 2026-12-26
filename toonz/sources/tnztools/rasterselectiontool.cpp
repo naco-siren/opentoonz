@@ -6,7 +6,7 @@
 #include "tools/toolhandlecore.h"
 #include "toonz/tdistort.h"
 #include "toonz/toonzimageutils.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/imageutils.h"
 #include "toonz/txshlevelhandlecore.h"
 

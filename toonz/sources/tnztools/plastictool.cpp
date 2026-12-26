@@ -9,8 +9,8 @@
 #include "tools/toolcommandids.h"
 
 // TnzQt includes
-#include "toonzqt/selection.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselection.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/dvmimedata.h"
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/selectioncommandids.h"

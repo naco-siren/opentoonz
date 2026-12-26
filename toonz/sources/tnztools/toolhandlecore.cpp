@@ -4,6 +4,7 @@
 #include "tools/toolcommandids.h"
 #include "toonz/preferences.h"
 #include "toonz/stage2.h"
+#include "toonz/tcommandtable.h"
 
 //=============================================================================
 // ToolHandleCore
@@ -41,7 +42,7 @@ void ToolHandleCore::setTool(std::string name) {
 
   if (name != T_Hand && CleanupPreviewCheck::instance()->isEnabled()) {
     // When using a tool, you have to exit from cleanup preview mode
-    notify(Event::LeaveCleanupPreview);
+    TCommandTable::instance()->execute("MI_CleanupPreview");
   }
 
   if (m_tool)  // Should always enter

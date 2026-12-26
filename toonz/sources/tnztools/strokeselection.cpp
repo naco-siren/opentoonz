@@ -15,7 +15,7 @@
 // TnzQt includes
 #include "toonzqt/selectioncommandids.h"
 #include "toonzqt/imageutils.h"
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonzqt/strokesdata.h"
 #include "toonzqt/rasterimagedata.h"
 #include "toonzqt/dvdialog.h"

@@ -1,9 +1,5 @@
 #include "tools/toolhandle.h"
 
-#include "toonzqt/menubarcommand.h"
-
-#include <QAction>
-
 //=============================================================================
 // ToolHandle
 //-----------------------------------------------------------------------------
@@ -29,11 +25,6 @@ ToolHandle::ToolHandle() {
     case Event::ToolComboBoxListChanged:
       emit toolComboBoxListChanged(text);
       break;
-    case Event::LeaveCleanupPreview: {
-      QAction *act = CommandManager::instance()->getAction("MI_CleanupPreview");
-      if (act) CommandManager::instance()->execute(act);
-      break;
-    }
     }
   });
 }

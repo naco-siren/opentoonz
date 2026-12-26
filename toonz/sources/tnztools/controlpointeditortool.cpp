@@ -21,7 +21,7 @@
 #include "toonz/stage2.h"
 #include "toonz/tstageobject.h"
 
-#include "toonzqt/tselectionhandle.h"
+#include "toonz/tselectionhandlecore.h"
 #include "toonz/txshcell.h"
 
 using namespace ToolUtils;
