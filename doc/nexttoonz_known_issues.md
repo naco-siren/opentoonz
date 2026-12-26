@@ -40,6 +40,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | viewer 的画面（Phase 3） | 163 | 应用忙时画的笔画不再丢点 | `fix-163-*` |
 | | 165、166 | 3D 视图：相机框的投影线补全；深度不是 0 的列，外框和影线回到图层所在处 | 165：`viewer_rest` 里看得到 |
 | | 167 | 带 Plastic 变形的列，半透明时和作洋葱皮时不再发灰 | — |
+| 工具（Phase 3） | 168 | 跟踪工具里右箭头能用了 | — |
 
 ## 真实 bug
 
@@ -214,6 +215,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 165 | `toonz/viewerdraw.cpp`（`ViewerDraw::draw3DCamera`） | **已修复（2026-12-25，`wip/phase3-canvas`；主会话：默认都修）。改变画面：3D 视图里打开相机框时，侧墙和地板上多四条浅红的点划线。** 上游原有的问题，官方版 1.8.0 的代码也这样。相机框在墙和地板上的投影，连接各层深度的四条线漏了 `glBegin(GL_LINES)` 和 `glEnd()`，从来没有画出来。补上。对照图在 `doc/review/canvas/3d_camera/`；并排对照里只有打开 3D 视图的两步画布不同，别的 17 步相同。 | Phase 3 第 4 步读代码 |
 | 166 | `toonzglview/stagevisitorgl.cpp`（`OpenGlPainter` 的 `draw3DShadow`） | **已修复（2026-12-25，`wip/phase3-canvas`；主会话：默认都修）。改变画面：3D 视图里，深度（Z）不是 0 的列，白色外框和投到地板、侧墙的影线回到图层所在的位置。** 上游原有的问题，官方版 1.8.0 的代码也这样。画图层之前矩阵已经移到它的深度，画外框时顶点又带了一次深度，结果画在两倍深的地方，框不住画。深度是 0 的列不受影响。对照图在 `doc/review/canvas/3d_shadow/`；测试 `OpenGlPainter3D.ALayersShadowsAreAtItsDepth`。 | Phase 3 第 5 步读代码 |
 | 167 | `toonzglview/stagevisitorgl.cpp`（`onPlasticDeformedImage`） | **已修复（2026-12-25，`wip/phase3-canvas`；主会话：默认都修）。改变画面：viewer 里带 Plastic 变形的列，半透明时和作为洋葱皮显示时，颜色不再发灰发暗。** 上游原有的问题，官方版 1.8.0 的代码也这样。贴图的颜色没有预乘透明度，画的时候却把颜色和透明度一起乘了一次，混合时又乘一次。改成只乘透明度。渲染走另一条路，不受影响；不透明的列不变。对照图在 `doc/review/canvas/plastic_opacity/`；测试 `OpenGlPainterPlastic.OpacityDoesNotDarkenTheColours`。 | Phase 3 第 5 步，与新写的 CPU 画法对比 |
+| 168 | `tnztools/trackertool.cpp`（`TrackerTool::keyDown`） | **已修复（2026-12-26，`wip/phase3-canvas`；主会话：默认都修）。改变界面行为：跟踪工具选中一个跟踪点以后，右箭头把它右移一格；原来没有反应。** 上游原有的问题，官方版 1.8.0 的代码也这样：上、左、下三个箭头都对，右箭头的那一支写成了数字键 0。数字键 0 不再有这个作用。appdrive 用例 `tools_keys` 里有这两步。 | Phase 3 第 6 步读代码 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

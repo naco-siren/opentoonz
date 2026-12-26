@@ -816,7 +816,7 @@ bool TrackerTool::keyDown(const TKeyEvent &event) {
   case TKeyEvent::Key_Left:
     delta.x = -1;
     break;
-  case TKeyEvent::Key_0:
+  case TKeyEvent::Key_Right:
     delta.x = 1;
     break;
   case TKeyEvent::Key_PageUp:  // convert to Hook

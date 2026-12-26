@@ -89,6 +89,8 @@ tool T_Tracker
 press l - 30,30
 key Up -
 key Left -
+key Right -
+key 0 - 0
 key Up s
 key PgDown -
 key PgUp -

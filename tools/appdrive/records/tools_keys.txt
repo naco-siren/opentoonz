@@ -242,6 +242,10 @@ key Up -
   returned wanted, taken
 key Left -
   returned wanted, taken
+key Right -
+  returned wanted, taken
+key 0 - 0
+  returned left to the shortcuts, taken
 key Up s
   returned left to the shortcuts, taken
 key PgDown -
