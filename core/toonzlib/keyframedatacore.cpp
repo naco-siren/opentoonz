@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 
 //-----------------------------------------------------------------------------
 namespace {
@@ -20,6 +21,30 @@ Position firstOf(const Positions &positions) {
   for (const Position &pos : positions)
     first.second = std::min(first.second, pos.second);
   return first;  // the first row is the first position's
+}
+
+// Between the keys of these rows, in the channels where both are keys.
+void setInterpolation(TStageObject *obj, int r0, int r1,
+                      TDoubleKeyframe::Type type) {
+  TStageObject::Keyframe k0 = obj->getKeyframe(r0);
+  TStageObject::Keyframe k1 = obj->getKeyframe(r1);
+  for (int i = 0; i < TStageObject::T_ChannelCount; i++)
+    if (k0.m_channels[i].m_isKeyframe && k1.m_channels[i].m_isKeyframe) {
+      k0.m_channels[i].m_type     = type;
+      k1.m_channels[i].m_prevType = type;
+    }
+  obj->setKeyframeWithoutUndo(r0, k0);
+  obj->setKeyframeWithoutUndo(r1, k1);
+}
+
+// The second key knows the interpolation of the first.
+void keepInterpolation(TStageObject *obj, int r0, int r1) {
+  const TStageObject::Keyframe k0 = obj->getKeyframe(r0);
+  TStageObject::Keyframe k1       = obj->getKeyframe(r1);
+  for (int i = 0; i < TStageObject::T_ChannelCount; i++)
+    if (k0.m_channels[i].m_isKeyframe && k1.m_channels[i].m_isKeyframe)
+      k1.m_channels[i].m_prevType = k0.m_channels[i].m_type;
+  obj->setKeyframeWithoutUndo(r1, k1);
 }
 
 }  // namespace
@@ -50,7 +75,7 @@ void TKeyframeDataCore::setKeyframes(const Positions &positions, TXsheet *xsh,
     TStageObject *obj =
         xsh->getStageObject(TKeyframeCmd::getObjectId(xsh, col));
     assert(obj);
-    m_isPegbarsCycleEnabled[col] = obj->isCycleEnabled();
+    m_isPegbarsCycleEnabled[col - c0] = obj->isCycleEnabled();
     if (obj->isKeyframe(row))
       m_keyData[Position(row - r0, col - c0)] = obj->getKeyframe(row);
   }
@@ -59,98 +84,79 @@ void TKeyframeDataCore::setKeyframes(const Positions &positions, TXsheet *xsh,
 //-----------------------------------------------------------------------------
 
 bool TKeyframeDataCore::getKeyframes(Positions &positions, TXsheet *xsh) const {
-  int r0 = positions.begin()->first;
-  int c0 = positions.begin()->second;
-  std::map<int, int> firstRowCol, lastRowCol;
-  firstRowCol.insert(std::make_pair(c0, r0));
-  lastRowCol.insert(std::make_pair(c0, r0));
-  for (auto it = std::next(positions.begin()); it != positions.end(); ++it) {
-    r0 = std::min(r0, it->first);
-    c0 = std::min(c0, it->second);
-    firstRowCol.insert(std::make_pair(it->second, it->first));
-    if (!lastRowCol.insert(std::make_pair(it->second, it->first)).second)
-      lastRowCol[it->second] = c0;
-  }
+  const Position start = firstOf(positions);
+
+  // of each column: the first and the last row that gets a key, and the ones
+  // that had one before
+  struct Column {
+    TStageObject *obj = nullptr;
+    int first, last;
+    int oldFirst, oldLast;
+    bool hadKeys;
+  };
+  std::map<int, Column> columns;
 
   positions.clear();
-  bool keyFrameChanged = false;
   for (const auto &key : m_keyData) {
-    int row = r0 + key.first.first;
-    int col = c0 + key.first.second;
+    const int row = start.first + key.first.first;
+    const int col = start.second + key.first.second;
     positions.insert(Position(row, col));
     TXshColumn *column = xsh->getColumn(col);
     if (column && (column->getSoundColumn() || column->isLocked())) continue;
-    TStageObject *obj =
-        xsh->getStageObject(TKeyframeCmd::getObjectId(xsh, col));
-    assert(obj);
-    keyFrameChanged = true;
 
-    int kF, kL, kP, kN;
-    double e0, e1;
-    obj->getKeyframeRange(kF, kL);
-    obj->setKeyframeWithoutUndo(row, key.second);
-
-    const TDoubleKeyframe::Type newType =
-        TDoubleKeyframe::Type(Preferences::instance()->getKeyframeType());
-
-    auto itF                      = firstRowCol.find(col);
-    auto itL                      = lastRowCol.find(col);
-    TStageObject::Keyframe newKey = obj->getKeyframe(row);
-    // Process 1st key added in column
-    if (itF != firstRowCol.end() && itF->second == row) {
-      if (row > kL) {
-        // If new key was added after the existing last one, create new
-        // interpolation between them using preference setting
-        TStageObject::Keyframe prevKey = obj->getKeyframe(kL);
-        for (int i = 0; i < TStageObject::T_ChannelCount; i++) {
-          if (newKey.m_channels[i].m_isKeyframe &&
-              prevKey.m_channels[i].m_isKeyframe) {
-            prevKey.m_channels[i].m_type    = newType;
-            newKey.m_channels[i].m_prevType = newType;
-          }
-        }
-        obj->setKeyframeWithoutUndo(kL, prevKey);
-        obj->setKeyframeWithoutUndo(row, newKey);
-      } else if (row > kF) {
-        // If new key was added between existing keys, sync new key's previous
-        // interpolation to key just before it
-        if (!obj->getKeyframeSpan(row - 1, kP, e0, kN, e1)) kP = row - 1;
-        TStageObject::Keyframe prevKey = obj->getKeyframe(kP);
-        for (int i = 0; i < TStageObject::T_ChannelCount; i++) {
-          if (newKey.m_channels[i].m_isKeyframe &&
-              prevKey.m_channels[i].m_isKeyframe)
-            newKey.m_channels[i].m_prevType = prevKey.m_channels[i].m_type;
-        }
-        obj->setKeyframeWithoutUndo(row, newKey);
-      }
+    auto it = columns.find(col);
+    if (it != columns.end()) {
+      it->second.first = std::min(it->second.first, row);
+      it->second.last  = std::max(it->second.last, row);
+      continue;
     }
-    // Process last key added in column
-    if (itL != lastRowCol.end() && itL->second == row) {
-      if (row < kF) {
-        // If new key was added before the existing 1st one, create new
-        // interpolation between them using preference setting
-        TStageObject::Keyframe nextKey = obj->getKeyframe(kF);
-        for (int i = 0; i < TStageObject::T_ChannelCount; i++) {
-          if (newKey.m_channels[i].m_isKeyframe &&
-              nextKey.m_channels[i].m_isKeyframe) {
-            newKey.m_channels[i].m_type      = newType;
-            nextKey.m_channels[i].m_prevType = newType;
-          }
-        }
-        obj->setKeyframeWithoutUndo(row, newKey);
-        obj->setKeyframeWithoutUndo(kF, nextKey);
-      } else if (row < kL) {
-        // If new key was added between existing keys, sync new key to the next
-        // key's previous interpolation
-        obj->setKeyframeWithoutUndo(row, newKey);
-      }
-    }
+    Column c;
+    c.obj = xsh->getStageObject(TKeyframeCmd::getObjectId(xsh, col));
+    assert(c.obj);
+    c.first = c.last = row;
+    c.hadKeys        = c.obj->getKeyframeRange(c.oldFirst, c.oldLast);
+    columns[col]     = c;
   }
-  if (!keyFrameChanged) return false;
+  if (columns.empty()) return false;
 
-  for (const auto &cycle : m_isPegbarsCycleEnabled)
-    xsh->getStageObject(TKeyframeCmd::getObjectId(xsh, cycle.first))
-        ->enableCycle(cycle.second);
+  for (const auto &key : m_keyData) {
+    auto it = columns.find(start.second + key.first.second);
+    if (it != columns.end())
+      it->second.obj->setKeyframeWithoutUndo(start.first + key.first.first,
+                                             key.second);
+  }
+
+  // The interpolation between the keys that are new and the ones that were
+  // there before and after them
+  const TDoubleKeyframe::Type newType =
+      TDoubleKeyframe::Type(Preferences::instance()->getKeyframeType());
+  for (const auto &column : columns) {
+    const Column &c = column.second;
+    if (!c.hadKeys) continue;
+
+    if (c.first > c.oldLast)
+      // behind them all: the preference's
+      setInterpolation(c.obj, c.oldLast, c.first, newType);
+    else if (c.first > c.oldFirst) {
+      // between them: the one of the key before
+      TStageObject::KeyframeMap keys;
+      c.obj->getKeyframes(keys);
+      auto k = keys.find(c.first);
+      if (k != keys.end() && k != keys.begin())
+        keepInterpolation(c.obj, std::prev(k)->first, c.first);
+    }
+    // before them all
+    if (c.last < c.oldFirst)
+      setInterpolation(c.obj, c.last, c.oldFirst, newType);
+  }
+
+  // Whether they repeat goes with them to a column that had none; the keys of
+  // another column's own animation do not change it.
+  for (const auto &cycle : m_isPegbarsCycleEnabled) {
+    auto it = columns.find(start.second + cycle.first);
+    if (it != columns.end() && !it->second.hadKeys)
+      it->second.obj->enableCycle(cycle.second);
+  }
   return true;
 }
 

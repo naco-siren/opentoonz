@@ -483,6 +483,22 @@ TEST_F(DrawingCmds, FramesAreCut) {
   EXPECT_EQ(frames(sl), "1:1 3:3");
 }
 
+// Its undo left the numbers of the frames behind as they were.
+TEST_F(DrawingCmds, FramesSwing) {
+  TXshSimpleLevel *sl = level({1, 2, 3, 4});
+  put(0, sl, {1, 2, 3, 4});
+  EXPECT_TRUE(TDrawingCmd::swingFrames(
+      sl, {TFrameId(1), TFrameId(2), TFrameId(3)}, m_ctx));
+  EXPECT_EQ(frames(sl), "1:1 2:2 3:3 4:3 5:2 6:4");
+  EXPECT_EQ(cells(0), "1 2 3 6");
+  EXPECT_EQ(history(), "Swing  : Level a");
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2:2 3:3 4:4");
+  EXPECT_EQ(cells(0), "1 2 3 4");
+  redo();
+  EXPECT_EQ(frames(sl), "1:1 2:2 3:3 4:3 5:2 6:4");
+}
+
 TEST_F(DrawingCmds, FramesThatDifferByTheirLetterAreKeptApart) {
   TXshSimpleLevel *sl = level({1});
   const TFrameId a(2, 'a'), b(2, 'b');

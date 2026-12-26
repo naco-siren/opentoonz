@@ -7,6 +7,7 @@
 
 #include "tdoubleparam.h"
 #include "toonz/keyframedatacore.h"
+#include "toonz/preferences.h"
 #include "toonz/tkeyframecmd.h"
 #include "toonz/tstageobject.h"
 
@@ -141,6 +142,69 @@ TEST_F(KeyframeCmds, KeysArePastedWithTheRowsTheyTake) {
   EXPECT_TRUE(TKeyframeCmd::pasteKeyframes(data, positions,
                                            TKeyframeCmd::Rows(), m_ctx));
   EXPECT_EQ(keys(1), "1:5 3:1 4:6 5:2");
+}
+
+// The keys at both ends of the pasted ones get the preference's interpolation
+// to the ones that are outside; it was the first one alone, and only in the
+// first column.
+TEST_F(KeyframeCmds, PastedKeysAreInterpolatedToTheOthers) {
+  const auto preferred =
+      TDoubleKeyframe::Type(Preferences::instance()->getKeyframeType());
+  const auto other = preferred == TDoubleKeyframe::Constant
+                         ? TDoubleKeyframe::Linear
+                         : TDoubleKeyframe::Constant;
+  auto setType     = [&](int col, int row, TDoubleKeyframe::Type type) {
+    TDoubleParam *param = object(col)->getParam(TStageObject::T_X);
+    TDoubleKeyframe k   = param->getKeyframeAt(row);
+    k.m_type            = type;
+    param->setKeyframe(k);
+  };
+  key(0, 0, 1);
+  key(0, 1, 2);
+  setType(0, 0, other);
+  setType(0, 1, other);
+  TKeyframeDataCore data;
+  data.setKeyframes({{0, 0}, {1, 0}}, m_xsh);
+
+  // before the others: from the last pasted one
+  key(1, 8, 3);
+  Positions positions = {{2, 1}};
+  TKeyframeCmd::pasteKeyframes(data, positions, TKeyframeCmd::Rows(), m_ctx);
+  EXPECT_EQ(keys(1), "2:1 3:2 8:3");
+  EXPECT_EQ(type(1, 2), other);
+  EXPECT_EQ(type(1, 3), preferred);
+
+  // behind them: to the first one
+  key(2, 0, 3);
+  setType(2, 0, other);
+  positions = {{4, 2}};
+  TKeyframeCmd::pasteKeyframes(data, positions, TKeyframeCmd::Rows(), m_ctx);
+  EXPECT_EQ(type(2, 0), preferred);
+  EXPECT_EQ(type(2, 4), other);
+}
+
+// Whether the keys repeat was given to the column they were copied from,
+// whichever one they were pasted in.
+TEST_F(KeyframeCmds, RepeatedKeysArePastedInAnotherColumn) {
+  key(0, 0, 1);
+  key(0, 2, 2);
+  object(0)->enableCycle(true);
+  TKeyframeDataCore data;
+  data.setKeyframes({{0, 0}, {2, 0}}, m_xsh);
+  object(0)->enableCycle(false);
+
+  Positions positions = {{0, 1}};
+  TKeyframeCmd::pasteKeyframes(data, positions, TKeyframeCmd::Rows(), m_ctx);
+  EXPECT_FALSE(object(0)->isCycleEnabled());
+  EXPECT_TRUE(object(1)->isCycleEnabled());
+  undo();
+  EXPECT_FALSE(object(1)->isCycleEnabled());
+
+  // a column that has its own animation goes on as it did
+  key(2, 5, 1);
+  positions = {{0, 2}};
+  TKeyframeCmd::pasteKeyframes(data, positions, TKeyframeCmd::Rows(), m_ctx);
+  EXPECT_FALSE(object(2)->isCycleEnabled());
 }
 
 TEST_F(KeyframeCmds, KeysAreDeletedWithTheirRows) {

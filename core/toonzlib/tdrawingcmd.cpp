@@ -1590,6 +1590,7 @@ namespace {
 class SwingFramesUndo final : public LevelFramesUndo {
   std::set<TFrameId> m_frames;
   std::set<TFrameId> m_newFrames;
+  std::vector<TFrameId> m_oldFids;
 
 public:
   SwingFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
@@ -1598,11 +1599,14 @@ public:
     const TFrameId insertPoint = *frames.rbegin() + 1;
     for (int i = 0; i + 1 < (int)frames.size(); ++i)
       m_newFrames.insert(insertPoint + i);
+    level->getFids(m_oldFids);
   }
 
   void undo() const override {
     dropSelection();
+    if (m_newFrames.empty()) return;
     remove(m_newFrames);
+    renumberBack(m_oldFids);
   }
 
   void redo() const override {

@@ -124,14 +124,18 @@ do MI_Swing
   level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-46c58809 2=v1-c144d7ac 3=v1-c144d7ac 4=v0-d41d8cd9 5=v0-d41d8cd9
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.1 4-5:v.4 6-7:v.5
 undo
-  signals level
+  signals level*2 xsheet
+  file bc964182
   history: 10 of 11 14 Reverse  : Level v
-  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-46c58809 2=v1-c144d7ac 4=v0-d41d8cd9 5=v0-d41d8cd9
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-46c58809 2=v1-c144d7ac 3=v0-d41d8cd9 4=v0-d41d8cd9
   selection: frames
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.1 4-5:v.3 6-7:v.4
 redo
-  signals level
+  signals level xsheet
+  file c022df70
   history: 11 of 11 14 Swing  : Level v
   level v: type 10 path +drawings/v.pli dirty 1 | 1=v1-46c58809 2=v1-c144d7ac 3=v1-c144d7ac 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.1 4-5:v.4 6-7:v.5
 frames v 1 2
   selection: frames 1 2
 do MI_Step2
@@ -315,14 +319,18 @@ do MI_Swing
   level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-84772d1a[17,7,62,32] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-cb3ca772[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.1 2:t.4
 undo
-  signals level
+  signals level*2 xsheet
+  file 614435c5
   history: 20 of 21 14 Reverse  : Level t
-  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-84772d1a[17,7,62,32] 2=r80x40-cb3ca772[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-84772d1a[17,7,62,32] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-f8a0c67d[0,0,79,39]
   selection: frames
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.1 2:t.3
 redo
-  signals level
+  signals level xsheet
+  file fc05b5f5
   history: 21 of 21 14 Swing  : Level t
   level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-84772d1a[17,7,62,32] 2=r80x40-cb3ca772[17,7,62,32] 3=r80x40-cb3ca772[17,7,62,32] 4=r80x40-f8a0c67d[0,0,79,39]
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.2 1:t.1 2:t.4
 frames t 1 2
   selection: frames 1 2
 do MI_Step2
@@ -504,7 +512,7 @@ do MI_Swing
   history: 31 of 31 14 Swing  : Level r
   level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e 3=r80x40-7934533e
 undo
-  signals level
+  signals level*2
   history: 30 of 31 14 Reverse  : Level r
   level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-0ed5defe 2=r80x40-7934533e
   selection: frames
