@@ -245,8 +245,8 @@ def steps(a: Path, b: Path, ra: list, rb: list, entries: list[dict] = ()) -> lis
     if len(ra) != len(rb):
         found.append({"layer": "steps", "where": "end", "what": f"做完的步数不同：{len(ra)} 和 {len(rb)}"})
     def titles(r: dict, rule: tuple = ("", "", "")) -> list[str]:
-        # (the main window's says which version: not compared)
-        return [re.sub(r" : OpenToonz .*", "", p["title"].replace(rule[1], rule[2]) if rule[1] else p["title"])
+        # (the main window's says which version, and when it was built: not compared)
+        return [re.sub(r" : (OpenToonz|NextToonz) .*", r" : \1", p["title"].replace(rule[1], rule[2]) if rule[1] else p["title"])
                 for p in r.get("pictures", [])]
     for x, y in zip(ra, rb):
         def differ(what, kind=None):

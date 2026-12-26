@@ -13,9 +13,10 @@
 #                      last merge of upstream (572d59ac5 to 0a794c66a)
 #            rename    the product's name, NextToonz, in the texts and titles
 #            With a third version in the run the category is checked as well: what
-#            is "upstream" must be in that version already, what is "phase1",
-#            "phase2", "phase3" or "upstream-merge" must not be. If not, the entry does not
-#            count.
+#            is "upstream" must be in that version already, whichever build of ours
+#            it is. The others may be in it or not, by when it was built; only the
+#            build of the end of Phase 0 (6d043a367) must not have them. If the
+#            category is not right the entry does not count.
 # applies_to layer (steps | canvas | files | window | picture); cases, where
 #            (the step, or the file), what (the text of the report): glob
 #            patterns, all optional. digest: of what differs in a file, so that

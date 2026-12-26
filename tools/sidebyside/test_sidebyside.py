@@ -212,6 +212,28 @@ class Comparison(unittest.TestCase):
             self.assertEqual(report.agrees({"category": category}, {"whose": whose}), ok)
         self.assertTrue(report.agrees({"category": "upstream"}, {"whose": report.ALL, "ours_known": True}))
 
+    def test_any_build_of_ours_may_be_the_third(self):
+        """The answer is the same whether the third version had the change
+        already or not; what upstream changed it always has."""
+        for category in ("phase1", "phase2", "phase3", "upstream-merge", "rename"):
+            for whose in (report.OURS, report.UPSTREAM, report.ALL):
+                self.assertTrue(report.agrees({"category": category}, {"whose": whose}, bare=False), (category, whose))
+        for whose, ok in ((report.OURS, False), (report.UPSTREAM, True), (report.ALL, False)):
+            self.assertEqual(report.agrees({"category": "upstream"}, {"whose": whose}, bare=False), ok)
+        for stuff, bare in (("git:6d043a367", True), ("git:572d59ac5", True), ("git:ce257b505", False), ("git:HEAD", False), ("/a/folder", False), ("git:0000000", False)):
+            self.assertEqual(report.without_ours({"stuff": stuff}), bare, stuff)
+
+    def test_titles_without_the_build(self):
+        """Two builds of ours differ in the time in the title only: nothing."""
+        def side(name, title):
+            s = self.side(name)
+            for p in s["records"][0]["pictures"]:
+                p["title"] = title
+            return s
+        a, b, c = (side(n, t) for n, t in (("a", "x : NextToonz 1.8 (built 1)"), ("b", "x : NextToonz 1.8 (built 2)"), ("c", "y : NextToonz 1.8 (built 2)")))
+        self.assertEqual(self.found(a, b), [])
+        self.assertEqual(self.found(a, c), [("steps", None)])
+
     def test_whose_crash(self):
         """The third version crashed at another step: still not ours. It did
         not crash, or ours did: not so."""
