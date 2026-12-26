@@ -5,7 +5,6 @@
 #include "tvectorimage.h"
 #include "tvectorimageP.h"
 #include "tstroke.h"
-// #include "tgl.h"
 #include "tvectorrenderdata.h"
 #include "tmathutil.h"
 // #include "tdebugmessage.h"

@@ -65,10 +65,6 @@ void initColorFx() {
 
   add(new TMatrioskaStrokeStyle());
 
-#ifdef _DEBUG
-  add(new OutlineViewerStyle());
-#endif
-
   add(new MovingSolidColor(TPixel32::Blue, TPointD(10, 10)));  // ok
   // add(new
   // MovingTexture(readTexture("chessboard.bmp"),TTextureStyle::NONE,TPointD(10,10)

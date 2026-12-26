@@ -7,12 +7,17 @@
 # (TnzQt::installServices(), TGLView::install()...).
 #
 #   ci-scripts/check_core_links.sh <build dir>
-#   ci-scripts/check_core_links.sh --product <program or library>...
+#   ci-scripts/check_core_links.sh --product <program, library or .app>...
 #
 # The second form is for the products of the native shells, which are the core
 # and the shell in one: the iPad demo today (tools/ios/run_demo.sh calls it),
 # the AppKit and the UIKit programs when they are there (step 11 of
-# doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL.
+# doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL. Of a .app every
+# program and library in it is checked; of a program also the libraries it
+# links by a path relative to itself or a build's own, and theirs. Until the
+# shells are there the test programs of the core and the tools stand for them
+# (nexttoonz_tools_tests, on macOS and the iPad): what a shell links, less the
+# shell.
 #
 # The tools (tnztools) are of the core since the split of
 # doc/nexttoonz_native_shell_tools.md. What of them is made of Qt (tnztoolsqt:
@@ -47,10 +52,49 @@ frameworks='Qt[A-Za-z]*\.framework|libQt|OpenGL(ES)?\.framework|GLUT\.framework|
 symbols='^(non-virtual thunk to |vtable for |typeinfo for |typeinfo name for )?Q[A-Z][A-Za-z]*(::|$)|^q(t_|Register|Warning|Debug|Fatal)|^_?(gl[A-Z]|glu[A-Z]|glew)'
 bad=0
 
+# Of a program on macOS, itself and the libraries of ours it brings, each once:
+# those named by @rpath, @executable_path or @loader_path, found by their names
+# next to it or in the folders its rpaths name.
+closure() {
+    [ "$(uname)" = Darwin ] || { echo "$1"; return; }
+    local todo=("$1") seen=" $1 " file name dir found where
+    where="$(dirname "$1")
+$(otool -l "$1" | sed -n 's/^ *path \(.*\) (offset.*/\1/p')"
+    while [ ${#todo[@]} -gt 0 ]; do
+        file=${todo[0]}
+        todo=("${todo[@]:1}")
+        echo "$file"
+        while read -r name; do
+            found=
+            while read -r dir; do
+                dir=${dir/@executable_path/$(dirname "$1")}
+                dir=${dir/@loader_path/$(dirname "$file")}
+                [ -f "$dir/${name##*/}" ] && { found=$dir/${name##*/}; break; }
+            done <<< "$where"
+            [ -n "$found" ] || { echo "$file: no $name" >&2; return 1; }
+            case "$seen" in *" $found "*) continue ;; esac
+            seen="$seen$found "
+            todo+=("$found")
+        done < <(otool -L "$file" | tail -n +2 | sed -E 's/^[[:space:]]+//; s/ \(.*//' |
+                     grep '^@' | grep -vxF "$(otool -D "$file" | tail -n +2)")
+    done
+}
+
 if [ "$1" = --product ]; then
     shift
-    for file in "$@"; do
-        [ -f "$file" ] || { echo "no $file" >&2; exit 1; }
+    files=()
+    for product in "$@"; do
+        [ -e "$product" ] || { echo "no $product" >&2; exit 1; }
+        if [ -d "$product" ]; then
+            list=$(find "$product" -type f -exec sh -c \
+                'file -b "$1" | grep -q "Mach-O" && echo "$1"' _ {} \;)
+        else
+            list=$(closure "$product")
+        fi
+        [ -n "$list" ] || { echo "no program in $product" >&2; exit 1; }
+        while read -r file; do files+=("$file"); done <<< "$list"
+    done
+    for file in "${files[@]}"; do
         if links "$file" | grep -E "$frameworks"; then
             echo "$file links Qt or OpenGL (above)" >&2
             bad=1
@@ -61,7 +105,7 @@ if [ "$1" = --product ]; then
         fi
     done
     [ "$bad" = 0 ] || exit 1
-    echo "ok: $# native products, no Qt, no OpenGL"
+    echo "ok: $# native products (${#files[@]} programs and libraries), no Qt, no OpenGL"
     exit 0
 fi
 

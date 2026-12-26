@@ -9,7 +9,6 @@
 using namespace tellipticbrush;
 
 #define USE_LENGTH
-//#define DEBUG_DRAW_TANGENTS
 
 //********************************************************************************
 //    EXPLANATION
@@ -753,24 +752,6 @@ void TOutlineUtil::makeOutline(const TStroke &path, const TStroke &stroke,
     lastCp.m_nextD        = cPoint.m_prevD;
     lastCp.m_hasNextD     = true;
   }
-
-#ifdef DEBUG_DRAW_TANGENTS
-  {
-    // Debug - draw centerline directions (derivatives)
-    glBegin(GL_LINES);
-    glColor3d(1.0, 0.0, 0.0);
-
-    unsigned int i, size = cPoints.size();
-    for (i = 0; i < size; ++i) {
-      glVertex2d(cPoints[i].m_p.x, cPoints[i].m_p.y);
-      glVertex2d(
-          cPoints[i].m_p.x + cPoints[i].m_nextD.x * cPoints[i].m_p.thick,
-          cPoints[i].m_p.y + cPoints[i].m_nextD.y * cPoints[i].m_p.thick);
-    }
-
-    glEnd();
-  }
-#endif
 
   // Now, build the outline associated to the linearized centerline
   buildOutline(stroke, cPoints, outline, data);

@@ -707,9 +707,6 @@ void tglDraw(const TVectorRenderData &rd, const TVectorImage *vim,
 
   glPopAttrib();
 
-#ifdef _DEBUG
-  vim->drawAutocloses(rd);
-#endif
   checkErrorsByGL;
   // mylog("tglDraw stop");
 }

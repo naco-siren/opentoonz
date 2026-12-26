@@ -55,6 +55,13 @@ for lib in $libs; do
 done
 echo "ok: $(echo $libs | wc -w | tr -d ' ') libraries, no Qt"
 
+echo "--- what a native shell links has no Qt and no OpenGL"
+# the core and the tools with what they bring, by the program of the tools'
+# tests, which stands for the shell until there is one
+"$root/ci-scripts/check_core_links.sh" "$build"
+"$root/ci-scripts/check_core_links.sh" --product \
+    "$(find "$build" -name nexttoonz_tools_tests -type f | head -1)"
+
 echo "--- nothing starts a process"
 # The core starts no processes (D10, rule 2; step 13f of
 # doc/nexttoonz_core_noqt.md): no library of the build without Qt, and not

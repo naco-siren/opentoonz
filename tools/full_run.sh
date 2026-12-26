@@ -6,7 +6,7 @@
 #
 # Builds and tests, in this checkout's build/ (the presets of CMakePresets.json:
 # cmake --preset <name> makes them):
-#   noqt              ctest
+#   noqt              ctest, and that what a native shell links has no OpenGL
 #   noqt-tsan         ctest under TSan (halt_on_error=1)
 #   dev               ctest (with Qt), ci-scripts/check_core_links.sh (the
 #                     core and the tools link no Qt, no OpenGL), then tools/appdrive/drive.py --check:
@@ -58,6 +58,16 @@ suite() {  # suite <build dir> <name> <env...>
 suite noqt noqt
 suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
 suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
+
+# What a native shell links, less the shell (step 11 of
+# doc/nexttoonz_phase3_canvas.md).
+if [ -d "$repo/build/noqt" ]; then
+  "$repo/ci-scripts/check_core_links.sh" --product \
+      "$repo/build/noqt/toonz/sources/tests/unit/tnztools/nexttoonz_tools_tests" > "$out/product-links.log" 2>&1
+  rc=$?
+  echo "product links: rc $rc"; tail -5 "$out/product-links.log"
+  [ $rc = 0 ] || failed="$failed product-links"
+fi
 
 if [ -d "$repo/build/dev" ]; then
   "$repo/ci-scripts/check_core_links.sh" "$repo/build/dev" > "$out/links.log" 2>&1

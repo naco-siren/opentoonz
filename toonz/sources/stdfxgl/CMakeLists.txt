@@ -14,7 +14,7 @@ set(HEADERS
     ../include/stdfx/shaderfx.h
     ../include/stdfx/shadingcontext.h
     stdfx/flowpaintbrushgl.h
-    ${NEXTTOONZ_ROOT}/core/stdfx/offscreengl.h
+    stdfx/offscreengl.h
     stdfx/pins.h
 )
 

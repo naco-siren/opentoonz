@@ -4,7 +4,7 @@
 #define TCG_TRIANGULATE_H
 
 // tcg includes
-#include "tcg_mesh.h"
+#include "tcg/tcg_mesh.h"
 
 namespace tcg {
 

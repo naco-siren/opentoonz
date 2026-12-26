@@ -3786,44 +3786,6 @@ void TVectorImage::transform(const TAffine &aff, bool doChangeThickness) {
 
 //-----------------------------------------------------------------------------
 
-#ifdef _DEBUG
-#include "tvectorrenderdata.h"
-#include "tgl.h"
-void TVectorImage::drawAutocloses(const TVectorRenderData &rd) const {
-  float width;
-
-  glPushMatrix();
-  tglMultMatrix(rd.m_aff);
-
-  glGetFloatv(GL_LINE_WIDTH, &width);
-  tglColor(TPixel(0, 255, 0, 255));
-  glLineWidth(1.5);
-  glBegin(GL_LINES);
-
-  Intersection *p1;
-  IntersectedStroke *p2;
-
-  for (p1 = m_imp->m_intersectionData->m_intList.first(); p1; p1 = p1->next())
-    for (p2 = (*p1).m_strokeList.first(); p2; p2 = p2->next()) {
-      if (p2->m_edge.m_index < 0 && p2->m_edge.m_w0 == 0.0) {
-        TStroke *s = p2->m_edge.m_s;
-        TPointD p0 = s->getPoint(0.0);
-        TPointD p1 = s->getPoint(1.0);
-
-        glVertex2d(p0.x, p0.y);
-        glVertex2d(p1.x, p1.y);
-      }
-    }
-  glEnd();
-  glLineWidth(width);
-
-  glPopMatrix();
-}
-
-#endif
-
-//-----------------------------------------------------------------------------
-
 void TVectorImage::reassignStyles(map<int, int> &table) {
   UINT i;
   UINT strokeCount = getStrokeCount();

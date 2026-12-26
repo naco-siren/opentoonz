@@ -27,18 +27,6 @@
 #define NEXTTOONZ_TENV_IOS 1
 #endif
 
-#ifdef LEVO_MACOSX
-
-#include "macofflinegl.h"
-#include "tofflinegl.h"
-
-// Imposto l'offlineGL usando AGL (per togliere la dipendenza da X)
-
-TOfflineGL::Imp *MacOfflineGenerator1(const TDimension &dim) {
-  return new MacImplementation(dim);
-}
-#endif
-
 #include <atomic>
 #include <map>
 #include <mutex>

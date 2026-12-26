@@ -5,8 +5,8 @@
 
 // tcg includes
 #include "../triangulate.h"
-#include "../traits.h"
-#include "../point_ops.h"
+#include "tcg/traits.h"
+#include "tcg/point_ops.h"
 
 // OS-specific includes
 #if defined(_WIN32)

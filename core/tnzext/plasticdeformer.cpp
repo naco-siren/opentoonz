@@ -50,11 +50,6 @@
   \f$ </P>
 */
 
-//#define GL_DEBUG                                    // Debug using OpenGL.
-// Must deform while drawing.
-#ifdef GL_DEBUG   // NOTE: You should force deformations,
-#include "tgl.h"  // see plasticdeformersstorage.cpp
-#endif
 
 //******************************************************************************************
 //    Local structures
@@ -568,26 +563,6 @@ void PlasticDeformer::Imp::deformStep1(const TPointD *dstHandles,
   // Solve the linear system
   double *out = m_out.get();
   tlin::solve(m_invC.get(), m_q.get(), out);
-
-#ifdef GL_DEBUG
-
-  glColor3d(1.0, 0.0, 0.0);  // Red
-  glBegin(GL_LINES);
-
-  // Draw deformed mesh edges
-  int e, eCount = m_mesh->edgesCount();
-  for (e = 0; e < eCount; ++e) {
-    const TTextureMesh::edge_type &ed = m_mesh->edge(e);
-
-    double *x0 = out + 2 * ed.vertex(0), *x1 = out + 2 * ed.vertex(1);
-
-    glVertex2d(*x0, *(x0 + 1));
-    glVertex2d(*x1, *(x1 + 1));
-  }
-
-  glEnd();
-
-#endif
 }
 
 //******************************************************************************************
@@ -710,25 +685,6 @@ void PlasticDeformer::Imp::deformStep2(const TPointD *dstHandles,
     add_f_values(v2, v0, fitTri[2].y, fitTri[0].y,
                  std::min(p2.rigidity, p0.rigidity), m_fy.get());
   }
-
-#ifdef GL_DEBUG
-
-  glColor3d(0.0, 0.0, 1.0);  // Blue
-
-  // Draw fit triangles
-  fitTri = m_fitTriangles.get();
-
-  for (f = 0; f < fCount; ++f, fitTri += 3) {
-    glBegin(GL_LINE_LOOP);
-
-    glVertex2d(fitTri[0].x, fitTri[0].y);
-    glVertex2d(fitTri[1].x, fitTri[1].y);
-    glVertex2d(fitTri[2].x, fitTri[2].y);
-
-    glEnd();
-  }
-
-#endif
 }
 
 //******************************************************************************************

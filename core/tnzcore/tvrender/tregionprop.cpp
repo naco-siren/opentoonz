@@ -5,7 +5,6 @@
 #include "tstroke.h"
 #include "tregion.h"
 //#include "tcurves.h"
-//#include "tgl.h"
 //#include "tcolorfunctions.h"
 #include "tmathutil.h"
 #include "drawutil.h"

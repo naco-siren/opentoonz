@@ -305,8 +305,6 @@ get the stroke nearest at point
   void setFillData(std::unique_ptr<IntersectionBranch[]> const &v, UINT size,
                    bool doComputeRegions = true);
 
-  void drawAutocloses(const TVectorRenderData &rd) const;  // debug method
-
   /*! Includes a (transformed) copy of imgs in this. If setSelected==true then
      selects imported strokes.
           It also includes the color information.

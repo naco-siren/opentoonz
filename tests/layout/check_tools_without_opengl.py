@@ -3,7 +3,8 @@ doc/nexttoonz_phase3_canvas.md): no OpenGL call, type or header in their
 sources. The tools themselves (core/tnztools) have no Qt at all; what is made
 of Qt (tnztoolsqt) draws on the viewer without QPainter, QImage, QFont..., so
 that it draws the same on a shell without them. What may still draw with Qt,
-and why, is listed below.
+and why, is listed below. The rest of the core has no OpenGL either, not even
+in code that is not compiled (step 11).
 
 usage: check_tools_without_opengl.py <repository root>
 """
@@ -33,6 +34,15 @@ QT_DRAWING = {
 }
 
 
+# the rest of the core: names that begin like OpenGL's and are ours
+OURS = {
+    'glFallback', 'glFrameRenderer',  # where the Qt application puts its own OpenGL
+    'tglGetPixelSize2',               # asks TGLEntries, 1 without a context
+    # declared for the OpenGL library, tnzglview, beside what the core has of them
+    'tglDraw', 'tglDrawEdges', 'tglDrawFaces', 'tglDrawSO', 'tglDrawRigidity',
+}
+
+
 def main():
     root = sys.argv[1]
     bad, looked, unused = [], 0, set(QT_DRAWING)
@@ -55,8 +65,22 @@ def main():
                 for m in found:
                     line = text.count('\n', 0, m.start()) + 1
                     bad.append(f'{os.path.relpath(os.path.join(path, name), root)}:{line}: {m.group()}')
+    core = 0
+    for path, folders, names in os.walk(os.path.join(root, 'core')):
+        folders[:] = [f for f in folders if f != 'tnztools']
+        for name in sorted(names):
+            if not name.endswith(('.cpp', '.h', '.hpp', '.c')):
+                continue
+            core += 1
+            with open(os.path.join(path, name), encoding='latin-1') as f:
+                text = COMMENT.sub(lambda m: '\n' * m.group().count('\n'), f.read())
+            for m in GL.finditer(text):
+                if m.group().rstrip('( \t\n') not in OURS and name != 'tnz4.h':  # GL_COLOR, a pixel of Toonz 4
+                    line = text.count('\n', 0, m.start()) + 1
+                    bad.append(f'{os.path.relpath(os.path.join(path, name), root)}:{line}: {m.group()}')
     bad += [f'{name} has no Qt drawing any more: take it off the list' for name in sorted(unused)]
-    print('\n'.join(bad) or f'{looked} files, no OpenGL, no Qt in the core\'s; Qt drawing in {len(QT_DRAWING)} of them, listed')
+    print('\n'.join(bad) or f'{looked} files, no OpenGL, no Qt in the core\'s; Qt drawing in {len(QT_DRAWING)} of them, listed; '
+                            f'{core} files of the rest of the core, no OpenGL')
     if looked < 100:
         sys.exit('too few files: did they move?')
     sys.exit(1 if bad else 0)
