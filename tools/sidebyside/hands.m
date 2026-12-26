@@ -198,15 +198,32 @@ static NSDictionary *tree(id e, NSWindow *window, int depth) {
 
 // ---- input
 
-static void mouse(NSInteger number, NSEventType type, double x, double y, int clicks, NSUInteger modifiers) {
+static void mouseAt(double when, NSInteger number, NSEventType type, double x, double y, int clicks, NSUInteger modifiers) {
   NSWindow *w = windowOf(number);
   if (!w) return;
   NSRect c = contentOf(w);
   NSPoint at = NSMakePoint(x + c.origin.x - w.frame.origin.x, NSMaxY(c) - y - w.frame.origin.y);
-  [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:modifiers timestamp:now() windowNumber:number
+  [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:modifiers timestamp:when windowNumber:number
                                        context:nil eventNumber:0 clickCount:clicks
                                       pressure:type == NSEventTypeLeftMouseUp || type == NSEventTypeMouseMoved ? 0 : 1]
            atStart:NO];
+}
+
+static void mouse(NSInteger number, NSEventType type, double x, double y, int clicks, NSUInteger modifiers) {
+  mouseAt(now(), number, type, x, y, clicks, modifiers);
+}
+
+// Until the application has taken the mouse events so far: a press may make a
+// level, and what waits meanwhile would come to the application in one go.
+static void taken(void) {
+  __block BOOL waiting = YES;
+  for (int i = 0; waiting && i < 500; ++i) {
+    usleep(5000);
+    if (!onMain(^{
+          waiting = [NSApp nextEventMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged | NSEventMaskMouseMoved
+                                       untilDate:nil inMode:NSDefaultRunLoopMode dequeue:NO] != nil;
+        })) return;
+  }
 }
 
 static void key(NSInteger number, NSString *characters, int code, NSUInteger modifiers, BOOL menus) {
@@ -274,15 +291,31 @@ static id run(NSArray<NSString *> *a) {
     answered = onMain(^{ mouse(window, NSEventTypeMouseMoved, number(3), number(4), 0, modifiers); });
     usleep(40000);
     onMain(^{ mouse(window, NSEventTypeLeftMouseDown, number(3), number(4), 1, modifiers); });
+    taken();
     usleep(40000);
     for (NSUInteger i = 5; i <= last; i += 2)
       for (int k = 1; k <= 10; ++k) {
         double x = number(i - 2) + (number(i) - number(i - 2)) * k / 10;
         double y = number(i - 1) + (number(i + 1) - number(i - 1)) * k / 10;
         onMain(^{ mouse(window, NSEventTypeLeftMouseDragged, x, y, 1, modifiers); });
+        taken();
         usleep(30000);  // (OpenToonz drops moves that come within 10 ms: no point may be left to chance)
       }
     onMain(^{ mouse(window, NSEventTypeLeftMouseUp, number(last), number(last + 1), 1, modifiers); });
+  } else if ([what isEqual:@"late"]) {  // late <window> <modifiers> x y [x y ...]: the same, but all of it reaches the
+    // application at once, as after a moment it was busy in; each event has the time at which the hand was there
+    NSUInteger last = a.count - 2, modifiers = (NSUInteger)number(2), moves = (last - 3) / 2 * 10;
+    answered = onMain(^{
+      double start = now() - .03 * (moves + 2);
+      mouseAt(start, window, NSEventTypeLeftMouseDown, number(3), number(4), 1, modifiers);
+      for (NSUInteger k = 1; k <= moves; ++k) {
+        NSUInteger i = 5 + (k - 1) / 10 * 2;
+        double part = ((k - 1) % 10 + 1) / 10.;
+        mouseAt(start + .03 * k, window, NSEventTypeLeftMouseDragged, number(i - 2) + (number(i) - number(i - 2)) * part,
+                number(i - 1) + (number(i + 1) - number(i - 1)) * part, 1, modifiers);
+      }
+      mouseAt(start + .03 * (moves + 1), window, NSEventTypeLeftMouseUp, number(last), number(last + 1), 1, modifiers);
+    });
   } else if ([what isEqual:@"key"]) {  // key <window> <characters> <key code> <modifiers> [text]: text does not go to the menus
     answered = onMain(^{ key(window, a[2], a[3].intValue, (NSUInteger)a[4].longLongValue, a.count < 6); });
   } else if ([what isEqual:@"settle"]) {  // settle <seconds> <quiet>: until no window changes for that long
