@@ -788,8 +788,8 @@ void StageObjectsDataCore::storeFxs(const std::set<TFx *> &fxs, TXsheet *xsh,
     if (isTerminal) {
       TFx *fx = m_fxTable[fxOrig];
 
-      fx->addRef();
-      m_terminalFxs.insert(fx);
+      // storeObjects() may have put it there already
+      if (m_terminalFxs.insert(fx).second) fx->addRef();
     }
   }
 

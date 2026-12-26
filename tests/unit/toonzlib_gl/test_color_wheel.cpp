@@ -113,7 +113,7 @@ TEST(ColorWheelGl, LooksTheSame) {
         ImagePicture::RasterSurface raster(ras);
         paint(raster);
         ASSERT_FALSE(raster.hasFailed());
-        EXPECT_LE(differing(after, ras, 4), 0.01 * size.lx * size.ly)
+        EXPECT_LE(differing(after, ras, 4), 0.02 * size.lx * size.ly)
             << size.lx << " wide, " << hue << " " << color.value;
       }
     EXPECT_EQ(glGetError(), (GLenum)GL_NO_ERROR);

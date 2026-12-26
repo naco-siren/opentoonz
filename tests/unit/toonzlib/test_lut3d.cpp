@@ -209,7 +209,8 @@ TEST(Lut3d, FilesThatCannotBeLoaded) {
   std::wstring error;
   EXPECT_FALSE(lut.load(TFilePath("/nowhere/at all.cube"), error));
   EXPECT_EQ("Failed to Open 3D LUT File.", ::to_string(error));
-  EXPECT_FALSE(lut.load(TFilePath(__FILE__), error));
+  EXPECT_FALSE(
+      lut.load(nexttoonz_test::fixturePath("scenes/vector_basic.tnz"), error));
   EXPECT_EQ(
       "Failed to Load 3D LUT File.\nSupported file types are .3dl and .cube.",
       ::to_string(error));
