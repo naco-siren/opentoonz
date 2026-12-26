@@ -8,8 +8,6 @@
 #include "assistantvanishingpoint.h"
 
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TAssistantPerspective implementation
@@ -361,23 +359,20 @@ public:
     addGuideline(position, toTool, color, m_vz, outGuidelines);
   }
 
-  void drawGrid(
-    const TAssistantPoint &vx,
-    const TAssistantPoint &vy,
-    const TPointD &y ) const
-  {
+  void drawGrid(TToolPainter &painter, const TAssistantPoint &vx,
+                const TAssistantPoint &vy, const TPointD &y) const {
     double alpha = getDrawingGridAlpha();
     const TPointD &o = m_o.position;
     
     if (!vx.visible && !vy.visible) {
-      TAssistantLine::drawGrid(
-        o, o + vx.position, o, y, false, false, false, alpha );
+      TAssistantLine::drawGrid(painter, o, o + vx.position, o, y, false, false,
+                               false, alpha);
       return;
     }
     
     if (!vx.visible) {
-      TAssistantLine::drawGrid(
-        vy.position, vy.position + vx.position, o, y, false, false, true, alpha );
+      TAssistantLine::drawGrid(painter, vy.position, vy.position + vx.position,
+                               o, y, false, false, true, alpha);
       return;
     }
     
@@ -389,63 +384,65 @@ public:
       const TPointD db = vy.position - vx.position;
       lineCross(p, a, b, da, db);
     }
-    
-    TAssistantVanishingPoint::drawPerspectiveGrid(vx.position, o, p, alpha);
+
+    TAssistantVanishingPoint::drawPerspectiveGrid(painter, vx.position, o, p,
+                                                  alpha);
   }
-  
-  void drawVanishingPoint(const TAssistantPoint &v, double pixelSize, double alpha) const {
+
+  void drawVanishingPoint(TToolPainter &painter, const TAssistantPoint &v,
+                          double pixelSize, double alpha) const {
     if (!v.visible)
       return;
     const TPointD &p = v.position;
     TPointD dx(20.0*pixelSize, 0.0);
     TPointD dy(0.0, 10.0*pixelSize);
-    drawSegment(p-dx-dy, p+dx+dy, pixelSize, alpha);
-    drawSegment(p-dx+dy, p+dx-dy, pixelSize, alpha);
+    drawSegment(painter, p - dx - dy, p + dx + dy, pixelSize, alpha);
+    drawSegment(painter, p - dx + dy, p + dx - dy, pixelSize, alpha);
   }
 
-  void drawBox(double alpha) const {
-    double pixelSize = sqrt(tglGetPixelSize2());
+  void drawBox(TToolPainter &painter, double alpha) const {
+    double pixelSize = painter.pixelSize();
     TPointD xyz;
     fixSidePoint(xyz, m_xy.position, m_zx.position, m_vz, m_vy);
-    drawSegment(xyz, m_xy.position, pixelSize, alpha);
-    drawSegment(xyz, m_yz.position, pixelSize, alpha);
-    drawSegment(xyz, m_zx.position, pixelSize, alpha);
-    drawSegment(m_xy.position, m_x.position, pixelSize, alpha);
-    drawSegment(m_xy.position, m_y.position, pixelSize, alpha);
-    drawSegment(m_yz.position, m_y.position, pixelSize, alpha);
-    drawSegment(m_yz.position, m_z.position, pixelSize, alpha);
-    drawSegment(m_zx.position, m_z.position, pixelSize, alpha);
-    drawSegment(m_zx.position, m_x.position, pixelSize, alpha);
-    drawSegment(m_o.position, m_x.position, pixelSize, alpha);
-    drawSegment(m_o.position, m_y.position, pixelSize, alpha);
-    drawSegment(m_o.position, m_z.position, pixelSize, alpha);
+    drawSegment(painter, xyz, m_xy.position, pixelSize, alpha);
+    drawSegment(painter, xyz, m_yz.position, pixelSize, alpha);
+    drawSegment(painter, xyz, m_zx.position, pixelSize, alpha);
+    drawSegment(painter, m_xy.position, m_x.position, pixelSize, alpha);
+    drawSegment(painter, m_xy.position, m_y.position, pixelSize, alpha);
+    drawSegment(painter, m_yz.position, m_y.position, pixelSize, alpha);
+    drawSegment(painter, m_yz.position, m_z.position, pixelSize, alpha);
+    drawSegment(painter, m_zx.position, m_z.position, pixelSize, alpha);
+    drawSegment(painter, m_zx.position, m_x.position, pixelSize, alpha);
+    drawSegment(painter, m_o.position, m_x.position, pixelSize, alpha);
+    drawSegment(painter, m_o.position, m_y.position, pixelSize, alpha);
+    drawSegment(painter, m_o.position, m_z.position, pixelSize, alpha);
   }
 
-  void draw(TToolViewport *, bool enabled) const override {
-    double pixelSize = sqrt(tglGetPixelSize2());
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
+    double pixelSize = painter.pixelSize();
     double alpha = getDrawingAlpha(enabled);
-    drawVanishingPoint(m_vx, pixelSize, alpha);
-    drawVanishingPoint(m_vy, pixelSize, alpha);
-    drawVanishingPoint(m_vz, pixelSize, alpha);
+    drawVanishingPoint(painter, m_vx, pixelSize, alpha);
+    drawVanishingPoint(painter, m_vy, pixelSize, alpha);
+    drawVanishingPoint(painter, m_vz, pixelSize, alpha);
     if (getGridXY()) {
-      drawGrid(m_vx, m_vy, m_y.position);
-      drawGrid(m_vy, m_vx, m_x.position);
+      drawGrid(painter, m_vx, m_vy, m_y.position);
+      drawGrid(painter, m_vy, m_vx, m_x.position);
     }
     if (getGridYZ()) {
-      drawGrid(m_vy, m_vz, m_z.position);
-      drawGrid(m_vz, m_vy, m_y.position);
+      drawGrid(painter, m_vy, m_vz, m_z.position);
+      drawGrid(painter, m_vz, m_vy, m_y.position);
     }
     if (getGridZX()) {
-      drawGrid(m_vz, m_vx, m_x.position);
-      drawGrid(m_vx, m_vz, m_z.position);
+      drawGrid(painter, m_vz, m_vx, m_x.position);
+      drawGrid(painter, m_vx, m_vz, m_z.position);
     }
-    if (getShowBox())
-      drawBox(alpha);
+    if (getShowBox()) drawBox(painter, alpha);
   }
 
-  void drawEdit(TToolViewport *viewer) const override {
-    if (!getShowBox()) drawBox(getDrawingAlpha(false));
-    TAssistant::drawEdit(viewer);
+  void drawEdit(TToolPainter &painter, TToolViewport *viewer) const override {
+    if (!getShowBox()) drawBox(painter, getDrawingAlpha(false));
+    TAssistant::drawEdit(painter, viewer);
   }
 };
 

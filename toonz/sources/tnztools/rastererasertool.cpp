@@ -13,7 +13,7 @@
 
 // TnzLib includes
 #include "toonz/strokegenerator.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/observer.h"
@@ -38,13 +38,11 @@
 // TnzCore includes
 #include "tstroke.h"
 #include "tmathutil.h"
-#include "drawutil.h"
 #include "tcolorstyles.h"
 #include "tundo.h"
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
 #include "tproperty.h"
-#include "tgl.h"
 #include "trop.h"
 #include "tinbetween.h"
 #include "ttile.h"
@@ -512,132 +510,132 @@ void eraseStroke(const TToonzImageP &ti, TStroke *stroke,
 
 //-----------------------------------------------------------------------------
 
-void drawLine(const TPointD &point, const TPointD &centre, bool horizontal,
-              bool isDecimal) {
+void drawLine(TToolPainter &painter, const TPointD &point,
+              const TPointD &centre, bool horizontal, bool isDecimal) {
   if (!isDecimal) {
     if (horizontal) {
-      tglDrawSegment(TPointD(point.x - 1.5, point.y + 0.5) + centre,
-                     TPointD(point.x - 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y - 0.5, -point.x + 1.5) + centre,
-                     TPointD(point.y - 0.5, -point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, -point.y + 0.5) + centre,
-                     TPointD(-point.x - 0.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 1.5, point.y + 0.5) + centre,
+                          TPointD(point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y - 0.5, -point.x + 1.5) + centre,
+                          TPointD(point.y - 0.5, -point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, -point.y + 0.5) + centre,
+                          TPointD(-point.x - 0.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x + 0.5) + centre);
 
-      tglDrawSegment(TPointD(point.y - 0.5, point.x + 0.5) + centre,
-                     TPointD(point.y - 0.5, point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 0.5, -point.y + 0.5) + centre,
-                     TPointD(point.x - 1.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x + 1.5) + centre);
-      tglDrawSegment(TPointD(-point.x - 0.5, point.y + 0.5) + centre,
-                     TPointD(-point.x + 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y - 0.5, point.x + 0.5) + centre,
+                          TPointD(point.y - 0.5, point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, -point.y + 0.5) + centre,
+                          TPointD(point.x - 1.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x + 1.5) + centre);
+      painter.drawSegment(TPointD(-point.x - 0.5, point.y + 0.5) + centre,
+                          TPointD(-point.x + 0.5, point.y + 0.5) + centre);
     } else {
-      tglDrawSegment(TPointD(point.x - 1.5, point.y + 1.5) + centre,
-                     TPointD(point.x - 1.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 1.5, point.y + 0.5) + centre,
-                     TPointD(point.x - 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 0.5, -point.x + 1.5) + centre,
-                     TPointD(point.y - 0.5, -point.x + 1.5) + centre);
-      tglDrawSegment(TPointD(point.y - 0.5, -point.x + 1.5) + centre,
-                     TPointD(point.y - 0.5, -point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, -point.y - 0.5) + centre,
-                     TPointD(-point.x + 0.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, -point.y + 0.5) + centre,
-                     TPointD(-point.x - 0.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 1.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 1.5, point.y + 1.5) + centre,
+                          TPointD(point.x - 1.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 1.5, point.y + 0.5) + centre,
+                          TPointD(point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, -point.x + 1.5) + centre,
+                          TPointD(point.y - 0.5, -point.x + 1.5) + centre);
+      painter.drawSegment(TPointD(point.y - 0.5, -point.x + 1.5) + centre,
+                          TPointD(point.y - 0.5, -point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, -point.y - 0.5) + centre,
+                          TPointD(-point.x + 0.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, -point.y + 0.5) + centre,
+                          TPointD(-point.x - 0.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 1.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x + 0.5) + centre);
 
-      tglDrawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
-                     TPointD(point.y - 0.5, point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(point.y - 0.5, point.x - 0.5) + centre,
-                     TPointD(point.y - 0.5, point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 1.5, -point.y - 0.5) + centre,
-                     TPointD(point.x - 1.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 1.5, -point.y + 0.5) + centre,
-                     TPointD(point.x - 0.5, -point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 1.5, -point.x + 1.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x + 1.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, -point.x + 1.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, point.y + 1.5) + centre,
-                     TPointD(-point.x + 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
-                     TPointD(-point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
+                          TPointD(point.y - 0.5, point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(point.y - 0.5, point.x - 0.5) + centre,
+                          TPointD(point.y - 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 1.5, -point.y - 0.5) + centre,
+                          TPointD(point.x - 1.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 1.5, -point.y + 0.5) + centre,
+                          TPointD(point.x - 0.5, -point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 1.5, -point.x + 1.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x + 1.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, -point.x + 1.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, point.y + 1.5) + centre,
+                          TPointD(-point.x + 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
+                          TPointD(-point.x - 0.5, point.y + 0.5) + centre);
     }
   } else {
     if (horizontal) {
-      tglDrawSegment(TPointD(point.x - 0.5, point.y + 0.5) + centre,
-                     TPointD(point.x + 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
-                     TPointD(point.y + 0.5, point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 0.5, -point.x + 0.5) + centre,
-                     TPointD(point.y + 0.5, -point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(point.x + 0.5, -point.y - 0.5) + centre,
-                     TPointD(point.x - 0.5, -point.y - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x - 0.5, -point.y - 0.5) + centre,
-                     TPointD(-point.x + 0.5, -point.y - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
-                     TPointD(-point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, point.y + 0.5) + centre,
+                          TPointD(point.x + 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
+                          TPointD(point.y + 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, -point.x + 0.5) + centre,
+                          TPointD(point.y + 0.5, -point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(point.x + 0.5, -point.y - 0.5) + centre,
+                          TPointD(point.x - 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x - 0.5, -point.y - 0.5) + centre,
+                          TPointD(-point.x + 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
+                          TPointD(-point.x - 0.5, point.y + 0.5) + centre);
     } else {
-      tglDrawSegment(TPointD(point.x - 0.5, point.y + 1.5) + centre,
-                     TPointD(point.x - 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 0.5, point.y + 0.5) + centre,
-                     TPointD(point.x + 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 1.5, point.x - 0.5) + centre,
-                     TPointD(point.y + 0.5, point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
-                     TPointD(point.y + 0.5, point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 1.5, -point.x + 0.5) + centre,
-                     TPointD(point.y + 0.5, -point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(point.y + 0.5, -point.x + 0.5) + centre,
-                     TPointD(point.y + 0.5, -point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 0.5, -point.y - 1.5) + centre,
-                     TPointD(point.x - 0.5, -point.y - 0.5) + centre);
-      tglDrawSegment(TPointD(point.x - 0.5, -point.y - 0.5) + centre,
-                     TPointD(point.x + 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, point.y + 1.5) + centre,
+                          TPointD(point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, point.y + 0.5) + centre,
+                          TPointD(point.x + 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 1.5, point.x - 0.5) + centre,
+                          TPointD(point.y + 0.5, point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, point.x - 0.5) + centre,
+                          TPointD(point.y + 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 1.5, -point.x + 0.5) + centre,
+                          TPointD(point.y + 0.5, -point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(point.y + 0.5, -point.x + 0.5) + centre,
+                          TPointD(point.y + 0.5, -point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, -point.y - 1.5) + centre,
+                          TPointD(point.x - 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(point.x - 0.5, -point.y - 0.5) + centre,
+                          TPointD(point.x + 0.5, -point.y - 0.5) + centre);
 
-      tglDrawSegment(TPointD(-point.x + 0.5, -point.y - 1.5) + centre,
-                     TPointD(-point.x + 0.5, -point.y - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, -point.y - 0.5) + centre,
-                     TPointD(-point.x - 0.5, -point.y - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 1.5, -point.x + 0.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
-                     TPointD(-point.y - 0.5, -point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 1.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x - 0.5) + centre);
-      tglDrawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
-                     TPointD(-point.y - 0.5, point.x + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, point.y + 1.5) + centre,
-                     TPointD(-point.x + 0.5, point.y + 0.5) + centre);
-      tglDrawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
-                     TPointD(-point.x - 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, -point.y - 1.5) + centre,
+                          TPointD(-point.x + 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, -point.y - 0.5) + centre,
+                          TPointD(-point.x - 0.5, -point.y - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 1.5, -point.x + 0.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, -point.x + 0.5) + centre,
+                          TPointD(-point.y - 0.5, -point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 1.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x - 0.5) + centre);
+      painter.drawSegment(TPointD(-point.y - 0.5, point.x - 0.5) + centre,
+                          TPointD(-point.y - 0.5, point.x + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, point.y + 1.5) + centre,
+                          TPointD(-point.x + 0.5, point.y + 0.5) + centre);
+      painter.drawSegment(TPointD(-point.x + 0.5, point.y + 0.5) + centre,
+                          TPointD(-point.x - 0.5, point.y + 0.5) + centre);
     }
   }
 }
 
 //-------------------------------------------------------------------------------------------------------
 
-void drawEmptyCircle(int thick, const TPointD &mousePos, bool isPencil,
-                     bool isLxEven, bool isLyEven) {
+void drawEmptyCircle(TToolPainter &painter, int thick, const TPointD &mousePos,
+                     bool isPencil, bool isLxEven, bool isLyEven) {
   TPointD pos = mousePos;
   if (isLxEven) pos.x += 0.5;
   if (isLyEven) pos.y += 0.5;
   if (!isPencil)
-    tglDrawCircle(pos, (thick) * 0.5);
+    painter.drawCircle(pos, (thick) * 0.5);
   else {
     int x = 0, y = tround((thick * 0.5) - 0.5);
     int d           = 3 - 2 * (int)(thick * 0.5);
     bool horizontal = true, isDecimal = thick % 2 != 0;
-    drawLine(TPointD(x, y), pos, horizontal, isDecimal);
+    drawLine(painter, TPointD(x, y), pos, horizontal, isDecimal);
     while (y > x) {
       if (d < 0) {
         d          = d + 4 * x + 6;
@@ -648,7 +646,7 @@ void drawEmptyCircle(int thick, const TPointD &mousePos, bool isPencil,
         y--;
       }
       x++;
-      drawLine(TPointD(x, y), pos, horizontal, isDecimal);
+      drawLine(painter, TPointD(x, y), pos, horizontal, isDecimal);
     }
   }
 }
@@ -673,7 +671,7 @@ public:
 
   void updateTranslation() override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void update(const TToonzImageP &ti, const TPointD &pos);
   void saveUndo();
@@ -912,15 +910,15 @@ TPointD EraserTool::fixMousePos(TPointD pos, bool precise) {
 
 //------------------------------------------------------------------------
 
-void EraserTool::draw() {
+void EraserTool::draw(TToolPainter &painter) {
   if (m_eraseType.getValue() == SEGMENTERASE &&
       Preferences::instance()->getFillOnlySavebox()) {
     TToonzImageP image = (TToonzImageP)getImage(false);
     if (image && !image->getBBox().isEmpty()) {
       TRectD bbox = ToonzImageUtils::convertRasterToWorld(
           convert(image->getBBox()), image);
-      drawRect(bbox * image->getSubsampling(), TPixel32(210, 210, 210), 0xF0F0,
-               true);
+      drawRect(painter, bbox * image->getSubsampling(), TPixel32(210, 210, 210),
+               0xF0F0, true);
     }
   }
 
@@ -936,10 +934,10 @@ void EraserTool::draw() {
   if (m_eraseType.getValue() == RECTERASE) {
     TPixel color = TPixel32::Red;
     if (m_multi.getValue() && m_firstFrameSelected)
-      drawRect(m_firstRect, color, 0x3F33, true);
+      drawRect(painter, m_firstRect, color, 0x3F33, true);
 
     if (m_selecting || (m_multi.getValue() && !m_firstFrameSelected))
-      drawRect(m_selectingRect, color, 0xFFFF, true);
+      drawRect(painter, m_selectingRect, color, 0xFFFF, true);
   }
   if (m_eraseType.getValue() == NORMALERASE) {
     // If toggled off, don't draw brush outline
@@ -955,10 +953,10 @@ void EraserTool::draw() {
     if ((ToonzCheck::instance()->getChecks() & ToonzCheck::eInk) ||
         (ToonzCheck::instance()->getChecks() & ToonzCheck::ePaint) ||
         (ToonzCheck::instance()->getChecks() & ToonzCheck::eInk1))
-      glColor3d(0.5, 0.8, 0.8);
+      painter.setColor(0.5, 0.8, 0.8);
     else
-      glColor3d(1.0, 0.0, 0.0);
-    drawEmptyCircle(tround(m_cleanerSize), m_brushPos,
+      painter.setColor(1.0, 0.0, 0.0);
+    drawEmptyCircle(painter, tround(m_cleanerSize), m_brushPos,
                     (m_pencil.getValue() || m_colorType.getValue() == AREAS),
                     lx % 2 == 0, ly % 2 == 0);
   }
@@ -967,27 +965,27 @@ void EraserTool::draw() {
        m_eraseType.getValue() == SEGMENTERASE) &&
       m_multi.getValue()) {
     TPixel color = TPixel32::Red;
-    tglColor(color);
-    if (m_firstStroke) drawStrokeCenterline(*m_firstStroke, 1);
+    painter.setColor(color);
+    if (m_firstStroke) painter.drawStrokeCenterline(*m_firstStroke, 1);
   }
   if (m_eraseType.getValue() == POLYLINEERASE && !m_polyline.empty()) {
     TPixel color = TPixel32::Red;
-    tglColor(color);
-    tglDrawCircle(m_polyline[0], 2);
-    glBegin(GL_LINE_STRIP);
-    for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-    tglVertex(m_mousePos);
-    glEnd();
+    painter.setColor(color);
+    painter.drawCircle(m_polyline[0], 2);
+    painter.begin(TToolPainter::LineStrip);
+    for (UINT i = 0; i < m_polyline.size(); i++) painter.vertex(m_polyline[i]);
+    painter.vertex(m_mousePos);
+    painter.end();
   } else if ((m_eraseType.getValue() == FREEHANDERASE ||
               m_eraseType.getValue() == SEGMENTERASE) &&
              !m_track.isEmpty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    glPushMatrix();
-    drawAllFragments(m_track);
-    glPopMatrix();
+    painter.setColor(color);
+    painter.save();
+    drawAllFragments(painter, m_track);
+    painter.restore();
   }
 }
 

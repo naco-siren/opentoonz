@@ -8,7 +8,6 @@
 #include "assistantellipse.h"
 
 // TnzCore includes
-#include <tgl.h>
 
 // std includes
 #include <limits>
@@ -229,7 +228,8 @@ public:
   }
 
 public:
-  void draw(TToolViewport *, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     TAffine ellipseMatrix = calcEllipseMatrix();
     if (ellipseMatrix.isZero()) return;
     
@@ -239,22 +239,20 @@ public:
 
     // common data about viewport
     const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
-    TAffine4 modelview, projection;
-    glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-    glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-    TAffine matrix = (projection*modelview).get2d();
+    TAffine matrix    = painter.toVisibleArea();
     TAffine matrixInv = matrix.inv();
 
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize       = painter.pixelSize();
     const double crossSize = 0.1;
     double alpha = getDrawingAlpha(enabled);
     double gridAlpha = getDrawingGridAlpha();
-    
-    drawSegment( ellipseMatrix*TPointD(-crossSize, 0.0),
-                 ellipseMatrix*TPointD( crossSize, 0.0), pixelSize, alpha);
-    drawSegment( ellipseMatrix*TPointD(0.0, -crossSize),
-                 ellipseMatrix*TPointD(0.0,  crossSize), pixelSize, alpha);
-    TAssistantEllipse::drawEllipse(ellipseMatrix, matrixInv, pixelSize, alpha);
+
+    drawSegment(painter, ellipseMatrix * TPointD(-crossSize, 0.0),
+                ellipseMatrix * TPointD(crossSize, 0.0), pixelSize, alpha);
+    drawSegment(painter, ellipseMatrix * TPointD(0.0, -crossSize),
+                ellipseMatrix * TPointD(0.0, crossSize), pixelSize, alpha);
+    TAssistantEllipse::drawEllipse(painter, ellipseMatrix, matrixInv, pixelSize,
+                                   alpha);
 
     const TPointD *bound = getGrid() && getGridDepth() ? &m_gridD0.position : nullptr;
     const TPointD *boundA = nullptr;
@@ -263,20 +261,20 @@ public:
     
     if (getGrid()) {
       TAssistantEllipse::drawParallelGrid(
-        ellipseMatrix, m_grid0.position, m_grid1.position,
-        boundA, boundB, true, false, false, gridAlpha );
+          painter, ellipseMatrix, m_grid0.position, m_grid1.position, boundA,
+          boundB, true, false, false, gridAlpha);
       TAssistantEllipse::drawParallelGrid(
-        ellipseMatrix2, m_grid0.position, m_grid1.position,
-        boundA, boundB, true, false, false, gridAlpha );
+          painter, ellipseMatrix2, m_grid0.position, m_grid1.position, boundA,
+          boundB, true, false, false, gridAlpha);
     }
 
     if (getGridDepth()) {
       TAssistantEllipse::drawParallelGrid(
-        ellipseMatrix, m_gridD0.position, m_gridD1.position,
-        boundB, boundA, false, true, false, gridAlpha );
+          painter, ellipseMatrix, m_gridD0.position, m_gridD1.position, boundB,
+          boundA, false, true, false, gridAlpha);
       TAssistantEllipse::drawParallelGrid(
-        ellipseMatrix2, m_gridD0.position, m_gridD1.position,
-        boundB, boundA, false, true, false, gridAlpha );
+          painter, ellipseMatrix2, m_gridD0.position, m_gridD1.position, boundB,
+          boundA, false, true, false, gridAlpha);
     }
     
     if (bound) {
@@ -289,23 +287,18 @@ public:
         TAngleRangeSet ranges;
         ranges.add( TAngleRangeSet::fromDouble(-M_PI/2), TAngleRangeSet::fromDouble(M_PI/2) );
         TAssistantEllipse::drawEllipseRanges(
-          ranges,
-          ellipseMatrix*TAffine::scale(bx, 1),
-          matrixInv,
-          pixelSize,
-          alpha );
-        
+            painter, ranges, ellipseMatrix * TAffine::scale(bx, 1), matrixInv,
+            pixelSize, alpha);
+
         ranges.clear();
         ranges.add( TAngleRangeSet::fromDouble(0.0), TAngleRangeSet::fromDouble(M_PI) );
         TAssistantEllipse::drawEllipseRanges(
-          ranges,
-          ellipseMatrix*TAffine::scale(1, by),
-          matrixInv,
-          pixelSize,
-          alpha );
-        
+            painter, ranges, ellipseMatrix * TAffine::scale(1, by), matrixInv,
+            pixelSize, alpha);
+
         TPointD bb = bound == boundA ? TPointD(0, 0) : b/sqrt(r);
-        drawSegment( ellipseMatrix*b, ellipseMatrix*bb, pixelSize, alpha );
+        drawSegment(painter, ellipseMatrix * b, ellipseMatrix * bb, pixelSize,
+                    alpha);
       }
     }
   }

@@ -8,7 +8,6 @@
 #include "tcolorstyles.h"
 #include "toonz/cleanupcolorstyles.h"
 #include "trasterimage.h"
-#include "tgl.h"
 #include "tenv.h"
 #include "tstroke.h"
 
@@ -28,7 +27,7 @@
 #include "tools/stylepicker.h"
 #include "tools/toolutils.h"
 #include "tools/RGBpicker.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 
 #define NORMAL_PICK L"Normal"
 #define RECT_PICK L"Rectangular"
@@ -267,7 +266,7 @@ void RGBPickerTool::onImageChanged() {
   m_makePick = false;
 }
 
-void RGBPickerTool::draw() {
+void RGBPickerTool::draw(TToolPainter &painter) {
   double pixelSize2 = getPixelSize() * getPixelSize();
   m_thick           = sqrt(pixelSize2) / 2.0;
   if (m_makePick) {
@@ -296,26 +295,26 @@ void RGBPickerTool::draw() {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Red;
-    ToolUtils::drawRect(m_drawingRect, color, 0x3F33, true);
+    ToolUtils::drawRect(painter, m_drawingRect, color, 0x3F33, true);
   } else if (m_pickType.getValue() == POLYLINE_PICK &&
              !m_drawingPolyline.empty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    tglDrawCircle(m_drawingPolyline[0], 2);
-    glBegin(GL_LINE_STRIP);
+    painter.setColor(color);
+    painter.drawCircle(m_drawingPolyline[0], 2);
+    painter.begin(TToolPainter::LineStrip);
     for (UINT i = 0; i < m_drawingPolyline.size(); i++)
-      tglVertex(m_drawingPolyline[i]);
-    tglVertex(m_mousePosition);
-    glEnd();
+      painter.vertex(m_drawingPolyline[i]);
+    painter.vertex(m_mousePosition);
+    painter.end();
   } else if (m_pickType.getValue() == FREEHAND_PICK &&
              !m_drawingTrack.isEmpty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    drawAllFragments(m_drawingTrack);
+    painter.setColor(color);
+    drawAllFragments(painter, m_drawingTrack);
   }
 }
 

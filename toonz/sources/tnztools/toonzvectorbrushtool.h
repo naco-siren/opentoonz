@@ -155,7 +155,7 @@ public:
   }
   TTool *inputGetTool() override { return this; };
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void onEnter() override;
   void onLeave() override;

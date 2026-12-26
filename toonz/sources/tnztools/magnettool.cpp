@@ -9,8 +9,6 @@
 #include "tstrokedeformations.h"
 #include "tmathutil.h"
 #include "tproperty.h"
-#include "drawutil.h"
-#include "tgl.h"  // drawutil.h no longer brings it (8d)
 #include "tcurveutil.h"
 
 #include "toonz/tobjecthandle.h"
@@ -64,7 +62,8 @@ acceleration of the curve
 */
 //-----------------------------------------------------------------------------
 
-void drawQuadratic(const TQuadratic &quad, double pixelSize) {
+void drawQuadratic(TToolPainter &painter, const TQuadratic &quad,
+                   double pixelSize) {
   double m_min_step_at_normal_size = computeStep(quad, pixelSize);
 
   // It draws the curve as a linear piecewise approximation
@@ -88,17 +87,17 @@ void drawQuadratic(const TQuadratic &quad, double pixelSize) {
   if (h < 0 || isAlmostZero(h)) return;
 
   // It draws the whole curve, using forward differencing
-  glBegin(GL_LINE_STRIP);  // The curve starts from scP0
-  glVertex2d(scP0.x, scP0.y);
+  painter.begin(TToolPainter::LineStrip);  // The curve starts from scP0
+  painter.vertex(scP0.x, scP0.y);
 
   for (double t = h; t < 1; t = t + h) {
     P  = P + D1;
     D1 = D1 + D2;
-    glVertex2d(P.x, P.y);
+    painter.vertex(P.x, P.y);
   }
 
-  glVertex2d(scP2.x, scP2.y);  // The curve ends in scP2
-  glEnd();
+  painter.vertex(scP2.x, scP2.y);  // The curve ends in scP2
+  painter.end();
 }
 
 }  // namespace
@@ -398,44 +397,44 @@ lefrightButtonDown(p);
     invalidate();
   };
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     TVectorImageP vi = TImageP(getImage(true));
     if (!vi) return;
 
     // TAffine viewMatrix = getViewer()->getViewMatrix();
-    // glPushMatrix();
-    // tglMultMatrix(viewMatrix);
+    // painter.save();
+    // painter.concat(viewMatrix);
 
     double pointSize = m_toolSize.getValue();
 
-    tglColor(TPixel32::Red);
-    tglDrawCircle(m_pointAtMove, pointSize);
+    painter.setColor(TPixel32::Red);
+    painter.drawCircle(m_pointAtMove, pointSize);
 
     if (!m_active) {
-      // glPopMatrix();
+      // painter.restore();
       return;
     }
 
     TPointD delta = m_pointAtMouseDown - m_startingPos;
 
-    //    glPushMatrix();
-    // tglMultMatrix(m_referenceMatrix);
+    //    painter.save();
+    // painter.concat(m_referenceMatrix);
 
     if (!m_strokeHit.empty())
       for (UINT i = 0; i < m_strokeHit.size(); ++i)
-        drawStrokeCenterline(*m_strokeHit[i], getPixelSize());
+        painter.drawStrokeCenterline(*m_strokeHit[i], getPixelSize());
 
-    tglColor(TPixel32::Red);
+    painter.setColor(TPixel32::Red);
     UINT i, j;
 
     for (i = 0; i < m_strokeToModify.size(); ++i)
       for (j = 0; j < m_strokeToModify[i].m_splittedToMove.size(); ++j) {
         TStroke *temp = m_strokeToModify[i].m_splittedToMove[j];
-        drawStrokeCenterline(*temp, getPixelSize());
+        painter.drawStrokeCenterline(*temp, getPixelSize());
       }
 
-    //    glPopMatrix();
-    // glPopMatrix();
+    //    painter.restore();
+    // painter.restore();
   }
 
   void onActivate() override {

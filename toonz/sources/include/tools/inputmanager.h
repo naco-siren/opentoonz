@@ -4,6 +4,8 @@
 #define INPUTMANAGER_INCLUDED
 
 // TnzTools includes
+#include "toonz/viewer/toolpainter.h"
+
 #include <tools/tooltimer.h>
 #include <tools/inputstate.h>
 #include <tools/track.h>
@@ -78,11 +80,12 @@ public:
   virtual TRectD calcDrawBoundsTrack(const TTrack &track) { return TRectD(); }
   virtual TRectD calcDrawBounds(const TTrackList &tracks, const THoverList &hovers);
 
-  virtual void drawTrack(const TTrack &track) { }
-  virtual void drawHover(const TPointD &hover) { }
-  virtual void drawTracks(const TTrackList &tracks);
-  virtual void drawHovers(const THoverList &hovers);
-  virtual void draw(const TTrackList &tracks, const THoverList &hovers);
+  virtual void drawTrack(TToolPainter &painter, const TTrack &track) {}
+  virtual void drawHover(TToolPainter &painter, const TPointD &hover) {}
+  virtual void drawTracks(TToolPainter &painter, const TTrackList &tracks);
+  virtual void drawHovers(TToolPainter &painter, const THoverList &hovers);
+  virtual void draw(TToolPainter &painter, const TTrackList &tracks,
+                    const THoverList &hovers);
 
   virtual void deactivate() { }
 };
@@ -245,7 +248,7 @@ public:
   void hoverEvent(const THoverList &hovers);
 
   TRectD calcDrawBounds();
-  void draw();
+  void draw(TToolPainter &painter);
 
   static TInputState::TouchId genTouchId();
 };

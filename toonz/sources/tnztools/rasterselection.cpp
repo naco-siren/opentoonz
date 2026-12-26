@@ -6,7 +6,6 @@
 #include "tools/toolhandle.h"
 #include "tpaletteutil.h"
 #include "trop.h"
-#include "drawutil.h"
 #include "tconvert.h"
 #include "timagecache.h"
 #include "tpixelutils.h"

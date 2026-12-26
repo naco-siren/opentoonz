@@ -2,6 +2,7 @@
 
 #include "geometrictool.h"
 #include "toonz/tpalettehandle.h"
+#include "drawutil.h"
 #include "tools/toolhandle.h"
 #include "tools/toolcommandids.h"
 #include "toonz/tobjecthandle.h"
@@ -17,7 +18,6 @@
 #include "tools/cursors.h"
 #include "tproperty.h"
 #include "ttoonzimage.h"
-#include "drawutil.h"
 #include "tvectorimage.h"
 #include "tenv.h"
 #include "bluredbrush.h"
@@ -46,7 +46,6 @@
 #include <QRadialGradient>
 #include <vector>
 #include <map>
-#include "tgl.h"
 
 using namespace ToolUtils;
 
@@ -651,12 +650,12 @@ public:
   virtual void mouseMove(const TPointD &p, const TMouseEvent &e) {};
   virtual bool keyDown(const TKeyEvent &event) { return false; }
   virtual void onEnter() {};
-  virtual void draw() {};
+  virtual void draw(TToolPainter &painter) {};
   virtual void onActivate() {};
   virtual void onDeactivate() {};
   virtual void onImageChanged() {};
   TPointD calculateSnap(TPointD pos);
-  void drawSnap();
+  void drawSnap(TToolPainter &painter);
   TPointD getSnap(TPointD pos);
   void resetSnap();
   TPointD checkGuideSnapping(TPointD pos);
@@ -745,7 +744,7 @@ public:
   }  // W_ToolOptions_ShapeRect"; }
 
   TStroke *makeStroke() const override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &realPos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
@@ -771,7 +770,7 @@ public:
     return "Circle";
   }  // W_ToolOptions_ShapeCircle";}
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   TStroke *makeStroke() const override;
@@ -813,7 +812,7 @@ public:
 
   void addVertex(const TPointD &pos);
   void moveSpeed(const TPointD &delta);
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
@@ -879,7 +878,7 @@ public:
     return "Line";
   }  // W_ToolOptions_ShapePolyline";}
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
@@ -905,7 +904,7 @@ public:
     return "Ellipse";
   }  // W_ToolOptions_ShapeEllipse";}
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &realPos, const TMouseEvent &e) override;
   TStroke *makeStroke() const override;
@@ -943,7 +942,7 @@ public:
   std::string getName() const override { return "MultiArc"; }
 
   TStroke *makeStroke() const override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
@@ -1053,7 +1052,7 @@ public:
   }  // W_ToolOptions_ShapePolygon";}
 
   TStroke *makeStroke() const override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
@@ -1342,13 +1341,13 @@ void GeometricTool::onEnter() {
 }
 
 //--------------------------------------------------------------------------------------------------
-void GeometricTool::draw() {
+void GeometricTool::draw(TToolPainter &painter) {
   if (m_isRotatingOrMoving) {
-    tglColor(m_color);
-    drawStrokeCenterline(*m_rotatedStroke, sqrt(tglGetPixelSize2()));
+    painter.setColor(m_color);
+    painter.drawStrokeCenterline(*m_rotatedStroke, painter.pixelSize());
     return;
   }
-  if (m_primitive) m_primitive->draw();
+  if (m_primitive) m_primitive->draw(painter);
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1867,14 +1866,14 @@ GeometricTool GeometricRasterFullColorTool(TTool::RasterImage |
 
 //====================================================================================================
 
-void Primitive::drawSnap() {
+void Primitive::drawSnap(TToolPainter &painter) {
   // snapping
   if ((m_param->m_targetType & TTool::Vectors) && m_param->m_snap.getValue()) {
     m_param->m_pixelSize = m_tool->getPixelSize();
     double thick         = 6.0 * m_param->m_pixelSize;
     if (m_param->m_foundSnap) {
-      tglColor(TPixelD(0.1, 0.9, 0.1));
-      tglDrawCircle(m_param->m_snapPoint, thick);
+      painter.setColor(TPixelD(0.1, 0.9, 0.1));
+      painter.drawCircle(m_param->m_snapPoint, thick);
     }
   }
 }
@@ -1969,18 +1968,18 @@ TPointD Primitive::checkGuideSnapping(TPointD pos) {
 // Rectangle Primitive Class Implementation
 //-----------------------------------------------------------------------------
 
-void RectanglePrimitive::draw() {
-  drawSnap();
+void RectanglePrimitive::draw(TToolPainter &painter) {
+  drawSnap(painter);
   if (m_isEditing || m_isPrompting ||
       areAlmostEqual(m_selectingRect.x0, m_selectingRect.x1) ||
       areAlmostEqual(m_selectingRect.y0, m_selectingRect.y1)) {
-    tglColor(m_isEditing ? m_color : TPixel32::Green);
-    glBegin(GL_LINE_LOOP);
-    tglVertex(m_selectingRect.getP00());
-    tglVertex(m_selectingRect.getP01());
-    tglVertex(m_selectingRect.getP11());
-    tglVertex(m_selectingRect.getP10());
-    glEnd();
+    painter.setColor(m_isEditing ? m_color : TPixel32::Green);
+    painter.begin(TToolPainter::LineLoop);
+    painter.vertex(m_selectingRect.getP00());
+    painter.vertex(m_selectingRect.getP01());
+    painter.vertex(m_selectingRect.getP11());
+    painter.vertex(m_selectingRect.getP10());
+    painter.end();
   }
 }
 
@@ -2158,11 +2157,11 @@ void RectanglePrimitive::onEnter() {
 // Circle Primitive Class Implementation
 //-----------------------------------------------------------------------------
 
-void CirclePrimitive::draw() {
-  drawSnap();
+void CirclePrimitive::draw(TToolPainter &painter) {
+  drawSnap(painter);
   if (m_isEditing || m_isPrompting) {
-    tglColor(m_isEditing ? m_color : TPixel32::Green);
-    tglDrawCircle(m_centre, m_radius);
+    painter.setColor(m_isEditing ? m_color : TPixel32::Green);
+    painter.drawCircle(m_centre, m_radius);
   }
 }
 
@@ -2329,12 +2328,12 @@ void MultiLinePrimitive::moveSpeed(const TPointD &delta) {
 
 //-----------------------------------------------------------------------------
 
-void MultiLinePrimitive::draw() {
+void MultiLinePrimitive::draw(TToolPainter &painter) {
   // remove unused variable 'size' // UINT size = m_vertex.size();
-  drawSnap();
+  drawSnap(painter);
 
   if ((m_isEditing || m_isPrompting) && !m_vertex.empty()) {
-    tglColor(m_isEditing ? m_color : TPixel32::Green);
+    painter.setColor(m_isEditing ? m_color : TPixel32::Green);
     std::vector<TPointD> points;
     points.assign(m_vertex.begin(), m_vertex.end());
     int count = points.size();
@@ -2352,38 +2351,38 @@ void MultiLinePrimitive::draw() {
     double pixelSize = m_tool->getPixelSize();
 
     TStroke *stroke = new TStroke(points);
-    drawStrokeCenterline(*stroke, pixelSize);
+    painter.drawStrokeCenterline(*stroke, pixelSize);
     delete stroke;
 
     if (m_vertex.size() > 1) {
-      tglColor(TPixel(79, 128, 255));
+      painter.setColor(TPixel(79, 128, 255));
       int index = (count < 5) ? count - 1 : count - 5;
       // Draw the previous speedOut (which is current only if count < 5)
       TPointD p0 = m_vertex[index];
       TPointD p1 = m_vertex[index - 1];
       if (tdistance(p0, p1) > 0.1) {
-        tglDrawSegment(p0, p1);
-        tglDrawDisk(p0, 2 * pixelSize);
-        tglDrawDisk(p1, 4 * pixelSize);
+        painter.drawSegment(p0, p1);
+        painter.drawDisk(p0, 2 * pixelSize);
+        painter.drawDisk(p1, 4 * pixelSize);
       }
       // Draw current speedIn/Out if count > 5
       if (m_speedMoved && count > 5) {
         TPointD p0 = m_vertex[count - 1];
         TPointD p1 = m_vertex[count - 2];
         TPointD p2 = m_vertex[count - 3];
-        tglDrawSegment(p0, p2);
-        tglDrawDisk(p0, 2 * pixelSize);
-        tglDrawDisk(p1, 4 * pixelSize);
-        tglDrawDisk(p2, 2 * pixelSize);
+        painter.drawSegment(p0, p2);
+        painter.drawDisk(p0, 2 * pixelSize);
+        painter.drawDisk(p1, 4 * pixelSize);
+        painter.drawDisk(p2, 2 * pixelSize);
       }
     }
 
     if (m_closed)
-      tglColor(TPixel32((m_color.r + 127) % 255, m_color.g,
-                        (m_color.b + 127) % 255, m_color.m));
+      painter.setColor(TPixel32((m_color.r + 127) % 255, m_color.g,
+                                (m_color.b + 127) % 255, m_color.m));
     else
-      tglColor(m_color);
-    tglDrawCircle(m_vertex[0], joinDistance * pixelSize);
+      painter.setColor(m_color);
+    painter.drawCircle(m_vertex[0], joinDistance * pixelSize);
   }
 }
 
@@ -2590,18 +2589,18 @@ void MultiLinePrimitive::onImageChanged() { onActivate(); }
 // Line Primitive Class Implementation
 //-----------------------------------------------------------------------------
 
-void LinePrimitive::draw() {
+void LinePrimitive::draw(TToolPainter &painter) {
   // remove unused variable 'size' // UINT size = m_vertex.size();
-  drawSnap();
+  drawSnap(painter);
 
-  tglColor(TPixel32::Red);
+  painter.setColor(TPixel32::Red);
 
   if (m_isEditing || m_isPrompting) {
-    glBegin(GL_LINE_STRIP);
-    tglVertex(m_vertex[0]);
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(m_vertex[0]);
 
-    tglVertex(m_mousePosition);
-    glEnd();
+    painter.vertex(m_mousePosition);
+    painter.end();
   }
 }
 
@@ -2699,22 +2698,22 @@ void LinePrimitive::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
 // Ellipse Primitive Class Implementation
 //-----------------------------------------------------------------------------
 
-void EllipsePrimitive::draw() {
-  drawSnap();
+void EllipsePrimitive::draw(TToolPainter &painter) {
+  drawSnap(painter);
   if (m_isEditing || m_isPrompting ||
       areAlmostEqual(m_selectingRect.x0, m_selectingRect.x1) ||
       areAlmostEqual(m_selectingRect.y0, m_selectingRect.y1)) {
-    tglColor(m_isEditing ? m_color : TPixel32::Green);
+    painter.setColor(m_isEditing ? m_color : TPixel32::Green);
     TPointD centre = TPointD((m_selectingRect.x0 + m_selectingRect.x1) * 0.5,
                              (m_selectingRect.y0 + m_selectingRect.y1) * 0.5);
 
-    glPushMatrix();
-    tglMultMatrix(TScale(centre, m_selectingRect.x1 - m_selectingRect.x0,
-                         m_selectingRect.y1 - m_selectingRect.y0));
-    tglDrawCircle(centre, 0.5);
+    painter.save();
+    painter.concat(TScale(centre, m_selectingRect.x1 - m_selectingRect.x0,
+                          m_selectingRect.y1 - m_selectingRect.y0));
+    painter.drawCircle(centre, 0.5);
 
-    glPopMatrix();
-    drawRect(m_selectingRect, m_color, 0x5555, true);
+    painter.restore();
+    drawRect(painter, m_selectingRect, m_color, 0x5555, true);
   }
 }
 
@@ -2827,53 +2826,54 @@ void EllipsePrimitive::onEnter() {
 // Arc Primitive Class Implementation
 //-----------------------------------------------------------------------------
 
-void MultiArcPrimitive::draw() {
-  drawSnap();
+void MultiArcPrimitive::draw(TToolPainter &painter) {
+  drawSnap(painter);
 
   double pixelSize = m_tool->getPixelSize();
 
   switch (m_clickNumber) {
   case 1:
-    tglColor(m_color);
-    tglDrawSegment(m_startPoint, m_endPoint);
+    painter.setColor(m_color);
+    painter.drawSegment(m_startPoint, m_endPoint);
 
     if (m_stroke) {
-      drawStrokeCenterline(*m_stroke, sqrt(tglGetPixelSize2()));
+      painter.drawStrokeCenterline(*m_stroke, painter.pixelSize());
       TPointD firstPoint = m_stroke->getControlPoint(0);
       if (firstPoint == m_endPoint) {
-        tglColor(TPixel32((m_color.r + 127) % 255, m_color.g,
-                          (m_color.b + 127) % 255, m_color.m));
+        painter.setColor(TPixel32((m_color.r + 127) % 255, m_color.g,
+                                  (m_color.b + 127) % 255, m_color.m));
       }
-      tglDrawCircle(m_stroke->getControlPoint(0), joinDistance * pixelSize);
+      painter.drawCircle(m_stroke->getControlPoint(0),
+                         joinDistance * pixelSize);
     }
 
     break;
 
   case 2:
-    tglColor(m_isPrompting ? TPixel32::Green : m_color);
+    painter.setColor(m_isPrompting ? TPixel32::Green : m_color);
     if (!m_isPrompting) {
-      glLineStipple(1, 0x5555);
-      glEnable(GL_LINE_STIPPLE);
-      glBegin(GL_LINE_STRIP);
-      tglVertex(m_startPoint);
-      tglVertex(m_centralPoint);
-      tglVertex(m_endPoint);
-      glEnd();
-      glDisable(GL_LINE_STIPPLE);
+      painter.setStipple(0x5555);
+      painter.begin(TToolPainter::LineStrip);
+      painter.vertex(m_startPoint);
+      painter.vertex(m_centralPoint);
+      painter.vertex(m_endPoint);
+      painter.end();
+      painter.setSolid();
     }
 
-    if (m_stroke) drawStrokeCenterline(*m_stroke, sqrt(tglGetPixelSize2()));
+    if (m_stroke) painter.drawStrokeCenterline(*m_stroke, painter.pixelSize());
 
     if (m_strokeTemp)
-      drawStrokeCenterline(*m_strokeTemp, sqrt(tglGetPixelSize2()));
+      painter.drawStrokeCenterline(*m_strokeTemp, painter.pixelSize());
 
     if (m_stroke) {
       TPointD firstPoint = m_stroke->getControlPoint(0);
       if (firstPoint == m_endPoint) {
-        tglColor(TPixel32((m_color.r + 127) % 255, m_color.g,
-                          (m_color.b + 127) % 255, m_color.m));
+        painter.setColor(TPixel32((m_color.r + 127) % 255, m_color.g,
+                                  (m_color.b + 127) % 255, m_color.m));
       }
-      tglDrawCircle(m_stroke->getControlPoint(0), joinDistance * pixelSize);
+      painter.drawCircle(m_stroke->getControlPoint(0),
+                         joinDistance * pixelSize);
     }
     break;
   };
@@ -3205,10 +3205,10 @@ void MultiArcPrimitive::onEnter() {
 // Polygon Primitive Class Declaration
 //-----------------------------------------------------------------------------
 
-void PolygonPrimitive::draw() {
-  drawSnap();
+void PolygonPrimitive::draw(TToolPainter &painter) {
+  drawSnap(painter);
   if (!m_isEditing && !m_isPrompting) return;
-  tglColor(m_isEditing ? m_color : TPixel32::Green);
+  painter.setColor(m_isEditing ? m_color : TPixel32::Green);
 
   int edgeCount = m_param->m_edgeCount.getValue();
   if (edgeCount == 0) return;
@@ -3216,12 +3216,13 @@ void PolygonPrimitive::draw() {
   double angleDiff = M_2PI / edgeCount;
   double angle     = (3 * M_PI + angleDiff) * 0.5;
 
-  glBegin(GL_LINE_LOOP);
+  painter.begin(TToolPainter::LineLoop);
   for (int i = 0; i < edgeCount; i++) {
-    tglVertex(m_centre + TPointD(cos(angle) * m_radius, sin(angle) * m_radius));
+    painter.vertex(m_centre +
+                   TPointD(cos(angle) * m_radius, sin(angle) * m_radius));
     angle += angleDiff;
   }
-  glEnd();
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------

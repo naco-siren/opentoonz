@@ -1,7 +1,6 @@
 
 
 #include "edittoolgadgets.h"
-#include "tgl.h"
 #include "toonz/tfxhandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/tframehandle.h"
@@ -29,7 +28,7 @@
 
 using namespace EditToolGadgets;
 
-GLdouble FxGadget::m_selectedColor[3] = {0.2, 0.8, 0.1};
+double FxGadget::m_selectedColor[3] = {0.2, 0.8, 0.1};
 
 namespace {
 TPointD hadamard(const TPointD &v1, const TPointD &v2) {
@@ -38,17 +37,16 @@ TPointD hadamard(const TPointD &v1, const TPointD &v2) {
 
 #define SPIN_NUMVERTS 72
 
-void drawSpinField(const TRectD geom, const TPointD center,
-                   const double lineInterval, const double e_aspect_ratio,
-                   const double e_angle) {
-  static GLdouble vertices[SPIN_NUMVERTS * 2];
+void drawSpinField(TToolPainter &painter, const TRectD geom,
+                   const TPointD center, const double lineInterval,
+                   const double e_aspect_ratio, const double e_angle) {
+  static TPointD vertices[SPIN_NUMVERTS];
   static bool isInitialized = false;
   if (!isInitialized) {
     isInitialized = true;
     for (int r = 0; r < SPIN_NUMVERTS; r++) {
       double theta        = 2.0 * M_PI * (double)r / (double)SPIN_NUMVERTS;
-      vertices[r * 2]     = std::cos(theta);
-      vertices[r * 2 + 1] = std::sin(theta);
+      vertices[r]         = TPointD(std::cos(theta), std::sin(theta));
     }
   }
   // obtain the nearest and the furthest pos inside the geom
@@ -82,46 +80,42 @@ void drawSpinField(const TRectD geom, const TPointD center,
   int minId = (int)std::ceil(minDist / lineInterval);
   int maxId = (int)std::floor(maxDist / lineInterval);
 
-  glColor3dv(FxGadget::m_selectedColor);
+  painter.setColor(FxGadget::m_selectedColor);
 
-  glEnableClientState(GL_VERTEX_ARRAY);
-  glLineStipple(1, 0x00FF);
-  glEnable(GL_LINE_STIPPLE);
+  painter.setStipple(0x00FF);
 
-  glVertexPointer(2, GL_DOUBLE, 0, vertices);
+  painter.save();
 
-  glPushMatrix();
-
-  glTranslated(center.x, center.y, 0.0);
-  glRotated(e_angle, 0., 0., 1.);
-  glScaled(scale[0] * lineInterval, scale[1] * lineInterval, 1.);
+  painter.translate(center.x, center.y);
+  painter.rotate(e_angle);
+  painter.scale(scale[0] * lineInterval, scale[1] * lineInterval);
 
   for (int id = minId; id <= maxId; id++) {
     if (id == 0) continue;
     if (id % 2 == 0)
-      glColor3dv(FxGadget::m_selectedColor);
+      painter.setColor(FxGadget::m_selectedColor);
     else
-      glColor3d(0, 0, 1);
+      painter.setColor(0, 0, 1);
 
-    glPushMatrix();
-    glScaled((double)id, (double)id, 1.);
-    // draw using vertex array
-    glDrawArrays(GL_LINE_LOOP, 0, SPIN_NUMVERTS);
-    glPopMatrix();
+    painter.save();
+    painter.scale(id);
+    painter.begin(TToolPainter::LineLoop);
+    for (const TPointD &p : vertices) painter.vertex(p);
+    painter.end();
+    painter.restore();
   }
 
-  glDisable(GL_LINE_STIPPLE);
-  glDisableClientState(GL_VERTEX_ARRAY);
-  glPopMatrix();
+  painter.setSolid();
+  painter.restore();
 }
 
 #define RADIAL_FIELD_NUMSEGMENTS 5
 #define RADIAL_COMPASS_NUMSEGMENTS 20
 
-void drawRadialField(const TRectD geom, const TPointD center,
-                     const double lineInterval, const double e_aspect_ratio,
-                     const double e_angle, const double twist,
-                     const double pivot) {
+void drawRadialField(TToolPainter &painter, const TRectD geom,
+                     const TPointD center, const double lineInterval,
+                     const double e_aspect_ratio, const double e_angle,
+                     const double twist, const double pivot) {
   // obtain the nearest and the furthest pos inside the geom
   TPointD nearestPos;
   nearestPos.x   = (center.x <= geom.x0)   ? geom.x0
@@ -182,51 +176,43 @@ void drawRadialField(const TRectD geom, const TPointD center,
 
   int unitDist =
       std::pow(2, (maxId - 1)) - ((minId == 0) ? 0 : std::pow(2, (minId - 1)));
-  GLdouble *vertices =
-      new GLdouble[(unitDist * RADIAL_FIELD_NUMSEGMENTS + 1) * 2];
+  std::vector<TPointD> vertices(unitDist * RADIAL_FIELD_NUMSEGMENTS + 1);
 
   double radiStep = (lineInterval / M_PI) / (double)RADIAL_FIELD_NUMSEGMENTS;
   double tmpRad =
       (minId == 0) ? 0. : (std::pow(2, (minId - 1)) * lineInterval / M_PI);
   for (int v = 0; v < unitDist * RADIAL_FIELD_NUMSEGMENTS + 1; v++) {
-    double tw           = twist * tmpRad / pivot;
-    vertices[v * 2]     = tmpRad * std::cos(tw);
-    vertices[v * 2 + 1] = tmpRad * std::sin(tw);
+    double tw   = twist * tmpRad / pivot;
+    vertices[v] = TPointD(tmpRad * std::cos(tw), tmpRad * std::sin(tw));
     tmpRad += radiStep;
   }
 
-  glColor3d(0, 0, 1);
-  glEnableClientState(GL_VERTEX_ARRAY);
-  glLineStipple(1, 0x00FF);
-  glEnable(GL_LINE_STIPPLE);
+  painter.setColor(0, 0, 1);
+  painter.setStipple(0x00FF);
 
-  glVertexPointer(2, GL_DOUBLE, 0, vertices);
+  painter.save();
 
-  glPushMatrix();
-
-  glTranslated(center.x, center.y, 0.0);
-  glRotated(e_angle, 0., 0., 1.);
-  glScaled(scale[0], scale[1], 1.);
+  painter.translate(center.x, center.y);
+  painter.rotate(e_angle);
+  painter.scale(scale[0], scale[1]);
   int vertexIdOffset =
       (minId == 0) ? 0 : std::pow(2, (minId - 1)) * RADIAL_FIELD_NUMSEGMENTS;
   for (auto line : infoList) {
-    glPushMatrix();
-    glRotated(line.anglePos, 0., 0., 1.);
+    painter.save();
+    painter.rotate(line.anglePos);
     int startId = (line.birthId == 0) ? 0
                                       : std::pow(2, (line.birthId - 1)) *
                                                 RADIAL_FIELD_NUMSEGMENTS -
                                             vertexIdOffset;
-    // draw using vertex array
-    glDrawArrays(GL_LINE_STRIP, startId,
-                 unitDist * RADIAL_FIELD_NUMSEGMENTS - startId);
-    glPopMatrix();
+    painter.begin(TToolPainter::LineStrip);
+    for (int v = startId; v < unitDist * RADIAL_FIELD_NUMSEGMENTS; v++)
+      painter.vertex(vertices[v]);
+    painter.end();
+    painter.restore();
   }
 
-  glDisable(GL_LINE_STIPPLE);
-  glDisableClientState(GL_VERTEX_ARRAY);
-  glPopMatrix();
-
-  delete[] vertices;
+  painter.setSolid();
+  painter.restore();
 }
 
 }  // namespace
@@ -392,28 +378,28 @@ void FxGadget::setValue(const TPointParamP &param, const TPointD &pos) {
 
 //---------------------------------------------------------------------------
 
-void FxGadget::setPixelSize() {
-  setPixelSize(sqrt(tglGetPixelSize2()) * m_controller->getDevPixRatio());
+void FxGadget::setPixelSize(TToolPainter &painter) {
+  setPixelSize(painter.pixelSize() * m_controller->getDevPixRatio());
 }
 
 //---------------------------------------------------------------------------
 
-void FxGadget::drawTooltip(const TPointD &tooltipPos,
+void FxGadget::drawTooltip(TToolPainter &painter, const TPointD &tooltipPos,
                            std::string tooltipPosText) {
-  double unit = sqrt(tglGetPixelSize2()) * m_controller->getDevPixRatio();
-  glPushMatrix();
-  glTranslated(tooltipPos.x, tooltipPos.y, 0.0);
+  double unit = painter.pixelSize() * m_controller->getDevPixRatio();
+  painter.save();
+  painter.translate(tooltipPos.x, tooltipPos.y);
   double sc = unit * 1.6;
-  glScaled(sc, sc, 1);
-  tglDrawText(TPointD(8, -3), tooltipPosText);
-  glPopMatrix();
+  painter.scale(sc, sc);
+  painter.drawText(TPointD(8, -3), tooltipPosText);
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
 
-void FxGadget::drawDot(const TPointD &pos) {
+void FxGadget::drawDot(TToolPainter &painter, const TPointD &pos) {
   double r = getPixelSize() * 3;
-  tglDrawRect(pos.x - r, pos.y - r, pos.x + r, pos.y + r);
+  painter.drawRect(pos.x - r, pos.y - r, pos.x + r, pos.y + r);
 }
 
 //---------------------------------------------------------------------------
@@ -459,7 +445,7 @@ public:
     addParam(m_yParam);
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   TPointD getPoint() const {
     return TPointD(getValue(m_xParam), getValue(m_yParam));
@@ -471,35 +457,35 @@ public:
 
 //---------------------------------------------------------------------------
 
-void PointFxGadget::draw(bool picking) {
-  setPixelSize();
+void PointFxGadget::draw(TToolPainter &painter, bool picking) {
+  setPixelSize(painter);
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
   TPointD pos(getPoint());
   double unit = getPixelSize();
-  glPushMatrix();
-  glTranslated(pos.x, pos.y, 0);
+  painter.save();
+  painter.translate(pos.x, pos.y);
   double r = unit * 3;
   double d = unit * 6;
-  glBegin(GL_LINES);
-  glVertex2d(-d, 0);
-  glVertex2d(-r, 0);
-  glVertex2d(d, 0);
-  glVertex2d(r, 0);
-  glVertex2d(0, -d);
-  glVertex2d(0, -r);
-  glVertex2d(0, d);
-  glVertex2d(0, r);
-  glEnd();
-  tglDrawRect(-r, -r, r, r);
-  glPopMatrix();
-  glPopName();
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(-d, 0);
+  painter.vertex(-r, 0);
+  painter.vertex(d, 0);
+  painter.vertex(r, 0);
+  painter.vertex(0, -d);
+  painter.vertex(0, -r);
+  painter.vertex(0, d);
+  painter.vertex(0, r);
+  painter.end();
+  painter.drawRect(-r, -r, r, r);
+  painter.restore();
+  painter.popId();
 
   if (isSelected()) {
-    drawTooltip(pos + TPointD(7, 3) * unit, getLabel());
+    drawTooltip(painter, pos + TPointD(7, 3) * unit, getLabel());
   }
 }
 
@@ -529,7 +515,7 @@ public:
 
   TPointD getCenter() const;
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -543,27 +529,26 @@ TPointD RadiusFxGadget::getCenter() const {
 
 //---------------------------------------------------------------------------
 
-void RadiusFxGadget::draw(bool picking) {
+void RadiusFxGadget::draw(TToolPainter &painter, bool picking) {
   if (!m_radius) return;
 
-  setPixelSize();
+  setPixelSize(painter);
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
   double radius  = getValue(m_radius);
   TPointD center = getCenter();
 
-  glLineStipple(1, 0xAAAA);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawCircle(center, radius);
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(center + TPointD(0.707, 0.707) * radius);
-  glPopName();
+  painter.setStipple(0xAAAA);
+  painter.drawCircle(center, radius);
+  painter.setSolid();
+  drawDot(painter, center + TPointD(0.707, 0.707) * radius);
+  painter.popId();
 
   if (isSelected()) {
-    drawTooltip(center + TPointD(0.707, 0.707) * radius, getLabel());
+    drawTooltip(painter, center + TPointD(0.707, 0.707) * radius, getLabel());
   }
 }
 
@@ -601,7 +586,7 @@ public:
     return TPointD(cos(angle), sin(angle));
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -609,36 +594,35 @@ public:
 
 //---------------------------------------------------------------------------
 
-void DistanceFxGadget::draw(bool picking) {
+void DistanceFxGadget::draw(TToolPainter &painter, bool picking) {
   if (!m_distance) return;
-  setPixelSize();
-  glColor3d(0, 0, 1);
+  setPixelSize(painter);
+  painter.setColor(0, 0, 1);
   double d = getValue(m_distance) * getScaleFactor();
   TPointD dir(getDirection());
   TPointD u = rotate90(dir) * (getPixelSize() * 10);
 
-  tglDrawSegment(-u, u);
+  painter.drawSegment(-u, u);
 
-  glPushName(getId());
+  painter.pushId(getId());
 
   TPointD b, c;
   b = dir * (d * 0.5);
   c = b - dir * d;
 
-  tglDrawSegment(b - u, b + u);
-  tglDrawCircle(b, getPixelSize() * 5);
+  painter.drawSegment(b - u, b + u);
+  painter.drawCircle(b, getPixelSize() * 5);
 
-  tglDrawSegment(c - u, c + u);
-  tglDrawCircle(c, getPixelSize() * 5);
+  painter.drawSegment(c - u, c + u);
+  painter.drawCircle(c, getPixelSize() * 5);
 
-  glPopName();
+  painter.popId();
 
-  glLineStipple(1, 0xAAAA);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawSegment(b, c);
-  glDisable(GL_LINE_STIPPLE);
+  painter.setStipple(0xAAAA);
+  painter.drawSegment(b, c);
+  painter.setSolid();
   if (isSelected()) {
-    drawTooltip(b + TPointD(5, 5) * getPixelSize(), getLabel());
+    drawTooltip(painter, b + TPointD(5, 5) * getPixelSize(), getLabel());
   }
 }
 
@@ -666,7 +650,7 @@ public:
   AngleFxGadget(FxGadgetController *controller, const TDoubleParamP &param,
                 const TPointD &pos);
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -682,33 +666,33 @@ AngleFxGadget::AngleFxGadget(FxGadgetController *controller,
 
 //---------------------------------------------------------------------------
 
-void AngleFxGadget::draw(bool picking) {
+void AngleFxGadget::draw(TToolPainter &painter, bool picking) {
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
-  double pixelSize = sqrt(tglGetPixelSize2()) * m_controller->getDevPixRatio();
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
+  double pixelSize = painter.pixelSize() * m_controller->getDevPixRatio();
   double r         = pixelSize * 40;
   double a = pixelSize * 10, b = pixelSize * 5;
-  tglDrawCircle(m_pos, r);
+  painter.drawCircle(m_pos, r);
   double phi = getValue(m_param);
-  glPushMatrix();
-  glTranslated(m_pos.x, m_pos.y, 0);
-  glRotated(phi, 0, 0, 1);
-  glBegin(GL_LINES);
-  glVertex2d(0, 0);
-  glVertex2d(r, 0);
-  glVertex2d(r, 0);
-  glVertex2d(r - a, b);
-  glVertex2d(r, 0);
-  glVertex2d(r - a, -b);
-  glEnd();
-  glPopMatrix();
-  glPopName();
+  painter.save();
+  painter.translate(m_pos.x, m_pos.y);
+  painter.rotate(phi);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(0, 0);
+  painter.vertex(r, 0);
+  painter.vertex(r, 0);
+  painter.vertex(r - a, b);
+  painter.vertex(r, 0);
+  painter.vertex(r - a, -b);
+  painter.end();
+  painter.restore();
+  painter.popId();
 
   if (isSelected()) {
-    drawTooltip(m_pos + TPointD(0.707, 0.707) * r, getLabel());
+    drawTooltip(painter, m_pos + TPointD(0.707, 0.707) * r, getLabel());
   }
 }
 
@@ -740,7 +724,7 @@ public:
                      const TDoubleParamP &startAngle,
                      const TDoubleParamP &endAngle, const TPointParamP &center);
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -765,15 +749,15 @@ AngleRangeFxGadget::AngleRangeFxGadget(FxGadgetController *controller,
 
 //---------------------------------------------------------------------------
 
-void AngleRangeFxGadget::draw(bool picking) {
+void AngleRangeFxGadget::draw(TToolPainter &painter, bool picking) {
   auto setColorById = [&](int id) {
     if (isSelected(id))
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
+      painter.setColor(0, 0, 1);
   };
 
-  double pixelSize = sqrt(tglGetPixelSize2()) * m_controller->getDevPixRatio();
+  double pixelSize = painter.pixelSize() * m_controller->getDevPixRatio();
   double r         = pixelSize * 200;
   double a         = pixelSize * 30;
 
@@ -781,68 +765,68 @@ void AngleRangeFxGadget::draw(bool picking) {
   double start   = getValue(m_startAngle);
   double end     = getValue(m_endAngle);
 
-  glPushMatrix();
-  glTranslated(center.x, center.y, 0);
+  painter.save();
+  painter.translate(center.x, center.y);
 
   setColorById(StartAngle);
-  glPushMatrix();
-  glPushName(getId() + StartAngle);
-  glRotated(start, 0, 0, 1);
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(0, 0);
-  glVertex2d(r, 0);
+  painter.save();
+  painter.pushId(getId() + StartAngle);
+  painter.rotate(start);
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(0, 0);
+  painter.vertex(r, 0);
   // expand handle while dragging
-  if (m_handle == StartAngle) glVertex2d(r * 5.0, 0);
-  glEnd();
-  glPopName();
+  if (m_handle == StartAngle) painter.vertex(r * 5.0, 0);
+  painter.end();
+  painter.popId();
 
-  glPushMatrix();
-  glTranslated(r * 1.05, 0, 0.0);
-  glScaled(pixelSize * 1.6, pixelSize * 1.6, 1);
-  glRotated(-start, 0, 0, 1);
-  tglDrawText(TPointD(0, 0), "Start Angle");
-  glPopMatrix();
+  painter.save();
+  painter.translate(r * 1.05, 0);
+  painter.scale(pixelSize * 1.6, pixelSize * 1.6);
+  painter.rotate(-start);
+  painter.drawText(TPointD(0, 0), "Start Angle");
+  painter.restore();
 
-  glPopMatrix();
+  painter.restore();
 
   setColorById(EndAngle);
-  glPushMatrix();
-  glPushName(getId() + EndAngle);
-  glRotated(end, 0, 0, 1);
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(0, 0);
-  glVertex2d(r, 0);
+  painter.save();
+  painter.pushId(getId() + EndAngle);
+  painter.rotate(end);
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(0, 0);
+  painter.vertex(r, 0);
   // expand handle while dragging
-  if (m_handle == EndAngle) glVertex2d(r * 5.0, 0);
-  glEnd();
+  if (m_handle == EndAngle) painter.vertex(r * 5.0, 0);
+  painter.end();
 
-  glPopName();
-  glPushMatrix();
-  glTranslated(r * 1.05, 0, 0.0);
-  glScaled(pixelSize * 1.6, pixelSize * 1.6, 1);
-  glRotated(-end, 0, 0, 1);
-  tglDrawText(TPointD(0, 0), "End Angle");
-  glPopMatrix();
+  painter.popId();
+  painter.save();
+  painter.translate(r * 1.05, 0);
+  painter.scale(pixelSize * 1.6, pixelSize * 1.6);
+  painter.rotate(-end);
+  painter.drawText(TPointD(0, 0), "End Angle");
+  painter.restore();
 
-  glPopMatrix();
+  painter.restore();
 
   // draw arc
   while (end <= start) end += 360.0;
 
-  glColor3d(0, 0, 1);
-  glBegin(GL_LINE_STRIP);
+  painter.setColor(0, 0, 1);
+  painter.begin(TToolPainter::LineStrip);
   double angle  = start;
   double dAngle = 5.0;
   while (angle <= end) {
     double rad = angle / M_180_PI;
-    glVertex2d(a * std::cos(rad), a * std::sin(rad));
+    painter.vertex(a * std::cos(rad), a * std::sin(rad));
     angle += dAngle;
   }
   if (angle != end)
-    glVertex2d(a * std::cos(end / M_180_PI), a * std::sin(end / M_180_PI));
-  glEnd();
+    painter.vertex(a * std::cos(end / M_180_PI), a * std::sin(end / M_180_PI));
+  painter.end();
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
@@ -898,7 +882,7 @@ public:
     addParam(param);
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override {}
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -906,39 +890,38 @@ public:
 
 //---------------------------------------------------------------------------
 
-void DiamondFxGadget::draw(bool picking) {
-  setPixelSize();
+void DiamondFxGadget::draw(TToolPainter &painter, bool picking) {
+  setPixelSize(painter);
 
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
   double size = getValue(m_param);
   double r    = 3 * getPixelSize();
 
-  glLineStipple(1, 0xAAAA);
-  glEnable(GL_LINE_STIPPLE);
-  glBegin(GL_LINES);
-  glVertex2d(-size + r, r);
-  glVertex2d(-r, size - r);
-  glVertex2d(r, size - r);
-  glVertex2d(size - r, r);
-  glVertex2d(size - r, -r);
-  glVertex2d(r, -size + r);
-  glVertex2d(-r, -size + r);
-  glVertex2d(-size + r, -r);
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(-size, 0);
-  drawDot(size, 0);
-  drawDot(0, -size);
-  drawDot(0, size);
+  painter.setStipple(0xAAAA);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(-size + r, r);
+  painter.vertex(-r, size - r);
+  painter.vertex(r, size - r);
+  painter.vertex(size - r, r);
+  painter.vertex(size - r, -r);
+  painter.vertex(r, -size + r);
+  painter.vertex(-r, -size + r);
+  painter.vertex(-size + r, -r);
+  painter.end();
+  painter.setSolid();
+  drawDot(painter, -size, 0);
+  drawDot(painter, size, 0);
+  drawDot(painter, 0, -size);
+  drawDot(painter, 0, size);
 
   double d = getPixelSize() * 3;
-  glPopName();
+  painter.popId();
   if (isSelected()) {
-    drawTooltip(TPointD(d, size - d), getLabel());
+    drawTooltip(painter, TPointD(d, size - d), getLabel());
   }
 }
 
@@ -963,7 +946,7 @@ public:
     if (ly) addParam(ly);
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override {}
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -971,36 +954,35 @@ public:
 
 //---------------------------------------------------------------------------
 
-void SizeFxGadget::draw(bool picking) {
-  setPixelSize();
+void SizeFxGadget::draw(TToolPainter &painter, bool picking) {
+  setPixelSize(painter);
 
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
   double lx = getValue(m_lx), ly = m_ly ? getValue(m_ly) : lx;
   double r = getPixelSize() * 3;
 
-  glLineStipple(1, 0xCCCC);
-  glEnable(GL_LINE_STIPPLE);
-  glBegin(GL_LINES);
-  glVertex2d(0, 0);
-  glVertex2d(lx, 0);
-  glVertex2d(0, 0);
-  glVertex2d(0, ly);
-  glVertex2d(lx, 0);
-  glVertex2d(lx, ly - r);
-  glVertex2d(0, ly);
-  glVertex2d(lx - r, ly);
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(lx, ly);
+  painter.setStipple(0xCCCC);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(0, 0);
+  painter.vertex(lx, 0);
+  painter.vertex(0, 0);
+  painter.vertex(0, ly);
+  painter.vertex(lx, 0);
+  painter.vertex(lx, ly - r);
+  painter.vertex(0, ly);
+  painter.vertex(lx - r, ly);
+  painter.end();
+  painter.setSolid();
+  drawDot(painter, lx, ly);
 
   double d = getPixelSize() * 3;
-  glPopName();
+  painter.popId();
   if (isSelected()) {
-    drawTooltip(TPointD(lx, ly), getLabel());
+    drawTooltip(painter, TPointD(lx, ly), getLabel());
   }
 }
 
@@ -1041,7 +1023,7 @@ public:
     return m_center ? getValue(m_center) : TPointD();
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -1049,40 +1031,39 @@ public:
 
 //---------------------------------------------------------------------------
 
-void RectFxGadget::draw(bool picking) {
-  setPixelSize();
+void RectFxGadget::draw(TToolPainter &painter, bool picking) {
+  setPixelSize(painter);
 
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
-  glPushMatrix();
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
+  painter.save();
   TPointD center = getCenter();
-  glTranslated(center.x, center.y, 0);
+  painter.translate(center.x, center.y);
   double w_2 = 0.5 * getValue(m_width);
   double h_2 = 0.5 * getValue(m_height);
   double r   = getPixelSize() * 3;
 
-  glLineStipple(1, 0xCCCC);
-  glEnable(GL_LINE_STIPPLE);
-  glBegin(GL_LINES);
-  glVertex2d(-w_2 + r, -h_2);
-  glVertex2d(w_2 - r, -h_2);
-  glVertex2d(-w_2 + r, h_2);
-  glVertex2d(w_2 - r, h_2);
-  glVertex2d(-w_2, -h_2 + r);
-  glVertex2d(-w_2, h_2 - r);
-  glVertex2d(w_2, -h_2 + r);
-  glVertex2d(w_2, h_2 - r);
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(w_2, h_2);
-  drawDot(-w_2, h_2);
-  drawDot(w_2, -h_2);
-  drawDot(-w_2, -h_2);
+  painter.setStipple(0xCCCC);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(-w_2 + r, -h_2);
+  painter.vertex(w_2 - r, -h_2);
+  painter.vertex(-w_2 + r, h_2);
+  painter.vertex(w_2 - r, h_2);
+  painter.vertex(-w_2, -h_2 + r);
+  painter.vertex(-w_2, h_2 - r);
+  painter.vertex(w_2, -h_2 + r);
+  painter.vertex(w_2, h_2 - r);
+  painter.end();
+  painter.setSolid();
+  drawDot(painter, w_2, h_2);
+  drawDot(painter, -w_2, h_2);
+  drawDot(painter, w_2, -h_2);
+  drawDot(painter, -w_2, -h_2);
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
@@ -1133,47 +1114,46 @@ public:
     addParam(lengthParam);
   }
 
-  void draw(bool picking) override {
-    setPixelSize();
+  void draw(TToolPainter &painter, bool picking) override {
+    setPixelSize(painter);
     if (isSelected())
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
-    glPushName(getId());
+      painter.setColor(0, 0, 1);
+    painter.pushId(getId());
     double pixelSize = getPixelSize();
     double r         = getValue(m_lengthParam);
     double a = pixelSize * 10, b = pixelSize * 5, c = pixelSize * 4;
-    // tglDrawCircle(m_pos, r);
+    // painter.drawCircle(m_pos, r);
     double phi = getValue(m_phiParam);
-    glPushMatrix();
-    glTranslated(m_pos.x, m_pos.y, 0);
-    glRotated(phi, 0, 0, 1);
+    painter.save();
+    painter.translate(m_pos.x, m_pos.y);
+    painter.rotate(phi);
     double rr = r - c;
     if (rr > 0) {
-      glLineStipple(1, 0xAAAA);
-      glEnable(GL_LINE_STIPPLE);
-      glBegin(GL_LINE_STRIP);
-      glVertex2d(0, 0);
-      glVertex2d(rr, 0);
-      glEnd();
-      glDisable(GL_LINE_STIPPLE);
+      painter.setStipple(0xAAAA);
+      painter.begin(TToolPainter::LineStrip);
+      painter.vertex(0, 0);
+      painter.vertex(rr, 0);
+      painter.end();
+      painter.setSolid();
     }
-    glBegin(GL_LINES);
-    glVertex2d(rr, 0);
-    glVertex2d(rr - a, b);
-    glVertex2d(rr, 0);
-    glVertex2d(rr - a, -b);
-    glEnd();
-    glTranslated(r, 0, 0);
-    glRotated(-phi, 0, 0, 1);
-    drawDot(0, 0);
-    glPopMatrix();
-    glPopName();
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(rr, 0);
+    painter.vertex(rr - a, b);
+    painter.vertex(rr, 0);
+    painter.vertex(rr - a, -b);
+    painter.end();
+    painter.translate(r, 0);
+    painter.rotate(-phi);
+    drawDot(painter, 0, 0);
+    painter.restore();
+    painter.popId();
 
     if (isSelected()) {
       double phiRad      = phi * M_PI_180;
       TPointD toolTipPos = m_pos + r * TPointD(cos(phiRad), sin(phiRad));
-      drawTooltip(toolTipPos, getLabel());
+      drawTooltip(painter, toolTipPos, getLabel());
     }
   }
 
@@ -1202,13 +1182,13 @@ public:
     addParam(pb->getY());
   }
 
-  void draw(bool picking) override {
-    setPixelSize();
+  void draw(TToolPainter &painter, bool picking) override {
+    setPixelSize(painter);
     if (isSelected())
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
-    // glPushName(getId());
+      painter.setColor(0, 0, 1);
+    // painter.pushId(getId());
     double pixelSize = getPixelSize();
     TPointD pa       = getValue(m_pa);
     TPointD pb       = getValue(m_pb);
@@ -1224,18 +1204,17 @@ public:
 
       TPointD pbb = pb - u * c;
       if (ab - c > 0) {
-        glLineStipple(1, 0xAAAA);
-        glEnable(GL_LINE_STIPPLE);
-        tglDrawSegment(pa, pbb);
-        glDisable(GL_LINE_STIPPLE);
+        painter.setStipple(0xAAAA);
+        painter.drawSegment(pa, pbb);
+        painter.setSolid();
       }
-      tglDrawSegment(pbb, pbb - u * a + v * b);
-      tglDrawSegment(pbb, pbb - u * a - v * b);
+      painter.drawSegment(pbb, pbb - u * a + v * b);
+      painter.drawSegment(pbb, pbb - u * a - v * b);
       // drawDot(pa);
       // drawDot(pb);
     }  // else
        // drawDot(pa);
-    // glPopName();
+    // painter.popId();
   }
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override {}
@@ -1283,14 +1262,14 @@ public:
     addParam(bottomLeft->getY());
   }
 
-  void draw(bool picking) override {
+  void draw(TToolPainter &painter, bool picking) override {
     int idBase = getId();
 
     auto setColorById = [&](int id) {
       if (isSelected(id))
-        glColor3dv(m_selectedColor);
+        painter.setColor(m_selectedColor);
       else
-        glColor3d(0, 0, 1);
+        painter.setColor(0, 0, 1);
     };
 
     auto id2Str = [](const HANDLE handleId) -> std::string {
@@ -1310,42 +1289,41 @@ public:
 
     auto drawPoint = [&](const TPointD &pos, int id) {
       setColorById(id);
-      glPushName(idBase + id);
+      painter.pushId(idBase + id);
       double unit = getPixelSize();
-      glPushMatrix();
-      glTranslated(pos.x, pos.y, 0);
+      painter.save();
+      painter.translate(pos.x, pos.y);
       double r = unit * 3;
-      tglDrawRect(-r, -r, r, r);
-      glPopMatrix();
-      glPopName();
+      painter.drawRect(-r, -r, r, r);
+      painter.restore();
+      painter.popId();
 
       if (isSelected(id) && id >= TopLeft && id <= BottomLeft) {
-        drawTooltip(pos + TPointD(7, 3) * unit,
+        drawTooltip(painter, pos + TPointD(7, 3) * unit,
                     id2Str((HANDLE)id) + getLabel());
       }
     };
 
-    setPixelSize();
+    setPixelSize(painter);
 
     // lines for moving all vertices
-    glPushName(idBase + Body);
+    painter.pushId(idBase + Body);
     setColorById(Body);
     double pixelSize    = getPixelSize();
     TPointD topLeft     = getValue(m_TL);
     TPointD topRight    = getValue(m_TR);
     TPointD bottomRight = getValue(m_BR);
     TPointD bottomLeft  = getValue(m_BL);
-    glLineStipple(1, 0xCCCC);
-    glEnable(GL_LINE_STIPPLE);
-    glBegin(GL_LINE_STRIP);
-    tglVertex(topLeft);
-    tglVertex(topRight);
-    tglVertex(bottomRight);
-    tglVertex(bottomLeft);
-    tglVertex(topLeft);
-    glEnd();
-    glDisable(GL_LINE_STIPPLE);
-    glPopName();
+    painter.setStipple(0xCCCC);
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(topLeft);
+    painter.vertex(topRight);
+    painter.vertex(bottomRight);
+    painter.vertex(bottomLeft);
+    painter.vertex(topLeft);
+    painter.end();
+    painter.setSolid();
+    painter.popId();
 
     // corners
     drawPoint(topLeft, TopLeft);
@@ -1521,7 +1499,7 @@ public:
                       const TPointParamP &startPoint,
                       const TPointParamP &endPoint);
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -1542,105 +1520,105 @@ LinearRangeFxGadget::LinearRangeFxGadget(FxGadgetController *controller,
 
 //---------------------------------------------------------------------------
 
-void LinearRangeFxGadget::draw(bool picking) {
+void LinearRangeFxGadget::draw(TToolPainter &painter, bool picking) {
   auto setColorById = [&](int id) {
     if (isSelected(id))
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
+      painter.setColor(0, 0, 1);
   };
 
   auto drawPoint = [&]() {
     double r = getPixelSize() * 3;
     double d = getPixelSize() * 6;
-    glBegin(GL_LINES);
-    glVertex2d(-d, 0);
-    glVertex2d(-r, 0);
-    glVertex2d(d, 0);
-    glVertex2d(r, 0);
-    glVertex2d(0, -d);
-    glVertex2d(0, -r);
-    glVertex2d(0, d);
-    glVertex2d(0, r);
-    glEnd();
-    tglDrawRect(-r, -r, r, r);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-d, 0);
+    painter.vertex(-r, 0);
+    painter.vertex(d, 0);
+    painter.vertex(r, 0);
+    painter.vertex(0, -d);
+    painter.vertex(0, -r);
+    painter.vertex(0, d);
+    painter.vertex(0, r);
+    painter.end();
+    painter.drawRect(-r, -r, r, r);
   };
 
-  setPixelSize();
+  setPixelSize(painter);
   double r = getPixelSize() * 200;
   double a = getPixelSize() * 5;
 
   TPointD start = getValue(m_start);
   TPointD end   = getValue(m_end);
 
-  glPushMatrix();
+  painter.save();
 
   if (start != end) {
     // draw lines perpendicular to the line between ends
     double angle = std::atan2(start.x - end.x, end.y - start.y) * M_180_PI;
     // start
     setColorById(Start);
-    glPushMatrix();
-    glTranslated(start.x, start.y, 0);
-    glRotated(angle, 0, 0, 1);
-    if (m_handle == Start) glScaled(5.0, 1.0, 1.0);
-    glBegin(GL_LINES);
-    glVertex2d(-r, 0);
-    glVertex2d(r, 0);
-    glEnd();
-    glPopMatrix();
+    painter.save();
+    painter.translate(start.x, start.y);
+    painter.rotate(angle);
+    if (m_handle == Start) painter.scale(5.0, 1.0);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-r, 0);
+    painter.vertex(r, 0);
+    painter.end();
+    painter.restore();
     // end
     setColorById(End);
-    glPushMatrix();
-    glTranslated(end.x, end.y, 0);
-    glRotated(angle, 0, 0, 1);
-    if (m_handle == End) glScaled(5.0, 1.0, 1.0);
-    glBegin(GL_LINE_STRIP);
-    glVertex2d(-r, 0);
-    glVertex2d(r, 0);
-    glEnd();
-    glPopMatrix();
+    painter.save();
+    painter.translate(end.x, end.y);
+    painter.rotate(angle);
+    if (m_handle == End) painter.scale(5.0, 1.0);
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(-r, 0);
+    painter.vertex(r, 0);
+    painter.end();
+    painter.restore();
 
     // line body
     setColorById(Body);
-    glPushName(getId() + Body);
-    glBegin(GL_LINES);
-    glVertex2d(start.x, start.y);
-    glVertex2d(end.x, end.y);
-    glEnd();
+    painter.pushId(getId() + Body);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(start.x, start.y);
+    painter.vertex(end.x, end.y);
+    painter.end();
     // small dash at the center
-    glPushMatrix();
-    glTranslated((start.x + end.x) / 2.0, (start.y + end.y) / 2.0, 0);
-    glRotated(angle, 0, 0, 1);
-    glBegin(GL_LINES);
-    glVertex2d(-a, 0);
-    glVertex2d(a, 0);
-    glEnd();
-    glPopMatrix();
-    glPopName();
+    painter.save();
+    painter.translate((start.x + end.x) / 2.0, (start.y + end.y) / 2.0);
+    painter.rotate(angle);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-a, 0);
+    painter.vertex(a, 0);
+    painter.end();
+    painter.restore();
+    painter.popId();
   }
 
   // start point
   setColorById(Start);
-  glPushName(getId() + Start);
-  glPushMatrix();
-  glTranslated(start.x, start.y, 0);
+  painter.pushId(getId() + Start);
+  painter.save();
+  painter.translate(start.x, start.y);
   drawPoint();
-  glPopMatrix();
-  glPopName();
-  drawTooltip(start + TPointD(7, 3) * getPixelSize(), "Start");
+  painter.restore();
+  painter.popId();
+  drawTooltip(painter, start + TPointD(7, 3) * getPixelSize(), "Start");
 
   // end point
   setColorById(End);
-  glPushName(getId() + End);
-  glPushMatrix();
-  glTranslated(end.x, end.y, 0);
+  painter.pushId(getId() + End);
+  painter.save();
+  painter.translate(end.x, end.y);
   drawPoint();
-  glPopMatrix();
-  glPopName();
-  drawTooltip(end + TPointD(7, 3) * getPixelSize(), "End");
+  painter.restore();
+  painter.popId();
+  drawTooltip(painter, end + TPointD(7, 3) * getPixelSize(), "End");
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
@@ -1713,7 +1691,7 @@ public:
                   const TDoubleParamP &ellipse_angle        = TDoubleParamP(),
                   const TDoubleParamP &twist                = TDoubleParamP());
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -1741,42 +1719,42 @@ CompassFxGadget::CompassFxGadget(FxGadgetController *controller,
 
 //---------------------------------------------------------------------------
 
-void CompassFxGadget::draw(bool picking) {
+void CompassFxGadget::draw(TToolPainter &painter, bool picking) {
   auto setColorById = [&](int id) {
     if (isSelected(id))
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
+      painter.setColor(0, 0, 1);
   };
 
   auto drawArrow = [&]() {
     double arrowLength = getPixelSize() * 20;
     double arrowTip    = getPixelSize() * 5;
 
-    glBegin(GL_LINES);
-    glVertex2d(-arrowLength, 0.0);
-    glVertex2d(arrowLength, 0.0);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-arrowLength, 0.0);
+    painter.vertex(arrowLength, 0.0);
 
-    glVertex2d(-arrowLength + arrowTip, arrowTip);
-    glVertex2d(-arrowLength, 0.0);
+    painter.vertex(-arrowLength + arrowTip, arrowTip);
+    painter.vertex(-arrowLength, 0.0);
 
-    glVertex2d(-arrowLength + arrowTip, -arrowTip);
-    glVertex2d(-arrowLength, 0.0);
+    painter.vertex(-arrowLength + arrowTip, -arrowTip);
+    painter.vertex(-arrowLength, 0.0);
 
-    glVertex2d(arrowLength - arrowTip, arrowTip);
-    glVertex2d(arrowLength, 0.0);
+    painter.vertex(arrowLength - arrowTip, arrowTip);
+    painter.vertex(arrowLength, 0.0);
 
-    glVertex2d(arrowLength - arrowTip, -arrowTip);
-    glVertex2d(arrowLength, 0.0);
-    glEnd();
+    painter.vertex(arrowLength - arrowTip, -arrowTip);
+    painter.vertex(arrowLength, 0.0);
+    painter.end();
   };
 
-  setPixelSize();
+  setPixelSize(painter);
   double lineHalf     = getPixelSize() * 100;
   double lineInterval = getPixelSize() * 50;
   double r            = getPixelSize() * 3;
 
-  glPushMatrix();
+  painter.save();
 
   TPointD center = getValue(m_center);
   double dCenter = norm(center);
@@ -1791,12 +1769,12 @@ void CompassFxGadget::draw(bool picking) {
   if (dCenter > lineHalf) {
     handleVec = normalize(center) * lineHalf;
     setColorById(Body);
-    glPushName(getId() + Body);
-    glBegin(GL_LINES);
-    glVertex2d(handleVec.x * 0.95, handleVec.y * 0.95);
-    glVertex2d(-handleVec.x * 0.95, -handleVec.y * 0.95);
-    glEnd();
-    glPopName();
+    painter.pushId(getId() + Body);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(handleVec.x * 0.95, handleVec.y * 0.95);
+    painter.vertex(-handleVec.x * 0.95, -handleVec.y * 0.95);
+    painter.end();
+    painter.popId();
 
     double angle = std::atan2(-center.y, -center.x) * M_180_PI;
     double theta = M_180_PI * lineInterval / dCenter;
@@ -1806,58 +1784,58 @@ void CompassFxGadget::draw(bool picking) {
         m_ellipse_angle) {
       TRectD geom = m_controller->getGeometry();
       if (m_isSpin)
-        drawSpinField(geom, center, lineInterval, e_aspect_ratio, e_angle);
+        drawSpinField(painter, geom, center, lineInterval, e_aspect_ratio,
+                      e_angle);
       else
-        drawRadialField(geom, center, lineInterval, e_aspect_ratio, e_angle,
-                        twist, pivot);
+        drawRadialField(painter, geom, center, lineInterval, e_aspect_ratio,
+                        e_angle, twist, pivot);
 
     } else {
       // draw guides
-      glColor3d(0, 0, 1);
-      glLineStipple(1, 0x00FF);
-      glEnable(GL_LINE_STIPPLE);
-      glPushMatrix();
-      glTranslated(center.x, center.y, 0);
+      painter.setColor(0, 0, 1);
+      painter.setStipple(0x00FF);
+      painter.save();
+      painter.translate(center.x, center.y);
       if (!m_isSpin) {  // radial direction
 
         if (areAlmostEqual(twist, 0.0)) {
           for (int i = -3; i <= 3; i++) {
             if (i == 0) continue;
 
-            glPushMatrix();
-            glRotated(theta * (double)i + angle, 0, 0, 1);
-            glBegin(GL_LINES);
-            glVertex2d(dCenter - lineHalf, 0.0);
-            glVertex2d(dCenter + lineHalf, 0.0);
-            glEnd();
-            glPopMatrix();
+            painter.save();
+            painter.rotate(theta * (double)i + angle);
+            painter.begin(TToolPainter::Lines);
+            painter.vertex(dCenter - lineHalf, 0.0);
+            painter.vertex(dCenter + lineHalf, 0.0);
+            painter.end();
+            painter.restore();
           }
         } else if (areAlmostEqual(e_aspect_ratio, 1.0)) {  // twist case
           for (int i = -3; i <= 3; i++) {
             if (i == 0) continue;
 
-            glPushMatrix();
-            glRotated(theta * (double)i + angle, 0, 0, 1);
+            painter.save();
+            painter.rotate(theta * (double)i + angle);
 
-            glBegin(GL_LINE_STRIP);
+            painter.begin(TToolPainter::LineStrip);
             for (int j = 0; j <= RADIAL_COMPASS_NUMSEGMENTS; j++) {
               double tmp_d = dCenter - lineHalf +
                              (double)j * 2.0 * lineHalf /
                                  (double)RADIAL_COMPASS_NUMSEGMENTS;
               double tmp_tw_radian = twist * (tmp_d - dCenter) / pivot;
-              glVertex2d(tmp_d * std::cos(tmp_tw_radian),
-                         tmp_d * std::sin(tmp_tw_radian));
+              painter.vertex(tmp_d * std::cos(tmp_tw_radian),
+                             tmp_d * std::sin(tmp_tw_radian));
             }
-            glEnd();
-            glPopMatrix();
+            painter.end();
+            painter.restore();
           }
         } else {  // elliptical + twist case
           double scale[2];
           scale[0] = 2.0 * e_aspect_ratio / (e_aspect_ratio + 1);
           scale[1] = scale[0] / e_aspect_ratio;
-          glPushMatrix();
-          glRotated(e_angle, 0., 0., 1.);
-          glScaled(scale[0], scale[1], 1.);
+          painter.save();
+          painter.rotate(e_angle);
+          painter.scale(scale[0], scale[1]);
 
           QTransform tr =
               QTransform().rotate(e_angle).scale(scale[0], scale[1]).inverted();
@@ -1872,7 +1850,7 @@ void CompassFxGadget::draw(bool picking) {
             tmp_angle_radian   = std::atan2(lineCenter.y(), lineCenter.x());
             double dLineCenter = QVector2D(lineCenter).length();
             double tmpLineHalf = lineHalf * dLineCenter / dCenter;
-            glBegin(GL_LINE_STRIP);
+            painter.begin(TToolPainter::LineStrip);
             for (int j = 0; j <= RADIAL_COMPASS_NUMSEGMENTS; j++) {
               double tmp_d = dLineCenter - tmpLineHalf +
                              (double)j * 2.0 * tmpLineHalf /
@@ -1881,31 +1859,31 @@ void CompassFxGadget::draw(bool picking) {
 
               QPointF p(tmp_d * std::cos(tmp_angle_radian + tmp_tw_radian),
                         tmp_d * std::sin(tmp_angle_radian + tmp_tw_radian));
-              glVertex2d(p.x(), p.y());
+              painter.vertex(p.x(), p.y());
             }
-            glEnd();
+            painter.end();
           }
-          glPopMatrix();
+          painter.restore();
         }
       } else {  // rotational direction
         if (areAlmostEqual(e_aspect_ratio, 1.0)) {
           for (int i = -2; i <= 2; i++) {
             double tmpRad  = dCenter + (double)i * lineInterval;
             double d_angle = (lineInterval / dCenter) * 6.0 / 10.0;
-            glBegin(GL_LINE_STRIP);
+            painter.begin(TToolPainter::LineStrip);
             for (int r = -5; r <= 5; r++) {
               double tmpAngle = (double)r * d_angle + angle * M_PI_180;
-              glVertex2d(tmpRad * std::cos(tmpAngle),
-                         tmpRad * std::sin(tmpAngle));
+              painter.vertex(tmpRad * std::cos(tmpAngle),
+                             tmpRad * std::sin(tmpAngle));
             }
-            glEnd();
+            painter.end();
           }
         } else {  // elliptical case
           double scale[2];
           scale[0] = 2.0 * e_aspect_ratio / (e_aspect_ratio + 1);
           scale[1] = scale[0] / e_aspect_ratio;
-          glRotated(e_angle, 0., 0., 1.);
-          glScaled(scale[0], scale[1], 1.);
+          painter.rotate(e_angle);
+          painter.scale(scale[0], scale[1]);
 
           QTransform tr = QTransform()
                               .translate(center.x, center.y)
@@ -1921,45 +1899,45 @@ void CompassFxGadget::draw(bool picking) {
           for (int i = 0; i <= 4; i++) {
             double tmpRad  = distBegin + (double)i * (distEnd - distBegin) / 4.;
             double d_angle = (lineInterval / dCenter) * 6.0 / 10.0;
-            glBegin(GL_LINE_STRIP);
+            painter.begin(TToolPainter::LineStrip);
             for (int r = -5; r <= 5; r++) {
               double tmpAngle = (double)r * d_angle + angle;
-              glVertex2d(tmpRad * std::cos(tmpAngle),
-                         tmpRad * std::sin(tmpAngle));
+              painter.vertex(tmpRad * std::cos(tmpAngle),
+                             tmpRad * std::sin(tmpAngle));
             }
-            glEnd();
+            painter.end();
           }
         }
       }
     }
 
-    glPopMatrix();
-    glDisable(GL_LINE_STIPPLE);
+    painter.restore();
+    painter.setSolid();
 
     for (int id = Near; id <= Far; id++) {
       TPointD hPos = (id == Near) ? handleVec : -handleVec;
       setColorById(id);
-      glPushName(getId() + id);
-      glPushMatrix();
-      glTranslated(hPos.x, hPos.y, 0);
-      tglDrawRect(-r, -r, r, r);
-      glPopMatrix();
-      glPopName();
+      painter.pushId(getId() + id);
+      painter.save();
+      painter.translate(hPos.x, hPos.y);
+      painter.drawRect(-r, -r, r, r);
+      painter.restore();
+      painter.popId();
     }
   }
 
   if (m_handle == Body) {
-    glPushMatrix();
+    painter.save();
     TPointD centerOffset = center - m_targetPos;
     handleVec            = normalize(m_targetPos) * lineHalf;
-    glTranslated(centerOffset.x, centerOffset.y, 0);
-    glBegin(GL_LINES);
-    glVertex2d(handleVec.x, handleVec.y);
-    glVertex2d(-handleVec.x, -handleVec.y);
-    glEnd();
-    glPopMatrix();
+    painter.translate(centerOffset.x, centerOffset.y);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(handleVec.x, handleVec.y);
+    painter.vertex(-handleVec.x, -handleVec.y);
+    painter.end();
+    painter.restore();
   }
-  glPopMatrix();
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
@@ -2018,7 +1996,7 @@ public:
     addParam(widthScale);
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -2026,39 +2004,39 @@ public:
 
 //---------------------------------------------------------------------------
 
-void RainbowWidthFxGadget::draw(bool picking) {
-  setPixelSize();
+void RainbowWidthFxGadget::draw(TToolPainter &painter, bool picking) {
+  setPixelSize(painter);
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
+    painter.setColor(0, 0, 1);
   double radius     = getValue(m_radius);
   TPointD center    = getValue(m_center);
   double widthScale = getValue(m_widthScale);
   double w          = widthScale * radius / 41.3;
 
-  glPushName(getId() + Outside);
-  glLineStipple(1, 0x1C47);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawCircle(center, radius + w);
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(center + TPointD(0.707, 0.707) * (radius + w));
-  glPopName();
+  painter.pushId(getId() + Outside);
+  painter.setStipple(0x1C47);
+  painter.drawCircle(center, radius + w);
+  painter.setSolid();
+  drawDot(painter, center + TPointD(0.707, 0.707) * (radius + w));
+  painter.popId();
 
   if (isSelected(Outside)) {
-    drawTooltip(center + TPointD(0.707, 0.707) * (radius + w), getLabel());
+    drawTooltip(painter, center + TPointD(0.707, 0.707) * (radius + w),
+                getLabel());
   }
 
-  glPushName(getId() + Inside);
-  glLineStipple(1, 0x1C47);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawCircle(center, radius - w);
-  glDisable(GL_LINE_STIPPLE);
-  drawDot(center + TPointD(0.707, 0.707) * (radius - w));
-  glPopName();
+  painter.pushId(getId() + Inside);
+  painter.setStipple(0x1C47);
+  painter.drawCircle(center, radius - w);
+  painter.setSolid();
+  drawDot(painter, center + TPointD(0.707, 0.707) * (radius - w));
+  painter.popId();
 
   if (isSelected(Inside)) {
-    drawTooltip(center + TPointD(0.707, 0.707) * (radius - w), getLabel());
+    drawTooltip(painter, center + TPointD(0.707, 0.707) * (radius - w),
+                getLabel());
   }
 }
 
@@ -2125,7 +2103,7 @@ public:
 
   TPointD getCenter() const;
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override;
@@ -2140,18 +2118,18 @@ TPointD EllipseFxGadget::getCenter() const {
 
 //---------------------------------------------------------------------------
 
-void EllipseFxGadget::draw(bool picking) {
+void EllipseFxGadget::draw(TToolPainter &painter, bool picking) {
   int idBase = getId();
 
   auto setColorById = [&](int id) {
     if (isSelected(id))
-      glColor3dv(m_selectedColor);
+      painter.setColor(m_selectedColor);
     else
-      glColor3d(0, 0, 1);
+      painter.setColor(0, 0, 1);
   };
 
-  setPixelSize();
-  glPushMatrix();
+  setPixelSize(painter);
+  painter.save();
 
   TPointD center      = getCenter();
   double aspect_ratio = getValue(m_aspect_ratio);
@@ -2164,20 +2142,20 @@ void EllipseFxGadget::draw(bool picking) {
     double lineInterval = getPixelSize() * 50;
     TRectD geom         = m_controller->getGeometry();
     if (m_isSpin)
-      drawSpinField(geom, center, lineInterval, aspect_ratio, angle);
+      drawSpinField(painter, geom, center, lineInterval, aspect_ratio, angle);
     else {  // radial case
       double twist = getValue(m_twist) * M_PI_180;
-      drawRadialField(geom, center, lineInterval, aspect_ratio, angle, twist,
-                      pivot);
+      drawRadialField(painter, geom, center, lineInterval, aspect_ratio, angle,
+                      twist, pivot);
     }
   }
 
   double unit = getPixelSize();
-  glTranslated(center.x, center.y, 0);
+  painter.translate(center.x, center.y);
 
   //--- radius ---
   setColorById(Radius);
-  glPushName(idBase + Radius);
+  painter.pushId(idBase + Radius);
   double radius = getValue(m_radius);
 
   double scale[2] = {1.0, 1.0};
@@ -2185,67 +2163,65 @@ void EllipseFxGadget::draw(bool picking) {
     scale[0] = 2.0 * aspect_ratio / (aspect_ratio + 1.0);
     scale[1] = scale[0] / aspect_ratio;
   }
-  glPushMatrix();
+  painter.save();
 
-  glRotated(angle, 0., 0., 1.);
-  glScaled(scale[0], scale[1], 1.0);
+  painter.rotate(angle);
+  painter.scale(scale[0], scale[1]);
 
-  glLineStipple(1, 0xAAAA);
-  glEnable(GL_LINE_STIPPLE);
-  tglDrawCircle(TPointD(), radius);
-  glDisable(GL_LINE_STIPPLE);
+  painter.setStipple(0xAAAA);
+  painter.drawCircle(TPointD(), radius);
+  painter.setSolid();
 
-  glPopMatrix();
+  painter.restore();
 
   QTransform transform = QTransform().rotate(angle).scale(scale[0], scale[1]);
   QPointF radiusHandlePos = transform.map(QPointF(0.0, radius));
-  drawDot(TPointD(radiusHandlePos.x(), radiusHandlePos.y()));
-  glPopName();
+  drawDot(painter, TPointD(radiusHandlePos.x(), radiusHandlePos.y()));
+  painter.popId();
 
   if (isSelected(Radius)) {
     QPointF namePos = transform.map(QPointF(0.707, 0.707) * radius);
-    drawTooltip(TPointD(namePos.x(), namePos.y()), getLabel());
+    drawTooltip(painter, TPointD(namePos.x(), namePos.y()), getLabel());
   }
 
   //--- twist ---
   if (m_twist) {
     setColorById(Twist);
-    glPushName(idBase + Twist);
-    glPushMatrix();
+    painter.pushId(idBase + Twist);
+    painter.save();
 
-    glRotated(angle, 0., 0., 1.);
-    glScaled(scale[0], scale[1], 1.0);
+    painter.rotate(angle);
+    painter.scale(scale[0], scale[1]);
 
-    glLineStipple(1, 0x0F0F);
-    glEnable(GL_LINE_STIPPLE);
-    tglDrawCircle(TPointD(), pivot);
-    glDisable(GL_LINE_STIPPLE);
+    painter.setStipple(0x0F0F);
+    painter.drawCircle(TPointD(), pivot);
+    painter.setSolid();
 
-    glPopMatrix();
-    glPopName();
+    painter.restore();
+    painter.popId();
     if (isSelected(Twist)) {
       QPointF namePos = transform.map(QPointF(0.707, 0.707) * pivot);
-      drawTooltip(TPointD(namePos.x(), namePos.y()), "Twist");
+      drawTooltip(painter, TPointD(namePos.x(), namePos.y()), "Twist");
     }
   }
   //--- center ---
   setColorById(Center);
-  glPushName(idBase + Center);
+  painter.pushId(idBase + Center);
   double d = unit * 8;
-  tglDrawCircle(TPointD(), d);
+  painter.drawCircle(TPointD(), d);
 
   if (radius > d) {
-    glBegin(GL_LINES);
-    glVertex2d(-d, 0);
-    glVertex2d(d, 0);
-    glVertex2d(0, -d);
-    glVertex2d(0, d);
-    glEnd();
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-d, 0);
+    painter.vertex(d, 0);
+    painter.vertex(0, -d);
+    painter.vertex(0, d);
+    painter.end();
   }
 
-  glPopName();
+  painter.popId();
   if (isSelected(Center)) {
-    drawTooltip(TPointD(7, 3) * unit, "Center");
+    drawTooltip(painter, TPointD(7, 3) * unit, "Center");
   }
 
   //---- AR and rotate
@@ -2253,27 +2229,27 @@ void EllipseFxGadget::draw(bool picking) {
   radius              = std::max(radius, unit * 10);
   setColorById(AngleAndAR);
   QPointF qHandleRoot = transform.map(QPointF(radius, 0.0));
-  glPushMatrix();
-  glPushName(idBase + AngleAndAR);
-  glTranslated(qHandleRoot.x(), qHandleRoot.y(), 0.);
-  glRotated(angle, 0., 0., 1.);
-  glBegin(GL_LINES);
-  glVertex2d(0., 0.);
-  glVertex2d(handleLength, 0.);
-  glEnd();
-  drawDot(TPointD(handleLength, 0.));
+  painter.save();
+  painter.pushId(idBase + AngleAndAR);
+  painter.translate(qHandleRoot.x(), qHandleRoot.y());
+  painter.rotate(angle);
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(0., 0.);
+  painter.vertex(handleLength, 0.);
+  painter.end();
+  drawDot(painter, TPointD(handleLength, 0.));
 
-  glPopMatrix();
-  glPopName();
+  painter.restore();
+  painter.popId();
 
   if (isSelected(AngleAndAR)) {
     double angle_radian = angle * M_PI_180;
     TPointD namePos(qHandleRoot.x() + std::cos(angle_radian) * handleLength,
                     qHandleRoot.y() + std::sin(angle_radian) * handleLength);
-    drawTooltip(namePos, "Angle and Aspect");
+    drawTooltip(painter, namePos, "Angle and Aspect");
   }
 
-  glPopMatrix();  // cancel translation to center
+  painter.restore();  // cancel translation to center
 }
 
 //---------------------------------------------------------------------------
@@ -2380,7 +2356,7 @@ public:
     addParam(m_yParam);
   }
 
-  void draw(bool picking) override;
+  void draw(TToolPainter &painter, bool picking) override;
 
   bool isVisible();
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
@@ -2400,30 +2376,30 @@ bool VerticalPosFxGadget::isVisible() {
 
 //---------------------------------------------------------------------------
 
-void VerticalPosFxGadget::draw(bool picking) {
+void VerticalPosFxGadget::draw(TToolPainter &painter, bool picking) {
   if (!isVisible()) return;
-  setPixelSize();
+  setPixelSize(painter);
   if (isSelected())
-    glColor3dv(m_selectedColor);
+    painter.setColor(m_selectedColor);
   else
-    glColor3d(0, 0, 1);
-  glPushName(getId());
+    painter.setColor(0, 0, 1);
+  painter.pushId(getId());
   double vPos = getValue(m_yParam);
   double unit = getPixelSize();
-  glPushMatrix();
-  glTranslated(0, vPos, 0);
+  painter.save();
+  painter.translate(0, vPos);
   double r = unit * 3;
   double d = unit * 300;
-  glBegin(GL_LINES);
-  glVertex2d(0, r);
-  glVertex2d(0, -r);
-  glVertex2d(-d, 0);
-  glVertex2d(d, 0);
-  glEnd();
-  drawTooltip(TPointD(7, 7) * unit, getLabel());
+  painter.begin(TToolPainter::Lines);
+  painter.vertex(0, r);
+  painter.vertex(0, -r);
+  painter.vertex(-d, 0);
+  painter.vertex(d, 0);
+  painter.end();
+  drawTooltip(painter, TPointD(7, 7) * unit, getLabel());
 
-  glPopMatrix();
-  glPopName();
+  painter.restore();
+  painter.popId();
 }
 
 //---------------------------------------------------------------------------
@@ -2488,17 +2464,17 @@ public:
     delete m_vVecGadget;
   }
 
-  void draw(bool picking) override {
+  void draw(TToolPainter &painter, bool picking) override {
     auto setColorById = [&](int id) {
       if (isSelected(id))
-        glColor3dv(m_selectedColor);
+        painter.setColor(m_selectedColor);
       else
-        glColor3d(0, 0, 1);
+        painter.setColor(0, 0, 1);
     };
 
-    setPixelSize();
+    setPixelSize(painter);
     setColorById(Body);
-    glPushName(getId() + Body);
+    painter.pushId(getId() + Body);
 
     double pixelSize = getPixelSize();
     double c         = pixelSize * 4;
@@ -2512,60 +2488,59 @@ public:
     TPointD unit_h = vec_h * (1.0 / sqrt(norm2(vec_h)));
     TPointD unit_v = vec_v * (1.0 / sqrt(norm2(vec_v)));
 
-    glLineStipple(1, 0xAAAA);
-    glEnable(GL_LINE_STIPPLE);
-    tglDrawSegment(ph + unit_v * c, po);
-    tglDrawSegment(pv + unit_h * c, po);
-    glDisable(GL_LINE_STIPPLE);
-    glPopName();
+    painter.setStipple(0xAAAA);
+    painter.drawSegment(ph + unit_v * c, po);
+    painter.drawSegment(pv + unit_h * c, po);
+    painter.setSolid();
+    painter.popId();
 
     if (m_pcurve.getPointer()) {
       TPointD pcurve = getValue(m_pcurve);
       TPointD ppivot = pc + (pcurve.x + 0.5) * vec_h + (pcurve.y + 0.5) * vec_v;
 
       setColorById(Body);
-      glPushName(getId() + Body);
-      glEnable(GL_LINE_STIPPLE);
+      painter.pushId(getId() + Body);
+      painter.setStipple(0xAAAA);
       if (pcurve == TPointD()) {
-        tglDrawSegment((pc + ph) * 0.5, vec_v + (pc + ph) * 0.5);
-        tglDrawSegment((pc + pv) * 0.5, vec_h + (pc + pv) * 0.5);
+        painter.drawSegment((pc + ph) * 0.5, vec_v + (pc + ph) * 0.5);
+        painter.drawSegment((pc + pv) * 0.5, vec_h + (pc + pv) * 0.5);
       } else {
         TPointD p[2][2] = {{pc + vec_h * 0.5, pc + vec_h * 0.5 + vec_v},
                            {pc + vec_v * 0.5, pc + vec_v * 0.5 + vec_h}};
         for (int k = 0; k < 2; k++) {  // ‚½‚Ä‚æ‚±
-          glBegin(GL_LINE_STRIP);
+          painter.begin(TToolPainter::LineStrip);
           for (int i = 0; i <= 10; i++) {  // •ªŠ„
             double t = (double)i * 0.1;
-            tglVertex((1.0 - t) * (1.0 - t) * p[k][0] +
-                      2.0 * (1.0 - t) * t * ppivot + t * t * p[k][1]);
+            painter.vertex((1.0 - t) * (1.0 - t) * p[k][0] +
+                           2.0 * (1.0 - t) * t * ppivot + t * t * p[k][1]);
           }
-          glEnd();
+          painter.end();
         }
       }
-      glDisable(GL_LINE_STIPPLE);
-      glPopName();
+      painter.setSolid();
+      painter.popId();
 
       setColorById(CurveAnchor);
-      glPushName(getId() + CurveAnchor);
-      glPushMatrix();
-      glTranslated(ppivot.x, ppivot.y, 0);
+      painter.pushId(getId() + CurveAnchor);
+      painter.save();
+      painter.translate(ppivot.x, ppivot.y);
       double r = pixelSize * 3;
-      tglDrawRect(-r, -r, r, r);
-      glPopMatrix();
-      glPopName();
+      painter.drawRect(-r, -r, r, r);
+      painter.restore();
+      painter.popId();
     }
 
     setColorById(Rotation);
-    glPushName(getId() + Rotation);
+    painter.pushId(getId() + Rotation);
     double a = pixelSize * 10, b = pixelSize * 3;
     TPointD diagonal = normalize(po - pc);
     TPointD v        = rotate90(diagonal);
-    tglDrawSegment(po + v * a, po - v * a);
-    tglDrawSegment(po + diagonal * b + v * a, po + diagonal * b - v * a);
-    glPopName();
+    painter.drawSegment(po + v * a, po - v * a);
+    painter.drawSegment(po + diagonal * b + v * a, po + diagonal * b - v * a);
+    painter.popId();
 
-    m_hVecGadget->draw(picking);
-    m_vVecGadget->draw(picking);
+    m_hVecGadget->draw(painter, picking);
+    m_vVecGadget->draw(painter, picking);
   }
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override {
@@ -2668,19 +2643,19 @@ void FxGadgetController::addGadget(FxGadget *gadget) {
 
 //---------------------------------------------------------------------------
 
-void FxGadgetController::draw(bool picking) {
-  glPushMatrix();
-  tglMultMatrix(getMatrix());
+void FxGadgetController::draw(TToolPainter &painter, bool picking) {
+  painter.save();
+  painter.concat(getMatrix());
   std::vector<FxGadget *>::iterator it;
   for (it = m_gadgets.begin(); it != m_gadgets.end(); ++it)
-    (*it)->draw(picking);
-  glPopMatrix();
+    (*it)->draw(painter, picking);
+  painter.restore();
 }
 
 //---------------------------------------------------------------------------
 
 void FxGadgetController::selectById(unsigned int id) {
-  std::map<GLuint, FxGadget *>::iterator it = m_idTable.find(id);
+  std::map<int, FxGadget *>::iterator it = m_idTable.find(id);
   FxGadget *selectedGadget = it != m_idTable.end() ? it->second : nullptr;
   if (selectedGadget != m_selectedGadget) {
     if (m_selectedGadget) m_selectedGadget->select(-1);

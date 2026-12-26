@@ -83,7 +83,7 @@ class EditTool final : public QObject, public TTool {
 
   TPropertyGroup m_prop;
 
-  void drawMainHandle();
+  void drawMainHandle(TToolPainter& painter);
   void onEditAllLeftButtonDown(TPointD& pos, const TMouseEvent& e);
 
 public:
@@ -115,7 +115,7 @@ public:
 
   void mouseMove(const TPointD&, const TMouseEvent& e) override;
 
-  void draw() override;
+  void draw(TToolPainter& painter) override;
 
   void transform(const TAffine& aff);
 
@@ -134,7 +134,8 @@ public:
         getCurrentObjectParentMatrix2());  // getCurrentObjectParentMatrix());
   }
 
-  void drawText(const TPointD& p, double unit, std::string text);
+  void drawText(TToolPainter& painter, const TPointD& p, double unit,
+                std::string text);
 
   std::wstring updateEnabled(int rowIndex, int columnIndex) override;
 

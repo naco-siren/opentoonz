@@ -24,7 +24,6 @@
 #include "toonz/preferences.h"
 #include "toonzqt/gutil.h"
 
-#include "tgl.h"
 #include <math.h>
 
 //=============================================================================
@@ -216,23 +215,23 @@ TAffine ShiftTraceTool::getGhostAff() {
     return TAffine();
 }
 
-void ShiftTraceTool::drawDot(const TPointD &center, double r,
-                             const TPixel32 &color) {
-  tglColor(color);
-  tglDrawDisk(center, r);
-  glColor3d(0.2, 0.2, 0.2);
-  tglDrawCircle(center, r);
+void ShiftTraceTool::drawDot(TToolPainter &painter, const TPointD &center,
+                             double r, const TPixel32 &color) {
+  painter.setColor(color);
+  painter.drawDisk(center, r);
+  painter.setColor(0.2, 0.2, 0.2);
+  painter.drawCircle(center, r);
 }
 
-void ShiftTraceTool::drawControlRect() {  // TODO
+void ShiftTraceTool::drawControlRect(TToolPainter &painter) {  // TODO
   if (m_ghostIndex < 0 || m_ghostIndex > 1) return;
   int row = m_row[m_ghostIndex];
   if (row < 0) return;
 
   TRectD box = m_box;
   if (box.isEmpty()) return;
-  glPushMatrix();
-  tglMultMatrix(getGhostAff());
+  painter.save();
+  painter.concat(getGhostAff());
 
   TPixel32 color;
 
@@ -243,93 +242,93 @@ void ShiftTraceTool::drawControlRect() {  // TODO
     Preferences::instance()->getOnionData(frontOniColor, backOniColor,
                                           inksOnly);
     color       = (m_ghostIndex == 0) ? backOniColor : frontOniColor;
-    double unit = sqrt(tglGetPixelSize2());
+    double unit = painter.pixelSize();
     unit *= m_viewer->getDevPixRatio();
     TRectD coloredBox = box.enlarge(3.0 * unit);
-    tglColor(color);
-    glBegin(GL_LINE_STRIP);
-    glVertex2d(coloredBox.x0, coloredBox.y0);
-    glVertex2d(coloredBox.x1, coloredBox.y0);
-    glVertex2d(coloredBox.x1, coloredBox.y1);
-    glVertex2d(coloredBox.x0, coloredBox.y1);
-    glVertex2d(coloredBox.x0, coloredBox.y0);
-    glEnd();
+    painter.setColor(color);
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(coloredBox.x0, coloredBox.y0);
+    painter.vertex(coloredBox.x1, coloredBox.y0);
+    painter.vertex(coloredBox.x1, coloredBox.y1);
+    painter.vertex(coloredBox.x0, coloredBox.y1);
+    painter.vertex(coloredBox.x0, coloredBox.y0);
+    painter.end();
   }
 
   color = m_highlightedGadget == TranslateGadget ? TPixel32(200, 100, 100)
           : m_highlightedGadget == RotateGadget  ? TPixel32(100, 200, 100)
                                                  : TPixel32(120, 120, 120);
-  tglColor(color);
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(box.x0, box.y0);
-  glVertex2d(box.x1, box.y0);
-  glVertex2d(box.x1, box.y1);
-  glVertex2d(box.x0, box.y1);
-  glVertex2d(box.x0, box.y0);
-  glEnd();
+  painter.setColor(color);
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(box.x0, box.y0);
+  painter.vertex(box.x1, box.y0);
+  painter.vertex(box.x1, box.y1);
+  painter.vertex(box.x0, box.y1);
+  painter.vertex(box.x0, box.y0);
+  painter.end();
   color    = m_highlightedGadget == ScaleGadget ? TPixel32(200, 100, 100)
                                                 : TPixel32::White;
-  double r = 4 * sqrt(tglGetPixelSize2()) * m_viewer->getDevPixRatio();
-  drawDot(box.getP00(), r, color);
-  drawDot(box.getP01(), r, color);
-  drawDot(box.getP10(), r, color);
-  drawDot(box.getP11(), r, color);
+  double r = 4 * painter.pixelSize() * m_viewer->getDevPixRatio();
+  drawDot(painter, box.getP00(), r, color);
+  drawDot(painter, box.getP01(), r, color);
+  drawDot(painter, box.getP10(), r, color);
+  drawDot(painter, box.getP11(), r, color);
   if (m_curveStatus == NoCurve) {
     color = m_highlightedGadget == MoveCenterGadget ? TPixel32(200, 100, 100)
                                                     : TPixel32::White;
     TPointD c = m_center[m_ghostIndex];
-    drawDot(c, r, color);
+    drawDot(painter, c, r, color);
   }
-  glPopMatrix();
+  painter.restore();
 }
 
-void ShiftTraceTool::drawCurve() {
+void ShiftTraceTool::drawCurve(TToolPainter &painter) {
   if (m_curveStatus == NoCurve) return;
-  double r = 4 * sqrt(tglGetPixelSize2()) * m_viewer->getDevPixRatio();
+  double r = 4 * painter.pixelSize() * m_viewer->getDevPixRatio();
   double u = getPixelSize();
   if (m_curveStatus == TwoPointsCurve) {
     TPixel32 color = m_highlightedGadget == CurveP0Gadget
                          ? TPixel32(200, 100, 100)
                          : TPixel32::White;
-    drawDot(m_p0, r, color);
-    glColor3d(0.2, 0.2, 0.2);
-    tglDrawSegment(m_p0, m_p1);
-    drawDot(m_p1, r, TPixel32::Red);
+    drawDot(painter, m_p0, r, color);
+    painter.setColor(0.2, 0.2, 0.2);
+    painter.drawSegment(m_p0, m_p1);
+    drawDot(painter, m_p1, r, TPixel32::Red);
   } else if (m_curveStatus == ThreePointsCurve) {
     TPixel32 color = m_highlightedGadget == CurveP0Gadget
                          ? TPixel32(200, 100, 100)
                          : TPixel32::White;
-    drawDot(m_p0, r, color);
+    drawDot(painter, m_p0, r, color);
     color = m_highlightedGadget == CurveP1Gadget ? TPixel32(200, 100, 100)
                                                  : TPixel32::White;
-    drawDot(m_p1, r, color);
+    drawDot(painter, m_p1, r, color);
 
-    glColor3d(0.2, 0.2, 0.2);
+    painter.setColor(0.2, 0.2, 0.2);
 
     TPointD center;
     if (circumCenter(center, m_p0, m_p1, m_p2)) {
       double radius = norm(center - m_p1);
-      glBegin(GL_LINE_STRIP);
+      painter.begin(TToolPainter::LineStrip);
       int n = 100;
       for (int i = 0; i < n; i++) {
         double t  = (double)i / n;
         TPointD p = (1 - t) * m_p0 + t * m_p2;
         p         = center + radius * normalize(p - center);
-        tglVertex(p);
+        painter.vertex(p);
       }
       for (int i = 0; i < n; i++) {
         double t  = (double)i / n;
         TPointD p = (1 - t) * m_p2 + t * m_p1;
         p         = center + radius * normalize(p - center);
-        tglVertex(p);
+        painter.vertex(p);
       }
-      glEnd();
+      painter.end();
     } else {
-      tglDrawSegment(m_p0, m_p1);
+      painter.drawSegment(m_p0, m_p1);
     }
     color = m_highlightedGadget == CurvePmGadget ? TPixel32(200, 100, 100)
                                                  : TPixel32::White;
-    drawDot(m_p2, r, color);
+    drawDot(painter, m_p2, r, color);
   }
 }
 
@@ -578,10 +577,10 @@ void ShiftTraceTool::leftButtonUp(const TPointD &pos, const TMouseEvent &) {
       ->notifyToolChanged();  // Refreshes toolbar values
 }
 
-void ShiftTraceTool::draw() {
+void ShiftTraceTool::draw(TToolPainter &painter) {
   updateData();
-  drawControlRect();
-  drawCurve();
+  drawControlRect(painter);
+  drawCurve(painter);
 }
 
 int ShiftTraceTool::getCursorId() const {

@@ -13,14 +13,14 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_drag_Shear	e15fbe88453
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	animate_others	036605064df02ee7d8768350cfa92956
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantEllipse	97627774bd059685256fa00c6a374994
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantFisheye	f61d7a712d486c3e93f934307446bbb3
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantLine	4da3b061d607bf2ea0f449ab9c979a12
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantPerspective	304bc9fb967e82e0c4529ef1cf4af96a
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantLine	0b88fa0873b5a8e123bc4649a9fbd126
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantPerspective	bf9f0ea81a79353b35fa7e70ea50ddb5
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_assistantVanishingPoint	55e4f08f79ef0fc8bca1f6547c17bdac
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorAffine	e9752a89d960fab81d6f42a959d3f572
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorGrid	09dbf66f9ff94acb83c996f98cd0ae06
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorJitter	dbb0a579346d6c2e6570c2abf9dde3f6
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorMirror	a590829a6df84911b9f1188150b109d5
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorStar	19eb02e8f7617c037c716e72f3ba4fc8
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	assistant_replicatorStar	bc5c8d6364868754b39d3ea23ff5873b
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	control_points	4b961f3250da47272952b1b22b4eb4a0
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_SHADER_sunflare	e85870b709ce75fae8eba614fc941fbf
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	fx_STD_castShadowFx	c27be9aaa8d26231241048c6c06b0ba7
@@ -83,7 +83,7 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_BarrelDistortF
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_BloomFx	94752c6d2092afb156f9c1f0db96e069
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_CorridorGradientFx	37496ba2ba01f346862f7fa182a686c5
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_DirectionalBlurFx	fdd869bb7cd3ca9e54dc945ba8cd3e23
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FloorBumpFx	9cd88493ac0bc18c06c46c1c879a4df3
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FloorBumpFx	52ce102edf68ff890e3dc1e576d10685
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FlowPaintBrushFx	3a0f092c30e8e2186eda2a96a9c7a202
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_FractalNoiseFx	fbb30423253254b8c15d7348a7b1e5bd
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_fx_STD_iwa_GlareFx	bb7d66b85ae66494862c6485bb62ed06

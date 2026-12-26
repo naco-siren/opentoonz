@@ -17,9 +17,8 @@
 
 #include "tvectorimage.h"
 #include "toonz/strokegenerator.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 #include "tstroke.h"
-#include "drawutil.h"
 #include "tinbetween.h"
 
 #include "toonz/txsheethandle.h"
@@ -31,7 +30,6 @@
 
 // For Qt translation support
 #include <QCoreApplication>
-#include "tgl.h"
 
 using namespace ToolUtils;
 
@@ -474,7 +472,7 @@ public:
 
   //------------------------------------------------------------
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     double pixelSize2 = getPixelSize() * getPixelSize();
     m_thick           = sqrt(pixelSize2) / 2.0;
     if (m_closeType.getValue() == RECT_CLOSE) {
@@ -482,10 +480,10 @@ public:
                          ? TPixel32::White
                          : TPixel32::Black;
       if (m_multi.getValue() && m_firstFrameSelected)
-        drawRect(m_firstRect, color, 0x3F33, true);
+        drawRect(painter, m_firstRect, color, 0x3F33, true);
 
       if (m_selecting || (m_multi.getValue() && !m_firstFrameSelected))
-        drawRect(m_selectingRect, color, 0x3F33, true);
+        drawRect(painter, m_selectingRect, color, 0x3F33, true);
     }
     if ((m_closeType.getValue() == FREEHAND_CLOSE ||
          m_closeType.getValue() == POLYLINE_CLOSE) &&
@@ -493,27 +491,28 @@ public:
       TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                          ? TPixel32::White
                          : TPixel32::Black;
-      tglColor(color);
-      drawStrokeCenterline(*m_firstStroke, 1);
+      painter.setColor(color);
+      painter.drawStrokeCenterline(*m_firstStroke, 1);
     }
     if (m_closeType.getValue() == POLYLINE_CLOSE && !m_polyline.empty()) {
       TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                          ? TPixel32::White
                          : TPixel32::Black;
-      tglColor(color);
-      tglDrawCircle(m_polyline[0], 2);
-      glBegin(GL_LINE_STRIP);
-      for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-      tglVertex(m_mousePosition);
-      glEnd();
+      painter.setColor(color);
+      painter.drawCircle(m_polyline[0], 2);
+      painter.begin(TToolPainter::LineStrip);
+      for (UINT i = 0; i < m_polyline.size(); i++)
+        painter.vertex(m_polyline[i]);
+      painter.vertex(m_mousePosition);
+      painter.end();
     } else if (m_closeType.getValue() == FREEHAND_CLOSE && !m_track.isEmpty()) {
       TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                          ? TPixel32::White
                          : TPixel32::Black;
-      tglColor(color);
-      drawAllFragments(m_track);
+      painter.setColor(color);
+      drawAllFragments(painter, m_track);
     } else if (m_multi.getValue() && m_firstFrameSelected)
-      drawCross(m_firstPoint, 5);
+      drawCross(painter, m_firstPoint, 5);
 
     // if (ToonzCheck::instance()->getChecks() & ToonzCheck::eAutoclose) {
     //   auto fid = getCurrentFid();
@@ -524,11 +523,11 @@ public:
     //     auto ti        = (TToonzImageP)m_level->getFrame(fid, false);
     //     if (!ti) return;
     //     TPointD center = ti->getRaster()->getCenterD();
-    //       tglColor(TPixel32::Red);
+    //       painter.setColor(TPixel32::Red);
     //     for (auto seg : TAutocloser::getSegmentCache(Id)) {
     //       TPointD centerPos = convert((seg.first + seg.second) / 2) - center;
     //       double radius     = std::sqrt(norm2(seg.first - seg.second)) / 2.0;
-    //       tglDrawCircle(centerPos, radius);
+    //       painter.drawCircle(centerPos, radius);
     //     }
     //   }
     // }

@@ -136,7 +136,7 @@ TEST_F(ToolDrawing, Scenes) {
                            "toonz_raster_basic", "pegbar_hierarchy"}) {
     open(name);
     for (bool onionSkin : {false, true}) {
-      m_paint = [&] {
+      m_paint = [&](TToolPainter &) {
         ImagePainter::VisualSettings vs;
         Stage::OpenGlPainter painter(
             view, TRect(0, 0, kSize.lx - 1, kSize.ly - 1), vs, true, false);

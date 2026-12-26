@@ -20,7 +20,6 @@ set(HEADERS
     colorfx/colorfx_gl.h
     ../include/ext/meshtexturizer.h
     ../include/ext/ttexturesstorage.h
-    ../include/ext/OverallDesigner.h
     ../include/ext/meshbuilder.h
 )
 
@@ -40,7 +39,6 @@ set(SOURCES
     tnzext/meshutils_gl.cpp
     tnzext/meshtexturizer.cpp
     tnzext/ttexturesstorage.cpp
-    tnzext/OverallDesigner.cpp
     tnzext/meshbuilder.cpp
 )
 

@@ -124,7 +124,7 @@ public:
   void onActivate() override;
   void onDeactivate() override;
   void onEnter() override;
-  void draw() override;
+  void draw(TToolPainter& painter) override;
   int getCursorId() const override;
   int getColorClass() const { return 1; }
   TPropertyGroup* getProperties(int idx) override;

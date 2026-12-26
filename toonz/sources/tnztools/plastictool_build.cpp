@@ -913,22 +913,22 @@ void PlasticTool::editSkelId_undo(int skelId) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw_build() {
+void PlasticTool::draw_build(TToolPainter &painter) {
   double pixelSize = getPixelSize();
 
   // Draw original skeleton
   const PlasticSkeletonP &skeleton = this->skeleton();
   if (skeleton) {
-    drawOnionSkinSkeletons_build(pixelSize);
-    drawSkeleton(*skeleton, pixelSize);
-    drawSelections(m_sd, *skeleton, pixelSize);
+    drawOnionSkinSkeletons_build(painter, pixelSize);
+    drawSkeleton(painter, *skeleton, pixelSize);
+    drawSelections(painter, m_sd, *skeleton, pixelSize);
   }
 
-  drawHighlights(m_sd, skeleton.getPointer(), pixelSize);
+  drawHighlights(painter, m_sd, skeleton.getPointer(), pixelSize);
 
   if (!skeleton || skeleton->vertices().empty() ||
       (m_svSel.hasSingleObject() && m_svHigh < 0 && m_seHigh < 0)) {
     // Draw a handle at current mouse pos (will add a vertex)
-    drawSquare(m_pos, HANDLE_SIZE * pixelSize);
+    drawSquare(painter, m_pos, HANDLE_SIZE * pixelSize);
   }
 }

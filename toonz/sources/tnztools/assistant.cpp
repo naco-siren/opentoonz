@@ -14,7 +14,6 @@
 #include <toonz/sceneproperties.h>
 #include <toonz/txshsimplelevel.h>
 
-#include <tgl.h>
 #include <tproperty.h>
 #include <tpixelutils.h>
 
@@ -42,14 +41,9 @@ TPixelD TAssistantBase::colorSelect(0, 0, 1, 1);
 //    TGuideline implementation
 //************************************************************************
 
-void
-TGuideline::drawSegment(
-  const TPointD &p0,
-  const TPointD &p1,
-  double pixelSize,
-  bool active,
-  bool enabled ) const
-{
+void TGuideline::drawSegment(TToolPainter &painter, const TPointD &p0,
+                             const TPointD &p1, double pixelSize, bool active,
+                             bool enabled) const {
   double alpha = !this->enabled || !enabled ? 0.125
                : active                     ? 0.5
                :                              0.25;
@@ -57,20 +51,20 @@ TGuideline::drawSegment(
   cl.m *= alpha;
   TPixelD clBack = TAssistantBase::makeContrastColor(cl);
 
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending();
-  tglEnableLineSmooth(true, 1.0 * TAssistant::lineWidthScale);
+  painter.saveStyle();
+  painter.setSmooth(true);
+  painter.setLineWidth(1.0 * TAssistant::lineWidthScale);
   TPointD d = p1 - p0;
   double k = norm2(d);
   if (k > TConsts::epsilon*TConsts::epsilon) {
     k = 0.5*pixelSize*TAssistant::lineWidthScale/sqrt(k);
     d = TPointD(-k*d.y, k*d.x);
-    tglColor(clBack);
-    tglDrawSegment(p0 - d, p1 - d);
-    tglColor(cl);
-    tglDrawSegment(p0 + d, p1 + d);
+    painter.setColor(clBack);
+    painter.drawSegment(p0 - d, p1 - d);
+    painter.setColor(cl);
+    painter.drawSegment(p0 + d, p1 + d);
   }
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
@@ -451,8 +445,9 @@ TAssistantBase::makeContrastColor(const TPixelD &color) {
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawSegment(const TPointD &p0, const TPointD &p1, double pixelSize, double alpha0, double alpha1) {
+void TAssistantBase::drawSegment(TToolPainter &painter, const TPointD &p0,
+                                 const TPointD &p1, double pixelSize,
+                                 double alpha0, double alpha1) {
   TPixelD color0 = (drawFlags & DRAW_ERROR) ? colorError : colorBase;
   TPixelD color1 = color0;
   color0.m *= alpha0;
@@ -460,69 +455,73 @@ TAssistantBase::drawSegment(const TPointD &p0, const TPointD &p1, double pixelSi
   TPixelD colorBack0 = makeContrastColor(color0);
   TPixelD colorBack1 = makeContrastColor(color1);
 
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending();
-  tglEnableLineSmooth(true, 1.0 * lineWidthScale);
+  painter.saveStyle();
+  painter.setSmooth(true);
+  painter.setLineWidth(1.0 * lineWidthScale);
   TPointD d = p1 - p0;
   double k = norm2(d);
   if (k > TConsts::epsilon*TConsts::epsilon) {
     k = 0.5*pixelSize*lineWidthScale/sqrt(k);
     d = TPointD(-k*d.y, k*d.x);
-    glBegin(GL_LINES);
-    tglColor(colorBack0); tglVertex(p0 - d);
-    tglColor(colorBack1); tglVertex(p1 - d);
-    tglColor(color0); tglVertex(p0 + d);
-    tglColor(color1); tglVertex(p1 + d);
-    glEnd();
+    painter.begin(TToolPainter::Lines);
+    painter.setColor(colorBack0);
+    painter.vertex(p0 - d);
+    painter.setColor(colorBack1);
+    painter.vertex(p1 - d);
+    painter.setColor(color0);
+    painter.vertex(p0 + d);
+    painter.setColor(color1);
+    painter.vertex(p1 + d);
+    painter.end();
   }
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawMark(const TPointD &p, const TPointD &normal, double pixelSize, double alpha) {
+void TAssistantBase::drawMark(TToolPainter &painter, const TPointD &p,
+                              const TPointD &normal, double pixelSize,
+                              double alpha) {
   TPointD d = normal*5*pixelSize;
-  drawSegment(p - d,p + d, pixelSize, alpha);
+  drawSegment(painter, p - d, p + d, pixelSize, alpha);
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawDot(const TPointD &p, const TPixelD &color) {
+void TAssistantBase::drawDot(TToolPainter &painter, const TPointD &p,
+                             const TPixelD &color) {
   TPixelD colorBack = makeContrastColor(color);
 
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending();
+  painter.saveStyle();
 
-  tglColor(colorBack);
-  tglEnablePointSmooth(6.0);
-  glBegin(GL_POINTS);
-  glVertex2d(p.x, p.y);
-  glEnd();
+  painter.setColor(colorBack);
+  painter.setPointSize(6.0);
+  painter.begin(TToolPainter::Points);
+  painter.vertex(p.x, p.y);
+  painter.end();
 
-  tglColor(color);
-  tglEnablePointSmooth(3.0);
-  glBegin(GL_POINTS);
-  glVertex2d(p.x, p.y);
-  glEnd();
+  painter.setColor(color);
+  painter.setPointSize(3.0);
+  painter.begin(TToolPainter::Points);
+  painter.vertex(p.x, p.y);
+  painter.end();
 
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawDot(const TPointD &p, double alpha) {
+void TAssistantBase::drawDot(TToolPainter &painter, const TPointD &p,
+                             double alpha) {
   TPixelD color = (drawFlags & DRAW_ERROR) ? colorError : colorBase;
   color.m *= alpha;
-  drawDot(p, color);
+  drawDot(painter, p, color);
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawPoint(const TAssistantPoint &point, double pixelSize) {
+void TAssistantBase::drawPoint(TToolPainter &painter,
+                               const TAssistantPoint &point, double pixelSize) {
   if (!point.visible) return;
 
   double radius = point.radius;
@@ -536,13 +535,12 @@ TAssistantBase::drawPoint(const TAssistantPoint &point, double pixelSize) {
   colorFill.m *= 0.5;
   TPixelD colorBack = makeContrastColor(colorStroke);
 
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
+  painter.saveStyle();
 
   // fill
-  tglEnableBlending();
   if (point.type == TAssistantPoint::CircleFill) {
-    tglColor(colorFill);
-    tglDrawDisk(point.position, radius*pixelSize);
+    painter.setColor(colorFill);
+    painter.drawDisk(point.position, radius * pixelSize);
   }
 
   TPointD crossA(pixelSize*crossSize, 0.0);
@@ -556,51 +554,52 @@ TAssistantBase::drawPoint(const TAssistantPoint &point, double pixelSize) {
     { crossA.y = crossB.y; crossB.x = crossA.x; }
   
   // back line
-  tglEnableLineSmooth(true, 2.0*width*lineWidthScale);
-  tglColor(colorBack);
+  painter.setSmooth(true);
+  painter.setLineWidth(2.0 * width * lineWidthScale);
+  painter.setColor(colorBack);
   if (cross) {
-    tglDrawSegment(point.position - crossA, point.position + crossA);
-    tglDrawSegment(point.position - crossB, point.position + crossB);
+    painter.drawSegment(point.position - crossA, point.position + crossA);
+    painter.drawSegment(point.position - crossB, point.position + crossB);
   }
-  tglDrawCircle(point.position, radius*pixelSize);
+  painter.drawCircle(point.position, radius * pixelSize);
 
   // front line
-  glLineWidth(width * lineWidthScale);
-  tglColor(colorStroke);
+  painter.setLineWidth(width * lineWidthScale);
+  painter.setColor(colorStroke);
   if (cross) {
-    tglDrawSegment(point.position - crossA, point.position + crossA);
-    tglDrawSegment(point.position - crossB, point.position + crossB);
+    painter.drawSegment(point.position - crossA, point.position + crossA);
+    painter.drawSegment(point.position - crossB, point.position + crossB);
   }
-  tglDrawCircle(point.position, radius*pixelSize);
+  painter.drawCircle(point.position, radius * pixelSize);
 
   // dots
   switch(point.type) {
   case TAssistantPoint::CircleDoubleDots:
-    drawDot(point.position - gridDx*0.5, colorStroke);
-    drawDot(point.position + gridDx*0.5, colorStroke);
-    drawDot(point.position - gridDy*0.5, colorStroke);
-    drawDot(point.position + gridDy*0.5, colorStroke);
+    drawDot(painter, point.position - gridDx * 0.5, colorStroke);
+    drawDot(painter, point.position + gridDx * 0.5, colorStroke);
+    drawDot(painter, point.position - gridDy * 0.5, colorStroke);
+    drawDot(painter, point.position + gridDy * 0.5, colorStroke);
     //no break
   case TAssistantPoint::CircleDots:
-    drawDot(point.position - gridDx, colorStroke);
-    drawDot(point.position + gridDx, colorStroke);
-    drawDot(point.position - gridDy, colorStroke);
-    drawDot(point.position + gridDy, colorStroke);
+    drawDot(painter, point.position - gridDx, colorStroke);
+    drawDot(painter, point.position + gridDx, colorStroke);
+    drawDot(painter, point.position - gridDy, colorStroke);
+    drawDot(painter, point.position + gridDy, colorStroke);
     //no break
   case TAssistantPoint::Circle:
-    drawDot(point.position, colorStroke);
+    drawDot(painter, point.position, colorStroke);
     break;
   default:
     break;
   }
 
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::drawIndex(const TPointD &p, int index, bool selected, double pixelSize) {
+void TAssistantBase::drawIndex(TToolPainter &painter, const TPointD &p,
+                               int index, bool selected, double pixelSize) {
   static const int segments[7][4] = {
     { 0, 2, 1, 2 },   // A
     { 1, 1, 1, 2 },   // B    + A +
@@ -637,9 +636,9 @@ TAssistantBase::drawIndex(const TPointD &p, int index, bool selected, double pix
   color.m *= alpha;
   TPixelD colorBack = makeContrastColor(color);
 
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending();
-  tglEnableLineSmooth(true, 1.0 * lineWidthScale);
+  painter.saveStyle();
+  painter.setSmooth(true);
+  painter.setLineWidth(1.0 * lineWidthScale);
   double k = 0.5*pixelSize*lineWidthScale;
   
   double y = p.y;
@@ -651,53 +650,50 @@ TAssistantBase::drawIndex(const TPointD &p, int index, bool selected, double pix
       const int *s = segments[i];
       if (s[0] == s[2]) {
         // vertical
-        tglColor(colorBack);
-        tglDrawSegment(
-          TPointD(x + s[0]*w + k, y + s[1]*h + d),
-          TPointD(x + s[2]*w + k, y + s[3]*h - d) );
-        tglColor(color);
-        tglDrawSegment(
-          TPointD(x + s[0]*w - k, y + s[1]*h + d),
-          TPointD(x + s[2]*w - k, y + s[3]*h - d) );
+        painter.setColor(colorBack);
+        painter.drawSegment(TPointD(x + s[0] * w + k, y + s[1] * h + d),
+                            TPointD(x + s[2] * w + k, y + s[3] * h - d));
+        painter.setColor(color);
+        painter.drawSegment(TPointD(x + s[0] * w - k, y + s[1] * h + d),
+                            TPointD(x + s[2] * w - k, y + s[3] * h - d));
       } else {
         // horizontal
-        tglColor(colorBack);
-        tglDrawSegment(
-          TPointD(x + s[0]*w + d, y + s[1]*h + k),
-          TPointD(x + s[2]*w - d, y + s[3]*h + k) );
-        tglColor(color);
-        tglDrawSegment(
-          TPointD(x + s[0]*w + d, y + s[1]*h - k),
-          TPointD(x + s[2]*w - d, y + s[3]*h - k) );
+        painter.setColor(colorBack);
+        painter.drawSegment(TPointD(x + s[0] * w + d, y + s[1] * h + k),
+                            TPointD(x + s[2] * w - d, y + s[3] * h + k));
+        painter.setColor(color);
+        painter.drawSegment(TPointD(x + s[0] * w + d, y + s[1] * h - k),
+                            TPointD(x + s[2] * w - d, y + s[3] * h - k));
       }
     }
   }
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void TAssistantBase::draw(TToolViewport *, bool) const {}
+void TAssistantBase::draw(TToolPainter &painter, TToolViewport *, bool) const {}
 
 //---------------------------------------------------------------------------------------------------
 
-void TAssistantBase::drawEdit(TToolViewport *viewer) const {
+void TAssistantBase::drawEdit(TToolPainter &painter,
+                              TToolViewport *viewer) const {
   // paint all points
-  draw(viewer);
+  draw(painter, viewer);
   // handles are sized in logical pixels, like their pick radius
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize = painter.pixelSize();
   if (viewer) pixelSize *= viewer->getDevPixRatio();
   for(TAssistantPointMap::const_iterator i = points().begin(); i != points().end(); ++i)
-    drawPoint(i->second, pixelSize);
+    drawPoint(painter, i->second, pixelSize);
 }
 
 //---------------------------------------------------------------------------------------------------
 
-void TAssistantBase::drawEdit(TToolViewport *viewer, int index) const {
-  drawEdit(viewer);
-  drawIndex(
-    getBasePoint().position + TPointD(8, 8),
-    index, getBasePoint().selected, sqrt(tglGetPixelSize2()) );
+void TAssistantBase::drawEdit(TToolPainter &painter, TToolViewport *viewer,
+                              int index) const {
+  drawEdit(painter, viewer);
+  drawIndex(painter, getBasePoint().position + TPointD(8, 8), index,
+            getBasePoint().selected, painter.pixelSize());
 }
 
 //************************************************************************
@@ -813,19 +809,12 @@ TAssistant::calcPerspectiveStep(
   return true;
 }
 
-
-bool
-TAssistant::scanAssistants(
-  TTool *tool,
-  const TPointD *positions,
-  int positionsCount,
-  TGuidelineList *outGuidelines,
-  bool draw,
-  bool enabledOnly,
-  bool markEnabled,
-  bool drawGuidelines,
-  TImage *skipImage )
-{
+bool TAssistant::scanAssistants(TTool *tool, const TPointD *positions,
+                                int positionsCount,
+                                TGuidelineList *outGuidelines,
+                                TToolPainter *painter, bool enabledOnly,
+                                bool markEnabled, bool drawGuidelines,
+                                TImage *skipImage) {
   TGuidelineList guidelines;
   if (drawGuidelines && !outGuidelines)
     outGuidelines = &guidelines;
@@ -833,8 +822,8 @@ TAssistant::scanAssistants(
   bool found = false;
   bool findGuidelines = (positions && positionsCount > 0 && outGuidelines);
   if (!findGuidelines) drawGuidelines = false;
-  bool doSomething = findGuidelines || draw;
-  
+  bool doSomething = findGuidelines || painter;
+
   if (tool)
     if (TToolViewport *viewer = tool->getViewer())
       if (TApplicationQt *application = tool->getApplication())
@@ -888,10 +877,10 @@ TAssistant::scanAssistants(
                                               : origColor;
                                       color.m *= column->getOpacity() / 255.0;
 
-                                      if (draw) {
+                                      if (painter) {
                                         TAssistantBase::colorBase = color;
-                                        glPushMatrix();
-                                        tglMultMatrix(imageToTrack);
+                                        painter->save();
+                                        painter->concat(imageToTrack);
                                       }
 
                                       TMetaImage::Reader reader(*metaImage);
@@ -913,16 +902,16 @@ TAssistant::scanAssistants(
                                                       positions[i],
                                                       imageToTrack, color,
                                                       *outGuidelines);
-                                              if (draw)
+                                              if (painter)
                                                 assistant->draw(
-                                                    viewer,
+                                                    *painter, viewer,
                                                     assistant->getEnabled() &&
                                                         markEnabled);
                                             }
                                       }  // for each meta object
 
-                                      if (draw) {
-                                        glPopMatrix();
+                                      if (painter) {
+                                        painter->restore();
                                         TAssistantBase::colorBase = origColor;
                                       }
                                     }
@@ -931,7 +920,7 @@ TAssistant::scanAssistants(
   
   if (drawGuidelines)
     for(TGuidelineList::const_iterator i = outGuidelines->begin(); i != outGuidelines->end(); ++i)
-      (*i)->draw();
-  
+      (*i)->draw(*painter);
+
   return found;
 }

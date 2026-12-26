@@ -551,14 +551,14 @@ TEST_F(ToolHandles, Assistants) {
 
     use(T_Brush, TTool::VectorImage, 0.6);
     TPointD at(40, 25);
-    m_paint = [&] {
-      tglMultMatrix(viewer().view * m_tool->getMatrix());
-      viewer().pixelSize = sqrt(tglGetPixelSize2());
-      TAssistant::scanAssistants(m_tool, &at, 1, nullptr, true, false, true,
+    m_paint = [&](TToolPainter &painter) {
+      painter.concat(viewer().view * m_tool->getMatrix());
+      viewer().pixelSize = painter.pixelSize();
+      TAssistant::scanAssistants(m_tool, &at, 1, nullptr, &painter, false, true,
                                  true, nullptr);
       TReplicator::PointList points(1, at);
-      TReplicator::scanReplicators(m_tool, &points, nullptr, true, false, true,
-                                   true, nullptr);
+      TReplicator::scanReplicators(m_tool, &points, nullptr, &painter, true,
+                                   false, true, true, nullptr);
     };
     take("assistant_" + kind);
     at = TPointD(-110, 60);

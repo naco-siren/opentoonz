@@ -209,14 +209,11 @@ void TAssistantEllipse::getGuidelines(
   }
 }
 
-
-void TAssistantEllipse::drawEllipseRanges(
-  const TAngleRangeSet &ranges,
-  const TAffine &ellipseMatrix,
-  const TAffine &screenMatrixInv,
-  double pixelSize,
-  double alpha )
-{
+void TAssistantEllipse::drawEllipseRanges(TToolPainter &painter,
+                                          const TAngleRangeSet &ranges,
+                                          const TAffine &ellipseMatrix,
+                                          const TAffine &screenMatrixInv,
+                                          double pixelSize, double alpha) {
   assert(ranges.check());
   TAngleRangeSet actualRanges(ranges);
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
@@ -238,22 +235,19 @@ void TAssistantEllipse::drawEllipseRanges(
     for(int j = 0; j < cnt; ++j) {
       r = TPointD(r.x*c - r.y*s, r.y*c + r.x*s);
       TPointD p1 = ellipseMatrix*r;
-      drawSegment(p0, p1, pixelSize, alpha);
+      drawSegment(painter, p0, p1, pixelSize, alpha);
       p0 = p1;
     }
-    drawSegment(p0, ellipseMatrix*TPointD(cos(a1), sin(a1)), pixelSize, alpha);
+    drawSegment(painter, p0, ellipseMatrix * TPointD(cos(a1), sin(a1)),
+                pixelSize, alpha);
   }
 }
 
-
-void TAssistantEllipse::drawRuler(
-  const TAffine &ellipseMatrix,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  bool perspective,
-  double alpha
-) {
-  double pixelSize = sqrt(tglGetPixelSize2());
+void TAssistantEllipse::drawRuler(TToolPainter &painter,
+                                  const TAffine &ellipseMatrix,
+                                  const TPointD &grid0, const TPointD &grid1,
+                                  bool perspective, double alpha) {
+  double pixelSize = painter.pixelSize();
   double minStep = (perspective ? 5 : 10)*pixelSize;
 
   TAffine em = ellipseMatrix;
@@ -297,7 +291,7 @@ void TAssistantEllipse::drawRuler(
         p.x *= r.x;
         p.y *= r.y;
         n = n*(1.0/sqrt(nl2));
-        drawMark(em*p, em.transformDirection(n), pixelSize, alpha);
+        drawMark(painter, em * p, em.transformDirection(n), pixelSize, alpha);
       }
     }
   } else {
@@ -314,27 +308,21 @@ void TAssistantEllipse::drawRuler(
         p.x *= r.x;
         p.y *= r.y;
         n = n*(1.0/sqrt(nl2));
-        drawMark(em*p, em.transformDirection(n), pixelSize, alpha);
+        drawMark(painter, em * p, em.transformDirection(n), pixelSize, alpha);
       }
     }
   }
 }
 
-
-void TAssistantEllipse::drawConcentricGrid(
-  const TAffine &ellipseMatrix,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  bool perspective,
-  double alpha )
-{
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine screenMatrix = (projection*modelview).get2d();
+void TAssistantEllipse::drawConcentricGrid(TToolPainter &painter,
+                                           const TAffine &ellipseMatrix,
+                                           const TPointD &grid0,
+                                           const TPointD &grid1,
+                                           bool perspective, double alpha) {
+  TAffine screenMatrix    = painter.toVisibleArea();
   TAffine screenMatrixInv = screenMatrix.inv();
-  
-  double pixelSize = sqrt(tglGetPixelSize2());
+
+  double pixelSize         = painter.pixelSize();
   double minStep = (perspective ? 2.5 : 10.0)*pixelSize;
   TAffine ellipseMatrixInv = ellipseMatrix.inv();
 
@@ -395,30 +383,24 @@ void TAssistantEllipse::drawConcentricGrid(
       double curAlpha = (curStep - actualMinStep)/actualMinStep;
       if (curAlpha < 0) continue;
       if (curAlpha > 1) curAlpha = 1;
-      
-      drawEllipse(ellipseMatrix * TAffine::scale(x), screenMatrixInv, pixelSize, alpha*curAlpha);
+
+      drawEllipse(painter, ellipseMatrix * TAffine::scale(x), screenMatrixInv,
+                  pixelSize, alpha * curAlpha);
     }
   } else {
     // draw linear
     double dx = fabs(gs1 - gs0);
     if (dx*r < minStep) return;
     for(double x = gs0 + ceil((min - gs0)/dx)*dx; x < max; x += dx)
-      drawEllipse(ellipseMatrix * TAffine::scale(x), screenMatrixInv, pixelSize, alpha);
+      drawEllipse(painter, ellipseMatrix * TAffine::scale(x), screenMatrixInv,
+                  pixelSize, alpha);
   }
 }
 
-
 void TAssistantEllipse::drawParallelGrid(
-  const TAffine &ellipseMatrix,
-  const TPointD &grid0,
-  const TPointD &grid1,
-  const TPointD *bound0,
-  const TPointD *bound1,
-  bool perspective,
-  bool perspectiveDepth,
-  bool repeat,
-  double alpha )
-{
+    TToolPainter &painter, const TAffine &ellipseMatrix, const TPointD &grid0,
+    const TPointD &grid1, const TPointD *bound0, const TPointD *bound1,
+    bool perspective, bool perspectiveDepth, bool repeat, double alpha) {
   struct {
     const bool repeat;
     const TAffine ellipseMatrixInv;
@@ -431,15 +413,11 @@ void TAssistantEllipse::drawParallelGrid(
       return pp.y/sqrt(1 - pp.x*pp.x);
     }
   } helper = { repeat, ellipseMatrix.inv() };
-  
-  
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine screenMatrix = (projection*modelview).get2d();
+
+  TAffine screenMatrix    = painter.toVisibleArea();
   TAffine screenMatrixInv = screenMatrix.inv();
-  
-  double pixelSize = sqrt(tglGetPixelSize2());
+
+  double pixelSize = painter.pixelSize();
   double minStep = (perspective ? 5 : 10)*pixelSize;
 
   const TAffine &em = ellipseMatrix;
@@ -502,13 +480,10 @@ void TAssistantEllipse::drawParallelGrid(
       
       x *= sign;
       if (x < bs0 || bs1 < x) continue;
-      
-      drawEllipseRanges(
-        ranges,
-        ellipseMatrix*TAffine::scale(sign, x),
-        screenMatrixInv,
-        pixelSize,
-        alpha * curAlpha );
+
+      drawEllipseRanges(painter, ranges,
+                        ellipseMatrix * TAffine::scale(sign, x),
+                        screenMatrixInv, pixelSize, alpha * curAlpha);
     }
   } else
   if (perspective) {
@@ -536,13 +511,10 @@ void TAssistantEllipse::drawParallelGrid(
         if (curAlpha > 1) curAlpha = 1;
       }
       if (x < bs0 || bs1 < x) continue;
-        
-      drawEllipseRanges(
-        ranges,
-        ellipseMatrix*TAffine::scale(x < 0.0 ? -1.0 : 1.0, x),
-        screenMatrixInv,
-        pixelSize,
-        alpha * curAlpha );
+
+      drawEllipseRanges(painter, ranges,
+                        ellipseMatrix * TAffine::scale(x < 0.0 ? -1.0 : 1.0, x),
+                        screenMatrixInv, pixelSize, alpha * curAlpha);
     }
   } else {
     // draw linear
@@ -550,24 +522,17 @@ void TAssistantEllipse::drawParallelGrid(
     if (dx < actualMinStep) return;
     for(double x = gs0 + ceil((-1.0 - gs0)/dx)*dx; x < 1.0; x += dx) {
       if (x < bs0 || bs1 < x) continue;
-      drawEllipseRanges(
-        ranges,
-        ellipseMatrix*TAffine::scale(x < 0.0 ? -1.0 : 1.0, x),
-        screenMatrixInv,
-        pixelSize,
-        alpha );
+      drawEllipseRanges(painter, ranges,
+                        ellipseMatrix * TAffine::scale(x < 0.0 ? -1.0 : 1.0, x),
+                        screenMatrixInv, pixelSize, alpha);
     }
   }
 }
 
-
-void TAssistantEllipse::draw(
-  const TAffine &ellipseMatrix,
-  const TAffine &screenMatrixInv,
-  double ox,
-  double pixelSize,
-  bool enabled ) const
-{
+void TAssistantEllipse::draw(TToolPainter &painter,
+                             const TAffine &ellipseMatrix,
+                             const TAffine &screenMatrixInv, double ox,
+                             double pixelSize, bool enabled) const {
   const double crossSize = 0.1;
 
   double alpha = getDrawingAlpha(enabled);
@@ -576,50 +541,36 @@ void TAssistantEllipse::draw(
   bool ruler = getRestrictA() && getRestrictB();
   bool concentric = !getRestrictA() && !getRestrictB();
 
-  drawSegment( ellipseMatrix*TPointD(-crossSize, 0.0),
-                ellipseMatrix*TPointD( crossSize, 0.0), pixelSize, alpha);
-  drawSegment( ellipseMatrix*TPointD(0.0, -crossSize),
-                ellipseMatrix*TPointD(0.0,  crossSize), pixelSize, alpha);
-  drawEllipse(ellipseMatrix, screenMatrixInv, pixelSize, alpha);
+  drawSegment(painter, ellipseMatrix * TPointD(-crossSize, 0.0),
+              ellipseMatrix * TPointD(crossSize, 0.0), pixelSize, alpha);
+  drawSegment(painter, ellipseMatrix * TPointD(0.0, -crossSize),
+              ellipseMatrix * TPointD(0.0, crossSize), pixelSize, alpha);
+  drawEllipse(painter, ellipseMatrix, screenMatrixInv, pixelSize, alpha);
   if (ox > 1.0)
-    drawSegment( ellipseMatrix*TPointD(-1.0, -1.0),
-                  ellipseMatrix*TPointD(-1.0,  1.0), pixelSize, alpha);
+    drawSegment(painter, ellipseMatrix * TPointD(-1.0, -1.0),
+                ellipseMatrix * TPointD(-1.0, 1.0), pixelSize, alpha);
   else if (ox < -1.0)
-    drawSegment( ellipseMatrix*TPointD( 1.0, -1.0),
-                  ellipseMatrix*TPointD( 1.0,  1.0), pixelSize, alpha);
+    drawSegment(painter, ellipseMatrix * TPointD(1.0, -1.0),
+                ellipseMatrix * TPointD(1.0, 1.0), pixelSize, alpha);
 
   if (!grid) return;
 
   if (ruler) {
-    drawRuler(
-      ellipseMatrix,
-      m_grid0.position,
-      m_grid1.position,
-      getPerspective(),
-      alpha );
+    drawRuler(painter, ellipseMatrix, m_grid0.position, m_grid1.position,
+              getPerspective(), alpha);
   } else
   if (concentric) {
-    drawConcentricGrid(
-      ellipseMatrix,
-      m_grid0.position,
-      m_grid1.position,
-      getPerspective(),
-      gridAlpha );
+    drawConcentricGrid(painter, ellipseMatrix, m_grid0.position,
+                       m_grid1.position, getPerspective(), gridAlpha);
   } else {
-    drawParallelGrid(
-      ellipseMatrix,
-      m_grid0.position,
-      m_grid1.position,
-      nullptr,
-      nullptr,
-      getPerspective(),
-      getPerspectiveDepth(),
-      getRepeat(),
-      gridAlpha );
+    drawParallelGrid(painter, ellipseMatrix, m_grid0.position, m_grid1.position,
+                     nullptr, nullptr, getPerspective(), getPerspectiveDepth(),
+                     getRepeat(), gridAlpha);
   }
 }
 
-void TAssistantEllipse::draw(TToolViewport *, bool enabled) const {
+void TAssistantEllipse::draw(TToolPainter &painter, TToolViewport *,
+                             bool enabled) const {
   bool restrictA = getRestrictA();
   bool restrictB = getRestrictB();
   bool repeat = getRepeat();
@@ -634,15 +585,12 @@ void TAssistantEllipse::draw(TToolViewport *, bool enabled) const {
 
   // common data about viewport
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine matrix = (projection*modelview).get2d();
+  TAffine matrix    = painter.toVisibleArea();
   TAffine matrixInv = matrix.inv();
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize  = painter.pixelSize();
 
   if (!repeat || restrictA == restrictB || norm(TPointD(ellipseMatrix.a11, ellipseMatrix.a21)) < minStep*pixelSize) {
-    draw(ellipseMatrix, matrixInv, 0.0, pixelSize, enabled);
+    draw(painter, ellipseMatrix, matrixInv, 0.0, pixelSize, enabled);
   } else {
     // calculate bounds
     TPointD o(ellipseMatrix.a13, ellipseMatrix.a23);
@@ -663,7 +611,8 @@ void TAssistantEllipse::draw(TToolViewport *, bool enabled) const {
 
     // draw
     for(double ox = round(0.5*minX)*2.0; ox - 1.0 < maxX; ox += 2.0)
-      draw(ellipseMatrix*TAffine::translation(ox, 0.0), matrixInv, ox, pixelSize, enabled);
+      draw(painter, ellipseMatrix * TAffine::translation(ox, 0.0), matrixInv,
+           ox, pixelSize, enabled);
   }
 }
 

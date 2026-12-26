@@ -13,7 +13,6 @@
 #include <toonz/toonzscene.h>
 #include <toonz/sceneproperties.h>
 
-#include <tgl.h>
 #include <tpixelutils.h>
 #include "toonz/txshcell.h"
 
@@ -88,46 +87,40 @@ TReplicator::transformPoints(const TAffine &aff, PointList &points, int i0, int 
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TReplicator::drawReplicatorPoints(const TPointD *points, int count) {
+void TReplicator::drawReplicatorPoints(TToolPainter &painter,
+                                       const TPointD *points, int count) {
   TPixelD color = (drawFlags & DRAW_ERROR) ? colorError : colorBase;
   color.m *= 0.3;
   TPixelD colorBack = makeContrastColor(color);
-  
-  glPushAttrib(GL_ALL_ATTRIB_BITS);
-  tglEnableBlending();
-  tglEnableLineSmooth(true, 1.0 * lineWidthScale);
-  
-  double pixelSize = sqrt(tglGetPixelSize2());
+
+  painter.saveStyle();
+  painter.setSmooth(true);
+  painter.setLineWidth(1.0 * lineWidthScale);
+
+  double pixelSize = painter.pixelSize();
   TPointD a(5*pixelSize, 0), da(0, 0.5*pixelSize);
   TPointD b(0, 5*pixelSize), db(0.5*pixelSize, 0);
   
   for(int i = 0; i < count; ++i) {
     const TPointD &p = points[i];
-    tglColor(colorBack);
-    tglDrawSegment(p - a - da, p + a - da);
-    tglDrawSegment(p - b - db, p + b - db);
-    tglColor(color);
-    tglDrawSegment(p - a + da, p + a + da);
-    tglDrawSegment(p - b + db, p + b + db);
+    painter.setColor(colorBack);
+    painter.drawSegment(p - a - da, p + a - da);
+    painter.drawSegment(p - b - db, p + b - db);
+    painter.setColor(color);
+    painter.drawSegment(p - a + da, p + a + da);
+    painter.drawSegment(p - b + db, p + b + db);
   }
 
-  glPopAttrib();
+  painter.restoreStyle();
 }
 
 //---------------------------------------------------------------------------------------------------
 
-int
-TReplicator::scanReplicators(
-  TTool *tool,
-  PointList *inOutPoints,
-  TInputModifier::List *outModifiers,
-  bool draw,
-  bool enabledOnly,
-  bool markEnabled,
-  bool drawPoints,
-  TImage *skipImage )
-{
+int TReplicator::scanReplicators(TTool *tool, PointList *inOutPoints,
+                                 TInputModifier::List *outModifiers,
+                                 TToolPainter *painter, bool draw,
+                                 bool enabledOnly, bool markEnabled,
+                                 bool drawPoints, TImage *skipImage) {
   bool outOfLimit = false;
   long long multiplier = 0;
   int inputPoints = inOutPoints ? (int)inOutPoints->size() : 0;
@@ -178,8 +171,8 @@ TReplicator::scanReplicators(
                                                 column->getColorFilterId()));
                                       TAssistantBase::colorBase.m *=
                                           column->getOpacity() / 255.0;
-                                      glPushMatrix();
-                                      tglMultMatrix(imageToTrack);
+                                      painter->save();
+                                      painter->concat(imageToTrack);
                                     }
 
                                     TMetaImage::Reader reader(*metaImage);
@@ -222,7 +215,7 @@ TReplicator::scanReplicators(
                                                 TReplicator::drawFlags |=
                                                     TReplicator::DRAW_ERROR;
                                               replicator->draw(
-                                                  viewer,
+                                                  *painter, viewer,
                                                   enabled && markEnabled);
                                               TReplicator::drawFlags = oldFlags;
                                             }
@@ -230,7 +223,7 @@ TReplicator::scanReplicators(
                                     }  // for each meta object
 
                                     if (draw) {
-                                      glPopMatrix();
+                                      painter->restore();
                                       TAssistantBase::colorBase = origColor;
                                     }
                                   }
@@ -239,10 +232,8 @@ TReplicator::scanReplicators(
   
   
   if (drawPoints && inOutPoints && (int)inOutPoints->size() > inputPoints)
-    drawReplicatorPoints(
-      inOutPoints->data() + inputPoints,
-      (int)inOutPoints->size() - inputPoints );
-  
+    drawReplicatorPoints(*painter, inOutPoints->data() + inputPoints,
+                         (int)inOutPoints->size() - inputPoints);
+
   return (int)multiplier;
 }
-

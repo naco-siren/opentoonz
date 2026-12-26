@@ -24,7 +24,7 @@ public:
   DragTool(SkeletonTool *tool) : m_tool(tool) {}
   virtual ~DragTool() {}
 
-  virtual void draw() {}
+  virtual void draw(TToolPainter &painter) {}
 
   virtual void leftButtonDown(const TPointD &pos, const TMouseEvent &) = 0;
   virtual void leftButtonDrag(const TPointD &pos, const TMouseEvent &) = 0;
@@ -128,7 +128,7 @@ class ParentChangeTool final : public DragTool {
     TPointD m_pos;
     int m_columnIndex;
     int m_handle;  // 0=centerB,-1,-2,....=H1,H2...
-    int m_name;    // per glPushName()
+    int m_name;    // per painter.pushId()
   };
 
   struct Element {
@@ -148,7 +148,7 @@ public:
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //---------------------------------------------------------
@@ -206,7 +206,7 @@ public:
   void leftButtonDrag(const TPointD &, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //---------------------------------------------------------

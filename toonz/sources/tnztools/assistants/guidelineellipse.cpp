@@ -3,7 +3,6 @@
 #include <tools/assistants/guidelineellipse.h>
 
 // TnzCore includes
-#include <tgl.h>
 #include <tmathutil.h>
 
 
@@ -213,15 +212,11 @@ TGuidelineEllipse::calcSegmentsCount(const TAffine &ellipseMatrix, double pixelS
        : (int)segments;
 }
 
-
-void
-TGuidelineEllipse::draw(bool active, bool enabled) const {
-  TAffine4 modelview, projection;
-  glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-  glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
-  TAffine screenMatrix = (projection*modelview).get2d();
+void TGuidelineEllipse::draw(TToolPainter &painter, bool active,
+                             bool enabled) const {
+  TAffine screenMatrix    = painter.toVisibleArea();
   TAffine screenMatrixInv = screenMatrix.inv();
-  double pixelSize = sqrt(tglGetPixelSize2());
+  double pixelSize        = painter.pixelSize();
 
   const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
   TAngleRangeSet ranges(true);
@@ -242,10 +237,10 @@ TGuidelineEllipse::draw(bool active, bool enabled) const {
     for(int j = 0; j < cnt; ++j) {
       r = TPointD(r.x*c - r.y*s, r.y*c + r.x*s);
       TPointD p1 = matrix*r;
-      drawSegment(p0, p1, pixelSize, active, enabled);
+      drawSegment(painter, p0, p1, pixelSize, active, enabled);
       p0 = p1;
     }
-    drawSegment(p0, matrix*TPointD(cos(a1), sin(a1)), pixelSize, active, enabled);
+    drawSegment(painter, p0, matrix * TPointD(cos(a1), sin(a1)), pixelSize,
+                active, enabled);
   }
 }
-

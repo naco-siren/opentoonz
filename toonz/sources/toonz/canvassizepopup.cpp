@@ -798,7 +798,7 @@ public:
     return (enable(false), std::wstring());
   }
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void mouseMove(const TPointD &p, const TMouseEvent &) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
@@ -985,7 +985,7 @@ TRectD CanvasSizeTool::dragRect(const TPointD &pos,
 
 //-----------------------------------------------------------------------------
 
-void CanvasSizeTool::draw() {
+void CanvasSizeTool::draw(TToolPainter &painter) {
   CanvasSizePopup *popup = CanvasSizePopup::instance();
   if (!popup || !popup->isSessionActive()) return;
 
@@ -996,54 +996,54 @@ void CanvasSizeTool::draw() {
   double pixelSize = getPixelSize();
   double handleR   = 4.0 * pixelSize;
 
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glColor4d(0.15, 0.65, 0.95, 0.12);
-  glBegin(GL_QUADS);
-  glVertex2d(proposedR.x0, proposedR.y0);
-  glVertex2d(proposedR.x1, proposedR.y0);
-  glVertex2d(proposedR.x1, proposedR.y1);
-  glVertex2d(proposedR.x0, proposedR.y1);
-  glEnd();
-  glDisable(GL_BLEND);
+  painter.setColor(0.15, 0.65, 0.95, 0.12);
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(proposedR.x0, proposedR.y0);
+  painter.vertex(proposedR.x1, proposedR.y0);
+  painter.vertex(proposedR.x1, proposedR.y1);
+  painter.vertex(proposedR.x0, proposedR.y1);
+  painter.end();
 
-  glEnable(GL_LINE_STIPPLE);
-  glLineStipple(1, 0xCCCC);
-  glColor3d(0.85, 0.85, 0.85);
-  glBegin(GL_LINE_LOOP);
-  glVertex2d(currentR.x0, currentR.y0);
-  glVertex2d(currentR.x1, currentR.y0);
-  glVertex2d(currentR.x1, currentR.y1);
-  glVertex2d(currentR.x0, currentR.y1);
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
+  painter.setStipple(0xCCCC);
+  painter.setColor(0.85, 0.85, 0.85);
+  painter.begin(TToolPainter::LineLoop);
+  painter.vertex(currentR.x0, currentR.y0);
+  painter.vertex(currentR.x1, currentR.y0);
+  painter.vertex(currentR.x1, currentR.y1);
+  painter.vertex(currentR.x0, currentR.y1);
+  painter.end();
+  painter.setSolid();
 
-  glColor3d(0.2, 0.85, 1.0);
-  glBegin(GL_LINE_LOOP);
-  glVertex2d(proposedR.x0, proposedR.y0);
-  glVertex2d(proposedR.x1, proposedR.y0);
-  glVertex2d(proposedR.x1, proposedR.y1);
-  glVertex2d(proposedR.x0, proposedR.y1);
-  glEnd();
+  painter.setColor(0.2, 0.85, 1.0);
+  painter.begin(TToolPainter::LineLoop);
+  painter.vertex(proposedR.x0, proposedR.y0);
+  painter.vertex(proposedR.x1, proposedR.y0);
+  painter.vertex(proposedR.x1, proposedR.y1);
+  painter.vertex(proposedR.x0, proposedR.y1);
+  painter.end();
 
   TPixel32 handleColor(70, 210, 255);
-  ToolUtils::drawSquare(proposedR.getP00(), handleR, handleColor);
-  ToolUtils::drawSquare(proposedR.getP01(), handleR, handleColor);
-  ToolUtils::drawSquare(proposedR.getP10(), handleR, handleColor);
-  ToolUtils::drawSquare(proposedR.getP11(), handleR, handleColor);
+  ToolUtils::drawSquare(painter, proposedR.getP00(), handleR, handleColor);
+  ToolUtils::drawSquare(painter, proposedR.getP01(), handleR, handleColor);
+  ToolUtils::drawSquare(painter, proposedR.getP10(), handleR, handleColor);
+  ToolUtils::drawSquare(painter, proposedR.getP11(), handleR, handleColor);
   TPointD center(0.5 * (proposedR.x0 + proposedR.x1),
                  0.5 * (proposedR.y0 + proposedR.y1));
-  ToolUtils::drawSquare(TPointD(center.x, proposedR.y0), handleR, handleColor);
-  ToolUtils::drawSquare(TPointD(proposedR.x1, center.y), handleR, handleColor);
-  ToolUtils::drawSquare(TPointD(center.x, proposedR.y1), handleR, handleColor);
-  ToolUtils::drawSquare(TPointD(proposedR.x0, center.y), handleR, handleColor);
+  ToolUtils::drawSquare(painter, TPointD(center.x, proposedR.y0), handleR,
+                        handleColor);
+  ToolUtils::drawSquare(painter, TPointD(proposedR.x1, center.y), handleR,
+                        handleColor);
+  ToolUtils::drawSquare(painter, TPointD(center.x, proposedR.y1), handleR,
+                        handleColor);
+  ToolUtils::drawSquare(painter, TPointD(proposedR.x0, center.y), handleR,
+                        handleColor);
 
   TPointD labelPos = proposedR.getP01() + TPointD(0, 4 * pixelSize);
-  glPushMatrix();
-  glTranslated(labelPos.x, labelPos.y, 0);
-  glScaled(2, 2, 2);
-  tglDrawText(TPointD(), "Canvas");
-  glPopMatrix();
+  painter.save();
+  painter.translate(labelPos.x, labelPos.y);
+  painter.scale(2);
+  painter.drawText(TPointD(), "Canvas");
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------

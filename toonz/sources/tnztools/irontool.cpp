@@ -6,7 +6,6 @@
 
 #include "tstrokeutil.h"
 #include "tmathutil.h"
-#include "tgl.h"
 #include "tstroke.h"
 
 #include "toonz/tobjecthandle.h"
@@ -78,11 +77,11 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelWriteTool; }
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     if (m_draw && (TVectorImageP)getImage(false)) {
-      glColor3d(1, 0, 1);
-      if (m_cursor.thick > 0) tglDrawCircle(m_cursor, m_cursor.thick);
-      tglDrawCircle(m_cursor, m_cursor.thick + 4 * getPixelSize());
+      painter.setColor(1, 0, 1);
+      if (m_cursor.thick > 0) painter.drawCircle(m_cursor, m_cursor.thick);
+      painter.drawCircle(m_cursor, m_cursor.thick + 4 * getPixelSize());
     }
   }
 
@@ -529,36 +528,37 @@ Altrimenti non si fa altro che aumentarli i punti di controllo
 
 #ifdef _DEBUG
 
-void drawPoint(const TPointD &p, double pixelSize) {
+void drawPoint(TToolPainter &painter, const TPointD &p, double pixelSize) {
   double sizeX = pixelSize;
   double sizeY = pixelSize;
-  glBegin(GL_QUADS);
-  glVertex2d(p.x - sizeX, p.y - sizeY);
-  glVertex2d(p.x - sizeX, p.y + sizeY);
-  glVertex2d(p.x + sizeX, p.y + sizeY);
-  glVertex2d(p.x + sizeX, p.y - sizeY);
-  glEnd();
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(p.x - sizeX, p.y - sizeY);
+  painter.vertex(p.x - sizeX, p.y + sizeY);
+  painter.vertex(p.x + sizeX, p.y + sizeY);
+  painter.vertex(p.x + sizeX, p.y - sizeY);
+  painter.end();
   return;
 }
 
 //-----------------------------------------------------------------------------
 
-void drawControlPoints(const TStroke *&stroke, double pixelSize) {
+void drawControlPoints(TToolPainter &painter, const TStroke *&stroke,
+                       double pixelSize) {
   int n = stroke->getChunkCount();
   int i = 0;
   for (i = 0; i < n; ++i) {
     const TThickQuadratic *chunk = stroke->getChunk(i);
     TPointD p0                   = chunk->getP0();
     TPointD p1                   = chunk->getP1();
-    glColor3d(1.0, 0.0, 0.0);
-    drawPoint(p0, pixelSize);
-    glColor3d(1.0, 1.0, 1.0);
-    drawPoint(p1, pixelSize);
+    painter.setColor(1.0, 0.0, 0.0);
+    drawPoint(painter, p0, pixelSize);
+    painter.setColor(1.0, 1.0, 1.0);
+    drawPoint(painter, p1, pixelSize);
   }
   const TThickQuadratic *chunk = stroke->getChunk(n - 1);
-  glColor3d(1.0, 0.0, 0.0);
+  painter.setColor(1.0, 0.0, 0.0);
   TPointD p2 = chunk->getP2();
-  drawPoint(p2, pixelSize);
+  drawPoint(painter, p2, pixelSize);
   return;
 }
 // end solo per debug

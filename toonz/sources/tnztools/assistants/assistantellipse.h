@@ -10,7 +10,6 @@
 #include <tools/assistants/guidelineellipse.h>
 
 // TnzCore includes
-#include <tgl.h>
 
 // std includes
 #include <limits>
@@ -79,55 +78,44 @@ public:
     const TPixelD &color,
     TGuidelineList &outGuidelines ) const override;
 
-  static void drawEllipseRanges(
-    const TAngleRangeSet &ranges,
-    const TAffine &ellipseMatrix,
-    const TAffine &screenMatrixInv,
-    double pixelSize,
-    double alpha );
+  static void drawEllipseRanges(TToolPainter &painter,
+                                const TAngleRangeSet &ranges,
+                                const TAffine &ellipseMatrix,
+                                const TAffine &screenMatrixInv,
+                                double pixelSize, double alpha);
 
-  static inline void drawEllipse(
-    const TAffine &ellipseMatrix,
-    const TAffine &screenMatrixInv,
-    double pixelSize,
-    double alpha )
-      { drawEllipseRanges(TAngleRangeSet(true), ellipseMatrix, screenMatrixInv, pixelSize, alpha); }
+  static inline void drawEllipse(TToolPainter &painter,
+                                 const TAffine &ellipseMatrix,
+                                 const TAffine &screenMatrixInv,
+                                 double pixelSize, double alpha) {
+    drawEllipseRanges(painter, TAngleRangeSet(true), ellipseMatrix,
+                      screenMatrixInv, pixelSize, alpha);
+  }
 
-  static void drawRuler(
-    const TAffine &ellipseMatrix,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    bool perspective,
-    double alpha );
+  static void drawRuler(TToolPainter &painter, const TAffine &ellipseMatrix,
+                        const TPointD &grid0, const TPointD &grid1,
+                        bool perspective, double alpha);
 
-  static void drawConcentricGrid(
-    const TAffine &ellipseMatrix,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    bool perspective,
-    double alpha );
+  static void drawConcentricGrid(TToolPainter &painter,
+                                 const TAffine &ellipseMatrix,
+                                 const TPointD &grid0, const TPointD &grid1,
+                                 bool perspective, double alpha);
 
-  static void drawParallelGrid(
-    const TAffine &ellipseMatrix,
-    const TPointD &grid0,
-    const TPointD &grid1,
-    const TPointD *bound0,
-    const TPointD *bound1,
-    bool perspective,
-    bool perspectiveDepth,
-    bool repeat,
-    double alpha );
+  static void drawParallelGrid(TToolPainter &painter,
+                               const TAffine &ellipseMatrix,
+                               const TPointD &grid0, const TPointD &grid1,
+                               const TPointD *bound0, const TPointD *bound1,
+                               bool perspective, bool perspectiveDepth,
+                               bool repeat, double alpha);
 
 private:
-  void draw(
-    const TAffine &ellipseMatrix,
-    const TAffine &screenMatrixInv,
-    double ox,
-    double pixelSize,
-    bool enabled ) const;
+  void draw(TToolPainter &painter, const TAffine &ellipseMatrix,
+            const TAffine &screenMatrixInv, double ox, double pixelSize,
+            bool enabled) const;
 
 public:
-  void draw(TToolViewport *viewer, bool enabled) const override;
+  void draw(TToolPainter &painter, TToolViewport *viewer,
+            bool enabled) const override;
 };
 
 

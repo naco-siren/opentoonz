@@ -23,8 +23,6 @@
 #include "tenv.h"
 
 // TnzCore includes
-#include "drawutil.h"
-#include "tgl.h"  // drawutil.h no longer brings it (8d)
 
 // Qt includes
 #include <QApplication>
@@ -792,7 +790,9 @@ void DragSelectionTool::VectorRotationTool::leftButtonDrag(
 
 //-----------------------------------------------------------------------------
 
-void DragSelectionTool::VectorRotationTool::draw() { m_rotation->draw(); }
+void DragSelectionTool::VectorRotationTool::draw(TToolPainter &painter) {
+  m_rotation->draw(painter);
+}
 
 //=============================================================================
 // VectorFreeDeformTool
@@ -1817,36 +1817,39 @@ void VectorSelectionTool::addContextMenuItems(TToolMenu &menu) {
 
 //-----------------------------------------------------------------------------
 
-void VectorSelectionTool::drawInLevelType(const TVectorImage &vi) {
-  glPushMatrix();
+void VectorSelectionTool::drawInLevelType(TToolPainter &painter,
+                                          const TVectorImage &vi) {
+  painter.save();
 
   FourPoints bbox = getBBox();
   if (!bbox.isEmpty()) {
     TPixel32 frameColor(127, 127, 127);
     double pixelSize = getPixelSize();
 
-    drawFourPoints(bbox, TPixel32::Black, 0x5555, true);
-    drawFourPoints(bbox.enlarge(pixelSize * (-4)), frameColor, 0xffff, true);
-    drawFourPoints(bbox.enlarge(pixelSize * (-2)), frameColor, 0x8888, true);
+    drawFourPoints(painter, bbox, TPixel32::Black, 0x5555, true);
+    drawFourPoints(painter, bbox.enlarge(pixelSize * (-4)), frameColor, 0xffff,
+                   true);
+    drawFourPoints(painter, bbox.enlarge(pixelSize * (-2)), frameColor, 0x8888,
+                   true);
 
-    drawCommandHandle(&vi);
+    drawCommandHandle(painter, &vi);
   }
 
-  drawSelectedStrokes(vi);
+  drawSelectedStrokes(painter, vi);
 
-  if (m_selecting && !m_selectingRect.isEmpty()) drawRectSelection(&vi);
+  if (m_selecting && !m_selectingRect.isEmpty())
+    drawRectSelection(painter, &vi);
 
   if (m_strokeSelectionType.getIndex() == POLYLINE_SELECTION_IDX)
-    drawPolylineSelection();
+    drawPolylineSelection(painter);
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------
 
-void VectorSelectionTool::drawSelectedStrokes(const TVectorImage &vi) {
-  glEnable(GL_LINE_STIPPLE);
-
+void VectorSelectionTool::drawSelectedStrokes(TToolPainter &painter,
+                                              const TVectorImage &vi) {
   double pixelSize = getPixelSize();
 
   int s, sCount = vi.getStrokeCount();
@@ -1854,68 +1857,70 @@ void VectorSelectionTool::drawSelectedStrokes(const TVectorImage &vi) {
     if (m_strokeSelection.isSelected(s)) {
       TStroke *stroke = vi.getStroke(s);
 
-      glLineStipple(1, 0xF0F0);
-      tglColor(TPixel32::Black);
-      drawStrokeCenterline(*stroke, pixelSize);
+      painter.setStipple(0xF0F0);
+      painter.setColor(TPixel32::Black);
+      painter.drawStrokeCenterline(*stroke, pixelSize);
 
-      glLineStipple(1, 0x0F0F);
-      tglColor(TPixel32::White);
-      drawStrokeCenterline(*stroke, pixelSize);
+      painter.setStipple(0x0F0F);
+      painter.setColor(TPixel32::White);
+      painter.drawStrokeCenterline(*stroke, pixelSize);
     }
   }
 
-  glDisable(GL_LINE_STIPPLE);
+  painter.setSolid();
 }
 
 //-----------------------------------------------------------------------------
 
-void VectorSelectionTool::drawGroup(const TVectorImage &vi) {
+void VectorSelectionTool::drawGroup(TToolPainter &painter,
+                                    const TVectorImage &vi) {
   int s, sCount = vi.getStrokeCount();
   for (s = 0; s != sCount; ++s) {
     if (m_strokeSelection.isSelected(s)) {
       TRectD gBox;
-      if (getGroupBBox(vi, s, gBox)) drawRect(gBox, TPixel::Blue, 0xffff);
+      if (getGroupBBox(vi, s, gBox))
+        drawRect(painter, gBox, TPixel::Blue, 0xffff);
     }
   }
 }
 
 //-----------------------------------------------------------------------------
 
-void VectorSelectionTool::draw() {
+void VectorSelectionTool::draw(TToolPainter &painter) {
   TVectorImageP vi = getImage(false);
   if (!vi) return;
 
   if (isLevelType() || isSelectedFramesType()) {
-    drawInLevelType(*vi);
+    drawInLevelType(painter, *vi);
     return;
   }
 
-  glPushMatrix();
+  painter.save();
 
   if (m_strokeSelection.isEmpty())  // o_o  WTF!?
     m_bboxs.clear();                //
 
   // common draw
-  if (getBBoxsCount() > 0) drawCommandHandle(vi.getPointer());
+  if (getBBoxsCount() > 0) drawCommandHandle(painter, vi.getPointer());
 
   if (m_selecting && !m_selectingRect.isEmpty())
-    drawRectSelection(vi.getPointer());
+    drawRectSelection(painter, vi.getPointer());
 
   TRectD bbox = vi->getBBox();
   TPixel32 frameColor(140, 140, 140);
-  tglColor(frameColor);
-  drawRect(bbox, frameColor, 0x5555, true);
+  painter.setColor(frameColor);
+  drawRect(painter, bbox, frameColor, 0x5555, true);
 
-  drawSelectedStrokes(*vi);
+  drawSelectedStrokes(painter, *vi);
 
   if (m_strokeSelectionType.getIndex() == POLYLINE_SELECTION_IDX)
-    drawPolylineSelection();
+    drawPolylineSelection(painter);
   else if (m_strokeSelectionType.getIndex() == FREEHAND_SELECTION_IDX)
-    drawFreehandSelection();
+    drawFreehandSelection(painter);
 
-  if (m_levelSelection.isEmpty()) drawGroup(*vi);
+  if (m_levelSelection.isEmpty()) drawGroup(painter, *vi);
 
-  glPopMatrix();
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------

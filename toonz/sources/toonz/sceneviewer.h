@@ -151,7 +151,6 @@ class SceneViewer final : public TToolViewer, public Previewer::Listener {
   QString m_backupTool;
   TRectD m_clipRect;
 
-  bool m_isPicking;
   bool m_showViewerIndicators = true;
 
   TRaster32P m_3DSideL;
@@ -347,6 +346,11 @@ protected:
 
 protected:
   void mult3DMatrix();
+
+  //! Whether the viewer shows what \p tool draws.
+  bool isToolDrawn(const TTool *tool) const;
+  //! From the coordinates \p tool draws in to those of the world.
+  TAffine getToolDrawingMatrix(TTool *tool) const;
 
   void initializeGL() override;
   void resizeGL(int width, int height) override;

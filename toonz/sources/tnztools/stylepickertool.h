@@ -61,7 +61,7 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelReadTool; }
 
-  void draw() override {}
+  void draw(TToolPainter &painter) override {}
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
 

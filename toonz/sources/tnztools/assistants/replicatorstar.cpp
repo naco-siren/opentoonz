@@ -5,10 +5,7 @@
 #include <tools/modifiers/modifierclone.h>
 #include <tools/assistants/guidelineline.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TReplicatorStar implementation
@@ -179,10 +176,11 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  void draw(TToolViewport *, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     double alpha = getDrawingAlpha(enabled);
     double gridAlpha = getDrawingGridAlpha();
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize = painter.pixelSize();
 
     int count = getCount();
     bool mirror = getMirror();
@@ -196,13 +194,9 @@ public:
     
     TPointD p0 = c + d*l;
     TPointD p1 = p0 + d;
-    TRotation r(360.0/count);
-    
-    TAffine4 modelview, projection;
-    glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-    glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
+    TRotation r(360.0 / count);
 
-    TAffine matrix = (projection*modelview).get2d();
+    TAffine matrix    = painter.toVisibleArea();
     TAffine matrixInv = matrix.inv();
     const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
     
@@ -210,16 +204,18 @@ public:
       TPointD pp0 = matrix*p0;
       TPointD pp1 = matrix*p1;
       if (TGuidelineLine::truncateRay(oneBox, pp0, pp1))
-        drawSegment(matrixInv*pp0, matrixInv*pp1, pixelSize, i ? gridAlpha : alpha);
+        drawSegment(painter, matrixInv * pp0, matrixInv * pp1, pixelSize,
+                    i ? gridAlpha : alpha);
       p0 = r*(p0 - c) + c;
       p1 = r*(p1 - c) + c;
     }
     
     TPointD p = TPointD(-d.y, d.x);
-    drawSegment( (mirror ? a+p*15 : a), a-p*15, pixelSize, alpha );
-    
-    drawSegment(c - d*10, c + d*10, pixelSize, alpha);
-    drawSegment(c - p*10, c + p*10, pixelSize, alpha);
+    drawSegment(painter, (mirror ? a + p * 15 : a), a - p * 15, pixelSize,
+                alpha);
+
+    drawSegment(painter, c - d * 10, c + d * 10, pixelSize, alpha);
+    drawSegment(painter, c - p * 10, c + p * 10, pixelSize, alpha);
   }
 };
 

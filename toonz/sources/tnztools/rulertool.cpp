@@ -9,7 +9,6 @@
 #include "ttoonzimage.h"
 #include "tools/cursors.h"
 #include "trasterimage.h"
-#include "tgl.h"
 #include "toonz/stage2.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonzqt/icongenerator.h"
@@ -58,24 +57,24 @@ void RulerTool::onImageChanged() {
 
 //----------------------------------------------------------------------------------------------
 
-void RulerTool::draw() {
+void RulerTool::draw(TToolPainter &painter) {
   /*--- 始点が設定されていたら、描画 ---*/
   if (m_firstPos != TConst::nowhere) {
-    tglColor((m_dragMode == MoveFirstPos) ? TPixel32(51, 204, 26)
-                                          : TPixel32::Red);
-    tglDrawCircle(m_firstPos, 4);
-    tglDrawCircle(m_firstPos, 2);
+    painter.setColor((m_dragMode == MoveFirstPos) ? TPixel32(51, 204, 26)
+                                                  : TPixel32::Red);
+    painter.drawCircle(m_firstPos, 4);
+    painter.drawCircle(m_firstPos, 2);
     /*--- 終点が設定されていたら、その区間を描画 ---*/
     if (m_secondPos != TConst::nowhere) {
-      tglColor((m_dragMode == MoveRuler) ? TPixel32(51, 204, 26)
-                                         : TPixel32::Red);
-      glBegin(GL_LINE_STRIP);
-      tglVertex(m_firstPos);
-      tglVertex(m_secondPos);
-      glEnd();
-      tglColor((m_dragMode == MoveSecondPos) ? TPixel32(51, 204, 26)
-                                             : TPixel32::Red);
-      tglDrawCircle(m_secondPos, 4);
+      painter.setColor((m_dragMode == MoveRuler) ? TPixel32(51, 204, 26)
+                                                 : TPixel32::Red);
+      painter.begin(TToolPainter::LineStrip);
+      painter.vertex(m_firstPos);
+      painter.vertex(m_secondPos);
+      painter.end();
+      painter.setColor((m_dragMode == MoveSecondPos) ? TPixel32(51, 204, 26)
+                                                     : TPixel32::Red);
+      painter.drawCircle(m_secondPos, 4);
     }
   }
 }

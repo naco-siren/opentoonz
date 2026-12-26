@@ -39,7 +39,7 @@ public:
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   int getCursorId() const override;
 

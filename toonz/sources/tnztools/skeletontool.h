@@ -97,18 +97,20 @@ public:
 
   bool onPropertyChanged(std::string propertyName) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
-  void drawSkeleton(const Skeleton &skeleton, int row);
-  void drawLevelBoundingBox(int frame, int columnIndex);
-  void getImageBoundingBox(TRectD &bbox, TAffine &aff, int frame,
-                           int columnIndex);
-  void drawIKJoint(const Skeleton::Bone *bone);
-  void drawJoint(const TPointD &p, bool current);
-  void drawBone(const TPointD &a, const TPointD &b, bool selected);
-  void drawIKBone(const TPointD &a, const TPointD &b);
-  void drawMainGadget(const TPointD &center);
-  void drawDrawingBrowser(const TXshCell &cell, const TPointD &center);
+  void drawSkeleton(TToolPainter &painter, const Skeleton &skeleton, int row);
+  void drawLevelBoundingBox(TToolPainter &painter, int frame, int columnIndex);
+  void getImageBoundingBox(TToolPainter &painter, TRectD &bbox, TAffine &aff,
+                           int frame, int columnIndex);
+  void drawIKJoint(TToolPainter &painter, const Skeleton::Bone *bone);
+  void drawJoint(TToolPainter &painter, const TPointD &p, bool current);
+  void drawBone(TToolPainter &painter, const TPointD &a, const TPointD &b,
+                bool selected);
+  void drawIKBone(TToolPainter &painter, const TPointD &a, const TPointD &b);
+  void drawMainGadget(TToolPainter &painter, const TPointD &center);
+  void drawDrawingBrowser(TToolPainter &painter, const TXshCell &cell,
+                          const TPointD &center);
 
   void setParentProbe(const TPointD &parentProbe) {
     m_parentProbe        = parentProbe;
@@ -116,7 +118,7 @@ public:
   }
   void resetParentProbe() { m_parentProbeEnabled = false; }
 
-  void drawHooks();
+  void drawHooks(TToolPainter &painter);
 
   void computeMagicLinks();
 

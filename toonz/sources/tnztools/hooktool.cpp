@@ -6,7 +6,6 @@
 #include "tproperty.h"
 #include "tdata.h"
 #include "tconvert.h"
-#include "tgl.h"
 #include "tstroke.h"
 #include "tvectorimage.h"
 #include "hookselection.h"
@@ -99,7 +98,7 @@ public:
 
   void updateTranslation() override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
@@ -144,7 +143,8 @@ public:
     if (handle.find("H") != 0) return -1;
     return std::stoi(handle.substr(1)) - 1;
   }
-  void drawHooks(HookSet *hookSet, const TFrameId &fid, bool isOnion);
+  void drawHooks(TToolPainter &painter, HookSet *hookSet, const TFrameId &fid,
+                 bool isOnion);
   // other hooks are drawn in the current level reference frame
   // when the current matrix changes (e.g. because of a parent change or a
   // handle change)
@@ -231,7 +231,8 @@ void HookTool::getOtherHooks(std::vector<OtherHook> &otherHooks) {
 
 //-----------------------------------------------------------------------------
 
-void HookTool::drawHooks(HookSet *hookSet, const TFrameId &fid, bool isOnion) {
+void HookTool::drawHooks(TToolPainter &painter, HookSet *hookSet,
+                         const TFrameId &fid, bool isOnion) {
   int pivotIndex = getPivotIndex();
   int i;
   for (i = 0; i < hookSet->getHookCount(); i++) {
@@ -248,15 +249,16 @@ void HookTool::drawHooks(HookSet *hookSet, const TFrameId &fid, bool isOnion) {
       p1 += m_pivotOffset;
     }
     bool linked = p0 == p1;
-    drawHook(p0, linked ? NormalHook : PassHookA, m_selection.isSelected(i, 1),
-             isOnion);
-    if (!linked) drawHook(p1, PassHookB, m_selection.isSelected(i, 2), isOnion);
+    drawHook(painter, p0, linked ? NormalHook : PassHookA,
+             m_selection.isSelected(i, 1), isOnion);
+    if (!linked)
+      drawHook(painter, p1, PassHookB, m_selection.isSelected(i, 2), isOnion);
   }
 }
 
 //-----------------------------------------------------------------------------
 
-void HookTool::draw() {
+void HookTool::draw(TToolPainter &painter) {
   // ToolUtils::drawRect(TRectD(10,10,110,110), TPixel32(255,200,200), 0xFFF0);
 
   // draw the current image bounding box
@@ -269,12 +271,12 @@ void HookTool::draw() {
   if (ti) {
     TRectD bbox =
         ToonzImageUtils::convertRasterToWorld(convert(ti->getBBox()), ti);
-    ToolUtils::drawRect(bbox * ti->getSubsampling(), TPixel32(200, 200, 200),
-                        0x5555);
+    ToolUtils::drawRect(painter, bbox * ti->getSubsampling(),
+                        TPixel32(200, 200, 200), 0x5555);
   }
   if (vi) {
     TRectD bbox = vi->getBBox();
-    ToolUtils::drawRect(bbox, TPixel32(200, 200, 200), 0x5555);
+    ToolUtils::drawRect(painter, bbox, TPixel32(200, 200, 200), 0x5555);
   }
 
   // draw hooks
@@ -303,20 +305,20 @@ void HookTool::draw() {
       if (isEditingScene()) {
         const TXshCell &cell = getXsheet()->getCell(
             os[i], app->getCurrentColumn()->getColumnIndex());
-        drawHooks(hookSet, cell.getFrameId(), true);
+        drawHooks(painter, hookSet, cell.getFrameId(), true);
       } else {
         const TFrameId &fid2 = level->index2fid(os[i]);
-        drawHooks(hookSet, fid2, true);
+        drawHooks(painter, hookSet, fid2, true);
       }
     }
 
-  drawHooks(hookSet, fid, false);
+  drawHooks(painter, hookSet, fid, false);
 
   // TXshCell cell = xsh->getCell(row, i);
   // draw other level hooks
   if (isSnappedActive() && isEditingScene()) {
     for (i = 0; i < (int)m_otherHooks.size(); i++) {
-      drawHook(m_otherHooks[i].m_hookPos, OtherLevelHook, false);
+      drawHook(painter, m_otherHooks[i].m_hookPos, OtherLevelHook, false);
     }
   }
 
@@ -337,32 +339,31 @@ void HookTool::draw() {
     TPixel32 balloonColor(200, 220, 205, 200);
     TPoint balloonOffset(20, 20);
     std::string hookName = std::to_string(i + 1);
-    drawBalloon(p0, hookName, balloonColor, balloonOffset, getPixelSize(),
-                false, &balloons);
+    drawBalloon(painter, p0, hookName, balloonColor, balloonOffset,
+                getPixelSize(), false, &balloons);
     if (!linked)
-      drawBalloon(p1, hookName, balloonColor, balloonOffset, getPixelSize(),
-                  false, &balloons);
+      drawBalloon(painter, p1, hookName, balloonColor, balloonOffset,
+                  getPixelSize(), false, &balloons);
   }
   // draw snapped hook balloon
   if (m_snappedReason != "") {
     TPointD pos = m_snappedPos;
     TRectD bbox = m_shapeBBox;
     if (bbox.getLx() > 0 && bbox.getLy() > 0) {
-      glColor3d(v200, v200, v200);
-      glEnable(GL_LINE_STIPPLE);
-      glLineStipple(5, 0xAAAA);
-      tglDrawRect(bbox);
-      glDisable(GL_LINE_STIPPLE);
+      painter.setColor(v200, v200, v200);
+      painter.setStipple(0xAAAA, 5);
+      painter.drawRect(bbox);
+      painter.setSolid();
 
-      glBegin(GL_LINES);
-      glVertex2d(pos.x, bbox.y0);
-      glVertex2d(pos.x, bbox.y1);
-      glVertex2d(bbox.x0, pos.y);
-      glVertex2d(bbox.x1, pos.y);
-      glEnd();
-      glDisable(GL_LINE_STIPPLE);
+      painter.begin(TToolPainter::Lines);
+      painter.vertex(pos.x, bbox.y0);
+      painter.vertex(pos.x, bbox.y1);
+      painter.vertex(bbox.x0, pos.y);
+      painter.vertex(bbox.x1, pos.y);
+      painter.end();
+      painter.setSolid();
     }
-    drawBalloon(pos, m_snappedReason, TPixel32(200, 250, 180, 200),
+    drawBalloon(painter, pos, m_snappedReason, TPixel32(200, 250, 180, 200),
                 TPoint(20, 20), getPixelSize(), false, &balloons);
   }
 }

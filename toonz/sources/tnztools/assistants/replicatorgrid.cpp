@@ -4,10 +4,7 @@
 #include <tools/replicator.h>
 #include <tools/modifiers/modifierclone.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TReplicatorGrid implementation
@@ -289,10 +286,11 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  void draw(TToolViewport *, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     double alpha = getDrawingAlpha(enabled);
     double gridAlpha = getDrawingGridAlpha();
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize = painter.pixelSize();
 
     TPointD c = m_center.position;
     TPointD a = m_a.position;
@@ -309,21 +307,21 @@ public:
     bool mirrorB = getMirrorB();
     
     // draw base
-    drawSegment(c, a, pixelSize, alpha);
-    drawSegment(c, b, pixelSize, alpha);
-    
+    drawSegment(painter, c, a, pixelSize, alpha);
+    drawSegment(painter, c, b, pixelSize, alpha);
+
     // draw clones
     for(int ib = b0; ib < b1; ++ib)
     for(int ia = a0; ia < a1; ++ia) {
       TPointD o = c + da*ia + db*ib;
       if (ia || ib) {
-        drawSegment(o, o + da*0.2, pixelSize, gridAlpha);
-        drawSegment(o, o + db*0.2, pixelSize, gridAlpha);
+        drawSegment(painter, o, o + da * 0.2, pixelSize, gridAlpha);
+        drawSegment(painter, o, o + db * 0.2, pixelSize, gridAlpha);
       }
       if (mirrorA && (ib || ia != 1))
-        drawSegment(o - da*0.2, o, pixelSize, gridAlpha);
+        drawSegment(painter, o - da * 0.2, o, pixelSize, gridAlpha);
       if (mirrorB && (ia || ib != 1))
-        drawSegment(o - db*0.2, o, pixelSize, gridAlpha);
+        drawSegment(painter, o - db * 0.2, o, pixelSize, gridAlpha);
     }
   }
 };

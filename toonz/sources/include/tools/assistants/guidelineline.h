@@ -30,7 +30,9 @@ public:
   const TPointD p1;
 
   TGuidelineLineBase(bool enabled, double magnetism, const TPixelD &color, const TPointD &p0, const TPointD &p1);
-  void drawLine(const TPointD &p0, const TPointD &p1, bool restrict0, bool restrict1, bool active, bool enabled) const;
+  void drawLine(TToolPainter &painter, const TPointD &p0, const TPointD &p1,
+                bool restrict0, bool restrict1, bool active,
+                bool enabled) const;
   static TPointD calcDirection(const TPointD &p0, const TPointD &p1);
   static bool truncateInfiniteLine(const TRectD &bounds, TPointD &p0, TPointD &p1);
   static bool truncateRay(const TRectD &bounds, TPointD &p0, TPointD &p1);
@@ -49,7 +51,7 @@ public:
 
   TGuidelineLine(bool enabled, double magnetism, const TPixelD &color, const TPointD &p0, const TPointD &p1);
   TTrackPoint transformPoint(const TTrackPoint &point) const override;
-  void draw(bool active, bool enabled) const override;
+  void draw(TToolPainter &painter, bool active, bool enabled) const override;
 };
 
 
@@ -63,7 +65,7 @@ public:
 
   TGuidelineInfiniteLine(bool enabled, double magnetism, const TPixelD &color, const TPointD &p0, const TPointD &p1);
   TTrackPoint transformPoint(const TTrackPoint &point) const override;
-  void draw(bool active, bool enabled) const override;
+  void draw(TToolPainter &painter, bool active, bool enabled) const override;
 };
 
 
@@ -77,7 +79,7 @@ public:
 
   TGuidelineRay(bool enabled, double magnetism, const TPixelD &color, const TPointD &p0, const TPointD &p1);
   TTrackPoint transformPoint(const TTrackPoint &point) const override;
-  void draw(bool active, bool enabled) const override;
+  void draw(TToolPainter &painter, bool active, bool enabled) const override;
 };
 
 #endif

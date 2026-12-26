@@ -7,8 +7,6 @@
 
 #include <math.h>
 
-#include "tgl.h"
-
 static TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 TEnv::IntVar RotateByStep("RotateByStep", 1);
 
@@ -65,26 +63,26 @@ public:
     invalidate();
   }
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     if (!m_dragging) return;
 
     TPointD center   = m_viewer->winToWorld(m_center);
     double pixelSize = getPixelSize();
     double unit      = pixelSize;
-    glPushMatrix();
-    glTranslated(center.x, center.y, 0);
-    glScaled(unit, unit, unit);
-    glColor3f(1, 0, 0);
+    painter.save();
+    painter.translate(center.x, center.y);
+    painter.scale(unit);
+    painter.setColor(1, 0, 0);
 
     double u = 4;
-    glBegin(GL_LINES);
-    glVertex2d(0, -10);
-    glVertex2d(0, 10);
-    glVertex2d(-10, 0);
-    glVertex2d(10, 0);
-    glEnd();
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(0, -10);
+    painter.vertex(0, 10);
+    painter.vertex(-10, 0);
+    painter.vertex(10, 0);
+    painter.end();
 
-    glPopMatrix();
+    painter.restore();
   }
 
   int getCursorId() const override { return ToolCursor::ZoomCursor; }
@@ -217,8 +215,8 @@ void RotateTool::leftButtonUp(const TPointD &pos, const TMouseEvent &e) {
   m_sw.stop();
 }
 
-void RotateTool::draw() {
-  glColor3f(1, 0, 0);
+void RotateTool::draw(TToolPainter &painter) {
+  painter.setColor(1, 0, 0);
   double u = 50;
   if (m_cameraCentered.getValue())
     m_center = TPointD(0, 0);
@@ -229,10 +227,10 @@ void RotateTool::draw() {
     u        = u * sqrt(aff.det());
     m_center = aff * TPointD(0, 0);
   }
-  tglDrawSegment(TPointD(-u + m_center.x, m_center.y),
-                 TPointD(u + m_center.x, m_center.y));
-  tglDrawSegment(TPointD(m_center.x, -u + m_center.y),
-                 TPointD(m_center.x, u + m_center.y));
+  painter.drawSegment(TPointD(-u + m_center.x, m_center.y),
+                      TPointD(u + m_center.x, m_center.y));
+  painter.drawSegment(TPointD(m_center.x, -u + m_center.y),
+                      TPointD(m_center.x, u + m_center.y));
 }
 
 int RotateTool::getCursorId() const { return ToolCursor::RotateCursor; }

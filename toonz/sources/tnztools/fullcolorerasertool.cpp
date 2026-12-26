@@ -20,7 +20,7 @@
 #include "toonz/stage2.h"
 #include "toonz/levelproperties.h"
 #include "toonz/strokegenerator.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 #include "toonz/preferences.h"
 
 // TnzBase includes
@@ -31,9 +31,7 @@
 #include "trasterimage.h"
 #include "bluredbrush.h"
 #include "trop.h"
-#include "tgl.h"
 #include "tstroke.h"
-#include "drawutil.h"
 #include "tinbetween.h"
 #include "tpixelutils.h"
 
@@ -320,7 +318,7 @@ public:
   ~MultiArcPrimitive() { delete m_stroke; }
 
   TStroke *makeStroke() const;
-  void draw();
+  void draw(TToolPainter &painter);
   void leftButtonDown(const TPointD &pos, const TMouseEvent &);
   void leftButtonUp(const TPointD &pos, const TMouseEvent &);
   void mouseMove(const TPointD &pos, const TMouseEvent &e);
@@ -355,56 +353,57 @@ public:
 //-----------------------------------------------------------------------------
 const double joinDistance = 5.0;
 
-void MultiArcPrimitive::draw() {
+void MultiArcPrimitive::draw(TToolPainter &painter) {
   double pixelSize = m_tool->getPixelSize();
   m_color          = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                          ? TPixel32::White
                          : TPixel32::Red;
   switch (m_clickNumber) {
   case 1:
-    tglColor(m_color);
-    tglDrawSegment(m_startPoint, m_endPoint);
+    painter.setColor(m_color);
+    painter.drawSegment(m_startPoint, m_endPoint);
 
     if (m_stroke) {
-      drawStrokeCenterline(*m_stroke, sqrt(tglGetPixelSize2()));
+      painter.drawStrokeCenterline(*m_stroke, painter.pixelSize());
       TPointD firstPoint = m_stroke->getControlPoint(0);
       if (firstPoint == m_endPoint) {
-        tglColor(TPixel32((m_color.r + 127) % 255, m_color.g,
-                          (m_color.b + 127) % 255, m_color.m));
+        painter.setColor(TPixel32((m_color.r + 127) % 255, m_color.g,
+                                  (m_color.b + 127) % 255, m_color.m));
       }
-      tglDrawCircle(m_stroke->getControlPoint(0), joinDistance * pixelSize);
+      painter.drawCircle(m_stroke->getControlPoint(0),
+                         joinDistance * pixelSize);
     }
 
     break;
 
   case 2:
-    tglColor(ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
-                 ? TPixel32::White
-                 : TPixel32::Black);
+    painter.setColor(ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
+                         ? TPixel32::White
+                         : TPixel32::Black);
 
-    glLineStipple(1, 0x5555);
-    glEnable(GL_LINE_STIPPLE);
-    glBegin(GL_LINE_STRIP);
-    tglVertex(m_startPoint);
-    tglVertex(m_centralPoint);
-    tglVertex(m_endPoint);
-    glEnd();
-    glDisable(GL_LINE_STIPPLE);
+    painter.setStipple(0x5555);
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(m_startPoint);
+    painter.vertex(m_centralPoint);
+    painter.vertex(m_endPoint);
+    painter.end();
+    painter.setSolid();
 
-    tglColor(m_color);
+    painter.setColor(m_color);
 
-    if (m_stroke) drawStrokeCenterline(*m_stroke, sqrt(tglGetPixelSize2()));
+    if (m_stroke) painter.drawStrokeCenterline(*m_stroke, painter.pixelSize());
 
     if (m_strokeTemp)
-      drawStrokeCenterline(*m_strokeTemp, sqrt(tglGetPixelSize2()));
+      painter.drawStrokeCenterline(*m_strokeTemp, painter.pixelSize());
 
     if (m_stroke) {
       TPointD firstPoint = m_stroke->getControlPoint(0);
       if (firstPoint == m_endPoint) {
-        tglColor(TPixel32((m_color.r + 127) % 255, m_color.g,
-                          (m_color.b + 127) % 255, m_color.m));
+        painter.setColor(TPixel32((m_color.r + 127) % 255, m_color.g,
+                                  (m_color.b + 127) % 255, m_color.m));
       }
-      tglDrawCircle(m_stroke->getControlPoint(0), joinDistance * pixelSize);
+      painter.drawCircle(m_stroke->getControlPoint(0),
+                         joinDistance * pixelSize);
     }
     break;
   };
@@ -601,7 +600,7 @@ public:
   void leftButtonDoubleClick(const TPointD &pos, const TMouseEvent &e) override;
   void mouseMove(const TPointD &pos, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   int getCursorId() const override { return ToolCursor::PenCursor; }
 
@@ -1285,7 +1284,7 @@ void FullColorEraserTool::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 
 //----------------------------------------------------------------------------------------------------------
 
-void FullColorEraserTool::draw() {
+void FullColorEraserTool::draw(TToolPainter &painter) {
   double pixelSize2 = getPixelSize() * getPixelSize();
   m_thick           = sqrt(pixelSize2) / 2.0;
   TRasterImageP img = (TRasterImageP)getImage(false);
@@ -1294,17 +1293,17 @@ void FullColorEraserTool::draw() {
     // If toggled off, don't draw brush outline
     if (!Preferences::instance()->isCursorOutlineEnabled()) return;
 
-    glColor3d(1.0, 0.0, 0.0);
-    tglDrawCircle(m_brushPos, (m_size.getValue() + 1) * 0.5);
+    painter.setColor(1.0, 0.0, 0.0);
+    painter.drawCircle(m_brushPos, (m_size.getValue() + 1) * 0.5);
   } else if (m_eraseType.getValue() == RECTERASE) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
     if (m_multi.getValue() && m_firstFrameSelected)
-      drawRect(m_firstRect, color, 0x3F33, true);
+      drawRect(painter, m_firstRect, color, 0x3F33, true);
 
     if (m_selecting || (m_multi.getValue() && !m_firstFrameSelected))
-      drawRect(m_selectingRect, color, 0x3F33, true);
+      drawRect(painter, m_selectingRect, color, 0x3F33, true);
   }
   if ((m_eraseType.getValue() == FREEHANDERASE ||
        m_eraseType.getValue() == POLYLINEERASE) &&
@@ -1312,28 +1311,28 @@ void FullColorEraserTool::draw() {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    if (m_firstStroke) drawStrokeCenterline(*m_firstStroke, 1);
+    painter.setColor(color);
+    if (m_firstStroke) painter.drawStrokeCenterline(*m_firstStroke, 1);
   }
   if (m_eraseType.getValue() == POLYLINEERASE && !m_polyline.empty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    tglDrawCircle(m_polyline[0], 2 * m_thick);
-    glBegin(GL_LINE_STRIP);
-    for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-    tglVertex(m_mousePos);
-    glEnd();
+    painter.setColor(color);
+    painter.drawCircle(m_polyline[0], 2 * m_thick);
+    painter.begin(TToolPainter::LineStrip);
+    for (UINT i = 0; i < m_polyline.size(); i++) painter.vertex(m_polyline[i]);
+    painter.vertex(m_mousePos);
+    painter.end();
   } else if (m_eraseType.getValue() == FREEHANDERASE && !m_track.isEmpty()) {
     TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                        ? TPixel32::White
                        : TPixel32::Black;
-    tglColor(color);
-    drawAllFragments(m_track);
+    painter.setColor(color);
+    drawAllFragments(painter, m_track);
   }
   if (m_eraseType.getValue() == MULTIARCERASE) {
-    m_multiArcPrimitive.draw();
+    m_multiArcPrimitive.draw(painter);
   }
 }
 

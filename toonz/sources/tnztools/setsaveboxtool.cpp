@@ -1,7 +1,6 @@
 
 
 #include "setsaveboxtool.h"
-#include "tgl.h"
 #include "tundo.h"
 #include "trop.h"
 #include "toonz/toonzimageutils.h"
@@ -210,7 +209,7 @@ void SetSaveboxTool::leftButtonUp(const TPointD &pos) {
 
 //-----------------------------------------------------------------------------
 
-void SetSaveboxTool::draw() {
+void SetSaveboxTool::draw(TToolPainter &painter) {
   TToonzImageP image = getImage();
   if (!image) return;
 
@@ -222,7 +221,7 @@ void SetSaveboxTool::draw() {
     bbox = m_modifiedRect;
 
   bbox *= image->getSubsampling();
-  drawRect(bbox, TPixel32(210, 210, 210), 0xF0F0, true);
+  drawRect(painter, bbox, TPixel32(210, 210, 210), 0xF0F0, true);
 
   double pixelSize = m_tool->getPixelSize();
   TPointD p00      = bbox.getP00();
@@ -236,9 +235,9 @@ void SetSaveboxTool::draw() {
   TPixel32 frameColor(210, 210, 210);
   TPixel32 shadowColor(0, 0, 0);
   auto drawHandle = [&](const TPointD &point) {
-    drawSquare(point + TPointD(-pixelSize, pixelSize), pixelSize * 4,
+    drawSquare(painter, point + TPointD(-pixelSize, pixelSize), pixelSize * 4,
                frameColor);
-    drawSquare(point, pixelSize * 4, shadowColor);
+    drawSquare(painter, point, pixelSize * 4, shadowColor);
   };
 
   drawHandle(p00);

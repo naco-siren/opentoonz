@@ -5,10 +5,7 @@
 #include <tools/modifiers/modifierclone.h>
 #include <tools/assistants/guidelineline.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TReplicatorMirror implementation
@@ -135,24 +132,21 @@ public:
     outModifiers.push_back(modifier);
   }
 
-  void draw(TToolViewport *, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     TPointD p0 = m_a.position;
     TPointD p1 = fixB();
-    
-    TAffine4 modelview, projection;
-    glGetDoublev(GL_MODELVIEW_MATRIX, modelview.a);
-    glGetDoublev(GL_PROJECTION_MATRIX, projection.a);
 
-    TAffine matrix = (projection*modelview).get2d();
+    TAffine matrix = painter.toVisibleArea();
     TPointD pp0 = matrix*p0;
     TPointD pp1 = matrix*p1;
     const TRectD oneBox(-1.0, -1.0, 1.0, 1.0);
     if (!TGuidelineLine::truncateInfiniteLine(oneBox, pp0, pp1)) return;
 
     double alpha = getDrawingAlpha(enabled);
-    double pixelSize = sqrt(tglGetPixelSize2());
+    double pixelSize  = painter.pixelSize();
     TAffine matrixInv = matrix.inv();
-    drawSegment(matrixInv*pp0, matrixInv*pp1, pixelSize, alpha);
+    drawSegment(painter, matrixInv * pp0, matrixInv * pp1, pixelSize, alpha);
   }
 };
 

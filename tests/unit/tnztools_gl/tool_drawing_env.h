@@ -25,6 +25,7 @@
 #include "tvectorimage.h"
 #include "tstroke.h"
 
+#include "toonz/gltoolpainter.h"
 #include "toonz/hook.h"
 #include "tpalette.h"
 #include "toonz/onionskinmask.h"
@@ -244,37 +245,14 @@ protected:
   }
 
   // A handle under the pointer as the viewer finds it: the last one drawn
-  // that touches a box of 5 x 5 pixels, in OpenGL's selection mode. \p at is
-  // in pixels from the bottom left.
+  // that touches a box of 5 x 5 pixels. \p at is in pixels from the bottom
+  // left.
   int select(const TPointD &at) {
-    GLint viewport[4];
-    glGetIntegerv(GL_VIEWPORT, viewport);
-    static GLuint buffer[4096];
-    glSelectBuffer(4096, buffer);
-    glRenderMode(GL_SELECT);
-    GLdouble projection[16];
-    glGetDoublev(GL_PROJECTION_MATRIX, projection);
-    glMatrixMode(GL_PROJECTION);
-    glPushMatrix();
-    glLoadIdentity();
-    gluPickMatrix(at.x, at.y, 5, 5, viewport);
-    glMultMatrixd(projection);
-    glMatrixMode(GL_MODELVIEW);
-    glInitNames();
-    paint();
-    glMatrixMode(GL_PROJECTION);
-    glPopMatrix();
-    glMatrixMode(GL_MODELVIEW);
-    int found       = -1;
-    const int hits  = glRenderMode(GL_RENDER);
-    const GLuint *p = buffer;
-    EXPECT_GE(hits, 0) << "buffer too small";
-    for (int i = 0; i < hits; ++i) {
-      const GLuint names = p[0];
-      if (names > 0) found = (int)p[3];
-      p += 3 + names;
-    }
-    return found;
+    TToolHitTester tester(TCanvasIRect(0, 0, kSize.lx, kSize.ly),
+                          TTranslation(0.5 * kSize.lx, 0.5 * kSize.ly),
+                          TPointD(), at);
+    paint(tester.painter());
+    return tester.hit();
   }
 
   // The handles found over the whole picture, every \p step pixels.
@@ -305,18 +283,23 @@ protected:
   }
 
   // what is drawn in place of the tool, if given
-  std::function<void()> m_paint;
+  std::function<void(TToolPainter &)> m_paint;
 
   void paint() {
+    TGlToolPainter gl;
+    paint(gl.painter());
+  }
+
+  void paint(TToolPainter &painter) {
     if (m_paint) {
-      m_paint();
+      m_paint(painter);
       return;
     }
-    glPushMatrix();
-    tglMultMatrix(viewer().view * m_tool->getMatrix());
-    viewer().pixelSize = sqrt(tglGetPixelSize2());
-    m_tool->draw();
-    glPopMatrix();
+    painter.save();
+    painter.concat(viewer().view * m_tool->getMatrix());
+    viewer().pixelSize = painter.pixelSize();
+    m_tool->draw(painter);
+    painter.restore();
   }
 
   // as SceneViewer::drawScene() finds things

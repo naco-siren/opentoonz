@@ -8,6 +8,7 @@
 #include "toonz/txsheet.h"
 #include "toonz/imagepainter.h"
 #include "toonz/tdrawingcmd.h"
+#include "toonz/viewer/toolpainter.h"
 #include "toonzqt/tapplicationqt.h"
 #include "tools/toolevents.h"
 #include "tools/toolviewport.h"
@@ -145,8 +146,8 @@ that have been locked
                    (the lock icon on a column header).</LI>
  </UL>
               \par Drawing
-            Tools use OpenGL to draw in their currently associated Viewer
-instance, which can be retrieved
+            Tools draw with the TToolPainter their draw() is given, in the
+            currently associated Viewer, available
             through the getViewer() accessor function. The viewer is assigned to
 the tool just before it
             invokes the tool's draw() function - use the onSetViewer() virtual
@@ -155,14 +156,9 @@ method to access viewer data
 drawn as an overlay, on top
             of other stuff).
  \n\n
-            Just before draw() is invoked by the viewer, the \p GL_MODELVIEW
-matrix is automatically pushed
-            by the viewer with the tool-to-window affine returned by getMatrix()
-(multiplied by the viewer's
-            view affine). Use glGetDoublev() to retrieve the effective
-tool-to-window reference change
-            affine, and in case reimplement updateMatrix() to specify the affine
-returned by getMatrix().
+            The painter starts in the coordinates of the tool: getMatrix(), seen
+            through the viewer's view affine. Reimplement updateMatrix() to
+            specify the affine returned by getMatrix().
  \n\n
             The default implementation for updateMatrix() sets the tool
 reference to current object's
@@ -374,7 +370,8 @@ return true if the method execution can have changed the current tool
 
   virtual void reset() {}
 
-  virtual void draw() {}  //!< Draws the tool on the viewer.
+  virtual void draw(TToolPainter &painter) {
+  }  //!< Draws the tool on the viewer.
 
   bool isActive() const {
     return m_active;

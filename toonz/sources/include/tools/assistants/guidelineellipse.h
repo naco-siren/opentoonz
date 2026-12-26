@@ -63,7 +63,7 @@ public:
 
   TTrackPoint transformPoint(const TTrackPoint &point) const override;
   TPointD nearestPoint(const TPointD &point) const override;
-  void draw(bool active, bool enabled) const override;
+  void draw(TToolPainter &painter, bool active, bool enabled) const override;
 };
 
 #endif

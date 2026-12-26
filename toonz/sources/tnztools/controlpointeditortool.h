@@ -99,9 +99,9 @@ public:
 
   void getNearestStrokeColumnIndexes(std::vector<int>& indexes, TPointD pos);
 
-  void drawMovingSegment();
-  void drawControlPoint();
-  void draw() override;
+  void drawMovingSegment(TToolPainter& painter);
+  void drawControlPoint(TToolPainter& painter);
+  void draw(TToolPainter& painter) override;
   void mouseMove(const TPointD& pos, const TMouseEvent& e) override;
   void leftButtonDown(const TPointD& pos, const TMouseEvent& e) override;
   void rightButtonDown(const TPointD& pos, const TMouseEvent&) override;
@@ -131,7 +131,7 @@ public:
   bool isEventAcceptable(const TKeyEvent& e) override;
 
   TPointD calculateSnap(TPointD pos);
-  void drawSnap();
+  void drawSnap(TToolPainter& painter);
   TPointD getSnap(TPointD pos);
   void resetSnap();
 

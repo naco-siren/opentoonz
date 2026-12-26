@@ -31,7 +31,6 @@
 #include "ext/plasticdeformerstorage.h"
 
 // TnzCore includes
-#include "tgl.h"
 #include "tundo.h"
 #include "tfunctorinvoker.h"
 
@@ -1711,97 +1710,95 @@ void PlasticTool::onShowSkelOSToggled(bool on) {
 
 namespace PlasticToolLocals {
 
-void drawSquare(const TPointD &pos, double radius) {
-  glBegin(GL_LINE_LOOP);
-  glVertex2d(pos.x - radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y + radius);
-  glVertex2d(pos.x - radius, pos.y + radius);
-  glEnd();
+void drawSquare(TToolPainter &painter, const TPointD &pos, double radius) {
+  painter.begin(TToolPainter::LineLoop);
+  painter.vertex(pos.x - radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y + radius);
+  painter.vertex(pos.x - radius, pos.y + radius);
+  painter.end();
 }
 
 //------------------------------------------------------------------------
 
-void drawFullSquare(const TPointD &pos, double radius) {
-  glBegin(GL_QUADS);
-  glVertex2d(pos.x - radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y + radius);
-  glVertex2d(pos.x - radius, pos.y + radius);
-  glEnd();
+void drawFullSquare(TToolPainter &painter, const TPointD &pos, double radius) {
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(pos.x - radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y + radius);
+  painter.vertex(pos.x - radius, pos.y + radius);
+  painter.end();
 }
 
 //------------------------------------------------------------------------
 
-static void drawFilledSquare(const TPointD &pos, double radius) {
-  glBegin(GL_QUADS);
-  glVertex2d(pos.x - radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y - radius);
-  glVertex2d(pos.x + radius, pos.y + radius);
-  glVertex2d(pos.x - radius, pos.y + radius);
-  glEnd();
+static void drawFilledSquare(TToolPainter &painter, const TPointD &pos,
+                             double radius) {
+  painter.begin(TToolPainter::Quads);
+  painter.vertex(pos.x - radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y - radius);
+  painter.vertex(pos.x + radius, pos.y + radius);
+  painter.vertex(pos.x - radius, pos.y + radius);
+  painter.end();
 }
 
 //------------------------------------------------------------------------
 
-static void drawHandle(const TPointD &pos, double radius,
+static void drawHandle(TToolPainter &painter, const TPointD &pos, double radius,
                        const TPixel32 &color) {
-  glColor4ub(0, 0, 0, color.m);  // Black border
-  glLineWidth(4.0f);
-  drawSquare(pos, radius);
+  painter.setColor(TPixel32(0, 0, 0, color.m));  // Black border
+  painter.setLineWidth(4.0f);
+  drawSquare(painter, pos, radius);
 
-  glColor4ub(color.r, color.g, color.b, color.m);
-  glLineWidth(2.0f);
-  drawSquare(pos, radius);
+  painter.setColor(TPixel32(color.r, color.g, color.b, color.m));
+  painter.setLineWidth(2.0f);
+  drawSquare(painter, pos, radius);
 }
 
 //------------------------------------------------------------------------
 
-static void drawFilledHandle(const TPointD &pos, double radius,
-                             double pixelSize, const TPixel32 &color) {
-  glColor4ub(0, 0, 0, color.m);
-  drawFilledSquare(pos, radius + pixelSize);
+static void drawFilledHandle(TToolPainter &painter, const TPointD &pos,
+                             double radius, double pixelSize,
+                             const TPixel32 &color) {
+  painter.setColor(TPixel32(0, 0, 0, color.m));
+  drawFilledSquare(painter, pos, radius + pixelSize);
 
-  glColor4ub(color.r, color.g, color.b, color.m);
-  drawFilledSquare(pos, radius);
+  painter.setColor(TPixel32(color.r, color.g, color.b, color.m));
+  drawFilledSquare(painter, pos, radius);
 }
 
 //------------------------------------------------------------------------
 
-static void drawText(const TPointD &pos, const QString &text,
-                     double fontScale) {
-  // Get the world-to-window affine
-  double matrix[16];
-
-  glGetDoublev(GL_MODELVIEW_MATRIX, matrix);
-  TAffine worldToWindowAff(matrix[0], matrix[4], matrix[12], matrix[1],
-                           matrix[5], matrix[13]);
+static void drawText(TToolPainter &painter, const TPointD &pos,
+                     const QString &text, double fontScale) {
+  const TCanvasAffine &t = painter.canvas().transform();
+  const TAffine worldToWindowAff(t.a11, t.a12, t.a13, t.a21, t.a22, t.a23);
 
   // Push the window reference
-  glPushMatrix();
-  glLoadIdentity();
-  glScaled(fontScale, fontScale, 1.0);
+  painter.save();
+  painter.resetTransform();
+  painter.scale(fontScale, fontScale);
 
-  tglDrawText(TScale(1.0 / fontScale) * worldToWindowAff * pos,
-              text.toStdWString());
+  painter.drawText(TScale(1.0 / fontScale) * worldToWindowAff * pos,
+                   text.toStdWString());
 
   // Bottom-left fixed text version
 
   // double origin = 10.0 / fontScale
-  // tglDrawText(TPointD(origin, origin), text.toStdWString());
+  // painter.drawText(TPointD(origin, origin), text.toStdWString());
 
-  glPopMatrix();
+  painter.restore();
 }
 
 }  // namespace PlasticToolLocals
 
 //========================================================================
 
-void PlasticTool::drawHighlights(const SkDP &sd,
+void PlasticTool::drawHighlights(TToolPainter &painter, const SkDP &sd,
                                  const PlasticSkeleton *skeleton,
                                  double pixelSize) {
-  glColor3f(1.0f, 0.0f, 0.0f);  // Red
-  glLineWidth(1.0f);
+  painter.setColor(1, 0, 0);  // Red
+  painter.setLineWidth(1.0f);
 
   // Vertex highlights
   if (m_svHigh >= 0) {
@@ -1813,34 +1810,34 @@ void PlasticTool::drawHighlights(const SkDP &sd,
     assert(hookNumber >= 0);
 
     {
-      glPushAttrib(GL_LINE_BIT);
+      painter.saveStyle();
 
-      glEnable(GL_LINE_STIPPLE);
-      glLineStipple(1, 0xCCCC);
+      painter.setStipple(0xCCCC);
 
-      drawSquare(vx.P(), handleRadius);
+      drawSquare(painter, vx.P(), handleRadius);
 
-      glPopAttrib();
+      painter.restoreStyle();
     }
 
-    drawText(vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-             QString("(%1) ").arg(hookNumber) +
-                 QString::fromStdWString(vx.name()), 1.7);
+    drawText(
+        painter, vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
+        QString("(%1) ").arg(hookNumber) + QString::fromStdWString(vx.name()),
+        1.7);
   } else if (m_seHigh >= 0) {
     // Draw a handle at the projection of current mouse position towards the
     // highlighted edge
     double handleRadius = HANDLE_SIZE * pixelSize;
-    drawSquare(projection(*skeleton, m_seHigh, m_pos), handleRadius);
+    drawSquare(painter, projection(*skeleton, m_seHigh, m_pos), handleRadius);
   }
 }
 
 //------------------------------------------------------------------------
 
-void PlasticTool::drawSelections(const SkDP &sd,
+void PlasticTool::drawSelections(TToolPainter &painter, const SkDP &sd,
                                  const PlasticSkeleton &skeleton,
                                  double pixelSize) {
-  glColor3f(1.0f, 0.0f, 0.0f);  // Red
-  glLineWidth(1.0f);
+  painter.setColor(1, 0, 0);  // Red
+  painter.setLineWidth(1.0f);
 
   double handleRadius = SELECTED_HANDLE_SIZE * pixelSize;
 
@@ -1851,7 +1848,7 @@ void PlasticTool::drawSelections(const SkDP &sd,
     // Draw a handle square for each selected vertex
     objects_container::const_iterator vst, vsEnd = vIdxs.end();
     for (vst = vIdxs.begin(); vst != vsEnd; ++vst)
-      drawSquare(skeleton.vertex(*vst).P(), handleRadius);
+      drawSquare(painter, skeleton.vertex(*vst).P(), handleRadius);
 
     // Draw vertex descriptions (only in the single selection case - to avoid
     // text pollution)
@@ -1861,21 +1858,24 @@ void PlasticTool::drawSelections(const SkDP &sd,
       int hookNumber = sd->hookNumber(vx.name());
       assert(hookNumber >= 0);
 
-      drawText(vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-               QString("(%1) ").arg(hookNumber) +
-                 QString::fromStdWString(vx.name()), 1.7);
+      drawText(
+          painter, vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
+          QString("(%1) ").arg(hookNumber) + QString::fromStdWString(vx.name()),
+          1.7);
     }
   }
 }
 
 //------------------------------------------------------------------------
 
-void PlasticTool::drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
+void PlasticTool::drawSkeleton(TToolPainter &painter,
+                               const PlasticSkeleton &skel, double pixelSize,
                                UCHAR alpha) {
   struct locals {
-    inline static void drawLine(const TPointD &p0, const TPointD &p1) {
-      glVertex2d(p0.x, p0.y);
-      glVertex2d(p1.x, p1.y);
+    inline static void drawLine(TToolPainter &painter, const TPointD &p0,
+                                const TPointD &p1) {
+      painter.vertex(p0.x, p0.y);
+      painter.vertex(p1.x, p1.y);
     }
   };  // locals
 
@@ -1888,27 +1888,27 @@ void PlasticTool::drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
       tcg::list<PlasticSkeleton::edge_type>::const_iterator et,
           eEnd(edges.end());
 
-      glColor4ub(0, 0, 0, alpha);
-      glLineWidth(4.0f);  // Black border
+      painter.setColor(TPixel32(0, 0, 0, alpha));
+      painter.setLineWidth(4.0f);  // Black border
 
-      glBegin(GL_LINES);
+      painter.begin(TToolPainter::Lines);
       {
         for (et = edges.begin(); et != eEnd; ++et)
-          locals::drawLine(skel.vertex(et->vertex(0)).P(),
+          locals::drawLine(painter, skel.vertex(et->vertex(0)).P(),
                            skel.vertex(et->vertex(1)).P());
       }
-      glEnd();
+      painter.end();
 
-      glColor4ub(250, 184, 70, alpha);
-      glLineWidth(2.0f);  // Yellow/Orange-ish line center
+      painter.setColor(TPixel32(250, 184, 70, alpha));
+      painter.setLineWidth(2.0f);  // Yellow/Orange-ish line center
 
-      glBegin(GL_LINES);
+      painter.begin(TToolPainter::Lines);
       {
         for (et = edges.begin(); et != eEnd; ++et)
-          locals::drawLine(skel.vertex(et->vertex(0)).P(),
+          locals::drawLine(painter, skel.vertex(et->vertex(0)).P(),
                            skel.vertex(et->vertex(1)).P());
       }
-      glEnd();
+      painter.end();
     }
 
     // Draw vertices
@@ -1920,7 +1920,8 @@ void PlasticTool::drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
       float intHandleThick = 2.0f, extHandleThick = 4.0f;
 
       // Draw root
-      drawFilledHandle(vertices.begin()->P(), handleRadius, pixelSize, magenta);
+      drawFilledHandle(painter, vertices.begin()->P(), handleRadius, pixelSize,
+                       magenta);
 
       // Draw remaining vertices
       tcg::list<PlasticSkeleton::vertex_type>::const_iterator vt(
@@ -1928,7 +1929,7 @@ void PlasticTool::drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
           vEnd(vertices.end());
       if (vt != vEnd) {
         for (vt = ++vertices.begin(); vt != vEnd; ++vt)
-          drawHandle(vt->P(), handleRadius,
+          drawHandle(painter, vt->P(), handleRadius,
                      vt->m_interpolate ? magenta : yellow);
       }
     }
@@ -1937,7 +1938,8 @@ void PlasticTool::drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
 
 //------------------------------------------------------------------------
 
-void PlasticTool::drawOnionSkinSkeletons_build(double pixelSize) {
+void PlasticTool::drawOnionSkinSkeletons_build(TToolPainter &painter,
+                                               double pixelSize) {
   if (!(m_showSkeletonOS && m_sd)) return;
 
   const OnionSkinMask &os =
@@ -1971,13 +1973,14 @@ void PlasticTool::drawOnionSkinSkeletons_build(double pixelSize) {
   std::map<int, UCHAR>::iterator st, sEnd(skelAlphas.end());
   for (st = skelAlphas.begin(); st != sEnd; ++st) {
     const PlasticSkeletonP &skel = m_sd->skeleton(st->first);
-    drawSkeleton(*skel, pixelSize, st->second);
+    drawSkeleton(painter, *skel, pixelSize, st->second);
   }
 }
 
 //------------------------------------------------------------------------
 
-void PlasticTool::drawOnionSkinSkeletons_animate(double pixelSize) {
+void PlasticTool::drawOnionSkinSkeletons_animate(TToolPainter &painter,
+                                                 double pixelSize) {
   if (!(m_showSkeletonOS && m_sd)) return;
 
   const OnionSkinMask &os =
@@ -2001,46 +2004,46 @@ void PlasticTool::drawOnionSkinSkeletons_animate(double pixelSize) {
 
     UCHAR alpha = 255 - 255.0 * OnionSkinMask::getOnionSkinFade(
                                     abs(osRows[r] - currentRow));
-    drawSkeleton(skel, pixelSize, alpha);
+    drawSkeleton(painter, skel, pixelSize, alpha);
   }
 }
 
 //------------------------------------------------------------------------
 
-void PlasticTool::drawAngleLimits(const SkDP &sd, int skelId, int v,
-                                  double pixelSize) {
+void PlasticTool::drawAngleLimits(TToolPainter &painter, const SkDP &sd,
+                                  int skelId, int v, double pixelSize) {
   struct {
     PlasticTool *m_this;
 
-    void drawAnnulusArc(const TPointD &center, double angleStart,
-                        double angleEnd, double radiusA, double radiusB,
-                        double pixelSize) {
+    void drawAnnulusArc(TToolPainter &painter, const TPointD &center,
+                        double angleStart, double angleEnd, double radiusA,
+                        double radiusB, double pixelSize) {
       double angleDelta = acos(1.0 - pixelSize / std::max(radiusA, radiusB)) *
                           ((angleStart <= angleEnd) ? 1.0 : -1.0);
 
       int a, aCount = tcg::numeric_ops::grow(
                  fabs((angleEnd - angleStart) / angleDelta));
 
-      glBegin(GL_QUAD_STRIP);
+      painter.begin(TToolPainter::QuadStrip);
       {
         for (a = 0; a != aCount; ++a) {
           double angle = angleStart + a * angleDelta;
           TPointD direction(cos(angle), sin(angle));
 
-          tglVertex(center + radiusA * direction);
-          tglVertex(center + radiusB * direction);
+          painter.vertex(center + radiusA * direction);
+          painter.vertex(center + radiusB * direction);
         }
 
         TPointD direction(cos(angleEnd), sin(angleEnd));
 
-        tglVertex(center + radiusA * direction);
-        tglVertex(center + radiusB * direction);
+        painter.vertex(center + radiusA * direction);
+        painter.vertex(center + radiusB * direction);
       }
-      glEnd();
+      painter.end();
     }
 
-    void drawLimit(const SkDP &sd, int skelId, int v, double angleLimit,
-                   double pixelSize) {
+    void drawLimit(TToolPainter &painter, const SkDP &sd, int skelId, int v,
+                   double angleLimit, double pixelSize) {
       const PlasticSkeleton &skel    = *sd->skeleton(skelId);
       const PlasticSkeleton &defSkel = m_this->deformedSkeleton();
 
@@ -2083,7 +2086,7 @@ void PlasticTool::drawAngleLimits(const SkDP &sd, int skelId, int v,
       double limitDirection_rad =
           currentBranchAngle_rad + (angleLimit + defaultAngleValue) * M_PI_180;
 
-      glColor4ub(0, 0, 255, 128);
+      painter.setColor(TPixel32(0, 0, 255, 128));
 
       // Draw limit lines
       if (angleShift - 180.0 <= angleLimit &&
@@ -2091,12 +2094,12 @@ void PlasticTool::drawAngleLimits(const SkDP &sd, int skelId, int v,
         TPointD limitDirection(cos(limitDirection_rad),
                                sin(limitDirection_rad));
 
-        glBegin(GL_LINES);
+        painter.begin(TToolPainter::Lines);
         {
-          tglVertex(defVxParent.P());
-          tglVertex(defVxParent.P() + 1e4 * limitDirection);
+          painter.vertex(defVxParent.P());
+          painter.vertex(defVxParent.P() + 1e4 * limitDirection);
         }
-        glEnd();
+        painter.end();
       }
 
       // Draw limit annulus arc
@@ -2106,9 +2109,9 @@ void PlasticTool::drawAngleLimits(const SkDP &sd, int skelId, int v,
 
       double radius = tcg::point_ops::dist(defVx.P(), defVxParent.P()) * 0.25;
 
-      drawAnnulusArc(defVxParent.P(), limitDirection_rad, currentAngle_rad,
-                     radius - 5.0 * pixelSize, radius + 5.0 * pixelSize,
-                     pixelSize);
+      drawAnnulusArc(painter, defVxParent.P(), limitDirection_rad,
+                     currentAngle_rad, radius - 5.0 * pixelSize,
+                     radius + 5.0 * pixelSize, pixelSize);
     }
   } locals = {this};
 
@@ -2125,37 +2128,35 @@ void PlasticTool::drawAngleLimits(const SkDP &sd, int skelId, int v,
     if (vParent >= 0) {
       // Draw angular limits
       if (vx.m_minAngle != -l_dmax)
-        locals.drawLimit(sd, skelId, v, vx.m_minAngle, pixelSize);
+        locals.drawLimit(painter, sd, skelId, v, vx.m_minAngle, pixelSize);
 
       if (vx.m_maxAngle != l_dmax)
-        locals.drawLimit(sd, skelId, v, vx.m_maxAngle, pixelSize);
+        locals.drawLimit(painter, sd, skelId, v, vx.m_maxAngle, pixelSize);
     }
   }
 }
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw() {
-  glPushAttrib(GL_LINE_BIT | GL_COLOR_BUFFER_BIT | GL_ENABLE_BIT);
+void PlasticTool::draw(TToolPainter &painter) {
+  painter.saveStyle();
 
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glEnable(GL_LINE_SMOOTH);
+  painter.setSmooth(true);
 
   switch (m_mode.getIndex()) {
   case MESH_IDX:
-    draw_mesh();
+    draw_mesh(painter);
     break;
   case BUILD_IDX:
-    draw_build();
+    draw_build(painter);
     break;
   case RIGIDITY_IDX:
-    draw_rigidity();
+    draw_rigidity(painter);
     break;
   case ANIMATE_IDX:
-    draw_animate();
+    draw_animate(painter);
     break;
   };
 
-  glPopAttrib();
+  painter.restoreStyle();
 }

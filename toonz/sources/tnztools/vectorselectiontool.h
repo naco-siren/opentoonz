@@ -168,7 +168,7 @@ protected:
 
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
 
-  void draw() override {}
+  void draw(TToolPainter &painter) override {}
 
 private:
   struct VFDScopedBlock;
@@ -187,7 +187,7 @@ public:
 
   void transform(TAffine aff, double angle) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //=============================================================================
@@ -261,7 +261,7 @@ public:
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override {}
+  void draw(TToolPainter &painter) override {}
 };
 
 }  // namespace DragSelectionTool
@@ -330,7 +330,7 @@ protected:
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
   void addContextMenuItems(TToolMenu &menu) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void updateAction(TPointD pos, const TMouseEvent &e) override;
   void onSelectedFramesChanged() override;
@@ -416,9 +416,9 @@ private:
   void finalizeSelection();  //!< Makes selection consistent, and invokes all
                              //! related cached data
   //!  updates needed for visualization.
-  void drawInLevelType(const TVectorImage &vi);
-  void drawSelectedStrokes(const TVectorImage &vi);
-  void drawGroup(const TVectorImage &vi);
+  void drawInLevelType(TToolPainter &painter, const TVectorImage &vi);
+  void drawSelectedStrokes(TToolPainter &painter, const TVectorImage &vi);
+  void drawGroup(TToolPainter &painter, const TVectorImage &vi);
 };
 
 #endif  // VECTORSELECTIONTOOL_H

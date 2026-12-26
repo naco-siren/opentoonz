@@ -15,7 +15,6 @@ set(HEADERS
     ../include/toonz/openglpainter.h
     ../include/toonz/glrasterpainter.h
     ../include/toonz/gltoolpainter.h
-    ../include/toonz/strokegeneratorgl.h
     ${NEXTTOONZ_ROOT}/core/toonzlib/include/toonz/textureutils.h
     texturemanager.h
 )
@@ -31,7 +30,6 @@ set(SOURCES
     glrasterpainter.cpp
     # the tools' painter on the OpenGL viewer
     gltoolpainter.cpp
-    strokegeneratorgl.cpp
     texturemanager.cpp
     textureutils.cpp
     # step 17.1e: the vector rasterising fallbacks, TTextureStyle's drawing

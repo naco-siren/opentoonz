@@ -3,6 +3,7 @@
 #ifndef SELECTIONTOOL_INCLUDED
 #define SELECTIONTOOL_INCLUDED
 
+#include "toonz/viewer/toolpainter.h"
 #include "tproperty.h"
 #include "toonzqt/selection.h"
 #include "tools/toolutils.h"
@@ -117,8 +118,9 @@ public:
 };
 
 //=============================================================================
-void drawFourPoints(const FourPoints &rect, const TPixel32 &color,
-                    unsigned short stipple, bool doContrast);
+void drawFourPoints(TToolPainter &painter, const FourPoints &rect,
+                    const TPixel32 &color, unsigned short stipple,
+                    bool doContrast);
 //-----------------------------------------------------------------------------
 
 //=============================================================================
@@ -173,7 +175,7 @@ public:
   virtual void leftButtonDown(const TPointD &pos, const TMouseEvent &) = 0;
   virtual void leftButtonDrag(const TPointD &pos, const TMouseEvent &) = 0;
   virtual void leftButtonUp(const TPointD &pos, const TMouseEvent &)   = 0;
-  virtual void draw()                                                  = 0;
+  virtual void draw(TToolPainter &painter)                             = 0;
 };
 
 //=============================================================================
@@ -219,7 +221,7 @@ public:
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override = 0;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override = 0;
+  void draw(TToolPainter &painter) override = 0;
 };
 
 //=============================================================================
@@ -234,7 +236,7 @@ public:
   Rotation(DeformTool *deformTool);
   TPointD getStartCenter() const;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e);
-  void draw();
+  void draw(TToolPainter &painter);
 };
 
 //=============================================================================
@@ -412,10 +414,10 @@ protected:
 
   void updateTranslation() override;
 
-  void drawPolylineSelection();
-  void drawRectSelection(const TImage *image);
-  void drawFreehandSelection();
-  void drawCommandHandle(const TImage *image);
+  void drawPolylineSelection(TToolPainter &painter);
+  void drawRectSelection(TToolPainter &painter, const TImage *image);
+  void drawFreehandSelection(TToolPainter &painter);
+  void drawCommandHandle(TToolPainter &painter, const TImage *image);
 
 public:
   DragSelectionTool::DeformValues m_deformValues;
@@ -460,7 +462,7 @@ public:
 
   int getCursorId() const override;
 
-  void draw() override = 0;
+  void draw(TToolPainter &painter) override = 0;
 
   TSelection *getSelection() override = 0;
   virtual bool isSelectionEmpty()     = 0;

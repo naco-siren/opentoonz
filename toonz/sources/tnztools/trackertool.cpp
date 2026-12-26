@@ -13,7 +13,6 @@
 #include "tproperty.h"
 #include "tdata.h"
 #include "tconvert.h"
-#include "tgl.h"
 #include "tstroke.h"
 #include "tvectorimage.h"
 
@@ -188,7 +187,7 @@ public:
 
   TrackerObjectsSet *getTrackerObjectsSet() const;
   HookSet *getHookSet() const;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void deleteSelectedTrackerRegion();
 
@@ -272,7 +271,7 @@ HookSet *TrackerTool::getHookSet() const {
 
 //-----------------------------------------------------------------------------
 
-void TrackerTool::draw() {
+void TrackerTool::draw(TToolPainter &painter) {
   HookSet *hookSet = getHookSet();
   if (!hookSet) return;
   if (hookSet->getHookCount() <= m_hookSelectedIndex) m_hookSelectedIndex = -1;
@@ -303,12 +302,16 @@ void TrackerTool::draw() {
       if (hook->getTrackerObjectId() == selectedObjectId) {
         if (m_hookSelectedIndex == i) {
           TPixel32 frameColor(127, 127, 127);
-          drawSquare(0.5 * (rect.getP01() + rect.getP11()), pixelSize * 4,
+          drawSquare(painter, 0.5 * (rect.getP01() + rect.getP11()),
+                     pixelSize * 4,
                      frameColor);  // scaleY
-          drawSquare(0.5 * (rect.getP11() + rect.getP10()), pixelSize * 4,
-                     frameColor);                                // scaleX
-          drawSquare(rect.getP00(), pixelSize * 4, frameColor);  // scale
-          drawSquare(rect.getP10(), pixelSize * 4, frameColor);  // resize
+          drawSquare(painter, 0.5 * (rect.getP11() + rect.getP10()),
+                     pixelSize * 4,
+                     frameColor);  // scaleX
+          drawSquare(painter, rect.getP00(), pixelSize * 4,
+                     frameColor);  // scale
+          drawSquare(painter, rect.getP10(), pixelSize * 4,
+                     frameColor);  // resize
           trackerObjectColor = TPixel32(183, 227, 0);
           textColor          = TPixel32(155, 213, 219);
         } else {
@@ -318,32 +321,32 @@ void TrackerTool::draw() {
       } else
         trackerObjectColor = TPixel32(0, 0, 0);
 
-      tglColor(trackerObjectColor);
-      tglDrawRect(rect);
-      tglColor(textColor);
-      glPushMatrix();
-      glTranslated(hook->getPos(fid).x, hook->getPos(fid).y, 0);
-      glScaled(pixelSize, pixelSize, 1);
+      painter.setColor(trackerObjectColor);
+      painter.drawRect(rect);
+      painter.setColor(textColor);
+      painter.save();
+      painter.translate(hook->getPos(fid).x, hook->getPos(fid).y);
+      painter.scale(pixelSize, pixelSize);
       int objectId = hook->getTrackerObjectId();
       std::string text({static_cast<char>('A' + objectId)});
-      tglDrawText(TPointD(-15, 10), text);
-      glPopMatrix();
+      painter.drawText(TPointD(-15, 10), text);
+      painter.restore();
     }
 
     TPointD p0  = hook->getAPos(fid);
     TPointD p1  = hook->getBPos(fid);
     bool linked = p0 == p1;
-    drawHook(p0, linked ? ToolUtils::NormalHook : ToolUtils::PassHookA,
+    drawHook(painter, p0, linked ? ToolUtils::NormalHook : ToolUtils::PassHookA,
              m_hookSelectedIndex == i);
     std::string hookName = std::to_string(i + 1);
     TPixel32 balloonColor(200, 220, 205, 200);
     TPoint balloonOffset(20, 20);
-    drawBalloon(p0, hookName, balloonColor, balloonOffset, pixelSize, false,
-                &balloons);
+    drawBalloon(painter, p0, hookName, balloonColor, balloonOffset, pixelSize,
+                false, &balloons);
     if (!linked) {
-      drawHook(p1, PassHookB, m_selection.isSelected(i, 2));
-      drawBalloon(p1, hookName, balloonColor, balloonOffset, pixelSize, false,
-                  &balloons);
+      drawHook(painter, p1, PassHookB, m_selection.isSelected(i, 2));
+      drawBalloon(painter, p1, hookName, balloonColor, balloonOffset, pixelSize,
+                  false, &balloons);
     }
   }
 }

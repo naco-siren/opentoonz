@@ -31,7 +31,7 @@ public:
 
   bool keyDown(const TKeyEvent &event);
 
-  void draw();
+  void draw(TToolPainter &painter);
 };
 
 #endif

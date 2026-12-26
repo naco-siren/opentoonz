@@ -39,13 +39,9 @@ public:
   };
 
 private:
-  bool scanAssistants(
-    const TPointD *positions,
-    int positionsCount,
-    TGuidelineList *outGuidelines,
-    bool draw,
-    bool enabledOnly,
-    bool drawGuidelines ) const;
+  bool scanAssistants(const TPointD *positions, int positionsCount,
+                      TGuidelineList *outGuidelines, TToolPainter *painter,
+                      bool enabledOnly, bool drawGuidelines) const;
 
 public:
   double magnetism;
@@ -59,8 +55,9 @@ public:
 
   TRectD calcDrawBounds(const TTrackList &tracks, const THoverList &hovers) override;
 
-   void drawTrack(const TTrack &track) override;
-   void draw(const TTrackList &tracks, const THoverList &hovers) override;
+  void drawTrack(TToolPainter &painter, const TTrack &track) override;
+  void draw(TToolPainter &painter, const TTrackList &tracks,
+            const THoverList &hovers) override;
 };
 
 

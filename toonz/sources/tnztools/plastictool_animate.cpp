@@ -224,18 +224,18 @@ void PlasticTool::keyFunc_undo(void (PlasticTool::*keyFunc)()) {
 
 //------------------------------------------------------------------------
 
-void PlasticTool::draw_animate() {
+void PlasticTool::draw_animate(TToolPainter &painter) {
   double pixelSize = getPixelSize();
 
   PlasticSkeleton &deformedSkeleton = this->deformedSkeleton();
 
   // Draw deformed skeleton
   if (m_sd) {
-    drawOnionSkinSkeletons_animate(pixelSize);
-    drawSkeleton(deformedSkeleton, pixelSize);
-    drawSelections(m_sd, deformedSkeleton, pixelSize);
-    drawAngleLimits(m_sd, m_skelId, m_svSel, pixelSize);
+    drawOnionSkinSkeletons_animate(painter, pixelSize);
+    drawSkeleton(painter, deformedSkeleton, pixelSize);
+    drawSelections(painter, m_sd, deformedSkeleton, pixelSize);
+    drawAngleLimits(painter, m_sd, m_skelId, m_svSel, pixelSize);
   }
 
-  drawHighlights(m_sd, &deformedSkeleton, pixelSize);
+  drawHighlights(painter, m_sd, &deformedSkeleton, pixelSize);
 }

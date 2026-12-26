@@ -4,6 +4,8 @@
 #define ASSISTANT_INCLUDED
 
 // TnzTools includes
+#include "toonz/viewer/toolpainter.h"
+
 #include <tools/track.h>
 
 // TnzCore includes
@@ -74,12 +76,12 @@ public:
   // does not use for drawing
   virtual TPointD nearestPoint(const TPointD &point) const
     { return transformPoint(TTrackPoint(point)).position; }
-  
-  virtual void draw(bool active, bool enabled) const
-    { }
-  
-  void draw(bool active = false) const
-    { draw(active, true); }
+
+  virtual void draw(TToolPainter &painter, bool active, bool enabled) const {}
+
+  void draw(TToolPainter &painter, bool active = false) const {
+    draw(painter, active, true);
+  }
 
   TTrackPoint smoothTransformPoint(const TTrackPoint &point, double magnetism = 1.0) const {
     return enabled
@@ -87,12 +89,8 @@ public:
          : point;
   }
 
-  void drawSegment(
-    const TPointD &p0,
-    const TPointD &p1,
-    double pixelSize,
-    bool active,
-    bool enabled = true) const;
+  void drawSegment(TToolPainter &painter, const TPointD &p0, const TPointD &p1,
+                   double pixelSize, bool active, bool enabled = true) const;
 
   double calcTrackWeight(const TTrack &track, const TAffine &toScreen, bool &outLongEnough) const;
   static TGuidelineP findBest(const TGuidelineList &guidelines, const TTrack &track, const TAffine &toScreen, bool &outLongEnough);
@@ -334,25 +332,41 @@ protected:
 
 public:
   static TPixelD makeContrastColor(const TPixelD &color);
-  static void drawSegment(const TPointD &p0, const TPointD &p1, double pixelSize, double alpha0, double alpha1);
-  static void drawMark(const TPointD &p, const TPointD &normal, double pixelSize, double alpha);
-  static void drawDot(const TPointD &p, const TPixelD &color);
-  static void drawDot(const TPointD &p, double alpha);
-  static void drawPoint(const TAssistantPoint &point, double pixelSize);
-  static void drawIndex(const TPointD &p, int index, bool selected, double pixelSize);
+  static void drawSegment(TToolPainter &painter, const TPointD &p0,
+                          const TPointD &p1, double pixelSize, double alpha0,
+                          double alpha1);
+  static void drawMark(TToolPainter &painter, const TPointD &p,
+                       const TPointD &normal, double pixelSize, double alpha);
+  static void drawDot(TToolPainter &painter, const TPointD &p,
+                      const TPixelD &color);
+  static void drawDot(TToolPainter &painter, const TPointD &p, double alpha);
+  static void drawPoint(TToolPainter &painter, const TAssistantPoint &point,
+                        double pixelSize);
+  static void drawIndex(TToolPainter &painter, const TPointD &p, int index,
+                        bool selected, double pixelSize);
 
-  static inline void drawSegment(const TPointD &p0, const TPointD &p1, double pixelSize, double alpha)
-    { drawSegment(p0, p1, pixelSize, alpha, alpha); }
-  inline void drawSegment(const TPointD &p0, const TPointD &p1, double pixelSize) const
-    { drawSegment(p0, p1, pixelSize, getDrawingAlpha()); }
-  inline void drawDot(const TPointD &p) const
-    { drawDot(p, getDrawingAlpha()); }
+  static inline void drawSegment(TToolPainter &painter, const TPointD &p0,
+                                 const TPointD &p1, double pixelSize,
+                                 double alpha) {
+    drawSegment(painter, p0, p1, pixelSize, alpha, alpha);
+  }
+  inline void drawSegment(TToolPainter &painter, const TPointD &p0,
+                          const TPointD &p1, double pixelSize) const {
+    drawSegment(painter, p0, p1, pixelSize, getDrawingAlpha());
+  }
+  inline void drawDot(TToolPainter &painter, const TPointD &p) const {
+    drawDot(painter, p, getDrawingAlpha());
+  }
 
   virtual void updateTranslation() const;
-  virtual void draw(TToolViewport *viewer, bool enabled) const;
-  void draw(TToolViewport *viewer) const { draw(viewer, true); }
-  virtual void drawEdit(TToolViewport *viewer) const;
-  virtual void drawEdit(TToolViewport *viewer, int index) const;
+  virtual void draw(TToolPainter &painter, TToolViewport *viewer,
+                    bool enabled) const;
+  void draw(TToolPainter &painter, TToolViewport *viewer) const {
+    draw(painter, viewer, true);
+  }
+  virtual void drawEdit(TToolPainter &painter, TToolViewport *viewer) const;
+  virtual void drawEdit(TToolPainter &painter, TToolViewport *viewer,
+                        int index) const;
 };
 
 
@@ -395,17 +409,12 @@ public:
     double &outW,
     double &outMinI,
     double &outMaxI );
-  
-  static bool scanAssistants(
-    TTool *tool,
-    const TPointD *positions,
-    int positionsCount,
-    TGuidelineList *outGuidelines,
-    bool draw,
-    bool enabledOnly,
-    bool markEnabled,
-    bool drawGuidelines,
-    TImage *skipImage );
+
+  static bool scanAssistants(TTool *tool, const TPointD *positions,
+                             int positionsCount, TGuidelineList *outGuidelines,
+                             TToolPainter *painter, bool enabledOnly,
+                             bool markEnabled, bool drawGuidelines,
+                             TImage *skipImage);
 };
 
 

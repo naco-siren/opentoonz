@@ -7,8 +7,6 @@
 #include "tstrokedeformations.h"
 #include "tmathutil.h"
 #include "tools/cursors.h"
-#include "drawutil.h"
-#include "tgl.h"  // drawutil.h no longer brings it (8d)
 
 #include "toonz/tobjecthandle.h"
 #include "toonz/txshlevelhandle.h"
@@ -173,7 +171,7 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelWriteTool; }
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
   void leftButtonDown(const TPointD &, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &, const TMouseEvent &) override;
   void leftButtonUp(const TPointD &, const TMouseEvent &) override;
@@ -671,10 +669,10 @@ void BenderTool::increaseCP(TStroke *tmpStroke, int beginEndOrAll) {
 
 //-----------------------------------------------------------------------------
 
-void BenderTool::draw() {
+void BenderTool::draw(TToolPainter &painter) {
   // TAffine viewMatrix = getViewer()->getViewMatrix();
-  // glPushMatrix();
-  // tglMultMatrix(viewMatrix);
+  // painter.save();
+  // painter.concat(viewMatrix);
 
   double pixelSize = getPixelSize();
 
@@ -682,9 +680,9 @@ void BenderTool::draw() {
   for (mapTACit cit1 = m_metaStroke.begin(); cit1 != m_metaStroke.end();
        ++cit1) {
     const ArrayOfStroke &tmp = (*cit1).second;
-    tglColor(TPixel32::Red);
+    painter.setColor(TPixel32::Red);
     for (citAS cit2 = tmp.begin(); cit2 != tmp.end(); ++cit2)
-      drawStrokeCenterline(**cit2, pixelSize);
+      painter.drawStrokeCenterline(**cit2, pixelSize);
     // drawStroke(**cit2, TRect(0,0,1000,1000), TAffine() );
   }
 
@@ -705,34 +703,35 @@ void BenderTool::draw() {
 
   // rotation vector
   if (m_buttonDownCounter == 3) {
-    tglColor(TPixel::Black);
-    tglDrawSegment(m_benderSegment.getP0(), pnt);
-    drawPoint(pnt, pixelSize);
+    painter.setColor(TPixel::Black);
+    painter.drawSegment(m_benderSegment.getP0(), pnt);
+    drawPoint(painter, pnt, pixelSize);
   }
 
   // bender vector
-  tglColor(TPixel::Red);
-  tglDrawSegment(m_benderSegment.getP0(), m_benderSegment.getP1());
-  drawPoint(m_benderSegment.getP0(), pixelSize);
-  drawPoint(m_benderSegment.getP1(), pixelSize);
+  painter.setColor(TPixel::Red);
+  painter.drawSegment(m_benderSegment.getP0(), m_benderSegment.getP1());
+  drawPoint(painter, m_benderSegment.getP0(), pixelSize);
+  drawPoint(painter, m_benderSegment.getP1(), pixelSize);
 
   // point where is mouse pointer
-  drawPoint(m_prevPoint, pixelSize);
+  drawPoint(painter, m_prevPoint, pixelSize);
 
   // arrow in up direction
   TPointD vDir   = m_benderSegment.getSpeed();
   double length2 = norm2(vDir);
   if (length2 == 0.0) {
-    // glPopMatrix();
+    // painter.restore();
     return;
   }
   TPointD vUp = 15.0 * normalize(rotate90(vDir));
 
-  tglColor(TPixel::Magenta);
+  painter.setColor(TPixel::Magenta);
   TPointD middlePnt = 0.5 * (m_benderSegment.getP0() + m_benderSegment.getP1());
-  drawArrow(TSegment(middlePnt, m_rotationVersus * vUp + middlePnt), pixelSize);
+  drawArrow(painter, TSegment(middlePnt, m_rotationVersus * vUp + middlePnt),
+            pixelSize);
 
-  // glPopMatrix();
+  // painter.restore();
 }
 
 //-----------------------------------------------------------------------------

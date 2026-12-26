@@ -20,8 +20,6 @@
 #include "toonzqt/imageutils.h"
 #include "toonzqt/tselectionhandle.h"
 
-#include "tgl.h"
-
 using namespace ToolUtils;
 
 TEnv::IntVar SnapAtIntersection("CutterToolSnapAtIntersection", 0);
@@ -181,10 +179,10 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelWriteTool; }
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     // TAffine viewMatrix = getViewer()->getViewMatrix();
-    // glPushMatrix();
-    // tglMultMatrix(viewMatrix);
+    // painter.save();
+    // painter.concat(viewMatrix);
 
     const double pixelSize = getPixelSize();
 
@@ -199,10 +197,10 @@ public:
 
       v = v * (len);
 
-      tglColor(TPixelD(0.1, 0.9, 0.1));
-      tglDrawSegment(p - v, p + v);
+      painter.setColor(TPixelD(0.1, 0.9, 0.1));
+      painter.drawSegment(p - v, p + v);
     }
-    // glPopMatrix();
+    // painter.restore();
   }
 
   double getNearestSnapAtIntersection(TStroke *selfStroke, double w) {

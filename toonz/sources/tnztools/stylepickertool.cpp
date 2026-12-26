@@ -31,7 +31,6 @@
 #include "toonz/tcolumnfx.h"
 
 // TnzCore includes
-#include "drawutil.h"
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
 #include "tundo.h"

@@ -13,8 +13,6 @@ void StrokeGenerator::clear() {
   m_modifiedRegion = TRectD();
   m_lastPointRect.empty();
   m_lastModifiedRegion.empty();
-  m_paintedPointCount = 0;
-  m_p0 = m_p1 = TPointD();
 }
 
 //-------------------------------------------------------------------
@@ -31,7 +29,6 @@ bool StrokeGenerator::add(const TThickPoint &point, double pixelSize2) {
     m_modifiedRegion     += rect;
     m_lastPointRect      += rect;
     m_lastModifiedRegion += rect;
-    m_p0 = m_p1 = point;
     return true;
   }
 

@@ -100,7 +100,7 @@ public:
   //! return pos in pixel, bottom-left origin
   virtual TPointD worldToPos(const TPointD &worldPos) const = 0;
 
-  //! return the OpenGL nameId of the object intersecting point \b p
+  //! return the id (TToolPainter::pushId()) of the handle at point \b p
   //! (window coordinate, pixels, bottom-left origin)
   virtual int pick(const TPointD &point) = 0;
 

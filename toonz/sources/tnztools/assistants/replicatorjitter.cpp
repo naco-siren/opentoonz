@@ -4,10 +4,7 @@
 #include <tools/replicator.h>
 #include <tools/modifiers/modifierjitter.h>
 
-
 // TnzCore includes
-#include <tgl.h>
-
 
 //*****************************************************************************************
 //    TReplicatorJitter implementation
@@ -135,18 +132,22 @@ public:
       getKeepLastPoint() ));
   }
 
-  void draw(TToolViewport *, bool enabled) const override {
+  void draw(TToolPainter &painter, TToolViewport *,
+            bool enabled) const override {
     double alpha = getDrawingAlpha(enabled);
-    double pixelSize = sqrt(tglGetPixelSize2());
-    
+    double pixelSize = painter.pixelSize();
+
     TPointD c = m_center.position;
     double h = getPeriod()/2;
     double q = h/2;
     double a = getAmplitude();
-    
-    drawSegment(TPointD(c.x-h, c.y  ), TPointD(c.x-q, c.y+a), pixelSize, alpha);
-    drawSegment(TPointD(c.x-q, c.y+a), TPointD(c.x+q, c.y-a), pixelSize, alpha);
-    drawSegment(TPointD(c.x+q, c.y-a), TPointD(c.x+h, c.y  ), pixelSize, alpha);
+
+    drawSegment(painter, TPointD(c.x - h, c.y), TPointD(c.x - q, c.y + a),
+                pixelSize, alpha);
+    drawSegment(painter, TPointD(c.x - q, c.y + a), TPointD(c.x + q, c.y - a),
+                pixelSize, alpha);
+    drawSegment(painter, TPointD(c.x + q, c.y - a), TPointD(c.x + h, c.y),
+                pixelSize, alpha);
   }
 };
 

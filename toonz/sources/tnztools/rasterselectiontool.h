@@ -113,7 +113,7 @@ protected:
   void addTransformUndo() override;
 
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override{};
-  void draw() override{};
+  void draw(TToolPainter &painter) override {};
 
 public:
   RasterDeformTool(RasterSelectionTool *tool, bool freeDeformer);
@@ -130,7 +130,7 @@ public:
   RasterRotationTool(RasterSelectionTool *tool);
   void transform(TAffine aff, double angle) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &e) override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 };
 
 //=============================================================================
@@ -201,7 +201,7 @@ class RasterSelectionTool final : public SelectionTool {
   void modifySelectionOnClick(TImageP image, const TPointD &pos,
                               const TMouseEvent &e) override;
 
-  void drawFloatingSelection();
+  void drawFloatingSelection(TToolPainter &painter);
 
 public:
   RasterSelectionTool(int targetType);
@@ -220,7 +220,7 @@ public:
   void leftButtonUp(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDoubleClick(const TPointD &, const TMouseEvent &e) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   TSelection *getSelection() override;
   bool isSelectionEmpty() override;

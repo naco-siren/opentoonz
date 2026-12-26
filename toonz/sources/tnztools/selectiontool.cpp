@@ -5,15 +5,13 @@
 #include "vectorselectiontool.h"
 #include "tcurveutil.h"
 #include "tenv.h"
-#include "drawutil.h"
 #include "tools/toolhandle.h"
 #include "tools/cursors.h"
 #include "toonz/stage2.h"
 #include "toonz/tobjecthandle.h"
 
 #include <memory>
-#include "tgl.h"
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 
 using namespace ToolUtils;
 using namespace DragSelectionTool;
@@ -269,39 +267,30 @@ FourPoints DragSelectionTool::FourPoints::operator*(const TAffine &aff) const {
 
 //-----------------------------------------------------------------------------
 
-void DragSelectionTool::drawFourPoints(const FourPoints &rect,
+void DragSelectionTool::drawFourPoints(TToolPainter &painter,
+                                       const FourPoints &rect,
                                        const TPixel32 &color,
                                        unsigned short stipple,
                                        bool doContrast) {
-  GLint src, dst;
-  bool isEnabled;
-  tglColor(color);
+  painter.setColor(color);
   if (doContrast) {
-    if (color == TPixel32::Black) tglColor(TPixel32(90, 90, 90));
-    isEnabled = glIsEnabled(GL_BLEND);
-    glGetIntegerv(GL_BLEND_SRC, &src);
-    glGetIntegerv(GL_BLEND_DST, &dst);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA);
+    if (color == TPixel32::Black) painter.setColor(TPixel32(90, 90, 90));
+    painter.setContrast(true);
   }
 
   if (stipple != 0xffff) {
-    glLineStipple(1, stipple);
-    glEnable(GL_LINE_STIPPLE);
+    painter.setStipple(stipple);
   }
 
-  glBegin(GL_LINE_STRIP);
-  tglVertex(rect.getP00());
-  tglVertex(rect.getP01());
-  tglVertex(rect.getP11());
-  tglVertex(rect.getP10());
-  tglVertex(rect.getP00());
-  glEnd();
-  glDisable(GL_LINE_STIPPLE);
-  if (doContrast) {
-    if (!isEnabled) glDisable(GL_BLEND);
-    glBlendFunc(src, dst);
-  }
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(rect.getP00());
+  painter.vertex(rect.getP01());
+  painter.vertex(rect.getP11());
+  painter.vertex(rect.getP10());
+  painter.vertex(rect.getP00());
+  painter.end();
+  painter.setSolid();
+  painter.setContrast(false);
 }
 
 //=============================================================================
@@ -369,7 +358,7 @@ public:
     UndoMoveCenter *undo = new UndoMoveCenter(getTool(), m_transform);
     TUndoManager::manager()->add(undo);
   }
-  void draw() override {}
+  void draw(TToolPainter &painter) override {}
 };
 
 //=============================================================================
@@ -488,9 +477,9 @@ void DragSelectionTool::Rotation::leftButtonDrag(const TPointD &pos,
 
 //-----------------------------------------------------------------------------
 
-void DragSelectionTool::Rotation::draw() {
-  tglDrawSegment(m_deformTool->getCurPos(),
-                 m_deformTool->getTool()->getCenter());
+void DragSelectionTool::Rotation::draw(TToolPainter &painter) {
+  painter.drawSegment(m_deformTool->getCurPos(),
+                      m_deformTool->getTool()->getCenter());
 }
 
 //=============================================================================
@@ -1217,33 +1206,34 @@ int SelectionTool::getCursorId() const {
 
 //-----------------------------------------------------------------------------
 
-void SelectionTool::drawPolylineSelection() {
+void SelectionTool::drawPolylineSelection(TToolPainter &painter) {
   if (m_polyline.empty()) return;
   TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                      ? TPixel32::White
                      : TPixel32::Red;
-  tglColor(color);
-  tglDrawCircle(m_polyline[0], 2);
-  glBegin(GL_LINE_STRIP);
-  for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-  tglVertex(m_mousePosition);
-  glEnd();
+  painter.setColor(color);
+  painter.drawCircle(m_polyline[0], 2);
+  painter.begin(TToolPainter::LineStrip);
+  for (UINT i = 0; i < m_polyline.size(); i++) painter.vertex(m_polyline[i]);
+  painter.vertex(m_mousePosition);
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
 
-void SelectionTool::drawFreehandSelection() {
+void SelectionTool::drawFreehandSelection(TToolPainter &painter) {
   if (m_track.isEmpty()) return;
   TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                      ? TPixel32::White
                      : TPixel32::Red;
-  tglColor(color);
-  drawAllFragments(m_track);
+  painter.setColor(color);
+  drawAllFragments(painter, m_track);
 }
 
 //-----------------------------------------------------------------------------
 
-void SelectionTool::drawRectSelection(const TImage *image) {
+void SelectionTool::drawRectSelection(TToolPainter &painter,
+                                      const TImage *image) {
   TPixel color = ToonzCheck::instance()->getChecks() & ToonzCheck::eBlackBg
                      ? TPixel32::White
                      : TPixel32::Black;
@@ -1254,22 +1244,23 @@ void SelectionTool::drawRectSelection(const TImage *image) {
 
   if (vi && m_curPos.x >= m_firstPos.x) stipple = 0xFF00;
 
-  drawFourPoints(selectingRect, color, stipple, true);
+  drawFourPoints(painter, selectingRect, color, stipple, true);
 }
 
 //-----------------------------------------------------------------------------
 
-void SelectionTool::drawCommandHandle(const TImage *image) {
+void SelectionTool::drawCommandHandle(TToolPainter &painter,
+                                      const TImage *image) {
   const TVectorImage *vi = dynamic_cast<const TVectorImage *>(image);
   TPixel32 frameColor(210, 210, 210);
   TPixel32 frameColor2(0, 0, 0);
   FourPoints rect = getBBox();
 
-  drawFourPoints(rect, frameColor, 0xffff, true);
+  drawFourPoints(painter, rect, frameColor, 0xffff, true);
 
-  tglColor(frameColor);
+  painter.setColor(frameColor);
 
-  if (m_dragTool) m_dragTool->draw();
+  if (m_dragTool) m_dragTool->draw(painter);
 
   if (!isSelectionEditable()) return;
 
@@ -1277,18 +1268,18 @@ void SelectionTool::drawCommandHandle(const TImage *image) {
   if (!isLevelType() && !isSelectedFramesType()) {
     TPointD c = getCenter() + TPointD(-pixelSize, +pixelSize);
 
-    tglColor(frameColor);
-    tglDrawCircle(c, pixelSize * 5);
-    tglDrawSegment(c - TPointD(pixelSize * 15, 0),
-                   c + TPointD(pixelSize * 15, 0));
-    tglDrawSegment(c - TPointD(0, pixelSize * 15),
-                   c + TPointD(0, pixelSize * 15));
-    tglColor(frameColor2);
-    tglDrawCircle(getCenter(), pixelSize * 5);
-    tglDrawSegment(getCenter() - TPointD(pixelSize * 15, 0),
-                   getCenter() + TPointD(pixelSize * 15, 0));
-    tglDrawSegment(getCenter() - TPointD(0, pixelSize * 15),
-                   getCenter() + TPointD(0, pixelSize * 15));
+    painter.setColor(frameColor);
+    painter.drawCircle(c, pixelSize * 5);
+    painter.drawSegment(c - TPointD(pixelSize * 15, 0),
+                        c + TPointD(pixelSize * 15, 0));
+    painter.drawSegment(c - TPointD(0, pixelSize * 15),
+                        c + TPointD(0, pixelSize * 15));
+    painter.setColor(frameColor2);
+    painter.drawCircle(getCenter(), pixelSize * 5);
+    painter.drawSegment(getCenter() - TPointD(pixelSize * 15, 0),
+                        getCenter() + TPointD(pixelSize * 15, 0));
+    painter.drawSegment(getCenter() - TPointD(0, pixelSize * 15),
+                        getCenter() + TPointD(0, pixelSize * 15));
   }
 
   TPointD bl(rect.getP00().x - pixelSize, rect.getP00().y + pixelSize);
@@ -1296,31 +1287,35 @@ void SelectionTool::drawCommandHandle(const TImage *image) {
   TPointD br(rect.getP10().x - pixelSize, rect.getP10().y + pixelSize);
   TPointD tr(rect.getP11().x - pixelSize, rect.getP11().y + pixelSize);
 
-  drawSquare(bl, pixelSize * 4, frameColor);
-  drawSquare(tl, pixelSize * 4, frameColor);
-  drawSquare(br, pixelSize * 4, frameColor);
-  drawSquare(tr, pixelSize * 4, frameColor);
+  drawSquare(painter, bl, pixelSize * 4, frameColor);
+  drawSquare(painter, tl, pixelSize * 4, frameColor);
+  drawSquare(painter, br, pixelSize * 4, frameColor);
+  drawSquare(painter, tr, pixelSize * 4, frameColor);
 
-  drawSquare(rect.getP00(), pixelSize * 4, frameColor2);
-  drawSquare(rect.getP01(), pixelSize * 4, frameColor2);
-  drawSquare(rect.getP10(), pixelSize * 4, frameColor2);
-  drawSquare(rect.getP11(), pixelSize * 4, frameColor2);
+  drawSquare(painter, rect.getP00(), pixelSize * 4, frameColor2);
+  drawSquare(painter, rect.getP01(), pixelSize * 4, frameColor2);
+  drawSquare(painter, rect.getP10(), pixelSize * 4, frameColor2);
+  drawSquare(painter, rect.getP11(), pixelSize * 4, frameColor2);
 
   if (vi && !m_deformValues.m_isSelectionModified) {
     TPointD thickCommandPos =
         rect.getP10() - TPointD(14 * pixelSize, 15 * pixelSize);
-    drawRectWhitArrow(thickCommandPos, pixelSize);
+    drawRectWhitArrow(painter, thickCommandPos, pixelSize);
   }
 
-  drawSquare(0.5 * (br + tr), pixelSize * 4, frameColor);
-  drawSquare(0.5 * (tl + tr), pixelSize * 4, frameColor);
-  drawSquare(0.5 * (br + bl), pixelSize * 4, frameColor);
-  drawSquare(0.5 * (tl + bl), pixelSize * 4, frameColor);
+  drawSquare(painter, 0.5 * (br + tr), pixelSize * 4, frameColor);
+  drawSquare(painter, 0.5 * (tl + tr), pixelSize * 4, frameColor);
+  drawSquare(painter, 0.5 * (br + bl), pixelSize * 4, frameColor);
+  drawSquare(painter, 0.5 * (tl + bl), pixelSize * 4, frameColor);
 
-  drawSquare(0.5 * (rect.getP10() + rect.getP11()), pixelSize * 4, frameColor2);
-  drawSquare(0.5 * (rect.getP01() + rect.getP11()), pixelSize * 4, frameColor2);
-  drawSquare(0.5 * (rect.getP10() + rect.getP00()), pixelSize * 4, frameColor2);
-  drawSquare(0.5 * (rect.getP01() + rect.getP00()), pixelSize * 4, frameColor2);
+  drawSquare(painter, 0.5 * (rect.getP10() + rect.getP11()), pixelSize * 4,
+             frameColor2);
+  drawSquare(painter, 0.5 * (rect.getP01() + rect.getP11()), pixelSize * 4,
+             frameColor2);
+  drawSquare(painter, 0.5 * (rect.getP10() + rect.getP00()), pixelSize * 4,
+             frameColor2);
+  drawSquare(painter, 0.5 * (rect.getP01() + rect.getP00()), pixelSize * 4,
+             frameColor2);
 }
 
 //-----------------------------------------------------------------------------

@@ -378,3 +378,13 @@ if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
     )
     set_tests_properties(layout.viewer_includes PROPERTIES LABELS layout)
 endif()
+
+# The tools draw through the canvas (step 7 of doc/nexttoonz_phase3_canvas.md).
+if(Python3_FOUND)
+    add_test(NAME layout.tools_without_opengl
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_tools_without_opengl.py
+            ${NEXTTOONZ_ROOT}
+    )
+    set_tests_properties(layout.tools_without_opengl PROPERTIES LABELS layout)
+endif()

@@ -6,7 +6,6 @@
 #include "tproperty.h"
 #include "toonz/stageobjectutil.h"
 #include "tstroke.h"
-#include "tgl.h"
 #include "tenv.h"
 #include "toonzqt/gutil.h"
 
@@ -1050,99 +1049,105 @@ bool EditTool::keyDown(const TKeyEvent &event) {
 namespace {
 //-----------------------------------------------------------------------------
 
-void drawArrow(double r, bool filled) {
+void drawArrow(TToolPainter &painter, double r, bool filled) {
   double z0 = 0.25 * r;
   double z1 = 2 * r;
   double z2 = 4 * r;
   double x0 = r;
   double x1 = 2 * r;
 
-  if (filled) {
-    glBegin(GL_POLYGON);
-    glVertex3d(x1, 0, z2);
-    glVertex3d(-x1, 0, z2);
-    glVertex3d(-x1, 0, -z2);
-    glVertex3d(x1, 0, -z2);
-    glVertex3d(x1, 0, z2);
-    glEnd();
-  } else {
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x0, 0, z0);
-    glVertex3d(x0, 0, z1);
-    glVertex3d(x1, 0, z1);
-    glVertex3d(0, 0, z2);
-    glVertex3d(-x1, 0, z1);
-    glVertex3d(-x0, 0, z1);
-    glVertex3d(-x0, 0, z0);
-    glVertex3d(-x0, 0, z0);
-    glEnd();
+  // it stands up from the plane
+  const TPointD depth = painter.depth();
+  const auto at       = [&](double x, double z) {
+    painter.vertex(TPointD(x, 0) + z * depth);
+  };
 
-    glBegin(GL_LINE_STRIP);
-    glVertex3d(x0, 0, -z0);
-    glVertex3d(x0, 0, -z1);
-    glVertex3d(x1, 0, -z1);
-    glVertex3d(0, 0, -z2);
-    glVertex3d(-x1, 0, -z1);
-    glVertex3d(-x0, 0, -z1);
-    glVertex3d(-x0, 0, -z0);
-    glVertex3d(-x0, 0, -z0);
-    glEnd();
+  if (filled) {
+    painter.begin(TToolPainter::Polygon);
+    at(x1, z2);
+    at(-x1, z2);
+    at(-x1, -z2);
+    at(x1, -z2);
+    at(x1, z2);
+    painter.end();
+  } else {
+    painter.begin(TToolPainter::LineStrip);
+    at(x0, z0);
+    at(x0, z1);
+    at(x1, z1);
+    at(0, z2);
+    at(-x1, z1);
+    at(-x0, z1);
+    at(-x0, z0);
+    at(-x0, z0);
+    painter.end();
+
+    painter.begin(TToolPainter::LineStrip);
+    at(x0, -z0);
+    at(x0, -z1);
+    at(x1, -z1);
+    at(0, -z2);
+    at(-x1, -z1);
+    at(-x0, -z1);
+    at(-x0, -z0);
+    at(-x0, -z0);
+    painter.end();
   }
 }
 
 //-----------------------------------------------------------------------------
 
-void drawCameraIcon() {
-  glBegin(GL_LINE_STRIP);
-  glVertex2i(5, 0);
-  glVertex2i(16, 0);
-  glVertex2i(16, 3);
-  glVertex2i(16, 3);
-  glVertex2i(22, 0);
-  glVertex2i(22, 9);
-  glVertex2i(16, 6);
-  glVertex2i(16, 9);
-  glVertex2i(14, 9);
-  glVertex2i(16, 11);
-  glVertex2i(16, 14);
-  glVertex2i(14, 16);
-  glVertex2i(11, 16);
-  glVertex2i(9, 14);
-  glVertex2i(9, 11);
-  glVertex2i(11, 9);
-  glVertex2i(7, 9);
-  glVertex2i(7, 11);
-  glVertex2i(5, 13);
-  glVertex2i(2, 13);
-  glVertex2i(0, 11);
-  glVertex2i(0, 8);
-  glVertex2i(2, 6);
-  glVertex2i(5, 6);
-  glVertex2i(5, 0);
-  glEnd();
+void drawCameraIcon(TToolPainter &painter) {
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(5, 0);
+  painter.vertex(16, 0);
+  painter.vertex(16, 3);
+  painter.vertex(16, 3);
+  painter.vertex(22, 0);
+  painter.vertex(22, 9);
+  painter.vertex(16, 6);
+  painter.vertex(16, 9);
+  painter.vertex(14, 9);
+  painter.vertex(16, 11);
+  painter.vertex(16, 14);
+  painter.vertex(14, 16);
+  painter.vertex(11, 16);
+  painter.vertex(9, 14);
+  painter.vertex(9, 11);
+  painter.vertex(11, 9);
+  painter.vertex(7, 9);
+  painter.vertex(7, 11);
+  painter.vertex(5, 13);
+  painter.vertex(2, 13);
+  painter.vertex(0, 11);
+  painter.vertex(0, 8);
+  painter.vertex(2, 6);
+  painter.vertex(5, 6);
+  painter.vertex(5, 0);
+  painter.end();
 }
 
-void drawZArrow() {
+void drawZArrow(TToolPainter &painter) {
   /*-- Arrow --*/
-  glBegin(GL_LINE_LOOP);
-  glVertex2i(0, 3);
-  glVertex2i(2, 2);
-  glVertex2i(1, 2);
-  glVertex2i(2, -3);
-  glVertex2i(4, -3);
-  glVertex2i(0, -6);
-  glVertex2i(-4, -3);
-  glVertex2i(-2, -3);
-  glVertex2i(-1, 2);
-  glVertex2i(-2, 2);
-  glEnd();
+  painter.begin(TToolPainter::LineLoop);
+  painter.vertex(0, 3);
+  painter.vertex(2, 2);
+  painter.vertex(1, 2);
+  painter.vertex(2, -3);
+  painter.vertex(4, -3);
+  painter.vertex(0, -6);
+  painter.vertex(-4, -3);
+  painter.vertex(-2, -3);
+  painter.vertex(-1, 2);
+  painter.vertex(-2, 2);
+  painter.end();
   /*-- Letter Z --*/
-  glBegin(GL_LINE_STRIP);
-  glVertex2i(3, 4);
-  glVertex2i(5, 4);
-  glVertex2i(3, 1);
-  glVertex2i(5, 1);
-  glEnd();
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(3, 4);
+  painter.vertex(5, 4);
+  painter.vertex(3, 1);
+  painter.vertex(5, 1);
+  painter.end();
 }
 
 //-----------------------------------------------------------------------------
@@ -1150,29 +1155,27 @@ void drawZArrow() {
 
 //-----------------------------------------------------------------------------
 
-void EditTool::drawText(const TPointD &p, double unit, std::string text) {
-  glPushMatrix();
-  glTranslated(p.x, p.y, 0.0);
+void EditTool::drawText(TToolPainter &painter, const TPointD &p, double unit,
+                        std::string text) {
+  painter.save();
+  painter.translate(p.x, p.y);
   double sc = unit * 1.6;
   /*
-double w = sc * tglGetTextWidth(text, GLUT_STROKE_ROMAN);
+double w = sc * painter.textWidth(text, GLUT_STROKE_ROMAN);
 double h = sc;
-glEnable(GL_BLEND);
-glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-glColor4d(0.9,0.9,0.1,0.5);
-glRectd(0,0,w,h);
-glDisable(GL_BLEND);
-glColor3d(0,0,0);
+painter.setColor(0.9,0.9,0.1,0.5);
+painter.fillRect(0,0,w,h);
+painter.setColor(0,0,0);
 */
 
-  glScaled(sc, sc, 1);
-  tglDrawText(TPointD(8, -3), text);
-  glPopMatrix();
+  painter.scale(sc, sc);
+  painter.drawText(TPointD(8, -3), text);
+  painter.restore();
 }
 
 //-----------------------------------------------------------------------------
 
-void EditTool::drawMainHandle() {
+void EditTool::drawMainHandle(TToolPainter &painter) {
   // Initialize local preference variables
   const TPixel32 normalColor = Preferences::instance()->getAnimateToolColor();
   const TPixel32 highlightedColor = TPixel32(150, 255, 140);
@@ -1189,64 +1192,67 @@ void EditTool::drawMainHandle() {
   qreal devPixRatio    = m_viewer->getDevPixRatio();
   // the gadget appears on the center of the level. orientation and dimension
   // are independent of the movement of the level
-  glPushMatrix();
+  painter.save();
 
-  tglMultMatrix(parentAff.inv() * TTranslation(aff * center));
+  painter.concat(parentAff.inv() * TTranslation(aff * center));
 
   // so in the system of ref. of the gadget the center is always in the origin
   center = TPointD();
 
   // Keep text at a DPI-aware screen size while the handle scales.
-  const double textUnit  = sqrt(tglGetPixelSize2()) * devPixRatio;
+  const double textUnit  = painter.pixelSize() * devPixRatio;
   const double unit      = textUnit * prefScale;
   const double labelUnit = std::max(unit, textUnit);
   bool dragging          = m_dragTool != 0;
 
   // draw center
-  tglColor(m_highlightedDevice == Center ? highlightedColor : normalColor);
-  glPushName(Center);
+  painter.setColor(m_highlightedDevice == Center ? highlightedColor
+                                                 : normalColor);
+  painter.pushId(Center);
   if (isPicking())
-    tglDrawDisk(center, unit * 12);
+    painter.drawDisk(center, unit * 12);
   else {
-    tglDrawCircle(center, unit * 10);
-    tglDrawCircle(center, unit * 8);
+    painter.drawCircle(center, unit * 10);
+    painter.drawCircle(center, unit * 8);
     if (showText && m_highlightedDevice == Center && !dragging)
-      drawText(center + TPointD(4 * labelUnit, 0), textUnit, "Move center");
+      drawText(painter, center + TPointD(4 * labelUnit, 0), textUnit,
+               "Move center");
   }
-  glPopName();
+  painter.popId();
 
   // draw label (column/pegbar name; possibly camera icon)
-  tglColor(normalColor);
+  painter.setColor(normalColor);
   if (showText && (objId.isColumn() || objId.isPegbar())) {
-    glPushMatrix();
-    glTranslated(center.x + labelUnit * 10, center.y - labelUnit * 20, 0);
+    painter.save();
+    painter.translate(center.x + labelUnit * 10, center.y - labelUnit * 20);
     TStageObject *pegbar = xsh->getStageObject(objId);
     std::string name     = pegbar->getFullName();
-    glScaled(textUnit * 2, textUnit * 1.5, 1);
-    tglDrawText(TPointD(0, 0), name);
-    glPopMatrix();
+    painter.scale(textUnit * 2, textUnit * 1.5);
+    painter.drawText(TPointD(0, 0), name);
+    painter.restore();
   } else if (objId.isCamera()) {
-    glPushMatrix();
-    glTranslated(center.x + unit * 10, center.y - unit * 20, 0);
-    glScaled(unit, unit, 1);
-    drawCameraIcon();
-    glPopMatrix();
+    painter.save();
+    painter.translate(center.x + unit * 10, center.y - unit * 20);
+    painter.scale(unit, unit);
+    drawCameraIcon(painter);
+    painter.restore();
   }
 
   // draw rotation handle
   const double delta = 30;
-  tglColor(m_highlightedDevice == Rotation ? highlightedColor : normalColor);
-  glPushName(Rotation);
+  painter.setColor(m_highlightedDevice == Rotation ? highlightedColor
+                                                   : normalColor);
+  painter.pushId(Rotation);
   TPointD p = center + unit * TPointD(0, delta);
   if (isPicking())
-    tglDrawDisk(p, unit * 10);
+    painter.drawDisk(p, unit * 10);
   else
-    tglDrawDisk(p, unit * 5);
-  glPopName();
+    painter.drawDisk(p, unit * 5);
+  painter.popId();
   if (showText && m_highlightedDevice == Rotation && !dragging && !isPicking())
-    drawText(p, textUnit, "Rotate");
-  tglColor(normalColor);
-  tglDrawSegment(p, center);
+    drawText(painter, p, textUnit, "Rotate");
+  painter.setColor(normalColor);
+  painter.drawSegment(p, center);
 
   // draw scale handle
   p        = center + m_currentScaleFactor * unit * delta * TPointD(-1, -1);
@@ -1254,95 +1260,97 @@ void EditTool::drawMainHandle() {
   double f = 5;
   TRectD hitRect;
 
-  tglColor(m_highlightedDevice == Scale ? highlightedColor : normalColor);
-  glPushName(Scale);
+  painter.setColor(m_highlightedDevice == Scale ? highlightedColor
+                                                : normalColor);
+  painter.pushId(Scale);
   hitRect =
       TRectD(p.x - (f - 2) * r, p.y - (f - 2) * r, p.x + r * 2, p.y + r * 2);
-  // tglDrawRect(hitRect);
+  // painter.drawRect(hitRect);
   if (isPicking())
-    tglFillRect(hitRect);
+    painter.fillRect(hitRect);
   else
-    tglDrawRect(p.x - r, p.y - r, p.x + r, p.y + r);
-  glPopName();
+    painter.drawRect(p.x - r, p.y - r, p.x + r, p.y + r);
+  painter.popId();
   TPointD scaleTooltipPos = p + labelUnit * TPointD(-16, -16);
   if (showText && m_highlightedDevice == Scale && !dragging && !isPicking())
-    drawText(scaleTooltipPos, textUnit, "Scale");
+    drawText(painter, scaleTooltipPos, textUnit, "Scale");
 
-  tglColor(normalColor);
-  tglDrawSegment(p, center);
+  painter.setColor(normalColor);
+  painter.drawSegment(p, center);
 
   TPointD q;
   double dd = unit * 10;
   q         = p + TPointD(dd, dd);
-  tglColor(m_highlightedDevice == ScaleXY ? highlightedColor : normalColor);
-  glPushName(ScaleXY);
+  painter.setColor(m_highlightedDevice == ScaleXY ? highlightedColor
+                                                  : normalColor);
+  painter.pushId(ScaleXY);
   hitRect =
       TRectD(q.x - 2 * r, q.y - 2 * r, q.x + r * (f - 2), q.y + r * (f - 2));
-  // tglDrawRect(hitRect);
+  // painter.drawRect(hitRect);
   if (isPicking())
-    tglFillRect(hitRect);
+    painter.fillRect(hitRect);
   else
-    tglDrawRect(q.x - r, q.y - r, q.x + r, q.y + r);
-  glPopName();
+    painter.drawRect(q.x - r, q.y - r, q.x + r, q.y + r);
+  painter.popId();
   if (showText && m_highlightedDevice == ScaleXY && !dragging && !isPicking())
-    drawText(scaleTooltipPos, textUnit, "Horizontal/Vertical scale");
+    drawText(painter, scaleTooltipPos, textUnit, "Horizontal/Vertical scale");
 
   // draw shear handle
   p = center + m_currentScaleFactor * unit * delta * TPointD(1, -1);
-  tglColor(m_highlightedDevice == Shear ? highlightedColor : normalColor);
-  glPushName(Shear);
+  painter.setColor(m_highlightedDevice == Shear ? highlightedColor
+                                                : normalColor);
+  painter.pushId(Shear);
   if (isPicking()) {
-    glBegin(GL_POLYGON);
-    glVertex2d(p.x - unit * 6, p.y - unit * 3);
-    glVertex2d(p.x - unit * 3, p.y - unit * 3);
-    glVertex2d(p.x + unit * 6, p.y + unit * 3);
-    glVertex2d(p.x + unit * 3, p.y + unit * 3);
-    glVertex2d(p.x - unit * 6, p.y - unit * 3);
-    glEnd();
+    painter.begin(TToolPainter::Polygon);
+    painter.vertex(p.x - unit * 6, p.y - unit * 3);
+    painter.vertex(p.x - unit * 3, p.y - unit * 3);
+    painter.vertex(p.x + unit * 6, p.y + unit * 3);
+    painter.vertex(p.x + unit * 3, p.y + unit * 3);
+    painter.vertex(p.x - unit * 6, p.y - unit * 3);
+    painter.end();
   } else {
-    glBegin(GL_LINE_STRIP);
-    glVertex2d(p.x - unit * 6, p.y - unit * 3);
-    glVertex2d(p.x - unit * 3, p.y - unit * 3);
-    glVertex2d(p.x + unit * 6, p.y + unit * 3);
-    glVertex2d(p.x + unit * 3, p.y + unit * 3);
-    glVertex2d(p.x - unit * 6, p.y - unit * 3);
-    glEnd();
+    painter.begin(TToolPainter::LineStrip);
+    painter.vertex(p.x - unit * 6, p.y - unit * 3);
+    painter.vertex(p.x - unit * 3, p.y - unit * 3);
+    painter.vertex(p.x + unit * 6, p.y + unit * 3);
+    painter.vertex(p.x + unit * 3, p.y + unit * 3);
+    painter.vertex(p.x - unit * 6, p.y - unit * 3);
+    painter.end();
   }
-  glPopName();
+  painter.popId();
   if (showText && m_highlightedDevice == Shear && !dragging)
-    drawText(p + TPointD(0, -labelUnit * 10), textUnit, "Shear");
-  tglColor(normalColor);
-  tglDrawSegment(p, center);
+    drawText(painter, p + TPointD(0, -labelUnit * 10), textUnit, "Shear");
+  painter.setColor(normalColor);
+  painter.drawSegment(p, center);
 
   if (objId.isCamera()) {
     if (xsh->getStageObjectTree()->getCurrentCameraId() != objId) {
-      glEnable(GL_LINE_STIPPLE);
-      tglColor(normalColor);
-      glLineStipple(1, 0x1111);
+      painter.setColor(normalColor);
+      painter.setStipple(0x1111);
       TRectD cameraRect = TTool::getApplication()
                               ->getCurrentScene()
                               ->getScene()
                               ->getCurrentCamera()
                               ->getStageRect();
-      tglDrawRect(cameraRect);
-      glDisable(GL_LINE_STIPPLE);
+      painter.drawRect(cameraRect);
+      painter.setSolid();
     }
   }
-  glPopMatrix();
+  painter.restore();
 }
 //-----------------------------------------------------------------------------
 
-void EditTool::draw() {
+void EditTool::draw(TToolPainter &painter) {
   // the tool is using the coordinate system of the parent object
-  // glColor3d(1,0,1);
-  // tglDrawCircle(crossHair,50);
+  // painter.setColor(1,0,1);
+  // painter.drawCircle(crossHair,50);
 
   /*-- Show nothing on Level Editing mode --*/
   if (TTool::getApplication()->getCurrentFrame()->isEditingLevel()) return;
 
   // if the column and its children are all hidden, only draw fx gadgets
   if (!transformEnabled()) {
-    m_fxGadgetController->draw(isPicking());
+    m_fxGadgetController->draw(painter, isPicking());
     return;
   }
 
@@ -1362,25 +1370,25 @@ void EditTool::draw() {
 
   /*-- Enable Z translation on 3D view --*/
   if (getViewer()->is3DView()) {
-    glPushMatrix();
-    glPushName(ZTranslation);
-    tglColor(m_highlightedDevice == ZTranslation ? highlightedColor
-                                                 : normalColor);
-    glPushMatrix();
+    painter.save();
+    painter.pushId(ZTranslation);
+    painter.setColor(m_highlightedDevice == ZTranslation ? highlightedColor
+                                                         : normalColor);
+    painter.save();
     double z = xsh->getZ(objId, frame);
-    glTranslated(0, -1, z);
+    painter.translate(TPointD(0, -1) + z * painter.depth());
     // Apply prefScale to the 3D arrow as well
-    drawArrow(50 * prefScale, isPicking());
-    glPopName();
-    glPopMatrix();
-    glPopMatrix();
+    drawArrow(painter, 50 * prefScale, isPicking());
+    painter.popId();
+    painter.restore();
+    painter.restore();
     return;
   }
 
   // Edit-all
   if (m_activeAxis.getValue() == L"All") {
-    if (!m_fxGadgetController->isEditingNonZeraryFx()) drawMainHandle();
-    m_fxGadgetController->draw(isPicking());
+    if (!m_fxGadgetController->isEditingNonZeraryFx()) drawMainHandle(painter);
+    m_fxGadgetController->draw(painter, isPicking());
     return;
   }
 
@@ -1390,107 +1398,105 @@ void EditTool::draw() {
   const double labelUnit = std::max(unit, textUnit);
 
   /*-- Obtain object's center position --*/
-  glPushMatrix();
-  tglMultMatrix(parentAff.inv() * TTranslation(aff * TPointD(0.0, 0.0)));
-  tglColor(normalColor);
-  tglDrawDisk(TPointD(0.0, 0.0), unit * 4);
-  glPopMatrix();
+  painter.save();
+  painter.concat(parentAff.inv() * TTranslation(aff * TPointD(0.0, 0.0)));
+  painter.setColor(normalColor);
+  painter.drawDisk(TPointD(0.0, 0.0), unit * 4);
+  painter.restore();
 
   /*-- Z translation : Draw arrow mark (placed at the camera center) --*/
   if (m_activeAxis.getValue() == L"Position" &&
       m_highlightedDevice == ZTranslation) {
-    tglColor(normalColor);
-    glPushMatrix();
+    painter.setColor(normalColor);
+    painter.save();
     TStageObjectId currentCamId =
         TStageObjectId::CameraId(xsh->getCameraColumnIndex());
     TAffine camParentAff = xsh->getParentPlacement(currentCamId, frame);
     TAffine camAff       = xsh->getPlacement(currentCamId, frame);
-    tglMultMatrix(camParentAff.inv() *
-                  TTranslation(camAff * TPointD(0.0, 0.0)));
-    glScaled(unit * 8, unit * 8, 1);
-    drawZArrow();
-    glPopMatrix();
+    painter.concat(camParentAff.inv() *
+                   TTranslation(camAff * TPointD(0.0, 0.0)));
+    painter.scale(unit * 8, unit * 8);
+    drawZArrow(painter);
+    painter.restore();
   } else if (m_activeAxis.getValue() == L"Rotation" ||
              m_activeAxis.getValue() == L"Position") {
-    glPushMatrix();
-    tglMultMatrix(parentAff.inv() * aff * TTranslation(center));
-    glScaled(unit, unit, 1);
-    tglColor(normalColor);
+    painter.save();
+    painter.concat(parentAff.inv() * aff * TTranslation(center));
+    painter.scale(unit, unit);
+    painter.setColor(normalColor);
     const int crossHairRadius = 100;
-    glBegin(GL_LINES);  // GL_LINE_STRIP to GL_LINES for continuous axes
-    glVertex2i(-crossHairRadius, 0);
-    glVertex2i(crossHairRadius, 0);
-    glVertex2i(0, -crossHairRadius);
-    glVertex2i(0, crossHairRadius);
-    glEnd();
-    glPopMatrix();
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-crossHairRadius, 0);
+    painter.vertex(crossHairRadius, 0);
+    painter.vertex(0, -crossHairRadius);
+    painter.vertex(0, crossHairRadius);
+    painter.end();
+    painter.restore();
   }
 
-  glPushMatrix();
-  tglMultMatrix(parentAff.inv() * TTranslation(aff * center));
+  painter.save();
+  painter.concat(parentAff.inv() * TTranslation(aff * center));
   center = TPointD();
 
   // Draw center with highlight
-  tglColor(m_highlightedDevice == Center ? highlightedColor : normalColor);
-  glPushName(Center);
+  painter.setColor(m_highlightedDevice == Center ? highlightedColor
+                                                 : normalColor);
+  painter.pushId(Center);
   {
-    tglDrawCircle(center, unit * 10);
-    tglDrawCircle(center, unit * 8);
-    glBegin(GL_LINES);
-    glVertex2d(-unit * 8, 0.0);
-    glVertex2d(unit * 8, 0.0);
-    glVertex2d(0.0, -unit * 8);
-    glVertex2d(0.0, unit * 8);
-    glEnd();
+    painter.drawCircle(center, unit * 10);
+    painter.drawCircle(center, unit * 8);
+    painter.begin(TToolPainter::Lines);
+    painter.vertex(-unit * 8, 0.0);
+    painter.vertex(unit * 8, 0.0);
+    painter.vertex(0.0, -unit * 8);
+    painter.vertex(0.0, unit * 8);
+    painter.end();
   }
-  glPopName();
+  painter.popId();
 
   // draw label (column/pegbar name; possibly camera icon)
-  tglColor(normalColor);
+  painter.setColor(normalColor);
 
   /*-- Object name --*/
   TStageObject *pegbar = xsh->getStageObject(objId);
   std::string name     = pegbar->getFullName();
   if (showText && (objId.isColumn() || objId.isPegbar() || objId.isTable())) {
-    glPushMatrix();
-    glTranslated(center.x + labelUnit * 10, center.y - labelUnit * 20, 0);
-    glScaled(textUnit * 2, textUnit * 1.5, 1);
-    tglDrawText(TPointD(0, 0), name);
-    glPopMatrix();
+    painter.save();
+    painter.translate(center.x + labelUnit * 10, center.y - labelUnit * 20);
+    painter.scale(textUnit * 2, textUnit * 1.5);
+    painter.drawText(TPointD(0, 0), name);
+    painter.restore();
   } else if (objId.isCamera()) {
     if (showText) {
-      glPushMatrix();
-      glTranslated(center.x + labelUnit * 10, center.y - labelUnit * 20, 0);
-      glScaled(textUnit * 2, textUnit * 1.5, 1);
-      tglDrawText(TPointD(12 * labelUnit / textUnit, 0), name);
-      glPopMatrix();
+      painter.save();
+      painter.translate(center.x + labelUnit * 10, center.y - labelUnit * 20);
+      painter.scale(textUnit * 2, textUnit * 1.5);
+      painter.drawText(TPointD(12 * labelUnit / textUnit, 0), name);
+      painter.restore();
     }
-    glPushMatrix();
-    glTranslated(center.x + unit * 10, center.y - unit * 20, 0);
-    glScaled(unit, unit, 1);
-    drawCameraIcon();
-    glPopMatrix();
+    painter.save();
+    painter.translate(center.x + unit * 10, center.y - unit * 20);
+    painter.scale(unit, unit);
+    drawCameraIcon(painter);
+    painter.restore();
   }
 
   /*--- When editing non-active camera, draw its camera frame ---*/
   if (objId.isCamera()) {
     if (xsh->getStageObjectTree()->getCurrentCameraId() != objId) {
-      // TODO : glLineStipple has been deprecated in the OpenGL APIs. Need to be
-      // replaced. 2016/1/20 shun_iwasawa
-      glEnable(GL_LINE_STIPPLE);
-      tglColor(normalColor);
-      glLineStipple(1, 0x1111);
+      painter.setColor(normalColor);
+      painter.setStipple(0x1111);
       TRectD cameraRect = TTool::getApplication()
                               ->getCurrentScene()
                               ->getScene()
                               ->getCurrentCamera()
                               ->getStageRect();
-      tglDrawRect(cameraRect);
-      glDisable(GL_LINE_STIPPLE);
+      painter.drawRect(cameraRect);
+      painter.setSolid();
     }
   }
-  glPopMatrix();
-  m_fxGadgetController->draw(isPicking());
+  painter.restore();
+  m_fxGadgetController->draw(painter, isPicking());
 }
 
 //=============================================================================

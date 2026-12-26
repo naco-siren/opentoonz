@@ -29,7 +29,6 @@
 #include "toonz/sceneproperties.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/stage2.h"
-#include "toonz/glrasterpainter.h"
 #include "tools/toolutils.h"
 #include "toonz/preferences.h"
 #include "toonz/cleanupparameters.h"
@@ -1197,42 +1196,46 @@ public:
 
   //-----------------------------------------------------------------------------
 
-  void draw() override {
+  void draw(TToolPainter &painter) override {
     TRasterImageP ri = TImageCache::instance()->get(m_imgId, false);
     if (ri) {
       TPointD center = ri->getRaster()->getCenterD();
-      GLRasterPainter::drawRaster(
-          TScale(Stage::inch / previewDPI, Stage::inch / previewDPI), ri, true);
+      painter.drawRaster(
+          TScale(Stage::inch / previewDPI, Stage::inch / previewDPI),
+          ri->getRaster());
     }
 
     TRectD cropBox   = rect2pix(m_parameters->getCropBox());
     double pixelSize = getPixelSize();
 
-    tglColor(TPixel::Red);
-    glLineStipple(1, 0xFFFF);
-    glEnable(GL_LINE_STIPPLE);
+    painter.setColor(TPixel::Red);
+    painter.setStipple(0xFFFF);
 
-    tglDrawRect(cropBox);
+    painter.drawRect(cropBox);
 
     TPointD size(10, 10);
-    tglColor(TPixel::Red);
-    ToolUtils::drawSquare(cropBox.getP00(), pixelSize * 4, TPixel::Red);
-    ToolUtils::drawSquare(cropBox.getP01(), pixelSize * 4, TPixel::Red);
-    ToolUtils::drawSquare(cropBox.getP10(), pixelSize * 4, TPixel::Red);
-    ToolUtils::drawSquare(cropBox.getP11(), pixelSize * 4, TPixel::Red);
+    painter.setColor(TPixel::Red);
+    ToolUtils::drawSquare(painter, cropBox.getP00(), pixelSize * 4,
+                          TPixel::Red);
+    ToolUtils::drawSquare(painter, cropBox.getP01(), pixelSize * 4,
+                          TPixel::Red);
+    ToolUtils::drawSquare(painter, cropBox.getP10(), pixelSize * 4,
+                          TPixel::Red);
+    ToolUtils::drawSquare(painter, cropBox.getP11(), pixelSize * 4,
+                          TPixel::Red);
 
     TPointD center = (cropBox.getP00() + cropBox.getP11()) * 0.5;
 
-    ToolUtils::drawSquare(TPointD(center.x, cropBox.y0), pixelSize * 4,
+    ToolUtils::drawSquare(painter, TPointD(center.x, cropBox.y0), pixelSize * 4,
                           TPixel::Red);  // draw M0 handle
-    ToolUtils::drawSquare(TPointD(cropBox.x1, center.y), pixelSize * 4,
+    ToolUtils::drawSquare(painter, TPointD(cropBox.x1, center.y), pixelSize * 4,
                           TPixel::Red);  // draw 1M handle
-    ToolUtils::drawSquare(TPointD(center.x, cropBox.y1), pixelSize * 4,
+    ToolUtils::drawSquare(painter, TPointD(center.x, cropBox.y1), pixelSize * 4,
                           TPixel::Red);  // draw M1 handle
-    ToolUtils::drawSquare(TPointD(cropBox.x0, center.y), pixelSize * 4,
+    ToolUtils::drawSquare(painter, TPointD(cropBox.x0, center.y), pixelSize * 4,
                           TPixel::Red);  // draw 0M handle
 
-    glDisable(GL_LINE_STIPPLE);
+    painter.setSolid();
   }
 
   //-----------------------------------------------------------------------------

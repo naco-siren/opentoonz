@@ -72,7 +72,7 @@ public:
 
   void updateTranslation() override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
 

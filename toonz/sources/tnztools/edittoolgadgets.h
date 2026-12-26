@@ -4,8 +4,8 @@
 #define _EDITTOOLGADGETS_H_
 
 // TnzCore includes
+#include "toonz/viewer/toolpainter.h"
 #include "tgeometry.h"
-#include "tgl.h"
 
 // TnzBase includes
 #include "tparamchange.h"
@@ -31,7 +31,7 @@ class TParamUIConcept;
 //=================================================
 
 class FxGadget : public TParamObserver {
-  GLuint m_id;
+  int m_id;
 
   std::vector<TDoubleParamP> m_params;
   double m_pixelSize;
@@ -46,7 +46,7 @@ protected:
   int m_selected;
 
 public:
-  static GLdouble m_selectedColor[3];  // rgb
+  static double m_selectedColor[3];  // rgb
 
   FxGadget(FxGadgetController *controller, int handleCount = 1);
   virtual ~FxGadget();
@@ -63,8 +63,8 @@ public:
   TPointD getValue(const TPointParamP &param) const;
   void setValue(const TPointParamP &param, const TPointD &pos);
 
-  void setId(GLuint id) { m_id = id; }
-  GLuint getId() const { return m_id; }
+  void setId(int id) { m_id = id; }
+  int getId() const { return m_id; }
 
   int getHandleCount() { return m_handleCount; }
 
@@ -72,16 +72,19 @@ public:
   bool isSelected() const { return m_selected >= 0; }
   bool isSelected(int id) const { return m_selected == id; }
 
-  void setPixelSize();  // uses tglGetPixelSize2()
+  void setPixelSize(TToolPainter &painter);  // uses painter.pixelSize2()
   void setPixelSize(double pixelSize) { m_pixelSize = pixelSize; }
   inline double getPixelSize() const { return m_pixelSize; }
 
-  void drawDot(const TPointD &pos);
-  void drawDot(double x, double y) { drawDot(TPointD(x, y)); }
+  void drawDot(TToolPainter &painter, const TPointD &pos);
+  void drawDot(TToolPainter &painter, double x, double y) {
+    drawDot(painter, TPointD(x, y));
+  }
 
-  void drawTooltip(const TPointD &tooltipPos, std::string tooltipPosText);
+  void drawTooltip(TToolPainter &painter, const TPointD &tooltipPos,
+                   std::string tooltipPosText);
 
-  virtual void draw(bool picking) = 0;
+  virtual void draw(TToolPainter &painter, bool picking) = 0;
 
   virtual void leftButtonDown(const TPointD &pos, const TMouseEvent &) {}
   virtual void leftButtonDrag(const TPointD &pos, const TMouseEvent &) {}
@@ -123,7 +126,7 @@ class FxGadgetController final : public QObject {
   TFxHandle *m_fxHandle;
   std::vector<FxGadget *> m_gadgets;
   unsigned long m_idBase, m_nextId;
-  std::map<GLuint, FxGadget *> m_idTable;
+  std::map<int, FxGadget *> m_idTable;
   FxGadget *m_selectedGadget;
   bool m_editingNonZeraryFx;
 
@@ -135,7 +138,7 @@ public:
 
   TAffine getMatrix();
 
-  void draw(bool picking = false);
+  void draw(TToolPainter &painter, bool picking = false);
 
   void selectById(unsigned int id);
 

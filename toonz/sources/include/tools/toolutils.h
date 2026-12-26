@@ -72,36 +72,39 @@ const double PickRadius = 1.5;
 
 //-----------------------------------------------------------------------------
 
-void DVAPI drawRect(const TRectD &rect, const TPixel32 &color,
-                    unsigned short stipple, bool doContrast = false);
+void DVAPI drawRect(TToolPainter &painter, const TRectD &rect,
+                    const TPixel32 &color, unsigned short stipple,
+                    bool doContrast = false);
 
 //-----------------------------------------------------------------------------
 
-void DVAPI fillRect(const TRectD &rect, const TPixel32 &color);
+void DVAPI fillRect(TToolPainter &painter, const TRectD &rect,
+                    const TPixel32 &color);
 
 //-----------------------------------------------------------------------------
 
-void drawPoint(const TPointD &q, double pixelSize);
+void drawPoint(TToolPainter &painter, const TPointD &q, double pixelSize);
 
 //-----------------------------------------------------------------------------
 
-void drawCross(const TPointD &q, double pixelSize);
+void drawCross(TToolPainter &painter, const TPointD &q, double pixelSize);
 
 //-----------------------------------------------------------------------------
 
-void drawLine(const TPointD &p0, const TPointD p1);
+void drawLine(TToolPainter &painter, const TPointD &p0, const TPointD p1);
 
 //-----------------------------------------------------------------------------
 
-void drawArrow(const TSegment &s, double pixelSize);
+void drawArrow(TToolPainter &painter, const TSegment &s, double pixelSize);
 
 //-----------------------------------------------------------------------------
 
-void DVAPI drawSquare(const TPointD &pos, double r, const TPixel32 &color);
+void DVAPI drawSquare(TToolPainter &painter, const TPointD &pos, double r,
+                      const TPixel32 &color);
 
 //-----------------------------------------------------------------------------
 
-void drawRectWhitArrow(const TPointD &pos, double r);
+void drawRectWhitArrow(TToolPainter &painter, const TPointD &pos, double r);
 
 //-----------------------------------------------------------------------------
 
@@ -131,6 +134,7 @@ TRaster32P convertStrokeToImage(TStroke *stroke, const TRect &imageBounds,
 //-----------------------------------------------------------------------------
 
 void drawBalloon(
+    TToolPainter &painter,
     const TPointD &pos,     // position "pointed" by the balloon (world units)
     std::string text,       // balloon text
     const TPixel32 &color,  // ballon background color (text is black)
@@ -142,8 +146,13 @@ void drawBalloon(
 //-----------------------------------------------------------------------------
 
 enum HookType { NormalHook, PassHookA, PassHookB, OtherLevelHook };
-void drawHook(const TPointD &p, HookType type, bool highlighted = false,
-              bool onionSkin = false);
+//! A picture drawn with Qt, \p offset pixels from where \p pos is on the
+//! screen (its bottom left corner), a pixel to a pixel.
+DVAPI void drawQImage(TToolPainter &painter, const TPointD &pos,
+                      const TPointD &offset, const QImage &image);
+
+DVAPI void drawHook(TToolPainter &painter, const TPointD &p, HookType type,
+                    bool highlighted = false, bool onionSkin = false);
 
 //-----------------------------------------------------------------------------
 

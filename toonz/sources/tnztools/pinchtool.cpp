@@ -27,7 +27,6 @@
 #include "tools/cursors.h"
 #include "tdebugmessage.h"
 #include "tgeometry.h"
-#include "tgl.h"
 #include "tproperty.h"
 #include "tstream.h"
 #include "tstrokeutil.h"
@@ -40,7 +39,8 @@
 
 #include "ext/StrokeDeformation.h"
 #include "ext/SmoothDeformation.h"
-#include "ext/OverallDesigner.h"
+#include "ext/ContextStatus.h"
+#include "ext/Designer.h"
 #include "ext/ExtUtil.h"
 #include "ext/Selector.h"
 #include "ext/CornerDeformation.h"
@@ -57,10 +57,98 @@ class TGlobalChange;
 
 namespace {
 
-struct GLMatrixGuard {
-  GLMatrixGuard() { glPushMatrix(); }
-  ~GLMatrixGuard() { glPopMatrix(); }
+// Draws what the tool deforms. (OverallDesigner did it in tnzglview, until
+// step 7 of doc/nexttoonz_phase3_canvas.md.)
+class PinchDesigner final : public Designer {
+  TToolPainter &m_painter;
+  const double m_pixelSize;
+
+public:
+  explicit PinchDesigner(TToolPainter &painter)
+      : m_painter(painter), m_pixelSize(painter.pixelSize()) {}
+
+  double getPixelSize2() const override { return m_painter.pixelSize2(); }
+
+  void draw(SmoothDeformation *) override {}
+  void draw(CornerDeformation *) override {}
+  void draw(StraightCornerDeformation *) override {}
+  void draw(StrokeDeformation *deformation) override;
+  void draw(Selector *selector) override;
+
+private:
+  // with a dot at each end; from the end round to the start if from > to
+  void drawPart(const TStroke &stroke, double from, double to) {
+    from = std::max(std::min(from, 1.0), 0.0);
+    to   = std::max(std::min(to, 1.0), 0.0);
+    if (from < to)
+      m_painter.drawStrokeCenterline(stroke, m_pixelSize, from, to);
+    else {
+      m_painter.drawStrokeCenterline(stroke, m_pixelSize, from, 1.0);
+      m_painter.drawStrokeCenterline(stroke, m_pixelSize, 0.0, to);
+    }
+    m_painter.drawDisk(stroke.getPoint(from), 5.0 * m_pixelSize);
+    m_painter.drawDisk(stroke.getPoint(to), 5.0 * m_pixelSize);
+  }
 };
+
+void PinchDesigner::draw(StrokeDeformation *deformation) {
+  if (!deformation) return;
+  if (const TStroke *stroke = deformation->getCopiedStroke()) {
+    const Interval part = deformation->getExtremes();
+    drawPart(*stroke, part.first, part.second);
+  }
+  m_painter.setColor(1.0, 0.0, 0.0);
+  if (const TStroke *stroke = deformation->getTransformedStroke())
+    m_painter.drawStrokeCenterline(*stroke, m_pixelSize);
+}
+
+// Called by Selector::draw() once it has worked out its height and the pixel
+// size: draws the selector, then, when it is selected, the part of the stroke
+// it covers.
+void PinchDesigner::draw(Selector *selector) {
+  const TStroke *ref = selector ? selector->getStroke() : nullptr;
+  if (!ref) return;
+
+  const TPixel32 normal(250, 127, 240), highlighted(150, 255, 140);
+  const double pixelSize = selector->pixelSize();
+  const double height    = selector->height();
+  const TPointD v        = selector->getUp();
+  const TPointD p        = convert(ref->getThickPoint(selector->getW()));
+  const TPointD up = p + v * height, down = p - v * height;
+
+  m_painter.setColor(normal);
+  m_painter.drawSegment(down, up);
+
+  const double radius = 5 * pixelSize;
+  m_painter.setColor(selector->positionSelected() ? highlighted : normal);
+  if (selector->positionSelected()) m_painter.drawDisk(up + v * radius, radius);
+  m_painter.drawCircle(up + v * radius, radius);
+
+  const TPointD half(2.5 * pixelSize, 2.5 * pixelSize);
+  const TRectD square(down - half, down + half);
+  m_painter.setColor(selector->lengthSelected() ? highlighted : normal);
+  if (selector->lengthSelected()) m_painter.fillRect(square);
+  m_painter.drawRect(square);
+
+  if (!selector->isSelected()) return;
+
+  const double at     = ref->getLength(selector->getW());
+  const double half2  = selector->getLength() * 0.5;
+  const double length = ref->getLength();
+  double from = at - half2, to = at + half2;
+  if (ref->isSelfLoop()) {
+    if (from < 0.0) from += length;
+    if (to > length) to -= length;
+  } else {
+    from = std::max(0.0, from);
+    to   = std::min(length, to);
+  }
+  const double width = m_painter.lineWidth();
+  m_painter.setLineWidth(2.0);
+  drawPart(*ref, ref->getParameterAtLength(from),
+           ref->getParameterAtLength(to));
+  m_painter.setLineWidth(width);
+}
 
 }  // namespace
 
@@ -411,8 +499,8 @@ void PinchTool::onImageChanged() {
 
 //-----------------------------------------------------------------------------
 
-void PinchTool::draw() {
-  GLMatrixGuard guard;
+void PinchTool::draw(TToolPainter &painter) {
+  TToolPainterSaver saver(painter);
 
   TVectorImageP img(getImage(true));
   if (!img ||
@@ -426,14 +514,14 @@ void PinchTool::draw() {
 
   StrokeDeformation *deformation = m_deformation;
 
-  OverallDesigner designer((int)m_curr.x, (int)m_curr.y);
+  PinchDesigner designer(painter);
 
   // m_active == true means that a button down is done (drag)
   if (!m_active) {
     if (m_cursorEnabled) {
-      glColor3d(1, 0, 1);
-      if (m_cursor.thick > 0) tglDrawCircle(m_cursor, m_cursor.thick);
-      tglDrawCircle(m_cursor, m_cursor.thick + 4 * status->pixelSize_);
+      painter.setColor(1, 0, 1);
+      if (m_cursor.thick > 0) painter.drawCircle(m_cursor, m_cursor.thick);
+      painter.drawCircle(m_cursor, m_cursor.thick + 4 * status->pixelSize_);
     }
   }
 
@@ -441,7 +529,6 @@ void PinchTool::draw() {
   if (!m_selector.isSelected()) deformation->draw(&designer);
 
   m_selector.draw(&designer);
-  CHECK_ERRORS_BY_GL;
 }
 
 //-----------------------------------------------------------------------------

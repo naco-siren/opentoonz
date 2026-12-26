@@ -59,14 +59,14 @@ public:
   void leftButtonDown(const TPointD &, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &, const TMouseEvent &) override;
   void leftButtonUp(const TPointD &, const TMouseEvent &) override;
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   TAffine getGhostAff();
   GadgetId getGadget(const TPointD &);
-  void drawDot(const TPointD &center, double r,
+  void drawDot(TToolPainter &painter, const TPointD &center, double r,
                const TPixel32 &color = TPixel32::White);
-  void drawControlRect();
-  void drawCurve();
+  void drawControlRect(TToolPainter &painter);
+  void drawCurve(TToolPainter &painter);
 
   void onActivate() override;
   void onDeactivate() override;

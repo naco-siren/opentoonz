@@ -37,7 +37,6 @@
 #include "toonz/txshsimplelevel.h"
 
 // TnzCore includes
-#include "tgl.h"
 #include "tproperty.h"
 #include "trasterimage.h"
 #include "tenv.h"
@@ -339,8 +338,9 @@ void FullColorBrushTool::updateModifiers() {
 
   m_modifierReplicate.clear();
   if (m_assistants.getValue())
-    TReplicator::scanReplicators(this, nullptr, &m_modifierReplicate, false, true, false, false, nullptr);
-  
+    TReplicator::scanReplicators(this, nullptr, &m_modifierReplicate, nullptr,
+                                 false, true, false, false, nullptr);
+
   m_inputmanager.clearModifiers();
   m_inputmanager.addModifier(TInputModifierP(m_modifierTangents.getPointer()));
   m_inputmanager.addModifier(
@@ -614,7 +614,7 @@ void FullColorBrushTool::inputInvalidateRect(const TRectD &bounds) {
 
 //-------------------------------------------------------------------------------------------------------------
 
-void FullColorBrushTool::draw() {
+void FullColorBrushTool::draw(TToolPainter &painter) {
   if (TRasterImageP ri = TRasterImageP(getImage(false))) {
     // If toggled off, don't draw brush outline
     if (!Preferences::instance()->isCursorOutlineEnabled()) return;
@@ -624,7 +624,7 @@ void FullColorBrushTool::draw() {
 
     double alpha       = 1.0;
     double alphaRadius = 3.0;
-    double pixelSize   = sqrt(tglGetPixelSize2());
+    double pixelSize   = painter.pixelSize();
 
     // circles with lesser radius looks more bold
     // to avoid these effect we'll reduce alpha for small radiuses
@@ -633,25 +633,25 @@ void FullColorBrushTool::draw() {
     double minAlpha = alpha * (1.0 - 1.0 / (1.0 + minX));
     double maxAlpha = alpha * (1.0 - 1.0 / (1.0 + maxX));
 
-    glPushAttrib(GL_ALL_ATTRIB_BITS);
-    tglEnableBlending();
-    tglEnableLineSmooth(true, 0.5);
+    painter.saveStyle();
+    painter.setSmooth(true);
+    painter.setLineWidth(0.5);
 
     if (m_minCursorThick < m_maxCursorThick - pixelSize) {
-      glColor4d(1.0, 1.0, 1.0, minAlpha);
-      tglDrawCircle(m_brushPos, (m_minCursorThick + 1) * 0.5 - pixelSize);
-      glColor4d(0.0, 0.0, 0.0, minAlpha);
-      tglDrawCircle(m_brushPos, (m_minCursorThick + 1) * 0.5);
+      painter.setColor(1.0, 1.0, 1.0, minAlpha);
+      painter.drawCircle(m_brushPos, (m_minCursorThick + 1) * 0.5 - pixelSize);
+      painter.setColor(0.0, 0.0, 0.0, minAlpha);
+      painter.drawCircle(m_brushPos, (m_minCursorThick + 1) * 0.5);
     }
 
-    glColor4d(1.0, 1.0, 1.0, maxAlpha);
-    tglDrawCircle(m_brushPos, (m_maxCursorThick + 1) * 0.5 - pixelSize);
-    glColor4d(0.0, 0.0, 0.0, maxAlpha);
-    tglDrawCircle(m_brushPos, (m_maxCursorThick + 1) * 0.5);
+    painter.setColor(1.0, 1.0, 1.0, maxAlpha);
+    painter.drawCircle(m_brushPos, (m_maxCursorThick + 1) * 0.5 - pixelSize);
+    painter.setColor(0.0, 0.0, 0.0, maxAlpha);
+    painter.drawCircle(m_brushPos, (m_maxCursorThick + 1) * 0.5);
 
-    glPopAttrib();
+    painter.restoreStyle();
   }
-  m_inputmanager.draw();
+  m_inputmanager.draw(painter);
 }
 
 //--------------------------------------------------------------------------------------------------------------

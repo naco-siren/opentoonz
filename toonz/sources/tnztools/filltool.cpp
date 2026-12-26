@@ -31,11 +31,9 @@
 #include "toonz/stage2.h"
 #include "toonz/stagevisitor.h"
 #include "tstroke.h"
-#include "drawutil.h"
 #include "tsystem.h"
 #include "tinbetween.h"
 #include "tregion.h"
-#include "tgl.h"
 #include "trop.h"
 #include "tropcm.h"
 
@@ -60,7 +58,7 @@
 
 // For Qt translation support
 #include <QCoreApplication>
-#include "toonz/strokegeneratorgl.h"
+#include "toonz/viewer/strokegeneratorpainter.h"
 
 using namespace ToolUtils;
 
@@ -1382,13 +1380,13 @@ TApplicationQt::instance()->getCurrentFrameId();
 // AreaFillTool
 //-----------------------------------------------------------------------------
 
-void drawPolyline(const std::vector<TPointD> &points) {
+void drawPolyline(TToolPainter &painter, const std::vector<TPointD> &points) {
   if (points.empty()) return;
 
-  tglDrawCircle(points[0], 2);
+  painter.drawCircle(points[0], 2);
 
   for (UINT i = 0; i < points.size() - 1; i++)
-    tglDrawSegment(points[i], points[i + 1]);
+    painter.drawSegment(points[i], points[i + 1]);
 }
 
 //-----------------------------------------------------------------------------
@@ -1416,36 +1414,35 @@ AreaFillTool::AreaFillTool(TTool *parent)
     , m_autopaintLines(true)
     , m_bckStyleId(0) {}
 
-void AreaFillTool::draw() {
+void AreaFillTool::draw(TToolPainter &painter) {
   m_thick = m_parent->getPixelSize() / 2.0;
 
   TPixel color = TPixel32::Red;
   if (m_type == RECT) {
     if (m_frameRange && m_firstFrameSelected)
-      drawRect(m_firstRect, color, 0x3F33, true);
+      drawRect(painter, m_firstRect, color, 0x3F33, true);
     if (m_selecting || (m_frameRange && !m_firstFrameSelected))
-      drawRect(m_selectingRect, color, 0xFFFF, true);
+      drawRect(painter, m_selectingRect, color, 0xFFFF, true);
   } else if ((m_type == FREEHAND || m_type == POLYLINE || m_type == FREEPICK) &&
              m_frameRange) {
-    tglColor(color);
-    if (m_firstStroke) drawStrokeCenterline(*m_firstStroke, 1);
+    painter.setColor(color);
+    if (m_firstStroke) painter.drawStrokeCenterline(*m_firstStroke, 1);
   }
 
   if (m_type == POLYLINE && !m_polyline.empty()) {
-    glPushMatrix();
-    tglColor(TPixel::Red);
-    tglDrawCircle(m_polyline[0], 2);
-    glBegin(GL_LINE_STRIP);
-    for (UINT i = 0; i < m_polyline.size(); i++) tglVertex(m_polyline[i]);
-    tglVertex(m_mousePosition);
-    glEnd();
-    glPopMatrix();
+    painter.save();
+    painter.setColor(TPixel::Red);
+    painter.drawCircle(m_polyline[0], 2);
+    painter.begin(TToolPainter::LineStrip);
+    for (UINT i = 0; i < m_polyline.size(); i++) painter.vertex(m_polyline[i]);
+    painter.vertex(m_mousePosition);
+    painter.end();
+    painter.restore();
   } else if ((m_type == FREEHAND || m_type == FREEPICK) && !m_track.isEmpty()) {
-    tglColor(TPixelRGBM32(128, 128, 255, 76));
-    glPushMatrix();
-    drawFilledStroke(m_track);
-    drawAllFragments(m_track);
-    glPopMatrix();
+    painter.setColor(TPixelRGBM32(128, 128, 255, 76));
+    fillInside(painter, m_track);
+    painter.setColor(TPixelRGBM32(128, 128, 255));
+    drawAllFragments(painter, m_track);
   }
 }
 
@@ -1952,13 +1949,13 @@ public:
     m_parent->invalidate();
   }
 
-  void draw() {
+  void draw(TToolPainter &painter) {
     if (m_isEditing) {
-      tglColor(TPixel32::Red);
-      glBegin(GL_LINE_STRIP);
-      tglVertex(m_startPosition);
-      tglVertex(m_mousePosition);
-      glEnd();
+      painter.setColor(TPixel32::Red);
+      painter.begin(TToolPainter::LineStrip);
+      painter.vertex(m_startPosition);
+      painter.vertex(m_mousePosition);
+      painter.end();
     }
   }
 };
@@ -2609,28 +2606,28 @@ void FillTool::onFrameSwitched() {
 
 //-----------------------------------------------------------------------------
 
-void FillTool::draw() {
+void FillTool::draw(TToolPainter &painter) {
   if (Preferences::instance()->getFillOnlySavebox()) {
     TToonzImageP ti = (TToonzImageP)getImage(false);
     if (ti) {
       TRectD bbox =
           ToonzImageUtils::convertRasterToWorld(convert(ti->getBBox()), ti);
-      drawRect(bbox * ti->getSubsampling(), TPixel32(210, 210, 210), 0xF0F0,
-               true);
+      drawRect(painter, bbox * ti->getSubsampling(), TPixel32(210, 210, 210),
+               0xF0F0, true);
     }
   }
   if (m_fillType.getValue() != NORMALFILL) {
-    m_areaFillTool->draw();
+    m_areaFillTool->draw(painter);
     return;
   }
   if (m_colorType.getValue() == LINES && m_targetType == TTool::ToonzImage)
-    m_normalLineFillTool->draw();
+    m_normalLineFillTool->draw(painter);
   else if (m_frameRange.getValue() && m_firstFrameSelected) {
-    tglColor(TPixel::Red);
+    painter.setColor(TPixel::Red);
     invalidate();
-    drawCross(m_firstPoint, 6);
+    drawCross(painter, m_firstPoint, 6);
     // double distance = tdistance(m_firstPoint, m_mousePos);
-    drawLine(m_firstPoint, m_mousePos);
+    drawLine(painter, m_firstPoint, m_mousePos);
   }
 }
 

@@ -510,7 +510,7 @@ class CameraTestTool final : public TTool {
 public:
   CameraTestTool();
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void mouseMove(const TPointD &p, const TMouseEvent &e) override;
   void leftButtonDown(const TPointD &pos, const TMouseEvent &e) override;
@@ -522,8 +522,8 @@ public:
   int getCursorId() const override;
 
 private:
-  void drawCleanupCamera(double pixelSize);
-  void drawClosestFieldCamera(double pixelSize);
+  void drawCleanupCamera(TToolPainter &painter, double pixelSize);
+  void drawClosestFieldCamera(TToolPainter &painter, double pixelSize);
 
 } cameraTestTool;
 
@@ -541,45 +541,46 @@ CameraTestTool::CameraTestTool()
 
 //--------------------------------------------------------------------------
 
-void CameraTestTool::drawCleanupCamera(double pixelSize) {
+void CameraTestTool::drawCleanupCamera(TToolPainter &painter,
+                                       double pixelSize) {
   CleanupParameters *cp =
       CleanupSettingsModel::instance()->getCurrentParameters();
 
   TRectD rect = cp->m_camera.getStageRect();
 
-  glColor3d(1.0, 0.0, 0.0);
-  glLineStipple(1, 0xFFFF);
-  glEnable(GL_LINE_STIPPLE);
+  painter.setColor(1.0, 0.0, 0.0);
+  painter.setStipple(0xFFFF);
 
   // box
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(rect.x0, rect.y0);
-  glVertex2d(rect.x0, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y0);
-  glVertex2d(rect.x0, rect.y0);
-  glEnd();
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(rect.x0, rect.y0);
+  painter.vertex(rect.x0, rect.y1 - pixelSize);
+  painter.vertex(rect.x1 - pixelSize, rect.y1 - pixelSize);
+  painter.vertex(rect.x1 - pixelSize, rect.y0);
+  painter.vertex(rect.x0, rect.y0);
+  painter.end();
 
   // central cross
   double dx = 0.05 * rect.getP00().x;
   double dy = 0.05 * rect.getP00().y;
-  tglDrawSegment(TPointD(-dx, -dy), TPointD(dx, dy));
-  tglDrawSegment(TPointD(-dx, dy), TPointD(dx, -dy));
+  painter.drawSegment(TPointD(-dx, -dy), TPointD(dx, dy));
+  painter.drawSegment(TPointD(-dx, dy), TPointD(dx, -dy));
 
-  glDisable(GL_LINE_STIPPLE);
+  painter.setSolid();
 
   // camera name
   TPointD pos = rect.getP01() + TPointD(0, 4);
-  glPushMatrix();
-  glTranslated(pos.x, pos.y, 0);
-  glScaled(2, 2, 2);
-  tglDrawText(TPointD(), "Cleanup Camera");
-  glPopMatrix();
+  painter.save();
+  painter.translate(pos.x, pos.y);
+  painter.scale(2);
+  painter.drawText(TPointD(), "Cleanup Camera");
+  painter.restore();
 }
 
 //--------------------------------------------------------------------------
 
-void CameraTestTool::drawClosestFieldCamera(double pixelSize) {
+void CameraTestTool::drawClosestFieldCamera(TToolPainter &painter,
+                                            double pixelSize) {
   CleanupParameters *cp =
       CleanupSettingsModel::instance()->getCurrentParameters();
 
@@ -590,67 +591,66 @@ void CameraTestTool::drawClosestFieldCamera(double pixelSize) {
   rect = rect.enlarge((zoom - 1) * (rect.x1 - rect.x0 + 1) / 2.0,
                       (zoom - 1) * (rect.y1 - rect.y0 + 1) / 2.0);
 
-  glColor3d(0.0, 0.0, 1.0);
-  glLineStipple(1, 0xFFFF);
-  glEnable(GL_LINE_STIPPLE);
+  painter.setColor(0.0, 0.0, 1.0);
+  painter.setStipple(0xFFFF);
 
   // box
-  glBegin(GL_LINE_STRIP);
-  glVertex2d(rect.x0, rect.y0);
-  glVertex2d(rect.x0, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y1 - pixelSize);
-  glVertex2d(rect.x1 - pixelSize, rect.y0);
-  glVertex2d(rect.x0, rect.y0);
-  glEnd();
+  painter.begin(TToolPainter::LineStrip);
+  painter.vertex(rect.x0, rect.y0);
+  painter.vertex(rect.x0, rect.y1 - pixelSize);
+  painter.vertex(rect.x1 - pixelSize, rect.y1 - pixelSize);
+  painter.vertex(rect.x1 - pixelSize, rect.y0);
+  painter.vertex(rect.x0, rect.y0);
+  painter.end();
 
-  glDisable(GL_LINE_STIPPLE);
+  painter.setSolid();
 
   // camera name
   TPointD pos = rect.getP01() + TPointD(0, 4);
-  glPushMatrix();
-  glTranslated(pos.x, pos.y, 0);
-  glScaled(2, 2, 2);
-  tglDrawText(TPointD(), "Closest Field");
-  glPopMatrix();
+  painter.save();
+  painter.translate(pos.x, pos.y);
+  painter.scale(2);
+  painter.drawText(TPointD(), "Closest Field");
+  painter.restore();
 }
 
 //--------------------------------------------------------------------------
 
-void CameraTestTool::draw() {
+void CameraTestTool::draw(TToolPainter &painter) {
   double pixelSize = getPixelSize();
-  glPushMatrix();
+  painter.save();
 
   CleanupParameters *cp =
       CleanupSettingsModel::instance()->getCurrentParameters();
 
-  glTranslated(-0.5 * cp->m_offx * Stage::inch, -0.5 * cp->m_offy * Stage::inch,
-               0);
-  drawCleanupCamera(pixelSize);
-  // drawClosestFieldCamera(pixelSize);
+  painter.translate(-0.5 * cp->m_offx * Stage::inch,
+                    -0.5 * cp->m_offy * Stage::inch);
+  drawCleanupCamera(painter, pixelSize);
+  // drawClosestFieldCamera(painter, pixelSize);
 
   TRectD r(cp->m_camera.getStageRect());
   TPointD size(10, 10);
 
   double pixelSize4 = 4.0 * pixelSize;
 
-  tglColor(TPixel::Red);
-  ToolUtils::drawSquare(r.getP00(), pixelSize4, TPixel::Red);
-  ToolUtils::drawSquare(r.getP01(), pixelSize4, TPixel::Red);
-  ToolUtils::drawSquare(r.getP10(), pixelSize4, TPixel::Red);
-  ToolUtils::drawSquare(r.getP11(), pixelSize4, TPixel::Red);
+  painter.setColor(TPixel::Red);
+  ToolUtils::drawSquare(painter, r.getP00(), pixelSize4, TPixel::Red);
+  ToolUtils::drawSquare(painter, r.getP01(), pixelSize4, TPixel::Red);
+  ToolUtils::drawSquare(painter, r.getP10(), pixelSize4, TPixel::Red);
+  ToolUtils::drawSquare(painter, r.getP11(), pixelSize4, TPixel::Red);
 
   TPointD center(0.5 * (r.getP00() + r.getP11()));
 
-  ToolUtils::drawSquare(TPointD(center.x, r.y0), pixelSize4,
+  ToolUtils::drawSquare(painter, TPointD(center.x, r.y0), pixelSize4,
                         TPixel::Red);  // draw M0 handle
-  ToolUtils::drawSquare(TPointD(r.x1, center.y), pixelSize4,
+  ToolUtils::drawSquare(painter, TPointD(r.x1, center.y), pixelSize4,
                         TPixel::Red);  // draw 1M handle
-  ToolUtils::drawSquare(TPointD(center.x, r.y1), pixelSize4,
+  ToolUtils::drawSquare(painter, TPointD(center.x, r.y1), pixelSize4,
                         TPixel::Red);  // draw M1 handle
-  ToolUtils::drawSquare(TPointD(r.x0, center.y), pixelSize4,
+  ToolUtils::drawSquare(painter, TPointD(r.x0, center.y), pixelSize4,
                         TPixel::Red);  // draw 0M handle
 
-  glPopMatrix();
+  painter.restore();
 }
 
 void CameraTestTool::mouseMove(const TPointD &p, const TMouseEvent &e) {

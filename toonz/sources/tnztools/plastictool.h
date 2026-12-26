@@ -221,7 +221,7 @@ public:
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &me) override;
   void leftButtonUp(const TPointD &pos, const TMouseEvent &me) override;
 
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
 public:
   // Skeleton methods
@@ -339,10 +339,10 @@ protected:
   void leftButtonUp_animate(const TPointD &pos, const TMouseEvent &me);
   void addContextMenuActions_animate(TToolMenu &menu);
 
-  void draw_mesh();
-  void draw_build();
-  void draw_rigidity();
-  void draw_animate();
+  void draw_mesh(TToolPainter &painter);
+  void draw_build(TToolPainter &painter);
+  void draw_rigidity(TToolPainter &painter);
+  void draw_animate(TToolPainter &painter);
 
 private:
   // Skeleton methods
@@ -364,17 +364,18 @@ private:
 
   // Drawing methods
 
-  void drawSkeleton(const PlasticSkeleton &skel, double pixelSize,
-                    UCHAR alpha = 255);
-  void drawOnionSkinSkeletons_build(double pixelSize);
-  void drawOnionSkinSkeletons_animate(double pixelSize);
+  void drawSkeleton(TToolPainter &painter, const PlasticSkeleton &skel,
+                    double pixelSize, UCHAR alpha = 255);
+  void drawOnionSkinSkeletons_build(TToolPainter &painter, double pixelSize);
+  void drawOnionSkinSkeletons_animate(TToolPainter &painter, double pixelSize);
 
-  void drawHighlights(const SkDP &sd, const PlasticSkeleton *skel,
-                      double pixelSize);
-  void drawSelections(const SkDP &sd, const PlasticSkeleton &skel,
-                      double pixelSize);
+  void drawHighlights(TToolPainter &painter, const SkDP &sd,
+                      const PlasticSkeleton *skel, double pixelSize);
+  void drawSelections(TToolPainter &painter, const SkDP &sd,
+                      const PlasticSkeleton &skel, double pixelSize);
 
-  void drawAngleLimits(const SkDP &sd, int skeId, int v, double pixelSize);
+  void drawAngleLimits(TToolPainter &painter, const SkDP &sd, int skeId, int v,
+                       double pixelSize);
 
   // Selection methods
 
@@ -492,9 +493,9 @@ void invalidateXsheet();  //!< Refreshes xsheet content.
 
 // Draw functions
 
-void drawSquare(const TPointD &pos,
+void drawSquare(TToolPainter &painter, const TPointD &pos,
                 double radius);  //!< Draws the outline of a square
-void drawFullSquare(const TPointD &pos,
+void drawFullSquare(TToolPainter &painter, const TPointD &pos,
                     double radius);  //!< Draws a filled square
 
 // Mesh functions

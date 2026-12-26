@@ -19,8 +19,6 @@
 #include "toonz/toonzimageutils.h"
 #include "tools/cursors.h"
 #include "tundo.h"
-#include "tvectorgl.h"
-#include "tgl.h"
 #include "tregion.h"
 #include "tvectorrenderdata.h"
 #include "toonz/tpalettehandle.h"
@@ -32,7 +30,6 @@
 #include "toonzqt/dvdialog.h"
 #include "trop.h"
 #include "toonz/ttileset.h"
-#include "toonz/glrasterpainter.h"
 #include "toonz/stage.h"
 
 #include "tfont.h"
@@ -642,7 +639,7 @@ public:
   QStringList availableFontStyles() const;
   QStringList availableFontSizes() const;
   void applyFontSettings(const TypeToolFontSettings &font);
-  void draw() override;
+  void draw(TToolPainter &painter) override;
 
   void updateMouseCursor(const TPointD &pos);
   void updateStrokeChar();
@@ -687,7 +684,7 @@ public:
   bool isFormattedText() const;
   void textHistoryEntryChanged();
   bool updateFormattedText();
-  void drawFormattedText();
+  void drawFormattedText(TToolPainter &painter);
   void addFormattedTextToToonzImage(const TToonzImageP &image);
 
   void reset() override;
@@ -1351,8 +1348,8 @@ bool TypeTool::updateFormattedText() {
   return m_formattedError.isEmpty();
 }
 
-void TypeTool::drawFormattedText() {
-  m_pixelSize = std::sqrt(tglGetPixelSize2()) * getViewer()->getDevPixRatio();
+void TypeTool::drawFormattedText(TToolPainter &painter) {
+  m_pixelSize = painter.pixelSize() * getViewer()->getDevPixRatio();
   if (!updateFormattedText()) return;
   const TImageP image = getImage(false);
   TPalette *palette   = image->getPalette();
@@ -1360,15 +1357,15 @@ void TypeTool::drawFormattedText() {
   if (m_formattedVector) {
     const TVectorRenderData data(TTranslation(m_startPoint), TRect(), palette,
                                  0, false);
-    tglDraw(data, m_formattedVector.getPointer());
+    painter.drawImage(data, m_formattedVector.getPointer());
   } else if (m_formattedRaster) {
     m_formattedRaster->setPalette(palette);
     const TDimension size = m_formattedRaster->getSize();
     const TTranslation position(m_startPoint + m_formattedRasterOffset +
                                 TPointD(size.lx / 2, size.ly / 2));
-    GLRasterPainter::drawRaster(position, m_formattedRaster, false);
+    painter.drawRaster(position, m_formattedRaster);
   }
-  ToolUtils::drawRect(m_textBox, TPixel32::Black, 0x5555);
+  ToolUtils::drawRect(painter, m_textBox, TPixel32::Black, 0x5555);
 }
 
 void TypeTool::addFormattedTextToToonzImage(const TToonzImageP &image) {
@@ -2018,22 +2015,22 @@ void TypeTool::updateMouseCursor(const TPointD &pos) {
 
 //---------------------------------------------------------
 
-void TypeTool::draw() {
+void TypeTool::draw(TToolPainter &painter) {
   if (!m_active || !getImage(false)) return;
   if (isFormattedText()) {
-    drawFormattedText();
+    drawFormattedText(painter);
     return;
   }
 
   TFontManager *instance = TFontManager::instance();
 
   /*TAffine viewMatrix = getViewer()->getViewMatrix();
-glPushMatrix();
-  tglMultMatrix(viewMatrix);*/
+painter.save();
+  painter.concat(viewMatrix);*/
 
   if (instance->hasVertical() && m_isVertical) {
-    glPushMatrix();
-    tglMultMatrix(TRotation(m_startPoint, -90));
+    painter.save();
+    painter.concat(TRotation(m_startPoint, -90));
   }
 
   // draw text
@@ -2055,7 +2052,7 @@ glPushMatrix();
     if (TVectorImageP vi = m_string[j].m_char) {
       TTranslation transl(convert(descenderP) + m_string[j].m_charPosition);
       const TVectorRenderData rd(transl, TRect(), vPalette, 0, false);
-      tglDraw(rd, vi.getPointer());
+      painter.drawImage(rd, vi.getPointer());
       charWidth = vi->getBBox().getLx();
     } else if (TToonzImageP ti = m_string[j].m_char) {
       TDimension dim = ti->getSize();
@@ -2064,7 +2061,7 @@ glPushMatrix();
       TPoint rasterCenter(dim.lx / 2, dim.ly / 2);
       TTranslation transl1(convert(rasterCenter));
       TTranslation transl2(m_string[j].m_charPosition);
-      GLRasterPainter::drawRaster(transl2 * m_scale * transl1, ti, false);
+      painter.drawRaster(transl2 * m_scale * transl1, ti);
 
       TPointD adjustedDim = m_scale * TPointD(dim.lx, dim.ly);
       charWidth           = adjustedDim.x;
@@ -2074,38 +2071,38 @@ glPushMatrix();
     if (m_preeditRange.first <= j && j < m_preeditRange.second) {
       TPointD a(m_string[j].m_charPosition);
       TPointD b = a + TPointD(charWidth, 0);
-      glColor3d(1, 0, 0);
-      tglDrawSegment(a, b);
+      painter.setColor(1, 0, 0);
+      painter.drawSegment(a, b);
     }
   }
 
   // draw textbox
-  double pixelSize = sqrt(tglGetPixelSize2()) * getViewer()->getDevPixRatio();
+  double pixelSize = painter.pixelSize() * getViewer()->getDevPixRatio();
   if (!isAlmostZero(pixelSize - m_pixelSize)) {
     m_textBox   = m_textBox.enlarge((pixelSize - m_pixelSize) * cBorderSize);
     m_pixelSize = pixelSize;
   }
   TPixel32 boxColor = TPixel32::Black;
-  ToolUtils::drawRect(m_textBox, boxColor, 0x5555);
+  ToolUtils::drawRect(painter, m_textBox, boxColor, 0x5555);
 
   if (m_active) {
     // draw cursor
-    tglColor(TPixel32::Black);
+    painter.setColor(TPixel32::Black);
     if (!m_isVertical || instance->hasVertical())
-      tglDrawSegment(m_cursorPoint,
-                     m_cursorPoint + m_scale * TPointD(0, -m_dimension));
+      painter.drawSegment(m_cursorPoint,
+                          m_cursorPoint + m_scale * TPointD(0, -m_dimension));
     else
-      tglDrawSegment(m_cursorPoint,
-                     m_cursorPoint + m_scale * TPointD(m_dimension, 0));
+      painter.drawSegment(m_cursorPoint,
+                          m_cursorPoint + m_scale * TPointD(m_dimension, 0));
   }
 
   TPointD drawableCursor = m_cursorPoint;
   if (instance->hasVertical() && m_isVertical) {
     drawableCursor = TRotation(m_startPoint, -90) * drawableCursor;
-    glPopMatrix();
+    painter.restore();
   }
 
-  // glPopMatrix();
+  // painter.restore();
 
   //  TPoint ipos = m_viewer->toolToMouse(drawableCursor);
   //  setImePosition(ipos.x, ipos.y, (int)m_dimension);
