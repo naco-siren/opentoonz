@@ -12,6 +12,13 @@
 #include "tcg/tcg_macros.h"
 #include "tcg/tcg_point_ops.h"
 
+// The bodies of the mesh's templates, here too: on Linux they came from the
+// first library that has them, which was tnzglview, and the tools link none
+// with OpenGL (ci-scripts/check_core_links.sh)
+#define INCLUDE_HPP
+#include "tcg/tcg_mesh.h"
+#undef INCLUDE_HPP
+
 #include <unordered_set>
 #include <unordered_map>
 

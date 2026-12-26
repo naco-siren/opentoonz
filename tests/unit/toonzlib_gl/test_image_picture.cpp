@@ -232,6 +232,8 @@ TEST(ImagePictureGl, Channels) {
                          (int)TRop::MChan, TRop::RChan | TRop::MChan})
       for (bool grey : {false, true})
         for (int bg : kBackgrounds) {
+          // the windows show one channel in greys, never several
+          if (grey && (channels & (channels - 1))) continue;
           VisualSettings vs = settings(bg);
           vs.m_colorMask    = channels;
           vs.m_greytones    = grey;
