@@ -50,6 +50,15 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     "$tests/unit/fx/test_fx_pins.cpp" "$tests/unit/fx/test_fx_placeholders.cpp" \
     "$tests/unit/fx_noqt/test_without_service_noqt.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+# The tools (tests/unit/tnztools), held to the same record of what they draw.
+"$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_tools_tests -- \
+    "${ios_core_flags[@]}" -I"$tests/unit/toonzlib" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/tnztools/data\"" \
+    "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
+    "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster}.cpp \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
     "${ios_core_flags[@]}" \
     -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
@@ -58,3 +67,8 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     -DNEXTTOONZ_ENGINE_DATA_DIR="\"$tests/unit/engine/data\"" \
     "$tests"/unit/engine/{engine_test_main,test_engine,test_renderjob,test_renderbuffers,test_scenefile,test_convertjob,test_cleanupjob,test_fx_frames}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+
+# What an iPad shell links, less the shell: no Qt, no OpenGL, no OpenGL ES
+# (step 11 of doc/nexttoonz_phase3_canvas.md).
+"$testsroot/../ci-scripts/check_core_links.sh" --product \
+    "$work"/nexttoonz_{core_noqt,fx_noqt,engine,tools}_tests_"$mode"
