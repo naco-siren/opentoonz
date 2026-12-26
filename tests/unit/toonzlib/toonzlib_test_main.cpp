@@ -35,6 +35,9 @@
 #include "tglview.h"
 #ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
 #include "toonz/toonzglview.h"
+#ifdef __linux__
+#include <GL/glut.h>
+#endif
 #endif
 #ifdef NEXTTOONZ_FX_TESTS
 // stdfx without the desktop's GPU fxs (tnzstdfxgl, step 19e): they load as
@@ -56,7 +59,7 @@
 #include <QGuiApplication>
 #include <QOpenGLContext>
 #endif
-#ifdef NEXTTOONZ_PLUGIN_TESTS
+#if defined(NEXTTOONZ_PLUGIN_TESTS) || defined(NEXTTOONZ_TOOLS_GL_TESTS)
 #include <QApplication>
 #endif
 #include <QDir>
@@ -277,11 +280,23 @@ int main(int argc, char **argv) {
   // nexttoonz_toonzlib_gl_tests (tests/unit/toonzlib_gl, step 17.1a): the same
   // environment with a QGuiApplication, for OpenGL contexts. Listing the
   // tests (which the build does) needs no window system; on macOS the
-  // variable keeps the test out of the Dock.
+  // variable keeps the test out of the Dock. nexttoonz_tools_gl_tests
+  // (tests/unit/tnztools_gl) with a QApplication.
   ::testing::InitGoogleTest(&argc, argv);
   if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
   qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+#ifdef NEXTTOONZ_TOOLS_GL_TESTS
+  QApplication app(argc, argv);
+#else
   QGuiApplication app(argc, argv);
+#endif
+  // as the programs do: the object the shader fxs' context hangs from
+  // (shaderfx.cpp), and GLUT, whose letters freeglut draws only after this
+  QObject *mainScope = new QObject(&app);
+  mainScope->setObjectName("mainScope");
+#ifdef __linux__
+  glutInit(&argc, argv);
+#endif
   {
     QOpenGLContext context;
     if (!context.create()) {

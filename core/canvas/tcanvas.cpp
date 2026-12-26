@@ -191,3 +191,20 @@ double TCanvas::pixelSize() const {
   if (det < 1e-8) det = 1e-8;
   return std::sqrt(1.0 / det);
 }
+
+//=============================================================================
+// TCanvasPen
+
+std::vector<double> stippleToDash(unsigned short stipple) {
+  std::vector<double> dash;
+  if (stipple == 0) return dash;
+  bool on = true;
+  dash.push_back(0.0);
+  for (int bit = 0; bit < 16; ++bit) {
+    const bool set = (stipple >> bit) & 1;
+    if (set != on) dash.push_back(0.0), on = set;
+    dash.back() += 1.0;
+  }
+  if (dash.size() % 2 != 0) dash.push_back(0.0);
+  return dash;
+}

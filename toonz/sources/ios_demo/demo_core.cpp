@@ -39,6 +39,7 @@
 #include "toonz/tfxhandlecore.h"
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/toonzscene.h"
+#include "toonz/viewer/viewerpicture.h"
 #include "toonz/tproject.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/txshcell.h"
@@ -399,6 +400,39 @@ int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
     TRaster32P out(width, height);
     out->fill(TPixel32(255, 255, 255, 255));
     scene->scene.renderFrame(out, index, 0, false);
+    if (!toImage(out, image)) return 0;
+  } catch (...) {
+    return 0;
+  }
+  image->milliseconds = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - start)
+                            .count();
+  return 1;
+}
+
+int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,
+                          int width, int height, NtDemoImage *image) {
+  std::memset(image, 0, sizeof *image);
+  if (!scene || !view || index < 0 ||
+      index >= nt_demo_scene_frame_count(scene) || width <= 0 || height <= 0)
+    return 0;
+  const auto start = std::chrono::steady_clock::now();
+  try {
+    TRaster32P out(width, height);
+    ViewerPicture::Options options;
+    // fitted to the first frame's camera: the camera may move, the view not
+    options.view = TTranslation(view->pan_x, view->pan_y) *
+                   TScale(view->zoom) *
+                   ViewerPicture::fitCamera(&scene->scene, 0, out->getSize(),
+                                            0.9);
+    options.table      = view->table;
+    options.colorCard  = view->color_card;
+    options.camera     = view->camera;
+    options.safeAreas  = view->safe_areas;
+    options.fieldGuide = view->field_guide;
+    // the first of stuff/config/safearea.ini
+    options.safeAreaList = {{80, 80, TPixel32::Red}, {90, 90, TPixel32::Red}};
+    if (!ViewerPicture::draw(out, &scene->scene, index, options)) return 0;
     if (!toImage(out, image)) return 0;
   } catch (...) {
     return 0;

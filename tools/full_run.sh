@@ -15,6 +15,9 @@
 # Logs go to <local>/runs/full/<date>_<commit>/; the exit status is 0 only when
 # everything passed. The appdrive part takes about half an hour, one case at a
 # time (its sandbox path is fixed): nothing else may run appdrive meanwhile.
+# To keep the tests off the settings in use, run the suites under the write
+# protection, without a time limit, and appdrive (which has its own) after:
+#   tools/sandbox/run_app.py --timeout 0 --guard-only -- tools/full_run.sh --skip-appdrive
 
 set -o pipefail  # not -u: bash 3.2 (macOS) takes an empty "$@" for unbound
 build=1 appdrive=1
@@ -22,7 +25,7 @@ for a in "$@"; do
   case $a in
     --no-build) build=0 ;;
     --skip-appdrive) appdrive=0 ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done

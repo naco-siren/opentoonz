@@ -190,7 +190,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 
 - 上游 [opentoonz/opentoonz#6919](https://github.com/opentoonz/opentoonz/pull/6919)：bgyss 的 "Moving from Qt5 -> Qt6" 草案，2026 年 6 月提出，170 个 commit。采用 `OPENTOONZ_QT_MAJOR` 双通道构建，Qt5 仍为默认；Qt6 通道新增 QJSEngine 路径而 Qt5 通道仍用 QScriptEngine，Qt6 目标彻底移除 Qt5::Script 仍在待办；Multimedia 已移植；macOS Qt6 打包已有；作者自述"not release-ready"，Windows 打包、WinTab 替代、Linux Wayland 验证、翻译生成仍未完成。
 - 上游 [opentoonz/opentoonz#5754](https://github.com/opentoonz/opentoonz/issues/5754) "Plans for Qt6?" 把摆脱 Qt5Script 称为重要的第一步，该 issue 已关闭。
-- 本 fork 最后一次合并上游 master 是 2026-12-24（合到上游 `0a794c66a`，合并基 `572d59ac5` 之后的 70 个提交，`core_noqt` 8.127 节）。之后不再整支合并，只挑需要的修复；Phase 3 开头另合上游的 Qt6 通道。无本地 Qt6 改动。
+- 本 fork 最后一次合并上游 master 是 2026-12-24（合到上游 `0a794c66a`，合并基 `572d59ac5` 之后的 70 个提交，`core_noqt` 8.127 节）。之后不再整支合并，只挑需要的修复；上游的 Qt6 通道不合（D2，2026-12-25）。无本地 Qt6 改动。
 
 ---
 
@@ -210,32 +210,50 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 
 翻盘条件：D3 的引擎 API 建成后，某个边界清晰的子系统（如 tsystem/tfilepath、某个文件格式读取器）用 Rust 重写并在 golden 测试下通过，且带来可测量的崩溃减少或性能收益。届时按子系统逐个评估，仍不做整体重写。
 
-### D2 桌面 UI 保留 Qt；底层换完后升级到 Qt6 作为解耦验证
+### D2 桌面界面用各平台的原生框架：macOS 用 AppKit，iPad 用 UIKit
 
-决策：桌面 UI 继续使用 Qt。在核心去 Qt（Phase 2）与离线渲染换成画布 IR（Phase 1）之后、viewer 上画布之前，把 Qt 升级到 6.x 及以上，作为"UI 层与业务层确实解耦"的验证，判据是核心库零改动、Qt6 构建绿色、golden 全部通过。这是 Phase 3 的第一个里程碑。不用 egui、iced、gpui 等 Rust UI 框架重写桌面 UI。
+决策（2026-12-25，所有者定；取代 2026-10-09 的“桌面 UI 保留 Qt，底层换完后升级到 Qt6 作为解耦验证”）：
 
-依据（经反方审查后修正，只保留站得住的三条）：
+- 界面用各平台官方的原生框架：macOS 是 AppKit，iPad 是 UIKit。
+- 不做 Qt6 里程碑，不合并上游的 Qt6 通道。
+- Phase 3 的范围不变：viewer 和工具发画布 IR，工具层去 Qt、去 GL。之后开 AppKit 壳，逐块替换，每块用并排对照对着 Qt5 版和官方版验收。
+- 现有的 Qt5 应用一直保留到 AppKit 版追平为止，作参照；在 Linux 上可以长期留着，作 Linux 版。
 
-- 据我们所知，没有 Rust UI 工具包交付过 100 个以上面板的 DCC 软件。Zed 1.0（gpui，2026 年 4 月）发布版仍无屏幕阅读器支持，AccessKit 集成只以实验开关存在于 main 分支，Windows 上完全不可用；CJK 输入法问题几十个 open。Rerun 是我们所知 egui 上最专业的应用，但它是可视化查看器。Graphite 是最成熟的 Rust 2D 创作工具，它刻意用 Svelte 网页 UI 嵌 CEF，Rust 原生 UI 列为长期计划。
-- egui 自己的 README 把"最强 GUI 库"和"原生观感"列为 non-goals，明说每个版本都有破坏性变更，"如果你想要升级不 break 的东西，egui 不适合你"。IME 相关 issue 52 个，2026 年 3 月仍有 Linux Fcitx5 预编辑和 macOS 韩文候选框的 open issue。本项目的主要用户群假定为日本和中国动画人，IME 是一票否决项。
-- 290k 行能用的 UI 就是产品，它的 Qt6 移植上游正在做。
+所有者的话：“那就走原生，按你的计划来吧！毕竟我们做的是 NextToonz 而不是 OpenToonz-Qt6 嘛。”
 
-上一版理由中被反方驳倒、已删除的三条：OpenToonz 并没有用 Qt 的 docking，它在 toonzqt 自写了约 3.6k 行 DockLayout；xsheet、viewer、fx 节点图、函数编辑器都是自绘 paintEvent 和 GL，不是 Qt 控件；现有自绘面板对辅助技术的暴露本来就是零。
+依据：核心在 Phase 2 之后已经不带 Qt，D2 原来要用 Qt6 升级来验证的“界面与业务解耦”，现在由无 Qt 构建和 iPad 演示壳验证。viewer 和工具发 IR 之后，换界面框架不必重写绘制。Homebrew 的 qt@5 有停用日期（第 6 节），Qt5 不能当长期的底座。
 
-被否决的替代方案："保留 Qt 壳，自绘面板用 Rust+wgpu 重写后嵌进 Qt 窗口"。这些面板与 Qt 的选择、undo、菜单、剪贴板缠在一起，我们判断跨语言做事件和状态同步的成本会高于在原 C++ 类里把 GL 调用换成 IR 调用。
+代价：29 万行 Qt 界面要逐块重做，追平之前两套界面并存。哪些面板先做、什么算追平，开 AppKit 壳时另定。
 
-Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
+翻盘条件（起草时拟的，所有者还没看过）：AppKit 壳做完头几块之后，实测的速度说明追平遥不可及。
 
-1. CJK IME 行为与 Qt 对齐，无 open 的 CJK 输入 issue。
-2. AccessKit 覆盖 Windows、macOS、Linux 三个桌面平台。
-3. 存在一个已交付的 100 面板以上的专业应用。
-4. 公共 API 连续 12 个月无破坏性变更。
+以下是被取代的原文，留作历史。其中的 Rust UI 门槛、Qt6 解耦验证都不再适用。
 
-候选：egui_tiles、gpui-component、Slint。画布 IR（D4）让自绘面板与 Qt 解耦，是将来换壳时最大的资产。
+> **D2 桌面 UI 保留 Qt；底层换完后升级到 Qt6 作为解耦验证**
+> 决策：桌面 UI 继续使用 Qt。在核心去 Qt（Phase 2）与离线渲染换成画布 IR（Phase 1）之后、viewer 上画布之前，把 Qt 升级到 6.x 及以上，作为"UI 层与业务层确实解耦"的验证，判据是核心库零改动、Qt6 构建绿色、golden 全部通过。这是 Phase 3 的第一个里程碑。不用 egui、iced、gpui 等 Rust UI 框架重写桌面 UI。
+>
+> 依据（经反方审查后修正，只保留站得住的三条）：
+>
+> - 据我们所知，没有 Rust UI 工具包交付过 100 个以上面板的 DCC 软件。Zed 1.0（gpui，2026 年 4 月）发布版仍无屏幕阅读器支持，AccessKit 集成只以实验开关存在于 main 分支，Windows 上完全不可用；CJK 输入法问题几十个 open。Rerun 是我们所知 egui 上最专业的应用，但它是可视化查看器。Graphite 是最成熟的 Rust 2D 创作工具，它刻意用 Svelte 网页 UI 嵌 CEF，Rust 原生 UI 列为长期计划。
+> - egui 自己的 README 把"最强 GUI 库"和"原生观感"列为 non-goals，明说每个版本都有破坏性变更，"如果你想要升级不 break 的东西，egui 不适合你"。IME 相关 issue 52 个，2026 年 3 月仍有 Linux Fcitx5 预编辑和 macOS 韩文候选框的 open issue。本项目的主要用户群假定为日本和中国动画人，IME 是一票否决项。
+> - 290k 行能用的 UI 就是产品，它的 Qt6 移植上游正在做。
+>
+> 上一版理由中被反方驳倒、已删除的三条：OpenToonz 并没有用 Qt 的 docking，它在 toonzqt 自写了约 3.6k 行 DockLayout；xsheet、viewer、fx 节点图、函数编辑器都是自绘 paintEvent 和 GL，不是 Qt 控件；现有自绘面板对辅助技术的暴露本来就是零。
+>
+> 被否决的替代方案："保留 Qt 壳，自绘面板用 Rust+wgpu 重写后嵌进 Qt 窗口"。这些面板与 Qt 的选择、undo、菜单、剪贴板缠在一起，我们判断跨语言做事件和状态同步的成本会高于在原 C++ 类里把 GL 调用换成 IR 调用。
+>
+> Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
+>
+> 1. CJK IME 行为与 Qt 对齐，无 open 的 CJK 输入 issue。
+> 2. AccessKit 覆盖 Windows、macOS、Linux 三个桌面平台。
+> 3. 存在一个已交付的 100 面板以上的专业应用。
+> 4. 公共 API 连续 12 个月无破坏性变更。
+>
+> 候选：egui_tiles、gpui-component、Slint。画布 IR（D4）让自绘面板与 Qt 解耦，是将来换壳时最大的资产。
 
 ### D3 跨语言边界：C++ 引擎 API，按需派生 C ABI
 
-决策：核心对外的边界分两步。现在建一套"引擎 API"：无模板、`noexcept`、具体类型的 C++ 头文件，桌面 Qt UI 直接调用它。当第一个非 C++ 消费者出现时（iPad 的 Swift 壳），从引擎 API 机械派生 C ABI（`extern "C"`，不透明句柄，整数错误码）。Swift 通过 C interop 调用；Android 通过 JNI 调用，JNI 入口本身就是 C ABI。
+决策：核心对外的边界分两步。现在建一套"引擎 API"：无模板、`noexcept`、具体类型的 C++ 头文件，桌面 Qt UI 直接调用它。当第一个非 C++ 消费者出现时（iPad 或 macOS 的 Swift 壳，2026-12-25 起两者共用），从引擎 API 机械派生 C ABI（`extern "C"`，不透明句柄，整数错误码）。Swift 通过 C interop 调用；Android 通过 JNI 调用，JNI 入口本身就是 C ABI。
 
 依据：
 
@@ -249,7 +267,9 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 
 翻盘条件：无。这是边界设计，不是技术选型。
 
-### D4 渲染：两层画布 IR；离线用 Skia CPU；桌面交互用 QRhi；iPad 用 Metal 后端
+### D4 渲染：两层画布 IR；离线用 Skia CPU；macOS 与 iPad 交互共用一个 Metal 后端
+
+2026-12-25 随 D2 改：交互后端是 Metal，macOS（AppKit 壳）与 iPad 共用；不做 `QRhiWidget` 后端。Qt5 应用在退役之前继续用 GL 画布后端。下文关于 `QRhi`、`QRhiWidget`、“Phase 3 要先合上游 Qt6 工作”的段落和翻盘条件里的 QRhi 一条，都由此取代，原文留作历史。两层 IR、Skia CPU、不手写 Vulkan、不裸用 wgpu 这几条不变。
 
 决策：
 
@@ -317,15 +337,17 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 
 补充（2026-11-19，`doc/nexttoonz_cli_ci.md`）：Skia 之后渲染分四级确定性（exact、tolerant、pinned、unstable）。同机 A/B 一律逐字节；对基线，有该平台哈希清单的逐字节，其余保留容差。基线可以由所有者的主机产生，但要写明出处、经托管 runner 交叉验证；依赖字体、`rand()`、GLSL 的场景仍由 Linux 作业产生。
 
-### D8 Qt6 不作为前置条件
+### D8 Qt6 不做
 
-决策：不单独做 Qt6 移植阶段。Phase 1 和 Phase 3 顺手消掉 QGL*，Phase 2 消掉 `QMutex::Recursive` 和 `TThread::Mutex`。剩余的 Qt6 阻塞项（QtScript、Multimedia、QDesktopWidget、`setMargin`、QRegExp、QTextCodec、`enterEvent` 签名、字符串式信号连接）全在 UI 侧，交给上游 #6919，在 Phase 3 开始时合并上游的 Qt6 通道。QtScript 绑定在 Phase 2 变为可选编译。
+决策（2026-12-25，随 D2）：不升 Qt6，不合并上游 #6919。Qt5 应用停在 Qt 5.15，直到退役；它的寿命见第 6 节。原文留作历史：
+
+> 决策：不单独做 Qt6 移植阶段。Phase 1 和 Phase 3 顺手消掉 QGL*，Phase 2 消掉 `QMutex::Recursive` 和 `TThread::Mutex`。剩余的 Qt6 阻塞项（QtScript、Multimedia、QDesktopWidget、`setMargin`、QRegExp、QTextCodec、`enterEvent` 签名、字符串式信号连接）全在 UI 侧，交给上游 #6919，在 Phase 3 开始时合并上游的 Qt6 通道。QtScript 绑定在 Phase 2 变为可选编译。
 
 ### D9 与上游的关系
 
 决策：Phase 0 以新增模块为主；Phase 1 虽然改写样式与离线渲染路径并改变矢量渲染结果，但仍持续合并上游 master，接受与上游的渲染结果分歧。Phase 2 开始是架构级分叉，之后不再承诺可合并。分叉时机与改名动作见待定事项。
 
-实测（2026-12-24）：在布局搬家之前做了最后一次整支合并，合到上游 `0a794c66a`。14 处内容冲突，解法以本 fork 的结构为准（核心不带 Qt、引擎 API、搬过的文件、已修的已知问题），上游的修复落到现在的位置上；上游改 CI 的部分逐条取舍。详见 `core_noqt` 8.127 节。从此与上游的关系是：只挑修复，不再整支合并；Qt6 通道在 Phase 3 开头单独合。
+实测（2026-12-24）：在布局搬家之前做了最后一次整支合并，合到上游 `0a794c66a`。14 处内容冲突，解法以本 fork 的结构为准（核心不带 Qt、引擎 API、搬过的文件、已修的已知问题），上游的修复落到现在的位置上；上游改 CI 的部分逐条取舍。详见 `core_noqt` 8.127 节。从此与上游的关系是：只挑修复，不再整支合并。（原定 Phase 3 开头单独合 Qt6 通道，2026-12-25 取消，见 D2。）
 
 ### D10 iPad 与 Android 后置，但三条约束前置
 
@@ -348,7 +370,8 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 | Phase 0 基线 | 1 到 2 |
 | Phase 1 离线渲染去 GL | 4 到 6 |
 | Phase 2 核心去 Qt 与抽出 | 6 到 9 |
-| Phase 3 viewer 与工具上画布，Qt6 | 6 到 9 |
+| Phase 3 viewer 与工具上画布 | 6 到 9（原估含 Qt6，未重估） |
+| AppKit 壳（Phase 3 之后） | 未估 |
 | Phase 4 iPadOS MVP | 6 到 12 |
 | Phase 5（可选）Android | 未估 |
 
@@ -429,27 +452,36 @@ Rust UI 成熟度门槛（四条全部达标时重新评估换壳）：
 - tcomposer、tconverter、tcleanupper 与应用的打开、保存、渲染入口通过引擎 API 调用核心，golden 全部通过（2026-11-18 按 Q7 修改，原文是"桌面 Qt UI 通过引擎 API 调用核心"）。
 - 核心库不链接桌面 OpenGL；无 Qt 构建的核心单测在 iPad 模拟器里通过（同日，按 Q1 新增）。
 
-### Phase 3 viewer 与工具上画布，Qt6
+### Phase 3 viewer 与工具上画布
+
+设计草案：`doc/nexttoonz_phase3_canvas.md`（2026-12-25），含重新实测的 GL 调用分布和工具层依赖、迁移步骤表、各项决定。
+
+2026-12-25 随 D2 改：去掉“合并上游 Qt6 通道”和“`QRhiWidget` 后端”两个工作项，去掉“Qt6 构建为默认且唯一通道”这条判据；链接判据限定到核心和原生壳。
 
 工作项：
 
-- 里程碑一：合并上游 Qt6 通道，切换为 Qt 6.8 或更高的构建，核心库零改动、golden 全部通过，作为 D2 要求的解耦验证。
 - `SceneViewer::paintGL`、`Stage::Visitor` 的绘制器、`ImagePainter`、`GLRasterPainter` 改为发 IR。LUT 校准作为画布后处理。`GL_SELECT` 改为 ID 命中测试。
 - 37 个工具的 `draw()` 与约 1.8k 处 GL 调用改为 IR，变换显式传入；`TMouseEvent` 去掉 Qt 类型。
 - Phase 2 没有搬的 xsheet 编辑命令搬进库（2026-11-18，Q7）。
-- `QRhiWidget` 后端消费网格级 IR。
-- ShaderFx 迁到新后端或改为 CPU 实现。
-- 15 个 GL 控件类（viewer、flipbook、PlaneViewer 及 9 个 swatch、色轮、30-bit 检测器）切到新后端。
+- 交互后端是 Metal，消费网格级 IR，macOS 与 iPad 共用（D4）。它随第一个原生壳开工，不是工具层可用的前提。
+- ShaderFx 改为 CPU 实现，或等 Metal 后端。
+- 15 个 GL 控件类（viewer、flipbook、PlaneViewer 及 9 个 swatch、色轮、30-bit 检测器）的绘制改为发 IR；它们在 Qt5 应用里仍由 GL 画布后端画。
 
 完成判据：
 
-- 全树 `gl*(` 调用为 0（第三方代码除外），不链接 GL、GLU、GLUT、GLEW。
-- Qt6 构建为默认且唯一通道。
+- 核心库不链接 GL、GLU、GLUT、GLEW，也不含它们的头；原生壳同样。由链接检查保证（核心已有 `ci-scripts/check_core_links.sh`）。
+- Qt5 参照版和 Linux 版不受这条限制：它们连同 GL 画布后端一直留着，每次 CI 都要编过、测过（2026-12-25，主会话定；GL 画布后端的测试在 Sanitizers 作业里，见设计稿 8.1 节末）。
 - golden 与单测全部通过。
+
+### AppKit 壳（Phase 3 之后）
+
+未开工，等工具层可用时再排。逐块替换，每块用 `tools/sidebyside` 对着 Qt5 版和官方版验收。
+
+与 Phase 4 共用：Metal 后端；从引擎 API 派生的 C ABI；Swift 里不涉及界面的代码（文档、命令、撤销、数据源的包装）。不共用：窗口、面板、菜单、输入法和快捷键，各用自己平台的。两个壳谁先做还没定；D10 说 iPadOS 在桌面重构之后。
 
 ### Phase 4 iPadOS MVP
 
-工作项：Swift/UIKit 壳；从引擎 API 派生 C ABI；Metal 后端消费网格级 IR；MTKView 承载画布；Pencil 输入进工具层；文档浏览与 security-scoped 文件访问；CoreText 字体；AVAudio 声音；VideoToolbox 编解码；iOS 模拟器 CI job。
+工作项：Swift/UIKit 壳；从引擎 API 派生 C ABI、Metal 后端消费网格级 IR（这两项与 AppKit 壳共用，谁先开工谁先做）；MTKView 承载画布；Pencil 输入进工具层；文档浏览与 security-scoped 文件访问；CoreText 字体；AVAudio 声音；VideoToolbox 编解码；iOS 模拟器 CI job。
 
 MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面功能对等。
 
@@ -466,7 +498,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 - 现在：本机整理（第 0 步，不碰版本库）；`.gitignore` 收窄并加 `/build/`、`/local/`（第 1 步）；开发者工具入库到 `tools/`（第 2 步）；审阅图片入库（第 3 步）。
 - Phase 2 第 1 到 8 步合并之后、在 Phase 2 的两步之间：CMake 去掉对源码与构建目录位置的假设（第 4 步）；按用途的预设，CI 改用预设（第 5 步，与 `doc/nexttoonz_cli_ci.md` 一起定）；仓库根的 CMake 入口（第 6 步）；测试上移到顶层 `tests/`（第 7 步）。
 - Phase 2 收口（D9 分叉）时：清理遗留目录（第 8 步）；核心库搬进 `core/`，公共头分到各库（第 9 步）。
-- Phase 3 里程碑一之后：UI 库与程序搬进 `ui/`、`apps/`（第 10 步）。
+- 第 10 步（UI 库与程序搬进 `ui/`、`apps/`）：待重新设计（2026-12-25）。原来等的 Phase 3 里程碑一已取消，且要摆下 Qt 版和原生壳两套界面。
 
 完成判据：
 
@@ -474,7 +506,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 - 主检出里不进版本库的东西只在 `build/`、`local/`、`.claude/` 下；没有工作树嵌在可删的目录里。
 - 版本库文档引用的工具和图片都在版本库里，文档链接检查通过。
 - Phase 2 的完成判据加一条：核心库在 `core/` 下，核心库的包含路径里没有 `ui/`、`apps/` 的目录。
-- Phase 3 的完成判据加一条：`toonz/sources/` 不再存在。
+- `toonz/sources/` 不再存在（原是 Phase 3 的完成判据，2026-12-25 起随第 10 步待重新设计）。
 
 每一步单独合并，纯搬的步骤以编译命令逐字相同验收（见设计稿 5.2 节）；之后合并上游一律用 `tools/upstream/merge.sh`（改名阈值 25%）。
 
@@ -511,8 +543,8 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | x64 Windows 作为产品目标 | 目标平台之外（2026-12-12 所有者定）：workflow 已停用，构建允许坏着（已知问题 103） | macOS 和 iOS 完成后，再定外壳和核心的去 Qt |
 | Windows 上的测试可移植性 | 库和程序在 Windows 上已全部能编译链接（2026-11-20，`78ed1ce07`）；只有测试没移植到 MSVC，Windows 的 CI 因此不编测试（`-DWITH_TESTS=OFF`），只回答"产品能不能在 Windows 上构建"。剩下三类：(1) `test_tlevel_io_qt.cpp` 的测试体没按 `_WIN32` 排除，它比较的 `renumberFidsWithQt`/`WithoutQt` 在 Windows 上不编，链接缺这两个符号；(2) Qt 5.15.2 的 `qlist.h` 在 VS 18 下用已去掉的 `stdext::make_checked_array_iterator`，`test_d0_io.cpp` 还有一处 `QStringList` 的 `==`；(3) `test_style_canvas.cpp:175` 的局部变量叫 `small`，Windows 的 `rpcndr.h` 有 `#define small char`。改完这三类，后面可能还有没编到的测试 | Windows 成为产品目标时，或有人在 Windows 上开发时 |
 | Skia 的获取方式 | 优先 vcpkg 的 skia port（metal、vulkan、graphite 特性），不可行时转 D6 的触发条件 1 | Phase 1 开工时试 |
-| Qt6 最低版本 | 6.7 是 QRhiWidget 的下限，倾向 6.8 LTS 或更高 | 合并 #6919 时确认其目标版本 |
-| 脚本引擎 | 已定（2026-11-18，Q3）：QtScript 绑定在 Phase 2 移出 toonzlib 成单独的可选库，不换引擎；长期通过 C ABI 绑定 QuickJS、Lua 或 Python | Phase 3 合并 Qt6 时 |
+| Qt6 最低版本 | 不再适用：不做 Qt6（2026-12-25，D2） | 无 |
+| 脚本引擎 | 已定（2026-11-18，Q3）：QtScript 绑定在 Phase 2 移出 toonzlib 成单独的可选库，不换引擎；长期通过 C ABI 绑定 QuickJS、Lua 或 Python | 原定 Phase 3 合并 Qt6 时；现在是原生壳要脚本功能时 |
 | 改名为 NextToonz 的时机 | 已定（2026-12-25，主会话为所有者拍板）：布局之后做第 1 到 3 层，第 4 层（格式、变量名、命令行程序名）不动；存出的文件仍写 OpenToonz；不自动迁移，另给手工导入的脚本。做法和结果见 `nexttoonz_core_noqt.md` 8.128 节 | 无 |
 | ffmpeg 在桌面的形态 | 已定（2026-11-18，Q6）：编解码服务接口的桌面实现保留外部进程；改链 libav 以后随时可换 | 无 |
 | toonzfarm 的去留 | 暂不处理 | Phase 2 |
@@ -523,7 +555,7 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 | 翻译文件的跟进（Q2、第 7 步、第 14b 步） | 仓库里的 .ts 不随去 Qt 的步骤更新（每步只证明 lupdate 前后一致）。下次真正跑 `translations/update.sh` 更新 .ts 时，会看到两处预期中的变化，不是意外：tnzcore.ts 里 jpg、bmp 写出属性的 5 条译文（上下文 `JpgWriterProperties`、`BmpWriterProperties`）会从 vanished 复活；运行时从来不用的 `Tiio::JpgWriterProperties`、`Tiio::BmpWriterProperties` 两个上下文会消失。原因：第 14b 步之前 lupdate 只扫 `common/`，看不到 `include/` 里的 `Q_DECLARE_TR_FUNCTIONS`（`doc/nexttoonz_core_noqt.md` 8.62 节） | 下次更新 .ts 时 |
 | 文字渲染的跟进（Q5） | Phase 2 第 18 步按 Q5 (a) 做：注入的文字与字体服务，桌面仍用 Qt。要跟进：iPad 的 CoreText 与桌面 Qt 的文字像素不一致，是否、何时改用 Skia 文字使各平台一致（改变桌面文字像素，要出对照图） | 第 18 步做完时，所有者 |
 | “CI 阻塞合并”的落实方式 | 给 `nexttoonz/*` 分支加保护并改走 PR；单人项目下也可以维持现状，靠推送前看 CI | 所有者决定 |
-| 仓库布局的目标与时机 | 按层分 `core/`、`ui/`、`apps/`；核心在 Phase 2 收口时搬，UI 在 Phase 3 里程碑一之后搬 | 所有者决定，见 `doc/nexttoonz_layout.md` 第 8 节 |
+| 仓库布局的目标与时机 | 按层分 `core/`、`ui/`、`apps/`；核心在 Phase 2 收口时搬（已做），UI 的摆法待重新设计 | 所有者决定，见 `doc/nexttoonz_layout.md` 第 8 节 |
 | 主机参与 CI 的方式 | 手动启动的本地脚本，发 commit status 与 PR 评论；不用自托管 runner（D5 不变） | 所有者决定 |
 | 改走 PR 进 `nexttoonz/phase0` | 倾向改：缓存只能跨到目标分支，每 PR 的 A/B 与 clang-format 也靠 PR；与"CI 阻塞合并的落实方式"一起定 | 所有者决定 |
 | AI 验收在哪里跑、能否挡合并 | 默认在主机上的 Claude 会话；只能提出问题，不能让红灯通过；托管 runner 上的版本可选 | 所有者决定 |
@@ -534,7 +566,11 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 ## 6. 风险
 
 - **Phase 1 的像素变化。** 矢量反走样方式改变后，所有矢量场景的渲染结果都会有小幅变化。这违反上游"不得改变现有场景渲染"的规则，意味着 Phase 1 之后的渲染改动不可上游。
-- **Qt6 依赖上游进度。** Phase 3 的 QRhi 后端需要 Qt6。若上游 #6919 长期不合并，需自行接手该分支。
+- **（2026-12-25 起不再适用）Qt6 依赖上游进度。** Phase 3 的 QRhi 后端需要 Qt6。若上游 #6919 长期不合并，需自行接手该分支。
+- **Qt5 在开发机和 CI 上的寿命。** Qt5 应用要活到 AppKit 版追平为止，而它靠 Homebrew 的 qt@5。2026-12-25 用 `brew info` 只读查询：qt@5 自 2026-05-19 起弃用（“not supported upstream”），**2027-05-19 停用**，没有替代配方；Intel 的预编译包只剩 sonoma 一个。停用之后 `brew install` 会拒绝安装，已装的不受影响。
+  - CI：安装脚本把配方钉在旧的 homebrew-core 提交上（`ci-scripts/macos/brew_install.sh`）。但 Homebrew 是在运行时拿停用日期与当天比较的，钉住的配方如果已写着这个日期，到期后同样装不上。钉住的提交里写没写、旧的预编译包会留多久，都未核实。
+  - 本机（Intel iMac，已装 5.15.19，204 MB）：平时没事，怕的是误升级、误卸载，或它依赖的包被升级到不兼容的版本。直接加载的有 freetype、gettext、glib、jpeg-turbo、libpng、libtiff、md4c、pcre2、sqlite、webp、zstd。
+  - 建议，**未动手，等所有者定**：(1) 本机把 `/usr/local/Cellar/qt@5/5.15.19` 连同上面 11 个依赖的 Cellar 目录打包进 `local/cache/qt5/`，附清单和校验和，写一个还原脚本并在临时目录里试过；(2) 本机再 `brew pin qt@5`，防误升级；(3) CI 在 2027 年 5 月之前改为用自存的 Qt 5.15 包（放本仓库的 Release 或 Actions 缓存，后者会过期，只能作加速），Intel 与 arm64 各一份；(4) 退路是从 Qt 官方源码自编一次。Linux 用发行版的 Qt5，不受 Homebrew 影响。
 - **macOS runner 性能。** M1 标准 runner 为 3 vCPU 7 GB，预计对 88 万行 C++ 的全量构建偏慢，Phase 0 启用后实测。缓解：ccache、分模块构建、必要时拆 job。
 - **Skia 构建重量。** 上游只支持 GN 构建。缓解：vcpkg 或预编译二进制，见待定事项。
 - **单人项目的阶段跨度。** Phase 2 与 Phase 3 并列最长，各 6 到 9 人月，且 Phase 2 全程用户不可见。缓解：每个子项（线程、路径、模型、命令搬迁）独立合并，每次合并后 golden 必须通过。

@@ -283,6 +283,23 @@ if(WITH_SKIA)
 endif()
 
 option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they need an OpenGL context)" OFF)
+
+# Gives the tests of <target>, a program that draws with OpenGL, a window
+# system on Linux: each runs under its own xvfb-run, with Mesa's software
+# rasteriser, like the golden renders. To be called before
+# gtest_discover_tests(), which puts CROSSCOMPILING_EMULATOR in front of the
+# program whether or not the build is a cross build. Without xvfb-run they use
+# the display there is.
+if(WITH_CANVAS_GL_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_program(XVFB_RUN xvfb-run)
+endif()
+function(nexttoonz_gl_tests_display target)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND XVFB_RUN)
+        set_target_properties(${target} PROPERTIES CROSSCOMPILING_EMULATOR
+            "${XVFB_RUN};-a;env;QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1;GALLIUM_DRIVER=llvmpipe")
+    endif()
+endfunction()
+
 if(WITH_QT)
     # the text toonzlib writes into rendered pictures (step 18a)
     add_subdirectory(unit/toonzlib_text)
@@ -299,6 +316,9 @@ if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(unit/tnzglcanvas)
     # what toonzlib draws with OpenGL (step 17.1a)
     add_subdirectory(unit/toonzlib_gl)
+    # what the tools draw on the viewer (step 1 of
+    # doc/nexttoonz_phase3_canvas.md)
+    add_subdirectory(unit/tnztools_gl)
 endif()
 
 #-----------------------------------------------------------------------------
@@ -344,4 +364,16 @@ if(NEXTTOONZ_CORE_INCLUDE_DIRS_FILE)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_core_include_dirs.cmake
     )
     set_tests_properties(layout.core_include_dirs PROPERTIES LABELS layout)
+endif()
+
+# The viewer's drawing in the core includes no Qt and no OpenGL, however
+# indirectly (question Q3 of doc/nexttoonz_phase3_canvas.md).
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
+    add_test(NAME layout.viewer_includes
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/layout/check_viewer_includes.py
+            ${CMAKE_BINARY_DIR} ${NEXTTOONZ_ROOT}
+    )
+    set_tests_properties(layout.viewer_includes PROPERTIES LABELS layout)
 endif()

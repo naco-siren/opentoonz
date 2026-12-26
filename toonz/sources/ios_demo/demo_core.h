@@ -74,6 +74,19 @@ void nt_demo_scene_camera_size(const NtDemoScene *scene, int *width,
 int nt_demo_scene_render(NtDemoScene *scene, int index, int width, int height,
                          NtDemoImage *image);
 
+/* The same frame as the desktop's viewer shows it, without its tools (step 3
+ * of doc/nexttoonz_phase3_canvas.md): what is around the camera too, the
+ * table, the overlays, from anywhere. */
+typedef struct {
+  double zoom;       /* 1: the camera's frame takes up 0.9 of the picture */
+  double pan_x, pan_y; /* where that frame's centre is from the picture's,
+                          in pixels, y up */
+  int table, color_card, camera, safe_areas, field_guide; /* 0 or 1 */
+} NtDemoView;
+/* 0 on failure. */
+int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,
+                          int width, int height, NtDemoImage *image);
+
 /* The commands on the xsheet (step 21g): toonzlib's, the ones the desktop
  * application calls. The scene's file is not touched. `frame` is the row (0
  * to count - 1). There is one history, of the scene edited last: editing

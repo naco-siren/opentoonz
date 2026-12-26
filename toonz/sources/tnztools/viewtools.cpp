@@ -9,11 +9,11 @@
 
 #include "tgl.h"
 
-TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
+static TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
 TEnv::IntVar RotateByStep("RotateByStep", 1);
 
 TEnv::DoubleVar RotateStepAngle("RotateStepAngle", 5);
-TEnv::DoubleVar RotateAngle("RotateAngle", 90);  // Rotate commands' angle
+static TEnv::DoubleVar RotateAngle("RotateAngle", 90);  // Rotate commands' angle
 
 namespace {
 

@@ -4,7 +4,7 @@ tconverter),
 or anything that starts one, without touching the stuff folder in use (macOS).
 
     run_app.py [options] -- <program> [arguments]
-    run_app.py --guard-only -- ctest ...       # only the write protection
+    run_app.py --timeout 0 --guard-only -- ctest ...  # only the write protection
 
 The bundle of a build names the real stuff folder (/Applications/NextToonz/
 NextToonz_stuff; /Applications/OpenToonz/OpenToonz_stuff before the rename and
@@ -122,7 +122,9 @@ def left_over(mark: str) -> list[int]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stuff", type=Path, help="a stuff folder to use (default: a fresh copy of the repository's)")
-    ap.add_argument("--timeout", type=float, default=600, help="seconds, 0: none (default 600)")
+    ap.add_argument("--timeout", type=float,
+                    help="seconds, 0: none (default 600; none with --guard-only: ctest has limits of its own, "
+                         "and a suite killed half-way looks like one that ran out of memory)")
     ap.add_argument("--lldb", action="append", metavar="COMMAND",
                     help="run it under lldb -b with these commands (repeatable)")
     ap.add_argument("--guard-only", action="store_true",
@@ -194,11 +196,13 @@ def main() -> int:
         # in batch mode a crash skips what is left of the -o commands for the -k ones
         run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "-k", "bt 40", "--", *run]
 
+    if args.timeout is None:
+        args.timeout = 0 if args.guard_only else 600
     child = subprocess.Popen([*sandbox, *run], env=env, cwd=cwd)
     try:
         rc = child.wait(args.timeout or None)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
-        print("run_app.py: stopped (time is up)", file=sys.stderr)
+        print(f"run_app.py: stopped, killing everything it started (time is up: --timeout {args.timeout:g})", file=sys.stderr)
         rc = 124
         child.kill()  # (ps shows no environment of the system's own programs)
         child.wait()

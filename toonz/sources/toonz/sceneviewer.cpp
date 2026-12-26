@@ -98,8 +98,8 @@
 #include "toonz/txshcell.h"
 #include "tgldisplaylistsmanager.h"
 
-TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
-TEnv::DoubleVar RotateAngle("RotateAngle", 90);
+static TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
+static TEnv::DoubleVar RotateAngle("RotateAngle", 90);
 
 void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
                 double pixelSize, double devPixRatio);
@@ -822,7 +822,6 @@ SceneViewer::SceneViewer(ImageUtils::FullScreenWidget *parent)
     , m_dpiScale(TPointD(1, 1))
     , m_compareSettings()
     , m_minZ(0)
-    , m_tableDLId(-1)
     , m_groupIndexToBeEntered(-1)
     , m_pixelSize(1)
     , m_eraserPointerOn(false)
@@ -1369,8 +1368,6 @@ void SceneViewer::initializeGL() {
     resizeGL(width(), height());
     update();
   }
-  // re-computing the display list for the table
-  m_tableDLId = -1;
 }
 
 //-----------------------------------------------------------------------------
@@ -1585,7 +1582,7 @@ void SceneViewer::drawCameraStand() {
       !m_drawCameraTest) {
     glPushMatrix();
     tglMultMatrix(m_drawTableAff);
-    ViewerDraw::drawDisk(m_tableDLId, getTableColor());
+    ViewerDraw::drawDisk(getTableColor());
     glPopMatrix();
   }
 
@@ -1763,9 +1760,9 @@ void SceneViewer::drawOverlay() {
          (m_hRuler && m_hRuler->getGuideCount()))) {
       glPushMatrix();
       tglMultMatrix(getViewMatrix());
-      ViewerDraw::drawGridAndGuides(
+      ViewerDraw::drawGuides(
           this, (m_draw3DMode) ? m_zoomScale3D : m_viewAff[m_viewMode].det(),
-          m_vRuler, m_hRuler, false);
+          m_vRuler, m_hRuler);
       glPopMatrix();
     }
 

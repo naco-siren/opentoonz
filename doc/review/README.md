@@ -14,3 +14,4 @@
 |---|---|---|
 | [canvas](canvas/README.md) | 画布 IR 迁移（Phase 1）第 2 到 9 步的 OpenGL 与 Skia 对照 | 见它的 README |
 | [phase2](phase2/README.md) | 核心去 Qt（Phase 2）里改变渲染结果的步骤：第 10a 步的动画调色板 | 见它的 README |
+| [phase3](phase3/README.md) | viewer 与工具上画布（Phase 3）：iPad 只读 viewer，工具今天的画法 | 见它的 README |

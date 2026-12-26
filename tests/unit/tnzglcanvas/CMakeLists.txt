@@ -1,9 +1,10 @@
 # Tests of the OpenGL canvas backend (tnzglcanvas), and of how far it and
 # the Skia backend agree on the same calls.
 #
-# Off by default (WITH_CANVAS_GL_TESTS): they need an OpenGL context from the
-# window system, like the golden tests, and what a driver makes of smooth
-# lines differs from machine to machine. The comparison with Skia is built
+# Off by default (WITH_CANVAS_GL_TESTS; on in the presets dev, dev-debug and
+# asan, so in the Sanitizers job): they need an OpenGL context from the window
+# system, like the golden tests, and what a driver makes of smooth lines
+# differs from machine to machine. The comparison with Skia is built
 # only with WITH_SKIA.
 
 file(GLOB NEXTTOONZ_CANVAS_GL_TEST_SOURCES CONFIGURE_DEPENDS
@@ -43,6 +44,7 @@ if(WITH_SKIA)
     target_link_libraries(nexttoonz_canvas_gl_tests PRIVATE tnzskia)
 endif()
 
+nexttoonz_gl_tests_display(nexttoonz_canvas_gl_tests)
 gtest_discover_tests(nexttoonz_canvas_gl_tests
     TEST_PREFIX "canvas_gl."
     PROPERTIES LABELS canvas_gl

@@ -37,6 +37,8 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_stage_object_threads.cpp
     ../toonzlib/test_style_threads.cpp
     ../toonzlib/test_vectorizer_progress.cpp
+    ../toonzlib/test_viewer_overlay_canvas.cpp
+    ../toonzlib/test_viewer_picture.cpp
     ../toonzlib/test_xsheet_cmds.cpp
     ../toonzlib/test_xsheet_data.cpp
     ../toonzlib/test_xsheet_ops.cpp

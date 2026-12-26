@@ -126,7 +126,7 @@ jobs:
       # failing <target>_NOT_BUILT test. A new test target goes here and in
       # tools/vm/env.sh (NT_TARGETS).
       run: |
-        targets="nexttoonz_core_tests nexttoonz_toonzlib_tests nexttoonz_toonzlib_text_tests nexttoonz_script_tests nexttoonz_fx_tests nexttoonz_plugin_tests nexttoonz_thread_tests nexttoonz_movie_tests nexttoonz_engine_tests nexttoonz_engine_levels_tests nexttoonz_engine_scenes_tests nexttoonz_engine_program_tests nexttoonz_canvas_tests nexttoonz_canvas_skia_tests tcomposer tconverter tcleanup"
+        targets="nexttoonz_core_tests nexttoonz_toonzlib_tests nexttoonz_toonzlib_text_tests nexttoonz_script_tests nexttoonz_fx_tests nexttoonz_plugin_tests nexttoonz_thread_tests nexttoonz_movie_tests nexttoonz_engine_tests nexttoonz_engine_levels_tests nexttoonz_engine_scenes_tests nexttoonz_engine_program_tests nexttoonz_canvas_tests nexttoonz_canvas_skia_tests nexttoonz_canvas_gl_tests nexttoonz_toonzlib_gl_tests nexttoonz_tools_gl_tests tcomposer tconverter tcleanup"
         echo "Building: $targets"
         ccache -z
         ninja -k 0 $targets
@@ -134,12 +134,16 @@ jobs:
 
     - name: Test
       working-directory: build/asan
-      # Unit tests (labels "core", "toonzlib", "canvas", "canvas_skia") and
+      # Unit tests (labels "core", "toonzlib", "canvas", "canvas_skia"), the
+      # tests that draw with OpenGL ("canvas_gl", each under xvfb-run) and
       # the golden renders, which run tcomposer under xvfb-run; vectors are
       # rasterised by Skia, the rest of the GL users by Mesa's software
-      # rasteriser.
+      # rasteriser. What the tools draw is kept with the results: the hashes
+      # to record for this rasteriser are in the tests' output (known issue
+      # 162).
       run: |
-        mkdir -p "$RUNNER_TEMP/results/junit"
+        mkdir -p "$RUNNER_TEMP/results/junit" "$RUNNER_TEMP/results/tool_drawings"
+        export NEXTTOONZ_TOOL_PICTURES="$RUNNER_TEMP/results/tool_drawings"
         ctest --no-tests=error --output-on-failure --timeout 900 --output-junit "$RUNNER_TEMP/results/junit/ctest.xml"
 
     - name: Upload golden renders on failure

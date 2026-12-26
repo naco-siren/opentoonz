@@ -15,6 +15,11 @@
 // for a render, also what it had to leave out (an effect the iPad does not
 // have).
 //
+// The last segment is a viewer of the same scenes (step 3 of
+// doc/nexttoonz_phase3_canvas.md): the table, the camera's box, the safe
+// areas and the field guide around the scene, moved and zoomed with the
+// fingers, two taps to go back.
+//
 // Started with --dump-camstand <folder> it draws frames of the scenes into
 // that folder (raw B G R A, the top row first) and quits: the comparison
 // with the desktop's camera stand (step 18f). With --dump-fx <folder>, every
@@ -86,7 +91,8 @@ NSString *const kSweep[] = {@"Adjust Exposure",
 const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 }  // namespace
 
-@interface DemoViewController : UIViewController <UIScrollViewDelegate>
+@interface DemoViewController
+    : UIViewController <UIScrollViewDelegate, UIGestureRecognizerDelegate>
 @end
 
 @implementation DemoViewController {
@@ -101,6 +107,11 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   NtDemoFxScene *_fxs[kFxCount];
   int _fx;
   UISegmentedControl *_fxPicker;
+  // the viewer (step 3 of doc/nexttoonz_phase3_canvas.md): its own view on
+  // top of the scroll view, panned with one finger or two, zoomed with two
+  UIImageView *_viewer;
+  UIStackView *_overlays;  // what it shows around the scene
+  NtDemoView _view;        // the pan in pixels of the screen
   int _frame;
   UISegmentedControl *_picker;
   UIScrollView *_scroll;
@@ -128,6 +139,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   }
   [titles addObject:@"Scene"];
   [titles addObject:@"Fx"];
+  [titles addObject:@"Viewer"];
   NSString *project = [NSBundle.mainBundle.resourcePath
       stringByAppendingPathComponent:@"project/reference_project"];
   NSMutableArray *sceneTitles = [NSMutableArray array];
@@ -182,6 +194,35 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _imageView.contentMode = UIViewContentModeScaleAspectFit;
   [_scroll addSubview:_imageView];
 
+  _view = {1, 0, 0, 1, 1, 1, 0, 0};
+  _viewer                        = [[UIImageView alloc] init];
+  _viewer.hidden                 = YES;
+  _viewer.userInteractionEnabled = YES;
+  [_viewer addGestureRecognizer:[[UIPanGestureRecognizer alloc]
+                                    initWithTarget:self
+                                            action:@selector(panViewer:)]];
+  [_viewer addGestureRecognizer:[[UIPinchGestureRecognizer alloc]
+                                    initWithTarget:self
+                                            action:@selector(pinchViewer:)]];
+  UITapGestureRecognizer *twice =
+      [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(resetViewer)];
+  twice.numberOfTapsRequired = 2;
+  [_viewer addGestureRecognizer:twice];
+  for (UIGestureRecognizer *g in _viewer.gestureRecognizers) g.delegate = self;
+  _overlays         = [[UIStackView alloc] init];
+  _overlays.spacing = 20;
+  _overlays.hidden  = YES;
+  for (NSString *title in @[ @"Table", @"Camera BG", @"Camera box", @"Safe area", @"Field guide" ]) {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setTitle:title forState:UIControlStateNormal];
+    button.tag = (NSInteger)_overlays.arrangedSubviews.count;
+    [button addTarget:self
+                  action:@selector(toggleOverlay:)
+        forControlEvents:UIControlEventTouchUpInside];
+    [_overlays addArrangedSubview:button];
+  }
+  [self markOverlays];
+
   _slider = [[UISlider alloc] init];
   [_slider addTarget:self action:@selector(pickFrame)
       forControlEvents:UIControlEventValueChanged];
@@ -195,7 +236,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _info.textColor = UIColor.secondaryLabelColor;
   _info.numberOfLines = 0;  // the warnings go on lines of their own
 
-  for (UIView *v in @[ _picker, _scenePicker, _edits, _fxPicker, _scroll, _slider, _play, _info ]) {
+  for (UIView *v in @[ _picker, _scenePicker, _edits, _overlays, _fxPicker, _scroll, _viewer, _slider, _play, _info ]) {
     v.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:v];
   }
@@ -209,6 +250,12 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [_fxPicker.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
     [_edits.topAnchor constraintEqualToAnchor:_scenePicker.bottomAnchor constant:8],
     [_edits.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_overlays.topAnchor constraintEqualToAnchor:_edits.topAnchor],
+    [_overlays.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],
+    [_viewer.topAnchor constraintEqualToAnchor:_scroll.topAnchor],
+    [_viewer.bottomAnchor constraintEqualToAnchor:_scroll.bottomAnchor],
+    [_viewer.leadingAnchor constraintEqualToAnchor:_scroll.leadingAnchor],
+    [_viewer.trailingAnchor constraintEqualToAnchor:_scroll.trailingAnchor],
     [_scroll.topAnchor constraintEqualToAnchor:_edits.bottomAnchor constant:8],
     [_scroll.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:12],
     [_scroll.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-12],
@@ -267,9 +314,13 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   return _current == kLevelCount + 1;
 }
 
+- (BOOL)viewerMode {
+  return _current == kLevelCount + 2;
+}
+
 - (int)frameCount {
   if ([self fxMode]) return nt_demo_fx_frame_count(_fxs[_fx]);
-  return [self sceneMode] ? nt_demo_scene_frame_count(_scenes[_scene])
+  return [self sceneMode] || [self viewerMode] ? nt_demo_scene_frame_count(_scenes[_scene])
                           : nt_demo_level_frame_count(_levels[_current]);
 }
 
@@ -308,7 +359,10 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 
 - (void)pickLevel {
   _current = (int)_picker.selectedSegmentIndex;
-  _scenePicker.hidden = ![self sceneMode];
+  _scenePicker.hidden = ![self sceneMode] && ![self viewerMode];
+  _overlays.hidden    = ![self viewerMode];
+  _viewer.hidden      = ![self viewerMode];
+  _scroll.hidden      = [self viewerMode];
   _edits.hidden       = ![self sceneMode];
   _editNote           = nil;
   _fxPicker.hidden     = ![self fxMode];
@@ -359,6 +413,10 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [self drawSceneFrame];
     return;
   }
+  if ([self viewerMode]) {
+    [self drawViewerFrame];
+    return;
+  }
   NtDemoLevel *level = _levels[_current];
   if (!level) {
     _imageView.image = nil;
@@ -395,12 +453,16 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
 }
 
 - (void)show:(const NtDemoImage &)image {
+  [self show:image in:_imageView];
+}
+
+- (void)show:(const NtDemoImage &)image in:(UIImageView *)view {
   CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
   CGContextRef bitmap = CGBitmapContextCreate(
       image.pixels, image.width, image.height, 8, image.bytes_per_row, rgb,
       kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
   CGImageRef cg = CGBitmapContextCreateImage(bitmap);
-  _imageView.image = [UIImage imageWithCGImage:cg];
+  view.image = [UIImage imageWithCGImage:cg];
   CGImageRelease(cg);
   CGContextRelease(bitmap);
   CGColorSpaceRelease(rgb);
@@ -443,6 +505,116 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   nt_demo_scene_describe(scene, _frame, sheet, sizeof sheet);
   _info.text = [_info.text stringByAppendingFormat:@"\n%@", @(sheet)];
   if (_editNote) _info.text = [_info.text stringByAppendingFormat:@"\n%@", _editNote];
+}
+
+// The scene as a viewer shows it, at the pixels of the screen, drawn again
+// for every step of a gesture: by the core, on the CPU.
+- (void)drawViewerFrame {
+  NtDemoScene *scene  = _scenes[_scene];
+  const CGFloat pixel = UIScreen.mainScreen.scale;
+  const CGSize box    = _viewer.bounds.size;
+  if (!scene || box.width <= 0 || box.height <= 0) return;
+  NtDemoImage image;
+  if (!nt_demo_viewer_render(scene, _frame, &_view, (int)std::lround(box.width * pixel),
+                             (int)std::lround(box.height * pixel), &image)) {
+    _info.text = [NSString stringWithFormat:@"%@: frame %d could not be drawn", kScenes[_scene],
+                                            _frame + 1];
+    return;
+  }
+  [self show:image in:_viewer];
+  _info.text = [NSString
+      stringWithFormat:@"%@  ·  viewer  ·  frame %d/%d  ·  %dx%d px  ·  zoom %.0f%%  ·  %.1f ms",
+                       kScenes[_scene], _frame + 1, nt_demo_scene_frame_count(scene), image.width,
+                       image.height, 100 * _view.zoom, image.milliseconds];
+  nt_demo_image_free(&image);
+}
+
+- (int *)overlay:(NSInteger)index {
+  int *const all[] = {&_view.table, &_view.color_card, &_view.camera, &_view.safe_areas,
+                      &_view.field_guide};
+  return all[index];
+}
+
+- (void)markOverlays {
+  for (UIButton *button in _overlays.arrangedSubviews)
+    button.tintColor =
+        *[self overlay:button.tag] ? UIColor.systemBlueColor : UIColor.systemGrayColor;
+}
+
+- (void)toggleOverlay:(UIButton *)button {
+  int *shown = [self overlay:button.tag];
+  *shown     = !*shown;
+  [self markOverlays];
+  [self drawFrame];
+}
+
+- (void)panViewer:(UIPanGestureRecognizer *)pan {
+  const CGPoint by    = [pan translationInView:_viewer];
+  const CGFloat pixel = UIScreen.mainScreen.scale;
+  _view.pan_x += by.x * pixel;
+  _view.pan_y -= by.y * pixel;
+  [pan setTranslation:CGPointZero inView:_viewer];
+  [self drawFrame];
+}
+
+// What is between the fingers stays there.
+- (void)pinchViewer:(UIPinchGestureRecognizer *)pinch {
+  const double zoom   = std::min(std::max(_view.zoom * pinch.scale, 0.05), 40.0);
+  const double by     = zoom / _view.zoom;
+  const CGPoint at    = [pinch locationInView:_viewer];
+  const CGFloat pixel = UIScreen.mainScreen.scale;
+  const double x      = (at.x - CGRectGetMidX(_viewer.bounds)) * pixel;
+  const double y      = (CGRectGetMidY(_viewer.bounds) - at.y) * pixel;
+  _view.pan_x         = x + (_view.pan_x - x) * by;
+  _view.pan_y         = y + (_view.pan_y - y) * by;
+  _view.zoom          = zoom;
+  pinch.scale         = 1;
+  [self drawFrame];
+}
+
+- (void)resetViewer {
+  _view.zoom  = 1;
+  _view.pan_x = _view.pan_y = 0;
+  [self drawFrame];
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)one
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
+  return one.view == _viewer && other.view == _viewer;
+}
+
+// --show-viewer <scene>: starts in the viewer (for a screenshot)
+- (void)showViewer:(int)scene {
+  _scenePicker.selectedSegmentIndex = std::min(std::max(0, scene), kSceneCount - 1);
+  _picker.selectedSegmentIndex      = kLevelCount + 2;
+  _view.safe_areas = _view.field_guide = 1;
+  [self markOverlays];
+  [self pickScene];
+}
+
+// --dump-viewer <folder>: the pictures of test_viewer_picture.cpp, for the
+// comparison with the desktop (<scene>_<view>.bgra)
+- (void)dumpViewerTo:(NSString *)folder {
+  [NSFileManager.defaultManager createDirectoryAtPath:folder
+                          withIntermediateDirectories:YES
+                                           attributes:nil
+                                                error:nil];
+  const struct {
+    NSString *name;
+    NtDemoView view;
+  } views[] = {{@"fit", {1, 0, 0, 1, 1, 1, 1, 1}},
+               {@"in", {3.5, 120, -35.5, 1, 1, 1, 1, 1}},
+               {@"out", {0.3, -60, 20, 1, 0, 1, 0, 0}}};
+  for (int i = 0; i < kSceneCount; ++i)
+    for (const auto &v : views) {
+      NtDemoImage image;
+      if (!nt_demo_viewer_render(_scenes[i], 0, &v.view, 640, 360, &image)) continue;
+      NSString *name = [NSString stringWithFormat:@"%@_%@.bgra", kScenes[i], v.name];
+      [[NSData dataWithBytes:image.pixels length:(NSUInteger)image.bytes_per_row * image.height]
+          writeToFile:[folder stringByAppendingPathComponent:name]
+           atomically:YES];
+      nt_demo_image_free(&image);
+    }
 }
 
 // A scene's frame with its effects, rendered at the camera's resolution. The
@@ -584,6 +756,17 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [controller loadViewIfNeeded];
     [controller dumpCamstandTo:args[at + 1]];
     exit(0);
+  }
+  at = [args indexOfObject:@"--dump-viewer"];
+  if (at != NSNotFound && at + 1 < args.count) {
+    [controller loadViewIfNeeded];
+    [controller dumpViewerTo:args[at + 1]];
+    exit(0);
+  }
+  at = [args indexOfObject:@"--show-viewer"];
+  if (at != NSNotFound && at + 1 < args.count) {
+    [controller loadViewIfNeeded];
+    [controller showViewer:args[at + 1].intValue];
   }
   at = [args indexOfObject:@"--dump-fx"];
   if (at != NSNotFound && at + 1 < args.count) {

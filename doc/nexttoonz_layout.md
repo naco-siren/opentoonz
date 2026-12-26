@@ -383,7 +383,7 @@ local/
 | 7 | 测试上移到 `tests/`，按 4.4 节改子目录名；clang-format workflow 的路径过滤跟着改 | 纯搬 | 紧接 6，在 Phase 2 的两步之间；Phase 2 的下一步从合并后开始 | 低到中：Phase 2 每步都加测试，要协调（模拟二：跨搬家合并 0 个内容冲突） | 1 天 | `ctest -N` 的测试名和标签与改动前相同；全部测试通过；golden 帧逐字节相同 |
 | 8 | 清理遗留：`translations_docs/`、`appveyor.yml`、`tests/skia_spike/`、`include/toonz4.6`（若已无用户）、`toonz/sources/beautification.sh`（由 hooks 取代） | 纯删 | Phase 2 第 20 步、D9 分叉时（在那之前上游还在改 `appveyor.yml`，删了每次合并都是修改/删除冲突） | 低 | 0.5 天 | 构建与 CI 绿；`git grep` 无引用 |
 | 9 | 核心库搬进 `core/`，头按 H2 分到各库；新增一个检查：核心库的包含路径里没有 `ui/`、`apps/` 的目录 | 纯搬（加一个检查） | Phase 2 第 20 步之后（库边界定型，`<库>_NOQT_SOURCES` 已删）；之后合并上游一律走 `tools/upstream/merge.sh` | 中：改写所有核心库 CMakeLists；搬家提交只含 `git mv`，CMake 改写放紧接的另一个提交，保证改名相似度 100%、`git log --follow` 和 blame 不断 | 3 到 5 天 | 归一化路径后的编译命令集合与改动前相同；全部测试、golden 通过；macOS 包的文件列表相同；无 Qt 构建与 iPad 模拟器测试通过 |
-| 10 | UI 库与程序搬进 `ui/`、`apps/`；`toonz/cmake`、`toonz/install` 搬进 `platform/macos/`；`toonz/` 顶层目录消失 | 纯搬 | Phase 3 里程碑一（合并上游 Qt6 通道）之后 | 中：`toonz/CMakeLists.txt` 是上游最常改的文件之一，搬在 Qt6 合并之后，就不再有大块的上游改动要跨搬家合并 | 2 到 3 天 | 同第 9 步；应用人工冒烟（启动、打开参考工程的副本、渲一帧） |
+| 10 | **待重新设计（2026-12-25：桌面走原生，不合 Qt6，要摆下 Qt 版和原生壳；见 plan D2）。** 原文：UI 库与程序搬进 `ui/`、`apps/`；`toonz/cmake`、`toonz/install` 搬进 `platform/macos/`；`toonz/` 顶层目录消失 | 纯搬 | Phase 3 里程碑一（合并上游 Qt6 通道）之后 | 中：`toonz/CMakeLists.txt` 是上游最常改的文件之一，搬在 Qt6 合并之后，就不再有大块的上游改动要跨搬家合并 | 2 到 3 天 | 同第 9 步；应用人工冒烟（启动、打开参考工程的副本、渲一帧） |
 | 11 | 上游构建文档（多语言 10 份）、`CONTRIBUTING.md` 的路径：改写为我们的或删除 | 工具 | 第 10 步之后，或随改名一起 | 低 | 0.5 天 | 第 3 步的链接检查 |
 | 12（可选） | 自带 libtiff 在构建目录里构建，不再在源码里 `./configure && make` | 行为（构建方式） | 第 5 步之后任何时候 | 中：三个平台的 CI 都依赖今天的做法 | 1 到 2 天 | CI 绿；新工作树不做准备即可配置；`thirdparty/` 下 `git status --ignored` 为空 |
 

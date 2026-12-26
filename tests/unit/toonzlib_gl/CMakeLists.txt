@@ -52,6 +52,7 @@ nexttoonz_stage_runtime(nexttoonz_toonzlib_gl_tests
     ffmpegio sound
 )
 
+nexttoonz_gl_tests_display(nexttoonz_toonzlib_gl_tests)
 gtest_discover_tests(nexttoonz_toonzlib_gl_tests
     TEST_PREFIX "toonzlib_gl."
     PROPERTIES LABELS canvas_gl
@@ -61,3 +62,6 @@ gtest_discover_tests(nexttoonz_toonzlib_gl_tests
 # the GPU fxs (loadShaderInterfaces() in the main), out of stdfx since
 # step 19e
 target_link_libraries(nexttoonz_toonzlib_gl_tests PRIVATE tnzstdfxgl)
+
+# tglDrawText(), the text of the overlays (test_viewer_overlay.cpp)
+target_link_libraries(nexttoonz_toonzlib_gl_tests PRIVATE ${GLUT_LIB} ${GLU_LIB})
