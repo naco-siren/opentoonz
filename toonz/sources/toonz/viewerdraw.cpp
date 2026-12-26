@@ -26,6 +26,7 @@
 #include "toonz/tcamera.h"
 #include "toonz/tproject.h"
 #include "toonz/preferences.h"
+#include "toonz/viewer/viewer3d.h"
 #include "toonz/viewer/vieweroverlay.h"
 #include "toonz/toonzfolders.h"
 #include "toonzqt/gutil.h"
@@ -250,119 +251,33 @@ void ViewerDraw::drawColorcard(UCHAR channel) {
 
 //-----------------------------------------------------------------------------
 
-void ViewerDraw::draw3DCamera(unsigned long flags, double zmin, double phi) {
-  bool cameraRef = 0 != (flags & ViewerDraw::CAMERA_REFERENCE);
-
+void ViewerDraw::draw3DCamera(unsigned long flags, double zmin,
+                              const Viewer3D::Look &look) {
   TApp *app               = TApp::instance();
   int frame               = app->getCurrentFrame()->getFrame();
-  ToonzScene *scene       = app->getCurrentScene()->getScene();
-  TXsheet *xsh            = scene->getXsheet();
+  TXsheet *xsh            = app->getCurrentScene()->getScene()->getXsheet();
   TStageObjectId cameraId = xsh->getStageObjectTree()->getCurrentCameraId();
   TAffine camAff          = xsh->getPlacement(cameraId, frame);
   double zcam             = xsh->getZ(cameraId, frame);
   TRectD rect             = getCameraRect();
 
-  double znear = 1000 + zcam - 100;
-
-  TPointD cameraCorners[4] = {camAff * rect.getP00(), camAff * rect.getP10(),
+  const TPointD corners[4] = {camAff * rect.getP00(), camAff * rect.getP10(),
                               camAff * rect.getP11(), camAff * rect.getP01()};
-  TPointD cameraCenter = 0.5 * (cameraCorners[0] + cameraCorners[2]);
 
-  T3DPointD cage[4][4];
-  std::vector<double> cageZ;
-  cageZ.push_back(znear);
-  double ztable = 0;
-  if (ztable < znear) cageZ.push_back(ztable);
-  if (zmin < znear) cageZ.push_back(zmin);
-
+  // Near the camera, on the table, at the farthest layer, at the current one
+  const double znear = 1000 + zcam - 100;
+  std::vector<double> planes(1, znear);
+  if (0 < znear) planes.push_back(0);
+  if (zmin < znear) planes.push_back(zmin);
   int columnIndex = app->getCurrentColumn()->getColumnIndex();
   if (columnIndex >= 0) {
-    TStageObjectId objId = TStageObjectId::ColumnId(columnIndex);
-    double zcur          = xsh->getZ(objId, frame);
-    if (zcur < znear) cageZ.push_back(zcur);
-  }
-  std::sort(cageZ.begin(), cageZ.end());
-  int m = (int)cageZ.size();
-
-  for (int i = 0; i < m; i++) {
-    double z  = cageZ[i];
-    double sc = (1000 + zcam - z) * 0.001;
-    for (int j = 0; j < 4; j++)
-      cage[i][j] =
-          make3dPoint(cameraCenter + sc * (cameraCorners[j] - cameraCenter), z);
+    double zcur = xsh->getZ(TStageObjectId::ColumnId(columnIndex), frame);
+    if (zcur < znear) planes.push_back(zcur);
   }
 
-  if (cameraRef) {
-    glColor3d(1.0, 0.0, 1.0);
-    glLineStipple(1, 0xFFFC);
-  } else {
-    glColor3d(1.0, 0.0, 0.0);
-    glLineStipple(1, 0xCCCC);
-  }
-  glEnable(GL_LINE_STIPPLE);
-
-  double yBigBox       = -Stage::bigBoxSize[1];
-  double xBigBox       = Stage::bigBoxSize[0];
-  if (phi < 0) xBigBox = -xBigBox;
-
-  for (int i = 0; i < m; i++) {
-    // ombre
-    glColor3d(1.0, 0.8, 0.8);
-    glBegin(GL_LINES);
-    glVertex3d(cage[i][0].x, yBigBox, cageZ[i]);
-    glVertex3d(cage[i][1].x, yBigBox, cageZ[i]);
-    glVertex3d(xBigBox, cage[i][1].y, cageZ[i]);
-    glVertex3d(xBigBox, cage[i][2].y, cageZ[i]);
-    glEnd();
-
-    glColor3d(1.0, 0.0, 0.0);
-    glBegin(GL_LINE_STRIP);
-    for (int j = 0; j < 4; j++) glVertex(cage[i][j]);
-    glVertex(cage[i][0]);
-    glEnd();
-  }
-  if (m >= 2) {
-    // ombre
-    glColor3d(1.0, 0.8, 0.8);
-    glBegin(GL_LINES);
-    glVertex3d(cage[0][0].x, yBigBox, cageZ[0]);
-    glVertex3d(cage[m - 1][0].x, yBigBox, cageZ[m - 1]);
-    glVertex3d(cage[0][1].x, yBigBox, cageZ[0]);
-    glVertex3d(cage[m - 1][1].x, yBigBox, cageZ[m - 1]);
-    glVertex3d(xBigBox, cage[0][1].y, cageZ[0]);
-    glVertex3d(xBigBox, cage[m - 1][1].y, cageZ[m - 1]);
-    glVertex3d(xBigBox, cage[0][2].y, cageZ[0]);
-    glVertex3d(xBigBox, cage[m - 1][2].y, cageZ[m - 1]);
-    glEnd();
-
-    glColor3d(1.0, 0.0, 0.0);
-    glBegin(GL_LINES);
-    for (int j = 0; j < 4; j++) {
-      glVertex(cage[0][j]);
-      glVertex(cage[m - 1][j]);
-    }
-
-    glEnd();
-  }
-  /*
-
-if(objId != cameraId)
-{
-glColor3d(1.0,0.0,1.0);
-glBegin(GL_LINE_STRIP);
-for(j=0;j<4;j++) glVertex(currentRect[j]);
-glVertex(currentRect[0]);
-glEnd();
-}
-*/
-
-  glDisable(GL_LINE_STIPPLE);
-  /*
-glPushMatrix();
-glTranslated(0,0,zcam);
-drawCamera(flags);
-glPopMatrix();
-*/
+  TLegacyGlCanvas gl;
+  Viewer3D::drawCamera(gl.canvas(), look, corners, zcam, planes,
+                       (flags & ViewerDraw::CAMERA_REFERENCE) != 0);
 }
 
 //-----------------------------------------------------------------------------

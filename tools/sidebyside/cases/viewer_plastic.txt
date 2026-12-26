@@ -1,0 +1,11 @@
+# viewer 里的 Plastic：变形后的画面、网格线，平面视图和 3D 视图。画布上方负的 y 是 viewer 标题栏的按钮：1184 是 3D 视图，1163 是相机台
+scene plastic_basic
+cell 0 1
+key right
+key right
+key right
+key right
+cell 4 0
+stroke 1184 -32
+cell 6 1
+stroke 1163 -32

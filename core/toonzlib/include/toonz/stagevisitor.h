@@ -9,6 +9,7 @@
 #include "trasterimage.h"
 #include "tpalette.h"
 #include "tvectorimage.h"
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -56,6 +57,11 @@ class Player;
 }
 
 //=============================================================================
+
+class TCanvas;
+namespace Viewer3D {
+struct Look;
+}
 
 namespace Stage {
 
@@ -191,6 +197,10 @@ DVAPI void visit(Visitor &visitor, TXshLevel *level, const TFrameId &fid,
 //! the deformation shown).
 DVAPI TStageObject *plasticDeformedObject(const Player &player,
                                           const PlasticVisualSettings &pvs);
+
+//! Where the image of \p player is, in its plane of the scene. False for a
+//! mesh, or nothing.
+DVAPI bool layerBBox(const Player &player, TRectD &bbox);
 
 //**********************************************************************************************
 //    RasterPainter's OpenGL
@@ -384,6 +394,7 @@ private:
   int m_hiddenMaskLevel = 0;  //!< Masks drawn without a stencil: not shown
   int m_missing        = 0;      //!< See missing()
   FrameRecord *m_record = nullptr;  //!< See setRecord()
+  const Viewer3D::Look *m_look = nullptr;  //!< See setLook()
 
   //! Something cannot be drawn on m_target (or anywhere): false when the
   //! painter is to give up, true when it goes on without it.
@@ -391,6 +402,9 @@ private:
 
   //! Blends \p ras (premultiplied) on what is drawn on, at \p pos.
   bool putRaster(const TRaster32P &ras, const TPoint &pos);
+  //! Calls \p draw with a canvas on m_target, in the coordinates the view's
+  //! affine goes to. False, without calling it, if there is none.
+  bool onTarget(const std::function<void(TCanvas &)> &draw);
 
 public:
   RasterPainter(const TDimension &dim, const TAffine &viewAff,
@@ -434,6 +448,11 @@ public:
   */
   void setTarget(const TRaster32P &target) { m_target = target; }
   bool hasTargetFailed() const { return m_targetFailed; }
+
+  //! With a target only: the scene in the 3D view, each layer in its plane
+  //! as \p look has it (instead of the painter's affine), with its shadows.
+  //! To be visited with VisitArgs::m_camera3d. \p look is not copied.
+  void setLook(const Viewer3D::Look *look) { m_look = look; }
 
   //! What could not be drawn on the raster (decision Q17.1-C): normally the
   //! painter stops at the first such thing (the caller then starts again

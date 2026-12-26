@@ -52,7 +52,10 @@
 #include <memory>
 
 #include "toonz/stagevisitor.h"
+#include "toonz/viewer/stagemesh.h"
+#include "toonz/viewer/viewer3d.h"
 #include "toonz/withoutopengl.h"
+#include "tcanvasutil.h"
 #include "tvectorrasterizer.h"
 
 //**********************************************************************************************
@@ -374,6 +377,18 @@ bool RasterPainter::putRaster(const TRaster32P &ras, const TPoint &pos) {
   }
   gl->drawPixels(ras, pos);
   return true;
+}
+
+//-----------------------------------------------------------------------------
+
+bool RasterPainter::onTarget(const std::function<void(TCanvas &)> &draw) {
+  if (!m_target) return false;
+  return TVectorRasterizer::drawOnCanvas(m_target, [&](TCanvas &canvas) {
+    // the origin of the view is the raster's centre
+    canvas.concat(
+        TCanvasAffine::translation(0.5 * m_dim.lx, 0.5 * m_dim.ly));
+    draw(canvas);
+  });
 }
 
 //-----------------------------------------------------------------------------
@@ -755,6 +770,22 @@ void RasterPainter::onImage(const Stage::Player &player) {
     return;
   }
 
+  if (m_look) {
+    // each layer in its own plane
+    m_viewAff = m_look->plane(player.m_z);
+    TRectD layer;
+    if (!Stage::plasticDeformedObject(player, m_vs.m_plasticVisualSettings) &&
+        (player.m_onionSkinDistance == c_noOnionSkin ||
+         player.m_onionSkinDistance == 0) &&
+        layerBBox(player, layer)) {
+      flushRasterImages();
+      onTarget([&](TCanvas &canvas) {
+        canvas.concat(toCanvas(m_viewAff));
+        Viewer3D::drawLayerShadow(canvas, layer, m_look->phi);
+      });
+    }
+  }
+
   // Attempt Plastic-deformed drawing
   // For now generating icons of plastic-deformed image causes crash as
   // QOffscreenSurface is created outside the gui thread.
@@ -767,11 +798,13 @@ void RasterPainter::onImage(const Stage::Player &player) {
   // (The scene icon is asked about first. Whether this is the interface's
   // thread was a comparison with qGuiApp's until step 17.1d; without
   // OpenGL it is never.)
-  if (obj && !m_vs.m_forSceneIcon && gl && gl->canDrawPlasticHere()) {
-    if (m_target) {
-      cannotDraw(WithoutOpenGl::Plastic);  // the deformation is drawn with OpenGL
-      return;
-    }
+  if (obj && !m_vs.m_forSceneIcon && m_target) {
+    flushRasterImages();
+    if (!onTarget([&](TCanvas &canvas) {
+          StageMesh::drawDeformed(canvas, obj, player, m_viewAff);
+        }))
+      cannotDraw(WithoutOpenGl::Plastic);
+  } else if (obj && !m_vs.m_forSceneIcon && gl && gl->canDrawPlasticHere()) {
     flushRasterImages();
     gl->drawPlasticDeformedImage(obj, player, m_vs, m_viewAff);
   } else {
@@ -788,7 +821,12 @@ void RasterPainter::onImage(const Stage::Player &player) {
       if (m_target || m_record) {
         // drawMeshImage() draws nothing unless one of these is on
         const PlasticVisualSettings &pvs = m_vs.m_plasticVisualSettings;
-        if (pvs.m_drawMeshesWireframe || pvs.m_drawSO || pvs.m_drawRigidity)
+        if (!pvs.m_drawMeshesWireframe && !pvs.m_drawSO && !pvs.m_drawRigidity)
+          return;
+        flushRasterImages();
+        if (m_record || !onTarget([&](TCanvas &canvas) {
+              StageMesh::draw(canvas, mi.getPointer(), player, m_vs, m_viewAff);
+            }))
           cannotDraw(WithoutOpenGl::Mesh);
         return;
       }
@@ -1159,6 +1197,25 @@ TStageObject *plasticDeformedObj(const Stage::Player &player,
 }
 
 }  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool Stage::layerBBox(const Player &player, TRectD &bbox) {
+  const TImageP image = player.image();
+  if (const TVectorImageP vi = image)
+    bbox = vi->getBBox();
+  else if (const TRasterImageP ri = image) {
+    // from the image's coordinates to the level's
+    bbox = ri->getBBox();
+    bbox -= ri->getRaster()->getCenterD() - convert(ri->getOffset());
+  } else if (const TToonzImageP ti = image) {
+    bbox = ti->getBBox();
+    bbox -= ti->getRaster()->getCenterD();
+  } else
+    return false;
+  bbox = player.m_placement * player.m_dpiAff * bbox;
+  return true;
+}
 
 //-----------------------------------------------------------------------------
 

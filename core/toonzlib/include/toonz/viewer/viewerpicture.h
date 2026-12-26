@@ -5,10 +5,11 @@
 
 // A frame of the scene as a viewer shows it, drawn into a raster on the CPU:
 // the background, the table and the colour card, the scene's columns, the
-// overlays (step 3 of doc/nexttoonz_phase3_canvas.md). Read only: no tools,
-// no onion skin, no 3D. The iPad demo shell's viewer; the desktop's draws
+// overlays (step 3 of doc/nexttoonz_phase3_canvas.md); or the 3D view of it
+// (step 5). Read only: no tools, no onion skin. The iPad demo shell's viewer; the desktop's draws
 // the same parts itself (SceneViewer::paintGL()).
 
+#include "toonz/viewer/viewer3d.h"
 #include "toonz/viewer/vieweroverlay.h"
 
 #include "traster.h"
@@ -42,6 +43,14 @@ struct Options {
   TPixel32 tableColor = TPixel32(153, 166, 179);
   std::vector<ViewerOverlay::SafeArea> safeAreaList;
   ViewerOverlay::TextPainter text;  //!< None: no names, no numbers.
+
+  //! The columns' planes one behind the other, seen as \p look says instead
+  //! of \p view. Around the scene there is then only the
+  //! camera and the colour card.
+  bool in3d = false;
+  Viewer3D::Look look;
+
+  bool meshes = true;  //!< The wires of the Plastic meshes.
 };
 
 //! The view that shows the whole of frame \p row's camera in a picture of

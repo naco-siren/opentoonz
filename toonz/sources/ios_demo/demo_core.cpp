@@ -52,6 +52,7 @@
 #include "tundo.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <chrono>
 #include <cstdlib>
@@ -427,6 +428,11 @@ int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,
                    TScale(view->zoom) *
                    ViewerPicture::fitCamera(&scene->scene, 0, out->getSize(),
                                             0.9);
+    options.in3d       = view->view_3d;
+    options.look.pan   = TPointD(view->pan_x, view->pan_y);
+    options.look.zoom  = std::sqrt(std::fabs(options.view.det()));
+    options.look.phi   = view->phi;
+    options.look.theta = view->theta;
     options.table      = view->table;
     options.colorCard  = view->color_card;
     options.camera     = view->camera;

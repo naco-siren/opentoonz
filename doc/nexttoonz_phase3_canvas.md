@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.4，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 记第 1 到 3 步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.4，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
@@ -282,7 +282,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 2 | 叠加层经 IR；`ViewerDraw` 改成取数据加调用 | 逐像素不变 | 与第 1 步的对照物逐像素比；并排对照全量 |
 | 3 | 演示壳的只读 viewer（7.4 节） | 桌面不变 | iPad 模拟器与桌面 Skia 后端逐字节比 |
 | 4 | `SceneViewer` 其余部分：白底、预览红框、运动路径、状态文字；局部剪裁（立体框见 8.4 节，没有搬） | 逐像素不变 | 同第 2 步 |
-| 5 | 场景内容：`RasterPainterGl` 的 10 个函数经 GL 画布，`OpenGlPainter` 改成逐层仿射；Plastic、网格在 Skia 上也能画 | 2D 不变；3D 视图可能有零星像素，单列 | 像素对照；新增的 Skia 画法另立基线 |
+| 5 | 场景内容：网格、3D 视图的影线和相机经画布；Plastic、网格、3D 视图在 CPU 上也能画（原定还有 `RasterPainterGl` 的贴图和 `OpenGlPainter` 的逐层仿射，没有搬，原因见 8.4 节） | 2D 不变；3D 视图可能有零星像素，单列 | 像素对照；新增的 Skia 画法另立基线 |
 | 6 | 输入去 Qt：`TMouseEvent`、按键事件、`TToolViewport` | 不变 | 编译加 appdrive 全部记录 |
 | 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`。分批：编辑工具与特效手柄；骨架与 Plastic；选择、几何、控制点；笔刷、橡皮、填充；辅助线；其余 | 逐像素不变 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
 | 8 | `ImagePainter`（flipbook、预览）、`PlaneViewer` 与 9 个小样图、色轮、LUT | 目标不变 | 像素对照 |
@@ -296,7 +296,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 - **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上还没有摘要，先只查“画了东西、两遍相同”，待补（已知问题 162）。
 - **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
-第 1 到第 4 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
+第 1 到第 5 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 
 ### 8.2 像素基线怎样立
 
@@ -348,7 +348,17 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 
 改画的次序补不齐：地板或墙的投影窄于 3 到 20 像素时先画中线，另加一档缩放后的 648 个视角里，相同的约 310 个，差 1 到 4 像素的约 250 个，差 100 像素以上的仍有 14 到 22 个，都是几乎侧对着人的角度。
 
-建议：Qt5 版的立体框留着 GL，画面不变；原生壳用画家算法的画法，差别只在几乎侧对的角度里两种浅灰谁压着谁。`draw3DCamera` 用 `GL_ALWAYS` 画，不受影响，和第 5 步的 3D 画家一起搬。
+建议：Qt5 版的立体框留着 GL，画面不变；原生壳用画家算法的画法，差别只在几乎侧对的角度里两种浅灰谁压着谁。`draw3DCamera` 用 `GL_ALWAYS` 画，不受影响，第 5 步搬了。原生壳的画法已经写好（`Viewer3D::drawBox`），演示壳在用。
+
+**第 5 步，场景内容。** 目标是让没有 OpenGL 的壳画得出桌面 viewer 里的场景；桌面上能一份代码两边用的，就换成同一份。
+
+- **3D 视图**：`toonz/viewer/viewer3d.h`。`Look`（平移、缩放、两个角度）给出每一层平面的二维仿射，影线、相机框、立体框都按它画。`RasterPainter::setLook()` 让 CPU 画家逐层换仿射，`ViewerPicture` 加了 3D 选项。
+- **网格与 Plastic**：`toonz/viewer/stagemesh.h`。网格线、堆叠次序、刚度的着色两边共用；变形后的画面在 CPU 上用画布的三角网格加贴图画，栅格、Toonz 栅格、矢量、子摄影表都能贴。以前 CPU 画家遇到它们只能放弃。
+- **演示壳**：Viewer 分段多了“3D”按钮（单指转动，双指平移、缩放），多了 `stage_showcase`、`plastic_basic` 两个场景。图在 `doc/review/canvas/viewer_3d/`。
+- 桌面的画面：网格和影线与旧画法逐像素相同（`toonzlib_gl` 的 `StageMeshGl`、`Viewer3DGl`，旧画法抄在测试里）。相机框改成先投影再画，80 个视角里 16 个差 1 到 4 像素，是舍入。并排对照 `viewer_rest`、新加的 `viewer_plastic`，画布与改之前 0 处不同（与 033db2564 比，只多 165 的那四条线）。
+- CPU 画的 Plastic 与 GL 的位置相同，边缘不同：GL 的贴图是阶梯边，CPU 的有抗锯齿。
+
+**留在 GL 上的**，与原计划不同：`RasterPainterGl` 的贴图（`GLRasterPainter`、`glDrawPixels`）、桌面的 Plastic 贴图、`OpenGlPainter` 用 GL 矩阵的 3D 平移、遮罩（Q7）、颜色遮罩。理由：Q1 定下来以后，GL 画家只有 Qt5 版在用，原生壳走 `RasterPainter` 的 CPU 路，将来接 Metal 后端。这些贴图带着显存缓存，搬到 GL 画布上画面不会更好，只多一份出错的机会。
 
 ---
 

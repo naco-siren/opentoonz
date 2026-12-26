@@ -45,6 +45,7 @@
 #include "toonz/txshsimplelevel.h"
 #include "toonz/tcamera.h"
 #include "toonz/stage2.h"
+#include "toonz/viewer/viewer3d.h"
 #include "toonz/stage.h"
 #include "toonz/stageplayer.h"
 #include "toonz/stagevisitor.h"
@@ -1547,6 +1548,7 @@ void SceneViewer::drawCameraStand() {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_ALWAYS);
     glClear(GL_DEPTH_BUFFER_BIT);
+    glGetDoublev(GL_MODELVIEW_MATRIX, m_flatMatrix);
     glPushMatrix();
     mult3DMatrix();
   } else
@@ -1727,9 +1729,18 @@ void SceneViewer::drawOverlay() {
       if (m_draw3DMode) f |= ViewerDraw::CAMERA_3D;
       if (m_previewMode == SUBCAMERA_PREVIEW || m_editPreviewSubCamera)
         f |= ViewerDraw::SUBCAMERA;
-      if (m_draw3DMode)
-        ViewerDraw::draw3DCamera(f, m_minZ, m_phi3D);
-      else {
+      if (m_draw3DMode) {
+        // it projects itself what it draws
+        Viewer3D::Look look;
+        look.pan   = m_pan3D;
+        look.zoom  = m_zoomScale3D;
+        look.phi   = m_phi3D;
+        look.theta = m_theta3D;
+        glPushMatrix();
+        glLoadMatrixd(m_flatMatrix);
+        ViewerDraw::draw3DCamera(f, m_minZ, look);
+        glPopMatrix();
+      } else {
         glPushMatrix();
         tglMultMatrix(m_drawCameraAff);
         m_pixelSize = sqrt(tglGetPixelSize2()) * getDevPixRatio();
