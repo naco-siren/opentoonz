@@ -570,7 +570,8 @@ MVP 范围：画、播、xsheet 基本编辑、导入导出。不追求与桌面
 - **Qt5 在开发机和 CI 上的寿命。** Qt5 应用要活到 AppKit 版追平为止，而它靠 Homebrew 的 qt@5。2026-12-25 用 `brew info` 只读查询：qt@5 自 2026-05-19 起弃用（“not supported upstream”），**2027-05-19 停用**，没有替代配方；Intel 的预编译包只剩 sonoma 一个。停用之后 `brew install` 会拒绝安装，已装的不受影响。
   - CI：安装脚本把配方钉在旧的 homebrew-core 提交上（`ci-scripts/macos/brew_install.sh`）。但 Homebrew 是在运行时拿停用日期与当天比较的，钉住的配方如果已写着这个日期，到期后同样装不上。钉住的提交里写没写、旧的预编译包会留多久，都未核实。
   - 本机（Intel iMac，已装 5.15.19，204 MB）：平时没事，怕的是误升级、误卸载，或它依赖的包被升级到不兼容的版本。直接加载的有 freetype、gettext、glib、jpeg-turbo、libpng、libtiff、md4c、pcre2、sqlite、webp、zstd。
-  - 建议，**未动手，等所有者定**：(1) 本机把 `/usr/local/Cellar/qt@5/5.15.19` 连同上面 11 个依赖的 Cellar 目录打包进 `local/cache/qt5/`，附清单和校验和，写一个还原脚本并在临时目录里试过；(2) 本机再 `brew pin qt@5`，防误升级；(3) CI 在 2027 年 5 月之前改为用自存的 Qt 5.15 包（放本仓库的 Release 或 Actions 缓存，后者会过期，只能作加速），Intel 与 arm64 各一份；(4) 退路是从 Qt 官方源码自编一次。Linux 用发行版的 Qt5，不受 Homebrew 影响。
+  - 建议，(2) 起**未动手，等所有者定**：(1) 本机归档：**已做（2026-12-25）**，见下条；(2) 本机再 `brew pin qt@5`，防误升级；(3) CI 在 2027 年 5 月之前改为用自存的 Qt 5.15 包（放本仓库的 Release 或 Actions 缓存，后者会过期，只能作加速），Intel 与 arm64 各一份；(4) 退路是从 Qt 官方源码自编一次。Linux 用发行版的 Qt5，不受 Homebrew 影响。
+  - 本机归档在 `local/cache/qt5/5.15.19-x86_64/`（92 MB），由 `tools/setup/qt5_archive.py make` 从 Cellar 只读打包，没有调用 brew。包括 qt@5 和它实际连着的 17 个包（上面说的 11 个是直接依赖，还有 6 个是依赖的依赖）。演练：`restore` 恢复到一个临时前缀（改写库里的路径并重新签名），用它从空目录配置、编出整个 `dev`（1204 步），15 个 Qt 模块都取自恢复的那份；经沙箱渲三个场景 36 帧全过，加载的 Qt 没有一个来自 Homebrew。只归档了 Intel 的；arm64 的机器手边没有。
 - **macOS runner 性能。** M1 标准 runner 为 3 vCPU 7 GB，预计对 88 万行 C++ 的全量构建偏慢，Phase 0 启用后实测。缓解：ccache、分模块构建、必要时拆 job。
 - **Skia 构建重量。** 上游只支持 GN 构建。缓解：vcpkg 或预编译二进制，见待定事项。
 - **单人项目的阶段跨度。** Phase 2 与 Phase 3 并列最长，各 6 到 9 人月，且 Phase 2 全程用户不可见。缓解：每个子项（线程、路径、模型、命令搬迁）独立合并，每次合并后 golden 必须通过。
