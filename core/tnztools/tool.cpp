@@ -869,7 +869,7 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
             uiText("QObject",
                    QT_TRANSLATE_NOOP("QObject",
                                      "The current tool cannot be used on: ")) +
-            uiText("QObject", types[i].name);
+            uiText("TTool", types[i].name);
 
         std::wstring allowedLevels;
 
@@ -885,7 +885,7 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
                   if (!allowedLevels.empty())
                     allowedLevels +=
                         uiText("QObject", QT_TRANSLATE_NOOP("QObject", ", "));
-                  allowedLevels += uiText("QObject", types[i].name);
+                  allowedLevels += uiText("TTool", types[i].name);
                 }
               }
             }
