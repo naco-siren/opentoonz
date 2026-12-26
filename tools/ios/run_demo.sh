@@ -51,10 +51,12 @@ fi
 ls "$skia"/out/*/libskia.a > /dev/null 2>&1 ||
   fail "指定的目录里没有 Skia 预编译包（skia-pack）：$skia" \
        "核对参数或 NEXTTOONZ_IOS_SKIA；都不给，就用本机共用缓存里的那一份。"
-[ -f "$root/thirdparty/tiff-4.0.3/libtiff/tif_config.h" ] ||
-  fail "这个检出里的 libtiff 还没配置过。" \
+tiff_config=$root/thirdparty/tiff-4.0.3/libtiff/tif_config.h
+if [ ! -f "$tiff_config" ] || grep -qE '^#define (LZMA|JBIG)_SUPPORT' "$tiff_config"; then
+  fail "这个检出里的 libtiff 还没配置过，或者配置带上了 iPad 没有的库（lzma、jbig）。" \
        "在终端运行下面这一行（一两分钟，不下载），然后再运行一次本脚本：
-  (cd $(printf %q "$root/thirdparty/tiff-4.0.3") && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-jbig && make)"
+  (cd $(printf %q "$root/thirdparty/tiff-4.0.3") && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-lzma --disable-jbig && make)"
+fi
 
 # --- the core, as the iPad tests build it, and the app
 echo "编核心（第一次要几分钟，之后只编改过的）……"

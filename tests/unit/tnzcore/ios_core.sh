@@ -193,7 +193,7 @@ done
 # the desktop build (tif_config.h, tiffconf.h are not in git).
 ios_tiffsrc=$ios_third/tiff-4.0.3/libtiff
 if [ ! -f "$ios_tiffsrc/tif_config.h" ] || [ ! -f "$ios_tiffsrc/tiffconf.h" ]; then
-  echo "libtiff is not configured: run ./configure in thirdparty/tiff-4.0.3 first, as the desktop build does" >&2
+  echo "libtiff is not configured: run ./configure --disable-lzma --disable-jbig in thirdparty/tiff-4.0.3 first, as the desktop build does" >&2
   return 1
 fi
 mkdir -p "$ios_out/tiff"

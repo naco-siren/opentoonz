@@ -208,11 +208,13 @@ fi
 # --- bundled libtiff, in this checkout -----------------------------------------------
 if [ "$want_tiff" = 1 ]; then
     echo "libtiff:"
+    # as CI configures it; Homebrew's xz would be found otherwise, which the
+    # iPad does not have
     tiff=$src/thirdparty/tiff-4.0.3
     if [ -f "$tiff/libtiff/.libs/libtiff.a" ]; then
         status libtiff "present in $tiff"
     else
-        (cd "$tiff" && CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-jbig > config.log.bootstrap 2>&1 \
+        (cd "$tiff" && CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-lzma --disable-jbig > config.log.bootstrap 2>&1 \
             && make -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" > make.log.bootstrap 2>&1) \
             || { echo "libtiff build failed; see $tiff/*.log.bootstrap" >&2; exit 1; }
         status libtiff "built in $tiff"
