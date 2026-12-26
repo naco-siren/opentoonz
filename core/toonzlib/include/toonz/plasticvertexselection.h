@@ -3,12 +3,11 @@
 #ifndef PLASTICVERTEXSELECTION_H
 #define PLASTICVERTEXSELECTION_H
 
-// TnzQt includes
-#include "toonzqt/multipleselection.h"
+#include "toonz/multipleselection.h"
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZQT_EXPORTS
+#ifdef TOONZLIB_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

@@ -7,11 +7,11 @@
 
 // TnzLib includes
 #include <toonz/tapplication.h>
-#include <toonz/txshlevelhandle.h>
-#include <toonz/txsheethandle.h>
+#include <toonz/txshlevelhandlecore.h>
+#include <toonz/txsheethandlecore.h>
 #include <toonz/txsheet.h>
-#include <toonz/tframehandle.h>
-#include <toonz/tobjecthandle.h>
+#include <toonz/tframehandlecore.h>
+#include <toonz/tobjecthandlecore.h>
 #include <toonz/dpiscale.h>
 
 // TnzCore includes

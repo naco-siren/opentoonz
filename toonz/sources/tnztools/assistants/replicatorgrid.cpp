@@ -11,7 +11,6 @@
 //*****************************************************************************************
 
 class TReplicatorGrid final : public TReplicator {
-  Q_DECLARE_TR_FUNCTIONS(TReplicatorGrid)
 public:
   const TStringId m_idFixAngle;
   const TStringId m_idFixSkew;
@@ -52,21 +51,37 @@ public:
     addProperty( createCountProperty(m_idCountBInv, getCountBInv(), 0) );
   }
 
-  
-  static QString getLocalName()
-    { return tr("Replicator Grid"); }
+  static std::wstring getLocalName() {
+    return uiText("TReplicatorGrid",
+                  QT_TRANSLATE_NOOP("TReplicatorGrid", "Replicator Grid"));
+  }
 
-    
   void updateTranslation() const override {
     TReplicator::updateTranslation();
-    setTranslation(m_idFixAngle, tr("Fix Angle"));
-    setTranslation(m_idFixSkew, tr("Fix Skew"));
-    setTranslation(m_idMirrorA, tr("Mirror A"));
-    setTranslation(m_idMirrorB, tr("Mirror B"));
-    setTranslation(m_idCountA, tr("Count A"));
-    setTranslation(m_idCountAInv, tr("Inv. Count A"));
-    setTranslation(m_idCountB, tr("Count B"));
-    setTranslation(m_idCountBInv, tr("Inv. Count B"));
+    setTranslation(m_idFixAngle,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Fix Angle")));
+    setTranslation(m_idFixSkew,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Fix Skew")));
+    setTranslation(m_idMirrorA,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Mirror A")));
+    setTranslation(m_idMirrorB,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Mirror B")));
+    setTranslation(m_idCountA,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Count A")));
+    setTranslation(m_idCountAInv, uiText("TReplicatorGrid",
+                                         QT_TRANSLATE_NOOP("TReplicatorGrid",
+                                                           "Inv. Count A")));
+    setTranslation(m_idCountB,
+                   uiText("TReplicatorGrid",
+                          QT_TRANSLATE_NOOP("TReplicatorGrid", "Count B")));
+    setTranslation(m_idCountBInv, uiText("TReplicatorGrid",
+                                         QT_TRANSLATE_NOOP("TReplicatorGrid",
+                                                           "Inv. Count B")));
   }
 
   
@@ -325,7 +340,6 @@ public:
     }
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

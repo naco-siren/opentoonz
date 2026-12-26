@@ -4,31 +4,12 @@
 #include "tropcm.h"
 #include "tpixelutils.h"
 
-#include <QColor>
-
 namespace {
 
-static QVector<QRgb> colorTable;
-
-QImage rasterToQImage(const TRasterP &ras, bool premultiplied = false) {
-  QImage image;
-  if (TRaster32P ras32 = ras)
-    image = QImage(ras->getRawData(), ras->getLx(), ras->getLy(),
-                   premultiplied ? QImage::Format_ARGB32_Premultiplied
-                                 : QImage::Format_ARGB32);
-  else if (TRasterGR8P ras8 = ras) {
-    image = QImage(ras->getRawData(), ras->getLx(), ras->getLy(),
-                   ras->getWrap(), QImage::Format_Indexed8);
-    image.setColorTable(colorTable);
-  }
-  return image;
-}
-
-//----------------------------------------------------------------------------------
 // drawOrderMode : 0=OverAll, 1=UnderAll, 2=PaletteOrder
 void putOnRasterCM(const TRasterCM32P &out, const TRaster32P &in, int styleId,
                    int drawOrderMode, bool lockAlpha,
-                   const QSet<int> &aboveStyleIds) {
+                   const std::set<int> &aboveStyleIds) {
   if (!out.getPointer() || !in.getPointer()) return;
   assert(out->getSize() == in->getSize());
   int x, y;
@@ -111,7 +92,7 @@ void putOnRasterCM(const TRasterCM32P &out, const TRaster32P &in, int styleId,
                                : std::min(255 - inPix->m, outPix->getTone());
         bool chooseOutPixInk = outPix->getTone() < 255 - inPix->m ||
                                (outPix->getTone() == 255 - inPix->m &&
-                                aboveStyleIds.contains(outPix->getInk()));
+                                aboveStyleIds.count(outPix->getInk()) > 0);
         int ink = !sameStyleId && chooseOutPixInk ? outPix->getInk() : styleId;
         *outPix = TPixelCM32(ink, outPix->getPaint(), tone);
       }
@@ -152,21 +133,6 @@ void eraseFromRasterCM(const TRasterCM32P &out, const TRaster32P &in,
   }
 }
 
-//----------------------------------------------------------------------------------
-
-TRasterP rasterFromQImage(
-    const QImage &image)  // no need of const& - Qt uses implicit sharing...
-{
-  QImage::Format format = image.format();
-  if (format == QImage::Format_ARGB32 ||
-      format == QImage::Format_ARGB32_Premultiplied)
-    return TRaster32P(image.width(), image.height(), image.width(),
-                      (TPixelRGBM32 *)image.bits(), false);
-  if (format == QImage::Format_Indexed8)
-    return TRasterGR8P(image.width(), image.height(), image.bytesPerLine(),
-                       (TPixelGR8 *)image.bits(), false);
-  return TRasterP();
-}
 }  // namespace
 
 //=======================================================
@@ -175,21 +141,13 @@ TRasterP rasterFromQImage(
 //
 //=======================================================
 
-BluredBrush::BluredBrush(const TRaster32P &ras, int size,
-                         const QRadialGradient &gradient, bool doDynamicOpacity)
+BluredBrush::BluredBrush(const TRaster32P &ras, const BrushPad &pad,
+                         bool doDynamicOpacity)
     : m_ras(ras)
-    , m_size(size)
     , m_lastPoint(0, 0)
     , m_oldOpacity(0)
-    , m_enableDynamicOpacity(doDynamicOpacity) {
-  m_rasImage = rasterToQImage(m_ras, false);
-  m_gradient = gradient;
-
-  if (colorTable.size() == 0) {
-    int i;
-    for (i = 0; i < 256; i++) colorTable.append(QColor(i, i, i).rgb());
-  }
-}
+    , m_enableDynamicOpacity(doDynamicOpacity)
+    , m_pad(pad) {}
 
 //----------------------------------------------------------------------------------
 
@@ -204,21 +162,9 @@ void BluredBrush::addPoint(const TThickPoint &p, double opacity, bool keepDistan
     if (dist < d*d)
       return;
   }
-  
-  double radius      = p.thick * 0.5;
-  double brushRadius = m_size * 0.5;
-  double scaleFactor = radius / brushRadius;
 
-  QPainter painter(&m_rasImage);
-  painter.setRenderHint(QPainter::Antialiasing);
-  painter.setPen(Qt::NoPen);
-  painter.setBrush(m_gradient);
-  painter.setTransform(QTransform(scaleFactor, 0.0, 0.0, scaleFactor,
-                                  p.x - radius, p.y - radius),
-                       false);
-  if (m_enableDynamicOpacity) painter.setOpacity(opacity);
-  painter.drawEllipse(0, 0, m_size, m_size);
-  painter.end();
+  TToolRaster::instance()->addTip(m_ras, m_pad, p,
+                                  m_enableDynamicOpacity ? opacity : 1.0);
 
   m_lastPoint  = p;
   m_oldOpacity = opacity;
@@ -229,40 +175,24 @@ void BluredBrush::addPoint(const TThickPoint &p, double opacity, bool keepDistan
 void BluredBrush::addArc(const TThickPoint &pa, const TThickPoint &pb,
                          const TThickPoint &pc, double opacityA,
                          double opacityC) {
-  QPainter painter(&m_rasImage);
-  painter.setRenderHint(QPainter::Antialiasing);
-  painter.setPen(Qt::NoPen);
-  // painter.setBrush(m_gradient);
-
   TThickQuadratic q(pa, pb, pc);
-  double brushRadius = m_size * 0.5;
-  double t           = 0;
+  double t = 0;
   while (t <= 1) {
     t = getNextPadPosition(q, t);
     if (t > 1) break;
-    TThickPoint point  = q.getThickPoint(t);
-    double radius      = point.thick * 0.5;
-    double scaleFactor = radius / brushRadius;
-
-    painter.setTransform(QTransform(scaleFactor, 0.0, 0.0, scaleFactor,
-                                    point.x - radius, point.y - radius),
-                         false);
+    TThickPoint point = q.getThickPoint(t);
     if (m_enableDynamicOpacity) {
       double opacity = opacityA + ((opacityC - opacityA) * t);
       if (fabs(opacity - m_oldOpacity) > 0.01)
         opacity =
             opacity > m_oldOpacity ? m_oldOpacity + 0.01 : m_oldOpacity - 0.01;
-      painter.setOpacity(opacity);
-      painter.setCompositionMode(QPainter::CompositionMode_DestinationAtop);
       m_oldOpacity = opacity;
-      painter.setBrush(QColor(0, 0, 0, 255));
+      TToolRaster::instance()->stampDisk(m_ras, point, opacity);
     } else
-      painter.setBrush(m_gradient);
-    painter.drawEllipse(0, 0, m_size, m_size);
+      TToolRaster::instance()->addTip(m_ras, m_pad, point, 1.0);
 
     m_lastPoint = point;
   }
-  painter.end();
 }
 
 //----------------------------------------------------------------------------------
@@ -302,44 +232,8 @@ void BluredBrush::updateDrawing(const TRasterP ras, const TRasterP rasBackup,
   TRect rasRect    = ras->getBounds();
   TRect targetRect = bbox * rasRect;
   if (targetRect.isEmpty()) return;
-  QImage image = rasterToQImage(ras, true);
-  QRect qTargetRect(targetRect.x0, targetRect.y0, targetRect.getLx(),
-                    targetRect.getLy());
-
-  QImage app(qTargetRect.size(), QImage::Format_ARGB32_Premultiplied);
-  QPainter p2(&app);
-  p2.setBrush(QColor(color.r, color.g, color.b));
-  p2.drawRect(app.rect().adjusted(-1, -1, 0, 0));
-  p2.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-  p2.drawImage(QPoint(), m_rasImage, qTargetRect);
-  p2.end();
-
-  if (ras->getPixelSize() == 4) {
-    QPainter p(&image);
-    p.setClipRect(qTargetRect);
-    p.setCompositionMode(QPainter::CompositionMode_Source);
-    p.drawImage(qTargetRect, rasterToQImage(rasBackup, true), qTargetRect);
-    p.end();
-
-    p.begin(&image);
-    p.setOpacity(m_enableDynamicOpacity ? 1 : opacity);
-    p.drawImage(qTargetRect, app, app.rect());
-    p.end();
-  } else {
-    QImage targetImage = rasterToQImage(rasBackup).copy(qTargetRect);
-    targetImage        = targetImage.convertToFormat(
-        QImage::Format_ARGB32_Premultiplied, colorTable);
-
-    QPainter p(&targetImage);
-    p.setOpacity(m_enableDynamicOpacity ? 1 : opacity);
-    p.drawImage(QPoint(), app, app.rect());
-    p.end();
-    targetImage =
-        targetImage.convertToFormat(QImage::Format_Indexed8, colorTable);
-
-    TRasterGR8P targetRas = rasterFromQImage(targetImage);
-    ras->copy(targetRas, targetRect.getP00());
-  }
+  TToolRaster::instance()->paint(ras, rasBackup, m_ras, color, targetRect,
+                                 m_enableDynamicOpacity ? 1 : opacity);
 }
 
 //----------------------------------------------------------------------------------
@@ -351,41 +245,7 @@ void BluredBrush::eraseDrawing(const TRasterP ras, const TRasterP rasBackup,
   TRect rasRect    = ras->getBounds();
   TRect targetRect = bbox * rasRect;
   if (targetRect.isEmpty()) return;
-  QRect qTargetRect(targetRect.x0, targetRect.y0, targetRect.getLx(),
-                    targetRect.getLy());
-  if (ras->getPixelSize() == 4) {
-    QImage image = rasterToQImage(ras, true);
-    QPainter p(&image);
-    p.setClipRect(qTargetRect);
-    p.setCompositionMode(QPainter::CompositionMode_Source);
-    p.drawImage(qTargetRect, rasterToQImage(rasBackup, true), qTargetRect);
-    p.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-    p.setOpacity(opacity);
-    p.drawImage(qTargetRect, m_rasImage, qTargetRect);
-    p.end();
-  } else if (ras->getPixelSize() != 4) {
-    QImage targetImage = rasterToQImage(rasBackup).copy(qTargetRect);
-    targetImage        = targetImage.convertToFormat(
-        QImage::Format_ARGB32_Premultiplied, colorTable);
-
-    QImage app(qTargetRect.size(), QImage::Format_ARGB32_Premultiplied);
-    QPainter p2(&app);
-    p2.setBrush(QColor(255, 255, 255));
-    p2.drawRect(app.rect().adjusted(-1, -1, 0, 0));
-    p2.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-    p2.drawImage(QPoint(), m_rasImage, qTargetRect);
-    p2.end();
-
-    QPainter p(&targetImage);
-    p.setOpacity(opacity);
-    p.drawImage(QPoint(), app, app.rect());
-    p.end();
-    targetImage =
-        targetImage.convertToFormat(QImage::Format_Indexed8, colorTable);
-
-    TRasterGR8P targetRas = rasterFromQImage(targetImage);
-    ras->copy(targetRas, targetRect.getP00());
-  }
+  TToolRaster::instance()->erase(ras, rasBackup, m_ras, targetRect, opacity);
 }
 
 //----------------------------------------------------------------------------------

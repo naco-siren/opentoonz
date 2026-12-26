@@ -19,8 +19,7 @@
 #include "toonz/txshsimplelevel.h"
 #include "toonz/preferences.h"
 
-#include "toonzqt/icongenerator.h"
-#include "toonzqt/dvdialog.h"
+#include "tools/toolservices.h"
 
 #include "tools/toolhandlecore.h"
 #include "tools/stylepicker.h"
@@ -95,7 +94,7 @@ public:
     if (level) {
       std::vector<TFrameId> fids;
       level->getFids(fids);
-      invalidateIcons(level, fids);
+      TToolServices::instance()->levelIconsChanged(level, fids);
     }
   }
 
@@ -106,10 +105,11 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("RGB Picker (R%1, G%2, B%3)")
-        .arg(QString::number((int)m_newValue.r))
-        .arg(QString::number((int)m_newValue.g))
-        .arg(QString::number((int)m_newValue.b))).toStdWString();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "RGB Picker (R%1, G%2, B%3)")),
+        {std::to_wstring((int)m_newValue.r), std::to_wstring((int)m_newValue.g),
+         std::to_wstring((int)m_newValue.b)});
   }
 
 private:
@@ -117,10 +117,8 @@ private:
     std::vector<TFrameId> fids;
     if (!m_level) return;
     m_level->getFids(fids);
-    unsigned int i;
-    for (i = 0; i < fids.size(); i++)
-      IconGenerator::instance()->invalidate(m_level.getPointer(), fids[i]);
-    IconGenerator::instance()->invalidateSceneIcon();
+    TToolServices::instance()->levelIconsChanged(m_level.getPointer(), fids);
+    TToolServices::instance()->sceneIconChanged();
     TTool::getApplication()->getCurrentScene()->notifySceneChanged();
   }
 };
@@ -176,7 +174,7 @@ void setCurrentColorWithUndo(const TPixel32 &color) {
   if (level) {
     std::vector<TFrameId> fids;
     level->getFids(fids);
-    invalidateIcons(level, fids);
+    TToolServices::instance()->levelIconsChanged(level, fids);
   }
 }
 
@@ -217,13 +215,23 @@ RGBPickerTool::RGBPickerTool()
 //---------------------------------------------------------
 
 void RGBPickerTool::updateTranslation() {
-  m_pickType.setQStringName(tr("Type:"));
-  m_pickType.setItemUIName(NORMAL_PICK, tr("Normal"));
-  m_pickType.setItemUIName(RECT_PICK, tr("Rectangular"));
-  m_pickType.setItemUIName(FREEHAND_PICK, tr("Freehand"));
-  m_pickType.setItemUIName(POLYLINE_PICK, tr("Polyline"));
+  m_pickType.setUINameW(
+      uiText("RGBPickerTool", QT_TRANSLATE_NOOP("RGBPickerTool", "Type:")));
+  m_pickType.setItemUINameW(
+      NORMAL_PICK,
+      uiText("RGBPickerTool", QT_TRANSLATE_NOOP("RGBPickerTool", "Normal")));
+  m_pickType.setItemUINameW(
+      RECT_PICK, uiText("RGBPickerTool",
+                        QT_TRANSLATE_NOOP("RGBPickerTool", "Rectangular")));
+  m_pickType.setItemUINameW(
+      FREEHAND_PICK,
+      uiText("RGBPickerTool", QT_TRANSLATE_NOOP("RGBPickerTool", "Freehand")));
+  m_pickType.setItemUINameW(
+      POLYLINE_PICK,
+      uiText("RGBPickerTool", QT_TRANSLATE_NOOP("RGBPickerTool", "Polyline")));
 
-  m_passivePick.setQStringName(tr("Passive Pick"));
+  m_passivePick.setUINameW(uiText(
+      "RGBPickerTool", QT_TRANSLATE_NOOP("RGBPickerTool", "Passive Pick")));
 }
 
 //---------------------------------------------------------
@@ -252,7 +260,7 @@ void RGBPickerTool::onImageChanged() {
     if (level) {
       std::vector<TFrameId> fids;
       level->getFids(fids);
-      invalidateIcons(level, fids);
+      TToolServices::instance()->levelIconsChanged(level, fids);
     }
   }
   m_makePick = false;

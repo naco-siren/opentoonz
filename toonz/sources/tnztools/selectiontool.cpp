@@ -319,7 +319,9 @@ public:
   }
   int getSize() const override { return sizeof(*this) + sizeof(*m_tool); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Move Center")).toStdWString(); }
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Center"));
+  }
 };
 
 //=============================================================================
@@ -938,10 +940,18 @@ FreeDeformer *SelectionTool::getFreeDeformer(int index) const {
 //-----------------------------------------------------------------------------
 
 void SelectionTool::updateTranslation() {
-  m_strokeSelectionType.setQStringName(tr("Type:"));
-  m_strokeSelectionType.setItemUIName(RECT_SELECTION, tr("Rectangular"));
-  m_strokeSelectionType.setItemUIName(FREEHAND_SELECTION, tr("Freehand"));
-  m_strokeSelectionType.setItemUIName(POLYLINE_SELECTION, tr("Polyline"));
+  m_strokeSelectionType.setUINameW(
+      uiText("SelectionTool", QT_TRANSLATE_NOOP("SelectionTool", "Type:")));
+  m_strokeSelectionType.setItemUINameW(
+      RECT_SELECTION,
+      uiText("SelectionTool",
+             QT_TRANSLATE_NOOP("SelectionTool", "Rectangular")));
+  m_strokeSelectionType.setItemUINameW(
+      FREEHAND_SELECTION,
+      uiText("SelectionTool", QT_TRANSLATE_NOOP("SelectionTool", "Freehand")));
+  m_strokeSelectionType.setItemUINameW(
+      POLYLINE_SELECTION,
+      uiText("SelectionTool", QT_TRANSLATE_NOOP("SelectionTool", "Polyline")));
 }
 //-----------------------------------------------------------------------------
 

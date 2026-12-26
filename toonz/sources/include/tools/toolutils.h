@@ -14,6 +14,7 @@
 #include "tpixel.h"
 #include "tfilepath.h"
 #include "tpalette.h"
+#include "tconvert.h"
 
 // TnzLib includes
 #include "toonz/txshsimplelevel.h"
@@ -22,10 +23,10 @@
 #include "tools/tool.h"
 
 #include "historytypes.h"
+#include "tools/toolraster.h"
 
-// Qt includes
-#include <QString>
-#include <QMenu>
+#include <functional>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -108,7 +109,7 @@ void drawRectWhitArrow(TToolPainter &painter, const TPointD &pos, double r);
 
 //-----------------------------------------------------------------------------
 
-QRadialGradient getBrushPad(int size, double hardness);
+BrushPad getBrushPad(int size, double hardness);
 
 //-----------------------------------------------------------------------------
 
@@ -118,7 +119,7 @@ void drawCursor(TToolPainter &painter, TToolViewport *viewer, TPointD pos,
 
 //! Divide il primo rettangolo in piu' sottorettsngoli, in base all'intersezione
 //! con il secondo
-QList<TRect> splitRect(const TRect &first, const TRect &second);
+std::vector<TRect> splitRect(const TRect &first, const TRect &second);
 
 //-----------------------------------------------------------------------------
 
@@ -182,13 +183,14 @@ public:
             bool renumberedLevel        = TTool::m_isLevelRenumbererd);
   ~TToolUndo();
 
-  virtual QString getToolName() { return QString("Tool"); }
+  virtual std::wstring getToolName() { return L"Tool"; }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("%1   Level : %2  Frame : %3")
-        .arg(getToolName())
-        .arg(QString::fromStdWString(m_level->getName()))
-        .arg(QString::number(m_frameId.getNumber()))).toStdWString();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "%1   Level : %2  Frame : %3")),
+        {getToolName(), m_level->getName(),
+         std::to_wstring(m_frameId.getNumber())});
   }
 
   void onAdd() override;
@@ -211,7 +213,7 @@ public:
   int getSize() const override;
   void undo() const override;
 
-  QString getToolName() override { return QString("Raster Tool"); }
+  std::wstring getToolName() override { return L"Raster Tool"; }
 };
 
 //================================================================================================
@@ -276,7 +278,10 @@ public:
   void undo() const override;
   int getSize() const override;
 
-  QString getToolName() override { return QObject::tr("Modify Stroke Tool"); }
+  std::wstring getToolName() override {
+    return uiText("QObject",
+                  QT_TRANSLATE_NOOP("QObject", "Modify Stroke Tool"));
+  }
 };
 
 //-----------------------------------------------------------------------------
@@ -299,7 +304,10 @@ public:
   void redo() const override;
   int getSize() const override;
 
-  QString getToolName() override { return QObject::tr("Modify Stroke Tool"); }
+  std::wstring getToolName() override {
+    return uiText("QObject",
+                  QT_TRANSLATE_NOOP("QObject", "Modify Stroke Tool"));
+  }
 };
 
 //-----------------------------------------------------------------------------
@@ -322,7 +330,7 @@ public:
   void redo() const override;
   int getSize() const override;
 
-  QString getToolName() override { return QString("Vector Brush Tool"); }
+  std::wstring getToolName() override { return L"Vector Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -345,9 +353,8 @@ public:
   void redo() const override;
   int getSize() const override;
 
-  QString getToolName() override {
-    return QString("Geometric Tool : %1")
-        .arg(QString::fromStdString(m_primitiveName));
+  std::wstring getToolName() override {
+    return L"Geometric Tool : " + ::to_wstring(m_primitiveName);
   }
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
@@ -367,7 +374,7 @@ public:
   ~UndoFullColorPencil();
   void redo() const override;
   int getSize() const override;
-  QString getToolName() override { return QString("Geometric Tool"); }
+  std::wstring getToolName() override { return L"Geometric Tool"; }
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
 
@@ -389,7 +396,9 @@ public:
   void undo() const override;
   void redo() const override;
   int getSize() const override;
-  std::wstring getHistoryString() override { return (QObject::tr("Modify Spline")).toStdWString(); }
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Modify Spline"));
+  }
   int getHistoryType() override { return HistoryType::ControlPointEditorTool; }
 };
 
@@ -428,34 +437,16 @@ public:
            500;
   }
 
-  QString getToolName() override { return QString("Control Point Editor"); }
+  std::wstring getToolName() override { return L"Control Point Editor"; }
   int getHistoryType() override { return HistoryType::ControlPointEditorTool; }
 };
 
 //-----------------------------------------------------------------------------
-//
-// DragMenu
-//
 
-class DragMenu : public QMenu {
-public:
-  DragMenu();
-  QAction *exec(const QPoint &p, QAction *action = 0);
-
-protected:
-  void mouseReleaseEvent(QMouseEvent *e) override;
-};
-
-//-----------------------------------------------------------------------------
-//
-// ChooseColumnMenu
-//
-
-class ColumChooserMenu final : public DragMenu {
-public:
-  ColumChooserMenu(TXsheet *xsh, const std::vector<int> &columnIndexes);
-  int execute();
-};
+//! Asks which of the columns, the last one first, in a menu; \p answer gets
+//! the column's index, -1 if none is chosen.
+void chooseColumn(TXsheet *xsh, const std::vector<int> &columnIndexes,
+                  std::function<void(int columnIndex)> answer);
 
 //-----------------------------------------------------------------------------
 

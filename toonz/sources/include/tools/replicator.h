@@ -23,7 +23,6 @@
 //*****************************************************************************************
 
 class DVAPI TReplicator : public TAssistantBase {
-  Q_DECLARE_TR_FUNCTIONS(TReplicator)
 public:
   typedef std::vector<TPointD> PointList;
   
@@ -65,6 +64,5 @@ public:
 protected:
   TIntProperty* createCountProperty(const TStringId &id, int def = 1, int min = 1, int max = 0);
 };
-
 
 #endif

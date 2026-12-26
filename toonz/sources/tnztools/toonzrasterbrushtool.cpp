@@ -12,11 +12,10 @@
 #include "tools/cursors.h"
 
 // TnzQt includes
-#include "toonzqt/dvdialog.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "toonz/brushpresetbridge.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/styleselection.h"
+#include "toonz/tselection.h"
 #include "tundo.h"
 
 // TnzLib includes
@@ -50,8 +49,6 @@
 #include "tsystem.h"
 
 #include "trop.h"
-
-// Qt includes
 
 using namespace ToolUtils;
 
@@ -415,7 +412,7 @@ namespace {
 enum DrawOrder { OverAll = 0, UnderAll, PaletteOrder };
 
 void getAboveStyleIdSet(int styleId, TPaletteP palette,
-                        QSet<int> &aboveStyles) {
+                        std::set<int> &aboveStyles) {
   if (!palette) return;
   for (int p = 0; p < palette->getPageCount(); p++) {
     TPalette::Page *page = palette->getPage(p);
@@ -461,10 +458,9 @@ public:
                                       m_selective, 0, m_modifierLockAlpha,
                                       !m_isPencil, m_isPaletteOrder);
     if (m_isPaletteOrder) {
-      QSet<int> aboveStyleIds;
+      std::set<int> aboveStyleIds;
       getAboveStyleIdSet(m_styleId, image->getPalette(), aboveStyleIds);
-      rasterTrack.setAboveStyleIds(
-          std::set<int>(aboveStyleIds.begin(), aboveStyleIds.end()));
+      rasterTrack.setAboveStyleIds(aboveStyleIds);
     }
     rasterTrack.setPointsSequence(m_points);
     rasterTrack.generateStroke(m_isPencil, m_isStraight);
@@ -478,7 +474,7 @@ public:
   int getSize() const override {
     return sizeof(*this) + TRasterUndo::getSize();
   }
-  QString getToolName() override { return QString("Brush Tool"); }
+  std::wstring getToolName() override { return L"Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -516,12 +512,12 @@ public:
     TRasterCM32P ras       = image->getRaster();
     TRasterCM32P backupRas = ras->clone();
     TRaster32P workRaster(ras->getSize());
-    QRadialGradient brushPad = ToolUtils::getBrushPad(m_maxThick, m_hardness);
+    BrushPad brushPad = ToolUtils::getBrushPad(m_maxThick, m_hardness);
     workRaster->clear();
-    BluredBrush brush(workRaster, m_maxThick, brushPad, false);
+    BluredBrush brush(workRaster, brushPad, false);
 
     if (m_drawOrder == PaletteOrder) {
-      QSet<int> aboveStyleIds;
+      std::set<int> aboveStyleIds;
       getAboveStyleIdSet(m_styleId, image->getPalette(), aboveStyleIds);
       brush.setAboveStyleIds(aboveStyleIds);
     }
@@ -571,7 +567,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Brush Tool"); }
+  std::wstring getToolName() override { return L"Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -579,7 +575,7 @@ public:
 
 class MyPaintBrushUndo final : public TRasterUndo {
   TPoint m_offset;
-  QString m_id;
+  std::string m_id;
 
 public:
   MyPaintBrushUndo(TTileSetCM32 *tileSet, TXshSimpleLevel *level,
@@ -589,8 +585,8 @@ public:
       : TRasterUndo(tileSet, level, frameId, isFrameCreated, isLevelCreated, 0)
       , m_offset(offset) {
     static int counter = 0;
-    m_id = QString("MyPaintBrushUndo") + QString::number(counter++);
-    TImageCache::instance()->add(m_id.toStdString(),
+    m_id               = "MyPaintBrushUndo" + std::to_string(counter++);
+    TImageCache::instance()->add(m_id,
                                  TToonzImageP(ras, TRect(ras->getSize())));
   }
 
@@ -602,8 +598,7 @@ public:
     TToonzImageP image = getImage();
     TRasterCM32P ras   = image->getRaster();
 
-    TImageP srcImg =
-        TImageCache::instance()->get(m_id.toStdString(), false)->cloneImage();
+    TImageP srcImg = TImageCache::instance()->get(m_id, false)->cloneImage();
     TToonzImageP tSrcImg = srcImg;
     assert(tSrcImg);
     ras->copy(tSrcImg->getRaster(), m_offset);
@@ -616,7 +611,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Brush Tool"); }
+  std::wstring getToolName() override { return L"Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -993,27 +988,69 @@ TPointD ToonzRasterBrushTool::getCenteredCursorPos(
 //-------------------------------------------------------------------------------------------------------
 
 void ToonzRasterBrushTool::updateTranslation() {
-  m_rasThickness.setQStringName(tr("Size"));
-  m_hardness.setQStringName(tr("Hardness:"));
-  m_smooth.setQStringName(tr("Smooth:"));
-  m_drawOrder.setQStringName(tr("Draw Order:"));
-  m_drawOrder.setItemUIName(L"Over All", tr("Over All"));
-  m_drawOrder.setItemUIName(L"Under All", tr("Under All"));
-  m_drawOrder.setItemUIName(L"Palette Order", tr("Palette Order"));
-  m_modifierSize.setQStringName(tr("Size"));
+  m_rasThickness.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Size")));
+  m_hardness.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Hardness:")));
+  m_smooth.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Smooth:")));
+  m_drawOrder.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Draw Order:")));
+  m_drawOrder.setItemUINameW(
+      L"Over All",
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Over All")));
+  m_drawOrder.setItemUINameW(
+      L"Under All",
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Under All")));
+  m_drawOrder.setItemUINameW(
+      L"Palette Order",
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Palette Order")));
+  m_modifierSize.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Size")));
 
-  // m_filled.setQStringName(tr("Filled"));
-  m_preset.setQStringName(tr("Preset:"));
-  m_preset.setItemUIName(CUSTOM_WSTR, tr("<custom>"));
-  m_pencil.setQStringName(tr("Pencil"));
-  m_pressure.setQStringName(tr("Pressure"));
-  m_modifierEraser.setQStringName(tr("Eraser"));
-  m_eraserMode.setQStringName(tr("Mode:"));
-  m_eraserMode.setItemUIName(L"Lines", tr("Lines"));
-  m_eraserMode.setItemUIName(L"Areas", tr("Areas"));
-  m_eraserMode.setItemUIName(L"Lines & Areas", tr("Lines & Areas"));
-  m_modifierLockAlpha.setQStringName(tr("Lock Alpha"));
-  m_assistants.setQStringName(tr("Assistants"));
+  m_preset.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Preset:")));
+  m_preset.setItemUINameW(
+      CUSTOM_WSTR,
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "<custom>")));
+  m_pencil.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Pencil")));
+  m_pressure.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Pressure")));
+  m_modifierEraser.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Eraser")));
+  m_eraserMode.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Mode:")));
+  m_eraserMode.setItemUINameW(
+      L"Lines", uiText("ToonzRasterBrushTool",
+                       QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Lines")));
+  m_eraserMode.setItemUINameW(
+      L"Areas", uiText("ToonzRasterBrushTool",
+                       QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Areas")));
+  m_eraserMode.setItemUINameW(
+      L"Lines & Areas",
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Lines & Areas")));
+  m_modifierLockAlpha.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Lock Alpha")));
+  m_assistants.setUINameW(
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "Assistants")));
 }
 
 //---------------------------------------------------------------------------------------------------
@@ -1024,8 +1061,7 @@ void ToonzRasterBrushTool::onActivate() {
   if (m_firstTime) {
     m_firstTime = false;
 
-    std::wstring wpreset =
-        QString::fromStdString(RasterBrushPreset.getValue()).toStdWString();
+    std::wstring wpreset = ::to_wstring(RasterBrushPreset.getValue());
     if (wpreset != CUSTOM_WSTR) {
       initPresets();
       if (!m_preset.isValue(wpreset)) wpreset = CUSTOM_WSTR;
@@ -1040,7 +1076,7 @@ void ToonzRasterBrushTool::onActivate() {
   setWorkAndBackupImages();
 
   updateModifiers();
-  m_brushTimer.start();
+  m_brushTimerStart     = std::chrono::steady_clock::now();
   m_skipStrokeUntilDown = false;
   // TODO:app->editImageOrSpline();
 }
@@ -1378,10 +1414,9 @@ void ToonzRasterBrushTool::inputPaintTrackPoint(const TTrackPoint &point,
       // if the drawOrder mode = "Palette Order",
       // get styleId list which is above the current style in the palette
       if (drawOrder == PaletteOrder) {
-        QSet<int> aboveStyleIds;
+        std::set<int> aboveStyleIds;
         getAboveStyleIdSet(m_painting.styleId, ri->getPalette(), aboveStyleIds);
-        handler->brush.setAboveStyleIds(
-            std::set<int>(aboveStyleIds.begin(), aboveStyleIds.end()));
+        handler->brush.setAboveStyleIds(aboveStyleIds);
       }
       track.handler = handler;
     }
@@ -1408,11 +1443,11 @@ void ToonzRasterBrushTool::inputPaintTrackPoint(const TTrackPoint &point,
     // init brush
     BluredStroke *handler;
     if (firstPoint) {
-      handler = new BluredStroke(m_workRas, maxThick, m_brushPad, false);
+      handler = new BluredStroke(m_workRas, m_brushPad, false);
       // if the drawOrder mode = "Palette Order",
       // get styleId list which is above the current style in the palette
       if (drawOrder == PaletteOrder) {
-        QSet<int> aboveStyleIds;
+        std::set<int> aboveStyleIds;
         getAboveStyleIdSet(m_painting.styleId, ri->getPalette(), aboveStyleIds);
         handler->brush.setAboveStyleIds(aboveStyleIds);
       }
@@ -1731,7 +1766,7 @@ void ToonzRasterBrushTool::updateWorkAndBackupRasters(const TRect &rect) {
     if (enlargedRect.isEmpty()) return;
 
     TRect lastRect     = m_workBackupRect * ras->getBounds();
-    QList<TRect> rects = ToolUtils::splitRect(enlargedRect, lastRect);
+    std::vector<TRect> rects = ToolUtils::splitRect(enlargedRect, lastRect);
     for (int i = 0; i < rects.size(); i++) {
       if (m_painting.myPaint.isActive && m_painting.myPaint.eraser)
         m_workRas->extract(rects[i])->clear();
@@ -1817,7 +1852,10 @@ void ToonzRasterBrushTool::initPresets() {
 
   m_preset.deleteAllValues();
   m_preset.addValue(CUSTOM_WSTR);
-  m_preset.setItemUIName(CUSTOM_WSTR, tr("<custom>"));
+  m_preset.setItemUINameW(
+      CUSTOM_WSTR,
+      uiText("ToonzRasterBrushTool",
+             QT_TRANSLATE_NOOP("ToonzRasterBrushTool", "<custom>")));
 
   std::set<BrushData>::const_iterator it, end = presets.end();
   for (it = presets.begin(); it != end; ++it) m_preset.addValue(it->m_name);
@@ -1889,9 +1927,7 @@ void ToonzRasterBrushTool::loadPreset() {
             if (BrushPresetBridge::isNonDestructiveMode()) {
               if (TSelection *sel =
                       app->getCurrentSelection()->getSelection())
-                if (TStyleSelection *ss =
-                        dynamic_cast<TStyleSelection *>(sel))
-                  ss->selectNone();
+                if (sel->isStyleSelection()) sel->selectNone();
 
               int matchIdx =
                   BrushPresetBridge::findMatchingStyleInPalette(palette, newStyle);
@@ -2020,9 +2056,9 @@ void ToonzRasterBrushTool::loadPreset() {
 
 //------------------------------------------------------------------
 
-void ToonzRasterBrushTool::addPreset(QString name) {
+void ToonzRasterBrushTool::addPreset(const std::wstring &name) {
   // Build the preset
-  BrushData preset(name.toStdWString());
+  BrushData preset(name);
 
   preset.m_min = m_rasThickness.getValue().first;
   preset.m_max = m_rasThickness.getValue().second;
@@ -2176,8 +2212,10 @@ void ToonzRasterBrushTool::onColorStyleChanged() {
 //------------------------------------------------------------------
 
 double ToonzRasterBrushTool::restartBrushTimer() {
-  double dtime = m_brushTimer.nsecsElapsed() * 1e-9;
-  m_brushTimer.restart();
+  const auto now = std::chrono::steady_clock::now();
+  const double dtime =
+      std::chrono::duration<double>(now - m_brushTimerStart).count();
+  m_brushTimerStart = now;
   return dtime;
 }
 

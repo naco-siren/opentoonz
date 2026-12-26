@@ -15,7 +15,6 @@
 //*****************************************************************************************
 
 class TAssistantLine final : public TAssistant {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantVanishingPoint)
 public:
   const TStringId m_idRestricktA;
   const TStringId m_idRestricktB;
@@ -32,7 +31,7 @@ protected:
 public:
   TAssistantLine(TMetaObject &object);
 
-  static QString getLocalName();
+  static std::wstring getLocalName();
 
   void updateTranslation() const override;
 
@@ -79,6 +78,5 @@ public:
   void draw(TToolPainter &painter, TToolViewport *viewer,
             bool enabled) const override;
 };
-
 
 #endif

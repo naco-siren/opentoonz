@@ -10,8 +10,7 @@
 #include "toonz/tselection.h"
 #include "toonz/tselectionhandlecore.h"
 #include "toonz/tclipboard.h"
-#include "toonzqt/dvdialog.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 
 // TnzLib includes
 #include "toonz/tframehandlecore.h"
@@ -24,6 +23,7 @@
 #include "toonz/palettecontrollercore.h"
 #include "toonz/txshsimplelevel.h"
 #include "tools/toolhandlecore.h"
+#include "tools/toolservices.h"
 
 // TnzExt includes
 #include "ext/plasticskeleton.h"
@@ -31,11 +31,7 @@
 
 // TnzCore includes
 #include "tundo.h"
-#include "tfunctorinvoker.h"
-
-// Qt includes
-#include <QApplication>
-#include <QString>
+#include "tthreadmessage.h"
 
 // tcg includes
 #include "tcg/tcg_macros.h"
@@ -470,31 +466,45 @@ TTool::ToolType PlasticTool::getToolType() const {
 void PlasticTool::updateTranslation() {
   const int modeIndex = m_mode.getIndex();
 
-  m_mode.setQStringName(tr("Mode:"));
+  m_mode.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Mode:")));
   m_mode.deleteAllValues();
-  m_mode.addValue(tr("Edit Mesh").toStdWString());
-  m_mode.addValue(tr("Paint Rigid").toStdWString());
-  m_mode.addValue(tr("Build Skeleton").toStdWString());
-  m_mode.addValue(tr("Animate").toStdWString());
+  m_mode.addValue(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Edit Mesh")));
+  m_mode.addValue(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Paint Rigid")));
+  m_mode.addValue(uiText("PlasticTool",
+                         QT_TRANSLATE_NOOP("PlasticTool", "Build Skeleton")));
+  m_mode.addValue(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Animate")));
   if (modeIndex >= 0 && modeIndex < MODES_COUNT)
     m_mode.setIndex(modeIndex);
   else
     m_mode.setIndex(BUILD_IDX);
 
-  m_vertexName.setQStringName(tr("Vertex Name:"));
-  m_interpolate.setQStringName(tr("Allow Stretching"));
-  m_snapToMesh.setQStringName(tr("Snap To Mesh"));
-  m_thickness.setQStringName(tr("Thickness"));
+  m_vertexName.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Vertex Name:")));
+  m_interpolate.setUINameW(uiText(
+      "PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Allow Stretching")));
+  m_snapToMesh.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Snap To Mesh")));
+  m_thickness.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Thickness")));
 
-  m_rigidValue.setQStringName("");
+  m_rigidValue.setUINameW(std::wstring());
   m_rigidValue.deleteAllValues();
-  m_rigidValue.addValue(tr("Rigid").toStdWString());
-  m_rigidValue.addValue(tr("Flex").toStdWString());
+  m_rigidValue.addValue(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Rigid")));
+  m_rigidValue.addValue(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Flex")));
 
-  m_globalKey.setQStringName(tr("Global Key"));
-  m_keepDistance.setQStringName(tr("Keep Distance"));
-  m_minAngle.setQStringName(tr("Angle Bounds"));
-  m_maxAngle.setQStringName("");
+  m_globalKey.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Global Key")));
+  m_keepDistance.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Keep Distance")));
+  m_minAngle.setUINameW(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Angle Bounds")));
+  m_maxAngle.setUINameW(std::wstring());
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -644,16 +654,13 @@ void PlasticTool::onChange() {
   static bool refresh = false;  // Accessible from locals since static
 
   struct locals {
-    struct RefreshFunctor final : public TFunctorInvoker::BaseFunctor {
-      void operator()() override {
-        refresh = false;
-        l_plasticTool.storeSkeletonId();  // Calls ::sdFrame()
+    static void refreshNow() {
+      refresh = false;
+      l_plasticTool.storeSkeletonId();  // Calls ::sdFrame()
 
-        // This is needed to repaint the xsheet (not automatic otherwise)
-        TTool::getApplication()->getCurrentObject()->notifyObjectIdChanged(
-            false);
-      }
-    };
+      // This is needed to repaint the xsheet (not automatic otherwise)
+      TTool::getApplication()->getCurrentObject()->notifyObjectIdChanged(false);
+    }
   };  // locals
 
   // Using invalidate/update and delayed invocation to prevent multiple calls to
@@ -662,9 +669,7 @@ void PlasticTool::onChange() {
 
   if (!refresh) {
     refresh = true;
-    QMetaObject::invokeMethod(TFunctorInvoker::instance(), "invoke",
-                              Qt::QueuedConnection,
-                              Q_ARG(void *, new locals::RefreshFunctor));
+    TThread::mainThreadDispatcher()->post(&locals::refreshNow);
   }
 
   // Passing through Qt's event system to compress repaints in a single one
@@ -767,12 +772,14 @@ void PlasticTool::onSelectionChanged() {
     m_vertexName.setValue(vx.name());
     m_interpolate.setValue(vx.m_interpolate);
 
-    m_minAngle.setValue((vx.m_minAngle == -l_dmax)
-                            ? L""
-                            : QString::number(vx.m_minAngle).toStdWString());
-    m_maxAngle.setValue((vx.m_maxAngle == l_dmax)
-                            ? L""
-                            : QString::number(vx.m_maxAngle).toStdWString());
+    m_minAngle.setValue(
+        (vx.m_minAngle == -l_dmax)
+            ? L""
+            : ::to_wstring(toStringAsQString(vx.m_minAngle, 6)));
+    m_maxAngle.setValue(
+        (vx.m_maxAngle == l_dmax)
+            ? L""
+            : ::to_wstring(toStringAsQString(vx.m_maxAngle, 6)));
 
     vd = m_sd->vertexDeformation(skelId, m_svSel);
   } else {
@@ -970,25 +977,35 @@ void PlasticTool::pasteDeformation_undo() {
 
   const PlasticSkeletonDeformationP &oldSd =
       obj->getPlasticSkeletonDeformation();
-  if (oldSd) {
-    // A skeleton already exists. Ask the user if it has to be replaced.
-    bool replace = DVGui::MsgBox(tr("A group of skeletons already exists for "
-                                    "current column. Replacing it will also "
-                                    "substitute any existing vertex "
-                                    "animation.\n\nDo you want to continue?"),
-                                 tr("Ok"), tr("Cancel")) == 1;
-
-    if (!replace) return;
-  }
 
   // Clone the whole skeleton deformation (skeleton itself included)
-  SkDP newSd(new PlasticSkeletonDeformation(*data->m_sd));
+  const SkDP newSd(new PlasticSkeletonDeformation(*data->m_sd));
 
-  // Insert the undo and perform the op
-  TUndoManager::manager()->add(new PasteDeformationUndo(newSd));
+  auto paste = [newSd] {
+    TStageObject *obj = ::stageObject();
+    if (!obj) return;
 
-  obj->setPlasticSkeletonDeformation(newSd);
-  ::invalidateXsheet();
+    // Insert the undo and perform the op
+    TUndoManager::manager()->add(new PasteDeformationUndo(newSd));
+
+    obj->setPlasticSkeletonDeformation(newSd);
+    ::invalidateXsheet();
+  };
+  if (!oldSd) return paste();
+
+  // A skeleton already exists. Ask the user if it has to be replaced.
+  TToolServices::instance()->ask(
+      uiText("PlasticTool",
+             QT_TRANSLATE_NOOP("PlasticTool",
+                               "A group of skeletons already exists for "
+                               "current column. Replacing it will also "
+                               "substitute any existing vertex "
+                               "animation.\n\nDo you want to continue?")),
+      {uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Ok")),
+       uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Cancel"))},
+      0, [paste](int button) {
+        if (button == 1) paste();
+      });
 }
 
 //------------------------------------------------------------------------
@@ -1188,13 +1205,15 @@ void PlasticTool::leftButtonUp(const TPointD &pos, const TMouseEvent &me) {
 void PlasticTool::addContextMenuItems(TToolMenu &menu) {
   // Add global actions
   if (m_sd && m_sd->skeleton(::skeletonId())) {
-    menu.addAction(tr("Copy Skeleton").toStdWString(),
+    menu.addAction(uiText("PlasticTool",
+                          QT_TRANSLATE_NOOP("PlasticTool", "Copy Skeleton")),
                    [] { l_plasticTool.copySkeleton(); });
   }
 
   if (dynamic_cast<const PlasticSkeletonPMime *>(
           TClipboard::instance()->data())) {
-    menu.addAction(tr("Paste Skeleton").toStdWString(),
+    menu.addAction(uiText("PlasticTool",
+                          QT_TRANSLATE_NOOP("PlasticTool", "Paste Skeleton")),
                    [] { l_plasticTool.pasteSkeleton_undo(); });
   }
 
@@ -1217,18 +1236,24 @@ void PlasticTool::addContextMenuItems(TToolMenu &menu) {
   }
 
   // Add view actions
-  menu.addToggle(tr("Show Mesh").toStdWString(), m_pvs.m_drawMeshesWireframe,
-                 [](bool on) { l_plasticTool.onShowMeshToggled(on); });
+  menu.addToggle(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Show Mesh")),
+      m_pvs.m_drawMeshesWireframe,
+      [](bool on) { l_plasticTool.onShowMeshToggled(on); });
 
-  menu.addToggle(tr("Show Rigidity").toStdWString(), m_pvs.m_drawRigidity,
-                 [](bool on) { l_plasticTool.onShowRigidityToggled(on); });
+  menu.addToggle(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Show Rigidity")),
+      m_pvs.m_drawRigidity,
+      [](bool on) { l_plasticTool.onShowRigidityToggled(on); });
 
-  menu.addToggle(tr("Show SO").toStdWString(), m_pvs.m_drawSO,
-                 [](bool on) { l_plasticTool.onShowSOToggled(on); });
+  menu.addToggle(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Show SO")),
+      m_pvs.m_drawSO, [](bool on) { l_plasticTool.onShowSOToggled(on); });
 
-  menu.addToggle(tr("Show Skeleton Onion Skin").toStdWString(),
-                 m_showSkeletonOS,
-                 [](bool on) { l_plasticTool.onShowSkelOSToggled(on); });
+  menu.addToggle(
+      uiText("PlasticTool",
+             QT_TRANSLATE_NOOP("PlasticTool", "Show Skeleton Onion Skin")),
+      m_showSkeletonOS, [](bool on) { l_plasticTool.onShowSkelOSToggled(on); });
 
   menu.addSeparator();  // Separate from common view options
 }
@@ -1292,26 +1317,34 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
 
       const std::wstring &oldName = skeleton->vertex(m_svSel).name();
 
-      bool doRename = true;
+      auto rename = [this, newName](int button) {
+        if (!m_sd || m_svSel < 0) return;
+        if (button == 1) {
+          TUndo *undo = new SetVertexNameUndo(m_svSel, newName);
+          TUndoManager::manager()->add(undo);
+
+          undo->redo();
+        } else {
+          m_vertexName.setValue(this->skeleton()->vertex(m_svSel).name());
+          m_vertexName.notifyListeners();
+        }
+      };
       if (oldName != newName &&
           !locals::alreadyContainsVertexName(*skeleton, newName) &&
           m_sd->vertexDeformation(newName) &&
           locals::vdCount(m_sd, oldName) == 1)
-        doRename =
-            (DVGui::MsgBox(
-                 tr("The previous vertex name will be discarded, and all "
-                    "associated keys will be lost.\n\nDo you want to proceed?"),
-                 QObject::tr("Ok"), QObject::tr("Cancel")) == 1);
-
-      if (doRename) {
-        TUndo *undo = new SetVertexNameUndo(m_svSel, newName);
-        TUndoManager::manager()->add(undo);
-
-        undo->redo();
-      } else {
-        m_vertexName.setValue(oldName);
-        m_vertexName.notifyListeners();
-      }
+        TToolServices::instance()->ask(
+            uiText("PlasticTool",
+                   QT_TRANSLATE_NOOP(
+                       "PlasticTool",
+                       "The previous vertex name will be discarded, and all "
+                       "associated keys will be lost.\n\nDo you want to "
+                       "proceed?")),
+            {uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Ok")),
+             uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Cancel"))},
+            0, rename);
+      else
+        rename(1);
     }
   } else if (propertyName == "interpolate") {
     if (m_sd && m_svSel >= 0) {
@@ -1337,8 +1370,7 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
       int skelId = ::skeletonId();
 
       bool ok;
-      double value =
-          QString::fromStdWString(m_minAngle.getValue()).toDouble(&ok);
+      double value = toDoubleAsQString(::to_string(m_minAngle.getValue()), &ok);
 
       if (!ok) value = -l_dmax, m_minAngle.setValue(L"");
 
@@ -1355,8 +1387,7 @@ bool PlasticTool::onPropertyChanged(std::string propertyName) {
       int skelId = ::skeletonId();
 
       bool ok;
-      double value =
-          QString::fromStdWString(m_maxAngle.getValue()).toDouble(&ok);
+      double value = toDoubleAsQString(::to_string(m_maxAngle.getValue()), &ok);
 
       if (!ok) value = l_dmax, m_maxAngle.setValue(L"");
 
@@ -1466,7 +1497,7 @@ static void drawFilledHandle(TToolPainter &painter, const TPointD &pos,
 //------------------------------------------------------------------------
 
 static void drawText(TToolPainter &painter, const TPointD &pos,
-                     const QString &text, double fontScale) {
+                     const std::wstring &text, double fontScale) {
   const TCanvasAffine &t = painter.canvas().transform();
   const TAffine worldToWindowAff(t.a11, t.a12, t.a13, t.a21, t.a22, t.a23);
 
@@ -1475,8 +1506,7 @@ static void drawText(TToolPainter &painter, const TPointD &pos,
   painter.resetTransform();
   painter.scale(fontScale, fontScale);
 
-  painter.drawText(TScale(1.0 / fontScale) * worldToWindowAff * pos,
-                   text.toStdWString());
+  painter.drawText(TScale(1.0 / fontScale) * worldToWindowAff * pos, text);
 
   // Bottom-left fixed text version
 
@@ -1515,10 +1545,8 @@ void PlasticTool::drawHighlights(TToolPainter &painter, const SkDP &sd,
       painter.restoreStyle();
     }
 
-    drawText(
-        painter, vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-        QString("(%1) ").arg(hookNumber) + QString::fromStdWString(vx.name()),
-        1.7);
+    drawText(painter, vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
+             L"(" + std::to_wstring(hookNumber) + L") " + vx.name(), 1.7);
   } else if (m_seHigh >= 0) {
     // Draw a handle at the projection of current mouse position towards the
     // highlighted edge
@@ -1554,10 +1582,9 @@ void PlasticTool::drawSelections(TToolPainter &painter, const SkDP &sd,
       int hookNumber = sd->hookNumber(vx.name());
       assert(hookNumber >= 0);
 
-      drawText(
-          painter, vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
-          QString("(%1) ").arg(hookNumber) + QString::fromStdWString(vx.name()),
-          1.7);
+      drawText(painter,
+               vx.P() + TPointD(2.0 * handleRadius, 2.0 * handleRadius),
+               L"(" + std::to_wstring(hookNumber) + L") " + vx.name(), 1.7);
     }
   }
 }

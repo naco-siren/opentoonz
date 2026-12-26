@@ -68,7 +68,9 @@ public:
 
   int getSize() const override;
 
-  std::wstring getHistoryString() override { return (QObject::tr("Deform Raster")).toStdWString(); }
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Deform Raster"));
+  }
 };
 
 //=============================================================================
@@ -91,7 +93,7 @@ public:
   int getSize() const override { return sizeof(*this); }
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Transform Raster")).toStdWString();
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Transform Raster"));
   }
 };
 
@@ -184,8 +186,6 @@ public:
 //-----------------------------------------------------------------------------
 
 class RasterSelectionTool final : public SelectionTool {
-  Q_DECLARE_TR_FUNCTIONS(RasterSelectionTool)
-
   RasterSelection m_rasterSelection;
   int m_transformationCount;
 

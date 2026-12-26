@@ -12,7 +12,6 @@
 //*****************************************************************************************
 
 class TReplicatorMirror final : public TReplicator {
-  Q_DECLARE_TR_FUNCTIONS(TReplicatorMirror)
 public:
   const TStringId m_idDiscreteAngle;
   const TStringId m_idPressure;
@@ -33,15 +32,20 @@ public:
     addProperty( new TDoubleProperty(m_idPressure.str(), 0.0, 2.0, getPressure()) );
   }
 
-  
-  static QString getLocalName()
-    { return tr("Replicator Mirror"); }
+  static std::wstring getLocalName() {
+    return uiText("TReplicatorMirror",
+                  QT_TRANSLATE_NOOP("TReplicatorMirror", "Replicator Mirror"));
+  }
 
-    
   void updateTranslation() const override {
     TReplicator::updateTranslation();
-    setTranslation(m_idDiscreteAngle, tr("Discrete Angle"));
-    setTranslation(m_idPressure, tr("Pressure"));
+    setTranslation(
+        m_idDiscreteAngle,
+        uiText("TReplicatorMirror",
+               QT_TRANSLATE_NOOP("TReplicatorMirror", "Discrete Angle")));
+    setTranslation(m_idPressure,
+                   uiText("TReplicatorMirror",
+                          QT_TRANSLATE_NOOP("TReplicatorMirror", "Pressure")));
   }
 
   
@@ -149,7 +153,6 @@ public:
     drawSegment(painter, matrixInv * pp0, matrixInv * pp1, pixelSize, alpha);
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

@@ -15,7 +15,6 @@
 //*****************************************************************************************
 
 class TAssistantVanishingPoint final : public TAssistant {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantVanishingPoint)
 public:
   const TStringId m_idPassThrough;
   const TStringId m_idGrid;
@@ -33,7 +32,7 @@ protected:
 public:
   TAssistantVanishingPoint(TMetaObject &object);
 
-  static QString getLocalName();
+  static std::wstring getLocalName();
 
   void updateTranslation() const override;
 
@@ -74,6 +73,5 @@ public:
             bool enabled) const override;
   void drawEdit(TToolPainter &painter, TToolViewport *viewer) const override;
 };
-
 
 #endif

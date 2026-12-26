@@ -4,6 +4,7 @@
 #include "toonz/tpalettehandlecore.h"
 #include "drawutil.h"
 #include "tools/toolhandlecore.h"
+#include "tools/toolservices.h"
 #include "tools/toolcommandids.h"
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/txsheethandlecore.h"
@@ -25,8 +26,7 @@
 #include "toonz/toonzimageutils.h"
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectspline.h"
-#include "toonzqt/imageutils.h"
-#include "toonzqt/dvdialog.h"
+#include "toonz/fillinginformation.h"
 #include "toonz/trasterimageutils.h"
 #include "toonz/preferences.h"
 #include "historytypes.h"
@@ -40,10 +40,6 @@
 #include "toonz/tcamera.h"
 #include "toonz/stage.h"
 #include "toonz/tlog.h"
-// For Qt translation support
-#include <QCoreApplication>
-#include <QMouseEvent>
-#include <QRadialGradient>
 #include <vector>
 #include <map>
 
@@ -95,7 +91,7 @@ namespace {
 class FullColorMyPaintGeometryUndo final
     : public ToolUtils::TFullColorRasterUndo {
   TPoint m_offset;
-  QString m_id;
+  std::string m_id;
 
 public:
   FullColorMyPaintGeometryUndo(TTileSetFullColor *tileSet,
@@ -107,8 +103,8 @@ public:
       , m_offset(offset) {
     static int counter = 0;
 
-    m_id = QString("FullColorMyPaintGeometryUndo") + QString::number(counter++);
-    TImageCache::instance()->add(m_id.toStdString(), TRasterImageP(ras));
+    m_id = "FullColorMyPaintGeometryUndo" + std::to_string(counter++);
+    TImageCache::instance()->add(m_id, TRasterImageP(ras));
   }
 
   ~FullColorMyPaintGeometryUndo() { TImageCache::instance()->remove(m_id); }
@@ -119,8 +115,7 @@ public:
     TRasterImageP image = getImage();
     TRasterP ras        = image->getRaster();
 
-    TRasterImageP srcImg =
-        TImageCache::instance()->get(m_id.toStdString(), false);
+    TRasterImageP srcImg = TImageCache::instance()->get(m_id, false);
     ras->copy(srcImg->getRaster(), m_offset);
 
     TTool::getApplication()->getCurrentXsheet()->notifyXsheetChanged();
@@ -131,14 +126,14 @@ public:
     return sizeof(*this) + ToolUtils::TFullColorRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Geometric Tool"); }
+  std::wstring getToolName() override { return L"Geometric Tool"; }
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
 
 //-----------------------------------------------------------------------------
 class CMappedMyPaintGeometryUndo final : public TRasterUndo {
   TPoint m_offset;
-  QString m_id;
+  std::string m_id;
 
 public:
   CMappedMyPaintGeometryUndo(TTileSetCM32 *tileSet, TXshSimpleLevel *level,
@@ -148,8 +143,8 @@ public:
       : TRasterUndo(tileSet, level, frameId, isFrameCreated, isLevelCreated, 0)
       , m_offset(offset) {
     static int counter = 0;
-    m_id = QString("CMappedMyPaintGeometryUndo") + QString::number(counter++);
-    TImageCache::instance()->add(m_id.toStdString(),
+    m_id = "CMappedMyPaintGeometryUndo" + std::to_string(counter++);
+    TImageCache::instance()->add(m_id,
                                  TToonzImageP(ras, TRect(ras->getSize())));
   }
 
@@ -161,8 +156,7 @@ public:
     TToonzImageP image = getImage();
     TRasterCM32P ras   = image->getRaster();
 
-    TImageP srcImg =
-        TImageCache::instance()->get(m_id.toStdString(), false)->cloneImage();
+    TImageP srcImg = TImageCache::instance()->get(m_id, false)->cloneImage();
     TToonzImageP tSrcImg = srcImg;
     assert(tSrcImg);
     ras->copy(tSrcImg->getRaster(), m_offset);
@@ -175,7 +169,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Geometric Tool"); }
+  std::wstring getToolName() override { return L"Geometric Tool"; }
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
 //-----------------------------------------------------------------------------
@@ -229,8 +223,8 @@ static TRect drawBluredBrush(const TRasterImageP &ri, TStroke *stroke,
   TRaster32P workRas(ri->getRaster()->getSize());
   TRaster32P backupRas = ri->getRaster()->clone();
   workRas->clear();
-  QRadialGradient brushPad = ToolUtils::getBrushPad(thick, hardness);
-  BluredBrush brush(workRas, thick, brushPad, false);
+  BrushPad brushPad = ToolUtils::getBrushPad(thick, hardness);
+  BluredBrush brush(workRas, brushPad, false);
 
   int i, chunkCount = s->getChunkCount();
   for (i = 0; i < chunkCount; i++) {
@@ -270,8 +264,8 @@ static TRect drawBluredBrush(const TToonzImageP &ti, TStroke *stroke, int thick,
   TRaster32P workRas(ti->getRaster()->getSize());
   TRasterCM32P backupRas = ti->getRaster()->clone();
   workRas->clear();
-  QRadialGradient brushPad = ToolUtils::getBrushPad(thick, hardness);
-  BluredBrush brush(workRas, thick, brushPad, false);
+  BrushPad brushPad = ToolUtils::getBrushPad(thick, hardness);
+  BluredBrush brush(workRas, brushPad, false);
 
   int i, chunkCount = s->getChunkCount();
   for (i = 0; i < chunkCount; i++) {
@@ -317,7 +311,6 @@ public:
 
   int getSize() const override { return sizeof(this); }
 
-  QString getToolName();
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
 
@@ -386,7 +379,6 @@ public:
 
   int getSize() const override { return sizeof(this); }
 
-  QString getToolName();
   int getHistoryType() override { return HistoryType::GeometricTool; }
 };
 
@@ -528,15 +520,15 @@ PrimitiveParam::PrimitiveParam(int targetType)
   }
   m_prop[0].bind(m_smooth);
 
-  m_capStyle.addValue(BUTT_WSTR, QString::fromStdWString(BUTT_WSTR));
-  m_capStyle.addValue(ROUNDC_WSTR, QString::fromStdWString(ROUNDC_WSTR));
-  m_capStyle.addValue(PROJECTING_WSTR,
-                      QString::fromStdWString(PROJECTING_WSTR));
+  m_capStyle.addValueWithUINameW(BUTT_WSTR, BUTT_WSTR, BUTT_WSTR);
+  m_capStyle.addValueWithUINameW(ROUNDC_WSTR, ROUNDC_WSTR, ROUNDC_WSTR);
+  m_capStyle.addValueWithUINameW(PROJECTING_WSTR, PROJECTING_WSTR,
+                                 PROJECTING_WSTR);
   m_capStyle.setId("Cap");
 
-  m_joinStyle.addValue(MITER_WSTR, QString::fromStdWString(MITER_WSTR));
-  m_joinStyle.addValue(ROUNDJ_WSTR, QString::fromStdWString(ROUNDJ_WSTR));
-  m_joinStyle.addValue(BEVEL_WSTR, QString::fromStdWString(BEVEL_WSTR));
+  m_joinStyle.addValueWithUINameW(MITER_WSTR, MITER_WSTR, MITER_WSTR);
+  m_joinStyle.addValueWithUINameW(ROUNDJ_WSTR, ROUNDJ_WSTR, ROUNDJ_WSTR);
+  m_joinStyle.addValueWithUINameW(BEVEL_WSTR, BEVEL_WSTR, BEVEL_WSTR);
   m_joinStyle.setId("Join");
 
   m_miterJoinLimit.setId("Miter");
@@ -555,47 +547,100 @@ PrimitiveParam::PrimitiveParam(int targetType)
 }
 
 void PrimitiveParam::updateTranslation() {
-  m_type.setQStringName(tr("Shape:"));
-  m_type.setItemUIName(L"Rectangle", tr("Rectangle"));
-  m_type.setItemUIName(L"Circle", tr("Circle"));
-  m_type.setItemUIName(L"Ellipse", tr("Ellipse"));
-  m_type.setItemUIName(L"Line", tr("Line"));
-  m_type.setItemUIName(L"Polyline", tr("Polyline"));
-  m_type.setItemUIName(L"Arc", tr("Arc"));
-  m_type.setItemUIName(L"MultiArc", tr("MultiArc"));
-  m_type.setItemUIName(L"Polygon", tr("Polygon"));
+  m_type.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Shape:")));
+  m_type.setItemUINameW(
+      L"Rectangle", uiText("PrimitiveParam",
+                           QT_TRANSLATE_NOOP("PrimitiveParam", "Rectangle")));
+  m_type.setItemUINameW(
+      L"Circle",
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Circle")));
+  m_type.setItemUINameW(
+      L"Ellipse",
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Ellipse")));
+  m_type.setItemUINameW(
+      L"Line",
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Line")));
+  m_type.setItemUINameW(
+      L"Polyline", uiText("PrimitiveParam",
+                          QT_TRANSLATE_NOOP("PrimitiveParam", "Polyline")));
+  m_type.setItemUINameW(
+      L"Arc",
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Arc")));
+  m_type.setItemUINameW(
+      L"MultiArc", uiText("PrimitiveParam",
+                          QT_TRANSLATE_NOOP("PrimitiveParam", "MultiArc")));
+  m_type.setItemUINameW(
+      L"Polygon",
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Polygon")));
 
-  m_toolSize.setQStringName(tr("Size:"));
-  m_rasterToolSize.setQStringName(tr("Thickness:"));
-  m_opacity.setQStringName(tr("Opacity:"));
-  m_hardness.setQStringName(tr("Hardness:"));
-  m_edgeCount.setQStringName(tr("Polygon Sides:"));
-  m_rotate.setQStringName(tr("Rotate"));
-  m_autogroup.setQStringName(tr("Auto Group"));
-  m_autofill.setQStringName(tr("Auto Fill"));
-  m_smooth.setQStringName(tr("Smooth"));
-  m_emptyOnly.setQStringName(tr("Empty Only"));
-  m_pencil.setQStringName(tr("Pencil Mode"));
-  m_modifierSize.setQStringName(tr("Size"));
-  m_modifierOpacity.setQStringName(tr("Opacity"));
+  m_toolSize.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Size:")));
+  m_rasterToolSize.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Thickness:")));
+  m_opacity.setUINameW(uiText("PrimitiveParam",
+                              QT_TRANSLATE_NOOP("PrimitiveParam", "Opacity:")));
+  m_hardness.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Hardness:")));
+  m_edgeCount.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Polygon Sides:")));
+  m_rotate.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Rotate")));
+  m_autogroup.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Auto Group")));
+  m_autofill.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Auto Fill")));
+  m_smooth.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Smooth")));
+  m_emptyOnly.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Empty Only")));
+  m_pencil.setUINameW(uiText(
+      "PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Pencil Mode")));
+  m_modifierSize.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Size")));
+  m_modifierOpacity.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Opacity")));
 
-  m_capStyle.setQStringName(tr("Cap"));
-  m_capStyle.setItemUIName(BUTT_WSTR, tr("Butt cap"));
-  m_capStyle.setItemUIName(ROUNDC_WSTR, tr("Round cap"));
-  m_capStyle.setItemUIName(PROJECTING_WSTR, tr("Projecting cap"));
+  m_capStyle.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Cap")));
+  m_capStyle.setItemUINameW(
+      BUTT_WSTR, uiText("PrimitiveParam",
+                        QT_TRANSLATE_NOOP("PrimitiveParam", "Butt cap")));
+  m_capStyle.setItemUINameW(
+      ROUNDC_WSTR, uiText("PrimitiveParam",
+                          QT_TRANSLATE_NOOP("PrimitiveParam", "Round cap")));
+  m_capStyle.setItemUINameW(
+      PROJECTING_WSTR,
+      uiText("PrimitiveParam",
+             QT_TRANSLATE_NOOP("PrimitiveParam", "Projecting cap")));
 
-  m_joinStyle.setQStringName(tr("Join"));
-  m_joinStyle.setItemUIName(MITER_WSTR, tr("Miter join"));
-  m_joinStyle.setItemUIName(ROUNDJ_WSTR, tr("Round join"));
-  m_joinStyle.setItemUIName(BEVEL_WSTR, tr("Bevel join"));
+  m_joinStyle.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Join")));
+  m_joinStyle.setItemUINameW(
+      MITER_WSTR, uiText("PrimitiveParam",
+                         QT_TRANSLATE_NOOP("PrimitiveParam", "Miter join")));
+  m_joinStyle.setItemUINameW(
+      ROUNDJ_WSTR, uiText("PrimitiveParam",
+                          QT_TRANSLATE_NOOP("PrimitiveParam", "Round join")));
+  m_joinStyle.setItemUINameW(
+      BEVEL_WSTR, uiText("PrimitiveParam",
+                         QT_TRANSLATE_NOOP("PrimitiveParam", "Bevel join")));
 
-  m_miterJoinLimit.setQStringName(tr("Miter:"));
-  m_snap.setQStringName(tr("Snap"));
-  m_snapSensitivity.setQStringName(tr(""));
+  m_miterJoinLimit.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Miter:")));
+  m_snap.setUINameW(
+      uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Snap")));
+  m_snapSensitivity.setUINameW(std::wstring());
   if (m_targetType & TTool::Vectors) {
-    m_snapSensitivity.setItemUIName(LOW_WSTR, tr("Low"));
-    m_snapSensitivity.setItemUIName(MEDIUM_WSTR, tr("Med"));
-    m_snapSensitivity.setItemUIName(HIGH_WSTR, tr("High"));
+    m_snapSensitivity.setItemUINameW(
+        LOW_WSTR,
+        uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Low")));
+    m_snapSensitivity.setItemUINameW(
+        MEDIUM_WSTR,
+        uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "Med")));
+    m_snapSensitivity.setItemUINameW(
+        HIGH_WSTR,
+        uiText("PrimitiveParam", QT_TRANSLATE_NOOP("PrimitiveParam", "High")));
   }
 }
 
@@ -858,12 +903,6 @@ void MultilinePrimitiveUndo::redo() const {
 
 //----------------------------------------------------------------------------
 
-QString MultilinePrimitiveUndo::getToolName() {
-  return QString("Geometric Tool %1")
-      .arg(QString::fromStdString(m_tool->getName()));
-}
-
-//=============================================================================
 // Line Primitive Class Declaration
 //-----------------------------------------------------------------------------
 
@@ -1013,12 +1052,6 @@ void MultiArcPrimitiveUndo::redo() const {
 
 //----------------------------------------------------------------------------
 
-QString MultiArcPrimitiveUndo::getToolName() {
-  return QString("Geometric Tool %1")
-      .arg(QString::fromStdString(m_tool->getName()));
-}
-
-//=============================================================================
 // Arc Primitive Class Declaration
 //-----------------------------------------------------------------------------
 
@@ -1711,18 +1744,21 @@ void GeometricTool::addStroke() {
     if (TTool::getApplication()->getCurrentObject()->isSpline()) {
       if (!ToolUtils::isJustCreatedSpline(vi.getPointer())) {
         m_primitive->setIsPrompting(true);
-        QString question("Are you sure you want to replace the motion path?");
-        int ret =
-            DVGui::MsgBox(question, QObject::tr("Yes"), QObject::tr("No"), 0);
-        m_primitive->setIsPrompting(false);
-        if (ret == 2 || ret == 0) return;
-      }
-      TThread::MutexLocker lock(vi->getMutex());
-      TUndo *undo =
-          new UndoPath(getXsheet()->getStageObject(getObjectId())->getSpline());
-      while (vi->getStrokeCount() > 0) vi->deleteStroke(0);
-      vi->addStroke(stroke, false);
-      TUndoManager::manager()->add(undo);
+        const std::vector<std::wstring> buttons = {
+            uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Yes")),
+            uiText("QObject", QT_TRANSLATE_NOOP("QObject", "No"))};
+        TToolServices::instance()->ask(
+            L"Are you sure you want to replace the motion path?", buttons, 0,
+            [this, vi, stroke](int button) {
+              m_primitive->setIsPrompting(false);
+              if (button == 1)
+                setMotionPath(vi, stroke);
+              else
+                delete stroke;
+            });
+      } else
+        setMotionPath(vi, stroke);
+      return;
     } else {
       int styleId = TTool::getApplication()->getCurrentLevelStyleIndex();
       if (styleId >= 0) stroke->setStyle(styleId);
@@ -1753,21 +1789,7 @@ void GeometricTool::addStroke() {
         }
       }
     }
-    if (m_param.m_autogroup.getValue() && stroke->isSelfLoop()) {
-      int index = vi->getStrokeCount() - 1;
-      vi->group(index, 1);
-      if (m_param.m_autofill.getValue()) {
-        // to avoid filling other strokes, I enter into the new stroke group
-        int currentGroup = vi->exitGroup();
-        vi->enterGroup(index);
-        vi->selectFill(stroke->getBBox().enlarge(1, 1), 0, stroke->getStyle(),
-                       false, true, false);
-        if (currentGroup != -1)
-          vi->enterGroup(currentGroup);
-        else
-          vi->exitGroup();
-      }
-    }
+    groupNewStroke(vi, stroke);
   }
   /*-- RasterImage case --*/
   else if (ri) {
@@ -1795,6 +1817,44 @@ void GeometricTool::addStroke() {
     ToolUtils::updateSaveBox();
     delete stroke;
   }
+  notifyImageChanged();
+  m_active = false;
+}
+
+//--------------------------------------------------------------------------------------------------
+
+// Puts the stroke just drawn in a group of its own, and fills it, if the
+// options say so.
+void GeometricTool::groupNewStroke(const TVectorImageP &vi, TStroke *stroke) {
+  if (m_param.m_autogroup.getValue() && stroke->isSelfLoop()) {
+    int index = vi->getStrokeCount() - 1;
+    vi->group(index, 1);
+    if (m_param.m_autofill.getValue()) {
+      // to avoid filling other strokes, I enter into the new stroke group
+      int currentGroup = vi->exitGroup();
+      vi->enterGroup(index);
+      vi->selectFill(stroke->getBBox().enlarge(1, 1), 0, stroke->getStyle(),
+                     false, true, false);
+      if (currentGroup != -1)
+        vi->enterGroup(currentGroup);
+      else
+        vi->exitGroup();
+    }
+  }
+}
+
+//--------------------------------------------------------------------------------------------------
+
+void GeometricTool::setMotionPath(const TVectorImageP &vi, TStroke *stroke) {
+  {
+    TThread::MutexLocker lock(vi->getMutex());
+    TUndo *undo =
+        new UndoPath(getXsheet()->getStageObject(getObjectId())->getSpline());
+    while (vi->getStrokeCount() > 0) vi->deleteStroke(0);
+    vi->addStroke(stroke, false);
+    TUndoManager::manager()->add(undo);
+  }
+  groupNewStroke(vi, stroke);
   notifyImageChanged();
   m_active = false;
 }
@@ -1834,7 +1894,7 @@ void GeometricTool::updateWorkRaster(const TRect &rect) {
     if (_rect.isEmpty()) return;
 
     TRect _lastRect    = m_lastRect * ras->getBounds();
-    QList<TRect> rects = ToolUtils::splitRect(_rect, _lastRect);
+    std::vector<TRect> rects = ToolUtils::splitRect(_rect, _lastRect);
     for (int i = 0; i < rects.size(); i++) {
       m_workRaster->extract(rects[i])->copy(ras->extract(rects[i]));
     }

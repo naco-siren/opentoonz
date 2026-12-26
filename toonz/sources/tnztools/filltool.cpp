@@ -6,11 +6,11 @@
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tpalettehandlecore.h"
 #include "toonz/preferences.h"
-#include "toonzqt/preferencessignals.h"
 #include "toonz/txsheethandlecore.h"
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/tscenehandlecore.h"
 #include "tools/toolhandlecore.h"
+#include "tools/toolservices.h"
 #include "tools/toolutils.h"
 #include "toonz/tonionskinmaskhandlecore.h"
 #include "toonz/toonzscene.h"
@@ -45,7 +45,7 @@
 
 #include "toonz/imagemanager.h"
 #include "toonz/txshcell.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "autofill.h"
 #include "toonz/fill.h"
 #include "toonz/autoclose.h"
@@ -56,8 +56,6 @@
 #include <algorithm>
 #include <vector>
 
-// For Qt translation support
-#include <QCoreApplication>
 #include "toonz/viewer/strokegeneratorpainter.h"
 
 using namespace ToolUtils;
@@ -154,9 +152,7 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getToolName() override {
-    return QString("Fill Tool : %1").arg(QString::fromStdWString(m_type));
-  }
+  std::wstring getToolName() override { return L"Fill Tool : " + m_type; }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
 
@@ -244,7 +240,7 @@ public:
     return sizeof(*this) + size1 + size2 + 500;
   }
 
-  QString getToolName() override { return QString("Fill Tool : "); }
+  std::wstring getToolName() override { return L"Fill Tool : "; }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
 
@@ -332,8 +328,8 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getToolName() override {
-    return QString("Fill Tool: Set Gap Size ") + QString::number(m_newGapSize);
+  std::wstring getToolName() override {
+    return L"Fill Tool: Set Gap Size " + std::to_wstring(m_newGapSize);
   }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
@@ -424,9 +420,8 @@ public:
            (m_tileSet ? m_tileSet->getMemorySize() : 0);
   }
 
-  QString getToolName() override {
-    return QString("Fill Tool : %1")
-        .arg(QString::fromStdWString(m_params.m_fillType));
+  std::wstring getToolName() override {
+    return L"Fill Tool : " + m_params.m_fillType;
   }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
@@ -511,9 +506,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize() + strokeSize + tileSize;
   }
 
-  QString getToolName() override {
-    return QString("Fill Tool : %1").arg(QString::fromStdWString(m_colorType));
-  }
+  std::wstring getToolName() override { return L"Fill Tool : " + m_colorType; }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
 
@@ -2188,32 +2181,58 @@ void FillTool::computeRefImgsIfNeeded(const FillParameters &params) {
 //-----------------------------------------------------------------------------
 
 void FillTool::updateTranslation() {
-  m_frameRange.setQStringName(tr("Frame Range"));
+  m_frameRange.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Frame Range")));
 
-  m_fillType.setQStringName(tr("Type:"));
-  m_fillType.setItemUIName(NORMALFILL, tr("Normal"));
-  m_fillType.setItemUIName(RECTFILL, tr("Rectangular"));
-  m_fillType.setItemUIName(FREEHANDFILL, tr("Freehand"));
-  m_fillType.setItemUIName(POLYLINEFILL, tr("Polyline"));
-  m_fillType.setItemUIName(FREEPICKFILL, tr("Pick+Freehand"));
+  m_fillType.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Type:")));
+  m_fillType.setItemUINameW(
+      NORMALFILL, uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Normal")));
+  m_fillType.setItemUINameW(
+      RECTFILL,
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Rectangular")));
+  m_fillType.setItemUINameW(
+      FREEHANDFILL,
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Freehand")));
+  m_fillType.setItemUINameW(
+      POLYLINEFILL,
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Polyline")));
+  m_fillType.setItemUINameW(
+      FREEPICKFILL,
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Pick+Freehand")));
 
-  m_emptyOnly.setQStringName(tr("Empty Only"));
+  m_emptyOnly.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Empty Only")));
 
-  m_colorType.setQStringName(tr("Mode:"));
-  m_colorType.setItemUIName(LINES, tr("Lines"));
-  m_colorType.setItemUIName(AREAS, tr("Areas"));
-  m_colorType.setItemUIName(ALL, tr("Lines & Areas"));
+  m_colorType.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Mode:")));
+  m_colorType.setItemUINameW(
+      LINES, uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Lines")));
+  m_colorType.setItemUINameW(
+      AREAS, uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Areas")));
+  m_colorType.setItemUINameW(
+      ALL, uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Lines & Areas")));
 
-  m_onion.setQStringName(tr("Onion Skin"));
-  m_fillDepth.setQStringName(tr("Fill Depth"));
-  m_segment.setQStringName(tr("Segment"));
-  m_closeGap.setQStringName(tr("Close Gap"));
-  m_referFill.setQStringName(tr("Refer Fill"));
-  m_maxGapDistance.setQStringName(tr("Maximum Gap"));
-  m_autopaintLines.setQStringName(tr("Autopaint Lines"));
-  m_gapCloseDistance.setQStringName(tr("Gap Close Distance:"));
-  m_extendFill.setQStringName(tr("Extend Fill"));
-  m_fillOnlySavebox.setQStringName(tr("Savebox"));
+  m_onion.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Onion Skin")));
+  m_fillDepth.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Fill Depth")));
+  m_segment.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Segment")));
+  m_closeGap.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Close Gap")));
+  m_referFill.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Refer Fill")));
+  m_maxGapDistance.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Maximum Gap")));
+  m_autopaintLines.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Autopaint Lines")));
+  m_gapCloseDistance.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Gap Close Distance:")));
+  m_extendFill.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Extend Fill")));
+  m_fillOnlySavebox.setUINameW(
+      uiText("FillTool", QT_TRANSLATE_NOOP("FillTool", "Savebox")));
 }
 
 //-----------------------------------------------------------------------------
@@ -2284,7 +2303,7 @@ void FillTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
     // tablet release. It causes unwanted another "first click" just after
     // frame-range-filling. Calling processEvents() here to make sure to
     // consume the mouse press event in advance.
-    qApp->processEvents();
+    TToolServices::instance()->handlePendingEvents(true);
     // SECOND CLICK
     MultiFiller filler(m_refImgTable, m_firstPoint, pos, params,
                        m_autopaintLines.getValue());

@@ -2,12 +2,10 @@
 
 #include "autofill.h"
 #include "tregion.h"
+#include <map>
 #include "tgeometry.h"
 #include "tstroke.h"
 #include "toonz4.6/tmacro.h"
-#include <QMap>
-#include <QPair>
-#include <QList>
 
 namespace {
 
@@ -51,7 +49,7 @@ struct MatchingProbs {
       , m_matched(false) {}
 };
 
-typedef QMap<int, Region> RegionDataList;
+typedef std::map<int, Region> RegionDataList;
 
 static RegionDataList regionsReference, regionsWork;
 static TPointD referenceB(0, 0);
@@ -251,7 +249,7 @@ void rect_autofill_learn(const TVectorImageP &imgToLearn, const TRectD &rect)
   double totalArea = 0;
   pbx = pby = 0;
 
-  if (!regionsReference.isEmpty()) regionsReference.clear();
+  if (!regionsReference.empty()) regionsReference.clear();
 
   int i, index = 0, regionCount = imgToLearn->getRegionCount();
   for (i = 0; i < regionCount; i++) {
@@ -268,11 +266,11 @@ void rect_autofill_learn(const TVectorImageP &imgToLearn, const TRectD &rect)
     }
   }
 
-  QMap<int, Region>::Iterator it;
+  RegionDataList::iterator it;
   for (it = regionsReference.begin(); it != regionsReference.end(); it++) {
-    pbx += it.value().m_barycentre.x;
-    pby += it.value().m_barycentre.y;
-    totalArea += it.value().m_area;
+    pbx += it->second.m_barycentre.x;
+    pby += it->second.m_barycentre.y;
+    totalArea += it->second.m_area;
   }
 
   if (totalArea > 0)
@@ -293,7 +291,7 @@ bool rect_autofill_apply(const TVectorImageP &imgToApply, const TRectD &rect,
   double totalArea = 0;
   pbx = pby = 0.0;
 
-  if (!regionsWork.isEmpty()) regionsWork.clear();
+  if (!regionsWork.empty()) regionsWork.clear();
 
   int i, index = 0, regionCount = imgToApply->getRegionCount();
   for (i = 0; i < regionCount; i++) {
@@ -313,23 +311,23 @@ bool rect_autofill_apply(const TVectorImageP &imgToApply, const TRectD &rect,
 
   if (regionsWork.size() <= 0) return false;
 
-  QMap<int, Region>::Iterator it;
+  RegionDataList::iterator it;
   for (it = regionsWork.begin(); it != regionsWork.end(); it++) {
-    pbx += it.value().m_barycentre.x;
-    pby += it.value().m_barycentre.y;
-    totalArea += it.value().m_area;
+    pbx += it->second.m_barycentre.x;
+    pby += it->second.m_barycentre.y;
+    totalArea += it->second.m_area;
   }
 
   workB = TPointD(pbx / totalArea, pby / totalArea);
 
   std::vector<MatchingProbs> probVector;
 
-  RegionDataList::Iterator refIt, workIt;
+  RegionDataList::iterator refIt, workIt;
   for (refIt = regionsReference.begin(); refIt != regionsReference.end();
        refIt++)
     for (workIt = regionsWork.begin(); workIt != regionsWork.end(); workIt++)
-      assignProbs(probVector, refIt.value(), workIt.value(), refIt.key(),
-                  workIt.key());
+      assignProbs(probVector, refIt->second, workIt->second, refIt->first,
+                  workIt->first);
 
   bool filledRegions = false;
   for (refIt = regionsReference.begin(); refIt != regionsReference.end();
@@ -368,7 +366,7 @@ void stroke_autofill_learn(const TVectorImageP &imgToLearn, TStroke *stroke) {
   double totalArea = 0;
   pbx = pby = 0;
 
-  if (!regionsReference.isEmpty()) regionsReference.clear();
+  if (!regionsReference.empty()) regionsReference.clear();
 
   int i, j, index = 0;
 
@@ -390,11 +388,11 @@ void stroke_autofill_learn(const TVectorImageP &imgToLearn, TStroke *stroke) {
     }
   }
 
-  QMap<int, Region>::Iterator it;
+  RegionDataList::iterator it;
   for (it = regionsReference.begin(); it != regionsReference.end(); it++) {
-    pbx += it.value().m_barycentre.x;
-    pby += it.value().m_barycentre.y;
-    totalArea += it.value().m_area;
+    pbx += it->second.m_barycentre.x;
+    pby += it->second.m_barycentre.y;
+    totalArea += it->second.m_area;
   }
 
   if (totalArea > 0)
@@ -420,7 +418,7 @@ bool stroke_autofill_apply(const TVectorImageP &imgToApply, TStroke *stroke,
   double totalArea = 0;
   pbx = pby = 0.0;
 
-  if (!regionsWork.isEmpty()) regionsWork.clear();
+  if (!regionsWork.empty()) regionsWork.clear();
 
   int i, j, index = 0;
 
@@ -443,23 +441,23 @@ bool stroke_autofill_apply(const TVectorImageP &imgToApply, TStroke *stroke,
 
   if (regionsWork.size() <= 0) return false;
 
-  QMap<int, Region>::Iterator it;
+  RegionDataList::iterator it;
   for (it = regionsWork.begin(); it != regionsWork.end(); it++) {
-    pbx += it.value().m_barycentre.x;
-    pby += it.value().m_barycentre.y;
-    totalArea += it.value().m_area;
+    pbx += it->second.m_barycentre.x;
+    pby += it->second.m_barycentre.y;
+    totalArea += it->second.m_area;
   }
 
   workB = TPointD(pbx / totalArea, pby / totalArea);
 
   std::vector<MatchingProbs> probVector;
 
-  RegionDataList::Iterator refIt, workIt;
+  RegionDataList::iterator refIt, workIt;
   for (refIt = regionsReference.begin(); refIt != regionsReference.end();
        refIt++)
     for (workIt = regionsWork.begin(); workIt != regionsWork.end(); workIt++)
-      assignProbs(probVector, refIt.value(), workIt.value(), refIt.key(),
-                  workIt.key());
+      assignProbs(probVector, refIt->second, workIt->second, refIt->first,
+                  workIt->first);
 
   bool filledRegions = false;
   for (refIt = regionsReference.begin(); refIt != regionsReference.end();

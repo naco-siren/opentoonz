@@ -5,10 +5,10 @@
 
 #include <toonz/tapplication.h>
 #include <toonz/txsheet.h>
-#include <toonz/txsheethandle.h>
-#include <toonz/txshlevelhandle.h>
-#include <toonz/tframehandle.h>
-#include <toonz/tobjecthandle.h>
+#include <toonz/txsheethandlecore.h>
+#include <toonz/txshlevelhandlecore.h>
+#include <toonz/tframehandlecore.h>
+#include <toonz/tobjecthandlecore.h>
 #include <toonz/dpiscale.h>
 #include <toonz/toonzscene.h>
 #include <toonz/sceneproperties.h>
@@ -223,15 +223,18 @@ TAssistantBase::addProperty(TProperty *p)
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::setTranslation(const TStringId &name, const QString &localName) const
-  { m_properties.getProperty(name)->setQStringName( localName ); }
+void TAssistantBase::setTranslation(const TStringId &name,
+                                    const std::wstring &localName) const {
+  m_properties.getProperty(name)->setUINameW(localName);
+}
 
 //---------------------------------------------------------------------------------------------------
 
-void
-TAssistantBase::updateTranslation() const
-  { setTranslation(m_idEnabled, tr("Enabled")); }
+void TAssistantBase::updateTranslation() const {
+  setTranslation(
+      m_idEnabled,
+      uiText("TAssistantBase", QT_TRANSLATE_NOOP("TAssistantBase", "Enabled")));
+}
 
 //---------------------------------------------------------------------------------------------------
 
@@ -710,7 +713,9 @@ TAssistant::TAssistant(TMetaObject &object):
 void
 TAssistant::updateTranslation() const {
   TAssistantBase::updateTranslation();
-  setTranslation(m_idMagnetism, tr("Magnetism"));
+  setTranslation(
+      m_idMagnetism,
+      uiText("TAssistant", QT_TRANSLATE_NOOP("TAssistant", "Magnetism")));
 }
 
 //---------------------------------------------------------------------------------------------------

@@ -26,8 +26,6 @@
 #include <tools/modifiers/modifiertest.h>
 #endif
 
-#include <QCoreApplication>
-#include <QRadialGradient>
 #include <vector>
 #include <utility>
 
@@ -123,8 +121,6 @@ public:
 //************************************************************************
 
 class ToonzVectorBrushTool final : public TTool, public TInputHandler {
-  Q_DECLARE_TR_FUNCTIONS(ToonzVectorBrushTool)
-
 public:
   ToonzVectorBrushTool(std::string name, int targetType);
 
@@ -149,6 +145,7 @@ public:
                       const TInputState &state) override;
   void inputSetBusy(bool busy) override;
   void inputPaintTracks(const TTrackList &tracks) override;
+  void setMotionPath(const TVectorImageP &vi, TStroke *stroke);
   void inputInvalidateRect(const TRectD &bounds) override {
     invalidate(bounds);
   }
@@ -173,7 +170,7 @@ public:
 
   void initPresets();
   void loadPreset();
-  void addPreset(QString name);
+  void addPreset(const std::wstring &name);
   void removePreset();
 
   void loadLastBrush();

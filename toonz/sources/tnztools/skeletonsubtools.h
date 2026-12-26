@@ -9,8 +9,6 @@
 #include "toonz/stageobjectutil.h"
 #include "toonz/ikengine.h"
 
-#include <QObject>
-
 class SkeletonTool;
 
 namespace SkeletonSubtools {
@@ -228,8 +226,7 @@ public:
 
 //---------------------------------------------------------
 
-class CommandHandler final : public QObject {
-  Q_OBJECT
+class CommandHandler final {
   Skeleton *m_skeleton;
   std::set<int> *m_tempPinnedSet;
 
@@ -241,7 +238,6 @@ public:
   }
 
   void setSkeleton(Skeleton *skeleton);
-public slots:
   void clearPinnedRanges();
 };
 

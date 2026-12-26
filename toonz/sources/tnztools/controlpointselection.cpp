@@ -9,7 +9,7 @@
 #include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "tools/strokeselection.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "toonz/tselectionhandlecore.h"
 
 #include "toonz/tobjecthandlecore.h"

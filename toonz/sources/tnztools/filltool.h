@@ -17,8 +17,6 @@
 #include "autofill.h"
 #include "toonz/fill.h"
 
-#include <QCoreApplication>
-
 #define LINES L"Lines"
 #define AREAS L"Areas"
 #define ALL L"Lines & Areas"
@@ -83,8 +81,6 @@ public:
 }  // namespace
 
 class FillTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(FillTool)
-
   ToolListeners m_listeners;
   bool m_firstTime;
   TPointD m_firstPoint, m_clickPoint, m_mousePos;
@@ -173,7 +169,7 @@ public:
   const SlFidsPairs &getSlFidsPairs() const { return m_slFidsPairs; }
   const RefImgTable &getRefImgTable() const { return m_refImgTable; }
 
-public slots:
+public:
   void onFrameSwitched() override;
 };
 

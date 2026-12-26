@@ -32,20 +32,34 @@ TAssistantEllipse::TAssistantEllipse(TMetaObject &object):
   addProperty( new TBoolProperty(m_idPerspectiveDepth.str(), getPerspectiveDepth()) );
 }
 
-
-QString TAssistantEllipse::getLocalName()
-  { return tr("Ellipse"); }
-
+std::wstring TAssistantEllipse::getLocalName() {
+  return uiText("TAssistantEllipse",
+                QT_TRANSLATE_NOOP("TAssistantEllipse", "Ellipse"));
+}
 
 void TAssistantEllipse::updateTranslation() const {
   TAssistant::updateTranslation();
-  setTranslation(m_idCircle, tr("Circle"));
-  setTranslation(m_idRestrictA, tr("Restrict A"));
-  setTranslation(m_idRestrictB, tr("Restrict B"));
-  setTranslation(m_idRepeat, tr("Repeat"));
-  setTranslation(m_idGrid, tr("Grid"));
-  setTranslation(m_idPerspective, tr("Perspective"));
-  setTranslation(m_idPerspectiveDepth, tr("Depth"));
+  setTranslation(m_idCircle,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Circle")));
+  setTranslation(m_idRestrictA,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Restrict A")));
+  setTranslation(m_idRestrictB,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Restrict B")));
+  setTranslation(m_idRepeat,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Repeat")));
+  setTranslation(m_idGrid,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Grid")));
+  setTranslation(m_idPerspective,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Perspective")));
+  setTranslation(m_idPerspectiveDepth,
+                 uiText("TAssistantEllipse",
+                        QT_TRANSLATE_NOOP("TAssistantEllipse", "Depth")));
 }
 
 

@@ -4,7 +4,7 @@
 #define MULTIPLESELECTION_H
 
 // TnzQt includes
-#include "toonzqt/selection.h"
+#include "toonz/tselection.h"
 
 // STD includes
 #include <algorithm>

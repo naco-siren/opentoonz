@@ -11,7 +11,6 @@
 #include "trasterimage.h"
 #include "toonz/stage2.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonzqt/icongenerator.h"
 #include "tenv.h"
 
 #include "tconst.h"

@@ -4,7 +4,6 @@
 #define IMAGE_GROUPING_INCLUDED
 
 #include "tcommon.h"
-#include <QObject>
 
 class StrokeSelection;
 class TToolMenu;
@@ -19,8 +18,7 @@ class TToolMenu;
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-class DVAPI TGroupCommand final : public QObject {
-  Q_OBJECT
+class DVAPI TGroupCommand final {
 public:
   enum {
     NONE     = 0,

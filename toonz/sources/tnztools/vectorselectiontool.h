@@ -15,10 +15,7 @@
 #include "tregion.h"
 
 // TnzQt includes
-#include "toonzqt/selectioncommandids.h"
-
-// Qt includes
-#include <QSet>
+#include "toonz/selectioncommandids.h"
 
 //============================================================
 
@@ -275,8 +272,6 @@ public:
 */
 
 class VectorSelectionTool final : public SelectionTool {
-  Q_DECLARE_TR_FUNCTIONS(VectorSelectionTool)
-
 public:
   VectorSelectionTool(int targetType);
 

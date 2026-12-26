@@ -3,18 +3,19 @@
 #include "tools/rasterselection.h"
 #include "tools/tool.h"
 #include "tools/toolutils.h"
+#include "tmessage.h"
 #include "tools/toolhandlecore.h"
 #include "tpaletteutil.h"
 #include "trop.h"
 #include "tconvert.h"
+#include "tmessage.h"
 #include "timagecache.h"
 #include "tpixelutils.h"
 #include "toonz/tclipboard.h"
 #include "toonz/rasterimagedata.h"
 #include "toonz/strokesdata.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/dvdialog.h"
 #include "toonz/stage.h"
 #include "toonz/toonzimageutils.h"
 #include "toonz/txshlevelhandlecore.h"
@@ -28,7 +29,6 @@
 #include "toonz/tframehandlecore.h"
 #include "toonz/txsheethandlecore.h"
 #include "toonz/tstageobject.h"
-#include "toonzqt/gutil.h"
 
 #include "timage_io.h"
 #include "tropcm.h"
@@ -419,7 +419,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Paste"));
+  }
 };
 
 //=============================================================================
@@ -596,7 +598,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  std::wstring getHistoryString() override { return (QObject::tr("Paste")).toStdWString(); }
+  std::wstring getHistoryString() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Paste"));
+  }
 };
 
 int UndoPasteFloatingSelection::m_id = 0;
@@ -1106,8 +1110,11 @@ void RasterSelection::deleteSelection() {
   TTool::Application *app = TTool::getApplication();
   TXshSimpleLevel *level  = app->getCurrentLevel()->getSimpleLevel();
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be deleted. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be deleted. It is not editable.")));
     return;
   }
 
@@ -1185,8 +1192,10 @@ bool RasterSelection::pasteSelection(const RasterImageData *riData) {
     ti->getDpi(currentDpiX, currentDpiY);
     TRasterP cmRas;
     if (fullColorData) {
-      DVGui::error(QObject::tr(
-          "The copied selection cannot be pasted in the current drawing."));
+      reportError(TTranslatableText(
+          "QObject", QT_TRANSLATE_NOOP("QObject",
+                                       "The copied selection cannot be pasted "
+                                       "in the current drawing.")));
       return false;
     }
     riData->getData(cmRas, dpiX, dpiY, rect, m_strokes, m_originalStrokes,
@@ -1226,8 +1235,10 @@ void RasterSelection::pasteSelection() {
   if (!image) return;
 
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be pasted. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject", "The selection cannot be pasted. It is not editable.")));
     return;
   }
 

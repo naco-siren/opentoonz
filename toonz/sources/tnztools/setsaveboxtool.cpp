@@ -53,15 +53,19 @@ public:
   ~SetSaveboxUndo() {}
 
   std::wstring getHistoryString() override {
-    return (QObject::tr("Set Save Box : (X%1,Y%2,W%3,H%4)->(X%5,Y%6,W%7,H%8)")
-        .arg(QString::number(m_originalSavebox.x0))
-        .arg(QString::number(m_originalSavebox.y0))
-        .arg(QString::number(m_originalSavebox.getLx()))
-        .arg(QString::number(m_originalSavebox.getLy()))
-        .arg(QString::number(m_modifiedSavebox.x0))
-        .arg(QString::number(m_modifiedSavebox.y0))
-        .arg(QString::number(m_modifiedSavebox.getLx()))
-        .arg(QString::number(m_modifiedSavebox.getLy()))).toStdWString();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP(
+                   "QObject",
+                   "Set Save Box : (X%1,Y%2,W%3,H%4)->(X%5,Y%6,W%7,H%8)")),
+        {std::to_wstring(m_originalSavebox.x0),
+         std::to_wstring(m_originalSavebox.y0),
+         std::to_wstring(m_originalSavebox.getLx()),
+         std::to_wstring(m_originalSavebox.getLy()),
+         std::to_wstring(m_modifiedSavebox.x0),
+         std::to_wstring(m_modifiedSavebox.y0),
+         std::to_wstring(m_modifiedSavebox.getLx()),
+         std::to_wstring(m_modifiedSavebox.getLy())});
   }
 };
 

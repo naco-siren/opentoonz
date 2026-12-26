@@ -2,6 +2,7 @@
 
 // TnzTools includes
 #include "tools/toolutils.h"
+#include "tools/toolservices.h"
 #include "tools/cursors.h"
 #include "tools/tool.h"
 #include "tools/toolhandlecore.h"
@@ -9,7 +10,6 @@
 #include "bluredbrush.h"
 
 // TnzQt includes
-#include "toonzqt/icongenerator.h"
 
 // TnzLib includes
 #include "toonz/strokegenerator.h"
@@ -29,7 +29,6 @@
 #include "toonz/tobjecthandlecore.h"
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/preferences.h"
-#include "toonzqt/preferencessignals.h"
 #include "toonz/fill.h"
 
 // TnzBase includes
@@ -48,10 +47,6 @@
 #include "ttile.h"
 #include "tropcm.h"
 #include "timage_io.h"
-
-// Qt includes
-#include <QCoreApplication>  // For Qt translation support
-#include <QMetaObject>
 
 #include <algorithm>
 #include <cmath>
@@ -149,7 +144,7 @@ public:
     if (m_stroke) delete m_stroke;
   }
 
-  QString getToolName() override { return QString("Eraser Tool (Rect)"); }
+  std::wstring getToolName() override { return L"Eraser Tool (Rect)"; }
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
 
@@ -198,7 +193,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Eraser Tool"); }
+  std::wstring getToolName() override { return L"Eraser Tool"; }
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
 
@@ -232,9 +227,9 @@ public:
     TRasterCM32P ras       = image->getRaster();
     TRasterCM32P backupRas = ras->clone();
     TRaster32P workRaster(ras->getSize());
-    QRadialGradient brushPad = ToolUtils::getBrushPad(m_size, m_hardness);
+    BrushPad brushPad = ToolUtils::getBrushPad(m_size, m_hardness);
     workRaster->clear();
-    BluredBrush brush(workRaster, m_size, brushPad, false);
+    BluredBrush brush(workRaster, brushPad, false);
     std::vector<TThickPoint> points;
     points.push_back(m_points[0]);
     TRect bbox = brush.getBoundFromPoints(points);
@@ -269,7 +264,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Eraser Tool"); }
+  std::wstring getToolName() override { return L"Eraser Tool"; }
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
 
@@ -348,9 +343,7 @@ public:
            m_record.points.capacity() * sizeof(TPoint);
   }
 
-  QString getToolName() override {
-    return QString("Eraser Tool (Segment)");
-  }
+  std::wstring getToolName() override { return L"Eraser Tool (Segment)"; }
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
 
@@ -657,8 +650,6 @@ void drawEmptyCircle(TToolPainter &painter, int thick, const TPointD &mousePos,
 //------------------------------------------------------------------------
 
 class EraserTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(EraserTool)
-
 public:
   EraserTool(std::string name);
   ~EraserTool() {
@@ -765,7 +756,7 @@ private:
   // Blurred eraser management
   TRasterCM32P m_backupRas;
   TRaster32P m_workRas;
-  QRadialGradient m_brushPad;
+  BrushPad m_brushPad;
   std::vector<TThickPoint> m_points;
   BluredBrush *m_bluredBrush;
 
@@ -854,26 +845,49 @@ EraserTool::EraserTool(std::string name)
 //------------------------------------------------------------------------
 
 void EraserTool::updateTranslation() {
-  m_toolSize.setQStringName(tr("Size:"));
-  m_hardness.setQStringName(tr("Hardness:"));
+  m_toolSize.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Size:")));
+  m_hardness.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Hardness:")));
 
-  m_eraseType.setQStringName(tr("Type:"));
-  m_eraseType.setItemUIName(NORMALERASE, tr("Normal"));
-  m_eraseType.setItemUIName(RECTERASE, tr("Rectangular"));
-  m_eraseType.setItemUIName(FREEHANDERASE, tr("Freehand"));
-  m_eraseType.setItemUIName(POLYLINEERASE, tr("Polyline"));
-  m_eraseType.setItemUIName(SEGMENTERASE, tr("Segment"));
+  m_eraseType.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Type:")));
+  m_eraseType.setItemUINameW(
+      NORMALERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Normal")));
+  m_eraseType.setItemUINameW(
+      RECTERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Rectangular")));
+  m_eraseType.setItemUINameW(
+      FREEHANDERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Freehand")));
+  m_eraseType.setItemUINameW(
+      POLYLINEERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Polyline")));
+  m_eraseType.setItemUINameW(
+      SEGMENTERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Segment")));
 
-  m_colorType.setQStringName(tr("Mode:"));
-  m_colorType.setItemUIName(LINES, tr("Lines"));
-  m_colorType.setItemUIName(AREAS, tr("Areas"));
-  m_colorType.setItemUIName(ALL, tr("Lines & Areas"));
+  m_colorType.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Mode:")));
+  m_colorType.setItemUINameW(
+      LINES, uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Lines")));
+  m_colorType.setItemUINameW(
+      AREAS, uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Areas")));
+  m_colorType.setItemUINameW(
+      ALL,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Lines & Areas")));
 
-  m_currentStyle.setQStringName(tr("Selective"));
-  m_invertOption.setQStringName(tr("Invert"));
-  m_multi.setQStringName(tr("Frame Range"));
-  m_pencil.setQStringName(tr("Pencil Mode"));
-  m_eraseOnlySavebox.setQStringName(tr("Savebox"));
+  m_currentStyle.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Selective")));
+  m_invertOption.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Invert")));
+  m_multi.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Frame Range")));
+  m_pencil.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Pencil Mode")));
+  m_eraseOnlySavebox.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Savebox")));
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -1198,8 +1212,7 @@ void EraserTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
         TPointD center = raster->getCenterD();
         TThickPoint point(fixedPos + center, m_toolSize.getValue());
         m_points.push_back(point);
-        m_bluredBrush = new BluredBrush(m_workRas, m_toolSize.getValue(),
-                                        m_brushPad, false);
+        m_bluredBrush = new BluredBrush(m_workRas, m_brushPad, false);
 
         TRect bbox = m_bluredBrush->getBoundFromPoints(m_points);
         m_tileSaver->save(bbox);
@@ -1803,7 +1816,7 @@ bool EraserTool::onPropertyChanged(std::string propertyName) {
 //----------------------------------------------------------------------
 
 void EraserTool::mouseMove(const TPointD &pos, const TMouseEvent &e) {
-  qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+  TToolServices::instance()->handlePendingEvents(false);
 
   struct Locals {
     EraserTool *m_this;

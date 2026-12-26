@@ -10,7 +10,7 @@
 #include "tools/tool.h"
 #include "tools/toolhandlecore.h"
 
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 
 //=============================================================================
 //

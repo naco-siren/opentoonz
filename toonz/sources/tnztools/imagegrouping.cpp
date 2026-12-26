@@ -11,8 +11,7 @@
 
 // TnzQt includes
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/selectioncommandids.h"
-#include "toonzqt/dvdialog.h"
+#include "toonz/selectioncommandids.h"
 
 // TnzLib includes
 #include "toonz/tscenehandlecore.h"
@@ -21,9 +20,9 @@
 // TnzCore includes
 #include "tvectorimage.h"
 #include "tundo.h"
+#include "tmessage.h"
 #include "tthreadmessage.h"
 
-// Qt includes
 #include "tools/toolmenu.h"
 
 //=============================================================================
@@ -96,7 +95,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getToolName() override { return QObject::tr("Group"); }
+  std::wstring getToolName() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Group"));
+  }
 };
 
 //=============================================================================
@@ -123,7 +124,9 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getToolName() override { return QObject::tr("Ungroup"); }
+  std::wstring getToolName() override {
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Ungroup"));
+  }
 };
 
 //=============================================================================
@@ -217,14 +220,19 @@ public:
 
   int getSize() const override { return sizeof(*this); }
 
-  QString getToolName() override {
-    static QMap<int, QString> commandTypeStrMap{
-        {TGroupCommand::FRONT, QObject::tr(" to Front")},
-        {TGroupCommand::FORWARD, QObject::tr(" to Forward")},
-        {TGroupCommand::BACK, QObject::tr(" to Back")},
-        {TGroupCommand::BACKWARD, QObject::tr(" to Backward")}};
+  std::wstring getToolName() override {
+    static std::map<int, std::wstring> commandTypeStrMap{
+        {TGroupCommand::FRONT,
+         uiText("QObject", QT_TRANSLATE_NOOP("QObject", " to Front"))},
+        {TGroupCommand::FORWARD,
+         uiText("QObject", QT_TRANSLATE_NOOP("QObject", " to Forward"))},
+        {TGroupCommand::BACK,
+         uiText("QObject", QT_TRANSLATE_NOOP("QObject", " to Back"))},
+        {TGroupCommand::BACKWARD,
+         uiText("QObject", QT_TRANSLATE_NOOP("QObject", " to Backward"))}};
 
-    return QObject::tr("Move Group") + commandTypeStrMap.value(m_moveType);
+    return uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Move Group")) +
+           commandTypeStrMap[m_moveType];
   }
 };
 
@@ -481,8 +489,11 @@ void TGroupCommand::group() {
   if (!vimg) return;
 
   if (!m_sel->isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be grouped. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be grouped. It is not editable.")));
     return;
   }
 
@@ -504,8 +515,11 @@ void TGroupCommand::enterGroup() {
   if (!vimg) return;
 
   if (!m_sel->isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be entered. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be entered. It is not editable.")));
     return;
   }
 
@@ -549,8 +563,11 @@ void TGroupCommand::ungroup() {
   if (!vimg) return;
 
   if (!m_sel->isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be ungrouped. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be ungrouped. It is not editable.")));
     return;
   }
 
@@ -710,8 +727,10 @@ void TGroupCommand::moveGroup(UCHAR moveType) {
   if (!vimg) return;
 
   if (!m_sel->isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be moved. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject", "The selection cannot be moved. It is not editable.")));
     return;
   }
 

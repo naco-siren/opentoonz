@@ -28,9 +28,6 @@
 #include "toonz/txshlevelhandlecore.h"
 #include "tools/toolhandlecore.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 using namespace ToolUtils;
 
 TEnv::StringVar AutocloseVectorType("InknpaintAutocloseVectorType", "Normal");
@@ -94,7 +91,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Autoclose Tool"); }
+  std::wstring getToolName() override { return L"Autoclose Tool"; }
   int getHistoryType() override { return HistoryType::AutocloseTool; }
 };
 
@@ -103,8 +100,6 @@ public:
 //============================================================
 
 class RasterTapeTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(RasterTapeTool)
-
   bool m_selecting;
   TRectD m_selectingRect;
   TRectD m_firstRect;
@@ -182,19 +177,38 @@ public:
   //------------------------------------------------------------
 
   void updateTranslation() override {
-    m_closeType.setQStringName(tr("Type:"));
-    m_closeType.setItemUIName(NORMAL_CLOSE, tr("Normal"));
-    m_closeType.setItemUIName(RECT_CLOSE, tr("Rectangular"));
-    m_closeType.setItemUIName(FREEHAND_CLOSE, tr("Freehand"));
-    m_closeType.setItemUIName(POLYLINE_CLOSE, tr("Polyline"));
+    m_closeType.setUINameW(
+        uiText("RasterTapeTool", QT_TRANSLATE_NOOP("RasterTapeTool", "Type:")));
+    m_closeType.setItemUINameW(
+        NORMAL_CLOSE, uiText("RasterTapeTool",
+                             QT_TRANSLATE_NOOP("RasterTapeTool", "Normal")));
+    m_closeType.setItemUINameW(
+        RECT_CLOSE, uiText("RasterTapeTool",
+                           QT_TRANSLATE_NOOP("RasterTapeTool", "Rectangular")));
+    m_closeType.setItemUINameW(
+        FREEHAND_CLOSE,
+        uiText("RasterTapeTool",
+               QT_TRANSLATE_NOOP("RasterTapeTool", "Freehand")));
+    m_closeType.setItemUINameW(
+        POLYLINE_CLOSE,
+        uiText("RasterTapeTool",
+               QT_TRANSLATE_NOOP("RasterTapeTool", "Polyline")));
 
-    m_distance.setQStringName(tr("Distance:"));
-    m_inkIndex.setQStringName(tr("Style Index:"));
-    m_inkIndex.setValue(tr("current").toStdWString());
-    m_opacity.setQStringName(tr("Opacity:"));
-    m_multi.setQStringName(tr("Frame Range"));
-    m_ignoreAP.setQStringName(tr("Ignore AutoPaint Inks"));
-    m_angle.setQStringName(tr("Angle:"));
+    m_distance.setUINameW(uiText(
+        "RasterTapeTool", QT_TRANSLATE_NOOP("RasterTapeTool", "Distance:")));
+    m_inkIndex.setUINameW(uiText(
+        "RasterTapeTool", QT_TRANSLATE_NOOP("RasterTapeTool", "Style Index:")));
+    m_inkIndex.setValue(uiText("RasterTapeTool",
+                               QT_TRANSLATE_NOOP("RasterTapeTool", "current")));
+    m_opacity.setUINameW(uiText(
+        "RasterTapeTool", QT_TRANSLATE_NOOP("RasterTapeTool", "Opacity:")));
+    m_multi.setUINameW(uiText(
+        "RasterTapeTool", QT_TRANSLATE_NOOP("RasterTapeTool", "Frame Range")));
+    m_ignoreAP.setUINameW(
+        uiText("RasterTapeTool",
+               QT_TRANSLATE_NOOP("RasterTapeTool", "Ignore AutoPaint Inks")));
+    m_angle.setUINameW(uiText("RasterTapeTool",
+                              QT_TRANSLATE_NOOP("RasterTapeTool", "Angle:")));
   }
 
   //------------------------------------------------------------

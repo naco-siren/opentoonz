@@ -196,9 +196,12 @@ PinchTool::~PinchTool() {
 //-----------------------------------------------------------------------------
 
 void PinchTool::updateTranslation() {
-  m_toolRange.setQStringName(tr("Size:"));
-  m_toolCornerSize.setQStringName(tr("Corner:"));
-  m_autoOrManual.setQStringName(tr("Manual"));
+  m_toolRange.setUINameW(
+      uiText("PinchTool", QT_TRANSLATE_NOOP("PinchTool", "Size:")));
+  m_toolCornerSize.setUINameW(
+      uiText("PinchTool", QT_TRANSLATE_NOOP("PinchTool", "Corner:")));
+  m_autoOrManual.setUINameW(
+      uiText("PinchTool", QT_TRANSLATE_NOOP("PinchTool", "Manual")));
 }
 
 //-----------------------------------------------------------------------------

@@ -83,6 +83,7 @@ public:
   }
 
   void setSceneHandle(TSceneHandleCore *tsh) { m_sceneHandle = tsh; }
+  TSceneHandleCore *getSceneHandle() const { return m_sceneHandle; }
 
   bool isEditable();
 
@@ -108,7 +109,6 @@ public:
 
 private:
   std::vector<int> selectionOrder() const;
-  void saveSelectedVectors(bool chooseDestination);
 
   TVectorImageP m_vi;          //!< Selected vector image.
   IndexesContainer m_indexes;  //!< Selected stroke indexes in m_vi.

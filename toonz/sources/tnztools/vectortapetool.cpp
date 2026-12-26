@@ -1,6 +1,7 @@
 
 
 #include "tools/tool.h"
+#include "tools/toolservices.h"
 #include "tools/toolutils.h"
 #include "tthreadmessage.h"
 #include "tstroke.h"
@@ -9,8 +10,7 @@
 #include "tools/cursors.h"
 #include "tproperty.h"
 
-#include "toonzqt/imageutils.h"
-#include "toonzqt/dvdialog.h"
+#include "toonz/fillinginformation.h"
 
 #include "toonz/preferences.h"
 #include "toonz/tframehandlecore.h"
@@ -22,10 +22,6 @@
 #include "tools/toolhandlecore.h"
 #include "toonz/stage2.h"
 #include "tenv.h"
-// For Qt translation support
-#include <QCoreApplication>
-#include <QCursor>
-#include <QToolTip>
 #include <memory>
 
 using namespace ToolUtils;
@@ -178,7 +174,7 @@ public:
            m_fillInformation->capacity() * sizeof(TFilledRegionInf) + 500;
   }
 
-  QString getToolName() override { return QString("Autoclose Tool"); }
+  std::wstring getToolName() override { return L"Autoclose Tool"; }
   int getHistoryType() override { return HistoryType::AutocloseTool; }
 };
 
@@ -189,8 +185,6 @@ public:
 //-----------------------------------------------------------------------------
 
 class VectorTapeTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(VectorTapeTool)
-
   bool m_secondPoint;
   int m_strokeIndex1, m_strokeIndex2;
   double m_w1, m_w2, m_pixelSize;
@@ -268,18 +262,35 @@ public:
 
   //-----------------------------------------------------------------------------
   void updateTranslation() override {
-    m_smooth.setQStringName(tr("Smooth"));
-    m_joinStrokes.setQStringName(tr("Join Vectors"));
-    m_autocloseFactor.setQStringName(tr("Distance"));
+    m_smooth.setUINameW(uiText("VectorTapeTool",
+                               QT_TRANSLATE_NOOP("VectorTapeTool", "Smooth")));
+    m_joinStrokes.setUINameW(uiText(
+        "VectorTapeTool", QT_TRANSLATE_NOOP("VectorTapeTool", "Join Vectors")));
+    m_autocloseFactor.setUINameW(uiText(
+        "VectorTapeTool", QT_TRANSLATE_NOOP("VectorTapeTool", "Distance")));
 
-    m_mode.setQStringName(tr("Mode:"));
-    m_mode.setItemUIName(POINT2POINT, tr("Endpoint to Endpoint"));
-    m_mode.setItemUIName(POINT2LINE, tr("Endpoint to Line"));
-    m_mode.setItemUIName(LINE2LINE, tr("Line to Line"));
+    m_mode.setUINameW(
+        uiText("VectorTapeTool", QT_TRANSLATE_NOOP("VectorTapeTool", "Mode:")));
+    m_mode.setItemUINameW(
+        POINT2POINT,
+        uiText("VectorTapeTool",
+               QT_TRANSLATE_NOOP("VectorTapeTool", "Endpoint to Endpoint")));
+    m_mode.setItemUINameW(
+        POINT2LINE,
+        uiText("VectorTapeTool",
+               QT_TRANSLATE_NOOP("VectorTapeTool", "Endpoint to Line")));
+    m_mode.setItemUINameW(
+        LINE2LINE, uiText("VectorTapeTool",
+                          QT_TRANSLATE_NOOP("VectorTapeTool", "Line to Line")));
 
-    m_type.setQStringName(tr("Type:"));
-    m_type.setItemUIName(NORMAL, tr("Normal"));
-    m_type.setItemUIName(RECT, tr("Rectangular"));
+    m_type.setUINameW(
+        uiText("VectorTapeTool", QT_TRANSLATE_NOOP("VectorTapeTool", "Type:")));
+    m_type.setItemUINameW(
+        NORMAL, uiText("VectorTapeTool",
+                       QT_TRANSLATE_NOOP("VectorTapeTool", "Normal")));
+    m_type.setItemUINameW(
+        RECT, uiText("VectorTapeTool",
+                     QT_TRANSLATE_NOOP("VectorTapeTool", "Rectangular")));
   }
 
   //-----------------------------------------------------------------------------
@@ -617,21 +628,32 @@ public:
 #define l2p 3
 #define l2l 4
 
-  bool tapeRect(TVectorImageP vi, TRectD rect) {
-    std::vector<std::pair<int, double>> startPoints, endPoints;
+  typedef std::vector<std::pair<int, double>> StrokePoints;
+
+  void tapeRect(const TVectorImageP &vi, const TRectD &rect) {
+    StrokePoints startPoints, endPoints;
     getClosingPoints(rect, m_autocloseFactor.getValue(), vi, startPoints,
                      endPoints);
 
     assert(startPoints.size() == endPoints.size());
-    if (startPoints.empty()) return false;
+    if (startPoints.empty()) return resetGesture();
 
     bool joinsExistingStrokes = false;
     for (size_t i = 0; i < startPoints.size(); ++i)
       if (isEndpoint(startPoints[i].second) || isEndpoint(endPoints[i].second))
         joinsExistingStrokes = true;
     // Ask once, before any connection, writable image request, or undo block.
-    if (!confirmTape(vi, joinsExistingStrokes)) return false;
-    vi = TVectorImageP(getImage(true));
+    confirmTape(vi, joinsExistingStrokes,
+                [this, rect, startPoints, endPoints](bool goOn) {
+                  if (goOn && tapePoints(rect, startPoints, endPoints))
+                    notifyImageChanged();
+                  resetGesture();
+                });
+  }
+
+  bool tapePoints(const TRectD &rect, StrokePoints startPoints,
+                  StrokePoints endPoints) {
+    TVectorImageP vi(getImage(true));
     if (!vi) return false;
     TThread::MutexLocker lock(vi->getMutex());
     std::vector<TFilledRegionInf> *fillInformation =
@@ -711,8 +733,10 @@ public:
   }
   //-------------------------------------------------------------------------------
 
-  bool confirmTape(const TVectorImageP &vi, bool joinsExistingStrokes) {
-    if (!m_joinStrokes.getValue() || !joinsExistingStrokes) return true;
+  //! Asks if a fill may be lost; \p answer gets whether to go on.
+  void confirmTape(const TVectorImageP &vi, bool joinsExistingStrokes,
+                   std::function<void(bool)> answer) {
+    if (!m_joinStrokes.getValue() || !joinsExistingStrokes) return answer(true);
     bool hasFills = false;
     {
       TThread::MutexLocker lock(vi->getMutex());
@@ -721,38 +745,51 @@ public:
       for (UINT i = 0; i < vi->getRegionCount() && !hasFills; ++i)
         hasFills = hasFilledRegion(vi->getRegion(i));
     }
-    if (!hasFills) return true;
+    if (!hasFills) return answer(true);
 
     Preferences *preferences = Preferences::instance();
     const int policy         = preferences->getIntValue(tapeToolFillRiskPolicy);
-    if (policy == int(TapeFillRiskPolicy::Continue)) return true;
+    if (policy == int(TapeFillRiskPolicy::Continue)) return answer(true);
     if (policy == int(TapeFillRiskPolicy::Cancel)) {
-      QToolTip::showText(
-          QCursor::pos(),
-          tr("Tape operation canceled by your remembered choice."), nullptr,
-          QRect(), 3000);
-      return false;
+      TToolServices::instance()->showHint(
+          uiText("VectorTapeTool",
+                 QT_TRANSLATE_NOOP(
+                     "VectorTapeTool",
+                     "Tape operation canceled by your remembered choice.")),
+          3000);
+      return answer(false);
     }
 
     // A precaution for filled work; do not hold the image lock while asking.
-    std::unique_ptr<DVGui::MessageAndCheckboxDialog> dialog(
-        DVGui::createMsgandCheckbox(
-            DVGui::WARNING,
-            tr("Editing vector strokes may change or remove existing color "
-               "fills.\n"
-               "Do you want to continue?"),
-            tr("Remember my choice"),
-            QStringList() << tr("Cancel") << tr("Continue"), 0, Qt::Unchecked));
-    dialog->setWindowTitle(tr("Tape Tool"));
-    const int result = dialog->exec();
-    // Escape/close cancel this operation only, even if the checkbox was
-    // checked.
-    if ((result == 1 || result == 2) && dialog->getChecked())
-      preferences->setValue(tapeToolFillRiskPolicy,
-                            int(result == 2 ? TapeFillRiskPolicy::Continue
-                                            : TapeFillRiskPolicy::Cancel));
-    return result == 2 &&
-           TVectorImageP(getImage(false)).getPointer() == vi.getPointer();
+    TToolServices::RememberedQuestion question;
+    question.title = uiText("VectorTapeTool",
+                            QT_TRANSLATE_NOOP("VectorTapeTool", "Tape Tool"));
+    question.question =
+        uiText("VectorTapeTool",
+               QT_TRANSLATE_NOOP(
+                   "VectorTapeTool",
+                   "Editing vector strokes may change or remove existing color "
+                   "fills.\n"
+                   "Do you want to continue?"));
+    question.remember =
+        uiText("VectorTapeTool",
+               QT_TRANSLATE_NOOP("VectorTapeTool", "Remember my choice"));
+    question.buttons = {
+        uiText("VectorTapeTool", QT_TRANSLATE_NOOP("VectorTapeTool", "Cancel")),
+        uiText("VectorTapeTool",
+               QT_TRANSLATE_NOOP("VectorTapeTool", "Continue"))};
+    TToolServices::instance()->askRemembered(
+        question, [this, vi, answer](int button, bool remember) {
+          // Escape/close cancel this operation only, even if the checkbox was
+          // checked.
+          if ((button == 1 || button == 2) && remember)
+            Preferences::instance()->setValue(
+                tapeToolFillRiskPolicy,
+                int(button == 2 ? TapeFillRiskPolicy::Continue
+                                : TapeFillRiskPolicy::Cancel));
+          answer(button == 2 && TVectorImageP(getImage(false)).getPointer() ==
+                                    vi.getPointer());
+        });
   }
 
   void resetGesture() {
@@ -768,23 +805,29 @@ public:
     TVectorImageP vi(getImage(false));
 
     if (vi && m_type.getValue() == RECT) {
-      if (tapeRect(vi, m_selectionRect)) notifyImageChanged();
-      resetGesture();
+      tapeRect(vi, m_selectionRect);
       return;
     }
 
-    if (!vi || m_strokeIndex1 < 0 || !m_secondPoint || m_strokeIndex2 < 0 ||
-        m_strokeIndex1 >= int(vi->getStrokeCount()) ||
-        m_strokeIndex2 >= int(vi->getStrokeCount()) ||
-        !confirmTape(vi, isEndpoint(m_w1) || isEndpoint(m_w2))) {
+    if (!vi || !hasGesture(vi)) {
       resetGesture();
       return;
     }
-    vi = TVectorImageP(getImage(true));
-    if (!vi) {
+    confirmTape(vi, isEndpoint(m_w1) || isEndpoint(m_w2), [this](bool goOn) {
+      if (goOn) tape();
       resetGesture();
-      return;
-    }
+    });
+  }
+
+  bool hasGesture(const TVectorImageP &vi) const {
+    return m_strokeIndex1 >= 0 && m_secondPoint && m_strokeIndex2 >= 0 &&
+           m_strokeIndex1 < int(vi->getStrokeCount()) &&
+           m_strokeIndex2 < int(vi->getStrokeCount());
+  }
+
+  void tape() {
+    TVectorImageP vi(getImage(true));
+    if (!vi || !hasGesture(vi)) return;
     TThread::MutexLocker lock(vi->getMutex());
     m_secondPoint = false;
     std::vector<TFilledRegionInf> *fillInformation =
@@ -795,8 +838,6 @@ public:
             vi->getStroke(m_strokeIndex2)->getBBox());
 
     doTape(vi, fillInformation, m_joinStrokes.getValue());
-
-    resetGesture();
   }
 
   //-----------------------------------------------------------------------------

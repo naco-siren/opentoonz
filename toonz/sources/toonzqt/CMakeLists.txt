@@ -104,11 +104,9 @@ set(HEADERS
     ../include/toonzqt/fxtypes.h
     ../include/toonzqt/glwidget_for_highdpi.h
     ../include/toonzqt/lutcalibrator.h
-    ../include/toonzqt/multipleselection.h
     ../include/toonzqt/pickrgbutils.h
     ../include/toonzqt/pluginpages.h
     ../include/toonzqt/selection.h
-    ../include/toonzqt/selectioncommandids.h
     ../include/toonzqt/stageobjectsdata.h
     ../include/toonzqt/styleselection.h
     ../include/toonzqt/trepetitionguard.h

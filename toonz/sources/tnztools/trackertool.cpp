@@ -1,13 +1,14 @@
 
 
 #include "tools/tool.h"
+#include "tmessage.h"
 #include "tools/toolutils.h"
 #include "tools/cursors.h"
 
 #include "toonz/tframehandlecore.h"
 #include "toonz/txshlevelhandlecore.h"
 #include "toonz/tscenehandlecore.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 
 #include "toonz/tselection.h"
 #include "tproperty.h"
@@ -27,17 +28,24 @@
 #include "toonz/levelproperties.h"
 #include "toonz/txsheethandlecore.h"
 
-#include <QMessageBox>
 #include <math.h>
-
-// For Qt translation support
-#include <QCoreApplication>
 
 using namespace ToolUtils;
 
 class TrackerTool;
 
 //=============================================================================
+namespace {
+
+void tooManyHooks() {
+  TMessage message(TMessage::Warning, TTranslatableText::untranslated(
+                                          "Hooks number must be at most 20"));
+  message.title = "TrackerTool Error";
+  reportMessage(message);
+}
+
+}  // namespace
+
 namespace {
 //-----------------------------------------------------------------------------
 //=============================================================================
@@ -138,8 +146,6 @@ return TDataP(); */
 //-----------------------------------------------------------------------------
 
 class TrackerTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(TrackerTool)
-
   TrackerRegionSelection m_selection;
   TPointD m_firstPos, m_lastPos;
 
@@ -249,10 +255,14 @@ TrackerTool::TrackerTool()
 //-----------------------------------------------------------------------------
 
 void TrackerTool::updateTranslation() {
-  m_toolSizeWidth.setQStringName(tr("Width:"));
-  m_toolSizeHeight.setQStringName(tr("Height:"));
-  m_toolPosX.setQStringName(tr("X:"));
-  m_toolPosY.setQStringName(tr("Y:"));
+  m_toolSizeWidth.setUINameW(
+      uiText("TrackerTool", QT_TRANSLATE_NOOP("TrackerTool", "Width:")));
+  m_toolSizeHeight.setUINameW(
+      uiText("TrackerTool", QT_TRANSLATE_NOOP("TrackerTool", "Height:")));
+  m_toolPosX.setUINameW(
+      uiText("TrackerTool", QT_TRANSLATE_NOOP("TrackerTool", "X:")));
+  m_toolPosY.setUINameW(
+      uiText("TrackerTool", QT_TRANSLATE_NOOP("TrackerTool", "Y:")));
 }
 
 //-----------------------------------------------------------------------------
@@ -518,9 +528,7 @@ void TrackerTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
         // set the current trackerRegion index
         m_hookSelectedIndex = newHook->getId();  // hookSet->getHookCount()-1;
       } else {
-        if (hookSet->getHookCount() >= 20)
-          QMessageBox::warning(nullptr, "TrackerTool Error",
-                               "Hooks number must be at most 20");
+        if (hookSet->getHookCount() >= 20) tooManyHooks();
         m_hookSelectedIndex = -1;
       }
     }

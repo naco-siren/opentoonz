@@ -35,9 +35,6 @@
 #include "tinbetween.h"
 #include "tpixelutils.h"
 
-// Qt includes
-#include <QCoreApplication>
-
 using namespace ToolUtils;
 
 #define NORMALERASE L"Normal"
@@ -171,9 +168,7 @@ public:
            sizeof(this);
   }
 
-  QString getToolName() override {
-    return QString("Raster Eraser Tool (Rect)");
-  }
+  std::wstring getToolName() override { return L"Raster Eraser Tool (Rect)"; }
 
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
@@ -201,12 +196,12 @@ public:
     if (m_points.size() == 0) return;
     TRasterImageP image      = getImage();
     TRasterP ras             = image->getRaster();
-    QRadialGradient brushPad = getBrushPad(m_size, m_hardness);
+    BrushPad brushPad        = getBrushPad(m_size, m_hardness);
     TRaster32P workRaster    = TRaster32P(ras->getSize());
     TRasterP backUpRas       = ras->clone();
     workRaster->clear();
 
-    BluredBrush brush(workRaster, m_size, brushPad, false);
+    BluredBrush brush(workRaster, brushPad, false);
     std::vector<TThickPoint> points;
     points.push_back(m_points[0]);
     TRect bbox = brush.getBoundFromPoints(points);
@@ -240,7 +235,7 @@ public:
     return sizeof(*this) + TFullColorRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Raster Eraser Tool"); }
+  std::wstring getToolName() override { return L"Raster Eraser Tool"; }
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
 
@@ -581,8 +576,6 @@ void MultiArcPrimitive::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 //**********************************************************************************
 
 class FullColorEraserTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(FullColorEraserTool)
-
 public:
   FullColorEraserTool(std::string name);
   ~FullColorEraserTool();
@@ -642,7 +635,7 @@ private:
   TRaster32P m_workRaster;
   TRasterP m_backUpRas;
 
-  QRadialGradient m_brushPad;
+  BrushPad m_brushPad;
 
   std::vector<TThickPoint> m_points;
   BluredBrush *m_brush;
@@ -716,19 +709,44 @@ FullColorEraserTool::~FullColorEraserTool() { delete m_firstStroke; }
 //---------------------------------------------------------------------------------------------------
 
 void FullColorEraserTool::updateTranslation() {
-  m_size.setQStringName(tr("Size:"));
-  m_opacity.setQStringName(tr("Opacity:"));
-  m_hardness.setQStringName(tr("Hardness:"));
+  m_size.setUINameW(uiText("FullColorEraserTool",
+                           QT_TRANSLATE_NOOP("FullColorEraserTool", "Size:")));
+  m_opacity.setUINameW(
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Opacity:")));
+  m_hardness.setUINameW(
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Hardness:")));
 
-  m_eraseType.setQStringName(tr("Type:"));
-  m_eraseType.setItemUIName(NORMALERASE, tr("Normal"));
-  m_eraseType.setItemUIName(RECTERASE, tr("Rectangular"));
-  m_eraseType.setItemUIName(FREEHANDERASE, tr("Freehand"));
-  m_eraseType.setItemUIName(POLYLINEERASE, tr("Polyline"));
-  m_eraseType.setItemUIName(MULTIARCERASE, tr("MultiArc"));
+  m_eraseType.setUINameW(
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Type:")));
+  m_eraseType.setItemUINameW(
+      NORMALERASE, uiText("FullColorEraserTool",
+                          QT_TRANSLATE_NOOP("FullColorEraserTool", "Normal")));
+  m_eraseType.setItemUINameW(
+      RECTERASE,
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Rectangular")));
+  m_eraseType.setItemUINameW(
+      FREEHANDERASE,
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Freehand")));
+  m_eraseType.setItemUINameW(
+      POLYLINEERASE,
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Polyline")));
+  m_eraseType.setItemUINameW(
+      MULTIARCERASE,
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "MultiArc")));
 
-  m_invertOption.setQStringName(tr("Invert"));
-  m_multi.setQStringName(tr("Frame Range"));
+  m_invertOption.setUINameW(
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Invert")));
+  m_multi.setUINameW(
+      uiText("FullColorEraserTool",
+             QT_TRANSLATE_NOOP("FullColorEraserTool", "Frame Range")));
 }
 
 //---------------------------------------------------------------------------------------------------
@@ -789,8 +807,7 @@ void FullColorEraserTool::leftButtonDown(const TPointD &pos,
 
     m_tileSet   = new TTileSetFullColor(ras->getSize());
     m_tileSaver = new TTileSaverFullColor(ras, m_tileSet);
-    m_brush =
-        new BluredBrush(m_workRaster, m_size.getValue(), m_brushPad, false);
+    m_brush     = new BluredBrush(m_workRaster, m_brushPad, false);
     TRect bbox = m_brush->getBoundFromPoints(m_points);
     m_tileSaver->save(bbox);
     m_brush->addPoint(point, 1);

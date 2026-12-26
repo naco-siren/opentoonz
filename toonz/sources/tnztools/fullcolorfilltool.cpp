@@ -63,9 +63,8 @@ public:
     return sizeof(*this) + TFullColorRasterUndo::getSize();
   }
 
-  QString getToolName() override {
-    return QString("Fill Tool : %1")
-        .arg(QString::fromStdWString(m_params.m_fillType));
+  std::wstring getToolName() override {
+    return L"Fill Tool : " + m_params.m_fillType;
   }
   int getHistoryType() override { return HistoryType::FillTool; }
 };
@@ -144,7 +143,9 @@ FullColorFillTool::FullColorFillTool()
 }
 
 void FullColorFillTool::updateTranslation() {
-  m_fillDepth.setQStringName(tr("Fill Depth"));
+  m_fillDepth.setUINameW(
+      uiText("FullColorFillTool",
+             QT_TRANSLATE_NOOP("FullColorFillTool", "Fill Depth")));
 }
 
 FillParameters FullColorFillTool::getFillParameters() const {

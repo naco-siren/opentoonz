@@ -1125,22 +1125,27 @@ void PlasticTool::addContextMenuActions_mesh(TToolMenu &menu) {
       const TTextureMesh &mesh = *m_mi->meshes()[mIdx.m_meshIdx];
 
       if (::testSwapEdge(mesh, mIdx.m_idx)) {
-        menu.addAction(tr("Swap Edge").toStdWString(),
+        menu.addAction(uiText("PlasticTool",
+                              QT_TRANSLATE_NOOP("PlasticTool", "Swap Edge")),
                        [] { l_plasticTool.swapEdge_mesh_undo(); });
       }
 
       if (::testCollapseEdge(mesh, mIdx.m_idx)) {
-        menu.addAction(tr("Collapse Edge").toStdWString(),
-                       [] { l_plasticTool.collapseEdge_mesh_undo(); });
+        menu.addAction(
+            uiText("PlasticTool",
+                   QT_TRANSLATE_NOOP("PlasticTool", "Collapse Edge")),
+            [] { l_plasticTool.collapseEdge_mesh_undo(); });
       }
 
-      menu.addAction(tr("Split Edge").toStdWString(),
-                     [] { l_plasticTool.splitEdge_mesh_undo(); });
+      menu.addAction(
+          uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Split Edge")),
+          [] { l_plasticTool.splitEdge_mesh_undo(); });
     }
 
     if (::testCutMesh(*m_mi, m_meSel)) {
-      menu.addAction(tr("Cut Mesh").toStdWString(),
-                     [] { l_plasticTool.cutEdges_mesh_undo(); });
+      menu.addAction(
+          uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Cut Mesh")),
+          [] { l_plasticTool.cutEdges_mesh_undo(); });
     }
 
     menu.addSeparator();

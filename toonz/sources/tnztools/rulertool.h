@@ -7,13 +7,9 @@
 #include "tools/tool.h"
 #include "tproperty.h"
 
-#include <QCoreApplication>
-
 //----------------------------------------------------------------------------------------------
 
 class DVAPI RulerTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(RulerTool)
-
   enum DragMode { MakeNewRuler = 0, MoveFirstPos, MoveSecondPos, MoveRuler };
 
   TPointD m_firstPos, m_secondPos;

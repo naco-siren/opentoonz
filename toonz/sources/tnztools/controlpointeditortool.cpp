@@ -217,16 +217,34 @@ ControlPointEditorTool::ControlPointEditorTool()
 //-----------------------------------------------------------------------------
 
 void ControlPointEditorTool::updateTranslation() {
-  m_autoSelectDrawing.setQStringName(tr("Auto Select Drawing"));
-  m_snap.setQStringName(tr("Snap"));
-  m_selectType.setQStringName(tr("Type:"));
-  m_selectType.setItemUIName(RECTANGULAR_WSTR, tr("Rectangular"));
-  m_selectType.setItemUIName(FREEHAND_WSTR, tr("Freehand"));
+  m_autoSelectDrawing.setUINameW(uiText(
+      "ControlPointEditorTool",
+      QT_TRANSLATE_NOOP("ControlPointEditorTool", "Auto Select Drawing")));
+  m_snap.setUINameW(
+      uiText("ControlPointEditorTool",
+             QT_TRANSLATE_NOOP("ControlPointEditorTool", "Snap")));
+  m_selectType.setUINameW(
+      uiText("ControlPointEditorTool",
+             QT_TRANSLATE_NOOP("ControlPointEditorTool", "Type:")));
+  m_selectType.setItemUINameW(
+      RECTANGULAR_WSTR,
+      uiText("ControlPointEditorTool",
+             QT_TRANSLATE_NOOP("ControlPointEditorTool", "Rectangular")));
+  m_selectType.setItemUINameW(
+      FREEHAND_WSTR,
+      uiText("ControlPointEditorTool",
+             QT_TRANSLATE_NOOP("ControlPointEditorTool", "Freehand")));
 
-  m_snapSensitivity.setQStringName(tr(""));
-  m_snapSensitivity.setItemUIName(LOW_WSTR, tr("Low"));
-  m_snapSensitivity.setItemUIName(MEDIUM_WSTR, tr("Med"));
-  m_snapSensitivity.setItemUIName(HIGH_WSTR, tr("High"));
+  m_snapSensitivity.setUINameW(std::wstring());
+  m_snapSensitivity.setItemUINameW(
+      LOW_WSTR, uiText("ControlPointEditorTool",
+                       QT_TRANSLATE_NOOP("ControlPointEditorTool", "Low")));
+  m_snapSensitivity.setItemUINameW(
+      MEDIUM_WSTR, uiText("ControlPointEditorTool",
+                          QT_TRANSLATE_NOOP("ControlPointEditorTool", "Med")));
+  m_snapSensitivity.setItemUINameW(
+      HIGH_WSTR, uiText("ControlPointEditorTool",
+                        QT_TRANSLATE_NOOP("ControlPointEditorTool", "High")));
 }
 
 //---------------------------------------------------------------------------
@@ -461,57 +479,15 @@ void ControlPointEditorTool::leftButtonDown(const TPointD &pos,
       std::vector<int> columnIndexes;
       getViewer()->posToColumnIndexes(e.m_pos, columnIndexes, 5.0, false);
       getNearestStrokeColumnIndexes(columnIndexes, pos);
+      if (columnIndexes.size() == 1) return pickStroke(columnIndexes[0], pos);
       if (!columnIndexes.empty()) {
-        int currentColumnIndex = app->getCurrentColumn()->getColumnIndex();
-        int columnIndex;
-        if (columnIndexes.size() == 1)
-          columnIndex = columnIndexes[0];
-        else {
-          ToolUtils::ColumChooserMenu *menu = new ToolUtils::ColumChooserMenu(
-              app->getCurrentXsheet()->getXsheet(), columnIndexes);
-          m_isMenuViewed = true;
-          columnIndex    = menu->execute();
-        }
-        TXshColumn *column =
-            app->getCurrentXsheet()->getXsheet()->getColumn(columnIndex);
-        if (columnIndex >= 0 && columnIndex != currentColumnIndex && column &&
-            !column->isLocked()) {
-          TAffine aff = getMatrix();
-          app->getCurrentColumn()->setColumnIndex(columnIndex);
-          updateMatrix();
-          currentColumnIndex = columnIndex;
-          m_pos              = getMatrix().inv() * aff * pos;
-        }
+        m_isMenuViewed = true;
+        return ToolUtils::chooseColumn(
+            app->getCurrentXsheet()->getXsheet(), columnIndexes,
+            [this, pos](int columnIndex) { pickStroke(columnIndex, pos); });
       }
     }
-
-    TVectorImageP vi = getImage(false);
-    if (!vi) return;
-    double dist2, t = 0;
-    UINT index = -1;
-    if (vi->getNearestStroke(m_pos, t, index, dist2) &&
-        dist2 < 25 * getPixelSize() * getPixelSize()) {
-      // ho cliccato vicino alla curva index-esima
-      assert(0 <= index && index < vi->getStrokeCount());
-      m_controlPointEditorStroke.setStroke(vi, index);
-      m_action = NONE;
-      m_selection.makeCurrent();
-    } else {
-      if (m_selectType.getValue() == RECTANGULAR_WSTR) {
-        m_action        = RECT_SELECTION;
-        m_selectingRect = TRectD(m_pos.x, m_pos.y, m_pos.x + 1, m_pos.y + 1);
-        if (m_selectingRect.x0 > m_selectingRect.x1)
-          std::swap(m_selectingRect.x1, m_selectingRect.x0);
-        if (m_selectingRect.y0 > m_selectingRect.y1)
-          std::swap(m_selectingRect.y1, m_selectingRect.y0);
-
-      } else if (m_selectType.getValue() == FREEHAND_WSTR) {
-        m_action = FREEHAND_SELECTION;
-        startFreehand(pos);
-      }
-    }
-    m_selection.selectNone();
-    return;
+    return pickStroke(-1, pos);
   }
   TVectorImageP vi = getImage(true);
   if (!vi) return;
@@ -608,6 +584,51 @@ void ControlPointEditorTool::leftButtonDown(const TPointD &pos,
   if (currentStroke != -1) initUndo();
   invalidate();
   m_isImageChanged = false;
+}
+
+//---------------------------------------------------------------------------
+
+// A click far from the current stroke: takes the one there, or starts a
+// selection; in the column columnIndex, if it can be (-1: the current one).
+void ControlPointEditorTool::pickStroke(int columnIndex, const TPointD &pos) {
+  TTool::Application *app = TTool::getApplication();
+  TXshColumn *column =
+      app->getCurrentXsheet()->getXsheet()->getColumn(columnIndex);
+  if (columnIndex >= 0 &&
+      columnIndex != app->getCurrentColumn()->getColumnIndex() && column &&
+      !column->isLocked()) {
+    TAffine aff = getMatrix();
+    app->getCurrentColumn()->setColumnIndex(columnIndex);
+    updateMatrix();
+    m_pos = getMatrix().inv() * aff * pos;
+  }
+
+  TVectorImageP vi = getImage(false);
+  if (!vi) return;
+  double dist2, t = 0;
+  UINT index = -1;
+  if (vi->getNearestStroke(m_pos, t, index, dist2) &&
+      dist2 < 25 * getPixelSize() * getPixelSize()) {
+    // ho cliccato vicino alla curva index-esima
+    assert(0 <= index && index < vi->getStrokeCount());
+    m_controlPointEditorStroke.setStroke(vi, index);
+    m_action = NONE;
+    m_selection.makeCurrent();
+  } else {
+    if (m_selectType.getValue() == RECTANGULAR_WSTR) {
+      m_action        = RECT_SELECTION;
+      m_selectingRect = TRectD(m_pos.x, m_pos.y, m_pos.x + 1, m_pos.y + 1);
+      if (m_selectingRect.x0 > m_selectingRect.x1)
+        std::swap(m_selectingRect.x1, m_selectingRect.x0);
+      if (m_selectingRect.y0 > m_selectingRect.y1)
+        std::swap(m_selectingRect.y1, m_selectingRect.y0);
+
+    } else if (m_selectType.getValue() == FREEHAND_WSTR) {
+      m_action = FREEHAND_SELECTION;
+      startFreehand(pos);
+    }
+  }
+  m_selection.selectNone();
 }
 
 //---------------------------------------------------------------------------

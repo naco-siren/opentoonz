@@ -17,9 +17,6 @@
 
 using namespace ToolUtils;
 
-// For Qt translation support
-#include <QCoreApplication>
-
 //=============================================================================
 
 namespace {
@@ -107,8 +104,6 @@ void drawQuadratic(TToolPainter &painter, const TQuadratic &quad,
 //-----------------------------------------------------------------------------
 
 class MagnetTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(MagnetTool)
-
   bool m_active;
 
   TPointD m_startingPos;
@@ -153,7 +148,10 @@ public:
 
   ToolType getToolType() const override { return TTool::LevelWriteTool; }
 
-  void updateTranslation() override { m_toolSize.setQStringName(tr("Size:")); }
+  void updateTranslation() override {
+    m_toolSize.setUINameW(
+        uiText("MagnetTool", QT_TRANSLATE_NOOP("MagnetTool", "Size:")));
+  }
 
   void onEnter() override {
     if ((TVectorImageP)getImage(false))

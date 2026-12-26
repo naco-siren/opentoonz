@@ -33,9 +33,6 @@
 #include "toonz/tonionskinmaskhandlecore.h"
 #include <math.h>
 
-// For Qt translation support
-#include <QCoreApplication>
-
 using namespace ToolUtils;
 
 //=============================================================================
@@ -64,8 +61,6 @@ public:
 //-----------------------------------------------------------------------------
 
 class HookTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(HookTool)
-
   HookSelection m_selection;
 
   TPointD m_firstPos, m_lastPos;
@@ -180,7 +175,8 @@ HookTool::HookTool()
 //-----------------------------------------------------------------------------
 
 void HookTool::updateTranslation() {
-  m_snappedActive.setQStringName(tr("Snap"));
+  m_snappedActive.setUINameW(
+      uiText("HookTool", QT_TRANSLATE_NOOP("HookTool", "Snap")));
 }
 
 //-----------------------------------------------------------------------------

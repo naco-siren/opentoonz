@@ -28,9 +28,7 @@
 #include "bluredbrush.h"
 #include "mypainttoonzbrush.h"
 
-#include <QCoreApplication>
-#include <QRadialGradient>
-#include <QElapsedTimer>
+#include <chrono>
 #include <vector>
 #include <utility>
 
@@ -129,8 +127,6 @@ public:
 class ToonzRasterBrushTool final : public TTool,
                                    public RasterController,
                                    public TInputHandler {
-  Q_DECLARE_TR_FUNCTIONS(ToonzRasterBrushTool)
-
   void updateCurrentStyle();
   double restartBrushTimer();
 
@@ -181,7 +177,7 @@ public:
 
   void initPresets();
   void loadPreset();
-  void addPreset(QString name);
+  void addPreset(const std::wstring &name);
   void removePreset();
 
   void loadLastBrush();
@@ -242,9 +238,9 @@ protected:
   public:
     BluredBrush brush;
 
-    inline BluredStroke(const TRaster32P &ras, int size,
-                        const QRadialGradient &gradient, bool doDynamicOpacity)
-        : brush(ras, size, gradient, doDynamicOpacity) {}
+    inline BluredStroke(const TRaster32P &ras, const BrushPad &pad,
+                        bool doDynamicOpacity)
+        : brush(ras, pad, doDynamicOpacity) {}
   };
 
   struct Painting {
@@ -302,7 +298,7 @@ protected:
       m_mousePos,  //!< Current mouse position, in world coordinates.
       m_brushPos;  //!< World position the brush will be painted at.
 
-  QRadialGradient m_brushPad;
+  BrushPad m_brushPad;
 
   TRasterCM32P m_backupRas;
   TRaster32P m_workRas;
@@ -318,7 +314,7 @@ protected:
 
   ToonzRasterBrushToolNotifier *m_notifier;
   bool m_isMyPaintStyleSelected = false;
-  QElapsedTimer m_brushTimer;
+  std::chrono::steady_clock::time_point m_brushTimerStart;
   int m_minCursorThick, m_maxCursorThick;
 
   bool m_propertyUpdating    = false;

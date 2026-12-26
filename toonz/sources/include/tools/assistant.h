@@ -10,12 +10,11 @@
 
 // TnzCore includes
 #include <tsmartpointer.h>
+#include <tconvert.h>
 #include <tgeometry.h>
 #include <tmetaimage.h>
 #include <tproperty.h>
-
-// Qt includes
-#include <QCoreApplication>
+#include <ttranslatabletext.h>
 
 // std includes
 #include <vector>
@@ -186,10 +185,8 @@ public:
   TAssistantBase* createAssistant(TMetaObject &obj) const override
     { return new Type(obj); }
   std::wstring getLocalName() const override {
-    QString localName = Type::getLocalName();
-    return (localName.isEmpty() ? QString::fromStdString(name.str())
-                                : localName)
-        .toStdWString();
+    const std::wstring localName = Type::getLocalName();
+    return localName.empty() ? ::to_wstring(name.str()) : localName;
   }
 };
 
@@ -199,7 +196,6 @@ public:
 //*****************************************************************************************
 
 class DVAPI TAssistantBase : public TMetaObjectHandler {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantBase)
 public:
   enum {
     DRAW_ERROR = 1,
@@ -230,8 +226,7 @@ protected:
 public:
   TAssistantBase(TMetaObject &object);
 
-  static QString getLocalName()
-    { return QString(); }
+  static std::wstring getLocalName() { return std::wstring(); }
 
   inline const TAssistantPointMap& points() const
     { return m_points; }
@@ -328,7 +323,8 @@ protected:
     { return createSpinProperty(id, def, min, 0, false); }
   
   void addProperty(TProperty *p);
-  void setTranslation(const TStringId &name, const QString &localName) const;
+  void setTranslation(const TStringId &name,
+                      const std::wstring &localName) const;
 
 public:
   static TPixelD makeContrastColor(const TPixelD &color);
@@ -369,13 +365,11 @@ public:
                         int index) const;
 };
 
-
 //*****************************************************************************************
 //    TAssistant definition
 //*****************************************************************************************
 
 class DVAPI TAssistant : public TAssistantBase {
-  Q_DECLARE_TR_FUNCTIONS(TAssistant)
 protected:
   const TStringId m_idMagnetism;
 
@@ -416,7 +410,6 @@ public:
                              bool markEnabled, bool drawGuidelines,
                              TImage *skipImage);
 };
-
 
 //*****************************************************************************************
 //    export template implementations for win32

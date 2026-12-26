@@ -20,7 +20,6 @@
 //*****************************************************************************************
 
 class TAssistantEllipse final : public TAssistant {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantEllipse)
 public:
   const TStringId m_idCircle;
   const TStringId m_idRestrictA;
@@ -40,7 +39,7 @@ protected:
 public:
   TAssistantEllipse(TMetaObject &object);
 
-  static QString getLocalName();
+  static std::wstring getLocalName();
 
   void updateTranslation() const override;
 
@@ -117,6 +116,5 @@ public:
   void draw(TToolPainter &painter, TToolViewport *viewer,
             bool enabled) const override;
 };
-
 
 #endif

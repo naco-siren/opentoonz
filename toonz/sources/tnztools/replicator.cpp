@@ -5,10 +5,10 @@
 
 #include <toonz/tapplication.h>
 #include <toonz/txsheet.h>
-#include <toonz/txsheethandle.h>
-#include <toonz/txshlevelhandle.h>
-#include <toonz/tframehandle.h>
-#include <toonz/tobjecthandle.h>
+#include <toonz/txsheethandlecore.h>
+#include <toonz/txshlevelhandlecore.h>
+#include <toonz/tframehandlecore.h>
+#include <toonz/tobjecthandlecore.h>
 #include <toonz/dpiscale.h>
 #include <toonz/toonzscene.h>
 #include <toonz/sceneproperties.h>
@@ -40,8 +40,12 @@ TReplicator::TReplicator(TMetaObject &object):
 void
 TReplicator::updateTranslation() const {
   TAssistantBase::updateTranslation();
-  setTranslation(m_idSkipFirst, tr("Skip First Tracks"));
-  setTranslation(m_idSkipLast, tr("Skip Last Tracks"));
+  setTranslation(m_idSkipFirst,
+                 uiText("TReplicator",
+                        QT_TRANSLATE_NOOP("TReplicator", "Skip First Tracks")));
+  setTranslation(m_idSkipLast,
+                 uiText("TReplicator",
+                        QT_TRANSLATE_NOOP("TReplicator", "Skip Last Tracks")));
 }
 
 //---------------------------------------------------------------------------------------------------

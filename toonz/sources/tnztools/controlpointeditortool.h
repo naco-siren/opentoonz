@@ -11,9 +11,6 @@
 #include "controlpointselection.h"
 #include "toonz/strokegenerator.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 class TUndo;
 
 //=============================================================================
@@ -21,8 +18,6 @@ class TUndo;
 //-----------------------------------------------------------------------------
 
 class ControlPointEditorTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(ControlPointEditorTool)
-
   bool m_draw;
   bool m_isMenuViewed;
   int m_lastPointSelected;
@@ -106,6 +101,7 @@ public:
   void leftButtonDown(const TPointD& pos, const TMouseEvent& e) override;
   void rightButtonDown(const TPointD& pos, const TMouseEvent&) override;
 
+  void pickStroke(int columnIndex, const TPointD& pos);
   void moveControlPoints(const TPointD& delta);
   void moveSpeed(const TPointD& delta, bool isIn);
   void moveSegment(const TPointD& delta, bool dragging, bool isShiftPressed);

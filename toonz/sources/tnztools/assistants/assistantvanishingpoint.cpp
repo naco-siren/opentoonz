@@ -28,16 +28,25 @@ TAssistantVanishingPoint::TAssistantVanishingPoint(TMetaObject &object):
   addProperty( new TBoolProperty(m_idPerspective.str(), getPerspective()) );
 }
 
-
-QString TAssistantVanishingPoint::getLocalName()
-    { return tr("Vanishing Point"); }
-
+std::wstring TAssistantVanishingPoint::getLocalName() {
+  return uiText(
+      "TAssistantVanishingPoint",
+      QT_TRANSLATE_NOOP("TAssistantVanishingPoint", "Vanishing Point"));
+}
 
 void TAssistantVanishingPoint::updateTranslation() const {
   TAssistant::updateTranslation();
-  setTranslation(m_idPassThrough, tr("Pass Through"));
-  setTranslation(m_idGrid, tr("Grid"));
-  setTranslation(m_idPerspective, tr("Perspective"));
+  setTranslation(
+      m_idPassThrough,
+      uiText("TAssistantVanishingPoint",
+             QT_TRANSLATE_NOOP("TAssistantVanishingPoint", "Pass Through")));
+  setTranslation(m_idGrid,
+                 uiText("TAssistantVanishingPoint",
+                        QT_TRANSLATE_NOOP("TAssistantVanishingPoint", "Grid")));
+  setTranslation(
+      m_idPerspective,
+      uiText("TAssistantVanishingPoint",
+             QT_TRANSLATE_NOOP("TAssistantVanishingPoint", "Perspective")));
 }
 
 

@@ -9,9 +9,9 @@
 #include "tools/cursors.h"
 
 // TnzQt includes
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 
 // TnzLib includes
 #include "toonz/txsheethandlecore.h"
@@ -23,9 +23,6 @@
 #include "tenv.h"
 
 // TnzCore includes
-
-// Qt includes
-#include <QApplication>
 
 using namespace ToolUtils;
 using namespace DragSelectionTool;
@@ -1266,8 +1263,12 @@ public:
   ~UndoReorderStrokes() {}
 
   std::wstring getHistoryString() {
-    return (QObject::tr("Sort Vector Strokes With Palette Order Level : %1")
-        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP(
+                   "QObject",
+                   "Sort Vector Strokes With Palette Order Level : %1")),
+        {m_level->getName()});
   }
 
   void undo() const override {
@@ -1294,22 +1295,21 @@ public:
   int getSize() const override { return sizeof(*this); }
 };
 
-// With palette Order
-void sortStylesIds(QVector<int> &styles, TPaletteP palette) {
-  if (!palette) return;
-  QVector<int> tmpStyles = styles;
-  styles.clear();
+// The styles in the order they have in the palette.
+std::vector<int> stylesInPaletteOrder(const std::set<int> &styles,
+                                      const TPaletteP &palette) {
+  std::vector<int> ordered;
+  if (!palette) return std::vector<int>(styles.begin(), styles.end());
   for (int p = 0; p < palette->getPageCount(); p++) {
     TPalette::Page *page = palette->getPage(p);
     for (int s = 0; s < page->getStyleCount(); s++) {
-      int tmpId = page->getStyleId(s);
-      if (tmpStyles.indexOf(tmpId, 0) != -1) {
-        styles.append(tmpId);
-      }
-      if (tmpStyles.count() == styles.count()) return;
+      int id = page->getStyleId(s);
+      if (styles.count(id)) ordered.push_back(id);
+      if (ordered.size() == styles.size()) return ordered;
     }
   }
   assert(false);
+  return ordered;
 }
 
 }  // namespace
@@ -1351,15 +1351,15 @@ VectorSelectionTool::VectorSelectionTool(int targetType)
   m_constantThickness.setId("PreserveThickness");
   m_selectionTarget.setId("SelectionMode");
 
-  m_capStyle.addValue(BUTT_WSTR, QString::fromStdWString(BUTT_WSTR));
-  m_capStyle.addValue(ROUNDC_WSTR, QString::fromStdWString(ROUNDC_WSTR));
-  m_capStyle.addValue(PROJECTING_WSTR,
-                      QString::fromStdWString(PROJECTING_WSTR));
+  m_capStyle.addValueWithUINameW(BUTT_WSTR, BUTT_WSTR, BUTT_WSTR);
+  m_capStyle.addValueWithUINameW(ROUNDC_WSTR, ROUNDC_WSTR, ROUNDC_WSTR);
+  m_capStyle.addValueWithUINameW(PROJECTING_WSTR, PROJECTING_WSTR,
+                                 PROJECTING_WSTR);
   m_capStyle.setId("Cap");
 
-  m_joinStyle.addValue(MITER_WSTR, QString::fromStdWString(MITER_WSTR));
-  m_joinStyle.addValue(ROUNDJ_WSTR, QString::fromStdWString(ROUNDJ_WSTR));
-  m_joinStyle.addValue(BEVEL_WSTR, QString::fromStdWString(BEVEL_WSTR));
+  m_joinStyle.addValueWithUINameW(MITER_WSTR, MITER_WSTR, MITER_WSTR);
+  m_joinStyle.addValueWithUINameW(ROUNDJ_WSTR, ROUNDJ_WSTR, ROUNDJ_WSTR);
+  m_joinStyle.addValueWithUINameW(BEVEL_WSTR, BEVEL_WSTR, BEVEL_WSTR);
   m_joinStyle.setId("Join");
 
   m_miterJoinLimit.setId("Miter");
@@ -1440,35 +1440,88 @@ bool VectorSelectionTool::isModifiableSelectionType() const {
 //-----------------------------------------------------------------------------
 
 void VectorSelectionTool::updateTranslation() {
-  m_selectionTarget.setQStringName(tr("Mode:"));
-  m_selectionTarget.setItemUIName(NORMAL_TYPE, tr("Standard"));
-  m_selectionTarget.setItemUIName(SELECTED_FRAMES_TYPE, tr("Selected Frames"));
-  m_selectionTarget.setItemUIName(ALL_LEVEL_TYPE, tr("Whole Level"));
-  m_selectionTarget.setItemUIName(SAME_STYLE_TYPE, tr("Same Style"));
-  m_selectionTarget.setItemUIName(STYLE_SELECTED_FRAMES_TYPE,
-                                  tr("Same Style on Selected Frames"));
-  m_selectionTarget.setItemUIName(STYLE_LEVEL_TYPE,
-                                  tr("Same Style on Whole Level"));
-  m_selectionTarget.setItemUIName(BOUNDARY_TYPE, tr("Boundary Strokes"));
-  m_selectionTarget.setItemUIName(BOUNDARY_SELECTED_FRAMES_TYPE,
-                                  tr("Boundaries on Selected Frames"));
-  m_selectionTarget.setItemUIName(BOUNDARY_LEVEL_TYPE,
-                                  tr("Boundaries on Whole Level"));
+  m_selectionTarget.setUINameW(
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Mode:")));
+  m_selectionTarget.setItemUINameW(
+      NORMAL_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Standard")));
+  m_selectionTarget.setItemUINameW(
+      SELECTED_FRAMES_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Selected Frames")));
+  m_selectionTarget.setItemUINameW(
+      ALL_LEVEL_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Whole Level")));
+  m_selectionTarget.setItemUINameW(
+      SAME_STYLE_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Same Style")));
+  m_selectionTarget.setItemUINameW(
+      STYLE_SELECTED_FRAMES_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool",
+                               "Same Style on Selected Frames")));
+  m_selectionTarget.setItemUINameW(
+      STYLE_LEVEL_TYPE, uiText("VectorSelectionTool",
+                               QT_TRANSLATE_NOOP("VectorSelectionTool",
+                                                 "Same Style on Whole Level")));
+  m_selectionTarget.setItemUINameW(
+      BOUNDARY_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Boundary Strokes")));
+  m_selectionTarget.setItemUINameW(
+      BOUNDARY_SELECTED_FRAMES_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool",
+                               "Boundaries on Selected Frames")));
+  m_selectionTarget.setItemUINameW(
+      BOUNDARY_LEVEL_TYPE,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool",
+                               "Boundaries on Whole Level")));
 
-  m_includeIntersection.setQStringName(tr("Include Intersection"));
-  m_constantThickness.setQStringName(tr("Preserve Thickness"));
+  m_includeIntersection.setUINameW(
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Include Intersection")));
+  m_constantThickness.setUINameW(
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Preserve Thickness")));
 
-  m_capStyle.setQStringName(tr("Cap"));
-  m_capStyle.setItemUIName(BUTT_WSTR, tr("Butt cap"));
-  m_capStyle.setItemUIName(ROUNDC_WSTR, tr("Round cap"));
-  m_capStyle.setItemUIName(PROJECTING_WSTR, tr("Projecting cap"));
+  m_capStyle.setUINameW(uiText(
+      "VectorSelectionTool", QT_TRANSLATE_NOOP("VectorSelectionTool", "Cap")));
+  m_capStyle.setItemUINameW(
+      BUTT_WSTR, uiText("VectorSelectionTool",
+                        QT_TRANSLATE_NOOP("VectorSelectionTool", "Butt cap")));
+  m_capStyle.setItemUINameW(
+      ROUNDC_WSTR,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Round cap")));
+  m_capStyle.setItemUINameW(
+      PROJECTING_WSTR,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Projecting cap")));
 
-  m_joinStyle.setQStringName(tr("Join"));
-  m_joinStyle.setItemUIName(MITER_WSTR, tr("Miter join"));
-  m_joinStyle.setItemUIName(ROUNDJ_WSTR, tr("Round join"));
-  m_joinStyle.setItemUIName(BEVEL_WSTR, tr("Bevel join"));
+  m_joinStyle.setUINameW(uiText(
+      "VectorSelectionTool", QT_TRANSLATE_NOOP("VectorSelectionTool", "Join")));
+  m_joinStyle.setItemUINameW(
+      MITER_WSTR,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Miter join")));
+  m_joinStyle.setItemUINameW(
+      ROUNDJ_WSTR,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Round join")));
+  m_joinStyle.setItemUINameW(
+      BEVEL_WSTR,
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Bevel join")));
 
-  m_miterJoinLimit.setQStringName(tr("Miter:"));
+  m_miterJoinLimit.setUINameW(
+      uiText("VectorSelectionTool",
+             QT_TRANSLATE_NOOP("VectorSelectionTool", "Miter:")));
   SelectionTool::updateTranslation();
 }
 
@@ -1807,7 +1860,9 @@ void VectorSelectionTool::addContextMenuItems(TToolMenu &menu) {
   if (!m_strokeSelection.isEmpty()) {
     menu.addSeparator();
     if (menu.isShiftPressed()) {
-      menu.addAction(tr("Save Vector Selection As...").toStdWString(),
+      menu.addAction(uiText("VectorSelectionTool",
+                            QT_TRANSLATE_NOOP("VectorSelectionTool",
+                                              "Save Vector Selection As...")),
                      [this] { m_strokeSelection.saveVectorSelectionAs(); });
     } else {
       menu.addCommand(MI_SaveAsCustomVectorBrush);
@@ -2461,28 +2516,31 @@ void VectorSelectionTool::AttachedLevelSelection::sortWithPaletteOrder() {
     TVectorImageP vi  = level->getFrame(data.frameId, true);
     if (!vi) continue;
 
-    QHash<int, int> originalIndexToStyle;
+    std::map<int, int> originalIndexToStyle;
     std::set<int> styles;
     for (auto index : data.oldIndexes) {
       TStroke *stroke = vi->getStroke(index);
       int styleId     = stroke->getStyle();
       styles.insert(stroke->getStyle());
-      originalIndexToStyle.insert(index, styleId);
+      originalIndexToStyle[index] = styleId;
     }
     // Sort Styles
-    QVector<int> styleOrder = QVector<int>(styles.begin(), styles.end());
-    sortStylesIds(styleOrder, palette);
+    const std::vector<int> styleOrder = stylesInPaletteOrder(styles, palette);
     // Build map from style to it's order
-    QHash<int, int> styleIndexMap;
-    for (int i = 0; i < styleOrder.size(); ++i) {
+    std::map<int, int> styleIndexMap;
+    for (int i = 0; i < (int)styleOrder.size(); ++i) {
       styleIndexMap[styleOrder[i]] = i;
     }
+    auto orderOf = [&](int style) {
+      auto it = styleIndexMap.find(style);
+      return it == styleIndexMap.end() ? -1 : it->second;
+    };
     // Sort indexes by palette order
     std::vector<int> newOrder, oldOrder;
     newOrder = oldOrder = data.oldIndexes;
     std::stable_sort(newOrder.begin(), newOrder.end(), [&](int a, int b) {
-      return styleIndexMap.value(originalIndexToStyle[a], -1) >
-             styleIndexMap.value(originalIndexToStyle[b], -1);
+      return orderOf(originalIndexToStyle[a]) >
+             orderOf(originalIndexToStyle[b]);
     });
     // Remove don't need indexes
     data.oldIndexes.clear();

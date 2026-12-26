@@ -18,7 +18,6 @@
 //*****************************************************************************************
 
 class TAssistantFisheye final : public TAssistant {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantEllipse)
 public:
   const TStringId m_idCircle;
   const TStringId m_idGrid;
@@ -55,15 +54,25 @@ public:
     addProperty( new TBoolProperty(m_idFlipGrids.str(), getFlipGrids()) );
   }
 
-  static QString getLocalName()
-    { return tr("Fish Eye"); }
+  static std::wstring getLocalName() {
+    return uiText("TAssistantEllipse",
+                  QT_TRANSLATE_NOOP("TAssistantEllipse", "Fish Eye"));
+  }
 
   void updateTranslation() const override {
     TAssistant::updateTranslation();
-    setTranslation(m_idCircle, tr("Circle"));
-    setTranslation(m_idGrid, tr("Grid"));
-    setTranslation(m_idGridDepth, tr("Depth Grid"));
-    setTranslation(m_idFlipGrids, tr("Flip Grids"));
+    setTranslation(m_idCircle,
+                   uiText("TAssistantEllipse",
+                          QT_TRANSLATE_NOOP("TAssistantEllipse", "Circle")));
+    setTranslation(m_idGrid,
+                   uiText("TAssistantEllipse",
+                          QT_TRANSLATE_NOOP("TAssistantEllipse", "Grid")));
+    setTranslation(m_idGridDepth, uiText("TAssistantEllipse",
+                                         QT_TRANSLATE_NOOP("TAssistantEllipse",
+                                                           "Depth Grid")));
+    setTranslation(m_idFlipGrids, uiText("TAssistantEllipse",
+                                         QT_TRANSLATE_NOOP("TAssistantEllipse",
+                                                           "Flip Grids")));
   }
 
   inline bool getCircle() const
@@ -303,7 +312,6 @@ public:
     }
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

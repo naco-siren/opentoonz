@@ -16,15 +16,10 @@
 #include "tparamuiconcept.h"
 
 #include "historytypes.h"
-#include "toonzqt/gutil.h"
 
 #include "toonz/tscenehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
-
-#include <QApplication>
-#include <QDesktopWidget>
-#include <QVector2D>
 
 using namespace EditToolGadgets;
 
@@ -109,6 +104,13 @@ void drawSpinField(TToolPainter &painter, const TRectD geom,
   painter.restore();
 }
 
+// Qt's QVector2D, which these were made with, has single precision: so has the
+// radius a drag stores.
+double floatNorm(const TPointD &p) {
+  const double x = float(p.x), y = float(p.y);
+  return float(std::sqrt(x * x + y * y));
+}
+
 #define RADIAL_FIELD_NUMSEGMENTS 5
 #define RADIAL_COMPASS_NUMSEGMENTS 20
 
@@ -155,14 +157,14 @@ void drawRadialField(TToolPainter &painter, const TRectD geom,
     int birthId;      // generation where the line started to be drawn
   };
   // register lines information
-  QList<LineInfo> infoList;
+  std::vector<LineInfo> infoList;
   // initial lines at minId
   int initLineAmount = std::pow(2, minId);
   for (int li = 0; li < initLineAmount; li++)
-    infoList.append({360.0 * (double)li / (double)initLineAmount, minId});
+    infoList.push_back({360.0 * (double)li / (double)initLineAmount, minId});
   for (int id = minId + 1; id <= maxId; id++) {
     // insert between the existing lines
-    QList<LineInfo>::iterator itr = infoList.end();
+    std::vector<LineInfo>::iterator itr = infoList.end();
     while (itr != infoList.begin()) {
       double ap;
       if (itr == infoList.end())
@@ -270,14 +272,15 @@ public:
   }
 
   std::wstring getHistoryString() override {
-    QString str = QObject::tr("Modify Fx Gadget  ");
+    std::wstring str =
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Modify Fx Gadget  "));
     for (int i = 0; i < (int)m_params.size(); i++) {
-      str += QString::fromStdString(m_params[i].m_param->getName());
-      if (i != (int)m_params.size() - 1) str += QString::fromStdString(", ");
+      str += ::to_wstring(m_params[i].m_param->getName());
+      if (i != (int)m_params.size() - 1) str += L", ";
     }
-    str += QString("  Frame : %1").arg(QString::number(m_frame + 1));
+    str += L"  Frame : " + std::to_wstring(m_frame + 1);
 
-    return (str).toStdWString();
+    return str;
   }
 
   int getHistoryType() override { return HistoryType::Fx; }
@@ -1837,18 +1840,18 @@ void CompassFxGadget::draw(TToolPainter &painter, bool picking) {
           painter.rotate(e_angle);
           painter.scale(scale[0], scale[1]);
 
-          QTransform tr =
-              QTransform().rotate(e_angle).scale(scale[0], scale[1]).inverted();
+          const TAffine tr =
+              (TRotation(e_angle) * TScale(scale[0], scale[1])).inv();
 
           for (int i = -3; i <= 3; i++) {
             if (i == 0) continue;
             double tmp_angle_radian = (theta * (double)i + angle) * M_PI_180;
-            QPointF lineCenter(dCenter * std::cos(tmp_angle_radian),
+            TPointD lineCenter(dCenter * std::cos(tmp_angle_radian),
                                dCenter * std::sin(tmp_angle_radian));
-            lineCenter = tr.map(lineCenter);
+            lineCenter = tr * lineCenter;
 
-            tmp_angle_radian   = std::atan2(lineCenter.y(), lineCenter.x());
-            double dLineCenter = QVector2D(lineCenter).length();
+            tmp_angle_radian   = std::atan2(lineCenter.y, lineCenter.x);
+            double dLineCenter = floatNorm(lineCenter);
             double tmpLineHalf = lineHalf * dLineCenter / dCenter;
             painter.begin(TToolPainter::LineStrip);
             for (int j = 0; j <= RADIAL_COMPASS_NUMSEGMENTS; j++) {
@@ -1857,9 +1860,9 @@ void CompassFxGadget::draw(TToolPainter &painter, bool picking) {
                                  (double)RADIAL_COMPASS_NUMSEGMENTS;
               double tmp_tw_radian = twist * (tmp_d - dLineCenter) / pivot;
 
-              QPointF p(tmp_d * std::cos(tmp_angle_radian + tmp_tw_radian),
+              TPointD p(tmp_d * std::cos(tmp_angle_radian + tmp_tw_radian),
                         tmp_d * std::sin(tmp_angle_radian + tmp_tw_radian));
-              painter.vertex(p.x(), p.y());
+              painter.vertex(p.x, p.y);
             }
             painter.end();
           }
@@ -1885,17 +1888,15 @@ void CompassFxGadget::draw(TToolPainter &painter, bool picking) {
           painter.rotate(e_angle);
           painter.scale(scale[0], scale[1]);
 
-          QTransform tr = QTransform()
-                              .translate(center.x, center.y)
-                              .rotate(e_angle)
-                              .scale(scale[0], scale[1])
-                              .inverted();
-          QPointF begin = tr.map(QPointF(handleVec.x, handleVec.y));
-          QPointF end   = tr.map(QPointF(-handleVec.x, -handleVec.y));
+          const TAffine tr    = (TTranslation(center) * TRotation(e_angle) *
+                                 TScale(scale[0], scale[1]))
+                                    .inv();
+          const TPointD begin = tr * handleVec;
+          const TPointD end   = tr * -handleVec;
 
-          angle            = std::atan2(begin.y(), begin.x());
-          double distBegin = QVector2D(begin).length();
-          double distEnd   = QVector2D(end).length();
+          angle            = std::atan2(begin.y, begin.x);
+          double distBegin = floatNorm(begin);
+          double distEnd   = floatNorm(end);
           for (int i = 0; i <= 4; i++) {
             double tmpRad  = distBegin + (double)i * (distEnd - distBegin) / 4.;
             double d_angle = (lineInterval / dCenter) * 6.0 / 10.0;
@@ -1964,12 +1965,13 @@ void CompassFxGadget::leftButtonDrag(const TPointD &pos, const TMouseEvent &e) {
       std::atan2(pos.y, pos.x) - std::atan2(m_clickedPos.y, m_clickedPos.x);
   double scale = norm(pos) / norm(m_clickedPos);
 
-  QTransform transform;
-  QPointF p = transform.rotateRadians(angle)
-                  .scale(scale, scale)
-                  .map(QPointF(m_targetPos.x, m_targetPos.y));
-
-  setValue(m_center, TPointD(p.x(), p.y()));
+  setValue(
+      m_center,
+      TPointD(
+          (std::cos(angle) * m_targetPos.x - std::sin(angle) * m_targetPos.y) *
+              scale,
+          (std::sin(angle) * m_targetPos.x + std::cos(angle) * m_targetPos.y) *
+              scale));
 }
 
 //---------------------------------------------------------------------------
@@ -2174,14 +2176,13 @@ void EllipseFxGadget::draw(TToolPainter &painter, bool picking) {
 
   painter.restore();
 
-  QTransform transform = QTransform().rotate(angle).scale(scale[0], scale[1]);
-  QPointF radiusHandlePos = transform.map(QPointF(0.0, radius));
-  drawDot(painter, TPointD(radiusHandlePos.x(), radiusHandlePos.y()));
+  const TAffine transform = TRotation(angle) * TScale(scale[0], scale[1]);
+  drawDot(painter, transform * TPointD(0.0, radius));
   painter.popId();
 
   if (isSelected(Radius)) {
-    QPointF namePos = transform.map(QPointF(0.707, 0.707) * radius);
-    drawTooltip(painter, TPointD(namePos.x(), namePos.y()), getLabel());
+    drawTooltip(painter, transform * (radius * TPointD(0.707, 0.707)),
+                getLabel());
   }
 
   //--- twist ---
@@ -2200,8 +2201,8 @@ void EllipseFxGadget::draw(TToolPainter &painter, bool picking) {
     painter.restore();
     painter.popId();
     if (isSelected(Twist)) {
-      QPointF namePos = transform.map(QPointF(0.707, 0.707) * pivot);
-      drawTooltip(painter, TPointD(namePos.x(), namePos.y()), "Twist");
+      drawTooltip(painter, transform * (pivot * TPointD(0.707, 0.707)),
+                  "Twist");
     }
   }
   //--- center ---
@@ -2228,10 +2229,10 @@ void EllipseFxGadget::draw(TToolPainter &painter, bool picking) {
   double handleLength = unit * 100;
   radius              = std::max(radius, unit * 10);
   setColorById(AngleAndAR);
-  QPointF qHandleRoot = transform.map(QPointF(radius, 0.0));
+  const TPointD handleRoot = transform * TPointD(radius, 0.0);
   painter.save();
   painter.pushId(idBase + AngleAndAR);
-  painter.translate(qHandleRoot.x(), qHandleRoot.y());
+  painter.translate(handleRoot.x, handleRoot.y);
   painter.rotate(angle);
   painter.begin(TToolPainter::Lines);
   painter.vertex(0., 0.);
@@ -2244,8 +2245,8 @@ void EllipseFxGadget::draw(TToolPainter &painter, bool picking) {
 
   if (isSelected(AngleAndAR)) {
     double angle_radian = angle * M_PI_180;
-    TPointD namePos(qHandleRoot.x() + std::cos(angle_radian) * handleLength,
-                    qHandleRoot.y() + std::sin(angle_radian) * handleLength);
+    TPointD namePos(handleRoot.x + std::cos(angle_radian) * handleLength,
+                    handleRoot.y + std::sin(angle_radian) * handleLength);
     drawTooltip(painter, namePos, "Angle and Aspect");
   }
 
@@ -2271,14 +2272,10 @@ void EllipseFxGadget::leftButtonDrag(const TPointD &pos, const TMouseEvent &e) {
       scale[0] = 2.0 * aspect_ratio / (aspect_ratio + 1.0);
       scale[1] = scale[0] / aspect_ratio;
     }
-    TPointD center       = getCenter();
-    QTransform transform = QTransform()
-                               .translate(center.x, center.y)
-                               .rotate(angle)
-                               .scale(scale[0], scale[1])
-                               .inverted();
-    QPointF transformedP = transform.map(QPointF(pos.x, pos.y));
-    setValue(m_radius, QVector2D(transformedP).length());
+    const TAffine transform = (TTranslation(getCenter()) * TRotation(angle) *
+                               TScale(scale[0], scale[1]))
+                                  .inv();
+    setValue(m_radius, floatNorm(transform * pos));
   } else if (m_handle == Center) {
     setValue(m_xParam, pos.x);
     setValue(m_yParam, pos.y);
@@ -2944,7 +2941,7 @@ void FxGadgetController::invalidateViewer() { m_tool->invalidate(); }
 
 //---------------------------------------------------------------------------
 
-qreal FxGadgetController::getDevPixRatio() {
+double FxGadgetController::getDevPixRatio() {
   return m_tool->getViewer()->getDevPixRatio();
 }
 

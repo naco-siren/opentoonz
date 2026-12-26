@@ -9,8 +9,6 @@
 #include "toonz/hook.h"
 #include "toonz/skeleton.h"
 
-#include <QCoreApplication>
-
 namespace SkeletonSubtools {
 
 class DragTool;
@@ -38,8 +36,6 @@ public:
 }  // namespace SkeletonSubtools
 
 class SkeletonTool : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(SkeletonTool)
-
   SkeletonSubtools::DragTool *m_dragTool;
 
   TPointD m_lastPos;
@@ -81,7 +77,7 @@ public:
 
   ToolType getToolType() const override { return TTool::ColumnTool; }
 
-  void updateTranslation() override;  // QString localization stuff
+  void updateTranslation() override;
 
   bool doesApply() const;  // ritorna vero se posso deformare l'oggetto corrente
 

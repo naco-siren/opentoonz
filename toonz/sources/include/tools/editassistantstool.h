@@ -1,9 +1,19 @@
 #pragma once
 
-#include <QSettings>
+#ifndef EDITASSISTANTSTOOL_H
+#define EDITASSISTANTSTOOL_H
 
-// Helper for Edit Assistants tool "Auto-Switch & Keep" setting (QSettings)
-inline bool isEditAssistantsAutoSwitchAndKeepEnabled() {
-  return QSettings().value("EditAssistantsTool/AutoSwitchAndKeep", false)
-      .toBool();
-}
+#include "tcommon.h"
+
+#undef DVAPI
+#ifdef TNZTOOLS_EXPORTS
+#define DVAPI DV_EXPORT_API
+#else
+#define DVAPI DV_IMPORT_API
+#endif
+
+//! The "Auto-Switch & Keep" option of the Edit Assistants tool, kept with the
+//! program's settings.
+DVAPI bool isEditAssistantsAutoSwitchAndKeepEnabled();
+
+#endif

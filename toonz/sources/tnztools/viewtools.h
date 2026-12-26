@@ -7,15 +7,11 @@
 #include "tstopwatch.h"
 #include "tproperty.h"
 
-#include <QCoreApplication>
-
 //=============================================================================
 // Rotate Tool
 //-----------------------------------------------------------------------------
 
 class RotateTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(RotateTool)
-
   TStopWatch m_sw;
   TPointD m_oldPos;
   TPointD m_center;
@@ -49,10 +45,16 @@ public:
   bool onPropertyChanged(std::string propertyName, bool addToUndo) override;
 
   void updateTranslation() override {
-    m_cameraCentered.setQStringName(tr("Rotate On Camera Center"));
-    m_rotateByStep.setQStringName(tr("Rotate by Step"));
-    m_rotateStepAngle.setQStringName(tr("Step Angle:"));
-    m_rotateCommandAngle.setQStringName(tr("Rotate Left/Right Angle:"));
+    m_cameraCentered.setUINameW(
+        uiText("RotateTool",
+               QT_TRANSLATE_NOOP("RotateTool", "Rotate On Camera Center")));
+    m_rotateByStep.setUINameW(uiText(
+        "RotateTool", QT_TRANSLATE_NOOP("RotateTool", "Rotate by Step")));
+    m_rotateStepAngle.setUINameW(
+        uiText("RotateTool", QT_TRANSLATE_NOOP("RotateTool", "Step Angle:")));
+    m_rotateCommandAngle.setUINameW(
+        uiText("RotateTool",
+               QT_TRANSLATE_NOOP("RotateTool", "Rotate Left/Right Angle:")));
   }
 };
 

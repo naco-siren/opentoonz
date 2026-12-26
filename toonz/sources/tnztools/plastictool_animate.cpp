@@ -190,18 +190,23 @@ void PlasticTool::leftButtonUp_animate(const TPointD &pos,
 void PlasticTool::addContextMenuActions_animate(TToolMenu &menu) {
   if (m_sd.getPointer() == nullptr) return;
   if (!m_svSel.isEmpty()) {
-    menu.addAction(tr("Set Key").toStdWString(),
-                   [] { l_plasticTool.setKey_undo(); });
+    menu.addAction(
+        uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Set Key")),
+        [] { l_plasticTool.setKey_undo(); });
 
-    menu.addAction(tr("Set Rest Key").toStdWString(),
-                   [] { l_plasticTool.setRestKey_undo(); });
+    menu.addAction(
+        uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Set Rest Key")),
+        [] { l_plasticTool.setRestKey_undo(); });
   }
 
-  menu.addAction(tr("Set Global Key").toStdWString(),
-                 [] { l_plasticTool.setGlobalKey_undo(); });
+  menu.addAction(
+      uiText("PlasticTool", QT_TRANSLATE_NOOP("PlasticTool", "Set Global Key")),
+      [] { l_plasticTool.setGlobalKey_undo(); });
 
-  menu.addAction(tr("Set Global Rest Key").toStdWString(),
-                 [] { l_plasticTool.setGlobalRestKey_undo(); });
+  menu.addAction(
+      uiText("PlasticTool",
+             QT_TRANSLATE_NOOP("PlasticTool", "Set Global Rest Key")),
+      [] { l_plasticTool.setGlobalRestKey_undo(); });
 
   menu.addSeparator();
 }

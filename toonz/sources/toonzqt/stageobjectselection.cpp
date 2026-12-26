@@ -13,7 +13,7 @@
 #include "toonz/txsheet.h"
 #include "toonz/tstageobjecttree.h"
 
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 #include "historytypes.h"
 
 #include <QSet>

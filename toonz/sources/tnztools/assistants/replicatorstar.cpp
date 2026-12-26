@@ -12,7 +12,6 @@
 //*****************************************************************************************
 
 class TReplicatorStar final : public TReplicator {
-  Q_DECLARE_TR_FUNCTIONS(TReplicatorStar)
 public:
   const TStringId m_idDiscreteAngle;
   const TStringId m_idMirror;
@@ -36,16 +35,23 @@ public:
     addProperty( createCountProperty(m_idCount, getCount(), 2) );
   }
 
-  
-  static QString getLocalName()
-    { return tr("Replicator Star"); }
+  static std::wstring getLocalName() {
+    return uiText("TReplicatorStar",
+                  QT_TRANSLATE_NOOP("TReplicatorStar", "Replicator Star"));
+  }
 
-    
   void updateTranslation() const override {
     TReplicator::updateTranslation();
-    setTranslation(m_idDiscreteAngle, tr("Discrete Angle"));
-    setTranslation(m_idMirror, tr("Mirror"));
-    setTranslation(m_idCount, tr("Count"));
+    setTranslation(
+        m_idDiscreteAngle,
+        uiText("TReplicatorStar",
+               QT_TRANSLATE_NOOP("TReplicatorStar", "Discrete Angle")));
+    setTranslation(m_idMirror,
+                   uiText("TReplicatorStar",
+                          QT_TRANSLATE_NOOP("TReplicatorStar", "Mirror")));
+    setTranslation(m_idCount,
+                   uiText("TReplicatorStar",
+                          QT_TRANSLATE_NOOP("TReplicatorStar", "Count")));
   }
 
   
@@ -218,7 +224,6 @@ public:
     drawSegment(painter, c - p * 10, c + p * 10, pixelSize, alpha);
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

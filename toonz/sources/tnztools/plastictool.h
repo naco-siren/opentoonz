@@ -17,7 +17,7 @@
 #include "ext/plasticvisualsettings.h"
 
 // TnzQt includes
-#include "toonzqt/plasticvertexselection.h"
+#include "toonz/plasticvertexselection.h"
 
 // TnzTools includes
 #include "tools/tool.h"
@@ -32,9 +32,6 @@
 // tcg includes
 #include "tcg/tcg_base.h"
 #include "tcg/tcg_controlled_access.h"
-
-// Qt includes
-#include <QCoreApplication>
 
 //****************************************************************************************
 //    Metric defines
@@ -61,8 +58,6 @@
 class DVAPI PlasticTool final : public TTool,
                                 public TParamObserver,
                                 public TSelection::View {
-  Q_DECLARE_TR_FUNCTIONS(PlasticTool)
-
   friend class PlasticToolOptionsBox;
 
   ToolListeners m_listeners;  // on the application's handles

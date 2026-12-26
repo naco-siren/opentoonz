@@ -26,7 +26,7 @@
 
 #include "toonz/tselection.h"
 #include "toonzqt/gutil.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "toonzqt/dvdialog.h"
 #include "trop.h"
 #include "toonz/ttileset.h"
@@ -462,7 +462,7 @@ public:
       return sizeof(*this) + m_strokes.capacity() * sizeof(TStroke) + 500;
   }
 
-  QString getToolName() override { return QString("Type Tool"); }
+  std::wstring getToolName() override { return L"Type Tool"; }
 };
 
 //---------------------------------------------------------
@@ -499,7 +499,7 @@ public:
       return TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Type Tool"); }
+  std::wstring getToolName() override { return L"Type Tool"; }
 };
 
 //---------------------------------------------------------

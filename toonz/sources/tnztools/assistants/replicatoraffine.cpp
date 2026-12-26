@@ -11,7 +11,6 @@
 //*****************************************************************************************
 
 class TReplicatorAffine final : public TReplicator {
-  Q_DECLARE_TR_FUNCTIONS(TReplicatorAffine)
 public:
   const TStringId m_idFixScale;
   const TStringId m_idFixAspect;
@@ -55,20 +54,34 @@ public:
     addProperty( new TDoubleProperty(m_idPressure.str(), 0.0, 2.0, getPressure()) );
   }
 
-  
-  static QString getLocalName()
-    { return tr("Replicator Affine"); }
+  static std::wstring getLocalName() {
+    return uiText("TReplicatorAffine",
+                  QT_TRANSLATE_NOOP("TReplicatorAffine", "Replicator Affine"));
+  }
 
-    
   void updateTranslation() const override {
     TReplicator::updateTranslation();
-    setTranslation(m_idFixScale, tr("Fix Scale"));
-    setTranslation(m_idFixAspect, tr("Fix Aspect"));
-    setTranslation(m_idFixAngle, tr("Fix Angle"));
-    setTranslation(m_idFixSkew, tr("Fix Skew"));
-    setTranslation(m_idCount, tr("Count"));
-    setTranslation(m_idCountInv, tr("Inv. Count"));
-    setTranslation(m_idPressure, tr("Pressure"));
+    setTranslation(m_idFixScale,
+                   uiText("TReplicatorAffine",
+                          QT_TRANSLATE_NOOP("TReplicatorAffine", "Fix Scale")));
+    setTranslation(m_idFixAspect, uiText("TReplicatorAffine",
+                                         QT_TRANSLATE_NOOP("TReplicatorAffine",
+                                                           "Fix Aspect")));
+    setTranslation(m_idFixAngle,
+                   uiText("TReplicatorAffine",
+                          QT_TRANSLATE_NOOP("TReplicatorAffine", "Fix Angle")));
+    setTranslation(m_idFixSkew,
+                   uiText("TReplicatorAffine",
+                          QT_TRANSLATE_NOOP("TReplicatorAffine", "Fix Skew")));
+    setTranslation(m_idCount,
+                   uiText("TReplicatorAffine",
+                          QT_TRANSLATE_NOOP("TReplicatorAffine", "Count")));
+    setTranslation(m_idCountInv, uiText("TReplicatorAffine",
+                                        QT_TRANSLATE_NOOP("TReplicatorAffine",
+                                                          "Inv. Count")));
+    setTranslation(m_idPressure,
+                   uiText("TReplicatorAffine",
+                          QT_TRANSLATE_NOOP("TReplicatorAffine", "Pressure")));
   }
 
   
@@ -331,7 +344,6 @@ public:
     }
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

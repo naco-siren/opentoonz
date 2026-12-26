@@ -11,12 +11,7 @@
 #include "toonz/fill.h"
 #include "toonz/txshsimplelevel.h"
 
-#include <QCoreApplication>
-#include <QObject>
-
-class FullColorFillTool final : public QObject, public TTool {
-  Q_DECLARE_TR_FUNCTIONS(FullColorFillTool)
-
+class FullColorFillTool final : public TTool {
   TXshSimpleLevelP m_level;
   TDoublePairProperty m_fillDepth;
   TPropertyGroup m_prop;

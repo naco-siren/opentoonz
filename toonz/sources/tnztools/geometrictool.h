@@ -11,8 +11,6 @@
 #include "trasterimage.h"
 #include "trastercm.h"
 
-// For Qt translation support
-#include <QCoreApplication>
 #include <map>
 #include <memory>
 
@@ -29,8 +27,6 @@ class TFrameId;
 //-----------------------------------------------------------------------------
 
 class PrimitiveParam {
-  Q_DECLARE_TR_FUNCTIONS(PrimitiveParam)
-
 public:
   TDoubleProperty m_toolSize;
   TIntProperty m_rasterToolSize;
@@ -136,6 +132,8 @@ public:
                                  TXshSimpleLevel* sl, const TFrameId& id);
 
   void updateWorkRaster(const TRect& rect);
+  void groupNewStroke(const TVectorImageP& vi, TStroke* stroke);
+  void setMotionPath(const TVectorImageP& vi, TStroke* stroke);
   bool askRead(const TRect& rect) override;
   bool askWrite(const TRect& rect) override;
 };

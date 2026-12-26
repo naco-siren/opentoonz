@@ -9,9 +9,6 @@
 #include "ext/ContextStatus.h"
 #include "ext/Selector.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 class TUndo;
 
 namespace ToonzExt {
@@ -35,8 +32,6 @@ class StrokeDeformation;
 //=============================================================================
 
 class DVAPI PinchTool : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(PinchTool)
-
   TMouseEvent m_lastMouseEvent;
   ToonzExt::StrokeDeformation *m_deformation;
   ToonzExt::ContextStatus m_status;

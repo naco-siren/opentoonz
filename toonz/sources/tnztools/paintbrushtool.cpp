@@ -33,9 +33,6 @@
 #include "toonz/tframehandlecore.h"
 #include "tools/toolhandlecore.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 #include "stylepicker.h"
 
 using namespace ToolUtils;
@@ -105,7 +102,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Paint Brush Tool"); }
+  std::wstring getToolName() override { return L"Paint Brush Tool"; }
   int getHistoryType() override { return HistoryType::PaintBrushTool; }
 };
 
@@ -257,8 +254,6 @@ void drawEmptyCircle(TToolPainter &painter, int thick, const TPointD &mousePos,
 //-----------------------------------------------------------------------------
 
 class PaintBrushTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(PaintBrushTool)
-
   RasterStrokeGenerator *m_rasterTrack;
 
   bool m_firstTime;
@@ -387,19 +382,34 @@ PaintBrushTool::PaintBrushTool()
 //-----------------------------------------------------------------------------
 
 void PaintBrushTool::updateTranslation() {
-  m_toolSize.setQStringName(tr("Size:"));
-  m_pressure.setQStringName(tr("Pressure"));
+  m_toolSize.setUINameW(
+      uiText("PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Size:")));
+  m_pressure.setUINameW(uiText(
+      "PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Pressure")));
 
-  m_colorType.setQStringName(tr("Mode:"));
-  m_colorType.setItemUIName(LINES, tr("Lines"));
-  m_colorType.setItemUIName(AREAS, tr("Areas"));
-  m_colorType.setItemUIName(ALL, tr("Lines & Areas"));
+  m_colorType.setUINameW(
+      uiText("PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Mode:")));
+  m_colorType.setItemUINameW(
+      LINES,
+      uiText("PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Lines")));
+  m_colorType.setItemUINameW(
+      AREAS,
+      uiText("PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Areas")));
+  m_colorType.setItemUINameW(
+      ALL, uiText("PaintBrushTool",
+                  QT_TRANSLATE_NOOP("PaintBrushTool", "Lines & Areas")));
 
-  m_selective.setQStringName(tr("Selective", NULL));
-  m_emptyOnly.setQStringName(tr("Empty Only", NULL));
-  m_modifierLockAlpha.setQStringName(tr("Lock Alpha"));
-  m_pick.setQStringName(tr("Pick"));
-  m_fillingMode.setQStringName(tr("Paint by Filling"));
+  m_selective.setUINameW(uiText(
+      "PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Selective")));
+  m_emptyOnly.setUINameW(uiText(
+      "PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Empty Only")));
+  m_modifierLockAlpha.setUINameW(uiText(
+      "PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Lock Alpha")));
+  m_pick.setUINameW(
+      uiText("PaintBrushTool", QT_TRANSLATE_NOOP("PaintBrushTool", "Pick")));
+  m_fillingMode.setUINameW(
+      uiText("PaintBrushTool",
+             QT_TRANSLATE_NOOP("PaintBrushTool", "Paint by Filling")));
 }
 
 //-------------------------------------------------------------------------------------------------------

@@ -1,9 +1,10 @@
 
 // TnzTools includes
 #include <tools/tool.h>
+#include "tools/toolservices.h"
 #include <tools/editassistantstool.h>
 #include <tools/toolutils.h>
-#include <tools/toolhandle.h>
+#include <tools/toolhandlecore.h>
 #include <tools/cursors.h>
 #include <tools/assistant.h>
 #include <tools/replicator.h>
@@ -12,11 +13,11 @@
 // TnzLib includes
 #include <toonz/tapplication.h>
 #include <toonz/preferences.h>
-#include <toonz/txshlevelhandle.h>
-#include <toonz/txsheethandle.h>
-#include <toonz/tscenehandle.h>
-#include <toonz/tcolumnhandle.h>
-#include <toonz/tframehandle.h>
+#include <toonz/txshlevelhandlecore.h>
+#include <toonz/txsheethandlecore.h>
+#include <toonz/tscenehandlecore.h>
+#include <toonz/tcolumnhandlecore.h>
+#include <toonz/tframehandlecore.h>
 #include <toonz/dpiscale.h>
 #include <toonz/toonzscene.h>
 #include <toonz/sceneproperties.h>
@@ -26,18 +27,22 @@
 #include <tmetaimage.h>
 #include <tpixelutils.h>
 
-#include <toonzqt/selection.h>
-#include <toonzqt/selectioncommandids.h>
-#include <toonzqt/tselectionhandle.h>
-
-// For Qt translation support
-#include <QCoreApplication>
-#include <QSettings>
+#include <toonz/tselection.h>
+#include <toonz/selectioncommandids.h>
+#include <toonz/tselectionhandlecore.h>
 
 #include <map>
 
 
 //-------------------------------------------------------------------
+
+// its name in the settings' file
+static const char *const autoSwitchAndKeepName =
+    "EditAssistantsTool/AutoSwitchAndKeep";
+
+bool isEditAssistantsAutoSwitchAndKeepEnabled() {
+  return TToolServices::instance()->savedFlag(autoSwitchAndKeepName, false);
+}
 
 //=============================================================================
 // Edit Assistants Swap Undo
@@ -60,8 +65,7 @@ public:
     m_newPos(m_newPos)
   { }
 
-  QString getToolName() override
-    { return QString("Edit Assistants Tool"); }
+  std::wstring getToolName() override { return L"Edit Assistants Tool"; }
 
   int getSize() const override
     { return sizeof(*this); }
@@ -135,8 +139,7 @@ public:
 
   int getSize() const override
     { return m_size; }
-  QString getToolName() override
-    { return QString("Edit Assistants Tool"); }
+  std::wstring getToolName() override { return L"Edit Assistants Tool"; }
 
   void process(bool remove, const TVariant &data) const {
     if (TMetaImage *metaImage = dynamic_cast<TMetaImage*>(m_level->getFrame(m_frameId, true).getPointer())) {
@@ -181,7 +184,6 @@ public:
 //-----------------------------------------------------------------------------
 
 class EditAssistantsTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(EditAssistantsTool)
 public:
   class Selection final : public TSelection {
   private:
@@ -295,15 +297,18 @@ public:
     std::wstring value = m_assistantType.getValue();
 
     m_assistantType.deleteAllValues();
-    m_assistantType.addValueWithUIName(L"", tr("<choose to create>"));
+    m_assistantType.addValueWithUINameW(
+        L"",
+        uiText("EditAssistantsTool",
+               QT_TRANSLATE_NOOP("EditAssistantsTool", "<choose to create>")));
 
     const TMetaObject::Registry &registry = TMetaObject::getRegistry();
     for(TMetaObject::Registry::const_iterator i = registry.begin(); i != registry.end(); ++i)
       if (const TAssistantType *assistantType = dynamic_cast<const TAssistantType*>(i->second))
         if (assistantType->name)
-          m_assistantType.addValueWithUIName(
-            to_wstring(assistantType->name.str()),
-            QString::fromStdWString(assistantType->getLocalName()) );
+          m_assistantType.addValueWithUINameW(
+              to_wstring(assistantType->name.str()),
+              assistantType->getLocalName());
 
     if (m_assistantType.indexOf(value) >= 0)
       m_assistantType.setValue(value);
@@ -332,9 +337,9 @@ public:
     m_autoSwitchAndKeep.setValue(isEditAssistantsAutoSwitchAndKeepEnabled());
     // Restore last used assistant type only when Auto-Switch & Keep is enabled
     if (m_autoSwitchAndKeep.getValue()) {
-      QString defType = Preferences::instance()->getDefAssistantType();
-      if (!defType.isEmpty()) {
-        std::wstring wDefType = defType.toStdWString();
+      const std::wstring wDefType =
+          Preferences::instance()->getStringValueW(DefAssistantType);
+      if (!wDefType.empty()) {
         if (m_assistantType.indexOf(wDefType) >= 0)
           m_assistantType.setValue(wDefType);
       }
@@ -346,9 +351,15 @@ public:
     { resetCurrentPoint(true, false); }
 
   void updateTranslation() override {
-    m_autoSwitchAndKeep.setQStringName(tr("Auto-Switch && Keep"));
-    m_assistantType.setQStringName(tr("Assistant Type"));
-    m_replicatorIndex.setQStringName(tr("Order"));
+    m_autoSwitchAndKeep.setUINameW(
+        uiText("EditAssistantsTool",
+               QT_TRANSLATE_NOOP("EditAssistantsTool", "Auto-Switch && Keep")));
+    m_assistantType.setUINameW(
+        uiText("EditAssistantsTool",
+               QT_TRANSLATE_NOOP("EditAssistantsTool", "Assistant Type")));
+    m_replicatorIndex.setUINameW(
+        uiText("EditAssistantsTool",
+               QT_TRANSLATE_NOOP("EditAssistantsTool", "Order")));
     updateAssistantTypes();
     if (Closer closer = read(ModeAssistant))
       m_readAssistant->updateTranslation();
@@ -358,15 +369,14 @@ public:
     if (m_replicatorIndex.getName() == name) {
       writeReplicatorIndex(m_replicatorIndex.getValue());
     } else if (name == m_autoSwitchAndKeep.getName()) {
-      QSettings().setValue("EditAssistantsTool/AutoSwitchAndKeep",
-                          m_autoSwitchAndKeep.getValue());
+      TToolServices::instance()->saveFlag(autoSwitchAndKeepName,
+                                          m_autoSwitchAndKeep.getValue());
     } else if (name == m_assistantType.getName()) {
       m_newAssisnantType = TStringId::find( to_string(m_assistantType.getValue()) );
       // Persist assistant type only when Auto-Switch & Keep is enabled
       if (m_autoSwitchAndKeep.getValue() && m_assistantType.getIndex() != 0) {
-        Preferences::instance()->setValue(
-            PreferencesItemId::DefAssistantType,
-            QString::fromStdWString(m_assistantType.getValue()));
+        Preferences::instance()->setValue(PreferencesItemId::DefAssistantType,
+                                          m_assistantType.getValue());
       }
     } else {
       if (Closer closer = write(ModeAssistant, true))

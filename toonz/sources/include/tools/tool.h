@@ -19,9 +19,6 @@
 #include "tgeometry.h"
 #include "tfilepath.h"
 
-// Qt includes
-#include <QString>
-
 #undef DVAPI
 #undef DVVAR
 #ifdef TNZTOOLS_EXPORTS

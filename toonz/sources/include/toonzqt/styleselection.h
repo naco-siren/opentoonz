@@ -55,6 +55,7 @@ public:
   bool canHandleStyles();
   void selectNone() override;
   bool isEmpty() const override;
+  bool isStyleSelection() const override { return true; }
   int getStyleCount() const;
   TPaletteHandle *getPaletteHandle() const { return m_paletteHandle; }
   void setPaletteHandle(TPaletteHandle *paletteHandle) {

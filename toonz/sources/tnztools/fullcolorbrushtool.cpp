@@ -12,10 +12,9 @@
 #include "mypainttoonzbrush.h"
 
 // TnzQt includes
-#include "toonzqt/dvdialog.h"
 #include "toonz/brushpresetbridge.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/styleselection.h"
+#include "toonz/tselection.h"
 #include "tundo.h"
 
 // TnzLib includes
@@ -48,9 +47,6 @@
 #include "tsystem.h"
 #include "tcolorstyles.h"
 
-// Qt includes
-#include <QCoreApplication>  // Qt translation support
-
 //----------------------------------------------------------------------------------
 
 TEnv::IntVar FullcolorBrushMinSize("FullcolorBrushMinSize", 1);
@@ -76,7 +72,7 @@ namespace {
 
 class FullColorBrushUndo final : public ToolUtils::TFullColorRasterUndo {
   TPoint m_offset;
-  QString m_id;
+  std::string m_id;
 
 public:
   FullColorBrushUndo(TTileSetFullColor *tileSet, TXshSimpleLevel *level,
@@ -87,8 +83,8 @@ public:
       , m_offset(offset) {
     static int counter = 0;
 
-    m_id = QString("FullColorBrushUndo") + QString::number(counter++);
-    TImageCache::instance()->add(m_id.toStdString(), TRasterImageP(ras));
+    m_id = "FullColorBrushUndo" + std::to_string(counter++);
+    TImageCache::instance()->add(m_id, TRasterImageP(ras));
   }
 
   ~FullColorBrushUndo() { TImageCache::instance()->remove(m_id); }
@@ -99,8 +95,7 @@ public:
     TRasterImageP image = getImage();
     TRasterP ras        = image->getRaster();
 
-    TRasterImageP srcImg =
-        TImageCache::instance()->get(m_id.toStdString(), false);
+    TRasterImageP srcImg = TImageCache::instance()->get(m_id, false);
     ras->copy(srcImg->getRaster(), m_offset);
 
     TTool::getApplication()->getCurrentXsheet()->notifyXsheetChanged();
@@ -111,7 +106,7 @@ public:
     return sizeof(*this) + ToolUtils::TFullColorRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Raster Brush Tool"); }
+  std::wstring getToolName() override { return L"Raster Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -205,16 +200,33 @@ void FullColorBrushTool::onColorStyleChanged() {
 //---------------------------------------------------------------------------------------------------
 
 void FullColorBrushTool::updateTranslation() {
-  m_thickness.setQStringName(tr("Size"));
-  m_pressure.setQStringName(tr("Pressure"));
-  m_opacity.setQStringName(tr("Opacity"));
-  m_hardness.setQStringName(tr("Hardness:"));
-  m_preset.setQStringName(tr("Preset:"));
-  m_modifierSize.setQStringName(tr("Size"));
-  m_modifierOpacity.setQStringName(tr("Opacity"));
-  m_modifierEraser.setQStringName(tr("Eraser"));
-  m_modifierLockAlpha.setQStringName(tr("Lock Alpha"));
-  m_assistants.setQStringName(tr("Assistants"));
+  m_thickness.setUINameW(uiText(
+      "FullColorBrushTool", QT_TRANSLATE_NOOP("FullColorBrushTool", "Size")));
+  m_pressure.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Pressure")));
+  m_opacity.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Opacity")));
+  m_hardness.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Hardness:")));
+  m_preset.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Preset:")));
+  m_modifierSize.setUINameW(uiText(
+      "FullColorBrushTool", QT_TRANSLATE_NOOP("FullColorBrushTool", "Size")));
+  m_modifierOpacity.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Opacity")));
+  m_modifierEraser.setUINameW(uiText(
+      "FullColorBrushTool", QT_TRANSLATE_NOOP("FullColorBrushTool", "Eraser")));
+  m_modifierLockAlpha.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Lock Alpha")));
+  m_assistants.setUINameW(
+      uiText("FullColorBrushTool",
+             QT_TRANSLATE_NOOP("FullColorBrushTool", "Assistants")));
 }
 
 //---------------------------------------------------------------------------------------------------
@@ -228,8 +240,7 @@ void FullColorBrushTool::onActivate() {
   if (m_firstTime) {
     m_firstTime = false;
 
-    std::wstring wpreset =
-        QString::fromStdString(FullcolorBrushPreset.getValue()).toStdWString();
+    std::wstring wpreset = ::to_wstring(FullcolorBrushPreset.getValue());
     if (wpreset != CUSTOM_WSTR) {
       initPresets();
       if (!m_preset.isValue(wpreset)) wpreset = CUSTOM_WSTR;
@@ -294,7 +305,7 @@ void FullColorBrushTool::updateWorkAndBackupRasters(const TRect &rect) {
     if (_rect.isEmpty()) return;
 
     TRect _lastRect    = m_lastRect * ras->getBounds();
-    QList<TRect> rects = ToolUtils::splitRect(_rect, _lastRect);
+    std::vector<TRect> rects = ToolUtils::splitRect(_rect, _lastRect);
     for (int i = 0; i < rects.size(); i++) {
       m_workRaster->extract(rects[i])->copy(ras->extract(rects[i]));
       m_backUpRas->extract(rects[i])->copy(ras->extract(rects[i]));
@@ -791,7 +802,9 @@ void FullColorBrushTool::initPresets() {
 
   m_preset.deleteAllValues();
   m_preset.addValue(CUSTOM_WSTR);
-  m_preset.setItemUIName(CUSTOM_WSTR, tr("<custom>"));
+  m_preset.setItemUINameW(
+      CUSTOM_WSTR, uiText("FullColorBrushTool",
+                          QT_TRANSLATE_NOOP("FullColorBrushTool", "<custom>")));
 
   std::set<BrushData>::const_iterator it, end = presets.end();
   for (it = presets.begin(); it != end; ++it) m_preset.addValue(it->m_name);
@@ -850,9 +863,7 @@ void FullColorBrushTool::loadPreset() {
               if (BrushPresetBridge::isNonDestructiveMode()) {
                 if (TSelection *sel =
                         app->getCurrentSelection()->getSelection())
-                  if (TStyleSelection *ss =
-                          dynamic_cast<TStyleSelection *>(sel))
-                    ss->selectNone();
+                  if (sel->isStyleSelection()) sel->selectNone();
 
                 int matchIdx =
                     BrushPresetBridge::findMatchingStyleInPalette(palette, newStyle);
@@ -944,9 +955,9 @@ void FullColorBrushTool::loadPreset() {
 
 //------------------------------------------------------------------
 
-void FullColorBrushTool::addPreset(QString name) {
+void FullColorBrushTool::addPreset(const std::wstring &name) {
   // Build the preset
-  BrushData preset(name.toStdWString());
+  BrushData preset(name);
 
   preset.m_min               = m_thickness.getValue().first;
   preset.m_max               = m_thickness.getValue().second;

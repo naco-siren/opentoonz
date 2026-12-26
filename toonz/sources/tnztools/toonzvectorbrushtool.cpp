@@ -5,17 +5,16 @@
 
 // TnzTools includes
 #include "tools/toolhandlecore.h"
+#include "tools/toolservices.h"
 #include "tools/toolutils.h"
 #include "tools/replicator.h"
 #include "bluredbrush.h"
 
 // TnzQt includes
-#include "toonzqt/dvdialog.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "toonz/brushpresetbridge.h"
 #include "toonz/tselectionhandlecore.h"
 #include "toonz/tselection.h"
-#include "toonzqt/styleselection.h"
 #include "tundo.h"
 
 // TnzLib includes
@@ -54,7 +53,6 @@
 
 #include "trop.h"
 
-// Qt includes
 #include <limits>
 #include "toonz/txshcell.h"
 #include "toonz/viewer/strokegeneratorpainter.h"
@@ -464,7 +462,7 @@ public:
     }
     return (int)std::min(size, (size_t)(std::numeric_limits<int>::max)());
   }
-  QString getToolName() override { return QString("Vector Brush Tool"); }
+  std::wstring getToolName() override { return L"Vector Brush Tool"; }
   int getHistoryType() override { return HistoryType::BrushTool; }
 };
 
@@ -779,15 +777,15 @@ ToonzVectorBrushTool::ToonzVectorBrushTool(std::string name, int targetType)
   m_preset.addValue(CUSTOM_WSTR);
 
   m_prop[1].bind(m_capStyle);
-  m_capStyle.addValue(BUTT_WSTR, QString::fromStdWString(BUTT_WSTR));
-  m_capStyle.addValue(ROUNDC_WSTR, QString::fromStdWString(ROUNDC_WSTR));
-  m_capStyle.addValue(PROJECTING_WSTR,
-                      QString::fromStdWString(PROJECTING_WSTR));
+  m_capStyle.addValueWithUINameW(BUTT_WSTR, BUTT_WSTR, BUTT_WSTR);
+  m_capStyle.addValueWithUINameW(ROUNDC_WSTR, ROUNDC_WSTR, ROUNDC_WSTR);
+  m_capStyle.addValueWithUINameW(PROJECTING_WSTR, PROJECTING_WSTR,
+                                 PROJECTING_WSTR);
 
   m_prop[1].bind(m_joinStyle);
-  m_joinStyle.addValue(MITER_WSTR, QString::fromStdWString(MITER_WSTR));
-  m_joinStyle.addValue(ROUNDJ_WSTR, QString::fromStdWString(ROUNDJ_WSTR));
-  m_joinStyle.addValue(BEVEL_WSTR, QString::fromStdWString(BEVEL_WSTR));
+  m_joinStyle.addValueWithUINameW(MITER_WSTR, MITER_WSTR, MITER_WSTR);
+  m_joinStyle.addValueWithUINameW(ROUNDJ_WSTR, ROUNDJ_WSTR, ROUNDJ_WSTR);
+  m_joinStyle.addValueWithUINameW(BEVEL_WSTR, BEVEL_WSTR, BEVEL_WSTR);
 
   m_prop[1].bind(m_miterJoinLimit);
   
@@ -838,41 +836,118 @@ unsigned int ToonzVectorBrushTool::getToolHints() const {
 //-------------------------------------------------------------------------------------------------------
 
 void ToonzVectorBrushTool::updateTranslation() {
-  m_thickness.setQStringName(tr("Size"));
-  m_accuracy.setQStringName(tr("Accuracy:"));
-  m_smooth.setQStringName(tr("Smooth:"));
-  m_drawOrder.setQStringName(tr("Draw Order:"));
-  m_drawOrder.setItemUIName(L"Over All", tr("Over All"));
-  m_drawOrder.setItemUIName(L"Under All", tr("Under All"));
-  m_drawOrder.setItemUIName(L"Palette Order", tr("Palette Order"));
-  m_preset.setQStringName(tr("Preset:"));
-  m_preset.setItemUIName(CUSTOM_WSTR, tr("<custom>"));
-  m_breakAngles.setQStringName(tr("Break"));
-  m_pressure.setQStringName(tr("Pressure"));
-  m_capStyle.setQStringName(tr("Cap"));
-  m_joinStyle.setQStringName(tr("Join"));
-  m_miterJoinLimit.setQStringName(tr("Miter:"));
-  m_frameRange.setQStringName(tr("Range:"));
-  m_snap.setQStringName(tr("Snap"));
-  m_snapSensitivity.setQStringName("");
-  m_assistants.setQStringName(tr("Assistants"));
-  m_autoClose.setQStringName(tr("Auto Close"));
-  m_autoGroup.setQStringName(tr("Auto Group"));
-  m_autoFill.setQStringName(tr("Auto Fill"));
-  m_frameRange.setItemUIName(L"Off", tr("Off"));
-  m_frameRange.setItemUIName(LINEAR_WSTR, tr("Linear"));
-  m_frameRange.setItemUIName(EASEIN_WSTR, tr("In"));
-  m_frameRange.setItemUIName(EASEOUT_WSTR, tr("Out"));
-  m_frameRange.setItemUIName(EASEINOUT_WSTR, tr("In&Out"));
-  m_snapSensitivity.setItemUIName(LOW_WSTR, tr("Low"));
-  m_snapSensitivity.setItemUIName(MEDIUM_WSTR, tr("Med"));
-  m_snapSensitivity.setItemUIName(HIGH_WSTR, tr("High"));
-  m_capStyle.setItemUIName(BUTT_WSTR, tr("Butt cap"));
-  m_capStyle.setItemUIName(ROUNDC_WSTR, tr("Round cap"));
-  m_capStyle.setItemUIName(PROJECTING_WSTR, tr("Projecting cap"));
-  m_joinStyle.setItemUIName(MITER_WSTR, tr("Miter join"));
-  m_joinStyle.setItemUIName(ROUNDJ_WSTR, tr("Round join"));
-  m_joinStyle.setItemUIName(BEVEL_WSTR, tr("Bevel join"));
+  m_thickness.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Size")));
+  m_accuracy.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Accuracy:")));
+  m_smooth.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Smooth:")));
+  m_drawOrder.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Draw Order:")));
+  m_drawOrder.setItemUINameW(
+      L"Over All",
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Over All")));
+  m_drawOrder.setItemUINameW(
+      L"Under All",
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Under All")));
+  m_drawOrder.setItemUINameW(
+      L"Palette Order",
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Palette Order")));
+  m_preset.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Preset:")));
+  m_preset.setItemUINameW(
+      CUSTOM_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "<custom>")));
+  m_breakAngles.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Break")));
+  m_pressure.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Pressure")));
+  m_capStyle.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Cap")));
+  m_joinStyle.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Join")));
+  m_miterJoinLimit.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Miter:")));
+  m_frameRange.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Range:")));
+  m_snap.setUINameW(uiText("ToonzVectorBrushTool",
+                           QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Snap")));
+  m_snapSensitivity.setUINameW(std::wstring());
+  m_assistants.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Assistants")));
+  m_autoClose.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Auto Close")));
+  m_autoGroup.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Auto Group")));
+  m_autoFill.setUINameW(
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Auto Fill")));
+  m_frameRange.setItemUINameW(
+      L"Off", uiText("ToonzVectorBrushTool",
+                     QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Off")));
+  m_frameRange.setItemUINameW(
+      LINEAR_WSTR, uiText("ToonzVectorBrushTool",
+                          QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Linear")));
+  m_frameRange.setItemUINameW(
+      EASEIN_WSTR, uiText("ToonzVectorBrushTool",
+                          QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "In")));
+  m_frameRange.setItemUINameW(
+      EASEOUT_WSTR, uiText("ToonzVectorBrushTool",
+                           QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Out")));
+  m_frameRange.setItemUINameW(
+      EASEINOUT_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "In&Out")));
+  m_snapSensitivity.setItemUINameW(
+      LOW_WSTR, uiText("ToonzVectorBrushTool",
+                       QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Low")));
+  m_snapSensitivity.setItemUINameW(
+      MEDIUM_WSTR, uiText("ToonzVectorBrushTool",
+                          QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Med")));
+  m_snapSensitivity.setItemUINameW(
+      HIGH_WSTR, uiText("ToonzVectorBrushTool",
+                        QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "High")));
+  m_capStyle.setItemUINameW(
+      BUTT_WSTR, uiText("ToonzVectorBrushTool",
+                        QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Butt cap")));
+  m_capStyle.setItemUINameW(
+      ROUNDC_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Round cap")));
+  m_capStyle.setItemUINameW(
+      PROJECTING_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Projecting cap")));
+  m_joinStyle.setItemUINameW(
+      MITER_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Miter join")));
+  m_joinStyle.setItemUINameW(
+      ROUNDJ_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Round join")));
+  m_joinStyle.setItemUINameW(
+      BEVEL_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "Bevel join")));
 }
 
 //---------------------------------------------------------------------------------------------------
@@ -881,8 +956,7 @@ void ToonzVectorBrushTool::onActivate() {
   if (m_firstTime) {
     m_firstTime = false;
 
-    std::wstring wpreset =
-        QString::fromStdString(V_VectorBrushPreset.getValue()).toStdWString();
+    std::wstring wpreset = ::to_wstring(V_VectorBrushPreset.getValue());
     if (wpreset != CUSTOM_WSTR) {
       initPresets();
       if (!m_preset.isValue(wpreset)) wpreset = CUSTOM_WSTR;
@@ -1117,24 +1191,21 @@ void ToonzVectorBrushTool::inputSetBusy(bool busy) {
     if (!isJustCreatedSpline(vi.getPointer())) {
       m_currentColor = TPixel32::Green;
       invalidate();
-      int ret = DVGui::MsgBox(
-        QString("Are you sure you want to replace the motion path?"),
-        QObject::tr("Yes"), QObject::tr("No"), 0 );
-      if (ret != 1)
-        return; // 1 here means "Yes" button
+      const std::vector<std::wstring> buttons = {
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Yes")),
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject", "No"))};
+      TToolServices::instance()->ask(
+          L"Are you sure you want to replace the motion path?", buttons, 0,
+          [this, vi, stroke](int button) {
+            if (button == 1)
+              setMotionPath(vi, stroke);
+            else
+              delete stroke;
+          });
+      return;
     }
 
-    TThread::MutexLocker lock(vi->getMutex());
-
-    TUndo *undo = new UndoPath(
-      getXsheet()->getStageObject(getObjectId())->getSpline() );
-
-    while(vi->getStrokeCount() > 0) vi->deleteStroke(0);
-    vi->addStroke(stroke, false);
-
-    notifyImageChanged();
-    TUndoManager::manager()->add(undo);
-
+    setMotionPath(vi, stroke);
     return; // done with motion path
   }
   
@@ -1314,6 +1385,22 @@ void ToonzVectorBrushTool::inputSetBusy(bool busy) {
 
 //--------------------------------------------------------------------------------------------------
 
+void ToonzVectorBrushTool::setMotionPath(const TVectorImageP &vi,
+                                         TStroke *stroke) {
+  TThread::MutexLocker lock(vi->getMutex());
+
+  TUndo *undo =
+      new UndoPath(getXsheet()->getStageObject(getObjectId())->getSpline());
+
+  while (vi->getStrokeCount() > 0) vi->deleteStroke(0);
+  vi->addStroke(stroke, false);
+
+  notifyImageChanged();
+  TUndoManager::manager()->add(undo);
+}
+
+//--------------------------------------------------------------------------------------------------
+
 void ToonzVectorBrushTool::inputPaintTracks(const TTrackList &tracks) {
   if (tracks.empty()) return;
   if (m_inputmanager.state.isKeyPressed(TKey::shift)) m_bypassAutoClose = true;
@@ -1463,7 +1550,7 @@ void ToonzVectorBrushTool::handleMouseEvent(MouseEventType type,
     snappedPos = m_snapPointSelf;
   
   if (type == ME_MOVE) {
-    qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+    TToolServices::instance()->handlePendingEvents(false);
     THoverList hovers(1, snappedPos);
     m_inputmanager.hoverEvent(hovers);
   } else
@@ -2023,7 +2110,10 @@ void ToonzVectorBrushTool::initPresets() {
 
   m_preset.deleteAllValues();
   m_preset.addValue(CUSTOM_WSTR);
-  m_preset.setItemUIName(CUSTOM_WSTR, tr("<custom>"));
+  m_preset.setItemUINameW(
+      CUSTOM_WSTR,
+      uiText("ToonzVectorBrushTool",
+             QT_TRANSLATE_NOOP("ToonzVectorBrushTool", "<custom>")));
 
   std::set<VectorBrushData>::const_iterator it, end = presets.end();
   for (it = presets.begin(); it != end; ++it) m_preset.addValue(it->m_name);
@@ -2084,9 +2174,7 @@ void ToonzVectorBrushTool::loadPreset() {
             if (BrushPresetBridge::isNonDestructiveMode()) {
               if (TSelection *sel =
                       app->getCurrentSelection()->getSelection())
-                if (TStyleSelection *ss =
-                        dynamic_cast<TStyleSelection *>(sel))
-                  ss->selectNone();
+                if (sel->isStyleSelection()) sel->selectNone();
 
               int matchIdx =
                   BrushPresetBridge::findMatchingStyleInPalette(palette, newStyle);
@@ -2228,9 +2316,9 @@ void ToonzVectorBrushTool::loadPreset() {
 
 //------------------------------------------------------------------
 
-void ToonzVectorBrushTool::addPreset(QString name) {
+void ToonzVectorBrushTool::addPreset(const std::wstring &name) {
   // Build the preset
-  VectorBrushData preset(name.toStdWString());
+  VectorBrushData preset(name);
 
   preset.m_min = m_thickness.getValue().first;
   preset.m_max = m_thickness.getValue().second;

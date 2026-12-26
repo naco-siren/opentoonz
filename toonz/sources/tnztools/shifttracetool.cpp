@@ -22,7 +22,6 @@
 #include "toonz/tcommandtable.h"
 
 #include "toonz/preferences.h"
-#include "toonzqt/gutil.h"
 
 #include <math.h>
 

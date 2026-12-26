@@ -70,6 +70,10 @@ public:
   static void setCurrent(TSelection *selection);
 
   virtual bool isEmpty() const = 0;
+
+  //! Whether these are styles of a palette: a tool that changes the current
+  //! style unselects them first.
+  virtual bool isStyleSelection() const { return false; }
   virtual void selectNone()    = 0;
   virtual bool keepItemsWhenFocusMovesTo(TSelection *) const { return false; }
 

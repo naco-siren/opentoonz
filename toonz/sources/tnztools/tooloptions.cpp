@@ -2142,16 +2142,16 @@ void BrushToolOptionsBox::onAddPreset() {
 
   switch (m_tool->getTargetType() & TTool::CommonImages) {
   case TTool::VectorImage: {
-    static_cast<ToonzVectorBrushTool *>(m_tool)->addPreset(name);
+    static_cast<ToonzVectorBrushTool *>(m_tool)->addPreset(name.toStdWString());
     break;
   }
   case TTool::ToonzImage: {
-    static_cast<ToonzRasterBrushTool *>(m_tool)->addPreset(name);
+    static_cast<ToonzRasterBrushTool *>(m_tool)->addPreset(name.toStdWString());
     break;
   }
 
   case TTool::RasterImage: {
-    static_cast<FullColorBrushTool *>(m_tool)->addPreset(name);
+    static_cast<FullColorBrushTool *>(m_tool)->addPreset(name.toStdWString());
     break;
   }
   }
@@ -3346,17 +3346,17 @@ public:
     switch (tool->getTargetType() & TTool::CommonImages) {
     case TTool::VectorImage: {
       ToonzVectorBrushTool *vt = dynamic_cast<ToonzVectorBrushTool *>(tool);
-      if (vt) vt->addPreset(name);
+      if (vt) vt->addPreset(name.toStdWString());
       break;
     }
     case TTool::ToonzImage: {
       ToonzRasterBrushTool *rt = dynamic_cast<ToonzRasterBrushTool *>(tool);
-      if (rt) rt->addPreset(name);
+      if (rt) rt->addPreset(name.toStdWString());
       break;
     }
     case TTool::RasterImage: {
       FullColorBrushTool *ft = dynamic_cast<FullColorBrushTool *>(tool);
-      if (ft) ft->addPreset(name);
+      if (ft) ft->addPreset(name.toStdWString());
       break;
     }
     default:

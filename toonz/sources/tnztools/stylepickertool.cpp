@@ -1,4 +1,5 @@
 #include "stylepickertool.h"
+#include "tmessage.h"
 
 // TnzTools includes
 #include "tools/tool.h"
@@ -9,10 +10,8 @@
 
 // TnzQt includes
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/styleselection.h"
-#include "toonzqt/gutil.h"
-#include "toonzqt/icongenerator.h"
-#include "toonzqt/paramfield.h"
+#include "toonz/tselection.h"
+#include "tools/toolservices.h"
 
 // TnzLib includes
 #include "toonz/txshsimplelevel.h"
@@ -34,11 +33,7 @@
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
 #include "tundo.h"
-#include "tmsgcore.h"
 #include "toonz/txshcell.h"
-
-// Qt includes
-#include <QTimer>
 
 #define LINES L"Lines"
 #define AREAS L"Areas"
@@ -85,12 +80,6 @@ StylePickerTool::StylePickerTool()
 
   m_prop.bind(m_organizePalette);
   m_organizePalette.setId("OrganizePalette");
-
-  // Lets Fx Settings pick color indexes from the viewer
-  StringParamField::setStylePickHandler(
-      [this](TFx* fx, std::function<void(int)> onPicked) {
-        startOneShot(fx, onPicked);
-      });
 }
 
 void StylePickerTool::onActivate() {
@@ -138,7 +127,10 @@ void StylePickerTool::startOneShot(TFx* fx, std::function<void(int)> onPicked) {
   m_oneShotColumns.clear();
   collectInputColumns(fx, m_oneShotColumns);
   if (m_oneShotColumns.empty()) {
-    DVGui::warning(tr("No levels are connected to this FX."));
+    reportWarning(TTranslatableText(
+        "StylePickerTool",
+        QT_TRANSLATE_NOOP("StylePickerTool",
+                          "No levels are connected to this FX.")));
     return;
   }
 
@@ -184,10 +176,7 @@ void StylePickerTool::pick(const TPointD& pos, const TMouseEvent& e,
   /*--- Styleを選択している場合は選択を解除する ---*/
   TSelection* selection =
       TTool::getApplication()->getCurrentSelection()->getSelection();
-  if (selection) {
-    TStyleSelection* styleSelection = dynamic_cast<TStyleSelection*>(selection);
-    if (styleSelection) styleSelection->selectNone();
-  }
+  if (selection && selection->isStyleSelection()) selection->selectNone();
 
   // When clicking and switching between studio palette and level palette, the
   // signal broadcastColorStyleSwitched is not emitted if the picked style is
@@ -383,13 +372,18 @@ int StylePickerTool::getCursorId() const {
 TPalette* StylePickerTool::getPal() {
   TXshLevel* level = getApplication()->getCurrentLevel()->getLevel();
   if (!level) {
-    DVGui::error(tr("No current level."));
+    reportError(TTranslatableText(
+        "StylePickerTool",
+        QT_TRANSLATE_NOOP("StylePickerTool", "No current level.")));
     return nullptr;
   }
   if (level->getType() != PLI_XSHLEVEL && level->getType() != TZP_XSHLEVEL &&
       (m_organizePalette.getValue() ? level->getType() != PLT_XSHLEVEL
                                     : true)) {
-    DVGui::error(tr("Current level has no available palette."));
+    reportError(TTranslatableText(
+        "StylePickerTool",
+        QT_TRANSLATE_NOOP("StylePickerTool",
+                          "Current level has no available palette.")));
     return nullptr;
   }
   TPalette* pal = nullptr;
@@ -399,7 +393,9 @@ TPalette* StylePickerTool::getPal() {
     pal = level->getSimpleLevel()->getPalette();
 
   if (!pal) {
-    DVGui::error(tr("No available palette."));
+    reportError(TTranslatableText(
+        "StylePickerTool",
+        QT_TRANSLATE_NOOP("StylePickerTool", "No available palette.")));
     return nullptr;
   }
   return pal;
@@ -429,8 +425,7 @@ bool StylePickerTool::onPropertyChanged(std::string propertyName) {
       if (xl) {
         std::vector<TFrameId> fids;
         xl->getFids(fids);
-        for (TFrameId fid : fids)
-          IconGenerator::instance()->invalidate(xl, fid);
+        TToolServices::instance()->levelIconsChanged(xl, fids);
       }
     }
   }
@@ -443,7 +438,11 @@ bool StylePickerTool::startOrganizePalette() {
   TPalette* pal = getPal();
   if (!pal) return false;
   if (pal->getPageCount() < 2) {
-    DVGui::error(tr("Palette to be organized must have more than one page."));
+    reportError(TTranslatableText(
+        "StylePickerTool",
+        QT_TRANSLATE_NOOP(
+            "StylePickerTool",
+            "Palette to be organized must have more than one page.")));
     return false;
   }
 
@@ -465,14 +464,26 @@ void StylePickerTool::onPaletteSwitched() {
 //-------------------------------------------------------------------------------------------------------
 
 void StylePickerTool::updateTranslation() {
-  m_colorType.setQStringName(tr("Mode:"));
-  m_colorType.setItemUIName(LINES, tr("Lines"));
-  m_colorType.setItemUIName(AREAS, tr("Areas"));
-  m_colorType.setItemUIName(ALL, tr("Lines & Areas"));
-  m_passivePick.setQStringName(tr("Passive Pick"));
-  m_organizePalette.setQStringName(tr("Organize Palette"));
+  m_colorType.setUINameW(
+      uiText("StylePickerTool", QT_TRANSLATE_NOOP("StylePickerTool", "Mode:")));
+  m_colorType.setItemUINameW(
+      LINES,
+      uiText("StylePickerTool", QT_TRANSLATE_NOOP("StylePickerTool", "Lines")));
+  m_colorType.setItemUINameW(
+      AREAS,
+      uiText("StylePickerTool", QT_TRANSLATE_NOOP("StylePickerTool", "Areas")));
+  m_colorType.setItemUINameW(
+      ALL, uiText("StylePickerTool",
+                  QT_TRANSLATE_NOOP("StylePickerTool", "Lines & Areas")));
+  m_passivePick.setUINameW(uiText(
+      "StylePickerTool", QT_TRANSLATE_NOOP("StylePickerTool", "Passive Pick")));
+  m_organizePalette.setUINameW(
+      uiText("StylePickerTool",
+             QT_TRANSLATE_NOOP("StylePickerTool", "Organize Palette")));
 }
 
 //-------------------------------------------------------------------------------------------------------
 
 StylePickerTool stylePickerTool;
+
+StylePickerTool* StylePickerTool::instance() { return &stylePickerTool; }

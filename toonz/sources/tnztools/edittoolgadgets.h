@@ -12,9 +12,6 @@
 #include "tdoubleparam.h"
 #include "tparamset.h"
 
-// Qt includes
-#include <QObject>
-
 //=================================================
 
 //    Forward declarations
@@ -152,7 +149,7 @@ public:
 
   bool hasGadget() { return m_gadgets.size() != 0; }
 
-  qreal getDevPixRatio();
+  double getDevPixRatio();
 
   // get the current viewer geometry
   TRectD getGeometry();

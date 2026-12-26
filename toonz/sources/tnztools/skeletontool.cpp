@@ -31,20 +31,15 @@
 
 // TnzQt includes
 #include "toonz/tselection.h"
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 
 // TnzTools includes
 #include "tools/tool.h"
 #include "tools/cursors.h"
 #include "tools/toolutils.h"
 
-// Qt includes
-#include <QCoreApplication>  // Qt translation support
-#include <QString>
-
 #include "skeletonsubtools.h"
 #include "skeletontool.h"
-#include <QElapsedTimer>
 
 using namespace SkeletonSubtools;
 
@@ -283,13 +278,26 @@ bool SkeletonTool::isGlobalKeyframesEnabled() const {
 //-------------------------------------------------------------------
 
 void SkeletonTool::updateTranslation() {
-  // m_ikEnabled.setQStringName(tr("Inverse Kinematics"));
-  m_showOnlyActiveSkeleton.setQStringName(tr("Show Only Active Skeleton"));
-  m_globalKeyframes.setQStringName(tr("Global Key"));
-  m_mode.setQStringName(tr("Mode:"));
-  m_mode.setItemUIName(BUILD_SKELETON, tr("Build Skeleton"));
-  m_mode.setItemUIName(ANIMATE, tr("Animate"));
-  m_mode.setItemUIName(INVERSE_KINEMATICS, tr("Inverse Kinematics"));
+  // m_ikEnabled.setUINameW(uiText("SkeletonTool",
+  // QT_TRANSLATE_NOOP("SkeletonTool", "Inverse Kinematics")));
+  m_showOnlyActiveSkeleton.setUINameW(
+      uiText("SkeletonTool",
+             QT_TRANSLATE_NOOP("SkeletonTool", "Show Only Active Skeleton")));
+  m_globalKeyframes.setUINameW(
+      uiText("SkeletonTool", QT_TRANSLATE_NOOP("SkeletonTool", "Global Key")));
+  m_mode.setUINameW(
+      uiText("SkeletonTool", QT_TRANSLATE_NOOP("SkeletonTool", "Mode:")));
+  m_mode.setItemUINameW(
+      BUILD_SKELETON,
+      uiText("SkeletonTool",
+             QT_TRANSLATE_NOOP("SkeletonTool", "Build Skeleton")));
+  m_mode.setItemUINameW(
+      ANIMATE,
+      uiText("SkeletonTool", QT_TRANSLATE_NOOP("SkeletonTool", "Animate")));
+  m_mode.setItemUINameW(
+      INVERSE_KINEMATICS,
+      uiText("SkeletonTool",
+             QT_TRANSLATE_NOOP("SkeletonTool", "Inverse Kinematics")));
 }
 
 //-------------------------------------------------------------------
@@ -1016,9 +1024,6 @@ void SkeletonTool::drawHooks(TToolPainter &painter) {
   // painter.setColor(0,1,1);
   // painter.drawRect(0,100,Stage::inch,110);
 
-  QElapsedTimer time;
-  time.start();
-
   m_magicLinks.clear();
   computeMagicLinks();
 
@@ -1091,7 +1096,6 @@ void SkeletonTool::drawHooks(TToolPainter &painter) {
         getHooks(otherColumnsHooks, xsh, row, i, TPointD(1, 1));  // dpiScale);
 
   /*
-qDebug("  time=%dms", time.elapsed());
 qDebug("  %d hooks (current column)", currentColumnHooks.size());
 for(int i=0;i<(int)currentColumnHooks.size();i++)
 qDebug("
@@ -1145,12 +1149,6 @@ qDebug("
         if (dist2 < snapRadius2bis) {
           m_magicLinks.push_back(
               MagicLink(currentColumnHooks[i], otherColumnsHooks[j], dist2));
-
-          qDebug("  magic link_a %d (%d,%d) %d (%d,%d); dist=%f", i,
-                 currentColumnHooks[i].m_columnIndex,
-                 currentColumnHooks[i].m_hookId, j,
-                 otherColumnsHooks[j].m_columnIndex,
-                 otherColumnsHooks[j].m_hookId, dist2);
         }
       }
     }
@@ -1584,8 +1582,10 @@ void SkeletonTool::addContextMenuItems(TToolMenu &menu) {
         TTool::getApplication()->getCurrentColumn()->getColumnIndex());
     if (skeleton->hasPinnedRanges() || skeleton->isIKEnabled()) {
       m_commandHandler->setSkeleton(skeleton);
-      menu.addAction(tr("Reset Pinned Center").toStdWString(),
-                     [this] { m_commandHandler->clearPinnedRanges(); });
+      menu.addAction(
+          uiText("SkeletonTool",
+                 QT_TRANSLATE_NOOP("SkeletonTool", "Reset Pinned Center")),
+          [this] { m_commandHandler->clearPinnedRanges(); });
       menu.addSeparator();
     } else
       delete skeleton;

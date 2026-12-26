@@ -18,7 +18,6 @@
 #include "toonzrasterbrushtool.h"
 #include "mypainttoonzbrush.h"
 #include "toonz/mypaintbrushstyle.h"
-#include <QElapsedTimer>
 
 //==============================================================
 
@@ -41,7 +40,6 @@ class Brush;
 class FullColorBrushTool final : public TTool,
                                  public RasterController,
                                  public TInputHandler {
-  Q_DECLARE_TR_FUNCTIONS(FullColorBrushTool)
 public:
   class TrackHandler : public TTrackHandler {
   public:
@@ -103,7 +101,7 @@ public:
 
   void initPresets();
   void loadPreset();
-  void addPreset(QString name);
+  void addPreset(const std::wstring &name);
   void removePreset();
 
   void loadLastBrush();

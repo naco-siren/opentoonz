@@ -9,7 +9,7 @@
 #include "tools/toolutils.h"
 
 // TnzQt includes
-#include "toonzqt/icongenerator.h"
+#include "tools/toolservices.h"
 
 // TnzLib includes
 #include "toonz/tcommandtable.h"
@@ -432,8 +432,8 @@ void TTool::notifyImageChanged() {
     if (sl->getType() & TXshLevelType::RASTER_TYPE)
       TAutocloser::invalidateSegmentCache(sl->getImageId(fid));
     // sl->setDirtyFlag(true);
-    IconGenerator::instance()->invalidate(sl, fid);
-    IconGenerator::instance()->invalidateSceneIcon();
+    TToolServices::instance()->levelIconChanged(sl, fid);
+    TToolServices::instance()->sceneIconChanged();
   } else {
     TXsheet *xsh = m_application->getCurrentXsheet()->getXsheet();
     if (!xsh) return;
@@ -443,7 +443,7 @@ void TTool::notifyImageChanged() {
     if (currentObject->isSpline()) {
       m_application->getCurrentObject()->commitSplineChanges();
       TStageObject *pegbar = xsh->getStageObject(currentObject->getObjectId());
-      IconGenerator::instance()->invalidate(pegbar->getSpline());
+      TToolServices::instance()->splineIconChanged(pegbar->getSpline());
     } else {
       int row = m_application->getCurrentFrame()->getFrame();
       int col = m_application->getCurrentColumn()->getColumnIndex();
@@ -451,12 +451,12 @@ void TTool::notifyImageChanged() {
       TXshCell cell       = xsh->getCell(row, col);
       TXshSimpleLevel *sl = cell.getSimpleLevel();
       if (sl) {
-        IconGenerator::instance()->invalidate(sl, cell.m_frameId);
+        TToolServices::instance()->levelIconChanged(sl, cell.m_frameId);
         sl->touchFrame(cell.m_frameId);
         if (sl->getType() & TXshLevelType::RASTER_TYPE)
           TAutocloser::invalidateSegmentCache(
               sl->getImageId(cell.m_frameId, 0));
-        IconGenerator::instance()->invalidateSceneIcon();
+        TToolServices::instance()->sceneIconChanged();
       }
     }
   }
@@ -482,8 +482,8 @@ void TTool::notifyImageChanged(const TFrameId &fid,
     }
     if (!sl) return;
     sl->setDirtyFlag(true);
-    IconGenerator::instance()->invalidate(sl, fid);
-    IconGenerator::instance()->invalidateSceneIcon();
+    TToolServices::instance()->levelIconChanged(sl, fid);
+    TToolServices::instance()->sceneIconChanged();
     if (sl->getType() & TXshLevelType::RASTER_TYPE)
       TAutocloser::invalidateSegmentCache(sl->getImageId(fid, 0));
   } else {
@@ -495,8 +495,8 @@ void TTool::notifyImageChanged(const TFrameId &fid,
     TXshCell cell       = xsh->getCell(row, col);
     if(!sl) sl = cell.getSimpleLevel();
     if (sl) {
-      IconGenerator::instance()->invalidate(sl, fid);
-      IconGenerator::instance()->invalidateSceneIcon();
+      TToolServices::instance()->levelIconChanged(sl, fid);
+      TToolServices::instance()->sceneIconChanged();
       //In case of Rasterize Vector is on
       if (sl->m_rasterizePli)
         sl->touchFrame(fid);
@@ -664,11 +664,14 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
     ToolTargetType targetType;
     const char *name;
   } types[] = {
-    { PLI_XSHLEVEL  , VectorImage , QT_TR_NOOP("Toonz Vector Level") },
-    { TZP_XSHLEVEL  , ToonzImage  , QT_TR_NOOP("Toonz Raster Level") },
-    { OVL_XSHLEVEL  , RasterImage , QT_TR_NOOP("Raster Level")       },
-    { MESH_XSHLEVEL , MeshImage   , QT_TR_NOOP("Mesh Level")         },
-    { META_XSHLEVEL , MetaImage   , QT_TR_NOOP("Assistants Level")   },
+      {PLI_XSHLEVEL, VectorImage,
+       QT_TRANSLATE_NOOP("TTool", "Toonz Vector Level")},
+      {TZP_XSHLEVEL, ToonzImage,
+       QT_TRANSLATE_NOOP("TTool", "Toonz Raster Level")},
+      {OVL_XSHLEVEL, RasterImage, QT_TRANSLATE_NOOP("TTool", "Raster Level")},
+      {MESH_XSHLEVEL, MeshImage, QT_TRANSLATE_NOOP("TTool", "Mesh Level")},
+      {META_XSHLEVEL, MetaImage,
+       QT_TRANSLATE_NOOP("TTool", "Assistants Level")},
   };
   static const int typesCnt = sizeof(types)/sizeof(*types);
 
@@ -765,44 +768,58 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
   if (spline && (toolType & TTool::LevelTool)) {
     return (targetType & Splines)
                ? (enable(true), std::wstring())
-               : (enable(false), QObject::tr("The current tool cannot be "
-                                             "used to edit a motion path.")
-                                     .toStdWString());
+               : (enable(false),
+                  uiText("QObject",
+                         QT_TRANSLATE_NOOP("QObject",
+                                           "The current tool cannot be "
+                                           "used to edit a motion path.")));
   }
 
   // Check against unplaced columns (not in filmstrip mode)
   if (column && !filmstrip) {
     if (column->isLocked() && m_name != T_Selection)
-      return (enable(false),
-              QObject::tr("The current column is locked.").toStdWString());
+      return (
+          enable(false),
+          uiText("QObject", QT_TRANSLATE_NOOP(
+                                "QObject", "The current column is locked.")));
 
     else if (!column->isCamstandVisible())
-      return (enable(false),
-              QObject::tr("The current column is hidden.").toStdWString());
+      return (
+          enable(false),
+          uiText("QObject", QT_TRANSLATE_NOOP(
+                                "QObject", "The current column is hidden.")));
 
     else if (column->getSoundColumn())
       return (enable(false),
-              QObject::tr("It is not possible to edit the audio column.")
-                  .toStdWString());
+              uiText("QObject",
+                     QT_TRANSLATE_NOOP(
+                         "QObject",
+                         "It is not possible to edit the audio column.")));
 
     else if (column->getSoundTextColumn())
-      return (enable(false),
-              QObject::tr(
-                  "Note columns can only be edited in the xsheet or timeline.")
-                  .toStdWString());
+      return (
+          enable(false),
+          uiText("QObject", QT_TRANSLATE_NOOP("QObject",
+                                              "Note columns can only be edited "
+                                              "in the xsheet or timeline.")));
 
     if (toolType == TTool::ColumnTool) {
       // Check column target
       if (column->getLevelColumn() && !(targetType & LevelColumns))
         return (
             enable(false),
-            QObject::tr("The current tool cannot be used on a Level column.")
-                .toStdWString());
+            uiText("QObject",
+                   QT_TRANSLATE_NOOP(
+                       "QObject",
+                       "The current tool cannot be used on a Level column.")));
 
       if (column->getMeshColumn() && !(targetType & MeshColumns))
-        return (enable(false),
-                QObject::tr("The current tool cannot be used on a Mesh column.")
-                    .toStdWString());
+        return (
+            enable(false),
+            uiText("QObject",
+                   QT_TRANSLATE_NOOP(
+                       "QObject",
+                       "The current tool cannot be used on a Mesh column.")));
     }
   }
 
@@ -811,8 +828,10 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
     if (filmstrip)
       return (
           enable(false),
-          QObject::tr("The current tool cannot be used in Level Strip mode.")
-              .toStdWString());
+          uiText("QObject",
+                 QT_TRANSLATE_NOOP(
+                     "QObject",
+                     "The current tool cannot be used in Level Strip mode.")));
 
     if ((!column || column->isEmpty()) && !(targetType & TTool::EmptyTarget))
       return (enable(false), std::wstring());
@@ -830,10 +849,12 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
     // Check against simple-level-edness
     if (!sl)
       return (enable(false),
-              QObject::tr("The current level is not editable.")
-                  .toStdWString());  // Does it
-                                     // happen at
-                                     // all btw?
+              uiText("QObject",
+                     QT_TRANSLATE_NOOP(
+                         "QObject",
+                         "The current level is not editable.")));  // Does it
+                                                                   // happen at
+                                                                   // all btw?
 
     // Check against level types
     {
@@ -843,12 +864,15 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
         
         // if we are here, then the level is not being supported by the tool
         // prepeare a detailed message about it
-        
-        QString message = QObject::tr("The current tool cannot be used on: ")
-                        + QObject::tr(types[i].name);
-        
-        QString allowedLevels;
-        
+
+        std::wstring message =
+            uiText("QObject",
+                   QT_TRANSLATE_NOOP("QObject",
+                                     "The current tool cannot be used on: ")) +
+            uiText("QObject", types[i].name);
+
+        std::wstring allowedLevels;
+
         // if current tool is dummy, then this->getName() will not informative
         // we need to know the requested tool name instead
         if (TApplication *app = getApplication())
@@ -858,28 +882,41 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
               for (int i = 0; i < typesCnt; ++i) {
                 TTool *tool = getTool(name, types[i].targetType);
                 if (tool && (tool->getTargetType() & types[i].targetType)) {
-                  if (!allowedLevels.isEmpty())
-                    allowedLevels += QObject::tr(", ");
-                  allowedLevels += QObject::tr(types[i].name);
+                  if (!allowedLevels.empty())
+                    allowedLevels +=
+                        uiText("QObject", QT_TRANSLATE_NOOP("QObject", ", "));
+                  allowedLevels += uiText("QObject", types[i].name);
                 }
               }
             }
           }
 
-        if (allowedLevels.isEmpty()) {
+        if (allowedLevels.empty()) {
           if ( Preferences::instance()->isAutoCreateEnabled()
             && (targetType & EmptyTarget) )
-            message += "\n\n" + QObject::tr("You can use this tool on empty cell in Xsheet/Timeline.");
+            message += L"\n\n" +
+                       uiText("QObject", QT_TRANSLATE_NOOP(
+                                             "QObject",
+                                             "You can use this tool on empty "
+                                             "cell in Xsheet/Timeline."));
         } else {
-          message += "\n\n" + QObject::tr("You can use this tool with: ")
-                  +  "\n" + allowedLevels;
+          message += L"\n\n" +
+                     uiText("QObject",
+                            QT_TRANSLATE_NOOP("QObject",
+                                              "You can use this tool with: ")) +
+                     L"\n" + allowedLevels;
           if ( Preferences::instance()->isAutoCreateEnabled()
             && (targetType & EmptyTarget) )
-            message += "\n\n" + QObject::tr("Or just choose an empty cell in Xsheet/Timeline.");
+            message +=
+                L"\n\n" +
+                uiText("QObject",
+                       QT_TRANSLATE_NOOP(
+                           "QObject",
+                           "Or just choose an empty cell in Xsheet/Timeline."));
         }
-        
+
         enable(false);
-        return message.toStdWString();
+        return message;
       }
     }
 
@@ -894,11 +931,11 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
             xsh->getCell(rowIndex, parentId.getIndex()).getSimpleLevel();
         if (parentSl && parentSl->getType() == MESH_XSHLEVEL &&
             m_name != T_Selection)
-          return (
-              enable(false),
-              QObject::tr(
-                  "The current tool cannot be used on a mesh-deformed level")
-                  .toStdWString());
+          return (enable(false),
+                  uiText("QObject",
+                         QT_TRANSLATE_NOOP("QObject",
+                                           "The current tool cannot be used on "
+                                           "a mesh-deformed level")));
       }
     }
 
@@ -906,10 +943,13 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
     if (toolType == TTool::LevelWriteTool && m_name != T_Selection) {
       // Check level against read-only status
       if (sl->isFrameReadOnly(getCurrentFid()))
-        return (enable(false),
-                QObject::tr(
-                    "The current frame is locked: any editing is forbidden.")
-                    .toStdWString());
+        return (
+            enable(false),
+            uiText(
+                "QObject",
+                QT_TRANSLATE_NOOP(
+                    "QObject",
+                    "The current frame is locked: any editing is forbidden.")));
 
       // Check level type write support
       if (sl->getPath().isUneditable() ||
@@ -919,9 +959,10 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
           sl->getProperties()->getBpp() ==
               1)  // Black & White images. Again, could be fixed?
 
-        return (
-            enable(false),
-            QObject::tr("The current level is not editable.").toStdWString());
+        return (enable(false),
+                uiText("QObject",
+                       QT_TRANSLATE_NOOP(
+                           "QObject", "The current level is not editable.")));
     }
   }
 

@@ -17,7 +17,7 @@
 #include "tvectorimage.h"
 #include "tthreadmessage.h"
 
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "toonz/tselectionhandlecore.h"
 
 using namespace ToolUtils;
@@ -144,7 +144,7 @@ public:
            m_fillInformation->capacity() * sizeof(TFilledRegionInf) + 500;
   }
 
-  QString getToolName() override { return QString("Cutter Tool"); }
+  std::wstring getToolName() override { return L"Cutter Tool"; }
 };
 
 //=============================================================================
@@ -444,7 +444,8 @@ public:
   }
 
   void updateTranslation() override {
-    m_snapAtIntersection.setQStringName(QObject::tr("Snap At Intersection"));
+    m_snapAtIntersection.setUINameW(uiText(
+        "QObject", QT_TRANSLATE_NOOP("QObject", "Snap At Intersection")));
   }
 
   TPropertyGroup *getProperties(int targetType) override { return &m_prop; }

@@ -6,8 +6,6 @@
 #include "tpixelutils.h"
 #include <toonz/mypainthelpers.hpp>
 
-#include <QColor>
-
 namespace {
 void putOnRasterCM(const TRasterCM32P &out, const TRaster32P &in, int styleId,
                    bool lockAlpha, bool eraser,

@@ -7,7 +7,6 @@
 #include "toonz/stageobjectutil.h"
 #include "tstroke.h"
 #include "tenv.h"
-#include "toonzqt/gutil.h"
 
 #include "toonz/tstageobjecttree.h"
 #include "toonz/tstageobjectspline.h"
@@ -15,6 +14,7 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/stage.h"
 #include "toonz/tcamera.h"
+#include "toonz/preferences.h"
 
 #include "tools/toolhandlecore.h"
 #include "toonz/tcolumnhandlecore.h"
@@ -28,13 +28,6 @@
 #include "edittoolgadgets.h"
 
 #include <algorithm>
-
-// For Qt translation support
-#include <QCoreApplication>
-
-#include <QDebug>
-#include <QApplication>
-#include <QDesktopWidget>
 
 //=============================================================================
 // Scale Constraints
@@ -713,12 +706,12 @@ EditTool::EditTool()
   m_autoSelect.setId("AutoSelect");
 
   m_prop.bind(m_activeAxis);
-  m_activeAxis.addValue(L"Position", "edit_position");
-  m_activeAxis.addValue(L"Rotation", "edit_rotation");
-  m_activeAxis.addValue(L"Scale", "edit_scale");
-  m_activeAxis.addValue(L"Shear", "edit_shear");
-  m_activeAxis.addValue(L"Center", "edit_center");
-  m_activeAxis.addValue(L"All", "edit_all");
+  m_activeAxis.addValueWithUINameW(L"Position", L"Position", L"edit_position");
+  m_activeAxis.addValueWithUINameW(L"Rotation", L"Rotation", L"edit_rotation");
+  m_activeAxis.addValueWithUINameW(L"Scale", L"Scale", L"edit_scale");
+  m_activeAxis.addValueWithUINameW(L"Shear", L"Shear", L"edit_shear");
+  m_activeAxis.addValueWithUINameW(L"Center", L"Center", L"edit_center");
+  m_activeAxis.addValueWithUINameW(L"All", L"All", L"edit_all");
   m_activeAxis.setValue(L"Position");
 
   m_activeAxis.setId("EditToolActiveAxis");
@@ -734,43 +727,80 @@ EditTool::~EditTool() {
 //-----------------------------------------------------------------------------
 
 void EditTool::updateTranslation() {
-  m_scaleConstraint.setQStringName(tr("Scale Constraint:"));
-  m_scaleConstraint.setItemUIName(L"None", tr("None"));
-  m_scaleConstraint.setItemUIName(L"A/R", tr("A/R"));
-  m_scaleConstraint.setItemUIName(L"Mass", tr("Mass"));
+  m_scaleConstraint.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Scale Constraint:")));
+  m_scaleConstraint.setItemUINameW(
+      L"None", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "None")));
+  m_scaleConstraint.setItemUINameW(
+      L"A/R", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "A/R")));
+  m_scaleConstraint.setItemUINameW(
+      L"Mass", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Mass")));
 
-  m_autoSelect.setQStringName(tr("Auto Select Column"));
-  m_autoSelect.setItemUIName(L"None", tr("None"));
-  m_autoSelect.setItemUIName(L"Column", tr("Column"));
-  m_autoSelect.setItemUIName(L"Pegbar", tr("Pegbar"));
+  m_autoSelect.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Auto Select Column")));
+  m_autoSelect.setItemUINameW(
+      L"None", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "None")));
+  m_autoSelect.setItemUINameW(
+      L"Column", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Column")));
+  m_autoSelect.setItemUINameW(
+      L"Pegbar", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Pegbar")));
 
-  m_globalKeyframes.setQStringName(tr("Global Key"));
-  m_lockCenterX.setQStringName(tr("Lock Center X"));
-  m_lockCenterY.setQStringName(tr("Lock Center Y"));
-  m_lockPositionX.setQStringName(tr("Lock Position X"));
-  m_lockPositionY.setQStringName(tr("Lock Position Y"));
-  m_lockRotation.setQStringName(tr("Lock Rotation"));
-  m_lockShearH.setQStringName(tr("Lock Shear H"));
-  m_lockShearV.setQStringName(tr("Lock Shear V"));
-  m_lockScaleH.setQStringName(tr("Lock Scale H"));
-  m_lockScaleV.setQStringName(tr("Lock Scale V"));
-  m_lockGlobalScale.setQStringName(tr("Lock Global Scale"));
-  m_showEWNSposition.setQStringName(tr("X and Y Positions"));
-  m_showZposition.setQStringName(tr("Z Position"));
-  m_showSOposition.setQStringName(tr("SO"));
-  m_showRotation.setQStringName(tr("Rotation"));
-  m_showGlobalScale.setQStringName(tr("Global Scale"));
-  m_showHVscale.setQStringName(tr("Horizontal and Vertical Scale"));
-  m_showShear.setQStringName(tr("Shear"));
-  m_showCenterPosition.setQStringName(tr("Center Position"));
+  m_globalKeyframes.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Global Key")));
+  m_lockCenterX.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Center X")));
+  m_lockCenterY.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Center Y")));
+  m_lockPositionX.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Position X")));
+  m_lockPositionY.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Position Y")));
+  m_lockRotation.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Rotation")));
+  m_lockShearH.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Shear H")));
+  m_lockShearV.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Shear V")));
+  m_lockScaleH.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Scale H")));
+  m_lockScaleV.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Scale V")));
+  m_lockGlobalScale.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Lock Global Scale")));
+  m_showEWNSposition.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "X and Y Positions")));
+  m_showZposition.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Z Position")));
+  m_showSOposition.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "SO")));
+  m_showRotation.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Rotation")));
+  m_showGlobalScale.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Global Scale")));
+  m_showHVscale.setUINameW(
+      uiText("EditTool",
+             QT_TRANSLATE_NOOP("EditTool", "Horizontal and Vertical Scale")));
+  m_showShear.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Shear")));
+  m_showCenterPosition.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Center Position")));
 
-  m_activeAxis.setQStringName(tr("Active Axis"));
-  m_activeAxis.setItemUIName(L"Position", tr("Position"));
-  m_activeAxis.setItemUIName(L"Rotation", tr("Rotation"));
-  m_activeAxis.setItemUIName(L"Scale", tr("Scale"));
-  m_activeAxis.setItemUIName(L"Shear", tr("Shear"));
-  m_activeAxis.setItemUIName(L"Center", tr("Center"));
-  m_activeAxis.setItemUIName(L"All", tr("All"));
+  m_activeAxis.setUINameW(
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Active Axis")));
+  m_activeAxis.setItemUINameW(
+      L"Position",
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Position")));
+  m_activeAxis.setItemUINameW(
+      L"Rotation",
+      uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Rotation")));
+  m_activeAxis.setItemUINameW(
+      L"Scale", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Scale")));
+  m_activeAxis.setItemUINameW(
+      L"Shear", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Shear")));
+  m_activeAxis.setItemUINameW(
+      L"Center", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "Center")));
+  m_activeAxis.setItemUINameW(
+      L"All", uiText("EditTool", QT_TRANSLATE_NOOP("EditTool", "All")));
 }
 
 //-----------------------------------------------------------------------------
@@ -1189,7 +1219,7 @@ void EditTool::drawMainHandle(TToolPainter &painter) {
   TAffine parentAff    = xsh->getParentPlacement(objId, frame);
   TAffine aff          = xsh->getPlacement(objId, frame);
   TPointD center       = Stage::inch * xsh->getCenter(objId, frame);
-  qreal devPixRatio    = m_viewer->getDevPixRatio();
+  double devPixRatio   = m_viewer->getDevPixRatio();
   // the gadget appears on the center of the level. orientation and dimension
   // are independent of the movement of the level
   painter.save();
@@ -1707,9 +1737,12 @@ std::wstring EditTool::updateEnabled(int rowIndex, int columnIndex) {
 
   // Disable in Level Strip
   if (m_application->getCurrentFrame()->isEditingLevel())
-    return (enable(false),
-            QObject::tr("The current tool cannot be used in Level Strip mode.")
-                .toStdWString());
+    return (
+        enable(false),
+        uiText("QObject",
+               QT_TRANSLATE_NOOP(
+                   "QObject",
+                   "The current tool cannot be used in Level Strip mode.")));
 
   // if an object other than column is selected, then enable the tool
   // regardless of the current column state
@@ -1725,15 +1758,20 @@ std::wstring EditTool::updateEnabled(int rowIndex, int columnIndex) {
   if (!column || column->isEmpty()) return (enable(false), std::wstring());
 
   if (column->getSoundColumn())
-    return (enable(false),
-            QObject::tr("It is not possible to edit the audio column.")
-                .toStdWString());
+    return (
+        enable(false),
+        uiText("QObject",
+               QT_TRANSLATE_NOOP(
+                   "QObject", "It is not possible to edit the audio column.")));
 
   else if (column->getSoundTextColumn())
-    return (enable(false),
-            QObject::tr(
-                "Note columns can only be edited in the xsheet or timeline.")
-                .toStdWString());
+    return (
+        enable(false),
+        uiText(
+            "QObject",
+            QT_TRANSLATE_NOOP(
+                "QObject",
+                "Note columns can only be edited in the xsheet or timeline.")));
 
   // Enable to control Fx gadgets even on the locked or hidden columns
   if (m_fxGadgetController && m_fxGadgetController->hasGadget())
@@ -1742,12 +1780,14 @@ std::wstring EditTool::updateEnabled(int rowIndex, int columnIndex) {
   // Check against unplaced columns
   if (column->isLocked())
     return (enable(false),
-            QObject::tr("The current column is locked.").toStdWString());
+            uiText("QObject", QT_TRANSLATE_NOOP(
+                                  "QObject", "The current column is locked.")));
 
   // check if the current column and all of its child columns are hidden
   if (!hasVisibleChildColumn(xsh->getStageObject(objId), xsh))
     return (enable(false),
-            QObject::tr("The current column is hidden.").toStdWString());
+            uiText("QObject", QT_TRANSLATE_NOOP(
+                                  "QObject", "The current column is hidden.")));
 
   return (enable(true), std::wstring());
 }

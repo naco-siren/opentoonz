@@ -627,7 +627,8 @@ void PlasticTool::leftButtonUp_build(const TPointD &pos,
 
 void PlasticTool::addContextMenuActions_build(TToolMenu &menu) {
   if (!m_svSel.isEmpty()) {
-    menu.addAction(tr("Delete Vertex").toStdWString(),
+    menu.addAction(uiText("PlasticTool",
+                          QT_TRANSLATE_NOOP("PlasticTool", "Delete Vertex")),
                    [] { l_plasticTool.deleteSelectedVertex_undo(); });
 
     menu.addSeparator();

@@ -19,16 +19,12 @@
 #include "toonz/levelproperties.h"
 #include "toonz/txshsimplelevel.h"
 
-#include "toonzqt/icongenerator.h"
-
-#include <QCoreApplication>
+#include "tools/toolservices.h"
 
 #include <functional>
 #include <set>
 
 class StylePickerTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(StylePickerTool)
-
   int m_oldStyleId, m_currentStyleId;
 
   TEnumProperty m_colorType;
@@ -48,13 +44,17 @@ class StylePickerTool final : public TTool {
 
   TPalette *getPal();
   bool startOrganizePalette();
-  void startOneShot(TFx *fx, std::function<void(int)> onPicked);
   void cancelOneShot();
   int pickStyleId(const TPointD &pos, const TMouseEvent &e, int &columnIndex);
   int pickFromColumn(int columnIndex, const TMouseEvent &e);
   int pickConnectedStyleId(const TPointD &pos, const TMouseEvent &e);
 
 public:
+  static StylePickerTool *instance();
+
+  //! Picks one style for a parameter of \p fx, from the levels feeding it.
+  void startOneShot(TFx *fx, std::function<void(int)> onPicked);
+
   TPropertyGroup *getProperties(int targetType) override { return &m_prop; }
 
   StylePickerTool();
@@ -187,8 +187,7 @@ class ReplaceStyleUndo final : public TUndo {
       m_levelHandle->notifyLevelChange();
       std::vector<TFrameId> fids;
       m_level->getFids(fids);
-      for (TFrameId fid : fids)
-        IconGenerator::instance()->invalidate(m_level, fid);
+      TToolServices::instance()->levelIconsChanged(m_level, fids);
     }
   };
 
@@ -331,10 +330,9 @@ public:
   };
 
   std::wstring getHistoryString() override {
-    return (QString("Replace Level %1 Style: #%2 -> #%3")
-        .arg(m_level ? QString::fromStdWString(m_level->getName()) : QString())
-        .arg(m_oldStyleId)
-        .arg(m_styleId)).toStdWString();
+    return L"Replace Level " + (m_level ? m_level->getName() : std::wstring()) +
+           L" Style: #" + std::to_wstring(m_oldStyleId) + L" -> #" +
+           std::to_wstring(m_styleId);
   };
 };
 

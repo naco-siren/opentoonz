@@ -11,7 +11,6 @@
 //*****************************************************************************************
 
 class TReplicatorJitter final : public TReplicator {
-  Q_DECLARE_TR_FUNCTIONS(TReplicatorJitter)
 public:
   const TStringId m_idPeriod;
   const TStringId m_idAmplitude;
@@ -44,17 +43,27 @@ public:
     addProperty( new TBoolProperty(m_idKeepLastPoint.str(), getKeepLastPoint()) );
   }
 
-  
-  static QString getLocalName()
-    { return tr("Jitter"); }
+  static std::wstring getLocalName() {
+    return uiText("TReplicatorJitter",
+                  QT_TRANSLATE_NOOP("TReplicatorJitter", "Jitter"));
+  }
 
-    
   void updateTranslation() const override {
     TReplicator::updateTranslation();
-    setTranslation(m_idPeriod, tr("Period"));
-    setTranslation(m_idAmplitude, tr("Amplitude"));
-    setTranslation(m_idKeepFirstPoint, tr("Fix First Point"));
-    setTranslation(m_idKeepLastPoint, tr("Fix Last Point"));
+    setTranslation(m_idPeriod,
+                   uiText("TReplicatorJitter",
+                          QT_TRANSLATE_NOOP("TReplicatorJitter", "Period")));
+    setTranslation(m_idAmplitude,
+                   uiText("TReplicatorJitter",
+                          QT_TRANSLATE_NOOP("TReplicatorJitter", "Amplitude")));
+    setTranslation(
+        m_idKeepFirstPoint,
+        uiText("TReplicatorJitter",
+               QT_TRANSLATE_NOOP("TReplicatorJitter", "Fix First Point")));
+    setTranslation(
+        m_idKeepLastPoint,
+        uiText("TReplicatorJitter",
+               QT_TRANSLATE_NOOP("TReplicatorJitter", "Fix Last Point")));
   }
 
   
@@ -150,7 +159,6 @@ public:
                 pixelSize, alpha);
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

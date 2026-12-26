@@ -4,7 +4,7 @@
 #define MENUBAR_COMMANDS_IDS_DEFINED
 
 // TnzQt includes
-#include "toonzqt/selectioncommandids.h"
+#include "toonz/selectioncommandids.h"
 
 /*!
   \file     menubarcommandids.h

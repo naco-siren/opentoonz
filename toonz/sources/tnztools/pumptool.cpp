@@ -20,9 +20,6 @@
 #include "tools/toolutils.h"
 #include "tools/cursors.h"
 
-// Qt includes
-#include <QCoreApplication>  // For Qt translation support
-
 using namespace ToolUtils;
 
 //*****************************************************************************
@@ -30,8 +27,6 @@ using namespace ToolUtils;
 //*****************************************************************************
 
 class PumpTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(PumpTool)
-
   int m_strokeStyleId, m_strokeIndex;  //!< Edited stroke indices
   TStroke *m_inStroke, *m_outStroke;   //!< Input/Output strokes
   std::vector<TStroke *>
@@ -99,8 +94,10 @@ public:
   TPropertyGroup *getProperties(int targetType) override { return &m_prop; }
 
   void updateTranslation() override {
-    m_toolSize.setQStringName(tr("Size:"));
-    m_accuracy.setQStringName(tr("Accuracy:"));
+    m_toolSize.setUINameW(
+        uiText("PumpTool", QT_TRANSLATE_NOOP("PumpTool", "Size:")));
+    m_accuracy.setUINameW(
+        uiText("PumpTool", QT_TRANSLATE_NOOP("PumpTool", "Accuracy:")));
   }
 
   void onEnter() override;

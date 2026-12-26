@@ -155,10 +155,11 @@ public:
     return TRasterUndo::getSize() + sizeof(m_styles) + sizeof(m_direction);
   }
 
-  QString getToolName() override {
-    return m_direction == ConversionDirection::LineToArea
-               ? QObject::tr("Convert Lines to Areas")
-               : QObject::tr("Convert Areas to Lines");
+  std::wstring getToolName() override {
+    return (m_direction == ConversionDirection::LineToArea
+                ? QObject::tr("Convert Lines to Areas")
+                : QObject::tr("Convert Areas to Lines"))
+        .toStdWString();
   }
 };
 

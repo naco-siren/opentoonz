@@ -8,11 +8,7 @@
 #include "toonz/strokegenerator.h"
 #include "tools/tool.h"
 
-#include <QCoreApplication>
-
 class RGBPickerTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(RGBPickerTool)
-
   bool m_firstTime;
   int m_currentStyleId;
   TPixel32 m_oldValue, m_currentValue;

@@ -7,7 +7,6 @@
 #include "toonz/tdistort.h"
 #include "toonz/toonzimageutils.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/imageutils.h"
 #include "toonz/txshlevelhandlecore.h"
 
 using namespace ToolUtils;
@@ -1026,9 +1025,13 @@ bool RasterSelectionTool::onPropertyChanged(std::string propertyName) {
 
 void RasterSelectionTool::updateTranslation() {
   if (m_targetType & ToonzImage)
-    m_modifySavebox.setQStringName(tr("Modify Savebox"));
+    m_modifySavebox.setUINameW(
+        uiText("RasterSelectionTool",
+               QT_TRANSLATE_NOOP("RasterSelectionTool", "Modify Savebox")));
 
-  m_noAntialiasing.setQStringName(tr("No Antialiasing"));
+  m_noAntialiasing.setUINameW(
+      uiText("RasterSelectionTool",
+             QT_TRANSLATE_NOOP("RasterSelectionTool", "No Antialiasing")));
   SelectionTool::updateTranslation();
 }
 

@@ -144,6 +144,10 @@ set(HEADERS
     include/toonz/tsubsheetcmd.h
     include/toonz/tcommandtable.h
     include/toonz/tselection.h
+    include/toonz/multipleselection.h
+    include/toonz/plasticvertexselection.h
+    include/toonz/selectioncommandids.h
+    include/toonz/fillinginformation.h
     include/toonz/tclipboard.h
     include/toonz/strokesdata.h
     include/toonz/rasterimagedata.h
@@ -352,6 +356,7 @@ set(SOURCES
     tselection.cpp
     tclipboard.cpp
     strokesdata.cpp
+    fillinginformation.cpp
     rasterimagedata.cpp
     tselectionhandlecore.cpp
     brushpresetbridge.cpp

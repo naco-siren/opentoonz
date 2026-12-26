@@ -7,7 +7,7 @@
 #include "tools/cursors.h"
 
 // TnzQt includes
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 
 // TnzLib includes
 #include "toonz/txshlevelhandlecore.h"
@@ -31,9 +31,6 @@
 #include "ttoonzimage.h"
 #include "tproperty.h"
 #include "tinbetween.h"
-
-// Qt includes
-#include <QCoreApplication>  // For Qt translation support
 
 using namespace ToolUtils;
 
@@ -244,7 +241,7 @@ public:
            500;
   }
 
-  QString getToolName() override { return QString("Vector Eraser Tool"); }
+  std::wstring getToolName() override { return L"Vector Eraser Tool"; }
 
   int getHistoryType() override { return HistoryType::EraserTool; }
 };
@@ -256,8 +253,6 @@ public:
 //-----------------------------------------------------------------------------
 
 class EraserTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(EraserTool)
-
 public:
   EraserTool();
   ~EraserTool();
@@ -433,22 +428,45 @@ EraserTool::~EraserTool() {
 //-----------------------------------------------------------------------------
 
 void EraserTool::updateTranslation() {
-  m_toolSize.setQStringName(tr("Size:"));
-  m_selective.setQStringName(tr("Selective"));
-  m_invertOption.setQStringName(tr("Invert"));
-  m_multi.setQStringName(tr("Frame Range"));
-  m_eraseType.setQStringName(tr("Type:"));
-  m_eraseType.setItemUIName(NORMAL_ERASE, tr("Normal"));
-  m_eraseType.setItemUIName(RECT_ERASE, tr("Rectangular"));
-  m_eraseType.setItemUIName(FREEHAND_ERASE, tr("Freehand"));
-  m_eraseType.setItemUIName(POLYLINE_ERASE, tr("Polyline"));
-  m_eraseType.setItemUIName(SEGMENT_ERASE, tr("Segment"));
+  m_toolSize.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Size:")));
+  m_selective.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Selective")));
+  m_invertOption.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Invert")));
+  m_multi.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Frame Range")));
+  m_eraseType.setUINameW(
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Type:")));
+  m_eraseType.setItemUINameW(
+      NORMAL_ERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Normal")));
+  m_eraseType.setItemUINameW(
+      RECT_ERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Rectangular")));
+  m_eraseType.setItemUINameW(
+      FREEHAND_ERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Freehand")));
+  m_eraseType.setItemUINameW(
+      POLYLINE_ERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Polyline")));
+  m_eraseType.setItemUINameW(
+      SEGMENT_ERASE,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Segment")));
 
-  m_interpolation.setQStringName(tr(""));
-  m_interpolation.setItemUIName(LINEAR_INTERPOLATION, tr("Linear"));
-  m_interpolation.setItemUIName(EASE_IN_INTERPOLATION, tr("Ease In"));
-  m_interpolation.setItemUIName(EASE_OUT_INTERPOLATION, tr("Ease Out"));
-  m_interpolation.setItemUIName(EASE_IN_OUT_INTERPOLATION, tr("Ease In/Out"));
+  m_interpolation.setUINameW(std::wstring());
+  m_interpolation.setItemUINameW(
+      LINEAR_INTERPOLATION,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Linear")));
+  m_interpolation.setItemUINameW(
+      EASE_IN_INTERPOLATION,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Ease In")));
+  m_interpolation.setItemUINameW(
+      EASE_OUT_INTERPOLATION,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Ease Out")));
+  m_interpolation.setItemUINameW(
+      EASE_IN_OUT_INTERPOLATION,
+      uiText("EraserTool", QT_TRANSLATE_NOOP("EraserTool", "Ease In/Out")));
 }
 
 //-----------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 #include "tools/toolutils.h"
 #include "tools/toolhandlecore.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/fillinginformation.h"
 #include "trop.h"
 #include "tools/tool.h"
 #include "tstroke.h"
@@ -39,16 +39,11 @@
 #include "toonz/autoclose.h"
 
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/icongenerator.h"
 #include "toonz/tselection.h"
-#include "toonzqt/gutil.h"
 
-#include "tools/cursormanager.h"
+#include "tools/toolservices.h"
 #include "tools/cursors.h"
 #include "tools/strokeselection.h"
-
-#include <QPainter>
-#include <QPainterPath>
 
 //****************************************************************************************
 //    Local namespace
@@ -324,15 +319,15 @@ void ToolUtils::drawRectWhitArrow(TToolPainter &painter, const TPointD &pos,
 
 //-----------------------------------------------------------------------------
 
-QRadialGradient ToolUtils::getBrushPad(int size, double hardness) {
+BrushPad ToolUtils::getBrushPad(int size, double hardness) {
   hardness        = tcrop(hardness, 0.0, 0.97);
   double halfSize = size * 0.5;
   double x        = halfSize * hardness;
   TQuadratic q(TPointD(x, 1.0), TPointD((halfSize + x) * 0.5, 0.0),
                TPointD(halfSize, 0.0));
-  QRadialGradient rd(QPointF(halfSize, halfSize), halfSize,
-                     QPointF(halfSize, halfSize));
-  rd.setColorAt(0, QColor(0, 0, 0));
+  BrushPad pad;
+  pad.m_size = size;
+  pad.m_stops.push_back(std::make_pair(0.0, 255));
 
   double t;
   double offset = halfSize - x;
@@ -340,10 +335,12 @@ QRadialGradient ToolUtils::getBrushPad(int size, double hardness) {
   for (t = 0; t <= 1; t += 1.0 / offset) {
     TPointD p = q.getPoint(t);
     int value = 255 * p.y;
-    rd.setColorAt(p.x / halfSize, QColor(0, 0, 0, value));
+    pad.m_stops.push_back(std::make_pair(p.x / halfSize, value));
   }
-  return rd;
+  return pad;
 }
+
+//-----------------------------------------------------------------------------
 
 // A half goes up, below zero too, as qRound() has it.
 static int toPixels(double x) { return tfloor(x + 0.5); }
@@ -357,23 +354,11 @@ void ToolUtils::drawCursor(TToolPainter &painter, TToolViewport *viewer,
     pos.x += 0.5;
     pos.y += 0.5;
   }
-  const QCursor cursor = getToolCursor(toolCursorId);
-  QImage image         = cursor.pixmap().toImage();
-  if (image.isNull()) return;
-  image = image.convertToFormat(QImage::Format_ARGB32);
-
-  // the size it has as a cursor
-  const double scale = viewer->getDevPixRatio() / image.devicePixelRatio();
-  image.setDevicePixelRatio(1);
-  if (scale != 1)
-    image = image.scaled(toPixels(image.width() * scale),
-                         toPixels(image.height() * scale));
-
-  const TRaster32P picture(image.width(), image.height(),
-                           image.bytesPerLine() / 4, (TPixel32 *)image.bits());
-  const QPointF hot = QPointF(cursor.hotSpot()) * viewer->getDevPixRatio();
-  drawPicture(painter, pos, TPointD(-hot.x(), hot.y() - image.height()),
-              picture);
+  TPointD hotSpot;
+  const TRaster32P picture = TToolServices::instance()->cursorPicture(
+      toolCursorId, viewer->getDevPixRatio(), hotSpot);
+  if (!picture) return;
+  drawPicture(painter, pos, -hotSpot, picture);
 
   // the tools have only the ink of the brush drawn again
   static TPointD last;
@@ -382,32 +367,33 @@ void ToolUtils::drawCursor(TToolPainter &painter, TToolViewport *viewer,
   last = now;
 }
 
-QList<TRect> ToolUtils::splitRect(const TRect &first, const TRect &second) {
+std::vector<TRect> ToolUtils::splitRect(const TRect &first,
+                                        const TRect &second) {
   TRect intersection = first * second;
-  QList<TRect> rects;
+  std::vector<TRect> rects;
   if (intersection.isEmpty()) {
-    rects.append(first);
+    rects.push_back(first);
     return rects;
   }
 
   TRect rect;
   if (first.x0 < intersection.x0) {
     rect = TRect(first.getP00(), TPoint(intersection.x0 - 1, first.y1));
-    rects.append(rect);
+    rects.push_back(rect);
   }
   if (intersection.x1 < first.x1) {
     rect = TRect(TPoint(intersection.x1 + 1, first.y0), first.getP11());
-    rects.append(rect);
+    rects.push_back(rect);
   }
   if (intersection.y1 < first.y1) {
     rect =
         TRect(intersection.x0, intersection.y1 + 1, intersection.x1, first.y1);
-    rects.append(rect);
+    rects.push_back(rect);
   }
   if (first.y0 < intersection.y0) {
     rect =
         TRect(intersection.x0, first.y0, intersection.x1, intersection.y0 - 1);
-    rects.append(rect);
+    rects.push_back(rect);
   }
   return rects;
 }
@@ -443,19 +429,8 @@ TRaster32P ToolUtils::convertStrokeToImage(TStroke *stroke,
   rect *= imageBounds;
   if (rect.isEmpty()) return TRaster32P();
 
-  // creates the image
-  QImage img(rect.getLx(), rect.getLy(), QImage::Format_ARGB32);
-  img.fill(Qt::transparent);
-  QColor color = Qt::black;
-  QPainter p(&img);
-  p.setPen(QPen(color, 1, Qt::SolidLine));
-  p.setBrush(color);
-  p.setRenderHint(QPainter::Antialiasing, !pencilMode);
-  QPainterPath path = strokeToPainterPath(&s);
-  QRectF pathRect   = path.boundingRect();
-  p.translate(-toQPoint(pos));
-  p.drawPath(path);
-  return rasterFromQImage(img, true, false);
+  return TToolRaster::instance()->fillShape(s, rect.getSize(), pos,
+                                            !pencilMode);
 }
 
 //-----------------------------------------------------------------------------
@@ -563,8 +538,8 @@ void ToolUtils::notifyDrawingChanged(TXshSimpleLevel *level,
     if (tool) tool->onImageChanged();
   }
 
-  IconGenerator::instance()->invalidate(level, fid);
-  IconGenerator::instance()->invalidateSceneIcon();
+  TToolServices::instance()->levelIconChanged(level, fid);
+  TToolServices::instance()->sceneIconChanged();
 
   if (level && level->getType() == PLI_XSHLEVEL) {
     std::string id = level->getImageId(fid) + "_rasterized";
@@ -1398,58 +1373,21 @@ void ToolUtils::UndoControlPointEditor::redo() const {
 }
 
 //=============================================================================================
-//
-// Menu
-//
 
-ToolUtils::DragMenu::DragMenu() : QMenu() {}
-
-//-----------------------------------------------------------------------------
-
-QAction *ToolUtils::DragMenu::exec(const QPoint &p, QAction *action) {
-  QAction *execAct = QMenu::exec(p, action);
-  if (execAct) return execAct;
-
-  return defaultAction();
-}
-
-//---------------------------------------------------------------------------------------------
-
-void ToolUtils::DragMenu::mouseReleaseEvent(QMouseEvent *e) {
-  QMenu::mouseReleaseEvent(e);
-  hide();
-}
-
-//=============================================================================================
-//
-// ColumChooserMenu
-//
-
-ToolUtils::ColumChooserMenu::ColumChooserMenu(
-    TXsheet *xsh, const std::vector<int> &columnIndexes)
-    : DragMenu() {
-  int size = columnIndexes.size();
-  int i;
-  for (i = size - 1; i >= 0; i--) {
-    int index                 = columnIndexes[i];
-    TStageObjectId id         = TStageObjectId::ColumnId(index);
-    TStageObject *stageObject = xsh->getStageObject(id);
-    QString cmdStr = "Column " + QString::fromStdString(stageObject->getName());
-    QAction *act   = new QAction(cmdStr, this);
-    act->setData(index);
-    addAction(act);
-    if (size - 1 == i) {
-      setDefaultAction(act);
-      setActiveAction(act);
-    }
-  }
-}
-
-//---------------------------------------------------------------------------------------------
-
-int ToolUtils::ColumChooserMenu::execute() {
-  QAction *executeAct = exec(QCursor::pos());
-  return (!executeAct) ? -1 : executeAct->data().toInt();
+void ToolUtils::chooseColumn(TXsheet *xsh,
+                             const std::vector<int> &columnIndexes,
+                             std::function<void(int)> answer) {
+  // the last one, the nearest to the viewer, is the first of the menu
+  const std::vector<int> columns(columnIndexes.rbegin(), columnIndexes.rend());
+  std::vector<std::wstring> names;
+  for (int index : columns)
+    names.push_back(
+        L"Column " +
+        ::to_wstring(
+            xsh->getStageObject(TStageObjectId::ColumnId(index))->getName()));
+  TToolServices::instance()->choose(names, 0, [columns, answer](int item) {
+    answer(item < 0 ? -1 : columns[item]);
+  });
 }
 
 //---------------------------------------------------------------------------------------------

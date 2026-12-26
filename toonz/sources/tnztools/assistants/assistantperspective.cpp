@@ -14,7 +14,6 @@
 //*****************************************************************************************
 
 class TAssistantPerspective final : public TAssistant {
-  Q_DECLARE_TR_FUNCTIONS(TAssistantPerspective)
 public:
   const TStringId m_idParallelX;
   const TStringId m_idParallelY;
@@ -66,20 +65,38 @@ public:
     addProperty( new TBoolProperty(m_idShowBox.str(), getShowBox()) );
   }
 
-
-  static QString getLocalName()
-    { return tr("Perspective"); }
-
+  static std::wstring getLocalName() {
+    return uiText("TAssistantPerspective",
+                  QT_TRANSLATE_NOOP("TAssistantPerspective", "Perspective"));
+  }
 
   void updateTranslation() const override {
     TAssistant::updateTranslation();
-    setTranslation(m_idParallelX, tr("Parallel X"));
-    setTranslation(m_idParallelY, tr("Parallel Y"));
-    setTranslation(m_idParallelZ, tr("Parallel Z"));
-    setTranslation(m_idGridXY, tr("Grid XY"));
-    setTranslation(m_idGridYZ, tr("Grid YZ"));
-    setTranslation(m_idGridZX, tr("Grid ZX"));
-    setTranslation(m_idShowBox, tr("Show Box"));
+    setTranslation(
+        m_idParallelX,
+        uiText("TAssistantPerspective",
+               QT_TRANSLATE_NOOP("TAssistantPerspective", "Parallel X")));
+    setTranslation(
+        m_idParallelY,
+        uiText("TAssistantPerspective",
+               QT_TRANSLATE_NOOP("TAssistantPerspective", "Parallel Y")));
+    setTranslation(
+        m_idParallelZ,
+        uiText("TAssistantPerspective",
+               QT_TRANSLATE_NOOP("TAssistantPerspective", "Parallel Z")));
+    setTranslation(m_idGridXY, uiText("TAssistantPerspective",
+                                      QT_TRANSLATE_NOOP("TAssistantPerspective",
+                                                        "Grid XY")));
+    setTranslation(m_idGridYZ, uiText("TAssistantPerspective",
+                                      QT_TRANSLATE_NOOP("TAssistantPerspective",
+                                                        "Grid YZ")));
+    setTranslation(m_idGridZX, uiText("TAssistantPerspective",
+                                      QT_TRANSLATE_NOOP("TAssistantPerspective",
+                                                        "Grid ZX")));
+    setTranslation(
+        m_idShowBox,
+        uiText("TAssistantPerspective",
+               QT_TRANSLATE_NOOP("TAssistantPerspective", "Show Box")));
   }
 
 
@@ -445,7 +462,6 @@ public:
     TAssistant::drawEdit(painter, viewer);
   }
 };
-
 
 //*****************************************************************************************
 //    Registration

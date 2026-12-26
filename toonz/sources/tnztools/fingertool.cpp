@@ -34,12 +34,9 @@
 #include "toonz/tframehandlecore.h"
 #include "tools/toolhandlecore.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 #include "tools/stylepicker.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/styleselection.h"
+#include "toonz/tselection.h"
 #include "historytypes.h"
 
 using namespace ToolUtils;
@@ -93,7 +90,7 @@ public:
     return sizeof(*this) + TRasterUndo::getSize();
   }
 
-  QString getToolName() override { return QString("Finger Tool"); }
+  std::wstring getToolName() override { return L"Finger Tool"; }
   int getHistoryType() override { return HistoryType::FingerTool; }
 };
 
@@ -245,8 +242,6 @@ void drawEmptyCircle(TToolPainter &painter, int thick, const TPointD &mousePos,
 //-----------------------------------------------------------------------------
 
 class FingerTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(FingerTool)
-
   RasterStrokeGenerator *m_rasterTrack;
 
   bool m_firstTime;
@@ -347,11 +342,16 @@ FingerTool::FingerTool()
 //-----------------------------------------------------------------------------
 
 void FingerTool::updateTranslation() {
-  m_toolSize.setQStringName(tr("Size:"));
-  m_mode.setQStringName(tr("Mode:"));
-  m_pick.setQStringName(tr("Pick"));
-  m_invert.setQStringName(tr("Invert", NULL));
-  m_emptyOnly.setQStringName(tr("Empty Only", NULL));
+  m_toolSize.setUINameW(
+      uiText("FingerTool", QT_TRANSLATE_NOOP("FingerTool", "Size:")));
+  m_mode.setUINameW(
+      uiText("FingerTool", QT_TRANSLATE_NOOP("FingerTool", "Mode:")));
+  m_pick.setUINameW(
+      uiText("FingerTool", QT_TRANSLATE_NOOP("FingerTool", "Pick")));
+  m_invert.setUINameW(
+      uiText("FingerTool", QT_TRANSLATE_NOOP("FingerTool", "Invert")));
+  m_emptyOnly.setUINameW(
+      uiText("FingerTool", QT_TRANSLATE_NOOP("FingerTool", "Empty Only")));
 }
 
 //-----------------------------------------------------------------------------
@@ -631,11 +631,7 @@ void FingerTool::pick(const TPointD &pos) {
   /*--- Styleを選択している場合は選択を解除する ---*/
   TSelection *selection =
       TTool::getApplication()->getCurrentSelection()->getSelection();
-  if (selection) {
-    TStyleSelection *styleSelection =
-        dynamic_cast<TStyleSelection *>(selection);
-    if (styleSelection) styleSelection->selectNone();
-  }
+  if (selection && selection->isStyleSelection()) selection->selectNone();
 
   getApplication()->setCurrentLevelStyleIndex(styleId);
 }

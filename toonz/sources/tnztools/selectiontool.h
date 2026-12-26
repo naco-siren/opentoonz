@@ -10,10 +10,6 @@
 #include "tools/toolutils.h"
 #include "toonz/strokegenerator.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-#include <QSet>
-
 #undef DVAPI
 #undef DVVAR
 #ifdef TNZTOOLS_EXPORTS
@@ -339,8 +335,6 @@ void DVAPI setSelectionScaleLinkEnabled(bool linked);
 //-----------------------------------------------------------------------------
 
 class SelectionTool : public TTool, public TSelection::View {
-  Q_DECLARE_TR_FUNCTIONS(SelectionTool)
-
   TListenerList<bool> m_scaleLinkListeners;
 
 protected:
@@ -452,8 +446,6 @@ public:
     return !(isLevelType() || isSelectedFramesType());
   }
   virtual bool isFloating() const { return false; }
-
-  virtual QSet<int> getSelectedStyles() const { return QSet<int>(); }
 
   void leftButtonDown(const TPointD &pos, const TMouseEvent &) override;
   void leftButtonDrag(const TPointD &pos, const TMouseEvent &) override = 0;

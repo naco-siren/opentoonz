@@ -9,17 +9,17 @@
 // TnzTools includes
 #include "tools/imagegrouping.h"
 #include "tools/toolhandlecore.h"
+#include "tools/toolservices.h"
 #include "tools/tool.h"
 #include "tools/toolutils.h"
 
 // TnzQt includes
-#include "toonzqt/selectioncommandids.h"
-#include "toonzqt/imageutils.h"
+#include "toonz/selectioncommandids.h"
+#include "toonz/fillinginformation.h"
 #include "toonz/tselectionhandlecore.h"
 #include "toonz/tclipboard.h"
 #include "toonz/strokesdata.h"
 #include "toonz/rasterimagedata.h"
-#include "toonzqt/dvdialog.h"
 
 // TnzLib includes
 #include "toonz/tpalettehandlecore.h"
@@ -42,89 +42,24 @@
 // TnzCore includes
 #include "tthreadmessage.h"
 #include "tundo.h"
+#include "tmessage.h"
 #include "tstroke.h"
 #include "tsystem.h"
 #include "tvectorimage.h"
 #include "tcolorstyles.h"
 #include "tpalette.h"
 
-// Qt includes
-#include <QApplication>
-#include <QFileDialog>
-#include <QInputDialog>
-#include <QLineEdit>
-#include <QMutexLocker>
 #include "toonz/txshcell.h"
 
 //=============================================================================
 namespace {
-
-// Warn about unusually large brushes without preventing their use.
-constexpr TINT64 RecommendedCustomVectorBrushBytes = 32 * 1024;
-
-QString normalizeBrushName(QString name) {
-  name = name.trimmed();
-  if (name.endsWith(".pli", Qt::CaseInsensitive)) {
-    name.chop(4);
-    name = name.trimmed();
-  }
-  return name;
-}
-
-QString validateBrushName(const QString &name) {
-  if (name.isEmpty()) return QObject::tr("Please enter a brush name.");
-  if (name == "." || name == "..")
-    return QObject::tr("Please enter a valid brush name.");
-  if (name.endsWith('.') || name.endsWith(' '))
-    return QObject::tr("A brush name cannot end with a dot or a space.");
-
-  const QString invalidCharacters = "\\/:*?\"<>|";
-  for (const QChar character : name) {
-    if (character.unicode() < 32 || invalidCharacters.contains(character))
-      return QObject::tr(
-          "A brush name cannot contain \\ / : * ? \" < > | or control "
-          "characters.");
-  }
-
-  const QString deviceName = name.section('.', 0, 0).toUpper();
-  if (deviceName == "CON" || deviceName == "PRN" || deviceName == "AUX" ||
-      deviceName == "NUL" ||
-      ((deviceName.startsWith("COM") || deviceName.startsWith("LPT")) &&
-       deviceName.size() == 4 && deviceName.at(3) >= '1' &&
-       deviceName.at(3) <= '9'))
-    return QObject::tr("That brush name is reserved by the operating system.");
-
-  if (!TFilePath(name + ".pli").getFrame().isNoFrame())
-    return QObject::tr("A brush name cannot end with a numbered frame suffix.");
-
-  return QString();
-}
-
-QString suggestedBrushName() {
-  TXshLevel *level = TTool::getApplication()->getCurrentLevel()->getLevel();
-  QString name = level ? QString::fromStdWString(level->getName()) : QString();
-
-  QString sanitized;
-  const QString invalidCharacters = "\\/:*?\"<>|";
-  sanitized.reserve(name.size());
-  for (const QChar character : name) {
-    sanitized.append(character.unicode() < 32 ||
-                             invalidCharacters.contains(character)
-                         ? QChar('_')
-                         : character);
-  }
-  sanitized = sanitized.trimmed();
-  while (sanitized.endsWith('.')) sanitized.chop(1);
-  if (sanitized.isEmpty()) sanitized = QStringLiteral("custom");
-  return sanitized + QStringLiteral("_brush");
-}
 
 void vectorizeToonzImageData(const TVectorImageP &image,
                              const ToonzImageData *tiData,
                              std::set<int> &indexes, TPalette *palette,
                              const VectorizerConfiguration &config) {
   if (!tiData) return;
-  QApplication::setOverrideCursor(Qt::WaitCursor);
+  TBusyScope busy;
   TRasterP ras;
   std::vector<TRectD> rects;
   std::vector<TStroke> strokes;
@@ -158,7 +93,6 @@ void vectorizeToonzImageData(const TVectorImageP &image,
   UINT newImageSize = image->getStrokeCount();
   indexes.clear();
   for (UINT sI = oldImageSize; sI < newImageSize; sI++) indexes.insert(sI);
-  QApplication::restoreOverrideCursor();
 }
 
 //-----------------------------------------------------------------------------
@@ -210,8 +144,11 @@ bool pasteStrokesWithoutUndo(TVectorImageP image, std::set<int> &outIndexes,
     vectorizeToonzImageData(image, tiData, indexes, image->getPalette(),
                             *config);
   } else if (fciData) {
-    DVGui::error(QObject::tr(
-        "The copied selection cannot be pasted in the current drawing."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The copied selection cannot be pasted in the current drawing.")));
     return false;
   } else
     return false;
@@ -412,10 +349,11 @@ public:
   ~OrderStrokesUndo() {}
 
   std::wstring getHistoryString() {
-    return (QObject::tr(
-               "Sort Vector Strokes With Palette Order Level : %1 Frame : %2")
-        .arg(QString::fromStdWString(m_level->getName()))
-        .arg(m_frameId.getNumber())).toStdWString();
+    return withArgs(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject",
+                                            "Sort Vector Strokes With Palette "
+                                            "Order Level : %1 Frame : %2")),
+        {m_level->getName(), std::to_wstring(m_frameId.getNumber())});
   }
 
   void undo() const override {
@@ -454,22 +392,21 @@ public:
   }
 };
 
-// With palette Order
-void sortStylesIds(QVector<int> &styles, TPaletteP palette) {
-  if (!palette) return;
-  QVector<int> tmpStyles = styles;
-  styles.clear();
+// The styles in the order they have in the palette.
+std::vector<int> stylesInPaletteOrder(const std::set<int> &styles,
+                                      const TPaletteP &palette) {
+  std::vector<int> ordered;
+  if (!palette) return std::vector<int>(styles.begin(), styles.end());
   for (int p = 0; p < palette->getPageCount(); p++) {
     TPalette::Page *page = palette->getPage(p);
     for (int s = 0; s < page->getStyleCount(); s++) {
-      int tmpId = page->getStyleId(s);
-      if (tmpStyles.indexOf(tmpId, 0) != -1) {
-        styles.append(tmpId);
-      }
-      if (tmpStyles.count() == styles.count()) return;
+      int id = page->getStyleId(s);
+      if (styles.count(id)) ordered.push_back(id);
+      if (ordered.size() == styles.size()) return ordered;
     }
   }
   assert(false);
+  return ordered;
 }
 
 }  // namespace
@@ -543,8 +480,11 @@ void StrokeSelection::removeEndpoints() {
   if (m_indexes.empty()) return;
 
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be updated. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be updated. It is not editable.")));
     return;
   }
 
@@ -585,15 +525,18 @@ void StrokeSelection::sortWithPaletteOrder() {
   if (m_indexes.empty()) return;
 
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be updated. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be updated. It is not editable.")));
     return;
   }
   
   TPalette *palette = m_vi->getPalette();
   TTool *tool       = TTool::getApplication()->getCurrentTool()->getTool();
 
-  QHash<int, int> originalIndexToStyle;
+  std::map<int, int> originalIndexToStyle;
   std::set<int> styles;
   std::vector<int> oldOrder;
   for (auto index : m_indexes) {
@@ -602,22 +545,24 @@ void StrokeSelection::sortWithPaletteOrder() {
     oldOrder.push_back(index);
     int styleId     = stroke->getStyle();
     styles.insert(stroke->getStyle());
-    originalIndexToStyle.insert(index, styleId);
+    originalIndexToStyle[index] = styleId;
   }
   if (originalIndexToStyle.empty()) return;
   // Sort Styles
-  QVector<int> styleOrder = QVector<int>(styles.begin(), styles.end());
-  sortStylesIds(styleOrder, palette);
+  const std::vector<int> styleOrder = stylesInPaletteOrder(styles, palette);
   // Build map from style to it's order
-  QHash<int, int> styleIndexMap;
-  for (int i = 0; i < styleOrder.size(); ++i) {
+  std::map<int, int> styleIndexMap;
+  for (int i = 0; i < (int)styleOrder.size(); ++i) {
     styleIndexMap[styleOrder[i]] = i;
   }
+  auto orderOf = [&](int style) {
+    auto it = styleIndexMap.find(style);
+    return it == styleIndexMap.end() ? -1 : it->second;
+  };
   // Sort indexes by palette order
   std::vector<int> newOrder = oldOrder;
   std::stable_sort(newOrder.begin(), newOrder.end(), [&](int a, int b) {
-    return styleIndexMap.value(originalIndexToStyle[a], -1) >
-           styleIndexMap.value(originalIndexToStyle[b], -1);
+    return orderOf(originalIndexToStyle[a]) > orderOf(originalIndexToStyle[b]);
   });
   // Remove don't need indexes
   std::vector<int> oldIndexes, newIndexes;
@@ -677,8 +622,11 @@ void StrokeSelection::deleteStrokes() {
   if (!tool) return;
 
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be deleted. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be deleted. It is not editable.")));
     return;
   }
 
@@ -723,147 +671,13 @@ void StrokeSelection::copy() {
 //-----------------------------------------------------------------------------
 
 void StrokeSelection::saveAsCustomVectorBrush() {
-  saveSelectedVectors(QApplication::keyboardModifiers() & Qt::ShiftModifier);
+  TToolServices::instance()->saveVectorBrush(this);
 }
 
 //-----------------------------------------------------------------------------
 
-void StrokeSelection::saveVectorSelectionAs() { saveSelectedVectors(true); }
-
-//-----------------------------------------------------------------------------
-
-void StrokeSelection::saveSelectedVectors(bool chooseDestination) {
-  if (!m_vi || m_indexes.empty()) return;
-
-  std::vector<int> indexes(m_indexes.begin(), m_indexes.end());
-  for (int index : indexes) {
-    if (index < 0 || index >= static_cast<int>(m_vi->getStrokeCount())) {
-      DVGui::error(QObject::tr(
-          "The vector selection is no longer valid. Please select it again."));
-      return;
-    }
-  }
-
-  TVectorImageP selectedImage;
-  {
-    TThread::MutexLocker lock(m_vi->getMutex());
-    selectedImage = m_vi->splitImage(indexes, false);
-  }
-  if (!selectedImage || selectedImage->getStrokeCount() == 0) return;
-
-  QWidget *parent = QApplication::activeWindow();
-  const TFilePath brushFolder =
-      ToonzFolder::getLibraryFolder() + "vector brushes";
-  TFilePath destination;
-
-  if (chooseDestination) {
-    TFilePath initialFolder = brushFolder;
-    TXshLevel *level = TTool::getApplication()->getCurrentLevel()->getLevel();
-    if (level && !level->getPath().isEmpty()) {
-      TFilePath levelPath = level->getPath();
-      if (m_sceneHandle && m_sceneHandle->getScene())
-        levelPath = m_sceneHandle->getScene()->decodeFilePath(levelPath);
-      if (!levelPath.isEmpty()) initialFolder = levelPath.getParentDir();
-    }
-
-    const TFilePath initialPath =
-        initialFolder + TFilePath(suggestedBrushName() + ".pli");
-    QString fileName = QFileDialog::getSaveFileName(
-        parent, QObject::tr("Save Vector Selection As"),
-        initialPath.getQString(), QObject::tr("OpenToonz Vector Level (*.pli)"),
-        nullptr, QFileDialog::DontConfirmOverwrite);
-    if (fileName.isEmpty()) return;
-
-    destination = TFilePath(fileName);
-    if (QString::fromStdString(destination.getType())
-            .compare("pli", Qt::CaseInsensitive) != 0)
-      destination = TFilePath(destination.getWideString() + L".pli");
-  } else {
-    QString proposedName = suggestedBrushName();
-    QString brushName;
-    while (brushName.isEmpty()) {
-      bool accepted = false;
-      QString input = QInputDialog::getText(
-          parent, QObject::tr("Save as Custom Vector Brush"),
-          QObject::tr("Brush name:"), QLineEdit::Normal, proposedName,
-          &accepted);
-      if (!accepted) return;
-
-      input               = normalizeBrushName(input);
-      const QString error = validateBrushName(input);
-      if (!error.isEmpty()) {
-        DVGui::warning(error);
-        proposedName = input;
-        continue;
-      }
-      brushName = input;
-    }
-    destination = brushFolder + TFilePath(brushName + ".pli");
-  }
-
-  bool appendToDestination = false;
-  if (TFileStatus(destination).doesExist()) {
-    const QString question =
-        chooseDestination
-            ? QObject::tr("The file '%1' already exists.")
-                  .arg(destination.getQString())
-            : QObject::tr("The custom vector brush '%1' already exists.")
-                  .arg(QString::fromStdWString(destination.getWideName()));
-    const int choice =
-        DVGui::MsgBox(question, QObject::tr("Overwrite"), QObject::tr("Append"),
-                      QObject::tr("Cancel"), 2, parent);
-    if (choice != 1 && choice != 2) return;
-    appendToDestination = choice == 2;
-  }
-
-  const TFilePath destinationFolder = destination.getParentDir();
-  const bool installsCustomBrush    = destinationFolder == brushFolder;
-
-  TTool *tool = TTool::getApplication()->getCurrentTool()->getTool();
-  const TFrameId sourceFrameId = tool ? tool->getCurrentFid() : TFrameId(1);
-
-  CustomVectorBrushExporter::Source source;
-  source.preferredFirstFrame = sourceFrameId;
-  source.frames.emplace_back(sourceFrameId, selectedImage);
-
-  CustomVectorBrushExporter::PreparedFile prepared;
-  std::wstring errorMessage;
-  if (!CustomVectorBrushExporter::prepare(source, destinationFolder, prepared,
-                                          errorMessage)) {
-    DVGui::error(QString::fromStdWString(errorMessage));
-    return;
-  }
-
-  if (installsCustomBrush &&
-      prepared.serializedBytes > RecommendedCustomVectorBrushBytes) {
-    const TINT64 sizeInKilobytes = (prepared.serializedBytes + 1023) / 1024;
-    const QString question =
-        QObject::tr(
-            "This custom vector brush is %1 KB, above the recommended size "
-            "of 32 KB. Large vector brushes may reduce drawing and rendering "
-            "performance. Continue?")
-            .arg(sizeInKilobytes);
-    if (DVGui::MsgBox(question, QObject::tr("Continue"), QObject::tr("Cancel"),
-                      1, parent) != 1) {
-      CustomVectorBrushExporter::discard(prepared);
-      return;
-    }
-  }
-
-  if (appendToDestination && !CustomVectorBrushExporter::prepareAppend(
-                                 source, destination, prepared, errorMessage)) {
-    CustomVectorBrushExporter::discard(prepared);
-    DVGui::error(QString::fromStdWString(errorMessage));
-    return;
-  }
-
-  if (!CustomVectorBrushExporter::commit(prepared, destination, errorMessage)) {
-    CustomVectorBrushExporter::discard(prepared);
-    DVGui::error(QString::fromStdWString(errorMessage));
-    return;
-  }
-
-  FolderListenerManager::instance()->notifyFolderChanged(destinationFolder);
+void StrokeSelection::saveVectorSelectionAs() {
+  TToolServices::instance()->saveVectorSelectionAs(this);
 }
 
 //=============================================================================
@@ -876,8 +690,10 @@ void StrokeSelection::paste() {
   TTool *tool = TTool::getApplication()->getCurrentTool()->getTool();
   if (!tool) return;
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be pasted. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject", "The selection cannot be pasted. It is not editable.")));
     return;
   }
 
@@ -939,8 +755,11 @@ void StrokeSelection::cut() {
   if (!tool) return;
 
   if (!isEditable()) {
-    DVGui::error(
-        QObject::tr("The selection cannot be deleted. It is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP(
+            "QObject",
+            "The selection cannot be deleted. It is not editable.")));
     return;
   }
 
@@ -1240,7 +1059,9 @@ public:
                       sizeof(TFilledRegionInf);
   }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Align and Distribute Vector Strokes")).toStdWString();
+    return uiText(
+        "QObject",
+        QT_TRANSLATE_NOOP("QObject", "Align and Distribute Vector Strokes"));
   }
 };
 }  // namespace
@@ -1280,7 +1101,9 @@ void StrokeSelection::alignStrokes(VectorAlignment::Type type) {
       selectionTool->isSelectedFramesType())
     return;
   if (!isEditable()) {
-    DVGui::error(QObject::tr("The selection is not editable."));
+    reportError(TTranslatableText(
+        "QObject",
+        QT_TRANSLATE_NOOP("QObject", "The selection is not editable.")));
     return;
   }
   TThread::MutexLocker lock(m_vi->getMutex());

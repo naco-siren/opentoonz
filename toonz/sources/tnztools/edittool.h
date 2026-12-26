@@ -7,9 +7,6 @@
 #include "tproperty.h"
 #include "edittoolgadgets.h"
 
-// For Qt translation support
-#include <QCoreApplication>
-
 using EditToolGadgets::DragTool;
 
 //=============================================================================
@@ -17,8 +14,6 @@ using EditToolGadgets::DragTool;
 //-----------------------------------------------------------------------------
 
 class EditTool final : public TTool {
-  Q_DECLARE_TR_FUNCTIONS(EditTool)
-
   DragTool* m_dragTool;
 
   bool m_firstTime;
