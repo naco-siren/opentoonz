@@ -40,6 +40,7 @@
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonzqt/clipboarddata.h"
 #include "toonzqt/doublefield.h"
 #include "toonzqt/intfield.h"
 #include "toonzqt/lineedit.h"
@@ -241,7 +242,9 @@ State state() {
                      .arg(sheet() == sc->getTopXsheet() ? "top" : "child");
   s["scene"] = QString("dirty %1").arg(int(app()->getCurrentScene()->getDirtyFlag()));
   const QMimeData *m = QApplication::clipboard()->mimeData();
-  s["clipboard"]     = m ? className(typeid(*m)) : QString("empty");
+  // (the core's data are in an envelope of the interface's)
+  const auto *core   = dynamic_cast<const ClipboardMimeData *>(m);
+  s["clipboard"]     = core && core->getData() ? className(typeid(*core->getData())) : m ? className(typeid(*m)) : QString("empty");
   TUndoManager *u    = TUndoManager::manager();
   const int at       = u->getCurrentHistoryIndex();
   TUndo *item        = at > 0 ? u->getUndoItem(at) : nullptr;
