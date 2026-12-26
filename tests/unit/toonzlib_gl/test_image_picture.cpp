@@ -86,7 +86,7 @@ int differingElsewhere(const TRaster32P &a, const TRaster32P &b, int most,
                        int rows) {
   std::vector<int> n;
   for (int y = 0; y < a->getLy(); ++y) {
-    const TRect row(0, y, a->getLx() - 1, y);
+    TRect row(0, y, a->getLx() - 1, y);
     n.push_back(differing(a->extract(row), b->extract(row), most));
   }
   std::sort(n.rbegin(), n.rend());

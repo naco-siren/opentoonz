@@ -73,6 +73,10 @@
 
 DV_IMPORT_API void initStdFx();
 
+#if defined(NEXTTOONZ_TOOLS_GL_TESTS) && defined(__APPLE__)
+void useDarkAppearance();  // tests/unit/tnztools_gl/dark_appearance.mm
+#endif
+
 namespace {
 
 // Process-wide scratch directory; created in main() before the tests run
@@ -287,6 +291,9 @@ int main(int argc, char **argv) {
   qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
 #ifdef NEXTTOONZ_TOOLS_GL_TESTS
   QApplication app(argc, argv);
+#ifdef __APPLE__
+  useDarkAppearance();
+#endif
 #else
   QGuiApplication app(argc, argv);
 #endif
