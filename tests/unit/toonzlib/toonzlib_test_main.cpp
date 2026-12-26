@@ -35,6 +35,9 @@
 #include "tglview.h"
 #ifdef NEXTTOONZ_TOONZLIB_GL_TESTS
 #include "toonz/toonzglview.h"
+#ifdef __linux__
+#include <GL/glut.h>
+#endif
 #endif
 #ifdef NEXTTOONZ_FX_TESTS
 // stdfx without the desktop's GPU fxs (tnzstdfxgl, step 19e): they load as
@@ -286,6 +289,13 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
 #else
   QGuiApplication app(argc, argv);
+#endif
+  // as the programs do: the object the shader fxs' context hangs from
+  // (shaderfx.cpp), and GLUT, whose letters freeglut draws only after this
+  QObject *mainScope = new QObject(&app);
+  mainScope->setObjectName("mainScope");
+#ifdef __linux__
+  glutInit(&argc, argv);
 #endif
   {
     QOpenGLContext context;

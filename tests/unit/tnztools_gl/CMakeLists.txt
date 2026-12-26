@@ -35,6 +35,7 @@ target_link_libraries(nexttoonz_tools_gl_tests
         Qt5::Widgets
         Qt5::OpenGL
         ${GL_LIB}
+        ${GLUT_LIB}
         GTest::gtest
 )
 
