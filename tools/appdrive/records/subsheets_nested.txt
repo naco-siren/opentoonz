@@ -1,0 +1,177 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/subxsheet.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level sub01 object Col1 sheet top
+  file 15ef8c2e
+  history: 0 of 0
+  level sub01: child
+  level vec_sub: type 10 path +drawings/vec_sub.pli dirty 0 | 1=v1-4994e24b 2=v1-176644fb 3=v1-6fd08436 4=v1-9dd3c36a 5=v1-23b21d2d 6=v1-2e56d469 7=v1-2c21d83e 8=v1-db54c41d
+  scene: dirty 0
+  selection: none
+  sub sub01: columns 1 frames 8
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+  top: columns 2 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub01.1 1:sub01.2 2:sub01.3 3:sub01.4 4:sub01.5 5:sub01.6 6:sub01.7 7:sub01.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+current 0 1
+  signals column object
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+do MI_OpenChild
+  signals column frame levelSwitched*2 object scene*4 xsheet xsheetSwitched
+  current: row 4 column 0 scene level vec_sub object Col1 sheet child
+  history: 1 of 1 0 Unidentified Action
+  scene: dirty 1
+columns 0
+  signals selection
+  selection: columns 0
+do MI_Collapse
+  signals levelSwitched object scene*4 xsheet
+  current: row 4 column 0 scene level sub object Col1 sheet child
+  file e4b43ad8
+  history: 2 of 2 13 Collapse
+  level sub: child
+  sub sub: columns 1 frames 8
+  sub sub col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub.1 1:sub.2 2:sub.3 3:sub.4 4:sub.5 5:sub.6 6:sub.7 7:sub.8
+undo
+  signals levelSwitched object scene*4 xsheet
+  current: row 4 column 0 scene level vec_sub object Col1 sheet child
+  file 77665bcb
+  history: 1 of 2 0 Unidentified Action
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+redo
+  signals levelSwitched object scene*4 xsheet
+  current: row 4 column 0 scene level sub object Col1 sheet child
+  file e4b43ad8
+  history: 2 of 2 13 Collapse
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub.1 1:sub.2 2:sub.3 3:sub.4 4:sub.5 5:sub.6 6:sub.7 7:sub.8
+current 0 0
+  signals frame
+  current: row 0 column 0 scene level sub object Col1 sheet child
+do MI_OpenChild
+  signals levelSwitched scene*4 xsheet xsheetSwitched
+  current: row 0 column 0 scene level vec_sub object Col1 sheet child
+  history: 3 of 3 0 Unidentified Action
+  selection: columns
+do MI_CloseChild
+  signals levelSwitched scene*4 xsheet xsheetSwitched
+  current: row 0 column 0 scene level sub object Col1 sheet child
+  history: 4 of 4 13 Close SubXsheet
+columns 0
+  selection: columns 0
+do MI_ExplodeChild
+  ASKED DVGui::RadioButtonDialog 'NextToonz 1.8 - Warning': Exploding Sub-xsheet: what you want to do? [Apply][Cancel]
+  ANSWER 2+Apply
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level vec_sub object Col1 sheet child
+  file 1c32e4da
+  history: 5 of 5 13 Explode
+  sub sub01 col 00: type 0 name Col1* parent Peg1 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level sub object Col1 sheet child
+  file e4b43ad8
+  history: 4 of 5 13 Close SubXsheet
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub.1 1:sub.2 2:sub.3 3:sub.4 4:sub.5 5:sub.6 6:sub.7 7:sub.8
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 0 scene level vec_sub object Col1 sheet child
+  file 1c32e4da
+  history: 5 of 5 13 Explode
+  sub sub01 col 00: type 0 name Col1* parent Peg1 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+do MI_CloseChild
+  signals column levelSwitched object scene*4 xsheet xsheetSwitched
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+  history: 6 of 6 13 Close SubXsheet
+  selection: columns
+columns 1
+  selection: columns 1
+do MI_ExplodeChild
+  ASKED DVGui::RadioButtonDialog 'NextToonz 1.8 - Warning': Exploding Sub-xsheet: what you want to do? [Apply][Cancel]
+  ANSWER 2+Apply
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_sub object Col2 sheet top
+  file 7b7bb5f3
+  history: 7 of 7 13 Explode
+  top col 01: type 0 name Col2* parent Peg2 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+  file 1c32e4da
+  history: 6 of 7 13 Close SubXsheet
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_sub object Col2 sheet top
+  file 7b7bb5f3
+  history: 7 of 7 13 Explode
+  top col 01: type 0 name Col2* parent Peg2 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+  file 1c32e4da
+  history: 6 of 7 13 Close SubXsheet
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:sub01.5 1:sub01.6 2:sub01.7 3:sub01.8 4:sub01.1 5:sub01.2 6:sub01.3 7:sub01.4
+undo
+  signals levelSwitched xsheetSwitched
+  current: row 0 column 1 scene level none object Col2 sheet child
+  history: 5 of 7 13 Explode
+undo
+  signals xsheet
+  file e4b43ad8
+  history: 4 of 7 13 Close SubXsheet
+  selection: columns 0
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub.1 1:sub.2 2:sub.3 3:sub.4 4:sub.5 5:sub.6 6:sub.7 7:sub.8
+undo
+  signals xsheetSwitched
+  history: 3 of 7 0 Unidentified Action
+undo
+  signals xsheetSwitched
+  history: 2 of 7 13 Collapse
+undo
+  signals object xsheet
+  file 77665bcb
+  history: 1 of 7 0 Unidentified Action
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+undo
+  signals levelSwitched xsheetSwitched
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+  history: 0 of 7
+undo
+  returned nothing
+redo
+  signals levelSwitched xsheetSwitched
+  current: row 0 column 1 scene level none object Col2 sheet child
+  history: 1 of 7 0 Unidentified Action
+redo
+  signals object xsheet
+  file e4b43ad8
+  history: 2 of 7 13 Collapse
+  sub sub01 col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:sub.1 1:sub.2 2:sub.3 3:sub.4 4:sub.5 5:sub.6 6:sub.7 7:sub.8
+redo
+  signals xsheetSwitched
+  history: 3 of 7 0 Unidentified Action
+redo
+  signals xsheetSwitched
+  history: 4 of 7 13 Close SubXsheet
+redo
+  signals xsheet
+  file 1c32e4da
+  history: 5 of 7 13 Explode
+  sub sub01 col 00: type 0 name Col1* parent Peg1 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+redo
+  signals levelSwitched xsheetSwitched
+  current: row 0 column 1 scene level sub01 object Col2 sheet top
+  history: 6 of 7 13 Close SubXsheet
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_sub object Col2 sheet top
+  file 7b7bb5f3
+  history: 7 of 7 13 Explode
+  selection: columns 1
+  top col 01: type 0 name Col2* parent Peg2 see11 lock0 op255 out0 | 0:vec_sub.1 1:vec_sub.2 2:vec_sub.3 3:vec_sub.4 4:vec_sub.5 5:vec_sub.6 6:vec_sub.7 7:vec_sub.8
+redo
+  returned nothing
+DONE

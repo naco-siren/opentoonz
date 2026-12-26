@@ -45,11 +45,13 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 |---|---|
 | `do MI_X` | 执行菜单命令 |
 | `undo`、`redo` | 撤销、重做 |
-| `answer <问题的一部分>=><按钮>` | 以后弹出这个问题时按哪个按钮 |
+| `answer <问题的一部分>=><按钮>` | 以后弹出这个问题时按哪个按钮；`2+Apply`：先选第 2 个选项，再按 Apply |
 | `cells r0 c0 r1 c1` | 选格子，当前位置移到左上角 |
 | `columns a b …` | 选列 |
 | `frames <级别> <帧> …` | 在级别条里选帧，不存在的跳过 |
 | `current r c` | 当前行和列 |
+| `keyframes r,c …` | 选关键帧（那里有没有都行） |
+| `rename <级别\|-> <帧> …` | 给选中的格子改内容，等于在格子里打字；写几对就每列各一对 |
 | `extend r0 c0 r1 c1 <插入> <向上> r …` | 选这些格子，拖它们的拖柄，依次经过各行 |
 | `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
 | `movecolumns <抓住的列> c …` | 拖选中的列 |

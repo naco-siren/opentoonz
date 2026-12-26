@@ -1,0 +1,674 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+newlevel vector v 1 4 2 1
+  returned true
+  signals cast column levelSwitched*2 object scene*5 xsheet
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 8556779a
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+current 0 2
+  signals column levelSwitched object
+  current: row 0 column 2 scene level none object Col3 sheet top
+newlevel toonz t 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 2 scene level t object Col3 sheet top
+  file 6bb0840e
+  history: 2 of 2 0 Create Level t at Column 3
+  level t: type 18 path +drawings/t.tlv dirty 0 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  top: columns 3 frames 8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+current 0 3
+  signals column levelSwitched object
+  current: row 0 column 3 scene level none object Col4 sheet top
+newlevel raster r 1 2 3 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 0 column 3 scene level r object Col4 sheet top
+  file 6a8bfa82
+  history: 3 of 3 0 Create Level r at Column 4
+  level r: type 34 path +extras/r..tif dirty 0 | 1=r80x40-430077b0 2=r80x40-430077b0
+  top: columns 4 frames 8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+cells 0 0 3 0
+  signals column levelSwitched object selection
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-3,0
+do MI_Increment
+  signals xsheet
+  history: 4 of 4 13 Autoexpose
+undo
+  signals xsheet
+  history: 3 of 4 0 Create Level r at Column 4
+redo
+  signals xsheet
+  history: 4 of 4 13 Autoexpose
+cells 0 1 2 2
+  signals column levelSwitched object scene*4
+  current: row 0 column 1 scene level v object Col2 sheet top
+  selection: cells 0,1-2,2
+do MI_Increment
+  signals xsheet
+  file 369eb21b
+  history: 5 of 5 13 Autoexpose
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2 3-4:v.3 5-6:v.4
+undo
+  signals xsheet
+  file 6a8bfa82
+  history: 4 of 5 13 Autoexpose
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+redo
+  signals xsheet
+  file 369eb21b
+  history: 5 of 5 13 Autoexpose
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2 3-4:v.3 5-6:v.4
+cells 0 0 5 3
+  signals column levelSwitched object scene*4
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-5,3
+do MI_Increment
+  signals xsheet
+  file cf02055b
+  history: 6 of 6 13 Autoexpose
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3-4:v.4
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-3:r.2
+cells 1 0 6 3
+  signals frame
+  current: row 1 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 1,0-6,3
+do MI_Each4
+  signals xsheet
+  file e64e5f68
+  history: 7 of 7 13 Each 4
+  selection: cells 1,0-2,3
+  top: columns 4 frames 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.6 3:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1:r.2
+undo
+  signals xsheet
+  file cf02055b
+  history: 6 of 7 13 Autoexpose
+  top: columns 4 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2 2:v.3 3-4:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-3:r.2
+redo
+  signals xsheet
+  file e64e5f68
+  history: 7 of 7 13 Each 4
+  top: columns 4 frames 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.6 3:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1:r.2
+cells 1 0 3 3
+  selection: cells 1,0-3,3
+do MI_Step4
+  signals xsheet
+  file c4384e8f
+  history: 8 of 8 13 Step 4
+  selection: cells 1,0-12,3
+  top: columns 4 frames 13
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-4:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-4:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-4:r.2
+undo
+  signals xsheet
+  file e64e5f68
+  history: 7 of 8 13 Each 4
+  top: columns 4 frames 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.6 3:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1:r.2
+redo
+  signals xsheet
+  file c4384e8f
+  history: 8 of 8 13 Step 4
+  top: columns 4 frames 13
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-4:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-4:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-4:r.2
+cells 0 1 7 3
+  signals column frame levelSwitched object scene*4
+  current: row 0 column 1 scene level v object Col2 sheet top
+  selection: cells 0,1-7,3
+do MI_Each2
+  signals xsheet
+  file e9e26ae4
+  history: 9 of 9 13 Each 2
+  selection: cells 0,1-3,3
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2
+undo
+  signals xsheet
+  file c4384e8f
+  history: 8 of 9 13 Step 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-4:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-4:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-4:r.2
+redo
+  signals xsheet
+  file e9e26ae4
+  history: 9 of 9 13 Each 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2
+cells 2 1 4 2
+  signals frame
+  current: row 2 column 1 scene level v object Col2 sheet top
+  selection: cells 2,1-4,2
+do MI_Clear
+  signals selectionChanged sound xsheet
+  file 1e910bb6
+  history: 10 of 10 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+undo
+  signals xsheet
+  file e9e26ae4
+  history: 9 of 10 13 Each 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:t.2
+redo
+  signals xsheet
+  file 1e910bb6
+  history: 10 of 10 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+cells 2 1 9 3
+  selection: cells 2,1-9,3
+do MI_FillEmptyCell
+  signals xsheet*4
+  file f5687e78
+  history: 11 of 11 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-9:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-9:r.2
+undo
+  signals xsheet*3
+  file 1e910bb6
+  history: 10 of 11 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2
+redo
+  signals xsheet*3
+  file f5687e78
+  history: 11 of 11 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-9:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-9:r.2
+cells 0 5 3 6
+  signals column frame levelSwitched object
+  current: row 0 column 5 scene level none object Col6 sheet top
+  selection: cells 0,5-3,6
+do MI_FillEmptyCell
+  signals xsheet
+lock 2 1
+  file 3e117029
+  top col 02: type 0 name Col3* parent Table see11 lock1 op255 out0 | 0:t.1 1-9:t.2
+cells 6 1 12 3
+  signals column frame levelSwitched object scene*4
+  current: row 6 column 1 scene level v object Col2 sheet top
+  selection: cells 6,1-12,3
+do MI_FillEmptyCell
+  signals xsheet*3
+  file d379de16
+  history: 12 of 12 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-12:v.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+undo
+  signals xsheet*2
+  file 3e117029
+  history: 11 of 12 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-9:v.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-9:r.2
+redo
+  signals xsheet*2
+  file d379de16
+  history: 12 of 12 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-12:v.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+lock 2 0
+  file 9d33a4c8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+cells 1 1 3 1
+  signals frame
+  current: row 1 column 1 scene level v object Col2 sheet top
+  selection: cells 1,1-3,1
+rename t 2
+  signals levelSwitched scene*4 xsheet
+  current: row 1 column 1 scene level t object Col2 sheet top
+  file db16c324
+  history: 13 of 13 13 Rename Cell  at Column 2  Frame 2 - 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-3:t.2 4-12:v.2
+undo
+  signals levelSwitched scene*4 xsheet
+  current: row 1 column 1 scene level v object Col2 sheet top
+  file 9d33a4c8
+  history: 12 of 13 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-12:v.2
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 1 column 1 scene level t object Col2 sheet top
+  file db16c324
+  history: 13 of 13 13 Rename Cell  at Column 2  Frame 2 - 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-3:t.2 4-12:v.2
+rename t 2
+cells 1 0 2 2
+  signals column levelSwitched object scene*4
+  current: row 1 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 1,0-2,2
+rename v 1 - 1 r 2
+  signals levelSwitched scene*4 xsheet*3
+  current: row 1 column 0 scene level v object Col1 sheet top
+  file b091ed14
+  history: 14 of 14 13 Rename Cell  at Column 3  Frame 2 - 3  etc..
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.1 3-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.2
+undo
+  signals levelSwitched scene*4 xsheet*3
+  current: row 1 column 0 scene level bg_gradient object Col1 sheet top
+  file db16c324
+  history: 13 of 14 13 Rename Cell  at Column 2  Frame 2 - 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+redo
+  signals levelSwitched scene*4 xsheet*3
+  current: row 1 column 0 scene level v object Col1 sheet top
+  file b091ed14
+  history: 14 of 14 13 Rename Cell  at Column 3  Frame 2 - 3  etc..
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.1 3-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.2
+rename v 1 - 1 r 2
+cells 4 6 5 6
+  signals column frame levelSwitched*2 object scene*4
+  current: row 4 column 6 scene level none object Col7 sheet top
+  selection: cells 4,6-5,6
+rename v 3
+  signals levelSwitched scene*4 xsheet
+  current: row 4 column 6 scene level v object Col7 sheet top
+  file 4da7309f
+  history: 15 of 15 13 Rename Cell  at Column 7  Frame 5 - 6
+  top: columns 7 frames 13
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals levelSwitched xsheet
+  current: row 4 column 6 scene level none object Col7 sheet top
+  file b091ed14
+  history: 14 of 15 13 Rename Cell  at Column 3  Frame 2 - 3  etc..
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+redo
+  signals levelSwitched scene*4 xsheet
+  current: row 4 column 6 scene level v object Col7 sheet top
+  file 4da7309f
+  history: 15 of 15 13 Rename Cell  at Column 7  Frame 5 - 6
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
+cells 0 1 6 1
+  signals column frame levelSwitched*2 object scene*4
+  current: row 0 column 1 scene level v object Col2 sheet top
+  selection: cells 0,1-6,1
+do MI_Autorenumber
+  signals level*2 xsheet*3
+  file 6b5a3526
+  history: 16 of 16 0 Unidentified Action  etc..
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.4 4-12:v.5
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+undo
+  signals level*2 xsheet*3
+  file 4da7309f
+  history: 15 of 16 13 Rename Cell  at Column 7  Frame 5 - 6
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  selection: cells 0,0--1,-1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.2
+redo
+  signals level*2 xsheet*3
+  file 6b5a3526
+  history: 16 of 16 0 Unidentified Action  etc..
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.4 4-12:v.5
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+cells 0 0 5 3
+  signals column levelSwitched object scene*4
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  selection: cells 0,0-5,3
+do MI_Autorenumber
+  signals level*7 xsheet*3
+  file c22cd296
+  history: 17 of 17 0 Unidentified Action  etc..
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 1 | 1=r320x180-a5c59cc9 3=r320x180-7fda4d4b 4=r320x180-37c4d123 4a=r320x180-30398ea7 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  level r: type 34 path +extras/r..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
+  level v: type 10 path +drawings/v.pli dirty 1 | 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3-4:bg_gradient.4a 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+undo
+  signals level*7 xsheet*3
+  file 6b5a3526
+  history: 16 of 17 0 Unidentified Action  etc..
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 1 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.1 3-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.4 4-12:v.5
+redo
+  signals level*7 xsheet*3
+  file c22cd296
+  history: 17 of 17 0 Unidentified Action  etc..
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 1 | 1=r320x180-a5c59cc9 3=r320x180-7fda4d4b 4=r320x180-37c4d123 4a=r320x180-30398ea7 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  level v: type 10 path +drawings/v.pli dirty 1 | 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3-4:bg_gradient.4a 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+cells 0 0 4 0
+  selection: cells 0,0-4,0
+do MI_CloneLevel
+  signals cast xsheet
+  file 873a2bb6
+  history: 18 of 18 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 8 frames 13
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone.1 1-2:v_clone.2 3-4:bg_gradient_clone.4a
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals cast xsheet
+  - level bg_gradient_clone
+  - level v_clone
+  - top col 07
+  file c22cd296
+  history: 17 of 18 0 Unidentified Action  etc..
+  top: columns 7 frames 13
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
+redo
+  signals cast xsheet
+  file 873a2bb6
+  history: 18 of 18 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 8 frames 13
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone.1 1-2:v_clone.2 3-4:bg_gradient_clone.4a
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
+cells 0 1 5 4
+  signals column levelSwitched object
+  current: row 0 column 1 scene level bg_gradient_clone object Col2 sheet top
+  selection: cells 0,1-5,4
+do MI_CloneLevel
+  ASKED OverwriteDialog 'Warning!': Level "v_clone.pli" already exists.  What do you want to do? [Apply][Apply to All][Cancel]
+  signals cast xsheet
+  file 86c339cf
+  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
+  level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v_clone_clone: type 10 path +drawings/v_clone_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 10 frames 13
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone_clone.1 1-2:v_clone_clone.2 3-4:bg_gradient_clone_clone.4a
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 3:t_clone.4
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 0:t_clone.1 1-2:r_clone.2 3-5:t_clone.4
+  top col 08: type 0 name Col9* parent Table see11 lock0 op255 out0 | 0:r_clone.1 1-5:r_clone.2
+  top col 09: type 0 name Col10* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals cast xsheet
+  - level bg_gradient_clone_clone
+  - level r_clone
+  - level t_clone
+  - level v_clone_clone
+  - top col 08
+  - top col 09
+  file 6390da8c
+  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  top: columns 8 frames 13
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
+redo
+  signals cast xsheet
+  file 86c339cf
+  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
+  level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v_clone_clone: type 10 path +drawings/v_clone_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 10 frames 13
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone_clone.1 1-2:v_clone_clone.2 3-4:bg_gradient_clone_clone.4a
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 3:t_clone.4
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 0:t_clone.1 1-2:r_clone.2 3-5:t_clone.4
+  top col 08: type 0 name Col9* parent Table see11 lock0 op255 out0 | 0:r_clone.1 1-5:r_clone.2
+  top col 09: type 0 name Col10* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals cast xsheet
+  - level bg_gradient_clone_clone
+  - level r_clone
+  - level t_clone
+  - level v_clone_clone
+  - top col 08
+  - top col 09
+  file 6390da8c
+  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  top: columns 8 frames 13
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals cast levelSwitched scene*4 xsheet
+  - level bg_gradient_clone
+  - level v_clone
+  - top col 07
+  current: row 0 column 1 scene level v object Col2 sheet top
+  file 05d0b815
+  history: 17 of 19 0 Unidentified Action  etc..
+  top: columns 7 frames 13
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
+undo
+  signals level*7 xsheet*3
+  file 615ad5e0
+  history: 16 of 19 0 Unidentified Action  etc..
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 1 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  selection: cells 0,0--1,-1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.1 3-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.4 4-12:v.5
+undo
+  signals level*2 xsheet*3
+  file cb67cce0
+  history: 15 of 19 13 Rename Cell  at Column 7  Frame 5 - 6
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 2=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39]
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.2
+undo
+  signals xsheet
+  file b091ed14
+  history: 14 of 19 13 Rename Cell  at Column 3  Frame 2 - 3  etc..
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+undo
+  signals xsheet*3
+  file db16c324
+  history: 13 of 19 13 Rename Cell  at Column 2  Frame 2 - 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+undo
+  signals xsheet
+  file 9d33a4c8
+  history: 12 of 19 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-12:v.2
+undo
+  signals xsheet*2
+  file f5687e78
+  history: 11 of 19 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-9:v.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-9:r.2
+undo
+  signals xsheet*3
+  file 1e910bb6
+  history: 10 of 19 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2
+undo
+  signals xsheet
+  file e9e26ae4
+  history: 9 of 19 13 Each 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:t.2
+undo
+  signals xsheet
+  file c4384e8f
+  history: 8 of 19 13 Step 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-4:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-4:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-4:r.2
+undo
+  signals xsheet
+  file e64e5f68
+  history: 7 of 19 13 Each 4
+  top: columns 7 frames 4
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.6 3:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1:r.2
+redo
+  signals xsheet
+  file c4384e8f
+  history: 8 of 19 13 Step 4
+  top: columns 7 frames 13
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-4:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-4:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-4:r.2
+redo
+  signals xsheet
+  file e9e26ae4
+  history: 9 of 19 13 Each 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-2:r.2
+redo
+  signals xsheet
+  file 1e910bb6
+  history: 10 of 19 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2
+redo
+  signals xsheet*3
+  file f5687e78
+  history: 11 of 19 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-9:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-9:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-9:r.2
+redo
+  signals xsheet*2
+  file 9d33a4c8
+  history: 12 of 19 13 Fill In Empty Cells  etc..
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-12:v.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+redo
+  signals xsheet
+  file db16c324
+  history: 13 of 19 13 Rename Cell  at Column 2  Frame 2 - 4
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-3:t.2 4-12:v.2
+redo
+  signals xsheet*3
+  file b091ed14
+  history: 14 of 19 13 Rename Cell  at Column 3  Frame 2 - 3  etc..
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.1 3-4:bg_gradient.2 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.2 4-12:v.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.2
+redo
+  signals xsheet
+  file cb67cce0
+  history: 15 of 19 13 Rename Cell  at Column 7  Frame 5 - 6
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
+redo
+  signals level*2 xsheet*3
+  file 615ad5e0
+  history: 16 of 19 0 Unidentified Action  etc..
+  level t: type 18 path +drawings/t.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 3=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.1 1-2:- 3:t.4 4-12:v.5
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+redo
+  signals level*7 xsheet*3
+  file 05d0b815
+  history: 17 of 19 0 Unidentified Action  etc..
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 1 | 1=r320x180-a5c59cc9 3=r320x180-7fda4d4b 4=r320x180-37c4d123 4a=r320x180-30398ea7 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  level v: type 10 path +drawings/v.pli dirty 1 | 2=v0-d41d8cd9 3=v0-d41d8cd9 4=v0-d41d8cd9 5=v0-d41d8cd9
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1-2:v.2 3-4:bg_gradient.4a 5-8:bg_gradient.6 9-12:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level bg_gradient_clone object Col2 sheet top
+  file 6390da8c
+  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 8 frames 13
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone.1 1-2:v_clone.2 3-4:bg_gradient_clone.4a
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:v.2 1-2:- 3:t.4 4-12:v.5
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:t.1 1-2:r.2 3-9:t.4
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:r.1 1-12:r.2
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
+redo
+  signals cast xsheet
+  file 86c339cf
+  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
+  level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
+  level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
+  level v_clone_clone: type 10 path +drawings/v_clone_clone.pli dirty 1 | 2=v0-d41d8cd9
+  top: columns 10 frames 13
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 0:bg_gradient_clone_clone.1 1-2:v_clone_clone.2 3-4:bg_gradient_clone_clone.4a
+  top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 3:t_clone.4
+  top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 0:t_clone.1 1-2:r_clone.2 3-5:t_clone.4
+  top col 08: type 0 name Col9* parent Table see11 lock0 op255 out0 | 0:r_clone.1 1-5:r_clone.2
+  top col 09: type 0 name Col10* parent Table see11 lock0 op255 out0 | 4-5:v.3
+DONE

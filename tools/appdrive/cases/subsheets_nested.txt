@@ -1,0 +1,38 @@
+# a sub-sheet of the scene, columns inside it, one level more; without the parents
+scene subxsheet
+answer Collapsing columns=>2+Apply
+answer Exploding=>2+Apply
+current 0 1
+do MI_OpenChild
+columns 0
+do MI_Collapse
+undo
+redo
+current 0 0
+do MI_OpenChild
+do MI_CloseChild
+columns 0
+do MI_ExplodeChild
+undo
+redo
+do MI_CloseChild
+columns 1
+do MI_ExplodeChild
+undo
+redo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

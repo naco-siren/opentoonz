@@ -1,0 +1,21 @@
+# the same with a sound column
+scene sound_column
+cells 0 0 4 0
+do MI_Copy
+cells 3 0 3 0
+do MI_PasteInto
+undo
+redo
+cells 2 4 2 4
+do MI_PasteInto
+undo
+redo
+cells 0 1 2 1
+do MI_Copy
+cells 5 2 5 2
+do MI_PasteInto
+undo
+redo
+cells 1 0 1 0
+do MI_PasteInto
+do MI_PasteNumbers
