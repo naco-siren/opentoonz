@@ -3,8 +3,9 @@
 # of doc/nexttoonz_core_noqt.md): the three basic scenes, frames 0, count/2
 # and count - 1, at 640 x 360. The desktop draws them in the toonzlib tests
 # (CamstandFrames.*, with Qt and, when given, without); the shell, installed
-# in an iPad simulator, with --dump-camstand. Each file compared byte for
-# byte; for those that differ, how many pixels and by how much.
+# in an iPad simulator, with --dump-camstand. And the viewer's pictures of the
+# same scenes (step 3 of doc/nexttoonz_phase3_canvas.md): ViewerPictures.*
+# there, --dump-viewer here. Each file compared byte for byte; for those that differ, how many pixels and by how much.
 #
 #   tools/ios/compare_camstand.sh <work dir> <toonzlib tests with Qt> \
 #       [<toonzlib tests without Qt>]
@@ -27,11 +28,15 @@ mkdir -p "$work/desktop" "$work/desktop_noqt" "$work/ipad"
 echo "--- the desktop, with Qt"
 QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
   NEXTTOONZ_CAMSTAND_DUMP=$work/desktop \
-  "$withqt" --gtest_filter='BasicScenes/CamstandFrames.*' | tail -1
+  NEXTTOONZ_VIEWER_DUMP=$work/desktop \
+  "$withqt" --gtest_filter='BasicScenes/CamstandFrames.*:*ViewerPictures.*' |
+  tail -1
 if [ -n "$noqt" ]; then
   echo "--- the desktop, without Qt"
   NEXTTOONZ_CAMSTAND_DUMP=$work/desktop_noqt \
-    "$noqt" --gtest_filter='BasicScenes/CamstandFrames.*' | tail -1
+  NEXTTOONZ_VIEWER_DUMP=$work/desktop_noqt \
+    "$noqt" --gtest_filter='BasicScenes/CamstandFrames.*:*ViewerPictures.*' |
+    tail -1
 fi
 
 echo "--- the iPad simulator"
@@ -39,14 +44,18 @@ device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices booted |
     grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
 [ -n "$device" ] || { echo "no booted iPad simulator" >&2; exit 1; }
 xcrun simctl install "$device" "$app"
-xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
-xcrun simctl launch "$device" org.nexttoonz.demo --dump-camstand "$work/ipad" \
-    > /dev/null
-for _ in $(seq 120); do
-  [ "$(ls "$work/ipad" | wc -l)" -ge 9 ] && break
+expected=0
+for what in camstand viewer; do  # nine files each
+  expected=$((expected + 9))
+  xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
+  xcrun simctl launch "$device" org.nexttoonz.demo "--dump-$what" "$work/ipad" \
+      > /dev/null
+  for _ in $(seq 120); do
+    [ "$(ls "$work/ipad" | wc -l)" -ge "$expected" ] && break
+    sleep 1
+  done
   sleep 1
 done
-sleep 1
 
 echo "--- compared"
 python3 - "$work" <<'PY'
