@@ -7,7 +7,8 @@
 // nothing could switch on, and the switching off of extensions that nothing
 // switched on; toonz/imageviewer.cpp, toonzqt/planeviewer.cpp and
 // toonz/vectorizerswatch.cpp, with what they read from the widget turned into
-// arguments. It goes when the OpenGL canvas goes (question Q6).
+// arguments; and without two assertions that a channel is never looked at by
+// itself, which the flipbook has buttons for. It goes when the OpenGL canvas goes (question Q6).
 
 #include "tenv.h"
 #include "tgl.h"
@@ -48,7 +49,6 @@ TRasterP keepChannels(const TRasterP &rin, TPalette *palette, UCHAR channel) {
 
     TPixelF *pix = (TPixelF *)rout->getRawData();
 
-    assert(channel & TRop::MChan);
     int i;
     for (i = 0; i < rout->getLx() * rout->getLy(); i++, pix++) {
       if (!(channel & TRop::RChan)) pix->r = 0.f;
@@ -65,7 +65,6 @@ TRasterP keepChannels(const TRasterP &rin, TPalette *palette, UCHAR channel) {
 
     TPixel32 *pix = (TPixel32 *)rout->getRawData();
 
-    assert(channel & TRop::MChan);
     int i;
 
     for (i = 0; i < rout->getLx() * rout->getLy(); i++, pix++) {
