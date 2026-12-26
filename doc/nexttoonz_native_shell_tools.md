@@ -1,0 +1,177 @@
+# 原生壳要承载现有工具，得实现什么
+
+第三阶段第 7、10 步之后的清点（2026-12-26），给排 AppKit 壳的工期用。只有清单，没有代码。UIKit 壳要的东西相同，不同的地方单独注明。
+
+相关文档：画布与工具的设计见 [nexttoonz_phase3_canvas.md](nexttoonz_phase3_canvas.md)。
+
+---
+
+## 1. 结论
+
+**挡在最前面的不是壳，是工具库自己还是一个 Qt 库。** 工具的绘制、拾取、输入事件、右键菜单都已经不带 Qt 和 OpenGL，壳照接口实现就行，合计估 1,500 到 2,000 行。可是 `tnztools` 仍然链接 Qt 的 Core、Gui、Widgets 和界面库 `toonzqt`，原因与绘制无关：选项条、选区、剪贴板、信号槽、`tr()`。
+
+所以有两条路：
+
+| 路 | 做法 | 壳何时能用上工具 | 代价 |
+|---|---|---|---|
+| 甲 | AppKit 应用先链接 Qt，只用它的非界面部分，不开 Qt 窗口 | 第 3 节做完就行 | 应用包里带着 Qt；要让 Qt 的事件循环跟着 AppKit 走，否则排队的信号和 `QTimer` 不动；`toonzqt` 也被带进来。iPadOS 走不通 |
+| 乙 | 先把 `tnztools` 拆成不带 Qt 的工具库和留在 Qt 应用里的选项条 | 第 4 节做完之后 | 第 4 节的活，但 UIKit 壳同样需要，做一次两边用 |
+
+**建议走乙。** 甲省下的只是时间差：为它写的事件循环衔接以后要扔掉，而第 4 节的活一件也少不了。乙可以和壳并行：壳先接第 3 节里与工具无关的部分（视图、输入、文字），工具库同时拆。
+
+规模的口径：“现有行数”是 Qt 应用里对应代码的实测行数；“估计”是照着它判断的，没有试写过。
+
+---
+
+## 2. 已经有的，不用再写
+
+| 是什么 | 在哪 |
+|---|---|
+| 不带 GL 的画面：场景、背景、相机框、安全框、规格框 | `toonz/viewer/viewerpicture.h`，演示壳在用 |
+| 工具的画笔 `TToolPainter`、拾取 `TCanvasHitTester` | `core/toonzlib` |
+| Skia CPU 画布 | 演示壳在用；macOS 上由单元测试覆盖 |
+| 文字服务的 CoreText 实现（618 行） | `toonz/sources/tnzapple/ttextservice_apple.cpp`，macOS 与 iOS 共用 |
+| 回到主线程执行（GCD） | `core/tnzcore/include/tgcddispatcher.h` |
+| 当前对象的句柄，不带 Qt 的一套 | `T…HandleCore`，在 `core/toonzlib` |
+| 编辑命令和它们的撤销 | 第 10 步，`TCellCmd`、`TColumnCmd`、`TLevelCmd`、`TDrawingCmd`、`TKeyframeCmd`、`TSheetCmd`、`TSubsheetCmd`、`TStageObjectCmd` |
+| 撤销历史 | `tundo.h`，不带 Qt |
+
+---
+
+## 3. 壳要实现的
+
+### 3.1 工具看见的视图：`TToolViewport`
+
+`toonz/sources/include/tools/toolviewport.h`。29 个必须实现的函数，另有 3 个带默认值的（视图矩阵、3D 视图矩阵、相机框），前两个实际上也必须给。Qt 应用里由 `SceneViewer` 实现。
+
+| 组 | 函数 | 现有行数 | 估计 |
+|---|---|---|---|
+| 坐标 | `getPixelSize`、`getDevPixRatio`、`getViewMatrix`、`winToWorld`、`worldToPos`、`getDpiScale`、`getGeometry`、`getCameraRect` | 约 170 | 120 |
+| 刷新 | `invalidateAll`、`GLInvalidateAll`、`GLInvalidateRect`、`invalidateToolStatus`（名字里的 GL 只是历史，与 OpenGL 无关） | 约 70 | 50 |
+| 移动视图 | `pan`、`zoom`、`rotate` | 约 150 | 100 |
+| 拾取 | `pick`（用 `TCanvasHitTester` 重画一遍工具）、`posToColumnIndex`、`posToColumnIndexes`、`posToRow` | 约 120 | 120 |
+| 读像素 | `readPixels`：取色器要。CPU 画布直接读那块栅格 | 11 | 20 |
+| 参考线、镜像 | `getHGuide…`、`getVGuide…`、`getIsFlippedX/Y` | 约 20 | 20；第一版可以返回没有 |
+| 3D 视图 | `is3DView`、`rotate3D`、`projectToZ`、`get3dViewMatrix` | 约 60 | 第一版返回“不是 3D” |
+| 焦点、输入法 | `setFocus`、`resetInputMethod` | 约 30 | 30 |
+
+逐列、逐行拾取（`posToColumnIndex` 一组）用核心的 `Stage::Picker`，按图像算，不用 GL。它认矢量、栅格、Toonz 栅格三种图像，网格图层点不中，Qt 应用也是这样。
+
+### 3.2 工具画的东西
+
+| 是什么 | 要做什么 | 估计 |
+|---|---|---|
+| 次序和坐标 | 场景画完之后画工具：先判断要不要画（工具停用但图层只读时也画），再叠上“视图矩阵 × 工具矩阵 × 图层 DPI”。现在写在 `SceneViewer::drawOverlay` 里，约 70 行 | 60；更好的做法是搬进核心，两个壳共用 |
+| `TToolPainter::Shell` | 4 个函数。`drawText`、`textWidth` 必须有，量法是大写字母 7 个单位高；`drawImage`、`drawStroke` 只在样式没有画布画法时才被调用，不实现就不画。Qt 应用的实现共 150 行 | 60 |
+| 取色器 | 画完之后要给 `T_RGBPicker` 补一次 `onImageChanged()` | 几行 |
+
+### 3.3 输入
+
+`toonz/sources/include/tools/toolevents.h`，两个结构：`TMouseEvent`、`TKeyEvent`。
+
+| 是什么 | 注意 | 现有行数 | 估计 |
+|---|---|---|---|
+| 指针 | 位置有两份：`m_pos` 是左下角原点的设备像素，`m_mousePos` 是左上角原点的逻辑像素。还要压感、按下的键、是哪个键引起的、是不是数位笔 | 60 | 80 |
+| 高频点 | 数位笔一次给出的多个点逐个送（`m_isHighFrequent`）。AppKit 要关掉事件合并；UIKit 用 `coalescedTouches` | — | 40 |
+| 按键 | 键码用 Qt 的数值，壳要一张对照表；粘贴是单独的标志加剪贴板文字，换行写成 `\r` | 75 | 120 |
+| 派发 | 按下、移动、抬起、双击、右键、进入、离开，以及“没收到抬起就先补一次”“拖动中不换工具”等规矩。`SceneViewer` 的 `onPress/onMove/onRelease` 已经只认 `TMouseEvent`，但里面混着擦洗时间轴、预览子相机、对比快照 | 约 450 | 200，建议抽成核心里的一个类 |
+| 临时换工具 | 按住空格平移、按住键换工具、松开恢复（`storeTool`、`restoreTool`） | 约 180 | 80 |
+| 输入法 | 文字工具的 `onInputText`，组字串、已定串、替换范围 | 20 | AppKit `NSTextInputClient` 约 150；UIKit 用 `UITextInput`，更多 |
+| 滚轮与触控板手势 | 平移、缩放、旋转 | 约 260 | 100 |
+
+### 3.4 光标
+
+`getCursorId()` 返回整数，`tools/cursors.h` 里约 60 种，另可叠加装饰（反相、自由手等标记）。Qt 应用的对应在 `cursormanager.cpp`（311 行，读图标资源拼成光标）。AppKit 照样要一张表加一段拼图，估 200 行；图标资源现成。iPadOS 没有光标，跳过。
+
+### 3.5 右键菜单
+
+`TToolMenu`，5 个函数。Qt 应用的实现 30 行。AppKit 用 `NSMenu`，估 60 行，前提是有命令表：`addCommand` 给的是命令的编号，文字、图标、快捷键由应用提供。只有 4 个工具用到。
+
+### 3.6 应用对象和句柄
+
+`TApplication`（`core/toonzlib/include/toonz/tapplication.h`）：15 个取句柄和当前样式的函数，加上壳自己持有的那套句柄，估 200 行。但工具现在拿的是带 Qt 的 `TApplicationQt`，见 4.2。
+
+### 3.7 编辑命令的上下文
+
+`TXsheetCmdContext`：8 个句柄加 13 个回调。回调都可以不给，命令照样执行；不给的后果如下。
+
+| 回调 | 不给会怎样 | 第一版 |
+|---|---|---|
+| `canDeleteColumns` | 删列不问，引用它的表达式失效 | 不给 |
+| `dropCellSelection`、`dropSelection`、`selectCells`、`moveCellSelection`、`selectColumns`、`moveColumnSelection`、`moveKeyframeSelection` | 撤销之后选区停在旧位置，可能指向已经不在的单元格 | 有摄影表界面时必须给；只有画面时不用 |
+| `contentsMoved` | 折叠、展开子摄影表后，表达式里的名字不跟着改 | 有函数编辑器时给 |
+| `subsheetClosed`、`iconsChanged` | 缩略图不更新 | 有缩略图时给 |
+| `drawingChanged`、`currentImageChanged` | 撤销新建的帧之后，工具还拿着旧图 | **必须给** |
+
+估 100 到 150 行。Qt 应用的在 `tapp.cpp`。
+
+### 3.8 选项条
+
+工具的参数在 `TPropertyGroup` 里（`getProperties()`），壳遍历它建控件：开关、滑块、数值、下拉、按钮、曲线。改了之后调 `onPropertyChanged(name, addToUndo)`。
+
+Qt 应用的选项条共 6,513 行（`tooloptions` 与 `tooloptionscontrols`），大头是各工具自己的排版和联动。原生壳先做通用的一种：按属性顺序排，估 600 到 900 行，所有工具都能用，只是不如原来紧凑。再按需要给选择工具、动画工具、文字工具专门的面板。
+
+### 3.9 服务
+
+设置目录、标准文件夹、主线程派发、文字、日志、错误提示、界面文字的翻译。演示壳已经设了前三样。工具另外会问用户（`DVGui::question` 一类），在乙路里要变成接口，见 4.2。估 200 行。
+
+### 3.10 合计
+
+| | AppKit | UIKit 另加或减 |
+|---|---|---|
+| 视图、绘制、输入、光标、菜单、应用、上下文、服务 | 约 1,900 行 | 减光标，加触控笔与输入法 |
+| 通用选项条 | 600 到 900 行 | 可共用逻辑，控件另写 |
+
+---
+
+## 4. 工具库要先去掉的 Qt（乙路）
+
+`toonz/sources/tnztools` 加 `include/tools`：90 个 `.cpp`，其中 38 个除了 `tr()` 和 `getApplication()` 以外已经没有 Qt 的名字。
+
+### 4.1 直接留在 Qt 应用里的
+
+不改写，挪到界面一侧的库：
+
+- `tooloptions`、`tooloptionscontrols`（含头文件 6,513 行）
+- `cursormanager`、`screenpicker`
+- `plastictool` 和 `typetool` 里各自的选项面板
+
+难点在接口方向：`TTool::createOptionsBox()` 现在由工具自己建 Qt 控件，要倒过来，由选项条按工具的名字来建。**小到中。**
+
+### 4.2 要换成不带 Qt 的
+
+| 是什么 | 规模（实测） | 怎么换 | 工作量 |
+|---|---|---|---|
+| `getApplication()` 返回带 Qt 的句柄 | 640 处。用得最多的是当前工具 112、当前图层 75、摄影表 71 | 返回类型改成 `TApplication`，多数调用不用动；接信号的要改（下一行） | 中 |
+| 信号槽 | 选项条以外约 20 处 `connect`，在填充、三种画笔、几何、动画、Plastic、取样式这几个工具里；`Q_OBJECT` 在工具一侧约 12 个类 | 句柄核心已有不带 Qt 的监听方式 | 中 |
+| `ToolHandle` | 270 行 | 照其余句柄的做法分出 `ToolHandleCore`；`QString` 换掉 | 小 |
+| 选区：`TSelection`、`TSelectionHandle`，在 `toonzqt` | 310 行，被 15 个文件用 | 命令注册（`enableCommand`）连着 Qt 的命令表，要拆成“选区”和“选区支持哪些命令” | **中，牵涉最广** |
+| 剪贴板 | `strokeselection`、`rasterselection`、`typetool`、`plastictool`、`hookselection`，约 60 处 | 仿照编辑命令：数据类留在核心，放上和取下剪贴板由界面做。与 Qt 应用互相粘贴的格式要不要保持，得定 | 中 |
+| `tr()` | 633 处 | 已有 `uiText()` 和提取工具，机械替换 | 中，量大但简单 |
+| 对话框：`DVGui::…`、`QMessageBox` | 13 个 `.cpp` | 一个提问接口 | 小 |
+| 文字工具 | `typetool` 与 `typetooltext` 共 3,310 行，用 `QPainterPath`、`QTextDocument` 取字形轮廓和排版，还有自己的编辑窗口 | 字形轮廓换 CoreText；排版要重写，结果不会与 Qt 逐像素相同 | **大，单独立步** |
+| 全彩画笔的笔尖 | `bluredbrush` 用 `QImage`、`QPainter`、`QRadialGradient` 画软笔尖，三个工具共用 | 自己算径向渐变和叠加，可以要求逐像素相同 | 中 |
+| 动画工具里的矩阵 | `edittoolgadgets` 用 `QPointF`、`QTransform` | 换 `TPointD`、`TAffine` | 小 |
+| 零散的容器、计时、设置 | `QMap`、`QList`、`QSet`、`QElapsedTimer`、`QSettings` | 标准库 | 小 |
+
+### 4.3 建议的次序
+
+1. `ToolHandle` 分出核心，`getApplication()` 改类型。
+2. 选区和剪贴板。
+3. 选项条倒过来，挪出库。
+4. `tr()`、信号、零散类型。做到这里，除文字工具和三个用软笔尖的工具外都能不带 Qt 编译。
+5. 软笔尖。
+6. 文字工具，最后做；壳的第一版可以没有它。
+
+检查方法与以前相同：链接检查加上“没有 Qt”，工具画面的固定图片（103 个状态）在不带 Qt 的构建里也跑，appdrive 记录逐字节不变。
+
+---
+
+## 5. 壳的第一版能到哪
+
+按乙路做到第 4 步，壳有第 3 节的视图、绘制、输入和通用选项条，就能在画面上用：矢量与 Toonz 栅格画笔、填充、橡皮、选择、动画、骨架、控制点、胶带、取样式、尺、视图三件套。用不上的：文字、全彩画笔、软边几何与橡皮（软笔尖没换之前）、屏幕取色（`screenpicker` 是 Qt 部件，AppKit 有 `NSColorSampler`）。
+
+没有验证的：
+
+- 工具在不带 Qt 的构建里从来没有编译过，4.2 的数目来自按名字统计，不是编译结果。
+- CPU 画布上拖动时的速度。演示壳只画静止画面和平移缩放；工具拖动时每一步要重画的范围，还没有量过。
