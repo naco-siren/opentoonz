@@ -306,8 +306,9 @@ simulator, or to check that they link for a real iPad:
 ../../tests/unit/tnzcanvas/run_ios.sh device    _deps/googletest-src ./ios-work
 ```
 
-The simulator used is the first iPad `xcrun simctl list devices available`
-shows, or the one named by `NEXTTOONZ_IOS_SIMULATOR`.
+The simulator used is our own, "NextToonz iPad", made when it is missing, or
+the one named by `NEXTTOONZ_IOS_SIMULATOR` (`tools/ios/simulator.sh`): never one
+that merely happens to be there or on, which may be another program's.
 `_deps/googletest-src` is there when CMake fetched GoogleTest; with a system
 GoogleTest, pass a checkout of its sources instead.
 

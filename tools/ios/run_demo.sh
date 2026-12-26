@@ -10,7 +10,9 @@
 # iosSim-Release-arm64 on Apple Silicon); by default NEXTTOONZ_IOS_SKIA, or
 # skia-pack/iosSim-Release-<arch> next to the checkout. --build-only stops
 # after making the app (CI). NEXTTOONZ_IOS_SIMULATOR picks the simulator
-# (a name or UDID); by default the first iPad there is, or a new one.
+# (a name or UDID); by default our own, "NextToonz iPad", made if it is not
+# there (simulator.sh). If the script started it, it waits for the return key
+# and shuts it down; without a terminal to press it in, the simulator stays on.
 # NEXTTOONZ_IOS_DEMO_WORK is where it builds (default build/ios-demo).
 #
 # What it says to the person running it is in Chinese: it is for the
@@ -115,23 +117,14 @@ echo "做好了：$app"
 xcrun simctl list runtimes available 2>/dev/null | grep -q '^iOS' ||
   fail "没有 iOS 模拟器的运行环境（runtime）。" \
        "打开 Xcode > Settings（设置）> Components（组件），下载一个 iOS 模拟器（iOS Simulator）。"
-device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices available |
-    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
-if [ -z "$device" ]; then
-  type=$(xcrun simctl list devicetypes | grep -m1 'iPad' |
-      sed -E 's/.*\((com\.apple[^)]*)\).*/\1/' || true)
-  runtime=$(xcrun simctl list runtimes available | grep -m1 '^iOS' |
-      awk '{print $NF}')
-  [ -n "$type" ] || fail "这个 Xcode 里没有 iPad 的模拟器机型。" \
-      "打开 Xcode > Window > Devices and Simulators，加一台 iPad 模拟器。"
-  device=$(xcrun simctl create "NextToonz iPad" "$type" "$runtime") ||
-    fail "新建 iPad 模拟器失败。" "打开 Xcode > Window > Devices and Simulators，手动加一台 iPad 模拟器。"
-fi
 echo "启动 iPad 模拟器……"
-xcrun simctl boot "$device" 2> /dev/null || true
+. "$root/tools/ios/simulator.sh"
+trap ios_simulator_done EXIT
+ios_simulator_boot ||
+  fail "iPad 模拟器没能启动。" \
+       "看上面的报错；设了 NEXTTOONZ_IOS_SIMULATOR 的话，核对名字。也可以打开 Xcode > Window > Devices and Simulators 看看。"
+device=$ios_device
 open -a Simulator --args -CurrentDeviceUDID "$device" || true
-xcrun simctl bootstatus "$device" -b > /dev/null ||
-  fail "iPad 模拟器没能启动。" "打开 Simulator 应用看看出了什么问题，再运行一次本脚本。"
 xcrun simctl install "$device" "$app" ||
   fail "把演示程序装进模拟器失败。"
 xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
@@ -163,3 +156,12 @@ cat <<'EOF'
      plastic_basic 在这里是弯的，上面的绿线是网格。按钮"3D"换成 3D 视图：一根手指转动，两根手指平移、
      缩放，连点两下回到原处。看得到相机照到的范围，和各列在地面、墙上的投影线。
 EOF
+
+[ -n "$ios_booted_here" ] || exit 0  # it was on before: it stays on
+echo
+if [ -t 0 ]; then
+  read -r -p "试完了按回车键，关掉这台模拟器：" _ || true
+else
+  ios_booted_here=  # nobody to press it: do not shut it under their eyes
+  echo "试完了关掉这台模拟器：xcrun simctl shutdown $device"
+fi

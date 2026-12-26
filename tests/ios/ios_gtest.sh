@@ -8,8 +8,8 @@
 #
 # "simulator" builds for the architecture of this Mac and runs the binary
 # with `xcrun simctl spawn` on the simulator named by NEXTTOONZ_IOS_SIMULATOR
-# (a name or UDID), by default the first iPad that
-# `xcrun simctl list devices available` shows. "device" builds for arm64 and
+# (a name or UDID), by default our own, "NextToonz iPad", made if it is not
+# there (../../tools/ios/simulator.sh). "device" builds for arm64 and
 # stops after linking: running on a real iPad needs an app bundle and code
 # signing. If the script had to boot the simulator, it shuts it down again;
 # one that was already running is left as it was.
@@ -53,16 +53,11 @@ binary=$work/${name}_$mode
 echo "built $binary"
 
 if [ "$mode" = simulator ]; then
-  device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices available |
-      grep -m1 iPad | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}
-  # Shut the simulator down afterwards only if this script booted it: one
-  # that was already running (another session's, the app's panel) stays.
-  booted_here=
-  if xcrun simctl list devices | grep -F "$device" | grep -q "(Shutdown)"; then
-    xcrun simctl boot "$device" && booted_here=1
-  fi
+  # our own simulator, shut down afterwards only if it was off
+  . "$(dirname "$0")/../../tools/ios/simulator.sh"
+  trap ios_simulator_done EXIT
+  ios_simulator_boot
   status=0
-  xcrun simctl spawn "$device" "$binary" || status=$?
-  [ -z "$booted_here" ] || xcrun simctl shutdown "$device" || true
+  xcrun simctl spawn "$ios_device" "$binary" || status=$?
   exit $status
 fi
