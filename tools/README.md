@@ -5,6 +5,7 @@
 | 工具 | 做什么 | 怎样调用 | 前置 |
 |---|---|---|---|
 | `setup/bootstrap.sh` | 建 `local/`，把 `local/cache` 补齐：venv（numpy、Pillow）、skia-pack（经 `ci-scripts/skia/skia_pack.sh`，校验 SHA-256）、钉住的 vcpkg 和它的二进制缓存，可选静态 OpenCV；可选在本检出里编自带的 libtiff；最后打印配置构建要用的 CMake 参数。已有的项不动，可以反复跑。钉住的版本（skia-pack 的版本和摘要、OpenCV、venv 的包）只写在 `setup/versions.env`，`skia_pack.sh` 和 `toonz/cmake/NextToonzLocal.cmake` 也读它；vcpkg 的基线取 `ci-scripts/skia/vcpkg.json` 的 `builtin-baseline` | `tools/setup/bootstrap.sh [--opencv] [--tiff] [--check]`，`--help` 看全部 | Python 3.11 以上（默认挑 3.14），curl、git、cmake、ninja |
+| `setup/skia_pack_dir.sh` | 打印本机共用缓存里某个架构的 skia-pack 目录（macOS、iPad 模拟器、真 iPad），所有工作树用同一份；没有就在报错里给出取它的那条命令。iPad 的脚本经它找 Skia | `tools/setup/skia_pack_dir.sh iosSim-x64` | 不下载任何东西 |
 | `setup/qt5_archive.py` | 把本机 Homebrew 的 qt@5 和它连着的全部库只读打包进 `local/cache/qt5/`，以及恢复到任意前缀（改写库路径）。Homebrew 2027-05-19 停用 qt@5，这是退路 | `tools/setup/qt5_archive.py make`；`… restore <归档目录> <前缀>`，再用 `-DQT_PATH=<前缀>/opt/qt@5/lib -DCMAKE_PREFIX_PATH=<前缀>/opt/qt@5` 配置一个新的构建目录 | macOS；`make` 要本机装着 qt@5 |
 | `upstream/merge.sh` | 合并上游：`merge.renameLimit=0`、`-X find-renames=25%`，停在提交之前；按种类数冲突，列出“新文件放哪”（file location）的提示待确认；日志在 `local/runs/upstream-merge/` | `tools/upstream/merge.sh [--dry-run] [<ref>]`（默认先取 `upstream/master`） | 工作区干净（`--dry-run` 不要求） |
 | `upstream/pick.sh` | 挑上游的修复：`git cherry-pick -x`，设置同 `merge.sh`，所以改的是搬过家的文件也落到新位置；最后列出上游新加、却落在旧布局路径（被拆开的 `toonz/sources/include` 等）的文件，要照 `layout/owners.py` 搬进 `core/<库>/include/`。2026-12-25 实测见布局文档 5.7 节 | `tools/upstream/pick.sh [--dry-run] <提交>...` | 工作区干净（`--dry-run` 不要求） |

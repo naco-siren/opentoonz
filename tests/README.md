@@ -72,7 +72,7 @@ cmake --preset noqt                  # from the repository root: WITH_QT=OFF, WI
 cmake --build --preset noqt && (cd build/noqt && ctest)
 ```
 
-`unit/tnzcore/run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir>`
+`unit/tnzcore/run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> <skia dir, or - for the cache's>`
 builds the same sources and tests for iPadOS (with `ios_gtest.sh`, reading
 the two lists from the CMake files) and runs them in the iPad simulator.
 
@@ -332,9 +332,13 @@ one (`ci-scripts/skia/skia_pack.sh`), see `doc/nexttoonz_phase1_skia.md`.
 
 ```
 ctest -L canvas_skia
-../../tests/unit/tnzskia/run_ios.sh simulator <unpacked iosSim-Release-x64> _deps/googletest-src ./ios-work
-../../tests/unit/tnzskia/run_ios.sh device    <unpacked ios-Release-arm64>  _deps/googletest-src ./ios-work
+../../tests/unit/tnzskia/run_ios.sh simulator - _deps/googletest-src ./ios-work
+../../tests/unit/tnzskia/run_ios.sh device    - _deps/googletest-src ./ios-work
 ```
+
+"-" is the Skia package in the machine-local cache, which every worktree
+shares (`tools/setup/skia_pack_dir.sh`, which prints the command that fetches a
+missing one); the directory of an unpacked package can be given instead.
 
 `SkiaCanvasPicture.RenderingIsRepeatable` prints a hash of a small picture
 that uses every call; it is the number to compare between machines and

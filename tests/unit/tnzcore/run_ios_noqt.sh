@@ -12,7 +12,8 @@
 #
 # <skia dir> is an unpacked JetBrains skia-pack archive for the matching
 # target (iosSim-Release-x64 on an Intel Mac, iosSim-Release-arm64 on Apple
-# Silicon, ios-Release-arm64 for a real iPad; ci-scripts/skia/skia_pack.sh).
+# Silicon, ios-Release-arm64 for a real iPad; ci-scripts/skia/skia_pack.sh),
+# or "-" for the one in the machine-local cache (tools/setup/skia_pack_dir.sh).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -22,6 +23,11 @@ mode=$1
 gtest=$2
 work=$3
 skia=$4
+if [ "$skia" = - ]; then
+  skia=$("$testsroot/../tools/setup/skia_pack_dir.sh" "$(
+      [ "$mode" = device ] && echo ios-arm64 ||
+      { [ "$(uname -m)" = x86_64 ] && echo iosSim-x64 || echo iosSim-arm64; })")
+fi
 
 . "$here/ios_core.sh" "$mode" "$work" "$skia"
 

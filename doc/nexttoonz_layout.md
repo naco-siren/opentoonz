@@ -478,6 +478,7 @@ Phase 0 快照的提交：app 的修改时间是 2026-11-05 19:48:19，主检出
 |---|---|---|
 | `toonz/build-phase1/src`（Phase 2 工作树，分支 `wip/phase2-step9`） | `~/Workspace/opentoonz-wt/<分支>/`，四个构建目录重新配置并全量重编 | 会话在用，工作区有未提交的改动 |
 | `toonz/build-phase1/skia-pack`、`vcpkg`、`vcpkg-bincache` | `local/cache/…`（名字已经能用，见上） | 它的构建目录按旧路径引用 |
+| 其中 `skia-pack`（2026-12-26 已搬） | `local/cache/skia-pack/<release>/{x64,iosSim-x64,ios-arm64}/`，`skia_pack.sh` 的布局；旧位置和旧名字（`macos-Release-x64` 等）是软链接 | iPad 的脚本原来只找工作树旁边的那份，在主检出里跑不起来；现在经 `tools/setup/skia_pack_dir.sh` 找共用的 |
 | `toonz/build-phase0/deps/opencv-install` | `local/cache/opencv/4.10-static-x64`；`opencv-src`、`opencv-build`、`tiff-ot-include` 删 | 同上 |
 | `toonz/build-phase0/venv` | 重建为 `local/cache/venv`（`tools/setup/bootstrap.sh`） | golden 测试和它的脚本在用 |
 | `toonz/build-phase0/vm`、`toonz/build-phase1/vm` | 已复制进 `tools/vm/`（第 2 步），旧目录到时删 | Phase 2 会话还在往 `build-phase1/vm` 里写新脚本 |
