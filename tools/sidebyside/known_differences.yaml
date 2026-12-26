@@ -1045,6 +1045,17 @@ entries:
   # Measured on the full run of 748bb87f1 against the Phase 0 snapshot. Only
   # the steps that no earlier entry covers count for the bounds.
 
+  - id: um-viewer-indicators
+    category: upstream-merge
+    title: "画布左上角的检查提示（Black BG Check 等）挪了半个像素"
+    applies_to:
+      layer: canvas
+      cases: "overlays"
+      where: "* menu View/Black BG Check"
+    bounds:
+      fraction_differing: 0.0007
+    reason: "上游 7ccd773ee（Support fractional display scale factors）：SceneViewer::drawViewerIndicators 的位置由整数除法改成按小数算。2026-12-25 量得 571 个像素，都在那几个字上"
+
   - id: um-xsheet-default
     category: upstream-merge
     title: "摄影表的列头：分隔线、列里的关卡图标、缩放滑块两头的图标（整窗）"

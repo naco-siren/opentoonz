@@ -1,0 +1,16 @@
+# viewer 的叠加层：圆盘、相机底色、相机框、规格框、安全框逐样开关，换一帧再看
+scene pegbar_hierarchy
+cell 0 0
+menu View/Table
+menu View/Camera BG Color
+menu View/Safe Area
+menu View/Field Guide
+menu View/Black BG Check
+menu View/Black BG Check
+menu View/Table
+menu View/Camera BG Color
+cell 5 0
+menu View/Camera Box
+menu View/Safe Area
+menu View/Field Guide
+menu View/Camera Box
