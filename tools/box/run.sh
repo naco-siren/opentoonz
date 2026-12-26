@@ -4,8 +4,9 @@
 #
 #   tools/box/run.sh <branch or commit> [quick|full|asan|gcc|clang|fedora]...
 #
-# quick (the default) is asan, before every merge; full is all four, before a
-# milestone. The commit is pushed to a bare repository on the box, never to
+# quick (the default) is clang and asan, before every merge; full is all four,
+# before a milestone. (clang for what asan does not have: an optimised build of
+# everything, and the check that the core and the tools link no Qt, no OpenGL.) The commit is pushed to a bare repository on the box, never to
 # origin; what is not committed is not tested. The results come to
 # <local>/runs/box/<time>_<commit>/ (summary.txt first). The exit status is 0
 # when every job passed, 3 when the box does not answer.
@@ -27,7 +28,7 @@ commit=$(git -C "$repo" rev-parse --verify "$1^{commit}"); shift
 configs=()
 for c in "${@:-quick}"; do
   case $c in
-    quick) configs+=(asan) ;;
+    quick) configs+=(clang asan) ;;
     full) configs+=(asan gcc clang fedora) ;;
     asan|gcc|clang|fedora) configs+=("$c") ;;
     images) configs+=(--images asan gcc clang fedora) ;;  # only make the images (bootstrap.sh)
