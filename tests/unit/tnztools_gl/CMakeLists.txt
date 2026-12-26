@@ -11,6 +11,8 @@ add_executable(nexttoonz_tools_gl_tests
     ../toonzlib/toonzlib_test_main.cpp
     ../toonzlib/toonzlib_test_env.h
     test_tool_drawing.cpp
+    test_tool_states.cpp
+    tool_drawing_env.h
 )
 
 target_include_directories(nexttoonz_tools_gl_tests PRIVATE
