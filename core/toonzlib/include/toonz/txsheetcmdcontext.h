@@ -3,9 +3,13 @@
 #ifndef TXSHEETCMDCONTEXT_H
 #define TXSHEETCMDCONTEXT_H
 
+#include "toonz/tstageobjectid.h"
+
 #include <functional>
+#include <map>
 #include <set>
 #include <string>
+#include <utility>
 
 class TXsheetHandleCore;
 class TSceneHandleCore;
@@ -15,8 +19,11 @@ class TColumnHandleCore;
 class TFrameHandleCore;
 class TXshLevelHandleCore;
 class TPaletteHandleCore;
+class TXshLevel;
 class TXshSimpleLevel;
+class TXsheet;
 class TFrameId;
+class TFx;
 
 //! What the commands that edit the xsheet (toonz/tcellcmd.h,
 //! toonz/tcolumncmd.h, toonz/tlevelcmd.h; step 21 of
@@ -57,16 +64,50 @@ struct TXsheetCmdContext {
   //! it as it is.
   std::function<void(int r0, int c0, int r1, int c1)> selectCells;
 
+  //! Called when cells were pasted over others, and by undoing and redoing
+  //! that, before the sheet's listeners are told: the interface selects these
+  //! cells if cells are selected, and leaves any other selection as it is.
+  std::function<void(int r0, int c0, int r1, int c1)> moveCellSelection;
+
+  //! Called when undoing or redoing a drag of keyframes, before the sheet's
+  //! listeners are told: the interface selects these (row, column), as they
+  //! were before the drag (undoing) or after it (redoing), if keyframes are
+  //! selected, and leaves any other selection as it is.
+  std::function<void(const std::set<std::pair<int, int>> &positions)>
+      moveKeyframeSelection;
+
   //! Called when undoing or redoing moved columns, before the sheet's
   //! listeners are told: the interface selects them where they are now, as
   //! they were selected before the move (undoing) or after it (redoing).
   //! Without it the selection is dropped, whatever is selected.
   std::function<void(const std::set<int> &columns)> selectColumns;
 
+  //! Called when undoing or redoing put columns of a sub-xsheet in its place
+  //! or the other way round, before the sheet's listeners are told: the
+  //! interface selects these if columns are selected, and leaves any other
+  //! selection as it is.
+  std::function<void(const std::set<int> &columns)> moveColumnSelection;
+
+  //! Called when columns, pegbars and fxs were moved or copied from one sheet
+  //! to another, with where they are now: the interface's register of the
+  //! expressions follows them, and changes the ones that name them, if the
+  //! preference says so. \p isNew: the sheet they went to was empty.
+  std::function<void(TXsheet *from, TXsheet *to, bool isNew,
+                     const std::map<TStageObjectId, TStageObjectId> &objects,
+                     const std::map<TFx *, TFx *> &fxs)>
+      contentsMoved;
+
+  //! Called when a sub-xsheet was left: the picture the interface may keep to
+  //! show it small is not right any more.
+  std::function<void(TXshLevel *level)> subsheetClosed;
+
   //! Called when undoing or redoing created or took away a drawing, which
   //! may be the one on the screen.
   std::function<void(TXshSimpleLevel *level, const TFrameId &fid)>
       drawingChanged;
+
+  //! Called when the current cell shows another image: the tool looks at it.
+  std::function<void()> currentImageChanged;
 
   //! Called when the pictures the interface may keep of these frames, to
   //! show them small, are not right any more, or are not needed.

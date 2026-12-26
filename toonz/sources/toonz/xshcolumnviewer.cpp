@@ -22,6 +22,7 @@
 // TnzLib includes
 #include "toonz/txshcolumn.h"
 #include "toonz/tscenehandle.h"
+#include "toonz/tsheetcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tobjecthandle.h"
@@ -135,26 +136,6 @@ const QIcon getColorChipIcon(TPixel32 color) {
   return QIcon(pixmap);
 }
 
-bool containsVectorLevel(int col) {
-  TXshColumn *column =
-      TApp::instance()->getCurrentXsheet()->getXsheet()->getColumn(col);
-  TXshColumn::ColumnType type = column->getColumnType();
-  if (type != TXshColumn::eLevelType) return false;
-
-  const QSet<TXshLevel *> levels = getLevels(column);
-  QSet<TXshLevel *>::const_iterator it2;
-  bool isVector = false;
-  for (it2 = levels.begin(); it2 != levels.end(); it2++) {
-    TXshLevel *lvl = *it2;
-    int type       = lvl->getType();
-    if (type == PLI_XSHLEVEL) {
-      isVector = true;
-      return true;
-    }
-  }
-  return false;
-}
-
 QIcon createLockIcon(XsheetViewer *viewer) {
   QColor bgColor_on, bgColor_off;
 
@@ -175,56 +156,6 @@ QIcon createLockIcon(XsheetViewer *viewer) {
 
 bool isCtrlPressed = false;
 }  // namespace
-
-//=============================================================================
-// ColumnMaskUndo
-//-----------------------------------------------------------------------------
-class ColumnMaskUndo final : public TUndo {
-  int m_col;
-  bool m_isMask;
-  std::string m_name;
-
-public:
-  ColumnMaskUndo(int column, bool isMask, std::string name)
-      : m_col(column), m_isMask(isMask), m_name(name) {}
-  ~ColumnMaskUndo() {}
-
-  void undo() const override {
-    TXshColumn *column =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getColumn(m_col);
-    TXshColumn::ColumnType type = column->getColumnType();
-    if (type != TXshColumn::eLevelType) return;
-
-    if (containsVectorLevel(m_col)) {
-      column->setIsMask(m_isMask);
-      TApp::instance()->getCurrentScene()->notifySceneChanged();
-      TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    }
-  }
-
-  void redo() const override {
-    TXshColumn *column =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getColumn(m_col);
-    TXshColumn::ColumnType type = column->getColumnType();
-    if (type != TXshColumn::eLevelType) return;
-
-    if (containsVectorLevel(m_col)) {
-      column->setIsMask(!m_isMask);
-      TApp::instance()->getCurrentScene()->notifySceneChanged();
-      TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    }
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    QString str = QObject::tr("Toggle vector column as mask. ");
-    return (str).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
 
 //-----------------------------------------------------------------------------
 
@@ -2326,15 +2257,7 @@ void ColumnArea::onCameraColumnLockToggled(bool lock) {
 //----------------------------------------------------------------
 
 void ColumnArea::onXsheetCameraChange(int newIndex) {
-  int oldIndex = m_viewer->getXsheet()->getCameraColumnIndex();
-  if (newIndex == oldIndex) return;
-
-  TXsheetHandle *xsheetHandle = TApp::instance()->getCurrentXsheet();
-
-  CameraColumnSwitchUndo *undo =
-      new CameraColumnSwitchUndo(oldIndex, newIndex, xsheetHandle);
-  undo->redo();
-  TUndoManager::manager()->add(undo);
+  TSheetCmd::setCameraColumn(newIndex, TApp::instance()->getXsheetCmdContext());
 }
 
 //----------------------------------------------------------------
@@ -3173,14 +3096,7 @@ void ColumnArea::contextMenuEvent(QContextMenuEvent *event) {
 //-----------------------------------------------------------------------------
 
 void ColumnArea::onSetMask(int col) {
-  TXshColumn *column = m_viewer->getXsheet()->getColumn(m_col);
-
-  std::string name = m_viewer->getXsheet()
-                         ->getStageObject(TStageObjectId::ColumnId(col))
-                         ->getName();
-  ColumnMaskUndo *undo = new ColumnMaskUndo(col, column->isMask(), name);
-  undo->redo();
-  TUndoManager::manager()->add(undo);
+  TSheetCmd::toggleMask(col, TApp::instance()->getXsheetCmdContext());
   update();
 }
 

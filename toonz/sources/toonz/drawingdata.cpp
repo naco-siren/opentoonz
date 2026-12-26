@@ -16,6 +16,19 @@ DrawingData *DrawingData::clone() const { return new DrawingData(this); }
 
 //-----------------------------------------------------------------------------
 
+bool DrawingData::askWhichPalette(TXshSimpleLevel *sl,
+                                  bool &keepOriginalPalette) const {
+  if (m_level.getPointer() == sl) return true;
+  int ret = DVGui::MsgBox(
+      QString("Replace palette ?"), QObject::tr("Replace with copied palette"),
+      QObject::tr("Keep original palette"), QObject::tr("Cancel"), 0);
+  if (ret == 0 || ret == 3) return false;
+  keepOriginalPalette = ret != 1;
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
 //
 // sl <= frames
 //
@@ -32,23 +45,7 @@ bool DrawingData::getLevelFrames(TXshSimpleLevel *sl,
                                  bool &keepOriginalPalette, bool isRedo) const {
   if (!canGetLevelFrames(sl, frames, setType)) return false;
 
-  if (m_level.getPointer() == sl || isRedo) {
-  }
-  // when pasting the frame to different level
-  else {
-    QString question;
-    question = "Replace palette ?";
-    int ret  = DVGui::MsgBox(
-        question, QObject::tr("Replace with copied palette"),
-        QObject::tr("Keep original palette"), QObject::tr("Cancel"), 0);
-
-    if (ret == 0 || ret == 3)
-      return false;
-    else if (ret == 1)
-      keepOriginalPalette = false;
-    else
-      keepOriginalPalette = true;
-  }
+  if (!isRedo && !askWhichPalette(sl, keepOriginalPalette)) return false;
 
   QApplication::setOverrideCursor(Qt::WaitCursor);
 

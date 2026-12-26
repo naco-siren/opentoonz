@@ -22,6 +22,7 @@ set(HEADERS
     include/toonz/tscenehandlecore.h
     include/toonz/txsheethandlecore.h
     include/toonz/celldatacore.h
+    include/toonz/keyframedatacore.h
     include/toonz/drawingdatacore.h
     include/toonz/stageobjectsdatacore.h
     include/toonz/txshlevelhandlecore.h
@@ -135,6 +136,9 @@ set(HEADERS
     include/toonz/tstageobject.h
     include/toonz/tstageobjectcmd.h
     include/toonz/tcellcmd.h
+    include/toonz/tkeyframecmd.h
+    include/toonz/tsheetcmd.h
+    include/toonz/tsubsheetcmd.h
     include/toonz/tcolumncmd.h
     include/toonz/tlevelcmd.h
     include/toonz/tdrawingcmd.h
@@ -317,6 +321,7 @@ set(SOURCES
     tscenehandlecore.cpp
     txsheethandlecore.cpp
     celldatacore.cpp
+    keyframedatacore.cpp
     drawingdatacore.cpp
     stageobjectsdatacore.cpp
     txshlevelhandlecore.cpp
@@ -326,6 +331,10 @@ set(SOURCES
     studiopalettecmd.cpp
     tstageobjectcmd.cpp
     tcellcmd.cpp
+    tkeyframecmd.cpp
+    tsheetcmd.cpp
+    tsubsheetclonecmd.cpp
+    tsubsheetcmd.cpp
     tcolumncmd.cpp
     tlevelcmd.cpp
     tdrawingcmd.cpp

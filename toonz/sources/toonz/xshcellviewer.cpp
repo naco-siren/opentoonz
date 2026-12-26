@@ -7,7 +7,6 @@
 #include "cellselection.h"
 #include "keyframeselection.h"
 #include "filmstripselection.h"
-#include "filmstripcommand.h"
 #include "xsheetdragtool.h"
 #include "iocommand.h"
 #include "castselection.h"
@@ -28,6 +27,8 @@
 
 // TnzLib includes
 #include "toonz/tscenehandle.h"
+#include "toonz/tcellcmd.h"
+#include "toonz/tsheetcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tobjecthandle.h"
@@ -466,95 +467,6 @@ void setParamStep(int indexKeyframe, int step, TDoubleParam *param) {
   setter.setStep(step);
 }
 
-//=============================================================================
-// RenameCellUndo
-//-----------------------------------------------------------------------------
-
-class RenameCellUndo final : public TUndo {
-  int m_row;
-  int m_col;
-  const TXshCell m_oldCell;
-  const TXshCell m_newCell;
-
-public:
-  // indices are the inserted columns
-  RenameCellUndo(int row, int col, TXshCell oldCell, TXshCell newCell)
-      : m_row(row), m_col(col), m_oldCell(oldCell), m_newCell(newCell) {}
-
-  void setcell(const TXshCell cell) const {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    assert(xsh);
-    if (cell.isEmpty())
-      xsh->clearCells(m_row, m_col);
-    else
-      xsh->setCell(m_row, m_col, cell);
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void undo() const override { setcell(m_oldCell); }
-
-  void redo() const override { setcell(m_newCell); }
-
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Rename Cell  at Column %1  Frame %2")
-        .arg(QString::number(m_col + 1))
-        .arg(QString::number(m_row + 1))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-class RenameTextCellUndo final : public TUndo {
-  int m_row;
-  int m_col;
-  const TXshCell m_oldCell;
-  const TXshCell m_newCell;
-  QString m_oldText, m_newText;
-  TXshSoundTextLevel *m_level;
-
-public:
-  RenameTextCellUndo(int row, int col, TXshCell oldCell, TXshCell newCell,
-                     QString oldText, QString newText,
-                     TXshSoundTextLevel *level)
-      : m_row(row)
-      , m_col(col)
-      , m_oldCell(oldCell)
-      , m_newCell(newCell)
-      , m_oldText(oldText)
-      , m_newText(newText)
-      , m_level(level) {}
-
-  void setcell(const TXshCell cell, QString text = "") const {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    assert(xsh);
-    if (cell.isEmpty())
-      xsh->clearCells(m_row, m_col);
-    else {
-      xsh->setCell(m_row, m_col, cell);
-      m_level->setFrameText(cell.getFrameId().getNumber() - 1, text);
-    }
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void undo() const override { setcell(m_oldCell, m_oldText); }
-
-  void redo() const override { setcell(m_newCell, m_newText); }
-
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Change Text at Column %1  Frame %2")
-        .arg(QString::number(m_col + 1))
-        .arg(QString::number(m_row + 1))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
 // display upper-directional smart tab only when pressing ctrl key
 bool isCtrlPressed = false;
 
@@ -563,57 +475,6 @@ bool isCtrlPressed = false;
 //-----------------------------------------------------------------------------
 
 namespace XsheetGUI {
-
-//=============================================================================
-// SetCellMarkUndo
-//-----------------------------------------------------------------------------
-
-SetCellMarkUndo::SetCellMarkUndo(int row, int col, int idAfter)
-    : m_row(row), m_col(col), m_idAfter(idAfter) {
-  TXshCellColumn *cellColumn = TApp::instance()
-                                   ->getCurrentXsheet()
-                                   ->getXsheet()
-                                   ->getColumn(col)
-                                   ->getCellColumn();
-  assert(cellColumn);
-  m_idBefore = cellColumn->getCellMark(row);
-  if (m_idBefore == m_idAfter) m_idAfter = -1;
-}
-
-void SetCellMarkUndo::setId(int id) const {
-  TXshCellColumn *cellColumn = TApp::instance()
-                                   ->getCurrentXsheet()
-                                   ->getXsheet()
-                                   ->getColumn(m_col)
-                                   ->getCellColumn();
-  assert(cellColumn);
-  cellColumn->setCellMark(m_row, id);
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-void SetCellMarkUndo::undo() const { setId(m_idBefore); }
-
-void SetCellMarkUndo::redo() const { setId(m_idAfter); }
-
-int SetCellMarkUndo::getSize() const { return sizeof *this; }
-
-std::wstring SetCellMarkUndo::getHistoryString() {
-  QString markName;
-  if (m_idAfter < 0)
-    markName = QObject::tr("None", "Cell Mark");
-  else
-    markName = QString::fromStdWString(TApp::instance()
-                                           ->getCurrentScene()
-                                           ->getScene()
-                                           ->getProperties()
-                                           ->getCellMark(m_idAfter)
-                                           .name);
-  return (QObject::tr("Set Cell Mark at Column %1  Frame %2 to %3")
-      .arg(QString::number(m_col + 1))
-      .arg(QString::number(m_row + 1))
-      .arg(markName)).toStdWString();
-}
-int SetCellMarkUndo::getHistoryType() { return HistoryType::Xsheet; }
 
 //=============================================================================
 // RenameCellField
@@ -746,88 +607,13 @@ void RenameCellField::showInRowCol(int row, int col, bool multiColumnSelected) {
 
 //-----------------------------------------------------------------------------
 
-void RenameCellField::renameSoundTextColumn(TXshSoundTextColumn *sndTextCol,
-                                            const QString &s) {
-  if (sndTextCol->isLocked()) return;
-  TXsheet *xsheet = m_viewer->getXsheet();
-
-  int r0, c0, r1, c1;
-  TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
-      TApp::instance()->getCurrentSelection()->getSelection());
-  if (!cellSelection) {
-    r0 = m_row;
-    r1 = m_row;
-  } else
+void RenameCellField::renameSoundTextColumn(const QString &s) {
+  int r0 = m_row, c0, r1 = m_row, c1;
+  if (auto cellSelection = dynamic_cast<TCellSelection *>(
+          TApp::instance()->getCurrentSelection()->getSelection()))
     cellSelection->getSelectedCells(r0, c0, r1, c1);
-
-  TUndoManager::manager()->beginBlock();
-  for (int row = r0; row <= r1; row++) {
-    QString oldText  = "changeMe";  // text for undo - changed later
-    TXshCell cell    = xsheet->getCell(row, m_col);
-    TXshCell oldCell = cell;
-    // the text index is always one less than the frame number
-    int textIndex = cell.getFrameId().getNumber() - 1;
-    if (!cell.m_level) {  // cell not part of a level
-      oldText       = "";
-      int lastFrame = sndTextCol->getMaxFrame();
-      TXshSoundTextLevel *sndTextLevel;
-      TXshCell lastCell;
-      TFrameId newId;
-      if (lastFrame < 0) {  // no level on column
-        sndTextLevel = new TXshSoundTextLevel();
-        sndTextLevel->setType(SND_TXT_XSHLEVEL);
-        newId = TFrameId(1);
-        cell  = TXshCell(sndTextLevel, newId);
-        sndTextCol->setCell(row, cell);
-        textIndex = 0;
-      } else {
-        TXshCell lastCell = xsheet->getCell(lastFrame, m_col);
-        TXshSoundTextLevel *sndTextLevel =
-            lastCell.m_level->getSoundTextLevel();
-        int textSize = sndTextLevel->m_framesText.size();
-        textIndex    = textSize;
-        newId        = TFrameId(textSize + 1);
-        cell         = TXshCell(sndTextLevel, newId);
-        sndTextCol->setCell(row, cell);
-      }
-    }
-
-    TXshCell prevCell             = xsheet->getCell(row - 1, m_col);
-    TXshSoundTextLevel *textLevel = cell.m_level->getSoundTextLevel();
-    if (oldText == "changeMe")
-      oldText = textLevel->getFrameText(cell.getFrameId().getNumber() - 1);
-    if (!prevCell.isEmpty()) {
-      QString prevCellText =
-          textLevel->getFrameText(prevCell.getFrameId().getNumber() - 1);
-      // check if the previous cell had the same content as the entered text
-      // just extend the frame if so
-      // Pressing enter with empty input field will also continue the previous
-      // cell text.
-      if (prevCellText == s || s.isEmpty()) {
-        sndTextCol->setCell(row, prevCell);
-        RenameTextCellUndo *undo = new RenameTextCellUndo(
-            row, m_col, oldCell, prevCell, oldText, prevCellText, textLevel);
-        TUndoManager::manager()->add(undo);
-        continue;
-      }
-      // check if the cell was part of an extended frame, but now has different
-      // text
-      else if (textLevel->getFrameText(textIndex) == prevCellText &&
-               textLevel->getFrameText(textIndex) != s) {
-        int textSize   = textLevel->m_framesText.size();
-        textIndex      = textSize;
-        TFrameId newId = TFrameId(textSize + 1);
-        cell           = TXshCell(textLevel, newId);
-        sndTextCol->setCell(row, cell);
-      }
-    }
-    RenameTextCellUndo *undo = new RenameTextCellUndo(row, m_col, oldCell, cell,
-                                                      oldText, s, textLevel);
-    TUndoManager::manager()->add(undo);
-    textLevel->setFrameText(textIndex, s);
-  }
-  TUndoManager::manager()->endBlock();
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+  TCellCmd::renameNotes(r0, r1, m_col, s.toStdWString(),
+                        TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -845,9 +631,7 @@ void RenameCellField::renameCell() {
   // renaming note level column
   if (xsheet->getColumn(m_col) &&
       xsheet->getColumn(m_col)->getSoundTextColumn()) {
-    TXshSoundTextColumn *sndTextCol =
-        xsheet->getColumn(m_col)->getSoundTextColumn();
-    renameSoundTextColumn(sndTextCol, newName);
+    renameSoundTextColumn(newName);
     return;
   }
 
@@ -3177,29 +2961,6 @@ void CellArea::paintEvent(QPaintEvent *event) {
 
 //-----------------------------------------------------------------------------
 
-class CycleUndo final : public TUndo {
-  TStageObject *m_pegbar;
-  CellArea *m_area;
-
-public:
-  // indices are the inserted columns
-  CycleUndo(TStageObject *pegbar, CellArea *area)
-      : m_pegbar(pegbar), m_area(area) {}
-  void undo() const override {
-    m_pegbar->enableCycle(!m_pegbar->isCycleEnabled());
-    m_area->update();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-  void redo() const override { undo(); }
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Toggle cycle of  %1")
-        .arg(QString::fromStdString(m_pegbar->getName()))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
 //----------------------------------------------------------
 bool CellArea::isKeyFrameArea(int col, int row, QPoint mouseInCell) {
   if (!Preferences::instance()->isShowKeyframesOnXsheetCellAreaEnabled())
@@ -3353,9 +3114,8 @@ void CellArea::mousePressEvent(QMouseEvent *event) {
                  o->rect((col < 0) ? PredefinedRect::CAMERA_LOOP_ICON
                                    : PredefinedRect::LOOP_ICON)
                      .contains(mouseInCell)) {  // cycle toggle
-        CycleUndo *undo = new CycleUndo(pegbar, this);
-        undo->redo();
-        TUndoManager::manager()->add(undo);
+        TSheetCmd::toggleCycle(pegbar->getId(),
+                               TApp::instance()->getXsheetCmdContext());
         accept = true;
       }
       if (accept) {
@@ -4118,33 +3878,8 @@ void CellArea::onReplaceByCastedLevel(QAction *action) {
   int r0, c0, r1, c1;
   cellSelection->getSelectedCells(r0, c0, r1, c1);
 
-  bool changed = false;
-
-  TUndoManager *um = TUndoManager::manager();
-  um->beginBlock();
-
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  for (int c = c0; c <= c1; c++) {
-    for (int r = r0; r <= r1; r++) {
-      TXshCell cell = xsh->getCell(r, c);
-      if (!cell.m_level.getPointer() || cell.m_level.getPointer() == level)
-        continue;
-
-      TXshCell oldCell = cell;
-
-      cell.m_level = TXshLevelP(level);
-      xsh->setCell(r, c, cell);
-
-      RenameCellUndo *undo = new RenameCellUndo(r, c, oldCell, cell);
-      um->add(undo);
-
-      changed = true;
-    }
-  }
-
-  if (changed) TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-
-  um->endBlock();
+  TCellCmd::replaceLevel(r0, c0, r1, c1, level,
+                         TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -4361,9 +4096,7 @@ void CellArea::onSetCellMark() {
   int row               = params[0].toInt();
   int col               = params[1].toInt();
   int id                = params[2].toInt();
-  SetCellMarkUndo *undo = new SetCellMarkUndo(row, col, id);
-  undo->redo();
-  TUndoManager::manager()->add(undo);
+  TSheetCmd::setCellMark(row, col, id, TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------

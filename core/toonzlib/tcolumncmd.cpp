@@ -58,9 +58,9 @@ bool canRemoveFx(const std::set<TFx *> &leaves, TFx *fx) {
 
 //-----------------------------------------------------------------------------
 
-void deleteColumnsWithoutUndo(const TXsheetCmdContext &ctx,
-                              std::set<int> &indices,
-                              bool onlyColumns = false) {
+// Whether one of the columns was of sound.
+bool removeColumnsAndFxs(const TXsheetCmdContext &ctx, std::set<int> &indices,
+                         bool onlyColumns) {
   TXsheet *xsh = ctx.xsheet->getXsheet();
 
   // the camera column can not be deleted
@@ -112,6 +112,17 @@ void deleteColumnsWithoutUndo(const TXsheetCmdContext &ctx,
   }
 
   xsh->updateFrameCount();
+  indices.clear();
+  return soundColumnRemoved;
+}
+
+//-----------------------------------------------------------------------------
+
+void deleteColumnsWithoutUndo(const TXsheetCmdContext &ctx,
+                              std::set<int> &indices,
+                              bool onlyColumns = false) {
+  const bool soundColumnRemoved =
+      removeColumnsAndFxs(ctx, indices, onlyColumns);
 
   ctx.xsheet->notifyXsheetChanged();
   ctx.object->notifyObjectIdSwitched();
@@ -119,7 +130,6 @@ void deleteColumnsWithoutUndo(const TXsheetCmdContext &ctx,
     ctx.scene->notifyCastChange();
     ctx.xsheet->notifyXsheetSoundChanged();
   }
-  indices.clear();
 }
 
 //-----------------------------------------------------------------------------
@@ -481,6 +491,17 @@ void TColumnCmd::deleteColumns(std::set<int> &indices,
         new DeleteColumnsUndo(indices, ctx, onlyColumns));
 
   deleteColumnsWithoutUndo(ctx, indices, onlyColumns);
+  ctx.scene->setDirtyFlag(true);
+}
+
+//-----------------------------------------------------------------------------
+
+void TColumnCmd::removeColumns(std::set<int> &indices,
+                               const TXsheetCmdContext &ctx, bool onlyColumns) {
+  indices.erase(-1);
+  if (indices.empty()) return;
+  if (removeColumnsAndFxs(ctx, indices, onlyColumns))
+    ctx.scene->notifyCastChange();
   ctx.scene->setDirtyFlag(true);
 }
 

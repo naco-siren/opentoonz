@@ -65,22 +65,7 @@ AddFilmstripFramesPopup::AddFilmstripFramesPopup()
 
 //-----------------------------------------------------------------------------
 
-void AddFilmstripFramesPopup::onOk() {
-  accept();
-
-  /*
-int start = (int)m_startFld->text().toInt();
-int end   = (int)m_endFld->text().toInt();
-int step  = (int)m_stepFld->text().toInt();
-
-try {
-FilmstripCmd::addFrames(start,end,step);
-} catch( ... ) {
-return;
-}
-close();
-*/
-}
+void AddFilmstripFramesPopup::onOk() { accept(); }
 
 //-----------------------------------------------------------------------------
 

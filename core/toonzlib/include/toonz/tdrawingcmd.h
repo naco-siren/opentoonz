@@ -9,12 +9,17 @@
 // TnzCore includes
 #include "tfilepath.h"
 #include "timage.h"
+#include "tinbetween.h"
 #include "tpalette.h"
 
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
+
+class DrawingDataCore;
 
 #undef DVAPI
 #undef DVVAR
@@ -142,16 +147,78 @@ DVAPI TCmdResult duplicateDrawing(int row, int col,
 //! Adds empty frames; the ones that have their numbers move on.
 DVAPI bool addFrames(TXshSimpleLevel *sl, int start, int end, int step,
                      const TXsheetCmdContext &ctx);
+// (The commands that take the set of frames by value do it because it may be
+// the selection's own, which follows the level while they work.)
 //! Takes the frames away.
-DVAPI bool removeFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+DVAPI bool removeFrames(TXshSimpleLevel *sl, std::set<TFrameId> frames,
                         const TXsheetCmdContext &ctx);
 //! Makes the frames empty.
-DVAPI bool clearFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+DVAPI bool clearFrames(TXshSimpleLevel *sl, std::set<TFrameId> frames,
                        const TXsheetCmdContext &ctx);
 //! Puts copies of the frames after the last of them.
-DVAPI bool duplicateFrames(TXshSimpleLevel *sl,
-                           const std::set<TFrameId> &frames,
+DVAPI bool duplicateFrames(TXshSimpleLevel *sl, std::set<TFrameId> frames,
                            const TXsheetCmdContext &ctx);
+
+//! The frames get these numbers, the first of each pair the second one; a
+//! number that is taken gets a letter. The cells follow, if the preference
+//! says so or \p cellsFollow.
+DVAPI bool renumberFrames(
+    TXshSimpleLevel *sl,
+    const std::vector<std::pair<TFrameId, TFrameId>> &table,
+    const TXsheetCmdContext &ctx, bool cellsFollow = false);
+
+//! The frames get the numbers start, start + step...; \p frames changes.
+DVAPI TCmdResult renumberFrames(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
+                                int start, int step,
+                                const TXsheetCmdContext &ctx);
+
+//! Puts empty frames before the ones that have these numbers, which move on.
+DVAPI bool insertEmptyFrames(TXshSimpleLevel *sl,
+                             const std::set<TFrameId> &frames,
+                             const TXsheetCmdContext &ctx);
+
+//! The frames in the opposite order; there and back; each of them \p step
+//! times; only one in \p each.
+DVAPI bool reverseFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+                         const TXsheetCmdContext &ctx);
+DVAPI bool swingFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+                       const TXsheetCmdContext &ctx);
+DVAPI bool stepFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+                      int step, const TXsheetCmdContext &ctx);
+DVAPI bool eachFrames(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+                      int each, const TXsheetCmdContext &ctx);
+
+//! Puts the frames, or the whole level, in the first free column of the
+//! sheet, from the first row on.
+DVAPI bool exposeFrames(TXshLevel *level, const std::set<TFrameId> &frames,
+                        const TXsheetCmdContext &ctx);
+DVAPI bool exposeLevel(TXshLevel *level, const TXsheetCmdContext &ctx);
+
+//! Draws the frames between the two, of a vector level.
+DVAPI bool inbetweenFrames(TXshSimpleLevel *sl, const TFrameId &from,
+                           const TFrameId &to,
+                           TInbetween::TweenAlgorithm algorithm,
+                           const TXsheetCmdContext &ctx);
+
+enum class PasteMode {
+  Insert,      //!< before the first of the frames
+  SameNumber,  //!< in place of the ones that have their numbers
+  Replace      //!< in place of the frames
+};
+
+//! Puts the data's frames in the level; \p frames becomes the pasted ones.
+//! \p keepPalette: when they are of another level, the level's palette stays
+//! and gets the styles it does not have; else it is the other way round. (The
+//! interface asks which one the user wants.)
+DVAPI bool pasteFrames(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
+                       const DrawingDataCore &data, PasteMode mode,
+                       bool keepPalette, const TXsheetCmdContext &ctx);
+
+//! Takes the frames out of the level and returns them, for the clipboard.
+//! Null: not done.
+DVAPI std::unique_ptr<DrawingDataCore> cutFrames(TXshSimpleLevel *sl,
+                                                 std::set<TFrameId> frames,
+                                                 const TXsheetCmdContext &ctx);
 
 // Parts of the commands above, not in the history, for other commands.
 
@@ -168,6 +235,10 @@ DVAPI void removeFramesWithoutUndo(TXshSimpleLevel *sl,
 DVAPI void insertFramesWithoutUndo(
     TXshSimpleLevel *sl, const std::map<TFrameId, std::string> &images,
     const TXsheetCmdContext &ctx);
+//! The frame gets that number, with a letter if it is taken.
+DVAPI bool renumberFrameWithoutUndo(TXshSimpleLevel *sl, const TFrameId &from,
+                                    TFrameId to, const TXsheetCmdContext &ctx);
+
 //! Moves on the frames that have these numbers.
 DVAPI void makeSpaceForFrames(TXshSimpleLevel *sl,
                               const std::set<TFrameId> &framesToInsert,

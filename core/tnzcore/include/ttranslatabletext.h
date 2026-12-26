@@ -34,6 +34,7 @@
 struct TTranslatableText {
   std::string context;     //!< the translation context (a class name)
   std::string source;      //!< the text, in UTF-8
+  std::string comment;     //!< which of several texts with this source, if any
   bool translate = false;  //!< whether the interface translates it
 
   TTranslatableText() {}
@@ -73,8 +74,11 @@ DVAPI DataTranslator setDataTranslator(DataTranslator translator);
 //! desktop (tnzqt); the source text until a program sets one.
 DVAPI std::wstring translateForInterface(const TTranslatableText& text);
 
-inline std::wstring uiText(const char* context, const char* source) {
-  return translateForInterface(TTranslatableText(context, source));
+inline std::wstring uiText(const char* context, const char* source,
+                           const char* comment = "") {
+  TTranslatableText text(context, source);
+  text.comment = comment;
+  return translateForInterface(text);
 }
 
 typedef std::wstring (*InterfaceTranslator)(const TTranslatableText& text);

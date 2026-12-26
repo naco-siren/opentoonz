@@ -394,8 +394,8 @@ cells 0 0 4 0
   selection: cells 0,0-4,0
 do MI_CloneLevel
   signals cast xsheet
-  file 873a2bb6
-  history: 18 of 18 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  file bb8d5b19
+  history: 18 of 18 13 Clone  Levels : bg_gradient > bg_gradient_clone, v > v_clone,
   level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
   top: columns 8 frames 13
@@ -420,8 +420,8 @@ undo
   top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 4-5:v.3
 redo
   signals cast xsheet
-  file 873a2bb6
-  history: 18 of 18 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  file bb8d5b19
+  history: 18 of 18 13 Clone  Levels : bg_gradient > bg_gradient_clone, v > v_clone,
   level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
   top: columns 8 frames 13
@@ -438,8 +438,8 @@ cells 0 1 5 4
 do MI_CloneLevel
   ASKED OverwriteDialog 'Warning!': Level "v_clone.pli" already exists.  What do you want to do? [Apply][Apply to All][Cancel]
   signals cast xsheet
-  file 86c339cf
-  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  file 4feee531
+  history: 19 of 19 13 Clone  Levels : bg_gradient_clone > bg_gradient_clone_clone, v_clone > v_clone_clone, t > t_clone, r > r_clone,
   level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
   level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
@@ -458,16 +458,16 @@ undo
   - level v_clone_clone
   - top col 08
   - top col 09
-  file 6390da8c
-  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  file 313554eb
+  history: 18 of 19 13 Clone  Levels : bg_gradient > bg_gradient_clone, v > v_clone,
   top: columns 8 frames 13
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
   top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
 redo
   signals cast xsheet
-  file 86c339cf
-  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  file 4feee531
+  history: 19 of 19 13 Clone  Levels : bg_gradient_clone > bg_gradient_clone_clone, v_clone > v_clone_clone, t > t_clone, r > r_clone,
   level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
   level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]
@@ -486,8 +486,8 @@ undo
   - level v_clone_clone
   - top col 08
   - top col 09
-  file 6390da8c
-  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  file 313554eb
+  history: 18 of 19 13 Clone  Levels : bg_gradient > bg_gradient_clone, v > v_clone,
   top: columns 8 frames 13
   top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 |
   top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 |
@@ -646,8 +646,8 @@ redo
 redo
   signals cast levelSwitched scene*4 xsheet
   current: row 0 column 1 scene level bg_gradient_clone object Col2 sheet top
-  file 6390da8c
-  history: 18 of 19 13 Clone  Levels : v > v_clone, bg_gradient > bg_gradient_clone,
+  file 313554eb
+  history: 18 of 19 13 Clone  Levels : bg_gradient > bg_gradient_clone, v > v_clone,
   level bg_gradient_clone: type 34 path +drawings/bg_gradient_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level v_clone: type 10 path +drawings/v_clone.pli dirty 1 | 2=v0-d41d8cd9
   top: columns 8 frames 13
@@ -659,8 +659,8 @@ redo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 | 4-5:v.3
 redo
   signals cast xsheet
-  file 86c339cf
-  history: 19 of 19 13 Clone  Levels : t > t_clone, r > r_clone, v_clone > v_clone_clone, bg_gradient_clone > bg_gradient_clone_clone,
+  file 4feee531
+  history: 19 of 19 13 Clone  Levels : bg_gradient_clone > bg_gradient_clone_clone, v_clone > v_clone_clone, t > t_clone, r > r_clone,
   level bg_gradient_clone_clone: type 34 path +drawings/bg_gradient_clone_clone..png dirty 1 | 1=r320x180-a5c59cc9 4a=r320x180-30398ea7
   level r_clone: type 34 path +extras/r_clone..tif dirty 1 | 1=r80x40-430077b0 2=r80x40-430077b0
   level t_clone: type 18 path +drawings/t_clone.tlv dirty 1 | 1=r80x40-f8a0c67d[0,0,79,39] 4=r80x40-f8a0c67d[0,0,79,39]

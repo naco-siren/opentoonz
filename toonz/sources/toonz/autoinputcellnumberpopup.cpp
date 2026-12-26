@@ -19,13 +19,13 @@
 #include "toonzqt/dvdialog.h"
 
 // TnzLib includes
+#include "toonz/tcellcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/txshchildlevel.h"
 #include "toonz/preferences.h"
 
-#include "tundo.h"
 #include "historytypes.h"
 
 #include <QMainWindow>
@@ -34,165 +34,6 @@
 #include <QPushButton>
 
 #include <iostream>
-
-namespace {
-class AutoInputCellNumberUndo final : public TUndo {
-  int m_increment, m_interval, m_step, m_repeat;
-  int m_from, m_to;
-  int m_r0, m_r1;
-  bool m_isOverwrite;
-  std::vector<int> m_columnIndices;
-  std::vector<TXshLevelP> m_levels;
-
-  int m_rowsCount;
-  std::unique_ptr<TXshCell[]> m_beforeCells;
-
-public:
-  AutoInputCellNumberUndo(int increment, int interval, int step, int repeat,
-                          int from, int to, int r0, int r1, bool isOverwrite,
-                          std::vector<int> columnIndices,
-                          std::vector<TXshLevelP> levels);
-
-  ~AutoInputCellNumberUndo() {}
-
-  void undo() const override;
-  void redo() const override;
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Auto Input Cell Numbers : %1")
-        .arg((m_isOverwrite) ? QObject::tr("Overwrite")
-                             : QObject::tr("Insert"))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-  int rowsCount() { return m_rowsCount; }
-};
-};  // namespace
-
-//-----------------------------------------------------------------------------
-// executing this on column selection, set r1 = -1.
-// Here are the expected behaviors
-// 1. Cell Selection + Overwrite
-//    Cells will be input from the top of the selected range.
-//    New arrangement CANNOT run over the selected range.
-//    If the new arrangement is shorter than the selected range,
-//    excess cells will not be cleared but keep their contents.
-//    (It is the same behavior as Celsys' QuickChecker)
-// 2. Cell Selection + Insert
-//    New arrangement will be inserted before the selected range.
-//    If the selected range has multiple columns, then the inserted
-//    cells will be expanded to the longest arrangement with empty cells.
-// 3. Column Selection + Overwrite
-//    Cells will be input from the top of the columns.
-//    New arrangement CAN run over the existing column range.
-//    If the new arrangement is shorter than the selected range,
-//    excess cells will not be cleared but keep their contents.
-// 4. Column Selection + Insert
-//    New arrangement will be inserted at the top of the columns.
-//    If multiple columns are selected, then the inserted cells
-//    will be expanded to the longest arrangement with empty cells.
-//
-
-AutoInputCellNumberUndo::AutoInputCellNumberUndo(int increment, int interval,
-                                                 int step, int repeat, int from,
-                                                 int to, int r0, int r1,
-                                                 bool isOverwrite,
-                                                 std::vector<int> columnIndices,
-                                                 std::vector<TXshLevelP> levels)
-    : m_increment(increment)
-    , m_interval(interval)
-    , m_step(step)
-    , m_repeat(repeat)
-    , m_from(from)
-    , m_to(to)
-    , m_r0(r0)
-    , m_r1(r1)
-    , m_isOverwrite(isOverwrite)
-    , m_columnIndices(columnIndices)
-    , m_levels(levels) {
-  if (Preferences::instance()->isShowFrameNumberWithLettersEnabled())
-    m_increment *= 10;
-
-  int maxInputFrameAmount = 0;
-  int frameRangeMin       = std::min(m_from, m_to);
-  int frameRangeMax       = std::max(m_from, m_to);
-
-  if (m_increment == 0) {
-    // obtain the maximum frame amount to be input
-    for (int lv = 0; lv < m_levels.size(); lv++) {
-      TXshLevelP level = m_levels.at(lv);
-      std::vector<TFrameId> fids;
-      level->getFids(fids);
-      int fCount = 0;
-      for (auto itr = fids.begin(); itr != fids.end(); ++itr) {
-        if ((*itr).getNumber() >= frameRangeMin &&
-            (*itr).getNumber() <= frameRangeMax) {
-          fCount++;
-        } else if ((*itr).getNumber() > frameRangeMax)
-          break;
-      }
-      if (maxInputFrameAmount < fCount) maxInputFrameAmount = fCount;
-    }
-  } else
-    maxInputFrameAmount = (int)std::ceil(
-        (float)(frameRangeMax - frameRangeMin + 1) / (float)m_increment);
-
-  maxInputFrameAmount *= m_repeat;
-
-  // compute maximum row amount to be arranged
-  if (maxInputFrameAmount == 0) {
-    m_rowsCount = 0;
-    return;
-  } else
-    m_rowsCount =
-        maxInputFrameAmount * m_step + (maxInputFrameAmount - 1) * m_interval;
-
-  // on overwrite case, keep existing cells for undo
-  if (m_isOverwrite) {
-    int rowUpTo =
-        (m_r1 == -1) ? m_rowsCount - 1 : std::min(m_r1, m_r0 + m_rowsCount - 1);
-    m_beforeCells.reset(
-        new TXshCell[m_columnIndices.size() * (rowUpTo - m_r0 + 1)]);
-    int k = 0;
-    for (int c = 0; c < m_columnIndices.size(); ++c) {
-      for (int r = m_r0; r <= rowUpTo; ++r)
-        m_beforeCells[k++] =
-            TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(
-                r, m_columnIndices.at(c));
-    }
-  }
-}
-
-void AutoInputCellNumberUndo::undo() const {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  // on overwrite case, retrieve cells
-  if (m_isOverwrite) {
-    int rowUpTo =
-        (m_r1 == -1) ? m_rowsCount - 1 : std::min(m_r1, m_r0 + m_rowsCount - 1);
-    int k = 0;
-    for (int c = 0; c < m_columnIndices.size(); ++c) {
-      for (int r = m_r0; r <= rowUpTo; ++r) {
-        if (m_beforeCells[k].isEmpty())
-          xsh->clearCells(r, m_columnIndices.at(c));
-        else
-          xsh->setCell(r, m_columnIndices.at(c), m_beforeCells[k]);
-        k++;
-      }
-    }
-  } else {  // on insert case, remove inserted cells
-    for (int c = 0; c < m_columnIndices.size(); ++c)
-      xsh->removeCells(m_r0, m_columnIndices.at(c), m_rowsCount);
-  }
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-void AutoInputCellNumberUndo::redo() const {
-  TApp::instance()->getCurrentXsheet()->getXsheet()->autoInputCellNumbers(
-      m_increment, m_interval, m_step, m_repeat, m_from, m_to, m_r0, m_r1,
-      m_isOverwrite, m_columnIndices, m_levels, m_rowsCount);
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-}
 
 //=============================================================================
 
@@ -293,6 +134,28 @@ void AutoInputCellNumberPopup::onInsertPressed() { doExecute(false); }
 
 //-----------------------------------------------------------------------------
 
+// executing this on column selection, set r1 = -1.
+// Here are the expected behaviors
+// 1. Cell Selection + Overwrite
+//    Cells will be input from the top of the selected range.
+//    New arrangement CANNOT run over the selected range.
+//    If the new arrangement is shorter than the selected range,
+//    excess cells will not be cleared but keep their contents.
+//    (It is the same behavior as Celsys' QuickChecker)
+// 2. Cell Selection + Insert
+//    New arrangement will be inserted before the selected range.
+//    If the selected range has multiple columns, then the inserted
+//    cells will be expanded to the longest arrangement with empty cells.
+// 3. Column Selection + Overwrite
+//    Cells will be input from the top of the columns.
+//    New arrangement CAN run over the existing column range.
+//    If the new arrangement is shorter than the selected range,
+//    excess cells will not be cleared but keep their contents.
+// 4. Column Selection + Insert
+//    New arrangement will be inserted at the top of the columns.
+//    If multiple columns are selected, then the inserted cells
+//    will be expanded to the longest arrangement with empty cells.
+//
 void AutoInputCellNumberPopup::doExecute(bool overwrite) {
   std::vector<int> columnIndices;
   std::vector<TXshLevelP> levels;
@@ -304,19 +167,22 @@ void AutoInputCellNumberPopup::doExecute(bool overwrite) {
                   tr("No available cells or columns are selected."));
     return;
   }
-  AutoInputCellNumberUndo *undo = new AutoInputCellNumberUndo(
-      m_increment->getValue(), m_interval->getValue(), m_step->getValue(),
-      m_repeat->getValue(), m_from->getValue().getNumber(),
-      m_to->getValue().getNumber(), r0, r1, overwrite, columnIndices, levels);
+  TCellCmd::AutoInput input;
+  input.from      = m_from->getValue().getNumber();
+  input.to        = m_to->getValue().getNumber();
+  input.increment = m_increment->getValue();
+  input.interval  = m_interval->getValue();
+  input.step      = m_step->getValue();
+  input.repeat    = m_repeat->getValue();
+  const int rows  = TCellCmd::autoInputNumbers(
+      input, columnIndices, levels, r0, r1, overwrite,
+      TApp::instance()->getXsheetCmdContext());
   // if no cells will be arranged, then return
-  if (undo->rowsCount() == 0) {
+  if (rows == 0) {
     DVGui::MsgBox(DVGui::WARNING,
                   tr("Selected level has no frames between From and To."));
-    delete undo;
     return;
   }
-  undo->redo();
-  TUndoManager::manager()->add(undo);
   // on cell selection & insert case, select the inserted cell range
   if (!overwrite && r1 != -1) {
     TSelection *selection =
@@ -326,7 +192,7 @@ void AutoInputCellNumberPopup::doExecute(bool overwrite) {
     if (!cellSelection) return;
     int c0, c1;
     cellSelection->getSelectedCells(r0, c0, r1, c1);
-    cellSelection->selectCells(r0, c0, r0 + undo->rowsCount() - 1, c1);
+    cellSelection->selectCells(r0, c0, r0 + rows - 1, c1);
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
   }
   // If execution is properly completed, then close this popup

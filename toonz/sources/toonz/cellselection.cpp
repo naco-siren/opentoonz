@@ -8,7 +8,6 @@
 #include "keyframedata.h"
 #include "drawingdata.h"
 #include "cellkeyframedata.h"
-#include "filmstripcommand.h"
 #include "menubarcommandids.h"
 #include "timestretchpopup.h"
 #include "tapp.h"
@@ -120,36 +119,6 @@ void cutCellsWithoutUndo(int r0, int c0, int r1, int c1) {
   for (int c = c0; c <= c1; c++) xsh->removeCells(r0, c, r1 - r0 + 1);
   app->getXsheetCmdContext().dropCellSelection();
 }
-
-//=============================================================================
-//  RenumberUndo
-//-----------------------------------------------------------------------------
-
-class RenumberUndo {
-public:
-  class RedoNotifier;
-  class UndoNotifier;
-};
-
-class RenumberUndo::RedoNotifier final : public TUndo {
-  void undo() const override {}
-  void redo() const override {
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-};
-
-class RenumberUndo::UndoNotifier final : public TUndo {
-  void redo() const override {}
-  void undo() const override {
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-};
 
 //=============================================================================
 
@@ -631,415 +600,6 @@ bool pasteCellsWithoutUndo(int &r0, int &c0, int &r1, int &c1,
   return true;
 }
 
-//=============================================================================
-
-// Overwrite paste cells undo class
-class OverwritePasteCellsUndo final : public TUndo {
-  TCellSelection *m_oldSelection;
-  TCellSelection *m_newSelection;
-  QMimeData *m_data;
-  std::vector<bool> m_areOldColumnsEmpty;
-
-  QMimeData *m_beforeData;
-  bool m_containsSoundColumn;
-
-public:
-  OverwritePasteCellsUndo(int r0, int c0, int r1, int c1, int oldR0, int oldC0,
-                          int oldR1, int oldC1,
-                          const std::vector<bool> &areColumnsEmpty,
-                          TCellData *beforeData, bool containsSoundColumn)
-      : m_areOldColumnsEmpty(areColumnsEmpty)
-      , m_containsSoundColumn(containsSoundColumn) {
-    TCellData *data = new TCellData();
-    TXsheet *xsh    = TApp::instance()->getCurrentXsheet()->getXsheet();
-    data->setCells(xsh, r0, c0, r1, c1);
-    m_data         = data->clone();
-    m_newSelection = new TCellSelection();
-    m_newSelection->selectCells(r0, c0, r1, c1);
-    m_oldSelection = new TCellSelection();
-    m_oldSelection->selectCells(oldR0, oldC0, oldR1, oldC1);
-
-    /*-- Also keep the cells before pasting --*/
-    m_beforeData = beforeData->clone();
-  }
-
-  ~OverwritePasteCellsUndo() {
-    delete m_newSelection;
-    delete m_oldSelection;
-    delete m_data;
-    delete m_beforeData;
-  }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, r1, c1);
-
-    int oldR0, oldC0, oldR1, oldC1;
-    m_oldSelection->getSelectedCells(oldR0, oldC0, oldR1, oldC1);
-
-    QClipboard *clipboard = QApplication::clipboard();
-    cutCellsWithoutUndo(r0, c0, r1, c1);
-
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    assert(c1 - c0 + 1 == (int)m_areOldColumnsEmpty.size());
-    int c;
-    for (c = c0; c <= c1; c++) {
-      if (!m_areOldColumnsEmpty[c - c0] || !xsh->getColumn(c)) continue;
-      xsh->removeColumn(c);
-      xsh->insertColumn(c);
-    }
-
-    /*-- Keep the clipboard content --*/
-    QMimeData *mimeData = cloneData(clipboard->mimeData());
-
-    /*-- Put the cell arrangement that was there before pasting into cellData
-     * and paste it --*/
-    clipboard->setMimeData(cloneData(m_beforeData), QClipboard::Clipboard);
-    pasteCellsWithoutUndo(r0, c0, r1, c1, true, false, false);
-
-    /*-- Restore clipboard --*/
-    clipboard->setMimeData(mimeData, QClipboard::Clipboard);
-
-    // If the current selection is TCellSelection, select the cells that are in
-    // oldSelection
-    TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
-        TApp::instance()->getCurrentSelection()->getSelection());
-    if (cellSelection && oldR0 != -1 && oldC0 != -1)
-      cellSelection->selectCells(oldR0, oldC0, oldR1, oldC1);
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, c1, r1);
-    QClipboard *clipboard = QApplication::clipboard();
-    clipboard->setMimeData(cloneData(m_data), QClipboard::Clipboard);
-    // Cut cells that are in newSelection
-    pasteCellsWithoutUndo(r0, c0, c1, r1, false, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Overwrite Paste Cells")).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//=============================================================================
-
-// Paste numbers without undo
-bool pasteNumbersWithoutUndo(int &r0, int &c0, int &r1, int &c1) {
-  TXsheet *xsh              = TApp::instance()->getCurrentXsheet()->getXsheet();
-  QClipboard *clipboard     = QApplication::clipboard();
-  const QMimeData *mimeData = clipboard->mimeData();
-  const TCellData *cellData = dynamic_cast<const TCellData *>(mimeData);
-
-  if (!cellData) return false;
-
-  if (r0 < 0 || c0 < 0) return false;
-
-  bool ret = cellData->getNumbers(xsh, r0, c0, r1, c1);
-  if (!ret) return false;
-
-  // If the current selection is TCellSelection, select the pasted cells
-  TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
-      TApp::instance()->getCurrentSelection()->getSelection());
-  if (cellSelection) cellSelection->selectCells(r0, c0, r1, c1);
-  return true;
-}
-
-//=============================================================================
-
-// Overwrite paste numbers undo class
-class OverwritePasteNumbersUndo final : public TUndo {
-  TCellSelection *m_oldSelection;
-  TCellSelection *m_newSelection;
-  QMimeData *m_data;
-  QMimeData *m_beforeData;
-
-public:
-  OverwritePasteNumbersUndo(int r0, int c0, int r1, int c1, int oldR0,
-                            int oldC0, int oldR1, int oldC1,
-                            TCellData *beforeData) {
-    // keep the pasted data
-    TCellData *data = new TCellData();
-    TXsheet *xsh    = TApp::instance()->getCurrentXsheet()->getXsheet();
-    data->setCells(xsh, r0, c0, r1, c1);
-    m_data         = data->clone();
-    m_newSelection = new TCellSelection();
-    m_newSelection->selectCells(r0, c0, r1, c1);
-    m_oldSelection = new TCellSelection();
-    m_oldSelection->selectCells(oldR0, oldC0, oldR1, oldC1);
-    // keep the cells before pasting
-    m_beforeData = beforeData->clone();
-  }
-
-  ~OverwritePasteNumbersUndo() {
-    delete m_newSelection;
-    delete m_oldSelection;
-    delete m_data;
-    delete m_beforeData;
-  }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, r1, c1);
-
-    int oldR0, oldC0, oldR1, oldC1;
-    m_oldSelection->getSelectedCells(oldR0, oldC0, oldR1, oldC1);
-
-    QClipboard *clipboard = QApplication::clipboard();
-    cutCellsWithoutUndo(r0, c0, r1, c1);
-
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-    // keep the clipboard content
-    QMimeData *mimeData = cloneData(clipboard->mimeData());
-
-    // execute pasting
-    clipboard->setMimeData(cloneData(m_beforeData), QClipboard::Clipboard);
-    pasteCellsWithoutUndo(r0, c0, r1, c1, true, false, false);
-
-    // restore clipboard
-    clipboard->setMimeData(mimeData, QClipboard::Clipboard);
-
-    // revert old cell selection
-    TCellSelection *cellSelection = dynamic_cast<TCellSelection *>(
-        TApp::instance()->getCurrentSelection()->getSelection());
-    if (cellSelection && oldR0 != -1 && oldC0 != -1)
-      cellSelection->selectCells(oldR0, oldC0, oldR1, oldC1);
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_newSelection->getSelectedCells(r0, c0, c1, r1);
-    QClipboard *clipboard = QApplication::clipboard();
-
-    // keep the clipboard content
-    QMimeData *mimeData = cloneData(clipboard->mimeData());
-
-    clipboard->setMimeData(cloneData(m_data), QClipboard::Clipboard);
-    // Cut cells that are in newSelection
-    pasteCellsWithoutUndo(r0, c0, c1, r1, false, false);
-
-    // restore clipboard
-    clipboard->setMimeData(mimeData, QClipboard::Clipboard);
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Paste Numbers")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-// Check if all cells in the range have the same content
-bool checkIfCellsHaveTheSameContent(const int &r0, const int &c0, const int &r1,
-                                    const int &c1, const TXshCell &cell) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  for (int c = c0; c <= c1; c++) {
-    for (int r = r0; r <= r1; r++) {
-      if (cell != xsh->getCell(r, c)) return false;
-    }
-  }
-  return true;
-}
-
-// Rename cells without undo
-void renameCellsWithoutUndo(int &r0, int &c0, int &r1, int &c1,
-                            const TXshCell &cell) {
-  TApp *app    = TApp::instance();
-  TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-  for (int c = c0; c <= c1; c++) {
-    for (int r = r0; r <= r1; r++) {
-      xsh->setCell(r, c, TXshCell(cell));
-    }
-  }
-  app->getCurrentXsheet()->notifyXsheetChanged();
-  int currentFrame = app->getCurrentFrame()->getFrame();
-  if (r0 <= currentFrame && currentFrame <= r1) {
-    app->getCurrentTool()->onImageChanged(
-        (TImage::Type)app->getCurrentImageType());
-    xsh->getStageObjectTree()->invalidateAll();
-  }
-}
-
-// Rename cells undo class
-class RenameCellsUndo final : public TUndo {
-  TCellSelection *m_selection;
-  QMimeData *m_data;
-  TXshCell m_cell;
-
-public:
-  RenameCellsUndo(TCellSelection *selection, QMimeData *data, TXshCell &cell)
-      : m_data(data), m_cell(cell) {
-    int r0, c0, r1, c1;
-    selection->getSelectedCells(r0, c0, r1, c1);
-    m_selection = new TCellSelection();
-    m_selection->selectCells(r0, c0, r1, c1);
-  }
-
-  RenameCellsUndo(int r0, int c0, int r1, int c1, QMimeData *data,
-                  TXshCell &cell)
-      : m_data(data), m_cell(cell) {
-    m_selection = new TCellSelection();
-    m_selection->selectCells(r0, c0, r1, c1);
-  }
-
-  ~RenameCellsUndo() {
-    delete m_selection;
-    delete m_data;
-  }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (int c = c0; c <= c1; c++) {
-      xsh->clearCells(r0, c, r1 - r0 + 1);
-    }
-    const TCellData *cellData = dynamic_cast<const TCellData *>(m_data);
-    pasteCellsWithoutUndo(cellData, r0, c0, r1, c1, false, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    renameCellsWithoutUndo(r0, c0, r1, c1, m_cell);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    QString colRange = QString::number(c0 + 1);
-    if (c0 != c1)
-      colRange.append(QString(" - %1").arg(QString::number(c1 + 1)));
-    QString frameRange = QString::number(r0 + 1);
-    if (r0 != r1)
-      frameRange.append(QString(" - %1").arg(QString::number(r1 + 1)));
-
-    return (QObject::tr("Rename Cell  at Column %1  Frame %2")
-        .arg(colRange)
-        .arg(frameRange)).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-// Create blank drawing undo class
-// Fill empty cell undo class
-class FillEmptyCellUndo final : public TUndo {
-  TCellSelection *m_selection;
-  TXshCell m_cell;
-
-public:
-  FillEmptyCellUndo(int r0, int r1, int c, TXshCell &cell) : m_cell(cell) {
-    m_selection = new TCellSelection();
-    m_selection->selectCells(r0, c, r1, c);
-  }
-
-  ~FillEmptyCellUndo() { delete m_selection; }
-
-  void undo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (int c = c0; c <= c1; c++) {
-      xsh->clearCells(r0, c, r1 - r0 + 1);
-    }
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    int r0, c0, r1, c1;
-    m_selection->getSelectedCells(r0, c0, r1, c1);
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    for (int i = r0; i <= r1; i++) xsh->setCell(i, c0, m_cell);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Fill In Empty Cells")).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-  //-----------------------------------------------------------------------------
-};
-
-//=============================================================================
-// Duplicate in XSheet Undo
-//-----------------------------------------------------------------------------
-
-class DuplicateInXSheetUndo final : public TUndo {
-  int m_r0, m_r1, m_c;
-  TXshCell m_oldCell;
-  TXshCell m_newCell;
-  bool m_goForward;
-
-public:
-  DuplicateInXSheetUndo(int r0, int r1, int c, TXshCell oldCell,
-                        TXshCell newCell, bool goForward)
-      : m_r0(r0)
-      , m_r1(r1)
-      , m_c(c)
-      , m_oldCell(oldCell)
-      , m_newCell(newCell)
-      , m_goForward(goForward) {}
-
-  ~DuplicateInXSheetUndo() {}
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    if (m_r1 > m_r0) {
-      for (int i = m_r0; i <= m_r1; i++) {
-        xsh->setCell(i, m_c, m_oldCell);
-      }
-    } else
-      xsh->setCell(m_r0, m_c, m_oldCell);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_goForward) CommandManager::instance()->execute(MI_PrevFrame);
-  }
-
-  void redo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    if (m_r1 > m_r0) {
-      for (int i = m_r0; i <= m_r1; i++) {
-        xsh->setCell(i, m_c, m_newCell);
-      }
-    } else
-      xsh->setCell(m_r0, m_c, m_newCell);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    if (m_goForward) CommandManager::instance()->execute(MI_NextFrame);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Duplicate Frame in XSheet")).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-  //-----------------------------------------------------------------------------
-};
-
 //-----------------------------------------------------------------------------
 // Obtain level set contained in the cellData
 // It is used for checking and updating the scene cast when pasting
@@ -1097,7 +657,6 @@ TCellSelection::~TCellSelection() {}
 //-----------------------------------------------------------------------------
 
 void TCellSelection::enableCommands() {
-  // enableCommand(this, MI_PasteNew,     &TCellSelection::dPasteCells);
   enableCommand(this, MI_Autorenumber, &TCellSelection::dRenumberCells);
 
   enableCommand(this, MI_Reverse, &TCellSelection::reverseCells);
@@ -1761,6 +1320,14 @@ void TCellSelection::pasteCells() {
   TUndoManager::manager()->endBlock();
 }
 
+// To find the cells that are the same.
+static bool operator<(const TXshCell &a, const TXshCell &b) {
+  if (a.getSimpleLevel() != b.getSimpleLevel())
+    return std::less<TXshSimpleLevel *>()(a.getSimpleLevel(),
+                                          b.getSimpleLevel());
+  return a.m_frameId < b.m_frameId;
+}
+
 //-----------------------------------------------------------------------------
 
 void TCellSelection::pasteDuplicateCells() {
@@ -1903,7 +1470,8 @@ void TCellSelection::pasteDuplicateCells() {
           std::set<TFrameId> frames;
           TFrameId fid = uniqueCells[i].getFrameId();
           frames.insert(fid);
-          FilmstripCmd::duplicate(sl, frames);
+          TDrawingCmd::duplicateFrames(sl, frames,
+                                       TApp::instance()->getXsheetCmdContext());
 
           // see if we need to increment the frameId of
           // other cells in the same level
@@ -2278,502 +1846,52 @@ void TCellSelection::openTimeStretchPopup() {
 
 //-----------------------------------------------------------------------------
 
-static bool operator<(const TXshCell &a, const TXshCell &b) {
-  if (a.getSimpleLevel() < b.getSimpleLevel())
-    return true;
-  else if (a.getSimpleLevel() > b.getSimpleLevel())
-    return false;
-  return a.m_frameId < b.m_frameId;
-}
-
-//-----------------------------------------------------------------------------
-
-// Renumber cells function
-static void dRenumberCells(int col, int r0, int r1) {
-  typedef std::vector<std::pair<TFrameId, TFrameId>> FramesMap;
-  typedef std::map<TXshCell, TXshCell> CellsMap;
-  typedef std::map<TXshSimpleLevel *, FramesMap> LevelsTable;
-
-  LevelsTable levelsTable;
-  CellsMap cellsMap;
-
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  for (int r = r0; r <= r1; ++r) {
-    TXshCell cell = xsh->getCell(r, col);
-    if (!cell.isEmpty() && cell.getSimpleLevel() &&
-        (r <= 0 || xsh->getCell(r - 1, col) != cell)) {
-      TXshCell &toCell = cellsMap[cell];
-      if (!toCell.isEmpty()) continue;
-
-      TXshSimpleLevel *sl = cell.getSimpleLevel();  // Get raw pointer
-
-      TFrameId oldFid = cell.getFrameId();
-      TFrameId newFid =
-          TFrameId(r + 1, 0, oldFid.getZeroPadding(), oldFid.getStartSeqInd());
-
-      // Convert TXshSimpleLevel* to TXshLevelP (base class smart pointer)
-      toCell.m_level   = TXshLevelP(sl);  // This constructor should exist
-      toCell.m_frameId = newFid;
-
-      // Check if sl is not null before using it
-      if (sl && sl->isFid(oldFid))
-        levelsTable[sl].push_back(std::make_pair(oldFid, newFid));
-    }
-  }
-  auto getNextLetter = [](const QString &letter) {
-    if (letter.isEmpty()) return QString('a');
-    QByteArray byteArray = letter.toUtf8();
-    // return incrementing the last letter
-    byteArray.data()[byteArray.size() - 1]++;
-    return QString::fromUtf8(byteArray);
-  };
-
-  // Ensure renumber consistency in case some destination fid would overwrite
-  // some unrenumbered fid in the level
-  {
-    CellsMap::iterator it, end = cellsMap.end();
-    for (it = cellsMap.begin(); it != end; ++it) {
-      if (cellsMap.find(it->second) == cellsMap.end() &&
-          it->first.getSimpleLevel() &&
-          it->first.getSimpleLevel()->isFid(it->second.getFrameId())) {
-        TFrameId &fid = it->second.m_frameId;
-        fid = TFrameId(fid.getNumber(), getNextLetter(fid.getLetter()),
-                       fid.getZeroPadding(), fid.getStartSeqInd());
-      }
-    }
-  }
-
-  // Renumber the level strip of each found level
-  {
-    LevelsTable::iterator it, end = levelsTable.end();
-    for (it = levelsTable.begin(); it != end; ++it)
-      FilmstripCmd::renumber(it->first, it->second, true);
-  }
-}
-
-//-----------------------------------------------------------------------------
-
 void TCellSelection::dRenumberCells() {
-  TUndoManager *undoManager = TUndoManager::manager();
-
-  undoManager->beginBlock();
-  undoManager->add(new RenumberUndo::UndoNotifier);
-
-  int r0, c0, r1, c1;
-  getSelectedCells(r0, c0, r1, c1);
-  for (int c = c1; c >= c0; --c) ::dRenumberCells(c, r0, r1);
-
-  undoManager->add(new RenumberUndo::RedoNotifier);
-  undoManager->endBlock();
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-}
-
-//-----------------------------------------------------------------------------
-
-// Paste new cell undo class
-class PasteNewCellUndo final : public TUndo {
-  TXshCell m_oldCell, m_newCell;
-  TImageP m_img;
-  int m_row, m_col;
-  bool m_levelCreated;
-
-public:
-  PasteNewCellUndo(int row, int col, bool levelCreated)
-      : m_row(row), m_col(col), m_levelCreated(levelCreated) {
-    m_oldCell = getXsheet()->getCell(m_row, m_col);
-  }
-  void onAdd() override {
-    m_newCell   = getXsheet()->getCell(m_row, m_col);
-    TImageP img = m_newCell.getImage(false);
-    if (img) m_img = img->cloneImage();
-  }
-  TXsheet *getXsheet() const {
-    return TApp::instance()->getCurrentXsheet()->getXsheet();
-  }
-  TLevelSet *getLevelSet() const {
-    return TApp::instance()->getCurrentScene()->getScene()->getLevelSet();
-  }
-
-  void undo() const override {
-    getXsheet()->setCell(m_row, m_col, m_oldCell);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TXshSimpleLevel *sl = m_newCell.getSimpleLevel();
-    if (sl) {
-      sl->eraseFrame(m_newCell.getFrameId());
-      if (m_levelCreated) {
-        getLevelSet()->removeLevel(sl);
-        TApp::instance()->getCurrentScene()->notifyCastChange();
-      } else {
-        TApp::instance()->getCurrentLevel()->notifyLevelChange();
-      }
-    }
-  }
-  void redo() const override {
-    getXsheet()->setCell(m_row, m_col, m_newCell);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TXshSimpleLevel *sl = m_newCell.getSimpleLevel();
-    if (sl) {
-      TFrameId fid = m_newCell.getFrameId();
-      sl->setFrame(fid, m_img);
-      if (m_levelCreated) {
-        getLevelSet()->insertLevel(sl);
-        IconGenerator::instance()->invalidate(sl, fid);
-        TApp::instance()->getCurrentScene()->notifyCastChange();
-      } else {
-        TApp::instance()->getCurrentLevel()->notifyLevelChange();
-      }
-    }
-  }
-  int getSize() const override {
-    return sizeof(*this) + sizeof(TXshLevel);  // imprecise.
-  }
-};
-
-//-----------------------------------------------------------------------------
-
-// TODO: move these functions to a more general and reusable place
-
-static int getLevelType(const TImageP &img) {
-  if (img->getType() == TImage::RASTER)
-    return OVL_XSHLEVEL;
-  else if (img->getType() == TImage::VECTOR)
-    return PLI_XSHLEVEL;
-  else if (img->getType() == TImage::TOONZ_RASTER)
-    return TZP_XSHLEVEL;
-  else
-    return NO_XSHLEVEL;
-}
-
-//-----------------------------------------------------------------------------
-/*
-void setNewDrawing(TXsheet *xsh, int row, int col, const TImageP &img)
-{
-  // find a level type suitable for the image
-
-  // search for the level
-  TXshCell old = xsh->getCell(row,col);
-  if(old.isEmpty())
-  {
-    for(int rr=row-1;rr>=0;rr--)
-    {
-      old = xsh->getCell(rr,col);
-      if(!old.isEmpty())
-        break;
-    }
-  }
-  bool levelCreated = false;
-  TXshSimpleLevel *sl;
-  if(old.isEmpty())
-  {
-    // no level found. create it
-    TXshLevel *xl = xsh->getScene()->createNewLevel(levelType);
-    TApp::instance()->getCurrentScene()->notifyCastChange();
-    levelCreated = true;
-    sl = xl->getSimpleLevel();
-  }
-  else
-  {
-    // found a level. check its type
-    sl = old.getSimpleLevel();
-    if(sl->getType() != levelType)
-      return;
-  }
-  // compute the frameid
-  TFrameId fid(row+1);
-  if(sl->isFid(fid))
-  {
-    fid = TFrameId(fid.getNumber(), 'a');
-    while(fid.getLetter()<'z' && sl->isFid(fid))
-      fid = TFrameId(fid.getNumber(), fid.getLetter()+1);
-  }
-  // add the new frame
-  sl->setFrame(fid, img->cloneImage());
-  TApp::instance()->getCurrentLevel()->notifyLevelChange();
-  // undo
-  TUndo *undo = new PasteNewCellUndo(row,col,levelCreated);
-  // set xsheet cell
-  xsh->setCell(row,col,TXshCell(sl,fid));
-  TUndoManager::manager()->add(undo);
-}
-*/
-
-//-----------------------------------------------------------------------------
-
-// Create new drawing function
-static void createNewDrawing(TXsheet *xsh, int row, int col,
-                             int preferredLevelType) {
-  // search for the level
-  TXshCell old = xsh->getCell(row, col);
-  if (old.isEmpty()) {
-    for (int rr = row - 1; rr >= 0; rr--) {
-      old = xsh->getCell(rr, col);
-      if (!old.isEmpty()) break;
-    }
-  }
-  bool levelCreated = false;
-  TXshSimpleLevel *sl;
-  if (old.isEmpty()) {
-    // no level found. create it
-    TXshLevel *xl = xsh->getScene()->createNewLevel(preferredLevelType);
-    sl            = xl->getSimpleLevel();
-    TApp::instance()->getCurrentScene()->notifyCastChange();
-    levelCreated = true;
-  } else {
-    sl = old.getSimpleLevel();
-  }
-  // compute the frameid
-  TFrameId fid(row + 1);
-  if (sl->isFid(fid)) {
-    fid = TFrameId(fid.getNumber(), 'a');
-    while (fid.getLetter().toUtf8().at(0) < 'z' && sl->isFid(fid))
-      fid = TFrameId(fid.getNumber(), fid.getLetter().toUtf8().at(0) + 1);
-  }
-  // modify frameId to be with the same frame format as existing frames
-  TFrameId tmplFId =
-      xsh->getScene()->getProperties()->formatTemplateFIdForInput();
-  sl->formatFId(fid, tmplFId);
-  // add the new frame
-  sl->setFrame(fid, sl->createEmptyFrame());
-  TApp::instance()->getCurrentLevel()->notifyLevelChange();
-  // undo
-  TUndo *undo = new PasteNewCellUndo(row, col, levelCreated);
-  // set xsheet cell
-  xsh->setCell(row, col, TXshCell(sl, fid));
-  TUndoManager::manager()->add(undo);
-}
-
-//-----------------------------------------------------------------------------
-
-#define DYNAMIC_CAST(Type, Var, Data)                                          \
-  const Type *Var = dynamic_cast<const Type *>(Data)
-
-void TCellSelection::dPasteCells() {
   if (isEmpty()) return;
-  int r0, c0, r1, c1;
-  getSelectedCells(r0, c0, r1, c1);
-  TUndoManager::manager()->beginBlock();
-  TXsheet *xsh              = TApp::instance()->getCurrentXsheet()->getXsheet();
-  QClipboard *clipboard     = QApplication::clipboard();
-  const QMimeData *mimeData = clipboard->mimeData();
-  std::unique_ptr<StrokesData> transferredStrokes;
-  if (!dynamic_cast<const StrokesData *>(mimeData))
-    transferredStrokes.reset(StrokesData::fromClipboard(mimeData));
-  if (DYNAMIC_CAST(TCellData, cellData, mimeData)) {
-    if (!cellData->canChange(xsh, c0)) {
-      TUndoManager::manager()->endBlock();
-      return;
-    }
-    for (int c = 0; c < cellData->getColCount(); c++) {
-      for (int r = 0; r < cellData->getRowCount(); r++) {
-        TXshCell src = cellData->getCell(r, c);
-        if (src.getSimpleLevel())
-          createNewDrawing(xsh, r0 + r, c0 + c,
-                           src.getSimpleLevel()->getType());
-      }
-    }
-  } else if (DYNAMIC_CAST(DrawingData, drawingData, mimeData)) {
-    TXshSimpleLevel *level = drawingData->getLevel();
-    if (level) {
-      std::set<TFrameId> frameIds;
-      drawingData->getFrames(frameIds);
-      for (int i = 0; i < frameIds.size(); ++i)
-        createNewDrawing(xsh, r0 + i, c0, level->getType());
-    }
-  } else if (dynamic_cast<const StrokesData *>(mimeData) ||
-             transferredStrokes) {
-    createNewDrawing(xsh, r0, c0, PLI_XSHLEVEL);
-  } else if (DYNAMIC_CAST(ToonzImageData, toonzImageData, mimeData)) {
-    createNewDrawing(xsh, r0, c0, TZP_XSHLEVEL);
-  } else if (DYNAMIC_CAST(FullColorImageData, fullColorImageData, mimeData)) {
-    createNewDrawing(xsh, r0, c0, OVL_XSHLEVEL);
-  } else {
-  }
-  pasteCells();
-  TUndoManager::manager()->endBlock();
+  TCellCmd::renumberDrawings(m_range.m_r0, m_range.m_c0, m_range.m_r1,
+                             m_range.m_c1,
+                             TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
 /*-- Overwrite Paste Cells --*/
-void TCellSelection::overWritePasteCells() {
-  int r0, c0, r1, c1;
-  getSelectedCells(r0, c0, r1, c1);
-
-  QClipboard *clipboard     = QApplication::clipboard();
-  const QMimeData *mimeData = clipboard->mimeData();
-
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  if (const TCellData *cellData = dynamic_cast<const TCellData *>(mimeData)) {
-    if (isEmpty())  // If the cell selection is empty, return.
-      return;
-
-    if (cellData->getCellCount() == 0) {
-      DVGui::error(QObject::tr("No data to paste."));
-      return;
-    }
-
-    XsheetViewer *viewer = TApp::instance()->getCurrentXsheetViewer();
-    if (viewer && !viewer->orientation()->isVerticalTimeline()) {
-      int cAdj = cellData->getColCount() - 1;
-      c0 -= cAdj;
-      c1 -= cAdj;
-    }
-
-    int oldR0 = r0;
-    int oldC0 = c0;
-    int oldR1 = r1;
-    int oldC1 = c1;
-
-    /*-- Check if each destination column is compatible with the corresponding
-     * copied cell --*/
-    if (!cellData->canChange(xsh, c0)) return;
-
-    // Check Circular References
-    int i;
-    for (i = 0; i < cellData->getCellCount(); i++) {
-      if (!xsh->checkCircularReferences(cellData->getCell(i))) continue;
-      DVGui::error(
-          QObject::tr("It is not possible to paste the cells: there is a "
-                      "circular reference."));
-      return;
-    }
-
-    /*---- Save CellData before pasting for Undo --*/
-    r1                    = r0 + cellData->getRowCount() - 1;
-    c1                    = c0 + cellData->getColCount() - 1;
-    TCellData *beforeData = new TCellData();
-    beforeData->setCells(xsh, r0, c0, r1, c1);
-
-    /*-- Set Insert to False to perform Overwrite paste
-            r1,c1 are resized according to the paste range
-    --*/
-    bool isPaste = pasteCellsWithoutUndo(r0, c0, r1, c1, false);
-
-    if (!isPaste) {
-      delete beforeData;
-      return;
-    }
-
-    /*-- For each column, check if the column was empty before paste --*/
-    std::vector<bool> areColumnsEmpty;
-    bool containsSoundColumn = false;
-    int c;
-    /*-- For each column after pasting --*/
-    for (c = c0; c <= c1; c++) {
-      TXshColumn *column = xsh->getColumn(c);
-      if (!column) {
-        areColumnsEmpty.push_back(false);
-        continue;
-      }
-      if (!containsSoundColumn && column->getSoundColumn())
-        containsSoundColumn = true;
-      int newCr0, newCr1;
-      /*-- Check if something was pasted into the new column --*/
-      column->getRange(newCr0, newCr1);
-      areColumnsEmpty.push_back(!column || column->isEmpty() ||
-                                (newCr0 == r0 && newCr1 == r1));
-    }
-    TUndoManager::manager()->beginBlock();
-
-    // make sure that the pasting levels are registered in the scene cast
-    // it may rename the level if there is another level with the same name
-    std::set<TXshLevel *> pastedLevels;
-    getLevelSetFromData(cellData, pastedLevels);
-    LevelCmd::addMissingLevelsToCast(pastedLevels);
-
-    /*-- r0,c0,r1,c1 is the pasted range, old ones are the selection range
-     * before paste --*/
-    TUndoManager::manager()->add(new OverwritePasteCellsUndo(
-        r0, c0, r1, c1, oldR0, oldC0, oldR1, oldC1, areColumnsEmpty, beforeData,
-        containsSoundColumn));
-    TUndoManager::manager()->endBlock();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    if (containsSoundColumn)
-      TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
-
-    delete beforeData;
-  } else
-    DVGui::error(QObject::tr("Cannot paste data \n Nothing to paste"));
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-}
+void TCellSelection::overWritePasteCells() { overwriteFromClipboard(false); }
 
 //-----------------------------------------------------------------------------
 // Special paste command - overwrite paste cell numbers only
 
-void TCellSelection::overwritePasteNumbers() {
+void TCellSelection::overwritePasteNumbers() { overwriteFromClipboard(true); }
+
+//-----------------------------------------------------------------------------
+
+void TCellSelection::overwriteFromClipboard(bool onlyNumbers) {
+  const TCellData *cellData =
+      dynamic_cast<const TCellData *>(QApplication::clipboard()->mimeData());
+  if (!cellData) {
+    DVGui::error(QObject::tr("Cannot paste data \n Nothing to paste"));
+    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+    return;
+  }
+  if (isEmpty()) return;
+
   int r0, c0, r1, c1;
   getSelectedCells(r0, c0, r1, c1);
-  if (c0 < 0) c0 = 0;  // Ignore camera column
+  if (onlyNumbers && c0 < 0) c0 = 0;  // Ignore camera column
 
-  QClipboard *clipboard     = QApplication::clipboard();
-  const QMimeData *mimeData = clipboard->mimeData();
+  // in the timeline the first column is at the bottom
+  XsheetViewer *viewer = TApp::instance()->getCurrentXsheetViewer();
+  if (viewer && !viewer->orientation()->isVerticalTimeline() &&
+      cellData->getCellCount() > 0) {
+    c0 -= cellData->getColCount() - 1;
+    c1 -= cellData->getColCount() - 1;
+  }
 
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  if (const TCellData *cellData = dynamic_cast<const TCellData *>(mimeData)) {
-    if (isEmpty()) return;
-
-    if (cellData->getCellCount() == 0) {
-      DVGui::error(QObject::tr("No data to paste."));
-      return;
-    }
-
-    XsheetViewer *viewer = TApp::instance()->getCurrentXsheetViewer();
-    if (viewer && !viewer->orientation()->isVerticalTimeline()) {
-      int cAdj = cellData->getColCount() - 1;
-      c0 -= cAdj;
-      c1 -= cAdj;
-    }
-
-    int oldR0 = r0;
-    int oldC0 = c0;
-    int oldR1 = r1;
-    int oldC1 = c1;
-
-    // Check if the copied cells are the same type as the target columns
-    if (!cellData->canChange(xsh, c0)) {
-      DVGui::error(
-          QObject::tr("It is not possible to paste the cells: "
-                      "Some column is locked or column type is not match."));
-      return;
-    }
-
-    // Check Circular References
-    int i;
-    for (i = 0; i < cellData->getCellCount(); i++) {
-      if (!xsh->checkCircularReferences(cellData->getCell(i))) continue;
-      DVGui::error(
-          QObject::tr("It is not possible to paste the cells: there is a "
-                      "circular reference."));
-      return;
-    }
-
-    // store celldata for undo
-    r1 = r0 + cellData->getRowCount() - 1;
-    if (cellData->getColCount() != 1 || c0 == c1)
-      c1 = c0 + cellData->getColCount() - 1;
-    TCellData *beforeData = new TCellData();
-    beforeData->setCells(xsh, r0, c0, r1, c1);
-
-    bool isPaste = pasteNumbersWithoutUndo(r0, c0, r1, c1);
-
-    if (!isPaste) {
-      delete beforeData;
-      return;
-    }
-
-    // r0,c0,r1,c1 : pasted region  oldR0,oldC0,oldR1,oldC1 : selected area
-    // before pasting
-    TUndoManager::manager()->add(new OverwritePasteNumbersUndo(
-        r0, c0, r1, c1, oldR0, oldC0, oldR1, oldC1, beforeData));
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-
-    delete beforeData;
-  } else
-    DVGui::error(QObject::tr("Cannot paste data \n Nothing to paste"));
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+  const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
+  const TCmdResult result =
+      onlyNumbers ? TCellCmd::pasteNumbers(*cellData, r0, c0, r1, c1, ctx)
+                  : TCellCmd::overwriteCells(*cellData, r0, c0, r1, c1, ctx);
+  if (!result.error.empty())
+    DVGui::error(QString::fromStdWString(result.error));
 }
 
 //-----------------------------------------------------------------------------
@@ -2781,17 +1899,8 @@ void TCellSelection::overwritePasteNumbers() {
 
 void TCellSelection::renameCells(TXshCell &cell) {
   if (isEmpty()) return;
-  int r0, c0, r1, c1;
-  getSelectedCells(r0, c0, r1, c1);
-  // register undo only if the cell is modified
-  if (checkIfCellsHaveTheSameContent(r0, c0, r1, c1, cell)) return;
-  TCellData *data = new TCellData();
-  TXsheet *xsh    = TApp::instance()->getCurrentXsheet()->getXsheet();
-  data->setCells(xsh, r0, c0, r1, c1);
-  RenameCellsUndo *undo = new RenameCellsUndo(this, data, cell);
-  undo->redo();
-
-  TUndoManager::manager()->add(undo);
+  TCellCmd::renameCells(m_range.m_r0, m_range.m_c0, m_range.m_r1, m_range.m_c1,
+                        {cell}, TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -2799,29 +1908,9 @@ void TCellSelection::renameCells(TXshCell &cell) {
 
 void TCellSelection::renameMultiCells(QList<TXshCell> &cells) {
   if (isEmpty()) return;
-  int r0, c0, r1, c1;
-  getSelectedCells(r0, c0, r1, c1);
-  assert(cells.size() == c1 - c0 + 1);
-  // register undo only if the cell is modified
-  bool somethingChanged = false;
-  for (int c = c0; c <= c1; c++) {
-    somethingChanged =
-        !checkIfCellsHaveTheSameContent(r0, c, r1, c, cells[c - c0]);
-    if (somethingChanged) break;
-  }
-  if (!somethingChanged) return;
-
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-  TUndoManager::manager()->beginBlock();
-  for (int c = c0; c <= c1; c++) {
-    TCellData *data = new TCellData();
-    data->setCells(xsh, r0, c, r1, c);
-    RenameCellsUndo *undo =
-        new RenameCellsUndo(r0, c, r1, c, data, cells[c - c0]);
-    undo->redo();
-    TUndoManager::manager()->add(undo);
-  }
-  TUndoManager::manager()->endBlock();
+  TCellCmd::renameCells(m_range.m_r0, m_range.m_c0, m_range.m_r1, m_range.m_c1,
+                        std::vector<TXshCell>(cells.begin(), cells.end()),
+                        TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -3087,63 +2176,9 @@ void TCellSelection::convertVectortoVector() {
 // Fill empty cells function
 void TCellSelection::fillEmptyCell() {
   if (isEmpty()) return;
-
-  // set up basics
-  bool initUndo = false;
-  TXsheet *xsh  = TApp::instance()->getCurrentXsheet()->getXsheet();
-  int r, r0, c0, c, r1, c1;
-
-  getSelectedCells(r0, c0, r1, c1);
-
-  for (c = c0; c <= c1; c++) {
-    TXshColumn *column = xsh->getColumn(c);
-    if (!column || column->isEmpty() || column->isLocked() ||
-        column->getSoundColumn())
-      continue;
-
-    for (r = r1; r >= r0; r--) {
-      int fillCount = 0;
-      TXshCell cell = xsh->getCell(r, c);
-
-      if (cell.isEmpty()) fillCount++;
-
-      int prevR = r - 1;
-      while (prevR >= 0) {
-        cell = xsh->getCell(prevR, c);
-        if (!cell.isEmpty()) break;
-
-        prevR--;
-        fillCount++;
-      }
-
-      // We've gone past the beginning of timeline without finding a cell.
-      // Do nothing, and end current column processing immediately.
-      if (prevR < 0) break;
-
-      // Adjacent cell is filled.  Move to next one.
-      if (!fillCount) continue;
-
-      // Ok, time fill
-      int startR = prevR + 1;
-      int endR   = startR + fillCount - 1;
-
-      if (!initUndo) {
-        initUndo = true;
-        TUndoManager::manager()->beginBlock();
-      }
-
-      FillEmptyCellUndo *undo = new FillEmptyCellUndo(startR, endR, c, cell);
-      TUndoManager::manager()->add(undo);
-      undo->redo();
-
-      // Let's skip cells we just filled
-      r = prevR;
-    }
-  }
-
-  if (initUndo) TUndoManager::manager()->endBlock();
-
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+  TCellCmd::fillEmptyCells(m_range.m_r0, m_range.m_c0, m_range.m_r1,
+                           m_range.m_c1,
+                           TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------

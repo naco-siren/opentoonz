@@ -5,287 +5,13 @@
 // Tnz6 includes
 #include "tapp.h"
 #include "xsheetviewer.h"
-#include "cellkeyframeselection.h"
-
-// TnzQt includes
-#include "historytypes.h"
-#include "toonzqt/tselectionhandle.h"
 
 // TnzLib includes
-#include "toonz/txsheethandle.h"
-#include "toonz/tscenehandle.h"
 #include "toonz/txsheet.h"
 #include "toonz/preferences.h"
 
-// TnzCore includes
-#include "tundo.h"
-
 // Qt includes
 #include <QPainter>
-
-//=============================================================================
-// KeyframeMover
-//-----------------------------------------------------------------------------
-
-KeyframeMover::KeyframeMover()
-    : m_qualifiers(eMoveKeyframes), m_lastKeyframeData(0) {}
-
-//-----------------------------------------------------------------------------
-
-KeyframeMover::~KeyframeMover() {
-  delete m_lastKeyframeData;
-  m_lastKeyframeData = 0;
-}
-
-//-----------------------------------------------------------------------------
-
-TXsheet *KeyframeMover::getXsheet() const {
-  return TApp::instance()->getCurrentXsheet()->getXsheet();
-}
-
-//-----------------------------------------------------------------------------
-
-void KeyframeMover::setKeyframes() {
-  TXsheet *xsh = getXsheet();
-  std::set<KeyframePosition>::iterator posIt;
-  for (auto const &key : m_lastKeyframes) {
-    int c = key.second;
-    TStageObjectId objId =
-        c >= 0 ? TStageObjectId::ColumnId(c)
-               : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    TStageObject *stObj = xsh->getStageObject(objId);
-    TStageObject::KeyframeMap keyframes;
-    stObj->getKeyframes(keyframes);
-    for (auto const &frame : keyframes) {
-      stObj->removeKeyframeWithoutUndo(frame.first);
-    }
-  }
-  m_lastKeyframeData->getKeyframes(m_lastKeyframes, xsh);
-}
-
-//-----------------------------------------------------------------------------
-
-void KeyframeMover::getKeyframes() {
-  TXsheet *xsh = getXsheet();
-  for (auto const &pos : m_startSelectedKeyframes) {
-    int c = pos.second;
-    TStageObjectId objId =
-        c >= 0 ? TStageObjectId::ColumnId(c)
-               : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    TStageObject *stObj = xsh->getStageObject(objId);
-    assert(stObj->isKeyframe(pos.first));
-    TStageObject::KeyframeMap keyframes;
-    stObj->getKeyframes(keyframes);
-    for (auto const &frame : keyframes) {
-      m_lastKeyframes.insert(KeyframePosition(frame.first, c));
-    }
-  }
-
-  if (m_lastKeyframeData) {
-    delete m_lastKeyframeData;
-    m_lastKeyframeData = 0;
-  }
-  m_lastKeyframeData = new TKeyframeData();
-  m_lastKeyframeData->setKeyframes(m_lastKeyframes, xsh);
-}
-
-//-----------------------------------------------------------------------------
-
-void KeyframeMover::start(TKeyframeSelection *selection, int qualifiers) {
-  selection->unselectLockedColumn();
-  m_qualifiers                                     = qualifiers;
-  std::set<TKeyframeSelection::Position> positions = selection->getSelection();
-  m_startSelectedKeyframes                         = positions;
-  getKeyframes();
-}
-
-//-----------------------------------------------------------------------------
-// If can't move keyframe return false; otherwise move keyframe
-bool KeyframeMover::moveKeyframes(
-    int dr, std::set<TKeyframeSelection::Position> &newPositions,
-    TKeyframeSelection *selection) {
-  // return if there is no movement
-  if (dr == 0) return false;
-  TXsheet *xsh = getXsheet();
-  std::set<TKeyframeSelection::Position> positions;
-  if (selection)
-    positions = selection->getSelection();
-  else
-    positions = m_startSelectedKeyframes;
-  if (positions.empty()) return false;
-  std::set<TKeyframeSelection::Position>::iterator posIt;
-
-  if (m_qualifiers & eMoveKeyframes) {
-    for (posIt = positions.begin(); posIt != positions.end(); ++posIt) {
-      int c = posIt->second;
-      int r = posIt->first;
-      TStageObjectId objId =
-          c >= 0 ? TStageObjectId::ColumnId(c)
-                 : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-      TStageObject *stObj = xsh->getStageObject(objId);
-      if (r + dr < 0) {
-        dr = -r;
-        // dragging backward stops when the selection reaches the first frame
-        if (dr == 0) return false;
-      }
-      if (stObj->isKeyframe(r + dr)) {
-        if (m_qualifiers & eCopyKeyframes) return false;
-        // occupying key may be dragged one which is to be moved out
-        else if (positions.count(TKeyframeSelection::Position(r + dr, c)) == 0)
-          return false;
-      }
-    }
-
-    bool firstTime = false;
-
-    // move keys from the end of the selection on dragging forward
-    if (dr > 0) {
-      for (std::set<TKeyframeSelection::Position>::reverse_iterator revIt =
-               positions.rbegin();
-           revIt != positions.rend(); ++revIt) {
-        int c = revIt->second;
-        int r = revIt->first;
-        TStageObjectId objId =
-            c >= 0 ? TStageObjectId::ColumnId(c)
-                   : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-        TStageObject *stObj = xsh->getStageObject(objId);
-        if (m_qualifiers & eCopyKeyframes) {
-          firstTime = true;
-          stObj->setKeyframeWithoutUndo(r + dr, stObj->getKeyframe(r));
-        } else
-          stObj->moveKeyframe(r + dr, r);
-        newPositions.insert(TKeyframeSelection::Position(r + dr, c));
-      }
-    } else {  // ... and vice versa
-      for (posIt = positions.begin(); posIt != positions.end(); ++posIt) {
-        int c = posIt->second;
-        int r = posIt->first;
-        TStageObjectId objId =
-            c >= 0 ? TStageObjectId::ColumnId(c)
-                   : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-        TStageObject *stObj = xsh->getStageObject(objId);
-        if (m_qualifiers & eCopyKeyframes) {
-          firstTime = true;
-          stObj->setKeyframeWithoutUndo(r + dr, stObj->getKeyframe(r));
-        } else
-          stObj->moveKeyframe(r + dr, r);
-        newPositions.insert(TKeyframeSelection::Position(r + dr, c));
-      }
-    }
-    if (firstTime) {
-      m_qualifiers = 0;
-      m_qualifiers = eMoveKeyframes;
-    }
-    return true;
-  }
-
-  setKeyframes();
-  bool notChange = false;
-  for (posIt = m_startSelectedKeyframes.begin();
-       posIt != m_startSelectedKeyframes.end(); ++posIt) {
-    int c = posIt->second;
-    int r = posIt->first;
-    TStageObjectId objId =
-        c >= 0 ? TStageObjectId::ColumnId(c)
-               : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    TStageObject *stObj    = xsh->getStageObject(objId);
-    if (r + dr < 0) dr     = -r;
-    if (dr == 0) notChange = true;
-    newPositions.insert(TKeyframeSelection::Position(r, c));
-  }
-  if (notChange) return true;
-
-  newPositions.clear();
-  for (posIt = m_startSelectedKeyframes.begin();
-       posIt != m_startSelectedKeyframes.end(); ++posIt) {
-    int c = posIt->second;
-    int r = posIt->first;
-    TStageObjectId objId =
-        c >= 0 ? TStageObjectId::ColumnId(c)
-               : TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    TStageObject *stObj = xsh->getStageObject(objId);
-
-    if (m_qualifiers & eOverwriteKeyframes) {
-      stObj->removeKeyframeWithoutUndo(r + dr);
-      if (m_qualifiers & eCopyKeyframes)
-        stObj->setKeyframeWithoutUndo(r + dr, stObj->getKeyframe(r));
-      else
-        stObj->moveKeyframe(r + dr, r);
-      newPositions.insert(TKeyframeSelection::Position(r + dr, c));
-    } else if (m_qualifiers & eInsertKeyframes) {
-      int s                           = r;
-      TStageObject::Keyframe keyframe = stObj->getKeyframe(r);
-      if (!(m_qualifiers & eCopyKeyframes)) stObj->removeKeyframeWithoutUndo(r);
-      std::set<int> keyframeToShift;
-      while (stObj->isKeyframe(s + dr) && s + dr != r) {
-        keyframeToShift.insert(s + dr);
-        s++;
-      }
-      stObj->moveKeyframes(keyframeToShift, 1);
-      stObj->setKeyframeWithoutUndo(r + dr, keyframe);
-      newPositions.insert(TKeyframeSelection::Position(r + dr, c));
-    }
-  }
-
-  return true;
-}
-
-//=============================================================================
-namespace {
-//-----------------------------------------------------------------------------
-
-//=============================================================================
-// UndoMoveKeyFrame
-//-----------------------------------------------------------------------------
-
-class UndoMoveKeyFrame final : public TUndo {
-  typedef std::set<TKeyframeSelection::Position> Positions;
-  int m_dr;
-  KeyframeMover *m_mover;
-  // the selected keyframes before the drag and after it
-  Positions m_before, m_after;
-
-public:
-  UndoMoveKeyFrame(int dr, KeyframeMover *mover, const Positions &before,
-                   const Positions &after)
-      : m_dr(dr), m_mover(mover), m_before(before), m_after(after) {}
-
-  void undo() const override {
-    m_mover->undoMoveKeyframe();
-    select(m_before);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    std::set<TKeyframeSelection::Position> newPositions;
-    m_mover->moveKeyframes(m_dr, newPositions);
-    select(m_after);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  // The keyframes as the drag found them or left them, if keyframes are
-  // selected (known issue 155: the selection stayed where it was). Of a
-  // selection of cells and keyframes, the keyframes: the cells are the
-  // cells' drag's.
-  static void select(const Positions &positions) {
-    TSelection *selection =
-        TApp::instance()->getCurrentSelection()->getSelection();
-    TKeyframeSelection *keys = dynamic_cast<TKeyframeSelection *>(selection);
-    if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection))
-      keys = both->getKeyframeSelection();
-    if (keys) keys->m_positions = positions;
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Move Keyframe")).toStdWString(); }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-}  // namespace
-//-----------------------------------------------------------------------------
 
 //=============================================================================
 // KeyframeMoverTool
@@ -294,14 +20,12 @@ public:
 KeyframeMoverTool::KeyframeMoverTool(XsheetViewer *viewer, bool justMovement)
     : XsheetGUI::DragTool(viewer)
     , m_startSelection()
-    , m_offset(0)
     , m_firstRow(0)
     , m_selecting(false)
     , m_startPos()
     , m_curPos()
     , m_firstKeyframeMovement(false)
     , m_justMovement(justMovement) {
-  m_mover    = new KeyframeMover();
   m_firstCol = Preferences::instance()->isXsheetCameraColumnVisible() ? -1 : 0;
 }
 
@@ -417,21 +141,6 @@ bool KeyframeMoverTool::canMove(const TPoint &pos) {
 
 //-----------------------------------------------------------------------------
 
-void KeyframeMoverTool::onCellChange(int row, int col) {
-  int lastRow  = getSelection()->getFirstRow() + m_offset;
-  int firstRow = m_startSelection.getFirstRow() + m_offset;
-  int dr       = row - lastRow;
-  int dfr      = row - firstRow;
-  int d = (m_mover->getQualifiers() & KeyframeMover::eMoveKeyframes) ? dr : dfr;
-  std::set<TKeyframeSelection::Position> newPositions;
-  bool ret = m_mover->moveKeyframes(d, newPositions, getSelection());
-  if (!ret) return;
-  getSelection()->m_positions.clear();
-  getSelection()->m_positions.swap(newPositions);
-}
-
-//-----------------------------------------------------------------------------
-
 void KeyframeMoverTool::onClick(const QMouseEvent *event) {
   m_firstKeyframeMovement   = true;
   m_selecting               = false;
@@ -454,8 +163,6 @@ void KeyframeMoverTool::onClick(const QMouseEvent *event) {
     }
     getSelection()->makeCurrent();
   }
-  if (!getSelection()->isEmpty())
-    m_offset       = row - getSelection()->getFirstRow();
   m_startSelection = *getSelection();
   getViewer()->update();
   m_startPos = TPointD(event->pos().x(), event->pos().y());
@@ -475,19 +182,18 @@ void KeyframeMoverTool::onDrag(const QMouseEvent *e) {
     rectSelect(row, col);
   else {
     if (m_firstKeyframeMovement) {
-      int qualifiers = 0;
-      if (e->modifiers() & Qt::ControlModifier)
-        qualifiers |= KeyframeMover::eCopyKeyframes;
-      if (e->modifiers() & Qt::ShiftModifier)
-        qualifiers |= KeyframeMover::eInsertKeyframes;
-      else if (e->modifiers() & Qt::AltModifier)
-        qualifiers |= KeyframeMover::eOverwriteKeyframes;
-      else
-        qualifiers |= KeyframeMover::eMoveKeyframes;
-      m_mover->start(getSelection(), qualifiers);
+      const Qt::KeyboardModifiers modifiers = e->modifiers();
+      m_mover.start(
+          getSelection()->getSelection(),
+          (modifiers & Qt::ShiftModifier) ? TKeyframeCmd::Mover::Insert
+          : (modifiers & Qt::AltModifier) ? TKeyframeCmd::Mover::Overwrite
+                                          : TKeyframeCmd::Mover::Move,
+          modifiers & Qt::ControlModifier,
+          TApp::instance()->getXsheetCmdContext());
     }
     m_firstKeyframeMovement = false;
-    onCellChange(row, col);
+    if (m_mover.moveTo(row - m_firstRow))
+      getSelection()->getSelection() = m_mover.getPositions();
     refreshCellsArea();
   }
 }
@@ -500,15 +206,7 @@ void KeyframeMoverTool::onRelease(const CellPosition &pos) {
     getViewer()->updateCells();
     return;
   }
-  m_offset = 0;
-  int dr   = getSelection()->getFirstRow() - m_startSelection.getFirstRow();
-  if (dr) {
-    TUndoManager::manager()->add(new UndoMoveKeyFrame(
-        dr, m_mover, m_startSelection.getSelection(),
-        getSelection()->getSelection()));
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
+  m_mover.finish();
 }
 
 //-----------------------------------------------------------------------------

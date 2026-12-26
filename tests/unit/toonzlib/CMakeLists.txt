@@ -12,6 +12,7 @@ file(GLOB NEXTTOONZ_TOONZLIB_TEST_SOURCES CONFIGURE_DEPENDS
 add_executable(nexttoonz_toonzlib_tests
     toonzlib_test_main.cpp
     toonzlib_test_env.h
+    xsheet_cmds_env.h
     ${NEXTTOONZ_TOONZLIB_TEST_SOURCES}
     # the same checks as the core tests without Qt (see ../CMakeLists.txt)
     ${NEXTTOONZ_VECTOR_NOQT_TEST}

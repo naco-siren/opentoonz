@@ -16,6 +16,8 @@
 #include "tunit.h"
 
 // TnzLib includes
+#include "toonz/tkeyframecmd.h"
+#include "toonz/tsheetcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/tcolumnhandle.h"
@@ -62,20 +64,11 @@
 #include "duplicatepopup.h"
 #include "menubarcommandids.h"
 #include "columncommand.h"
-#include "xshcellviewer.h"  // SetCellMarkUndo
 #include "navtageditorpopup.h"
 
 // Qt includes
 #include <QClipboard>
 
-// tcg includes
-#include "tcg/boost/range_utility.h"
-
-// boost includes
-#include <boost/range/adaptor/filtered.hpp>
-#include <boost/range/adaptor/transformed.hpp>
-
-namespace ba = boost::adaptors;
 using namespace std;  // Please, remove
 
 //*****************************************************************************
@@ -100,19 +93,6 @@ void getColumns(std::vector<int> &columns) {
     if (!selection || selection->isColumnSelected(c)) columns.push_back(c);
 }
 
-bool isKeyframe(int r, int c) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  TStageObjectId objectId =
-      (c == -1) ? TStageObjectId::CameraId(xsh->getCameraColumnIndex())
-                : TStageObjectId::ColumnId(c);
-
-  TStageObject *object = xsh->getStageObject(objectId);
-  assert(object);
-
-  return object->isKeyframe(r);
-}
-
 }  // namespace
 
 //*****************************************************************************
@@ -120,104 +100,6 @@ bool isKeyframe(int r, int c) {
 //*****************************************************************************
 
 namespace XshCmd {
-
-class InsertSceneFrameUndo : public TUndo {
-protected:
-  int m_frame;
-
-public:
-  InsertSceneFrameUndo(int frame) : m_frame(frame) {}
-
-  void undo() const override {
-    doRemoveSceneFrame(m_frame);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    doInsertSceneFrame(m_frame);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Insert Frame  at Frame %1")
-        .arg(QString::number(m_frame + 1))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-protected:
-  static void doInsertSceneFrame(int frame);
-  static void doRemoveSceneFrame(int frame);
-};
-
-//-----------------------------------------------------------------------------
-
-void InsertSceneFrameUndo::doInsertSceneFrame(int frame) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  int c, colsCount = xsh->getColumnCount();
-  for (c = -1; c < colsCount; ++c) {
-    TStageObjectId objectId;
-
-    if (c == -1)
-      objectId = TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    else {
-      objectId = TStageObjectId::ColumnId(c);
-
-      xsh->insertCells(frame, c);
-      xsh->setCell(frame, c, xsh->getCell(frame + 1, c));
-    }
-
-    if (!xsh->getColumn(c) || xsh->getColumn(c)->isLocked()) continue;
-
-    if (TStageObject *obj = xsh->getStageObject(objectId))
-      insertFrame(obj, frame);
-  }
-
-  xsh->getNavigationTags()->shiftTags(frame, 1);
-}
-
-//-----------------------------------------------------------------------------
-
-void InsertSceneFrameUndo::doRemoveSceneFrame(int frame) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  for (int c = -1; c != xsh->getColumnCount(); ++c) {
-    TStageObjectId objectId;
-
-    if (c == -1)
-      objectId = TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    else {
-      objectId = TStageObjectId::ColumnId(c);
-
-      xsh->removeCells(frame, c);
-    }
-
-    if (!xsh->getColumn(c) || xsh->getColumn(c)->isLocked()) continue;
-
-    if (TStageObject *pegbar = xsh->getStageObject(objectId))
-      removeFrame(pegbar, frame);
-  }
-
-  if (xsh->isFrameTagged(frame)) xsh->getNavigationTags()->removeTag(frame);
-  xsh->getNavigationTags()->shiftTags(frame, -1);
-}
-
-//-----------------------------------------------------------------------------
-
-static void insertSceneFrame(int frame) {
-  InsertSceneFrameUndo *undo = new InsertSceneFrameUndo(frame);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-}
-
-//=============================================================================
 
 class ToggleCurrentTimeIndicatorCommand final : public MenuItemHandler {
 public:
@@ -238,7 +120,7 @@ public:
   InsertSceneFrameCommand() : MenuItemHandler(MI_InsertSceneFrame) {}
   void execute() override {
     int frame = TApp::instance()->getCurrentFrame()->getFrame();
-    XshCmd::insertSceneFrame(frame);
+    TSheetCmd::insertFrame(frame, TApp::instance()->getXsheetCmdContext());
   }
 } insertSceneFrameCommand;
 
@@ -246,101 +128,13 @@ public:
 //    RemoveSceneFrame  command
 //*****************************************************************************
 
-class RemoveSceneFrameUndo final : public InsertSceneFrameUndo {
-  std::vector<TXshCell> m_cells;
-  std::vector<TStageObject::Keyframe> m_keyframes;
-  NavigationTags::Tag m_tag;
-
-public:
-  RemoveSceneFrameUndo(int frame) : InsertSceneFrameUndo(frame) {
-    // Store cells and TStageObject::Keyframe that will be canceled
-
-    TXsheet *xsh  = TApp::instance()->getCurrentXsheet()->getXsheet();
-    int colsCount = xsh->getColumnCount();
-
-    m_cells.resize(colsCount);
-    m_keyframes.resize(colsCount + 1);
-    m_tag = xsh->getNavigationTags()->getTag(frame);
-
-    // Inserting the eventual camera keyframe at the end
-    TStageObject *cameraObj = xsh->getStageObject(
-        TStageObjectId::CameraId(xsh->getCameraColumnIndex()));
-    if (cameraObj->isKeyframe(m_frame))
-      m_keyframes[colsCount] = cameraObj->getKeyframe(m_frame);
-
-    for (int c = 0; c != colsCount; ++c) {
-      // Store cell
-      m_cells[c] = xsh->getCell(m_frame, c);
-
-      // Store stage object keyframes
-      TStageObject *obj = xsh->getStageObject(TStageObjectId::ColumnId(c));
-      if (obj->isKeyframe(m_frame)) m_keyframes[c] = obj->getKeyframe(m_frame);
-    }
-  }
-
-  void redo() const override { InsertSceneFrameUndo::undo(); }
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-    // Insert an empty frame, need space for our stored stuff
-    doInsertSceneFrame(m_frame);
-
-    // Insert cells
-    int cellsCount = m_cells.size();
-
-    // Deal with the eventual camera keyframe
-    if (m_keyframes[cellsCount].m_isKeyframe) {
-      TStageObject *cameraObj = xsh->getStageObject(
-          TStageObjectId::CameraId(xsh->getCameraColumnIndex()));
-      cameraObj->setKeyframeWithoutUndo(m_frame, m_keyframes[cellsCount]);
-    }
-
-    for (int c = 0; c != cellsCount; ++c) {
-      xsh->setCell(m_frame, c, m_cells[c]);
-
-      if (m_keyframes[c].m_isKeyframe) {
-        TStageObject *obj = xsh->getStageObject(TStageObjectId::ColumnId(c));
-        obj->setKeyframeWithoutUndo(m_frame, m_keyframes[c]);
-      }
-    }
-
-    // Restore tag if there was one
-    if (m_tag.m_frame != -1)
-      xsh->getNavigationTags()->addTag(m_tag.m_frame, m_tag.m_label);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override {
-    return 10 << 10;
-  }  // Gave up exact calculation. Say ~ 10 kB?
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Frame  at Frame %1")
-        .arg(QString::number(m_frame + 1))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-static void removeSceneFrame(int frame) {
-  RemoveSceneFrameUndo *undo = new RemoveSceneFrameUndo(frame);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-}
-
-//=============================================================================
-
 class RemoveSceneFrameCommand final : public MenuItemHandler {
 public:
   RemoveSceneFrameCommand() : MenuItemHandler(MI_RemoveSceneFrame) {}
   void execute() override {
     int frame = TApp::instance()->getCurrentFrame()->getFrame();
-    XshCmd::removeSceneFrame(frame);
+    TSheetCmd::removeFrames(frame, frame,
+                            TApp::instance()->getXsheetCmdContext());
   }
 } removeSceneFrameCommand;
 
@@ -361,18 +155,8 @@ public:
     TCellSelection::Range range = selection->getSelectedCells();
     if (range.getRowCount() < 2) return;
 
-    TXsheet *xsh           = TApp::instance()->getCurrentXsheet()->getXsheet();
-    bool hasExposedContent = false;
-    for (int row = range.m_r0; row <= range.m_r1 && !hasExposedContent; ++row) {
-      for (int col = 0; col < xsh->getColumnCount(); ++col) {
-        if (!xsh->getCell(row, col).isEmpty()) {
-          hasExposedContent = true;
-          break;
-        }
-      }
-    }
-
-    if (hasExposedContent) {
+    const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
+    if (TSheetCmd::hasCells(range.m_r0, range.m_r1, ctx)) {
       QString question = QObject::tr(
           "The selected Xsheet frames contain exposed content. Removing them "
           "will remove these rows across all columns and shift later frames "
@@ -382,8 +166,7 @@ public:
       if (ret != 1) return;
     }
 
-    TUndoScopedBlock undoBlock;
-    for (int row = range.m_r1; row >= range.m_r0; --row) removeSceneFrame(row);
+    TSheetCmd::removeFrames(range.m_r0, range.m_r1, ctx);
 
     selection->selectCells(range.m_r0, range.m_c0, range.m_r0, range.m_c1);
     TApp::instance()->getCurrentSelection()->notifySelectionChanged();
@@ -391,136 +174,18 @@ public:
 } removeSelectedSceneFramesCommand;
 
 //*****************************************************************************
-//    GlobalKeyframeUndo  definition
-//*****************************************************************************
-
-class GlobalKeyframeUndo : public TUndo {
-public:
-  GlobalKeyframeUndo(int frame) : m_frame(frame) {}
-
-  int getSize() const override {
-    return sizeof(*this) + m_columns.size() * sizeof(int);
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-protected:
-  std::vector<int> m_columns;
-  int m_frame;
-
-protected:
-  static void doInsertGlobalKeyframes(int frame,
-                                      const std::vector<int> &columns);
-  static void doRemoveGlobalKeyframes(int frame,
-                                      const std::vector<int> &columns);
-};
-
-//-----------------------------------------------------------------------------
-
-void GlobalKeyframeUndo::doInsertGlobalKeyframes(
-    int frame, const std::vector<int> &columns) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  for (const int c : columns) {
-    TStageObjectId objectId;
-
-    TXshColumn *column = xsh->getColumn(c);
-    if (column && column->getSoundColumn()) continue;
-
-    if (c == -1)
-      objectId = TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    else
-      objectId = TStageObjectId::ColumnId(c);
-
-    TXshColumn *xshColumn = xsh->getColumn(c);
-    if (!xshColumn || xshColumn->isLocked() ||
-        (xshColumn->isCellEmpty(frame) && !objectId.isCamera()))
-      continue;
-
-    TStageObject *obj = xsh->getStageObject(objectId);
-    obj->setKeyframeWithoutUndo(frame);
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void GlobalKeyframeUndo::doRemoveGlobalKeyframes(
-    int frame, const std::vector<int> &columns) {
-  TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-  for (const int c : columns) {
-    TStageObjectId objectId;
-
-    TXshColumn *column = xsh->getColumn(c);
-    if (column && column->getSoundColumn()) continue;
-
-    if (c == -1)
-      objectId = TStageObjectId::CameraId(xsh->getCameraColumnIndex());
-    else
-      objectId = TStageObjectId::ColumnId(c);
-
-    if (xsh->getColumn(c) && xsh->getColumn(c)->isLocked()) continue;
-
-    TStageObject *obj = xsh->getStageObject(objectId);
-    obj->removeKeyframeWithoutUndo(frame);
-  }
-}
-
-//*****************************************************************************
 //    InsertGlobalKeyframe  command
 //*****************************************************************************
-
-class InsertGlobalKeyframeUndo final : public GlobalKeyframeUndo {
-public:
-  InsertGlobalKeyframeUndo(int frame, const std::vector<int> &columns)
-      : GlobalKeyframeUndo(frame) {
-    tcg::substitute(
-        m_columns,
-        columns | ba::filtered([frame](int c){ return !isKeyframe(frame, c); }));
-  }
-
-  void redo() const override {
-    doInsertGlobalKeyframes(m_frame, m_columns);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void undo() const override {
-    doRemoveGlobalKeyframes(m_frame, m_columns);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Insert Multiple Keys  at Frame %1")
-        .arg(QString::number(m_frame + 1))).toStdWString();
-  }
-};
-
-//-----------------------------------------------------------------------------
-
-static void insertGlobalKeyframe(int frame) {
-  std::vector<int> columns;
-  ::getColumns(columns);
-
-  if (columns.empty()) return;
-
-  TUndo *undo = new InsertGlobalKeyframeUndo(frame, columns);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-}
-
-//=============================================================================
 
 class InsertGlobalKeyframeCommand final : public MenuItemHandler {
 public:
   InsertGlobalKeyframeCommand() : MenuItemHandler(MI_InsertGlobalKeyframe) {}
   void execute() override {
     int frame = TApp::instance()->getCurrentFrame()->getFrame();
-    XshCmd::insertGlobalKeyframe(frame);
+    std::vector<int> columns;
+    getColumns(columns);
+    TKeyframeCmd::insertKeyframes(frame, columns,
+                                  TApp::instance()->getXsheetCmdContext());
   }
 } insertGlobalKeyframeCommand;
 
@@ -528,448 +193,38 @@ public:
 //    RemoveGlobalKeyframe  command
 //*****************************************************************************
 
-class RemoveGlobalKeyframeUndo final : public GlobalKeyframeUndo {
-  std::vector<TStageObject::Keyframe> m_keyframes;
-
-public:
-  RemoveGlobalKeyframeUndo(int frame, const std::vector<int> &columns)
-      : GlobalKeyframeUndo(frame) {
-    struct locals {
-      static TStageObject::Keyframe getKeyframe(int r, int c) {
-        TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-        TStageObjectId objectId =
-            (c == -1) ? TStageObjectId::CameraId(xsh->getCameraColumnIndex())
-                      : TStageObjectId::ColumnId(c);
-
-        TStageObject *object = xsh->getStageObject(objectId);
-        assert(object);
-
-        return object->getKeyframe(r);
-      }
-    };  // locals
-
-    tcg::substitute(m_columns,
-                    columns | ba::filtered([frame](int c){ return isKeyframe(frame, c); }));
-
-    tcg::substitute(m_keyframes,
-                    m_columns | ba::transformed([frame](int c){ return locals::getKeyframe(frame, c); }));
-  }
-
-  void redo() const override {
-    doRemoveGlobalKeyframes(m_frame, m_columns);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-
-    int c, cCount = int(m_columns.size());
-    for (c = 0; c != cCount; ++c) {
-      int col = m_columns[c];
-
-      TStageObjectId objectId =
-          (col == -1) ? TStageObjectId::CameraId(xsh->getCameraColumnIndex())
-                      : TStageObjectId::ColumnId(col);
-
-      TStageObject *object = xsh->getStageObject(objectId);
-      object->setKeyframeWithoutUndo(m_frame, m_keyframes[c]);
-    }
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override {
-    return GlobalKeyframeUndo::getSize() +
-           m_keyframes.size() * sizeof(TStageObject::Keyframe);
-  }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Remove Multiple Keys  at Frame %1")
-        .arg(QString::number(m_frame + 1))).toStdWString();
-  }
-};
-
-//-----------------------------------------------------------------------------
-
-static void removeGlobalKeyframe(int frame) {
-  std::vector<int> columns;
-  ::getColumns(columns);
-
-  if (columns.empty()) return;
-
-  TUndo *undo = new RemoveGlobalKeyframeUndo(frame, columns);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-}
-
-//=============================================================================
-
 class RemoveGlobalKeyframeCommand final : public MenuItemHandler {
 public:
   RemoveGlobalKeyframeCommand() : MenuItemHandler(MI_RemoveGlobalKeyframe) {}
   void execute() override {
     int frame = TApp::instance()->getCurrentFrame()->getFrame();
-    XshCmd::removeGlobalKeyframe(frame);
+    std::vector<int> columns;
+    getColumns(columns);
+    TKeyframeCmd::removeKeyframes(frame, columns,
+                                  TApp::instance()->getXsheetCmdContext());
   }
 } removeGlobalKeyframeCommand;
 
 //============================================================
 //	Drawing Substitution
 //============================================================
-class DrawingSubtitutionUndo final : public TUndo {
-private:
-  int m_direction, m_row, m_col;
-  TCellSelection::Range m_range;
-  bool m_selected;
-  std::vector<std::pair<int, int>> emptyCells;
 
-public:
-  DrawingSubtitutionUndo(int dir, TCellSelection::Range range, int row, int col,
-                         bool selected)
-      : m_direction(dir)
-      , m_range(range)
-      , m_row(row)
-      , m_col(col)
-      , m_selected(selected) {
-    TXsheet *xsh = TApp::instance()->getCurrentScene()->getScene()->getXsheet();
-    int tempCol, tempRow;
-    int c = m_range.m_c0;
-    int r = m_range.m_r0;
-    while (c <= m_range.m_c1) {
-      tempCol = c;
-      while (r <= m_range.m_r1) {
-        tempRow = r;
-        if (xsh->getCell(tempRow, tempCol).isEmpty()) {
-          emptyCells.push_back(std::make_pair(tempRow, tempCol));
-        }
-        r++;
-      }
-      r = m_range.m_r0;
-      c++;
-    }
-  }
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentScene()->getScene()->getXsheet();
-
-    if (!m_selected) {
-      changeDrawing(-m_direction, m_row, m_col);
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-      TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      return;
-    }
-    int col, row;
-    int c = m_range.m_c0;
-    int r = m_range.m_r0;
-    while (c <= m_range.m_c1) {
-      col = c;
-      while (r <= m_range.m_r1) {
-        row        = r;
-        bool found = false;
-        for (int i = 0; i < emptyCells.size(); i++) {
-          if (emptyCells[i].first == row && emptyCells[i].second == col) {
-            xsh->clearCells(row, col);
-            found = true;
-          }
-        }
-        if (found) {
-          r++;
-          continue;
-        }
-        changeDrawing(-m_direction, row, col);
-        r++;
-      }
-      r = m_range.m_r0;
-      c++;
-    }
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  void redo() const override {
-    if (!m_selected) {
-      changeDrawing(m_direction, m_row, m_col);
-      TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-      return;
-    }
-
-    int col, row;
-    int c = m_range.m_c0;
-    int r = m_range.m_r0;
-    while (c <= m_range.m_c1) {
-      col = c;
-      while (r <= m_range.m_r1) {
-        row = r;
-        changeDrawing(m_direction, row, col);
-        r++;
-      }
-      r = m_range.m_r0;
-      c++;
-    }
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Change current drawing %1")
-        .arg(QString::number(m_direction))).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-
-protected:
-  static bool changeDrawing(int delta, int row, int col);
-  static void setDrawing(const TFrameId &fid, int row, int col, TXshCell cell,
-                         TXshLevel *level);
-  friend class DrawingSubtitutionGroupUndo;
-};
-
-//============================================================
-
-class DrawingSubtitutionGroupUndo final : public TUndo {
-private:
-  int m_direction;
-  int m_row;
-  int m_col;
-  int m_count;
-  bool m_selected;
-  TCellSelection::Range m_range;
-  std::vector<std::pair<int, int>> emptyCells;
-  typedef std::map<std::pair<int, int>, int> FramesMap;
-  FramesMap m_frameRanges;
-
-public:
-  DrawingSubtitutionGroupUndo(int dir, int row, int col, bool selected,
-                              TCellSelection::Range range)
-      : m_direction(dir)
-      , m_col(col)
-      , m_row(row)
-      , m_selected(selected)
-      , m_range(range) {
-    TXsheet *xsh =
-        TTool::getApplication()->getCurrentScene()->getScene()->getXsheet();
-
-    if (!selected) {
-      m_range.m_c0 = col;
-      m_range.m_r0 = row;
-      m_range.m_c1 = col;
-      m_range.m_r1 = row;
-    }
-
-    for (int c = m_range.m_c0; c <= m_range.m_c1; c++) {
-      for (int r = m_range.m_r0; r <= m_range.m_r1; r++) {
-        TXshCell baseCell = xsh->getCell(r, c);
-
-        // Find the 1st populated cell in the column
-        if (baseCell.isEmpty()) continue;
-
-        FramesMap::key_type frameBaseKey(r, c);
-        int frameCount    = 1;
-        TXshCell nextCell = xsh->getCell((r + frameCount), c);
-        while (nextCell == baseCell ||
-               (nextCell.isEmpty() && (r + frameCount) <= m_range.m_r1)) {
-          if (nextCell.isEmpty())
-            emptyCells.push_back(std::make_pair((r + frameCount), c));
-
-          frameCount++;
-          nextCell = xsh->getCell((r + frameCount), c);
-        }
-        m_frameRanges.insert(std::make_pair(frameBaseKey, 0));
-        m_frameRanges[frameBaseKey] = frameCount;
-        r = r + (frameCount - 1);  // Skip frames in range we've processed
-      }
-    }
-  }
-
-  void undo() const override {
-    TXsheet *xsh =
-        TTool::getApplication()->getCurrentScene()->getScene()->getXsheet();
-    FramesMap::const_iterator ct;
-    for (ct = m_frameRanges.begin(); ct != m_frameRanges.end(); ++ct) {
-      int n = 0;
-      while (n < ct->second) {
-        int row = ct->first.first + n;
-        int col = ct->first.second;
-        std::vector<std::pair<int, int>>::const_iterator it;
-        bool found = false;
-        for (it = emptyCells.begin(); it != emptyCells.end(); ++it) {
-          if (it->first == row && it->second == col) {
-            xsh->clearCells(row, col);
-            found = true;
-          }
-        }
-
-        if (!found)
-          DrawingSubtitutionUndo::changeDrawing(-m_direction, row, col);
-        n++;
-      }
-    }
-
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  void redo() const override {
-    FramesMap::const_iterator ct;
-    for (ct = m_frameRanges.begin(); ct != m_frameRanges.end(); ++ct) {
-      int n = 0;
-      while (n < ct->second) {
-        int row = ct->first.first + n;
-        int col = ct->first.second;
-        DrawingSubtitutionUndo::changeDrawing(m_direction, row, col);
-        n++;
-      }
-    }
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Change current drawing %1")
-        .arg(QString::number(m_direction))).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//============================================================
-
-bool DrawingSubtitutionUndo::changeDrawing(int delta, int row, int col) {
-  TTool::Application *app = TTool::getApplication();
-  TXsheet *xsh            = app->getCurrentScene()->getScene()->getXsheet();
-  TXshCell cell           = xsh->getCell(row, col);
-  bool usePrevCell        = false;
-  if (cell.isEmpty()) {
-    TXshCell prevCell = xsh->getCell(row - 1, col);
-    if (prevCell.isEmpty() || !(prevCell.m_level->getSimpleLevel() ||
-                                prevCell.m_level->getChildLevel() ||
-                                prevCell.m_level->getSoundTextLevel()))
-      return false;
-    cell        = prevCell;
-    usePrevCell = true;
-  } else if (!cell.m_level || !(cell.m_level->getSimpleLevel() ||
-                                cell.m_level->getChildLevel() ||
-                                cell.m_level->getSoundTextLevel()))
-    return false;
-  TXshLevel *level = cell.m_level->getSimpleLevel();
-  if (!level) level = cell.m_level->getChildLevel();
-  if (!level) level = cell.m_level->getSoundTextLevel();
-
-  std::vector<TFrameId> fids;
-  int framesTextSize = 0;
-  int n, index;
-  bool usingSoundText = false;
-  TFrameId cellFrameId;
-  if (cell.m_level->getSimpleLevel())
-    cell.m_level->getSimpleLevel()->getFids(fids);
-  if (cell.m_level->getChildLevel())
-    cell.m_level->getChildLevel()->getFids(fids);
-  if (cell.m_level->getSoundTextLevel()) {
-    n              = cell.m_level->getSoundTextLevel()->m_framesText.size();
-    usingSoundText = true;
-  } else
-    n = fids.size();
-
-  if (n < 2) return false;
-
-  if (!usingSoundText) {
-    std::vector<TFrameId>::iterator it;
-    it = std::find(fids.begin(), fids.end(), cell.m_frameId);
-
-    if (it == fids.end()) return false;
-
-    index = std::distance(fids.begin(), it);
-  } else
-    index = cell.getFrameId().getNumber();
-
-  if (usePrevCell) {
-    index -= delta;
-    cell = xsh->getCell(row, col);
-  }
-
-  // if negative direction, add the size to the direction to avoid a negative
-  // modulo
-  while (delta < 0) delta += n;
-  // the index is the remainder
-  index = (index + delta) % n;
-  assert(index < n);
-
-  // sound text levels can't have a 0 index frame id
-  // the index points to a qlist<qstring>
-  // reading 1 below the frameid number
-  // and you can't have a -1 index on a qlist
-  if (usingSoundText && index == 0) index = n;
-
-  if (!usingSoundText)
-    cellFrameId = fids[index];
-  else
-    cellFrameId = TFrameId(index);
-
-  setDrawing(cellFrameId, row, col, cell, level);
-
-  return true;
-}
-
-void DrawingSubtitutionUndo::setDrawing(const TFrameId &fid, int row, int col,
-                                        TXshCell cell, TXshLevel *level) {
-  TTool::Application *app = TTool::getApplication();
-  TXsheet *xsh            = app->getCurrentScene()->getScene()->getXsheet();
-  cell.m_frameId          = fid;
-  cell.m_level            = level;
-  xsh->setCell(row, col, cell);
-  TStageObject *pegbar = xsh->getStageObject(TStageObjectId::ColumnId(col));
-  pegbar->setOffset(pegbar->getOffset());
-}
-
-//-----------------------------------------------------------------------------
-
-static void drawingSubstituion(int dir) {
-  TCellSelection *selection = dynamic_cast<TCellSelection *>(
-      TTool::getApplication()->getCurrentSelection()->getSelection());
+// Of the selected cells, or of the current one.
+static void drawingSubstituion(int dir, bool wholeHolds) {
+  TApp *app     = TApp::instance();
+  const int row = app->getCurrentFrame()->getFrame();
+  const int col = app->getCurrentColumn()->getColumnIndex();
   TCellSelection::Range range;
-  bool selected = false;
-  if (selection) {
+  if (auto selection = dynamic_cast<TCellSelection *>(
+          app->getCurrentSelection()->getSelection()))
     range = selection->getSelectedCells();
-    if (!(range.isEmpty())) selected = true;
+  if (range.isEmpty()) {
+    range.m_r0 = range.m_r1 = row;
+    range.m_c0 = range.m_c1 = (col == -1 && !wholeHolds) ? 0 : col;
   }
-  int row = TTool::getApplication()->getCurrentFrame()->getFrame();
-  int col = TTool::getApplication()->getCurrentColumn()->getColumnIndex();
-  if (col == -1) col = 0;
-  if (range.m_c0 == -1) range.m_c0 = 0;
-  
-  DrawingSubtitutionUndo *undo =
-      new DrawingSubtitutionUndo(dir, range, row, col, selected);
-  TUndoManager::manager()->add(undo);
-
-  undo->redo();
-}
-
-static void drawingSubstituionGroup(int dir) {
-  TCellSelection *selection = dynamic_cast<TCellSelection *>(
-      TTool::getApplication()->getCurrentSelection()->getSelection());
-  TCellSelection::Range range;
-  bool selected = false;
-  if (selection) {
-    range = selection->getSelectedCells();
-    if (!(range.isEmpty())) selected = true;
-  }
-  int row = TTool::getApplication()->getCurrentFrame()->getFrame();
-  int col = TTool::getApplication()->getCurrentColumn()->getColumnIndex();
-
-  DrawingSubtitutionGroupUndo *undo =
-      new DrawingSubtitutionGroupUndo(dir, row, col, selected, range);
-  TUndoManager::manager()->add(undo);
-  undo->redo();
+  (wholeHolds ? TSheetCmd::changeHeldDrawings : TSheetCmd::changeDrawings)(
+      range.m_r0, range.m_c0, range.m_r1, range.m_c1, dir,
+      app->getXsheetCmdContext());
 }
 
 //=============================================================================
@@ -977,7 +232,7 @@ static void drawingSubstituionGroup(int dir) {
 class DrawingSubstitutionForwardCommand final : public MenuItemHandler {
 public:
   DrawingSubstitutionForwardCommand() : MenuItemHandler(MI_DrawingSubForward) {}
-  void execute() override { XshCmd::drawingSubstituion(1); }
+  void execute() override { XshCmd::drawingSubstituion(1, false); }
 } DrawingSubstitutionForwardCommand;
 
 //============================================================
@@ -986,7 +241,7 @@ class DrawingSubstitutionBackwardCommand final : public MenuItemHandler {
 public:
   DrawingSubstitutionBackwardCommand()
       : MenuItemHandler(MI_DrawingSubBackward) {}
-  void execute() override { XshCmd::drawingSubstituion(-1); }
+  void execute() override { XshCmd::drawingSubstituion(-1, false); }
 } DrawingSubstitutionBackwardCommand;
 
 //=============================================================================
@@ -995,7 +250,7 @@ class DrawingSubstitutionGroupForwardCommand final : public MenuItemHandler {
 public:
   DrawingSubstitutionGroupForwardCommand()
       : MenuItemHandler(MI_DrawingSubGroupForward) {}
-  void execute() override { XshCmd::drawingSubstituionGroup(1); }
+  void execute() override { XshCmd::drawingSubstituion(1, true); }
 } DrawingSubstitutionGroupForwardCommand;
 
 //============================================================
@@ -1004,124 +259,29 @@ class DrawingSubstitutionGroupBackwardCommand final : public MenuItemHandler {
 public:
   DrawingSubstitutionGroupBackwardCommand()
       : MenuItemHandler(MI_DrawingSubGroupBackward) {}
-  void execute() override { XshCmd::drawingSubstituionGroup(-1); }
+  void execute() override { XshCmd::drawingSubstituion(-1, true); }
 } DrawingSubstitutionGroupBackwardCommand;
-
-//============================================================
-
-class NewNoteLevelUndo final : public TUndo {
-  TXshSoundTextColumnP m_soundtextColumn;
-  int m_col;
-  QString m_columnName;
-
-public:
-  NewNoteLevelUndo(TXshSoundTextColumn *soundtextColumn, int col,
-                   QString columnName)
-      : m_soundtextColumn(soundtextColumn)
-      , m_col(col)
-      , m_columnName(columnName) {}
-
-  void undo() const override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    xsh->removeColumn(m_col);
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    xsh->insertColumn(m_col, m_soundtextColumn.getPointer());
-
-    TStageObject *obj = xsh->getStageObject(TStageObjectId::ColumnId(m_col));
-    std::string str   = m_columnName.toStdString();
-    obj->setName(str);
-
-    app->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("New Note Level")).toStdWString(); }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//============================================================
-
-static void newNoteLevel() {
-  TTool::Application *app = TTool::getApplication();
-  TXsheet *xsh            = app->getCurrentScene()->getScene()->getXsheet();
-  int col = TTool::getApplication()->getCurrentColumn()->getColumnIndex();
-  if (col < 0)
-    col = 0;  // Normally insert before. In case of camera, insert after
-  TXshSoundTextColumn *textSoundCol = new TXshSoundTextColumn();
-
-  textSoundCol->setXsheet(xsh);
-  QList<QString> textList;
-  textList << " ";
-  textSoundCol->createSoundTextLevel(0, textList);
-  xsh->insertColumn(col, textSoundCol);
-
-  // name the level a unique NoteLevel number
-  TStageObjectTree *objects = xsh->getStageObjectTree();
-  int objectCount           = objects->getStageObjectCount();
-  int maxTextColumns        = 1;
-  for (int i = 0; i < objectCount; i++) {
-    TStageObject *object = objects->getStageObject(i);
-    std::string objName  = object->getName();
-    int pos              = objName.find("NoteLevel");
-    if (pos != std::string::npos && pos == 0) {
-      std::string currStrCount = objName.substr(9);
-      bool ok;
-      int currCount = QString::fromStdString(currStrCount).toInt(&ok);
-      if (ok && currCount >= maxTextColumns) {
-        maxTextColumns = currCount + 1;
-      }
-    }
-  }
-  TStageObject *obj = xsh->getStageObject(TStageObjectId::ColumnId(col));
-  QString str       = "NoteLevel" + QString::number(maxTextColumns);
-  obj->setName(str.toStdString());
-
-  TUndoManager::manager()->add(new NewNoteLevelUndo(textSoundCol, col, str));
-
-  TXsheetHandle *xshHandle = app->getCurrentXsheet();
-  xshHandle->notifyXsheetChanged();
-}
 
 //============================================================
 
 class NewNoteLevelCommand final : public MenuItemHandler {
 public:
   NewNoteLevelCommand() : MenuItemHandler(MI_NewNoteLevel) {}
-  void execute() override { XshCmd::newNoteLevel(); }
+  void execute() override {
+    TApp *app = TApp::instance();
+    TSheetCmd::newNoteLevel(app->getCurrentColumn()->getColumnIndex(),
+                            app->getXsheetCmdContext());
+  }
 } NewNoteLevelCommand;
 
 //============================================================
 
-static void removeEmptyColumns() {
-  TTool::Application *app = TTool::getApplication();
-  TXsheet *xsh            = app->getCurrentScene()->getScene()->getXsheet();
-  std::set<int> indices;
-
-  for (int i = 0; i < xsh->getColumnCount(); i++) {
-    TXshColumn *column = xsh->getColumn(i);
-    if (!column || column->isEmpty()) indices.insert(i);
-  }
-
-  if (indices.empty()) return;
-  if (!ColumnCmd::checkExpressionReferences(indices)) return;
-
-  ColumnCmd::deleteColumns(indices, false, false);
-
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-
 class RemoveEmptyColumnsCommand final : public MenuItemHandler {
 public:
   RemoveEmptyColumnsCommand() : MenuItemHandler(MI_RemoveEmptyColumns) {}
-  void execute() override { XshCmd::removeEmptyColumns(); }
+  void execute() override {
+    TSheetCmd::removeEmptyColumns(TApp::instance()->getXsheetCmdContext());
+  }
 } RemoveEmptyColumnsCommand;
 
 //============================================================
@@ -1511,300 +671,64 @@ public:
 //    Kayframe Handles  commands
 //*****************************************************************************
 
-namespace {
+// How the current object goes from the keyframe before the current frame to
+// the one after it.
+class SpanCommand final : public MenuItemHandler {
+public:
+  typedef std::function<bool(const TStageObjectId &, int,
+                             const TXsheetCmdContext &)>
+      Command;
 
-class KeyFrameHandleCommandUndo final : public TUndo {
-  TStageObjectId m_objId;
-  int m_rowFirst, m_rowSecond;
-
-  TStageObject::Keyframe m_oldKeyframeFirst, m_oldKeyframeSecond,
-      m_newKeyframeFirst, m_newKeyframeSecond;
+private:
+  Command m_command;
 
 public:
-  KeyFrameHandleCommandUndo(TStageObjectId id, int rowFirst, int rowSecond)
-      : m_objId(id), m_rowFirst(rowFirst), m_rowSecond(rowSecond) {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
+  SpanCommand(CommandId cmdId, const Command &command)
+      : MenuItemHandler(cmdId), m_command(command) {}
 
-    m_oldKeyframeFirst  = pegbar->getKeyframe(m_rowFirst);
-    m_oldKeyframeSecond = pegbar->getKeyframe(m_rowSecond);
+  void execute() override {
+    TApp *app = TApp::instance();
+    m_command(app->getCurrentObject()->getObjectId(),
+              app->getCurrentFrame()->getFrame(), app->getXsheetCmdContext());
   }
-
-  void onAdd() override {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
-
-    m_newKeyframeFirst  = pegbar->getKeyframe(m_rowFirst);
-    m_newKeyframeSecond = pegbar->getKeyframe(m_rowSecond);
-  }
-
-  void setKeyframes(const TStageObject::Keyframe &k0,
-                    const TStageObject::Keyframe &k1) const {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
-
-    pegbar->setKeyframeWithoutUndo(m_rowFirst, k0);
-    pegbar->setKeyframeWithoutUndo(m_rowSecond, k1);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-  void redo() const override {
-    setKeyframes(m_newKeyframeFirst, m_newKeyframeSecond);
-  }
-  void undo() const override {
-    setKeyframes(m_oldKeyframeFirst, m_oldKeyframeSecond);
-  }
-
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Set Keyframe : %1")
-        .arg(QString::fromStdString(m_objId.toString()))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
 };
 
-}  // namespace
-
-//-----------------------------------------------------------------------------
-
-class SetAccelerationCommand final : public MenuItemHandler {
-public:
-  SetAccelerationCommand() : MenuItemHandler(MI_SetAcceleration) {}
-
-  void execute() override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int row      = app->getCurrentFrame()->getFrame();
-
-    TStageObjectId objectId = app->getCurrentObject()->getObjectId();
-    TStageObject *pegbar    = xsh->getStageObject(objectId);
-
-    if (!pegbar) return;
-
-    int r0, r1;
-    double ease0, ease1;
-
-    pegbar->getKeyframeSpan(row, r0, ease0, r1, ease1);
-
-    std::unique_ptr<TUndo> undo(
-        new KeyFrameHandleCommandUndo(objectId, r0, r1));
-
-    TStageObject::Keyframe keyframe0 = pegbar->getKeyframe(r0);
-    TStageObject::Keyframe keyframe1 = pegbar->getKeyframe(r1);
-
-    int dr = std::max(r1 - r0, 0);
-    if (keyframe0.m_easeOut == dr) return;
-
-    keyframe0.m_easeOut = dr;
-    keyframe1.m_easeIn  = 0;
-
-    // The following TStageObject::setKeyframeWithoutUndo()s could probably
-    // be left to the undo->redo(). I would have to inquire further. No big deal
-    // anyway.
-    pegbar->setKeyframeWithoutUndo(r0, keyframe0);
-    pegbar->setKeyframeWithoutUndo(r1, keyframe1);
-
-    TUndoManager::manager()->add(
-        undo.release());  // Stores set keyframes in the undo
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-} SetAccelerationCommand;
-
-//-----------------------------------------------------------------------------
-
-class SetDecelerationCommand final : public MenuItemHandler {
-public:
-  SetDecelerationCommand() : MenuItemHandler(MI_SetDeceleration) {}
-
-  void execute() override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int row      = app->getCurrentFrame()->getFrame();
-
-    TStageObjectId objectId = app->getCurrentObject()->getObjectId();
-    TStageObject *pegbar    = xsh->getStageObject(objectId);
-
-    if (!pegbar) return;
-
-    int r0, r1;
-    double ease0, ease1;
-
-    pegbar->getKeyframeSpan(row, r0, ease0, r1, ease1);
-
-    std::unique_ptr<TUndo> undo(
-        new KeyFrameHandleCommandUndo(objectId, r0, r1));
-
-    TStageObject::Keyframe keyframe0 = pegbar->getKeyframe(r0);
-    TStageObject::Keyframe keyframe1 = pegbar->getKeyframe(r1);
-
-    int dr = std::max(r1 - r0, 0);
-    if (keyframe1.m_easeIn == dr) return;
-
-    keyframe0.m_easeOut = 0;
-    keyframe1.m_easeIn  = dr;
-
-    pegbar->setKeyframeWithoutUndo(r0, keyframe0);
-    pegbar->setKeyframeWithoutUndo(r1, keyframe1);
-
-    TUndoManager::manager()->add(undo.release());
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-} SetDecelerationCommand;
-
-//-----------------------------------------------------------------------------
-
-class SetConstantSpeedCommand final : public MenuItemHandler {
-public:
-  SetConstantSpeedCommand() : MenuItemHandler(MI_SetConstantSpeed) {}
-
-  void execute() override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int row      = app->getCurrentFrame()->getFrame();
-
-    TStageObjectId objectId = app->getCurrentObject()->getObjectId();
-    TStageObject *pegbar    = xsh->getStageObject(objectId);
-
-    if (!pegbar) return;
-
-    int r0, r1;
-    double ease0, ease1;
-
-    pegbar->getKeyframeSpan(row, r0, ease0, r1, ease1);
-
-    KeyFrameHandleCommandUndo *undo =
-        new KeyFrameHandleCommandUndo(objectId, r0, r1);
-
-    TStageObject::Keyframe keyframe0 = pegbar->getKeyframe(r0);
-    TStageObject::Keyframe keyframe1 = pegbar->getKeyframe(r1);
-
-    keyframe0.m_easeOut = 0;
-    keyframe1.m_easeIn  = 0;
-
-    pegbar->setKeyframeWithoutUndo(r0, keyframe0);
-    pegbar->setKeyframeWithoutUndo(r1, keyframe1);
-
-    TUndoManager::manager()->add(undo);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-} SetConstantSpeedCommand;
-
-//-----------------------------------------------------------------------------
-
-class ResetArrowCommand final : public MenuItemHandler {
-public:
-  ResetArrowCommand() : MenuItemHandler(MI_ResetInterpolation) {}
-
-  void execute() override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int row      = app->getCurrentFrame()->getFrame();
-
-    TStageObjectId objectId = app->getCurrentObject()->getObjectId();
-    TStageObject *pegbar    = xsh->getStageObject(objectId);
-    if (!pegbar) return;
-
-    int r0, r1;
-    double ease0, ease1;
-
-    pegbar->getKeyframeSpan(row, r0, ease0, r1, ease1);
-
-    KeyFrameHandleCommandUndo *undo =
-        new KeyFrameHandleCommandUndo(objectId, r0, r1);
-
-    TStageObject::Keyframe k0 = pegbar->getKeyframe(r0);
-    TStageObject::Keyframe k1 = pegbar->getKeyframe(r1);
-
-    k0.m_easeOut = (k0.m_easeOut != 0) ? 1 : k0.m_easeOut;
-    k0.m_easeIn  = (k0.m_easeIn != 0) ? 1 : k0.m_easeIn;
-    k1.m_easeOut = (k1.m_easeOut != 0) ? 1 : k1.m_easeOut;
-    k1.m_easeIn  = (k1.m_easeIn != 0) ? 1 : k1.m_easeIn;
-
-    pegbar->setKeyframeWithoutUndo(r0, k0);
-    pegbar->setKeyframeWithoutUndo(r1, k1);
-
-    TUndoManager::manager()->add(undo);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-} ResetArrowCommand;
-
-//-----------------------------------------------------------------------------
-// Unify commands for all types of interpolation
-class SetInterpolation final : public MenuItemHandler {
-  TDoubleKeyframe::Type m_type;
-
-public:
-  SetInterpolation(CommandId cmdId, TDoubleKeyframe::Type type)
-      : MenuItemHandler(cmdId), m_type(type) {}
-
-  void execute() override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int row      = app->getCurrentFrame()->getFrame();
-
-    TStageObjectId objectId = app->getCurrentObject()->getObjectId();
-    TStageObject *pegbar    = xsh->getStageObject(objectId);
-    if (!pegbar) return;
-
-    int r0, r1;
-    double ease0, ease1;
-
-    pegbar->getKeyframeSpan(row, r0, ease0, r1, ease1);
-
-    KeyFrameHandleCommandUndo *undo =
-        new KeyFrameHandleCommandUndo(objectId, r0, r1);
-
-    TStageObject::Keyframe k0 = pegbar->getKeyframe(r0);
-    TStageObject::Keyframe k1 = pegbar->getKeyframe(r1);
-
-    for (int i = 0; i < TStageObject::T_ChannelCount; i++) {
-      k0.m_channels[i].m_type     = m_type;
-      k1.m_channels[i].m_prevType = m_type;
-    }
-    pegbar->setKeyframeWithoutUndo(r0, k0);
-    pegbar->setKeyframeWithoutUndo(r1, k1);
-
-    TUndoManager::manager()->add(undo);
-
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-} UseLinearInterpolation(MI_UseLinearInterpolation, TDoubleKeyframe::Linear),
-    UseSpeedInOutInterpolation(MI_UseSpeedInOutInterpolation,
-                               TDoubleKeyframe::SpeedInOut),
-    UseEaseInOutInterpolation(MI_UseEaseInOutInterpolation,
-                              TDoubleKeyframe::EaseInOut),
-    UseEaseInOutPctInterpolation(MI_UseEaseInOutPctInterpolation,
-                                 TDoubleKeyframe::EaseInOutPercentage),
-    UseExponentialInterpolation(MI_UseExponentialInterpolation,
-                                TDoubleKeyframe::Exponential),
-    UseExpressionInterpolation(MI_UseExpressionInterpolation,
-                               TDoubleKeyframe::Expression),
-    UseFileInterpolation(MI_UseFileInterpolation, TDoubleKeyframe::File),
-    UseConstantInterpolation(MI_UseConstantInterpolation,
-                             TDoubleKeyframe::Constant);
+static SpanCommand::Command setInterpolation(TDoubleKeyframe::Type type) {
+  return
+      [type](const TStageObjectId &id, int row, const TXsheetCmdContext &ctx) {
+        return TKeyframeCmd::setInterpolation(id, row, type, ctx);
+      };
+}
+
+SpanCommand setAccelerationCommand(MI_SetAcceleration,
+                                   TKeyframeCmd::setAcceleration);
+SpanCommand setDecelerationCommand(MI_SetDeceleration,
+                                   TKeyframeCmd::setDeceleration);
+SpanCommand setConstantSpeedCommand(MI_SetConstantSpeed,
+                                    TKeyframeCmd::setConstantSpeed);
+SpanCommand resetArrowCommand(MI_ResetInterpolation,
+                              TKeyframeCmd::resetInterpolation);
+
+SpanCommand useLinearInterpolation(MI_UseLinearInterpolation,
+                                   setInterpolation(TDoubleKeyframe::Linear));
+SpanCommand useSpeedInOutInterpolation(
+    MI_UseSpeedInOutInterpolation,
+    setInterpolation(TDoubleKeyframe::SpeedInOut));
+SpanCommand useEaseInOutInterpolation(
+    MI_UseEaseInOutInterpolation, setInterpolation(TDoubleKeyframe::EaseInOut));
+SpanCommand useEaseInOutPctInterpolation(
+    MI_UseEaseInOutPctInterpolation,
+    setInterpolation(TDoubleKeyframe::EaseInOutPercentage));
+SpanCommand useExponentialInterpolation(
+    MI_UseExponentialInterpolation,
+    setInterpolation(TDoubleKeyframe::Exponential));
+SpanCommand useExpressionInterpolation(
+    MI_UseExpressionInterpolation,
+    setInterpolation(TDoubleKeyframe::Expression));
+SpanCommand useFileInterpolation(MI_UseFileInterpolation,
+                                 setInterpolation(TDoubleKeyframe::File));
+SpanCommand useConstantInterpolation(
+    MI_UseConstantInterpolation, setInterpolation(TDoubleKeyframe::Constant));
 
 //===========================================================
 //    To Be Reworked
@@ -2218,17 +1142,10 @@ public:
       , m_markId(markId) {}
 
   void execute() override {
-    TApp *app         = TApp::instance();
-    TXsheet *xsh      = app->getCurrentXsheet()->getXsheet();
-    int currentRow    = app->getCurrentFrame()->getFrame();
-    int currentColumn = app->getCurrentColumn()->getColumnIndex();
-    if (!xsh->getColumn(currentColumn)) return;
-    TXshCellColumn *cellColumn = xsh->getColumn(currentColumn)->getCellColumn();
-    if (!cellColumn) return;
-    XsheetGUI::SetCellMarkUndo *undo =
-        new XsheetGUI::SetCellMarkUndo(currentRow, currentColumn, m_markId);
-    undo->redo();
-    TUndoManager::manager()->add(undo);
+    TApp *app = TApp::instance();
+    TSheetCmd::setCellMark(app->getCurrentFrame()->getFrame(),
+                           app->getCurrentColumn()->getColumnIndex(), m_markId,
+                           app->getXsheetCmdContext());
   }
 };
 SetCellMarkCommand CellMarkCommand0(0);

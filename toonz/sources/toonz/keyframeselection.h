@@ -62,8 +62,6 @@ public:
   void unselectLockedColumn();
   bool select(const TSelection *s);
 
-  void setKeyframes();
-
   void copyKeyframes();
   void pasteKeyframes();
   void deleteKeyframes();
@@ -74,8 +72,6 @@ public:
 
   void pasteKeyframesWithShift(int r0, int r1, int c0, int c1);
   void deleteKeyframesWithShift(int r0, int r1, int c0, int c1);
-  void shiftKeyframes(int r0, int r1, int c0, int c1,
-                      bool shiftFollowing = true);
 };
 
 #endif  // TKEYFRAMESELECTION_H

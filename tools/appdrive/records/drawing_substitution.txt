@@ -283,101 +283,129 @@ cells 12 5 13 5
   current: row 12 column 5 scene level none object Col6 sheet top
   selection: cells 12,5-13,5
 do MI_DrawingSubForward
-  signals xsheet
-  history: 16 of 16 13 Change current drawing 1
-undo
-  signals xsheet
-  history: 15 of 16 13 Change current drawing -1
-redo
-  signals xsheet
-  history: 16 of 16 13 Change current drawing 1
-do MI_DrawingSubGroupForward
-  signals xsheet
-  history: 17 of 17 13 Change current drawing 1
-undo
-  signals xsheet
-  history: 16 of 17 13 Change current drawing 1
-redo
-  signals xsheet
-  history: 17 of 17 13 Change current drawing 1
-undo
-  signals xsheet
-  history: 16 of 17 13 Change current drawing 1
-undo
-  signals xsheet
-  history: 15 of 17 13 Change current drawing -1
 undo
   signals xsheet
   file 79a8fa3b
-  history: 14 of 17 13 Change current drawing 1
-  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.2 4-5:v.3 6-7:v.1
-  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.3 3:t.1 4-6:t.3
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-7:r.2
-undo
-  signals xsheet
-  file 32dbddb2
-  history: 13 of 17 13 Change current drawing -1
-  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
-  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-5:t.2
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
-undo
-  signals xsheet
-  file 2b50b645
-  history: 12 of 17 13 Change current drawing 1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-3:r.2 4-7:r.1
-undo
-  signals xsheet
-  file efd1680f
-  history: 11 of 17 13 Change current drawing -1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3:r.2 4-7:r.1
-undo
-  signals xsheet
-  file 6b5f8e25
-  history: 10 of 17 13 Change current drawing 1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
-undo
-  signals xsheet
-  file deae140d
-  history: 9 of 17 13 Change current drawing -1
-  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2-5:t.2
-redo
-  signals xsheet
-  file 6b5f8e25
-  history: 10 of 17 13 Change current drawing 1
-  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-5:t.2
-redo
-  signals xsheet
-  file efd1680f
-  history: 11 of 17 13 Change current drawing -1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3:r.2 4-7:r.1
-redo
-  signals xsheet
-  file 2b50b645
-  history: 12 of 17 13 Change current drawing 1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-3:r.2 4-7:r.1
-redo
-  signals xsheet
-  file 32dbddb2
-  history: 13 of 17 13 Change current drawing -1
-  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
-redo
-  signals xsheet
-  file 79a8fa3b
-  history: 14 of 17 13 Change current drawing 1
+  history: 14 of 15 13 Change current drawing 1
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.2 4-5:v.3 6-7:v.1
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.3 3:t.1 4-6:t.3
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-7:r.2
 redo
   signals xsheet
   file e77f9f60
-  history: 15 of 17 13 Change current drawing -1
+  history: 15 of 15 13 Change current drawing -1
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-6:t.2
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
+do MI_DrawingSubGroupForward
+undo
+  signals xsheet
+  file 79a8fa3b
+  history: 14 of 15 13 Change current drawing 1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.2 4-5:v.3 6-7:v.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.3 3:t.1 4-6:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-7:r.2
 redo
   signals xsheet
-  history: 16 of 17 13 Change current drawing 1
+  file e77f9f60
+  history: 15 of 15 13 Change current drawing -1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-6:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
+undo
+  signals xsheet
+  file 79a8fa3b
+  history: 14 of 15 13 Change current drawing 1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.2 4-5:v.3 6-7:v.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.3 3:t.1 4-6:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-7:r.2
+undo
+  signals xsheet
+  file 32dbddb2
+  history: 13 of 15 13 Change current drawing -1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-5:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
+undo
+  signals xsheet
+  file 2b50b645
+  history: 12 of 15 13 Change current drawing 1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-3:r.2 4-7:r.1
+undo
+  signals xsheet
+  file efd1680f
+  history: 11 of 15 13 Change current drawing -1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3:r.2 4-7:r.1
+undo
+  signals xsheet
+  file 6b5f8e25
+  history: 10 of 15 13 Change current drawing 1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
+undo
+  signals xsheet
+  file deae140d
+  history: 9 of 15 13 Change current drawing -1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2-5:t.2
+undo
+  signals xsheet
+  file b7cbe167
+  history: 8 of 15 13 Change current drawing -1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2-5:t.3
+undo
+  signals xsheet
+  file d7f3deb2
+  history: 7 of 15 13 Change current drawing 1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.3 2:bg_gradient.4 3:bg_gradient.5 4:bg_gradient.6 5-6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.2 2-3:v.3 4-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.3 2-5:t.1
 redo
   signals xsheet
-  history: 17 of 17 13 Change current drawing 1
+  file b7cbe167
+  history: 8 of 15 13 Change current drawing -1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2-5:t.3
+redo
+  signals xsheet
+  file deae140d
+  history: 9 of 15 13 Change current drawing -1
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:bg_gradient.1 2:bg_gradient.2 3:bg_gradient.3 4:bg_gradient.4 5:bg_gradient.5 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2-5:t.2
+redo
+  signals xsheet
+  file 6b5f8e25
+  history: 10 of 15 13 Change current drawing 1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-5:t.2
+redo
+  signals xsheet
+  file efd1680f
+  history: 11 of 15 13 Change current drawing -1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3:r.2 4-7:r.1
+redo
+  signals xsheet
+  file 2b50b645
+  history: 12 of 15 13 Change current drawing 1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-3:r.2 4-7:r.1
+redo
+  signals xsheet
+  file 32dbddb2
+  history: 13 of 15 13 Change current drawing -1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
+redo
+  signals xsheet
+  file 79a8fa3b
+  history: 14 of 15 13 Change current drawing 1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.2 4-5:v.3 6-7:v.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.3 3:t.1 4-6:t.3
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-1:r.1 2-7:r.2
+redo
+  signals xsheet
+  file e77f9f60
+  history: 15 of 15 13 Change current drawing -1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:v.2 1:v.4 2-3:v.1 4-5:v.2 6-7:v.4
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-1:t.1 2:t.2 3:t.3 4-6:t.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-7:r.1
 DONE

@@ -20,6 +20,7 @@
 #include "toonzqt/gutil.h"
 
 // TnzLib includes
+#include "toonz/tdrawingcmd.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/txshlevel.h"
@@ -212,7 +213,8 @@ void TFilmstripSelection::addFrames() {
   int stepFrame  = 1;
 
   popup.getParameters(startFrame, endFrame, stepFrame);
-  FilmstripCmd::addFrames(sl, startFrame, endFrame, stepFrame);
+  TDrawingCmd::addFrames(sl, startFrame, endFrame, stepFrame,
+                         TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -310,10 +312,13 @@ void TFilmstripSelection::pasteInto() {
 void TFilmstripSelection::deleteFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
   if (sl) {
+    const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
     if (Preferences::instance()->getDeleteCommandBehaviour() == 0)  // Clear
-      FilmstripCmd::clear(sl, m_selectedFrames);
-    else  // Remove and Shift
-      FilmstripCmd::remove(sl, m_selectedFrames);
+    {
+      if (TDrawingCmd::clearFrames(sl, m_selectedFrames, ctx))
+        m_selectedFrames.clear();
+    } else  // Remove and Shift
+      TDrawingCmd::removeFrames(sl, m_selectedFrames, ctx);
   }
   updateInbetweenRange();
 }
@@ -322,21 +327,24 @@ void TFilmstripSelection::deleteFrames() {
 
 void TFilmstripSelection::insertEmptyFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::insert(sl, m_selectedFrames, true);
+  TDrawingCmd::insertEmptyFrames(sl, m_selectedFrames,
+                                 TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
 
 void TFilmstripSelection::reverseFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::reverse(sl, m_selectedFrames);
+  TDrawingCmd::reverseFrames(sl, m_selectedFrames,
+                             TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
 
 void TFilmstripSelection::swingFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::swing(sl, m_selectedFrames);
+  TDrawingCmd::swingFrames(sl, m_selectedFrames,
+                           TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -344,7 +352,9 @@ void TFilmstripSelection::swingFrames() {
 void TFilmstripSelection::stepFrames(int step) {
   if (step < 2) return;
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::step(sl, m_selectedFrames, step);
+  if (TDrawingCmd::stepFrames(sl, m_selectedFrames, step,
+                              TApp::instance()->getXsheetCmdContext()))
+    m_selectedFrames.clear();
   updateInbetweenRange();
 }
 
@@ -353,7 +363,9 @@ void TFilmstripSelection::stepFrames(int step) {
 void TFilmstripSelection::eachFrames(int each) {
   if (each < 2) return;
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::each(sl, m_selectedFrames, each);
+  if (TDrawingCmd::eachFrames(sl, m_selectedFrames, each,
+                              TApp::instance()->getXsheetCmdContext()))
+    m_selectedFrames.clear();
   updateInbetweenRange();
 }
 
@@ -361,14 +373,16 @@ void TFilmstripSelection::eachFrames(int each) {
 
 void TFilmstripSelection::duplicateFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::duplicate(sl, m_selectedFrames);
+  TDrawingCmd::duplicateFrames(sl, m_selectedFrames,
+                               TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
 
 void TFilmstripSelection::exposeFrames() {
   TXshSimpleLevel *sl = TApp::instance()->getCurrentLevel()->getSimpleLevel();
-  if (sl) FilmstripCmd::moveToScene(sl, m_selectedFrames);
+  TDrawingCmd::exposeFrames(sl, m_selectedFrames,
+                            TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------
@@ -388,6 +402,10 @@ void TFilmstripSelection::renumberFrames() {
     DVGui::error(("Bad renumber values"));
     return;
   }
-  FilmstripCmd::renumber(sl, m_selectedFrames, startFrame, stepFrame);
+  const TCmdResult result =
+      TDrawingCmd::renumberFrames(sl, m_selectedFrames, startFrame, stepFrame,
+                                  TApp::instance()->getXsheetCmdContext());
+  if (!result.error.empty())
+    DVGui::error(QString::fromStdWString(result.error));
   updateInbetweenRange();
 }

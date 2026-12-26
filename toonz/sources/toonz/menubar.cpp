@@ -1307,7 +1307,6 @@ QMenuBar *StackedMenuBar::createFullMenuBar() {
   addMenuItem(editMenu, MI_Copy);
   addMenuItem(editMenu, MI_Paste);
   addMenuItem(editMenu, MI_PasteAbove);
-  // addMenuItem(editMenu, MI_PasteNew);
   addMenuItem(editMenu, MI_PasteInto);
   addMenuItem(editMenu, MI_PasteDuplicate);
   addMenuItem(editMenu, MI_Insert);

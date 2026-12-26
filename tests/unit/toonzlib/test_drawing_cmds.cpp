@@ -461,6 +461,28 @@ TEST_F(DrawingCmds, AFrameRemovedTwiceComesBack) {
   EXPECT_EQ(frames(sl), "1:1 2:2");
 }
 
+// The frames may be the selection's own set, which the listeners empty.
+TEST_F(DrawingCmds, FramesAreCut) {
+  TXshSimpleLevel *sl = level({1, 2, 3});
+  std::set<TFrameId> selected = {TFrameId(2)};
+  m_ctx.iconsChanged = [&](TXshSimpleLevel *, const std::set<TFrameId> &,
+                           bool) { selected.clear(); };
+  std::unique_ptr<DrawingDataCore> data =
+      TDrawingCmd::cutFrames(sl, selected, m_ctx);
+  ASSERT_TRUE(data);
+  EXPECT_EQ(frames(sl), "1:1 3:3");
+  EXPECT_EQ(history(), "Cut Frames  : Level a : Frame 2");
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 2:2 3:3");
+  redo();
+  EXPECT_EQ(frames(sl), "1:1 3:3");
+
+  selected = {TFrameId(1)};
+  TDrawingCmd::removeFrames(sl, selected, m_ctx);
+  undo();
+  EXPECT_EQ(frames(sl), "1:1 3:3");
+}
+
 TEST_F(DrawingCmds, FramesThatDifferByTheirLetterAreKeptApart) {
   TXshSimpleLevel *sl = level({1});
   const TFrameId a(2, 'a'), b(2, 'b');

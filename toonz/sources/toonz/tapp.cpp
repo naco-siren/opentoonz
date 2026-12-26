@@ -6,11 +6,14 @@
 #include "cleanupsettingspopup.h"
 #include "iocommand.h"
 #include "mainwindow.h"
+#include "cellkeyframeselection.h"
 #include "cellselection.h"
 #include "columnselection.h"
 #include "cellkeyframeselection.h"
 #include "columncommand.h"
 #include "canvassizepopup.h"
+#include "expressionreferencemanager.h"
+#include "menubarcommandids.h"
 
 // TnzTools includes
 #include "tools/toolutils.h"
@@ -24,6 +27,7 @@
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/gutil.h"
+#include "toonzqt/menubarcommand.h"
 
 // TnzLib includes
 #include "toonz/tframehandle.h"
@@ -43,6 +47,7 @@
 #include "toonz/palettecontroller.h"
 #include "toonz/levelset.h"
 #include "toonz/toonzscene.h"
+#include "toonz/childstack.h"
 #include "toonz/txshlevel.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
@@ -174,6 +179,25 @@ TApp::TApp()
     else if (selection)
       selection->selectNone();
   };
+  m_xsheetCmdContext.moveCellSelection = [this](int r0, int c0, int r1,
+                                                int c1) {
+    if (auto cells =
+            dynamic_cast<TCellSelection *>(m_currentSelection->getSelection()))
+      cells->selectCells(r0, c0, r1, c1);
+  };
+  m_xsheetCmdContext.moveKeyframeSelection =
+      [this](const std::set<std::pair<int, int>> &positions) {
+        TSelection *selection = m_currentSelection->getSelection();
+        // of a selection of cells and keyframes, the keyframes: the cells are
+        // the cells' drag's
+        if (auto both = dynamic_cast<TCellKeyframeSelection *>(selection))
+          selection = both->getKeyframeSelection();
+        if (auto keys = dynamic_cast<TKeyframeSelection *>(selection))
+          keys->m_positions = positions;
+      };
+  m_xsheetCmdContext.currentImageChanged = [this]() {
+    m_currentTool->onImageChanged((TImage::Type)getCurrentImageType());
+  };
   m_xsheetCmdContext.selectColumns = [this](const std::set<int> &columns) {
     TSelection *selection = m_currentSelection->getSelection();
     if (auto selected = dynamic_cast<TColumnSelection *>(selection)) {
@@ -182,9 +206,36 @@ TApp::TApp()
     } else if (selection)
       selection->selectNone();
   };
+  m_xsheetCmdContext.moveColumnSelection =
+      [this](const std::set<int> &columns) {
+        if (auto selected = dynamic_cast<TColumnSelection *>(
+                m_currentSelection->getSelection())) {
+          selected->selectNone();
+          for (int c : columns) selected->selectColumn(c);
+        }
+      };
+  m_xsheetCmdContext.contentsMoved =
+      [](TXsheet *from, TXsheet *to, bool isNew,
+         const std::map<TStageObjectId, TStageObjectId> &objects,
+         const std::map<TFx *, TFx *> &fxs) {
+        auto references = ExpressionReferenceManager::instance();
+        if (isNew) references->refreshXsheetRefInfo(to);
+        references->transferReference(
+            from, to, QMap<TStageObjectId, TStageObjectId>(objects),
+            QMap<TFx *, TFx *>(fxs));
+      };
+  m_xsheetCmdContext.subsheetClosed = [](TXshLevel *level) {
+    IconGenerator::instance()->invalidate(level, TFrameId(1));
+  };
 
   connect(m_currentXsheet, &TXsheetHandle::xsheetChanged, this,
           &TApp::onXsheetChanged);
+  // "Save Sub-Xsheet As..." is for a sub-xsheet that is open
+  connect(m_currentXsheet, &TXsheetHandle::xsheetSwitched, this, [this]() {
+    ChildStack *stack = m_currentScene->getScene()->getChildStack();
+    CommandManager::instance()->enable(MI_SaveSubxsheetAs,
+                                       stack->getAncestorCount() > 0);
+  });
   connect(m_currentXsheet, &TXsheetHandle::xsheetSoundChanged, this,
           &TApp::onXsheetSoundChanged);
   connect(m_currentScene, &TSceneHandle::sceneSwitched, this,

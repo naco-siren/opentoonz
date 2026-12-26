@@ -109,7 +109,6 @@ public:
   void openTimeStretchPopup();
 
   void dRenumberCells();
-  void dPasteCells();
 
   void reframeCells(int count);
   void reframe1Cells() { reframeCells(1); }
@@ -133,6 +132,10 @@ public:
   void insertBlankDrawing();
   void fillEmptyCell();
   int getResizePivotRow() const { return m_resizePivotRow; }
+
+private:
+  // in place of the cells that are there; onlyNumbers: their levels stay
+  void overwriteFromClipboard(bool onlyNumbers);
 };
 
 #endif  // TCELLSELECTION_H

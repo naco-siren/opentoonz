@@ -2,7 +2,6 @@
 #include "toonzqt/menubarcommand.h"
 #include "menubarcommandids.h"
 #include "tapp.h"
-#include "filmstripcommand.h"
 
 // TnzLib includes
 #include "toonz/tscenehandle.h"
@@ -70,11 +69,11 @@ public:
     // Clear the frame content (replace with empty frame)
     std::set<TFrameId> frames;
     frames.insert(currentFid);
-    
-    // Use FilmstripCmd::clear to replace frame content with empty frame
-    // This preserves the frame in the timeline but clears its drawing content
-    FilmstripCmd::clear(sl, frames);
-    
+
+    // An empty frame in its place: the frame stays in the timeline, without
+    // its drawing
+    TDrawingCmd::clearFrames(sl, frames, app->getXsheetCmdContext());
+
     // Refresh viewer and xsheet
     app->getCurrentXsheet()->notifyXsheetChanged();
   }

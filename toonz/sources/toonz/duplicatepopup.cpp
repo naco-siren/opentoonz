@@ -3,7 +3,6 @@
 #include "duplicatepopup.h"
 
 // Tnz6 includes
-#include "filmstripcommand.h"
 #include "cellselection.h"
 #include "tapp.h"
 
@@ -11,77 +10,15 @@
 #include "toonzqt/tselectionhandle.h"
 
 #include "menubarcommandids.h"
-#include "tundo.h"
 #include "toonz/tscenehandle.h"
+#include "toonz/tcellcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/toonzscene.h"
-#include "historytypes.h"
 
 // Qt includes
 #include <QPushButton>
 #include <QLabel>
 #include <QMainWindow>
-
-//=============================================================================
-// Duplicate
-//-----------------------------------------------------------------------------
-
-//-----------------------------------------------------------------------------
-namespace {
-//-----------------------------------------------------------------------------
-
-class DuplicateUndo final : public TUndo {
-  int m_r0, m_c0;
-  int m_r1, m_c1;
-  int m_upTo;
-
-public:
-  DuplicateUndo(int r0, int c0, int r1, int c1, int upTo);
-  ~DuplicateUndo() {}
-  void undo() const override;
-  void redo() const override;
-  void repeat() const;
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Duplicate")).toStdWString(); }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
-DuplicateUndo::DuplicateUndo(int r0, int c0, int r1, int c1, int upTo)
-    : m_r0(r0), m_c0(c0), m_r1(r1), m_c1(c1), m_upTo(upTo) {}
-
-//-----------------------------------------------------------------------------
-
-void DuplicateUndo::undo() const {
-  if (m_r0 == 0 && m_c0 == 0 && m_r1 == -1 && m_c1 == -1) return;
-  TApp *app = TApp::instance();
-  for (int j = m_c0; j <= m_c1; j++)
-    app->getCurrentXsheet()->getXsheet()->removeCells(m_r1 + 1, j,
-                                                      m_upTo - (m_r1 + 1) + 1);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-//-----------------------------------------------------------------------------
-
-void DuplicateUndo::redo() const {
-  if (m_r0 == 0 && m_c0 == 0 && m_r1 == -1 && m_c1 == -1) return;
-  TApp *app = TApp::instance();
-  app->getCurrentXsheet()->getXsheet()->duplicateCells(m_r0, m_c0, m_r1, m_c1,
-                                                       m_upTo);
-  app->getCurrentXsheet()->notifyXsheetChanged();
-}
-
-//-----------------------------------------------------------------------------
-
-void DuplicateUndo::repeat() const {}
-
-//-----------------------------------------------------------------------------
-}  // namespace
-//-----------------------------------------------------------------------------
 
 //=============================================================================
 // DuplicatePopup
@@ -155,20 +92,10 @@ void DuplicatePopup::onApplyPressed() {
   int count = 0, upTo = 0;
   getValues(count, upTo);
 
-  try {
-    int r0, r1, c0, c1;
-    selection->getSelectedCells(r0, c0, r1, c1);
-    TUndo *undo = new DuplicateUndo(r0, c0, r1, c1, (int)upTo - 1);
-    TUndoManager::manager()->add(undo);
-    TApp *app         = TApp::instance();
-    ToonzScene *scene = app->getCurrentScene()->getScene();
-    TXsheet *xsh      = scene->getXsheet();
-    xsh->duplicateCells(r0, c0, r1, c1, (int)upTo - 1);
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  } catch (...) {
-    DVGui::error(("Cannot duplicate"));
-  }
+  int r0, r1, c0, c1;
+  selection->getSelectedCells(r0, c0, r1, c1);
+  TCellCmd::repeatCells(r0, c0, r1, c1, upTo - 1,
+                        TApp::instance()->getXsheetCmdContext());
 }
 
 //-------------------------------------------------------------------

@@ -3,7 +3,6 @@
 #include "renumberpopup.h"
 
 // Tnz6 includes
-#include "filmstripcommand.h"
 #include "tapp.h"
 
 // Qt includes
