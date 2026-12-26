@@ -20,6 +20,7 @@
 #include "include/core/SkTileMode.h"
 #include "include/core/SkVertices.h"
 #include "include/effects/SkDashPathEffect.h"
+#include "include/effects/SkRuntimeEffect.h"
 #include "include/pathops/SkPathOps.h"
 #include "include/utils/SkNoDrawCanvas.h"
 
@@ -283,10 +284,26 @@ sk_sp<SkShader> makeShader(const TCanvasShader &shader,
   return nullptr;
 }
 
+// TCanvasBlend::Contrast, which none of Skia's own modes is.
+sk_sp<SkBlender> contrastBlender() {
+  static const sk_sp<SkBlender> blender = [] {
+    const auto made = SkRuntimeEffect::MakeForBlender(
+        SkString("half4 main(half4 s, half4 d) {"
+                 "  return half4(s.rgb * (1 - d.rgb) + d.rgb * (1 - s.a),"
+                 "               s.a + d.a * (1 - s.a));"
+                 "}"));
+    return made.effect ? made.effect->makeBlender(nullptr)
+                       : SkBlender::Mode(SkBlendMode::kSrcOver);
+  }();
+  return blender;
+}
+
 SkPaint makePaint(const TCanvasPaint &paint, bool antialias,
                   const TCanvasAffine *shaderSpace) {
   SkPaint skPaint;
   skPaint.setAntiAlias(antialias);
+  if (paint.blend == TCanvasBlend::Contrast)
+    skPaint.setBlender(contrastBlender());
 
   TCanvasColor color = paint.color;
   const TCanvasShader &shader = paint.shader;

@@ -13,6 +13,10 @@
 
 struct TCanvasOpSave {};
 struct TCanvasOpRestore {};
+struct TCanvasOpPushId {
+  int id;
+};
+struct TCanvasOpPopId {};
 struct TCanvasOpConcat {
   TCanvasAffine aff;
 };
@@ -54,7 +58,8 @@ struct TCanvasOpDrawImage {
 typedef std::variant<TCanvasOpSave, TCanvasOpRestore, TCanvasOpConcat,
                      TCanvasOpClipPath, TCanvasOpClipMesh, TCanvasOpFillPath,
                      TCanvasOpFillPathAndClip, TCanvasOpStrokePath,
-                     TCanvasOpDrawMesh, TCanvasOpDrawImage>
+                     TCanvasOpDrawMesh, TCanvasOpDrawImage, TCanvasOpPushId,
+                     TCanvasOpPopId>
     TCanvasOp;
 
 //-----------------------------------------------------------------------------
@@ -95,6 +100,8 @@ protected:
   void onSave() override;
   void onRestore() override;
   void onConcat(const TCanvasAffine &aff) override;
+  void onPushId(int id) override;
+  void onPopId() override;
   void onClipPath(const TCanvasPath &path, TCanvasFillRule rule,
                   TCanvasClipOp op, bool antialias) override;
   void onClipMesh(const TCanvasMesh &mesh, TCanvasClipOp op) override;

@@ -8,11 +8,13 @@
 set(HEADERS
     include/canvas/tcanvastypes.h
     include/canvas/tcanvas.h
+    include/canvas/tcanvashittester.h
     include/canvas/tcanvasrecorder.h
 )
 
 set(SOURCES
     tcanvas.cpp
+    tcanvashittester.cpp
     tcanvasrecorder.cpp
 )
 

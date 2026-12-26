@@ -70,6 +70,12 @@ public:
   void drawImage(const TCanvasImage &image, const TCanvasAffine &imageToLocal,
                  const TCanvasImageOptions &options);
 
+  //! Names what is drawn until the matching popId(), for a canvas that is
+  //! asked what is at a point (TCanvasHitTester). The others do nothing.
+  //! What is drawn with several names at once goes by the first of them.
+  void pushId(int id) { onPushId(id); }
+  void popId() { onPopId(); }
+
   //! From the coordinates of the next draw call to device pixels.
   const TCanvasAffine &transform() const { return m_transforms.back(); }
   //! The size of a device pixel in current coordinates: what styles used to
@@ -90,6 +96,8 @@ protected:
   virtual void onRestore() = 0;
   //! transform() already includes \p aff when this is called.
   virtual void onConcat(const TCanvasAffine &aff) = 0;
+  virtual void onPushId(int) {}
+  virtual void onPopId() {}
   virtual void onClipPath(const TCanvasPath &path, TCanvasFillRule rule,
                           TCanvasClipOp op, bool antialias) = 0;
   virtual void onClipMesh(const TCanvasMesh &mesh, TCanvasClipOp op) = 0;
