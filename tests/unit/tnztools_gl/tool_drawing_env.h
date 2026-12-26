@@ -152,7 +152,7 @@ public:
 //-----------------------------------------------------------------------------
 
 class ToolDrawing : public ::testing::Test {
-protected:
+public:
   // for the whole process: the tools keep what they are given
   static Application &app() {
     static Application *a = [] {
@@ -254,6 +254,9 @@ protected:
     move(p);
     down(p);
     up(p);
+  }
+  void doubleClick(const TPointD &p) {
+    m_tool->leftButtonDoubleClick(p, event(p));
   }
 
   // A handle under the pointer as the viewer finds it: the last one drawn
