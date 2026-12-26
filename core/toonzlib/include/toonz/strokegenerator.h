@@ -63,6 +63,9 @@ public:
   //! Restituisce true se m_points e' vuoto, false altrimenti.
   bool isEmpty() const;
 
+  //! The points so far. (toonz/viewer/strokegeneratorpainter.h draws them.)
+  const std::vector<TThickPoint> &getPoints() const { return m_points; }
+
   //! Aggiunge un TThickPoint al vettore m_points
   /*!
     Il punto viene aggiunto se la sua distanza dal punto precedente e' maggiore

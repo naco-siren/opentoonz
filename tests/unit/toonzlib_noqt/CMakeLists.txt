@@ -36,6 +36,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_texture_style.cpp
     ../toonzlib/test_stage_object_threads.cpp
     ../toonzlib/test_style_threads.cpp
+    ../toonzlib/test_tool_painter.cpp
     ../toonzlib/test_vectorizer_progress.cpp
     ../toonzlib/test_viewer_overlay_canvas.cpp
     ../toonzlib/test_viewer_picture.cpp

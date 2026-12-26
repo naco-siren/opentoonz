@@ -44,6 +44,8 @@ public:
   // Not inline: the libraries that use this class then need tnzcore only,
   // not the OpenGL canvas library as well.
   TLegacyGlCanvas();
+  //! With the current viewport as the device bounds.
+  explicit TLegacyGlCanvas(TGlCanvas::State state);
   ~TLegacyGlCanvas();
 
   TCanvas &canvas() { return m_canvas; }

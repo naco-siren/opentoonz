@@ -83,6 +83,8 @@ set(HEADERS
     include/toonz/imagechanges.h
     include/toonz/withoutopengl.h
     include/toonz/viewer/stagemesh.h
+    include/toonz/viewer/strokegeneratorpainter.h
+    include/toonz/viewer/toolpainter.h
     include/toonz/viewer/viewer3d.h
     include/toonz/viewer/vieweroverlay.h
     include/toonz/viewer/viewerpicture.h
@@ -227,6 +229,8 @@ set(SOURCES
     stage.cpp
     stage2.cpp
     viewer/stagemesh.cpp
+    viewer/strokegeneratorpainter.cpp
+    viewer/toolpainter.cpp
     viewer/viewer3d.cpp
     viewer/vieweroverlay.cpp
     viewer/viewerpicture.cpp
