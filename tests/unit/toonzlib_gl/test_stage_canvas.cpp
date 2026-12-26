@@ -438,7 +438,8 @@ TEST(Viewer3DGl, LayerShadows) {
 int apart(const TRaster32P &a, const TRaster32P &b) {
   int n = 0;
   for (int y = 0; y < a->getLy(); ++y)
-    for (int x = 0; x < a->getLx(); ++x)
+    for (int x = 0; x < a->getLx(); ++x) {
+      if (a->pixels(y)[x] == b->pixels(y)[x]) continue;
       for (bool turn : {false, true}) {
         const TRaster32P &of = turn ? b : a, &in = turn ? a : b;
         const TPixel32 p = of->pixels(y)[x];
@@ -448,6 +449,7 @@ int apart(const TRaster32P &a, const TRaster32P &b) {
             found = found || in->pixels(v)[u] == p;
         n += !found;
       }
+    }
   return n;
 }
 
