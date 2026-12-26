@@ -10,7 +10,7 @@
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TNZTOOLS_EXPORTS
+#ifdef TNZTOOLSQT_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else

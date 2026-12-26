@@ -14,10 +14,11 @@
 # the AppKit and the UIKit programs when they are there (step 11 of
 # doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL.
 #
-# And the tools (tnztools, step 7 of the same document): they are of the Qt
-# application, but draw without OpenGL, so they link nothing that has it and
-# use nothing of the desktop OpenGL drawing. That their sources do not draw
-# with Qt either is for tests/layout/check_tools_without_opengl.py.
+# The tools (tnztools) are of the core since the split of
+# doc/nexttoonz_native_shell_tools.md. What of them is made of Qt (tnztoolsqt:
+# the option bars, the type tool) draws without OpenGL too, so it links nothing
+# that has it and uses nothing of the desktop OpenGL drawing (step 7 of
+# doc/nexttoonz_phase3_canvas.md).
 #
 # Windows's tnzcore, toonzlib and image still link Qt (known issue 103).
 set -eu
@@ -66,8 +67,8 @@ fi
 
 build=$1
 core="tnzcore tnzcanvas tnzskia tnzbase tnzext toonzlib image sound colorfx
-      tnzstdfx nexttoonzengine tnzfxplugins"
-above='tnzqt|tnzscanner|tnzglview|toonzglview|tnzglcanvas|tnzstdfxgl|toonzqt|toonzscript|tnztools|tfarm|ffmpegio'
+      tnzstdfx nexttoonzengine tnzfxplugins tnztools"
+above='tnzqt|tnzscanner|tnzglview|toonzglview|tnzglcanvas|tnzstdfxgl|toonzqt|toonzscript|tnztoolsqt|tfarm|ffmpegio'
 checked=0
 for name in $core; do
     lib=$(find "$build" \( -name "lib$name.dylib" -o -name "lib$name.so" \) \
@@ -91,19 +92,19 @@ for name in $core; do
 done
 
 # (not in a build of the core alone)
-tools=$(find "$build" \( -name "libtnztools.dylib" -o -name "libtnztools.so" \) \
+tools=$(find "$build" \( -name "libtnztoolsqt.dylib" -o -name "libtnztoolsqt.so" \) \
     -type f | head -1)
 gl='OpenGL(ES)?\.framework|GLUT\.framework|libQt5OpenGL|libGL\.|libGLU|libGLEW|libGLX|libglut|libOpenGL|lib(tnzglview|toonzglview|tnzglcanvas|tnzstdfxgl)\.'
 if [ -n "$tools" ]; then
     if links "$tools" | grep -E "$gl"; then
-        echo "libtnztools links OpenGL (above)" >&2
+        echo "libtnztoolsqt links OpenGL (above)" >&2
         bad=1
     fi
     if undefined "$tools" |
         grep -E '^_?(t?gl[A-Z]|glu[A-Z]|glew)|(^| )(QGL|QOpenGL|TOfflineGL|TGl|TGL)'; then
-        echo "libtnztools uses OpenGL (above)" >&2
+        echo "libtnztoolsqt uses OpenGL (above)" >&2
         bad=1
     fi
 fi
 [ "$bad" = 0 ] || exit 1
-echo "ok: $checked core libraries, no Qt, no OpenGL${tools:+; the tools, no OpenGL}"
+echo "ok: $checked core libraries, no Qt, no OpenGL${tools:+; the Qt side of the tools, no OpenGL}"

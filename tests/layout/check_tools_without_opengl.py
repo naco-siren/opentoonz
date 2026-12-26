@@ -1,8 +1,9 @@
 """The tools draw through a TToolPainter (step 7 of
 doc/nexttoonz_phase3_canvas.md): no OpenGL call, type or header in their
-sources, and no Qt drawing (QPainter, QImage, QFont...), so that they draw the
-same on a shell without them. What may still draw with Qt, and why, is listed
-below.
+sources. The tools themselves (core/tnztools) have no Qt at all; what is made
+of Qt (tnztoolsqt) draws on the viewer without QPainter, QImage, QFont..., so
+that it draws the same on a shell without them. What may still draw with Qt,
+and why, is listed below.
 
 usage: check_tools_without_opengl.py <repository root>
 """
@@ -17,29 +18,25 @@ QT = re.compile(r'\bQ(Painter|PainterPath|Image|Pixmap|Bitmap|Font|FontMetrics|F
                 r'|PaintEvent|PaintDevice|PaintEngine|\w*Gradient)\b')
 COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.S)
 
+# (the names of what is Qt's; a Q and a capital is also in our own)
+ANY_QT = re.compile(r'#\s*include\s*[<"](Qt?[A-Z]\w*[/>"]|toonzqt/)|\bQ(String|Color|CoreApplication|Settings|Point|Rect|Size|List'
+                    r'|Vector|Map|Set|Event|Cursor|Menu|Action|Widget)\b|\bQ_(OBJECT|SIGNAL|SLOT|EMIT)|\b(SIGNAL|SLOT)\(')
+
 QT_DRAWING = {
     # the options bar, the cursors and the screen picker: widgets of the Qt
     # application, which a native shell has its own of
     'tooloptions.cpp', 'tooloptions.h', 'tooloptionscontrols.cpp',
-    'cursormanager.cpp', 'screenpicker.cpp', 'screenpicker.h',
-    # what the tools put into a drawing, not on the viewer: the soft brush,
-    # the outlines of the text tool, a lasso
-    'bluredbrush.cpp', 'bluredbrush.h', 'mypainttoonzbrush.h',
-    'typetool.cpp', 'typetooltext.cpp', 'typetooltext.h',
-    'toolutils.cpp',
-}
-
-# These only hand the soft brush its profile, a QRadialGradient.
-SOFT_BRUSH = {
-    'fullcolorerasertool.cpp', 'geometrictool.cpp', 'rastererasertool.cpp', 'toonzrasterbrushtool.cpp',
-    'toonzrasterbrushtool.h', 'toonzvectorbrushtool.h', 'toolutils.h',
+    'cursormanager.cpp', 'toolservicesqt.cpp', 'screenpicker.cpp', 'screenpicker.h',
+    # what the tools put into a drawing, not on the viewer: the soft brush and
+    # a lasso as QPainter draws them, the outlines of the type tool
+    'toolrasterqt.cpp', 'typetool.cpp', 'typetooltext.cpp', 'typetooltext.h',
 }
 
 
 def main():
     root = sys.argv[1]
     bad, looked, unused = [], 0, set(QT_DRAWING)
-    for folder in ('toonz/sources/tnztools', 'toonz/sources/include/tools'):
+    for folder in ('core/tnztools', 'toonz/sources/tnztoolsqt', 'toonz/sources/include/tools'):
         for path, _, names in os.walk(os.path.join(root, folder)):
             for name in sorted(names):
                 if not name.endswith(('.cpp', '.h')):
@@ -50,14 +47,16 @@ def main():
                 found = list(GL.finditer(text))
                 qt    = list(QT.finditer(text))
                 if name not in QT_DRAWING:
-                    found += [m for m in qt if name not in SOFT_BRUSH or m.group() != 'QRadialGradient']
+                    found += qt
                 elif qt:
                     unused.discard(name)
+                if folder.startswith('core/'):
+                    found += ANY_QT.finditer(text)
                 for m in found:
                     line = text.count('\n', 0, m.start()) + 1
                     bad.append(f'{os.path.relpath(os.path.join(path, name), root)}:{line}: {m.group()}')
     bad += [f'{name} has no Qt drawing any more: take it off the list' for name in sorted(unused)]
-    print('\n'.join(bad) or f'{looked} files, no OpenGL; Qt drawing in {len(QT_DRAWING)} of them, listed')
+    print('\n'.join(bad) or f'{looked} files, no OpenGL, no Qt in the core\'s; Qt drawing in {len(QT_DRAWING)} of them, listed')
     if looked < 100:
         sys.exit('too few files: did they move?')
     sys.exit(1 if bad else 0)

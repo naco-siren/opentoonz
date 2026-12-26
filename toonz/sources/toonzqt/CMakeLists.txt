@@ -114,7 +114,7 @@ set(HEADERS
 )
 
 set(SOURCES
-    ../tnztools/cursormanager.cpp
+    ../tnztoolsqt/cursormanager.cpp
     checkbox.cpp
     colorfield.cpp
     docklayout.cpp
@@ -264,6 +264,10 @@ add_definitions(
     -DQT_WIDGETS_LIB
     -DTOONZQT_EXPORTS
 )
+
+# the tools' headers without their library, which is not needed here: the
+# current tool (tools/toolhandle.h), the cursors
+include_directories(${NEXTTOONZ_ROOT}/core/tnztools/include)
 
 message("subdir: toonzqt")
 message("type:" ${CMAKE_SHARED_LIBRARY_SUFFIX})

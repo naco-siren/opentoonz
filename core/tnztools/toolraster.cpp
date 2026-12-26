@@ -198,9 +198,9 @@ void TToolRaster::install(const TToolRaster *raster) {
 
 void TToolRaster::addTip(const TRaster32P &tips, const BrushPad &pad,
                          const TThickPoint &p, double opacity) const {
-  if (pad.m_stops.empty()) return;
+  const double radius = p.thick * 0.5;
+  if (pad.m_stops.empty() || radius <= 0) return;
   const std::vector<int> table = opacityTable(pad, opacity);
-  const double radius          = p.thick * 0.5;
   overDisk(tips, p, radius, [&](TPixel32 &pix, int c, int x, int y) {
     const double d = norm(TPointD(x + 0.5, y + 0.5) - TPointD(p)) / radius;
     const int m    = mul(table[std::min(1023, int(d * 1023 + 0.5))], c);
@@ -292,7 +292,10 @@ TRaster32P TToolRaster::fillShape(const TStroke &outline,
   if (points.size() < 2) return ras;
 
   TRectD bounds(points[0], points[0]);
-  for (const TPointD &p : points) bounds += TRectD(p, p);
+  for (const TPointD &p : points) {
+    bounds.x0 = std::min(bounds.x0, p.x), bounds.x1 = std::max(bounds.x1, p.x);
+    bounds.y0 = std::min(bounds.y0, p.y), bounds.y1 = std::max(bounds.y1, p.y);
+  }
   Coverage coverage(TRect(tfloor(bounds.x0), tfloor(bounds.y0),
                           tceil(bounds.x1), tceil(bounds.y1)));
   for (size_t i = 0; i < points.size(); ++i)

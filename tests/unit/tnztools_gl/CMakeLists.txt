@@ -4,7 +4,7 @@
 # they are given, which is a widget. Needs a window system, like
 # ../toonzlib_gl, whose label it has.
 
-set(_libs tnztools toonzqt tnzqt toonzlib image tnzstdfx tnzstdfxgl colorfx
+set(_libs tnztoolsqt tnztools toonzqt tnzqt toonzlib image tnzstdfx tnzstdfxgl colorfx
     tnzglview toonzglview tnzext tnzbase tnzcore ffmpegio sound)
 
 add_executable(nexttoonz_tools_gl_tests

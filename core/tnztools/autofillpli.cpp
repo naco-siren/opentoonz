@@ -170,7 +170,7 @@ void assignProbs(std::vector<MatchingProbs> &probVector,
 
 void scanRegion(TRegion *reg, int regionIndex, RegionDataList &rlst,
                 const TRectD &selectingRect) {
-  assert(!rlst.contains(regionIndex));
+  assert(rlst.count(regionIndex) == 0);
   if (!selectingRect.contains(reg->getBBox())) return;
 
   AreasAndPerimeterFormula areasAndPerimeter;
