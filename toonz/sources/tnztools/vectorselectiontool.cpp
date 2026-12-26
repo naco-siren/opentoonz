@@ -4,7 +4,7 @@
 #include "tools/toolmenu.h"
 
 // TnzTools includes
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/imagegrouping.h"
 #include "tools/cursors.h"
 
@@ -14,9 +14,9 @@
 #include "toonzqt/imageutils.h"
 
 // TnzLib includes
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tobjecthandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tobjecthandlecore.h"
 #include "toonz/tstageobject.h"
 
 // TnzBase includes

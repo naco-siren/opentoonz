@@ -1,7 +1,7 @@
 
 
 #include "tools/toolutils.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "toonzqt/imageutils.h"
 #include "trop.h"
 #include "tools/tool.h"
@@ -11,13 +11,13 @@
 #include "ttextservice.h"
 #include "tconvert.h"
 
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/txshleveltypes.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tpalettehandlecore.h"
 #include "toonz/txshlevel.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
@@ -26,14 +26,14 @@
 #include "toonz/toonzimageutils.h"
 #include "toonz/levelproperties.h"
 #include "toonz/tstageobjectspline.h"
-#include "toonz/tobjecthandle.h"
+#include "toonz/tobjecthandlecore.h"
 #include "toonz/tstageobject.h"
 #include "toonz/trasterimageutils.h"
 #include "toonz/levelset.h"
 #include "toonz/toonzscene.h"
 #include "toonz/drawingdatacore.h"
 #include "toonz/preferences.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/txshchildlevel.h"
 #include "toonz/stage2.h"
 #include "toonz/autoclose.h"
@@ -144,7 +144,7 @@ TFrameId ToolUtils::getFrameId() {
   TTool::Application *app = TTool::getApplication();
   if (!app) return TFrameId();
 
-  TFrameHandle *frameHandle = app->getCurrentFrame();
+  TFrameHandleCore *frameHandle = app->getCurrentFrame();
   if (frameHandle->isEditingScene()) {
     TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
     if (!xsh) return 0;

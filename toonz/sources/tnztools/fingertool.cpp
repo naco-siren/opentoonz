@@ -28,11 +28,11 @@
 #include "tinbetween.h"
 #include "ttile.h"
 
-#include "toonz/tpalettehandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
-#include "tools/toolhandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "tools/toolhandlecore.h"
 
 // For Qt translation support
 #include <QCoreApplication>

@@ -40,7 +40,7 @@
 #include "tproperty.h"
 
 // Command-based add/remove (avoids LNK2019 - handlers are in tnztools)
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 #include "toonzqt/menubarcommand.h"
 
 // Qt includes
@@ -2083,7 +2083,7 @@ void BrushPresetPanel::addNewPreset() {
   
   // Use command (handler in tnztools) to avoid LNK2019 when linking from toonz
   if (tool->getName() != T_Brush) return;
-  BrushPresetBridge::setPendingPresetName(name);
+  BrushPresetBridge::setPendingPresetName(name.toStdString());
   CommandManager::instance()->execute(MI_AddBrushPreset);
   
   // Add new preset to current page
@@ -2883,7 +2883,7 @@ void BrushPresetPanel::showPresetContextMenu(const QPoint &globalPos, const QStr
     TTool *tool = getCurrentBrushTool();
     if (tool && tool->getName() == T_Brush) {
       for (const QString &name : effectiveSelection) {
-        BrushPresetBridge::addPendingRemoveName(name);
+        BrushPresetBridge::addPendingRemoveName(name.toStdString());
       }
       CommandManager::instance()->execute(MI_RemoveBrushPresetByName);
     }
@@ -3095,7 +3095,7 @@ bool BrushPresetPanel::duplicatePresetInFile(const QString &srcName, const QStri
   tool->onPropertyChanged("Preset:");
   
   // Step 2: Add the preset with the new name (saves tool's current state)
-  BrushPresetBridge::setPendingPresetName(newName);
+  BrushPresetBridge::setPendingPresetName(newName.toStdString());
   CommandManager::instance()->execute(MI_AddBrushPreset);
   
   // Step 3: Restore original preset
@@ -3128,7 +3128,7 @@ void BrushPresetPanel::renamePreset(const QString &oldName, const QString &newNa
   }
   
   // Step 2: Remove the old preset from disk
-  BrushPresetBridge::addPendingRemoveName(oldName);
+  BrushPresetBridge::addPendingRemoveName(oldName.toStdString());
   CommandManager::instance()->execute(MI_RemoveBrushPresetByName);
   
   m_suppressRefresh = false;
@@ -3184,7 +3184,7 @@ void BrushPresetPanel::deleteSelectedPresets() {
   TTool *tool = getCurrentBrushTool();
   if (tool && tool->getName() == T_Brush) {
     for (const QString &name : toDelete) {
-      BrushPresetBridge::addPendingRemoveName(name);
+      BrushPresetBridge::addPendingRemoveName(name.toStdString());
     }
     CommandManager::instance()->execute(MI_RemoveBrushPresetByName);
   }
@@ -3353,7 +3353,7 @@ void BrushPresetPanel::deletePage(int pageIndex) {
   TTool *tool = getCurrentBrushTool();
   if (tool && tool->getName() == T_Brush && !pagePresets.isEmpty()) {
     for (const QString &presetName : pagePresets) {
-      BrushPresetBridge::addPendingRemoveName(presetName);
+      BrushPresetBridge::addPendingRemoveName(presetName.toStdString());
     }
     CommandManager::instance()->execute(MI_RemoveBrushPresetByName);
   }

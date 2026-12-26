@@ -21,12 +21,12 @@
 #include "toonz/txshcell.h"
 #include "toonz/dpiscale.h"
 #include "toonz/skeleton.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/tobjecthandle.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/tobjecthandlecore.h"
 #include "toonz/tpinnedrangeset.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/stageobjectutil.h"
 
 // TnzQt includes

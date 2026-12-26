@@ -4,14 +4,15 @@
 #define STYLEPICKERTOOL_H
 
 #include "tools/tool.h"
+#include "tools/toollisteners.h"
 #include "tproperty.h"
 
 #include "toonz/toonzimageutils.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/ttileset.h"
 
-#include "toonz/tpalettehandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "tstroke.h"
 #include "tregion.h"
 #include "tvectorimage.h"
@@ -25,7 +26,7 @@
 #include <functional>
 #include <set>
 
-class StylePickerTool final : public TTool, public QObject {
+class StylePickerTool final : public TTool {
   Q_DECLARE_TR_FUNCTIONS(StylePickerTool)
 
   int m_oldStyleId, m_currentStyleId;
@@ -41,6 +42,8 @@ class StylePickerTool final : public TTool, public QObject {
   // passed to m_oneShot instead of changing the current style.
   std::function<void(int)> m_oneShot;
   int m_oneShotStyleId = -1;
+  bool m_listensToFx   = false;
+  ToolListeners m_listeners;
   std::set<int> m_oneShotColumns;  // columns feeding the fx
 
   TPalette *getPal();
@@ -84,7 +87,7 @@ public:
 
   void updateTranslation() override;
 
-public slots:
+public:
   /*
   This function is called when working paltte is switched
   If the working palette is changed, then deactivate the "organize palette"
@@ -168,8 +171,8 @@ void replaceStyle(const TRasterCM32P &r, int styleId, int oldStyleId,
 }
 
 class ReplaceStyleUndo final : public TUndo {
-  TXshLevelHandle *m_levelHandle;
-  TPaletteHandle *m_paletteHandler;
+  TXshLevelHandleCore *m_levelHandle;
+  TPaletteHandleCore *m_paletteHandler;
   TPalette *m_palette;
   TXshSimpleLevel *m_level;
   int m_styleId, m_oldStyleId;
@@ -190,8 +193,9 @@ class ReplaceStyleUndo final : public TUndo {
   };
 
 public:
-  ReplaceStyleUndo(TXshLevelHandle *levelHandler, TPaletteHandle *paletteHandle,
-                   int styleId, int oldStyleId)
+  ReplaceStyleUndo(TXshLevelHandleCore *levelHandler,
+                   TPaletteHandleCore *paletteHandle, int styleId,
+                   int oldStyleId)
       : m_levelHandle(levelHandler)
       , m_paletteHandler(paletteHandle)
       , m_palette(paletteHandle->getPalette())
@@ -338,8 +342,8 @@ public:
 
 /* called in ColorModelViewer::pick() - replace current style with selected
  * style */
-static void replaceLevelStyle(TXshLevelHandle *levelHandle,
-                              TPaletteHandle *paletteHandle, int styleId,
+static void replaceLevelStyle(TXshLevelHandleCore *levelHandle,
+                              TPaletteHandleCore *paletteHandle, int styleId,
                               int oldStyleId) {
   TXshSimpleLevel *level = levelHandle->getSimpleLevel();
   TPalette *palette      = paletteHandle->getPalette();

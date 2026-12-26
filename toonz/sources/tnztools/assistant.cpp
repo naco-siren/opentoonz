@@ -826,12 +826,13 @@ bool TAssistant::scanAssistants(TTool *tool, const TPointD *positions,
 
   if (tool)
     if (TToolViewport *viewer = tool->getViewer())
-      if (TApplicationQt *application = tool->getApplication())
-        if (TXshLevelHandle *levelHandle = application->getCurrentLevel())
+      if (TApplication *application = tool->getApplication())
+        if (TXshLevelHandleCore *levelHandle = application->getCurrentLevel())
           if (TXshLevel *level = levelHandle->getLevel())
             if (TXshSimpleLevel *simpleLevel = level->getSimpleLevel())
-              if (TFrameHandle *frameHandle = application->getCurrentFrame())
-                if (TXsheetHandle *XsheetHandle =
+              if (TFrameHandleCore *frameHandle =
+                      application->getCurrentFrame())
+                if (TXsheetHandleCore *XsheetHandle =
                         application->getCurrentXsheet())
                   if (TXsheet *Xsheet = XsheetHandle->getXsheet()) {
                     ToonzScene *scene = Xsheet->getScene();

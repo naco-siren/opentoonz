@@ -20,7 +20,7 @@
 //    Forward declarations
 
 class TMouseEvent;
-class TFxHandle;
+class TFxHandleCore;
 class TTool;
 class FxParamsGraphicEditor;
 
@@ -119,11 +119,9 @@ public:
 
 }  // namespace EditToolGadgets
 
-class FxGadgetController final : public QObject {
-  Q_OBJECT
-
+class FxGadgetController final {
   TTool *m_tool;
-  TFxHandle *m_fxHandle;
+  TFxHandleCore *m_fxHandle;
   std::vector<FxGadget *> m_gadgets;
   unsigned long m_idBase, m_nextId;
   std::map<int, FxGadget *> m_idTable;
@@ -160,8 +158,6 @@ public:
   TRectD getGeometry();
 
   TRectD getCameraRect();
-
-public slots:
 
   void onFxSwitched();
 

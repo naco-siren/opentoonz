@@ -6,9 +6,9 @@
 #include "tstroke.h"
 #include <math.h>
 
-#include "tools/toolhandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
+#include "tools/toolhandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/txshsimplelevel.h"
 
 class Deformation {
@@ -77,7 +77,7 @@ public:
     TTool::Application *app = TTool::getApplication();
     if (!app->getCurrentLevel()->getLevel()) return;
     TXshSimpleLevelP xl = app->getCurrentLevel()->getLevel()->getSimpleLevel();
-    if (app->getCurrentFrame()->getFrameType() != TFrameHandle::LevelFrame)
+    if (app->getCurrentFrame()->getFrameType() != TFrameHandleCore::LevelFrame)
       return;
 
     TFrameId fid      = app->getCurrentFrame()->getFid();

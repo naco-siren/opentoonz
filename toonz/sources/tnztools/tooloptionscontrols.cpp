@@ -26,6 +26,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toolapplicationqt.h"
 #include "rasterselectiontool.h"
 #include "vectorselectiontool.h"
 // to enable the increase/decrease shortcuts while hiding the tool option
@@ -1200,7 +1201,7 @@ void NoScaleField::onChange(TMeasuredValue *fld, bool addToUndo) {
   double v = fld->getValue(TMeasuredValue::MainUnit);
   obj->setNoScaleZ(v);
   m_tool->invalidate();
-  if (TApplicationQt *app = TTool::getApplication()) {
+  if (TApplicationQt *app = toolApplicationQt()) {
     if (TObjectHandle *objHandle = app->getCurrentObject())
       objHandle->notifyObjectIdChanged(false);
   }
@@ -1518,7 +1519,7 @@ namespace {
 
 // Match the camera-pixel size used by the vector Brush and Geometry tools.
 double vectorThicknessScale() {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
   if (!app || !app->getCurrentScene()) return 1.0;
   ToonzScene *scene = app->getCurrentScene()->getScene();
   if (!scene || !scene->getCurrentCamera()) return 1.0;

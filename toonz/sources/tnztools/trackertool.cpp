@@ -4,9 +4,9 @@
 #include "tools/toolutils.h"
 #include "tools/cursors.h"
 
-#include "toonz/tframehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonzqt/selectioncommandids.h"
 
 #include "toonzqt/selection.h"
@@ -25,7 +25,7 @@
 #include "toonz/tstageobjecttree.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/levelproperties.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/txsheethandlecore.h"
 
 #include <QMessageBox>
 #include <math.h>

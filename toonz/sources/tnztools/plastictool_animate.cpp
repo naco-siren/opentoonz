@@ -5,7 +5,7 @@
 #include "tools/toolmenu.h"
 
 // TnzLib includes
-#include "toonz/tobjecthandle.h"
+#include "toonz/tobjecthandlecore.h"
 
 #include "plastictool.h"
 

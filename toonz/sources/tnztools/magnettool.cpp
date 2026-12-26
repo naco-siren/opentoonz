@@ -11,8 +11,8 @@
 #include "tproperty.h"
 #include "tcurveutil.h"
 
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/tstageobject.h"
 
 using namespace ToolUtils;

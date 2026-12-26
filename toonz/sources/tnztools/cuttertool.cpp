@@ -3,11 +3,11 @@
 
 #include "tools/tool.h"
 #include "tools/toolutils.h"
-#include "toonz/txsheethandle.h"
-#include "tools/toolhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "tools/toolhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "tools/strokeselection.h"
 
 #include "tmathutil.h"

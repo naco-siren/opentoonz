@@ -7,6 +7,7 @@
 #include <QString>
 
 #include "tools/tool.h"
+#include "toonzqt/tapplicationqt.h"
 
 #include "toonz/txsheetcmdcontext.h"
 
@@ -66,7 +67,7 @@ application and to
                 notify through event handling to the rest of the code.
         */
 class TApp final : public QObject,
-                   public TTool::Application  // Singleton
+                   public TApplicationQt  // Singleton
 {
   Q_OBJECT
 

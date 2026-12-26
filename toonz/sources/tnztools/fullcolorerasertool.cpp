@@ -5,15 +5,15 @@
 #include "tools/cursors.h"
 #include "tools/toolcommandids.h"
 #include "tools/toolutils.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 #include "historytypes.h"
 
 // TnzLib includes
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tframehandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/ttileset.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/trasterimageutils.h"

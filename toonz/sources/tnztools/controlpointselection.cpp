@@ -6,15 +6,15 @@
 #include "tmathutil.h"
 #include "controlpointeditortool.h"
 
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "tools/strokeselection.h"
 #include "toonzqt/selectioncommandids.h"
 #include "toonzqt/tselectionhandle.h"
 #include <QMutexLocker>
 
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/tstageobject.h"
 
 #include <memory>

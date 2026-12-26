@@ -9,15 +9,15 @@
 #include "tstroke.h"
 #include "tvectorimage.h"
 #include "hookselection.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 #include "toonzqt/selection.h"
 
-#include "toonz/tframehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/hook.h"
 #include "toonz/txshlevel.h"
 #include "toonz/toonzscene.h"
@@ -30,7 +30,7 @@
 #include "toonz/toonzimageutils.h"
 #include "toonz/dpiscale.h"
 #include "toonz/onionskinmask.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include <math.h>
 
 // For Qt translation support
@@ -282,7 +282,7 @@ void HookTool::draw(TToolPainter &painter) {
   if (!hookSet) return;
 
   TTool::Application *app = TTool::getApplication();
-  TFrameHandle *fh        = app->getCurrentFrame();
+  TFrameHandleCore *fh    = app->getCurrentFrame();
   TFrameId fid            = getCurrentFid();
   TXshSimpleLevel *level  = 0;
 

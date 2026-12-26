@@ -23,7 +23,7 @@
 #endif
 
 #include "tools/toolutils.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/cursors.h"
 #include "tdebugmessage.h"
 #include "tgeometry.h"
@@ -33,8 +33,8 @@
 #include "tthreadmessage.h"
 #include "tools/pinchtool.h"
 
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/tstageobject.h"
 
 #include "ext/StrokeDeformation.h"

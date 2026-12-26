@@ -4,7 +4,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 // TnzCore includes
 #include "tfilepath.h"

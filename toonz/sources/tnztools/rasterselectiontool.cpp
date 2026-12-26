@@ -3,12 +3,12 @@
 #include "rasterselectiontool.h"
 #include "vectorselectiontool.h"
 #include "tenv.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "toonz/tdistort.h"
 #include "toonz/toonzimageutils.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/imageutils.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 
 using namespace ToolUtils;
 using namespace DragSelectionTool;

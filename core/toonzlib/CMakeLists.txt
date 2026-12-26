@@ -142,6 +142,7 @@ set(HEADERS
     include/toonz/tkeyframecmd.h
     include/toonz/tsheetcmd.h
     include/toonz/tsubsheetcmd.h
+    include/toonz/brushpresetbridge.h
     include/toonz/tcolumncmd.h
     include/toonz/tlevelcmd.h
     include/toonz/tdrawingcmd.h
@@ -341,6 +342,7 @@ set(SOURCES
     tsheetcmd.cpp
     tsubsheetclonecmd.cpp
     tsubsheetcmd.cpp
+    brushpresetbridge.cpp
     tcolumncmd.cpp
     tlevelcmd.cpp
     tdrawingcmd.cpp

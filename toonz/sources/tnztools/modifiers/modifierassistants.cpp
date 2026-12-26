@@ -96,7 +96,7 @@ TModifierAssistants::modifyTrack(
     if (TToolViewport *viewer = tool->getViewer()) {
       TAffine trackToScreen = tool->getMatrix();
       if (tool->getToolType() & TTool::LevelTool)
-        if (TObjectHandle *objHandle =
+        if (TObjectHandleCore *objHandle =
                 TTool::getApplication()->getCurrentObject())
           if (!objHandle->isSpline())
             trackToScreen *=

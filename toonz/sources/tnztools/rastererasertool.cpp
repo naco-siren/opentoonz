@@ -4,7 +4,7 @@
 #include "tools/toolutils.h"
 #include "tools/cursors.h"
 #include "tools/tool.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 #include "bluredbrush.h"
 
@@ -22,12 +22,12 @@
 #include "toonz/stage2.h"
 #include "toonz/ttileset.h"
 #include "toonz/rasterstrokegenerator.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/preferences.h"
 #include "toonzqt/preferencessignals.h"
 #include "toonz/fill.h"
@@ -662,7 +662,6 @@ class EraserTool final : public TTool {
 public:
   EraserTool(std::string name);
   ~EraserTool() {
-    QObject::disconnect(m_saveboxPreferenceConnection);
     if (m_firstStroke) delete m_firstStroke;
   }
 
@@ -781,7 +780,7 @@ private:
   /*--- If mouse button Down → property change → mouse button Up occurs,
         do not process since the Down to Up sequence wasn't straight ---*/
   bool m_isLeftButtonPressed;
-  QMetaObject::Connection m_saveboxPreferenceConnection;
+  bool m_listensToPreferences = false;
 };
 
 EraserTool inkPaintEraserTool("T_Eraser");
@@ -880,7 +879,7 @@ void EraserTool::updateTranslation() {
 //-------------------------------------------------------------------------------------------------------
 
 TPointD EraserTool::getCenteredCursorPos(const TPointD &originalCursorPos) {
-  TXshLevelHandle *levelHandle = m_application->getCurrentLevel();
+  TXshLevelHandleCore *levelHandle = m_application->getCurrentLevel();
   TXshSimpleLevel *level = levelHandle ? levelHandle->getSimpleLevel() : 0;
   TDimension resolution =
       level ? level->getProperties()->getImageRes() : TDimension(0, 0);
@@ -1888,11 +1887,10 @@ void EraserTool::onLeave() {
 //----------------------------------------------------------------------
 
 void EraserTool::onActivate() {
-  if (!m_saveboxPreferenceConnection) {
-    m_saveboxPreferenceConnection = QObject::connect(
-        PreferencesSignals::instance(),
-        &PreferencesSignals::fillOnlySaveboxChanged,
-        PreferencesSignals::instance(), [this](bool enabled) {
+  if (!m_listensToPreferences) {
+    Preferences::instance()->addListener(
+        [this](Preferences::Event event, bool enabled) {
+          if (event != Preferences::Event::FillOnlySaveboxChanged) return;
           if (m_eraseOnlySavebox.getValue() == enabled) return;
           m_eraseOnlySavebox.setValue(enabled);
           TTool::Application *app = TTool::getApplication();
@@ -1902,6 +1900,7 @@ void EraserTool::onActivate() {
           app->getCurrentTool()->notifyToolChanged();
           invalidate();
         });
+    m_listensToPreferences = true;
   }
   m_eraseOnlySavebox.setValue(Preferences::instance()->getFillOnlySavebox());
   if (m_multi.getValue()) resetMulti();

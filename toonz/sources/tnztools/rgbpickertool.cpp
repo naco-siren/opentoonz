@@ -11,10 +11,10 @@
 #include "tenv.h"
 #include "tstroke.h"
 
-#include "toonz/palettecontroller.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/palettecontrollercore.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/stage2.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/preferences.h"
@@ -22,7 +22,7 @@
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/dvdialog.h"
 
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/stylepicker.h"
 #include "tools/toolutils.h"
 #include "tools/RGBpicker.h"
@@ -58,7 +58,7 @@ public:
       , m_newValue(newValue)
       , m_level(level)
       , m_colorAutoApplyEnabled(true) {
-    PaletteController *controller =
+    PaletteControllerCore *controller =
         TTool::getApplication()->getPaletteController();
     m_colorAutoApplyEnabled = controller->isColorAutoApplyEnabled();
     m_styleParamIndex = controller->getCurrentPalette()->getStyleParamIndex();
@@ -75,7 +75,7 @@ public:
   }
 
   void setColor(const TPixel32 &color) const {
-    PaletteController *controller =
+    PaletteControllerCore *controller =
         TTool::getApplication()->getPaletteController();
     if (m_colorAutoApplyEnabled) {
       TColorStyle *cs = m_palette->getStyle(m_styleId);
@@ -128,9 +128,9 @@ private:
 //----------------------------------------------------------------------------------------------
 
 void setCurrentColor(const TPixel32 &color) {
-  PaletteController *controller =
+  PaletteControllerCore *controller =
       TTool::getApplication()->getPaletteController();
-  TPaletteHandle *ph = controller->getCurrentPalette();
+  TPaletteHandleCore *ph = controller->getCurrentPalette();
 
   TColorStyle *cs = ph->getStyle();
   if (!cs) return;
@@ -163,7 +163,7 @@ void setCurrentColor(const TPixel32 &color) {
 
 void setCurrentColorWithUndo(const TPixel32 &color) {
   TTool::Application *app = TTool::getApplication();
-  TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
+  TPaletteHandleCore *ph  = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
   TPalette *palette       = ph->getPalette();
   TXshSimpleLevel *level  = app->getCurrentLevel()->getSimpleLevel();
@@ -247,7 +247,7 @@ void RGBPickerTool::onImageChanged() {
   if (m_currentStyleId != 0 && m_makePick &&
       (m_pickType.getValue() == POLYLINE_PICK ||
        m_pickType.getValue() == RECT_PICK)) {
-    TPaletteHandle *ph = app->getPaletteController()->getCurrentPalette();
+    TPaletteHandleCore *ph = app->getPaletteController()->getCurrentPalette();
     int styleId        = ph->getStyleIndex();
     TPalette *palette  = ph->getPalette();
     if (palette)
@@ -321,7 +321,8 @@ void RGBPickerTool::draw(TToolPainter &painter) {
 
 void RGBPickerTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
   TTool::Application *app   = TTool::getApplication();
-  TPaletteHandle *pltHandle = app->getPaletteController()->getCurrentPalette();
+  TPaletteHandleCore *pltHandle =
+      app->getPaletteController()->getCurrentPalette();
   m_currentStyleId          = pltHandle->getStyleIndex();
   if (m_currentStyleId == 0) return;
 
@@ -431,9 +432,9 @@ void RGBPickerTool::passivePick() {
 
   TPixel32 pix = StylePicker::averageColor(m_viewer->readPixels(convert(area)));
 
-  QColor col((int)pix.r, (int)pix.g, (int)pix.b);
+  const TPixel32 col(pix.r, pix.g, pix.b);
 
-  PaletteController *controller =
+  PaletteControllerCore *controller =
       TTool::getApplication()->getPaletteController();
   controller->notifyColorPassivePicked(col);
 }
@@ -442,7 +443,7 @@ void RGBPickerTool::passivePick() {
 
 void RGBPickerTool::pick() {
   TTool::Application *app = TTool::getApplication();
-  TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
+  TPaletteHandleCore *ph  = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
   TPalette *palette       = ph->getPalette();
   if (!palette) return;
@@ -460,7 +461,7 @@ void RGBPickerTool::pick() {
 
 void RGBPickerTool::pickRect() {
   TTool::Application *app = TTool::getApplication();
-  TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
+  TPaletteHandleCore *ph  = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
   TPalette *palette       = ph->getPalette();
   TRectD area             = m_selectingRect;
@@ -483,7 +484,7 @@ void RGBPickerTool::pickRect() {
 
 void RGBPickerTool::pickStroke() {
   TTool::Application *app = TTool::getApplication();
-  TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
+  TPaletteHandleCore *ph  = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
   TPalette *palette       = ph->getPalette();
   if (!palette) return;
@@ -636,8 +637,8 @@ void RGBPickerTool::closePolyline(const TPointD &drawingPos,
  */
 void RGBPickerTool::showFlipPickedColor(const TPixel32 &pix) {
   if (m_passivePick.getValue()) {
-    QColor col((int)pix.r, (int)pix.g, (int)pix.b);
-    PaletteController *controller =
+    const TPixel32 col(pix.r, pix.g, pix.b);
+    PaletteControllerCore *controller =
         TTool::getApplication()->getPaletteController();
     controller->notifyColorPassivePicked(col);
   }

@@ -9,7 +9,7 @@
 #include "toonz/imagepainter.h"
 #include "toonz/tdrawingcmd.h"
 #include "toonz/viewer/toolpainter.h"
-#include "toonzqt/tapplicationqt.h"
+#include "toonz/tapplication.h"
 #include "tools/toolevents.h"
 #include "tools/toolviewport.h"
 
@@ -45,18 +45,18 @@ class TFrameId;
 class TPalette;
 class TSelection;
 
-class TFrameHandle;
-class TXshLevelHandle;
-class TXsheetHandle;
-class TObjectHandle;
-class TColumnHandle;
-class TSceneHandle;
-class TPaletteHandle;
-class ToolHandle;
+class TFrameHandleCore;
+class TXshLevelHandleCore;
+class TXsheetHandleCore;
+class TObjectHandleCore;
+class TColumnHandleCore;
+class TSceneHandleCore;
+class TPaletteHandleCore;
+class ToolHandleCore;
 class TSelectionHandle;
-class TOnionSkinMaskHandle;
-class PaletteController;
-class TFxHandle;
+class TOnionSkinMaskHandleCore;
+class PaletteControllerCore;
+class TFxHandleCore;
 
 class ToolOptionsBox;
 
@@ -190,7 +190,7 @@ class DVAPI TTool {
 public:
   class Viewer;
 
-  typedef TApplicationQt Application;
+  typedef TApplication Application;
 
 public:
   enum ToolType         //!  Tool editing type.
@@ -248,8 +248,8 @@ public:
 public:
   static TTool *getTool(std::string toolName, ToolTargetType targetType);
 
-  static TApplicationQt *getApplication();
-  static void setApplication(TApplicationQt *application) {
+  static TApplication *getApplication();
+  static void setApplication(TApplication *application) {
     m_application = application;
   }
 
@@ -530,7 +530,7 @@ protected:
   bool m_active;
   bool m_picking;
 
-  static TApplicationQt *m_application;
+  static TApplication *m_application;
 
   static std::set<TFrameId> m_selectedFrames;
 

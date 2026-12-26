@@ -7,12 +7,14 @@
 #include "tstopwatch.h"
 #include "tproperty.h"
 
+#include <QCoreApplication>
+
 //=============================================================================
 // Rotate Tool
 //-----------------------------------------------------------------------------
 
-class RotateTool final : public QObject, public TTool {
-  Q_OBJECT
+class RotateTool final : public TTool {
+  Q_DECLARE_TR_FUNCTIONS(RotateTool)
 
   TStopWatch m_sw;
   TPointD m_oldPos;

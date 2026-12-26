@@ -6,7 +6,8 @@
 #include <algorithm>
 
 // TnzTools includes
-#include "tools/toolhandle.h"
+#include "tools/toolapplicationqt.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "tools/tooloptions.h"
 #include "tools/replicator.h"
@@ -15,27 +16,27 @@
 // TnzQt includes
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/imageutils.h"
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/styleselection.h"
 #include "tundo.h"
 
 // TnzLib includes
-#include "toonz/tobjecthandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/txsheet.h"
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectspline.h"
 #include "toonz/ttileset.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/toonzimageutils.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/stage2.h"
 #include "toonz/preferences.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tpalettehandlecore.h"
 #include "toonz/mypaintbrushstyle.h"
 #include "toonz/imagestyles.h"
 #include "toonz/toonzfolders.h"
@@ -829,8 +830,8 @@ unsigned int ToonzRasterBrushTool::getToolHints() const {
 
 ToolOptionsBox *ToonzRasterBrushTool::createOptionsBox() {
   TPaletteHandle *currPalette =
-      TTool::getApplication()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = TTool::getApplication()->getCurrentTool();
+      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
+  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
   return new BrushToolOptionsBox(0, this, currPalette, currTool);
 }
 
@@ -984,7 +985,7 @@ void ToonzRasterBrushTool::drawEmptyCircle(TToolPainter &painter, TPointD pos,
 TPointD ToonzRasterBrushTool::getCenteredCursorPos(
     const TPointD &originalCursorPos) {
   if (m_isMyPaintStyleSelected) return originalCursorPos;
-  TXshLevelHandle *levelHandle = m_application->getCurrentLevel();
+  TXshLevelHandleCore *levelHandle = m_application->getCurrentLevel();
   TXshSimpleLevel *level = levelHandle ? levelHandle->getSimpleLevel() : 0;
   TDimension resolution =
       level ? level->getProperties()->getImageRes() : TDimension(0, 0);
@@ -1238,7 +1239,7 @@ void ToonzRasterBrushTool::inputSetBusy(bool busy) {
 
     m_painting.frameId = getFrameId();
     m_painting.level   = TXshSimpleLevelP();
-    if (TXshLevelHandle *lh = app->getCurrentLevel()) {
+    if (TXshLevelHandleCore *lh = app->getCurrentLevel()) {
       if (TXshLevel *xl = lh->getLevel())
         m_painting.level = xl->getSimpleLevel();
     }
@@ -1873,7 +1874,7 @@ void ToonzRasterBrushTool::loadPreset() {
     // any chosen preset. This is by design.
     if (preset.m_styleInfoVersion >= 1 &&
         !BrushPresetBridge::isSelectivePresetMode()) {
-      TApplicationQt *app = getApplication();
+      TApplication *app = getApplication();
       if (app && app->getCurrentPalette()) {
         TPalette *palette = app->getCurrentPalette()->getPalette();
         int styleIndex = app->getCurrentLevelStyleIndex();
@@ -2055,8 +2056,8 @@ void ToonzRasterBrushTool::addPreset(QString name) {
   preset.m_hasMyPaint = false;
   preset.m_hasTexture = false;
   preset.m_hasStyleSnapshot = false;
-  
-  TApplicationQt *app = getApplication();
+
+  TApplication *app = getApplication();
   if (app) {
     TColorStyle *style = app->getCurrentLevelStyle();
     
@@ -2213,21 +2214,17 @@ void ToonzRasterBrushTool::updateCurrentStyle() {
 //==========================================================================================================
 
 ToonzRasterBrushToolNotifier::ToonzRasterBrushToolNotifier(
-    ToonzRasterBrushTool *tool)
-    : m_tool(tool) {
-  if (TTool::Application *app = m_tool->getApplication()) {
-    if (TPaletteHandle *paletteHandle = app->getCurrentPalette()) {
-      bool ret;
-      ret = connect(paletteHandle, SIGNAL(colorStyleChanged(bool)), this,
-                    SLOT(onColorStyleChanged()));
-      ret = ret && connect(paletteHandle, SIGNAL(colorStyleSwitched()), this,
-                           SLOT(onColorStyleChanged()));
-      ret = ret && connect(paletteHandle, SIGNAL(paletteSwitched()), this,
-                           SLOT(onColorStyleChanged()));
-      assert(ret);
-    }
+    ToonzRasterBrushTool *tool) {
+  if (TTool::Application *app = tool->getApplication()) {
+    if (TPaletteHandleCore *paletteHandle = app->getCurrentPalette())
+      paletteHandle->addListener([tool](TPaletteHandleCore::Event event, bool) {
+        if (event == TPaletteHandleCore::Event::ColorStyleChanged ||
+            event == TPaletteHandleCore::Event::ColorStyleSwitched ||
+            event == TPaletteHandleCore::Event::PaletteSwitched)
+          tool->onColorStyleChanged();
+      });
   }
-  onColorStyleChanged();
+  tool->onColorStyleChanged();
 }
 
 //==========================================================================================================

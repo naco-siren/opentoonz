@@ -1,10 +1,10 @@
 
 
 #include "edittoolgadgets.h"
-#include "toonz/tfxhandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tfxhandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/stage.h"
 #include "tools/tool.h"
 #include "tfx.h"
@@ -18,7 +18,7 @@
 #include "historytypes.h"
 #include "toonzqt/gutil.h"
 
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
 
@@ -2604,9 +2604,13 @@ FxGadgetController::FxGadgetController(TTool *tool)
     , m_selectedGadget(0)
     , m_editingNonZeraryFx(false) {
   m_idBase = m_nextId = 5000;
-  connect(m_fxHandle, SIGNAL(fxSwitched()), this, SLOT(onFxSwitched()));
-  connect(tool->getApplication()->getCurrentXsheet(), SIGNAL(xsheetChanged()),
-          this, SLOT(onFxSwitched()));
+  m_fxHandle->addListener([this](TFxHandleCore::Event event) {
+    if (event == TFxHandleCore::Event::FxSwitched) onFxSwitched();
+  });
+  tool->getApplication()->getCurrentXsheet()->addListener(
+      [this](TXsheetHandleCore::Event event, int) {
+        if (event == TXsheetHandleCore::Event::XsheetChanged) onFxSwitched();
+      });
   onFxSwitched();
 }
 
@@ -2865,7 +2869,7 @@ void FxGadgetController::onFxSwitched() {
   if (fx) {
     int referenceColumnIndex = fx->getReferenceColumnIndex();
     if (referenceColumnIndex == -1) {
-      TObjectHandle *oh = m_tool->getApplication()->getCurrentObject();
+      TObjectHandleCore *oh = m_tool->getApplication()->getCurrentObject();
       if (!oh->getObjectId().isCamera()) {
         TXsheet *xsh = m_tool->getXsheet();
         oh->setObjectId(TStageObjectId::CameraId(xsh->getCameraColumnIndex()));

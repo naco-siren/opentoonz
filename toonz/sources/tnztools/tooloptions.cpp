@@ -4,6 +4,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toolapplicationqt.h"
 #include "tools/toolhandle.h"
 #include "tools/toolcommandids.h"
 
@@ -27,7 +28,7 @@
 #include "toonzqt/dvscrollwidget.h"
 #include "toonzqt/lutcalibrator.h"
 #include "toonzqt/viewcommandids.h"
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 
 // Tnz includes (for command ids)
 #include "../toonz/menubarcommandids.h"
@@ -1558,7 +1559,7 @@ void GeometricToolOptionsBox::filterControls() {
   bool showModifiers = false;
   if (m_tool->getTargetType() & TTool::RasterImage ||
       m_tool->getTargetType() & TTool::ToonzImage) {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app = toolApplicationQt();
     TMyPaintBrushStyle *mpbs =
         dynamic_cast<TMyPaintBrushStyle *>(app->getCurrentLevelStyle());
     showModifiers = (mpbs) ? true : false;
@@ -2105,7 +2106,7 @@ void BrushToolOptionsBox::onAddPreset() {
   
   // Notify BrushPresetPanel that the preset list has changed
   // so it can assign the new preset to the currently visible page.
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
   if (app && app->getCurrentTool())
     app->getCurrentTool()->notifyToolComboBoxListChanged("Preset:");
 }
@@ -2133,7 +2134,7 @@ void BrushToolOptionsBox::onRemovePreset() {
   
   // Notify BrushPresetPanel that the preset list has changed
   // so it can immediately refresh its view (removes deleted preset).
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
   if (app && app->getCurrentTool())
     app->getCurrentTool()->notifyToolComboBoxListChanged("Preset:");
 }
@@ -2876,20 +2877,20 @@ ShiftTraceToolOptionBox::ShiftTraceToolOptionBox(QWidget *parent, TTool *tool)
 }
 
 void ShiftTraceToolOptionBox::showEvent(QShowEvent *) {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
   connect(app->getCurrentOnionSkin(), SIGNAL(onionSkinMaskChanged()), this,
           SLOT(updateColors()));
   updateColors();
 }
 
 void ShiftTraceToolOptionBox::hideEvent(QShowEvent *) {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
   disconnect(app->getCurrentOnionSkin(), SIGNAL(onionSkinMaskChanged()), this,
              SLOT(updateColors()));
 }
 
 void ShiftTraceToolOptionBox::resetGhost(int index) {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app     = toolApplicationQt();
   OnionSkinMask osm       = app->getCurrentOnionSkin()->getOnionSkinMask();
   osm.setShiftTraceGhostCenter(index, TPointD());
   osm.setShiftTraceGhostAff(index, TAffine());
@@ -2924,7 +2925,7 @@ void ShiftTraceToolOptionBox::updateColors() {
 }
 
 void ShiftTraceToolOptionBox::updateStatus() {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app     = toolApplicationQt();
   OnionSkinMask osm       = app->getCurrentOnionSkin()->getOnionSkinMask();
   if (osm.getShiftTraceGhostAff(0).isIdentity() &&
       osm.getShiftTraceGhostCenter(0) == TPointD())
@@ -3064,7 +3065,7 @@ ToolOptions::~ToolOptions() {}
 //-----------------------------------------------------------------------------
 
 void ToolOptions::showEvent(QShowEvent *) {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app = toolApplicationQt();
 
   if (ToolHandle *currTool = app->getCurrentTool()) {
     currTool->disconnect(this);
@@ -3091,7 +3092,7 @@ void ToolOptions::showEvent(QShowEvent *) {
 //-----------------------------------------------------------------------------
 
 void ToolOptions::hideEvent(QShowEvent *) {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app     = toolApplicationQt();
   ToolHandle *currTool    = app->getCurrentTool();
   if (currTool) currTool->disconnect(this);
 
@@ -3105,7 +3106,7 @@ void ToolOptions::hideEvent(QShowEvent *) {
 //-----------------------------------------------------------------------------
 // used for altering assistant tool options
 void ToolOptions::onToolOptionsBoxChanged() {
-  TTool *tool = TTool::getApplication()->getCurrentTool()->getTool();
+  TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
   std::map<TTool *, ToolOptionsBox *>::iterator it = m_panels.find(tool);
   if (it != m_panels.end()) {
     ToolOptionsBox *panel = it->second;
@@ -3118,7 +3119,7 @@ void ToolOptions::onToolOptionsBoxChanged() {
 //-----------------------------------------------------------------------------
 
 void ToolOptions::onToolSwitched() {
-  TTool::Application *app = TTool::getApplication();
+  TApplicationQt *app     = toolApplicationQt();
   ToolHandle *currTool    = app->getCurrentTool();
   TTool *tool             = currTool->getTool();
 
@@ -3218,7 +3219,7 @@ void ToolOptions::onToolChanged() {
 //-----------------------------------------------------------------------------
 
 void ToolOptions::onStageObjectChange() {
-  TTool *tool = TTool::getApplication()->getCurrentTool()->getTool();
+  TTool *tool = toolApplicationQt()->getCurrentTool()->getTool();
   if (!tool) return;
 
   std::map<TTool *, ToolOptionsBox *>::iterator it = m_panels.find(tool);
@@ -3236,7 +3237,7 @@ class FlipHorizontalCommandHandler final : public MenuItemHandler {
 public:
   FlipHorizontalCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app     = toolApplicationQt();
     TTool *tool             = app->getCurrentTool()->getTool();
     if (!tool) return;
     if (tool->getName() == T_Edit) {
@@ -3253,7 +3254,7 @@ class FlipVerticalCommandHandler final : public MenuItemHandler {
 public:
   FlipVerticalCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app     = toolApplicationQt();
     TTool *tool             = app->getCurrentTool()->getTool();
     if (!tool) return;
     if (tool->getName() == T_Edit) {
@@ -3270,7 +3271,7 @@ class RotateLeftCommandHandler final : public MenuItemHandler {
 public:
   RotateLeftCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app     = toolApplicationQt();
     TTool *tool             = app->getCurrentTool()->getTool();
     if (!tool) return;
     if (tool->getName() == T_Edit) {
@@ -3287,7 +3288,7 @@ class RotateRightCommandHandler final : public MenuItemHandler {
 public:
   RotateRightCommandHandler(CommandId cmdId) : MenuItemHandler(cmdId) {}
   void execute() override {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app     = toolApplicationQt();
     TTool *tool             = app->getCurrentTool()->getTool();
     if (!tool) return;
     if (tool->getName() == T_Edit) {
@@ -3308,9 +3309,10 @@ class AddBrushPresetCommandHandler final : public MenuItemHandler {
 public:
   AddBrushPresetCommandHandler() : MenuItemHandler(MI_AddBrushPreset) {}
   void execute() override {
-    QString name = BrushPresetBridge::takePendingPresetName();
+    QString name =
+        QString::fromStdString(BrushPresetBridge::takePendingPresetName());
     if (name.isEmpty()) return;
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app = toolApplicationQt();
     if (!app) return;
     TTool *tool = app->getCurrentTool()->getTool();
     if (!tool || tool->getName() != T_Brush) return;
@@ -3343,7 +3345,7 @@ class RemoveBrushPresetCommandHandler final : public MenuItemHandler {
 public:
   RemoveBrushPresetCommandHandler() : MenuItemHandler(MI_RemoveBrushPreset) {}
   void execute() override {
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app = toolApplicationQt();
     if (!app) return;
     TTool *tool = app->getCurrentTool()->getTool();
     if (!tool || tool->getName() != T_Brush) return;
@@ -3380,9 +3382,11 @@ public:
   RemoveBrushPresetByNameCommandHandler()
       : MenuItemHandler(MI_RemoveBrushPresetByName) {}
   void execute() override {
-    QStringList names = BrushPresetBridge::takePendingRemoveNames();
+    QStringList names;
+    for (const std::string &name : BrushPresetBridge::takePendingRemoveNames())
+      names.append(QString::fromStdString(name));
     if (names.isEmpty()) return;
-    TTool::Application *app = TTool::getApplication();
+    TApplicationQt *app = toolApplicationQt();
     if (!app) return;
     TTool *tool = app->getCurrentTool()->getTool();
     if (!tool || tool->getName() != T_Brush) return;

@@ -8,8 +8,8 @@
 #include "tmathutil.h"
 #include "tools/cursors.h"
 
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/tstageobject.h"
 
 using namespace ToolUtils;

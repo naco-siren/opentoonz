@@ -3,10 +3,11 @@
 #include "fullcolorbrushtool.h"
 
 // TnzTools includes
+#include "tools/toolapplicationqt.h"
 #include "tools/tool.h"
 #include "tools/cursors.h"
 #include "tools/toolutils.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/tooloptions.h"
 #include "tools/replicator.h"
 
@@ -14,22 +15,22 @@
 
 // TnzQt includes
 #include "toonzqt/dvdialog.h"
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/styleselection.h"
 #include "tundo.h"
 
 // TnzLib includes
-#include "toonz/tpalettehandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/ttileset.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/strokegenerator.h"
 #include "toonz/tstageobject.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/mypaintbrushstyle.h"
 #include "toonz/imagestyles.h"
 #include "toonz/preferences.h"
@@ -194,8 +195,8 @@ unsigned int FullColorBrushTool::getToolHints() const {
 
 ToolOptionsBox *FullColorBrushTool::createOptionsBox() {
   TPaletteHandle *currPalette =
-      TTool::getApplication()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = TTool::getApplication()->getCurrentTool();
+      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
+  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
   return new BrushToolOptionsBox(0, this, currPalette, currTool);
 }
 
@@ -534,7 +535,7 @@ void FullColorBrushTool::inputSetBusy(bool busy) {
     m_strokeFrameId = getCurrentFid();
     m_strokeLevel   = TXshSimpleLevelP();
     if (TTool::Application *app = TTool::getApplication()) {
-      if (TXshLevelHandle *lh = app->getCurrentLevel()) {
+      if (TXshLevelHandleCore *lh = app->getCurrentLevel()) {
         if (TXshLevel *xl = lh->getLevel())
           m_strokeLevel = xl->getSimpleLevel();
       }
@@ -839,7 +840,7 @@ void FullColorBrushTool::loadPreset() {
     if (preset.m_styleInfoVersion >= 1 &&
         !BrushPresetBridge::isSelectivePresetMode()) {
       if (TTool::Application *app = getApplication()) {
-        TPaletteHandle *paletteHandle =
+        TPaletteHandleCore *paletteHandle =
             app->getPaletteController()->getCurrentLevelPalette();
         TPalette *palette = paletteHandle ? paletteHandle->getPalette() : nullptr;
         int styleIndex = app ? app->getCurrentLevelStyleIndex() : 0;
@@ -1252,44 +1253,27 @@ FullColorBrushToolNotifier::FullColorBrushToolNotifier(FullColorBrushTool *tool)
 //------------------------------------------------------------
 
 void FullColorBrushToolNotifier::onActivate() {
-  if (TTool::Application *app = m_tool->getApplication()) {
-    if (TXshLevelHandle *levelHandle = app->getCurrentLevel()) {
-      bool ret = connect(levelHandle, SIGNAL(xshCanvasSizeChanged()), this,
-                         SLOT(onCanvasSizeChanged()));
-      assert(ret);
-    }
-    if (TPaletteHandle *paletteHandle = app->getCurrentPalette()) {
-      bool ret = connect(paletteHandle, SIGNAL(colorStyleChanged(bool)), this,
-                         SLOT(onColorStyleChanged()));
-      ret = ret && connect(paletteHandle, SIGNAL(colorStyleSwitched()), this,
-                           SLOT(onColorStyleChanged()));
-      ret = ret && connect(paletteHandle, SIGNAL(paletteSwitched()), this,
-                           SLOT(onColorStyleChanged()));
-      assert(ret);
-    }
-  }
+  TTool::Application *app = m_tool->getApplication();
+  if (!app) return;
+  m_listeners.clear();
+  m_listeners.add(
+      app->getCurrentLevel(),
+      [this](TXshLevelHandleCore::Event event, TXshLevel *) {
+        if (event == TXshLevelHandleCore::Event::XshCanvasSizeChanged)
+          m_tool->onCanvasSizeChanged();
+      });
+  m_listeners.add(
+      app->getCurrentPalette(), [this](TPaletteHandleCore::Event event, bool) {
+        if (event == TPaletteHandleCore::Event::ColorStyleChanged ||
+            event == TPaletteHandleCore::Event::ColorStyleSwitched ||
+            event == TPaletteHandleCore::Event::PaletteSwitched)
+          m_tool->onColorStyleChanged();
+      });
 }
 
 //------------------------------------------------------------
 
-void FullColorBrushToolNotifier::onDeactivate() {
-  if (TTool::Application *app = m_tool->getApplication()) {
-    if (TXshLevelHandle *levelHandle = app->getCurrentLevel()) {
-      bool ret = disconnect(levelHandle, SIGNAL(xshCanvasSizeChanged()), this,
-                            SLOT(onCanvasSizeChanged()));
-      assert(ret);
-    }
-    if (TPaletteHandle *paletteHandle = app->getCurrentPalette()) {
-      bool ret = disconnect(paletteHandle, SIGNAL(colorStyleChanged(bool)),
-                            this, SLOT(onColorStyleChanged()));
-      ret = ret && disconnect(paletteHandle, SIGNAL(colorStyleSwitched()), this,
-                              SLOT(onColorStyleChanged()));
-      ret = ret && disconnect(paletteHandle, SIGNAL(paletteSwitched()), this,
-                              SLOT(onColorStyleChanged()));
-      assert(ret);
-    }
-  }
-}
+void FullColorBrushToolNotifier::onDeactivate() { m_listeners.clear(); }
 
 //==========================================================================================================
 

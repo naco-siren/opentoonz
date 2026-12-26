@@ -21,6 +21,7 @@
 
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toollisteners.h"
 #include "tools/cursors.h"
 #include "tools/tooloptions.h"
 
@@ -56,6 +57,9 @@
 //    PlasticTool  declaration
 //****************************************************************************************
 
+class ToolHandle;
+class TPaletteHandle;
+
 class DVAPI PlasticTool final : public QObject,
                                 public TTool,
                                 public TParamObserver,
@@ -63,6 +67,8 @@ class DVAPI PlasticTool final : public QObject,
   Q_OBJECT
 
   friend class PlasticToolOptionsBox;
+
+  ToolListeners m_listeners;
 
 public:
   class TemporaryActivation {

@@ -142,16 +142,10 @@ public:
 
 //------------------------------------------------------------
 
-class FullColorGeometricToolNotifier final : public QObject {
-  Q_OBJECT
-
-  GeometricTool* m_tool;
-
+//! Tells the tool when the current style is another one, or has changed.
+class FullColorGeometricToolNotifier final {
 public:
   FullColorGeometricToolNotifier(GeometricTool* tool);
-
-protected slots:
-  void onColorStyleChanged() { m_tool->onColorStyleChanged(); }
 };
 
 #endif

@@ -27,11 +27,11 @@
 #include "tinbetween.h"
 #include "ttile.h"
 
-#include "toonz/tpalettehandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
-#include "tools/toolhandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "tools/toolhandlecore.h"
 
 // For Qt translation support
 #include <QCoreApplication>
@@ -405,7 +405,7 @@ void PaintBrushTool::updateTranslation() {
 //-------------------------------------------------------------------------------------------------------
 
 TPointD PaintBrushTool::getCenteredCursorPos(const TPointD &originalCursorPos) {
-  TXshLevelHandle *levelHandle = m_application->getCurrentLevel();
+  TXshLevelHandleCore *levelHandle = m_application->getCurrentLevel();
   TXshSimpleLevel *level = levelHandle ? levelHandle->getSimpleLevel() : 0;
   TDimension resolution =
       level ? level->getProperties()->getImageRes() : TDimension(0, 0);
@@ -575,7 +575,7 @@ void PaintBrushTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
     if (ras) {
       int pickedStyle = 0;
       if (m_pick.getValue() || m_selective.getValue()) {
-        TApplicationQt *app = getApplication();
+        TApplication *app = getApplication();
         pickedStyle       = pick(ti, pos,
                            app->getCurrentFrame()->isEditingLevel()
                                      ? -1
@@ -636,7 +636,7 @@ void PaintBrushTool::leftButtonUp(const TPointD &pos, const TMouseEvent &) {
   finishBrush();
 
   if (m_pick.getValue()) {
-    TApplicationQt *app = getApplication();
+    TApplication *app = getApplication();
     app->setCurrentLevelStyleIndex(m_orignalStyle);
   }
 }

@@ -7,17 +7,17 @@
 
 // TnzCore includes
 #include "tproperty.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/strokegenerator.h"
 // TnzTools includes
 #include "tools/tool.h"
+#include "tools/toollisteners.h"
 #include "tools/toolutils.h"
 #include "autofill.h"
 #include "toonz/fill.h"
 
-#include <QObject>
-#include <qevent.h>
+#include <QCoreApplication>
 
 #define LINES L"Lines"
 #define AREAS L"Areas"
@@ -82,9 +82,10 @@ public:
 };
 }  // namespace
 
-class FillTool final : public QObject, public TTool {
-  // Q_DECLARE_TR_FUNCTIONS(FillTool)
-  Q_OBJECT
+class FillTool final : public TTool {
+  Q_DECLARE_TR_FUNCTIONS(FillTool)
+
+  ToolListeners m_listeners;
   bool m_firstTime;
   TPointD m_firstPoint, m_clickPoint, m_mousePos;
   bool m_firstFrameSelected;

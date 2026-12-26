@@ -1,6 +1,7 @@
 
 
 #include "plastictool.h"
+#include "tools/toolapplicationqt.h"
 #include "tools/toolmenu.h"
 
 // TnzTools includes
@@ -15,16 +16,16 @@
 #include "toonzqt/selectioncommandids.h"
 
 // TnzLib includes
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include "toonz/tstageobject.h"
 #include "toonz/doubleparamcmd.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/txshsimplelevel.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 // TnzExt includes
 #include "ext/plasticskeleton.h"
@@ -781,8 +782,8 @@ void PlasticTool::updateTranslation() {
 ToolOptionsBox *PlasticTool::createOptionsBox() {
   // Create the options box
   TPaletteHandle *currPalette =
-      TTool::getApplication()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = m_application->getCurrentTool();
+      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
+  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
   PlasticToolOptionsBox *optionsBox =
       new PlasticToolOptionsBox(0, this, currPalette, currTool);
 
@@ -993,19 +994,23 @@ void PlasticTool::onSetViewer() {
 //------------------------------------------------------------------------
 
 void PlasticTool::onActivate() {
-  bool ret;
-  ret = connect(TTool::m_application->getCurrentFrame(),
-                SIGNAL(frameSwitched()), this, SLOT(onFrameSwitched())),
-  assert(ret);
-  ret = connect(TTool::m_application->getCurrentColumn(),
-                SIGNAL(columnIndexSwitched()), this, SLOT(onColumnSwitched())),
-  assert(ret);
-  ret = connect(TTool::m_application->getCurrentXsheet(),
-                SIGNAL(xsheetChanged()), this, SLOT(onXsheetChanged())),
-  assert(ret);
-  ret = connect(TTool::m_application->getCurrentXsheet(),
-                SIGNAL(xsheetSwitched()), this, SLOT(onXsheetChanged())),
-  assert(ret);
+  m_listeners.clear();
+  m_listeners.add(TTool::m_application->getCurrentFrame(),
+                  [this](TFrameHandleCore::Event event) {
+                    if (event == TFrameHandleCore::Event::FrameSwitched)
+                      onFrameSwitched();
+                  });
+  m_listeners.add(TTool::m_application->getCurrentColumn(),
+                  [this](TColumnHandleCore::Event event) {
+                    if (event == TColumnHandleCore::Event::ColumnIndexSwitched)
+                      onColumnSwitched();
+                  });
+  m_listeners.add(TTool::m_application->getCurrentXsheet(),
+                  [this](TXsheetHandleCore::Event event, int) {
+                    if (event == TXsheetHandleCore::Event::XsheetChanged ||
+                        event == TXsheetHandleCore::Event::XsheetSwitched)
+                      onXsheetChanged();
+                  });
 
   onSetViewer();
   onColumnSwitched();
@@ -1019,20 +1024,7 @@ void PlasticTool::onActivate() {
 void PlasticTool::onDeactivate() {
   setActive(false);
 
-  bool ret;
-  ret = disconnect(TTool::m_application->getCurrentFrame(),
-                   SIGNAL(frameSwitched()), this, SLOT(onFrameSwitched())),
-  assert(ret);
-  ret =
-      disconnect(TTool::m_application->getCurrentColumn(),
-                 SIGNAL(columnIndexSwitched()), this, SLOT(onColumnSwitched())),
-  assert(ret);
-  ret = disconnect(TTool::m_application->getCurrentXsheet(),
-                   SIGNAL(xsheetChanged()), this, SLOT(onXsheetChanged())),
-  assert(ret);
-  ret = disconnect(TTool::m_application->getCurrentXsheet(),
-                   SIGNAL(xsheetSwitched()), this, SLOT(onXsheetChanged())),
-  assert(ret);
+  m_listeners.clear();
 
   TToolViewport *viewer = getViewer();
   if (viewer) {
@@ -1107,7 +1099,7 @@ void PlasticTool::onSelectionChanged() {
   m_angleRelay.notifyListeners();
   m_soRelay.notifyListeners();
 
-  if (ToolHandle *th = TTool::getApplication()->getCurrentTool())
+  if (ToolHandleCore *th = TTool::getApplication()->getCurrentTool())
     th->notifyToolChanged();
 }
 

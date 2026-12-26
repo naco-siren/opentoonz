@@ -2,13 +2,13 @@
 
 #include "hookselection.h"
 
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/tstageobjecttree.h"
 
 #include "tools/tool.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 
 #include "toonzqt/selectioncommandids.h"
 

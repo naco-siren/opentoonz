@@ -5,10 +5,10 @@
 #include "vectorselectiontool.h"
 #include "tcurveutil.h"
 #include "tenv.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/cursors.h"
 #include "toonz/stage2.h"
-#include "toonz/tobjecthandle.h"
+#include "toonz/tobjecthandlecore.h"
 
 #include <memory>
 #include "toonz/viewer/strokegeneratorpainter.h"

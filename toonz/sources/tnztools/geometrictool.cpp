@@ -1,14 +1,14 @@
 
 
 #include "geometrictool.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tpalettehandlecore.h"
 #include "drawutil.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolcommandids.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
 #include "tools/tool.h"
 #include "tcolorstyles.h"
 #include "tpalette.h"
@@ -35,7 +35,7 @@
 #include "tpixelutils.h"
 #include "toonz/mypaintbrushstyle.h"
 #include "toonz/ttilesaver.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
 #include "toonz/stage.h"
@@ -1392,8 +1392,7 @@ bool GeometricTool::onPropertyChanged(std::string propertyName) {
       // having set to false the autofill...
       TTool::getApplication()->getCurrentTool()->setTool(
           "");  // necessary, otherwise next setTool is ignored...
-      TTool::getApplication()->getCurrentTool()->setTool(
-          QString::fromStdString(getName()));
+      TTool::getApplication()->getCurrentTool()->setTool(getName());
     }
     GeometricGroupIt = m_param.m_autogroup.getValue();
   } else if (propertyName == m_param.m_autofill.getName()) {
@@ -1403,8 +1402,7 @@ bool GeometricTool::onPropertyChanged(std::string propertyName) {
       // having set to false the autofill...
       TTool::getApplication()->getCurrentTool()->setTool(
           "");  // necessary, otherwise next setTool is ignored...
-      TTool::getApplication()->getCurrentTool()->setTool(
-          QString::fromStdString(getName()));
+      TTool::getApplication()->getCurrentTool()->setTool(getName());
     }
     GeometricGroupIt = m_param.m_autofill.getValue();
   } else if (propertyName == m_param.m_smooth.getName()) {
@@ -3339,15 +3337,13 @@ void PolygonPrimitive::mouseMove(const TPointD &pos, const TMouseEvent &e) {
 //==========================================================================================================
 
 FullColorGeometricToolNotifier::FullColorGeometricToolNotifier(
-    GeometricTool *tool)
-    : m_tool(tool) {
-  if (TTool::Application *app = m_tool->getApplication()) {
-    if (TPaletteHandle *paletteHandle = app->getCurrentPalette()) {
-      connect(paletteHandle, &TPaletteHandle::colorStyleChanged, this,
-              [this](bool) { onColorStyleChanged(); });
-
-      connect(paletteHandle, &TPaletteHandle::colorStyleSwitched, this,
-              &FullColorGeometricToolNotifier::onColorStyleChanged);
-    }
+    GeometricTool *tool) {
+  if (TTool::Application *app = tool->getApplication()) {
+    if (TPaletteHandleCore *paletteHandle = app->getCurrentPalette())
+      paletteHandle->addListener([tool](TPaletteHandleCore::Event event, bool) {
+        if (event == TPaletteHandleCore::Event::ColorStyleChanged ||
+            event == TPaletteHandleCore::Event::ColorStyleSwitched)
+          tool->onColorStyleChanged();
+      });
   }
 }

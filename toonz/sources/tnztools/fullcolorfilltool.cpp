@@ -2,15 +2,15 @@
 
 #include "toonz/stage2.h"
 #include "tools/cursors.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/trasterimageutils.h"
 #include "toonz/ttileset.h"
 #include "toonz/ttilesaver.h"
 #include "toonz/levelproperties.h"
 #include "toonz/preferences.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/txsheethandlecore.h"
 
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 
 #include "tenv.h"

@@ -823,19 +823,19 @@ public:
   
     // get current column color
     TPixelD color = TAssistantBase::colorBase;
-    if (TApplicationQt *app = getApplication())
-    if (TXsheetHandle *XsheetHandle = app->getCurrentXsheet())
-    if (TXsheet *Xsheet = XsheetHandle->getXsheet())
-    if (TColumnHandle *columnHandle = app->getCurrentColumn())
-    if (TXshColumn *column = Xsheet->getColumn( columnHandle->getColumnIndex() ))
-    {
-      if (int filterId = column->getColorFilterId())
-      if (TSceneHandle *sceneHandle = app->getCurrentScene())
-      if (ToonzScene *scene = sceneHandle->getScene())
-      if (TSceneProperties *props = scene->getProperties())
-        color = toPixelD(props->getColorFilterColor( filterId ));
-      color.m *= column->getOpacity()/255.0;
-    }
+    if (TApplication *app = getApplication())
+      if (TXsheetHandleCore *XsheetHandle = app->getCurrentXsheet())
+        if (TXsheet *Xsheet = XsheetHandle->getXsheet())
+          if (TColumnHandleCore *columnHandle = app->getCurrentColumn())
+            if (TXshColumn *column =
+                    Xsheet->getColumn(columnHandle->getColumnIndex())) {
+              if (int filterId = column->getColorFilterId())
+                if (TSceneHandleCore *sceneHandle = app->getCurrentScene())
+                  if (ToonzScene *scene = sceneHandle->getScene())
+                    if (TSceneProperties *props = scene->getProperties())
+                      color = toPixelD(props->getColorFilterColor(filterId));
+              color.m *= column->getOpacity() / 255.0;
+            }
 
     // draw assistants
     int index = 0;

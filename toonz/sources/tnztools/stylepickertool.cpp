@@ -4,7 +4,7 @@
 #include "tools/tool.h"
 #include "tools/cursors.h"
 #include "tools/stylepicker.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolcommandids.h"
 
 // TnzQt includes
@@ -16,18 +16,18 @@
 
 // TnzLib includes
 #include "toonz/txshsimplelevel.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tpalettehandlecore.h"
 #include "toonz/stage2.h"
-#include "toonz/tframehandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/preferences.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/dpiscale.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshpalettelevel.h"
-#include "toonz/tfxhandle.h"
+#include "toonz/tfxhandlecore.h"
 #include "toonz/tcolumnfx.h"
 
 // TnzCore includes
@@ -94,17 +94,16 @@ StylePickerTool::StylePickerTool()
 }
 
 void StylePickerTool::onActivate() {
-  TPaletteHandle* ph = getApplication()->getCurrentPalette();
-  if (ph) {
-    bool ret = connect(ph, &TPaletteHandle::paletteSwitched, this,
-                       &StylePickerTool::onPaletteSwitched);
-    assert(ret);
-  }
+  m_listeners.clear();
+  m_listeners.add(getApplication()->getCurrentPalette(),
+                  [this](TPaletteHandleCore::Event event, bool) {
+                    if (event == TPaletteHandleCore::Event::PaletteSwitched)
+                      onPaletteSwitched();
+                  });
 }
 
 void StylePickerTool::onDeactivate() {
-  QObject::disconnect(nullptr, &TPaletteHandle::paletteSwitched, this,
-                      &StylePickerTool::onPaletteSwitched);
+  m_listeners.clear();
   m_oneShot = nullptr;
 }
 
@@ -131,9 +130,8 @@ void StylePickerTool::leftButtonUp(const TPointD& pos, const TMouseEvent& e) {
   onPicked(m_oneShotStyleId);
 
   // Restore the previous tool once the viewer has finished the release.
-  QTimer::singleShot(0, this, [] {
-    TTool::getApplication()->getCurrentTool()->unsetPseudoTool();
-  });
+  TThread::mainThreadDispatcher()->postAfter(
+      0, [] { TTool::getApplication()->getCurrentTool()->unsetPseudoTool(); });
 }
 
 void StylePickerTool::startOneShot(TFx* fx, std::function<void(int)> onPicked) {
@@ -144,13 +142,16 @@ void StylePickerTool::startOneShot(TFx* fx, std::function<void(int)> onPicked) {
     return;
   }
 
-  TFxHandle* fxHandle = getApplication()->getCurrentFx();
-
   // Switching to another fx, or clicking the empty schematic area, cancels
-  connect(fxHandle, &TFxHandle::fxSwitched, this,
-          &StylePickerTool::cancelOneShot, Qt::UniqueConnection);
+  if (!m_listensToFx) {
+    getApplication()->getCurrentFx()->addListener(
+        [this](TFxHandleCore::Event event) {
+          if (event == TFxHandleCore::Event::FxSwitched) cancelOneShot();
+        });
+    m_listensToFx = true;
+  }
 
-  ToolHandle* toolHandle = getApplication()->getCurrentTool();
+  ToolHandleCore* toolHandle = getApplication()->getCurrentTool();
   m_oneShot              = onPicked;
   m_oneShotStyleId       = -1;
   toolHandle->setPseudoTool(T_StylePicker);
@@ -329,7 +330,7 @@ std::wstring StylePickerTool::updateEnabled(int rowIndex, int columnIndex) {
 void StylePickerTool::mouseMove(const TPointD& pos, const TMouseEvent& e) {
   if (!m_passivePick.getValue()) return;
   /*--- PassiveにStyleを拾う機能 ---*/
-  PaletteController* controller =
+  PaletteControllerCore* controller =
       TTool::getApplication()->getPaletteController();
 
   TImageP image    = getImage(false);

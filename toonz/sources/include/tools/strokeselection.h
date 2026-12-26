@@ -32,7 +32,7 @@
 //    Forward declarations
 
 class TGroupCommand;
-class TSceneHandle;
+class TSceneHandleCore;
 
 //=========================================================
 
@@ -82,7 +82,7 @@ public:
     m_selectionOrder.clear();
   }
 
-  void setSceneHandle(TSceneHandle *tsh) { m_sceneHandle = tsh; }
+  void setSceneHandle(TSceneHandleCore *tsh) { m_sceneHandle = tsh; }
 
   bool isEditable();
 
@@ -115,8 +115,8 @@ private:
   std::vector<int> m_selectionOrder;
 
   std::unique_ptr<TGroupCommand> m_groupCommand;  //!< Groups commands wrapper.
-  TSceneHandle *m_sceneHandle;  //!< Global scene handle. \deprecated  Use
-                                //! TApplicationQt instead.
+  TSceneHandleCore *m_sceneHandle;  //!< Global scene handle. \deprecated  Use
+                                    //! TApplicationQt instead.
 
   /*!Set this boolean to true before call tool->notifyImageChanged() when you
 want to reset strokes bbox.

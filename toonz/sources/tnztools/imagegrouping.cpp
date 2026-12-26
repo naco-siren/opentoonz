@@ -5,7 +5,7 @@
 // TnzTools includes
 #include "tools/strokeselection.h"
 #include "tools/tool.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "vectorselectiontool.h"
 
@@ -15,8 +15,8 @@
 #include "toonzqt/dvdialog.h"
 
 // TnzLib includes
-#include "toonz/tscenehandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 
 // TnzCore includes
 #include "tvectorimage.h"

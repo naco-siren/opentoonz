@@ -14,6 +14,7 @@
 #include <tools/modifiers/modifierassistants.h>
 #include <tools/modifiers/modifiersegmentation.h>
 
+#include "tools/toollisteners.h"
 #include "toonzrasterbrushtool.h"
 #include "mypainttoonzbrush.h"
 #include "toonz/mypaintbrushstyle.h"
@@ -177,19 +178,16 @@ protected:
 
 //------------------------------------------------------------
 
-class FullColorBrushToolNotifier final : public QObject {
-  Q_OBJECT
-
+//! While the tool is active, tells it when the current style or palette is
+//! another one, the style has changed, or the canvas has another size.
+class FullColorBrushToolNotifier final {
   FullColorBrushTool *m_tool;
+  ToolListeners m_listeners;
 
 public:
   FullColorBrushToolNotifier(FullColorBrushTool *tool);
   void onActivate();
   void onDeactivate();
-
-protected slots:
-  void onCanvasSizeChanged() { m_tool->onCanvasSizeChanged(); }
-  void onColorStyleChanged() { m_tool->onColorStyleChanged(); }
 };
 
 #endif  // FULLCOLORBRUSHTOOL_H

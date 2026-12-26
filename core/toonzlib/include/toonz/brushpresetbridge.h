@@ -3,13 +3,14 @@
 #ifndef BRUSHPRESETBRIDGE_H
 #define BRUSHPRESETBRIDGE_H
 
-#include <QString>
-#include <QStringList>
 #include "tcommon.h"
+
+#include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZQT_EXPORTS
+#ifdef TOONZLIB_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -19,21 +20,23 @@
 
 class TColorStyle;
 class TPalette;
-class TPaletteHandle;
+class TPaletteHandleCore;
 class TUndo;
 
 // Bridge to pass preset name and mode flags from BrushPresetPanel (toonz)
 // to command handlers in tnztools. Avoids LNK2019 cross-DLL symbol issues.
+// The names are UTF-8.
 
 namespace BrushPresetBridge {
-DVAPI void setPendingPresetName(const QString &name);
-DVAPI QString takePendingPresetName();
+DVAPI void setPendingPresetName(const std::string &name);
+DVAPI std::string takePendingPresetName();
 
 // Queue of preset names to be removed (for batch deletion from page delete)
-DVAPI void addPendingRemoveName(const QString &name);
-DVAPI QStringList takePendingRemoveNames();
+DVAPI void addPendingRemoveName(const std::string &name);
+DVAPI std::vector<std::string> takePendingRemoveNames();
 
-// Toggle states shared between BrushPresetPanel (toonz) and brush tools (tnztools)
+// Toggle states shared between BrushPresetPanel (toonz) and brush tools
+// (tnztools)
 DVAPI void setNonDestructiveMode(bool enabled);
 DVAPI bool isNonDestructiveMode();
 DVAPI void setSelectivePresetMode(bool enabled);
@@ -50,7 +53,7 @@ DVAPI int findMatchingStyleInPalette(TPalette *palette,
 DVAPI TUndo *createStyleOverwriteUndo(TPalette *palette, int styleId,
                                       const TColorStyle *oldStyle,
                                       const TColorStyle *newStyle,
-                                      TPaletteHandle *paletteHandle);
-}
+                                      TPaletteHandleCore *paletteHandle);
+}  // namespace BrushPresetBridge
 
 #endif  // BRUSHPRESETBRIDGE_H

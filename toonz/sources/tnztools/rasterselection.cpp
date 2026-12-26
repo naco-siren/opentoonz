@@ -3,7 +3,7 @@
 #include "tools/rasterselection.h"
 #include "tools/tool.h"
 #include "tools/toolutils.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tpaletteutil.h"
 #include "trop.h"
 #include "tconvert.h"
@@ -16,16 +16,16 @@
 #include "toonzqt/dvdialog.h"
 #include "toonz/stage.h"
 #include "toonz/toonzimageutils.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
 #include "toonz/trasterimageutils.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/tstageobject.h"
 #include "toonzqt/gutil.h"
 
@@ -1523,7 +1523,7 @@ bool RasterSelection::isEditable() {
   TTool::Application *app = TTool::getApplication();
   TXshSimpleLevel *level  = app->getCurrentLevel()->getSimpleLevel();
 
-  TFrameHandle *frame = app->getCurrentFrame();
+  TFrameHandleCore *frame = app->getCurrentFrame();
   bool filmstrip      = frame->isEditingLevel();
 
   if (level) {

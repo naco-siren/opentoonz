@@ -2,13 +2,13 @@
 
 #include "tools/strokeselection.h"
 #include "vectorselectiontool.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/tcamera.h"
 #include <cmath>
 
 // TnzTools includes
 #include "tools/imagegrouping.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/tool.h"
 #include "tools/toolutils.h"
 
@@ -21,19 +21,19 @@
 #include "toonzqt/dvdialog.h"
 
 // TnzLib includes
-#include "toonz/tpalettehandle.h"
-#include "toonz/palettecontroller.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/palettecontrollercore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txsheethandlecore.h"
 
 #include "toonz/tcenterlinevectorizer.h"
 #include "toonz/stage.h"
 #include "toonz/tstageobject.h"
 #include "toonz/toonzscene.h"
 #include "toonz/sceneproperties.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tframehandlecore.h"
 #include "toonz/customvectorbrushexporter.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/txshlevel.h"
@@ -174,7 +174,8 @@ void copyStrokesWithoutUndo(TVectorImageP image, std::set<int> &indexes) {
 //-----------------------------------------------------------------------------
 
 bool pasteStrokesWithoutUndo(TVectorImageP image, std::set<int> &outIndexes,
-                             TSceneHandle *sceneHandle, bool insert = true) {
+                             TSceneHandleCore *sceneHandle,
+                             bool insert = true) {
   TThread::MutexLocker lock(image->getMutex());
   QClipboard *clipboard = QApplication::clipboard();
   const StrokesData *stData =
@@ -280,12 +281,12 @@ public:
 class PasteStrokesUndo final : public ToolUtils::TToolUndo {
   std::set<int> m_indexes;
   QMimeData *m_oldData;
-  TSceneHandle *m_sceneHandle;
+  TSceneHandleCore *m_sceneHandle;
 
 public:
   PasteStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
                    std::set<int> &indexes, TPaletteP oldPalette,
-                   TSceneHandle *sceneHandle, bool createdFrame,
+                   TSceneHandleCore *sceneHandle, bool createdFrame,
                    bool createdLevel)
       : TToolUndo(level, frameId, createdFrame, createdLevel, oldPalette)
       , m_indexes(indexes)
@@ -396,12 +397,12 @@ protected:
   TFrameId m_frameId;
   std::set<int> m_indexes;
   QMimeData *m_data;
-  TSceneHandle *m_sceneHandle;
+  TSceneHandleCore *m_sceneHandle;
 
 public:
   DeleteStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
                     std::set<int> indexes, QMimeData *data,
-                    TSceneHandle *sceneHandle)
+                    TSceneHandleCore *sceneHandle)
       : m_level(level)
       , m_frameId(frameId)
       , m_indexes(indexes)
@@ -481,7 +482,7 @@ class CutStrokesUndo final : public DeleteStrokesUndo {
 public:
   CutStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
                  std::set<int> indexes, QMimeData *data,
-                 TSceneHandle *sceneHandle)
+                 TSceneHandleCore *sceneHandle)
       : DeleteStrokesUndo(level, frameId, indexes, data, sceneHandle) {}
 
   ~CutStrokesUndo() {}
@@ -1148,7 +1149,7 @@ bool StrokeSelection::isEditable() {
   TTool::Application *app = TTool::getApplication();
   TXshSimpleLevel *level  = app->getCurrentLevel()->getSimpleLevel();
 
-  TFrameHandle *frame = app->getCurrentFrame();
+  TFrameHandleCore *frame = app->getCurrentFrame();
   bool filmstrip      = frame->isEditingLevel();
 
   if (level) {

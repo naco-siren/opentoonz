@@ -19,7 +19,7 @@
 #include "timage_io.h"
 #include "tlevel_io.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "tools/tool.h"*/
 
 #ifndef _WIN32

@@ -1,8 +1,8 @@
 #include "rulertool.h"
 
-#include "tools/toolhandle.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "tools/toolhandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "tools/toolutils.h"
 
 #include "tvectorimage.h"
@@ -15,7 +15,7 @@
 #include "tenv.h"
 
 #include "tconst.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tframehandlecore.h"
 
 #include <algorithm>
 
@@ -181,7 +181,7 @@ int RulerTool::getCursorId() const {
 /*-- ToolOptionの表示を更新 --*/
 void RulerTool::updateToolOption() {
   TTool::Application *app    = TTool::getApplication();
-  TFrameHandle *currentFrame = app->getCurrentFrame();
+  TFrameHandleCore *currentFrame = app->getCurrentFrame();
 
   double x, y, w, h, a, l;
 
@@ -189,7 +189,7 @@ void RulerTool::updateToolOption() {
    * Level編集モードのとき、そのLevelのDPIに合わせてInchの値を得る。Pixelの値も出力する。
    * --*/
   if (currentFrame->isEditingLevel()) {
-    TXshLevelHandle *currentLevel = app->getCurrentLevel();
+    TXshLevelHandleCore *currentLevel = app->getCurrentLevel();
     TXshLevel *xl                 = currentLevel->getLevel();
     if (xl) {
       TXshSimpleLevel *sl = xl->getSimpleLevel();

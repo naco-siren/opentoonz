@@ -21,12 +21,12 @@
 #include "tstroke.h"
 #include "tinbetween.h"
 
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "tools/toolhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "tools/toolhandlecore.h"
 
 // For Qt translation support
 #include <QCoreApplication>

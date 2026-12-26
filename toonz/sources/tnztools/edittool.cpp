@@ -16,13 +16,13 @@
 #include "toonz/stage.h"
 #include "toonz/tcamera.h"
 
-#include "tools/toolhandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tscenehandle.h"
-#include "toonz/tfxhandle.h"
+#include "tools/toolhandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "toonz/tfxhandlecore.h"
 #include "toonz/tstageobjectcmd.h"
 
 #include "edittoolgadgets.h"
@@ -955,7 +955,7 @@ void EditTool::onEditAllLeftButtonDown(TPointD &pos, const TMouseEvent &e) {
       if (id.isColumn()) {
         if (columnIndex >= 0 && columnIndex != currentColumnIndex) {
           if (e.isShiftPressed()) {
-            TXsheetHandle *xshHandle =
+            TXsheetHandleCore *xshHandle =
                 TTool::getApplication()->getCurrentXsheet();
             TStageObjectId curColId =
                 TStageObjectId::ColumnId(currentColumnIndex);

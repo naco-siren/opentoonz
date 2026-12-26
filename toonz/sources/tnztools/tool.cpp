@@ -1,10 +1,11 @@
 
 
+#include "tools/toolapplicationqt.h"
 #include "tools/tool.h"
 
 // TnzTools includes
 #include "tools/toolcommandids.h"
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/cursors.h"
 #include "tools/tooloptions.h"
 #include "tools/toolutils.h"
@@ -20,21 +21,21 @@
 #include "toonz/toonzscene.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/preferences.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/tdrawingcmd.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tpalettehandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshcell.h"
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectspline.h"
 #include "toonz/tstageobjecttree.h"
 #include "toonz/dpiscale.h"
-#include "toonz/palettecontroller.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/palettecontrollercore.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include "toonz/autoclose.h"
 #include "toutputproperties.h"
 
@@ -91,7 +92,7 @@ public:
 
   void selectTool() {
     TTool::Application *app = TTool::getApplication();
-    if (app) app->getCurrentTool()->setTool(QString::fromStdString(m_toolName));
+    if (app) app->getCurrentTool()->setTool(m_toolName);
   }
 };
 
@@ -242,8 +243,8 @@ void TTool::bind(const std::string &name, int targetType) {
 
 ToolOptionsBox *TTool::createOptionsBox() {
   TPaletteHandle *currPalette =
-      m_application->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = m_application->getCurrentTool();
+      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
+  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
   return new GenericToolOptionsBox(0, this, currPalette, 0, currTool);
 }
 
@@ -260,8 +261,8 @@ TXshCell TTool::getImageCell() {
 
   TXshCell result;
 
-  TFrameHandle *currentFrame    = m_application->getCurrentFrame();
-  TXshLevelHandle *currentLevel = m_application->getCurrentLevel();
+  TFrameHandleCore *currentFrame    = m_application->getCurrentFrame();
+  TXshLevelHandleCore *currentLevel = m_application->getCurrentLevel();
 
   if (currentFrame->isEditingLevel()) {
     if (TXshLevel *xl = currentLevel->getLevel()) {
@@ -295,7 +296,7 @@ TImage *TTool::getImage(bool toBeModified, int subsampling) {
                 // Probably useless - tools are disabled when playing...
   const TXshCell &cell = getImageCell();
   if (cell.isEmpty()) {
-    TObjectHandle *currentObject = m_application->getCurrentObject();
+    TObjectHandleCore *currentObject = m_application->getCurrentObject();
     return currentObject->isSpline() ? currentObject->getSplineImage()
                                      : (TImage *)0;
   } else
@@ -448,7 +449,7 @@ void TTool::notifyImageChanged() {
     TXsheet *xsh = m_application->getCurrentXsheet()->getXsheet();
     if (!xsh) return;
 
-    TObjectHandle *currentObject = m_application->getCurrentObject();
+    TObjectHandleCore *currentObject = m_application->getCurrentObject();
 
     if (currentObject->isSpline()) {
       m_application->getCurrentObject()->commitSplineChanges();
@@ -523,7 +524,7 @@ void TTool::notifyImageChanged(const TFrameId &fid,
 TFrameId TTool::getCurrentFid() const {
   if (!m_application) return TFrameId();
 
-  TFrameHandle *fh = m_application->getCurrentFrame();
+  TFrameHandleCore *fh = m_application->getCurrentFrame();
 
   if (fh->isEditingLevel()) return fh->getFid();
 
@@ -548,7 +549,7 @@ TAffine TTool::getCurrentColumnMatrix(int frame) const {
 TAffine TTool::getCurrentColumnParentMatrix() const {
   if (!m_application) return TAffine();
 
-  TFrameHandle *fh = m_application->getCurrentFrame();
+  TFrameHandleCore *fh = m_application->getCurrentFrame();
   if (fh->isEditingLevel()) return TAffine();
   int frame       = fh->getFrame();
   int columnIndex = m_application->getCurrentColumn()->getColumnIndex();
@@ -580,7 +581,7 @@ TAffine TTool::getCurrentObjectParentMatrix() const {
 TAffine TTool::getColumnMatrix(int columnIndex, int frame) const {
   if (!m_application) return TAffine();
 
-  TFrameHandle *fh = m_application->getCurrentFrame();
+  TFrameHandleCore *fh = m_application->getCurrentFrame();
   if (fh->isEditingLevel()) return TAffine();
   if (frame < 0) frame = fh->getFrame();
   TXsheet *xsh = m_application->getCurrentXsheet()->getXsheet();
@@ -609,7 +610,7 @@ TAffine TTool::getColumnMatrix(int columnIndex, int frame) const {
 
 TAffine TTool::getCurrentObjectParentMatrix2() const {
   TTool::Application *app = m_application;
-  TFrameHandle *fh        = app->getCurrentFrame();
+  TFrameHandleCore *fh    = app->getCurrentFrame();
   if (fh->isEditingLevel()) return TAffine();
   int frame               = fh->getFrame();
   TXsheet *xsh            = app->getCurrentXsheet()->getXsheet();
@@ -861,21 +862,21 @@ std::wstring TTool::updateEnabled(int rowIndex, int columnIndex) {
         
         // if current tool is dummy, then this->getName() will not informative
         // we need to know the requested tool name instead
-        if (TApplicationQt *app = getApplication())
-        if (ToolHandle *th = app->getCurrentTool()) {
-          std::string name = th->getRequestedToolName().toStdString();
-          if (!name.empty()) {
-            for(int i = 0; i < typesCnt; ++i) {
-              TTool *tool = getTool(name, types[i].targetType);
-              if (tool && (tool->getTargetType() & types[i].targetType)) {
-                if (!allowedLevels.isEmpty())
-                  allowedLevels += QObject::tr(", ");
-                allowedLevels += QObject::tr(types[i].name);
+        if (TApplication *app = getApplication())
+          if (ToolHandleCore *th = app->getCurrentTool()) {
+            std::string name = th->getRequestedToolName();
+            if (!name.empty()) {
+              for (int i = 0; i < typesCnt; ++i) {
+                TTool *tool = getTool(name, types[i].targetType);
+                if (tool && (tool->getTargetType() & types[i].targetType)) {
+                  if (!allowedLevels.isEmpty())
+                    allowedLevels += QObject::tr(", ");
+                  allowedLevels += QObject::tr(types[i].name);
+                }
               }
             }
           }
-        }
-        
+
         if (allowedLevels.isEmpty()) {
           if ( Preferences::instance()->isAutoCreateEnabled()
             && (targetType & EmptyTarget) )
@@ -960,7 +961,7 @@ void TTool::tweenSelectedGuideStrokes() {
 
   if (backIdx == -1 || frontIdx == -1) return;
 
-  TFrameHandle *currentFrame = getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = getApplication()->getCurrentFrame();
   int row                    = currentFrame->getFrameIndex();
   TFrameId bFid, cFid, fFid;
 
@@ -1038,7 +1039,7 @@ void TTool::tweenGuideStrokeToSelected() {
 
   getViewer()->getGuidedFrameIdx(&backIdx, &frontIdx);
 
-  TFrameHandle *currentFrame = getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = getApplication()->getCurrentFrame();
   int row                    = currentFrame->getFrameIndex();
   TFrameId bFid, cFid, fFid;
   TVectorImageP bvi, cvi, fvi;
@@ -1161,7 +1162,7 @@ void TTool::flipGuideStrokeDirection(int mode) {
 
   if (os < 0) return;
 
-  TFrameHandle *currentFrame = getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = getApplication()->getCurrentFrame();
   int row                    = currentFrame->getFrameIndex();
   TFrameId cFid              = getCurrentFid();
   if (cFid.isEmptyFrame()) return;

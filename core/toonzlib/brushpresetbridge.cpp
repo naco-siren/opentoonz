@@ -1,39 +1,40 @@
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 #include "tcolorstyles.h"
 #include "tpalette.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tpalettehandlecore.h"
 #include "tundo.h"
 #include "historytypes.h"
-#include <QMutex>
-#include <QMutexLocker>
+#include "ttranslatabletext.h"
+
+#include <mutex>
 
 namespace BrushPresetBridge {
-static QString s_pendingPresetName;
-static QStringList s_pendingRemoveNames;
+static std::string s_pendingPresetName;
+static std::vector<std::string> s_pendingRemoveNames;
 static bool s_nonDestructiveMode  = false;
 static bool s_selectivePresetMode = false;
-static QMutex s_mutex;
+static std::mutex s_mutex;
 
-void setPendingPresetName(const QString &name) {
-  QMutexLocker lock(&s_mutex);
+void setPendingPresetName(const std::string &name) {
+  std::lock_guard<std::mutex> lock(s_mutex);
   s_pendingPresetName = name;
 }
 
-QString takePendingPresetName() {
-  QMutexLocker lock(&s_mutex);
-  QString name = s_pendingPresetName;
+std::string takePendingPresetName() {
+  std::lock_guard<std::mutex> lock(s_mutex);
+  std::string name = s_pendingPresetName;
   s_pendingPresetName.clear();
   return name;
 }
 
-void addPendingRemoveName(const QString &name) {
-  QMutexLocker lock(&s_mutex);
-  s_pendingRemoveNames.append(name);
+void addPendingRemoveName(const std::string &name) {
+  std::lock_guard<std::mutex> lock(s_mutex);
+  s_pendingRemoveNames.push_back(name);
 }
 
-QStringList takePendingRemoveNames() {
-  QMutexLocker lock(&s_mutex);
-  QStringList names = s_pendingRemoveNames;
+std::vector<std::string> takePendingRemoveNames() {
+  std::lock_guard<std::mutex> lock(s_mutex);
+  std::vector<std::string> names = s_pendingRemoveNames;
   s_pendingRemoveNames.clear();
   return names;
 }
@@ -109,11 +110,11 @@ class PresetStyleOverwriteUndo final : public TUndo {
   TPaletteP m_palette;
   int m_styleId;
   TColorStyleP m_oldStyle, m_newStyle;
-  TPaletteHandle *m_ph;
+  TPaletteHandleCore *m_ph;
 
 public:
   PresetStyleOverwriteUndo(TPalette *pal, int id, const TColorStyle *oldS,
-                           const TColorStyle *newS, TPaletteHandle *ph)
+                           const TColorStyle *newS, TPaletteHandleCore *ph)
       : m_palette(pal)
       , m_styleId(id)
       , m_oldStyle(oldS->clone())
@@ -129,7 +130,8 @@ public:
   }
   int getSize() const override { return sizeof(*this); }
   std::wstring getHistoryString() override {
-    return (QObject::tr("Apply Brush Preset")).toStdWString();
+    return uiText("QObject",
+                  QT_TRANSLATE_NOOP("QObject", "Apply Brush Preset"));
   }
   int getHistoryType() override { return HistoryType::Palette; }
 };
@@ -138,7 +140,7 @@ public:
 TUndo *createStyleOverwriteUndo(TPalette *palette, int styleId,
                                 const TColorStyle *oldStyle,
                                 const TColorStyle *newStyle,
-                                TPaletteHandle *paletteHandle) {
+                                TPaletteHandleCore *paletteHandle) {
   return new PresetStyleOverwriteUndo(palette, styleId, oldStyle, newStyle,
                                       paletteHandle);
 }

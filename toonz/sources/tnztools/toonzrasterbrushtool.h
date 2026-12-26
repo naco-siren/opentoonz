@@ -336,17 +336,11 @@ protected:
 
 //------------------------------------------------------------
 
-class ToonzRasterBrushToolNotifier final : public QObject {
-  Q_OBJECT
-
-  ToonzRasterBrushTool *m_tool;
-
+//! Tells the tool when the current style or palette is another one, or the
+//! style has changed.
+class ToonzRasterBrushToolNotifier final {
 public:
   ToonzRasterBrushToolNotifier(ToonzRasterBrushTool *tool);
-
-protected slots:
-  // void onCanvasSizeChanged() { m_tool->onCanvasSizeChanged(); }
-  void onColorStyleChanged() { m_tool->onColorStyleChanged(); }
 };
 
 #endif  // TOONZRASTERBRUSHTOOL_H

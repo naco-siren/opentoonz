@@ -9,12 +9,12 @@
 
 // TnzLib includes
 #include "toonz/preferences.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include "toonz/txshcell.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshsimplelevel.h"
 
 // TnzCore includes
@@ -37,7 +37,7 @@ void TToolViewport::getGuidedFrameIdx(int *backIdx, int *frontIdx) {
 
   if (!osMask.isEnabled() || osMask.isEmpty()) return;
 
-  TFrameHandle *currentFrame = TTool::getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = TTool::getApplication()->getCurrentFrame();
 
   int cidx     = currentFrame->getFrameIndex();
   int mosBack  = 0;
@@ -127,7 +127,7 @@ void TToolViewport::doPickGuideStroke(const TPointD &pos) {
     os = osFront;
 
   TFrameId fid;
-  TFrameHandle *currentFrame = TTool::getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = TTool::getApplication()->getCurrentFrame();
   TXshSimpleLevel *sl =
       TTool::getApplication()->getCurrentLevel()->getLevel()->getSimpleLevel();
   if (!sl) return;

@@ -4,7 +4,8 @@
 #include "trailstamp.h"
 
 // TnzTools includes
-#include "tools/toolhandle.h"
+#include "tools/toolapplicationqt.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "tools/tooloptions.h"
 #include "tools/replicator.h"
@@ -13,18 +14,18 @@
 // TnzQt includes
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/imageutils.h"
-#include "toonzqt/brushpresetbridge.h"
+#include "toonz/brushpresetbridge.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/selection.h"
 #include "toonzqt/styleselection.h"
 #include "tundo.h"
 
 // TnzLib includes
-#include "toonz/tobjecthandle.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
 #include "toonz/txsheet.h"
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjectspline.h"
@@ -32,14 +33,14 @@
 #include "toonz/ttileset.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/toonzimageutils.h"
-#include "toonz/palettecontroller.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/stage2.h"
 #include "toonz/preferences.h"
-#include "toonz/tonionskinmaskhandle.h"
-#include "toonz/tscenehandle.h"
+#include "toonz/tonionskinmaskhandlecore.h"
+#include "toonz/tscenehandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tpalettehandlecore.h"
 #include "toonz/imagestyles.h"
 
 // TnzCore includes
@@ -840,8 +841,8 @@ unsigned int ToonzVectorBrushTool::getToolHints() const {
 
 ToolOptionsBox *ToonzVectorBrushTool::createOptionsBox() {
   TPaletteHandle *currPalette =
-      TTool::getApplication()->getPaletteController()->getCurrentLevelPalette();
-  ToolHandle *currTool = TTool::getApplication()->getCurrentTool();
+      toolApplicationQt()->getPaletteController()->getCurrentLevelPalette();
+  ToolHandle *currTool = toolApplicationQt()->getCurrentTool();
   return new BrushToolOptionsBox(0, this, currPalette, currTool);
 }
 
@@ -1630,7 +1631,7 @@ bool ToonzVectorBrushTool::doFrameRangeStrokes(
 bool ToonzVectorBrushTool::doGuidedAutoInbetween(
     TFrameId cFid, const TVectorImageP &cvi, TStroke *cStroke, bool breakAngles,
     bool autoGroup, bool autoFill, bool drawStroke) {
-  TApplicationQt *app = TTool::getApplication();
+  TApplication *app = TTool::getApplication();
 
   if (cFid.isEmptyFrame() || cFid.isNoFrame() || !cvi || !cStroke) return false;
 
@@ -1642,7 +1643,7 @@ bool ToonzVectorBrushTool::doGuidedAutoInbetween(
 
   getViewer()->getGuidedFrameIdx(&osBack, &osFront);
 
-  TFrameHandle *currentFrame = getApplication()->getCurrentFrame();
+  TFrameHandleCore *currentFrame = getApplication()->getCurrentFrame();
   bool resultBack            = false;
   bool resultFront           = false;
   TFrameId oFid;
@@ -2073,7 +2074,7 @@ void ToonzVectorBrushTool::loadPreset() {
     // "base" that receives dynamic brush settings from any chosen preset.
     if (preset.m_styleInfoVersion >= 1 &&
         !BrushPresetBridge::isSelectivePresetMode()) {
-      TApplicationQt *app = getApplication();
+      TApplication *app = getApplication();
       if (app && app->getCurrentPalette()) {
         TPalette *palette = app->getCurrentPalette()->getPalette();
         int styleIndex = app->getCurrentLevelStyleIndex();
@@ -2259,8 +2260,8 @@ void ToonzVectorBrushTool::addPreset(QString name) {
   preset.m_hasVectorStyle = false;
   preset.m_hasTexture = false;
   preset.m_hasStyleSnapshot = false;
-  
-  TApplicationQt *app = getApplication();
+
+  TApplication *app = getApplication();
   if (app) {
     TColorStyle *style = app->getCurrentLevelStyle();
     

@@ -1,7 +1,7 @@
 
 
 // TnzTools includes
-#include "tools/toolhandle.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
 #include "tools/tool.h"
 #include "tools/cursors.h"
@@ -10,10 +10,10 @@
 #include "toonzqt/imageutils.h"
 
 // TnzLib includes
-#include "toonz/txshlevelhandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/txsheethandle.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/txsheethandlecore.h"
 #include "toonz/strokegenerator.h"
 #include "toonz/viewer/strokegeneratorpainter.h"
 #include "toonz/txshsimplelevel.h"

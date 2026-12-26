@@ -10,7 +10,7 @@
 // TnzLib includes
 #include "toonz/txshcell.h"
 #include "toonz/txshsimplelevel.h"
-#include "toonz/tframehandle.h"
+#include "toonz/tframehandlecore.h"
 
 // tcg includes
 #include "tcg/tcg_point_ops.h"

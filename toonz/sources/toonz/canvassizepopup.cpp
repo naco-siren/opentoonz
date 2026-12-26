@@ -1128,7 +1128,8 @@ void CanvasSizeTool::onDeactivate() {
 
   TTool::Application *app = getApplication();
   if (!app || !app->getCurrentTool()) return;
-  QString next = app->getCurrentTool()->getRequestedToolName();
+  QString next =
+      QString::fromStdString(app->getCurrentTool()->getRequestedToolName());
   if (isNavigationToolName(next) || next == T_CanvasSize) return;
   popup->cancelFromOutside();
 }

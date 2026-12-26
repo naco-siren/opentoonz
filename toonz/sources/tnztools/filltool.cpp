@@ -2,17 +2,17 @@
 
 #include "filltool.h"
 
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/tpalettehandle.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/tpalettehandlecore.h"
 #include "toonz/preferences.h"
 #include "toonzqt/preferencessignals.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tobjecthandle.h"
-#include "toonz/tscenehandle.h"
-#include "tools/toolhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/tscenehandlecore.h"
+#include "tools/toolhandlecore.h"
 #include "tools/toolutils.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcamera.h"
 #include "timagecache.h"
@@ -2751,18 +2751,18 @@ void FillTool::onActivate() {
   boh = osMask.getFos(i);
   */
   if (m_targetType == TTool::ToonzImage && !m_saveboxSignalConnected) {
-    connect(PreferencesSignals::instance(),
-            &PreferencesSignals::fillOnlySaveboxChanged, this,
-            [this](bool enabled) {
-              if (m_fillOnlySavebox.getValue() == enabled) return;
-              m_fillOnlySavebox.setValue(enabled);
-              TTool::Application *app = TTool::getApplication();
-              if (!app || !app->getCurrentTool() ||
-                  app->getCurrentTool()->getTool() != this)
-                return;
-              app->getCurrentTool()->notifyToolChanged();
-              invalidate();
-            });
+    Preferences::instance()->addListener(
+        [this](Preferences::Event event, bool enabled) {
+          if (event != Preferences::Event::FillOnlySaveboxChanged) return;
+          if (m_fillOnlySavebox.getValue() == enabled) return;
+          m_fillOnlySavebox.setValue(enabled);
+          TTool::Application *app = TTool::getApplication();
+          if (!app || !app->getCurrentTool() ||
+              app->getCurrentTool()->getTool() != this)
+            return;
+          app->getCurrentTool()->notifyToolChanged();
+          invalidate();
+        });
     m_saveboxSignalConnected = true;
   }
   m_fillOnlySavebox.setValue(Preferences::instance()->getFillOnlySavebox());
@@ -2830,26 +2830,27 @@ void FillTool::onActivate() {
     }
   }
 
-  connect(TTool::m_application->getCurrentFrame(), &TFrameHandle::frameSwitched,
-          this, &FillTool::onFrameSwitched);
-  connect(TTool::m_application->getCurrentScene(), &TSceneHandle::sceneSwitched,
-          this, &FillTool::onFrameSwitched);
-  connect(TTool::m_application->getCurrentColumn(),
-          &TColumnHandle::columnIndexSwitched, this,
-          &FillTool::onFrameSwitched);
+  m_listeners.clear();
+  m_listeners.add(TTool::m_application->getCurrentFrame(),
+                  [this](TFrameHandleCore::Event event) {
+                    if (event == TFrameHandleCore::Event::FrameSwitched)
+                      onFrameSwitched();
+                  });
+  m_listeners.add(TTool::m_application->getCurrentScene(),
+                  [this](const TSceneHandleCore::Notification &n) {
+                    if (n.event == TSceneHandleCore::Event::SceneSwitched)
+                      onFrameSwitched();
+                  });
+  m_listeners.add(TTool::m_application->getCurrentColumn(),
+                  [this](TColumnHandleCore::Event event) {
+                    if (event == TColumnHandleCore::Event::ColumnIndexSwitched)
+                      onFrameSwitched();
+                  });
 }
 
 //-----------------------------------------------------------------------------
 
-void FillTool::onDeactivate() {
-  disconnect(TTool::m_application->getCurrentFrame(),
-             &TFrameHandle::frameSwitched, this, &FillTool::onFrameSwitched);
-  disconnect(TTool::m_application->getCurrentScene(),
-             &TSceneHandle::sceneSwitched, this, &FillTool::onFrameSwitched);
-  disconnect(TTool::m_application->getCurrentColumn(),
-             &TColumnHandle::columnIndexSwitched, this,
-             &FillTool::onFrameSwitched);
-}
+void FillTool::onDeactivate() { m_listeners.clear(); }
 
 //-----------------------------------------------------------------------------
 

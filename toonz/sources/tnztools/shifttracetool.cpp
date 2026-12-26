@@ -2,7 +2,7 @@
 
 #include "shifttracetool.h"
 #include "toonz/onionskinmask.h"
-#include "toonz/tonionskinmaskhandle.h"
+#include "toonz/tonionskinmaskhandlecore.h"
 #include "tools/cursors.h"
 #include "timage.h"
 #include "trasterimage.h"
@@ -10,11 +10,11 @@
 #include "tvectorimage.h"
 #include "toonz/txsheet.h"
 #include "toonz/txshcell.h"
-#include "toonz/txsheethandle.h"
-#include "toonz/tframehandle.h"
-#include "toonz/tcolumnhandle.h"
-#include "toonz/txshlevelhandle.h"
-#include "tools/toolhandle.h"
+#include "toonz/txsheethandlecore.h"
+#include "toonz/tframehandlecore.h"
+#include "toonz/tcolumnhandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "tools/toolhandlecore.h"
 #include "toonz/txshsimplelevel.h"
 #include "toonz/dpiscale.h"
 #include "toonz/stage.h"
@@ -76,7 +76,7 @@ void ShiftTraceTool::updateBox() {
 
   TImageP img;
 
-  TApplicationQt *app = TTool::getApplication();
+  TApplication *app = TTool::getApplication();
   if (app->getCurrentFrame()->isEditingScene()) {
     int col      = app->getCurrentColumn()->getColumnIndex();
     int row      = m_row[m_ghostIndex];
@@ -120,7 +120,7 @@ void ShiftTraceTool::updateData() {
   m_box = TRectD();
   for (int i = 0; i < 2; i++) m_row[i] = -1;
   m_dpiAff          = TAffine();
-  TApplicationQt *app = TTool::getApplication();
+  TApplication *app = TTool::getApplication();
 
   OnionSkinMask osm  = app->getCurrentOnionSkin()->getOnionSkinMask();
   int previousOffset = osm.getShiftTraceGhostFrameOffset(0);
@@ -354,7 +354,7 @@ void ShiftTraceTool::onDeactivate() {
   action = CommandManager::instance()->getAction("MI_NoShift");
   action->setEnabled(true);
 
-  TApplicationQt *app = TTool::getApplication();
+  TApplication *app = TTool::getApplication();
   OnionSkinMask osm = app->getCurrentOnionSkin()->getOnionSkinMask();
   if (osm.isEditingShift()) {
     osm.setShiftTraceStatus(OnionSkinMask::ENABLED);
@@ -463,7 +463,7 @@ void ShiftTraceTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
     int row = getViewer()->posToRow(e.m_pos, 5.0, false, true);
     if (row >= 0) {
       int index         = -1;
-      TApplicationQt *app = TTool::getApplication();
+      TApplication *app = TTool::getApplication();
       if (app->getCurrentFrame()->isEditingScene()) {
         int currentRow = getFrame();
         if (m_row[0] >= 0 && row < currentRow)
@@ -613,7 +613,7 @@ void ShiftTraceTool::setCurrentGhostIndex(int index) {
   updateBox();
   invalidate();
   if (TTool::Application *app = getApplication()) {
-    if (ToolHandle *toolHandle = app->getCurrentTool())
+    if (ToolHandleCore *toolHandle = app->getCurrentTool())
       toolHandle->notifyToolChanged();
   }
 }

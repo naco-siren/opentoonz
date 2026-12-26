@@ -12,8 +12,8 @@
 #include "tmathutil.h"
 
 // Toonz includes
-#include "toonz/tobjecthandle.h"
-#include "toonz/txshlevelhandle.h"
+#include "toonz/tobjecthandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
 
 // TnzTools includes
 #include "tools/tool.h"

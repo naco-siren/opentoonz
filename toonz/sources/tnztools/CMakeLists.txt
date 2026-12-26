@@ -1,16 +1,10 @@
 set(MOC_HEADERS
     controlpointselection.h
-    edittoolgadgets.h
-    filltool.h
-    fullcolorbrushtool.h
     plastictool.h
     skeletonsubtools.h
     tooloptionscontrols.h
-    toonzrasterbrushtool.h
-    viewtools.h
     selectiontool.h
     edittool.h
-    geometrictool.h
     ../include/tools/imagegrouping.h
     ../include/tools/screenpicker.h
     ../include/tools/toolhandle.h
@@ -19,6 +13,12 @@ set(MOC_HEADERS
 
 set(HEADERS
     ${MOC_HEADERS}
+    edittoolgadgets.h
+    filltool.h
+    fullcolorbrushtool.h
+    geometrictool.h
+    toonzrasterbrushtool.h
+    viewtools.h
     controlpointeditortool.h
     fullcolorfilltool.h
     autofill.h
@@ -48,6 +48,8 @@ set(HEADERS
     ../include/tools/tool.h
     ../include/tools/toolcommandids.h
     ../include/tools/toolevents.h
+    ../include/tools/toolhandlecore.h
+    ../include/tools/toollisteners.h
     ../include/tools/toolmenu.h
     ../include/tools/toolviewer.h
     ../include/tools/toolviewport.h
@@ -80,6 +82,7 @@ set(SOURCES
     stylepicker.cpp
     tool.cpp
     toolhandle.cpp
+    toolhandlecore.cpp
     toolutils.cpp
     bendertool.cpp
     bluredbrush.cpp
