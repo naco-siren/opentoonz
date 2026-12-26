@@ -134,8 +134,8 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_polyline	d77bed0db74f
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_range	cd009bae69b0287d6622fe4289dedadc
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_eraser_rect	7c870dd529615f0005da60a10cd36a19
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_hook	ffb7cca9609f31972ce3a76c31eabc8a
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_freehand	35c2034cf211bbf37ea7059cdf8d35a2
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_rect	427a2ac451af12c699bb0b88804515b9
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_freehand	a316833017559ea29f90a4ac2da863a5
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	r_selection_rect	6026e7f180c5a0bd7cc3f0a143e66bc4
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	ruler_dragged	e84bf9cae0aff4bc4c0b46b6cd2644d6
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	ruler_highlighted	648b12ee143881b0dc47fdfe0a8406ed
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	scene_pegbar_hierarchy	0d77370e5e0cf1c0986a65106a0dbb46
@@ -186,9 +186,9 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_finger_invert	047cd4dc64a59a
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_paintbrush	c5c6a9359f70a72155fd7ff270434deb
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_paintbrush_lines	047cd4dc64a59ad4366559121fdfbda8
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_rectangle	f55e7c6afb99dd2cd2f3a384dab3f2e2
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_freehand	a12c837be17860594c40f1e846fc0940
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_freehand	cb803dddb534a0209ff458232d95d5a3
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_polyline	35e3f9ecf8239889d725ab18bd6811b6
-AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_rect	57ff419a4e2de0c7a25b6398678944be
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_selection_rect	66ccc2f97bc7de4de3c2d2b6a080d901
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_freehand	7bd0c66a7ab1439f85cfdb73536b5c13
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_normal	71c977a8e87eb7d33c6eefe23515c4c5
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	t_tape_polyline	956d7efe3c0e0029b9e23de9e8a309e0

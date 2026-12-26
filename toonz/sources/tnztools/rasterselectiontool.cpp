@@ -7,7 +7,7 @@
 #include "tenv.h"
 #include "tools/toolhandle.h"
 #include "toonz/tdistort.h"
-#include "toonz/glrasterpainter.h"
+#include "toonz/gltoolpainter.h"
 #include "toonz/toonzimageutils.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/imageutils.h"
@@ -797,10 +797,11 @@ void RasterSelectionTool::drawFloatingSelection() {
     FourPoints points = getBBox() * aff.inv();
     TRectD bbox       = points.getBox();
     TPointD center((bbox.getP00() + bbox.getP11()) * 0.5);
+    TGlToolPainter gl;
     if (TToonzImageP ti = (TToonzImageP)app)
-      GLRasterPainter::drawRaster(TTranslation(center), ti, false);
+      gl.painter().drawRaster(TTranslation(center), ti);
     if (TRasterImageP ri = (TRasterImageP)app)
-      GLRasterPainter::drawRaster(TTranslation(center), ri, true);
+      gl.painter().drawRaster(TTranslation(center), ri->getRaster());
   }
 
   std::vector<TStroke> strokes = m_rasterSelection.getStrokes();
