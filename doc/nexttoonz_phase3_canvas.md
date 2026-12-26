@@ -1,6 +1,6 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.2，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，已改）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，只含**两条界面路线都要用到的部分**：把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.3，2026-12-25（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 记第 1 到 3 步的结果，见 8.4 节）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，只含**两条界面路线都要用到的部分**：把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
 本轮**不做**：合并上游 Qt6 通道、`QRhiWidget` 后端、AppKit 壳。计划 D2（桌面 UI 保留 Qt，Phase 3 先升 Qt6）与后来的方向（macOS 用 AppKit 壳，iPad 用 UIKit 壳）有出入，这个岔路由所有者定（第 9 节 Q1）。下面的步骤不依赖它的答案。
 
@@ -281,7 +281,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 1 | **钉住**：叠加层的旧 GL 画法原样抄进测试作对照物；几个代表性工具的 `draw()` 加像素基线 | 不变，不改产品代码 | 测试自己跑两遍相同 |
 | 2 | 叠加层经 IR；`ViewerDraw` 改成取数据加调用 | 逐像素不变 | 与第 1 步的对照物逐像素比；并排对照全量 |
 | 3 | 演示壳的只读 viewer（7.4 节） | 桌面不变 | iPad 模拟器与桌面 Skia 后端逐字节比 |
-| 4 | `SceneViewer` 其余部分：圆盘、色卡、白底、背景、预览红框、3D 立体框；局部剪裁 | 逐像素不变 | 同第 2 步 |
+| 4 | `SceneViewer` 其余部分：白底、背景、预览红框、3D 立体框；局部剪裁 | 逐像素不变 | 同第 2 步 |
 | 5 | 场景内容：`RasterPainterGl` 的 10 个函数经 GL 画布，`OpenGlPainter` 改成逐层仿射；Plastic、网格在 Skia 上也能画 | 2D 不变；3D 视图可能有零星像素，单列 | 像素对照；新增的 Skia 画法另立基线 |
 | 6 | 输入去 Qt：`TMouseEvent`、按键事件、`TToolViewport` | 不变 | 编译加 appdrive 全部记录 |
 | 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`。分批：编辑工具与特效手柄；骨架与 Plastic；选择、几何、控制点；笔刷、橡皮、填充；辅助线；其余 | 逐像素不变 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
@@ -290,7 +290,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 10 | 编辑命令搬进库（第 5 节），与上面并行 | 不涉及 | appdrive 记录逐字节相同 |
 | 11 | 换后端，删 GL | 会变，要所有者看 | 等 Q1 |
 
-第 1 到第 3 步是这一轮。
+第 1 到第 3 步是这一轮，已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 
 ### 8.2 像素基线怎样立
 
@@ -305,7 +305,17 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 ### 8.3 测试放在哪
 
 - 叠加层：`tests/unit/toonzlib_gl`（对照旧画法）与 `tests/unit/toonzlib`、`toonzlib_noqt`（IR 记录与 Skia 像素），都是现有目标。
-- 工具：要链接 `tnztools`、`toonzqt`，现有目标都不链，新建 `tests/unit/tnztools_gl`，标 `canvas_gl`。加进 `workflow_sanitizers.yml` 的目标表和 `tools/vm/env.sh`。
+- 工具：要链接 `tnztools`、`toonzqt`，现有目标都不链，新建 `tests/unit/tnztools_gl`，标 `canvas_gl`。和 `toonzlib_gl` 一样只在 `WITH_CANVAS_GL_TESTS` 打开时编，CI 不开这个选项，所以不进 `workflow_sanitizers.yml` 的目标表和 `tools/vm/env.sh`。
+
+### 8.4 已做的
+
+**第 1 步，钉住。** `tests/unit/tnztools_gl`：假应用、假 viewer，29 张图。工具 10 个 21 张（标尺、控制点、泵、矢量选择、挂钩、跟踪、动画、骨架、几何、橡皮和笔刷的光标），场景 4 个各两张（`Stage::OpenGlPainter`，开关洋葱皮），给第 5 步用。摘要在 `data/tools.txt`，现在只有本机的 AMD Radeon Pro 5700 一栏；别的渲染器上跳过，只查画了东西、两遍相同。**没钉的**：位图类工具的光标、填充、文字、Plastic、辅助线，以及拾取（`pick()` 在假 viewer 里总是返回"没有"）。第 7 步搬到哪一批，先补哪一批。
+
+**第 2 步，叠加层。** `toonz/vieweroverlay.h`（toonzlib）收画布和数据，`ViewerDraw` 只剩取数据。旧画法抄在 `toonzlib_gl/test_viewer_overlay.cpp`，7 个视图里逐像素相同；IR 的文字记录在 `toonzlib` 与 `toonzlib_noqt`。圆盘的显示列表去掉了，它带着建表时的背景色，几个 viewer 共用，背景色不同时后建的那个会画错。`draw3DCamera`、`draw3DFrame` 还是 GL，留给第 4、5 步。
+
+**第 3 步，iPad 只读 viewer。** `toonz/viewerpicture.h`（toonzlib）：背景、圆盘、色卡，场景，规格框、相机框、安全框，画进一块 CPU 栅格。演示壳多了第六个分段 Viewer，单指平移、双指缩放、双击复位、五个开关。三个场景各三个视图，iPad 模拟器与桌面（带 Qt、不带 Qt）逐字节相同（`tools/ios/compare_camstand.sh`）。没有相机名和规格框的数字（Q2），没有洋葱皮。
+
+帧时间：1592×1871 像素，iPad Air 模拟器（本机 Intel），`toonz_raster_basic` 一帧 19 到 32 毫秒，每动一下整幅重画。真机没有量。
 
 ---
 

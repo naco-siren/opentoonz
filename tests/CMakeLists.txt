@@ -299,6 +299,9 @@ if(WITH_CANVAS_GL_TESTS AND WITH_QT)
     add_subdirectory(unit/tnzglcanvas)
     # what toonzlib draws with OpenGL (step 17.1a)
     add_subdirectory(unit/toonzlib_gl)
+    # what the tools draw on the viewer (step 1 of
+    # doc/nexttoonz_phase3_canvas.md)
+    add_subdirectory(unit/tnztools_gl)
 endif()
 
 #-----------------------------------------------------------------------------

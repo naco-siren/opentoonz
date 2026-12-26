@@ -273,6 +273,13 @@ great deal and sampled from its mipmaps) by `unit/tnzcore/test_vector_canvas.cpp
 scenes the way `renderFrame` does with the CPU rasteriser selected, and
 checks that the painter did not have to give up on its raster (and go back
 to OpenGL) and that `renderFrame` puts the same pixels over its background.
+`unit/toonzlib/test_viewer_picture.cpp` draws three scenes as the iPad demo
+shell's viewer does, with what is around the camera, at three views each.
+`unit/tnztools_gl` (label `canvas_gl`, needs a window system) pins what ten
+tools and four scenes draw on the viewer with OpenGL: a hash per picture and
+OpenGL driver in `data/tools.txt`. On a driver that has none it only checks
+that something is drawn, twice the same; `NEXTTOONZ_PINNED_WRITE=1` records
+them, `NEXTTOONZ_TOOL_PICTURES=<folder>` writes the pictures.
 
 ## Canvas tests
 

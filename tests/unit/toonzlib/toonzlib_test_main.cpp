@@ -56,7 +56,7 @@
 #include <QGuiApplication>
 #include <QOpenGLContext>
 #endif
-#ifdef NEXTTOONZ_PLUGIN_TESTS
+#if defined(NEXTTOONZ_PLUGIN_TESTS) || defined(NEXTTOONZ_TOOLS_GL_TESTS)
 #include <QApplication>
 #endif
 #include <QDir>
@@ -277,11 +277,16 @@ int main(int argc, char **argv) {
   // nexttoonz_toonzlib_gl_tests (tests/unit/toonzlib_gl, step 17.1a): the same
   // environment with a QGuiApplication, for OpenGL contexts. Listing the
   // tests (which the build does) needs no window system; on macOS the
-  // variable keeps the test out of the Dock.
+  // variable keeps the test out of the Dock. nexttoonz_tools_gl_tests
+  // (tests/unit/tnztools_gl) with a QApplication.
   ::testing::InitGoogleTest(&argc, argv);
   if (::testing::GTEST_FLAG(list_tests)) return RUN_ALL_TESTS();
   qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+#ifdef NEXTTOONZ_TOOLS_GL_TESTS
+  QApplication app(argc, argv);
+#else
   QGuiApplication app(argc, argv);
+#endif
   {
     QOpenGLContext context;
     if (!context.create()) {
