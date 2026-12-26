@@ -14,6 +14,11 @@
 # the AppKit and the UIKit programs when they are there (step 11 of
 # doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL.
 #
+# And the tools (tnztools, step 7 of the same document): they are of the Qt
+# application, but draw without OpenGL, so they link nothing that has it and
+# use nothing of the desktop OpenGL drawing. That their sources do not draw
+# with Qt either is for tests/layout/check_tools_without_opengl.py.
+#
 # Windows's tnzcore, toonzlib and image still link Qt (known issue 103).
 set -eu
 
@@ -84,5 +89,21 @@ for name in $core; do
     fi
     checked=$((checked + 1))
 done
+
+# (not in a build of the core alone)
+tools=$(find "$build" \( -name "libtnztools.dylib" -o -name "libtnztools.so" \) \
+    -type f | head -1)
+gl='OpenGL(ES)?\.framework|GLUT\.framework|libQt5OpenGL|libGL\.|libGLU|libGLEW|libGLX|libglut|libOpenGL|lib(tnzglview|toonzglview|tnzglcanvas|tnzstdfxgl)\.'
+if [ -n "$tools" ]; then
+    if links "$tools" | grep -E "$gl"; then
+        echo "libtnztools links OpenGL (above)" >&2
+        bad=1
+    fi
+    if undefined "$tools" |
+        grep -E '^_?(t?gl[A-Z]|glu[A-Z]|glew)|(^| )(QGL|QOpenGL|TOfflineGL|TGl|TGL)'; then
+        echo "libtnztools uses OpenGL (above)" >&2
+        bad=1
+    fi
+fi
 [ "$bad" = 0 ] || exit 1
-echo "ok: $checked core libraries, no Qt, no OpenGL"
+echo "ok: $checked core libraries, no Qt, no OpenGL${tools:+; the tools, no OpenGL}"

@@ -11,6 +11,8 @@
 #include "tparamuiconcept.h"
 #include "tools/assistant.h"
 #include "tools/replicator.h"
+#include "tools/stylepicker.h"
+#include "tools/toolutils.h"
 #include "toonz/fxdag.h"
 #include "toonz/tcolumnfx.h"
 #include "toonz/tcolumnfxset.h"
@@ -434,6 +436,75 @@ TEST_F(ToolHandles, Skeleton) {
       }
     }
   }
+}
+
+// The colours the RGB picker takes off the screen: what the viewer hands it,
+// all of it or what is inside a stroke.
+TEST_F(ToolHandles, PixelsOfTheScreen) {
+  const TPixel32 left(200, 100, 50), right(20, 40, 60);
+  begin();
+  glPushAttrib(GL_SCISSOR_BIT | GL_COLOR_BUFFER_BIT);
+  glEnable(GL_SCISSOR_TEST);
+  for (const TPixel32 &color : {left, right}) {
+    glScissor(color == left ? 0 : kSize.lx / 2, 0, kSize.lx / 2, kSize.ly);
+    glClearColor(color.r / 255.0, color.g / 255.0, color.b / 255.0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+  }
+  glPopAttrib();
+  EXPECT_EQ(
+      StylePicker::averageColor(viewer().readPixels(TRect(100, 50, 100, 50))),
+      left);
+  const int middle = kSize.lx / 2;
+  EXPECT_EQ(StylePicker::averageColor(
+                viewer().readPixels(TRect(middle - 10, 50, middle + 9, 59))),
+            TPixel32(110, 70, 55));
+  // a diamond on the right, in a rectangle that is half on the left
+  std::vector<TThickPoint> corners;
+  for (const TPointD &p : {TPointD(middle + 1, 200), TPointD(middle + 41, 160),
+                           TPointD(middle + 81, 200), TPointD(middle + 41, 240),
+                           TPointD(middle + 1, 200)}) {
+    if (!corners.empty())
+      corners.push_back(TThickPoint(0.5 * (TPointD(corners.back()) + p), 1));
+    corners.push_back(TThickPoint(p, 1));
+  }
+  const TRect rect(middle - 80, 150, middle + 90, 250);
+  EXPECT_EQ(StylePicker::averageColor(viewer().readPixels(rect), rect.getP00(),
+                                      new TStroke(corners)),
+            right);
+  EXPECT_EQ(StylePicker::averageColor(viewer().readPixels(TRect())),
+            TPixel32::Transparent);
+  end();
+}
+
+// The hooks and the bubbles beside them, which are drawn in the pixels of the
+// screen: on screens of other densities as well.
+TEST_F(ToolHandles, HooksAndBubbles) {
+  using namespace ToolUtils;
+  open("vector_basic");
+  use(T_Hook, TTool::VectorImage, 1);
+  for (double ratio : {1.0, 1.25, 1.5, 2.0}) {
+    viewer().devPixRatio = ratio;
+    m_paint              = [&](TToolPainter &painter) {
+      const double pixel = painter.pixelSize();
+      double x           = -290;
+      for (HookType type : {NormalHook, PassHookA, PassHookB, OtherLevelHook})
+        for (int look = 0; look < 4; ++look, x += 37.3)
+          drawHook(painter, TPointD(x, 200.4), type, look & 1, look & 2);
+      std::vector<TRectD> others;
+      drawBalloon(painter, TPointD(-250.3, 60.7), "B1", TPixel32(200, 220, 205),
+                  TPoint(20, 20), pixel, false, &others);
+      drawBalloon(painter, TPointD(-240, 60), "Linking 12B to Col 3/A",
+                  TPixel32(100, 255, 100, 100), TPoint(20, 20), pixel, false,
+                  &others);
+      drawBalloon(painter, TPointD(20, 90), "col2", TPixel32(190, 190, 250),
+                  TPoint(20, -15), pixel);
+      drawBalloon(painter, TPointD(120, -90), "\xc3\xa9g\xe3\x81\x82",
+                  TPixel32::Red, TPoint(-5, 13), pixel, false, &others);
+    };
+    take("hooks_" + std::to_string(int(100 * ratio)));
+  }
+  m_paint = nullptr;
+  checkAll("hooks_and_bubbles");
 }
 
 TEST_F(ToolHandles, SkeletonDrags) {

@@ -3503,14 +3503,13 @@ void SceneViewer::doDeleteSubCamera() {
 
 //-----------------------------------------------------------------------------
 
-void SceneViewer::bindFBO() {
-  if (m_fbo) m_fbo->bind();
-}
-
-//-----------------------------------------------------------------------------
-
-void SceneViewer::releaseFBO() {
-  if (m_fbo) m_fbo->release();
+TRaster32P SceneViewer::readPixels(const TRect &rect) {
+  // with a look-up table the scene is drawn in m_fbo first
+  const bool inBuffer = m_fbo && LutManager::instance()->isValid();
+  if (inBuffer) m_fbo->bind();
+  TRaster32P pixels = tglReadPixels(rect);
+  if (inBuffer) m_fbo->release();
+  return pixels;
 }
 
 //-----------------------------------------------------------------------------

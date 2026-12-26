@@ -313,8 +313,7 @@ public:
   double getVGuide(int index) override;
   double getHGuide(int index) override;
 
-  void bindFBO() override;
-  void releaseFBO() override;
+  TRaster32P readPixels(const TRect &rect) override;
 
 public:
   // SceneViewer's gadget public functions

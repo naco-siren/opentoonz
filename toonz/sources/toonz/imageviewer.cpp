@@ -1036,7 +1036,7 @@ void ImageViewer::pickColor(QMouseEvent *event, bool putValueToStyleEditor) {
     TPointD mousePos =
         TPointD(winPos.x(), window()->height() * getDevPixRatio() - winPos.y());
     TRectD area  = TRectD(mousePos.x, mousePos.y, mousePos.x, mousePos.y);
-    TPixel32 pix = picker.pickColor(area);
+    TPixel32 pix = StylePicker::averageColor(tglReadPixels(convert(area)));
     m_histogramPopup->updateInfo(pix, imagePos);
     if (putValueToStyleEditor) setPickedColorToStyleEditor(pix);
   } else {
@@ -1109,7 +1109,7 @@ void ImageViewer::rectPickColor(bool putValueToStyleEditor) {
       m_histogramPopup->updateAverageColor(TPixel32::Transparent);
       return;
     }
-    TPixel32 pix = picker.pickColor(area);
+    TPixel32 pix = StylePicker::averageColor(tglReadPixels(convert(area)));
     // throw the picked color to the histogram
     m_histogramPopup->updateAverageColor(pix);
     // throw it to the style editor as well

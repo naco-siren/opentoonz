@@ -76,12 +76,14 @@ public:
   TPixel64 pickAverageColor16(const TRectD &rect) const;
   TPixelF pickAverageColor32F(const TRectD &rect) const;
 
-  // ritorna il colore medio presente nell'area della finestra corrente openGL
-  TPixel32 pickColor(const TRectD &area) const;
+  //! The average colour, opaque, of what is on the screen: \p picture is
+  //! what TToolViewport::readPixels() gives.
+  static TPixel32 averageColor(const TRaster32P &picture);
 
-  // ritorna il colore medio presente nell'area interna all stroke della
-  // finestra corrente openGL
-  TPixel32 pickColor(TStroke *stroke) const;
+  //! The same inside \p stroke only, which is in the viewer's pixels and is
+  //! taken over; \p origin is the pixel \p picture starts from.
+  static TPixel32 averageColor(const TRaster32P &picture, const TPoint &origin,
+                               TStroke *stroke);
 
   // helper function. conversione di coordinate:
   // p e' nel sist. di rif. descritto sopra

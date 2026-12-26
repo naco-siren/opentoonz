@@ -104,9 +104,11 @@ public:
 class Viewer final : public TToolViewer {
 public:
   TAffine view;
-  double pixelSize = 1;
+  double pixelSize   = 1;
+  double devPixRatio = 1;
 
   double getPixelSize() const override { return pixelSize; }
+  double getDevPixRatio() const override { return devPixRatio; }
   void invalidateAll() override {}
   void GLInvalidateAll() override {}
   void GLInvalidateRect(const TRectD &) override {}
@@ -139,6 +141,9 @@ public:
   double getVGuide(int) override { return 0; }
   void resetInputMethod() override {}
   void setFocus() override {}
+  TRaster32P readPixels(const TRect &rect) override {
+    return tglReadPixels(rect);
+  }
   TRectD getGeometry() const override {
     return TRectD(0, 0, kSize.lx, kSize.ly);
   }
@@ -202,7 +207,8 @@ protected:
     m_tool->setViewer(&viewer());
     m_tool->updateMatrix();
     viewer().pixelSize = 1 / zoom;
-    viewer().picked    = nullptr;
+    viewer().picked      = nullptr;
+    viewer().devPixRatio = 1;
     // the current tool, activated; again if another case had it
     if (app().tool.getTool() == m_tool) app().tool.setTool(T_Hand);
     app().tool.onImageChanged(TImage::VECTOR);

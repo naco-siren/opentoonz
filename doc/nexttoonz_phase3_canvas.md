@@ -408,8 +408,9 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **先钉住再搬。** 搬之前补了全部工具的画面（`test_tool_states.cpp`，103 个用例、1220 张图，后来加了一个）和 55 张“每隔 6 像素点一下是哪个手柄”的图，摘要按驱动登记。搬完以后逐像素相同，例外只有：浮动位图选区的边（可见，单独一个提交，对照图在 `doc/review/phase3/step7/`）；辅助线和 Plastic 骨架的线有舍入，测试图里每张最多 8 个像素差 1 到 2 级，应用里约一百个像素的抗锯齿差一档；FloorBump 特效横线手柄的名字现在整个字框都能点，原来只有笔画能点。
 - **与原计划不同：没有分批。** 基类的虚函数和所有覆盖一起改，一个提交。公用函数（`toolutils`、特效手柄、辅助线）被各批共用，分批就要新旧各留一份；有上面的图盯着，一次搬完更稳。
 - **`SceneViewer::pick()`** 只跑工具的 `draw()`，不再重画整个 viewer；3D 视图的矩阵在 CPU 上算。viewer 冻结时照旧什么也点不中。
-- **还剩的 GL**：`tnztools` 里只有取色器（`stylepicker.cpp`）读回帧缓冲，头文件由 GL 视图库提供。新检查 `layout.tools_without_opengl` 盯着其余 162 个文件。
-- **还剩的 Qt**：气泡提示和挂钩标记仍用 `QPainter` 画成 `QImage`，再经 `drawPixels()` 贴上去；原生壳要用工具时换成平台字体。
+- **GL 清零（2026-12-26 补完）**：RGB 取色工具原来自己读帧缓冲，现在问 viewer 要像素（`TToolViewport::readPixels()`），平均色在 CPU 上算；`tnztools` 不再链接 `tnzglview`。源码检查 `layout.tools_without_opengl` 没有例外了；链接检查 `ci-scripts/check_core_links.sh` 也查 `tnztools`（库和未定义符号两样）。
+- **画在 viewer 上的东西不用 Qt 画（同日补完）**：气泡、挂钩标记、骨架工具的图号框和箭头改经文字服务（`TTextService`，加了 `textBounds()`、`drawEllipse()`、`TextDontClip`）画成图再贴；桌面上那个服务就是 `QPainter`，在 1、1.25、1.5、2 倍屏上与旧的逐像素相同，Apple 的服务也有了这几样。偏好“在笔画末端画光标”原来用 `QPainter` 直接画在 GL 控件上，也改成贴图；并且只在位置变了才要求重画，旧代码每画一帧都要求下一帧（读代码）。光标正好落在半个像素上时，旧画法有一行重复，新的没有（8 个像素）。
+- **`tnztools` 里还有的 Qt 绘制**，同一项源码检查列了名单，14 个文件：工具选项栏、光标管理、屏幕取色（都是 Qt 应用的控件）；软画笔的渐变、文字工具的字形轮廓、剪贴板图片、套索的遮罩（画进图像里的，不是画在 viewer 上的，换掉会改输出）。
 - **没有 GL 时缺的**：`TToolPainter::Shell` 不给就不画文字，画布不支持的矢量样式也留空。原生壳用到工具时实现它。
 - **暂时没人用、没有删的**：`tglAlphaOnlyColorMask`、`tglBuildMipmaps`、`tglGetBounds`，第 8、11 步一起清。
 - **真的应用里也比过**：并排对照新用例 `tools_handles`（编辑、选择、骨架、Plastic 的手柄，平面和 3D 视图），连同 viewer 的另外 9 条，拿第 6 步的应用比；除了上面那一处舍入，画布逐像素相同。

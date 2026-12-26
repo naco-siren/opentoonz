@@ -3,7 +3,6 @@
 #include "tools/stylepicker.h"
 #include "tcolorstyles.h"
 #include "tstroke.h"
-#include "tofflinegl.h"
 #include "tvectorrenderdata.h"
 #include "tvectorimage.h"
 #include "ttoonzimage.h"
@@ -11,9 +10,6 @@
 #include "toonz/dpiscale.h"
 #include "tpixelutils.h"
 #include "tregion.h"
-#include "toonzqt/gutil.h"
-
-#include <QRect>
 
 //---------------------------------------------------------
 
@@ -336,66 +332,36 @@ TPixelF StylePicker::pickAverageColor32F(const TRectD &rect) const {
 
 //---------------------------------------------------------
 
-namespace {
-TPixel32 getAverageColor(const TRect &rect) {
-  GLenum fmt =
-#if defined(TNZ_MACHINE_CHANNEL_ORDER_BGRM)
-      GL_RGBA;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_MBGR)
-      GL_ABGR_EXT;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_RGBM)
-      GL_RGBA;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_MRGB)
-      GL_BGRA;
-#else
-//   Error  PLATFORM NOT SUPPORTED
-#error "unknown channel order!"
-#endif
-  UINT r = 0, g = 0, b = 0, m = 0;
-  std::vector<TPixel32> buffer(rect.getLx() * rect.getLy());
-  glReadPixels(rect.x0, rect.y0, rect.getLx(), rect.getLy(), fmt, TGL_TYPE,
-               &buffer[0]);
-  int size = rect.getLx() * rect.getLy();
-  for (int i = 0; i < size; i++) {
-    r += buffer[i].r;
-    g += buffer[i].g;
-    b += buffer[i].b;
+TPixel32 StylePicker::averageColor(const TRaster32P &picture) {
+  UINT r = 0, g = 0, b = 0;
+  if (!picture) return TPixel32::Transparent;
+  const int lx = picture->getLx(), ly = picture->getLy(), size = lx * ly;
+  if (!size) return TPixel32::Transparent;
+  for (int y = 0; y < ly; y++) {
+    const TPixel32 *row = picture->pixels(y);
+    for (int x = 0; x < lx; x++) {
+      r += row[x].r;
+      g += row[x].g;
+      b += row[x].b;
+    }
   }
-
-  return TPixel32(b / size, g / size, r / size, TPixel32::maxChannelValue);
+  return TPixel32(r / size, g / size, b / size, TPixel32::maxChannelValue);
 }
 
 //---------------------------------------------------------
 
-TPixel32 getAverageColor(TStroke *stroke) {
-  GLenum fmt =
-#if defined(TNZ_MACHINE_CHANNEL_ORDER_BGRM)
-      GL_RGBA;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_MBGR)
-      GL_ABGR_EXT;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_RGBM)
-      GL_RGBA;
-#elif defined(TNZ_MACHINE_CHANNEL_ORDER_MRGB)
-      GL_BGRA;
-#else
-//   Error  PLATFORM NOT SUPPORTED
-#error "unknown channel order"
-#endif
-
-  // leggo il buffer e mi prendo i pixels
-  UINT r = 0, g = 0, b = 0, m = 0;
-  TRect rect = convert(stroke->getBBox());
-  std::vector<TPixel32> buffer(rect.getLx() * rect.getLy());
-  glReadPixels(rect.x0, rect.y0, rect.getLx(), rect.getLy(), fmt,
-               GL_UNSIGNED_BYTE, &buffer[0]);
-
+TPixel32 StylePicker::averageColor(const TRaster32P &picture,
+                                   const TPoint &origin, TStroke *stroke) {
   // calcolo le regioni dello stroke
   TVectorImage aux;
   aux.addStroke(stroke);
-  aux.transform(TTranslation(convert(-rect.getP00())));
+  if (!picture || picture->getLx() < 1 || picture->getLy() < 1)
+    return TPixel32::Transparent;
+  aux.transform(TTranslation(convert(-origin)));
   aux.findRegions();
+  UINT r = 0, g = 0, b = 0;
   int regionCount = aux.getRegionCount();
-  int size = 0, lx = rect.getLx();
+  int size        = 0;
 
   for (int j = 0; j < regionCount; j++) {
     TRegion *reg  = aux.getRegion(j);
@@ -409,34 +375,17 @@ TPixel32 getAverageColor(TStroke *stroke) {
         int firstInters  = (int)intersections[i];
         int secondInters = (int)intersections[i + 1];
         for (int x = firstInters + 1; x < secondInters - 1; x++) {
-          r += buffer[y * lx + x].r;
-          g += buffer[y * lx + x].g;
-          b += buffer[y * lx + x].b;
+          const TPixel32 &pixel = picture->pixels(y)[x];
+          r += pixel.r;
+          g += pixel.g;
+          b += pixel.b;
           size++;
         }
       }
     }
   }
 
-  if (size != 0)
-    return TPixel32(b / size, g / size, r / size, 255);
-  else
-    return TPixel32(buffer[0].b, buffer[0].g, buffer[0].r, 255);
+  if (size != 0) return TPixel32(r / size, g / size, b / size, 255);
+  const TPixel32 &first = picture->pixels(0)[0];
+  return TPixel32(first.r, first.g, first.b, 255);
 }
-
-}  // namespace
-
-//---------------------------------------------------------
-
-TPixel32 StylePicker::pickColor(const TRectD &area) const {
-  // TRectD rect=area.enlarge(-1,-1);
-  return getAverageColor(convert(area));
-}
-
-//---------------------------------------------------------
-
-TPixel32 StylePicker::pickColor(TStroke *stroke) const {
-  return getAverageColor(stroke);
-}
-
-//---------------------------------------------------------
