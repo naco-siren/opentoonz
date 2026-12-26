@@ -1,5 +1,7 @@
 # tools/vm：Linux 虚拟机里的 Sanitizers 作业
 
+> 平时的 Linux 检查用家里的 Linux 机器跑（`tools/box/`，2026-12-25 起）；那台机器没有应答的时候退回这里。
+
 在 Mac 上用 lima 虚拟机（Ubuntu 24.04，x86_64）复现 `workflow_sanitizers.yml`：LeakSanitizer 在 Apple clang 上不能用，推分支等 CI 又慢。主检出只读地挂进虚拟机，路径与宿主相同；虚拟机在自己的磁盘上有一份克隆（`origin` 就是那个挂载），所以先在宿主上提交到本地分支，再在虚拟机里取。
 
 | 脚本 | 在哪跑 | 做什么 |
@@ -28,4 +30,4 @@ tools/vm/run.sh test.sh
 limactl stop nt-asan
 ```
 
-已知：`golden_fx_sweep_font_a` 在虚拟机里不过（基线要 GitHub 运行器上的字体）；其余与 CI 一致。冷构建约 10 分钟，测试约 90 秒。把文件拷出来：`limactl copy nt-asan:<路径> <宿主路径>`。
+结果与 CI 一致。`golden_fx_sweep_font_a` 以前在虚拟机里一直不过，缺的是 GitHub 的镜像自带的 `fonts-liberation`（`fonts-dejavu-core` 也要在）（2026-12-25 查明，`provision.sh` 现在会装；旧虚拟机里补一句 `sudo apt-get install fonts-liberation`）。冷构建约 10 分钟，测试约 90 秒。把文件拷出来：`limactl copy nt-asan:<路径> <宿主路径>`。

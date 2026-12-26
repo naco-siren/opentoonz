@@ -330,6 +330,24 @@ D5 说不在公开仓库上用自托管 runner。原因是任何人都能开 PR�
 - **回报经最小权限的 token。** 结果的全文留在主机（`~/nexttoonz-ci/results/<sha>/`）；GitHub 上只发两样：commit status（`POST /repos/{owner}/{repo}/statuses/{sha}`，context 如 `host/quick`、`host/gui`、`host/accept`，描述里写一句结论）和一条 PR 评论（简报全文）。用一个只对这个仓库、只有 commit statuses 和 pull requests 写权限的细粒度 token。托管 runner 的 artifact 不能从外面上传，所以大的结果（图）不上 GitHub；简报里引用的图如果要给别人看，所有者可以手动附到评论里。
 - **主机上的 status 不进分支保护的必需列表**（如果以后加分支保护）：主机不在线时 PR 不应当卡死。检查点之前由人确认主机那一项是绿的。
 
+#### 4.2.1 Linux：家里的机器代替等 GitHub（2026-12-25）
+
+**决定（2026-12-25，所有者）：** 每次等 GitHub 的 CI 太慢，Linux 的检查改在家里的 Linux 机器上跑。做法由主会话定，工具是 `tools/box/`（说明和耗时在它的 README）。
+
+它守 4.2 节的几条：手动启动，没有常驻的 runner，不从 GitHub 收任务，只跑自己仓库里的提交。和 4.2 节不同的是，照着做的 workflow 取自被测的提交本身，因为它代替的就是那个作业；结果只留在本机，不发到 GitHub。
+
+**关卡：**
+
+| 什么时候 | 跑什么 |
+|---|---|
+| 每次合并前 | 本机 `tools/full_run.sh`（macOS x86_64 的 Qt 构建、无 Qt、TSan、appdrive），加 `tools/box/run.sh <提交> quick` |
+| 里程碑前 | 再加 `tools/box/run.sh <提交> full` 和并排对照 |
+| 那台机器没有应答 | `quick` 退回 lima 虚拟机（`tools/vm/`） |
+
+2026-12-26 起是一台专用机（4 核 8 线程、16 GB 内存、512 GB 固态盘）。工具在别人的机器上写东西要有节制：磁盘空闲太少就不开始，自己占的总量有上限（`tools/box/README.md` 的“磁盘”一节）。
+
+GitHub 的 CI 继续开着，但合并和推送不等它。结果到了看一眼，没过再处理。arm64 的 macOS 只有它能测。
+
 ### 4.3 结果包的布局
 
 托管 runner 和主机写同一种结构，托管 runner 作为 artifact 上传（`results-<platform>-<sha>`），主机写在本地：
