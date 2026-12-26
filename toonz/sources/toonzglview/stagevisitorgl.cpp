@@ -91,16 +91,11 @@ double getOnionSkinOpacity(const Stage::Player &player) {
 
 //----------------------------------------------------------------
 
-//! The layer's rectangle and its shadows on the floor and the wall. (The
-//! matrix is the layer's plane's already: they are drawn twice as deep.)
-void draw3DShadow(const TRectD &bbox, double z, double phi) {
-  glPushMatrix();
-  glTranslated(0, 0, z);
-  {
-    TLegacyGlCanvas gl;
-    Viewer3D::drawLayerShadow(gl.canvas(), bbox, phi);
-  }
-  glPopMatrix();
+//! The layer's rectangle and its shadows on the floor and the wall, in the
+//! layer's plane.
+void draw3DShadow(const TRectD &bbox, double phi) {
+  TLegacyGlCanvas gl;
+  Viewer3D::drawLayerShadow(gl.canvas(), bbox, phi);
 }
 
 //-----------------------------------------------------------------------------
@@ -322,7 +317,7 @@ void OpenGlPainter::onVectorImage(TVectorImage *vi,
   if (m_camera3d && (player.m_onionSkinDistance == c_noOnionSkin ||
                      player.m_onionSkinDistance == 0)) {
     const TRectD &bbox = player.m_placement * player.m_dpiAff * vi->getBBox();
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   TColorFunction *cf = 0;
@@ -376,7 +371,7 @@ void OpenGlPainter::onRasterImage(TRasterImage *ri,
     // Then, to world coordinates
     bbox = player.m_placement * player.m_dpiAff * bbox;
 
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   bool tlvFlag = player.m_sl && player.m_sl->getType() == TZP_XSHLEVEL;
@@ -451,7 +446,7 @@ void OpenGlPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
     bbox -= ti->getRaster()->getCenterD();
     bbox = player.m_placement * player.m_dpiAff * bbox;
 
-    draw3DShadow(bbox, player.m_z, m_phi);
+    draw3DShadow(bbox, m_phi);
   }
 
   TRasterCM32P ras = ti->getRaster();

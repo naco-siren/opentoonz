@@ -23,6 +23,8 @@
 #include "ext/plasticdeformerstorage.h"
 #include "ext/plasticskeletondeformation.h"
 
+#include "toonz/onionskinmask.h"
+#include "toonz/openglpainter.h"
 #include "toonz/stage.h"
 #include "toonz/stage2.h"
 #include "toonz/stagevisitor.h"
@@ -408,8 +410,8 @@ TEST(Viewer3DGl, ProjectsAsTheMatrices) {
   });
 }
 
-// (The old code moved the shadows by the layer's depth twice, once by the
-// matrix and once by the vertices: known issue 166. Here it gets 0.)
+// (The old code gets 0 for the depth: it moved the shadows by it twice, once
+// by the matrix and once by the vertices, known issue 166.)
 TEST(Viewer3DGl, LayerShadows) {
   for (const Viewer3D::Look &look : looks())
     for (const TRectD &layer :
@@ -501,4 +503,60 @@ TEST(StageMeshGl, WhatTheViewerShowsOfAMesh) {
           }
   }
   EXPECT_GT(compared, 20);
+}
+
+//-----------------------------------------------------------------------------
+// The desktop's painter itself.
+
+namespace {
+
+// A frame of the 3D view, without the box and the camera. \p depth: that of
+// the farthest layer.
+TRaster32P draw3dView(ToonzScene &scene, const Viewer3D::Look &look,
+                      double *depth = nullptr) {
+  return draw([&] {
+    multLook(look);
+    const OnionSkinMask noOnionSkin;
+    Stage::VisitArgs args;
+    args.m_scene    = &scene;
+    args.m_xsh      = scene.getXsheet();
+    args.m_row      = 0;
+    args.m_col      = -1;
+    args.m_osm      = &noOnionSkin;
+    args.m_camera3d = true;
+    ImagePainter::VisualSettings vs;
+    Stage::OpenGlPainter painter(TAffine(), TRect(), vs, true, false);
+    painter.enableCamera3D(true);
+    painter.setPhi(look.phi);
+    Stage::visit(painter, args);
+    if (depth) *depth = painter.getMinZ();
+  });
+}
+
+}  // namespace
+
+// Known issue 166. There is no perspective: a layer that is moved back, with
+// everything that belongs to it, is the same picture a bit to the side.
+TEST(OpenGlPainter3D, ALayersShadowsAreAtItsDepth) {
+  ToonzScene scene;
+  scene.load(nexttoonz_test::fixturePath("scenes/vector_basic.tnz"));
+  Viewer3D::Look look;
+  look.zoom = 0.4, look.phi = 30, look.theta = 20;
+
+  TStageObject *column =
+      scene.getXsheet()->getStageObject(TStageObjectId::ColumnId(0));
+  column->getParam(TStageObject::T_Z)->setDefaultValue(-250);
+  double depth          = 0;
+  const TRaster32P back = draw3dView(scene, look, &depth);
+  ASSERT_EQ(depth, -250);
+
+  column->getParam(TStageObject::T_Z)->setDefaultValue(0);
+  const TRaster32P front = draw3dView(scene, look);
+  EXPECT_GT(differing(back, front), 2000);
+
+  Viewer3D::Look moved = look;
+  moved.pan            = look.project(T3DPointD(0, 0, depth));
+  const TRaster32P same = draw3dView(scene, moved);
+  // (0 on macOS; with the old depth 2748)
+  EXPECT_LT(differing(back, same), 60);
 }
