@@ -108,7 +108,7 @@ inline VectorRn::VectorRn(long initLength) {
   SetLength(initLength);
 }
 
-inline VectorRn::~VectorRn() { delete x; }
+inline VectorRn::~VectorRn() { delete[] x; }
 
 // Resize.
 // If the array is shortened, the information about the allocated length is
@@ -116,7 +116,7 @@ inline VectorRn::~VectorRn() { delete x; }
 inline void VectorRn::SetLength(long newLength) {
   assert(newLength > 0);
   if (newLength > AllocLength) {
-    delete x;
+    delete[] x;
     AllocLength = std::max(newLength, AllocLength << 1);
     x           = new double[AllocLength];
   }
@@ -426,7 +426,7 @@ inline MatrixRmn::MatrixRmn(long numRows, long numCols) {
   SetSize(numRows, numCols);
 }
 
-inline MatrixRmn::~MatrixRmn() { delete x; }
+inline MatrixRmn::~MatrixRmn() { delete[] x; }
 
 // Resize.
 // If the array space is decreased, the information about the allocated length
@@ -435,7 +435,7 @@ inline void MatrixRmn::SetSize(long numRows, long numCols) {
   assert(numRows > 0 && numCols > 0);
   long newLength = numRows * numCols;
   if (newLength > AllocSize) {
-    delete x;
+    delete[] x;
     AllocSize = std::max(newLength, AllocSize << 1);
     x         = new double[AllocSize];
   }
