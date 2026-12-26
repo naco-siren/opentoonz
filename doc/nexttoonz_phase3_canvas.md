@@ -293,7 +293,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 **决定（2026-12-25，主会话）：“删 GL”指 macOS 和 iPad 的产品（核心加原生壳）不链接 GL、GLU、GLUT、GLEW。** Qt5 参照版和 Linux 版连同 GL 画布后端一直留着，每次 CI 都要编过、测过。
 
 - 跟着 GL 画布后端一起留的：Qt5 应用的 GL 控件、矢量层的 OpenGL 退路、测试里的旧 GL 画法副本（Q6）、遮罩列的 GL 画法（Q7，到时再问所有者）。
-- **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上还没有摘要，先只查“画了东西、两遍相同”，待补（已知问题 162）。
+- **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上的摘要 2026-12-26 补上了（已知问题 162）。
 - **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
 第 1 到第 5 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
@@ -315,7 +315,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 
 ### 8.4 已做的
 
-**第 1 步，钉住。** `tests/unit/tnztools_gl`：假应用、假 viewer，29 张图。工具 10 个 21 张（标尺、控制点、泵、矢量选择、挂钩、跟踪、动画、骨架、几何、橡皮和笔刷的光标），场景 4 个各两张（`Stage::OpenGlPainter`，开关洋葱皮），给第 5 步用。摘要在 `data/tools.txt`，现在只有本机的 AMD Radeon Pro 5700 一栏；别的渲染器上跳过，只查画了东西、两遍相同。**没钉的**：位图类工具的光标、填充、文字、Plastic、辅助线，以及拾取（`pick()` 在假 viewer 里总是返回"没有"）。第 7 步搬到哪一批，先补哪一批。
+**第 1 步，钉住。** `tests/unit/tnztools_gl`：假应用、假 viewer，29 张图。工具 10 个 21 张（标尺、控制点、泵、矢量选择、挂钩、跟踪、动画、骨架、几何、橡皮和笔刷的光标），场景 4 个各两张（`Stage::OpenGlPainter`，开关洋葱皮），给第 5 步用。摘要在 `data/tools.txt`，有本机的 AMD Radeon Pro 5700 和 Ubuntu 24.04 的 Mesa 软件渲染两栏；别的渲染器上跳过，只查画了东西、两遍相同。**没钉的**：位图类工具的光标、填充、文字、Plastic、辅助线，以及拾取（`pick()` 在假 viewer 里总是返回"没有"）。第 7 步搬到哪一批，先补哪一批。
 
 **第 2 步，叠加层。** `toonz/viewer/vieweroverlay.h`（toonzlib）收画布和数据，`ViewerDraw` 只剩取数据。旧画法抄在 `toonzlib_gl/test_viewer_overlay.cpp`，7 个视图里逐像素相同；IR 的文字记录在 `toonzlib` 与 `toonzlib_noqt`。圆盘的显示列表去掉了，它带着建表时的背景色，几个 viewer 共用，背景色不同时后建的那个会画错。`draw3DCamera`、`draw3DFrame` 还是 GL（见第 4 步）。
 
