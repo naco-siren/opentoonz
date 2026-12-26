@@ -98,8 +98,8 @@
 #include "toonz/txshcell.h"
 #include "tgldisplaylistsmanager.h"
 
-TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
-TEnv::DoubleVar RotateAngle("RotateAngle", 90);
+static TEnv::IntVar RotateOnCameraCenter("RotateOnCameraCenter", 0);
+static TEnv::DoubleVar RotateAngle("RotateAngle", 90);
 
 void drawSpline(const TAffine &viewMatrix, const TRect &clipRect, bool camera3d,
                 double pixelSize, double devPixRatio);

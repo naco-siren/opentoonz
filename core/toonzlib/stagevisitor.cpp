@@ -706,7 +706,7 @@ static void buildAutocloseImage(
   }
 }
 
-TEnv::DoubleVar AutocloseFactor("InknpaintAutocloseFactor", 4.0);
+static TEnv::DoubleVar AutocloseFactor("InknpaintAutocloseFactor", 4.0);
 
 //! On \p target instead of the current OpenGL context, if there is one;
 //! sets \p failed if it cannot be drawn there.

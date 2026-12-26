@@ -41,7 +41,7 @@ TEnv::StringVar TapeMode("InknpaintTapeMode1", "Endpoint to Endpoint");
 TEnv::IntVar TapeSmooth("InknpaintTapeSmooth", 0);
 TEnv::IntVar TapeJoinStrokes("InknpaintTapeJoinStrokes", 0);
 TEnv::StringVar TapeType("InknpaintTapeType1", "Normal");
-TEnv::DoubleVar AutocloseFactor("InknpaintAutocloseFactor", 4.0);
+static TEnv::DoubleVar AutocloseFactor("InknpaintAutocloseFactor", 4.0);
 namespace {
 
 enum class TapeFillRiskPolicy { Ask = 0, Continue = 1, Cancel = 2 };
