@@ -1660,10 +1660,13 @@ void SceneViewer::drawPreview() {
         previewStageRectD.y0 + 0.5 * previewStageRectD.getLy());
 
     TDimension dim(width(), height());
-    TAffine finalAff              = m_drawCameraAff * rasterToStageRef;
-    m_visualSettings.m_useTexture = !Preferences::instance()->useDrawPixel();
-    ImagePainter::paintImage(TRasterImageP(ras), ras->getSize(), dim, finalAff,
-                             m_visualSettings, m_compareSettings, TRect());
+    TAffine finalAff = m_drawCameraAff * rasterToStageRef;
+    TGlImageSurface surface(dim, TPointD(0.375, 0.375));
+    ImagePicture::drawImage(surface, TRasterImageP(ras), ras->getSize(),
+                            finalAff, m_visualSettings, m_compareSettings);
+    // what follows is not blended
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
   }
 
   glPushMatrix();

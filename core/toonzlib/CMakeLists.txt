@@ -83,6 +83,9 @@ set(HEADERS
     include/toonz/imagepainter.h
     include/toonz/imagechanges.h
     include/toonz/withoutopengl.h
+    include/toonz/viewer/colorwheel.h
+    include/toonz/viewer/imagepicture.h
+    include/toonz/viewer/lut3d.h
     include/toonz/viewer/stagemesh.h
     include/toonz/viewer/strokegeneratorpainter.h
     include/toonz/viewer/toolpainter.h
@@ -232,6 +235,9 @@ set(SOURCES
     skeletonlut.cpp
     stage.cpp
     stage2.cpp
+    viewer/colorwheel.cpp
+    viewer/imagepicture.cpp
+    viewer/lut3d.cpp
     viewer/stagemesh.cpp
     viewer/strokegeneratorpainter.cpp
     viewer/toolpainter.cpp

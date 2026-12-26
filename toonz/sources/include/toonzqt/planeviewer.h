@@ -28,33 +28,21 @@
 //----------------------------------------------------------------------------
 
 //  Forward declarations
-class TRasterImageP;
-class TToonzImageP;
-class TVectorImageP;
 class QTouchEvent;
 class QGestureEvent;
+namespace ImagePicture {
+class Surface;
+}
 
 //----------------------------------------------------------------------------
 
 /*!
-  \brief    The PlaneViewer class implements a basic OpenGL widget showing a
-  plane in a
-            standard top-down view, and supports image drawing from the Toonz
-  images API.
+  \brief    A window onto a plane with an image on it: the samples in the
+            popups.
 
-  \details  A PlaneViewer instance is designed to view bidimensional objects
-  layed-out
-            on a plane, providing standard mouse interaction functions and some
-  built-in
-            keyboard shortcuts to provide view navigation.
-
-            The class implements the necessary methods to draw objects on the
-  plane -
-            prominently, functions to push both world and widget references for
-  standard
-            OpenGL drawing, conversions between world and widget coordinates,
-  and
-            efficient image-drawing functions for all Toonz image types.
+  \details  It has the mouse, touch and keyboard ways to move and to zoom.
+            What there is to see is drawn by paint(), with what
+            toonz/viewer/imagepicture.h has for a plane.
 */
 
 /*
@@ -83,14 +71,6 @@ public:
   void setBgColor(const TPixel32 &color1, const TPixel32 &color2);
   void getBgColor(TPixel32 &color1, TPixel32 &color2) const;
   void setChessSize(double size);
-  void drawBackground();
-
-  // Image drawing functions
-  void draw(TRasterP ras, double dpiX, double dpiY, TPalette *palette = 0);
-  void draw(TRasterImageP ri);
-  void draw(TToonzImageP ti);
-  void draw(TVectorImageP vi);
-  void draw(TImageP img);
 
   // World-Widget conversion functions
   TPointD winToWorld(int x, int y) { return m_aff.inv() * TPointD(x, y); }
@@ -104,11 +84,6 @@ public:
     TPointD res(worldToWin(x, y));
     return TPointD(res.x, height() - res.y);
   }
-
-  // World-Widget OpenGL references
-  void pushGLWorldCoordinates();
-  void pushGLWinCoordinates();
-  void popGLCoordinates();
 
   // View functions
   TAffine &viewAff() { return m_aff; }
@@ -132,10 +107,6 @@ public:
 
   void setZoomRange(double zoomMin, double zoomMax);
 
-  // Auxiliary functions
-  TRaster32P rasterBuffer();
-  void flushRasterBuffer();
-
 public slots:
 
   void resetView();
@@ -148,9 +119,6 @@ protected:
 
   float m_bgColorF[6];  //!< Widget bg color cast in the [0, 1] interval.
   double m_chessSize;   //!< Size of the chessboard squares (default is 40).
-
-  TRaster32P m_rasterBuffer;  //!< Auxiliary buffer used to draw on the widget
-                              //! directly.
 
   double m_zoomRange[2];  //!< Viewport zoom range (default: [-1024, 1024]).
 
@@ -175,9 +143,15 @@ protected:
 
   void initializeGL() override final;
   void resizeGL(int width, int height) override final;
+  void paintGL() override final;
+
+  //! What there is to see, the background first.
+  virtual void paint(ImagePicture::Surface &surface) = 0;
+  void drawBackground(ImagePicture::Surface &surface);
+  //! \p img about the plane's origin. The first one is made to fit.
+  void draw(ImagePicture::Surface &surface, const TImageP &img);
 
 private:
-  GLdouble m_matrix[16];
   bool m_firstResize;
   int m_width;
   int m_height;

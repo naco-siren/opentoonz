@@ -41,6 +41,7 @@
 // TnzExt includes
 #include "ext/meshbuilder.h"
 #include "ext/meshutils.h"
+#include "toonz/viewer/imagepicture.h"
 
 // TnzCore includes
 #include "trasterimage.h"
@@ -524,86 +525,43 @@ public:
     m_meshImg = TMeshImageP();
   }
 
-  void paintGL() override {
-    applyDeviceViewport();
-    drawBackground();
+  void paint(ImagePicture::Surface &surface) override {
+    drawBackground(surface);
 
     // Draw original
-    if (m_img) {
-      pushGLWorldCoordinates();
-
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-      // Note GL_ONE instead of GL_SRC_ALPHA: it's needed since the input
-      // image is supposedly premultiplied - and it works because the
-      // viewer's background is opaque.
-      // See tpixelutils.h's overPixT function for comparison.
-
-      draw(m_img);
-
-      glDisable(GL_BLEND);
-
-      popGLCoordinates();
-    } else if (m_xsh) {
-      // Build reference change affines
-
-      // EXPLANATION: RasterPainter receives an affine specifying the reference
-      // change
-      // from world coordinates to the OpenGL viewport, where (0,0) corresponds
-      // to the
-      // viewport center.
-
-      const TAffine &cameraAff = m_xsh->getPlacement(
-          m_xsh->getStageObjectTree()->getCurrentCameraId(), m_row);
-
-      TTranslation centeredWidgetToWidgetAff(0.5 * width(), 0.5 * height());
-      const TAffine &worldToCenteredWigetAff =
-          centeredWidgetToWidgetAff.inv() * viewAff() * cameraAff.inv();
-
-      glPushMatrix();
-      tglMultMatrix(centeredWidgetToWidgetAff);
-
-      assert(m_row >= 0);
-
-      ImagePainter::VisualSettings vs;
-
-      TDimension viewerSize(width(), height());
-      Stage::RasterPainter painter(viewerSize, worldToCenteredWigetAff,
-                                   TRect(viewerSize), vs, false);
-
-      ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-      Stage::visit(painter, scene, m_xsh.getPointer(), m_row);
-
-      painter.flushRasterImages();
-      glFlush();
-
-      glPopMatrix();
-    }
+    if (m_img)
+      draw(surface, m_img);
+    else if (m_xsh)
+      drawSheet(surface);
 
     // Draw mesh preview
-    if (m_meshImg) {
-      glEnable(GL_BLEND);
-      glEnable(GL_LINE_SMOOTH);
+    if (m_meshImg)
+      ImagePicture::drawMeshOnPlane(surface, *m_meshImg, viewAff());
+  }
 
-      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+private:
+  // The frame of the sub-xsheet, in world coordinates.
+  void drawSheet(ImagePicture::Surface &surface) {
+    assert(m_row >= 0);
+    // Build reference change affines
 
-      // Retrieve mesh dpi
-      TPointD meshDpi;
-      m_meshImg->getDpi(meshDpi.x, meshDpi.y);
+    // EXPLANATION: RasterPainter receives an affine specifying the reference
+    // change from world coordinates to the viewport, where (0,0) corresponds
+    // to the viewport center.
+    const TDimension viewerSize = surface.getSize();
+    const TAffine cameraAff     = m_xsh->getPlacement(
+        m_xsh->getStageObjectTree()->getCurrentCameraId(), m_row);
+    const TTranslation centeredWidgetToWidgetAff(0.5 * viewerSize.lx,
+                                                 0.5 * viewerSize.ly);
+    const TAffine worldToCenteredWigetAff =
+        centeredWidgetToWidgetAff.inv() * viewAff() * cameraAff.inv();
 
-      // Push mesh-to-world coordinates change
-      pushGLWorldCoordinates();
-      glScaled(Stage::inch / meshDpi.x, Stage::inch / meshDpi.y, 1.0);
-
-      glColor4f(0.0, 1.0, 0.0, 0.7);  // Translucent green
-      tglDrawEdges(*m_meshImg);
-
-      popGLCoordinates();
-
-      glDisable(GL_LINE_SMOOTH);
-      glDisable(GL_BLEND);
-    }
+    surface.drawStage(
+        worldToCenteredWigetAff, ImagePainter::VisualSettings(),
+        [&](Stage::RasterPainter &painter) {
+          Stage::visit(painter, TApp::instance()->getCurrentScene()->getScene(),
+                       m_xsh.getPointer(), m_row);
+        });
   }
 };
 

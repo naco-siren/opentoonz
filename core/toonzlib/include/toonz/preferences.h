@@ -622,7 +622,6 @@ public:
            getBoolValue(showKeyframesOnXsheetCellArea);
   }
   int getTextureSize() const { return m_textureSize; }
-  bool useDrawPixel() { return m_textureSize == 0; }
   std::string getLayerNameEncoding() const { return m_layerNameEncoding; };
 
   //! What the preferences tell when they change (the signals of a QObject

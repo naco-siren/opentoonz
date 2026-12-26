@@ -138,27 +138,9 @@ void ExportLevelPopup::Swatch::keyPressEvent(QKeyEvent *ke) {
 
 //------------------------------------------------------------------------
 
-void ExportLevelPopup::Swatch::paintGL() {
-  applyDeviceViewport();
-  glPushAttrib(GL_COLOR_BUFFER_BIT);
-
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-  // Note GL_ONE instead of GL_SRC_ALPHA: it's needed since the input
-  // image is supposedly premultiplied - and it works because the
-  // viewer's background is opaque.
-  // See tpixelutils.h's overPixT function for comparison.
-  // The background color must be premultiplied before draw to m_img
-
-  pushGLWorldCoordinates();
-  {
-    drawBackground();
-    if (m_img) draw(m_img);
-  }
-  popGLCoordinates();
-
-  glPopAttrib();
+void ExportLevelPopup::Swatch::paint(ImagePicture::Surface &surface) {
+  drawBackground(surface);
+  draw(surface, m_img);
 }
 
 //------------------------------------------------------------------------

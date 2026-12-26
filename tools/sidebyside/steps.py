@@ -380,7 +380,8 @@ class Hand:
                 raise Failed(f"no window {title}")
             inside = list(walk(self.s.ask("tree", w["id"])))
             if " press " in line:
-                e = next((e for e in inside if e["role"] == "AXButton" and e.get("title") == act), None)
+                e = next((e for e in inside if e["role"] in ("AXButton", "AXCheckBox") and "box" in e
+                          and act in (e.get("title"), e.get("label"))), None)
             else:
                 n, digits = act.split()
                 fields = [e for e in inside if e["role"] == "AXTextField"]

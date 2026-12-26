@@ -10,17 +10,14 @@
 #include "../toonz/menubarcommandids.h"
 
 // TnzLib includes
+#include "toonz/imagepaintergl.h"
 #include "toonz/stage.h"
 
 // TnzCore includes
 #include "trasterimage.h"
 #include "ttoonzimage.h"
 #include "tvectorimage.h"
-#include "trop.h"
-#include "tvectorrenderdata.h"
 #include "tgl.h"
-#include "tvectorgl.h"
-#include "tpalette.h"
 
 // Qt includes
 #include <QMouseEvent>
@@ -113,41 +110,22 @@ void PlaneViewer::getBgColor(TPixel32 &color1, TPixel32 &color2) const {
 
 //------------------------------------------------------------------------
 
-void PlaneViewer::drawBackground() {
-  glClearColor(m_bgColorF[0], m_bgColorF[1], m_bgColorF[2], 1.0);
-  glClear(GL_COLOR_BUFFER_BIT);
+void PlaneViewer::paintGL() {
+  applyDeviceViewport();
+  TGlImageSurface surface(TDimension(width(), height()));
+  paint(surface);
+}
 
-  if (m_bgColorF[0] != m_bgColorF[3] || m_bgColorF[1] != m_bgColorF[4] ||
-      m_bgColorF[2] != m_bgColorF[5]) {
-    // Cast the widget rect to world rect
-    TRectD rect(winToWorld(0, 0), winToWorld(width(), height()));
+//------------------------------------------------------------------------
 
-    // Deduce chess geometry
-    TRect chessRect(tfloor(rect.x0 / m_chessSize),
-                    tfloor(rect.y0 / m_chessSize), tceil(rect.x1 / m_chessSize),
-                    tceil(rect.y1 / m_chessSize));
-
-    // Draw chess squares
-    glColor3f(m_bgColorF[3], m_bgColorF[4], m_bgColorF[5]);
-    glBegin(GL_QUADS);
-
-    int x, y;
-    TPointD pos;
-    double chessSize2 = 2.0 * m_chessSize;
-
-    for (y = chessRect.y0; y < chessRect.y1; ++y) {
-      pos.y = y * m_chessSize;
-      for (x = chessRect.x0 + ((chessRect.x0 + y) % 2), pos.x = x * m_chessSize;
-           x < chessRect.x1; x += 2, pos.x += chessSize2) {
-        glVertex2d(pos.x, pos.y);
-        glVertex2d(pos.x + m_chessSize, pos.y);
-        glVertex2d(pos.x + m_chessSize, pos.y + m_chessSize);
-        glVertex2d(pos.x, pos.y + m_chessSize);
-      }
-    }
-
-    glEnd();
-  }
+void PlaneViewer::drawBackground(ImagePicture::Surface &surface) {
+  ImagePicture::Plane plane;
+  plane.view = m_aff;
+  for (int i = 0; i < 2; ++i)
+    plane.colors[i] = TCanvasColor(m_bgColorF[3 * i], m_bgColorF[3 * i + 1],
+                                   m_bgColorF[3 * i + 2]);
+  plane.chessSize = m_chessSize;
+  ImagePicture::drawPlane(surface, plane);
 }
 
 //=========================================================================================
@@ -291,11 +269,9 @@ void PlaneViewer::keyPressEvent(QKeyEvent *event) {
 
 //------------------------------------------------------
 
-//! Disposes of the auxiliary internal rasterBuffer().
 void PlaneViewer::hideEvent(QHideEvent *event) {
-  m_rasterBuffer = TRaster32P();
-  m_dpiX         = 0.0;  // reset dpi
-  m_dpiY         = 0.0;
+  m_dpiX = 0.0;  // reset dpi
+  m_dpiY = 0.0;
 }
 
 //------------------------------------------------------------------
@@ -555,161 +531,32 @@ void PlaneViewer::zoomOut() {
 
 //=========================================================================================
 
-void PlaneViewer::pushGLWorldCoordinates() {
-  m_matrix[0]  = m_aff.a11;
-  m_matrix[4]  = m_aff.a12;
-  m_matrix[12] = m_aff.a13;
-  m_matrix[1]  = m_aff.a21;
-  m_matrix[5]  = m_aff.a22;
-  m_matrix[13] = m_aff.a23;
+void PlaneViewer::draw(ImagePicture::Surface &surface, const TImageP &img) {
+  if (!img) return;
 
-  m_matrix[2] = m_matrix[3] = m_matrix[6] = m_matrix[7] = m_matrix[8] =
-      m_matrix[9] = m_matrix[10] = m_matrix[11] = m_matrix[14] = 0;
-
-  m_matrix[15] = 1.0;
-
-  glPushMatrix();
-  glLoadMatrixd(m_matrix);  //(GLdouble*) &m_matrix
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::pushGLWinCoordinates() {
-  glPushMatrix();
-  glLoadIdentity();
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::popGLCoordinates() { glPopMatrix(); }
-
-//=========================================================================================
-
-TRaster32P PlaneViewer::rasterBuffer() {
-  if (!m_rasterBuffer || m_rasterBuffer->getLx() != width() ||
-      m_rasterBuffer->getLy() != height())
-    m_rasterBuffer = TRaster32P(width(), height());
-
-  return m_rasterBuffer;
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::flushRasterBuffer() {
-  assert(m_rasterBuffer);
-
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glRasterPos2d(0, 0);
-  glDrawPixels(width(), height(), TGL_FMT, TGL_TYPE,
-               m_rasterBuffer->getRawData());
-}
-
-//=========================================================================================
-
-void PlaneViewer::draw(TRasterP ras, double dpiX, double dpiY, TPalette *pal) {
-  TPointD rasCenter(ras->getCenterD());
-
-  TRaster32P aux(rasterBuffer());
-
-  m_imageBounds = ras->getBounds();
+  // The first image is shown as a whole.
+  TPointD dpi;
+  if (TVectorImageP vi = img) {
+    const TRectD bbox = vi->getBBox();
+    m_imageBounds = TRect(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1) - 1,
+                          tceil(bbox.y1) - 1);
+  } else if (TRasterImageP ri = img) {
+    m_imageBounds = ri->getRaster()->getBounds();
+    ri->getDpi(dpi.x, dpi.y);
+  } else if (TToonzImageP ti = img) {
+    m_imageBounds = ti->getCMapped()->getBounds();
+    ti->getDpi(dpi.x, dpi.y);
+  } else
+    return;
   if (m_dpiX == 0.0 || m_dpiY == 0.0) {
-    m_dpiX = dpiX;
-    m_dpiY = dpiY;
+    if (dpi.x == 0.0 || dpi.y == 0.0) dpi = TPointD(Stage::inch, Stage::inch);
+    m_dpiX = dpi.x;
+    m_dpiY = dpi.y;
   }
   if (m_firstDraw && !m_imageBounds.isEmpty()) {
     m_firstDraw = false;
     fitView();
   }
 
-  aux->lock();
-  ras->lock();
-
-  glGetDoublev(GL_MODELVIEW_MATRIX, m_matrix);
-  TAffine viewAff(m_matrix[0], m_matrix[4], m_matrix[12], m_matrix[1],
-                  m_matrix[5], m_matrix[13]);
-  viewAff = viewAff * TScale(Stage::inch / dpiX, Stage::inch / dpiY) *
-            TTranslation(-rasCenter);
-
-  pushGLWinCoordinates();
-
-  aux->clear();
-  if (pal)
-    TRop::quickPut(aux, (TRasterCM32P)ras, pal, viewAff);
-  else
-    TRop::quickPut(aux, ras, viewAff);
-
-  flushRasterBuffer();
-  popGLCoordinates();
-}
-
-/*NOTE:
-glRasterPos2d could be used, along glBitmap and glPixelZoom...
-however, i've never been able to use them effectively...
-*/
-
-//------------------------------------------------------
-
-void PlaneViewer::draw(TRasterImageP ri) {
-  double dpiX, dpiY;
-  ri->getDpi(dpiX, dpiY);
-
-  if (dpiX == 0.0 || dpiY == 0.0) dpiX = dpiY = Stage::inch;
-
-  draw(ri->getRaster(), dpiX, dpiY);
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::draw(TToonzImageP ti) {
-  double dpiX, dpiY;
-  ti->getDpi(dpiX, dpiY);
-
-  if (dpiX == 0.0 || dpiY == 0.0) dpiX = dpiY = Stage::inch;
-
-  draw(ti->getRaster(), dpiX, dpiY, ti->getPalette());
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::draw(TVectorImageP vi) {
-  TRectD bbox(vi->getBBox());
-  TRect bboxI(tfloor(bbox.x0), tfloor(bbox.y0), tceil(bbox.x1) - 1,
-              tceil(bbox.y1) - 1);
-  m_imageBounds = bboxI;
-  if (m_dpiX == 0.0 || m_dpiY == 0.0) {
-    m_dpiX = Stage::inch;
-    m_dpiY = Stage::inch;
-  }
-  if (m_firstDraw) {
-    m_firstDraw = false;
-    fitView();
-  }
-  TVectorRenderData rd(TAffine(), bboxI, vi->getPalette(), 0, true, true);
-  tglDraw(rd, vi.getPointer());
-}
-
-//------------------------------------------------------
-
-void PlaneViewer::draw(TImageP img) {
-  {
-    TRasterImageP ri(img);
-    if (ri) {
-      draw(ri);
-      return;
-    }
-  }
-  {
-    TToonzImageP ti(img);
-    if (ti) {
-      draw(ti);
-      return;
-    }
-  }
-  {
-    TVectorImageP vi(img);
-    if (vi) {
-      draw(vi);
-      return;
-    }
-  }
+  ImagePicture::drawImageOnPlane(surface, img, m_aff);
 }

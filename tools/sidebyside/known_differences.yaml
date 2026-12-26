@@ -157,6 +157,18 @@ entries:
       peak: 80
     reason: "Phase 1 起在 CPU 上按覆盖率画，所有者 2026-11-16 认可（doc/nexttoonz_phase1_release_note.md，边缘一条：320x180 时每帧 0.8% 到 2% 的像素超过 2 级）；2026-12-13 量得最多 1.72%、75 级"
 
+  - id: vector-edges-preview
+    category: phase1
+    title: "画布上的预览是渲染出的画面，矢量边缘的反走样不同"
+    applies_to:
+      layer: canvas
+      cases: "image_windows"
+      where: "15 *"
+    bounds:
+      fraction_over_tolerance: 0.002
+      peak: 15
+    reason: "同上，渲染出的矢量内容；2026-12-26 量得 0.12%、10 级"
+
   - id: vector-edges-scene-icon
     category: phase1
     title: "存场景时写的场景小图标，矢量边缘的反走样不同"

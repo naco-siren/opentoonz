@@ -186,7 +186,7 @@ protected:
   void showEvent(QShowEvent *se) override;
   void keyPressEvent(QKeyEvent *ke) override;
   void keyPressEvent(QShowEvent *se);
-  void paintGL() override;
+  void paint(ImagePicture::Surface &surface) override;
 
   void setActualPixelSize();
 

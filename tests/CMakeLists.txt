@@ -55,7 +55,7 @@ function(nexttoonz_stage_runtime target)
     endif()
     # what toonzqt loads
     if("toonzqt" IN_LIST _deps)
-        list(APPEND _deps tnzfxplugins)
+        list(APPEND _deps tnzfxplugins toonzglview)
         list(REMOVE_DUPLICATES _deps)
     endif()
     foreach(_dep ${_deps})

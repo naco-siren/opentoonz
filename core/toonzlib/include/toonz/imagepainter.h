@@ -61,8 +61,6 @@ public:
 
   TPixel32 m_blankColor;  //!< The color of blank frames during playback
 
-  bool m_useTexture;  //!< Whether should we use OpenGL textures instead of
-                      //! drawPixels()
   bool m_recomputeIfNeeded;
   bool m_drawBlankFrame;
   bool m_useChecks;  //!< whether to consider  paint check and ink check

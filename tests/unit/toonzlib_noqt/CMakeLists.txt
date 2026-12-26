@@ -26,6 +26,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_handle_listeners.cpp
     ../toonzlib/test_image_changes.cpp
     ../toonzlib/test_level_formats.cpp
+    ../toonzlib/test_lut3d.cpp
     ../toonzlib/test_offscreen_canvas.cpp
     ../toonzlib/test_palette_format.cpp
     ../toonzlib/test_projects_folders.cpp
