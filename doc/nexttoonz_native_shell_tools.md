@@ -224,7 +224,7 @@ Qt 应用的选项条共 6,513 行（`tooloptions` 与 `tooloptionscontrols`）�
 
 ### 6.5 怎么保证没有变
 
-- **画布调用逐项相同。** `tests/unit/tnztools` 用不带 Qt 的假应用把工具走一遍，82 种状态（工具、选项、拖动、点折线、悬停），每种记下它向画布要的全部内容，存摘要。同一份记录在四处都对得上：Mac 不带 Qt、Mac 带 Qt、Linux、iPad 模拟器。数取到小数点后四位，再往后是各平台的舍入。
+- **画布调用逐项相同。** `tests/unit/tnztools` 用不带 Qt 的假应用把工具走一遍，82 种状态（工具、选项、拖动、点折线、悬停），每种记下它向画布要的全部内容，存摘要。同一份记录在 Mac 不带 Qt、Mac 带 Qt、Linux 上 82 种全对得上；iPad 模拟器上比了 76 种，都相同，另外 6 种的工具会留着上一个用例的半条线，要单独一个进程才能比，那里是一个进程连着跑的。数取到小数点后四位，再往后是各平台的舍入。
 - **桌面上的画面不变**：`tests/unit/tnztools_gl` 的 104 个固定图片用例、appdrive 的 34 份记录都没有改。
 - **提问晚到**：`test_tool_services.cpp`，4 项。**软笔尖、橡皮、撤销重做**：`test_tool_raster.cpp`，9 项。
 - **不许倒退**：`layout.tools_without_opengl` 查源码（`core/tnztools` 里没有任何 Qt 的名字，整个 `core` 没有 OpenGL），`ci-scripts/check_core_links.sh` 查链接。
