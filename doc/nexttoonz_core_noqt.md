@@ -5045,14 +5045,14 @@ Windows 用预编译的库，同样受益。原先"一把锁串起全部分解"�
 ```
 tools/sandbox/run_app.py -- build/dev/toonz/sources/toonz/NextToonz.app/Contents/MacOS/NextToonz [参数]
 tools/sandbox/run_app.py --lldb "breakpoint set -n main" --lldb run -- <程序> [参数]
-tools/sandbox/run_app.py --guard-only -- ctest …
+tools/sandbox/run_app.py --timeout 0 --guard-only -- ctest …
 ```
 
 - 它自己建一份 stuff 的副本，经 `-TOONZROOT` 或 `SystemVar.ini` 交给程序，并打印 profiles 的位置；`--stuff` 指到真实目录、或命令行自带 `-TOONZROOT` 时拒绝启动。
 - 真正的保证不靠参数：程序在 `sandbox-exec` 下跑，系统拒绝它和它启动的一切（包括 lldb 下的程序）写 `/Applications/OpenToonz`、`/Applications/NextToonz` 和应用包的 `SystemVar.ini` 指到的目录。启动前先试一次，确认确实写不进去。
-- 到时间或结束后，连同 lldb 留下的程序一起结束。
+- 到时间或结束后，连同 lldb 留下的程序一起结束。时限默认 600 秒；`--guard-only` 默认不限（2026-12-25 起），因为整套 ctest 会超过它，被杀时看起来像内存不够：ctest 退出码 137，却没有失败的测试。命令里仍写明 `--timeout 0`。
 - **用户的 `~/Library` 也不动**（2026-12-13 起）。stuff 沙箱管不到 `~/Library/Caches/OpenToonz`：应用在那里给未命名的场景建 `temp/untitled<N>`，每个渲染进程用自己的进程号建一个图像缓存目录。到那天为止，自动操作和测试在那里留下了约 950 个空目录，没有删。现在脚本给程序一个自己的用户目录（`CFFIXED_USER_HOME`，缓存、崩溃报告、Documents 都在里面，结束后删掉），同时拒绝它写真实的 `~/Library/Caches/OpenToonz` 和 `~/Library/Application Support/OpenToonz`；`--guard-only` 也一样。改名以后两个名字都拒绝，连同 `~/Documents`、`~/Desktop` 下两个名字的项目文件夹；给程序的用户目录里放两个空的 `OpenToonz` 项目文件夹，代替真的（8.128 节）。
-- 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑。
+- 测试自己会建 stuff 副本，用 `--guard-only` 只加写保护；本机的全量 ctest 都这样跑：`tools/sandbox/run_app.py --timeout 0 --guard-only -- tools/full_run.sh --skip-appdrive`，appdrive 另外跑（它自己有沙箱，不能套两层）。
 - 它管不到绕过它直接启动的情况。要连这种情况也堵住，得让开发构建的 `SystemVar.ini` 默认不指向真实目录；那会改变所有者直接打开构建产物时用的设置，没有做。
 
 ### 11.2 操作须知：这台 Intel iMac 的 Homebrew 包不要升级（2026-12-13 起）
