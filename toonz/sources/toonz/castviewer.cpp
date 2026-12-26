@@ -8,7 +8,6 @@
 #include "menubarcommandids.h"
 #include "floatingpanelcommand.h"
 #include "iocommand.h"
-#include "filmstripcommand.h"
 #include "flipbook.h"
 
 // TnzLib includes
@@ -797,12 +796,8 @@ void CastBrowser::expose() {
     TXshSimpleLevel *sl    = item->getSimpleLevel();
     TXshPaletteLevel *pl   = item->getPaletteLevel();
     TXshSoundLevel *soundl = item->getSoundLevel();
-    if (sl)
-      FilmstripCmd::moveToScene(sl);
-    else if (pl)
-      FilmstripCmd::moveToScene(pl);
-    else if (soundl)
-      FilmstripCmd::moveToScene(soundl);
+    TXshLevel *level = sl ? sl : pl ? static_cast<TXshLevel *>(pl) : soundl;
+    TDrawingCmd::exposeLevel(level, TApp::instance()->getXsheetCmdContext());
   }
   TUndoManager::manager()->endBlock();
 }

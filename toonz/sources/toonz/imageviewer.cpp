@@ -32,8 +32,10 @@
 #include "toonz/tpalettehandle.h"
 #include "toonz/preferences.h"
 #include "toonz/imagepaintergl.h"
+#include "toonz/viewer/vieweroverlay.h"
 
 // TnzCore includes
+#include "tcanvasutil.h"
 #include "tgl.h"
 
 // Qt includes
@@ -49,8 +51,6 @@
 extern ToggleCommandHandler safeAreaToggle;
 extern ToggleCommandHandler centerCutGuideToggle;
 extern void getSafeAreaData(double &_smallSize, double &_largeSize);
-// enable to choose safe area from a list, and enable to draw multiple lines
-extern void getSafeAreaSizeList(QList<QList<double>> &_sizeList);
 
 //===================================================================================
 
@@ -59,39 +59,6 @@ extern void getSafeAreaSizeList(QList<QList<double>> &_sizeList);
 //------------------------------
 
 namespace {
-// enable to choose safe area from a list, and enable to draw multiple lines
-void drawSafeArea(const TRectD box) {
-  glPushMatrix();
-  glLoadIdentity();
-
-  tglColor(TPixel32::Red);
-  glLineStipple(1, 0xCCCC);
-  glEnable(GL_LINE_STIPPLE);
-
-  tglDrawRect(box);
-
-  QList<QList<double>> sizeList;
-
-  getSafeAreaSizeList(sizeList);
-
-  for (int i = 0; i < sizeList.size(); i++) {
-    QList<double> curSize = sizeList.at(i);
-    if (curSize.size() == 5)
-      tglColor(
-          TPixel((int)curSize.at(2), (int)curSize.at(3), (int)curSize.at(4)));
-    else
-      tglColor(TPixel32::Red);
-
-    double facX = -0.5 * (1 - curSize.at(0) / 100.0);
-    double facY = -0.5 * (1 - curSize.at(1) / 100.0);
-    tglDrawRect(box.enlarge(facX * box.getLx(), facY * box.getLy()));
-  }
-
-  glDisable(GL_LINE_STIPPLE);
-  glPopMatrix();
-}
-
-//-----------------------------------------------------------------------------
 
 inline TRect getImageBounds(const TImageP &img) {
   if (TRasterImageP ri = img)
@@ -547,31 +514,16 @@ void ImageViewer::paintGL() {
       TApp::instance()->getCurrentScene()->getScene()->getProperties();
   // enable checks only in the color model
   m_visualSettings.m_useChecks = m_isColorModel;
-  ImagePainter::paintImage(m_image, imageSize, viewerSize, aff,
-                           m_visualSettings, m_compareSettings, loadbox);
+  TGlImageSurface surface(viewerSize, TPointD(0.375, 0.375));
+  ImagePicture::drawImage(surface, m_image, imageSize, aff, m_visualSettings,
+                          m_compareSettings, loadbox);
 
   // when fx parameter is modified with showing the fx preview,
   // a flipbook shows a red border line before the rendered result is shown.
-  if (m_isRemakingPreviewFx) {
-    glPushMatrix();
-    glLoadIdentity();
-    glColor3d(1.0, 0.0, 0.0);
-
-    glBegin(GL_LINE_LOOP);
-    glVertex2d(5, 5);
-    glVertex2d(5, height() - 5);
-    glVertex2d(width() - 5, height() - 5);
-    glVertex2d(width() - 5, 5);
-    glEnd();
-
-    glBegin(GL_LINE_LOOP);
-    glVertex2d(10, 10);
-    glVertex2d(10, height() - 10);
-    glVertex2d(width() - 10, height() - 10);
-    glVertex2d(width() - 10, 10);
-    glEnd();
-    glPopMatrix();
-  }
+  if (m_isRemakingPreviewFx)
+    surface.drawOnCanvas([&](TCanvas &canvas) {
+      ImagePicture::drawPendingFrames(canvas, viewerSize);
+    });
 
   if (!m_image) {
     if (m_lutCalibrator && m_lutCalibrator->isValid())
@@ -605,7 +557,9 @@ void ImageViewer::paintGL() {
       TAffine aff = TTranslation(viewerSize.lx * 0.5, viewerSize.ly * 0.5) *
                     m_viewAff * TTranslation(-centerD);
       TRectD bbox = aff * TRectD(0, 0, bounds.getLx() - 1, bounds.getLy() - 1);
-      drawSafeArea(bbox);
+      surface.drawOnCanvas([&](TCanvas &canvas) {
+        ImagePicture::drawSafeAreas(canvas, bbox, ViewerDraw::getSafeAreas());
+      });
     }
   }
   if (centerCutGuideToggle.getStatus() && !m_isColorModel) {
@@ -628,12 +582,13 @@ void ImageViewer::paintGL() {
       const TRectD physicalFrame(-0.5 * size.lx / dpi.x, -0.5 * size.ly / dpi.y,
                                  0.5 * size.lx / dpi.x, 0.5 * size.ly / dpi.y);
       const TRectD guide = CameraGuide::centeredRect(physicalFrame, 4.0 / 3.0);
-      glPushMatrix();
-      glLoadIdentity();
-      tglMultMatrix(TTranslation(viewerSize.lx * 0.5, viewerSize.ly * 0.5) *
-                    m_viewAff * TScale(dpi.x, dpi.y));
-      ViewerDraw::drawCameraGuide(guide);
-      glPopMatrix();
+      const TAffine place =
+          TTranslation(viewerSize.lx * 0.5, viewerSize.ly * 0.5) * m_viewAff *
+          TScale(dpi.x, dpi.y);
+      surface.drawOnCanvas([&](TCanvas &canvas) {
+        canvas.concat(toCanvas(place));
+        ViewerOverlay::drawCameraGuide(canvas, guide);
+      });
     }
   }
 
@@ -658,34 +613,13 @@ void ImageViewer::paintGL() {
     toPos   = TPoint(m_pos.x() - width() * 0.5, height() * 0.5 - m_pos.y());
   }
   if (fromPos != TPoint() || toPos != TPoint()) {
-    if (m_rectRGBPick) {
-      tglColor(TPixel32::Red);
-      // TODO: glLineStipple is deprecated in the latest OpenGL. Need to be
-      // replaced. (shun_iwasawa 2015/12/25)
-      glLineStipple(1, 0x3F33);
-      glEnable(GL_LINE_STIPPLE);
-
-      glBegin(GL_LINE_STRIP);
-      // do not draw the rect around the mouse cursor
-      int margin = (fromPos.y < toPos.y) ? -3 : 3;
-      glVertex2i(toPos.x, toPos.y + margin);
-      glVertex2i(toPos.x, fromPos.y);
-      glVertex2i(fromPos.x, fromPos.y);
-      glVertex2i(fromPos.x, toPos.y);
-      margin = (fromPos.x < toPos.x) ? -3 : 3;
-      glVertex2i(toPos.x + margin, toPos.y);
-      glEnd();
-      glDisable(GL_LINE_STIPPLE);
-    } else {
-      tglColor(m_draggingZoomSelection ? TPixel32::Red : TPixel32::Blue);
-      glBegin(GL_LINE_STRIP);
-      glVertex2i(fromPos.x, fromPos.y);
-      glVertex2i(fromPos.x, toPos.y);
-      glVertex2i(toPos.x, toPos.y);
-      glVertex2i(toPos.x, fromPos.y);
-      glVertex2i(fromPos.x, fromPos.y);
-      glEnd();
-    }
+    const ImagePicture::Selection what =
+        m_rectRGBPick             ? ImagePicture::Selection::Pick
+        : m_draggingZoomSelection ? ImagePicture::Selection::Zoom
+                                  : ImagePicture::Selection::Loadbox;
+    surface.drawOnCanvas([&](TCanvas &canvas) {
+      ImagePicture::drawSelection(canvas, viewerSize, fromPos, toPos, what);
+    });
   }
 
   if (m_lutCalibrator && m_lutCalibrator->isValid())
@@ -1036,7 +970,7 @@ void ImageViewer::pickColor(QMouseEvent *event, bool putValueToStyleEditor) {
     TPointD mousePos =
         TPointD(winPos.x(), window()->height() * getDevPixRatio() - winPos.y());
     TRectD area  = TRectD(mousePos.x, mousePos.y, mousePos.x, mousePos.y);
-    TPixel32 pix = picker.pickColor(area);
+    TPixel32 pix = StylePicker::averageColor(tglReadPixels(convert(area)));
     m_histogramPopup->updateInfo(pix, imagePos);
     if (putValueToStyleEditor) setPickedColorToStyleEditor(pix);
   } else {
@@ -1109,7 +1043,7 @@ void ImageViewer::rectPickColor(bool putValueToStyleEditor) {
       m_histogramPopup->updateAverageColor(TPixel32::Transparent);
       return;
     }
-    TPixel32 pix = picker.pickColor(area);
+    TPixel32 pix = StylePicker::averageColor(tglReadPixels(convert(area)));
     // throw the picked color to the histogram
     m_histogramPopup->updateAverageColor(pix);
     // throw it to the style editor as well

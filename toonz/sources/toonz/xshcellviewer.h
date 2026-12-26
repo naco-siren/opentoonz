@@ -18,20 +18,6 @@ class TXshSoundTextColumn;
 
 namespace XsheetGUI {
 
-class SetCellMarkUndo final : public TUndo {
-  int m_row, m_col;
-  int m_idBefore, m_idAfter;
-
-public:
-  SetCellMarkUndo(int row, int col, int idAfter);
-  void setId(int id) const;
-  void undo() const override;
-  void redo() const override;
-  int getSize() const override;
-  std::wstring getHistoryString() override;
-  int getHistoryType() override;
-};
-
 class NoteWidget;
 class DragTool;
 
@@ -61,7 +47,7 @@ protected:
   void hideEvent(QHideEvent *) override;
 
   void renameCell();
-  void renameSoundTextColumn(TXshSoundTextColumn *sndTextCol, const QString &s);
+  void renameSoundTextColumn(const QString &s);
 
 protected slots:
   void onReturnPressed();

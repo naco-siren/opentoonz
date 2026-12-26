@@ -301,7 +301,7 @@ TRectD ViewerDraw::getCameraRect() {
 
 //-----------------------------------------------------------------------------
 
-void ViewerDraw::drawSafeArea() {
+std::vector<ViewerOverlay::SafeArea> ViewerDraw::getSafeAreas() {
   QList<QList<double>> sizeList;
   getSafeAreaSizeList(sizeList);
 
@@ -312,8 +312,14 @@ void ViewerDraw::drawSafeArea() {
       color = TPixel32((int)size.at(2), (int)size.at(3), (int)size.at(4));
     areas.push_back({size.at(0), size.at(1), color});
   }
+  return areas;
+}
+
+//-----------------------------------------------------------------------------
+
+void ViewerDraw::drawSafeArea() {
   TLegacyGlCanvas gl;
-  ViewerOverlay::drawSafeAreas(gl.canvas(), getCameraRect(), areas);
+  ViewerOverlay::drawSafeAreas(gl.canvas(), getCameraRect(), getSafeAreas());
 }
 
 //-----------------------------------------------------------------------------

@@ -14,6 +14,7 @@ file(GLOB NEXTTOONZ_TOONZLIB_NOQT_OWN_TESTS CONFIGURE_DEPENDS
 add_executable(nexttoonz_toonzlib_noqt_tests
     toonzlib_noqt_test_main.cpp
     ../toonzlib/toonzlib_test_env.h
+    ../toonzlib/xsheet_cmds_env.h
     ${NEXTTOONZ_TOONZLIB_NOQT_OWN_TESTS}
     ../toonzlib/test_without_opengl.cpp
     ../toonzlib/test_camstand_canvas.cpp
@@ -25,6 +26,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_handle_listeners.cpp
     ../toonzlib/test_image_changes.cpp
     ../toonzlib/test_level_formats.cpp
+    ../toonzlib/test_lut3d.cpp
     ../toonzlib/test_offscreen_canvas.cpp
     ../toonzlib/test_palette_format.cpp
     ../toonzlib/test_projects_folders.cpp
@@ -40,6 +42,9 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_vectorizer_progress.cpp
     ../toonzlib/test_viewer_overlay_canvas.cpp
     ../toonzlib/test_viewer_picture.cpp
+    ../toonzlib/test_keyframe_cmds.cpp
+    ../toonzlib/test_sheet_cmds.cpp
+    ../toonzlib/test_subsheet_cmds.cpp
     ../toonzlib/test_xsheet_cmds.cpp
     ../toonzlib/test_xsheet_data.cpp
     ../toonzlib/test_xsheet_ops.cpp

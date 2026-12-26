@@ -1,8 +1,8 @@
 # NextToonz viewer 与工具上画布：设计草案
 
-版本 0.6，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
+版本 0.8，2026-12-26（0.1 误以为 IR 缺虚线的起始相位，0.2 改正；0.3 起记各步的结果，见 8.4 节；0.4 记第 9 节各项决定，改写第 11 步；0.5 记第 6 步；0.6 记第 7 步，拾取的剪裁规则改正；0.7 记第 8、10 步，重数第 5 节；0.8 记第 9 步）。本文是 `doc/nexttoonz_plan.md` Phase 3 的设计草案，把 viewer 的场景、叠加层和工具的绘制改成发画布 IR，把工具的输入、命中测试、变换从 Qt 和 OpenGL 里拿出来。画布 IR 本身见 `doc/nexttoonz_canvas_ir.md`，下称"画布文档"。
 
-桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
+桌面的方向已定（2026-12-25，所有者；plan D2）：走原生，macOS 用 AppKit，iPad 用 UIKit；不合并上游 Qt6 通道，不做 `QRhiWidget` 后端。AppKit 壳在工具层可用之后另开，不在本文范围；壳要承载工具得实现什么，清单在 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md)。Qt5 应用保留到 AppKit 版追平为止，本文的每一步都要让它照常能用。
 
 调查基线：`nexttoonz/phase0`，提交 `b9d332eef`。数字是 2026-12-25 用脚本重新量的，口径见附录 A，不沿用计划附录的旧数字。标"读代码"的结论没有运行验证。
 
@@ -162,18 +162,30 @@
 
 ## 5. 没搬的编辑命令
 
-按 `TUndo` 子类数（含间接继承），不按行数：
+按 `TUndo` 子类数（含间接继承），不按行数。第 10 步（2026-12-26）之前和之后：
 
-| 在哪 | 撤销类 | 主要文件 |
-|---|---|---|
-| 核心（toonzlib） | 73 | `tstageobjectcmd` 21、`palettecmd` 12、`tcellcmd` 11、`studiopalettecmd` 8、`tdrawingcmd` 5、`tcolumncmd` 4 |
-| 界面 `toonz` | 108 | `filmstripcommand` 12、`cellselection` 9、`xsheetcmd` 9、`cellselectioncommand` 7、`studiopalettecmd` 7、`subscenecommand` 6、`styleselection` 6 |
-| 工具 `tnztools` | 39 | `plastictool_*` 17、`strokeselection` 6、`vectorselectiontool` 3 |
-| 界面 `toonzqt` | 35 | `paramfield` 19、`styleselection` 8、`functionselection` 4 |
+| 在哪 | 之前 | 现在 | 主要文件（现在） |
+|---|---|---|---|
+| 核心（toonzlib） | 73 | 124 | `tcellcmd` 27、`tstageobjectcmd` 21、`tdrawingcmd` 16、`tsheetcmd` 13、`palettecmd` 12、`studiopalettecmd` 8、`tsubsheetcmd` 6 |
+| 界面 `toonz` | 108 | 51 | `studiopalettecmd` 7、`styleselection` 6、`iocommand` 4、`cellselection` 3、`fileselection` 3 |
+| 工具 `tnztools` | 39 | 39 | `plastictool_*` 17、`strokeselection` 6、`vectorselectiontool` 3 |
+| 界面 `toonzqt` | 35 | 35 | `paramfield` 19、`styleselection` 8、`functionselection` 4 |
 
-`toonz` 里还在的行数：`cellselection.cpp` 3,158、`subscenecommand.cpp` 2,646、`xsheetcmd.cpp` 2,353、`filmstripcommand.cpp` 2,040、`columncommand.cpp` 1,367、`cellselectioncommand.cpp` 1,265。
+（108 减 51 是 57，核心只多了 51：几个只差细节的类并成了一个。）
 
-工具里的 39 个属于"画完一笔要能撤销"，工具搬到核心时必须一起走；`toonz` 的 108 个与画布无关，可以并行，单独立步（第 10 步）。界面脚本已经由 appdrive 的 22 份记录钉住。
+`toonz` 里还在的行数，括号里是之前的：`cellselection.cpp` 2,193（3,158）、`subscenecommand.cpp` 177（2,646）、`xsheetcmd.cpp` 1,270（2,353）、`filmstripcommand.cpp` 735（2,040）、`columncommand.cpp` 502（1,367）、`cellselectioncommand.cpp` 531（1,265）。
+
+**留在界面里的 51 个，为什么**：
+
+| 哪些 | 为什么 |
+|---|---|
+| 载入、存、导出、清理的命令（`iocommand` 等） | 一半是对话框和文件系统；自成一步 |
+| 区域、笔画粘贴成格子；各个图像处理窗口（调层次、二值化、画布大小……） | 撤销的是图像，数据来自工具的剪贴板或窗口里的设置 |
+| 调色板、画室调色板、样式选区 | 选区本身在界面里；核心已有 `palettecmd` |
+| 口型、遮罩合并、合并色指定 | 对话框里的计算，没有拆 |
+| 文件浏览器、关卡表的文件夹 | 只有这个界面才有的东西 |
+
+工具里的 39 个属于"画完一笔要能撤销"，工具搬到核心时必须一起走。`toonzqt` 的 35 个里，函数编辑器和特效参数的要等表达式引用那一套（`ExpressionReferenceManager`，还靠界面的树模型）拆开。
 
 ---
 
@@ -290,7 +302,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 | 6 | 输入去 Qt：`TMouseEvent`、按键事件、`TToolViewport` | 不变 | 编译加 appdrive 全部记录 |
 | 7 | 工具 `draw` 经 IR，`TCanvasHitTester` 换掉 `GL_SELECT`（原定分批，实际一次搬完） | 逐像素不变，除了浮动选区的边 | 第 1 步的基线；拾取用新旧两套同时跑，扫一遍屏幕上的点，结果相同 |
 | 8 | `ImagePainter`（flipbook、预览）、`PlaneViewer` 与 9 个小样图、色轮、LUT | 目标不变 | 像素对照 |
-| 9 | ShaderFx：按用到的着色器决定改 CPU 还是等 Metal 后端 | 待定 | golden |
+| 9 | ShaderFx：按用到的着色器决定改 CPU 还是等 Metal 后端（结果：自带的 9 个加流动画笔都有 CPU 画法，桌面照旧用显卡，见 8.4 节） | 桌面不变，除了 macOS 上模糊到画面边上的内容 | golden；CPU 与显卡逐像素比 |
 | 10 | 编辑命令搬进库（第 5 节），与上面并行 | 不涉及 | appdrive 记录逐字节相同 |
 | 11 | **收尾**：删掉核心里不编译的旧文件和调试代码（2.2 节 102 处里的前两种；第三种是名字碰巧以 `gl` 开头的核心接缝，不删）；链接检查要管到 macOS 和 iPad 的产品，见本节末。留在 GL 上的清单里的东西不删 | 不变 | 链接检查；三套 ctest |
 
@@ -314,7 +326,7 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 - **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上的摘要 2026-12-26 补上了（已知问题 162）。
 - **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
-第 1 到第 7 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
+第 1 到第 10 步已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 
 ### 8.2 像素基线怎样立
 
@@ -408,13 +420,54 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **先钉住再搬。** 搬之前补了全部工具的画面（`test_tool_states.cpp`，103 个用例、1220 张图，后来加了一个）和 55 张“每隔 6 像素点一下是哪个手柄”的图，摘要按驱动登记。搬完以后逐像素相同，例外只有：浮动位图选区的边（可见，单独一个提交，对照图在 `doc/review/phase3/step7/`）；辅助线和 Plastic 骨架的线有舍入，测试图里每张最多 8 个像素差 1 到 2 级，应用里约一百个像素的抗锯齿差一档；FloorBump 特效横线手柄的名字现在整个字框都能点，原来只有笔画能点。
 - **与原计划不同：没有分批。** 基类的虚函数和所有覆盖一起改，一个提交。公用函数（`toolutils`、特效手柄、辅助线）被各批共用，分批就要新旧各留一份；有上面的图盯着，一次搬完更稳。
 - **`SceneViewer::pick()`** 只跑工具的 `draw()`，不再重画整个 viewer；3D 视图的矩阵在 CPU 上算。viewer 冻结时照旧什么也点不中。
-- **还剩的 GL**：`tnztools` 里只有取色器（`stylepicker.cpp`）读回帧缓冲，头文件由 GL 视图库提供。新检查 `layout.tools_without_opengl` 盯着其余 162 个文件。
-- **还剩的 Qt**：气泡提示和挂钩标记仍用 `QPainter` 画成 `QImage`，再经 `drawPixels()` 贴上去；原生壳要用工具时换成平台字体。
+- **GL 清零（2026-12-26 补完）**：RGB 取色工具原来自己读帧缓冲，现在问 viewer 要像素（`TToolViewport::readPixels()`），平均色在 CPU 上算；`tnztools` 不再链接 `tnzglview`。源码检查 `layout.tools_without_opengl` 没有例外了；链接检查 `ci-scripts/check_core_links.sh` 也查 `tnztools`（库和未定义符号两样）。
+- **画在 viewer 上的东西不用 Qt 画（同日补完）**：气泡、挂钩标记、骨架工具的图号框和箭头改经文字服务（`TTextService`，加了 `textBounds()`、`drawEllipse()`、`TextDontClip`）画成图再贴；桌面上那个服务就是 `QPainter`，在 1、1.25、1.5、2 倍屏上与旧的逐像素相同，Apple 的服务也有了这几样。偏好“在笔画末端画光标”原来用 `QPainter` 直接画在 GL 控件上，也改成贴图；并且只在位置变了才要求重画，旧代码每画一帧都要求下一帧（读代码）。光标正好落在半个像素上时，旧画法有一行重复，新的没有（8 个像素）。
+- **`tnztools` 里还有的 Qt 绘制**，同一项源码检查列了名单，14 个文件：工具选项栏、光标管理、屏幕取色（都是 Qt 应用的控件）；软画笔的渐变、文字工具的字形轮廓、剪贴板图片、套索的遮罩（画进图像里的，不是画在 viewer 上的，换掉会改输出）。
 - **没有 GL 时缺的**：`TToolPainter::Shell` 不给就不画文字，画布不支持的矢量样式也留空。原生壳用到工具时实现它。
 - **暂时没人用、没有删的**：`tglAlphaOnlyColorMask`、`tglBuildMipmaps`、`tglGetBounds`，第 8、11 步一起清。
 - **真的应用里也比过**：并排对照新用例 `tools_handles`（编辑、选择、骨架、Plastic 的手柄，平面和 3D 视图），连同 viewer 的另外 9 条，拿第 6 步的应用比；除了上面那一处舍入，画布逐像素相同。
 - **钉图时顺手发现的老问题**，已修：跟踪工具的右箭头（168）、编辑辅助线工具偶尔无故选中一条辅助线（169）、反向动力学的数组用错 `delete`（170）、工具里的九处泄漏（171）。泄漏以前没报，是因为软件渲染器上没有摘要的用例标成“跳过”，把它盖住了；现在 104 个用例都有摘要。
 - **验证**（89054fcee）：iMac 全量（无 Qt 744、TSan 743、Qt 1324）和 Linux 四个作业（asan 1310、gcc 与 clang 各 1147、Fedora 只构建）都没有失败；appdrive 24 份记录不变（ce257b505，之后只改了测试和文档）。Windows 构建未验证。
+
+**第 10 步，编辑命令进库**（主会话把它提到第 8、9 步之前，原生壳先用得上它）。格子、画、关卡、关键帧、时间表的帧和子表的命令连同撤销搬进 `core/toonzlib`，不带 Qt。新文件：`tkeyframecmd`、`tsheetcmd`、`tsubsheetcmd`、`tsubsheetclonecmd`、`tlevelcmd`、`keyframedatacore`。
+
+- **接口**：每个命令收一个 `TXsheetCmdContext`（8 个句柄加 13 个回调：选中、通知、问用户、翻译好的名字……），返回 `TCmdResult`（做没做、为什么没做）。Qt 应用在 `tapp.cpp` 里填一次；对话框、菜单、剪贴板、选区留在界面。
+- **先录再搬**：appdrive 加了 10 条用例（现在 34 条），记录取自搬之前的应用。搬完 30 条逐字节相同，4 条不同的都是旧命令做错的地方，见提交说明。
+- **行为改动**（全部不是画面）：移动选中的关键帧只算一次撤销；什么也没改的命令不进历史；关键帧、播放范围、改画、删帧的撤销恢复原样，旧的按数值重建，丢掉插值和循环；这些撤销会把场景标成已改；锁住的列不再被移动和粘贴关键帧；克隆出的关卡按列的次序命名，旧的按内存地址；打开子表的撤销回到打开它的格子。完整清单在 2ab3a2b44 的说明里。
+- **搬的时候抓到的老问题**：已知问题 172 到 174，已修。照旧留着的两条：折叠、展开子表的撤销不把子表从关卡表里拿走；撤销克隆、粘贴列以后，空列的特效节点还在。
+
+**第 8 步，单张图像的窗口。** flipbook、画布上的预览、弹出窗口里的 9 个小样图和色轮，画法都在核心，画在一个 `ImagePicture::Surface` 上：
+
+| 新东西 | 在哪 | 做什么 |
+|---|---|---|
+| `imagepicture.h` | `core/toonzlib/viewer` | 一张图像在一个窗口里：通道、对比、加载框、安全框、棋盘底、网格、骨架线；`RasterSurface` 在 CPU 上画 |
+| `TGlImageSurface` | `toonzglview` | Qt 应用的 OpenGL 窗口。同一份画法，栅格仍是 `glDrawPixels` |
+| `colorwheel.h` | `core/toonzlib/viewer` | 色轮的布局、取色、画面 |
+| `lut3d.h` | 同上 | 显示器校准表：读 `.cube`、`.3dl`，换算颜色和整张画面 |
+
+- **Qt 应用里画面不变**：测试里留着旧画法的副本（`old_imagepainter.h`、`old_colorwheel.h`），逐像素比，差 0；例外是色轮上的小方标正好落在两行像素之间时换一行（最多 24 个像素），色轮里零星像素差一级。真的应用里也比过（并排对照新用例 `image_windows`，7 个小样图窗口、flipbook、预览），所有窗口逐像素相同；色轮单独各跑一次，点、拖取到的颜色相同。取色逐点比过四种大小的窗口，全部相同。
+- **CPU 上**：栅格图逐像素相同；棋盘格的边和矢量线按各自的取舍，另定容差。
+- **小样图现在不会因为浮点图像崩溃**（已知问题 175）。
+- `PlaneViewer` 的子类只剩一个 `paint(Surface &)`，两三行。`m_useTexture` 那条路从来走不到，删了。
+- **校准**：核心算颜色；Qt 应用的窗口照旧用着色器过一遍。原生壳可以用 `Lut3d::convert(raster)`，以后换成 Metal。只认 UTF-8（旧的靠 Qt 还认 UTF-16 的文件，没有软件写这种）。
+- **界面里还有的 GL**：`sceneviewer.cpp`、`viewerdraw.cpp`（viewer 自己的），偏好设置里的 30 位显示检查，图标生成器里网格和样条的小图标（样式小图、矢量图标在 CPU 上画，GL 只是退路），`dummyprocessor.cpp`（没有入口的调试代码）。
+
+**第 9 步，着色器特效。** 特效本身（参数、端口、要多大的图）和接口文件的解析回到 `core/stdfx`，不带 Qt。跑程序的一方在 `ShaderPrograms`（`stdfx/shaderprograms.h`）后面，有两个：
+
+| | 跑什么 | 用在哪 |
+|---|---|---|
+| OpenGL（`tnzstdfxgl`） | GLSL 文件本身，任何接口都行 | 桌面应用、tcomposer，和以前一样 |
+| CPU（`shaderprogramscpu.cpp`） | 自带的 9 个，用 C++ 照着写了一遍 | 没有 OpenGL 的程序：无 Qt 构建、iPad、以后的原生壳；桌面上显卡没有着色器时也用它 |
+
+- **每个着色器的决定**：自带的 9 个都改 CPU，不等 Metal。一帧 1920×1080 在这台 iMac 上，八个用 13 到 161 毫秒，与走显卡差不多（显卡每帧都要新建上下文、来回拷贝，约 140 到 190 毫秒）；`radialblurGPU` 要 1.2 秒，每个像素最多取 4,000 个点。
+- **用户自己写的着色器**：没有 OpenGL 时照旧是占位，场景照读、存回不变、不画。要画就得有 GLSL 编译器，等 Metal 后端再说。
+- **流动画笔**也回到核心，走画布；`tnzstdfxgl` 只留它的 OpenGL 画法，`NEXTTOONZ_VECTOR_RASTERIZER=gl` 时用。
+- **CPU 画得对不对**：没有噪点的 5 个（光晕、HSL 混合、闪光、两种模糊）与 Linux 基线相同，最多 0.01% 的像素差两级以上；靠噪点的 4 个差 0% 到 6%。与本机显卡比，前 5 个相同（不到 1% 的像素），后 4 个同类而不同图：噪点是正弦值的最后几位，每种显卡都不一样，以前在两台机器之间就不同。
+- **桌面输出**：四个用到这些特效的场景，新旧 tcomposer 逐字节相同，两种矢量画法都比了。随后单独一个提交改了一处：macOS 上没有 transform feedback，着色器算不出输入要多大，现在由 CPU 算（已知问题 15）。画比相机大时，两种模糊和闪光在画面边上的内容有变化，与 Linux 一致；图在 [review/phase3/step9](review/phase3/step9/README.md)。
+- **查出一个没有改的**：太阳光晕在 AMD 的 Mac 上画出两倍的光芒（已知问题 176），要所有者定。
+- 两份程序要一起改：改了 GLSL 文件，也要改 C++ 那份，对照测试是 `tests/unit/toonzlib_gl/test_shader_programs.cpp`。
+- 没有动：`pins.cpp`（没有调用者，留给所有者定）。
+- **原生壳要做的**：把 `stuff/library/shaders/*.xml` 带进包里，启动时调 `loadShaderInterfaces()`。演示壳已经这样做了。
 
 ---
 

@@ -35,6 +35,9 @@
 // as the iPad's shell (step 19h): placeholders for the fxs stdfx does not
 // have, and its main thread dispatcher
 #include "stdfx/fxplaceholder.h"
+#include "stdfx/shaderprograms.h"
+#include "tfilepath.h"
+#include "toonz/toonzfolders.h"
 #include "tgcddispatcher.h"
 #endif
 
@@ -141,7 +144,12 @@ int main(int argc, char **argv) {
 #ifdef __APPLE__
   TThread::setMainThreadDispatcher(TThread::gcdMainThreadDispatcher());
 #endif
-  config.installFxs = [](void*) { FxPlaceholders::install(); };
+  config.installFxs = [](void *) {
+    FxPlaceholders::install();
+    // the shader fxs on the CPU
+    loadShaderInterfaces(ToonzFolder::getLibraryFolder() +
+                         TFilePath("shaders"));
+  };
 #endif
   config.systemPaths = systemPaths;
   config.log         = record;

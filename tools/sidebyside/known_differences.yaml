@@ -157,6 +157,18 @@ entries:
       peak: 80
     reason: "Phase 1 起在 CPU 上按覆盖率画，所有者 2026-11-16 认可（doc/nexttoonz_phase1_release_note.md，边缘一条：320x180 时每帧 0.8% 到 2% 的像素超过 2 级）；2026-12-13 量得最多 1.72%、75 级"
 
+  - id: vector-edges-preview
+    category: phase1
+    title: "画布上的预览是渲染出的画面，矢量边缘的反走样不同"
+    applies_to:
+      layer: canvas
+      cases: "image_windows"
+      where: "15 *"
+    bounds:
+      fraction_over_tolerance: 0.002
+      peak: 15
+    reason: "同上，渲染出的矢量内容；2026-12-26 量得 0.12%、10 级"
+
   - id: vector-edges-scene-icon
     category: phase1
     title: "存场景时写的场景小图标，矢量边缘的反走样不同"
@@ -918,6 +930,18 @@ entries:
       fraction_differing: 0.0002
       peak: 20
     reason: "Phase 3 第 7 步，工具经画布画。线的端点改由画布换算，舍入不同，一百来个像素的覆盖率差一档（1/16）"
+
+  - id: stroke-end-cursor
+    category: phase3
+    title: "笔画末端自画的光标：正好落在半个像素上时少重复一行"
+    applies_to:
+      layer: canvas
+      cases: "stroke_end_cursor"
+      where: ["02 *"]
+    bounds:
+      fraction_differing: 0.00002
+      peak: 255
+    reason: "Phase 3 第 7 步之后光标的图经画布贴，对齐整像素；旧版用 QPainter 贴在小数位置上，落在半个像素时有一行画了两次。8 个像素"
 
   - id: fix-128-canvas
     category: phase2

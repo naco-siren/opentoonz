@@ -1,5 +1,17 @@
 
 
+// The tools' own copy of the bodies of the mesh's templates: on Linux they came
+// from the first library that has them, which was tnzglview, and the tools link
+// none with OpenGL (ci-scripts/check_core_links.sh). Before tmeshimage.h, which
+// instantiates what it has seen.
+#include "tcg/tcg_traits.h"
+#include "tcg/tcg_vertex.h"
+#include "tcg/tcg_edge.h"
+#include "tcg/tcg_face.h"
+#define INCLUDE_HPP
+#include "tcg/tcg_mesh.h"
+#undef INCLUDE_HPP
+
 // TnzCore includes
 #include "tmeshimage.h"
 #include "tools/toolmenu.h"

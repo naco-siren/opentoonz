@@ -165,48 +165,6 @@ protected slots:
 };
 
 //=============================================================================
-// CameraColumnSwitchUndo
-//-----------------------------------------------------------------------------
-class CameraColumnSwitchUndo final : public TUndo {
-  int m_oldCameraIndex, m_newCameraIndex;
-  TXsheetHandle *m_xsheetHandle;
-
-public:
-  CameraColumnSwitchUndo(int oldIndex, int newIndex, TXsheetHandle *xshHandle)
-      : m_oldCameraIndex(oldIndex)
-      , m_newCameraIndex(newIndex)
-      , m_xsheetHandle(xshHandle) {}
-  ~CameraColumnSwitchUndo() {}
-
-  void undo() const override {
-    m_xsheetHandle->getXsheet()->setCameraColumnIndex(m_oldCameraIndex);
-    TApp::instance()->getCurrentScene()->notifySceneChanged();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentColumn()->notifyColumnIndexSwitched();
-  }
-
-  void redo() const override {
-    m_xsheetHandle->getXsheet()->setCameraColumnIndex(m_newCameraIndex);
-    TApp::instance()->getCurrentScene()->notifySceneChanged();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-    TApp::instance()->getCurrentColumn()->notifyColumnIndexSwitched();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    TStageObjectId objId = TStageObjectId::CameraId(m_newCameraIndex);
-    TStageObject *obj    = m_xsheetHandle->getXsheet()->getStageObject(objId);
-    std::string objName  = obj->getName();
-    QString str          = QObject::tr("Camera Column Switch :  ") +
-                  QString::fromStdString(objName);
-    return (str).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//=============================================================================
 // ColumnArea
 //-----------------------------------------------------------------------------
 

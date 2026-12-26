@@ -21,6 +21,9 @@ class TCanvas;
 namespace Viewer3D {
 struct Look;
 }
+namespace ViewerOverlay {
+struct SafeArea;
+}
 
 //=============================================================================
 // ViewerDraw
@@ -49,6 +52,8 @@ void drawDisk(const QColor &tableColor);
 void drawFieldGuide();
 void drawColorcard(UCHAR channel);
 
+//! The safe areas that are chosen in the viewer's menu.
+std::vector<ViewerOverlay::SafeArea> getSafeAreas();
 void drawSafeArea();
 void drawCameraGuide(const TRectD &rect);
 

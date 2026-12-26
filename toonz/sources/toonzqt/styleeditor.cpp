@@ -19,6 +19,7 @@
 #include "toonz/levelproperties.h"
 #include "toonz/mypaintbrushstyle.h"
 #include "toonz/preferences.h"
+#include "toonz/imagepaintergl.h"
 
 // TnzCore includes
 #include "tconvert.h"
@@ -578,7 +579,6 @@ HexagonalColorWheel::HexagonalColorWheel(QWidget *parent)
   setObjectName("HexagonalColorWheel");
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   setFocusPolicy(Qt::NoFocus);
-  m_currentWheel = none;
   if (Preferences::instance()->isColorCalibrationEnabled())
     m_lutCalibrator = new LutCalibrator();
 }
@@ -653,51 +653,15 @@ void HexagonalColorWheel::initializeGL() {
 
 void HexagonalColorWheel::resizeGL(int, int) {
   // Device pixels; the arguments are in logical pixels.
-  int w                   = width();
-  int h                   = height();
-  float d                 = (w - 5.0f) / 2.5f;
-  bool isHorizontallyLong = ((d * 1.732f) < h) ? false : true;
-
-  if (isHorizontallyLong) {
-    m_triEdgeLen = (float)h / 1.732f;
-    m_triHeight  = (float)h / 2.0f;
-    m_wheelPosition.setX(((float)w - (m_triEdgeLen * 2.5f + 5.0f)) / 2.0f);
-    m_wheelPosition.setY(0.0f);
-  } else {
-    m_triEdgeLen = d;
-    m_triHeight  = m_triEdgeLen * 0.866f;
-    m_wheelPosition.setX(0.0f);
-    m_wheelPosition.setY(((float)h - (m_triHeight * 2.0f)) / 2.0f);
-  }
-
-  // set all vertices positions
-  m_wp[0].setX(m_triEdgeLen);
-  m_wp[0].setY(m_triHeight);
-  m_wp[1].setX(m_triEdgeLen * 0.5f);
-  m_wp[1].setY(0.0f);
-  m_wp[2].setX(0.0f);
-  m_wp[2].setY(m_triHeight);
-  m_wp[3].setX(m_triEdgeLen * 0.5f);
-  m_wp[3].setY(m_triHeight * 2.0f);
-  m_wp[4].setX(m_triEdgeLen * 1.5f);
-  m_wp[4].setY(m_triHeight * 2.0f);
-  m_wp[5].setX(m_triEdgeLen * 2.0f);
-  m_wp[5].setY(m_triHeight);
-  m_wp[6].setX(m_triEdgeLen * 1.5f);
-  m_wp[6].setY(0.0f);
-
-  m_leftp[0].setX(m_wp[6].x() + 5.0f);
-  m_leftp[0].setY(0.0f);
-  m_leftp[1].setX(m_leftp[0].x() + m_triEdgeLen);
-  m_leftp[1].setY(m_triHeight * 2.0f);
-  m_leftp[2].setX(m_leftp[1].x());
-  m_leftp[2].setY(0.0f);
+  int w = width();
+  int h = height();
 
   // GL settings
   glViewport(0, 0, w, h);
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
-  glOrtho(0.0, (GLdouble)w, (GLdouble)h, 0.0, 1.0, -1.0);
+  glOrtho(0.0, (GLdouble)w, 0.0, (GLdouble)h, 1.0, -1.0);
+  glMatrixMode(GL_MODELVIEW);
 
   // remake fbo with new size
   if (m_lutCalibrator && m_lutCalibrator->isValid()) {
@@ -712,59 +676,17 @@ void HexagonalColorWheel::resizeGL(int, int) {
 void HexagonalColorWheel::paintGL() {
   applyDeviceViewport();
 
-  // call ClearColor() here in order to update bg color when the stylesheet is
-  // switched
-  QColor const color = getBGColor();
-  glClearColor(color.redF(), color.greenF(), color.blueF(), color.alphaF());
-
-  glMatrixMode(GL_MODELVIEW);
-
   if (m_lutCalibrator && m_lutCalibrator->isValid()) m_fbo->bind();
 
-  glClear(GL_COLOR_BUFFER_BIT);
-
-  float v = (float)m_color.getValue(eValue) / 100.0f;
-
-  glPushMatrix();
-
-  // draw hexagonal color wheel
-  glTranslatef(m_wheelPosition.rx(), m_wheelPosition.ry(), 0.0f);
-  glBegin(GL_TRIANGLE_FAN);
-  glColor3f(v, v, v);
-  glVertex2f(m_wp[0].x(), m_wp[0].y());
-
-  glColor3f(0.0f, v, 0.0f);
-  glVertex2f(m_wp[1].x(), m_wp[1].y());
-  glColor3f(0.0f, v, v);
-  glVertex2f(m_wp[2].x(), m_wp[2].y());
-  glColor3f(0.0f, 0.0f, v);
-  glVertex2f(m_wp[3].x(), m_wp[3].y());
-  glColor3f(v, 0.0f, v);
-  glVertex2f(m_wp[4].x(), m_wp[4].y());
-  glColor3f(v, 0.0f, 0.0f);
-  glVertex2f(m_wp[5].x(), m_wp[5].y());
-  glColor3f(v, v, 0.0f);
-  glVertex2f(m_wp[6].x(), m_wp[6].y());
-  glColor3f(0.0f, v, 0.0f);
-  glVertex2f(m_wp[1].x(), m_wp[1].y());
-  glEnd();
-
-  QColor leftCol = QColor().fromHsv(m_color.getValue(eHue), 255, 255);
-
-  // draw triangle color picker
-  glBegin(GL_TRIANGLES);
-  glColor3f(leftCol.redF(), leftCol.greenF(), leftCol.blueF());
-  glVertex2f(m_leftp[0].x(), m_leftp[0].y());
-  glColor3f(0.0f, 0.0f, 0.0f);
-  glVertex2f(m_leftp[1].x(), m_leftp[1].y());
-  glColor3f(1.0f, 1.0f, 1.0f);
-  glVertex2f(m_leftp[2].x(), m_leftp[2].y());
-  glEnd();
-
-  // draw small quad at current color position
-  drawCurrentColorMark();
-
-  glPopMatrix();
+  // the background may have changed with the style sheet
+  const QColor bg = getBGColor();
+  TGlImageSurface surface(TDimension(width(), height()));
+  surface.clear(TCanvasColor(bg.redF(), bg.greenF(), bg.blueF(), bg.alphaF()));
+  surface.drawOnCanvas([&](TCanvas &canvas) {
+    wheelLayout().draw(canvas,
+                       {m_color.getValue(eHue), m_color.getValue(eSaturation),
+                        m_color.getValue(eValue)});
+  });
 
   if (m_lutCalibrator && m_lutCalibrator->isValid())
     m_lutCalibrator->onEndDraw(m_fbo);
@@ -772,151 +694,44 @@ void HexagonalColorWheel::paintGL() {
 
 //-----------------------------------------------------------------------------
 
-void HexagonalColorWheel::drawCurrentColorMark() {
-  int h;
-  float s, v;
+ColorWheel::Layout HexagonalColorWheel::wheelLayout() const {
+  return ColorWheel::Layout(TDimension(width(), height()));
+}
 
-  // show hue in a counterclockwise fashion
-  h = 360 - m_color.getValue(eHue);
+//-----------------------------------------------------------------------------
 
-  s = (float)m_color.getValue(eSaturation) / 100.0f;
-  v = (float)m_color.getValue(eValue) / 100.0f;
-
-  // d is a distance from a center of the wheel
-  float d, phi;
-  phi = (float)(h % 60 - 30) / 180.0f * 3.1415f;
-  d   = s * m_triHeight / cosf(phi);
-
-  // set marker color
-  if (v > 0.4f)
-    glColor3f(0.0f, 0.0f, 0.0f);
+void HexagonalColorWheel::pick(QMouseEvent *event) {
+  if (m_part == ColorWheel::Part::None) return;
+  const QPoint pos = (event->localPos() * getDevPixRatio()).toPoint();
+  const ColorWheel::Color c =
+      wheelLayout().pick(m_part, TPoint(pos.x(), pos.y()),
+                         {m_color.getValue(eHue), m_color.getValue(eSaturation),
+                          m_color.getValue(eValue)});
+  if (m_part == ColorWheel::Part::Wheel)
+    m_color.setValues(eValue, c.hue, c.saturation);
   else
-    glColor3f(1.0f, 1.0f, 1.0f);
-
-  // draw marker (in the wheel)
-  glPushMatrix();
-  glTranslatef(m_wp[0].x(), m_wp[0].y(), 0.1f);
-  glRotatef(h, 0.0, 0.0, 1.0);
-  glTranslatef(d, 0.0f, 0.0f);
-  glRotatef(-h, 0.0, 0.0, 1.0);
-  glBegin(GL_LINE_LOOP);
-  glVertex2f(-3, -3);
-  glVertex2f(3, -3);
-  glVertex2f(3, 3);
-  glVertex2f(-3, 3);
-  glEnd();
-  glPopMatrix();
-
-  // draw marker (in the triangle)
-  glPushMatrix();
-  glTranslatef(m_leftp[1].x(), m_leftp[1].y(), 0.1f);
-  glTranslatef(-m_triEdgeLen * v * s, -m_triHeight * v * 2.0f, 0.0f);
-  glBegin(GL_LINE_LOOP);
-  glVertex2f(-3, -3);
-  glVertex2f(3, -3);
-  glVertex2f(3, 3);
-  glVertex2f(-3, 3);
-  glEnd();
-  glPopMatrix();
+    m_color.setValues(eHue, c.saturation, c.value);
+  emit colorChanged(m_color, true);
 }
 
 //-----------------------------------------------------------------------------
 
 void HexagonalColorWheel::mousePressEvent(QMouseEvent *event) {
   if (~event->buttons() & Qt::LeftButton) return;
-
-  // check whether the mouse cursor is in the wheel or in the triangle (or
-  // nothing).
-  QPoint curPos = (event->localPos() * getDevPixRatio()).toPoint();
-
-  QPolygonF wheelPolygon;
-  // in the case of the wheel
-  wheelPolygon << m_wp[1] << m_wp[2] << m_wp[3] << m_wp[4] << m_wp[5]
-               << m_wp[6];
-  wheelPolygon.translate(m_wheelPosition);
-  if (wheelPolygon.toPolygon().containsPoint(curPos, Qt::OddEvenFill)) {
-    m_currentWheel = leftWheel;
-    clickLeftWheel(curPos);
-    return;
-  }
-
-  wheelPolygon.clear();
-  // in the case of the triangle
-  wheelPolygon << m_leftp[0] << m_leftp[1] << m_leftp[2];
-  wheelPolygon.translate(m_wheelPosition);
-  if (wheelPolygon.toPolygon().containsPoint(curPos, Qt::OddEvenFill)) {
-    m_currentWheel = rightTriangle;
-    clickRightTriangle(curPos);
-    return;
-  }
-
-  //... or, in the case of nothing
-  m_currentWheel = none;
+  const QPoint pos = (event->localPos() * getDevPixRatio()).toPoint();
+  m_part           = wheelLayout().partAt(TPoint(pos.x(), pos.y()));
+  pick(event);
 }
 
 //-----------------------------------------------------------------------------
 
-void HexagonalColorWheel::mouseMoveEvent(QMouseEvent *event) {
-  // change the behavior according to the current touching wheel
-  switch (m_currentWheel) {
-  case none:
-    break;
-  case leftWheel:
-    clickLeftWheel((event->localPos() * getDevPixRatio()).toPoint());
-    break;
-  case rightTriangle:
-    clickRightTriangle((event->localPos() * getDevPixRatio()).toPoint());
-    break;
-  }
-}
+void HexagonalColorWheel::mouseMoveEvent(QMouseEvent *event) { pick(event); }
 
 //-----------------------------------------------------------------------------
 
 void HexagonalColorWheel::mouseReleaseEvent(QMouseEvent *event) {
-  m_currentWheel = none;
+  m_part = ColorWheel::Part::None;
   emit colorChanged(m_color, false);
-}
-
-//-----------------------------------------------------------------------------
-/*! compute hue and saturation position. saturation value must be clamped
- */
-void HexagonalColorWheel::clickLeftWheel(const QPoint &pos) {
-  QLineF p(m_wp[0] + m_wheelPosition, QPointF(pos));
-  QLineF horizontal(0, 0, 1, 0);
-  float theta =
-      (p.dy() >= 0) ? horizontal.angleTo(p) : 360 - p.angleTo(horizontal);
-  float phi = theta;
-  while (phi >= 60.0f) phi -= 60.0f;
-  phi -= 30.0f;
-  // d is a length from center to edge of the wheel when saturation = 100
-  float d = m_triHeight / cosf(phi / 180.0f * 3.1415f);
-
-  int h = (int)theta;
-  if (h > 359) h = 359;
-  // clamping
-  int s = (int)(std::min(p.length() / d, 1.0) * 100.0f);
-
-  m_color.setValues(eValue, h, s);
-
-  emit colorChanged(m_color, true);
-}
-
-//-----------------------------------------------------------------------------
-
-void HexagonalColorWheel::clickRightTriangle(const QPoint &pos) {
-  int s, v;
-  QPointF p = m_leftp[1] + m_wheelPosition - QPointF(pos);
-  if (p.ry() <= 0.0f) {
-    s = 0;
-    v = 0;
-  } else {
-    float v_ratio = std::min((float)(p.ry() / (m_triHeight * 2.0f)), 1.0f);
-    float s_f     = p.rx() / (m_triEdgeLen * v_ratio);
-    v             = (int)(v_ratio * 100.0f);
-    s             = (int)(std::min(std::max(s_f, 0.0f), 1.0f) * 100.0f);
-  }
-  m_color.setValues(eHue, s, v);
-  emit colorChanged(m_color, true);
 }
 
 //-----------------------------------------------------------------------------

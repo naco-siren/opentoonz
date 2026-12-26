@@ -22,6 +22,10 @@ public:
                                 const std::wstring&) const override {
     return {};
   }
+  TTextService::Rect textBounds(const TTextService::Font &,
+                                const std::wstring &) const override {
+    return {};
+  }
   std::wstring fontDescription(const TTextService::Font&) const override {
     return L"";
   }

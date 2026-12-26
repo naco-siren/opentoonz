@@ -134,24 +134,9 @@ public:
   TRasterP raster() const { return m_ras; }
   TRasterP &raster() { return m_ras; }
 
-  void paintGL() override {
-    applyDeviceViewport();
-    pushGLWorldCoordinates();
-    drawBackground();
-
-    if (m_ras) {
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-      // Note GL_ONE instead of GL_SRC_ALPHA: it's needed since the input
-      // image is supposedly premultiplied - and it works because the
-      // viewer's background is opaque.
-      // See tpixelutils.h's overPixT function for comparison.
-
-      draw(m_ras);
-      glDisable(GL_BLEND);
-    }
-    popGLCoordinates();
+  void paint(ImagePicture::Surface &surface) override {
+    drawBackground(surface);
+    if (m_ras) draw(surface, TRasterImageP(m_ras));
   }
 };
 

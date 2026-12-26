@@ -41,6 +41,11 @@ DVAPI void insertEmptyColumns(const std::set<int> &indices,
 DVAPI void deleteColumns(std::set<int> &indices, const TXsheetCmdContext &ctx,
                          bool onlyColumns = false, bool withoutUndo = false);
 
+//! The same as a part of another command, which tells the listeners of the
+//! sheet and is the one in the history.
+DVAPI void removeColumns(std::set<int> &indices, const TXsheetCmdContext &ctx,
+                         bool onlyColumns = false);
+
 //! Inserts the data's columns, cloned, at \p indices, which gets the
 //! indices of the pasted ones, and registers their levels in the scene.
 DVAPI TCmdResult pasteColumns(std::set<int> &indices,

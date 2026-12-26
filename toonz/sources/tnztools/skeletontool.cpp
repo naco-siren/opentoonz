@@ -2,6 +2,8 @@
 
 // TnzCore includes
 #include "tstroke.h"
+#include "tconvert.h"
+#include "ttextservice.h"
 #include "tools/toolmenu.h"
 
 // TnzBase includes
@@ -38,12 +40,7 @@
 
 // Qt includes
 #include <QCoreApplication>  // Qt translation support
-#include <QPainter>
-#include <QPainterPath>
 #include <QString>
-#include <QImage>
-#include <QFont>
-#include <QFontMetrics>
 
 #include "skeletonsubtools.h"
 #include "skeletontool.h"
@@ -1271,20 +1268,24 @@ void SkeletonTool::drawDrawingBrowser(TToolPainter &painter,
   std::string name = ::to_string(cell.m_level->getName()) + "." +
                      std::to_string(cell.m_frameId.getNumber());
 
-  QString qText = QString::fromStdString(name);
-  QFont font("Arial", 10);  // ,QFont::Bold);
-  QFontMetrics fm(font);
-  QSize textSize   = fm.boundingRect(qText).size();
-  int arrowHeight  = 10;
-  int minTextWidth = 2 * arrowHeight + 5;
-  if (textSize.width() < minTextWidth) textSize.setWidth(minTextWidth);
-  QSize totalSize(textSize.width(), textSize.height() + 2 * arrowHeight);
+  TTextService::Service *service = TTextService::service();
+  if (!service) return;
+  const std::wstring text = ::to_wstring(name);
+  TTextService::Font font;
+  font.familyAndPointSize           = true;
+  font.family                       = L"Arial";
+  font.pointSize                    = 10;
+  const TTextService::Rect textSize = service->textBounds(font, text);
+  int arrowHeight                   = 10;
+  int minTextWidth                  = 2 * arrowHeight + 5;
+  const int textHeight              = (int)textSize.height;
+  const TDimension totalSize(std::max((int)textSize.width, minTextWidth),
+                             textHeight + 2 * arrowHeight);
   TPointD p = center + TPointD(30, -arrowHeight) * pixelSize;
-  QRect textRect(0, arrowHeight, textSize.width(), textSize.height());
 
   if (isPicking()) {
-    double x0 = p.x, x1 = p.x + totalSize.width() * pixelSize;
-    double y0 = p.y, y3 = p.y + totalSize.height() * pixelSize;
+    double x0 = p.x, x1 = p.x + totalSize.lx * pixelSize;
+    double y0 = p.y, y3 = p.y + totalSize.ly * pixelSize;
     double y1 = y0 + arrowHeight * pixelSize;
     double y2 = y3 - arrowHeight * pixelSize;
     double x  = (x0 + x1) * 0.5;
@@ -1313,51 +1314,40 @@ void SkeletonTool::drawDrawingBrowser(TToolPainter &painter,
     bool active = m_device == TD_ChangeDrawing ||
                   m_device == TD_IncrementDrawing ||
                   m_device == TD_DecrementDrawing;
-    QImage img(totalSize.width(), totalSize.height(), QImage::Format_ARGB32);
-    img.fill(Qt::transparent);
-    QPainter imgPainter(&img);
-    imgPainter.setRenderHints(QPainter::Antialiasing |
-                              QPainter::TextAntialiasing);
+    TRaster32P picture(totalSize);
+    picture->clear();
+    {
+      std::unique_ptr<TTextService::Painter> pp =
+          service->paintOn(picture, false);
+      if (!pp) return;
+      pp->setAntialiasing(true);
+      pp->setNoPen();
+      pp->setBrush(TPixel32(200, 200, 200, 200));
+      pp->drawRect(0, arrowHeight, totalSize.lx, textHeight);
+      pp->setPen(active ? TPixel32::Red : TPixel32::Black);
+      pp->setNoBrush();
+      pp->setFont(font);
+      pp->drawText(
+          {0, double(arrowHeight), double(totalSize.lx), double(textHeight)},
+          TTextService::AlignCenter, text);
 
-    // imgPainter.setPen(Qt::black);
-    // imgPainter.drawRect(0,0,totalSize.width(),totalSize.height());
+      if (active) {
+        const double x = (totalSize.lx - 1) / 2, d = arrowHeight - 4;
+        const double y                   = totalSize.ly - 1;
+        const TTextService::Point up[]   = {{x, 0}, {x + d, d}, {x - d, d}};
+        const TTextService::Point down[] = {
+            {x, y}, {x + d, y - d}, {x - d, y - d}};
+        const TPixel32 on(255, 0, 0), off(200, 100, 100);
 
-    imgPainter.setPen(Qt::NoPen);
-    imgPainter.setBrush(QColor(200, 200, 200, 200));
-    imgPainter.drawRect(textRect);
-    imgPainter.setPen(active ? Qt::red : Qt::black);
-    imgPainter.setBrush(Qt::NoBrush);
-    imgPainter.setFont(font);
-    imgPainter.drawText(textRect, Qt::AlignCenter, qText);
-
-    if (active) {
-      int x = textRect.center().x();
-      int d = arrowHeight - 4;
-      int y = 0;
-      QPainterPath upArrow;
-      upArrow.moveTo(x, y);
-      upArrow.lineTo(x + d, y + d);
-      upArrow.lineTo(x - d, y + d);
-      upArrow.lineTo(x, y);
-      y = totalSize.height() - 1;
-      QPainterPath dnArrow;
-      dnArrow.moveTo(x, y);
-      dnArrow.lineTo(x + d, y - d);
-      dnArrow.lineTo(x - d, y - d);
-      dnArrow.lineTo(x, y);
-
-      imgPainter.setPen(Qt::NoPen);
-      imgPainter.setBrush(m_device == TD_DecrementDrawing
-                              ? QColor(255, 0, 0)
-                              : QColor(200, 100, 100));
-      imgPainter.drawPath(upArrow);
-      imgPainter.setBrush(m_device == TD_IncrementDrawing
-                              ? QColor(255, 0, 0)
-                              : QColor(200, 100, 100));
-      imgPainter.drawPath(dnArrow);
+        pp->setNoPen();
+        pp->setBrush(m_device == TD_DecrementDrawing ? on : off);
+        pp->drawPolygon(up, 3);
+        pp->setBrush(m_device == TD_IncrementDrawing ? on : off);
+        pp->drawPolygon(down, 3);
+      }
     }
 
-    ToolUtils::drawQImage(painter, p, TPointD(), img);
+    ToolUtils::drawPicture(painter, p, TPointD(), picture);
     painter.setColor(0, 0, 0);
   }
 }
@@ -1379,34 +1369,41 @@ void SkeletonTool::drawMainGadget(TToolPainter &painter,
     return;
   }
 
-  QImage img(19, 19, QImage::Format_ARGB32);
-  img.fill(Qt::transparent);
-  QPainter p(&img);
-  // p.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing);
+  TTextService::Service *service = TTextService::service();
+  if (!service) return;
+  TRaster32P picture(19, 19);
+  picture->clear();
+  {
+    std::unique_ptr<TTextService::Painter> p = service->paintOn(picture, false);
+    if (!p) return;
+    TTextService::Pen halo;
+    halo.color = TPixel32::White;
+    halo.width = 3;
+    for (int pass = 0; pass < 2; pass++) {
+      if (pass == 0)
+        p->setPen(halo);
+      else
+        p->setPen(TPixel32::Black);
+      // four arrows
+      double dx = 1, dy = 0;
+      for (int i = 0; i < 4; i++) {
+        const double x = 9 + dx * 8, y = 9 + dy * 8;
+        const TTextService::Point shaft[] = {
+            {9, 9}, {x, y}, {x - 2 * dx - 2 * dy, y - 2 * dy + 2 * dx}};
+        const TTextService::Point barb[] = {
+            {x, y}, {x - 2 * dx + 2 * dy, y - 2 * dy - 2 * dx}};
+        p->drawPolyline(shaft, 3);
+        p->drawPolyline(barb, 2);
+        const double d = dx;
+        dx             = -dy;
+        dy             = d;
+      }
+    }
 
-  QPainterPath pp;
-  int dx = 1, dy = 0;
-  for (int i = 0; i < 4; i++) {
-    int x = 9 + dx * 8;
-    int y = 9 + dy * 8;
-    pp.moveTo(9, 9);
-    pp.lineTo(x, y);
-    pp.lineTo(x - 2 * dx - 2 * dy, y - 2 * dy + 2 * dx);
-    pp.moveTo(x, y);
-    pp.lineTo(x - 2 * dx + 2 * dy, y - 2 * dy - 2 * dx);
-    int d = dx;
-    dx    = -dy;
-    dy    = d;
+    p->setBrush(TPixel32(54, 213, 54));
+    p->drawRect(6, 6, 6, 6);
   }
-
-  p.setPen(QPen(Qt::white, 3));
-  p.drawPath(pp);
-  p.setPen(Qt::black);
-  p.drawPath(pp);
-
-  p.setBrush(QColor(54, 213, 54));
-  p.drawRect(6, 6, 6, 6);
-  ToolUtils::drawQImage(painter, TPointD(cx, cy), TPointD(-9, -9), img);
+  ToolUtils::drawPicture(painter, TPointD(cx, cy), TPointD(-9, -9), picture);
   painter.setColor(0, 0, 0);
 }
 

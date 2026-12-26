@@ -20,9 +20,11 @@
 #include "toonz/txshcolumn.h"
 #include "toonz/txshleveltypes.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/hook.h"
 #include "imagebuilders.h"
 
 // TnzCore includes
+#include "historytypes.h"
 #include "tconvert.h"
 #include "tmessage.h"
 #include "tmetaimage.h"
@@ -33,6 +35,10 @@
 #include "tundo.h"
 #include "tvectorimage.h"
 
+#include <algorithm>
+#include <map>
+#include <set>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -420,8 +426,13 @@ void TLevelCmd::addMissingLevelsToCast(std::set<TXshLevel *> levels,
   ToonzScene *scene   = ctx.scene->getScene();
   TLevelSet *levelSet = scene->getLevelSet();
   bool castChanged    = false;
-  // for each level
-  for (auto level : levels) {
+  // for each level (by name: the order in memory is another each time)
+  std::vector<TXshLevel *> byName(levels.begin(), levels.end());
+  std::stable_sort(byName.begin(), byName.end(),
+                   [](const TXshLevel *a, const TXshLevel *b) {
+                     return a->getName() < b->getName();
+                   });
+  for (TXshLevel *level : byName) {
     std::wstring levelName = level->getName();
 
     // search by level name
@@ -516,4 +527,169 @@ TCmdResult TLevelCmd::removeLevelFromCast(TXshLevel *level, ToonzScene *scene,
   TUndoManager::manager()->add(new DeleteLevelUndo(level, ctx));
   scene->getLevelSet()->removeLevel(level);
   return TCmdResult::ok();
+}
+
+//=============================================================================
+//  cloneLevels
+//-----------------------------------------------------------------------------
+
+std::vector<TLevelCmd::TLevelClone> TLevelCmd::getLevelsToClone(
+    int r0, int c0, int r1, int c1, const TXsheetCmdContext &ctx) {
+  TXsheet *xsh = ctx.xsheet->getXsheet();
+  std::vector<TLevelClone> clones;  // in the order of the columns
+  for (int c = c0; c <= c1; ++c)
+    for (int r = r0; r <= r1; ++r) {
+      const TXshCell cell = xsh->getCell(r, c);
+      TXshSimpleLevel *sl = cell.getSimpleLevel();
+      if (!sl) continue;
+      auto it =
+          std::find_if(clones.begin(), clones.end(),
+                       [sl](const TLevelClone &c) { return c.level == sl; });
+      if (it == clones.end()) {
+        const TFilePath path = sl->getPath();
+        TLevelClone clone;
+        clone.level = sl;
+        clone.path  = ctx.scene->getScene()->decodeFilePath(
+            path.withName(path.getWideName() + L"_clone"));
+        it = clones.insert(clones.end(), clone);
+      }
+      it->frames.insert(cell.getFrameId());
+    }
+  return clones;
+}
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+// A new level with copies of these frames.
+TXshSimpleLevel *cloneLevel(const TLevelCmd::TLevelClone &clone,
+                            ToonzScene *scene) {
+  const TXshSimpleLevel *src = clone.level;
+  const std::wstring name    = clone.path.getWideName();
+  TXshSimpleLevel *sl =
+      scene->createNewLevel(src->getType(), name)->getSimpleLevel();
+  assert(sl);
+  sl->setPath(scene->codeFilePath(clone.path));
+  sl->setName(name);
+  sl->clonePropertiesFrom(src);
+  *sl->getHookSet() = *src->getHookSet();
+
+  if (src->getType() == TZP_XSHLEVEL || src->getType() == PLI_XSHLEVEL) {
+    sl->setPalette(src->getPalette()->clone());
+    sl->getPalette()->setDirtyFlag(true);
+  }
+
+  for (const TFrameId &fid : clone.frames) {
+    TImageP img = src->getFullsampledFrame(fid, ImageManager::dontPutInCache);
+    if (img) sl->setFrame(fid, img->cloneImage());
+  }
+  sl->setDirtyFlag(true);
+  return sl;
+}
+
+//-----------------------------------------------------------------------------
+
+class CloneLevelsUndo final : public TUndo {
+  int m_r0, m_c0, m_r1, m_c1;
+  std::vector<std::pair<TXshLevelP, TXshLevelP>> m_levels;  // level, clone
+  mutable std::set<int> m_insertedColumns;
+  TXsheetCmdContext m_ctx;
+
+public:
+  CloneLevelsUndo(int r0, int c0, int r1, int c1,
+                  const std::vector<std::pair<TXshLevelP, TXshLevelP>> &levels,
+                  const TXsheetCmdContext &ctx)
+      : m_r0(r0), m_c0(c0), m_r1(r1), m_c1(c1), m_levels(levels), m_ctx(ctx) {}
+
+  void redo() const override {
+    for (const auto &level : m_levels)
+      m_ctx.scene->getScene()->getLevelSet()->insertLevel(
+          level.second.getPointer());
+    insertCells();
+    notify();
+  }
+
+  void undo() const override {
+    TXsheet *xsh = m_ctx.xsheet->getXsheet();
+    for (int c = m_c1 + colCount(); c > m_c1; --c) {
+      xsh->removeColumn(c);
+      if (!m_insertedColumns.count(c)) xsh->insertColumn(c);
+    }
+
+    // (one that was there before may still be used)
+    ToonzScene *scene = m_ctx.scene->getScene();
+    for (const auto &level : m_levels)
+      if (!scene->getChildStack()->getTopXsheet()->isLevelUsed(
+              level.second.getPointer()))
+        scene->getLevelSet()->removeLevel(level.second.getPointer());
+    notify();
+  }
+
+  int getSize() const override {
+    return sizeof(*this) + sizeof(m_levels[0]) * m_levels.size();
+  }
+
+  std::wstring getHistoryString() override {
+    if (m_levels.size() == 1)
+      return withArgs(
+          uiText("QObject",
+                 QT_TRANSLATE_NOOP("QObject", "Clone  Level : %1 > %2")),
+          {m_levels[0].first->getName(), m_levels[0].second->getName()});
+    std::wstring s =
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Clone  Levels : "));
+    for (const auto &level : m_levels)
+      s += level.first->getName() + L" > " + level.second->getName() + L", ";
+    return s;
+  }
+  int getHistoryType() override { return HistoryType::Xsheet; }
+
+private:
+  int colCount() const { return m_c1 - m_c0 + 1; }
+
+  void insertCells() const {
+    TXsheet *xsh = m_ctx.xsheet->getXsheet();
+    // a column that has nothing in it already is used as it is
+    m_insertedColumns.clear();
+    for (int c = m_c1 + 1; c <= m_c1 + colCount(); ++c)
+      if (!xsh->isColumnEmpty(c)) {
+        xsh->insertColumn(c);
+        m_insertedColumns.insert(c);
+      }
+
+    for (int c = m_c0; c <= m_c1; ++c)
+      for (int r = m_r0; r <= m_r1; ++r) {
+        const TXshCell cell = xsh->getCell(r, c);
+        for (const auto &level : m_levels)
+          if (!cell.isEmpty() && cell.m_level == level.first)
+            xsh->setCell(r, c + colCount(),
+                         TXshCell(level.second, cell.getFrameId()));
+      }
+  }
+
+  void notify() const {
+    m_ctx.xsheet->notifyXsheetChanged();
+    m_ctx.scene->setDirtyFlag(true);
+    m_ctx.scene->notifyCastChange();
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TLevelCmd::cloneLevels(int r0, int c0, int r1, int c1,
+                            const std::vector<TLevelClone> &clones,
+                            const TXsheetCmdContext &ctx) {
+  if (clones.empty()) return false;
+  std::vector<std::pair<TXshLevelP, TXshLevelP>> levels;
+  for (const TLevelClone &clone : clones)
+    levels.push_back(
+        {clone.level, clone.existing
+                          ? clone.existing
+                          : cloneLevel(clone, ctx.scene->getScene())});
+  TUndo *undo = new CloneLevelsUndo(r0, c0, r1, c1, levels, ctx);
+  undo->redo();
+  TUndoManager::manager()->add(undo);
+  return true;
 }

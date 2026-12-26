@@ -13,6 +13,7 @@
 
 #include <set>
 #include <string>
+#include <vector>
 
 #undef DVAPI
 #undef DVVAR
@@ -27,6 +28,7 @@
 class ToonzScene;
 class TXshColumn;
 class TXshLevel;
+class TXshSimpleLevel;
 
 //! The commands on the scene's levels, without Qt (steps 21b, 21d of
 //! doc/nexttoonz_core_noqt.md). The interface's LevelCmd
@@ -79,6 +81,25 @@ DVAPI TCmdResult removeUnusedLevelsFromCast(const TXsheetCmdContext &ctx);
 //! uses it.
 DVAPI TCmdResult removeLevelFromCast(TXshLevel *level, ToonzScene *scene,
                                      const TXsheetCmdContext &ctx);
+
+//! A level that some cells show, and what becomes of it.
+struct TLevelClone {
+  TXshSimpleLevel *level = nullptr;
+  std::set<TFrameId> frames;            //!< the ones the cells show
+  TFilePath path;                       //!< the clone's, decoded
+  TXshSimpleLevel *existing = nullptr;  //!< takes the clone's place
+};
+
+//! The levels these cells show, each with a path for its clone, which may be
+//! taken: the interface asks the user, and changes path or existing.
+DVAPI std::vector<TLevelClone> getLevelsToClone(int r0, int c0, int r1, int c1,
+                                                const TXsheetCmdContext &ctx);
+
+//! Puts, in as many columns after the cells, the same cells with the clones
+//! in place of their levels. False: there was nothing to clone.
+DVAPI bool cloneLevels(int r0, int c0, int r1, int c1,
+                       const std::vector<TLevelClone> &clones,
+                       const TXsheetCmdContext &ctx);
 
 }  // namespace TLevelCmd
 

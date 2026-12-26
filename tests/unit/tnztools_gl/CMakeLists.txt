@@ -15,6 +15,11 @@ add_executable(nexttoonz_tools_gl_tests
     tool_drawing_env.h
 )
 
+if(APPLE)
+    target_sources(nexttoonz_tools_gl_tests PRIVATE dark_appearance.mm)
+    target_link_libraries(nexttoonz_tools_gl_tests PRIVATE "-framework AppKit")
+endif()
+
 target_include_directories(nexttoonz_tools_gl_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib
     ${NEXTTOONZ_ROOT}/toonz/sources/include/toonzqt

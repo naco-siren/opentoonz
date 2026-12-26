@@ -6,15 +6,18 @@
 # given, without); the shell, installed in an iPad simulator, with
 # --dump-fx, through the same API. Each frame compared byte for byte; for
 # those that differ, how many pixels and by how much, and what the iPad said
-# it left out (the GPU effects and OpenCV's: placeholders there).
+# it left out (OpenCV's effects: placeholders there). The shader effects are
+# the CPU's on the iPad and without Qt, OpenGL's with Qt (step 9 of
+# doc/nexttoonz_phase3_canvas.md): those frames are the iPad's against the
+# desktop's without Qt.
 #
 #   tools/ios/compare_fx.sh <work dir> <engine tests with Qt> \
 #       [<engine tests without Qt>]
 #
 # The shell must be built (tools/ios/run_demo.sh, or --build-only);
 # NEXTTOONZ_IOS_DEMO_WORK says where (default build/ios-demo),
-# NEXTTOONZ_IOS_SIMULATOR which simulator (default the booted iPad). Ends
-# with 1 when a frame differs and the iPad said nothing about it.
+# NEXTTOONZ_IOS_SIMULATOR which simulator (default our own, "NextToonz iPad":
+# simulator.sh; shut down after if it was off). Ends with 1 when a frame differs and the iPad said nothing about it.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=${1:?usage: $0 <work dir> <engine tests with Qt> [<without Qt>]}
@@ -37,9 +40,10 @@ if [ -n "$noqt" ]; then
 fi
 
 echo "--- the iPad simulator"
-device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices booted |
-    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
-[ -n "$device" ] || { echo "no booted iPad simulator" >&2; exit 1; }
+. "$root/tools/ios/simulator.sh"
+trap ios_simulator_done EXIT
+ios_simulator_boot
+device=$ios_device
 xcrun simctl install "$device" "$app"
 xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
 xcrun simctl launch "$device" org.nexttoonz.demo --dump-fx "$work/ipad" \
@@ -84,7 +88,12 @@ for other, ext in (('ipad', '.bgra'), ('desktop_noqt', '.rgba')):
         if not os.path.exists(p):
             print(f'  {stem}: missing'); unexplained += 1; continue
         data = read(p)
-        d = compare(read(os.path.join(work, 'desktop', n)),
+        shader = stem.startswith('shader_fx')
+        cpu = os.path.join(work, 'desktop_noqt', n)
+        against = 'desktop'
+        if shader and other == 'ipad' and os.path.exists(cpu):
+            against = 'desktop_noqt'
+        d = compare(read(os.path.join(work, against, n)),
                     swapped(data) if ext == '.bgra' else data)
         if d is None:
             same += 1
@@ -92,7 +101,9 @@ for other, ext in (('ipad', '.bgra'), ('desktop_noqt', '.rgba')):
         said = os.path.join(folder, stem + '.txt')
         said = read(said).decode() if os.path.exists(said) else ''
         print(f'  {stem}: {d}' + (f'; said: {said}' if said else ''))
-        if other == 'ipad' and not said: unexplained += 1
+        if shader and against == 'desktop':
+            print('    (a shader effect: OpenGL against the CPU)')
+        elif other == 'ipad' and not said: unexplained += 1
     print(f'  same bytes: {same} of {len(names)} frames')
 sys.exit(1 if unexplained else 0)
 PY

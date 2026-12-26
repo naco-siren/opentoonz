@@ -1,5 +1,8 @@
 set(HEADERS
     include/stdfx/fxplaceholder.h
+    include/stdfx/shaderinterface.h
+    include/stdfx/shaderprograms.h
+    iwa_flowpaintbrushfx.h
     gradients.h
     hsvutil.h
     particles.h
@@ -96,6 +99,10 @@ set(HEADERS
 # since step 20g the build without Qt is this one too. The iPad build reads
 # this list (tests/unit/tnzcore/ios_core.sh), a line a file: no comments inside it.
 set(SOURCES
+    iwa_flowpaintbrushfx.cpp
+    shaderfx.cpp
+    shaderinterface.cpp
+    shaderprogramscpu.cpp
     adjustlevelsfx.cpp
     artcontourfx.cpp
     backlitfx.cpp

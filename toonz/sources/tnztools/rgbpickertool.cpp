@@ -21,7 +21,6 @@
 
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/dvdialog.h"
-#include "toonzqt/lutcalibrator.h"
 
 #include "tools/toolhandle.h"
 #include "tools/stylepicker.h"
@@ -430,13 +429,7 @@ void RGBPickerTool::passivePick() {
   TRectD area = TRectD(m_mousePixelPosition.x, m_mousePixelPosition.y,
                        m_mousePixelPosition.x, m_mousePixelPosition.y);
 
-  StylePicker picker(getViewer()->getDevPixRatio(), image);
-
-  if (LutManager::instance()->isValid()) m_viewer->bindFBO();
-
-  TPixel32 pix = picker.pickColor(area);
-
-  if (LutManager::instance()->isValid()) m_viewer->releaseFBO();
+  TPixel32 pix = StylePicker::averageColor(m_viewer->readPixels(convert(area)));
 
   QColor col((int)pix.r, (int)pix.g, (int)pix.b);
 
@@ -448,8 +441,6 @@ void RGBPickerTool::passivePick() {
 //---------------------------------------------------------
 
 void RGBPickerTool::pick() {
-  TImageP image = TImageP(getImage(false));
-
   TTool::Application *app = TTool::getApplication();
   TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
@@ -458,13 +449,8 @@ void RGBPickerTool::pick() {
 
   TRectD area = TRectD(m_mousePixelPosition.x - 1, m_mousePixelPosition.y - 1,
                        m_mousePixelPosition.x + 1, m_mousePixelPosition.y + 1);
-  StylePicker picker(getViewer()->getDevPixRatio(), image, palette);
-
-  if (LutManager::instance()->isValid()) m_viewer->bindFBO();
-
-  m_currentValue = picker.pickColor(area);
-
-  if (LutManager::instance()->isValid()) m_viewer->releaseFBO();
+  m_currentValue =
+      StylePicker::averageColor(m_viewer->readPixels(convert(area)));
 
   TXshSimpleLevel *level = app->getCurrentLevel()->getSimpleLevel();
   UndoPickRGBM *cmd = new UndoPickRGBM(palette, styleId, m_currentValue, level);
@@ -473,8 +459,6 @@ void RGBPickerTool::pick() {
 //---------------------------------------------------------
 
 void RGBPickerTool::pickRect() {
-  TImageP image = TImageP(getImage(false));
-
   TTool::Application *app = TTool::getApplication();
   TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
@@ -491,34 +475,24 @@ void RGBPickerTool::pickRect() {
   }
   m_selectingRect.empty();
   if (area.getLx() <= 1 || area.getLy() <= 1) return;
-  StylePicker picker(getViewer()->getDevPixRatio(), image, palette);
-
-  if (LutManager::instance()->isValid()) m_viewer->bindFBO();
-
-  m_currentValue = picker.pickColor(area);
-
-  if (LutManager::instance()->isValid()) m_viewer->releaseFBO();
+  m_currentValue =
+      StylePicker::averageColor(m_viewer->readPixels(convert(area)));
 }
 
 //---------------------------------------------------------
 
 void RGBPickerTool::pickStroke() {
-  TImageP image = TImageP(getImage(false));
-
   TTool::Application *app = TTool::getApplication();
   TPaletteHandle *ph      = app->getPaletteController()->getCurrentPalette();
   int styleId             = ph->getStyleIndex();
   TPalette *palette       = ph->getPalette();
   if (!palette) return;
 
-  StylePicker picker(getViewer()->getDevPixRatio(), image, palette);
   TStroke *stroke = new TStroke(*m_stroke);
 
-  if (LutManager::instance()->isValid()) m_viewer->bindFBO();
-
-  m_currentValue = picker.pickColor(stroke);
-
-  if (LutManager::instance()->isValid()) m_viewer->releaseFBO();
+  const TRect rect = convert(stroke->getBBox());
+  m_currentValue   = StylePicker::averageColor(m_viewer->readPixels(rect),
+                                               rect.getP00(), stroke);
 
   if (!(m_pickType.getValue() == POLYLINE_PICK)) {
     TXshSimpleLevel *level = app->getCurrentLevel()->getSimpleLevel();

@@ -469,6 +469,12 @@ public:
   void drawPolygon(const TTextService::Point *points, int count) override {
     paintPoints(points, count, true);
   }
+  void drawEllipse(const TTextService::Rect &r) override {
+    const CGPathRef path = CGPathCreateWithEllipseInRect(
+        CGRectMake(r.x, r.y, r.width, r.height), nullptr);
+    paintPath(path, true);
+    CGPathRelease(path);
+  }
   void fillRect(int x, int y, int width, int height,
                 const TPixel32 &color) override {
     setColor(m_context, color, false);
@@ -481,8 +487,9 @@ public:
     const Layout layout = layOut(m_font, rect, alignment, text);
     CGContextSaveGState(m_context);
     // text stays in its rectangle, as a QPainter's does
-    CGContextClipToRect(m_context,
-                        CGRectMake(rect.x, rect.y, rect.width, rect.height));
+    if (!(alignment & TTextService::TextDontClip))
+      CGContextClipToRect(m_context,
+                          CGRectMake(rect.x, rect.y, rect.width, rect.height));
     for (const PlacedLine &l : layout.lines)
       drawLineOfText(l.line, l.x, l.baseline);
     CGContextRestoreGState(m_context);
@@ -534,6 +541,16 @@ public:
     if (!text.empty())
       m.horizontalAdvance = (int)std::lround(widthOf(lineOf(f, text)));
     return m;
+  }
+
+  TTextService::Rect textBounds(const TTextService::Font &font,
+                                const std::wstring &text) const override {
+    // the height of the line, not of its glyphs: as Qt has it for Core Text
+    const Ref<CTFontRef> f = coreTextFont(resolve(font));
+    const FontMeasures measures(f);
+    return {0, -std::round(measures.ascent),
+            text.empty() ? 0 : std::round(widthOf(lineOf(f, text))),
+            std::round(measures.height())};
   }
 
   std::wstring fontDescription(const TTextService::Font &font) const override {

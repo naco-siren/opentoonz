@@ -1,0 +1,76 @@
+# frames of the whole sheet, keys of all columns, drawing substitution, notes, empty columns
+scene stage_showcase
+current 3 0
+do MI_InsertSceneFrame
+undo
+redo
+do MI_RemoveSceneFrame
+undo
+redo
+do MI_ToggleTaggedFrame
+do MI_RemoveSceneFrame
+undo
+redo
+lock 1 1
+do MI_InsertSceneFrame
+undo
+redo
+do MI_RemoveSceneFrame
+undo
+redo
+lock 1 0
+answer Removing them=>Remove Frames
+cells 2 0 4 1
+do MI_RemoveSelectedSceneFrames
+undo
+redo
+current 5 1
+do MI_InsertGlobalKeyframe
+undo
+redo
+do MI_RemoveGlobalKeyframe
+undo
+redo
+columns 1 2
+current 7 1
+do MI_InsertGlobalKeyframe
+undo
+redo
+do MI_RemoveGlobalKeyframe
+undo
+redo
+columns 0 1
+current 0 0
+do MI_RemoveGlobalKeyframe
+undo
+redo
+current 2 0
+do MI_NewNoteLevel
+undo
+redo
+do MI_NewNoteLevel
+undo
+redo
+cells 30 9 32 9
+rename - 1
+do MI_RemoveEmptyColumns
+undo
+redo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

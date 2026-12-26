@@ -256,6 +256,11 @@ typedef std::pair<HDC, HGLRC> TGlContext;
 typedef void *TGlContext;
 #endif
 
+//! What the current context shows in \p rect, from the bottom left.
+DVAPI TRaster32P tglReadPixels(const TRect &rect);
+
+//-----------------------------------------------------------------------------
+
 DVAPI TGlContext tglGetCurrentContext();
 DVAPI void tglMakeCurrent(TGlContext context);
 DVAPI void tglDoneCurrent(TGlContext context);

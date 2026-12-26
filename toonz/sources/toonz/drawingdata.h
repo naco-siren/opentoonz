@@ -15,9 +15,13 @@
 class DrawingData final : public DvMimeData, public DrawingDataCore {
 public:
   DrawingData() {}
-  DrawingData(const DrawingData *src) : DrawingDataCore(src) {}
+  DrawingData(const DrawingDataCore *src) : DrawingDataCore(src) {}
 
   DrawingData *clone() const override;
+
+  // Before the frames go in the level: asks which palette to keep when they
+  // are of another level. False: the user does not want them there.
+  bool askWhichPalette(TXshSimpleLevel *sl, bool &keepOriginalPalette) const;
 
   // data -> filmstrip
   // Asks which palette to keep when the frames are of another level, and says

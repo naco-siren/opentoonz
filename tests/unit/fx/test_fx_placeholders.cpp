@@ -37,7 +37,7 @@
 namespace {
 
 const char* const kGpuScenes[] = {"shader_fx", "fx_sweep_gpu_a",
-                                  "fx_sweep_gpuin_a", "fx_sweep_iwa_a"};
+                                  "fx_sweep_gpuin_a"};
 
 std::string readFile(const TFilePath& path) {
   std::ifstream in(::to_string(path.getWideString()), std::ios::binary);
@@ -67,6 +67,15 @@ std::multiset<std::string> placeholders(ToonzScene& scene) {
         types.insert(zc->getZeraryFx()->getFxType());
   }
   return types;
+}
+
+// (this program declares no shader fx: stdfx/shaderprograms.h)
+TRasterFx* placeholderIn(ToonzScene& scene, const std::string& type) {
+  TFxSet* fxs = scene.getXsheet()->getFxDag()->getInternalFxs();
+  for (int i = 0; i < fxs->getFxCount(); ++i)
+    if (fxs->getFx(i)->getFxType() == type)
+      return dynamic_cast<TRasterFx*>(fxs->getFx(i));
+  return nullptr;
 }
 
 std::vector<std::string> g_warnings;
@@ -113,30 +122,25 @@ TEST(FxPlaceholders, TheTypesAreTheScenesGpuFxs) {
 
   ToonzScene iwa;
   iwa.load(nexttoonz_test::fixturePath("scenes/fx_sweep_iwa_a.tnz"));
-  EXPECT_EQ(placeholders(iwa).count("STD_iwa_FlowPaintBrushFx"), 1u);
-  // the CPU fxs of that scene are the real ones
+  // the fxs of that scene are the real ones, but for OpenCV's where there is
+  // none
   for (const std::string& type : placeholders(iwa))
-    EXPECT_TRUE(type == "STD_iwa_FlowPaintBrushFx" || type == "STD_iwa_BloomFx")
-        << type;
+    EXPECT_EQ(type, "STD_iwa_BloomFx");
 }
 
 TEST(FxPlaceholders, DrawNothingAndSaySoOnce) {
   ToonzScene scene;
-  scene.load(nexttoonz_test::fixturePath("scenes/fx_sweep_iwa_a.tnz"));
-  TFxSet* fxs      = scene.getXsheet()->getFxDag()->getInternalFxs();
-  TRasterFx* brush = nullptr;
-  for (int i = 0; i < fxs->getFxCount(); ++i)
-    if (fxs->getFx(i)->getFxType() == "STD_iwa_FlowPaintBrushFx")
-      brush = dynamic_cast<TRasterFx*>(fxs->getFx(i));
-  ASSERT_TRUE(brush);
-  ASSERT_TRUE(FxPlaceholders::isPlaceholder(brush));
+  scene.load(nexttoonz_test::fixturePath("scenes/fx_sweep_gpuin_a.tnz"));
+  TRasterFx* blend = placeholderIn(scene, "SHADER_HSLBlendGPU");
+  ASSERT_TRUE(blend);
+  ASSERT_TRUE(FxPlaceholders::isPlaceholder(blend));
   // its ports, connected as in the file
-  EXPECT_EQ(brush->getInputPortCount(), 4);
+  EXPECT_EQ(blend->getInputPortCount(), 2);
 
-  // where its inputs are (they are there on frame 11 only), so that a
-  // render comes to it
+  // where its inputs are (they are there on frame 1 only), so that a render
+  // comes to it
   TRectD box;
-  EXPECT_TRUE(brush->getBBox(10, box, TRenderSettings()));
+  EXPECT_TRUE(blend->getBBox(0, box, TRenderSettings()));
   EXPECT_FALSE(box.isEmpty());
 
   g_warnings.clear();
@@ -144,23 +148,23 @@ TEST(FxPlaceholders, DrawNothingAndSaySoOnce) {
   TRaster32P ras(16, 8);
   ras->fill(TPixel32::Red);
   TTile tile(ras);
-  DoCompute::call(brush, tile, 0, TRenderSettings());
-  DoCompute::call(brush, tile, 1, TRenderSettings());
+  DoCompute::call(blend, tile, 0, TRenderSettings());
+  DoCompute::call(blend, tile, 1, TRenderSettings());
   setMessageSink(previous);
   for (int y = 0; y < ras->getLy(); ++y)
     for (int x = 0; x < ras->getLx(); ++x)
       ASSERT_EQ(ras->pixels(y)[x], TPixel32::Transparent);
   ASSERT_EQ(g_warnings.size(), 1u);
-  EXPECT_NE(g_warnings[0].find("STD_iwa_FlowPaintBrushFx"), std::string::npos)
+  EXPECT_NE(g_warnings[0].find("SHADER_HSLBlendGPU"), std::string::npos)
       << g_warnings[0];
 
   // a clone is a placeholder with the same ports and parameters
-  TFxP copy = brush->clone(false);
+  TFxP copy = blend->clone(false);
   EXPECT_TRUE(FxPlaceholders::isPlaceholder(copy.getPointer()));
-  EXPECT_EQ(copy->getFxType(), "STD_iwa_FlowPaintBrushFx");
-  EXPECT_EQ(copy->getInputPortCount(), 4);
-  for (int p = 0; p < 4; ++p)
-    EXPECT_EQ(copy->getInputPortName(p), brush->getInputPortName(p));
+  EXPECT_EQ(copy->getFxType(), "SHADER_HSLBlendGPU");
+  EXPECT_EQ(copy->getInputPortCount(), 2);
+  for (int p = 0; p < 2; ++p)
+    EXPECT_EQ(copy->getInputPortName(p), blend->getInputPortName(p));
 }
 
 TEST(FxPlaceholders, InstallingTwiceIsOnce) {

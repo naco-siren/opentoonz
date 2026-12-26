@@ -27,6 +27,8 @@
 
 // TnzLib includes
 #include "toonz/tscenehandle.h"
+#include "toonz/tkeyframecmd.h"
+#include "toonz/tsheetcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tcelldrag.h"
@@ -214,67 +216,13 @@ XsheetGUI::DragTool *XsheetGUI::DragTool::makeSelectionTool(
 }
 
 //-----------------------------------------------------------------------------
-namespace {
-
-class UndoPlayRangeModifier final : public TUndo {
-  int m_oldR0, m_oldR1, m_newR0, m_newR1, m_newStep, m_oldStep;
-
-public:
-  UndoPlayRangeModifier(int oldR0, int newR0, int oldR1, int newR1, int oldStep,
-                        int newStep, bool oldEnabled, bool newEnabled)
-      : m_oldR0(oldR0)
-      , m_newR0(newR0)
-      , m_oldR1(oldR1)
-      , m_newR1(newR1)
-      , m_oldStep(oldStep)
-      , m_newStep(newStep) {}
-
-  void undo() const override {
-    XsheetGUI::setPlayRange(m_oldR0, m_oldR1, m_oldStep, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    XsheetGUI::setPlayRange(m_newR0, m_newR1, m_newStep, false);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    if (m_oldR0 < 0 || m_oldR1 < 0)
-      return (QObject::tr("Modify Play Range  : %1 - %2")
-          .arg(QString::number(m_newR0 + 1))
-          .arg(QString::number(m_newR1 + 1))).toStdWString();
-
-    return (QObject::tr("Modify Play Range  : %1 - %2  >  %3 - %4")
-        .arg(QString::number(m_oldR0 + 1))
-        .arg(QString::number(m_oldR1 + 1))
-        .arg(QString::number(m_newR0 + 1))
-        .arg(QString::number(m_newR1 + 1))).toStdWString();
-  }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-}  // namespace
-
-//-----------------------------------------------------------------------------
 
 void XsheetGUI::setPlayRange(int r0, int r1, int step, bool withUndo) {
-  if (r0 > r1) {
-    r0 = 0;
-    r1 = -1;
-  }
-  if (withUndo) {
-    int oldR0, oldR1, oldStep;
-    XsheetGUI::getPlayRange(oldR0, oldR1, oldStep);
-    TUndoManager::manager()->add(new UndoPlayRangeModifier(
-        oldR0, r0, oldR1, r1, oldStep, step, true, true));
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  }
-  ToonzScene *scene = TApp::instance()->getCurrentScene()->getScene();
-  scene->getProperties()->getPreviewProperties()->setRange(r0, r1, step);
-  TApp::instance()->getCurrentScene()->notifySceneChanged();
+  const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
+  if (withUndo)
+    TSheetCmd::setPlayRange({r0, r1, step}, ctx);
+  else
+    TSheetCmd::setPlayRangeWithoutUndo({r0, r1, step}, ctx);
 }
 
 //-----------------------------------------------------------------------------
@@ -365,69 +313,6 @@ XsheetGUI::DragTool *XsheetGUI::DragTool::makeLevelExtenderTool(
 }
 
 //=============================================================================
-// LevelExtender DragTool
-//-----------------------------------------------------------------------------
-
-namespace {
-//-----------------------------------------------------------------------------
-
-//=============================================================================
-// SoundLevelModifierUndo
-//-----------------------------------------------------------------------------
-
-class SoundLevelModifierUndo final : public TUndo {
-  int m_col;
-  TXshSoundColumnP m_newSoundColumn;
-  TXshSoundColumnP m_oldSoundColumn;
-
-  TXsheetHandle *m_xshHandle;
-
-public:
-  SoundLevelModifierUndo(int col, TXshSoundColumn *oldSoundColumn)
-      : m_col(col), m_newSoundColumn(), m_oldSoundColumn(oldSoundColumn) {
-    m_xshHandle = TApp::instance()->getCurrentXsheet();
-  }
-
-  void setNewColumn(TXshSoundColumn *newSoundcolumn) {
-    m_newSoundColumn = dynamic_cast<TXshSoundColumn *>(newSoundcolumn->clone());
-  }
-
-  TXshSoundColumn *getColumn() const {
-    TXsheet *xsh       = m_xshHandle->getXsheet();
-    TXshColumn *column = xsh->getColumn(m_col);
-    assert(column);
-    // La colonna sound deve esserci, metto un controllo di sicurezza.
-    TXshSoundColumn *soundColumn = column->getSoundColumn();
-    assert(soundColumn);
-    return soundColumn;
-  }
-
-  void undo() const override {
-    TXshSoundColumn *soundColumn = getColumn();
-    if (!soundColumn) return;
-    soundColumn->assignLevels(m_oldSoundColumn.getPointer());
-    m_xshHandle->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    TXshSoundColumn *soundColumn = getColumn();
-    if (!soundColumn) return;
-    soundColumn->assignLevels(m_newSoundColumn.getPointer());
-    m_xshHandle->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Modify Sound Level")).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-}  // namespace
-
-//=============================================================================
 // SoundLevelModifierTool
 //-----------------------------------------------------------------------------
 
@@ -435,7 +320,6 @@ class SoundLevelModifierTool final : public XsheetGUI::DragTool {
   int m_col;
   int m_firstRow;
   TXshSoundColumnP m_oldColumn;
-  SoundLevelModifierUndo *m_undo;
 
   enum ModifierType {
     UNKNOWN_TYPE = 0,
@@ -449,8 +333,7 @@ public:
       , m_col(-1)
       , m_firstRow(-1)
       , m_oldColumn()
-      , m_modifierType(UNKNOWN_TYPE)
-      , m_undo(0) {}
+      , m_modifierType(UNKNOWN_TYPE) {}
 
   ModifierType getType(int r0, int r1, int delta) {
     if (m_firstRow == r0 && m_firstRow == r1) {
@@ -468,8 +351,6 @@ public:
     return UNKNOWN_TYPE;
   }
 
-  ~SoundLevelModifierTool() { delete m_undo; }
-
   TXshSoundColumn *getColumn() const {
     TXshColumn *column = getViewer()->getXsheet()->getColumn(m_col);
     assert(column);
@@ -485,7 +366,6 @@ public:
     TXshSoundColumn *soundColumn = getColumn();
     if (!soundColumn) return;
     m_oldColumn = dynamic_cast<TXshSoundColumn *>(soundColumn->clone());
-    m_undo      = new SoundLevelModifierUndo(m_col, m_oldColumn.getPointer());
     getViewer()->update();
   }
 
@@ -520,22 +400,12 @@ public:
 
   void onRelease(const CellPosition &pos) override {
     int row = pos.frame();
-    if (row - m_firstRow == 0) {
-      m_undo = 0;
-      return;
-    }
-
-    TXshColumn *column           = getViewer()->getXsheet()->getColumn(m_col);
+    if (row == m_firstRow) return;
     TXshSoundColumn *soundColumn = getColumn();
     if (!soundColumn) return;
-
     soundColumn->updateCells(row, 1);
-
-    m_undo->setNewColumn(soundColumn);
-    TUndoManager::manager()->add(m_undo);
-    m_undo = 0;
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+    TSheetCmd::addSoundLevelsUndo(m_col, m_oldColumn.getPointer(),
+                                  TApp::instance()->getXsheetCmdContext());
   }
 };
 
@@ -616,54 +486,6 @@ namespace {
 //-----------------------------------------------------------------------------
 
 //=============================================================================
-// KeyFrameHandleUndo
-//-----------------------------------------------------------------------------
-
-class KeyFrameHandleUndo final : public TUndo {
-  TStageObjectId m_objId;
-  int m_row;
-  TStageObject::Keyframe m_oldKeyframe, m_newKeyframe;
-
-public:
-  KeyFrameHandleUndo(TStageObjectId id, int row) : m_objId(id), m_row(row) {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
-    m_oldKeyframe = pegbar->getKeyframe(m_row);
-  }
-
-  void onAdd() override {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
-    m_newKeyframe = pegbar->getKeyframe(m_row);
-  }
-
-  void setKeyframe(const TStageObject::Keyframe &k) const {
-    TStageObject *pegbar =
-        TApp::instance()->getCurrentXsheet()->getXsheet()->getStageObject(
-            m_objId);
-    assert(pegbar);
-    pegbar->setKeyframeWithoutUndo(m_row, k);
-    TApp::instance()->getCurrentObject()->notifyObjectIdChanged(false);
-  }
-
-  void undo() const override { setKeyframe(m_oldKeyframe); }
-  void redo() const override { setKeyframe(m_newKeyframe); }
-  int getSize() const override { return sizeof *this; }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Move keyframe handle  : %1  Handle of the keyframe %2")
-        .arg(QString::fromStdString(m_objId.toString()))
-        .arg(QString::number(m_row + 1))).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//=============================================================================
 // KeyFrameHandleMoverTool
 //-----------------------------------------------------------------------------
 
@@ -676,7 +498,7 @@ private:
   TStageObject::Keyframe m_k;
   int m_startRow;  // E' la riga corrispondente alla key della handle corrente!
   HandleType m_handleType;
-  KeyFrameHandleUndo *m_undo;
+  TKeyframeCmd::ObjectKeyframes m_before;
   int m_r0, m_r1;  // m_r0 e' la riga in cui si clicca, m_r1 e' la riga che
                    // varia nel drag
   bool m_enable;
@@ -707,7 +529,7 @@ public:
     m_stageObject = xsh->getStageObject(objId);
     assert(m_stageObject);
     m_k    = m_stageObject->getKeyframe(m_startRow);
-    m_undo = new KeyFrameHandleUndo(objId, m_startRow);
+    m_before.add(objId, xsh);
   }
 
   void onDrag(const CellPosition &pos) override {
@@ -736,12 +558,10 @@ public:
   void onRelease(const CellPosition &pos) override {
     int row = pos.frame(), col = pos.layer();
     if (!m_enable) return;
-    if (m_r0 == m_r1)
-      delete m_undo;
-    else {
-      TUndoManager::manager()->add(m_undo);
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-    }
+    if (m_r0 != m_r1)
+      TKeyframeCmd::addKeyframeHandleUndo(
+          m_stageObject->getId(), m_startRow, m_before,
+          TApp::instance()->getXsheetCmdContext());
   }
 };
 
@@ -1015,9 +835,8 @@ public:
     int newR0, newR1, newStep;
     XsheetGUI::getPlayRange(newR0, newR1, newStep);
     if (m_oldR0 != newR0 || m_oldR1 != newR1) {
-      TUndoManager::manager()->add(new UndoPlayRangeModifier(
-          m_oldR0, newR0, m_oldR1, newR1, m_oldStep, newStep, true, true));
-      TApp::instance()->getCurrentScene()->setDirtyFlag(true);
+      TSheetCmd::addPlayRangeUndo({m_oldR0, m_oldR1, m_oldStep},
+                                  TApp::instance()->getXsheetCmdContext());
     }
     refreshRowsArea();
   }
@@ -1240,39 +1059,6 @@ XsheetGUI::DragTool *XsheetGUI::DragTool::makeColumnMoveTool(
 //  Parent Change
 //-----------------------------------------------------------------------------
 
-class ChangePegbarParentUndo final : public TUndo {
-  TStageObjectId m_oldParentId;
-  TStageObjectId m_newParentId;
-  TStageObjectId m_child;
-
-public:
-  ChangePegbarParentUndo(const TStageObjectId &child,
-                         const TStageObjectId &oldParentId,
-                         const TStageObjectId &newParentId)
-      : m_oldParentId(oldParentId)
-      , m_newParentId(newParentId)
-      , m_child(child) {}
-
-  void undo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    xsh->setStageObjectParent(m_child, m_oldParentId);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  void redo() const override {
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
-    xsh->setStageObjectParent(m_child, m_newParentId);
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Change Pegbar")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
 class ChangePegbarParentDragTool final : public XsheetGUI::DragTool {
   int m_firstCol, m_lastCol;
 
@@ -1285,8 +1071,6 @@ public:
   }
   void onDrag(const CellPosition &pos) override { m_lastCol = pos.layer(); }
   void onRelease(const CellPosition &pos) override {
-    // TUndoManager::manager()->add(new ColumnMoveUndo(indices, delta));
-    TXsheet *xsh = TApp::instance()->getCurrentXsheet()->getXsheet();
     TStageObjectId columnId(getViewer()->getObjectId(m_firstCol));
     if (m_firstCol == -1)
       columnId = TStageObjectId::CameraId(
@@ -1310,14 +1094,9 @@ public:
       parentId = TStageObjectId::NoneId;
     }
 
-    if (parentId == xsh->getStageObjectParent(columnId)) return;
-    TUndoManager::manager()->add(new ChangePegbarParentUndo(
-        columnId, xsh->getStageObjectParent(columnId), parentId));
-    TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-
-    xsh->setStageObjectParent(columnId, parentId);
-    getViewer()->update();
-    TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
+    if (TSheetCmd::linkTo(columnId, parentId,
+                          TApp::instance()->getXsheetCmdContext()))
+      getViewer()->update();
   }
 };
 

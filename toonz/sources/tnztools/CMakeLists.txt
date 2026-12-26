@@ -204,9 +204,14 @@ _find_toonz_library(EXTRA_LIBS "tnzcore;tnzbase;tnzext;toonzlib;toonzqt")
 target_link_libraries(tnztools Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network ${EXTRA_LIBS} ${MYPAINT_LIB_LDFLAGS})
 
 # The tools draw through a TToolPainter (step 7 of
-# doc/nexttoonz_phase3_canvas.md); only the style picker still renders with
-# OpenGL, off screen (tofflinegl.h).
-target_link_libraries(tnztools tnzglview)
+# doc/nexttoonz_phase3_canvas.md): no library with OpenGL is linked here
+# (ci-scripts/check_core_links.sh). toonzqt, for the options bar, brings its
+# own to the command line: what is not used stays out.
+if(BUILD_ENV_APPLE)
+    set_property(TARGET tnztools APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-dead_strip_dylibs")
+elseif(UNIX)
+    set_property(TARGET tnztools APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--as-needed")
+endif()
 # DVGui::warning, in tfarm since step 13c
 target_link_libraries(tnztools tfarm)
 # The core's members with Qt types (step 20c of doc/nexttoonz_core_noqt.md)

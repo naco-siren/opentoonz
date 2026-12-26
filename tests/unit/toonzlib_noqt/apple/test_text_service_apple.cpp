@@ -160,6 +160,42 @@ TEST(AppleTextService, ShapesAndStraightPixels) {
     }
 }
 
+// What the tools' bubbles and hooks need.
+TEST(AppleTextService, BoundsOfATextAndEllipses) {
+  const Font font = pixels(13);
+  const Rect r    = apple().textBounds(font, L"Linking");
+  EXPECT_EQ(r.x, 0);
+  EXPECT_LT(r.y, -8) << "from the base line up";
+  EXPECT_GT(r.y + r.height, 0) << "and down";
+  EXPECT_GT(r.width, 30);
+  EXPECT_EQ(apple().textBounds(font, L"").width, 0);
+
+  // text higher than its rectangle: cut, or not
+  const auto rows = [&](int flags) {
+    TRaster32P ras = empty(100, 60);
+    {
+      const std::unique_ptr<Painter> p = apple().paintOn(ras, true);
+      p->setFont(pixels(30));
+      p->drawText({10, 28, 80, 4}, AlignCenter | flags, L"H");
+    }
+    return inked(ras).getLy();
+  };
+  EXPECT_LE(rows(0), 4);
+  EXPECT_GT(rows(TextDontClip), 15);
+
+  TRaster32P ras = empty(20, 20);
+  {
+    const std::unique_ptr<Painter> p = apple().paintOn(ras, true);
+    p->setPen(TPixel32(255, 0, 0));
+    p->setBrush(TPixel32(0, 0, 255));
+    p->drawEllipse({5, 5, 10, 10});
+  }
+  EXPECT_EQ(ras->pixels(10)[10], TPixel32(0, 0, 255));
+  EXPECT_EQ(ras->pixels(5)[5].m, 0) << "a corner";
+  EXPECT_EQ(ras->pixels(10)[5].r, 255);
+  EXPECT_NEAR(inked(ras).getLx(), 11, 1);
+}
+
 TEST(AppleTextService, ReadsPicturesTheRightWayUp) {
   const std::unique_ptr<Image> none = apple().readImage(TFilePath("/no/such"));
   ASSERT_TRUE(none);

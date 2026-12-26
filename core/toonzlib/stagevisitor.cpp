@@ -185,10 +185,10 @@ void Picker::onImage(const Stage::Player &player) {
     TRaster32P ras = ri->getRaster();
     if (!ras) return;
 
-    ras->lock();
     TPointD pp = player.m_dpiAff.inv() * point + ras->getCenterD();
     TPoint p(tround(pp.x), tround(pp.y));
     if (!ras->getBounds().contains(p)) return;
+    ras->lock();
 
     TPixel32 *pix = ras->pixels(p.y);
     if (pix[p.x].m != 0) picked = true;
@@ -214,10 +214,10 @@ void Picker::onImage(const Stage::Player &player) {
     TRasterCM32P ras = ti->getRaster();
     if (!ras) return;
 
-    ras->lock();
     TPointD pp = player.m_dpiAff.inv() * point + ras->getCenterD();
     TPoint p(tround(pp.x), tround(pp.y));
     if (!ras->getBounds().contains(p)) return;
+    ras->lock();
 
     TPixelCM32 *pix = ras->pixels(p.y) + p.x;
     if (!pix->isPurePaint() || pix->getPaint() != 0) picked = true;

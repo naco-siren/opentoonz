@@ -6,6 +6,9 @@
 // tcg includes
 #include "../mesh.h"
 
+// STD includes
+#include <algorithm>
+
 namespace tcg {
 
 //************************************************************************

@@ -4,7 +4,6 @@
 #include "trasterimage.h"
 #include "ttoonzimage.h"
 #include "tvectorimage.h"
-#include "drawutil.h"
 
 // TnzLib includes
 #include "toonz/toonzscene.h"
@@ -27,7 +26,7 @@
 
 #include "vectorizerswatch.h"
 #include "toonz/txshcell.h"
-#include "tgl.h"
+#include "toonz/viewer/imagepicture.h"
 
 //*****************************************************************************
 //    Local namespace stuff
@@ -339,65 +338,20 @@ bool VectorizerSwatchArea::Swatch::event(QEvent *e) {
 
 //-----------------------------------------------------------------------------
 
-void VectorizerSwatchArea::Swatch::paintGL() {
-  applyDeviceViewport();
-  if (isEnabled()) {
-    drawBackground();
-
-    if (m_img) {
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-      pushGLWorldCoordinates();
-      draw(m_img);
-      if (m_drawVectors) drawVectors();
-      popGLCoordinates();
-
-      glDisable(GL_BLEND);
-    }
-    if (m_drawInProgress) drawInProgress();
-  } else {
-    glClearColor(0.6, 0.6, 0.6, 1.0);
-    glClear(GL_COLOR_BUFFER_BIT);
+void VectorizerSwatchArea::Swatch::paint(ImagePicture::Surface &surface) {
+  if (!isEnabled()) {
+    surface.clear(TCanvasColor(0.6f, 0.6f, 0.6f));
+    return;
   }
-}
-
-//-----------------------------------------------------------------------------
-
-void VectorizerSwatchArea::Swatch::drawVectors() {
-  TVectorImageP vi(m_img);
-  if (vi) {
-    glColor3d(1.0, 0.0, 0.0);
-
-    double pixelSize = sqrt(tglGetPixelSize2());
-    for (int i = 0; i < (int)vi->getStrokeCount(); ++i) {
-      TStroke *stroke = vi->getStroke(i);
-      drawStrokeCenterline(*stroke, pixelSize);
-    }
-  }
-}
-
-//-----------------------------------------------------------------------------
-
-void VectorizerSwatchArea::Swatch::drawInProgress() {
-  glColor3d(1.0, 0.0, 0.0);
-  glLineWidth(3.0);
-
-  pushGLWinCoordinates();
-
-  glBegin(GL_LINE_STRIP);
-
-  glVertex2d(0.5, 0.5);
-  glVertex2d(width() - 0.5, 0.5);
-  glVertex2d(width() - 0.5, height() - 0.5);
-  glVertex2d(0.5, height() - 0.5);
-  glVertex2d(0.5, 0.5);
-
-  glEnd();
-
-  popGLCoordinates();
-
-  glLineWidth(1.0);
+  drawBackground(surface);
+  draw(surface, m_img);
+  const TVectorImageP vi = m_img;
+  if (vi && m_drawVectors)
+    ImagePicture::drawCenterlinesOnPlane(surface, *vi, viewAff());
+  if (m_drawInProgress)
+    surface.drawOnCanvas([&](TCanvas &canvas) {
+      ImagePicture::drawWorkingFrame(canvas, surface.getSize());
+    });
 }
 
 //*****************************************************************************

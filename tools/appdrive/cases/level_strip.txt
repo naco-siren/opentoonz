@@ -1,0 +1,194 @@
+# the level strip: reverse, swing, step, each, insert, paste into, merge, expose, inbetween
+scene raster_png_basic
+answer Do you want to=>Yes
+answer Replace palette=>Keep original palette
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+tool T_Brush
+frames v 1
+draw -20 -10 20 10
+frames v 2
+draw -20 10 20 -10
+frames t 1
+draw -20 -10 20 10
+frames t 2
+draw -20 10 20 -10
+frames r 1
+draw -20 -10 20 10
+frames r 2
+draw -20 10 20 -10
+frames v 1 2
+do MI_Reverse
+undo
+redo
+frames v 1 2
+do MI_Swing
+undo
+redo
+frames v 1 2
+do MI_Step2
+undo
+redo
+frames v 1 2
+do MI_Step3
+undo
+redo
+frames v 1 2
+do MI_Each2
+undo
+redo
+frames v 1 2
+do MI_Insert
+undo
+redo
+frames v 1 2
+do MI_ExposeResource
+undo
+redo
+frames v 1
+do MI_Copy
+frames v 2
+do MI_PasteInto
+undo
+redo
+frames v 2
+do MI_MergeFrames
+undo
+redo
+frames v 2
+do MI_Paste
+undo
+redo
+frames t 1 2
+do MI_Reverse
+undo
+redo
+frames t 1 2
+do MI_Swing
+undo
+redo
+frames t 1 2
+do MI_Step2
+undo
+redo
+frames t 1 2
+do MI_Step3
+undo
+redo
+frames t 1 2
+do MI_Each2
+undo
+redo
+frames t 1 2
+do MI_Insert
+undo
+redo
+frames t 1 2
+do MI_ExposeResource
+undo
+redo
+frames t 1
+do MI_Copy
+frames t 2
+do MI_PasteInto
+undo
+redo
+frames t 2
+do MI_MergeFrames
+undo
+redo
+frames t 2
+do MI_Paste
+undo
+redo
+frames r 1 2
+do MI_Reverse
+undo
+redo
+frames r 1 2
+do MI_Swing
+undo
+redo
+frames r 1 2
+do MI_Step2
+undo
+redo
+frames r 1 2
+do MI_Step3
+undo
+redo
+frames r 1 2
+do MI_Each2
+undo
+redo
+frames r 1 2
+do MI_Insert
+undo
+redo
+frames r 1 2
+do MI_ExposeResource
+undo
+redo
+frames r 1
+do MI_Copy
+frames r 2
+do MI_PasteInto
+undo
+redo
+frames r 2
+do MI_MergeFrames
+undo
+redo
+frames r 2
+do MI_Paste
+undo
+redo
+frames v 1 2 3
+do MI_Copy
+frames t 1
+do MI_Paste
+undo
+redo
+frames t 3
+do MI_MergeFrames
+undo
+redo
+frames v 1
+do MI_Cut
+undo
+redo
+frames t 2
+do MI_PasteInto
+undo
+redo
+cells 0 5 0 5
+do MI_Paste
+undo
+redo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

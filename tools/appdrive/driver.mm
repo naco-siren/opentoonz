@@ -10,9 +10,10 @@
 #include "cellselection.h"
 #include "columnselection.h"
 #include "expressionreferencemanager.h"
-#include "filmstripcommand.h"
 #include "filmstripselection.h"
 #include "iocommand.h"
+#include "keyframeselection.h"
+#include "subscenecommand.h"
 #include "levelcommand.h"
 #include "menubarcommandids.h"
 #include "sceneviewer.h"
@@ -20,6 +21,7 @@
 #include "tproperty.h"
 #include "tools/tool.h"
 #include "tools/toolhandle.h"
+#include "toonz/tdrawingcmd.h"
 #include "toonz/childstack.h"
 #include "toonz/fxdag.h"
 #include "toonz/levelset.h"
@@ -73,6 +75,7 @@
 #include <QMouseEvent>
 #include <QOpenGLWidget>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QThread>
 #include <QTimer>
 #include <cstdio>
@@ -407,8 +410,14 @@ struct Driver : QObject {
     for (const QString &rule : answers)
       if (l.join(" | ").contains(rule.section("=>", 0, 0))) { want = rule.section("=>", 1); break; }
     if (at < 0 && want.isEmpty()) want = "Change Project";
+    const QString answer = want;
+    if (want.contains("+")) {  // first the n-th of the choices above the buttons
+      QRadioButton *choice = m->findChildren<QRadioButton *>().value(want.section("+", 0, 0).toInt() - 1);
+      if (choice) choice->setChecked(true);
+      want = want.section("+", 1);
+    }
     for (QPushButton *b : buttons)
-      if (b->text() == want) { say("  ANSWER " + want); b->click(); return; }
+      if (b->text() == want) { say("  ANSWER " + answer); b->click(); return; }
     if (QDialog *d = qobject_cast<QDialog *>(m)) d->reject(); else m->close();
   }
 
@@ -476,6 +485,21 @@ struct Driver : QObject {
       app()->getCurrentColumn()->setColumnIndex(I(1));
       for (int i = 1; i < a.size(); ++i) s->selectColumn(I(i), true);
       s->makeCurrent();
+    } else if (v == "keyframes") {  // keyframes <row>,<column>...: those, whether there is one or not
+      TKeyframeSelection *s = viewer()->getKeyframeSelection();
+      s->selectNone();
+      app()->getCurrentFrame()->setFrame(a.value(1).section(',', 0, 0).toInt());
+      app()->getCurrentColumn()->setColumnIndex(a.value(1).section(',', 1).toInt());
+      for (int i = 1; i < a.size(); ++i) s->select(a[i].section(',', 0, 0).toInt(), a[i].section(',', 1).toInt());
+      s->makeCurrent();
+    } else if (v == "rename") {  // rename <level|-> <frame> [<level|-> <frame>]...: the selected cells, as typed; several: a column each
+      QList<TXshCell> to;
+      for (int i = 1; i + 1 < a.size(); i += 2) {
+        TXshLevel *l = level(a[i]);
+        to << (l ? TXshCell(l, fid(a[i + 1])) : TXshCell());
+      }
+      TCellSelection *s = viewer()->getCellSelection();
+      if (to.size() == 1) s->renameCells(to[0]); else s->renameMultiCells(to);
     } else if (v == "frames") {  // frames <level> <frame>...
       TXshLevel *l = level(a.value(1));
       if (!l) return "no such level";
@@ -492,7 +516,7 @@ struct Driver : QObject {
     } else if (v == "addframes") {  // addframes <from> <to> <step>: the popup's OK
       TXshSimpleLevel *l = app()->getCurrentLevel()->getSimpleLevel();
       if (!l) return "no level";
-      FilmstripCmd::addFrames(l, I(1), I(2), I(3));
+      TDrawingCmd::addFrames(l, I(1), I(2), I(3), app()->getXsheetCmdContext());
     } else if (v == "put") {  // put <row> <column> <level|-> <frame> <count>: no undo
       TXshLevel *l = level(a.value(3));
       for (int i = 0; i < I(5); ++i) sheet()->setCell(I(1) + i, I(2), l ? TXshCell(l, fid(a[4])) : TXshCell());

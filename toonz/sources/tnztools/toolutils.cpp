@@ -5,10 +5,11 @@
 #include "toonzqt/imageutils.h"
 #include "trop.h"
 #include "tools/tool.h"
-#include "tools/toolviewer.h"
 #include "tstroke.h"
 #include "timageinfo.h"
 #include "timagecache.h"
+#include "ttextservice.h"
+#include "tconvert.h"
 
 #include "toonz/txsheethandle.h"
 #include "toonz/tframehandle.h"
@@ -48,8 +49,6 @@
 
 #include <QPainter>
 #include <QPainterPath>
-#include <QFont>
-#include <QFontMetrics>
 
 //****************************************************************************************
 //    Local namespace
@@ -346,46 +345,41 @@ QRadialGradient ToolUtils::getBrushPad(int size, double hardness) {
   return rd;
 }
 
+// A half goes up, below zero too, as qRound() has it.
+static int toPixels(double x) { return tfloor(x + 0.5); }
+
 //-----------------------------------------------------------------------------
 
-void ToolUtils::drawCursor(TToolViewport *viewer, TTool *tool, TPointD pos,
-                           int toolCursorId, bool addOffSet) {
-  if (!viewer || !tool) return;
+void ToolUtils::drawCursor(TToolPainter &painter, TToolViewport *viewer,
+                           TPointD pos, int toolCursorId, bool addOffSet) {
+  if (!viewer) return;
   if (addOffSet) {
     pos.x += 0.5;
     pos.y += 0.5;
   }
-  QCursor cursor       = getToolCursor(toolCursorId);
-  QPixmap cursorPixmap = cursor.pixmap();
-  if (cursorPixmap.isNull()) return;
+  const QCursor cursor = getToolCursor(toolCursorId);
+  QImage image         = cursor.pixmap().toImage();
+  if (image.isNull()) return;
+  image = image.convertToFormat(QImage::Format_ARGB32);
 
-  // (this draws on the widget of the Qt application, with Qt's painter)
-  TToolViewer *w = dynamic_cast<TToolViewer *>(viewer);
-  if (!w) return;
+  // the size it has as a cursor
+  const double scale = viewer->getDevPixRatio() / image.devicePixelRatio();
+  image.setDevicePixelRatio(1);
+  if (scale != 1)
+    image = image.scaled(toPixels(image.width() * scale),
+                         toPixels(image.height() * scale));
 
-  TPointD dpiScale = viewer->getDpiScale();
-  TPointD scPos(pos.x * dpiScale.x, pos.y * dpiScale.y);
+  const TRaster32P picture(image.width(), image.height(),
+                           image.bytesPerLine() / 4, (TPixel32 *)image.bits());
+  const QPointF hot = QPointF(cursor.hotSpot()) * viewer->getDevPixRatio();
+  drawPicture(painter, pos, TPointD(-hot.x(), hot.y() - image.height()),
+              picture);
 
-  // worldToPos() gives device pixels with the origin at the bottom-left;
-  // the painter below works in logical pixels with the origin at the top.
-  TPointD brushWinD = viewer->worldToPos(tool->getMatrix() * scPos);
-  QPointF brushWin(brushWinD.x, w->height() - brushWinD.y);
-  brushWin /= viewer->getDevPixRatio();
-
-  QPoint hot = cursor.hotSpot();
-  // logical size of the pixmap
-  QSizeF cursorSize =
-      QSizeF(cursorPixmap.size()) / cursorPixmap.devicePixelRatioF();
-
-  QPainter painter(w);
-  static QPointF oldBrushWin;
-  // aligned outwards, since the cursor is drawn at a fractional position
-  QRect dirtyRect =
-      QRectF(oldBrushWin - QPointF(hot), cursorSize).toAlignedRect();
-  w->update(dirtyRect.adjusted(-1, -1, 1, 1));
-  oldBrushWin = brushWin;
-
-  painter.drawPixmap(brushWin - QPointF(hot), cursorPixmap);
+  // the tools have only the ink of the brush drawn again
+  static TPointD last;
+  const TPointD now = viewer->worldToPos(pos);
+  if (now != last) viewer->invalidateAll();
+  last = now;
 }
 
 QList<TRect> ToolUtils::splitRect(const TRect &first, const TRect &second) {
@@ -1482,35 +1476,37 @@ void ToolUtils::drawBalloon(TToolPainter &painter, const TPointD &pos,
                             std::string text, const TPixel32 &color,
                             TPoint delta, double pixelSize, bool isPicking,
                             std::vector<TRectD> *otherBalloons) {
+  TTextService::Service *service = TTextService::service();
+  if (!service) return;
   TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = viewer->getDevPixRatio();
-  QString qText     = QString::fromStdString(text);
-  QFont font("Arial");  // ,QFont::Bold);
-  font.setPixelSize(qRound(13 * devPixRatio));
-  QFontMetrics fm(font);
-  QRect textRect = fm.boundingRect(qText);
+  const double devPixRatio = viewer->getDevPixRatio();
+  const std::wstring wText = ::to_wstring(text);
+  TTextService::Font font;
+  font.hasFamily              = true;
+  font.family                 = L"Arial";
+  font.pixelSize              = toPixels(13 * devPixRatio);
+  TTextService::Rect textRect = service->textBounds(font, wText);
 
-  int baseLine = -textRect.top();
-  int mrg      = qRound(3 * devPixRatio);
+  const int baseLine = -(int)textRect.y;
+  const int mrg      = toPixels(3 * devPixRatio);
 
   // avoid other balloons
   if (otherBalloons) {
-    QRect tmpTextRect = textRect;
-    int tmpMrg        = mrg;
+    TTextService::Rect tmpTextRect = textRect;
+    int tmpMrg                     = mrg;
     // for high dpi monitors
     if (devPixRatio != 1.0) {
-      QFont tmpFont = font;
-      tmpFont.setPixelSize(13);
-      QFontMetrics tmpFm(tmpFont);
-      tmpTextRect = tmpFm.boundingRect(qText);
-      tmpMrg      = 3;
+      TTextService::Font tmpFont = font;
+      tmpFont.pixelSize          = 13;
+      tmpTextRect                = service->textBounds(tmpFont, wText);
+      tmpMrg                     = 3;
     }
 
     std::vector<TRectD> &balloons = *otherBalloons;
     int n                         = (int)balloons.size();
-    TDimensionD balloonSize(pixelSize * (tmpTextRect.width() + tmpMrg * 2),
-                            pixelSize * (tmpTextRect.height() + tmpMrg * 2));
+    TDimensionD balloonSize(pixelSize * (tmpTextRect.width + tmpMrg * 2),
+                            pixelSize * (tmpTextRect.height + tmpMrg * 2));
     TRectD balloonRect;
     for (;;) {
       balloonRect = TRectD(
@@ -1524,34 +1520,36 @@ void ToolUtils::drawBalloon(TToolPainter &painter, const TPointD &pos,
     balloons.push_back(balloonRect);
   }
 
-  delta.x = qRound(delta.x * devPixRatio);
-  delta.y = qRound(delta.y * devPixRatio);
+  delta.x = toPixels(delta.x * devPixRatio);
+  delta.y = toPixels(delta.y * devPixRatio);
 
-  textRect.moveTo(std::max(delta.x, qRound(10 * devPixRatio) + mrg),
-                  std::max(mrg + qRound(2 * devPixRatio), -delta.y - baseLine));
+  textRect.x = std::max(delta.x, toPixels(10 * devPixRatio) + mrg);
+  textRect.y = std::max(mrg + toPixels(2 * devPixRatio), -delta.y - baseLine);
 
-  int y  = textRect.top() + baseLine;
-  int x0 = textRect.left() - mrg;
-  int x1 = textRect.right() + mrg;
-  int y0 = textRect.top() - mrg;
-  int y1 = textRect.bottom() + mrg;
+  // in pixels, y down; the last row and column of the text are in it
+  const int left = (int)textRect.x, top = (int)textRect.y;
+  const int width = (int)textRect.width, height = (int)textRect.height;
+  const int y  = top + baseLine;
+  const int x0 = left - mrg;
+  const int x1 = left + width - 1 + mrg;
+  const int y0 = top - mrg;
+  const int y1 = top + height - 1 + mrg;
 
   if (isPicking) {
     if (viewer->is3DView()) {
-      double x0 = pos.x + textRect.left() * pixelSize,
-             y0 = pos.y + delta.y * pixelSize;
-      double x1 = x0 + pixelSize * textRect.width();
-      double y1 = y0 + pixelSize * textRect.height();
+      double x0 = pos.x + left * pixelSize, y0 = pos.y + delta.y * pixelSize;
+      double x1 = x0 + pixelSize * width;
+      double y1 = y0 + pixelSize * height;
       double d  = pixelSize * 5;
       painter.fillRect(x0 - d, y0 - d, x1 + d, y1 + d);
     } else {
       TPointD posBalloon = viewer->worldToPos(pos);
 
       double d  = 5;
-      double x0 = posBalloon.x + textRect.left() - d;
+      double x0 = posBalloon.x + left - d;
       double y0 = posBalloon.y + delta.y - d;
-      double x1 = x0 + textRect.width() + d;
-      double y1 = y0 + textRect.height() + d;
+      double x1 = x0 + width + d;
+      double y1 = y0 + height + d;
 
       TPointD p1(x0, y0);
       TPointD p2(x1, y0);
@@ -1574,61 +1572,50 @@ void ToolUtils::drawBalloon(TToolPainter &painter, const TPointD &pos,
     return;
   }
 
-  QSize size(
-      textRect.width() + textRect.left() + mrg,
-      std::max(textRect.bottom() + mrg, y + delta.y) + qRound(3 * devPixRatio));
+  const TDimension size(width + left + mrg,
+                        std::max(top + height - 1 + mrg, y + delta.y) +
+                            toPixels(3 * devPixRatio));
+  if (size.lx <= 0 || size.ly <= 0) return;
+  TRaster32P label(size);
+  label->clear();
+  {
+    std::unique_ptr<TTextService::Painter> p = service->paintOn(label, false);
+    if (!p) return;
+    p->setAntialiasing(true);
+    p->setBrush(color);
+    p->setNoPen();
+    // sharp edges
+    const TTextService::Point outline[] = {
+        {double(x0), y - 8 * devPixRatio}, {0, double(y + delta.y)},
+        {double(x0), double(y)},           {double(x0), double(y1)},
+        {double(x1), double(y1)},          {double(x1), double(y0)},
+        {double(x0), double(y0)}};
+    p->drawPolygon(outline, 7);
 
-  QImage label(size.width(), size.height(), QImage::Format_ARGB32);
-  label.fill(Qt::transparent);
-  // label.fill(qRgba(200,200,0,200));
-  QPainter p(&label);
-  p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-  p.setBrush(QColor(color.r, color.g, color.b, color.m));
-  p.setPen(Qt::NoPen);
+    p->setPen(TPixel32::Black);
+    p->setFont(font);
+    p->drawText(textRect,
+                TTextService::AlignCenter | TTextService::TextDontClip, wText);
+  }
 
-  QPainterPath pp;
-  pp.moveTo(x0, y - 8 * devPixRatio);
-  pp.lineTo(0, y + delta.y);
-  pp.lineTo(x0, y);
-  /* rounded edges
-  int arcSize = 10;
-  pp.arcTo(x0,y1-arcSize,arcSize,arcSize,180,90);
-  pp.arcTo(x1-arcSize,y1-arcSize,arcSize,arcSize,270,90);
-  pp.arcTo(x1-arcSize,y0,arcSize,arcSize,0,90);
-  pp.arcTo(x0,y0,arcSize,arcSize,90,90);
-  */
-  // sharp edges
-  pp.lineTo(x0, y1);
-  pp.lineTo(x1, y1);
-  pp.lineTo(x1, y0);
-  pp.lineTo(x0, y0);
-
-  pp.closeSubpath();
-
-  p.drawPath(pp);
-
-  p.setPen(Qt::black);
-  p.setFont(font);
-  p.drawText(textRect, Qt::AlignCenter | Qt::TextDontClip, qText);
-
-  drawQImage(painter, pos, TPointD(0, -size.height() + (y + delta.y)), label);
+  drawPicture(painter, pos, TPointD(0, -size.ly + (y + delta.y)), label);
   painter.setColor(0, 0, 0);
 }
 
 //---------------------------------------------------------------------------------------------
 
-void ToolUtils::drawQImage(TToolPainter &painter, const TPointD &pos,
-                           const TPointD &offset, const QImage &image) {
+void ToolUtils::drawPicture(TToolPainter &painter, const TPointD &pos,
+                            const TPointD &offset, const TRaster32P &picture) {
   // the canvas has the first row at the bottom
-  const QImage flipped =
-      image.convertToFormat(QImage::Format_ARGB32).mirrored();
-  TCanvasImage picture;
-  picture.pixels        = flipped.constBits();
-  picture.width         = flipped.width();
-  picture.height        = flipped.height();
-  picture.rowBytes      = flipped.bytesPerLine();
-  picture.premultiplied = false;
-  painter.drawPixels(pos, offset, picture);
+  TRaster32P flipped = picture->clone();
+  flipped->yMirror();
+  TCanvasImage image;
+  image.pixels        = flipped->getRawData();
+  image.width         = flipped->getLx();
+  image.height        = flipped->getLy();
+  image.rowBytes      = flipped->getWrap() * sizeof(TPixel32);
+  image.premultiplied = false;
+  painter.drawPixels(pos, offset, image);
 }
 
 //---------------------------------------------------------------------------------------------
@@ -1636,46 +1623,50 @@ void ToolUtils::drawQImage(TToolPainter &painter, const TPointD &pos,
 void ToolUtils::drawHook(TToolPainter &painter, const TPointD &pos,
                          ToolUtils::HookType type, bool highlighted,
                          bool onionSkin) {
+  TTextService::Service *service = TTextService::service();
+  if (!service) return;
   TToolViewport *viewer =
       TTool::getApplication()->getCurrentTool()->getTool()->getViewer();
-  qreal devPixRatio = viewer->getDevPixRatio();
-  int r = 10, d = r + r;
-  int imageSize = qRound(d * devPixRatio);
-  QImage image(imageSize, imageSize, QImage::Format_ARGB32);
-  image.fill(Qt::transparent);
-  // image.fill(qRgba(200,200,0,200));
-  QPainter p(&image);
-  p.scale(devPixRatio, devPixRatio);
-  // p.setRenderHints(QPainter::Antialiasing|QPainter::TextAntialiasing);
+  const double devPixRatio = viewer->getDevPixRatio();
+  const int r = 10, d = r + r;
+  const int imageSize = toPixels(d * devPixRatio);
+  TRaster32P image(imageSize, imageSize);
+  image->clear();
+  {
+    std::unique_ptr<TTextService::Painter> p = service->paintOn(image, false);
+    if (!p) return;
+    p->scale(devPixRatio, devPixRatio);
 
-  int matte = onionSkin ? 100 : 255;
+    const int matte = onionSkin ? 100 : 255;
 
-  QColor color(0, 0, 0, matte);
-  if (highlighted) color = QColor(0, 175, 175, matte);
+    TPixel32 color(0, 0, 0, matte);
+    if (highlighted) color = TPixel32(0, 175, 175, matte);
+    TTextService::Pen halo;
+    halo.color = TPixel32(255, 255, 255, matte);
+    halo.width = 3;
 
-  if (type == NormalHook || type == PassHookA) {
-    p.setPen(QPen(QColor(255, 255, 255, matte), 3));
-    p.drawEllipse(5, 5, d - 10, d - 10);
-    p.setPen(color);
-    p.drawEllipse(5, 5, d - 10, d - 10);
-  } else if (type == OtherLevelHook) {
-    QColor color(0, 200, 200, 200);
-    // p.setPen(QPen(Qt::white,3));
-    // p.drawEllipse(5,5,d-10,d-10);
-    p.setPen(Qt::white);
-    p.setBrush(color);
-    p.drawEllipse(6, 6, d - 12, d - 12);
+    if (type == NormalHook || type == PassHookA) {
+      const TTextService::Rect circle{5, 5, d - 10, d - 10};
+      p->setPen(halo);
+      p->drawEllipse(circle);
+      p->setPen(color);
+      p->drawEllipse(circle);
+    } else if (type == OtherLevelHook) {
+      p->setPen(TPixel32::White);
+      p->setBrush(TPixel32(0, 200, 200, 200));
+      p->drawEllipse({6, 6, d - 12, d - 12});
+    }
+    if (type == NormalHook || type == PassHookB) {
+      p->setPen(halo);
+      p->drawLine({0, r}, {d, r});
+      p->drawLine({r, 0}, {r, d});
+      p->setPen(color);
+      p->drawLine({0, r}, {d, r});
+      p->drawLine({r, 0}, {r, d});
+    }
   }
-  if (type == NormalHook || type == PassHookB) {
-    p.setPen(QPen(QColor(255, 255, 255, matte), 3));
-    p.drawLine(0, r, d, r);
-    p.drawLine(r, 0, r, d);
-    p.setPen(color);
-    p.drawLine(0, r, d, r);
-    p.drawLine(r, 0, r, d);
-  }
 
-  drawQImage(painter, pos, TPointD(-imageSize * 0.5, -imageSize * 0.5), image);
+  drawPicture(painter, pos, TPointD(-imageSize * 0.5, -imageSize * 0.5), image);
 }
 
 //---------------------------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 #include <QString>
 
 std::wstring translateWithQt(const TTranslatableText& text) {
-  return QCoreApplication::translate(text.context.c_str(), text.source.c_str())
+  return QCoreApplication::translate(
+             text.context.c_str(), text.source.c_str(),
+             text.comment.empty() ? nullptr : text.comment.c_str())
       .toStdWString();
 }

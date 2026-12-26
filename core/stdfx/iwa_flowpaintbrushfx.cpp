@@ -7,18 +7,6 @@
 
 #include <random>
 
-#include "tgl.h"
-#include <QOpenGLFramebufferObject>
-#include <QOffscreenSurface>
-
-#include "tglview.h"
-#include <QSurfaceFormat>
-#include <QOpenGLContext>
-#include <QImage>
-#include <QOpenGLTexture>
-#include <QColor>
-#include <QPainter>
-
 namespace {
 
 inline double lerp(DoublePair range, double t) {
@@ -396,7 +384,7 @@ void Iwa_FlowPaintBrushFx::fillGapByDilateAndErode(double *buf,
 
 //------------------------------------------------------------
 void Iwa_FlowPaintBrushFx::computeBrushVertices(
-    QVector<BrushVertex> &brushVertices, QList<BrushStroke> &brushStrokes,
+    std::vector<BrushVertex> &brushVertices, std::vector<BrushStroke> &brushStrokes,
     FlowPaintBrushFxParam &p, TTile &tile, double frame,
     const TRenderSettings &ri) {
   // 固定するタッチ：基準フレームのArea、Colorを用いて生成、カレントフレームのFlowを用いて流す
@@ -613,7 +601,7 @@ void Iwa_FlowPaintBrushFx::computeBrushVertices(
       brushStroke.invert = (bidirectional) ? inv : false;
 
       // まず、芯になる部分の座標を計算する
-      QVector<TPointD> centerPosHalf[2];
+      std::deque<TPointD> centerPosHalf[2];
 
       double segLen =
           brushStroke.length /
@@ -715,7 +703,7 @@ void Iwa_FlowPaintBrushFx::computeBrushVertices(
         }
       }
       // 登録
-      brushStrokes.append(brushStroke);
+      brushStrokes.push_back(brushStroke);
     }
   }
 
@@ -815,9 +803,9 @@ void Iwa_FlowPaintBrushFx::computeBrushVertices(
       // はじっこ
       if (p.anti_jaggy && s == 0) {
         TPointD edgePos = stroke.centerPos[0] * 2.0 - stroke.originPos;
-        brushVertices.append(
+        brushVertices.push_back(
             BrushVertex(edgePos + n, 0.0, (stroke.invert) ? 1.0 : 0.0));
-        brushVertices.append(
+        brushVertices.push_back(
             BrushVertex(edgePos - n, 1.0, (stroke.invert) ? 1.0 : 0.0));
       }
 
@@ -826,18 +814,18 @@ void Iwa_FlowPaintBrushFx::computeBrushVertices(
 
       if (p.anti_jaggy) texCoord_v = 0.25 + 0.5 * texCoord_v;
 
-      brushVertices.append(
+      brushVertices.push_back(
           BrushVertex(stroke.centerPos[s] + n, 0.0, texCoord_v));
-      brushVertices.append(
+      brushVertices.push_back(
           BrushVertex(stroke.centerPos[s] - n, 1.0, texCoord_v));
 
       // 反対のはじっこ
       if (p.anti_jaggy && s == jointCount - 1) {
         TPointD edgePos =
             stroke.centerPos[jointCount - 1] * 2.0 - stroke.originPos;
-        brushVertices.append(
+        brushVertices.push_back(
             BrushVertex(edgePos + n, 0.0, (stroke.invert) ? 0.0 : 1.0));
-        brushVertices.append(
+        brushVertices.push_back(
             BrushVertex(edgePos - n, 1.0, (stroke.invert) ? 0.0 : 1.0));
       }
     }
@@ -862,8 +850,8 @@ namespace {
 bool drawOnCanvas(TTile &tile, const FlowPaintBrushFxParam &p,
                   const std::vector<TRasterP> &brushRasters,
                   const TDimension &b_size,
-                  const QVector<BrushVertex> &brushVertices,
-                  const QList<BrushStroke> &brushStrokes, int vCount) {
+                  const std::vector<BrushVertex> &brushVertices,
+                  const std::vector<BrushStroke> &brushStrokes, int vCount) {
   // The brushes as the textures are made of them: with the margin when
   // there is one, three times as wide and twice as high, the brush in the
   // middle.
@@ -965,7 +953,11 @@ bool drawOnCanvas(TTile &tile, const FlowPaintBrushFxParam &p,
   return true;
 }
 
+FlowPaintBrushDraw openGlDraw = nullptr;
+
 }  // namespace
+
+void setFlowPaintBrushOpenGl(FlowPaintBrushDraw draw) { openGlDraw = draw; }
 
 //------------------------------------------------------------
 void Iwa_FlowPaintBrushFx::doCompute(TTile &tile, double frame,
@@ -994,8 +986,8 @@ void Iwa_FlowPaintBrushFx::doCompute(TTile &tile, double frame,
   // 上下にマージン用の頂点を追加
   if (p.anti_jaggy) vCount += 4;
 
-  QVector<BrushVertex> brushVertices;
-  QList<BrushStroke> brushStrokes;
+  std::vector<BrushVertex> brushVertices;
+  std::vector<BrushStroke> brushStrokes;
   computeBrushVertices(brushVertices, brushStrokes, p, tile, frame, ri);
 
   if (TVectorRasterizer::isSelected() &&
@@ -1003,147 +995,11 @@ void Iwa_FlowPaintBrushFx::doCompute(TTile &tile, double frame,
                    vCount))
     return;
 
-  GLfloat m[16] = {(float)p.hVec.x,
-                   (float)p.hVec.y,
-                   0.f,
-                   0.f,
-                   (float)p.vVec.x,
-                   (float)p.vVec.y,
-                   0.f,
-                   0.f,
-                   0.f,
-                   0.f,
-                   1.f,
-                   0.f,
-                   (float)p.origin_pos.x,
-                   (float)p.origin_pos.y,
-                   0.f,
-                   1.f};
-
-  QOpenGLContext *context = new QOpenGLContext();
-  if (QOpenGLContext::currentContext())
-    context->setShareContext(QOpenGLContext::currentContext());
-  context->setFormat(QSurfaceFormat::defaultFormat());
-  context->create();
-  context->makeCurrent(TGLView::qtSurface(ri.m_offScreenSurface.get()));
-
-  // テクスチャの確保
-  std::vector<QOpenGLTexture *> brushTextures;
-  for (auto texRas : brushRasters) {
-    QImage texImg(texRas->getRawData(), b_size.lx, b_size.ly,
-                  QImage::Format_RGBA8888);
-    // 横幅を3倍にする（左右にx1のマージン）
-    if (p.anti_jaggy) {
-      QImage resizedImage(texImg.width() * 3, texImg.height() * 2,
-                          QImage::Format_RGBA8888);
-      QPainter painter(&resizedImage);
-      painter.setCompositionMode(QPainter::CompositionMode_Source);
-      painter.fillRect(resizedImage.rect(), Qt::transparent);
-      painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-      painter.drawImage(QPoint(texImg.width(), texImg.height() / 2), texImg);
-      painter.end();
-      texImg = resizedImage;
-    }
-
-    QOpenGLTexture *texture = new QOpenGLTexture(texImg.rgbSwapped());
-    texture->setMinificationFilter(QOpenGLTexture::LinearMipMapLinear);
-    texture->setMagnificationFilter(QOpenGLTexture::Linear);
-    brushTextures.push_back(texture);
-  }
-
-  TDimensionI outDim = tile.getRaster()->getSize();
-
-  // 描画
-  {
-    std::unique_ptr<QOpenGLFramebufferObject> fb(
-        new QOpenGLFramebufferObject(p.dim.lx, p.dim.ly));
-
-    fb->bind();
-
-    glViewport(0, 0, p.dim.lx, p.dim.ly);
-    glClearColor(0, 0, 0, 0);
-    glClear(GL_COLOR_BUFFER_BIT);
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    gluOrtho2D(0, p.dim.lx, 0, p.dim.ly);
-
-    glMatrixMode(GL_MODELVIEW);
-
-    glLoadIdentity();
-    glLoadMatrixf(m);
-
-    glDisable(GL_POLYGON_SMOOTH);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    glEnable(GL_TEXTURE_2D);
-
-    glEnableClientState(GL_VERTEX_ARRAY);
-    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    {
-      glVertexPointer(2, GL_DOUBLE, sizeof(BrushVertex), brushVertices.data());
-      glTexCoordPointer(2, GL_DOUBLE, sizeof(BrushVertex),
-                        (double *)brushVertices.data() + 2);
-    }
-
-    int first = 0;
-
-    for (auto stroke : brushStrokes) {
-      brushTextures[stroke.textureId]->bind();
-
-      glColor4d(stroke.color.r, stroke.color.g, stroke.color.b, stroke.color.a);
-      glDrawArrays(GL_TRIANGLE_STRIP, first, vCount);
-      first += vCount;
-    }
-
-    glFlush();
-
-    glDisableClientState(GL_VERTEX_ARRAY);
-    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-
-    QImage img =
-        fb->toImage().scaled(QSize(p.dim.lx, p.dim.ly), Qt::IgnoreAspectRatio,
-                             Qt::SmoothTransformation);
-    // y座標は上下反転していることに注意！！
-    QRect subRect(tile.m_pos.x - (int)std::round(p.bbox.getP00().x),
-                  (int)std::round(p.bbox.getP01().y) - tile.m_pos.y - outDim.ly,
-                  outDim.lx, outDim.ly);
-    QImage subImg = img.copy(subRect);
-
-    TRaster32P ras32 = tile.getRaster();
-    TRaster64P ras64 = tile.getRaster();
-    TRaster32P resultRas;
-    if (ras32)
-      resultRas = ras32;
-    else if (ras64) {
-      resultRas = TRaster32P(outDim.lx, outDim.ly);
-      resultRas->lock();
-    }
-
-    for (int y = 0; y < outDim.ly; y++) {
-      QRgb *rgb_p =
-          reinterpret_cast<QRgb *>(subImg.scanLine(outDim.ly - 1 - y));
-      TPixel32 *dst_p = resultRas->pixels(y);
-      for (int x = 0; x < outDim.lx; x++, rgb_p++, dst_p++) {
-        (*dst_p).r = (unsigned char)qRed(*rgb_p);
-        (*dst_p).g = (unsigned char)qGreen(*rgb_p);
-        (*dst_p).b = (unsigned char)qBlue(*rgb_p);
-        (*dst_p).m = (unsigned char)qAlpha(*rgb_p);
-      }
-    }
-
-    if (ras64) {
-      TRop::convert(ras64, resultRas);
-      resultRas->unlock();
-    }
-
-    fb->release();
-  }
-  context->deleteLater();
-
-  for (auto tex : brushTextures) {
-    delete tex;
-  }
+  if (openGlDraw)
+    openGlDraw(tile, p, brushRasters, b_size, brushVertices, brushStrokes,
+               vCount, ri);
+  else
+    tile.getRaster()->clear();
 }
 
 //------------------------------------------------------------

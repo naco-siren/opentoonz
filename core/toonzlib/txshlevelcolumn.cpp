@@ -233,7 +233,8 @@ bool TXshLevelColumn::setNumbers(int row, int rowCount, const TXshCell cells[],
   for (int i = 0; i < rowCount; i++) {
     // Checking target cells
     int currentTgtIndex = row + i - m_first;
-    if (currentTgtIndex < static_cast<int>(m_cells.size())) {
+    if (currentTgtIndex >= 0 &&
+        currentTgtIndex < static_cast<int>(m_cells.size())) {
       TXshCell tgtCell = m_cells[currentTgtIndex];
       if (!tgtCell.isEmpty() && tgtCell.m_frameId == TFrameId::NO_FRAME) {
         return false;

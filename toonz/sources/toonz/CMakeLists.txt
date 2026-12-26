@@ -349,7 +349,6 @@ set(SOURCES
     drawingdata.cpp
     filedata.cpp
     imageviewer.cpp
-    keyframedata.cpp
     dvitemview.cpp
     dvwidgets.cpp
     flipbook.cpp

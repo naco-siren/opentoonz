@@ -1,26 +1,21 @@
-#include <memory>
 
 #include "timestretchpopup.h"
 
 // Tnz6 includes
-#include "filmstripcommand.h"
 #include "cellselection.h"
 #include "tapp.h"
 #include "menubarcommandids.h"
 
 // TnzQt includes
 #include "toonzqt/tselectionhandle.h"
-#include "historytypes.h"
 
 // TnzLib includes
 #include "toonz/tscenehandle.h"
 #include "toonz/txsheet.h"
+#include "toonz/tcellcmd.h"
 #include "toonz/txsheethandle.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshcolumn.h"
-
-// TnzCore includes
-#include "tundo.h"
 
 // Qt includes
 #include <QPushButton>
@@ -37,162 +32,30 @@
 namespace {
 //-----------------------------------------------------------------------------
 
-class TimeStretchUndo final : public TUndo {
-  int m_r0, m_r1;
-  int m_c0, m_c1;
-  int m_newRange;
-  std::unique_ptr<TXshCell[]> m_cells;
-
-  // servono per modificare la selezione
-  TimeStretchPopup::STRETCH_TYPE m_type;
-  int m_c0Old;
-  int m_c1Old;
-
-public:
-  TimeStretchUndo(int r0, int c0, int r1, int c1, int newRange,
-                  TimeStretchPopup::STRETCH_TYPE type)
-      : m_r0(r0)
-      , m_c0(c0)
-      , m_r1(r1)
-      , m_c1(c1)
-      , m_newRange(newRange)
-      , m_type(type)
-      , m_c0Old(0)
-      , m_c1Old(0) {
-    int nr = m_r1 - m_r0 + 1;
-    int nc = m_c1 - m_c0 + 1;
-    assert(nr > 0 && nc > 0);
-    m_cells.reset(new TXshCell[nr * nc]);
-    assert(m_cells);
-    int k = 0;
-    for (int c = c0; c <= c1; c++)
-      for (int r = r0; r <= r1; r++)
-        m_cells[k++] =
-            TApp::instance()->getCurrentXsheet()->getXsheet()->getCell(r, c);
-  }
-
-  ~TimeStretchUndo() {}
-
-  void setOldColumnRange(int c0, int c1) {
-    m_c0Old = c0;
-    m_c1Old = c1;
-  }
-
-  void undo() const override {
-    TApp *app    = TApp::instance();
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    int oldNr    = m_newRange;
-    int nr       = m_r1 - m_r0 + 1;
-
-    if (nr > oldNr)  // Se avevo cancellato delle celle devo reinserirle
-    {
-      int c;
-      for (c = m_c0; c <= m_c1; c++) {
-        int dn = nr - oldNr;
-        xsh->insertCells(m_r0, c, dn);
-        int i;
-        for (i = 0; i < nr; i++)
-          xsh->setCell(i + m_r0, c, m_cells[i + nr * (c - m_c0)]);
-      }
-    } else  // Altrimenti devo rimuoverle
-    {
-      int c;
-      for (c = m_c0; c <= m_c1; c++) {
-        int i;
-        for (i = 0; i < nr; i++)
-          xsh->setCell(i + m_r0, c, m_cells[i + nr * (c - m_c0)]);
-        int dn = oldNr - nr;
-        xsh->removeCells(m_r1, c, dn);
-      }
-    }
-
-    TCellSelection *selection = dynamic_cast<TCellSelection *>(
-        app->getCurrentSelection()->getSelection());
-    if (selection) {
-      if (m_type == TimeStretchPopup::eRegion)
-        selection->selectCells(m_r0, m_c0, m_r1, m_c1);
-      else if (m_type == TimeStretchPopup::eFrameRange)
-        selection->selectCells(m_r0, m_c0Old, m_r1, m_c1Old);
-    }
-
-    app->getCurrentXsheet()->notifyXsheetChanged();
-    app->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  void redo() const override {
-    if (m_r1 - m_r0 < 0 || m_c1 - m_c0 < 0) return;
-    TApp *app = TApp::instance();
-    app->getCurrentXsheet()->getXsheet()->timeStretch(m_r0, m_c0, m_r1, m_c1,
-                                                      m_newRange);
-
-    TCellSelection *selection = dynamic_cast<TCellSelection *>(
-        app->getCurrentSelection()->getSelection());
-    if (selection) {
-      if (m_type == TimeStretchPopup::eRegion)
-        selection->selectCells(m_r0, m_c0, m_r0 + m_newRange - 1, m_c1);
-      else if (m_type == TimeStretchPopup::eFrameRange)
-        selection->selectCells(m_r0, m_c0Old, m_r0 + m_newRange - 1, m_c1Old);
-    }
-    app->getCurrentXsheet()->notifyXsheetChanged();
-    app->getCurrentXsheet()->notifyXsheetSoundChanged();
-  }
-
-  int getSize() const override { return sizeof(*this); }
-
-  std::wstring getHistoryString() override { return (QObject::tr("Time Stretch")).toStdWString(); }
-  int getHistoryType() override { return HistoryType::Xsheet; }
-};
-
-//-----------------------------------------------------------------------------
-
 void timeStretch(int newRange, TimeStretchPopup::STRETCH_TYPE type) {
-  TCellSelection::Range range;
+  TApp *app       = TApp::instance();
+  TXsheet *xsheet = app->getCurrentXsheet()->getXsheet();
+  if (type == TimeStretchPopup::eWholeXsheet) {
+    TCellCmd::timeStretch(0, 0, xsheet->getFrameCount() - 1,
+                          xsheet->getColumnCount() - 1, newRange, 0, -1,
+                          app->getXsheetCmdContext());
+    return;
+  }
+
   TCellSelection *selection = dynamic_cast<TCellSelection *>(
-      TApp::instance()->getCurrentSelection()->getSelection());
-  if (type != TimeStretchPopup::eWholeXsheet) {
-    if (!selection) {
-      DVGui::error(QObject::tr("The current selection is invalid."));
-      return;
-    }
-    range = selection->getSelectedCells();
+      app->getCurrentSelection()->getSelection());
+  if (!selection) {
+    DVGui::error(QObject::tr("The current selection is invalid."));
+    return;
   }
-  int r0 = range.m_r0;
-  int r1 = range.m_r1;
-  int c0 = 0, c1 = 0;
-  TXsheet *xsheet = TApp::instance()->getCurrentXsheet()->getXsheet();
-  if (type == TimeStretchPopup::eRegion) {
-    c0 = range.m_c0;
-    c1 = range.m_c1;
-  } else {
-    if (type == TimeStretchPopup::eWholeXsheet) {
-      r0 = 0;
-      r1 = xsheet->getFrameCount() - 1;
-    }
-    c1 = xsheet->getColumnCount() - 1;
-    int c;
-    for (c = c1; c >= c0; c--)
-      if (!xsheet->getColumn(c) && !xsheet->getColumn(c)->isEmpty()) break;
-  }
-  assert(r1 >= r0 && c1 >= c0);
-  if (r1 - r0 + 1 == newRange) return;
-
-  TimeStretchUndo *undo = new TimeStretchUndo(r0, c0, r1, c1, newRange, type);
-
-  xsheet->timeStretch(r0, c0, r1, c1, newRange);
-
-  if (type == TimeStretchPopup::eFrameRange)
-    undo->setOldColumnRange(range.m_c0, range.m_c1);
-  TUndoManager::manager()->add(undo);
-
-  // Modifico la selezione in base al tipo di comando effettuato
-  if (type != TimeStretchPopup::eWholeXsheet) {
-    assert(selection);
-    selection->selectCells(r0, range.m_c0, r0 + newRange - 1, range.m_c1);
-  }
-
-  TApp::instance()->getCurrentScene()->setDirtyFlag(true);
-  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
-  TApp::instance()->getCurrentXsheet()->notifyXsheetSoundChanged();
+  int r0, c0, r1, c1;
+  selection->getSelectedCells(r0, c0, r1, c1);
+  if (type == TimeStretchPopup::eRegion)
+    TCellCmd::timeStretch(r0, c0, r1, c1, newRange, c0, c1,
+                          app->getXsheetCmdContext());
+  else
+    TCellCmd::timeStretch(r0, 0, r1, xsheet->getColumnCount() - 1, newRange, c0,
+                          c1, app->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------

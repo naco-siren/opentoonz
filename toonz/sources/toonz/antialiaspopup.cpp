@@ -81,25 +81,9 @@ public:
 
   void setImage(const TImageP &img) { m_img = img; }
 
-  void paintGL() override {
-    applyDeviceViewport();
-    drawBackground();
-
-    if (m_img) {
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-
-      // Note GL_ONE instead of GL_SRC_ALPHA: it's needed since the input
-      // image is supposedly premultiplied - and it works because the
-      // viewer's background is opaque.
-      // See tpixelutils.h's overPixT function for comparison.
-
-      pushGLWorldCoordinates();
-      draw(m_img);
-      popGLCoordinates();
-
-      glDisable(GL_BLEND);
-    }
+  void paint(ImagePicture::Surface &surface) override {
+    drawBackground(surface);
+    draw(surface, m_img);
   }
 };
 

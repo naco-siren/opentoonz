@@ -12,7 +12,6 @@ ImagePainter::VisualSettings::VisualSettings()
     , m_defineLoadbox(false)
     , m_useLoadbox(false)
     , m_blankColor(TPixel::Transparent)
-    , m_useTexture(false)
     , m_drawExternalBG(false)
     , m_showBBox(false)
     , m_sceneProperties(0)
@@ -31,7 +30,7 @@ bool ImagePainter::VisualSettings::needRepaint(const VisualSettings &vs) const {
   return !(m_colorMask == vs.m_colorMask && m_greytones == vs.m_greytones &&
            m_bg == vs.m_bg && m_doCompare == vs.m_doCompare &&
            m_defineLoadbox == vs.m_defineLoadbox &&
-           m_useLoadbox == vs.m_useLoadbox && m_useTexture == vs.m_useTexture &&
+           m_useLoadbox == vs.m_useLoadbox &&
            m_drawExternalBG == vs.m_drawExternalBG &&
            m_gainStep == vs.m_gainStep);
 }

@@ -15,6 +15,7 @@
 #include "toonz/txshlevelhandle.h"
 #include "toonz/txshlevel.h"
 #include "toonz/stylemanager.h"
+#include "toonz/viewer/colorwheel.h"
 
 // TnzQt includes
 #include "toonzqt/checkbox.h"
@@ -136,8 +137,6 @@ public:
 
 //=============================================
 
-enum CurrentWheel { none, leftWheel, rightTriangle };
-
 class DVAPI HexagonalColorWheel final : public GLWidgetForHighDpi {
   Q_OBJECT
 
@@ -146,12 +145,7 @@ class DVAPI HexagonalColorWheel final : public GLWidgetForHighDpi {
   Q_PROPERTY(QColor BGColor READ getBGColor WRITE setBGColor)
 
   ColorModel m_color;
-  QPointF m_wheelPosition;
-  float m_triEdgeLen;
-  float m_triHeight;
-  QPointF m_wp[7], m_leftp[3];
-
-  CurrentWheel m_currentWheel;
+  ColorWheel::Part m_part = ColorWheel::Part::None;  // that is dragged in
 
   // used for color calibration with 3DLUT
   QOpenGLFramebufferObject *m_fbo = NULL;
@@ -161,9 +155,8 @@ class DVAPI HexagonalColorWheel final : public GLWidgetForHighDpi {
   bool m_cuedCalibrationUpdate = false;
 
 private:
-  void drawCurrentColorMark();
-  void clickLeftWheel(const QPoint &pos);
-  void clickRightTriangle(const QPoint &pos);
+  ColorWheel::Layout wheelLayout() const;
+  void pick(QMouseEvent *event);
 
 public:
   HexagonalColorWheel(QWidget *parent);

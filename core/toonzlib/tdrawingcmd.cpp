@@ -20,6 +20,8 @@
 #include "toonz/txsheethandlecore.h"
 #include "toonz/txshlevelhandlecore.h"
 #include "toonz/txshleveltypes.h"
+#include "toonz/txshpalettecolumn.h"
+#include "toonz/txshpalettelevel.h"
 
 // TnzCore includes
 #include "historytypes.h"
@@ -27,6 +29,7 @@
 #include "tmessage.h"
 #include "ttranslatabletext.h"
 #include "tundo.h"
+#include "tvectorimage.h"
 
 #include <algorithm>
 #include <memory>
@@ -781,24 +784,42 @@ TCmdResult TDrawingCmd::duplicateDrawing(int row, int col,
 
 namespace {
 
-// Puts the data's frames in place of the level's; they come from that level.
-void pasteFrames(const DrawingDataCore &data, TXshSimpleLevel *sl,
-                 std::set<TFrameId> frames, const TXsheetCmdContext &ctx) {
-  if (!data.canGetLevelFrames(sl, frames, DrawingDataCore::OVER_SELECTION))
-    return;
+// The data's frames go in the level; frames: the ones they got.
+bool putFrames(const DrawingDataCore &data, TXshSimpleLevel *sl,
+               std::set<TFrameId> &frames, DrawingDataCore::ImageSetType type,
+               bool keepPalette, bool tell, const TXsheetCmdContext &ctx) {
+  if ((frames.empty() && type != DrawingDataCore::OVER_FRAMEID) ||
+      !data.canGetLevelFrames(sl, frames, type))
+    return false;
   {
     TBusyScope busy;
     const DrawingDataCore::Changes changes = data.getLevelFrames(
-        sl, frames, DrawingDataCore::OVER_SELECTION, true, true, topXsheet(ctx));
+        sl, frames, type, true, keepPalette, topXsheet(ctx));
     if (changes.m_xsheet) ctx.xsheet->notifyXsheetChanged();
-    if (changes.m_styleAdded)
+    if (changes.m_styleAdded && tell)
       reportInfo(TTranslatableText::untranslated(
-          "NOTICE: Some styles were added from copied palette."));
+          keepPalette
+              ? "NOTICE: Some styles were added from copied palette."
+              : "NOTICE: Some styles were added from original palette."));
   }
-  iconsChanged(sl, frames, false, ctx);
+  if (keepPalette)
+    iconsChanged(sl, frames, false, ctx);
+  else {
+    std::vector<TFrameId> fids;
+    sl->getFids(fids);
+    iconsChanged(sl, std::set<TFrameId>(fids.begin(), fids.end()), false, ctx);
+  }
   sl->setDirtyFlag(true);
   ctx.level->notifyLevelChange();
   ctx.levelPalette->notifyPaletteChanged();
+  return true;
+}
+
+// Puts the data's frames in place of the level's; they come from that level.
+bool putBackFrames(const DrawingDataCore &data, TXshSimpleLevel *sl,
+                   std::set<TFrameId> frames, const TXsheetCmdContext &ctx) {
+  return putFrames(data, sl, frames, DrawingDataCore::OVER_SELECTION, true,
+                   true, ctx);
 }
 
 //-----------------------------------------------------------------------------
@@ -910,7 +931,7 @@ void TDrawingCmd::duplicateFrameWithoutUndo(TXshSimpleLevel *sl,
   std::set<TFrameId> frames = {srcFrame};
   DrawingDataCore data;
   data.setLevelFrames(sl, frames);
-  pasteFrames(data, sl, {targetFrame}, ctx);
+  putBackFrames(data, sl, {targetFrame}, ctx);
 }
 
 //=============================================================================
@@ -1027,7 +1048,7 @@ public:
       , m_oldData(std::move(oldData)) {}
 
   void undo() const override {
-    pasteFrames(*m_oldData, m_level.getPointer(), m_frames, m_ctx);
+    putBackFrames(*m_oldData, m_level.getPointer(), m_frames, m_ctx);
     m_ctx.xsheet->notifyXsheetChanged();
   }
 
@@ -1050,8 +1071,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-bool TDrawingCmd::removeFrames(TXshSimpleLevel *sl,
-                               const std::set<TFrameId> &frames,
+bool TDrawingCmd::removeFrames(TXshSimpleLevel *sl, std::set<TFrameId> frames,
                                const TXsheetCmdContext &ctx) {
   if (!sl || frames.empty() || sl->isSubsequence() || sl->isReadOnly())
     return false;
@@ -1091,10 +1111,10 @@ public:
       , m_newData(std::move(newData)) {}
 
   void undo() const override {
-    pasteFrames(*m_oldData, m_level.getPointer(), m_frames, m_ctx);
+    putBackFrames(*m_oldData, m_level.getPointer(), m_frames, m_ctx);
   }
   void redo() const override {
-    pasteFrames(*m_newData, m_level.getPointer(), m_frames, m_ctx);
+    putBackFrames(*m_newData, m_level.getPointer(), m_frames, m_ctx);
   }
 
   int getSize() const override { return sizeof(*this); }
@@ -1112,8 +1132,7 @@ public:
 
 //-----------------------------------------------------------------------------
 
-bool TDrawingCmd::clearFrames(TXshSimpleLevel *sl,
-                              const std::set<TFrameId> &frames,
+bool TDrawingCmd::clearFrames(TXshSimpleLevel *sl, std::set<TFrameId> frames,
                               const TXsheetCmdContext &ctx) {
   if (!sl || frames.empty()) return false;
 
@@ -1214,7 +1233,7 @@ public:
 //-----------------------------------------------------------------------------
 
 bool TDrawingCmd::duplicateFrames(TXshSimpleLevel *sl,
-                                  const std::set<TFrameId> &frames,
+                                  std::set<TFrameId> frames,
                                   const TXsheetCmdContext &ctx) {
   if (frames.empty() || !sl || sl->isSubsequence() || sl->isReadOnly())
     return false;
@@ -1226,4 +1245,916 @@ bool TDrawingCmd::duplicateFrames(TXshSimpleLevel *sl,
       new DuplicateFramesUndo(sl, oldFids, newFrames, frames, ctx));
   ctx.scene->setDirtyFlag(true);
   return true;
+}
+
+//=============================================================================
+//  renumberFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+bool followsRenumbering() {
+  return Preferences::instance()->isSyncLevelRenumberWithXsheetEnabled();
+}
+
+// The base of the undos of commands on the frames of a level.
+class LevelFramesUndo : public TUndo {
+protected:
+  TXsheetCmdContext m_ctx;
+  TXshSimpleLevelP m_level;
+  bool m_updateXsheet;
+
+public:
+  LevelFramesUndo(TXshSimpleLevel *level, const TXsheetCmdContext &ctx)
+      : m_ctx(ctx), m_level(level), m_updateXsheet(followsRenumbering()) {}
+
+  int getSize() const override { return sizeof(*this); }
+  int getHistoryType() override { return HistoryType::FilmStrip; }
+
+protected:
+  TXshSimpleLevel *level() const { return m_level.getPointer(); }
+
+  void dropSelection() const {
+    if (m_ctx.dropSelection) m_ctx.dropSelection();
+  }
+
+  void remove(const std::set<TFrameId> &frames) const {
+    TDrawingCmd::removeFramesWithoutUndo(level(), frames, m_ctx);
+  }
+
+  void renumberBack(const std::vector<TFrameId> &oldFids) const {
+    ::renumberBack(level(), oldFids, m_updateXsheet, m_ctx);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  // the text with the level's name for %1
+  std::wstring withName(const std::wstring &text) const {
+    return withArgs(text, {m_level->getName()});
+  }
+};
+
+//-----------------------------------------------------------------------------
+
+class RenumberUndo final : public LevelFramesUndo {
+  std::vector<TFrameId> m_oldFids, m_fids;
+
+public:
+  RenumberUndo(TXshSimpleLevel *level, const std::vector<TFrameId> &fids,
+               bool updateXsheet, const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_fids(fids) {
+    level->getFids(m_oldFids);
+    assert(m_oldFids.size() == m_fids.size());
+    m_updateXsheet = updateXsheet;
+  }
+
+  // (the level has its frames in order: the ones renumber() was given are not
+  // the ones it has now, one by one)
+  void undo() const override {
+    std::map<TFrameId, TFrameId> back;
+    for (size_t i = 0; i < m_fids.size(); ++i) back[m_fids[i]] = m_oldFids[i];
+    std::vector<TFrameId> fids;
+    level()->getFids(fids);
+    for (TFrameId &fid : fids) {
+      auto it = back.find(fid);
+      if (it != back.end()) fid = it->second;
+    }
+    renumber(fids);
+  }
+
+  void redo() const override { renumber(m_fids); }
+
+  int getSize() const override {
+    return sizeof(*this) + int(sizeof(TFrameId) * m_fids.size());
+  }
+
+  std::wstring getHistoryString() override {
+    return withName(uiText(
+        "QObject", QT_TRANSLATE_NOOP("QObject", "Renumber  : Level %1")));
+  }
+
+private:
+  void renumber(const std::vector<TFrameId> &fids) const {
+    ::renumberBack(level(), fids, m_updateXsheet, m_ctx);
+    dropSelection();
+    m_ctx.level->notifyLevelChange();
+  }
+};
+
+//-----------------------------------------------------------------------------
+
+// The letter after it; empty: there is none.
+std::wstring nextLetter(const std::wstring &letter) {
+  if (letter.empty()) return L"a";
+  if (letter == L"z" || letter == L"Z") return std::wstring();
+  std::wstring next = letter;
+  ++next.back();
+  return next;
+}
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::renumberFrames(
+    TXshSimpleLevel *sl,
+    const std::vector<std::pair<TFrameId, TFrameId>> &table,
+    const TXsheetCmdContext &ctx, bool cellsFollow) {
+  if (!sl || sl->isSubsequence() || sl->isReadOnly() || table.empty())
+    return false;
+  for (const auto &change : table)
+    if (!sl->isFid(change.first)) return false;
+
+  std::vector<TFrameId> oldFids;
+  sl->getFids(oldFids);
+  std::vector<TFrameId> fids = oldFids;
+
+  std::set<TFrameId> taken(fids.begin(), fids.end());
+  for (const auto &change : table) taken.erase(change.first);
+
+  for (TFrameId &fid : fids) {
+    auto it = std::find_if(
+        table.begin(), table.end(),
+        [&fid](const auto &change) { return change.first == fid; });
+    if (it == table.end()) continue;
+
+    TFrameId to = it->second;
+    while (taken.count(to) > 0) {
+      const std::wstring letter = nextLetter(to.getLetterW());
+      if (letter.empty()) return false;
+      to = TFrameId(to.getNumber(), letter, to.getZeroPadding(),
+                    to.getStartSeqInd());
+    }
+    taken.insert(to);
+    fid = to;
+  }
+
+  cellsFollow = cellsFollow || followsRenumbering();
+  TUndoManager::manager()->add(new RenumberUndo(sl, fids, cellsFollow, ctx));
+
+  if (cellsFollow) updateXsheet(sl, oldFids, fids, ctx);
+  sl->renumber(fids);
+  ctx.scene->setDirtyFlag(true);
+  ctx.level->notifyLevelChange();
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+TCmdResult TDrawingCmd::renumberFrames(TXshSimpleLevel *sl,
+                                       std::set<TFrameId> &frames, int start,
+                                       int step, const TXsheetCmdContext &ctx) {
+  if (!sl || sl->isSubsequence() || sl->isReadOnly() || start <= 0 ||
+      step <= 0 || frames.empty())
+    return TCmdResult::nothing();
+
+  std::vector<TFrameId> oldFids;
+  sl->getFids(oldFids);
+  std::vector<TFrameId> fids = oldFids;
+
+  std::set<TFrameId> others(fids.begin(), fids.end());
+  for (const TFrameId &fid : frames) others.erase(fid);
+
+  std::set<TFrameId> newFrames;
+  int number = start;
+  auto at    = fids.begin();
+  for (const TFrameId &from : frames) {
+    const TFrameId to(number, std::wstring(), from.getZeroPadding(),
+                      from.getStartSeqInd());
+    if (others.count(to) > 0)
+      return TCmdResult::failed(L"can't renumber: frame conflict");
+    newFrames.insert(TFrameId(number, from.getLetterW(), from.getZeroPadding(),
+                              from.getStartSeqInd()));
+    number += step;
+
+    at = std::find(at, fids.end(), from);
+    assert(at != fids.end());
+    if (at == fids.end()) continue;
+    if (from != to) *at++ = to;
+  }
+
+  const bool cellsFollow = followsRenumbering();
+  TUndoManager::manager()->add(new RenumberUndo(sl, fids, cellsFollow, ctx));
+
+  if (cellsFollow) updateXsheet(sl, oldFids, fids, ctx);
+  sl->renumber(fids);
+  sl->setDirtyFlag(true);
+  ctx.scene->setDirtyFlag(true);
+  frames.swap(newFrames);
+  ctx.level->notifyLevelChange();
+  return TCmdResult::ok();
+}
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::renumberFrameWithoutUndo(TXshSimpleLevel *sl,
+                                           const TFrameId &from, TFrameId to,
+                                           const TXsheetCmdContext &ctx) {
+  if (from == to) return false;
+  std::vector<TFrameId> oldFids;
+  sl->getFids(oldFids);
+  std::vector<TFrameId> fids = oldFids;
+
+  auto it = std::find(fids.begin(), fids.end(), from);
+  if (it == fids.end()) return false;
+  while (std::find(fids.begin(), fids.end(), to) != fids.end()) {
+    const std::wstring letter = nextLetter(to.getLetterW());
+    if (letter.empty()) return false;
+    to = TFrameId(to.getNumber(), letter);
+  }
+  *it = to;
+
+  if (followsRenumbering()) updateXsheet(sl, oldFids, fids, ctx);
+  sl->renumber(fids);
+  sl->setDirtyFlag(true);
+  ctx.xsheet->notifyXsheetChanged();
+  ctx.level->notifyLevelChange();
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  insertEmptyFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class InsertEmptyFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+  std::vector<TFrameId> m_oldFids;
+
+public:
+  InsertEmptyFramesUndo(TXshSimpleLevel *level,
+                        const std::set<TFrameId> &frames,
+                        const std::vector<TFrameId> &oldFids,
+                        const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames), m_oldFids(oldFids) {}
+
+  void undo() const override {
+    remove(m_frames);
+    renumberBack(m_oldFids);
+  }
+
+  void redo() const override {
+    addEmptyFrames(level(), m_frames, m_ctx);
+    m_ctx.level->notifyLevelChange();
+    m_ctx.scene->setDirtyFlag(true);
+  }
+
+  std::wstring getHistoryString() override {
+    return withName(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Insert  : Level %1")));
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::insertEmptyFrames(TXshSimpleLevel *sl,
+                                    const std::set<TFrameId> &frames,
+                                    const TXsheetCmdContext &ctx) {
+  if (frames.empty() || !sl || sl->isSubsequence() || sl->isReadOnly())
+    return false;
+  std::vector<TFrameId> oldFids;
+  sl->getFids(oldFids);
+  TUndo *undo = new InsertEmptyFramesUndo(sl, frames, oldFids, ctx);
+  undo->redo();
+  TUndoManager::manager()->add(undo);
+  return true;
+}
+
+//=============================================================================
+//  reverseFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class ReverseFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+
+public:
+  ReverseFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                    const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames) {}
+
+  void undo() const override { redo(); }  // twice is as before
+
+  void redo() const override {
+    std::vector<TFrameId> oldFids, selected;
+    level()->getFids(oldFids);
+    for (const TFrameId &fid : oldFids)
+      if (m_frames.count(fid)) selected.push_back(fid);
+
+    std::vector<TFrameId> fids = oldFids;
+    for (TFrameId &fid : fids)
+      if (m_frames.count(fid)) {
+        fid = selected.back();
+        selected.pop_back();
+      }
+
+    if (followsRenumbering())
+      TDrawingCmd::updateXsheet(level(), oldFids, fids, m_ctx);
+    level()->renumber(fids);
+    level()->setDirtyFlag(true);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  std::wstring getHistoryString() override {
+    return withName(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Reverse  : Level %1")));
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::reverseFrames(TXshSimpleLevel *sl,
+                                const std::set<TFrameId> &frames,
+                                const TXsheetCmdContext &ctx) {
+  if (frames.empty() || !sl || sl->isSubsequence() || sl->isReadOnly())
+    return false;
+  TUndo *undo = new ReverseFramesUndo(sl, frames, ctx);
+  undo->redo();
+  TUndoManager::manager()->add(undo);
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  swingFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class SwingFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+  std::set<TFrameId> m_newFrames;
+  std::vector<TFrameId> m_oldFids;
+
+public:
+  SwingFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                  const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames) {
+    const TFrameId insertPoint = *frames.rbegin() + 1;
+    for (int i = 0; i + 1 < (int)frames.size(); ++i)
+      m_newFrames.insert(insertPoint + i);
+    level->getFids(m_oldFids);
+  }
+
+  void undo() const override {
+    dropSelection();
+    if (m_newFrames.empty()) return;
+    remove(m_newFrames);
+    renumberBack(m_oldFids);
+  }
+
+  void redo() const override {
+    dropSelection();
+    perform();
+  }
+
+  // copies of the frames but the first, the last one first, after them
+  void perform() const {
+    if (m_newFrames.empty()) return;
+    std::vector<TImageP> images;
+    for (auto it = m_frames.rbegin(); it != m_frames.rend(); ++it) {
+      TImageP img = level()->getFrame(*it, false);
+      images.push_back(img ? TImageP(img->cloneImage()) : TImageP());
+    }
+
+    TDrawingCmd::makeSpaceForFrames(level(), m_newFrames, m_ctx);
+    int i = 0;
+    for (const TFrameId &fid : m_newFrames) {
+      if (images[i]) level()->setFrame(fid, images[i]);
+      ++i;
+    }
+    iconsChanged(level(), m_newFrames, false, m_ctx);
+    level()->setDirtyFlag(true);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  std::wstring getHistoryString() override {
+    return withName(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Swing  : Level %1")));
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::swingFrames(TXshSimpleLevel *sl,
+                              const std::set<TFrameId> &frames,
+                              const TXsheetCmdContext &ctx) {
+  if (frames.empty() || !sl || sl->isSubsequence() || sl->isReadOnly())
+    return false;
+  auto undo = new SwingFramesUndo(sl, frames, ctx);
+  undo->perform();
+  TUndoManager::manager()->add(undo);
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  stepFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class StepFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+  std::set<TFrameId> m_insertedFrames;
+  std::vector<TFrameId> m_oldFids;
+  int m_step;
+
+public:
+  StepFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                 int step, const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames), m_step(step) {
+    level->getFids(m_oldFids);
+    int d = 0;
+    for (const TFrameId &fid : frames)
+      for (int i = 1; i < step; ++i) m_insertedFrames.insert(fid + (++d));
+  }
+
+  void undo() const override {
+    remove(m_insertedFrames);
+    renumberBack(m_oldFids);
+    dropSelection();
+  }
+
+  void redo() const override {
+    dropSelection();
+    perform();
+  }
+
+  // the frames after a repeated one make room for its copies
+  void perform() const {
+    std::vector<TFrameId> oldFids;
+    level()->getFids(oldFids);
+    std::vector<TFrameId> fids = oldFids, repeated;
+    std::set<TFrameId> changed;
+    int offset = 0;
+    for (TFrameId &fid : fids) {
+      const bool isRepeated = m_frames.count(fid) > 0;
+      if (offset > 0) {
+        changed.insert(fid);
+        fid = fid + offset;
+        changed.insert(fid);
+      }
+      if (isRepeated) {
+        repeated.push_back(fid);
+        offset += m_step - 1;
+      }
+    }
+
+    if (followsRenumbering())
+      TDrawingCmd::updateXsheet(level(), oldFids, fids, m_ctx);
+    level()->renumber(fids);
+
+    for (const TFrameId &fid : repeated) {
+      TImageP img = level()->getFrame(fid, false);
+      if (!img) continue;
+      for (int i = 1; i < m_step; ++i) {
+        level()->setFrame(fid + i, img->cloneImage());
+        changed.insert(fid + i);
+      }
+    }
+    iconsChanged(level(), changed, false, m_ctx);
+    level()->setDirtyFlag(true);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  std::wstring getHistoryString() override {
+    return withArgs(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Step %1  : Level %2")),
+        {std::to_wstring(m_step), m_level->getName()});
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::stepFrames(TXshSimpleLevel *sl,
+                             const std::set<TFrameId> &frames, int step,
+                             const TXsheetCmdContext &ctx) {
+  if (frames.empty() || step < 2 || !sl || sl->isSubsequence() ||
+      sl->isReadOnly())
+    return false;
+  TBusyScope busy;
+  auto undo = new StepFramesUndo(sl, frames, step, ctx);
+  undo->perform();
+  TUndoManager::manager()->add(undo);
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  eachFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class EachFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+  mutable std::map<TFrameId, std::string> m_cutFrames;  // while it is done
+  int m_each;
+
+public:
+  EachFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                 int each, const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames), m_each(each) {}
+
+  ~EachFramesUndo() {
+    for (const auto &frame : m_cutFrames)
+      TImageCache::instance()->remove(frame.second);
+  }
+
+  void undo() const override {
+    dropSelection();
+    TDrawingCmd::insertFramesWithoutUndo(level(), m_cutFrames, m_ctx);
+    m_cutFrames.clear();
+  }
+
+  void redo() const override {
+    dropSelection();
+    perform();
+  }
+
+  void perform() const {
+    std::set<TFrameId> removed;
+    int i = 0;
+    for (const TFrameId &fid : m_frames) {
+      if (i++ % m_each == 0) continue;
+      TImageP img = level()->getFrame(fid, false);
+      if (img) m_cutFrames[fid] = addToImageCache(img);
+      level()->eraseFrame(fid);
+      removed.insert(fid);
+    }
+    iconsChanged(level(), removed, true, m_ctx);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  std::wstring getHistoryString() override {
+    return withArgs(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Each %1  : Level %2")),
+        {std::to_wstring(m_each), m_level->getName()});
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::eachFrames(TXshSimpleLevel *sl,
+                             const std::set<TFrameId> &frames, int each,
+                             const TXsheetCmdContext &ctx) {
+  if (frames.empty() || each < 2 || !sl || sl->isSubsequence() ||
+      sl->isReadOnly())
+    return false;
+  auto undo = new EachFramesUndo(sl, frames, each, ctx);
+  undo->perform();
+  TUndoManager::manager()->add(undo);
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  exposeFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class ExposeFramesUndo final : public TUndo {
+  TXsheetCmdContext m_ctx;
+  std::wstring m_levelName;
+  std::set<TFrameId> m_frames;
+  mutable int m_col = -1;
+
+public:
+  ExposeFramesUndo(TXshLevel *level, const std::set<TFrameId> &frames,
+                   const TXsheetCmdContext &ctx)
+      : m_ctx(ctx), m_levelName(level->getName()), m_frames(frames) {}
+
+  void undo() const override {
+    TXsheet *xsh = m_ctx.xsheet->getXsheet();
+    if (TXshLevel *level = getLevel()) {
+      if (level->getPaletteLevel()) xsh->removeColumn(m_col);
+      xsh->clearCells(0, m_col, (int)m_frames.size());
+    }
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+
+  void redo() const override {
+    TXshLevel *level = getLevel();
+    if (!level) return;
+    TXsheet *xsh = m_ctx.xsheet->getXsheet();
+    m_col        = xsh->getFirstFreeColumnIndex();
+    if (level->getPaletteLevel())
+      xsh->insertColumn(m_col, new TXshPaletteColumn);
+    int row = 0;
+    for (const TFrameId &fid : m_frames)
+      xsh->setCell(row++, m_col, TXshCell(level, fid));
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+
+  int getSize() const override { return sizeof(*this); }
+
+  std::wstring getHistoryString() override {
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "Move Level to Scene  : Level %1")),
+        {m_levelName});
+  }
+  int getHistoryType() override { return HistoryType::FilmStrip; }
+
+private:
+  TXshLevel *getLevel() const {
+    return m_ctx.scene->getScene()->getLevelSet()->getLevel(m_levelName);
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::exposeFrames(TXshLevel *level,
+                               const std::set<TFrameId> &frames,
+                               const TXsheetCmdContext &ctx) {
+  if (frames.empty() || !level) return false;
+  TUndo *undo = new ExposeFramesUndo(level, frames, ctx);
+  undo->redo();
+  TUndoManager::manager()->add(undo);
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::exposeLevel(TXshLevel *level, const TXsheetCmdContext &ctx) {
+  if (!level) return false;
+  std::vector<TFrameId> fids;
+  if (level->getPaletteLevel())
+    fids.push_back(TFrameId(1));
+  else
+    level->getFids(fids);
+  return exposeFrames(level, std::set<TFrameId>(fids.begin(), fids.end()), ctx);
+}
+
+//=============================================================================
+//  inbetweenFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class InbetweenUndo final : public LevelFramesUndo {
+  std::vector<TFrameId> m_fids;
+  std::vector<TVectorImageP> m_images;  // as they were
+  TInbetween::TweenAlgorithm m_algorithm;
+
+public:
+  InbetweenUndo(TXshSimpleLevel *level, const std::vector<TFrameId> &fids,
+                TInbetween::TweenAlgorithm algorithm,
+                const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_fids(fids), m_algorithm(algorithm) {
+    for (const TFrameId &fid : fids)
+      m_images.push_back(level->getFrame(fid, false));
+  }
+
+  void undo() const override {
+    std::set<TFrameId> changed;
+    for (size_t i = 1; i + 1 < m_fids.size(); ++i) {
+      TVectorImageP img = m_images[i];
+      level()->setFrame(m_fids[i], img);
+      changed.insert(m_fids[i]);
+    }
+    iconsChanged(level(), changed, false, m_ctx);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  void redo() const override {
+    const int last           = (int)m_fids.size() - 1;
+    const TVectorImageP img0 = level()->getFrame(m_fids.front(), false);
+    const TVectorImageP img1 = level()->getFrame(m_fids.back(), false);
+    if (!img0 || !img1) return;
+
+    TInbetween inbetween(img0, img1);
+    std::set<TFrameId> changed;
+    for (int i = 1; i < last; ++i) {
+      const double t = TInbetween::interpolation(double(i) / last, m_algorithm);
+      level()->setFrame(m_fids[i], inbetween.tween(t));
+      changed.insert(m_fids[i]);
+    }
+    iconsChanged(level(), changed, false, m_ctx);
+    level()->setDirtyFlag(true);
+    m_ctx.level->notifyLevelChange();
+  }
+
+  int getSize() const override {
+    const TVectorImageP &img = m_images.front();
+    return int(m_images.size() * (img ? img->getStrokeCount() : 0) * 100);
+  }
+
+  std::wstring getHistoryString() override {
+    std::wstring s = withName(uiText(
+        "QObject", QT_TRANSLATE_NOOP("QObject", "Inbetween  : Level %1,  ")));
+    switch (m_algorithm) {
+    case TInbetween::EaseInInterpolation:
+      return s + L"Ease In Interpolation";
+    case TInbetween::EaseOutInterpolation:
+      return s + L"Ease Out Interpolation";
+    case TInbetween::EaseInOutInterpolation:
+      return s + L"Ease In-Out Interpolation";
+    default:
+      return s + L"Linear Interpolation";
+    }
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::inbetweenFrames(TXshSimpleLevel *sl, const TFrameId &from,
+                                  const TFrameId &to,
+                                  TInbetween::TweenAlgorithm algorithm,
+                                  const TXsheetCmdContext &ctx) {
+  if (!sl || sl->getType() != PLI_XSHLEVEL) return false;
+  std::vector<TFrameId> levelFids;
+  sl->getFids(levelFids);
+  auto first = std::find(levelFids.begin(), levelFids.end(), from);
+  auto last  = std::find(first, levelFids.end(), to);
+  if (last == levelFids.end() || last - first < 2) return false;
+  const std::vector<TFrameId> fids(first, last + 1);
+
+  TUndo *undo = new InbetweenUndo(sl, fids, algorithm, ctx);
+  TUndoManager::manager()->add(undo);
+  undo->redo();
+  ctx.scene->setDirtyFlag(true);
+  return true;
+}
+
+//=============================================================================
+//  pasteFrames, cutFrames
+//-----------------------------------------------------------------------------
+
+namespace {
+
+//-----------------------------------------------------------------------------
+
+class PasteFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;  // the pasted ones
+  DrawingDataCore::ImageSetType m_type;
+  bool m_keepPalette;
+  DrawingDataCore m_newData, m_oldData;  // the old one: not for INSERT
+  std::vector<TFrameId> m_oldFids;
+  TPaletteP m_oldPalette;
+  HookSet m_oldHooks;
+
+public:
+  // before pasting
+  PasteFramesUndo(TXshSimpleLevel *level, const DrawingDataCore &data,
+                  const std::set<TFrameId> &frames,
+                  DrawingDataCore::ImageSetType type, bool keepPalette,
+                  const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx)
+      , m_type(type)
+      , m_keepPalette(keepPalette)
+      , m_newData(&data)
+      , m_oldHooks(*level->getHookSet()) {
+    level->getFids(m_oldFids);
+    if (TPalette *palette = level->getPalette())
+      m_oldPalette = palette->clone();
+
+    std::set<TFrameId> replaced = frames;
+    if (type == DrawingDataCore::OVER_FRAMEID) data.getFrames(replaced);
+    if (type != DrawingDataCore::INSERT)
+      m_oldData.setLevelFrames(level, replaced);
+  }
+
+  void setPastedFrames(const std::set<TFrameId> &frames) { m_frames = frames; }
+
+  void undo() const override {
+    dropSelection();
+    if (m_type != DrawingDataCore::OVER_SELECTION) remove(m_frames);
+
+    if (m_type == DrawingDataCore::INSERT) {
+      ::renumberBack(level(), m_oldFids, m_updateXsheet, m_ctx);
+      m_ctx.levelPalette->notifyPaletteChanged();
+      m_ctx.level->notifyLevelChange();
+    } else {
+      std::set<TFrameId> replaced;
+      m_oldData.getFrames(replaced);
+      putBackFrames(m_oldData, level(), replaced, m_ctx);
+    }
+
+    if (m_oldPalette) {
+      if (TPalette *palette = level()->getPalette())
+        palette->assign(m_oldPalette.getPointer());
+      if (m_ctx.level->getLevel() == level())
+        m_ctx.levelPalette->notifyPaletteChanged();
+    }
+
+    std::vector<TFrameId> fids;
+    level()->getFids(fids);
+    iconsChanged(level(), std::set<TFrameId>(fids.begin(), fids.end()), false,
+                 m_ctx);
+    *level()->getHookSet() = m_oldHooks;
+  }
+
+  void redo() const override {
+    if (m_frames.empty()) return;
+    dropSelection();
+    std::set<TFrameId> frames = m_frames;
+    putFrames(m_newData, level(), frames, m_type, m_keepPalette, false, m_ctx);
+  }
+
+  std::wstring getHistoryString() override {
+    return withFrames(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "Paste  : Level %1 : Frame ")),
+        level(), m_frames);
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+bool TDrawingCmd::pasteFrames(TXshSimpleLevel *sl, std::set<TFrameId> &frames,
+                              const DrawingDataCore &data, PasteMode mode,
+                              bool keepPalette, const TXsheetCmdContext &ctx) {
+  if (!sl || sl->isReadOnly() || sl->isSubsequence()) return false;
+  const DrawingDataCore::ImageSetType type =
+      mode == PasteMode::Insert       ? DrawingDataCore::INSERT
+      : mode == PasteMode::SameNumber ? DrawingDataCore::OVER_FRAMEID
+                                      : DrawingDataCore::OVER_SELECTION;
+
+  auto undo = std::make_unique<PasteFramesUndo>(sl, data, frames, type,
+                                                keepPalette, ctx);
+  if (!putFrames(data, sl, frames, type, keepPalette, true, ctx)) return false;
+  undo->setPastedFrames(frames);
+  TUndoManager::manager()->add(undo.release());
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+void cutFramesWithoutUndo(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
+                          const TXsheetCmdContext &ctx) {
+  const int frameIndex = ctx.frame->getFrameIndex();
+  iconsChanged(sl, frames, true, ctx);
+  sl->setDirtyFlag(true);
+  for (const TFrameId &fid : frames) sl->eraseFrame(fid);
+
+  std::vector<TFrameId> fids;
+  sl->getFids(fids);
+  ctx.frame->setFrameIds(fids);
+  ctx.frame->setFrameIndex(frameIndex);
+  ctx.xsheet->notifyXsheetChanged();
+  sl->setDirtyFlag(true);
+  ctx.level->notifyLevelChange();
+}
+
+class CutFramesUndo final : public LevelFramesUndo {
+  std::set<TFrameId> m_frames;
+  DrawingDataCore m_data;
+
+public:
+  CutFramesUndo(TXshSimpleLevel *level, const std::set<TFrameId> &frames,
+                const DrawingDataCore &data, const TXsheetCmdContext &ctx)
+      : LevelFramesUndo(level, ctx), m_frames(frames), m_data(&data) {}
+
+  void undo() const override {
+    putBackFrames(m_data, level(), m_frames, m_ctx);
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+
+  void redo() const override { cutFramesWithoutUndo(level(), m_frames, m_ctx); }
+
+  std::wstring getHistoryString() override {
+    return withFrames(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "Cut Frames  : Level %1 : Frame ")),
+        level(), m_frames);
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+std::unique_ptr<DrawingDataCore> TDrawingCmd::cutFrames(
+    TXshSimpleLevel *sl, std::set<TFrameId> frames,
+    const TXsheetCmdContext &ctx) {
+  if (!sl || frames.empty() || sl->isSubsequence() || sl->isReadOnly())
+    return nullptr;
+  std::unique_ptr<DrawingDataCore> data = takeFrames(sl, frames);
+  cutFramesWithoutUndo(sl, frames, ctx);
+  TUndoManager::manager()->add(new CutFramesUndo(sl, frames, *data, ctx));
+  return data;
 }

@@ -56,7 +56,6 @@
 #include "trop.h"
 
 // Qt includes
-#include <QPainter>
 #include <limits>
 #include "toonz/txshcell.h"
 #include "toonz/viewer/strokegeneratorpainter.h"
@@ -1866,7 +1865,7 @@ void ToonzVectorBrushTool::draw(TToolPainter &painter) {
   if (getApplication()->getCurrentObject()->isSpline()) return;
 
   if (Preferences::instance()->isUseStrokeEndCursor())
-    ToolUtils::drawCursor(m_viewer ,this, m_brushPos, ToolCursor::PenCursor);
+    ToolUtils::drawCursor(painter, m_viewer, m_brushPos, ToolCursor::PenCursor);
 
   // If toggled off, don't draw brush outline
   if (!Preferences::instance()->isCursorOutlineEnabled())

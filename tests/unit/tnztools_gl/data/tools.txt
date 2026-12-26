@@ -63,6 +63,7 @@ AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Circle	1b97f1b2bdf99
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Ellipse	9efcea3064db850a8e01919a09c0af6c
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	geometric_Rectangle	323c49ef336182de70f129c72345413f
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	hooks	5cc7db901b4285e7c249140c94eaa30f
+AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	hooks_and_bubbles	4c491f36b5730e10c09cba0bf5dcabea
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_All	361278a3a6b7c7e832d045304b8688d5
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Center	ecadc055a6208f18141de077453473d3
 AMD Radeon Pro 5700 OpenGL Engine | 2.1 ATI-7.1.8	pick_animate_Position	ecadc055a6208f18141de077453473d3
@@ -392,6 +393,9 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	selection_rectangle	43e96a9cbf0e4321693aa7bd11f24400
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_animate	465f8273ce21a8d29484515329e74f08
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_build	9ad7e992a5c2256f6b1989c63af318d7
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Animate	4747a6148d43003fd2cc764d19cb44a6
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Build Skeleton	f36032c073051bacecd38881724f9589
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Inverse Kinematics	4cda916f8ffbfd0e943910c94eb5923e
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Animate	c23d9ae4b5ceb9ee302ace33ade02017
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Build Skeleton	9de684073b6613f22c96a38e773b2d8c
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_pegbar_hierarchy_0_Inverse Kinematics	bdb78d71501caa7af8750b6aa0c82699
@@ -416,6 +420,7 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_freehand	f02c5165ada5c495573f8d8e8189a5b5
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_lines	33ec8bc97d8b801126b6b9b36ee05d7b
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline	da75221b5547e0ff7a3809445a41a68f
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_range	c8a04b6e25c545296488a8ed384f2cb9
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_rect	9a30f7448970711a2e326fb4cb86e4f5
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_savebox	795e79bbd0f85c484dca0f37b010339c
@@ -476,7 +481,4 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_zoom	8dad3dec4129290ecd3b9fa1aeb96a41
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_brush	2850a65693546a8aafdffd9937d64241
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Build Skeleton	f36032c073051bacecd38881724f9589
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Animate	4747a6148d43003fd2cc764d19cb44a6
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	skeleton_drag_Inverse Kinematics	4cda916f8ffbfd0e943910c94eb5923e
-llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	t_fill_polyline_range	d548077cc7341a3a794e3218ad1efe7b
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	hooks_and_bubbles	91ac809cb726baa422c6618aeaf08b0f

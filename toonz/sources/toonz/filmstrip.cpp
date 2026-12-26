@@ -4,7 +4,6 @@
 
 // Tnz6 includes
 #include "tapp.h"
-#include "filmstripcommand.h"
 #include "frameheadgadget.h"
 #include "floatingpanelcommand.h"
 #include "menubarcommandids.h"
@@ -1718,15 +1717,14 @@ void FilmstripFrames::inbetween() {
   }
   settings.setValue(keyName, currentItem);
 
-  // lo converto nella notazione di FilmstripCmd
-  const FilmstripCmd::InbetweenInterpolation codes[] = {
-      FilmstripCmd::II_Linear, FilmstripCmd::II_EaseIn,
-      FilmstripCmd::II_EaseOut, FilmstripCmd::II_EaseInOut};
-
-  FilmstripCmd::InbetweenInterpolation interpolation = codes[index];
+  const TInbetween::TweenAlgorithm algorithms[] = {
+      TInbetween::LinearInterpolation, TInbetween::EaseInInterpolation,
+      TInbetween::EaseOutInterpolation, TInbetween::EaseInOutInterpolation};
 
   // inbetween
-  FilmstripCmd::inbetween(getLevel(), range.first, range.second, interpolation);
+  TDrawingCmd::inbetweenFrames(getLevel(), range.first, range.second,
+                               algorithms[index],
+                               TApp::instance()->getXsheetCmdContext());
 }
 
 //-----------------------------------------------------------------------------

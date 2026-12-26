@@ -12,8 +12,8 @@
 #
 # The shell must be built (tools/ios/run_demo.sh, or --build-only with
 # NEXTTOONZ_IOS_DEMO_WORK); NEXTTOONZ_IOS_DEMO_WORK says where (default
-# build/ios-demo), NEXTTOONZ_IOS_SIMULATOR which simulator (default
-# the booted iPad).
+# build/ios-demo), NEXTTOONZ_IOS_SIMULATOR which simulator (default our own,
+# "NextToonz iPad": simulator.sh; shut down after if it was off).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=${1:?usage: $0 <work dir> <toonzlib tests with Qt> [<without Qt>]}
@@ -40,9 +40,10 @@ if [ -n "$noqt" ]; then
 fi
 
 echo "--- the iPad simulator"
-device=${NEXTTOONZ_IOS_SIMULATOR:-$(xcrun simctl list devices booted |
-    grep -m1 'iPad' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)}
-[ -n "$device" ] || { echo "no booted iPad simulator" >&2; exit 1; }
+. "$root/tools/ios/simulator.sh"
+trap ios_simulator_done EXIT
+ios_simulator_boot
+device=$ios_device
 xcrun simctl install "$device" "$app"
 expected=0
 for what in camstand viewer; do  # nine files each

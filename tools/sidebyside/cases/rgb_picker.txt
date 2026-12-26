@@ -1,0 +1,11 @@
+# RGB 取色工具：从屏幕上取红色、深蓝、相机外的底色，当前颜色跟着变，用它画的线也变；撤销两次
+scene vector_basic
+cell 0 0
+key b
+stroke 700 300 760 420 900 500
+tool RGB Picker Tool
+stroke 250 450
+stroke 500 660
+stroke 700 -5 700 20
+menu Edit/Undo
+menu Edit/Undo

@@ -1,0 +1,136 @@
+# keyframes: set, copy, paste, delete, shift; how they are interpolated
+scene stage_showcase
+cells 2 1 2 1
+do MI_SetKeyframes
+undo
+redo
+cells 6 1 6 1
+do MI_SetKeyframes
+undo
+redo
+do MI_SetKeyframes
+undo
+redo
+do MI_SetKeyframes
+undo
+redo
+cells 3 2 3 2
+do MI_SetKeyframes
+undo
+redo
+keyframes 2,1
+do MI_Copy
+keyframes 9,1
+do MI_Paste
+undo
+redo
+keyframes 9,1 6,1
+do MI_Cut
+undo
+redo
+keyframes 4,2
+do MI_Paste
+undo
+redo
+keyframes 2,1 3,2 4,2
+do MI_ShiftKeyframesDown
+undo
+redo
+do MI_ShiftKeyframesDown
+undo
+redo
+do MI_ShiftKeyframesUp
+undo
+redo
+keyframes 3,1
+do MI_Clear
+undo
+redo
+lock 2 1
+keyframes 3,2 4,2
+do MI_Clear
+do MI_ShiftKeyframesDown
+lock 2 0
+cells 1 1 2 2
+do MI_ShiftKeyframesDown
+undo
+redo
+do MI_ShiftKeyframesUp
+undo
+redo
+columns 1
+current 4 1
+do MI_SetAcceleration
+undo
+redo
+do MI_SetDeceleration
+undo
+redo
+do MI_ResetInterpolation
+undo
+redo
+do MI_SetConstantSpeed
+undo
+redo
+do MI_UseLinearInterpolation
+undo
+redo
+do MI_UseSpeedInOutInterpolation
+undo
+redo
+do MI_UseEaseInOutInterpolation
+undo
+redo
+do MI_UseEaseInOutPctInterpolation
+undo
+redo
+do MI_UseExponentialInterpolation
+undo
+redo
+do MI_UseExpressionInterpolation
+undo
+redo
+do MI_UseFileInterpolation
+undo
+redo
+do MI_UseConstantInterpolation
+undo
+redo
+do MI_SelectRowKeyframes
+do MI_SelectColumnKeyframes
+do MI_SelectAllKeyframes
+do MI_InvertKeyframeSelection
+do MI_SelectAllKeyframesNotBefore
+do MI_SelectAllKeyframesNotAfter
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

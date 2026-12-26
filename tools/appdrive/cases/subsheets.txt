@@ -1,0 +1,61 @@
+# sub-sheets: collapse, open, close, clone, resequence, explode
+scene stage_showcase
+answer Collapsing columns=>1+Apply
+answer Exploding=>1+Apply
+columns 1 2
+do MI_Collapse
+undo
+redo
+current 0 1
+do MI_OpenChild
+undo
+redo
+do MI_CloseChild
+undo
+redo
+columns 1
+do MI_CloneChild
+undo
+redo
+columns 1
+do MI_FullCloneChild
+undo
+redo
+columns 1
+do MI_Resequence
+undo
+redo
+cells 4 1 11 1
+do MI_Clear
+columns 1
+do MI_Resequence
+undo
+redo
+columns 1
+do MI_ExplodeChild
+undo
+redo
+columns 10 11
+do MI_Collapse
+undo
+redo
+columns 10
+do MI_ExplodeChild
+undo
+redo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

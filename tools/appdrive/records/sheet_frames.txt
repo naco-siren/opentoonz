@@ -1,0 +1,1045 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/stage_showcase.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file d4f749d8
+  history: 0 of 0
+  level vec_markers: type 10 path +drawings/vec_markers.pli dirty 0 | 1=v1-74be1d4d 2=v1-ff44fc0c 3=v2-9e6a5a73 4=v1-f850bf35 5=v2-ea82e419 6=v3-a1d6a28b 7=v4-17763552
+  scene: dirty 0
+  selection: none
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+current 3 0
+  signals frame
+  current: row 3 column 0 scene level  object Col1 sheet top
+do MI_InsertSceneFrame
+  signals xsheet
+  file 623ce701
+  history: 1 of 1 13 Insert Frame  at Frame 4
+  scene: dirty 1
+  top: columns 19 frames 13
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-12:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-12:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-4:vec_markers.5 5-6:vec_markers.6 7-8:vec_markers.7 9-10:- 11:vec_markers.6 12:vec_markers.5
+undo
+  signals xsheet
+  file d4f749d8
+  history: 0 of 1
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+redo
+  signals xsheet
+  file 623ce701
+  history: 1 of 1 13 Insert Frame  at Frame 4
+  top: columns 19 frames 13
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-12:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-12:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-4:vec_markers.5 5-6:vec_markers.6 7-8:vec_markers.7 9-10:- 11:vec_markers.6 12:vec_markers.5
+do MI_RemoveSceneFrame
+  signals xsheet
+  file d4f749d8
+  history: 2 of 2 13 Remove Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+undo
+  signals xsheet
+  file 623ce701
+  history: 1 of 2 13 Insert Frame  at Frame 4
+  top: columns 19 frames 13
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-12:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-12:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-12:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-12:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-12:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-4:vec_markers.5 5-6:vec_markers.6 7-8:vec_markers.7 9-10:- 11:vec_markers.6 12:vec_markers.5
+redo
+  signals xsheet
+  file d4f749d8
+  history: 2 of 2 13 Remove Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+do MI_ToggleTaggedFrame
+  file 141ee9ef
+do MI_RemoveSceneFrame
+  signals xsheet
+  file 33c90eb1
+  history: 3 of 3 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+undo
+  signals xsheet
+  file 141ee9ef
+  history: 2 of 3 13 Remove Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+redo
+  signals xsheet
+  file 33c90eb1
+  history: 3 of 3 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+lock 1 1
+  file fc14cf3e
+  top col 01: type 0 name y_linear parent Table see11 lock1 op255 out0 | 0-10:vec_markers.1
+do MI_InsertSceneFrame
+  signals xsheet
+  file a8dafa67
+  history: 4 of 4 13 Insert Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+undo
+  signals xsheet
+  file fc14cf3e
+  history: 3 of 4 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+redo
+  signals xsheet
+  file a8dafa67
+  history: 4 of 4 13 Insert Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+do MI_RemoveSceneFrame
+  signals xsheet
+  file fc14cf3e
+  history: 5 of 5 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+undo
+  signals xsheet
+  file a8dafa67
+  history: 4 of 5 13 Insert Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+redo
+  signals xsheet
+  file fc14cf3e
+  history: 5 of 5 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+lock 1 0
+  file 33c90eb1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+cells 2 0 4 1
+  signals frame selection
+  current: row 2 column 0 scene level  object Col1 sheet top
+  selection: cells 2,0-4,1
+do MI_RemoveSelectedSceneFrames
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The selected Xsheet frames contain exposed content. Removing them will remove these rows across all columns and shift later frames upward. Continue? [Remove Frames][Cancel]
+  ANSWER Remove Frames
+  signals selectionChanged xsheet*3
+  file 9adba1fc
+  history: 6 of 6 13 Remove Frame  at Frame 3  etc..
+  selection: cells 2,0-2,1
+  top: columns 19 frames 8
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals xsheet*3
+  file 33c90eb1
+  history: 5 of 6 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+redo
+  signals xsheet*3
+  file 9adba1fc
+  history: 6 of 6 13 Remove Frame  at Frame 3  etc..
+  top: columns 19 frames 8
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+current 5 1
+  signals column frame levelSwitched object scene*4
+  current: row 5 column 1 scene level vec_markers object Col2 sheet top
+do MI_InsertGlobalKeyframe
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 7 13 Insert Multiple Keys  at Frame 6
+undo
+  signals xsheet
+  file 9adba1fc
+  history: 6 of 7 13 Remove Frame  at Frame 3  etc..
+redo
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 7 13 Insert Multiple Keys  at Frame 6
+do MI_RemoveGlobalKeyframe
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 8 13 Remove Multiple Keys  at Frame 6
+undo
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 8 13 Insert Multiple Keys  at Frame 6
+redo
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 8 13 Remove Multiple Keys  at Frame 6
+columns 1 2
+  signals selection
+  selection: columns 1 2
+current 7 1
+  signals frame
+  current: row 7 column 1 scene level vec_markers object Col2 sheet top
+do MI_InsertGlobalKeyframe
+undo
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 8 13 Insert Multiple Keys  at Frame 6
+redo
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 8 13 Remove Multiple Keys  at Frame 6
+do MI_RemoveGlobalKeyframe
+  signals xsheet
+  file 0be78bc9
+  history: 9 of 9 13 Remove Multiple Keys  at Frame 8
+undo
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 9 13 Remove Multiple Keys  at Frame 6
+redo
+  signals xsheet
+  file 0be78bc9
+  history: 9 of 9 13 Remove Multiple Keys  at Frame 8
+columns 0 1
+  signals column levelSwitched object scene*4
+  current: row 7 column 0 scene level  object Col1 sheet top
+  selection: columns 0 1
+current 0 0
+  signals frame
+  current: row 0 column 0 scene level  object Col1 sheet top
+do MI_RemoveGlobalKeyframe
+  signals xsheet
+  file f77c6d59
+  history: 10 of 10 13 Remove Multiple Keys  at Frame 1
+undo
+  signals xsheet
+  file 0be78bc9
+  history: 9 of 10 13 Remove Multiple Keys  at Frame 8
+redo
+  signals xsheet
+  file f77c6d59
+  history: 10 of 10 13 Remove Multiple Keys  at Frame 1
+current 2 0
+  signals frame
+  current: row 2 column 0 scene level  object Col1 sheet top
+do MI_NewNoteLevel
+  signals levelSwitched xsheet
+  current: row 2 column 0 scene level none object Col1 sheet top
+  file 963fc995
+  history: 11 of 11 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals levelSwitched xsheet
+  - top col 19
+  current: row 2 column 0 scene level  object Col1 sheet top
+  file f77c6d59
+  history: 10 of 11 13 Remove Multiple Keys  at Frame 1
+  top: columns 19 frames 8
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+redo
+  signals levelSwitched xsheet
+  current: row 2 column 0 scene level none object Col1 sheet top
+  file 963fc995
+  history: 11 of 11 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+do MI_NewNoteLevel
+  signals xsheet
+  file 1f6562eb
+  history: 12 of 12 13 New Note Level
+  top: columns 21 frames 8
+  top col 00: type 2 name NoteLevel2 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 02: type 3 name Col3* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 03: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 10: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 12: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 13: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 14: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 15: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 17: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 20: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals xsheet
+  - top col 20
+  file 963fc995
+  history: 11 of 12 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+redo
+  signals xsheet
+  file 1f6562eb
+  history: 12 of 12 13 New Note Level
+  top: columns 21 frames 8
+  top col 00: type 2 name NoteLevel2 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 02: type 3 name Col3* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 03: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 10: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 12: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 13: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 14: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 15: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 17: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 20: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+cells 30 9 32 9
+  signals column frame*3 object selection
+  current: row 30 column 9 scene level none object Col10 sheet top
+  selection: cells 30,9-32,9
+rename - 1
+do MI_RemoveEmptyColumns
+undo
+  signals xsheet
+  - top col 20
+  file 963fc995
+  history: 11 of 12 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+redo
+  signals xsheet
+  file 1f6562eb
+  history: 12 of 12 13 New Note Level
+  top: columns 21 frames 8
+  top col 00: type 2 name NoteLevel2 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 02: type 3 name Col3* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 03: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 10: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 12: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 13: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 14: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 15: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 17: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 20: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals xsheet
+  - top col 20
+  file 963fc995
+  history: 11 of 12 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals xsheet
+  - top col 19
+  file f77c6d59
+  history: 10 of 12 13 Remove Multiple Keys  at Frame 1
+  top: columns 19 frames 8
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+undo
+  signals xsheet
+  file 0be78bc9
+  history: 9 of 12 13 Remove Multiple Keys  at Frame 8
+undo
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 12 13 Remove Multiple Keys  at Frame 6
+undo
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 12 13 Insert Multiple Keys  at Frame 6
+undo
+  signals xsheet
+  file 9adba1fc
+  history: 6 of 12 13 Remove Frame  at Frame 3  etc..
+undo
+  signals xsheet*3
+  file 33c90eb1
+  history: 5 of 12 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+undo
+  signals xsheet
+  file e718fcd5
+  history: 4 of 12 13 Insert Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+undo
+  signals xsheet
+  file 33c90eb1
+  history: 3 of 12 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+redo
+  signals xsheet
+  file e718fcd5
+  history: 4 of 12 13 Insert Frame  at Frame 4
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+redo
+  signals xsheet
+  file 33c90eb1
+  history: 5 of 12 13 Remove Frame  at Frame 4
+  top: columns 19 frames 11
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-10:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-10:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-10:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-10:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-10:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2:vec_markers.5 3-4:vec_markers.6 5-6:vec_markers.7 7-8:- 9:vec_markers.6 10:vec_markers.5
+redo
+  signals xsheet*3
+  file 9adba1fc
+  history: 6 of 12 13 Remove Frame  at Frame 3  etc..
+  top: columns 19 frames 8
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+redo
+  signals xsheet
+  file 31da0f2d
+  history: 7 of 12 13 Insert Multiple Keys  at Frame 6
+redo
+  signals xsheet
+  file 7e81e0b7
+  history: 8 of 12 13 Remove Multiple Keys  at Frame 6
+redo
+  signals xsheet
+  file 0be78bc9
+  history: 9 of 12 13 Remove Multiple Keys  at Frame 8
+redo
+  signals xsheet
+  file f77c6d59
+  history: 10 of 12 13 Remove Multiple Keys  at Frame 1
+redo
+  signals xsheet
+  file 963fc995
+  history: 11 of 12 13 New Note Level
+  top: columns 20 frames 8
+  top col 00: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 3 name Col2* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+redo
+  signals xsheet
+  file 1f6562eb
+  history: 12 of 12 13 New Note Level
+  top: columns 21 frames 8
+  top col 00: type 2 name NoteLevel2 parent Table see11 lock0 op255 | 0:.1
+  top col 01: type 2 name NoteLevel1 parent Table see11 lock0 op255 | 0:.1
+  top col 02: type 3 name Col3* parent Table see11 lock0 op255 out0 | 0-7:.1
+  top col 03: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 04: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 05: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 06: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 07: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 08: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 09: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 10: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 11: type 0 name shear parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 12: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 13: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 14: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-7:vec_markers.3
+  top col 15: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 16: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-7:vec_markers.1
+  top col 17: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-7:vec_markers.2
+  top col 18: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 19: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-7:vec_markers.2
+  top col 20: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.7 4-5:- 6:vec_markers.6 7:vec_markers.5
+DONE

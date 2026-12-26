@@ -19,13 +19,16 @@ ChildStack::ChildStack(ToonzScene *scene)
 //-----------------------------------------------------------------------------
 
 ChildStack::~ChildStack() {
-  m_xsheet->release();
+  // The stack has a reference to the sheet of the scene only: a sub-xsheet that
+  // is open is its level's.
+  getTopXsheet()->release();
   clearPointerContainer(m_stack);
 }
 
 //-----------------------------------------------------------------------------
 
 void ChildStack::clear() {
+  m_xsheet = getTopXsheet();
   m_xsheet->clearAll();
   m_xsheet->setScene(m_scene);
 

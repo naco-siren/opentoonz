@@ -167,6 +167,24 @@ TEST(TextService, PainterIsQPainter) {
   }
 }
 
+TEST(TextService, TextBoundsAreQFontMetrics) {
+  for (int pixels : {13, 20, 26}) {
+    TTextService::Font font;
+    font.hasFamily = true;
+    font.family    = L"Arial";
+    font.pixelSize = pixels;
+    QFont qfont("Arial");
+    qfont.setPixelSize(pixels);
+    for (const char *text : {"B1", "Linking 12B to Col 3/A", ""}) {
+      const QRect want =
+          QFontMetrics(qfont).boundingRect(QString::fromLatin1(text));
+      const TTextService::Rect got =
+          qtService().textBounds(font, QString(text).toStdWString());
+      EXPECT_EQ(want, QRect(got.x, got.y, got.width, got.height)) << text;
+    }
+  }
+}
+
 TEST(TextService, ReadImageIsQImages) {
   const TFilePath fp = fixturePath("drawings/bg_gradient.0001.png");
   std::unique_ptr<TTextService::Image> image = qtService().readImage(fp);

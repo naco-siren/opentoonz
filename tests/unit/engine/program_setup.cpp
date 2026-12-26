@@ -31,6 +31,7 @@
 #include "stdfx/shaderfx.h"
 #else
 #include "stdfx/fxplaceholder.h"
+#include "stdfx/shaderprograms.h"
 #include "tgcddispatcher.h"
 #endif
 
@@ -110,6 +111,7 @@ nt::Engine *setUpAsTheApplication(const char *program,
   installShaderFxs(library + TFilePath("shaders"));
 #else
   FxPlaceholders::install();
+  loadShaderInterfaces(library + TFilePath("shaders"));
 #endif
 
   // the marks: a format nobody reads here that is unknown again, and brushes

@@ -82,9 +82,7 @@ public:
 
 protected:
   bool event(QEvent *e) override;
-  void paintGL() override;
-  void drawVectors();
-  void drawInProgress();
+  void paint(ImagePicture::Surface &surface) override;
 };
 
 //*****************************************************************************

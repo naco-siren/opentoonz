@@ -3,12 +3,11 @@
 #ifndef IMAGEPAINTERGL_H
 #define IMAGEPAINTERGL_H
 
-// ImagePainter::paintImage(), the flipbook's and the viewer's way of drawing
-// one image with OpenGL, out of imagepainter.h (step 17.1b of
-// doc/nexttoonz_core_noqt.md): the settings stay in the core, the drawing
-// is the interface's OpenGL library's (toonzglview) since 17.1c.
+// The desktop's OpenGL windows as something ImagePicture draws on
+// (toonz/viewer/imagepicture.h): the flipbook, the preview in the viewer, the
+// popups' samples.
 
-#include "toonz/imagepainter.h"
+#include "toonz/viewer/imagepicture.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -20,14 +19,28 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
-namespace ImagePainter {
+//! The current OpenGL context, whose projection maps a unit to a pixel. The
+//! modelview matrix is not looked at, and is as before afterwards.
+class DVAPI TGlImageSurface final : public ImagePicture::Surface {
+  TDimension m_size;
+  TPointD m_vectorOffset;
 
-DVAPI void paintImage(const TImageP &image, const TDimension &imageSize,
-                      const TDimension &viewerSize, const TAffine &aff,
-                      const VisualSettings &visualSettings,
-                      const CompareSettings &compareSettings,
-                      const TRect &loadbox);
+public:
+  //! Vector images are drawn \p vectorOffset pixels off: the flipbook's
+  //! always were.
+  explicit TGlImageSurface(const TDimension &size,
+                           const TPointD &vectorOffset = TPointD())
+      : m_size(size), m_vectorOffset(vectorOffset) {}
 
-}  // namespace ImagePainter
+  TDimension getSize() const override { return m_size; }
+  void clear(const TCanvasColor &color) override;
+  void putRaster(const TRasterP &ras, const Put &put) override;
+  void drawVectorImage(const TAffine &place, const TVectorRenderData &rd,
+                       const TVectorImage *image) override;
+  void drawOnCanvas(const std::function<void(TCanvas &)> &draw) override;
+  void drawStage(
+      const TAffine &view, const ImagePainter::VisualSettings &settings,
+      const std::function<void(Stage::RasterPainter &)> &draw) override;
+};
 
 #endif  // IMAGEPAINTERGL_H

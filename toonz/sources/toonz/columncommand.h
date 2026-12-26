@@ -27,14 +27,10 @@ void deleteColumns(std::set<int> &indices, bool onlyColumns, bool withoutUndo);
 void deleteColumn(int index, bool onlyColumns = false);
 //! if data==0 then uses clipboard
 void pasteColumns(std::set<int> &indices, const StageObjectsData *data = 0);
-//! helper function: copies srcIndex column and pastes it before dstIndex. Does
-//! not affect the clipboard
-void copyColumn(int dstIndex, int srcIndex);
 
 void resequence(int index);
 bool canResequence(int index);
 void cloneChild(int index, bool fullClone = false);
-void clearCells(int index);
 
 //! Adds an undo object for converting layer to vector.
 void addConvertToVectorUndo(std::set<int> &newColumnIndices);

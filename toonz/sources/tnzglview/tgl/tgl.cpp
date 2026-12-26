@@ -585,6 +585,19 @@ void tglBuildMipmaps(std::vector<TRaster32P> &rasters,
 }
 
 //-----------------------------------------------------------------------------
+
+TRaster32P tglReadPixels(const TRect &rect) {
+  if (rect.isEmpty()) return TRaster32P();
+  TRaster32P pixels(rect.getLx(), rect.getLy());
+  pixels->clear();  // glReadPixels() leaves what is outside the window alone
+  pixels->lock();
+  glReadPixels(rect.x0, rect.y0, rect.getLx(), rect.getLy(), TGL_FMT, TGL_TYPE,
+               pixels->getRawData());
+  pixels->unlock();
+  return pixels;
+}
+
+//-----------------------------------------------------------------------------
 // Forse si potrebbe togliere l'ifdef ed usare QT
 #if defined(_WIN32)
 

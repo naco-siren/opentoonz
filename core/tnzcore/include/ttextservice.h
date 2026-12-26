@@ -99,7 +99,9 @@ enum Alignment : int {
   AlignCenter  = AlignHCenter | AlignVCenter,
   // since step 19f (the text fx)
   AlignJustify = 0x0008,
-  TextWordWrap = 0x1000  //!< Qt::TextWordWrap
+  TextWordWrap = 0x1000,  //!< Qt::TextWordWrap
+  // the tools' bubbles
+  TextDontClip = 0x0200  //!< Qt::TextDontClip
 };
 
 //! A picture read from a file (QImage(path)); a null one, 0 x 0, when the
@@ -157,6 +159,9 @@ public:
   virtual void drawPolyline(const Point* points, int count) = 0;
   virtual void drawPolygon(const Point* points, int count)  = 0;
 
+  //! drawEllipse(QRectF), for the tools' hooks
+  virtual void drawEllipse(const Rect &rect) = 0;
+
   //! the painter's font metrics (QPainter::fontMetrics()): height(),
   //! horizontalAdvance(text)
   virtual int fontHeight() const                                = 0;
@@ -178,6 +183,9 @@ public:
   // Since step 19f (the text fxs):
   //! QFontMetrics(font): ascent(), height(), horizontalAdvance(text)
   virtual Metrics metrics(const Font& font, const std::wstring& text) const = 0;
+  //! QFontMetrics(font).boundingRect(text): in whole pixels, from the start
+  //! of the base line, y down (the tools' bubbles)
+  virtual Rect textBounds(const Font &font, const std::wstring &text) const = 0;
   //! the font's description (QFont::toString()), which the text fx stores
   virtual std::wstring fontDescription(const Font& font) const = 0;
   //! the font's size in pixels (QFont::pixelSize(): -1 when it was given

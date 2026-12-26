@@ -12,6 +12,7 @@
 // TnzCore includes
 #include "tcommon.h"
 #include "tgeometry.h"
+#include "traster.h"
 
 // STD includes
 #include <vector>
@@ -139,8 +140,11 @@ public:
   virtual TRectD getGeometry() const = 0;
   virtual TRectD getCameraRect() const { return TRectD(); }
 
-  virtual void bindFBO() {}
-  virtual void releaseFBO() {}
+  //! What the viewer shows in \p rect, in device pixels from the bottom
+  //! left, row by row from the bottom: the colours of the scene, before the
+  //! display's look-up table is applied to them. For a tool that picks
+  //! colours off the screen, while it is being drawn.
+  virtual TRaster32P readPixels(const TRect &rect) = 0;
 
   int getGuidedStrokePickerMode() { return guidedStrokePickMode; }
   void setGuidedStrokePickerMode(int mode) { guidedStrokePickMode = mode; }
