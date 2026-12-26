@@ -194,10 +194,13 @@ Difference bothWays(const Case &c, const std::string &name) {
 // The same picture
 TEST(ShaderPrograms, TheCpuDrawsWhatTheGpuDraws) {
   const Case cases[] = {
-      // With a bias of 100 no sine is negative. With less, the program takes
-      // the power of negative numbers, which GLSL leaves open: no blade in
-      // Mesa and on the CPU, a second set of blades on AMD's cards (known
-      // issue 176).
+      // as many blades as were set, on every card (known issue 176)
+      {"sunflare", {}, kPlain, 0},
+      {"sunflare",
+       {number("blades", 5), number("bias", -30), number("sharpness", 1)},
+       kPlain,
+       0},
+      {"sunflare", {number("sharpness", 0)}, kPlain, 0},
       {"sunflare", {number("bias", 100)}, kPlain, 0},
       {"sunflare",
        {number("angle", 20), number("blades", 9), number("intensity", 3),

@@ -436,11 +436,8 @@ Fragment sunflare(const Uniforms &u) {
   return [=](vec2 fragCoord) {
     const vec2 p  = .03f * outputToWorld.point(fragCoord);
     const float a = std::atan2(p.y, p.x) - angle;
-    // GLSL leaves the power of a negative number open. As in Mesa, no blade
-    // there; AMD's cards take the positive one's, which doubles the blades
-    // (known issue 176).
     const float s     = std::sin(a * blades) + bias;
-    const float power = s < 0.0f ? 0.0f : std::pow(s, sharpness);
+    const float power = s > 0.0f ? std::pow(s, sharpness) : 0.0f;
     const float blade = intensity * clamp(power, 0.0f, 1.0f);
     return ((1.0f + blade) / length(p)) * color;
   };
