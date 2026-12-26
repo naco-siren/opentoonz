@@ -481,3 +481,4 @@ llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubun
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	v_zoom	8dad3dec4129290ecd3b9fa1aeb96a41
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_brush	2850a65693546a8aafdffd9937d64241
 llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	vector_eraser	3665a4c4d9b60e5f4bcc012dfbaf5dd3
+llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5	hooks_and_bubbles	91ac809cb726baa422c6618aeaf08b0f
