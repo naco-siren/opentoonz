@@ -32,6 +32,10 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+namespace TTextService {
+class Service;
+}
+
 namespace ViewerOverlay {
 
 //! Draws \p text with its base line starting at \p pos, \p scale times its
@@ -41,6 +45,12 @@ namespace ViewerOverlay {
 typedef std::function<void(TCanvas &canvas, const TPointD &pos, double scale,
                            const std::string &text, const TCanvasColor &color)>
     TextPainter;
+
+//! Text (UTF-8) by \p service, in \p family or, if that is empty, in the
+//! service's own font; about as large as the old viewer's. For the shells
+//! without OpenGL. \p service is kept, not copied.
+DVAPI TextPainter textBy(TTextService::Service &service,
+                         const std::wstring &family = std::wstring());
 
 //! The table: a disc with the peg bar's side cut off.
 DVAPI void drawTable(TCanvas &canvas, const TPixel32 &tableColor,

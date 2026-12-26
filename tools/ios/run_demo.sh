@@ -59,7 +59,9 @@ mkdir -p "$app/levels"
 echo "编演示程序……"
 started=$SECONDS
 "${ios_cxx[@]}" "${ios_core_flags[@]}" -fobjc-arc -I"$demo" \
+    -I"$root/toonz/sources/tnzapple" -framework ImageIO \
     "$demo/main.mm" "$demo/demo_core.cpp" \
+    "$root/toonz/sources/tnzapple/ttextservice_apple.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
   fail "编演示程序失败，上面是编译器的输出。"
 cp "$demo/Info.plist" "$app/"
@@ -147,5 +149,5 @@ cat <<'EOF'
   7. 点第六个分段"Viewer"：同样三个场景，像桌面版的画布那样看：相机外面也看得到，有圆盘、相机底色、
      相机框、安全框、规格框，上方一排按钮逐样开关。一根手指（鼠标拖动）平移；按住 Option 键拖动
      是双指缩放；连点两下回到原处。每动一下都由核心在 CPU 上按屏幕像素重新画，左下角是毫秒数。
-     只能看，不能画；相机名和规格框的数字还没有。
+     只能看，不能画。相机名和规格框的数字用系统字体写。
 EOF

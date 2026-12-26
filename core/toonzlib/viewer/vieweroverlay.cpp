@@ -2,9 +2,12 @@
 
 #include "toonz/stage.h"
 #include "tconvert.h"
+#include "traster.h"
+#include "ttextservice.h"
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace {
 
@@ -85,6 +88,66 @@ int lowerIndex(double x, double step) {
 int upperIndex(double x, double step) { return -lowerIndex(-x, step); }
 
 }  // namespace
+
+//-----------------------------------------------------------------------------
+
+ViewerOverlay::TextPainter ViewerOverlay::textBy(TTextService::Service &service,
+                                                 const std::wstring &family) {
+  return [&service, family](TCanvas &canvas, const TPointD &pos, double scale,
+                            const std::string &text,
+                            const TCanvasColor &color) {
+    if (text.empty()) return;
+    // The old viewer's capitals are 7 units high; a font's take up about 0.7
+    // of its size.
+    const double unit = canvas.pixelSize();  // local units to a pixel
+    TTextService::Font font;
+    font.family    = family;
+    font.hasFamily = !family.empty();
+    font.pixelSize = (int)std::lround(std::min(10 * scale / unit, 500.0));
+    if (font.pixelSize < 3) return;  // too small to be read
+
+    const std::wstring letters        = ::to_wstring(text);
+    const TTextService::Metrics about = service.metrics(font, letters);
+    // glyphs may reach out of their boxes
+    const int margin  = 2 + font.pixelSize / 3;
+    const int descent = about.height - about.ascent;
+    TRaster32P picture(about.horizontalAdvance + 2 * margin,
+                       about.height + 2 * margin);
+    picture->fill(TPixel32(0, 0, 0, 0));
+    if (std::unique_ptr<TTextService::Painter> painter =
+            service.paintOn(picture, true)) {
+      const auto byte = [](float c) { return (int)std::lround(255 * c); };
+      painter->flipVertically(picture->getLy());
+      painter->setFont(font);
+      painter->setPen(
+          TPixel32(byte(color.r), byte(color.g), byte(color.b), byte(color.a)));
+      painter->drawText(margin, margin + about.ascent, letters);
+    }
+
+    // On whole pixels, if the view is not turned: as sharp as it was drawn.
+    const TCanvasAffine &view = canvas.transform();
+    TPointD at                = pos;
+    if (view.a12 == 0 && view.a21 == 0 && view.a11 != 0 && view.a22 != 0) {
+      const TCanvasPoint p = view * point(pos);
+      at.x += (std::round(p.x) - p.x) / view.a11;
+      at.y += (std::round(p.y) - p.y) / view.a22;
+    }
+    picture->lock();
+    TCanvasImage image;
+    image.pixels        = picture->getRawData();
+    image.width         = picture->getLx();
+    image.height        = picture->getLy();
+    image.rowBytes      = std::ptrdiff_t(picture->getWrap()) * 4;
+    image.premultiplied = true;
+    const double size   = 10 * scale / font.pixelSize;
+    canvas.drawImage(image,
+                     TCanvasAffine::translation(at.x, at.y) *
+                         TCanvasAffine::scale(size, size) *
+                         TCanvasAffine::translation(-margin, -margin - descent),
+                     TCanvasImageOptions());
+    picture->unlock();
+  };
+}
 
 //-----------------------------------------------------------------------------
 

@@ -7,6 +7,8 @@
 
 #include "demo_core.h"
 
+#include "ttextservice_apple.h"
+
 #include "engine/ntengine.h"
 #include "engine/ntpixelbuffer.h"
 #include "engine/ntrenderjob.h"
@@ -430,6 +432,7 @@ int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,
     options.camera     = view->camera;
     options.safeAreas  = view->safe_areas;
     options.fieldGuide = view->field_guide;
+    if (view->text) options.text = ViewerOverlay::textBy(*textServiceOfApple());
     // the first of stuff/config/safearea.ini
     options.safeAreaList = {{80, 80, TPixel32::Red}, {90, 90, TPixel32::Red}};
     if (!ViewerPicture::draw(out, &scene->scene, index, options)) return 0;

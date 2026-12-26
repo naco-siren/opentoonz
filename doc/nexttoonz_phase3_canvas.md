@@ -319,7 +319,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 
 **第 2 步，叠加层。** `toonz/viewer/vieweroverlay.h`（toonzlib）收画布和数据，`ViewerDraw` 只剩取数据。旧画法抄在 `toonzlib_gl/test_viewer_overlay.cpp`，7 个视图里逐像素相同；IR 的文字记录在 `toonzlib` 与 `toonzlib_noqt`。圆盘的显示列表去掉了，它带着建表时的背景色，几个 viewer 共用，背景色不同时后建的那个会画错。`draw3DCamera`、`draw3DFrame` 还是 GL（见第 4 步）。
 
-**第 3 步，iPad 只读 viewer。** `toonz/viewer/viewerpicture.h`（toonzlib）：背景、圆盘、色卡，场景，规格框、相机框、安全框，画进一块 CPU 栅格。演示壳多了第六个分段 Viewer，单指平移、双指缩放、双击复位、五个开关。三个场景各三个视图，iPad 模拟器与桌面（带 Qt、不带 Qt）逐字节相同（`tools/ios/compare_camstand.sh`）。没有相机名和规格框的数字（Q2），没有洋葱皮。
+**第 3 步，iPad 只读 viewer。** `toonz/viewer/viewerpicture.h`（toonzlib）：背景、圆盘、色卡，场景，规格框、相机框、安全框，画进一块 CPU 栅格。演示壳多了第六个分段 Viewer，单指平移、双指缩放、双击复位、五个开关。三个场景各三个视图，iPad 模拟器与桌面（带 Qt、不带 Qt）逐字节相同（`tools/ios/compare_camstand.sh`）。没有洋葱皮；相机名和规格框的数字当时没有，第 4 步里补上。
 
 帧时间：1592×1871 像素，iPad Air 模拟器（本机 Intel），`toonz_raster_basic` 一帧 19 到 32 毫秒，每动一下整幅重画。真机没有量。
 
@@ -331,6 +331,13 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **一处行为变了**：3D 视图里打开相机测试时，viewer 退回平面视图，但运动路径还按 3D 的分支画，不跟缩放和平移走。现在按平面视图画。读代码发现，没有截图。
 - 顺手修了一处漏画：`draw3DCamera` 的投影里四条连线少了 `glBegin`，从来没画出来（已知问题 165，单独一个提交，画面有变化）。
 - 冻结的画面、3D 视图的两个按钮仍是 `glDrawPixels`，Canon 定格拍摄的两处、调试用的帧率图仍是 GL。
+
+**平台字体（Q2）。** `toonz/sources/tnzapple/ttextservice_apple.h`：用 Core Text 和 Core Graphics 实现整个 `TTextService` 接口，不含 AppKit 和 UIKit，两种原生壳共用。`ViewerOverlay::textBy()` 用任一个文字服务给叠加层写字：按屏幕像素大小画成一小块图，再放到画布上，画面没有旋转时对齐到整像素。演示壳的 viewer 用上了，桌面版没有动。
+
+- 对照图：`doc/review/canvas/viewer_text/`。字高与旧字相同，中日文能显示。
+- 测试 `AppleTextService.*` 7 项，在 `toonzlib_noqt` 里，只在苹果平台编。查的是位置、对齐、换行、粗体、方向和颜色，不查字形的像素，因为系统一升级就可能变。
+- 演示壳导出给逐字节比较的 9 张图不写字，与桌面仍逐字节相同。
+- 演示壳里别的用到文字的地方（文字特效、片头板）还没有接这个服务。
 
 **立体框没有搬：深度测试确实起作用**（按 Q5 停下来报告）。地板和侧墙的边线先画（浅色），中线后画（0.7 的灰）。中线比边线远的地方被深度挡住。本机 AMD Radeon Pro 5700，两档缩放、两档深度、9 个 theta、12 个 phi，共 432 个视角：
 

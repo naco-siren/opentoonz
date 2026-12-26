@@ -13,6 +13,7 @@
 | [step8](step8/README.md) | 摄影表画法（场景图标、缩略图），六个场景 |
 | [step9](step9/README.md) | 默认切到 Skia 后，golden 场景里每个被改变的场景差得最多的一帧 |
 | [3d_camera](3d_camera/README.md) | Phase 3：3D 视图里相机框的投影线，修复前后（已知问题 165） |
+| [viewer_text](viewer_text/README.md) | Phase 3：viewer 里的相机名和规格框数字，桌面的旧字体与 iPad 的系统字体（Q2） |
 
 ## 总量与预算
 

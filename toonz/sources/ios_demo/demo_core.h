@@ -82,6 +82,8 @@ typedef struct {
   double pan_x, pan_y; /* where that frame's centre is from the picture's,
                           in pixels, y up */
   int table, color_card, camera, safe_areas, field_guide; /* 0 or 1 */
+  int text; /* the camera's name and the field guide's numbers, in the
+               system's font: other pixels on another system */
 } NtDemoView;
 /* 0 on failure. */
 int nt_demo_viewer_render(NtDemoScene *scene, int index, const NtDemoView *view,

@@ -194,7 +194,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   _imageView.contentMode = UIViewContentModeScaleAspectFit;
   [_scroll addSubview:_imageView];
 
-  _view = {1, 0, 0, 1, 1, 1, 0, 0};
+  _view = {1, 0, 0, 1, 1, 1, 0, 0, 1};
   _viewer                        = [[UIImageView alloc] init];
   _viewer.hidden                 = YES;
   _viewer.userInteractionEnabled = YES;
