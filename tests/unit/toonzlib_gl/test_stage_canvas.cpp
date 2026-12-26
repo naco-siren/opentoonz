@@ -434,7 +434,25 @@ TEST(Viewer3DGl, LayerShadows) {
     }
 }
 
-// The camera is projected before it is drawn: a pixel here and there.
+// The pixels of either picture that the other has nowhere within one pixel.
+int apart(const TRaster32P &a, const TRaster32P &b) {
+  int n = 0;
+  for (int y = 0; y < a->getLy(); ++y)
+    for (int x = 0; x < a->getLx(); ++x)
+      for (bool turn : {false, true}) {
+        const TRaster32P &of = turn ? b : a, &in = turn ? a : b;
+        const TPixel32 p = of->pixels(y)[x];
+        bool found       = false;
+        for (int v = std::max(0, y - 1); v <= std::min(a->getLy() - 1, y + 1); ++v)
+          for (int u = std::max(0, x - 1); u <= std::min(a->getLx() - 1, x + 1); ++u)
+            found = found || in->pixels(v)[u] == p;
+        n += !found;
+      }
+  return n;
+}
+
+// The camera is projected before it is drawn, so rounding may move a line by a
+// pixel: seen edge on, it is one line, between two columns of pixels.
 TEST(Viewer3DGl, Camera) {
   const TPointD corners[4] = {TPointD(-310, -170), TPointD(300, -180),
                               TPointD(310, 170), TPointD(-300, 180)};
@@ -453,7 +471,7 @@ TEST(Viewer3DGl, Camera) {
       });
       const int n = differing(before, after);
       ++views, changed += n > 0, most = std::max(most, n);
-      EXPECT_LE(n, drawn(before) / 50)
+      EXPECT_LE(apart(before, after), 4)
           << look.phi << " " << look.theta << " " << look.zoom;
     }
   RecordProperty("views", views);
