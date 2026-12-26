@@ -298,7 +298,8 @@ protected:
       return;
     }
     if (mine.isEmpty())
-      GTEST_SKIP() << "nothing recorded for " << m_renderer.toStdString();
+      GTEST_SKIP() << "nothing recorded for this driver; its line would be\n"
+                   << line.toStdString();
     EXPECT_EQ(mine.first().toStdString(), line.toStdString());
   }
 };

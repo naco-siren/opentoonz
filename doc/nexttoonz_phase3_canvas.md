@@ -293,7 +293,8 @@ void drawFieldGuide(TCanvas &canvas, int size, double aspect, const TextPainter 
 **决定（2026-12-25，主会话）：“删 GL”指 macOS 和 iPad 的产品（核心加原生壳）不链接 GL、GLU、GLUT、GLEW。** Qt5 参照版和 Linux 版连同 GL 画布后端一直留着，每次 CI 都要编过、测过。
 
 - 跟着 GL 画布后端一起留的：Qt5 应用的 GL 控件、矢量层的 OpenGL 退路、测试里的旧 GL 画法副本（Q6）、遮罩列的 GL 画法（Q7，到时再问所有者）。
-- **CI 现在只做到“编过”。** GL 画布后端的测试（标签 `canvas_gl`）由 `WITH_CANVAS_GL_TESTS` 控制，CI 用的预设都没有打开它。本机 `dev` 预设里全部跑；其中叠加层和工具绘制的 24 项在 Linux 虚拟机里用 `xvfb-run` 加软件渲染也跑过，没有失败（ASan + UBSan，约 16 秒；12 项因没有那个渲染器的摘要，不比像素），`unit/tnzglcanvas` 的这次没在那里跑。要做到“测过”，需要在一个 Linux 作业里打开它；还没做。
+- **“测过”从这里开始**：GL 画布后端的测试（标签 `canvas_gl`，`WITH_CANVAS_GL_TESTS`）进了 Sanitizers 作业，每项在自己的 `xvfb-run` 里用 Mesa 软件渲染跑，泄漏检查照开。工具绘制的 12 项在那个渲染器上还没有摘要，先只查“画了东西、两遍相同”，待补（已知问题 162）。
+- **放在 Sanitizers 作业，不放 Ubuntu clang 的普通作业**，因为这样连泄漏和内存错误一起查。时间：虚拟机里 59 项一项接一项 135 秒；多编 115 个文件（几乎全是 tnztools）。最近一次 CI 里这个作业 42 分钟，其中编译 11 分钟、测试 28 分钟。估计有编译缓存时多 3 到 5 分钟，第一次没有缓存时多约 10 分钟；推送后以实测为准，经常超过 10 分钟就搬到普通作业。
 
 第 1 到第 3 步是这一轮，已做（8.4 节）。圆盘和色卡原来排在第 4 步，提前到第 2 步一起搬了。
 

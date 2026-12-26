@@ -52,6 +52,7 @@ nexttoonz_stage_runtime(nexttoonz_toonzlib_gl_tests
     ffmpegio sound
 )
 
+nexttoonz_gl_tests_display(nexttoonz_toonzlib_gl_tests)
 gtest_discover_tests(nexttoonz_toonzlib_gl_tests
     TEST_PREFIX "toonzlib_gl."
     PROPERTIES LABELS canvas_gl

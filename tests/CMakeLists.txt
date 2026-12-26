@@ -283,6 +283,23 @@ if(WITH_SKIA)
 endif()
 
 option(WITH_CANVAS_GL_TESTS "Build the tests of the OpenGL canvas backend (they need an OpenGL context)" OFF)
+
+# Gives the tests of <target>, a program that draws with OpenGL, a window
+# system on Linux: each runs under its own xvfb-run, with Mesa's software
+# rasteriser, like the golden renders. To be called before
+# gtest_discover_tests(), which puts CROSSCOMPILING_EMULATOR in front of the
+# program whether or not the build is a cross build. Without xvfb-run they use
+# the display there is.
+if(WITH_CANVAS_GL_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_program(XVFB_RUN xvfb-run)
+endif()
+function(nexttoonz_gl_tests_display target)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND XVFB_RUN)
+        set_target_properties(${target} PROPERTIES CROSSCOMPILING_EMULATOR
+            "${XVFB_RUN};-a;env;QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1;GALLIUM_DRIVER=llvmpipe")
+    endif()
+endfunction()
+
 if(WITH_QT)
     # the text toonzlib writes into rendered pictures (step 18a)
     add_subdirectory(unit/toonzlib_text)

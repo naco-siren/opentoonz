@@ -25,7 +25,7 @@ Python, OpenCV and Skia come from `local/cache` (`tools/setup/bootstrap.sh`;
 | `fixtures/gen_reference_project.cpp` | The generator that builds the reference project through the toonzlib API. |
 | `unit/tnzcanvas/` | GoogleTest unit tests of the canvas IR library (`tnzcanvas`): no rasteriser, no display, no other library. |
 | `unit/tnzskia/` | Pixel tests of the Skia canvas backend (`tnzskia`): what each canvas call puts into the pixels. Built with `WITH_SKIA`. |
-| `unit/tnzglcanvas/` | Tests of the OpenGL canvas backend (`tnzglcanvas`) and of how far it agrees with the Skia one. Off by default (`WITH_CANVAS_GL_TESTS`): they need an OpenGL context. |
+| `unit/tnzglcanvas/` | Tests of the OpenGL canvas backend (`tnzglcanvas`) and of how far it agrees with the Skia one. Built with `WITH_CANVAS_GL_TESTS` (the presets `dev`, `dev-debug` and `asan`, so also in the Sanitizers job): they need an OpenGL context. |
 | `layout/` | Test of the layout (`doc/nexttoonz_layout.md`, step 9); ctest `layout.core_include_dirs` fails if a core library (`core/`) has a folder of the repository outside `core/` and `thirdparty/` on its include path, such as the UI libraries' headers in `toonz/sources/include`. |
 | `hooks/` | Test of the git hooks that guard the fixtures (`.githooks/`, see "Protected fixtures"); ctest `hooks.fixture_guard`. |
 | `ios/ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator; used by the `run_ios.sh` of `unit/tnzcanvas/` and `unit/tnzskia/`, and by `unit/tnzcore/run_ios_noqt.sh`. |
@@ -341,7 +341,8 @@ library and the canvas headers, and nothing else:
 the fixed-function OpenGL of the old vector renderer, and draws into a
 `TOfflineGL`. It is built with `-DWITH_CANVAS_GL_TESTS=ON` and needs what
 the golden tests need: a window system that gives an OpenGL context (on
-Linux, run it under `xvfb-run`). On macOS the binary stays in the
+Linux, ctest runs each test under `xvfb-run`; to start the program by hand,
+do the same with `QT_QPA_PLATFORM=xcb`). On macOS the binary stays in the
 background; it opens no window.
 
 ```

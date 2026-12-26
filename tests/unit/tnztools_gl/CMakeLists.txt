@@ -41,6 +41,7 @@ target_link_libraries(nexttoonz_tools_gl_tests
 
 nexttoonz_stage_runtime(nexttoonz_tools_gl_tests ${_libs} tfarm toonzscript)
 
+nexttoonz_gl_tests_display(nexttoonz_tools_gl_tests)
 gtest_discover_tests(nexttoonz_tools_gl_tests
     TEST_PREFIX "tools_gl."
     PROPERTIES LABELS canvas_gl
