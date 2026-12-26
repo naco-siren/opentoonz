@@ -11,7 +11,7 @@
 // TnzQt includes
 #include "toonz/tselection.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/dvmimedata.h"
+#include "toonz/tclipboard.h"
 #include "toonzqt/dvdialog.h"
 #include "toonzqt/selectioncommandids.h"
 
@@ -41,7 +41,6 @@
 #include <QToolBar>
 #include <QPushButton>
 #include <QLabel>
-#include <QClipboard>
 
 // tcg includes
 #include "tcg/tcg_macros.h"
@@ -194,29 +193,25 @@ void invalidateXsheet() {
 //    Mime  definitions
 //****************************************************************************************
 
-struct PlasticSkeletonPMime final : public DvMimeData {
+struct PlasticSkeletonPMime final : public TClipboardData {
   PlasticSkeletonP m_skeleton;
 
 public:
   PlasticSkeletonPMime(const PlasticSkeletonP &skeleton)
       : m_skeleton(skeleton) {}
 
-  DvMimeData *clone() const override {
+  TClipboardData *clone() const override {
     return new PlasticSkeletonPMime(m_skeleton);
   }
-
-  void releaseData() override { m_skeleton = PlasticSkeletonP(); }
 };
 
-struct SkDPMime final : public DvMimeData {
+struct SkDPMime final : public TClipboardData {
   SkDP m_sd;
 
 public:
   SkDPMime(const SkDP &sd) : m_sd(sd) {}
 
-  DvMimeData *clone() const override { return new SkDPMime(m_sd); }
-
-  void releaseData() override { m_sd = SkDP(); }
+  TClipboardData *clone() const override { return new SkDPMime(m_sd); }
 };
 
 //****************************************************************************************
@@ -1210,15 +1205,15 @@ void PlasticTool::copySkeleton() {
   if (!skel) return;
 
   // Copy a CLONE of currently addressed skeleton in the app clipboard
-  QMimeData *data = new PlasticSkeletonPMime(new PlasticSkeleton(*skel));
-  QApplication::clipboard()->setMimeData(data, QClipboard::Clipboard);
+  TClipboard::instance()->setData(std::unique_ptr<TClipboardData>(
+      new PlasticSkeletonPMime(new PlasticSkeleton(*skel))));
 }
 
 //------------------------------------------------------------------------
 
 void PlasticTool::pasteSkeleton_undo() {
   const PlasticSkeletonPMime *data = dynamic_cast<const PlasticSkeletonPMime *>(
-      QApplication::clipboard()->mimeData());
+      TClipboard::instance()->data());
   if (!data) return;
 
   PlasticSkeletonP newSkeleton(new PlasticSkeleton(*data->m_skeleton));
@@ -1249,15 +1244,15 @@ void PlasticTool::copyDeformation() {
   if (!m_sd) return;
 
   // Copy a reference to currently addressed skeleton in the app clipboard
-  QMimeData *data = new SkDPMime(m_sd);
-  QApplication::clipboard()->setMimeData(data, QClipboard::Clipboard);
+  TClipboard::instance()->setData(
+      std::unique_ptr<TClipboardData>(new SkDPMime(m_sd)));
 }
 
 //------------------------------------------------------------------------
 
 void PlasticTool::pasteDeformation_undo() {
   const SkDPMime *data =
-      dynamic_cast<const SkDPMime *>(QApplication::clipboard()->mimeData());
+      dynamic_cast<const SkDPMime *>(TClipboard::instance()->data());
   if (!data) return;
 
   // Given a skeleton, attempt to assign it to the current stage object
@@ -1489,7 +1484,7 @@ void PlasticTool::addContextMenuItems(TToolMenu &menu) {
   }
 
   if (dynamic_cast<const PlasticSkeletonPMime *>(
-          QApplication::clipboard()->mimeData())) {
+          TClipboard::instance()->data())) {
     menu.addAction(tr("Paste Skeleton").toStdWString(),
                    [] { l_plasticTool.pasteSkeleton_undo(); });
   }

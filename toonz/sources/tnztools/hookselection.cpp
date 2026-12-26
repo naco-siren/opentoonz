@@ -12,9 +12,6 @@
 
 #include "toonzqt/selectioncommandids.h"
 
-#include <QApplication>
-#include <QClipboard>
-
 //=============================================================================
 //
 // HookUndo
@@ -258,9 +255,9 @@ void HookSelection::copySelectedHooks() {
   }
 
   TXshLevel *xl   = TTool::getApplication()->getCurrentLevel()->getLevel();
-  HooksData *data = new HooksData(xl);
+  std::unique_ptr<HooksData> data(new HooksData(xl));
   data->storeHookPositions(ids);
-  QApplication::clipboard()->setMimeData(data);
+  TClipboard::instance()->setData(std::move(data));
 }
 
 //---------------------------------------------------------------------------
@@ -296,8 +293,8 @@ void HookSelection::cutSelectedHooks() {
 //---------------------------------------------------------------------------
 
 void HookSelection::pasteSelectedHooks() {
-  const QMimeData *data      = QApplication::clipboard()->mimeData();
-  const HooksData *hooksData = dynamic_cast<const HooksData *>(data);
+  const HooksData *hooksData =
+      dynamic_cast<const HooksData *>(TClipboard::instance()->data());
   if (!hooksData) return;
 
   TTool::Application *app = TTool::getApplication();

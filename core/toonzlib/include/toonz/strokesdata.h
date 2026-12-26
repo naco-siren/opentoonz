@@ -5,7 +5,7 @@
 
 #include "tcommon.h"
 #include "tvectorimage.h"
-#include "toonzqt/dvmimedata.h"
+#include "toonz/tclipboard.h"
 #include "ttoonzimage.h"
 #include "trasterimage.h"
 
@@ -14,7 +14,7 @@ class FullColorImageData;
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZQT_EXPORTS
+#ifdef TOONZLIB_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -26,7 +26,7 @@ class FullColorImageData;
 // StrokesData
 //-----------------------------------------------------------------------------
 
-class DVAPI StrokesData final : public DvMimeData {
+class DVAPI StrokesData final : public TClipboardData {
 public:
   TVectorImageP m_image;
 
@@ -37,26 +37,16 @@ public:
 
   StrokesData *clone() const override {
     TVectorImage *vi = 0;
-    if (m_image) vi  = dynamic_cast<TVectorImage *>(m_image->cloneImage());
-    StrokesData *copy = new StrokesData(vi);
-    copy->setImageData(imageData());
-    for (const QString &format : formats()) {
-      if (format != "application/x-qt-image")
-        copy->QMimeData::setData(format, data(format));
-    }
-    return copy;
+    if (m_image) vi = dynamic_cast<TVectorImage *>(m_image->cloneImage());
+    return new StrokesData(vi);
   }
 
-  void setClipboardFormats();
-  static StrokesData *fromClipboard(const QMimeData *mime);
-
-  // data <- image; copia gli stroke indicati da indices
+  // data <- image; copies the strokes in indices
   void setImage(TVectorImageP image, const std::set<int> &indices);
 
   // image <- data;
-  // se insert==true aggiunge le nuove strokes e mette in indices[] i nuovi
-  // indici
-  // se insert==false rimpiazza le strokes indicati da indices[]
+  // if insert==true adds the strokes and puts their new indices in indices
+  // if insert==false puts them back at the indices given
   void getImage(TVectorImageP image, std::set<int> &indices, bool insert) const;
 
   ToonzImageData *toToonzImageData(const TToonzImageP &imageToPaste) const;

@@ -4,7 +4,7 @@
 #define HOOK_SELECTION
 
 #include "toonz/tselection.h"
-#include "toonzqt/dvmimedata.h"
+#include "toonz/tclipboard.h"
 #include "toonz/txshlevel.h"
 #include "toonz/hook.h"
 #include "tundo.h"
@@ -36,7 +36,7 @@ public:
 // HooksData
 //-----------------------------------------------------------------------------
 
-class HooksData final : public DvMimeData {
+class HooksData final : public TClipboardData {
   struct HookPosition {
     int m_id;
     TPointD m_aPos, m_bPos;

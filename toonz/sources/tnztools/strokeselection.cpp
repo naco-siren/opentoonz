@@ -16,8 +16,9 @@
 #include "toonzqt/selectioncommandids.h"
 #include "toonzqt/imageutils.h"
 #include "toonz/tselectionhandlecore.h"
-#include "toonzqt/strokesdata.h"
-#include "toonzqt/rasterimagedata.h"
+#include "toonz/tclipboard.h"
+#include "toonz/strokesdata.h"
+#include "toonz/rasterimagedata.h"
 #include "toonzqt/dvdialog.h"
 
 // TnzLib includes
@@ -49,7 +50,6 @@
 
 // Qt includes
 #include <QApplication>
-#include <QClipboard>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QLineEdit>
@@ -164,31 +164,36 @@ void vectorizeToonzImageData(const TVectorImageP &image,
 //-----------------------------------------------------------------------------
 
 void copyStrokesWithoutUndo(TVectorImageP image, std::set<int> &indexes) {
-  QClipboard *clipboard = QApplication::clipboard();
-  StrokesData *data     = new StrokesData();
+  std::unique_ptr<StrokesData> data(new StrokesData());
   data->setImage(image, indexes);
-  data->setClipboardFormats();
-  clipboard->setMimeData(data, QClipboard::Clipboard);
+  TClipboard::instance()->setData(std::move(data));
+}
+
+//-----------------------------------------------------------------------------
+
+// What the clipboard has to paste: this program's data, else the strokes of
+// another run of it; nullptr if none.
+std::unique_ptr<TClipboardData> copyOfClipboard() {
+  const TClipboard *clipboard = TClipboard::instance();
+  const TClipboardData *data  = clipboard->data();
+  std::unique_ptr<TClipboardData> copy;
+  if (!dynamic_cast<const StrokesData *>(data))
+    copy = clipboard->transferredStrokes();
+  if (!copy && data) copy.reset(data->clone());
+  return copy;
 }
 
 //-----------------------------------------------------------------------------
 
 bool pasteStrokesWithoutUndo(TVectorImageP image, std::set<int> &outIndexes,
+                             const TClipboardData *data,
                              TSceneHandleCore *sceneHandle,
                              bool insert = true) {
   TThread::MutexLocker lock(image->getMutex());
-  QClipboard *clipboard = QApplication::clipboard();
-  const StrokesData *stData =
-      dynamic_cast<const StrokesData *>(clipboard->mimeData());
-  std::unique_ptr<StrokesData> transferredData;
-  if (!stData) {
-    transferredData.reset(StrokesData::fromClipboard(clipboard->mimeData()));
-    stData = transferredData.get();
-  }
-  const ToonzImageData *tiData =
-      dynamic_cast<const ToonzImageData *>(clipboard->mimeData());
+  const StrokesData *stData    = dynamic_cast<const StrokesData *>(data);
+  const ToonzImageData *tiData = dynamic_cast<const ToonzImageData *>(data);
   const FullColorImageData *fciData =
-      dynamic_cast<const FullColorImageData *>(clipboard->mimeData());
+      dynamic_cast<const FullColorImageData *>(data);
   std::set<int> indexes = outIndexes;
   if (stData)
     stData->getImage(image, indexes, insert);
@@ -250,52 +255,23 @@ void cutStrokesWithoutUndo(TVectorImageP image, std::set<int> &indexes) {
 }
 
 //=============================================================================
-// CopyStrokesUndo
-//-----------------------------------------------------------------------------
-
-class CopyStrokesUndo final : public TUndo {
-  QMimeData *m_oldData;
-  QMimeData *m_newData;
-
-public:
-  CopyStrokesUndo(QMimeData *oldData, QMimeData *newData)
-      : m_oldData(oldData), m_newData(newData) {}
-
-  void undo() const override {
-    QClipboard *clipboard = QApplication::clipboard();
-    clipboard->setMimeData(cloneData(m_oldData), QClipboard::Clipboard);
-  }
-
-  void redo() const override {
-    QClipboard *clipboard = QApplication::clipboard();
-    clipboard->setMimeData(cloneData(m_newData), QClipboard::Clipboard);
-  }
-
-  int getSize() const override { return sizeof(*this); }
-};
-
-//=============================================================================
 // PasteStrokesUndo
 //-----------------------------------------------------------------------------
 
 class PasteStrokesUndo final : public ToolUtils::TToolUndo {
   std::set<int> m_indexes;
-  QMimeData *m_oldData;
+  std::unique_ptr<TClipboardData> m_data;
   TSceneHandleCore *m_sceneHandle;
 
 public:
   PasteStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
-                   std::set<int> &indexes, TPaletteP oldPalette,
-                   TSceneHandleCore *sceneHandle, bool createdFrame,
-                   bool createdLevel)
+                   std::set<int> &indexes, std::unique_ptr<TClipboardData> data,
+                   TPaletteP oldPalette, TSceneHandleCore *sceneHandle,
+                   bool createdFrame, bool createdLevel)
       : TToolUndo(level, frameId, createdFrame, createdLevel, oldPalette)
       , m_indexes(indexes)
-      , m_sceneHandle(sceneHandle) {
-    QClipboard *clipboard = QApplication::clipboard();
-    m_oldData             = cloneData(clipboard->mimeData());
-  }
-
-  ~PasteStrokesUndo() { delete m_oldData; }
+      , m_data(std::move(data))
+      , m_sceneHandle(sceneHandle) {}
 
   void undo() const override {
     TVectorImageP image = m_level->getFrame(m_frameId, true);
@@ -321,15 +297,8 @@ public:
     TVectorImageP image   = m_level->getFrame(m_frameId, true);
     std::set<int> indexes = m_indexes;
 
-    QClipboard *clipboard = QApplication::clipboard();
-    QMimeData *data       = cloneData(clipboard->mimeData());
-
-    clipboard->setMimeData(cloneData(m_oldData), QClipboard::Clipboard);
-
-    pasteStrokesWithoutUndo(image, indexes, m_sceneHandle);
+    pasteStrokesWithoutUndo(image, indexes, m_data.get(), m_sceneHandle);
     TTool::getApplication()->getCurrentTool()->getTool()->notifyImageChanged();
-
-    clipboard->setMimeData(data, QClipboard::Clipboard);
 
     TTool::getApplication()->getCurrentXsheet()->notifyXsheetChanged();
     notifyImageChanged();
@@ -396,32 +365,24 @@ protected:
   TXshSimpleLevelP m_level;
   TFrameId m_frameId;
   std::set<int> m_indexes;
-  QMimeData *m_data;
+  std::unique_ptr<StrokesData> m_data;
   TSceneHandleCore *m_sceneHandle;
 
 public:
   DeleteStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
-                    std::set<int> indexes, QMimeData *data,
+                    std::set<int> indexes, std::unique_ptr<StrokesData> data,
                     TSceneHandleCore *sceneHandle)
       : m_level(level)
       , m_frameId(frameId)
       , m_indexes(indexes)
-      , m_data(data)
+      , m_data(std::move(data))
       , m_sceneHandle(sceneHandle) {}
 
-  ~DeleteStrokesUndo() { delete m_data; }
-
   void undo() const override {
-    QClipboard *clipboard = QApplication::clipboard();
-    QMimeData *oldData    = cloneData(clipboard->mimeData());
-
-    clipboard->setMimeData(cloneData(m_data), QClipboard::Clipboard);
     std::set<int> indexes = m_indexes;
     TVectorImageP image   = m_level->getFrame(m_frameId, true);
-    pasteStrokesWithoutUndo(image, indexes, m_sceneHandle, false);
+    pasteStrokesWithoutUndo(image, indexes, m_data.get(), m_sceneHandle, false);
     TTool::getApplication()->getCurrentTool()->getTool()->notifyImageChanged();
-
-    clipboard->setMimeData(oldData, QClipboard::Clipboard);
   }
 
   void redo() const override {
@@ -481,11 +442,10 @@ public:
 class CutStrokesUndo final : public DeleteStrokesUndo {
 public:
   CutStrokesUndo(TXshSimpleLevel *level, const TFrameId &frameId,
-                 std::set<int> indexes, QMimeData *data,
+                 std::set<int> indexes, std::unique_ptr<StrokesData> data,
                  TSceneHandleCore *sceneHandle)
-      : DeleteStrokesUndo(level, frameId, indexes, data, sceneHandle) {}
-
-  ~CutStrokesUndo() {}
+      : DeleteStrokesUndo(level, frameId, indexes, std::move(data),
+                          sceneHandle) {}
 
   void redo() const override {
     TVectorImageP image   = m_level->getFrame(m_frameId, true);
@@ -728,7 +688,7 @@ void StrokeSelection::deleteStrokes() {
     undo = new ToolUtils::UndoPath(
         tool->getXsheet()->getStageObject(tool->getObjectId())->getSpline());
 
-  StrokesData *data = new StrokesData();
+  std::unique_ptr<StrokesData> data(new StrokesData());
   data->setImage(m_vi, m_indexes);
   std::set<int> oldIndexes = m_indexes;
   deleteStrokesWithoutUndo(m_vi, m_indexes);
@@ -736,8 +696,9 @@ void StrokeSelection::deleteStrokes() {
   if (!isSpline) {
     TXshSimpleLevel *level =
         TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
-    TUndoManager::manager()->add(new DeleteStrokesUndo(
-        level, tool->getCurrentFid(), oldIndexes, data, m_sceneHandle));
+    TUndoManager::manager()->add(
+        new DeleteStrokesUndo(level, tool->getCurrentFid(), oldIndexes,
+                              std::move(data), m_sceneHandle));
   } else {
     assert(undo);
     if (undo) TUndoManager::manager()->add(undo);
@@ -752,12 +713,7 @@ void StrokeSelection::deleteStrokes() {
 
 void StrokeSelection::copy() {
   if (m_indexes.empty()) return;
-  QClipboard *clipboard = QApplication::clipboard();
-  QMimeData *oldData    = cloneData(clipboard->mimeData());
   copyStrokesWithoutUndo(m_vi, m_indexes);
-  QMimeData *newData = cloneData(clipboard->mimeData());
-
-  // TUndoManager::manager()->add(new CopyStrokesUndo(oldData, newData));
 }
 
 //=============================================================================
@@ -926,14 +882,8 @@ void StrokeSelection::paste() {
   }
 
   if (TTool::getApplication()->getCurrentObject()->isSpline()) {
-    const StrokesData *stData = dynamic_cast<const StrokesData *>(
-        QApplication::clipboard()->mimeData());
-    std::unique_ptr<StrokesData> transferredData;
-    if (!stData) {
-      transferredData.reset(
-          StrokesData::fromClipboard(QApplication::clipboard()->mimeData()));
-      stData = transferredData.get();
-    }
+    const std::unique_ptr<TClipboardData> data = copyOfClipboard();
+    const StrokesData *stData = dynamic_cast<const StrokesData *>(data.get());
     if (!stData) return;
     TVectorImageP splineImg = tool->getImage(true);
     TVectorImageP img       = stData->m_image;
@@ -957,13 +907,15 @@ void StrokeSelection::paste() {
   TPaletteP palette       = tarImg->getPalette();
   TPaletteP oldPalette    = new TPalette();
   if (palette) oldPalette = palette->clone();
-  bool isPaste = pasteStrokesWithoutUndo(tarImg, m_indexes, m_sceneHandle);
+  std::unique_ptr<TClipboardData> data = copyOfClipboard();
+  bool isPaste =
+      pasteStrokesWithoutUndo(tarImg, m_indexes, data.get(), m_sceneHandle);
   if (isPaste) {
     TXshSimpleLevel *level =
         TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
     TUndoManager::manager()->add(new PasteStrokesUndo(
-        level, tool->getCurrentFid(), m_indexes, oldPalette, m_sceneHandle,
-        tool->m_isFrameCreated, tool->m_isLevelCreated));
+        level, tool->getCurrentFid(), m_indexes, std::move(data), oldPalette,
+        m_sceneHandle, tool->m_isFrameCreated, tool->m_isLevelCreated));
     m_updateSelectionBBox = isPaste;
   }
   tool->notifyImageChanged();
@@ -998,15 +950,16 @@ void StrokeSelection::cut() {
     undo = new ToolUtils::UndoPath(
         tool->getXsheet()->getStageObject(tool->getObjectId())->getSpline());
 
-  StrokesData *data = new StrokesData();
+  std::unique_ptr<StrokesData> data(new StrokesData());
   data->setImage(m_vi, m_indexes);
   std::set<int> oldIndexes = m_indexes;
   cutStrokesWithoutUndo(m_vi, m_indexes);
   if (!isSpline) {
     TXshSimpleLevel *level =
         tool->getApplication()->getCurrentLevel()->getSimpleLevel();
-    TUndoManager::manager()->add(new CutStrokesUndo(
-        level, tool->getCurrentFid(), oldIndexes, data, m_sceneHandle));
+    TUndoManager::manager()->add(
+        new CutStrokesUndo(level, tool->getCurrentFid(), oldIndexes,
+                           std::move(data), m_sceneHandle));
   } else {
     assert(undo);
     if (undo) TUndoManager::manager()->add(undo);

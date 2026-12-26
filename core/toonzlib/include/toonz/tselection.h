@@ -31,7 +31,7 @@ class DVAPI TSelection {
 public:
   class View {
   public:
-    virtual ~View(){};
+    virtual ~View() {};
 
     virtual void onSelectionChanged() = 0;
     virtual void enableCommands() {}

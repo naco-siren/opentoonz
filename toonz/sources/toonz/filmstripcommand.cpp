@@ -17,8 +17,7 @@
 // TnzQt includes
 #include "toonzqt/selection.h"
 #include "toonzqt/dvdialog.h"
-#include "toonzqt/strokesdata.h"
-#include "toonzqt/rasterimagedata.h"
+#include "toonzqt/clipboarddata.h"
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/gutil.h"
 
@@ -74,7 +73,7 @@ void copyFramesWithoutUndo(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
 
 //-----------------------------------------------------------------------------
 // frames is a selected frames in the film strip
-bool pasteAreasWithoutUndo(const QMimeData *data, TXshSimpleLevel *sl,
+bool pasteAreasWithoutUndo(const TClipboardData *data, TXshSimpleLevel *sl,
                            std::set<TFrameId> &frames,
                            std::unique_ptr<TTileSet> &tileSet,
                            std::map<TFrameId, std::set<int>> &indices) {
@@ -299,8 +298,8 @@ class PasteRasterAreasUndo final : public TUndo {
 
 public:
   PasteRasterAreasUndo(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
-                       TTileSet *tiles, RasterImageData *data, TPalette *plt,
-                       bool isFrameInserted)
+                       TTileSet *tiles, const RasterImageData *data,
+                       TPalette *plt, bool isFrameInserted)
       : m_level(sl)
       , m_frames(frames)
       , m_tiles(tiles)
@@ -493,7 +492,8 @@ class PasteVectorAreasUndo final : public TUndo {
 public:
   PasteVectorAreasUndo(TXshSimpleLevel *sl, const std::set<TFrameId> &frames,
                        std::map<TFrameId, std::set<int>> &indices,
-                       StrokesData *data, TPalette *plt, bool isFrameInserted)
+                       const StrokesData *data, TPalette *plt,
+                       bool isFrameInserted)
       : m_level(sl)
       , m_frames(frames)
       , m_indices(indices)
@@ -617,7 +617,7 @@ void FilmstripCmd::paste(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
   TPaletteP plt    = sl->getPalette()->clone();
   QImage clipImage = clipboard->image();
 
-  auto *fullColorData = dynamic_cast<FullColorImageData *>(data.get());
+  const auto *fullColorData = clipboardData<FullColorImageData>(data.get());
 
   if ((!clipImage.isNull() || fullColorData) && sl->getType() != OVL_XSHLEVEL) {
     DVGui::error(QObject::tr(
@@ -639,11 +639,11 @@ void FilmstripCmd::paste(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
     rects.emplace_back(0.0 - clipImage.width() / 2,
                        0.0 - clipImage.height() / 2, clipImage.width() / 2,
                        clipImage.height() / 2);
-    auto *qimageData = new FullColorImageData();
+    std::unique_ptr<FullColorImageData> qimageData(new FullColorImageData());
     TDimension dim   = sl->getResolution();
     qimageData->setData(ras, plt, 120.0, 120.0, dim, rects, strokes,
                         originalStrokes, aff);
-    data.reset(qimageData);
+    data.reset(new ClipboardMimeData(std::move(qimageData)));
   }
 
   if (sl && sl->getType() == OVL_XSHLEVEL) {
@@ -659,11 +659,12 @@ void FilmstripCmd::paste(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
     }
   }
 
-  bool isPaste =
-      pasteAreasWithoutUndo(data.get(), sl, frames, tileSet, indices);
+  bool isPaste = pasteAreasWithoutUndo(
+      clipboardData<TClipboardData>(data.get()), sl, frames, tileSet, indices);
   if (!isPaste) return;
 
-  if (auto *rasterImageData = dynamic_cast<RasterImageData *>(data.get())) {
+  if (const auto *rasterImageData =
+          clipboardData<RasterImageData>(data.get())) {
     if (tileSet) {
       undo = std::make_unique<PasteRasterAreasUndo>(
           sl, frames, tileSet.release(), rasterImageData, plt.getPointer(),
@@ -674,7 +675,7 @@ void FilmstripCmd::paste(TXshSimpleLevel *sl, std::set<TFrameId> &frames) {
           sl, frames, indices, rasterImageData->toStrokesData(sl->getScene()),
           plt.getPointer(), isFrameToInsert);
     }
-  } else if (auto *strokesData = dynamic_cast<StrokesData *>(data.get())) {
+  } else if (const auto *strokesData = clipboardData<StrokesData>(data.get())) {
     if (tileSet) {
       TImageP img      = sl->getFrame(*frames.begin(), false);
       TRasterImageP ri = img;

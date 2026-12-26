@@ -7,14 +7,14 @@
 #include "toonz/ttileset.h"
 #include "tpalette.h"
 #include "tstroke.h"
-#include "toonzqt/dvmimedata.h"
+#include "toonz/tclipboard.h"
 #include "ttoonzimage.h"
 
 #include <set>
 
 #undef DVAPI
 #undef DVVAR
-#ifdef TOONZQT_EXPORTS
+#ifdef TOONZLIB_EXPORTS
 #define DVAPI DV_EXPORT_API
 #define DVVAR DV_EXPORT_VAR
 #else
@@ -30,7 +30,7 @@ class ToonzScene;
 // RasterImageData
 //-------------------------------------------------------------------
 
-class RasterImageData : public DvMimeData {
+class DVAPI RasterImageData : public TClipboardData {
 protected:
   double m_dpiX, m_dpiY;
   std::vector<TRectD> m_rects;
@@ -60,6 +60,10 @@ public:
   virtual StrokesData *toStrokesData(ToonzScene *scene) const = 0;
   virtual TPointD getDpi() const                              = 0;
   TDimension getDim() const { return m_dim; }
+  virtual TRasterP getRaster() const   = 0;
+  virtual TPaletteP getPalette() const = 0;
+  const std::vector<TStroke> &getStrokes() const { return m_strokes; }
+  const TAffine &getTransformation() const { return m_transformation; }
 
   RasterImageData *clone() const override = 0;
 
@@ -98,6 +102,8 @@ public:
 
   StrokesData *toStrokesData(ToonzScene *scene) const override;
   TPointD getDpi() const override { return TPointD(m_dpiX, m_dpiY); }
+  TRasterP getRaster() const override { return m_copiedRaster; }
+  TPaletteP getPalette() const override { return m_palette; }
 
   ToonzImageData *clone() const override { return new ToonzImageData(*this); }
   int getMemorySize() const override;
@@ -132,6 +138,8 @@ public:
 
   StrokesData *toStrokesData(ToonzScene *scene) const override;
   TPointD getDpi() const override { return TPointD(m_dpiX, m_dpiY); }
+  TRasterP getRaster() const override { return m_copiedRaster; }
+  TPaletteP getPalette() const override { return m_palette; }
 
   FullColorImageData *clone() const override {
     return new FullColorImageData(*this);

@@ -22,8 +22,7 @@
 #include "tools/toolcommandids.h"
 
 // TnzQt includes
-#include "toonzqt/strokesdata.h"
-#include "toonzqt/rasterimagedata.h"
+#include "toonzqt/clipboarddata.h"
 #include "toonzqt/icongenerator.h"
 #include "toonzqt/tselectionhandle.h"
 #include "toonzqt/menubarcommand.h"
@@ -723,10 +722,12 @@ void TCellSelection::setAlternativeCommandNames() {
   m_alternativeCommandNames = {
       {MI_Copy, QObject::tr("Copy Cells", "TCellSelection").toStdWString()},
       {MI_Paste, QObject::tr("Paste Cells", "TCellSelection").toStdWString()},
-      {MI_PasteInto, QObject::tr("Overwrite Paste Cells", "TCellSelection").toStdWString()},
+      {MI_PasteInto,
+       QObject::tr("Overwrite Paste Cells", "TCellSelection").toStdWString()},
       {MI_Cut, QObject::tr("Cut Cells", "TCellSelection").toStdWString()},
       {MI_Clear, QObject::tr("Delete Cells", "TCellSelection").toStdWString()},
-      {MI_Insert, QObject::tr("Insert Cells", "TCellSelection").toStdWString()}};
+      {MI_Insert,
+       QObject::tr("Insert Cells", "TCellSelection").toStdWString()}};
 }
 
 //-----------------------------------------------------------------------------
@@ -992,11 +993,11 @@ void TCellSelection::pasteCells() {
   getSelectedCells(r0, c0, r1, c1);
   QClipboard *clipboard     = QApplication::clipboard();
   const QMimeData *mimeData = clipboard->mimeData();
-  const StrokesData *strokesData = dynamic_cast<const StrokesData *>(mimeData);
+  const StrokesData *strokesData = clipboardData<StrokesData>(mimeData);
   std::unique_ptr<StrokesData> transferredStrokes;
   if (!strokesData) {
-    transferredStrokes.reset(StrokesData::fromClipboard(mimeData));
-    strokesData = transferredStrokes.get();
+    transferredStrokes = ::transferredStrokes(mimeData);
+    strokesData        = transferredStrokes.get();
   }
   TXsheet *xsh              = TApp::instance()->getCurrentXsheet()->getXsheet();
   XsheetViewer *viewer      = TApp::instance()->getCurrentXsheetViewer();
@@ -1168,7 +1169,7 @@ void TCellSelection::pasteCells() {
   QImage clipImage = clipboard->image();
   // See if the clipboard contains rasterData
   const RasterImageData *rasterImageData =
-      dynamic_cast<const RasterImageData *>(mimeData);
+      clipboardData<RasterImageData>(mimeData);
   // StrokesData also carries an image for other applications. Do not paste
   // that preview as a second raster drawing after pasting the vector strokes.
   if (!strokesData && (rasterImageData || clipImage.height() > 0)) {

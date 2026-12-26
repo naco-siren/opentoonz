@@ -18,17 +18,17 @@ const bool makerIsSet = [] {
 //-----------------------------------------------------------------------------
 
 TSelectionHandle::TSelectionHandle() {
-  addListener([this](Event event, TSelection *oldSelection,
-                     TSelection *selection) {
-    switch (event) {
-    case Event::SelectionSwitched:
-      emit selectionSwitched(oldSelection, selection);
-      break;
-    case Event::SelectionChanged:
-      emit selectionChanged(selection);
-      break;
-    }
-  });
+  addListener(
+      [this](Event event, TSelection *oldSelection, TSelection *selection) {
+        switch (event) {
+        case Event::SelectionSwitched:
+          emit selectionSwitched(oldSelection, selection);
+          break;
+        case Event::SelectionChanged:
+          emit selectionChanged(selection);
+          break;
+        }
+      });
 }
 
 //-----------------------------------------------------------------------------

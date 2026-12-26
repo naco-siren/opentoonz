@@ -23,10 +23,10 @@ QT_DRAWING = {
     'tooloptions.cpp', 'tooloptions.h', 'tooloptionscontrols.cpp',
     'cursormanager.cpp', 'screenpicker.cpp', 'screenpicker.h',
     # what the tools put into a drawing, not on the viewer: the soft brush,
-    # the outlines of the text tool, the clipboard's pictures, a lasso
+    # the outlines of the text tool, a lasso
     'bluredbrush.cpp', 'bluredbrush.h', 'mypainttoonzbrush.h',
     'typetool.cpp', 'typetooltext.cpp', 'typetooltext.h',
-    'rasterselection.cpp', 'toolutils.cpp',
+    'toolutils.cpp',
 }
 
 # These only hand the soft brush its profile, a QRadialGradient.
