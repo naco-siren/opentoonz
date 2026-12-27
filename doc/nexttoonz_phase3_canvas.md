@@ -476,7 +476,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - **核心里没有 OpenGL 的代码了，不编译的也没有。** 删掉 `tvectorrenderer.cpp`、`macofflinegl.*`、几段只在调试构建里编译的 GL 绘制，以及只在调试构建里登记的样式 `OutlineViewerStyle`（编号 99，正式版从来没有）。用 GLU 的网格细分头文件和 `offscreengl.h` 挪到用它们的 GL 库旁边。`layout.tools_without_opengl` 现在查整个 `core`；计划里“`gl*(` 调用为 0”按它算，它列着 7 个名字像而不是的。
 - **产品的链接检查**：`check_core_links.sh --product` 现在能沿着一个程序查它带的每个库，也能查整个 `.app`（里面的每个程序和库）。拿 Qt 应用的包试过，会报错。
 - **壳出现之前谁来代替它**：工具的测试程序，它链接的就是壳要链接的（核心、工具、Skia、Metal），只差壳自己。macOS 的查 11 个文件，iPad 的查静态链接成的 4 个程序，加上演示应用；都没有 Qt、OpenGL、OpenGL ES。查的地方：`tools/full_run.sh`、macOS 无 Qt 作业的 `noqt_test.sh`、`run_ios_noqt.sh`。
-- **等壳**：AppKit 和 UIKit 的打包步骤各加一行 `check_core_links.sh --product <应用>.app`。
+- **AppKit 壳有了**（2026-12-27，[nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 7.9 节）：本机全量和 macOS 的无 Qt 检查都查 `NextToonzNative.app`（14 个程序和库）。UIKit 的壳出来时照样加一行。
 
 ### 8.5 拖动时一帧要多久（2026-12-26）
 
