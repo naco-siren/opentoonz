@@ -692,9 +692,12 @@ struct Driver : QObject {
     } else if (v == "option") {  // option <property>=<value>: of the current tool, as its options bar does
       TTool *t           = app()->getCurrentTool()->getTool();
       const QString name = step.section(' ', 1).section('=', 0, 0), value = step.section('=', 1);
-      // (there are two at the most, and not every tool says where they end)
-      for (int i = 0; i < 2; ++i)
-        if (TPropertyGroup *g = t->getProperties(i)) if (TProperty *p = g->getProperty(name.toStdString())) {
+      // (the type tool has two groups and does not say where they end)
+      const int groups = t->getName() == "T_Type" ? 2 : 1000;
+      for (int i = 0; i < groups; ++i) {
+        TPropertyGroup *g = t->getProperties(i);
+        if (!g) break;
+        if (TProperty *p = g->getProperty(name.toStdString())) {
           if (auto *e = dynamic_cast<TEnumProperty *>(p)) e->setValue(value.toStdWString());
           else if (auto *b = dynamic_cast<TBoolProperty *>(p)) b->setValue(value != "0");
           else if (auto *d = dynamic_cast<TDoubleProperty *>(p)) d->setValue(value.toDouble());
@@ -703,6 +706,7 @@ struct Driver : QObject {
           t->onPropertyChanged(name.toStdString());
           return "";
         }
+      }
       return "no such property";
     } else if (v == "reply") {  // reply <button>: to the question that opens next
       reply = step.section(' ', 1);
