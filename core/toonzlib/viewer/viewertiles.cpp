@@ -90,9 +90,11 @@ struct Scratch {
   Stage::FrozenFrame::Scratch layers;
 };
 
+typedef std::shared_ptr<Stage::FrozenFrame::Below> BelowP;
+
 // As ViewerPicture::draw() on a raster of that size, in \p only
 void drawTile(const Picture &picture, const At &at, const TRect &only,
-              Scratch &scratch) {
+              Scratch &scratch, const BelowP &below = BelowP()) {
   if (!scratch.tile) scratch.tile = TRaster32P(kSize, kSize);
   const TRaster32P &ras = scratch.tile;
   const TPoint corner(at.first * kSize, at.second * kSize);
@@ -100,7 +102,7 @@ void drawTile(const Picture &picture, const At &at, const TRect &only,
       ->fill(picture.background);
   const TPointD origin = picture.origin - convert(corner);
   Stage::drawPieces(picture.under, ras, origin, only);
-  picture.frame.draw(ras, corner, only, scratch.layers);
+  picture.frame.draw(ras, corner, only, scratch.layers, below.get());
   Stage::drawPieces(picture.over, ras, origin, only);
 }
 
@@ -141,6 +143,7 @@ typedef std::shared_ptr<Tile> TileP;
 struct Task {
   TileP tile;
   std::shared_ptr<const Picture> picture;
+  BelowP below;             // or null
   double rank     = 0;      // the lowest first
   bool isOverview = false;  // after all others, and not by all threads
 };
@@ -186,7 +189,7 @@ class Workers {
       ++m_drawing;
       m_drawingOverview += isOverview;
       lock.unlock();
-      drawTile(*task.picture, task.tile->at, kWhole, scratch);
+      drawTile(*task.picture, task.tile->at, kWhole, scratch, task.below);
       m_store.make(task.tile->id, scratch.tile);
       lock.lock();
       task.tile->state = Tile::Ready;
@@ -326,13 +329,21 @@ struct ViewerPicture::Tiles::Imp {
   bool m_isHeld     = false;     // m_grid is shown as it was until then
   bool m_isAgain    = false;     // the scene has changed since m_next
 
-  // Under them (prepareOverview()). Its pixels stay where they are in the
+  // Under them (doIdleWork()). Its pixels stay where they are in the
   // scene, however the view is moved.
   std::unique_ptr<Grid> m_overview;
   double m_overviewReach    = 0;      // what there was room for
   bool m_isOverviewOld      = false;  // the scene may have changed since
   bool m_isOverviewHidden   = false;  // it has: not to be shown
   bool m_isOverviewTooLarge = false;  // there is no room for the copies
+
+  // While one part of the frame changes again and again: the tiles with what
+  // is below it. They are of m_belowGrid's pixels.
+  int m_lastPart = -1;  // the lowest one that changed the last time
+  int m_part     = -1;  // the one they are below, or -1: there are none
+  std::map<At, BelowP> m_below;
+  TAffine m_belowView;
+  TPointD m_belowOrigin;
 
   Gesture m_gesture = Gesture::Sharpen;
   TPointD m_pointer;
@@ -379,6 +390,7 @@ struct ViewerPicture::Tiles::Imp {
     letGo(m_overview, nullptr);
     collect();
     m_copies.clear();
+    forgetBelow();
     m_scratch.clear();
     m_places.clear();
     m_isAgain = false;
@@ -496,13 +508,64 @@ struct ViewerPicture::Tiles::Imp {
     bool isLike = isSame && now.size() == then.size();
     for (std::size_t i = 0; isLike && i < now.size(); ++i)
       isLike = now[i].m_kind == then[i].m_kind;
-    if (!isLike) return grid.area;
+    if (!isLike) {
+      if (!grid.isOverview) forgetBelow();
+      return grid.area;
+    }
     TCanvasIRect changed =
         uniteRects(TCanvasTrace::difference(before.under, grid.under),
                    TCanvasTrace::difference(before.over, grid.over));
-    for (std::size_t i = 0; i < now.size(); ++i)
-      changed = uniteRects(changed, now[i].difference(then[i], grid.area));
+    int lowest = -1;
+    for (std::size_t i = 0; i < now.size(); ++i) {
+      const TCanvasIRect where = now[i].difference(then[i], grid.area);
+      if (lowest < 0 && !where.isEmpty()) lowest = int(i);
+      changed = uniteRects(changed, where);
+    }
+    if (!grid.isOverview && lowest >= 0) partChanges(grid, lowest);
     return intersectRects(changed, grid.area);
+  }
+
+  // What is below the part that changes
+
+  void forgetBelow() {
+    m_below.clear();
+    m_part = m_lastPart = -1;
+  }
+  void partChanges(const Grid &grid, int part) {
+    const bool isAgain = part == m_lastPart;
+    // (what is out of the area may have changed too, but then the area is
+    // another one first, and with it the tiles are looked at)
+    if (m_part >= 0 &&
+        (part < m_part || (part > m_part && isAgain) || !isBelowOf(grid)))
+      m_below.clear(), m_part = -1;
+    if (m_part < 0 && isAgain && part > 0) {
+      m_part        = part;
+      m_belowView   = grid.view;
+      m_belowOrigin = grid.origin;
+    }
+    m_lastPart = part;
+  }
+  bool isBelowOf(const Grid &grid) const {
+    return m_belowView == grid.view && m_belowOrigin == grid.origin;
+  }
+  // The one for a tile of the picture, if there are any and there is room
+  BelowP belowOf(const Grid &grid, const Picture &picture, const At &at,
+                 bool isNew) {
+    if (m_part < 0 || grid.isOverview || !isBelowOf(grid)) return nullptr;
+    const auto it = m_below.find(at);
+    if (it != m_below.end()) return it->second;
+    if (!isNew) return nullptr;
+    const TDimension size(kSize, kSize);
+    const bool isTwo = picture.frame.isInGroup(m_part);
+    // no more than half of what there is: the copies go first
+    if ((m_below.size() + 1) * (isTwo ? 2 : 1) * kTileBytes >
+        m_copies.limit() / 2)
+      return nullptr;
+    const auto frame = m_copies.room(size);
+    const auto group = isTwo ? m_copies.room(size) : nullptr;
+    if (!frame || (isTwo && !group)) return nullptr;
+    return m_below[at] = std::make_shared<Stage::FrozenFrame::Below>(
+               m_part, frame, group);
   }
 
   std::shared_ptr<Picture> record(const Grid &grid, const TCanvasIRect &area,
@@ -531,7 +594,7 @@ struct ViewerPicture::Tiles::Imp {
   // Tiles
 
   // Draws them, or parts of them, before it returns.
-  void drawNow(const Picture &picture,
+  void drawNow(const Grid &grid, const Picture &picture,
                const std::vector<std::pair<TileP, TRect>> &parts) {
     if (parts.empty()) return;
     const int count = (int)parts.size();
@@ -540,9 +603,12 @@ struct ViewerPicture::Tiles::Imp {
     const int each = (int)m_scratch.size();
     for (int from = 0; from < count; from += each) {
       const int n = std::min(each, count - from);
+      std::vector<BelowP> below(n);
+      for (int i = 0; i < n; ++i)
+        below[i] = belowOf(grid, picture, parts[from + i].first->at, false);
       TParallel::forEach(n, [&](int i) {
         const auto &part = parts[from + i];
-        drawTile(picture, part.first->at, part.second, m_scratch[i]);
+        drawTile(picture, part.first->at, part.second, m_scratch[i], below[i]);
         if (!part.first->isMade)
           m_store.make(part.first->id, m_scratch[i].tile);
       });
@@ -629,7 +695,12 @@ struct ViewerPicture::Tiles::Imp {
     if (!grid.picture) {
       // (what it is of has just been looked at)
       if (m_isAgain) return;
-      const auto picture = record(grid, grid.area, true);
+      auto picture = record(grid, grid.area, true);
+      if (picture->frame.isShared() && !m_below.empty()) {
+        forgetBelow();
+        picture.reset();
+        picture = record(grid, grid.area, true);
+      }
       m_slowColumns      = picture->frame.sharedColumns();
       grid.picture       = picture;
     }
@@ -641,7 +712,7 @@ struct ViewerPicture::Tiles::Imp {
           grid.tiles[at]   = tile;
           now.emplace_back(tile, kWhole);
         }
-      drawNow(*grid.picture, now);
+      drawNow(grid, *grid.picture, now);
       grid.picture.reset();  // the scene's own pixels: not for later
       return;
     }
@@ -650,6 +721,7 @@ struct ViewerPicture::Tiles::Imp {
       Task task;
       task.tile      = std::make_shared<Tile>(++m_lastId, at);
       task.picture   = grid.picture;
+      task.below     = belowOf(grid, *grid.picture, at, true);
       task.rank      = rank(grid, at, isSeen.count(at) != 0);
       grid.tiles[at] = task.tile;
       add.push_back(std::move(task));
@@ -671,7 +743,7 @@ struct ViewerPicture::Tiles::Imp {
       all        = uniteRects(all, tile.stale);
       tile.stale = TCanvasIRect();
     }
-    if (!parts.empty()) drawNow(*record(grid, all, false), parts);
+    if (!parts.empty()) drawNow(grid, *record(grid, all, false), parts);
   }
 
   TCanvasIRect areaFor(const Grid &grid) const {
@@ -721,7 +793,10 @@ struct ViewerPicture::Tiles::Imp {
       m_grid->picture.reset();  // room for the next one's copies
     }
     m_next = std::move(grid);
-    if (!changed) note(*m_next, areaFor(*m_next), Stage::FrameParts());
+    if (!changed) {
+      forgetBelow();
+      note(*m_next, areaFor(*m_next), Stage::FrameParts());
+    }
     m_isAgain    = false;
     m_isOneByOne = isOneByOne;
     m_isHeld     = isHeld;
@@ -763,6 +838,9 @@ struct ViewerPicture::Tiles::Imp {
     for (const At &at : tilesIn(overviewBox(0.5 * m_overviewReach)))
       if (!m_overview->tiles.count(at)) return false;
     return true;
+  }
+  bool wantsOverview() const {
+    return m_slowColumns.empty() && !m_isOverviewTooLarge && !isOverviewDone();
   }
   bool isAllThere() const {
     if (!m_grid || m_next || m_isMoving || !isThere(*m_grid)) return false;
@@ -962,6 +1040,7 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
         if (!changed.isEmpty()) patch(*grid, changed);
       }
       grid->picture.reset();
+      forgetBelow();  // (a change is seen in the area only)
       note(*grid, areaFor(*grid), Stage::FrameParts());
     }
   }
@@ -1083,15 +1162,17 @@ void ViewerPicture::Tiles::finish(bool andAround) {
   imp.showTiles();
 }
 
-bool ViewerPicture::Tiles::wantsOverview() const {
+bool ViewerPicture::Tiles::hasIdleWork() const {
   const Imp &imp = *m_imp;
-  return imp.isAllThere() && imp.m_slowColumns.empty() &&
-         !imp.m_isOverviewTooLarge && !imp.isOverviewDone();
+  return imp.isAllThere() && (!imp.m_below.empty() || imp.wantsOverview());
 }
 
-void ViewerPicture::Tiles::prepareOverview(bool andWait) {
+void ViewerPicture::Tiles::doIdleWork(bool andWait) {
   Imp &imp = *m_imp;
-  if (wantsOverview()) imp.makeOverview();
+  if (hasIdleWork()) {
+    imp.forgetBelow();
+    if (imp.wantsOverview()) imp.makeOverview();
+  }
   if (!andWait) return;
   do imp.collect();
   while (imp.m_workers->wait());

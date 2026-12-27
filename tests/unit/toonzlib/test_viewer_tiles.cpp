@@ -314,7 +314,7 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
       what += ", another size";
     }
     ASSERT_TRUE(draw(asked, changes, isMoving)) << what;
-    if (m_random.whole(4) == 0) m_tiles.prepareOverview();
+    if (m_random.whole(4) == 0) m_tiles.doIdleWork();
     if (m_random.whole(3)) continue;
     // The scene is not to change without a word, so all that has been said
     // by now is on screen when it is done.
@@ -334,8 +334,8 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
     const bool isAll = m_random.whole(2);
     if (isAll) {
       m_tiles.finish(true);
-      m_tiles.prepareOverview(true);
-      EXPECT_FALSE(m_tiles.wantsOverview() && m_tiles.slowColumns().empty());
+      m_tiles.doIdleWork(true);
+      EXPECT_FALSE(m_tiles.hasIdleWork() && m_tiles.slowColumns().empty());
     }
     const TAffine view = m_options.view;
     m_store.delay      = 5;
@@ -352,6 +352,111 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
 }
 
 INSTANTIATE_TEST_SUITE_P(, TilesAtRandom, ::testing::Range(0, 24));
+
+//-----------------------------------------------------------------------------
+
+class TilesDragged : public TilesAtRandom {};
+
+// The same column again and again, as when a selection is dragged: tiles go on
+// from what is below it. Now and then something else happens, below it too.
+TEST_P(TilesDragged, WhatIsBelowIsKept) {
+  const int seed = GetParam();
+  m_random.m_random.seed(3000 + seed);
+  const int threads[] = {1, 2, 5, 8};
+  TParallel::setThreadCount(threads[seed % 4]);
+  load("vector_basic");
+  m_random.make();
+  const std::size_t tile = std::size_t(kTile) * kTile * 4;
+  if (seed % 3 == 2)  // as much as the threads need, and a little
+    m_tiles.setLimits(std::size_t(288) << 20,
+                      (std::max(1, TParallel::threadCount() - 1) +
+                       2 * TParallel::threadCount()) *
+                              3 * tile +
+                          24 * tile);
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish(true);
+  std::size_t least = m_tiles.copyBytes(), most = least;
+  int column = 1 + m_random.whole(int(m_random.m_levels.size()) - 1);
+  for (int step = 0; step < 50; ++step) {
+    ViewerPicture::Changes changes;
+    std::string what  = "column " + std::to_string(column);
+    Tiles::What asked = Tiles::Some;
+    const int kind    = m_random.whole(24);
+    if (kind == 0) {
+      const TPoint by(m_random.whole(900) - 450, m_random.whole(700) - 350);
+      m_options.view = TTranslation(by.x, by.y) * m_options.view;
+      asked          = Tiles::View;
+      what           = "pan";
+    } else if (kind == 1) {
+      m_options.view = TScale(m_random.real(0.8, 1.25)) * m_options.view;
+      asked          = Tiles::View;
+      what           = "zoom";
+    } else if (kind == 2) {
+      m_random.paint(m_random.whole(std::max(1, column)));
+      asked = Tiles::All;
+      what  = "one below";
+    } else if (kind == 3) {
+      m_random.change(1, changes, what);
+      if (!changes.image) asked = Tiles::All;
+    } else if (kind == 4) {
+      column = m_random.whole(int(m_random.m_levels.size()));
+      continue;
+    } else {
+      for (int i = 0; i < 6; ++i) m_random.paint(column);
+      changes.image =
+          m_random.m_levels[column]->getFrame(TFrameId(1), false).getPointer();
+    }
+    ASSERT_TRUE(draw(asked, changes)) << what;
+    if (m_random.whole(3) == 0) {
+      most = std::max(most, m_tiles.copyBytes());
+      continue;
+    }
+    m_tiles.finish(m_random.whole(3) == 0);
+    most = std::max(most, m_tiles.copyBytes());
+    check("step " + std::to_string(step) + ", " + what);
+    if (HasFatalFailure()) return;
+    if (m_random.whole(12) == 0) m_tiles.doIdleWork();
+  }
+  EXPECT_GT(most, least + 2 * tile);  // it was
+  m_tiles.finish(true);
+  m_tiles.doIdleWork(true);
+  EXPECT_FALSE(m_tiles.hasIdleWork());
+}
+
+// Out of sight nothing is compared: what was kept there is not used again.
+TEST_P(TilesDragged, NothingIsKeptFromFarAway) {
+  if (GetParam() > 3) return;
+  m_random.m_random.seed(4000 + GetParam());
+  load("vector_basic");
+  m_random.make();
+  const auto dragged = [&] {
+    for (int k = 0; k < 4; ++k) {
+      for (int i = 0; i < 9; ++i) m_random.paint(6);
+      ViewerPicture::Changes changes;
+      changes.image =
+          m_random.m_levels[6]->getFrame(TFrameId(1), false).getPointer();
+      draw(Tiles::Some, changes);
+      m_tiles.finish();
+    }
+  };
+  draw(Tiles::All);
+  dragged();
+  const TAffine view = m_options.view;
+  m_options.view     = TTranslation(9000, 0) * view;
+  draw(Tiles::View);
+  m_tiles.finish();
+  for (int i = 0; i < 60; ++i) m_random.paint(m_random.whole(6));
+  draw(Tiles::All);
+  m_tiles.finish();
+  m_options.view = view;
+  draw(Tiles::View);
+  m_tiles.finish();
+  check("back again");
+  dragged();
+  check("and dragged");
+}
+
+INSTANTIATE_TEST_SUITE_P(, TilesDragged, ::testing::Range(0, 24));
 
 //-----------------------------------------------------------------------------
 // The frame that is being drawn
@@ -533,11 +638,11 @@ TEST_F(TilesTest, TheOverviewIsShownWhereThereIsNothingElse) {
     m_row = 0;
     fit();
     ASSERT_TRUE(draw(Tiles::All));
-    EXPECT_FALSE(m_tiles.wantsOverview());  // there is something to do
+    EXPECT_FALSE(m_tiles.hasIdleWork());  // there is something to do
     m_tiles.finish(true);
-    EXPECT_TRUE(m_tiles.wantsOverview());
-    m_tiles.prepareOverview(true);
-    EXPECT_FALSE(m_tiles.wantsOverview());
+    EXPECT_TRUE(m_tiles.hasIdleWork());
+    m_tiles.doIdleWork(true);
+    EXPECT_FALSE(m_tiles.hasIdleWork());
     const auto none = std::make_pair(0, 0);
     draw(Tiles::View);
     EXPECT_EQ(exposed(name), none);
@@ -566,7 +671,7 @@ TEST_F(TilesTest, TheOverviewIsShownWhereThereIsNothingElse) {
     m_options.view = view;
     draw(Tiles::View);
     m_tiles.finish(true);
-    m_tiles.prepareOverview(true);
+    m_tiles.doIdleWork(true);
 
     // another frame: the old one is not to be seen any more
     m_row          = 1;
@@ -585,7 +690,7 @@ TEST_F(TilesTest, TheOverviewIsShownWhereThereIsNothingElse) {
     draw(Tiles::View);
     m_store.delay = 0;
     m_tiles.finish(true);
-    m_tiles.prepareOverview(true);
+    m_tiles.doIdleWork(true);
     m_store.delay  = 20;
     m_options.view = TTranslation(-m_view.lx, 0) * m_options.view;
     draw(Tiles::View);
@@ -609,7 +714,7 @@ TEST_F(TilesTest, TheOverviewIsNotOfAnotherFrame) {
         ViewerPicture::fitCamera(m_scene.get(), 0, TDimension(4000, 3000), 0.9);
     ASSERT_TRUE(draw(Tiles::All));
     m_tiles.finish(true);
-    m_tiles.prepareOverview(true);
+    m_tiles.doIdleWork(true);
     m_row = 5;
     ASSERT_TRUE(draw(Tiles::All));
     m_tiles.finish();
@@ -631,17 +736,17 @@ TEST_F(TilesTest, TheOverviewDrawsOnlyWhatHasChanged) {
   fit();
   ASSERT_TRUE(draw(Tiles::All));
   m_tiles.finish(true);
-  m_tiles.prepareOverview(true);
+  m_tiles.doIdleWork(true);
   const int before = m_store.made;
   draw(Tiles::All);  // and nothing has
-  EXPECT_TRUE(m_tiles.wantsOverview());
-  m_tiles.prepareOverview(true);
+  EXPECT_TRUE(m_tiles.hasIdleWork());
+  m_tiles.doIdleWork(true);
   EXPECT_EQ(m_store.made, before);
   // a short pan: it reaches far enough
   m_options.view = TTranslation(100, 50) * m_options.view;
   draw(Tiles::View);
   m_tiles.finish(true);
-  EXPECT_FALSE(m_tiles.wantsOverview());
+  EXPECT_FALSE(m_tiles.hasIdleWork());
   // it is in the limit, and smaller when that is small
   const std::size_t tile = std::size_t(kTile) * kTile * 4;
   for (int most : {288, 60, 20}) {
@@ -650,7 +755,7 @@ TEST_F(TilesTest, TheOverviewDrawsOnlyWhatHasChanged) {
     ASSERT_TRUE(draw(Tiles::All));
     m_tiles.finish(true);
     const std::size_t without = m_tiles.tileBytes();
-    m_tiles.prepareOverview(true);
+    m_tiles.doIdleWork(true);
     EXPECT_EQ(m_tiles.tileBytes(), m_store.count() * tile);
     EXPECT_LE(m_tiles.tileBytes(), std::max(without, most * tile));
     EXPECT_LE(m_tiles.tileBytes() - without, most * tile / 6);

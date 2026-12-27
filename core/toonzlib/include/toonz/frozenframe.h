@@ -19,6 +19,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #undef DVAPI
@@ -84,6 +85,13 @@ public:
       std::uint64_t slot, std::uint64_t content, const TDimension &size,
       const std::function<void(const TRaster32P &)> &paint);
 
+  //! Room for something else that is counted with them; null if there is none.
+  //! (It is not let go of for a copy.)
+  std::shared_ptr<TRasterP> room(const TDimension &size) {
+    return make(TRaster32P(1, 1), size);
+  }
+  std::size_t limit() const { return m_limit; }
+
   void clear();
 
 private:
@@ -123,7 +131,7 @@ public:
               const FrameParts *parts = nullptr);
 
   // For the painter
-  void addCalls(const std::function<void(TCanvas &)> &draw);
+  void addCalls(const std::function<void(TCanvas &)> &draw, int part);
   void addRaster(const FrozenRaster &raster, int part, int column);
   //! What \p column was drawn with in the last addCalls() is not to stay.
   void setShared(int column);
@@ -146,13 +154,45 @@ public:
   struct Scratch {
     TRaster32P m_frame, m_group;
   };
+
+  //! A tile with the parts of the frame below one of them, to go on from
+  //! while that and those above it change. Threads may use it at the same
+  //! time; the first one draws it.
+  class DVAPI Below {
+    friend class FrozenFrame;
+    const int m_part;
+    const std::shared_ptr<TRasterP> m_frame, m_group;
+    std::mutex m_mutex;
+    bool m_isDrawn = false, m_isEmpty = true, m_isGroup = false;
+
+  public:
+    //! The rasters have the tile's size.
+    Below(int part, std::shared_ptr<TRasterP> frame,
+          std::shared_ptr<TRasterP> group)
+        : m_part(part), m_frame(std::move(frame)), m_group(std::move(group)) {}
+  };
+  //! Whether the part and the last one below it are put together before they
+  //! go on the others: a Below needs a second raster then.
+  bool isInGroup(int part) const;
+
   //! Puts the frame over what \p ras has: the tile whose bottom left corner
   //! is \p corner. The pixels outside of \p only may be wrong afterwards.
+  //! \p below: of this tile, and of a frame that has the same parts there.
   void draw(const TRaster32P &ras, const TPoint &corner, const TRect &only,
-            Scratch &scratch) const;
+            Scratch &scratch, Below *below = nullptr) const;
 
 private:
+  // What has been put together so far
+  struct State {
+    TRaster32P m_frame, m_group;
+    bool m_isEmpty = true, m_isGroup = false;
+  };
+  void put(State &state, int from, int to, const TPoint &corner,
+           const TRect &only) const;
+  int itemsBelow(int part) const;
+
   struct Item {
+    int m_part = 0;
     std::vector<TCanvasSplitter::Piece> m_pieces;
     FrozenRaster m_raster;
     std::shared_ptr<const TRasterP> m_copy;

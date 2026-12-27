@@ -325,9 +325,9 @@ bool ShellViewport::draw() {
     m_slowColumns = m_tiles.slowColumns();
     m_host.columnsAreSlow(m_slowColumns);
   }
-  if (left <= 0 && m_tiles.wantsOverview()) {
+  if (left <= 0 && m_tiles.hasIdleWork()) {
     left = m_busyAt + kIdle - now();
-    if (left <= 0) m_tiles.prepareOverview();
+    if (left <= 0) m_tiles.doIdleWork();
   }
   if (left > 0) m_host.redrawIn(left);
   return true;

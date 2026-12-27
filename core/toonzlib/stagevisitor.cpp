@@ -396,7 +396,7 @@ bool RasterPainter::onTarget(const std::function<void(TCanvas &)> &draw) {
   };
   if (m_frozen) {
     if (!TVectorRasterizer::isAvailable()) return false;
-    m_frozen->addCalls(fromCentre);
+    m_frozen->addCalls(fromCentre, m_partCount - 1);
     return true;
   }
   if (m_parts) {
@@ -1265,7 +1265,8 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
     if (m_parts) noteVectorImage(*m_parts, m_area, vi, rd, player);
     const bool canDraw = !(m_parts || m_frozen) || tcanvasCanDraw(rd, vi);
     if (m_frozen && canDraw)
-      m_frozen->addCalls([&](TCanvas &canvas) { tcanvasDraw(canvas, rd, vi); });
+      m_frozen->addCalls([&](TCanvas &canvas) { tcanvasDraw(canvas, rd, vi); },
+                         m_partCount - 1);
     if (m_parts || m_frozen ? !canDraw
                             : !TVectorRasterizer::draw(m_target, vi, rd, only))
       cannotDraw(WithoutOpenGl::VectorStyle);
