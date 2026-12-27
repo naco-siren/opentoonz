@@ -18,7 +18,7 @@ TRaster32P read(const NTTileRenderer &renderer, id<MTLCommandBuffer> commands,
   const TDimension size((int)from.width, (int)from.height);
   const size_t rowBytes = (size.lx * sizeof(TPixel32) + 255) & ~size_t(255);
   id<MTLBuffer> to      = [renderer.device() newBufferWithLength:rowBytes * size.ly
-                                                    options:MTLResourceStorageModeShared];
+                                                         options:MTLResourceStorageModeShared];
   id<MTLBlitCommandEncoder> copy = [commands blitCommandEncoder];
   [copy copyFromTexture:from
                    sourceSlice:0
@@ -95,12 +95,11 @@ TEST_F(TileRendererTest, PutsTogetherWhatTheProcessorDoes) {
     memory.change(1, part, other);
 
     typedef ShellViewport::Shown Shown;
-    const std::vector<Shown> tiles = {
-        {1, 0, TTranslation(33, -40), true},
-        {2, 3, TTranslation(100, 70), true},
-        {4, 5, TTranslation(-100, 200), true},
-        {99, 0, TAffine(), true},  // there is none
-        {6, 7, TTranslation(300, 90), true}};
+    const std::vector<Shown> tiles = {{1, 0, TTranslation(33, -40), true},
+                                      {2, 3, TTranslation(100, 70), true},
+                                      {4, 5, TTranslation(-100, 200), true},
+                                      {99, 0, TAffine(), true},  // there is none
+                                      {6, 7, TTranslation(300, 90), true}};
     const TPixel32 background(10, 200, 77);
     const TRaster32P picture = read(renderer, renderer.draw(tiles, background, to), to);
 
@@ -118,9 +117,7 @@ TEST_F(TileRendererTest, PutsTogetherWhatTheProcessorDoes) {
   }
   renderer.drop(1);
   const TRaster32P empty =
-      read(renderer,
-           renderer.draw({{1, 0, TAffine(), true}}, TPixel32::Red, to),
-           to);
+      read(renderer, renderer.draw({{1, 0, TAffine(), true}}, TPixel32::Red, to), to);
   EXPECT_EQ(empty->pixels(5)[5], TPixel32::Red);
 }
 
@@ -138,7 +135,6 @@ TEST_F(TileRendererTest, ShowsTheCanvas) {
     if (shown.onWhite) renderer.make(shown.onWhite, window.tiles.tile(shown.onWhite));
     tiles.push_back(shown);
   }
-  const TRaster32P shown =
-      read(renderer, renderer.draw(tiles, viewport.background(), to), to);
+  const TRaster32P shown = read(renderer, renderer.draw(tiles, viewport.background(), to), to);
   EXPECT_LE(farthest(shown, picture()), 1);
 }

@@ -205,6 +205,50 @@ TEST_F(ShellViewportTest, TheToolWaitsForThePicture) {
               differences(shown, first) == 0);
 }
 
+// Undo, another frame, another scene and a window that is closed, all while
+// the threads draw
+TEST_F(ShellViewportTest, ThingsGoWhileTheyAreDrawn) {
+  for (int time = 0; time < 12; ++time) {
+    SCOPED_TRACE(time);
+    asked.answer = DocumentHost::Answer::DontSave;
+    Preferences::instance()->setValue(
+        DefLevelType, time % 2 ? int(TZP_XSHLEVEL) : int(PLI_XSHLEVEL));
+    if (time % 3 == 2)
+      ASSERT_TRUE(document.open(project() + TFilePath("scenes") +
+                                TFilePath("stage_showcase.tnz")));
+    else
+      ASSERT_TRUE(document.newScene());
+    // the scene that is there now, though nothing has been drawn of it
+    EXPECT_EQ(viewport.readPixels(TRect(0, 0, 9, 9))->getLx(), 10);
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();
+    viewport.zoom(TPointD(300, 200), 1.1);
+    viewport.settle();
+    ASSERT_TRUE(viewport.draw());
+    document.undo();
+    ASSERT_TRUE(viewport.draw());
+    document.stepFrame(1);
+    ASSERT_TRUE(viewport.draw());
+    document.stepFrame(-1);
+    if (time % 4 == 0) {
+      ViewportHost host;
+      ShellViewport other(app, host);
+      other.resize(viewport.size(), 1);
+      other.setViewMatrix(viewport.getViewMatrix());
+      ASSERT_TRUE(other.draw());
+      other.zoom(TPointD(10, 20), 0.9);
+      other.settle();
+      ASSERT_TRUE(other.draw());
+    }
+    if (TTool *tool = app.getCurrentTool()->getTool())
+      tool->setViewer(&viewport);
+    if (time % 2 == 0) {
+      ASSERT_TRUE(viewport.draw());
+      EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+    }
+  }
+}
+
 TEST_F(ShellViewportTest, AColumnTooLargeToBeCopiedIsNamed) {
   Preferences::instance()->setValue(DefLevelType, OVL_XSHLEVEL);
   ASSERT_TRUE(document.newScene());

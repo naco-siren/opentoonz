@@ -164,11 +164,11 @@ public:
   // One thing. What kind it was; \p changes: as a tool would say it, \p what:
   // for those who read that it went wrong.
   int change(int step, ViewerPicture::Changes &changes, std::string &said) {
-    TXsheet *xsh = m_scene->getXsheet();
-    const int kind   = whole(20);
+    TXsheet *xsh   = m_scene->getXsheet();
+    const int kind = whole(20);
     std::string what;
     if (step % 10 == 0) m_column = whole(m_levels.size());
-    const int column = m_column;
+    const int column        = m_column;
     const TStageObjectId id = TStageObjectId::ColumnId(column);
     if (kind < 10) {
       // as a tool: it says which image it is on, and mostly where

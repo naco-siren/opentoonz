@@ -795,10 +795,10 @@ void RasterPainter::freezeNodes() {
       raster.m_color    = TPixel32(c.r, c.g, c.b, node.m_alpha);
       raster.m_inksOnly = onionInksOnly;
     } else if (node.m_filterColor != TPixel32::Black) {
-      raster.m_color   = node.m_filterColor;
-      raster.m_color.m = (TPixel32::Channel)((int)raster.m_color.m *
-                                             node.m_alpha /
-                                             TPixel32::maxChannelValue);
+      raster.m_color = node.m_filterColor;
+      raster.m_color.m =
+          (TPixel32::Channel)((int)raster.m_color.m * node.m_alpha /
+                              TPixel32::maxChannelValue);
     }
     if ((TRaster32P)node.m_raster) {
       raster.m_doPremultiply = node.m_doPremultiply;
@@ -1256,16 +1256,14 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
   TStroke *guidedStroke = 0;
   if (m_target) {
     // The context's origin is the raster's centre
-    rd.m_aff = TTranslation(m_origin) * rd.m_aff;
+    rd.m_aff          = TTranslation(m_origin) * rd.m_aff;
     const TRect *only = m_range ? &m_range->m_only : nullptr;
     if (m_parts) noteVectorImage(*m_parts, m_area, vi, rd, player);
     const bool canDraw = !(m_parts || m_frozen) || tcanvasCanDraw(rd, vi);
     if (m_frozen && canDraw)
-      m_frozen->addCalls(
-          [&](TCanvas &canvas) { tcanvasDraw(canvas, rd, vi); });
-    if (m_parts || m_frozen
-            ? !canDraw
-            : !TVectorRasterizer::draw(m_target, vi, rd, only))
+      m_frozen->addCalls([&](TCanvas &canvas) { tcanvasDraw(canvas, rd, vi); });
+    if (m_parts || m_frozen ? !canDraw
+                            : !TVectorRasterizer::draw(m_target, vi, rd, only))
       cannotDraw(WithoutOpenGl::VectorStyle);
     else if (tc & ToonzCheck::eAutoclose) {
       bool failed = false;

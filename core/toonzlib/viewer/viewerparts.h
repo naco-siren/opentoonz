@@ -62,10 +62,10 @@ public:
   Surroundings(const TPointD &origin, ToonzScene *scene, int row,
                const ViewerPicture::Options &options)
       : m_scene(scene), m_options(options) {
-    TXsheet *xsh = scene->getXsheet();
-    const TAffine view  = TTranslation(origin) * options.view;
-    m_cameraAff = view * cameraPlacement(xsh, row);
-    m_camera    = scene->getCurrentCamera()->getStageRect();
+    TXsheet *xsh       = scene->getXsheet();
+    const TAffine view = TTranslation(origin) * options.view;
+    m_cameraAff        = view * cameraPlacement(xsh, row);
+    m_camera           = scene->getCurrentCamera()->getStageRect();
 
     TStageObject *table = xsh->getStageObject(TStageObjectId::TableId);
     m_tableAff          = view * table->getPlacement(row);
@@ -114,7 +114,7 @@ public:
 };
 
 inline void visitFrame(Stage::Visitor &visitor, ToonzScene *scene, int row,
-                const ViewerPicture::Options &options) {
+                       const ViewerPicture::Options &options) {
   Stage::VisitArgs args;
   args.m_scene = scene;
   args.m_xsh   = scene->getXsheet();

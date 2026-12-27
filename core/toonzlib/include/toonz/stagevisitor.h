@@ -407,7 +407,7 @@ private:
   const Viewer3D::Look *m_look = nullptr;  //!< See setLook()
   FrameParts *m_parts          = nullptr;  //!< See setParts()
   FrameRange *m_range          = nullptr;  //!< See setRange()
-  FrozenFrame *m_frozen    = nullptr;  //!< See setFrozen()
+  FrozenFrame *m_frozen        = nullptr;  //!< See setFrozen()
   TPointD m_origin;                        //!< See setOrigin()
   TCanvasIRect m_area;                     //!< See setArea()
   int m_partCount              = 0;        //!< The parts that came so far

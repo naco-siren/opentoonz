@@ -104,8 +104,8 @@ public:
   //! Without \p copies the scene's own rasters are used: only for drawing
   //! before the scene changes.
   FrozenFrame(const TCanvasIRect &area, const TPointD &origin,
-                RasterCopies *copies = nullptr,
-                const FrameParts *parts = nullptr);
+              RasterCopies *copies    = nullptr,
+              const FrameParts *parts = nullptr);
 
   // For the painter
   void addCalls(const std::function<void(TCanvas &)> &draw);

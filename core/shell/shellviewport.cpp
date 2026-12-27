@@ -361,7 +361,9 @@ void ShellViewport::setGesture(ViewerPicture::Gesture gesture) {
 }
 
 TRaster32P ShellViewport::readPixels(const TRect &rect) {
-  // the scene as it is now: what is on screen may be about to change
+  // The scene as it is now: what is on screen may be about to change. (The
+  // tiles may not have heard of it yet, or of another scene.)
+  if (m_what != ViewerPicture::Tiles::View) draw();
   return m_tiles.read(rect);
 }
 

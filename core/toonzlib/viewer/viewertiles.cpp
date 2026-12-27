@@ -28,7 +28,7 @@ using namespace ViewerParts;
 
 namespace {
 
-const int kSize = ViewerPicture::Tiles::c_size;
+const int kSize              = ViewerPicture::Tiles::c_size;
 const std::size_t kTileBytes = std::size_t(kSize) * kSize * sizeof(TPixel32);
 // Tiles around those in view, and pixels around those that are looked after
 // (so that they need not be others at each step of a pan)
@@ -437,11 +437,9 @@ struct ViewerPicture::Tiles::Imp {
       parts.m_before = &grid.parts;
       parts.m_image  = changes.image;
       if (!changes.where.isEmpty()) {
-        const TRectD where = (TTranslation(grid.origin) * grid.view *
-                              changes.where)
-                                 .enlarge(3) *
-                             TRectD(grid.area.x0, grid.area.y0, grid.area.x1,
-                                    grid.area.y1);
+        const TRectD where =
+            (TTranslation(grid.origin) * grid.view * changes.where).enlarge(3) *
+            TRectD(grid.area.x0, grid.area.y0, grid.area.x1, grid.area.y1);
         if (where.x0 < where.x1 && where.y0 < where.y1)
           parts.m_where = intersectRects(
               TCanvasIRect(tfloor(where.x0), tfloor(where.y0),
@@ -449,9 +447,8 @@ struct ViewerPicture::Tiles::Imp {
               grid.area);
         // nowhere in sight: any one pixel, for empty would be everywhere
         if (parts.m_where.isEmpty())
-          parts.m_where =
-              TCanvasIRect(grid.area.x0, grid.area.y0, grid.area.x0 + 1,
-                           grid.area.y0 + 1);
+          parts.m_where = TCanvasIRect(grid.area.x0, grid.area.y0,
+                                       grid.area.x0 + 1, grid.area.y0 + 1);
       }
     }
     Grid before;
@@ -462,7 +459,7 @@ struct ViewerPicture::Tiles::Imp {
     note(grid, grid.area, std::move(parts));
 
     const auto &now = grid.parts.m_parts, &then = before.parts.m_parts;
-    bool isLike     = isSame && now.size() == then.size();
+    bool isLike = isSame && now.size() == then.size();
     for (std::size_t i = 0; isLike && i < now.size(); ++i)
       isLike = now[i].m_kind == then[i].m_kind;
     if (!isLike) return grid.area;
@@ -527,9 +524,8 @@ struct ViewerPicture::Tiles::Imp {
   double rank(const Grid &grid, const At &at, bool isSeen) const {
     TPoint by;
     if (!grid.isMoved(m_options.view, m_size, by)) by = TPoint();
-    const TPointD p = m_hasPointer
-                          ? m_pointer
-                          : TPointD(0.5 * m_size.lx, 0.5 * m_size.ly);
+    const TPointD p =
+        m_hasPointer ? m_pointer : TPointD(0.5 * m_size.lx, 0.5 * m_size.ly);
     const double x = (at.first + 0.5) * kSize + by.x - p.x,
                  y = (at.second + 0.5) * kSize + by.y - p.y;
     return x * x + y * y + (isSeen ? 0 : 1e18);
@@ -545,16 +541,15 @@ struct ViewerPicture::Tiles::Imp {
     // one row more is kept than is drawn, for a pan that goes back
     const std::vector<At> near = tilesIn(view, kAround + 1);
     const std::set<At> isNear(near.begin(), near.end());
-    const auto &shared = &grid == m_next.get() && m_grid ? m_grid.get()
-                                                         : nullptr;
+    const auto &shared =
+        &grid == m_next.get() && m_grid ? m_grid.get() : nullptr;
     for (auto it = grid.tiles.begin(); it != grid.tiles.end();) {
       if (isNear.count(it->first)) {
         ++it;
         continue;
       }
       const auto same = shared ? shared->tiles.find(it->first) : t_end();
-      if (!shared || same == shared->tiles.end() ||
-          same->second != it->second)
+      if (!shared || same == shared->tiles.end() || same->second != it->second)
         letGo(it->second);
       it = grid.tiles.erase(it);
     }
@@ -567,7 +562,7 @@ struct ViewerPicture::Tiles::Imp {
     // as many as there may be; those that are there and farther go first
     const std::size_t most = m_tileLimit / kTileBytes;
     std::vector<TileP> tasks;
-    std::size_t count = allTiles().size();
+    std::size_t count    = allTiles().size();
     const auto isMissing = [&](const At &at) { return !grid.tiles.count(at); };
     count += std::count_if(inView.begin(), inView.end(), isMissing);
     for (Grid *g : {m_next ? m_grid.get() : nullptr, &grid}) {
@@ -576,9 +571,9 @@ struct ViewerPicture::Tiles::Imp {
       const std::set<At> keep(v.begin(), v.end());
       for (auto it = g->tiles.begin(); it != g->tiles.end() && count > most;) {
         const Grid *other = g == m_next.get() ? m_grid.get() : m_next.get();
-        const auto same = other ? other->tiles.find(it->first) : t_end();
-        const bool isBoth = other && same != other->tiles.end() &&
-                            same->second == it->second;
+        const auto same   = other ? other->tiles.find(it->first) : t_end();
+        const bool isBoth =
+            other && same != other->tiles.end() && same->second == it->second;
         if (keep.count(it->first) || isBoth) {
           ++it;
           continue;
@@ -633,8 +628,8 @@ struct ViewerPicture::Tiles::Imp {
     TCanvasIRect all;
     for (auto &t : grid.tiles) {
       Tile &tile = *t.second;
-      tile.stale = uniteRects(tile.stale,
-                              intersectRects(changed, rectOf(t.first)));
+      tile.stale =
+          uniteRects(tile.stale, intersectRects(changed, rectOf(t.first)));
       if (!tile.isMade || tile.stale.isEmpty()) continue;
       const TPoint corner(t.first.first * kSize, t.first.second * kSize);
       parts.emplace_back(t.second, fromCanvas(tile.stale) - corner);
@@ -805,21 +800,20 @@ void ViewerPicture::Tiles::Imp::showTiles() {
     TPoint by;
     const bool isMoved = grid.isMoved(grid.shownView, grid.shownSize, by);
     const TAffine aff =
-        isMoved ? TAffine(TTranslation(by.x, by.y))
-                : TTranslation(0.5 * grid.shownSize.lx,
-                               0.5 * grid.shownSize.ly) *
-                      grid.shownView *
-                      (TTranslation(grid.origin) * grid.view).inv();
+        isMoved
+            ? TAffine(TTranslation(by.x, by.y))
+            : TTranslation(0.5 * grid.shownSize.lx, 0.5 * grid.shownSize.ly) *
+                  grid.shownView *
+                  (TTranslation(grid.origin) * grid.view).inv();
     for (const auto &t : grid.tiles) {
       if (!t.second->isMade) continue;
       const TAffine place =
           aff * TTranslation(t.first.first * kSize, t.first.second * kSize);
       const TRectD box = place * TRectD(0, 0, kSize, kSize);
       if (box.x1 > 0 && box.y1 > 0 && box.x0 < m_size.lx && box.y0 < m_size.ly)
-        m_places.push_back(
-            {t.second->id, place, isMoved, grid.view,
-             grid.origin - TPointD(t.first.first * kSize,
-                                   t.first.second * kSize)});
+        m_places.push_back({t.second->id, place, isMoved, grid.view,
+                            grid.origin - TPointD(t.first.first * kSize,
+                                                  t.first.second * kSize)});
     }
   };
   if (m_grid) show(*m_grid, m_next && m_isHeld);
@@ -878,14 +872,15 @@ bool ViewerPicture::Tiles::isBusy() const {
 void ViewerPicture::Tiles::finish(bool andAround) {
   Imp &imp = *m_imp;
   if (!imp.m_scene) return;
-  imp.m_isMoving = false;
+  imp.m_isMoving           = false;
   const auto isAroundThere = [&] {
     for (const auto &t : imp.m_grid->tiles)
       if (!t.second->isMade || !t.second->stale.isEmpty()) return false;
     return true;
   };
   imp.update(View, Changes());
-  for (int idle = 0; idle < 3 && (isBusy() || (andAround && !isAroundThere()));) {
+  for (int idle = 0;
+       idle < 3 && (isBusy() || (andAround && !isAroundThere()));) {
     // (nothing to wait for: what is missing will not come of that)
     idle = imp.m_workers->wait() ? 0 : idle + 1;
     imp.update(View, Changes());

@@ -21,13 +21,13 @@ std::size_t bytesOf(const TRasterP &ras) {
 
 void copyPixels(const TRasterP &to, const TRasterP &from, const TRect &where) {
   const int size = from->getPixelSize();
-  TParallel::forRows(
-      where.y0, where.y1 + 1, where.getLx(), [&](int first, int last) {
-        for (int y = first; y < last; ++y)
-          std::memcpy(to->getRawData(where.x0, y),
-                      from->getRawData(where.x0, y),
-                      std::size_t(where.getLx()) * size);
-      });
+  TParallel::forRows(where.y0, where.y1 + 1, where.getLx(),
+                     [&](int first, int last) {
+                       for (int y = first; y < last; ++y)
+                         std::memcpy(to->getRawData(where.x0, y),
+                                     from->getRawData(where.x0, y),
+                                     std::size_t(where.getLx()) * size);
+                     });
 }
 
 }  // namespace
@@ -68,7 +68,7 @@ void RasterCopies::clear() {
 std::shared_ptr<const TRasterP> RasterCopies::get(
     const TImage *image, const TRasterP &raster,
     const std::vector<std::uint64_t> &tiles) {
-  Copy &copy = m_copies[image];
+  Copy &copy  = m_copies[image];
   copy.isUsed = true;
   if (copy.raster && ((*copy.raster)->getSize() != raster->getSize() ||
                       (*copy.raster)->getPixelSize() != raster->getPixelSize()))
@@ -118,7 +118,7 @@ TPaletteP RasterCopies::get(TPalette *palette) {
 // FrozenFrame
 
 FrozenFrame::FrozenFrame(const TCanvasIRect &area, const TPointD &origin,
-                             RasterCopies *copies, const FrameParts *parts)
+                         RasterCopies *copies, const FrameParts *parts)
     : m_recorded(recorded(area, origin))
     , m_origin(origin)
     , m_copies(copies)
@@ -144,8 +144,7 @@ TPaletteP FrozenFrame::frozen(TPalette *palette) const {
   return m_copies ? m_copies->get(palette) : once.get(palette);
 }
 
-void FrozenFrame::addRaster(const FrozenRaster &raster, int part,
-                              int column) {
+void FrozenFrame::addRaster(const FrozenRaster &raster, int part, int column) {
   Item item;
   item.m_isRaster = true;
   item.m_raster   = raster;
@@ -166,7 +165,7 @@ void FrozenFrame::endRasters() {
 }
 
 void FrozenFrame::draw(const TRaster32P &ras, const TPoint &corner,
-                         const TRect &only, Scratch &scratch) const {
+                       const TRect &only, Scratch &scratch) const {
   const TRect bounds = ras->getBounds();
   for (TRaster32P *r : {&scratch.m_frame, &scratch.m_group})
     if (!*r || (*r)->getSize() != ras->getSize())
@@ -192,9 +191,9 @@ void FrozenFrame::draw(const TRaster32P &ras, const TPoint &corner,
       continue;
     }
     const FrozenRaster &r = item.m_raster;
-    const TRasterP &from    = r.m_raster;
-    const TAffine aff       = TTranslation(origin) * r.m_placed *
-                        TTranslation(r.m_shift) * TTranslation(0.5, 0.5);
+    const TRasterP &from  = r.m_raster;
+    const TAffine aff     = TTranslation(origin) * r.m_placed *
+                            TTranslation(r.m_shift) * TTranslation(0.5, 0.5);
     const TRectD box =
         (aff * TRectD(-1, -1, from->getLx() + 1, from->getLy() + 1)).enlarge(2);
     if (box.overlaps(convert(bounds))) {
@@ -226,7 +225,7 @@ void Stage::drawPieces(const std::vector<TCanvasSplitter::Piece> &pieces,
                        const TRaster32P &ras, const TPointD &origin,
                        const TRect &only) {
   const TCanvasIRect where = FrozenFrame::recorded(toCanvas(only), origin);
-  const auto isSeen = [&](const TCanvasSplitter::Piece &piece) {
+  const auto isSeen        = [&](const TCanvasSplitter::Piece &piece) {
     return !intersectRects(piece.where(), where).isEmpty();
   };
   if (std::none_of(pieces.begin(), pieces.end(), isSeen)) return;

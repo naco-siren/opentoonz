@@ -74,8 +74,8 @@ public:
   //! one comes soon. False: nothing can be shown (Options::in3d, no
   //! rasteriser).
   bool draw(const TDimension &size, ToonzScene *scene, int row,
-            const Options &options, What what, const Changes &changes = Changes(),
-            bool isMoving = false);
+            const Options &options, What what,
+            const Changes &changes = Changes(), bool isMoving = false);
 
   //! Which tiles to show, the lowest first: from a tile's pixels, counted
   //! from its bottom left corner, to the view's, counted from there too.

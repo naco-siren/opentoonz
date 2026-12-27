@@ -40,7 +40,8 @@ bool isSame(const TRaster32P &a, const TRaster32P &b) {
 int differing(const TRaster32P &a, const TRaster32P &b) {
   int n = 0;
   for (int y = 0; y < a->getLy(); ++y)
-    for (int x = 0; x < a->getLx(); ++x) n += a->pixels(y)[x] != b->pixels(y)[x];
+    for (int x = 0; x < a->getLx(); ++x)
+      n += a->pixels(y)[x] != b->pixels(y)[x];
   return n;
 }
 
@@ -112,13 +113,12 @@ protected:
     m_scene->load(nexttoonz_test::fixturePath("scenes/" + name + ".tnz"));
   }
   void fit(double part = 0.9) {
-    m_options.view =
-        ViewerPicture::fitCamera(m_scene.get(), 0, m_view, part);
+    m_options.view = ViewerPicture::fitCamera(m_scene.get(), 0, m_view, part);
   }
 
   bool draw(Tiles::What what,
             const ViewerPicture::Changes &changes = ViewerPicture::Changes(),
-            bool isMoving = false) {
+            bool isMoving                         = false) {
     return m_tiles.draw(m_view, m_scene.get(), m_row, m_options, what, changes,
                         isMoving);
   }
@@ -164,8 +164,7 @@ protected:
           TTranslation(0.5 * m_view.lx, 0.5 * m_view.ly) * m_options.view;
       ASSERT_TRUE(a.isIdentity(1e-6)) << what;
       TRaster32P whole(kTile, kTile);
-      ASSERT_TRUE(
-          ViewerPicture::draw(whole, m_scene.get(), m_row, options));
+      ASSERT_TRUE(ViewerPicture::draw(whole, m_scene.get(), m_row, options));
       const int n = differing(whole, m_store.tile(place.id));
       ASSERT_EQ(n, 0) << what << ", the tile at " << corner.x << ", "
                       << corner.y;
@@ -405,8 +404,9 @@ TEST_F(TilesTest, LetsGoOfWhatIsBeingDrawn) {
   m_store.delay = 3;
   TParallel::setThreadCount(3);
   for (int i = 0; i < 12; ++i) {
-    m_options.view = TScale(i % 2 ? 1.3 : 0.7) * m_options.view;  // another view
-    m_row          = i % 3;                                       // and frame
+    m_options.view =
+        TScale(i % 2 ? 1.3 : 0.7) * m_options.view;  // another view
+    m_row = i % 3;                                   // and frame
     ASSERT_TRUE(draw(Tiles::All));
     if (i % 4 == 3) {  // another scene, the old one is gone
       std::unique_ptr<ToonzScene> old = std::move(m_scene);
@@ -434,8 +434,7 @@ TEST_F(TilesTest, LetsGoOfWhatIsBeingDrawn) {
 TEST_F(TilesTest, WhatIsShownWhileTheViewIsZoomed) {
   load("stage_showcase");
   TParallel::setThreadCount(2);  // one draws, one tile after the other
-  for (Gesture gesture :
-       {Gesture::Sharpen, Gesture::Together, Gesture::Hold}) {
+  for (Gesture gesture : {Gesture::Sharpen, Gesture::Together, Gesture::Hold}) {
     m_tiles.clear();
     m_tiles.setGesture(gesture);
     fit();
@@ -497,9 +496,9 @@ TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
   random.m_random.seed(5);
   load("vector_basic");
   random.make();
-  const std::size_t threads =
-      (std::max(1, TParallel::threadCount() - 1) + 2 * TParallel::threadCount()) *
-      3 * std::size_t(kTile) * kTile * 4;
+  const std::size_t threads = (std::max(1, TParallel::threadCount() - 1) +
+                               2 * TParallel::threadCount()) *
+                              3 * std::size_t(kTile) * kTile * 4;
   // two rasters of 400 x 260
   m_tiles.setLimits(std::size_t(64) << 20, threads + 2 * 400 * 260 * 4 + 1000);
   ASSERT_TRUE(draw(Tiles::All));
@@ -512,8 +511,7 @@ TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
     ViewerPicture::Changes changes;
     std::string what;
     random.change(step, changes, what);
-    if (step % 3 == 0)
-      m_options.view = TTranslation(200, 100) * m_options.view;
+    if (step % 3 == 0) m_options.view = TTranslation(200, 100) * m_options.view;
     ASSERT_TRUE(draw(changes.image ? Tiles::Some : Tiles::All, changes));
     EXPECT_FALSE(m_tiles.isBusy()) << what;
     EXPECT_LE(m_tiles.copyBytes(), threads + 2 * 400 * 260 * 4 + 1000) << what;

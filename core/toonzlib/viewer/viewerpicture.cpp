@@ -326,8 +326,8 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
   if (!visit(m_work, &parts, nullptr, Put))
     return drawWhole(scene, row, options);
 
-  const Surroundings around(TPointD(0.5 * m_size.lx, 0.5 * m_size.ly), scene, row,
-                            options);
+  const Surroundings around(TPointD(0.5 * m_size.lx, 0.5 * m_size.ly), scene,
+                            row, options);
   TCanvasTrace under(m_all), over(m_all);
   around.drawUnder(under);
   around.drawOver(over);

@@ -27,7 +27,7 @@ public:
   // still to be committed.
   id<MTLCommandBuffer> draw(const std::vector<ShellViewport::Shown> &tiles,
                             TPixel32 background, id<MTLTexture> to);
-  static const MTLPixelFormat kPixelFormat =
+  static constexpr MTLPixelFormat kPixelFormat =
       MTLPixelFormatBGRA8Unorm;  // TPixel32 here
 
   void make(int id, const TRaster32P &pixels) override;
