@@ -28,7 +28,7 @@ tools/bench/viewer_drags.sh build/dev/toonz/sources/tests/unit/tnztools_gl/nextt
     <说明> [用例 ...]
 ```
 
-- 不给用例就跑全部二十五个，约十五分钟。用例名写错会直接失败。每个用例一个进程，经 `tools/sandbox/run_app.py --guard-only`，碰不到真的设置。
+- 不给用例就跑全部二十九个，约十五分钟。`tiles_` 开头的是方格（`ViewerPicture::Tiles`）：调用的线程付出多少，多久全部画好；不含显卡。`tiles_heavy_5k` 的 2000 笔是有意造的重活，`tiles_scenes_5k` 把参考工程的场景各过一遍。用例名写错会直接失败。每个用例一个进程，经 `tools/sandbox/run_app.py --guard-only`，碰不到真的设置。
 - 机器要空着：先看 `uptime`，别同时编译。结果在 `local/runs/bench-viewer_drags/<日期>_<说明>/results.txt`，开头和结尾各记一次负载。
 - 每行三个数：中位数、95% 分位、最长，单位毫秒。
 - 分给几个线程由 `NEXTTOONZ_THREADS` 定，不设就是处理器数，最多 8；设成 1 是单线程。
