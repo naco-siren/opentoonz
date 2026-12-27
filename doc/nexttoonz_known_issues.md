@@ -229,6 +229,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 178 | `tnztools/tool.cpp`，`TTool::updateEnabled()` | **已修复（2026-12-26，`wip/phase3-canvas`）。改变界面：非英文界面里，“当前工具不能用在这种图层上”的提示中，五种图层类型的名字现在显示译文，原来总是英文。** 名字登记在 `TTool` 这一组译文里，查的却是 `QObject` 组。中文、日文有现成译文，其余语言没有，照旧显示英文。上游原有。对照图：[review/phase3/level_names](review/phase3/level_names/README.md)。 | Phase 3，拆工具库时对照译文清单 |
 | 179 | iPad 上的全彩画笔（`tnztools/fullcolorbrushtool.cpp`） | **记下，等决定。** 全彩画笔不管什么样式都经 libmypaint 画，而 iPad 不带 libmypaint（决定 Q18-F，暂定），所以在 iPad 上这支笔能选、能动，但画不出东西；几何工具在全彩关卡上用 MyPaint 样式时也一样。桌面不受影响。iPad 壳要用它之前，得给 iPad 编 libmypaint（和 json-c），或者给普通样式另写一条不经 MyPaint 的路。 | Phase 3，工具第一次在 iPadOS 上编译 |
 | 180 | `toonzlib/viewer/toolpainter.cpp`，`slicesFor()` | **已修复（2026-12-26，`wip/phase3-canvas`）。Mac 上 82 种工具状态的记录都不变。** 半径正好一个像素的小圆，边数算出来恰好是 6，末位的舍入让 Linux 上有时只有 5 边。旧的 `tglDrawCircle()` 也是这个算式。 | Phase 3，Linux 上对工具的记录 |
+| 181 | `tnzqt` 的 `TFont`、`TFontManager`（原 `tfont_qt.cpp`），文字工具用 | **已修复（2026-12-26，`wip/phase3-canvas`）。改变结果：文字工具选了 Light、Medium、Condensed 这类样式，画出来就是那个样式；原来只分粗不粗、斜不斜，其余一律成了常规体或粗体。** 对照图：[review/phase3/type_styles](review/phase3/type_styles/README.md)。同一处还有两个毛病，随文字工具去 Qt 一起没有了：打开偏好设置会把文字工具当前的字体换成界面字体（两处共用一个全局对象）；基本平面以外的字（如部分生僻汉字）被截成另一个字。三处都是上游原有。 | Phase 3，文字工具去 Qt 时读代码 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

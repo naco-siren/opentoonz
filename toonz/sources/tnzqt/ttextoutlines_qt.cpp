@@ -380,10 +380,9 @@ public:
   std::unique_ptr<Font> font(const std::wstring &family,
                              const std::wstring &style,
                              int size) const override {
-    const QFontDatabase fonts;
-    QFont font(toQString(family), size);
-    font.setBold(fonts.bold(toQString(family), toQString(style)));
-    font.setItalic(fonts.italic(toQString(family), toQString(style)));
+    // (of the style itself: families have more than a regular and a bold one)
+    const QFont font =
+        QFontDatabase().font(toQString(family), toQString(style), size);
     return std::unique_ptr<Font>(new QtFont(font));
   }
 
