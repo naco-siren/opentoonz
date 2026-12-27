@@ -117,13 +117,13 @@ texts size 0
 texts format Markdown
   texts choices: Courier New | Bold | 27 | Markdown [x]
 texts text \x23 Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
-  texts preview: 417x342 2e65b865
+  texts preview: 417x342 7fcf65da
   texts text: # Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
 texts tab Preview
   texts tab: Preview
 texts linebreaks 0
   texts choices: Courier New | Bold | 27 | Markdown [ ]
-  texts preview: 628x277 2c089289
+  texts preview: 628x277 0c329546
 texts button Save to History
   texts entries: 3, row 0
   texts entry 00: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
