@@ -10,7 +10,10 @@
 #include "toonz/txshsimplelevel.h"
 
 #include "tsystem.h"
+#include "tstroke.h"
 #include "tvectorimage.h"
+
+#include <cmath>
 
 using namespace shell_test;
 
@@ -190,4 +193,29 @@ TEST_F(ShellDocumentTest, TheReferenceProjectOpensAndDraws) {
     document.stepColumn(1);
     EXPECT_TRUE(viewport.draw());
   }
+}
+
+// A drawing just read has no regions until it is shown as the current one:
+// the tools' work, and what is saved of it, goes by them
+TEST_F(ShellDocumentTest, TheCurrentDrawingHasItsRegions) {
+  ASSERT_TRUE(document.open(project() + TFilePath("scenes/vector_basic.tnz")));
+  TXshSimpleLevel *level =
+      app.getCurrentXsheet()->getXsheet()->getCell(0, 0).getSimpleLevel();
+  ASSERT_TRUE(level);
+  ASSERT_TRUE(viewport.draw());
+  const TVectorImageP shown = level->getFrame(TFrameId(1), false);
+  const TVectorImageP other = level->getFrame(TFrameId(2), false);
+  ASSERT_TRUE(shown && other);
+  // (its strokes are rounded on the way)
+  const auto isRounded = [](const TVectorImageP &image) {
+    for (UINT i = 0; i < image->getStrokeCount(); ++i)
+      for (int j = 0; j < image->getStroke(i)->getControlPointCount(); ++j) {
+        const TPointD p =
+            128.0 * TPointD(image->getStroke(i)->getControlPoint(j));
+        if (p.x != std::floor(p.x) || p.y != std::floor(p.y)) return false;
+      }
+    return true;
+  };
+  EXPECT_TRUE(isRounded(shown));
+  EXPECT_FALSE(isRounded(other));
 }

@@ -247,6 +247,7 @@ bool ShellViewport::draw() {
   Preferences *preferences = Preferences::instance();
   ViewerPicture::Options options;
   options.view       = m_view;
+  options.column     = m_app.getCurrentColumn()->getColumnIndex();
   options.table      = true;
   options.colorCard  = true;
   options.camera     = true;
@@ -264,6 +265,9 @@ bool ShellViewport::draw() {
   }
   m_isAllChanged = false;
   m_changed      = TRectD();
+
+  // the scene's, until a tool has its own
+  m_pixelSize = m_devPixRatio / std::sqrt(std::abs(m_view.det()));
 
   return m_kept.draw(m_size, scene, m_app.getCurrentFrame()->getFrame(),
                      options, changes, [&](TCanvas &canvas) {
