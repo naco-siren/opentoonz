@@ -11,6 +11,7 @@ file(GLOB NEXTTOONZ_TOONZLIB_TEST_SOURCES CONFIGURE_DEPENDS
 
 add_executable(nexttoonz_toonzlib_tests
     toonzlib_test_main.cpp
+    mypaint_without_library.cpp
     toonzlib_test_env.h
     xsheet_cmds_env.h
     ${NEXTTOONZ_TOONZLIB_TEST_SOURCES}

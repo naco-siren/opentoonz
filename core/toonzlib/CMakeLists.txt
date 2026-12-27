@@ -101,6 +101,7 @@ set(HEADERS
     include/toonz/levelupdater.h
     include/toonz/logger.h
     include/toonz/mypaint.h
+    include/toonz/mypaintbrushfile.h
     include/toonz/mypaintbrushstyle.h
     include/toonz/mypainthelpers.hpp
     include/toonz/namebuilder.h
@@ -230,6 +231,7 @@ set(SOURCES
     movierenderer.cpp
     renderframes.cpp
     multimediarenderer.cpp
+    mypaintbrushfile.cpp
     mypaintbrushstyle.cpp
     namebuilder.cpp
     Naa2TlvConverter.cpp
