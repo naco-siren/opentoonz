@@ -7,8 +7,10 @@
 // The record has each stroke's painted pixels, the sums of their channels and
 // a digest of them all. The digests agree on one kind of machine, whoever
 // compiled the library; elsewhere the last bits of powf() and the like may
-// differ, so only NEXTTOONZ_MYPAINT_EXACT=1 asks for them, and the sums may
-// be a little off. NEXTTOONZ_MYPAINT_RECORD=<file> writes a new record,
+// differ, so only NEXTTOONZ_MYPAINT_EXACT=1 asks for them (tools/full_run.sh
+// does), and the sums may be a little off: in a brush of random dabs one more
+// or less hangs on such a bit (3 % of two brushes on Linux).
+// NEXTTOONZ_MYPAINT_RECORD=<file> writes a new record,
 // NEXTTOONZ_MYPAINT_PICTURE=<file> a picture of some of the strokes.
 
 #include "tools_test_env.h"
@@ -170,7 +172,7 @@ TEST(MyPaintStrokes, EveryBrushPaintsWhatItDoesOnTheDesktop) {
       continue;
     }
     const auto near = [&](long long a, long long b, double some) {
-      EXPECT_NEAR(double(a), double(b), some + 0.02 * double(b))
+      EXPECT_NEAR(double(a), double(b), some + 0.05 * double(b))
           << brush.first << ": " << now;
     };
     near(now.pixels, then.pixels, 50);
