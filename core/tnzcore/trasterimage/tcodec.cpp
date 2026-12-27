@@ -16,16 +16,10 @@
 #include "lz4frame.h"
 #endif
 
-#ifdef NEXTTOONZ_MINILZO
-// the iPad build: thirdparty/lzo/2.03/minilzo (tests/unit/tnzcore/run_ios_noqt.sh)
-#include "minilzo.h"
-#else
-#include "lzo/lzoconf.h"
-#include "lzo/lzo1x.h"
-#endif
+#include "tlzo.h"
 
-#include <atomic>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -576,81 +570,6 @@ void TRasterCodecLz4::decompress(const TRasterP &compressedRas,
 //	TRasterCodecLZO
 //------------------------------------------------------------------------------
 
-namespace {
-
-// The built-in service: LZO in the process (step 13a of
-// doc/nexttoonz_core_noqt.md), with the calls the lzocompress and
-// lzodecompress helpers made, so the bytes are the same
-// (tests/unit/toonzlib/test_lzo_bytes.cpp).
-bool lzoInit() {
-  static const bool ok = lzo_init() == LZO_E_OK;
-  return ok;
-}
-
-bool compressInProcess(const std::string &src, std::string &dst) {
-  if (!lzoInit()) return false;
-  // the helper's bound for incompressible data
-  std::vector<unsigned char> out(src.size() + src.size() / 64 + 16 + 3);
-  std::vector<unsigned char> work(LZO1X_1_MEM_COMPRESS);
-  lzo_uint outLen = 0;
-  if (lzo1x_1_compress((const unsigned char *)src.data(), src.size(),
-                       out.data(), &outLen, work.data()) != LZO_E_OK)
-    return false;
-  dst.assign((const char *)out.data(), outLen);
-  return true;
-}
-
-bool decompressInProcess(const std::string &src, int dstSize,
-                         std::string &dst) {
-  if (!lzoInit() || dstSize < 0) return false;
-  std::vector<unsigned char> out(dstSize);
-  lzo_uint outLen = (lzo_uint)dstSize;
-  if (lzo1x_decompress_safe((const unsigned char *)src.data(), src.size(),
-                            out.data(), &outLen, nullptr) != LZO_E_OK ||
-      outLen != (lzo_uint)dstSize)
-    return false;
-  dst.assign((const char *)out.data(), outLen);
-  return true;
-}
-
-const TLzoService inProcessLzoService = {&compressInProcess,
-                                         &decompressInProcess};
-
-const TLzoService *builtInLzoService() { return &inProcessLzoService; }
-
-std::atomic<const TLzoService *> currentLzoService{nullptr};
-std::atomic<bool> lzoServiceSet{false};
-
-const TLzoService *lzoService() {
-  return lzoServiceSet.load() ? currentLzoService.load() : builtInLzoService();
-}
-
-// What the codec does, through the service.
-bool lzoCompress(const std::string &src, std::string &dst) {
-  const TLzoService *service = lzoService();
-  if (!service)
-    throw TException("LZO compression is not available in this build");
-  return service->compress(src, dst);
-}
-
-bool lzoDecompress(const std::string &src, int dstSize, std::string &dst) {
-  const TLzoService *service = lzoService();
-  if (!service)
-    throw TException("LZO decompression is not available in this build");
-  return service->decompress(src, dstSize, dst);
-}
-
-}  // namespace
-
-const char *lzoLibraryVersion() { return lzo_version_string(); }
-
-const TLzoService *setLzoService(const TLzoService *service) {
-  const TLzoService *previous = lzoService();
-  currentLzoService.store(service);
-  lzoServiceSet.store(service != nullptr);
-  return previous;
-}
-
 //------------------------------------------------------------------------------
 
 TRasterCodecLZO::TRasterCodecLZO(const std::string &name, bool useCache)
@@ -673,20 +592,17 @@ UINT TRasterCodecLZO::doCompress(const TRasterP &inRas, int allocUnit,
 
   assert(inRas->getLx() == inRas->getWrap());
 
-  size_t inDataSize = inRas->getLx() * inRas->getLy() * inRas->getPixelSize();
+  size_t inDataSize =
+      size_t(inRas->getLx()) * inRas->getLy() * inRas->getPixelSize();
 
-  // compress data
+  // compress data (the buffer is not filled with zeros first)
+  std::unique_ptr<UCHAR[]> compressed(
+      new UCHAR[tlzo::compressBound(inDataSize)]);
   inRas->lock();
-  char *inData = (char *)inRas->getRawData();
-  std::string compressedBuffer;
-  if (!lzoCompress(std::string(inData, inDataSize), compressedBuffer))
-    throw TException("LZO compression failed");
-
+  size_t maxReqSize =
+      tlzo::compress(inRas->getRawData(), inDataSize, compressed.get());
   inRas->unlock();
-
-  size_t maxReqSize = compressedBuffer.size();  // we have just done the
-                                                // compression: we know the
-                                                // actual size
+  if (!maxReqSize) throw TException("LZO compression failed");
 
   if (m_useCache) {
     if (m_cacheId == "")
@@ -715,7 +631,7 @@ UINT TRasterCodecLZO::doCompress(const TRasterP &inRas, int allocUnit,
     outRas->unlock();
     return 0;
   }
-  memcpy(buffer, compressedBuffer.data(), outSize);
+  memcpy(buffer, compressed.get(), outSize);
   outRas->unlock();
 
   return outSize;
@@ -755,7 +671,8 @@ TRasterP TRasterCodecLZO::compress(const TRasterP &inRas, int allocUnit,
 
 bool TRasterCodecLZO::decompress(const UCHAR *inData, TINT32 inDataSize,
                                  TRasterP &outRas, bool safeMode) {
-  int headerSize = sizeof(Header);
+  const int headerSize = sizeof(Header);
+  if (inDataSize < headerSize) throw TException("LZO decompression failed");
 
   Header *header = (Header *)inData;
   if (!outRas) {
@@ -765,38 +682,17 @@ bool TRasterCodecLZO::decompress(const UCHAR *inData, TINT32 inDataSize,
     if (outRas->getLx() != outRas->getWrap()) throw TException();
   }
 
-  int outDataSize = header->getRasterSize();
-
-  char *mc = (char *)inData + headerSize;
-  int ds   = inDataSize - headerSize;
-
-  size_t outSize = outDataSize;  // Calculate output buffer size
-
-  std::string decompressedBuffer;
-  if (!lzoDecompress(std::string(mc, ds), outSize, decompressedBuffer))
+  // (a raster that is given may not be the one the header describes)
+  const size_t outSize = header->getRasterSize();
+  if (outSize >
+      size_t(outRas->getLx()) * outRas->getLy() * outRas->getPixelSize())
     throw TException("LZO decompression failed");
 
   outRas->lock();
-  memcpy(outRas->getRawData(), decompressedBuffer.data(),
-         decompressedBuffer.size());
-  bool rc = true;
-
+  const bool ok = tlzo::decompress(inData + headerSize, inDataSize - headerSize,
+                                   outRas->getRawData(), outSize);
   outRas->unlock();
-
-  /*
-if (rc != true)                                     // Check success code here
-{
-if (safeMode)
-return false;
-else
-{
-throw TException("decompress... something goes bad");
-return false;
-}
-}
-  */
-
-  assert(outSize == (size_t)outDataSize);
+  if (!ok) throw TException("LZO decompression failed");
   return true;
 }
 
@@ -804,45 +700,15 @@ return false;
 
 void TRasterCodecLZO::decompress(const TRasterP &compressedRas,
                                  TRasterP &outRas) {
-  int headerSize = sizeof(Header);
-
   assert(compressedRas->getLy() == 1 && compressedRas->getPixelSize() == 1);
-  UINT inDataSize = compressedRas->getLx();
 
   compressedRas->lock();
-
-  UCHAR *inData = compressedRas->getRawData();
-  Header header(inData);
-
-  if (!outRas) {
-    outRas = header.createRaster();
-    if (!outRas) throw TException();
-  } else {
-    if (outRas->getLx() != outRas->getWrap()) throw TException();
+  try {
+    decompress(compressedRas->getRawData(), compressedRas->getLx(), outRas,
+               true);
+  } catch (...) {
+    compressedRas->unlock();
+    throw;
   }
-
-  int outDataSize = header.getRasterSize();
-
-  char *mc = (char *)inData + headerSize;
-  int ds   = inDataSize - headerSize;
-
-  size_t outSize = outDataSize;  // Calculate output buffer size
-
-  char *outData = (char *)outRas->getRawData();
-
-  std::string decompressedBuffer;
-  if (!lzoDecompress(std::string(mc, ds), outSize, decompressedBuffer))
-    throw TException("LZO decompression failed");
-  outRas->lock();
-  memcpy(outRas->getRawData(), decompressedBuffer.data(),
-         decompressedBuffer.size());
-  bool rc = true;
-
-  outRas->unlock();
   compressedRas->unlock();
-
-  if (rc != true)  // Check success code here
-    throw TException("decompress... something goes bad");
-
-  assert(outSize == (size_t)outDataSize);
 }

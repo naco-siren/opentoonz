@@ -1,19 +1,14 @@
-// The bytes of .tlv and .tzl files, pinned before LZO moved into the process
-// (step 13a of doc/nexttoonz_core_noqt.md, decision Q13-A of 2026-12-01).
+// The bytes of .tlv and .tzl files, pinned. Two files, the same frames:
+//   data/lzo_before/level.tlv  compressed by the LZO library 2.10, through
+//       the lzocompress helper upstream has (written at 86241f7b6): what the
+//       files of users are like. It is never written again.
+//   data/lzo_own/level.tlv     by our own streams (tlzo.h, since 2026-12-27),
+//       the same on every platform.
+// The .tzl writer gives the same bytes as the .tlv one. Checked:
+//   - writing the frames gives lzo_own's bytes;
+//   - reading either file gives the frames, pixel for pixel.
 //
-// Until 13a the frames were compressed by the lzocompress and lzodecompress
-// helpers (lzo1x_1, through QProcess); 13a linked LZO and dropped them.
-// data/lzo_before/level.tlv was written by this test through the helpers,
-// at 86241f7b6 on x86_64 macOS (LZO 2.10's library, 2.03's headers); the
-// .tzl writer gives the same bytes, so the one file pins both. Two checks:
-//   - writing the same frames again gives the same bytes, whatever does the
-//     compression;
-//   - reading those files gives the frames back, pixel for pixel: the files
-//     users have were written by the helpers.
-//
-// The file is the helpers' work and stays as it is. To see what a build
-// writes:
-//   NEXTTOONZ_LZO_BEFORE_WRITE=<dir> nexttoonz_toonzlib_tests \
+//   NEXTTOONZ_LZO_OWN_WRITE=<dir> nexttoonz_toonzlib_tests \
 //       --gtest_filter=LzoBytes.*
 // writes the level to <dir> instead of comparing.
 //
@@ -25,7 +20,6 @@
 
 #include <gtest/gtest.h>
 
-#include "tcodec.h"
 #include "tconvert.h"
 #include "tfilepath.h"
 #include "timage_io.h"
@@ -48,7 +42,8 @@ using nexttoonz_test::makeScratchDir;
 
 namespace {
 
-const char *const kDataDir = NEXTTOONZ_TOONZLIB_DATA_DIR "/lzo_before";
+const char *const kByLibrary = NEXTTOONZ_TOONZLIB_DATA_DIR "/lzo_before";
+const char *const kOwn       = NEXTTOONZ_TOONZLIB_DATA_DIR "/lzo_own";
 
 std::string readBytes(const TFilePath &p) {
   std::ifstream in(::to_string(p.getWideString()), std::ios::binary);
@@ -186,15 +181,10 @@ const char *const kExtensions[] = {"tlv", "tzl"};
 }  // namespace
 
 TEST(LzoBytes, WritingGivesThePinnedBytes) {
-  // The file is LZO 2.10's; 2.03 (MSVC's, thirdparty) compresses
-  // differently, and its bytes are pinned by the core test LzoNoQt (known
-  // issue 73). The pinned file reads back in every build (below).
-  if (std::string(lzoLibraryVersion()) != "2.10")
-    GTEST_SKIP() << "LZO " << lzoLibraryVersion() << ", the file is 2.10's";
   // The tlv version in the header follows this setting: 14 with the
   // standard file paths (the default), 15 without.
   ASSERT_TRUE(TFilePath::useStandard());
-  const char *writeTo = getenv("NEXTTOONZ_LZO_BEFORE_WRITE");
+  const char *writeTo = getenv("NEXTTOONZ_LZO_OWN_WRITE");
   TFilePath dir = writeTo ? TFilePath(::to_wstring(std::string(writeTo)))
                           : makeScratchDir("lzo_bytes");
   if (writeTo) TSystem::mkDir(dir);
@@ -203,8 +193,8 @@ TEST(LzoBytes, WritingGivesThePinnedBytes) {
     TFilePath path = dir + (std::string("level.") + ext);
     write(path);
     if (writeTo) continue;
-    TFilePath pinned = TFilePath(::to_wstring(std::string(kDataDir))) +
-                       std::string("level.tlv");
+    TFilePath pinned =
+        TFilePath(::to_wstring(std::string(kOwn))) + std::string("level.tlv");
     std::string a = readBytes(path), b = readBytes(pinned);
     ASSERT_FALSE(b.empty()) << "missing " << ::to_string(pinned.getWideString());
     size_t first = 0;
@@ -214,9 +204,12 @@ TEST(LzoBytes, WritingGivesThePinnedBytes) {
   }
 }
 
-TEST(LzoBytes, ThePinnedFileReadsBack) {
-  expectFrames(TFilePath(::to_wstring(std::string(kDataDir))) +
-               std::string("level.tlv"));
+TEST(LzoBytes, ThePinnedFilesReadBack) {
+  for (const char *dir : {kByLibrary, kOwn}) {
+    SCOPED_TRACE(dir);
+    expectFrames(TFilePath(::to_wstring(std::string(dir))) +
+                 std::string("level.tlv"));
+  }
 }
 
 TEST(LzoBytes, AWrittenLevelReadsBack) {

@@ -127,7 +127,7 @@ cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
 # the licences of what is linked in (the button "Licences")
 mkdir -p "$app/licences"
 for l in LICENSE LICENSE_{boost,filetga,flowblur_lic,kissfft,libjpeg,libjpeg-turbo,libmypaint} \
-         LICENSE_{libpng,libtiff,lz4,lzo,skia,spidersymbol,superlu,tinyexr_openexr,dwango}; do
+         LICENSE_{libpng,libtiff,lz4,skia,spidersymbol,superlu,tinyexr_openexr,dwango}; do
   cp "$root/stuff/doc/LICENSE/$l.txt" "$app/licences/" ||
     fail "缺许可证文字 stuff/doc/LICENSE/$l.txt。"
 done

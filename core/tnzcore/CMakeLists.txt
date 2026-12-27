@@ -79,6 +79,7 @@ set(HEADERS
     include/tlevel_io.h
     include/tcachedlevel.h
     include/tcodec.h
+    include/tlzo.h
     include/trasterimage.h
     include/tcolorstyles.h
     include/tinbetween.h
@@ -178,6 +179,7 @@ set(SOURCES
     timage_io/timage_io.cpp
     timage_io/tlevel_io.cpp
     trasterimage/tcodec.cpp
+    trasterimage/tlzo.cpp
     trasterimage/trasterimage.cpp
     tvrender/tcolorstyles.cpp
     tvrender/tellipticbrush.cpp
@@ -336,26 +338,6 @@ elseif(BUILD_ENV_UNIXLIKE)
         )
     endif()
 endif()
-
-# LZO, in the process since step 13a of doc/nexttoonz_core_noqt.md (the tlv
-# and tzl frames, tcodec.cpp; the lzocompress and lzodecompress helpers are
-# gone). The headers are the library's own: on macOS and Linux both come
-# from the system (WITH_SYSTEM_LZO), with MSVC both are the 2.03 of
-# thirdparty, prebuilt.
-if(BUILD_ENV_MSVC)
-    set(_lzo_include ${SDKROOT}/lzo/2.03/include)
-    if(PLATFORM EQUAL 64)
-        set(_lzo_library ${SDKROOT}/lzo/2.03/LZO_lib/lzo2_64.lib)
-    else()
-        set(_lzo_library ${SDKROOT}/lzo/2.03/LZO_lib/lzo2.lib)
-    endif()
-else()
-    # LZO_INCLUDE_DIR is the lzo/ folder; the sources include "lzo/..."
-    get_filename_component(_lzo_include ${LZO_INCLUDE_DIR}/.. ABSOLUTE)
-    set(_lzo_library ${LZO_LIBRARY})
-endif()
-target_include_directories(tnzcore SYSTEM PRIVATE ${_lzo_include})
-target_link_libraries(tnzcore ${_lzo_library})
 
 # No OpenGL since step 8c (doc/nexttoonz_core_noqt.md): it is in
 # tnzglview, which links tnzcore.

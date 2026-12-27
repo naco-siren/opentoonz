@@ -10,7 +10,6 @@ Building OpenToonz from source requires the following dependencies:
 - Boost (1.55 or newer)
 - LibPNG
 - SuperLU
-- Lzo2
 - FreeType
 - LibMyPaint (1.3 or newer)
 - Jpeg-Turbo (1.4 or newer)
@@ -18,7 +17,7 @@ Building OpenToonz from source requires the following dependencies:
 
 ## OpenBSD example
 ```
-# pkg_add git cmake pkgconf boost qt5 lz4 usb lzo2 png jpeg glew freeglut freetype json-c mypaint opencv
+# pkg_add git cmake pkgconf boost qt5 lz4 usb png jpeg glew freeglut freetype json-c mypaint opencv
 ```
 For programs such as SuperLU or Jpeg-Turbo, you might need to compile from source.
 

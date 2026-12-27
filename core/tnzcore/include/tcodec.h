@@ -133,29 +133,7 @@ private:
 
 //------------------------------------------------------------------------------
 
-//! What TRasterCodecLZO compresses with: an injected service
-//! (doc/nexttoonz_core_noqt.md, 8d-0). The built-in one, in every build since
-//! step 13a, calls the LZO library in the process (lzo1x_1_compress and
-//! lzo1x_decompress_safe, as the lzocompress and lzodecompress helpers it
-//! replaces did, so files keep their bytes); tests replace it.
-struct TLzoService {
-  //! Compresses src into dst; false if that failed.
-  bool (*compress)(const std::string &src, std::string &dst);
-  //! Decompresses src into dst, which must come out dstSize bytes long;
-  //! false if that failed.
-  bool (*decompress)(const std::string &src, int dstSize, std::string &dst);
-};
-
-//! The one place the LZO service comes from: sets it and returns the one it
-//! replaces; nullptr restores the built-in one.
-DVAPI const TLzoService *setLzoService(const TLzoService *service);
-
-//! The version of the LZO library linked in ("2.10" from the system on
-//! macOS and Linux, "2.03" from thirdparty with MSVC and on iPad). lzo1x_1
-//! compresses differently in the two, and either reads the other's output
-//! (known issue 73).
-DVAPI const char *lzoLibraryVersion();
-
+//! The frames of .tlv and .tzl files: a header and a stream of tlzo.h.
 class DVAPI TRasterCodecLZO final : public TRasterCodec {
 public:
   TRasterCodecLZO(const std::string &name, bool useCache);

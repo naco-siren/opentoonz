@@ -33,7 +33,7 @@ Check site for any changes in installation instructions, but they will probably 
 
 In a Terminal window, execute the following statements:
 ```sh
-brew install glew lz4 libjpeg libpng lzo pkg-config libusb cmake git-lfs libmypaint qt@5 boost jpeg-turbo opencv
+brew install glew lz4 libjpeg libpng pkg-config libusb cmake git-lfs libmypaint qt@5 boost jpeg-turbo opencv
 git lfs install
 ```
 
@@ -56,9 +56,7 @@ cd ~/Documents   #or where you want to store the repository#
 git clone https://github.com/opentoonz/opentoonz
 cd opentoonz
 git lfs pull
-cd thirdparty/lzo
-cp -r 2.03/include/lzo driver
-cd ../tiff-4.0.3
+cd thirdparty/tiff-4.0.3
 ./configure --disable-lzma && make
 ```
 

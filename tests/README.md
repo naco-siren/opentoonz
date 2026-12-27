@@ -117,7 +117,7 @@ Hooks and a CI check therefore refuse changes to:
 | `fixtures/reference_project/**` | the reference project |
 | `golden/expected/**` | the golden frames |
 | `**/*_hashes*.inc` (under `tests/`) | checksum tables of tests, such as `unit/tnzcore/test_vector_noqt_hashes_<platform>.inc` |
-| `<suite>/data/**` | data a test pins, such as `unit/toonzlib/data/lzo_before/` (the tlv the lzo helpers wrote before LZO moved into the process) and `unit/tnzcore/data/lzo/` (what each LZO version compresses a frame to) |
+| `<suite>/data/**` | data a test pins, such as `unit/toonzlib/data/lzo_before/` (a tlv the LZO library compressed, as in the files users have) and `unit/tnzcore/data/lzo/` (a frame compressed by two versions of it) |
 
 unless the commit says that it means them, and refuse outright, whatever the
 commit says, the artifacts of opening the project under the first two:

@@ -1,7 +1,6 @@
-// Level formats and LZO after step 8d-0 of doc/nexttoonz_core_noqt.md: the
-// format tables keyed by std::string list the formats in the order the
-// QString keys gave, and TRasterCodecLZO goes through the service it is
-// given.
+// Level formats after step 8d-0 of doc/nexttoonz_core_noqt.md: the format
+// tables keyed by std::string list the formats in the order the QString keys
+// gave. And TRasterCodecLZO with another kind of pixel than .tlv files have.
 
 #include <gtest/gtest.h>
 
@@ -49,25 +48,6 @@ TEST(LevelFormats, AreListedInTheOrderOfTheirQStringKeys) {
 
 namespace {
 
-int g_compressed = 0, g_decompressed = 0;
-
-// A stand-in for LZO: the bytes reversed.
-bool reverseCompress(const std::string &src, std::string &dst) {
-  ++g_compressed;
-  dst.assign(src.rbegin(), src.rend());
-  return true;
-}
-bool reverseDecompress(const std::string &src, int dstSize, std::string &dst) {
-  ++g_decompressed;
-  dst.assign(src.rbegin(), src.rend());
-  return int(dst.size()) == dstSize;
-}
-const TLzoService kReverse = {&reverseCompress, &reverseDecompress};
-
-bool failCompress(const std::string &, std::string &) { return false; }
-bool failDecompress(const std::string &, int, std::string &) { return false; }
-const TLzoService kFailing = {&failCompress, &failDecompress};
-
 TRaster32P someRaster() {
   TRaster32P ras(37, 11);
   for (int y = 0; y < ras->getLy(); ++y)
@@ -88,37 +68,7 @@ bool sameRaster(const TRasterP &a, const TRasterP &b) {
 
 }  // namespace
 
-TEST(LzoService, TheCodecGoesThroughTheServiceSet) {
-  const TLzoService *builtIn = setLzoService(&kReverse);
-  ASSERT_NE(builtIn, nullptr);  // LZO in the process (step 13a)
-  g_compressed = g_decompressed = 0;
-  {
-    TRasterCodecLZO codec("LZO", false);
-    TRaster32P in = someRaster();
-    TINT32 size   = 0;
-    TRasterP compressed = codec.compress(in, 1, size);
-    ASSERT_TRUE(compressed);
-    TRasterP out;
-    codec.decompress(compressed, out);
-    ASSERT_TRUE(out);
-    EXPECT_TRUE(sameRaster(in, out));
-  }
-  EXPECT_EQ(g_compressed, 1);
-  EXPECT_EQ(g_decompressed, 1);
-
-  setLzoService(&kFailing);
-  {
-    TRasterCodecLZO codec("LZO", false);
-    TINT32 size = 0;
-    EXPECT_THROW(codec.compress(someRaster(), 1, size), TException);
-  }
-  EXPECT_EQ(setLzoService(nullptr), &kFailing);
-  EXPECT_EQ(setLzoService(nullptr), builtIn);
-}
-
-// The built-in one: LZO in the process since step 13a (before, the
-// lzocompress and lzodecompress helpers).
-TEST(LzoService, TheBuiltInOneCompressesAndDecompresses) {
+TEST(LzoCodec, CompressesAndDecompressesFullColour) {
   TRasterCodecLZO codec("LZO", false);
   TRaster32P in = someRaster();
   TINT32 size   = 0;
