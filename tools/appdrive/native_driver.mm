@@ -15,8 +15,10 @@
 //   size <w> <h>, view        the window's size; the canvas's size and view
 //   resizing <times>          seen, to and fro; the memory after
 //   look <name>               a picture of the window
-//   pan <points> <steps>, stroke <points> <steps>
-//                             how long the frames took, on standard error
+//   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
+//   frames <columns> <steps>  how long the frames took, on standard error; the
+//                             last one steps the frame, and all four say how
+//                             long it was until the picture was all there
 
 #import <AppKit/AppKit.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -354,7 +356,7 @@ void look(const S &name) {
 
 struct Frame {
   double event = 0, start = 0, end = 0, presented = 0;
-  bool isDrawn = false;
+  bool isDrawn = false, isWhole = false;
 };
 std::vector<Frame> frames;
 double lastEvent;
@@ -368,7 +370,8 @@ void timedUpdate(NTCanvasView *view, SEL what, CALayer *of) {
   frames[i].event = lastEvent;
   frames[i].start = now();
   ((void (*)(id, SEL, id))oldUpdate)(view, what, of);
-  frames[i].end = now();
+  frames[i].end     = now();
+  frames[i].isWhole = !view.viewport->isBusy();
 }
 id<CAMetalDrawable> timedNext(CAMetalLayer *layer, SEL what) {
   id<CAMetalDrawable> d = ((id<CAMetalDrawable> (*)(id, SEL))oldNext)(layer, what);
@@ -399,16 +402,26 @@ void drawNow() {
   NTCanvasView *v = canvas();
   [v setValue:@0 forKey:@"_waiting"];
   const int before = drawings;
+  v.viewport->settle();
   [v displayLayer:v.layer];
+  // the rest of it is drawn by other threads
+  if (v.viewport->isBusy()) {
+    v.viewport->finish();
+    [v setValue:@0 forKey:@"_waiting"];
+    [v displayLayer:v.layer];
+    if (v.viewport->isBusy()) fprintf(stderr, "driver: NOT FINISHED\n");
+  }
   if (drawings == before) fprintf(stderr, "driver: NOT DRAWN\n");
 }
 
-void report(const S &what) {
+void report(const S &what, double untilWhole) {
   std::vector<double> wait, work;
   double first = 0, last = 0;
+  int whole = 0;
   for (const Frame &f : frames) {
     if (!f.isDrawn) continue;
     work.push_back(1000 * (f.end - f.start));
+    whole += f.isWhole;
     if (f.presented <= 0) continue;
     wait.push_back(1000 * (f.presented - f.event));
     if (!first) first = f.presented;
@@ -423,10 +436,12 @@ void report(const S &what) {
   fprintf(stderr,
           "driver: %s, %d x %d: %d frames, %.0f a second; event to screen %.1f ms "
           "(9 of 10 below %.1f, longest %.1f); main thread in displayLayer: "
-          "%.1f ms (9 of 10 below %.1f, longest %.1f); kept pictures %.0f MB\n",
+          "%.1f ms (9 of 10 below %.1f, longest %.1f); %d of them whole, the last %.0f ms "
+          "after the last event; tiles %.0f MB, copies %.0f MB\n",
           what.c_str(), size.lx, size.ly, (int)work.size(),
           last > first ? (wait.size() - 1) / (last - first) : 0., of(wait, .5), of(wait, .9),
-          of(wait, 1), of(work, .5), of(work, .9), of(work, 1), canvas().viewport->memory() / 1e6);
+          of(wait, 1), of(work, .5), of(work, .9), of(work, 1), whole, untilWhole,
+          canvas().viewport->tileMemory() / 1e6, canvas().viewport->copyMemory() / 1e6);
 }
 
 //------------------------------------------------------------------------------
@@ -571,7 +586,7 @@ public:
   void run(const S &step, std::function<void(const S &)> done) {
     const std::vector<S> a = words(step);
     const S &v             = a[0];
-    if (v == "pan" || v == "stroke") {
+    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames") {
       timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()), done);
       return;
     }
@@ -615,10 +630,11 @@ public:
       mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
       task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count);
       fprintf(stderr,
-              "driver: %d resizes to go, %d x %d: %.0f MB in all, kept "
-              "pictures %.0f MB\n",
+              "driver: %d resizes to go, %d x %d: %.0f MB in all, tiles %.0f MB, "
+              "copies %.0f MB\n",
               left, canvas().viewport->size().lx, canvas().viewport->size().ly,
-              info.phys_footprint / 1e6, canvas().viewport->memory() / 1e6);
+              info.phys_footprint / 1e6, canvas().viewport->tileMemory() / 1e6,
+              canvas().viewport->copyMemory() / 1e6);
     }
     if (!left) {
       putBack();
@@ -660,6 +676,15 @@ public:
     });
   }
 
+  // Milliseconds from \p since until all of the picture has been drawn
+  void whole(double since, std::function<void(double)> done) {
+    if (canvas().needsDisplay || canvas().viewport->isBusy()) {
+      after(0.001, [=] { whole(since, done); });
+      return;
+    }
+    done(1000 * (now() - since));
+  }
+
   // One event per refresh and a bit more, for as many steps
   void timed(S what, int points, int steps, std::function<void(const S &)> done) {
     bringForward();
@@ -680,11 +705,15 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     after(0.5, [=] {
-                                       isTiming = false;
-                                       putBack();
-                                       report(what);
-                                       done("");
+                                     else
+                                       canvas().viewport->settle();
+                                     whole(now(), [=](double ms) {
+                                       after(0.5, [=] {
+                                         isTiming = false;
+                                         putBack();
+                                         report(what, ms);
+                                         done("");
+                                       });
                                      });
                                      return;
                                    }
@@ -696,6 +725,16 @@ public:
                                          NSEventTypeLeftMouseDragged,
                                          place((t - 0.5) * points, 0.2 * points * std::sin(12 * t)),
                                          0);
+                                   } else if (what == "zoom") {
+                                     const TDimension size = canvas().viewport->size();
+                                     const double by       = 1 + points / 100.;
+                                     canvas().viewport->zoom(
+                                         TPointD(0.4 * size.lx, 0.6 * size.ly),
+                                         i / 20 % 2 ? 1 / by : by);
+                                   } else if (what == "frames") {
+                                     // (as fast as whole pictures come)
+                                     if (!canvas().viewport->isBusy())
+                                       app()->getCurrentFrame()->setFrame(i % points);
                                    } else {
                                      const double d = (i / 20 % 2 ? -1. : 1.) * points *
                                                       canvas().viewport->getDevPixRatio();

@@ -192,7 +192,8 @@ int main(int argc, char **argv) {
     NSScreen *screen       = NSScreen.screens[0];
     for (NSScreen *s in NSScreen.screens)
       if (s.backingScaleFactor > screen.backingScaleFactor) screen = s;
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:screen.visibleFrame
+    static NSWindow *window;
+    window = [[NSWindow alloc] initWithContentRect:screen.visibleFrame
                                                    styleMask:NSWindowStyleMaskTitled
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
@@ -202,7 +203,16 @@ int main(int argc, char **argv) {
     const CGFloat ratio = screen.backingScaleFactor;
     layer.contentsScale = ratio;
     layer.drawableSize  = CGSizeMake(view.bounds.size.width * ratio, view.bounds.size.height * ratio);
-    [window orderFrontRegardless];
+    window.level              = NSFloatingWindowLevel;  // what is behind others is not shown
+    window.ignoresMouseEvents = YES;
+    // First on the main screen and then moved: made on another one, it would
+    // not be on the space that one shows
+    [window setFrameOrigin:NSScreen.mainScreen.visibleFrame.origin];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4), dispatch_get_main_queue(), ^{
+      [NSApp activateIgnoringOtherApps:YES];
+      [window orderFrontRegardless];
+      [window setFrameOrigin:screen.visibleFrame.origin];
+    });
     if (isPaced) {
       CVDisplayLinkRef link;
       CVDisplayLinkCreateWithCGDisplay([screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue], &link);
