@@ -59,24 +59,23 @@
 
 程序里的许可证文字在 `stuff/doc/LICENSE/`，随 `stuff` 一起发。
 
-**已补**：libmypaint（ISC），与 1.6.1 发布包里的 `COPYING` 逐字节相同。桌面版链接 Homebrew 的，iPad 编进源码，都算。
+**2026-12-27 补齐**，文字都是磁盘上源码包或安装包里的原文：
 
-**还缺的**（编进或链接进现在的产物，没有条目）：
-
-| 库 | 许可证 | 在哪里 |
+| 文件 | 内容 | 原文取自 |
 |---|---|---|
-| Skia | BSD 3 条款 | 桌面、iPad；里面还有一个内嵌的小字体（OFL） |
-| LZO | **GPL v2 或以后** | 桌面、iPad，见第 5 节 |
-| libpng | libpng 许可证 | 桌面；OpenCV 里也带一份 |
-| zlib | zlib 许可证 | OpenCV 里带的 |
-| json-c | MIT | 桌面，与 libmypaint 一起 |
-| OpenCV 自带的其他几份 | 各自的（在 OpenCV 安装目录的 `share/licenses`） | 桌面 |
-| filetga（Emil Mikulic） | 源文件里的声明，要求保留 | 桌面 |
-| iwa_flowblurfx 里 Zhanping Liu 的部分 | 源文件里的声明，要求保留 | 桌面 |
-| libusb | LGPL 2.1 | 只有佳能相机的构建 |
+| `LICENSE_libmypaint.txt` | ISC | 1.6.1 发布包 |
+| `LICENSE_skia.txt` | Skia（BSD 3 条款），和它里面的 piex、wuffs（Apache 2.0） | vcpkg 装的 Skia |
+| `LICENSE_spidersymbol.txt` | Skia 内嵌的小字体（OFL 1.1） | 版权行取自字体自己；正文是标准的 OFL 1.1，取自本机一份字体的附件 |
+| `LICENSE_lzo.txt` | GPL v2，连同 minilzo 要求附上的 `README.LZO` | `thirdparty/lzo` |
+| `LICENSE_libpng.txt` | 1.6.59 和 1.6.21 两份 | Homebrew、`thirdparty` |
+| `LICENSE_zlib.txt`、`LICENSE_json-c.txt`、`LICENSE_libusb.txt` | zlib、MIT、LGPL 2.1 | OpenCV 的安装目录、Homebrew |
+| `LICENSE_opencv_3rdparty.txt` | OpenCV 自带的：SoftFloat、FlatBuffers、MSCR 的表、libjpeg-turbo、libpng、zlib | OpenCV 的安装目录 |
+| `LICENSE_filetga.txt`、`LICENSE_flowblur_lic.txt` | Emil Mikulic 的声明、Zhanping Liu 的声明 | 我们的源文件开头 |
 
-- 做成自带依赖的包以后还要加：glib、gettext（LGPL）、pcre2、freetype、brotli、md4c、webp、xz、zstd。
-- iPad 的演示程序里没有带任何许可证文字，也没有地方看；正式的 iPad 版要有。
+没有找不到原文的。
+
+- 做成自带依赖的包时，Homebrew 带进去的库另外附各自的文字，由打包脚本从 Homebrew 的安装目录取。
+- iPad 的演示程序有了一页许可证（右下角“Licences”），文字随程序走：[图](review/phase3/ipad_licences/README.md)。桌面的应用里没有这样一页，文字在 `stuff/doc/LICENSE/`。
 
 **LZO 要所有者定**，见下一节。定之前不出新的安装包。
 

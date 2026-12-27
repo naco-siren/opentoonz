@@ -1,0 +1,35 @@
+//--------------------------------------------------------------
+// This Fx is based on & modified from the source code by Zhanping Liu, licensed
+// with the terms as follows:
+
+//----------------[Start of the License Notice]-----------------
+////////////////////////////////////////////////////////////////////////////
+///          Line Integral Convolution for Flow Visualization            ///
+///                           Initial  Version                           ///
+///                             May 15, 1999                             ///
+///                           by  Zhanping Liu                           ///
+///                      (zhanping@erc.msstate.edu)                      ///
+///                    while with  Graphics  Laboratory,                 ///
+///                    Peking  University, P. R. China                   ///
+///----------------------------------------------------------------------///
+///                           Later  Condensed                           ///
+///                             May 4,  2002                             ///
+///                                                                      ///
+///          VAIL (Visualization Analysis & Imaging Laboratory)          ///
+///                  ERC  (Engineering Research Center)                  ///
+///                     Mississippi State University                     ///
+////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////
+/// This code was developed  based on  the original algorithm  proposed by///
+/// Brian Cabral  and  Leith (Casey) Leedom  in the paper  "Imaging Vector///
+/// Fields Using Line Integral Convolution", published  in  Proceedings of///
+/// ACM  SigGraph 93,  Aug 2-6,  Anaheim,  California,  pp. 263-270, 1993.///
+/// Permission to use, copy, modify, distribute and sell this code for any///
+/// purpose is hereby granted without fee,  provided that the above notice///
+/// appears in all copies  and  that both that notice and  this permission///
+/// appear in supporting documentation. The  developer  of this code makes///
+/// no  representations  about  the  suitability  of  this  code  for  any///
+/// purpose.  It is provided "as is"  without express or implied warranty.///
+////////////////////////////////////////////////////////////////////////////
+//-----------------[End of the License Notice]------------------
