@@ -6,12 +6,14 @@ set(HEADERS
     ntappdelegate.h
     ntcanvasview.h
     ntstrings.h
+    nttilerenderer.h
     nttoolservices.h
 )
 set(SOURCES
     main.mm
     ntappdelegate.mm
     ntcanvasview.mm
+    nttilerenderer.mm
     nttoolservices.mm
     ../tnzapple/ttextservice_apple.cpp
     ../tnzapple/ttextoutlines_apple.cpp

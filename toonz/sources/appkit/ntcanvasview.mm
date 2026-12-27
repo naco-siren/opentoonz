@@ -3,12 +3,13 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 
+#import "nttilerenderer.h"
+
 #include "shell/shellviewport.h"
 #include "tools/cursors.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 namespace {
 
@@ -86,14 +87,11 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
 }  // namespace
 
 @implementation NTCanvasView {
-  id<MTLDevice> _device;
-  id<MTLCommandQueue> _queue;
-  id<MTLTexture> _picture;  // what is on screen, the top row first
-  id<MTLBuffer> _pixels;    // on the way there
-  id<MTLCommandBuffer> _last;
+  NTTileRenderer *_renderer;
   int _waiting;  // pictures on their way to the screen
   bool _isLate;  // something changed since and has not been drawn
-  int _lateNumber;
+  int _lateNumber, _redrawNumber;
+  double _drawing;  // how long that took of late, in seconds
   NSCursor *_cursor;
   TMouseEvent::Buttons _buttons;  // that are down
   NSEventModifierFlags _flags;
@@ -102,12 +100,11 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   double _zoomed, _turned;
 }
 
-- (instancetype)initWithFrame:(NSRect)frame {
+- (instancetype)initWithFrame:(NSRect)frame renderer:(NTTileRenderer *)renderer {
   if (!(self = [super initWithFrame:frame])) return nil;
-  _device  = MTLCreateSystemDefaultDevice();
-  _queue   = [_device newCommandQueue];
-  _cursor  = NSCursor.arrowCursor;
-  _buttons = TMouseEvent::NoButton;
+  _renderer = renderer;
+  _cursor   = NSCursor.arrowCursor;
+  _buttons  = TMouseEvent::NoButton;
 
   self.wantsLayer                = YES;
   self.layerContentsRedrawPolicy = NSViewLayerContentsRedrawDuringViewResize;
@@ -120,19 +117,13 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   return self;
 }
 
-// Lets go of the last picture before the memory it is in goes
-- (void)dealloc {
-  [_last waitUntilCompleted];
-}
-
 //------------------------------------------------------------------------------
 // The picture
 
 - (CALayer *)makeBackingLayer {
   CAMetalLayer *layer   = [CAMetalLayer layer];
-  layer.device          = _device ? _device : MTLCreateSystemDefaultDevice();
-  layer.pixelFormat     = MTLPixelFormatBGRA8Unorm;  // TPixel32 here
-  layer.framebufferOnly = NO;                        // the picture is copied in
+  layer.device          = _renderer->device();
+  layer.pixelFormat     = NTTileRenderer::kPixelFormat;
   layer.opaque          = YES;
   layer.colorspace      = nil;  // no colour matching, as the Qt application
   layer.contentsGravity = kCAGravityTopLeft;
@@ -192,89 +183,43 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
     });
     return;
   }
-  if (!_viewport || !_queue || !_viewport->draw()) return;
-  const TRaster32P &picture = _viewport->picture();
-  const int lx = picture->getLx(), ly = picture->getLy();
+  const double start = CACurrentMediaTime();
+  if (!_viewport || !_renderer->queue() || !_viewport->draw()) return;
   CAMetalLayer *layer = (CAMetalLayer *)self.layer;
 
-  TRect changed = _viewport->changed();
-  if (!_picture || (int)_picture.width != lx || (int)_picture.height != ly) {
-    MTLTextureDescriptor *about =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                           width:lx
-                                                          height:ly
-                                                       mipmapped:NO];
-    about.storageMode = MTLStorageModePrivate;
-    about.usage       = MTLTextureUsageShaderRead;
-    _picture          = [_device newTextureWithDescriptor:about];
-    if (!_picture) return;
-    changed = picture->getBounds();
-  }
-  changed = changed * picture->getBounds();
-
-  id<MTLCommandBuffer> commands  = [_queue commandBuffer];
-  id<MTLBlitCommandEncoder> copy = [commands blitCommandEncoder];
-  if (!changed.isEmpty()) {
-    // only what changed goes to the graphics card
-    const int width = changed.getLx(), height = changed.getLy();
-    const size_t rowBytes = (size_t(width) * 4 + 255) & ~size_t(255);
-    const size_t bytes    = rowBytes * height;
-    [_last waitUntilCompleted];  // still copying from there
-    if (!_pixels || _pixels.length < bytes)
-      _pixels = [_device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
-    if (!_pixels) {
-      [copy endEncoding];
-      return;
-    }
-    picture->lock();
-    char *to = (char *)_pixels.contents;
-    for (int y = changed.y1; y >= changed.y0; --y, to += rowBytes)
-      std::memcpy(to, picture->pixels(y) + changed.x0, size_t(width) * 4);
-    picture->unlock();
-    [copy copyFromBuffer:_pixels
-               sourceOffset:0
-          sourceBytesPerRow:rowBytes
-        sourceBytesPerImage:bytes
-                 sourceSize:MTLSizeMake(width, height, 1)
-                  toTexture:_picture
-           destinationSlice:0
-           destinationLevel:0
-          destinationOrigin:MTLOriginMake(changed.x0, ly - 1 - changed.y1, 0)];
-  }
-
   id<CAMetalDrawable> drawable = [layer nextDrawable];
-  if (drawable) {
-    ++_waiting;
-    NTCanvasView *__weak me = self;
-    [drawable addPresentedHandler:^(id<MTLDrawable>) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        [me wasShown];
-      });
-    }];
-  }
-  id<MTLTexture> screen = drawable.texture;
-  if (screen)
-    [copy copyFromTexture:_picture
-              sourceSlice:0
-              sourceLevel:0
-             sourceOrigin:MTLOriginMake(0, 0, 0)
-               sourceSize:MTLSizeMake(std::min<NSUInteger>(lx, screen.width),
-                                      std::min<NSUInteger>(ly, screen.height), 1)
-                toTexture:screen
-         destinationSlice:0
-         destinationLevel:0
-        destinationOrigin:MTLOriginMake(0, 0, 0)];
-  [copy endEncoding];
+  if (!drawable) return;
+  ++_waiting;
+  NTCanvasView *__weak me = self;
+  [drawable addPresentedHandler:^(id<MTLDrawable>) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [me wasShown];
+    });
+  }];
+  id<MTLCommandBuffer> commands =
+      _renderer->draw(_viewport->shown(), _viewport->background(), drawable.texture);
 
   // While the window is being resized its edge and the picture move together
   layer.presentsWithTransaction = self.inLiveResize;
-  if (drawable && !self.inLiveResize) [commands presentDrawable:drawable];
+  if (!self.inLiveResize) [commands presentDrawable:drawable];
   [commands commit];
-  if (drawable && self.inLiveResize) {
+  if (self.inLiveResize) {
     [commands waitUntilScheduled];
     [drawable present];
   }
-  _last = commands;
+  _drawing = std::max(0.9 * _drawing, CACurrentMediaTime() - start);
+}
+
+- (void)redrawIn:(double)seconds {
+  const int number        = ++_redrawNumber;
+  NTCanvasView *__weak me = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(seconds * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+                   [me redrawNumber:number];
+                 });
+}
+- (void)redrawNumber:(int)number {
+  if (number == _redrawNumber) self.needsDisplay = YES;
 }
 
 - (void)giveUpWaiting:(int)number {
@@ -286,8 +231,32 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
 - (void)wasShown {
   if (_waiting > 0) --_waiting;
   if (!_isLate) return;
-  _isLate           = false;
-  self.needsDisplay = YES;
+  if (self.inLiveResize) {
+    _isLate           = false;
+    self.needsDisplay = YES;
+    return;
+  }
+  // AppKit would have it drawn at the next refresh. Where a picture takes a
+  // little more than two of them to be shown (it depends on when the program
+  // was started) that is too late, and every third would be lost. So: as late
+  // as it still is in time for the refresh after the one that is taken, to
+  // which it has to be done a refresh and some milliseconds before
+  const double refresh    = 1. / std::max<NSInteger>(30, self.window.screen.maximumFramesPerSecond);
+  const double wait       = refresh - 0.006 - _drawing;
+  NTCanvasView *__weak me = self;
+  const auto draw         = ^{
+    [me drawLate];
+  };
+  if (wait > 0.001)
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(wait * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), draw);
+  else
+    draw();
+}
+- (void)drawLate {
+  if (!_isLate) return;
+  _isLate = false;
+  [self displayLayer:self.layer];
 }
 
 //------------------------------------------------------------------------------
@@ -415,9 +384,12 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
 - (void)scrollWheel:(NSEvent *)event {
   if (!_viewport) return;
   const double ratio = _viewport->getDevPixRatio();
-  if (event.hasPreciseScrollingDeltas)  // two fingers, or a Magic Mouse's one
+  if (event.hasPreciseScrollingDeltas) {  // two fingers, or a Magic Mouse's one
     _viewport->pan(TPointD(ratio * event.scrollingDeltaX, ratio * event.scrollingDeltaY));
-  else if (event.scrollingDeltaY != 0)  // a wheel: 120 to a notch, as Qt's
+    // the fingers are up, and what follows of itself is over too
+    if ((event.phase | event.momentumPhase) & (NSEventPhaseEnded | NSEventPhaseCancelled))
+      _viewport->settle();
+  } else if (event.scrollingDeltaY != 0)  // a wheel: 120 to a notch, as Qt's
     _viewport->zoom([self devicePlaceOf:event], std::exp(0.001 * 120 *event.scrollingDeltaY));
 }
 
@@ -427,6 +399,7 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
     _isZooming = _isTurning = false;
     _zoomed = _turned = 0;
   }
+  if (event.phase & (NSEventPhaseEnded | NSEventPhaseCancelled)) _viewport->settle();
   return YES;
 }
 
