@@ -285,3 +285,63 @@ Qt 版改动前后做了对照：10 组字体与方向，加 4 组 Markdown，�
 **对照**：测试 `MyPaintStrokes.*` 用库里 271 支笔刷各画一笔（轻重和倾斜都在变，中间横过一条已有的颜色，让涂抹和擦除类的笔刷有东西可画），每一笔的像素数、各通道之和、全部像素的校验值存在 `tests/unit/tnztools/data/mypaint_strokes.txt`。记录是桌面用系统的 libmypaint 画出来的。`NEXTTOONZ_MYPAINT_EXACT=1` 要求校验值相同；平时只要求总和相近，因为别的处理器、别的数学库末位会不同。`PaintsWithMyPaint.*` 用全彩画笔工具画，一次纯色样式、一次 MyPaint 样式，连同撤销、重做，也核对校验值；选的笔刷不看指针速度，因为工具用的是真的时钟。对照图：[review/phase3/ipad_mypaint](review/phase3/ipad_mypaint/README.md)。
 
 桌面构建加 `-DNEXTTOONZ_EMBEDDED_LIBMYPAINT=ON` 也能改用编进去的这一份（缺省关），用来比较两者。
+
+---
+
+## 7. AppKit 壳第一步：结构（2026-12-27，等主会话看过再写代码）
+
+目标：不带 Qt、不带 OpenGL 的 macOS 程序，打开场景，在画面上画一笔，撤销，存盘。
+
+### 7.1 两层
+
+| 层 | 在哪 | 内容 |
+|---|---|---|
+| 共用的，纯 C++ | 新库 `core/shell`（`tnzshell`，在 `tnztools` 之上） | 下表前三个类。不认识 AppKit，iPad 壳以后照用；没有窗口也能测 |
+| AppKit 的，Objective-C++ | `toonz/sources/appkit`，产物 `NextToonzNative.app`，部署目标 13.0；`noqt` 和 `dev` 预设都编 | 窗口、视图、菜单、面板 |
+
+| 类 | 做什么 |
+|---|---|
+| `ShellApplication`（`TApplication`） | 持有一套 `T…HandleCore`；“换了列、帧、级别、场景以后谁跟着更新”的规矩照 `TApp` 抄。原型是 `tests/unit/tnztools/tools_test_env.h` |
+| `ShellViewport`（`TToolViewport`） | 视图矩阵、大小、像素比；平移、缩放、旋转；收 `TMouseEvent`、`TKeyEvent`，照 `SceneViewer::onPress/onMove/onRelease` 的规矩送给工具，去掉预览子相机、对比快照、3D、擦洗；用 `ViewerPicture::Kept` 画，工具画在它的 `Paint` 里 |
+| `ShellDocument` | 打开、存盘（`SceneResources` 加 `ToonzScene::save`，与 Qt 版同一套）、换帧、撤销重做、脏标记 |
+| `NTCanvasView`（`NSView`） | `CAMetalLayer`；`NSEvent` 到 `TMouseEvent` 只在这一处转换 |
+| `NTAppDelegate`、`NTToolServices`、`NTPainterShell` | 菜单和面板；`TToolServices`；`TToolPainter::Shell`（文字用现成的 Core Text 服务） |
+
+### 7.2 线程
+
+全部在主线程：事件、工具、撤销、`Kept::draw()`。只有 `draw()` 里面按现在的做法分给几个线程，返回时都已做完。所以工具和场景不用加锁。代价是整屏重画时（5K 上约 80 毫秒）事件要排队，下一步的方格方案再解决。
+
+### 7.3 画面怎么到屏幕
+
+1. 工具、句柄、视图变了，只标记“要重画”，工具给了范围就带上（`Kept::Changes`）。
+2. AppKit 每次刷新屏幕前调一次 `updateLayer`，不论来了多少事件，只画一次。
+3. `Kept::draw()` 画进留着的栅格，只把 `changed()` 那一块拷进一张留着的 Metal 纹理，再整张拷到 `CAMetalLayer` 的画面上显示。
+4. 层不带颜色配置，与 Qt 版的窗口一样不做颜色转换，两个应用看起来是同样的颜色。
+
+帧时间量到真正上屏：从事件的时间戳到 Metal 报的 `presentedTime`。
+
+### 7.4 事件怎么到工具
+
+- **指针**：关掉系统的事件合并，每个点逐个送，画面合并着画。Command 当 Ctrl，Option 当 Alt，Control 加点按当右键，与 Qt 版相同。数位板从 `NSEvent` 的 `tabletPoint` 取压感和“是不是笔”，没有设备，只能写明没验。
+- **触控板**：双指平移、捏合缩放、转动，以指针处为中心。鼠标滚轮缩放。平移手和缩放两个工具走同一套函数，按住空格临时平移。
+- **按键**：先给工具，工具不要才给菜单快捷键。左右键换帧。
+
+### 7.5 不支持的（返回空或“没有”，开工后逐项列清单）
+
+3D 视图、参考线、镜像、逐列逐行拾取、输入法、右键菜单、画在画布上的光标、描图纸、选项条、摄影表、调色板。工具选项用默认值，颜色用级别当前的样式。菜单里只放画笔、选择、平移手、缩放四个工具。
+
+### 7.6 不碰真的设置
+
+程序只认 `-TOONZROOT`，没有给就报错退出，不去读 `SystemVar.ini`，也没有默认目录；给的是 `/Applications/NextToonz` 或 `/Applications/OpenToonz` 下面的也退出。`run_app.py` 的名单加上它。
+
+### 7.7 验收怎么做
+
+- **逐位对照**：一份步骤脚本，坐标从视图中心算起，视图的大小和缩放定死。Qt 应用由 appdrive 的驱动喂 Qt 事件；壳由另一个同样插进去的小动态库造 `NSEvent`，直接调视图的 `mouseDown:` 等，产品里不留测试代码。两边各存一份场景，比图层的像素、笔画和撤销后的样子。
+- **已登记的例外**：软笔尖两边本来就不同（6.3 节的数）。栅格画笔用硬笔尖比逐位相同，软笔尖比不超出登记的数。
+- `core/shell` 自己的测试进无 Qt 的名单（TSan、iPad、Linux 都跑）；产品链接检查加上 `NextToonzNative.app`；`layout.tools_without_opengl` 的检查范围加上 `core/shell`。
+
+### 7.8 请主会话定
+
+1. 共用部分单独成库 `core/shell`，不放进 `tnztools`。我建议这样，iPad 壳直接用。
+2. Qt 版的 `SceneViewer` 这一步不改用 `ShellViewport`，规矩先有两份，靠 7.7 的对照保证一致。
+3. 软笔尖按上面的例外处理。

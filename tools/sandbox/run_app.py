@@ -117,10 +117,11 @@ def subpaths(folders: list[Path]) -> str:
     return " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in folders)
 
 
-def profile(protected: list[Path], personal: list[Path], no_read: bool = False) -> str:
+def profile(protected: list[Path], personal: list[Path], no_read: bool = False, hidden: list[Path] = []) -> str:
     services = " ".join(f'(global-name "{s}")' for s in SERVICES)
     return (f"(version 1)(allow default)(deny file-write* {subpaths(protected + personal)})(deny mach-lookup {services})"
-            + (f"(deny file-read-data {subpaths(protected)})" if no_read else ""))
+            + (f"(deny file-read-data {subpaths(protected)})" if no_read else "")
+            + (f"(deny file-read* process-exec* {subpaths(hidden)})" if hidden else ""))
 
 
 def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = False) -> None:
@@ -192,6 +193,9 @@ def main() -> int:
                     help="only deny the writes; for test suites, which make their own stuff folders")
     ap.add_argument("--no-read", action="store_true", help="deny reading the protected folders too")
     ap.add_argument("--protect", type=Path, action="append", default=[], help="another folder to protect")
+    ap.add_argument("--hide", type=Path, action="append", default=[], metavar="FOLDER",
+                    help="as if this folder were empty: nothing in it can be read or run (Homebrew's, "
+                         "to try a bundle of tools/package_macos.py)")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -255,6 +259,8 @@ def main() -> int:
     folders = sorted(p for p in protected if not any(q in p.parents for q in protected))
     personal = PERSONAL if args.guard_only else [Path.home() / "Library", *PERSONAL]
     sandbox = ["sandbox-exec", "-p", profile(folders, personal, args.no_read)]
+    # (the checks run this Python, which may be in a hidden folder)
+    hiding = ["sandbox-exec", "-p", profile(folders, personal, args.no_read, [h.resolve() for h in args.hide])]
     check_denied(sandbox, folders, args.no_read)
     check_denied(sandbox, personal)
     check_services_denied(sandbox)
@@ -267,7 +273,7 @@ def main() -> int:
 
     if args.timeout is None:
         args.timeout = 0 if args.guard_only else 600
-    child = subprocess.Popen([*sandbox, *run], env=env, cwd=cwd)
+    child = subprocess.Popen([*hiding, *run], env=env, cwd=cwd)
     try:
         rc = child.wait(args.timeout or None)
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
