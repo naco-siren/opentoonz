@@ -27,7 +27,10 @@ sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
 4. runs it under sandbox-exec with writing to the protected folders denied by
    the system, for the program and everything it starts (the program under
    lldb as well), and to the app's own folders in the real ~/Library, and
-   first checks that the denial works;
+   first checks that the denial works; the same for the user's preferences,
+   where Qt's own file dialog keeps the folder it was in last, for every Qt
+   program (com.qtproject.plist): macOS has a service write them, which the
+   program does not get to talk to;
 5. ends what is left of it when it is done or the time is up: lldb's program
    does not end with lldb.
 """
@@ -56,6 +59,7 @@ REAL_LIBRARY = [Path.home() / "Library" / f / n for f in ("Caches", "Application
 # the default projects folders (toonzlib's toonzfolders.cpp): the app sees the
 # sandbox's empty Documents and Desktop
 REAL_PROJECTS = [Path.home() / f / n for f in ("Documents", "Desktop") for n in NAMES]
+REAL_PREFERENCES = Path.home() / "Library/Preferences"
 TAKES_TOONZROOT = (*NAMES, "tcomposer")
 TAKES_INI = ("tcleanup", "tconverter")
 FOLDERS = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
@@ -85,7 +89,11 @@ def ini_folders(program: Path) -> list[Path]:
 
 def profile(protected: list[Path], no_read: bool = False) -> str:
     quoted = " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in protected)
-    return f"(version 1)(allow default)(deny file-write* {quoted})" + (f"(deny file-read-data {quoted})" if no_read else "")
+    # Without the service CoreFoundation writes the file itself, to the real
+    # home whatever CFFIXED_USER_HOME says; so both.
+    preferences = ('(deny mach-lookup (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon"))'
+                   f'(deny file-write* (subpath "{REAL_PREFERENCES}"))')
+    return f"(version 1)(allow default)(deny file-write* {quoted}){preferences}" + (f"(deny file-read-data {quoted})" if no_read else "")
 
 
 def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = False) -> None:
@@ -111,6 +119,18 @@ def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = Fals
             made.unlink(missing_ok=True)
         if rc != 7:
             refuse(f"the sandbox does not protect {folder}")
+
+
+def check_preferences_denied(sandbox: list[str]) -> None:
+    """Sets a preference of a name of its own, in the sandbox: it must not
+    arrive."""
+    name = f"local.nexttoonz.sandbox.{uuid.uuid4().hex}"
+    subprocess.run([*sandbox, "/usr/bin/defaults", "write", name, "a", "1"], capture_output=True)
+    there = subprocess.run(["/usr/bin/defaults", "read", name], capture_output=True).returncode == 0
+    if there or (REAL_PREFERENCES / f"{name}.plist").exists():
+        subprocess.run(["/usr/bin/defaults", "delete", name], capture_output=True)
+        (REAL_PREFERENCES / f"{name}.plist").unlink(missing_ok=True)
+        refuse("the sandbox does not protect the user's preferences")
 
 
 def left_over(mark: str) -> list[int]:
@@ -194,6 +214,7 @@ def main() -> int:
     folders = sorted(p for p in protected if not any(q in p.parents for q in protected))
     sandbox = ["sandbox-exec", "-p", profile(folders, args.no_read)]
     check_denied(sandbox, folders, args.no_read)
+    check_preferences_denied(sandbox)
     print(f"run_app.py: no {'reading or ' if args.no_read else ''}writing to " + ", ".join(map(str, folders)), file=sys.stderr)
     if args.lldb:
         # in batch mode a crash skips what is left of the -o commands for the -k ones
