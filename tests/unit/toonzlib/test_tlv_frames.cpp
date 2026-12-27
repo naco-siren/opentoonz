@@ -10,6 +10,7 @@
 #include "texception.h"
 #include "tfilepath.h"
 #include "timage_io.h"
+#include "timageinfo.h"
 #include "tlevel.h"
 #include "tlevel_io.h"
 #include "tpalette.h"
@@ -241,33 +242,69 @@ TEST(TlvThumbnails, OfASmallPicture) {
   }
 }
 
-// The version before (1.3): the same without the creator's 40 letters.
-TEST(TlvThumbnails, OfTheVersionBefore) {
+// The versions before, which nothing writes any more: the same frames, with
+// other tables (made here from a file of today's).
+TEST(TlvFrames, OfTheVersionsBefore) {
   const TRect drawn(100, 60, 299, 179);
-  TRasterCM32P ras = blank(640, 360);
+  TRasterCM32P ras = blank(640, 360), noise(640, 360);
   fill(ras, drawn, kInk);
-  TToonzImageP img(ras, TRect(0, 0, 639, 359));
-  const TFilePath path = write("v13", {img});
+  addNoise(noise);
+  TToonzImageP loose(ras, TRect(0, 0, 639, 359)), tight(ras, drawn),
+      noisy(noise, noise->getBounds());
+  const TFilePath path = write("before", {loose, noisy, tight});
   const std::filesystem::path file(path.getWideString());
-  std::string bytes;
+  std::string now;
   {
     std::ifstream in(file, std::ios::binary);
-    bytes.assign(std::istreambuf_iterator<char>(in), {});
+    now.assign(std::istreambuf_iterator<char>(in), {});
   }
-  ASSERT_EQ(bytes.substr(0, 5), "TLV14");
-  bytes.replace(0, 5, "TLV13");
-  bytes.erase(8, 40);
-  auto earlier = [&](size_t at) {
+  ASSERT_EQ(now.substr(0, 5), "TLV14");
+  const int count   = 3;
+  const auto number = [&](size_t at) {
     int32_t v;
-    std::memcpy(&v, &bytes[at], 4);
-    v -= 40;
-    std::memcpy(&bytes[at], &v, 4);
-    return size_t(v);
+    std::memcpy(&v, &now[at], 4);
+    return v;
   };
-  for (size_t table : {earlier(8 + 16), earlier(8 + 20)}) earlier(table + 5);
-  std::ofstream(file, std::ios::binary) << bytes;
-  if (TToonzImageP back = read(path, 1, Image))
-    EXPECT_TRUE(same(back->getRaster(), ras));
-  if (TToonzImageP icon = read(path, 1, Icon))
-    EXPECT_TRUE(same(icon->getRaster(), thumbnail(img, 80, 60)));
+  const auto bytes = [](int32_t v) { return std::string((const char *)&v, 4); };
+  const size_t header = 8 + 40;  // the magic and the creator
+  // the header's numbers: its size, width, height, frames, the two tables
+  for (int version : {10, 11, 12, 13}) {
+    SCOPED_TRACE(version);
+    const std::string start =
+        "TLV" + std::to_string(version) + "B1a" + now.substr(header, 4 * 4);
+    const size_t dataAt = start.size() + (version > 10 ? 8 : 0) + 4;
+    std::string data, tables[2];
+    size_t tableAt[2];
+    for (int icons = 0; icons < (version >= 13 ? 2 : 1); ++icons)
+      for (int f = 0; f < count; ++f) {
+        // a frame's number, its letter, where it is, how long it is
+        const size_t entry = number(header + 16 + 4 * icons) + 13 * f;
+        tables[icons] += now.substr(entry, 5) + bytes(dataAt + data.size());
+        if (version >= 12) tables[icons] += now.substr(entry + 9, 4);
+        data += now.substr(number(entry + 5), number(entry + 9));
+      }
+    tableAt[0]         = dataAt + data.size();
+    tableAt[1]         = tableAt[0] + tables[0].size();
+    std::string before = start;
+    if (version > 10) before += bytes(tableAt[0]) + bytes(tableAt[1]);
+    before += "LZO " + data;
+    if (version > 10) before += tables[0] + tables[1];
+    std::ofstream(file, std::ios::binary) << before;
+
+    // the last first: version 1.0 has to pass the others by
+    for (int f : {3, 1, 2})
+      if (TToonzImageP back = read(path, f, Image))
+        EXPECT_TRUE(same(back->getRaster(), f == 2 ? noise : ras)) << f;
+    TLevelReaderP reader(path);
+    reader->loadInfo();
+    const TImageInfo *info =
+        reader->getFrameReader(TFrameId(3))->getImageInfo();
+    ASSERT_TRUE(info);
+    EXPECT_EQ(info->m_x0, drawn.x0);
+    EXPECT_EQ(info->m_y1, drawn.y1);
+    if (version < 13) continue;
+    for (int f : {1, 3})
+      if (TToonzImageP icon = read(path, f, Icon))
+        EXPECT_TRUE(same(icon->getRaster(), thumbnail(loose, 80, 60))) << f;
+  }
 }
