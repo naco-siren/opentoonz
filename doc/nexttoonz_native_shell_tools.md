@@ -176,7 +176,7 @@ Qt 应用的选项条共 6,513 行（`tooloptions` 与 `tooloptionscontrols`）�
 没有验证的：
 
 - 工具在不带 Qt 的构建里从来没有编译过，4.2 的数目来自按名字统计，不是编译结果。
-- CPU 画布上拖动时的速度。演示壳只画静止画面和平移缩放；工具拖动时每一步要重画的范围，还没有量过。
+- CPU 画布上拖动时的速度。演示壳只画静止画面和平移缩放；工具拖动时每一步要重画的范围，写这一节时还没有量过（后来量了，见 [nexttoonz_phase3_canvas.md](nexttoonz_phase3_canvas.md) 8.5 节）。
 
 ---
 
@@ -271,5 +271,5 @@ Qt 版改动前后做了对照：10 组字体与方向，加 4 组 Markdown，�
 ### 6.6 还没有的
 
 - **全彩画笔在 iPad 上画不出东西**：它总是经 libmypaint 画，iPad 不带它（已知问题 179）。macOS 的原生壳不受影响，可以链接 libmypaint。
-- 拖动时的速度仍没有量过：测试只量画了什么。
+- **拖动还不够快**：5K 上画布一帧约 240 毫秒（桌面的画笔 9 到 28 毫秒）。数字和时间去向见 [nexttoonz_phase3_canvas.md](nexttoonz_phase3_canvas.md) 8.5 节，还没有优化。
 - Windows 的 CMake 跟着改了，没有编过。

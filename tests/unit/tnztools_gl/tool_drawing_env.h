@@ -106,12 +106,18 @@ public:
   TAffine view;
   double pixelSize   = 1;
   double devPixRatio = 1;
+  //! What a tool asks to have redrawn; empty: all of it (bench_drags.cpp).
+  std::function<void(const TRectD &)> invalidated;
 
   double getPixelSize() const override { return pixelSize; }
   double getDevPixRatio() const override { return devPixRatio; }
   void invalidateAll() override {}
-  void GLInvalidateAll() override {}
-  void GLInvalidateRect(const TRectD &) override {}
+  void GLInvalidateAll() override {
+    if (invalidated) invalidated(TRectD());
+  }
+  void GLInvalidateRect(const TRectD &rect) override {
+    if (invalidated) invalidated(rect);
+  }
   void invalidateToolStatus() override {}
   TAffine getViewMatrix() const override { return view; }
   int posToColumnIndex(const TPointD &, double, bool) const override {

@@ -1,0 +1,518 @@
+// How long a frame of the viewer takes while something is dragged, at the
+// size of a 5K display: the desktop's OpenGL drawing against the drawing on
+// the CPU that the native shells have (section 8.5 of
+// doc/nexttoonz_phase3_canvas.md). Not a test, and not run by ctest: it
+// prints. Build nexttoonz_drag_bench and run it on a machine that does
+// nothing else (tools/bench/README.md).
+//
+// One scene, one row of pointer positions; after each the same frame is drawn
+// on both paths, and the parts of it are timed. OpenGL draws into an
+// offscreen buffer and is waited for (glFinish()); what a widget and the
+// system's compositor add on top is not here, on either path. Copying the
+// CPU's picture to the GPU is timed on its own (Present).
+
+#include "tool_drawing_env.h"
+
+#include "tglcanvasbridge.h"
+#include "tools/toolraster.h"
+#include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toonz/tcamera.h"
+#include "toonz/viewer/toolpainter.h"
+#include "toonz/viewer/vieweroverlay.h"
+#include "toonz/viewer/viewerpicture.h"
+#include "tpalette.h"
+#include "trop.h"
+#include "tsimplecolorstyles.h"
+#include "ttoonzimage.h"
+#include "tvectorrasterizer.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+using namespace nexttoonz_test;
+
+// present_metal.mm: a copy to a texture of the GPU, in milliseconds; -1
+// without Metal
+double presentToGpu(const void *pixels, int width, int height, int bytesPerRow);
+
+namespace {
+
+typedef std::chrono::steady_clock Clock;
+double since(Clock::time_point t) {
+  return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
+}
+
+struct Times {
+  std::vector<double> all;
+  void add(double ms) { all.push_back(ms); }
+  double at(double part) const {
+    if (all.empty()) return 0;
+    std::vector<double> s = all;
+    std::sort(s.begin(), s.end());
+    return s[std::min<size_t>(s.size() - 1, size_t(part * s.size()))];
+  }
+  std::string row() const {
+    char t[80];
+    std::snprintf(t, sizeof t, "%8.2f %8.2f %8.2f", at(0.5), at(0.95), at(1));
+    return t;
+  }
+};
+
+const TDimension kCamera(1920, 1080);
+const double kDpi = 160.0 / 3;  // Stage::inch: a pixel is a unit of the stage
+
+TCanvasAffine canvasAffine(const TAffine &a) {
+  return TCanvasAffine(a.a11, a.a12, a.a13, a.a21, a.a22, a.a23);
+}
+
+struct Case {
+  const char *name;
+  TTool::ToolTargetType target;
+  bool selection;
+  int columns;  // from the top down to: 1 the level drawn on alone, 3 all
+  TDimension size;
+};
+
+std::ostream &operator<<(std::ostream &out, const Case &c) {
+  return out << c.name;
+}
+
+TImage::Type imageType(TTool::ToolTargetType target) {
+  return target == TTool::VectorImage  ? TImage::VECTOR
+         : target == TTool::ToonzImage ? TImage::TOONZ_RASTER
+                                       : TImage::RASTER;
+}
+
+}  // namespace
+
+class DragBench : public ToolDrawing,
+                  public ::testing::WithParamInterface<Case> {
+public:
+  TDimension m_size = TDimension(5120, 2880);
+  TOfflineGL *m_gl  = nullptr;
+  TRaster32P m_ras;
+  bool m_dirtyAll = false;
+  TRectD m_dirty;
+
+  std::map<std::string, Times> m_times;
+  std::vector<std::string> m_order;
+  void time(const std::string &what, double ms) {
+    if (!m_times.count(what)) m_order.push_back(what);
+    m_times[what].add(ms);
+  }
+
+  // A painted background, a drawing of inks and paints, one of 200 strokes:
+  // each a level of the camera's size. The one that is worked on is on top.
+  void makeScene(TTool::ToolTargetType top, int columns) {
+    m_scene.reset(new ToonzScene());
+    m_scene->load(fixturePath("scenes/vector_basic.tnz"));
+    TXsheet *xsh = m_scene->getXsheet();
+    while (xsh->getColumnCount() > 0) xsh->removeColumn(0);
+    m_scene->getCurrentCamera()->setRes(kCamera);
+    m_scene->getCurrentCamera()->setSize(
+        TDimensionD(kCamera.lx / kDpi, kCamera.ly / kDpi));
+
+    const auto add = [&](int type, const wchar_t *name, const TImageP &img) {
+      TXshSimpleLevel *sl =
+          m_scene->createNewLevel(type, name, kCamera, kDpi)->getSimpleLevel();
+      TPalette *palette = sl->getPalette();
+      if (palette) {
+        palette->setStyle(1, TPixel32(20, 20, 60));
+        while (palette->getStyleCount() < 4)
+          palette->addStyle(TPixel32(200, 60 * palette->getStyleCount(), 90));
+        img->setPalette(palette);
+      }
+      sl->setFrame(TFrameId(1), img);
+      const int column = xsh->getColumnCount();
+      xsh->setCell(0, column, TXshCell(sl, TFrameId(1)));
+      return column;
+    };
+    const auto background = [&] {
+      TRaster32P ras(kCamera);
+      for (int y = 0; y < ras->getLy(); ++y)
+        for (int x = 0; x < ras->getLx(); ++x)
+          ras->pixels(y)[x] = TPixel32(x * 255 / ras->getLx(), 180,
+                                       y * 255 / ras->getLy(), 255);
+      TRasterImageP img(new TRasterImage(ras));
+      img->setDpi(kDpi, kDpi);
+      add(OVL_XSHLEVEL, L"background", img);
+    };
+    const auto fullColour = [&] {
+      TRaster32P ras(kCamera);
+      ras->clear();
+      for (int y = 300; y < 780; ++y)  // something to select
+        for (int x = 600; x < 1320; ++x)
+          if (std::hypot(x - 960, 1.5 * (y - 540)) < 360)
+            ras->pixels(y)[x] = TPixel32(90, 40, 160, 255);
+      TRasterImageP img(new TRasterImage(ras));
+      img->setDpi(kDpi, kDpi);
+      add(OVL_XSHLEVEL, L"painting", img);
+    };
+    const auto inksAndPaints = [&] {
+      TRasterCM32P ras(kCamera);
+      ras->fill(TPixelCM32(0, 0, 255));
+      for (int y = 0; y < ras->getLy(); ++y)
+        for (int x = 0; x < ras->getLx(); ++x) {
+          const double cx = std::fmod(x, 240.0) - 120,
+                       cy = std::fmod(y, 270.0) - 135;
+          const double d  = std::hypot(cx, cy) - 90;  // circles, filled
+          const int tone =
+              std::min(255, std::max(0, int(100 * std::abs(d) - 100)));
+          ras->pixels(y)[x] = TPixelCM32(1, d < 0 ? 2 : 0, tone);
+        }
+      TToonzImageP img(new TToonzImage(ras, ras->getBounds()));
+      img->setDpi(kDpi, kDpi);
+      add(TZP_XSHLEVEL, L"inks", img);
+    };
+    const auto strokes = [&] {
+      TVectorImageP img(new TVectorImage);
+      for (int i = 0; i < 200; ++i) {
+        const TPointD at(-850 + 90 * (i % 20), -480 + 100 * (i / 20));
+        std::vector<TThickPoint> points;
+        for (int k = 0; k < 9; ++k)
+          points.push_back(TThickPoint(
+              at + 34 * TPointD(std::cos(0.9 * k + i), std::sin(1.3 * k + i)),
+              1.5 + (k % 3)));
+        TStroke *stroke = new TStroke(points);
+        stroke->setStyle(1);
+        img->addStroke(stroke);
+      }
+      add(PLI_XSHLEVEL, L"strokes", img);
+    };
+
+    if (columns > 1) {
+      background();
+      if (top != TTool::ToonzImage) inksAndPaints();
+      if (top != TTool::VectorImage) strokes();
+    }
+    if (top == TTool::ToonzImage) inksAndPaints();
+    if (top == TTool::VectorImage) strokes();
+    if (top == TTool::RasterImage) fullColour();
+    xsh->updateFrameCount();
+
+    const int current = xsh->getColumnCount() - 1;
+    app().scene.setScene(m_scene.get());
+    app().xsheet.setXsheet(xsh);
+    app().frame.setFrame(0);
+    app().column.setColumnIndex(current);
+    app().object.setObjectId(TStageObjectId::ColumnId(current));
+    app().level.setLevel(xsh->getCell(0, current).m_level.getPointer());
+    TTool::setApplication(&app());
+  }
+
+  ImagePainter::VisualSettings visualSettings() const {
+    ImagePainter::VisualSettings vs = ToonzScene::getFrameVisualSettings();
+    vs.m_forSceneIcon               = false;
+    return vs;
+  }
+  void visit(Stage::RasterPainter &painter) {
+    Stage::visit(painter, m_scene.get(), m_scene->getXsheet(), 0);
+  }
+  TRectD camera() const { return m_scene->getCurrentCamera()->getStageRect(); }
+
+  // The parts of SceneViewer::paintGL() that are always there. \p clip: only
+  // these pixels, as after GLInvalidateRect(). \p parts: wait for each part.
+  void drawGl(const TRect &clip, bool parts, const std::string &name) {
+    const TRect all(0, 0, m_size.lx - 1, m_size.ly - 1);
+    m_gl->makeCurrent();
+    glFinish();
+    glViewport(0, 0, m_size.lx, m_size.ly);
+    const auto start = Clock::now();
+    auto last        = start;
+    const auto part  = [&](const char *what) {
+      if (!parts) return;
+      glFinish();
+      time(name + ": " + what, since(last));
+      last = Clock::now();
+    };
+    if (clip != all) {
+      glEnable(GL_SCISSOR_TEST);
+      glScissor(clip.x0, clip.y0, clip.getLx(), clip.getLy());
+    }
+    glPushMatrix();
+    glLoadIdentity();
+    glTranslated(0.5 * m_size.lx, 0.5 * m_size.ly, 0);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glClearColor(0.5, 0.5, 0.5, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    {
+      TLegacyGlCanvas frame;
+      drawUnder(frame.canvas());
+    }
+    part("background, table");
+    {
+      Stage::RasterPainter painter(m_size, viewer().view, clip,
+                                   visualSettings(), true);
+      visit(painter);
+      painter.flushRasterImages();
+    }
+    part("scene");
+    {
+      TLegacyGlCanvas frame;
+      drawOver(frame.canvas());
+    }
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    {
+      TGlToolPainter gl(2);
+      paint(gl.painter());
+    }
+    part("camera box, tool");
+    if (!parts) {
+      glFinish();
+      time(name, since(start));
+    }
+    glPopMatrix();
+    glDisable(GL_SCISSOR_TEST);
+    EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR));
+  }
+
+  void drawUnder(TCanvas &canvas) {
+    canvas.save();
+    canvas.concat(canvasAffine(viewer().view));
+    ViewerOverlay::drawTable(canvas, TPixel32(153, 166, 179),
+                             TPixel32(128, 128, 128));
+    ViewerOverlay::drawColorCard(canvas, camera(), TPixel32(255, 255, 255));
+    canvas.restore();
+  }
+  void drawOver(TCanvas &canvas) {
+    canvas.save();
+    canvas.concat(canvasAffine(viewer().view));
+    ViewerOverlay::drawCameraBox(canvas, camera(), canvas.pixelSize(),
+                                 ViewerOverlay::CameraLine::Dashed);
+    canvas.restore();
+  }
+
+  // The same frame as ViewerPicture::draw() makes it, and the tool.
+  void drawCanvas(const std::string &name) {
+    const auto onCanvas = [&](const std::function<void(TCanvas &)> &draw) {
+      ASSERT_TRUE(TVectorRasterizer::drawOnCanvas(m_ras, [&](TCanvas &canvas) {
+        canvas.concat(
+            TCanvasAffine::translation(0.5 * m_size.lx, 0.5 * m_size.ly));
+        draw(canvas);
+      }));
+    };
+    const auto start = Clock::now();
+    auto last        = start;
+    const auto part  = [&](const char *what) {
+      time(name + ": " + what, since(last));
+      last = Clock::now();
+    };
+    m_ras->fill(TPixel32(128, 128, 128));
+    part("background");
+    onCanvas([&](TCanvas &canvas) { drawUnder(canvas); });
+    part("table, colour card");
+    double inside = 0;
+    ToonzScene::drawFrame(m_ras, viewer().view, visualSettings(), false,
+                          [&](Stage::RasterPainter &painter) {
+                            const auto t = Clock::now();
+                            visit(painter);
+                            painter.flushRasterImages();
+                            inside = since(t);
+                          });
+    time(name + ": scene, its columns", inside);
+    time(name + ": scene, its own layer (clear, blend)", since(last) - inside);
+    last = Clock::now();
+    onCanvas([&](TCanvas &canvas) { drawOver(canvas); });
+    part("camera box");
+    onCanvas([&](TCanvas &canvas) {
+      TToolPainter::View view;
+      view.devPixRatio = 2;
+      TToolPainter painter(canvas, view);
+      paint(painter);
+    });
+    part("tool");
+    time(name, since(start));
+  }
+
+  void save(const TRaster32P &ras, const std::string &name) {
+    if (!qEnvironmentVariableIsSet("NEXTTOONZ_TOOL_PICTURES")) return;
+    QImage image(ras->getLx(), ras->getLy(), QImage::Format_RGB32);
+    for (int y = 0; y < ras->getLy(); ++y)
+      for (int x = 0; x < ras->getLx(); ++x) {
+        const TPixel32 p = ras->pixels(y)[x];
+        image.setPixel(x, ras->getLy() - 1 - y, qRgb(p.r, p.g, p.b));
+      }
+    image.save(qEnvironmentVariable("NEXTTOONZ_TOOL_PICTURES") + "/" +
+               QString::fromStdString(name) + ".png");
+  }
+
+  void savePictures(const std::string &name) {
+    save(m_ras, name + "_canvas");
+    m_gl->makeCurrent();
+    save(m_gl->getRaster(), name + "_gl");
+  }
+
+  // The scene again, with one column at a time.
+  void eachColumn() {
+    TXsheet *xsh    = m_scene->getXsheet();
+    const int n     = xsh->getColumnCount();
+    const auto show = [&](int column) {
+      for (int i = 0; i < n; ++i)
+        xsh->getColumn(i)->setCamstandVisible(column == n || i == column);
+    };
+    for (int column = 0; n > 1 && column < n; ++column) {
+      show(column);
+      const std::string name =
+          ::to_string(xsh->getCell(0, column).m_level->getName());
+      for (int i = 0; i < 20; ++i) {
+        m_gl->makeCurrent();
+        glFinish();
+        auto t = Clock::now();
+        {
+          Stage::RasterPainter painter(m_size, viewer().view, TRect(m_size),
+                                       visualSettings(), true);
+          visit(painter);
+          painter.flushRasterImages();
+        }
+        glFinish();
+        time("only the column \"" + name + "\": OpenGL", since(t));
+        double inside = 0;
+        ToonzScene::drawFrame(m_ras, viewer().view, visualSettings(), false,
+                              [&](Stage::RasterPainter &painter) {
+                                const auto start = Clock::now();
+                                visit(painter);
+                                painter.flushRasterImages();
+                                inside = since(start);
+                              });
+        time("only the column \"" + name + "\": CPU", inside);
+      }
+    }
+    show(n);
+  }
+
+  // An event, and the frame that it asks for.
+  void step(const std::function<void()> &event, bool measured) {
+    m_dirtyAll   = false;
+    m_dirty      = TRectD();
+    const auto t = Clock::now();
+    event();
+    const double ms = since(t);
+    const TRect all(0, 0, m_size.lx - 1, m_size.ly - 1);
+    TRect clip = all;
+    if (!m_dirtyAll && !m_dirty.isEmpty())  // SceneViewer::getActualClipRect()
+      clip = convert(viewer().view * m_dirty.enlarge(3)) +
+             TPoint(m_size.lx / 2, m_size.ly / 2);
+    clip *= all;
+    if (!measured) {
+      drawGl(all, false, "warm");
+      m_times.clear();
+      m_order.clear();
+      return;
+    }
+    time("event: the tool", ms);
+    time("asked to redraw, % of the view",
+         100.0 * clip.getLx() * clip.getLy() / all.getLx() / all.getLy());
+    drawGl(clip, false, "OpenGL, what was asked for");
+    drawGl(all, false, "OpenGL, the whole view");
+    drawGl(all, true, "OpenGL, the whole view");
+    drawCanvas("canvas on the CPU, the whole view");
+  }
+
+  void report(const std::string &title) {
+    std::printf("\n%s\n%-58s %8s %8s %8s\n", title.c_str(), "", "median", "95%",
+                "longest");
+    for (const std::string &what : m_order)
+      std::printf("%-58s %s\n", what.c_str(), m_times[what].row().c_str());
+  }
+};
+
+TEST_P(DragBench, Frames) {
+  const Case &c = GetParam();
+  m_size        = c.size;
+  makeScene(c.target, c.columns);
+  const char *toolName = c.selection ? T_Selection : T_Brush;
+  use(toolName, c.target);
+  if (HasFatalFailure()) return;
+  app().tool.onImageChanged(imageType(c.target));
+  // the camera is 85 % of the view's height or width
+  const double zoom    = 0.85 * std::min(double(m_size.lx) / kCamera.lx,
+                                         double(m_size.ly) / kCamera.ly);
+  viewer().view        = TScale(zoom);
+  viewer().pixelSize   = 1 / zoom;
+  viewer().devPixRatio = 2;
+  viewer().invalidated = [this](const TRectD &rect) {
+    if (rect.isEmpty()) m_dirtyAll = true;
+    m_dirty = m_dirty.isEmpty() ? rect : m_dirty + rect;
+  };
+  // the pixels a tool puts into a drawing: the core's own, as a native shell
+  TToolRaster::install(nullptr);
+
+  std::unique_ptr<TOfflineGL> gl(new TOfflineGL(m_size));
+  m_gl  = gl.get();
+  m_ras = TRaster32P(m_size);
+
+  const int count = 120;
+  const auto path = [&](int i) {
+    const double t = 2 * M_PI * i / count;
+    return TPointD(700 * std::sin(t), 380 * std::sin(2 * t));
+  };
+  if (c.selection) {
+    set("Type:", L"Rectangular");
+    move(TPointD(-600, -330));
+    down(TPointD(-600, -330));
+    drag(TPointD(0, 0));
+    drag(TPointD(600, 330));
+    up(TPointD(600, 330));
+    // strokes are taken hold of at one of them, pictures anywhere
+    TPointD hold(3, 2);
+    TXsheet *xsh  = m_scene->getXsheet();
+    const int top = xsh->getColumnCount() - 1;
+    if (const TVectorImageP vi = xsh->getCell(0, top).getImage(false)) {
+      const TThickPoint p =
+          vi->getStroke(vi->getStrokeCount() / 2 + 9)->getPoint(0.5);
+      hold = TPointD(p.x, p.y);
+    }
+    move(hold);
+    step([&] { down(hold); }, false);
+    for (int i = 1; i <= count; ++i) {
+      step([&] { drag(hold + 0.4 * path(i)); }, true);
+      if (i == count / 8) savePictures(c.name);
+    }
+    up(hold + 0.4 * path(count));
+  } else {
+    move(path(0));
+    step([&] { down(path(0)); }, false);
+    for (int i = 1; i <= count; ++i) step([&] { drag(path(i)); }, true);
+    savePictures(c.name);
+    up(path(count));
+  }
+
+  eachColumn();
+  for (int i = 0; i < 20; ++i)
+    time("canvas on the CPU: copied to the GPU",
+         presentToGpu(m_ras->getRawData(), m_size.lx, m_size.ly,
+                      m_ras->getWrap() * int(sizeof(TPixel32))));
+  report(std::string(c.name) + ", " + std::to_string(m_size.lx) + " x " +
+         std::to_string(m_size.ly) + ", " +
+         std::to_string(m_scene->getXsheet()->getColumnCount()) + " columns, " +
+         std::to_string(count) + " events (ms)");
+  viewer().invalidated = nullptr;
+  m_tool->onDeactivate();
+}
+
+namespace {
+const TDimension k5K(5120, 2880), kHalf(2560, 1440);
+const TTool::ToolTargetType V = TTool::VectorImage, T = TTool::ToonzImage,
+                            R = TTool::RasterImage;
+}  // namespace
+
+INSTANTIATE_TEST_SUITE_P(
+    , DragBench,
+    ::testing::Values(Case{"brush_vector_5k", V, false, 3, k5K},
+                      Case{"brush_toonz_5k", T, false, 3, k5K},
+                      Case{"brush_full_colour_5k", R, false, 3, k5K},
+                      Case{"selection_vector_5k", V, true, 3, k5K},
+                      Case{"selection_toonz_5k", T, true, 3, k5K},
+                      Case{"selection_full_colour_5k", R, true, 3, k5K},
+                      Case{"brush_vector_alone_5k", V, false, 1, k5K},
+                      Case{"brush_toonz_alone_5k", T, false, 1, k5K},
+                      Case{"brush_vector_half", V, false, 3, kHalf},
+                      Case{"brush_toonz_half", T, false, 3, kHalf}),
+    [](const ::testing::TestParamInfo<Case> &info) {
+      return std::string(info.param.name);
+    });
