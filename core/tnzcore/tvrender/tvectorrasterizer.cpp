@@ -1,5 +1,7 @@
 #include "tvectorrasterizer.h"
 
+#include "canvas/tcanvaspart.h"
+#include "tcanvasutil.h"
 #include "tvectorcanvas.h"
 #include "tvectorrenderdata.h"
 #include "tmachine.h"
@@ -124,11 +126,18 @@ bool TVectorRasterizer::rasterize(const TRasterP &raster,
 
 bool TVectorRasterizer::draw(const TRaster32P &raster,
                              const TVectorImage *image,
-                             const TVectorRenderData &rd) {
+                             const TVectorRenderData &rd, const TRect *only) {
 #if defined(NEXTTOONZ_WITH_SKIA) && defined(TNZ_MACHINE_CHANNEL_ORDER_BGRM)
   if (!raster || !image) return false;
   if (!tcanvasCanDraw(rd, image)) return false;
-  onCanvas(raster, [&](TCanvas &canvas) { tcanvasDraw(canvas, rd, image); });
+  onCanvas(raster, [&](TCanvas &canvas) {
+    if (!only) {
+      tcanvasDraw(canvas, rd, image);
+      return;
+    }
+    TCanvasPart part(canvas, toCanvas(*only));
+    tcanvasDraw(part, rd, image);
+  });
   return true;
 #else
   return false;

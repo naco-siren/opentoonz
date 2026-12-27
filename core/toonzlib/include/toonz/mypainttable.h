@@ -7,16 +7,16 @@
 // provisionally (b): libmypaint is not built for the iPad): the brush
 // settings and inputs from the table generated from the desktop's libmypaint
 // (mypaint_table.inc, tools/mypaint/gen_mypaint_table.sh), and a brush that
-// holds base values only. It cannot read .myb files (Brush::readsFiles()),
-// nor paint (strokeTo() leaves the surface as it is; paints()), so the
+// holds base values only, read from .myb files by mypaintbrushfile.h. It does
+// not paint (strokeTo() leaves the surface as it is; paints()), so the
 // full-colour brush, which paints with libmypaint whatever the style, draws
 // nothing: MyPaint styles load, save and render
-// (their strokes are drawn by another style) as on the desktop, and a style
-// keeps the values its palette gave it as they are (TMyPaintBrushStyle).
+// (their strokes are drawn by another style) as on the desktop.
 // Chosen by NEXTTOONZ_MYPAINT_TABLE.
 
 #include <string>
 
+#include "mypaintbrushfile.h"
 #include "mypaint_table_enums.h"
 
 // the states the tools set
@@ -168,9 +168,6 @@ class Brush {
 public:
   Brush() { fromDefaults(); }
 
-  //! Whether .myb files are read (fromString()): not without libmypaint.
-  static bool readsFiles() { return false; }
-
   //! Whether strokeTo() paints: not without libmypaint.
   static bool paints() { return false; }
 
@@ -191,7 +188,14 @@ public:
 
   void fromBrush(const Brush &other) { *this = other; }
 
-  bool fromString(const std::string &) { return false; }
+  bool fromString(const std::string &text) {
+    MyPaintBrushFile file;
+    const bool read = file.read(text);
+    for (const MyPaintBrushFile::Setting &setting : file.settings)
+      if (const Setting *known = Setting::findByKey(setting.key))
+        setBaseValue(known->id, setting.baseValue);
+    return read;
+  }
 
   void setBaseValue(MyPaintBrushSetting id, float value) { m_base[id] = value; }
   float getBaseValue(MyPaintBrushSetting id) const { return m_base[id]; }

@@ -92,6 +92,7 @@ set(HEADERS
     include/toonz/viewer/viewer3d.h
     include/toonz/viewer/vieweroverlay.h
     include/toonz/viewer/viewerpicture.h
+    include/toonz/stageparts.h
     include/toonz/withouttext.h
     include/toonz/vectorrasterizergl.h
     include/toonz/imagestyles.h
@@ -100,6 +101,7 @@ set(HEADERS
     include/toonz/levelupdater.h
     include/toonz/logger.h
     include/toonz/mypaint.h
+    include/toonz/mypaintbrushfile.h
     include/toonz/mypaintbrushstyle.h
     include/toonz/mypainthelpers.hpp
     include/toonz/namebuilder.h
@@ -229,6 +231,7 @@ set(SOURCES
     movierenderer.cpp
     renderframes.cpp
     multimediarenderer.cpp
+    mypaintbrushfile.cpp
     mypaintbrushstyle.cpp
     namebuilder.cpp
     Naa2TlvConverter.cpp
@@ -255,6 +258,7 @@ set(SOURCES
     viewer/viewer3d.cpp
     viewer/vieweroverlay.cpp
     viewer/viewerpicture.cpp
+    stageparts.cpp
     stageobjectutil.cpp
     framesnapshot.cpp
     stageplayer.cpp

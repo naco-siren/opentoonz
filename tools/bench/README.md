@@ -20,7 +20,7 @@ tools/bench/palette_frames.py <tcomposer> [--scene 名字 ...] [--frames 96] [--
 
 ## `viewer_drags.sh`：画面区里拖动时一帧多久
 
-在 5K 大小的画面区里用画笔画、拖选区，同一帧用桌面的 OpenGL 和原生壳的 CPU 画布各画一遍，分段计时。结果和解读在 `doc/nexttoonz_phase3_canvas.md` 8.5 节。只在 macOS 上有。
+在 5K 大小的画面区里用画笔画、拖选区，同一帧用桌面的 OpenGL、原生壳的 CPU 画布整个画、只画变了的（`ViewerPicture::Kept`）各画一遍，分段计时；拖到最后查一次后两者逐位相同。结果和解读在 `doc/nexttoonz_phase3_canvas.md` 8.5 节。只在 macOS 上有。
 
 ```
 ninja -C build/dev nexttoonz_drag_bench

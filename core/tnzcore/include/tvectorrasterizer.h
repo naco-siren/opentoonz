@@ -62,8 +62,11 @@ DVAPI bool rasterize(const TRasterP &raster, const TVectorImageP &image,
 */
 //! (A plain pointer: an image that is not reference counted, one on the
 //! stack, can be drawn without being taken over and deleted.)
+//!
+//! With \p only, the pixels in that rectangle come out the same and what
+//! does not reach into it is left out; the pixels around it may change too.
 DVAPI bool draw(const TRaster32P &raster, const TVectorImage *image,
-                const TVectorRenderData &rd);
+                const TVectorRenderData &rd, const TRect *only = nullptr);
 //! One stroke, as tglDraw(rd, stroke) draws it.
 DVAPI bool draw(const TRaster32P &raster, const TStroke *stroke,
                 const TVectorRenderData &rd);

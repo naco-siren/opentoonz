@@ -6,7 +6,8 @@
 // nothing else (tools/bench/README.md).
 //
 // One scene, one row of pointer positions; after each the same frame is drawn
-// on both paths, and the parts of it are timed. OpenGL draws into an
+// on both paths, and the parts of it are timed; on the CPU twice, whole and
+// only what has changed (ViewerPicture::Kept). OpenGL draws into an
 // offscreen buffer and is waited for (glFinish()); what a widget and the
 // system's compositor add on top is not here, on either path. Copying the
 // CPU's picture to the GPU is timed on its own (Present).
@@ -30,6 +31,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 using namespace nexttoonz_test;
@@ -37,6 +39,9 @@ using namespace nexttoonz_test;
 // present_metal.mm: a copy to a texture of the GPU, in milliseconds; -1
 // without Metal
 double presentToGpu(const void *pixels, int width, int height, int bytesPerRow);
+// and of a rectangle of it, to the same texture every time
+double presentPartToGpu(const void *pixels, int width, int height,
+                        int bytesPerRow, int x, int y, int w, int h);
 
 namespace {
 
@@ -96,6 +101,7 @@ public:
   TRaster32P m_ras;
   bool m_dirtyAll = false;
   TRectD m_dirty;
+  ViewerPicture::Kept m_kept;
 
   std::map<std::string, Times> m_times;
   std::vector<std::string> m_order;
@@ -329,6 +335,70 @@ public:
     time(name, since(start));
   }
 
+  // The same picture, drawing only what has changed: ViewerPicture::Kept.
+  void drawKept(const std::string &name, bool measured) {
+    ViewerPicture::Options options;
+    options.view      = viewer().view;
+    options.colorCard = true;
+    options.meshes    = false;
+    ViewerPicture::Changes changes;
+    TXsheet *xsh = m_scene->getXsheet();
+    changes.image =
+        xsh->getCell(0, xsh->getColumnCount() - 1).getImage(false).getPointer();
+    if (!m_dirtyAll) changes.where = m_dirty;
+    double tool      = 0;
+    const auto start = Clock::now();
+    ASSERT_TRUE(m_kept.draw(m_size, m_scene.get(), 0, options, changes,
+                            [&](TCanvas &canvas) {
+                              const auto t = Clock::now();
+                              TToolPainter::View view;
+                              view.devPixRatio = 2;
+                              {
+                                TToolPainter painter(canvas, view);
+                                paint(painter);
+                              }
+                              tool = since(t);
+                            }));
+    const double ms = since(start);
+    const TRect r   = m_kept.changed();
+    const double copy =
+        r.isEmpty()
+            ? 0
+            : presentPartToGpu(m_kept.picture()->getRawData(), m_size.lx,
+                               m_size.ly, m_size.lx * int(sizeof(TPixel32)),
+                               r.x0, r.y0, r.getLx(), r.getLy());
+    if (!measured) return;
+    time(name + ": all but the tool", ms - tool);
+    time(name + ": tool", tool);
+    time(name + ": copied to the GPU", copy);
+    time(name, ms + copy);
+    time(name + ": % of the view",
+         100.0 * r.getLx() * r.getLy() / m_size.lx / m_size.ly);
+  }
+
+  // It is the picture that drawing everything gives.
+  void checkKept() {
+    ViewerPicture::Options options;
+    options.view      = viewer().view;
+    options.colorCard = true;
+    options.meshes    = false;
+    TRaster32P whole(m_size);
+    ASSERT_TRUE(ViewerPicture::draw(whole, m_scene.get(), 0, options));
+    TVectorRasterizer::drawOnCanvas(whole, [&](TCanvas &canvas) {
+      canvas.concat(
+          TCanvasAffine::translation(0.5 * m_size.lx, 0.5 * m_size.ly));
+      TToolPainter::View view;
+      view.devPixRatio = 2;
+      TToolPainter painter(canvas, view);
+      paint(painter);
+    });
+    for (int y = 0; y < m_size.ly; ++y)
+      ASSERT_EQ(std::memcmp(whole->pixels(y), m_kept.picture()->pixels(y),
+                            m_size.lx * sizeof(TPixel32)),
+                0)
+          << "row " << y;
+  }
+
   void save(const TRaster32P &ras, const std::string &name) {
     if (!qEnvironmentVariableIsSet("NEXTTOONZ_TOOL_PICTURES")) return;
     QImage image(ras->getLx(), ras->getLy(), QImage::Format_RGB32);
@@ -398,6 +468,7 @@ public:
       clip = convert(viewer().view * m_dirty.enlarge(3)) +
              TPoint(m_size.lx / 2, m_size.ly / 2);
     clip *= all;
+    drawKept("canvas on the CPU, only what changed", measured);
     if (!measured) {
       drawGl(all, false, "warm");
       m_times.clear();
@@ -473,12 +544,14 @@ TEST_P(DragBench, Frames) {
       step([&] { drag(hold + 0.4 * path(i)); }, true);
       if (i == count / 8) savePictures(c.name);
     }
+    checkKept();
     up(hold + 0.4 * path(count));
   } else {
     move(path(0));
     step([&] { down(path(0)); }, false);
     for (int i = 1; i <= count; ++i) step([&] { drag(path(i)); }, true);
     savePictures(c.name);
+    checkKept();
     up(path(count));
   }
 

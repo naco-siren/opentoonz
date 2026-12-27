@@ -21,6 +21,14 @@ inline TCanvasAffine toCanvas(const TAffine &aff) {
   return TCanvasAffine(aff.a11, aff.a12, aff.a13, aff.a21, aff.a22, aff.a23);
 }
 
+inline TCanvasIRect toCanvas(const TRect &r) {
+  return r.isEmpty() ? TCanvasIRect()
+                     : TCanvasIRect(r.x0, r.y0, r.x1 + 1, r.y1 + 1);
+}
+inline TRect fromCanvas(const TCanvasIRect &r) {
+  return r.isEmpty() ? TRect() : TRect(r.x0, r.y0, r.x1 - 1, r.y1 - 1);
+}
+
 //! Not premultiplied, like the TPixel32 of a style.
 inline TCanvasColor toCanvas(const TPixel32 &color) {
   return TCanvasColor::fromBytes(color.r, color.g, color.b, color.m);

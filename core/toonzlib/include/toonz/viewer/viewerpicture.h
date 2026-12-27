@@ -12,7 +12,11 @@
 #include "toonz/viewer/viewer3d.h"
 #include "toonz/viewer/vieweroverlay.h"
 
+#include "timage.h"
 #include "traster.h"
+
+#include <functional>
+#include <memory>
 
 #undef DVAPI
 #undef DVVAR
@@ -63,6 +67,62 @@ DVAPI TAffine fitCamera(ToonzScene *scene, int row, const TDimension &size,
 //! or drawn with it, as ToonzScene::renderFrame() does.
 DVAPI bool draw(const TRaster32P &ras, ToonzScene *scene, int row,
                 const Options &options);
+
+//-----------------------------------------------------------------------------
+
+//! Where a drawing can be other than the last time.
+struct Changes {
+  //! None: anywhere, in any image, palette or placement. An image: in no
+  //! other. Whether something was placed differently is always looked at.
+  const TImage *image = nullptr;
+  //! Of the image, in the scene's coordinates; empty: anywhere. What
+  //! TTool::Viewer::invalidateRect() is given.
+  TRectD where;
+};
+
+//! The picture draw() makes with a tool's drawing on it, for a viewer that
+//! is drawn again and again (section 8.5 of doc/nexttoonz_phase3_canvas.md).
+/*!
+  Every time it looks for what is different from the last time - in the
+  calls that draw the vector images and what is around the scene, in the
+  pixels of the rasters - and draws only that part of the picture again. The
+  pixels are always those that drawing all of it would give.
+
+  When a large part of the picture changes, it also keeps what the columns
+  below the change look like together, and the rasters above it as they are
+  at this size. A column that has not changed is then not drawn again. (A
+  vector image above the change is, where the change is.)
+
+  It keeps five rasters of the picture's size, and up to six more while large
+  parts change. The 3D view and what only OpenGL draws are drawn whole.
+*/
+class DVAPI Kept {
+public:
+  //! Draws in pixels from the centre of the picture, y up, as Options::view.
+  typedef std::function<void(TCanvas &)> Paint;
+
+  Kept();
+  ~Kept();
+  Kept(const Kept &)            = delete;
+  Kept &operator=(const Kept &) = delete;
+
+  //! False as for draw() above.
+  bool draw(const TDimension &size, ToonzScene *scene, int row,
+            const Options &options, const Changes &changes = Changes(),
+            const Paint &tool = Paint());
+
+  //! The same raster until the size is another. Not to be drawn on.
+  const TRaster32P &picture() const;
+  //! The pixels of it that the last draw() may have changed.
+  TRect changed() const;
+
+  //! Gives the memory back.
+  void clear();
+
+private:
+  struct Imp;
+  std::unique_ptr<Imp> m_imp;
+};
 
 }  // namespace ViewerPicture
 

@@ -242,10 +242,6 @@ namespace mypaint {
     bool fromString(const std::string &s) {
       return mypaint_brush_from_string(m_brush, s.c_str());
     }
-
-    //! Whether .myb files are read (fromString()): with libmypaint, yes
-    //! (mypainttable.h has the brush without it).
-    static bool readsFiles() { return true; }
   };
 
   //=======================================================

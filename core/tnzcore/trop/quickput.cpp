@@ -331,7 +331,7 @@ void doQuickPutFilter(const TRaster32P &dn, const TRaster32P &up,
 void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up,
                         const TAffine &aff, const TPixel32 &colorScale,
                         bool doPremultiply, bool whiteTransp, bool firstColumn,
-                        bool doRasterDarkenBlendedView) {
+                        bool doRasterDarkenBlendedView, const TRect *only) {
   // if aff := TAffine(sx, 0, tx, 0, sy, ty) is degenerate, the inverse image
   // of up is a segment (or a point)
   if ((aff.a11 * aff.a22 - aff.a12 * aff.a21) == 0) return;
@@ -393,11 +393,21 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up,
   dn->lock();
   up->lock();
 
-  TPixel32 *dnRow     = dn->pixels(yMin);
+  // what is asked for of it; where the pixels are taken from is worked out
+  // from the first of the whole, or the rounding would not be the same
+  const int yFirst = only ? std::max(yMin, only->y0) : yMin;
+  const int yLast  = only ? std::min(yMax, only->y1) : yMax;
+  if (yFirst > yLast) {
+    dn->unlock();
+    up->unlock();
+    return;
+  }
+
+  TPixel32 *dnRow     = dn->pixels(yFirst);
   TPixel32 *upBasePix = up->pixels();
 
   // iterate over boundingBoxD scanlines
-  for (int y = yMin; y <= yMax; y++, dnRow += dnWrap) {
+  for (int y = yFirst; y <= yLast; y++, dnRow += dnWrap) {
     // (1) parametric k-equation of the y-th scanline of boundingBoxD:
     //       (xMin, y) + k*(1, 0),  k = 0, ..., (xMax - xMin)
 
@@ -511,6 +521,10 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up,
     // compute kMin, kMax also performing clipping on dn
     int kMin = std::max({kMinX, kMinY, (int)0});
     int kMax = std::min({kMaxX, kMaxY, xMax - xMin});
+    if (only) {
+      kMin = std::max(kMin, only->x0 - xMin);
+      kMax = std::min(kMax, only->x1 - xMin);
+    }
 
     TPixel32 *dnPix    = dnRow + xMin + kMin;
     TPixel32 *dnEndPix = dnRow + xMin + kMax + 1;
@@ -780,7 +794,8 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster64P &up,
 }
 //=============================================================================
 void doQuickPutNoFilter(const TRaster32P &dn, const TRasterGR8P &up,
-                        const TAffine &aff, const TPixel32 &colorScale) {
+                        const TAffine &aff, const TPixel32 &colorScale,
+                        const TRect *only) {
   if ((aff.a11 * aff.a22 - aff.a12 * aff.a21) == 0) return;
   const int PADN = 16;
   assert(std::max(up->getLx(), up->getLy()) <
@@ -816,10 +831,20 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRasterGR8P &up,
   dn->lock();
   up->lock();
 
-  TPixel32 *dnRow      = dn->pixels(yMin);
+  // what is asked for of it; where the pixels are taken from is worked out
+  // from the first of the whole, or the rounding would not be the same
+  const int yFirst = only ? std::max(yMin, only->y0) : yMin;
+  const int yLast  = only ? std::min(yMax, only->y1) : yMax;
+  if (yFirst > yLast) {
+    dn->unlock();
+    up->unlock();
+    return;
+  }
+
+  TPixel32 *dnRow      = dn->pixels(yFirst);
   TPixelGR8 *upBasePix = up->pixels();
 
-  for (int y = yMin; y <= yMax; y++, dnRow += dnWrap) {
+  for (int y = yFirst; y <= yLast; y++, dnRow += dnWrap) {
     TPointD a = invAff * TPointD(xMin, y);
 
     int xL0 = tround((a.x + 0.5) * (1 << PADN));
@@ -876,6 +901,10 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRasterGR8P &up,
     // compute kMin, kMax also performing clipping on dn
     int kMin = std::max({kMinX, kMinY, (int)0});
     int kMax = std::min({kMaxX, kMaxY, xMax - xMin});
+    if (only) {
+      kMin = std::max(kMin, only->x0 - xMin);
+      kMax = std::min(kMax, only->x1 - xMin);
+    }
 
     TPixel32 *dnPix    = dnRow + xMin + kMin;
     TPixel32 *dnEndPix = dnRow + xMin + kMax + 1;
@@ -2078,7 +2107,7 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up, double sx,
                         double sy, double tx, double ty,
                         const TPixel32 &colorScale, bool doPremultiply,
                         bool whiteTransp, bool firstColumn,
-                        bool doRasterDarkenBlendedView) {
+                        bool doRasterDarkenBlendedView, const TRect *only) {
   // if aff := TAffine(sx, 0, tx, 0, sy, ty) is degenerate, the inverse image
   // of up is a segment (or a point)
   if ((sx == 0) || (sy == 0)) return;
@@ -2245,6 +2274,13 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up, double sx,
   // compute kMinX, kMaxX also performing clipping on dn
   kMinX = std::max(kMinX, (int)0);
   kMaxX = std::min(kMaxX, xMax - xMin);
+  if (only) {
+    kMinX = std::max(kMinX, only->x0 - xMin);
+    kMaxX = std::min(kMaxX, only->x1 - xMin);
+    kMinY = std::max(kMinY, only->y0 - yMin);
+    kMaxY = std::min(kMaxY, only->y1 - yMin);
+    if (kMinX > kMaxX || kMinY > kMaxY) return;
+  }
 
   int dnWrap = dn->getWrap();
   int upWrap = up->getWrap();
@@ -2311,7 +2347,7 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRaster32P &up, double sx,
 //=============================================================================
 void doQuickPutNoFilter(const TRaster32P &dn, const TRasterGR8P &up, double sx,
                         double sy, double tx, double ty,
-                        const TPixel32 &colorScale) {
+                        const TPixel32 &colorScale, const TRect *only) {
   if ((sx == 0) || (sy == 0)) return;
 
   const int PADN = 16;
@@ -2386,6 +2422,13 @@ void doQuickPutNoFilter(const TRaster32P &dn, const TRasterGR8P &up, double sx,
   }
   kMinX = std::max(kMinX, (int)0);
   kMaxX = std::min(kMaxX, xMax - xMin);
+  if (only) {
+    kMinX = std::max(kMinX, only->x0 - xMin);
+    kMaxX = std::min(kMaxX, only->x1 - xMin);
+    kMinY = std::max(kMinY, only->y0 - yMin);
+    kMaxY = std::min(kMaxY, only->y1 - yMin);
+    if (kMinX > kMaxX || kMinY > kMaxY) return;
+  }
 
   int dnWrap = dn->getWrap();
   int upWrap = up->getWrap();
@@ -3740,7 +3783,8 @@ void doQuickResampleNoFilter(const TRasterPT<PIX> &dn, const TRasterPT<PIX> &up,
 
 void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
                        const TPaletteP &palette, const TAffine &aff,
-                       const TPixel32 &globalColorScale, bool inksOnly) {
+                       const TPixel32 &globalColorScale, bool inksOnly,
+                       const TRect *only) {
   // if aff := TAffine(sx, 0, tx, 0, sy, ty) is degenerate, the inverse image
   // of up is a segment (or a point)
   if ((aff.a11 * aff.a22 - aff.a12 * aff.a21) == 0) return;
@@ -3814,11 +3858,21 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
   dn->lock();
   up->lock();
 
-  TPixel32 *dnRow       = dn->pixels(yMin);
+  // what is asked for of it; where the pixels are taken from is worked out
+  // from the first of the whole, or the rounding would not be the same
+  const int yFirst = only ? std::max(yMin, only->y0) : yMin;
+  const int yLast  = only ? std::min(yMax, only->y1) : yMax;
+  if (yFirst > yLast) {
+    dn->unlock();
+    up->unlock();
+    return;
+  }
+
+  TPixel32 *dnRow       = dn->pixels(yFirst);
   TPixelCM32 *upBasePix = up->pixels();
 
   // iterate over boundingBoxD scanlines
-  for (int y = yMin; y <= yMax; y++, dnRow += dnWrap) {
+  for (int y = yFirst; y <= yLast; y++, dnRow += dnWrap) {
     // (1) parametric k-equation of the y-th scanline of boundingBoxD:
     //       (xMin, y) + k*(1, 0),  k = 0, ..., (xMax - xMin)
 
@@ -3932,6 +3986,10 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
     // compute kMin, kMax also performing clipping on dn
     int kMin = std::max({kMinX, kMinY, (int)0});
     int kMax = std::min({kMaxX, kMaxY, xMax - xMin});
+    if (only) {
+      kMin = std::max(kMin, only->x0 - xMin);
+      kMax = std::min(kMax, only->x1 - xMin);
+    }
 
     TPixel32 *dnPix    = dnRow + xMin + kMin;
     TPixel32 *dnEndPix = dnRow + xMin + kMax + 1;
@@ -4010,7 +4068,8 @@ TPixel TransparencyCheckPaint = TPixel(127,127,127);  //paint*/
 
 void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
                        const TPaletteP &palette, const TAffine &aff,
-                       const TRop::CmappedQuickputSettings &s)
+                       const TRop::CmappedQuickputSettings &s,
+                       const TRect *only)
 /*const TPixel32& globalColorScale,
                  bool inksOnly,
                  bool transparencyCheck,
@@ -4084,13 +4143,23 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
   dn->lock();
   up->lock();
 
-  TPixel32 *dnRow       = dn->pixels(yMin);
+  // what is asked for of it; where the pixels are taken from is worked out
+  // from the first of the whole, or the rounding would not be the same
+  const int yFirst = only ? std::max(yMin, only->y0) : yMin;
+  const int yLast  = only ? std::min(yMax, only->y1) : yMax;
+  if (yFirst > yLast) {
+    dn->unlock();
+    up->unlock();
+    return;
+  }
+
+  TPixel32 *dnRow       = dn->pixels(yFirst);
   TPixelCM32 *upBasePix = up->pixels();
 
   // We will use effectiveSettings in the loop
   const TRop::CmappedQuickputSettings &settings = effectiveSettings;
 
-  for (int y = yMin; y <= yMax; y++, dnRow += dnWrap) {
+  for (int y = yFirst; y <= yLast; y++, dnRow += dnWrap) {
     TPointD a = invAff * TPointD(xMin, y);
     int xL0   = tround((a.x + 0.5) * (1 << PADN));
     int yL0   = tround((a.y + 0.5) * (1 << PADN));
@@ -4121,6 +4190,10 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
     }
     int kMin = std::max({kMinX, kMinY, 0});
     int kMax = std::min({kMaxX, kMaxY, xMax - xMin});
+    if (only) {
+      kMin = std::max(kMin, only->x0 - xMin);
+      kMax = std::min(kMax, only->x1 - xMin);
+    }
 
     TPixel32 *dnPix    = dnRow + xMin + kMin;
     TPixel32 *dnEndPix = dnRow + xMin + kMax + 1;
@@ -4240,7 +4313,7 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
 void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
                        const TPaletteP &palette, double sx, double sy,
                        double tx, double ty, const TPixel32 &globalColorScale,
-                       bool inksOnly) {
+                       bool inksOnly, const TRect *only) {
   // if aff := TAffine(sx, 0, tx, 0, sy, ty) is degenerate, the inverse image
   // of up is a segment (or a point)
   if ((sx == 0) || (sy == 0)) return;
@@ -4409,6 +4482,13 @@ void doQuickPutCmapped(const TRaster32P &dn, const TRasterCM32P &up,
   // compute kMinX, kMaxX also performing clipping on dn
   kMinX = std::max(kMinX, (int)0);
   kMaxX = std::min(kMaxX, xMax - xMin);
+  if (only) {
+    kMinX = std::max(kMinX, only->x0 - xMin);
+    kMaxX = std::min(kMaxX, only->x1 - xMin);
+    kMinY = std::max(kMinY, only->y0 - yMin);
+    kMaxY = std::min(kMaxY, only->y1 - yMin);
+    if (kMinX > kMaxX || kMinY > kMaxY) return;
+  }
 
   int dnWrap = dn->getWrap();
   int upWrap = up->getWrap();
@@ -5040,14 +5120,16 @@ void doQuickResampleFilter_optimized(const TRaster32P &dn, const TRaster32P &up,
 
 void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
                     const TPaletteP &plt, const TAffine &aff,
-                    const TPixel32 &globalColorScale, bool inksOnly) {
+                    const TPixel32 &globalColorScale, bool inksOnly,
+                    const TRect *only) {
   TRaster32P dn32 = dn;
   if (dn32 && upCM32)
     if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
       doQuickPutCmapped(dn32, upCM32, plt, aff.a11, aff.a22, aff.a13, aff.a23,
-                        globalColorScale, inksOnly);
+                        globalColorScale, inksOnly, only);
     else
-      doQuickPutCmapped(dn32, upCM32, plt, aff, globalColorScale, inksOnly);
+      doQuickPutCmapped(dn32, upCM32, plt, aff, globalColorScale, inksOnly,
+                        only);
   else
     throw TRopException("raster type mismatch");
 }
@@ -5060,7 +5142,8 @@ void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
 
 void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
                     const TPaletteP &plt, const TAffine &aff,
-                    const CmappedQuickputSettings &settings)  // const TPixel32&
+                    const CmappedQuickputSettings &settings,
+                    const TRect *only)  // const TPixel32&
 // globalColorScale, bool
 // inksOnly, bool
 // transparencyCheck, bool
@@ -5069,10 +5152,10 @@ void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
 {
   TRaster32P dn32 = dn;
   if (dn32 && upCM32)
-    doQuickPutCmapped(dn32, upCM32, plt, aff,
-                      settings);  // globalColorScale, inksOnly,
-                                  // transparencyCheck, blackBgCheck, inkIndex,
-                                  // paintIndex);
+    doQuickPutCmapped(dn32, upCM32, plt, aff, settings,
+                      only);  // globalColorScale, inksOnly,
+                              // transparencyCheck, blackBgCheck, inkIndex,
+                              // paintIndex);
   else
     throw TRopException("raster type mismatch");
 }
@@ -5107,7 +5190,7 @@ void TRop::quickResampleColorFilter(const TRasterP &dn, const TRasterP &up,
 void quickPut(const TRasterP &dn, const TRasterP &up, const TAffine &aff,
               TRop::ResampleFilterType filterType, const TPixel32 &colorScale,
               bool doPremultiply, bool whiteTransp, bool firstColumn,
-              bool doRasterDarkenBlendedView) {
+              bool doRasterDarkenBlendedView, const TRect *only) {
   assert(filterType == TRop::Bilinear || filterType == TRop::ClosestPixel);
 
   bool bilinear = filterType == TRop::Bilinear;
@@ -5125,9 +5208,9 @@ void quickPut(const TRasterP &dn, const TRasterP &up, const TAffine &aff,
     assert(filterType == TRop::ClosestPixel);
     if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
       doQuickPutNoFilter(dn32, up8, aff.a11, aff.a22, aff.a13, aff.a23,
-                         colorScale);
+                         colorScale, only);
     else
-      doQuickPutNoFilter(dn32, up8, aff, colorScale);
+      doQuickPutNoFilter(dn32, up8, aff, colorScale, only);
   } else if (dn32 && up32) {
     if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0)) {
       if (bilinear)
@@ -5135,13 +5218,14 @@ void quickPut(const TRasterP &dn, const TRasterP &up, const TAffine &aff,
       else {
         doQuickPutNoFilter(dn32, up32, aff.a11, aff.a22, aff.a13, aff.a23,
                            colorScale, doPremultiply, whiteTransp, firstColumn,
-                           doRasterDarkenBlendedView);
+                           doRasterDarkenBlendedView, only);
       }
     } else if (bilinear)
       doQuickPutFilter(dn32, up32, aff);
     else {
       doQuickPutNoFilter(dn32, up32, aff, colorScale, doPremultiply,
-                         whiteTransp, firstColumn, doRasterDarkenBlendedView);
+                         whiteTransp, firstColumn, doRasterDarkenBlendedView,
+                         only);
     }
   } else if (dn32 && up64)
     doQuickPutNoFilter(dn32, up64, aff, doPremultiply, firstColumn);
