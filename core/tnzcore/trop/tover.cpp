@@ -3,6 +3,7 @@
 #include "quickputP.h"
 #include "tpixelutils.h"
 #include "trastercm.h"
+#include "tparallel.h"
 #include "tsystem.h"
 #include "tropcm.h"
 #include "tpalette.h"
@@ -358,12 +359,19 @@ void TRop::over(const TRasterP &rout, const TRasterP &rup, const TPoint &pos) {
 
   // TRaster64P rout64 = rout, rin64 = rin;
   if (rout32 && rup32) {
+    // a pixel is worked out from its own two, so by several threads at once
+    TParallel::forRows(
+        0, rout32->getLy(), rout32->getLx(), [&](int from, int to) {
+          const int last       = rout32->getLx() - 1;
+          const TRaster32P out = rout32->extract(0, from, last, to - 1),
+                           up  = rup32->extract(0, from, last, to - 1);
 #ifdef USE_SSE2
-    if (TSystem::getCPUExtensions() & TSystem::CpuSupportsSse2)
-      do_over_SSE2(rout32, rup32);
-    else
+          if (TSystem::getCPUExtensions() & TSystem::CpuSupportsSse2)
+            do_over_SSE2(out, up);
+          else
 #endif
-      do_overT2<TPixel32, UCHAR>(rout32, rup32);
+            do_overT2<TPixel32, UCHAR>(out, up);
+        });
   } else if (rout64) {
     if (!rup64) {
       TRaster64P raux(cRup->getSize());
