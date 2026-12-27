@@ -1,0 +1,30 @@
+# the arrows step through the frames and columns unless a tool wants them; letters choose the tools
+scene stage_showcase
+key Right -
+key Right -
+key Left -
+key Down -
+key Down -
+key Up -
+key S -
+press l - -140,-110 0,0 140,110
+key Up -
+key B -
+key Q -
+menu Next Frame
+menu Previous Frame
+menu Next Column
+menu Hand Tool
+press r - 10,10
+press l - 0,0 20,10 40,20
+view
+menu Zoom In
+view
+menu Reset Zoom
+view
+menu Fit to Window
+view
+menu Reset View
+view
+size 700 500
+view

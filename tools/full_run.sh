@@ -11,7 +11,9 @@
 #   dev               ctest (with Qt), ci-scripts/check_core_links.sh (the
 #                     core and the tools link no Qt, no OpenGL), then tools/appdrive/drive.py --check:
 #                     every case of tools/appdrive/cases, no "CACHE" line, each
-#                     log byte for byte its record in tools/appdrive/records
+#                     log byte for byte its record in tools/appdrive/records;
+#                     and tools/appdrive/native.py: the AppKit program against
+#                     its records, and against the Qt one
 # A build directory that is not there is reported and counts as a failure.
 # Logs go to <local>/runs/full/<date>_<commit>/; the exit status is 0 only when
 # everything passed. The appdrive part takes about half an hour, one case at a
@@ -26,7 +28,7 @@ for a in "$@"; do
   case $a in
     --no-build) build=0 ;;
     --skip-appdrive) appdrive=0 ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -62,10 +64,12 @@ suite noqt noqt
 suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
 suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
 
-# What a native shell links, less the shell (step 11 of
+# What the native shells link: the AppKit program, and the program of the
+# tools' tests, which stands for the shells that are not there (step 11 of
 # doc/nexttoonz_phase3_canvas.md).
 if [ -d "$repo/build/noqt" ]; then
   "$repo/ci-scripts/check_core_links.sh" --product \
+      "$repo/build/noqt/toonz/sources/appkit/NextToonzNative.app" \
       "$repo/build/noqt/toonz/sources/tests/unit/tnztools/nexttoonz_tools_tests" > "$out/product-links.log" 2>&1
   rc=$?
   echo "product links: rc $rc"; tail -5 "$out/product-links.log"
@@ -88,6 +92,13 @@ if [ $appdrive = 1 ]; then
     rc=$?
     echo "appdrive: rc $rc"; grep -v ": [0-9]* steps, done$" "$out/appdrive.log" | tail -30
     [ $rc = 0 ] || failed="$failed appdrive"
+    native=$repo/build/dev/toonz/sources/appkit/NextToonzNative.app
+    { "$py" "$repo/tools/appdrive/native.py" --check "$native" "$out/native" &&
+      "$py" "$repo/tools/appdrive/native.py" --ratio 1 "$app" "$native" "$out/native-1x" &&
+      "$py" "$repo/tools/appdrive/native.py" --ratio 2 "$app" "$native" "$out/native-2x"; } > "$out/native.log" 2>&1
+    rc=$?
+    echo "native: rc $rc"; grep -E "differs|DIFFERENT|with a problem$" "$out/native.log" | tail -10
+    [ $rc = 0 ] || failed="$failed native"
   fi
 fi
 

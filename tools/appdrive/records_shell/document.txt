@@ -1,0 +1,40 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+view
+  returned 1280 x 776, ratio 1, view 2 0 0 0 2 0
+menu Undo
+current 0 0
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+menu Open Scene…
+  ASKED for a file to open
+reply Cancel
+file reference_project/scenes/raster_basic.tnz
+menu Open Scene…
+  ASKED for a file to open
+  ASKED The scene /private/tmp/nt_appdrive_native/reference_project/scenes/raster_basic.tnz doesn't exist. |  [OK]
+reply Cancel
+menu New Scene
+  ASKED Do you want to save the changes you made to the scene “vector_basic”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+menu Undo
+  history: 0 of 1 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+menu Redo
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+file reference_project/scenes/saved_as.tnz
+menu Save As…
+  ASKED for a file to save
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+menu Close
+DONE

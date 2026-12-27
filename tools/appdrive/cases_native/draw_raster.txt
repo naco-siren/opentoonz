@@ -1,0 +1,19 @@
+# the brush on a raster level, a hard tip; then an empty column
+scene stage_showcase
+pref levelType raster
+current 0 19
+tool T_Brush
+option Hardness:=100
+option Size=2,8
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+press l - -80,-40 -40,-45 0,-60 40,-50
+undo
+redo
+key Right -
+press l - -100,40 -60,60 -20,45
+undo
+undo
+undo
+redo
+redo
+saveall reference_project/scenes/driven.tnz

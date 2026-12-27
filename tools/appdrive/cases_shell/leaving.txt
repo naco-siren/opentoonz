@@ -1,0 +1,18 @@
+# leaving with something unsaved: every answer; what cannot be saved is said
+scene vector_basic
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+reply Cancel
+menu Close
+reply Cancel
+menu Quit NextToonz Native
+saveall no_such_folder/x.tnz
+saveall reference_project/scenes/x.png
+menu Save
+press l - -80,-40 -40,-45 0,-60 40,-50
+reply Don’t Save
+menu New Scene
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+menu Save
+menu Close
+file reference_project/scenes/new.tnz
+menu Close

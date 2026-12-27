@@ -1,0 +1,60 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+reply Cancel
+menu Close
+  ASKED Do you want to save the changes you made to the scene “vector_basic”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+reply Cancel
+menu Quit NextToonz Native
+  ASKED Do you want to save the changes you made to the scene “vector_basic”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+saveall no_such_folder/x.tnz
+  ASKED /private/tmp/nt_appdrive_native/no_such_folder is an invalid path. |  [OK]
+  returned false
+saveall reference_project/scenes/x.png
+  ASKED /private/tmp/nt_appdrive_native/reference_project/scenes/x.png has an invalid file extension. |  [OK]
+  returned false
+menu Save
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+press l - -80,-40 -40,-45 0,-60 40,-50
+  history: 2 of 2 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-692b1429 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+reply Don’t Save
+menu New Scene
+  ASKED Do you want to save the changes you made to the scene “vector_basic”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+  - level vec_circle
+  - top col 00
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 60b47475
+  history: 0 of 0 
+  scene: dirty 0
+  top: columns 0 frames 0
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 7bdb0abf
+  history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-52c218df[798,507,1103,639]
+  scene: dirty 1
+  top: columns 1 frames 1
+  top col 00: type 0 | A.1
+menu Save
+  ASKED for a file to save
+menu Close
+  ASKED Do you want to save the changes you made to the scene “untitled2”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+  ASKED for a file to save
+file reference_project/scenes/new.tnz
+menu Close
+  ASKED Do you want to save the changes you made to the scene “untitled2”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+  ASKED for a file to save
+DONE

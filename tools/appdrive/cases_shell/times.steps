@@ -1,0 +1,14 @@
+# how long frames take: native.py --alone --ratio 2 --window 2560x1440 <app> <out> cases_shell/times.steps
+scene stage_showcase
+pref levelType vector
+current 0 19
+tool T_Brush
+stroke 1500 240
+undo
+pan 8 240
+pref levelType toonz
+current 0 20
+stroke 1500 240
+undo
+menu Fit to Window
+pan 8 240
