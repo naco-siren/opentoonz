@@ -713,10 +713,12 @@ public:
   ViewerPicture::Options m_options;
 
   void step(const std::string &what, ViewerPicture::Tiles::What kind,
-            bool andAround = false) {
+            bool andAround                        = false,
+            const ViewerPicture::Changes &changes = ViewerPicture::Changes()) {
     const int made   = m_store.made;
     const auto start = Clock::now();
-    ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), m_row, m_options, kind));
+    ASSERT_TRUE(
+        m_tiles.draw(m_size, m_scene.get(), m_row, m_options, kind, changes));
     time(what + ", the calling thread", since(start));
     m_tiles.finish();
     if (m_store.made != made)
@@ -724,6 +726,91 @@ public:
     if (andAround) m_tiles.finish(true);
   }
 };
+
+class TileDragBench : public TileBench {};
+
+// A large selection is dragged, with \p closer copies of the columns below
+TEST_P(TileDragBench, Frames) {
+  const Move &m                      = GetParam();
+  m_size                             = m.size;
+  const TTool::ToolTargetType target = m.what == Move::Pan ? TTool::VectorImage
+                                       : m.what == Move::Zoom
+                                           ? TTool::ToonzImage
+                                           : TTool::RasterImage;
+  makeScene(target, 3);
+  TXsheet *xsh  = m_scene->getXsheet();
+  const int own = xsh->getColumnCount() - 1;
+  // (what is worked on is to stay the last)
+  for (int k = 1; k < int(m.closer); ++k)
+    for (int c = 0; c < own; ++c) {
+      xsh->insertColumn(own);
+      xsh->setCell(0, own, xsh->getCell(0, c));
+      xsh->getStageObject(TStageObjectId::ColumnId(own))
+          ->setOffset(TPointD(0.1 * k, 0.07 * k));
+    }
+  const int top = xsh->getColumnCount() - 1;
+  app().column.setColumnIndex(top);
+  app().object.setObjectId(TStageObjectId::ColumnId(top));
+  use(T_Selection, target);
+  if (HasFatalFailure()) return;
+  app().tool.onImageChanged(imageType(target));
+  setView(TScale(fittingZoom()));
+  viewer().invalidated = [this](const TRectD &rect) {
+    if (rect.isEmpty()) m_dirtyAll = true;
+    m_dirty = m_dirty.isEmpty() ? rect : m_dirty + rect;
+  };
+  TToolRaster::install(nullptr);
+  m_options.view      = viewer().view;
+  m_options.colorCard = true;
+  m_options.column    = top;
+
+  const auto show = [&] {
+    ViewerPicture::Changes changes;
+    const TImageP image = m_tool->getImage(false);
+    changes.image       = image.getPointer();
+    if (!m_dirtyAll) changes.where = m_dirty.enlarge(3);
+    const bool isAll = m_dirtyAll;
+    m_dirtyAll       = false;
+    m_dirty          = TRectD();
+
+    step("a step",
+         isAll ? ViewerPicture::Tiles::All : ViewerPicture::Tiles::Some, false,
+         changes);
+  };
+  ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), 0, m_options,
+                           ViewerPicture::Tiles::All));
+  m_tiles.finish(true);
+  set("Type:", L"Rectangular");
+  move(TPointD(-600, -330));
+  down(TPointD(-600, -330));
+  drag(TPointD(0, 0));
+  drag(TPointD(600, 330));
+  up(TPointD(600, 330));
+  TPointD hold(3, 2);
+  if (const TVectorImageP vi = xsh->getCell(0, top).getImage(false)) {
+    const TThickPoint p =
+        vi->getStroke(vi->getStrokeCount() / 2 + 9)->getPoint(0.5);
+    hold = TPointD(p.x, p.y);
+  }
+  move(hold);
+  down(hold);
+  std::size_t most = 0;
+  for (int i = 1; i <= 120; ++i) {
+    const double t   = 2 * M_PI * i / 120;
+    const auto start = Clock::now();
+    drag(hold + TPointD(280 * std::sin(t), 150 * std::sin(2 * t)));
+    time("event: the tool", since(start));
+    show();
+    if (HasFatalFailure()) return;
+    most = std::max(most, m_tiles.copyBytes());
+    if (i == 3) forgetTimes();
+  }
+  up(hold);
+  report(std::string(m.name) + ", " + std::to_string(top + 1) + " columns, " +
+         std::to_string(most >> 20) + " MB of copies (ms)");
+  viewer().invalidated = nullptr;
+  m_tool->onDeactivate();
+}
 
 TEST_P(TileBench, Tiles) {
   const Move &m = GetParam();
@@ -811,6 +898,19 @@ INSTANTIATE_TEST_SUITE_P(
                       Move{"tiles_heavy_5k", Move::Turn, 1, k5K},
                       Move{"tiles_scenes_5k", Move::Frame, 1, k5K},
                       Move{"tiles_ipad", Move::Pan, 1, kIpad}),
+    [](const ::testing::TestParamInfo<Move> &info) {
+      return std::string(info.param.name);
+    });
+
+INSTANTIATE_TEST_SUITE_P(
+    , TileDragBench,
+    ::testing::Values(Move{"tiles_selection_vector_5k", Move::Pan, 1, k5K},
+                      Move{"tiles_selection_toonz_5k", Move::Zoom, 1, k5K},
+                      Move{"tiles_selection_colour_5k", Move::Turn, 1, k5K},
+                      Move{"tiles_selection_vector_many_5k", Move::Pan, 4, k5K},
+                      Move{"tiles_selection_toonz_many_5k", Move::Zoom, 4, k5K},
+                      Move{"tiles_selection_colour_many_5k", Move::Turn, 4,
+                           k5K}),
     [](const ::testing::TestParamInfo<Move> &info) {
       return std::string(info.param.name);
     });
