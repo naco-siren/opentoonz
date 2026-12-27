@@ -13,6 +13,7 @@
 #include "toonz/stageparts.h"
 #include "toonz/withoutopengl.h"
 #include "tcanvasutil.h"
+#include "tparallel.h"
 #include "trop.h"
 #include "tvectorrasterizer.h"
 
@@ -244,9 +245,26 @@ TRaster32P window(const TRaster32P &ras, const TCanvasIRect &r) {
   return ras->extract(r.x0, r.y0, r.x1 - 1, r.y1 - 1);
 }
 
+// Calls paint() with bands of the rectangle, from several threads.
+template <class Paint>
+void inBands(const TCanvasIRect &rect, Paint paint) {
+  if (rect.isEmpty()) return;
+  TParallel::forRows(rect.y0, rect.y1, rect.width(), [&](int from, int to) {
+    paint(TCanvasIRect(rect.x0, from, rect.x1, to));
+  });
+}
+
 void copyRect(const TRaster32P &to, const TRaster32P &from,
               const TCanvasIRect &rect) {
-  if (!rect.isEmpty()) TRop::copy(window(to, rect), window(from, rect));
+  inBands(rect, [&](const TCanvasIRect &band) {
+    TRop::copy(window(to, band), window(from, band));
+  });
+}
+
+void fillRect(const TRaster32P &ras, const TCanvasIRect &rect,
+              const TPixel32 &color) {
+  inBands(rect,
+          [&](const TCanvasIRect &band) { window(ras, band)->fill(color); });
 }
 
 // For a rectangle that is a large part of the view it pays to keep what is
@@ -254,6 +272,8 @@ void copyRect(const TRaster32P &to, const TRaster32P &from,
 const int kLarge = 16;  // a sixteenth
 // Each is as large as the view.
 const int kMaxLayers = 4;
+// Nine pictures of 5120 x 2880, all there can be of half that size.
+const std::size_t kMemoryLimit = std::size_t(512) << 20;
 
 }  // namespace
 
@@ -270,10 +290,12 @@ struct ViewerPicture::Kept::Imp {
   TCanvasTrace::Calls m_underCalls, m_overCalls;
   Stage::FrameParts m_parts;
 
-  TRaster32P m_under;          // the background, the table, the colour card
   TRaster32P m_base;           // the whole picture but for the tool
   TRaster32P m_picture;        // and with it
-  TRaster32P m_work, m_group;  // drawn on, nothing in them is kept
+  TRaster32P m_work, m_group;  // drawn on, nothing in them is kept; the
+                               // second only if there are rasters
+  TRaster32P m_under;          // the background, the table, the colour card:
+  bool m_isUnderValid = false;  // made when a part is drawn again
   TCanvasIRect m_tool;         // where the tool drew the last time
   TCanvasIRect m_changed;
 
@@ -282,6 +304,16 @@ struct ViewerPicture::Kept::Imp {
   Stage::FrameRange m_below;  // m_to of them
   TRaster32P m_belowFrame;
   std::map<int, TRaster32P> m_layers;
+
+  std::size_t m_memoryLimit = kMemoryLimit;
+  std::size_t memoryOf(int pictures) const {
+    return std::size_t(m_size.lx) * m_size.ly * sizeof(TPixel32) * pictures;
+  }
+  int pictureCount() const;
+  //! Whether there may be as many more as that.
+  bool isRoomFor(int pictures) const {
+    return memoryOf(pictureCount() + pictures) <= m_memoryLimit;
+  }
 
   void resize(const TDimension &size);
   void forgetLayers();
@@ -298,6 +330,14 @@ void ViewerPicture::Kept::Imp::forgetLayers() {
   m_layers.clear();
 }
 
+int ViewerPicture::Kept::Imp::pictureCount() const {
+  int count = (int)m_layers.size();
+  for (const TRaster32P &ras : {m_base, m_picture, m_work, m_group, m_under,
+                                m_belowFrame, m_below.m_group})
+    count += ras ? 1 : 0;
+  return count;
+}
+
 void ViewerPicture::Kept::Imp::resize(const TDimension &size) {
   if (m_picture && m_size == size) return;
   m_size    = size;
@@ -305,7 +345,10 @@ void ViewerPicture::Kept::Imp::resize(const TDimension &size) {
   m_isValid = false;
   m_tool    = TCanvasIRect();
   forgetLayers();
-  for (TRaster32P *ras : {&m_under, &m_base, &m_picture, &m_work, &m_group})
+  m_group = m_under = TRaster32P();
+  // the old ones first: not both at the same time
+  for (TRaster32P *ras : {&m_base, &m_picture, &m_work}) *ras = TRaster32P();
+  for (TRaster32P *ras : {&m_base, &m_picture, &m_work})
     *ras = TRaster32P(size);
 }
 
@@ -379,12 +422,12 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
   bool sameKinds  = count == (int)m_parts.m_parts.size();
   for (int i = 0; sameKinds && i < count; ++i)
     sameKinds = parts.m_parts[i].m_kind == m_parts.m_parts[i].m_kind;
-  int first                 = 0;  // the lowest part that has changed
-  TCanvasIRect underChanged = m_all;
+  int first = 0;  // the lowest part that has changed
   std::vector<bool> isSame(count, false);
   if (sameView && sameKinds) {
-    underChanged = TCanvasTrace::difference(m_underCalls, under.calls());
-    changed = uniteRects(underChanged,
+    changed = TCanvasTrace::difference(m_underCalls, under.calls());
+    if (!changed.isEmpty()) m_isUnderValid = false;
+    changed = uniteRects(changed,
                          TCanvasTrace::difference(m_overCalls, over.calls()));
     first   = count;
     for (int i = count - 1; i >= 0; --i) {
@@ -396,8 +439,10 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
       first   = i;
       m_layers.erase(i);
     }
-  } else
+  } else {
     forgetLayers();
+    m_isUnderValid = false;
+  }
   if (m_below.m_to > first) m_below.m_to = 0, m_below.m_isGroupOpen = false;
 
   parts.m_before = nullptr;
@@ -411,24 +456,34 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
   m_isValid      = true;
   if (changed.isEmpty()) return true;
 
+  const bool isRaster = std::any_of(
+      m_parts.m_parts.begin(), m_parts.m_parts.end(),
+      [](const auto &part) { return part.m_kind == Stage::FramePart::Pixels; });
+  if (!isRaster)
+    m_group = TRaster32P();
+  else if (!m_group)
+    m_group = TRaster32P(m_size);
+
   if (sameView && sameKinds && area(changed) > area(m_all) / kLarge) {
-    if (m_below.m_to < first) {
+    const int toKeepBelow =
+        (m_belowFrame ? 0 : 1) + (isRaster && !m_below.m_group ? 1 : 0);
+    if (m_below.m_to < first && isRoomFor(toKeepBelow)) {
       // the parts from the last ones below up to this one, on top of them
       Stage::FrameRange range = m_below;
       range.m_from            = m_below.m_to;
       range.m_to              = first;
       range.m_only            = TRect(m_size);
-      if (!m_belowFrame) {
-        m_belowFrame  = TRaster32P(m_size);
-        range.m_group = TRaster32P(m_size);
-      }
-      if (range.m_from == 0) m_belowFrame->clear();
+      if (!m_belowFrame) m_belowFrame = TRaster32P(m_size);
+      if (isRaster && !range.m_group) range.m_group = TRaster32P(m_size);
+      if (range.m_from == 0)
+        fillRect(m_belowFrame, m_all, TPixel32::Transparent);
       visit(m_belowFrame, nullptr, &range, Leave);
+      if (!range.m_isGroupOpen) range.m_group = TRaster32P();
       m_below = range;
     }
     for (int i = first + 1; i < count; ++i) {
       if (!isSame[i] || !m_parts.m_parts[i].m_canBeLayer || m_layers.count(i) ||
-          (int)m_layers.size() >= kMaxLayers)
+          (int)m_layers.size() >= kMaxLayers || !isRoomFor(1))
         continue;
       Stage::FrameRange range;
       range.m_from  = i;
@@ -440,14 +495,25 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
     }
   }
 
-  // Around the scene, below it
-  if (!underChanged.isEmpty()) {
-    window(m_work, underChanged)->fill(options.background);
-    TVectorRasterizer::drawOnCanvas(m_work, [&](TCanvas &canvas) {
-      TCanvasPart part(canvas, underChanged);
-      around.drawUnder(part);
-    });
-    copyRect(m_under, m_work, underChanged);
+  // Around the scene, below it. To draw a part of that takes as long as to
+  // draw all of it, which is a few large rectangles: it is drawn once.
+  const bool isWhole   = area(changed) == area(m_all);
+  const auto drawUnder = [&](const TRaster32P &ras) {
+    fillRect(ras, m_all, options.background);
+    TVectorRasterizer::drawOnCanvas(
+        ras, [&](TCanvas &canvas) { around.drawUnder(canvas); });
+  };
+  if (isWhole)
+    drawUnder(m_base);
+  else {
+    if (!m_under && isRoomFor(1)) m_under = TRaster32P(m_size);
+    if (!m_under)
+      drawUnder(m_work);
+    else if (!m_isUnderValid) {
+      drawUnder(m_under);
+      m_isUnderValid = true;
+    }
+    copyRect(m_base, m_under ? m_under : m_work, changed);
   }
 
   // The scene, on a layer of its own as in ToonzScene::drawFrame()
@@ -461,19 +527,19 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
     if (m_below.m_isGroupOpen) copyRect(m_group, m_below.m_group, changed);
     range.m_isGroupOpen = m_below.m_isGroupOpen;
   } else
-    window(m_work, changed)->clear();
+    fillRect(m_work, changed, TPixel32::Transparent);
   visit(m_work, nullptr, &range, Put);
-  copyRect(m_base, m_under, changed);
   TRop::over(window(m_base, changed), window(m_work, changed));
 
   // Around it, above it
   if (!intersectRects(TCanvasTrace::bounds(m_overCalls), changed).isEmpty()) {
-    copyRect(m_work, m_base, changed);
-    TVectorRasterizer::drawOnCanvas(m_work, [&](TCanvas &canvas) {
-      TCanvasPart part(canvas, changed);
-      around.drawOver(part);
-    });
-    copyRect(m_base, m_work, changed);
+    if (!isWhole) copyRect(m_work, m_base, changed);
+    TVectorRasterizer::drawOnCanvas(isWhole ? m_base : m_work,
+                                    [&](TCanvas &canvas) {
+                                      TCanvasPart part(canvas, changed);
+                                      around.drawOver(part);
+                                    });
+    if (!isWhole) copyRect(m_base, m_work, changed);
   }
   if (missing) WithoutOpenGl::report(missing);
   return true;
@@ -520,4 +586,17 @@ TRect ViewerPicture::Kept::changed() const {
   return fromCanvas(m_imp->m_changed);
 }
 
-void ViewerPicture::Kept::clear() { m_imp.reset(new Imp); }
+void ViewerPicture::Kept::setMemoryLimit(std::size_t bytes) {
+  m_imp->m_memoryLimit = bytes;
+  if (!m_imp->isRoomFor(0)) m_imp->forgetLayers();
+}
+
+std::size_t ViewerPicture::Kept::memory() const {
+  return m_imp->memoryOf(m_imp->pictureCount());
+}
+
+void ViewerPicture::Kept::clear() {
+  const std::size_t limit = m_imp->m_memoryLimit;
+  m_imp.reset(new Imp);
+  m_imp->m_memoryLimit = limit;
+}

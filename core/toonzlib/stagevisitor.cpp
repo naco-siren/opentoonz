@@ -57,6 +57,7 @@
 #include "toonz/viewer/viewer3d.h"
 #include "toonz/withoutopengl.h"
 #include "tcanvasutil.h"
+#include "tparallel.h"
 #include "tvectorcanvas.h"
 #include "tvectorrasterizer.h"
 
@@ -768,7 +769,11 @@ void RasterPainter::keepRasterImages() {
   const TRaster32P group = m_range->m_group;
   TRect only             = m_range->m_only;
   group->lock();
-  if (!m_range->m_isGroupOpen) group->extract(only)->clear();
+  if (!m_range->m_isGroupOpen)
+    TParallel::forRows(
+        only.y0, only.y1 + 1, only.getLx(), [&](int from, int to) {
+          group->extract(only.x0, from, only.x1, to - 1)->clear();
+        });
   stackNodes(group, TPoint(), &only);
   group->unlock();
   m_range->m_isGroupOpen = true;

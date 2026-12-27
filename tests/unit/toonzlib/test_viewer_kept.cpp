@@ -271,6 +271,10 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
 
   m_options.view = TScale(real(0.4, 2.5)) * TRotation(whole(2) * real(0, 90));
   look({}, "at first");
+  // with room for what is below and above, for some of it, and for none
+  const std::size_t one   = std::size_t(kView.lx) * kView.ly * 4;
+  const std::size_t limit = one * (4 + GetParam() % 3 * 3);
+  m_kept.setMemoryLimit(limit);
 
   int column   = 0;
   double asked = 0, answered = 0;
@@ -365,6 +369,7 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
         m_tool = nullptr;
     }
     look(changes, what);
+    EXPECT_LE(m_kept.memory(), limit) << what;
     if (kind < 10 && !changes.where.isEmpty()) answered += m_part;
   }
   // What a tool does somewhere is drawn somewhere: a stroke's or a patch's
