@@ -768,14 +768,11 @@ TEST_P(TileDragBench, Frames) {
     ViewerPicture::Changes changes;
     const TImageP image = m_tool->getImage(false);
     changes.image       = image.getPointer();
+    // (as ShellViewport says it: anywhere in the drawing, if not where)
     if (!m_dirtyAll) changes.where = m_dirty.enlarge(3);
-    const bool isAll = m_dirtyAll;
-    m_dirtyAll       = false;
-    m_dirty          = TRectD();
-
-    step("a step",
-         isAll ? ViewerPicture::Tiles::All : ViewerPicture::Tiles::Some, false,
-         changes);
+    m_dirtyAll = false;
+    m_dirty    = TRectD();
+    step("a step", ViewerPicture::Tiles::Some, false, changes);
   };
   ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), 0, m_options,
                            ViewerPicture::Tiles::All));
