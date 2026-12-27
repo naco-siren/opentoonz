@@ -15,10 +15,6 @@ using namespace Stage;
 
 namespace {
 
-std::size_t bytesOf(const TRasterP &ras) {
-  return std::size_t(ras->getLx()) * ras->getLy() * ras->getPixelSize();
-}
-
 void copyPixels(const TRasterP &to, const TRasterP &from, const TRect &where) {
   const int size = from->getPixelSize();
   TParallel::forRows(where.y0, where.y1 + 1, where.getLx(),
@@ -35,33 +31,46 @@ void copyPixels(const TRasterP &to, const TRasterP &from, const TRect &where) {
 //=============================================================================
 // RasterCopies
 
-std::shared_ptr<TRasterP> RasterCopies::make(const TRasterP &like) {
-  const std::size_t bytes = bytesOf(like);
-  if (*m_bytes + bytes > m_limit) return nullptr;
+std::shared_ptr<TRasterP> RasterCopies::make(const TRasterP &like,
+                                             const TDimension &size) {
+  const std::size_t bytes =
+      std::size_t(size.lx) * size.ly * like->getPixelSize();
+  if (*m_bytes + bytes > m_limit) {
+    // those of the last snapshot that this one has not asked for (yet)
+    letGo();
+    if (*m_bytes + bytes > m_limit) return nullptr;
+  }
   *m_bytes += bytes;
   const auto count = m_bytes;
-  return std::shared_ptr<TRasterP>(
-      new TRasterP(like->create(like->getLx(), like->getLy())),
-      [count, bytes](TRasterP *ras) {
-        *count -= bytes;
-        delete ras;
-      });
+  return std::shared_ptr<TRasterP>(new TRasterP(like->create(size.lx, size.ly)),
+                                   [count, bytes](TRasterP *ras) {
+                                     *count -= bytes;
+                                     delete ras;
+                                   });
 }
 
 void RasterCopies::begin() {
   for (auto &copy : m_copies) copy.second.isUsed = false;
+  for (auto &texture : m_textures) texture.second.isUsed = false;
   for (auto &palette : m_palettes) palette.second.second = false;
 }
 
-void RasterCopies::end() {
+void RasterCopies::letGo() {
   for (auto it = m_copies.begin(); it != m_copies.end();)
     it = it->second.isUsed ? std::next(it) : m_copies.erase(it);
+  for (auto it = m_textures.begin(); it != m_textures.end();)
+    it = it->second.isUsed ? std::next(it) : m_textures.erase(it);
+}
+
+void RasterCopies::end() {
+  letGo();
   for (auto it = m_palettes.begin(); it != m_palettes.end();)
     it = it->second.second ? std::next(it) : m_palettes.erase(it);
 }
 
 void RasterCopies::clear() {
   m_copies.clear();
+  m_textures.clear();
   m_palettes.clear();
 }
 
@@ -85,7 +94,7 @@ std::shared_ptr<const TRasterP> RasterCopies::get(
         copyPixels(*copy.raster, raster, where.whereTile(i));
   } else {
     copy.raster = nullptr;  // an old snapshot's from now on
-    copy.raster = make(raster);
+    copy.raster = make(raster, raster->getSize());
     if (copy.raster) copyPixels(*copy.raster, raster, raster->getBounds());
   }
   raster->unlock();
@@ -95,6 +104,27 @@ std::shared_ptr<const TRasterP> RasterCopies::get(
   }
   copy.tiles = tiles;
   return copy.raster;
+}
+
+std::shared_ptr<const TRasterP> RasterCopies::getTexture(
+    std::uint64_t slot, std::uint64_t content, const TDimension &size,
+    const std::function<void(const TRaster32P &)> &paint) {
+  Texture &texture = m_textures[slot];
+  texture.isUsed   = true;
+  if (texture.raster && (*texture.raster)->getSize() == size) {
+    if (content && texture.content == content) return texture.raster;
+    // (one that a snapshot has stays as it is)
+    if (texture.raster.use_count() != 1) texture.raster = nullptr;
+  } else
+    texture.raster = nullptr;
+  if (!texture.raster) texture.raster = make(TRaster32P(1, 1), size);
+  if (!texture.raster) {
+    m_textures.erase(slot);
+    return nullptr;
+  }
+  texture.content = content;
+  paint(TRaster32P(*texture.raster));
+  return texture.raster;
 }
 
 TPaletteP RasterCopies::get(TPalette *palette) {
@@ -153,11 +183,16 @@ void FrozenFrame::addRaster(const FrozenRaster &raster, int part, int column) {
     item.m_copy = m_copies->get(about.m_image, raster.m_raster, about.m_tiles);
     if (item.m_copy)
       item.m_raster.m_raster = *item.m_copy;
-    else if (std::find(m_sharedColumns.begin(), m_sharedColumns.end(),
-                       column) == m_sharedColumns.end())
-      m_sharedColumns.push_back(column);
+    else
+      setShared(column);
   }
   m_items.push_back(std::move(item));
+}
+
+void FrozenFrame::setShared(int column) {
+  if (std::find(m_sharedColumns.begin(), m_sharedColumns.end(), column) ==
+      m_sharedColumns.end())
+    m_sharedColumns.push_back(column);
 }
 
 void FrozenFrame::endRasters() {

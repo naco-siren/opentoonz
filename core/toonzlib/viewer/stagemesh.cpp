@@ -9,6 +9,7 @@
 #include "tropcm.h"
 #include "ttoonzimage.h"
 #include "tvectorimage.h"
+#include "tvectorcanvas.h"
 #include "tvectorrasterizer.h"
 #include "tvectorrenderdata.h"
 
@@ -16,6 +17,7 @@
 #include "ext/plasticskeletondeformation.h"
 #include "ext/plasticvisualsettings.h"
 
+#include "toonz/frozenframe.h"
 #include "toonz/onionskinmask.h"
 #include "toonz/preferences.h"
 #include "toonz/stage.h"
@@ -126,8 +128,42 @@ void drawEdges(TCanvas &canvas, const TMeshImage &image,
 // Textures
 
 struct Texture {
-  TRaster32P raster;  // premultiplied
-  TAffine toImage;    // from its pixels to the image's coordinates
+  TDimension size;  // empty: there is nothing to draw
+  TAffine toImage;  // from its pixels to the image's coordinates
+  // Another number when the pixels are to be others; 0: not known
+  std::uint64_t content = 0;
+  // Draws it, premultiplied, on a raster of that size that is clear
+  std::function<void(const TRaster32P &)> paint;
+};
+
+template <typename T>
+std::uint64_t hashOf(const T &value, std::uint64_t h = 0) {
+  return canvasHash(&value, sizeof value, h);
+}
+
+// The pixels of a raster and what kind they are.
+std::uint64_t hashOf(const TRasterP &ras) {
+  const int about[] = {ras->getLx(), ras->getLy(), ras->getPixelSize()};
+  std::uint64_t h   = hashOf(about);
+  ras->lock();
+  for (int y = 0; y < ras->getLy(); ++y)
+    h = canvasHash(ras->getRawData(0, y),
+                   std::size_t(ras->getLx()) * ras->getPixelSize(), h);
+  ras->unlock();
+  return h;
+}
+
+// For as long as it is there, a palette is in one of its frames.
+class PaletteAt {
+  TPalette *m_palette;
+  int m_oldFrame;
+
+public:
+  PaletteAt(TPalette *palette, int frame)
+      : m_palette(palette), m_oldFrame(palette->getFrame()) {
+    palette->setFrame(frame);
+  }
+  ~PaletteAt() { m_palette->setFrame(m_oldFrame); }
 };
 
 // The scale at which something as large as \p box is drawn on a raster, for
@@ -137,12 +173,11 @@ double textureScale(const TRectD &box, double scale) {
                    kMaxTexture / std::max(1.0, box.getLy())});
 }
 
-// A raster over \p box, and the affine from the image to its pixels.
+// One over \p box, and the affine from the image to its pixels.
 Texture overBox(const TRectD &box, double scale, TAffine &toPixels) {
   Texture texture;
-  texture.raster = TRaster32P(std::max(1, tceil(box.getLx() * scale)),
-                              std::max(1, tceil(box.getLy() * scale)));
-  texture.raster->clear();
+  texture.size    = TDimension(std::max(1, tceil(box.getLx() * scale)),
+                               std::max(1, tceil(box.getLy() * scale)));
   toPixels        = TScale(scale) * TTranslation(-box.getP00());
   texture.toImage = toPixels.inv();
   return texture;
@@ -168,14 +203,15 @@ Texture textureOf(const Stage::Player &player, double scale) {
     if (box.isEmpty()) return texture;
     TAffine toPixels;
     texture = overBox(box, textureScale(box, scale), toPixels);
-    ImagePainter::VisualSettings vs;
-    vs.m_plasticVisualSettings.m_drawMeshesWireframe = false;
-    const TPointD centre = texture.raster->getCenterD();
-    ToonzScene::drawFrame(texture.raster,
-                          TTranslation(-centre) * toPixels * toCamera, vs,
-                          false, [&](Stage::RasterPainter &painter) {
-                            Stage::visit(painter, xsh->getScene(), xsh, frame);
-                          });
+    texture.paint = [=](const TRaster32P &ras) {
+      ImagePainter::VisualSettings vs;
+      vs.m_plasticVisualSettings.m_drawMeshesWireframe = false;
+      ToonzScene::drawFrame(
+          ras, TTranslation(-ras->getCenterD()) * toPixels * toCamera, vs,
+          false, [&](Stage::RasterPainter &painter) {
+            Stage::visit(painter, xsh->getScene(), xsh, frame);
+          });
+    };
     return texture;
   }
 
@@ -185,13 +221,25 @@ Texture textureOf(const Stage::Player &player, double scale) {
     if (vi->getStrokeCount() == 0 || box.isEmpty()) return texture;
     TAffine toPixels;
     texture = overBox(box, textureScale(box, scale), toPixels);
-    TPalette *palette  = vi->getPalette();
-    const int oldFrame = palette->getFrame();
-    palette->setFrame(player.m_frame);
-    TVectorRenderData rd(TVectorRenderData::ProductionSettings(), toPixels,
-                         TRect(), palette);
-    TVectorRasterizer::draw(texture.raster, vi.getPointer(), rd);
-    palette->setFrame(oldFrame);
+    const int frame     = player.m_frame;
+    const auto settings = [=] {
+      return TVectorRenderData(TVectorRenderData::ProductionSettings(),
+                               toPixels, TRect(), vi->getPalette());
+    };
+    const PaletteAt at(vi->getPalette(), frame);
+    const TVectorRenderData rd = settings();
+    // (what cannot be drawn on a canvas leaves it empty)
+    if (tcanvasCanDraw(rd, vi.getPointer())) {
+      TCanvasTrace trace(toCanvas(TRect(texture.size)));
+      tcanvasDraw(trace, rd, vi.getPointer());
+      texture.content = hashOf(texture.size.lx, hashOf(texture.size.ly));
+      for (const TCanvasTrace::Call &call : trace.takeCalls())
+        texture.content = hashOf(call.what, texture.content);
+    }
+    texture.paint = [=](const TRaster32P &ras) {
+      const PaletteAt at(vi->getPalette(), frame);
+      TVectorRasterizer::draw(ras, vi.getPointer(), settings());
+    };
     return texture;
   }
 
@@ -199,29 +247,43 @@ Texture textureOf(const Stage::Player &player, double scale) {
   TPoint offset;
   if (const TRasterImageP ri = image) {
     const TRasterP from = ri->getRaster();
-    texture.raster      = from;
-    if (!texture.raster) {
-      texture.raster = TRaster32P(from->getSize());
-      TRop::convert(texture.raster, from);
-    }
+    if (!from) return texture;
+    texture.size    = from->getSize();
+    texture.content = hashOf(from);
+    texture.paint   = [=](const TRaster32P &ras) {
+      if (const TRaster32P from32 = from)
+        ras->copy(from32);
+      else
+        TRop::convert(ras, from);
+    };
     subsampling = ri->getSubsampling();
     offset      = ri->getOffset();
   } else if (const TToonzImageP ti = image) {
     const TRasterCM32P from = ti->getRaster();
+    if (!from) return texture;
     TPalette *palette       = ti->getPalette();
     if (!palette) return texture;
-    texture.raster     = TRaster32P(from->getSize());
-    const int oldFrame = palette->getFrame();
-    palette->setFrame(player.m_frame);
-    TRop::convert(texture.raster, from, palette);
-    palette->setFrame(oldFrame);
+    const int frame = player.m_frame;
+    texture.size    = from->getSize();
+    texture.content = hashOf(TRasterP(from));
+    {
+      const PaletteAt at(palette, frame);
+      for (int i = 0; i < palette->getStyleCount(); ++i)
+        texture.content =
+            hashOf(palette->getStyle(i)->getAverageColor(), texture.content);
+    }
+    texture.paint = [=](const TRaster32P &ras) {
+      const PaletteAt at(palette, frame);
+      TRop::convert(ras, from, palette);
+    };
     subsampling = ti->getSubsampling();
     offset      = ti->getOffset();
   } else
     return texture;
   texture.toImage =
       TScale(subsampling) *
-      TTranslation(convert(offset) - texture.raster->getCenterD());
+      TTranslation(convert(offset) -
+                   TPointD(0.5 * texture.size.lx, 0.5 * texture.size.ly));
   return texture;
 }
 
@@ -311,21 +373,22 @@ void StageMesh::draw(TCanvas &canvas, TMeshImage *mi,
 
 //-----------------------------------------------------------------------------
 
-void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
+bool StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
                              const Stage::Player &player,
-                             const TAffine &viewAff) {
+                             const TAffine &viewAff,
+                             Stage::RasterCopies *textures) {
   // The mesh and its deformation, the parent column's
   const TXshCell &cell =
       player.m_xsh->getCell(player.m_frame, obj->getParent().getIndex());
   TXshSimpleLevel *meshLevel = cell.getSimpleLevel();
-  if (!meshLevel) return;
+  if (!meshLevel) return true;
   const TMeshImageP mi = meshLevel->getFrame(cell.getFrameId(), false);
-  if (!mi) return;
+  if (!mi) return true;
 
   TStageObject *parent = player.m_xsh->getStageObject(obj->getParent());
   const PlasticSkeletonDeformationP &deformation =
       parent->getPlasticSkeletonDeformation();
-  if (!deformation) return;
+  if (!deformation) return true;
   const double frame = parent->paramsTime(player.m_frame);
 
   // From one's coordinates to the other's
@@ -336,7 +399,7 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
     dpi.x = dpi.y = Stage::inch;
 
   const TAffine imageToMeshColumn = obj->getLocalPlacement(player.m_frame);
-  if (std::fabs(imageToMeshColumn.det()) < 1e-6) return;
+  if (std::fabs(imageToMeshColumn.det()) < 1e-6) return true;
   const TAffine meshColumnToImage = imageToMeshColumn.inv();
   const TAffine meshToColumn =
       TScale(Stage::inch / meshDpi.x, Stage::inch / meshDpi.y);
@@ -351,14 +414,12 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
       std::sqrt(std::fabs((viewAff * player.m_placement).det() /
                           worldToImage.det() * canvas.transform().det()));
   const Texture texture = textureOf(player, scale);
-  if (!texture.raster) return;
-  TRaster32P padded(texture.raster->getLx() + 2, texture.raster->getLy() + 2);
-  padded->clear();
-  padded->extract(1, 1, texture.raster->getLx(), texture.raster->getLy())
-      ->copy(texture.raster);
+  if (texture.size.lx <= 0 || texture.size.ly <= 0) return true;
 
   // How opaque it is, and the onion skin's colour
   double opacity = 1;
+  bool isTinted  = false;
+  TPixel32 onion;
   if (player.m_onionSkinDistance != c_noOnionSkin) {
     if (player.m_onionSkinDistance != 0) {
       TPixel32 front, back;
@@ -368,7 +429,8 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
                     ? player.m_onionSkinOpacity
                     : 1.0 - OnionSkinMask::getOnionSkinFade(
                                 player.m_onionSkinDistance);
-      tint(padded, player.m_onionSkinDistance < 0 ? back : front, opacity);
+      onion    = player.m_onionSkinDistance < 0 ? back : front;
+      isTinted = true;
     }
   } else
     opacity = player.m_opacity / 255.0;
@@ -390,7 +452,34 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
       mesh.uvs.push_back(toCanvas(meshToImage * from.vertex(i).P()));
     }
   });
-  if (!mesh.isValid()) return;
+  if (!mesh.isValid()) return true;
+
+  const TDimension size(texture.size.lx + 2, texture.size.ly + 2);
+  const auto paintTexture = [&](const TRaster32P &ras) {
+    ras->clear();
+    texture.paint(ras->extract(1, 1, texture.size.lx, texture.size.ly));
+    if (isTinted) tint(ras, onion, opacity);
+  };
+  std::uint64_t content = texture.content;
+  if (content && isTinted) content = hashOf(opacity, hashOf(onion, content));
+  std::shared_ptr<const TRasterP> kept;
+  if (textures) {
+    // one for each column and drawing, whatever the frame
+    const TXshCell &own =
+        player.m_xsh->getCell(player.m_frame, player.m_column);
+    const void *level = own.m_level.getPointer();
+    const int which[] = {own.getFrameId().getNumber(), player.m_column,
+                         player.m_onionSkinDistance};
+    kept = textures->getTexture(hashOf(level, hashOf(which)), content, size,
+                                paintTexture);
+  }
+  TRaster32P padded;
+  if (kept)
+    padded = *kept;
+  else {
+    padded = TRaster32P(size);
+    paintTexture(padded);
+  }
 
   padded->lock();
   TCanvasPaint paint(TCanvasColor(1.f, 1.f, 1.f, (float)opacity));
@@ -401,6 +490,11 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
   shader.image.height        = padded->getLy();
   shader.image.rowBytes      = std::ptrdiff_t(padded->getWrap()) * 4;
   shader.image.premultiplied = true;
+  shader.image.content       = content;
+  if (textures)  // (without, whoever keeps the image copies it)
+    shader.image.keepAlive =
+        kept ? std::shared_ptr<const void>(kept, padded->getRawData())
+             : std::make_shared<TRaster32P>(padded);
   shader.imageToLocal        = toCanvas(texture.toImage * TTranslation(-1, -1));
   shader.tile                = TCanvasTile::Clamp;
   shader.filter              = TCanvasFilter::Linear;
@@ -410,4 +504,5 @@ void StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
   canvas.drawMesh(mesh, paint);
   canvas.restore();
   padded->unlock();
+  return !textures || kept;
 }

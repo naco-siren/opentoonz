@@ -12,6 +12,7 @@
 // or a TRaster converts at the call site.
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -177,6 +178,10 @@ struct TCanvasImage {
   int height              = 0;
   std::ptrdiff_t rowBytes = 0;
   bool premultiplied      = true;
+  //! Not 0: a number that is another one as soon as the pixels are others
+  //! (canvasHash() of what they are made from), so that nobody has to compare
+  //! them.
+  std::uint64_t content = 0;
 
   bool isEmpty() const { return !pixels || width <= 0 || height <= 0; }
 };

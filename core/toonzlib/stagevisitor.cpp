@@ -963,10 +963,14 @@ void RasterPainter::onImage(const Stage::Player &player) {
   if (obj && !m_vs.m_forSceneIcon && m_target) {
     if (!nextPart()) return;
     flushRasterImages();
+    bool isKept = true;
     if (!onTarget([&](TCanvas &canvas) {
-          StageMesh::drawDeformed(canvas, obj, player, m_viewAff);
+          isKept = StageMesh::drawDeformed(canvas, obj, player, m_viewAff,
+                                           m_textures);
         }))
       cannotDraw(WithoutOpenGl::Plastic);
+    else if (m_frozen && !isKept)
+      m_frozen->setShared(player.m_ancestorColumnIndex);
   } else if (obj && !m_vs.m_forSceneIcon && gl && gl->canDrawPlasticHere()) {
     flushRasterImages();
     gl->drawPlasticDeformedImage(obj, player, m_vs, m_viewAff);
