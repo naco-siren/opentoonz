@@ -169,7 +169,7 @@ def licences(files: set[Path], to: Path) -> list[str]:
     """The texts Homebrew has with the packages these files are of; those without."""
     without = []
     for keg in sorted({Path(*f.parts[:f.parts.index("Cellar") + 3]) for f in files if "Cellar" in f.parts}):
-        texts = [t for t in keg.iterdir() if re.match(r"(?i)(licen[sc]e|copying|copyright|notice)", t.name)]
+        texts = [t for t in keg.iterdir() if re.match(r"(?i)(licen[sc]e|copying|copyright|notice|l?gpl.*\.txt$)", t.name)]
         texts += [t for t in keg.glob("share/doc/**/*") if t.is_file() and re.match(r"(?i)(licen[sc]e|copying)", t.name)]
         for t in texts:
             if t.is_file():
