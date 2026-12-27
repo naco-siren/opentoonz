@@ -18,9 +18,9 @@ tools/bench/palette_frames.py <tcomposer> [--scene 名字 ...] [--frames 96] [--
 - 输出 `results.json`（每次的数据）和 `summary.txt`（中位数、加速比、变体之间省下的时间）。
 - 在 Python 的 venv 里跑（要 numpy、Pillow，`tools/setup/bootstrap.sh` 建的 `local/cache/venv`）。
 
-## `viewer_drags.sh`：画面区里拖动时一帧多久
+## `viewer_drags.sh`：画面区里拖动、平移、换帧时一帧多久
 
-在 5K 大小的画面区里用画笔画、拖选区，同一帧用桌面的 OpenGL、原生壳的 CPU 画布整个画、只画变了的（`ViewerPicture::Kept`）各画一遍，分段计时；拖到最后查一次后两者逐位相同。结果和解读在 `doc/nexttoonz_phase3_canvas.md` 8.5 节。只在 macOS 上有。
+用画笔画、拖选区（多数用例是 5K 大小的画面区），或者平移、缩放、转动视图和换帧（5K、2560×1440、iPad Air 的 2360×1640），同一帧用桌面的 OpenGL、原生壳的 CPU 画布整个画、只画变了的（`ViewerPicture::Kept`）各画一遍，分段计时；拖到最后查一次后两者逐位相同。结果和解读在 `doc/nexttoonz_phase3_canvas.md` 8.5 节。只在 macOS 上有。
 
 ```
 ninja -C build/dev nexttoonz_drag_bench
@@ -28,7 +28,8 @@ tools/bench/viewer_drags.sh build/dev/toonz/sources/tests/unit/tnztools_gl/nextt
     <说明> [用例 ...]
 ```
 
-- 不给用例就跑全部十个，约十分钟。每个用例一个进程，经 `tools/sandbox/run_app.py --guard-only`，碰不到真的设置。
+- 不给用例就跑全部二十五个，约十五分钟。用例名写错会直接失败。每个用例一个进程，经 `tools/sandbox/run_app.py --guard-only`，碰不到真的设置。
 - 机器要空着：先看 `uptime`，别同时编译。结果在 `local/runs/bench-viewer_drags/<日期>_<说明>/results.txt`，开头和结尾各记一次负载。
 - 每行三个数：中位数、95% 分位、最长，单位毫秒。
+- 分给几个线程由 `NEXTTOONZ_THREADS` 定，不设就是处理器数，最多 8；设成 1 是单线程。
 - `pictures/` 里是两条路各画的一张图，用来确认比的是同样的画面。

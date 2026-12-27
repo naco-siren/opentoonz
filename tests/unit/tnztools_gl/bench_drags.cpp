@@ -3,7 +3,8 @@
 // the CPU that the native shells have (section 8.5 of
 // doc/nexttoonz_phase3_canvas.md). Not a test, and not run by ctest: it
 // prints. Build nexttoonz_drag_bench and run it on a machine that does
-// nothing else (tools/bench/README.md).
+// nothing else (tools/bench/README.md). MoveBench is the same for a view that
+// is panned, zoomed or turned, and for the next frame.
 //
 // One scene, one row of pointer positions; after each the same frame is drawn
 // on both paths, and the parts of it are timed; on the CPU twice, whole and
@@ -93,8 +94,7 @@ TImage::Type imageType(TTool::ToolTargetType target) {
 
 }  // namespace
 
-class DragBench : public ToolDrawing,
-                  public ::testing::WithParamInterface<Case> {
+class ViewerBench : public ToolDrawing {
 public:
   TDimension m_size = TDimension(5120, 2880);
   TOfflineGL *m_gl  = nullptr;
@@ -102,6 +102,7 @@ public:
   bool m_dirtyAll = false;
   TRectD m_dirty;
   ViewerPicture::Kept m_kept;
+  int m_row = 0;
 
   std::map<std::string, Times> m_times;
   std::vector<std::string> m_order;
@@ -112,7 +113,8 @@ public:
 
   // A painted background, a drawing of inks and paints, one of 200 strokes:
   // each a level of the camera's size. The one that is worked on is on top.
-  void makeScene(TTool::ToolTargetType top, int columns) {
+  // The drawings are others on each of the \p frames; the background is held.
+  void makeScene(TTool::ToolTargetType top, int columns, int frames = 1) {
     m_scene.reset(new ToonzScene());
     m_scene->load(fixturePath("scenes/vector_basic.tnz"));
     TXsheet *xsh = m_scene->getXsheet();
@@ -121,7 +123,8 @@ public:
     m_scene->getCurrentCamera()->setSize(
         TDimensionD(kCamera.lx / kDpi, kCamera.ly / kDpi));
 
-    const auto add = [&](int type, const wchar_t *name, const TImageP &img) {
+    const auto add = [&](int type, const wchar_t *name,
+                         const std::vector<TImageP> &drawings) {
       TXshSimpleLevel *sl =
           m_scene->createNewLevel(type, name, kCamera, kDpi)->getSimpleLevel();
       TPalette *palette = sl->getPalette();
@@ -129,12 +132,14 @@ public:
         palette->setStyle(1, TPixel32(20, 20, 60));
         while (palette->getStyleCount() < 4)
           palette->addStyle(TPixel32(200, 60 * palette->getStyleCount(), 90));
-        img->setPalette(palette);
       }
-      sl->setFrame(TFrameId(1), img);
       const int column = xsh->getColumnCount();
-      xsh->setCell(0, column, TXshCell(sl, TFrameId(1)));
-      return column;
+      for (int f = 0; f < frames; ++f) {
+        const int d = std::min(f + 1, int(drawings.size()));
+        if (palette) drawings[d - 1]->setPalette(palette);
+        sl->setFrame(TFrameId(d), drawings[d - 1]);
+        xsh->setCell(f, column, TXshCell(sl, TFrameId(d)));
+      }
     };
     const auto background = [&] {
       TRaster32P ras(kCamera);
@@ -144,7 +149,7 @@ public:
                                        y * 255 / ras->getLy(), 255);
       TRasterImageP img(new TRasterImage(ras));
       img->setDpi(kDpi, kDpi);
-      add(OVL_XSHLEVEL, L"background", img);
+      add(OVL_XSHLEVEL, L"background", {img});
     };
     const auto fullColour = [&] {
       TRaster32P ras(kCamera);
@@ -155,14 +160,14 @@ public:
             ras->pixels(y)[x] = TPixel32(90, 40, 160, 255);
       TRasterImageP img(new TRasterImage(ras));
       img->setDpi(kDpi, kDpi);
-      add(OVL_XSHLEVEL, L"painting", img);
+      add(OVL_XSHLEVEL, L"painting", {img});
     };
-    const auto inksAndPaints = [&] {
+    const auto circles = [&](int frame) -> TImageP {
       TRasterCM32P ras(kCamera);
       ras->fill(TPixelCM32(0, 0, 255));
       for (int y = 0; y < ras->getLy(); ++y)
         for (int x = 0; x < ras->getLx(); ++x) {
-          const double cx = std::fmod(x, 240.0) - 120,
+          const double cx = std::fmod(x + 9.0 * frame, 240.0) - 120,
                        cy = std::fmod(y, 270.0) - 135;
           const double d  = std::hypot(cx, cy) - 90;  // circles, filled
           const int tone =
@@ -171,22 +176,33 @@ public:
         }
       TToonzImageP img(new TToonzImage(ras, ras->getBounds()));
       img->setDpi(kDpi, kDpi);
-      add(TZP_XSHLEVEL, L"inks", img);
+      return img;
     };
-    const auto strokes = [&] {
+    const auto inksAndPaints = [&] {
+      std::vector<TImageP> drawings;
+      for (int f = 0; f < frames; ++f) drawings.push_back(circles(f));
+      add(TZP_XSHLEVEL, L"inks", drawings);
+    };
+    const auto lines = [&](int frame) -> TImageP {
       TVectorImageP img(new TVectorImage);
       for (int i = 0; i < 200; ++i) {
         const TPointD at(-850 + 90 * (i % 20), -480 + 100 * (i / 20));
         std::vector<TThickPoint> points;
         for (int k = 0; k < 9; ++k)
-          points.push_back(TThickPoint(
-              at + 34 * TPointD(std::cos(0.9 * k + i), std::sin(1.3 * k + i)),
-              1.5 + (k % 3)));
+          points.push_back(
+              TThickPoint(at + 34 * TPointD(std::cos(0.9 * k + i + 0.2 * frame),
+                                            std::sin(1.3 * k + i)),
+                          1.5 + (k % 3)));
         TStroke *stroke = new TStroke(points);
         stroke->setStyle(1);
         img->addStroke(stroke);
       }
-      add(PLI_XSHLEVEL, L"strokes", img);
+      return img;
+    };
+    const auto strokes = [&] {
+      std::vector<TImageP> drawings;
+      for (int f = 0; f < frames; ++f) drawings.push_back(lines(f));
+      add(PLI_XSHLEVEL, L"strokes", drawings);
     };
 
     if (columns > 1) {
@@ -215,7 +231,7 @@ public:
     return vs;
   }
   void visit(Stage::RasterPainter &painter) {
-    Stage::visit(painter, m_scene.get(), m_scene->getXsheet(), 0);
+    Stage::visit(painter, m_scene.get(), m_scene->getXsheet(), m_row);
   }
   TRectD camera() const { return m_scene->getCurrentCamera()->getStageRect(); }
 
@@ -376,22 +392,49 @@ public:
          100.0 * r.getLx() * r.getLy() / m_size.lx / m_size.ly);
   }
 
+  // The view or the frame is another, and nothing says what of the scene is.
+  // Then the same once more: with nothing to draw, it is the time that
+  // looking for what has changed takes.
+  void drawMoved(const std::string &name) {
+    ViewerPicture::Options options;
+    options.view      = viewer().view;
+    options.colorCard = true;
+    options.meshes    = false;
+    auto start        = Clock::now();
+    ASSERT_TRUE(m_kept.draw(m_size, m_scene.get(), m_row, options));
+    const double ms = since(start);
+    const TRect r   = m_kept.changed();
+    const double copy =
+        r.isEmpty()
+            ? 0
+            : presentPartToGpu(m_kept.picture()->getRawData(), m_size.lx,
+                               m_size.ly, m_size.lx * int(sizeof(TPixel32)),
+                               r.x0, r.y0, r.getLx(), r.getLy());
+    start = Clock::now();
+    ASSERT_TRUE(m_kept.draw(m_size, m_scene.get(), m_row, options));
+    time(name + ": comparing alone", since(start));
+    time(name + ": drawn", ms);
+    time(name + ": copied to the GPU", copy);
+    time(name, ms + copy);
+  }
+
   // It is the picture that drawing everything gives.
-  void checkKept() {
+  void checkKept(bool tool = true) {
     ViewerPicture::Options options;
     options.view      = viewer().view;
     options.colorCard = true;
     options.meshes    = false;
     TRaster32P whole(m_size);
-    ASSERT_TRUE(ViewerPicture::draw(whole, m_scene.get(), 0, options));
-    TVectorRasterizer::drawOnCanvas(whole, [&](TCanvas &canvas) {
-      canvas.concat(
-          TCanvasAffine::translation(0.5 * m_size.lx, 0.5 * m_size.ly));
-      TToolPainter::View view;
-      view.devPixRatio = 2;
-      TToolPainter painter(canvas, view);
-      paint(painter);
-    });
+    ASSERT_TRUE(ViewerPicture::draw(whole, m_scene.get(), m_row, options));
+    if (tool)
+      TVectorRasterizer::drawOnCanvas(whole, [&](TCanvas &canvas) {
+        canvas.concat(
+            TCanvasAffine::translation(0.5 * m_size.lx, 0.5 * m_size.ly));
+        TToolPainter::View view;
+        view.devPixRatio = 2;
+        TToolPainter painter(canvas, view);
+        paint(painter);
+      });
     for (int y = 0; y < m_size.ly; ++y)
       ASSERT_EQ(std::memcmp(whole->pixels(y), m_kept.picture()->pixels(y),
                             m_size.lx * sizeof(TPixel32)),
@@ -415,6 +458,23 @@ public:
     save(m_ras, name + "_canvas");
     m_gl->makeCurrent();
     save(m_gl->getRaster(), name + "_gl");
+  }
+
+  // What the first of these draws has to load is not counted.
+  void forgetTimes() {
+    m_times.clear();
+    m_order.clear();
+  }
+
+  // The camera is 85 % of the view's height or width.
+  double fittingZoom() const {
+    return 0.85 * std::min(double(m_size.lx) / kCamera.lx,
+                           double(m_size.ly) / kCamera.ly);
+  }
+  void setView(const TAffine &view) {
+    viewer().view        = view;
+    viewer().pixelSize   = 1 / std::sqrt(view.det());
+    viewer().devPixRatio = 2;
   }
 
   // The scene again, with one column at a time.
@@ -471,8 +531,7 @@ public:
     drawKept("canvas on the CPU, only what changed", measured);
     if (!measured) {
       drawGl(all, false, "warm");
-      m_times.clear();
-      m_order.clear();
+      forgetTimes();
       return;
     }
     time("event: the tool", ms);
@@ -492,6 +551,9 @@ public:
   }
 };
 
+class DragBench : public ViewerBench,
+                  public ::testing::WithParamInterface<Case> {};
+
 TEST_P(DragBench, Frames) {
   const Case &c = GetParam();
   m_size        = c.size;
@@ -500,12 +562,7 @@ TEST_P(DragBench, Frames) {
   use(toolName, c.target);
   if (HasFatalFailure()) return;
   app().tool.onImageChanged(imageType(c.target));
-  // the camera is 85 % of the view's height or width
-  const double zoom    = 0.85 * std::min(double(m_size.lx) / kCamera.lx,
-                                         double(m_size.ly) / kCamera.ly);
-  viewer().view        = TScale(zoom);
-  viewer().pixelSize   = 1 / zoom;
-  viewer().devPixRatio = 2;
+  setView(TScale(fittingZoom()));
   viewer().invalidated = [this](const TRectD &rect) {
     if (rect.isEmpty()) m_dirtyAll = true;
     m_dirty = m_dirty.isEmpty() ? rect : m_dirty + rect;
@@ -568,8 +625,74 @@ TEST_P(DragBench, Frames) {
   m_tool->onDeactivate();
 }
 
+// The view moves, or the frame is another
+struct Move {
+  const char *name;
+  enum What { Pan, Zoom, Turn, Frame } what;
+  double closer;  // than the zoom at which the whole camera is seen
+  TDimension size;
+};
+
+std::ostream &operator<<(std::ostream &out, const Move &m) {
+  return out << m.name;
+}
+
+class MoveBench : public ViewerBench,
+                  public ::testing::WithParamInterface<Move> {};
+
+TEST_P(MoveBench, Frames) {
+  const Move &m    = GetParam();
+  m_size           = m.size;
+  const int frames = m.what == Move::Frame ? 8 : 1;
+  makeScene(TTool::VectorImage, 3, frames);
+  use(T_Hand, TTool::VectorImage);
+  if (HasFatalFailure()) return;
+  std::unique_ptr<TOfflineGL> gl(new TOfflineGL(m_size));
+  m_gl  = gl.get();
+  m_ras = TRaster32P(m_size);
+
+  // as from a trackpad: whole pixels of the display, a few percent, a degree
+  const double zoom = m.closer * fittingZoom();
+  const auto place  = [&](int i) {
+    const double t = 2 * M_PI * i / 60;
+    TAffine view   = TTranslation(0.5, 0.25) * TScale(zoom);
+    if (m.what == Move::Pan)
+      view = TTranslation(tround(0.08 * m_size.lx * std::sin(t)),
+                          tround(0.08 * m_size.ly * std::sin(2 * t))) *
+             view;
+    if (m.what == Move::Zoom) view = TScale(1 + 0.4 * std::sin(t)) * view;
+    if (m.what == Move::Turn) view = TRotation(20 * std::sin(t)) * view;
+    if (m.what == Move::Frame) m_row = i % frames;
+    setView(view);
+  };
+  place(0);
+  drawMoved("warm");
+  const TRect all(m_size);
+  drawGl(all, false, "warm");
+  forgetTimes();
+  for (int i = 1; i <= 60; ++i) {
+    place(i);
+    drawMoved("canvas on the CPU, kept");
+    drawGl(all, false, "OpenGL, the whole view");
+    if (i % 5 == 0) {
+      const auto start = Clock::now();
+      ViewerPicture::Options options;
+      options.view      = viewer().view;
+      options.colorCard = true;
+      options.meshes    = false;
+      ASSERT_TRUE(ViewerPicture::draw(m_ras, m_scene.get(), m_row, options));
+      time("canvas on the CPU, the whole view", since(start));
+      checkKept(false);
+      if (HasFatalFailure()) return;
+    }
+  }
+  savePictures(m.name);
+  report(std::string(m.name) + ", " + std::to_string(m_size.lx) + " x " +
+         std::to_string(m_size.ly) + ", 60 steps (ms)");
+}
+
 namespace {
-const TDimension k5K(5120, 2880), kHalf(2560, 1440);
+const TDimension k5K(5120, 2880), kHalf(2560, 1440), kIpad(2360, 1640);
 const TTool::ToolTargetType V = TTool::VectorImage, T = TTool::ToonzImage,
                             R = TTool::RasterImage;
 }  // namespace
@@ -587,5 +710,26 @@ INSTANTIATE_TEST_SUITE_P(
                       Case{"brush_vector_half", V, false, 3, kHalf},
                       Case{"brush_toonz_half", T, false, 3, kHalf}),
     [](const ::testing::TestParamInfo<Case> &info) {
+      return std::string(info.param.name);
+    });
+
+INSTANTIATE_TEST_SUITE_P(
+    , MoveBench,
+    ::testing::Values(Move{"pan_5k", Move::Pan, 1, k5K},
+                      Move{"pan_close_5k", Move::Pan, 3, k5K},
+                      Move{"zoom_5k", Move::Zoom, 1, k5K},
+                      Move{"turn_5k", Move::Turn, 1, k5K},
+                      Move{"frame_5k", Move::Frame, 1, k5K},
+                      Move{"pan_half", Move::Pan, 1, kHalf},
+                      Move{"pan_close_half", Move::Pan, 3, kHalf},
+                      Move{"zoom_half", Move::Zoom, 1, kHalf},
+                      Move{"turn_half", Move::Turn, 1, kHalf},
+                      Move{"frame_half", Move::Frame, 1, kHalf},
+                      Move{"pan_ipad", Move::Pan, 1, kIpad},
+                      Move{"pan_close_ipad", Move::Pan, 3, kIpad},
+                      Move{"zoom_ipad", Move::Zoom, 1, kIpad},
+                      Move{"turn_ipad", Move::Turn, 1, kIpad},
+                      Move{"frame_ipad", Move::Frame, 1, kIpad}),
+    [](const ::testing::TestParamInfo<Move> &info) {
       return std::string(info.param.name);
     });
