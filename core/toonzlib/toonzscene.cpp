@@ -810,6 +810,8 @@ ToonzScene::GlFrameRenderer ToonzScene::setGlFrameRenderer(
   return glFrameRenderer().exchange(renderer);
 }
 
+bool ToonzScene::hasGlFrameRenderer() { return glFrameRenderer().load(); }
+
 //-----------------------------------------------------------------------------
 
 //-----------------------------------------------------------------------------

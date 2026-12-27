@@ -52,10 +52,12 @@
 #include <memory>
 
 #include "toonz/stagevisitor.h"
+#include "toonz/stageparts.h"
 #include "toonz/viewer/stagemesh.h"
 #include "toonz/viewer/viewer3d.h"
 #include "toonz/withoutopengl.h"
 #include "tcanvasutil.h"
+#include "tvectorcanvas.h"
 #include "tvectorrasterizer.h"
 
 //**********************************************************************************************
@@ -383,11 +385,27 @@ bool RasterPainter::putRaster(const TRaster32P &ras, const TPoint &pos) {
 
 bool RasterPainter::onTarget(const std::function<void(TCanvas &)> &draw) {
   if (!m_target) return false;
-  return TVectorRasterizer::drawOnCanvas(m_target, [&](TCanvas &canvas) {
+  const auto fromCentre = [&](TCanvas &canvas) {
     // the origin of the view is the raster's centre
     canvas.concat(
         TCanvasAffine::translation(0.5 * m_dim.lx, 0.5 * m_dim.ly));
     draw(canvas);
+  };
+  if (m_parts) {
+    if (!TVectorRasterizer::isAvailable()) return false;
+    TCanvasTrace trace(TCanvasIRect(0, 0, m_dim.lx, m_dim.ly));
+    fromCentre(trace);
+    m_parts->m_parts.emplace_back();
+    m_parts->m_parts.back().m_calls = trace.takeCalls();
+    return true;
+  }
+  return TVectorRasterizer::drawOnCanvas(m_target, [&](TCanvas &canvas) {
+    if (!m_range) {
+      fromCentre(canvas);
+      return;
+    }
+    TCanvasPart part(canvas, toCanvas(m_range->m_only));
+    fromCentre(part);
   });
 }
 
@@ -445,17 +463,37 @@ namespace {
 // one per thread, freed when the thread ends (a QThreadStorage until step
 // 17d of doc/nexttoonz_core_noqt.md)
 thread_local std::unique_ptr<std::vector<char>> threadBuffer;
+
+// Puts on \p dn, in \p only, what TRop::quickPut() has put on an empty raster:
+// as if it had put it here (FramePart::m_canBeLayer)
+void putLayer(const TRaster32P &dn, const TRaster32P &layer,
+              const TRect &only) {
+  for (int y = only.y0; y <= only.y1; ++y) {
+    const TPixel32 *up = layer->pixels(y) + only.x0;
+    TPixel32 *pix      = dn->pixels(y) + only.x0;
+    TPixel32 *end      = pix + only.getLx();
+    for (; pix < end; ++pix, ++up)
+      if (up->m == 255)
+        *pix = *up;
+      else if (up->m != 0 || up->r != 0 || up->g != 0 || up->b != 0)
+        *pix = quickOverPix(*pix, *up);
+  }
 }
+}  // namespace
 
 void RasterPainter::flushRasterImages() {
+  if (m_range) {
+    flushRange();
+    return;
+  }
   if (m_nodes.empty()) return;
 
   // Build nodes bbox union
   double delta = sqrt(fabs(m_nodes[0].m_aff.det()));
   TRectD bbox  = m_nodes[0].m_bbox.enlarge(delta);
 
-  int i, nodesCount = m_nodes.size();
-  for (i = 1; i < nodesCount; ++i) {
+  const int nodesCount = m_nodes.size();
+  for (int i = 1; i < nodesCount; ++i) {
     delta = sqrt(fabs(m_nodes[i].m_aff.det()));
     bbox += m_nodes[i].m_bbox.enlarge(delta);
   }
@@ -499,7 +537,35 @@ void RasterPainter::flushRasterImages() {
   TRect r                 = rect - rect.getP00();
   TRaster32P viewedRaster = ras->extract(r);
 
-  int current = -1;
+  const int current = stackNodes(viewedRaster, rect.getP00(), nullptr);
+
+  if (m_vs.m_colorMask != 0) {
+    TRop::setChannel(ras, ras, m_vs.m_colorMask, false);
+    TRop::quickPut(ras2, ras, TAffine());
+  }
+
+  // Now, output the raster buffer, which is premultiplied, on top of the
+  // raster or of the OpenGL buffer: its bottom left corner at rect's
+  bool isPut = false;
+  if (m_record)
+    m_record->addRaster(ras2, rect.getP00());
+  else
+    isPut = putRaster(ras2, rect.getP00());
+  ras->unlock();
+
+  if (isPut && !m_target && m_vs.m_showBBox && current > -1)
+    rasterPainterGl()->drawBBox(m_nodes[current].m_aff,
+                                m_nodes[current].m_raster->getSize());
+
+  m_nodes.clear();
+}
+
+//-----------------------------------------------------------------------------
+
+int RasterPainter::stackNodes(const TRaster32P &viewedRaster, const TPoint &pos,
+                              const TRect *only) {
+  const int nodesCount = m_nodes.size();
+  int current          = -1;
 
   // Retrieve preferences-related data
   int tc    = m_checkFlags ? ToonzCheck::instance()->getChecks() : 0;
@@ -512,10 +578,18 @@ void RasterPainter::flushRasterImages() {
                                         onionInksOnly);
 
   // Stack every node on top of the raster buffer
-  for (i = 0; i < nodesCount; ++i) {
+  for (int i = 0; i < nodesCount; ++i) {
     if (m_nodes[i].m_isCurrentColumn) current = i;
 
-    TAffine aff         = TTranslation(-rect.x0, -rect.y0) * m_nodes[i].m_aff;
+    if (m_range && m_range->m_layers) {
+      const auto layer = m_range->m_layers->find(m_nodes[i].m_part);
+      if (layer != m_range->m_layers->end()) {
+        putLayer(viewedRaster, layer->second, *only);
+        continue;
+      }
+    }
+
+    TAffine aff         = TTranslation(-pos.x, -pos.y) * m_nodes[i].m_aff;
     TDimension imageDim = m_nodes[i].m_raster->getSize();
     TPointD offset(0.5, 0.5);
     aff *= TTranslation(offset);  // very quick and very dirty fix: in
@@ -547,9 +621,11 @@ void RasterPainter::flushRasterImages() {
     if (TRaster32P src32 = m_nodes[i].m_raster)
       TRop::quickPut(viewedRaster, src32, aff, colorscale,
                      m_nodes[i].m_doPremultiply, m_nodes[i].m_whiteTransp,
-                     m_nodes[i].m_isFirstColumn, m_doRasterDarkenBlendedView);
+                     m_nodes[i].m_isFirstColumn, m_doRasterDarkenBlendedView,
+                     only);
     else if (TRasterGR8P srcGr8 = m_nodes[i].m_raster)
-      TRop::quickPut(viewedRaster, srcGr8, aff, colorscale);
+      TRop::quickPut(viewedRaster, srcGr8, aff, colorscale, false, false, false,
+                     false, only);
     else if (TRasterCM32P srcCm = m_nodes[i].m_raster) {
       assert(m_nodes[i].m_palette);
       int oldframe = m_nodes[i].m_palette->getFrame();
@@ -618,7 +694,8 @@ void RasterPainter::flushRasterImages() {
 
       if (tc == 0 || tc == ToonzCheck::eBlackBg ||
           !m_nodes[i].m_isCurrentColumn) {
-        TRop::quickPut(viewedRaster, srcCm, plt, aff, colorscale, inksOnly);
+        TRop::quickPut(viewedRaster, srcCm, plt, aff, colorscale, inksOnly,
+                       only);
       } else {
         TRop::CmappedQuickputSettings settings;
 
@@ -668,7 +745,7 @@ void RasterPainter::flushRasterImages() {
         }
 
         // Final render using original OpenToonz quickPut behavior
-        TRop::quickPut(viewedRaster, rasterToUse, plt, aff, settings);
+        TRop::quickPut(viewedRaster, rasterToUse, plt, aff, settings, only);
         // Temporary clone automatically destroyed when leaving scope
       }
 
@@ -680,24 +757,33 @@ void RasterPainter::flushRasterImages() {
       assert(!"Cannot use quickput with this raster combination!");
     }
   }
-  if (m_vs.m_colorMask != 0) {
-    TRop::setChannel(ras, ras, m_vs.m_colorMask, false);
-    TRop::quickPut(ras2, ras, TAffine());
-  }
+  return current;
+}
 
-  // Now, output the raster buffer, which is premultiplied, on top of the
-  // raster or of the OpenGL buffer: its bottom left corner at rect's
-  bool isPut = false;
-  if (m_record)
-    m_record->addRaster(ras2, rect.getP00());
-  else
-    isPut = putRaster(ras2, rect.getP00());
-  ras->unlock();
+//-----------------------------------------------------------------------------
 
-  if (isPut && !m_target && m_vs.m_showBBox && current > -1)
-    rasterPainterGl()->drawBBox(m_nodes[current].m_aff, m_nodes[current].m_raster->getSize());
-
+void RasterPainter::keepRasterImages() {
+  if (m_nodes.empty()) return;
+  assert(m_range && m_vs.m_colorMask == 0);
+  const TRaster32P group = m_range->m_group;
+  TRect only             = m_range->m_only;
+  group->lock();
+  if (!m_range->m_isGroupOpen) group->extract(only)->clear();
+  stackNodes(group, TPoint(), &only);
+  group->unlock();
+  m_range->m_isGroupOpen = true;
   m_nodes.clear();
+}
+
+//! flushRasterImages(), of what setRange() says only. The buffer is as large
+//! as the target there too: a raster node's box is the whole view.
+void RasterPainter::flushRange() {
+  keepRasterImages();
+  if (!m_range->m_isGroupOpen) return;
+  m_range->m_isGroupOpen = false;
+  if (m_targetFailed) return;
+  TRect only = m_range->m_only;
+  TRop::over(m_target->extract(only), m_range->m_group->extract(only));
 }
 
 //-----------------------------------------------------------------------------
@@ -719,6 +805,20 @@ static void buildAutocloseImage(
     auxStroke->setStyle(2);
     vaux->addStroke(auxStroke);
   }
+}
+
+static void noteVectorImage(FrameParts &parts, const TDimension &size,
+                            const TVectorImage *vi, const TVectorRenderData &rd,
+                            const Player &player) {
+  FramePart part;
+  part.m_image  = vi;
+  part.m_player = FrameParts::key(player);
+  if (tcanvasCanDraw(rd, vi)) {
+    TCanvasTrace trace(TCanvasIRect(0, 0, size.lx, size.ly));
+    tcanvasDraw(trace, rd, vi);
+    part.m_calls = trace.takeCalls();
+  }
+  parts.m_parts.push_back(std::move(part));
 }
 
 static TEnv::DoubleVar AutocloseFactor("InknpaintAutocloseFactor", 4.0);
@@ -799,6 +899,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
   // thread was a comparison with qGuiApp's until step 17.1d; without
   // OpenGL it is never.)
   if (obj && !m_vs.m_forSceneIcon && m_target) {
+    if (!nextPart()) return;
     flushRasterImages();
     if (!onTarget([&](TCanvas &canvas) {
           StageMesh::drawDeformed(canvas, obj, player, m_viewAff);
@@ -810,6 +911,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
   } else {
     // Common image draw
     const TImageP &img = player.image();
+    if (m_parts && m_parts->takeOver(player, img.getPointer())) return;
 
     if (TVectorImageP vi = img)
       onVectorImage(vi.getPointer(), player);
@@ -823,6 +925,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
         const PlasticVisualSettings &pvs = m_vs.m_plasticVisualSettings;
         if (!pvs.m_drawMeshesWireframe && !pvs.m_drawSO && !pvs.m_drawRigidity)
           return;
+        if (!nextPart()) return;
         flushRasterImages();
         if (m_record || !onTarget([&](TCanvas &canvas) {
               StageMesh::draw(canvas, mi.getPointer(), player, m_vs, m_viewAff);
@@ -837,12 +940,87 @@ void RasterPainter::onImage(const Stage::Player &player) {
 }
 
 //-----------------------------------------------------------------------------
+
+bool RasterPainter::nextPart() {
+  const int part = m_partCount++;
+  return !m_range || (m_range->m_from <= part &&
+                      (m_range->m_to < 0 || part < m_range->m_to));
+}
+
+//-----------------------------------------------------------------------------
+
+void RasterPainter::noteNode(const Node &node, const TImage *image,
+                             const Stage::Player &player) {
+  FramePart part;
+  part.m_kind   = FramePart::Pixels;
+  part.m_aff    = node.m_aff;
+  part.m_size   = node.m_raster->getSize();
+  part.m_image  = image;
+  part.m_player = FrameParts::key(player);
+
+  // Everything stackNodes() looks at but the pixels, with no checks on
+  const int how[]    = {node.m_alpha,
+                        node.m_onionMode,
+                        node.m_isFirstColumn,
+                        node.m_doPremultiply,
+                        node.m_whiteTransp,
+                        node.m_filterColor.r,
+                        node.m_filterColor.g,
+                        node.m_filterColor.b,
+                        node.m_filterColor.m,
+                        part.m_size.lx,
+                        part.m_size.ly,
+                        node.m_raster->getPixelSize(),
+                        m_doRasterDarkenBlendedView};
+  part.m_how         = canvasHash(how, sizeof how);
+  const double aff[] = {node.m_aff.a11, node.m_aff.a12, node.m_aff.a13,
+                        node.m_aff.a21, node.m_aff.a22, node.m_aff.a23};
+  part.m_how         = canvasHash(aff, sizeof aff, part.m_how);
+  if (node.m_onionMode != Node::eOnionSkinNone) {
+    TPixel32 onion[2];
+    bool inksOnly;
+    Preferences::instance()->getOnionData(onion[0], onion[1], inksOnly);
+    part.m_how = canvasHash(onion, sizeof onion, part.m_how + inksOnly);
+  }
+  if (TPalette *palette = node.m_palette) {
+    const int frame = palette->getFrame();
+    palette->setFrame(node.m_frame);
+    std::vector<TPixel32> colors(palette->getStyleCount());
+    for (int i = 0; i < (int)colors.size(); ++i)
+      colors[i] = palette->getStyle(i)->getAverageColor();
+    palette->setFrame(frame);
+    part.m_how =
+        canvasHash(colors.data(), colors.size() * sizeof(TPixel32), part.m_how);
+  }
+  part.m_canBeLayer = !m_doRasterDarkenBlendedView &&
+                      ((TRasterCM32P)node.m_raster ||
+                       ((TRaster32P)node.m_raster && !node.m_doPremultiply));
+
+  // and the pixels: where they may be others, the rest as before
+  TRect look(node.m_raster->getBounds());
+  const FramePart *before = m_parts->before(player, image);
+  if (before && before->m_kind == part.m_kind &&
+      before->m_size == part.m_size && !m_parts->m_where.isEmpty() &&
+      fabs(node.m_aff.det()) > 1e-6) {
+    part.m_tiles           = before->m_tiles;
+    const TCanvasIRect &at = m_parts->m_where;
+    const TRectD box =
+        (node.m_aff.inv() * TRectD(at.x0, at.y0, at.x1, at.y1)).enlarge(2);
+    look = look *
+           TRect(tfloor(box.x0), tfloor(box.y0), tceil(box.x1), tceil(box.y1));
+  }
+  part.setPixels(node.m_raster, look);
+  m_parts->m_parts.push_back(std::move(part));
+}
+
+//-----------------------------------------------------------------------------
 /*! View a vector cell images.
 \n	If onion-skin is active compute \b TOnionFader value.
 Create and boot a \b TVectorRenderData and recall \b tglDraw().
 */
 void RasterPainter::onVectorImage(TVectorImage *vi,
                                   const Stage::Player &player) {
+  if (!nextPart()) return;
   flushRasterImages();
 
   // When loaded, vectorimages needs to have regions recomputed, but doing
@@ -1017,7 +1195,10 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
   if (m_target) {
     // The context's origin is the raster's centre
     rd.m_aff = TTranslation(0.5 * m_dim.lx, 0.5 * m_dim.ly) * rd.m_aff;
-    if (!TVectorRasterizer::draw(m_target, vi, rd))
+    const TRect *only = m_range ? &m_range->m_only : nullptr;
+    if (m_parts) noteVectorImage(*m_parts, m_dim, vi, rd, player);
+    if (m_parts ? !tcanvasCanDraw(rd, vi)
+                : !TVectorRasterizer::draw(m_target, vi, rd, only))
       cannotDraw(WithoutOpenGl::VectorStyle);
     else if (tc & ToonzCheck::eAutoclose) {
       bool failed = false;
@@ -1058,6 +1239,8 @@ void RasterPainter::onRasterImage(TRasterImage *ri,
   TRectD bbox = TRectD(0, 0, m_dim.lx, m_dim.ly);
   bbox *= convert(m_clipRect);
   if (bbox.isEmpty()) return;
+  const int part = m_partCount;
+  if (!nextPart()) return;
 
   int alpha                 = 255;
   Node::OnionMode onionMode = Node::eOnionSkinNone;
@@ -1097,10 +1280,14 @@ void RasterPainter::onRasterImage(TRasterImage *ri,
        isSubsheetChainOnColumn0(sl->getScene()->getTopXsheet(), player.m_xsh,
                                 player.m_frame));
 
-  m_nodes.push_back(Node(r, 0, alpha, aff, ri->getSavebox(), bbox,
-                         player.m_frame, player.m_isCurrentColumn, onionMode,
-                         doPremultiply, whiteTransp, ignoreAlpha,
-                         player.m_filterColor));
+  Node node(r, 0, alpha, aff, ri->getSavebox(), bbox, player.m_frame,
+            player.m_isCurrentColumn, onionMode, doPremultiply, whiteTransp,
+            ignoreAlpha, player.m_filterColor);
+  node.m_part = part;
+  if (m_parts)
+    noteNode(node, ri, player);
+  else
+    m_nodes.push_back(node);
 }
 
 //-----------------------------------------------------------------------------
@@ -1117,6 +1304,8 @@ void RasterPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
   TRectD bbox = TRectD(0, 0, m_dim.lx, m_dim.ly);
   bbox *= convert(m_clipRect);
   if (bbox.isEmpty()) return;
+  const int part = m_partCount;
+  if (!nextPart()) return;
 
   int alpha                 = 255;
   Node::OnionMode onionMode = Node::eOnionSkinNone;
@@ -1143,9 +1332,14 @@ void RasterPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
   } else if (player.m_opacity < 255)
     alpha = player.m_opacity;
 
-  m_nodes.push_back(Node(r, ti->getPalette(), alpha, aff, ti->getSavebox(),
-                         bbox, player.m_frame, player.m_isCurrentColumn,
-                         onionMode, false, false, false, player.m_filterColor));
+  Node node(r, ti->getPalette(), alpha, aff, ti->getSavebox(), bbox,
+            player.m_frame, player.m_isCurrentColumn, onionMode, false, false,
+            false, player.m_filterColor);
+  node.m_part = part;
+  if (m_parts)
+    noteNode(node, ti, player);
+  else
+    m_nodes.push_back(node);
 }
 
 //**********************************************************************************************

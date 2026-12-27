@@ -254,6 +254,9 @@ public:
   virtual bool canDrawPlasticHere() const = 0;
 };
 
+struct FrameParts;  // toonz/stageparts.h
+struct FrameRange;
+
 //! Sets it, returning the one it replaces (nullptr: none).
 DVAPI const RasterPainterGl *setRasterPainterGl(const RasterPainterGl *gl);
 DVAPI const RasterPainterGl *rasterPainterGl();
@@ -345,6 +348,7 @@ private:
     bool m_whiteTransp;    //!< Whether white must be intended as transparent
 
     TPixel32 m_filterColor;
+    int m_part = -1;  //!< See RasterPainter::setRange()
 
   public:
     Node(const TRasterP &raster, TPalette *palette, int alpha,
@@ -395,6 +399,18 @@ private:
   int m_missing        = 0;      //!< See missing()
   FrameRecord *m_record = nullptr;  //!< See setRecord()
   const Viewer3D::Look *m_look = nullptr;  //!< See setLook()
+  FrameParts *m_parts          = nullptr;  //!< See setParts()
+  FrameRange *m_range          = nullptr;  //!< See setRange()
+  int m_partCount              = 0;        //!< The parts that came so far
+
+  //! Another part has come: false if it is not to be drawn.
+  bool nextPart();
+  //! Puts the raster images on \p ras, whose bottom left corner is at
+  //! \p pos: all of it, or \p only. The last of the current column.
+  int stackNodes(const TRaster32P &ras, const TPoint &pos, const TRect *only);
+  void flushRange();
+  void noteNode(const Node &node, const TImage *image,
+                const Stage::Player &player);
 
   //! Something cannot be drawn on m_target (or anywhere): false when the
   //! painter is to give up, true when it goes on without it.
@@ -461,6 +477,16 @@ public:
   //! toonz/withoutopengl.h).
   void setDrawWhatItCan(bool on) { m_drawWhatItCan = on; }
   int missing() const { return m_missing; }
+
+  //! With a target of its size, which is left alone: draws nothing, and
+  //! notes in \p parts what the frame is made of.
+  void setParts(FrameParts *parts) { m_parts = parts; }
+  //! With a target only, and no colour mask: draws no more than \p range
+  //! says, which it goes on from and leaves off at.
+  void setRange(FrameRange *range) { m_range = range; }
+  //! What flushRasterImages() does except putting the rasters on the target:
+  //! they stay on the range's group, for another painter to go on from.
+  void keepRasterImages();
 
   //! Draws nothing, and notes in \p record what it would draw; replay()
   //! then draws it, in a painter with the same size, affine and settings and

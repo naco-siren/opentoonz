@@ -182,6 +182,7 @@ the specified
                                   bool checkFlags, const FramePaint &paint);
   //! Sets it, returning the one it replaces.
   static GlFrameRenderer setGlFrameRenderer(GlFrameRenderer renderer);
+  static bool hasGlFrameRenderer();
 
   // renderFrame()'s parts, also for FrameSnapshot (toonz/framesnapshot.h):
 
