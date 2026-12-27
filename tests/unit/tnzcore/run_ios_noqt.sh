@@ -73,8 +73,15 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     -DNEXTTOONZ_ENGINE_DATA_DIR="\"$tests/unit/engine/data\"" \
     "$tests"/unit/engine/{engine_test_main,test_engine,test_renderjob,test_renderbuffers,test_scenefile,test_convertjob,test_cleanupjob,test_fx_frames}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
+# What the native shells have in common (tests/unit/shell).
+"$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_shell_tests -- \
+    "${ios_core_flags[@]}" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    "$tests"/unit/shell/{shell_test_main,test_shell_document,test_shell_viewport}.cpp \
+    "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 
 # What an iPad shell links, less the shell: no Qt, no OpenGL, no OpenGL ES
 # (step 11 of doc/nexttoonz_phase3_canvas.md).
 "$testsroot/../ci-scripts/check_core_links.sh" --product \
-    "$work"/nexttoonz_{core_noqt,fx_noqt,engine,tools}_tests_"$mode"
+    "$work"/nexttoonz_{core_noqt,fx_noqt,engine,tools,shell}_tests_"$mode"

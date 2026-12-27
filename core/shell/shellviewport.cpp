@@ -1,0 +1,663 @@
+#include "shell/shellviewport.h"
+#include "shell/shellapplication.h"
+
+#include "tools/cursors.h"
+#include "tools/tool.h"
+#include "tools/toolcommandids.h"
+
+#include "canvas/tcanvashittester.h"
+
+#include "toonz/dpiscale.h"
+#include "toonz/preferences.h"
+#include "toonz/stage.h"
+#include "toonz/stageobjectutil.h"
+#include "toonz/tcamera.h"
+#include "toonz/toonzscene.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/tstageobject.h"
+#include "toonz/tstageobjecttree.h"
+#include "toonz/txsheet.h"
+#include "toonz/txshleveltypes.h"
+#include "toonz/txshsimplelevel.h"
+
+#include "timage.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+TCanvasAffine toCanvas(const TAffine &a) {
+  return TCanvasAffine(a.a11, a.a12, a.a13, a.a21, a.a22, a.a23);
+}
+
+// how wide the letters are is all that a hit test asks of the text
+class NoText final : public TToolPainter::Shell {
+  TToolPainter::Shell *m_shell;
+
+public:
+  explicit NoText(TToolPainter::Shell *shell) : m_shell(shell) {}
+  void drawText(TToolPainter &, const TPointD &, const std::string &) override {
+  }
+  double textWidth(const std::string &text) override {
+    return m_shell ? m_shell->textWidth(text) : 0;
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+// What SceneViewer::showEvent() connects. The application was told first: it
+// added its listeners when it was made.
+class ShellViewport::Listeners {
+  ShellViewport &m_v;
+  int m_scene, m_frame, m_palette, m_object, m_onionSkin, m_level, m_xsheet,
+      m_tool;
+
+public:
+  explicit Listeners(ShellViewport &v) : m_v(v) {
+    ShellApplication &app = v.m_app;
+    m_scene               = app.getCurrentScene()->addListener(
+        [&v](const TSceneHandleCore::Notification &n) {
+          if (n.event == TSceneHandleCore::Event::SceneSwitched)
+            v.resetView();
+          else if (n.event == TSceneHandleCore::Event::SceneChanged) {
+            v.updateDpiScale();
+            v.invalidateAll();
+          }
+        });
+    m_frame =
+        app.getCurrentFrame()->addListener([&v](TFrameHandleCore::Event e) {
+          if (e != TFrameHandleCore::Event::FrameSwitched) return;
+          v.invalidateToolStatus();
+          TTool *tool = v.currentTool();
+          if (tool && tool->isEnabled()) {
+            tool->setViewer(&v);
+            tool->updateMatrix();
+            tool->onEnter();
+          }
+          v.invalidateAll();
+        });
+    m_palette =
+        app.getPaletteController()->getCurrentLevelPalette()->addListener(
+            [&v](TPaletteHandleCore::Event e, bool) {
+              if (e == TPaletteHandleCore::Event::ColorStyleChanged)
+                v.invalidateAll();
+            });
+    m_object = app.getCurrentObject()->addListener(
+        [&v](TObjectHandleCore::Event e, bool) {
+          if (e == TObjectHandleCore::Event::ObjectSwitched)
+            v.updateToolMatrix();
+          else if (e == TObjectHandleCore::Event::ObjectChanged)
+            v.invalidateAll();
+        });
+    m_onionSkin = app.getCurrentOnionSkin()->addListener(
+        [&v](TOnionSkinMaskHandleCore::Event) { v.invalidateAll(); });
+    m_level = app.getCurrentLevel()->addListener(
+        [&v](TXshLevelHandleCore::Event e, TXshLevel *) {
+          if (e == TXshLevelHandleCore::Event::XshLevelSwitched) {
+            v.invalidateToolStatus();
+            v.updateDpiScale();
+            v.invalidateAll();
+          } else if (e == TXshLevelHandleCore::Event::XshLevelChanged ||
+                     e == TXshLevelHandleCore::Event::XshCanvasSizeChanged)
+            v.invalidateAll();
+        });
+    m_xsheet = app.getCurrentXsheet()->addListener(
+        [&v](TXsheetHandleCore::Event e, int) {
+          if (e == TXsheetHandleCore::Event::XsheetChanged)
+            v.updateToolMatrix();
+          else if (e == TXsheetHandleCore::Event::XsheetSwitched)
+            v.invalidateAll();
+        });
+    m_tool = app.getCurrentTool()->addListener(
+        [&v](ToolHandleCore::Event e, const std::string &) {
+          if (e == ToolHandleCore::Event::ToolSwitched) {
+            v.invalidateToolStatus();
+            v.updateDpiScale();
+            v.invalidateAll();
+          } else if (e == ToolHandleCore::Event::ToolChanged ||
+                     e == ToolHandleCore::Event::ToolCursorTypeChanged) {
+            if (TTool *tool = v.currentTool())
+              v.m_host.setToolCursor(tool->getCursorId());
+            v.invalidateAll();
+          }
+        });
+  }
+
+  ~Listeners() {
+    ShellApplication &app = m_v.m_app;
+    app.getCurrentScene()->removeListener(m_scene);
+    app.getCurrentFrame()->removeListener(m_frame);
+    app.getPaletteController()->getCurrentLevelPalette()->removeListener(
+        m_palette);
+    app.getCurrentObject()->removeListener(m_object);
+    app.getCurrentOnionSkin()->removeListener(m_onionSkin);
+    app.getCurrentLevel()->removeListener(m_level);
+    app.getCurrentXsheet()->removeListener(m_xsheet);
+    app.getCurrentTool()->removeListener(m_tool);
+  }
+};
+
+//-----------------------------------------------------------------------------
+
+ShellViewport::ShellViewport(ShellApplication &app, Host &host)
+    : m_app(app), m_host(host), m_dpiScale(1, 1) {
+  m_listeners.reset(new Listeners(*this));
+  updateDpiScale();
+}
+
+ShellViewport::~ShellViewport() {
+  m_listeners.reset();
+  // a tool keeps the viewport it was used in
+  if (TTool *tool = currentTool())
+    if (tool->getViewer() == this) tool->setViewer(nullptr);
+}
+
+//-----------------------------------------------------------------------------
+
+TTool *ShellViewport::currentTool() const {
+  return m_app.getCurrentTool()->getTool();
+}
+
+void ShellViewport::updateDpiScale() {
+  TTool *tool         = currentTool();
+  TXshSimpleLevel *sl = m_app.getCurrentLevel()->getSimpleLevel();
+  m_dpiScale = sl && tool ? getCurrentDpiScale(sl, tool->getCurrentFid())
+                          : TPointD(1, 1);
+}
+
+void ShellViewport::updateToolMatrix() {
+  TTool *tool = currentTool();
+  if (tool && tool->isEnabled()) tool->updateMatrix();
+  updateDpiScale();
+  invalidateAll();
+}
+
+void ShellViewport::invalidateToolStatus() {
+  TTool *tool = currentTool();
+  int cursor  = ToolCursor::ForbiddenCursor;
+  if (tool) {
+    m_disabledReason = tool->updateEnabled();
+    if (tool->isEnabled()) {
+      cursor = tool->getCursorId();
+      tool->setViewer(this);
+      tool->updateMatrix();
+    }
+  }
+  m_host.setToolCursor(cursor);
+}
+
+//-----------------------------------------------------------------------------
+// The picture
+
+void ShellViewport::invalidateAll() {
+  m_isAllChanged = true;
+  m_changed      = TRectD();
+  m_host.redraw();
+}
+
+void ShellViewport::GLInvalidateAll() { invalidateAll(); }
+
+void ShellViewport::GLInvalidateRect(const TRectD &rect) {
+  if (rect.isEmpty()) return invalidateAll();
+  if (m_isAllChanged) return;
+  m_changed += rect;
+  m_host.redraw();
+}
+
+void ShellViewport::resize(const TDimension &size, double devPixRatio) {
+  if (m_size == size && m_devPixRatio == devPixRatio) return;
+  // as many points of the scene in a point of the view on another screen
+  if (m_devPixRatio != devPixRatio && m_size.lx > 0)
+    m_view = TScale(devPixRatio / m_devPixRatio) * m_view;
+  m_size        = size;
+  m_devPixRatio = devPixRatio;
+  invalidateAll();
+}
+
+void ShellViewport::setText(TToolPainter::Shell *shell,
+                            ViewerOverlay::TextPainter overlay) {
+  m_toolText    = shell;
+  m_overlayText = std::move(overlay);
+  invalidateAll();
+}
+
+bool ShellViewport::isToolDrawn(const TTool *tool) const {
+  TXshSimpleLevel *sl = m_app.getCurrentLevel()->getSimpleLevel();
+  // also on a level that cannot be written (to show its hooks)
+  return tool && (tool->isEnabled() || (sl && sl->isReadOnly()));
+}
+
+TAffine ShellViewport::toolDrawingMatrix(TTool *tool) const {
+  TAffine aff = tool->getMatrix();
+  if ((tool->getToolType() & TTool::LevelTool) &&
+      !m_app.getCurrentObject()->isSpline())
+    aff = aff * TScale(m_dpiScale.x, m_dpiScale.y);
+  return aff;
+}
+
+bool ShellViewport::draw() {
+  ToonzScene *scene = m_app.getCurrentScene()->getScene();
+  if (!scene || m_size.lx <= 0 || m_size.ly <= 0) return false;
+  TTool *tool = currentTool();
+  if (tool) tool->setViewer(this);
+
+  Preferences *preferences = Preferences::instance();
+  ViewerPicture::Options options;
+  options.view       = m_view;
+  options.table      = true;
+  options.colorCard  = true;
+  options.camera     = true;
+  options.background = preferences->getViewerBgColor();
+  options.tableColor = preferences->getTableColor();
+  options.text       = m_overlayText;
+
+  ViewerPicture::Changes changes;
+  TImageP image;
+  if (!m_isAllChanged) {
+    // a tool said where: in the drawing it works on, and in no other
+    image         = tool ? tool->getImage(false) : TImageP();
+    changes.image = image.getPointer();
+    changes.where = m_changed.enlarge(3);
+  }
+  m_isAllChanged = false;
+  m_changed      = TRectD();
+
+  return m_kept.draw(m_size, scene, m_app.getCurrentFrame()->getFrame(),
+                     options, changes, [&](TCanvas &canvas) {
+                       if (!isToolDrawn(tool)) return;
+                       TToolPainter::View view;
+                       view.devPixRatio = m_devPixRatio;
+                       view.shell       = m_toolText;
+                       TToolPainter painter(canvas, view);
+                       painter.concat(m_view);
+                       painter.concat(toolDrawingMatrix(tool));
+                       m_pixelSize = painter.pixelSize() * m_devPixRatio;
+                       tool->draw(painter);
+                     });
+}
+
+TRaster32P ShellViewport::readPixels(const TRect &rect) {
+  TRaster32P pixels(rect.getSize());
+  pixels->clear();
+  const TRaster32P &picture = m_kept.picture();
+  if (!picture) return pixels;
+  const TRect inside = rect * picture->getBounds();
+  if (inside.isEmpty()) return pixels;
+  TRect part      = inside;
+  TRaster32P from = picture->extractT(part);
+  pixels->copy(from, inside.getP00() - rect.getP00());
+  return pixels;
+}
+
+int ShellViewport::pick(const TPointD &point) {
+  TTool *tool = currentTool();
+  if (!isToolDrawn(tool)) return -1;
+  // the middle of the view, and the 3/8 of a pixel of the Qt application's
+  const TAffine toDevice =
+      TTranslation(0.375 + 0.5 * m_size.lx, 0.375 + 0.5 * m_size.ly) * m_view *
+      toolDrawingMatrix(tool);
+  TCanvasHitTester canvas(TCanvasIRect(0, 0, m_size.lx, m_size.ly),
+                          toCanvas(toDevice), TCanvasPoint(point.x, point.y),
+                          5);
+  NoText text(m_toolText);
+  {
+    TToolPainter::View view;
+    view.devPixRatio = m_devPixRatio;
+    view.shell       = &text;
+    TToolPainter painter(canvas, view);
+    tool->draw(painter);
+  }
+  return canvas.hit();
+}
+
+//-----------------------------------------------------------------------------
+// How the scene is looked at
+
+TPointD ShellViewport::devicePos(const TMouseEvent &event) const {
+  return m_devPixRatio * event.mousePos();
+}
+
+// from device pixels, y down from the top left corner
+TPointD ShellViewport::deviceToWorld(const TPointD &pos) const {
+  return m_view.inv() *
+         TPointD(pos.x - m_size.lx / 2.0, -pos.y + m_size.ly / 2.0);
+}
+
+TPointD ShellViewport::winToWorld(const TPointD &winPos) const {
+  return deviceToWorld(TPointD(winPos.x, m_size.ly - winPos.y));
+}
+
+TPointD ShellViewport::worldToPos(const TPointD &worldPos) const {
+  return m_view * worldPos + TPointD(m_size.lx * 0.5, m_size.ly * 0.5);
+}
+
+TPointD ShellViewport::toolPos(TTool *tool, const TPointD &pos) const {
+  TPointD p = tool->getMatrix().inv() * deviceToWorld(pos);
+  if ((tool->getToolType() & TTool::LevelTool) &&
+      !m_app.getCurrentObject()->isSpline()) {
+    p.x /= m_dpiScale.x;
+    p.y /= m_dpiScale.y;
+  }
+  return p;
+}
+
+void ShellViewport::setViewMatrix(const TAffine &view) {
+  m_view = view;
+  invalidateAll();
+}
+
+void ShellViewport::pan(const TPointD &delta) {
+  if (delta == TPointD()) return;
+  setViewMatrix(TTranslation(delta.x, -delta.y) * m_view);
+}
+
+void ShellViewport::zoom(const TPointD &center, double factor) {
+  if (factor == 1.0) return;
+  const double scale2 = std::abs(m_view.det());
+  if ((scale2 >= 100000 && factor > 1) ||
+      (scale2 <= 0.001 * 0.05 && factor < 1))
+    return;
+  const TPointD delta(center.x - m_size.lx * 0.5, center.y - m_size.ly * 0.5);
+  setViewMatrix(TTranslation(delta) * TScale(factor) * TTranslation(-delta) *
+                m_view);
+}
+
+void ShellViewport::rotate(const TPointD &center, double angle) {
+  if (angle == 0) return;
+  m_rotation += angle;
+  setViewMatrix(TRotation(m_view * center, angle) * m_view);
+}
+
+// 1 / SceneViewer::getDpiFactor(): a pixel of the camera's, or of the level's
+// if the preferences say so, on one of the screen's
+double ShellViewport::actualSizeFactor() const {
+  Preferences *preferences = Preferences::instance();
+  double dpi =
+      m_app.getCurrentScene()->getScene()->getCurrentCamera()->getDpi().x;
+  if (preferences->getPixelsOnly())
+    dpi = Stage::standardDpi;
+  else if (preferences->isActualPixelViewOnSceneEditingModeEnabled()) {
+    TXshSimpleLevel *sl = m_app.getCurrentLevel()->getSimpleLevel();
+    if (sl && sl->getType() != PLI_XSHLEVEL && sl->getDpi() != TPointD())
+      dpi = sl->getDpi().x;
+  }
+  return dpi / Stage::inch;
+}
+
+// the camera's box seen from the view's middle, in device pixels
+TRectD ShellViewport::cameraOnView() const {
+  TXsheet *xsh    = m_app.getCurrentXsheet()->getXsheet();
+  const int frame = m_app.getCurrentFrame()->getFrame();
+  TStageObject *camera =
+      xsh->getStageObject(xsh->getStageObjectTree()->getCurrentCameraId());
+  const TAffine aff = m_view * camera->getPlacement(frame) *
+                      TScale((1000 + camera->getZ(frame)) / 1000);
+  return aff * m_app.getCurrentScene()
+                   ->getScene()
+                   ->getCurrentCamera()
+                   ->getStageRect();
+}
+
+TRectD ShellViewport::getCameraRect() const {
+  if (!m_app.getCurrentScene()->getScene()) return TRectD();
+  return cameraOnView();
+}
+
+void ShellViewport::resetZoom() {
+  const TPointD at(m_view.a13, m_view.a23);
+  TAffine aff = TScale(actualSizeFactor()) * TRotation(m_rotation);
+  aff.a13     = at.x;
+  aff.a23     = at.y;
+  setViewMatrix(aff);
+}
+
+void ShellViewport::fitToCamera() {
+  if (!m_app.getCurrentScene()->getScene() || m_size.lx <= 0 || m_size.ly <= 0)
+    return;
+  m_rotation          = 0;
+  m_view              = TScale(actualSizeFactor());
+  const TRectD camera = cameraOnView();
+  // in whole pixels, as SceneViewer: the same view at the same size
+  const TPointD middle = 0.5 * (camera.getP00() + camera.getP11());
+  pan(TPointD(int(-middle.x), int(middle.y)));
+  const double ratio =
+      std::min(m_size.lx / camera.getLx(), m_size.ly / camera.getLy());
+  zoom(TPointD((m_size.lx - 1) / 2, (m_size.ly - 1) / 2), ratio);
+}
+
+void ShellViewport::resetView() {
+  fitToCamera();
+  zoom(TPointD((m_size.lx - 1) / 2, (m_size.ly - 1) / 2), 0.95);
+}
+
+TRectD ShellViewport::getGeometry() const {
+  TTool *tool = currentTool();
+  if (!tool) return TRectD();
+  return TRectD(toolPos(tool, TPointD(0, 0)),
+                toolPos(tool, TPointD(m_size.lx, m_size.ly)));
+}
+
+//-----------------------------------------------------------------------------
+// The pointer
+
+void ShellViewport::enter() {
+  if (m_isInside) return;
+  m_isInside = true;
+  updateDpiScale();
+  invalidateToolStatus();
+  TTool *tool = currentTool();
+  if (tool && tool->isEnabled()) {
+    tool->setViewer(this);
+    tool->updateMatrix();
+    tool->onEnter();
+  }
+  m_host.takeFocus();
+  m_host.redraw();
+}
+
+void ShellViewport::leave() {
+  if (!m_isInside) return;
+  m_isInside  = false;
+  TTool *tool = currentTool();
+  if (tool && tool->isEnabled()) tool->onLeave();
+  m_host.redraw();
+}
+
+void ShellViewport::press(const TMouseEvent &event) {
+  // a button pressed while another is down ends what that one did
+  if (m_button != TMouseEvent::NoButton) {
+    TMouseEvent before = event;
+    before.m_button    = m_button;
+    release(before);
+  }
+  if (m_isPressed) return;
+  m_isPressed  = true;
+  m_isOnStroke = false;
+  m_pos        = devicePos(event);
+  m_hasPos     = true;
+  m_button     = event.button();
+
+  // a middle button while the pen is down
+  if (event.isTablet() && m_button == TMouseEvent::MiddleButton &&
+      event.isLeftButtonPressed())
+    return;
+
+  TTool *tool = currentTool();
+  if (!tool || !tool->isEnabled()) return;
+  tool->setViewer(this);
+  if (m_button == TMouseEvent::LeftButton && tool->preLeftButtonDown()) {
+    // the drawing it made may have given the current tool to another kind
+    tool = currentTool();
+    if (!tool || !tool->isEnabled()) return;
+    tool->setViewer(this);
+  }
+
+  const TPointD pos = toolPos(tool, m_pos);
+  if (m_button == TMouseEvent::LeftButton) {
+    m_app.getCurrentTool()->setToolBusy(true);
+    tool->setCanUndo(false);
+    tool->leftButtonDown(pos, event);
+  } else if (m_button == TMouseEvent::RightButton)
+    tool->rightButtonDown(pos, event);
+}
+
+void ShellViewport::move(const TMouseEvent &event) {
+  // the button came up where nobody told us
+  if (m_button != TMouseEvent::NoButton &&
+      event.buttons() == TMouseEvent::NoButton) {
+    TMouseEvent before = event;
+    before.m_button    = m_button;
+    release(before);
+  }
+  const TPointD pos = devicePos(event);
+  m_lastMove        = pos;
+
+  if (event.buttons() & TMouseEvent::MiddleButton) {
+    if (m_hasPos) pan(pos - m_pos);
+    m_pos    = pos;
+    m_hasPos = true;
+    return;
+  }
+  if (m_button != TMouseEvent::NoButton && m_button != TMouseEvent::LeftButton)
+    return;
+
+  TTool *tool = currentTool();
+  if (!tool || !tool->isEnabled()) return;
+
+  // the pen was lifted: some send that as a move without pressure. (At the
+  // start of a stroke there may be none yet.)
+  if (event.isTablet() && m_button == TMouseEvent::LeftButton && m_isOnStroke &&
+      event.m_pressure == 0) {
+    TMouseEvent end = event;
+    end.m_button    = TMouseEvent::LeftButton;
+    release(end);
+    return;
+  }
+
+  tool->setViewer(this);
+  const TPointD p = toolPos(tool, pos);
+  if (m_button == TMouseEvent::LeftButton) {
+    tool->leftButtonDrag(p, event);
+    m_isOnStroke = true;
+  } else
+    tool->mouseMove(p, event);
+  m_host.setToolCursor(tool->getCursorId());
+  m_pos    = pos;
+  m_hasPos = true;
+}
+
+void ShellViewport::release(const TMouseEvent &event) {
+  if (!m_isPressed) return;
+  m_isPressed = false;
+
+  TTool *tool = currentTool();
+  if (!tool || !tool->isEnabled()) {
+    if (!m_disabledReason.empty() && m_button == TMouseEvent::LeftButton) {
+      m_button = TMouseEvent::NoButton;  // before the question is on screen
+      m_hasPos = false;
+      m_host.toolIsDisabled(m_disabledReason);
+      return;
+    }
+  }
+  if (m_button != event.button()) return;
+
+  m_hasPos = false;
+  if (tool && tool->isEnabled()) {
+    tool->setViewer(this);
+    if (m_button == TMouseEvent::LeftButton) {
+      tool->leftButtonUp(toolPos(tool, devicePos(event)), event);
+      m_app.getCurrentTool()->setToolBusy(false);
+      tool->setCanUndo(true);
+    }
+  }
+  m_button     = TMouseEvent::NoButton;
+  m_isOnStroke = false;
+}
+
+void ShellViewport::doubleClick(const TMouseEvent &event) {
+  TTool *tool = currentTool();
+  if (!tool || !tool->isEnabled() || event.button() != TMouseEvent::LeftButton)
+    return;
+  tool->setViewer(this);
+  tool->leftButtonDoubleClick(toolPos(tool, devicePos(event)), event);
+}
+
+//-----------------------------------------------------------------------------
+// The keys
+
+bool ShellViewport::wantsKey(const TKeyEvent &event) const {
+  TTool *tool = currentTool();
+  if (!tool) return false;
+  if (tool->isDragging()) return true;  // no commands while it works
+  if (!tool->isEnabled()) return false;
+  return (tool->getName() == T_Type && tool->isActive()) ||
+         tool->isEventAcceptable(event);
+}
+
+// some tools have another cursor while a modifier is held
+void ShellViewport::sendModifiers(const TKeyEvent &key) {
+  TTool *tool = currentTool();
+  TMouseEvent event;
+  event.setModifiers(key.isShiftPressed(),
+                     (key.m_modifiers & TKeyEvent::AltModifier) != 0,
+                     key.isCtrlPressed());
+  event.m_mousePos = (1 / m_devPixRatio) * m_lastMove;
+  event.m_pos      = TPointD(m_lastMove.x, m_size.ly - 1 - m_lastMove.y);
+  tool->mouseMove(toolPos(tool, m_lastMove), event);
+  m_host.setToolCursor(tool->getCursorId());
+}
+
+bool ShellViewport::keyDown(const TKeyEvent &event, bool isRepeat) {
+  TTool *tool         = currentTool();
+  const int key       = event.key();
+  const bool isTyping = tool && tool->isEnabled() &&
+                        tool->getName() == T_Type && tool->isActive();
+
+  if (key == ' ' && !isTyping && !event.hasModifiers()) {
+    if (!isRepeat && m_toolBeforeSpace.empty() &&
+        m_button == TMouseEvent::NoButton) {
+      ToolHandleCore *tools = m_app.getCurrentTool();
+      m_toolBeforeSpace     = tools->getRequestedToolName();
+      tools->setTool(T_Hand);
+    }
+    return true;
+  }
+
+  if (!tool || !tool->isEnabled()) return false;
+  tool->setViewer(this);
+  if (key == TKeyEvent::Key_Shift || key == TKeyEvent::Key_Control ||
+      key == TKeyEvent::Key_Alt || key == TKeyEvent::Key_AltGr)
+    sendModifiers(event);
+  if (key == TKeyEvent::Key_Meta) return false;
+  const bool isDone = tool->keyDown(event);
+  m_host.redraw();
+  return isDone;
+}
+
+void ShellViewport::keyUp(const TKeyEvent &event) {
+  if (event.key() == ' ' && !m_toolBeforeSpace.empty()) {
+    const std::string before = m_toolBeforeSpace;
+    m_toolBeforeSpace.clear();
+    // a pan with the button still down ends here
+    if (m_button == TMouseEvent::LeftButton) {
+      TMouseEvent end;
+      end.m_button   = TMouseEvent::LeftButton;
+      end.m_mousePos = (1 / m_devPixRatio) * m_lastMove;
+      end.m_pos      = TPointD(m_lastMove.x, m_size.ly - 1 - m_lastMove.y);
+      release(end);
+    }
+    m_app.getCurrentTool()->setTool(before);
+    return;
+  }
+  TTool *tool = currentTool();
+  if (!tool || !tool->isEnabled()) return;
+  const int key = event.key();
+  if (key == TKeyEvent::Key_Shift || key == TKeyEvent::Key_Control ||
+      key == TKeyEvent::Key_Alt || key == TKeyEvent::Key_AltGr) {
+    tool->setViewer(this);
+    sendModifiers(event);
+  }
+}

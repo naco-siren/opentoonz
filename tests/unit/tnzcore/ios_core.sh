@@ -250,6 +250,9 @@ while read -r f; do
 done < <(ios_cmake_list "$ios_core/stdfx/CMakeLists.txt" SOURCES)
 while read -r f; do ios_core_files+=("$ios_core/engine/$f"); done \
   < <(ios_cmake_list "$ios_core/engine/CMakeLists.txt" SOURCES)
+# and what the native shells have in common
+while read -r f; do ios_core_files+=("$ios_core/shell/$f"); done \
+  < <(ios_cmake_list "$ios_core/shell/CMakeLists.txt" SOURCES)
 
 # The macros of the Apple desktop build (toonz/sources/CMakeLists.txt):
 # tnztypes.h picks the integer types by platform, and tmachine.h the order
@@ -262,7 +265,7 @@ ios_core_flags=(
     -DTNZCORE_EXPORTS -DTCOLOR_EXPORTS -DTGEOMETRY_EXPORTS -DTVECTORIMAGE_EXPORTS
     -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS
     -DIMAGE_EXPORTS -DTNZIMAGE_DLL -DTNZBASE_EXPORTS -DTOONZLIB_EXPORTS
-    -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD -DTNZTOOLS_EXPORTS
+    -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD -DTNZTOOLS_EXPORTS -DTNZSHELL_EXPORTS
     -DNEXTTOONZ_EMBEDDED_LIBMYPAINT -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA
@@ -272,7 +275,8 @@ ios_core_flags=(
     -I"$ios_core/image/include" -I"$ios_core/sound/include"
     -I"$ios_core/colorfx/include" -I"$ios_core/toonzlib/include"
     -I"$ios_core/stdfx/include" -I"$ios_core/fxplugins/include"
-    -I"$ios_core/engine/include" -I"$ios_core/tnztools/include"
+    -I"$ios_core/engine/include" -I"$ios_core/shell/include"
+    -I"$ios_core/tnztools/include"
     -I"$ios_core/tnztools/include/tools" -I"$ios_lz4"
     -I"$ios_skia" -I"$ios_slu"
     -I"$ios_core/stdfx" -I"$ios_kiss" -I"$ios_core/engine"

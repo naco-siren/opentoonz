@@ -283,6 +283,12 @@ endif()
 add_subdirectory(unit/engine)
 
 #-----------------------------------------------------------------------------
+# What the native shells have in common (tnzshell, section 7 of
+# doc/nexttoonz_native_shell_tools.md), in both builds
+
+add_subdirectory(unit/shell)
+
+#-----------------------------------------------------------------------------
 # Pixel tests of the canvas backends: Skia (tnzskia) and OpenGL (tnzglcanvas)
 
 if(WITH_SKIA)
