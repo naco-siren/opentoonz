@@ -25,6 +25,9 @@
 # Objects are compiled again when their source, or any header of the tree,
 # is newer than they are; several at a time.
 #
+# libmypaint's sources come from the machine-local cache
+# (tools/mypaint/libmypaint_src.sh, which says how to get them there).
+#
 # <skia dir> is an unpacked JetBrains skia-pack archive for the matching
 # target (iosSim-Release-x64 on an Intel Mac, iosSim-Release-arm64 on Apple
 # Silicon, ios-Release-arm64 for a real iPad; ci-scripts/skia/skia_pack.sh).
@@ -208,6 +211,18 @@ for c in "$ios_tiffsrc"/tif_*.c; do
       -I"$ios_tiffsrc" -I"$ios_jpeginc" -I"$ios_jpegsrc" -c "$c"
 done
 
+# libmypaint (the full-colour brush, MyPaint styles): the brush engine, as
+# thirdparty/libmypaint/embedded/CMakeLists.txt has it, without json-c, glib
+# and gettext, with the compile options given there.
+ios_embedded=$ios_third/libmypaint/embedded
+ios_mypaint=$("$ios_here/../../../tools/mypaint/libmypaint_src.sh" | tail -n 1)
+[ -f "$ios_mypaint/mypaint-brush.c" ] || return 1
+mkdir -p "$ios_out/mypaint"
+for c in $(ios_cmake_list "$ios_embedded/CMakeLists.txt" SOURCES); do
+  ios_once "$ios_out/mypaint/${c%.c}.o" "${ios_cc[@]}" -DNDEBUG \
+      -ffp-contract=off -I"$ios_embedded" -c "$ios_mypaint/$c"
+done
+
 # The core's own sources.
 ios_core_files=()
 while read -r f; do ios_core_files+=("$ios_core/tnzcore/$f"); done \
@@ -225,12 +240,10 @@ ios_core_files+=("$ios_core"/colorfx/colorfx.cpp "$ios_core"/colorfx/colorfxutil
                  "$ios_core"/colorfx/strokestyles.cpp
                  "$ios_core"/colorfx/flowlinestrokestyle.cpp
                  "$ios_core"/canvas/*.cpp "$ios_core"/canvas-skia/*.cpp)
-# toonzlib since step 18e, with
-# MyPaint's table instead of libmypaint (mypainttable.h, decision Q18-F).
+# toonzlib since step 18e
 while read -r f; do ios_core_files+=("$ios_core/toonzlib/$f"); done \
   < <(ios_cmake_list "$ios_core/toonzlib/CMakeLists.txt" SOURCES)
-# the tools, since they are off Qt (doc/nexttoonz_native_shell_tools.md); the
-# full-colour brush paints with libmypaint and draws nothing here
+# the tools, since they are off Qt (doc/nexttoonz_native_shell_tools.md)
 while read -r f; do ios_core_files+=("$ios_core/tnztools/$f"); done \
   < <(ios_cmake_list "$ios_core/tnztools/CMakeLists.txt" SOURCES)
 
@@ -259,7 +272,7 @@ ios_core_flags=(
     -DTSOUND_EXPORTS -DTSYSTEM_EXPORTS -DTNZEXT_EXPORTS -DSOUND_EXPORTS
     -DIMAGE_EXPORTS -DTNZIMAGE_DLL -DTNZBASE_EXPORTS -DTOONZLIB_EXPORTS
     -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD -DTNZTOOLS_EXPORTS
-    -DNEXTTOONZ_MYPAINT_TABLE -DNEXTTOONZ_WITH_TOONZLIB_STYLES
+    -DNEXTTOONZ_EMBEDDED_LIBMYPAINT -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
     -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
     -I"$ios_core/tcg/include" -I"$ios_core/canvas/include"
@@ -274,7 +287,7 @@ ios_core_flags=(
     -I"$ios_core/stdfx" -I"$ios_kiss" -I"$ios_core/engine"
     -I"$ios_core/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"
     -I"$ios_pngsrc" -I"$ios_tiffsrc" -I"$ios_third/tinyexr"
-    -idirafter "$ios_boost"
+    -isystem "$ios_mypaint" -idirafter "$ios_boost"
 )
 # the flags as a response file, for the compiler runs of ios_compile
 ios_flags_file=$ios_out/core.flags
@@ -306,7 +319,8 @@ for f in "${ios_cxx_files[@]}"; do
   o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/core/${o%.*}.o")
 done
 ios_core_objects+=("$ios_out"/lz4/*.o "$ios_out"/lzo/*.o "$ios_out"/superlu/*.o
-                   "$ios_out"/jpeg/*.o "$ios_out"/png/*.o "$ios_out"/tiff/*.o)
+                   "$ios_out"/jpeg/*.o "$ios_out"/png/*.o "$ios_out"/tiff/*.o
+                   "$ios_out"/mypaint/*.o)
 
 ios_core_libs=(
     "$ios_skia_lib" -lz -liconv

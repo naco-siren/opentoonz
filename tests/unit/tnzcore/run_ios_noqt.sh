@@ -58,12 +58,12 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 # The tools (tests/unit/tnztools), held to the same record of what they draw.
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_tools_tests -- \
-    "${ios_core_flags[@]}" -I"$tests/unit/toonzlib" \
+    "${ios_core_flags[@]}" -I"$tests/unit/toonzlib" -I"$ios_core/tnztools" \
     -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
     -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
     -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/tnztools/data\"" \
     "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
-    "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster,test_type_tool}.cpp \
+    "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster,test_mypaint_strokes,test_type_tool}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
     "${ios_core_flags[@]}" \

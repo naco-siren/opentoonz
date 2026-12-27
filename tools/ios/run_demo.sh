@@ -58,6 +58,11 @@ if [ ! -f "$tiff_config" ] || grep -qE '^#define (LZMA|JBIG)_SUPPORT' "$tiff_con
   (cd $(printf %q "$root/thirdparty/tiff-4.0.3") && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-lzma --disable-jbig && make)"
 fi
 
+"$root/tools/mypaint/libmypaint_src.sh" > /dev/null 2>&1 ||
+  fail "本机的共用缓存里没有 libmypaint 的源码（全彩画笔用），或者它的校验和不对。" \
+       "在终端运行下面这一行（从 GitHub 下载 0.5 MB，放进共用缓存），然后再运行一次本脚本：
+  $(printf %q "$root/tools/mypaint/libmypaint_src.sh") --fetch"
+
 # --- the core, as the iPad tests build it, and the app
 echo "编核心（第一次要几分钟，之后只编改过的）……"
 started=$SECONDS

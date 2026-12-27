@@ -5,6 +5,8 @@
 #   cache/venv/                         Python venv with numpy and Pillow (golden scripts, A/B tools)
 #   cache/skia-pack/<release>/<arch>/   JetBrains skia-pack, via ci-scripts/skia/skia_pack.sh
 #                                       (tools/setup/skia_pack_dir.sh finds one)
+#   cache/libmypaint/                   libmypaint's sources, compiled into the iPad's program,
+#                                       via tools/mypaint/libmypaint_src.sh
 #   cache/vcpkg/  cache/vcpkg-bincache/ vcpkg at the pinned commit (Linux-style Skia builds)
 #   cache/opencv/<x.y>-static-x64/      static OpenCV, versions.env (only with --opencv: about 4 minutes)
 #
@@ -116,6 +118,13 @@ if [ "$check_only" = 1 ]; then
             status "skia-pack $a" missing
         fi
     done
+    if [ "$(uname -s)" = Darwin ]; then
+        if NEXTTOONZ_LOCAL=$root "$src/tools/mypaint/libmypaint_src.sh" >/dev/null 2>&1; then
+            status libmypaint ok
+        else
+            status libmypaint missing
+        fi
+    fi
     exit 0
 fi
 
@@ -153,6 +162,12 @@ for a in ${skia_archs//,/ }; do
     skia_dirs+=("$a=$out")
     status "$a" "$out"
 done
+
+# --- libmypaint -------------------------------------------------------------------
+if [ "$(uname -s)" = Darwin ]; then
+    echo "libmypaint $libmypaint_version (sources, for the iPad):"
+    status libmypaint "$(NEXTTOONZ_LOCAL=$root "$src/tools/mypaint/libmypaint_src.sh" --fetch 2>/dev/null | tail -1)"
+fi
 
 # --- vcpkg ------------------------------------------------------------------------
 if [ "$want_vcpkg" = 1 ]; then
