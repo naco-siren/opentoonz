@@ -1,0 +1,85 @@
+// NextToonzNative: the application on AppKit, without Qt and without OpenGL.
+// Its first step (section 7 of doc/nexttoonz_native_shell_tools.md): open a
+// scene, draw on the canvas, undo, save.
+//
+//   NextToonzNative -TOONZROOT <stuff folder> [<scene>]
+//
+// The stuff folder has to be given: there is no default yet, and no
+// SystemVar.ini is read.
+
+#import <AppKit/AppKit.h>
+
+#import "ntappdelegate.h"
+
+#include "ttextservice_apple.h"
+
+#include "engine/ntengine.h"
+#include "engine/ntstatus.h"
+#include "stdfx/fxplaceholder.h"
+#include "stdfx/shaderprograms.h"
+
+#include "tfilepath.h"
+#include "tgcddispatcher.h"
+#include "toonz/toonzfolders.h"
+#include "ttextservice.h"
+
+#include <cstdio>
+#include <cstring>
+
+namespace {
+
+void log(void *, nt::LogLevel level, const char *message) {
+  if (level != nt::LogLevel::info) fprintf(stderr, "%s\n", message);
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+  @autoreleasepool {
+    const char *root = nullptr, *scene = nullptr;
+    for (int i = 1; i < argc; ++i) {
+      if (!std::strcmp(argv[i], "-TOONZROOT") && i + 1 < argc)
+        root = argv[++i];
+      else if (argv[i][0] != '-')
+        scene = argv[i];
+      else {
+        // Cocoa's own settings, -NSName value
+        if (i + 1 < argc) ++i;
+      }
+    }
+    BOOL isFolder;
+    if (!root || ![NSFileManager.defaultManager fileExistsAtPath:@(root) isDirectory:&isFolder] ||
+        !isFolder) {
+      fprintf(stderr, "usage: %s -TOONZROOT <stuff folder> [<scene>]\n", argv[0]);
+      return 2;
+    }
+
+    TThread::setMainThreadDispatcher(TThread::gcdMainThreadDispatcher());
+    TTextService::setService(textServiceOfApple());
+    const char *const paths[] = {"TOONZROOT", root, nullptr};
+    nt::EngineConfig config;
+    config.programPath = argv[0];
+    config.systemPaths = paths;
+    config.log         = &log;
+    // the fxs on the CPU; the rest keep their place in the scenes
+    config.installFxs = [](void *) {
+      FxPlaceholders::install();
+      loadShaderInterfaces(ToonzFolder::getLibraryFolder() + TFilePath("shaders"));
+    };
+    nt::Status status;
+    nt::Engine *engine = nt::Engine::create(config, &status);
+    if (!engine) {
+      fprintf(stderr, "%s: %s\n", argv[0], status.message());
+      return 1;
+    }
+
+    // from the folder it was started in
+    NSString *path          = scene ? [NSURL fileURLWithPath:@(scene)].path : nil;
+    NSApplication *app      = NSApplication.sharedApplication;
+    app.activationPolicy    = NSApplicationActivationPolicyRegular;
+    NTAppDelegate *delegate = [[NTAppDelegate alloc] initWithEngine:engine scene:path];
+    app.delegate            = delegate;
+    [app run];
+  }
+  return 0;
+}

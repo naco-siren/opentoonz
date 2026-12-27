@@ -910,6 +910,10 @@ if(NOT WITH_QT)
     nexttoonz_add_core(shell)
     nexttoonz_write_core_include_dirs()
 
+    if(BUILD_ENV_APPLE)
+        add_subdirectory(appkit)
+    endif()
+
     if(WITH_TESTS)
         enable_testing()
         add_subdirectory(${NEXTTOONZ_ROOT}/tests ${CMAKE_CURRENT_BINARY_DIR}/tests)
@@ -982,6 +986,8 @@ endif()
 
 if(BUILD_ENV_APPLE)
     add_subdirectory(mousedragfilter)
+    # the application on AppKit, without any of the above
+    add_subdirectory(appkit)
 endif()
 
 if(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)

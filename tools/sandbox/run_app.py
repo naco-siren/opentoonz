@@ -13,8 +13,8 @@ settings in it at startup. So this is the only way to start one by hand, under l
 sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
 
 1. makes a stuff folder of its own (a copy of the repository's stuff/, or
-   --stuff) and points the program at it: -TOONZROOT for OpenToonz and
-   tcomposer, a SystemVar.ini under the current folder for the others;
+   --stuff) and points the program at it: -TOONZROOT for OpenToonz,
+   NextToonzNative and tcomposer, a SystemVar.ini under the current folder for the others;
 2. refuses when that folder is, holds or is inside a protected one: the
    default ones of both names, every folder the bundle's own SystemVar.ini
    names, the app's folders in ~/Library and the projects folders in
@@ -86,7 +86,7 @@ SERVICES = (
 PERSONAL = [Path.home() / f for f in (
     "Library/Preferences", "Library/Saved Application State", "Library/Application Support/com.apple.sharedfilelist",
     "Library/Keychains", "Library/Daemon Containers", ".Trash")]
-TAKES_TOONZROOT = (*NAMES, "tcomposer")
+TAKES_TOONZROOT = (*NAMES, "NextToonzNative", "tcomposer")
 TAKES_INI = ("tcleanup", "tconverter")
 FOLDERS = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
            "TOONZCONFIG": "/config", "TOONZFXPRESETS": "/fxs", "TOONZLIBRARY": "/library",
