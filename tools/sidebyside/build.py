@@ -122,13 +122,19 @@ def check_menus(library: Path) -> None:
         os.close(back)
 
 
+def macos_min() -> str:
+    """The oldest macOS of the build (tools/setup/versions.env)."""
+    versions = (HERE.parent / "setup/versions.env").read_text(encoding="utf-8")
+    return re.search(r"^macos_min=(\S+)$", versions, re.M).group(1)
+
+
 def build(folder: Path, source: Path = HERE / "hands.m") -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     library = folder / NAME
     library.unlink(missing_ok=True)
     made = folder / "unchecked.dylib"
     check_source(source)
-    out("clang", "-arch", "x86_64", "-arch", "arm64", "-O1", "-Wall", "-Werror", "-fobjc-arc", "-mmacosx-version-min=11.0",
+    out("clang", "-arch", "x86_64", "-arch", "arm64", "-O1", "-Wall", "-Werror", "-fobjc-arc", f"-mmacosx-version-min={macos_min()}",
         "-dynamiclib", "-framework", "AppKit", "-framework", "Carbon", "-install_name", NAME, str(source), "-o", str(made))
     check_library(made)
     check_menus(made)

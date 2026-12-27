@@ -40,6 +40,9 @@ src=$(cd "$here/../.." && pwd)
 vcpkg_commit=$(sed -nE 's/.*"builtin-baseline": *"([0-9a-f]+)".*/\1/p' "$src/ci-scripts/skia/vcpkg.json")
 [ -n "$vcpkg_commit" ] || { echo "no builtin-baseline in ci-scripts/skia/vcpkg.json" >&2; exit 1; }
 opencv_name=${opencv_version%.*}-static-x64
+# What is compiled here is for the same macOS as the build that links it
+min_flag=
+[ "$(uname -s)" = Darwin ] && min_flag="-mmacosx-version-min=$macos_min"
 
 root=${NEXTTOONZ_LOCAL:-}
 skia_archs=default
@@ -205,6 +208,7 @@ if [ "$want_opencv" = 1 ]; then
         cmake -S "$work/opencv-$opencv_version" -B "$work/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
             -DCMAKE_INSTALL_PREFIX="$opencv_dir" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$macos_min" \
             -DBUILD_LIST=core,imgproc,imgcodecs,videoio,calib3d,features2d,flann,video \
             -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOCS=OFF \
             -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF -DBUILD_opencv_python2=OFF -DBUILD_opencv_python3=OFF \
@@ -229,7 +233,7 @@ if [ "$want_tiff" = 1 ]; then
     if [ -f "$tiff/libtiff/.libs/libtiff.a" ]; then
         status libtiff "present in $tiff"
     else
-        (cd "$tiff" && CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-lzma --disable-jbig > config.log.bootstrap 2>&1 \
+        (cd "$tiff" && CFLAGS="-fPIC $min_flag" CXXFLAGS="-fPIC $min_flag" ./configure --disable-lzma --disable-jbig > config.log.bootstrap 2>&1 \
             && make -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" > make.log.bootstrap 2>&1) \
             || { echo "libtiff build failed; see $tiff/*.log.bootstrap" >&2; exit 1; }
         status libtiff "built in $tiff"

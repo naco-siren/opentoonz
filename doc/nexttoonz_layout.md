@@ -263,7 +263,7 @@ Windows workflow 用反斜杠写 `cd toonz\build`、`..\..\thirdparty\...`，而
 tools/
 ├── README.md        每个工具一行：做什么、怎样调用、要什么前置
 ├── setup/           bootstrap.sh：建 local/，建 venv（numpy、Pillow），经 ci-scripts/skia/skia_pack.sh 取 skia-pack，
-│                    编静态 OpenCV，检查 PATH 上的 Python 与 clang；versions.env：钉住的版本（5.7 节）；
+│                    编静态 OpenCV，检查 PATH 上的 Python 与 clang；versions.env：钉住的版本（5.7 节），最低的 macOS；
 │                    hooks/：可选的 pre-commit（只格式化改动行，同 beautification.sh）
 ├── ab/              改动前后对照：ab_tcomposer.py、cmpdirs.py、cmpraw.sh、raw2png.py、sbs3.py、skia_metrics.py、
 │                    contact sheet；ab/canvas/：Phase 1 的对照程序与 run_*.sh（ab_*.cpp、skia_*.cpp、dbg_*.cpp、dump_style.cpp）

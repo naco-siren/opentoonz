@@ -64,8 +64,10 @@ jobs:
 
       - name: Build libtiff
         run: |
+          . tools/setup/versions.env
           cd thirdparty/tiff-4.0.3
-          CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-lzma
+          flags="-fPIC -mmacosx-version-min=$macos_min"
+          CFLAGS="$flags" CXXFLAGS="$flags" ./configure --disable-lzma
           make -j $(sysctl -n hw.ncpu)
 
       - name: Restore Skia
@@ -244,8 +246,10 @@ jobs:
 
       - name: Build libtiff
         run: |
+          . tools/setup/versions.env
           cd thirdparty/tiff-4.0.3
-          CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-lzma
+          flags="-fPIC -mmacosx-version-min=$macos_min"
+          CFLAGS="$flags" CXXFLAGS="$flags" ./configure --disable-lzma
           make -j $(sysctl -n hw.ncpu)
           # Not installed: the build takes the headers and the static library
           # from thirdparty. Installing it used to hide that a Homebrew libtiff
