@@ -101,7 +101,7 @@ public:
     const int column = xsh->getColumnCount();
     xsh->setCell(0, column, TXshCell(sl, TFrameId(1)));
     m_levels.push_back(sl);
-    for (int i = 0; i < 6; ++i) paint(column);
+    for (int i = 0; i < 6; ++i) paint(int(m_levels.size()) - 1);
   }
 
   // A patch of the image, whose rectangle in the scene is returned.

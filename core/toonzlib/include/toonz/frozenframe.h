@@ -76,6 +76,14 @@ public:
   //! \p palette as it is in its current frame, solid colours only.
   TPaletteP get(TPalette *palette);
 
+  //! The picture a deformed column is drawn with (StageMesh::drawDeformed()),
+  //! one for each \p slot: \p paint makes it when there is none of this size
+  //! and \p content (see TCanvasImage::content; 0: always). Null: there is no
+  //! room for it. Outside of begin() and end() too.
+  std::shared_ptr<const TRasterP> getTexture(
+      std::uint64_t slot, std::uint64_t content, const TDimension &size,
+      const std::function<void(const TRaster32P &)> &paint);
+
   void clear();
 
 private:
@@ -84,12 +92,19 @@ private:
     std::vector<std::uint64_t> tiles;
     bool isUsed = false;
   };
+  struct Texture {
+    std::shared_ptr<TRasterP> raster;
+    std::uint64_t content = 0;
+    bool isUsed           = false;
+  };
   std::map<const TImage *, Copy> m_copies;
+  std::map<std::uint64_t, Texture> m_textures;
   std::map<std::uint64_t, std::pair<TPaletteP, bool>> m_palettes;
   std::shared_ptr<std::size_t> m_bytes = std::make_shared<std::size_t>(0);
   std::size_t m_limit                  = std::size_t(256) << 20;
 
-  std::shared_ptr<TRasterP> make(const TRasterP &like);
+  void letGo();
+  std::shared_ptr<TRasterP> make(const TRasterP &like, const TDimension &size);
 };
 
 //! What Stage::RasterPainter puts into it, to be drawn a tile at a time.
@@ -110,6 +125,8 @@ public:
   // For the painter
   void addCalls(const std::function<void(TCanvas &)> &draw);
   void addRaster(const FrozenRaster &raster, int part, int column);
+  //! What \p column was drawn with in the last addCalls() is not to stay.
+  void setShared(int column);
   //! What comes next is drawn on the rasters so far.
   void endRasters();
   TPaletteP frozen(TPalette *palette) const;

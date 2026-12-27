@@ -258,6 +258,7 @@ public:
 struct FrameParts;  // toonz/stageparts.h
 struct FrameRange;
 class FrozenFrame;
+class RasterCopies;
 
 //! Sets it, returning the one it replaces (nullptr: none).
 DVAPI const RasterPainterGl *setRasterPainterGl(const RasterPainterGl *gl);
@@ -408,6 +409,7 @@ private:
   FrameParts *m_parts          = nullptr;  //!< See setParts()
   FrameRange *m_range          = nullptr;  //!< See setRange()
   FrozenFrame *m_frozen        = nullptr;  //!< See setFrozen()
+  RasterCopies *m_textures     = nullptr;  //!< See setTextures()
   TPointD m_origin;                        //!< See setOrigin()
   TCanvasIRect m_area;                     //!< See setArea()
   int m_partCount              = 0;        //!< The parts that came so far
@@ -501,6 +503,9 @@ public:
     m_frozen = frame;
     m_origin = TPointD();  // which goes in when a tile is drawn
   }
+  //! Where the pictures of deformed columns are kept from one time to the
+  //! next: the same for setParts() and setFrozen().
+  void setTextures(RasterCopies *textures) { m_textures = textures; }
   //! With a target only, and no colour mask: draws no more than \p range
   //! says, which it goes on from and leaves off at.
   void setRange(FrameRange *range) { m_range = range; }

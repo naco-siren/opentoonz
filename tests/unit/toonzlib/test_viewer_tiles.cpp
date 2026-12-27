@@ -527,6 +527,126 @@ TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
   check("with room");
 }
 
+// Columns that a mesh deforms (Plastic). What they are drawn with is kept as
+// long as it stays the same: whatever is done to the drawings, the colours, the
+// deformation and the view, the pixels are those of drawing it from scratch.
+TEST_F(TilesTest, WhatAMeshDeformsIsKept) {
+  SceneAtRandom random(m_scene, m_options);
+  random.m_random.seed(11);
+  load("plastic_basic");
+  TXsheet *xsh = m_scene->getXsheet();
+  int mesh     = -1;
+  for (int i = 0; i < xsh->getColumnCount(); ++i)
+    if (xsh->getColumn(i)->getColumnType() == TXshColumn::eMeshType) mesh = i;
+  ASSERT_GE(mesh, 0);
+  const int first   = xsh->getColumnCount();
+  const int types[] = {PLI_XSHLEVEL, TZP_XSHLEVEL, OVL_XSHLEVEL};
+  for (int i = 0; i < 3; ++i) {
+    random.addColumn(types[i]);
+    for (int row = 1; row < 8; ++row)
+      xsh->setCell(row, first + i, xsh->getCell(0, first + i));
+    xsh->getStageObject(TStageObjectId::ColumnId(first + i))
+        ->setParent(TStageObjectId::ColumnId(mesh));
+  }
+  xsh->updateFrameCount();
+  fit();
+  for (const bool isRoom : {true, false}) {
+    if (!isRoom) {
+      m_tiles.clear();
+      m_tiles.setLimits(std::size_t(64) << 20, 0);
+    }
+    ASSERT_TRUE(draw(Tiles::All));
+    m_tiles.finish();
+    check("at first");
+    // (the vector one too: no raster of the scene's)
+    const std::vector<int> &slow = m_tiles.slowColumns();
+    EXPECT_EQ(std::count(slow.begin(), slow.end(), first), isRoom ? 0 : 1);
+    for (int step = 0; step < 40; ++step) {
+      const int which        = random.whole(3);
+      TXshSimpleLevel *level = random.m_levels[which];
+      ViewerPicture::Changes changes;
+      std::string what;
+      switch (random.whole(7)) {
+      case 0:
+      case 1:
+        random.paint(which);
+        changes.image = level->getFrame(TFrameId(1), false).getPointer();
+        what          = "drawn on";
+        break;
+      case 2:
+        if (TPalette *palette = level->getPalette())
+          palette->getStyle(1 + random.whole(3))->setMainColor(random.colour());
+        what = "a colour";
+        break;
+      case 3:
+        m_row = random.whole(8);
+        what  = "another frame";
+        break;
+      case 4:
+        m_options.view = TScale(random.real(0.8, 1.25)) * m_options.view;
+        what           = "another view";
+        break;
+      case 5:
+        xsh->getColumn(first + which)->setOpacity(random.whole(256));
+        what = "opacity";
+        break;
+      default:
+        what = "nothing";
+      }
+      ASSERT_TRUE(draw(changes.image ? Tiles::Some : Tiles::All, changes));
+      m_tiles.finish();
+      check(what + ", step " + std::to_string(step));
+      if (HasFatalFailure()) return;
+    }
+  }
+}
+
+// The texture of a deformed column, by itself
+TEST(RasterCopiesTest, KeepsATextureForAsLongAsItIsTheSame) {
+  Stage::RasterCopies copies;
+  const TDimension size(100, 50);
+  int painted      = 0;
+  const auto paint = [&](const TRaster32P &ras) {
+    ras->fill(TPixel32(++painted, 0, 0));
+  };
+  const auto get = [&](std::uint64_t slot, std::uint64_t content,
+                       const TDimension &size) {
+    return copies.getTexture(slot, content, size, paint);
+  };
+  const std::size_t bytes = 100 * 50 * 4;
+  auto one                = get(1, 7, size);
+  EXPECT_EQ(get(1, 7, size), one);
+  EXPECT_EQ(painted, 1);
+  // others while someone has it: it stays as it was
+  const auto other = get(1, 8, size);
+  EXPECT_NE(other, one);
+  EXPECT_EQ(TRaster32P(*one)->pixels(0)[0].r, 1);
+  EXPECT_EQ(TRaster32P(*other)->pixels(0)[0].r, 2);
+  EXPECT_EQ(copies.bytes(), 2 * bytes);
+  one = nullptr;
+  EXPECT_EQ(copies.bytes(), bytes);
+  // of no known content: always anew
+  get(2, 0, size), get(2, 0, size);
+  EXPECT_EQ(painted, 4);
+  // another size
+  EXPECT_EQ((*get(2, 9, TDimension(10, 10)))->getLx(), 10);
+  // what is not asked for goes
+  copies.begin();
+  get(2, 9, TDimension(10, 10));
+  copies.end();
+  EXPECT_EQ(copies.bytes(), bytes + 400);  // (other is still had)
+  // no room, but for what this snapshot does not have
+  copies.setLimit(bytes + 400);
+  EXPECT_EQ(get(3, 1, size), nullptr);
+  copies.setLimit(2 * bytes);
+  copies.begin();
+  EXPECT_NE(get(3, 1, size), nullptr);
+  copies.end();
+  EXPECT_EQ(copies.bytes(), 2 * bytes);
+  copies.clear();
+  EXPECT_EQ(copies.bytes(), bytes);
+}
+
 TEST_F(TilesTest, StaysWithinTheLimits) {
   load("stage_showcase");
   fit();

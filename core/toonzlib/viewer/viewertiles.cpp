@@ -400,6 +400,7 @@ struct ViewerPicture::Tiles::Imp {
     static const TRaster32P nothing(1, 1);  // it is on the CPU that it draws
     painter.setTarget(nothing);
     painter.setDrawWhatItCan(true);
+    painter.setTextures(&m_copies);
     painter.setOrigin(grid.origin);
     painter.setArea(area);
     setUp(painter);

@@ -104,6 +104,7 @@ std::uint64_t add(std::uint64_t h, const TCanvasImage &image) {
   h = add(add(h, image.width), image.height);
   h = add(h, (int)image.premultiplied);
   if (image.isEmpty()) return h;
+  if (image.content) return canvasHash(&image.content, sizeof image.content, h);
   for (int y = 0; y < image.height; ++y)
     h = canvasHash(static_cast<const char *>(image.pixels) +
                        (std::ptrdiff_t)y * image.rowBytes,
