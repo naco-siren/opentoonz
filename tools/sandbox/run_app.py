@@ -27,12 +27,22 @@ sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
 4. runs it under sandbox-exec with writing to the protected folders denied by
    the system, for the program and everything it starts (the program under
    lldb as well), and to the app's own folders in the real ~/Library, and
-   first checks that the denial works; the same for the user's preferences,
-   where Qt's own file dialog keeps the folder it was in last, for every Qt
-   program (com.qtproject.plist): macOS has a service write them, which the
-   program does not get to talk to;
+   first checks that the denial works; the same for what macOS keeps of a
+   program in other places, or has a service write for it (SERVICES and
+   PERSONAL below): the preferences, where Qt's own file dialog keeps the
+   folder it was in last for every Qt program (com.qtproject.plist), the saved
+   windows, the recently used files, the keychain, what is registered with
+   Launch Services, the notifications, the trash. A program of the app may
+   not write to the real ~/Library at all; what --guard-only runs may, but
+   for those (compilers keep their caches there);
 5. ends what is left of it when it is done or the time is up: lldb's program
    does not end with lldb.
+
+What it does not keep apart, as the program would not work without it: the
+clipboard, when a program is started by hand (appdrive and sidebyside give
+theirs one of its own); that the program is running, which the Dock shows and
+may keep among its recent applications; the crash reports macOS writes to
+~/Library/Logs/DiagnosticReports.
 """
 
 from __future__ import annotations
@@ -60,6 +70,22 @@ REAL_LIBRARY = [Path.home() / "Library" / f / n for f in ("Caches", "Application
 # sandbox's empty Documents and Desktop
 REAL_PROJECTS = [Path.home() / f / n for f in ("Documents", "Desktop") for n in NAMES]
 REAL_PREFERENCES = Path.home() / "Library/Preferences"
+# What services keep for the programs that ask them to, and the folders it is
+# in: without the service some of the system's code writes the files itself,
+# to the real home whatever CFFIXED_USER_HOME says; so both.
+SERVICES = (
+    "com.apple.cfprefsd.agent", "com.apple.cfprefsd.daemon",            # preferences (NSUserDefaults, QSettings)
+    "com.apple.window_proxies", "com.apple.talagent",                   # Saved Application State
+    "com.apple.coreservices.sharedfilelistd.xpc", "com.apple.coreservices.sharedfilelistd",  # recent files
+    "com.apple.SecurityServer", "com.apple.securityd.xpc", "com.apple.securityd.general",
+    "com.apple.securityd", "com.apple.secd",                            # keychain
+    "com.apple.lsd.modifydb",                                           # Launch Services: who opens what
+    "com.apple.usernoted.client", "com.apple.usernoted.daemon_client", "com.apple.usernoted.multi_client",
+    "com.apple.usernotifications.usernotificationservice", "com.apple.UNCUserNotification",  # notifications
+)
+PERSONAL = [Path.home() / f for f in (
+    "Library/Preferences", "Library/Saved Application State", "Library/Application Support/com.apple.sharedfilelist",
+    "Library/Keychains", "Library/Daemon Containers", ".Trash")]
 TAKES_TOONZROOT = (*NAMES, "tcomposer")
 TAKES_INI = ("tcleanup", "tconverter")
 FOLDERS = {"TOONZROOT": "", "OPENTOONZROOT": "", "TOONZCACHEROOT": "/cache",
@@ -87,13 +113,14 @@ def ini_folders(program: Path) -> list[Path]:
             for v in parser[s].values() if v.strip().strip('"').startswith("/")]
 
 
-def profile(protected: list[Path], no_read: bool = False) -> str:
-    quoted = " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in protected)
-    # Without the service CoreFoundation writes the file itself, to the real
-    # home whatever CFFIXED_USER_HOME says; so both.
-    preferences = ('(deny mach-lookup (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon"))'
-                   f'(deny file-write* (subpath "{REAL_PREFERENCES}"))')
-    return f"(version 1)(allow default)(deny file-write* {quoted}){preferences}" + (f"(deny file-read-data {quoted})" if no_read else "")
+def subpaths(folders: list[Path]) -> str:
+    return " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in folders)
+
+
+def profile(protected: list[Path], personal: list[Path], no_read: bool = False) -> str:
+    services = " ".join(f'(global-name "{s}")' for s in SERVICES)
+    return (f"(version 1)(allow default)(deny file-write* {subpaths(protected + personal)})(deny mach-lookup {services})"
+            + (f"(deny file-read-data {subpaths(protected)})" if no_read else ""))
 
 
 def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = False) -> None:
@@ -119,6 +146,20 @@ def check_denied(sandbox: list[str], protected: list[Path], no_read: bool = Fals
             made.unlink(missing_ok=True)
         if rc != 7:
             refuse(f"the sandbox does not protect {folder}")
+
+
+def check_services_denied(sandbox: list[str]) -> None:
+    """Asks for each service by its name, in the sandbox, and nothing of it:
+    it has to be refused (BOOTSTRAP_NOT_PRIVILEGED), not just absent."""
+    code = ("import ctypes, sys\n"
+            "c = ctypes.CDLL(None)\n"
+            "c.bootstrap_look_up.argtypes = [ctypes.c_uint, ctypes.c_char_p, ctypes.POINTER(ctypes.c_uint)]\n"
+            "me = ctypes.c_uint.in_dll(c, 'bootstrap_port')\n"
+            "for s in sys.argv[1:]:\n"
+            "    if c.bootstrap_look_up(me, s.encode(), ctypes.byref(ctypes.c_uint(0))) != 1100: print(s)\n")
+    asked = subprocess.run([*sandbox, sys.executable, "-c", code, *SERVICES], capture_output=True, text=True)
+    if asked.returncode or asked.stdout:
+        refuse("the sandbox lets the program at " + (", ".join(asked.stdout.split()) or asked.stderr))
 
 
 def check_preferences_denied(sandbox: list[str]) -> None:
@@ -212,10 +253,14 @@ def main() -> int:
 
     # A folder inside another protected one adds nothing.
     folders = sorted(p for p in protected if not any(q in p.parents for q in protected))
-    sandbox = ["sandbox-exec", "-p", profile(folders, args.no_read)]
+    personal = PERSONAL if args.guard_only else [Path.home() / "Library", *PERSONAL]
+    sandbox = ["sandbox-exec", "-p", profile(folders, personal, args.no_read)]
     check_denied(sandbox, folders, args.no_read)
+    check_denied(sandbox, personal)
+    check_services_denied(sandbox)
     check_preferences_denied(sandbox)
-    print(f"run_app.py: no {'reading or ' if args.no_read else ''}writing to " + ", ".join(map(str, folders)), file=sys.stderr)
+    print(f"run_app.py: no {'reading or ' if args.no_read else ''}writing to " + ", ".join(map(str, folders)) +
+          "; none to the user's " + ("preferences and the like" if args.guard_only else "Library"), file=sys.stderr)
     if args.lldb:
         # in batch mode a crash skips what is left of the -o commands for the -k ones
         run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "-k", "bt 40", "--", *run]
