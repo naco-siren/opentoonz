@@ -862,7 +862,7 @@ int main(int argc, char *argv[]) {
     fontMgr->getAllTypefaces(typefaces);
     isBold     = fontMgr->isBold(fontName, fontStyle);
     isItalic   = fontMgr->isItalic(fontName, fontStyle);
-    hasKerning = fontMgr->hasKerning();
+    hasKerning = true;  // as QFont has it by itself
   } catch (TFontCreationError &) {
     // Do nothing. A default font should load
   }

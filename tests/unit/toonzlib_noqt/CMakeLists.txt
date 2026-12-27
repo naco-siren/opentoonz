@@ -78,7 +78,9 @@ target_link_libraries(nexttoonz_toonzlib_noqt_tests
 if(BUILD_ENV_APPLE)
     target_sources(nexttoonz_toonzlib_noqt_tests PRIVATE
         apple/test_text_service_apple.cpp
+        apple/test_text_outlines_apple.cpp
         ${NEXTTOONZ_ROOT}/toonz/sources/tnzapple/ttextservice_apple.cpp
+        ${NEXTTOONZ_ROOT}/toonz/sources/tnzapple/ttextoutlines_apple.cpp
     )
     target_include_directories(nexttoonz_toonzlib_noqt_tests PRIVATE
         ${NEXTTOONZ_ROOT}/toonz/sources/tnzapple

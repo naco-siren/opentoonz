@@ -3,6 +3,8 @@
 
 #include "tools/toolservices.h"
 #include "stylepickertool.h"
+#include "typetool.h"
+#include "typetoolwindow.h"
 #include "tools/cursormanager.h"
 #include "tools/strokeselection.h"
 #include "tools/tool.h"
@@ -31,6 +33,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QSettings>
 #include <QToolTip>
@@ -306,6 +309,15 @@ public:
       if (QAction *action = menu.choose()) chosen = action->data().toInt();
     }
     answer(chosen);
+  }
+
+  void warn(const std::wstring &title, const std::wstring &text) override {
+    QMessageBox::warning(QApplication::activeWindow(), toQString(title),
+                         toQString(text));
+  }
+
+  std::unique_ptr<TypeToolWindow> makeTypeToolWindow(TypeTool &tool) override {
+    return newTypeToolWindow(tool);
   }
 
   void showHint(const std::wstring &text, int msecs) override {

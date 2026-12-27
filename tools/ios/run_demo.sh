@@ -75,6 +75,7 @@ started=$SECONDS
     -I"$root/toonz/sources/tnzapple" -framework ImageIO \
     "$demo/main.mm" "$demo/demo_core.cpp" \
     "$root/toonz/sources/tnzapple/ttextservice_apple.cpp" \
+    "$root/toonz/sources/tnzapple/ttextoutlines_apple.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}" -o "$app/NextToonzDemo" ||
   fail "编演示程序失败，上面是编译器的输出。"
 "$root/ci-scripts/check_core_links.sh" --product "$app/NextToonzDemo" ||

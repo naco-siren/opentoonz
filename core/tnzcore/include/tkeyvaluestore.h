@@ -55,6 +55,10 @@ public:
 
   virtual ~TKeyValueStore();
 
+  //! The file's text is UTF-8, letters as they are, and not escaped
+  //! (QSettings::setIniCodec("UTF-8")); called before anything is read.
+  virtual void useUtf8() {}
+
   //! Whether the key has a value.
   virtual bool contains(const std::string &key) const = 0;
 

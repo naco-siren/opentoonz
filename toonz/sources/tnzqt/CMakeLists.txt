@@ -45,6 +45,7 @@ set(SOURCES
     tstageobject_qt.cpp
     tstream_qt.cpp
     tsystem_services_qt.cpp
+    ttextoutlines_qt.cpp
     ttextservice_qt.cpp
     tthread_qt.cpp
     ttonecurveparam_qt.cpp

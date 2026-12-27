@@ -469,7 +469,7 @@ GL 的像素随驱动不同，不能把一份基线拿到所有机器上比。�
 - 没有动：`pins.cpp`（没有调用者，留给所有者定）。
 - **原生壳要做的**：把 `stuff/library/shaders/*.xml` 带进包里，启动时调 `loadShaderInterfaces()`。演示壳已经这样做了。
 
-**工具库拆开**（步骤表之外，主会话加的）。工具进了 `core/tnztools`，不带 Qt；选项条、文字工具等留在 `toonz/sources/tnztoolsqt`。见 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 第 6 节。本文前面写的 `tnztools` 指拆开之前的那个库。
+**工具库拆开**（步骤表之外，主会话加的）。工具进了 `core/tnztools`，不带 Qt；选项条等留在 `toonz/sources/tnztoolsqt`。文字工具后来也进去了，字形经 `TTextOutlines` 向程序要。见 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 第 6 节。本文前面写的 `tnztools` 指拆开之前的那个库。
 
 **第 11 步，收尾。** 壳还没有，能做的都做了：
 

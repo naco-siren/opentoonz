@@ -1,8 +1,7 @@
 # tnztools: the tools, which draw, edit and select on the canvas. In the core
 # since the split of doc/nexttoonz_native_shell_tools.md (route B): no Qt, no
 # OpenGL. What they ask of the interface (questions, menus, cursors, icons) is
-# in tools/toolservices.h; the option bars, the type tool and what else is made
-# of widgets are in tnztoolsqt, above toonzqt.
+# in tools/toolservices.h; the option bars and what else is made of widgets are in tnztoolsqt, above toonzqt.
 #
 # The tools register themselves when the library is loaded.
 
@@ -76,6 +75,8 @@ set(HEADERS
     toonzvectorbrushtool.h
     trailcyclestate.h
     trailstamp.h
+    typetool.h
+    typetooltext.h
     vectorselectiontool.h
     viewtools.h
 )
@@ -163,6 +164,8 @@ set(SOURCES
     toonzvectorbrushtool.cpp
     track.cpp
     trackertool.cpp
+    typetool.cpp
+    typetooltext.cpp
     vectorerasertool.cpp
     vectorselectiontool.cpp
     vectortapetool.cpp

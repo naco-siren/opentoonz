@@ -90,6 +90,7 @@ set(HEADERS
     include/tstrokeutil.h
     include/tvectorcanvas.h
     include/tvectorrasterizer.h
+    include/ttextoutlines.h
     include/ttextservice.h
     include/tcanvasutil.h
     include/tglentries.h
@@ -234,6 +235,7 @@ set(SOURCES
     tapptools/tenv.cpp
     tapptools/tkeyvaluestore.cpp
     tmeshimage/tmeshimage.cpp
+    tvrender/ttextoutlines.cpp
     tvrender/ttextservice.cpp
     tmetaimage/tmetaimage.cpp
     tstringid.cpp
