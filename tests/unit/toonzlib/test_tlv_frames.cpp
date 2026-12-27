@@ -1,5 +1,6 @@
-// Frames of a .tlv that were written and could not be read back (known issue
-// 187).
+// Frames of a .tlv that were written and could not be read back, and the
+// thumbnails a level keeps of its frames: refused, or not where the drawing is
+// (known issues 187 and 185).
 
 #include "toonzlib_test_env.h"
 
@@ -14,6 +15,8 @@
 #include "tpalette.h"
 #include "tpixelcm.h"
 #include "trastercm.h"
+#include "trop.h"
+#include "tropcm.h"
 #include "ttoonzimage.h"
 
 #include <cstdint>
@@ -88,7 +91,14 @@ TToonzImageP read(const TFilePath &path, int frame, What what) {
   return ::testing::AssertionSuccess();
 }
 
-const TPixelCM32 kInk(1, 0, 0);
+// What the thumbnail of \p img has to look like.
+TRasterCM32P thumbnail(const TToonzImageP &img, int lx, int ly) {
+  TRasterCM32P icon = blank(lx, ly);
+  TRop::makeIcon(icon, img->getRaster());
+  return icon;
+}
+
+const TPixelCM32 kInk(1, 0, 0), kPaint(0, 2, TPixelCM32::getMaxTone());
 
 }  // namespace
 
@@ -161,4 +171,103 @@ TEST(TlvFrames, WhatIsNotAFrameIsStillRefused) {
   refused(frame + 16, 320 * 180 * 4);  // more than the file has
   refused(frame + 36, 100000);         // a raster wider than the picture
   refused(frame + 40, 100000);
+}
+
+//-----------------------------------------------------------------------------
+// The thumbnails
+
+TEST(TlvThumbnails, AreWhereTheDrawingIs) {
+  const TRect drawn(100, 60, 299, 179);
+  // the box the file has of the frame: the drawing's, a wider one, all of it
+  for (const TRect box :
+       {drawn, TRect(20, 30, 400, 300), TRect(0, 0, 639, 359)})
+    for (const TPixelCM32 with : {kInk, kPaint}) {
+      SCOPED_TRACE(std::to_string(box.x0) +
+                   (with.getInk() ? " ink" : " paint"));
+      TRasterCM32P ras = blank(640, 360);
+      fill(ras, drawn, with);
+      TToonzImageP img(ras, box);
+      const TFilePath path = write("place", {img});
+      TToonzImageP icon    = read(path, 1, Icon);
+      if (!icon) continue;
+      EXPECT_TRUE(same(icon->getRaster(), thumbnail(img, 80, 60)));
+    }
+}
+
+TEST(TlvThumbnails, OfADrawingThatGoesBeyondItsBox) {
+  TRasterCM32P ras = blank(640, 360);
+  fill(ras, TRect(0, 0, 639, 359), kInk);
+  TToonzImageP img(ras, TRect(140, 70, 499, 289));
+  const TFilePath path = write("beyond", {img});
+  if (TToonzImageP icon = read(path, 1, Icon))
+    EXPECT_TRUE(same(icon->getRaster(), thumbnail(img, 80, 60)));
+}
+
+TEST(TlvThumbnails, OfAnEmptyDrawing) {
+  TRasterCM32P ras = blank(640, 360);
+  const TFilePath path =
+      write("empty", {TToonzImageP(ras, TRect()),
+                      TToonzImageP(ras, TRect(100, 60, 299, 179))});
+  for (int frame : {1, 2})
+    if (TToonzImageP icon = read(path, frame, Icon))
+      EXPECT_TRUE(same(icon->getRaster(), blank(80, 60)));
+}
+
+// Narrower or lower than a thumbnail: that side is not scaled
+TEST(TlvThumbnails, OfANarrowPicture) {
+  for (const TDimension size : {TDimension(40, 200), TDimension(200, 30)}) {
+    SCOPED_TRACE(size.lx);
+    TRasterCM32P ras = blank(size.lx, size.ly);
+    const TRect drawn(10, 5, size.lx - 5, size.ly - 8);
+    fill(ras, drawn, kInk);
+    TToonzImageP img(ras, drawn);
+    const TFilePath path = write("narrow", {img});
+    if (TToonzImageP icon = read(path, 1, Icon))
+      EXPECT_TRUE(same(icon->getRaster(), thumbnail(img, 80, 60)));
+    if (TToonzImageP back = read(path, 1, Image))
+      EXPECT_TRUE(same(back->getRaster(), ras));
+  }
+}
+
+// Not larger than a thumbnail: the picture is its own
+TEST(TlvThumbnails, OfASmallPicture) {
+  const TRect drawn(20, 10, 39, 19);
+  for (const TRect box : {drawn, TRect(5, 4, 70, 38)}) {
+    TRasterCM32P ras = blank(80, 40);
+    fill(ras, drawn, kInk);
+    const TFilePath path = write("small", {TToonzImageP(ras, box)});
+    if (TToonzImageP icon = read(path, 1, Icon))
+      EXPECT_TRUE(same(icon->getRaster(), ras));
+  }
+}
+
+// The version before (1.3): the same without the creator's 40 letters.
+TEST(TlvThumbnails, OfTheVersionBefore) {
+  const TRect drawn(100, 60, 299, 179);
+  TRasterCM32P ras = blank(640, 360);
+  fill(ras, drawn, kInk);
+  TToonzImageP img(ras, TRect(0, 0, 639, 359));
+  const TFilePath path = write("v13", {img});
+  const std::filesystem::path file(path.getWideString());
+  std::string bytes;
+  {
+    std::ifstream in(file, std::ios::binary);
+    bytes.assign(std::istreambuf_iterator<char>(in), {});
+  }
+  ASSERT_EQ(bytes.substr(0, 5), "TLV14");
+  bytes.replace(0, 5, "TLV13");
+  bytes.erase(8, 40);
+  auto earlier = [&](size_t at) {
+    int32_t v;
+    std::memcpy(&v, &bytes[at], 4);
+    v -= 40;
+    std::memcpy(&bytes[at], &v, 4);
+    return size_t(v);
+  };
+  for (size_t table : {earlier(8 + 16), earlier(8 + 20)}) earlier(table + 5);
+  std::ofstream(file, std::ios::binary) << bytes;
+  if (TToonzImageP back = read(path, 1, Image))
+    EXPECT_TRUE(same(back->getRaster(), ras));
+  if (TToonzImageP icon = read(path, 1, Icon))
+    EXPECT_TRUE(same(icon->getRaster(), thumbnail(img, 80, 60)));
 }

@@ -531,6 +531,19 @@ TRasterCM32P readRaster(FILE *chan, TINT32 size, const TDimension &most,
   return ras;
 }
 
+// Where a part of a picture is in its icon, as TRop::makeIcon() scales it. (A
+// side that is not longer than the icon's is not scaled.)
+TRect inIcon(const TRect &part, const TDimension &picture,
+             const TDimension &icon) {
+  const auto scaled = [](int i, int from, int to) {
+    return from > to ? int((long long)i * to / from) : i;
+  };
+  return TRect(scaled(part.x0, picture.lx, icon.lx),
+               scaled(part.y0, picture.ly, icon.ly),
+               scaled(part.x1, picture.lx, icon.lx),
+               scaled(part.y1, picture.ly, icon.ly));
+}
+
 }  // namespace
 
 //-------------------------------------------------------------------
@@ -1265,6 +1278,8 @@ void TLevelWriterTzl::createIcon(const TImageP &imgIn, TImageP &imgOut) {
   }
 
   TRasterCM32P thumbnailRas(iconLx, iconLy);
+  // (a picture narrower than the icon does not fill it)
+  thumbnailRas->fill(TPixelCM32());
   if (iconLx > 0 && iconLy > 0) {
     // Do thumbnail
     TRop::makeIcon(thumbnailRas, TRasterCM32P(cmras));
@@ -1862,10 +1877,13 @@ static TRect applyShrinkAndRegion(TRasterP &ras, int shrink, TRect region,
 //-------------------------------------------------------------------
 
 // The icon of a frame, after the header of the frame has been read, which says
-// box is its savebox.
+// box is its savebox. Of the icon the file has the size and the smallest part
+// that holds all that is drawn, but not where in the icon that part goes.
 TImageP TImageReaderTzl::loadIcon13(const TRect &box, double xdpi,
                                     double ydpi) {
-  FILE *chan = m_lrp->m_chan;
+  FILE *chan           = m_lrp->m_chan;
+  const long frameData = ftell(chan);
+  const TDimension picture(m_lx, m_ly);
 
   TINT32 iconLx = 0, iconLy = 0, size = 0;
   fseek(chan, m_lrp->m_iconOffsTable.find(m_fid)->second.m_offs, SEEK_SET);
@@ -1877,30 +1895,58 @@ TImageP TImageReaderTzl::loadIcon13(const TRect &box, double xdpi,
   iconLy = swapTINT32(iconLy);
   size   = swapTINT32(size);
 #endif
-  if (iconLx <= 0 || iconLy <= 0 || iconLx > m_lx || iconLy > m_ly)
+  // (one side is longer than the picture's when the picture is narrow)
+  const int most = 10000;
+  if (iconLx <= 0 || iconLy <= 0 || iconLx > std::max(m_lx, most) ||
+      iconLy > std::max(m_ly, most) || (iconLx > m_lx && iconLy > m_ly))
     throw TException("Loading tlv: bad icon size.");
   const TDimension icon(iconLx, iconLy);
   TRasterCM32P part = readRaster(chan, size, icon, m_safeMode,
                                  "Loading tlv: icon buffer size error.");
 
-  TRect drawn, savebox;
-  TRop::computeBBox(part, drawn);
-  if (drawn.isEmpty())
-    savebox = TRect(
-        TPoint(tround((double)iconLx * box.x0 / m_lx),
-               tround((double)iconLy * box.y0 / m_ly)),
-        TDimension(std::max(tround((double)iconLx * box.getLx() / m_lx), 1),
-                   std::max(tround((double)iconLy * box.getLy() / m_ly), 1)));
-  else
-    savebox = TRect(TPoint(tfloor((double)iconLx * box.x0 / m_lx),
-                           tfloor((double)iconLy * box.y0 / m_ly)),
-                    drawn.getSize());
-  savebox = savebox * TRect(icon);
+  // The part begins where the savebox does, if that is drawn to its sides:
+  // then it has the size to be expected. Otherwise the frame has to say,
+  // scaled once more.
+  TRect place = box.isEmpty() ? TRect(0, 0, 0, 0) : inIcon(box, picture, icon);
+  if (part->getSize() != icon && place.getSize() != part->getSize() &&
+      !box.isEmpty())
+    try {
+      TINT32 frameSize = 0;
+      fseek(chan, frameData - 2 * sizeof(double) - sizeof(TINT32), SEEK_SET);
+      fread(&frameSize, sizeof(TINT32), 1, chan);
+#if !TNZ_LITTLE_ENDIAN
+      frameSize = swapTINT32(frameSize);
+#endif
+      fseek(chan, frameData, SEEK_SET);
+      TRasterCM32P drawing = readRaster(chan, frameSize, picture, m_safeMode,
+                                        "Loading tlv: buffer size error");
+      if (drawing->getSize() != picture) {
+        TRect where = box;
+        if (drawing->getSize() != box.getSize() ||
+            !TRect(picture).contains(box))
+          throw TException("Loading tlv: bad savebox size.");
+        TRasterCM32P all(picture);
+        all->fillOutside(where, TPixelCM32());
+        all->extractT(where)->copy(drawing);
+        drawing = all;
+      }
+      TRasterCM32P scaled(icon);
+      scaled->fill(TPixelCM32());
+      TRop::makeIcon(scaled, drawing);
+      TRect drawn;
+      TRop::computeBBox(scaled, drawn);
+      if (!drawn.isEmpty()) place = drawn;
+    } catch (const TException &) {
+      // the frame is lost, its icon need not be
+    }
+  // (Something drawn outside the savebox is in the icon and not in the frame:
+  // at least all of it is inside)
+  const TPoint origin(std::max(0, std::min(place.x0, icon.lx - part->getLx())),
+                      std::max(0, std::min(place.y0, icon.ly - part->getLy())));
+  const TRect savebox(origin, part->getSize());
 
   TRasterCM32P ras = part;
-  if (savebox.getSize() != icon) {
-    if (savebox.getSize() != part->getSize())
-      throw TException("Loading tlv: bad icon savebox size.");
+  if (part->getSize() != icon) {
     ras = TRasterCM32P(icon);
     ras->fillOutside(savebox, TPixelCM32());
     TRect where = savebox;

@@ -1,7 +1,8 @@
 // What every frame of every .tlv and .tzl in the repository decompresses to,
 // recorded in data/lzo_samples/frames.txt with the LZO library 2.10, before
 // our own streams (tlzo.h) took its place (doc/nexttoonz_macos13.md, section
-// 5); samples added since, with our own.
+// 5); samples added since, with our own. Where the icons are is since the same
+// day as test_tlv_frames.cpp has it (known issue 185).
 //
 // A line of the record is
 //   <file> <frame> <what> <width>x<height> <savebox> <FNV-1a of the pixels>
