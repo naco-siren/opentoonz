@@ -156,11 +156,15 @@ DVAPI void resample(const TRasterP &out, const TRasterP &in, const TAffine &aff,
                     ResampleFilterType filterType = Triangle, double blur = 1.);
 
 //! Like the over function, but only uses closest_pixel filter
+/*! With \p only, nothing but the pixels of \p out in that rectangle, and
+    those exactly as without it (32 bits per pixel, over them 32 bits, grey
+    or a colour map); the same goes for the two below. */
 DVAPI void quickPut(const TRasterP &out, const TRasterP &up, const TAffine &aff,
                     const TPixel32 &colorScale = TPixel::Black,
                     bool doPremultiply = false, bool whiteTransp = false,
                     bool firstColumn               = false,
-                    bool doRasterDarkenBlendedView = false);
+                    bool doRasterDarkenBlendedView = false,
+                    const TRect *only              = nullptr);
 
 //! Like the over function but up image must be cmapped.
 /*! Only uses closest_pixel filter.
@@ -170,7 +174,7 @@ DVAPI void quickPut(const TRasterP &out, const TRasterP &up, const TAffine &aff,
 DVAPI void quickPut(const TRasterP &out, const TRasterCM32P &up,
                     const TPaletteP &plt, const TAffine &aff,
                     const TPixel32 &globalColorScale = TPixel::Black,
-                    bool inksOnly                    = false);
+                    bool inksOnly = false, const TRect *only = nullptr);
 
 // for transparency check, ink check and paint check
 
@@ -211,7 +215,8 @@ public:
 
 DVAPI void quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
                     const TPaletteP &plt, const TAffine &aff,
-                    const CmappedQuickputSettings &settings);
+                    const CmappedQuickputSettings &settings,
+                    const TRect *only = nullptr);
 
 DVAPI void quickResampleColorFilter(const TRasterP &dn, const TRasterP &up,
                                     const TAffine &aff, const TPaletteP &plt,

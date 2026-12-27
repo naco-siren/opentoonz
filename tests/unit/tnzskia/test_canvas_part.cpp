@@ -1,0 +1,285 @@
+// Drawing a part of a picture again (canvas/tcanvaspart.h): with shapes of
+// every kind at random, TCanvasPart gives the pixels of the rectangle that
+// drawing everything gives, bit for bit, and TCanvasTrace never misses where
+// two drawings differ.
+
+#include "../tnzcanvas/canvas_pixel_test_util.h"
+
+#include "canvas/tcanvaspart.h"
+#include "canvas/tskiacanvas.h"
+
+#include <cstring>
+#include <functional>
+#include <random>
+
+namespace {
+
+const int kWidth = 160, kHeight = 120;
+
+class Shapes {
+  std::mt19937 m_random;
+  FourColours m_colours;
+
+public:
+  explicit Shapes(int seed) : m_random(seed) {}
+
+  double real(double from, double to) {
+    return std::uniform_real_distribution<double>(from, to)(m_random);
+  }
+  int whole(int below) { return int(m_random() % below); }
+  TCanvasPoint point() { return {real(-60, 60), real(-45, 45)}; }
+
+  TCanvasPaint paint() {
+    TCanvasPaint p = paintOf(real(0, 1), real(0, 1), real(0, 1),
+                             whole(2) ? 1.f : (float)real(0.1, 1));
+    p.antialias    = whole(4) != 0;
+    if (whole(3) == 0) p.growDevice = real(0.1, 3);
+    if (whole(6) == 0) p.blend = TCanvasBlend::Contrast;
+    switch (whole(5)) {
+    case 0:
+      p.shader.kind         = TCanvasShader::Kind::Image;
+      p.shader.image        = m_colours.image();
+      p.shader.imageToLocal = TCanvasAffine::scale(real(1, 9), real(1, 9));
+      p.shader.tile = whole(2) ? TCanvasTile::Repeat : TCanvasTile::Clamp;
+      break;
+    case 1:
+      p.shader.kind = whole(2) ? TCanvasShader::Kind::LinearGradient
+                               : TCanvasShader::Kind::RadialGradient;
+      p.shader.p0 = point(), p.shader.p1 = point();
+      p.shader.radius = real(5, 60);
+      p.shader.stops  = {{0, {1, 0, 0, 1}}, {1, {0, 0, 1, 0.5f}}};
+      break;
+    }
+    return p;
+  }
+
+  TCanvasPath path() {
+    TCanvasPath path;
+    const TCanvasPoint at = point();
+    const double size     = whole(4) ? 12 : 70;
+    const auto near       = [&] {
+      return TCanvasPoint(at.x + real(-size, size), at.y + real(-size, size));
+    };
+    for (int contour = whole(2); contour >= 0; --contour) {
+      path.moveTo(near());
+      for (int i = 2 + whole(4); i > 0; --i)
+        if (whole(2))
+          path.lineTo(near());
+        else
+          path.quadTo(near(), near());
+      if (whole(3)) path.close();
+    }
+    return path;
+  }
+
+  TCanvasFillRule rule() {
+    return whole(2) ? TCanvasFillRule::EvenOdd : TCanvasFillRule::NonZero;
+  }
+
+  TCanvasMesh mesh() {
+    TCanvasMesh mesh;
+    mesh.mode       = whole(2) ? TCanvasMesh::Mode::TriangleStrip
+                               : TCanvasMesh::Mode::TriangleFan;
+    TCanvasPoint at = point();
+    for (int i = 3 + whole(6); i > 0; --i) {
+      mesh.positions.push_back(at);
+      at.x += real(-14, 14), at.y += real(-14, 14);
+    }
+    if (whole(2))
+      for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+        mesh.colors.push_back({(float)real(0, 1), (float)real(0, 1),
+                               (float)real(0, 1), (float)real(0, 1)});
+    mesh.smoothEdges = whole(3) != 0;
+    return mesh;
+  }
+
+  void draw(TCanvas &canvas, int count) {
+    canvas.concat(TCanvasAffine::translation(kWidth / 2, kHeight / 2));
+    for (; count > 0; --count) {
+      canvas.save();
+      if (whole(2))
+        canvas.concat(TCanvasAffine::translation(real(-20, 20), real(-9, 9)) *
+                      TCanvasAffine::rotation(real(0, 360)) *
+                      TCanvasAffine::scale(real(0.5, 2), real(0.5, 2)));
+      const int kind = whole(9);
+      if (kind == 0)
+        canvas.clipPath(
+            path(), rule(),
+            whole(2) ? TCanvasClipOp::Intersect : TCanvasClipOp::Difference,
+            whole(2) != 0);
+      if (kind == 1) canvas.clipMesh(mesh(), TCanvasClipOp::Intersect);
+      if (kind == 2) canvas.fillPathAndClip(path(), rule(), paint());
+      switch (whole(4)) {
+      case 0:
+        canvas.fillPath(path(), rule(), paint());
+        break;
+      case 1: {
+        TCanvasPen pen;
+        pen.width = real(0.5, 9);
+        pen.unit =
+            whole(2) ? TCanvasPen::Unit::Local : TCanvasPen::Unit::Device;
+        pen.cap  = whole(2) ? TCanvasPen::Cap::Round : TCanvasPen::Cap::Butt;
+        pen.join = whole(2) ? TCanvasPen::Join::Round : TCanvasPen::Join::Miter;
+        if (whole(3) == 0) pen.dash = {real(1, 6), real(1, 6)};
+        TCanvasPaint p = paint();
+        p.growDevice   = 0;
+        canvas.strokePath(path(), pen, p);
+        break;
+      }
+      case 2: {
+        TCanvasPaint p = paint();
+        p.blend        = TCanvasBlend::SrcOver;
+        canvas.drawMesh(mesh(), p);
+        break;
+      }
+      default: {
+        TCanvasImageOptions options;
+        options.opacity = real(0.2, 1);
+        options.filter =
+            whole(2) ? TCanvasFilter::Nearest : TCanvasFilter::Linear;
+        canvas.drawImage(
+            m_colours.image(),
+            TCanvasAffine::translation(real(-60, 50), real(-40, 30)) *
+                TCanvasAffine::rotation(real(0, 90)) *
+                TCanvasAffine::scale(real(1, 15), real(1, 15)),
+            options);
+        break;
+      }
+      }
+      canvas.restore();
+    }
+  }
+};
+
+Target picture(const std::function<void(TCanvas &)> &draw) {
+  Target target(kWidth, kHeight);
+  target.fill(200, 210, 220, 255);
+  TSkiaCanvas canvas(target.pixels(), kWidth, kHeight, target.rowBytes());
+  draw(canvas);
+  return target;
+}
+
+int differing(const Target &a, const Target &b, const TCanvasIRect &in) {
+  int n = 0;
+  for (int y = in.y0; y < in.y1; ++y)
+    for (int x = in.x0; x < in.x1; ++x)
+      n += std::memcmp(a.at(x, y), b.at(x, y), 4) != 0;
+  return n;
+}
+
+}  // namespace
+
+TEST(CanvasPart, ARectangleIsThatOfTheWhole) {
+  int leftOut = 0;
+  for (int seed = 0; seed < 400; ++seed) {
+    const Target whole =
+        picture([&](TCanvas &canvas) { Shapes(seed).draw(canvas, 25); });
+    std::mt19937 random(seed);
+    for (int i = 0; i < 4; ++i) {
+      const int x = random() % (kWidth - 4), y = random() % (kHeight - 4);
+      const TCanvasIRect only(x, y,
+                              std::min<int>(x + 1 + random() % 60, kWidth),
+                              std::min<int>(y + 1 + random() % 40, kHeight));
+      TCanvasIRect touched;
+      const Target part = picture([&](TCanvas &canvas) {
+        TCanvasPart canvasPart(canvas, only);
+        Shapes(seed).draw(canvasPart, 25);
+        touched = canvasPart.touched();
+      });
+      ASSERT_EQ(differing(part, whole, only), 0)
+          << "drawing " << seed << ", " << only.x0 << " " << only.y0 << " "
+          << only.x1 << " " << only.y1;
+      // nothing around what it says it has touched
+      const Target empty = picture([](TCanvas &) {});
+      const int all =
+          differing(part, empty, TCanvasIRect(0, 0, kWidth, kHeight));
+      ASSERT_EQ(differing(part, empty, touched), all) << "drawing " << seed;
+      leftOut +=
+          all < differing(whole, empty, TCanvasIRect(0, 0, kWidth, kHeight));
+    }
+  }
+  EXPECT_GT(leftOut, 1200);  // of 1600: it does leave things out
+}
+
+TEST(CanvasTrace, FindsEveryDifference) {
+  const TCanvasIRect all(0, 0, kWidth, kHeight);
+  const auto calls = [&](const std::function<void(TCanvas &)> &draw) {
+    TCanvasTrace trace(all);
+    draw(trace);
+    return trace.takeCalls();
+  };
+  int smaller = 0;
+  for (int seed = 0; seed < 400; ++seed) {
+    // the same with one more, one less or one other in the middle
+    const auto drawing = [&](int middle) {
+      return [=](TCanvas &canvas) {
+        canvas.save();
+        Shapes(seed).draw(canvas, 6);
+        canvas.restore();
+        canvas.save();
+        if (middle) Shapes(10000 * middle + seed).draw(canvas, 1);
+        canvas.restore();
+        Shapes(5000 + seed).draw(canvas, 6);
+      };
+    };
+    for (int before = 0; before < 3; ++before)
+      for (int after = 0; after < 3; ++after) {
+        const TCanvasIRect where = TCanvasTrace::difference(
+            calls(drawing(before)), calls(drawing(after)));
+        if (before == after) {
+          ASSERT_TRUE(where.isEmpty()) << seed;
+          continue;
+        }
+        const Target a = picture(drawing(before)), b = picture(drawing(after));
+        ASSERT_EQ(differing(a, b, all), differing(a, b, where))
+            << "drawing " << seed << ", from " << before << " to " << after;
+        smaller += where.width() * where.height() < kWidth * kHeight / 2;
+      }
+  }
+  EXPECT_GT(smaller, 1000);  // of 2400
+}
+
+// What a call says is in its number, whatever part of it.
+TEST(CanvasTrace, EveryPartOfACallCounts) {
+  FourColours colours;
+  TCanvasPaint paint = paintOf(0.5f, 0.5f, 0.5f);
+  TCanvasPen pen;
+  TCanvasPath path = rectPath(10, 10, 50, 50);
+  const auto trace = [&](const std::function<void(TCanvas &)> &draw) {
+    TCanvasTrace canvas(TCanvasIRect(0, 0, 99, 99));
+    draw(canvas);
+    return canvas.takeCalls();
+  };
+  const auto stroke = [&](TCanvas &c) { c.strokePath(path, pen, paint); };
+  std::vector<TCanvasTrace::Calls> all;
+  const auto now = [&] { all.push_back(trace(stroke)); };
+  now();
+  paint.color.a      = 0.75f, now();
+  paint.antialias    = false, now();
+  paint.blend        = TCanvasBlend::Contrast, now();
+  pen.width          = 2, now();
+  pen.unit           = TCanvasPen::Unit::Local, now();
+  pen.cap            = TCanvasPen::Cap::Round, now();
+  pen.join           = TCanvasPen::Join::Round, now();
+  pen.dash           = {3, 2}, now();
+  pen.dash           = {3, 1}, now();
+  paint.shader.kind  = TCanvasShader::Kind::Image;
+  paint.shader.image = colours.image(), now();
+  colours.bytes[5] ^= 1, now();  // the pixels, in the same place
+  paint.shader.filter = TCanvasFilter::Nearest, now();
+  path                = rectPath(10, 10, 50, 50.001), now();
+  all.push_back(trace([&](TCanvas &c) {
+    c.concat(TCanvasAffine::translation(0.001, 0));
+    stroke(c);
+  }));
+  all.push_back(trace([&](TCanvas &c) {
+    c.clipPath(rectPath(0, 0, 40, 40), TCanvasFillRule::NonZero,
+               TCanvasClipOp::Intersect, false);
+    stroke(c);
+  }));
+  for (std::size_t i = 0; i < all.size(); ++i) {
+    ASSERT_EQ(all[i].size(), 1u) << i;
+    for (std::size_t j = 0; j < i; ++j)
+      EXPECT_NE(all[i][0].what, all[j][0].what) << i << ", " << j;
+  }
+}
