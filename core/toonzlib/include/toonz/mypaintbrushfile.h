@@ -20,9 +20,10 @@
 #endif
 
 //! What a MyPaint brush file (.myb, version 3: JSON) says, read without
-//! libmypaint and its json-c, for the builds that have neither
-//! (mypainttable.h). It takes from a file what mypaint_brush_from_string()
-//! takes; test_mypaint_file.cpp compares the two over the brushes there are.
+//! json-c, for the iPad's libmypaint, which is compiled without it
+//! (mypaint::Brush::fromFile()). It takes from a file what
+//! mypaint_brush_from_string() takes; test_mypaint_file.cpp compares the two
+//! over the brushes there are.
 struct DVAPI MyPaintBrushFile {
   struct Input {
     std::string key;  //!< as "pressure"

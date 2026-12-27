@@ -11,13 +11,18 @@ add_executable(nexttoonz_tools_tests
     test_tool_records.cpp
     test_tool_services.cpp
     test_tool_raster.cpp
+    test_mypaint_strokes.cpp
     test_type_tool.cpp
     fake_letters.h
 )
 
 target_include_directories(nexttoonz_tools_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../toonzlib
+    # mypainttoonzbrush.h (test_mypaint_strokes.cpp)
+    ${NEXTTOONZ_ROOT}/core/tnztools
 )
+target_include_directories(nexttoonz_tools_tests SYSTEM PRIVATE
+    ${MYPAINT_LIB_INCLUDE_DIRS})
 
 target_compile_definitions(nexttoonz_tools_tests
     PRIVATE
@@ -36,6 +41,7 @@ target_link_libraries(nexttoonz_tools_tests
         tnzbase
         tnzcore
         sound
+        ${MYPAINT_LIB_LDFLAGS}
         GTest::gtest
 )
 

@@ -93,6 +93,17 @@ jobs:
           set -o pipefail # or a failed download goes unnoticed until the build
           dir="$(ci-scripts/skia/skia_pack.sh iosSim-x64 "$RUNNER_TEMP/skia-pack-ios" | tail -n 1)"
           echo "IOS_SKIA_PACK_DIR=$dir" >> "$GITHUB_ENV"
+      # libmypaint's sources, compiled into the iPad's program (the full-colour
+      # brush): the pinned archive, checked against its SHA-256 every time.
+      - name: libmypaint for the iPad simulator
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/libmypaint/*.tar.xz
+          key: libmypaint-src-${{ hashFiles('tools/mypaint/libmypaint_src.sh', 'tools/setup/versions.env') }}
+      - name: Fetch libmypaint for the iPad simulator
+        run: |
+          tools/mypaint/libmypaint_src.sh --fetch "$RUNNER_TEMP/libmypaint"
+          echo "NEXTTOONZ_LIBMYPAINT_ARCHIVE_DIR=$RUNNER_TEMP/libmypaint" >> "$GITHUB_ENV"
       - name: Save Skia for the iPad simulator
         if: steps.skia-ios-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5

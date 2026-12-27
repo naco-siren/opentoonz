@@ -43,6 +43,9 @@ echo "full run of $commit, logs in $out"
 failed=""
 summary() { grep -E "tests passed|\*\*\*(Failed|Timeout|Exception)|\((Failed|Timeout)\)" "$1" | head -20; }
 
+# The brushes' very pixels (test_mypaint_strokes.cpp), recorded on an Intel Mac
+if [ "$(uname -m)" = x86_64 ]; then export NEXTTOONZ_MYPAINT_EXACT=1; fi
+
 suite() {  # suite <build dir> <name> <env...>
   local dir=$repo/build/$1 name=$2; shift 2
   if [ ! -d "$dir" ]; then echo "$name: no $dir"; failed="$failed $name"; return; fi

@@ -7,10 +7,7 @@
 #include <algorithm>
 #include <string>
 
-#ifdef NEXTTOONZ_MYPAINT_TABLE
-// without libmypaint (the iPad; decision Q18-F)
-#include "mypainttable.h"
-#else
+#include "mypaintbrushfile.h"
 
 extern "C" {
   #include <mypaint-brush.h>
@@ -239,8 +236,21 @@ namespace mypaint {
       }
     }
 
+    //! What mypaint_brush_from_string() does with the file's text, but that
+    //! a mapping libmypaint stops the program at (one point, more than 64,
+    //! points out of order) is left out.
+    void fromFile(const MyPaintBrushFile &file);
+
     bool fromString(const std::string &s) {
+#ifdef NEXTTOONZ_EMBEDDED_LIBMYPAINT
+      // compiled in without json-c (thirdparty/libmypaint/embedded)
+      MyPaintBrushFile file;
+      const bool read = file.read(s);
+      fromFile(file);
+      return read;
+#else
       return mypaint_brush_from_string(m_brush, s.c_str());
+#endif
     }
   };
 
@@ -352,8 +362,32 @@ namespace mypaint {
       return 0;
     }
   };
-}
 
-#endif  // NEXTTOONZ_MYPAINT_TABLE
+  //=======================================================
+
+  inline void Brush::fromFile(const MyPaintBrushFile &file) {
+    for (const MyPaintBrushFile::Setting &setting : file.settings) {
+      const Setting *known = Setting::findByKey(setting.key);
+      if (!known) continue;
+      setBaseValue(known->id, setting.baseValue);
+      for (const MyPaintBrushFile::Input &input : setting.inputs) {
+        const Input *from = Input::findByKey(input.key);
+        if (!from) break;  // as libmypaint: two brushes of the library
+        const auto &points = input.points;
+        if (points.size() == 1 || points.size() > 64 ||
+            !std::is_sorted(points.begin(), points.end(),
+                            [](const std::pair<float, float> &a,
+                               const std::pair<float, float> &b) {
+                              return a.first < b.first;
+                            }))
+          continue;
+        setMappingN(known->id, from->id, (int)points.size());
+        for (int i = 0; i < (int)points.size(); ++i)
+          setMappingPoint(known->id, from->id, i, points[i].first,
+                          points[i].second);
+      }
+    }
+  }
+}  // namespace mypaint
 
 #endif  // MYPAINT_HPP

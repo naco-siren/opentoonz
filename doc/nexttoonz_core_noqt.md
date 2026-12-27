@@ -2623,7 +2623,8 @@ tconverter 在 tlv 帧数不一致时 `exit(1)` 不析构写出器；这里写�
 - **toonzlib 成了无 Qt 构建的库**：编译检查的列表改名为 `TOONZLIB_NOQT_SOURCES`，加上 `sceneproperties.cpp`，146 个源文件，toonzlib 除脚本（12 个，第 19 步）和 7 个 `*_qt.cpp` 以外全部。链接 tnzcore、tnzbase、tnzext、画布库，桌面上还有 libmypaint；不链接 Qt。`noqt_test.sh` 的三道库检查（不链接 Qt、不起进程、一个类只在一个库里）现在也查 toonzlib。
 - 为此做的：tnzcore 把一直不用 Qt 的源文件加进 `TNZCORE_NOQT_SOURCES`（`trop/` 的十几个栅格运算、`tsop`、日志、插件管理、`TMetaImage`、`tvariant`、流异常、`tpersistset`、`cpuextensions`）；`uncpath.cpp` 在 Windows 上经 tconvert 的 AsQString 函数代替 QString（输出不变）；tnzbase 的扫描参数和纸张格式（场景属性里存着）原样从 `tscanner.cpp` 搬到不带 Qt 的 `tscannerparameters.cpp`，扫描仪名字改存 `std::wstring`，对外仍以 QString 读写。整个链接只缺这些，没有别的。
 - **MyPaint**（Q18-F，暂定 (b)，所有者可改）：有 libmypaint 的地方照旧用它；没有的（从 18e 起的 iPad）用 `mypainttable.h`：设置和输入的表（键名、未翻译的名字和说明、最小、缺省、最大值）由 `tools/mypaint/gen_mypaint_table.sh` 用本机装的 libmypaint 一次生成、提交（`mypaint_table.inc`、`mypaint_table_enums.h`；这次是 libmypaint 1.6.1，Homebrew 的；不下载任何东西）。这种笔刷读不了 `.myb`：笔刷文件在却读不了时，样式把调色板给的基值原样留着（不和笔刷自己的值比），所以读进再存出的调色板字节相同。桌面测试 `MyPaintTable.*` 把提交的表与链接的 libmypaint 逐项比对；Linux 虚拟机（Ubuntu 的 libmypaint）也通过。以后改成 (a)（编 libmypaint 源码）只要去掉 `NEXTTOONZ_MYPAINT_TABLE`，别的不用动。
-  - **2026-12-26 起读得了 `.myb`**：`mypaintbrushfile.h` 自己读这种文件（一个 JSON 读取函数，不带 Qt，也不要 json-c），上面说的“原样留着”不再需要，iPad 上读进、存出调色板与桌面一致：与笔刷自己的值差不到 0.01 的基值不存。测试 `MyPaintFile.*` 把库里的 271 支笔刷逐项（每个基值、每个输入曲线的每个点）与 libmypaint 读出的比，再从每支笔刷里抽掉一段比。两处要照它来的：`028_splatter.myb` 多一个逗号，json-c 收，所以也收；`014_impasto.myb` 用了 libmypaint 不认识的输入 `surfacemap_x`，它从那里起丢掉同一设置余下的输入。画还是画不了，要 libmypaint。
+  - **2026-12-26 起读得了 `.myb`**：`mypaintbrushfile.h` 自己读这种文件（一个 JSON 读取函数，不带 Qt，也不要 json-c），上面说的“原样留着”不再需要，iPad 上读进、存出调色板与桌面一致：与笔刷自己的值差不到 0.01 的基值不存。测试 `MyPaintFile.*` 把库里的 271 支笔刷逐项（每个基值、每个输入曲线的每个点）与 libmypaint 读出的比，再从每支笔刷里抽掉一段比。两处要照它来的：`028_splatter.myb` 多一个逗号，json-c 收，所以也收；`014_impasto.myb` 用了 libmypaint 不认识的输入 `surfacemap_x`，它从那里起丢掉同一设置余下的输入。
+  - **2026-12-26 改成了只编 libmypaint、不要 json-c 的办法**（所有者批准下载 1.6.1 的源码包）：设置表、生成它的脚本和 `NEXTTOONZ_MYPAINT_TABLE` 都删了，iPad 上全彩画笔画得出来。做法见 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 6.7 节。
 - **测试**：新测试程序 `nexttoonz_toonzlib_noqt_tests`（`tests/toonzlib_noqt`，只在无 Qt 构建里）：不带 Qt 的 main（`std::filesystem` 准备 stuff），跑 toonzlib 测试里不用 Qt、也不用 stdfx 和 OpenGL 的 14 个文件，含 Q17.1-B 的 `test_without_opengl.cpp`（8.90 节的待办做完），外加没有文字服务时的两条；82 个。它们在带 Qt 的构建里照旧在 `nexttoonz_toonzlib_tests` 里跑。这个程序只能在无 Qt 构建里编，所以不进 Sanitizers job 和 `NT_TARGETS`（两者都是带 Qt 的构建）；macOS 的无 Qt CI job 和虚拟机步骤脚本的无 Qt 部分跑它。
 
 ### 8.95 第 18e 步：iPad 编 toonzlib；TEnv 的 iOS 分支；演示壳的位置（2026-12-04）
@@ -4045,7 +4046,7 @@ GL 的子步（toonzlib 真正链接进无 Qt 构建、进 iPad 模拟器，也�
 - **Q18-C 片头板图片项的读取。** (a) 经文字服务的"读图片文件并画进矩形"，Qt 实现照旧用 Qt 的图片读取器，桌面逐字节不变；(b) 改用核心的图片读取器（`TImageReader`）：解码细节（颜色配置、格式支持）可能不同，输出会变。倾向 (a)。
 - **Q18-D 片头板的日期格式。** 现在按系统区域设置（`QLocale::system()`）格式化"今天"和"现在"。(a) 也放进服务，Qt 实现照旧；iPad 用系统的；(b) 核心里固定一种格式：桌面输出会变。倾向 (a)。
 - **Q18-E 片头板数据和界面的接缝。** 界面 `boardsettingspopup.cpp` 有 93 处直接改 `QFont&`、`QColor`、`QRectF`、`QString`。(a) 核心用标准类型，toonz 一侧加几个转换函数，弹窗的调用机械地改；(b) 核心保留 Qt 便利接口放进 `_qt.cpp`（第 4 步的做法）：`font()` 返回可改的 `QFont&` 这种不能照搬。倾向 (a)。
-- **Q18-F MyPaint 样式在 iPad 上**（主会话先问所有者；技术选项和代价）：
+- **Q18-F MyPaint 样式在 iPad 上**（主会话先问所有者；技术选项和代价。先取了 (b)；2026-12-26 改成 (a) 但不带 json-c，见 [nexttoonz_native_shell_tools.md](nexttoonz_native_shell_tools.md) 6.7 节）：
   - (a) 取 libmypaint 1.6.1 的源码（要所有者同意下载；ISC 许可），json-c 0.19 的源码本机 Homebrew 的缓存里已经有一份（不必再下载；MIT 许可），在 `ios_core.sh` 里编：约 1 天。之后 iPad 上的 MyPaint 笔刷绘画（工具，Phase 3）也能用。
   - (b) iPad 先不带 libmypaint：`TMyPaintBrushStyle` 里用到 libmypaint 的几处（设置表、读 `.myb`、基值）挂到一个小接口后面，桌面实现是 libmypaint；iPad 的实现只带一张设置表（键名、名字、最小/缺省/最大值），在本机用已装的 libmypaint 一次生成、提交进仓库，不下载。含 MyPaint 样式的调色板照样能读能存、字节相同，场景照样渲染（画法不用 libmypaint）；读不了 `.myb` 笔刷文件（只影响用笔刷作画）。约 1 到 2 天。
   - (c) iPad 不带 MyPaint 样式：读到这种样式换成一个占位的实色样式。最省（约半天），但 iPad 上读出、存回的调色板会变，所有者的场景在 iPad 上看起来也不同。
@@ -4209,7 +4210,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 | 第 21 步：插件宿主的渲染适配器进核心 | 没做。`toonzqt/pluginhost.cpp` 1554 行，渲染和参数界面（`QLabel`、`QFormLayout`）混在一个文件里，要先拆 | 21 |
 | 分叉与改名、布局第 8、9 步（清理遗留，核心搬进 `core/`） | 等第 20 步的库边界；时机归所有者 | 20 之后 |
 | 命令行计划的 C9、C10 | 第 20 步之后可以做，不在 Phase 2 判据里 | 另排 |
-| 所有者的待定事项 | 农场、扫描仪、Canon、stopmotion 的去留，设置的后续（Q4），iPad 的文字（Q5）、MyPaint（Q18-F）、OpenCV 特效（Q19-D） | 所有者 |
+| 所有者的待定事项 | 农场、扫描仪、Canon、stopmotion 的去留，设置的后续（Q4），iPad 的文字（Q5）、OpenCV 特效（Q19-D） | 所有者 |
 
 留给 Phase 3、不算欠账的：ShaderFx 和其余 GLSL 特效、交互画布、Qt6。
 
@@ -4368,7 +4369,7 @@ image 的 GLUT、OpenGL 是 CMake 里的旧链接行；引擎经它间接带上�
 | 布局第 9 步：核心库搬进 `core/` | 纯搬，公共头分到各库，加一个包含路径的检查 | 形状（布局 Q4）、时机（布局 Q5）归所有者，还没定 | 3 到 5 天 |
 | 分叉（D9） | 计划写明 Phase 2 起不再承诺能与上游合并。最后一次合并 2026-12-24 做了，合到上游 `0a794c66a`（70 个提交，8.127 节），在本地分支上，等合进 `nexttoonz/phase0`。以后只挑修复；Phase 3 开头还要合并上游的 Qt6（#6919） | 所有者（之后的做法）；合并已做 | 合进去以后无 |
 | 改名为 NextToonz | 做完（2026-12-25，8.128 节），在本地分支 `wip/rename` 上，没合并 | 主会话拍板，问 3、问 8 所有者可改 | |
-| 所有者的旧待定 | 农场、扫描仪、Canon、stopmotion 的去留；设置的后续（Q4）；iPad 的文字（Q5）、MyPaint（Q18-F 暂定）、OpenCV 特效（Q19-D 暂定）；已知问题 104、105、107、110 | 所有者 | 都不挡 Phase 2 |
+| 所有者的旧待定 | 农场、扫描仪、Canon、stopmotion 的去留；设置的后续（Q4）；iPad 的文字（Q5）、OpenCV 特效（Q19-D 暂定）；已知问题 104、105、107、110 | 所有者 | 都不挡 Phase 2 |
 
 不在 Phase 2 判据里、另排的：命令行计划的 C7（等第 21 步）、C9、C10（现在就能做）。脚本引擎已定留到 Phase 3（Q3）。Windows 照旧停用（已知问题 103）。
 

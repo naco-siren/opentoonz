@@ -17,7 +17,6 @@
 #include <vector>
 
 std::string mybToVersion3(std::string origStr);  // mypaintbrushstyle.cpp
-std::vector<float> valuesWithoutLibmypaint(const std::string &text, bool &read);
 
 namespace {
 
@@ -41,37 +40,14 @@ std::vector<float> valuesOf(const mypaint::Brush &brush) {
   return values;
 }
 
-void apply(mypaint::Brush &brush, const MyPaintBrushFile &file) {
-  for (const MyPaintBrushFile::Setting &setting : file.settings) {
-    const mypaint::Setting *known = mypaint::Setting::findByKey(setting.key);
-    if (!known) continue;
-    brush.setBaseValue(known->id, setting.baseValue);
-    for (const MyPaintBrushFile::Input &input : setting.inputs) {
-      const mypaint::Input *from = mypaint::Input::findByKey(input.key);
-      if (!from) break;  // as two brushes of the library have
-      brush.setMappingN(known->id, from->id, input.points.size());
-      for (std::size_t i = 0; i < input.points.size(); ++i)
-        brush.setMappingPoint(known->id, from->id, i, input.points[i].first,
-                              input.points[i].second);
-    }
-  }
-}
-
 // How many mapping points the brush has, for the caller to count
 int compare(const std::string &text, const std::string &name) {
   mypaint::Brush theirs, ours;
   const bool read = theirs.fromString(text);
   MyPaintBrushFile file;
   EXPECT_EQ(file.read(text), read) << name;
-  apply(ours, file);
+  ours.fromFile(file);
   EXPECT_EQ(valuesOf(ours), valuesOf(theirs)) << name;
-
-  std::vector<float> base;
-  for (int i = 0; i < MYPAINT_BRUSH_SETTINGS_COUNT; ++i)
-    base.push_back(theirs.getBaseValue(MyPaintBrushSetting(i)));
-  bool withoutRead = false;
-  EXPECT_EQ(valuesWithoutLibmypaint(text, withoutRead), base) << name;
-  EXPECT_EQ(withoutRead, read) << name;
 
   int points = 0;
   for (const MyPaintBrushFile::Setting &setting : file.settings)
@@ -175,4 +151,25 @@ TEST(MyPaintFile, WhatIsWrittenInOtherWays) {
   // as deep as one likes: it is not a file, nor the end of the program
   MyPaintBrushFile deep;
   EXPECT_FALSE(deep.read(std::string(1000000, '[')));
+}
+
+// libmypaint stops the program at these; the settings' other mappings stay.
+TEST(MyPaintFile, AMappingThatIsNoneIsLeftOut) {
+  std::string many;
+  for (int i = 0; i < 65; ++i)
+    many += (i ? ", [" : "[") + std::to_string(i) + ", 0]";
+  for (const std::string &bad : {std::string("[0.5, 1]"), many,
+                                 std::string("[0, 0], [1, 1], [0.5, 2]")}) {
+    MyPaintBrushFile file;
+    ASSERT_TRUE(
+        file.read("{\"version\": 3, \"settings\": {\"hardness\": "
+                  "{\"base_value\": 0.25, \"inputs\": {\"random\": [" +
+                  bad + "], \"speed1\": [[0, 0], [1, 2]]}}}}"));
+    mypaint::Brush brush;
+    brush.fromFile(file);
+    const MyPaintBrushSetting hardness = MYPAINT_BRUSH_SETTING_HARDNESS;
+    EXPECT_EQ(brush.getBaseValue(hardness), 0.25f);
+    EXPECT_EQ(brush.getMappingN(hardness, MYPAINT_BRUSH_INPUT_RANDOM), 0);
+    EXPECT_EQ(brush.getMappingN(hardness, MYPAINT_BRUSH_INPUT_SPEED1), 2);
+  }
 }

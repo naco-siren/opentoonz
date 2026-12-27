@@ -270,6 +270,18 @@ Qt 版改动前后做了对照：10 组字体与方向，加 4 组 Markdown，�
 
 ### 6.6 还没有的
 
-- **全彩画笔在 iPad 上画不出东西**：它总是经 libmypaint 画，iPad 不带它（已知问题 179）。macOS 的原生壳不受影响，可以链接 libmypaint。
 - **拖动还不够快**：5K 上画布一帧约 240 毫秒（桌面的画笔 9 到 28 毫秒）。数字和时间去向见 [nexttoonz_phase3_canvas.md](nexttoonz_phase3_canvas.md) 8.5 节，还没有优化。
 - Windows 的 CMake 跟着改了，没有编过。
+
+### 6.7 iPad 上的 libmypaint（2026-12-26）
+
+全彩画笔总是经 libmypaint 画，几何工具和 Toonz 栅格画笔用 MyPaint 样式时也经它。macOS、Linux、Windows 用系统或包管理器的 libmypaint；iPad 没有，所以把它的源码编进程序。
+
+- **取源码**：`tools/mypaint/libmypaint_src.sh --fetch`，从 GitHub 取 1.6.1 的发布包（0.5 MB，ISC 许可）放进本机共用缓存，版本和 SHA-256 钉在 `tools/setup/versions.env`，每次都核对。CI 用同一个脚本，发布包放在 Actions 的缓存里。包里的配置脚本、生成脚本都不解出来，也不运行。
+- **编哪些**：只有画笔引擎，7 个 C 文件，列在 `thirdparty/libmypaint/embedded/CMakeLists.txt`，iPad 的构建脚本 `ios_core.sh` 读这份列表。其余的是 libmypaint 自己的分块画布，我们的工具画在自己的图上（`toonz/mypainthelpers.hpp`），用不着。
+- **不带 json-c、glib、gettext**：同一目录里的 `config.h` 关掉后两个；`json.h` 顶替 json-c 的头，只为编得过，什么也不读。`.myb` 由我们自己的 `MyPaintBrushFile` 读，`mypaint::Brush::fromFile()` 填进画笔。libmypaint 遇到坏的曲线（只有一个点、多于 64 个点、点的次序乱）会让程序停下，填之前先挡掉。
+- **许可**：发布 iPad 程序时要附上 libmypaint 的 `COPYING`（ISC）。
+
+**对照**：测试 `MyPaintStrokes.*` 用库里 271 支笔刷各画一笔（轻重和倾斜都在变，中间横过一条已有的颜色，让涂抹和擦除类的笔刷有东西可画），每一笔的像素数、各通道之和、全部像素的校验值存在 `tests/unit/tnztools/data/mypaint_strokes.txt`。记录是桌面用系统的 libmypaint 画出来的。`NEXTTOONZ_MYPAINT_EXACT=1` 要求校验值相同；平时只要求总和相近，因为别的处理器、别的数学库末位会不同。`PaintsWithMyPaint.*` 用全彩画笔工具画，一次纯色样式、一次 MyPaint 样式，连同撤销、重做，也核对校验值；选的笔刷不看指针速度，因为工具用的是真的时钟。对照图：[review/phase3/ipad_mypaint](review/phase3/ipad_mypaint/README.md)。
+
+桌面构建加 `-DNEXTTOONZ_EMBEDDED_LIBMYPAINT=ON` 也能改用编进去的这一份（缺省关），用来比较两者。

@@ -232,7 +232,10 @@ TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
   };
   const auto connection =
       QObject::connect(generator, &IconGenerator::iconGenerated, [&] { ++drawn; });
-  for (int i = 0; i < 25; ++i) {
+  int rounds = 0;
+  QElapsedTimer patience;  // 25 rounds may be over before a busy machine draws
+  patience.start();
+  for (; rounds < 25 || (!drawn && patience.elapsed() < 60000); ++rounds) {
     for (int f = 1; f <= kFrames; ++f) {
       sub->setCell(0, f % 3, TXshCell(m_sl, TFrameId(f)));
       askForIt();
@@ -244,7 +247,7 @@ TEST_F(IconPalette, ASubXsheetChangesWhileItsIconIsDrawn) {
   QCoreApplication::processEvents();
   QObject::disconnect(connection);
   EXPECT_GE(drawn, 1);
-  EXPECT_LE(drawn, 26);
+  EXPECT_LE(drawn, rounds + 1);
 
   askForIt();
   TRaster32P expected(80, 60);

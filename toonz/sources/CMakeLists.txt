@@ -536,7 +536,9 @@ elseif(BUILD_ENV_APPLE)
     find_package(LZO REQUIRED)
     message("LZO:" ${LZO_INCLUDE_DIR})
 
-    pkg_check_modules(MYPAINT_LIB REQUIRED libmypaint)
+    if(NOT NEXTTOONZ_EMBEDDED_LIBMYPAINT)
+        pkg_check_modules(MYPAINT_LIB REQUIRED libmypaint)
+    endif()
 
     set(MYPAINT_LIB_LIBRARIES ${MYPAINT_LIB_LIBRARIES} CACHE INTERNAL "")
     set(MYPAINT_LIB_INCLUDE_DIRS ${MYPAINT_LIB_INCLUDE_DIRS} CACHE INTERNAL "")
@@ -622,7 +624,9 @@ elseif(BUILD_ENV_UNIXLIKE)
         pkg_check_modules(FREETYPE REQUIRED freetype2)
     endif()
     # Can be 'libmypaint' or 'libmypaint-1.x'
-    pkg_search_module(MYPAINT_LIB REQUIRED libmypaint libmypaint-1.3>=1.3)
+    if(NOT NEXTTOONZ_EMBEDDED_LIBMYPAINT)
+        pkg_search_module(MYPAINT_LIB REQUIRED libmypaint libmypaint-1.3>=1.3)
+    endif()
 
     if(PLATFORM EQUAL 64)
         find_library(TURBOJPEG_LIB turbojpeg)
@@ -700,6 +704,15 @@ if(BUILD_ENV_MSVC OR BUILD_ENV_APPLE)
     find_package(Boost 1.55 REQUIRED)
 else()
     find_package(Boost)
+endif()
+
+if(NEXTTOONZ_EMBEDDED_LIBMYPAINT)
+    # libmypaint compiled in as for the iPad, instead of the system's
+    add_subdirectory(${SDKROOT}/libmypaint/embedded libmypaint)
+    get_target_property(MYPAINT_LIB_INCLUDE_DIRS nexttoonz_mypaint
+        INTERFACE_INCLUDE_DIRECTORIES)
+    set(MYPAINT_LIB_LDFLAGS nexttoonz_mypaint)
+    add_definitions(-DNEXTTOONZ_EMBEDDED_LIBMYPAINT)
 endif()
 
 include_directories(
