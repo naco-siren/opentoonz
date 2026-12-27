@@ -37,21 +37,28 @@ fail() {
 }
 
 [ -f "$root/tests/fixtures/reference_project/scenes/$scene.tnz" ] ||
-  fail "参考工程里没有场景 $scene。" \
+  fail "参考工程里没有场景 ${scene}。" \
        "可用的在 tests/fixtures/reference_project/scenes/，写文件名就行，不带 .tnz。"
 for tool in cmake ninja; do
-  command -v $tool > /dev/null || fail "找不到 $tool。" "在终端运行：brew install $tool"
+  command -v $tool > /dev/null || fail "找不到 ${tool}。" "在终端运行：brew install $tool"
 done
 
 log=$(mktemp -t nexttoonz_native)
+# the libtiff of thirdparty/ is built in its own folder, once per checkout
+tiff=$root/thirdparty/tiff-4.0.3
+if [ ! -f "$tiff/libtiff/.libs/libtiff.a" ]; then
+  echo "编 libtiff（每个检出一次，一两分钟，不下载）……"
+  (cd "$tiff" && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-lzma --disable-jbig && make -j4) > "$log" 2>&1 ||
+    { tail -20 "$log" >&2; fail "编 libtiff 失败，完整的输出在 ${log}。"; }
+fi
 echo "编译（第一次要几分钟，之后只编改过的）……"
 started=$SECONDS
 if [ ! -f "$build/build.ninja" ]; then
   (cd "$root" && cmake --preset noqt) > "$log" 2>&1 ||
-    { tail -20 "$log" >&2; fail "配置失败，完整的输出在 $log。"; }
+    { tail -20 "$log" >&2; fail "配置失败，完整的输出在 ${log}。"; }
 fi
 cmake --build "$build" --target NextToonzNative > "$log" 2>&1 ||
-  { grep -E -A5 "error|FAILED" "$log" | head -40 >&2; fail "编译失败，完整的输出在 $log。"; }
+  { grep -E -A5 "error|FAILED" "$log" | head -40 >&2; fail "编译失败，完整的输出在 ${log}。"; }
 rm "$log"
 app=$build/toonz/sources/appkit/NextToonzNative.app
 echo "  （用了 $((SECONDS - started)) 秒）"
