@@ -79,3 +79,19 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `put r c <级别\|-> <帧> <数>`、`lock c 0\|1`、`name c <名>`、`expression c <式子>` | 布置现场，不进撤销 |
 
 `fuzz:<场景>:<种子>:<次数>` 是随机的步骤，同一个种子总是同样的步骤；最后撤销 25 次、重做 25 次。它用来对照两版应用，不存记录：应用自己在一些组合下会崩溃，两版要停在同一步。
+
+## 不带 Qt 的应用
+
+`native.py` 用同样的步骤驱动 AppKit 的 `NextToonzNative.app`，与 Qt 应用并排比（`doc/nexttoonz_native_shell_tools.md` 7.7、7.9 节）。`native_driver.mm` 同样插进去，造 `NSEvent` 直接交给画面区的视图；产品里没有测试代码。
+
+```bash
+tools/appdrive/native.py --ratio 2 <NextToonz.app> <NextToonzNative.app> <输出目录>
+tools/appdrive/native.py --check <NextToonzNative.app> <输出目录>
+tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.app> <输出目录> tools/appdrive/cases_shell/times.steps
+```
+
+- 第一条跑 `cases_native/`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
+- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键。记录在 `records_shell/`。
+- 第三条量时间，结果在标准错误里。这几秒窗口会盖在最前面，不收鼠标，也不抢焦点。
+- 工作目录是 `/private/tmp/nt_appdrive_native`，也只能同时跑一份。
+- 两个驱动都有的步骤里多了 `saveall <路径>`（场景和级别一起存）和 `look <名>`（存一张图到 `files/`）；只有壳有的写在 `native_driver.mm` 开头。

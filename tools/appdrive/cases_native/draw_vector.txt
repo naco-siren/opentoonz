@@ -1,0 +1,25 @@
+# the brush on a vector level: strokes, undo, the selection tool, a new frame on an empty cell, saving
+scene vector_basic
+current 0 0
+tool T_Brush
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+press l - -80,-40 -40,-45 0,-60 40,-50
+undo
+redo
+undo
+press l s -50,0 0,0 50,20
+key Right -
+press l - -100,40 -60,60 -20,45
+tool T_Selection
+press l - -140,-110 0,0 140,110
+press l - 0,0 10,5 30,20
+undo
+redo
+tool T_Brush
+current 8 0
+press l - -30,-30 0,10 40,30
+press l - 30,-30 0,-10 -40,30
+undo
+undo
+redo
+saveall reference_project/scenes/driven.tnz

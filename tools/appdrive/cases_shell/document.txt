@@ -1,0 +1,17 @@
+# opening, saving, closing: what the program asks and what it then does
+scene vector_basic
+view
+menu Undo
+current 0 0
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+menu Open Scene…
+reply Cancel
+file reference_project/scenes/raster_basic.tnz
+menu Open Scene…
+reply Cancel
+menu New Scene
+menu Undo
+menu Redo
+file reference_project/scenes/saved_as.tnz
+menu Save As…
+menu Close

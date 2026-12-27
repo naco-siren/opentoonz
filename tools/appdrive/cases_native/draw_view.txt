@@ -1,0 +1,23 @@
+# drawing after the view has been moved by hand and by keys
+scene vector_basic
+current 0 0
+tool T_Hand
+press l - 0,0 20,10 40,20
+tool T_Brush
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+press m - 0,0 -30,-10 -50,-25
+press l - -80,-40 -40,-45 0,-60 40,-50
+tool T_Zoom
+press l - 0,0 0,20 0,40
+tool T_Brush
+press l - -60,-40 -40,-45 0,-60 30,-50
+tool T_Rotate
+press l - 60,0 58,14 50,30
+tool T_Brush
+press l - -60,-40 -40,-45 0,-60 30,-50
+press r - 10,10
+undo
+undo
+undo
+undo
+redo

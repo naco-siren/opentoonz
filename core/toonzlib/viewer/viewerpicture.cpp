@@ -131,6 +131,18 @@ public:
   void endMask() override {}
 };
 
+void visitFrame(Stage::Visitor &visitor, ToonzScene *scene, int row,
+                const ViewerPicture::Options &options) {
+  Stage::VisitArgs args;
+  args.m_scene = scene;
+  args.m_xsh   = scene->getXsheet();
+  args.m_row   = row;
+  args.m_col   = options.column;
+  const OnionSkinMask noOnionSkin;
+  args.m_osm = &noOnionSkin;
+  Stage::visit(visitor, args);
+}
+
 bool draw3d(const TRaster32P &ras, ToonzScene *scene, int row,
             const ViewerPicture::Options &options) {
   TXsheet *xsh                          = scene->getXsheet();
@@ -140,7 +152,7 @@ bool draw3d(const TRaster32P &ras, ToonzScene *scene, int row,
   args.m_scene    = scene;
   args.m_xsh      = xsh;
   args.m_row      = row;
-  args.m_col      = -1;
+  args.m_col      = options.column;
   args.m_camera3d = true;
   const OnionSkinMask noOnionSkin;
   args.m_osm = &noOnionSkin;
@@ -224,7 +236,7 @@ bool ViewerPicture::draw(const TRaster32P &ras, ToonzScene *scene, int row,
 
   ToonzScene::drawFrame(ras, options.view, visualSettings(options), false,
                         [&](Stage::RasterPainter &painter) {
-                          Stage::visit(painter, scene, scene->getXsheet(), row);
+                          visitFrame(painter, scene, row, options);
                         });
 
   return TVectorRasterizer::drawOnCanvas(
@@ -383,7 +395,7 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
     painter.setDrawWhatItCan(!ToonzScene::hasGlFrameRenderer());
     painter.setParts(parts);
     painter.setRange(range);
-    Stage::visit(painter, scene, scene->getXsheet(), row);
+    visitFrame(painter, scene, row, options);
     if (end == Put)
       painter.flushRasterImages();
     else

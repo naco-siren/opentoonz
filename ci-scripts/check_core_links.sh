@@ -11,8 +11,8 @@
 #
 # The second form is for the products of the native shells, which are the core
 # and the shell in one: the iPad demo today (tools/ios/run_demo.sh calls it),
-# the AppKit and the UIKit programs when they are there (step 11 of
-# doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL. Of a .app every
+# the AppKit program (NextToonzNative.app), the UIKit one when it is there
+# (step 11 of doc/nexttoonz_phase3_canvas.md). OpenGL ES counts as OpenGL. Of a .app every
 # program and library in it is checked; of a program also the libraries it
 # links by a path relative to itself or a build's own, and theirs. Until the
 # shells are there the test programs of the core and the tools stand for them

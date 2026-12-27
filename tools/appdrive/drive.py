@@ -31,6 +31,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
+# (one fixed path, so that what is written down does not depend on it)
+WORK = Path("/private/tmp/nt_appdrive")
 BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 
@@ -47,8 +49,17 @@ def driver(work: Path) -> Path:
     # the object's path in the build: configured from the root (build/<preset>)
     # or, as before layout step 6, from toonz/sources; the target is NextToonz
     # since the rename
-    for target in (f"{d}/CMakeFiles/{t}.dir/rendercommand.cpp.o"
-                   for t in ("NextToonz", "OpenToonz") for d in ("toonz/sources/toonz", "toonz")):
+    words = compile_line(f"{d}/CMakeFiles/{t}.dir/rendercommand.cpp.o"
+                         for t in ("NextToonz", "OpenToonz") for d in ("toonz/sources/toonz", "toonz"))
+    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(REPO), "-I", str(SOURCES / "include"),
+                    "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
+                    "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
+    return lib
+
+
+def compile_line(targets) -> list[str]:
+    """How the build compiles the first of these files that it has, without the file."""
+    for target in targets:
         found = subprocess.run(["ninja", "-t", "commands", target], cwd=BUILD, capture_output=True, text=True)
         if found.returncode == 0:
             break
@@ -56,11 +67,7 @@ def driver(work: Path) -> Path:
     line = found.stdout.strip().splitlines()[-1]
     words = shlex.split(line)
     words = words[next(i for i, w in enumerate(words) if "c++" in Path(w).name or "clang" in Path(w).name):]
-    words = words[:next(i for i, w in enumerate(words) if w in ("-MD", "-o"))]
-    subprocess.run([*words, "-I", str(work), "-I", str(SOURCES / "toonz"), "-I", str(SOURCES), "-I", str(REPO), "-I", str(SOURCES / "include"),
-                    "-dynamiclib", "-undefined", "dynamic_lookup", "-framework", "AppKit", "-framework", "Carbon",
-                    "-o", str(lib), str(HERE / "driver.mm")], cwd=BUILD, check=True)
-    return lib
+    return words[:next(i for i, w in enumerate(words) if w in ("-MD", "-o"))]
 
 
 def executable(app: Path) -> Path:
@@ -69,11 +76,10 @@ def executable(app: Path) -> Path:
         return app / "Contents/MacOS" / plistlib.load(f)["CFBundleExecutable"]
 
 
-def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
+def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | None = None) -> bool:
     scene = re.search(r"^scene (\S+)$", steps, re.M)[1]
     steps = re.sub(r"^scene \S+$", "", steps, count=1, flags=re.M)
-    # (one fixed path, so that what is written down does not depend on it)
-    work = Path("/private/tmp/nt_appdrive")
+    work = WORK
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
     shutil.copytree(PROJECT, work / "reference_project")
@@ -92,7 +98,7 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path) -> bool:
     count = len([l for l in steps.splitlines() if l.strip()])
     limit = 60 + count  # for the steps; the launch has 300 s of its own (driver.mm)
     env = {"DYLD_INSERT_LIBRARIES": lib, "DRIVE_LOG": log, "DRIVE_SCENE": scene, "DRIVE_STEPS": work / "steps.txt",
-           "DRIVE_WORK": work, "DRIVE_FILES": files, "DRIVE_LIMIT": limit}
+           "DRIVE_WORK": work, "DRIVE_FILES": files, "DRIVE_LIMIT": limit, **(more or {})}
     # through lldb, because the system takes DYLD_INSERT_LIBRARIES away on the
     # way through sandbox-exec
     settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())

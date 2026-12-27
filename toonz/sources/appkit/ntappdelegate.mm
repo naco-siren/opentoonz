@@ -1,0 +1,467 @@
+#import "ntappdelegate.h"
+
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+
+#import "ntcanvasview.h"
+#import "ntstrings.h"
+#include "nttoolservices.h"
+
+#include "engine/ntengine.h"
+#include "shell/shellapplication.h"
+#include "shell/shelldocument.h"
+#include "shell/shelltext.h"
+#include "shell/shellviewport.h"
+#include "tools/tool.h"
+#include "tools/toolcommandids.h"
+
+#include "tmessage.h"
+#include "ttextservice.h"
+
+#include <algorithm>
+#include <memory>
+
+namespace {
+
+const struct {
+  NSString *title;
+  const char *name;
+  NSString *key;  // the Qt application's
+} kTools[] = {{@"Brush Tool", T_Brush, @"b"},
+              {@"Selection Tool", T_Selection, @"s"},
+              {@"Hand Tool", T_Hand, @"h"},
+              {@"Zoom Tool", T_Zoom, @"z"}};
+
+void tellUser(NSString *text, NSAlertStyle style) {
+  NSAlert *alert    = [[NSAlert alloc] init];
+  alert.alertStyle  = style;
+  alert.messageText = text;
+  [alert runModal];
+}
+
+// What the core has to say: a file it could not save, and why
+void showMessage(const TMessage &message) {
+  NSString *text = toNSString(messagePlainText(message));
+  if (message.level == TMessage::Info) {
+    NSLog(@"%@", text);
+    return;
+  }
+  const NSAlertStyle style =
+      message.level == TMessage::Error ? NSAlertStyleCritical : NSAlertStyleWarning;
+  if (NSThread.isMainThread)
+    tellUser(text, style);
+  else
+    dispatch_async(dispatch_get_main_queue(), ^{
+      tellUser(text, style);
+    });
+}
+
+UTType *sceneType() { return [UTType typeWithFilenameExtension:@"tnz"]; }
+
+class DocumentHost final : public ShellDocument::Host {
+public:
+  Answer askToSave(const std::wstring &name) override {
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText =
+        [NSString stringWithFormat:@"Do you want to save the changes you made to the scene “%@”?",
+                                   toNSString(name)];
+    alert.informativeText = @"Your changes will be lost if you don’t save them.";
+    [alert addButtonWithTitle:@"Save"];
+    NSButton *no                 = [alert addButtonWithTitle:@"Don’t Save"];
+    no.hasDestructiveAction      = YES;
+    no.keyEquivalent             = @"d";
+    no.keyEquivalentModifierMask = NSEventModifierFlagCommand;
+    [alert addButtonWithTitle:@"Cancel"];
+    switch ([alert runModal]) {
+    case NSAlertFirstButtonReturn:
+      return Answer::Save;
+    case NSAlertSecondButtonReturn:
+      return Answer::DontSave;
+    default:
+      return Answer::Cancel;
+    }
+  }
+  bool askToContinue(const std::wstring &question) override {
+    NSAlert *alert    = [[NSAlert alloc] init];
+    alert.alertStyle  = NSAlertStyleWarning;
+    alert.messageText = toNSString(question);
+    [alert addButtonWithTitle:@"Continue"];
+    [alert addButtonWithTitle:@"Cancel"];
+    return [alert runModal] == NSAlertFirstButtonReturn;
+  }
+  bool askWhereToSave(TFilePath &path) override {
+    NSSavePanel *panel         = [NSSavePanel savePanel];
+    panel.allowedContentTypes  = @[ sceneType() ];
+    panel.nameFieldStringValue = @"untitled";
+    if ([panel runModal] != NSModalResponseOK) return false;
+    path = TFilePath(::to_wstring(panel.URL.path.UTF8String));
+    return true;
+  }
+  void tell(const std::wstring &message) override {
+    tellUser(toNSString(message), NSAlertStyleWarning);
+  }
+};
+
+class ViewportHost final : public ShellViewport::Host {
+public:
+  NTCanvasView *__weak view = nil;
+  void redraw() override { view.needsDisplay = YES; }
+  void setToolCursor(int id) override { [view setToolCursor:id]; }
+  void takeFocus() override {
+    // not out of a text field of another window
+    if (view.window.isKeyWindow) [view.window makeFirstResponder:view];
+  }
+  void toolIsDisabled(const std::wstring &reason) override {
+    tellUser(toNSString(reason), NSAlertStyleWarning);
+  }
+};
+
+// Everything of the core's, in the order it is made
+struct Shell {
+  std::unique_ptr<nt::Engine> engine;
+  ShellApplication app;
+  DocumentHost documentHost;
+  ViewportHost viewportHost;
+  NTToolServices services;
+  std::unique_ptr<ShellText> text;
+  ShellDocument document;
+  ShellViewport viewport;
+
+  explicit Shell(nt::Engine *e)
+      : engine(e), document(app, *e, documentHost), viewport(app, viewportHost) {
+    TToolServices::install(&services);
+    if (TTextService::Service *service = TTextService::service()) {
+      text.reset(new ShellText(*service));
+      viewport.setText(text.get(), text->overlay());
+    }
+  }
+  ~Shell() {
+    document.close();
+    TToolServices::install(nullptr);
+  }
+};
+
+}  // namespace
+
+@implementation NTAppDelegate {
+  std::unique_ptr<Shell> _shell;
+  NSString *_sceneToOpen;
+  NSWindow *_window;
+  NTCanvasView *_canvas;
+  NSTextField *_status;
+}
+
+- (instancetype)initWithEngine:(nt::Engine *)engine scene:(NSString *)scene {
+  if (!(self = [super init])) return nil;
+  _shell.reset(new Shell(engine));
+  _sceneToOpen = scene;
+  setMessageSink(&showMessage);
+  return self;
+}
+
+//------------------------------------------------------------------------------
+// The menus
+
+- (NSMenu *)addMenu:(NSString *)title to:(NSMenu *)bar {
+  NSMenuItem *item = [bar addItemWithTitle:title action:nil keyEquivalent:@""];
+  item.submenu     = [[NSMenu alloc] initWithTitle:title];
+  return item.submenu;
+}
+
+- (NSMenuItem *)add:(NSString *)title
+             action:(SEL)action
+                key:(NSString *)key
+              flags:(NSEventModifierFlags)flags
+                 to:(NSMenu *)menu {
+  NSMenuItem *item               = [menu addItemWithTitle:title action:action keyEquivalent:key];
+  item.keyEquivalentModifierMask = flags;
+  return item;
+}
+
+- (void)makeMenus {
+  const NSEventModifierFlags command = NSEventModifierFlagCommand;
+  const NSEventModifierFlags shift   = NSEventModifierFlagShift;
+  NSMenu *bar                        = [[NSMenu alloc] init];
+
+  NSMenu *own    = [self addMenu:@"NextToonz Native" to:bar];
+  NSString *name = @"NextToonz Native";
+  [self add:[@"About " stringByAppendingString:name]
+      action:@selector(orderFrontStandardAboutPanel:)
+         key:@""
+       flags:0
+          to:own];
+  [own addItem:NSMenuItem.separatorItem];
+  [self add:[@"Hide " stringByAppendingString:name]
+      action:@selector(hide:)
+         key:@"h"
+       flags:command
+          to:own];
+  [own addItem:NSMenuItem.separatorItem];
+  [self add:[@"Quit " stringByAppendingString:name]
+      action:@selector(terminate:)
+         key:@"q"
+       flags:command
+          to:own];
+
+  NSMenu *file = [self addMenu:@"File" to:bar];
+  [self add:@"New Scene" action:@selector(newScene:) key:@"n" flags:command to:file];
+  [self add:@"Open Scene…" action:@selector(openScene:) key:@"o" flags:command to:file];
+  [file addItem:NSMenuItem.separatorItem];
+  [self add:@"Close" action:@selector(performClose:) key:@"w" flags:command to:file];
+  [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
+  [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
+
+  NSMenu *edit = [self addMenu:@"Edit" to:bar];
+  [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
+  [self add:@"Redo" action:@selector(redoLast:) key:@"z" flags:command | shift to:edit];
+
+  NSMenu *view = [self addMenu:@"View" to:bar];
+  [self add:@"Zoom In" action:@selector(zoomIn:) key:@"+" flags:command to:view];
+  [self add:@"Zoom Out" action:@selector(zoomOut:) key:@"-" flags:command to:view];
+  [self add:@"Reset View" action:@selector(resetView:) key:@"0" flags:command to:view];
+  [self add:@"Fit to Window" action:@selector(fitView:) key:@"9" flags:command to:view];
+  [self add:@"Reset Zoom" action:@selector(resetZoom:) key:@"" flags:0 to:view];
+  [view addItem:NSMenuItem.separatorItem];
+  [self add:@"Enter Full Screen"
+      action:@selector(toggleFullScreen:)
+         key:@"f"
+       flags:command | NSEventModifierFlagControl
+          to:view];
+
+  // the arrow keys do these on the canvas: here they would keep them from
+  // the tools
+  NSMenu *go = [self addMenu:@"Go" to:bar];
+  [self add:@"Previous Frame" action:@selector(previousFrame:) key:@"," flags:shift to:go];
+  [self add:@"Next Frame" action:@selector(nextFrame:) key:@"." flags:shift to:go];
+  [self add:@"Previous Column" action:@selector(previousColumn:) key:@"" flags:0 to:go];
+  [self add:@"Next Column" action:@selector(nextColumn:) key:@"" flags:0 to:go];
+
+  NSMenu *tools = [self addMenu:@"Tools" to:bar];
+  for (const auto &tool : kTools) {
+    NSMenuItem *item = [self add:tool.title
+                          action:@selector(useTool:)
+                             key:tool.key
+                           flags:0
+                              to:tools];
+    item.tag         = &tool - kTools;
+  }
+
+  NSApp.windowsMenu = [self addMenu:@"Window" to:bar];
+  [self add:@"Minimize"
+      action:@selector(performMiniaturize:)
+         key:@"m"
+       flags:command
+          to:NSApp.windowsMenu];
+  NSApp.mainMenu = bar;
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+  if (!_shell) return NO;
+  if (item.action == @selector(useTool:)) {
+    const bool isCurrent =
+        _shell->app.getCurrentTool()->getRequestedToolName() == kTools[item.tag].name;
+    item.state = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
+  }
+  return YES;
+}
+
+//------------------------------------------------------------------------------
+// The window
+
+- (void)makeWindow {
+  const NSRect screen        = NSScreen.mainScreen.visibleFrame;
+  const NSRect frame         = NSMakeRect(0, 0, std::min(1280., 0.8 * screen.size.width),
+                                          std::min(800., 0.8 * screen.size.height));
+  _window                    = [[NSWindow alloc]
+      initWithContentRect:frame
+                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                          NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  _window.releasedWhenClosed = NO;
+  _window.restorable         = NO;  // there is nothing to restore it with
+  _window.tabbingMode        = NSWindowTabbingModeDisallowed;
+  _window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
+  _window.contentMinSize     = NSMakeSize(320, 240);
+  _window.delegate           = self;
+
+  const CGFloat line       = 24;
+  NSView *content          = _window.contentView;
+  _status                  = [NSTextField labelWithString:@""];
+  _status.font             = [NSFont monospacedDigitSystemFontOfSize:NSFont.smallSystemFontSize
+                                                              weight:NSFontWeightRegular];
+  _status.frame            = NSMakeRect(10, 4, frame.size.width - 20, line - 8);
+  _status.autoresizingMask = NSViewWidthSizable | NSViewMaxYMargin;
+  [content addSubview:_status];
+
+  _canvas                  = [[NTCanvasView alloc]
+      initWithFrame:NSMakeRect(0, line, frame.size.width, frame.size.height - line)];
+  _canvas.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  [content addSubview:_canvas];
+
+  NTAppDelegate *__weak me = self;
+  _canvas.stepFrame        = ^(int by) {
+    [me stepFrame:by];
+  };
+  _canvas.stepColumn = ^(int by) {
+    [me stepColumn:by];
+  };
+  _shell->viewportHost.view = _canvas;
+  _canvas.viewport          = &_shell->viewport;
+  [_window makeFirstResponder:_canvas];
+  [_window center];
+}
+
+- (void)updateStatus {
+  if (!_shell || !_window) return;
+  ShellApplication &app = _shell->app;
+  NSString *tool        = toNSString(app.getCurrentTool()->getRequestedToolName());
+  for (const auto &t : kTools)
+    if (app.getCurrentTool()->getRequestedToolName() == t.name) tool = t.title;
+  NSString *status = [NSString stringWithFormat:@"Column %d    Frame %d    %@",
+                                                app.getCurrentColumn()->getColumnIndex() + 1,
+                                                app.getCurrentFrame()->getFrame() + 1, tool];
+  if (![_status.stringValue isEqualToString:status]) _status.stringValue = status;
+  NSString *title = toNSString(_shell->document.name());
+  if (![_window.title isEqualToString:title]) _window.title = title;
+}
+
+// The mark in the close button. What the tools change does not all say so, so
+// it is looked at when an event has been dealt with
+- (void)updateEdited {
+  const BOOL isEdited = _shell && _shell->document.isModified();
+  if (_window.documentEdited != isEdited) _window.documentEdited = isEdited;
+}
+
+- (void)listen {
+  NTAppDelegate *__weak me = self;
+  ShellApplication &app    = _shell->app;
+  const auto update        = [me] { [me updateStatus]; };
+  app.getCurrentFrame()->addListener([update](TFrameHandleCore::Event) { update(); });
+  app.getCurrentColumn()->addListener([update](TColumnHandleCore::Event) { update(); });
+  app.getCurrentScene()->addListener(
+      [update](const TSceneHandleCore::Notification &) { update(); });
+  app.getCurrentTool()->addListener(
+      [update](ToolHandleCore::Event, const std::string &) { update(); });
+  app.getCurrentTool()->addListener(
+      [me](ToolHandleCore::Event, const std::string &) { [me updateEdited]; });
+}
+
+//------------------------------------------------------------------------------
+// The program
+
+- (void)applicationWillFinishLaunching:(NSNotification *)note {
+  NSWindow.allowsAutomaticWindowTabbing = NO;
+  // every point of a stroke
+  NSEvent.mouseCoalescingEnabled = NO;
+  [self makeMenus];
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+  [self makeWindow];
+  [self listen];
+  _shell->app.getCurrentTool()->setTool(T_Brush);
+  _shell->document.newScene();
+  if (_sceneToOpen) [self openSceneAt:_sceneToOpen];
+  _sceneToOpen = nil;
+  [self updateStatus];
+  [_window makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+}
+
+- (void)applicationDidUpdate:(NSNotification *)note {
+  [self updateEdited];
+}
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app {
+  return !_shell || _shell->document.mayLeave() ? NSTerminateNow : NSTerminateCancel;
+}
+
+- (void)applicationWillTerminate:(NSNotification *)note {
+  _canvas.viewport = nullptr;
+  setMessageSink(nullptr);
+  _shell.reset();
+}
+
+- (BOOL)windowShouldClose:(NSWindow *)window {
+  // the program has no other: it asks as it ends
+  [NSApp terminate:nil];
+  return NO;
+}
+
+//------------------------------------------------------------------------------
+// What the menus do
+
+- (BOOL)openSceneAt:(NSString *)path {
+  return _shell->document.open(TFilePath(::to_wstring(path.UTF8String)));
+}
+- (BOOL)saveSceneAs:(NSString *)path {
+  return _shell->document.saveAs(TFilePath(::to_wstring(path.UTF8String)));
+}
+
+- (void)newScene:(id)sender {
+  _shell->document.newScene();
+}
+- (void)openScene:(id)sender {
+  NSOpenPanel *panel        = [NSOpenPanel openPanel];
+  panel.allowedContentTypes = @[ sceneType() ];
+  if ([panel runModal] == NSModalResponseOK) [self openSceneAt:panel.URL.path];
+}
+- (void)saveScene:(id)sender {
+  _shell->document.save();
+}
+- (void)saveSceneAsPanel:(id)sender {
+  TFilePath path;
+  if (_shell->documentHost.askWhereToSave(path)) _shell->document.saveAs(path);
+}
+
+- (void)undoLast:(id)sender {
+  if (!_shell->document.undo()) NSBeep();
+}
+- (void)redoLast:(id)sender {
+  if (!_shell->document.redo()) NSBeep();
+}
+
+- (void)zoomBy:(double)factor {
+  const TDimension size = _shell->viewport.size();
+  _shell->viewport.zoom(TPointD(0.5 * size.lx, 0.5 * size.ly), factor);
+}
+- (void)zoomIn:(id)sender {
+  [self zoomBy:1.25];
+}
+- (void)zoomOut:(id)sender {
+  [self zoomBy:0.8];
+}
+- (void)resetView:(id)sender {
+  _shell->viewport.resetView();
+}
+- (void)fitView:(id)sender {
+  _shell->viewport.fitToCamera();
+}
+- (void)resetZoom:(id)sender {
+  _shell->viewport.resetZoom();
+}
+
+- (void)stepFrame:(int)by {
+  _shell->document.stepFrame(by);
+}
+- (void)stepColumn:(int)by {
+  _shell->document.stepColumn(by);
+}
+- (void)previousFrame:(id)sender {
+  [self stepFrame:-1];
+}
+- (void)nextFrame:(id)sender {
+  [self stepFrame:1];
+}
+- (void)previousColumn:(id)sender {
+  [self stepColumn:-1];
+}
+- (void)nextColumn:(id)sender {
+  [self stepColumn:1];
+}
+
+- (void)useTool:(NSMenuItem *)sender {
+  _shell->app.getCurrentTool()->setTool(kTools[sender.tag].name);
+}
+
+@end

@@ -1,0 +1,816 @@
+// The driver of driver.mm for the application without Qt (NextToonzNative,
+// doc/nexttoonz_native_shell_tools.md, 7.7): reads the same steps, those of
+// them it has, builds NSEvents and gives them to the canvas view as AppKit
+// would, and writes the drawings and the xsheet after each step in the same
+// words. native.py puts the two logs side by side. Compiled by it into a
+// library that is loaded into the program; nothing of it is in the program.
+//
+//   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
+//   saveall, and these of its own:
+//   menu <title>              what the item of the menu bar does
+//   reply <button>            how the next question is answered (else: the
+//                             first button)
+//   file <name>               what the next file panel gives (else: Cancel)
+//   remove <name>             a file of the work folder
+//   size <w> <h>, view        the window's size; the canvas's size and view
+//   resizing <times>          seen, to and fro; the memory after
+//   look <name>               a picture of the window
+//   pan <points> <steps>, stroke <points> <steps>
+//                             how long the frames took, on standard error
+
+#import <AppKit/AppKit.h>
+#import <CommonCrypto/CommonDigest.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/QuartzCore.h>
+#import <objc/runtime.h>
+
+#import "ntappdelegate.h"
+#import "ntcanvasview.h"
+
+#include "shell/shellapplication.h"
+#include "shell/shellviewport.h"
+#include "tests/unit/toonzlib/scene_canonical.h"
+
+#include "tools/tool.h"
+
+#include "toonz/levelset.h"
+#include "toonz/preferences.h"
+#include "toonz/tstageobject.h"
+#include "toonz/txshcell.h"
+#include "toonz/txshcolumn.h"
+#include "toonz/txsheet.h"
+#include "toonz/txshleveltypes.h"
+#include "toonz/txshsimplelevel.h"
+#include "tproperty.h"
+#include "trasterimage.h"
+#include "tstream.h"
+#include "tstroke.h"
+#include "ttoonzimage.h"
+#include "tundo.h"
+#include "tvectorimage.h"
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dlfcn.h>
+#include <mach/mach.h>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+@interface NTAppDelegate (Actions)
+- (void)undoLast:(id)sender;
+- (void)redoLast:(id)sender;
+@end
+@interface NTCanvasView (Drawing) <CALayerDelegate>
+@end
+
+namespace {
+
+typedef std::string S;
+typedef std::map<S, S> State;
+
+FILE *out;
+S env(const char *name) { return getenv(name) ? getenv(name) : ""; }
+void say(const S &line) {
+  fprintf(out, "%s\n", line.c_str());
+  fflush(out);
+}
+S format(const char *f, ...) {
+  char b[4096];
+  va_list a;
+  va_start(a, f);
+  vsnprintf(b, sizeof b, f, a);
+  va_end(a);
+  return b;
+}
+// every bit of it, as driver.mm's under DRIVE_EXACT
+S num(double v) {
+  unsigned long long bits;
+  std::memcpy(&bits, &v, sizeof bits);
+  return format("%llx", bits);
+}
+S text(const std::wstring &w) { return ::to_string(w); }
+S md5(const S &b) {
+  unsigned char d[CC_MD5_DIGEST_LENGTH];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+  CC_MD5(b.data(), (CC_LONG)b.size(), d);
+#pragma clang diagnostic pop
+  return format("%02x%02x%02x%02x", d[0], d[1], d[2], d[3]);
+}
+std::vector<S> words(const S &line, char at = ' ') {
+  std::vector<S> r;
+  std::stringstream s(line);
+  for (S w; std::getline(s, w, at);)
+    if (!w.empty()) r.push_back(w);
+  return r;
+}
+
+ShellApplication *app() { return static_cast<ShellApplication *>(TTool::getApplication()); }
+ToonzScene *scene() { return app()->getCurrentScene()->getScene(); }
+
+NTCanvasView *canvasIn(NSView *view) {
+  if ([view isKindOfClass:objc_getClass("NTCanvasView")]) return (NTCanvasView *)view;
+  for (NSView *v in view.subviews)
+    if (NTCanvasView *c = canvasIn(v)) return c;
+  return nil;
+}
+NTCanvasView *canvas() {
+  for (NSWindow *w in NSApp.windows)
+    if (NTCanvasView *c = canvasIn(w.contentView)) return c;
+  return nil;
+}
+
+//------------------------------------------------------------------------------
+// The state, in driver.mm's words
+
+S image(const TImageP &img) {
+  if (!img) return "none";
+  if (TVectorImageP v = img) {
+    S b;
+    for (UINT i = 0; i < v->getStrokeCount(); ++i) {
+      TStroke *s = v->getStroke(i);
+      b += std::to_string(s->getStyle()) + ":";
+      for (int k = 0; k < s->getControlPointCount(); ++k) {
+        const TThickPoint p = s->getControlPoint(k);
+        b += num(p.x) + "," + num(p.y) + "," + num(p.thick) + ";";
+      }
+    }
+    return format("v%d-%s", (int)v->getStrokeCount(), md5(b).c_str());
+  }
+  TRasterP r;
+  S more;
+  if (TToonzImageP t = img) {
+    r             = t->getRaster();
+    const TRect s = t->getSavebox();
+    more          = format("[%d,%d,%d,%d]", s.x0, s.y0, s.x1, s.y1);
+  } else if (TRasterImageP i = img)
+    r = i->getRaster();
+  if (!r) return "other";
+  S b;
+  r->lock();
+  for (int y = 0; y < r->getLy(); ++y)
+    b.append((const char *)r->getRawData(0, y), r->getLx() * r->getPixelSize());
+  r->unlock();
+  return format("r%dx%d-%s", r->getLx(), r->getLy(), md5(b).c_str()) + more;
+}
+
+S cellName(const TXshCell &c) {
+  if (c.isEmpty()) return "-";
+  return text(c.m_level->getName()) + "." + c.m_frameId.expand(TFrameId::NO_PAD);
+}
+
+State state() {
+  State s;
+  ToonzScene *sc = scene();
+  TXsheet *x     = sc->getTopXsheet();
+  s["top"]       = format("columns %d frames %d", x->getColumnCount(), x->getFrameCount());
+  for (int c = 0; c < x->getColumnCount(); ++c) {
+    TXshColumn *col = x->getColumn(c);
+    int r0, r1;
+    if (!col || !col->getCellColumn()) continue;
+    S l = format("type %d |", (int)col->getColumnType());
+    col->getCellColumn()->getRange(r0, r1);
+    for (int r = r0; r <= r1; ++r) l += " " + cellName(col->getCellColumn()->getCell(r));
+    s[format("top col %02d", c)] = l;
+  }
+  for (int i = 0; i < sc->getLevelSet()->getLevelCount(); ++i) {
+    TXshLevel *l        = sc->getLevelSet()->getLevel(i);
+    TXshSimpleLevel *sl = l->getSimpleLevel();
+    if (!sl) continue;
+    S d = format("type %d path %s dirty %d |", l->getType(),
+                 text(l->getPath().getWideString()).c_str(), int(sl->getDirtyFlag()));
+    std::vector<TFrameId> fids;
+    sl->getFids(fids);
+    for (auto &f : fids)
+      d += " " + f.expand(TFrameId::NO_PAD) + "=" + image(sl->getFrame(f, false));
+    s["level " + text(l->getName())] = d;
+  }
+  TXshLevel *lv = app()->getCurrentLevel()->getLevel();
+  s["current"]  = format(
+      "row %d column %d scene level %s object %s sheet top", app()->getCurrentFrame()->getFrame(),
+      app()->getCurrentColumn()->getColumnIndex(), lv ? text(lv->getName()).c_str() : "none",
+      app()->getCurrentObject()->getObjectId().toString().c_str());
+  s["tool"]       = app()->getCurrentTool()->getRequestedToolName();
+  s["scene"]      = format("dirty %d", int(app()->getCurrentScene()->getDirtyFlag()));
+  TUndoManager *u = TUndoManager::manager();
+  const int at    = u->getCurrentHistoryIndex();
+  TUndo *item     = at > 0 ? u->getUndoItem(at) : nullptr;
+  s["history"]    = format("%d of %d ", at, u->getHistoryCount());
+  if (item)
+    s["history"] += std::to_string(item->getHistoryType()) + " " + text(item->getHistoryString());
+  const S file = env("DRIVE_WORK") + "/state.xml";
+  {
+    TOStream os{TFilePath(file)};
+    os.openChild("tnz");
+    os.openChild("levelSet");
+    sc->getLevelSet()->saveData(os);
+    os.closeChild();
+    os.openChild("xsheet");
+    os << *sc->getTopXsheet();
+    os.closeChild();
+    os.closeChild();
+  }
+  std::ifstream f(file, std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  s["file"] = nexttoonz_test::canonicalScene(ss.str());
+  return s;
+}
+
+//------------------------------------------------------------------------------
+// The events
+
+bool isTiming;  // the frames, below
+double now() { return NSProcessInfo.processInfo.systemUptime; }
+
+NSEventModifierFlags modifiers(const S &keys) {
+  NSEventModifierFlags m = 0;
+  for (char c : keys)
+    m |= c == 's'   ? NSEventModifierFlagShift
+         : c == 'c' ? NSEventModifierFlagCommand
+         : c == 'a' ? NSEventModifierFlagOption
+         : c == 'k' ? NSEventModifierFlagNumericPad
+                    : 0;
+  return m;
+}
+
+// points from the middle of the view, y up: driver.mm's place(), in the
+// window's coordinates
+NSPoint place(double x, double y) {
+  const NSSize size = canvas().bounds.size;
+  const NSPoint p   = NSMakePoint(((int)size.width - 1) / 2 + x, ((int)size.height - 1) / 2 - y);
+  return [canvas() convertPoint:p toView:nil];
+}
+NSPoint place(const S &xy) {
+  const size_t c = xy.find(',');
+  return place(std::atoi(xy.c_str()), std::atoi(xy.c_str() + c + 1));
+}
+
+void pointer(NSEventType type, NSPoint at, NSEventModifierFlags m, int clicks = 1) {
+  // (the Hand tool takes no move that comes within 10 ms of another)
+  if (!isTiming && (type == NSEventTypeMouseMoved || type == NSEventTypeLeftMouseDragged ||
+                    type == NSEventTypeOtherMouseDragged))
+    usleep(12000);
+  NSEvent *e      = [NSEvent mouseEventWithType:type
+                                       location:at
+                                  modifierFlags:m
+                                      timestamp:now()
+                                   windowNumber:canvas().window.windowNumber
+                                        context:nil
+                                    eventNumber:0
+                                     clickCount:clicks
+                                       pressure:1];
+  NTCanvasView *v = canvas();
+  switch (type) {
+  case NSEventTypeLeftMouseDown:
+    return [v mouseDown:e];
+  case NSEventTypeLeftMouseDragged:
+    return [v mouseDragged:e];
+  case NSEventTypeLeftMouseUp:
+    return [v mouseUp:e];
+  case NSEventTypeRightMouseDown:
+    return [v rightMouseDown:e];
+  case NSEventTypeRightMouseDragged:
+    return [v rightMouseDragged:e];
+  case NSEventTypeRightMouseUp:
+    return [v rightMouseUp:e];
+  case NSEventTypeMouseMoved:
+    return [v mouseMoved:e];
+  default: {
+    // the middle one's number has to be told another way
+    CGEventRef c = CGEventCreateCopy(e.CGEvent);
+    CGEventSetIntegerValueField(c, kCGMouseEventButtonNumber, 2);
+    NSEvent *middle = [NSEvent eventWithCGEvent:c];
+    CFRelease(c);
+    if (type == NSEventTypeOtherMouseDown) return [v otherMouseDown:middle];
+    if (type == NSEventTypeOtherMouseDragged) return [v otherMouseDragged:middle];
+    return [v otherMouseUp:middle];
+  }
+  }
+}
+
+S key(const S &name, const S &keys) {
+  static const std::map<S, unichar> special = {{"Up", NSUpArrowFunctionKey},
+                                               {"Down", NSDownArrowFunctionKey},
+                                               {"Left", NSLeftArrowFunctionKey},
+                                               {"Right", NSRightArrowFunctionKey},
+                                               {"Escape", 0x1b},
+                                               {"Esc", 0x1b},
+                                               {"Return", '\r'},
+                                               {"Backspace", 0x7f},
+                                               {"Del", NSDeleteFunctionKey},
+                                               {"Space", ' '}};
+  const auto s                              = special.find(name);
+  const unichar c  = s != special.end() ? s->second : (unichar)std::tolower(name[0]);
+  NSString *letter = [NSString stringWithCharacters:&c length:1];
+  NTCanvasView *v  = canvas();
+  const auto event = [&](NSEventType type) {
+    return [NSEvent keyEventWithType:type
+                            location:NSZeroPoint
+                       modifierFlags:modifiers(keys)
+                           timestamp:now()
+                        windowNumber:v.window.windowNumber
+                             context:nil
+                          characters:letter
+         charactersIgnoringModifiers:letter
+                           isARepeat:NO
+                             keyCode:0];
+  };
+  // as NSApplication: whoever wants it as a shortcut first
+  if (![v performKeyEquivalent:event(NSEventTypeKeyDown)]) [v keyDown:event(NSEventTypeKeyDown)];
+  [v keyUp:event(NSEventTypeKeyUp)];
+  return "";
+}
+
+//------------------------------------------------------------------------------
+// The pictures
+
+void look(const S &name) {
+  // The window as it is on screen. A program may look at its own.
+  typedef CGImageRef (*Create)(CGRect, uint32_t, uint32_t, uint32_t);
+  static Create create = (Create)dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+  CGImageRef i =
+      create ? create(CGRectNull, 8, (uint32_t)canvas().window.windowNumber, 1 | 8) : nullptr;
+  if (!i) return say("  no picture of the window");
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:i];
+  CGImageRelease(i);
+  [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}]
+      writeToFile:@((env("DRIVE_FILES") + "/" + name + ".png").c_str())
+       atomically:YES];
+}
+
+//------------------------------------------------------------------------------
+// How long it takes: hooks around the view's displayLayer: and the layer's
+// nextDrawable, which every frame that is shown goes through
+
+struct Frame {
+  double event = 0, start = 0, end = 0, presented = 0;
+  bool isDrawn = false;
+};
+std::vector<Frame> frames;
+double lastEvent;
+int drawings;  // that got as far as the layer
+IMP oldUpdate, oldNext;
+
+void timedUpdate(NTCanvasView *view, SEL what, CALayer *of) {
+  if (!isTiming) return ((void (*)(id, SEL, id))oldUpdate)(view, what, of);
+  frames.push_back(Frame());
+  const size_t i  = frames.size() - 1;
+  frames[i].event = lastEvent;
+  frames[i].start = now();
+  ((void (*)(id, SEL, id))oldUpdate)(view, what, of);
+  frames[i].end = now();
+}
+id<CAMetalDrawable> timedNext(CAMetalLayer *layer, SEL what) {
+  id<CAMetalDrawable> d = ((id<CAMetalDrawable> (*)(id, SEL))oldNext)(layer, what);
+  ++drawings;
+  if (isTiming && !frames.empty()) {
+    const size_t i    = frames.size() - 1;
+    frames[i].isDrawn = true;
+    [d addPresentedHandler:^(id<MTLDrawable> shown) {
+      const double t = shown.presentedTime;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (i < frames.size()) frames[i].presented = t;
+      });
+    }];
+  }
+  return d;
+}
+void hook() {
+  Class view = objc_getClass("NTCanvasView");
+  oldUpdate  = method_setImplementation(class_getInstanceMethod(view, @selector(displayLayer:)),
+                                        (IMP)timedUpdate);
+  oldNext    = method_setImplementation(
+      class_getInstanceMethod([canvas().layer class], @selector(nextDrawable)), (IMP)timedNext);
+}
+// A drawing gets its regions, and a tool its size, as the canvas is drawn; the
+// steps cannot leave that to the screen's pace. So also when the view would
+// wait for a picture on its way to be shown.
+void drawNow() {
+  NTCanvasView *v = canvas();
+  [v setValue:@0 forKey:@"_waiting"];
+  const int before = drawings;
+  [v displayLayer:v.layer];
+  if (drawings == before) fprintf(stderr, "driver: NOT DRAWN\n");
+}
+
+void report(const S &what) {
+  std::vector<double> wait, work;
+  double first = 0, last = 0;
+  for (const Frame &f : frames) {
+    if (!f.isDrawn) continue;
+    work.push_back(1000 * (f.end - f.start));
+    if (f.presented <= 0) continue;
+    wait.push_back(1000 * (f.presented - f.event));
+    if (!first) first = f.presented;
+    last = f.presented;
+  }
+  std::sort(wait.begin(), wait.end());
+  std::sort(work.begin(), work.end());
+  const auto of = [](const std::vector<double> &v, double part) {
+    return v.empty() ? 0. : v[std::min(v.size() - 1, size_t(part * v.size()))];
+  };
+  const TDimension size = canvas().viewport->size();
+  fprintf(stderr,
+          "driver: %s, %d x %d: %d frames, %.0f a second; event to screen %.1f ms "
+          "(9 of 10 below %.1f, longest %.1f); main thread in displayLayer: "
+          "%.1f ms (9 of 10 below %.1f, longest %.1f); kept pictures %.0f MB\n",
+          what.c_str(), size.lx, size.ly, (int)work.size(),
+          last > first ? (wait.size() - 1) / (last - first) : 0., of(wait, .5), of(wait, .9),
+          of(wait, 1), of(work, .5), of(work, .9), of(work, 1), canvas().viewport->memory() / 1e6);
+}
+
+//------------------------------------------------------------------------------
+
+// The system's panels: written down, and answered with the button of the last
+// `reply` step, or the first one
+S reply;
+NSModalResponse answer(NSAlert *alert, SEL) {
+  S buttons;
+  int chosen = 0;
+  for (int i = 0; i < (int)alert.buttons.count; ++i) {
+    const S title = alert.buttons[i].title.UTF8String;
+    buttons += "[" + title + "]";
+    if (title == reply) chosen = i;
+  }
+  say(S("  ASKED ") + alert.messageText.UTF8String + " | " + alert.informativeText.UTF8String +
+      " " + buttons);
+  reply.clear();
+  return NSAlertFirstButtonReturn + chosen;
+}
+
+// The file panels: the file of the last `file` step, or Cancel
+S file;
+NSModalResponse answerPanel(NSSavePanel *panel, SEL) {
+  say(S("  ASKED for a file ") + ([panel isKindOfClass:NSOpenPanel.class] ? "to open" : "to save"));
+  return file.empty() ? NSModalResponseCancel : NSModalResponseOK;
+}
+NSURL *answerURL(id, SEL) {
+  const S f = file;
+  file.clear();
+  return [NSURL fileURLWithPath:@(f.c_str())];
+}
+
+NSMenuItem *itemOf(NSMenu *menu, NSString *title) {
+  for (NSMenuItem *i in menu.itemArray) {
+    if ([i.title isEqualToString:title]) return i;
+    if (NSMenuItem *found = i.submenu ? itemOf(i.submenu, title) : nil) return found;
+  }
+  return nil;
+}
+// As if it had been chosen from the menu bar
+S menu(const S &title) {
+  NSMenuItem *item = itemOf(NSApp.mainMenu, @(title.c_str()));
+  if (!item) return "no such item";
+  // (a program behind others has no key window for the window's own items)
+  id target = [NSApp targetForAction:item.action to:item.target from:item];
+  if (!target && [canvas().window respondsToSelector:item.action]) target = canvas().window;
+  if (!target) return "nothing takes it";
+  if ([target respondsToSelector:@selector(validateMenuItem:)] && ![target validateMenuItem:item])
+    return "disabled";
+  [NSApp sendAction:item.action to:target from:item];
+  return "";
+}
+
+class Driver {
+  std::vector<S> m_steps;
+  size_t m_at = 0;
+  State m_last;
+
+public:
+  void begin() {
+    std::ifstream f(env("DRIVE_STEPS"));
+    for (S line; std::getline(f, line);)
+      if (!line.empty() && line[0] != '#') m_steps.push_back(line);
+    NTCanvasView *v = canvas();
+    if (!v || !scene()) {
+      say("NO CANVAS OR SCENE");
+      _exit(4);
+    }
+    // on a screen that has so many pixels to a point
+    if (const double ratio = std::atof(env("DRIVE_RATIO").c_str()))
+      for (NSScreen *s in NSScreen.screens)
+        if (s.backingScaleFactor == ratio && v.window.backingScaleFactor != ratio) {
+          [v.window setFrameOrigin:s.visibleFrame.origin];
+          break;
+        }
+    const NSSize window = NSSizeFromString(@(env("DRIVE_WINDOW").c_str()));
+    if (window.width > 0) [v.window setContentSize:window];
+    hook();
+    [v mouseEntered:NSApp.currentEvent];
+    after(1, [this] { start(); });  // the window has its size and its screen
+  }
+  void start() {
+    lookFromTheMiddle();
+    say("START");
+    changes();
+    next();
+  }
+  // driver.mm's view: half a unit to a point, the origin on a whole one
+  void lookFromTheMiddle() {
+    NTCanvasView *v    = canvas();
+    const NSSize size  = v.bounds.size;
+    const double ratio = v.viewport->getDevPixRatio();
+    v.viewport->setViewMatrix(
+        TTranslation(0.5 * ratio * ((int)size.width % 2), -0.5 * ratio * ((int)size.height % 2)) *
+        TScale(2 * ratio));
+    drawNow();
+    fprintf(stderr, "driver: view %g x %g, ratio %g, a pixel of %g\n", size.width, size.height,
+            ratio, v.viewport->getPixelSize());
+  }
+  void changes() {
+    // (a drawing gets its regions as it is first shown)
+    drawNow();
+    const State s = state();
+    for (const auto &e : m_last)
+      if (!s.count(e.first)) say("  - " + e.first);
+    for (const auto &e : s) {
+      const auto was = m_last.find(e.first);
+      if (was != m_last.end() && was->second == e.second) continue;
+      if (e.first == "file")
+        say("  file " + md5(e.second));
+      else
+        say("  " + e.first + ": " + e.second);
+    }
+    m_last = s;
+  }
+  void next() {
+    if (m_at >= m_steps.size()) {
+      say("DONE");
+      // the way a person ends it, to see that it does
+      fclose(out);
+      out   = fopen("/dev/null", "w");
+      reply = "Don’t Save";
+      [NSApp terminate:nil];
+      return;
+    }
+    const S step = m_steps[m_at++];
+    say(step);
+    run(step, [this](const S &r) {
+      if (!r.empty()) say("  returned " + r);
+      changes();
+      after(0.03, [this] { next(); });
+    });
+  }
+  static void after(double seconds, std::function<void()> f) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(seconds * 1e9)),
+                   dispatch_get_main_queue(), ^{
+                     f();
+                   });
+  }
+
+  void run(const S &step, std::function<void(const S &)> done) {
+    const std::vector<S> a = words(step);
+    const S &v             = a[0];
+    if (v == "pan" || v == "stroke") {
+      timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()), done);
+      return;
+    }
+    if (v == "resizing") {  // resizing <times>: seen, to and fro, then the memory
+      bringForward();
+      resizing(std::atoi(a[1].c_str()), done);
+      return;
+    }
+    if (v == "look") {  // (what the program has drawn of itself)
+      bringForward();
+      after(0.7, [=] {
+        look(a[1]);
+        putBack();
+        done("");
+      });
+      return;
+    }
+    done(runNow(step, a));
+  }
+
+  // What nobody sees is not drawn: in front for the while it takes, but out
+  // of the way of the pointer and the keys
+  static void bringForward() {
+    NSWindow *window          = canvas().window;
+    window.ignoresMouseEvents = YES;
+    window.level              = NSFloatingWindowLevel;
+    [window orderFrontRegardless];
+  }
+  static void putBack() {
+    canvas().window.level = NSNormalWindowLevel;
+    [canvas().window orderBack:nil];
+  }
+
+  void resizing(int left, std::function<void(const S &)> done) {
+    if (left % 20 == 0) {
+      task_vm_info_data_t info;
+      mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+      task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count);
+      fprintf(stderr,
+              "driver: %d resizes to go, %d x %d: %.0f MB in all, kept "
+              "pictures %.0f MB\n",
+              left, canvas().viewport->size().lx, canvas().viewport->size().ly,
+              info.phys_footprint / 1e6, canvas().viewport->memory() / 1e6);
+    }
+    if (!left) {
+      putBack();
+      return done("");
+    }
+    const bool isBig = left % 2;
+    [canvas().window
+        setContentSize:isBig ? NSMakeSize(2400 - left, 1300) : NSMakeSize(700 + left, 500)];
+    after(0.12, [=] { resizing(left - 1, done); });
+  }
+
+  // One event per refresh and a bit more, for as many steps
+  void timed(S what, int points, int steps, std::function<void(const S &)> done) {
+    bringForward();
+    after(0.7, [=] { timedNow(what, points, steps, done); });
+  }
+  void timedNow(S what, int points, int steps, std::function<void(const S &)> done) {
+    frames.clear();
+    frames.reserve(steps + 10);
+    lastEvent = now();
+    isTiming  = true;
+    if (what == "stroke") pointer(NSEventTypeLeftMouseDown, place(-points / 2, 0), 0);
+    __block int i = 0;
+    [NSTimer
+        scheduledTimerWithTimeInterval:0.008
+                               repeats:YES
+                                 block:^(NSTimer *timer) {
+                                   if (i >= steps) {
+                                     [timer invalidate];
+                                     if (what == "stroke")
+                                       pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
+                                     after(0.5, [=] {
+                                       isTiming = false;
+                                       putBack();
+                                       report(what);
+                                       done("");
+                                     });
+                                     return;
+                                   }
+                                   ++i;
+                                   lastEvent = now();
+                                   if (what == "stroke") {
+                                     const double t = double(i) / steps;
+                                     pointer(
+                                         NSEventTypeLeftMouseDragged,
+                                         place((t - 0.5) * points, 0.2 * points * std::sin(12 * t)),
+                                         0);
+                                   } else {
+                                     const double d = (i / 20 % 2 ? -1. : 1.) * points *
+                                                      canvas().viewport->getDevPixRatio();
+                                     canvas().viewport->pan(TPointD(d, d / 2));
+                                   }
+                                 }];
+  }
+
+  S runNow(const S &step, const std::vector<S> &a) {
+    const S &v   = a[0];
+    const auto I = [&](size_t i) { return i < a.size() ? std::atoi(a[i].c_str()) : 0; };
+    if (v == "press" || v == "hover" || v == "double" || v == "key") drawNow();
+    if (v == "undo")
+      return TUndoManager::manager()->getCurrentHistoryIndex() == 0
+                 ? "nothing"
+                 : ([(NTAppDelegate *)NSApp.delegate undoLast:nil], "");
+    if (v == "redo") {
+      TUndoManager *u = TUndoManager::manager();
+      return u->getCurrentHistoryIndex() == u->getHistoryCount()
+                 ? "nothing"
+                 : ([(NTAppDelegate *)NSApp.delegate redoLast:nil], "");
+    }
+    if (v == "current") {
+      app()->getCurrentFrame()->setFrame(I(1));
+      app()->getCurrentColumn()->setColumnIndex(I(2));
+    } else if (v == "tool")
+      app()->getCurrentTool()->setTool(a[1]);
+    else if (v == "press") {
+      const bool right = a[1] == "r", middle = a[1] == "m";
+      const auto m = modifiers(a[2]);
+      pointer(right    ? NSEventTypeRightMouseDown
+              : middle ? NSEventTypeOtherMouseDown
+                       : NSEventTypeLeftMouseDown,
+              place(a[3]), m);
+      for (size_t i = 4; i < a.size(); ++i)
+        pointer(right    ? NSEventTypeRightMouseDragged
+                : middle ? NSEventTypeOtherMouseDragged
+                         : NSEventTypeLeftMouseDragged,
+                place(a[i]), m);
+      pointer(right    ? NSEventTypeRightMouseUp
+              : middle ? NSEventTypeOtherMouseUp
+                       : NSEventTypeLeftMouseUp,
+              place(a.back()), m);
+    } else if (v == "hover")
+      for (size_t i = 2; i < a.size(); ++i)
+        pointer(NSEventTypeMouseMoved, place(a[i]), modifiers(a[1]));
+    else if (v == "double") {
+      pointer(NSEventTypeLeftMouseDown, place(a[1]), 0, 2);
+    } else if (v == "key")
+      return key(a[1], a.size() > 2 ? a[2] : "");
+    else if (v == "option") {
+      const size_t from = step.find(' ') + 1, eq = step.find('=');
+      const S name = step.substr(from, eq - from), value = step.substr(eq + 1);
+      TTool *t = app()->getCurrentTool()->getTool();
+      for (int i = 0; TPropertyGroup *g = t->getProperties(i); ++i)
+        if (TProperty *p = g->getProperty(name)) {
+          if (auto *e = dynamic_cast<TEnumProperty *>(p))
+            e->setValue(::to_wstring(value));
+          else if (auto *b = dynamic_cast<TBoolProperty *>(p))
+            b->setValue(value != "0");
+          else if (auto *d = dynamic_cast<TDoubleProperty *>(p))
+            d->setValue(std::atof(value.c_str()));
+          else if (auto *n = dynamic_cast<TIntProperty *>(p))
+            n->setValue(std::atoi(value.c_str()));
+          else if (auto *d = dynamic_cast<TDoublePairProperty *>(p))
+            d->setValue({std::atof(value.c_str()), std::atof(value.c_str() + value.find(',') + 1)});
+          else if (auto *n = dynamic_cast<TIntPairProperty *>(p))
+            n->setValue({std::atoi(value.c_str()), std::atoi(value.c_str() + value.find(',') + 1)});
+          else
+            return "a kind of property the driver does not know";
+          t->onPropertyChanged(name);
+          return "";
+        }
+      return "no such property";
+    } else if (v == "pref") {
+      if (a[1] != "levelType") return "no such preference";
+      const S &t = a[2];
+      Preferences::instance()->setValue(DefLevelType,
+                                        t == "vector"  ? int(PLI_XSHLEVEL)
+                                        : t == "toonz" ? int(TZP_XSHLEVEL)
+                                                       : int(OVL_XSHLEVEL),
+                                        false);
+    } else if (v == "saveall")
+      return
+          [(NTAppDelegate *)NSApp.delegate saveSceneAs:@((env("DRIVE_WORK") + "/" + a[1]).c_str())]
+              ? "true"
+              : "false";
+    else if (v == "reply")
+      reply = step.substr(6);
+    else if (v == "file")
+      file = env("DRIVE_WORK") + "/" + a[1];
+    else if (v == "menu")
+      return menu(step.substr(5));
+    else if (v == "size")
+      [canvas().window setContentSize:NSMakeSize(I(1), I(2))];
+    else if (v == "remove")
+      return std::remove((env("DRIVE_WORK") + "/" + a[1]).c_str()) ? "not there" : "";
+    else if (v == "view") {
+      const TAffine m       = canvas().viewport->getViewMatrix();
+      const TDimension size = canvas().viewport->size();
+      return format("%d x %d, ratio %g, view %.6g %.6g %.6g %.6g %.6g %.6g", size.lx, size.ly,
+                    canvas().viewport->getDevPixRatio(), m.a11, m.a12, m.a13, m.a21, m.a22, m.a23);
+    } else if (v == "fullscreen")
+      [canvas().window setFrame:NSScreen.mainScreen.frame display:YES];
+    else
+      return "unknown step";
+    return "";
+  }
+};
+
+// no place in the Dock, and the focus stays where it is
+void stayBehind() {
+  method_setImplementation(class_getInstanceMethod(objc_getClass("NSAlert"), @selector(runModal)),
+                           (IMP)answer);
+  for (Class c : {objc_getClass("NSSavePanel"), objc_getClass("NSOpenPanel")}) {
+    class_replaceMethod(c, @selector(runModal), (IMP)answerPanel, "q@:");
+    class_replaceMethod(c, @selector(URL), (IMP)answerURL, "@@:");
+  }
+  Class app      = objc_getClass("NSApplication");
+  Method p       = class_getInstanceMethod(app, @selector(setActivationPolicy:));
+  static IMP old = method_getImplementation(p);
+  method_setImplementation(p, imp_implementationWithBlock(^BOOL(id me, NSInteger) {
+                             return ((BOOL (*)(id, SEL, NSInteger))old)(
+                                 me, @selector(setActivationPolicy:),
+                                 NSApplicationActivationPolicyAccessory);
+                           }));
+  method_setImplementation(class_getInstanceMethod(app, @selector(activateIgnoringOtherApps:)),
+                           imp_implementationWithBlock(^(id, BOOL){
+                           }));
+}
+
+__attribute__((constructor)) void start() {
+  unsetenv("DYLD_INSERT_LIBRARIES");
+  if (env("DRIVE_STEPS").empty()) return;
+  out = fopen(getenv("DRIVE_LOG"), "w");
+  if (!out) return;
+  stayBehind();
+  [NSNotificationCenter.defaultCenter
+      addObserverForName:NSApplicationWillTerminateNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification *) {
+                say("DONE");  // (chosen in a step, or the end of them)
+                atexit([] { fprintf(stderr, "driver: closed\n"); });
+              }];
+  [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidFinishLaunchingNotification
+                                                  object:nil
+                                                   queue:nil
+                                              usingBlock:^(NSNotification *) {
+                                                Driver::after(1, [] { (new Driver)->begin(); });
+                                              }];
+}
+
+}  // namespace

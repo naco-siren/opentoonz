@@ -1,0 +1,75 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file d4f749d8
+  history: 0 of 0 
+  level vec_markers: type 10 path +drawings/vec_markers.pli dirty 0 | 1=v1-27bdd5dd 2=v1-2cdde1d9 3=v2-e8c1c88c 4=v1-02863a20 5=v2-6f884b35 6=v3-323fc93d 7=v4-082661a7
+  scene: dirty 0
+  tool: T_Brush
+  top: columns 19 frames 12
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 02: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 03: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 04: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 05: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 06: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 07: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 08: type 0 | vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3
+  top col 09: type 0 | vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3
+  top col 10: type 0 | vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2
+  top col 11: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 12: type 0 | vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3 vec_markers.3
+  top col 13: type 0 | vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2
+  top col 14: type 0 | vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1 vec_markers.1
+  top col 15: type 0 | vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2
+  top col 16: type 0 | vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2
+  top col 17: type 0 | vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2 vec_markers.2
+  top col 18: type 0 | vec_markers.4 vec_markers.4 vec_markers.5 vec_markers.5 vec_markers.6 vec_markers.6 vec_markers.7 vec_markers.7 - - vec_markers.6 vec_markers.5
+key Right -
+  current: row 1 column 0 scene level  object Col1 sheet top
+key Right -
+  current: row 2 column 0 scene level  object Col1 sheet top
+key Left -
+  current: row 1 column 0 scene level  object Col1 sheet top
+key Down -
+  current: row 1 column 1 scene level vec_markers object Col2 sheet top
+key Down -
+  current: row 1 column 2 scene level vec_markers object Col3 sheet top
+key Up -
+  current: row 1 column 1 scene level vec_markers object Col2 sheet top
+key S -
+  tool: T_Selection
+press l - -140,-110 0,0 140,110
+key Up -
+  current: row 1 column 0 scene level  object Col1 sheet top
+key B -
+  tool: T_Brush
+key Q -
+menu Next Frame
+  current: row 2 column 0 scene level  object Col1 sheet top
+menu Previous Frame
+  current: row 1 column 0 scene level  object Col1 sheet top
+menu Next Column
+  current: row 1 column 1 scene level vec_markers object Col2 sheet top
+menu Hand Tool
+  tool: T_Hand
+press r - 10,10
+press l - 0,0 20,10 40,20
+view
+  returned 1280 x 776, ratio 1, view 2 0 40 0 2 20
+menu Zoom In
+view
+  returned 1280 x 776, ratio 1, view 2.5 0 50 0 2.5 25
+menu Reset Zoom
+view
+  returned 1280 x 776, ratio 1, view 0.375 0 50 0 0.375 25
+menu Fit to Window
+view
+  returned 1280 x 776, ratio 1, view 1.5 0 3 0 1.5 3
+menu Reset View
+view
+  returned 1280 x 776, ratio 1, view 1.425 0 2.8 0 1.425 2.8
+size 700 500
+view
+  returned 700 x 476, ratio 1, view 1.425 0 2.8 0 1.425 2.8
+DONE

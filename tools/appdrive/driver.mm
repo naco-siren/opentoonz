@@ -70,6 +70,8 @@
 #include <QCryptographicHash>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QPointer>
+#include <QScreen>
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QKeyEvent>
@@ -116,7 +118,13 @@ QString env(const char *n) {
   const char *v = getenv(n);
   return v ? QString::fromUtf8(v) : QString();
 }
-QString num(double v) { return QString::number(v, 'g', 7); }
+// of the strokes' points: 7 digits in the records; every bit for native.py
+QString num(double v) {
+  static const bool isExact = getenv("DRIVE_EXACT") != nullptr;
+  quint64 bits;
+  memcpy(&bits, &v, sizeof bits);
+  return isExact ? QString::number(bits, 16) : QString::number(v, 'g', 7);
+}
 QString text(const std::wstring &s) { return QString::fromStdWString(s); }
 TApp *app() { return TApp::instance(); }
 ToonzScene *scene() { return app()->getCurrentScene()->getScene(); }
@@ -336,6 +344,7 @@ void textWindowState(State &s) {
 
 struct Driver : QObject {
   QTimer timer, asks;
+  QPointer<QFileDialog> given;  // the file dialog that was given a file
   QElapsedTimer quiet, whole;
   QStringList steps, answers;
   QString choice;  // of the context menu that opens next
@@ -384,6 +393,9 @@ struct Driver : QObject {
   }
   // what is different from the step before
   void changes() {
+    // (a drawing gets its regions as it is first shown: not some time later)
+    if (getenv("DRIVE_EXACT"))
+      if (auto *w = qobject_cast<QOpenGLWidget *>(canvas())) w->grabFramebuffer();
     QString sig;
     for (auto &i : signalled) sig += " " + i.first + (i.second > 1 ? "*" + QString::number(i.second) : QString());
     if (!sig.isEmpty()) say("  signals" + sig);
@@ -470,6 +482,7 @@ struct Driver : QObject {
     if (m->inherits("DVGui::ProgressDialog")) return;
     if (QString(m->metaObject()->className()) == "LevelCreatePopup") return;  // newlevel's own
     if (auto *d = qobject_cast<QFileDialog *>(m)) {
+      if (d == given) return;  // it has its file and is about to close
       say(QString("  ASKED %1 '%2': %3 [%4] suffix '%5'").arg(d->acceptMode() == QFileDialog::AcceptSave ? "where to save" : "for a file")
               .arg(d->windowTitle()).arg(d->selectedFiles().isEmpty() ? QString() : d->selectedFiles().first().section('/', -1))
               .arg(d->nameFilters().join("][")).arg(d->defaultSuffix()));
@@ -477,6 +490,7 @@ struct Driver : QObject {
       say("  ANSWER " + chosen);
       d->findChild<QLineEdit *>("fileNameEdit")->setText(env("DRIVE_WORK") + "/" + chosen);
       chosen.clear();
+      given = d;
       // (not from here: it may ask whether to write over a file)
       QMetaObject::invokeMethod(d, "accept", Qt::QueuedConnection);
       return;
@@ -489,6 +503,7 @@ struct Driver : QObject {
         l.join(" | ").replace('\n', ' ') + " [" + bs.join("][") + "]");
     QString want = reply;
     reply.clear();
+    if (want != "&Yes") given = nullptr;  // not written over: the file dialog stays
     for (const QString &rule : answers)
       if (want.isEmpty() && l.join(" | ").contains(rule.section("=>", 0, 0))) { want = rule.section("=>", 1); break; }
     if (at < 0 && want.isEmpty()) want = "Change Project";
@@ -702,6 +717,8 @@ struct Driver : QObject {
           else if (auto *b = dynamic_cast<TBoolProperty *>(p)) b->setValue(value != "0");
           else if (auto *d = dynamic_cast<TDoubleProperty *>(p)) d->setValue(value.toDouble());
           else if (auto *n = dynamic_cast<TIntProperty *>(p)) n->setValue(value.toInt());
+          else if (auto *d = dynamic_cast<TDoublePairProperty *>(p)) d->setValue({value.section(',', 0, 0).toDouble(), value.section(',', 1).toDouble()});
+          else if (auto *n = dynamic_cast<TIntPairProperty *>(p)) n->setValue({value.section(',', 0, 0).toInt(), value.section(',', 1).toInt()});
           else return "a kind of property the driver does not know";
           t->onPropertyChanged(name.toStdString());
           return "";
@@ -763,7 +780,11 @@ struct Driver : QObject {
       app()->getCurrentTool()->setToolBusy(false);
     } else if (v == "pref") { if (!preference(a.value(1), a.value(1) == "levelType" ? type(a.value(2)) : I(2))) return "no such preference"; }
     else if (v == "flip") viewer()->flipOrientation();
+    else if (v == "look") {  // look <name>: a picture of the viewer
+      if (!qobject_cast<QOpenGLWidget *>(canvas())->grabFramebuffer().save(env("DRIVE_FILES") + "/" + a.value(1) + ".png")) return "not saved";
+    }
     else if (v == "save") return IoCmd::saveScene(TFilePath((env("DRIVE_WORK") + "/" + a.value(1)).toStdWString()), 0) ? "true" : "false";
+    else if (v == "saveall") return IoCmd::saveScene(TFilePath((env("DRIVE_WORK") + "/" + a.value(1)).toStdWString()), 0) && IoCmd::saveNonSceneFiles() ? "true" : "false";
     else return "unknown step";
     return "";
   }
@@ -786,6 +807,17 @@ struct Driver : QObject {
       if (auto *x = dynamic_cast<SceneViewer *>(app()->getActiveViewer())) {
         // The view's origin a point right of and below rect().center(), where the steps' 0,0 is, whether the
         // viewer is an even or an odd number of points wide: half a point more and a stroke is another.
+        // DRIVE_RATIO: on a screen that has so many pixels to a point
+        if (!env("DRIVE_RATIO").isEmpty())
+          for (QScreen *s : QGuiApplication::screens())
+            if (s->devicePixelRatio() == env("DRIVE_RATIO").toDouble() && x->devicePixelRatioF() != s->devicePixelRatio()) {
+              x->window()->showNormal();
+              x->window()->move(s->availableGeometry().topLeft());
+              QElapsedTimer moved;
+              moved.start();
+              while (moved.elapsed() < 1500) QApplication::processEvents(QEventLoop::AllEvents, 50);
+              break;
+            }
         const double ratio = x->devicePixelRatioF();
         const TAffine view = TTranslation(0.5 * ratio * (x->QWidget::width() % 2), -0.5 * ratio * (x->QWidget::height() % 2)) * TScale(2 * ratio);
         for (int mode : {SceneViewer::SCENE_VIEWMODE, SceneViewer::LEVEL_VIEWMODE}) x->setViewMatrix(view, mode);

@@ -38,6 +38,11 @@ struct Options {
   //! y up: SceneViewer::getViewMatrix().
   TAffine view;
 
+  //! The current column, if one is worked on: its drawing gets its regions
+  //! as it is first shown, which rounds its strokes, and only it is under
+  //! the ToonzCheck's checks.
+  int column = -1;
+
   bool table      = true;
   bool colorCard  = false;
   bool camera     = true;

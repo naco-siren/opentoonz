@@ -1,0 +1,19 @@
+# the vector brush on an empty column of a scene with others: the first stroke makes the level
+scene stage_showcase
+pref levelType vector
+current 0 19
+tool T_Brush
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+undo
+redo
+tool T_Selection
+press l - -140,-110 0,0 140,110
+press l - 0,0 -10,20 -30,25
+undo
+tool T_Brush
+current 3 1
+press l - -80,-40 -40,-45 0,-60 40,-50
+current 0 0
+press l - -80,-40 -40,-45 0,-60 40,-50
+undo
+saveall reference_project/scenes/driven.tnz

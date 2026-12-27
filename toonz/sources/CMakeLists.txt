@@ -907,7 +907,12 @@ if(NOT WITH_QT)
     nexttoonz_add_core(tnztools)
     nexttoonz_add_core(stdfx)
     nexttoonz_add_core(engine)
+    nexttoonz_add_core(shell)
     nexttoonz_write_core_include_dirs()
+
+    if(BUILD_ENV_APPLE)
+        add_subdirectory(appkit)
+    endif()
 
     if(WITH_TESTS)
         enable_testing()
@@ -945,6 +950,7 @@ nexttoonz_add_core(colorfx)
 nexttoonz_add_core(image)
 # the engine API (step 11 of doc/nexttoonz_core_noqt.md)
 nexttoonz_add_core(engine)
+nexttoonz_add_core(shell)
 nexttoonz_write_core_include_dirs()
 
 # Then the UI libraries and the programs, which see the UI libraries'
@@ -980,6 +986,8 @@ endif()
 
 if(BUILD_ENV_APPLE)
     add_subdirectory(mousedragfilter)
+    # the application on AppKit, without any of the above
+    add_subdirectory(appkit)
 endif()
 
 if(BUILD_ENV_UNIXLIKE AND NOT BUILD_TARGET_WIN)

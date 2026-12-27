@@ -1,0 +1,31 @@
+# tnzshell: what a native shell (AppKit's, later the iPad's) has in common,
+# without any window system (section 7 of doc/nexttoonz_native_shell_tools.md):
+# the application object of the tools, the canvas and the open scene.
+
+set(HEADERS
+    include/shell/shellapplication.h
+    include/shell/shelldocument.h
+    include/shell/shelltext.h
+    include/shell/shellviewport.h
+)
+set(SOURCES
+    shellapplication.cpp
+    shelldocument.cpp
+    shelltext.cpp
+    shellviewport.cpp
+)
+
+add_library(tnzshell SHARED ${HEADERS} ${SOURCES})
+
+target_compile_definitions(tnzshell PRIVATE TNZSHELL_EXPORTS)
+target_include_directories(tnzshell PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+if(BUILD_ENV_APPLE)
+    set_target_properties(tnzshell PROPERTIES
+        INSTALL_NAME_DIR "@executable_path"
+        BUILD_WITH_INSTALL_NAME_DIR ON
+    )
+endif()
+
+target_link_libraries(tnzshell
+    nexttoonzengine tnztools toonzlib tnzext tnzbase tnzcore tnzcanvas)
