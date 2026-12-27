@@ -682,7 +682,10 @@ struct ViewerPicture::Tiles::Imp {
       }
       m_next.reset();
     }
-    if (m_grid) m_grid->isOld = true;
+    if (m_grid) {
+      m_grid->isOld = true;
+      m_grid->picture.reset();  // room for the next one's copies
+    }
     m_next = std::move(grid);
     if (!changed) note(*m_next, areaFor(*m_next), Stage::FrameParts());
     m_isAgain    = false;

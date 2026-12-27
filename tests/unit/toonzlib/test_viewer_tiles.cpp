@@ -527,6 +527,34 @@ TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
   check("with room");
 }
 
+// Room for one raster is enough for a column with another one in each frame:
+// the last frame's goes first.
+TEST_F(TilesTest, ALargeRasterInEachFrame) {
+  SceneAtRandom random(m_scene, m_options);
+  load("raster_png_basic");
+  TXsheet *xsh = m_scene->getXsheet();
+  while (xsh->getColumnCount() > 0) xsh->removeColumn(0);
+  random.addColumn(OVL_XSHLEVEL);
+  random.addColumn(OVL_XSHLEVEL);
+  xsh->setCell(1, 0, xsh->getCell(0, 1));
+  xsh->removeColumn(1);
+  xsh->updateFrameCount();
+  fit();
+  const std::size_t threads = (std::max(1, TParallel::threadCount() - 1) +
+                               2 * TParallel::threadCount()) *
+                              3 * std::size_t(kTile) * kTile * 4;
+  const std::size_t one     = std::size_t(kWidth) * kHeight * 4;
+  m_tiles.setLimits(std::size_t(64) << 20, threads + one + one / 2);
+  for (int i = 0; i < 6; ++i) {
+    m_row = i % 2;
+    ASSERT_TRUE(draw(Tiles::All));
+    EXPECT_TRUE(m_tiles.slowColumns().empty()) << i;
+    EXPECT_LE(m_tiles.copyBytes(), threads + one + one / 2);
+    m_tiles.finish();
+    check("frame " + std::to_string(m_row));
+  }
+}
+
 // Columns that a mesh deforms (Plastic). What they are drawn with is kept as
 // long as it stays the same: whatever is done to the drawings, the colours, the
 // deformation and the view, the pixels are those of drawing it from scratch.
