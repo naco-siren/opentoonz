@@ -230,6 +230,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 179 | iPad 上的全彩画笔（`tnztools/fullcolorbrushtool.cpp`） | **记下，等决定。** 全彩画笔不管什么样式都经 libmypaint 画，而 iPad 不带 libmypaint（决定 Q18-F，暂定），所以在 iPad 上这支笔能选、能动，但画不出东西；几何工具在全彩关卡上用 MyPaint 样式时也一样。桌面不受影响。iPad 壳要用它之前，得给 iPad 编 libmypaint（和 json-c），或者给普通样式另写一条不经 MyPaint 的路。 | Phase 3，工具第一次在 iPadOS 上编译 |
 | 180 | `toonzlib/viewer/toolpainter.cpp`，`slicesFor()` | **已修复（2026-12-26，`wip/phase3-canvas`）。Mac 上 82 种工具状态的记录都不变。** 半径正好一个像素的小圆，边数算出来恰好是 6，末位的舍入让 Linux 上有时只有 5 边。旧的 `tglDrawCircle()` 也是这个算式。 | Phase 3，Linux 上对工具的记录 |
 | 181 | `tnzqt` 的 `TFont`、`TFontManager`（原 `tfont_qt.cpp`），文字工具用 | **已修复（2026-12-26，`wip/phase3-canvas`）。改变结果：文字工具选了 Light、Medium、Condensed 这类样式，画出来就是那个样式；原来只分粗不粗、斜不斜，其余一律成了常规体或粗体。** 对照图：[review/phase3/type_styles](review/phase3/type_styles/README.md)。同一处还有两个毛病，随文字工具去 Qt 一起没有了：打开偏好设置会把文字工具当前的字体换成界面字体（两处共用一个全局对象）；基本平面以外的字（如部分生僻汉字）被截成另一个字。三处都是上游原有。 | Phase 3，文字工具去 Qt 时读代码 |
+| 182 | `tools/appdrive`，应用的记录 | **已修复（2026-12-26，`wip/phase3-canvas`；只在测试工具里）。** 10 条用例的记录跟着显示器变：接上外接显示器并让它当主显示器，画面区就大一些，缩放也不同，而矢量画笔按屏幕像素平滑，画出的线因此不同。驱动现在把缩放定死。用同一套驱动跑拆工具库前后的两版应用，34 条全部相同。重录后 4 条与原来的记录不同（另外 6 条回到原值）；其中 `tools_keys` 的控制点编辑器原来没点中控制点，现在点中了。 | 全量验收，接着外接显示器跑 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

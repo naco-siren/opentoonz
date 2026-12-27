@@ -35,13 +35,13 @@ undo
   file 52aa883c
   history: 1 of 3 8 Move  Col1  Frame : 1  etc..
 press l - 0,0 30,20 50,40
-  file de70996d
+  file 66e04a74
   history: 2 of 2 8 Move  Col1  Frame : 1
 press l s 0,0 30,5 50,8
-  file db394aac
+  file 6b486e17
   history: 3 of 3 8 Move  Col1  Frame : 1
 undo
-  file de70996d
+  file 66e04a74
   history: 2 of 3 8 Move  Col1  Frame : 1
 menu 0,0
   MENU Full Screen Mode | Fit to Window | Flip View > | Rotate View > | Reset View > | Actual Pixel Size | Activate Onion Skin | Vector Guided Drawing > | Hide Zero Thickness Lines | Hide cursor size outline | Hide Viewer Indicators | - | Show / Hide > | - | Select Camera > | Select Pegbar > | Select Column > | Select Table | - | GUI Show / Hide >
