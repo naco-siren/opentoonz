@@ -11,6 +11,7 @@ set(HEADERS
     include/canvas/tcanvashittester.h
     include/canvas/tcanvaspart.h
     include/canvas/tcanvasrecorder.h
+    include/canvas/tcanvassplitter.h
 )
 
 set(SOURCES
@@ -18,6 +19,7 @@ set(SOURCES
     tcanvashittester.cpp
     tcanvaspart.cpp
     tcanvasrecorder.cpp
+    tcanvassplitter.cpp
 )
 
 add_library(tnzcanvas SHARED ${HEADERS} ${SOURCES})
