@@ -359,6 +359,8 @@ Qt 版改动前后做了对照：10 组字体与方向，加 4 组 Markdown，�
 
 `NextToonzNative.app` 能打开场景、画、选择、平移、缩放、换列换帧、撤销重做、存盘，存之前该问的都问。并排的图：[doc/review/native_shell/step1](review/native_shell/step1/README.md)。
 
+**上手试**：`tools/appkit/run.sh`，编好并在沙箱里打开参考工程的一份副本（`local/runs/native/`，画的存的留在那里；`--fresh` 换一份新的）。
+
 **逐位对照**（`tools/appdrive/native.py`，5 份脚本，1 倍和 2 倍像素比各一遍，全部相同）。比的是每一步以后每个控制点的全部二进制位、栅格图的每个像素、摄影表、撤销栈、场景文件的内容，以及最后存出来的 `.pli`、`.tlv`、`.tif`、`.tnz`（只去掉文件里记的钟点）。脚本里有：矢量、Toonz 栅格、全彩栅格的画笔，空格子和空列上落笔，平移、缩放、转动以后再画，选择工具移动，撤销重做。
 
 | 例外 | 结果 |

@@ -1,0 +1,70 @@
+#!/bin/bash
+# Builds NextToonzNative, the application on AppKit (section 7 of
+# doc/nexttoonz_native_shell_tools.md), and starts it on a copy of the
+# reference project, away from the settings in use.
+#
+#   tools/appkit/run.sh [--fresh] [--build-only] [<scene>]
+#
+# Run from anywhere in the checkout. <scene> is the name of a scene of
+# tests/fixtures/reference_project (default stage_showcase). What is drawn and
+# saved goes to the copy, <local>/runs/native/reference_project, which stays
+# from one run to the next; --fresh sets it aside and makes a new one.
+#
+# What it says to the person running it is in Chinese: it is for the
+# project's owner to try.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
+place=${NEXTTOONZ_LOCAL:-$(dirname "$common")/local}/runs/native
+build=$root/build/noqt
+fresh=0 build_only=0 scene=stage_showcase
+for a in "$@"; do
+  case $a in
+    --fresh) fresh=1 ;;
+    --build-only) build_only=1 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "没有这个选项：$a" >&2; exit 2 ;;
+    *) scene=$(basename "$a" .tnz) ;;
+  esac
+done
+
+fail() {
+  echo >&2
+  echo "出错了：$1" >&2
+  [ -z "${2:-}" ] || echo "怎么办：$2" >&2
+  exit 1
+}
+
+[ -f "$root/tests/fixtures/reference_project/scenes/$scene.tnz" ] ||
+  fail "参考工程里没有场景 $scene。" \
+       "可用的在 tests/fixtures/reference_project/scenes/，写文件名就行，不带 .tnz。"
+for tool in cmake ninja; do
+  command -v $tool > /dev/null || fail "找不到 $tool。" "在终端运行：brew install $tool"
+done
+
+log=$(mktemp -t nexttoonz_native)
+echo "编译（第一次要几分钟，之后只编改过的）……"
+started=$SECONDS
+if [ ! -f "$build/build.ninja" ]; then
+  (cd "$root" && cmake --preset noqt) > "$log" 2>&1 ||
+    { tail -20 "$log" >&2; fail "配置失败，完整的输出在 $log。"; }
+fi
+cmake --build "$build" --target NextToonzNative > "$log" 2>&1 ||
+  { grep -E -A5 "error|FAILED" "$log" | head -40 >&2; fail "编译失败，完整的输出在 $log。"; }
+rm "$log"
+app=$build/toonz/sources/appkit/NextToonzNative.app
+echo "  （用了 $((SECONDS - started)) 秒）"
+echo "做好了：$app"
+[ "$build_only" = 0 ] || exit 0
+
+project=$place/reference_project
+mkdir -p "$place"
+if [ $fresh = 1 ] && [ -d "$project" ]; then
+  mv "$project" "$project.$(date +%Y-%m-%d_%H%M%S)"
+fi
+[ -d "$project" ] || cp -R "$root/tests/fixtures/reference_project" "$project"
+echo "画的和存的都在这份副本里：$project"
+echo "（工具用菜单 Tools 或 B、S、H、Z 键；关掉窗口或 Command-Q 退出）"
+exec python3 "$root/tools/sandbox/run_app.py" --timeout 0 -- \
+    "$app/Contents/MacOS/NextToonzNative" "$project/scenes/$scene.tnz"
