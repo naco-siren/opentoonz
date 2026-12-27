@@ -9,6 +9,7 @@
 #include "tpixelcm.h"
 #include "tpalette.h"
 #include "tcodec.h"
+#include "tlzo.h"
 #include <stdio.h>
 #include "trastercm.h"
 #include "timageinfo.h"
@@ -20,6 +21,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include "trasterimage.h"
 
 
@@ -380,8 +382,9 @@ private:
   TImageReaderTzl &operator=(const TImageReaderTzl &src);
   TImageP load10();
   TImageP load11();
-  TImageP load13();  // Aggiunta iconcine
-  TImageP load14();  //	Aggiunto creator con lunghezza fissa
+  // since version 13, which has the icons
+  TImageP load13();
+  TImageP loadIcon13(const TRect &box, double xdpi, double ydpi);
   const TImageInfo *getImageInfo10() const;
   const TImageInfo *getImageInfo11() const;  // vale anche le versioni > di 11
 
@@ -477,6 +480,56 @@ public:
   int m_ly;
   RasType m_rasType;
 };
+
+// The most bytes the raster of a picture (or an icon) of that size takes in
+// the file. What cannot be compressed comes out longer than it was, and there
+// is the header.
+size_t mostBytes(const TDimension &size) {
+  return sizeof(Header) +
+         tlzo::compressBound(size_t(size.lx) * size.ly * sizeof(TPixelCM32));
+}
+
+// Reads the raster, of size bytes, that is next in the file: the part of a
+// picture of most pixels that its savebox holds. Throws error if there is none.
+TRasterCM32P readRaster(FILE *chan, TINT32 size, const TDimension &most,
+                        bool safeMode, const char *error) {
+  if (size < (TINT32)sizeof(Header) || size_t(size) > mostBytes(most))
+    throw TException(error);
+  const std::unique_ptr<UCHAR[]> bytes(new UCHAR[size]);
+  if (fread(bytes.get(), size, 1, chan) != 1) throw TException(error);
+
+  Header header;
+  std::memcpy(&header, bytes.get(), sizeof(Header));
+#if !TNZ_LITTLE_ENDIAN
+  header.m_lx      = swapTINT32(header.m_lx);
+  header.m_ly      = swapTINT32(header.m_ly);
+  header.m_rasType = (Header::RasType)swapTINT32(header.m_rasType);
+  std::memcpy(bytes.get(), &header, sizeof(Header));
+#endif
+  if (header.m_lx <= 0 || header.m_ly <= 0 || header.m_lx > most.lx ||
+      header.m_ly > most.ly || header.m_rasType != Header::Raster32CM)
+    throw TException(error);
+
+  TRasterCodecLZO codec("LZO", false);
+  TRasterP decompressed;
+  codec.decompress(bytes.get(), size, decompressed, safeMode);
+  TRasterCM32P ras = decompressed;
+  if (!ras) throw TException(error);
+
+#if !TNZ_LITTLE_ENDIAN
+  ras->lock();
+  for (int y = 0; y < ras->getLy(); ++y) {
+    TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
+    TINT32 *endPix = pix + ras->getLx();
+    while (pix < endPix) {
+      *pix = swapTINT32(*pix);
+      pix++;
+    }
+  }
+  ras->unlock();
+#endif
+  return ras;
+}
 
 }  // namespace
 
@@ -1241,7 +1294,7 @@ void TLevelWriterTzl::createIcon(const TImageP &imgIn, TImageP &imgOut) {
     // sometimes, for rounding problems, the savebox is outside the 1 pixel
     // raster size.
     // the best solution should be to replace tround with tfloor here
-    // and in the icon reading of tzl 1.4 (method load14),
+    // and in the icon reading of tzl 1.4 (method loadIcon13),
     // but this way the old 1.4 tzl are not read correctly (crash!)
     // so, this 'if' is a patch. vinz
     savebox = savebox * TRect(m_iconSize);
@@ -1631,9 +1684,8 @@ TImageP TImageReaderTzl::load10() {
   TINT32 sbx0, sby0, sblx, sbly;
   TINT32 actualBuffSize;
   double xdpi = 1, ydpi = 1;
-  TINT32 imgBuffSize = 0;
-  UCHAR *imgBuff     = 0;
-  int frameIndex     = m_fid.getNumber();
+  int frameIndex = m_fid.getNumber();
+  TRasterP ras;
   // int pos = ftell(chan);
   /*if(m_lrp->m_frameIndex>=m_frameIndex)
 {
@@ -1679,47 +1731,9 @@ m_lrp->m_frameIndex = m_frameIndex;*/
     reverse((char *)&ydpi, sizeof(double));
 #endif
 
-    delete[] imgBuff;
-    imgBuff = 0;
-
-    imgBuffSize = m_lx * m_ly * sizeof(TPixelCM32);
-    assert(actualBuffSize <= imgBuffSize);
-    if (actualBuffSize <= 0 || actualBuffSize > imgBuffSize)
-      throw TException("Loading tlv: buffer size error");
-
-    imgBuff = new UCHAR[imgBuffSize];
-    fread(imgBuff, actualBuffSize, 1, chan);
+    ras = readRaster(chan, actualBuffSize, TDimension(m_lx, m_ly), m_safeMode,
+                     "Loading tlv: buffer size error");
   }
-
-  Header *header = (Header *)imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-  header->m_lx      = swapTINT32(header->m_lx);
-  header->m_ly      = swapTINT32(header->m_ly);
-  header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-  TRasterCodecLZO codec("LZO", false);
-  TRasterP ras;
-  if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-    return TImageP();
-  assert((TRasterCM32P)ras);
-  assert(ras->getLx() == header->m_lx);
-  assert(ras->getLy() == header->m_ly);
-
-#if !TNZ_LITTLE_ENDIAN
-  ras->lock();
-  for (int y = 0; y < ras->getLy(); ++y) {
-    TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-    TINT32 *endPix = pix + ras->getLx();
-    while (pix < endPix) {
-      *pix = swapTINT32(*pix);
-      pix++;
-    }
-  }
-  ras->unlock();
-// codec.compress(ras, 1, &imgBuff, actualBuffSize);
-#endif
 
   TRect savebox(TPoint(sbx0, sby0), TDimension(sblx, sbly));
   TDimension imgSize(m_lrp->m_res.lx, m_lrp->m_res.ly);
@@ -1734,20 +1748,11 @@ m_lrp->m_frameIndex = m_frameIndex;*/
     ras = fullRas;
   }
 
-  delete[] imgBuff;
-
-  // codec.decompress(m_compressedBuffer, m_compressedBufferSize, ras);
-
-  // assert(0);
-  // TToonzImageP ti; //  = new
-  // TToonzImage(m_lx,m_ly,savebox,imgBuff,actualBuffSize);
   TToonzImageP ti(ras, savebox);
   // if(dpiflag)
   ti->setDpi(xdpi, ydpi);
   // m_lrp->m_level->setFrame(TFrameId(m_frameIndex+1), ti);
   ti->setPalette(m_lrp->m_level->getPalette());
-  // delete [] imgBuff;
-  // imgBuff = 0;
   return ti;
 
   // ToonzImageUtils::updateRas32(ti);
@@ -1764,8 +1769,6 @@ TImageP TImageReaderTzl::load11() {
   TINT32 sbx0, sby0, sblx, sbly;
   TINT32 actualBuffSize;
   double xdpi = 1, ydpi = 1;
-  TINT32 imgBuffSize = 0;
-  UCHAR *imgBuff     = 0;
 
   assert(!m_lrp->m_frameOffsTable.empty());
 
@@ -1803,43 +1806,8 @@ m_lrp->m_frameIndex = m_frameIndex;*/
   reverse((char *)&ydpi, sizeof(double));
 #endif
 
-  imgBuffSize = m_lx * m_ly * sizeof(TPixelCM32);
-  assert(actualBuffSize <= imgBuffSize);
-  if (actualBuffSize <= 0 || actualBuffSize > imgBuffSize)
-    throw TException("Loading tlv: buffer size error");
-
-  imgBuff = new UCHAR[imgBuffSize];
-  fread(imgBuff, actualBuffSize, 1, chan);
-
-  Header *header = (Header *)imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-  header->m_lx      = swapTINT32(header->m_lx);
-  header->m_ly      = swapTINT32(header->m_ly);
-  header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-  TRasterCodecLZO codec("LZO", false);
-  TRasterP ras;
-  if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-    return TImageP();
-  assert((TRasterCM32P)ras);
-  assert(ras->getLx() == header->m_lx);
-  assert(ras->getLy() == header->m_ly);
-
-#if !TNZ_LITTLE_ENDIAN
-
-  for (int y = 0; y < ras->getLy(); ++y) {
-    ras->lock();
-    TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-    TINT32 *endPix = pix + ras->getLx();
-    while (pix < endPix) {
-      *pix = swapTINT32(*pix);
-      pix++;
-    }
-    ras->unlock();
-  }
-#endif
+  TRasterP ras = readRaster(chan, actualBuffSize, TDimension(m_lx, m_ly),
+                            m_safeMode, "Loading tlv: buffer size error");
 
   TRect savebox(TPoint(sbx0, sby0), TDimension(sblx, sbly));
   TDimension imgSize(m_lrp->m_res.lx, m_lrp->m_res.ly);
@@ -1853,8 +1821,6 @@ m_lrp->m_frameIndex = m_frameIndex;*/
     fullRas->extractT(savebox)->copy(ras);
     ras = fullRas;
   }
-
-  delete[] imgBuff;
 
   TToonzImageP ti(ras, savebox);
   ti->setDpi(xdpi, ydpi);
@@ -1865,205 +1831,6 @@ m_lrp->m_frameIndex = m_frameIndex;*/
 }
 
 //-------------------------------------------------------------------
-
-TImageP TImageReaderTzl::load13() {
-  FILE *chan = m_lrp->m_chan;
-
-  if (!chan) return TImageP();
-  // SAVEBOX_X0 SAVEBOX_Y0 SAVEBOX_LX SAVEBOX_LY BUFFER_SIZE
-  TINT32 sbx0, sby0, sblx, sbly;
-  TINT32 actualBuffSize;
-  double xdpi = 1, ydpi = 1;
-  TINT32 imgBuffSize = 0;
-  UCHAR *imgBuff     = 0;
-  TINT32 iconLx = 0, iconLy = 0;
-  assert(!m_lrp->m_frameOffsTable.empty());
-  assert(!m_lrp->m_iconOffsTable.empty());
-  TzlOffsetMap::iterator it     = m_lrp->m_frameOffsTable.find(m_fid);
-  TzlOffsetMap::iterator iconIt = m_lrp->m_iconOffsTable.find(m_fid);
-
-  if (it == m_lrp->m_frameOffsTable.end() ||
-      iconIt == m_lrp->m_iconOffsTable.end())
-    return 0;
-
-  fseek(chan, it->second.m_offs, SEEK_SET);
-  fread(&sbx0, sizeof(TINT32), 1, chan);
-  fread(&sby0, sizeof(TINT32), 1, chan);
-  fread(&sblx, sizeof(TINT32), 1, chan);
-  fread(&sbly, sizeof(TINT32), 1, chan);
-  fread(&actualBuffSize, sizeof(TINT32), 1, chan);
-  fread(&xdpi, sizeof(double), 1, chan);
-  fread(&ydpi, sizeof(double), 1, chan);
-
-#if !TNZ_LITTLE_ENDIAN
-  sbx0           = swapTINT32(sbx0);
-  sby0           = swapTINT32(sby0);
-  sblx           = swapTINT32(sblx);
-  sbly           = swapTINT32(sbly);
-  actualBuffSize = swapTINT32(actualBuffSize);
-  reverse((char *)&xdpi, sizeof(double));
-  reverse((char *)&ydpi, sizeof(double));
-#endif
-  // Carico l'icona dal file
-  if (m_isIcon) {
-    fseek(chan, iconIt->second.m_offs, SEEK_SET);
-    fread(&iconLx, sizeof(TINT32), 1, chan);
-    fread(&iconLy, sizeof(TINT32), 1, chan);
-    assert(iconLx > 0 && iconLy > 0);
-    if (iconLx <= 0 || iconLy <= 0) throw TException();
-    fread(&actualBuffSize, sizeof(TINT32), 1, chan);
-
-    imgBuffSize = (iconLx * iconLy * sizeof(TPixelCM32));
-    if (actualBuffSize <= 0 || actualBuffSize > imgBuffSize)
-      throw TException("Loading tlv: icon buffer size error.");
-    imgBuff = new UCHAR[imgBuffSize];
-    fread(imgBuff, actualBuffSize, 1, chan);
-
-#if !TNZ_LITTLE_ENDIAN
-    Header *header    = (Header *)imgBuff;
-    header->m_lx      = swapTINT32(header->m_lx);
-    header->m_ly      = swapTINT32(header->m_ly);
-    header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-    TRasterCodecLZO codec("LZO", false);
-    TRasterP ras;
-    if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-      return TImageP();
-    assert((TRasterCM32P)ras);
-    delete[] imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-
-    for (int y = 0; y < ras->getLy(); ++y) {
-      ras->lock();
-      TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-      TINT32 *endPix = pix + ras->getLx();
-      while (pix < endPix) {
-        *pix = swapTINT32(*pix);
-        pix++;
-      }
-      ras->unlock();
-    }
-#endif
-
-    /*
-            TINT32 iconsbx0 = tround((double)iconLx*sbx0/m_lrp->m_res.lx);
-            TINT32 iconsby0 = tround((double)iconLy*sby0/m_lrp->m_res.ly);
-            TRect savebox(TPoint(iconsbx0,iconsby0),
-       TDimension(ras->getLx(),ras->getLy()));
-             */
-
-    // Compute savebox
-
-    TINT32 iconsbx0 = tround((double)iconLx * sbx0 / m_lrp->m_res.lx);
-    TINT32 iconsby0 =
-        tround((double)iconLy * sby0 /
-               m_lrp->m_res.ly);  //+tround((double)(iconLy-ly)/2);
-    TINT32 iconsblx = tround((double)iconLx * sblx / m_lrp->m_res.lx);
-    TINT32 iconsbly = tround((double)iconLy * sbly / m_lrp->m_res.ly);
-    TRect savebox(TPoint(iconsbx0, iconsby0), TDimension(iconsblx, iconsbly));
-
-    // int ly = tround((double)m_lrp->m_res.ly*iconLx/m_lrp->m_res.lx);
-    // TRect
-    // rect(TPoint(0,tround((double)(iconLy-ly)/2)),TDimension(iconLx,ly));
-    // TPixelCM32 bgColorRect(1,0,100);
-
-    TDimension imgSize(iconLx, iconLy);
-    assert(TRect(imgSize).contains(savebox));
-
-    if (imgSize != savebox.getSize() && !savebox.isEmpty()) {
-      assert(TRect(imgSize).contains(savebox));
-      TRasterCM32P fullRas(imgSize);
-      TPixelCM32 bgColor;
-
-      fullRas->fillOutside(savebox, bgColor);
-
-      // fullRas->extractT(rect)->fill(bgColorRect);
-      assert(savebox.getSize() == ras->getSize());
-      fullRas->extractT(savebox)->copy(ras);
-      ras = fullRas;
-    }
-
-    TToonzImageP ti(ras, savebox);
-    ti->setDpi(xdpi, ydpi);
-    ti->setPalette(m_lrp->m_level->getPalette());
-    return ti;
-  }
-
-  if (actualBuffSize <= 0 ||
-      actualBuffSize > (int)(m_lx * m_ly * sizeof(TPixelCM32)))
-    throw TException("Loading tlv: buffer size error");
-
-  TRasterCM32P raux = TRasterCM32P(m_lx, m_ly);
-  raux->lock();
-  imgBuff = (UCHAR *)raux->getRawData();
-  fread(imgBuff, actualBuffSize, 1, chan);
-
-  Header *header = (Header *)imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-  header->m_lx      = swapTINT32(header->m_lx);
-  header->m_ly      = swapTINT32(header->m_ly);
-  header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-  TRasterCodecLZO codec("LZO", false);
-  TRasterP ras;
-  if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-    return TImageP();
-  assert((TRasterCM32P)ras);
-  assert(ras->getLx() == header->m_lx);
-  assert(ras->getLy() == header->m_ly);
-
-#if !TNZ_LITTLE_ENDIAN
-
-  for (int y = 0; y < ras->getLy(); ++y) {
-    ras->lock();
-    TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-    TINT32 *endPix = pix + ras->getLx();
-    while (pix < endPix) {
-      *pix = swapTINT32(*pix);
-      pix++;
-    }
-    ras->unlock();
-  }
-
-// codec.compress(ras, 1, &imgBuff, actualBuffSize);
-#endif
-
-  TRect savebox(TPoint(sbx0, sby0), TDimension(sblx, sbly));
-  TDimension imgSize(m_lrp->m_res.lx, m_lrp->m_res.ly);
-  assert(TRect(imgSize).contains(savebox));
-  if (imgSize != savebox.getSize() && !savebox.isEmpty()) {
-    assert(TRect(imgSize).contains(savebox));
-    TRasterCM32P fullRas(imgSize);
-    TPixelCM32 bgColor;
-    fullRas->fillOutside(savebox, bgColor);
-    assert(savebox.getSize() == ras->getSize());
-    fullRas->extractT(savebox)->copy(ras);
-    ras = fullRas;
-  }
-  raux->unlock();
-  raux = TRasterCM32P();
-
-  // delete [] imgBuff;
-
-  // codec.decompress(m_compressedBuffer, m_compressedBufferSize, ras);
-
-  // assert(0);
-  // TToonzImageP ti; //  = new
-  // TToonzImage(m_lx,m_ly,savebox,imgBuff,actualBuffSize);
-  TToonzImageP ti(ras, savebox);
-  // if(dpiflag)
-  ti->setDpi(xdpi, ydpi);
-  // m_lrp->m_level->setFrame(TFrameId(m_frameIndex+1), ti);
-  ti->setPalette(m_lrp->m_level->getPalette());
-  // delete [] imgBuff;
-  // imgBuff = 0;
-  return ti;
-
-  // ToonzImageUtils::updateRas32(ti);
-}
 
 // Restituisce la regione del raster shrinkata e la relativa savebox.
 static TRect applyShrinkAndRegion(TRasterP &ras, int shrink, TRect region,
@@ -2094,7 +1861,60 @@ static TRect applyShrinkAndRegion(TRasterP &ras, int shrink, TRect region,
 
 //-------------------------------------------------------------------
 
-TImageP TImageReaderTzl::load14() {
+// The icon of a frame, after the header of the frame has been read, which says
+// box is its savebox.
+TImageP TImageReaderTzl::loadIcon13(const TRect &box, double xdpi,
+                                    double ydpi) {
+  FILE *chan = m_lrp->m_chan;
+
+  TINT32 iconLx = 0, iconLy = 0, size = 0;
+  fseek(chan, m_lrp->m_iconOffsTable.find(m_fid)->second.m_offs, SEEK_SET);
+  fread(&iconLx, sizeof(TINT32), 1, chan);
+  fread(&iconLy, sizeof(TINT32), 1, chan);
+  fread(&size, sizeof(TINT32), 1, chan);
+#if !TNZ_LITTLE_ENDIAN
+  iconLx = swapTINT32(iconLx);
+  iconLy = swapTINT32(iconLy);
+  size   = swapTINT32(size);
+#endif
+  if (iconLx <= 0 || iconLy <= 0 || iconLx > m_lx || iconLy > m_ly)
+    throw TException("Loading tlv: bad icon size.");
+  const TDimension icon(iconLx, iconLy);
+  TRasterCM32P part = readRaster(chan, size, icon, m_safeMode,
+                                 "Loading tlv: icon buffer size error.");
+
+  TRect drawn, savebox;
+  TRop::computeBBox(part, drawn);
+  if (drawn.isEmpty())
+    savebox = TRect(
+        TPoint(tround((double)iconLx * box.x0 / m_lx),
+               tround((double)iconLy * box.y0 / m_ly)),
+        TDimension(std::max(tround((double)iconLx * box.getLx() / m_lx), 1),
+                   std::max(tround((double)iconLy * box.getLy() / m_ly), 1)));
+  else
+    savebox = TRect(TPoint(tfloor((double)iconLx * box.x0 / m_lx),
+                           tfloor((double)iconLy * box.y0 / m_ly)),
+                    drawn.getSize());
+  savebox = savebox * TRect(icon);
+
+  TRasterCM32P ras = part;
+  if (savebox.getSize() != icon) {
+    if (savebox.getSize() != part->getSize())
+      throw TException("Loading tlv: bad icon savebox size.");
+    ras = TRasterCM32P(icon);
+    ras->fillOutside(savebox, TPixelCM32());
+    TRect where = savebox;
+    ras->extractT(where)->copy(part);
+  }
+  TToonzImageP ti(ras, savebox);
+  ti->setDpi(xdpi, ydpi);
+  ti->setPalette(m_lrp->m_level->getPalette());
+  return ti;
+}
+
+//-------------------------------------------------------------------
+
+TImageP TImageReaderTzl::load13() {
   FILE *chan = m_lrp->m_chan;
 
   if (!chan) return TImageP();
@@ -2102,9 +1922,6 @@ TImageP TImageReaderTzl::load14() {
   TINT32 sbx0 = 0, sby0 = 0, sblx, sbly;
   TINT32 actualBuffSize;
   double xdpi = 1, ydpi = 1;
-  // TINT32 imgBuffSize = 0;
-  UCHAR *imgBuff = 0;
-  TINT32 iconLx = 0, iconLy = 0;
   assert(!m_lrp->m_frameOffsTable.empty());
   assert(!m_lrp->m_iconOffsTable.empty());
   if (m_lrp->m_frameOffsTable.empty())
@@ -2141,168 +1958,12 @@ TImageP TImageReaderTzl::load14() {
   reverse((char *)&ydpi, sizeof(double));
 #endif
 
-  // Carico l'icona dal file
-  if (m_isIcon) {
-    fseek(chan, iconIt->second.m_offs, SEEK_SET);
-    fread(&iconLx, sizeof(TINT32), 1, chan);
-    fread(&iconLy, sizeof(TINT32), 1, chan);
-    assert(iconLx > 0 && iconLy > 0);
-    if (iconLx < 0 || iconLy < 0 || iconLx > m_lx || iconLy > m_ly)
-      throw TException("Loading tlv: bad icon size.");
-    fread(&actualBuffSize, sizeof(TINT32), 1, chan);
+  if (m_isIcon)
+    return loadIcon13(TRect(TPoint(sbx0, sby0), TDimension(sblx, sbly)), xdpi,
+                      ydpi);
 
-    if (actualBuffSize <= 0 ||
-        actualBuffSize > (int)(iconLx * iconLy * sizeof(TPixelCM32)))
-      throw TException("Loading tlv: icon buffer size error.");
-
-    TRasterCM32P raux = TRasterCM32P(iconLx, iconLy);
-    if (!raux) return TImageP();
-    raux->lock();
-    imgBuff = (UCHAR *)raux->getRawData();  // new UCHAR[imgBuffSize];
-    fread(imgBuff, actualBuffSize, 1, chan);
-
-#if !TNZ_LITTLE_ENDIAN
-    Header *header    = (Header *)imgBuff;
-    header->m_lx      = swapTINT32(header->m_lx);
-    header->m_ly      = swapTINT32(header->m_ly);
-    header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-    TRasterCodecLZO codec("LZO", false);
-    TRasterP ras;
-    if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-      return TImageP();
-    assert((TRasterCM32P)ras);
-    raux->unlock();
-    raux = TRasterCM32P();
-
-#if !TNZ_LITTLE_ENDIAN
-
-    for (int y = 0; y < ras->getLy(); ++y) {
-      ras->lock();
-      TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-      TINT32 *endPix = pix + ras->getLx();
-      while (pix < endPix) {
-        *pix = swapTINT32(*pix);
-        pix++;
-      }
-      ras->unlock();
-    }
-#endif
-
-    /*
-            TINT32 iconsbx0 = tround((double)iconLx*sbx0/m_lrp->m_res.lx);
-            TINT32 iconsby0 = tround((double)iconLy*sby0/m_lrp->m_res.ly);
-            TRect savebox(TPoint(iconsbx0,iconsby0),
-       TDimension(ras->getLx(),ras->getLy()));
-             */
-    if (m_lrp->m_res.lx == 0 || m_lrp->m_res.ly == 0) return TImageP();
-    // Compute savebox
-    if (m_lrp->m_res.lx < 0 || m_lrp->m_res.ly < 0)
-      throw TException("Loading tlv: icon resolution error");
-
-    TRect tmp_savebox;
-    TRect savebox;
-    TRop::computeBBox(ras, tmp_savebox);
-    if (tmp_savebox.isEmpty()) {
-      TINT32 iconsbx0 = tround((double)iconLx * sbx0 / m_lrp->m_res.lx);
-      TINT32 iconsby0 = tround((double)iconLy * sby0 / m_lrp->m_res.ly);
-      TINT32 iconsblx =
-          std::max(tround((double)iconLx * sblx / m_lrp->m_res.lx), 1);
-      TINT32 iconsbly =
-          std::max(tround((double)iconLy * sbly / m_lrp->m_res.ly), 1);
-      savebox =
-          TRect(TPoint(iconsbx0, iconsby0), TDimension(iconsblx, iconsbly));
-    } else {
-      TINT32 iconsbx0 = tfloor((double)iconLx * sbx0 / m_lrp->m_res.lx);
-      TINT32 iconsby0 = tfloor((double)iconLy * sby0 / m_lrp->m_res.ly);
-      savebox         = TRect(TPoint(iconsbx0, iconsby0),
-                              TDimension(tmp_savebox.getLx(), tmp_savebox.getLy()));
-    }
-
-    // int ly = tround((double)m_lrp->m_res.ly*iconLx/m_lrp->m_res.lx);
-    // TRect
-    // rect(TPoint(0,tround((double)(iconLy-ly)/2)),TDimension(iconLx,ly));
-    // TPixelCM32 bgColorRect(1,0,100);
-
-    TDimension imgSize(iconLx, iconLy);
-    if (!TRect(imgSize).contains(
-            savebox))  // for this 'if', see comment in createIcon method. vinz
-      savebox = savebox * TRect(imgSize);
-    // if(!TRect(imgSize).contains(savebox)) throw TException("Loading tlv: bad
-    // icon savebox size.");
-
-    if (imgSize != savebox.getSize()) {
-      TRasterCM32P fullRas(imgSize);
-      TPixelCM32 bgColor;
-
-      fullRas->fillOutside(savebox, bgColor);
-
-      // fullRas->extractT(rect)->fill(bgColorRect);
-      // assert(savebox.getSize() == ras->getSize());
-      if (savebox.getSize() != ras->getSize())
-        throw TException("Loading tlv: bad icon savebox size.");
-      fullRas->extractT(savebox)->copy(ras);
-      ras = fullRas;
-    }
-
-    TToonzImageP ti(ras, savebox);
-    ti->setDpi(xdpi, ydpi);
-    ti->setPalette(m_lrp->m_level->getPalette());
-    return ti;
-  }
-  if (actualBuffSize <= 0 ||
-      actualBuffSize > (int)(m_lx * m_ly * sizeof(TPixelCM32)))
-    throw TException("Loading tlv: buffer size error");
-
-  TRasterCM32P raux = TRasterCM32P(m_lx, m_ly);
-
-  // imgBuffSize = m_lx*m_ly*sizeof(TPixelCM32);
-
-  raux->lock();
-  imgBuff = (UCHAR *)raux->getRawData();  // new UCHAR[imgBuffSize];
-  // int ret =
-
-  fread(imgBuff, actualBuffSize, 1, chan);
-  // assert(ret==1);
-
-  Header *header = (Header *)imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-  header->m_lx      = swapTINT32(header->m_lx);
-  header->m_ly      = swapTINT32(header->m_ly);
-  header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-  TRasterCodecLZO codec("LZO", false);
-  TRasterP ras;
-  if (!codec.decompress(imgBuff, actualBuffSize, ras, m_safeMode))
-    return TImageP();
-  assert((TRasterCM32P)ras);
-  assert(ras->getLx() == header->m_lx);
-  assert(ras->getLy() == header->m_ly);
-  if (ras->getLx() != header->m_lx)
-    throw TException("Loading tlv: lx dimension error.");
-  if (ras->getLy() != header->m_ly)
-    throw TException("Loading tlv: ly dimension error.");
-  raux->unlock();
-  raux = TRasterCM32P();
-
-#if !TNZ_LITTLE_ENDIAN
-
-  for (int y = 0; y < ras->getLy(); ++y) {
-    ras->lock();
-    TINT32 *pix    = ((TINT32 *)ras->getRawData(0, y));
-    TINT32 *endPix = pix + ras->getLx();
-    while (pix < endPix) {
-      *pix = swapTINT32(*pix);
-      pix++;
-    }
-    ras->unlock();
-  }
-
-// codec.compress(ras, 1, &imgBuff, actualBuffSize);
-#endif
+  TRasterP ras = readRaster(chan, actualBuffSize, TDimension(m_lx, m_ly),
+                            m_safeMode, "Loading tlv: buffer size error");
 
   TRect savebox(TPoint(sbx0, sby0), TDimension(sblx, sbly));
   TDimension imgSize(m_lrp->m_res.lx, m_lrp->m_res.ly);
@@ -2316,7 +1977,7 @@ TImageP TImageReaderTzl::load14() {
       fullRas->fillOutside(savebox, bgColor);
       assert(savebox.getSize() == ras->getSize());
       if (savebox.getSize() != ras->getSize())
-        throw TException("Loading tlv: bad icon savebox size.");
+        throw TException("Loading tlv: bad savebox size.");
       fullRas->extractT(savebox)->copy(ras);
     } else
       fullRas->clear();
@@ -2328,8 +1989,6 @@ TImageP TImageReaderTzl::load14() {
   ti->setDpi(xdpi, ydpi);
   // m_lrp->m_level->setFrame(TFrameId(m_frameIndex+1), ti);
   ti->setPalette(m_lrp->m_level->getPalette());
-  // delete [] imgBuff;
-  // imgBuff = 0;
   return ti;
 
   // ToonzImageUtils::updateRas32(ti);
@@ -2348,16 +2007,10 @@ TImageP TImageReaderTzl::load() {
     if (!m_lrp->m_frameOffsTable.empty()) image = load11();
     break;
   case 13:
+  case 14:  // the creator, of a fixed length, in the header
+  case 15:  // longer suffixes in the tables
     if (!m_lrp->m_frameOffsTable.empty() && !m_lrp->m_iconOffsTable.empty())
       image = load13();
-    break;
-  case 14:
-    if (!m_lrp->m_frameOffsTable.empty() && !m_lrp->m_iconOffsTable.empty())
-      image = load14();
-    break;
-  case 15:  // same as v14
-    if (!m_lrp->m_frameOffsTable.empty() && !m_lrp->m_iconOffsTable.empty())
-      image = load14();
     break;
   default:
     image = load10();
@@ -2455,8 +2108,6 @@ const TImageInfo *TImageReaderTzl::getImageInfo10() const {
   TINT32 sbx0, sby0, sblx, sbly;
   TINT32 actualBuffSize;
   double xdpi = 1, ydpi = 1;
-  TINT32 imgBuffSize = 0;
-  UCHAR *imgBuff     = 0;
   int frameIndex     = m_fid.getNumber();
 
   // int pos = ftell(chan);
@@ -2498,27 +2149,11 @@ const TImageInfo *TImageReaderTzl::getImageInfo10() const {
     reverse((char *)&ydpi, sizeof(double));
 #endif
 
-    delete[] imgBuff;
-    imgBuff = 0;
-
-    imgBuffSize = m_lx * m_ly * sizeof(TPixelCM32);
-    assert(actualBuffSize <= imgBuffSize);
-    if (actualBuffSize <= 0 || actualBuffSize > imgBuffSize)
+    if (actualBuffSize <= 0 ||
+        size_t(actualBuffSize) > mostBytes(TDimension(m_lx, m_ly)))
       throw TException("Loading tlv: buffer size error");
-
-    imgBuff = new UCHAR[imgBuffSize];
-    fread(imgBuff, actualBuffSize, 1, chan);
+    fseek(chan, actualBuffSize, SEEK_CUR);
   }
-
-  Header *header = (Header *)imgBuff;
-
-#if !TNZ_LITTLE_ENDIAN
-  header->m_lx      = swapTINT32(header->m_lx);
-  header->m_ly      = swapTINT32(header->m_ly);
-  header->m_rasType = (Header::RasType)swapTINT32(header->m_rasType);
-#endif
-
-  delete[] imgBuff;
 
   static TImageInfo info;
   info.m_x0   = sbx0;
