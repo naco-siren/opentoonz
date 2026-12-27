@@ -29,6 +29,7 @@ set(HEADERS
     ${NEXTTOONZ_ROOT}/core/tnzbase/include/texpression.h
     include/tmathutil.h
     include/tnztypes.h
+    include/tparallel.h
     include/tproperty.h
     include/trandom.h
     include/tsmartpointer.h
@@ -137,6 +138,7 @@ set(SOURCES
     tcore/tstopwatch.cpp
     tcore/tstring.cpp
     tcore/ttranslatabletext.cpp
+    tcore/tparallel.cpp
     tcore/tthread.cpp
     tcore/tundo.cpp
     tcolor/tcolorfunctions.cpp

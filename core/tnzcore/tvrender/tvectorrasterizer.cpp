@@ -1,9 +1,11 @@
 #include "tvectorrasterizer.h"
 
 #include "canvas/tcanvaspart.h"
+#include "canvas/tcanvassplitter.h"
 #include "tcanvasutil.h"
 #include "tvectorcanvas.h"
 #include "tvectorrenderdata.h"
+#include "tparallel.h"
 #include "tmachine.h"
 #include "trop.h"
 
@@ -11,9 +13,14 @@
 #include "canvas/tskiacanvas.h"
 #endif
 
+#include <algorithm>
 #include <atomic>
+#include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <set>
+#include <vector>
 
 namespace {
 
@@ -94,6 +101,65 @@ void onCanvas(const TRaster32P &raster, Draw draw) {
   }
   raster->unlock();
 }
+
+// The same, by several threads: draw() only says what to draw.
+template <class Draw>
+void onCanvasInPieces(const TRaster32P &raster, Draw draw) {
+  // below this size handing the work out takes longer than the work
+  if (TParallel::threadCount() <= 1 ||
+      (double)raster->getLx() * raster->getLy() < 256 * 256) {
+    onCanvas(raster, draw);
+    return;
+  }
+  TCanvasSplitter splitter(
+      TCanvasIRect(0, 0, raster->getLx(), raster->getLy()));
+  draw(splitter);
+  const std::vector<TCanvasSplitter::Piece> pieces = splitter.takePieces();
+  const int count                                  = (int)pieces.size();
+
+  // First what the most is waiting for, in pixels to draw one after the other
+  std::vector<double> rank(count);
+  std::vector<int> waitsFor(count);
+  std::set<std::pair<double, int>> ready;
+  for (int i = count - 1; i >= 0; --i) {
+    for (int next : pieces[i].next()) rank[i] = std::max(rank[i], rank[next]);
+    const TCanvasIRect &where = pieces[i].where();
+    rank[i] += (double)where.width() * where.height();
+    waitsFor[i] = pieces[i].waitsFor();
+    if (!waitsFor[i]) ready.insert({-rank[i], i});
+  }
+  int left = count;
+  std::mutex mutex;
+  std::condition_variable isMore;
+
+  raster->lock();
+  TParallel::forEach(std::min(TParallel::threadCount(), count), [&](int) {
+    TSkiaCanvas canvas(raster->getRawData(), raster->getLx(), raster->getLy(),
+                       (std::ptrdiff_t)raster->getWrap() * 4);
+    std::unique_lock<std::mutex> lock(mutex);
+    for (;;) {
+      isMore.wait(lock, [&] { return !ready.empty() || left <= 0; });
+      if (left <= 0) return;
+      const int i = ready.begin()->second;
+      ready.erase(ready.begin());
+      lock.unlock();
+      try {
+        pieces[i].draw(canvas);
+      } catch (...) {
+        lock.lock();
+        left = 0;  // the others are not to wait for what will not be drawn
+        isMore.notify_all();
+        throw;
+      }
+      lock.lock();
+      for (int next : pieces[i].next())
+        if (--waitsFor[next] == 0) ready.insert({-rank[next], next});
+      --left;
+      isMore.notify_all();
+    }
+  });
+  raster->unlock();
+}
 #endif
 
 }  // namespace
@@ -111,7 +177,7 @@ bool TVectorRasterizer::rasterize(const TRasterP &raster,
   if (!ras32) ras32 = TRaster32P(raster->getSize());
 
   ras32->clear();
-  onCanvas(ras32, [&](TCanvas &canvas) {
+  onCanvasInPieces(ras32, [&](TCanvas &canvas) {
     tcanvasDraw(canvas, rd, image.getPointer());
   });
 
@@ -130,7 +196,7 @@ bool TVectorRasterizer::draw(const TRaster32P &raster,
 #if defined(NEXTTOONZ_WITH_SKIA) && defined(TNZ_MACHINE_CHANNEL_ORDER_BGRM)
   if (!raster || !image) return false;
   if (!tcanvasCanDraw(rd, image)) return false;
-  onCanvas(raster, [&](TCanvas &canvas) {
+  onCanvasInPieces(raster, [&](TCanvas &canvas) {
     if (!only) {
       tcanvasDraw(canvas, rd, image);
       return;

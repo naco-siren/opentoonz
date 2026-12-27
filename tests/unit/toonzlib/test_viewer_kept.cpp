@@ -9,6 +9,7 @@
 
 #include "tcanvasutil.h"
 #include "tpalette.h"
+#include "tparallel.h"
 #include "tpixelutils.h"
 #include "trasterimage.h"
 #include "trop.h"
@@ -128,6 +129,33 @@ TEST_F(Kept, EveryFrameOfTheScenes) {
     // the same again: nothing
     look(ViewerPicture::Changes(), name);
     EXPECT_EQ(m_part, 0) << name;
+  }
+}
+
+// Whoever does the work: a view large enough for the work to be given out.
+TEST_F(Kept, TheSamePixelsHoweverManyThreads) {
+  const TDimension view(900, 600);
+  for (const char *name :
+       {"vector_basic", "vector_styles", "raster_png_basic",
+        "toonz_raster_basic", "stage_showcase", "plastic_basic", "subxsheet",
+        "pegbar_hierarchy", "texture_sequence_tlv"}) {
+    load(name);
+    for (double angle : {0.0, 25.0}) {
+      m_options.view = TRotation(angle) *
+                       ViewerPicture::fitCamera(m_scene.get(), 0, view, 0.9);
+      TRaster32P one;
+      for (int threads : {1, 2, 5, 8}) {
+        TParallel::setThreadCount(threads);
+        TRaster32P picture(view);
+        const bool isDrawn =
+            ViewerPicture::draw(picture, m_scene.get(), 0, m_options);
+        TParallel::setThreadCount(0);
+        ASSERT_TRUE(isDrawn) << name;
+        if (!one) one = picture;
+        EXPECT_EQ(differing(one, picture, TRect()), 0)
+            << name << ", turned by " << angle << ", threads: " << threads;
+      }
+    }
   }
 }
 
@@ -271,6 +299,10 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
 
   m_options.view = TScale(real(0.4, 2.5)) * TRotation(whole(2) * real(0, 90));
   look({}, "at first");
+  // with room for what is below and above, for some of it, and for none
+  const std::size_t one   = std::size_t(kView.lx) * kView.ly * 4;
+  const std::size_t limit = one * (4 + GetParam() % 3 * 3);
+  m_kept.setMemoryLimit(limit);
 
   int column   = 0;
   double asked = 0, answered = 0;
@@ -365,6 +397,7 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
         m_tool = nullptr;
     }
     look(changes, what);
+    EXPECT_LE(m_kept.memory(), limit) << what;
     if (kind < 10 && !changes.where.isEmpty()) answered += m_part;
   }
   // What a tool does somewhere is drawn somewhere: a stroke's or a patch's

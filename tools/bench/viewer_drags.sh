@@ -5,6 +5,9 @@
 #
 #   tools/bench/viewer_drags.sh <nexttoonz_drag_bench> <label> [case]...
 #
+# brush_, selection_: a tool is dragged. pan_, zoom_, turn_, frame_: the view
+# moves, or the next frame is shown.
+#
 # Into <local>/runs/bench-viewer_drags/<date>_<label>/, results.txt first.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -18,7 +21,8 @@ cases=("$@")
 [ $# -gt 0 ] || cases=(brush_{vector,toonz,full_colour}_5k
                        selection_{vector,toonz,full_colour}_5k
                        brush_{vector,toonz}_alone_5k
-                       brush_{vector,toonz}_half)
+                       brush_{vector,toonz}_half
+                       {pan,pan_close,zoom,turn,frame}_{5k,half,ipad})
 export NEXTTOONZ_TOOL_PICTURES=$out/pictures
 export QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
 { date; uptime; sysctl -n machdep.cpu.brand_string; } > "$out/results.txt"

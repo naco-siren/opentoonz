@@ -15,6 +15,7 @@
 #include "timage.h"
 #include "traster.h"
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 
@@ -115,6 +116,13 @@ public:
   const TRaster32P &picture() const;
   //! The pixels of it that the last draw() may have changed.
   TRect changed() const;
+
+  //! How many bytes the pictures it keeps may take. Not less than three or
+  //! four of the view's size, which it cannot do without; with more it also
+  //! keeps what is below and above the column that is worked on.
+  void setMemoryLimit(std::size_t bytes);
+  //! How many they take now.
+  std::size_t memory() const;
 
   //! Gives the memory back.
   void clear();

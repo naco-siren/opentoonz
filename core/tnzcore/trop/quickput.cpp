@@ -2,6 +2,7 @@
 
 #include "trop.h"
 #include "loop_macros.h"
+#include "tparallel.h"
 #include "tpixelutils.h"
 #include "quickputP.h"
 
@@ -5111,6 +5112,23 @@ void doQuickResampleFilter_optimized(const TRaster32P &dn, const TRaster32P &up,
 // namespace
 };  // namespace
 
+//=============================================================================
+
+namespace {
+// Calls put() for bands of the rows that are asked for, from several threads.
+// Which pixel goes where is worked out from the whole of dn, whatever the
+// band is, so all of it comes out the same.
+template <class Put>
+void inBands(const TRasterP &dn, const TRect *only, Put put) {
+  const TRect all = only ? dn->getBounds() * *only : dn->getBounds();
+  if (all.isEmpty()) return;
+  TParallel::forRows(all.y0, all.y1 + 1, all.getLx(), [&](int from, int to) {
+    const TRect band(all.x0, from, all.x1, to - 1);
+    put(&band);
+  });
+}
+}  // namespace
+
 #ifndef TNZCORE_LIGHT
 //=============================================================================
 //
@@ -5124,12 +5142,14 @@ void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
                     const TRect *only) {
   TRaster32P dn32 = dn;
   if (dn32 && upCM32)
-    if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
-      doQuickPutCmapped(dn32, upCM32, plt, aff.a11, aff.a22, aff.a13, aff.a23,
-                        globalColorScale, inksOnly, only);
-    else
-      doQuickPutCmapped(dn32, upCM32, plt, aff, globalColorScale, inksOnly,
-                        only);
+    inBands(dn, only, [&](const TRect *band) {
+      if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
+        doQuickPutCmapped(dn32, upCM32, plt, aff.a11, aff.a22, aff.a13, aff.a23,
+                          globalColorScale, inksOnly, band);
+      else
+        doQuickPutCmapped(dn32, upCM32, plt, aff, globalColorScale, inksOnly,
+                          band);
+    });
   else
     throw TRopException("raster type mismatch");
 }
@@ -5152,10 +5172,9 @@ void TRop::quickPut(const TRasterP &dn, const TRasterCM32P &upCM32,
 {
   TRaster32P dn32 = dn;
   if (dn32 && upCM32)
-    doQuickPutCmapped(dn32, upCM32, plt, aff, settings,
-                      only);  // globalColorScale, inksOnly,
-                              // transparencyCheck, blackBgCheck, inkIndex,
-                              // paintIndex);
+    inBands(dn, only, [&](const TRect *band) {
+      doQuickPutCmapped(dn32, upCM32, plt, aff, settings, band);
+    });
   else
     throw TRopException("raster type mismatch");
 }
@@ -5206,27 +5225,31 @@ void quickPut(const TRasterP &dn, const TRasterP &up, const TAffine &aff,
 
   if (up8 && dn32) {
     assert(filterType == TRop::ClosestPixel);
-    if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
-      doQuickPutNoFilter(dn32, up8, aff.a11, aff.a22, aff.a13, aff.a23,
-                         colorScale, only);
-    else
-      doQuickPutNoFilter(dn32, up8, aff, colorScale, only);
+    inBands(dn, only, [&](const TRect *band) {
+      if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0))
+        doQuickPutNoFilter(dn32, up8, aff.a11, aff.a22, aff.a13, aff.a23,
+                           colorScale, band);
+      else
+        doQuickPutNoFilter(dn32, up8, aff, colorScale, band);
+    });
   } else if (dn32 && up32) {
     if (areAlmostEqual(aff.a12, 0) && areAlmostEqual(aff.a21, 0)) {
       if (bilinear)
         doQuickPutFilter(dn32, up32, aff.a11, aff.a22, aff.a13, aff.a23);
-      else {
-        doQuickPutNoFilter(dn32, up32, aff.a11, aff.a22, aff.a13, aff.a23,
-                           colorScale, doPremultiply, whiteTransp, firstColumn,
-                           doRasterDarkenBlendedView, only);
-      }
+      else
+        inBands(dn, only, [&](const TRect *band) {
+          doQuickPutNoFilter(dn32, up32, aff.a11, aff.a22, aff.a13, aff.a23,
+                             colorScale, doPremultiply, whiteTransp,
+                             firstColumn, doRasterDarkenBlendedView, band);
+        });
     } else if (bilinear)
       doQuickPutFilter(dn32, up32, aff);
-    else {
-      doQuickPutNoFilter(dn32, up32, aff, colorScale, doPremultiply,
-                         whiteTransp, firstColumn, doRasterDarkenBlendedView,
-                         only);
-    }
+    else
+      inBands(dn, only, [&](const TRect *band) {
+        doQuickPutNoFilter(dn32, up32, aff, colorScale, doPremultiply,
+                           whiteTransp, firstColumn, doRasterDarkenBlendedView,
+                           band);
+      });
   } else if (dn32 && up64)
     doQuickPutNoFilter(dn32, up64, aff, doPremultiply, firstColumn);
   else if (dn64 && up64)

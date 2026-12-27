@@ -1,16 +1,22 @@
 // Drawing a part of a picture again (canvas/tcanvaspart.h): with shapes of
 // every kind at random, TCanvasPart gives the pixels of the rectangle that
 // drawing everything gives, bit for bit, and TCanvasTrace never misses where
-// two drawings differ.
+// two drawings differ. TCanvasSplitter (canvas/tcanvassplitter.h) gives those
+// of the whole, whoever draws its pieces and in any order they allow.
 
 #include "../tnzcanvas/canvas_pixel_test_util.h"
 
 #include "canvas/tcanvaspart.h"
+#include "canvas/tcanvassplitter.h"
 #include "canvas/tskiacanvas.h"
 
+#include <algorithm>
 #include <cstring>
 #include <functional>
+#include <mutex>
 #include <random>
+#include <thread>
+#include <vector>
 
 namespace {
 
@@ -199,6 +205,87 @@ TEST(CanvasPart, ARectangleIsThatOfTheWhole) {
     }
   }
   EXPECT_GT(leftOut, 1200);  // of 1600: it does leave things out
+}
+
+// The pieces by several threads, on the same pixels, any that need not wait.
+Target drawnByThreads(const std::vector<TCanvasSplitter::Piece> &pieces,
+                      int count, unsigned seed) {
+  Target target(kWidth, kHeight);
+  target.fill(200, 210, 220, 255);
+  std::mutex mutex;
+  std::mt19937 random(seed);
+  std::vector<int> waitsFor, ready;
+  for (std::size_t i = 0; i < pieces.size(); ++i) {
+    waitsFor.push_back(pieces[i].waitsFor());
+    if (!waitsFor[i]) ready.push_back((int)i);
+  }
+  std::size_t left = pieces.size();
+  const auto work  = [&] {
+    TSkiaCanvas canvas(target.pixels(), kWidth, kHeight, target.rowBytes());
+    for (;;) {
+      int i = -1;
+      {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!left) return;
+        if (!ready.empty()) {
+          std::swap(ready[random() % ready.size()], ready.back());
+          i = ready.back();
+          ready.pop_back();
+        }
+      }
+      if (i < 0) {
+        std::this_thread::yield();
+        continue;
+      }
+      pieces[i].draw(canvas);
+      std::lock_guard<std::mutex> lock(mutex);
+      for (int next : pieces[i].next())
+        if (--waitsFor[next] == 0) ready.push_back(next);
+      --left;
+    }
+  };
+  std::vector<std::thread> threads;
+  for (int i = 0; i < count; ++i) threads.emplace_back(work);
+  for (std::thread &thread : threads) thread.join();
+  return target;
+}
+
+TEST(CanvasSplitter, ThePiecesInAnyOrderTheyMayBeDrawnIn) {
+  const TCanvasIRect all(0, 0, kWidth, kHeight);
+  std::size_t pieces = 0, waiting = 0;
+  for (int seed = 0; seed < 400; ++seed) {
+    const Target whole =
+        picture([&](TCanvas &canvas) { Shapes(seed).draw(canvas, 25); });
+    TCanvasSplitter splitter(all);
+    Shapes(seed).draw(splitter, 25);  // its images are gone after this
+    const auto drawing = splitter.takePieces();
+    pieces += drawing.size();
+    for (const auto &piece : drawing) waiting += piece.waitsFor() > 0;
+    for (int threads : {1, 3})
+      ASSERT_EQ(differing(drawnByThreads(drawing, threads, seed), whole, all),
+                0)
+          << "drawing " << seed << ", threads: " << threads;
+  }
+  EXPECT_LT(waiting, pieces * 9 / 10);  // some can be drawn at any time
+}
+
+TEST(CanvasSplitter, WhatTouchesWaits) {
+  TCanvasSplitter splitter(TCanvasIRect(0, 0, 400, 400));
+  const auto square = [&](double x, double y) {
+    splitter.fillPath(rectPath(x, y, x + 50, y + 50), TCanvasFillRule::NonZero,
+                      paintOf(1, 0, 0));
+  };
+  square(0, 0), square(200, 0), square(0, 200);  // 0 to 2: apart
+  square(40, 40);                                // 3: on the first
+  square(200, 200);                              // 4: apart from all
+  square(500, 500);                              // out of sight
+  square(20, 20);                                // 5: on 0 and 3
+  const auto pieces = splitter.takePieces();
+  ASSERT_EQ(pieces.size(), 6u);
+  const int waitsFor[] = {0, 0, 0, 1, 0, 2};
+  for (int i = 0; i < 6; ++i) EXPECT_EQ(pieces[i].waitsFor(), waitsFor[i]) << i;
+  EXPECT_EQ(pieces[0].next(), (std::vector<int>{3, 5}));
+  EXPECT_EQ(pieces[3].next(), std::vector<int>{5});
 }
 
 TEST(CanvasTrace, FindsEveryDifference) {
