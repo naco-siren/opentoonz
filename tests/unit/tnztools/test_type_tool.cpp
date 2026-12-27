@@ -265,6 +265,13 @@ TEST(TypeToolTexts, TheHistoryKeepsTwentyAndNoTextTwice) {
   EXPECT_EQ(again.entries()[0].source, L"10");
   again.removeEntry(0);
   EXPECT_EQ(again.entries()[0].source, L"24");
+  EXPECT_TRUE(saved().count("History/19/Source"));
+  EXPECT_FALSE(saved().count("History/20/Source"));
+  again.clear();
+  for (const auto &value : saved())
+    EXPECT_TRUE(value.first == "History/size" ||
+                value.first.compare(0, 8, "History/") != 0)
+        << value.first;
   saved().clear();
   TKeyValueStore::setFactory(factory);
 }

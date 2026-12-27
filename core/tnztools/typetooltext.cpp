@@ -141,6 +141,8 @@ void TypeToolTextHistory::load() {
 void TypeToolTextHistory::saveHistory() const {
   const std::unique_ptr<TKeyValueStore> values = openSettings();
   writeHeader(*values);
+  // Entries that are gone do not stay in the file.
+  values->remove("History");
   values->setIntValue("History/size", (int)m_entries.size());
   for (size_t i = 0; i < m_entries.size(); ++i)
     writeEntry(*values, "History/" + std::to_string(i + 1) + "/", m_entries[i]);

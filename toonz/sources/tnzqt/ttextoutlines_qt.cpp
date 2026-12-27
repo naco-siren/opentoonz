@@ -316,7 +316,11 @@ bool layOutWithQt(const Document &entry, Layout &result) {
 
   QPainter painter(&device);
   painter.setRenderHint(QPainter::TextAntialiasing);
-  document.drawContents(&painter);
+  // As drawContents() does, but the marks of lists come in the palette's
+  // colour, which is the interface's; only what is black counts.
+  QAbstractTextDocumentLayout::PaintContext context;
+  context.palette.setColor(QPalette::Text, Qt::black);
+  document.documentLayout()->draw(&painter, context);
   painter.end();
   QTransform transform;
   if (entry.vertical) transform.rotate(90);

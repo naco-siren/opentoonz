@@ -30,6 +30,7 @@
 #include "toonz/tcolumnhandle.h"
 #include "toonz/tframehandle.h"
 #include "toonz/tobjecthandle.h"
+#include "toonz/toonzfolders.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/tstageobject.h"
@@ -62,21 +63,30 @@
 #import <AppKit/AppKit.h>
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QCryptographicHash>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFileDialog>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
+#include <QPainter>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScrollArea>
+#include <QTabWidget>
 #include <QThread>
 #include <QTimer>
 #include <cstdio>
@@ -196,6 +206,7 @@ void sheetState(State &s, const QString &where, TXsheet *x) {
   }
 }
 
+void textWindowState(State &s);
 State state() {
   State s;
   ToonzScene *sc = scene();
@@ -267,7 +278,60 @@ State state() {
   std::stringstream ss;
   ss << f.rdbuf();
   s["file"] = QString::fromStdString(nexttoonz_test::canonicalScene(ss.str()));
+  textWindowState(s);
   return s;
+}
+
+// ----- the window of the type tool's texts, found by its title and through Qt
+// alone, so that builds from before it was a file of its own can be compared
+
+QWidget *textWindow() {
+  for (QWidget *w : QApplication::topLevelWidgets())
+    if (w->windowTitle() == "Type Tool Text History") return w;
+  return nullptr;
+}
+// on one line
+QString oneLine(QString s) { return s.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t"); }
+// \n, \t, \r, \\ and \xNN, a byte
+QByteArray unescaped(const QString &text) {
+  const QByteArray t = text.toUtf8();
+  QByteArray r;
+  for (int i = 0; i < t.size(); ++i) {
+    if (t[i] != '\\' || i + 1 == t.size()) { r += t[i]; continue; }
+    const char c = t[++i];
+    if (c == 'x') { r += char(t.mid(i + 1, 2).toInt(nullptr, 16)); i += 2; }
+    else r += c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c;
+  }
+  return r;
+}
+void textWindowState(State &s) {
+  QWidget *w = textWindow();
+  if (!w) return;
+  s["texts"] = w->isVisible() ? "shown" : "hidden";
+  auto *tabs = w->findChild<QTabWidget *>();
+  auto *list = w->findChild<QListWidget *>();
+  auto *edit = w->findChild<QPlainTextEdit *>();
+  s["texts text"] = oneLine(edit->toPlainText());
+  s["texts tab"]  = tabs->tabText(tabs->currentIndex());
+  QStringList l;
+  for (QComboBox *c : w->findChildren<QComboBox *>()) l << c->currentText();
+  QCheckBox *breaks = w->findChild<QCheckBox *>();
+  s["texts choices"] = l.join(" | ") + (breaks->isChecked() ? " [x]" : " [ ]") + (breaks->isEnabled() ? "" : " (off)");
+  l.clear();
+  for (QPushButton *b : w->findChildren<QPushButton *>()) l << b->text() + (b->isEnabled() ? "" : " (off)");
+  s["texts buttons"] = l.join(" | ");
+  s["texts entries"] = QString("%1, row %2").arg(list->count()).arg(list->currentRow());
+  for (int i = 0; i < list->count(); ++i)
+    s[QString("texts entry %1").arg(i, 2, 10, QChar('0'))] = oneLine(list->item(i)->text()) + " <" + oneLine(list->item(i)->toolTip()) + ">";
+  // (into a picture of the driver's own, which does not go by the display)
+  QWidget *preview = tabs->findChild<QScrollArea *>()->widget();
+  QImage picture(preview->size(), QImage::Format_RGB32);
+  picture.fill(Qt::magenta);
+  preview->render(&picture);
+  const QString h = md5(QByteArray(reinterpret_cast<const char *>(picture.constBits()), int(picture.sizeInBytes())));
+  s["texts preview"] = QString("%1x%2 %3").arg(picture.width()).arg(picture.height()).arg(h);
+  const QString path = env("DRIVE_FILES") + "/" + h + ".png";
+  if (!QFile::exists(path)) picture.save(path);
 }
 
 struct Driver : QObject {
@@ -275,6 +339,8 @@ struct Driver : QObject {
   QElapsedTimer quiet, whole;
   QStringList steps, answers;
   QString choice;  // of the context menu that opens next
+  QString reply;   // the button for the question that opens next
+  QString chosen;  // the file for the file dialog that opens next
   int at    = -1;
   bool busy = false;
   std::set<std::string> misplaced;  // (said once)
@@ -403,15 +469,28 @@ struct Driver : QObject {
     }
     if (m->inherits("DVGui::ProgressDialog")) return;
     if (QString(m->metaObject()->className()) == "LevelCreatePopup") return;  // newlevel's own
+    if (auto *d = qobject_cast<QFileDialog *>(m)) {
+      say(QString("  ASKED %1 '%2': %3 [%4] suffix '%5'").arg(d->acceptMode() == QFileDialog::AcceptSave ? "where to save" : "for a file")
+              .arg(d->windowTitle()).arg(d->selectedFiles().isEmpty() ? QString() : d->selectedFiles().first().section('/', -1))
+              .arg(d->nameFilters().join("][")).arg(d->defaultSuffix()));
+      if (chosen.isEmpty()) { d->reject(); return; }
+      say("  ANSWER " + chosen);
+      d->findChild<QLineEdit *>("fileNameEdit")->setText(env("DRIVE_WORK") + "/" + chosen);
+      chosen.clear();
+      // (not from here: it may ask whether to write over a file)
+      QMetaObject::invokeMethod(d, "accept", Qt::QueuedConnection);
+      return;
+    }
     QStringList l, bs;
     QList<QPushButton *> buttons = m->findChildren<QPushButton *>();
     for (QLabel *x : m->findChildren<QLabel *>()) if (!x->text().isEmpty()) l << x->text();
     for (QPushButton *b : buttons) bs << b->text();
     say("  ASKED " + QString(m->metaObject()->className()) + " '" + m->windowTitle() + "': " +
         l.join(" | ").replace('\n', ' ') + " [" + bs.join("][") + "]");
-    QString want;
+    QString want = reply;
+    reply.clear();
     for (const QString &rule : answers)
-      if (l.join(" | ").contains(rule.section("=>", 0, 0))) { want = rule.section("=>", 1); break; }
+      if (want.isEmpty() && l.join(" | ").contains(rule.section("=>", 0, 0))) { want = rule.section("=>", 1); break; }
     if (at < 0 && want.isEmpty()) want = "Change Project";
     const QString answer = want;
     if (want.contains("+")) {  // first the n-th of the choices above the buttons
@@ -460,6 +539,44 @@ struct Driver : QObject {
     static const QStringList ints = {"deleteShifts", "pasteOverwrites", "dragColumns", "levelType", "animationSheet"};
     if (ints.contains(n)) p->setValue(i->second, v, false); else p->setValue(i->second, v != 0, false);
     return true;
+  }
+  // What a hand does in the window of the type tool's texts.
+  QString texts(const QString &what, const QString &value) {
+    QWidget *w = textWindow();
+    if (!w) return "no window";
+    auto *list = w->findChild<QListWidget *>();
+    auto *tabs = w->findChild<QTabWidget *>();
+    static const QStringList combos = {"font", "style", "size", "format"};
+    if (what == "button") {
+      for (QPushButton *b : w->findChildren<QPushButton *>())
+        if (b->text() == value) { if (!b->isEnabled()) return "off"; b->click(); return ""; }
+      return "no such button";
+    } else if (what == "text") {  // instead of the one there
+      auto *edit = w->findChild<QPlainTextEdit *>();
+      edit->selectAll();
+      edit->insertPlainText(QString::fromUtf8(unescaped(value)));
+    } else if (what == "row") list->setCurrentRow(value.toInt());
+    else if (what == "tab") tabs->setCurrentIndex(value == tabs->tabText(1) ? 1 : 0);
+    else if (what == "linebreaks") w->findChild<QCheckBox *>()->setChecked(value != "0");
+    else if (what == "kept") {  // the file where the tool keeps the texts, after the draft's timer
+      QEventLoop loop;
+      QTimer::singleShot(500, &loop, [&loop] { loop.quit(); });
+      loop.exec();
+      QFile f((ToonzFolder::getMyModuleDir() + TFilePath("typetool.ini")).getQString());
+      if (!f.open(QIODevice::ReadOnly)) return "no such file";
+      return oneLine(QString::fromUtf8(f.readAll()));
+    } else if (combos.contains(what)) {
+      QComboBox *c = w->findChildren<QComboBox *>().value(combos.indexOf(what));
+      const int i  = c->findText(value);
+      if (i >= 0) {
+        c->setCurrentIndex(i);
+        QMetaObject::invokeMethod(c, "activated", Q_ARG(int, i));
+      } else if (c->isEditable()) {
+        c->lineEdit()->setText(value);
+        QMetaObject::invokeMethod(c->lineEdit(), "editingFinished");
+      } else return "no such choice";
+    } else return "the driver does not know this";
+    return "";
   }
   QString run(const QString &step) {
     const QStringList a = step.split(' ', Qt::SkipEmptyParts);
@@ -575,7 +692,11 @@ struct Driver : QObject {
     } else if (v == "option") {  // option <property>=<value>: of the current tool, as its options bar does
       TTool *t           = app()->getCurrentTool()->getTool();
       const QString name = step.section(' ', 1).section('=', 0, 0), value = step.section('=', 1);
-      for (int i = 0; TPropertyGroup *g = t->getProperties(i); ++i)
+      // (the type tool has two groups and does not say where they end)
+      const int groups = t->getName() == "T_Type" ? 2 : 1000;
+      for (int i = 0; i < groups; ++i) {
+        TPropertyGroup *g = t->getProperties(i);
+        if (!g) break;
         if (TProperty *p = g->getProperty(name.toStdString())) {
           if (auto *e = dynamic_cast<TEnumProperty *>(p)) e->setValue(value.toStdWString());
           else if (auto *b = dynamic_cast<TBoolProperty *>(p)) b->setValue(value != "0");
@@ -585,7 +706,26 @@ struct Driver : QObject {
           t->onPropertyChanged(name.toStdString());
           return "";
         }
+      }
       return "no such property";
+    } else if (v == "reply") {  // reply <button>: to the question that opens next
+      reply = step.section(' ', 1);
+    } else if (v == "file") {  // file <name>: for the file dialog that opens next
+      chosen = step.section(' ', 1);
+    } else if (v == "write") {  // write <name> <content>
+      QFile f(env("DRIVE_WORK") + "/" + a.value(1));
+      if (!f.open(QIODevice::WriteOnly)) return "not written";
+      f.write(unescaped(step.section(' ', 2)));
+    } else if (v == "fill") {  // fill <name> <bytes>
+      QFile f(env("DRIVE_WORK") + "/" + a.value(1));
+      if (!f.open(QIODevice::WriteOnly)) return "not written";
+      f.write(QByteArray(I(2), 'a'));
+    } else if (v == "read") {  // read <name>
+      QFile f(env("DRIVE_WORK") + "/" + a.value(1));
+      if (!f.open(QIODevice::ReadOnly)) return "no such file";
+      return oneLine(QString::fromUtf8(f.readAll()));
+    } else if (v == "texts") {  // the type tool's window of texts
+      return texts(a.value(1), step.section(' ', 2));
     } else if (v == "movecolumns") {  // movecolumns <grabbed> <column>...: of the selection
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeColumnMoveTool(viewer()));
       mouse(t.get(), 0, 0, I(1), Qt::NoModifier);
@@ -683,6 +823,8 @@ void start() {
   if (env("DRIVE_STEPS").isEmpty() || out) return;
   out = fopen(getenv("DRIVE_LOG"), "w");
   if (!out) return;
+  // (the system's file dialogs are out of the driver's reach)
+  QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   // no place in the Dock, and the focus stays where it is
   [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
   (new Driver)->begin();
