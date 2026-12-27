@@ -66,7 +66,7 @@
 | 库 | 许可证 | 在哪里 |
 |---|---|---|
 | Skia | BSD 3 条款 | 桌面、iPad；里面还有一个内嵌的小字体（OFL） |
-| LZO | **GPL v2 或以后** | 桌面（2.10）、iPad（minilzo 2.03），见下 |
+| LZO | **GPL v2 或以后** | 桌面、iPad，见第 5 节 |
 | libpng | libpng 许可证 | 桌面；OpenCV 里也带一份 |
 | zlib | zlib 许可证 | OpenCV 里带的 |
 | json-c | MIT | 桌面，与 libmypaint 一起 |
@@ -78,10 +78,65 @@
 - 做成自带依赖的包以后还要加：glib、gettext（LGPL）、pcre2、freetype、brotli、md4c、webp、xz、zstd。
 - iPad 的演示程序里没有带任何许可证文字，也没有地方看；正式的 iPad 版要有。
 
-**LZO 要所有者定**。上游把它放在两个单独的助手程序里（`lzocompress`、`lzodecompress`）。第 13a 步（2026-12-02）改成直接链接进 `tnzcore`，当时比较的是速度和 iPad，没有考虑许可证。LZO 是 GPL，一个程序链接了它再发给别人，整个程序就要按 GPL 的条件发，与本项目的 BSD、与没有源码的部分、与 App Store 都可能冲突。自己用不受影响。它用在 `.tlv` 和 `.tzl` 里，两种格式去不掉。可选的：
+**LZO 要所有者定**，见下一节。定之前不出新的安装包。
 
-1. 桌面版回到助手程序，iPad 不能起别的程序，另想办法；
-2. 换一个许可证宽松的 LZO1X 实现（例如 lzokay，MIT，没有核实过），解得开旧文件，写出的字节会变；
-3. 向作者买商业许可。
+## 5. LZO（GPL v2 或以后）
 
-以上是工程上的提醒，不是法律意见。
+以下是工程上的提醒，不是法律意见。一般的理解是：程序链接了 GPL 的库再发给别人，整个程序就要按 GPL 的条件发，静态、动态链接都算。这与本项目的 BSD 和 App Store 都可能冲突。自己用、不发给别人，不受影响。
+
+### 5.1 现状
+
+- **从哪里起**：第 13a 步，提交 `75730043d`（2026-12-02）。当时比较的是速度和 iPad，没有考虑许可证。
+- **上游怎么隔开**：LZO 只在两个单独的小程序里，`lzocompress <输入字节数>` 和 `lzodecompress <输出字节数> <输入字节数>`，放在应用的程序旁边。应用用 `QProcess` 启动，数据从标准输入进、标准输出回，一帧一次。本机的官方 1.8.0 就是这样，应用自己的库里没有 LZO。
+- **用在哪里**：只有 Toonz 栅格的级别文件 `.tlv` 和旧扩展名 `.tzl`，每一帧和每个缩略图各压一次；读、写都要，各版本的文件（TLV10 到 TLV15）都是。代码只有 `core/image/tzl/tiio_tzl.cpp` 用 `TRasterCodecLZO`（`core/tnzcore/trasterimage/tcodec.cpp`）。内存里的图像缓存用的是 LZ4（BSD），与此无关。
+- **哪些产物含它**：
+
+| 产物 | 含法 | 版本 |
+|---|---|---|
+| macOS：`libtnzcore.dylib` | 静态链接 Homebrew 的 `liblzo2.a` | 2.10 |
+| Linux：`libtnzcore.so` | 链接系统的 `liblzo2` | 发行版的，2.10 |
+| Windows：`tnzcore.dll` | 静态链接仓库里预编译的 `lzo2_64.lib` | 2.03 |
+| iPad：演示程序和测试程序 | 仓库里的 `minilzo.c` 直接编进去（minilzo 同样是 GPL） | 2.03 |
+
+  桌面的应用和所有命令行工具（tcomposer、tcleanup、tconverter、tfarmcontroller、tfarmserver）都加载 `tnzcore`，所以都算。别的核心库自己不含 LZO 的代码。
+- **已经放出去的**：没有正式发布过。但 GitHub 是公开仓库，CI 打的安装包登录后就能下载。带这个改动的有 5 个 Windows 安装包（2026-12-03 三个、12-04 两个，保留到 2027 年 3 月初），另有一个 12-19 的测试程序包 `gl-probe`（没有打开看，很可能也含）。删不删由所有者定。12-03 之前的包用的是助手程序。
+- **顺带**：iPad 用的 minilzo 2.03 早于 LZO 2.07，后者修了解压时的整数溢出（CVE-2014-4607）。64 位上很难触发，换掉 LZO 就一起解决。
+
+### 5.2 改法
+
+代码里已经有切换的地方（`setLzoService()`，压缩和解压两个函数），换实现不用动读写文件的代码。
+
+| | a. 恢复助手程序 | b1. 用现成的宽松许可实现 | b2. 自己照格式写 | d. 买商业许可 |
+|---|---|---|---|---|
+| 桌面 | 可以 | 可以 | 可以 | 可以 |
+| iPad 读写 `.tlv` | **不行**，iPad 不能起别的程序 | 可以 | 可以 | 可以 |
+| 旧文件 | 都能读 | 应当都能读，要测 | 同左 | 都能读 |
+| 写出的文件 | 字节不变 | 字节变，像素不变 | 字节变，像素不变 | 字节不变 |
+| 速度 | 回到以前：4 帧的关卡写一次约 160 毫秒，现在 13 到 34 | 压缩可能明显慢，没有量 | 自己定，目标是不慢于现在 | 不变 |
+| 还剩的义务 | 助手程序照 GPL 附许可证和源码 | 附许可证文字 | 没有 | 照合同 |
+| 工作量 | 中。13a 改了 26 个文件，大部分要反过来做；核心现在没有 Qt，启动程序要按系统重写（mac 和 Linux 一份，Windows 一份） | 小到中。一个源文件，改构建，重钉字节 | 中。估计解压 150 行上下、压缩 200 行上下，测试比代码多 | 代码不动，价钱要问 |
+
+- 主会话列的 c（iPad 关掉、桌面恢复隔离）做出来和 a 一样，因为 a 在 iPad 上就等于关掉。iPad 关掉的意思是：Toonz 栅格的级别打不开也存不了，桌面上画的工程拿到 iPad 会缺这些级别。参考工程里就有 5 个。
+- b1、b2 改了写出的字节，属于输出变化，要登记。Windows 写的字节本来就与 macOS、Linux 不同（已知问题 73），文件之间一直能互相读。
+- 每种都要：`tests/unit/tnzcore/data/lzo/` 里 2.03 和 2.10 的两份、参考工程和官方版写的 `.tlv` 解出来逐像素相同；截断和乱改的数据要拒绝而不是崩溃；新写的文件交给原来的 LZO 解得开（官方 1.8.0 才能读），这一项只在开发机上用 Homebrew 的库测，不进产物。
+
+### 5.3 候选
+
+只看了网页和源文件，没有下载，没有试。
+
+| 实现 | 许可证 | 语言 | 压缩 | 解压 | 说明 |
+|---|---|---|---|---|---|
+| [lzokay](https://github.com/AxioDL/lzokay) | MIT | C++14 | 有 | 有，查边界 | 源文件说依据的是 Linux 文档里的格式说明。压缩仿 `lzo1x_999` 的参数，压得小但慢。那份格式说明不讲压缩，所以压缩部分的来历用之前要再问清楚 |
+| [Apache ORC 的 LzoDecompressor](https://github.com/apache/orc/blob/main/c%2B%2B/src/LzoDecompressor.cc) | Apache 2.0 | C++ | 没有 | 有，查边界 | 依赖 ORC 自己的几个头，要改 |
+| [aircompressor](https://github.com/airlift/aircompressor) | Apache 2.0 | Java | 有 | 有 | 要改写成 C++；说明里讲它的 LZO 以 LZ4 的做法为基础 |
+| [Rust 的 lzo](https://docs.rs/crate/lzo/0.1.0) | MIT | Rust | 没有 | 有 | 要带进 Rust 工具链 |
+| [FFmpeg 的 lzo.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavutil/lzo.c) | LGPL 2.1 | C | 没有 | 有 | 不是宽松许可，静态链接有条件，不建议 |
+| [原版 LZO](http://www.oberhumer.com/opensource/lzo/)、minilzo | GPL v2+ | C | 有 | 有 | 现在用的；作者另卖商业许可 |
+
+格式说明：[Linux 内核文档的 LZO 一篇](https://docs.kernel.org/staging/lzo.html)把每种指令、长度和距离的算法、结尾标记都讲了，够写解压；它自己说不是正式规范，可能有错。压缩只要写出合法的指令，不必和原版选得一样。
+
+### 5.4 建议
+
+选 **b2**：格式小，不用下载，没有来历问题，桌面和 iPad 用同一份，速度自己说了算。写的人只看格式说明，不看仓库里的 LZO 源码。b1 的 lzokay 作备选，解压部分可以直接用。改完把 `thirdparty/lzo` 整个删掉，各处的构建不再找 LZO。
+
+a 只在要尽快出桌面安装包时才值得：字节不变，但 iPad 仍要另做一遍 b。
