@@ -36,13 +36,21 @@
 - vcpkg 现在的构建不用。它缓存里的 Skia 是 11.0，附带的 abseil、zlib、expat 是 26.0，将来若用要在自己的三元组里写部署目标（`nexttoonz_phase1_skia.md` 5.5 节）。
 - iPad：我们的产物 15.0，skia-pack 的 Skia 真机是 12.0 和 14.0，模拟器是 12.0，都够。
 
-## 3. 把应用做成能拷走的包（只评估，没有做）
+## 3. 把应用做成能拷走的包
+
+**2026-12-27 有了本机的脚本** `tools/package_macos.py`：`make` 照 CI 的步骤，从编好的应用打一个包，放进 `local/snapshots/<日期>_<提交>_package_INTERNAL/`，不下载、不重编；`check` 列出指到包外的路径（有就算失败）和最低版本高于 13 的文件。打出来的第一个包：96 个程序和库，没有一条路径指到包外，压缩后 61 MB。把 Homebrew 的目录整个挡住（`run_app.py --hide /usr/local`），应用能启动，`tcomposer` 渲的一帧与原来的逐像素相同；没打包的那份在同样条件下起不来。
+
+- **只在本机和测试机用**，名字里带 INTERNAL：里面有 GPL 的 LZO（第 5 节），没有签名，也没有公证。
+- **还有 23 个库的最低版本高于 13**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 Ventura 上起不起得来，要有了那台机器才知道。
+- CI 的步骤没有动；要不要改用这个脚本，等 Linux、Windows 那边的包一起定。
+
+下面是动手前的评估。
 
 现在的应用按绝对路径找 Homebrew 的库（`/usr/local/opt/…`），拷到别的 Mac 上起不来。
 
 **已有的**：`workflow_macos.yml` 打安装包时已经有整套步骤：放进 `portablestuff`、`macdeployqt`、把剩下的 Homebrew 库逐个拷进 `Frameworks` 并改路径、做 dmg。这几步在 CI 上能出包，但用的是 CI 机器自己的 Homebrew，同样没有管最低版本，也没有在干净的 Mac 上试过。
 
-**还要做的**：
+**还要做的**（第一行已经做了）：
 
 | 事 | 说明 |
 |---|---|
@@ -100,6 +108,12 @@
   桌面的应用和所有命令行工具（tcomposer、tcleanup、tconverter、tfarmcontroller、tfarmserver）都加载 `tnzcore`，所以都算。别的核心库自己不含 LZO 的代码。
 - **已经放出去的**：没有正式发布过。但 GitHub 是公开仓库，CI 打的安装包登录后就能下载。带这个改动的有 5 个 Windows 安装包（2026-12-03 三个、12-04 两个，保留到 2027 年 3 月初），另有一个 12-19 的测试程序包 `gl-probe`（没有打开看，很可能也含）。删不删由所有者定。12-03 之前的包用的是助手程序。
 - **顺带**：iPad 用的 minilzo 2.03 早于 LZO 2.07，后者修了解压时的整数溢出（CVE-2014-4607）。64 位上很难触发，换掉 LZO 就一起解决。
+
+### 5.1.1 换实现的门槛（2026-12-27）
+
+- **读**：`tests/unit/toonzlib/test_lzo_samples.cpp`（`LzoSamples`）把 `tests/` 和 `tools/` 下全部 `.tlv`、`.tzl`（现在 7 个文件，40 帧）每一帧的画和缩略图解出来，与 `data/lzo_samples/frames.txt` 里记下的校验值比；多了新样本没有记录也算失败。同一个测试把它们重新写一遍再读回来比。加上原有的 `LzoNoQt`、`LzoBytes`（钉住的字节、两个版本互读、坏数据）。
+- **官方版能读我们写的**：并排对照里没有这一项（两边各读各写的），所以新写了 `tools/sidebyside/official_reads_tlv.py`：我们的版本把 7 个文件重新写出来，官方 1.8.0 的 `tcomposer` 各渲一遍，换上我们写的文件前后每个像素都要相同，拿掉文件则必须不同。现在的版本：7 个文件全部通过。
+- **没有样本的**：TLV10 到 TLV13 的旧文件、TLV15、Windows 写的整个文件。仓库里全部样本都是 TLV14；2.03 写的只有 `tnzcore/data/lzo/` 里的一帧。
 
 ### 5.2 改法
 
