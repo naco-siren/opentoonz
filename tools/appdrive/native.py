@@ -16,7 +16,9 @@ application is given Qt's events, the other one NSEvents, at the same places.
 so, and for 1 they run from copies of their bundles that say they cannot do
 better, on whatever screen. The log says what it was. --check runs the native
 one through cases_shell/, what only it has (its menus, what it asks, the
-keys), and compares with records_shell/. --alone runs only the native one: for pictures and for times.
+keys), and compares with records_shell/; and it compares the canvas after the same
+zoom with each of the ways to show it meanwhile (cases_shell/settled.steps): when
+two are not the same, both stay in <local>/runs/native-settled/. --alone runs only the native one: for pictures and for times.
 
 The flags of the compiler are taken from the builds that the programs are in.
 """
@@ -24,8 +26,10 @@ The flags of the compiler are taken from the builds that the programs are in.
 from __future__ import annotations
 
 import argparse
+import datetime
 import difflib
 import hashlib
+import os
 import plistlib
 import re
 import shutil
@@ -106,6 +110,28 @@ def seen(qt: Path, native: Path, out: Path) -> None:
                 window = {"DRIVE_WINDOW": f"{int(size[1]) // 2},{int(size[2]) // 2}"}
 
 
+def settled(native: Path, out: Path, lib: Path) -> bool:
+    """Whether the canvas is the same after a zoom, however it was shown meanwhile."""
+    done = drive.run(native, out / "native", "settled", (HERE / "cases_shell/settled.steps").read_text(), lib,
+                     {"DRIVE_EXACT": 1, "DRIVE_RATIO": 1, "DRIVE_WINDOW": "1280,800"})
+    first, *others = pictures = [out / "native/files" / f"{n}.png" for n in ("tile_by_tile", "all_at_once", "last_picture")]
+    if not done or not all(f.is_file() for f in pictures):
+        print("settled: no pictures")
+        return False
+    different = [f for f in others if f.read_bytes() != first.read_bytes()]
+    if different:
+        git = lambda *a: subprocess.run(["git", "-C", str(HERE), "rev-parse", *a], check=True, capture_output=True, text=True).stdout.strip()
+        local = Path(os.environ.get("NEXTTOONZ_LOCAL") or Path(git("--path-format=absolute", "--git-common-dir")).parent / "local")
+        kept = local / "runs/native-settled" / f"{datetime.datetime.now():%Y-%m-%d_%H%M%S}_{git('--short', 'HEAD')}"
+        kept.mkdir(parents=True)
+        for f in [*pictures, out / "native/settled.app.log"]:
+            shutil.copy(f, kept)
+        print(f"settled: {', '.join(f.stem for f in different)} differs from {first.stem}, all are in {kept}")
+    else:
+        print("settled: the same three times")
+    return not different
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ratio", type=int, choices=(1, 2), help="pixels to a point (default: the screen's)")
@@ -159,7 +185,9 @@ def main() -> None:
                 print("\n".join(list(difflib.unified_diff(logs["qt"], logs["native"], "Qt", "AppKit", lineterm="", n=2))[:60]))
             elif qt:
                 print(f"{name}: the same, {sum(l.startswith('  level') for l in logs['qt'])} times a level changed", flush=True)
-    print(f"{len(cases)} cases, {bad} with a problem")
+        if a.check and not settled(apps["native"], out, libs["native"]):
+            bad += 1
+    print(f"{len(cases) + a.check} cases, {bad} with a problem")
     sys.exit(1 if bad else 0)
 
 

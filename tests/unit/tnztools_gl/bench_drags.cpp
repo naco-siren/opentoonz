@@ -774,8 +774,9 @@ TEST_P(TileBench, Tiles) {
       m_row = i % frames;
       step("a frame", ViewerPicture::Tiles::All, true);
       if (i == 0) forgetTimes();
-      // (the next time all of it)
-      m_options.view = TScale(i % 2 ? 1.001 : 1 / 1.001) * m_options.view;
+      // (the next time all of it, at the same scale: as when a frame is seen
+      // for the first time)
+      m_options.view = TTranslation(i % 2 ? 0.5 : -0.5, 0) * m_options.view;
     }
     report(path.getName() + ", " + std::to_string(frames) + " frames (ms)");
     m_tiles.clear();

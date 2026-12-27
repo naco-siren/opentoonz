@@ -1,0 +1,16 @@
+# after a zoom the canvas is the same, whatever was shown meanwhile (View > While Zooming): native.py --check compares
+scene stage_showcase
+current 0 19
+tool T_Selection
+menu Sharpen Tile by Tile
+menu Fit to Window
+zoom 3 70
+look tile_by_tile
+menu Sharpen All at Once
+menu Fit to Window
+zoom 3 70
+look all_at_once
+menu Keep the Last Picture
+menu Fit to Window
+zoom 3 70
+look last_picture

@@ -92,6 +92,7 @@ tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.a
 
 - 第一条跑 `cases_native/`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
 - 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键。记录在 `records_shell/`。
+- 第二条还比一次缩放停手后的画面：`View > While Zooming` 的三种方式各来一遍（`cases_shell/settled.steps`），要逐位相同；不同就把图和日志留在 `local/runs/native-settled/`。
 - 第三条量时间（画、平移、缩放、换帧），结果在标准错误里，包括几张画面是全的、停手后多久全部画好。这几秒窗口会盖在最前面，不收鼠标，也不抢焦点。
 - 两个应用并排量“从事件到窗口变了”：`tools/appdrive/native.py --seen <NextToonz.app> <NextToonzNative.app> <输出目录>`，步骤是 `cases_shell/seen.steps`，办法写在 `seen.h` 开头。约一分半钟，窗口盖在最前面。这个时刻比真的显示早，不能与第三条的数比。
 - 工作目录是 `/private/tmp/nt_appdrive_native`，也只能同时跑一份。

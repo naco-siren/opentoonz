@@ -601,10 +601,15 @@ public:
     }
     if (v == "look") {  // (what the program has drawn of itself)
       bringForward();
+      // (with all of it drawn, and shown)
       after(0.7, [=] {
-        look(a[1]);
-        putBack();
-        done("");
+        whole(now(), [=](double) {
+          after(0.3, [=] {
+            look(a[1]);
+            putBack();
+            done("");
+          });
+        });
       });
       return;
     }
