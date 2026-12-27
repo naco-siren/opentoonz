@@ -95,6 +95,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tgeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tglentries.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tkeyvaluestore.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tparallel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tsmartpointer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tsound_io.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tstring.cpp
