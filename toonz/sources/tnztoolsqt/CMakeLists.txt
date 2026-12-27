@@ -14,7 +14,7 @@ set(MOC_HEADERS
 
 set(HEADERS
     ${MOC_HEADERS}
-    typetooltext.h
+    typetoolwindow.h
     ../include/tools/cursormanager.h
     ../include/tools/toolapplicationqt.h
     ../include/tools/toolviewer.h
@@ -29,8 +29,7 @@ set(SOURCES
     tooloptionscontrols.cpp
     toolrasterqt.cpp
     toolservicesqt.cpp
-    typetool.cpp
-    typetooltext.cpp
+    typetoolwindow.cpp
 )
 
 if(WITH_TRANSLATION)

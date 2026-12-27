@@ -54,3 +54,21 @@ gtest_discover_tests(nexttoonz_tools_gl_tests
     PROPERTIES LABELS canvas_gl
     DISCOVERY_TIMEOUT 60
 )
+
+# How long a frame takes while something is dragged, OpenGL against the CPU
+# (tools/bench/README.md): built with the tests, run by hand.
+if(APPLE)
+    add_executable(nexttoonz_drag_bench
+        ../toonzlib/toonzlib_test_main.cpp
+        bench_drags.cpp
+        dark_appearance.mm
+        present_metal.mm
+        tool_drawing_env.h
+    )
+    foreach(_property INCLUDE_DIRECTORIES COMPILE_DEFINITIONS LINK_LIBRARIES)
+        get_target_property(_value nexttoonz_tools_gl_tests ${_property})
+        set_target_properties(nexttoonz_drag_bench PROPERTIES ${_property} "${_value}")
+    endforeach()
+    target_link_libraries(nexttoonz_drag_bench PRIVATE "-framework Metal" "-framework Foundation")
+    nexttoonz_stage_runtime(nexttoonz_drag_bench ${_libs} tfarm toonzscript)
+endif()

@@ -63,7 +63,7 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
     -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/tnztools/data\"" \
     "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
-    "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster}.cpp \
+    "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster,test_type_tool}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
     "${ios_core_flags[@]}" \

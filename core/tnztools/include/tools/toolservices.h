@@ -12,6 +12,7 @@
 #include "tcommon.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,8 @@
 class TXshLevel;
 class TStageObjectSpline;
 class StrokeSelection;
+class TypeTool;
+class TypeToolWindow;
 
 //! Every answer comes through a function: before the question returns, as Qt's
 //! modal boxes do, or later. A tool must not count on either; what the answer
@@ -35,7 +38,7 @@ class StrokeSelection;
 //! Without an interface, nobody answers: every question is dismissed.
 class DVAPI TToolServices {
 public:
-  virtual ~TToolServices() {}
+  virtual ~TToolServices();
 
   //! \p answer gets the number of the button, from 1; 0: dismissed.
   //! \p defaultButton counts from 0.
@@ -57,6 +60,9 @@ public:
   //! gets the item's index; -1: dismissed.
   virtual void choose(const std::vector<std::wstring> &items, int current,
                       std::function<void(int item)> answer);
+
+  //! Tells the user, who has only to read it.
+  virtual void warn(const std::wstring &title, const std::wstring &text) {}
 
   //! A few words by the pointer, for a while.
   virtual void showHint(const std::wstring &text, int msecs) {}
@@ -93,6 +99,10 @@ public:
     return defaultValue;
   }
   virtual void saveFlag(const std::string &name, bool value) {}
+
+  //! The window of the type tool's text history (typetool.h), not open yet;
+  //! null: the interface has none.
+  virtual std::unique_ptr<TypeToolWindow> makeTypeToolWindow(TypeTool &tool);
 
   static TToolServices *instance();
   //! \p services must live as long as the program; nullptr: the default.

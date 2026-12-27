@@ -28,9 +28,11 @@ QT_DRAWING = {
     # application, which a native shell has its own of
     'tooloptions.cpp', 'tooloptions.h', 'tooloptionscontrols.cpp',
     'cursormanager.cpp', 'toolservicesqt.cpp', 'screenpicker.cpp', 'screenpicker.h',
+    # the type tool's window
+    'typetoolwindow.cpp',
     # what the tools put into a drawing, not on the viewer: the soft brush and
-    # a lasso as QPainter draws them, the outlines of the type tool
-    'toolrasterqt.cpp', 'typetool.cpp', 'typetooltext.cpp', 'typetooltext.h',
+    # a lasso as QPainter draws them
+    'toolrasterqt.cpp',
 }
 
 

@@ -17,3 +17,18 @@ tools/bench/palette_frames.py <tcomposer> [--scene 名字 ...] [--frames 96] [--
 - 第一遍的帧按解码后的像素算哈希：各变体、各线程数必须相同，否则比的不是同样的工作，摘要会写出来，退出码为 1。
 - 输出 `results.json`（每次的数据）和 `summary.txt`（中位数、加速比、变体之间省下的时间）。
 - 在 Python 的 venv 里跑（要 numpy、Pillow，`tools/setup/bootstrap.sh` 建的 `local/cache/venv`）。
+
+## `viewer_drags.sh`：画面区里拖动时一帧多久
+
+在 5K 大小的画面区里用画笔画、拖选区，同一帧用桌面的 OpenGL 和原生壳的 CPU 画布各画一遍，分段计时。结果和解读在 `doc/nexttoonz_phase3_canvas.md` 8.5 节。只在 macOS 上有。
+
+```
+ninja -C build/dev nexttoonz_drag_bench
+tools/bench/viewer_drags.sh build/dev/toonz/sources/tests/unit/tnztools_gl/nexttoonz_drag_bench \
+    <说明> [用例 ...]
+```
+
+- 不给用例就跑全部十个，约十分钟。每个用例一个进程，经 `tools/sandbox/run_app.py --guard-only`，碰不到真的设置。
+- 机器要空着：先看 `uptime`，别同时编译。结果在 `local/runs/bench-viewer_drags/<日期>_<说明>/results.txt`，开头和结尾各记一次负载。
+- 每行三个数：中位数、95% 分位、最长，单位毫秒。
+- `pictures/` 里是两条路各画的一张图，用来确认比的是同样的画面。

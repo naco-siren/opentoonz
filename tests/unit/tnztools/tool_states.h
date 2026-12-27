@@ -50,11 +50,6 @@ inline TImage::Type imageFor(TTool::ToolTargetType target) {
 const TTool::ToolTargetType V = TTool::VectorImage, T = TTool::ToonzImage,
                             R = TTool::RasterImage;
 
-// what registers with the option bars (tnztoolsqt): not in every program
-inline bool needsQt(const State &state) {
-  return state.tool == std::string(T_Type);
-}
-
 inline const std::vector<State> states = {
     {"v_selection_freehand", T_Selection, V, Drag, {{"Type:", L"Freehand"}}},
     {"v_selection_polyline", T_Selection, V, Clicks, {{"Type:", L"Polyline"}}},

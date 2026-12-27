@@ -14,6 +14,7 @@
 #include "toonz/preferences.h"
 #include "tsound.h"
 #include "tsystem.h"
+#include "ttextoutlines.h"
 #include "ttextservice.h"
 #include "tthread.h"
 #include "ttranslatabletext.h"
@@ -58,6 +59,7 @@ void TnzQt::installServices() {
   TSystem::setRecycleBinService(&moveFileToRecycleBinWithQt);
 #endif
   TTextService::setService(textServiceWithQt());
+  TTextOutlines::setService(textOutlinesWithQt());
   TFontParam::setDefaultFontProvider(&defaultFontWithQt);
   Preferences::setLevelFormatMatcher(&levelFormatMatchesWithQt);
   TSoundOutputDevice::setDeviceFormatService(&nearestQtDeviceFormat);

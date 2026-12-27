@@ -5,6 +5,11 @@
 
 #include "tcommon.h"
 
+class QPainterPath;
+namespace TTextOutlines {
+struct Path;
+}
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TNZQT_EXPORTS
@@ -42,6 +47,9 @@ DVAPI void nameApplication();
 //! app bundle cannot leave the tool waiting on the modal "reopen windows?"
 //! alert. Does nothing on other platforms. (TSystem's until step 20g.)
 DVAPI void disableWindowStateRestoration();
+
+//! The outline of a letter (ttextoutlines.h), y going down as Qt's does.
+DVAPI QPainterPath toQPainterPath(const TTextOutlines::Path &path);
 
 }  // namespace TnzQt
 

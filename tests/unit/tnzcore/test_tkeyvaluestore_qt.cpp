@@ -371,6 +371,35 @@ TEST_F(TKeyValueStoreQt, TypedValuesAreWrittenAsQSettingsWritesThem) {
   EXPECT_GT(n, 150);
 }
 
+TEST_F(TKeyValueStoreQt, AFileInUtf8IsAsQSettingsHasIt) {
+  ASSERT_TRUE(dir.isValid());
+  const QString a = path("utf8_a.ini"), b = path("utf8_b.ini");
+  const std::wstring text = L"\u6f22\u5b57, \"\u00e9\"\nand \U0001f600; =\\";
+  {
+    QSettings s(a, QSettings::IniFormat);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    s.setIniCodec("UTF-8");
+#endif
+    s.beginWriteArray("History");
+    s.setArrayIndex(0);
+    s.setValue("Source", QString::fromStdWString(text));
+    s.endArray();
+  }
+  {
+    std::unique_ptr<TKeyValueStore> s =
+        TKeyValueStore::open(TFilePath(b.toStdWString()));
+    s->useUtf8();
+    s->setStringValue("History/1/Source", text);
+    s->setIntValue("History/size", 1);
+  }
+  EXPECT_EQ(readAll(a), readAll(b));
+  EXPECT_TRUE(readAll(b).contains("\xe6\xbc\xa2")) << "as it is";
+  std::unique_ptr<TKeyValueStore> s =
+      TKeyValueStore::open(TFilePath(a.toStdWString()));
+  s->useUtf8();
+  EXPECT_EQ(s->stringValue("History/1/Source"), text);
+}
+
 TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
   ASSERT_TRUE(dir.isValid());
   const QString file = path("typed.ini");

@@ -1,5 +1,9 @@
 #include "tools/toolservices.h"
 
+#include "typetool.h"
+
+TToolServices::~TToolServices() {}
+
 void TToolServices::ask(const std::wstring &, const std::vector<std::wstring> &,
                         int, std::function<void(int)> answer) {
   answer(0);
@@ -13,6 +17,10 @@ void TToolServices::askRemembered(const RememberedQuestion &,
 void TToolServices::choose(const std::vector<std::wstring> &, int,
                            std::function<void(int)> answer) {
   answer(-1);
+}
+
+std::unique_ptr<TypeToolWindow> TToolServices::makeTypeToolWindow(TypeTool &) {
+  return nullptr;
 }
 
 //-----------------------------------------------------------------------------

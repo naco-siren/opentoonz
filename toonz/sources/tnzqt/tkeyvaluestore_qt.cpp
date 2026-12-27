@@ -30,6 +30,12 @@ public:
       : m_settings(QString::fromStdWString(path.getWideString()),
                    QSettings::IniFormat) {}
 
+  void useUtf8() override {
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    m_settings.setIniCodec("UTF-8");
+#endif
+  }
+
   bool contains(const std::string &key) const override {
     return m_settings.contains(qKey(key));
   }

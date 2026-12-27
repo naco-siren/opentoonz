@@ -5,6 +5,7 @@
 // state to a process, with --gtest_filter: see the end of the test),
 // NEXTTOONZ_TOOL_PICTURES=<folder> the texts.
 
+#include "fake_letters.h"
 #include "tool_states.h"
 #include "tools_test_env.h"
 
@@ -97,7 +98,7 @@ public:
 
 TEST_P(ToolRecords, AsRecorded) {
   const State &state = GetParam();
-  if (needsQt(state)) GTEST_SKIP() << "with the option bars, in tnztoolsqt";
+  if (state.tool == std::string(T_Type)) FakeLetters::install();
   open(sceneFor(state.target));
   use(state.tool, state.target);
   if (HasFatalFailure()) return;

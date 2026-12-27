@@ -641,7 +641,14 @@ struct Driver : QObject {
       if (!viewer() || !app()->getActiveViewer()) { say("NO XSHEET OR SCENE VIEWER"); _exit(4); }
       // The viewer learns the size of a pixel, which the vector brush smooths by, when it paints;
       // a window behind others may not have painted yet.
-      if (auto *x = dynamic_cast<SceneViewer *>(app()->getActiveViewer())) x->grabFramebuffer();
+      // And always the same view: by itself the viewer fits the camera to its size, which goes by the
+      // display that is the main one.
+      if (auto *x = dynamic_cast<SceneViewer *>(app()->getActiveViewer())) {
+        const TAffine view = TScale(2 * x->devicePixelRatioF());
+        for (int mode : {SceneViewer::SCENE_VIEWMODE, SceneViewer::LEVEL_VIEWMODE}) x->setViewMatrix(view, mode);
+        x->grabFramebuffer();
+        fprintf(stderr, "driver: viewer %d x %d, a pixel of %g\n", x->width(), x->height(), x->getPixelSize());
+      }
       listen();
       whole.restart();  // a slow launch does not count against the steps
       say("START"); changes(); at = 0; quiet.restart(); return;

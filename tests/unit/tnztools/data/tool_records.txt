@@ -79,4 +79,5 @@ v_selection_level 8a68fa7c81062d12
 v_selection_polyline 351b917bfb74ad7f
 v_tape 3bb4211e3282e458
 v_tape_rect 2484c8024c99834f
+v_type 67354dc0b04b8e06
 v_zoom c518e9c7fab563b3

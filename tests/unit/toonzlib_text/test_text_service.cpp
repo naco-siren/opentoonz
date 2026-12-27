@@ -10,16 +10,20 @@
 
 #include "tfilepath.h"
 #include "traster.h"
+#include "ttextoutlines.h"
 #include "ttextservice.h"
 
 #include <QColor>
 #include <QDateTime>
 #include <QFont>
+#include <QFontDatabase>
 #include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QImage>
 #include <QLocale>
 #include <QPainter>
+#include <QPainterPath>
+#include <QRawFont>
 #include <QString>
 #include <QTransform>
 
@@ -183,6 +187,40 @@ TEST(TextService, TextBoundsAreQFontMetrics) {
       EXPECT_EQ(want, QRect(got.x, got.y, got.width, got.height)) << text;
     }
   }
+}
+
+// Not only its being bold or italic: a family may have a light one, a
+// condensed one...
+TEST(TextOutlines, ALetterIsOfTheStyleItself) {
+  const TTextOutlines::Service *service = TTextOutlines::service();
+  ASSERT_TRUE(service);
+  const QFontDatabase fonts;
+  int looked = 0;
+  for (const std::wstring &family : service->families()) {
+    const std::vector<std::wstring> styles = service->styles(family);
+    if (looked > 40) break;
+    for (const std::wstring &style : styles) {
+      const QRawFont raw =
+          QRawFont::fromFont(fonts.font(QString::fromStdWString(family),
+                                        QString::fromStdWString(style), 50));
+      const QVector<quint32> glyphs = raw.glyphIndexesForString("R");
+      if (glyphs.isEmpty() || !glyphs[0]) continue;
+      const QPainterPath wanted = raw.pathForGlyph(glyphs[0]);
+      const TTextOutlines::Path path =
+          service->font(family, style, 50)->outline(L'R');
+      const QString name = QString::fromStdWString(family + L" " + style);
+      if (path.isEmpty() || wanted.isEmpty()) {
+        EXPECT_EQ(path.isEmpty(), wanted.isEmpty()) << name.toStdString();
+        continue;
+      }
+      EXPECT_EQ(path.elements[0].p.x, wanted.elementAt(0).x)
+          << name.toStdString();
+      EXPECT_EQ(path.elements[0].p.y, -wanted.elementAt(0).y)
+          << name.toStdString();
+      ++looked;
+    }
+  }
+  EXPECT_GT(looked, 0);
 }
 
 TEST(TextService, ReadImageIsQImages) {

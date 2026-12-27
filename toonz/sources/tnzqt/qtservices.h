@@ -21,6 +21,9 @@ struct TTranslatableText;
 namespace TTextService {
 class Service;
 }
+namespace TTextOutlines {
+class Service;
+}
 
 std::unique_ptr<TKeyValueStore> openQSettingsStore(const TFilePath &path);
 std::wstring translateWithQt(const TTranslatableText &text);
@@ -34,6 +37,7 @@ std::vector<std::wstring> standardLocationsWithQt(
     TSystem::StandardLocation which, bool writable);
 void moveFileToRecycleBinWithQt(const TFilePath &fp);  // Linux only
 TTextService::Service *textServiceWithQt();
+TTextOutlines::Service *textOutlinesWithQt();
 std::wstring defaultFontWithQt();
 bool levelFormatMatchesWithQt(const std::wstring &pattern,
                               const std::wstring &path);
