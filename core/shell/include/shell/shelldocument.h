@@ -67,6 +67,10 @@ public:
   //! The scene may be let go: it is saved, or the user does not want it to be.
   bool mayLeave();
 
+  //! The program ends: the scene goes, and with it the folder of one that was
+  //! never saved. Nobody is asked.
+  void close();
+
   bool isModified() const;
   std::wstring name() const;
 

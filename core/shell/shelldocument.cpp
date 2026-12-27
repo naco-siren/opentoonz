@@ -347,6 +347,15 @@ bool ShellDocument::writeLevels() {
 
 //-----------------------------------------------------------------------------
 
+void ShellDocument::close() {
+  if (!scene()) return;
+  letGoOfScene();
+  m_app.getCurrentScene()->setScene(nullptr);
+  m_app.disposeOfOldScene();
+}
+
+//-----------------------------------------------------------------------------
+
 bool ShellDocument::undo() {
   if (m_isSaving) return false;
   TTool *tool = m_app.getCurrentTool()->getTool();
