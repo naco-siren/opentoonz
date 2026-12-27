@@ -2,7 +2,7 @@
 # The local full run on macOS: the three ctest suites, then every appdrive
 # case checked against its record.
 #
-#   tools/full_run.sh [--no-build] [--skip-appdrive]
+#   tools/full_run.sh [--no-build] [--skip-appdrive | --only-appdrive]
 #
 # Builds and tests, in this checkout's build/ (the presets of CMakePresets.json:
 # cmake --preset <name> makes them):
@@ -21,14 +21,16 @@
 # To keep the tests off the settings in use, run the suites under the write
 # protection, without a time limit, and appdrive (which has its own) after:
 #   tools/sandbox/run_app.py --timeout 0 --guard-only -- tools/full_run.sh --skip-appdrive
+#   tools/full_run.sh --only-appdrive      (what the dev preset has built)
 
 set -o pipefail  # not -u: bash 3.2 (macOS) takes an empty "$@" for unbound
-build=1 appdrive=1
+build=1 appdrive=1 suites=1
 for a in "$@"; do
   case $a in
     --no-build) build=0 ;;
     --skip-appdrive) appdrive=0 ;;
-    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --only-appdrive) suites=0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -60,6 +62,7 @@ suite() {  # suite <build dir> <name> <env...>
   [ $rc = 0 ] || failed="$failed $name"
 }
 
+if [ $suites = 1 ]; then
 suite noqt noqt
 suite noqt-tsan tsan TSAN_OPTIONS=halt_on_error=1
 suite dev qt QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
@@ -82,6 +85,7 @@ if [ -d "$repo/build/dev" ]; then
   echo "links: rc $rc"; tail -5 "$out/links.log"
   [ $rc = 0 ] || failed="$failed links"
 fi
+fi  # the suites
 
 if [ $appdrive = 1 ]; then
   app=$repo/build/dev/toonz/sources/toonz/NextToonz.app
