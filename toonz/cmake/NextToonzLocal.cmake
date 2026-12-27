@@ -87,8 +87,9 @@ else()
         else()
             set(_nt_arch x64)
         endif()
-        # bootstrap.sh's layout, then the one made by hand before layout step 0
-        foreach(_nt_dir "${_nt_cache}/skia-pack/${_nt_v_skia_release}/${_nt_arch}"
+        # skia_pack.sh's layout, then the one made by hand before layout step 0
+        # (the same two as tools/setup/skia_pack_dir.sh)
+        foreach(_nt_dir "${_nt_cache}/skia-pack/${_nt_v_skia_release}/${_nt_arch}/Skia-${_nt_v_skia_release}-macos-Release-${_nt_arch}"
                         "${_nt_cache}/skia-pack/${_nt_v_skia_release}/macos-Release-${_nt_arch}")
             file(GLOB _nt_lib "${_nt_dir}/out/*/libskia.a")
             if(_nt_lib)

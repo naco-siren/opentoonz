@@ -8,7 +8,8 @@
 # Run from anywhere in the checkout. <skia-pack dir> is the unpacked
 # skia-pack for the simulator of this Mac (iosSim-Release-x64 on Intel,
 # iosSim-Release-arm64 on Apple Silicon); by default NEXTTOONZ_IOS_SKIA, or
-# skia-pack/iosSim-Release-<arch> next to the checkout. --build-only stops
+# the one in the machine-local cache that every worktree shares
+# (tools/setup/skia_pack_dir.sh). --build-only stops
 # after making the app (CI). NEXTTOONZ_IOS_SIMULATOR picks the simulator
 # (a name or UDID); by default our own, "NextToonz iPad", made if it is not
 # there (simulator.sh). If the script started it, it waits for the return key
@@ -23,7 +24,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 build_only=0
 if [ "${1:-}" = --build-only ]; then build_only=1; shift; fi
 arch=$(uname -m)
-skia=${1:-${NEXTTOONZ_IOS_SKIA:-$root/../skia-pack/iosSim-Release-$([ "$arch" = x86_64 ] && echo x64 || echo arm64)}}
+skia=${1:-${NEXTTOONZ_IOS_SKIA:-}}
 work=${NEXTTOONZ_IOS_DEMO_WORK:-$root/build/ios-demo}
 
 fail() {
@@ -40,12 +41,22 @@ command -v xcrun > /dev/null ||
 xcrun --sdk iphonesimulator --show-sdk-path > /dev/null 2>&1 ||
   fail "Xcode 里没有 iOS 模拟器的 SDK。" \
        "打开 Xcode > Settings（设置）> Components（组件），装上 iOS 平台；装好后再运行一次本脚本。"
+if [ -z "$skia" ]; then
+  skia_arch=iosSim-$([ "$arch" = x86_64 ] && echo x64 || echo arm64)
+  skia=$("$root/tools/setup/skia_pack_dir.sh" "$skia_arch" 2>&1) ||
+    fail "本机的共用缓存里没有 iOS 模拟器用的 Skia 预编译包。" \
+         "在终端运行下面这一行（从 GitHub 下载 30 到 60 MB，放进共用缓存），然后再运行一次本脚本：
+$(tail -n 1 <<< "$skia")"
+fi
 ls "$skia"/out/*/libskia.a > /dev/null 2>&1 ||
-  fail "找不到 iOS 模拟器用的 Skia 预编译包（skia-pack）：$skia" \
-       "用 ci-scripts/skia/skia_pack.sh 取一份（会下载），或者把它的目录作为参数传给本脚本。"
-[ -f "$root/thirdparty/tiff-4.0.3/libtiff/tif_config.h" ] ||
-  fail "仓库里的 libtiff 还没配置过（桌面构建会做这一步）。" \
-       "在 thirdparty/tiff-4.0.3 里运行 ./configure，或者先照常编一次桌面版。"
+  fail "指定的目录里没有 Skia 预编译包（skia-pack）：$skia" \
+       "核对参数或 NEXTTOONZ_IOS_SKIA；都不给，就用本机共用缓存里的那一份。"
+tiff_config=$root/thirdparty/tiff-4.0.3/libtiff/tif_config.h
+if [ ! -f "$tiff_config" ] || grep -qE '^#define (LZMA|JBIG)_SUPPORT' "$tiff_config"; then
+  fail "这个检出里的 libtiff 还没配置过，或者配置带上了 iPad 没有的库（lzma、jbig）。" \
+       "在终端运行下面这一行（一两分钟，不下载），然后再运行一次本脚本：
+  (cd $(printf %q "$root/thirdparty/tiff-4.0.3") && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-lzma --disable-jbig && make)"
+fi
 
 # --- the core, as the iPad tests build it, and the app
 echo "编核心（第一次要几分钟，之后只编改过的）……"

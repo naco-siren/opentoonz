@@ -20,6 +20,11 @@ work=${1:?usage: $0 <work dir> <toonzlib tests with Qt> [<without Qt>]}
 withqt=$2
 noqt=${3:-}
 app=${NEXTTOONZ_IOS_DEMO_WORK:-$root/build/ios-demo}/NextToonzDemo.app
+[ -d "$app" ] || {
+  echo "no demo shell in $app; this builds it:" >&2
+  printf '  %q --build-only\n' "$root/tools/ios/run_demo.sh" >&2
+  exit 1
+}
 mkdir -p "$work"
 work=$(cd "$work" && pwd)
 rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"

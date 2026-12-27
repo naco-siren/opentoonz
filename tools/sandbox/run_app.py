@@ -170,8 +170,11 @@ def main() -> int:
         if args.stuff is None:
             shutil.copytree(REPO / "stuff", stuff, symlinks=True)
             # with the translations its build compiled, which are in the build
-            # directory, laid out as stuff/ is (doc/nexttoonz_layout.md, step 4b)
-            built = next((d / "stuff" for d in program.parents if (d / "CMakeCache.txt").exists()), None)
+            # directory, laid out as stuff/ is (doc/nexttoonz_layout.md, step 4b);
+            # a snapshot of a build (local/snapshots) has them next to the bundle
+            bundle = next((d for d in program.parents if d.suffix == ".app"), None)
+            built = next((d / "stuff" for d in program.parents
+                          if (d / "CMakeCache.txt").exists() or (bundle and d == bundle.parent and (d / "stuff").is_dir())), None)
             if built and built.is_dir():
                 shutil.copytree(built, stuff, symlinks=True, dirs_exist_ok=True)
         elif not stuff.is_dir():

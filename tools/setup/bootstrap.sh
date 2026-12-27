@@ -4,6 +4,7 @@
 #
 #   cache/venv/                         Python venv with numpy and Pillow (golden scripts, A/B tools)
 #   cache/skia-pack/<release>/<arch>/   JetBrains skia-pack, via ci-scripts/skia/skia_pack.sh
+#                                       (tools/setup/skia_pack_dir.sh finds one)
 #   cache/vcpkg/  cache/vcpkg-bincache/ vcpkg at the pinned commit (Linux-style Skia builds)
 #   cache/opencv/<x.y>-static-x64/      static OpenCV, versions.env (only with --opencv: about 4 minutes)
 #
@@ -18,8 +19,8 @@
 # Usage: tools/setup/bootstrap.sh [--root DIR] [--skia ARCHS] [--no-vcpkg] [--opencv] [--tiff] [--check]
 #   --root DIR    the local root (default: $NEXTTOONZ_LOCAL, else local/ in the main checkout,
 #                 found through git's common dir, so every worktree uses the same one)
-#   --skia ARCHS  comma-separated skia_pack.sh archs (default: the host's, plus iosSim-x64
-#                 on an Intel Mac); "none" to skip
+#   --skia ARCHS  comma-separated skia_pack.sh archs (default: the host's and the
+#                 iPad simulator's on this Mac); "none" to skip
 #   --no-vcpkg    skip vcpkg
 #   --opencv      also build the static OpenCV
 #   --tiff        also build the bundled libtiff in this checkout
@@ -52,7 +53,7 @@ while [ $# -gt 0 ]; do
         --opencv) want_opencv=1; shift ;;
         --tiff) want_tiff=1; shift ;;
         --check) check_only=1; shift ;;
-        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -69,14 +70,14 @@ echo "local root: $root"
 if [ "$skia_archs" = default ]; then
     case "$(uname -s)-$(uname -m)" in
         Darwin-x86_64) skia_archs=x64,iosSim-x64 ;;
-        Darwin-arm64)  skia_archs=arm64 ;;
+        Darwin-arm64)  skia_archs=arm64,iosSim-arm64 ;;
         *)             skia_archs=none ;;   # Linux gets Skia from vcpkg (ci-scripts/skia/vcpkg_skia.sh)
     esac
 fi
 
 status() { printf '  %-34s %s\n' "$1" "$2"; }
 present() { [ -e "$1" ] || [ -L "$1" ]; }
-skia_old_name() { case "$1" in x64) echo macos-Release-x64 ;; arm64) echo macos-Release-arm64 ;; iosSim-x64) echo iosSim-Release-x64 ;; esac; }
+skia_old_name() { case "$1" in x64) echo macos-Release-x64 ;; arm64) echo macos-Release-arm64 ;; iosSim-*) echo "iosSim-Release-${1#iosSim-}" ;; ios-arm64) echo ios-Release-arm64 ;; esac; }
 
 # --- tools on PATH ------------------------------------------------------------
 echo "tools:"
@@ -207,11 +208,13 @@ fi
 # --- bundled libtiff, in this checkout -----------------------------------------------
 if [ "$want_tiff" = 1 ]; then
     echo "libtiff:"
+    # as CI configures it; Homebrew's xz would be found otherwise, which the
+    # iPad does not have
     tiff=$src/thirdparty/tiff-4.0.3
     if [ -f "$tiff/libtiff/.libs/libtiff.a" ]; then
         status libtiff "present in $tiff"
     else
-        (cd "$tiff" && CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-jbig > config.log.bootstrap 2>&1 \
+        (cd "$tiff" && CFLAGS='-fPIC' CXXFLAGS='-fPIC' ./configure --disable-lzma --disable-jbig > config.log.bootstrap 2>&1 \
             && make -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" > make.log.bootstrap 2>&1) \
             || { echo "libtiff build failed; see $tiff/*.log.bootstrap" >&2; exit 1; }
         status libtiff "built in $tiff"
@@ -227,6 +230,6 @@ present "$opencv_dir" && echo "  -DOpenCV_DIR=$opencv_dir/lib/cmake/opencv4"
 for e in ${skia_dirs[@]+"${skia_dirs[@]}"}; do
     case "$e" in
         x64=*|arm64=*) echo "  -DWITH_SKIA=ON -DNEXTTOONZ_SKIA_PACK_DIR=${e#*=}" ;;
-        iosSim-x64=*)  echo "  (iPad simulator tests: tests/unit/tnzcore/run_ios_noqt.sh with ${e#*=})" ;;
+        iosSim-*=*)    echo "  (the iPad simulator's: tools/ios/run_demo.sh finds it by itself)" ;;
     esac
 done
