@@ -200,7 +200,7 @@ texts button Delete Entry
   texts entry 03: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
 texts button Delete Entry
 texts kept
-  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=Markdown\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Arial\n3\\FontSize=40\n3\\FontStyle=Regular\n3\\Format=PlainText\n3\\PreserveLineBreaks=true\n3\\Source=another\n4\\FontFamily=Arial\n4\\FontSize=70\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=first\\nsecond line\n5\\FontFamily=Arial\n5\\FontSize=70\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=first\\nsecond line\nsize=4\n
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=Markdown\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Arial\n3\\FontSize=40\n3\\FontStyle=Regular\n3\\Format=PlainText\n3\\PreserveLineBreaks=true\n3\\Source=another\n4\\FontFamily=Arial\n4\\FontSize=70\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=first\\nsecond line\nsize=4\n
 texts button Clear History
   ASKED QMessageBox '': Remove all saved Type Tool text entries? [&Yes][&No]
 reply &Yes
@@ -213,7 +213,7 @@ texts button Clear History
   - texts entry 03
   texts entries: 0, row -1
 texts kept
-  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=Markdown\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Arial\n3\\FontSize=40\n3\\FontStyle=Regular\n3\\Format=PlainText\n3\\PreserveLineBreaks=true\n3\\Source=another\n4\\FontFamily=Arial\n4\\FontSize=70\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=first\\nsecond line\n5\\FontFamily=Arial\n5\\FontSize=70\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=first\\nsecond line\nsize=0\n
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\nsize=0\n
 texts button Delete Entry
 file history.json
 texts button Load History...
@@ -340,7 +340,7 @@ texts button Load History...
   ANSWER bad5.json
   ASKED QMessageBox '': The history file contains invalid UTF-8 text. [OK]
 texts kept
-  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=true\nSource=good �� bad\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Arial\n1\\FontSize=30\n1\\FontStyle=Regular\n1\\Format=PlainText\n1\\PreserveLineBreaks=true\n1\\Source=from elsewhere\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=PlainText\n2\\PreserveLineBreaks=false\n2\\Source=on the canvas\n3\\FontFamily=Courier New\n3\\FontSize=27\n3\\FontStyle=Bold\n3\\Format=PlainText\n3\\PreserveLineBreaks=false\n3\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n4\\FontFamily=Courier New\n4\\FontSize=27\n4\\FontStyle=Bold\n4\\Format=Markdown\n4\\PreserveLineBreaks=false\n4\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n5\\FontFamily=Arial\n5\\FontSize=40\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=another\n6\\FontFamily=Arial\n6\\FontSize=70\n6\\FontStyle=Regular\n6\\Format=PlainText\n6\\PreserveLineBreaks=true\n6\\Source=first\\nsecond line\nsize=1\n
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=true\nSource=good �� bad\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Arial\n1\\FontSize=30\n1\\FontStyle=Regular\n1\\Format=PlainText\n1\\PreserveLineBreaks=true\n1\\Source=from elsewhere\nsize=1\n
 texts button Close
   texts: hidden
 tool T_Brush
