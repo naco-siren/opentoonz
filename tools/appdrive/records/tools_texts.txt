@@ -1,0 +1,351 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/stage_showcase.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file d4f749d8
+  history: 0 of 0
+  level vec_markers: type 10 path +drawings/vec_markers.pli dirty 0 | 1=v1-74be1d4d 2=v1-ff44fc0c 3=v2-9e6a5a73 4=v1-f850bf35 5=v2-ea82e419 6=v3-a1d6a28b 7=v4-17763552
+  scene: dirty 0
+  selection: none
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+newlevel vector texts 1 3 1 1
+  returned true
+  signals cast column levelSwitched*2 object scene*9 xsheet
+  current: row 0 column 1 scene level texts object Col2 sheet top
+  file 70987bcc
+  history: 1 of 1 0 Create Level texts at Column 2
+  level texts: type 10 path +drawings/texts.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 20 frames 12
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:texts.1 1:texts.2 2:texts.3
+  top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 11: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 12: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 13: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 14: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 15: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 16: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+tool T_Type
+texts button Close
+  returned no window
+option Text History=1
+  texts: shown
+  texts buttons: Import Text... | Save Text... | Save to History (off) | Close | Load History... | Save History... | Delete Entry | Clear History
+  texts choices: Academy Engraved LET | Plain | 70 | Plain Text [x] (off)
+  texts entries: 0, row -1
+  texts preview: 200x100 dd76c9b6
+  texts tab: Source
+  texts text:
+texts kept
+  returned [%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n
+texts font Arial
+  texts choices: Arial | Regular | 70 | Plain Text [x] (off)
+texts text first\nsecond line
+  texts buttons: Import Text... | Save Text... | Save to History | Close | Load History... | Save History... | Delete Entry | Clear History
+  texts preview: 490x200 30081dc4
+  texts text: first\nsecond line
+texts tab Preview
+  texts tab: Preview
+texts button Save to History
+  texts entries: 1, row 0
+  texts entry 00: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+texts size 40
+  texts choices: Arial | Regular | 40 | Plain Text [x] (off)
+  texts preview: 290x125 4c81411b
+texts text another
+  texts preview: 203x100 427db3d2
+  texts text: another
+texts button Save to History
+  texts entries: 2, row 0
+  texts entry 00: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 01: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+texts kept
+  returned [Draft]\nFontFamily=Arial\nFontSize=40\nFontStyle=Regular\nFormat=PlainText\nPreserveLineBreaks=true\nSource=another\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Arial\n1\\FontSize=40\n1\\FontStyle=Regular\n1\\Format=PlainText\n1\\PreserveLineBreaks=true\n1\\Source=another\n2\\FontFamily=Arial\n2\\FontSize=70\n2\\FontStyle=Regular\n2\\Format=PlainText\n2\\PreserveLineBreaks=true\n2\\Source=first\\nsecond line\nsize=2\n
+texts row 1
+  texts choices: Arial | Regular | 70 | Plain Text [x] (off)
+  texts entries: 2, row 1
+  texts preview: 490x200 30081dc4
+  texts tab: Source
+  texts text: first\nsecond line
+texts row 0
+  texts choices: Arial | Regular | 40 | Plain Text [x] (off)
+  texts entries: 2, row 0
+  texts preview: 203x100 427db3d2
+  texts text: another
+texts font Courier New
+  texts choices: Courier New | Regular | 40 | Plain Text [x] (off)
+  texts preview: 240x100 aafce3e3
+texts style Bold
+  texts choices: Courier New | Bold | 40 | Plain Text [x] (off)
+  texts preview: 243x100 57670e87
+texts size 27
+  texts choices: Courier New | Bold | 27 | Plain Text [x] (off)
+  texts preview: 200x100 fc1cfc7e
+texts size 0
+texts format Markdown
+  texts choices: Courier New | Bold | 27 | Markdown [x]
+texts text \x23 Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
+  texts preview: 417x342 2e65b865
+  texts text: # Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
+texts tab Preview
+  texts tab: Preview
+texts linebreaks 0
+  texts choices: Courier New | Bold | 27 | Markdown [ ]
+  texts preview: 628x277 2c089289
+texts button Save to History
+  texts entries: 3, row 0
+  texts entry 00: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 01: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 02: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+texts format Plain Text
+  texts choices: Courier New | Bold | 27 | Plain Text [ ] (off)
+  texts preview: 540x296 f28ea746
+press l - -200,60
+key Escape -
+  returned wanted, taken
+  signals level
+  history: 2 of 2 0 Type Tool   Level : texts  Frame : 1
+  level texts: type 10 path +drawings/texts.pli dirty 1 | 1=v62-e3327d32 2=v0-d41d8cd9 3=v0-d41d8cd9
+  texts entries: 4, row 0
+  texts entry 00: [Courier New, Bold, 27] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 01: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 02: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 03: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+press l - 0,-60
+texts text on the canvas
+  texts preview: 301x100 b60ca019
+  texts text: on the canvas
+press l - 100,120
+  signals level
+  history: 3 of 3 0 Type Tool   Level : texts  Frame : 1
+  level texts: type 10 path +drawings/texts.pli dirty 1 | 1=v77-98ac624a 2=v0-d41d8cd9 3=v0-d41d8cd9
+  texts entries: 5, row 0
+  texts entry 00: [Courier New, Bold, 27] on the canvas <on the canvas\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 01: [Courier New, Bold, 27] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 02: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 03: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 04: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+key Escape -
+  returned wanted, taken
+  signals level
+  history: 4 of 4 0 Type Tool   Level : texts  Frame : 1
+  level texts: type 10 path +drawings/texts.pli dirty 1 | 1=v92-0a5d6011 2=v0-d41d8cd9 3=v0-d41d8cd9
+undo
+  signals xsheet
+  history: 3 of 4 0 Type Tool   Level : texts  Frame : 1
+  level texts: type 10 path +drawings/texts.pli dirty 1 | 1=v77-98ac624a 2=v0-d41d8cd9 3=v0-d41d8cd9
+file saved.txt
+texts button Save Text...
+  ASKED where to save 'Save Text Source': text.txt [Plain text (*.txt)][Markdown (*.md *.markdown)] suffix 'txt'
+  ANSWER saved.txt
+read saved.txt
+  returned on the canvas
+texts button Save Text...
+  ASKED where to save 'Save Text Source': text.txt [Plain text (*.txt)][Markdown (*.md *.markdown)] suffix 'txt'
+file history.json
+texts button Save History...
+  ASKED where to save 'Save Text History': type-tool-history.json [Type Tool history (*.json)] suffix 'json'
+  ANSWER history.json
+read history.json
+  returned {\n    "entries": [\n        {\n            "font": {\n                "family": "Courier New",\n                "size": "27",\n                "style": "Bold"\n            },\n            "format": "PlainText",\n            "preserveLineBreaks": false,\n            "source": "on the canvas"\n        },\n        {\n            "font": {\n                "family": "Courier New",\n                "size": "27",\n                "style": "Bold"\n            },\n            "format": "PlainText",\n            "preserveLineBreaks": false,\n            "source": "# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two"\n        },\n        {\n            "font": {\n                "family": "Courier New",\n                "size": "27",\n                "style": "Bold"\n            },\n            "format": "Markdown",\n            "preserveLineBreaks": false,\n            "source": "# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two"\n        },\n        {\n            "font": {\n                "family": "Arial",\n                "size": "40",\n                "style": "Regular"\n            },\n            "format": "PlainText",\n            "preserveLineBreaks": true,\n            "source": "another"\n        },\n        {\n            "font": {\n                "family": "Arial",\n                "size": "70",\n                "style": "Regular"\n            },\n            "format": "PlainText",\n            "preserveLineBreaks": true,\n            "source": "first\\nsecond line"\n        }\n    ],\n    "format": "OpenToonzTypeToolHistory",\n    "version": 1\n}\n
+file history.json
+reply &Yes
+texts button Save History...
+  ASKED where to save 'Save Text History': type-tool-history.json [Type Tool history (*.json)] suffix 'json'
+  ANSWER history.json
+  ASKED QMessageBox '': history.json already exists. Do you want to replace it? [&Yes][&No]
+  ANSWER &Yes
+texts row 1
+  texts entries: 5, row 1
+  texts preview: 540x296 f28ea746
+  texts tab: Source
+  texts text: # Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
+texts button Delete Entry
+  - texts entry 04
+  texts entries: 4, row -1
+  texts entry 01: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 02: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 03: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+texts button Delete Entry
+texts kept
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=Markdown\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Arial\n3\\FontSize=40\n3\\FontStyle=Regular\n3\\Format=PlainText\n3\\PreserveLineBreaks=true\n3\\Source=another\n4\\FontFamily=Arial\n4\\FontSize=70\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=first\\nsecond line\n5\\FontFamily=Arial\n5\\FontSize=70\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=first\\nsecond line\nsize=4\n
+texts button Clear History
+  ASKED QMessageBox '': Remove all saved Type Tool text entries? [&Yes][&No]
+reply &Yes
+texts button Clear History
+  ASKED QMessageBox '': Remove all saved Type Tool text entries? [&Yes][&No]
+  ANSWER &Yes
+  - texts entry 00
+  - texts entry 01
+  - texts entry 02
+  - texts entry 03
+  texts entries: 0, row -1
+texts kept
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=Markdown\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Arial\n3\\FontSize=40\n3\\FontStyle=Regular\n3\\Format=PlainText\n3\\PreserveLineBreaks=true\n3\\Source=another\n4\\FontFamily=Arial\n4\\FontSize=70\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=first\\nsecond line\n5\\FontFamily=Arial\n5\\FontSize=70\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=first\\nsecond line\nsize=0\n
+texts button Delete Entry
+file history.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER history.json
+  texts entries: 5, row -1
+  texts entry 00: [Courier New, Bold, 27] on the canvas <on the canvas\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 01: [Courier New, Bold, 27] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 02: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 03: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 04: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+texts kept
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=false\nSource=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Courier New\n1\\FontSize=27\n1\\FontStyle=Bold\n1\\Format=PlainText\n1\\PreserveLineBreaks=false\n1\\Source=on the canvas\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=PlainText\n2\\PreserveLineBreaks=false\n2\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n3\\FontFamily=Courier New\n3\\FontSize=27\n3\\FontStyle=Bold\n3\\Format=Markdown\n3\\PreserveLineBreaks=false\n3\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n4\\FontFamily=Arial\n4\\FontSize=40\n4\\FontStyle=Regular\n4\\Format=PlainText\n4\\PreserveLineBreaks=true\n4\\Source=another\n5\\FontFamily=Arial\n5\\FontSize=70\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=first\\nsecond line\nsize=5\n
+write plain.txt \xef\xbb\xbfone\r\ntwo\rthree
+file plain.txt
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER plain.txt
+  texts choices: Courier New | Bold | 27 | Plain Text [x] (off)
+  texts preview: 200x124 2dde2f9e
+  texts text: one\ntwo\nthree
+write marked.md \x23\x23 Small\n\n1. first\n2. second
+file marked.md
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER marked.md
+  texts choices: Courier New | Bold | 27 | Markdown [x]
+  texts preview: 218x195 4df990d7
+  texts tab: Preview
+  texts text: ## Small\n\n1. first\n2. second
+texts tab Source
+  texts tab: Source
+write broken.txt good \xff\xfe bad
+file broken.txt
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER broken.txt
+  ASKED QMessageBox '': The file contains invalid UTF-8 data. Invalid characters will be replaced. Continue? [&Yes][&No]
+file broken.txt
+reply &Yes
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER broken.txt
+  ASKED QMessageBox '': The file contains invalid UTF-8 data. Invalid characters will be replaced. Continue? [&Yes][&No]
+  ANSWER &Yes
+  texts choices: Courier New | Bold | 27 | Plain Text [x] (off)
+  texts preview: 262x100 f19f5564
+  texts text: good �� bad
+fill big.txt 1048577
+file big.txt
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER big.txt
+  ASKED QMessageBox '': This file is larger than 1 MB and may be slow to convert to Type Tool geometry. Import it anyway? [&Yes][&No]
+file nowhere.txt
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+  ANSWER nowhere.txt
+  ASKED QMessageBox '': nowhere.txt File not found. Please verify the correct file name was given. [OK]
+  ASKED for a file 'Import Text Document': nowhere.txt [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+texts button Import Text...
+  ASKED for a file 'Import Text Document':  [Text documents (*.txt *.md *.markdown)][Plain text (*.txt)][Markdown (*.md *.markdown)] suffix ''
+write other.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":"from elsewhere","format":"PlainText","preserveLineBreaks":true,"font":{"family":"Arial","style":"Regular","size":"30"}}]}
+file other.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER other.json
+  ASKED QMessageBox '': Merge the loaded entries into Recent Text, or replace the saved listing? | Merge puts loaded entries first and keeps up to 20 entries. Your current text is kept. [Merge][Replace][Cancel]
+file other.json
+reply Merge
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER other.json
+  ASKED QMessageBox '': Merge the loaded entries into Recent Text, or replace the saved listing? | Merge puts loaded entries first and keeps up to 20 entries. Your current text is kept. [Merge][Replace][Cancel]
+  ANSWER Merge
+  texts entries: 6, row -1
+  texts entry 00: [Arial, Regular, 30] from elsewhere <from elsewhere\n\nFont: Arial\nStyle: Regular\nSize: 30>
+  texts entry 01: [Courier New, Bold, 27] on the canvas <on the canvas\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 02: [Courier New, Bold, 27] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 03: [Courier New, Bold, 27] [MD] # Title↵↵plain **bold** *slanted*↵next line↵↵- one↵- two <# Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two\n\nFont: Courier New\nStyle: Bold\nSize: 27>
+  texts entry 04: [Arial, Regular, 40] another <another\n\nFont: Arial\nStyle: Regular\nSize: 40>
+  texts entry 05: [Arial, Regular, 70] first↵second line <first\nsecond line\n\nFont: Arial\nStyle: Regular\nSize: 70>
+file other.json
+reply Replace
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER other.json
+  ASKED QMessageBox '': Merge the loaded entries into Recent Text, or replace the saved listing? | Merge puts loaded entries first and keeps up to 20 entries. Your current text is kept. [Merge][Replace][Cancel]
+  ANSWER Replace
+  - texts entry 01
+  - texts entry 02
+  - texts entry 03
+  - texts entry 04
+  - texts entry 05
+  texts entries: 1, row -1
+write bad1.json not json
+file bad1.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER bad1.json
+  ASKED QMessageBox '': The history file is not a valid JSON object. [OK]
+write bad2.json {"format":"another","version":1,"entries":[]}
+file bad2.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER bad2.json
+  ASKED QMessageBox '': The file is not a supported Type Tool history. [OK]
+write bad3.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":""}]}
+file bad3.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER bad3.json
+  ASKED QMessageBox '': The history file contains an invalid entry. [OK]
+write bad4.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":"a","format":"PlainText","preserveLineBreaks":true,"font":{"family":"Arial","style":"Regular","size":"0"}}]}
+file bad4.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER bad4.json
+  ASKED QMessageBox '': The history file contains an invalid font size. [OK]
+write bad5.json \xff\xfe
+file bad5.json
+texts button Load History...
+  ASKED for a file 'Load Text History':  [Type Tool history (*.json)][All files (*)] suffix ''
+  ANSWER bad5.json
+  ASKED QMessageBox '': The history file contains invalid UTF-8 text. [OK]
+texts kept
+  returned [Draft]\nFontFamily=Courier New\nFontSize=27\nFontStyle=Bold\nFormat=PlainText\nPreserveLineBreaks=true\nSource=good �� bad\n\n[%General]\nEditorEnabled=true\nHistoryLimit=20\nVersion=3\n\n[History]\n1\\FontFamily=Arial\n1\\FontSize=30\n1\\FontStyle=Regular\n1\\Format=PlainText\n1\\PreserveLineBreaks=true\n1\\Source=from elsewhere\n2\\FontFamily=Courier New\n2\\FontSize=27\n2\\FontStyle=Bold\n2\\Format=PlainText\n2\\PreserveLineBreaks=false\n2\\Source=on the canvas\n3\\FontFamily=Courier New\n3\\FontSize=27\n3\\FontStyle=Bold\n3\\Format=PlainText\n3\\PreserveLineBreaks=false\n3\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n4\\FontFamily=Courier New\n4\\FontSize=27\n4\\FontStyle=Bold\n4\\Format=Markdown\n4\\PreserveLineBreaks=false\n4\\Source=# Title\\n\\nplain **bold** *slanted*\\nnext line\\n\\n- one\\n- two\n5\\FontFamily=Arial\n5\\FontSize=40\n5\\FontStyle=Regular\n5\\Format=PlainText\n5\\PreserveLineBreaks=true\n5\\Source=another\n6\\FontFamily=Arial\n6\\FontSize=70\n6\\FontStyle=Regular\n6\\Format=PlainText\n6\\PreserveLineBreaks=true\n6\\Source=first\\nsecond line\nsize=1\n
+texts button Close
+  texts: hidden
+tool T_Brush
+tool T_Type
+  texts: shown
+option Text History=0
+  texts: hidden
+DONE

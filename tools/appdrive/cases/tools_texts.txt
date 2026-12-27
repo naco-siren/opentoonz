@@ -1,0 +1,104 @@
+# The type tool's window of texts: written, seen as they will be, kept, taken again, brought from files, saved, loaded, thrown away. \x23 is a number sign, which begins a comment here.
+scene stage_showcase
+newlevel vector texts 1 3 1 1
+tool T_Type
+texts button Close
+option Text History=1
+texts kept
+texts font Arial
+texts text first\nsecond line
+texts tab Preview
+texts button Save to History
+texts size 40
+texts text another
+texts button Save to History
+texts kept
+texts row 1
+texts row 0
+texts font Courier New
+texts style Bold
+texts size 27
+texts size 0
+texts format Markdown
+texts text \x23 Title\n\nplain **bold** *slanted*\nnext line\n\n- one\n- two
+texts tab Preview
+texts linebreaks 0
+texts button Save to History
+texts format Plain Text
+press l - -200,60
+key Escape -
+press l - 0,-60
+texts text on the canvas
+press l - 100,120
+key Escape -
+undo
+file saved.txt
+texts button Save Text...
+read saved.txt
+texts button Save Text...
+file history.json
+texts button Save History...
+read history.json
+file history.json
+reply &Yes
+texts button Save History...
+texts row 1
+texts button Delete Entry
+texts button Delete Entry
+texts kept
+texts button Clear History
+reply &Yes
+texts button Clear History
+texts kept
+texts button Delete Entry
+file history.json
+texts button Load History...
+texts kept
+write plain.txt \xef\xbb\xbfone\r\ntwo\rthree
+file plain.txt
+texts button Import Text...
+write marked.md \x23\x23 Small\n\n1. first\n2. second
+file marked.md
+texts button Import Text...
+texts tab Source
+write broken.txt good \xff\xfe bad
+file broken.txt
+texts button Import Text...
+file broken.txt
+reply &Yes
+texts button Import Text...
+fill big.txt 1048577
+file big.txt
+texts button Import Text...
+file nowhere.txt
+texts button Import Text...
+texts button Import Text...
+write other.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":"from elsewhere","format":"PlainText","preserveLineBreaks":true,"font":{"family":"Arial","style":"Regular","size":"30"}}]}
+file other.json
+texts button Load History...
+file other.json
+reply Merge
+texts button Load History...
+file other.json
+reply Replace
+texts button Load History...
+write bad1.json not json
+file bad1.json
+texts button Load History...
+write bad2.json {"format":"another","version":1,"entries":[]}
+file bad2.json
+texts button Load History...
+write bad3.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":""}]}
+file bad3.json
+texts button Load History...
+write bad4.json {"format":"OpenToonzTypeToolHistory","version":1,"entries":[{"source":"a","format":"PlainText","preserveLineBreaks":true,"font":{"family":"Arial","style":"Regular","size":"0"}}]}
+file bad4.json
+texts button Load History...
+write bad5.json \xff\xfe
+file bad5.json
+texts button Load History...
+texts kept
+texts button Close
+tool T_Brush
+tool T_Type
+option Text History=0

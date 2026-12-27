@@ -33,6 +33,7 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `file` | 级别集合和表按存盘格式写出来的摘要；全文在输出目录的 `files/<摘要>.txt` |
 | `clipboard`、`scene` | 剪贴板里是哪种数据；场景改没改过 |
 | `ASKED`、`ANSWER` | 弹出的对话框和按钮；选了哪个。没有给答案的一律关掉 |
+| `texts …` | 文字工具的历史窗口（开过之后才有）：开着没有、在哪一页、正文、字体和格式、每条记录、按钮；`preview` 是 Preview 页的大小和摘要，图在 `files/<摘要>.png` |
 | `returned` | 步骤没有做成，或者函数有返回值 |
 | `CACHE misplaced` | 图像缓存里登记错的地址（`TImageCache::misplacedAddresses()`），每个 id 只记一次。新建的图碰巧落在这个地址上就会被当成那个 id 的图（已知问题 99、157），所以不论这次撞没撞上，有这一行就是错 |
 
@@ -66,6 +67,12 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `clipboard <文字>` | 把文字放上应用自己的剪贴板 |
 | `menu x,y [<菜单项>]` | 在画布上点右键，记下弹出菜单的各项（`[x]` 是勾上的）；给了菜单项就选它 |
 | `option <属性>=<值>` | 改当前工具的一个选项，属性用它在代码里的名字 |
+| `reply <按钮>` | 下一个弹出的问题按哪个按钮，只管一次 |
+| `file <文件名>` | 下一个文件对话框选哪个文件（工作目录里的）；没有给就取消。驱动让应用用 Qt 自己的文件对话框，系统的它够不着 |
+| `write <文件名> <内容>`、`fill <文件名> <字节数>`、`read <文件名>` | 在工作目录里写一个文件（`\n`、`\t`、`\r`、`\xNN` 是一个字节）、写一个那么大的文件、把一个文件的内容记进日志 |
+| `texts button <按钮>`、`texts text <文字>`、`texts row <n>`、`texts tab Source\|Preview` | 在文字工具的历史窗口里按按钮、换掉正文、选一条记录、换页 |
+| `texts font\|style\|size\|format <值>`、`texts linebreaks 0\|1` | 同一窗口的字体、样式、字号、文档格式、保留换行 |
+| `texts kept` | 等草稿存盘，把 `typetool.ini` 记进日志 |
 | `pref <名> <值>` | 改首选项，名字见 `driver.mm` 的 `preference()` |
 | `flip` | 换时间表的方向 |
 | `save <路径>` | 存场景（工作目录里） |
