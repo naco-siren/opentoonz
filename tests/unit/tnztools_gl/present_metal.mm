@@ -6,7 +6,8 @@
 #include <chrono>
 #include <cstring>
 
-double presentToGpu(const void *pixels, int width, int height, int bytesPerRow) {
+double presentPartToGpu(const void *pixels, int width, int height, int bytesPerRow, int x, int y,
+                        int w, int h) {
   static id<MTLDevice> device = MTLCreateSystemDefaultDevice();
   if (!device) return -1;
   static id<MTLCommandQueue> queue = [device newCommandQueue];
@@ -24,20 +25,31 @@ double presentToGpu(const void *pixels, int width, int height, int bytesPerRow) 
     buffer        = [device newBufferWithLength:length options:MTLResourceStorageModeShared];
   }
   const auto t = std::chrono::steady_clock::now();
-  std::memcpy(buffer.contents, pixels, length);
+  const NSUInteger first = (NSUInteger)bytesPerRow * y + 4 * x;
+  if (w == width)
+    std::memcpy((char *)buffer.contents + first, (const char *)pixels + first,
+                (NSUInteger)bytesPerRow * h);
+  else
+    for (NSUInteger row = 0; row < (NSUInteger)h; ++row)
+      std::memcpy((char *)buffer.contents + first + row * bytesPerRow,
+                  (const char *)pixels + first + row * bytesPerRow, 4 * w);
   id<MTLCommandBuffer> commands     = [queue commandBuffer];
   id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
   [encoder copyFromBuffer:buffer
-             sourceOffset:0
+             sourceOffset:first
         sourceBytesPerRow:bytesPerRow
-      sourceBytesPerImage:length
-               sourceSize:MTLSizeMake(width, height, 1)
+      sourceBytesPerImage:(NSUInteger)bytesPerRow * h
+               sourceSize:MTLSizeMake(w, h, 1)
                 toTexture:texture
          destinationSlice:0
          destinationLevel:0
-        destinationOrigin:MTLOriginMake(0, 0, 0)];
+        destinationOrigin:MTLOriginMake(x, y, 0)];
   [encoder endEncoding];
   [commands commit];
   [commands waitUntilCompleted];
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+}
+
+double presentToGpu(const void *pixels, int width, int height, int bytesPerRow) {
+  return presentPartToGpu(pixels, width, height, bytesPerRow, 0, 0, width, height);
 }
