@@ -102,8 +102,8 @@ sorted in compositing
 
 class DVAPI Visitor {
 public:
-  const ImagePainter::VisualSettings
-      &m_vs;  //!< Generic painting visual options
+  //! Generic painting visual options (a copy: callers pass temporaries)
+  const ImagePainter::VisualSettings m_vs;
 
 public:
   Visitor(const ImagePainter::VisualSettings &vs) : m_vs(vs) {}
