@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 
+include(${CMAKE_CURRENT_LIST_DIR}/../cmake/NextToonzMacOS.cmake)
 project(NextToonz LANGUAGES C CXX)
 
 # The repository root: what is outside toonz/sources is found from it, not
@@ -45,6 +46,12 @@ else()
     set(BUILD_TARGET_UNIX   ON)
     message(WARNING "Target system unknown, set UNIX by default")
     message(STATUS "Target system is UNIX (actually unknown)")
+endif()
+
+# What the oldest macOS we run on (NextToonzMacOS.cmake) does not have yet is
+# called behind @available or not at all.
+if(APPLE)
+    add_compile_options(-Werror=unguarded-availability-new)
 endif()
 
 #-----------------------------------------------------------------------------
@@ -515,6 +522,18 @@ elseif(BUILD_ENV_APPLE)
     endif()
     if (TARGET GLEW::GLEW)
         set(GLEW_LIB GLEW::GLEW)
+        # Homebrew's names OpenGL by its path in the SDK it was built with.
+        # Whoever links it would look for the system's headers there first,
+        # and not take them for the system's.
+        foreach(_nt_glew GLEW::GLEW GLEW::glew GLEW::glew_s)
+            if(TARGET ${_nt_glew})
+                get_target_property(_nt_libs ${_nt_glew} INTERFACE_LINK_LIBRARIES)
+                if(_nt_libs MATCHES "/OpenGL\\.framework")
+                    string(REGEX REPLACE "[^;]*/OpenGL\\.framework" "-framework OpenGL" _nt_libs "${_nt_libs}")
+                    set_target_properties(${_nt_glew} PROPERTIES INTERFACE_LINK_LIBRARIES "${_nt_libs}")
+                endif()
+            endif()
+        endforeach()
     else()
         set(GLEW_LIB ${GLEW_LIBRARIES})
     endif()

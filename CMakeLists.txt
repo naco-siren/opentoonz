@@ -6,6 +6,7 @@
 # until the next milestone; it finds the root by itself then.
 cmake_minimum_required(VERSION 3.10)
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/toonz/cmake/NextToonzMacOS.cmake)
 project(NextToonzRoot NONE)
 
 set(NEXTTOONZ_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
