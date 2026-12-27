@@ -188,9 +188,41 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
   viewport.setGesture(ViewerPicture::Gesture::Sharpen);
 }
 
+// While a selection is dragged only the drawing it is in is compared.
+TEST_F(ShellViewportTest, ADraggedSelectionIsWhereItIs) {
+  app.getCurrentTool()->setTool(T_Brush);
+  drawLine();
+  app.getCurrentTool()->setTool(T_Selection);
+  viewport.enter();
+  viewport.draw();
+  viewport.finish();
+  viewport.move(at(150, 150));
+  press(150, 150);
+  drag(300, 250);
+  drag(450, 330);
+  release(450, 330);
+  viewport.draw();
+  viewport.finish();
+  const TRaster32P before = picture();
+  viewport.move(at(300, 240));
+  press(300, 240);
+  for (int i = 1; i <= 8; ++i) {
+    drag(300 + 12 * i, 240 + 9 * i);
+    ASSERT_TRUE(viewport.draw());
+    viewport.finish();
+    EXPECT_GT(differences(picture(), before), 100) << i;
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0) << i;
+  }
+  release(396, 312);
+  ASSERT_TRUE(viewport.draw());
+  viewport.finish();
+  EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+}
+
 // What is far away is drawn small when there is nothing else to do, and seen
 // there until the tiles have come.
 TEST_F(ShellViewportTest, APanShowsAnOverviewFirst) {
+  app.getCurrentTool()->setTool(T_Brush);
   drawLine();
   const auto wait = [&] {
     // as the window does: for the tiles, and as long as the viewport says

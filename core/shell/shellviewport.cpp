@@ -220,7 +220,12 @@ void ShellViewport::invalidateTool() {
   m_host.redraw();
 }
 
-void ShellViewport::GLInvalidateAll() { invalidateAll(); }
+void ShellViewport::GLInvalidateAll() {
+  if (!m_isDragging) return invalidateAll();
+  // only its drawing, but anywhere; once more all when the button is up
+  if (m_what != ViewerPicture::Tiles::All) m_isDrawingChanged = true;
+  invalidateTool();
+}
 
 void ShellViewport::GLInvalidateRect(const TRectD &rect) {
   if (rect.isEmpty()) return invalidateAll();
@@ -300,8 +305,9 @@ bool ShellViewport::draw() {
     // a tool said where: in the drawing it works on, and in no other
     image         = tool ? tool->getImage(false) : TImageP();
     changes.image = image.getPointer();
-    changes.where = m_changed.enlarge(3);
+    if (!m_isDrawingChanged) changes.where = m_changed.enlarge(3);
   }
+  m_isDrawingChanged = false;
   m_what    = ViewerPicture::Tiles::View;
   m_changed = TRectD();
   if (what != ViewerPicture::Tiles::View) m_busyAt = now();
@@ -649,7 +655,10 @@ void ShellViewport::move(const TMouseEvent &event) {
   tool->setViewer(this);
   const TPointD p = toolPos(tool, pos);
   if (m_button == TMouseEvent::LeftButton) {
+    m_isDragging = tool->getName() == T_Selection;
     tool->leftButtonDrag(p, event);
+    if (m_isDragging) m_isAllAfterDrag = true;
+    m_isDragging = false;
     m_isOnStroke = true;
   } else
     tool->mouseMove(p, event);
@@ -661,6 +670,8 @@ void ShellViewport::move(const TMouseEvent &event) {
 void ShellViewport::release(const TMouseEvent &event) {
   if (!m_isPressed) return;
   m_isPressed = false;
+  if (m_isAllAfterDrag) invalidateAll();
+  m_isAllAfterDrag = false;
 
   TTool *tool = currentTool();
   if (!tool || !tool->isEnabled()) {
