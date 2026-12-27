@@ -124,6 +124,13 @@ cp "$levels"/vec_blurred.* "$levels"/card_main.*.png "$levels"/card_back.*.png \
    "$levels"/card_ref.*.png "$dst/drawings/"
 cp "$levels"/tz_rect.tlv "$levels"/tz_rect.tpl "$levels"/vec_circle.pli \
    "$levels"/bg_gradient.0*.png "$dst/drawings/"
+# the licences of what is linked in (the button "Licences")
+mkdir -p "$app/licences"
+for l in LICENSE LICENSE_{boost,filetga,flowblur_lic,kissfft,libjpeg,libjpeg-turbo,libmypaint} \
+         LICENSE_{libpng,libtiff,lz4,lzo,skia,spidersymbol,superlu,tinyexr_openexr,dwango}; do
+  cp "$root/stuff/doc/LICENSE/$l.txt" "$app/licences/" ||
+    fail "缺许可证文字 stuff/doc/LICENSE/$l.txt。"
+done
 codesign --force --sign - "$app" > /dev/null 2>&1 ||
   fail "给演示程序签名（本机的临时签名）失败。"
 echo "  （用了 $((SECONDS - started)) 秒）"
@@ -172,6 +179,7 @@ cat <<'EOF'
      只能看，不能画。相机名和规格框的数字用系统字体写。
      plastic_basic 在这里是弯的，上面的绿线是网格。按钮"3D"换成 3D 视图：一根手指转动，两根手指平移、
      缩放，连点两下回到原处。看得到相机照到的范围，和各列在地面、墙上的投影线。
+  8. 右下角的"Licences"：程序里用到的各个库的许可证文字，往下滚动，点右上角的勾关掉。
 EOF
 
 [ -n "$ios_booted_here" ] || exit 0  # it was on before: it stays on

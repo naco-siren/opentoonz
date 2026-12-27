@@ -120,6 +120,7 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   UIImageView *_imageView;
   UISlider *_slider;
   UIButton *_play;
+  UIButton *_licences;
   UILabel *_info;
   NSTimer *_timer;
   BOOL _rendering;    // inside a render, which handles events
@@ -234,12 +235,17 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
   [_play addTarget:self action:@selector(togglePlay)
       forControlEvents:UIControlEventTouchUpInside];
 
+  _licences = [UIButton buttonWithType:UIButtonTypeSystem];
+  [_licences setTitle:@"Licences" forState:UIControlStateNormal];
+  [_licences addTarget:self action:@selector(showLicences)
+      forControlEvents:UIControlEventTouchUpInside];
+
   _info = [[UILabel alloc] init];
   _info.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
   _info.textColor = UIColor.secondaryLabelColor;
   _info.numberOfLines = 0;  // the warnings go on lines of their own
 
-  for (UIView *v in @[ _picker, _scenePicker, _edits, _overlays, _fxPicker, _scroll, _viewer, _slider, _play, _info ]) {
+  for (UIView *v in @[ _picker, _scenePicker, _edits, _overlays, _fxPicker, _scroll, _viewer, _slider, _play, _licences, _info ]) {
     v.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:v];
   }
@@ -267,13 +273,61 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [_play.centerYAnchor constraintEqualToAnchor:_slider.centerYAnchor],
     [_play.widthAnchor constraintEqualToConstant:60],
     [_slider.leadingAnchor constraintEqualToAnchor:_play.trailingAnchor constant:12],
-    [_slider.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+    [_slider.trailingAnchor constraintEqualToAnchor:_licences.leadingAnchor constant:-12],
+    [_licences.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+    [_licences.centerYAnchor constraintEqualToAnchor:_slider.centerYAnchor],
+    [_licences.widthAnchor constraintEqualToConstant:80],
     [_slider.bottomAnchor constraintEqualToAnchor:_info.topAnchor constant:-8],
     [_info.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
     [_info.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
     [_info.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-8],
   ]];
   [self pickLevel];
+}
+
+// The licences of what is in this program: the texts run_demo.sh put into the
+// bundle's licences folder, one after the other.
+- (void)showLicences {
+  NSString *folder =
+      [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"licences"];
+  NSMutableString *all = [NSMutableString string];
+  NSArray<NSString *> *files =
+      [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil];
+  for (NSString *file in
+       [files sortedArrayUsingSelector:@selector(localizedStandardCompare:)]) {
+    NSString *path = [folder stringByAppendingPathComponent:file];
+    // some are older than UTF-8
+    NSString *text = [NSString stringWithContentsOfFile:path
+                                               encoding:NSUTF8StringEncoding
+                                                  error:nil]
+                         ?: [NSString stringWithContentsOfFile:path
+                                                      encoding:NSISOLatin1StringEncoding
+                                                         error:nil];
+    NSString *name = [file.stringByDeletingPathExtension
+        stringByReplacingOccurrencesOfString:@"LICENSE_"
+                                  withString:@""];
+    if ([name isEqualToString:@"LICENSE"]) name = @"OpenToonz";
+    [all appendFormat:@"■ %@\n\n%@\n\n\n", name, text];
+  }
+  UITextView *view = [[UITextView alloc] init];
+  view.editable    = NO;
+  view.font = [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];
+  view.text = all;
+  UIViewController *page = [[UIViewController alloc] init];
+  page.title             = @"Licences";
+  page.view              = view;
+  page.navigationItem.rightBarButtonItem =
+      [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                    target:self
+                                                    action:@selector(hideLicences)];
+  [self presentViewController:[[UINavigationController alloc]
+                                  initWithRootViewController:page]
+                     animated:YES
+                   completion:nil];
+}
+
+- (void)hideLicences {
+  [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 // The stuff folder and the standard places (step 18e, decision Q18-H: the
@@ -799,6 +853,8 @@ const int kSweepCount    = sizeof kSweep / sizeof kSweep[0];
     [controller dumpFxTo:args[at + 1]];
     exit(0);
   }
+  if ([args containsObject:@"--show-licences"])  // for a screenshot
+    dispatch_async(dispatch_get_main_queue(), ^{ [controller showLicences]; });
   // --show-fx <scene> <frame>: starts there (for a screenshot)
   at = [args indexOfObject:@"--show-fx"];
   if (at != NSNotFound && at + 2 < args.count) {
