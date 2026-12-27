@@ -43,6 +43,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_viewer_overlay_canvas.cpp
     ../toonzlib/test_viewer_kept.cpp
     ../toonzlib/test_viewer_tiles.cpp
+    ../toonzlib/test_tool_layer.cpp
     ../toonzlib/test_viewer_picture.cpp
     ../toonzlib/test_keyframe_cmds.cpp
     ../toonzlib/test_sheet_cmds.cpp

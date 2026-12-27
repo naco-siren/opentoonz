@@ -3,10 +3,12 @@
 #include "viewerparts.h"
 
 #include "toonz/stageparts.h"
+#include "toonz/stageplayer.h"
 #include "toonz/frozenframe.h"
 #include "toonz/withoutopengl.h"
 #include "tparallel.h"
 #include "trop.h"
+#include "tvectorimage.h"
 #include "tvectorrasterizer.h"
 
 #include <algorithm>
@@ -101,6 +103,22 @@ void drawTile(const Picture &picture, const At &at, const TRect &only,
 const TRect kWhole(0, 0, kSize - 1, kSize - 1);
 
 //-----------------------------------------------------------------------------
+
+// Gives the current drawing its regions, as drawing it does: that rounds its
+// strokes, and so it is not to wait until there is time to draw.
+class Regions final : public Stage::Visitor {
+public:
+  Regions() : Visitor(ImagePainter::VisualSettings()) {}
+  void onImage(const Stage::Player &player) override {
+    if (player.m_isPlaying || !player.m_isCurrentColumn) return;
+    if (const TVectorImageP vi = player.image()) vi->recomputeRegionsIfNeeded();
+  }
+  void onRasterImage(TRasterImage *, const Stage::Player &) override {}
+  void enableMask() override {}
+  void disableMask() override {}
+  void beginMask() override {}
+  void endMask() override {}
+};
 
 struct Tile {
   const int id;
@@ -683,6 +701,11 @@ struct ViewerPicture::Tiles::Imp {
     return false;
   }
 
+  void giveRegions() {
+    Regions visitor;
+    visitFrame(visitor, m_scene, m_row, m_options);
+  }
+
   void update(What what, const Changes &changes);
   void showTiles();
 };
@@ -708,7 +731,7 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
     // the view is another than the one it is for
     if (m_isHeld && isNextBegun()) {
       // or there would never be a picture while the view goes on changing
-      if (what != View) m_isAgain = true;
+      if (what != View) m_isAgain = true, giveRegions();
       return;
     }
     if (m_isAgain) what = All;
@@ -728,7 +751,10 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
   }
 
   Grid *grid = m_next ? m_next.get() : m_grid.get();
-  if (what != View && m_next && m_isAgain) return;  // when it is there
+  if (what != View && m_next && m_isAgain) {
+    giveRegions();
+    return;  // when it is there
+  }
   if (what != View) {
     Grid before;
     if (m_next) before = *grid;  // should it have to wait
@@ -829,9 +855,11 @@ const std::vector<ViewerPicture::Tiles::Place> &ViewerPicture::Tiles::places()
 }
 
 TAffine ViewerPicture::Tiles::shownView() const {
-  const Imp &imp = *m_imp;
-  return imp.m_next && imp.m_isHeld && imp.m_grid ? imp.m_grid->shownView
-                                                  : imp.m_options.view;
+  return isHeld() ? m_imp->m_grid->shownView : m_imp->m_options.view;
+}
+
+bool ViewerPicture::Tiles::isHeld() const {
+  return m_imp->m_next && m_imp->m_isHeld && m_imp->m_grid;
 }
 
 bool ViewerPicture::Tiles::isBusy() const {

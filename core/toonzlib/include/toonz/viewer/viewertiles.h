@@ -92,6 +92,8 @@ public:
   const std::vector<Place> &places() const;
   //! The view that is shown: draw()'s, except with Gesture::Hold.
   TAffine shownView() const;
+  //! What is shown is as it was: the next picture comes all at once.
+  bool isHeld() const;
   //! Something in view is still being drawn, or may be out of date.
   bool isBusy() const;
   //! Waits for that, and what is around it too if \p andAround.
