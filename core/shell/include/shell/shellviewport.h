@@ -208,6 +208,7 @@ private:
   // the view: when it was last moved, and whether by more than a pan
   double m_movedAt = 0;
   bool m_isZoomed  = false;
+  double m_busyAt  = 0;  // when it, or the scene, last changed
   TPointD m_panLeft;  // what no whole pixel has come of yet
   TToolPainter::Shell *m_toolText = nullptr;
   ViewerOverlay::TextPainter m_overlayText;

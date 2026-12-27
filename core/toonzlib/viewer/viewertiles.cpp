@@ -35,6 +35,10 @@ const std::size_t kTileBytes = std::size_t(kSize) * kSize * sizeof(TPixel32);
 const int kAround = 1, kMargin = 2 * kSize;
 // A change of more than this part of the view is not drawn at once
 const int kLarge = 16;  // a sixteenth
+// The overview: its scale, how far it goes beyond the view, in views (less if
+// that takes more than this part of the tiles there may be)
+const double kOverviewScale = 0.25, kOverviewReach = 1;
+const int kOverviewPart = 6;  // a sixth
 
 double area(const TCanvasIRect &r) {
   return r.isEmpty() ? 0 : double(r.width()) * r.height();
@@ -137,7 +141,8 @@ typedef std::shared_ptr<Tile> TileP;
 struct Task {
   TileP tile;
   std::shared_ptr<const Picture> picture;
-  double rank = 0;  // the lowest first
+  double rank     = 0;      // the lowest first
+  bool isOverview = false;  // after all others, and not by all threads
 };
 
 // The threads that draw tiles. What they have done with stays here until the
@@ -148,7 +153,7 @@ class Workers {
   std::mutex m_mutex;
   std::condition_variable m_isWork, m_isDone;
   std::vector<Task> m_waiting, m_done;
-  int m_drawing = 0;
+  int m_drawing = 0, m_drawingOverview = 0;
   bool m_isOver = false;
   std::vector<std::thread> m_threads;
 
@@ -161,15 +166,25 @@ class Workers {
     Scratch scratch;
     std::unique_lock<std::mutex> lock(m_mutex);
     for (;;) {
-      m_isWork.wait(lock, [&] { return m_isOver || !m_waiting.empty(); });
+      auto next = m_waiting.end();
+      m_isWork.wait(lock, [&] {
+        next = std::min_element(m_waiting.begin(), m_waiting.end(),
+                                [](const Task &a, const Task &b) {
+                                  return std::make_pair(a.isOverview, a.rank) <
+                                         std::make_pair(b.isOverview, b.rank);
+                                });
+        // (some are to be free when there is something else to draw)
+        return m_isOver || (next != m_waiting.end() &&
+                            (!next->isOverview ||
+                             m_drawingOverview < (threadCount() + 1) / 2));
+      });
       if (m_isOver) return;
-      const auto next = std::min_element(
-          m_waiting.begin(), m_waiting.end(),
-          [](const Task &a, const Task &b) { return a.rank < b.rank; });
       Task task = std::move(*next);
       m_waiting.erase(next);
       task.tile->state = Tile::Drawing;
+      const bool isOverview = task.isOverview;
       ++m_drawing;
+      m_drawingOverview += isOverview;
       lock.unlock();
       drawTile(*task.picture, task.tile->at, kWhole, scratch);
       m_store.make(task.tile->id, scratch.tile);
@@ -177,8 +192,13 @@ class Workers {
       task.tile->state = Tile::Ready;
       m_done.push_back(std::move(task));
       --m_drawing;
+      m_drawingOverview -= isOverview;
       m_isDone.notify_all();
       if (m_isOver) return;
+      if (isOverview) {
+        m_isWork.notify_all();  // another one of these may be drawn
+        continue;
+      }
       lock.unlock();
       if (m_isReady) m_isReady();
       lock.lock();
@@ -265,6 +285,8 @@ struct Grid {
   // Another one has been begun since: the scene may have changed
   bool isOld = false;
 
+  bool isOverview = false;
+
   // The view it was last shown in, where it stays when it is held
   TAffine shownView;
   TDimension shownSize;
@@ -303,6 +325,14 @@ struct ViewerPicture::Tiles::Imp {
   bool m_isOneByOne = false;     // m_next's are shown as they come
   bool m_isHeld     = false;     // m_grid is shown as it was until then
   bool m_isAgain    = false;     // the scene has changed since m_next
+
+  // Under them (prepareOverview()). Its pixels stay where they are in the
+  // scene, however the view is moved.
+  std::unique_ptr<Grid> m_overview;
+  double m_overviewReach    = 0;      // what there was room for
+  bool m_isOverviewOld      = false;  // the scene may have changed since
+  bool m_isOverviewHidden   = false;  // it has: not to be shown
+  bool m_isOverviewTooLarge = false;  // there is no room for the copies
 
   Gesture m_gesture = Gesture::Sharpen;
   TPointD m_pointer;
@@ -346,6 +376,7 @@ struct ViewerPicture::Tiles::Imp {
     m_workers->stop();
     letGo(m_next, m_grid.get());
     letGo(m_grid, nullptr);
+    letGo(m_overview, nullptr);
     collect();
     m_copies.clear();
     m_scratch.clear();
@@ -362,7 +393,7 @@ struct ViewerPicture::Tiles::Imp {
 
   std::set<const Tile *> allTiles() const {
     std::set<const Tile *> all;
-    for (const Grid *grid : {m_grid.get(), m_next.get()})
+    for (const Grid *grid : {m_grid.get(), m_next.get(), m_overview.get()})
       if (grid)
         for (const auto &t : grid->tiles) all.insert(t.second.get());
     return all;
@@ -389,6 +420,8 @@ struct ViewerPicture::Tiles::Imp {
   Options optionsOf(const Grid &grid) const {
     Options options = m_options;
     options.view    = grid.view;
+    if (grid.isOverview)  // lines and letters would be four times as large
+      options.camera = options.safeAreas = options.fieldGuide = false;
     return options;
   }
   template <class SetUp>
@@ -400,7 +433,7 @@ struct ViewerPicture::Tiles::Imp {
     static const TRaster32P nothing(1, 1);  // it is on the CPU that it draws
     painter.setTarget(nothing);
     painter.setDrawWhatItCan(true);
-    painter.setTextures(&m_copies);
+    painter.setTextures(&m_copies, grid.isOverview);
     painter.setOrigin(grid.origin);
     painter.setArea(area);
     setUp(painter);
@@ -476,11 +509,12 @@ struct ViewerPicture::Tiles::Imp {
                                   bool isCopied) {
     const auto picture = std::make_shared<Picture>(
         area, grid.origin, isCopied ? &m_copies : nullptr, &grid.parts);
-    if (isCopied) m_copies.begin();
+    // (the overview's copies are added to those of the view, which stay)
+    if (isCopied && !grid.isOverview) m_copies.begin();
     visit(grid, area, [&](Stage::RasterPainter &painter) {
       painter.setFrozen(&picture->frame);
     });
-    if (isCopied) m_copies.end();
+    if (isCopied && !grid.isOverview) m_copies.end();
     const Options options = optionsOf(grid);
     const Surroundings around(TPointD(), m_scene, m_row, options);
     const TCanvasIRect recorded =
@@ -700,6 +734,140 @@ struct ViewerPicture::Tiles::Imp {
     return false;
   }
 
+  // The overview
+
+  // From the view's pixels to its
+  TAffine toOverview() const {
+    return TTranslation(m_overview->origin) * m_overview->view *
+           (TTranslation(0.5 * m_size.lx, 0.5 * m_size.ly) * m_options.view)
+               .inv();
+  }
+  // What it is to cover, so many views beyond the view
+  TCanvasIRect overviewBox(double reach) const {
+    const TRectD box =
+        toOverview() * TRectD(-reach * m_size.lx, -reach * m_size.ly,
+                              (1 + reach) * m_size.lx, (1 + reach) * m_size.ly);
+    if (std::fabs(box.x0) > 1e8 || std::fabs(box.y0) > 1e8 ||
+        std::fabs(box.x1) > 1e8 || std::fabs(box.y1) > 1e8)
+      return TCanvasIRect();
+    return TCanvasIRect(tfloor(box.x0), tfloor(box.y0), tceil(box.x1),
+                        tceil(box.y1));
+  }
+  // Its scale is about right
+  bool isOverviewOfScale() const {
+    const double scale = std::sqrt(std::fabs(toOverview().det()));
+    return scale > 0.6 * kOverviewScale && scale < 1.7 * kOverviewScale;
+  }
+  bool isOverviewDone() const {
+    if (!m_overview || m_isOverviewOld || !isOverviewOfScale()) return false;
+    for (const At &at : tilesIn(overviewBox(0.5 * m_overviewReach)))
+      if (!m_overview->tiles.count(at)) return false;
+    return true;
+  }
+  bool isAllThere() const {
+    if (!m_grid || m_next || m_isMoving || !isThere(*m_grid)) return false;
+    for (const auto &t : m_grid->tiles)
+      if (!t.second->isMade || !t.second->stale.isEmpty()) return false;
+    return true;
+  }
+
+  // The scene has changed, in these pixels of the grid's or somewhere.
+  void spoilOverview(const Grid &grid, const TCanvasIRect &changed, What what) {
+    if (!m_overview || changed.isEmpty()) return;
+    // (what is out of the grid's sight may be another too)
+    if (what != Some) m_isOverviewHidden = true;
+    const TRectD where = TTranslation(m_overview->origin) * m_overview->view *
+                         (TTranslation(grid.origin) * grid.view).inv() *
+                         TRectD(changed.x0, changed.y0, changed.x1, changed.y1);
+    dropFromOverview(TCanvasIRect(tfloor(where.x0) - 2, tfloor(where.y0) - 2,
+                                  tceil(where.x1) + 2, tceil(where.y1) + 2));
+  }
+  void dropFromOverview(const TCanvasIRect &changed) {
+    for (auto it = m_overview->tiles.begin(); it != m_overview->tiles.end();)
+      if (intersectRects(rectOf(it->first), changed).isEmpty())
+        ++it;
+      else {
+        letGo(it->second);
+        it = m_overview->tiles.erase(it);
+      }
+  }
+  // Something may have changed: it is to be looked at again, and what is
+  // still to be drawn does not keep the copies.
+  void doubtOverview() {
+    m_isOverviewTooLarge = false;
+    if (!m_overview) return;
+    m_isOverviewOld = true;
+    for (auto it = m_overview->tiles.begin(); it != m_overview->tiles.end();)
+      if (it->second->isMade)
+        ++it;
+      else {
+        letGo(it->second);
+        it = m_overview->tiles.erase(it);
+      }
+  }
+
+  void makeOverview() {
+    if (m_overview && !isOverviewOfScale()) letGo(m_overview, nullptr);
+    if (!m_overview) {
+      m_overview.reset(new Grid);
+      m_overview->isOverview = true;
+      m_overview->view       = TScale(kOverviewScale) * m_options.view;
+      m_isOverviewOld        = false;
+    } else if (m_isOverviewOld) {
+      dropFromOverview(look(*m_overview, All, Changes()));
+      m_isOverviewOld = false;
+    }
+    m_isOverviewHidden = false;
+
+    Grid &grid             = *m_overview;
+    const std::size_t most = m_tileLimit / kTileBytes / kOverviewPart;
+    std::vector<At> wanted;
+    TCanvasIRect box;
+    for (m_overviewReach = kOverviewReach;; m_overviewReach *= 0.8) {
+      box    = overviewBox(m_overviewReach);
+      wanted = tilesIn(box);
+      if (wanted.size() <= most) break;
+      if (m_overviewReach < 0.1) {
+        m_isOverviewTooLarge = true;
+        return letGo(m_overview, nullptr);
+      }
+    }
+    TCanvasIRect all;
+    for (const At &at : wanted) all = uniteRects(all, rectOf(at));
+    for (auto it = grid.tiles.begin(); it != grid.tiles.end();)
+      if (contains(all, rectOf(it->first)))
+        ++it;
+      else {
+        letGo(it->second);
+        it = grid.tiles.erase(it);
+      }
+    if (!contains(grid.area, all) || !contains(all, grid.area))
+      note(grid, all, Stage::FrameParts());
+
+    std::vector<Task> add;
+    std::shared_ptr<const Picture> picture;
+    for (const At &at : wanted) {
+      if (grid.tiles.count(at)) continue;
+      if (!picture) {
+        picture = record(grid, all, true);
+        if (picture->frame.isShared()) {
+          m_isOverviewTooLarge = true;
+          return letGo(m_overview, nullptr);
+        }
+      }
+      Task task;
+      task.tile       = std::make_shared<Tile>(++m_lastId, at);
+      task.picture    = picture;
+      const double x  = (at.first + 0.5) * kSize - 0.5 * (box.x0 + box.x1),
+                   y  = (at.second + 0.5) * kSize - 0.5 * (box.y0 + box.y1);
+      task.rank       = x * x + y * y;
+      task.isOverview = true;
+      grid.tiles[at]  = task.tile;
+      add.push_back(std::move(task));
+    }
+    m_workers->add(std::move(add));
+  }
+
   void giveRegions() {
     Regions visitor;
     visitFrame(visitor, m_scene, m_row, m_options);
@@ -713,6 +881,7 @@ struct ViewerPicture::Tiles::Imp {
 
 void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
   collect();
+  if (what != View) doubtOverview();
   TPoint by;
 
   // the next one in its place, once all of it that is in view is there
@@ -744,6 +913,7 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
     if (m_grid && isSameScene && m_isMoving && m_gesture != Gesture::Hold)
       return;  // the tiles there are, until it stops
     const bool isHeld = !isSameScene || m_gesture == Gesture::Hold;
+    if (!isSameScene) m_isOverviewHidden = true;  // nobody has compared
     startNext(nullptr, !isHeld && m_gesture == Gesture::Sharpen, isHeld);
     change();
     return;
@@ -758,6 +928,7 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
     Grid before;
     if (m_next) before = *grid;  // should it have to wait
     const TCanvasIRect changed = look(*grid, what, changes);
+    spoilOverview(*grid, changed, what);
     if (!changed.isEmpty()) {
       double pixels = 0;
       for (const auto &t : grid->tiles)
@@ -787,6 +958,7 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
       if (what == View) {
         // before nothing can be compared any more
         const TCanvasIRect changed = look(*grid, All, Changes());
+        spoilOverview(*grid, changed, All);
         if (!changed.isEmpty()) patch(*grid, changed);
       }
       grid->picture.reset();
@@ -799,8 +971,12 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
 
 void ViewerPicture::Tiles::Imp::showTiles() {
   m_places.clear();
-  const auto show = [&](Grid &grid, bool isHeld) {
-    if (!isHeld) grid.shownView = m_options.view, grid.shownSize = m_size;
+  const bool isHeld = m_grid && m_next && m_isHeld;
+  const auto show   = [&](Grid &grid) {
+    if (!isHeld)
+      grid.shownView = m_options.view, grid.shownSize = m_size;
+    else if (&grid != m_grid.get())
+      grid.shownView = m_grid->shownView, grid.shownSize = m_grid->shownSize;
     TPoint by;
     const bool isMoved = grid.isMoved(grid.shownView, grid.shownSize, by);
     const TAffine aff =
@@ -817,11 +993,26 @@ void ViewerPicture::Tiles::Imp::showTiles() {
       if (box.x1 > 0 && box.y1 > 0 && box.x0 < m_size.lx && box.y0 < m_size.ly)
         m_places.push_back({t.second->id, place, isMoved, grid.view,
                             grid.origin - TPointD(t.first.first * kSize,
-                                                  t.first.second * kSize)});
+                                                  t.first.second * kSize),
+                            grid.isOverview});
     }
   };
-  if (m_grid) show(*m_grid, m_next && m_isHeld);
-  if (m_next && m_isOneByOne) show(*m_next, false);
+  if (m_overview && !m_isOverviewHidden && m_grid) {
+    // unless the tiles are all there
+    TPoint by;
+    const TAffine &view    = isHeld ? m_grid->shownView : m_options.view;
+    const TDimension &size = isHeld ? m_grid->shownSize : m_size;
+    bool isCovered         = m_grid->isMoved(view, size, by);
+    if (isCovered)
+      for (const At &at : tilesIn(
+               TCanvasIRect(-by.x, -by.y, size.lx - by.x, size.ly - by.y))) {
+        const auto it = m_grid->tiles.find(at);
+        isCovered &= it != m_grid->tiles.end() && it->second->isMade;
+      }
+    if (!isCovered) show(*m_overview);
+  }
+  if (m_grid) show(*m_grid);
+  if (m_next && m_isOneByOne) show(*m_next);
 }
 
 //-----------------------------------------------------------------------------
@@ -890,6 +1081,20 @@ void ViewerPicture::Tiles::finish(bool andAround) {
     imp.update(View, Changes());
   }
   imp.showTiles();
+}
+
+bool ViewerPicture::Tiles::wantsOverview() const {
+  const Imp &imp = *m_imp;
+  return imp.isAllThere() && imp.m_slowColumns.empty() &&
+         !imp.m_isOverviewTooLarge && !imp.isOverviewDone();
+}
+
+void ViewerPicture::Tiles::prepareOverview(bool andWait) {
+  Imp &imp = *m_imp;
+  if (wantsOverview()) imp.makeOverview();
+  if (!andWait) return;
+  do imp.collect();
+  while (imp.m_workers->wait());
 }
 
 TRaster32P ViewerPicture::Tiles::read(const TRect &rect) {

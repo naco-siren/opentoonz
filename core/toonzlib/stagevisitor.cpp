@@ -966,7 +966,7 @@ void RasterPainter::onImage(const Stage::Player &player) {
     bool isKept = true;
     if (!onTarget([&](TCanvas &canvas) {
           isKept = StageMesh::drawDeformed(canvas, obj, player, m_viewAff,
-                                           m_textures);
+                                           m_textures, m_textureSet);
         }))
       cannotDraw(WithoutOpenGl::Plastic);
     else if (m_frozen && !isKept)

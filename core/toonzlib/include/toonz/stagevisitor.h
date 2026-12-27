@@ -410,6 +410,7 @@ private:
   FrameRange *m_range          = nullptr;  //!< See setRange()
   FrozenFrame *m_frozen        = nullptr;  //!< See setFrozen()
   RasterCopies *m_textures     = nullptr;  //!< See setTextures()
+  int m_textureSet             = 0;
   TPointD m_origin;                        //!< See setOrigin()
   TCanvasIRect m_area;                     //!< See setArea()
   int m_partCount              = 0;        //!< The parts that came so far
@@ -505,7 +506,12 @@ public:
   }
   //! Where the pictures of deformed columns are kept from one time to the
   //! next: the same for setParts() and setFrozen().
-  void setTextures(RasterCopies *textures) { m_textures = textures; }
+  //! \p set: 0, or another number for pictures of another scale, that are
+  //! kept beside the first ones.
+  void setTextures(RasterCopies *textures, int set = 0) {
+    m_textures   = textures;
+    m_textureSet = set;
+  }
   //! With a target only, and no colour mask: draws no more than \p range
   //! says, which it goes on from and leaves off at.
   void setRange(FrameRange *range) { m_range = range; }

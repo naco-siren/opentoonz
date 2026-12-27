@@ -376,7 +376,7 @@ void StageMesh::draw(TCanvas &canvas, TMeshImage *mi,
 bool StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
                              const Stage::Player &player,
                              const TAffine &viewAff,
-                             Stage::RasterCopies *textures) {
+                             Stage::RasterCopies *textures, int textureSet) {
   // The mesh and its deformation, the parent column's
   const TXshCell &cell =
       player.m_xsh->getCell(player.m_frame, obj->getParent().getIndex());
@@ -469,7 +469,7 @@ bool StageMesh::drawDeformed(TCanvas &canvas, TStageObject *obj,
         player.m_xsh->getCell(player.m_frame, player.m_column);
     const void *level = own.m_level.getPointer();
     const int which[] = {own.getFrameId().getNumber(), player.m_column,
-                         player.m_onionSkinDistance};
+                         player.m_onionSkinDistance, textureSet};
     kept = textures->getTexture(hashOf(level, hashOf(which)), content, size,
                                 paintTexture);
   }

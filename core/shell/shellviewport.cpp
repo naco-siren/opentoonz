@@ -30,6 +30,8 @@ namespace {
 
 // Without another step for so many seconds the view is no longer being moved
 const double kSettled = 0.08;
+// Nothing has changed for so long: time for what may be needed later
+const double kIdle = 0.25;
 
 double now() {
   return std::chrono::duration<double>(
@@ -302,6 +304,7 @@ bool ShellViewport::draw() {
   }
   m_what    = ViewerPicture::Tiles::View;
   m_changed = TRectD();
+  if (what != ViewerPicture::Tiles::View) m_busyAt = now();
 
   // the scene's, until a tool has its own
   m_pixelSize = m_devPixRatio / std::sqrt(std::abs(m_view.det()));
@@ -321,6 +324,10 @@ bool ShellViewport::draw() {
   if (m_slowColumns != m_tiles.slowColumns()) {
     m_slowColumns = m_tiles.slowColumns();
     m_host.columnsAreSlow(m_slowColumns);
+  }
+  if (left <= 0 && m_tiles.wantsOverview()) {
+    left = m_busyAt + kIdle - now();
+    if (left <= 0) m_tiles.prepareOverview();
   }
   if (left > 0) m_host.redrawIn(left);
   return true;
@@ -435,7 +442,7 @@ void ShellViewport::settle() {
 
 void ShellViewport::viewMoves(const TAffine &view, bool isPan) {
   m_view    = view;
-  m_movedAt = now();
+  m_movedAt = m_busyAt = now();
   if (!isPan) {
     m_isZoomed = true;
     m_panLeft  = TPointD();

@@ -7,6 +7,8 @@
 #include "toonz/toonzscene.h"
 #include "tundo.h"
 
+#include <chrono>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -184,6 +186,41 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
     EXPECT_EQ(differences(picture(), drawnAnew()), 0);
   }
   viewport.setGesture(ViewerPicture::Gesture::Sharpen);
+}
+
+// What is far away is drawn small when there is nothing else to do, and seen
+// there until the tiles have come.
+TEST_F(ShellViewportTest, APanShowsAnOverviewFirst) {
+  drawLine();
+  const auto wait = [&] {
+    // as the window does: for the tiles, and as long as the viewport says
+    for (int i = 0; i < 400; ++i) {
+      window.nextRedraw = 0;
+      const int ready   = window.ready;
+      viewport.draw();
+      if (window.nextRedraw <= 0 && ready == window.ready && i > 60) return;
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ADD_FAILURE() << "it never ends";
+  };
+  wait();
+  const int made = window.tiles.made;
+  wait();
+  EXPECT_EQ(window.tiles.made, made);  // once
+  const auto small = [&] {
+    int n = 0;
+    for (const ShellViewport::Shown &tile : viewport.shown())
+      n += !tile.isMoved;
+    return n;
+  };
+  EXPECT_EQ(small(), 0);
+  const TAffine view = viewport.getViewMatrix();
+  viewport.setViewMatrix(TTranslation(viewport.size().lx, 0) * view);
+  ASSERT_TRUE(viewport.draw());
+  EXPECT_GT(small(), 0);
+  viewport.finish();
+  EXPECT_EQ(small(), 0);
+  EXPECT_LE(differences(picture(), drawnAnew()), 50);  // see viewertiles.h
 }
 
 // The tool's handles are the new frame's when the picture is

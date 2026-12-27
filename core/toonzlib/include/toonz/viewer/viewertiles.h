@@ -88,6 +88,7 @@ public:
     //! that has been moved since has other last bits.)
     TAffine view;
     TPointD origin;
+    bool isOverview;  //!< Of prepareOverview(): what is above it hides it.
   };
   const std::vector<Place> &places() const;
   //! The view that is shown: draw()'s, except with Gesture::Hold.
@@ -98,6 +99,16 @@ public:
   bool isBusy() const;
   //! Waits for that, and what is around it too if \p andAround.
   void finish(bool andAround = false);
+  //! A picture of the view and what is far around it, in a quarter of its
+  //! size, for where there are no tiles yet: after a fast pan, and around the
+  //! view as it was while it is zoomed out. It is not shown once the tiles are
+  //! there. True: everything else is done, and there is none, or it is not of
+  //! this view or perhaps not of the scene as it is.
+  bool wantsOverview() const;
+  //! Looks at the scene, which takes as long as another frame does, and has
+  //! what is missing drawn after all else. Nobody is told when it is there.
+  //! \p andWait: until it is.
+  void prepareOverview(bool andWait = false);
   //! The scene as it is now in a rectangle of the view, with nothing kept.
   TRaster32P read(const TRect &rect);
 
