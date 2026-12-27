@@ -111,21 +111,15 @@ endmacro()
 
 # values to initialize WITH_****
 option_defaults_init(
-    _init_SYSTEM_LZO
+    _init_SYSTEM_SUPERLU
   )
 
 # customize...
 if(BUILD_ENV_MSVC)
-    set(_init_SYSTEM_LZO                     OFF)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_APPLE)
-    # The system's (Homebrew's) LZO, headers and library together: before
-    # step 13a the headers came from thirdparty (2.03) and the library from
-    # the system (2.10).
-    set(_init_SYSTEM_LZO                     ON)
     set(_init_SYSTEM_SUPERLU                 OFF)
 elseif(BUILD_ENV_UNIXLIKE)
-    set(_init_SYSTEM_LZO                     ON)
     set(_init_SYSTEM_SUPERLU                 ON)
 endif()
 
@@ -133,7 +127,6 @@ endif()
 #-----------------------------------------------------------------------------
 # Build Options
 
-option(WITH_SYSTEM_LZO "Use the system LZO library instead of 'thirdparty'" ${_init_SYSTEM_LZO})
 option(WITH_SYSTEM_SUPERLU "Use the system SuperLU library instead of 'thirdparty'" ${_init_SYSTEM_SUPERLU})
 option(WITH_CANON "Build with Canon DSLR support - Requires Canon SDK" OFF)
 option(WITH_TRANSLATION "Generate translation projects as well" ON)
@@ -552,9 +545,6 @@ elseif(BUILD_ENV_APPLE)
     set(JPEG_LIB ${JPEG_LIBRARY})
     set(LZ4_LIB ${LZ4_LIB_LDFLAGS})
 
-    find_package(LZO REQUIRED)
-    message("LZO:" ${LZO_INCLUDE_DIR})
-
     if(NOT NEXTTOONZ_EMBEDDED_LIBMYPAINT)
         pkg_check_modules(MYPAINT_LIB REQUIRED libmypaint)
     endif()
@@ -629,9 +619,6 @@ elseif(BUILD_ENV_UNIXLIKE)
 
     set(JPEG_LIB ${JPEG_LIBRARY})
     set(LZ4_LIB ${LZ4_LIB_LDFLAGS})
-
-    find_package(LZO REQUIRED)
-    message("LZO:" ${LZO_INCLUDE_DIR})
 
     if(BUILD_TARGET_BSD OR HAIKU)
         find_library(EXECINFO_LIBRARY execinfo)

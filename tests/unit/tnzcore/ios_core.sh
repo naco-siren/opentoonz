@@ -5,7 +5,7 @@
 #   . ios_core.sh <simulator|device> <work dir> <skia dir>
 #
 # Builds, under <work dir>/<mode>/, the third-party code from the tree (LZ4,
-# minilzo, SuperLU 4.1, libjpeg-turbo, libpng, libtiff) and the core's own
+# SuperLU 4.1, libjpeg-turbo, libpng, libtiff) and the core's own
 # sources as objects, and sets for the caller:
 #   ios_sdk ios_arch ios_min   the SDK, architecture and deployment flag
 #   ios_cxx                    the C++ compiler command (array)
@@ -17,7 +17,7 @@
 # The file lists are read from each library's CMakeLists.txt (SOURCES, the
 # one list of every build since step 20g), so this builds what the desktop
 # does, but its additions on Windows and for OpenCV: the vector images drawn by Skia
-# (tnzcanvas, tnzskia, colorfx, since step 8d), tnzext (12f), LZO (13a), the
+# (tnzcanvas, tnzskia, colorfx, since step 8d), tnzext (12f), the
 # sound library (13e) and the image formats with libjpeg, libpng and libtiff
 # (14e; decision Q14-D: from the tree, nothing downloaded), toonzlib (18e),
 # stdfx without its OpenCV fxs and the engine API (19h), the tools.
@@ -114,15 +114,6 @@ mkdir -p "$ios_out/lz4"
 for c in lz4 lz4frame lz4hc xxhash; do
   ios_once "$ios_out/lz4/$c.o" "${ios_cc[@]}" -c "$ios_lz4/$c.c"
 done
-
-# LZO since step 13a (tnzcore's tcodec.cpp, in the process): minilzo, LZO
-# 2.03's lzo1x_1 in one file; tcodec.cpp includes minilzo.h under
-# NEXTTOONZ_MINILZO.
-ios_minilzo=$ios_third/lzo/2.03/minilzo
-ios_lzoinc=$ios_third/lzo/2.03/include/lzo
-mkdir -p "$ios_out/lzo"
-ios_once "$ios_out/lzo/minilzo.o" "${ios_cc[@]}" -I"$ios_minilzo" \
-    -I"$ios_lzoinc" -c "$ios_minilzo/minilzo.c"
 
 # SuperLU 4.1 (tnzext's solver), as C: the files of superlu41/CMakeLists.txt,
 # several to a line there, as it builds them (pre-C99 code, gnu90).
@@ -274,7 +265,7 @@ ios_core_flags=(
     -DTNZSTDFX_EXPORTS -DNT_ENGINE_BUILD -DTNZTOOLS_EXPORTS
     -DNEXTTOONZ_EMBEDDED_LIBMYPAINT -DNEXTTOONZ_WITH_TOONZLIB_STYLES
     -DTNZCANVAS_STATIC -DTNZSKIA_STATIC -DSK_RELEASE -DSK_GANESH -DSK_METAL
-    -DNEXTTOONZ_WITH_SKIA -DNEXTTOONZ_MINILZO
+    -DNEXTTOONZ_WITH_SKIA
     -I"$ios_core/tcg/include" -I"$ios_core/canvas/include"
     -I"$ios_core/canvas-skia/include" -I"$ios_core/tnzcore/include"
     -I"$ios_core/tnzbase/include" -I"$ios_core/tnzext/include"
@@ -283,7 +274,7 @@ ios_core_flags=(
     -I"$ios_core/stdfx/include" -I"$ios_core/fxplugins/include"
     -I"$ios_core/engine/include" -I"$ios_core/tnztools/include"
     -I"$ios_core/tnztools/include/tools" -I"$ios_lz4"
-    -I"$ios_skia" -I"$ios_slu" -I"$ios_minilzo" -I"$ios_lzoinc"
+    -I"$ios_skia" -I"$ios_slu"
     -I"$ios_core/stdfx" -I"$ios_kiss" -I"$ios_core/engine"
     -I"$ios_core/sound" -I"$ios_jpeginc" -I"$ios_jpegsrc" -I"$ios_out/png"
     -I"$ios_pngsrc" -I"$ios_tiffsrc" -I"$ios_third/tinyexr"
@@ -318,7 +309,7 @@ done
 for f in "${ios_cxx_files[@]}"; do
   o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/core/${o%.*}.o")
 done
-ios_core_objects+=("$ios_out"/lz4/*.o "$ios_out"/lzo/*.o "$ios_out"/superlu/*.o
+ios_core_objects+=("$ios_out"/lz4/*.o "$ios_out"/superlu/*.o
                    "$ios_out"/jpeg/*.o "$ios_out"/png/*.o "$ios_out"/tiff/*.o
                    "$ios_out"/mypaint/*.o)
 

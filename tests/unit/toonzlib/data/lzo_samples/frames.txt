@@ -1,4 +1,4 @@
-# LzoSamples (test_lzo_samples.cpp), written with LZO 2.10
+# LzoSamples (test_lzo_samples.cpp)
 tests/fixtures/reference_project/drawings/animated_palette_tlv.tlv 1 icon 80x45 0,0,50,30 4c548dd74933a132
 tests/fixtures/reference_project/drawings/animated_palette_tlv.tlv 1 image 320x180 0,0,319,179 5b8b215536325585
 tests/fixtures/reference_project/drawings/animated_palette_tlv.tlv 2 icon 80x45 0,0,50,30 4c548dd74933a132
@@ -73,6 +73,14 @@ tests/unit/toonzlib/data/lzo_before/level.tlv 3 icon 80x60 0,0,79,59 1b47555782d
 tests/unit/toonzlib/data/lzo_before/level.tlv 3 image 640x360 0,0,639,359 44d91a8d37c76a43
 tests/unit/toonzlib/data/lzo_before/level.tlv 4 icon refused: Loading tlv: bad icon savebox size.
 tests/unit/toonzlib/data/lzo_before/level.tlv 4 image 640x360 140,70,499,289 dcba1010d7fa6255
+tests/unit/toonzlib/data/lzo_own/level.tlv 1 icon 80x60 0,0,79,59 8ae9100ade28d7d7
+tests/unit/toonzlib/data/lzo_own/level.tlv 1 image 640x360 0,0,639,359 6c884d1a006f6301
+tests/unit/toonzlib/data/lzo_own/level.tlv 2 icon refused: Loading tlv: bad icon savebox size.
+tests/unit/toonzlib/data/lzo_own/level.tlv 2 image 640x360 100,60,299,179 bc85988f1cc4c02a
+tests/unit/toonzlib/data/lzo_own/level.tlv 3 icon 80x60 0,0,79,59 1b47555782d7f803
+tests/unit/toonzlib/data/lzo_own/level.tlv 3 image 640x360 0,0,639,359 44d91a8d37c76a43
+tests/unit/toonzlib/data/lzo_own/level.tlv 4 icon refused: Loading tlv: bad icon savebox size.
+tests/unit/toonzlib/data/lzo_own/level.tlv 4 image 640x360 140,70,499,289 dcba1010d7fa6255
 tools/sidebyside/project/drawings/t.tlv 1 icon 80x40 5,4,37,35 9a5a831eb1067769
 tools/sidebyside/project/drawings/t.tlv 1 image 80x40 5,4,37,35 9a5a831eb1067769
 tools/sidebyside/project/drawings/t.tlv 2 icon 80x40 5,4,38,35 81c3b00849470ea9

@@ -119,6 +119,7 @@ set(NEXTTOONZ_CORE_NOQT_TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tsha256.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_plastic_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_lzo_noqt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tlzo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_tmessage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_sound_noqt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/unit/tnzcore/test_externfx_noqt.cpp

@@ -1,6 +1,7 @@
-// The gate for another LZO implementation (doc/nexttoonz_macos13.md, section
-// 5): what every frame of every .tlv and .tzl in the repository decompresses
-// to, recorded with LZO 2.10 in data/lzo_samples/frames.txt.
+// What every frame of every .tlv and .tzl in the repository decompresses to,
+// recorded in data/lzo_samples/frames.txt with the LZO library 2.10, before
+// our own streams (tlzo.h) took its place (doc/nexttoonz_macos13.md, section
+// 5); samples added since, with our own.
 //
 // A line of the record is
 //   <file> <frame> <what> <width>x<height> <savebox> <FNV-1a of the pixels>
@@ -16,7 +17,6 @@
 
 #include <gtest/gtest.h>
 
-#include "tcodec.h"
 #include "tconvert.h"
 #include "texception.h"
 #include "tfilepath.h"
@@ -133,8 +133,7 @@ TEST(LzoSamples, EveryFrameDecompressesToTheRecordedPixels) {
   ASSERT_FALSE(files.empty());
   if (const char *writeTo = getenv("NEXTTOONZ_LZO_SAMPLES_WRITE")) {
     std::ofstream out(writeTo);
-    out << "# LzoSamples (test_lzo_samples.cpp), written with LZO "
-        << lzoLibraryVersion() << "\n";
+    out << "# LzoSamples (test_lzo_samples.cpp)\n";
     for (const std::string &file : files)
       for (const auto &[frame, text] : read(kRoot / file))
         out << file << " " << frame << " " << text << "\n";

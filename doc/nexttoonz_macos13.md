@@ -22,7 +22,7 @@
 | 最低版本 | 库 | 怎么来的 |
 |---|---|---|
 | 10.13 | Qt 5.15.19（框架、插件、`libQt5UiTools.a`） | Homebrew 预编译包 |
-| 10.15 | LZO 2.10（静态） | Homebrew 预编译包 |
+| 10.15 | LZO 2.10（静态；2026-12-27 起不再链接） | Homebrew 预编译包 |
 | 11.0 | Skia（静态） | skia-pack |
 | 13.0 | 我们的产物，自带的 libtiff 4.0.3（静态） | 自己编 |
 | **14.0** | libmypaint 1.6.1、gettext（libintl）、webp、libusb | Homebrew 预编译包 |
@@ -40,7 +40,7 @@
 
 **2026-12-27 有了本机的脚本** `tools/package_macos.py`：`make` 照 CI 的步骤，从编好的应用打一个包，放进 `local/snapshots/<日期>_<提交>_package_INTERNAL/`，不下载、不重编；`check` 列出指到包外的路径（有就算失败）和最低版本高于 13 的文件。打出来的第一个包：96 个程序和库，没有一条路径指到包外，压缩后 61 MB。把 Homebrew 的目录整个挡住（`run_app.py --hide /usr/local`），应用能启动，`tcomposer` 渲的一帧与原来的逐像素相同；没打包的那份在同样条件下起不来。
 
-- **只在本机和测试机用**，名字里带 INTERNAL：里面有 GPL 的 LZO（第 5 节），没有签名，也没有公证。
+- **只在本机和测试机用**，名字里带 INTERNAL：没有签名，也没有公证。
 - **还有 23 个库的最低版本高于 13**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 Ventura 上起不起得来，要有了那台机器才知道。
 - CI 的步骤没有动；要不要改用这个脚本，等 Linux、Windows 那边的包一起定。
 
@@ -74,7 +74,6 @@
 | `LICENSE_libmypaint.txt` | ISC | 1.6.1 发布包 |
 | `LICENSE_skia.txt` | Skia（BSD 3 条款），和它里面的 piex、wuffs（Apache 2.0） | vcpkg 装的 Skia |
 | `LICENSE_spidersymbol.txt` | Skia 内嵌的小字体（OFL 1.1） | 版权行取自字体自己；正文是标准的 OFL 1.1，取自本机一份字体的附件 |
-| `LICENSE_lzo.txt` | GPL v2，连同 minilzo 要求附上的 `README.LZO` | `thirdparty/lzo` |
 | `LICENSE_libpng.txt` | 1.6.59 和 1.6.21 两份 | Homebrew、`thirdparty` |
 | `LICENSE_zlib.txt`、`LICENSE_json-c.txt`、`LICENSE_libusb.txt` | zlib、MIT、LGPL 2.1 | OpenCV 的安装目录、Homebrew |
 | `LICENSE_opencv_3rdparty.txt` | OpenCV 自带的：SoftFloat、FlatBuffers、MSCR 的表、libjpeg-turbo、libpng、zlib | OpenCV 的安装目录 |
@@ -85,39 +84,50 @@
 - 做成自带依赖的包时，Homebrew 带进去的库另外附各自的文字，由打包脚本从 Homebrew 的安装目录取。
 - iPad 的演示程序有了一页许可证（右下角“Licences”），文字随程序走：[图](review/phase3/ipad_licences/README.md)。桌面的应用里没有这样一页，文字在 `stuff/doc/LICENSE/`。
 
-**LZO 要所有者定**，见下一节。定之前不出新的安装包。
+LZO 不在表里：产物里已经没有它，见下一节。
 
-## 5. LZO（GPL v2 或以后）
+## 5. LZO：换成自己写的（2026-12-27）
 
-以下是工程上的提醒，不是法律意见。一般的理解是：程序链接了 GPL 的库再发给别人，整个程序就要按 GPL 的条件发，静态、动态链接都算。这与本项目的 BSD 和 App Store 都可能冲突。自己用、不发给别人，不受影响。
+`.tlv` 和 `.tzl` 每一帧的压缩原来用 LZO 库，它是 GPL v2，与本项目的 BSD 许可、App Store 的条件都可能冲突（工程上的提醒，不是法律意见）。现在读写都是自己的代码，任何产物里不再有 LZO。
 
-### 5.1 现状
+### 5.1 写了什么
 
-- **从哪里起**：第 13a 步，提交 `75730043d`（2026-12-02）。当时比较的是速度和 iPad，没有考虑许可证。
-- **上游怎么隔开**：LZO 只在两个单独的小程序里，`lzocompress <输入字节数>` 和 `lzodecompress <输出字节数> <输入字节数>`，放在应用的程序旁边。应用用 `QProcess` 启动，数据从标准输入进、标准输出回，一帧一次。本机的官方 1.8.0 就是这样，应用自己的库里没有 LZO。
-- **用在哪里**：只有 Toonz 栅格的级别文件 `.tlv` 和旧扩展名 `.tzl`，每一帧和每个缩略图各压一次；读、写都要，各版本的文件（TLV10 到 TLV15）都是。代码只有 `core/image/tzl/tiio_tzl.cpp` 用 `TRasterCodecLZO`（`core/tnzcore/trasterimage/tcodec.cpp`）。内存里的图像缓存用的是 LZ4（BSD），与此无关。
-- **哪些产物含它**：
+- **代码**：`core/tnzcore/include/tlzo.h`、`core/tnzcore/trasterimage/tlzo.cpp`，两百来行，各平台同一份，包括 iPad。
+- **依据**：只有 Linux 内核文档的[LZO 流格式说明](https://docs.kernel.org/staging/lzo.html)（版本 0），它讲每个字节的意思，不讲怎么压缩。压缩的办法是通用的：记住每四个字节上次出现的地方，找到相同的就引用。写的时候没有看 `thirdparty/lzo`、minilzo 或系统 LZO 的源码。选型的时候看过 5.4 节那几个项目的网页和源文件，没有取用。
+- **解压**查每一处边界：输入不够、引用到开头之前、输出太长或太短、末尾有多余的字节，都返回失败，不读写缓冲区以外。
+- **删掉的**：`thirdparty/lzo`、CMake 里的查找和 `WITH_SYSTEM_LZO`、CI 和说明文档里装 LZO 的步骤、`LICENSE_lzo.txt`；还有 `TLzoService`、`setLzoService()`、`lzoLibraryVersion()`，它们只是为换实现留的口子。
+- **顺带**：minilzo 2.03 有解压溢出的旧漏洞（CVE-2014-4607），一起没了。
 
-| 产物 | 含法 | 版本 |
+### 5.2 怎么证明
+
+| 查什么 | 在哪 | 结果 |
 |---|---|---|
-| macOS：`libtnzcore.dylib` | 静态链接 Homebrew 的 `liblzo2.a` | 2.10 |
-| Linux：`libtnzcore.so` | 链接系统的 `liblzo2` | 发行版的，2.10 |
-| Windows：`tnzcore.dll` | 静态链接仓库里预编译的 `lzo2_64.lib` | 2.03 |
-| iPad：演示程序和测试程序 | 仓库里的 `minilzo.c` 直接编进去（minilzo 同样是 GPL） | 2.03 |
+| 旧文件读出来不变 | `LzoSamples`：仓库里全部 `.tlv` 每一帧的画和缩略图，与换之前用 LZO 库记下的校验值比 | 40 帧全部相同 |
+| 两个旧版本写的都能读 | `LzoNoQt`：2.03 和 2.10 各压的一帧 | 逐像素相同 |
+| 官方版读得了新文件 | `tools/sidebyside/official_reads_tlv.py`：官方 1.8.0 的 `tcomposer` | 7 个文件 40 帧，画面逐像素相同；把文件拿走则画面不同，说明确实读了 |
+| 与 LZO 库双向互读 | `tools/lzo/compare.sh`：我们压的它解，它压的（快速和最高两档）我们解；再把数据弄坏，看两边是不是同样接受或拒绝、输出相同 | 400 秒：39,426 份内容共 636 MB，双向一致；1,182,780 份坏数据（其中 119,294 份仍然合法），两边的回答和输出都相同 |
+| 每种指令、每个长度的分界、往返、坏数据 | `Tlzo`（`tests/unit/tnzcore/test_tlzo.cpp`），缓冲区不多一个字节，在 ASan、TSan、iPad 上都跑 | 通过 |
+| 产物里没有 LZO | `ci-scripts/check_core_links.sh`：构建里每个程序和库，不许链接它，也不许有它的函数和版权文字 | 两种构建都通过（带 Qt 的 310 个程序和库、不带 Qt 的 93 个），iPad 的也查；拿以前的产物试过，查得出来 |
 
-  桌面的应用和所有命令行工具（tcomposer、tcleanup、tconverter、tfarmcontroller、tfarmserver）都加载 `tnzcore`，所以都算。别的核心库自己不含 LZO 的代码。
-- **已经放出去的**：没有正式发布过。但 GitHub 是公开仓库，CI 打的安装包登录后就能下载。带这个改动的有 5 个 Windows 安装包（2026-12-03 三个、12-04 两个，保留到 2027 年 3 月初），另有一个 12-19 的测试程序包 `gl-probe`（没有打开看，很可能也含）。删不删由所有者定。12-03 之前的包用的是助手程序。
-- **顺带**：iPad 用的 minilzo 2.03 早于 LZO 2.07，后者修了解压时的整数溢出（CVE-2014-4607）。64 位上很难触发，换掉 LZO 就一起解决。
+`tools/lzo/compare.sh` 的程序链接 Homebrew 的 LZO 库，编出来的程序因此受 GPL 约束。它不在 CMake 里，不进任何包，编在临时目录，跑完就删；仓库里的源码只调用库的函数，不含库的代码。
 
-### 5.1.1 换实现的门槛（2026-12-27）
+### 5.3 快慢和大小
 
-- **读**：`tests/unit/toonzlib/test_lzo_samples.cpp`（`LzoSamples`）把 `tests/` 和 `tools/` 下全部 `.tlv`、`.tzl`（现在 7 个文件，40 帧）每一帧的画和缩略图解出来，与 `data/lzo_samples/frames.txt` 里记下的校验值比；多了新样本没有记录也算失败。同一个测试把它们重新写一遍再读回来比。加上原有的 `LzoNoQt`、`LzoBytes`（钉住的字节、两个版本互读、坏数据）。
-- **官方版能读我们写的**：并排对照里没有这一项（两边各读各写的），所以新写了 `tools/sidebyside/official_reads_tlv.py`：我们的版本把 7 个文件重新写出来，官方 1.8.0 的 `tcomposer` 各渲一遍，换上我们写的文件前后每个像素都要相同，拿掉文件则必须不同。现在的版本：7 个文件全部通过。
-- **没有样本的**：TLV10 到 TLV13 的旧文件、TLV15、Windows 写的整个文件。仓库里全部样本都是 TLV14；2.03 写的只有 `tnzcore/data/lzo/` 里的一帧。
+整个 `.tlv`（4 帧，1920×1080，`fill_4k` 是 3840×2160；数据是程序画的），换之前和换之后的构建交替跑，各取最快的一次：
 
-### 5.2 改法
+| 画面 | 文件字节 | 相当于原来 | 写 ms，前 → 后 | 读 ms，前 → 后 |
+|---|---|---|---|---|
+| 线稿 | 2,067,416 → 1,826,552 | 88.3% | 29.5 → 21.7 | 41.8 → 18.7 |
+| 上色 | 3,128,776 → 2,591,880 | 82.8% | 36.1 → 32.5 | 44.2 → 21.8 |
+| 上色，4K | 11,748,356 → 8,956,484 | 76.2% | 117.6 → 105.6 | 128.4 → 53.1 |
+| 满屏软边 | 13,359,688 → 12,082,884 | 90.4% | 81.2 → 82.5 | 71.7 → 48.0 |
+| 几乎空白 | 148,140 → 130,968 | 88.4% | 25.3 → 13.6 | 47.8 → 14.9 |
 
-代码里已经有切换的地方（`setLzoService()`，压缩和解压两个函数），换实现不用动读写文件的代码。
+只比压缩本身（一帧，对 Homebrew 的 LZO 2.10 `lzo1x_1`）：我们压得慢 8% 到 26%（空白和噪点更快），解得快 3% 到 32%。整个文件反而快得多，是因为数据不再在几个字符串之间倒手。
+
+写出的字节变了，像素不变（已知问题 186）。从此各平台写出的字节相同，以前 Windows、iPad 与 macOS、Linux 不同（已知问题 73）。
+
+### 5.4 当时比较过的办法
 
 | | a. 恢复助手程序 | b1. 用现成的宽松许可实现 | b2. 自己照格式写 | d. 买商业许可 |
 |---|---|---|---|---|
@@ -133,7 +143,7 @@
 - b1、b2 改了写出的字节，属于输出变化，要登记。Windows 写的字节本来就与 macOS、Linux 不同（已知问题 73），文件之间一直能互相读。
 - 每种都要：`tests/unit/tnzcore/data/lzo/` 里 2.03 和 2.10 的两份、参考工程和官方版写的 `.tlv` 解出来逐像素相同；截断和乱改的数据要拒绝而不是崩溃；新写的文件交给原来的 LZO 解得开（官方 1.8.0 才能读），这一项只在开发机上用 Homebrew 的库测，不进产物。
 
-### 5.3 候选
+**现成的实现**：
 
 只看了网页和源文件，没有下载，没有试。
 
@@ -148,8 +158,8 @@
 
 格式说明：[Linux 内核文档的 LZO 一篇](https://docs.kernel.org/staging/lzo.html)把每种指令、长度和距离的算法、结尾标记都讲了，够写解压；它自己说不是正式规范，可能有错。压缩只要写出合法的指令，不必和原版选得一样。
 
-### 5.4 建议
+所有者委托主会话定了 b2（2026-12-27）。没有样本的：TLV10 到 TLV13 的旧文件、TLV15、Windows 写的整个文件；它们里面的压缩数据是同一种。
 
-选 **b2**：格式小，不用下载，没有来历问题，桌面和 iPad 用同一份，速度自己说了算。写的人只看格式说明，不看仓库里的 LZO 源码。b1 的 lzokay 作备选，解压部分可以直接用。改完把 `thirdparty/lzo` 整个删掉，各处的构建不再找 LZO。
+### 5.5 已经放出去的
 
-a 只在要尽快出桌面安装包时才值得：字节不变，但 iPad 仍要另做一遍 b。
+没有正式发布过。但 GitHub 是公开仓库，CI 打的安装包登录后就能下载。带 LZO 库的有 5 个 Windows 安装包（2026-12-03 三个、12-04 两个，保留到 2027 年 3 月初），另有一个 12-19 的测试程序包 `gl-probe`（没有打开看，很可能也含）。删不删由所有者定。12-03 之前的包用的是上游那样单独的助手程序。`local/snapshots/` 里 2026-12-27 的内部包和更早的快照也含它，只在本机。

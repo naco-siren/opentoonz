@@ -1,17 +1,9 @@
-// LZO in the process (step 13a of doc/nexttoonz_core_noqt.md), in both
-// builds and in the iPad simulator: TRasterCodecLZO compresses with the
-// built-in service, the bytes are pinned, and they decompress back.
-//
-// The platforms link different LZO versions: 2.10 from the system on macOS
-// and Linux, 2.03 from thirdparty with MSVC (prebuilt) and on iPad
-// (minilzo). lzo1x_1 compresses differently in the two (known issue 73,
-// decision of 2026-12-02), so the bytes are pinned per version, and the
-// output of each version, kept in data/lzo/, must decompress to the same
-// pixels in every build: a tlv written on one platform reads on another.
-//
-// NEXTTOONZ_LZO_WRITE=<dir> writes this build's output to
-// <dir>/frame_<version>.bin (how data/lzo/ was made: 2.10 on x86_64 macOS,
-// 2.03 in the iPad simulator).
+// The frames of .tlv files (TRasterCodecLZO, tcodec.h) with the streams of
+// tlzo.h, in every build and in the iPad simulator: the bytes are pinned, the
+// same on every platform, and they decompress back; so do those the LZO
+// library wrote, as the files users have hold them (data/lzo/: versions 2.10,
+// which macOS and Linux linked, and 2.03, which Windows and the iPad did;
+// until 2026-12-27, known issues 73 and 186).
 
 #include <gtest/gtest.h>
 
@@ -22,7 +14,6 @@
 
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -88,43 +79,26 @@ void expectSameFrame(const TRasterP &out, const TRasterCM32P &in) {
 
 }  // namespace
 
-TEST(LzoNoQt, CompressesInTheProcessToThePinnedBytes) {
+TEST(LzoNoQt, CompressesToThePinnedBytes) {
   TRasterCM32P in = someFrame();
   TRasterCodecLZO codec("LZO", false);
   TINT32 size         = 0;
   TRasterP compressed = codec.compress(in, 1, size);
   ASSERT_TRUE(compressed);
-  ASSERT_GT(size, 0);
-  // much smaller than the 160 KB raster
-  EXPECT_LT(size, in->getLx() * in->getLy() * 4 / 10);
   compressed->lock();
-  std::string bytes((const char *)compressed->getRawData(), size_t(size));
+  std::string hash = fnv1a(compressed->getRawData(), size);
   compressed->unlock();
-  std::string hash = fnv1a((const UCHAR *)bytes.data(), bytes.size());
-
-  const std::string version = lzoLibraryVersion();
-  if (const char *dir = getenv("NEXTTOONZ_LZO_WRITE")) {
-    std::ofstream(std::string(dir) + "/frame_" + version + ".bin",
-                  std::ios::binary)
-        << bytes;
-  }
-  if (version == "2.10") {  // the system's, on macOS and Linux
-    EXPECT_EQ(size, 4802);
-    EXPECT_EQ(hash, "5b5c387f5255e1a4");
-  } else if (version == "2.03") {  // thirdparty's, MSVC and iPad
-    EXPECT_EQ(size, 3166);
-    EXPECT_EQ(hash, "e9808a30d247cdb2");
-  } else {
-    ADD_FAILURE() << "LZO " << version << ": no bytes pinned for it";
-  }
+  // (the library: 4802 bytes with 2.10, 3166 with 2.03)
+  EXPECT_EQ(size, 3581);
+  EXPECT_EQ(hash, "3011df2f3da6219f");
 
   TRasterP out;
   codec.decompress(compressed, out);
   expectSameFrame(out, in);
 }
 
-// What either version wrote reads back in this build, pixel for pixel.
-TEST(LzoNoQt, ReadsWhatEitherVersionWrote) {
+// What either version of the library wrote reads back, pixel for pixel.
+TEST(LzoNoQt, ReadsWhatTheLibraryWrote) {
   TRasterCM32P in = someFrame();
   for (const char *version : {"2.03", "2.10"}) {
     SCOPED_TRACE(version);
@@ -145,11 +119,16 @@ TEST(LzoNoQt, RejectsDamagedData) {
   TINT32 size         = 0;
   TRasterP compressed = codec.compress(in, 1, size);
   ASSERT_TRUE(compressed);
-  // cut short: the safe decompressor refuses (the codec throws) instead of
-  // reading past the end
+  // cut short, shorter than the header, and for a raster that is too small
   compressed->lock();
   TRasterP out;
   EXPECT_THROW(codec.decompress(compressed->getRawData(), size / 2, out, true),
+               TException);
+  out = TRasterP();
+  EXPECT_THROW(codec.decompress(compressed->getRawData(), 5, out, true),
+               TException);
+  out = TRasterCM32P(in->getLx(), in->getLy() - 1);
+  EXPECT_THROW(codec.decompress(compressed->getRawData(), size, out, true),
                TException);
   compressed->unlock();
 }

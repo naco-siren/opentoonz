@@ -25,6 +25,11 @@
 # that has it and uses nothing of the desktop OpenGL drawing (step 7 of
 # doc/nexttoonz_phase3_canvas.md).
 #
+# And nothing we give away holds the LZO library, which is under the GPL: the
+# .tlv files are read and written by core/tnzcore/trasterimage/tlzo.cpp
+# (doc/nexttoonz_macos13.md, section 5). Every library and program of a build
+# is looked at for its functions, linked or inside.
+#
 # Windows's tnzcore, toonzlib and image still link Qt (known issue 103).
 set -eu
 
@@ -46,6 +51,14 @@ links() {
 undefined() {
     { nm -D -u "$1" 2>/dev/null || nm -u "$1"; } |
         sed -E 's/^ *U +//; s/^ +//; s/@.*$//; s/^__Z/_Z/' | c++filt
+}
+
+# The LZO library: loaded, or its functions inside (their names stay in what
+# is not stripped; its copyright text does in any case)
+lzo() {
+    links "$1" | grep -E 'liblzo|minilzo' ||
+        { nm "$1" 2>/dev/null; nm -D "$1" 2>/dev/null; } | grep -E '[ _](__)?lzo(1[a-z]?|2a)?[0-9a-z]*_[a-z0-9_]+$' ||
+        LC_ALL=C grep -a -o -E 'LZO (real-time )?data compression library' "$1"
 }
 
 frameworks='Qt[A-Za-z]*\.framework|libQt|OpenGL(ES)?\.framework|GLUT\.framework|libGL\.|libGLU|libGLEW|libGLX|libglut|libOpenGL'
@@ -103,9 +116,13 @@ if [ "$1" = --product ]; then
             echo "$file uses Qt or OpenGL (above)" >&2
             bad=1
         fi
+        if lzo "$file"; then
+            echo "$file has the LZO library (above)" >&2
+            bad=1
+        fi
     done
     [ "$bad" = 0 ] || exit 1
-    echo "ok: $# native products (${#files[@]} programs and libraries), no Qt, no OpenGL"
+    echo "ok: $# native products (${#files[@]} programs and libraries), no Qt, no OpenGL, no LZO"
     exit 0
 fi
 
@@ -150,5 +167,17 @@ if [ -n "$tools" ]; then
         bad=1
     fi
 fi
+
+all=0
+while read -r file; do
+    if lzo "$file"; then
+        echo "$file has the LZO library (above)" >&2
+        bad=1
+    fi
+    all=$((all + 1))
+done < <(find "$build" -type f \( -name '*.dylib' -o -name '*.so' -o -name '*.so.*' -o -perm -u+x \) \
+    ! -path '*/CMakeFiles/*' -exec sh -c \
+    'file -b "$1" | grep -qE "Mach-O|ELF" && echo "$1"' _ {} \;)
+
 [ "$bad" = 0 ] || exit 1
-echo "ok: $checked core libraries, no Qt, no OpenGL${tools:+; the Qt side of the tools, no OpenGL}"
+echo "ok: $checked core libraries, no Qt, no OpenGL${tools:+; the Qt side of the tools, no OpenGL}; $all programs and libraries, no LZO"
