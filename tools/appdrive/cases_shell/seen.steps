@@ -1,0 +1,7 @@
+# how long until an event is on screen, for both applications: native.py --seen <NextToonz.app> <NextToonzNative.app> <out>
+scene stage_showcase
+pref levelType vector
+current 0 19
+tool T_Brush
+seen pan 2 80
+seen stroke 4 80

@@ -4,6 +4,7 @@
 
 #import "ntcanvasview.h"
 #import "ntstrings.h"
+#import "nttilerenderer.h"
 #include "nttoolservices.h"
 
 #include "engine/ntengine.h"
@@ -18,7 +19,9 @@
 #include "ttextservice.h"
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
+#include <vector>
 
 namespace {
 
@@ -30,6 +33,13 @@ const struct {
               {@"Selection Tool", T_Selection, @"s"},
               {@"Hand Tool", T_Hand, @"h"},
               {@"Zoom Tool", T_Zoom, @"z"}};
+
+const struct {
+  NSString *title;
+  ViewerPicture::Gesture gesture;
+} kGestures[] = {{@"Sharpen Tile by Tile", ViewerPicture::Gesture::Sharpen},
+                 {@"Sharpen All at Once", ViewerPicture::Gesture::Together},
+                 {@"Keep the Last Picture", ViewerPicture::Gesture::Hold}};
 
 void tellUser(NSString *text, NSAlertStyle style) {
   NSAlert *alert    = [[NSAlert alloc] init];
@@ -104,7 +114,24 @@ public:
 class ViewportHost final : public ShellViewport::Host {
 public:
   NTCanvasView *__weak view = nil;
+  void (^tellSlow)(const std::vector<int> &columns);
+  NTTileRenderer renderer;
+
   void redraw() override { view.needsDisplay = YES; }
+  void redrawIn(double seconds) override { [view redrawIn:seconds]; }
+  void tilesAreReady() override {
+    if (m_isTold->exchange(true)) return;
+    const auto isTold         = m_isTold;
+    NTCanvasView *__weak then = view;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      *isTold           = false;
+      then.needsDisplay = YES;
+    });
+  }
+  ViewerPicture::TileStore &tileStore() override { return renderer; }
+  void columnsAreSlow(const std::vector<int> &columns) override {
+    if (tellSlow) tellSlow(columns);
+  }
   void setToolCursor(int id) override { [view setToolCursor:id]; }
   void takeFocus() override {
     // not out of a text field of another window
@@ -113,6 +140,9 @@ public:
   void toolIsDisabled(const std::wstring &reason) override {
     tellUser(toNSString(reason), NSAlertStyleWarning);
   }
+
+private:
+  std::shared_ptr<std::atomic<bool>> m_isTold = std::make_shared<std::atomic<bool>>(false);
 };
 
 // Everything of the core's, in the order it is made
@@ -148,6 +178,7 @@ struct Shell {
   NSWindow *_window;
   NTCanvasView *_canvas;
   NSTextField *_status;
+  NSString *_slow;  // which columns are, or nil
 }
 
 - (instancetype)initWithEngine:(nt::Engine *)engine scene:(NSString *)scene {
@@ -220,6 +251,16 @@ struct Shell {
   [self add:@"Reset View" action:@selector(resetView:) key:@"0" flags:command to:view];
   [self add:@"Fit to Window" action:@selector(fitView:) key:@"9" flags:command to:view];
   [self add:@"Reset Zoom" action:@selector(resetZoom:) key:@"" flags:0 to:view];
+  // until it is known which of them is liked best
+  NSMenu *zooming = [self addMenu:@"While Zooming" to:view];
+  for (const auto &way : kGestures) {
+    NSMenuItem *item = [self add:way.title
+                          action:@selector(useGesture:)
+                             key:@""
+                           flags:0
+                              to:zooming];
+    item.tag         = &way - kGestures;
+  }
   [view addItem:NSMenuItem.separatorItem];
   [self add:@"Enter Full Screen"
       action:@selector(toggleFullScreen:)
@@ -260,6 +301,9 @@ struct Shell {
     const bool isCurrent =
         _shell->app.getCurrentTool()->getRequestedToolName() == kTools[item.tag].name;
     item.state = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
+  } else if (item.action == @selector(useGesture:)) {
+    const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
+    item.state           = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
   }
   return YES;
 }
@@ -294,7 +338,8 @@ struct Shell {
   [content addSubview:_status];
 
   _canvas                  = [[NTCanvasView alloc]
-      initWithFrame:NSMakeRect(0, line, frame.size.width, frame.size.height - line)];
+      initWithFrame:NSMakeRect(0, line, frame.size.width, frame.size.height - line)
+           renderer:&_shell->viewportHost.renderer];
   _canvas.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
   [content addSubview:_canvas];
 
@@ -306,9 +351,25 @@ struct Shell {
     [me stepColumn:by];
   };
   _shell->viewportHost.view = _canvas;
-  _canvas.viewport          = &_shell->viewport;
+  _shell->viewportHost.tellSlow = ^(const std::vector<int> &columns) {
+    [me columnsAreSlow:columns];
+  };
+  _canvas.viewport = &_shell->viewport;
   [_window makeFirstResponder:_canvas];
   [_window center];
+}
+
+// Too large to be copied: they are drawn while everything else waits, which
+// should not look as if there were no reason
+- (void)columnsAreSlow:(const std::vector<int> &)columns {
+  NSMutableArray<NSString *> *names = [NSMutableArray array];
+  for (int column : columns) [names addObject:@(column + 1).stringValue];
+  _slow = names.count ? [names componentsJoinedByString:@", "] : nil;
+  if (_slow)
+    NSLog(@"The images of column %@ are too large to be drawn in the background: the canvas "
+          @"waits for them at every change.",
+          _slow);
+  [self updateStatus];
 }
 
 - (void)updateStatus {
@@ -320,6 +381,8 @@ struct Shell {
   NSString *status = [NSString stringWithFormat:@"Column %d    Frame %d    %@",
                                                 app.getCurrentColumn()->getColumnIndex() + 1,
                                                 app.getCurrentFrame()->getFrame() + 1, tool];
+  if (_slow)
+    status = [status stringByAppendingFormat:@"    Column %@: too large, drawn slowly", _slow];
   if (![_status.stringValue isEqualToString:status]) _status.stringValue = status;
   NSString *title = toNSString(_shell->document.name());
   if (![_window.title isEqualToString:title]) _window.title = title;
@@ -439,6 +502,10 @@ struct Shell {
 }
 - (void)resetZoom:(id)sender {
   _shell->viewport.resetZoom();
+}
+
+- (void)useGesture:(NSMenuItem *)sender {
+  _shell->viewport.setGesture(kGestures[sender.tag].gesture);
 }
 
 - (void)stepFrame:(int)by {

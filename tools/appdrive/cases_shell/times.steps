@@ -12,3 +12,5 @@ stroke 1500 240
 undo
 menu Fit to Window
 pan 8 240
+zoom 3 240
+frames 20 480

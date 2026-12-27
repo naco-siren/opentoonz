@@ -4,6 +4,7 @@
 // A development tool: not part of the application, not built by CMake.
 // What the steps are: tools/appdrive/README.md.
 #include "levelcreatepopup_private.h"  // (made by drive.py) first: see there
+#include "seen.h"
 
 #include "cellkeyframeselection.h"
 #include "cellposition.h"
@@ -351,7 +352,7 @@ struct Driver : QObject {
   QString reply;   // the button for the question that opens next
   QString chosen;  // the file for the file dialog that opens next
   int at    = -1;
-  bool busy = false;
+  bool busy = false, isMeasuring = false;
   std::set<std::string> misplaced;  // (said once)
   State last;
   std::map<QString, int> signalled;
@@ -593,6 +594,35 @@ struct Driver : QObject {
     } else return "the driver does not know this";
     return "";
   }
+  void seen(const QString &what, int points, int steps) {
+    auto *m        = new Seen;
+    auto *x        = dynamic_cast<SceneViewer *>(canvas());
+    // as large as the screen lets it be; once, for after a second time nothing more is seen of it
+    static bool isLarge = false;
+    if (!isLarge) x->window()->setGeometry(x->window()->screen()->availableGeometry());
+    isLarge = true;
+    for (int i = 0; i < 20; ++i) QApplication::processEvents(QEventLoop::AllEvents, 50);
+    m->window      = ((NSView *)canvas()->window()->winId()).window;
+    m->what        = QString("seen, %1, %2 x %3").arg(what).arg(x->width()).arg(x->height()).toStdString();
+    const QPoint c = canvas()->mapToGlobal(canvas()->rect().center());
+    m->where       = [=](int) { return CGRectMake(c.x() - 100, c.y() - 100, 200, 200); };
+    m->isPan        = what == "pan";
+    m->act          = [=](int i) {
+      const QEvent::Type type = i == -1 ? QEvent::MouseButtonPress : i == -2 ? QEvent::MouseButtonRelease : QEvent::MouseMove;
+      const Qt::MouseButton b = m->isPan ? Qt::MiddleButton : Qt::LeftButton;
+      const int k             = std::max(i, 0), at = points * k;
+      const QPoint p          = canvas()->rect().center() + (m->isPan ? QPoint(at, -at / 2) : QPoint(points * (k % 20) - 10 * points, -int(60 * std::sin(0.7 * k))));
+      QMouseEvent e(type, p, canvas()->mapToGlobal(p), i >= 0 ? Qt::NoButton : b, i == -2 ? Qt::NoButton : b, Qt::NoModifier);
+      QApplication::sendEvent(canvas(), &e);
+    };
+    isMeasuring = true;
+    m->measure(steps, [=] {
+      Driver *me      = this;
+      me->isMeasuring = me->busy = false;
+      me->quiet.restart();
+      delete m;  // and this with it
+    });
+  }
   QString run(const QString &step) {
     const QStringList a = step.split(' ', Qt::SkipEmptyParts);
     const QString v     = a[0];
@@ -610,6 +640,8 @@ struct Driver : QObject {
       if (!act) return "no such command";
       if (!act->isEnabled()) return "disabled";
       CommandManager::instance()->execute(a.value(1).toUtf8().constData());
+    } else if (v == "seen") {  // seen <pan|stroke> <points> <steps>: until it is on screen (seen.h)
+      seen(a.value(1), I(2), I(3));
     } else if (v == "undo") { if (!TUndoManager::manager()->undo()) return "nothing"; }
     else if (v == "redo") { if (!TUndoManager::manager()->redo()) return "nothing"; }
     else if (v == "cells") cells(I(1), I(2), I(3), I(4));
@@ -845,6 +877,7 @@ struct Driver : QObject {
     const QString r = run(steps[at]);
     if (!r.isEmpty()) say("  returned " + r);
     ++at;
+    if (isMeasuring) return;  // goes on when it is done
     busy = false;
     quiet.restart();
   }

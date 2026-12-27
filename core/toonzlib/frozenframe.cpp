@@ -1,0 +1,237 @@
+#include "toonz/frozenframe.h"
+
+#include "tcanvasutil.h"
+#include "tcolorstyles.h"
+#include "toonz/stageparts.h"
+#include "tparallel.h"
+#include "trastercm.h"
+#include "trop.h"
+#include "tvectorrasterizer.h"
+
+#include <algorithm>
+#include <cstring>
+
+using namespace Stage;
+
+namespace {
+
+std::size_t bytesOf(const TRasterP &ras) {
+  return std::size_t(ras->getLx()) * ras->getLy() * ras->getPixelSize();
+}
+
+void copyPixels(const TRasterP &to, const TRasterP &from, const TRect &where) {
+  const int size = from->getPixelSize();
+  TParallel::forRows(where.y0, where.y1 + 1, where.getLx(),
+                     [&](int first, int last) {
+                       for (int y = first; y < last; ++y)
+                         std::memcpy(to->getRawData(where.x0, y),
+                                     from->getRawData(where.x0, y),
+                                     std::size_t(where.getLx()) * size);
+                     });
+}
+
+}  // namespace
+
+//=============================================================================
+// RasterCopies
+
+std::shared_ptr<TRasterP> RasterCopies::make(const TRasterP &like) {
+  const std::size_t bytes = bytesOf(like);
+  if (*m_bytes + bytes > m_limit) return nullptr;
+  *m_bytes += bytes;
+  const auto count = m_bytes;
+  return std::shared_ptr<TRasterP>(
+      new TRasterP(like->create(like->getLx(), like->getLy())),
+      [count, bytes](TRasterP *ras) {
+        *count -= bytes;
+        delete ras;
+      });
+}
+
+void RasterCopies::begin() {
+  for (auto &copy : m_copies) copy.second.isUsed = false;
+  for (auto &palette : m_palettes) palette.second.second = false;
+}
+
+void RasterCopies::end() {
+  for (auto it = m_copies.begin(); it != m_copies.end();)
+    it = it->second.isUsed ? std::next(it) : m_copies.erase(it);
+  for (auto it = m_palettes.begin(); it != m_palettes.end();)
+    it = it->second.second ? std::next(it) : m_palettes.erase(it);
+}
+
+void RasterCopies::clear() {
+  m_copies.clear();
+  m_palettes.clear();
+}
+
+std::shared_ptr<const TRasterP> RasterCopies::get(
+    const TImage *image, const TRasterP &raster,
+    const std::vector<std::uint64_t> &tiles) {
+  Copy &copy  = m_copies[image];
+  copy.isUsed = true;
+  if (copy.raster && ((*copy.raster)->getSize() != raster->getSize() ||
+                      (*copy.raster)->getPixelSize() != raster->getPixelSize()))
+    copy = Copy(), copy.isUsed = true;
+  if (copy.raster && copy.tiles == tiles) return copy.raster;
+
+  raster->lock();
+  if (copy.raster && copy.raster.use_count() == 1) {
+    // nobody reads it: only what has changed
+    FramePart where;
+    where.m_size = raster->getSize();
+    for (int i = 0; i < (int)tiles.size(); ++i)
+      if (copy.tiles[i] != tiles[i])
+        copyPixels(*copy.raster, raster, where.whereTile(i));
+  } else {
+    copy.raster = nullptr;  // an old snapshot's from now on
+    copy.raster = make(raster);
+    if (copy.raster) copyPixels(*copy.raster, raster, raster->getBounds());
+  }
+  raster->unlock();
+  if (!copy.raster) {
+    m_copies.erase(image);
+    return nullptr;
+  }
+  copy.tiles = tiles;
+  return copy.raster;
+}
+
+TPaletteP RasterCopies::get(TPalette *palette) {
+  std::vector<TPixel32> colors(palette->getStyleCount());
+  for (int i = 0; i < (int)colors.size(); ++i)
+    colors[i] = palette->getStyle(i)->getAverageColor();
+  std::pair<TPaletteP, bool> &copy =
+      m_palettes[canvasHash(colors.data(), colors.size() * sizeof(TPixel32))];
+  copy.second = true;
+  if (copy.first) return copy.first;
+  copy.first = new TPalette();
+  for (int i = 0; i < (int)colors.size(); ++i)
+    if (i < copy.first->getStyleCount())
+      copy.first->setStyle(i, colors[i]);
+    else
+      copy.first->addStyle(colors[i]);
+  return copy.first;
+}
+
+//=============================================================================
+// FrozenFrame
+
+FrozenFrame::FrozenFrame(const TCanvasIRect &area, const TPointD &origin,
+                         RasterCopies *copies, const FrameParts *parts)
+    : m_recorded(recorded(area, origin))
+    , m_origin(origin)
+    , m_copies(copies)
+    , m_parts(parts) {}
+
+TCanvasIRect FrozenFrame::recorded(const TCanvasIRect &area,
+                                   const TPointD &origin) {
+  return TCanvasIRect(tfloor(area.x0 - origin.x), tfloor(area.y0 - origin.y),
+                      tceil(area.x1 - origin.x), tceil(area.y1 - origin.y));
+}
+
+void FrozenFrame::addCalls(const std::function<void(TCanvas &)> &draw) {
+  TCanvasSplitter splitter(m_recorded);
+  draw(splitter);
+  Item item;
+  item.m_pieces = splitter.takePieces();
+  m_bytes += splitter.copiedBytes();
+  m_items.push_back(std::move(item));
+}
+
+TPaletteP FrozenFrame::frozen(TPalette *palette) const {
+  RasterCopies once;
+  return m_copies ? m_copies->get(palette) : once.get(palette);
+}
+
+void FrozenFrame::addRaster(const FrozenRaster &raster, int part, int column) {
+  Item item;
+  item.m_isRaster = true;
+  item.m_raster   = raster;
+  if (m_copies) {
+    const FramePart &about = m_parts->m_parts[part];
+    item.m_copy = m_copies->get(about.m_image, raster.m_raster, about.m_tiles);
+    if (item.m_copy)
+      item.m_raster.m_raster = *item.m_copy;
+    else if (std::find(m_sharedColumns.begin(), m_sharedColumns.end(),
+                       column) == m_sharedColumns.end())
+      m_sharedColumns.push_back(column);
+  }
+  m_items.push_back(std::move(item));
+}
+
+void FrozenFrame::endRasters() {
+  if (!m_items.empty()) m_items.back().m_isLast = true;
+}
+
+void FrozenFrame::draw(const TRaster32P &ras, const TPoint &corner,
+                       const TRect &only, Scratch &scratch) const {
+  const TRect bounds = ras->getBounds();
+  for (TRaster32P *r : {&scratch.m_frame, &scratch.m_group})
+    if (!*r || (*r)->getSize() != ras->getSize())
+      *r = TRaster32P(ras->getSize());
+  const auto part = [&](const TRaster32P &r) {
+    return r->extract(only.x0, only.y0, only.x1, only.y1);
+  };
+  const TPointD origin = m_origin - convert(corner);
+
+  // the frame on a layer of its own, and the rasters that come one after the
+  // other on one of theirs: as ToonzScene::drawFrame() and
+  // RasterPainter::flushRasterImages()
+  bool isEmpty = true, isGroup = false;
+  const auto openFrame = [&] {
+    if (isEmpty) part(scratch.m_frame)->clear();
+    isEmpty = false;
+  };
+  for (const Item &item : m_items) {
+    if (!item.m_isRaster) {
+      if (item.m_pieces.empty()) continue;
+      openFrame();
+      drawPieces(item.m_pieces, scratch.m_frame, origin, only);
+      continue;
+    }
+    const FrozenRaster &r = item.m_raster;
+    const TRasterP &from  = r.m_raster;
+    const TAffine aff     = TTranslation(origin) * r.m_placed *
+                            TTranslation(r.m_shift) * TTranslation(0.5, 0.5);
+    const TRectD box =
+        (aff * TRectD(-1, -1, from->getLx() + 1, from->getLy() + 1)).enlarge(2);
+    if (box.overlaps(convert(bounds))) {
+      if (!isGroup) part(scratch.m_group)->clear();
+      isGroup = true;
+      if (const TRaster32P from32 = from)
+        TRop::quickPut(scratch.m_group, from32, aff, r.m_color,
+                       r.m_doPremultiply, r.m_whiteTransp, r.m_isFirstColumn,
+                       r.m_isDarkened, &only);
+      else if (const TRasterGR8P fromGr = from)
+        TRop::quickPut(scratch.m_group, fromGr, aff, r.m_color, false, false,
+                       false, false, &only);
+      else if (const TRasterCM32P fromCm = from)
+        TRop::quickPut(scratch.m_group, fromCm, r.m_palette, aff, r.m_color,
+                       r.m_inksOnly, &only);
+    }
+    if (item.m_isLast && isGroup) {
+      openFrame();
+      TRop::over(part(scratch.m_frame), part(scratch.m_group));
+      isGroup = false;
+    }
+  }
+  if (!isEmpty) TRop::over(part(ras), part(scratch.m_frame));
+}
+
+//-----------------------------------------------------------------------------
+
+void Stage::drawPieces(const std::vector<TCanvasSplitter::Piece> &pieces,
+                       const TRaster32P &ras, const TPointD &origin,
+                       const TRect &only) {
+  const TCanvasIRect where = FrozenFrame::recorded(toCanvas(only), origin);
+  const auto isSeen        = [&](const TCanvasSplitter::Piece &piece) {
+    return !intersectRects(piece.where(), where).isEmpty();
+  };
+  if (std::none_of(pieces.begin(), pieces.end(), isSeen)) return;
+  const TCanvasAffine toTile = TCanvasAffine::translation(origin.x, origin.y);
+  TVectorRasterizer::drawOnCanvas(ras, [&](TCanvas &canvas) {
+    for (const TCanvasSplitter::Piece &piece : pieces)
+      if (isSeen(piece)) piece.draw(canvas, toTile);
+  });
+}

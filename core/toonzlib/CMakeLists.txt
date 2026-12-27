@@ -93,6 +93,10 @@ set(HEADERS
     include/toonz/viewer/vieweroverlay.h
     include/toonz/viewer/viewerpicture.h
     include/toonz/stageparts.h
+    include/toonz/frozenframe.h
+    viewer/viewerparts.h
+    include/toonz/viewer/toollayer.h
+    include/toonz/viewer/viewertiles.h
     include/toonz/withouttext.h
     include/toonz/vectorrasterizergl.h
     include/toonz/imagestyles.h
@@ -259,6 +263,9 @@ set(SOURCES
     viewer/vieweroverlay.cpp
     viewer/viewerpicture.cpp
     stageparts.cpp
+    frozenframe.cpp
+    viewer/toollayer.cpp
+    viewer/viewertiles.cpp
     stageobjectutil.cpp
     framesnapshot.cpp
     stageplayer.cpp

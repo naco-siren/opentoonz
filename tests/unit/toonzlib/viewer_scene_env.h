@@ -1,0 +1,244 @@
+#pragma once
+
+#ifndef VIEWER_SCENE_ENV_H
+#define VIEWER_SCENE_ENV_H
+
+// For the tests of what a viewer keeps of its picture: a scene of every kind
+// of column, and something done to it, at random.
+
+#include "toonzlib_test_env.h"
+
+#include "tcanvasutil.h"
+#include "tpalette.h"
+#include "tparallel.h"
+#include "tpixelutils.h"
+#include "trasterimage.h"
+#include "trop.h"
+#include "tstroke.h"
+#include "ttoonzimage.h"
+#include "tvectorimage.h"
+#include "tvectorrasterizer.h"
+#include "toonz/levelproperties.h"
+#include "toonz/tcamera.h"
+#include "toonz/toonzscene.h"
+#include "toonz/tstageobject.h"
+#include "toonz/txshcell.h"
+#include "toonz/txsheet.h"
+#include "toonz/txshcolumn.h"
+#include "toonz/txshleveltypes.h"
+#include "toonz/txshsimplelevel.h"
+#include "toonz/viewer/viewerpicture.h"
+
+#include <algorithm>
+#include <cstring>
+#include <memory>
+#include <random>
+#include <string>
+
+const int kWidth = 400, kHeight = 260;  // of every raster
+
+class SceneAtRandom {
+public:
+  std::mt19937 m_random;
+  std::unique_ptr<ToonzScene> &m_scene;
+  ViewerPicture::Options &m_options;
+  std::vector<TXshSimpleLevel *> m_levels;
+  int m_column = 0;  // the one that is worked on
+
+  SceneAtRandom(std::unique_ptr<ToonzScene> &scene,
+                ViewerPicture::Options &options)
+      : m_scene(scene), m_options(options) {}
+
+  double real(double from, double to) {
+    return from + (to - from) * (m_random() / 4294967296.0);
+  }
+  int whole(int below) { return int(m_random() % below); }
+  TPixel32 colour() {
+    return TPixel32(whole(256), whole(256), whole(256),
+                    whole(3) ? 255 : whole(256));
+  }
+
+  TStroke *stroke() {
+    const TPointD at(real(-180, 180), real(-120, 120));
+    std::vector<TThickPoint> points;
+    for (int i = 0; i < 5; ++i)
+      points.push_back(TThickPoint(at + TPointD(real(-30, 30), real(-30, 30)),
+                                   real(0.5, 6)));
+    TStroke *stroke = new TStroke(points);
+    stroke->setStyle(1 + whole(3));
+    return stroke;
+  }
+
+  void addColumn(int type) {
+    TXsheet *xsh = m_scene->getXsheet();
+    const TDimension size(kWidth, kHeight);
+    // (a name that is there already is not one it finds its way out of)
+    const std::wstring name(1, wchar_t(L'a' + m_levels.size()));
+    TXshSimpleLevel *sl =
+        m_scene->createNewLevel(type, L"level_" + name, size, 160.0 / 3)
+            ->getSimpleLevel();
+    TImageP image;
+    if (type == PLI_XSHLEVEL) {
+      TVectorImageP vi(new TVectorImage);
+      for (int i = 0; i < 12; ++i) vi->addStroke(stroke());
+      image = vi;
+    } else if (type == TZP_XSHLEVEL) {
+      TRasterCM32P ras(size);
+      ras->fill(TPixelCM32(0, 0, 255));
+      image = new TToonzImage(ras, ras->getBounds());
+    } else {
+      TRaster32P ras(size);
+      ras->clear();
+      image = new TRasterImage(ras);
+    }
+    if (TPalette *palette = sl->getPalette()) {
+      while (palette->getStyleCount() < 4) palette->addStyle(colour());
+      image->setPalette(palette);
+    }
+    if (const TToonzImageP ti = image) ti->setDpi(160.0 / 3, 160.0 / 3);
+    if (const TRasterImageP ri = image) ri->setDpi(160.0 / 3, 160.0 / 3);
+    sl->setFrame(TFrameId(1), image);
+    const int column = xsh->getColumnCount();
+    xsh->setCell(0, column, TXshCell(sl, TFrameId(1)));
+    m_levels.push_back(sl);
+    for (int i = 0; i < 6; ++i) paint(column);
+  }
+
+  // A patch of the image, whose rectangle in the scene is returned.
+  TRectD paint(int column) {
+    const TImageP image = m_levels[column]->getFrame(TFrameId(1), true);
+    if (const TVectorImageP vi = image) {
+      if (whole(2) && vi->getStrokeCount() > 4) {
+        TStroke *s        = vi->getStroke(whole(vi->getStrokeCount()));
+        const TRectD from = s->getBBox();
+        s->transform(TTranslation(real(-15, 15), real(-15, 15)));
+        s->invalidate();
+        return from + s->getBBox();
+      }
+      if (whole(3) == 0 && vi->getStrokeCount() > 4) {
+        const int i     = whole(vi->getStrokeCount());
+        const TRectD at = vi->getStroke(i)->getBBox();
+        vi->deleteStroke(i);
+        return at;
+      }
+      TStroke *s = stroke();
+      vi->addStroke(s);
+      return s->getBBox();
+    }
+    const int w = 1 + whole(whole(4) ? 40 : 300), h = 1 + whole(60);
+    const int x = whole(kWidth - w + 1), y = whole(kHeight - h + 1);
+    if (const TToonzImageP ti = image) {
+      const TRasterCM32P ras = ti->getRaster();
+      const TPixelCM32 pixel(whole(4), whole(4), whole(3) * 127);
+      for (int i = y; i < y + h; ++i)
+        for (int j = x; j < x + w; ++j) ras->pixels(i)[j] = pixel;
+    } else {
+      const TRaster32P ras = TRasterImageP(image)->getRaster();
+      const TPixel32 pixel = premultiply(colour());
+      for (int i = y; i < y + h; ++i)
+        for (int j = x; j < x + w; ++j) ras->pixels(i)[j] = pixel;
+    }
+    return TRectD(x, y, x + w, y + h) - TPointD(0.5 * kWidth, 0.5 * kHeight);
+  }
+
+  TAffine placement(int column) {
+    return m_scene->getXsheet()->getPlacement(TStageObjectId::ColumnId(column),
+                                              0);
+  }
+
+  // Of the scene that is there, all other columns; and a view of it.
+  void make() {
+    TXsheet *xsh = m_scene->getXsheet();
+    while (xsh->getColumnCount() > 0) xsh->removeColumn(0);
+    const int types[] = {OVL_XSHLEVEL, OVL_XSHLEVEL, TZP_XSHLEVEL, PLI_XSHLEVEL,
+                         TZP_XSHLEVEL, OVL_XSHLEVEL, PLI_XSHLEVEL};
+    for (int type : types) addColumn(type);
+    std::shuffle(m_levels.begin(), m_levels.end(), m_random);
+    for (int i = 0; i < (int)m_levels.size(); ++i)
+      xsh->setCell(0, i, TXshCell(m_levels[i], TFrameId(1)));
+    xsh->updateFrameCount();
+
+    m_options.view = TScale(real(0.4, 2.5)) * TRotation(whole(2) * real(0, 90));
+  }
+
+  // One thing. What kind it was; \p changes: as a tool would say it, \p what:
+  // for those who read that it went wrong.
+  int change(int step, ViewerPicture::Changes &changes, std::string &said) {
+    TXsheet *xsh   = m_scene->getXsheet();
+    const int kind = whole(20);
+    std::string what;
+    if (step % 10 == 0) m_column = whole(m_levels.size());
+    const int column        = m_column;
+    const TStageObjectId id = TStageObjectId::ColumnId(column);
+    if (kind < 10) {
+      // as a tool: it says which image it is on, and mostly where
+      TRectD where = paint(column);
+      changes.image =
+          m_levels[column]->getFrame(TFrameId(1), false).getPointer();
+      if (whole(3)) {
+        if (!TVectorImageP(m_levels[column]->getFrame(TFrameId(1), false)))
+          where = where.enlarge(1);
+        changes.where = placement(column) * where;
+        what += "drawn on where it says, ";
+      } else
+        what += "drawn on somewhere, ";
+      what += "column " + std::to_string(column);
+    } else if (kind == 10) {
+      paint(whole(m_levels.size()));
+      what += "drawn on, nothing said";
+    } else if (kind == 11) {
+      xsh->getStageObject(id)
+          ->getParam(TStageObject::T_X)
+          ->setDefaultValue(real(-1, 1));
+      xsh->getStageObject(id)
+          ->getParam(TStageObject::T_Angle)
+          ->setDefaultValue(whole(2) * real(-30, 30));
+      // placed differently is always seen
+      changes.image = m_levels[0]->getFrame(TFrameId(1), false).getPointer();
+      what += "column moved";
+    } else if (kind == 12) {
+      xsh->getColumn(column)->setOpacity(whole(2) ? 255 : whole(256));
+      changes.image = m_levels[0]->getFrame(TFrameId(1), false).getPointer();
+      what += "opacity";
+    } else if (kind == 13) {
+      xsh->getColumn(column)->setCamstandVisible(
+          !xsh->getColumn(column)->isCamstandVisible());
+      what += "column hidden or shown";
+    } else if (kind == 14) {
+      if (TPalette *palette = m_levels[column]->getPalette())
+        palette->getStyle(1 + whole(3))->setMainColor(colour());
+      what += "a colour of the palette";
+    } else if (kind == 15) {
+      LevelProperties *p = m_levels[column]->getProperties();
+      if (m_levels[column]->getType() == OVL_XSHLEVEL) {
+        p->setDoPremultiply(whole(2));
+        p->setWhiteTransp(whole(2));
+      }
+      what += "how the level is read";
+    } else if (kind == 16) {
+      m_options.view = TTranslation(real(-40, 40), real(-40, 40)) *
+                       TScale(real(0.7, 1.4)) * m_options.view;
+      changes.image  = m_levels[0]->getFrame(TFrameId(1), false).getPointer();
+      what += "another view";
+    } else if (kind == 17) {
+      m_options.colorCard  = whole(2);
+      m_options.fieldGuide = whole(2);
+      m_options.camera     = whole(2);
+      changes.image = m_levels[0]->getFrame(TFrameId(1), false).getPointer();
+      what += "around the scene";
+    } else if (kind == 18) {
+      m_options.background =
+          whole(2) ? TPixel32(128, 128, 128) : TPixel32(whole(256), 90, 90);
+      what += "the background";
+    } else {
+      xsh->getStageObject(TStageObjectId::CameraId(0))
+          ->getParam(TStageObject::T_X)
+          ->setDefaultValue(real(-1, 1));
+      what += "the camera";
+    }
+    said = what;
+    return kind;
+  }
+};
+
+#endif

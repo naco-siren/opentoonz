@@ -23,9 +23,19 @@
 #include "timage.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace {
+
+// Without another step for so many seconds the view is no longer being moved
+const double kSettled = 0.08;
+
+double now() {
+  return std::chrono::duration<double>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
 
 TCanvasAffine toCanvas(const TAffine &a) {
   return TCanvasAffine(a.a11, a.a12, a.a13, a.a21, a.a22, a.a23);
@@ -61,7 +71,7 @@ public:
     m_scene               = app.getCurrentScene()->addListener(
         [&v](const TSceneHandleCore::Notification &n) {
           if (n.event == TSceneHandleCore::Event::SceneSwitched)
-            v.resetView();
+            v.resetView(), v.invalidateAll();
           else if (n.event == TSceneHandleCore::Event::SceneChanged) {
             v.updateDpiScale();
             v.invalidateAll();
@@ -143,7 +153,11 @@ public:
 //-----------------------------------------------------------------------------
 
 ShellViewport::ShellViewport(ShellApplication &app, Host &host)
-    : m_app(app), m_host(host), m_dpiScale(1, 1) {
+    : m_app(app)
+    , m_host(host)
+    , m_dpiScale(1, 1)
+    , m_tiles(host.tileStore(), [&host] { host.tilesAreReady(); })
+    , m_toolLayer(host.tileStore()) {
   m_listeners.reset(new Listeners(*this));
   updateDpiScale();
 }
@@ -193,8 +207,14 @@ void ShellViewport::invalidateToolStatus() {
 // The picture
 
 void ShellViewport::invalidateAll() {
-  m_isAllChanged = true;
-  m_changed      = TRectD();
+  m_what    = ViewerPicture::Tiles::All;
+  m_changed = TRectD();
+  m_host.redraw();
+}
+
+// What the tool draws, and perhaps its drawing somewhere
+void ShellViewport::invalidateTool() {
+  m_what = std::max(m_what, ViewerPicture::Tiles::Some);
   m_host.redraw();
 }
 
@@ -202,9 +222,9 @@ void ShellViewport::GLInvalidateAll() { invalidateAll(); }
 
 void ShellViewport::GLInvalidateRect(const TRectD &rect) {
   if (rect.isEmpty()) return invalidateAll();
-  if (m_isAllChanged) return;
+  if (m_what == ViewerPicture::Tiles::All) return;
   m_changed += rect;
-  m_host.redraw();
+  invalidateTool();
 }
 
 void ShellViewport::resize(const TDimension &size, double devPixRatio) {
@@ -212,9 +232,13 @@ void ShellViewport::resize(const TDimension &size, double devPixRatio) {
   // as many points of the scene in a point of the view on another screen
   if (m_devPixRatio != devPixRatio && m_size.lx > 0)
     m_view = TScale(devPixRatio / m_devPixRatio) * m_view;
-  m_size        = size;
-  m_devPixRatio = devPixRatio;
-  invalidateAll();
+  const bool isFirst = m_size.lx <= 0 || m_size.ly <= 0;
+  m_size             = size;
+  m_devPixRatio      = devPixRatio;
+  if (isFirst)
+    invalidateAll();
+  else
+    viewMoves(m_view, false);  // about the middle of the view
 }
 
 void ShellViewport::setText(TToolPainter::Shell *shell,
@@ -255,45 +279,92 @@ bool ShellViewport::draw() {
   options.tableColor = preferences->getTableColor();
   options.text       = m_overlayText;
 
+  // Nothing of the scene is looked at while the view is moved; and once
+  // when it stops, should something have changed without a word.
+  double left = 0;
+  if (m_movedAt > 0) {
+    left = m_movedAt + kSettled - now();
+    if (left <= 0) {
+      if (!m_isZoomed) m_what = ViewerPicture::Tiles::All;
+      m_movedAt  = 0;
+      m_isZoomed = false;
+    }
+  }
+
+  const ViewerPicture::Tiles::What what = m_what;
   ViewerPicture::Changes changes;
   TImageP image;
-  if (!m_isAllChanged) {
+  if (what == ViewerPicture::Tiles::Some) {
     // a tool said where: in the drawing it works on, and in no other
     image         = tool ? tool->getImage(false) : TImageP();
     changes.image = image.getPointer();
     changes.where = m_changed.enlarge(3);
   }
-  m_isAllChanged = false;
-  m_changed      = TRectD();
+  m_what    = ViewerPicture::Tiles::View;
+  m_changed = TRectD();
 
   // the scene's, until a tool has its own
   m_pixelSize = m_devPixRatio / std::sqrt(std::abs(m_view.det()));
 
-  return m_kept.draw(m_size, scene, m_app.getCurrentFrame()->getFrame(),
-                     options, changes, [&](TCanvas &canvas) {
-                       if (!isToolDrawn(tool)) return;
-                       TToolPainter::View view;
-                       view.devPixRatio = m_devPixRatio;
-                       view.shell       = m_toolText;
-                       TToolPainter painter(canvas, view);
-                       painter.concat(m_view);
-                       painter.concat(toolDrawingMatrix(tool));
-                       m_pixelSize = painter.pixelSize() * m_devPixRatio;
-                       tool->draw(painter);
-                     });
+  // the tool's tiles are among those there may be
+  m_tiles.setLimits(m_tileLimit - std::min(m_tileLimit, m_toolLayer.bytes()),
+                    m_copyLimit);
+  m_tiles.setPointer(TPointD(m_lastMove.x, m_size.ly - m_lastMove.y));
+  if (!m_tiles.draw(m_size, scene, m_app.getCurrentFrame()->getFrame(), options,
+                    what, changes, m_isZoomed))
+    return false;
+  if (m_tiles.places().empty()) m_tiles.finish();  // or there is nothing
+  // with the picture: a stroke must not go before it is part of the drawing
+  if (!m_tiles.isHeld()) drawTool();
+  m_background = options.background;
+  collect();
+  if (m_slowColumns != m_tiles.slowColumns()) {
+    m_slowColumns = m_tiles.slowColumns();
+    m_host.columnsAreSlow(m_slowColumns);
+  }
+  if (left > 0) m_host.redrawIn(left);
+  return true;
+}
+
+void ShellViewport::drawTool() {
+  TTool *tool = currentTool();
+  m_toolLayer.draw(m_size, [&](TCanvas &canvas) {
+    if (!isToolDrawn(tool)) return;
+    TToolPainter::View view;
+    view.devPixRatio = m_devPixRatio;
+    view.shell       = m_toolText;
+    TToolPainter painter(canvas, view);
+    painter.concat(m_view);
+    painter.concat(toolDrawingMatrix(tool));
+    m_pixelSize = painter.pixelSize() * m_devPixRatio;
+    tool->draw(painter);
+  });
+}
+
+void ShellViewport::collect() {
+  m_shown.clear();
+  for (const auto &tile : m_tiles.places())
+    m_shown.push_back({tile.id, 0, tile.aff, tile.isMoved});
+  for (const auto &tile : m_toolLayer.places())
+    m_shown.push_back(
+        {tile.black, tile.white, TTranslation(convert(tile.corner)), true});
+}
+
+void ShellViewport::finish() {
+  m_tiles.finish();
+  drawTool();
+  collect();
+}
+
+void ShellViewport::setGesture(ViewerPicture::Gesture gesture) {
+  m_tiles.setGesture(gesture);
 }
 
 TRaster32P ShellViewport::readPixels(const TRect &rect) {
-  TRaster32P pixels(rect.getSize());
-  pixels->clear();
-  const TRaster32P &picture = m_kept.picture();
-  if (!picture) return pixels;
-  const TRect inside = rect * picture->getBounds();
-  if (inside.isEmpty()) return pixels;
-  TRect part      = inside;
-  TRaster32P from = picture->extractT(part);
-  pixels->copy(from, inside.getP00() - rect.getP00());
-  return pixels;
+  // The scene as it is now: what is on screen may be about to change. (The
+  // tiles may not have heard of it yet, or of another scene.)
+  if (m_what != ViewerPicture::Tiles::View) draw();
+  return m_tiles.read(rect);
 }
 
 int ShellViewport::pick(const TPointD &point) {
@@ -350,12 +421,35 @@ TPointD ShellViewport::toolPos(TTool *tool, const TPointD &pos) const {
 
 void ShellViewport::setViewMatrix(const TAffine &view) {
   m_view = view;
-  invalidateAll();
+  settle();
+}
+
+void ShellViewport::settle() {
+  // the scene is looked at once more when a pan is over
+  if (m_movedAt > 0 && !m_isZoomed) m_what = ViewerPicture::Tiles::All;
+  m_movedAt  = 0;
+  m_isZoomed = false;
+  m_panLeft  = TPointD();
+  m_host.redraw();
+}
+
+void ShellViewport::viewMoves(const TAffine &view, bool isPan) {
+  m_view    = view;
+  m_movedAt = now();
+  if (!isPan) {
+    m_isZoomed = true;
+    m_panLeft  = TPointD();
+  }
+  m_host.redraw();
 }
 
 void ShellViewport::pan(const TPointD &delta) {
-  if (delta == TPointD()) return;
-  setViewMatrix(TTranslation(delta.x, -delta.y) * m_view);
+  // by whole pixels, or every tile would have to be drawn again
+  m_panLeft += TPointD(delta.x, -delta.y);
+  const TPointD by(tround(m_panLeft.x), tround(m_panLeft.y));
+  if (by == TPointD()) return;
+  m_panLeft -= by;
+  viewMoves(TTranslation(by) * m_view, true);
 }
 
 void ShellViewport::zoom(const TPointD &center, double factor) {
@@ -365,14 +459,15 @@ void ShellViewport::zoom(const TPointD &center, double factor) {
       (scale2 <= 0.001 * 0.05 && factor < 1))
     return;
   const TPointD delta(center.x - m_size.lx * 0.5, center.y - m_size.ly * 0.5);
-  setViewMatrix(TTranslation(delta) * TScale(factor) * TTranslation(-delta) *
-                m_view);
+  viewMoves(
+      TTranslation(delta) * TScale(factor) * TTranslation(-delta) * m_view,
+      false);
 }
 
 void ShellViewport::rotate(const TPointD &center, double angle) {
   if (angle == 0) return;
   m_rotation += angle;
-  setViewMatrix(TRotation(m_view * center, angle) * m_view);
+  viewMoves(TRotation(m_view * center, angle) * m_view, false);
 }
 
 // 1 / SceneViewer::getDpiFactor(): a pixel of the camera's, or of the level's
@@ -422,6 +517,7 @@ void ShellViewport::fitToCamera() {
   if (!m_app.getCurrentScene()->getScene() || m_size.lx <= 0 || m_size.ly <= 0)
     return;
   m_rotation          = 0;
+  m_panLeft           = TPointD();
   m_view              = TScale(actualSizeFactor());
   const TRectD camera = cameraOnView();
   // in whole pixels, as SceneViewer: the same view at the same size
@@ -430,11 +526,13 @@ void ShellViewport::fitToCamera() {
   const double ratio =
       std::min(m_size.lx / camera.getLx(), m_size.ly / camera.getLy());
   zoom(TPointD((m_size.lx - 1) / 2, (m_size.ly - 1) / 2), ratio);
+  settle();
 }
 
 void ShellViewport::resetView() {
   fitToCamera();
   zoom(TPointD((m_size.lx - 1) / 2, (m_size.ly - 1) / 2), 0.95);
+  settle();
 }
 
 TRectD ShellViewport::getGeometry() const {
@@ -459,7 +557,7 @@ void ShellViewport::enter() {
     tool->onEnter();
   }
   m_host.takeFocus();
-  m_host.redraw();
+  invalidateTool();
 }
 
 void ShellViewport::leave() {
@@ -467,7 +565,7 @@ void ShellViewport::leave() {
   m_isInside  = false;
   TTool *tool = currentTool();
   if (tool && tool->isEnabled()) tool->onLeave();
-  m_host.redraw();
+  invalidateTool();
 }
 
 void ShellViewport::press(const TMouseEvent &event) {
@@ -637,7 +735,7 @@ bool ShellViewport::keyDown(const TKeyEvent &event, bool isRepeat) {
     sendModifiers(event);
   if (key == TKeyEvent::Key_Meta) return false;
   const bool isDone = tool->keyDown(event);
-  m_host.redraw();
+  invalidateTool();
   return isDone;
 }
 

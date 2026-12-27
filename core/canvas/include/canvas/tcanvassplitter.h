@@ -27,6 +27,10 @@ public:
 
   public:
     void draw(TCanvas &canvas) const;
+    //! On a canvas whose pixels are others: \p toCanvas is put together with
+    //! the first transform before it is rounded, so that the pixels are
+    //! those of a drawing that was made for that canvas.
+    void draw(TCanvas &canvas, const TCanvasAffine &toCanvas) const;
     const TCanvasIRect &where() const { return m_where; }
     //! How many pieces have to be drawn before this one,
     int waitsFor() const { return m_waitsFor; }
@@ -39,6 +43,8 @@ public:
   //! What has been drawn, in that order. The canvas is not to be drawn on
   //! after that.
   std::vector<Piece> takePieces();
+  //! What the pixels it had to copy take.
+  std::size_t copiedBytes() const { return m_copiedBytes; }
 
 protected:
   void onSave() override;
@@ -69,6 +75,7 @@ private:
   Piece m_open;
   int m_openAt = -1;
   std::vector<std::pair<std::uint64_t, std::shared_ptr<const void>>> m_pixels;
+  std::size_t m_copiedBytes = 0;
 
   void open();
   void add(TCanvasOp op, const TCanvasIRect &where);

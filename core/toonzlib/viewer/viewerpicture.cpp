@@ -1,5 +1,7 @@
 #include "toonz/viewer/viewerpicture.h"
 
+#include "viewerparts.h"
+
 #include "toonz/onionskinmask.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/stage.h"
@@ -22,99 +24,9 @@
 #include <functional>
 #include <vector>
 
+using namespace ViewerParts;
+
 namespace {
-
-// Where the current camera is, as the viewer places its box.
-TAffine cameraPlacement(TXsheet *xsh, int row) {
-  TStageObject *camera =
-      xsh->getStageObject(xsh->getStageObjectTree()->getCurrentCameraId());
-  return camera->getPlacement(row) * TScale((1000 + camera->getZ(row)) / 1000);
-}
-
-// How the scene is drawn in a viewer: as in a frame of the camera stand, and
-// with the Plastic deformations, which icons leave out.
-ImagePainter::VisualSettings visualSettings(
-    const ViewerPicture::Options &options) {
-  ImagePainter::VisualSettings vs = ToonzScene::getFrameVisualSettings();
-  vs.m_forSceneIcon               = false;
-  vs.m_plasticVisualSettings.m_drawMeshesWireframe = options.meshes;
-  return vs;
-}
-
-// What is drawn around the scene: below it and above it.
-class Surroundings {
-  ToonzScene *m_scene;
-  const ViewerPicture::Options &m_options;
-  // to the raster's pixels, from its bottom left corner
-  TAffine m_cameraAff, m_tableAff;
-  TRectD m_camera;
-  TStageObject *m_cameraObject;
-  bool m_isTableVisible;
-
-  // What is given in the camera's or the table's coordinates.
-  template <class Paint>
-  static void in(TCanvas &canvas, const TAffine &aff, Paint paint) {
-    canvas.save();
-    canvas.concat(toCanvas(aff));
-    paint();
-    canvas.restore();
-  }
-
-public:
-  Surroundings(const TDimension &size, ToonzScene *scene, int row,
-               const ViewerPicture::Options &options)
-      : m_scene(scene), m_options(options) {
-    TXsheet *xsh = scene->getXsheet();
-    const TAffine view =
-        TTranslation(0.5 * size.lx, 0.5 * size.ly) * options.view;
-    m_cameraAff = view * cameraPlacement(xsh, row);
-    m_camera    = scene->getCurrentCamera()->getStageRect();
-
-    TStageObject *table = xsh->getStageObject(TStageObjectId::TableId);
-    m_tableAff          = view * table->getPlacement(row);
-    m_cameraObject =
-        xsh->getStageObject(xsh->getStageObjectTree()->getCurrentCameraId());
-    TAffine unused;
-    m_isTableVisible = TStageObject::perspective(
-        unused, m_cameraObject->getPlacement(row), m_cameraObject->getZ(row),
-        table->getPlacement(row), table->getZ(row), 0);
-  }
-
-  void drawUnder(TCanvas &canvas) const {
-    if (m_options.table && m_isTableVisible)
-      in(canvas, m_tableAff, [&] {
-        ViewerOverlay::drawTable(canvas, m_options.tableColor,
-                                 m_options.background);
-      });
-    if (m_options.colorCard)
-      in(canvas, m_cameraAff, [&] {
-        TPixel32 color = m_scene->getProperties()->getBgColor();
-        color.m        = 255;
-        ViewerOverlay::drawColorCard(canvas, m_camera, color);
-      });
-  }
-
-  void drawOver(TCanvas &canvas) const {
-    if (m_options.fieldGuide)
-      in(canvas, m_tableAff, [&] {
-        const TSceneProperties *properties = m_scene->getProperties();
-        ViewerOverlay::drawFieldGuide(canvas, properties->getFieldGuideSize(),
-                                      properties->getFieldGuideAspectRatio(),
-                                      m_options.text);
-      });
-    in(canvas, m_cameraAff, [&] {
-      if (m_options.camera) {
-        const auto line = ViewerOverlay::CameraLine::Dashed;
-        ViewerOverlay::drawCameraBox(canvas, m_camera, canvas.pixelSize(),
-                                     line);
-        ViewerOverlay::drawCameraName(
-            canvas, m_camera, m_cameraObject->getName(), line, m_options.text);
-      }
-      if (m_options.safeAreas)
-        ViewerOverlay::drawSafeAreas(canvas, m_camera, m_options.safeAreaList);
-    });
-  }
-};
 
 // The depth of the farthest layer of a frame.
 class Depth final : public Stage::Visitor {
@@ -130,18 +42,6 @@ public:
   void beginMask() override {}
   void endMask() override {}
 };
-
-void visitFrame(Stage::Visitor &visitor, ToonzScene *scene, int row,
-                const ViewerPicture::Options &options) {
-  Stage::VisitArgs args;
-  args.m_scene = scene;
-  args.m_xsh   = scene->getXsheet();
-  args.m_row   = row;
-  args.m_col   = options.column;
-  const OnionSkinMask noOnionSkin;
-  args.m_osm = &noOnionSkin;
-  Stage::visit(visitor, args);
-}
 
 bool draw3d(const TRaster32P &ras, ToonzScene *scene, int row,
             const ViewerPicture::Options &options) {
@@ -228,7 +128,8 @@ bool ViewerPicture::draw(const TRaster32P &ras, ToonzScene *scene, int row,
     return draw3d(ras, scene, row, options);
   }
 
-  const Surroundings around(ras->getSize(), scene, row, options);
+  const TPointD origin = options.isPart ? options.origin : ras->getCenterD();
+  const Surroundings around(origin, scene, row, options);
   ras->fill(options.background);
   if (!TVectorRasterizer::drawOnCanvas(
           ras, [&](TCanvas &canvas) { around.drawUnder(canvas); }))
@@ -236,6 +137,7 @@ bool ViewerPicture::draw(const TRaster32P &ras, ToonzScene *scene, int row,
 
   ToonzScene::drawFrame(ras, options.view, visualSettings(options), false,
                         [&](Stage::RasterPainter &painter) {
+                          painter.setOrigin(origin);
                           visitFrame(painter, scene, row, options);
                         });
 
@@ -424,7 +326,8 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
   if (!visit(m_work, &parts, nullptr, Put))
     return drawWhole(scene, row, options);
 
-  const Surroundings around(m_size, scene, row, options);
+  const Surroundings around(TPointD(0.5 * m_size.lx, 0.5 * m_size.ly), scene,
+                            row, options);
   TCanvasTrace under(m_all), over(m_all);
   around.drawUnder(under);
   around.drawOver(over);

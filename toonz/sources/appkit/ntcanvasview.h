@@ -2,6 +2,7 @@
 
 #import <AppKit/AppKit.h>
 
+class NTTileRenderer;
 class ShellViewport;
 
 // The canvas in a window: shows the viewport's picture through a Metal layer
@@ -9,8 +10,13 @@ class ShellViewport;
 // of doc/nexttoonz_native_shell_tools.md).
 @interface NTCanvasView : NSView
 
-// Lives longer than the view.
+// \p renderer has the viewport's tiles. Both live longer than the view.
+- (instancetype)initWithFrame:(NSRect)frame renderer:(NTTileRenderer *)renderer;
+
 @property(nonatomic) ShellViewport *viewport;
+
+// To be drawn again, when so much time has passed since the last such call.
+- (void)redrawIn:(double)seconds;
 
 // What the arrow keys do when the tool does not want them.
 @property(nonatomic, copy) void (^stepFrame)(int by);

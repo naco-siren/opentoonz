@@ -3,8 +3,12 @@
 
 #include "shell_test_env.h"
 
+#include "timage_io.h"
+#include "toonz/toonzscene.h"
 #include "tundo.h"
 
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 
@@ -21,13 +25,13 @@ public:
 
   // what a viewport that has kept nothing would show
   TRaster32P drawnAnew() {
-    TRaster32P before = viewport.picture()->clone();
     ViewportHost host;
     ShellViewport fresh(app, host);
     fresh.resize(viewport.size(), viewport.getDevPixRatio());
     fresh.setViewMatrix(viewport.getViewMatrix());
     EXPECT_TRUE(fresh.draw());
-    TRaster32P picture = fresh.picture()->clone();
+    fresh.finish();
+    TRaster32P picture = host.tiles.picture(fresh);
     if (TTool *tool = app.getCurrentTool()->getTool())
       tool->setViewer(&viewport);
     return picture;
@@ -82,7 +86,8 @@ TEST_F(ShellViewportTest, AnotherScreenShowsTheSame) {
   viewport.resize(TDimension(2 * Lx, 2 * Ly), 2);
   expectNear(viewport.winToWorld(TPointD(0, 0)), corner);
   EXPECT_TRUE(viewport.draw());
-  EXPECT_EQ(viewport.picture()->getLx(), 2 * Lx);
+  EXPECT_EQ(picture()->getLx(), 2 * Lx);
+  EXPECT_EQ(differences(picture(), drawnAnew()), 0);
 }
 
 // Only the part the tool told of is drawn again: the same as everything, on
@@ -100,16 +105,273 @@ TEST_F(ShellViewportTest, WhatIsKeptIsWhatWouldBeDrawnAnew) {
     for (int i = 1; i <= 12; ++i) {
       drag(200 + 15 * i, 200 + (i % 3) * 20);
       ASSERT_TRUE(viewport.draw());
-      EXPECT_EQ(differences(viewport.picture(), drawnAnew()), 0) << i;
+      EXPECT_EQ(differences(picture(), drawnAnew()), 0) << i;
     }
     release(380, 200);
     ASSERT_TRUE(viewport.draw());
-    TRaster32P after = viewport.picture()->clone();
+    TRaster32P after = picture();
     EXPECT_EQ(differences(after, drawnAnew()), 0);
     ASSERT_TRUE(document.undo());
     ASSERT_TRUE(viewport.draw());
-    EXPECT_GT(differences(viewport.picture(), after), 100);
-    EXPECT_EQ(differences(viewport.picture(), drawnAnew()), 0);
+    EXPECT_GT(differences(picture(), after), 100);
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+  }
+}
+
+// A stroke that is drawn and a view that is moved leave the scene's tiles
+// alone; what comes into view is all that is drawn
+TEST_F(ShellViewportTest, WhatIsThereIsNotDrawnAgain) {
+  app.getCurrentTool()->setTool(T_Brush);
+  viewport.enter();
+  press(200, 200);
+  drag(210, 200);
+  viewport.draw();
+  viewport.finish();
+  int made = window.tiles.made, changed = window.tiles.changed;
+  for (int i = 1; i <= 12; ++i) {
+    drag(210 + 15 * i, 200 + 5 * i);
+    ASSERT_TRUE(viewport.draw());
+  }
+  EXPECT_EQ(window.tiles.made, made);
+  EXPECT_EQ(window.tiles.changed, changed);
+  release(380, 260);
+
+  viewport.draw();
+  viewport.finish();
+  made = window.tiles.made;
+  for (int i = 0; i < 8; ++i) {
+    viewport.pan(TPointD(7, -3));
+    ASSERT_TRUE(viewport.draw());
+  }
+  // (those around are drawn too, and are among them)
+  EXPECT_LE(window.tiles.made, made + 11);  // a row and a column
+  for (const ShellViewport::Shown &tile : viewport.shown())
+    EXPECT_TRUE(tile.isMoved);
+  EXPECT_LE(differences(picture(), drawnAnew()), 50);  // see viewertiles.h
+}
+
+TEST_F(ShellViewportTest, TheTrackpadMovesByWholePixels) {
+  viewport.setViewMatrix(TAffine());
+  for (int i = 1; i <= 40; ++i) {
+    viewport.pan(TPointD(0.3, -0.7));
+    const TAffine view = viewport.getViewMatrix();
+    EXPECT_EQ(view.a13, tround(view.a13));
+    EXPECT_NEAR(view.a13, 0.3 * i, 0.51);
+    EXPECT_NEAR(view.a23, 0.7 * i, 0.51);
+  }
+}
+
+TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
+  app.getCurrentTool()->setTool(T_Brush);
+  drawLine();
+  viewport.draw();
+  viewport.finish();
+  for (ViewerPicture::Gesture gesture :
+       {ViewerPicture::Gesture::Sharpen, ViewerPicture::Gesture::Together,
+        ViewerPicture::Gesture::Hold}) {
+    SCOPED_TRACE(int(gesture));
+    viewport.setGesture(gesture);
+    const int made = window.tiles.made;
+    viewport.zoom(TPointD(100, 100), 1.3);
+    ASSERT_TRUE(viewport.draw());
+    EXPECT_GT(window.nextRedraw, 0);
+    if (gesture != ViewerPicture::Gesture::Hold) {
+      EXPECT_EQ(window.tiles.made, made);
+      EXPECT_FALSE(viewport.shown()[0].isMoved);
+    }
+    viewport.settle();
+    ASSERT_TRUE(viewport.draw());
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+  }
+  viewport.setGesture(ViewerPicture::Gesture::Sharpen);
+}
+
+// The tool's handles are the new frame's when the picture is
+TEST_F(ShellViewportTest, TheToolWaitsForThePicture) {
+  app.getCurrentTool()->setTool(T_Brush);
+  for (int frame = 0; frame < 2; ++frame) {
+    drawLine();
+    document.stepFrame(1);
+  }
+  document.stepFrame(-1);
+  viewport.draw();
+  const TRaster32P second = picture();
+  document.stepFrame(-1);
+  ASSERT_TRUE(viewport.draw());
+  // the one or the other, whichever it is by now
+  const TRaster32P shown = window.tiles.picture(viewport);
+  const TRaster32P first = picture();
+  EXPECT_TRUE(differences(shown, second) == 0 ||
+              differences(shown, first) == 0);
+}
+
+// Undo, another frame, another scene and a window that is closed, all while
+// the threads draw
+TEST_F(ShellViewportTest, ThingsGoWhileTheyAreDrawn) {
+  for (int time = 0; time < 12; ++time) {
+    SCOPED_TRACE(time);
+    asked.answer = DocumentHost::Answer::DontSave;
+    Preferences::instance()->setValue(
+        DefLevelType, time % 2 ? int(TZP_XSHLEVEL) : int(PLI_XSHLEVEL));
+    if (time % 3 == 2)
+      ASSERT_TRUE(document.open(project() + TFilePath("scenes") +
+                                TFilePath("stage_showcase.tnz")));
+    else
+      ASSERT_TRUE(document.newScene());
+    // the scene that is there now, though nothing has been drawn of it
+    EXPECT_EQ(viewport.readPixels(TRect(0, 0, 9, 9))->getLx(), 10);
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();
+    viewport.zoom(TPointD(300, 200), 1.1);
+    viewport.settle();
+    ASSERT_TRUE(viewport.draw());
+    document.undo();
+    ASSERT_TRUE(viewport.draw());
+    document.stepFrame(1);
+    ASSERT_TRUE(viewport.draw());
+    document.stepFrame(-1);
+    if (time % 4 == 0) {
+      ViewportHost host;
+      ShellViewport other(app, host);
+      other.resize(viewport.size(), 1);
+      other.setViewMatrix(viewport.getViewMatrix());
+      ASSERT_TRUE(other.draw());
+      other.zoom(TPointD(10, 20), 0.9);
+      other.settle();
+      ASSERT_TRUE(other.draw());
+    }
+    if (TTool *tool = app.getCurrentTool()->getTool())
+      tool->setViewer(&viewport);
+    if (time % 2 == 0) {
+      ASSERT_TRUE(viewport.draw());
+      EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+    }
+  }
+}
+
+TEST_F(ShellViewportTest, AColumnTooLargeToBeCopiedIsNamed) {
+  Preferences::instance()->setValue(DefLevelType, OVL_XSHLEVEL);
+  ASSERT_TRUE(document.newScene());
+  app.getCurrentTool()->setTool(T_Brush);
+  viewport.setMemoryLimits(std::size_t(288) << 20, 0);
+  drawLine();
+  viewport.zoom(TPointD(100, 100), 1.3);
+  viewport.settle();
+  ASSERT_TRUE(viewport.draw());
+  EXPECT_EQ(window.slow, std::vector<int>{0});
+  EXPECT_FALSE(viewport.isBusy());
+  EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+  viewport.setMemoryLimits(std::size_t(288) << 20, std::size_t(256) << 20);
+  viewport.zoom(TPointD(100, 100), 1.3);
+  viewport.settle();
+  ASSERT_TRUE(viewport.draw());
+  EXPECT_TRUE(window.slow.empty());
+}
+
+// The tiles against the picture drawn in one go, the tool on top of it (as the
+// shell did before): the scene's lines are cut at other places, and what the
+// tools draw is blended in another order. NEXTTOONZ_TOOL_PICTURES: a folder
+// for pictures of both.
+TEST_F(ShellViewportTest, LooksAsDrawnInOneGo) {
+  const char *folder = std::getenv("NEXTTOONZ_TOOL_PICTURES");
+  viewport.resize(TDimension(2 * Lx, 2 * Ly), 2);
+  viewport.settle();
+  const struct {
+    int level;
+    const char *tool;
+    bool isDragged;
+  } cases[] = {
+      {PLI_XSHLEVEL, T_Brush, false},     {PLI_XSHLEVEL, T_Brush, true},
+      {TZP_XSHLEVEL, T_Brush, true},      {OVL_XSHLEVEL, T_Brush, true},
+      {PLI_XSHLEVEL, T_Hand, false},      {PLI_XSHLEVEL, T_Selection, false},
+      {PLI_XSHLEVEL, T_Selection, true},  {TZP_XSHLEVEL, T_Selection, false},
+      {OVL_XSHLEVEL, T_Selection, false}, {OVL_XSHLEVEL, T_Selection, true}};
+  for (const auto &c : cases) {
+    const std::string name = std::string(c.tool) + "_" +
+                             std::to_string(c.level) +
+                             (c.isDragged ? "_dragged" : "");
+    SCOPED_TRACE(name);
+    Preferences::instance()->setValue(DefLevelType, c.level);
+    asked.answer = DocumentHost::Answer::DontSave;
+    ASSERT_TRUE(document.newScene());
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();
+    app.getCurrentTool()->setTool(c.tool);
+    viewport.enter();
+    if (std::string(c.tool) == T_Selection) {
+      // a box around the line, and then perhaps another one
+      press(150, 150);
+      drag(300, 250), drag(450, 330);
+      release(450, 330);
+    }
+    if (c.isDragged) {
+      viewport.move(at(120, 350));
+      press(120, 350);
+      for (int i = 1; i <= 10; ++i) drag(120 + 12 * i, 350 - 13 * i);
+    }
+    ASSERT_TRUE(viewport.draw());
+    const TRaster32P tiles = picture();
+
+    ToonzScene *scene = app.getCurrentScene()->getScene();
+    ViewerPicture::Options options;
+    options.view            = viewport.getViewMatrix();
+    options.column          = app.getCurrentColumn()->getColumnIndex();
+    options.table           = true;
+    options.colorCard       = true;
+    options.camera          = true;
+    options.background      = viewport.background();
+    options.tableColor      = Preferences::instance()->getTableColor();
+    TTool *tool             = app.getCurrentTool()->getTool();
+    const auto drawnInOneGo = [&](bool isWithTool) {
+      ViewerPicture::Kept kept;
+      EXPECT_TRUE(kept.draw(viewport.size(), scene, 0, options,
+                            ViewerPicture::Changes(), [&](TCanvas &canvas) {
+                              if (!isWithTool || !tool->isEnabled()) return;
+                              TToolPainter::View view;
+                              view.devPixRatio = 2;
+                              TToolPainter painter(canvas, view);
+                              painter.concat(options.view);
+                              TAffine aff = tool->getMatrix();
+                              if (tool->getToolType() & TTool::LevelTool)
+                                aff *= TScale(viewport.getDpiScale().x,
+                                              viewport.getDpiScale().y);
+                              painter.concat(aff);
+                              tool->draw(painter);
+                            }));
+      return kept.picture()->clone();
+    };
+    const TRaster32P whole = drawnInOneGo(true), bare = drawnInOneGo(false);
+    TRaster32P scenes(viewport.size());  // the scene's tiles alone
+    for (const ShellViewport::Shown &shown : viewport.shown())
+      if (!shown.onWhite) window.tiles.put(scenes, shown);
+    int drawn = 0, others = 0, far = 0, most = 0, inScene = 0;
+    for (int y = 0; y < whole->getLy(); ++y)
+      for (int x = 0; x < whole->getLx(); ++x) {
+        const TPixel32 &p = whole->pixels(y)[x], &q = tiles->pixels(y)[x];
+        const bool isScenes = bare->pixels(y)[x] != scenes->pixels(y)[x];
+        inScene += isScenes;
+        drawn += p != bare->pixels(y)[x];
+        if (p == q || isScenes) continue;
+        ++others;
+        const int by = std::max(
+            {std::abs(p.r - q.r), std::abs(p.g - q.g), std::abs(p.b - q.b)});
+        most = std::max(most, by);
+        far += by > 2;
+      }
+    // the scene: lines' edges; the tool: rounded once more, and where a
+    // slanted line of dashes has one more pixel or less
+    EXPECT_LE(inScene, whole->getLx() * whole->getLy() / 200);
+    EXPECT_LE(far, drawn / 100);
+    if (folder) {
+      std::printf(
+          "%s: the tool draws %d pixels, %d of them others, by up to %d; the "
+          "scene's %d others\n",
+          name.c_str(), drawn, others, most, inScene);
+      const TFilePath to = TFilePath(folder);
+      TImageWriter::save(to + TFilePath(name + "_one.png"), whole);
+      TImageWriter::save(to + TFilePath(name + "_tiles.png"), tiles);
+    }
+    if (c.isDragged) release(240, 220);
   }
 }
 

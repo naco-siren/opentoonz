@@ -1,0 +1,548 @@
+// The picture in tiles (ViewerPicture::Tiles, section 8 of
+// doc/nexttoonz_native_shell_tools.md): whatever is done to a scene and to
+// the view, and whoever draws, a tile has the pixels that drawing it from
+// scratch gives, bit for bit; and a frame that is being drawn is not
+// disturbed by what happens to the scene meanwhile.
+
+#include <gtest/gtest.h>
+
+#include "viewer_scene_env.h"
+
+#include "toonz/frozenframe.h"
+#include "toonz/onionskinmask.h"
+#include "toonz/stage.h"
+#include "toonz/stageparts.h"
+#include "toonz/stagevisitor.h"
+#include "toonz/viewer/viewertiles.h"
+
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <map>
+#include <mutex>
+#include <set>
+#include <thread>
+
+using ViewerPicture::Gesture;
+using ViewerPicture::Tiles;
+
+namespace {
+
+const int kTile = Tiles::c_size;
+
+bool isSame(const TRaster32P &a, const TRaster32P &b) {
+  for (int y = 0; y < a->getLy(); ++y)
+    if (std::memcmp(a->pixels(y), b->pixels(y), a->getLx() * sizeof(TPixel32)))
+      return false;
+  return true;
+}
+
+int differing(const TRaster32P &a, const TRaster32P &b) {
+  int n = 0;
+  for (int y = 0; y < a->getLy(); ++y)
+    for (int x = 0; x < a->getLx(); ++x)
+      n += a->pixels(y)[x] != b->pixels(y)[x];
+  return n;
+}
+
+// Instead of the graphics card
+class Store final : public ViewerPicture::TileStore {
+  std::mutex m_mutex;
+  std::map<int, TRaster32P> m_tiles;
+  std::set<int> m_dropped;
+
+public:
+  std::atomic<int> made{0}, changed{0};
+  std::atomic<int> delay{0};  // of make(), in milliseconds
+
+  void make(int id, const TRaster32P &pixels) override {
+    if (delay) std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+    ++made;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    EXPECT_FALSE(m_tiles.count(id) || m_dropped.count(id)) << id;
+    m_tiles[id] = pixels->clone();
+  }
+  void change(int id, const TRect &where, const TRaster32P &pixels) override {
+    ++changed;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    ASSERT_TRUE(m_tiles.count(id));
+    m_tiles[id]->copy(pixels->extract(where.x0, where.y0, where.x1, where.y1),
+                      where.getP00());
+  }
+  void drop(int id) override {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    EXPECT_EQ(m_tiles.erase(id), 1u) << id;
+    m_dropped.insert(id);
+  }
+  TRaster32P tile(int id) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_tiles.count(id) ? m_tiles[id] : TRaster32P();
+  }
+  std::size_t count() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_tiles.size();
+  }
+};
+
+class TilesTest : public ::testing::Test {
+protected:
+  bool m_wasSelected = false;
+  std::unique_ptr<ToonzScene> m_scene;
+  ViewerPicture::Options m_options;
+  TDimension m_view = TDimension(900, 700);
+  int m_row         = 0;
+  Store m_store;
+  std::atomic<int> m_told{0};
+  Tiles m_tiles{m_store, [this] { ++m_told; }};
+
+  void SetUp() override {
+    if (!TVectorRasterizer::isAvailable())
+      GTEST_SKIP() << "this build has no rasteriser but OpenGL";
+    m_wasSelected = TVectorRasterizer::isSelected();
+    TVectorRasterizer::select(true);
+  }
+  void TearDown() override {
+    m_tiles.clear();
+    EXPECT_EQ(m_store.count(), 0u);
+    TParallel::setThreadCount(0);
+    TVectorRasterizer::select(m_wasSelected);
+  }
+
+  void load(const std::string &name) {
+    m_scene.reset(new ToonzScene());
+    m_scene->load(nexttoonz_test::fixturePath("scenes/" + name + ".tnz"));
+  }
+  void fit(double part = 0.9) {
+    m_options.view = ViewerPicture::fitCamera(m_scene.get(), 0, m_view, part);
+  }
+
+  bool draw(Tiles::What what,
+            const ViewerPicture::Changes &changes = ViewerPicture::Changes(),
+            bool isMoving                         = false) {
+    return m_tiles.draw(m_view, m_scene.get(), m_row, m_options, what, changes,
+                        isMoving);
+  }
+
+  // What is shown, as the graphics card puts it together; \p missing: how
+  // many pixels no tile covers
+  TRaster32P shown(int *missing = nullptr) {
+    TRaster32P picture(m_view);
+    picture->fill(TPixel32(1, 2, 3, 4));
+    for (const Tiles::Place &place : m_tiles.places()) {
+      EXPECT_TRUE(place.isMoved);
+      const TRaster32P tile = m_store.tile(place.id);
+      if (!tile) {
+        ADD_FAILURE() << "shown, and not there: " << place.id;
+        continue;
+      }
+      picture->copy(tile, TPoint(tround(place.aff.a13), tround(place.aff.a23)));
+    }
+    if (missing) {
+      *missing = 0;
+      for (int y = 0; y < m_view.ly; ++y)
+        for (int x = 0; x < m_view.lx; ++x)
+          *missing += picture->pixels(y)[x] == TPixel32(1, 2, 3, 4);
+    }
+    return picture;
+  }
+
+  // Every tile that is shown from scratch: with an origin of its own, as a
+  // picture of that size.
+  void check(const std::string &what) {
+    int missing = 0;
+    shown(&missing);
+    ASSERT_EQ(missing, 0) << what;
+    for (const Tiles::Place &place : m_tiles.places()) {
+      ViewerPicture::Options options = m_options;
+      const TPointD corner(place.aff.a13, place.aff.a23);
+      options.isPart = true;
+      options.view   = place.view;
+      options.origin = place.origin;
+      // that is this view, moved
+      const TAffine a =
+          (TTranslation(corner + place.origin) * place.view).inv() *
+          TTranslation(0.5 * m_view.lx, 0.5 * m_view.ly) * m_options.view;
+      ASSERT_TRUE(a.isIdentity(1e-6)) << what;
+      TRaster32P whole(kTile, kTile);
+      ASSERT_TRUE(ViewerPicture::draw(whole, m_scene.get(), m_row, options));
+      const int n = differing(whole, m_store.tile(place.id));
+      ASSERT_EQ(n, 0) << what << ", the tile at " << corner.x << ", "
+                      << corner.y;
+    }
+  }
+};
+
+}  // namespace
+
+//-----------------------------------------------------------------------------
+
+TEST_F(TilesTest, EveryFrameOfTheScenes) {
+  for (const char *name :
+       {"vector_basic", "vector_styles", "raster_png_basic",
+        "toonz_raster_basic", "stage_showcase", "plastic_basic", "subxsheet",
+        "pegbar_hierarchy", "animated_palette_pli", "animated_palette_tlv",
+        "texture_sequence_tlv"}) {
+    load(name);
+    m_options = ViewerPicture::Options();
+    fit();
+    const int frames = std::max(1, std::min(4, m_scene->getFrameCount()));
+    for (int i = 0; i < 2 * frames; ++i) {
+      m_row                = i < frames ? i : 2 * frames - 1 - i;
+      m_options.colorCard  = i % 3 == 0;
+      m_options.camera     = i % 4 != 1;
+      m_options.fieldGuide = i % 5 == 4;
+      ASSERT_TRUE(draw(Tiles::All));
+      m_tiles.finish();
+      check(std::string(name) + ", step " + std::to_string(i));
+      if (HasFatalFailure()) return;
+    }
+    // the same again: nothing
+    const int made = m_store.made, changed = m_store.changed;
+    m_tiles.finish(true);
+    const int around = m_store.made;
+    draw(Tiles::All);
+    m_tiles.finish(true);
+    EXPECT_GE(around, made);
+    EXPECT_EQ(m_store.made, around) << name;
+    EXPECT_EQ(m_store.changed, changed) << name;
+  }
+}
+
+TEST_F(TilesTest, APanDrawsOnlyWhatComesIntoView) {
+  load("stage_showcase");
+  fit();
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish(true);
+  const int before = m_store.made;
+  for (int i = 0; i < 40; ++i) {
+    m_options.view = TTranslation(37, i % 2 ? 11 : -13) * m_options.view;
+    ASSERT_TRUE(draw(Tiles::View));
+    m_tiles.finish(true);
+    int missing;
+    shown(&missing);
+    ASSERT_EQ(missing, 0) << i;
+  }
+  check("after all of them");
+  // 1480 pixels: three columns of five tiles, or one more
+  EXPECT_LE(m_store.made - before, 4 * 6);
+  EXPECT_EQ(m_store.changed, 0);
+  // and back, half of a pixel off: other tiles
+  m_options.view = TTranslation(-740.5, 0) * m_options.view;
+  ASSERT_TRUE(draw(Tiles::View));
+  m_tiles.finish();
+  check("half of a pixel off");
+}
+
+//-----------------------------------------------------------------------------
+
+class TilesAtRandom : public TilesTest,
+                      public ::testing::WithParamInterface<int> {
+protected:
+  SceneAtRandom m_random{m_scene, m_options};
+};
+
+// One thing after the other, often before the last is on screen; now and
+// then it waits, and looks at every pixel.
+TEST_P(TilesAtRandom, OneThingAfterTheOther) {
+  const int seed = GetParam();
+  m_random.m_random.seed(1000 + seed);
+  const int threads[] = {1, 2, 5, 8};
+  TParallel::setThreadCount(threads[seed % 4]);
+  m_tiles.setGesture(Gesture(seed % 3));
+  load("vector_basic");
+  m_random.make();
+  ASSERT_TRUE(draw(Tiles::All));
+  bool isMoving = false;
+  for (int step = 0; step < 60; ++step) {
+    ViewerPicture::Changes changes;
+    std::string what;
+    Tiles::What asked = Tiles::Some;
+    if (m_random.whole(3) == 0) {
+      asked = Tiles::View;
+      if (m_random.whole(3)) {
+        const TPoint by(m_random.whole(400) - 200, m_random.whole(300) - 150);
+        m_options.view = TTranslation(by.x, by.y) * m_options.view;
+        what           = "pan";
+      } else {
+        const double factor = m_random.real(0.8, 1.25);
+        m_options.view      = TScale(factor) * m_options.view;
+        isMoving            = m_random.whole(2);
+        what                = "zoom";
+      }
+    } else {
+      const int kind = m_random.change(step, changes, what);
+      if (!changes.image) asked = Tiles::All;
+      if (kind == 16) isMoving = false;
+    }
+    if (m_random.whole(10) == 0) {
+      m_view = TDimension(700 + m_random.whole(300), 500 + m_random.whole(300));
+      what += ", another size";
+    }
+    ASSERT_TRUE(draw(asked, changes, isMoving)) << what;
+    if (m_random.whole(3)) continue;
+    // The scene is not to change without a word, so all that has been said
+    // by now is on screen when it is done.
+    m_tiles.finish(m_random.whole(2));
+    EXPECT_FALSE(m_tiles.isBusy());
+    isMoving = false;
+    check("step " + std::to_string(step) + ", " + what);
+    if (HasFatalFailure()) return;
+    const TRect part(m_random.whole(300), m_random.whole(300), 420, 390);
+    const TRaster32P now = shown(), read = m_tiles.read(part);
+    ASSERT_EQ(differing(now->extract(part.x0, part.y0, part.x1, part.y1), read),
+              0)
+        << what;
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(, TilesAtRandom, ::testing::Range(0, 24));
+
+//-----------------------------------------------------------------------------
+// The frame that is being drawn
+
+class FrozenAtRandom : public TilesAtRandom {};
+
+// Threads draw one frame again and again while everything that can be done to
+// a scene is done to it: they always get the same pixels. (With the thread
+// sanitizer: and nothing of the scene is read.)
+TEST_P(FrozenAtRandom, IsNotDisturbedByWhatHappensToTheScene) {
+  m_random.m_random.seed(2000 + GetParam());
+  load(GetParam() % 3 ? "vector_basic" : "plastic_basic");
+  if (GetParam() % 3)
+    m_random.make();
+  else
+    fit(0.7);
+
+  const TCanvasIRect area(0, 0, 1024, 1024);
+  Stage::RasterCopies copies;
+  const auto visit = [&](std::function<void(Stage::RasterPainter &)> setUp) {
+    ImagePainter::VisualSettings vs = ToonzScene::getFrameVisualSettings();
+    vs.m_forSceneIcon               = false;
+    Stage::RasterPainter painter(TDimension(1024, 1024), m_options.view,
+                                 TRect(0, 0, 1023, 1023), vs, false);
+    painter.setTarget(TRaster32P(1, 1));
+    painter.setDrawWhatItCan(true);
+    setUp(painter);
+    Stage::VisitArgs args;
+    args.m_scene = m_scene.get();
+    args.m_xsh   = m_scene->getXsheet();
+    args.m_row   = m_row;
+    const OnionSkinMask none;
+    args.m_osm = &none;
+    Stage::visit(painter, args);
+    painter.flushRasterImages();
+  };
+  const auto freeze = [&] {
+    Stage::FrameParts parts;
+    visit([&](Stage::RasterPainter &p) { p.setParts(&parts); });
+    const auto frame = std::make_shared<Stage::FrozenFrame>(
+        area, TPointD(512, 512), &copies, &parts);
+    copies.begin();
+    visit([&](Stage::RasterPainter &p) { p.setFrozen(frame.get()); });
+    copies.end();
+    EXPECT_FALSE(frame->isShared());
+    return frame;
+  };
+  const auto drawn = [&](const Stage::FrozenFrame &frame, int tile,
+                         Stage::FrozenFrame::Scratch &scratch) {
+    TRaster32P ras(kTile, kTile);
+    ras->fill(TPixel32(90, 100, 110));
+    frame.draw(ras, TPoint(tile % 2 * kTile, tile / 2 * kTile),
+               ras->getBounds(), scratch);
+    return ras;
+  };
+
+  for (int round = 0; round < 3; ++round) {
+    const auto frame = freeze();
+    std::vector<TRaster32P> before;
+    Stage::FrozenFrame::Scratch scratch;
+    for (int i = 0; i < 4; ++i) before.push_back(drawn(*frame, i, scratch));
+
+    std::atomic<bool> isOver{false};
+    std::atomic<int> wrong{0}, count{0};
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 3; ++t)
+      threads.emplace_back([&, t] {
+        TParallel::workAlone();
+        Stage::FrozenFrame::Scratch mine;
+        for (int i = t; !isOver || i < t + 4; ++i, ++count)
+          if (!isSame(before[i % 4], drawn(*frame, i % 4, mine))) ++wrong;
+      });
+    std::vector<std::shared_ptr<Stage::FrozenFrame>> others;
+    if (m_random.m_levels.empty()) {
+      // the deformed drawing: its frames, one after the other
+      for (int i = 0; i < 12; ++i) {
+        m_row = i % std::max(1, m_scene->getFrameCount());
+        others.push_back(freeze());
+      }
+      m_row = 0;
+    } else
+      for (int step = 0; step < 40; ++step) {
+        ViewerPicture::Changes changes;
+        std::string what;
+        m_random.change(step, changes, what);
+        // the same copies are taken for others at the same time
+        if (step % 8 == 0) others.push_back(freeze());
+        if (others.size() > 2) others.erase(others.begin());
+      }
+    isOver = true;
+    for (std::thread &thread : threads) thread.join();
+    EXPECT_EQ(wrong, 0) << "of " << count;
+  }
+  copies.clear();
+  EXPECT_EQ(copies.bytes(), 0u);
+}
+
+INSTANTIATE_TEST_SUITE_P(, FrozenAtRandom, ::testing::Range(0, 9));
+
+//-----------------------------------------------------------------------------
+
+// What is waiting to be drawn when nobody wants it any more
+TEST_F(TilesTest, LetsGoOfWhatIsBeingDrawn) {
+  load("stage_showcase");
+  fit();
+  m_store.delay = 3;
+  TParallel::setThreadCount(3);
+  for (int i = 0; i < 12; ++i) {
+    m_options.view =
+        TScale(i % 2 ? 1.3 : 0.7) * m_options.view;  // another view
+    m_row = i % 3;                                   // and frame
+    ASSERT_TRUE(draw(Tiles::All));
+    if (i % 4 == 3) {  // another scene, the old one is gone
+      std::unique_ptr<ToonzScene> old = std::move(m_scene);
+      load(i % 8 == 3 ? "raster_png_basic" : "toonz_raster_basic");
+      ASSERT_TRUE(draw(Tiles::All));
+      old.reset();
+    }
+    if (i % 5 == 4) m_tiles.clear();  // the window is closed
+  }
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish();
+  check("the last one");
+  // and one that is destroyed in the middle of it
+  Store store;
+  store.delay = 3;
+  {
+    Tiles tiles(store, nullptr);
+    ASSERT_TRUE(tiles.draw(m_view, m_scene.get(), 0, m_options, Tiles::All));
+  }
+  EXPECT_EQ(store.count(), 0u);
+  EXPECT_EQ(m_tiles.isBusy(), false);
+}
+
+// What is shown while the view is zoomed, and until the next one is there
+TEST_F(TilesTest, WhatIsShownWhileTheViewIsZoomed) {
+  load("stage_showcase");
+  TParallel::setThreadCount(2);  // one draws, one tile after the other
+  for (Gesture gesture : {Gesture::Sharpen, Gesture::Together, Gesture::Hold}) {
+    m_tiles.clear();
+    m_tiles.setGesture(gesture);
+    fit();
+    ASSERT_TRUE(draw(Tiles::All));
+    m_tiles.finish();
+    const TAffine before = m_options.view;
+    m_store.delay        = 20;
+    m_options.view       = TScale(1.5) * before;
+    ASSERT_TRUE(draw(Tiles::View, {}, true));
+    ASSERT_FALSE(m_tiles.places().empty());
+    for (const Tiles::Place &place : m_tiles.places()) {
+      EXPECT_EQ(place.isMoved, gesture == Gesture::Hold);
+      EXPECT_NEAR(place.aff.a11, gesture == Gesture::Hold ? 1 : 1.5, 1e-9);
+    }
+    EXPECT_EQ(m_tiles.shownView(),
+              gesture == Gesture::Hold ? before : m_options.view);
+    // it stops
+    ASSERT_TRUE(draw(Tiles::View));
+    EXPECT_TRUE(m_tiles.isBusy());
+    bool isMixed = false;
+    while (m_tiles.isBusy()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      ASSERT_TRUE(draw(Tiles::View));
+      int moved = 0;
+      for (const Tiles::Place &place : m_tiles.places()) moved += place.isMoved;
+      isMixed |= moved && moved < (int)m_tiles.places().size();
+    }
+    EXPECT_EQ(isMixed, gesture == Gesture::Sharpen);
+    m_store.delay = 0;
+    check("when it has stopped");
+  }
+}
+
+// Another frame comes all at once, however the view changes with it.
+TEST_F(TilesTest, AnotherFrameIsNotShownInPieces) {
+  load("stage_showcase");
+  fit();
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish();
+  const TRaster32P before = shown();
+  m_store.delay           = 10;
+  m_row                   = 2;
+  m_options.background    = TPixel32(10, 20, 30);
+  ASSERT_TRUE(draw(Tiles::All));
+  int waited = 0;
+  for (; m_tiles.isBusy(); ++waited) {
+    ASSERT_EQ(differing(before, shown()), 0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    ASSERT_TRUE(draw(Tiles::View));
+  }
+  EXPECT_GT(waited, 0);
+  check("the other frame");
+}
+
+// A column there is no room for a copy of is drawn all the same, before
+// draw() returns, and it says which one it is.
+TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
+  SceneAtRandom random(m_scene, m_options);
+  random.m_random.seed(5);
+  load("vector_basic");
+  random.make();
+  const std::size_t threads = (std::max(1, TParallel::threadCount() - 1) +
+                               2 * TParallel::threadCount()) *
+                              3 * std::size_t(kTile) * kTile * 4;
+  // two rasters of 400 x 260
+  m_tiles.setLimits(std::size_t(64) << 20, threads + 2 * 400 * 260 * 4 + 1000);
+  ASSERT_TRUE(draw(Tiles::All));
+  EXPECT_FALSE(m_tiles.isBusy());
+  EXPECT_FALSE(m_tiles.slowColumns().empty());
+  for (int column : m_tiles.slowColumns())
+    EXPECT_NE(random.m_levels[column]->getType(), PLI_XSHLEVEL);
+  check("at first");
+  for (int step = 0; step < 30; ++step) {
+    ViewerPicture::Changes changes;
+    std::string what;
+    random.change(step, changes, what);
+    if (step % 3 == 0) m_options.view = TTranslation(200, 100) * m_options.view;
+    ASSERT_TRUE(draw(changes.image ? Tiles::Some : Tiles::All, changes));
+    EXPECT_FALSE(m_tiles.isBusy()) << what;
+    EXPECT_LE(m_tiles.copyBytes(), threads + 2 * 400 * 260 * 4 + 1000) << what;
+    check(what);
+    if (HasFatalFailure()) return;
+  }
+  // with room for them
+  m_tiles.setLimits(std::size_t(64) << 20, std::size_t(256) << 20);
+  m_options.view = TScale(1.1) * m_options.view;
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish();
+  EXPECT_TRUE(m_tiles.slowColumns().empty());
+  check("with room");
+}
+
+TEST_F(TilesTest, StaysWithinTheLimits) {
+  load("stage_showcase");
+  fit();
+  // 900 x 700 pixels: up to 3 x 3 in view, 5 x 5 with those around
+  const std::size_t tile = std::size_t(kTile) * kTile * 4;
+  m_tiles.setLimits(12 * tile, std::size_t(256) << 20);
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish(true);
+  for (int i = 0; i < 20; ++i) {
+    m_options.view = TTranslation(170, 90) * m_options.view;
+    ASSERT_TRUE(draw(Tiles::View));
+    m_tiles.finish(true);
+    EXPECT_LE(m_tiles.tileBytes(), 12 * tile);
+    int missing;
+    shown(&missing);
+    ASSERT_EQ(missing, 0);
+  }
+  EXPECT_EQ(m_tiles.tileBytes(), m_store.count() * tile);
+}

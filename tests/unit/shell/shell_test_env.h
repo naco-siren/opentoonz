@@ -23,6 +23,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <atomic>
+#include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -57,11 +61,90 @@ public:
   void tell(const std::wstring &message) override { told.push_back(message); }
 };
 
+//! Instead of the graphics card.
+class TilesInMemory final : public ViewerPicture::TileStore {
+  std::mutex m_mutex;
+  std::map<int, TRaster32P> m_tiles;
+
+public:
+  std::atomic<int> made{0};  //!< Of the scene's.
+  int changed = 0;
+
+  void make(int id, const TRaster32P &pixels) override {
+    if (id > 0) ++made;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_tiles[id] = pixels->clone();
+  }
+  void change(int id, const TRect &where, const TRaster32P &pixels) override {
+    if (id > 0) ++changed;
+    TRaster32P(tile(id)->extract(where.x0, where.y0, where.x1, where.y1))
+        ->copy(pixels->extract(where.x0, where.y0, where.x1, where.y1));
+  }
+  void drop(int id) override {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_tiles.erase(id);
+  }
+  TRaster32P tile(int id) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_tiles.at(id);
+  }
+
+  //! What is on the screen, the tiles that are not on whole pixels as near
+  //! as that goes.
+  TRaster32P picture(const ShellViewport &viewport) {
+    TRaster32P all(viewport.size());
+    all->fill(viewport.background());
+    for (const ShellViewport::Shown &shown : viewport.shown()) put(all, shown);
+    return all;
+  }
+  void put(const TRaster32P &all, const ShellViewport::Shown &shown) {
+    const TRaster32P from  = tile(shown.id),
+                     white = shown.onWhite ? tile(shown.onWhite) : from;
+    const TAffine back     = shown.aff.inv();
+    const TRectD box = shown.aff * TRectD(0, 0, from->getLx(), from->getLy());
+    for (int y = std::max(0, tfloor(box.y0));
+         y < std::min(all->getLy(), tceil(box.y1)); ++y)
+      for (int x = std::max(0, tfloor(box.x0));
+           x < std::min(all->getLx(), tceil(box.x1)); ++x) {
+        const TPointD on = back * TPointD(x + 0.5, y + 0.5);
+        const TPoint at(tfloor(on.x), tfloor(on.y));
+        if (!from->getBounds().contains(at)) continue;
+        TPixel32 &d        = all->pixels(y)[x];
+        const TPixel32 &p  = from->pixels(at.y)[at.x],
+                       &q  = white->pixels(at.y)[at.x];
+        const auto between = [&](int black, int white, int below) {
+          if (!shown.onWhite) return TPixel32::Channel(black);
+          return TPixel32::Channel(
+              (black * (255 - below) + white * below + 127) / 255);
+        };
+        d = TPixel32(between(p.r, q.r, d.r), between(p.g, q.g, d.g),
+                     between(p.b, q.b, d.b));
+      }
+  }
+};
+
 class ViewportHost final : public ShellViewport::Host {
 public:
+  TilesInMemory tiles;
   int redraws = 0, cursor = -1;
+  double nextRedraw = 0;
+  std::atomic<int> ready{0};
+  std::vector<int> slow;
   std::vector<std::wstring> disabled;
+  void forget() {
+    redraws    = 0;
+    cursor     = -1;
+    nextRedraw = 0;
+    ready      = 0;
+    disabled.clear();
+  }
   void redraw() override { ++redraws; }
+  void redrawIn(double seconds) override { nextRedraw = seconds; }
+  void tilesAreReady() override { ++ready; }
+  ViewerPicture::TileStore &tileStore() override { return tiles; }
+  void columnsAreSlow(const std::vector<int> &columns) override {
+    slow = columns;
+  }
   void setToolCursor(int id) override { cursor = id; }
   void toolIsDisabled(const std::wstring &reason) override {
     disabled.push_back(reason);
@@ -95,8 +178,8 @@ public:
   ViewportHost &window    = shell().viewportHost;
 
   void SetUp() override {
-    asked        = DocumentHost();
-    window       = ViewportHost();
+    asked = DocumentHost();
+    window.forget();
     asked.answer = DocumentHost::Answer::DontSave;
     viewport.resize(TDimension(Lx, Ly), 1);
     app.getCurrentTool()->setTool(T_Hand);
@@ -104,6 +187,12 @@ public:
     Preferences::instance()->setValue(DefLevelType, PLI_XSHLEVEL);
     ASSERT_TRUE(document.newScene());
     asked = DocumentHost();
+  }
+
+  //! When everything is drawn.
+  TRaster32P picture() {
+    viewport.finish();
+    return window.tiles.picture(viewport);
   }
 
   TXsheet *xsheet() const { return app.getCurrentXsheet()->getXsheet(); }

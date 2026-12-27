@@ -37,6 +37,10 @@ struct Options {
   //! From the scene's coordinates to pixels from the centre of the raster,
   //! y up: SceneViewer::getViewMatrix().
   TAffine view;
+  //! For draw(): with \p isPart, \p origin is where the view's (0, 0)
+  //! is in the raster, counted from its bottom left corner.
+  bool isPart = false;
+  TPointD origin;
 
   //! The current column, if one is worked on: its drawing gets its regions
   //! as it is first shown, which rounds its strokes, and only it is under

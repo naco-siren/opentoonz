@@ -17,8 +17,9 @@
 #include "tools/toolevents.h"
 #include "tools/toolviewport.h"
 
+#include "toonz/viewer/toollayer.h"
 #include "toonz/viewer/toolpainter.h"
-#include "toonz/viewer/viewerpicture.h"
+#include "toonz/viewer/viewertiles.h"
 
 #include <memory>
 #include <string>
@@ -45,6 +46,15 @@ public:
     //! The picture is another: call draw() before the screen's next refresh.
     //! Called as often as something changes.
     virtual void redraw() = 0;
+    //! The same, once, when so much time has passed.
+    virtual void redrawIn(double seconds) = 0;
+    //! The same, called by other threads.
+    virtual void tilesAreReady() = 0;
+    //! Where the picture's tiles are kept. As long as the viewport lives.
+    virtual ViewerPicture::TileStore &tileStore() = 0;
+    //! These columns are too large to be copied: with them in view every
+    //! change waits until they are drawn. None: no longer.
+    virtual void columnsAreSlow(const std::vector<int> &columns) {}
     //! One of ToolCursor's (tools/cursors.h).
     virtual void setToolCursor(int id) {}
     //! The keys go to the view from now on.
@@ -68,15 +78,39 @@ public:
   //! The letters of what is drawn: for the tools, and around the scene.
   //! \p shell must live as long as this.
   void setText(TToolPainter::Shell *shell, ViewerOverlay::TextPainter overlay);
-  //! What the pictures it keeps may take (ViewerPicture::Kept).
-  void setMemoryLimit(std::size_t bytes) { m_kept.setMemoryLimit(bytes); }
-  std::size_t memory() const { return m_kept.memory(); }
-  //! Draws what has changed since the last time. False: nothing to show.
+  //! What the tiles may take, and what is needed to draw them
+  //! (ViewerPicture::Tiles).
+  void setMemoryLimits(std::size_t tileBytes, std::size_t copyBytes) {
+    m_tileLimit = tileBytes;
+    m_copyLimit = copyBytes;
+  }
+  std::size_t tileMemory() const {
+    return m_tiles.tileBytes() + m_toolLayer.bytes();
+  }
+  std::size_t copyMemory() const { return m_tiles.copyBytes(); }
+  //! Draws what has changed since the last time, or has it drawn. False:
+  //! nothing to show.
   bool draw();
-  //! Rows from the bottom up; \p changed() are the pixels the last draw() may
-  //! have changed.
-  const TRaster32P &picture() const { return m_kept.picture(); }
-  TRect changed() const { return m_kept.changed(); }
+  //! What the picture is put together from, one over the other on
+  //! background().
+  struct Shown {
+    int id;  //!< In Host::tileStore().
+    //! 0, and the tile is opaque; or it is the tool's: \p id is what it draws
+    //! on black and this what it draws on white. On what is d there comes
+    //! id (1 - d) + onWhite d.
+    int onWhite;
+    TAffine aff;   //!< From its pixels to the view's, both from bottom left.
+    bool isMoved;  //!< By whole pixels, and nothing else.
+  };
+  const std::vector<Shown> &shown() const { return m_shown; }
+  TPixel32 background() const { return m_background; }
+  //! Something in view is still being drawn.
+  bool isBusy() const { return m_tiles.isBusy(); }
+  //! Waits for it.
+  void finish();
+
+  void setGesture(ViewerPicture::Gesture gesture);
+  ViewerPicture::Gesture gesture() const { return m_tiles.gesture(); }
 
   // How the scene is looked at
 
@@ -84,6 +118,9 @@ public:
   void resetView();  //!< The whole camera, with some room around it.
   void fitToCamera();
   void resetZoom();  //!< Actual size.
+  //! No more zooming or turning for now: the next picture is a clear one.
+  //! (Without that it is a little later.)
+  void settle();
 
   // The pointer. TMouseEvent as the tools get it: m_mousePos in points from
   // the top left, m_pos in device pixels from the bottom left.
@@ -159,9 +196,19 @@ private:
   TPointD m_dpiScale;
   double m_pixelSize = 1;
 
-  ViewerPicture::Kept m_kept;
-  bool m_isAllChanged = true;
+  ViewerPicture::Tiles m_tiles;
+  ViewerPicture::ToolLayer m_toolLayer;
+  std::vector<Shown> m_shown;
+  TPixel32 m_background;
+  std::vector<int> m_slowColumns;
+  std::size_t m_tileLimit           = std::size_t(288) << 20;
+  std::size_t m_copyLimit           = std::size_t(256) << 20;
+  ViewerPicture::Tiles::What m_what = ViewerPicture::Tiles::All;
   TRectD m_changed;  // in the scene's coordinates, when not all
+  // the view: when it was last moved, and whether by more than a pan
+  double m_movedAt = 0;
+  bool m_isZoomed  = false;
+  TPointD m_panLeft;  // what no whole pixel has come of yet
   TToolPainter::Shell *m_toolText = nullptr;
   ViewerOverlay::TextPainter m_overlayText;
 
@@ -182,6 +229,10 @@ private:
   TPointD deviceToWorld(const TPointD &pos) const;
   TPointD toolPos(TTool *tool, const TPointD &devicePos) const;
   void updateDpiScale();
+  void invalidateTool();
+  void viewMoves(const TAffine &view, bool isPan);
+  void drawTool();
+  void collect();
   void updateToolMatrix();
   void sendModifiers(const TKeyEvent &event);
   double actualSizeFactor() const;

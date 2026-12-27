@@ -53,6 +53,7 @@
 
 #include "toonz/stagevisitor.h"
 #include "toonz/stageparts.h"
+#include "toonz/frozenframe.h"
 #include "toonz/viewer/stagemesh.h"
 #include "toonz/viewer/viewer3d.h"
 #include "toonz/withoutopengl.h"
@@ -293,7 +294,9 @@ RasterPainter::RasterPainter(const TDimension &dim, const TAffine &viewAff,
     , m_singleColumnEnabled(false)
     , m_checkFlags(checkFlags)
     , m_doRasterDarkenBlendedView(false)
-    , m_targetFailed(false) {}
+    , m_targetFailed(false)
+    , m_origin(0.5 * dim.lx, 0.5 * dim.ly)
+    , m_area(0, 0, dim.lx, dim.ly) {}
 
 //-----------------------------------------------------------------------------
 
@@ -387,14 +390,18 @@ bool RasterPainter::putRaster(const TRaster32P &ras, const TPoint &pos) {
 bool RasterPainter::onTarget(const std::function<void(TCanvas &)> &draw) {
   if (!m_target) return false;
   const auto fromCentre = [&](TCanvas &canvas) {
-    // the origin of the view is the raster's centre
-    canvas.concat(
-        TCanvasAffine::translation(0.5 * m_dim.lx, 0.5 * m_dim.ly));
+    // the origin of the view is the raster's centre, or as setOrigin() says
+    canvas.concat(TCanvasAffine::translation(m_origin.x, m_origin.y));
     draw(canvas);
   };
+  if (m_frozen) {
+    if (!TVectorRasterizer::isAvailable()) return false;
+    m_frozen->addCalls(fromCentre);
+    return true;
+  }
   if (m_parts) {
     if (!TVectorRasterizer::isAvailable()) return false;
-    TCanvasTrace trace(TCanvasIRect(0, 0, m_dim.lx, m_dim.ly));
+    TCanvasTrace trace(m_area);
     fromCentre(trace);
     m_parts->m_parts.emplace_back();
     m_parts->m_parts.back().m_calls = trace.takeCalls();
@@ -483,6 +490,10 @@ void putLayer(const TRaster32P &dn, const TRaster32P &layer,
 }  // namespace
 
 void RasterPainter::flushRasterImages() {
+  if (m_frozen) {
+    freezeNodes();
+    return;
+  }
   if (m_range) {
     flushRange();
     return;
@@ -763,6 +774,52 @@ int RasterPainter::stackNodes(const TRaster32P &viewedRaster, const TPoint &pos,
 
 //-----------------------------------------------------------------------------
 
+//! stackNodes() for a snapshot: what it works out for each, with no checks
+void RasterPainter::freezeNodes() {
+  if (m_nodes.empty()) return;
+  assert(!m_checkFlags && m_vs.m_colorMask == 0);
+  TPixel32 frontOnionColor, backOnionColor;
+  bool onionInksOnly;
+  Preferences::instance()->getOnionData(frontOnionColor, backOnionColor,
+                                        onionInksOnly);
+  for (const Node &node : m_nodes) {
+    FrozenRaster raster;
+    raster.m_raster = node.m_raster;
+    raster.m_placed = node.m_placed;
+    raster.m_shift  = node.m_shift;
+    raster.m_color  = TPixel32(0, 0, 0, node.m_alpha);
+    if (node.m_onionMode != Node::eOnionSkinNone) {
+      const TPixel32 &c = node.m_onionMode == Node::eOnionSkinFront
+                              ? frontOnionColor
+                              : backOnionColor;
+      raster.m_color    = TPixel32(c.r, c.g, c.b, node.m_alpha);
+      raster.m_inksOnly = onionInksOnly;
+    } else if (node.m_filterColor != TPixel32::Black) {
+      raster.m_color = node.m_filterColor;
+      raster.m_color.m =
+          (TPixel32::Channel)((int)raster.m_color.m * node.m_alpha /
+                              TPixel32::maxChannelValue);
+    }
+    if ((TRaster32P)node.m_raster) {
+      raster.m_doPremultiply = node.m_doPremultiply;
+      raster.m_whiteTransp   = node.m_whiteTransp;
+      raster.m_isFirstColumn = node.m_isFirstColumn;
+      raster.m_isDarkened    = m_doRasterDarkenBlendedView;
+    }
+    if (node.m_palette) {
+      const int frame = node.m_palette->getFrame();
+      node.m_palette->setFrame(node.m_frame);
+      raster.m_palette = m_frozen->frozen(node.m_palette);
+      node.m_palette->setFrame(frame);
+    }
+    m_frozen->addRaster(raster, node.m_part, node.m_column);
+  }
+  m_frozen->endRasters();
+  m_nodes.clear();
+}
+
+//-----------------------------------------------------------------------------
+
 void RasterPainter::keepRasterImages() {
   if (m_nodes.empty()) return;
   assert(m_range && m_vs.m_colorMask == 0);
@@ -812,14 +869,14 @@ static void buildAutocloseImage(
   }
 }
 
-static void noteVectorImage(FrameParts &parts, const TDimension &size,
+static void noteVectorImage(FrameParts &parts, const TCanvasIRect &area,
                             const TVectorImage *vi, const TVectorRenderData &rd,
                             const Player &player) {
   FramePart part;
   part.m_image  = vi;
   part.m_player = FrameParts::key(player);
   if (tcanvasCanDraw(rd, vi)) {
-    TCanvasTrace trace(TCanvasIRect(0, 0, size.lx, size.ly));
+    TCanvasTrace trace(area);
     tcanvasDraw(trace, rd, vi);
     part.m_calls = trace.takeCalls();
   }
@@ -1199,11 +1256,14 @@ void RasterPainter::onVectorImage(TVectorImage *vi,
   TStroke *guidedStroke = 0;
   if (m_target) {
     // The context's origin is the raster's centre
-    rd.m_aff = TTranslation(0.5 * m_dim.lx, 0.5 * m_dim.ly) * rd.m_aff;
+    rd.m_aff          = TTranslation(m_origin) * rd.m_aff;
     const TRect *only = m_range ? &m_range->m_only : nullptr;
-    if (m_parts) noteVectorImage(*m_parts, m_dim, vi, rd, player);
-    if (m_parts ? !tcanvasCanDraw(rd, vi)
-                : !TVectorRasterizer::draw(m_target, vi, rd, only))
+    if (m_parts) noteVectorImage(*m_parts, m_area, vi, rd, player);
+    const bool canDraw = !(m_parts || m_frozen) || tcanvasCanDraw(rd, vi);
+    if (m_frozen && canDraw)
+      m_frozen->addCalls([&](TCanvas &canvas) { tcanvasDraw(canvas, rd, vi); });
+    if (m_parts || m_frozen ? !canDraw
+                            : !TVectorRasterizer::draw(m_target, vi, rd, only))
       cannotDraw(WithoutOpenGl::VectorStyle);
     else if (tc & ToonzCheck::eAutoclose) {
       bool failed = false;
@@ -1236,10 +1296,12 @@ void RasterPainter::onRasterImage(TRasterImage *ri,
   TAffine aff;
   aff = m_viewAff * player.m_placement * player.m_dpiAff;
 
-  aff = TTranslation(m_dim.lx * 0.5, m_dim.ly * 0.5) * aff *
-        TTranslation(-r->getCenterD() +
-                     convert(ri->getOffset()));  // this offset is !=0 only if
-                                                 // in cleanup camera test mode
+  const TAffine placed = aff;
+  const TPointD shift =
+      -r->getCenterD() + convert(ri->getOffset());  // this offset is !=0 only
+                                                    // if in cleanup camera
+                                                    // test mode
+  aff = TTranslation(m_origin) * aff * TTranslation(shift);
 
   TRectD bbox = TRectD(0, 0, m_dim.lx, m_dim.ly);
   bbox *= convert(m_clipRect);
@@ -1288,7 +1350,10 @@ void RasterPainter::onRasterImage(TRasterImage *ri,
   Node node(r, 0, alpha, aff, ri->getSavebox(), bbox, player.m_frame,
             player.m_isCurrentColumn, onionMode, doPremultiply, whiteTransp,
             ignoreAlpha, player.m_filterColor);
-  node.m_part = part;
+  node.m_part   = part;
+  node.m_placed = placed;
+  node.m_shift  = shift;
+  node.m_column = player.m_ancestorColumnIndex;
   if (m_parts)
     noteNode(node, ri, player);
   else
@@ -1303,8 +1368,10 @@ void RasterPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
   if (!ti->getPalette()) return;
 
   TAffine aff = m_viewAff * player.m_placement * player.m_dpiAff;
-  aff         = TTranslation(m_dim.lx / 2.0, m_dim.ly / 2.0) * aff *
-        TTranslation(-r->getCenterD());
+
+  const TAffine placed = aff;
+  const TPointD shift  = -r->getCenterD();
+  aff                  = TTranslation(m_origin) * aff * TTranslation(shift);
 
   TRectD bbox = TRectD(0, 0, m_dim.lx, m_dim.ly);
   bbox *= convert(m_clipRect);
@@ -1340,7 +1407,10 @@ void RasterPainter::onToonzImage(TToonzImage *ti, const Stage::Player &player) {
   Node node(r, ti->getPalette(), alpha, aff, ti->getSavebox(), bbox,
             player.m_frame, player.m_isCurrentColumn, onionMode, false, false,
             false, player.m_filterColor);
-  node.m_part = part;
+  node.m_part   = part;
+  node.m_placed = placed;
+  node.m_shift  = shift;
+  node.m_column = player.m_ancestorColumnIndex;
   if (m_parts)
     noteNode(node, ti, player);
   else

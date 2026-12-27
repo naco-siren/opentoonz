@@ -23,12 +23,16 @@
 #include "toonz/viewer/toolpainter.h"
 #include "toonz/viewer/vieweroverlay.h"
 #include "toonz/viewer/viewerpicture.h"
+#include "toonz/viewer/viewertiles.h"
 #include "tpalette.h"
 #include "trop.h"
 #include "tsimplecolorstyles.h"
+#include "tstroke.h"
+#include "tsystem.h"
 #include "ttoonzimage.h"
 #include "tvectorrasterizer.h"
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -691,6 +695,93 @@ TEST_P(MoveBench, Frames) {
          std::to_string(m_size.ly) + ", 60 steps (ms)");
 }
 
+//-----------------------------------------------------------------------------
+// The picture in tiles (ViewerPicture::Tiles): what is left to the thread
+// that calls, and how long until all of it is there
+
+class TileBench : public MoveBench {
+public:
+  // The graphics card's side is timed in the program itself (native.py)
+  class Store final : public ViewerPicture::TileStore {
+  public:
+    std::atomic<int> made{0};
+    void make(int, const TRaster32P &) override { ++made; }
+    void change(int, const TRect &, const TRaster32P &) override {}
+    void drop(int) override {}
+  } m_store;
+  ViewerPicture::Tiles m_tiles{m_store, nullptr};
+  ViewerPicture::Options m_options;
+
+  void step(const std::string &what, ViewerPicture::Tiles::What kind,
+            bool andAround = false) {
+    const int made   = m_store.made;
+    const auto start = Clock::now();
+    ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), m_row, m_options, kind));
+    time(what + ", the calling thread", since(start));
+    m_tiles.finish();
+    if (m_store.made != made)
+      time(what + ", until all in view is there", since(start));
+    if (andAround) m_tiles.finish(true);
+  }
+};
+
+TEST_P(TileBench, Tiles) {
+  const Move &m = GetParam();
+  m_size        = m.size;
+  if (m.what == Move::Pan || m.what == Move::Turn) {
+    makeScene(TTool::VectorImage, 3);
+    if (m.what == Move::Turn) {  // made to be heavy: 2000 strokes
+      const TVectorImageP vi =
+          m_scene->getXsheet()->getCell(0, 2).getImage(true);
+      const int n = vi->getStrokeCount();
+      for (int k = 1; k < 10; ++k)
+        for (int i = 0; i < n; ++i) {
+          TStroke *stroke = new TStroke(*vi->getStroke(i));
+          stroke->transform(TTranslation(9 * k, 5 * k), false);
+          vi->addStroke(stroke);
+        }
+    }
+    m_options.colorCard = true;
+    const TAffine view  = TTranslation(0.5, 0.25) * TScale(fittingZoom());
+    for (int i = 0; i < 12; ++i) {
+      // another scale each time: nothing is there
+      m_options.view = TScale(1 + 0.001 * i) * view;
+      if (i == 1) forgetTimes();
+      step("another scale", ViewerPicture::Tiles::View, true);
+    }
+    m_options.view = TTranslation(3, 2) * m_options.view;
+    step("(to its place)", ViewerPicture::Tiles::View, true);
+    for (int i = 0; i < 64; ++i) {
+      m_options.view = TTranslation(40, 0) * m_options.view;
+      step("a pan by 40 pixels", ViewerPicture::Tiles::View, i % 4 == 3);
+    }
+    for (int i = 0; i < 12; ++i) step("nothing new", ViewerPicture::Tiles::All);
+    report(std::string(m.name) + " (ms)");
+    return;
+  }
+  // Every scene of the reference project, a few of its frames
+  for (const TFilePath &path :
+       TSystem::readDirectory(TFilePath(fixturePath("scenes")))) {
+    if (path.getType() != "tnz") continue;
+    m_scene.reset(new ToonzScene());
+    m_scene->load(path);
+    m_row            = 0;
+    m_options.view   = ViewerPicture::fitCamera(m_scene.get(), 0, m_size, 0.95);
+    m_options.camera = m_options.table = m_options.colorCard = true;
+    const int frames = std::max(1, m_scene->getFrameCount());
+    forgetTimes();
+    for (int i = 0; i <= 12; ++i) {
+      m_row = i % frames;
+      step("a frame", ViewerPicture::Tiles::All, true);
+      if (i == 0) forgetTimes();
+      // (the next time all of it)
+      m_options.view = TScale(i % 2 ? 1.001 : 1 / 1.001) * m_options.view;
+    }
+    report(path.getName() + ", " + std::to_string(frames) + " frames (ms)");
+    m_tiles.clear();
+  }
+}
+
 namespace {
 const TDimension k5K(5120, 2880), kHalf(2560, 1440), kIpad(2360, 1640);
 const TTool::ToolTargetType V = TTool::VectorImage, T = TTool::ToonzImage,
@@ -710,6 +801,16 @@ INSTANTIATE_TEST_SUITE_P(
                       Case{"brush_vector_half", V, false, 3, kHalf},
                       Case{"brush_toonz_half", T, false, 3, kHalf}),
     [](const ::testing::TestParamInfo<Case> &info) {
+      return std::string(info.param.name);
+    });
+
+INSTANTIATE_TEST_SUITE_P(
+    , TileBench,
+    ::testing::Values(Move{"tiles_5k", Move::Pan, 1, k5K},
+                      Move{"tiles_heavy_5k", Move::Turn, 1, k5K},
+                      Move{"tiles_scenes_5k", Move::Frame, 1, k5K},
+                      Move{"tiles_ipad", Move::Pan, 1, kIpad}),
+    [](const ::testing::TestParamInfo<Move> &info) {
       return std::string(info.param.name);
     });
 
