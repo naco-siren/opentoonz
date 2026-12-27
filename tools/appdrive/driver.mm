@@ -644,7 +644,10 @@ struct Driver : QObject {
       // And always the same view: by itself the viewer fits the camera to its size, which goes by the
       // display that is the main one.
       if (auto *x = dynamic_cast<SceneViewer *>(app()->getActiveViewer())) {
-        const TAffine view = TScale(2 * x->devicePixelRatioF());
+        // The view's origin a point right of and below rect().center(), where the steps' 0,0 is, whether the
+        // viewer is an even or an odd number of points wide: half a point more and a stroke is another.
+        const double ratio = x->devicePixelRatioF();
+        const TAffine view = TTranslation(0.5 * ratio * (x->QWidget::width() % 2), -0.5 * ratio * (x->QWidget::height() % 2)) * TScale(2 * ratio);
         for (int mode : {SceneViewer::SCENE_VIEWMODE, SceneViewer::LEVEL_VIEWMODE}) x->setViewMatrix(view, mode);
         x->grabFramebuffer();
         fprintf(stderr, "driver: viewer %d x %d, a pixel of %g\n", x->width(), x->height(), x->getPixelSize());
