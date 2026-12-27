@@ -110,3 +110,5 @@ $PY tools/sidebyside/test_sidebyside.py               # 工具自己的测试，
 参考工程之外，用例还可以用 `project/` 里的场景：`four`（栅格、矢量、色指定栅格、普通栅格各一列）、`four_expr`（同上，有表达式引用）、`holds`（停留、空格子都有）、`letters`（帧号带字母）。每张画都不同，也都看得见。它们每次复制进沙箱里的参考工程。
 
 名字以 `fix_` 开头的用例各对着一条 Phase 2 的修复：官方版和 Phase 0 的快照在那里出毛病，我们的不出。其余的照 `tools/appdrive/cases/` 的 22 份改写。
+
+`official_reads_tlv.py` 是另一件事：官方版读不读得了我们写的 `.tlv`。我们的版本把仓库里的 `.tlv` 都重写一遍，官方版的 `tcomposer` 用原来的和重写的各渲一遍，要逐像素相同。
