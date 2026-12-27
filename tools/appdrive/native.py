@@ -88,16 +88,37 @@ def common(log: Path) -> list[str]:
     return [l.rstrip() for l in lines if not l.startswith("  ") or SAME.match(l)]
 
 
+def seen(qt: Path, native: Path, out: Path) -> None:
+    """cases_shell/seen.steps in the Qt application, its window as large as the screen, then in the native one with
+    a canvas of that size."""
+    steps, window = (HERE / "cases_shell/seen.steps").read_text(), {}
+    with tempfile.TemporaryDirectory() as t:
+        work = Path(t).resolve()
+        for which, app in (("qt", qt), ("native", native)):
+            drive.BUILD = app.parents[3]
+            lib = (drive if which == "qt" else sys.modules[__name__]).driver(work)
+            (out / which).mkdir(parents=True, exist_ok=True)
+            drive.run(app, out / which, "seen", steps, lib, {"DRIVE_EXACT": 1, "DRIVE_RATIO": 2, "DRIVE_LIMIT": 250, **window})
+            said = [l for l in (out / which / "seen.app.log").read_text(errors="replace").splitlines() if l.startswith("driver: ")]
+            print(which + "\n" + "\n".join(l for l in said if "seen," in l), flush=True)
+            if which == "qt":
+                size = re.search(r"seen, \w+, (\d+) x (\d+)", "\n".join(said))
+                window = {"DRIVE_WINDOW": f"{int(size[1]) // 2},{int(size[2]) // 2}"}
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ratio", type=int, choices=(1, 2), help="pixels to a point (default: the screen's)")
     p.add_argument("--alone", action="store_true")
     p.add_argument("--check", action="store_true")
+    p.add_argument("--seen", action="store_true", help="how long until an event is on screen, in both")
     p.add_argument("--window", help="the native window's size inside, in points, WxH")
     p.add_argument("args", nargs="+")
     a = p.parse_args()
     if a.check:
         a.alone, a.ratio, a.window = True, 1, "1280x800"
+    if a.seen:
+        return seen(*(Path(x).resolve() for x in a.args))
     qt = None if a.alone else Path(a.args.pop(0)).resolve()
     native, out = Path(a.args[0]).resolve(), Path(a.args[1]).resolve()
     cases = [Path(c) for c in a.args[2:]] or sorted((HERE / ("cases_shell" if a.check else "cases_native")).glob("*.txt"))

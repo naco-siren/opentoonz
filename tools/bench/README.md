@@ -33,3 +33,5 @@ tools/bench/viewer_drags.sh build/dev/toonz/sources/tests/unit/tnztools_gl/nextt
 - 每行三个数：中位数、95% 分位、最长，单位毫秒。
 - 分给几个线程由 `NEXTTOONZ_THREADS` 定，不设就是处理器数，最多 8；设成 1 是单线程。
 - `pictures/` 里是两条路各画的一张图，用来确认比的是同样的画面。
+
+`metal_floor.mm` 是一个什么都不画的窗口，量从事件到屏幕最少要多久；怎么编、怎么跑写在它开头。原生壳的时间要与同一天量的它比。

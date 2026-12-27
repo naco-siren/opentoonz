@@ -24,6 +24,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 
+#include "seen.h"
+
 #import "ntappdelegate.h"
 #import "ntcanvasview.h"
 
@@ -573,6 +575,10 @@ public:
       timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()), done);
       return;
     }
+    if (v == "seen") {  // seen <pan|stroke> <points> <steps>: until it is on screen (seen.h)
+      seen(a[1], std::atoi(a[2].c_str()), std::atoi(a[3].c_str()), done);
+      return;
+    }
     if (v == "resizing") {  // resizing <times>: seen, to and fro, then the memory
       bringForward();
       resizing(std::atoi(a[1].c_str()), done);
@@ -622,6 +628,36 @@ public:
     [canvas().window
         setContentSize:isBig ? NSMakeSize(2400 - left, 1300) : NSMakeSize(700 + left, 500)];
     after(0.12, [=] { resizing(left - 1, done); });
+  }
+
+  void seen(S what, int points, int steps, std::function<void(const S &)> done) {
+    auto *m         = new Seen;
+    NSWindow *win   = canvas().window;
+    m->window       = win;
+    m->what         = "seen, " + what + format(", %d x %d", canvas().viewport->size().lx, canvas().viewport->size().ly);
+    const auto onScreen = [=](NSPoint inWindow, double around) {
+      const NSPoint p = [win convertPointToScreen:inWindow];
+      return CGRectMake(p.x - around, NSScreen.screens[0].frame.size.height - p.y - around, 2 * around, 2 * around);
+    };
+    // over a square of 200 points again and again; or the middle button, on and on
+    m->isPan        = what == "pan";
+    const auto spot = [=](int i) {
+      return m->isPan ? place(points * i, points * i / 2)
+                      : place(points * (i % 20) - 10 * points, 60 * std::sin(0.7 * i));
+    };
+    m->where = [=](int) { return onScreen(place(0, 0), 100); };
+    m->act   = [=](int i) {
+      static const NSEventType pen[]  = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp, NSEventTypeLeftMouseDragged},
+                               hand[] = {NSEventTypeOtherMouseDown, NSEventTypeOtherMouseUp, NSEventTypeOtherMouseDragged};
+      pointer((m->isPan ? hand : pen)[i >= 0 ? 2 : -1 - i], spot(std::max(i, 0)), 0);
+    };
+    isTiming = true;  // (no waiting between the moves)
+    m->measure(steps, [=] {
+      isTiming        = false;
+      const auto next = done;
+      delete m;  // and this with it
+      next("");
+    });
   }
 
   // One event per refresh and a bit more, for as many steps
