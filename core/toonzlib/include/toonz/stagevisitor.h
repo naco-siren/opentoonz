@@ -9,6 +9,7 @@
 #include "trasterimage.h"
 #include "tpalette.h"
 #include "tvectorimage.h"
+#include "canvas/tcanvastypes.h"
 #include <functional>
 #include <map>
 #include <string>
@@ -256,6 +257,7 @@ public:
 
 struct FrameParts;  // toonz/stageparts.h
 struct FrameRange;
+class FrozenFrame;
 
 //! Sets it, returning the one it replaces (nullptr: none).
 DVAPI const RasterPainterGl *setRasterPainterGl(const RasterPainterGl *gl);
@@ -267,7 +269,7 @@ DVAPI const RasterPainterGl *rasterPainterGl();
 
 //! What a RasterPainter would draw of a frame, kept to be drawn later by
 //! another thread (RasterPainter::setRecord() and replay()): nothing in it
-//! belongs to the scene. See FrameSnapshot (toonz/framesnapshot.h), which is
+//! belongs to the scene. See FrozenFrame (toonz/framesnapshot.h), which is
 //! what to use.
 class DVAPI FrameRecord {
 public:
@@ -349,6 +351,10 @@ private:
 
     TPixel32 m_filterColor;
     int m_part = -1;  //!< See RasterPainter::setRange()
+    //! m_aff without its translations: the view's, then the picture's own.
+    TAffine m_placed;
+    TPointD m_shift;
+    int m_column = -1;  //!< The one of the xsheet that is looked at.
 
   public:
     Node(const TRasterP &raster, TPalette *palette, int alpha,
@@ -401,6 +407,9 @@ private:
   const Viewer3D::Look *m_look = nullptr;  //!< See setLook()
   FrameParts *m_parts          = nullptr;  //!< See setParts()
   FrameRange *m_range          = nullptr;  //!< See setRange()
+  FrozenFrame *m_frozen    = nullptr;  //!< See setFrozen()
+  TPointD m_origin;                        //!< See setOrigin()
+  TCanvasIRect m_area;                     //!< See setArea()
   int m_partCount              = 0;        //!< The parts that came so far
 
   //! Another part has come: false if it is not to be drawn.
@@ -409,6 +418,7 @@ private:
   //! \p pos: all of it, or \p only. The last of the current column.
   int stackNodes(const TRaster32P &ras, const TPoint &pos, const TRect *only);
   void flushRange();
+  void freezeNodes();
   void noteNode(const Node &node, const TImage *image,
                 const Stage::Player &player);
 
@@ -463,6 +473,8 @@ public:
     starts again with OpenGL.
   */
   void setTarget(const TRaster32P &target) { m_target = target; }
+  //! Where the view's (0, 0) is on the target, if not in its middle.
+  void setOrigin(const TPointD &origin) { m_origin = origin; }
   bool hasTargetFailed() const { return m_targetFailed; }
 
   //! With a target only: the scene in the 3D view, each layer in its plane
@@ -481,6 +493,14 @@ public:
   //! With a target of its size, which is left alone: draws nothing, and
   //! notes in \p parts what the frame is made of.
   void setParts(FrameParts *parts) { m_parts = parts; }
+  //! With setParts() or setFrozen(): which pixels, if not the target's.
+  void setArea(const TCanvasIRect &area) { m_area = area; }
+  //! Draws nothing, and puts into \p frame all it takes to draw it later
+  //! (toonz/frozenframe.h). With no checks and no colour mask.
+  void setFrozen(FrozenFrame *frame) {
+    m_frozen = frame;
+    m_origin = TPointD();  // which goes in when a tile is drawn
+  }
   //! With a target only, and no colour mask: draws no more than \p range
   //! says, which it goes on from and leaves off at.
   void setRange(FrameRange *range) { m_range = range; }

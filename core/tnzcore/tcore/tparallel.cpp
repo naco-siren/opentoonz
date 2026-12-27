@@ -132,6 +132,8 @@ void TParallel::forEach(int count, const std::function<void(int)> &work) {
   if (job->error) std::rethrow_exception(job->error);
 }
 
+void TParallel::workAlone() { t_isWorking = true; }
+
 void TParallel::forRows(int from, int to, int rowLength,
                         const std::function<void(int, int)> &work) {
   const int rows = to - from;

@@ -44,6 +44,10 @@ DVAPI void forEach(int count, const std::function<void(int)> &work);
 DVAPI void forRows(int from, int to, int rowLength,
                    const std::function<void(int, int)> &work);
 
+//! From now on the calling thread does all of these by itself: for one of
+//! several that work on something in the background, each on its own part.
+DVAPI void workAlone();
+
 }  // namespace TParallel
 
 #endif  // TPARALLEL_H

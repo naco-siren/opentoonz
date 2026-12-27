@@ -1,0 +1,161 @@
+#pragma once
+
+#ifndef FROZENFRAME_H
+#define FROZENFRAME_H
+
+// A frame of the scene as it is at one moment, to be drawn by other threads
+// while the scene goes on changing (section 8.2 of
+// doc/nexttoonz_native_shell_tools.md). What uses it is ViewerPicture::Tiles
+// (toonz/viewer/viewertiles.h).
+
+#include "canvas/tcanvassplitter.h"
+#include "tgeometry.h"
+#include "timage.h"
+#include "tpalette.h"
+#include "traster.h"
+
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <vector>
+
+#undef DVAPI
+#undef DVVAR
+#ifdef TOONZLIB_EXPORTS
+#define DVAPI DV_EXPORT_API
+#define DVVAR DV_EXPORT_VAR
+#else
+#define DVAPI DV_IMPORT_API
+#define DVVAR DV_IMPORT_VAR
+#endif
+
+namespace Stage {
+
+struct FrameParts;
+
+//! A raster of the frame and how it is put there.
+struct FrozenRaster {
+  TRasterP m_raster;
+  TPaletteP m_palette;
+  // RasterPainter::Node's
+  TAffine m_placed;
+  TPointD m_shift;
+  TPixel32 m_color     = TPixel32::Black;
+  bool m_inksOnly      = false;
+  bool m_doPremultiply = false;
+  bool m_whiteTransp   = false;
+  bool m_isFirstColumn = false;
+  bool m_isDarkened    = false;
+};
+
+//! Copies of the scene's rasters and palettes, for one snapshot after the
+//! other: of a raster that has not changed there is one, and where one has
+//! changed only that part is copied.
+/*!
+  To be used, and the snapshots to be let go of, by one thread. The others
+  only read what a snapshot has.
+*/
+class DVAPI RasterCopies {
+public:
+  //! What all copies may take, those that only old snapshots have included.
+  void setLimit(std::size_t bytes) { m_limit = bytes; }
+  std::size_t bytes() const { return *m_bytes; }
+
+  //! Between the two, get() is called for all there is in a snapshot: what
+  //! it was not called for is let go of.
+  void begin();
+  void end();
+
+  //! The pixels of \p raster, of which \p tiles are the numbers (see
+  //! FramePart). Null: there is no room for them.
+  std::shared_ptr<const TRasterP> get(const TImage *image,
+                                      const TRasterP &raster,
+                                      const std::vector<std::uint64_t> &tiles);
+  //! \p palette as it is in its current frame, solid colours only.
+  TPaletteP get(TPalette *palette);
+
+  void clear();
+
+private:
+  struct Copy {
+    std::shared_ptr<TRasterP> raster;
+    std::vector<std::uint64_t> tiles;
+    bool isUsed = false;
+  };
+  std::map<const TImage *, Copy> m_copies;
+  std::map<std::uint64_t, std::pair<TPaletteP, bool>> m_palettes;
+  std::shared_ptr<std::size_t> m_bytes = std::make_shared<std::size_t>(0);
+  std::size_t m_limit                  = std::size_t(256) << 20;
+
+  std::shared_ptr<TRasterP> make(const TRasterP &like);
+};
+
+//! What Stage::RasterPainter puts into it, to be drawn a tile at a time.
+/*!
+  A tile's pixels are those that a painter gives that draws the frame on a
+  raster of the tile's size, with its origin where the tile has it.
+*/
+class DVAPI FrozenFrame {
+public:
+  //! \p area: the pixels that can be asked for, in the coordinates the
+  //! painter draws in; \p origin: where the view's (0, 0) is in them.
+  //! Without \p copies the scene's own rasters are used: only for drawing
+  //! before the scene changes.
+  FrozenFrame(const TCanvasIRect &area, const TPointD &origin,
+                RasterCopies *copies = nullptr,
+                const FrameParts *parts = nullptr);
+
+  // For the painter
+  void addCalls(const std::function<void(TCanvas &)> &draw);
+  void addRaster(const FrozenRaster &raster, int part, int column);
+  //! What comes next is drawn on the rasters so far.
+  void endRasters();
+  TPaletteP frozen(TPalette *palette) const;
+
+  //! What is recorded is counted from the view's (0, 0): the pixels of the
+  //! area, and up to one more around.
+  static TCanvasIRect recorded(const TCanvasIRect &area, const TPointD &origin);
+
+  //! Not everything could be copied: draw at once. The columns whose rasters
+  //! are the scene's.
+  bool isShared() const { return !m_copies || !m_sharedColumns.empty(); }
+  const std::vector<int> &sharedColumns() const { return m_sharedColumns; }
+  //! What the pictures inside the drawings take.
+  std::size_t bytes() const { return m_bytes; }
+
+  //! For draw(): two rasters of the tile's size.
+  struct Scratch {
+    TRaster32P m_frame, m_group;
+  };
+  //! Puts the frame over what \p ras has: the tile whose bottom left corner
+  //! is \p corner. The pixels outside of \p only may be wrong afterwards.
+  void draw(const TRaster32P &ras, const TPoint &corner, const TRect &only,
+            Scratch &scratch) const;
+
+private:
+  struct Item {
+    std::vector<TCanvasSplitter::Piece> m_pieces;
+    FrozenRaster m_raster;
+    std::shared_ptr<const TRasterP> m_copy;
+    bool m_isRaster = false, m_isLast = false;
+  };
+  TCanvasIRect m_recorded;
+  TPointD m_origin;
+  RasterCopies *m_copies;
+  const FrameParts *m_parts;
+  std::vector<Item> m_items;
+  std::vector<int> m_sharedColumns;
+  std::size_t m_bytes = 0;
+};
+
+//! Draws what of \p pieces is seen in \p only of a tile. \p origin: where the
+//! (0, 0) they are counted from is, from the tile's bottom left corner.
+DVAPI void drawPieces(const std::vector<TCanvasSplitter::Piece> &pieces,
+                      const TRaster32P &ras, const TPointD &origin,
+                      const TRect &only);
+
+}  // namespace Stage
+
+#endif  // FROZENFRAME_H

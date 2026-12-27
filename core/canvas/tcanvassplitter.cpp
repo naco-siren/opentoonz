@@ -20,6 +20,16 @@ void TCanvasSplitter::Piece::draw(TCanvas &canvas) const {
   canvas.restore();
 }
 
+void TCanvasSplitter::Piece::draw(TCanvas &canvas,
+                                  const TCanvasAffine &toCanvas) const {
+  canvas.save();
+  const std::size_t count = m_concats->size();
+  canvas.concat(count ? toCanvas * m_concats->front() : toCanvas);
+  for (std::size_t i = 1; i < count; ++i) canvas.concat((*m_concats)[i]);
+  m_list.replay(canvas);
+  canvas.restore();
+}
+
 //-----------------------------------------------------------------------------
 
 TCanvasSplitter::TCanvasSplitter(const TCanvasIRect &device)
@@ -108,6 +118,7 @@ TCanvasImage TCanvasSplitter::keep(const TCanvasImage &image) {
                   length);
     kept.keepAlive = std::shared_ptr<const void>(copy, copy->data());
     m_pixels.emplace_back(h, kept.keepAlive);
+    m_copiedBytes += copy->size();
   }
   kept.pixels = kept.keepAlive.get();
   return kept;
