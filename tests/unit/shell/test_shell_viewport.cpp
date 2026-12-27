@@ -190,33 +190,40 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
 
 // While a selection is dragged only the drawing it is in is compared.
 TEST_F(ShellViewportTest, ADraggedSelectionIsWhereItIs) {
-  app.getCurrentTool()->setTool(T_Brush);
-  drawLine();
-  app.getCurrentTool()->setTool(T_Selection);
-  viewport.enter();
-  viewport.draw();
-  viewport.finish();
-  viewport.move(at(150, 150));
-  press(150, 150);
-  drag(300, 250);
-  drag(450, 330);
-  release(450, 330);
-  viewport.draw();
-  viewport.finish();
-  const TRaster32P before = picture();
-  viewport.move(at(300, 240));
-  press(300, 240);
-  for (int i = 1; i <= 8; ++i) {
-    drag(300 + 12 * i, 240 + 9 * i);
+  for (int level : {PLI_XSHLEVEL, TZP_XSHLEVEL, OVL_XSHLEVEL}) {
+    SCOPED_TRACE(level);
+    Preferences::instance()->setValue(DefLevelType, level);
+    asked.answer = DocumentHost::Answer::DontSave;
+    ASSERT_TRUE(document.newScene());
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();
+    app.getCurrentTool()->setTool(T_Selection);
+    viewport.enter();
+    viewport.draw();
+    viewport.finish();
+    viewport.move(at(150, 150));
+    press(150, 150);
+    drag(300, 250);
+    drag(450, 330);
+    release(450, 330);
+    viewport.draw();
+    viewport.finish();
+    const TRaster32P before = picture();
+    viewport.move(at(300, 240));
+    press(300, 240);
+    for (int i = 1; i <= 8; ++i) {
+      drag(300 + 12 * i, 240 + 9 * i);
+      ASSERT_TRUE(viewport.draw());
+      viewport.finish();
+      EXPECT_GT(differences(picture(), before), 100) << i;
+      EXPECT_EQ(differences(picture(), drawnAnew()), 0) << i;
+    }
+    release(396, 312);
     ASSERT_TRUE(viewport.draw());
     viewport.finish();
-    EXPECT_GT(differences(picture(), before), 100) << i;
-    EXPECT_EQ(differences(picture(), drawnAnew()), 0) << i;
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0);
   }
-  release(396, 312);
-  ASSERT_TRUE(viewport.draw());
-  viewport.finish();
-  EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+  Preferences::instance()->setValue(DefLevelType, PLI_XSHLEVEL);
 }
 
 // What is far away is drawn small when there is nothing else to do, and seen

@@ -857,6 +857,11 @@ TEST_P(TileBench, Tiles) {
     for (int i = 0; i <= 12; ++i) {
       m_row = i % frames;
       step("a frame", ViewerPicture::Tiles::All, true);
+      const auto start = Clock::now();
+      m_tiles.doIdleWork();
+      time("the overview, the calling thread", since(start));
+      m_tiles.doIdleWork(true);
+      time("the overview, until it is there", since(start));
       if (i == 0) forgetTimes();
       // (the next time all of it, at the same scale: as when a frame is seen
       // for the first time)
