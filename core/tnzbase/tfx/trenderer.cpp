@@ -27,6 +27,7 @@
 #include <atomic>
 #include <queue>
 #include <functional>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -49,6 +50,62 @@ thread_local TRendererImp *rendererOfThread = nullptr;
 
 // Same for render process ids.
 thread_local unsigned long renderIdOfThread = (unsigned long)-1;
+
+//-------------------------------------------------------------------------------
+
+// The ends of a renderer's tasks (RenderTask::onFinished()) that have begun
+// and are not over: a port is told that the render has finished in the middle
+// of the last one, which goes on with the resource managers and with letting
+// go of the task. Without Qt it runs on a render thread, so whoever was told
+// could leave the program meanwhile, and the end found the managers' tables
+// destroyed (known issue 190). stopRendering(true) and ~TRenderer() wait here.
+// Shared by the renderer and its tasks, since a task may outlive the renderer.
+class TaskEnds {
+  std::mutex m_mutex;
+  std::condition_variable m_over;
+  int m_count = 0;
+
+public:
+  void begin() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    ++m_count;
+  }
+  void over() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (--m_count == 0) m_over.notify_all();
+  }
+  void wait() {
+    std::unique_lock<std::mutex> lock(m_mutex);
+    m_over.wait(lock, [this] { return m_count == 0; });
+  }
+};
+
+// The renderers whose task ends this thread is inside of, innermost first:
+// one end may process events that run another.
+struct EndOnThisThread {
+  static thread_local EndOnThisThread *s_innermost;
+  const TRendererImp *const m_renderer;
+  EndOnThisThread *const m_outer;
+
+  EndOnThisThread(const TRendererImp *renderer)
+      : m_renderer(renderer), m_outer(s_innermost) {
+    s_innermost = this;
+  }
+  ~EndOnThisThread() { s_innermost = m_outer; }
+  EndOnThisThread(const EndOnThisThread &)            = delete;
+  EndOnThisThread &operator=(const EndOnThisThread &) = delete;
+};
+thread_local EndOnThisThread *EndOnThisThread::s_innermost = nullptr;
+
+// Whether this thread is at work for the renderer, and so must not wait for
+// its tasks to end.
+bool isAtWorkFor(const TRendererImp *renderer) {
+  if (rendererOfThread == renderer) return true;
+  for (const EndOnThisThread *end = EndOnThisThread::s_innermost; end;
+       end                        = end->m_outer)
+    if (end->m_renderer == renderer) return true;
+  return false;
+}
 
 //-------------------------------------------------------------------------------
 
@@ -338,6 +395,8 @@ public:
   // without Qt that end runs on a render thread (step 10h).
   std::vector<std::atomic<bool> *> m_waitingLoops;
 
+  const std::shared_ptr<TaskEnds> m_taskEnds = std::make_shared<TaskEnds>();
+
   TRasterFxP rootFx;
 
   //-------------------------------------------------------------
@@ -421,13 +480,15 @@ class RenderTask final : public TThread::Runnable {
   TTile m_tileB;  // in  field rendering, rendered at frame + 0.5; in
                   // stereoscopic, rendered right frame
 
+  std::shared_ptr<TaskEnds> m_taskEnds;  // once onFinished() has begun
+
 public:
   RenderTask(unsigned long renderId, unsigned long taskId, double frame,
              const TRenderSettings &ri, const TFxPair &fx,
              const TPointD &framePos, const TDimension &frameSize,
              const TRendererImpP &rendererImp);
 
-  ~RenderTask() {}
+  ~RenderTask();
 
   void addFrame(double frame) { m_frames.push_back(frame); }
 
@@ -484,8 +545,13 @@ void TRenderer::operator=(const TRenderer &r) {
 
 //---------------------------------------------------------
 
+//! Returns when the tasks that have told the ports of their end are over with
+//! it, unless called from inside one of them. Tasks still rendering are not
+//! waited for: that is stopRendering(true).
 TRenderer::~TRenderer() {
-  if (m_imp) m_imp->release();
+  if (!m_imp) return;
+  if (!isAtWorkFor(m_imp)) m_imp->m_taskEnds->wait();
+  m_imp->release();
 }
 
 //---------------------------------------------------------
@@ -807,6 +873,10 @@ void TRendererImp::abortRendering(unsigned long renderId) {
 //---------------------------------------------------------
 
 void TRendererImp::stopRendering(bool waitForCompleteStop) {
+  // (this may be destroyed by an event processed during the wait)
+  const std::shared_ptr<TaskEnds> taskEnds =
+      waitForCompleteStop && !isAtWorkFor(this) ? m_taskEnds : nullptr;
+
   std::unique_lock<std::mutex> sl(m_renderInstancesMutex);
 
   {
@@ -839,7 +909,12 @@ eventLoop.exec();*/
     // it; with Qt every event is processed meanwhile.
     TThread::mainThreadDispatcher()->waitUntil(
         [&loopQuit] { return loopQuit.load(); });
-  }
+  } else
+    sl.unlock();
+
+  // The last end is not over yet when it wakes the wait above, or may have
+  // begun before it.
+  if (taskEnds) taskEnds->wait();
 }
 
 //---------------------------------------------------------
@@ -1136,6 +1211,19 @@ void RenderTask::onFrameFailed(TException &e) {
 
 //---------------------------------------------------------
 
+RenderTask::~RenderTask() {
+  if (!m_taskEnds) return;
+  // Everything that others may destroy after the wait, before it ends
+  m_tileA.setRaster(TRasterP());
+  m_tileB.setRaster(TRasterP());
+  m_fx          = TFxPair();
+  m_info        = TRenderSettings();
+  m_rendererImp = TRendererImpP();
+  m_taskEnds->over();
+}
+
+//---------------------------------------------------------
+
 void RenderTask::postFinished() {
   TThread::RunnableP self(this);
   TThread::mainThreadDispatcher()->post([self] {
@@ -1147,6 +1235,9 @@ void RenderTask::postFinished() {
 
 void RenderTask::onFinished(TThread::RunnableP) {
   TRendererImp *rendererImp = m_rendererImp.getPointer();
+  EndOnThisThread end(rendererImp);
+  m_taskEnds = rendererImp->m_taskEnds;
+  m_taskEnds->begin();  // before anyone can see that the task is done
   --rendererImp->m_undoneTasks;
 
   // Tiles release back to the Raster Pool happens in the main thread, after all
