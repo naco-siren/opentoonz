@@ -124,8 +124,8 @@ public:
     const auto isTold         = m_isTold;
     NTCanvasView *__weak then = view;
     dispatch_async(dispatch_get_main_queue(), ^{
-      *isTold           = false;
-      then.needsDisplay = YES;
+      *isTold = false;
+      [then tilesAreReady];
     });
   }
   ViewerPicture::TileStore &tileStore() override { return renderer; }
