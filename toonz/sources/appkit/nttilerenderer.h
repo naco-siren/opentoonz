@@ -5,7 +5,6 @@
 #include "shell/shellviewport.h"
 
 #include <map>
-#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -46,14 +45,17 @@ private:
     size_t rowBytes;
     TRect where;
   };
-  // What the pixels of new tiles are handed over in, to be used again
-  struct Spare {
-    std::mutex mutex;
-    std::vector<id<MTLBuffer>> buffers;
-  };
-  static constexpr size_t kMostSpare = 32;  // of a megabyte each
-  std::shared_ptr<Spare> m_spare     = std::make_shared<Spare>();
   id<MTLDevice> m_device;
+  // What the pixels of new tiles were handed over in: to be used again as
+  // soon as the graphics card has copied them
+  struct Handed {
+    id<MTLCommandBuffer> copy;
+    id<MTLBuffer> pixels;
+  };
+  static constexpr size_t kMostHanded = 32;  // of a megabyte each
+  std::mutex m_handedMutex;
+  std::vector<Handed> m_handed;
+  id<MTLBuffer> spareBuffer(size_t bytes);
   id<MTLCommandQueue> m_queue;
   id<MTLRenderPipelineState> m_forScene, m_forTool;
   std::mutex m_mutex;  // m_tiles

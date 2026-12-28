@@ -92,6 +92,23 @@ NTTileRenderer::~NTTileRenderer() {}
 // (A texture and a buffer stay until the commands that use them are done:
 // the command buffer holds on to them.)
 
+// (Asked for when one is needed, and not by a completed handler: TSan does not
+// see how Metal hands a block on to another thread.)
+id<MTLBuffer> NTTileRenderer::spareBuffer(size_t bytes) {
+  {
+    std::lock_guard<std::mutex> lock(m_handedMutex);
+    const auto done = std::find_if(m_handed.begin(), m_handed.end(), [](const Handed &handed) {
+      return handed.copy.status >= MTLCommandBufferStatusCompleted;
+    });
+    if (done != m_handed.end()) {
+      const id<MTLBuffer> buffer = done->pixels;
+      m_handed.erase(done);
+      return buffer;
+    }
+  }
+  return [m_device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+}
+
 // The graphics card copies the pixels to where it wants them, before it draws
 // whatever is committed later. Written there by the processor (replaceRegion:)
 // it took these threads three times as long, and the next picture some
@@ -108,16 +125,7 @@ void NTTileRenderer::make(int number, const TRaster32P &pixels) {
     const id<MTLTexture> tile = [m_device newTextureWithDescriptor:about];
 
     const size_t row = kSize * sizeof(TPixel32);
-    id<MTLBuffer> buffer;
-    {
-      std::lock_guard<std::mutex> lock(m_spare->mutex);
-      if (!m_spare->buffers.empty()) {
-        buffer = m_spare->buffers.back();
-        m_spare->buffers.pop_back();
-      }
-    }
-    if (!buffer)
-      buffer = [m_device newBufferWithLength:row * kSize options:MTLResourceStorageModeShared];
+    const id<MTLBuffer> buffer = spareBuffer(row * kSize);
     if (tile && buffer) {
       // its first row is the bottom one, as the raster's
       char *to = (char *)buffer.contents;
@@ -136,12 +144,10 @@ void NTTileRenderer::make(int number, const TRaster32P &pixels) {
              destinationLevel:0
             destinationOrigin:MTLOriginMake(0, 0, 0)];
       [copy endEncoding];
-      const std::shared_ptr<Spare> spare = m_spare;  // may outlive this
-      [commands addCompletedHandler:^(id<MTLCommandBuffer>) {
-        std::lock_guard<std::mutex> lock(spare->mutex);
-        if (spare->buffers.size() < kMostSpare) spare->buffers.push_back(buffer);
-      }];
       [commands commit];
+      std::lock_guard<std::mutex> lock(m_handedMutex);
+      if (m_handed.size() >= kMostHanded) m_handed.erase(m_handed.begin());
+      m_handed.push_back({commands, buffer});
     }
     std::lock_guard<std::mutex> lock(m_mutex);
     m_tiles[number] = tile;
