@@ -233,12 +233,17 @@ TEST_F(ShellViewportTest, APanShowsAnOverviewFirst) {
   drawLine();
   const auto wait = [&] {
     // as the window does: for the tiles, and as long as the viewport says
-    for (int i = 0; i < 400; ++i) {
+    // (which may be done with what the threads have just been given)
+    for (int i = 0, quiet = 0; i < 800; ++i) {
       window.nextRedraw = 0;
-      const int ready   = window.ready;
+      const int ready = window.ready, made = window.tiles.made;
       viewport.draw();
-      if (window.nextRedraw <= 0 && ready == window.ready && i > 60) return;
       std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      quiet = window.nextRedraw <= 0 && ready == window.ready &&
+                      made == window.tiles.made
+                  ? quiet + 1
+                  : 0;
+      if (quiet == 60) return;
     }
     ADD_FAILURE() << "it never ends";
   };

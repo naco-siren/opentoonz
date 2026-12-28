@@ -7,16 +7,19 @@
 #include "shell/shelltooloptions.h"
 
 #include "tproperty.h"
+#include "tstroke.h"
 #include "tundo.h"
 #include "tvectorimage.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <limits>
 #include <map>
 #include <memory>
 #include <random>
+#include <thread>
 
 using namespace shell_test;
 
@@ -217,6 +220,58 @@ TEST_F(ShellToolOptionsTest, ALineIsAsThickAsItSays) {
   drawLine();
   EXPECT_GT(thin, 0);
   EXPECT_GT(drawn(), 3 * thin);
+}
+
+// While an option is dragged only the drawing of the tool is looked at, and
+// the others when that is over: the time is for them, not for the drag
+TEST_F(ShellToolOptionsTest, TheSceneIsLookedAtAfterADrag) {
+  use(T_Brush);
+  document.stepFrame(-app.getCurrentFrame()->getFrame());
+  // another column, whose drawing changes without a word
+  const int another = xsheet()->getColumnCount();
+  TXshSimpleLevel *sl =
+      app.getCurrentScene()
+          ->getScene()
+          ->createNewLevel(PLI_XSHLEVEL, L"another", TDimension(), 0)
+          ->getSimpleLevel();
+  const TVectorImageP image = new TVectorImage;
+  const auto line           = [&](double y) {
+    TStroke *stroke = new TStroke(std::vector<TThickPoint>{
+        TThickPoint(-90, y, 5), TThickPoint(0, y, 5), TThickPoint(90, y, 5)});
+    stroke->setStyle(1);
+    image->addStroke(stroke);
+  };
+  line(100);
+  sl->setFrame(TFrameId(1), image.getPointer());
+  xsheet()->setCell(0, another, TXshCell(sl, TFrameId(1)));
+  app.getCurrentXsheet()->notifyXsheetChanged();
+  for (int i = 0; i < 2; ++i) {  // at rest
+    ASSERT_TRUE(viewport.draw());
+    picture();
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+  }
+  const TRaster32P before = picture();
+  const auto isAsBefore   = [&] {
+    const TRaster32P now = picture();
+    for (int y = 0; y < now->getLy(); ++y)
+      for (int x = 0; x < now->getLx(); ++x)
+        if (now->pixels(y)[x] != before->pixels(y)[x]) return false;
+    return true;
+  };
+
+  line(140);
+  for (int i = 1; i <= 5; ++i) {
+    window.redraws = 0;
+    ASSERT_TRUE(options.setNumber("Accuracy:", 10 * i, false, i < 5));
+    EXPECT_GT(window.redraws, 0);
+    window.nextRedraw = 0;
+    ASSERT_TRUE(viewport.draw());
+    EXPECT_TRUE(isAsBefore());
+    EXPECT_GT(window.nextRedraw, 0);
+  }
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  ASSERT_TRUE(viewport.draw());
+  EXPECT_FALSE(isAsBefore());
 }
 
 // A shape without any size is none, and its undo is not of the stroke before

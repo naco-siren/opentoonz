@@ -133,7 +133,10 @@ public:
                      e == ToolHandleCore::Event::ToolCursorTypeChanged) {
             if (TTool *tool = v.currentTool())
               v.m_host.setToolCursor(tool->getCursorId());
-            v.invalidateAll();
+            // an option, dragged perhaps: of the scene only the drawing the
+            // tool has is looked at now, and all of it when that is over
+            v.invalidateTool();
+            v.m_movedAt = now();
           }
         });
   }
