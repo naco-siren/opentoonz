@@ -1,0 +1,362 @@
+// The options of the tools as the shells' controls get them (core/shell,
+// ShellToolOptions). None of the values a user can choose or type in, nor any
+// combination of them, may be too much for the tools.
+
+#include "shell_test_env.h"
+
+#include "shell/shelltooloptions.h"
+
+#include "tproperty.h"
+#include "tundo.h"
+#include "tvectorimage.h"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <limits>
+#include <map>
+#include <memory>
+#include <random>
+
+using namespace shell_test;
+
+namespace {
+
+typedef ShellToolOption Option;
+typedef ShellToolOptions::Change Change;
+
+// All that the native shells have a button for
+const char *const kTools[] = {T_Selection,
+                              T_Brush,
+                              T_Geometric,
+                              T_Fill,
+                              T_PaintBrush,
+                              T_Eraser,
+                              T_Tape,
+                              T_Finger,
+                              T_StylePicker,
+                              T_RGBPicker,
+                              T_Pinch,
+                              T_Pump,
+                              T_Magnet,
+                              T_Bender,
+                              T_Iron,
+                              T_Cutter,
+                              T_ControlPointEditor,
+                              T_Zoom,
+                              T_Rotate,
+                              T_Hand};
+const int kLevels[]        = {PLI_XSHLEVEL, TZP_XSHLEVEL, OVL_XSHLEVEL};
+
+class ShellToolOptionsTest : public ShellTest {
+public:
+  std::vector<Change> changes;
+  ShellToolOptions options{app, [this](Change c) { changes.push_back(c); }};
+
+  void use(const char *tool, int level = PLI_XSHLEVEL) {
+    putBack();
+    Preferences::instance()->setValue(DefLevelType, level);
+    asked.answer = DocumentHost::Answer::DontSave;
+    ASSERT_TRUE(document.newScene());
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();  // makes the level
+    app.getCurrentTool()->setTool(tool);
+    keep();
+    changes.clear();
+  }
+
+  // The tools are the process's, and what is set stays: as it was, for the
+  // next test
+  std::map<TPropertyGroup *,
+           std::pair<TTool *, std::unique_ptr<TPropertyGroup>>>
+      kept;
+  void keep() {
+    TTool *tool = app.getCurrentTool()->getTool();
+    for (int i = 0; i < 2; ++i)
+      if (TPropertyGroup *g = tool->getProperties(i))
+        if (!kept.count(g))
+          kept[g] = {tool, std::unique_ptr<TPropertyGroup>(g->clone())};
+  }
+  void putBack() {
+    for (const auto &k : kept) {
+      k.first->setProperties(k.second.second.get());
+      for (int i = 0; i < k.first->getPropertyCount(); ++i)
+        if (k.first->getProperty(i)->getName() != "Preset:")
+          k.second.first->onPropertyChanged(k.first->getProperty(i)->getName(),
+                                            false);
+    }
+  }
+  void TearDown() override {
+    putBack();
+    asked.answer = DocumentHost::Answer::DontSave;
+    document.newScene();
+  }
+  const Option &option(const std::string &id) const {
+    static const Option none;
+    const Option *o = options.find(id);
+    EXPECT_TRUE(o) << id;
+    return o ? *o : none;
+  }
+  TProperty *property(const std::string &id) const {
+    TTool *tool = app.getCurrentTool()->getTool();
+    for (int i = 0; i < 2; ++i)
+      if (TPropertyGroup *g = tool->getProperties(i))
+        if (TProperty *p = g->getProperty(id)) return p;
+    return nullptr;
+  }
+};
+
+}  // namespace
+
+TEST_F(ShellToolOptionsTest, AreThoseOfTheToolForTheLevel) {
+  use(T_Brush);
+  const Option &size = option("Size");
+  EXPECT_EQ(size.kind, Option::Number);
+  EXPECT_TRUE(size.isPair);
+  EXPECT_FALSE(size.isWhole);
+  EXPECT_FALSE(size.label.empty());
+  EXPECT_EQ(option("Pressure").kind, Option::Toggle);
+  EXPECT_EQ(option("Cap").kind, Option::Choice);  // of the second group
+  EXPECT_EQ(option("Cap").choices.size(), 3u);
+
+  // the same tool for another level is another one
+  app.getCurrentTool()->setTool(T_Hand);
+  EXPECT_EQ(changes, std::vector<Change>{Change::Options});
+  EXPECT_TRUE(options.options().empty());
+  use(T_Brush, TZP_XSHLEVEL);
+  EXPECT_TRUE(options.find("Hardness:"));
+  EXPECT_FALSE(options.find("Cap"));
+}
+
+TEST_F(ShellToolOptionsTest, TheOtherOneOfAPairGoesAlong) {
+  use(T_Brush);
+  ASSERT_TRUE(options.setNumber("Size", 3, false));
+  ASSERT_TRUE(options.setNumber("Size", 8, true));
+  EXPECT_EQ(option("Size").value, 3);
+  EXPECT_EQ(option("Size").second, 8);
+  ASSERT_TRUE(options.setNumber("Size", 12, false));
+  EXPECT_EQ(option("Size").value, 12);
+  EXPECT_EQ(option("Size").second, 12);
+  ASSERT_TRUE(options.setNumber("Size", 5, true));
+  EXPECT_EQ(option("Size").value, 5);
+  EXPECT_EQ(option("Size").second, 5);
+}
+
+TEST_F(ShellToolOptionsTest, WhatCannotBeBecomesTheNearestThatCan) {
+  const double inf = std::numeric_limits<double>::infinity();
+  for (int level : kLevels)
+    for (const char *tool : kTools) {
+      use(tool, level);
+      const std::vector<Option> all = options.options();
+      for (const Option &was : all) {
+        SCOPED_TRACE(std::string(tool) + ", " + was.id);
+        EXPECT_EQ(options.setOn(was.id, true), was.kind == Option::Toggle);
+        EXPECT_EQ(options.setText(was.id, L"1"), was.kind == Option::Text);
+        EXPECT_FALSE(options.choose(was.id, -1));
+        EXPECT_FALSE(options.choose(was.id, int(was.choices.size())));
+        EXPECT_FALSE(options.setNumber(was.id, std::nan("")));
+        const bool isNumber = was.kind == Option::Number;
+        EXPECT_EQ(options.setNumber(was.id, inf, true), was.isPair);
+        ASSERT_EQ(options.setNumber(was.id, -inf), isNumber);
+        if (!isNumber) continue;
+        EXPECT_EQ(option(was.id).value, was.least);
+        ASSERT_TRUE(options.setNumber(was.id, inf));
+        EXPECT_EQ(option(was.id).value, was.most);
+      }
+    }
+}
+
+TEST_F(ShellToolOptionsTest, TheToolIsToldAndSoAreTheControls) {
+  use(T_Brush);
+  options.setNumber("Accuracy:", 20);
+  options.setNumber("Accuracy:", 20.25);
+  EXPECT_EQ(changes.back(), Change::Values);
+  changes.clear();
+  options.setNumber("Accuracy:", 20.25);  // nothing new
+  EXPECT_TRUE(changes.empty());
+
+  // the tool, or another part of the program, changes one
+  dynamic_cast<TDoubleProperty *>(property("Accuracy:"))->setValue(33);
+  app.getCurrentTool()->notifyToolChanged();
+  EXPECT_EQ(changes, std::vector<Change>{Change::Values});
+  EXPECT_EQ(option("Accuracy:").value, 33);
+}
+
+TEST_F(ShellToolOptionsTest, NotWhileTheToolIsAtWork) {
+  use(T_Brush);
+  options.setNumber("Accuracy:", 20);
+  press(100, 100);
+  drag(150, 150);
+  EXPECT_FALSE(options.setNumber("Accuracy:", 30));
+  EXPECT_FALSE(options.setOn("Pressure", true));
+  release(150, 150);
+  EXPECT_TRUE(options.setNumber("Accuracy:", 30));
+  EXPECT_FALSE(options.setNumber("no such option", 1));
+}
+
+TEST_F(ShellToolOptionsTest, ALineIsAsThickAsItSays) {
+  use(T_Brush);
+  options.setOn("Pressure", false);
+  while (document.undo()) {
+  }
+  const TRaster32P empty = picture();
+  const auto drawn       = [&] {
+    int n                    = 0;
+    const TRaster32P picture = this->picture();
+    for (int y = 0; y < picture->getLy(); ++y)
+      for (int x = 0; x < picture->getLx(); ++x)
+        n += picture->pixels(y)[x] != empty->pixels(y)[x];
+    return n;
+  };
+  options.setNumber("Size", 1, true);
+  drawLine();
+  const int thin = drawn();
+  while (document.undo()) {
+  }
+  options.setNumber("Size", 30, true);
+  drawLine();
+  EXPECT_GT(thin, 0);
+  EXPECT_GT(drawn(), 3 * thin);
+}
+
+// A shape without any size is none, and its undo is not of the stroke before
+TEST_F(ShellToolOptionsTest, AShapeOfNoSizeLeavesTheOthersAlone) {
+  use(T_Brush);
+  drawLine();
+  const auto strokes = [&] {
+    TVectorImageP image = app.getCurrentLevel()->getSimpleLevel()->getFrame(
+        app.getCurrentXsheet()->getXsheet()->getCell(0, 0).getFrameId(), false);
+    return image ? int(image->getStrokeCount()) : -1;
+  };
+  const int before = strokes();
+  ASSERT_GT(before, 0);
+  app.getCurrentTool()->setTool(T_Geometric);
+  keep();
+  ASSERT_TRUE(options.setNumber("Size:", 0));
+  const std::vector<std::wstring> &shapes = option("Shape:").choices;
+  const auto polygon = std::find(shapes.begin(), shapes.end(), L"Polygon");
+  ASSERT_NE(polygon, shapes.end());
+  ASSERT_TRUE(options.choose("Shape:", int(polygon - shapes.begin())));
+  ASSERT_TRUE(options.setOn("rotate", true));
+  const int history = TUndoManager::manager()->getHistoryCount();
+  for (int i = 0; i < 2; ++i) {  // drawn, then turned
+    press(200, 200);
+    release(200, 200);
+  }
+  EXPECT_EQ(strokes(), before);
+  EXPECT_EQ(TUndoManager::manager()->getHistoryCount(), history);
+}
+
+TEST_F(ShellToolOptionsTest, SlidersGoThereAndBack) {
+  Option o;
+  o.least = 2, o.most = 102;
+  for (bool isLinear : {true, false}) {
+    o.isLinear = isLinear;
+    EXPECT_EQ(o.placeOf(-5), 0);
+    EXPECT_EQ(o.placeOf(o.least), 0);
+    EXPECT_DOUBLE_EQ(o.placeOf(o.most), 1);
+    EXPECT_DOUBLE_EQ(o.placeOf(1e9), 1);
+    double before = -1;
+    for (int i = 0; i <= 100; ++i) {
+      const double number = o.numberAt(0.01 * i);
+      EXPECT_GT(number, before);
+      EXPECT_NEAR(o.placeOf(number), 0.01 * i, 2e-3);
+      before = number;
+    }
+  }
+  EXPECT_DOUBLE_EQ(o.numberAt(0.5), 4);  // half of it for a fiftieth
+  o.isWhole = true;
+  EXPECT_EQ(o.numberAt(0.3), 3);
+}
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class RandomOptions : public ShellToolOptionsTest,
+                      public ::testing::WithParamInterface<int> {
+public:
+  std::mt19937 random;
+  int any(int n) { return int(random() % unsigned(n)); }
+
+  void setSomething() {
+    if (options.options().empty()) return;
+    const Option o = options.options()[any(int(options.options().size()))];
+    SCOPED_TRACE(o.id);
+    switch (o.kind) {
+    case Option::Number: {
+      // seldom the largest: strokes of a thousand pixels take seconds
+      const double far    = 1000 * (std::fabs(o.least) + std::fabs(o.most) + 1),
+                   place  = 0.001 * any(1001);
+      const double number = any(40) == 0   ? far
+                            : any(10) == 0 ? -far
+                            : any(10) == 0 ? o.least
+                                           : o.numberAt(place * place);
+      options.setNumber(o.id, number, o.isPair && any(2), any(3) == 0);
+      const Option &now = option(o.id);
+      EXPECT_GE(now.value, o.least);
+      if (o.isPair) EXPECT_LE(now.value, now.second);
+      break;
+    }
+    case Option::Toggle:
+      options.setOn(o.id, any(2) != 0);
+      break;
+    case Option::Choice:
+      options.choose(o.id, any(int(o.choices.size()) + 2) - 1);
+      break;
+    case Option::Text: {
+      const wchar_t *const texts[] = {
+          L"",   L"current", L"1",    L"0",
+          L"-3", L"99",      L"4095", L"99999999999999999999",
+          L"a b"};
+      options.setText(o.id, texts[any(9)]);
+      break;
+    }
+    }
+  }
+  void work() {
+    viewport.enter();
+    double x = any(Lx), y = any(Ly);
+    viewport.move(at(x, y));
+    const bool isRight = any(12) == 0;
+    const auto button =
+        isRight ? TMouseEvent::RightButton : TMouseEvent::LeftButton;
+    press(x, y, button);
+    for (int n = any(8); n > 0; --n) {
+      x += any(121) - 60, y += any(121) - 60;
+      drag(x, y, button);
+    }
+    release(x, y, button);
+    if (any(4) == 0) viewport.doubleClick(at(x, y, button, button));
+    if (any(4) == 0) viewport.release(at(x, y, button));
+    if (any(5) == 0) viewport.leave();
+  }
+};
+
+}  // namespace
+
+// Every tool on every kind of level, with any options, one after the other:
+// nothing is thrown, nothing crashes, and all of it can be taken back
+TEST_P(RandomOptions, AreNotTooMuchForTheTools) {
+  random.seed(unsigned(GetParam()));
+  for (int level : kLevels)
+    for (const char *tool : kTools) {
+      SCOPED_TRACE(std::string(tool) + " on a level of type " +
+                   std::to_string(level) + ", seed " +
+                   std::to_string(GetParam()));
+      use(tool, level);
+      for (int i = 0; i < 12; ++i) {
+        for (int n = any(5); n >= 0; --n) ASSERT_NO_THROW(setSomething());
+        ASSERT_NO_THROW(work());
+        if (any(6) == 0) document.undo();
+        if (any(6) == 0) document.redo();
+        if (any(8) == 0) document.stepFrame(any(3) - 1);
+        ASSERT_NO_THROW(picture());
+      }
+      while (document.undo()) {
+      }
+      ASSERT_NO_THROW(picture());
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(Seeds, RandomOptions, ::testing::Range(1, 9));
