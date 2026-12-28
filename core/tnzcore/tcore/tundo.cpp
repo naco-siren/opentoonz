@@ -122,6 +122,11 @@ struct TUndoManager::TUndoManagerImp {
 
   std::vector<TUndoBlock *> m_blockStack;
 
+  //! What is added while a step is undone or done again, by whoever is told
+  //! of its changes. It goes in the history afterwards: there it takes the
+  //! place of the steps that could be done again, and one of them is at work.
+  std::vector<TUndo *> m_addedMeanwhile;
+
 public:
   TUndoManagerImp()
       : m_skipped(false), m_inUndoRedo(false), m_undoMemorySize(0) {
@@ -180,7 +185,7 @@ void TUndoManager::TUndoManagerImp::add(TUndo *undo) {
   assert(undo);
 
   if (!m_blockStack.empty()) {
-    assert(m_current == m_undoList.end());
+    assert(m_inUndoRedo || m_current == m_undoList.end());
     m_blockStack.back()->add(undo);
   } else
     doAdd(undo);
@@ -231,11 +236,10 @@ void TUndoManager::TUndoManagerImp::doAdd(TUndo *undo) {
 //-----------------------------------------------------------------------------
 
 void TUndoManager::beginBlock() {
-  m_imp->discardRedoHistory();
+  if (!m_imp->m_inUndoRedo) m_imp->discardRedoHistory();
 
   TUndoBlock *undoBlock = new TUndoBlock;
   m_imp->m_blockStack.push_back(undoBlock);
-  m_imp->m_current = m_imp->m_undoList.end();
 }
 
 //-----------------------------------------------------------------------------
@@ -247,11 +251,15 @@ void TUndoManager::endBlock() {
   m_imp->m_blockStack.pop_back();
   if (undoBlock->getUndoCount() > 0) {
     undoBlock->setLast();
+    if (m_imp->m_inUndoRedo && m_imp->m_blockStack.empty()) {
+      m_imp->m_addedMeanwhile.push_back(undoBlock);
+      return;
+    }
     m_imp->add(undoBlock);
     m_listeners.notify(Event::HistoryChanged);
   } else {
     delete undoBlock;
-    m_imp->m_current = m_imp->m_undoList.end();
+    if (!m_imp->m_inUndoRedo) m_imp->m_current = m_imp->m_undoList.end();
   }
 }
 
@@ -276,6 +284,7 @@ bool TUndoManager::undo() {
 
   m_imp->m_skipped    = false;
   m_imp->m_inUndoRedo = false;
+  addWhatWasAddedMeanwhile();
   return changed;
 }
 
@@ -300,7 +309,16 @@ bool TUndoManager::redo() {
 
   m_imp->m_skipped    = false;
   m_imp->m_inUndoRedo = false;
+  addWhatWasAddedMeanwhile();
   return changed;
+}
+
+//-----------------------------------------------------------------------------
+
+void TUndoManager::addWhatWasAddedMeanwhile() {
+  std::vector<TUndo *> undos;
+  undos.swap(m_imp->m_addedMeanwhile);
+  for (TUndo *undo : undos) add(undo);
 }
 
 //-----------------------------------------------------------------------------
@@ -333,6 +351,11 @@ void TUndoManager::add(TUndo *undo) {
   assert(undo);
   if (!undo) return;
 
+  if (m_imp->m_inUndoRedo && m_imp->m_blockStack.empty()) {
+    m_imp->m_addedMeanwhile.push_back(undo);
+    return;
+  }
+
   m_imp->add(undo);
   m_listeners.notify(Event::HistoryChanged);
 
@@ -349,6 +372,9 @@ void TUndoManager::reset() {
   std::for_each(lst.begin(), lst.end(), deleteUndo);
   lst.clear();
   m_imp->m_current = m_imp->m_undoList.end();
+  std::vector<TUndo *> meanwhile;
+  meanwhile.swap(m_imp->m_addedMeanwhile);
+  std::for_each(meanwhile.begin(), meanwhile.end(), deleteUndo);
   m_listeners.notify(Event::HistoryChanged);
 }
 

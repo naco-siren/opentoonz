@@ -246,7 +246,9 @@ public:
 
     std::string inkString = ::to_string(m_inkIndex.getValue());
     int inkIndex = TTool::getApplication()->getCurrentLevelStyleIndex();
-    if (isInt(inkString)) inkIndex = std::stoi(inkString);
+    // (a longer one is of no style, and too much for std::stoi)
+    if (isInt(inkString) && inkString.size() <= 4)
+      inkIndex = std::stoi(inkString);
     params.m_inkIndex = inkIndex;
 
     std::wstring closeType = m_closeType.getValue();

@@ -74,6 +74,8 @@ public:
   void beginBlock();
   void endBlock();
 
+  //! While a step is being undone or done again it is put aside, and added when
+  //! that is over (with a block the same).
   void add(TUndo *undo);
 
   bool undo();
@@ -119,6 +121,8 @@ private:
 private:
   struct TUndoManagerImp;
   std::unique_ptr<TUndoManagerImp> m_imp;
+
+  void addWhatWasAddedMeanwhile();
 
 private:
   // Noncopyable

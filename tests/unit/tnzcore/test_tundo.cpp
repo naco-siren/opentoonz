@@ -8,6 +8,7 @@
 #include "tlistenerlist.h"
 #include "tundo.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -30,6 +31,22 @@ public:
   int getSize() const override { return 100; }
   void undo() const override {}
   void redo() const override {}
+};
+
+// Does something when it is undone or done again
+class BusyUndo final : public TUndo {
+  std::function<void()> m_what;
+  int &m_alive;
+
+public:
+  BusyUndo(std::function<void()> what, int &alive)
+      : m_what(std::move(what)), m_alive(alive) {
+    ++m_alive;
+  }
+  ~BusyUndo() { --m_alive; }
+  int getSize() const override { return 100; }
+  void undo() const override { m_what(); }
+  void redo() const override { m_what(); }
 };
 
 class UndoManagerNoQt : public ::testing::Test {
@@ -121,6 +138,47 @@ TEST_F(UndoManagerNoQt, AScopedBlockMakesOneEntry) {
 }
 
 // --- the rules of a list of listeners ----------------------------------------
+
+// A tool that hears of the changes may add a step of its own. That discards
+// what could be done again: not the step that is at work, while it is.
+TEST_F(UndoManagerNoQt, WhatIsAddedMeanwhileComesAfterTheStep) {
+  for (bool isBlock : {false, true})
+    for (bool isRedo : {false, true}) {
+      SCOPED_TRACE(std::string(isBlock ? "a block" : "a step") +
+                   (isRedo ? " during redo" : " during undo"));
+      m->reset();
+      int alive = 0, left = -1, count = -1;
+      bool isToAdd = !isRedo;
+      m->add(new NamedUndo(L"first"));
+      m->add(new BusyUndo(
+          [&] {
+            if (!isToAdd) return;
+            if (isBlock) {
+              TUndoScopedBlock block;
+              m->add(new NamedUndo(L"meanwhile"));
+            } else
+              m->add(new NamedUndo(L"meanwhile"));
+            left = alive, count = m->getHistoryCount();
+          },
+          alive));
+      m->add(new NamedUndo(L"third"));
+      m->undo();
+      m->undo();
+      if (isRedo) {
+        isToAdd = true;
+        m->redo();
+      }
+      EXPECT_EQ(left, 1);
+      EXPECT_EQ(count, 3);
+      // an undone step is gone, one done again is before the new one
+      EXPECT_EQ(alive, isRedo ? 1 : 0);
+      EXPECT_EQ(m->getHistoryCount(), isRedo ? 3 : 2);
+      EXPECT_EQ(m->getCurrentHistoryIndex(), m->getHistoryCount());
+      EXPECT_FALSE(m->redo());
+      EXPECT_EQ(m->getUndoItem(m->getHistoryCount())->getHistoryString(),
+                L"meanwhile");
+    }
+}
 
 TEST(ListenerList, CallsInTheOrderOfAdding) {
   TListenerList<int> list;
