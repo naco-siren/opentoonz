@@ -2088,7 +2088,8 @@ void VectorSelectionTool::notifyImageChanged() {
     break;
   case LevelSelection::FramesMode::FRAMES_ALL:
     level     = TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
-    int count = level->getFrameCount();
+    // (none when it is another column's drawing that is undone)
+    int count = level ? level->getFrameCount() : 0;
     for (int i = 0; i < count; i++) {
       TTool::notifyImageChanged(level->getFrameId(i));
     }
@@ -2256,6 +2257,8 @@ bool VectorSelectionTool::onPropertyChanged(std::string propertyName) {
 
     TXshSimpleLevel *level =
         TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
+    // (the selection may be of a drawing that is not the current one now)
+    if (!level) return true;
     UndoChangeOutlineStyle *undo =
         new UndoChangeOutlineStyle(level, getCurrentFid(), this);
 
@@ -2288,6 +2291,8 @@ bool VectorSelectionTool::onPropertyChanged(std::string propertyName) {
 
     TXshSimpleLevel *level =
         TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
+    // (the selection may be of a drawing that is not the current one now)
+    if (!level) return true;
     UndoChangeOutlineStyle *undo =
         new UndoChangeOutlineStyle(level, getCurrentFid(), this);
 
@@ -2320,6 +2325,8 @@ bool VectorSelectionTool::onPropertyChanged(std::string propertyName) {
 
     TXshSimpleLevel *level =
         TTool::getApplication()->getCurrentLevel()->getSimpleLevel();
+    // (the selection may be of a drawing that is not the current one now)
+    if (!level) return true;
     UndoChangeOutlineStyle *undo =
         new UndoChangeOutlineStyle(level, getCurrentFid(), this);
 

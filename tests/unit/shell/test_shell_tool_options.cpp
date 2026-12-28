@@ -445,4 +445,4 @@ TEST_P(RandomOptions, AreNotTooMuchForTheTools) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Seeds, RandomOptions, ::testing::Range(1, 9));
+INSTANTIATE_TEST_SUITE_P(Seeds, RandomOptions, ::testing::Range(1, 13));

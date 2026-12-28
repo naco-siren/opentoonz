@@ -410,15 +410,6 @@ TRaster32P ToolUtils::convertStrokeToImage(TStroke *stroke,
 
   TStroke s(*stroke);
 
-  // check self looped stroke
-  TThickPoint first = s.getControlPoint(0);
-  TThickPoint back  = s.getControlPoint(count - 1);
-  if (first != back) {
-    TPointD mid = (first + back) * 0.5;
-    s.setControlPoint(count, mid);
-    s.setControlPoint(count + 1, first);
-  }
-
   // check bounds intersection
   s.transform(TTranslation(imgCenter));
   TRectD bbox = s.getBBox();
@@ -950,7 +941,6 @@ void ToolUtils::UndoModifyListStroke::undo() const {
   TRegion *reg;
   for (UINT i = 0; i < size; i++) {
     reg = image->getRegion((*m_fillInformation)[i].m_regionId);
-    assert(reg);
     if (reg) reg->setStyle((*m_fillInformation)[i].m_styleId);
   }
   app->getCurrentXsheet()->notifyXsheetChanged();

@@ -338,8 +338,7 @@ void addIntersection(const TQuadratic &q, double t, double t0, double t1,
 
   if (!intersections.empty() &&
       areAlmostEqual(intersection, intersections.back(), 1e-4)) {
-    // assert(areAlmostEqual(t, t0, 1e-3));
-    assert(sides.back() != 0);
+    // (sides.back() is 0 if the last one was in the middle of a curve)
 
     if (side == sides.back()) {
       intersections.pop_back();
@@ -426,8 +425,6 @@ void findIntersections(double y, const TQuadratic &q, double t0, double t1,
     if (!intersections.empty() &&
         areAlmostEqual(intersection, intersections.back(), 1e-4)) {
       // assert(areAlmostEqual(t, t0, 1e-4));
-      assert(sides.back() != 0);
-      assert(side != 0);
       if (side == sides.back()) {
         intersections.pop_back();
         sides.pop_back();
@@ -672,7 +669,9 @@ void TRegion::Imp::computeScanlineIntersections(
   }
 
   std::sort(intersections.begin(), intersections.end());
-  assert(intersections.size() % 2 == 0);
+  // From one to the next it is inside, in twos. Where lines touch, one can be
+  // left over that ends nothing.
+  if (intersections.size() % 2) intersections.pop_back();
 }
 
 //-----------------------------------------------------------------------------

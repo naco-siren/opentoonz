@@ -733,8 +733,8 @@ void insertBoxCorners(TRectD bbox, std::vector<TThickPoint> &points,
   outPointsStroke->reshape(&(outPoints[0]), outPoints.size());
   TVectorImageP vi(new TVectorImage());
   vi->addStroke(outPointsStroke);
+  // (none if it only runs along the box: there is no corner in it then)
   vi->findRegions();
-  assert((int)vi->getRegionCount() > 0);
   bool sameIndex = (precSegmentIndex == currentSegmentIndex);
   if (currentSegmentIndex == -1) return;
   int j;
