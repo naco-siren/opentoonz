@@ -592,7 +592,8 @@ void PaintBrushTool::leftButtonDown(const TPointD &pos, const TMouseEvent &e) {
                                      : app->getCurrentFrame()->getFrame());
         if (m_pick.getValue()) {
           m_orignalStyle = app->getCurrentLevelStyleIndex();
-          app->setCurrentLevelStyleIndex(pickedStyle);
+          // (-1: there is nothing to pick here, out of the picture)
+          if (pickedStyle >= 0) app->setCurrentLevelStyleIndex(pickedStyle);
         }
       }
       double thickness = getThickness(e.m_pressure);

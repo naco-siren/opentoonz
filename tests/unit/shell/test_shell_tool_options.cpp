@@ -8,6 +8,8 @@
 
 #include "tproperty.h"
 #include "tstroke.h"
+#include "tpalette.h"
+#include "ttoonzimage.h"
 #include "tundo.h"
 #include "tvectorimage.h"
 
@@ -300,6 +302,35 @@ TEST_F(ShellToolOptionsTest, AShapeOfNoSizeLeavesTheOthersAlone) {
   }
   EXPECT_EQ(strokes(), before);
   EXPECT_EQ(TUndoManager::manager()->getHistoryCount(), history);
+}
+
+// Picked where there is no picture: that is no style, and none is painted that
+// the palette does not have
+TEST_F(ShellToolOptionsTest, NothingIsPickedOutOfThePicture) {
+  use(T_Brush, TZP_XSHLEVEL);
+  drawLine();
+  app.getCurrentTool()->setTool(T_PaintBrush);
+  keep();
+  ASSERT_TRUE(options.setNumber("Size:", 60));
+  ASSERT_TRUE(options.setOn("Pick", true));
+  viewport.zoom(TPointD(Lx / 2, Ly / 2), 0.1);
+  const int style = app.getCurrentLevelStyleIndex();
+  press(3, 3);
+  EXPECT_EQ(app.getCurrentLevelStyleIndex(), style);
+  drag(Lx / 2, Ly / 2);
+  drag(Lx / 2 + 20, Ly / 2);
+  release(Lx / 2 + 20, Ly / 2);
+  EXPECT_EQ(app.getCurrentLevelStyleIndex(), style);
+  TXshSimpleLevel *sl    = app.getCurrentLevel()->getSimpleLevel();
+  const TToonzImageP ti  = sl->getFrame(sl->getFirstFid(), false);
+  const TRasterCM32P ras = ti->getRaster();
+  const int styles       = sl->getPalette()->getStyleCount();
+  int strange            = 0;
+  for (int y = 0; y < ras->getLy(); ++y)
+    for (int x = 0; x < ras->getLx(); ++x)
+      strange += ras->pixels(y)[x].getInk() >= styles ||
+                 ras->pixels(y)[x].getPaint() >= styles;
+  EXPECT_EQ(strange, 0);
 }
 
 TEST_F(ShellToolOptionsTest, SlidersGoThereAndBack) {

@@ -2116,11 +2116,10 @@ void FillTool::buildFillInfo(const FillParameters &params) {
     m_slFidsPairs.push_back({sl, fid});
     computeRefImgsIfNeeded(params);
   }
-  assert(!m_slFidsPairs.empty());
 }
 
 void FillTool::computeRefImgsIfNeeded(const FillParameters &params) {
-  assert(!m_slFidsPairs.empty());
+  // (none: a range of frames without drawings)
   m_refImgTable.clear();
   auto app = getApplication();
   bool referFill =
