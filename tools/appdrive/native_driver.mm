@@ -12,18 +12,30 @@
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
 //   remove <name>             a file of the work folder
-//   size <w> <h>, view        the window's size; the canvas's size and view
+//   size <w> <h>, view        the size of the canvas and the line below it, 24
+//                             points high; the canvas's size and view
 //   resizing <times>          seen, to and fro; the memory after
+//   click <control>, choose <list>=<number>, slide <slider>=<from>,<to>,
+//   type <field>=<text>       with the panels, by the names that VoiceOver
+//                             says: events for the program as the system sends
+//                             them, for which it has to be in front and take
+//                             the focus. What the control then says is the
+//                             answer; Return ends what is typed
+//   says <control>            only that
 //   look <name>               a picture of the window
 //   glance <dx> <dy> <factor> <name>
 //                             the same, of the first frame after the view has
 //                             moved by so many points and been zoomed
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
+//   option_drag <percent> <steps>,
+//                             (the slider Size Max to and fro)
+//   watch <0|1>               with these also: how many pictures of the canvas
+//                             the window server had
 //   frames <count> <steps>,   how long the frames took, on standard error; the
 //   play <count> <steps> <a second>
 //                             last two go round so many frames, the one as
 //                             fast as they come, the other so many a second,
-//                             and all five say how long it was until the
+//                             and all six say how long it was until the
 //                             picture was all there
 
 #import <AppKit/AppKit.h>
@@ -60,6 +72,7 @@
 #include "tvectorimage.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -71,6 +84,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 @interface NTAppDelegate (Actions)
@@ -444,17 +458,73 @@ void drawNow() {
   if (drawings == before) fprintf(stderr, "driver: NOT DRAWN\n");
 }
 
+// What the window server has for the canvas, asked for by another thread again
+// and again: how many pictures it was. For when a drawable does not say when it
+// was shown; takes time itself, so not with the numbers that count.
+struct Watch {
+  std::atomic<bool> isOn{false};
+  std::thread thread;
+  int asked = 0, others = 0;
+  double from = 0;
+  void start() {
+    NTCanvasView *v       = canvas();
+    const CGWindowID id   = CGWindowID(v.window.windowNumber);
+    const NSRect inWindow = [v convertRect:v.bounds toView:nil];
+    const double height = v.window.frame.size.height, ratio = v.window.backingScaleFactor;
+    const CGRect part = CGRectMake(ratio * inWindow.origin.x,
+                                   ratio * (height - NSMaxY(inWindow)),
+                                   ratio * inWindow.size.width, ratio * inWindow.size.height);
+    asked = others = 0;
+    from           = now();
+    isOn           = true;
+    thread         = std::thread([this, id, part] {
+      S last;
+      while (isOn) {
+        @autoreleasepool {
+          CGImageRef whole = CGWindowListCreateImage(
+              CGRectNull, kCGWindowListOptionIncludingWindow, id,
+              kCGWindowImageBoundsIgnoreFraming | kCGWindowImageBestResolution);
+          if (!whole) continue;
+          CGImageRef image = CGImageCreateWithImageInRect(whole, part);
+          CGImageRelease(whole);
+          if (!image) continue;
+          NSData *data = CFBridgingRelease(
+              CGDataProviderCopyData(CGImageGetDataProvider(image)));
+          CGImageRelease(image);
+          unsigned char sum[CC_SHA1_DIGEST_LENGTH];
+          CC_SHA1(data.bytes, CC_LONG(data.length), sum);
+          const S is(reinterpret_cast<char *>(sum), sizeof sum);
+          ++asked;
+          if (!last.empty() && is != last) ++others;
+          last = is;
+        }
+      }
+    });
+  }
+  void stop(const S &what) {
+    if (!isOn) return;
+    isOn = false;
+    thread.join();
+    fprintf(stderr, "driver: %s: asked the window server %d times in %.1f s, %d times it had "
+                    "another picture\n", what.c_str(), asked, now() - from, others);
+  }
+} watch;
+bool isWatched = false;
+
 void report(const S &what, double untilWhole) {
   std::vector<double> wait, work;
   double first = 0, last = 0;
-  int whole = 0;
+  int whole = 0, unseen = 0;
   for (const Frame &f : frames) {
     if (!f.isDrawn) continue;
     // (one more when nothing has happened for a while: ShellViewport's kIdle)
     if (f.start - lastEvent > 0.2) continue;
     work.push_back(1000 * (f.end - f.start));
     whole += f.isWhole;
-    if (f.presented <= 0) continue;
+    if (f.presented <= 0) {
+      ++unseen;
+      continue;
+    }
     wait.push_back(1000 * (f.presented - f.event));
     if (!first) first = f.presented;
     last = f.presented;
@@ -474,7 +544,15 @@ void report(const S &what, double untilWhole) {
           last > first ? (wait.size() - 1) / (last - first) : 0., of(wait, .5), of(wait, .9),
           of(wait, 1), of(work, .5), of(work, .9), of(work, 1), whole, untilWhole,
           canvas().viewport->tileMemory() / 1e6, canvas().viewport->copyMemory() / 1e6);
-  if (turns.empty()) return;
+  // The system may not say when they were shown (seen with a television on
+  // macOS 12, where it had shown them): the numbers above that need it are then
+  // of the others only
+  const bool isUnknown = unseen > 0.1 * work.size();
+  if (unseen)
+    fprintf(stderr, "driver: %s: %d of %d frames have no time at which they were on screen%s\n",
+            what.c_str(), unseen, (int)work.size(),
+            isUnknown ? ": NOTHING IS KNOWN of how many a second, nor of when they were there" : "");
+  if (turns.empty() || isUnknown) return;
 
   // Of frames that were gone to: a picture that is shown again is none
   std::vector<double> shown, between, toFirst, looking, drawing, showing, toScreen, all;
@@ -561,6 +639,118 @@ S menu(const S &title) {
   return "";
 }
 
+//------------------------------------------------------------------------------
+// The panels
+
+NSControl *controlOf(NSView *view, NSString *name) {
+  for (NSView *v in view.subviews) {
+    if ([v isKindOfClass:NSControl.class] && !v.isHidden &&
+        [v.accessibilityLabel isEqualToString:name] &&
+        !([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable))
+      return (NSControl *)v;
+    if (NSControl *c = controlOf(v, name)) return c;
+  }
+  return nil;
+}
+
+NSTextField *fieldOf(NSView *view, NSString *name) {
+  for (NSView *v in view.subviews) {
+    if ([v isKindOfClass:NSTextField.class] && ((NSTextField *)v).isEditable &&
+        [v.accessibilityLabel isEqualToString:name])
+      return (NSTextField *)v;
+    if (NSTextField *f = fieldOf(v, name)) return f;
+  }
+  return nil;
+}
+
+// (a number has a slider and a field of the same name)
+S said(NSControl *c) {
+  if (!c) return "no such control";
+  if ([c isKindOfClass:NSSlider.class])
+    if (NSTextField *f = fieldOf(c.window.contentView, c.accessibilityLabel))
+      return S(f.stringValue.UTF8String);
+  if ([c isKindOfClass:NSPopUpButton.class]) {
+    NSString *title = ((NSPopUpButton *)c).titleOfSelectedItem;
+    return title ? S(title.UTF8String) : "nothing chosen";
+  }
+  if ([c isKindOfClass:NSButton.class])
+    return ((NSButton *)c).state == NSControlStateValueOn ? "on" : "off";
+  return S(c.stringValue.UTF8String);
+}
+
+IMP activate = nullptr;  // the system's (stayBehind)
+
+void takeFocus() {
+  NSWindow *window          = canvas().window;
+  window.ignoresMouseEvents = NO;
+  if (activate)
+    ((void (*)(id, SEL, BOOL))activate)(NSApp, @selector(activateIgnoringOtherApps:), YES);
+  [window makeKeyAndOrderFront:nil];
+}
+
+void post(NSEventType type, NSView *view, NSPoint at, int clicks = 1) {
+  [NSApp postEvent:[NSEvent mouseEventWithType:type
+                                      location:[view convertPoint:at toView:nil]
+                                 modifierFlags:0
+                                     timestamp:now()
+                                  windowNumber:view.window.windowNumber
+                                       context:nil
+                                   eventNumber:0
+                                    clickCount:clicks
+                                      pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
+           atStart:NO];
+}
+
+void postKey(NSWindow *window, unichar c) {
+  NSString *letter = [NSString stringWithCharacters:&c length:1];
+  for (NSEventType type : {NSEventTypeKeyDown, NSEventTypeKeyUp})
+    [NSApp postEvent:[NSEvent keyEventWithType:type
+                                            location:NSZeroPoint
+                                       modifierFlags:0
+                                           timestamp:now()
+                                        windowNumber:window.windowNumber
+                                             context:nil
+                                          characters:letter
+                         charactersIgnoringModifiers:letter
+                                           isARepeat:NO
+                                             keyCode:0]
+             atStart:NO];
+}
+
+S use(NSControl *c, const S &how, const S &what) {
+  const NSRect b       = c.bounds;
+  const NSPoint middle = NSMakePoint(NSMidX(b), NSMidY(b));
+  if (how == "click") {
+    post(NSEventTypeLeftMouseDown, c, middle);
+    post(NSEventTypeLeftMouseUp, c, middle);
+  } else if (how == "choose") {  // (its menu would have a loop of its own)
+    if (![c isKindOfClass:NSPopUpButton.class]) return "no list";
+    [(NSPopUpButton *)c selectItemAtIndex:std::atoi(what.c_str())];
+    [c sendAction:c.action to:c.target];
+  } else if (how == "slide") {
+    if (![c isKindOfClass:NSSlider.class]) return "no slider";
+    const double from = std::atof(what.c_str()), to = std::atof(what.c_str() + what.find(',') + 1);
+    const CGFloat knob = ((NSSlider *)c).knobThickness;
+    const auto at      = [&](double place) {
+      return NSMakePoint(b.origin.x + 0.5 * knob + place * (b.size.width - knob), middle.y);
+    };
+    post(NSEventTypeLeftMouseDown, c, at(from));
+    for (int i = 1; i <= 8; ++i)
+      post(NSEventTypeLeftMouseDragged, c, at(from + i / 8. * (to - from)));
+    post(NSEventTypeLeftMouseUp, c, at(to));
+  } else {
+    NSTextField *f = [c isKindOfClass:NSTextField.class]
+                         ? (NSTextField *)c
+                         : fieldOf(c.window.contentView, c.accessibilityLabel);
+    if (!f) return "no field";
+    [f scrollRectToVisible:f.bounds];
+    [f.window makeFirstResponder:f];  // (which selects all of it)
+    for (char letter : what) postKey(f.window, unichar(letter));
+    postKey(f.window, '\r');
+  }
+  return "";
+}
+
 class Driver {
   std::vector<S> m_steps;
   size_t m_at = 0;
@@ -584,16 +774,35 @@ public:
           break;
         }
     const NSSize window = NSSizeFromString(@(env("DRIVE_WINDOW").c_str()));
-    if (window.width > 0) [v.window setContentSize:window];
+    if (window.width > 0) setSize(window);
     hook();
     [v mouseEntered:NSApp.currentEvent];
     after(1, [this] { start(); });  // the window has its size and its screen
   }
   void start() {
+    // Of a window that is partly beside the screen the system does not say when
+    // a picture was shown
+    NSWindow *w = canvas().window;
+    if (!NSContainsRect(w.screen.frame, w.frame))
+      fprintf(stderr, "driver: THE WINDOW IS PARTLY OFF THE SCREEN: %s of %s\n",
+              NSStringFromRect(w.frame).UTF8String,
+              NSStringFromRect(w.screen.frame).UTF8String);
     lookFromTheMiddle();
     say("START");
     changes();
     next();
+  }
+  // of the canvas and a line of 24 points below it, whatever else is in the
+  // window; twice, for the tools may then need another width
+  static void setSize(NSSize size) {
+    for (int i = 0; i < 2; ++i) {
+      const NSSize all = canvas().window.contentView.frame.size, now = canvas().frame.size;
+      [canvas().window setContentSize:NSMakeSize(size.width + all.width - now.width,
+                                                 size.height - 24 + all.height - now.height)];
+    }
+    NSWindow *w         = canvas().window;
+    const NSRect inside = w.screen.visibleFrame;
+    [w setFrameTopLeftPoint:NSMakePoint(NSMinX(inside), NSMaxY(inside))];
   }
   // driver.mm's view: half a unit to a point, the origin on a whole one
   void lookFromTheMiddle() {
@@ -651,8 +860,9 @@ public:
   void run(const S &step, std::function<void(const S &)> done) {
     const std::vector<S> a = words(step);
     const S &v             = a[0];
-    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play") {
-      timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
+    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" ||
+        v == "option_drag") {
+      timed(v == "option_drag" ? "option" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
@@ -663,6 +873,24 @@ public:
     if (v == "resizing") {  // resizing <times>: seen, to and fro, then the memory
       bringForward();
       resizing(std::atoi(a[1].c_str()), done);
+      return;
+    }
+    if (v == "click" || v == "choose" || v == "slide" || v == "type") {
+      const S rest    = step.substr(v.size() + 1);
+      const size_t eq = rest.rfind('=');
+      const S name    = v == "click" ? rest : rest.substr(0, eq);
+      const S what    = v == "click" || eq == S::npos ? "" : rest.substr(eq + 1);
+      takeFocus();
+      after(0.3, [=] {
+        NSControl *c = controlOf(canvas().window.contentView, @(name.c_str()));
+        if (!c) return done("no such control");
+        [c scrollRectToVisible:c.bounds];
+        const S error = use(c, v, what);
+        after(0.6, [=] {
+          done(error.empty() ? said(controlOf(canvas().window.contentView, @(name.c_str())))
+                             : error);
+        });
+      });
       return;
     }
     if (v == "look") {  // (what the program has drawn of itself)
@@ -730,8 +958,7 @@ public:
       return done("");
     }
     const bool isBig = left % 2;
-    [canvas().window
-        setContentSize:isBig ? NSMakeSize(2400 - left, 1300) : NSMakeSize(700 + left, 500)];
+    setSize(isBig ? NSMakeSize(2400 - left, 1300) : NSMakeSize(700 + left, 500));
     after(0.12, [=] { resizing(left - 1, done); });
   }
 
@@ -791,8 +1018,13 @@ public:
     frames.reserve(steps + 10);
     lastEvent = now();
     isTiming  = true;
+    if (isWatched) watch.start();
     if (what == "stroke") pointer(NSEventTypeLeftMouseDown, place(-points / 2, 0), 0);
     __block int i = 0;
+    __block double all = 0, most = 0;
+    NSSlider *slider =
+        what == "option" ? (NSSlider *)controlOf(canvas().window.contentView, @"Size Max") : nil;
+    [slider setValue:@YES forKey:@"isDragging"];
     [NSTimer
         scheduledTimerWithTimeInterval:every
                                repeats:YES
@@ -801,8 +1033,16 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     else
+                                     else if (what != "option")
                                        canvas().viewport->settle();
+                                     else {
+                                       [slider setValue:@NO forKey:@"isDragging"];
+                                       fprintf(
+                                           stderr,
+                                           "driver: the slider's action %.2f ms, %.2f at most\n",
+                                           all / steps, most);
+                                     }
+                                     watch.stop(what);
                                      whole(now(), [=](double ms) {
                                        after(0.5, [=] {
                                          isTiming = false;
@@ -834,6 +1074,11 @@ public:
                                        goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
                                    } else if (what == "play") {
                                      goTo(i % points);
+                                   } else if (what == "option") {
+                                     slider.doubleValue = 0.5 + 0.005 * points * std::sin(0.1 * i);
+                                     [slider sendAction:slider.action to:slider.target];
+                                     const double ms = 1e3 * (now() - lastEvent);
+                                     all += ms, most = std::max(most, ms);
                                    } else {
                                      const double d = (i / 20 % 2 ? -1. : 1.) * points *
                                                       canvas().viewport->getDevPixRatio();
@@ -908,6 +1153,8 @@ public:
           return "";
         }
       return "no such property";
+    } else if (v == "watch") {
+      isWatched = I(1);
     } else if (v == "pref") {
       if (a[1] != "levelType") return "no such preference";
       const S &t = a[2];
@@ -927,8 +1174,10 @@ public:
       file = env("DRIVE_WORK") + "/" + a[1];
     else if (v == "menu")
       return menu(step.substr(5));
+    else if (v == "says")
+      return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
     else if (v == "size")
-      [canvas().window setContentSize:NSMakeSize(I(1), I(2))];
+      setSize(NSMakeSize(I(1), I(2)));
     else if (v == "remove")
       return std::remove((env("DRIVE_WORK") + "/" + a[1]).c_str()) ? "not there" : "";
     else if (v == "view") {
@@ -962,9 +1211,10 @@ void stayBehind() {
                                  me, @selector(setActivationPolicy:),
                                  NSApplicationActivationPolicyAccessory);
                            }));
-  method_setImplementation(class_getInstanceMethod(app, @selector(activateIgnoringOtherApps:)),
-                           imp_implementationWithBlock(^(id, BOOL){
-                           }));
+  activate =
+      method_setImplementation(class_getInstanceMethod(app, @selector(activateIgnoringOtherApps:)),
+                               imp_implementationWithBlock(^(id, BOOL){
+                               }));
 }
 
 __attribute__((constructor)) void start() {

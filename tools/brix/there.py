@@ -117,7 +117,7 @@ def run(a: argparse.Namespace) -> int:
             bad += native(app, out, "--alone", "--ratio", 1, "--window", a.window, app, out,
                           *(ROOT / s for s in a.steps)) != 0
         else:
-            bad += native(app, out, "--alone", "--ratio", 1, "--window", "2560x1000", app, out,
+            bad += native(app, out, "--alone", "--ratio", 1, "--window", "1780x980", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
     left = subprocess.run(["pgrep", "-lx", "NextToonz(Native)?"], capture_output=True, text=True).stdout
     if left:
