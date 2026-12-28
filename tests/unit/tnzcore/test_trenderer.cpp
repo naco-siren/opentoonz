@@ -252,10 +252,10 @@ public:
   }
 };
 
-bool waitForFinished(CountingPort &port) {
-  for (int i = 0; i < 1000 && port.m_finished == 0; ++i)
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  return port.m_finished > 0;
+bool waitForFinished(CountingPort &port, int renders = 1) {
+  for (int i = 0; i < 10000 && port.m_finished < renders; ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  return port.m_finished >= renders;
 }
 
 std::vector<TRenderer::RenderData> *frames(const TRasterFxP &fx, int count) {
@@ -453,6 +453,30 @@ TEST(RendererWithoutQt, AnEndMayDestroyItsRenderer) {
   other.stopRendering(true);
   EXPECT_EQ(SlowEndManager::s_ended.load(), 1);
   other.removePort(&port);
+}
+
+// Known issue 191: the managers of every render are kept in one table, by the
+// id of the render. The render threads look theirs up at each frame while
+// another render, of this renderer or another, is entered or taken out.
+TEST(RendererWithoutQt, ARenderStartsAndEndsWhileAnotherIsDrawn) {
+  TThread::Executor::init();
+  TRasterFxP fx = new NoQtFrameFx;
+  CountingPort drawn, started;
+  drawn.setRenderArea(TRectD(-4, -4, 4, 4));
+  started.setRenderArea(TRectD(-4, -4, 4, 4));
+  TRenderer drawing(3), starting(1);
+  drawing.addPort(&drawn);
+  starting.addPort(&started);
+  const int renders = 20;
+  for (int i = 0; i < renders; ++i) {
+    drawing.startRendering(frames(fx, 25));
+    for (int j = 0; j < 5; ++j) starting.startRendering(frames(fx, 1));
+  }
+  EXPECT_TRUE(waitForFinished(drawn, renders));
+  EXPECT_TRUE(waitForFinished(started, 5 * renders));
+  EXPECT_EQ(drawn.m_failed + started.m_failed, 0);
+  drawing.removePort(&drawn);
+  starting.removePort(&started);
 }
 
 // Known issue 149: a result is shared by its alias, which had the affine
