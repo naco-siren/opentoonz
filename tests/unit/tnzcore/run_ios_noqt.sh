@@ -31,15 +31,22 @@ fi
 
 . "$here/ios_core.sh" "$mode" "$work" "$skia"
 
+# where the tests find their data when they run
+ios_data=$(cd "$testsroot/.." && pwd)
+if [ "$mode" = simulator ]; then
+  . "$testsroot/../tools/ios/simulator.sh"
+  ios_data_root
+fi
+
 tests=()
 while read -r f; do tests+=("${f/\$\{CMAKE_CURRENT_SOURCE_DIR\}/$testsroot}"); done \
   < <(ios_cmake_list "$testsroot/CMakeLists.txt" NEXTTOONZ_CORE_NOQT_TEST_SOURCES)
 
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_core_noqt_tests -- \
     "${ios_core_flags[@]}" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$testsroot/fixtures/reference_project\"" \
-    -DNEXTTOONZ_CORE_DATA_DIR="\"$testsroot/unit/tnzcore/data\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_CORE_DATA_DIR="\"$ios_data/tests/unit/tnzcore/data\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
     "${tests[@]}" "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 
 # Since step 19h stdfx's tests and the engine's, as the WITH_QT=OFF build has
@@ -49,9 +56,9 @@ tests=$testsroot
 export NEXTTOONZ_GTEST_OWN_MAIN=1
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_fx_noqt_tests -- \
     "${ios_core_flags[@]}" -DNEXTTOONZ_FX_TESTS -I"$tests/unit/toonzlib" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
-    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/fx/data\"" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$ios_data/tests/unit/fx/data\"" \
     "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
     "$tests/unit/fx/test_fx_pins.cpp" "$tests/unit/fx/test_fx_placeholders.cpp" \
     "$tests/unit/fx_noqt/test_without_service_noqt.cpp" \
@@ -59,35 +66,35 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
 # The tools (tests/unit/tnztools), held to the same record of what they draw.
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_tools_tests -- \
     "${ios_core_flags[@]}" -I"$tests/unit/toonzlib" -I"$ios_core/tnztools" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
-    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/tnztools/data\"" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$ios_data/tests/unit/tnztools/data\"" \
     "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
     "$tests"/unit/tnztools/{test_tool_records,test_tool_services,test_tool_raster,test_mypaint_strokes,test_type_tool}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_engine_tests -- \
     "${ios_core_flags[@]}" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
-    -DNEXTTOONZ_GOLDEN_DIR="\"$tests/golden/expected\"" \
-    -DNEXTTOONZ_ENGINE_DATA_DIR="\"$tests/unit/engine/data\"" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
+    -DNEXTTOONZ_GOLDEN_DIR="\"$ios_data/tests/golden/expected\"" \
+    -DNEXTTOONZ_ENGINE_DATA_DIR="\"$ios_data/tests/unit/engine/data\"" \
     "$tests"/unit/engine/{engine_test_main,test_engine,test_renderjob,test_renderbuffers,test_scenefile,test_convertjob,test_cleanupjob,test_fx_frames}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 # The viewer's picture, in tiles and as the demo shell keeps it.
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_viewer_tests -- \
     "${ios_core_flags[@]}" -I"$tests/unit/toonzlib" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
-    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$tests/unit/toonzlib/data\"" \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
+    -DNEXTTOONZ_TOONZLIB_DATA_DIR="\"$ios_data/tests/unit/toonzlib/data\"" \
     "$tests/unit/toonzlib_noqt/toonzlib_noqt_test_main.cpp" \
     "$tests"/unit/toonzlib/{test_viewer_tiles,test_viewer_kept,test_tool_layer}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 # What the native shells have in common (tests/unit/shell).
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_shell_tests -- \
     "${ios_core_flags[@]}" \
-    -DNEXTTOONZ_FIXTURE_DIR="\"$tests/fixtures/reference_project\"" \
-    -DNEXTTOONZ_STUFF_DIR="\"$sources/../../stuff\"" \
-    "$tests"/unit/shell/{shell_test_main,test_shell_document,test_shell_viewport}.cpp \
+    -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
+    -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
+    "$tests"/unit/shell/{shell_test_main,test_shell_document,test_shell_viewport,test_shell_tool_options}.cpp \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 
 # What an iPad shell links, less the shell: no Qt, no OpenGL, no OpenGL ES

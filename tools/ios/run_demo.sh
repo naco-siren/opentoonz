@@ -1,9 +1,11 @@
 #!/bin/bash
 # Builds the iPad demo shell (toonz/sources/ios_demo, step 14.1 of
 # doc/nexttoonz_core_noqt.md) for the iOS simulator, installs it in an iPad
-# simulator and starts it.
+# simulator, starts it and takes a picture of its screen. The simulator is on
+# the Mac that NEXTTOONZ_IOS_HOST names, by default not this one
+# (simulator.sh). It has no window there; --show opens one, for who sits at it.
 #
-#   tools/ios/run_demo.sh [--build-only] [<skia-pack dir>]
+#   tools/ios/run_demo.sh [--build-only | --show] [<skia-pack dir>]
 #
 # Run from anywhere in the checkout. <skia-pack dir> is the unpacked
 # skia-pack for the simulator of this Mac (iosSim-Release-x64 on Intel,
@@ -12,8 +14,8 @@
 # (tools/setup/skia_pack_dir.sh). --build-only stops
 # after making the app (CI). NEXTTOONZ_IOS_SIMULATOR picks the simulator
 # (a name or UDID); by default our own, "NextToonz iPad", made if it is not
-# there (simulator.sh). If the script started it, it waits for the return key
-# and shuts it down; without a terminal to press it in, the simulator stays on.
+# there. If the script started it, it shuts it down, with --show
+# after waiting for the return key; without a terminal to press it in, the simulator stays on.
 # NEXTTOONZ_IOS_DEMO_WORK is where it builds (default build/ios-demo).
 #
 # What it says to the person running it is in Chinese: it is for the
@@ -21,8 +23,11 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-build_only=0
-if [ "${1:-}" = --build-only ]; then build_only=1; shift; fi
+build_only=0 show=0
+case "${1:-}" in
+  --build-only) build_only=1; shift ;;
+  --show) show=1; shift ;;
+esac
 arch=$(uname -m)
 skia=${1:-${NEXTTOONZ_IOS_SKIA:-}}
 work=${NEXTTOONZ_IOS_DEMO_WORK:-$root/build/ios-demo}
@@ -138,25 +143,39 @@ echo "做好了：$app"
 [ "$build_only" = 0 ] || exit 0
 
 # --- an iPad simulator
-xcrun simctl list runtimes available 2>/dev/null | grep -q '^iOS' ||
-  fail "没有 iOS 模拟器的运行环境（runtime）。" \
-       "打开 Xcode > Settings（设置）> Components（组件），下载一个 iOS 模拟器（iOS Simulator）。"
-echo "启动 iPad 模拟器……"
 . "$root/tools/ios/simulator.sh"
+ios_on true || fail "连不上放模拟器的那台 Mac（$NEXTTOONZ_IOS_HOST）。" \
+    "看它开着没有。演示程序已经编好，在 $app。"
+ios_on xcrun simctl list runtimes available 2>/dev/null | grep -q '^iOS' ||
+  fail "$NEXTTOONZ_IOS_HOST 上没有 iOS 模拟器的运行环境（runtime）。" \
+       "在那台 Mac 上打开 Xcode > Settings（设置）> Components（组件），下载一个 iOS 模拟器（iOS Simulator）。"
+echo "启动 iPad 模拟器（在 $NEXTTOONZ_IOS_HOST 上）……"
 trap ios_simulator_done EXIT
 ios_simulator_boot ||
   fail "iPad 模拟器没能启动。" \
-       "看上面的报错；设了 NEXTTOONZ_IOS_SIMULATOR 的话，核对名字。也可以打开 Xcode > Window > Devices and Simulators 看看。"
+       "看上面的报错；设了 NEXTTOONZ_IOS_SIMULATOR 的话，核对名字。"
 device=$ios_device
-open -a Simulator --args -CurrentDeviceUDID "$device" || true
-xcrun simctl install "$device" "$app" ||
+ios_put "$app" || fail "把演示程序拷过去失败，上面是原因。"
+ios_on xcrun simctl install "$device" "$ios_put_at" ||
   fail "把演示程序装进模拟器失败。"
-xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
-  fail "演示程序没能启动。" "在模拟器的主屏上找 \"NextToonz Demo\" 图标，点一下试试。"
+[ $show = 0 ] || ios_on open -a Simulator --args -CurrentDeviceUDID "$device" || true
+ios_on xcrun simctl launch "$device" org.nexttoonz.demo > /dev/null ||
+  fail "演示程序没能启动。"
+
+if [ $show = 0 ]; then  # no window anywhere: a picture of its screen
+  sleep 5
+  ios_there
+  ios_on xcrun simctl io "$device" screenshot "$ios_folder/screen.png" > /dev/null 2>&1 &&
+    ios_on cat "$ios_folder/screen.png" > "$work/screen.png" ||
+    fail "截不到模拟器的屏幕。"
+  echo "演示程序在 $NEXTTOONZ_IOS_HOST 的模拟器里起来了，屏幕的截图：$work/screen.png"
+  echo "要在那台 Mac 前面动手试：$0 --show"
+  exit 0
+fi
 
 cat <<'EOF'
 
-演示程序已经在 iPad 模拟器里打开了（Simulator 窗口）。怎么试：
+演示程序已经在那台 Mac 的 iPad 模拟器里打开了（Simulator 窗口）。怎么试：
   1. 点上方的前三个分段，切换三个关卡：Toonz 栅格（tlv）、矢量（pli）、全彩（png 序列）。
   2. 拖下方的滑杆换帧，或者点 Play 播放。
   3. 在矢量关卡上按住 Option 键、用鼠标拖动来"双指"缩放：松手后画面会按新的倍率重新画，边缘始终清晰（这是我们自己的画布 IR 和 Skia 在画）；栅格关卡放大就是普通的插值。
@@ -188,5 +207,5 @@ if [ -t 0 ]; then
   read -r -p "试完了按回车键，关掉这台模拟器：" _ || true
 else
   ios_booted_here=  # nobody to press it: do not shut it under their eyes
-  echo "试完了关掉这台模拟器：xcrun simctl shutdown $device"
+  echo "试完了在那台 Mac 上关掉这台模拟器：xcrun simctl shutdown $device"
 fi

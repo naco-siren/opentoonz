@@ -25,12 +25,29 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 | `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
 - Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
-- `both` 只有单倍的：那块屏是单倍屏。
+- `both` 只有单倍的：那块屏是单倍屏。两个应用在 2 倍屏上的并排对照从此没有地方跑，已接受（2026-12-28）；要看 2 倍的画面，还有不开窗口的逐位测试。
+- `tools/full_run.sh` 结束时按提交找这里的结果，写明 `qt`、`cases`、`both` 跑过还是没跑。合并之前三样都要在那个提交上跑过。
 - 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
 - 应用用 `build/noqt` 里现在有的；`tools/`、`stuff/` 和参考工程用提交了的。
 - 本机上什么也不启动：窗口会打断正在用这台 iMac 的人。要比的是 `NT_EARLIER` 指的结果目录，不指就是上一次的。2026-12-28 之前的几次在 `here/` 里留着本机当时的结果，`NT_EARLIER=…/here` 就是与 iMac 比。
 - 退出码：0 全过；1 有没过的；3 那台机器没有应答，或者五分钟内有人动过鼠标键盘（`NT_ANYWAY=1` 照样开始）。
 - 只用那边的 `~/nexttoonz/runs/<时间>_<提交>`，和 appdrive 固定的 `/private/tmp/nt_appdrive_native`，做完都删掉。可用空间不到 25 GB 或者 `~/nexttoonz` 超过 20 GB 就不开始（`NT_FREE_GB`、`NT_LIMIT_GB`）。
 - 启动应用只经过 `tools/sandbox/run_app.py`，与本机一样。驱动由沙盒里的 `/usr/bin/env` 设变量插进去（`run_app.py --env`，`NT_DRIVE_NO_LLDB=1`），不经过 lldb，所以没有开“开发者模式”的 Mac 也行；崩溃时因此没有调用栈，要看系统的崩溃报告，或者用 `run_app.py --lldb` 再起一次（brix 2026-12-28 起开了开发者模式）。
-- 不向系统发键盘鼠标事件，驱动把事件直接交给应用自己的视图。
+- 不向系统发键盘鼠标事件，驱动把事件交给应用自己。只有 `cases_shell/panels.txt` 要应用在最前面，**那半分钟会抢焦点**；开始之前先截屏看桌面，有人在用就不跑。
 - 窗口的截图两边不一样高：标题栏在 macOS 12 是 28 点，在 26 是 32 点，所以只比画布；最上面一行不比，macOS 12 的分隔线画在它上面。
+
+## iPad 模拟器
+
+iMac 上也不起模拟器（2026-12-28 起）。为模拟器编的东西照旧在 iMac 上编，拷到 `brix`，在我们自己的设备“NextToonz iPad”（iPad 第 9 代，iOS 15.0，就是我们说的最低系统）上跑。模拟器不开窗口，不碰桌面，那边有人在用也能跑。
+
+```bash
+tools/ios/run_demo.sh                # 演示壳：装上、启动、把屏幕截回 build/ios-demo/screen.png
+```
+
+```bash
+tests/unit/tnzcore/run_ios_noqt.sh simulator "$PWD/build/noqt/_deps/googletest-src" /tmp/ios_noqt -
+```
+
+- 共用的部分在 `tools/ios/simulator.sh`；`tools/ios/compare_camstand.sh`、`compare_fx.sh` 也走它。`NEXTTOONZ_IOS_HOST` 换一台机器；`local` 是本机，GitHub 的 CI 上默认就是它。
+- `run_demo.sh --show` 在那台 Mac 上打开 Simulator 的窗口，给坐在它前面的人试。
+- 只用那边的 `~/nexttoonz/ios`，几个工作树共用一份，一次只跑一个；磁盘的规矩与上面一样。

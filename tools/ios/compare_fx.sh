@@ -49,14 +49,20 @@ echo "--- the iPad simulator"
 trap ios_simulator_done EXIT
 ios_simulator_boot
 device=$ios_device
-xcrun simctl install "$device" "$app"
-xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
-xcrun simctl launch "$device" org.nexttoonz.demo --dump-fx "$work/ipad" \
+ios_put "$app"
+ios_there
+dump=$ios_folder/dump
+ios_on rm -rf "$dump"
+ios_on mkdir "$dump"
+ios_on xcrun simctl install "$device" "$ios_put_at"
+ios_on xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
+ios_on xcrun simctl launch "$device" org.nexttoonz.demo --dump-fx "$dump" \
     > /dev/null
 for _ in $(seq 300); do
-  [ -f "$work/ipad/done" ] && break
+  ios_on test -f "$dump/done" && break
   sleep 1
 done
+ios_get "$dump" "$work/ipad"
 [ -f "$work/ipad/done" ] || { echo "the shell did not finish" >&2; exit 1; }
 
 echo "--- compared"
