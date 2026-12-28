@@ -205,7 +205,8 @@ public:
       if (whole(3)) {
         if (!TVectorImageP(m_levels[column]->getFrame(TFrameId(1), false)))
           where = where.enlarge(1);
-        changes.where = placement(column) * where;
+        changes.where    = placement(column) * where;
+        m_options.column = column;
         what += "drawn on where it says, ";
       } else
         what += "drawn on somewhere, ";

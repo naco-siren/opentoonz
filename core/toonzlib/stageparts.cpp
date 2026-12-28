@@ -2,6 +2,7 @@
 
 #include "tcanvasutil.h"
 #include "timage.h"
+#include "toonz/stage.h"
 #include "toonz/stageplayer.h"
 
 #include <algorithm>
@@ -97,6 +98,12 @@ const FramePart *FrameParts::before(const Player &player,
   return image && part.m_image == image && part.m_player == key(player)
              ? &part
              : nullptr;
+}
+
+bool FrameParts::isWorkedOn(const Player &player) {
+  return player.m_isCurrentColumn && !player.m_isInSubXsheet &&
+         (player.m_onionSkinDistance == c_noOnionSkin ||
+          player.m_onionSkinDistance == 0);
 }
 
 bool FrameParts::takeOver(const Player &player, const TImage *image) {

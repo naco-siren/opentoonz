@@ -448,6 +448,7 @@ void StageBuilder::addCell(PlayerSet &players, ToonzScene *scene, TXsheet *xsh,
                                        ? (subSheetColIndex == m_currentColumnIndex)
                                        : (col == m_currentColumnIndex);
     player.m_isCurrentColumn     = isCurrent;
+    player.m_isInSubXsheet       = subSheetColIndex >= 0;
     player.m_ancestorColumnIndex = m_ancestorColumnIndex;
     player.m_masks               = m_masks;
     player.m_opacity             = column->getOpacity();

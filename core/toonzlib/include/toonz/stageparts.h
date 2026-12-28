@@ -79,6 +79,10 @@ struct DVAPI FrameParts {
   //! The one of m_before that comes next, if it need not be looked at.
   bool takeOver(const Player &player, const TImage *image);
   const FramePart *before(const Player &player, const TImage *image) const;
+  //! Whether m_where is of it: the current column's in this frame. The same
+  //! image may be elsewhere too, in another column, in a sub-xsheet or as an
+  //! onion skin, and there it is changed somewhere else.
+  static bool isWorkedOn(const Player &player);
   static std::uint64_t key(const Player &player);
 };
 

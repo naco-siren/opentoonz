@@ -1073,7 +1073,8 @@ void RasterPainter::noteNode(const Node &node, const TImage *image,
     m_parts->m_parts.push_back(std::move(part));
     return;
   }
-  if (isLike && !m_parts->m_where.isEmpty() && fabs(node.m_aff.det()) > 1e-6) {
+  if (isLike && !m_parts->m_where.isEmpty() && FrameParts::isWorkedOn(player) &&
+      fabs(node.m_aff.det()) > 1e-6) {
     part.m_tiles           = before->m_tiles;
     const TCanvasIRect &at = m_parts->m_where;
     const TRectD box =

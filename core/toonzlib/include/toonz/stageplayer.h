@@ -83,6 +83,8 @@ public:
                               //!(top-most column)
   bool m_isCurrentColumn;  //!< Whether this player emanates from (a descendant
                            //! of) the current column
+  bool m_isInSubXsheet = false;  //!< Whether it is in a sub-xsheet of the one
+                                 //!  that is shown.
   bool m_isCurrentXsheetLevel;  //!< Whether the player's xsheet is the \a
                                 //! current one
   bool m_isEditingLevel;

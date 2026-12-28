@@ -88,7 +88,8 @@ struct Changes {
   //! In the colours of this palette and nothing else: the images that have it
   //! now, whichever and wherever they are, are drawn differently.
   const TPalette *palette = nullptr;
-  //! Of the image, in the scene's coordinates; empty: anywhere. What
+  //! Of the image, in the scene's coordinates, as it is in the current column
+  //! (Options::column); empty: anywhere. What
   //! TTool::Viewer::invalidateRect() is given.
   TRectD where;
 };

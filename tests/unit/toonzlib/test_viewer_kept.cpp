@@ -206,7 +206,7 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
   EXPECT_LT(answered / asked, 0.6);
 }
 
-INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 16));
+INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 40));
 
 //-----------------------------------------------------------------------------
 
