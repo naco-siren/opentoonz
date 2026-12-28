@@ -5,6 +5,7 @@
 #include "shell/shellviewport.h"
 
 #include <map>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -27,6 +28,10 @@ public:
   // still to be committed.
   id<MTLCommandBuffer> draw(const std::vector<ShellViewport::Shown> &tiles,
                             TPixel32 background, id<MTLTexture> to);
+  // It would be another picture than the last one that was drawn, on a target
+  // of the same size.
+  bool isNew(const std::vector<ShellViewport::Shown> &tiles,
+             TPixel32 background) const;
   static constexpr MTLPixelFormat kPixelFormat =
       MTLPixelFormatBGRA8Unorm;  // TPixel32 here
 
@@ -41,10 +46,19 @@ private:
     size_t rowBytes;
     TRect where;
   };
+  // What the pixels of new tiles are handed over in, to be used again
+  struct Spare {
+    std::mutex mutex;
+    std::vector<id<MTLBuffer>> buffers;
+  };
+  static constexpr size_t kMostSpare = 32;  // of a megabyte each
+  std::shared_ptr<Spare> m_spare     = std::make_shared<Spare>();
   id<MTLDevice> m_device;
   id<MTLCommandQueue> m_queue;
   id<MTLRenderPipelineState> m_forScene, m_forTool;
   std::mutex m_mutex;  // m_tiles
   std::map<int, id<MTLTexture>> m_tiles;
   std::vector<Change> m_changes;  // to go to the graphics card first
+  std::vector<ShellViewport::Shown> m_last;
+  TPixel32 m_lastBackground;
 };
