@@ -11,6 +11,7 @@
 #include "canvas/tskiacanvas.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <functional>
 #include <mutex>
@@ -286,6 +287,83 @@ TEST(CanvasSplitter, WhatTouchesWaits) {
   for (int i = 0; i < 6; ++i) EXPECT_EQ(pieces[i].waitsFor(), waitsFor[i]) << i;
   EXPECT_EQ(pieces[0].next(), (std::vector<int>{3, 5}));
   EXPECT_EQ(pieces[3].next(), std::vector<int>{5});
+}
+
+// What need not be drawn in a rectangle: a line that does not go through it,
+// and what is below a polygon that fills it.
+TEST(CanvasSplitter, WhatCanBeLeftOutOfARectangle) {
+  int apart = 0, inside = 0, covering = 0;
+  for (int seed = 0; seed < 1500; ++seed) {
+    Shapes random(seed);
+    TCanvasSplitter splitter(TCanvasIRect(0, 0, kWidth, kHeight));
+    splitter.concat(TCanvasAffine::translation(kWidth / 2, kHeight / 2));
+    splitter.concat(
+        TCanvasAffine::rotation(random.real(0, 360)) *
+        TCanvasAffine::scale(random.real(0.5, 2), random.real(0.5, 2)));
+    TCanvasPaint paint = paintOf(1, 0, 0, random.whole(4) ? 1.f : 0.9f);
+    paint.antialias    = random.whole(2) != 0;
+    if (random.whole(2)) {
+      TCanvasPath path;
+      for (int contour = random.whole(2); contour >= 0; --contour) {
+        path.moveTo(random.point());
+        for (int i = random.whole(4); i > 0; --i) path.lineTo(random.point());
+        if (random.whole(2)) path.close();
+      }
+      TCanvasPen pen;
+      pen.width = random.real(0.5, 9);
+      pen.unit =
+          random.whole(2) ? TCanvasPen::Unit::Local : TCanvasPen::Unit::Device;
+      pen.cap =
+          random.whole(2) ? TCanvasPen::Cap::Round : TCanvasPen::Cap::Butt;
+      pen.join =
+          random.whole(2) ? TCanvasPen::Join::Round : TCanvasPen::Join::Miter;
+      if (random.whole(2)) pen.dash = {random.real(1, 6), random.real(1, 6)};
+      splitter.strokePath(path, pen, paint);
+    } else {
+      TCanvasMesh mesh;
+      mesh.mode       = TCanvasMesh::Mode::Polygon;
+      const int count = 3 + random.whole(9);
+      const double x = random.real(20, 90), y = random.real(20, 90);
+      const bool isClockwise = random.whole(2) != 0;
+      for (int i = 0; i < count; ++i) {
+        const double angle = 6.283185307 * (isClockwise ? -i : i) / count;
+        mesh.positions.push_back({x * std::cos(angle), y * std::sin(angle)});
+      }
+      mesh.smoothEdges = random.whole(2) != 0;
+      splitter.drawMesh(mesh, paint);
+    }
+    const auto pieces = splitter.takePieces();
+    if (pieces.empty()) continue;
+    ASSERT_EQ(pieces.size(), 1u);
+    const auto on = [&](unsigned char grey) {
+      Target target(kWidth, kHeight);
+      target.fill(grey, grey, grey, 255);
+      TSkiaCanvas canvas(target.pixels(), kWidth, kHeight, target.rowBytes());
+      pieces[0].draw(canvas);
+      return target;
+    };
+    const Target onDark = on(40), onLight = on(230);
+    Target light(kWidth, kHeight);
+    light.fill(230, 230, 230, 255);
+    for (int y = 0; y < kHeight; y += 20)
+      for (int x = 0; x < kWidth; x += 20) {
+        const TCanvasIRect rect(x, y, x + 20, y + 20);
+        if (!pieces[0].touches(rect)) {
+          ASSERT_EQ(differing(onLight, light, rect), 0)
+              << "drawing " << seed << ", " << x << " " << y;
+          ++apart;
+          inside += !intersectRects(pieces[0].where(), rect).isEmpty();
+        }
+        if (pieces[0].covers(rect)) {
+          ASSERT_EQ(differing(onLight, onDark, rect), 0)
+              << "drawing " << seed << ", " << x << " " << y;
+          ++covering;
+        }
+      }
+  }
+  EXPECT_GT(apart, 10000);
+  EXPECT_GT(inside, 2000);  // where() would have had them drawn
+  EXPECT_GT(covering, 5000);
 }
 
 TEST(CanvasTrace, FindsEveryDifference) {
