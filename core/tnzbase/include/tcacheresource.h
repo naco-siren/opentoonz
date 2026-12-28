@@ -10,6 +10,7 @@
 #include "traster.h"
 #include "tpalette.h"
 
+#include <atomic>
 #include <mutex>
 #include "trectunion.h"
 
@@ -82,7 +83,9 @@ topic.
 */
 
 class DVAPI TCacheResource {
-  TAtomicVar m_refCount;
+  // Goes from 0 to 1 and from 1 to 0 only under the lock of the pool, which
+  // hands out and deletes resources under it (known issue 192).
+  std::atomic<long> m_refCount;
 
   struct PointLess {
     int x, y;

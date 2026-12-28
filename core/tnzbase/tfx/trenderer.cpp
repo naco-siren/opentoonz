@@ -372,12 +372,12 @@ public:
   std::map<unsigned long, RenderInstanceInfos> m_activeInstances;
 
   //! The renderer Id is a number uniquely associated with a TRenderer instance.
-  static unsigned long m_rendererIdCounter;
+  static std::atomic<unsigned long> m_rendererIdCounter;
 
   //! The render Id is a number uniquely associated with a render process
   //! started
   //! with the startRendering() method.
-  static unsigned long m_renderIdCounter;
+  static std::atomic<unsigned long> m_renderIdCounter;
 
   unsigned long m_rendererId;
 
@@ -442,8 +442,9 @@ template class DVAPI TSmartPointerT<TRendererImp>;
 
 typedef TSmartPointerT<TRendererImp> TRendererImpP;
 
-unsigned long TRendererImp::m_rendererIdCounter = 0;
-unsigned long TRendererImp::m_renderIdCounter   = 0;
+// Any thread may make a renderer or start a render (known issue 191).
+std::atomic<unsigned long> TRendererImp::m_rendererIdCounter(0);
+std::atomic<unsigned long> TRendererImp::m_renderIdCounter(0);
 
 //================================================================================
 

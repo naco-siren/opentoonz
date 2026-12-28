@@ -3,6 +3,8 @@
 #include "trenderresourcemanager.h"
 #include "trenderer.h"
 
+#include <mutex>
+
 //***********************************************************************************************
 //    Resource managers builder for instance-scoped resource managers
 //***********************************************************************************************
@@ -20,6 +22,11 @@ class RenderInstanceManagersBuilder final : public TRenderResourceManager {
 
   typedef std::vector<TRenderResourceManager *> ManagersVector;
   std::map<unsigned long, ManagersVector> m_managersMap;
+
+  // Guards m_managersMap: the render threads look the managers of their render
+  // up while other renders start and end (known issue 191). Not held while a
+  // manager is made, called or deleted.
+  mutable std::mutex m_mutex;
 
 public:
   RenderInstanceManagersBuilder() {}
@@ -163,6 +170,7 @@ RenderInstanceManagersBuilder *RenderInstanceManagersBuilder::instance() {
 
 inline TRenderResourceManager *RenderInstanceManagersBuilder::getManager(
     unsigned long renderId, unsigned int idx) const {
+  std::lock_guard<std::mutex> lock(m_mutex);
   std::map<unsigned long, ManagersVector>::const_iterator it =
       m_managersMap.find(renderId);
   return it == m_managersMap.end() ? 0 : it->second[idx];
@@ -172,31 +180,42 @@ inline TRenderResourceManager *RenderInstanceManagersBuilder::getManager(
 
 void RenderInstanceManagersBuilder::onRenderInstanceStart(unsigned long id) {
   // Build the instance managers
-  std::map<unsigned long, ManagersVector>::iterator it =
-      m_managersMap.insert(std::make_pair(id, ManagersVector())).first;
+  ManagersVector managers;
 
   std::vector<TRenderResourceManagerGenerator *> &instanceScopeGenerators =
       TRenderResourceManagerGenerator::generators(true);
 
   unsigned int i;
   for (i = 0; i < instanceScopeGenerators.size(); ++i)
-    it->second.push_back((*instanceScopeGenerators[i])());
+    managers.push_back((*instanceScopeGenerators[i])());
+
+  std::lock_guard<std::mutex> lock(m_mutex);
+  assert(m_managersMap.find(id) == m_managersMap.end());
+  m_managersMap[id].swap(managers);
 }
 
 //-------------------------------------------------------------------------
 
 void RenderInstanceManagersBuilder::onRenderInstanceEnd(unsigned long id) {
-  // Delete the instance managers
-  std::map<unsigned long, ManagersVector>::iterator it = m_managersMap.find(id);
-
-  assert(it != m_managersMap.end());
-
-  unsigned int i;
-  for (i = 0; i < it->second.size(); ++i) {
-    if (it->second[i]->renderHasOwnership()) delete it->second[i];
+  // Delete the instance managers. They are found under their id until all are
+  // deleted, as a manager may look for another.
+  ManagersVector managers;
+  {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::map<unsigned long, ManagersVector>::iterator it =
+        m_managersMap.find(id);
+    assert(it != m_managersMap.end());
+    if (it == m_managersMap.end()) return;
+    managers = it->second;
   }
 
-  m_managersMap.erase(it);
+  unsigned int i;
+  for (i = 0; i < managers.size(); ++i) {
+    if (managers[i]->renderHasOwnership()) delete managers[i];
+  }
+
+  std::lock_guard<std::mutex> lock(m_mutex);
+  m_managersMap.erase(id);
 }
 
 //===============================================================================================

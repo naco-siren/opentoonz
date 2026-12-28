@@ -38,7 +38,9 @@
 
 #include "tstream.h"
 #include "tenv.h"
+#include <atomic>
 #include <deque>
+#include <mutex>
 #include <numeric>
 #include <sstream>
 #ifdef _WIN32
@@ -1085,10 +1087,14 @@ int check       = 0;
 const int magic = 123456;
 }  // namespace
 
-static TImageCache *CacheInstance = 0;
+// The first to ask may be any of several threads (known issue 193).
+static std::atomic<TImageCache *> CacheInstance(nullptr);
+static std::mutex CacheInstanceMutex;
 
 TImageCache *TImageCache::instance() {
-  if (CacheInstance == 0) CacheInstance = new TImageCache();
+  if (TImageCache *cache = CacheInstance) return cache;
+  std::lock_guard<std::mutex> lock(CacheInstanceMutex);
+  if (!CacheInstance) CacheInstance = new TImageCache();
   return CacheInstance;
   /*
 if (!ImageCache::m_instance)
