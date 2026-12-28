@@ -13,4 +13,6 @@ undo
 menu Fit to Window
 pan 8 240
 zoom 3 240
-frames 20 480
+frames 12 480
+play 12 96 24
+play 12 120 30

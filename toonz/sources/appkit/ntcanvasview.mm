@@ -90,6 +90,7 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   NTTileRenderer *_renderer;
   int _waiting;  // pictures on their way to the screen
   bool _isLate;  // something changed since and has not been drawn
+  bool _isShown;  // the layer has the renderer's last picture
   int _lateNumber, _redrawNumber;
   double _drawing;  // how long that took of late, in seconds
   NSCursor *_cursor;
@@ -165,6 +166,7 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
       TDimension((int)std::lround(std::fabs(size.width)), (int)std::lround(std::fabs(size.height)));
   if (now.lx < 1 || now.ly < 1) return;
   layer.drawableSize = CGSizeMake(now.lx, now.ly);
+  _isShown           = false;
   if (_viewport) _viewport->resize(now, ratio);
   self.needsDisplay = YES;
 }
@@ -186,13 +188,20 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   const double start = CACurrentMediaTime();
   if (!_viewport || !_renderer->queue() || !_viewport->draw()) return;
   CAMetalLayer *layer = (CAMetalLayer *)self.layer;
+  // The same again, as while the tiles of another frame are being drawn, would
+  // only keep the next picture waiting behind it
+  if (_isShown && !self.inLiveResize &&
+      !_renderer->isNew(_viewport->shown(), _viewport->background()))
+    return;
 
   id<CAMetalDrawable> drawable = [layer nextDrawable];
   if (!drawable) return;
   ++_waiting;
   NTCanvasView *__weak me = self;
-  [drawable addPresentedHandler:^(id<MTLDrawable>) {
+  [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
+    const bool isDropped = shown.presentedTime == 0;  // it never got there
     dispatch_async(dispatch_get_main_queue(), ^{
+      if (isDropped) [me wasDropped];
       [me wasShown];
     });
   }];
@@ -203,11 +212,22 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   layer.presentsWithTransaction = self.inLiveResize;
   if (!self.inLiveResize) [commands presentDrawable:drawable];
   [commands commit];
+  _isShown = true;
   if (self.inLiveResize) {
     [commands waitUntilScheduled];
     [drawable present];
   }
   _drawing = std::max(0.9 * _drawing, CACurrentMediaTime() - start);
+}
+
+// A picture that comes all at once is shown as soon as it is there. AppKit
+// would have it wait for the next refresh of the screen, and it would be seen
+// at the one after that
+- (void)tilesAreReady {
+  if (_viewport && _viewport->isHeld() && _waiting < kMostWaiting)
+    [self displayLayer:self.layer];
+  else
+    self.needsDisplay = YES;
 }
 
 - (void)redrawIn:(double)seconds {
@@ -226,6 +246,10 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   if (!_isLate || number != _lateNumber) return;
   _waiting = 0;
   [self wasShown];
+}
+
+- (void)wasDropped {
+  _isShown = false;
 }
 
 - (void)wasShown {

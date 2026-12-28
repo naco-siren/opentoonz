@@ -22,7 +22,8 @@ public:
     std::shared_ptr<const std::vector<TCanvasAffine>> m_concats;
     TCanvasDisplayList m_list;
     TCanvasIRect m_where;
-    int m_waitsFor = 0;
+    double m_margin = 0;  // of a stroked path, around it
+    int m_waitsFor  = 0;
     std::vector<int> m_next;
 
   public:
@@ -32,6 +33,13 @@ public:
     //! those of a drawing that was made for that canvas.
     void draw(TCanvas &canvas, const TCanvasAffine &toCanvas) const;
     const TCanvasIRect &where() const { return m_where; }
+    //! Whether it can draw anything in \p rect. Closer than where(): a line
+    //! around the picture touches only what is along it.
+    bool touches(const TCanvasIRect &rect) const;
+    //! Whether nothing is seen in \p rect of what is below it. It may say no
+    //! where that is so: only a polygon of one opaque colour with hard edges
+    //! is looked at.
+    bool covers(const TCanvasIRect &rect) const;
     //! How many pieces have to be drawn before this one,
     int waitsFor() const { return m_waitsFor; }
     //! and which wait for this one: their places in the drawing.
@@ -78,7 +86,7 @@ private:
   std::size_t m_copiedBytes = 0;
 
   void open();
-  void add(TCanvasOp op, const TCanvasIRect &where);
+  void add(TCanvasOp op, const TCanvasIRect &where, double margin = 0);
   void close(Piece &&piece);
   TCanvasImage keep(const TCanvasImage &image);
   TCanvasPaint keep(const TCanvasPaint &paint);

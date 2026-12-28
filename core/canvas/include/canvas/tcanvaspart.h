@@ -46,6 +46,8 @@ protected:
   TCanvasIRect boundsOf(const TCanvasPath &path,
                         const TCanvasPaint &paint) const;
   TCanvasIRect boundsOf(const TCanvasPath &path, const TCanvasPen &pen) const;
+  //! How far from the path that is, in pixels.
+  double marginOf(const TCanvasPen &pen) const;
   TCanvasIRect boundsOf(const TCanvasMesh &mesh,
                         const TCanvasPaint &paint) const;
   TCanvasIRect boundsOf(const TCanvasImage &image,

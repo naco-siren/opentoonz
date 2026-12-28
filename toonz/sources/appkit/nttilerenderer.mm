@@ -2,6 +2,7 @@
 
 #include <simd/simd.h>
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -91,6 +92,27 @@ NTTileRenderer::~NTTileRenderer() {}
 // (A texture and a buffer stay until the commands that use them are done:
 // the command buffer holds on to them.)
 
+// (Asked for when one is needed, and not by a completed handler: TSan does not
+// see how Metal hands a block on to another thread.)
+id<MTLBuffer> NTTileRenderer::spareBuffer(size_t bytes) {
+  {
+    std::lock_guard<std::mutex> lock(m_handedMutex);
+    const auto done = std::find_if(m_handed.begin(), m_handed.end(), [](const Handed &handed) {
+      return handed.copy.status >= MTLCommandBufferStatusCompleted;
+    });
+    if (done != m_handed.end()) {
+      const id<MTLBuffer> buffer = done->pixels;
+      m_handed.erase(done);
+      return buffer;
+    }
+  }
+  return [m_device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+}
+
+// The graphics card copies the pixels to where it wants them, before it draws
+// whatever is committed later. Written there by the processor (replaceRegion:)
+// it took these threads three times as long, and the next picture some
+// milliseconds more to be shown.
 void NTTileRenderer::make(int number, const TRaster32P &pixels) {
   @autoreleasepool {
     MTLTextureDescriptor *about =
@@ -99,14 +121,34 @@ void NTTileRenderer::make(int number, const TRaster32P &pixels) {
                                                           height:kSize
                                                        mipmapped:NO];
     about.usage               = MTLTextureUsageShaderRead;
+    about.storageMode         = MTLStorageModePrivate;
     const id<MTLTexture> tile = [m_device newTextureWithDescriptor:about];
-    pixels->lock();
-    // its first row is the bottom one, as the raster's
-    [tile replaceRegion:MTLRegionMake2D(0, 0, kSize, kSize)
-            mipmapLevel:0
-              withBytes:pixels->getRawData()
-            bytesPerRow:size_t(pixels->getWrap()) * sizeof(TPixel32)];
-    pixels->unlock();
+
+    const size_t row = kSize * sizeof(TPixel32);
+    const id<MTLBuffer> buffer = spareBuffer(row * kSize);
+    if (tile && buffer) {
+      // its first row is the bottom one, as the raster's
+      char *to = (char *)buffer.contents;
+      pixels->lock();
+      for (int y = 0; y < kSize; ++y) std::memcpy(to + y * row, pixels->pixels(y), row);
+      pixels->unlock();
+      const id<MTLCommandBuffer> commands  = [m_queue commandBuffer];
+      const id<MTLBlitCommandEncoder> copy = [commands blitCommandEncoder];
+      [copy copyFromBuffer:buffer
+                 sourceOffset:0
+            sourceBytesPerRow:row
+          sourceBytesPerImage:row * kSize
+                   sourceSize:MTLSizeMake(kSize, kSize, 1)
+                    toTexture:tile
+             destinationSlice:0
+             destinationLevel:0
+            destinationOrigin:MTLOriginMake(0, 0, 0)];
+      [copy endEncoding];
+      [commands commit];
+      std::lock_guard<std::mutex> lock(m_handedMutex);
+      if (m_handed.size() >= kMostHanded) m_handed.erase(m_handed.begin());
+      m_handed.push_back({commands, buffer});
+    }
     std::lock_guard<std::mutex> lock(m_mutex);
     m_tiles[number] = tile;
   }
@@ -140,8 +182,21 @@ void NTTileRenderer::drop(int number) {
   m_tiles.erase(number);
 }
 
+bool NTTileRenderer::isNew(const std::vector<ShellViewport::Shown> &tiles,
+                           TPixel32 background) const {
+  // (the pixels of a tile are other ones only by m_changes)
+  return !m_changes.empty() || background != m_lastBackground || tiles.size() != m_last.size() ||
+         !std::equal(tiles.begin(), tiles.end(), m_last.begin(),
+                     [](const ShellViewport::Shown &a, const ShellViewport::Shown &b) {
+                       return a.id == b.id && a.onWhite == b.onWhite && a.aff == b.aff &&
+                              a.isMoved == b.isMoved;
+                     });
+}
+
 id<MTLCommandBuffer> NTTileRenderer::draw(const std::vector<ShellViewport::Shown> &tiles,
                                           TPixel32 background, id<MTLTexture> to) {
+  m_last                              = tiles;
+  m_lastBackground                    = background;
   const id<MTLCommandBuffer> commands = [m_queue commandBuffer];
   if (!m_changes.empty()) {
     const id<MTLBlitCommandEncoder> copy = [commands blitCommandEncoder];

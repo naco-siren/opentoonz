@@ -106,6 +106,8 @@ public:
   TPixel32 background() const { return m_background; }
   //! Something in view is still being drawn.
   bool isBusy() const { return m_tiles.isBusy(); }
+  //! What is shown is of before: the next picture comes all at once.
+  bool isHeld() const { return m_tiles.isHeld(); }
   //! Waits for it.
   void finish();
 

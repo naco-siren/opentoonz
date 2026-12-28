@@ -203,11 +203,15 @@ TCanvasIRect TCanvasBoundsKeeper::boundsOf(const TCanvasPath &path,
   return boundsOf(path.points(), kEdge + std::max(paint.growDevice, 0.0));
 }
 
-TCanvasIRect TCanvasBoundsKeeper::boundsOf(const TCanvasPath &path,
-                                           const TCanvasPen &pen) const {
+double TCanvasBoundsKeeper::marginOf(const TCanvasPen &pen) const {
   const double scale =
       pen.unit == TCanvasPen::Unit::Device ? 1.0 : stretch(transform());
-  return boundsOf(path.points(), kEdge + reach(pen) * scale);
+  return kEdge + reach(pen) * scale;
+}
+
+TCanvasIRect TCanvasBoundsKeeper::boundsOf(const TCanvasPath &path,
+                                           const TCanvasPen &pen) const {
+  return boundsOf(path.points(), marginOf(pen));
 }
 
 TCanvasIRect TCanvasBoundsKeeper::boundsOf(const TCanvasMesh &mesh,

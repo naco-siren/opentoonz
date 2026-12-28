@@ -306,13 +306,16 @@ void Stage::drawPieces(const std::vector<TCanvasSplitter::Piece> &pieces,
                        const TRaster32P &ras, const TPointD &origin,
                        const TRect &only) {
   const TCanvasIRect where = FrozenFrame::recorded(toCanvas(only), origin);
-  const auto isSeen        = [&](const TCanvasSplitter::Piece &piece) {
-    return !intersectRects(piece.where(), where).isEmpty();
-  };
-  if (std::none_of(pieces.begin(), pieces.end(), isSeen)) return;
+  std::vector<const TCanvasSplitter::Piece *> seen;  // the last one first
+  for (auto piece = pieces.rbegin(); piece != pieces.rend(); ++piece) {
+    if (!piece->touches(where)) continue;
+    seen.push_back(&*piece);
+    if (piece->covers(where)) break;
+  }
+  if (seen.empty()) return;
   const TCanvasAffine toTile = TCanvasAffine::translation(origin.x, origin.y);
   TVectorRasterizer::drawOnCanvas(ras, [&](TCanvas &canvas) {
-    for (const TCanvasSplitter::Piece &piece : pieces)
-      if (isSeen(piece)) piece.draw(canvas, toTile);
+    for (auto piece = seen.rbegin(); piece != seen.rend(); ++piece)
+      (*piece)->draw(canvas, toTile);
   });
 }

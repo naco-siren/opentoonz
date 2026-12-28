@@ -15,6 +15,9 @@ class ShellViewport;
 
 @property(nonatomic) ShellViewport *viewport;
 
+// Tiles that were waited for are there.
+- (void)tilesAreReady;
+
 // To be drawn again, when so much time has passed since the last such call.
 - (void)redrawIn:(double)seconds;
 

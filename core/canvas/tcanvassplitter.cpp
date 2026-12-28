@@ -1,6 +1,7 @@
 #include "canvas/tcanvassplitter.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <utility>
 
@@ -9,6 +10,25 @@ namespace {
 const int kLeastSquare = 16, kSquares = 128;  // pixels; along the longer side
 // Around a piece, for a layer that is put down with nothing at its edges
 const int kMargin = 2;
+
+TCanvasAffine product(const std::vector<TCanvasAffine> &affs) {
+  TCanvasAffine all;
+  for (const TCanvasAffine &aff : affs) all = all * aff;
+  return all;
+}
+
+// Whether the two are apart; what is not a number is not.
+bool isApart(const TCanvasPoint &a, const TCanvasPoint &b,
+             const TCanvasPoint &centre, double hx, double hy) {
+  if (std::min(a.x, b.x) > centre.x + hx || std::max(a.x, b.x) < centre.x - hx)
+    return true;
+  if (std::min(a.y, b.y) > centre.y + hy || std::max(a.y, b.y) < centre.y - hy)
+    return true;
+  // the rectangle is on one side of the line
+  const double dx = b.x - a.x, dy = b.y - a.y;
+  return std::fabs(dx * (centre.y - a.y) - dy * (centre.x - a.x)) >
+         hx * std::fabs(dy) + hy * std::fabs(dx);
+}
 }  // namespace
 
 void TCanvasSplitter::Piece::draw(TCanvas &canvas) const {
@@ -28,6 +48,75 @@ void TCanvasSplitter::Piece::draw(TCanvas &canvas,
   for (std::size_t i = 1; i < count; ++i) canvas.concat((*m_concats)[i]);
   m_list.replay(canvas);
   canvas.restore();
+}
+
+bool TCanvasSplitter::Piece::touches(const TCanvasIRect &rect) const {
+  if (intersectRects(m_where, rect).isEmpty()) return false;
+  if (m_list.ops.size() != 1) return true;
+  const auto *stroke = std::get_if<TCanvasOpStrokePath>(&m_list.ops.front());
+  if (!stroke) return true;
+  const TCanvasAffine aff = product(*m_concats);
+  const TCanvasPoint centre(0.5 * (rect.x0 + rect.x1),
+                            0.5 * (rect.y0 + rect.y1));
+  const double hx                         = 0.5 * rect.width() + m_margin;
+  const double hy                         = 0.5 * rect.height() + m_margin;
+  const std::vector<TCanvasPoint> &points = stroke->path.points();
+  TCanvasPoint first, last;
+  std::size_t i = 0;
+  for (TCanvasPath::Verb verb : stroke->path.verbs()) {
+    TCanvasPoint next = first;
+    switch (verb) {
+    case TCanvasPath::QuadTo:
+      return true;  // curves are not followed
+    case TCanvasPath::MoveTo:
+      first = last = next = aff * points[i++];
+      break;
+    case TCanvasPath::LineTo:
+      next = aff * points[i++];
+      break;
+    case TCanvasPath::Close:
+      break;
+    }
+    if (!isApart(last, next, centre, hx, hy)) return true;
+    last = next;
+  }
+  return false;
+}
+
+bool TCanvasSplitter::Piece::covers(const TCanvasIRect &rect) const {
+  if (m_list.ops.size() != 1) return false;
+  const auto *drawn = std::get_if<TCanvasOpDrawMesh>(&m_list.ops.front());
+  if (!drawn) return false;
+  const TCanvasMesh &mesh   = drawn->mesh;
+  const TCanvasPaint &paint = drawn->paint;
+  if (mesh.mode != TCanvasMesh::Mode::Polygon || mesh.positions.size() < 3 ||
+      !mesh.colors.empty() || !(paint.color.a >= 1) ||
+      paint.shader.kind != TCanvasShader::Kind::None ||
+      paint.blend != TCanvasBlend::SrcOver)
+    return false;
+  // With smooth edges its triangles leave a trace of where they meet.
+  if (paint.antialias && mesh.smoothEdges) return false;
+  // It is convex: the rectangle is on the same side of every edge, and not
+  // next to it.
+  const TCanvasAffine aff = product(*m_concats);
+  const double x0 = rect.x0 - kMargin, x1 = rect.x1 + kMargin;
+  const double y0 = rect.y0 - kMargin, y1 = rect.y1 + kMargin;
+  int side       = 0;
+  TCanvasPoint a = aff * mesh.positions.back();
+  for (const TCanvasPoint &position : mesh.positions) {
+    const TCanvasPoint b = aff * position;
+    const double dx = b.x - a.x, dy = b.y - a.y;
+    if (dx != 0 || dy != 0)
+      for (double x : {x0, x1})
+        for (double y : {y0, y1}) {
+          const double turn = dx * (y - a.y) - dy * (x - a.x);
+          const int s       = turn > 0 ? 1 : turn < 0 ? -1 : 0;
+          if (!s || s == -side) return false;
+          side = s;
+        }
+    a = b;
+  }
+  return side != 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -80,7 +169,8 @@ void TCanvasSplitter::open() {
   m_openAt         = saveCount();
 }
 
-void TCanvasSplitter::add(TCanvasOp op, const TCanvasIRect &where) {
+void TCanvasSplitter::add(TCanvasOp op, const TCanvasIRect &where,
+                          double margin) {
   const TCanvasIRect seen = intersectRects(where, clip());
   if (seen.isEmpty()) return;
   if (m_openAt >= 0) {
@@ -91,6 +181,7 @@ void TCanvasSplitter::add(TCanvasOp op, const TCanvasIRect &where) {
   Piece piece;
   piece.m_concats = m_concats.back();
   piece.m_where   = seen;
+  piece.m_margin  = margin;
   piece.m_list.ops.push_back(std::move(op));
   close(std::move(piece));
 }
@@ -191,7 +282,8 @@ void TCanvasSplitter::onFillPathAndClip(const TCanvasPath &path,
 void TCanvasSplitter::onStrokePath(const TCanvasPath &path,
                                    const TCanvasPen &pen,
                                    const TCanvasPaint &paint) {
-  add(TCanvasOpStrokePath{path, pen, keep(paint)}, boundsOf(path, pen));
+  add(TCanvasOpStrokePath{path, pen, keep(paint)}, boundsOf(path, pen),
+      marginOf(pen));
 }
 
 void TCanvasSplitter::onDrawMesh(const TCanvasMesh &mesh,

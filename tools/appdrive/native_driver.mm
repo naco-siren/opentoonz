@@ -19,9 +19,12 @@
 //                             the same, of the first frame after the view has
 //                             moved by so many points and been zoomed
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
-//   frames <columns> <steps>  how long the frames took, on standard error; the
-//                             last one steps the frame, and all four say how
-//                             long it was until the picture was all there
+//   frames <count> <steps>,   how long the frames took, on standard error; the
+//   play <count> <steps> <a second>
+//                             last two go round so many frames, the one as
+//                             fast as they come, the other so many a second,
+//                             and all five say how long it was until the
+//                             picture was all there
 
 #import <AppKit/AppKit.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -360,8 +363,17 @@ void look(const S &name) {
 struct Frame {
   double event = 0, start = 0, end = 0, presented = 0;
   bool isDrawn = false, isWhole = false;
+  bool isNew = false;  // other tiles than in the one before, or elsewhere
 };
 std::vector<Frame> frames;
+std::vector<std::pair<int, TAffine>> lastTiles;
+// A frame that was gone to: when, and which of the frames above were the first
+// that looked at the scene since, and the first with all of it
+struct Turn {
+  double at;
+  int first = -1, whole = -1;
+};
+std::vector<Turn> turns;
 double lastEvent;
 int drawings;  // that got as far as the layer
 IMP oldUpdate, oldNext;
@@ -375,6 +387,14 @@ void timedUpdate(NTCanvasView *view, SEL what, CALayer *of) {
   ((void (*)(id, SEL, id))oldUpdate)(view, what, of);
   frames[i].end     = now();
   frames[i].isWhole = !view.viewport->isBusy();
+  std::vector<std::pair<int, TAffine>> tiles;
+  for (const ShellViewport::Shown &shown : view.viewport->shown())
+    tiles.emplace_back(shown.id, shown.aff);
+  frames[i].isNew = tiles != lastTiles;
+  lastTiles       = tiles;
+  if (turns.empty()) return;
+  if (turns.back().first < 0) turns.back().first = int(i);
+  if (turns.back().whole < 0 && frames[i].isWhole) turns.back().whole = int(i);
 }
 id<CAMetalDrawable> timedNext(CAMetalLayer *layer, SEL what) {
   id<CAMetalDrawable> d = ((id<CAMetalDrawable> (*)(id, SEL))oldNext)(layer, what);
@@ -404,6 +424,7 @@ void hook() {
 void drawNow() {
   NTCanvasView *v = canvas();
   [v setValue:@0 forKey:@"_waiting"];
+  [v setValue:@NO forKey:@"_isShown"];
   const int before = drawings;
   v.viewport->settle();
   [v displayLayer:v.layer];
@@ -447,6 +468,37 @@ void report(const S &what, double untilWhole) {
           last > first ? (wait.size() - 1) / (last - first) : 0., of(wait, .5), of(wait, .9),
           of(wait, 1), of(work, .5), of(work, .9), of(work, 1), whole, untilWhole,
           canvas().viewport->tileMemory() / 1e6, canvas().viewport->copyMemory() / 1e6);
+  if (turns.empty()) return;
+
+  // Of frames that were gone to: a picture that is shown again is none
+  std::vector<double> shown, between, toFirst, looking, drawing, showing, toScreen, all;
+  for (const Frame &f : frames)
+    if (f.isNew && f.isDrawn && f.presented > 0 && f.start - lastEvent <= 0.2)
+      shown.push_back(f.presented);
+  for (size_t i = 1; i < shown.size(); ++i) between.push_back(1000 * (shown[i] - shown[i - 1]));
+  for (const Turn &t : turns) {
+    if (t.first < 0 || t.whole < 0) continue;
+    const Frame &a = frames[t.first], &b = frames[t.whole];
+    toFirst.push_back(1000 * (a.start - t.at));
+    looking.push_back(1000 * (a.end - a.start));
+    drawing.push_back(1000 * (b.start - a.end));
+    showing.push_back(1000 * (b.end - b.start));
+    if (b.presented <= 0) continue;
+    toScreen.push_back(1000 * (b.presented - b.end));
+    all.push_back(1000 * (b.presented - t.at));
+  }
+  for (auto *v : {&between, &toFirst, &looking, &drawing, &showing, &toScreen, &all})
+    std::sort(v->begin(), v->end());
+  fprintf(stderr,
+          "driver: %s: %d frames gone to, %d new pictures, %.1f a second, %.0f ms between two "
+          "(9 of 10 below %.0f, longest %.0f); of a frame: %.1f until it is looked at, %.1f "
+          "looking, %.1f (9 of 10 below %.1f) until all is there, %.1f showing, %.1f to the "
+          "screen, in all %.1f (9 of 10 below %.1f)\n",
+          what.c_str(), (int)turns.size(), (int)shown.size(),
+          shown.size() > 1 ? (shown.size() - 1) / (shown.back() - shown.front()) : 0.,
+          of(between, .5), of(between, .9), of(between, 1), of(toFirst, .5), of(looking, .5),
+          of(drawing, .5), of(drawing, .9), of(showing, .5), of(toScreen, .5), of(all, .5),
+          of(all, .9));
 }
 
 //------------------------------------------------------------------------------
@@ -591,8 +643,9 @@ public:
   void run(const S &step, std::function<void(const S &)> done) {
     const std::vector<S> a = words(step);
     const S &v             = a[0];
-    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames") {
-      timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()), done);
+    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play") {
+      timed(v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
+            v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
     if (v == "seen") {  // seen <pan|stroke> <points> <steps>: until it is on screen (seen.h)
@@ -704,6 +757,12 @@ public:
     });
   }
 
+  void goTo(int frame) {
+    if (app()->getCurrentFrame()->getFrame() == frame) return;
+    turns.push_back({now()});
+    app()->getCurrentFrame()->setFrame(frame);
+  }
+
   // Milliseconds from \p since until all of the picture has been drawn
   void whole(double since, std::function<void(double)> done) {
     if (canvas().needsDisplay || canvas().viewport->isBusy()) {
@@ -714,19 +773,20 @@ public:
   }
 
   // One event per refresh and a bit more, for as many steps
-  void timed(S what, int points, int steps, std::function<void(const S &)> done) {
+  void timed(S what, int points, int steps, double every, std::function<void(const S &)> done) {
     bringForward();
-    after(0.7, [=] { timedNow(what, points, steps, done); });
+    after(0.7, [=] { timedNow(what, points, steps, every, done); });
   }
-  void timedNow(S what, int points, int steps, std::function<void(const S &)> done) {
+  void timedNow(S what, int points, int steps, double every, std::function<void(const S &)> done) {
     frames.clear();
+    turns.clear();
     frames.reserve(steps + 10);
     lastEvent = now();
     isTiming  = true;
     if (what == "stroke") pointer(NSEventTypeLeftMouseDown, place(-points / 2, 0), 0);
     __block int i = 0;
     [NSTimer
-        scheduledTimerWithTimeInterval:0.008
+        scheduledTimerWithTimeInterval:every
                                repeats:YES
                                  block:^(NSTimer *timer) {
                                    if (i >= steps) {
@@ -761,8 +821,11 @@ public:
                                          i / 20 % 2 ? 1 / by : by);
                                    } else if (what == "frames") {
                                      // (as fast as whole pictures come)
-                                     if (!canvas().viewport->isBusy())
-                                       app()->getCurrentFrame()->setFrame(i % points);
+                                     if (!canvas().viewport->isBusy() &&
+                                         (turns.empty() || turns.back().whole >= 0))
+                                       goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
+                                   } else if (what == "play") {
+                                     goTo(i % points);
                                    } else {
                                      const double d = (i / 20 % 2 ? -1. : 1.) * points *
                                                       canvas().viewport->getDevPixRatio();

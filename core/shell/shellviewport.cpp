@@ -305,6 +305,9 @@ bool ShellViewport::draw() {
     // a tool said where: in the drawing it works on, and in no other
     image         = tool ? tool->getImage(false) : TImageP();
     changes.image = image.getPointer();
+    // (No test can tell what the flag is for: without it the empty rectangle
+    // of a drawing that has changed everywhere would stay empty when it is
+    // enlarged, and that means everywhere as well. It is here to say so.)
     if (!m_isDrawingChanged) changes.where = m_changed.enlarge(3);
   }
   m_isDrawingChanged = false;
