@@ -58,6 +58,11 @@ public:
     return TPixel32(whole(256), whole(256), whole(256),
                     whole(3) ? 255 : whole(256));
   }
+  TPixel32 again() {
+    const TPixel32 some[] = {TPixel32(200, 30, 40), TPixel32(20, 90, 220, 120),
+                             TPixel32(40, 180, 60)};
+    return some[whole(3)];
+  }
 
   TStroke *stroke() {
     const TPointD at(real(-180, 180), real(-120, 120));
@@ -213,7 +218,7 @@ public:
       what += "column " + std::to_string(column);
       TPalette *palette = m_levels[whole(m_levels.size())]->getPalette();
       if (palette && whole(4) == 0) {  // and a colour, in the same picture
-        palette->getStyle(1 + whole(3))->setMainColor(colour());
+        palette->getStyle(1 + whole(3))->setMainColor(again());
         changes.palette = palette;
         what += ", and a colour";
       }
@@ -243,7 +248,8 @@ public:
         const int n = 1 + whole(3);
         if (whole(2))  // as the style editor does it
           palette->setStyle(n, palette->getStyle(n)->clone());
-        palette->getStyle(n)->setMainColor(colour());
+        // (often one it had before)
+        palette->getStyle(n)->setMainColor(whole(3) ? again() : colour());
         if (whole(4)) changes.palette = palette;
       }
       what += "a colour of the palette";

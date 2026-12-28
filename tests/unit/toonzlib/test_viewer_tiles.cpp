@@ -8,7 +8,9 @@
 
 #include "viewer_scene_env.h"
 
+#include "tcolorstyles.h"
 #include "toonz/frozenframe.h"
+#include "toonz/levelset.h"
 #include "toonz/onionskinmask.h"
 #include "toonz/stage.h"
 #include "toonz/stageparts.h"
@@ -20,6 +22,7 @@
 #include <cmath>
 #include <map>
 #include <mutex>
+#include <random>
 #include <set>
 #include <thread>
 
@@ -352,6 +355,82 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
 }
 
 INSTANTIATE_TEST_SUITE_P(, TilesAtRandom, ::testing::Range(0, 24));
+
+//-----------------------------------------------------------------------------
+
+// The colours of every style there is, dragged and then something else
+// happens: what is noted of the outlines is late by then
+TEST_F(TilesTest, TheColoursOfEveryStyle) {
+  std::mt19937 random(11);
+  const auto whole = [&](int below) { return int(random() % below); };
+  for (const char *name : {"vector_styles", "stage_showcase",
+                           "animated_palette_pli", "animated_palette_tlv"}) {
+    SCOPED_TRACE(name);
+    load(name);
+    fit();
+    m_row = m_scene->getFrameCount() / 2;
+    ASSERT_TRUE(draw(Tiles::All));
+    m_tiles.finish();
+    std::vector<TXshSimpleLevel *> levels;
+    TLevelSet *all = m_scene->getLevelSet();
+    for (int i = 0; i < all->getLevelCount(); ++i)
+      if (TXshSimpleLevel *sl = all->getLevel(i)->getSimpleLevel())
+        if (sl->getPalette()) levels.push_back(sl);
+    ASSERT_FALSE(levels.empty());
+    int changed = 0, dragged = 0;
+    for (TXshSimpleLevel *sl : levels) {
+      TPalette *palette = sl->getPalette();
+      for (int s = 1; s < palette->getStyleCount(); ++s) {
+        const TColorStyleP first = palette->getStyle(s)->clone();
+        const auto dragTo        = [&](int param, const TPixel32 &colour) {
+          TColorStyle *style = palette->getStyle(s)->clone();
+          if (param < style->getColorParamCount())
+            style->setColorParamValue(param, colour);
+          palette->setStyle(s, style);
+          ViewerPicture::Changes changes;
+          changes.palette = palette;
+          return draw(Tiles::Some, changes);
+        };
+        const int params = std::max(1, first->getColorParamCount());
+        const int param  = whole(params);
+        for (int i = 0; i < 3; ++i, ++dragged) {
+          const int before = m_store.changed + m_store.made;
+          ASSERT_TRUE(dragTo(param, TPixel32(whole(256), whole(256), whole(256),
+                                             i == 1 ? whole(256) : 255)));
+          m_tiles.finish();
+          changed += m_store.changed + m_store.made != before;
+          check("style " + std::to_string(s) + ", step " + std::to_string(i));
+          if (HasFatalFailure()) return;
+        }
+        // another number of the style, or back to what it was: as an undo
+        TColorStyle *style = palette->getStyle(s)->clone();
+        ViewerPicture::Changes changes;
+        const int kind = whole(4);
+        if (kind == 0 && style->getParamCount() > 0 &&
+            style->getParamType(0) == TColorStyle::DOUBLE) {
+          double min, max;
+          style->getParamRange(0, min, max);
+          style->setParamValue(0, 0.5 * (min + max));
+          palette->setStyle(s, style);
+          changes.palette = palette;
+        } else {
+          delete style;
+          palette->setStyle(s, first->clone());
+          if (kind == 1) changes.palette = palette;
+          if (kind == 2)
+            changes.image = sl->getFrame(sl->getFirstFid(), false).getPointer();
+          if (kind == 2) changes.palette = palette;
+        }
+        ASSERT_TRUE(draw(changes.palette ? Tiles::Some : Tiles::All, changes));
+        m_tiles.finish();
+        check("style " + std::to_string(s) + ", then " + std::to_string(kind));
+        if (HasFatalFailure()) return;
+      }
+    }
+    EXPECT_GT(changed, 0);
+    m_tiles.clear();
+  }
+}
 
 //-----------------------------------------------------------------------------
 
