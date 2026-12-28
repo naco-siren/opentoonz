@@ -177,6 +177,7 @@ TEST_F(UndoManagerNoQt, WhatIsAddedMeanwhileComesAfterTheStep) {
       EXPECT_FALSE(m->redo());
       EXPECT_EQ(m->getUndoItem(m->getHistoryCount())->getHistoryString(),
                 L"meanwhile");
+      m->reset();  // before what the step refers to is gone
     }
 }
 
