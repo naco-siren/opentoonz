@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""What tools/brix/there.py's cases gave on two Macs: compare.py <a> <b>
+"""What tools/brix/there.py's cases gave in two runs: compare.py <a> <b>
 
 The logs (every drawing after every step, to the last bit) and the files
 written, byte by byte but for the time of day in scenes and .pli files; the
-pictures of the window, pixel by pixel. Where the title bar is not as high (28
-points in macOS 12, 32 in 26) only the canvas is compared, without its uppermost
-row, over which macOS 12 draws a line. Exit status 1 when anything is
-different."""
+pictures of the window, pixel by pixel. Where the windows are not of one size
+(the title bar is 28 points in macOS 12, 32 in 26, and there may be more or fewer
+panels) only the canvas is compared, without its uppermost row, over which macOS
+12 draws a line. Exit status 1 when anything is different."""
 
 from __future__ import annotations
 
@@ -28,7 +28,8 @@ STATUS = 24  # the height of the status bar below the canvas (one pixel to a poi
 
 def canvas(picture: np.ndarray, view: tuple[int, int]) -> np.ndarray:
     bottom = picture.shape[0] - STATUS
-    return picture[bottom - view[1] + 1:bottom, :view[0]]
+    left = picture.shape[1] - view[0]  # the panels are left of it and above
+    return picture[bottom - view[1] + 1:bottom, left:]
 
 
 def view_of(picture: Path) -> tuple[int, int] | None:

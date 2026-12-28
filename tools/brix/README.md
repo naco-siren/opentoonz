@@ -1,6 +1,8 @@
-# tools/brix：在最低版本的 macOS 上试原生壳
+# tools/brix：要开窗口的检查都在这台 Mac 上做
 
 `brix` 是所有者的 macOS 12 测试机（12.7.6，四核 i7-5775R，Intel Iris Pro 6200，2560×1080 单倍屏）。在这台 iMac 上按 `macos_min` 编好，带上要的东西拷过去跑；那边不编译，不安装。
+
+所有者在这台 iMac 上工作，测试弹出的窗口会抢走焦点，所以凡是要开窗口的（appdrive 的 35 条、原生壳的脚本、两个应用并排、真窗口里的时间）都只在 `brix` 上跑（2026-12-28 起）。那边没有应答，就说这一部分没有跑，不改在本机跑。
 
 ```bash
 tools/appkit/run.sh --build-only    # 先编好 build/noqt
@@ -10,14 +12,23 @@ tools/appkit/run.sh --build-only    # 先编好 build/noqt
 tools/brix/run.sh                   # start、cases、times 依次做，约五分钟
 ```
 
+```bash
+tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，约十五分钟
+```
+
 | | 做什么 | 怎样算过 |
 |---|---|---|
 | `start` | 原样启动（不插驱动），三个场景各开 20 秒，拍下整个屏幕 | 到时间还在，由脚本结束 |
-| `cases` | `native.py --check` 的 4 例和 `cases_native/` 的 5 份步骤；同样的在本机也跑一遍 | 与记录相同；与本机逐像素、逐字节相同（`compare.py`） |
+| `cases` | `native.py --check` 的 4 例和 `cases_native/` 的 5 份步骤 | 与记录相同；与以前某次的结果逐像素、逐字节相同（`compare.py`） |
 | `times` | `cases_shell/times.steps`：画笔、平移、缩放、换帧、播放 | 只报数 |
+| `qt` | Qt 应用的 35 条记录（`drive.py --check`） | 逐字节相同 |
+| `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
-- 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`here/` 是本机的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
+- Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
+- `both` 只有单倍的：那块屏是单倍屏。
+- 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
 - 应用用 `build/noqt` 里现在有的；`tools/`、`stuff/` 和参考工程用提交了的。
+- 本机上什么也不启动：窗口会打断正在用这台 iMac 的人。要比的是 `NT_EARLIER` 指的结果目录，不指就是上一次的。2026-12-28 之前的几次在 `here/` 里留着本机当时的结果，`NT_EARLIER=…/here` 就是与 iMac 比。
 - 退出码：0 全过；1 有没过的；3 那台机器没有应答，或者五分钟内有人动过鼠标键盘（`NT_ANYWAY=1` 照样开始）。
 - 只用那边的 `~/nexttoonz/runs/<时间>_<提交>`，和 appdrive 固定的 `/private/tmp/nt_appdrive_native`，做完都删掉。可用空间不到 25 GB 或者 `~/nexttoonz` 超过 20 GB 就不开始（`NT_FREE_GB`、`NT_LIMIT_GB`）。
 - 启动应用只经过 `tools/sandbox/run_app.py`，与本机一样。驱动由沙盒里的 `/usr/bin/env` 设变量插进去（`run_app.py --env`，`NT_DRIVE_NO_LLDB=1`），不经过 lldb，所以没有开“开发者模式”的 Mac 也行；崩溃时因此没有调用栈，要看系统的崩溃报告，或者用 `run_app.py --lldb` 再起一次（brix 2026-12-28 起开了开发者模式）。

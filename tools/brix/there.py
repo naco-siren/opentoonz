@@ -2,17 +2,17 @@
 """What tools/brix/run.sh has done on the other Mac, in the folder it sent
 (Python 3.9, which Xcode 14 has):
 
-    there.py [--here <NextToonzNative.app>] [--out <folder>] start|cases|times...
+    there.py [--out <folder>] start|cases|times|qt|both...
 
---here: for "cases" on the Mac it was built on, to compare with. The program
-is started by tools/sandbox/run_app.py only. At the end none of it is left
-running, or this says so and fails.
+The program is started by tools/sandbox/run_app.py only. At the end none of it
+is left running, or this says so and fails.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -53,15 +53,26 @@ def start(app: Path, out: Path) -> int:
     return bad
 
 
+def its_freetype(app: Path) -> None:
+    """Homebrew's is made for macOS 26 and loads a library of that; Qt wants one for its fonts, but on the Mac draws
+    text without it. MacPorts has one for this system."""
+    ours, port = app / "Contents/Frameworks/libfreetype.6.dylib", Path("/opt/local/lib/libfreetype.6.dylib")
+    if ours.exists() and int(platform.mac_ver()[0].split(".")[0]) < 26 and port.exists():
+        shutil.copyfile(port, ours)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--here", type=Path)
     ap.add_argument("--out", type=Path, default=ROOT / "out")
-    ap.add_argument("what", nargs="+", choices=("start", "cases", "times"))
+    ap.add_argument("what", nargs="+", choices=("start", "cases", "times", "qt", "both"))
     a = ap.parse_args()
-    app = (a.here or ROOT / "NextToonzNative.app").resolve()
+    app = (ROOT / "NextToonzNative.app").resolve()
     bad = 0
     a.out = a.out.resolve()
+    qt = ROOT / "NextToonz.app"
+    if qt.exists():
+        its_freetype(qt)
+        os.environ.update(NT_DRIVER=str(ROOT / "driver.dylib"))
     for what in a.what:
         out = a.out / what
         out.mkdir(parents=True, exist_ok=True)
@@ -71,16 +82,21 @@ def main() -> int:
             bad += native(app, out / "check", "--check", app, out / "check") != 0
             cases = sorted((ROOT / "tools/appdrive/cases_native").glob("*.txt"))
             bad += native(app, out / "steps", "--alone", "--ratio", 1, "--window", "1280x800", app, out / "steps", *cases) != 0
+        elif what == "qt":
+            bad += subprocess.run([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out)],
+                                  env=dict(os.environ, NT_DRIVE_NO_LLDB="1")).returncode != 0
+        elif what == "both":
+            bad += native(app, out, "--ratio", 1, qt, app, out) != 0
         else:
             bad += native(app, out, "--alone", "--ratio", 1, "--window", "2560x1000", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
-    if not a.here:
-        # (appdrive works in one fixed folder, whose path is in its logs)
-        shutil.rmtree("/private/tmp/nt_appdrive_native", ignore_errors=True)
-        left = subprocess.run(["pgrep", "-lx", "NextToonzNative"], capture_output=True, text=True).stdout
-        if left:
-            print("STILL RUNNING: " + left)
-            bad += 1
+    # (appdrive works in one fixed folder, whose path is in its logs)
+    for work in ("/private/tmp/nt_appdrive_native", "/private/tmp/nt_appdrive"):
+        shutil.rmtree(work, ignore_errors=True)
+    left = subprocess.run(["pgrep", "-lx", "NextToonz(Native)?"], capture_output=True, text=True).stdout
+    if left:
+        print("STILL RUNNING: " + left)
+        bad += 1
     return 1 if bad else 0
 
 

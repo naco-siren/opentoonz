@@ -1,8 +1,9 @@
 #!/bin/bash
-# The local full run on macOS: the three ctest suites, then every appdrive
-# case checked against its record.
+# The local full run on macOS: the three ctest suites. With --appdrive, every
+# appdrive case checked against its record as well: that opens windows, which
+# take the focus, for about half an hour. Not on a Mac somebody works at.
 #
-#   tools/full_run.sh [--no-build] [--skip-appdrive | --only-appdrive]
+#   tools/full_run.sh [--no-build] [--appdrive | --only-appdrive]
 #
 # Builds and tests, in this checkout's build/ (the presets of CMakePresets.json:
 # cmake --preset <name> makes them):
@@ -11,7 +12,7 @@
 #   dev               ctest (with Qt), ci-scripts/check_core_links.sh (the
 #                     core and the tools link no Qt, no OpenGL),
 #                     tools/macos/system_names.py (no C++ name of ours is one
-#                     of macOS too), then tools/appdrive/drive.py --check:
+#                     of macOS too); if asked, tools/appdrive/drive.py --check:
 #                     every case of tools/appdrive/cases, no "CACHE" line, each
 #                     log byte for byte its record in tools/appdrive/records;
 #                     and tools/appdrive/native.py: the AppKit program against
@@ -22,17 +23,18 @@
 # time (its sandbox path is fixed): nothing else may run appdrive meanwhile.
 # To keep the tests off the settings in use, run the suites under the write
 # protection, without a time limit, and appdrive (which has its own) after:
-#   tools/sandbox/run_app.py --timeout 0 --guard-only -- tools/full_run.sh --skip-appdrive
+#   tools/sandbox/run_app.py --timeout 0 --guard-only -- tools/full_run.sh
 #   tools/full_run.sh --only-appdrive      (what the dev preset has built)
 
 set -o pipefail  # not -u: bash 3.2 (macOS) takes an empty "$@" for unbound
-build=1 appdrive=1 suites=1
+build=1 appdrive=0 suites=1
 for a in "$@"; do
   case $a in
     --no-build) build=0 ;;
+    --appdrive) appdrive=1 ;;
     --skip-appdrive) appdrive=0 ;;
-    --only-appdrive) suites=0 ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --only-appdrive) appdrive=1 suites=0 ;;
+    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done

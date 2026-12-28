@@ -3,6 +3,7 @@
 
     tools/package_macos.py make [--build build/dev]
     tools/package_macos.py native <folder> [--build build/noqt]
+    tools/package_macos.py qt <folder> [--build build/dev]
     tools/package_macos.py check <NextToonz.app>
 
 INTERNAL: for our own machines and the test Mac, not to be given to anybody
@@ -19,7 +20,8 @@ the check, and NextToonz_INTERNAL_<commit>.zip next to it. Nothing is
 downloaded or compiled, and Homebrew's files are only read.
 
 native: NextToonzNative.app with the Homebrew libraries it loads, into a folder;
-for tools/brix, without stuff/ and the licences.
+for tools/brix, without stuff/ and the licences. qt: the same with NextToonz.app
+and Qt.
 
 check: every program and library in the bundle, whatever loads it.
     An error, exit status 1: a path that leads out of the bundle (but for the
@@ -199,12 +201,35 @@ def native(build: Path, to: Path) -> int:
     return check(app)
 
 
-def make(build: Path) -> int:
-    source = build.resolve() / "toonz/sources/toonz/NextToonz.app"
+def with_qt(build: Path, to: Path) -> tuple[Path, set[Path]]:
+    """A copy of the build's NextToonz.app in that folder, with all it loads; and where that is from."""
+    source, app = build.resolve() / "toonz/sources/toonz/NextToonz.app", to.resolve() / "NextToonz.app"
     deploy = QT / "bin/macdeployqt"
     for need in (source / "Contents/MacOS/NextToonz", deploy):
         if not need.exists():
             sys.exit(f"package_macos.py: no {need}")
+    if app.exists():
+        sys.exit(f"package_macos.py: {app} is there already")
+    subprocess.run(["cp", "-Rc", str(source), str(app)], check=True)
+    before = {f.name for f in machos(app)}
+    subprocess.run([str(deploy), str(app), "-verbose=0", "-always-overwrite",
+                    *(f"-executable={app}/Contents/MacOS/{t}" for t in TOOLS)], check=True)
+    brought = bring(app)
+    # those macdeployqt took, by their names
+    for f in machos(app):
+        if f.name not in before and "PlugIns" not in f.parts:
+            brought |= {p.resolve() for p in BREW.glob(f"opt/*/lib/{f.name}")}
+    brought.add((QT / "lib/QtCore.framework/QtCore").resolve())
+    # A changed file has no valid signature any more, which Apple's processors
+    # want of each. (The bundle as a whole cannot have one: portablestuff is
+    # not under Contents.)
+    for f in machos(app):
+        if f != app / "Contents/MacOS/NextToonz":
+            subprocess.run(["codesign", "--force", "--sign", "-", str(f)], check=True, stderr=subprocess.DEVNULL)
+    return app, brought
+
+
+def make(build: Path) -> int:
     if git("status", "--porcelain", "--untracked-files=no"):
         print("package_macos.py: this checkout has changes that are not committed", file=sys.stderr)
     commit = git("rev-parse", "--short", "HEAD")
@@ -213,8 +238,7 @@ def make(build: Path) -> int:
     if to.exists():
         sys.exit(f"package_macos.py: {to} is there already")
     to.mkdir(parents=True)
-    app = to / "NextToonz.app"
-    subprocess.run(["cp", "-Rc", str(source), str(app)], check=True)
+    app, brought = with_qt(build, to)
 
     # what is committed, not what lies about in this checkout
     archive = subprocess.Popen(["git", "-C", str(REPO), "archive", "HEAD", "stuff"], stdout=subprocess.PIPE)
@@ -230,26 +254,9 @@ def make(build: Path) -> int:
         for ts in sorted((REPO / "toonz/sources/translations" / code).glob("*.ts")):
             subprocess.run([LRELEASE, "-silent", str(ts), "-qm", str(folder / f"{ts.stem}.qm")], check=True)
 
-    before = {f.name for f in machos(app)}
-    subprocess.run([str(deploy), str(app), "-verbose=0", "-always-overwrite",
-                    *(f"-executable={app}/Contents/MacOS/{t}" for t in TOOLS)], check=True)
-    brought = bring(app)
-    # those macdeployqt took, by their names
-    for f in machos(app):
-        if f.name not in before and "PlugIns" not in f.parts:
-            brought |= {p.resolve() for p in BREW.glob(f"opt/*/lib/{f.name}")}
-    brought.add((QT / "lib/QtCore.framework/QtCore").resolve())
     without = licences(brought, stuff / "doc/LICENSE/homebrew")
     if without:
         print("no licence text in Homebrew's folder of: " + " ".join(without))
-
-    # A changed file has no valid signature any more, which Apple's processors
-    # want of each. (The bundle as a whole cannot have one: portablestuff is
-    # not under Contents.)
-    main = app / "Contents/MacOS/NextToonz"
-    for f in machos(app):
-        if f != main:
-            subprocess.run(["codesign", "--force", "--sign", "-", str(f)], check=True, stderr=subprocess.DEVNULL)
 
     status = check(app)
     if status == 0:
@@ -265,12 +272,15 @@ def main() -> int:
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("make").add_argument("--build", type=Path, default=REPO / "build/dev")
     sub.add_parser("check").add_argument("app", type=Path)
-    n = sub.add_parser("native")
-    n.add_argument("--build", type=Path, default=REPO / "build/noqt")
-    n.add_argument("to", type=Path)
+    for what, where in (("native", "build/noqt"), ("qt", "build/dev")):
+        n = sub.add_parser(what)
+        n.add_argument("--build", type=Path, default=REPO / where)
+        n.add_argument("to", type=Path)
     args = ap.parse_args()
     if args.what == "native":
         return native(args.build, args.to)
+    if args.what == "qt":
+        return check(with_qt(args.build, args.to)[0])
     return make(args.build) if args.what == "make" else check(args.app)
 
 
