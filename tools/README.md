@@ -23,6 +23,7 @@
 | `appdrive/` | 照脚本操作沙箱里的应用（格子、列、级别的编辑命令和拖动），记下每一步改了什么，用来对照两版应用的行为 | 见 `appdrive/README.md` | macOS，一个带 Qt 的构建 |
 | `sidebyside/` | 同一份脚本同时喂给官方发行版和我们的应用（各在自己的沙箱里，不用系统权限，不抢鼠标），分三层比结果：画布逐像素、存出的文件和渲染的帧、整窗截图并排存档；崩溃也是一种结果；差异分已登记和未登记 | 见 `sidebyside/README.md` | macOS，venv（numpy、Pillow），装好的官方版 |
 | `lzo/compare.sh` | `.tlv` 的压缩（`tlzo.cpp`）与 LZO 库双向互读、坏数据对照，带 ASan。链接的库是 GPL，所以只在开发机上编，编在临时目录，不进任何构建和包 | `tools/lzo/compare.sh [秒数]` | Homebrew 的 `lzo` 或 `liblzo2-dev` |
+| `macos/system_names.py` | 我们的 C++ 名字有没有和 macOS 系统库导出的撞上（撞上的会被 dyld 当成同一个，已知问题 194）。`full_run.sh` 会跑 | `python3 tools/macos/system_names.py build/dev` | macOS，Xcode 的 `dyld_info` |
 | `full_run.sh` | 本机全量（macOS）：编 `build/noqt`、`build/noqt-tsan`、`build/dev`（预设），各跑 ctest（TSan 遇错即停），再用 `appdrive/drive.py --check` 跑 appdrive 全部用例：日志里不能有 `CACHE` 行，每份与记录逐字节相同。日志在 `local/runs/full/<日期>_<提交>/`，全过才返回 0。整套一个多小时，其中 appdrive 约半小时，跑的时候别处不能再跑 appdrive | `tools/full_run.sh [--no-build] [--skip-appdrive]` | macOS，三个构建目录，venv |
 | `setup-hooks.sh` | 装夹具与基线的保护钩子（每个克隆一次） | `tools/setup-hooks.sh` | |
 

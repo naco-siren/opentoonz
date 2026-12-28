@@ -12,6 +12,7 @@
   - `tools/setup/bootstrap.sh`（自带的 libtiff、OpenCV）、`workflow_macos.yml`（libtiff）、`tools/sidebyside/build.py`（原来写 11.0）。
 - 以前没有写，编译器按本机的系统定，所有产物都是 26.0。
 - **用了 12 以后才有的接口就编不过**：`-Werror=unguarded-availability-new`。要用就放在 `@available` 里。加上以后全量编译，我们的源码里一处都没有；改成 12 以后三套构建（带 Qt、不带 Qt、TSan）全部重编，仍然没有，标准库里按系统版本限制的也没有碰到。产物也没有弱链接到更新的系统函数。
+- **按 12.0 编，程序的绑定表是旧格式，动态库的是新格式**（按 13.0 以上都是新格式）。两种格式找同名的 C++ 类型信息时规矩不同，因此露出一个老问题：我们的 `TException` 与系统库 `libFontParser` 里的同名，跨库抛出的接不住（已知问题 194，已修）。每次全量检查都用 `tools/macos/system_names.py` 查有没有别的撞名；到 Monterey 上还要再查一遍，它的系统库不同。
 - 途中查明：Homebrew 的 glew 在它的 CMake 文件里写死了命令行工具那份 SDK 的 OpenGL 路径，三个测试文件因此先从那里找系统头文件，与 Xcode 的 SDK 混着用。现在改成按名字链接 OpenGL。
 - 已有的检出要做一次：跑 `tools/setup/bootstrap.sh --tiff`，自带的 libtiff 不是按 `macos_min` 编的就会重编；不重编只是链接时有警告。
 
