@@ -4,7 +4,17 @@
 #include "shell_test_env.h"
 
 #include "timage_io.h"
+#include "tpalette.h"
+#include "tstroke.h"
+#include "tvectorimage.h"
+#include "toonz/palettecontrollercore.h"
 #include "toonz/toonzscene.h"
+#include "toonz/tpalettehandlecore.h"
+#include "toonz/txshcell.h"
+#include "toonz/txshchildlevel.h"
+#include "toonz/txsheet.h"
+#include "toonz/txshleveltypes.h"
+#include "toonz/txshsimplelevel.h"
 #include "tundo.h"
 
 #include <chrono>
@@ -556,5 +566,99 @@ TEST_F(ShellViewportTest, TheKeysNobodyWantsAreGivenBack) {
       EXPECT_FALSE(viewport.wantsKey(e)) << name << " " << key;
       EXPECT_FALSE(viewport.keyDown(e)) << name << " " << key;
     }
+  }
+}
+
+// A colour is dragged: every drawing that has it follows at once, and no
+// other is looked at before that is over
+TEST_F(ShellViewportTest, AColourThatIsDragged) {
+  ToonzScene *scene = app.getCurrentScene()->getScene();
+  TXsheet *xsh      = xsheet();
+  const auto bar    = [](double y, int style) {
+    TStroke *stroke = new TStroke(std::vector<TThickPoint>{
+        TThickPoint(-150, y, 9), TThickPoint(0, y, 9), TThickPoint(150, y, 9)});
+    stroke->setStyle(style);
+    return stroke;
+  };
+  const auto level = [&](const std::wstring &name, double y,
+                         TPalette *palette) {
+    TXshSimpleLevel *sl =
+        scene->createNewLevel(PLI_XSHLEVEL, name, TDimension(), 0)
+            ->getSimpleLevel();
+    if (palette) sl->setPalette(palette);
+    const TVectorImageP image = new TVectorImage;
+    image->setPalette(sl->getPalette());
+    image->addStroke(bar(y, 1));
+    sl->setFrame(TFrameId(1), image.getPointer());
+    return sl;
+  };
+  // its own, one more with the same, one with another; and in a sub-xsheet
+  TXshSimpleLevel *a = level(L"a", -150, nullptr);
+  TPalette *palette  = a->getPalette();
+  TXshSimpleLevel *b = level(L"b", -100, palette),
+                  *c = level(L"c", -50, nullptr), *d = level(L"d", 0, palette);
+  TXshChildLevel *child =
+      scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+  child->getXsheet()->setCell(0, 0, TXshCell(d, TFrameId(1)));
+  child->getXsheet()->updateFrameCount();
+  for (int row = 0; row < 3; ++row) {
+    int column = 0;
+    for (TXshSimpleLevel *sl : {a, b, c})
+      xsh->setCell(row, column++, TXshCell(sl, TFrameId(1)));
+    xsh->setCell(row, column, TXshCell(child, TFrameId(1)));
+  }
+  xsh->updateFrameCount();
+  // animated: another colour in the last frame
+  palette->setKeyframe(1, 0);
+  palette->setFrame(2);
+  palette->getStyle(1)->setMainColor(TPixel32(20, 220, 20));
+  palette->setKeyframe(1, 2);
+  palette->setFrame(0);
+
+  app.getCurrentColumn()->setColumnIndex(0);
+  app.getCurrentXsheet()->notifyXsheetChanged();
+  TPaletteHandleCore *handle =
+      app.getPaletteController()->getCurrentLevelPalette();
+  handle->setPalette(palette, 1);
+  const auto settle = [&] {
+    for (int i = 0; i < 2; ++i) {
+      viewport.draw();
+      viewport.finish();
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    }
+  };
+  settle();
+  for (int row = 0; row < 3; ++row) {
+    app.getCurrentFrame()->setFrame(row);
+    settle();
+    ASSERT_EQ(differences(picture(), drawnAnew()), 0) << row;
+    TRaster32P before = picture();
+    for (int i = 1; i <= 4; ++i) {
+      const int key = row == 2 ? 2 : 0;  // the one before it
+      palette->setFrame(key);
+      TColorStyle *style = palette->getStyle(1)->clone();
+      style->setMainColor(TPixel32(60 * i, 40 * row, 255 - 50 * i));
+      palette->setStyle(1, style);
+      palette->setKeyframe(1, key);
+      palette->setFrame(0);
+      handle->notifyColorStyleChanged(true);
+      ASSERT_TRUE(viewport.draw());
+      const TRaster32P now = picture();
+      EXPECT_GT(differences(now, before), 1000) << row << ", " << i;
+      EXPECT_EQ(differences(now, drawnAnew()), 0) << row << ", " << i;
+      before = now;
+    }
+    // what nothing was said of waits until it is over
+    TVectorImageP(c->getFrame(TFrameId(1), true))->addStroke(bar(60 + row, 1));
+    handle->notifyColorStyleChanged(true);
+    ASSERT_TRUE(viewport.draw());
+    EXPECT_EQ(differences(picture(), before), 0);
+    if (row == 1)
+      handle->notifyColorStyleChanged(false);
+    else
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    ASSERT_TRUE(viewport.draw());
+    EXPECT_GT(differences(picture(), before), 100);
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0);
   }
 }

@@ -479,9 +479,10 @@ struct ViewerPicture::Tiles::Imp {
                         grid.background == m_options.background &&
                         grid.meshes == m_options.meshes;
     Stage::FrameParts parts;
-    if (isSame && what == Some && changes.image) {
-      parts.m_before = &grid.parts;
-      parts.m_image  = changes.image;
+    if (isSame && what == Some && (changes.image || changes.palette)) {
+      parts.m_before  = &grid.parts;
+      parts.m_image   = changes.image;
+      parts.m_palette = changes.palette;
       if (!changes.where.isEmpty()) {
         const TRectD where =
             (TTranslation(grid.origin) * grid.view * changes.where).enlarge(3) *

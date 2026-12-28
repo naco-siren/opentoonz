@@ -306,7 +306,7 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
       }
     } else {
       const int kind = m_random.change(step, changes, what);
-      if (!changes.image) asked = Tiles::All;
+      if (!changes.image && !changes.palette) asked = Tiles::All;
       if (kind == 16) isMoving = false;
     }
     if (m_random.whole(10) == 0) {
@@ -397,7 +397,7 @@ TEST_P(TilesDragged, WhatIsBelowIsKept) {
       what  = "one below";
     } else if (kind == 3) {
       m_random.change(1, changes, what);
-      if (!changes.image) asked = Tiles::All;
+      if (!changes.image && !changes.palette) asked = Tiles::All;
     } else if (kind == 4) {
       column = m_random.whole(int(m_random.m_levels.size()));
       continue;
@@ -800,15 +800,17 @@ TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
   ASSERT_TRUE(draw(Tiles::All));
   EXPECT_FALSE(m_tiles.isBusy());
   EXPECT_FALSE(m_tiles.slowColumns().empty());
-  for (int column : m_tiles.slowColumns())
-    EXPECT_NE(random.m_levels[column]->getType(), PLI_XSHLEVEL);
+  for (int column : m_tiles.slowColumns())  // (the last may be a sub-xsheet)
+    if (column < int(random.m_levels.size()))
+      EXPECT_NE(random.m_levels[column]->getType(), PLI_XSHLEVEL);
   check("at first");
   for (int step = 0; step < 30; ++step) {
     ViewerPicture::Changes changes;
     std::string what;
     random.change(step, changes, what);
     if (step % 3 == 0) m_options.view = TTranslation(200, 100) * m_options.view;
-    ASSERT_TRUE(draw(changes.image ? Tiles::Some : Tiles::All, changes));
+    ASSERT_TRUE(draw(
+        changes.image || changes.palette ? Tiles::Some : Tiles::All, changes));
     EXPECT_FALSE(m_tiles.isBusy()) << what;
     EXPECT_LE(m_tiles.copyBytes(), threads + 2 * 400 * 260 * 4 + 1000) << what;
     check(what);

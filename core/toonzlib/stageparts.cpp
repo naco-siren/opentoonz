@@ -1,6 +1,7 @@
 #include "toonz/stageparts.h"
 
 #include "tcanvasutil.h"
+#include "timage.h"
 #include "toonz/stageplayer.h"
 
 #include <algorithm>
@@ -100,6 +101,7 @@ const FramePart *FrameParts::before(const Player &player,
 
 bool FrameParts::takeOver(const Player &player, const TImage *image) {
   if (image == m_image) return false;
+  if (m_palette && image && image->getPalette() == m_palette) return false;
   const FramePart *part = before(player, image);
   if (part) m_parts.push_back(*part);
   return part;

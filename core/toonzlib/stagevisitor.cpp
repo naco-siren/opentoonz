@@ -1065,9 +1065,15 @@ void RasterPainter::noteNode(const Node &node, const TImage *image,
   // and the pixels: where they may be others, the rest as before
   TRect look(node.m_raster->getBounds());
   const FramePart *before = m_parts->before(player, image);
-  if (before && before->m_kind == part.m_kind &&
-      before->m_size == part.m_size && !m_parts->m_where.isEmpty() &&
-      fabs(node.m_aff.det()) > 1e-6) {
+  const bool isLike =
+      before && before->m_kind == part.m_kind && before->m_size == part.m_size;
+  if (isLike && m_parts->m_palette && image != m_parts->m_image) {
+    // its colours are in m_how
+    part.m_tiles = before->m_tiles;
+    m_parts->m_parts.push_back(std::move(part));
+    return;
+  }
+  if (isLike && !m_parts->m_where.isEmpty() && fabs(node.m_aff.det()) > 1e-6) {
     part.m_tiles           = before->m_tiles;
     const TCanvasIRect &at = m_parts->m_where;
     const TRectD box =

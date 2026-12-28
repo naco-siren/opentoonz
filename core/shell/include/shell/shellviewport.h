@@ -35,6 +35,7 @@
 #endif
 
 class ShellApplication;
+class TPalette;
 class TTool;
 
 class DVAPI ShellViewport final : public TToolViewport {
@@ -207,6 +208,7 @@ private:
   std::size_t m_copyLimit           = std::size_t(256) << 20;
   ViewerPicture::Tiles::What m_what = ViewerPicture::Tiles::All;
   TRectD m_changed;  // in the scene's coordinates, when not all
+  const TPalette *m_changedPalette = nullptr;  // and this one's colours
   // The selection tool is being told of a drag: what it asks for is about its
   // drawing, and there it can be anywhere
   bool m_isDragging = false, m_isDrawingChanged = false;
@@ -237,6 +239,7 @@ private:
   TPointD toolPos(TTool *tool, const TPointD &devicePos) const;
   void updateDpiScale();
   void invalidateTool();
+  void invalidatePalette(const TPalette *palette);
   void viewMoves(const TAffine &view, bool isPan);
   void drawTool();
   void collect();

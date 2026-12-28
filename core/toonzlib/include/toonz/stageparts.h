@@ -68,10 +68,12 @@ struct DVAPI FrameParts {
   std::vector<FramePart> m_parts;
 
   // Where to look: with m_before, only at m_image in \p m_where (pixels
-  // drawn on; empty: everywhere) and at what is placed differently. The
-  // others are taken over from there.
+  // drawn on; empty: everywhere), at the images that have m_palette, whose
+  // pixels are as before, and at what is placed differently. The others are
+  // taken over from there.
   const FrameParts *m_before = nullptr;
   const TImage *m_image      = nullptr;
+  const TPalette *m_palette  = nullptr;
   TCanvasIRect m_where;
 
   //! The one of m_before that comes next, if it need not be looked at.
