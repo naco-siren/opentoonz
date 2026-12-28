@@ -27,6 +27,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <cmath>
 #include <string>
 #include <thread>
@@ -477,6 +478,38 @@ TEST(RendererWithoutQt, ARenderStartsAndEndsWhileAnotherIsDrawn) {
   EXPECT_EQ(drawn.m_failed + started.m_failed, 0);
   drawing.removePort(&drawn);
   starting.removePort(&started);
+}
+
+// Two renders with the same effect share its results by their names. Known
+// issue 192: one took a result from the pool while the other deleted it.
+// Known issue 193: each could make an image cache of its own.
+TEST(RendererWithoutQt, TwoThreadsRenderAtTheSameTime) {
+  TThread::Executor::init();
+  const int renders = 100;
+  std::vector<unsigned long> ids[2];
+  int completed[2] = {0, 0};
+  auto render      = [&](int who) {
+    TRasterFxP fx = new NoQtFrameFx;
+    for (int i = 0; i < renders; ++i) {
+      CountingPort port;
+      port.setRenderArea(TRectD(-4, -4, 4, 4));
+      TRenderer renderer(2);
+      renderer.addPort(&port);
+      ids[who].push_back(renderer.startRendering(frames(fx, 3)));
+      waitForFinished(port);
+      renderer.stopRendering(true);  // the end of it, too
+      completed[who] += int(port.m_completed.size());
+      renderer.removePort(&port);
+    }
+  };
+  std::thread other(render, 1);
+  render(0);
+  other.join();
+  EXPECT_EQ(completed[0], 3 * renders);
+  EXPECT_EQ(completed[1], 3 * renders);
+  std::set<unsigned long> different(ids[0].begin(), ids[0].end());
+  different.insert(ids[1].begin(), ids[1].end());
+  EXPECT_EQ(different.size(), 2u * renders);
 }
 
 // Known issue 149: a result is shared by its alias, which had the affine

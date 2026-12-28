@@ -102,7 +102,9 @@ private:
   friend class TCacheResource;
   friend class TCacheResourceP;
 
+  // The resource comes with a reference, which is the caller's.
   TCacheResource *getResource(const std::string &name, bool createIfNone);
+  // Gives a reference back, and deletes the resource if it was the last one.
   void releaseResource(TCacheResource *resource);
 
   void invalidateAll();

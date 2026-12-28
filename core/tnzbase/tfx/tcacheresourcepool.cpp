@@ -180,7 +180,8 @@ void TCacheResourcePool::endCachedSearch() {
 
 //! Attempts retrieval of the resource with specified name, and eventually
 //! creates it if
-//! the createIfNone parameter is set.
+//! the createIfNone parameter is set. The reference to it is taken here, while
+//! the pool is locked: without one, another thread could delete it.
 TCacheResource *TCacheResourcePool::getResource(const std::string &name,
                                                 bool createIfNone) {
   // DIAGNOSTICS_TIMER("#times.txt | getResource Overall time");
@@ -206,6 +207,7 @@ TCacheResource *TCacheResourcePool::getResource(const std::string &name,
 
   if (m_foundIterator) {
     result = m_searchIterator->second;
+    result->addRef();
 
     endCachedSearch();
     return result;
@@ -242,6 +244,7 @@ TCacheResource *TCacheResourcePool::getResource(const std::string &name,
 
     if (!resourcePath.empty() || createIfNone) {
       TCacheResource *result = new TCacheResource;
+      result->addRef();
       result->m_pos          = m_searchIterator =
           m_memResources.insert(m_searchIterator, std::make_pair(name, result));
 
@@ -269,11 +272,9 @@ TCacheResource *TCacheResourcePool::getResource(const std::string &name,
 void TCacheResourcePool::releaseResource(TCacheResource *resource) {
   TThread::MutexLocker locker(&m_memMutex);
 
-  // Re-check the resource's reference count. This is necessary since a
-  // concurrent
-  // thread may have locked the memMutex for resource retrieval BEFORE this one.
-  // If that is the case, the resource's refCount has increased back above 0.
-  if (resource->m_refCount > 0) return;
+  // A concurrent thread may have retrieved the resource before this one had
+  // the lock.
+  if (--resource->m_refCount > 0) return;
 
 #ifdef USE_SQLITE_HDPOOL
   QMutexLocker flushLocker(isHDActive() ? &m_hdPool->m_flushMutex : 0);

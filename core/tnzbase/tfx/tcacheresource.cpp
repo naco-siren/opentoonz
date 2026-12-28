@@ -231,9 +231,7 @@ inline void loadCompressed(const TFilePath &fp, TRasterP &ras,
 TCacheResourceP::TCacheResourceP(const std::string &imageName,
                                  bool createIfNone)
     : m_pointer(TCacheResourcePool::instance()->getResource(imageName,
-                                                            createIfNone)) {
-  if (m_pointer) m_pointer->addRef();
-}
+                                                            createIfNone)) {}
 
 //----------------------------------------------------------------------------
 
@@ -253,7 +251,8 @@ TCacheResourceP::~TCacheResourceP() {
 //---------------------
 
 TCacheResource::TCacheResource()
-    : m_id(cacheId++)
+    : m_refCount(0)
+    , m_id(cacheId++)
     , m_tileType(NONE)
     , m_cellsCount(0)
     , m_locksCount(0)
@@ -267,10 +266,13 @@ TCacheResource::~TCacheResource() { clear(); }
 //-----------------------------------------------------------------
 
 void TCacheResource::release() {
-  if ((--m_refCount) <= 0) {
-    // Attempt release from the resource pool
-    TCacheResourcePool::instance()->releaseResource(this);
-  }
+  // What may be the last reference is given back under the pool's lock, or
+  // another thread could take the resource from the pool, give it back and
+  // delete it before this one gets there.
+  long count = m_refCount;
+  while (count > 1)
+    if (m_refCount.compare_exchange_weak(count, count - 1)) return;
+  TCacheResourcePool::instance()->releaseResource(this);
 }
 
 //-----------------------------------------------------------------
