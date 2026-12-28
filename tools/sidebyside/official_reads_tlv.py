@@ -9,7 +9,7 @@ renders scenes three times: with the files as they are committed, with ours in
 their place (the images have to be the same, pixel for pixel), and without
 them (the images have to be others, or the scene would prove nothing). Every
 program runs through tools/sandbox/run_app.py. Needs Pillow (the venv of
-local/cache). Part of the gate for another LZO (doc/nexttoonz_macos13.md, 5).
+local/cache). Part of the gate for another LZO (doc/nexttoonz_macos_min.md, 5).
 """
 
 import argparse

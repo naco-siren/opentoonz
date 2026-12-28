@@ -27,7 +27,7 @@
 #
 # And nothing we give away holds the LZO library, which is under the GPL: the
 # .tlv files are read and written by core/tnzcore/trasterimage/tlzo.cpp
-# (doc/nexttoonz_macos13.md, section 5). Every library and program of a build
+# (doc/nexttoonz_macos_min.md, section 5). Every library and program of a build
 # is looked at for its functions, linked or inside.
 #
 # Windows's tnzcore, toonzlib and image still link Qt (known issue 103).
