@@ -54,14 +54,35 @@ summary() { grep -E "tests passed|\*\*\*(Failed|Timeout|Exception)|\((Failed|Tim
 # The brushes' very pixels (test_mypaint_strokes.cpp), recorded on an Intel Mac
 if [ "$(uname -m)" = x86_64 ]; then export NEXTTOONZ_MYPAINT_EXACT=1; fi
 
+# What a test is at when its time is nearly up: the stacks, before ctest ends it
+watch_for_hangs() {  # watch_for_hangs <build dir> <file name, without an end>
+  # (no ps: the write protection does not let it run; so a pid is counted)
+  local pid was="" now
+  while sleep 20; do
+    now=""
+    for pid in $(pgrep -f "^$1/.*--gtest_filter="); do
+      now="$now $pid "
+      # seen every 20 s for 13 minutes, and again 20 s later
+      case $(grep -o " $pid " <<< "$was" | wc -l | tr -d ' ') in
+        "${NT_HANGS_AFTER:-39}") sample "$pid" 5 -file "$2-$pid.txt" > /dev/null 2>&1 ;;
+        "$((${NT_HANGS_AFTER:-39} + 1))") sample "$pid" 5 -file "$2-$pid-later.txt" > /dev/null 2>&1 ;;
+      esac
+    done
+    # what has ended is forgotten: its number may be given to another one
+    was=$(for pid in $now; do grep -o " $pid " <<< "$was"; echo " $pid "; done)
+  done
+}
+
 suite() {  # suite <build dir> <name> <env...>
   local dir=$repo/build/$1 name=$2; shift 2
   if [ ! -d "$dir" ]; then echo "$name: no $dir"; failed="$failed $name"; return; fi
   if [ $build = 1 ]; then
     cmake --build "$dir" > "$out/$name-build.log" 2>&1 || { echo "$name: build failed, see $out/$name-build.log"; failed="$failed $name"; return; }
   fi
+  watch_for_hangs "$dir" "$out/$name-sample" & local watcher=$!
   (cd "$dir" && env "$@" ctest -j 4 --timeout 900 > "$out/$name.log" 2>&1)
   local rc=$?
+  kill $watcher 2>/dev/null; wait $watcher 2>/dev/null
   echo "$name: ctest rc $rc"; summary "$out/$name.log"
   [ $rc = 0 ] || failed="$failed $name"
 }
