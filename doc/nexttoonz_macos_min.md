@@ -42,7 +42,7 @@
 **2026-12-27 有了本机的脚本** `tools/package_macos.py`：`make` 照 CI 的步骤，从编好的应用打一个包，放进 `local/snapshots/<日期>_<提交>_package_INTERNAL/`，不下载、不重编；`check` 列出指到包外的路径（有就算失败）和最低版本高于 `macos_min` 的文件。打出来的第一个包：96 个程序和库，没有一条路径指到包外，压缩后 61 MB。把 Homebrew 的目录整个挡住（`run_app.py --hide /usr/local`），应用能启动，`tcomposer` 渲的一帧与原来的逐像素相同；没打包的那份在同样条件下起不来。
 
 - **只在本机和测试机用**，名字里带 INTERNAL：没有签名，也没有公证。
-- **还有 23 个库的最低版本高于 12**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 Monterey 上起不起得来，要有了那台机器才知道。
+- **还有 23 个库的最低版本高于 12**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 macOS 12 上只有 freetype 装不进（已知问题 198）。
 - CI 的步骤没有动；要不要改用这个脚本，等 Linux、Windows 那边的包一起定。
 
 ### 3.1 原生壳在 macOS 12.7.6 上（2026-12-28）
@@ -53,7 +53,8 @@
 - **结果相同**：4 例检查和 5 份步骤，25 份日志、791 个写出的文件、3 张画布（1280×776）与本机逐位相同。两台机器显卡不同，系统差四代，画布仍然相同，因为方格是处理器画的，显卡只搬运。
 - **不同的只有系统的外框**：标题栏矮 4 点；警告框默认的 OK 在 macOS 12 要到弹出时才加上（驱动改成照样记作 `[OK]`）。
 - **那 6 个库要的系统函数 12 上都有**：它们都是加载时一次绑定全部函数，也没有弱引用，缺一个就起不来。
-- **没有覆盖到的**：图像格式各读写一遍、声音、渲染、MyPaint 画笔。
+- **MyPaint 画笔**（2026-12-28 补）：用打包的那份 libmypaint（标着 14.0）跑测试程序，271 个 `.myb` 笔刷和一笔全彩画笔工具，像素都与本机的记录逐位相同。
+- **没有覆盖到的**：图像格式各读写一遍、声音、渲染。
 
 时间，画面 2560×976（单倍屏，像素数是 5K 那块的 18%），`stage_showcase`，跑两遍，每格是各次中位数的范围：
 

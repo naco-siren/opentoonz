@@ -115,5 +115,18 @@ if [ $appdrive = 1 ]; then
   fi
 fi
 
+# What opens windows is not run here, and not forgotten either: a merge wants it
+if [ $appdrive = 0 ]; then
+  runs=$local_root/runs/brix nine=$(git -C "$repo" rev-parse --short=9 HEAD)
+  for part in qt cases both; do
+    said="NOT RUN on this commit"
+    for r in "$runs"/*_"$nine"/result.txt; do
+      [ -f "$r" ] && grep -qx "$part" "$r" || continue
+      said="$(tail -n +1 "$r" | grep -v -x -e start -e cases -e times -e steps -e qt -e both | paste -sd, -) ($(dirname "$r"))"
+    done
+    echo "appdrive on the Mac for windows, tools/brix/run.sh $part: $said"
+  done
+fi
+
 if [ -z "$failed" ]; then echo "all passed"; exit 0; fi
 echo "failed:$failed"; exit 1

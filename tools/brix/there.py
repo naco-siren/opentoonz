@@ -2,7 +2,10 @@
 """What tools/brix/run.sh has done on the other Mac, in the folder it sent
 (Python 3.9, which Xcode 14 has):
 
-    there.py [--out <folder>] start|cases|times|qt|both...
+    there.py [--out <folder>] start|cases|times|steps|qt|both...
+
+Nothing is started while somebody is sitting here (idle.py): then the rest is
+left out and the exit status is 3.
 
 The program is started by tools/sandbox/run_app.py only. At the end none of it
 is left running, or this says so and fails.
@@ -19,8 +22,18 @@ import sys
 import time
 from pathlib import Path
 
+import idle
+
 ROOT = Path(__file__).resolve().parents[2]
 SCENES = ("stage_showcase", "vector_styles", "toonz_raster_basic")
+
+
+def done(command: list, env: dict) -> int:
+    """Its exit status, unless it stopped because somebody has come."""
+    status = subprocess.run(command, env=env).returncode
+    if status == idle.OCCUPIED:
+        raise SystemExit(status)
+    return status
 
 
 def native(app: Path, out: Path, *args) -> int:
@@ -28,13 +41,14 @@ def native(app: Path, out: Path, *args) -> int:
     more = ["--driver", str(lib)] if lib.exists() else []
     env = dict(os.environ, **({"NT_DRIVE_NO_LLDB": "1", "NT_DRIVE_NO_REPO": "1"} if lib.exists() else {}))
     out.mkdir(parents=True, exist_ok=True)
-    return subprocess.run([sys.executable, str(ROOT / "tools/appdrive/native.py"), *more, *map(str, args)], env=env).returncode
+    return done([sys.executable, str(ROOT / "tools/appdrive/native.py"), *more, *map(str, args)], env)
 
 
 def start(app: Path, out: Path) -> int:
     """Whether it comes up at all: with nothing added to it, a picture of the screen each time."""
     bad = 0
     for scene in SCENES:
+        idle.or_leave()
         with open(out / f"{scene}.log", "w") as log:
             began = time.time()
             p = subprocess.Popen([sys.executable, str(ROOT / "tools/sandbox/run_app.py"), "--timeout", "20", "--",
@@ -64,8 +78,20 @@ def its_freetype(app: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=ROOT / "out")
-    ap.add_argument("what", nargs="+", choices=("start", "cases", "times", "qt", "both"))
+    ap.add_argument("what", nargs="+", choices=("start", "cases", "times", "steps", "qt", "both"))
+    ap.add_argument("--steps", nargs="*", default=[], help="for steps: files of them, from the root")
+    ap.add_argument("--window", default="1280x800", help="for steps: the window's size inside, in points")
     a = ap.parse_args()
+    os.environ.setdefault("NT_IDLE_SECONDS", "300")
+    try:
+        return run(a)
+    finally:
+        # (appdrive works in one fixed folder, whose path is in its logs)
+        for work in ("/private/tmp/nt_appdrive_native", "/private/tmp/nt_appdrive"):
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def run(a: argparse.Namespace) -> int:
     app = (ROOT / "NextToonzNative.app").resolve()
     bad = 0
     a.out = a.out.resolve()
@@ -83,16 +109,16 @@ def main() -> int:
             cases = sorted((ROOT / "tools/appdrive/cases_native").glob("*.txt"))
             bad += native(app, out / "steps", "--alone", "--ratio", 1, "--window", "1280x800", app, out / "steps", *cases) != 0
         elif what == "qt":
-            bad += subprocess.run([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out)],
-                                  env=dict(os.environ, NT_DRIVE_NO_LLDB="1")).returncode != 0
+            bad += done([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out)],
+                        dict(os.environ, NT_DRIVE_NO_LLDB="1")) != 0
         elif what == "both":
             bad += native(app, out, "--ratio", 1, qt, app, out) != 0
+        elif what == "steps":
+            bad += native(app, out, "--alone", "--ratio", 1, "--window", a.window, app, out,
+                          *(ROOT / s for s in a.steps)) != 0
         else:
             bad += native(app, out, "--alone", "--ratio", 1, "--window", "2560x1000", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
-    # (appdrive works in one fixed folder, whose path is in its logs)
-    for work in ("/private/tmp/nt_appdrive_native", "/private/tmp/nt_appdrive"):
-        shutil.rmtree(work, ignore_errors=True)
     left = subprocess.run(["pgrep", "-lx", "NextToonz(Native)?"], capture_output=True, text=True).stdout
     if left:
         print("STILL RUNNING: " + left)

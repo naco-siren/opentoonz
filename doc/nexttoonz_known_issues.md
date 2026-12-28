@@ -246,6 +246,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 195 | `core/tnztools/rastertapetool.cpp`，`RasterTapeTool` 读“Style Index” | **已修复（2026-12-28，`wip/phase3-canvas`，输出不变）。** 胶带工具的样式编号是一个能随便打字的框，写了数字就用 `std::stoi` 读；写一个超出 `int` 的数，`std::stoi` 抛异常，没有人接，程序退出。现在超过四位的数当作不是编号：Toonz 光栅的颜色编号最大是 4095。 | 原生壳的随机选项值测试（`RandomOptions`） |
 | 196 | `core/tnztools/geometrictool.cpp`，`GeometricTool::addStroke()` | **已修复（2026-12-28，`wip/phase3-canvas`，输出不变）。** 在矢量级别上，图像不收没有大小的一笔；几何工具不看返回值，拿图里最后一笔去登记撤销。空图里没有最后一笔，读到数组外面，崩；不空的图里登记的是别人的一笔，撤销会按编号删掉它。碰得到的一种：图形选多边形，笔粗 0，开着旋转，原地点一下，再点一下放下。现在图像不收就什么也不做。测试 `AShapeOfNoSizeLeavesTheOthersAlone`。 | 同上 |
 | 197 | `core/tnzcore/tcore/tundo.cpp`，`TUndoManager::add()`、`beginBlock()` | **已修复（2026-12-28，`wip/phase3-canvas`，输出不变）。** 撤销或重做的一步正在执行时，它发的通知里如果有人登记新的一步，管理器先扔掉“可以重做”的那些，其中就有正在执行的这一步：执行到一半自己被删了。碰得到的一种：吸色工具（RGB Picker）用矩形或折线吸了颜色，还没等到图像变化的通知就按重做。ASan 报释放后使用。现在这时登记的先放在一边，执行完再加进历史：重做的那一步还在，新的排在它后面。测试 `WhatIsAddedMeanwhileComesAfterTheStep`。 | 同上，用 ASan 定位 |
+| 198 | 打包：`tools/package_macos.py qt` 带的 Homebrew 库 | **没有修，发行包之前必须解决（2026-12-28）。** 包里 23 个库标的最低系统是 14.0 或 26.0，我们说的是 12。在 macOS 12.7.6 上 22 个装得进，35 条记录也都相同；freetype 装不进：它要 `/usr/lib/libhvf.dylib`，那是 macOS 26 才有的，Qt 应用因此起不来。测试时换成那台机器上 MacPorts 的一份（`tools/brix/there.py`），包里没有解决。装得进的那些也只能说我们碰到的功能没有出错。 | 在 brix 上跑 Qt 应用的 35 条记录 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 
