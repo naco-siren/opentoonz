@@ -18,12 +18,14 @@
 #include "tnotanimatableparam.h"
 #include "trasterfx.h"
 #include "trenderer.h"
+#include "trenderresourcemanager.h"
 #include "tthread.h"
 #include "tthreadmessage.h"
 
 #include <atomic>
 #include <chrono>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <cmath>
 #include <string>
@@ -42,8 +44,7 @@ public:
     return true;
   }
   bool canHandle(const TRenderSettings &, double) override { return true; }
-  std::string getAlias(double frame,
-                       const TRenderSettings &) const override {
+  std::string getAlias(double frame, const TRenderSettings &) const override {
     return "noQtFrameFx" + std::to_string(frame);
   }
   std::string getPluginId() const override { return std::string(); }
@@ -107,9 +108,8 @@ public:
     int drawnWith[2], i = 0;
     for (int millionths : {1, 4}) {
       TTile one;
-      m_source->allocateAndCompute(one, tile.m_pos,
-                                   tile.getRaster()->getSize(), TRasterP(),
-                                   frame, place(info, millionths));
+      m_source->allocateAndCompute(one, tile.m_pos, tile.getRaster()->getSize(),
+                                   TRasterP(), frame, place(info, millionths));
       TRaster32P ras = one.getRaster();
       drawnWith[i++] = ras->pixels(0)[0].r;
     }
@@ -269,7 +269,39 @@ std::vector<TRenderer::RenderData> *frames(const TRasterFxP &fx, int count) {
   return rds;
 }
 
+// Is told of the end of each render after the ports are, as the managers of
+// the caches are, and can take its time over it.
+class SlowEndManager final : public TRenderResourceManager {
+public:
+  static TRenderResourceManagerGenerator *gen();
+  static TRenderResourceManagerGenerator *deps();
+  static std::atomic<int> s_pause;  // milliseconds
+  static std::atomic<int> s_ended;
+
+  void onRenderInstanceEnd(unsigned long) override {
+    if (!s_pause) return;
+    std::this_thread::sleep_for(std::chrono::milliseconds(s_pause));
+    ++s_ended;
+  }
+};
+std::atomic<int> SlowEndManager::s_pause(0), SlowEndManager::s_ended(0);
+
+class SlowEndManagerGenerator final : public TRenderResourceManagerGenerator {
+public:
+  TRenderResourceManager *operator()() override { return new SlowEndManager; }
+};
+
+struct SlowEnds {
+  SlowEnds() {
+    SlowEndManager::s_ended = 0;
+    SlowEndManager::s_pause = 100;
+  }
+  ~SlowEnds() { SlowEndManager::s_pause = 0; }
+};
+
 }  // namespace
+
+MANAGER_FILESCOPE_DECLARATION(SlowEndManager, SlowEndManagerGenerator)
 
 FX_IDENTIFIER(NoQtFrameFx, "nexttoonzTestNoQtFrameFx")
 FX_IDENTIFIER(AffineReadingFx, "nexttoonzTestAffineReadingFx")
@@ -332,6 +364,95 @@ TEST(RendererWithoutQt, StopRenderingWaits) {
   renderer.stopRendering(true);
   EXPECT_EQ(port.m_finished.load(), 1);
   renderer.removePort(&port);
+}
+
+// Known issue 190: the ports are told of the end of a render before its last
+// task is over with it. Whoever was told may destroy the renderer and leave
+// the program, so the renderer waits.
+TEST(RendererWithoutQt, ItsDestructorWaitsForTheEndOfTheRender) {
+  TThread::Executor::init();
+  SlowEnds slow;
+  TRasterFxP fx = new NoQtFrameFx;
+  CountingPort port;
+  port.setRenderArea(TRectD(-4, -4, 4, 4));
+  {
+    TRenderer renderer(3);
+    renderer.addPort(&port);
+    renderer.startRendering(frames(fx, 5));
+    ASSERT_TRUE(waitForFinished(port));
+    EXPECT_EQ(SlowEndManager::s_ended.load(), 0);
+    renderer.removePort(&port);
+  }
+  EXPECT_EQ(SlowEndManager::s_ended.load(), 1);
+}
+
+TEST(RendererWithoutQt, StopRenderingWaitsForTheEndOfTheRender) {
+  TThread::Executor::init();
+  SlowEnds slow;
+  TRasterFxP fx = new NoQtFrameFx;
+  CountingPort port;
+  port.setRenderArea(TRectD(-4, -4, 4, 4));
+  TRenderer renderer(3);
+  renderer.addPort(&port);
+  // in the middle of the end
+  renderer.startRendering(frames(fx, 5));
+  ASSERT_TRUE(waitForFinished(port));
+  renderer.stopRendering(true);
+  EXPECT_EQ(SlowEndManager::s_ended.load(), 1);
+  // before it
+  renderer.startRendering(frames(fx, 5));
+  renderer.stopRendering(true);
+  EXPECT_EQ(SlowEndManager::s_ended.load(), 2);
+  renderer.removePort(&port);
+}
+
+// Nothing of the render is left to the render threads: not the fx either.
+TEST(RendererWithoutQt, NothingIsHeldOnceTheRendererIsGone) {
+  TThread::Executor::init();
+  TRasterFxP fx = new NoQtFrameFx;
+  int held      = 0;
+  for (int i = 0; i < 300; ++i) {
+    CountingPort port;
+    port.setRenderArea(TRectD(-4, -4, 4, 4));
+    {
+      TRenderer renderer(3);
+      renderer.addPort(&port);
+      renderer.startRendering(frames(fx, 3));
+      while (!port.m_finished) std::this_thread::yield();
+      renderer.removePort(&port);
+    }
+    held += fx->getRefCount() != 1;
+  }
+  EXPECT_EQ(held, 0);
+}
+
+// The end of a render may be what destroys the renderer (MovieRenderer), and
+// must not wait for itself.
+TEST(RendererWithoutQt, AnEndMayDestroyItsRenderer) {
+  class Port final : public TRenderPort {
+  public:
+    std::unique_ptr<TRenderer> m_renderer;
+    std::atomic<bool> m_destroyed{false};
+    void onRenderRasterCompleted(const RenderData &) override {}
+    void onRenderFailure(const RenderData &, TException &) override {}
+    void onRenderFinished(bool) override {
+      m_renderer.reset();
+      m_destroyed = true;
+    }
+  } port;
+  TThread::Executor::init();
+  SlowEnds slow;
+  port.setRenderArea(TRectD(-4, -4, 4, 4));
+  port.m_renderer = std::make_unique<TRenderer>(2);
+  TRenderer other(*port.m_renderer);
+  other.addPort(&port);
+  other.startRendering(frames(new NoQtFrameFx, 3));
+  for (int i = 0; i < 1000 && !port.m_destroyed; ++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  ASSERT_TRUE(port.m_destroyed);
+  other.stopRendering(true);
+  EXPECT_EQ(SlowEndManager::s_ended.load(), 1);
+  other.removePort(&port);
 }
 
 // Known issue 149: a result is shared by its alias, which had the affine

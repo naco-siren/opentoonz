@@ -15,6 +15,9 @@
 //   size <w> <h>, view        the window's size; the canvas's size and view
 //   resizing <times>          seen, to and fro; the memory after
 //   look <name>               a picture of the window
+//   glance <dx> <dy> <factor> <name>
+//                             the same, of the first frame after the view has
+//                             moved by so many points and been zoomed
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
 //   frames <columns> <steps>  how long the frames took, on standard error; the
 //                             last one steps the frame, and all four say how
@@ -420,6 +423,8 @@ void report(const S &what, double untilWhole) {
   int whole = 0;
   for (const Frame &f : frames) {
     if (!f.isDrawn) continue;
+    // (one more when nothing has happened for a while: ShellViewport's kIdle)
+    if (f.start - lastEvent > 0.2) continue;
     work.push_back(1000 * (f.end - f.start));
     whole += f.isWhole;
     if (f.presented <= 0) continue;
@@ -610,6 +615,24 @@ public:
             done("");
           });
         });
+      });
+      return;
+    }
+    if (v == "glance") {
+      bringForward();
+      // (time to get ready for it)
+      after(2, [=] {
+        NTCanvasView *view = canvas();
+        const double ratio = view.viewport->getDevPixRatio(), factor = std::atof(a[3].c_str());
+        if (factor != 1) view.viewport->zoom(TPointD(0.5 * view.viewport->size().lx, 0.5 * view.viewport->size().ly), factor);
+        view.viewport->pan(ratio * TPointD(std::atof(a[1].c_str()), std::atof(a[2].c_str())));
+        [view setValue:@0 forKey:@"_waiting"];
+        [view displayLayer:view.layer];
+        // nothing else comes on screen before this returns
+        usleep(200000);
+        look(a[4]);
+        putBack();
+        done("");
       });
       return;
     }

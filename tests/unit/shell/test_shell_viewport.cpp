@@ -7,6 +7,8 @@
 #include "toonz/toonzscene.h"
 #include "tundo.h"
 
+#include <chrono>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -184,6 +186,80 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
     EXPECT_EQ(differences(picture(), drawnAnew()), 0);
   }
   viewport.setGesture(ViewerPicture::Gesture::Sharpen);
+}
+
+// While a selection is dragged only the drawing it is in is compared.
+TEST_F(ShellViewportTest, ADraggedSelectionIsWhereItIs) {
+  for (int level : {PLI_XSHLEVEL, TZP_XSHLEVEL, OVL_XSHLEVEL}) {
+    SCOPED_TRACE(level);
+    Preferences::instance()->setValue(DefLevelType, level);
+    asked.answer = DocumentHost::Answer::DontSave;
+    ASSERT_TRUE(document.newScene());
+    app.getCurrentTool()->setTool(T_Brush);
+    drawLine();
+    app.getCurrentTool()->setTool(T_Selection);
+    viewport.enter();
+    viewport.draw();
+    viewport.finish();
+    viewport.move(at(150, 150));
+    press(150, 150);
+    drag(300, 250);
+    drag(450, 330);
+    release(450, 330);
+    viewport.draw();
+    viewport.finish();
+    const TRaster32P before = picture();
+    viewport.move(at(300, 240));
+    press(300, 240);
+    for (int i = 1; i <= 8; ++i) {
+      drag(300 + 12 * i, 240 + 9 * i);
+      ASSERT_TRUE(viewport.draw());
+      viewport.finish();
+      EXPECT_GT(differences(picture(), before), 100) << i;
+      EXPECT_EQ(differences(picture(), drawnAnew()), 0) << i;
+    }
+    release(396, 312);
+    ASSERT_TRUE(viewport.draw());
+    viewport.finish();
+    EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+  }
+  Preferences::instance()->setValue(DefLevelType, PLI_XSHLEVEL);
+}
+
+// What is far away is drawn small when there is nothing else to do, and seen
+// there until the tiles have come.
+TEST_F(ShellViewportTest, APanShowsAnOverviewFirst) {
+  app.getCurrentTool()->setTool(T_Brush);
+  drawLine();
+  const auto wait = [&] {
+    // as the window does: for the tiles, and as long as the viewport says
+    for (int i = 0; i < 400; ++i) {
+      window.nextRedraw = 0;
+      const int ready   = window.ready;
+      viewport.draw();
+      if (window.nextRedraw <= 0 && ready == window.ready && i > 60) return;
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ADD_FAILURE() << "it never ends";
+  };
+  wait();
+  const int made = window.tiles.made;
+  wait();
+  EXPECT_EQ(window.tiles.made, made);  // once
+  const auto small = [&] {
+    int n = 0;
+    for (const ShellViewport::Shown &tile : viewport.shown())
+      n += !tile.isMoved;
+    return n;
+  };
+  EXPECT_EQ(small(), 0);
+  const TAffine view = viewport.getViewMatrix();
+  viewport.setViewMatrix(TTranslation(viewport.size().lx, 0) * view);
+  ASSERT_TRUE(viewport.draw());
+  EXPECT_GT(small(), 0);
+  viewport.finish();
+  EXPECT_EQ(small(), 0);
+  EXPECT_LE(differences(picture(), drawnAnew()), 50);  // see viewertiles.h
 }
 
 // The tool's handles are the new frame's when the picture is

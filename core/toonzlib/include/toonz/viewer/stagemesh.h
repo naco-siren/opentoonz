@@ -38,11 +38,12 @@ DVAPI void draw(TCanvas &canvas, TMeshImage *mi, const Stage::Player &player,
 //! The image of \p player on the mesh of \p obj's parent, deformed. (\p obj:
 //! see Stage::plasticDeformedObject().) The desktop's viewer draws this with
 //! OpenGL, from textures it keeps; here the image is drawn on the CPU, at the
-//! size it is seen, and kept in \p textures if there are any. False: there
-//! was no room in them.
+//! size it is seen, and kept in \p textures if there are any, in the
+//! \p textureSet (RasterPainter::setTextures()). False: there was no room.
 DVAPI bool drawDeformed(TCanvas &canvas, TStageObject *obj,
                         const Stage::Player &player, const TAffine &viewAff,
-                        Stage::RasterCopies *textures = nullptr);
+                        Stage::RasterCopies *textures = nullptr,
+                        int textureSet                = 0);
 
 }  // namespace StageMesh
 

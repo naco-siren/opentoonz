@@ -30,6 +30,8 @@ namespace {
 
 // Without another step for so many seconds the view is no longer being moved
 const double kSettled = 0.08;
+// Nothing has changed for so long: time for what may be needed later
+const double kIdle = 0.25;
 
 double now() {
   return std::chrono::duration<double>(
@@ -218,7 +220,12 @@ void ShellViewport::invalidateTool() {
   m_host.redraw();
 }
 
-void ShellViewport::GLInvalidateAll() { invalidateAll(); }
+void ShellViewport::GLInvalidateAll() {
+  if (!m_isDragging) return invalidateAll();
+  // only its drawing, but anywhere; once more all when the button is up
+  if (m_what != ViewerPicture::Tiles::All) m_isDrawingChanged = true;
+  invalidateTool();
+}
 
 void ShellViewport::GLInvalidateRect(const TRectD &rect) {
   if (rect.isEmpty()) return invalidateAll();
@@ -298,10 +305,12 @@ bool ShellViewport::draw() {
     // a tool said where: in the drawing it works on, and in no other
     image         = tool ? tool->getImage(false) : TImageP();
     changes.image = image.getPointer();
-    changes.where = m_changed.enlarge(3);
+    if (!m_isDrawingChanged) changes.where = m_changed.enlarge(3);
   }
+  m_isDrawingChanged = false;
   m_what    = ViewerPicture::Tiles::View;
   m_changed = TRectD();
+  if (what != ViewerPicture::Tiles::View) m_busyAt = now();
 
   // the scene's, until a tool has its own
   m_pixelSize = m_devPixRatio / std::sqrt(std::abs(m_view.det()));
@@ -321,6 +330,10 @@ bool ShellViewport::draw() {
   if (m_slowColumns != m_tiles.slowColumns()) {
     m_slowColumns = m_tiles.slowColumns();
     m_host.columnsAreSlow(m_slowColumns);
+  }
+  if (left <= 0 && m_tiles.hasIdleWork()) {
+    left = m_busyAt + kIdle - now();
+    if (left <= 0) m_tiles.doIdleWork();
   }
   if (left > 0) m_host.redrawIn(left);
   return true;
@@ -435,7 +448,7 @@ void ShellViewport::settle() {
 
 void ShellViewport::viewMoves(const TAffine &view, bool isPan) {
   m_view    = view;
-  m_movedAt = now();
+  m_movedAt = m_busyAt = now();
   if (!isPan) {
     m_isZoomed = true;
     m_panLeft  = TPointD();
@@ -642,7 +655,10 @@ void ShellViewport::move(const TMouseEvent &event) {
   tool->setViewer(this);
   const TPointD p = toolPos(tool, pos);
   if (m_button == TMouseEvent::LeftButton) {
+    m_isDragging = tool->getName() == T_Selection;
     tool->leftButtonDrag(p, event);
+    if (m_isDragging) m_isAllAfterDrag = true;
+    m_isDragging = false;
     m_isOnStroke = true;
   } else
     tool->mouseMove(p, event);
@@ -654,6 +670,8 @@ void ShellViewport::move(const TMouseEvent &event) {
 void ShellViewport::release(const TMouseEvent &event) {
   if (!m_isPressed) return;
   m_isPressed = false;
+  if (m_isAllAfterDrag) invalidateAll();
+  m_isAllAfterDrag = false;
 
   TTool *tool = currentTool();
   if (!tool || !tool->isEnabled()) {

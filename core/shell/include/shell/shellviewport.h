@@ -205,9 +205,14 @@ private:
   std::size_t m_copyLimit           = std::size_t(256) << 20;
   ViewerPicture::Tiles::What m_what = ViewerPicture::Tiles::All;
   TRectD m_changed;  // in the scene's coordinates, when not all
+  // The selection tool is being told of a drag: what it asks for is about its
+  // drawing, and there it can be anywhere
+  bool m_isDragging = false, m_isDrawingChanged = false;
+  bool m_isAllAfterDrag = false;
   // the view: when it was last moved, and whether by more than a pan
   double m_movedAt = 0;
   bool m_isZoomed  = false;
+  double m_busyAt  = 0;  // when it, or the scene, last changed
   TPointD m_panLeft;  // what no whole pixel has come of yet
   TToolPainter::Shell *m_toolText = nullptr;
   ViewerOverlay::TextPainter m_overlayText;

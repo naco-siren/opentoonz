@@ -1023,7 +1023,12 @@ MovieRenderer::MovieRenderer(ToonzScene *scene, const TFilePath &moviePath,
 
 //---------------------------------------------------------
 
-MovieRenderer::~MovieRenderer() { m_imp->release(); }
+MovieRenderer::~MovieRenderer() {
+  // The end of the render may hold the last reference and be on a render
+  // thread: the copy waits for it (see TRenderer::~TRenderer())
+  TRenderer renderer(m_imp->m_renderer);
+  m_imp->release();
+}
 
 //---------------------------------------------------------
 
