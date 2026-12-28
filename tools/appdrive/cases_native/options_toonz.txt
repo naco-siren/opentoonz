@@ -1,0 +1,32 @@
+# other options, then the tool: the size of the brush, a shape, the fill and the eraser, on a Toonz raster level
+scene stage_showcase
+pref levelType toonz
+current 0 20
+tool T_Brush
+option Hardness:=100
+option Size=4,20
+press l - -140,60 -100,80 -60,60 -20,80 20,60
+option Size=12,12
+press l - -140,30 -100,50 -60,30 -20,50 20,30
+undo
+redo
+tool T_Geometric
+option Shape:=Rectangle
+option Size:=5
+press l - -120,-90 -80,-60 -40,-30
+option Shape:=Ellipse
+press l - 20,-90 60,-60 100,-30
+tool T_Fill
+press l - -80,-60
+undo
+redo
+press l - 60,-60
+option Mode:=Lines
+press l - -120,-60
+undo
+tool T_Eraser
+option Size:=25
+press l - -60,40 -60,20 -60,0
+undo
+redo
+saveall reference_project/scenes/driven.tnz

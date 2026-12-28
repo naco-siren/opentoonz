@@ -10,6 +10,7 @@ panels) only the canvas is compared, without its uppermost row, over which macOS
 
 from __future__ import annotations
 
+import collections
 import re
 import sys
 from pathlib import Path
@@ -46,11 +47,15 @@ def main() -> int:
     names = sorted({f.relative_to(d) for d in (a, b) for f in d.rglob("*") if f.is_file() and not f.name.endswith(".app.log")})
     same = {"pictures": 0, "logs": 0, "files": 0}
     bad = 0
+    new = collections.Counter()
     for n in names:
         x, y = a / n, b / n
-        if not x.exists() or not y.exists():
+        if not x.exists():  # (of a case that is new)
+            new[n.parts[-1] if len(n.parts) < 4 else "/".join(n.parts[:4])] += 1
+            continue
+        if not y.exists():
             bad += 1
-            print(f"{n}: only in {'the second' if y.exists() else 'the first'}")
+            print(f"{n}: only in the first")
             continue
         if n.suffix == ".png" and "wrote" not in n.parts:
             p, q = (np.asarray(Image.open(f).convert("RGBA")).astype(int) for f in (x, y))
@@ -75,6 +80,8 @@ def main() -> int:
             print(f"{n}: different")
         else:
             same["logs" if n.suffix == ".txt" else "files"] += 1
+    if new:
+        print("only in the second: " + ", ".join(f"{k} ({v})" if v > 1 else k for k, v in new.items()))
     print("the same: " + ", ".join(f"{v} {k}" for k, v in same.items()) + f"; {bad} different")
     return 1 if bad or not same["logs"] else 0
 
