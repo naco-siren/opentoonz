@@ -514,6 +514,8 @@ NSModalResponse answer(NSAlert *alert, SEL) {
     buttons += "[" + title + "]";
     if (title == reply) chosen = i;
   }
+  // the one an alert gets when it has none: macOS 12 adds it only as it comes up
+  if (buttons.empty()) buttons = "[OK]";
   say(S("  ASKED ") + alert.messageText.UTF8String + " | " + alert.informativeText.UTF8String +
       " " + buttons);
   reply.clear();

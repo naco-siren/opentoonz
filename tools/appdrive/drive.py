@@ -100,11 +100,14 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | Non
     env = {"DYLD_INSERT_LIBRARIES": lib, "DRIVE_LOG": log, "DRIVE_SCENE": scene, "DRIVE_STEPS": work / "steps.txt",
            "DRIVE_WORK": work, "DRIVE_FILES": files, "DRIVE_LIMIT": limit, **(more or {})}
     # through lldb, because the system takes DYLD_INSERT_LIBRARIES away on the
-    # way through sandbox-exec
-    settings = "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items())
+    # way through sandbox-exec, and for its backtrace of a crash; where nobody
+    # may debug (tools/brix) the sandbox sets them for the program itself
+    settings = ["--lldb", "settings set target.env-vars " + " ".join(f"'{k}={v}'" for k, v in env.items()), "--lldb", "run"]
+    if os.environ.get("NT_DRIVE_NO_LLDB"):
+        settings = [f"--env={k}={v}" for k, v in env.items()]
     with open(out / f"{name}.app.log", "w") as o:
         subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(300 + limit + 60),
-                        "--lldb", settings, "--lldb", "run", "--", str(executable(app)),
+                        *settings, "--", str(executable(app)),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""
     done = text.endswith("DONE\n")

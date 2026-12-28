@@ -2,6 +2,7 @@
 """A bundle that runs without Homebrew, to carry to another Mac (macOS).
 
     tools/package_macos.py make [--build build/dev]
+    tools/package_macos.py native <folder> [--build build/noqt]
     tools/package_macos.py check <NextToonz.app>
 
 INTERNAL: for our own machines and the test Mac, not to be given to anybody
@@ -17,6 +18,9 @@ and the licences of those libraries in portablestuff/doc/LICENSE/homebrew. Then
 the check, and NextToonz_INTERNAL_<commit>.zip next to it. Nothing is
 downloaded or compiled, and Homebrew's files are only read.
 
+native: NextToonzNative.app with the Homebrew libraries it loads, into a folder;
+for tools/brix, without stuff/ and the licences.
+
 check: every program and library in the bundle, whatever loads it.
     An error, exit status 1: a path that leads out of the bundle (but for the
     system's own), something it loads that is not there.
@@ -27,6 +31,7 @@ check: every program and library in the bundle, whatever loads it.
 import argparse
 import datetime
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -92,7 +97,8 @@ def inside(path: str, m: Macho, app: Path) -> list[Path]:
 
     if path.startswith("@rpath/"):
         # a library's own and those of the program that loaded it
-        rpaths = m.rpaths + Macho(macos / "NextToonz").rpaths
+        with open(app / "Contents/Info.plist", "rb") as f:
+            rpaths = m.rpaths + Macho(macos / plistlib.load(f)["CFBundleExecutable"]).rpaths
         return [plain(r + path[len("@rpath"):]) for r in rpaths]
     return [plain(path)]
 
@@ -133,6 +139,7 @@ def change(f: Path, *args) -> None:
 def bring(app: Path) -> set[Path]:
     """Copies in what is still loaded from Homebrew, until nothing is; gives back the packages."""
     frameworks, packages = app / "Contents/Frameworks", set()
+    frameworks.mkdir(exist_ok=True)
     done: set[Path] = set()
     while todo := [f for f in machos(app) if f not in done]:
         for f in todo:
@@ -178,6 +185,18 @@ def licences(files: set[Path], to: Path) -> list[str]:
         if not texts:
             without.append(keg.parent.name)
     return without
+
+
+def native(build: Path, to: Path) -> int:
+    source, app = build.resolve() / "toonz/sources/appkit/NextToonzNative.app", to.resolve() / "NextToonzNative.app"
+    if not source.is_dir() or app.exists():
+        sys.exit(f"package_macos.py: no {source}, or {app} is there already")
+    subprocess.run(["cp", "-Rc", str(source), str(app)], check=True)
+    bring(app)
+    for f in machos(app):
+        if f.name != app.stem:  # (as make does it)
+            subprocess.run(["codesign", "--force", "--sign", "-", str(f)], check=True, stderr=subprocess.DEVNULL)
+    return check(app)
 
 
 def make(build: Path) -> int:
@@ -246,7 +265,12 @@ def main() -> int:
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("make").add_argument("--build", type=Path, default=REPO / "build/dev")
     sub.add_parser("check").add_argument("app", type=Path)
+    n = sub.add_parser("native")
+    n.add_argument("--build", type=Path, default=REPO / "build/noqt")
+    n.add_argument("to", type=Path)
     args = ap.parse_args()
+    if args.what == "native":
+        return native(args.build, args.to)
     return make(args.build) if args.what == "make" else check(args.app)
 
 

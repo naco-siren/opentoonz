@@ -189,6 +189,9 @@ def main() -> int:
                          "and a suite killed half-way looks like one that ran out of memory)")
     ap.add_argument("--lldb", action="append", metavar="COMMAND",
                     help="run it under lldb -b with these commands (repeatable)")
+    ap.add_argument("--env", action="append", metavar="NAME=VALUE", default=[],
+                    help="a variable for the program alone, set inside the sandbox (repeatable): the system takes "
+                         "DYLD_... away from what it starts itself; not with --lldb, which has target.env-vars")
     ap.add_argument("--guard-only", action="store_true",
                     help="only deny the writes; for test suites, which make their own stuff folders")
     ap.add_argument("--no-read", action="store_true", help="deny reading the protected folders too")
@@ -267,6 +270,10 @@ def main() -> int:
     check_preferences_denied(sandbox)
     print(f"run_app.py: no {'reading or ' if args.no_read else ''}writing to " + ", ".join(map(str, folders)) +
           "; none to the user's " + ("preferences and the like" if args.guard_only else "Library"), file=sys.stderr)
+    if args.env and args.lldb:
+        ap.error("--env does not go with --lldb")
+    if args.env:
+        run = ["/usr/bin/env", *args.env, *run]
     if args.lldb:
         # in batch mode a crash skips what is left of the -o commands for the -k ones
         run = ["lldb", "-b", *(x for c in args.lldb for x in ("-o", c)), "-k", "bt 40", "--", *run]
