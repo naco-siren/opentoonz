@@ -218,7 +218,7 @@ m148 的公共头文件在本仓库的 C++17 下可以编译（spike 就是这�
 
 ### 5.5 部署目标没有设
 
-`libskia.a` 的最低系统版本：macOS 两个架构是 11.0，iOS 是 26.5（等于 SDK 版本）。vcpkg 自带的三元组不设部署目标。发布构建需要自己的覆盖三元组（overlay triplet），里面写 `VCPKG_OSX_DEPLOYMENT_TARGET`，并与 OpenToonz 自己的部署目标一致。本仓库的 macOS 构建 2026-12-27 起是 13.0（`nexttoonz_macos13.md`），vcpkg 这一半仍没有做。
+`libskia.a` 的最低系统版本：macOS 两个架构是 11.0，iOS 是 26.5（等于 SDK 版本）。vcpkg 自带的三元组不设部署目标。发布构建需要自己的覆盖三元组（overlay triplet），里面写 `VCPKG_OSX_DEPLOYMENT_TARGET`，并与 OpenToonz 自己的部署目标一致。本仓库的 macOS 构建 2026-12-27 起是 13.0（`nexttoonz_macos_min.md`），vcpkg 这一半仍没有做。
 
 ### 5.6 网格没有反走样，相邻形状有接缝
 

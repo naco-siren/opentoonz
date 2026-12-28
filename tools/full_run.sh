@@ -9,7 +9,9 @@
 #   noqt              ctest, and that what a native shell links has no OpenGL
 #   noqt-tsan         ctest under TSan (halt_on_error=1)
 #   dev               ctest (with Qt), ci-scripts/check_core_links.sh (the
-#                     core and the tools link no Qt, no OpenGL), then tools/appdrive/drive.py --check:
+#                     core and the tools link no Qt, no OpenGL),
+#                     tools/macos/system_names.py (no C++ name of ours is one
+#                     of macOS too), then tools/appdrive/drive.py --check:
 #                     every case of tools/appdrive/cases, no "CACHE" line, each
 #                     log byte for byte its record in tools/appdrive/records;
 #                     and tools/appdrive/native.py: the AppKit program against
@@ -30,7 +32,7 @@ for a in "$@"; do
     --no-build) build=0 ;;
     --skip-appdrive) appdrive=0 ;;
     --only-appdrive) suites=0 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
@@ -84,6 +86,11 @@ if [ -d "$repo/build/dev" ]; then
   rc=$?
   echo "links: rc $rc"; tail -5 "$out/links.log"
   [ $rc = 0 ] || failed="$failed links"
+
+  "$repo/tools/macos/system_names.py" "$repo/build/dev" > "$out/system-names.log" 2>&1
+  rc=$?
+  echo "names of macOS: rc $rc"; tail -5 "$out/system-names.log"
+  [ $rc = 0 ] || failed="$failed system-names"
 fi
 fi  # the suites
 

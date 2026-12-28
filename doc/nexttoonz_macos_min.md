@@ -1,19 +1,20 @@
-# macOS 13：部署目标、依赖库、自带依赖的包、许可证
+# macOS 最低版本 12：部署目标、依赖库、自带依赖的包、许可证
 
-所有者 2026-12-27 定：macOS 最低支持 13（Ventura），iPadOS 仍是 15.0。这份记下构建怎么写的、还差什么。数字是 2026-12-27 在本机（Intel，macOS 26.7，Xcode 的 SDK 26.5）查的。
+所有者 2026-12-27 定：macOS 最低支持 12（Monterey），iPadOS 仍是 15.0。当天先定的是 13，后来改成 12；文件原名 `nexttoonz_macos13.md`。这份记下构建怎么写的、还差什么。数字是 2026-12-27 在本机（Intel，macOS 26.7，Xcode 的 SDK 26.5）查的。
 
-**现状一句话**：我们自己编的东西都是 13.0 了，但 Homebrew 的十几个库是按本机的系统编的，所以这个应用还不能说在 Ventura 上能跑。没有在 Ventura 上试过。
+**现状一句话**：我们自己编的东西都是 12.0 了，但 Homebrew 的十几个库是按本机的系统编的，所以这个应用还不能说在 Monterey 上能跑。没有在 Monterey 上试过。
 
 ## 1. 部署目标
 
-- 版本只写在一处：`tools/setup/versions.env` 的 `macos_min=13.0`。读它的有：
-  - `toonz/cmake/NextToonzMacOS.cmake`：在第一个 `project()` 之前设 `CMAKE_OSX_DEPLOYMENT_TARGET`，所有预设、应用、各 dylib、命令行工具、测试都一样。命令行给的 `-DCMAKE_OSX_DEPLOYMENT_TARGET=…` 优先；旧的构建目录里这一项是空的，重新配置时补上。环境变量 `MACOSX_DEPLOYMENT_TARGET` 不算数。
+- 版本只写在一处：`tools/setup/versions.env` 的 `macos_min=12.0`。读它的有：
+  - `toonz/cmake/NextToonzMacOS.cmake`：在第一个 `project()` 之前设 `CMAKE_OSX_DEPLOYMENT_TARGET`，所有预设、应用、各 dylib、命令行工具、测试都一样。命令行给的 `-DCMAKE_OSX_DEPLOYMENT_TARGET=…` 优先。改了 `macos_min`，已有的构建目录下次编译时自己跟着改并全部重编（缓存里另记一项，分得清是它填的还是命令行给的）。环境变量 `MACOSX_DEPLOYMENT_TARGET` 不算数。
   - `BundleInfo.plist.in` 的 `LSMinimumSystemVersion`：系统太旧时由系统说明，而不是启动到一半失败。
   - `tools/setup/bootstrap.sh`（自带的 libtiff、OpenCV）、`workflow_macos.yml`（libtiff）、`tools/sidebyside/build.py`（原来写 11.0）。
 - 以前没有写，编译器按本机的系统定，所有产物都是 26.0。
-- **用了 13 以后才有的接口就编不过**：`-Werror=unguarded-availability-new`。要用就放在 `@available` 里。加上以后全量编译，我们的源码里一处都没有。
+- **用了 12 以后才有的接口就编不过**：`-Werror=unguarded-availability-new`。要用就放在 `@available` 里。加上以后全量编译，我们的源码里一处都没有；改成 12 以后三套构建（带 Qt、不带 Qt、TSan）全部重编，仍然没有，标准库里按系统版本限制的也没有碰到。产物也没有弱链接到更新的系统函数。
+- **按 12.0 编，程序的绑定表是旧格式，动态库的是新格式**（按 13.0 以上都是新格式）。两种格式找同名的 C++ 类型信息时规矩不同，因此露出一个老问题：我们的 `TException` 与系统库 `libFontParser` 里的同名，跨库抛出的接不住（已知问题 194，已修）。每次全量检查都用 `tools/macos/system_names.py` 查有没有别的撞名；到 Monterey 上还要再查一遍，它的系统库不同。
 - 途中查明：Homebrew 的 glew 在它的 CMake 文件里写死了命令行工具那份 SDK 的 OpenGL 路径，三个测试文件因此先从那里找系统头文件，与 Xcode 的 SDK 混着用。现在改成按名字链接 OpenGL。
-- 已有的检出要做一次：重跑 `tools/setup/bootstrap.sh`，或者重编 `thirdparty/tiff-4.0.3`；不重编只是链接时有警告。
+- 已有的检出要做一次：跑 `tools/setup/bootstrap.sh --tiff`，自带的 libtiff 不是按 `macos_min` 编的就会重编；不重编只是链接时有警告。
 
 ## 2. 链接进来的库各自要的最低版本
 
@@ -24,24 +25,24 @@
 | 10.13 | Qt 5.15.19（框架、插件、`libQt5UiTools.a`） | Homebrew 预编译包 |
 | 10.15 | LZO 2.10（静态；2026-12-27 起不再链接） | Homebrew 预编译包 |
 | 11.0 | Skia（静态） | skia-pack |
-| 13.0 | 我们的产物，自带的 libtiff 4.0.3（静态） | 自己编 |
+| 12.0 | 我们的产物，自带的 libtiff 4.0.3（静态） | 自己编 |
 | **14.0** | libmypaint 1.6.1、gettext（libintl）、webp、libusb | Homebrew 预编译包 |
 | **26.0** | zstd | Homebrew 预编译包 |
 | **26.0** | brotli、freetype、glew、glib、jpeg-turbo、json-c、libpng、libtiff 4.7.2、lz4、md4c、pcre2、xz | Homebrew 在本机现编的 |
 | **26.0** | OpenCV 4.10（静态，连同它自带的 jpeg、png、zlib） | `bootstrap.sh` 编的 |
 
 - 直接链接的：glew、jpeg-turbo、json-c、libmypaint、libpng、lz4、OpenCV。其余经 Qt、glib、libmypaint 带进来；libtiff 4.7.2、webp、zstd、xz 只有 Qt 的图像插件要。libusb 只有佳能相机的构建用。
-- `minos` 高不等于在 13 上一定跑不了：真正挡住的是用到了 13 没有的系统函数。粗查没有看到这样的函数，但只有在 Ventura 上启动才算数。
-- OpenCV 用现在的 `bootstrap.sh` 重编就是 13.0，要重新下载它的源码（本机没有留）。
+- `minos` 高不等于在 12 上一定跑不了：真正挡住的是用到了 12 没有的系统函数。按 13 粗查过，没有看到这样的函数；按 12 没有查。只有在 Monterey 上启动才算数。
+- OpenCV 用现在的 `bootstrap.sh` 重编就是 12.0，要重新下载它的源码（本机没有留）。
 - vcpkg 现在的构建不用。它缓存里的 Skia 是 11.0，附带的 abseil、zlib、expat 是 26.0，将来若用要在自己的三元组里写部署目标（`nexttoonz_phase1_skia.md` 5.5 节）。
 - iPad：我们的产物 15.0，skia-pack 的 Skia 真机是 12.0 和 14.0，模拟器是 12.0，都够。
 
 ## 3. 把应用做成能拷走的包
 
-**2026-12-27 有了本机的脚本** `tools/package_macos.py`：`make` 照 CI 的步骤，从编好的应用打一个包，放进 `local/snapshots/<日期>_<提交>_package_INTERNAL/`，不下载、不重编；`check` 列出指到包外的路径（有就算失败）和最低版本高于 13 的文件。打出来的第一个包：96 个程序和库，没有一条路径指到包外，压缩后 61 MB。把 Homebrew 的目录整个挡住（`run_app.py --hide /usr/local`），应用能启动，`tcomposer` 渲的一帧与原来的逐像素相同；没打包的那份在同样条件下起不来。
+**2026-12-27 有了本机的脚本** `tools/package_macos.py`：`make` 照 CI 的步骤，从编好的应用打一个包，放进 `local/snapshots/<日期>_<提交>_package_INTERNAL/`，不下载、不重编；`check` 列出指到包外的路径（有就算失败）和最低版本高于 `macos_min` 的文件。打出来的第一个包：96 个程序和库，没有一条路径指到包外，压缩后 61 MB。把 Homebrew 的目录整个挡住（`run_app.py --hide /usr/local`），应用能启动，`tcomposer` 渲的一帧与原来的逐像素相同；没打包的那份在同样条件下起不来。
 
 - **只在本机和测试机用**，名字里带 INTERNAL：没有签名，也没有公证。
-- **还有 23 个库的最低版本高于 13**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 Ventura 上起不起得来，要有了那台机器才知道。
+- **还有 23 个库的最低版本高于 12**，都是 Homebrew 的：14.0 的 6 个（libintl、libmypaint、webp 的 4 个），26.0 的 17 个（GLEW、brotli 2 个、freetype、glib 2 个、jpeg、turbojpeg、json-c、lz4、lzma、md4c、pcre2 2 个、png、tiff、zstd）。在 Monterey 上起不起得来，要有了那台机器才知道。
 - CI 的步骤没有动；要不要改用这个脚本，等 Linux、Windows 那边的包一起定。
 
 下面是动手前的评估。
@@ -54,14 +55,14 @@
 
 | 事 | 说明 |
 |---|---|
-| 搬成本机能跑的脚本 | CI 那一百行搬进 `tools/`，CI 改用它；加一项检查：包里没有一条路径指到包外，没有一个文件的最低版本高于 13 |
-| 14.0 和 26.0 的库 | 主要的工作。十六个左右按 13.0 从源码重编，或者在 Ventura 上用那边的 Homebrew 装好再取。要下载源码，要所有者同意。glib 是 QtCore 要的，gettext 是 QtCore 和 libmypaint 要的（翻译画笔参数的名字），Qt 的库不重编就去不掉 glib |
+| 搬成本机能跑的脚本 | CI 那一百行搬进 `tools/`，CI 改用它；加一项检查：包里没有一条路径指到包外，没有一个文件的最低版本高于 `macos_min` |
+| 14.0 和 26.0 的库 | 主要的工作。十六个左右按 12.0 从源码重编，或者在 Monterey 上用那边的 Homebrew 装好再取。要下载源码，要所有者同意。glib 是 QtCore 要的，gettext 是 QtCore 和 libmypaint 要的（翻译画笔参数的名字），Qt 的库不重编就去不掉 glib |
 | 签名 | 现在完全没有签名。Intel 上自己用可以不签；改过路径的库在 Apple 芯片上至少要临时签名。发给别人要开发者账号和公证 |
 | 首次打开 | 从网上或隔空投送拿到的包，系统会拦一次；U 盘或局域网拷贝一般不会 |
 | ffmpeg | 是另外安装的程序，不在包里，没有它就没有 mp4 等格式 |
-| 在 Ventura 上验收 | 干净的机器，没有 Homebrew：启动、参考工程、渲染、画笔 |
+| 在 Monterey 上验收 | 干净的机器，没有 Homebrew：启动、参考工程、渲染、画笔 |
 
-最省事的第一步是不重编任何东西，先按 CI 的步骤打一个包，拿到 Ventura 上看哪几个库真的起不来，再决定重编哪些。
+最省事的第一步是不重编任何东西，先按 CI 的步骤打一个包，拿到 Monterey 上看哪几个库真的起不来，再决定重编哪些。
 
 ## 4. 许可证
 

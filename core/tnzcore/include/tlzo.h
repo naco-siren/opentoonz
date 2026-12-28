@@ -24,7 +24,7 @@
 //! documentation ("LZO stream format as understood by Linux's LZO
 //! decompressor", https://docs.kernel.org/staging/lzo.html, version 0 of the
 //! stream), which says what the bytes mean and leaves open how a compressor
-//! finds its matches. See doc/nexttoonz_macos13.md, section 5.
+//! finds its matches. See doc/nexttoonz_macos_min.md, section 5.
 namespace tlzo {
 
 //! The most bytes compress() writes for size bytes.

@@ -5,7 +5,7 @@
     tools/package_macos.py check <NextToonz.app>
 
 INTERNAL: for our own machines and the test Mac, not to be given to anybody
-(doc/nexttoonz_macos13.md: the licences, no signature, no notarisation).
+(doc/nexttoonz_macos_min.md: the licences, no signature, no notarisation).
 
 make: a copy of the build's bundle in <local>/snapshots/<date>_<commit>_package_INTERNAL/,
 with, as the packaging steps of .github/workflows/workflow_macos.yml do it:

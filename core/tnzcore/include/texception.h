@@ -15,6 +15,12 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+// Not of the global namespace: a library of macOS (libFontParser) exports a
+// class TException of its own, dyld makes one of what has the same name in
+// two libraries, and a TException thrown in one of ours was not caught as one
+// in another (doc/nexttoonz_known_issues.md, 194).
+namespace NextToonz {
+
 class DVAPI TException {
   TString m_msg;
 
@@ -24,6 +30,10 @@ public:
   virtual ~TException() {}
   virtual TString getMessage() const { return m_msg; }
 };
+
+}  // namespace NextToonz
+
+using NextToonz::TException;
 
 // DVAPI ostream& operator<<(ostream &out, const TException &e);
 

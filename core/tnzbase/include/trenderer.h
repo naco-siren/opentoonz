@@ -21,7 +21,10 @@
 
 class TRenderer;
 class TRendererImp;
+namespace NextToonz {
 class TException;
+}
+using NextToonz::TException;
 class TRenderSettings;
 class TRasterFxP;
 class TFxCacheManager;

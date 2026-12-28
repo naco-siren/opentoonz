@@ -230,6 +230,12 @@ if [ "$want_tiff" = 1 ]; then
     # as CI configures it; Homebrew's xz would be found otherwise, which the
     # iPad does not have
     tiff=$src/thirdparty/tiff-4.0.3
+    # one that was made for another macOS than $macos_min is made again
+    tiff_min=
+    if [ -n "$min_flag" ] && [ -f "$tiff/libtiff/.libs/libtiff.a" ]; then
+        tiff_min=$(otool -l "$tiff/libtiff/.libs/libtiff.a" | awk '/minos/ { print $2 }' | sort -u)
+        [ "$tiff_min" = "$macos_min" ] || (cd "$tiff" && make clean > /dev/null 2>&1) || true
+    fi
     if [ -f "$tiff/libtiff/.libs/libtiff.a" ]; then
         status libtiff "present in $tiff"
     else
