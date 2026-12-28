@@ -252,6 +252,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 201 | `core/tnztools/vectorselectiontool.cpp`，`VectorSelectionTool::onPropertyChanged()` | **已修复（2026-12-28，`wip/phase3-canvas`，输出不变）。** 选着笔画，当前级别没有了（换到空列等），再改端点、接头或尖角的选项：读空指针，崩溃。原版的代码相同；壳的随机测试 60 个种子里有 5 个碰到。现在没有当前级别就什么也不做。同一工具的 `notifyImageChanged()` 也有一处：选中整个级别变形以后换到空列，再撤销，同样崩溃，一起修了。 | 随机选项值的测试 |
 | 202 | `core/tnzcore/tvectorimage/tregion.cpp`，`TRegion::computeScanlineIntersections()` | **已修复（2026-12-28，`wip/phase3-canvas`；只有出错的那种情形输出变了）。** 一条横线穿过一个面，交点应当成对；轮廓自己相碰时会多出一个。三个用它的地方（按区域填色、栅格选区、吸色工具的折线）都两个两个地读，最后一对读到数组外面，读到什么就填到哪里，吸色工具还拿它当像素的下标。原版的代码相同，只有调试构建的断言拦着。现在多出来的那个去掉。 | 随机选项值的测试（带断言的构建） |
 | 203 | `core/tnzcore/tgeometry/tcurveutil.cpp`，`intersect(TQuadratic, TQuadratic)` | **未解决。** 两段曲线求出的“交点”，在两条曲线上的位置相差超过 0.1，撞上调试断言；普通构建里没有这道检查，会照用这个交点。140 个种子里 1 个碰到（131 号），同一个种子在调试器里没有重现，原因没有查。日常跑的 8 个种子不碰到它。 | 随机选项值的测试（带断言的构建） |
+| 204 | 原生壳的画面，`core/toonzlib/viewer/viewertiles.cpp` | **已知的限制，先接受（主会话 2026-12-28 定）。** 很重的画面里拖颜色跟不上：5K 上一列 2000 笔，或者 Toonz 栅格上面压着 9 列矢量，画面每秒只换三四次；2000 笔时主线程每步 22 毫秒，超过 8 毫秒的目标。参考工程里的场景都在每秒 40 次以上。数字和原因见 `nexttoonz_native_shell_tools.md` 8.15。 | 计时 `tiles_colour_*` |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 
