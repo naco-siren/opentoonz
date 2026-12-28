@@ -76,6 +76,7 @@ void TnzQt::nameApplication() {
 }
 
 #ifndef MACOSX
-// The macOS implementation is in windowrestoration_mac.mm.
+// The macOS implementations are in windowrestoration_mac.mm.
 void TnzQt::disableWindowStateRestoration() {}
+void TnzQt::stayOutOfTheDock() {}
 #endif

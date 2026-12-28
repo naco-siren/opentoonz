@@ -276,6 +276,7 @@ int main(int argc, char *argv[]) {
   // fonts and the shader fxs need an application object, which the engine
   // does not make (step 20f of doc/nexttoonz_core_noqt.md)
   TnzQt::disableWindowStateRestoration();
+  TnzQt::stayOutOfTheDock();
   QApplication app(argc, argv);
   TnzQt::nameApplication();
   // the object the shader fxs' context hangs from (ShadingContextManager)
