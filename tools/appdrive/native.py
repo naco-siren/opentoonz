@@ -5,6 +5,7 @@ one, side by side (macOS; doc/nexttoonz_native_shell_tools.md, 7.7).
     native.py [--ratio 1] <NextToonz.app> <NextToonzNative.app> <out> [<case>...]
     native.py --check <NextToonzNative.app> <out>
     native.py --alone [--window WxH] <NextToonzNative.app> <out> <case>...
+    native.py --only-driver <folder> <NextToonzNative.app>
 
 A case is a file of steps as drive.py's, of the steps both drivers have
 (native_driver.mm); by default all of cases_native/. Both programs write down
@@ -21,6 +22,7 @@ zoom with each of the ways to show it meanwhile (cases_shell/settled.steps): whe
 two are not the same, both stay in <local>/runs/native-settled/. --alone runs only the native one: for pictures and for times.
 
 The flags of the compiler are taken from the builds that the programs are in.
+On a Mac without the build (tools/brix): --driver.
 """
 
 from __future__ import annotations
@@ -119,7 +121,9 @@ def settled(native: Path, out: Path, lib: Path) -> bool:
         print("settled: no pictures")
         return False
     different = [f for f in others if f.read_bytes() != first.read_bytes()]
-    if different:
+    if different and os.environ.get("NT_DRIVE_NO_REPO"):
+        print(f"settled: {', '.join(f.stem for f in different)} differs from {first.stem}")
+    elif different:
         git = lambda *a: subprocess.run(["git", "-C", str(HERE), "rev-parse", *a], check=True, capture_output=True, text=True).stdout.strip()
         local = Path(os.environ.get("NEXTTOONZ_LOCAL") or Path(git("--path-format=absolute", "--git-common-dir")).parent / "local")
         kept = local / "runs/native-settled" / f"{datetime.datetime.now():%Y-%m-%d_%H%M%S}_{git('--short', 'HEAD')}"
@@ -138,11 +142,16 @@ def main() -> None:
     p.add_argument("--alone", action="store_true")
     p.add_argument("--check", action="store_true")
     p.add_argument("--seen", action="store_true", help="how long until an event is on screen, in both")
+    p.add_argument("--driver", type=Path, help="the native driver, compiled already (--only-driver)")
+    p.add_argument("--only-driver", type=Path, metavar="FOLDER", help="compile the native driver into it, and no more")
     p.add_argument("--window", help="the native window's size inside, in points, WxH")
     p.add_argument("args", nargs="+")
     a = p.parse_args()
     if a.check:
         a.alone, a.ratio, a.window = True, 1, "1280x800"
+    if a.only_driver:
+        drive.BUILD = Path(a.args[0]).resolve().parents[3]
+        return print(driver(a.only_driver.resolve()))
     if a.seen:
         return seen(*(Path(x).resolve() for x in a.args))
     qt = None if a.alone else Path(a.args.pop(0)).resolve()
@@ -152,7 +161,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as t:
         work = Path(t).resolve()
         drive.BUILD = native.parents[3]
-        libs = {"native": driver(work)}
+        libs = {"native": a.driver.resolve() if a.driver else driver(work)}
         if qt:
             drive.BUILD = qt.parents[3]
             libs["qt"] = drive.driver(work)

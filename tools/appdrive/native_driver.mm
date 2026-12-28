@@ -263,6 +263,15 @@ NSPoint place(const S &xy) {
   return place(std::atoi(xy.c_str()), std::atoi(xy.c_str() + c + 1));
 }
 
+// An event cannot be told that it is of the middle button. By way of a CGEvent
+// it can, but its place comes back changed, by up to a point on some screens.
+NSInteger middleButton(NSEvent *event, SEL) {
+  const NSEventType t = event.type;
+  return t == NSEventTypeOtherMouseDown || t == NSEventTypeOtherMouseDragged || t == NSEventTypeOtherMouseUp ? 2
+         : t == NSEventTypeRightMouseDown || t == NSEventTypeRightMouseDragged || t == NSEventTypeRightMouseUp ? 1
+                                                                                                             : 0;
+}
+
 void pointer(NSEventType type, NSPoint at, NSEventModifierFlags m, int clicks = 1) {
   // (the Hand tool takes no move that comes within 10 ms of another)
   if (!isTiming && (type == NSEventTypeMouseMoved || type == NSEventTypeLeftMouseDragged ||
@@ -293,16 +302,13 @@ void pointer(NSEventType type, NSPoint at, NSEventModifierFlags m, int clicks = 
     return [v rightMouseUp:e];
   case NSEventTypeMouseMoved:
     return [v mouseMoved:e];
-  default: {
-    // the middle one's number has to be told another way
-    CGEventRef c = CGEventCreateCopy(e.CGEvent);
-    CGEventSetIntegerValueField(c, kCGMouseEventButtonNumber, 2);
-    NSEvent *middle = [NSEvent eventWithCGEvent:c];
-    CFRelease(c);
-    if (type == NSEventTypeOtherMouseDown) return [v otherMouseDown:middle];
-    if (type == NSEventTypeOtherMouseDragged) return [v otherMouseDragged:middle];
-    return [v otherMouseUp:middle];
-  }
+  // the middle one: its number is what middleButton() says
+  case NSEventTypeOtherMouseDown:
+    return [v otherMouseDown:e];
+  case NSEventTypeOtherMouseDragged:
+    return [v otherMouseDragged:e];
+  default:
+    return [v otherMouseUp:e];
   }
 }
 
@@ -514,6 +520,8 @@ NSModalResponse answer(NSAlert *alert, SEL) {
     buttons += "[" + title + "]";
     if (title == reply) chosen = i;
   }
+  // the one an alert gets when it has none: macOS 12 adds it only as it comes up
+  if (buttons.empty()) buttons = "[OK]";
   say(S("  ASKED ") + alert.messageText.UTF8String + " | " + alert.informativeText.UTF8String +
       " " + buttons);
   reply.clear();
@@ -940,6 +948,8 @@ public:
 void stayBehind() {
   method_setImplementation(class_getInstanceMethod(objc_getClass("NSAlert"), @selector(runModal)),
                            (IMP)answer);
+  method_setImplementation(class_getInstanceMethod(NSEvent.class, @selector(buttonNumber)),
+                           (IMP)middleButton);
   for (Class c : {objc_getClass("NSSavePanel"), objc_getClass("NSOpenPanel")}) {
     class_replaceMethod(c, @selector(runModal), (IMP)answerPanel, "q@:");
     class_replaceMethod(c, @selector(URL), (IMP)answerURL, "@@:");
