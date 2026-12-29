@@ -816,23 +816,23 @@ S use(NSControl *c, const S &how, const S &what) {
     if (![c isKindOfClass:NSSlider.class]) return "no slider";
     const double from = std::atof(what.c_str()), to = std::atof(what.c_str() + what.find(',') + 1);
     const CGFloat knob = ((NSSlider *)c).knobThickness;
-    const auto at      = [&](double place) {
+    const auto at      = [=](double place) {  // (the timer keeps it)
       return NSMakePoint(b.origin.x + 0.5 * knob + place * (b.size.width - knob), middle.y);
     };
     holdTheButton();
     isButtonDown = true;
     // (and one after the other, as they come from a hand: of those that are
-    // there at once it takes the first)
+    // there at once it takes the first. And a quarter of a second after the
+    // press it goes back to where that was, until the next move: the way has to
+    // be longer. With the system's own events, "hand", it does not)
     post(NSEventTypeLeftMouseDown, c, at(from));
-    for (int i = 1; i <= 10; ++i) {
-      NSEvent *e = pointerEvent(i > 9 ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDragged, c,
-                                at(from + std::min(i, 8) / 8. * (to - from)));
-      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, i * 30 * NSEC_PER_MSEC),
-                     dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
-                       if (i > 9) isButtonDown = false;
-                       [NSApp postEvent:e atStart:NO];
-                     });
-    }
+    __block int i  = 0;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:0.04 repeats:YES block:^(NSTimer *t) {
+      ++i;
+      if (i > 9) isButtonDown = false, [t invalidate];
+      post(i > 9 ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDragged, c, at(from + std::min(i, 8) / 8. * (to - from)));
+    }];
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
   } else {
     NSTextField *f = [c isKindOfClass:NSTextField.class]
                          ? (NSTextField *)c

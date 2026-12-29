@@ -30,11 +30,11 @@ type Size Min=40
 says Size Max
   returned 40.00
 slide Size Max=0.3,0.1
-  returned 12.00
+  returned 4.00
 says Size Min
   returned 4.00
 type Size Max=nothing
-  returned 12.00
+  returned 4.00
 says Brush Tool
   returned on
 type Accuracy:=1000
@@ -43,7 +43,7 @@ click Pressure
   returned off
 press l - -50,0 0,0 50,20
   history: 3 of 3 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v5-ad3c19cb 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v5-f5ffb353 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 look panels_brush
 undo
   history: 2 of 3 1 Vector Brush Tool   Level : vec_circle  Frame : 1
