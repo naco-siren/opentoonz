@@ -115,8 +115,11 @@ def overlap(a: Path, b: Path) -> bool:
 def check_folder(folder: Path, protected: set[Path]) -> None:
     """Refuses a folder to work in that is, holds or is in a protected one, or
     has a link to one in it."""
-    links = [Path(d) / n for d, folders, files in os.walk(folder) for n in (*folders, *files) if (Path(d) / n).is_symlink()]
-    for place in (folder, *links):
+    def places():  # itself first: what is refused is not searched, it can be the whole disk
+        yield folder
+        for d, folders, files in os.walk(folder):
+            yield from (Path(d) / n for n in (*folders, *files) if (Path(d) / n).is_symlink())
+    for place in places():
         for p in sorted(protected):
             if overlap(place.resolve(), p):
                 refuse(f"{place}{'' if place.resolve() == place else f' ({place.resolve()})'} overlaps the protected {p}")
