@@ -31,15 +31,15 @@
 //                             the same, of the first frame after the view has
 //                             moved by so many points and been zoomed
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
-//   option_drag <percent> <steps>,
-//                             (the slider Size Max to and fro)
+//   option_drag <percent> <steps>, color_drag <percent> <steps>,
+//                             (the slider Size Max, or Red, to and fro)
 //   watch <0|1>               with these also: how many pictures of the canvas
 //                             the window server had
 //   frames <count> <steps>,   how long the frames took, on standard error; the
 //   play <count> <steps> <a second>
 //                             last two go round so many frames, the one as
 //                             fast as they come, the other so many a second,
-//                             and all six say how long it was until the
+//                             and all seven say how long it was until the
 //                             picture was all there
 
 #import <AppKit/AppKit.h>
@@ -949,8 +949,8 @@ public:
     const std::vector<S> a = words(step);
     const S &v             = a[0];
     if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" ||
-        v == "option_drag") {
-      timed(v == "option_drag" ? "option" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
+        v == "option_drag" || v == "color_drag") {
+      timed(v == "option_drag" ? "option" : v == "color_drag" ? "color" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
@@ -1112,7 +1112,10 @@ public:
     __block int i = 0;
     __block double all = 0, most = 0;
     NSSlider *slider =
-        what == "option" ? (NSSlider *)controlOf(canvas().window.contentView, @"Size Max") : nil;
+        what == "option" || what == "color"
+            ? (NSSlider *)controlOf(canvas().window.contentView,
+                                    what == "option" ? @"Size Max" : @"Red")
+            : nil;
     [slider setValue:@YES forKey:@"isDragging"];
     [NSTimer
         scheduledTimerWithTimeInterval:every
@@ -1122,10 +1125,13 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     else if (what != "option")
+                                     else if (!slider)
                                        canvas().viewport->settle();
                                      else {
                                        [slider setValue:@NO forKey:@"isDragging"];
+                                       // (which makes the undo of it)
+                                       if (what == "color")
+                                         [slider sendAction:slider.action to:slider.target];
                                        fprintf(
                                            stderr,
                                            "driver: the slider's action %.2f ms, %.2f at most\n",
@@ -1163,8 +1169,11 @@ public:
                                        goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
                                    } else if (what == "play") {
                                      goTo(i % points);
-                                   } else if (what == "option") {
-                                     slider.doubleValue = 0.5 + 0.005 * points * std::sin(0.1 * i);
+                                   } else if (slider) {
+                                     slider.doubleValue =
+                                         slider.minValue +
+                                         (slider.maxValue - slider.minValue) *
+                                             (0.5 + 0.005 * points * std::sin(0.1 * i));
                                      [slider sendAction:slider.action to:slider.target];
                                      const double ms = 1e3 * (now() - lastEvent);
                                      all += ms, most = std::max(most, ms);
