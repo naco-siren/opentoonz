@@ -61,6 +61,8 @@ public:
 
   // called by TSelection::enableCommand
   void enableCommand(std::string cmdId, CommandHandlerInterface *handler);
+  //! The current selection has given it something to do.
+  bool isCommandEnabled(const std::string &cmdId) const;
 
   void notifySelectionChanged();
 

@@ -5,6 +5,7 @@
 add_executable(nexttoonz_shell_tests
     shell_test_main.cpp
     shell_test_env.h
+    test_shell_commands.cpp
     test_shell_document.cpp
     test_shell_onion_skin.cpp
     test_shell_palette.cpp

@@ -5,6 +5,7 @@
 set(HEADERS
     include/shell/shellapplication.h
     include/shell/shellcellselection.h
+    include/shell/shellcommands.h
     include/shell/shelldocument.h
     include/shell/shellonionskin.h
     include/shell/shellpalette.h
@@ -18,6 +19,7 @@ set(HEADERS
 set(SOURCES
     shellapplication.cpp
     shellcellselection.cpp
+    shellcommands.cpp
     shelldocument.cpp
     shellonionskin.cpp
     shellpalette.cpp

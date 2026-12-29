@@ -59,4 +59,62 @@ TEST_F(ShellTimelineLayoutTest, FindsTheCellAtEveryPlace) {
   EXPECT_EQ(-1, layout.columnAt(layout.height()));
 }
 
+TEST_F(ShellTimelineLayoutTest, FindsWhatThePointerTakesHoldOf) {
+  typedef ShellTimeline::Grip Grip;
+  ShellTimeline line(app, nullptr);
+  const auto layerOf = [&](int column) { return line.layer(column); };
+  TXshLevel *level =
+      app.getCurrentScene()->getScene()->createNewLevel(PLI_XSHLEVEL, L"a");
+  for (int row : {2, 3, 4})
+    app.getCurrentXsheet()->getXsheet()->setCell(row, 0,
+                                                 TXshCell(level, TFrameId(1)));
+  app.getCurrentXsheet()->getXsheet()->updateFrameCount();
+  layout.fit(line, 6, 40);
+  const auto gripAt = [&](double x, double y, bool isCommandDown = false) {
+    return layout.holdAt(line, layerOf, x, y, isCommandDown).grip;
+  };
+  const double top = layout.y(0), in3 = layout.x(3) + 5;
+
+  // along the upper edge, where there is something
+  EXPECT_EQ(Grip::Block, gripAt(in3, top));
+  EXPECT_EQ(Grip::Block, gripAt(in3, top + layout.gripHeight - 0.1));
+  EXPECT_EQ(Grip::Cell, gripAt(in3, top + layout.gripHeight));
+  EXPECT_EQ(Grip::Cell, gripAt(layout.x(1) + 5, top + 1));
+  EXPECT_EQ(Grip::Cell, gripAt(in3, layout.y(1) + 1));
+  const ShellTimelineLayout::Hold hold =
+      layout.holdAt(line, layerOf, in3, top + 1, false);
+  EXPECT_EQ(3, hold.row);
+  EXPECT_EQ(0, hold.column);
+
+  // the tab is beside what is selected, and only then
+  const double after  = layout.x(5) + 0.5 * layout.tabWidth,
+               before = layout.x(2) - 0.5 * layout.tabWidth,
+               middle = top + 0.5 * layout.layerHeight + 2;
+  EXPECT_EQ(Grip::Cell, gripAt(after, middle));
+  line.press(Grip::Block, 3, 0);
+  line.release();
+  EXPECT_EQ(Grip::End, gripAt(after, middle));
+  EXPECT_EQ(Grip::Cell, gripAt(layout.x(5) + layout.tabWidth, middle));
+  EXPECT_EQ(Grip::Cell, gripAt(before, middle));
+  EXPECT_EQ(Grip::Start, gripAt(before, middle, true));
+
+  // what is taken hold of there does it
+  ASSERT_TRUE(line.press(Grip::End, 5, 0));
+  line.drag(8, 0);
+  line.release();
+  EXPECT_EQ(7, line.selection().r1);
+  EXPECT_EQ(8, line.rowCount());
+
+  // beside all of it
+  EXPECT_EQ(0, layout.holdAt(line, layerOf, -10, -10, false).row);
+  EXPECT_EQ(layout.layers - 1,
+            layout.holdAt(line, layerOf, -10, -10, false).column);
+  EXPECT_EQ(0, layout.holdAt(line, layerOf, 0, 1e4, false).column);
+
+  // of an empty cell that is selected there is nothing before it
+  line.press(Grip::Cell, 1, 0);
+  line.release();
+  EXPECT_FALSE(ShellTimelineLayout::hasStart(line, layerOf));
+}
+
 }  // namespace
