@@ -1921,8 +1921,8 @@ public:
         doFill(img, tmpPos, params, e.isShiftPressed(), sl,
                m_parent->getCurrentFid(), true);
       }
-    } else /*-- Vertically oriented line --*/
-    {
+    } else if (dy != 0) /*-- Vertically oriented line --*/
+    {  // (a click that does not move is no line, and fills nothing)
       double k = dx / dy; /*-- Slope of the line --*/
       /*-- round doesn't connect properly with negative values --*/
       int start      = std::min((int)floor(m_startPosition.y + 0.5),

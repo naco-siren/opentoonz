@@ -255,6 +255,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 204 | 原生壳的画面，`core/toonzlib/viewer/viewertiles.cpp` | **已知的限制，先接受（主会话 2026-12-28 定）。** 很重的画面里拖颜色跟不上：5K 上一列 2000 笔，或者 Toonz 栅格上面压着 9 列矢量，画面每秒只换三四次；2000 笔时主线程每步 22 毫秒，超过 8 毫秒的目标。参考工程里的场景都在每秒 40 次以上。数字和原因见 `nexttoonz_native_shell_tools.md` 8.15。 | 计时 `tiles_colour_*` |
 | 205 | `core/toonzlib/toonzscene.cpp`，`getUntitledScenesDir()` | **已修复（2026-12-28，`wip/phase3-canvas`）。** 没有系统缓存目录可用时，未命名场景的文件夹建在**当前目录**的 `temp/` 里。原生壳没有设缓存目录，一直是这样；从访达打开时当前目录是 `/`，那里写不进去。Qt 应用在缓存目录建不出来时也一样。现在与引擎的图像缓存相同，退到设置文件夹的 `cache/temp`。测试也因此互相干扰：几个进程抢同一个 `untitled`，而且留下上万个文件夹，每次新建场景都从头数一遍，随机测试慢了四五倍，在 TSan 下超时。 | `ANewSceneHasItsFolderAmongTheSettings` |
 | 206 | `core/tnztools/fullcolorerasertool.cpp` | **已修复（2026-12-28，`wip/phase3-canvas`；只有出错的那种情形变了）。** 全彩橡皮的自由线、折线、多段线三种擦法，撤销登记的是选中工具那一刻的级别，不是正在擦的级别。选工具时没有级别，撤销就崩溃；选工具以后换过级别，撤销会贴到别的级别上，擦掉的回不来。原版的代码相同，矩形擦法是对的。 | 随机选项值的测试 |
+| 207 | `core/tnztools/filltool.cpp`，`NormalLineFillTool::leftButtonUp()` | **已修复（2026-12-28，`wip/phase3-canvas`；Intel 上结果不变）。** Toonz 栅格的普通线填色，按下以后不动就松开：线的长度是 0，斜率算成“不是数”，再转成整数。Intel 上得到一个画面外的位置，什么也不填；ARM 上得到 0，会拿“不是数”的位置去填。原版的代码相同。现在明确地什么也不填。 | 随机选项值的测试（Linux 上带未定义行为检查的构建） |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 
