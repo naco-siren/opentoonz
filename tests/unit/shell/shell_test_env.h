@@ -182,6 +182,9 @@ public:
     window.forget();
     asked.answer = DocumentHost::Answer::DontSave;
     viewport.resize(TDimension(Lx, Ly), 1);
+    // (ctest starts a process for each test, the iPad one for all of them)
+    viewport.setPause();
+    viewport.setGesture(ViewerPicture::Gesture::Sharpen);
     app.getCurrentTool()->setTool(T_Hand);
     // what is drawn on an empty cell, unless a test wants another
     Preferences::instance()->setValue(DefLevelType, PLI_XSHLEVEL);

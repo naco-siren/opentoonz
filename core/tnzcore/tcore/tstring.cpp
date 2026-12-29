@@ -1067,12 +1067,13 @@ bool inQtsTable(unsigned char lead, unsigned char trail) {
 }  // namespace
 
 std::wstring fromShiftJisAsQString(const std::string &bytes) {
-  // where Qt's value is not CP932's
+  // where Qt's value is not CP932's, or not that of every system's iconv
+  // (0x817c: macOS 12's says U+2212)
   static const struct {
     unsigned short sjis;
     wchar_t code;
-  } kQtsOwnBack[] = {{0x8160, 0x301c}, {0x8161, 0x2016}, {0x8191, 0x00a2},
-                     {0x8192, 0x00a3}, {0x81ca, 0x00ac}};
+  } kQtsOwnBack[] = {{0x8160, 0x301c}, {0x8161, 0x2016}, {0x817c, 0xff0d},
+                     {0x8191, 0x00a2}, {0x8192, 0x00a3}, {0x81ca, 0x00ac}};
   const wchar_t replacement = 0xfffd;
   std::wstring out;
 #ifndef _WIN32

@@ -127,7 +127,7 @@ public:
   //! Without another step for so many seconds the view is no longer being
   //! moved; and nothing has changed for so long: time for what may be needed
   //! later. For the tests, which may be slower than the eye.
-  void setPause(double seconds, double idle = 0.25) {
+  void setPause(double seconds = 0.08, double idle = 0.25) {
     m_pause = seconds;
     m_idle  = idle;
   }

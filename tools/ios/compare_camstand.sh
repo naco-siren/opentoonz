@@ -34,7 +34,8 @@ rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"
 mkdir -p "$work/desktop" "$work/desktop_noqt" "$work/ipad"
 
 desktop() {  # desktop <the tests, or a folder with what they have written> <to>
-  if [ -d "$1" ]; then cp "$1"/* "$2"/; return; fi
+  # (only what the shell draws: other tests have left theirs there)
+  if [ -d "$1" ]; then cp "$1"/*_{640x360,fit,in,out}.bgra "$2"/; return; fi
   local program=$1
   NEXTTOONZ_CAMSTAND_DUMP=$2 NEXTTOONZ_VIEWER_DUMP=$2 QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
     "$program" --gtest_filter='BasicScenes/CamstandFrames.*:*ViewerPictures.*' | tail -1

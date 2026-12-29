@@ -260,6 +260,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 209 | Qt 应用的样式编辑器，色相的换算 | **Qt 应用未改；原生壳没有这个问题。** 只改灰色的色相，或者点在色轮上原来的位置，颜色本来不该变；换算有舍入，Qt 应用里会差 1，还记一步撤销。原生壳颜色不变，也不记（同上，2026-12-29 定）。 | 调色板的逐位对照 |
 | 210 | 关掉 CPU 光栅化以后的 OpenGL 画法，场景 `vector_styles` | **不查，记录照收（主会话 2026-12-29 定）。** macOS 12 的 Intel 驱动画很细的抗锯齿线，办法与苹果的软件渲染器不同：人字纹、小圆圈画得更实，两张图最多差 164 和 182 级。看过图，没有少画东西，原因未查。这种画法是过渡期留着的；`glfallbacks/*.macos-intel.txt` 只作那台测试机的记录。数字见 `tools/brix/README.md`。 | 换渲染器重画一遍来比 |
 | 211 | Qt 应用的文字工具历史，`core/tnztools/typetooltext.cpp` 经 `QSettings` | **Qt 应用未改；原生壳没有这个问题。** 历史存成 UTF-8 的 ini。`QSettings` 写这种文件时丢掉 U+FFFF 以外的字符（表情符号、少数生僻字），当次还看得到，下次启动就没了。不带 Qt 的读写（`TKeyValueStore::openIni()`）保留。 | 不带 Qt 的 ini 与 `QSettings` 对照 |
+| 212 | `core/tnzcore/tcore/tstring.cpp`（`fromShiftJisAsQString`，psd 图层名解码成关卡名） | **已修复（2026-12-29，`wip/phase3-palette`）。** 不带 Qt 的构建靠系统的 iconv 查 CP932，而各系统的表不全一样：macOS 12 把 `817C`（全角减号“－”）译成 U+2212，新系统和 Qt 译成 U+FF0D。所以在 macOS 12 上，图层名里有这个字的 psd，关卡名与 Qt 应用的不同。现在这个字不再问系统；全部双字节序列的结果钉在 `TString.ShiftJisIsTheSameOnEverySystem` 里，各平台都跑。反方向（按名字找图层）在 macOS 12 上与 Qt 相同，没有这个问题。 | Qt 全套第一次在 macOS 12 上跑，`PsdLayerNames.DecodedAsQtsShiftJis` |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

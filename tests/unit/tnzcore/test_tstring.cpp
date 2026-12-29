@@ -8,6 +8,7 @@
 #include <vector>
 #include <limits>
 #include <cmath>
+#include <cstdint>
 
 #include "tconvert.h"
 
@@ -150,4 +151,20 @@ TEST(TStringAsQt, NumbersAsQtWroteAndReadThem) {
   EXPECT_TRUE(matchesWildcardsAsQDir(filters, L"ſ.png"));
   EXPECT_FALSE(matchesWildcardsAsQDir(filters, L"a.pngx"));
   EXPECT_FALSE(matchesWildcardsAsQDir(filters, L"a/b.png"));
+}
+
+// The names of a psd's layers: every sequence of two bytes, as Qt's own
+// Shift-JIS has it (test_psd_layer_names.cpp compares the two). Most of it is
+// the system's iconv, and those do not all agree.
+TEST(TString, ShiftJisIsTheSameOnEverySystem) {
+  EXPECT_EQ(fromShiftJisAsQString("\x81\x7c"), L"\xff0d");  // not macOS 12's
+  std::uint64_t hash = 14695981039346656037u;
+  for (int a = 0; a < 256; ++a)
+    for (int b = 0; b < 256; ++b) {
+      std::wstring text = fromShiftJisAsQString({char(a), char(b)});
+      text += L'\n';
+      for (const wchar_t c : text)
+        hash = (hash ^ std::uint64_t(c)) * 1099511628211u;
+    }
+  EXPECT_EQ(hash, 5153364810829278489u);
 }
