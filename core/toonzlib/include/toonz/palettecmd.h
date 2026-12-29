@@ -104,6 +104,16 @@ DVAPI void renamePalettePage(TPaletteHandleCore *paletteHandle, int pageIndex,
 DVAPI void renamePaletteStyle(TPaletteHandleCore *paletteHandle,
                               const std::wstring &newName);
 
+/*!
+  Notes that a style of the handle's palette was \b oldStyle and is \b newStyle
+  now: color, parameters, name and whether it was edited after being linked to
+  the studio palette. The style is not changed here: who drags a color changes
+  it at every step, and calls this once at the end.
+*/
+DVAPI void addStyleChangedUndo(TPaletteHandleCore *paletteHandle, int styleId,
+                               const TColorStyle &oldStyle,
+                               const TColorStyle &newStyle);
+
 /* called in ColorModelViewer::pick() - move selected style after current style */
 DVAPI void organizePaletteStyle(TPaletteHandleCore *paletteHandle, int styleId,
                                 const TColorStyle::PickedPosition &point,

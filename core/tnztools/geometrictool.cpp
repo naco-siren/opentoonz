@@ -1768,7 +1768,14 @@ void GeometricTool::addStroke() {
       ImageUtils::getFillingInformationOverlappingArea(vi, *fillInformation,
                                                        stroke->getBBox());
 
-      vi->addStroke(stroke);
+      if (vi->addStroke(stroke) < 0) {
+        // of no size: the image does not take it, and the last stroke, which
+        // the undo would be of, is another one or none
+        delete fillInformation;
+        delete stroke;
+        m_active = false;
+        return;
+      }
 
       TUndoManager::manager()->add(new UndoPencil(
           vi->getStroke(vi->getStrokeCount() - 1), fillInformation, sl, id,

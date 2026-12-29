@@ -28,7 +28,7 @@ Python, OpenCV and Skia come from `local/cache` (`tools/setup/bootstrap.sh`;
 | `unit/tnzglcanvas/` | Tests of the OpenGL canvas backend (`tnzglcanvas`) and of how far it agrees with the Skia one. Built with `WITH_CANVAS_GL_TESTS` (the presets `dev`, `dev-debug` and `asan`, so also in the Sanitizers job): they need an OpenGL context. |
 | `layout/` | Test of the layout (`doc/nexttoonz_layout.md`, step 9); ctest `layout.core_include_dirs` fails if a core library (`core/`) has a folder of the repository outside `core/` and `thirdparty/` on its include path, such as the UI libraries' headers in `toonz/sources/include`. |
 | `hooks/` | Test of the git hooks that guard the fixtures (`.githooks/`, see "Protected fixtures"); ctest `hooks.fixture_guard`. |
-| `ios/ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator; used by the `run_ios.sh` of `unit/tnzcanvas/` and `unit/tnzskia/`, and by `unit/tnzcore/run_ios_noqt.sh`. |
+| `ios/ios_gtest.sh` | Builds a GoogleTest binary for iPadOS with Xcode's clang and runs it in the iPad simulator of another Mac (`tools/ios/simulator.sh`; on GitHub, of the same one); used by the `run_ios.sh` of `unit/tnzcanvas/` and `unit/tnzskia/`, and by `unit/tnzcore/run_ios_noqt.sh`. |
 
 ## Unit tests
 
@@ -74,7 +74,8 @@ cmake --build --preset noqt && (cd build/noqt && ctest)
 
 `unit/tnzcore/run_ios_noqt.sh <simulator|device> <googletest source dir> <work dir> <skia dir, or - for the cache's>`
 builds the same sources and tests for iPadOS (with `ios_gtest.sh`, reading
-the two lists from the CMake files) and runs them in the iPad simulator.
+the two lists from the CMake files) and runs them in the iPad simulator, by
+default on the Mac `brix` (`tools/brix/README.md`).
 
 There is no Qt include directory in that build, so a listed source that
 reaches a Qt header through any include fails to compile, and the library

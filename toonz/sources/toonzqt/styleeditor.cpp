@@ -5,7 +5,6 @@
 // TnzQt includes
 #include "toonzqt/gutil.h"
 #include "toonzqt/filefield.h"
-#include "historytypes.h"
 #include "toonzqt/lutcalibrator.h"
 
 // TnzLib includes
@@ -13,6 +12,7 @@
 #include "toonz/txshlevelhandle.h"
 #include "toonz/toonzfolders.h"
 #include "toonz/cleanupcolorstyles.h"
+#include "toonz/palettecmd.h"
 #include "toonz/palettecontroller.h"
 #include "toonz/imagestyles.h"
 #include "toonz/txshsimplelevel.h"
@@ -25,7 +25,6 @@
 #include "tconvert.h"
 #include "tfiletype.h"
 #include "tsystem.h"
-#include "tundo.h"
 #include "tcolorstyles.h"
 #include "tpalette.h"
 #include "tpixel.h"
@@ -71,89 +70,6 @@ TEnv::IntVar StyleEditorColorSliderAppearance(
     "StyleEditorColorSliderAppearance", RelativeColoredTriangleHandle);
 
 using namespace StyleEditorGUI;
-
-//*****************************************************************************
-//    UndoPaletteChange  definition
-//*****************************************************************************
-
-namespace {
-
-class UndoPaletteChange final : public TUndo {
-  TPaletteHandle *m_paletteHandle;
-  TPaletteP m_palette;
-
-  int m_styleId;
-  const TColorStyleP m_oldColor, m_newColor;
-
-  std::wstring m_oldName, m_newName;
-
-  bool m_oldEditedFlag, m_newEditedFlag;
-
-  int m_frame;
-
-public:
-  UndoPaletteChange(TPaletteHandle *paletteHandle, int styleId,
-                    const TColorStyle &oldColor, const TColorStyle &newColor)
-      : m_paletteHandle(paletteHandle)
-      , m_palette(paletteHandle->getPalette())
-      , m_styleId(styleId)
-      , m_oldColor(oldColor.clone())
-      , m_newColor(newColor.clone())
-      , m_oldName(oldColor.getName())
-      , m_newName(newColor.getName())
-      , m_frame(m_palette->getFrame())
-      , m_oldEditedFlag(oldColor.getIsEditedFlag())
-      , m_newEditedFlag(newColor.getIsEditedFlag()) {}
-
-  void undo() const override {
-    m_palette->setStyle(m_styleId, m_oldColor->clone());
-    m_palette->getStyle(m_styleId)->setIsEditedFlag(m_oldEditedFlag);
-    m_palette->getStyle(m_styleId)->setName(m_oldName);
-
-    if (m_palette->isKeyframe(m_styleId, m_frame))
-      m_palette->setKeyframe(m_styleId, m_frame);
-
-    // don't change the dirty flag. because m_palette may not the current
-    // palette when undo executed
-    m_paletteHandle->notifyColorStyleChanged(false, false);
-  }
-
-  void redo() const override {
-    m_palette->setStyle(m_styleId, m_newColor->clone());
-    m_palette->getStyle(m_styleId)->setIsEditedFlag(m_newEditedFlag);
-    m_palette->getStyle(m_styleId)->setName(m_newName);
-
-    if (m_palette->isKeyframe(m_styleId, m_frame))
-      m_palette->setKeyframe(m_styleId, m_frame);
-
-    // don't change the dirty flag. because m_palette may not the current
-    // palette when undo executed
-    m_paletteHandle->notifyColorStyleChanged(false, false);
-  }
-
-  // imprecise - depends on the style
-  int getSize() const override {
-    return sizeof(*this) + 2 * sizeof(TColorStyle *);
-  }
-
-  std::wstring getHistoryString() override {
-    return (QObject::tr(
-               "Change Style   Palette : %1  Style#%2  [R%3 G%4 B%5] -> [R%6 "
-               "G%7 B%8]")
-        .arg(QString::fromStdWString(m_palette->getPaletteName()))
-        .arg(QString::number(m_styleId))
-        .arg(m_oldColor->getMainColor().r)
-        .arg(m_oldColor->getMainColor().g)
-        .arg(m_oldColor->getMainColor().b)
-        .arg(m_newColor->getMainColor().r)
-        .arg(m_newColor->getMainColor().g)
-        .arg(m_newColor->getMainColor().b)).toStdWString();
-  }
-
-  int getHistoryType() override { return HistoryType::Palette; }
-};
-
-}  // namespace
 
 //*****************************************************************************
 //    ColorModel  implementation
@@ -3728,8 +3644,8 @@ void StyleEditor::copyEditedStyleToPalette(bool isDragging) {
       // do not register undo if the edited color is special one (e.g. changing
       // the ColorField in the fx settings)
       if (palette->getPaletteName() != L"EmptyColorFieldPalette")
-        TUndoManager::manager()->add(new UndoPaletteChange(
-            m_paletteHandle, styleIndex, *m_oldStyle, *m_editedStyle));
+        PaletteCmd::addStyleChangedUndo(m_paletteHandle, styleIndex,
+                                        *m_oldStyle, *m_editedStyle);
     }
 
     setOldStyleToStyle(m_editedStyle.getPointer());
@@ -3992,8 +3908,8 @@ void StyleEditor::selectStyle(const TColorStyle &newStyle) {
       m_editedStyle->setIsEditedFlag(true);
 
     // Apply new style, if required
-    TUndoManager::manager()->add(new UndoPaletteChange(
-        m_paletteHandle, styleIndex, *m_oldStyle, *m_editedStyle));
+    PaletteCmd::addStyleChangedUndo(m_paletteHandle, styleIndex, *m_oldStyle,
+                                    *m_editedStyle);
 
     palette->setStyle(styleIndex, m_editedStyle->clone());
 

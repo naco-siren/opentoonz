@@ -494,8 +494,7 @@ TRegion *TVectorImage::getRegion(TRegionId regId) const {
 //-----------------------------------------------------------------------------
 
 TRegion *TVectorImage::Imp::getRegion(TRegionId regId, int index) const {
-  assert(index != -1);
-  if (index == -1) return 0;
+  if (index == -1) return 0;  // (its stroke is gone)
 
   assert(index < (int)m_strokes.size());
   if (index >= (int)m_strokes.size()) return 0;

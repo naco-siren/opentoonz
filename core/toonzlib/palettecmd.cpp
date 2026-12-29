@@ -1197,6 +1197,83 @@ void PaletteCmd::renamePaletteStyle(TPaletteHandleCore *paletteHandle,
 }
 
 //=============================================================================
+// addStyleChangedUndo
+//-----------------------------------------------------------------------------
+
+namespace {
+
+class StyleChangedUndo final : public TUndo {
+  TPaletteHandleCore *m_paletteHandle;
+  TPaletteP m_palette;
+  int m_styleId;
+  const TColorStyleP m_oldStyle, m_newStyle;
+  const std::wstring m_oldName, m_newName;
+  const bool m_oldEditedFlag, m_newEditedFlag;
+  const int m_frame;
+
+  void set(const TColorStyleP &style, const std::wstring &name,
+           bool isEdited) const {
+    m_palette->setStyle(m_styleId, style->clone());
+    m_palette->getStyle(m_styleId)->setIsEditedFlag(isEdited);
+    m_palette->getStyle(m_styleId)->setName(name);
+
+    if (m_palette->isKeyframe(m_styleId, m_frame))
+      m_palette->setKeyframe(m_styleId, m_frame);
+
+    // don't change the dirty flag. because m_palette may not the current
+    // palette when undo executed
+    m_paletteHandle->notifyColorStyleChanged(false, false);
+  }
+
+public:
+  StyleChangedUndo(TPaletteHandleCore *paletteHandle, int styleId,
+                   const TColorStyle &oldStyle, const TColorStyle &newStyle)
+      : m_paletteHandle(paletteHandle)
+      , m_palette(paletteHandle->getPalette())
+      , m_styleId(styleId)
+      , m_oldStyle(oldStyle.clone())
+      , m_newStyle(newStyle.clone())
+      , m_oldName(oldStyle.getName())
+      , m_newName(newStyle.getName())
+      , m_oldEditedFlag(oldStyle.getIsEditedFlag())
+      , m_newEditedFlag(newStyle.getIsEditedFlag())
+      , m_frame(m_palette->getFrame()) {}
+
+  void undo() const override { set(m_oldStyle, m_oldName, m_oldEditedFlag); }
+  void redo() const override { set(m_newStyle, m_newName, m_newEditedFlag); }
+
+  // imprecise - depends on the style
+  int getSize() const override {
+    return sizeof(*this) + 2 * sizeof(TColorStyle *);
+  }
+
+  std::wstring getHistoryString() override {
+    const TPixel32 from = m_oldStyle->getMainColor(),
+                   to   = m_newStyle->getMainColor();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject",
+                                 "Change Style   Palette : %1  Style#%2  [R%3 "
+                                 "G%4 B%5] -> [R%6 G%7 B%8]")),
+        {m_palette->getPaletteName(), std::to_wstring(m_styleId),
+         std::to_wstring(from.r), std::to_wstring(from.g),
+         std::to_wstring(from.b), std::to_wstring(to.r), std::to_wstring(to.g),
+         std::to_wstring(to.b)});
+  }
+  int getHistoryType() override { return HistoryType::Palette; }
+};
+
+}  // namespace
+
+void PaletteCmd::addStyleChangedUndo(TPaletteHandleCore *paletteHandle,
+                                     int styleId, const TColorStyle &oldStyle,
+                                     const TColorStyle &newStyle) {
+  if (!paletteHandle || !paletteHandle->getPalette()) return;
+  TUndoManager::manager()->add(
+      new StyleChangedUndo(paletteHandle, styleId, oldStyle, newStyle));
+}
+
+//=============================================================================
 // organizePaletteStyle
 // called in ColorModelViewer::pick() - move selected style to the first page
 //-----------------------------------------------------------------------------

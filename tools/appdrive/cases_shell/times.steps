@@ -5,14 +5,21 @@ current 0 19
 tool T_Brush
 stroke 1500 240
 undo
+option_drag 60 240
 pan 8 240
 pref levelType toonz
 current 0 20
 stroke 1500 240
 undo
+option_drag 60 240
 menu Fit to Window
 pan 8 240
 zoom 3 240
 frames 12 480
 play 12 96 24
 play 12 120 30
+# how many pictures the window server had, where the system does not say when
+watch 1
+option_drag 60 240
+frames 12 240
+play 12 96 24

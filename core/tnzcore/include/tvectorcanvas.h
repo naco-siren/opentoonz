@@ -8,6 +8,8 @@
 
 #include "tcommon.h"
 
+#include <functional>
+
 #undef DVAPI
 #undef DVVAR
 #ifdef TVRENDER_EXPORTS
@@ -40,8 +42,11 @@ DVAPI bool tcanvasCanDraw(const TVectorRenderData &rd,
 //! group under its strokes, with the check modes of \p rd. The result on
 //! the canvas is premultiplied whatever TVectorRenderData::m_alphaChannel
 //! says; that flag is about how OpenGL has to be driven.
+//! \p drawn is told of the style of each stroke and region, after it has been
+//! drawn.
 DVAPI void tcanvasDraw(TCanvas &canvas, const TVectorRenderData &rd,
-                       const TVectorImage *vim);
+                       const TVectorImage *vim,
+                       const std::function<void(int style)> &drawn = nullptr);
 
 //! The same for one stroke, drawn as tglDraw(rd, stroke) draws it: with
 //! the style \p rd's palette gives it (or the colour of a check mode),

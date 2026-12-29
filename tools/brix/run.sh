@@ -1,36 +1,58 @@
 #!/bin/bash
-# Tries NextToonzNative on the Mac with the oldest macOS we say we run on
-# ("brix", macOS 12). It is built here and carried there with what it needs
+# What opens windows is tried on the Mac with the oldest macOS we say we run on
+# ("brix", macOS 12), where nobody works. It is built here and carried there with what it needs
 # (README.md); nothing is compiled or installed on it.
 #
-#   tools/brix/run.sh [start] [cases] [times]      (all three, in this order)
+#   tools/brix/run.sh [start] [cases] [times] [qt] [both] [steps <file>...]
+#                                           (none of them: the first three)
 #
 # start  starts it on a scene, takes a picture of the screen, ends it
 # cases  the steps of tools/appdrive for it, compared with their records and,
-#        pixel by pixel, with what this Mac makes of them (it is run here too)
+#        pixel by pixel, with an earlier run (NT_EARLIER)
 # times  how long a pan, a zoom, a stroke and a change of frame take there
 #
-# What build/noqt has now is taken, and tools/, stuff/ and the reference
-# project as they are committed. Results: <local>/runs/brix/<time>_<commit>/.
+# qt     every case of tools/appdrive/cases in the Qt application, compared with
+#        its record (drive.py --check): ten minutes
+# both   the steps of cases_native/ in the Qt application and in the native one,
+#        side by side, a pixel to a point (native.py)
+# steps  the last word, before files of steps (from the root of the checkout):
+#        these alone, in the native one; NT_WINDOW is its size (1280x800)
+#
+# Every try there goes through this script, so that nobody who sits at it is
+# disturbed: before each start of a program it is asked again whether the mouse
+# and the keyboard have been left alone for five minutes (idle.py).
+#
+# What build/noqt (and for qt and both, build/dev) has now is taken, and
+# tools/, stuff/ and the reference project as they are in this checkout, less
+# what git does not know of the last two.
+# Results: <local>/runs/brix/<time>_<commit>/, and in result.txt what was run.
 # The exit status is 0 when nothing failed, 3 when brix does not answer or
-# somebody is sitting at it.
+# somebody is sitting at it, or has come meanwhile.
 #   NT_BRIX_HOST   its name for ssh (default brix)
 #   NT_FREE_GB, NT_LIMIT_GB   disk that has to be free there (25), and the most
 #                             that ~/nexttoonz may take (20): else nothing starts
-#   NT_ANYWAY=1    also when the mouse or a key was used in the last 5 minutes
+#   NT_EARLIER     the results to compare with, a folder that has cases/ in it;
+#                  else the latest before this one. (Nothing is run here: its
+#                  windows would be in the way of who works at this Mac)
+#   NT_KEEP=1      leaves what was sent there where it is, to be used by hand
 
 {  # read to the end before it starts: an edit during a long run does no harm
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 brix=${NT_BRIX_HOST:-brix}
-for w in "$@"; do
-  case $w in
-    start|cases|times) ;;
+words=() files=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    start|cases|times|qt|both) words+=("$1") ;;
+    steps) words+=(steps); shift
+           [ $# -gt 0 ] || { echo "steps: which?" >&2; exit 2; }
+           files=(--window "${NT_WINDOW:-1280x800}" --steps "$@"); break ;;
     *) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
+  shift
 done
-[ $# -gt 0 ] || set -- start cases times
+if [ ${#words[@]} -gt 0 ]; then set -- "${words[@]}"; else set -- start cases times; fi
 common=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
 local_root=${NEXTTOONZ_LOCAL:-$(dirname "$common")/local}
 python=$local_root/cache/venv/bin/python
@@ -46,26 +68,40 @@ there "free=\$(df -g ~ | awk 'END { print \$4 }'); mkdir -p ~/nexttoonz/runs; us
   [ \$free -ge ${NT_FREE_GB:-25} ] && [ \$used -le ${NT_LIMIT_GB:-20} ] ||
     { echo \"$brix: \$free GB free, ~/nexttoonz takes \$used GB: not started\" >&2; exit 1; }
   idle=\$(( \$(ioreg -c IOHIDSystem -r -d 1 | awk '/\"HIDIdleTime\"/ { print \$NF; exit }') / 1000000000 ))
-  [ -n '${NT_ANYWAY:-}' ] || [ \$idle -ge 300 ] ||
-    { echo \"$brix: the mouse or a key was used \$idle s ago; NT_ANYWAY=1 starts it nevertheless\" >&2; exit 3; }"
+  [ \$idle -ge 300 ] || { echo \"$brix: the mouse or a key was used \$idle s ago\" >&2; exit 3; }"
 
+earlier=${NT_EARLIER:-$(ls -td "$local_root"/runs/brix/*/ 2>/dev/null | while read -r d; do
+  if [ -d "$d/cases/steps" ]; then echo "$d"; break; fi; done)}
 mkdir -p "$out"
 pack=$(mktemp -d)
-trap 'rm -rf "$pack"; there "rm -rf ~/nexttoonz/runs/$id"' EXIT
+trap 'rm -rf "$pack"; [ -n "${NT_KEEP:-}" ] || there "rm -rf ~/nexttoonz/runs/$id"' EXIT
 python3 "$repo/tools/package_macos.py" native "$pack" > "$out/package.txt"
 python3 "$repo/tools/appdrive/native.py" --only-driver "$pack" "$app" > /dev/null
-git -C "$repo" archive --format=tar HEAD tools stuff tests/fixtures/reference_project | tar -C "$pack" -xf -
+case " $* " in
+  *" qt "*|*" both "*)
+    "$python" "$repo/tools/package_macos.py" qt "$pack" > "$out/package-qt.txt"
+    python3 "$repo/tools/appdrive/drive.py" --only-driver "$pack" > /dev/null 2>&1 ;;
+esac
+(cd "$repo" && { git ls-files -z -co --exclude-standard tools; git ls-files -z stuff tests/fixtures/reference_project; } |
+  COPYFILE_DISABLE=1 tar --null -T - -cf -) | tar -C "$pack" -xf -
 tar -C "$pack" -cf - . | there "mkdir ~/nexttoonz/runs/$id && tar -C ~/nexttoonz/runs/$id -xf -"
 echo "$short on $brix: $*; results in $out"
 
 rc=0
-there "cd ~/nexttoonz/runs/$id && /usr/bin/python3 tools/brix/there.py $*" || rc=$?
+there "cd ~/nexttoonz/runs/$id && /usr/bin/python3 tools/brix/there.py $* ${files[*]:-}" || rc=$?
+[ $rc != 3 ] || echo "$brix is OCCUPIED: the rest has not been run" >&2
 there "tar -C ~/nexttoonz/runs/$id/out -cf - ." | tar -C "$out" -xf -
 case " $* " in
   *" cases "*)
-    # the same here, then what is different
-    (cd "$repo" && python3 tools/brix/there.py --here "$app" --out "$out/here" cases) > "$out/here.txt" 2>&1 || true
-    "$python" "$repo/tools/brix/compare.py" "$out/here/cases" "$out/cases" | tee "$out/compare.txt" || rc=1 ;;
+    if [ -n "$earlier" ]; then
+      echo "compared with $earlier"
+      "$python" "$repo/tools/brix/compare.py" "$earlier/cases" "$out/cases" | tee "$out/compare.txt" || rc=1
+    else
+      echo "no earlier run to compare the pictures with"
+    fi ;;
 esac
+# (tools/full_run.sh says at its end whether appdrive has been run)
+{ for w in "$@"; do echo "$w"; done; echo "rc $rc"; } > "$out/result.txt"
+[ -z "$(git -C "$repo" status --porcelain -uno)" ] || echo "with changes that are not committed" >> "$out/result.txt"
 exit $rc
 }

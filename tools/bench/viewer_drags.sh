@@ -26,7 +26,8 @@ cases=("$@")
                        brush_{vector,toonz}_half
                        {pan,pan_close,zoom,turn,frame}_{5k,half,ipad}
                        tiles_{5k,heavy_5k,scenes_5k,ipad}
-                       tiles_selection_{vector,toonz,colour}_{5k,many_5k})
+                       tiles_selection_{vector,toonz,colour}_{5k,many_5k}
+                       tiles_colour_{vector,heavy,toonz,vector_below,toonz_below,scenes}_5k)
 export NEXTTOONZ_TOOL_PICTURES=$out/pictures
 export QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1
 { date; uptime; sysctl -n machdep.cpu.brand_string; } > "$out/results.txt"

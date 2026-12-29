@@ -410,15 +410,6 @@ TRaster32P ToolUtils::convertStrokeToImage(TStroke *stroke,
 
   TStroke s(*stroke);
 
-  // check self looped stroke
-  TThickPoint first = s.getControlPoint(0);
-  TThickPoint back  = s.getControlPoint(count - 1);
-  if (first != back) {
-    TPointD mid = (first + back) * 0.5;
-    s.setControlPoint(count, mid);
-    s.setControlPoint(count + 1, first);
-  }
-
   // check bounds intersection
   s.transform(TTranslation(imgCenter));
   TRectD bbox = s.getBBox();
@@ -852,7 +843,7 @@ void ToolUtils::UndoModifyStrokeAndPaint::undo() const {
   image->findRegions();
   for (UINT i = 0; i < size; i++) {
     reg = image->getRegion((*m_fillInformation)[i].m_regionId);
-    assert(reg);
+    // (one that only the changed stroke had made is gone)
     if (reg) reg->setStyle((*m_fillInformation)[i].m_styleId);
   }
 
@@ -950,7 +941,6 @@ void ToolUtils::UndoModifyListStroke::undo() const {
   TRegion *reg;
   for (UINT i = 0; i < size; i++) {
     reg = image->getRegion((*m_fillInformation)[i].m_regionId);
-    assert(reg);
     if (reg) reg->setStyle((*m_fillInformation)[i].m_styleId);
   }
   app->getCurrentXsheet()->notifyXsheetChanged();
@@ -1026,7 +1016,7 @@ void ToolUtils::UndoPencil::undo() const {
           app->getCurrentFrame()->setFid(m_frameId);*/
 
   TVectorImageP image = m_level->getFrame(m_frameId, true);
-  assert(image);
+  // (of several strokes the last may have taken the frame along)
   if (!image) return;
 
   TThread::MutexLocker sl(image->getMutex());
@@ -1041,7 +1031,6 @@ void ToolUtils::UndoPencil::undo() const {
   TRegion *reg;
   for (UINT i = 0; i < size; i++) {
     reg = image->getRegion((*m_fillInformation)[i].m_regionId);
-    assert(reg);
     if (reg) reg->setStyle((*m_fillInformation)[i].m_styleId);
   }
 

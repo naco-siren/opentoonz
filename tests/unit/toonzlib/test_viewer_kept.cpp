@@ -176,7 +176,7 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
     ViewerPicture::Changes changes;
     std::string what;
     const int kind = m_random.change(step, changes, what);
-    if (kind < 10 && !changes.where.isEmpty()) asked += 1;
+    if (kind < 10 && !changes.where.isEmpty() && !changes.palette) asked += 1;
     what = "step " + std::to_string(step) + ", " + what;
     if (whole(3) == 0) {
       const TPixel32 c = m_random.colour();
@@ -198,14 +198,15 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
     }
     look(changes, what);
     EXPECT_LE(m_kept.memory(), limit) << what;
-    if (kind < 10 && !changes.where.isEmpty()) answered += m_part;
+    if (kind < 10 && !changes.where.isEmpty() && !changes.palette)
+      answered += m_part;
   }
   // What a tool does somewhere is drawn somewhere: a stroke's or a patch's
   // rectangle, and where the tool's own drawing was.
   EXPECT_LT(answered / asked, 0.6);
 }
 
-INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 16));
+INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 40));
 
 //-----------------------------------------------------------------------------
 

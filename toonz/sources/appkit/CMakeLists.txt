@@ -5,21 +5,37 @@
 set(HEADERS
     ntappdelegate.h
     ntcanvasview.h
+    nticons.h
+    ntmainview.h
+    ntoptionsbar.h
     ntstrings.h
     nttilerenderer.h
+    nttoolbox.h
+    nttools.h
     nttoolservices.h
 )
 set(SOURCES
     main.mm
     ntappdelegate.mm
     ntcanvasview.mm
+    nticons.mm
+    ntmainview.mm
+    ntoptionsbar.mm
     nttilerenderer.mm
+    nttoolbox.mm
+    nttools.mm
     nttoolservices.mm
     ../tnzapple/ttextservice_apple.cpp
     ../tnzapple/ttextoutlines_apple.cpp
 )
 
-add_executable(NextToonzNative MACOSX_BUNDLE ${HEADERS} ${SOURCES})
+# The pictures of the tools are the Qt application's (nticons.mm)
+file(GLOB ICONS CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/../toonz/icons/dark/tools/20x20/*.svg)
+set_source_files_properties(${ICONS} PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources/icons/tools)
+
+add_executable(NextToonzNative MACOSX_BUNDLE ${HEADERS} ${SOURCES} ${ICONS})
 
 target_compile_options(NextToonzNative PRIVATE -fobjc-arc)
 target_include_directories(NextToonzNative PRIVATE

@@ -1,0 +1,38 @@
+# the tools' buttons and the bar of options, with the pointer and the keys as a person has them
+scene vector_basic
+current 0 0
+click Brush Tool
+says Selection Tool
+slide Size Max=0.1,0.5
+says Size Min
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+type Size Max=30
+press l - -80,-40 -40,-45 0,-60 40,-50
+type Size Min=40
+says Size Max
+slide Size Max=0.3,0.1
+says Size Min
+type Size Max=nothing
+says Brush Tool
+type Accuracy:=1000
+click Pressure
+press l - -50,0 0,0 50,20
+look panels_brush
+undo
+undo
+click Geometric Tool
+says Brush Tool
+choose Shape:=1
+type Size:=7.5
+press l - 0,0 60,30
+look panels_geometric
+click Fill Tool
+look panels_fill
+key B -
+says Brush Tool
+says Fill Tool
+click Hand Tool
+look panels_hand
+click Eraser Tool
+says Size:
+saveall reference_project/scenes/driven.tnz

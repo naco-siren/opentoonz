@@ -35,6 +35,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_scrub_player.cpp
     ../toonzlib/test_stroke_style_canvas.cpp
     ../toonzlib/test_style_canvas.cpp
+    ../toonzlib/test_style_changed_undo.cpp
     ../toonzlib/test_texture_style.cpp
     ../toonzlib/test_stage_object_threads.cpp
     ../toonzlib/test_style_threads.cpp

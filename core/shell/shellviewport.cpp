@@ -91,12 +91,17 @@ public:
           }
           v.invalidateAll();
         });
-    m_palette =
-        app.getPaletteController()->getCurrentLevelPalette()->addListener(
-            [&v](TPaletteHandleCore::Event e, bool) {
-              if (e == TPaletteHandleCore::Event::ColorStyleChanged)
-                v.invalidateAll();
-            });
+    TPaletteHandleCore *palettes =
+        app.getPaletteController()->getCurrentLevelPalette();
+    m_palette = palettes->addListener(
+        [&v, palettes](TPaletteHandleCore::Event e, bool isDragging) {
+          if (e != TPaletteHandleCore::Event::ColorStyleChanged) return;
+          // (what is undone may be of another palette than the current one)
+          if (isDragging)
+            v.invalidatePalette(palettes->getPalette());
+          else
+            v.invalidateAll();
+        });
     m_object = app.getCurrentObject()->addListener(
         [&v](TObjectHandleCore::Event e, bool) {
           if (e == TObjectHandleCore::Event::ObjectSwitched)
@@ -133,7 +138,10 @@ public:
                      e == ToolHandleCore::Event::ToolCursorTypeChanged) {
             if (TTool *tool = v.currentTool())
               v.m_host.setToolCursor(tool->getCursorId());
-            v.invalidateAll();
+            // an option, dragged perhaps: of the scene only the drawing the
+            // tool has is looked at now, and all of it when that is over
+            v.invalidateTool();
+            v.m_movedAt = now();
           }
         });
   }
@@ -209,8 +217,9 @@ void ShellViewport::invalidateToolStatus() {
 // The picture
 
 void ShellViewport::invalidateAll() {
-  m_what    = ViewerPicture::Tiles::All;
-  m_changed = TRectD();
+  m_what           = ViewerPicture::Tiles::All;
+  m_changed        = TRectD();
+  m_changedPalette = nullptr;
   m_host.redraw();
 }
 
@@ -218,6 +227,17 @@ void ShellViewport::invalidateAll() {
 void ShellViewport::invalidateTool() {
   m_what = std::max(m_what, ViewerPicture::Tiles::Some);
   m_host.redraw();
+}
+
+// A colour is dragged: of the scene only the drawings that have it are looked
+// at now, and all of it when that is over
+void ShellViewport::invalidatePalette(const TPalette *palette) {
+  if (m_what == ViewerPicture::Tiles::All) return;
+  if (!palette || (m_changedPalette && m_changedPalette != palette))
+    return invalidateAll();
+  m_changedPalette = palette;
+  invalidateTool();
+  m_movedAt = now();
 }
 
 void ShellViewport::GLInvalidateAll() {
@@ -309,8 +329,10 @@ bool ShellViewport::draw() {
     // of a drawing that has changed everywhere would stay empty when it is
     // enlarged, and that means everywhere as well. It is here to say so.)
     if (!m_isDrawingChanged) changes.where = m_changed.enlarge(3);
+    changes.palette = m_changedPalette;
   }
   m_isDrawingChanged = false;
+  m_changedPalette   = nullptr;
   m_what    = ViewerPicture::Tiles::View;
   m_changed = TRectD();
   if (what != ViewerPicture::Tiles::View) m_busyAt = now();

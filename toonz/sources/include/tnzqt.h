@@ -48,6 +48,11 @@ DVAPI void nameApplication();
 //! alert. Does nothing on other platforms. (TSystem's until step 20g.)
 DVAPI void disableWindowStateRestoration();
 
+//! For the same tools, at the same place. On macOS they are programs in the
+//! app bundle, and each would have an icon in the Dock while it runs. Does
+//! nothing on other platforms.
+DVAPI void stayOutOfTheDock();
+
 //! The outline of a letter (ttextoutlines.h), y going down as Qt's does.
 DVAPI QPainterPath toQPainterPath(const TTextOutlines::Path &path);
 

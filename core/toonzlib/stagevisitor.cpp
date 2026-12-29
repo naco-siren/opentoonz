@@ -872,13 +872,36 @@ static void buildAutocloseImage(
 static void noteVectorImage(FrameParts &parts, const TCanvasIRect &area,
                             const TVectorImage *vi, const TVectorRenderData &rd,
                             const Player &player) {
+  const auto look = parts.lookOf(*rd.m_palette);
+  const FramePart *before =
+      parts.m_palette == rd.m_palette && vi != parts.m_image
+          ? parts.before(player, vi)
+          : nullptr;
+  if (before && before->m_madeWith && before->m_madeWith->isWhereWith(*look)) {
+    // only colours: the outlines, which take long, are where they were
+    FramePart part   = *before;
+    part.m_shownWith = look;
+    parts.m_parts.push_back(std::move(part));
+    return;
+  }
   FramePart part;
   part.m_image  = vi;
   part.m_player = FrameParts::key(player);
   if (tcanvasCanDraw(rd, vi)) {
     TCanvasTrace trace(area);
-    tcanvasDraw(trace, rd, vi);
-    part.m_calls = trace.takeCalls();
+    std::size_t count = 0;
+    tcanvasDraw(trace, rd, vi, [&](int style) {
+      TCanvasIRect where;
+      for (; count < trace.calls().size(); ++count)
+        where = uniteRects(where, trace.calls()[count].where);
+      TCanvasIRect &all = part.m_styles[style];
+      // (an edge may be drawn otherwise for a colour that is not opaque)
+      if (!where.isEmpty())
+        all = uniteRects(all, TCanvasIRect(where.x0 - 2, where.y0 - 2,
+                                           where.x1 + 2, where.y1 + 2));
+    });
+    part.m_calls    = trace.takeCalls();
+    part.m_madeWith = part.m_shownWith = look;
   }
   parts.m_parts.push_back(std::move(part));
 }
@@ -1065,8 +1088,15 @@ void RasterPainter::noteNode(const Node &node, const TImage *image,
   // and the pixels: where they may be others, the rest as before
   TRect look(node.m_raster->getBounds());
   const FramePart *before = m_parts->before(player, image);
-  if (before && before->m_kind == part.m_kind &&
-      before->m_size == part.m_size && !m_parts->m_where.isEmpty() &&
+  const bool isLike =
+      before && before->m_kind == part.m_kind && before->m_size == part.m_size;
+  if (isLike && m_parts->m_palette && image != m_parts->m_image) {
+    // its colours are in m_how
+    part.m_tiles = before->m_tiles;
+    m_parts->m_parts.push_back(std::move(part));
+    return;
+  }
+  if (isLike && !m_parts->m_where.isEmpty() && FrameParts::isWorkedOn(player) &&
       fabs(node.m_aff.det()) > 1e-6) {
     part.m_tiles           = before->m_tiles;
     const TCanvasIRect &at = m_parts->m_where;

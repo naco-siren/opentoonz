@@ -92,8 +92,10 @@ bool skipsThinStroke(const TVectorRenderData &rd, const TStroke *s,
 //-----------------------------------------------------------------------------
 
 // tglDraw(rd, region)
+typedef std::function<void(int)> Drawn;
+
 void drawRegionOnCanvas(TCanvas &canvas, const TVectorRenderData &rd,
-                        TRegion *r) {
+                        TRegion *r, const Drawn &drawn = nullptr) {
   if (!r) return;
 
   const TColorStyleP style = regionStyleFor(rd, r);
@@ -108,21 +110,22 @@ void drawRegionOnCanvas(TCanvas &canvas, const TVectorRenderData &rd,
       }
     }
     if (prop) prop->drawOnCanvas(canvas, rd);
+    if (drawn) drawn(r->getStyle());
   }
 
   for (UINT i = 0; i < r->getSubregionCount(); i++)
-    drawRegionOnCanvas(canvas, rd, r->getSubregion(i));
+    drawRegionOnCanvas(canvas, rd, r->getSubregion(i), drawn);
 }
 
 // tglDoDraw(rd, region)
 void doDrawRegionOnCanvas(TCanvas &canvas, const TVectorRenderData &rd,
-                          TRegion *r) {
+                          TRegion *r, const Drawn &drawn) {
   if (!r) return;
   if (showsAnything(rd.m_palette->getStyle(r->getStyle()), rd))
-    drawRegionOnCanvas(canvas, rd, r);
+    drawRegionOnCanvas(canvas, rd, r, drawn);
   else
     for (UINT j = 0; j < r->getSubregionCount(); j++)
-      drawRegionOnCanvas(canvas, rd, r->getSubregion(j));
+      drawRegionOnCanvas(canvas, rd, r->getSubregion(j), drawn);
 }
 
 // tglDraw(rd, stroke)
@@ -157,7 +160,8 @@ void drawStrokeOnCanvas(TCanvas &canvas, const TVectorRenderData &rd,
 
 // doDraw(vim, rd, drawEnteredGroup)
 void doDrawOnCanvas(TCanvas &canvas, const TVectorImage *vim,
-                    const TVectorRenderData &_rd, bool drawEnteredGroup) {
+                    const TVectorRenderData &_rd, bool drawEnteredGroup,
+                    const Drawn &drawn) {
   static TOnionFader *fade = new TOnionFader(TPixel::White, 0.5);
 
   TVectorRenderData rd(_rd);
@@ -181,12 +185,14 @@ void doDrawOnCanvas(TCanvas &canvas, const TVectorImage *vim,
       for (UINT regionIndex = 0; regionIndex < vim->getRegionCount();
            regionIndex++)
         if (vim->sameGroupStrokeAndRegion(currStrokeIndex, regionIndex))
-          doDrawRegionOnCanvas(canvas, rd, vim->getRegion(regionIndex));
+          doDrawRegionOnCanvas(canvas, rd, vim->getRegion(regionIndex), drawn);
     while (strokeIndex < vim->getStrokeCount() &&
            vim->sameGroup(strokeIndex, currStrokeIndex)) {
       const TStroke *s = vim->getStroke(strokeIndex);
-      if (showsAnything(rd.m_palette->getStyle(s->getStyle()), rd))
+      if (showsAnything(rd.m_palette->getStyle(s->getStyle()), rd)) {
         drawStrokeOnCanvas(canvas, rd, s);
+        if (drawn) drawn(s->getStyle());
+      }
       strokeIndex++;
     }
   }
@@ -265,7 +271,8 @@ bool tcanvasCanDraw(const TVectorRenderData &_rd, const TVectorImage *vim) {
 //-----------------------------------------------------------------------------
 
 void tcanvasDraw(TCanvas &canvas, const TVectorRenderData &_rd,
-                 const TVectorImage *vim) {
+                 const TVectorImage *vim,
+                 const std::function<void(int)> &drawn) {
   assert(vim);
   if (!vim) return;
 
@@ -275,9 +282,9 @@ void tcanvasDraw(TCanvas &canvas, const TVectorRenderData &_rd,
   if (!rd.m_palette) rd.m_palette = vim->getPalette();
   if (!rd.m_palette) return;
 
-  doDrawOnCanvas(canvas, vim, rd, false);
+  doDrawOnCanvas(canvas, vim, rd, false, drawn);
   if (!rd.m_isIcon && vim->isInsideGroup() > 0)
-    doDrawOnCanvas(canvas, vim, rd, true);
+    doDrawOnCanvas(canvas, vim, rd, true, drawn);
 }
 
 //-----------------------------------------------------------------------------

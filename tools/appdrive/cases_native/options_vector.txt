@@ -1,0 +1,36 @@
+# other options, then the tool: the size of the brush, a shape, the fill and the eraser, on a vector level
+scene vector_basic
+current 8 0
+tool T_Brush
+option Size=4,20
+press l - -140,60 -100,80 -60,60 -20,80 20,60
+option Size=12,12
+press l - -140,30 -100,50 -60,30 -20,50 20,30
+option Accuracy:=5
+option Smooth:=30
+press l - -140,0 -100,20 -60,0 -20,20 20,0
+undo
+redo
+tool T_Geometric
+option Shape:=Rectangle
+option Size:=7.5
+press l - -120,-90 -80,-60 -40,-30
+option Shape:=Ellipse
+press l - 20,-90 60,-60 100,-30
+option Shape:=Rectangle
+press l - 60,-100 90,-70 120,-50
+tool T_Fill
+press l - -80,-60
+undo
+redo
+press l - 40,-60
+press l - 80,-70
+option Mode:=Lines
+press l - -120,-60
+undo
+tool T_Eraser
+option Size:=25
+press l - -60,40 -60,20 -60,0
+undo
+redo
+saveall reference_project/scenes/driven.tnz

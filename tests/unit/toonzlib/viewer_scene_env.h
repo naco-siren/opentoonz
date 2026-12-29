@@ -23,6 +23,7 @@
 #include "toonz/toonzscene.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
+#include "toonz/txshchildlevel.h"
 #include "toonz/txsheet.h"
 #include "toonz/txshcolumn.h"
 #include "toonz/txshleveltypes.h"
@@ -56,6 +57,11 @@ public:
   TPixel32 colour() {
     return TPixel32(whole(256), whole(256), whole(256),
                     whole(3) ? 255 : whole(256));
+  }
+  TPixel32 again() {
+    const TPixel32 some[] = {TPixel32(200, 30, 40), TPixel32(20, 90, 220, 120),
+                             TPixel32(40, 180, 60)};
+    return some[whole(3)];
   }
 
   TStroke *stroke() {
@@ -156,6 +162,32 @@ public:
     std::shuffle(m_levels.begin(), m_levels.end(), m_random);
     for (int i = 0; i < (int)m_levels.size(); ++i)
       xsh->setCell(0, i, TXshCell(m_levels[i], TFrameId(1)));
+    // two levels with one palette
+    for (int type : {PLI_XSHLEVEL, TZP_XSHLEVEL}) {
+      TPalette *palette = nullptr;
+      for (TXshSimpleLevel *sl : m_levels) {
+        if (sl->getType() != type && whole(3)) continue;
+        if (!palette)
+          palette = sl->getPalette();
+        else if (sl->getPalette() && whole(2)) {
+          sl->setPalette(palette);
+          sl->getFrame(TFrameId(1), true)->setPalette(palette);
+        }
+      }
+    }
+    // and a level that is in a sub-xsheet too
+    if (whole(2)) {
+      TXshChildLevel *child =
+          m_scene->createNewLevel(CHILD_XSHLEVEL)->getChildLevel();
+      child->getXsheet()->setCell(
+          0, 0, TXshCell(m_levels[whole(m_levels.size())], TFrameId(1)));
+      child->getXsheet()->updateFrameCount();
+      const int last = xsh->getColumnCount();
+      xsh->setCell(0, last, TXshCell(child, TFrameId(1)));
+      xsh->getStageObject(TStageObjectId::ColumnId(last))
+          ->getParam(TStageObject::T_X)
+          ->setDefaultValue(0.7);
+    }
     xsh->updateFrameCount();
 
     m_options.view = TScale(real(0.4, 2.5)) * TRotation(whole(2) * real(0, 90));
@@ -178,11 +210,18 @@ public:
       if (whole(3)) {
         if (!TVectorImageP(m_levels[column]->getFrame(TFrameId(1), false)))
           where = where.enlarge(1);
-        changes.where = placement(column) * where;
+        changes.where    = placement(column) * where;
+        m_options.column = column;
         what += "drawn on where it says, ";
       } else
         what += "drawn on somewhere, ";
       what += "column " + std::to_string(column);
+      TPalette *palette = m_levels[whole(m_levels.size())]->getPalette();
+      if (palette && whole(4) == 0) {  // and a colour, in the same picture
+        palette->getStyle(1 + whole(3))->setMainColor(again());
+        changes.palette = palette;
+        what += ", and a colour";
+      }
     } else if (kind == 10) {
       paint(whole(m_levels.size()));
       what += "drawn on, nothing said";
@@ -205,8 +244,14 @@ public:
           !xsh->getColumn(column)->isCamstandVisible());
       what += "column hidden or shown";
     } else if (kind == 14) {
-      if (TPalette *palette = m_levels[column]->getPalette())
-        palette->getStyle(1 + whole(3))->setMainColor(colour());
+      if (TPalette *palette = m_levels[column]->getPalette()) {
+        const int n = 1 + whole(3);
+        if (whole(2))  // as the style editor does it
+          palette->setStyle(n, palette->getStyle(n)->clone());
+        // (often one it had before)
+        palette->getStyle(n)->setMainColor(whole(3) ? again() : colour());
+        if (whole(4)) changes.palette = palette;
+      }
       what += "a colour of the palette";
     } else if (kind == 15) {
       LevelProperties *p = m_levels[column]->getProperties();

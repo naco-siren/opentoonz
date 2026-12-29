@@ -3,14 +3,19 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #import "ntcanvasview.h"
+#import "ntmainview.h"
+#import "ntoptionsbar.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
+#import "nttoolbox.h"
+#import "nttools.h"
 #include "nttoolservices.h"
 
 #include "engine/ntengine.h"
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
 #include "shell/shelltext.h"
+#include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
 #include "tools/tool.h"
 #include "tools/toolcommandids.h"
@@ -24,15 +29,6 @@
 #include <vector>
 
 namespace {
-
-const struct {
-  NSString *title;
-  const char *name;
-  NSString *key;  // the Qt application's
-} kTools[] = {{@"Brush Tool", T_Brush, @"b"},
-              {@"Selection Tool", T_Selection, @"s"},
-              {@"Hand Tool", T_Hand, @"h"},
-              {@"Zoom Tool", T_Zoom, @"z"}};
 
 const struct {
   NSString *title;
@@ -174,9 +170,12 @@ struct Shell {
 
 @implementation NTAppDelegate {
   std::unique_ptr<Shell> _shell;
+  std::unique_ptr<ShellToolOptions> _options;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
+  NTOptionsBar *_optionsBar;
+  NTToolBox *_toolBox;
   NSTextField *_status;
   NSString *_slow;  // which columns are, or nil
 }
@@ -277,13 +276,14 @@ struct Shell {
   [self add:@"Next Column" action:@selector(nextColumn:) key:@"" flags:0 to:go];
 
   NSMenu *tools = [self addMenu:@"Tools" to:bar];
-  for (const auto &tool : kTools) {
+  for (const NTTool &tool : ntTools()) {
+    if (tool.isFirst) [tools addItem:NSMenuItem.separatorItem];
     NSMenuItem *item = [self add:tool.title
                           action:@selector(useTool:)
                              key:tool.key
                            flags:0
                               to:tools];
-    item.tag         = &tool - kTools;
+    item.tag         = &tool - ntTools().data();
   }
 
   NSApp.windowsMenu = [self addMenu:@"Window" to:bar];
@@ -297,9 +297,14 @@ struct Shell {
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (!_shell) return NO;
+  // letters that are being typed in are no shortcuts
+  if ([_window.firstResponder isKindOfClass:NSText.class] && item.keyEquivalent.length &&
+      !(item.keyEquivalentModifierMask & NSEventModifierFlagCommand) &&
+      NSApp.currentEvent.type == NSEventTypeKeyDown)
+    return NO;
   if (item.action == @selector(useTool:)) {
     const bool isCurrent =
-        _shell->app.getCurrentTool()->getRequestedToolName() == kTools[item.tag].name;
+        _shell->app.getCurrentTool()->getRequestedToolName() == ntTools()[item.tag].name;
     item.state = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
   } else if (item.action == @selector(useGesture:)) {
     const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
@@ -313,8 +318,8 @@ struct Shell {
 
 - (void)makeWindow {
   const NSRect screen        = NSScreen.mainScreen.visibleFrame;
-  const NSRect frame         = NSMakeRect(0, 0, std::min(1280., 0.8 * screen.size.width),
-                                          std::min(800., 0.8 * screen.size.height));
+  const NSRect frame         = NSMakeRect(0, 0, std::min(1320., 0.8 * screen.size.width),
+                                          std::min(840., 0.8 * screen.size.height));
   _window                    = [[NSWindow alloc]
       initWithContentRect:frame
                 styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
@@ -325,25 +330,24 @@ struct Shell {
   _window.restorable         = NO;  // there is nothing to restore it with
   _window.tabbingMode        = NSWindowTabbingModeDisallowed;
   _window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
-  _window.contentMinSize     = NSMakeSize(320, 240);
+  _window.contentMinSize     = NSMakeSize(480, 320);
   _window.delegate           = self;
 
-  const CGFloat line       = 24;
-  NSView *content          = _window.contentView;
+  NTAppDelegate *__weak me = self;
   _status                  = [NSTextField labelWithString:@""];
   _status.font             = [NSFont monospacedDigitSystemFontOfSize:NSFont.smallSystemFontSize
                                                               weight:NSFontWeightRegular];
-  _status.frame            = NSMakeRect(10, 4, frame.size.width - 20, line - 8);
-  _status.autoresizingMask = NSViewWidthSizable | NSViewMaxYMargin;
-  [content addSubview:_status];
+  _canvas     = [[NTCanvasView alloc] initWithFrame:frame renderer:&_shell->viewportHost.renderer];
+  _optionsBar = [[NTOptionsBar alloc] initWithFrame:NSZeroRect];
+  _toolBox    = [[NTToolBox alloc] initWithUse:^(int tool) {
+    [me useToolAt:tool];
+  }];
+  _window.contentView = [[NTMainView alloc] initWithFrame:frame
+                                                  options:_optionsBar
+                                                    tools:_toolBox
+                                                   canvas:_canvas
+                                                   status:_status];
 
-  _canvas                  = [[NTCanvasView alloc]
-      initWithFrame:NSMakeRect(0, line, frame.size.width, frame.size.height - line)
-           renderer:&_shell->viewportHost.renderer];
-  _canvas.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  [content addSubview:_canvas];
-
-  NTAppDelegate *__weak me = self;
   _canvas.stepFrame        = ^(int by) {
     [me stepFrame:by];
   };
@@ -355,6 +359,13 @@ struct Shell {
     [me columnsAreSlow:columns];
   };
   _canvas.viewport = &_shell->viewport;
+  _optionsBar.typed = ^{
+    [me leaveOptions];
+  };
+  NTOptionsBar *__weak bar = _optionsBar;
+  _options.reset(new ShellToolOptions(
+      _shell->app, [bar](ShellToolOptions::Change change) { [bar changed:change]; }));
+  _optionsBar.options = _options.get();
   [_window makeFirstResponder:_canvas];
   [_window center];
 }
@@ -375,9 +386,10 @@ struct Shell {
 - (void)updateStatus {
   if (!_shell || !_window) return;
   ShellApplication &app = _shell->app;
-  NSString *tool        = toNSString(app.getCurrentTool()->getRequestedToolName());
-  for (const auto &t : kTools)
-    if (app.getCurrentTool()->getRequestedToolName() == t.name) tool = t.title;
+  const std::string &name = app.getCurrentTool()->getRequestedToolName();
+  const NTTool *known     = ntTool(name);
+  NSString *tool          = known ? known->title : toNSString(name);
+  [_toolBox setTool:name];
   NSString *status = [NSString stringWithFormat:@"Column %d    Frame %d    %@",
                                                 app.getCurrentColumn()->getColumnIndex() + 1,
                                                 app.getCurrentFrame()->getFrame() + 1, tool];
@@ -440,6 +452,8 @@ struct Shell {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)note {
+  _optionsBar.options = nullptr;
+  _options.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
   _shell.reset();
@@ -528,7 +542,14 @@ struct Shell {
 }
 
 - (void)useTool:(NSMenuItem *)sender {
-  _shell->app.getCurrentTool()->setTool(kTools[sender.tag].name);
+  [self useToolAt:(int)sender.tag];
+}
+- (void)useToolAt:(int)tool {
+  [self leaveOptions];  // what is being typed in is still the old one's
+  _shell->app.getCurrentTool()->setTool(ntTools()[tool].name);
+}
+- (void)leaveOptions {
+  [_window makeFirstResponder:_canvas];
 }
 
 @end

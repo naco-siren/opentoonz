@@ -4,6 +4,7 @@
     drive.py <NextToonz.app> <out> <case>...
     drive.py --compare <out a> <out b>
     drive.py --check <NextToonz.app> <out>
+    drive.py --only-driver <folder>
 
 A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
 <steps> for steps made at random from the seed. For each case <out> gets
@@ -11,6 +12,9 @@ A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
 as a saved file has them, by the digest in the log. Two builds behave the same
 when their logs are the same. --check runs every case of cases/ and passes
 when no log has a CACHE line and each is byte for byte its record in records/.
+Its windows open on the screen and take the focus: tools/brix has it done on a
+Mac nobody works at. There is no build there: --only-driver compiles the driver
+that goes with build/dev (or NT_BUILD) into a folder, NT_DRIVER says where it is.
 See README.md.
 """
 
@@ -29,6 +33,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "tools/brix"))
+import idle  # noqa: E402
 SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
 # (one fixed path, so that what is written down does not depend on it)
@@ -38,6 +44,8 @@ BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 def driver(work: Path) -> Path:
     """The driver, compiled as the application's own files are."""
+    if os.environ.get("NT_DRIVER"):
+        return Path(os.environ["NT_DRIVER"]).resolve()
     lib = work / "driver.dylib"
     # The popup's fields are private. Only its own header is changed, in a
     # copy; the layout and the names of the symbols do not depend on this.
@@ -77,6 +85,7 @@ def executable(app: Path) -> Path:
 
 
 def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | None = None) -> bool:
+    idle.or_leave()  # nothing opens a window where somebody works
     scene = re.search(r"^scene (\S+)$", steps, re.M)[1]
     steps = re.sub(r"^scene \S+$", "", steps, count=1, flags=re.M)
     work = WORK
@@ -153,6 +162,8 @@ def check(out: Path) -> int:
 def main() -> None:
     if sys.argv[1] == "--compare":
         sys.exit(compare(Path(sys.argv[2]), Path(sys.argv[3])))
+    if sys.argv[1] == "--only-driver":
+        return print(driver(Path(sys.argv[2]).resolve()))
     checking = sys.argv[1] == "--check"
     args = sys.argv[2:] if checking else sys.argv[1:]
     app, out = Path(args[0]).resolve(), Path(args[1]).resolve()

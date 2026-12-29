@@ -19,6 +19,7 @@
 #include "tools/toolraster.h"
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/levelset.h"
 #include "toonz/tcamera.h"
 #include "toonz/viewer/toolpainter.h"
 #include "toonz/viewer/vieweroverlay.h"
@@ -37,6 +38,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <set>
 #include <vector>
 
 using namespace nexttoonz_test;
@@ -809,6 +812,113 @@ TEST_P(TileDragBench, Frames) {
   m_tool->onDeactivate();
 }
 
+class TileColourBench : public TileBench {};
+
+// The colour of a style is dragged to and fro. Pan: of lines, Turn: of ten
+// times as many, Zoom: of Toonz raster; closer: the column is the uppermost
+// (1), or there are so many less one above it.
+TEST_P(TileColourBench, Frames) {
+  const Move &m = GetParam();
+  m_size        = m.size;
+  makeScene(m.what == Move::Zoom ? TTool::ToonzImage : TTool::VectorImage, 3);
+  TXsheet *xsh        = m_scene->getXsheet();
+  const int of        = xsh->getColumnCount() - 1;
+  const TImageP image = xsh->getCell(0, of).getImage(true);
+  if (m.what == Move::Turn) {
+    const TVectorImageP vi = image;
+    const int n            = vi->getStrokeCount();
+    for (int k = 1; k < 10; ++k)
+      for (int i = 0; i < n; ++i) {
+        TStroke *stroke = new TStroke(*vi->getStroke(i));
+        stroke->transform(TTranslation(9 * k, 5 * k), false);
+        vi->addStroke(stroke);
+      }
+  }
+  for (int k = 1; k < int(m.closer); ++k) {
+    const int column = xsh->getColumnCount();
+    xsh->insertColumn(column);
+    xsh->setCell(0, column, xsh->getCell(0, 1));  // (of another palette)
+    xsh->getStageObject(TStageObjectId::ColumnId(column))
+        ->setOffset(TPointD(0.1 * k, 0.07 * k));
+  }
+  TPalette *palette = image->getPalette();
+  ASSERT_TRUE(palette);
+  m_options.view      = TTranslation(0.5, 0.25) * TScale(fittingZoom());
+  m_options.colorCard = true;
+  ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), 0, m_options,
+                           ViewerPicture::Tiles::All));
+  m_tiles.finish(true);
+  std::size_t most = 0;
+  for (int i = 1; i <= 60; ++i) {
+    TColorStyle *style = palette->getStyle(1)->clone();
+    style->setMainColor(TPixel32(4 * i, 255 - 4 * i, 90));
+    palette->setStyle(1, style);
+    const int made = m_store.made;
+    ViewerPicture::Changes changes;
+    changes.palette = palette;
+    step("a colour", ViewerPicture::Tiles::Some, false, changes);
+    if (HasFatalFailure()) return;
+    ASSERT_NE(m_store.made, made);
+    most = std::max(most, m_tiles.copyBytes());
+    if (i == 3) forgetTimes();
+  }
+  report(std::string(m.name) + ", " + std::to_string(xsh->getColumnCount()) +
+         " columns, " + std::to_string(most >> 20) + " MB of copies (ms)");
+}
+
+class TileSceneColourBench : public TileBench {};
+
+// The same in every scene of the reference project: of all the colours of its
+// first frame the one that takes the longest
+TEST_P(TileSceneColourBench, Frames) {
+  m_size = GetParam().size;
+  for (const TFilePath &path :
+       TSystem::readDirectory(TFilePath(fixturePath("scenes")))) {
+    if (path.getType() != "tnz") continue;
+    m_scene.reset(new ToonzScene());
+    m_scene->load(path);
+    m_options.view   = ViewerPicture::fitCamera(m_scene.get(), 0, m_size, 0.95);
+    m_options.camera = m_options.table = m_options.colorCard = true;
+    ASSERT_TRUE(m_tiles.draw(m_size, m_scene.get(), 0, m_options,
+                             ViewerPicture::Tiles::All));
+    m_tiles.finish(true);
+    // how long until it is there; 0: nothing of the picture has it
+    const auto change = [&](TPalette *palette, int s, int i) {
+      TColorStyle *style = palette->getStyle(s)->clone();
+      style->setMainColor(TPixel32(4 * i, 255 - 4 * i, 90));
+      palette->setStyle(s, style);
+      ViewerPicture::Changes changes;
+      changes.palette  = palette;
+      const int made   = m_store.made;
+      const auto start = Clock::now();
+      step("a colour", ViewerPicture::Tiles::Some, false, changes);
+      return m_store.made == made ? 0. : since(start);
+    };
+    std::set<TPalette *> palettes;
+    TLevelSet *levels = m_scene->getLevelSet();
+    for (int i = 0; i < levels->getLevelCount(); ++i)
+      if (TXshSimpleLevel *sl = levels->getLevel(i)->getSimpleLevel())
+        if (sl->getPalette()) palettes.insert(sl->getPalette());
+    double longest = 0;
+    std::pair<TPalette *, int> of;
+    for (TPalette *palette : palettes)
+      for (int s = 1; s < palette->getStyleCount(); ++s) {
+        const double t = std::max(change(palette, s, 1), change(palette, s, 2));
+        if (t > longest) longest = t, of = {palette, s};
+      }
+    if (HasFatalFailure()) return;
+    forgetTimes();
+    if (longest > 0) {
+      for (int i = 3; i < 33; ++i) change(of.first, of.second, i);
+      // and all is looked at, as when it is over
+      for (int i = 0; i < 5; ++i)
+        step("when it is over", ViewerPicture::Tiles::All);
+      report(path.getName() + ", style " + std::to_string(of.second) + " (ms)");
+    }
+    m_tiles.clear();
+  }
+}
+
 TEST_P(TileBench, Tiles) {
   const Move &m = GetParam();
   m_size        = m.size;
@@ -916,6 +1026,24 @@ INSTANTIATE_TEST_SUITE_P(
     [](const ::testing::TestParamInfo<Move> &info) {
       return std::string(info.param.name);
     });
+
+INSTANTIATE_TEST_SUITE_P(
+    , TileColourBench,
+    ::testing::Values(Move{"tiles_colour_vector_5k", Move::Pan, 1, k5K},
+                      Move{"tiles_colour_heavy_5k", Move::Turn, 1, k5K},
+                      Move{"tiles_colour_toonz_5k", Move::Zoom, 1, k5K},
+                      Move{"tiles_colour_vector_below_5k", Move::Pan, 10, k5K},
+                      Move{"tiles_colour_toonz_below_5k", Move::Zoom, 10, k5K}),
+    [](const ::testing::TestParamInfo<Move> &info) {
+      return std::string(info.param.name);
+    });
+
+INSTANTIATE_TEST_SUITE_P(, TileSceneColourBench,
+                         ::testing::Values(Move{"tiles_colour_scenes_5k",
+                                                Move::Pan, 1, k5K}),
+                         [](const ::testing::TestParamInfo<Move> &info) {
+                           return std::string(info.param.name);
+                         });
 
 INSTANTIATE_TEST_SUITE_P(
     , MoveBench,

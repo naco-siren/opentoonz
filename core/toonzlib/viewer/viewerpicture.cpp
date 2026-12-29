@@ -308,9 +308,10 @@ bool ViewerPicture::Kept::Imp::update(ToonzScene *scene, int row,
 
   // What is to be seen
   Stage::FrameParts parts;
-  if (sameView && changes.image) {
-    parts.m_before = &m_parts;
-    parts.m_image  = changes.image;
+  if (sameView && (changes.image || changes.palette)) {
+    parts.m_before  = &m_parts;
+    parts.m_image   = changes.image;
+    parts.m_palette = changes.palette;
     if (!changes.where.isEmpty()) {
       const TRectD where = (TTranslation(0.5 * m_size.lx, 0.5 * m_size.ly) *
                             options.view * changes.where)

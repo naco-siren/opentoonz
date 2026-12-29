@@ -6,6 +6,7 @@ add_executable(nexttoonz_shell_tests
     shell_test_main.cpp
     shell_test_env.h
     test_shell_document.cpp
+    test_shell_tool_options.cpp
     test_shell_viewport.cpp
 )
 target_compile_definitions(nexttoonz_shell_tests PRIVATE

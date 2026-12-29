@@ -18,7 +18,9 @@
 #define EXT_NORMALIZE(a) norm2(a) != 0.0 ? normalize(a) : a
 #define DEBUG_EXPORT DVAPI
 #else
-#define EXT_NORMALIZE(a) normalize(a)
+// (of no length: not a number, which below is neither zero nor parallel to
+// anything, and so a corner)
+#define EXT_NORMALIZE(a) ((a) * (1 / norm(a)))
 #define DEBUG_EXPORT static
 #endif
 

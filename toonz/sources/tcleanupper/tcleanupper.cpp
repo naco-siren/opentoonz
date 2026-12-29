@@ -146,6 +146,7 @@ int main(int argc, char *argv[]) {
   TnzQt::installServices();
 
   TnzQt::disableWindowStateRestoration();
+  TnzQt::stayOutOfTheDock();
 
   QApplication app(argc, argv);
   TnzQt::nameApplication();

@@ -11,10 +11,12 @@
 #include "canvas/tcanvaspart.h"
 #include "tgeometry.h"
 #include "timage.h"
+#include "tpixel.h"
 #include "traster.h"
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <vector>
 
 #undef DVAPI
@@ -27,9 +29,29 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+class TPalette;
+
 namespace Stage {
 
 class Player;
+
+//! The styles of a palette in a frame, as far as they are drawn.
+struct DVAPI PaletteLook {
+  struct Style {
+    std::vector<TPixel32> m_colors;
+    std::uint64_t m_others = 0;  //!< All else: what kind it is, its numbers.
+    bool operator==(const Style &o) const {
+      return m_others == o.m_others && m_colors == o.m_colors;
+    }
+  };
+  std::vector<Style> m_styles;
+
+  explicit PaletteLook(const TPalette &palette);
+  //! Whether what has been drawn with these is where it would be with
+  //! \p others: only the colours are different, and none more opaque, for what
+  //! is not to be seen has not been drawn.
+  bool isWhereWith(const PaletteLook &others) const;
+};
 
 //! One of the pictures a frame is put together from, as numbers that are the
 //! same as long as it is drawn the same.
@@ -38,6 +60,12 @@ struct DVAPI FramePart {
 
   // Drawn: a vector image, a mesh, a deformed picture
   TCanvasTrace::Calls m_calls;
+  // and of a vector image where each of its styles is, and with which look of
+  // the palette the calls were made and the picture is: while a colour is
+  // dragged the calls are left as they were (isLate())
+  std::map<int, TCanvasIRect> m_styles;
+  std::shared_ptr<const PaletteLook> m_madeWith, m_shownWith;
+  bool isLate() const { return m_madeWith != m_shownWith; }
 
   // Pixels: a raster that is resampled
   std::uint64_t m_how = 0;  //!< Where it goes, its opacity, its palette, ...
@@ -68,16 +96,28 @@ struct DVAPI FrameParts {
   std::vector<FramePart> m_parts;
 
   // Where to look: with m_before, only at m_image in \p m_where (pixels
-  // drawn on; empty: everywhere) and at what is placed differently. The
-  // others are taken over from there.
+  // drawn on; empty: everywhere), at the images that have m_palette, whose
+  // pixels are as before, and at what is placed differently. The others are
+  // taken over from there.
   const FrameParts *m_before = nullptr;
   const TImage *m_image      = nullptr;
+  const TPalette *m_palette  = nullptr;
   TCanvasIRect m_where;
 
   //! The one of m_before that comes next, if it need not be looked at.
   bool takeOver(const Player &player, const TImage *image);
   const FramePart *before(const Player &player, const TImage *image) const;
+  //! Whether m_where is of it: the current column's in this frame. The same
+  //! image may be elsewhere too, in another column, in a sub-xsheet or as an
+  //! onion skin, and there it is changed somewhere else.
+  static bool isWorkedOn(const Player &player);
+  //! Its look in the frame it is set to, made once for all that have it.
+  std::shared_ptr<const PaletteLook> lookOf(const TPalette &palette);
   static std::uint64_t key(const Player &player);
+
+private:
+  std::map<std::pair<const TPalette *, int>, std::shared_ptr<const PaletteLook>>
+      m_looks;
 };
 
 //! How to draw some of the parts, or some of the pixels.

@@ -49,19 +49,25 @@ echo "--- the iPad simulator"
 trap ios_simulator_done EXIT
 ios_simulator_boot
 device=$ios_device
-xcrun simctl install "$device" "$app"
+ios_put "$app"
+ios_there
+dump=$ios_folder/dump
+ios_on rm -rf "$dump"
+ios_on mkdir "$dump"
+ios_on xcrun simctl install "$device" "$ios_put_at"
 expected=0
 for what in camstand viewer; do  # nine files each
   expected=$((expected + 9))
-  xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
-  xcrun simctl launch "$device" org.nexttoonz.demo "--dump-$what" "$work/ipad" \
+  ios_on xcrun simctl terminate "$device" org.nexttoonz.demo 2>/dev/null || true
+  ios_on xcrun simctl launch "$device" org.nexttoonz.demo "--dump-$what" "$dump" \
       > /dev/null
   for _ in $(seq 120); do
-    [ "$(ls "$work/ipad" | wc -l)" -ge "$expected" ] && break
+    [ "$(ios_on ls "$dump" | wc -l)" -ge "$expected" ] && break
     sleep 1
   done
   sleep 1
 done
+ios_get "$dump" "$work/ipad"
 
 echo "--- compared"
 python3 - "$work" <<'PY'

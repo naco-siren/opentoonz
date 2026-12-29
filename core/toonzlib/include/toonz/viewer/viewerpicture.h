@@ -82,10 +82,14 @@ DVAPI bool draw(const TRaster32P &ras, ToonzScene *scene, int row,
 
 //! Where a drawing can be other than the last time.
 struct Changes {
-  //! None: anywhere, in any image, palette or placement. An image: in no
+  //! Neither: anywhere, in any image, palette or placement. An image: in no
   //! other. Whether something was placed differently is always looked at.
   const TImage *image = nullptr;
-  //! Of the image, in the scene's coordinates; empty: anywhere. What
+  //! In the colours of this palette and nothing else: the images that have it
+  //! now, whichever and wherever they are, are drawn differently.
+  const TPalette *palette = nullptr;
+  //! Of the image, in the scene's coordinates, as it is in the current column
+  //! (Options::column); empty: anywhere. What
   //! TTool::Viewer::invalidateRect() is given.
   TRectD where;
 };

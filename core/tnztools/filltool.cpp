@@ -1921,8 +1921,8 @@ public:
         doFill(img, tmpPos, params, e.isShiftPressed(), sl,
                m_parent->getCurrentFid(), true);
       }
-    } else /*-- Vertically oriented line --*/
-    {
+    } else if (dy != 0) /*-- Vertically oriented line --*/
+    {  // (a click that does not move is no line, and fills nothing)
       double k = dx / dy; /*-- Slope of the line --*/
       /*-- round doesn't connect properly with negative values --*/
       int start      = std::min((int)floor(m_startPosition.y + 0.5),
@@ -2116,11 +2116,10 @@ void FillTool::buildFillInfo(const FillParameters &params) {
     m_slFidsPairs.push_back({sl, fid});
     computeRefImgsIfNeeded(params);
   }
-  assert(!m_slFidsPairs.empty());
 }
 
 void FillTool::computeRefImgsIfNeeded(const FillParameters &params) {
-  assert(!m_slFidsPairs.empty());
+  // (none: a range of frames without drawings)
   m_refImgTable.clear();
   auto app = getApplication();
   bool referFill =

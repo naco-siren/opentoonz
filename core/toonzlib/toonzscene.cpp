@@ -103,7 +103,11 @@ TFilePath adjustTypeAndFrame(int levelType, TFilePath fp)
 //-----------------------------------------------------------------------------
 
 TFilePath getUntitledScenesDir() {
-  return ToonzFolder::getCacheRootFolder() + "temp";
+  // as the engine does for the images' cache: without a folder for caches
+  // (none named, or not to be written) not where the program was started
+  TFilePath root = ToonzFolder::getCacheRootFolder();
+  if (root.isEmpty()) root = TEnv::getStuffDir() + "cache";
+  return root + "temp";
 }
 
 //-----------------------------------------------------------------------------
