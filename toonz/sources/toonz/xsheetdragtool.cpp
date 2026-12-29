@@ -163,23 +163,32 @@ public:
         else
           getViewer()->getCellSelection()->selectCells(r0, c0, r1, c1);
       } else {
-        if (m_modifier & Qt::ControlModifier)
-          getViewer()->getCellKeyframeSelection()->selectCellsKeyframes(
-              row, col, row, col);
-        else
-          getViewer()->getCellSelection()->selectCells(row, col, row, col);
+        // (as below)
         getViewer()->setCurrentColumn(col);
         if (Preferences::instance()->isMoveCurrentEnabled())
           getViewer()->setCurrentRow(row);
+        if (m_modifier & Qt::ControlModifier) {
+          getViewer()->getCellKeyframeSelection()->makeCurrent();
+          getViewer()->getCellKeyframeSelection()->selectCellsKeyframes(
+              row, col, row, col);
+        } else {
+          getViewer()->getCellSelection()->makeCurrent();
+          getViewer()->getCellSelection()->selectCells(row, col, row, col);
+        }
       }
     } else {
       getViewer()->setCurrentColumn(col);
       if (Preferences::instance()->isMoveCurrentEnabled())
         getViewer()->setCurrentRow(row);
-      if (m_modifier & Qt::ControlModifier)
+      // (the selection tool makes its own selection the current one when it
+      // gets a drawing on the way)
+      if (m_modifier & Qt::ControlModifier) {
+        getViewer()->getCellKeyframeSelection()->makeCurrent();
         getViewer()->getCellKeyframeSelection()->selectCellKeyframe(row, col);
-      else
+      } else {
+        getViewer()->getCellSelection()->makeCurrent();
         getViewer()->getCellSelection()->selectCell(row, col);
+      }
     }
     refreshCellsArea();
     refreshRowsArea();

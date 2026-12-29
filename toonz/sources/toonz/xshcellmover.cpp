@@ -91,6 +91,12 @@ void LevelMoverTool::onDrag(const QMouseEvent *e) {
 
 void LevelMoverTool::onRelease(const CellPosition &pos) {
   setToolCursor(getViewer(), ToolCursor::CURSOR_ARROW);
+  // where it finds no room they stay: not what is there is selected then
+  const int row = m_drag->getRow(), col = m_drag->getColumn();
+  if (row != m_drag->getAimedRow() || col != m_drag->getAimedColumn())
+    getViewer()->getCellSelection()->selectCells(
+        row, col, row + m_drag->getRowCount() - 1,
+        col + m_drag->getColumnCount() - 1);
   refreshCellsArea();
   m_drag->end();
   m_drag.reset();

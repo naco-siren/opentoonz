@@ -1,0 +1,21 @@
+# the selection tool gets a drawing on the way to a cell: the cell is selected all the same;
+# and cells that find no room stay the ones that are selected
+scene vector_styles
+tool T_Selection
+current 0 2
+point - 4,1
+do MI_Clear
+undo
+current 0 2
+point - 2,1 4,1
+undo
+tool T_Brush
+point - 1,1
+grab - 1,1 3,1
+do MI_Clear
+undo
+point - 5,1 6,1
+grab - 5,1 9,1 3,1
+do MI_Clear
+undo
+undo
