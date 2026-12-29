@@ -24,6 +24,13 @@ def idle_seconds() -> float:
     return int(found[1]) / 1e9 if found else 0  # not known: as if there were
 
 
+def locked() -> bool:
+    """Whether the screen is locked. Programs run then and their windows can be
+    pictured, but none is active and none is seen."""
+    said = subprocess.run(["ioreg", "-n", "Root", "-d", "1"], capture_output=True, text=True).stdout
+    return '"CGSSessionScreenIsLocked"=Yes' in said
+
+
 def or_leave() -> None:
     """Ends this program if somebody is."""
     if os.environ.get("NT_WINDOWS_HERE") == "1":

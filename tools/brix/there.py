@@ -58,12 +58,14 @@ def start(app: Path, out: Path) -> int:
             while time.time() - began < 17 and p.poll() is None:
                 time.sleep(0.5)
             running = subprocess.run(["pgrep", "-x", "NextToonzNative"], capture_output=True).returncode == 0
-            subprocess.run(["screencapture", "-x", str(out / f"{scene}.png")])
+            hidden = idle.locked()
+            if not hidden:
+                subprocess.run(["screencapture", "-x", str(out / f"{scene}.png")])
             # (it does not end by itself: run_app.py does it when the time is up, 124)
             ended = p.wait()
         ok = running and ended == 124
-        bad += not ok
-        print(f"start {scene}: {'up, and ended by us' if ok else f'NOT UP, exit status {ended}, see start/{scene}.log'}", flush=True)
+        bad += not ok or hidden
+        print(f"start {scene}: {('up, NOT SEEN: the screen is locked' if hidden else 'up, and ended by us') if ok else f'NOT UP, exit status {ended}, see start/{scene}.log'}", flush=True)
     return bad
 
 
@@ -99,6 +101,8 @@ def run(a: argparse.Namespace) -> int:
     if qt.exists():
         its_freetype(qt)
         os.environ.update(NT_DRIVER=str(ROOT / "driver.dylib"))
+    if idle.locked():
+        print("THE SCREEN IS LOCKED: no window is active, pictures of windows look so; no times are taken", flush=True)
     for what in a.what:
         out = a.out / what
         out.mkdir(parents=True, exist_ok=True)
@@ -116,6 +120,9 @@ def run(a: argparse.Namespace) -> int:
         elif what == "steps":
             bad += native(app, out, "--alone", "--ratio", 1, "--window", a.window, app, out,
                           *(ROOT / s for s in a.steps)) != 0
+        elif idle.locked():
+            print("times: NOT RUN, the screen is locked", flush=True)
+            bad += 1
         else:
             bad += native(app, out, "--alone", "--ratio", 1, "--window", "1780x980", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
