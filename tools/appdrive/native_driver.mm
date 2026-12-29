@@ -18,7 +18,8 @@
 //   resizing <times>          seen, to and fro; the memory after
 //   click <control>, twice <control>, choose <list>=<number>, slide <slider>=<from>,<to>,
 //   drag <control>=<x>,<y>,<x>,<y>  (from and to, in parts of its size)
-//   hand <control>=<x>,<y>,<x>,<y>  the same with the Mac's own pointer (brix)
+//   hand <control>=<x>,<y>,<x>,<y>, hand <slider>=<from>,<to>
+//                             the same with the Mac's own pointer (brix)
 //   type <field>=<text>       with the panels, by the names that VoiceOver
 //                             says: events for the program as the system sends
 //                             them, for which it has to be in front and take
@@ -779,6 +780,12 @@ S use(NSControl *c, const S &how, const S &what) {
     if (env("NT_TURN").empty()) return "not on this Mac";
     double part[4] = {0, 0, 0, 0};
     std::sscanf(what.c_str(), "%lf,%lf,%lf,%lf", part, part + 1, part + 2, part + 3);
+    if ([c isKindOfClass:NSSlider.class] && std::count(what.begin(), what.end(), ',') == 1) {
+      // <from>,<to> as for slide: where the middle of the knob is
+      const double knob = ((NSSlider *)c).knobThickness / b.size.width;
+      part[2] = 0.5 * knob + part[1] * (1 - knob), part[0] = 0.5 * knob + part[0] * (1 - knob);
+      part[1] = part[3] = 0.5;
+    }
     const CGFloat high = NSScreen.screens[0].frame.size.height;
     std::vector<CGPoint> way;
     for (int i = 0; i <= 8; ++i) {

@@ -58,13 +58,19 @@ click New Style
 drag Color Wheel=0.9,0.2,0.8,0.1
   returned 68 46 90
   history: 9 of 9 12 Change Style   Palette : vec_circle  Style#5  [R240 G255 B153] -> [R215 G230 B124]
+press l - -60,-60 -20,-40 20,-55 60,-90
+  history: 10 of 10 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-b656d9d3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 look palette_page
 undo
-  history: 8 of 9 12 Create Style#5  in Palette vec_circle
+  history: 9 of 10 12 Change Style   Palette : vec_circle  Style#5  [R240 G255 B153] -> [R215 G230 B124]
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-b027e7c1 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 undo
-  history: 7 of 9 12 Add Page page 2 to Palette vec_circle
+  history: 8 of 10 12 Create Style#5  in Palette vec_circle
 undo
-  history: 6 of 9 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  history: 7 of 10 12 Add Page page 2 to Palette vec_circle
+undo
+  history: 6 of 10 1 Vector Brush Tool   Level : vec_circle  Frame : 1
 says Page
   returned colors
 says Red

@@ -21,7 +21,9 @@ choose Page=2
 says Page
 click New Style
 drag Color Wheel=0.9,0.2,0.8,0.1
+press l - -60,-60 -20,-40 20,-55 60,-90
 look palette_page
+undo
 undo
 undo
 undo
