@@ -28,9 +28,6 @@
 
 namespace {
 
-// Nothing has changed for so long: time for what may be needed later
-const double kIdle = 0.25;
-
 double now() {
   return std::chrono::duration<double>(
              std::chrono::steady_clock::now().time_since_epoch())
@@ -355,7 +352,7 @@ bool ShellViewport::draw() {
     m_host.columnsAreSlow(m_slowColumns);
   }
   if (left <= 0 && m_tiles.hasIdleWork()) {
-    left = m_busyAt + kIdle - now();
+    left = m_busyAt + m_idle - now();
     if (left <= 0) m_tiles.doIdleWork();
   }
   if (left > 0) m_host.redrawIn(left);
@@ -386,8 +383,8 @@ void ShellViewport::collect() {
         {tile.black, tile.white, TTranslation(convert(tile.corner)), true});
 }
 
-void ShellViewport::finish() {
-  m_tiles.finish();
+void ShellViewport::finish(bool andAround) {
+  m_tiles.finish(andAround);
   drawTool();
   collect();
 }
