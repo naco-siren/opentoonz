@@ -766,6 +766,8 @@ public:
       say("NO CANVAS OR SCENE");
       _exit(4);
     }
+    // the pictures are not to depend on the time of the day
+    NSApp.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
     // on a screen that has so many pixels to a point
     if (const double ratio = std::atof(env("DRIVE_RATIO").c_str()))
       for (NSScreen *s in NSScreen.screens)

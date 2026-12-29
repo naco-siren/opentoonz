@@ -21,7 +21,7 @@ from PIL import Image
 
 def said(f: Path) -> bytes:
     data = f.read_bytes()
-    return re.sub(rb"\d\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli") else data
+    return re.sub(rb"[ \d]\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli", ".hst") else data
 
 
 STATUS = 24  # the height of the status bar below the canvas (one pixel to a point)
