@@ -19,6 +19,9 @@
 # <googletest source dir> can be _deps/googletest-src of a build directory
 # that fetched GoogleTest.
 #
+# NEXTTOONZ_IOS_STEP: "build" stops after linking, "run" runs what that has
+# built (tools/ios/run_all.sh: the simulator has its hours).
+#
 # With NEXTTOONZ_GTEST_OWN_MAIN set the sources have a main() of their own
 # and GoogleTest's is left out.
 set -euo pipefail
@@ -40,6 +43,8 @@ objects=$work/$mode
 mkdir -p "$objects"
 cxx=(xcrun --sdk "$sdk" clang++ -arch "$arch" "$min" -std=c++17 -O2 -DNDEBUG)
 
+binary=$work/${name}_$mode
+if [ "${NEXTTOONZ_IOS_STEP:-}" != run ]; then
 if [ ! -f "$objects/gtest-all.o" ]; then
   "${cxx[@]}" -I"$gtest/googletest/include" -I"$gtest/googletest" \
       -c "$gtest/googletest/src/gtest-all.cc" -o "$objects/gtest-all.o"
@@ -47,12 +52,13 @@ if [ ! -f "$objects/gtest-all.o" ]; then
       -c "$gtest/googletest/src/gtest_main.cc" -o "$objects/gtest_main.o"
 fi
 
-binary=$work/${name}_$mode
 "${cxx[@]}" -I"$gtest/googletest/include" "$@" \
     "$objects/gtest-all.o" \
     $([ -n "${NEXTTOONZ_GTEST_OWN_MAIN:-}" ] || echo "$objects/gtest_main.o") \
     -o "$binary"
 echo "built $binary"
+[ "${NEXTTOONZ_IOS_STEP:-}" != build ] || exit 0
+fi
 
 if [ "$mode" = simulator ]; then
   # our own simulator, shut down afterwards only if it was off

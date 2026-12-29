@@ -238,6 +238,7 @@ set(SOURCES
     tsystem/tsystempd.cpp
     tapptools/tenv.cpp
     tapptools/tkeyvaluestore.cpp
+    tapptools/tkeyvaluestore_ini.cpp
     tmeshimage/tmeshimage.cpp
     tvrender/ttextoutlines.cpp
     tvrender/ttextservice.cpp

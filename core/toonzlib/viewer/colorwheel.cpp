@@ -82,6 +82,65 @@ void mark(TCanvas &canvas, const TPointD &pos, const TCanvasColor &color) {
 
 //=============================================================================
 
+// QColor::fromHsvF() and red(), green(), blue(): 16 bits a channel in between
+TPixel32 ColorWheel::toPixel(const Color &color, int matte) {
+  const int hue        = rounded(color.hue / 360. * 36000);
+  const int saturation = rounded(color.saturation / 100. * 65535);
+  const int value      = rounded(color.value / 100. * 65535);
+  int r = value, g = value, b = value;
+  if (saturation != 0) {
+    const double h = hue == 36000 ? 0 : hue / 6000., s = saturation / 65535.,
+                 v = value / 65535.;
+    const int i    = (int)h;
+    const double f = h - i;
+    const int p    = rounded(v * (1 - s) * 65535);
+    const int q    = rounded(v * (1 - s * f) * 65535);
+    const int t    = rounded(v * (1 - s * (1 - f)) * 65535);
+    switch (i) {
+    case 0:
+      g = t, b = p;
+      break;
+    case 1:
+      r = q, b = p;
+      break;
+    case 2:
+      r = p, b = t;
+      break;
+    case 3:
+      r = p, g = q;
+      break;
+    case 4:
+      r = t, g = p;
+      break;
+    default:
+      g = p, b = q;
+      break;
+    }
+  }
+  // (of 65535 to of 255, to the nearest: qt_div_257())
+  const auto byte = [](int x) { return (x + 128 - ((x + 128) >> 8)) >> 8; };
+  return TPixel32(byte(r), byte(g), byte(b), matte);
+}
+
+// QColor::hue(), saturationF(), valueF()
+ColorWheel::Color ColorWheel::fromPixel(const TPixel32 &pixel) {
+  const double r = pixel.r / 255., g = pixel.g / 255., b = pixel.b / 255.;
+  const double most = std::max({r, g, b}), delta = most - std::min({r, g, b});
+  Color color;
+  color.value = rounded(rounded(most * 65535) / 65535. * 100);
+  if (delta == 0) return color;
+  double hue = r == most   ? (g - b) / delta
+               : g == most ? 2 + (b - r) / delta
+                           : 4 + (r - g) / delta;
+  hue *= 60;
+  if (hue < 0) hue += 360;
+  color.hue        = rounded(hue * 100) / 100;
+  color.saturation = rounded(rounded(delta / most * 65535) / 65535. * 100);
+  return color;
+}
+
+//=============================================================================
+
 ColorWheel::Layout::Layout(const TDimension &size) : m_size(size) {
   const int w = size.lx, h = size.ly;
   const float d = (w - 5.0f) / 2.5f;

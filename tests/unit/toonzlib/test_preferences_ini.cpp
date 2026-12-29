@@ -334,8 +334,11 @@ TFilePath personalFile(const TFilePath &stuff) {
          "preferences.ini";
 }
 
+bool withoutQSettings = false;  // the probe's store is TKeyValueStore::openIni
+
 // Runs the probe; returns its dump.
-std::string runProbe(const TFilePath &stuff, const std::string &action) {
+std::string runProbe(const TFilePath &stuff, std::string action) {
+  if (withoutQSettings) action = "ini-" + action;
   const TFilePath dumpPath = stuff.getParentDir() + "dump.txt";
   QProcess probe;
   probe.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -362,9 +365,12 @@ void expectPinned(const std::string &actual, const std::string &name,
   EXPECT_EQ(actual, readFile(pinned)) << ::to_string(pinned.getWideString());
 }
 
-class PreferencesIni : public ::testing::Test {
+// true: read and written without QSettings; the pinned files are the same
+class PreferencesIni : public ::testing::TestWithParam<bool> {
 protected:
+  void TearDown() override { withoutQSettings = false; }
   void SetUp() override {
+    withoutQSettings = GetParam();
     if (platform().empty()) GTEST_SKIP() << "pinned on macOS and Linux only";
   }
 };
@@ -456,6 +462,12 @@ int runPreferencesProbe(int argc, char **argv) {
     builtInStore = TKeyValueStore::setFactory(&openMemoryPreferences);
   }
 
+  const bool ini = action.compare(0, 4, "ini-") == 0;
+  if (ini) {
+    action = action.substr(4);
+    TKeyValueStore::setFactory(&TKeyValueStore::openIni);
+  }
+
   Preferences *p    = Preferences::instance();
   const TFilePath out(QString::fromUtf8(argv[4]).toStdWString());
   writeFile(out, dump(p));
@@ -468,13 +480,14 @@ int runPreferencesProbe(int argc, char **argv) {
   if (memory)
     writeFile(out.getParentDir() + TFilePath(out.getName() + "_store.txt"),
               memoryText());
+  if (ini) p->save();
   return 0;  // the file is written as the singleton goes
 }
 
 }  // namespace nexttoonz_test
 
 // No file: the defaults, nothing written; then every key written.
-TEST_F(PreferencesIni, DefaultsAreWrittenAsTheyWere) {
+TEST_P(PreferencesIni, DefaultsAreWrittenAsTheyWere) {
   const TFilePath stuff = makeStuff("preferences_defaults");
   const std::string dumped = runProbe(stuff, "none");
   expectPinned(dumped, "defaults", "txt");
@@ -485,7 +498,7 @@ TEST_F(PreferencesIni, DefaultsAreWrittenAsTheyWere) {
 }
 
 // The template is copied for a new user, byte for byte, and read.
-TEST_F(PreferencesIni, TheTemplateIsCopiedForANewUser) {
+TEST_P(PreferencesIni, TheTemplateIsCopiedForANewUser) {
   const TFilePath stuff = makeStuff("preferences_template");
   const std::string tmpl = readFile(dataDir() + "legacy.input.ini");
   writeFile(stuff + "profiles/layouts/settings/preferences.ini", tmpl);
@@ -500,7 +513,7 @@ TEST_F(PreferencesIni, TheTemplateIsCopiedForANewUser) {
 
 // Every item edited: QSettings' escaping of every kind of value, pinned.
 // Read back, the file is written again byte for byte.
-TEST_F(PreferencesIni, EditsAreWrittenAndReadBackByteForByte) {
+TEST_P(PreferencesIni, EditsAreWrittenAndReadBackByteForByte) {
   const TFilePath stuff = makeStuff("preferences_edits");
   runProbe(stuff, "edit");
   const std::string edited = readFile(personalFile(stuff));
@@ -515,7 +528,7 @@ TEST_F(PreferencesIni, EditsAreWrittenAndReadBackByteForByte) {
 // A file of older versions: renamed keys, the older ways of writing
 // colours and sizes, the level formats of before V1.5, values that are not
 // what the item's type wants.
-TEST_F(PreferencesIni, LegacyKeysAreReadAndRewritten) {
+TEST_P(PreferencesIni, LegacyKeysAreReadAndRewritten) {
   const TFilePath stuff = makeStuff("preferences_legacy");
   writeFile(personalFile(stuff), readFile(dataDir() + "legacy.input.ini"));
   expectPinned(runProbe(stuff, "rewrite"), "legacy", "txt");
@@ -524,7 +537,7 @@ TEST_F(PreferencesIni, LegacyKeysAreReadAndRewritten) {
 
 // Values QSettings wrote with types other than the items' own (as another
 // program or a hand edit could leave them).
-TEST_F(PreferencesIni, ValuesOfOtherTypesAreReadAsTheyWere) {
+TEST_P(PreferencesIni, ValuesOfOtherTypesAreReadAsTheyWere) {
   const TFilePath stuff = makeStuff("preferences_types");
   {
     QSettings s(personalFile(stuff).getQString(), QSettings::IniFormat);
@@ -582,7 +595,7 @@ TEST_F(PreferencesIni, ValuesOfOtherTypesAreReadAsTheyWere) {
 }
 
 // Another map value than a map: the default.
-TEST_F(PreferencesIni, AMapItemThatIsNotAMapKeepsItsDefault) {
+TEST_P(PreferencesIni, AMapItemThatIsNotAMapKeepsItsDefault) {
   const TFilePath stuff = makeStuff("preferences_notamap");
   {
     QSettings s(personalFile(stuff).getQString(), QSettings::IniFormat);
@@ -599,7 +612,7 @@ TEST_F(PreferencesIni, AMapItemThatIsNotAMapKeepsItsDefault) {
 // cannot be converted, nothing is written when the file is read; the bad
 // value stays in the file until the item is set, which writes the value
 // the item has (here, the default).
-TEST_F(PreferencesIni, ColoursThatCannotBeReadKeepTheirDefault) {
+TEST_P(PreferencesIni, ColoursThatCannotBeReadKeepTheirDefault) {
   const TFilePath stuff = makeStuff("preferences_colours");
   {
     QSettings s(personalFile(stuff).getQString(), QSettings::IniFormat);
@@ -626,7 +639,8 @@ TEST_F(PreferencesIni, ColoursThatCannotBeReadKeepTheirDefault) {
 // key, an int for a double and for a bool, a colour of three numbers, a
 // value that cannot be read, the level formats, a map with Qt's null
 // string) and what it writes, with every item edited, are pinned.
-TEST_F(PreferencesIni, AStoreInMemoryIsReadAndWritten) {
+TEST(PreferencesInMemory, AreReadAndWritten) {
+  if (platform().empty()) GTEST_SKIP() << "pinned on macOS and Linux only";
   const TFilePath stuff = makeStuff("preferences_memory");
   expectPinned(runProbe(stuff, "memory-edit"), "memory", "txt");
   expectPinned(readFile(stuff.getParentDir() + "dump_store.txt"),
@@ -634,3 +648,8 @@ TEST_F(PreferencesIni, AStoreInMemoryIsReadAndWritten) {
   // nothing on disk
   EXPECT_FALSE(TFileStatus(personalFile(stuff)).doesExist());
 }
+
+INSTANTIATE_TEST_SUITE_P(Stores, PreferencesIni, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool> &info) {
+                           return info.param ? "WithoutQt" : "WithQt";
+                         });

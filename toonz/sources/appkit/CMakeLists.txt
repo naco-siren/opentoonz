@@ -5,9 +5,13 @@
 set(HEADERS
     ntappdelegate.h
     ntcanvasview.h
+    ntcolorwheel.h
     nticons.h
     ntmainview.h
     ntoptionsbar.h
+    ntpalettepanel.h
+    ntpicture.h
+    ntslider.h
     ntstrings.h
     nttilerenderer.h
     nttoolbox.h
@@ -18,9 +22,13 @@ set(SOURCES
     main.mm
     ntappdelegate.mm
     ntcanvasview.mm
+    ntcolorwheel.mm
     nticons.mm
     ntmainview.mm
     ntoptionsbar.mm
+    ntpalettepanel.mm
+    ntpicture.mm
+    ntslider.mm
     nttilerenderer.mm
     nttoolbox.mm
     nttools.mm

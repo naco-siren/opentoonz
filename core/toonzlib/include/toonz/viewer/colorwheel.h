@@ -12,6 +12,7 @@
 // shell's events have them.
 
 #include "tgeometry.h"
+#include "tpixel.h"
 
 #undef DVAPI
 #undef DVVAR
@@ -31,6 +32,11 @@ namespace ColorWheel {
 struct Color {
   int hue = 0, saturation = 0, value = 0;
 };
+
+//! The style editor's (ColorModel, whose QColor these are the arithmetic of).
+//! A grey has the hue 0.
+DVAPI TPixel32 toPixel(const Color &color, int matte = 255);
+DVAPI Color fromPixel(const TPixel32 &pixel);
 
 enum class Part { None, Wheel, Triangle };
 

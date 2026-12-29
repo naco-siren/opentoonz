@@ -6,36 +6,45 @@
 // library that is loaded into the program; nothing of it is in the program.
 //
 //   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
-//   saveall, and these of its own:
+//   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel, and
+//   these of its own:
 //   menu <title>              what the item of the menu bar does
+//   again                     the program is started once more with the same
+//                             settings (native.py); a scene has to follow
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
 //   remove <name>             a file of the work folder
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
+//   window [<x> <y> <w> <h>]  where the window is, and which way to show a zoom
+//                             is ticked; with numbers it goes there first
 //   resizing <times>          seen, to and fro; the memory after
-//   click <control>, choose <list>=<number>, slide <slider>=<from>,<to>,
+//   click <control>, twice <control>, choose <list>=<number>, slide <slider>=<from>,<to>,
+//   drag <control>=<x>,<y>,<x>,<y>  (from and to, in parts of its size)
+//   hand <control>=<x>,<y>,<x>,<y>, hand <slider>=<from>,<to>
+//                             the same with the Mac's own pointer (brix)
 //   type <field>=<text>       with the panels, by the names that VoiceOver
 //                             says: events for the program as the system sends
 //                             them, for which it has to be in front and take
 //                             the focus. What the control then says is the
-//                             answer; Return ends what is typed
+//                             answer; Return ends what is typed,
+//                             or Escape when it ends in ^[
 //   says <control>            only that
 //   look <name>               a picture of the window
 //   glance <dx> <dy> <factor> <name>
 //                             the same, of the first frame after the view has
 //                             moved by so many points and been zoomed
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
-//   option_drag <percent> <steps>,
-//                             (the slider Size Max to and fro)
+//   option_drag <percent> <steps>, color_drag <percent> <steps>,
+//                             (the slider Size Max, or Red, to and fro)
 //   watch <0|1>               with these also: how many pictures of the canvas
 //                             the window server had
 //   frames <count> <steps>,   how long the frames took, on standard error; the
 //   play <count> <steps> <a second>
 //                             last two go round so many frames, the one as
 //                             fast as they come, the other so many a second,
-//                             and all six say how long it was until the
+//                             and all seven say how long it was until the
 //                             picture was all there
 
 #import <AppKit/AppKit.h>
@@ -48,10 +57,12 @@
 
 #import "ntappdelegate.h"
 #import "ntcanvasview.h"
+#import "ntpalettepanel.h"
 
 #include "shell/shellapplication.h"
 #include "shell/shellviewport.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
+#include "palette.h"
 
 #include "tools/tool.h"
 
@@ -646,7 +657,9 @@ NSControl *controlOf(NSView *view, NSString *name) {
   for (NSView *v in view.subviews) {
     if ([v isKindOfClass:NSControl.class] && !v.isHidden &&
         [v.accessibilityLabel isEqualToString:name] &&
-        !([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable))
+        // (what is only read, unless it is of a list)
+        !([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable &&
+          ![v.superview isKindOfClass:NSTableCellView.class]))
       return (NSControl *)v;
     if (NSControl *c = controlOf(v, name)) return c;
   }
@@ -678,6 +691,12 @@ S said(NSControl *c) {
   return S(c.stringValue.UTF8String);
 }
 
+ShellPalette *palette(NSView *view = nil) {
+  for (NSView *v in (view ? view : canvas().window.contentView).subviews)
+    if ([v isKindOfClass:NTPalettePanel.class]) return ((NTPalettePanel *)v).palette;
+  return nullptr;
+}
+
 IMP activate = nullptr;  // the system's (stayBehind)
 
 void takeFocus() {
@@ -688,17 +707,33 @@ void takeFocus() {
   [window makeKeyAndOrderFront:nil];
 }
 
+// A slider asks the system whether the button is still down, and it is not: of
+// a drag made of events it would take the first place only
+std::atomic<bool> isButtonDown{false};
+void holdTheButton() {
+  static bool isDone = false;
+  if (isDone) return;
+  isDone        = true;
+  Method method = class_getClassMethod(NSEvent.class, @selector(pressedMouseButtons));
+  auto system   = (NSUInteger(*)(id, SEL))method_getImplementation(method);
+  method_setImplementation(method, imp_implementationWithBlock(^NSUInteger(id me) {
+                             return system(me, @selector(pressedMouseButtons)) | isButtonDown;
+                           }));
+}
+
+NSEvent *pointerEvent(NSEventType type, NSView *view, NSPoint at, int clicks = 1) {
+  return [NSEvent mouseEventWithType:type
+                            location:[view convertPoint:at toView:nil]
+                       modifierFlags:0
+                           timestamp:now()
+                        windowNumber:view.window.windowNumber
+                             context:nil
+                         eventNumber:0
+                          clickCount:clicks
+                            pressure:type == NSEventTypeLeftMouseUp ? 0 : 1];
+}
 void post(NSEventType type, NSView *view, NSPoint at, int clicks = 1) {
-  [NSApp postEvent:[NSEvent mouseEventWithType:type
-                                      location:[view convertPoint:at toView:nil]
-                                 modifierFlags:0
-                                     timestamp:now()
-                                  windowNumber:view.window.windowNumber
-                                       context:nil
-                                   eventNumber:0
-                                    clickCount:clicks
-                                      pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
-           atStart:NO];
+  [NSApp postEvent:pointerEvent(type, view, at, clicks) atStart:NO];
 }
 
 void postKey(NSWindow *window, unichar c) {
@@ -720,33 +755,95 @@ void postKey(NSWindow *window, unichar c) {
 S use(NSControl *c, const S &how, const S &what) {
   const NSRect b       = c.bounds;
   const NSPoint middle = NSMakePoint(NSMidX(b), NSMidY(b));
-  if (how == "click") {
+  if (how == "twice") {
+    for (int clicks : {1, 2}) {
+      post(NSEventTypeLeftMouseDown, c, middle, clicks);
+      post(NSEventTypeLeftMouseUp, c, middle, clicks);
+    }
+  } else if (how == "click") {
     post(NSEventTypeLeftMouseDown, c, middle);
     post(NSEventTypeLeftMouseUp, c, middle);
   } else if (how == "choose") {  // (its menu would have a loop of its own)
     if (![c isKindOfClass:NSPopUpButton.class]) return "no list";
     [(NSPopUpButton *)c selectItemAtIndex:std::atoi(what.c_str())];
     [c sendAction:c.action to:c.target];
+  } else if (how == "drag") {
+    double part[4] = {0, 0, 0, 0};
+    std::sscanf(what.c_str(), "%lf,%lf,%lf,%lf", part, part + 1, part + 2, part + 3);
+    const auto at = [&](double t) {
+      return NSMakePoint(
+          b.origin.x + b.size.width * (part[0] + t * (part[2] - part[0])),
+          b.origin.y + b.size.height * (part[1] + t * (part[3] - part[1])));
+    };
+    post(NSEventTypeLeftMouseDown, c, at(0));
+    for (int i = 1; i <= 8; ++i) post(NSEventTypeLeftMouseDragged, c, at(i / 8.));
+    post(NSEventTypeLeftMouseUp, c, at(1));
+  } else if (how == "hand") {
+    // The system's own events, that move the pointer of the Mac: only where
+    // nobody works (tools/brix sets this)
+    if (env("NT_TURN").empty()) return "not on this Mac";
+    double part[4] = {0, 0, 0, 0};
+    std::sscanf(what.c_str(), "%lf,%lf,%lf,%lf", part, part + 1, part + 2, part + 3);
+    if ([c isKindOfClass:NSSlider.class] && std::count(what.begin(), what.end(), ',') == 1) {
+      // <from>,<to> as for slide: where the middle of the knob is
+      const double knob = ((NSSlider *)c).knobThickness / b.size.width;
+      part[2] = 0.5 * knob + part[1] * (1 - knob), part[0] = 0.5 * knob + part[0] * (1 - knob);
+      part[1] = part[3] = 0.5;
+    }
+    const CGFloat high = NSScreen.screens[0].frame.size.height;
+    std::vector<CGPoint> way;
+    for (int i = 0; i <= 8; ++i) {
+      const double t  = i / 8.;
+      const NSPoint p = [c.window
+          convertPointToScreen:[c convertPoint:NSMakePoint(b.origin.x + b.size.width * (part[0] + t * (part[2] - part[0])),
+                                                           b.origin.y + b.size.height * (part[1] + t * (part[3] - part[1])))
+                                        toView:nil]];
+      way.push_back(CGPointMake(p.x, high - p.y));
+    }
+    std::thread([way] {
+      const auto send = [](CGEventType type, CGPoint at) {
+        CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
+        CGEventPost(kCGHIDEventTap, e);
+        CFRelease(e);
+        usleep(30000);
+      };
+      send(kCGEventMouseMoved, way[0]);
+      send(kCGEventLeftMouseDown, way[0]);
+      for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
+      send(kCGEventLeftMouseUp, way.back());
+    }).detach();
   } else if (how == "slide") {
     if (![c isKindOfClass:NSSlider.class]) return "no slider";
     const double from = std::atof(what.c_str()), to = std::atof(what.c_str() + what.find(',') + 1);
     const CGFloat knob = ((NSSlider *)c).knobThickness;
-    const auto at      = [&](double place) {
+    const auto at      = [=](double place) {  // (the timer keeps it)
       return NSMakePoint(b.origin.x + 0.5 * knob + place * (b.size.width - knob), middle.y);
     };
+    holdTheButton();
+    isButtonDown = true;
+    // (and one after the other, as they come from a hand: of those that are
+    // there at once it takes the first. And a quarter of a second after the
+    // press it goes back to where that was, until the next move: the way has to
+    // be longer. With the system's own events, "hand", it does not)
     post(NSEventTypeLeftMouseDown, c, at(from));
-    for (int i = 1; i <= 8; ++i)
-      post(NSEventTypeLeftMouseDragged, c, at(from + i / 8. * (to - from)));
-    post(NSEventTypeLeftMouseUp, c, at(to));
+    __block int i  = 0;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:0.04 repeats:YES block:^(NSTimer *t) {
+      ++i;
+      if (i > 9) isButtonDown = false, [t invalidate];
+      post(i > 9 ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDragged, c, at(from + std::min(i, 8) / 8. * (to - from)));
+    }];
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
   } else {
     NSTextField *f = [c isKindOfClass:NSTextField.class]
                          ? (NSTextField *)c
                          : fieldOf(c.window.contentView, c.accessibilityLabel);
     if (!f) return "no field";
     [f scrollRectToVisible:f.bounds];
-    [f.window makeFirstResponder:f];  // (which selects all of it)
-    for (char letter : what) postKey(f.window, unichar(letter));
-    postKey(f.window, '\r');
+    // (which selects all of it, as a second click on a name has done)
+    if (!f.currentEditor) [f.window makeFirstResponder:f];
+    const bool isLeft = what.size() > 1 && what.compare(what.size() - 2, 2, "^[") == 0;
+    for (char letter : what.substr(0, what.size() - 2 * isLeft)) postKey(f.window, unichar(letter));
+    postKey(f.window, isLeft ? 0x1b : '\r');
   }
   return "";
 }
@@ -863,8 +960,8 @@ public:
     const std::vector<S> a = words(step);
     const S &v             = a[0];
     if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" ||
-        v == "option_drag") {
-      timed(v == "option_drag" ? "option" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
+        v == "option_drag" || v == "color_drag") {
+      timed(v == "option_drag" ? "option" : v == "color_drag" ? "color" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
@@ -877,18 +974,19 @@ public:
       resizing(std::atoi(a[1].c_str()), done);
       return;
     }
-    if (v == "click" || v == "choose" || v == "slide" || v == "type") {
+    if (v == "click" || v == "twice" || v == "choose" || v == "slide" || v == "drag" || v == "hand" || v == "type") {
       const S rest    = step.substr(v.size() + 1);
       const size_t eq = rest.rfind('=');
-      const S name    = v == "click" ? rest : rest.substr(0, eq);
-      const S what    = v == "click" || eq == S::npos ? "" : rest.substr(eq + 1);
+      const bool isAll = v == "click" || v == "twice";
+      const S name    = isAll ? rest : rest.substr(0, eq);
+      const S what    = isAll || eq == S::npos ? "" : rest.substr(eq + 1);
       takeFocus();
       after(0.3, [=] {
         NSControl *c = controlOf(canvas().window.contentView, @(name.c_str()));
         if (!c) return done("no such control");
         [c scrollRectToVisible:c.bounds];
         const S error = use(c, v, what);
-        after(0.6, [=] {
+        after(v == "hand" ? 1.2 : 0.6, [=] {
           done(error.empty() ? said(controlOf(canvas().window.contentView, @(name.c_str())))
                              : error);
         });
@@ -1025,7 +1123,10 @@ public:
     __block int i = 0;
     __block double all = 0, most = 0;
     NSSlider *slider =
-        what == "option" ? (NSSlider *)controlOf(canvas().window.contentView, @"Size Max") : nil;
+        what == "option" || what == "color"
+            ? (NSSlider *)controlOf(canvas().window.contentView,
+                                    what == "option" ? @"Size Max" : @"Red")
+            : nil;
     [slider setValue:@YES forKey:@"isDragging"];
     [NSTimer
         scheduledTimerWithTimeInterval:every
@@ -1035,10 +1136,13 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     else if (what != "option")
+                                     else if (!slider)
                                        canvas().viewport->settle();
                                      else {
                                        [slider setValue:@NO forKey:@"isDragging"];
+                                       // (which makes the undo of it)
+                                       if (what == "color")
+                                         [slider sendAction:slider.action to:slider.target];
                                        fprintf(
                                            stderr,
                                            "driver: the slider's action %.2f ms, %.2f at most\n",
@@ -1076,8 +1180,11 @@ public:
                                        goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
                                    } else if (what == "play") {
                                      goTo(i % points);
-                                   } else if (what == "option") {
-                                     slider.doubleValue = 0.5 + 0.005 * points * std::sin(0.1 * i);
+                                   } else if (slider) {
+                                     slider.doubleValue =
+                                         slider.minValue +
+                                         (slider.maxValue - slider.minValue) *
+                                             (0.5 + 0.005 * points * std::sin(0.1 * i));
                                      [slider sendAction:slider.action to:slider.target];
                                      const double ms = 1e3 * (now() - lastEvent);
                                      all += ms, most = std::max(most, ms);
@@ -1155,6 +1262,38 @@ public:
           return "";
         }
       return "no such property";
+    } else if (v == "style" || v == "newstyle" || v == "newpage" || v == "namestyle" ||
+               v == "namepage" || v == "color" || v == "wheel") {
+      ShellPalette *p = palette();
+      if (!p || p->isEmpty()) return "no palette";
+      const S rest = step.size() > v.size() ? step.substr(v.size() + 1) : "";
+      bool isDone  = true;
+      if (v == "style")
+        isDone = p->select(I(1));
+      else if (v == "newstyle")
+        isDone = p->showPage(I(1)) && p->addStyle();
+      else if (v == "newpage")
+        isDone = p->addPage();
+      else if (v == "namestyle")
+        isDone = p->renameStyle(p->current(), ::to_wstring(rest));
+      else if (v == "namepage")
+        isDone = p->renamePage(I(1), ::to_wstring(rest.substr(rest.find(' ') + 1)));
+      else {
+        const char *at = rest.c_str();
+        for (int n[4]; isDone && nextNumbers(at, n, v == "color" ? 4 : 3);) {
+          while (*at == ' ') ++at;
+          for (bool isDragging : {true, false})
+            if (isDragging || !*at) {
+              isDone = v == "color"
+                           ? p->setColor(TPixel32(n[0], n[1], n[2], n[3]), isDragging)
+                           : p->setWheelColor({n[0], n[1], n[2]}, isDragging);
+              drawNow();
+            }
+        }
+      }
+      if (!isDone) return "it was not done";
+      say("  palette " +
+          paletteState(*app()->getPaletteController()->getCurrentLevelPalette()));
     } else if (v == "watch") {
       isWatched = I(1);
     } else if (v == "pref") {
@@ -1187,6 +1326,12 @@ public:
       const TDimension size = canvas().viewport->size();
       return format("%d x %d, ratio %g, view %.6g %.6g %.6g %.6g %.6g %.6g", size.lx, size.ly,
                     canvas().viewport->getDevPixRatio(), m.a11, m.a12, m.a13, m.a21, m.a22, m.a23);
+    } else if (v == "window") {
+      NSWindow *w = canvas().window;
+      if (a.size() > 4) [w setFrame:NSMakeRect(I(1), I(2), I(3), I(4)) display:YES];
+      const NSRect f = w.frame;
+      return format("%g %g %g %g, zoom %d", f.origin.x, f.origin.y, f.size.width, f.size.height,
+                    int(canvas().viewport->gesture()));
     } else if (v == "fullscreen")
       [canvas().window setFrame:NSScreen.mainScreen.frame display:YES];
     else

@@ -17,6 +17,7 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../../tools/macos/quietly.sh"
 sources=$(cd "$here/../../../toonz/sources" && pwd)
 testsroot=$(cd "$here/../.." && pwd)
 mode=$1

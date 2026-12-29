@@ -110,7 +110,7 @@ public:
   //! What is shown is of before: the next picture comes all at once.
   bool isHeld() const { return m_tiles.isHeld(); }
   //! Waits for it.
-  void finish();
+  void finish(bool andAround = false);  // (those next to the view too)
 
   void setGesture(ViewerPicture::Gesture gesture);
   ViewerPicture::Gesture gesture() const { return m_tiles.gesture(); }
@@ -124,6 +124,13 @@ public:
   //! No more zooming or turning for now: the next picture is a clear one.
   //! (Without that it is a little later.)
   void settle();
+  //! Without another step for so many seconds the view is no longer being
+  //! moved; and nothing has changed for so long: time for what may be needed
+  //! later. For the tests, which may be slower than the eye.
+  void setPause(double seconds = 0.08, double idle = 0.25) {
+    m_pause = seconds;
+    m_idle  = idle;
+  }
 
   // The pointer. TMouseEvent as the tools get it: m_mousePos in points from
   // the top left, m_pos in device pixels from the bottom left.
@@ -215,6 +222,7 @@ private:
   bool m_isAllAfterDrag = false;
   // the view: when it was last moved, and whether by more than a pan
   double m_movedAt = 0;
+  double m_pause = 0.08, m_idle = 0.25;
   bool m_isZoomed  = false;
   double m_busyAt  = 0;  // when it, or the scene, last changed
   TPointD m_panLeft;  // what no whole pixel has come of yet

@@ -2,10 +2,12 @@
 """What tools/brix/run.sh has done on the other Mac, in the folder it sent
 (Python 3.9, which Xcode 14 has):
 
-    there.py [--out <folder>] start|cases|times|steps|qt|both...
+    there.py [--out <folder>] start|cases|times|steps|qt|both|try...
 
-Nothing is started while somebody is sitting here (idle.py): then the rest is
-left out and the exit status is 3.
+One batch at a time runs here, nothing is started while the load is over the
+limit, and times are taken in the full hours only (turn.py). Where
+NT_IDLE_SECONDS is set and somebody is sitting here, the rest is left out and
+the exit status is 3.
 
 The program is started by tools/sandbox/run_app.py only. At the end none of it
 is left running, or this says so and fails.
@@ -22,16 +24,16 @@ import sys
 import time
 from pathlib import Path
 
-import idle
+import turn
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENES = ("stage_showcase", "vector_styles", "toonz_raster_basic")
 
 
-def done(command: list, env: dict) -> int:
+def done(command: list, env: dict, **more) -> int:
     """Its exit status, unless it stopped because somebody has come."""
-    status = subprocess.run(command, env=env).returncode
-    if status == idle.OCCUPIED:
+    status = subprocess.run(command, env=env, **more).returncode
+    if status == turn.OCCUPIED:
         raise SystemExit(status)
     return status
 
@@ -48,7 +50,7 @@ def start(app: Path, out: Path) -> int:
     """Whether it comes up at all: with nothing added to it, a picture of the screen each time."""
     bad = 0
     for scene in SCENES:
-        idle.or_leave()
+        turn.before_window()
         with open(out / f"{scene}.log", "w") as log:
             began = time.time()
             p = subprocess.Popen([sys.executable, str(ROOT / "tools/sandbox/run_app.py"), "--timeout", "20", "--",
@@ -58,7 +60,7 @@ def start(app: Path, out: Path) -> int:
             while time.time() - began < 17 and p.poll() is None:
                 time.sleep(0.5)
             running = subprocess.run(["pgrep", "-x", "NextToonzNative"], capture_output=True).returncode == 0
-            hidden = idle.locked()
+            hidden = turn.locked()
             if not hidden:
                 subprocess.run(["screencapture", "-x", str(out / f"{scene}.png")])
             # (it does not end by itself: run_app.py does it when the time is up, 124)
@@ -67,6 +69,19 @@ def start(app: Path, out: Path) -> int:
         bad += not ok or hidden
         print(f"start {scene}: {('up, NOT SEEN: the screen is locked' if hidden else 'up, and ended by us') if ok else f'NOT UP, exit status {ended}, see start/{scene}.log'}", flush=True)
     return bad
+
+
+def leave_it(app: Path, out: Path) -> int:
+    """For a person at that Mac: until it is quit."""
+    turn.before_window()
+    print("it is on that screen now; this goes on when it has been quit", flush=True)
+    with open(out / "app.log", "w") as log:
+        ended = done([sys.executable, str(ROOT / "tools/sandbox/run_app.py"), "--timeout", "7200", "--",
+                      str(app / "Contents/MacOS/NextToonzNative"),
+                      str(ROOT / "tests/fixtures/reference_project/scenes/vector_basic.tnz")],
+                     dict(os.environ), stdout=log, stderr=subprocess.STDOUT)
+    print(f"it has ended, exit status {ended}", flush=True)
+    return ended != 0
 
 
 def its_freetype(app: Path) -> None:
@@ -80,13 +95,27 @@ def its_freetype(app: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=ROOT / "out")
-    ap.add_argument("what", nargs="+", choices=("start", "cases", "times", "steps", "qt", "both"))
+    ap.add_argument("what", nargs="+", choices=("start", "cases", "times", "steps", "qt", "both", "try"))
     ap.add_argument("--steps", nargs="*", default=[], help="for steps: files of them, from the root")
     ap.add_argument("--window", default="1280x800", help="for steps: the window's size inside, in points")
     a = ap.parse_args()
-    os.environ.setdefault("NT_IDLE_SECONDS", "300")
+    os.environ["NT_TURN"] = "1"
+    # what takes times waits for the night by itself, after the rest
+    light, heavy = [w for w in a.what if w != "times"], [w for w in a.what if w == "times"]
     try:
-        return run(a)
+        bad = 0
+        for heavy_ones, a.what in ((False, light), (True, heavy)):
+            if a.what:
+                with turn.Turn(heavy_ones, "-".join(a.what)):
+                    # (by day: no more of our threads than are allowed)
+                    if turn.budget() < (os.cpu_count() or 1):
+                        os.environ["NEXTTOONZ_THREADS"] = str(turn.budget())
+                    else:
+                        os.environ.pop("NEXTTOONZ_THREADS", None)
+                    began = time.strftime("%Y-%m-%d %H:%M")
+                    bad += run(a)
+                    print(turn.load_since(began), flush=True)
+        return 1 if bad else 0
     finally:
         # (appdrive works in one fixed folder, whose path is in its logs)
         for work in ("/private/tmp/nt_appdrive_native", "/private/tmp/nt_appdrive"):
@@ -101,13 +130,15 @@ def run(a: argparse.Namespace) -> int:
     if qt.exists():
         its_freetype(qt)
         os.environ.update(NT_DRIVER=str(ROOT / "driver.dylib"))
-    if idle.locked():
+    if turn.locked():
         print("THE SCREEN IS LOCKED: no window is active, pictures of windows look so; no times are taken", flush=True)
     for what in a.what:
         out = a.out / what
         out.mkdir(parents=True, exist_ok=True)
         if what == "start":
             bad += start(app, out)
+        elif what == "try":
+            bad += leave_it(app, out)
         elif what == "cases":
             bad += native(app, out / "check", "--check", app, out / "check") != 0
             cases = sorted((ROOT / "tools/appdrive/cases_native").glob("*.txt"))
@@ -120,7 +151,7 @@ def run(a: argparse.Namespace) -> int:
         elif what == "steps":
             bad += native(app, out, "--alone", "--ratio", 1, "--window", a.window, app, out,
                           *(ROOT / s for s in a.steps)) != 0
-        elif idle.locked():
+        elif turn.locked():
             print("times: NOT RUN, the screen is locked", flush=True)
             bad += 1
         else:

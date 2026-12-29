@@ -30,6 +30,10 @@
 #                        compiled in
 #   ios_there            sets $ios_folder, a folder there to write in
 #
+# ios_simulator_boot waits for its turn there: one batch of ours at a time, and
+# the simulator, which keeps the whole machine busy for a while when it starts,
+# from 01:00 to 08:00 only (../brix/turn.py). NT_IOS_TURN=1: who calls has it.
+#
 # Of the disk there ~/nexttoonz/ios is taken and nothing else. It is one for
 # all worktrees: one run at a time. With less than NT_FREE_GB (25) free, or
 # more than NT_LIMIT_GB (20) in ~/nexttoonz, nothing is carried there.
@@ -113,7 +117,33 @@ print(ipads[0]["identifier"] if ipads else "")')
   ios_on xcrun simctl create "$1" "$type"
 }
 
+_ios_turn_pid=
+_ios_turn() {
+  [ "$NEXTTOONZ_IOS_HOST" != local ] && [ -z "${NT_IOS_TURN:-}" ] || return 0
+  ios_there || return 1
+  ios_on tee "$ios_folder/turn.py" < "$(dirname "${BASH_SOURCE[0]}")/../brix/turn.py" > /dev/null || return 1
+  local pipe
+  pipe=$(mktemp -d) && mkfifo "$pipe/in" "$pipe/out" || return 1
+  ios_on python3 "$ios_folder/turn.py" hold heavy ipad "${NT_IOS_MINUTES:-15}" < "$pipe/in" > "$pipe/out" &
+  _ios_turn_pid=$!
+  exec 8> "$pipe/in" 9< "$pipe/out"  # (it ends when 8 is closed)
+  rm -r "$pipe"
+  local line=
+  while read -r line <&9; do
+    [ "$line" != GO ] || break
+    echo "$line"
+  done
+  [ "$line" = GO ] || { echo "no turn on $NEXTTOONZ_IOS_HOST" >&2; return 1; }
+}
+_ios_turn_done() {
+  [ -n "$_ios_turn_pid" ] || return 0
+  exec 8>&- 9<&-
+  wait "$_ios_turn_pid" || true
+  _ios_turn_pid=
+}
+
 ios_simulator_boot() {
+  _ios_turn || return 1
   local wanted=${NEXTTOONZ_IOS_SIMULATOR:-NextToonz iPad} found state
   found=$(_ios_simulator_find "$wanted") || return 1
   if [ -z "$found" ]; then
@@ -136,7 +166,9 @@ ios_simulator_boot() {
 }
 
 ios_simulator_done() {
-  [ -n "$ios_booted_here" ] || return 0
-  ios_booted_here=
-  ios_on xcrun simctl shutdown "$ios_device"
+  if [ -n "$ios_booted_here" ]; then
+    ios_booted_here=
+    ios_on xcrun simctl shutdown "$ios_device"
+  fi
+  _ios_turn_done
 }

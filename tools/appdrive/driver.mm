@@ -60,6 +60,9 @@
 #include "xsheetdragtool.h"
 #include "xsheetviewer.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
+#include "palette.h"
+#include "toonz/palettecmd.h"
+#include "toonzqt/styleeditor.h"
 
 #import <AppKit/AppKit.h>
 
@@ -757,6 +760,43 @@ struct Driver : QObject {
         }
       }
       return "no such property";
+    } else if (v == "style" || v == "newstyle" || v == "newpage" || v == "namestyle" || v == "namepage" ||
+               v == "color" || v == "wheel") {
+      // style <id>; newstyle <page>; newpage; namestyle <name>: of the current one; namepage <page> <name>;
+      // color <r,g,b,a>...: of the current style, dragged from the one to the other; wheel <h,s,v>...: the same
+      TPaletteHandle *h = app()->getPaletteController()->getCurrentLevelPalette();
+      if (!h->getPalette()) return "no palette";
+      if (v == "style") h->setStyleIndex(I(1), true);  // (PageViewer::setCurrentStyleIndex())
+      else if (v == "newstyle") PaletteCmd::createStyle(h, h->getPalette()->getPage(I(1)));
+      else if (v == "newpage") PaletteCmd::addPage(h);
+      else if (v == "namestyle") PaletteCmd::renamePaletteStyle(h, step.section(' ', 1).toStdWString());
+      else if (v == "namepage") PaletteCmd::renamePalettePage(h, I(1), step.section(' ', 2).toStdWString());
+      else {
+        using StyleEditorGUI::ColorModel;
+        StyleEditor *editor = nullptr;
+        for (QWidget *w : QApplication::allWidgets())
+          if (auto *e = dynamic_cast<StyleEditor *>(w)) if (e->isVisible() || !editor) editor = e;
+        if (!editor) return "no style editor";
+        const std::string all = step.section(' ', 1).toStdString();
+        const char *at        = all.c_str();
+        ColorModel color;
+        color.setTPixel(h->getStyle()->getMainColor());
+        for (int n[4]; nextNumbers(at, n, v == "color" ? 4 : 3);) {
+          if (v == "color") color.setTPixel(TPixel32(n[0], n[1], n[2], n[3]));
+          else {
+            color.setValue(StyleEditorGUI::eHue, n[0]);
+            color.setValue(StyleEditorGUI::eSaturation, n[1]);
+            color.setValue(StyleEditorGUI::eValue, n[2]);
+          }
+          while (*at == ' ') ++at;
+          for (bool isDragging : {true, false})
+            if (isDragging || !*at)
+              if (!QMetaObject::invokeMethod(editor, "onColorChanged", Qt::DirectConnection,
+                                             Q_ARG(ColorModel, color), Q_ARG(bool, isDragging)))
+                return "the style editor did not take it";
+        }
+      }
+      say(QString("  palette %1").arg(QString::fromStdString(paletteState(*h))));
     } else if (v == "reply") {  // reply <button>: to the question that opens next
       reply = step.section(' ', 1);
     } else if (v == "file") {  // file <name>: for the file dialog that opens next

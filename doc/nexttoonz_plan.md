@@ -302,7 +302,7 @@ Qt 外的平台特定代码：`_WIN32` 554 行 235 文件，`MACOSX` 201 行 95 
 - x64 Windows 是目标平台之外：所有者 2026-12-12 决定停用它的 CI，允许构建坏着；待 macOS 和 iOS 完成后再定外壳和核心的去 Qt。代码里 Windows 的分支和 CMake 里 Windows 的部分不删。
 - aarch64 Linux 不做。所有者判断消费级 arm Linux 桌面没有市场。
 - CI 只用 GitHub 托管的标准 runner。公开仓库上标准 runner 免费且不限时长，含 Linux x64、Windows x64、macOS arm64（M1，3 vCPU，7 GB）与 macOS Intel；只有 larger runner 收费。免费账户并发 20 个 job，其中 macOS 最多 5 个；单 job 6 小时；cache 每仓库 10 GB。不使用自托管 runner（公开仓库上有安全风险），不付费。
-- 2026-12-25 起，合并不等 GitHub 的 CI：合并前的关卡是本机的 `tools/full_run.sh` 加家里 Linux 机器上的 `tools/box/run.sh`（`doc/nexttoonz_cli_ci.md` 4.2.1 节）。GitHub 的 CI 继续开着，结果到了再看；上文说的“必须绿”不变，没过要处理。
+- 2026-12-25 起，合并不等 GitHub 的 CI：合并前的关卡是 `tools/full_run.sh`（2026-12-28 起本机只编译，测试在 `brix` 上跑，重的只在夜里，见 `tools/brix/README.md`）加家里 Linux 机器上的 `tools/box/run.sh`（`doc/nexttoonz_cli_ci.md` 4.2.1 节）。GitHub 的 CI 继续开着，结果到了再看；上文说的“必须绿”不变，没过要处理。
 - 不使用 `macos-14`，它在 2026 年 11 月 2 日下线。
 - iOS 模拟器 job 到 iPad 排期时再加。macos-26 runner 自带 Xcode 26.x 与 iOS 26.x 模拟器运行时（含 iPad 设备类型），Xcode 27 目前只在 `xcode-27` 公开预览标签上；`CMAKE_SYSTEM_NAME=iOS` 加 `xcrun simctl spawn` 可跑 ctest，同样免费。
 

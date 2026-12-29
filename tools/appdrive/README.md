@@ -1,6 +1,6 @@
 # appdrive：照脚本操作应用，记下每一步改了什么（macOS）
 
-用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑；本机全量（`tools/full_run.sh`）在 ctest 三套之后用 `--check` 跑全部用例。
+用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑；全量（`tools/full_run.sh`）用 `--check` 在 `brix` 上跑全部用例（`tools/brix/README.md`）。
 
 ```bash
 tools/appdrive/drive.py <NextToonz.app> <输出目录> tools/appdrive/cases/*.txt
@@ -67,6 +67,8 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `clipboard <文字>` | 把文字放上应用自己的剪贴板 |
 | `menu x,y [<菜单项>]` | 在画布上点右键，记下弹出菜单的各项（`[x]` 是勾上的）；给了菜单项就选它 |
 | `option <属性>=<值>` | 改当前工具的一个选项，属性用它在代码里的名字 |
+| `style <号>`、`newstyle <页>`、`newpage`、`namestyle <名>`、`namepage <页> <名>` | 当前级别的调色板：选样式，新建样式和页，给当前样式、给一页改名。做完把整个调色板记进日志 |
+| `color <r,g,b,a> …`、`wheel <h,s,v> …` | 把当前样式的颜色依次拖到这几个值，在最后一个松手；后一个按色轮的数（0–359、0–100、0–100） |
 | `reply <按钮>` | 下一个弹出的问题按哪个按钮，只管一次 |
 | `file <文件名>` | 下一个文件对话框选哪个文件（工作目录里的）；没有给就取消。驱动让应用用 Qt 自己的文件对话框，系统的它够不着 |
 | `write <文件名> <内容>`、`fill <文件名> <字节数>`、`read <文件名>` | 在工作目录里写一个文件（`\n`、`\t`、`\r`、`\xNN` 是一个字节）、写一个那么大的文件、把一个文件的内容记进日志 |

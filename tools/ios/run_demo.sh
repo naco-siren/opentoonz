@@ -69,6 +69,7 @@ fi
   $(printf %q "$root/tools/mypaint/libmypaint_src.sh") --fetch"
 
 # --- the core, as the iPad tests build it, and the app
+[ "$build_only" = 0 ] || . "$root/tools/macos/quietly.sh"
 echo "编核心（第一次要几分钟，之后只编改过的）……"
 started=$SECONDS
 . "$root/tests/unit/tnzcore/ios_core.sh" simulator "$work" "$skia" ||

@@ -133,12 +133,13 @@ TEST_F(ShellViewportTest, WhatIsKeptIsWhatWouldBeDrawnAnew) {
 // A stroke that is drawn and a view that is moved leave the scene's tiles
 // alone; what comes into view is all that is drawn
 TEST_F(ShellViewportTest, WhatIsThereIsNotDrawnAgain) {
+  viewport.setPause(600, 600);  // (however slow this is)
   app.getCurrentTool()->setTool(T_Brush);
   viewport.enter();
   press(200, 200);
   drag(210, 200);
   viewport.draw();
-  viewport.finish();
+  viewport.finish(true);
   int made = window.tiles.made, changed = window.tiles.changed;
   for (int i = 1; i <= 12; ++i) {
     drag(210 + 15 * i, 200 + 5 * i);
@@ -149,7 +150,7 @@ TEST_F(ShellViewportTest, WhatIsThereIsNotDrawnAgain) {
   release(380, 260);
 
   viewport.draw();
-  viewport.finish();
+  viewport.finish(true);
   made = window.tiles.made;
   for (int i = 0; i < 8; ++i) {
     viewport.pan(TPointD(7, -3));
@@ -174,10 +175,12 @@ TEST_F(ShellViewportTest, TheTrackpadMovesByWholePixels) {
 }
 
 TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
+  // (over when it says so, however slow this is)
+  viewport.setPause(600, 600);
   app.getCurrentTool()->setTool(T_Brush);
   drawLine();
   viewport.draw();
-  viewport.finish();
+  viewport.finish(true);
   for (ViewerPicture::Gesture gesture :
        {ViewerPicture::Gesture::Sharpen, ViewerPicture::Gesture::Together,
         ViewerPicture::Gesture::Hold}) {
@@ -194,6 +197,7 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
     viewport.settle();
     ASSERT_TRUE(viewport.draw());
     EXPECT_EQ(differences(picture(), drawnAnew()), 0);
+    viewport.finish(true);
   }
   viewport.setGesture(ViewerPicture::Gesture::Sharpen);
 }

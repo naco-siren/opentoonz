@@ -11,6 +11,7 @@
 
 #import "ntappdelegate.h"
 
+#include "tkeyvaluestore.h"
 #include "ttextservice_apple.h"
 
 #include "engine/ntengine.h"
@@ -25,11 +26,18 @@
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
 
 namespace {
 
 void log(void *, nt::LogLevel level, const char *message) {
   if (level != nt::LogLevel::info) fprintf(stderr, "%s\n", message);
+}
+
+// The same files as the Qt application's, but for the one that would say where
+// the stuff folder is, which the core looks for before it is told
+std::unique_ptr<TKeyValueStore> openSettings(const TFilePath &path) {
+  return path.getName() == "SystemVar" ? TKeyValueStore::empty() : TKeyValueStore::openIni(path);
 }
 
 }  // namespace
@@ -57,6 +65,7 @@ int main(int argc, char **argv) {
     TThread::setMainThreadDispatcher(TThread::gcdMainThreadDispatcher());
     TTextService::setService(textServiceOfApple());
     const char *const paths[] = {"TOONZROOT", root, nullptr};
+    TKeyValueStore::setFactory(&openSettings);
     nt::EngineConfig config;
     config.programPath = argv[0];
     config.systemPaths = paths;

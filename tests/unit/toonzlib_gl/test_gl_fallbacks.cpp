@@ -9,8 +9,11 @@
 //
 // OpenGL draws differently on different machines (drivers, the software
 // renderer of the Linux VM), so each platform has its own pinned files
-// (<name>.macos.txt, <name>.linux.txt); they hold a hash of each raster.
+// (<name>.macos.txt, <name>.linux.txt), and so has Intel's driver on the Mac
+// (<name>.macos-intel.txt: the one that runs these tests, tools/brix); they
+// hold a hash of each raster.
 
+#include "gl_driver.h"
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
@@ -32,6 +35,7 @@
 #include "toonz/tstageobjecttree.h"
 #include "toonz/txsheet.h"
 
+#include <QImage>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QSurfaceFormat>
@@ -56,7 +60,27 @@ const char *const kPlatform = "linux";
 #endif
 
 void pin(const std::string &name, const std::string &text) {
-  expectPinnedText("glfallbacks", name + "." + kPlatform, text);
+  expectPinnedText(
+      "glfallbacks",
+      name + "." + kPlatform + (nexttoonz_test::isIntelOnMac() ? "-intel" : ""),
+      text);
+}
+
+// NEXTTOONZ_TOOL_PICTURES: a folder for what was drawn, to look at where a hash
+// is another one. Of a Toonz raster ink, paint and tone are red, green, blue.
+QRgb seen(const TPixel32 &p) { return qRgba(p.r, p.g, p.b, p.m); }
+QRgb seen(const TPixelCM32 &p) {
+  return qRgb(40 * p.getInk(), 40 * p.getPaint(), p.getTone());
+}
+template <class Pixel>
+void keep(const std::string &name, const TRasterPT<Pixel> &ras) {
+  if (!qEnvironmentVariableIsSet("NEXTTOONZ_TOOL_PICTURES")) return;
+  QImage image(ras->getLx(), ras->getLy(), QImage::Format_ARGB32);
+  for (int y = 0; y < ras->getLy(); ++y)
+    for (int x = 0; x < ras->getLx(); ++x)
+      image.setPixel(x, ras->getLy() - 1 - y, seen(ras->pixels(y)[x]));
+  image.save(qEnvironmentVariable("NEXTTOONZ_TOOL_PICTURES") + "/gl_" +
+             QString::fromStdString(name) + ".png");
 }
 
 // FNV-1a of the pixels, row by row (the wrap may hold more than lx).
@@ -136,6 +160,7 @@ TEST_F(GlFallbacks, WholeFrameRender) {
       frame->fill(TPixel32(255, 255, 255, 255));
       scene->renderFrame(frame, row, 0, false);
       s << name << " " << row << " " << hashOf(frame) << "\n";
+      keep(std::string("whole_") + name + "_" + std::to_string(row), frame);
     }
   }
   pin("wholeframe", s.str());
@@ -172,6 +197,7 @@ TEST_F(GlFallbacks, PlacedRectRender) {
       ToonzGlView::renderFrame(*scene, frame, row, xsh,
                                TRectD(-160, -120, 160, 120), TAffine());
       s << name << " " << row << " " << hashOf(frame) << "\n";
+      keep(std::string("placed_") + name + "_" + std::to_string(row), frame);
     }
   }
   context.doneCurrent();
@@ -196,6 +222,7 @@ TEST_F(GlFallbacks, StrokesOnImages) {
                                             TRectD(0, 0, 200, 120));
     s << "ink " << variant << " rect " << r.x0 << " " << r.y0 << " " << r.x1
       << " " << r.y1 << " " << hashOf(ti->getCMapped()) << "\n";
+    keep("ink_" + std::to_string(variant), ti->getCMapped());
   }
   for (bool aa : {true, false}) {
     TRaster32P ras(200, 120);
@@ -206,6 +233,7 @@ TEST_F(GlFallbacks, StrokesOnImages) {
     TRect r = TRasterImageUtils::addStroke(ri, stroke.get(), TRectD(), 0.8, aa);
     s << "fullcolor " << aa << " rect " << r.x0 << " " << r.y0 << " " << r.x1
       << " " << r.y1 << " " << hashOf(TRaster32P(ri->getRaster())) << "\n";
+    keep("fullcolor_" + std::to_string(aa), TRaster32P(ri->getRaster()));
   }
   pin("strokes", s.str());
 }

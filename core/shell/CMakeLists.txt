@@ -5,6 +5,7 @@
 set(HEADERS
     include/shell/shellapplication.h
     include/shell/shelldocument.h
+    include/shell/shellpalette.h
     include/shell/shelltext.h
     include/shell/shelltooloptions.h
     include/shell/shellviewport.h
@@ -12,6 +13,7 @@ set(HEADERS
 set(SOURCES
     shellapplication.cpp
     shelldocument.cpp
+    shellpalette.cpp
     shelltext.cpp
     shelltooloptions.cpp
     shellviewport.cpp

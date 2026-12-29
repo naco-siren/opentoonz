@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py's
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
-SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |- level |returned (true|false|nothing)$)")
+SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |- level |returned (true|false|nothing)$)")
 
 
 def driver(work: Path) -> Path:
@@ -175,8 +175,14 @@ def main() -> None:
             logs = {}
             for which in libs:
                 (out / which).mkdir(parents=True, exist_ok=True)
-                if not drive.run(apps[which], out / which, name, steps, libs[which], {**more, **(window if which == "native" else {})}):
-                    bad += 1
+                log = out / which / f"{name}.txt"
+                for i, part in enumerate(re.split(r"^again\n", steps, flags=re.M)):
+                    first = log.read_text() if i else ""
+                    if not drive.run(apps[which], out / which, name, part, libs[which],
+                                     {**more, **(window if which == "native" and not i else {})}, again=i > 0):
+                        bad += 1
+                    if i:  # the window as it was left
+                        log.write_text(first + "again\n" + (log.read_text() if log.exists() else ""))
                 logs[which] = common(out / which / f"{name}.txt") + [
                     f"wrote {f} {digest}" for f, digest in written(drive.WORK).items()]
                 shutil.rmtree(out / which / "wrote" / name, ignore_errors=True)
@@ -185,7 +191,11 @@ def main() -> None:
                 print("\n".join(l for l in said.splitlines() if l.startswith("driver: ")), flush=True)
             if a.check:
                 text = (out / "native" / f"{name}.txt").read_text()
-                if text != (HERE / "records_shell" / f"{name}.txt").read_text():
+                record = HERE / "records_shell" / f"{name}.txt"
+                if not record.exists():
+                    bad += 1
+                    print(f"{name}: there is no records_shell/{name}.txt")
+                elif text != record.read_text():
                     bad += 1
                     print(f"{name}: differs from records_shell/{name}.txt")
             if qt and (logs["qt"] != logs["native"] or len(logs["qt"]) < 5):

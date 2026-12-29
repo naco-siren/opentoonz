@@ -5,25 +5,26 @@
 #include <algorithm>
 
 namespace {
-const CGFloat kOptions = 34, kStatus = 24, kLine = 1;
+const CGFloat kOptions = 34, kStatus = 24, kLine = 1, kPalette = 230;
 }
 
 @implementation NTMainView {
-  NSView *_options, *_canvas, *_status;
+  NSView *_options, *_canvas, *_palette, *_status;
   NTToolBox *_tools;
-  NSBox *_below, *_beside;  // lines
+  NSBox *_below, *_beside, *_before;  // lines
 }
 
 - (instancetype)initWithFrame:(NSRect)frame
                       options:(NSView *)options
                         tools:(NTToolBox *)tools
                        canvas:(NSView *)canvas
+                      palette:(NSView *)palette
                        status:(NSView *)status {
   if (!(self = [super initWithFrame:frame])) return nil;
-  _options = options, _tools = tools, _canvas = canvas, _status = status;
-  _below = [[NSBox alloc] init], _beside = [[NSBox alloc] init];
-  _below.boxType = _beside.boxType = NSBoxSeparator;
-  for (NSView *view in @[ _options, _tools, _status, _below, _beside, _canvas ])
+  _options = options, _tools = tools, _canvas = canvas, _palette = palette, _status = status;
+  _below = [[NSBox alloc] init], _beside = [[NSBox alloc] init], _before = [[NSBox alloc] init];
+  _below.boxType = _beside.boxType = _before.boxType = NSBoxSeparator;
+  for (NSView *view in @[ _options, _tools, _palette, _status, _below, _beside, _before, _canvas ])
     [self addSubview:view];
   [self place];
   return self;
@@ -51,7 +52,10 @@ const CGFloat kOptions = 34, kStatus = 24, kLine = 1;
   _below.frame         = NSMakeRect(0, kOptions, width, kLine);
   _tools.frame         = NSMakeRect(0, top, tools, middle);
   _beside.frame        = NSMakeRect(tools, top, kLine, middle);
-  _canvas.frame        = NSMakeRect(left, top, std::max<CGFloat>(1, width - left), middle);
+  const CGFloat canvas = std::max<CGFloat>(1, width - left - kLine - kPalette);
+  _canvas.frame        = NSMakeRect(left, top, canvas, middle);
+  _before.frame        = NSMakeRect(left + canvas, top, kLine, middle);
+  _palette.frame       = NSMakeRect(left + canvas + kLine, top, kPalette, middle);
   _status.frame        = NSMakeRect(10, height - kStatus + 4, width - 20, kStatus - 8);
 }
 

@@ -262,6 +262,7 @@ TEST_F(ShellToolOptionsTest, TheSceneIsLookedAtAfterADrag) {
   };
 
   line(140);
+  viewport.setPause(600);  // (however slow this is)
   for (int i = 1; i <= 5; ++i) {
     window.redraws = 0;
     ASSERT_TRUE(options.setNumber("Accuracy:", 10 * i, false, i < 5));
@@ -271,7 +272,7 @@ TEST_F(ShellToolOptionsTest, TheSceneIsLookedAtAfterADrag) {
     EXPECT_TRUE(isAsBefore());
     EXPECT_GT(window.nextRedraw, 0);
   }
-  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  viewport.setPause(0);
   ASSERT_TRUE(viewport.draw());
   EXPECT_FALSE(isAsBefore());
 }

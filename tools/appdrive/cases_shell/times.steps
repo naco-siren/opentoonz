@@ -4,12 +4,16 @@ pref levelType vector
 current 0 19
 tool T_Brush
 stroke 1500 240
+color_drag 60 240
+undo
 undo
 option_drag 60 240
 pan 8 240
 pref levelType toonz
 current 0 20
 stroke 1500 240
+color_drag 60 240
+undo
 undo
 option_drag 60 240
 menu Fit to Window

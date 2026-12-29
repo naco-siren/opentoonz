@@ -34,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools/brix"))
-import idle  # noqa: E402
+import turn  # noqa: E402
 SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
 # (one fixed path, so that what is written down does not depend on it)
@@ -84,21 +84,22 @@ def executable(app: Path) -> Path:
         return app / "Contents/MacOS" / plistlib.load(f)["CFBundleExecutable"]
 
 
-def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | None = None) -> bool:
-    idle.or_leave()  # nothing opens a window where somebody works
+def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | None = None, again: bool = False) -> bool:
+    turn.before_window()  # nothing opens a window where somebody works
     scene = re.search(r"^scene (\S+)$", steps, re.M)[1]
     steps = re.sub(r"^scene \S+$", "", steps, count=1, flags=re.M)
     work = WORK
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir()
-    shutil.copytree(PROJECT, work / "reference_project")
     stuff = work / "stuff"
-    shutil.copytree(REPO / "stuff", stuff, symlinks=True)
-    for layouts in ("layouts/personal", f"layouts/settings.{os.environ['USER']}", "env"):
-        shutil.rmtree(stuff / "profiles" / layouts, ignore_errors=True)  # of whoever uses this checkout
-    ini = stuff / f"profiles/layouts/settings.{os.environ['USER']}/preferences.ini"
-    ini.parent.mkdir(parents=True, exist_ok=True)
-    ini.write_text("[General]\nlatestVersionCheckEnabled=false\nstartupPopupEnabled=false\n")
+    if not again:  # (else with what the last run left)
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir()
+        shutil.copytree(PROJECT, work / "reference_project")
+        shutil.copytree(REPO / "stuff", stuff, symlinks=True)
+        for layouts in ("layouts/personal", f"layouts/settings.{os.environ['USER']}", "env"):
+            shutil.rmtree(stuff / "profiles" / layouts, ignore_errors=True)  # of whoever uses this checkout
+        ini = stuff / f"profiles/layouts/settings.{os.environ['USER']}/preferences.ini"
+        ini.parent.mkdir(parents=True, exist_ok=True)
+        ini.write_text("[General]\nlatestVersionCheckEnabled=false\nstartupPopupEnabled=false\n")
     (work / "steps.txt").write_text(steps)
     log = out / f"{name}.txt"
     log.unlink(missing_ok=True)

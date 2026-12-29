@@ -1,5 +1,6 @@
 #import "ntoptionsbar.h"
 
+#import "ntslider.h"
 #import "ntstrings.h"
 
 #include <algorithm>
@@ -16,20 +17,6 @@ NSString *shown(const ShellToolOption &option, double number) {
                         : [NSString stringWithFormat:@"%.2f", number];
 }
 }  // namespace
-
-// Says when it has been let go of
-@interface NTSlider : NSSlider
-@property(nonatomic) BOOL isDragging;
-@end
-
-@implementation NTSlider
-- (void)mouseDown:(NSEvent *)event {
-  _isDragging = YES;
-  [super mouseDown:event];  // until the button is up
-  _isDragging = NO;
-  [self sendAction:self.action to:self.target];
-}
-@end
 
 @interface NTOptionsRow : NSView
 @end
