@@ -42,6 +42,13 @@ TEST_F(ShellDocumentTest, ANewSceneHasNothingToSave) {
   EXPECT_FALSE(document.undo());
 }
 
+// Not where the program was started, which may be a folder of others or /
+TEST_F(ShellDocumentTest, ANewSceneHasItsFolderAmongTheSettings) {
+  ASSERT_TRUE(document.newScene());
+  const TFilePath path = app.getCurrentScene()->getScene()->getScenePath();
+  EXPECT_TRUE((shell_test::scratch() + "stuff").isAncestorOf(path));
+}
+
 TEST_F(ShellDocumentTest, AStrokeOnAnEmptyCellMakesALevel) {
   ASSERT_TRUE(xsheet()->getCell(0, 0).isEmpty());
   app.getCurrentTool()->setTool(T_Brush);
