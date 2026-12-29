@@ -70,6 +70,7 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 | `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
 - Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
+- 与以前比图片时，窗口边框和面板底色可能差几级（见过最多 8 级，画布里没有差别）：那台 Mac 的壁纸随时辰变，系统界面跟着染色。白天的一批与夜里的一批比就会这样，不是错。
 - `try` 给坐在那台 Mac 前面的人：打开原生壳，直到他们退出（最多两小时）。画的是一份拷贝，退出后不留。
 - `both` 只有单倍的：那块屏是单倍屏。两个应用在 2 倍屏上的并排对照从此没有地方跑，已接受（2026-12-28）；要看 2 倍的画面，还有不开窗口的逐位测试。
 - 合并之前 `qt`、`cases`、`both` 三样都要在那个提交上跑过（`tools/full_run.sh` 会跑）。
