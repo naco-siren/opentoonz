@@ -41,6 +41,17 @@
 //                             where they are taken hold of
 //   tab_drag end|start <row>...
 //                             from the tab beside what is selected
+//   mark_drag fixed|moving <row>...
+//                             the same on the ruler, above the numbers: the
+//                             marks of the onion skin
+//   mark_twice                a double click there, at the current frame
+//   mark_point fixed|moving|numbers <row>
+//                             the pointer comes there: what the ruler advises
+//   mark_right fixed|moving|numbers <row>
+//                             a click with the right button: the menu, or how
+//                             much is seen of the mark there
+//   mark_opacity <percent>|auto
+//                             chosen where that is shown
 //   held <name> grip_drag ...
 //                             a drag, and a picture before the button comes up
 //   field <name>              a click in a field, which then has the keyboard
@@ -58,6 +69,7 @@
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
 //   option_drag <percent> <steps>, color_drag <percent> <steps>,
 //                             (the slider Size Max, or Red, to and fro)
+//   marks <count> <steps>,    (marks of the onion skin come and go, as many)
 //   watch <0|1>               with these also: how many pictures of the canvas
 //                             the window server had
 //   frames <count> <steps>,   how long the frames took, on standard error; the
@@ -390,7 +402,7 @@ const std::map<S, CGKeyCode> &keyCodes() {
   static const std::map<S, CGKeyCode> codes = {
       {"A", 0},  {"S", 1},  {"D", 2},  {"F", 3},  {"H", 4},  {"G", 5},  {"Z", 6},  {"X", 7},  {"C", 8},
       {"V", 9},  {"B", 11}, {"Q", 12}, {"W", 13}, {"E", 14}, {"R", 15}, {"Y", 16}, {"T", 17}, {"O", 31},
-      {"U", 32}, {"I", 34}, {"P", 35}, {"L", 37}, {"J", 38}, {"'", 39}, {"K", 40}, {";", 41}, {"N", 45},
+      {"U", 32}, {"I", 34}, {"P", 35}, {"L", 37}, {"J", 38}, {"'", 39}, {"K", 40}, {";", 41}, {"N", 45}, {"/", 44},
       {"M", 46}, {"Return", 36}, {"Space", 49}, {"Backspace", 51}, {"Escape", 53}, {"Esc", 53}, {"Del", 117},
       {"Left", 123}, {"Right", 124}, {"Down", 125}, {"Up", 126}};
   return codes;
@@ -451,12 +463,25 @@ S hit(const S &name, const S &keys) {
   return "";
 }
 
+NSWindow *besideWindow();
 void look(const S &name) {
   // The window as it is on screen. A program may look at its own.
   typedef CGImageRef (*Create)(CGRect, uint32_t, uint32_t, uint32_t);
   static Create create = (Create)dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef i =
       create ? create(CGRectNull, 8, (uint32_t)canvas().window.windowNumber, 1 | 8) : nullptr;
+  // with what is open beside it
+  if (NSWindow *other = besideWindow()) {
+    typedef CGImageRef (*CreateOf)(CGRect, CFArrayRef, uint32_t);
+    static CreateOf createOf = (CreateOf)dlsym(RTLD_DEFAULT, "CGWindowListCreateImageFromArray");
+    const void *ids[]        = {(void *)(uintptr_t)other.windowNumber, (void *)(uintptr_t)canvas().window.windowNumber};
+    const CFArrayRef both    = CFArrayCreate(nullptr, ids, 2, nullptr);
+    if (CGImageRef two = createOf ? createOf(CGRectNull, both, 1 | 8) : nullptr) {
+      CGImageRelease(i);
+      i = two;
+    }
+    CFRelease(both);
+  }
   if (!i) return say("  no picture of the window");
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:i];
   CGImageRelease(i);
@@ -1002,7 +1027,7 @@ NTTimelinePanel *timelinePanel(NSView *view = nil) {
   return nil;
 }
 // Events for the program, as they come from the system: down, on, up
-void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m, bool isHeld = false) {
+void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m, bool isHeld = false, int clicks = 1) {
   const auto send = [&](NSEventType type, NSPoint at) {
     [NSApp postEvent:[NSEvent mouseEventWithType:type
                                         location:[view convertPoint:at toView:nil]
@@ -1011,7 +1036,7 @@ void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags 
                                     windowNumber:view.window.windowNumber
                                          context:nil
                                      eventNumber:0
-                                      clickCount:1
+                                      clickCount:clicks
                                         pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
              atStart:NO];
   };
@@ -1022,11 +1047,37 @@ void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags 
   for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
   if (!isHeld) send(NSEventTypeLeftMouseUp, way.back());
 }
+NSWindow *besideWindow() { return timelinePanel().opacity.contentViewController.view.window; }
+// How much is seen of a mark, where that is shown
+S saidOpacity() {
+  NSView *in = timelinePanel().opacity.contentViewController.view;
+  if (!in) return "not shown";
+  return "opacity " + S(fieldOf(in, @"Opacity Value").stringValue.UTF8String) + ", auto " + said(controlOf(in, @"Auto"));
+}
+// In the ruler, at a frame: in the line of the marks of that kind, or at the numbers
+NSPoint atRuler(const S &where, int row) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  const double y = where == "fixed" ? 0.25 * place.markHeight : where == "moving" ? 0.75 * place.markHeight : place.markHeight + 10;
+  return NSMakePoint(place.x(row) + 0.5 * place.frameWidth - NSMinX(panel.seen), y);
+}
+NSEvent *eventOnRuler(NSEventType type, const S &where, int row) {
+  NTTimelinePanel *panel = timelinePanel();
+  return [NSEvent mouseEventWithType:type
+                            location:[panel.ruler convertPoint:atRuler(where, row) toView:nil]
+                       modifierFlags:0
+                           timestamp:now()
+                        windowNumber:panel.window.windowNumber
+                             context:nil
+                         eventNumber:0
+                          clickCount:type == NSEventTypeMouseMoved ? 0 : 1
+                            pressure:type == NSEventTypeMouseMoved ? 0 : 1];
+}
 // isHeld: the button stays down
 S onLine(const std::vector<S> &a, bool isHeld = false) {
   NTTimelinePanel *panel          = timelinePanel();
   const ShellTimelineLayout place = panel.places;
-  const bool isRuler = a[0] == "ruler_drag", isTab = a[0] == "tab_drag", isGrip = a[0] == "grip_drag";
+  const bool isMark = a[0] == "mark_drag", isRuler = isMark || a[0] == "ruler_drag", isTab = a[0] == "tab_drag", isGrip = a[0] == "grip_drag";
   NSControl *on = isRuler ? panel.ruler : panel.cells;
   std::vector<NSPoint> way;
   if (isTab) {
@@ -1035,11 +1086,11 @@ S onLine(const std::vector<S> &a, bool isHeld = false) {
     const auto tab = a[1] == "start" ? place.start(s) : place.end(s);
     way.push_back(NSMakePoint(tab.x + 0.5 * tab.width, tab.y + 0.5 * tab.height));
   }
-  for (size_t i = isRuler ? 1 : 2; i < a.size(); ++i) {
+  for (size_t i = isRuler && !isMark ? 1 : 2; i < a.size(); ++i) {
     const int row = std::atoi(a[i].c_str());
     const int column = isRuler || isTab ? 0 : std::atoi(a[i].c_str() + a[i].find(',') + 1);
     const double x = place.x(row) + 0.5 * place.frameWidth;
-    way.push_back(isRuler ? NSMakePoint(x - NSMinX(panel.seen), 10)
+    way.push_back(isRuler ? atRuler(isMark ? a[1] : "numbers", row)
                   : isTab ? NSMakePoint(x, way[0].y)
                           : NSMakePoint(x, place.y(column) + (isGrip ? 2 : 0.5 * place.layerHeight)));
   }
@@ -1048,6 +1099,7 @@ S onLine(const std::vector<S> &a, bool isHeld = false) {
   dragOn(on, way, isRuler ? 0 : isTab ? (a[1] == "start" ? NSEventModifierFlagCommand : 0) : modifiers(a[1]), isHeld);
   return "";
 }
+void sayMenu(NSMenu *menu);
 // What a click with the right button offers there, and what of it is grey
 S menuOnLine(const S &rc) {
   NTTimelinePanel *panel          = timelinePanel();
@@ -1064,6 +1116,10 @@ S menuOnLine(const S &rc) {
                                                             clickCount:1
                                                               pressure:1]];
   if (!menu) return "none";
+  sayMenu(menu);
+  return "";
+}
+void sayMenu(NSMenu *menu) {
   S said;
   const std::function<void(NSMenu *)> list = [&](NSMenu *of) {
     for (NSMenuItem *item in of.itemArray) {
@@ -1074,11 +1130,11 @@ S menuOnLine(const S &rc) {
       }
       said += (said.empty() ? "" : ", ") + S(item.title.UTF8String);
       if (![(NTAppDelegate *)NSApp.delegate validateMenuItem:item]) said += " (grey)";
+      if (item.state == NSControlStateValueOn) said += " (ticked)";
     }
   };
   list(menu);
   say("  offers " + said);
-  return "";
 }
 // What the headers say, as somebody reads them
 void sayLine() {
@@ -1364,7 +1420,7 @@ public:
   void run(const S &step, std::function<void(const S &)> done) {
     const std::vector<S> a = words(step);
     const S &v             = a[0];
-    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" ||
+    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" || v == "marks" ||
         v == "option_drag" || v == "color_drag") {
       timed(v == "option_drag" ? "option" : v == "color_drag" ? "color" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
@@ -1430,7 +1486,25 @@ public:
       });
       return;
     }
-    if (v == "ruler_drag" || v == "cells_drag" || v == "grip_drag" || v == "tab_drag") {
+    if (v == "mark_twice") {
+      takeFocus();
+      after(0.3, [=] {
+        dragOn(timelinePanel().ruler, {atRuler("moving", timelinePanel().timeline->currentRow())}, 0, false, 2);
+        after(0.5, [=] { done(""); });
+      });
+      return;
+    }
+    if (v == "mark_right") {
+      takeFocus();
+      after(0.3, [=] {
+        NTTimelinePanel *panel = timelinePanel();
+        NSMenu *menu = [panel.ruler menuForEvent:eventOnRuler(NSEventTypeRightMouseDown, a[1], std::atoi(a[2].c_str()))];
+        if (menu) sayMenu(menu);
+        after(0.7, [=] { done(panel.opacity ? saidOpacity() : ""); });
+      });
+      return;
+    }
+    if (v == "mark_drag" || v == "ruler_drag" || v == "cells_drag" || v == "grip_drag" || v == "tab_drag") {
       takeFocus();
       after(0.3, [=] {
         const S error = onLine(a);
@@ -1443,7 +1517,7 @@ public:
       const std::vector<S> drag(a.begin() + 2, a.end());
       after(0.5, [=] {
         look(a[1]);
-        NSControl *on   = timelinePanel().cells;
+        NSControl *on   = drag[0] == "mark_drag" ? timelinePanel().ruler : timelinePanel().cells;
         dragOn(on, {}, 0);
       });
       const S error = onLine(drag, true);
@@ -1562,7 +1636,7 @@ public:
     isTiming  = true;
     if (isWatched) watch.start();
     if (what == "stroke") pointer(NSEventTypeLeftMouseDown, place(-points / 2, 0), 0);
-    __block int i = 0;
+    __block int i = 0, changes = 0;
     __block double all = 0, most = 0;
     NSSlider *slider =
         what == "option" || what == "color"
@@ -1578,8 +1652,12 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     else if (!slider)
+                                     else if (!slider) {
                                        canvas().viewport->settle();
+                                       if (changes)
+                                         fprintf(stderr, "driver: %d marks set or taken away, %.2f ms, %.2f at most\n",
+                                                 changes, all / changes, most);
+                                     }
                                      else {
                                        [slider setValue:@NO forKey:@"isDragging"];
                                        // (which makes the undo of it)
@@ -1620,6 +1698,16 @@ public:
                                      if (!canvas().viewport->isBusy() &&
                                          (turns.empty() || turns.back().whole >= 0))
                                        goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
+                                   } else if (what == "marks") {
+                                     if (!canvas().viewport->isBusy() &&
+                                         (turns.empty() || turns.back().whole >= 0)) {
+                                       turns.push_back({now()});
+                                       ShellOnionSkin *skin = timelinePanel().onionSkin;
+                                       skin->press(app()->getCurrentFrame()->getFrame() + 1 + changes++ % points, false);
+                                       skin->release();
+                                       const double ms = 1e3 * (now() - turns.back().at);
+                                       all += ms, most = std::max(most, ms);
+                                     }
                                    } else if (what == "play") {
                                      goTo(i % points);
                                    } else if (slider) {
@@ -1829,6 +1917,22 @@ public:
       file = env("DRIVE_WORK") + "/" + a[1];
     else if (v == "right")
       return menuOnLine(a[1]);
+    else if (v == "mark_point") {
+      [timelinePanel().ruler mouseMoved:eventOnRuler(NSEventTypeMouseMoved, a[1], I(2))];
+      NSString *advice = timelinePanel().ruler.toolTip;
+      return advice ? [advice stringByReplacingOccurrencesOfString:@"\n" withString:@" / "].UTF8String : "nothing";
+    } else if (v == "mark_opacity") {
+      if (!timelinePanel().opacity) return "not shown";
+      NSView *in = timelinePanel().opacity.contentViewController.view;
+      if (a[1] == "auto")
+        [(NSButton *)controlOf(in, @"Auto") performClick:nil];
+      else {
+        NSSlider *slider    = (NSSlider *)controlOf(in, @"Opacity");
+        slider.integerValue = I(1);
+        [slider sendAction:slider.action to:slider.target];
+      }
+      return saidOpacity();
+    }
     else if (v == "menu")
       return menu(step.substr(5));
     else if (v == "dark")

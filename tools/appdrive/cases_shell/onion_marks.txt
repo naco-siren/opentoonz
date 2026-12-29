@@ -1,0 +1,48 @@
+# the marks of the onion skin, on the timeline's ruler: the pointer, the menus, the key
+scene vector_styles
+key Down -
+mark_right numbers 1
+mark_point moving 0
+mark_point moving 2
+# on, with the three before; off and on again
+menu Onion Skin Toggle
+mark_point fixed 2
+mark_twice
+hit / -
+ruler_drag 4
+mark_point moving 3
+mark_point fixed 3
+mark_point moving 4
+mark_point numbers 3
+# set and taken away, each by the first one
+mark_drag moving 5 6 7
+mark_drag moving 6 7
+mark_drag fixed 0 1
+mark_drag fixed 1
+mark_drag moving 4 2
+ruler_drag 4
+# how much is seen of one
+mark_right moving 3
+mark_opacity 40
+mark_opacity auto
+mark_opacity 1
+mark_right fixed 0
+mark_opacity 100
+# the keyboard is the canvas's again after that
+hit Escape -
+mark_opacity 50
+hit / -
+hit / -
+# the menu
+mark_right moving 9
+mark_right numbers 3
+menu Extend Onion Skin To Scene
+mark_right numbers 3
+menu Clear All Fixed Onion Skin Markers
+mark_drag fixed 8
+menu Clear All Relative Onion Skin Markers
+mark_drag moving 5
+menu Clear All Onion Skin Markers
+mark_right numbers 3
+# none of it can be undone
+undo
