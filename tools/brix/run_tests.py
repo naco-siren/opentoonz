@@ -53,8 +53,10 @@ def environment(root: Path, suite: str, out: Path) -> dict:
     env["DYLD_FALLBACK_FRAMEWORK_PATH"] = f"{deps}/frameworks:/System/Library/Frameworks"
     if (deps / "plugins").exists():
         env["QT_PLUGIN_PATH"] = f"{deps}/plugins"
-    if (deps / "python").exists():
-        env["PYTHONPATH"] = f"{deps}/python"
+    env["PATH"] = "/opt/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin")  # MacPorts' ffmpeg
+    packages = sorted((Path.home() / "nexttoonz/python").glob("[0-9a-f]" * 12), key=os.path.getmtime)
+    if packages:  # (python.sh; the newest)
+        env["PYTHONPATH"] = str(packages[-1])
     if suite == "drags":
         env["NT_TIMES"] = "1"
     if os.uname().machine == "x86_64":

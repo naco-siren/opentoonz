@@ -38,7 +38,8 @@ tools/brix/tests.py --light --only 'ShellViewport' noqt   # 一小批，现在�
 - 在那边自己跑，iMac 这头断了也不停；`tools/brix/tests.py collect <名字>` 再取结果。
 - 结果在 `local/runs/brix/<时间>_<提交>_tests/`；`out/dump/` 是给 iPad 对照的桌面画面。
 - **留在 iMac 上的**：`hooks`、`layout`、`sources_are_self_contained` 这几条只看源码，不运行我们的程序，要 git 和整个源码树，由 `full_run.sh` 在编译后跑。
-- 用 Python 比图的金图和命令行测试要 numpy，放在 `local/cache/brix-python`；没有它，这些测试写“NOT RUN”。
+- 用 Python 比图的金图和命令行测试要 numpy 和 Pillow：`tools/brix/python.sh` 按 `tools/setup/versions.env` 里钉的版本和 SHA-256，在那边从 PyPI 下载、核对、解到 `~/nexttoonz/python/`，不安装。`tests.py` 会先调用它；没弄成，这些测试写“NOT RUN”。
+- 影片格式的 5 条要 ffmpeg：那边装了 MacPorts 的 `ffmpeg`（9.1，2026-12-28）。
 - OpenGL 画的东西各驱动不同，`tools.txt` 和 `glfallbacks/` 里有这台机器（Intel）自己的记录。
 
 ## 要开窗口的（`run.sh`）

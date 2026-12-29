@@ -188,9 +188,6 @@ def stage(suites: list[str], tests: dict, to: Path, root: str) -> None:
         shutil.copytree(plugins, deps / "plugins")
         machos += plugins.rglob("*.dylib")
     libraries(machos, deps)
-    packages = local_root() / "cache/brix-python"  # numpy and Pillow for macOS 12
-    if "qt" in suites and packages.exists():
-        shutil.copytree(packages, deps / "python")
 
 
 def send(a: argparse.Namespace) -> str:
@@ -203,10 +200,11 @@ def send(a: argparse.Namespace) -> str:
     root = at + name
     tests = {s: tests_of(s, a.only)[0] for s in a.suites}
     gone = []
-    if "qt" in tests and not (local_root() / "cache/brix-python").exists():
+    in_python = any(t["command"][0] == PYTHON for t in tests.get("qt", []))
+    if in_python and subprocess.run([REPO / "tools/brix/python.sh"], stdout=subprocess.DEVNULL).returncode:
         gone = [t["name"] for t in tests["qt"] if t["command"][0] == PYTHON]
         tests["qt"] = [t for t in tests["qt"] if t["command"][0] != PYTHON]
-        print(f"qt: {len(gone)} tests in Python NOT RUN, {HOST} has no numpy for them")
+        print(f"qt: {len(gone)} tests in Python NOT RUN, {HOST} has no numpy for them (tools/brix/python.sh)")
     pack = Path(tempfile.mkdtemp(prefix="brix-", dir=local_root() / "cache"))
     try:
         stage(a.suites, tests, pack, root)
