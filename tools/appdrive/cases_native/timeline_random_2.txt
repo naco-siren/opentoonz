@@ -1,4 +1,4 @@
-# steps at random (fuzz.py: timeline("vector_basic", 2, 130), and lying on its side after a third)
+# steps at random (fuzz.py: timeline("vector_basic", 2, 130), and lying on its side after a third; then saved)
 scene vector_basic
 tool T_Brush
 answer Do you want to=>Yes
@@ -312,3 +312,4 @@ redo
 redo
 redo
 redo
+saveall reference_project/scenes/driven.tnz

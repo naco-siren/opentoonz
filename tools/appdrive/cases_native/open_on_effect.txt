@@ -1,0 +1,10 @@
+# a scene whose first column is an effect (a color card), with the drawings in the second: what is current when it has been opened
+scene vector_styles
+tool T_Brush
+press l - -100,40 -60,60 -20,45
+current 0 1
+press l - -100,40 -60,60 -20,45
+undo
+redo
+current 0 0
+saveall reference_project/scenes/driven.tnz

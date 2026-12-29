@@ -1,4 +1,4 @@
-# steps at random (fuzz.py: timeline("raster_png_basic", 1, 130))
+# steps at random (fuzz.py: timeline("raster_png_basic", 1, 130; then saved)
 scene raster_png_basic
 tool T_Brush
 answer Do you want to=>Yes
@@ -325,3 +325,4 @@ redo
 redo
 redo
 redo
+saveall reference_project/scenes/driven.tnz

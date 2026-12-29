@@ -44,3 +44,4 @@ undo
 redo
 toggle eye 0
 toggle lock 3
+saveall reference_project/scenes/driven.tnz

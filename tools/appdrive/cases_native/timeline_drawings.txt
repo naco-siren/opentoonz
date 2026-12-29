@@ -200,3 +200,4 @@ cells 8 2 10 4
 do MI_CreateBlankDrawing
 undo
 redo
+saveall reference_project/scenes/driven.tnz

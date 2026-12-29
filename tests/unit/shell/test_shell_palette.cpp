@@ -120,6 +120,34 @@ TEST_F(ShellPaletteTest, ShowsThePaletteOfTheLevel) {
   EXPECT_TRUE(wasTold(Change::Styles));
 }
 
+// The first column is what is current when a scene has been opened, whatever it
+// holds, as in the Qt application: in this one it is an effect, a color card.
+TEST_F(ShellPaletteTest, IsThatOfTheFirstColumnOfTheSceneOpened) {
+  app.getCurrentTool()->setTool(T_Brush);
+  for (int i = 0; i < 2; ++i) {
+    ASSERT_TRUE(document.open(project() + "scenes/vector_basic.tnz"));
+    EXPECT_FALSE(panel->isEmpty());
+    EXPECT_FALSE(panel->styles().empty());
+
+    ASSERT_TRUE(document.open(project() + "scenes/vector_styles.tnz"));
+    EXPECT_EQ(app.getCurrentColumn()->getColumnIndex(), 0);
+    ASSERT_NE(app.getCurrentXsheet()->getXsheet()->getColumn(0), nullptr);
+    EXPECT_NE(
+        app.getCurrentXsheet()->getXsheet()->getColumn(0)->getZeraryFxColumn(),
+        nullptr);
+    EXPECT_EQ(app.getCurrentLevel()->getSimpleLevel(), nullptr);
+    EXPECT_TRUE(panel->isEmpty());
+
+    app.getCurrentColumn()->setColumnIndex(1);
+    ASSERT_NE(app.getCurrentLevel()->getSimpleLevel(), nullptr);
+    EXPECT_FALSE(panel->isEmpty());
+    EXPECT_FALSE(panel->styles().empty());
+    EXPECT_EQ(
+        app.getCurrentTool()->getTool()->getTargetType() & TTool::VectorImage,
+        TTool::VectorImage);
+  }
+}
+
 TEST_F(ShellPaletteTest, WhatIsChosenIsDrawnWith) {
   drawSomething();
   const int before = undos();

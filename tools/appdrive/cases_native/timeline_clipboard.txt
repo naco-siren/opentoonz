@@ -123,4 +123,4 @@ cells 0 1 2 1
 do MI_Paste
 undo
 redo
-saveall scenes/after.tnz
+saveall reference_project/scenes/driven.tnz
