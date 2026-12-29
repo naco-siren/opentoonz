@@ -28,8 +28,6 @@
 
 namespace {
 
-// Without another step for so many seconds the view is no longer being moved
-const double kSettled = 0.08;
 // Nothing has changed for so long: time for what may be needed later
 const double kIdle = 0.25;
 
@@ -310,7 +308,7 @@ bool ShellViewport::draw() {
   // when it stops, should something have changed without a word.
   double left = 0;
   if (m_movedAt > 0) {
-    left = m_movedAt + kSettled - now();
+    left = m_movedAt + m_pause - now();
     if (left <= 0) {
       if (!m_isZoomed) m_what = ViewerPicture::Tiles::All;
       m_movedAt  = 0;

@@ -178,6 +178,7 @@ TEST_F(ShellViewportTest, ItIsClearAgainAfterZooming) {
   drawLine();
   viewport.draw();
   viewport.finish();
+  viewport.setPause(600);  // (over when it says so, however slow this is)
   for (ViewerPicture::Gesture gesture :
        {ViewerPicture::Gesture::Sharpen, ViewerPicture::Gesture::Together,
         ViewerPicture::Gesture::Hold}) {
