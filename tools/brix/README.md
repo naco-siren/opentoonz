@@ -41,6 +41,11 @@ tools/brix/tests.py --light --only 'ShellViewport' noqt   # 一小批，现在�
 - 用 Python 比图的金图和命令行测试要 numpy 和 Pillow：`tools/brix/python.sh` 按 `tools/setup/versions.env` 里钉的版本和 SHA-256，在那边从 PyPI 下载、核对、解到 `~/nexttoonz/python/`，不安装。`tests.py` 会先调用它；没弄成，这些测试写“NOT RUN”。
 - 影片格式的 5 条要 ffmpeg：那边装了 MacPorts 的 `ffmpeg`（9.1，2026-12-28）。
 - OpenGL 画的东西各驱动不同，`tools.txt` 和 `glfallbacks/` 里有这台机器（Intel）自己的记录。
+- **Intel 的记录和别家差多少**（2026-12-28 量）：iMac 上不再跑测试，没有 AMD 的图可比，所以在 `brix` 上用苹果的软件渲染器把同一批再画一遍，只换驱动。
+  - 工具画的 478 张：393 张逐位相同；476 张里没有哪处内容只有一边画了，差别是线条边缘挪了一个像素（那一个像素上可以差到 230 级），或者少数几个像素深浅不同（最多 57 级）。另外两张（`v_selection_level`）是选区虚线的相位不同，Linux 的 llvmpipe 与两边也都不同。
+  - CPU 光栅化关掉时的 25 张：19 张最多差 2 级，两张差 3 级，两张（`plastic_basic`）差在网格边缘的一个像素里。剩下两张是 `vector_styles`，最多差 164 和 182 级：Intel 把很细的抗锯齿线（人字纹、小圆圈）画得更实，什么也没有少画。这不是取整，是驱动画细线的办法不同；具体原因没有查。
+  - 着色器：只有 `spinblurGPU` 转过角度的那一例超过 1% 的像素（1.2%，最多差 17 级），上限只对 Mac 上的 Intel 放宽到 1.5%，其余驱动和其余着色器仍是 1%。
+  - 每次跑完，画出来的图在结果的 `out/dump/qt/gl/` 里。
 
 ## 要开窗口的（`run.sh`）
 

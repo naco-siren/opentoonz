@@ -47,6 +47,10 @@ def environment(root: Path, suite: str, out: Path) -> dict:
         dump = out / "dump" / suite / of
         dump.mkdir(parents=True, exist_ok=True)
         env.update((f"NEXTTOONZ_{n}_DUMP", str(dump)) for n in names)
+    if suite == "qt":  # what was drawn with OpenGL, of which the records have hashes only
+        drawn = out / "dump" / suite / "gl"
+        drawn.mkdir(parents=True, exist_ok=True)
+        env["NEXTTOONZ_TOOL_PICTURES"] = str(drawn)
     deps = root / "deps"
     # Homebrew's libraries are asked for where they are on the Mac that built this; not there, so by name
     env["DYLD_FALLBACK_LIBRARY_PATH"] = f"{deps}/lib:/usr/lib"

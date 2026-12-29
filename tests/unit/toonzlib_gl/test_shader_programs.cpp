@@ -5,6 +5,7 @@
 // NEXTTOONZ_SHADER_DUMP=<folder> writes both pictures of each, as
 // <name>_<case>_{gl,cpu}.png.
 
+#include "gl_driver.h"
 #include "toonzlib_test_env.h"
 
 #include <gtest/gtest.h>
@@ -226,13 +227,16 @@ TEST(ShaderPrograms, TheCpuDrawsWhatTheGpuDraws) {
        kTurned,
        1},
   };
-  int i = 0;
+  const bool isIntel = nexttoonz_test::isIntelOnMac();
+  int i              = 0;
   for (const Case &c : cases) {
     const std::string name = std::to_string(i++);
     SCOPED_TRACE(c.name + " " + name);
     const Difference d = bothWays(c, name);
-    // (the last one: 1.2% with Intel's driver on macOS 12, 17 levels at most)
-    EXPECT_LE(d.over, 0.015);
+    // (the turned one is at 1.2% with Intel's driver on macOS 12, 17 levels at
+    // most)
+    const bool isWider = isIntel && c.name == "spinblurGPU";
+    EXPECT_LE(d.over, isWider ? 0.015 : 0.01);
     EXPECT_LE(d.mean, 0.25);
   }
 }
