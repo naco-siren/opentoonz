@@ -5,6 +5,7 @@
 #
 #   tools/brix/run.sh [start] [cases] [times] [qt] [both] [steps <file>...]
 #                                           (none of them: the first two)
+#   tools/brix/run.sh try                   for somebody who sits there
 #
 # start  starts it on a scene, takes a picture of the screen, ends it
 # cases  the steps of tools/appdrive for it, compared with their records and,
@@ -17,6 +18,9 @@
 #        side by side, a pixel to a point (native.py)
 # steps  the last word, before files of steps (from the root of the checkout):
 #        these alone, in the native one; NT_WINDOW is its size (1280x800)
+#
+# try    starts it on that screen and leaves it alone until it is quit, two
+#        hours at most. What is drawn is of a copy, which goes with it
 #
 # Every try there goes through this script (the tests through tests.py, the
 # iPad through ../ios/simulator.sh): one batch at a time, and before each start
@@ -47,7 +51,7 @@ brix=${NT_BRIX_HOST:-brix}
 words=() files=()
 while [ $# -gt 0 ]; do
   case $1 in
-    start|cases|times|qt|both) words+=("$1") ;;
+    start|cases|times|qt|both|try) words+=("$1") ;;
     steps) words+=(steps); shift
            [ $# -gt 0 ] || { echo "steps: which?" >&2; exit 2; }
            files=(--window "${NT_WINDOW:-1280x800}" --steps "$@"); break ;;

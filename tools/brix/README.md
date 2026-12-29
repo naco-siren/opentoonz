@@ -59,12 +59,13 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 | | 做什么 | 怎样算过 |
 |---|---|---|
 | `start` | 原样启动（不插驱动），三个场景各开 20 秒，拍下整个屏幕 | 到时间还在，由脚本结束 |
-| `cases` | `native.py --check` 的 4 例和 `cases_native/` 的 5 份步骤 | 与记录相同；与以前某次的结果逐像素、逐字节相同（`compare.py`） |
+| `cases` | `native.py --check` 的各例和 `cases_native/` 的各份步骤 | 与记录相同；与以前某次的结果逐像素、逐字节相同（`compare.py`） |
 | `times` | `cases_shell/times.steps`：画笔、拖选项、平移、缩放、换帧、播放；画布固定 1780×956，两种屏都放得下 | 只报数 |
 | `qt` | Qt 应用的 35 条记录（`drive.py --check`） | 逐字节相同 |
 | `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
 - Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
+- `try` 给坐在那台 Mac 前面的人：打开原生壳，直到他们退出（最多两小时）。画的是一份拷贝，退出后不留。
 - `both` 只有单倍的：那块屏是单倍屏。两个应用在 2 倍屏上的并排对照从此没有地方跑，已接受（2026-12-28）；要看 2 倍的画面，还有不开窗口的逐位测试。
 - 合并之前 `qt`、`cases`、`both` 三样都要在那个提交上跑过（`tools/full_run.sh` 会跑）。
 - 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
