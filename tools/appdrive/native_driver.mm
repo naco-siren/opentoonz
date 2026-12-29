@@ -36,6 +36,16 @@
 //   ruler_drag <row>...       down on the timeline's ruler at the first of the
 //   cells_drag <keys> <row,column>...
 //                             frames, through the others, up; or on its cells
+//   grip_drag <keys> <row,column>...
+//                             the same from the upper edge of the first one,
+//                             where they are taken hold of
+//   tab_drag end|start <row>...
+//                             from the tab beside what is selected
+//   held <name> grip_drag ...
+//                             a drag, and a picture before the button comes up
+//   field <name>              a click in a field, which then has the keyboard
+//   hit <key> <keys>          a key of the system's keyboard: the canvas has them
+//   right <row,column>        what a click with the right button offers there
 //   line                      what the timeline shows of itself
 //   dark <0|1>                the system's dark appearance, or the light one
 //   line_times <layers> <frames>
@@ -118,6 +128,7 @@
 @interface NTAppDelegate (Actions)
 - (void)undoLast:(id)sender;
 - (void)redoLast:(id)sender;
+- (BOOL)validateMenuItem:(NSMenuItem *)item;
 @end
 @interface NTCanvasView (Drawing) <CALayerDelegate>
 @end
@@ -374,6 +385,17 @@ void pointer(NSEventType type, NSPoint at, NSEventModifierFlags m, int clicks = 
   }
 }
 
+// (US layout)
+const std::map<S, CGKeyCode> &keyCodes() {
+  static const std::map<S, CGKeyCode> codes = {
+      {"A", 0},  {"S", 1},  {"D", 2},  {"F", 3},  {"H", 4},  {"G", 5},  {"Z", 6},  {"X", 7},  {"C", 8},
+      {"V", 9},  {"B", 11}, {"Q", 12}, {"W", 13}, {"E", 14}, {"R", 15}, {"Y", 16}, {"T", 17}, {"O", 31},
+      {"U", 32}, {"I", 34}, {"P", 35}, {"L", 37}, {"J", 38}, {"'", 39}, {"K", 40}, {";", 41}, {"N", 45},
+      {"M", 46}, {"Return", 36}, {"Space", 49}, {"Backspace", 51}, {"Escape", 53}, {"Esc", 53}, {"Del", 117},
+      {"Left", 123}, {"Right", 124}, {"Down", 125}, {"Up", 126}};
+  return codes;
+}
+
 S key(const S &name, const S &keys) {
   static const std::map<S, unichar> special = {{"Up", NSUpArrowFunctionKey},
                                                {"Down", NSDownArrowFunctionKey},
@@ -389,6 +411,9 @@ S key(const S &name, const S &keys) {
   const unichar c  = s != special.end() ? s->second : (unichar)std::tolower(name[0]);
   NSString *letter = [NSString stringWithCharacters:&c length:1];
   NTCanvasView *v  = canvas();
+  S upper          = name;
+  if (upper.size() == 1) upper[0] = (char)std::toupper(upper[0]);
+  const auto code  = keyCodes().find(upper);
   const auto event = [&](NSEventType type) {
     return [NSEvent keyEventWithType:type
                             location:NSZeroPoint
@@ -399,7 +424,7 @@ S key(const S &name, const S &keys) {
                           characters:letter
          charactersIgnoringModifiers:letter
                            isARepeat:NO
-                             keyCode:0];
+                             keyCode:code != keyCodes().end() ? code->second : 0];
   };
   // as NSApplication: whoever wants it as a shortcut first
   if (![v performKeyEquivalent:event(NSEventTypeKeyDown)]) [v keyDown:event(NSEventTypeKeyDown)];
@@ -409,6 +434,22 @@ S key(const S &name, const S &keys) {
 
 //------------------------------------------------------------------------------
 // The pictures
+
+// A key as the system's keyboard sends it, with its number: a menu looks at that
+// as well
+S hit(const S &name, const S &keys) {
+  const auto code = keyCodes().find(name);
+  if (code == keyCodes().end()) return "no such key";
+  const NSEventModifierFlags m = modifiers(keys);
+  if ([canvas().window.firstResponder isKindOfClass:NSText.class]) say("  typed in a field");
+  for (bool isDown : {true, false}) {
+    CGEventRef e = CGEventCreateKeyboardEvent(nullptr, code->second, isDown);
+    CGEventSetFlags(e, (CGEventFlags)m);
+    CGEventPost(kCGHIDEventTap, e);
+    CFRelease(e);
+  }
+  return "";
+}
 
 void look(const S &name) {
   // The window as it is on screen. A program may look at its own.
@@ -961,7 +1002,7 @@ NTTimelinePanel *timelinePanel(NSView *view = nil) {
   return nil;
 }
 // Events for the program, as they come from the system: down, on, up
-void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m) {
+void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m, bool isHeld = false) {
   const auto send = [&](NSEventType type, NSPoint at) {
     [NSApp postEvent:[NSEvent mouseEventWithType:type
                                         location:[view convertPoint:at toView:nil]
@@ -974,25 +1015,69 @@ void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags 
                                         pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
              atStart:NO];
   };
+  static NSPoint last;
+  if (way.empty()) return send(NSEventTypeLeftMouseUp, last);
+  last = way.back();
   send(NSEventTypeLeftMouseDown, way[0]);
   for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
-  send(NSEventTypeLeftMouseUp, way.back());
+  if (!isHeld) send(NSEventTypeLeftMouseUp, way.back());
 }
-S onLine(const std::vector<S> &a) {
+// isHeld: the button stays down
+S onLine(const std::vector<S> &a, bool isHeld = false) {
   NTTimelinePanel *panel          = timelinePanel();
   const ShellTimelineLayout place = panel.places;
+  const bool isRuler = a[0] == "ruler_drag", isTab = a[0] == "tab_drag", isGrip = a[0] == "grip_drag";
+  NSControl *on = isRuler ? panel.ruler : panel.cells;
   std::vector<NSPoint> way;
-  const bool isRuler = a[0] == "ruler_drag";
+  if (isTab) {
+    const ShellCells s = panel.timeline->selection();
+    if (s.isEmpty()) return "nothing is selected";
+    const auto tab = a[1] == "start" ? place.start(s) : place.end(s);
+    way.push_back(NSMakePoint(tab.x + 0.5 * tab.width, tab.y + 0.5 * tab.height));
+  }
   for (size_t i = isRuler ? 1 : 2; i < a.size(); ++i) {
-    const int row = std::atoi(a[i].c_str()), column = isRuler ? 0 : std::atoi(a[i].c_str() + a[i].find(',') + 1);
+    const int row = std::atoi(a[i].c_str());
+    const int column = isRuler || isTab ? 0 : std::atoi(a[i].c_str() + a[i].find(',') + 1);
     const double x = place.x(row) + 0.5 * place.frameWidth;
     way.push_back(isRuler ? NSMakePoint(x - NSMinX(panel.seen), 10)
-                          : NSMakePoint(x, place.y(column) + 0.5 * place.layerHeight));
-    if (i == (isRuler ? 1u : 2u) &&
-        !NSPointInRect(NSMakePoint(x, isRuler ? NSMidY(panel.seen) : way[0].y), panel.seen))
-      return "not seen there";
+                  : isTab ? NSMakePoint(x, way[0].y)
+                          : NSMakePoint(x, place.y(column) + (isGrip ? 2 : 0.5 * place.layerHeight)));
   }
-  dragOn(isRuler ? panel.ruler : panel.cells, way, isRuler ? 0 : modifiers(a[1]));
+  if (!NSPointInRect(isRuler ? NSMakePoint(way[0].x + NSMinX(panel.seen), NSMidY(panel.seen)) : way[0], panel.seen))
+    return "not seen there";
+  dragOn(on, way, isRuler ? 0 : isTab ? (a[1] == "start" ? NSEventModifierFlagCommand : 0) : modifiers(a[1]), isHeld);
+  return "";
+}
+// What a click with the right button offers there, and what of it is grey
+S menuOnLine(const S &rc) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  const auto cell                 = std::pair<int, int>(std::atoi(rc.c_str()), std::atoi(rc.c_str() + rc.find(',') + 1));
+  const NSPoint at = NSMakePoint(place.x(cell.first) + 0.5 * place.frameWidth, place.y(cell.second) + 0.5 * place.layerHeight);
+  NSMenu *menu = [panel.cells menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown
+                                                              location:[panel.cells convertPoint:at toView:nil]
+                                                         modifierFlags:0
+                                                             timestamp:now()
+                                                          windowNumber:panel.window.windowNumber
+                                                               context:nil
+                                                           eventNumber:0
+                                                            clickCount:1
+                                                              pressure:1]];
+  if (!menu) return "none";
+  S said;
+  const std::function<void(NSMenu *)> list = [&](NSMenu *of) {
+    for (NSMenuItem *item in of.itemArray) {
+      if (item.isSeparatorItem) continue;
+      if (item.submenu) {
+        list(item.submenu);
+        continue;
+      }
+      said += (said.empty() ? "" : ", ") + S(item.title.UTF8String);
+      if (![(NTAppDelegate *)NSApp.delegate validateMenuItem:item]) said += " (grey)";
+    }
+  };
+  list(menu);
+  say("  offers " + said);
   return "";
 }
 // What the headers say, as somebody reads them
@@ -1345,11 +1430,40 @@ public:
       });
       return;
     }
-    if (v == "ruler_drag" || v == "cells_drag") {
+    if (v == "ruler_drag" || v == "cells_drag" || v == "grip_drag" || v == "tab_drag") {
       takeFocus();
       after(0.3, [=] {
         const S error = onLine(a);
         after(0.5, [=] { done(error); });
+      });
+      return;
+    }
+    if (v == "held") {
+      // (the panel follows the pointer itself, and what is timed goes on)
+      const std::vector<S> drag(a.begin() + 2, a.end());
+      after(0.5, [=] {
+        look(a[1]);
+        NSControl *on   = timelinePanel().cells;
+        dragOn(on, {}, 0);
+      });
+      const S error = onLine(drag, true);
+      after(1, [=] { done(error); });
+      return;
+    }
+    if (v == "field") {
+      takeFocus();
+      NSTextField *f = fieldOf(canvas().window.contentView, @(step.substr(6).c_str()));
+      if (!f) return done("no such field");
+      post(NSEventTypeLeftMouseDown, f, NSMakePoint(NSMidX(f.bounds), NSMidY(f.bounds)));
+      post(NSEventTypeLeftMouseUp, f, NSMakePoint(NSMidX(f.bounds), NSMidY(f.bounds)));
+      after(0.6, [=] { done(""); });
+      return;
+    }
+    if (v == "hit") {
+      takeFocus();
+      after(0.3, [=] {
+        const S error = hit(a[1], a.size() > 2 ? a[2] : "");
+        after(0.6, [=] { done(error); });
       });
       return;
     }
@@ -1713,6 +1827,8 @@ public:
       reply = step.substr(6);
     else if (v == "file")
       file = env("DRIVE_WORK") + "/" + a[1];
+    else if (v == "right")
+      return menuOnLine(a[1]);
     else if (v == "menu")
       return menu(step.substr(5));
     else if (v == "dark")
