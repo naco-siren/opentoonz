@@ -59,6 +59,27 @@ struct Controls {
 };
 }  // namespace
 
+// One set of controls. They are kept: from a layer to another one, or a tool,
+// and back these are shown again, which takes a fraction of the time that it
+// takes to make and to draw new ones
+namespace {
+struct ControlSet {
+  std::vector<ShellToolOption> options;  // what they were made from
+  CGFloat height = 0;                    // of the bar
+  NSView *row    = nil;
+  std::vector<Controls> controls;
+
+  bool isFor(const std::vector<ShellToolOption> &others, CGFloat barHeight) const {
+    return height == barHeight &&
+           std::equal(options.begin(), options.end(), others.begin(), others.end(),
+                      [](const ShellToolOption &a, const ShellToolOption &b) {
+                        return a.isLikeControl(b);
+                      });
+  }
+};
+const size_t kKeptSets = 16;
+}  // namespace
+
 @interface NTOptionsBar () <NSTextFieldDelegate>
 @end
 
@@ -67,7 +88,8 @@ struct Controls {
   NTOptionsRow *_row;
   NSButton *_back, *_on;  // when there is more than fits
   std::vector<Controls> _controls;
-  int _busy;  // with what one of the controls did
+  std::vector<ControlSet> _sets;  // the one that is shown is the last
+  int _busy;                      // with what one of the controls did
   BOOL _isToMake, _isMaking;
 }
 
@@ -152,11 +174,11 @@ struct Controls {
     [self make];
 }
 
-- (CGFloat)add:(NSView *)view at:(CGFloat)x {
+- (CGFloat)add:(NSView *)view at:(CGFloat)x in:(NSView *)row {
   const NSSize size = view.frame.size;
   view.frame = NSMakeRect(x, std::round(0.5 * (self.bounds.size.height - size.height)), size.width,
                           size.height);
-  [_row addSubview:view];
+  [row addSubview:view];
   return x + size.width;
 }
 
@@ -173,85 +195,114 @@ struct Controls {
   return field;
 }
 
+// Those for the options there are now
 - (void)make {
   _isMaking         = YES;
   _isToMake         = NO;
   NSResponder *was  = self.window.firstResponder;
   const BOOL isOurs = [was isKindOfClass:NSView.class] && [(NSView *)was isDescendantOf:_row];
-  for (NSView *view in _row.subviews.copy) [view removeFromSuperview];
-  _controls.clear();
-  _controls.reserve(_options ? _options->options().size() : 0);
+  // (what is being typed in is not for these any more)
+  if (isOurs) [self.window makeFirstResponder:nil];
+  if (!_sets.empty()) _sets.back().row.hidden = YES;
 
-  NSFont *font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  CGFloat x    = 10;
-  if (_options)
-    for (const ShellToolOption &option : _options->options()) {
-      Controls c;
-      c.id            = option.id;
-      NSString *label = toNSString(option.label);
-      NSString *name  = label.length ? label : toNSString(option.id);
-      if (option.kind == ShellToolOption::Toggle) {
-        c.box = [NSButton checkboxWithTitle:label target:self action:@selector(boxTicked:)];
-        c.box.controlSize           = NSControlSizeSmall;
-        c.box.font                  = font;
-        c.box.refusesFirstResponder = YES;
-        c.box.accessibilityLabel    = name;
-        [c.box sizeToFit];
-        x = [self add:c.box at:x];
-      } else {
-        if (label.length) {
-          NSTextField *text = [NSTextField labelWithString:label];
-          text.font         = font;
-          [text sizeToFit];
-          x = [self add:text at:x] + kGap;
-        }
-        if (option.kind == ShellToolOption::Number)
-          for (int i = 0; i < (option.isPair ? 2 : 1); ++i) {
-            NSString *which =
-                option.isPair ? [name stringByAppendingString:i ? @" Max" : @" Min"] : name;
-            NTSlider *slider             = [[NTSlider alloc] init];
-            slider.controlSize           = NSControlSizeSmall;
-            slider.minValue              = 0;
-            slider.maxValue              = 1;
-            slider.continuous            = YES;
-            slider.refusesFirstResponder = YES;
-            slider.target                = self;
-            slider.action                = @selector(slid:);
-            slider.accessibilityLabel    = which;
-            [slider sizeToFit];
-            [slider setFrameSize:NSMakeSize(kSlider, slider.frame.size.height)];
-            c.sliders[i] = slider;
-            c.numbers[i] = [self fieldAs:which width:kNumber];
-            x            = [self add:slider at:x] + kGap;
-            x            = [self add:c.numbers[i] at:x] + (option.isPair && !i ? 2 * kGap : 0);
-          }
-        else if (option.kind == ShellToolOption::Choice) {
-          c.list                       = [[NSPopUpButton alloc] init];
-          c.list.controlSize           = NSControlSizeSmall;
-          c.list.font                  = font;
-          c.list.refusesFirstResponder = YES;
-          c.list.accessibilityLabel    = name;
-          // (addItemWithTitle: would take one of the same title away)
-          for (const std::wstring &choice : option.choices)
-            [c.list.menu addItemWithTitle:toNSString(choice) action:nil keyEquivalent:@""];
-          c.list.target = self;
-          c.list.action = @selector(chosen:);
-          [c.list sizeToFit];
-          x = [self add:c.list at:x];
-        } else {
-          c.text = [self fieldAs:name width:kText];
-          x      = [self add:c.text at:x];
-        }
-      }
-      _controls.push_back(c);
-      x += kBetween;
+  static const std::vector<ShellToolOption> none;
+  const std::vector<ShellToolOption> &options = _options ? _options->options() : none;
+  const CGFloat height                        = self.bounds.size.height;
+  const auto made = std::find_if(_sets.begin(), _sets.end(),
+                                 [&](const ControlSet &set) { return set.isFor(options, height); });
+  if (made != _sets.end())
+    std::rotate(made, made + 1, _sets.end());
+  else {
+    if (_sets.size() >= kKeptSets) {
+      [_sets.front().row removeFromSuperview];
+      _sets.erase(_sets.begin());
     }
-  [_row setFrameSize:NSMakeSize(x, self.bounds.size.height)];
+    _sets.push_back([self setFor:options]);
+    [_row addSubview:_sets.back().row];
+  }
+  const ControlSet &set = _sets.back();
+  set.row.hidden        = NO;
+  _controls             = set.controls;
+  [_row setFrameSize:set.row.frame.size];
   [_scroll.contentView scrollToPoint:NSZeroPoint];
   [self place];
   _isMaking = NO;
   [self showValues];
   if (isOurs && _typed) _typed();
+}
+
+- (ControlSet)setFor:(const std::vector<ShellToolOption> &)options {
+  ControlSet set;
+  set.options = options;
+  set.height  = self.bounds.size.height;
+  set.row     = [[NTOptionsRow alloc] init];
+  set.controls.reserve(options.size());
+
+  NSFont *font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+  CGFloat x    = 10;
+  for (const ShellToolOption &option : options) {
+    Controls c;
+    c.id            = option.id;
+    NSString *label = toNSString(option.label);
+    NSString *name  = label.length ? label : toNSString(option.id);
+    if (option.kind == ShellToolOption::Toggle) {
+      c.box = [NSButton checkboxWithTitle:label target:self action:@selector(boxTicked:)];
+      c.box.controlSize           = NSControlSizeSmall;
+      c.box.font                  = font;
+      c.box.refusesFirstResponder = YES;
+      c.box.accessibilityLabel    = name;
+      [c.box sizeToFit];
+      x = [self add:c.box at:x in:set.row];
+    } else {
+      if (label.length) {
+        NSTextField *text = [NSTextField labelWithString:label];
+        text.font         = font;
+        [text sizeToFit];
+        x = [self add:text at:x in:set.row] + kGap;
+      }
+      if (option.kind == ShellToolOption::Number)
+        for (int i = 0; i < (option.isPair ? 2 : 1); ++i) {
+          NSString *which =
+              option.isPair ? [name stringByAppendingString:i ? @" Max" : @" Min"] : name;
+          NTSlider *slider             = [[NTSlider alloc] init];
+          slider.controlSize           = NSControlSizeSmall;
+          slider.minValue              = 0;
+          slider.maxValue              = 1;
+          slider.continuous            = YES;
+          slider.refusesFirstResponder = YES;
+          slider.target                = self;
+          slider.action                = @selector(slid:);
+          slider.accessibilityLabel    = which;
+          [slider sizeToFit];
+          [slider setFrameSize:NSMakeSize(kSlider, slider.frame.size.height)];
+          c.sliders[i] = slider;
+          c.numbers[i] = [self fieldAs:which width:kNumber];
+          x            = [self add:slider at:x in:set.row] + kGap;
+          x = [self add:c.numbers[i] at:x in:set.row] + (option.isPair && !i ? 2 * kGap : 0);
+        }
+      else if (option.kind == ShellToolOption::Choice) {
+        c.list                       = [[NSPopUpButton alloc] init];
+        c.list.controlSize           = NSControlSizeSmall;
+        c.list.font                  = font;
+        c.list.refusesFirstResponder = YES;
+        c.list.accessibilityLabel    = name;
+        // (addItemWithTitle: would take one of the same title away)
+        for (const std::wstring &choice : option.choices)
+          [c.list.menu addItemWithTitle:toNSString(choice) action:nil keyEquivalent:@""];
+        c.list.target = self;
+        c.list.action = @selector(chosen:);
+        [c.list sizeToFit];
+        x = [self add:c.list at:x in:set.row];
+      } else {
+        c.text = [self fieldAs:name width:kText];
+        x      = [self add:c.text at:x in:set.row];
+      }
+    }
+    set.controls.push_back(c);
+    x += kBetween;
+  }
+  [set.row setFrameSize:NSMakeSize(x, set.height)];
+  return set;
 }
 
 - (void)set:(NSTextField *)field to:(NSString *)text {

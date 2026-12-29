@@ -690,9 +690,11 @@ S menu(const S &title) {
 //------------------------------------------------------------------------------
 // The panels
 
+// (what is hidden may be there twice: the options of another tool)
 NSControl *controlOf(NSView *view, NSString *name) {
   for (NSView *v in view.subviews) {
-    if ([v isKindOfClass:NSControl.class] && !v.isHidden &&
+    if (v.isHidden) continue;
+    if ([v isKindOfClass:NSControl.class] &&
         [v.accessibilityLabel isEqualToString:name] &&
         // (what is only read, unless it is of a list)
         !([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable &&
@@ -705,6 +707,7 @@ NSControl *controlOf(NSView *view, NSString *name) {
 
 NSTextField *fieldOf(NSView *view, NSString *name) {
   for (NSView *v in view.subviews) {
+    if (v.isHidden) continue;
     if ([v isKindOfClass:NSTextField.class] && ((NSTextField *)v).isEditable &&
         [v.accessibilityLabel isEqualToString:name])
       return (NSTextField *)v;
@@ -1014,6 +1017,37 @@ void sayLine() {
           S(((NSTextField *)[row valueForKey:@"name"]).stringValue.UTF8String));
     }
 }
+// How often and how long a method of one argument, or none, was at work, itself
+// and what it calls
+struct Spent {
+  const char *what;
+  int times = 0;
+  double ms = 0;
+  Spent(const char *name, const char *of, const char *method) : what(name) {
+    Method m = class_getInstanceMethod(objc_getClass(of), sel_registerName(method));
+    if (!m) return;
+    static std::map<Method, Spent **> all;
+    if (!all.count(m)) {
+      Spent **to = all[m] = new Spent *(nullptr);
+      const SEL name = sel_registerName(method);
+      const IMP old  = method_getImplementation(m);
+      method_setImplementation(m, imp_implementationWithBlock(^(id me, __unsafe_unretained id with) {  // (or whatever is there)
+        const double start = now();
+        ((void (*)(id, SEL, __unsafe_unretained id))old)(me, name, with);
+        if (*to) (*to)->times += 1, (*to)->ms += 1000 * (now() - start);
+      }));
+    }
+    m_to  = all[m];
+    *m_to = this;
+  }
+  ~Spent() {
+    if (m_to) *m_to = nullptr;
+  }
+  Spent(const Spent &) = delete;
+
+private:
+  Spent **m_to = nullptr;
+};
 void timeLine(int layers, int count) {
   TXsheet *x       = app()->getCurrentXsheet()->getXsheet();
   TXshLevel *level = nullptr;
@@ -1023,7 +1057,7 @@ void timeLine(int layers, int count) {
   if (level) level->getSimpleLevel()->getFids(fids);
   if (fids.empty()) return say("  no level");
   const int first = x->getColumnCount();
-  for (int c = first; c < layers; ++c)
+  for (int c = first; c < layers - 1; ++c)
     for (int r = 0; r < count; ++r) x->setCell(r, c, TXshCell(level, fids[(r / (1 + c % 3)) % fids.size()]));
   x->updateFrameCount();
   app()->getCurrentXsheet()->notifyXsheetChanged();
@@ -1031,6 +1065,9 @@ void timeLine(int layers, int count) {
   // (the canvas has nothing of its own to do in these)
   const auto took = [&](const char *what, int times, const std::function<void(int)> &one) {
     std::vector<double> ms, before;  // and before it is drawn
+    Spent made("options made", "NTOptionsBar", "make"), shown("options shown", "NTOptionsBar", "showValues"),
+        styles("palette made", "NTPalettePanel", "show"), values("palette shown", "NTPalettePanel", "showValues"),
+        cells("all of the timeline", "NTTimelinePanel", "showAll"), scrolled("the timeline scrolled", "NTTimelinePanel", "scrolled:");
     for (int i = 0; i < times; ++i) {
       const double start = now();
       one(i);
@@ -1044,6 +1081,10 @@ void timeLine(int layers, int count) {
     std::sort(before.begin(), before.end());
     fprintf(stderr, "driver: the timeline, %d layers and %d frames: %s %.2f ms (9 of 10 below %.2f, longest %.2f), %.2f of it to say so\n",
             x->getColumnCount(), x->getFrameCount(), what, ms[ms.size() / 2], ms[ms.size() * 9 / 10], ms.back(), before[before.size() / 2]);
+    for (const Spent *part : {&made, &shown, &styles, &values, &cells, &scrolled})
+      if (part->times)
+        fprintf(stderr, "driver:   %s %.1f times, %.2f ms each time\n", part->what, double(part->times) / times,
+                part->ms / part->times);
   };
   [panel changed:ShellTimeline::Change::Cells];
   app()->getCurrentColumn()->setColumnIndex(layers - 2);
@@ -1054,8 +1095,23 @@ void timeLine(int layers, int count) {
   took("another part of it", 50, [&](int i) { panel.timeline->setCurrentRow(i % 2 ? 10 : count - 10); });
   app()->getCurrentFrame()->setFrame(0);
   took("another layer of the same level", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 1 : layers - 2); });
-  // (the options and the palette are made anew for it)
-  took("another layer, and no level in every other", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 0 : layers - 1); });
+  // (other options and another palette, or none. In turn with the empty one on
+  // top, and with one that is far away)
+  took("another layer, and no level in every other", 50, [&](int i) { panel.timeline->setCurrentColumn(layers - 1 - i % 2); });
+  took("the same, far away", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 0 : layers - 2); });
+  // the same tool with other options, and another palette
+  for (int t : {TZP_XSHLEVEL, OVL_XSHLEVEL}) {
+    TXshLevel *other = scene()->createNewLevel(t);
+    if (!other || !other->getSimpleLevel()) continue;
+    TXshSimpleLevel *sl = other->getSimpleLevel();
+    sl->setFrame(TFrameId(1), sl->createEmptyFrame());
+    x->setCell(0, layers - 1, TXshCell(other, TFrameId(1)));
+    app()->getCurrentXsheet()->notifyXsheetChanged();
+    took(t == TZP_XSHLEVEL ? "a vector layer and a Toonz raster one in turn" : "a vector layer and a raster one in turn", 50,
+         [&](int i) { panel.timeline->setCurrentColumn(layers - 1 - i % 2); });
+    x->clearCells(0, layers - 1);
+    app()->getCurrentXsheet()->notifyXsheetChanged();
+  }
 }
 int type(const S &t) {
   return t == "vector" ? PLI_XSHLEVEL : t == "toonz" ? TZP_XSHLEVEL : OVL_XSHLEVEL;

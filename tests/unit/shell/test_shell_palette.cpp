@@ -120,6 +120,25 @@ TEST_F(ShellPaletteTest, ShowsThePaletteOfTheLevel) {
   EXPECT_TRUE(wasTold(Change::Styles));
 }
 
+// It is said to have changed at every other layer: the shell is not to make its
+// list anew for that.
+TEST_F(ShellPaletteTest, IsNotAnotherOneBecauseItIsSaidToHaveChanged) {
+  drawSomething();
+  TPaletteHandleCore *handle =
+      app.getPaletteController()->getCurrentLevelPalette();
+  changes.clear();
+  handle->notifyPaletteChanged();
+  EXPECT_TRUE(wasTold(Change::Values));
+  EXPECT_FALSE(wasTold(Change::Styles));
+
+  // one that has as many styles, of the same numbers
+  TPaletteP was = handle->getPalette(), other = was->clone();
+  changes.clear();
+  handle->setPalette(other.getPointer());
+  EXPECT_TRUE(wasTold(Change::Styles));
+  handle->setPalette(was.getPointer());
+}
+
 // The first column is what is current when a scene has been opened, whatever it
 // holds, as in the Qt application: in this one it is an effect, a color card.
 TEST_F(ShellPaletteTest, IsThatOfTheFirstColumnOfTheSceneOpened) {

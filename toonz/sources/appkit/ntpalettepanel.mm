@@ -109,10 +109,16 @@ NSTextField *label(NSString *text) {
   NSTextField *_none;
   NSBox *_line;
   NTColorWheel *_wheel;
-  NSTextField *_labels[kChannelCount], *_numbers[kChannelCount];
-  NTSlider *_sliders[kChannelCount];
+  NSTextField *_labels[kChannelCount];
+  // Twice, the first ones disabled: to show the others takes much less time than
+  // to enable a slider, and this is at every other layer
+  NSTextField *_numbers[2][kChannelCount];
+  NTSlider *_sliders[2][kChannelCount];
+  BOOL _hasColor;  // which of them are shown
   BOOL _isShowing, _isToShow;
   int _renamed;  // the style whose name is typed in, or -1
+  std::vector<std::wstring> _shownPages;
+  NSInteger _rows;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -171,22 +177,30 @@ NSTextField *label(NSString *text) {
   for (NSView *view in @[ _pages, _pageName, _scroll, _none, _add, _line, _wheel ])
     [self addSubview:view];
   for (int i = 0; i < kChannelCount; ++i) {
-    _labels[i]                   = label(kChannels[i].label);
-    NTSlider *slider             = [[NTSlider alloc] init];
-    slider.controlSize           = NSControlSizeSmall;
-    slider.minValue              = 0;
-    slider.maxValue              = ShellPalette::most(kChannels[i].channel);
-    slider.continuous            = YES;
-    slider.refusesFirstResponder = YES;
-    slider.accessibilityLabel    = kChannels[i].name;
-    slider.target                = self;
-    slider.action                = @selector(slid:);
-    slider.tag                   = i;
-    _sliders[i]                  = slider;
-    _numbers[i]                  = [self fieldAs:kChannels[i].name];
-    _numbers[i].tag              = i;
-    for (NSView *view in @[ _labels[i], slider, _numbers[i] ]) [self addSubview:view];
+    _labels[i] = label(kChannels[i].label);
+    [self addSubview:_labels[i]];
+    for (int on = 0; on < 2; ++on) {
+      NTSlider *slider             = [[NTSlider alloc] init];
+      slider.controlSize           = NSControlSizeSmall;
+      slider.minValue              = 0;
+      slider.maxValue              = ShellPalette::most(kChannels[i].channel);
+      slider.continuous            = YES;
+      slider.refusesFirstResponder = YES;
+      slider.accessibilityLabel    = kChannels[i].name;
+      slider.target                = self;
+      slider.action                = @selector(slid:);
+      slider.tag                   = i;
+      _sliders[on][i]              = slider;
+      _numbers[on][i]              = [self fieldAs:kChannels[i].name];
+      _numbers[on][i].tag          = i;
+      for (NSControl *control in @[ slider, _numbers[on][i] ]) {
+        control.hidden  = !on;
+        control.enabled = on;
+        [self addSubview:control];
+      }
+    }
   }
+  _hasColor = YES;
   [self place];
   [self show];
   return self;
@@ -243,8 +257,10 @@ NSTextField *label(NSString *text) {
       view.frame      = NSMakeRect(x, y + std::round(0.5 * (kLine - h)), w, h);
     };
     put(_labels[i], kMargin, 14);
-    put(_sliders[i], kMargin + 16, std::max<CGFloat>(1, inside - 16 - 42));
-    put(_numbers[i], width - kMargin - 36, 36);
+    for (int on = 0; on < 2; ++on) {
+      put(_sliders[on][i], kMargin + 16, std::max<CGFloat>(1, inside - 16 - 42));
+      put(_numbers[on][i], width - kMargin - 36, 36);
+    }
   }
 }
 
@@ -270,17 +286,30 @@ NSTextField *label(NSString *text) {
     return;
   }
   _isShowing = YES;
-  [_pages removeAllItems];
-  if (_palette)
-    for (const std::wstring &page : _palette->pages())
+  // Only what is not as it was: this is at every other layer
+  const std::vector<std::wstring> pages =
+      _palette ? _palette->pages() : std::vector<std::wstring>();
+  const bool isThere = _palette && !_palette->isEmpty();
+  if (pages != _shownPages || isThere != (_pages.numberOfItems > 0)) {
+    [_pages removeAllItems];
+    for (const std::wstring &page : pages)
       [_pages.menu addItemWithTitle:toNSString(page) action:nil keyEquivalent:@""];
-  if (_palette && !_palette->isEmpty()) {
-    [_pages.menu addItem:NSMenuItem.separatorItem];
-    [_pages.menu addItemWithTitle:@"New Page" action:nil keyEquivalent:@""];
-    [_pages.menu addItemWithTitle:@"Rename Page" action:nil keyEquivalent:@""];
+    if (isThere) {
+      [_pages.menu addItem:NSMenuItem.separatorItem];
+      [_pages.menu addItemWithTitle:@"New Page" action:nil keyEquivalent:@""];
+      [_pages.menu addItemWithTitle:@"Rename Page" action:nil keyEquivalent:@""];
+    }
+    _shownPages = pages;
   }
-  [_list reloadData];
-  _isShowing = NO;
+  // Without a palette the rows are only hidden: they are soon needed again. And
+  // what is in them is for showValues
+  const NSInteger rows = isThere ? _palette->styles().size() : _rows;
+  if (rows != _rows || _renamed >= 0) {  // (it ends the typing, too)
+    _rows = rows;
+    [_list reloadData];
+  }
+  _list.hidden = !isThere;
+  _isShowing   = NO;
   if (_isToShow) {
     _isToShow = NO;
     [self show];
@@ -319,13 +348,25 @@ NSTextField *label(NSString *text) {
   }
   _wheel.enabled = hasColor;
   _wheel.color   = isThere ? _palette->wheelColor() : ColorWheel::Color();
+  if (hasColor != _hasColor) {
+    BOOL isTyped = NO;
+    for (int i = 0; i < kChannelCount; ++i) {
+      // (what was being typed was for a colour that is not here any more)
+      if (_numbers[_hasColor][i].currentEditor) isTyped = [_numbers[_hasColor][i] abortEditing];
+      _sliders[_hasColor][i].hidden = _numbers[_hasColor][i].hidden = YES;
+      _sliders[hasColor][i].hidden = _numbers[hasColor][i].hidden = NO;
+    }
+    _hasColor = hasColor;
+    if (isTyped && _typed) _typed();
+  }
   for (int i = 0; i < kChannelCount; ++i) {
+    NTSlider *slider    = _sliders[_hasColor][i];
+    NSTextField *number = _numbers[_hasColor][i];
     const int value     = isThere ? _palette->channel(kChannels[i].channel) : 0;
-    _sliders[i].enabled = _numbers[i].enabled = hasColor;
-    if (!_sliders[i].isDragging) _sliders[i].integerValue = value;
+    if (!slider.isDragging && slider.integerValue != value) slider.integerValue = value;
     NSString *text = isThere && _palette->hasColor() ? @(value).stringValue : @"";
-    if (!_numbers[i].currentEditor && ![_numbers[i].stringValue isEqualToString:text])
-      _numbers[i].stringValue = text;
+    if (!number.currentEditor && ![number.stringValue isEqualToString:text])
+      number.stringValue = text;
   }
   _isShowing = NO;
 }
@@ -350,20 +391,20 @@ NSTextField *label(NSString *text) {
 }
 
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)table {
-  return _palette ? _palette->styles().size() : 0;
+  return _rows;
 }
 
 - (NSView *)tableView:(NSTableView *)table
     viewForTableColumn:(NSTableColumn *)column
                    row:(NSInteger)row {
-  if (!_palette || row >= (NSInteger)_palette->styles().size()) return nil;
   NTStyleCell *cell = [table makeViewWithIdentifier:@"style" owner:self];
   if (!cell) {
     cell                    = [[NTStyleCell alloc] initWithFrame:NSMakeRect(0, 0, 100, kRow)];
     cell.identifier         = @"style";
     cell.textField.delegate = self;
   }
-  [self fill:cell with:_palette->styles()[row]];
+  if (_palette && row < (NSInteger)_palette->styles().size())
+    [self fill:cell with:_palette->styles()[row]];
   return cell;
 }
 
