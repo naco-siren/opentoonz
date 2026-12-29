@@ -6,7 +6,15 @@ written, byte by byte but for the time of day in scenes and .pli files; the
 pictures of the window, pixel by pixel. Where the windows are not of one size
 (the title bar is 28 points in macOS 12, 32 in 26, and there may be more or fewer
 panels) only the canvas is compared, without its uppermost row, over which macOS
-12 draws a line. Exit status 1 when anything is different."""
+12 draws a line.
+
+A picture has the numbers that went to the screen. The canvas asks for no colour
+matching, so its are those of the core on every screen; the system's controls
+are matched to the profile of the screen, and that television is given another
+one now and then. Between two profiles the canvas has to be the same to the last
+bit as ever, and what is around it within AROUND. (To take both to sRGB first
+does not help: 5 levels are left of 6, and the canvas is no longer the same.)
+Exit status 1 when anything is different."""
 
 from __future__ import annotations
 
@@ -24,13 +32,20 @@ def said(f: Path) -> bytes:
     return re.sub(rb"[ \d]\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli", ".hst") else data
 
 
+AROUND = 8  # levels of 255
+PALETTE = 231  # the width of the palette and its line, right of the canvas
 STATUS = 24  # the height of the status bar below the canvas (one pixel to a point)
 
 
 def canvas(picture: np.ndarray, view: tuple[int, int]) -> np.ndarray:
     bottom = picture.shape[0] - STATUS
-    left = picture.shape[1] - view[0]  # the panels are left of it and above
-    return picture[bottom - view[1] + 1:bottom, left:]
+    left = picture.shape[1] - view[0]  # the panels are left of it and above,
+    left -= PALETTE if left > PALETTE else 0  # and since step 3b right of it
+    return picture[bottom - view[1] + 1:bottom, left:left + view[0]]
+
+
+def profile(picture: Path) -> bytes:
+    return Image.open(picture).info.get("icc_profile", b"")
 
 
 def view_of(picture: Path) -> tuple[int, int] | None:
@@ -58,7 +73,7 @@ def main() -> int:
             print(f"{n}: only in the first")
             continue
         if n.suffix == ".png" and "wrote" not in n.parts:
-            p, q = (np.asarray(Image.open(f).convert("RGBA")).astype(int) for f in (x, y))
+            p, q = (np.array(Image.open(f).convert("RGBA")).astype(int) for f in (x, y))
             view = view_of(x)
             if p.shape != q.shape and view and view == view_of(y):
                 p, q = canvas(p, view), canvas(q, view)
@@ -68,6 +83,13 @@ def main() -> int:
                 print(f"{n}: {p.shape[1]} x {p.shape[0]} and {q.shape[1]} x {q.shape[0]}")
                 continue
             by = np.abs(p - q).max(axis=2)
+            if view and profile(x) != profile(y):
+                print(f"{n}: taken with two profiles of the screen, "
+                      f"{by.max()} levels at most between them")
+                inside = canvas(by, view) if p.shape[1] > view[0] else by
+                exact = inside.copy()
+                by[by <= AROUND] = 0
+                inside[:] = exact
             if by.any():
                 bad += 1
                 rows, columns = np.nonzero(by)
