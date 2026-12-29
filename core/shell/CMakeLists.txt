@@ -11,6 +11,7 @@ set(HEADERS
     include/shell/shellplayback.h
     include/shell/shelltext.h
     include/shell/shelltimeline.h
+    include/shell/shelltimelinelayout.h
     include/shell/shelltooloptions.h
     include/shell/shellviewport.h
 )

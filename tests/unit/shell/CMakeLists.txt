@@ -10,6 +10,7 @@ add_executable(nexttoonz_shell_tests
     test_shell_palette.cpp
     test_shell_playback.cpp
     test_shell_timeline.cpp
+    test_shell_timeline_layout.cpp
     test_shell_tool_options.cpp
     test_shell_viewport.cpp
 )
