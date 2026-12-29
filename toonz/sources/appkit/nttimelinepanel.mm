@@ -1,0 +1,518 @@
+#import "nttimelinepanel.h"
+
+#import "nticons.h"
+#import "ntstrings.h"
+#import "nttimelinepicture.h"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace {
+
+const int kLayers      = 6;
+const CGFloat kHeaders = 170, kLine = 1, kIcon = 20;
+
+NTTimelineLook lookOf(NSView *view) {
+  NTTimelineLook look;
+  look.isDark = [[view.effectiveAppearance
+      bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]]
+      isEqualToString:NSAppearanceNameDarkAqua];
+  if (NSColor *accent =
+          [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace])
+    look.accent[0] = accent.redComponent, look.accent[1] = accent.greenComponent,
+    look.accent[2] = accent.blueComponent;
+  return look;
+}
+
+}  // namespace
+
+@interface NTTimelinePanel ()
+// The pointer went down there: until it is up it is followed.
+- (void)followFrom:(NSEvent *)event onRuler:(BOOL)isOnRuler;
+- (void)chooseLayer:(int)column;
+- (void)scroll:(NSEvent *)event;
+// What the timeline says of it, asked for once after each change of the cells:
+// for that it looks at all of them.
+- (ShellTimelineLayer)layerAt:(int)column;
+@end
+
+//------------------------------------------------------------------------------
+
+@interface NTTimelineCells : NSControl
+@property(nonatomic, weak) NTTimelinePanel *panel;
+@end
+
+@implementation NTTimelineCells
+- (BOOL)isFlipped {
+  return YES;
+}
+- (void)drawRect:(NSRect)dirty {
+  if (_panel.timeline)
+    ntDrawTimelineCells(NSGraphicsContext.currentContext.CGContext, dirty, *_panel.timeline,
+                        _panel.places, lookOf(self),
+                        [self](int column) { return [self->_panel layerAt:column]; });
+}
+- (void)viewDidChangeEffectiveAppearance {
+  self.needsDisplay = YES;
+}
+- (void)mouseDown:(NSEvent *)event {
+  [_panel followFrom:event onRuler:NO];
+}
+@end
+
+@interface NTTimelineRuler : NSControl
+@property(nonatomic, weak) NTTimelinePanel *panel;
+@end
+
+@implementation NTTimelineRuler
+- (BOOL)isFlipped {
+  return YES;
+}
+- (void)drawRect:(NSRect)dirty {
+  if (_panel.timeline)
+    ntDrawTimelineRuler(NSGraphicsContext.currentContext.CGContext, self.bounds,
+                        NSMinX(_panel.seen), *_panel.timeline, _panel.places, lookOf(self));
+}
+- (void)viewDidChangeEffectiveAppearance {
+  self.needsDisplay = YES;
+}
+- (void)mouseDown:(NSEvent *)event {
+  [_panel followFrom:event onRuler:YES];
+}
+- (void)scrollWheel:(NSEvent *)event {
+  [_panel scroll:event];
+}
+@end
+
+// Over the cells, so that they need not be drawn again when it goes on
+@interface NTPlayhead : NSView
+@end
+
+@implementation NTPlayhead
+- (NSView *)hitTest:(NSPoint)point {
+  return nil;
+}
+- (void)drawRect:(NSRect)dirty {
+  NSColor *accent = NSColor.controlAccentColor;
+  [[accent colorWithAlphaComponent:0.15] setFill];
+  NSRectFillUsingOperation(self.bounds, NSCompositingOperationSourceOver);
+  [accent setFill];
+  NSRectFill(NSMakeRect(0, 0, 1.5, self.bounds.size.height));
+}
+@end
+
+//------------------------------------------------------------------------------
+
+// One layer: there are only as many of these as are seen
+@interface NTLayerHeader : NSView
+@property(nonatomic, weak) NTTimelinePanel *panel;
+@property(nonatomic) int column;
+@property(nonatomic) BOOL isCurrent;
+@property(nonatomic, readonly) NSButton *eye, *lock;
+@property(nonatomic, readonly) NSTextField *name;
+@end
+
+@implementation NTLayerHeader
+
+- (instancetype)initWithPanel:(NTTimelinePanel *)panel {
+  if (!(self = [super initWithFrame:NSZeroRect])) return nil;
+  _panel              = panel;
+  _eye                = [self button:@"x_prev_eye" action:@selector(eyeClicked:)];
+  _lock               = [self button:@"x_lock" action:@selector(lockClicked:)];
+  _name               = [NSTextField labelWithString:@""];
+  _name.font          = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+  _name.lineBreakMode = NSLineBreakByTruncatingTail;
+  [self addSubview:_name];
+  return self;
+}
+
+- (NSButton *)button:(NSString *)icon action:(SEL)action {
+  NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
+  [button setButtonType:NSButtonTypeToggle];
+  button.bordered              = NO;
+  button.imagePosition         = NSImageOnly;
+  button.image                 = ntTimelineIcon([icon stringByAppendingString:@"_off"]);
+  button.alternateImage        = ntTimelineIcon([icon stringByAppendingString:@"_on"]);
+  button.refusesFirstResponder = YES;  // the keys stay the canvas's
+  button.target                = self;
+  button.action                = action;
+  [self addSubview:button];
+  return button;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (void)setFrameSize:(NSSize)size {
+  [super setFrameSize:size];
+  const CGFloat height = _name.fittingSize.height, y = std::round(0.5 * (size.height - kIcon));
+  _eye.frame  = NSMakeRect(4, y, kIcon, kIcon);
+  _lock.frame = NSMakeRect(4 + kIcon, y, kIcon, kIcon);
+  _name.frame = NSMakeRect(8 + 2 * kIcon, std::round(0.5 * (size.height - height)),
+                           std::max<CGFloat>(1, size.width - 12 - 2 * kIcon), height);
+}
+
+- (void)show:(const ShellTimelineLayer &)layer of:(int)column isCurrent:(BOOL)isCurrent {
+  typedef ShellTimelineLayer::Kind Kind;
+  const bool isThere = layer.kind != Kind::Empty;
+  NSString *place    = [NSString stringWithFormat:@"Column %d", column + 1];
+  _column            = column;
+  // (of these there is nothing to be seen on the canvas)
+  _eye.hidden              = !isThere || layer.kind == Kind::Palette || layer.kind == Kind::Text;
+  _lock.hidden             = !isThere;
+  _eye.state               = layer.isVisible ? NSControlStateValueOn : NSControlStateValueOff;
+  _lock.state              = layer.isLocked ? NSControlStateValueOn : NSControlStateValueOff;
+  _eye.accessibilityLabel  = [place stringByAppendingString:@" Visible"];
+  _eye.toolTip             = layer.isVisible ? @"Hide" : @"Show";
+  _lock.accessibilityLabel = [place stringByAppendingString:@" Locked"];
+  _lock.toolTip            = layer.isLocked ? @"Unlock" : @"Lock";
+  NSString *name           = toNSString(layer.name);
+  if (![_name.stringValue isEqualToString:name]) _name.stringValue = name;
+  _name.toolTip   = name;
+  _name.textColor = !isThere          ? NSColor.tertiaryLabelColor
+                    : layer.isVisible ? NSColor.labelColor
+                                      : NSColor.secondaryLabelColor;
+  if (isCurrent != _isCurrent) self.needsDisplay = YES;
+  _isCurrent = isCurrent;
+}
+
+- (void)drawRect:(NSRect)dirty {
+  const NSSize size = self.bounds.size;
+  if (_isCurrent) {
+    [[NSColor.controlAccentColor colorWithAlphaComponent:0.25] setFill];
+    NSRectFillUsingOperation(self.bounds, NSCompositingOperationSourceOver);
+  }
+  [NSColor.separatorColor setFill];
+  NSRectFillUsingOperation(NSMakeRect(0, size.height - 1, size.width, 1),
+                           NSCompositingOperationSourceOver);
+}
+
+- (NSView *)hitTest:(NSPoint)point {
+  NSView *view = [super hitTest:point];
+  return view == _name ? self : view;
+}
+- (void)mouseDown:(NSEvent *)event {
+  [_panel chooseLayer:_column];
+}
+- (void)scrollWheel:(NSEvent *)event {
+  [_panel scroll:event];
+}
+
+// (what they show is the timeline's to say)
+- (void)eyeClicked:(NSButton *)button {
+  if (_panel.timeline) _panel.timeline->setVisible(_column, button.state == NSControlStateValueOn);
+  [_panel changed:ShellTimeline::Change::Cells];
+}
+- (void)lockClicked:(NSButton *)button {
+  if (_panel.timeline) _panel.timeline->setLocked(_column, button.state == NSControlStateValueOn);
+  [_panel changed:ShellTimeline::Change::Cells];
+}
+
+@end
+
+@interface NTHeaders : NSView
+@end
+@implementation NTHeaders
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
+//------------------------------------------------------------------------------
+
+@implementation NTTimelinePanel {
+  NSScrollView *_scroll;
+  NTTimelineCells *_cells;
+  NTTimelineRuler *_ruler;
+  NTPlayhead *_playhead;
+  NTHeaders *_headers;
+  NSMutableArray<NTLayerHeader *> *_rows;
+  NSBox *_line;
+  int _row, _column;  // the current ones, as far as they were followed
+  std::map<int, ShellTimelineLayer> _layers;
+}
+
+@synthesize places = _places;
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if (!(self = [super initWithFrame:frame])) return nil;
+  _row = _column = -1;
+  _rows          = [NSMutableArray array];
+
+  _cells                       = [[NTTimelineCells alloc] initWithFrame:NSZeroRect];
+  _cells.panel                 = self;
+  _cells.refusesFirstResponder = YES;
+  _cells.accessibilityLabel    = @"Cells";
+  _playhead                    = [[NTPlayhead alloc] initWithFrame:NSZeroRect];
+  [_cells addSubview:_playhead];
+  _ruler                       = [[NTTimelineRuler alloc] initWithFrame:NSZeroRect];
+  _ruler.panel                 = self;
+  _ruler.refusesFirstResponder = YES;
+  _ruler.accessibilityLabel    = @"Frames";
+
+  _scroll                                = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+  _scroll.documentView                   = _cells;
+  _scroll.hasHorizontalScroller          = YES;
+  _scroll.hasVerticalScroller            = YES;
+  _scroll.autohidesScrollers             = YES;
+  _scroll.borderType                     = NSNoBorder;
+  _scroll.drawsBackground                = NO;
+  _scroll.horizontalScroller.controlSize = NSControlSizeSmall;
+  _scroll.verticalScroller.controlSize   = NSControlSizeSmall;
+  // (what is beside it has to keep up)
+  _scroll.horizontalScrollElasticity                  = NSScrollElasticityNone;
+  _scroll.verticalScrollElasticity                    = NSScrollElasticityNone;
+  _scroll.contentView.postsBoundsChangedNotifications = YES;
+  [NSNotificationCenter.defaultCenter addObserver:self
+                                         selector:@selector(scrolled:)
+                                             name:NSViewBoundsDidChangeNotification
+                                           object:_scroll.contentView];
+
+  _headers               = [[NTHeaders alloc] initWithFrame:NSZeroRect];
+  _headers.clipsToBounds = YES;
+  _line                  = [[NSBox alloc] init];
+  _line.boxType          = NSBoxSeparator;
+  for (NSView *view in @[ _headers, _ruler, _scroll, _line ]) [self addSubview:view];
+  [self place];
+  return self;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (NSControl *)cells {
+  return _cells;
+}
+- (NSControl *)ruler {
+  return _ruler;
+}
+- (NSRect)seen {
+  return _scroll.contentView.bounds;
+}
+
+- (CGFloat)height {
+  const CGFloat scroller = _scroll.scrollerStyle == NSScrollerStyleLegacy
+                               ? [NSScroller scrollerWidthForControlSize:NSControlSizeSmall
+                                                           scrollerStyle:NSScrollerStyleLegacy]
+                               : 0;
+  return kNTRulerHeight + kLayers * _places.layerHeight + scroller;
+}
+
+- (void)setFrameSize:(NSSize)size {
+  [super setFrameSize:size];
+  [self place];
+}
+
+- (void)place {
+  if (!_line) return;
+  const CGFloat width = self.bounds.size.width, height = self.bounds.size.height;
+  const CGFloat left  = kHeaders + kLine;
+  const CGFloat cells = std::max<CGFloat>(1, width - left),
+                below = std::max<CGFloat>(1, height - kNTRulerHeight);
+  _line.frame         = NSMakeRect(kHeaders, 0, kLine, height);
+  _ruler.frame        = NSMakeRect(left, 0, cells, kNTRulerHeight);
+  _scroll.frame       = NSMakeRect(left, kNTRulerHeight, cells, below);
+  _headers.frame = NSMakeRect(0, kNTRulerHeight, kHeaders, _scroll.contentView.frame.size.height);
+  [self fit];
+  [self showLayers];
+}
+
+//------------------------------------------------------------------------------
+// What it shows
+
+- (void)setTimeline:(ShellTimeline *)timeline {
+  _timeline = timeline;
+  _row = _column = -1;
+  [self fit];
+  [self reveal];
+  [self showAll];
+}
+
+- (void)changed:(ShellTimeline::Change)change {
+  if (!_timeline) return;
+  switch (change) {
+  case ShellTimeline::Change::Cells:
+    [self fit];
+    [self showAll];
+    break;
+  case ShellTimeline::Change::Current: {
+    const int row = _timeline->currentRow(), column = _timeline->currentColumn();
+    // (that is also said when it is the same one)
+    if (row == _row && column == _column) break;
+    [self fit];
+    [self reveal];
+    _ruler.needsDisplay = YES;
+    self.needsLayout    = YES;
+    break;
+  }
+  case ShellTimeline::Change::Selection:
+    _cells.needsDisplay = YES;
+    break;
+  }
+}
+
+- (void)showAll {
+  _layers.clear();
+  _cells.needsDisplay = YES;
+  _ruler.needsDisplay = YES;
+  self.needsLayout    = YES;
+}
+
+// (Several things are told of one change, and to look at a layer takes the
+// longer the more cells it has: once, before all is drawn)
+- (void)layout {
+  [super layout];
+  [self showLayers];
+}
+
+// The room there is for the cells, and the line of the current frame. Another
+// layer comes on top: what is seen stays where it is
+- (void)fit {
+  const int layers  = _places.layers;
+  const NSSize seen = _scroll.contentView.bounds.size;
+  if (_timeline)
+    _places.fit(*_timeline, kLayers, int(seen.width / _places.frameWidth));
+  else
+    _places.frames = 1, _places.layers = kLayers;
+  const NSSize size = NSMakeSize(std::max<CGFloat>(seen.width, _places.width()), _places.height());
+  if (!NSEqualSizes(size, _cells.frame.size)) {
+    NSPoint at = _scroll.contentView.bounds.origin;
+    at.y += (_places.layers - layers) * _places.layerHeight;
+    [_cells setFrameSize:size];
+    [self scrollTo:at];
+    _cells.needsDisplay = YES;
+  }
+  const int row   = _timeline ? _timeline->currentRow() : 0;
+  _playhead.frame = NSMakeRect(_places.x(row), 0, _places.frameWidth, size.height);
+}
+
+- (void)scrollTo:(NSPoint)at {
+  NSClipView *clip = _scroll.contentView;
+  const NSSize all = _cells.frame.size, seen = clip.bounds.size;
+  at.x = std::max<CGFloat>(0, std::min(at.x, all.width - seen.width));
+  at.y = std::max<CGFloat>(0, std::min(at.y, all.height - seen.height));
+  if (NSEqualPoints(at, clip.bounds.origin)) return;
+  [clip scrollToPoint:at];
+  [_scroll reflectScrolledClipView:clip];
+}
+
+// No farther than it takes
+- (void)revealRow:(int)row column:(int)column {
+  const NSRect seen = self.seen;
+  const CGFloat x = _places.x(row), y = _places.y(column);
+  NSPoint at = seen.origin;
+  at.x       = std::min(std::max(at.x, x + _places.frameWidth - seen.size.width), x);
+  at.y       = std::min(std::max(at.y, y + _places.layerHeight - seen.size.height), y);
+  [self scrollTo:at];
+}
+
+- (void)reveal {
+  if (!_timeline) return;
+  _row    = _timeline->currentRow();
+  _column = _timeline->currentColumn();
+  [self revealRow:_row column:std::max(0, _column)];
+}
+
+- (void)scrolled:(NSNotification *)note {
+  _ruler.needsDisplay = YES;
+  [self showLayers];
+}
+
+- (void)scroll:(NSEvent *)event {
+  [_scroll scrollWheel:event];
+}
+
+- (ShellTimelineLayer)layerAt:(int)column {
+  const auto known = _layers.find(column);
+  if (known != _layers.end()) return known->second;
+  return _layers[column] = _timeline ? _timeline->layer(column) : ShellTimelineLayer();
+}
+
+- (void)showLayers {
+  const NSRect seen = self.seen;
+  if (!_timeline || seen.size.height < 1) return;
+  const int above = std::min(_places.layers - 1, _places.columnAt(NSMinY(seen))),
+            below = std::max(0, _places.columnAt(NSMaxY(seen) - 0.5));
+  const int count = std::max(0, above - below + 1);
+  while ((int)_rows.count < count) {
+    NTLayerHeader *row = [[NTLayerHeader alloc] initWithPanel:self];
+    [_rows addObject:row];
+    [_headers addSubview:row];
+  }
+  const int current = _timeline->currentColumn();
+  for (int i = 0; i < (int)_rows.count; ++i) {
+    NTLayerHeader *row = _rows[i];
+    row.hidden         = i >= count;
+    if (row.hidden) continue;
+    const int column = above - i;
+    row.frame = NSMakeRect(0, _places.y(column) - NSMinY(seen), kHeaders, _places.layerHeight);
+    [row show:[self layerAt:column] of:column isCurrent:column == current];
+  }
+}
+
+//------------------------------------------------------------------------------
+// The pointer
+
+- (void)chooseLayer:(int)column {
+  if (_timeline) _timeline->setCurrentColumn(column);
+}
+
+// With a loop of its own, as a slider. Of the places the pointer has been to
+// only the last one counts; and while it is held beside what is seen, that is
+// scrolled there
+- (void)followFrom:(NSEvent *)event onRuler:(BOOL)isOnRuler {
+  if (!_timeline) return;
+  const auto rowAt = [&](NSEvent *e) {
+    return std::max(
+        0, self->_places.rowAt([self->_cells convertPoint:e.locationInWindow fromView:nil].x));
+  };
+  // (as far as the empty one on top: farther there is nothing to go to)
+  const auto columnAt = [&](NSEvent *e) {
+    const NSPoint p = [self->_cells convertPoint:e.locationInWindow fromView:nil];
+    return std::min(std::max(0, self->_places.columnAt(p.y)), self->_places.layers - 1);
+  };
+  if (isOnRuler)
+    _timeline->setCurrentRow(rowAt(event));
+  else {
+    ShellTimeline::Keys keys;
+    keys.shift = (event.modifierFlags & NSEventModifierFlagShift) != 0;
+    if (!_timeline->press(ShellTimeline::Grip::Cell, rowAt(event), columnAt(event), keys)) return;
+  }
+  const NSEventMask moved = NSEventMaskLeftMouseDragged, up = NSEventMaskLeftMouseUp;
+  [NSEvent startPeriodicEventsAfterDelay:0.1 withPeriod:0.05];
+  NSEvent *last = event;
+  int row = rowAt(event), column = columnAt(event);
+  for (;;) {
+    NSEvent *next = [self.window nextEventMatchingMask:moved | up | NSEventMaskPeriodic];
+    while (next.type != NSEventTypeLeftMouseUp)
+      if (NSEvent *later = [self.window nextEventMatchingMask:moved | up | NSEventMaskPeriodic
+                                                    untilDate:NSDate.distantPast
+                                                       inMode:NSEventTrackingRunLoopMode
+                                                      dequeue:YES])
+        last = next.type == NSEventTypeLeftMouseDragged ? next : last, next = later;
+      else
+        break;
+    // the scene may have gone meanwhile
+    if (!_timeline || !next) break;
+    if (next.type != NSEventTypePeriodic) last = next;
+    const int newRow = rowAt(last), newColumn = columnAt(last);
+    if (newRow != row || newColumn != column) {
+      row = newRow, column = newColumn;
+      if (isOnRuler)
+        _timeline->setCurrentRow(row);
+      else {
+        _timeline->drag(row, std::min(column, _timeline->columnCount()));
+        [self fit];
+        [self revealRow:row column:column];
+      }
+    }
+    if (next.type == NSEventTypeLeftMouseUp) break;
+  }
+  [NSEvent stopPeriodicEvents];
+  if (!isOnRuler && _timeline) _timeline->release();
+}
+
+@end

@@ -8,6 +8,7 @@
 #import "ntpalettepanel.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
+#import "nttimelinepanel.h"
 #import "nttoolbox.h"
 #import "nttools.h"
 #include "nttoolservices.h"
@@ -17,6 +18,7 @@
 #include "shell/shelldocument.h"
 #include "shell/shellpalette.h"
 #include "shell/shelltext.h"
+#include "shell/shelltimeline.h"
 #include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
 #include "tools/tool.h"
@@ -183,12 +185,14 @@ struct Shell {
   std::unique_ptr<Shell> _shell;
   std::unique_ptr<ShellToolOptions> _options;
   std::unique_ptr<ShellPalette> _palette;
+  std::unique_ptr<ShellTimeline> _timeline;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
   NTOptionsBar *_optionsBar;
   NTToolBox *_toolBox;
   NTPalettePanel *_palettePanel;
+  NTTimelinePanel *_timelinePanel;
   NSTextField *_status;
   NSString *_frame;  // of the window, while it fills the screen
   NSString *_slow;   // which columns are, or nil
@@ -356,11 +360,13 @@ struct Shell {
   _toolBox    = [[NTToolBox alloc] initWithUse:^(int tool) {
     [me useToolAt:tool];
   }];
-  _palettePanel = [[NTPalettePanel alloc] initWithFrame:NSZeroRect];
+  _palettePanel  = [[NTPalettePanel alloc] initWithFrame:NSZeroRect];
+  _timelinePanel = [[NTTimelinePanel alloc] initWithFrame:NSZeroRect];
   _window.contentView = [[NTMainView alloc] initWithFrame:frame
                                                   options:_optionsBar
                                                     tools:_toolBox
                                                    canvas:_canvas
+                                                 timeline:_timelinePanel
                                                   palette:_palettePanel
                                                    status:_status];
 
@@ -389,6 +395,11 @@ struct Shell {
   _palette.reset(new ShellPalette(
       _shell->app, [panel](ShellPalette::Change change) { [panel changed:change]; }));
   _palettePanel.palette = _palette.get();
+  NTTimelinePanel *__weak line = _timelinePanel;
+  _timeline.reset(new ShellTimeline(
+      _shell->app, [line](ShellTimeline::Change change) { [line changed:change]; }));
+  _timeline->setHorizontal(true);
+  _timelinePanel.timeline = _timeline.get();
   [_window makeFirstResponder:_canvas];
   [_window center];
   [self recall];
@@ -489,6 +500,10 @@ struct Shell {
   app.getCurrentColumn()->addListener([update](TColumnHandleCore::Event) { update(); });
   app.getCurrentScene()->addListener(
       [update](const TSceneHandleCore::Notification &) { update(); });
+  NTTimelinePanel *__weak line = _timelinePanel;
+  app.getCurrentScene()->addListener([line](const TSceneHandleCore::Notification &n) {
+    if (n.event == TSceneHandleCore::Event::SceneSwitched) [line reveal];
+  });
   app.getCurrentTool()->addListener(
       [update](ToolHandleCore::Event, const std::string &) { update(); });
   app.getCurrentTool()->addListener(
@@ -531,6 +546,8 @@ struct Shell {
   _options.reset();
   _palettePanel.palette = nullptr;
   _palette.reset();
+  _timelinePanel.timeline = nullptr;
+  _timeline.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
   _shell.reset();

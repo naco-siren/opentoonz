@@ -9,3 +9,6 @@
 NSImage *ntToolIcon(NSString *name);
 // One of them, of the bytes of its file (20 by 20 points).
 NSImage *ntIconOfSVG(NSData *svg);
+
+// The same for the eye and the lock of the timeline.
+NSImage *ntTimelineIcon(NSString *name);

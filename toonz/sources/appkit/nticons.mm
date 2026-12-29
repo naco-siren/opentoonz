@@ -218,10 +218,11 @@ NSImage *ntIconOfSVG(NSData *svg) {
   return image;
 }
 
-NSImage *ntToolIcon(NSString *name) {
-  NSURL *file = [NSBundle.mainBundle URLForResource:name
-                                      withExtension:@"svg"
-                                       subdirectory:@"icons/tools"];
+static NSImage *iconIn(NSString *folder, NSString *name) {
+  NSURL *file = [NSBundle.mainBundle URLForResource:name withExtension:@"svg" subdirectory:folder];
   NSData *svg = file ? [NSData dataWithContentsOfURL:file] : nil;
   return svg ? ntIconOfSVG(svg) : nil;
 }
+
+NSImage *ntToolIcon(NSString *name) { return iconIn(@"icons/tools", name); }
+NSImage *ntTimelineIcon(NSString *name) { return iconIn(@"icons/timeline", name); }

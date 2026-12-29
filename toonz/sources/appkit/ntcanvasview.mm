@@ -478,11 +478,12 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
     case TKeyEvent::Key_Right:
       if (_stepFrame) _stepFrame(1);
       return;
+    // as in the timeline, where the first column is at the bottom
     case TKeyEvent::Key_Up:
-      if (_stepColumn) _stepColumn(-1);
+      if (_stepColumn) _stepColumn(1);
       return;
     case TKeyEvent::Key_Down:
-      if (_stepColumn) _stepColumn(1);
+      if (_stepColumn) _stepColumn(-1);
       return;
     default:
       break;

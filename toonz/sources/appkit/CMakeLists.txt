@@ -14,6 +14,8 @@ set(HEADERS
     ntslider.h
     ntstrings.h
     nttilerenderer.h
+    nttimelinepanel.h
+    nttimelinepicture.h
     nttoolbox.h
     nttools.h
     nttoolservices.h
@@ -30,6 +32,8 @@ set(SOURCES
     ntpicture.mm
     ntslider.mm
     nttilerenderer.mm
+    nttimelinepanel.mm
+    nttimelinepicture.mm
     nttoolbox.mm
     nttools.mm
     nttoolservices.mm
@@ -42,8 +46,14 @@ file(GLOB ICONS CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/../toonz/icons/dark/tools/20x20/*.svg)
 set_source_files_properties(${ICONS} PROPERTIES
     MACOSX_PACKAGE_LOCATION Resources/icons/tools)
+set(_xsheet ${CMAKE_CURRENT_SOURCE_DIR}/../../../stuff/config/qss/Default/imgs/white/xsheet)
+set(TIMELINE_ICONS ${_xsheet}/x_prev_eye_on.svg ${_xsheet}/x_prev_eye_off.svg
+    ${_xsheet}/x_lock_on.svg ${_xsheet}/x_lock_off.svg)
+set_source_files_properties(${TIMELINE_ICONS} PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources/icons/timeline)
 
-add_executable(NextToonzNative MACOSX_BUNDLE ${HEADERS} ${SOURCES} ${ICONS})
+add_executable(NextToonzNative MACOSX_BUNDLE ${HEADERS} ${SOURCES} ${ICONS}
+    ${TIMELINE_ICONS})
 
 target_compile_options(NextToonzNative PRIVATE -fobjc-arc)
 target_include_directories(NextToonzNative PRIVATE

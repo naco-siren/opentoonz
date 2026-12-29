@@ -1,0 +1,393 @@
+#import "nttimelinepicture.h"
+
+#import <CoreText/CoreText.h>
+#import <Foundation/Foundation.h>
+
+#import "ntstrings.h"
+
+#include "toonz/txshlevel.h"
+#include "toonz/txshleveltypes.h"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace {
+
+typedef ShellTimelineLayer::Kind Kind;
+
+// How far beside what is drawn a text may begin that is still seen there: its
+// block has to be known, however little of it is drawn
+const int kTextFrames = 16;
+
+//------------------------------------------------------------------------------
+// The colours: those of the Qt application's themes Light and Default
+// (LevelColumnColor and so on in stuff/config/qss)
+
+struct Color {
+  CGFloat r, g, b, a;
+};
+
+struct Hsl {
+  CGFloat s, l;  // in hundredths
+};
+struct Tint {
+  CGFloat hue;
+  struct {
+    Hsl fill, border, selected;
+  } light, dark;
+};
+const Tint kVector  = {60, {{40, 77}, {25, 55}, {42, 87}}, {{25, 42}, {25, 27}, {33, 54}}};
+const Tint kToonz   = {134, {{40, 71}, {25, 49}, {42, 81}}, {{25, 36}, {25, 21}, {33, 48}}};
+const Tint kFull    = {206, {{40, 80}, {25, 58}, {42, 90}}, {{25, 45}, {25, 30}, {33, 57}}};
+const Tint kChild   = {285, {{35, 74}, {20, 52}, {37, 84}}, {{20, 39}, {20, 24}, {28, 51}}};
+const Tint kFx      = {32, {{38, 72}, {23, 50}, {40, 82}}, {{23, 37}, {23, 22}, {31, 49}}};
+const Tint kPalette = {170, {{42, 76}, {27, 54}, {44, 86}}, {{27, 41}, {27, 26}, {35, 53}}};
+const Tint kMesh    = {246, {{37, 79}, {22, 57}, {39, 89}}, {{22, 44}, {22, 29}, {30, 56}}};
+const Tint kText    = {0, {{0, 92}, {0, 70}, {0, 100}}, {{0, 62}, {0, 40}, {0, 77}}};
+
+const Tint &tintOf(const TXshCell &cell, Kind kind) {
+  const TXshLevel *level = cell.m_level.getPointer();
+  switch (level ? level->getType() : 0) {
+  case PLI_XSHLEVEL:
+    return kVector;
+  case TZP_XSHLEVEL:
+    return kToonz;
+  case OVL_XSHLEVEL:
+  case TZI_XSHLEVEL:
+    return kFull;
+  case CHILD_XSHLEVEL:
+    return kChild;
+  case MESH_XSHLEVEL:
+    return kMesh;
+  case SND_TXT_XSHLEVEL:
+    return kText;
+  case SND_XSHLEVEL:
+  case PLT_XSHLEVEL:
+    return kPalette;
+  default:
+    return kind == Kind::Fx ? kFx : kFull;
+  }
+}
+
+Color colorOf(CGFloat hue, const Hsl &c, CGFloat alpha = 1) {
+  const CGFloat s = c.s / 100, l = c.l / 100, most = s * std::min(l, 1 - l);
+  const auto part = [&](CGFloat n) {
+    const CGFloat k = std::fmod(n + hue / 30, 12.);
+    return l - most * std::max<CGFloat>(-1, std::min({k - 3, 9 - k, CGFloat(1)}));
+  };
+  return {part(0), part(8), part(4), alpha};
+}
+
+Color ink(const NTTimelineLook &look, CGFloat alpha) {
+  const CGFloat v = look.isDark ? 1 : 0;
+  return {v, v, v, alpha};
+}
+Color accent(const NTTimelineLook &look, CGFloat alpha) {
+  return {look.accent[0], look.accent[1], look.accent[2], alpha};
+}
+
+CGColorRef made(const Color &c) {
+  static const CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  const CGFloat parts[]              = {c.r, c.g, c.b, c.a};
+  return CGColorCreate(space, parts);
+}
+void setFill(CGContextRef context, const Color &c) {
+  const CGColorRef color = made(c);
+  CGContextSetFillColorWithColor(context, color);
+  CGColorRelease(color);
+}
+void setStroke(CGContextRef context, const Color &c) {
+  const CGColorRef color = made(c);
+  CGContextSetStrokeColorWithColor(context, color);
+  CGColorRelease(color);
+}
+void fill(CGContextRef context, const Color &c, CGRect rect) {
+  setFill(context, c);
+  CGContextFillRect(context, rect);
+}
+
+//------------------------------------------------------------------------------
+// The texts. The same few hundred numbers again and again: they are kept
+
+struct Text {
+  id line;  // a CTLine
+  CGFloat width = 0;
+  // of a line that is all in the font below: what it consists of
+  std::vector<CGGlyph> glyphs;
+  std::vector<CGFloat> places;
+};
+
+CTFontRef font() {
+  static const CTFontRef font = CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, 10, nullptr);
+  return font;
+}
+
+const Text &textOf(const std::wstring &string) {
+  static std::unordered_map<std::wstring, Text> texts;
+  const auto known = texts.find(string);
+  if (known != texts.end()) return known->second;
+  if (texts.size() > 4000) texts.clear();
+  Text &text         = texts[string];
+  NSDictionary *look = @{
+    (__bridge NSString *)kCTFontAttributeName : (__bridge id)font(),
+    (__bridge NSString *)kCTForegroundColorFromContextAttributeName : @YES
+  };
+  const CTLineRef line = CTLineCreateWithAttributedString(
+      (__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:toNSString(string)
+                                                                      attributes:look]);
+  text.line             = CFBridgingRelease(line);
+  text.width            = CTLineGetTypographicBounds(line, nullptr, nullptr, nullptr);
+  const CFArrayRef runs = CTLineGetGlyphRuns(line);
+  if (CFArrayGetCount(runs) != 1) return text;
+  const CTRunRef run = (CTRunRef)CFArrayGetValueAtIndex(runs, 0);
+  const auto its = (CTFontRef)CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
+  if (!its || !CFEqual(its, font())) return text;  // (another alphabet)
+  std::vector<CGPoint> places(CTRunGetGlyphCount(run));
+  text.glyphs.resize(places.size());
+  CTRunGetGlyphs(run, CFRangeMake(0, 0), text.glyphs.data());
+  CTRunGetPositions(run, CFRangeMake(0, 0), places.data());
+  for (const CGPoint &p : places) text.places.push_back(p.x);
+  return text;
+}
+CGFloat widthOf(const std::wstring &text) { return textOf(text).width; }
+void draw(CGContextRef context, const std::wstring &text, const Color &color, CGFloat x,
+          CGFloat baseline, CGFloat narrower = 1) {
+  setFill(context, color);
+  CGContextSetTextMatrix(context, CGAffineTransformMakeScale(narrower, -1));
+  CGContextSetTextPosition(context, x, baseline);
+  CTLineDraw((__bridge CTLineRef)textOf(text).line, context);
+}
+
+// What is drawn in one colour, all at once: of a layer with another drawing in
+// every frame that takes a fraction of the time
+struct Rects {
+  std::vector<CGRect> rects;
+  void drawIn(CGContextRef context, const Color &color) {
+    if (rects.empty()) return;
+    setFill(context, color);
+    CGContextFillRects(context, rects.data(), rects.size());
+    rects.clear();
+  }
+};
+struct Tints {
+  Rects fill, selected, border;
+};
+struct Glyphs {
+  std::vector<CGGlyph> glyphs;
+  std::vector<CGPoint> places;
+  bool add(const Text &text, CGFloat x, CGFloat baseline) {
+    if (text.glyphs.empty()) return false;
+    glyphs.insert(glyphs.end(), text.glyphs.begin(), text.glyphs.end());
+    for (CGFloat place : text.places) places.push_back(CGPointMake(x + place, -baseline));
+    return true;
+  }
+  void drawIn(CGContextRef context, const Color &color) {
+    if (glyphs.empty()) return;
+    setFill(context, color);
+    CGContextSetTextMatrix(context, CGAffineTransformMakeScale(1, -1));
+    CTFontDrawGlyphs(font(), glyphs.data(), places.data(), glyphs.size(), context);
+    glyphs.clear(), places.clear();
+  }
+};
+
+//------------------------------------------------------------------------------
+
+struct Cells {
+  CGContextRef context;
+  const ShellTimeline &timeline;
+  const ShellTimelineLayout &layout;
+  const NTTimelineLook &look;
+  int from, to;  // the frames that are drawn
+  ShellCells selected;
+
+  void drawSpans(const std::vector<ShellTimelineSpan> &spans, const ShellTimelineLayer &layer,
+                 int column) const {
+    const CGFloat alpha = layer.isVisible ? 1 : 0.4;
+    std::map<const Tint *, Tints> tints;
+    std::vector<CGRect> places;
+    for (const ShellTimelineSpan &span : spans) {
+      Tints &tint     = tints[&tintOf(span.cell, layer.kind)];
+      const CGFloat y = layout.y(column), height = layout.layerHeight;
+      const CGFloat left = layout.x(span.from), right = layout.x(span.to + 1);
+      const CGRect all =
+          CGRectMake(left, y + 1, right - left - (span.isGoingOn ? 0 : 1), height - 2);
+      places.push_back(all);
+      tint.fill.rects.push_back(all);
+      if (selected.c0 <= column && column <= selected.c1) {
+        const int r0 = std::max(selected.r0, span.from), r1 = std::min(selected.r1, span.to);
+        if (r0 <= r1)
+          tint.selected.rects.push_back(CGRectIntersection(
+              all, CGRectMake(layout.x(r0), y, layout.x(r1 + 1) - layout.x(r0), height)));
+      }
+      if (!span.isBegun)
+        tint.border.rects.push_back(CGRectMake(left, all.origin.y, 1.5, all.size.height));
+    }
+    for (auto &one : tints) {
+      const Tint &tint   = *one.first;
+      const auto &colors = look.isDark ? tint.dark : tint.light;
+      const Color border = colorOf(tint.hue, colors.border, alpha);
+      if (layer.isForeign()) {
+        const std::vector<CGRect> all = one.second.fill.rects;
+        one.second.fill.drawIn(context, colorOf(tint.hue, colors.fill, alpha));
+        one.second.selected.drawIn(context, colorOf(tint.hue, colors.selected, alpha));
+        for (const CGRect &rect : all) hatch(rect, border);
+      }
+      one.second.fill.drawIn(context, colorOf(tint.hue, colors.fill, alpha));
+      one.second.selected.drawIn(context, colorOf(tint.hue, colors.selected, alpha));
+      one.second.border.drawIn(context, border);
+    }
+    Glyphs glyphs;
+    for (size_t i = 0; i < spans.size(); ++i) drawText(spans[i], layer, places[i], alpha, glyphs);
+    glyphs.drawIn(context, ink(look, 0.85 * alpha));
+  }
+
+  // Not to be worked on here
+  void hatch(CGRect rect, const Color &color) const {
+    const CGFloat step = 7, height = rect.size.height;
+    CGContextSaveGState(context);
+    CGContextClipToRect(context, rect);
+    setStroke(context, {color.r, color.g, color.b, 0.5 * color.a});
+    CGContextSetLineWidth(context, 1);
+    // (from places that do not depend on what is drawn)
+    for (CGFloat x = step * std::floor((CGRectGetMinX(rect) - height) / step);
+         x < CGRectGetMaxX(rect); x += step) {
+      CGContextMoveToPoint(context, x, CGRectGetMaxY(rect));
+      CGContextAddLineToPoint(context, x + height, CGRectGetMinY(rect));
+    }
+    CGContextStrokePath(context);
+    CGContextRestoreGState(context);
+  }
+
+  // Which drawing it is, at its start; and of which level, if there is room
+  void drawText(const ShellTimelineSpan &span, const ShellTimelineLayer &layer, CGRect rect,
+                CGFloat alpha, Glyphs &glyphs) const {
+    if (span.isBegun) return;
+    const TXshLevel *level = span.cell.m_level.getPointer();
+    const CGFloat room = std::min<CGFloat>(rect.size.width, kTextFrames * layout.frameWidth) - 4;
+    std::wstring text;
+    if (layer.kind == Kind::Fx || layer.kind == Kind::Sound)
+      text = layer.name;
+    else {
+      text = ::to_wstring(span.cell.m_frameId.expand(TFrameId::NO_PAD));
+      if (level && layer.kind == Kind::Palette)
+        text = level->getName();
+      else if (level && span.isFirstOfLevel) {
+        const std::wstring both = level->getName() + L" " + text;
+        if (widthOf(both) <= room) text = both;
+      }
+    }
+    const CGFloat width = widthOf(text);
+    const CGFloat y     = rect.origin.y + 0.5 * rect.size.height + 3.5;
+    if (width <= 0 || room <= 0) return;
+    if (width <= room && glyphs.add(textOf(text), rect.origin.x + 3, y)) return;
+    const CGFloat narrower = std::min<CGFloat>(1, room / width);
+    if (narrower >= 0.7)
+      return draw(context, text, ink(look, 0.85 * alpha), rect.origin.x + 3, y, narrower);
+    if (!layer.isForeign()) return;  // (half a number is another one)
+    CGContextSaveGState(context);
+    CGContextClipToRect(context,
+                        CGRectMake(rect.origin.x, rect.origin.y, room + 3, rect.size.height));
+    draw(context, text, ink(look, 0.85 * alpha), rect.origin.x + 3, y);
+    CGContextRestoreGState(context);
+  }
+
+  void drawKeyframes(int column) const {
+    const CGFloat y = layout.y(column) + layout.layerHeight - 4, half = 2.5;
+    for (int row : timeline.keyframes(column, from, to)) {
+      const CGFloat x = layout.x(row) + 0.5 * layout.frameWidth;
+      CGContextMoveToPoint(context, x - half, y);
+      CGContextAddLineToPoint(context, x, y - half);
+      CGContextAddLineToPoint(context, x + half, y);
+      CGContextAddLineToPoint(context, x, y + half);
+      CGContextClosePath(context);
+      setFill(context, look.isDark ? Color{1, 0.75, 0.3, 1} : Color{0.75, 0.35, 0, 1});
+      CGContextFillPath(context);
+    }
+  }
+};
+
+}  // namespace
+
+//------------------------------------------------------------------------------
+
+void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline &timeline,
+                         const ShellTimelineLayout &layout, const NTTimelineLook &look,
+                         const std::function<ShellTimelineLayer(int)> &layerOf) {
+  dirty = CGRectIntersection(dirty, CGRectMake(0, 0, layout.width(), layout.height()));
+  if (CGRectIsEmpty(dirty)) return;
+  const int from  = std::max(0, layout.rowAt(CGRectGetMinX(dirty))),
+            to    = std::min(layout.frames - 1, layout.rowAt(CGRectGetMaxX(dirty))),
+            above = std::min(layout.layers - 1, layout.columnAt(CGRectGetMinY(dirty))),
+            below = std::max(0, layout.columnAt(CGRectGetMaxY(dirty)));
+  Cells cells{context, timeline, layout, look, from, to, timeline.selection()};
+  CGContextSaveGState(context);
+  CGContextClipToRect(context, dirty);
+
+  // where nothing is: past the end of the scene it is darker
+  const Color ground = look.isDark ? Color{0.13, 0.13, 0.13, 1} : Color{0.97, 0.97, 0.97, 1};
+  fill(context, ground, dirty);
+  const CGFloat end = layout.x(timeline.rowCount());
+  if (end < CGRectGetMaxX(dirty))
+    fill(context, {0, 0, 0, look.isDark ? 0.3 : 0.07},
+         CGRectIntersection(dirty, CGRectMake(end, 0, layout.width() - end, layout.height())));
+  Rects grid;
+  for (int row = from; row <= to + 1; ++row)
+    grid.rects.push_back(CGRectMake(layout.x(row) - 1, dirty.origin.y, 1, dirty.size.height));
+  for (int column = below; column <= above; ++column)
+    grid.rects.push_back(
+        CGRectMake(dirty.origin.x, layout.y(column) + layout.layerHeight - 1, dirty.size.width, 1));
+  grid.drawIn(context, ink(look, 0.07));
+
+  for (int column = below; column <= above; ++column) {
+    const ShellTimelineLayer layer = layerOf(column);
+    cells.drawSpans(timeline.spans(column, std::max(0, from - kTextFrames), to + kTextFrames),
+                    layer, column);
+    cells.drawKeyframes(column);
+  }
+
+  if (!cells.selected.isEmpty()) {
+    const ShellCells &s = cells.selected;
+    const CGRect rect =
+        CGRectMake(layout.x(s.r0), layout.y(s.c1), layout.x(s.r1 + 1) - layout.x(s.r0),
+                   (s.c1 - s.c0 + 1) * layout.layerHeight);
+    fill(context, accent(look, 0.12), rect);
+    setStroke(context, accent(look, 1));
+    CGContextStrokeRectWithWidth(context, CGRectInset(rect, 0.5, 0.5), 1);
+  }
+  CGContextRestoreGState(context);
+}
+
+void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
+                         const ShellTimeline &timeline, const ShellTimelineLayout &layout,
+                         const NTTimelineLook &look) {
+  const CGFloat height = bounds.size.height, baseline = height - 6;
+  const auto x = [&](int row) { return bounds.origin.x + layout.x(row) - left; };
+  // (one number is as wide as two frames)
+  const int from = std::max(0, layout.rowAt(left) - 2), to = layout.rowAt(left + bounds.size.width);
+  CGContextSaveGState(context);
+  CGContextClipToRect(context, bounds);
+  const int count = timeline.rowCount();
+  if (x(count) < CGRectGetMaxX(bounds))
+    fill(context, {0, 0, 0, look.isDark ? 0.3 : 0.07},
+         CGRectMake(std::max(bounds.origin.x, x(count)), 0, bounds.size.width, height));
+  for (int row = from; row <= to; ++row) {
+    const bool isNumbered = row == 0 || (row + 1) % 5 == 0;
+    fill(context, ink(look, isNumbered ? 0.35 : 0.15),
+         CGRectMake(x(row) - 1, isNumbered ? 4 : height - 5, 1, height));
+    if (isNumbered)
+      draw(context, std::to_wstring(row + 1), ink(look, row < count ? 0.75 : 0.4), x(row) + 3,
+           baseline);
+  }
+  fill(context, ink(look, 0.15), CGRectMake(bounds.origin.x, height - 1, bounds.size.width, 1));
+
+  const int current         = timeline.currentRow();
+  const std::wstring number = std::to_wstring(current + 1);
+  const CGFloat width = widthOf(number), room = std::max<CGFloat>(layout.frameWidth, width + 6);
+  fill(context, accent(look, 1), CGRectMake(x(current), 2, room, height - 2));
+  draw(context, number, {1, 1, 1, 1}, x(current) + 0.5 * (room - width), baseline);
+  CGContextRestoreGState(context);
+}

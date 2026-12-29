@@ -158,7 +158,7 @@ NSTextField *label(NSString *text) {
   _add.font                  = font;
   _add.refusesFirstResponder = YES;
   _add.accessibilityLabel    = @"New Style";
-  _none                      = label(@"The level has no palette");
+  _none                      = label(@"No palette here");
   _none.textColor            = NSColor.secondaryLabelColor;
   _none.alignment            = NSTextAlignmentCenter;
   _line                      = [[NSBox alloc] init];
