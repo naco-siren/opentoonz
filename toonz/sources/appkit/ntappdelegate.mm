@@ -22,12 +22,17 @@
 #include "tools/tool.h"
 #include "tools/toolcommandids.h"
 
+#include "toonz/preferences.h"
+
+#include "tenv.h"
 #include "tmessage.h"
 #include "ttextservice.h"
 
 #include <algorithm>
 #include <atomic>
+#include <iterator>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace {
@@ -38,6 +43,10 @@ const struct {
 } kGestures[] = {{@"Sharpen Tile by Tile", ViewerPicture::Gesture::Sharpen},
                  {@"Sharpen All at Once", ViewerPicture::Gesture::Together},
                  {@"Keep the Last Picture", ViewerPicture::Gesture::Hold}};
+
+// Kept with what the tools keep, in profiles/env of the stuff folder
+TEnv::StringVar WindowFrame("NativeWindowFrame", "");
+TEnv::IntVar ZoomGesture("NativeZoomGesture", 0);
 
 void tellUser(NSString *text, NSAlertStyle style) {
   NSAlert *alert    = [[NSAlert alloc] init];
@@ -181,7 +190,8 @@ struct Shell {
   NTToolBox *_toolBox;
   NTPalettePanel *_palettePanel;
   NSTextField *_status;
-  NSString *_slow;  // which columns are, or nil
+  NSString *_frame;  // of the window, while it fills the screen
+  NSString *_slow;   // which columns are, or nil
 }
 
 - (instancetype)initWithEngine:(nt::Engine *)engine scene:(NSString *)scene {
@@ -381,6 +391,57 @@ struct Shell {
   _palettePanel.palette = _palette.get();
   [_window makeFirstResponder:_canvas];
   [_window center];
+  [self recall];
+}
+
+//------------------------------------------------------------------------------
+// What is still so the next time
+
+- (void)recall {
+  const int gesture = ZoomGesture;
+  if (gesture > 0 && gesture < int(std::size(kGestures)))
+    _shell->viewport.setGesture(kGestures[gesture].gesture);
+  const std::string saved = WindowFrame;
+  if (saved.empty()) return;
+  const NSRect before = _window.frame;
+  [_window setFrameFromString:@(saved.c_str())];
+  // the screen it was on may be gone, or smaller now
+  NSRect frame = _window.frame;
+  for (NSScreen *screen in NSScreen.screens) {
+    const NSRect all  = screen.visibleFrame;
+    const NSRect seen = NSIntersectionRect(all, frame);
+    if (seen.size.width < 200 || seen.size.height < 200 || NSMaxY(frame) > NSMaxY(all) + 1)
+      continue;
+    frame.size.width  = std::min(frame.size.width, all.size.width);
+    frame.size.height = std::min(frame.size.height, all.size.height);
+    [_window setFrame:frame display:NO];
+    return;
+  }
+  [_window setFrame:before display:NO];
+}
+
+- (void)remember {
+  if (!_shell || !_window) return;
+  for (const auto &way : kGestures)
+    if (way.gesture == _shell->viewport.gesture()) ZoomGesture = int(&way - kGestures);
+  WindowFrame = std::string((_frame ?: _window.stringWithSavedFrame).UTF8String);
+  TEnv::saveAllEnvVariables();
+  Preferences::instance()->save();
+}
+
+- (void)windowWillEnterFullScreen:(NSNotification *)note {
+  _frame = _window.stringWithSavedFrame;
+}
+- (void)windowDidExitFullScreen:(NSNotification *)note {
+  _frame = nil;
+}
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)window {
+  _frame = nil;
+}
+
+// and not only at the end, which a program does not always come to
+- (void)applicationDidResignActive:(NSNotification *)note {
+  [self remember];
 }
 
 // Too large to be copied: they are drawn while everything else waits, which
@@ -465,6 +526,7 @@ struct Shell {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)note {
+  [self remember];
   _optionsBar.options = nullptr;
   _options.reset();
   _palettePanel.palette = nullptr;

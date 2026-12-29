@@ -422,6 +422,10 @@ Preferences::~Preferences() {
 
 //-----------------------------------------------------------------
 
+void Preferences::save() { m_settings->sync(); }
+
+//-----------------------------------------------------------------
+
 Preferences *Preferences::instance() {
   static Preferences _instance;
   return &_instance;

@@ -2,7 +2,7 @@
 """What tools/brix/there.py's cases gave in two runs: compare.py <a> <b>
 
 The logs (every drawing after every step, to the last bit) and the files
-written, byte by byte but for the time of day in scenes and .pli files; the
+written, byte by byte but for the day and the time in a level's history; the
 pictures of the window, pixel by pixel. Where the windows are not of one size
 (the title bar is 28 points in macOS 12, 32 in 26, and there may be more or fewer
 panels) only the canvas is compared, without its uppermost row, over which macOS
@@ -29,7 +29,7 @@ from PIL import Image
 
 def said(f: Path) -> bytes:
     data = f.read_bytes()
-    return re.sub(rb"[ \d]\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli", ".hst") else data
+    return re.sub(rb"([ \d]\d [A-Z][a-z][a-z] \d\d   )?[ \d]\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli", ".hst") else data
 
 
 AROUND = 8  # levels of 255

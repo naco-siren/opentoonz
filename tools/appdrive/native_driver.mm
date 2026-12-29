@@ -9,12 +9,16 @@
 //   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel, and
 //   these of its own:
 //   menu <title>              what the item of the menu bar does
+//   again                     the program is started once more with the same
+//                             settings (native.py); a scene has to follow
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
 //   remove <name>             a file of the work folder
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
+//   window [<x> <y> <w> <h>]  where the window is, and which way to show a zoom
+//                             is ticked; with numbers it goes there first
 //   resizing <times>          seen, to and fro; the memory after
 //   click <control>, twice <control>, choose <list>=<number>, slide <slider>=<from>,<to>,
 //   drag <control>=<x>,<y>,<x>,<y>  (from and to, in parts of its size)
@@ -1322,6 +1326,12 @@ public:
       const TDimension size = canvas().viewport->size();
       return format("%d x %d, ratio %g, view %.6g %.6g %.6g %.6g %.6g %.6g", size.lx, size.ly,
                     canvas().viewport->getDevPixRatio(), m.a11, m.a12, m.a13, m.a21, m.a22, m.a23);
+    } else if (v == "window") {
+      NSWindow *w = canvas().window;
+      if (a.size() > 4) [w setFrame:NSMakeRect(I(1), I(2), I(3), I(4)) display:YES];
+      const NSRect f = w.frame;
+      return format("%g %g %g %g, zoom %d", f.origin.x, f.origin.y, f.size.width, f.size.height,
+                    int(canvas().viewport->gesture()));
     } else if (v == "fullscreen")
       [canvas().window setFrame:NSScreen.mainScreen.frame display:YES];
     else

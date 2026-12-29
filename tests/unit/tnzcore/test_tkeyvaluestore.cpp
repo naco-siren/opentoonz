@@ -6,11 +6,15 @@
 #include <gtest/gtest.h>
 
 #include "tenv.h"
+#include "tfilepath_io.h"
 #include "tkeyvaluestore.h"
+#include "tsystem.h"
 
 #include "memory_key_value_store.h"
 
+#include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -120,6 +124,53 @@ TEST(TKeyValueStore, AnInjectedStoreHoldsTypedValues) {
   EXPECT_FALSE(store->contains("levelFormats/size"));
   EXPECT_TRUE(store->contains("iconSize"));
   TKeyValueStore::setFactory(previous);
+}
+
+// The settings file without Qt, in the build that has none: written, read and
+// written again. That it is QSettings' own file: test_tkeyvaluestore_qt.cpp.
+TEST(TKeyValueStore, AFileIsWrittenAndReadWithoutQt) {
+  const TFilePath folder = TSystem::getUniqueFileW(L"nt_ini");
+  const TFilePath file   = folder + "deeper/settings.ini";
+  const auto bytes       = [&file] {
+    Tifstream is(file);
+    return std::string{std::istreambuf_iterator<char>(is), {}};
+  };
+  {
+    auto store = TKeyValueStore::openIni(file);
+    EXPECT_FALSE(store->contains("a"));
+    store->sync();  // nothing to write, no file
+    EXPECT_FALSE(TFileStatus(file).doesExist());
+    store->setStringValue("text", L" caf\u00e9; \U0001F600");
+    store->setIntValue("list/size", 2);
+    store->setDoubleValue("list/1/dpi", 72.5);
+    store->setSizeValue("size", TDimension(3, 4));
+    store->setStringMapValue("map", {{L"b", std::nullopt}, {L"a", L"1"}});
+  }
+  EXPECT_EQ(
+      bytes(),
+      "[General]\n"
+      "map=@Variant(\\0\\0\\0\\b\\0\\0\\0\\x2\\0\\0\\0\\x2\\0\\x62\\0\\0"
+      "\\0\\n\\xff\\xff\\xff\\xff\\0\\0\\0\\x2\\0\\x61\\0\\0\\0\\n\\0\\0\\0"
+      "\\x2\\0\\x31)\n"
+      "size=@Size(3 4)\n"
+      "text=\" caf\\xe9; \\xd83d\\xde00\"\n"
+      "\n[list]\n1\\dpi=72.5\nsize=2\n");
+  {
+    auto store = TKeyValueStore::openIni(file);
+    EXPECT_EQ(store->stringValue("text"), L" caf\u00e9; \U0001F600");
+    EXPECT_EQ(store->intValue("list/size", 0), 2);
+    EXPECT_EQ(store->doubleValue("list/1/dpi", 0), 72.5);
+    EXPECT_EQ(store->sizeValue("size", TDimension()), TDimension(3, 4));
+    const TKeyValueStore::StringMap map = store->stringMapValue("map");
+    ASSERT_EQ(map.size(), 2u);
+    EXPECT_EQ(map.at(L"a"), std::optional<std::wstring>(L"1"));
+    EXPECT_FALSE(map.at(L"b"));
+    store->remove("map");
+    store->remove("text");
+    store->remove("list");
+  }
+  EXPECT_EQ(bytes(), "[General]\nsize=@Size(3 4)\n");
+  TSystem::rmDirTree(folder);
 }
 
 // tenv reads the system variables through the store, with Qt or without

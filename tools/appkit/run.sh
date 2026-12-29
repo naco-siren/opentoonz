@@ -7,8 +7,9 @@
 #
 # Run from anywhere in the checkout. <scene> is the name of a scene of
 # tests/fixtures/reference_project (default stage_showcase). What is drawn and
-# saved goes to the copy, <local>/runs/native/reference_project, which stays
-# from one run to the next; --fresh sets it aside and makes a new one.
+# saved goes to the copy, <local>/runs/native/reference_project, and the
+# settings to <local>/runs/native/stuff. Both stay from one run to the next;
+# --fresh sets them aside and makes new ones.
 #
 # What it says to the person running it is in Chinese: it is for the
 # project's owner to try.
@@ -23,7 +24,7 @@ for a in "$@"; do
   case $a in
     --fresh) fresh=1 ;;
     --build-only) build_only=1 ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "没有这个选项：$a" >&2; exit 2 ;;
     *) scene=$(basename "$a" .tnz) ;;
   esac
@@ -67,13 +68,18 @@ echo "  （用了 $((SECONDS - started)) 秒）"
 echo "做好了：$app"
 [ "$build_only" = 0 ] || exit 0
 
-project=$place/reference_project
+project=$place/reference_project stuff=$place/stuff
 mkdir -p "$place"
-if [ $fresh = 1 ] && [ -d "$project" ]; then
-  mv "$project" "$project.$(date +%Y-%m-%d_%H%M%S)"
+if [ $fresh = 1 ]; then
+  aside=$(date +%Y-%m-%d_%H%M%S)
+  for d in "$project" "$stuff"; do [ ! -d "$d" ] || mv "$d" "$d.$aside"; done
 fi
+# what this checkout has now, and beside it what the program has kept there
+rsync -a --exclude /profiles/env --exclude '/profiles/layouts/settings.*' \
+  --exclude /profiles/layouts/personal --exclude /projects --exclude /sandbox "$root/stuff/" "$stuff/"
 [ -d "$project" ] || cp -R "$root/tests/fixtures/reference_project" "$project"
 echo "画的和存的都在这份副本里：$project"
+echo "设置（笔粗、窗口大小等）在 ${stuff}，下次打开还在；--fresh 重新开始"
 echo "（工具用菜单 Tools 或 B、S、H、Z 键；关掉窗口或 Command-Q 退出）"
-exec python3 "$root/tools/sandbox/run_app.py" --timeout 0 -- \
+exec python3 "$root/tools/sandbox/run_app.py" --timeout 0 --stuff "$stuff" -- \
     "$app/Contents/MacOS/NextToonzNative" "$project/scenes/$scene.tnz"

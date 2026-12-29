@@ -31,10 +31,12 @@
 #include <QVariant>
 #include <QVariantMap>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include <map>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -132,15 +134,25 @@ const std::vector<std::wstring> kValues = {
     L"",
 };
 
-class TKeyValueStoreQt : public ::testing::Test {
+// true: the store without Qt (TKeyValueStore::openIni), false: the desktop's
+class TKeyValueStoreQt : public ::testing::TestWithParam<bool> {
+  TKeyValueStore::Factory m_previous = nullptr;
+
 protected:
+  void SetUp() override {
+    if (GetParam())
+      m_previous = TKeyValueStore::setFactory(&TKeyValueStore::openIni);
+  }
+  void TearDown() override {
+    if (GetParam()) TKeyValueStore::setFactory(m_previous);
+  }
   QTemporaryDir dir;
   QString path(const QString &name) { return dir.path() + "/" + name; }
 };
 
 }  // namespace
 
-TEST_F(TKeyValueStoreQt, ReadsAsTheOldCodeDid) {
+TEST_P(TKeyValueStoreQt, ReadsAsTheOldCodeDid) {
   ASSERT_TRUE(dir.isValid());
   int n = 0, nonEmpty = 0;
   std::vector<QString> files;
@@ -171,7 +183,7 @@ TEST_F(TKeyValueStoreQt, ReadsAsTheOldCodeDid) {
     EXPECT_EQ(readAll(files[i]), QByteArray(kHandWritten[i]));
 }
 
-TEST_F(TKeyValueStoreQt, WritesTheSameBytes) {
+TEST_P(TKeyValueStoreQt, WritesTheSameBytes) {
   ASSERT_TRUE(dir.isValid());
   int n = 0;
   std::vector<QByteArray> starts;
@@ -188,9 +200,15 @@ TEST_F(TKeyValueStoreQt, WritesTheSameBytes) {
           writeAll(a, start);
           writeAll(b, start);
         }
+        // QSettings loses what is beyond U+FFFF in a UTF-8 file, which this
+        // one is by its mark; the store without Qt does not
+        if (GetParam() && start.startsWith("\xEF\xBB\xBF") &&
+            v.find(L'\U0001F600') != std::wstring::npos)
+          continue;
         oldWrite(a, key, TFilePath(v));
         newWrite(b, key, TFilePath(v));
-        EXPECT_EQ(readAll(a), readAll(b)) << n << " " << key;
+        EXPECT_EQ(readAll(a).toStdString(), readAll(b).toStdString())
+            << n << " " << key;
       }
   EXPECT_GT(n, 150);
 }
@@ -341,7 +359,7 @@ std::string described(double v) {
 
 }  // namespace
 
-TEST_F(TKeyValueStoreQt, TypedValuesAreWrittenAsQSettingsWritesThem) {
+TEST_P(TKeyValueStoreQt, TypedValuesAreWrittenAsQSettingsWritesThem) {
   ASSERT_TRUE(dir.isValid());
   std::vector<QByteArray> starts;
   for (const char *text : kHandWritten) starts.push_back(QByteArray(text));
@@ -366,15 +384,16 @@ TEST_F(TKeyValueStoreQt, TypedValuesAreWrittenAsQSettingsWritesThem) {
             TKeyValueStore::open(TFilePath(b.toStdWString()));
         write.store(*s);
       }
-      EXPECT_EQ(readAll(a), readAll(b)) << n << " " << write.key;
+      EXPECT_EQ(readAll(a).toStdString(), readAll(b).toStdString())
+          << n << " " << write.key;
     }
   EXPECT_GT(n, 150);
 }
 
-TEST_F(TKeyValueStoreQt, AFileInUtf8IsAsQSettingsHasIt) {
+TEST_P(TKeyValueStoreQt, AFileInUtf8IsAsQSettingsHasIt) {
   ASSERT_TRUE(dir.isValid());
   const QString a = path("utf8_a.ini"), b = path("utf8_b.ini");
-  const std::wstring text = L"\u6f22\u5b57, \"\u00e9\"\nand \U0001f600; =\\";
+  const std::wstring text = L"\u6f22\u5b57, \"\u00e9\"\nand \u65e5; =\\";
   {
     QSettings s(a, QSettings::IniFormat);
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -392,15 +411,25 @@ TEST_F(TKeyValueStoreQt, AFileInUtf8IsAsQSettingsHasIt) {
     s->setStringValue("History/1/Source", text);
     s->setIntValue("History/size", 1);
   }
-  EXPECT_EQ(readAll(a), readAll(b));
+  EXPECT_EQ(readAll(a).toStdString(), readAll(b).toStdString());
   EXPECT_TRUE(readAll(b).contains("\xe6\xbc\xa2")) << "as it is";
   std::unique_ptr<TKeyValueStore> s =
       TKeyValueStore::open(TFilePath(a.toStdWString()));
   s->useUtf8();
   EXPECT_EQ(s->stringValue("History/1/Source"), text);
+  s.reset();
+  if (!GetParam()) return;
+  // beyond U+FFFF, which QSettings has only until it reads its file again
+  for (int i = 0; i < 2; ++i) {
+    s = TKeyValueStore::open(TFilePath(b.toStdWString()));
+    s->useUtf8();
+    if (i) EXPECT_EQ(s->stringValue("face"), L"a\U0001f600b");
+    s->setStringValue("face", L"a\U0001f600b");
+    s.reset();
+  }
 }
 
-TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
+TEST_P(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
   ASSERT_TRUE(dir.isValid());
   const QString file = path("typed.ini");
   const QByteArray bytes = typedFile(file);
@@ -409,6 +438,10 @@ TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
       TKeyValueStore::open(TFilePath(file.toStdWString()));
   int checked = 0;
   for (const std::string &key : kTypedKeys) {
+    if (GetParam() && key == "color") {  // only Qt can read one
+      ++checked;
+      continue;
+    }
     const QString k  = QString::fromStdString(key);
     const QVariant v = q.value(k);
     const bool has   = q.contains(k);
@@ -462,6 +495,160 @@ TEST_F(TKeyValueStoreQt, TypedValuesAreReadAsQVariantConvertsThem) {
   s.reset();
   EXPECT_EQ(readAll(file), bytes);
 }
+
+// Files of pieces that mean something to QSettings in any order: every value
+// is read alike, and the file is the same after a value is set or removed.
+TEST_P(TKeyValueStoreQt, AnyFileIsAsQSettingsHasIt) {
+  ASSERT_TRUE(dir.isValid());
+  static const std::vector<QByteArray> kPieces = {"[",
+                                                  "]",
+                                                  "=",
+                                                  ";",
+                                                  ",",
+                                                  "\"",
+                                                  "\\",
+                                                  " ",
+                                                  "\t",
+                                                  "\n",
+                                                  "\n",
+                                                  "\n",
+                                                  "\r",
+                                                  "\r\n",
+                                                  "%",
+                                                  "%41",
+                                                  "%U",
+                                                  "%U65e5",
+                                                  "%zz",
+                                                  "@",
+                                                  "@@",
+                                                  ")",
+                                                  "(",
+                                                  "@Size(",
+                                                  "@Size(3 4)",
+                                                  "@Size( 3 04)",
+                                                  "@Rect(1 2 3 4)",
+                                                  "@Point(1 2)",
+                                                  "@String(a)",
+                                                  "@ByteArray(1\xc3\xa9)",
+                                                  "@Invalid()",
+                                                  "x",
+                                                  "\\x",
+                                                  "\\x41",
+                                                  "\\x65e5g",
+                                                  "\\101",
+                                                  "\\0",
+                                                  "\\n",
+                                                  "\\\n",
+                                                  "7",
+                                                  "a",
+                                                  "key=",
+                                                  "k=1\n",
+                                                  "k/z = 2.50 \n",
+                                                  "a\\b=true\n",
+                                                  "l=a, \"b, c\" ,@x\n",
+                                                  "\n[General]\n",
+                                                  "\n[%General]\n",
+                                                  "\n[group]\n",
+                                                  "\n[ G%20h ]\n",
+                                                  "\n[group]\n",
+                                                  "\xc3\xa9",
+                                                  "\xff",
+                                                  "\"q\"",
+                                                  "=-12",
+                                                  "99999999999",
+                                                  "1e3",
+                                                  "\x01",
+                                                  "\x7f"};
+  std::mt19937 random(20261229);
+  auto pick    = [&random](size_t n) { return size_t(random() % n); };
+  int compared = 0;
+  for (int n = 0; n < 6000 && !HasFailure(); ++n) {
+    QByteArray start;
+    if (pick(20) == 0) start = "\xef\xbb\xbf";
+    for (size_t i = pick(40); i; --i) start += kPieces[pick(kPieces.size())];
+    const QString a = path(QString("fa%1.ini").arg(n));
+    const QString b = path(QString("fb%1.ini").arg(n));
+    writeAll(a, start);
+    writeAll(b, start);
+    SCOPED_TRACE(start.toPercentEncoding(" []=;,()@\"\\").toStdString());
+    const bool isUtf8 = n % 3 == 0;
+    {
+      QSettings q(a, QSettings::IniFormat);
+      std::unique_ptr<TKeyValueStore> s =
+          TKeyValueStore::open(TFilePath(b.toStdWString()));
+      if (isUtf8) {
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        q.setIniCodec("UTF-8");
+#endif
+        s->useUtf8();
+      }
+      std::vector<std::string> keys;
+      for (const QString &k : q.allKeys()) keys.push_back(k.toStdString());
+      EXPECT_EQ(s->allKeys(), keys);
+      for (const std::string &key : keys) {
+        const QString k = QString::fromStdString(key);
+        // QSettings takes "a//b" for "a/b" when it is asked, not when it reads
+        if (k.isEmpty() || !q.contains(k) || k.contains("//") ||
+            k.startsWith('/') || k.endsWith('/'))
+          continue;
+        SCOPED_TRACE(key);
+        const QVariant v = q.value(k);
+        EXPECT_EQ(s->stringValue(key, L"d"), v.toString().toStdWString());
+        EXPECT_EQ(s->boolValue(key, true), v.toBool());
+        EXPECT_EQ(s->intValue(key, 5), v.toInt());
+        EXPECT_EQ(described(s->doubleValue(key, 5)), described(v.toDouble()));
+        const QSize size = v.toSize();
+        EXPECT_EQ(s->sizeValue(key, TDimension(1, 2)),
+                  TDimension(size.width(), size.height()));
+        EXPECT_EQ(s->canConvert(key, VT::Int), v.canConvert(QMetaType::Int));
+        EXPECT_EQ(s->canConvert(key, VT::Size), v.canConvert(QMetaType::QSize));
+        EXPECT_EQ(s->canConvert(key, VT::String),
+                  v.canConvert(QMetaType::QString));
+        ++compared;
+      }
+      if (pick(3)) {
+        QByteArray value;
+        for (size_t i = pick(6); i; --i) value += kPieces[pick(kPieces.size())];
+        const QString text = QString::fromLatin1(value);
+        q.setValue("group/new", text);
+        s->setStringValue("group/new", text.toStdWString());
+      }
+      if (pick(3) == 0) q.remove("a"), s->remove("a");
+      if (pick(2)) {
+        const double v = std::ldexp(double(random()), int(pick(140)) - 100);
+        q.setValue("v", v);
+        s->setDoubleValue("v", v);
+      }
+    }
+    EXPECT_EQ(readAll(a).toStdString(), readAll(b).toStdString());
+    QFile::remove(a);
+    QFile::remove(b);
+  }
+  EXPECT_GT(compared, 5000);
+}
+
+// Two programs with the same file: each keeps what the other has set.
+TEST_P(TKeyValueStoreQt, WhatAnotherHasSetMeanwhileStays) {
+  ASSERT_TRUE(dir.isValid());
+  const TFilePath file(path("folder/shared.ini").toStdWString());
+  std::unique_ptr<TKeyValueStore> one = TKeyValueStore::open(file);
+  std::unique_ptr<TKeyValueStore> two = TKeyValueStore::open(file);
+  EXPECT_FALSE(one->contains("a"));
+  EXPECT_FALSE(two->contains("a"));
+  one->setIntValue("a", 1);
+  one->setIntValue("g/x", 1);
+  one->sync();
+  two->setIntValue("b", 2);
+  two->sync();
+  one->remove("g");
+  one->sync();
+  EXPECT_EQ(readAll(path("folder/shared.ini")), "[General]\na=1\nb=2\n");
+}
+
+INSTANTIATE_TEST_SUITE_P(Stores, TKeyValueStoreQt, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool> &info) {
+                           return info.param ? "WithoutQt" : "WithQt";
+                         });
 
 namespace {
 

@@ -175,8 +175,14 @@ def main() -> None:
             logs = {}
             for which in libs:
                 (out / which).mkdir(parents=True, exist_ok=True)
-                if not drive.run(apps[which], out / which, name, steps, libs[which], {**more, **(window if which == "native" else {})}):
-                    bad += 1
+                log = out / which / f"{name}.txt"
+                for i, part in enumerate(re.split(r"^again\n", steps, flags=re.M)):
+                    first = log.read_text() if i else ""
+                    if not drive.run(apps[which], out / which, name, part, libs[which],
+                                     {**more, **(window if which == "native" and not i else {})}, again=i > 0):
+                        bad += 1
+                    if i:  # the window as it was left
+                        log.write_text(first + "again\n" + (log.read_text() if log.exists() else ""))
                 logs[which] = common(out / which / f"{name}.txt") + [
                     f"wrote {f} {digest}" for f, digest in written(drive.WORK).items()]
                 shutil.rmtree(out / which / "wrote" / name, ignore_errors=True)

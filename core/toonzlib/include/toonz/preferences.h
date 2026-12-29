@@ -147,6 +147,10 @@ public:
 public:
   static Preferences *instance();
 
+  //! Writes what was set to the file now (TKeyValueStore::sync): for a
+  //! program whose store does not do so by itself, as QSettings does.
+  void save();
+
   //! Whether the item is defined (some are only on some platforms).
   bool hasItem(const PreferencesItemId id) const;
   PreferencesItemType getItemType(const PreferencesItemId id) const;
