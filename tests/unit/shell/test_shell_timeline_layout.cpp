@@ -21,10 +21,13 @@ TEST_F(ShellTimelineLayoutTest, TheRulerHasTwoLinesOfMarksAndTheNumbers) {
   EXPECT_EQ(OnRuler::Fixed, layout.onRulerAt(0));
   EXPECT_EQ(OnRuler::Fixed, layout.onRulerAt(0.5 * layout.markHeight - 1));
   EXPECT_EQ(OnRuler::Moving, layout.onRulerAt(0.5 * layout.markHeight));
-  EXPECT_EQ(OnRuler::Numbers, layout.onRulerAt(layout.markHeight));
+  // the ends of what is played are on the numbers
+  EXPECT_EQ(OnRuler::Range, layout.onRulerAt(layout.markHeight));
+  EXPECT_EQ(OnRuler::Numbers,
+            layout.onRulerAt(layout.markHeight + layout.rangeHeight));
   // where there is no onion skin
   layout.markHeight = 0;
-  EXPECT_EQ(OnRuler::Numbers, layout.onRulerAt(0));
+  EXPECT_EQ(OnRuler::Range, layout.onRulerAt(0));
 }
 
 TEST_F(ShellTimelineLayoutTest, HasRoomForTheSceneAndAnEmptyLayerOnTop) {

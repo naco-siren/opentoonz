@@ -3,6 +3,7 @@
 #include <CoreGraphics/CoreGraphics.h>
 
 #include "shell/shellonionskin.h"
+#include "shell/shellplayback.h"
 #include "shell/shelltimelinelayout.h"
 
 // The cells of the timeline and the ruler above them as pictures: Core
@@ -34,4 +35,5 @@ void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline
 // The ruler over the cells from \p left on, in \p bounds.
 void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
                          const ShellTimeline &timeline, const ShellTimelineLayout &layout,
-                         const NTTimelineLook &look, const NTOnionLook &onion);
+                         const NTTimelineLook &look, const NTOnionLook &onion,
+                         const ShellPlayback::Range &range);

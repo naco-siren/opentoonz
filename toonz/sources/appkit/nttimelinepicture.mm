@@ -469,7 +469,8 @@ void drawMarks(CGContextRef context, CGRect bounds, CGFloat left, const ShellTim
 
 void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
                          const ShellTimeline &timeline, const ShellTimelineLayout &layout,
-                         const NTTimelineLook &look, const NTOnionLook &onion) {
+                         const NTTimelineLook &look, const NTOnionLook &onion,
+                         const ShellPlayback::Range &range) {
   if (layout.markHeight > 0) {
     CGRect marks      = bounds;
     marks.size.height = layout.markHeight;
@@ -491,6 +492,10 @@ void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
   if (x(count) < CGRectGetMaxX(bounds))
     fill(context, {0, 0, 0, look.isDark ? 0.3 : 0.07},
          CGRectMake(std::max(bounds.origin.x, x(count)), 0, bounds.size.width, height));
+  // what is played, if that is not all of it
+  if (!range.isEmpty())
+    fill(context, accent(look, 0.2),
+         CGRectMake(x(range.from), 0, x(range.to + 1) - x(range.from), height));
   for (int row = from; row <= to; ++row) {
     const bool isNumbered = row == 0 || (row + 1) % 5 == 0;
     fill(context, ink(look, isNumbered ? 0.35 : 0.15),
@@ -507,5 +512,19 @@ void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
   fill(context, accent(look, 1), CGRectMake(x(current), 2, room, height - 2));
   draw(context, number, {1, 1, 1, 1}, x(current) + 0.5 * (room - width), baseline);
   CGContextRestoreGState(context);
+  if (!range.isEmpty()) {
+    const auto end = [&](CGFloat at, CGFloat inwards) {
+      CGContextMoveToPoint(context, at, 0);
+      CGContextAddLineToPoint(context, at + inwards, 0);
+      CGContextAddLineToPoint(context, at, layout.rangeHeight);
+      CGContextClosePath(context);
+      setFill(context, look.isDark ? Color{1, 1, 1, 1} : Color{0.1, 0.1, 0.1, 1});
+      setStroke(context, look.isDark ? Color{0, 0, 0, 1} : Color{1, 1, 1, 1});
+      CGContextSetLineWidth(context, 1);
+      CGContextDrawPath(context, kCGPathFillStroke);
+    };
+    end(x(range.from), 8);
+    end(x(range.to + 1), -8);
+  }
   CGContextRestoreGState(context);
 }

@@ -2,6 +2,8 @@
 
 #import <AppKit/AppKit.h>
 
+#import "ntplayer.h"
+
 #include "shell/shellonionskin.h"
 #include "shell/shelltimeline.h"
 #include "shell/shelltimelinelayout.h"
@@ -14,6 +16,7 @@
 // It lives longer than this, or is set to nullptr.
 @property(nonatomic) ShellTimeline *timeline;
 @property(nonatomic) ShellOnionSkin *onionSkin;
+@property(nonatomic) NTPlayer *player;
 
 // How high it is: the ruler, six layers and, where the system shows one all
 // the time, a scroller.
@@ -22,12 +25,14 @@
 // The timeline says so.
 - (void)changed:(ShellTimeline::Change)change;
 - (void)onionSkinChanged;
+- (void)playbackChanged;
 
 // Scrolls to the current cell.
 - (void)reveal;
 
 // (Its property menu is what the cells show at a click with the right button.)
 @property(nonatomic) NSMenu *rulerMenu;
+@property(nonatomic, readonly) int menuRow;  // the frame that one was asked for at
 
 // For who presses on it from outside.
 @property(nonatomic, readonly) NSControl *cells, *ruler;

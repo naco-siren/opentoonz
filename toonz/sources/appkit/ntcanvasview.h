@@ -15,6 +15,9 @@ class ShellViewport;
 
 @property(nonatomic) ShellViewport *viewport;
 
+// All of what is to be seen now is on screen, or on its way there.
+@property(nonatomic, readonly) BOOL isUpToDate;
+
 // Tiles that were waited for are there.
 - (void)tilesAreReady;
 

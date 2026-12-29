@@ -220,6 +220,10 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   _drawing = std::max(0.9 * _drawing, CACurrentMediaTime() - start);
 }
 
+- (BOOL)isUpToDate {
+  return _viewport && !_isLate && !self.needsDisplay && !_viewport->isBusy();
+}
+
 // A picture that comes all at once is shown as soon as it is there. AppKit
 // would have it wait for the next refresh of the screen, and it would be seen
 // at the one after that

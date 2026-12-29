@@ -14,7 +14,7 @@
 namespace {
 
 const int kLayers      = 6;
-const CGFloat kHeaders = 170, kLine = 1, kIcon = 20;
+const CGFloat kHeaders = 170, kLine = 1, kIcon = 20, kPlay = 24;
 
 NTTimelineLook lookOf(NSView *view) {
   NTTimelineLook look;
@@ -40,6 +40,7 @@ NTTimelineLook lookOf(NSView *view) {
 - (NSMenu *)rulerMenuFor:(NSEvent *)event;
 - (void)pointAt:(NSEvent *)event;  // on the ruler; nil: no longer
 @property(nonatomic, readonly) NTOnionLook onionLook;
+@property(nonatomic, readonly) ShellPlayback::Range range;  // that is played, if one is set
 // What the timeline says of it, asked for once after each change of the cells:
 // for that it looks at all of them.
 - (ShellTimelineLayer)layerAt:(int)column;
@@ -104,7 +105,7 @@ NTTimelineLook lookOf(NSView *view) {
   if (_panel.timeline)
     ntDrawTimelineRuler(NSGraphicsContext.currentContext.CGContext, self.bounds,
                         NSMinX(_panel.seen), *_panel.timeline, _panel.places, lookOf(self),
-                        _panel.onionLook);
+                        _panel.onionLook, _panel.range);
 }
 - (void)viewDidChangeEffectiveAppearance {
   self.needsDisplay = YES;
@@ -281,6 +282,7 @@ NTTimelineLook lookOf(NSView *view) {
   NTHeaders *_headers;
   NSMutableArray<NTLayerHeader *> *_rows;
   NSBox *_line;
+  NSButton *_play, *_loop;
   int _row, _column;  // the current ones, as far as they were followed
   std::map<int, ShellTimelineLayer> _layers;
   int _pointed;  // the frame whose mark the pointer is at, or -1
@@ -330,7 +332,9 @@ NTTimelineLook lookOf(NSView *view) {
   _headers.clipsToBounds = YES;
   _line                  = [[NSBox alloc] init];
   _line.boxType          = NSBoxSeparator;
-  for (NSView *view in @[ _headers, _ruler, _scroll, _line ]) [self addSubview:view];
+  _play                  = [self button:@"play" action:@selector(playClicked:)];
+  _loop                  = [self button:@"loop" action:@selector(loopClicked:)];
+  for (NSView *view in @[ _headers, _ruler, _scroll, _line, _play, _loop ]) [self addSubview:view];
   NTTimelinePanel *__weak me = self;
   _keys                      = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
                                                                      handler:^(NSEvent *event) {
@@ -343,6 +347,20 @@ NTTimelineLook lookOf(NSView *view) {
 
 - (void)dealloc {
   [NSEvent removeMonitor:_keys];
+}
+
+// While it is down that is what goes on, and to stop it is what it does
+- (NSButton *)button:(NSString *)icon action:(SEL)action {
+  NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
+  [button setButtonType:NSButtonTypeToggle];
+  button.bordered              = NO;
+  button.imagePosition         = NSImageOnly;
+  button.image                 = ntActionIcon(icon);
+  button.alternateImage        = ntActionIcon(@"pause");
+  button.refusesFirstResponder = YES;  // the keys stay the canvas's
+  button.target                = self;
+  button.action                = action;
+  return button;
 }
 
 - (void)keysChanged:(NSEvent *)event {
@@ -390,6 +408,9 @@ NTTimelineLook lookOf(NSView *view) {
   const CGFloat ruler = self.rulerHeight, cells = std::max<CGFloat>(1, width - left),
                 below = std::max<CGFloat>(1, height - ruler);
   _line.frame         = NSMakeRect(kHeaders, 0, kLine, height);
+  const CGFloat y     = std::round(0.5 * (ruler - kPlay));
+  _play.frame         = NSMakeRect(4, y, kPlay, kPlay);
+  _loop.frame         = NSMakeRect(4 + kPlay, y, kPlay, kPlay);
   _ruler.frame        = NSMakeRect(left, 0, cells, ruler);
   _scroll.frame       = NSMakeRect(left, ruler, cells, below);
   _headers.frame      = NSMakeRect(0, ruler, kHeaders, _scroll.contentView.frame.size.height);
@@ -451,6 +472,42 @@ NTTimelineLook lookOf(NSView *view) {
   look.pointed        = _pointed;
   look.isPointedFixed = _isPointedFixed;
   return look;
+}
+
+- (void)setPlayer:(NTPlayer *)player {
+  _player = player;
+  [self playbackChanged];
+}
+
+- (void)playbackChanged {
+  typedef ShellPlayback::How How;
+  ShellPlayback *playback = _player.playback;
+  const bool isPlaying    = _player.isPlaying;
+  const auto show         = [&](NSButton *button, How how, NSString *name, NSString *key) {
+    const bool isThis         = isPlaying && playback->how() == how;
+    button.enabled            = playback != nullptr;
+    button.state              = isThis ? NSControlStateValueOn : NSControlStateValueOff;
+    button.accessibilityLabel = name;
+    button.toolTip = isThis     ? [NSString stringWithFormat:@"Stop (%@)", key]
+                     : playback ? [NSString stringWithFormat:@"%@ (%@), %g frames a second", name,
+                                                             key, playback->rate()]
+                                : name;
+  };
+  show(_play, How::Once, @"Play", @"P");
+  show(_loop, How::Loop, @"Loop", @"L");
+  _ruler.needsDisplay = YES;
+}
+- (void)playClicked:(id)sender {
+  [_player play:ShellPlayback::How::Once];
+  [self playbackChanged];
+}
+- (void)loopClicked:(id)sender {
+  [_player play:ShellPlayback::How::Loop];
+  [self playbackChanged];
+}
+
+- (ShellPlayback::Range)range {
+  return _player.playback ? _player.playback->range() : ShellPlayback::Range();
 }
 
 - (NSPopover *)opacity {
@@ -524,6 +581,14 @@ NTTimelineLook lookOf(NSView *view) {
   if (!_timeline) return;
   _row    = _timeline->currentRow();
   _column = _timeline->currentColumn();
+  // (as it plays a page at a time, and not a frame at each)
+  if (_player.isPlaying) {
+    const NSRect seen = self.seen;
+    const CGFloat x   = _places.x(_row);
+    if (x < NSMinX(seen) || x + _places.frameWidth > NSMaxX(seen))
+      [self scrollTo:NSMakePoint(x, NSMinY(seen))];
+    return;
+  }
   [self revealRow:_row column:std::max(0, _column)];
 }
 
@@ -608,7 +673,7 @@ NTTimelineLook lookOf(NSView *view) {
   if (event && _onionSkin && _timeline) {
     const OnRuler at = [self onRuler:event row:&row];
     isFixed          = at == OnRuler::Fixed;
-    if (at == OnRuler::Numbers || row < 0)
+    if (at == OnRuler::Numbers || at == OnRuler::Range || row < 0)
       row = -1;
     else if (row == _timeline->currentRow()) {
       advice = @"Double Click to Toggle Onion Skin";
@@ -633,7 +698,8 @@ NTTimelineLook lookOf(NSView *view) {
   if (!_onionSkin || !_timeline) return nil;
   int row;
   const OnRuler at = [self onRuler:event row:&row];
-  if (at != OnRuler::Numbers && row != _timeline->currentRow())
+  _menuRow         = std::max(0, row);
+  if ((at == OnRuler::Fixed || at == OnRuler::Moving) && row != _timeline->currentRow())
     for (const ShellOnionMark &mark : _onionSkin->marks())
       if (mark.row == row && mark.isFixed == (at == OnRuler::Fixed)) {
         NTOnionOpacity *opacity = [[NTOnionOpacity alloc] initWithSkin:_onionSkin mark:mark];
@@ -665,18 +731,25 @@ NTTimelineLook lookOf(NSView *view) {
     return std::min(std::max(0, self->_places.columnAt(p.y)), self->_places.layers - 1);
   };
   ShellTimeline::Grip grip = ShellTimeline::Grip::Cell;
-  bool isOnMarks           = false;
+  typedef ShellTimelineLayout::OnRuler OnRuler;
+  bool isOnMarks = false, isOnRange = false;
   if (isOnRuler) {
     int row;
-    const auto at = [self onRuler:event row:&row];
-    if (_onionSkin && at != ShellTimelineLayout::OnRuler::Numbers) {
+    const OnRuler at = [self onRuler:event row:&row];
+    if (_onionSkin && (at == OnRuler::Fixed || at == OnRuler::Moving)) {
       if (row == _timeline->currentRow() && event.clickCount == 2)
         return _onionSkin->setOn(!_onionSkin->isOn());
-      isOnMarks = _onionSkin->press(row, at == ShellTimelineLayout::OnRuler::Fixed);
+      isOnMarks = _onionSkin->press(row, at == OnRuler::Fixed);
     }
-    if (!isOnMarks) _timeline->setCurrentRow(rowAt(event));
+    isOnRange = at == OnRuler::Range && !self.range.isEmpty() && _player.playback->press(row);
+    if (!isOnMarks && !isOnRange) {
+      // (to go somewhere is not to be taken along)
+      [_player stop];
+      _timeline->setCurrentRow(rowAt(event));
+    }
     [self pointAt:nil];
   } else {
+    [_player stop];
     ShellTimeline::Keys keys;
     keys.shift      = (event.modifierFlags & NSEventModifierFlagShift) != 0;
     keys.command    = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
@@ -710,6 +783,9 @@ NTTimelineLook lookOf(NSView *view) {
       if (isOnMarks) {
         if (_onionSkin) _onionSkin->drag(row);
         [self revealRow:row];
+      } else if (isOnRange) {
+        if (_player.playback) _player.playback->drag(row);
+        [self revealRow:row];
       } else if (isOnRuler)
         _timeline->setCurrentRow(row);
       else {
@@ -724,6 +800,7 @@ NTTimelineLook lookOf(NSView *view) {
   }
   [NSEvent stopPeriodicEvents];
   if (isOnMarks && _onionSkin) _onionSkin->release();
+  if (isOnRange && _player.playback) _player.playback->release();
   if (isOnRuler || !_timeline) return;
   _timeline->release();
   if (grip == ShellTimeline::Grip::Cell) return;

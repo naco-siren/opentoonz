@@ -12,6 +12,7 @@ set(HEADERS
     ntoptionsbar.h
     ntpalettepanel.h
     ntpicture.h
+    ntplayer.h
     ntslider.h
     ntstrings.h
     nttilerenderer.h
@@ -32,6 +33,7 @@ set(SOURCES
     ntoptionsbar.mm
     ntpalettepanel.mm
     ntpicture.mm
+    ntplayer.mm
     ntslider.mm
     nttilerenderer.mm
     nttimelinepanel.mm
@@ -51,6 +53,9 @@ set_source_files_properties(${ICONS} PROPERTIES
 set(_xsheet ${CMAKE_CURRENT_SOURCE_DIR}/../../../stuff/config/qss/Default/imgs/white/xsheet)
 set(TIMELINE_ICONS ${_xsheet}/x_prev_eye_on.svg ${_xsheet}/x_prev_eye_off.svg
     ${_xsheet}/x_lock_on.svg ${_xsheet}/x_lock_off.svg)
+set(_actions ${CMAKE_CURRENT_SOURCE_DIR}/../toonz/icons/dark/actions/16x16)
+list(APPEND TIMELINE_ICONS ${_actions}/play.svg ${_actions}/loop.svg
+    ${_actions}/pause.svg)
 set_source_files_properties(${TIMELINE_ICONS} PROPERTIES
     MACOSX_PACKAGE_LOCATION Resources/icons/timeline)
 

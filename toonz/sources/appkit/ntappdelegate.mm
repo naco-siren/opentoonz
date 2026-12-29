@@ -17,6 +17,7 @@
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
 #include "shell/shellpalette.h"
+#include "shell/shellplayback.h"
 #include "shell/shelltext.h"
 #include "shell/shellcommands.h"
 #include "shell/shellonionskin.h"
@@ -190,6 +191,8 @@ struct Shell {
   std::unique_ptr<ShellTimeline> _timeline;
   std::unique_ptr<ShellCommands> _commands;
   std::unique_ptr<ShellOnionSkin> _onionSkin;
+  std::unique_ptr<ShellPlayback> _playback;
+  NTPlayer *_player;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
@@ -373,6 +376,10 @@ struct Shell {
   [self add:@"Next Frame" action:@selector(nextFrame:) key:@"." flags:shift to:go];
   [self add:@"Previous Column" action:@selector(previousColumn:) key:@"" flags:0 to:go];
   [self add:@"Next Column" action:@selector(nextColumn:) key:@"" flags:0 to:go];
+  [go addItem:NSMenuItem.separatorItem];
+  typedef ShellPlayback::How How;
+  [self add:@"Play" action:@selector(play:) key:@"p" flags:0 to:go].tag = int(How::Once);
+  [self add:@"Loop" action:@selector(play:) key:@"l" flags:0 to:go].tag = int(How::Loop);
 
   NSMenu *tools = [self addMenu:@"Tools" to:bar];
   for (const NTTool &tool : ntTools()) {
@@ -408,6 +415,12 @@ struct Shell {
   } else if (item.action == @selector(useGesture:)) {
     const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
     item.state           = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
+  } else if (item.action == @selector(play:)) {
+    const bool isThis = _player.isPlaying && int(_playback->how()) == item.tag;
+    item.state        = isThis ? NSControlStateValueOn : NSControlStateValueOff;
+    return _playback != nullptr;
+  } else if (item.action == @selector(removeMarkers:)) {
+    return _playback && !_playback->range().isEmpty();
   } else if (item.action == @selector(toggleOnionSkin:) ||
              item.action == @selector(extendOnionSkin:) ||
              item.action == @selector(clearOnionSkin:)) {
@@ -494,7 +507,15 @@ struct Shell {
   _timelinePanel.menu = cells;
   _onionSkin.reset(new ShellOnionSkin(_shell->app, [line] { [line onionSkinChanged]; }));
   _timelinePanel.onionSkin = _onionSkin.get();
+  _playback.reset(new ShellPlayback(_shell->app, [line] { [line playbackChanged]; }));
+  _player                  = [[NTPlayer alloc] initWithCanvas:_canvas];
+  _player.playback         = _playback.get();
+  _timelinePanel.player    = _player;
   NSMenu *ruler            = [[NSMenu alloc] initWithTitle:@"Frames"];
+  [self add:@"Set Start Marker" action:@selector(setStartMarker:) key:@"" flags:0 to:ruler];
+  [self add:@"Set Stop Marker" action:@selector(setStopMarker:) key:@"" flags:0 to:ruler];
+  [self add:@"Remove Markers" action:@selector(removeMarkers:) key:@"" flags:0 to:ruler];
+  [ruler addItem:NSMenuItem.separatorItem];
   [self addOnionSkin:ruler];
   _timelinePanel.rulerMenu = ruler;
   [_window makeFirstResponder:_canvas];
@@ -643,6 +664,9 @@ struct Shell {
   _options.reset();
   _palettePanel.palette = nullptr;
   _palette.reset();
+  _player.playback = nullptr;
+  [_timelinePanel playbackChanged];
+  _playback.reset();
   _timelinePanel.onionSkin = nullptr;
   _onionSkin.reset();
   _timelinePanel.timeline = nullptr;
@@ -769,7 +793,21 @@ struct Shell {
   _shell->viewport.setGesture(kGestures[sender.tag].gesture);
 }
 
+- (void)play:(NSMenuItem *)item {
+  [_player play:ShellPlayback::How(item.tag)];
+}
+- (void)setStartMarker:(id)sender {
+  if (_playback) _playback->setFrom(_timelinePanel.menuRow);
+}
+- (void)setStopMarker:(id)sender {
+  if (_playback) _playback->setTo(_timelinePanel.menuRow);
+}
+- (void)removeMarkers:(id)sender {
+  if (_playback) _playback->clearRange();
+}
+
 - (void)stepFrame:(int)by {
+  [_player stop];
   _shell->document.stepFrame(by);
 }
 - (void)stepColumn:(int)by {

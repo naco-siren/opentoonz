@@ -46,12 +46,16 @@ struct ShellTimelineLayout {
   // the current one; and then the numbers.
 
   double markHeight = 18;  //!< Of both lines; 0 if there are none.
+  //! Of the ends of the range that is played, along the upper edge of the
+  //! numbers. Without a range there is nothing there to take hold of.
+  double rangeHeight = 7;
 
-  enum class OnRuler { Numbers, Fixed, Moving };
+  enum class OnRuler { Numbers, Range, Fixed, Moving };
   OnRuler onRulerAt(double y) const {
-    return y >= markHeight        ? OnRuler::Numbers
-           : y < 0.5 * markHeight ? OnRuler::Fixed
-                                  : OnRuler::Moving;
+    return y >= markHeight + rangeHeight ? OnRuler::Numbers
+           : y >= markHeight             ? OnRuler::Range
+           : y < 0.5 * markHeight        ? OnRuler::Fixed
+                                         : OnRuler::Moving;
   }
 
   // What the pointer takes hold of. Along the upper edge of the cells that are
