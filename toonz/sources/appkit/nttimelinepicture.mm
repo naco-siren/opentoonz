@@ -5,6 +5,7 @@
 
 #import "ntstrings.h"
 
+#include "toonz/preferences.h"
 #include "toonz/txshlevel.h"
 #include "toonz/txshleveltypes.h"
 
@@ -389,9 +390,97 @@ void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline
   CGContextRestoreGState(context);
 }
 
+namespace {
+
+// RowArea::drawOnionSkinSelection(): the colours are those of the drawings that
+// shine through. A mark whose opacity somebody chose is darker.
+void drawMarks(CGContextRef context, CGRect bounds, CGFloat left, const ShellTimeline &timeline,
+               const ShellTimelineLayout &layout, const NTTimelineLook &look,
+               const NTOnionLook &onion) {
+  TPixel32 front, back;
+  bool isInkOnly;
+  Preferences::instance()->getOnionData(front, back, isInkOnly);
+  const auto colorOf = [](const TPixel32 &p, CGFloat by) {
+    return Color{by * p.r / 255, by * p.g / 255, by * p.b / 255, 1};
+  };
+  const Color fixed = look.isDark ? Color{0, 0.85, 0.85, 1} : Color{0, 0.6, 0.93, 1};
+  const auto dark   = [](Color c) { return Color{0.5 * c.r, 0.5 * c.g, 0.5 * c.b, c.a}; };
+  const auto edge   = [&](const Color &c) { return look.isDark ? c : dark(c); };
+  const int current = timeline.currentRow();
+  const auto x      = [&](int row) {
+    return bounds.origin.x + layout.x(row) - left + 0.5 * layout.frameWidth;
+  };
+  const CGFloat above = 0.25 * layout.markHeight, below = 0.72 * layout.markHeight;
+
+  fill(context, ink(look, 0.06), bounds);
+  // from the first to the last of those that go with the current frame
+  int first = current, last = current;
+  for (const ShellOnionMark &mark : onion.marks)
+    if (!mark.isFixed) first = std::min(first, mark.row), last = std::max(last, mark.row);
+  const auto line = [&](int from, int to, const Color &color) {
+    if (from == to) return;
+    const CGFloat dashes[] = {3, 2};
+    CGContextSetLineDash(context, 0, dashes, onion.isOn ? 0 : 2);
+    setStroke(context, onion.isOn ? color : ink(look, 0.45));
+    CGContextMoveToPoint(context, x(from), below);
+    CGContextAddLineToPoint(context, x(to), below);
+    CGContextStrokePath(context);
+    CGContextSetLineDash(context, 0, nullptr, 0);
+  };
+  CGContextSetLineWidth(context, 1);
+  line(first, current, edge(colorOf(back, 1)));
+  line(current, last, edge(colorOf(front, 1)));
+
+  const auto dot = [&](CGFloat cx, CGFloat cy, const Color *inside, const Color &around) {
+    const CGRect rect = CGRectMake(cx - 3.5, cy - 3.5, 7, 7);
+    if (inside) {
+      setFill(context, *inside);
+      CGContextFillEllipseInRect(context, rect);
+    }
+    setStroke(context, around);
+    CGContextStrokeEllipseInRect(context, CGRectInset(rect, 0.5, 0.5));
+  };
+  for (const ShellOnionMark &mark : onion.marks) {
+    // (the drawing of the current frame does not shine through itself)
+    if (mark.row == current || x(mark.row) < bounds.origin.x - layout.frameWidth ||
+        x(mark.row) > CGRectGetMaxX(bounds) + layout.frameWidth)
+      continue;
+    const Color color  = mark.isFixed ? fixed : colorOf(mark.row < current ? back : front, 1);
+    const Color inside = mark.isAutomatic ? color : dark(color);
+    dot(x(mark.row), mark.isFixed ? above : below, onion.isOn ? &inside : nullptr, edge(color));
+  }
+
+  // the current frame: what is before it and what comes after
+  const CGFloat radius = 5;
+  for (bool isFront : {false, true}) {
+    const Color color = colorOf(isFront ? front : back, 1);
+    CGContextAddArc(context, x(current), below, radius, 0.5 * M_PI, 1.5 * M_PI, isFront);
+    CGContextClosePath(context);
+    setFill(context, {color.r, color.g, color.b, onion.isOn ? 0.6 : 0.2});
+    setStroke(context, edge(color));
+    CGContextDrawPath(context, kCGPathFillStroke);
+  }
+
+  if (onion.pointed >= 0 && onion.pointed != current)
+    dot(x(onion.pointed), onion.isPointedFixed ? above : below, nullptr, accent(look, 1));
+}
+
+}  // namespace
+
 void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
                          const ShellTimeline &timeline, const ShellTimelineLayout &layout,
-                         const NTTimelineLook &look) {
+                         const NTTimelineLook &look, const NTOnionLook &onion) {
+  if (layout.markHeight > 0) {
+    CGRect marks      = bounds;
+    marks.size.height = layout.markHeight;
+    CGContextSaveGState(context);
+    CGContextClipToRect(context, marks);
+    drawMarks(context, marks, left, timeline, layout, look, onion);
+    CGContextRestoreGState(context);
+  }
+  CGContextSaveGState(context);
+  CGContextTranslateCTM(context, 0, layout.markHeight);
+  bounds.size.height -= layout.markHeight;
   const CGFloat height = bounds.size.height, baseline = height - 6;
   const auto x = [&](int row) { return bounds.origin.x + layout.x(row) - left; };
   // (one number is as wide as two frames)
@@ -417,5 +506,6 @@ void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
   const CGFloat width = widthOf(number), room = std::max<CGFloat>(layout.frameWidth, width + 6);
   fill(context, accent(look, 1), CGRectMake(x(current), 2, room, height - 2));
   draw(context, number, {1, 1, 1, 1}, x(current) + 0.5 * (room - width), baseline);
+  CGContextRestoreGState(context);
   CGContextRestoreGState(context);
 }

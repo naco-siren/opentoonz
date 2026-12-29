@@ -1,8 +1,11 @@
 #import "nttimelinepanel.h"
 
 #import "nticons.h"
+#import "ntonionopacity.h"
 #import "ntstrings.h"
 #import "nttimelinepicture.h"
+
+#include "toonz/preferences.h"
 
 #include <algorithm>
 #include <cmath>
@@ -34,6 +37,9 @@ NTTimelineLook lookOf(NSView *view) {
 - (void)scroll:(NSEvent *)event;
 - (NSCursor *)cursorFor:(NSEvent *)event;
 - (NSMenu *)menuAt:(NSPoint)point;  // of the cells
+- (NSMenu *)rulerMenuFor:(NSEvent *)event;
+- (void)pointAt:(NSEvent *)event;  // on the ruler; nil: no longer
+@property(nonatomic, readonly) NTOnionLook onionLook;
 // What the timeline says of it, asked for once after each change of the cells:
 // for that it looks at all of them.
 - (ShellTimelineLayer)layerAt:(int)column;
@@ -97,13 +103,33 @@ NTTimelineLook lookOf(NSView *view) {
 - (void)drawRect:(NSRect)dirty {
   if (_panel.timeline)
     ntDrawTimelineRuler(NSGraphicsContext.currentContext.CGContext, self.bounds,
-                        NSMinX(_panel.seen), *_panel.timeline, _panel.places, lookOf(self));
+                        NSMinX(_panel.seen), *_panel.timeline, _panel.places, lookOf(self),
+                        _panel.onionLook);
 }
 - (void)viewDidChangeEffectiveAppearance {
   self.needsDisplay = YES;
 }
 - (void)mouseDown:(NSEvent *)event {
   [_panel followFrom:event onRuler:YES];
+}
+- (NSMenu *)menuForEvent:(NSEvent *)event {
+  return [_panel rulerMenuFor:event];
+}
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (self.trackingAreas.count) return;
+  [self addTrackingArea:[[NSTrackingArea alloc]
+                            initWithRect:NSZeroRect
+                                 options:NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited |
+                                         NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
+                                   owner:self
+                                userInfo:nil]];
+}
+- (void)mouseMoved:(NSEvent *)event {
+  [_panel pointAt:event];
+}
+- (void)mouseExited:(NSEvent *)event {
+  [_panel pointAt:nil];
 }
 - (void)scrollWheel:(NSEvent *)event {
   [_panel scroll:event];
@@ -257,6 +283,9 @@ NTTimelineLook lookOf(NSView *view) {
   NSBox *_line;
   int _row, _column;  // the current ones, as far as they were followed
   std::map<int, ShellTimelineLayer> _layers;
+  int _pointed;  // the frame whose mark the pointer is at, or -1
+  BOOL _isPointedFixed;
+  NTOnionOpacity *__weak _opacity;
   id _keys;  // who is told of the command key: the canvas has the focus
 }
 
@@ -264,8 +293,9 @@ NTTimelineLook lookOf(NSView *view) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if (!(self = [super initWithFrame:frame])) return nil;
-  _row = _column = -1;
-  _rows          = [NSMutableArray array];
+  _row = _column = _pointed = -1;
+  _rows                     = [NSMutableArray array];
+  if (!Preferences::instance()->isOnionSkinEnabled()) _places.markHeight = 0;
 
   _cells                       = [[NTTimelineCells alloc] initWithFrame:NSZeroRect];
   _cells.panel                 = self;
@@ -336,12 +366,16 @@ NTTimelineLook lookOf(NSView *view) {
   return _scroll.contentView.bounds;
 }
 
+- (CGFloat)rulerHeight {
+  return kNTRulerHeight + _places.markHeight;
+}
+
 - (CGFloat)height {
   const CGFloat scroller = _scroll.scrollerStyle == NSScrollerStyleLegacy
                                ? [NSScroller scrollerWidthForControlSize:NSControlSizeSmall
                                                            scrollerStyle:NSScrollerStyleLegacy]
                                : 0;
-  return kNTRulerHeight + kLayers * _places.layerHeight + scroller;
+  return self.rulerHeight + kLayers * _places.layerHeight + scroller;
 }
 
 - (void)setFrameSize:(NSSize)size {
@@ -353,12 +387,12 @@ NTTimelineLook lookOf(NSView *view) {
   if (!_line) return;
   const CGFloat width = self.bounds.size.width, height = self.bounds.size.height;
   const CGFloat left  = kHeaders + kLine;
-  const CGFloat cells = std::max<CGFloat>(1, width - left),
-                below = std::max<CGFloat>(1, height - kNTRulerHeight);
+  const CGFloat ruler = self.rulerHeight, cells = std::max<CGFloat>(1, width - left),
+                below = std::max<CGFloat>(1, height - ruler);
   _line.frame         = NSMakeRect(kHeaders, 0, kLine, height);
-  _ruler.frame        = NSMakeRect(left, 0, cells, kNTRulerHeight);
-  _scroll.frame       = NSMakeRect(left, kNTRulerHeight, cells, below);
-  _headers.frame = NSMakeRect(0, kNTRulerHeight, kHeaders, _scroll.contentView.frame.size.height);
+  _ruler.frame        = NSMakeRect(left, 0, cells, ruler);
+  _scroll.frame       = NSMakeRect(left, ruler, cells, below);
+  _headers.frame      = NSMakeRect(0, ruler, kHeaders, _scroll.contentView.frame.size.height);
   [self fit];
   [self showLayers];
 }
@@ -385,6 +419,7 @@ NTTimelineLook lookOf(NSView *view) {
     const int row = _timeline->currentRow(), column = _timeline->currentColumn();
     // (that is also said when it is the same one)
     if (row == _row && column == _column) break;
+    if (row != _row) [_opacity close];  // (its mark may have gone with it)
     [self fit];
     [self reveal];
     _ruler.needsDisplay = YES;
@@ -395,6 +430,31 @@ NTTimelineLook lookOf(NSView *view) {
     _cells.needsDisplay = YES;
     break;
   }
+}
+
+- (void)setOnionSkin:(ShellOnionSkin *)skin {
+  [_opacity close];
+  _onionSkin = skin;
+  [self onionSkinChanged];
+}
+
+- (void)onionSkinChanged {
+  _ruler.needsDisplay = YES;
+  [_opacity marksChanged];
+}
+
+- (NTOnionLook)onionLook {
+  NTOnionLook look;
+  if (!_onionSkin) return look;
+  look.marks          = _onionSkin->marks();
+  look.isOn           = _onionSkin->isOn();
+  look.pointed        = _pointed;
+  look.isPointedFixed = _isPointedFixed;
+  return look;
+}
+
+- (NSPopover *)opacity {
+  return _opacity;
 }
 
 - (void)showAll {
@@ -440,6 +500,14 @@ NTTimelineLook lookOf(NSView *view) {
   if (NSEqualPoints(at, clip.bounds.origin)) return;
   [clip scrollToPoint:at];
   [_scroll reflectScrolledClipView:clip];
+}
+
+- (void)revealRow:(int)row {
+  const NSRect seen = self.seen;
+  const CGFloat x   = _places.x(row);
+  [self scrollTo:NSMakePoint(
+                     std::min(std::max(NSMinX(seen), x + _places.frameWidth - seen.size.width), x),
+                     NSMinY(seen))];
 }
 
 // No farther than it takes
@@ -525,6 +593,59 @@ NTTimelineLook lookOf(NSView *view) {
   return self.menu;
 }
 
+// Which frame, and where on the ruler
+- (ShellTimelineLayout::OnRuler)onRuler:(NSEvent *)event row:(int *)row {
+  *row = _places.rowAt([_cells convertPoint:event.locationInWindow fromView:nil].x);
+  return _places.onRulerAt([_ruler convertPoint:event.locationInWindow fromView:nil].y);
+}
+
+// A click there would set or take away a mark: shown before it is done
+- (void)pointAt:(NSEvent *)event {
+  typedef ShellTimelineLayout::OnRuler OnRuler;
+  int row          = -1;
+  BOOL isFixed     = NO;
+  NSString *advice = nil;
+  if (event && _onionSkin && _timeline) {
+    const OnRuler at = [self onRuler:event row:&row];
+    isFixed          = at == OnRuler::Fixed;
+    if (at == OnRuler::Numbers || row < 0)
+      row = -1;
+    else if (row == _timeline->currentRow()) {
+      advice = @"Double Click to Toggle Onion Skin";
+      row    = -1;
+    } else {
+      advice = isFixed ? @"Fixed Onion Skin Toggle" : @"Relative Onion Skin Toggle";
+      if (_onionSkin->hasMark(row, isFixed))
+        advice = [advice stringByAppendingString:@"\nRight-click to adjust opacity"];
+    }
+  }
+  if (_ruler.toolTip != advice && ![_ruler.toolTip isEqualToString:advice]) _ruler.toolTip = advice;
+  if (row == _pointed && isFixed == _isPointedFixed) return;
+  _pointed            = row;
+  _isPointedFixed     = isFixed;
+  _ruler.needsDisplay = YES;
+}
+
+// At a mark how much is seen of it, elsewhere the menu
+- (NSMenu *)rulerMenuFor:(NSEvent *)event {
+  typedef ShellTimelineLayout::OnRuler OnRuler;
+  [_opacity close];
+  if (!_onionSkin || !_timeline) return nil;
+  int row;
+  const OnRuler at = [self onRuler:event row:&row];
+  if (at != OnRuler::Numbers && row != _timeline->currentRow())
+    for (const ShellOnionMark &mark : _onionSkin->marks())
+      if (mark.row == row && mark.isFixed == (at == OnRuler::Fixed)) {
+        NTOnionOpacity *opacity = [[NTOnionOpacity alloc] initWithSkin:_onionSkin mark:mark];
+        _opacity                = opacity;
+        const NSRect dot = NSMakeRect(_places.x(row) - NSMinX(self.seen), 0, _places.frameWidth,
+                                      _places.markHeight);
+        [opacity showRelativeToRect:dot ofView:_ruler preferredEdge:NSRectEdgeMinY];
+        return nil;
+      }
+  return _rulerMenu;
+}
+
 - (void)chooseLayer:(int)column {
   if (_timeline) _timeline->setCurrentColumn(column);
 }
@@ -544,9 +665,18 @@ NTTimelineLook lookOf(NSView *view) {
     return std::min(std::max(0, self->_places.columnAt(p.y)), self->_places.layers - 1);
   };
   ShellTimeline::Grip grip = ShellTimeline::Grip::Cell;
-  if (isOnRuler)
-    _timeline->setCurrentRow(rowAt(event));
-  else {
+  bool isOnMarks           = false;
+  if (isOnRuler) {
+    int row;
+    const auto at = [self onRuler:event row:&row];
+    if (_onionSkin && at != ShellTimelineLayout::OnRuler::Numbers) {
+      if (row == _timeline->currentRow() && event.clickCount == 2)
+        return _onionSkin->setOn(!_onionSkin->isOn());
+      isOnMarks = _onionSkin->press(row, at == ShellTimelineLayout::OnRuler::Fixed);
+    }
+    if (!isOnMarks) _timeline->setCurrentRow(rowAt(event));
+    [self pointAt:nil];
+  } else {
     ShellTimeline::Keys keys;
     keys.shift      = (event.modifierFlags & NSEventModifierFlagShift) != 0;
     keys.command    = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
@@ -577,7 +707,10 @@ NTTimelineLook lookOf(NSView *view) {
     const int newRow = rowAt(last), newColumn = columnAt(last);
     if (newRow != row || newColumn != column) {
       row = newRow, column = newColumn;
-      if (isOnRuler)
+      if (isOnMarks) {
+        if (_onionSkin) _onionSkin->drag(row);
+        [self revealRow:row];
+      } else if (isOnRuler)
         _timeline->setCurrentRow(row);
       else {
         _timeline->drag(row, std::min(column, _timeline->columnCount()));
@@ -590,6 +723,7 @@ NTTimelineLook lookOf(NSView *view) {
     if (next.type == NSEventTypeLeftMouseUp) break;
   }
   [NSEvent stopPeriodicEvents];
+  if (isOnMarks && _onionSkin) _onionSkin->release();
   if (isOnRuler || !_timeline) return;
   _timeline->release();
   if (grip == ShellTimeline::Grip::Cell) return;

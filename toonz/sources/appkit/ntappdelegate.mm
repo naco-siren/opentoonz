@@ -19,6 +19,7 @@
 #include "shell/shellpalette.h"
 #include "shell/shelltext.h"
 #include "shell/shellcommands.h"
+#include "shell/shellonionskin.h"
 #include "shell/shelltimeline.h"
 #include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
@@ -188,6 +189,7 @@ struct Shell {
   std::unique_ptr<ShellPalette> _palette;
   std::unique_ptr<ShellTimeline> _timeline;
   std::unique_ptr<ShellCommands> _commands;
+  std::unique_ptr<ShellOnionSkin> _onionSkin;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
@@ -267,6 +269,36 @@ struct Shell {
   [self add:@"Duplicate Drawing" command:"MI_Duplicate" key:@"d" flags:0 to:menu];
 }
 
+// Those of the menu of the Qt application's ruler, and the key of its main one
+- (void)addOnionSkin:(NSMenu *)menu {
+  [self add:@"Onion Skin Toggle" action:@selector(toggleOnionSkin:) key:@"/" flags:0 to:menu];
+  [self add:@"Extend Onion Skin To Scene"
+      action:@selector(extendOnionSkin:)
+         key:@""
+       flags:0
+          to:menu];
+  [menu addItem:NSMenuItem.separatorItem];
+  typedef ShellOnionSkin::Which Which;
+  [self add:@"Clear All Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::All);
+  [self add:@"Clear All Fixed Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::Fixed);
+  [self add:@"Clear All Relative Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::Moving);
+}
+
 - (void)makeMenus {
   const NSEventModifierFlags command = NSEventModifierFlagCommand;
   const NSEventModifierFlags shift   = NSEventModifierFlagShift;
@@ -326,6 +358,8 @@ struct Shell {
     item.tag         = &way - kGestures;
   }
   [view addItem:NSMenuItem.separatorItem];
+  [self addOnionSkin:[self addMenu:@"Onion Skin" to:view]];
+  [view addItem:NSMenuItem.separatorItem];
   [self add:@"Enter Full Screen"
       action:@selector(toggleFullScreen:)
          key:@"f"
@@ -374,6 +408,10 @@ struct Shell {
   } else if (item.action == @selector(useGesture:)) {
     const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
     item.state           = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
+  } else if (item.action == @selector(toggleOnionSkin:) ||
+             item.action == @selector(extendOnionSkin:) ||
+             item.action == @selector(clearOnionSkin:)) {
+    return [self validateOnionSkin:item];
   } else if (const char *command = [self commandOf:item])
     return _commands && _commands->isEnabled(command);
   return YES;
@@ -454,6 +492,11 @@ struct Shell {
   [cells addItem:NSMenuItem.separatorItem];
   [self addCells:cells];
   _timelinePanel.menu = cells;
+  _onionSkin.reset(new ShellOnionSkin(_shell->app, [line] { [line onionSkinChanged]; }));
+  _timelinePanel.onionSkin = _onionSkin.get();
+  NSMenu *ruler            = [[NSMenu alloc] initWithTitle:@"Frames"];
+  [self addOnionSkin:ruler];
+  _timelinePanel.rulerMenu = ruler;
   [_window makeFirstResponder:_canvas];
   [_window center];
   [self recall];
@@ -600,6 +643,8 @@ struct Shell {
   _options.reset();
   _palettePanel.palette = nullptr;
   _palette.reset();
+  _timelinePanel.onionSkin = nullptr;
+  _onionSkin.reset();
   _timelinePanel.timeline = nullptr;
   _commands.reset();
   _timeline.reset();
@@ -645,6 +690,31 @@ struct Shell {
 }
 - (void)redoLast:(id)sender {
   if (!_shell->document.redo()) NSBeep();
+}
+
+- (BOOL)validateOnionSkin:(NSMenuItem *)item {
+  if (!_onionSkin || !Preferences::instance()->isOnionSkinEnabled()) return NO;
+  const bool isToggle = item.action == @selector(toggleOnionSkin:);
+  if (isToggle || item.action == @selector(extendOnionSkin:)) {
+    const bool isOn = isToggle ? _onionSkin->isOn() : _onionSkin->isWholeScene();
+    item.state      = isOn ? NSControlStateValueOn : NSControlStateValueOff;
+    return YES;
+  }
+  const auto which = ShellOnionSkin::Which(item.tag);
+  for (const ShellOnionMark &mark : _onionSkin->marks())
+    if (which == ShellOnionSkin::Which::All ||
+        mark.isFixed == (which == ShellOnionSkin::Which::Fixed))
+      return YES;
+  return NO;
+}
+- (void)toggleOnionSkin:(id)sender {
+  if (_onionSkin) _onionSkin->setOn(!_onionSkin->isOn());
+}
+- (void)extendOnionSkin:(id)sender {
+  if (_onionSkin) _onionSkin->setWholeScene(!_onionSkin->isWholeScene());
+}
+- (void)clearOnionSkin:(NSMenuItem *)item {
+  if (_onionSkin) _onionSkin->clear(ShellOnionSkin::Which(item.tag));
 }
 
 - (const char *)commandOf:(NSMenuItem *)item {

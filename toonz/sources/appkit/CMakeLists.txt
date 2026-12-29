@@ -8,6 +8,7 @@ set(HEADERS
     ntcolorwheel.h
     nticons.h
     ntmainview.h
+    ntonionopacity.h
     ntoptionsbar.h
     ntpalettepanel.h
     ntpicture.h
@@ -27,6 +28,7 @@ set(SOURCES
     ntcolorwheel.mm
     nticons.mm
     ntmainview.mm
+    ntonionopacity.mm
     ntoptionsbar.mm
     ntpalettepanel.mm
     ntpicture.mm
