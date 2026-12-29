@@ -160,7 +160,7 @@ def run(a: argparse.Namespace) -> int:
             print("times: NOT RUN, the screen is locked", flush=True)
             bad += 1
         else:
-            bad += native(app, out, "--alone", "--ratio", 1, "--window", "1780x980", app, out,
+            bad += native(app, out, "--alone", "--ratio", 1, "--window", "1640x780", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
     left = subprocess.run(["pgrep", "-lx", "NextToonz(Native)?"], capture_output=True, text=True).stdout
     if left:

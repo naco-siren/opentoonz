@@ -65,7 +65,7 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 |---|---|---|
 | `start` | 原样启动（不插驱动），三个场景各开 20 秒，拍下整个屏幕 | 到时间还在，由脚本结束 |
 | `cases` | `native.py --check` 的各例和 `cases_native/` 的各份步骤 | 与记录相同；与以前某次的结果逐像素、逐字节相同（`compare.py`） |
-| `times` | `cases_shell/times.steps`：画笔、拖选项、平移、缩放、换帧、播放；画布固定 1780×956，两种屏都放得下 | 只报数 |
+| `times` | `cases_shell/times.steps`：画笔、拖选项、平移、缩放、换帧、播放；画布固定 1640×756，整个窗口两种屏都放得下（2026-12-29 之前是 1780×956，那时下面没有时间轴） | 只报数 |
 | `qt` | Qt 应用的 35 条记录（`drive.py --check`） | 逐字节相同 |
 | `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
