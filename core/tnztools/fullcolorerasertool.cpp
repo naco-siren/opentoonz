@@ -1099,9 +1099,11 @@ void FullColorEraserTool::leftButtonUp(const TPointD &pos,
         delete stroke;
         return;
       }
-      TFrameId frameId = getCurrentFid();
+      // (not m_level, which is of the time when the tool was chosen)
+      TXshSimpleLevelP simLevel = app->getCurrentLevel()->getSimpleLevel();
+      TFrameId frameId          = getCurrentFid();
       eraseStroke(ri, stroke, m_eraseType.getValue(), m_invertOption.getValue(),
-                  /*m_multi.getValue(),*/ m_level, frameId);
+                  /*m_multi.getValue(),*/ simLevel, frameId);
       notifyImageChanged();
       if (m_invertOption.getValue())
         invalidate();
@@ -1154,7 +1156,7 @@ void FullColorEraserTool::leftButtonUp(const TPointD &pos,
         TFrameId frameId          = getFrameId();
         eraseStroke(ri, stroke, m_eraseType.getValue(),
                     m_invertOption.getValue(),
-                    /*m_multi.getValue(),*/ m_level, frameId);
+                    /*m_multi.getValue(),*/ simLevel, frameId);
         notifyImageChanged();
         if (m_invertOption.getValue())
           invalidate();
@@ -1251,7 +1253,7 @@ void FullColorEraserTool::leftButtonDoubleClick(const TPointD &pos,
     TXshSimpleLevelP simLevel = level->getSimpleLevel();
     TFrameId frameId          = getFrameId();
     eraseStroke(ri, stroke, m_eraseType.getValue(), m_invertOption.getValue(),
-                /*m_multi.getValue(),*/ m_level, frameId);
+                /*m_multi.getValue(),*/ simLevel, frameId);
     notifyImageChanged();
     if (m_invertOption.getValue())
       invalidate();
@@ -1445,8 +1447,7 @@ void FullColorEraserTool::onImageChanged() {
     if (m_eraseType.getValue() != FREEHANDERASE &&
         m_eraseType.getValue() != POLYLINEERASE &&
         m_eraseType.getValue() != MULTIARCERASE) {
-      assert(!m_selectingRect.isEmpty());
-      m_firstRect = m_selectingRect;
+      m_firstRect = m_selectingRect;  // (empty after another way to erase)
     }
   }
 }

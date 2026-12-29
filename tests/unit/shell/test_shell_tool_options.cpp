@@ -371,17 +371,21 @@ public:
     SCOPED_TRACE(o.id);
     switch (o.kind) {
     case Option::Number: {
-      // seldom the largest: strokes of a thousand pixels take seconds
+      // not the largest, or not for long: a stroke a thousand pixels wide takes
+      // seconds, and minutes under TSan
       const double far    = 1000 * (std::fabs(o.least) + std::fabs(o.most) + 1),
-                   place  = 0.001 * any(1001);
+                   place  = 0.0005 * any(1001);
       const double number = any(40) == 0   ? far
                             : any(10) == 0 ? -far
                             : any(10) == 0 ? o.least
                                            : o.numberAt(place * place);
-      options.setNumber(o.id, number, o.isPair && any(2), any(3) == 0);
-      const Option &now = option(o.id);
+      const bool isSecond = o.isPair && any(2);
+      options.setNumber(o.id, number, isSecond, any(3) == 0);
+      const Option now = option(o.id);
       EXPECT_GE(now.value, o.least);
       if (o.isPair) EXPECT_LE(now.value, now.second);
+      if (number == far)
+        options.setNumber(o.id, o.numberAt(place * place), isSecond, true);
       break;
     }
     case Option::Toggle:
@@ -431,7 +435,7 @@ TEST_P(RandomOptions, AreNotTooMuchForTheTools) {
                    std::to_string(level) + ", seed " +
                    std::to_string(GetParam()));
       use(tool, level);
-      for (int i = 0; i < 12; ++i) {
+      for (int i = 0; i < 8; ++i) {
         for (int n = any(5); n >= 0; --n) ASSERT_NO_THROW(setSomething());
         ASSERT_NO_THROW(work());
         if (any(6) == 0) document.undo();

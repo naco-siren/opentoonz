@@ -102,8 +102,7 @@ public:
 
   void onAdd() override {
     TVectorImageP image = m_level->getFrame(m_frameId, true);
-    assert(!!image);
-    if (!image) return;
+    if (!image) return;  // (a cell with no drawing)
     ImageUtils::getFillingInformationInArea(image, m_newFillInformation,
                                             image->getBBox());
   }
@@ -141,7 +140,6 @@ public:
     }
 
     TVectorImageP image = m_level->getFrame(m_frameId, true);
-    assert(image);
     if (!image) return;
     TThread::MutexLocker lock(image->getMutex());
     std::vector<int> newStrokeIndex(m_newStrokes.size());
