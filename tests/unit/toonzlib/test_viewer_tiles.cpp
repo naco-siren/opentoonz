@@ -229,6 +229,14 @@ TEST_F(TilesTest, EveryFrameOfTheScenes) {
       m_options.colorCard  = i % 3 == 0;
       m_options.camera     = i % 4 != 1;
       m_options.fieldGuide = i % 5 == 4;
+      // the second half of them with others shining through
+      m_options.onionSkin.enable(i >= frames);
+      m_options.onionSkin.setMos(-1, true);
+      m_options.onionSkin.setMos(2, true);
+      m_options.onionSkin.setFos(0, true);
+      m_options.onionSkin.setFosOpacity(0, 0.6);
+      m_options.onionSkin.setIsWholeScene(i % 2);
+      m_options.column = i % 3;
       ASSERT_TRUE(draw(Tiles::All));
       m_tiles.finish();
       check(std::string(name) + ", step " + std::to_string(i));
@@ -289,6 +297,8 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
   m_tiles.setGesture(Gesture(seed % 3));
   load("vector_basic");
   m_random.make();
+  const bool hasMarks = seed >= 24;
+  if (hasMarks) m_random.addFrames();
   ASSERT_TRUE(draw(Tiles::All));
   bool isMoving = false;
   for (int step = 0; step < 60; ++step) {
@@ -307,6 +317,10 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
         isMoving            = m_random.whole(2);
         what                = "zoom";
       }
+    } else if (hasMarks && m_random.whole(3)) {
+      what  = m_random.changeMarks();
+      m_row = m_random.m_row;
+      asked = Tiles::All;
     } else {
       const int kind = m_random.change(step, changes, what);
       if (!changes.image && !changes.palette) asked = Tiles::All;
@@ -354,7 +368,7 @@ TEST_P(TilesAtRandom, OneThingAfterTheOther) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(, TilesAtRandom, ::testing::Range(0, 24));
+INSTANTIATE_TEST_SUITE_P(, TilesAtRandom, ::testing::Range(0, 40));
 
 //-----------------------------------------------------------------------------
 
@@ -552,6 +566,14 @@ TEST_P(FrozenAtRandom, IsNotDisturbedByWhatHappensToTheScene) {
     m_random.make();
   else
     fit(0.7);
+  const bool hasMarks = GetParam() >= 9;
+  if (hasMarks) {
+    if (GetParam() % 3) m_random.addFrames();
+    m_options.onionSkin.enable(true);
+    m_options.onionSkin.setIsWholeScene(true);
+    for (int by : {-2, -1, 1}) m_options.onionSkin.setMos(by, true);
+    m_row = 2;
+  }
 
   const TCanvasIRect area(0, 0, 1024, 1024);
   Stage::RasterCopies copies;
@@ -567,8 +589,7 @@ TEST_P(FrozenAtRandom, IsNotDisturbedByWhatHappensToTheScene) {
     args.m_scene = m_scene.get();
     args.m_xsh   = m_scene->getXsheet();
     args.m_row   = m_row;
-    const OnionSkinMask none;
-    args.m_osm = &none;
+    args.m_osm   = &m_options.onionSkin;
     Stage::visit(painter, args);
     painter.flushRasterImages();
   };
@@ -615,12 +636,16 @@ TEST_P(FrozenAtRandom, IsNotDisturbedByWhatHappensToTheScene) {
         m_row = i % std::max(1, m_scene->getFrameCount());
         others.push_back(freeze());
       }
-      m_row = 0;
+      m_row = hasMarks ? 2 : 0;
     } else
       for (int step = 0; step < 40; ++step) {
         ViewerPicture::Changes changes;
         std::string what;
-        m_random.change(step, changes, what);
+        if (hasMarks && step % 3 == 0) {
+          m_random.changeMarks();
+          m_row = m_random.m_row;
+        } else
+          m_random.change(step, changes, what);
         // the same copies are taken for others at the same time
         if (step % 8 == 0) others.push_back(freeze());
         if (others.size() > 2) others.erase(others.begin());
@@ -633,7 +658,7 @@ TEST_P(FrozenAtRandom, IsNotDisturbedByWhatHappensToTheScene) {
   EXPECT_EQ(copies.bytes(), 0u);
 }
 
-INSTANTIATE_TEST_SUITE_P(, FrozenAtRandom, ::testing::Range(0, 9));
+INSTANTIATE_TEST_SUITE_P(, FrozenAtRandom, ::testing::Range(0, 15));
 
 //-----------------------------------------------------------------------------
 

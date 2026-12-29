@@ -6,7 +6,9 @@ add_executable(nexttoonz_shell_tests
     shell_test_main.cpp
     shell_test_env.h
     test_shell_document.cpp
+    test_shell_onion_skin.cpp
     test_shell_palette.cpp
+    test_shell_playback.cpp
     test_shell_timeline.cpp
     test_shell_tool_options.cpp
     test_shell_viewport.cpp

@@ -76,6 +76,11 @@ public:
         });
     m_frame =
         app.getCurrentFrame()->addListener([&v](TFrameHandleCore::Event e) {
+          if (e == TFrameHandleCore::Event::IsPlayingStatusChanged) {
+            // no tool works meanwhile
+            v.invalidateToolStatus();
+            v.invalidateAll();
+          }
           if (e != TFrameHandleCore::Event::FrameSwitched) return;
           v.invalidateToolStatus();
           TTool *tool = v.currentTool();
@@ -300,6 +305,9 @@ bool ShellViewport::draw() {
   options.background = preferences->getViewerBgColor();
   options.tableColor = preferences->getTableColor();
   options.text       = m_overlayText;
+  options.isPlaying  = m_app.getCurrentFrame()->isPlaying();
+  if (!options.isPlaying || preferences->getOnionSkinDuringPlayback())
+    options.onionSkin = m_app.getCurrentOnionSkin()->getOnionSkinMask();
 
   // Nothing of the scene is looked at while the view is moved; and once
   // when it stops, should something have changed without a word.

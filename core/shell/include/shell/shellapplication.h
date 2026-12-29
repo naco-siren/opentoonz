@@ -78,7 +78,8 @@ public:
   const TXsheetCmdContext &getXsheetCmdContext() const { return m_cmdContext; }
   ShellCellSelection *getCellSelection() const { return &m_cells; }
 
-  //! The pointer is changing cells: nothing is undone meanwhile.
+  //! The pointer is changing cells, or the range that is played: nothing is
+  //! undone meanwhile.
   bool areCellsDragged() const { return m_areCellsDragged; }
   void setCellsDragged(bool on) { m_areCellsDragged = on; }
 

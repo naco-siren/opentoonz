@@ -97,6 +97,14 @@ TEST_F(Kept, EveryFrameOfTheScenes) {
       m_options.colorCard  = i % 3 == 0;
       m_options.camera     = i % 4 != 1;
       m_options.fieldGuide = i % 5 == 4;
+      // the second half of them with others shining through
+      m_options.onionSkin.enable(i >= frames);
+      m_options.onionSkin.setMos(-1, true);
+      m_options.onionSkin.setMos(2, true);
+      m_options.onionSkin.setFos(0, true);
+      m_options.onionSkin.setFosOpacity(0, 0.6);
+      m_options.onionSkin.setIsWholeScene(i % 2);
+      m_options.column = i % 3;
       look(ViewerPicture::Changes(),
            std::string(name) + ", step " + std::to_string(i));
       if (HasFatalFailure()) return;
@@ -165,6 +173,8 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
   m_random.m_random.seed(GetParam());
   load("vector_basic");
   m_random.make();
+  const bool hasMarks = GetParam() >= 40;
+  if (hasMarks) m_random.addFrames();
   look({}, "at first");
   // with room for what is below and above, for some of it, and for none
   const std::size_t one   = std::size_t(kView.lx) * kView.ly * 4;
@@ -175,7 +185,12 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
   for (int step = 0; step < 60 && !HasFatalFailure(); ++step) {
     ViewerPicture::Changes changes;
     std::string what;
-    const int kind = m_random.change(step, changes, what);
+    int kind = 20;
+    if (hasMarks && whole(2)) {
+      what  = m_random.changeMarks();
+      m_row = m_random.m_row;
+    } else
+      kind = m_random.change(step, changes, what);
     if (kind < 10 && !changes.where.isEmpty() && !changes.palette) asked += 1;
     what = "step " + std::to_string(step) + ", " + what;
     if (whole(3) == 0) {
@@ -201,12 +216,13 @@ TEST_P(KeptAtRandom, OneThingAfterTheOther) {
     if (kind < 10 && !changes.where.isEmpty() && !changes.palette)
       answered += m_part;
   }
+  if (hasMarks) return;  // the drawing is in other places as well
   // What a tool does somewhere is drawn somewhere: a stroke's or a patch's
   // rectangle, and where the tool's own drawing was.
   EXPECT_LT(answered / asked, 0.6);
 }
 
-INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 40));
+INSTANTIATE_TEST_SUITE_P(, KeptAtRandom, ::testing::Range(0, 60));
 
 //-----------------------------------------------------------------------------
 

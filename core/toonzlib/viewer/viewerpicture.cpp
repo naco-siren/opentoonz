@@ -2,7 +2,6 @@
 
 #include "viewerparts.h"
 
-#include "toonz/onionskinmask.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/stage.h"
 #include "toonz/stageplayer.h"
@@ -49,13 +48,13 @@ bool draw3d(const TRaster32P &ras, ToonzScene *scene, int row,
   const ImagePainter::VisualSettings vs = visualSettings(options);
 
   Stage::VisitArgs args;
-  args.m_scene    = scene;
-  args.m_xsh      = xsh;
-  args.m_row      = row;
-  args.m_col      = options.column;
-  args.m_camera3d = true;
-  const OnionSkinMask noOnionSkin;
-  args.m_osm = &noOnionSkin;
+  args.m_scene     = scene;
+  args.m_xsh       = xsh;
+  args.m_row       = row;
+  args.m_col       = options.column;
+  args.m_camera3d  = true;
+  args.m_osm       = &options.onionSkin;
+  args.m_isPlaying = options.isPlaying;
 
   Depth depth(vs);
   Stage::visit(depth, args);
