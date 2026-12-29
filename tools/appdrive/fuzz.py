@@ -48,6 +48,36 @@ def timeline(scene: str, seed: int, count: int) -> str:
     return "\n".join(out) + "\n"
 
 
+def marks(scene: str, seed: int, count: int) -> str:
+    """The onion skin's marks and the range that is played, in both applications (native.py)."""
+    r = random.Random(f"{scene}/marks/{seed}")
+    out, row, rows = [f"scene {scene}", "answer Do you want to=>Yes", "tool T_Brush", "newlevel vector v 1 9 1 1", "current 4 1"], 4, 9
+    items = ("Activate Onion Skin", "Deactivate Onion Skin", "Extend Onion Skin To Scene", "Limit Onion Skin To Level",
+             "Clear All Onion Skin Markers", "Clear All Fixed Onion Skin Markers", "Clear All Relative Onion Skin Markers")
+    for _ in range(count):
+        what, kind = r.random(), r.choice(("fixed", "moving"))
+        if what < 0.4:
+            first = r.choice([i for i in range(rows + 2) if i != row])
+            out.append(f"mark {kind} {first} " + " ".join(str(r.randint(-1, rows + 2)) for _ in range(r.randint(0, 3))))
+        elif what < 0.5:
+            out.append(f"opacity {kind} {r.choice([i for i in range(rows) if i != row])} {r.choice(('auto', r.randint(1, 100)))}")
+        elif what < 0.62:
+            out.append(f"ruler {r.randint(0, rows)} {r.choices(items, (6, 1, 2, 2, 1, 2, 2))[0]}")
+        elif what < 0.72:
+            row = r.randrange(rows)
+            out.append(f"current {row} 1")
+        elif what < 0.8:
+            out.append(f"ruler {r.randint(0, rows)} {r.choice(('Set Start Marker', 'Set Stop Marker'))}")
+        elif what < 0.9:
+            out.append("range " + " ".join(str(r.randint(0, rows)) for _ in range(r.randint(1, 4))))
+        elif what < 0.93:
+            out.append(r.choice(("played once", "played loop 7")) + "\ncurrent %d 1" % row)
+        else:
+            out.append(r.choice(("undo", "undo\nredo", "redo")))
+    out += ["undo"] * 12 + ["redo"] * 12
+    return "\n".join(line.strip() for line in out) + "\n"
+
+
 def steps(scene: str, seed: int, count: int) -> str:
     r = random.Random(f"{scene}/{seed}")
     out = [SETUP.format(scene=scene)]

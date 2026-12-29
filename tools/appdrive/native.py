@@ -47,7 +47,7 @@ HERE = Path(__file__).resolve().parent
 drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py's
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
-SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |- level |returned (true|false|nothing)$)")
+SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |onion: |range: |played |- (level |onion|range)|returned (true|false|nothing)$)")
 # in cases of the timeline, which cells are selected as well
 SELECTED = re.compile(r"^  selection: (cells .*|none)$")
 CELLS = re.compile(r"^(cells|move|extend|point|grab) ", re.M)

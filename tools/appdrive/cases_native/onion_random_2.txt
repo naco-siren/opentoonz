@@ -1,0 +1,188 @@
+# steps at random (fuzz.py: marks("raster_png_basic", 2, 150))
+scene raster_png_basic
+answer Do you want to=>Yes
+tool T_Brush
+newlevel vector v 1 9 1 1
+current 4 1
+mark moving 6
+current 8 1
+mark fixed 5 -1
+mark fixed 2 0 2 2
+mark moving 5 1
+mark moving 1 6 9 -1
+mark fixed 6 1 2
+range 9
+ruler 9 Set Start Marker
+redo
+range 1 1 2 2
+ruler 7 Set Stop Marker
+current 1 1
+mark moving 0 10 2 2
+ruler 3 Extend Onion Skin To Scene
+mark moving 6 4 7 0
+range 3
+current 6 1
+ruler 7 Set Start Marker
+current 8 1
+mark fixed 6
+ruler 0 Extend Onion Skin To Scene
+range 7 4 3 0
+ruler 6 Extend Onion Skin To Scene
+mark moving 6
+ruler 7 Clear All Onion Skin Markers
+current 3 1
+mark moving 0
+opacity moving 4 auto
+range 1 2 1 6
+current 4 1
+current 7 1
+mark moving 0 2 5 8
+ruler 6 Set Stop Marker
+current 3 1
+undo
+redo
+mark fixed 5 3 5
+mark moving 9 9 11 10
+range 2 1 0 5
+range 4
+mark fixed 10 6
+mark fixed 7 3 5 2
+ruler 9 Set Stop Marker
+current 6 1
+ruler 9 Activate Onion Skin
+mark moving 9 -1
+mark moving 3 3
+range 3 4 5
+mark fixed 7 3 11
+range 5 1 4 7
+opacity fixed 2 auto
+current 3 1
+mark moving 1 3 3
+ruler 8 Set Start Marker
+current 2 1
+undo
+redo
+current 0 1
+ruler 5 Set Stop Marker
+range 6 1 5 2
+mark moving 1 6 11 11
+mark fixed 6
+mark moving 3 0
+mark moving 6 7
+range 8 7
+opacity fixed 6 auto
+mark moving 9 6 7
+mark fixed 5 4 6
+mark fixed 10 0
+mark fixed 4 6
+current 3 1
+mark fixed 2 1 10
+mark fixed 7 7 3
+mark fixed 8 9
+mark moving 2
+opacity moving 8 92
+ruler 5 Set Stop Marker
+current 4 1
+played loop 7
+current 4 1
+mark moving 1
+mark moving 2 3 5
+ruler 7 Clear All Relative Onion Skin Markers
+ruler 0 Set Stop Marker
+range 7 4 6
+mark fixed 5 0 11
+mark fixed 3
+mark fixed 0
+range 5
+ruler 1 Deactivate Onion Skin
+ruler 3 Set Stop Marker
+mark fixed 8 1 5
+mark fixed 0 -1 7
+mark fixed 7 11 -1
+mark moving 5 6 10 3
+mark moving 2 9 8
+ruler 3 Clear All Onion Skin Markers
+ruler 2 Activate Onion Skin
+mark fixed 7 1
+current 7 1
+mark fixed 0
+opacity moving 2 75
+ruler 5 Set Stop Marker
+mark moving 0 0 4 4
+mark fixed 4
+redo
+mark moving 6
+undo
+mark fixed 9 7 -1 3
+current 1 1
+mark moving 2 2 11 8
+opacity moving 8 92
+mark moving 8
+mark moving 3 5 0 0
+ruler 7 Deactivate Onion Skin
+mark fixed 5 -1 9 10
+mark moving 5 7 7
+range 4 4 3
+mark moving 10 5
+mark moving 4 11
+undo
+redo
+ruler 0 Extend Onion Skin To Scene
+undo
+redo
+redo
+undo
+redo
+opacity fixed 8 auto
+opacity fixed 8 auto
+ruler 3 Set Start Marker
+ruler 2 Set Start Marker
+opacity fixed 4 96
+ruler 6 Set Stop Marker
+current 5 1
+ruler 0 Activate Onion Skin
+range 5 3
+ruler 9 Set Stop Marker
+mark moving 2 5 4
+ruler 9 Clear All Relative Onion Skin Markers
+opacity fixed 8 auto
+mark moving 6 8 -1 1
+mark fixed 0 0 7
+played once
+current 5 1
+mark fixed 8 -1
+ruler 3 Activate Onion Skin
+mark fixed 1 2 9 2
+ruler 5 Activate Onion Skin
+range 4 7
+mark moving 1
+range 5 7 8 2
+mark fixed 3
+mark moving 9 -1
+range 1
+undo
+redo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo

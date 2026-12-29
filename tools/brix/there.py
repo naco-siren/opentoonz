@@ -147,7 +147,12 @@ def run(a: argparse.Namespace) -> int:
             bad += done([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out)],
                         dict(os.environ, NT_DRIVE_NO_LLDB="1")) != 0
         elif what == "both":
-            bad += native(app, out, "--ratio", 1, qt, app, out) != 0
+            # (some of them: NT_ONLY, a part of their names)
+            only = os.environ.get("NT_ONLY")
+            cases = sorted((ROOT / "tools/appdrive/cases_native").glob(f"*{only}*.txt")) if only else []
+            if only and not cases:
+                raise SystemExit(f"both: no case has {only} in its name")
+            bad += native(app, out, "--ratio", 1, qt, app, out, *cases) != 0
         elif what == "steps":
             bad += native(app, out, "--alone", "--ratio", 1, "--window", a.window, app, out,
                           *(ROOT / s for s in a.steps)) != 0

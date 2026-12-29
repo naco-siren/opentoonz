@@ -8,7 +8,8 @@
 //   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
 //   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
 //   newlevel, cells, extend, move, point, grab, toggle, lock, flip, do (the
-//   commands that the timeline has), and these of its own:
+//   commands that the timeline has), mark, opacity, ruler, range, played, and
+//   these of its own:
 //   menu <title>              what the item of the menu bar does
 //   again                     the program is started once more with the same
 //                             settings (native.py); a scene has to follow
@@ -61,6 +62,8 @@
 #import "ntpalettepanel.h"
 
 #include "shell/shellapplication.h"
+#include "shell/shellonionskin.h"
+#include "shell/shellplayback.h"
 #include "shell/shelltimeline.h"
 #include "shell/shellviewport.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
@@ -70,6 +73,8 @@
 
 #include "toonz/levelset.h"
 #include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toutputproperties.h"
 #include "toonz/tlevelcmd.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
@@ -249,6 +254,20 @@ State state() {
   s["history"]    = format("%d of %d ", at, u->getHistoryCount());
   if (item)
     s["history"] += std::to_string(item->getHistoryType()) + " " + text(item->getHistoryString());
+  const OnionSkinMask &mask = app()->getCurrentOnionSkin()->getOnionSkinMask();
+  if (mask.isEnabled() || mask.isWholeScene() || !mask.isEmpty()) {
+    auto mark = [](int at, double opacity) {
+      return " " + std::to_string(at) + (opacity < 0 ? "" : format("(%d)", (int)std::lround(opacity * 100)));
+    };
+    S l = S(mask.isEnabled() ? "on " : "off ") + (mask.isWholeScene() ? "all" : "one") + ", fixed";
+    for (int i = 0; i < mask.getFosCount(); ++i) l += mark(mask.getFos(i), mask.getFosOpacity(mask.getFos(i)));
+    l += ", moving";
+    for (int i = 0; i < mask.getMosCount(); ++i) l += mark(mask.getMos(i), mask.getMosOpacity(mask.getMos(i)));
+    s["onion"] = l;
+  }
+  int from, to, by;
+  sc->getProperties()->getPreviewProperties()->getRange(from, to, by);
+  if (from <= to) s["range"] = format("%d %d %d", from, to, by);
   const S file = env("DRIVE_WORK") + "/state.xml";
   {
     TOStream os{TFilePath(file)};
@@ -864,6 +883,65 @@ ShellTimeline &timeline() {
   static ShellTimeline *line = new ShellTimeline(*app(), nullptr);
   return *line;
 }
+ShellOnionSkin &onionSkin() {
+  static ShellOnionSkin *onion = new ShellOnionSkin(*app(), nullptr);
+  return *onion;
+}
+ShellPlayback &playback() {
+  static ShellPlayback *playback = new ShellPlayback(*app(), nullptr);
+  return *playback;
+}
+// The items of the Qt application's context menu, and whether it has them now
+S onRuler(int row, const S &item) {
+  ShellOnionSkin &o = onionSkin();
+  typedef ShellOnionSkin::Which Which;
+  bool hasFixed = false, hasMoving = false;
+  for (const ShellOnionMark &m : o.marks()) (m.isFixed ? hasFixed : hasMoving) = true;
+  const bool hasBoth = o.isOn() && hasFixed && hasMoving;
+  if (item == "Set Start Marker")
+    playback().setFrom(row);
+  else if (item == "Set Stop Marker")
+    playback().setTo(row);
+  else if (item == "Remove Markers")
+    playback().clearRange();
+  else if (item == "Activate Onion Skin" && !o.isOn())
+    o.setOn(true);
+  else if (item == "Deactivate Onion Skin" && o.isOn())
+    o.setOn(false);
+  else if (item == "Extend Onion Skin To Scene" && o.isOn() && !o.isWholeScene())
+    o.setWholeScene(true);
+  else if (item == "Limit Onion Skin To Level" && o.isOn() && o.isWholeScene())
+    o.setWholeScene(false);
+  else if (item == "Clear All Onion Skin Markers" && o.isOn())
+    o.clear(Which::All);
+  else if (item == "Clear All Fixed Onion Skin Markers" && hasBoth)
+    o.clear(Which::Fixed);
+  else if (item == "Clear All Relative Onion Skin Markers" && hasBoth)
+    o.clear(Which::Moving);
+  else
+    return "not there";
+  return "";
+}
+S played(ShellPlayback::How how, size_t count) {
+  TFrameHandleCore *f = app()->getCurrentFrame();
+  std::vector<int> rows(1, f->getFrame());
+  const int listener = f->addListener([&](TFrameHandleCore::Event e) {
+    if (e == TFrameHandleCore::Event::FrameSwitched && f->getFrame() != rows.back() &&
+        !(count && rows.size() >= count))
+      rows.push_back(f->getFrame());
+  });
+  playback().play(how, 0);
+  int ticks = 0;  // (one frame, round and round, never gets to the count)
+  while (playback().isPlaying() && !(count && rows.size() >= count) && ++ticks < 1000)
+    playback().tick(playback().due());
+  const bool isStuck = ticks == 1000;
+  playback().stop();
+  f->removeListener(listener);
+  S said;
+  for (int row : rows) said += " " + std::to_string(row);
+  say("  played" + said + (isStuck ? " and on" : ""));
+  return "";
+}
 int type(const S &t) {
   return t == "vector" ? PLI_XSHLEVEL : t == "toonz" ? TZP_XSHLEVEL : OVL_XSHLEVEL;
 }
@@ -1403,6 +1481,27 @@ public:
       column->lock(I(2));
     } else if (v == "flip")
       timeline().setHorizontal(!timeline().isHorizontal());
+    else if (v == "mark") {
+      const bool isTaken = onionSkin().press(I(2), a[1] == "fixed");
+      if (!isTaken) app()->getCurrentFrame()->setFrame(std::max(0, I(2)));  // as elsewhere on the ruler
+      for (size_t i = 3; i < a.size(); ++i)
+        if (isTaken)
+          onionSkin().drag(I(i));
+        else
+          app()->getCurrentFrame()->setFrame(std::max(0, I(i)));
+      onionSkin().release();
+    } else if (v == "opacity") {
+      ShellOnionMark mark;
+      mark.row = I(2), mark.isFixed = a[1] == "fixed";
+      return (a[3] == "auto" ? onionSkin().setAutomatic(mark) : onionSkin().setOpacity(mark, I(3) / 100.)) ? "" : "none there";
+    } else if (v == "ruler")
+      return onRuler(I(1), step.substr(step.find(' ', 6) + 1));
+    else if (v == "range") {
+      if (!playback().press(I(1))) return "not an end of it";
+      for (size_t i = 2; i < a.size(); ++i) playback().drag(I(i));
+      playback().release();
+    } else if (v == "played")
+      return played(a[1] == "loop" ? ShellPlayback::How::Loop : ShellPlayback::How::Once, a.size() > 2 ? I(2) : 0);
     else if (v == "do")
       return command(a[1]);
     else if (v == "watch") {
@@ -1417,6 +1516,11 @@ public:
                     : a[1] == "animationSheet"  ? NumberingSystem
                                                 : DragCellsBehaviour,
                     I(2), false);
+      else if (a[1] == "onionSkin" || a[1] == "onionPlaying" || a[1] == "rewind")
+        p->setValue(a[1] == "rewind"      ? rewindAfterPlayback
+                    : a[1] == "onionSkin" ? onionSkinEnabled
+                                          : onionSkinDuringPlayback,
+                    I(2) != 0, false);
       else if (a[1] == "autoStretch" || a[1] == "autoRenumber")
         p->setValue(a[1] == "autoStretch" ? EnableAutoStretch : EnableAutoRenumber, I(2) != 0, false);
       else

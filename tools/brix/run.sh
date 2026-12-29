@@ -41,6 +41,8 @@
 #   NT_EARLIER     the results to compare with, a folder that has cases/ in it;
 #                  else the latest before this one. (Nothing is run here: its
 #                  windows would be in the way of who works at this Mac)
+#   NT_ONLY        for both: only the cases of cases_native/ that have this in
+#                  their names
 #   NT_KEEP=1      leaves what was sent there where it is, to be used by hand
 
 {  # read to the end before it starts: an edit during a long run does no harm
@@ -93,7 +95,7 @@ tar -C "$pack" -cf - . | there "mkdir ~/nexttoonz/runs/$id && tar -C ~/nexttoonz
 echo "$short on $brix: $*; results in $out"
 
 rc=0
-there "cd ~/nexttoonz/runs/$id && NT_IDLE_SECONDS=${NT_IDLE_SECONDS:-} /usr/bin/python3 tools/brix/there.py $* ${files[*]:-}" || rc=$?
+there "cd ~/nexttoonz/runs/$id && NT_IDLE_SECONDS=${NT_IDLE_SECONDS:-} NT_ONLY=${NT_ONLY:-} /usr/bin/python3 tools/brix/there.py $* ${files[*]:-}" || rc=$?
 [ $rc != 3 ] || echo "$brix is OCCUPIED: the rest has not been run" >&2
 there "tar -C ~/nexttoonz/runs/$id/out -cf - ." | tar -C "$out" -xf -
 case " $* " in

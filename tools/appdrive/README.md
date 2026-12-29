@@ -58,6 +58,11 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
 | `movecolumns <抓住的列> c …` | 拖选中的列 |
 | `point <键> r,c …`、`grab <键> r,c …` | 在摄影表的窗口部件上，从第一个格子按下，经过其余的，松手；`grab` 按在格子的把手上，空格子没有把手，就等于 `point` |
+| `mark fixed\|moving r …` | 在标尺上洋葱皮标记的位置，从第一行按下，经过其余的，松手；按在当前行上，拖的就是当前帧 |
+| `opacity fixed\|moving r <百分比\|auto>` | 那个标记的不透明度，在它的小窗口里设 |
+| `ruler r <菜单项>` | 标尺右键菜单里的一项 |
+| `range r …` | 抓住播放范围在第一行的那一端，拖过其余的 |
+| `played once\|loop [n]` | 播放，写下依次到过的行；`loop` 到第 n 张停 |
 | `toggle eye\|lock c` | 点那一列的眼睛（在画布上看不看得见）或锁 |
 | `addframes <从> <到> <步长>` | “添加帧”弹窗按确定 |
 | `newlevel vector\|toonz\|raster <名> <从> <到> <步长> <增量>` | “新建级别”弹窗按确定 |

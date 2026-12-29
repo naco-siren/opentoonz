@@ -32,7 +32,10 @@
 #include "toonz/tframehandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/toonzfolders.h"
+#include "toonz/onionskinmask.h"
 #include "toonz/toonzscene.h"
+#include "toonz/tonionskinmaskhandle.h"
+#include "toutputproperties.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txsheet.h"
@@ -273,6 +276,21 @@ State state() {
   TUndo *item        = at > 0 ? u->getUndoItem(at) : nullptr;
   s["history"] = QString("%1 of %2 %3").arg(at).arg(u->getHistoryCount())
                      .arg(item ? QString::number(item->getHistoryType()) + " " + text(item->getHistoryString()) : QString());
+  // (only where there is something to say: older records have neither line)
+  const OnionSkinMask mask = app()->getCurrentOnionSkin()->getOnionSkinMask();
+  if (mask.isEnabled() || mask.isWholeScene() || !mask.isEmpty()) {
+    auto mark = [](int at, double opacity) {
+      return " " + QString::number(at) + (opacity < 0 ? QString() : QString("(%1)").arg(qRound(opacity * 100)));
+    };
+    QString l = QString("%1 %2, fixed").arg(mask.isEnabled() ? "on" : "off").arg(mask.isWholeScene() ? "all" : "one");
+    for (int i = 0; i < mask.getFosCount(); ++i) l += mark(mask.getFos(i), mask.getFosOpacity(mask.getFos(i)));
+    l += ", moving";
+    for (int i = 0; i < mask.getMosCount(); ++i) l += mark(mask.getMos(i), mask.getMosOpacity(mask.getMos(i)));
+    s["onion"] = l;
+  }
+  int from, to, by;
+  sc->getProperties()->getPreviewProperties()->getRange(from, to, by);
+  if (from <= to) s["range"] = QString("%1 %2 %3").arg(from).arg(to).arg(by);
   // everything the file would say of the sheets (pegbars, fxs, ...)
   const TFilePath tmp((env("DRIVE_WORK") + "/state.xml").toStdWString());
   {
@@ -561,6 +579,78 @@ struct Driver : QObject {
     send(QEvent::MouseButtonRelease, cells.last(), cells.size() > 1 ? PredefinedRect::CELL_NAME : at);
     return "";
   }
+  // The ruler above (or beside) the cells, as the widget it is
+  QWidget *ruler() {
+    for (QWidget *w : viewer()->findChildren<QWidget *>())
+      if (QString(w->metaObject()->className()) == "XsheetGUI::RowArea") return w;
+    return nullptr;
+  }
+  QPoint onRuler(int row, PredefinedRect part) {
+    const Orientation *o = viewer()->orientation();
+    QPoint p             = viewer()->positionToXY(CellPosition(row, -1));
+    if (o->isVerticalTimeline()) p.setX(0); else p.setY(0);
+    return p + o->rect(part).center();
+  }
+  void pointOnRuler(const QStringList &rows, PredefinedRect part) {
+    QWidget *w = ruler();
+    auto send  = [&](QEvent::Type t, int row) {
+      const QPoint p = onRuler(row, part);
+      QMouseEvent e(t, p, w->mapToGlobal(p), t == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                    t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(w, &e);
+    };
+    send(QEvent::MouseButtonPress, rows.first().toInt());
+    for (int i = 1; i < rows.size(); ++i) send(QEvent::MouseMove, rows[i].toInt());
+    send(QEvent::MouseButtonRelease, rows.last().toInt());
+  }
+  void menuOnRuler(int row, PredefinedRect part) {
+    QWidget *w     = ruler();
+    const QPoint p = onRuler(row, part);
+    w->repaint();  // (it knows the range from then)
+    QMouseEvent to(QEvent::MouseMove, p, w->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &to);
+    QContextMenuEvent e(QContextMenuEvent::Mouse, p, w->mapToGlobal(p));
+    QApplication::sendEvent(w, &e);
+  }
+  QString opacity(int row, bool isFixed, const QString &value) {
+    menuOnRuler(row, isFixed ? PredefinedRect::ONION_FIXED_DOT_AREA : PredefinedRect::ONION_DOT_AREA);
+    QWidget *popup = nullptr;
+    for (QWidget *w : ruler()->findChildren<QWidget *>())
+      if (QString(w->metaObject()->className()) == "XsheetGUI::OnionSkinOpacityPopup" && w->isVisible()) popup = w;
+    if (!popup) return "no window for it";
+    auto *slider = popup->findChild<QSlider *>();
+    auto *isAuto = popup->findChild<QCheckBox *>();
+    if (value == "auto") {
+      if (!isAuto->isChecked()) isAuto->click();
+    } else {
+      const int n = value.toInt();
+      slider->setValue(n > 1 ? n - 1 : 2);
+      slider->setValue(n);
+    }
+    popup->close();
+    return "";
+  }
+  // Until it stops by itself, or so many frames were there
+  QString played(const char *how, int count) {
+    TFrameHandle *f = app()->getCurrentFrame();
+    QStringList rows(QString::number(f->getFrame()));
+    QEventLoop loop;
+    QObject here;
+    connect(f, &TFrameHandle::frameSwitched, &here, [&] {
+      const QString row = QString::number(f->getFrame());
+      if (rows.last() != row && !(count && rows.size() >= count)) rows << row;
+      if (count && rows.size() >= count) loop.quit();
+    });
+    connect(f, &TFrameHandle::isPlayingStatusChanged, &here, [&] { if (!f->isPlaying()) loop.quit(); });
+    QTimer::singleShot(8000, &loop, [&] { rows << "and on"; loop.quit(); });
+    CommandManager::instance()->execute(how);
+    if (f->isPlaying()) loop.exec();
+    if (f->isPlaying()) CommandManager::instance()->execute(MI_Pause);
+    QTimer::singleShot(100, &loop, [&] { loop.quit(); });  // (its thread ends)
+    loop.exec();
+    say("  played " + rows.join(" "));
+    return "";
+  }
   static int type(const QString &n) {
     return n == "vector" ? PLI_XSHLEVEL : n == "toonz" ? TZP_XSHLEVEL : n == "raster" ? OVL_XSHLEVEL : n.toInt();
   }
@@ -570,6 +660,7 @@ struct Driver : QObject {
         {"autoRenumber", EnableAutoRenumber}, {"animationSheet", NumberingSystem}, {"deleteShifts", deleteCommandBehavior},
         {"pasteOverwrites", pasteCellsBehavior}, {"dragColumns", DragCellsBehaviour}, {"removeUnused", autoRemoveUnusedLevels},
         {"syncRenumber", syncLevelRenumberWithXsheet}, {"linkName", linkColumnNameWithLevel}, {"moveExpressions", modifyExpressionOnMovingReferences},
+        {"onionSkin", onionSkinEnabled}, {"onionPlaying", onionSkinDuringPlayback}, {"rewind", rewindAfterPlayback},
         {"levelType", DefLevelType}, {"unifyToggles", unifyColumnVisibilityToggles}};
     auto i = ids.find(n);
     if (i == ids.end()) return false;
@@ -749,6 +840,22 @@ struct Driver : QObject {
       return onSheet("XsheetGUI::CellArea", v == "grab" ? PredefinedRect::DRAG_AREA : PredefinedRect::CELL_NAME, a.mid(2), modifiers(a.value(1)));
     } else if (v == "toggle") {  // toggle <eye|lock> <column>
       return onSheet("XsheetGUI::ColumnArea", a.value(1) == "lock" ? PredefinedRect::LOCK_AREA : PredefinedRect::PREVIEW_LAYER_AREA, {"0," + a.value(2)}, Qt::NoModifier);
+    } else if (v == "mark") {  // mark <fixed|moving> <row>...: the onion skin's, on the ruler; from the current row, it is that which moves
+      pointOnRuler(a.mid(2), a.value(1) == "fixed" ? PredefinedRect::ONION_FIXED_DOT_AREA : PredefinedRect::ONION_DOT_AREA);
+    } else if (v == "opacity") {  // opacity <fixed|moving> <row> <percent|auto>: of the mark there, in its popup
+      return opacity(I(2), a.value(1) == "fixed", a.value(3));
+    } else if (v == "ruler") {  // ruler <row> <item>: of its context menu
+      choice = step.section(' ', 2);
+      menuOnRuler(I(1), PredefinedRect::PLAY_RANGE);
+      if (!choice.isEmpty()) { choice.clear(); return "no menu"; }
+    } else if (v == "range") {  // range <row>...: what is played, by one of its ends
+      int from, to, by;
+      scene()->getProperties()->getPreviewProperties()->getRange(from, to, by);
+      if (from > to) from = 0, to = sheet()->getFrameCount() - 1;
+      if (to < 0 || (I(1) != from && I(1) != to)) return "not an end of it";
+      pointOnRuler(a.mid(1), PredefinedRect::PLAY_RANGE);
+    } else if (v == "played") {  // played <once|loop> [<count>]: the rows, one after the other; loop: so many
+      return played(a.value(1) == "loop" ? MI_Loop : MI_Play, I(2));
     } else if (v == "key") {  // key <name> <keys|-> [<text>]
       return key(a.value(1), a.value(2), a.value(3));
     } else if (v == "type") {  // type <text>: a key each
