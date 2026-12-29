@@ -5,6 +5,7 @@
 #import "ntcanvasview.h"
 #import "ntmainview.h"
 #import "ntoptionsbar.h"
+#import "ntpalettepanel.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
 #import "nttoolbox.h"
@@ -14,6 +15,7 @@
 #include "engine/ntengine.h"
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
+#include "shell/shellpalette.h"
 #include "shell/shelltext.h"
 #include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
@@ -171,11 +173,13 @@ struct Shell {
 @implementation NTAppDelegate {
   std::unique_ptr<Shell> _shell;
   std::unique_ptr<ShellToolOptions> _options;
+  std::unique_ptr<ShellPalette> _palette;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
   NTOptionsBar *_optionsBar;
   NTToolBox *_toolBox;
+  NTPalettePanel *_palettePanel;
   NSTextField *_status;
   NSString *_slow;  // which columns are, or nil
 }
@@ -330,7 +334,7 @@ struct Shell {
   _window.restorable         = NO;  // there is nothing to restore it with
   _window.tabbingMode        = NSWindowTabbingModeDisallowed;
   _window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
-  _window.contentMinSize     = NSMakeSize(480, 320);
+  _window.contentMinSize     = NSMakeSize(640, 420);
   _window.delegate           = self;
 
   NTAppDelegate *__weak me = self;
@@ -342,10 +346,12 @@ struct Shell {
   _toolBox    = [[NTToolBox alloc] initWithUse:^(int tool) {
     [me useToolAt:tool];
   }];
+  _palettePanel = [[NTPalettePanel alloc] initWithFrame:NSZeroRect];
   _window.contentView = [[NTMainView alloc] initWithFrame:frame
                                                   options:_optionsBar
                                                     tools:_toolBox
                                                    canvas:_canvas
+                                                  palette:_palettePanel
                                                    status:_status];
 
   _canvas.stepFrame        = ^(int by) {
@@ -366,6 +372,13 @@ struct Shell {
   _options.reset(new ShellToolOptions(
       _shell->app, [bar](ShellToolOptions::Change change) { [bar changed:change]; }));
   _optionsBar.options = _options.get();
+  _palettePanel.typed = ^{
+    [me leaveOptions];
+  };
+  NTPalettePanel *__weak panel = _palettePanel;
+  _palette.reset(new ShellPalette(
+      _shell->app, [panel](ShellPalette::Change change) { [panel changed:change]; }));
+  _palettePanel.palette = _palette.get();
   [_window makeFirstResponder:_canvas];
   [_window center];
 }
@@ -454,6 +467,8 @@ struct Shell {
 - (void)applicationWillTerminate:(NSNotification *)note {
   _optionsBar.options = nullptr;
   _options.reset();
+  _palettePanel.palette = nullptr;
+  _palette.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
   _shell.reset();

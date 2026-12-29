@@ -1,0 +1,40 @@
+# the palette, on a Toonz raster level: another style, new ones, their colours, names and pages, and what is drawn with them
+scene stage_showcase
+pref levelType toonz
+current 0 20
+tool T_Brush
+style 1
+press l - -140,60 -100,80 -60,60 -20,80 20,60
+newstyle 0
+color 200,40,20,255 210,60,20,255 220,90,30,255
+press l - -140,30 -100,50 -60,30 -20,50 20,30
+undo
+undo
+redo
+redo
+wheel 210,80,60 200,70,80
+color 40,120,200,120
+undo
+namestyle sky
+newpage
+newstyle 1
+wheel 90,50,50
+press l - -140,0 -100,20 -60,0 -20,20 20,0
+namepage 1 hills
+undo
+redo
+style 1
+color 10,20,30,255 90,20,30,255
+undo
+redo
+color 90,20,30,255
+tool T_Geometric
+option Shape:=Rectangle
+style 2
+press l - -120,-90 -80,-60 -40,-30
+tool T_Fill
+style 1
+press l - -80,-60
+undo
+redo
+saveall reference_project/scenes/driven.tnz

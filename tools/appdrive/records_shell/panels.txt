@@ -13,18 +13,18 @@ click Brush Tool
 says Selection Tool
   returned off
 slide Size Max=0.1,0.5
-  returned 5.00
+  returned 22.00
 says Size Min
   returned 1.00
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
   history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-0cf4a79b 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
   scene: dirty 1
 type Size Max=30
   returned 30.00
 press l - -80,-40 -40,-45 0,-60 40,-50
   history: 2 of 2 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-2d054f41 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-390abca2 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 type Size Min=40
   returned 40.00
 says Size Max
@@ -32,7 +32,7 @@ says Size Max
 slide Size Max=0.3,0.1
   returned 12.00
 says Size Min
-  returned 12.00
+  returned 4.00
 type Size Max=nothing
   returned 12.00
 says Brush Tool
@@ -43,14 +43,14 @@ click Pressure
   returned off
 press l - -50,0 0,0 50,20
   history: 3 of 3 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v5-4b656b8b 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v5-ad3c19cb 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 look panels_brush
 undo
   history: 2 of 3 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-2d054f41 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-390abca2 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 undo
   history: 1 of 3 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-0cf4a79b 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 click Geometric Tool
   returned on
   tool: T_Geometric
@@ -62,11 +62,11 @@ type Size:=7.5
   returned 7.50
 press l - 0,0 60,30
   history: 2 of 2 1 Vector Brush Tool   Level : vec_circle  Frame : 1
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-5f16f0a9 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-d3cf69ed 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
 look panels_geometric
 click Fill Tool
   returned on
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-7011707b 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-5f9b60f3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
   tool: T_Fill
 look panels_fill
 key B -
@@ -86,6 +86,6 @@ says Size:
   returned 10.00
 saveall reference_project/scenes/driven.tnz
   returned true
-  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v4-7011707b 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v4-5f9b60f3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
   scene: dirty 0
 DONE

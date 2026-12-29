@@ -1,0 +1,105 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+current 0 0
+says Page
+  returned colors
+click New Style
+  returned on
+  history: 1 of 1 12 Create Style#4  in Palette vec_circle
+  scene: dirty 1
+says Red
+  returned 0
+slide Red=0.1,0.8
+  returned 204
+  history: 2 of 2 12 Change Style   Palette : vec_circle  Style#4  [R0 G0 B0] -> [R204 G0 B0]
+says Red
+  returned 204
+type Green=120
+  returned 120
+  history: 3 of 3 12 Change Style   Palette : vec_circle  Style#4  [R204 G0 B0] -> [R204 G120 B0]
+type Blue=999
+  returned 255
+  history: 4 of 4 12 Change Style   Palette : vec_circle  Style#4  [R204 G120 B0] -> [R204 G120 B255]
+says Blue
+  returned 255
+drag Color Wheel=0.3,0.5,0.45,0.3
+  returned 69 40 100
+  history: 5 of 5 12 Change Style   Palette : vec_circle  Style#4  [R204 G120 B255] -> [R240 G255 B153]
+says Color Wheel
+  returned 69 40 100
+says Red
+  returned 240
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  history: 6 of 6 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-b027e7c1 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+slide Alpha=1,0.4
+  returned 102
+  history: 7 of 7 12 Change Style   Palette : vec_circle  Style#4  [R240 G255 B153] -> [R240 G255 B153]
+look palette_new
+undo
+  history: 6 of 7 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+says Alpha
+  returned 255
+choose Page=2
+  returned page 2
+  history: 7 of 7 12 Add Page page 2 to Palette vec_circle
+says Page
+  returned page 2
+click New Style
+  returned off
+  history: 8 of 8 12 Create Style#5  in Palette vec_circle
+drag Color Wheel=0.9,0.2,0.8,0.1
+  returned 68 46 90
+  history: 9 of 9 12 Change Style   Palette : vec_circle  Style#5  [R240 G255 B153] -> [R215 G230 B124]
+look palette_page
+undo
+  history: 8 of 9 12 Create Style#5  in Palette vec_circle
+undo
+  history: 7 of 9 12 Add Page page 2 to Palette vec_circle
+undo
+  history: 6 of 9 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+says Page
+  returned colors
+says Red
+  returned 0
+twice Style 2
+  returned color
+type Style 2=ball
+  returned ball
+  history: 7 of 7 12 Rename Style#2 in Palettevec_circle  : color > ball
+says Style 2
+  returned ball
+twice Style 3
+  returned color
+type Style 3=nothing^[
+  returned color
+says Style 3
+  returned color
+undo
+  history: 6 of 7 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+click Style 3
+  returned color
+says Red
+  returned 20
+choose Page=3
+  returned no such control
+type Page Name=faces
+  returned no such control
+  history: 7 of 7 12 Rename Page  colors > faces
+says Page
+  returned faces
+key B -
+says Brush Tool
+  returned on
+saveall reference_project/scenes/driven.tnz
+  returned true
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-b027e7c1 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+DONE

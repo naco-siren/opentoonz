@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py's
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
-SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |- level |returned (true|false|nothing)$)")
+SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |- level |returned (true|false|nothing)$)")
 
 
 def driver(work: Path) -> Path:
@@ -185,7 +185,11 @@ def main() -> None:
                 print("\n".join(l for l in said.splitlines() if l.startswith("driver: ")), flush=True)
             if a.check:
                 text = (out / "native" / f"{name}.txt").read_text()
-                if text != (HERE / "records_shell" / f"{name}.txt").read_text():
+                record = HERE / "records_shell" / f"{name}.txt"
+                if not record.exists():
+                    bad += 1
+                    print(f"{name}: there is no records_shell/{name}.txt")
+                elif text != record.read_text():
                     bad += 1
                     print(f"{name}: differs from records_shell/{name}.txt")
             if qt and (logs["qt"] != logs["native"] or len(logs["qt"]) < 5):

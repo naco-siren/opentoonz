@@ -48,7 +48,8 @@ log=$(mktemp -t nexttoonz_native)
 tiff=$root/thirdparty/tiff-4.0.3
 if [ ! -f "$tiff/libtiff/.libs/libtiff.a" ]; then
   echo "编 libtiff（每个检出一次，一两分钟，不下载）……"
-  (cd "$tiff" && CFLAGS=-fPIC CXXFLAGS=-fPIC ./configure --disable-lzma --disable-jbig && make -j4) > "$log" 2>&1 ||
+  flags="-fPIC -mmacosx-version-min=$(. "$root/tools/setup/versions.env" && echo "$macos_min")"
+  (cd "$tiff" && CFLAGS=$flags CXXFLAGS=$flags ./configure --disable-lzma --disable-jbig && make -j4) > "$log" 2>&1 ||
     { tail -20 "$log" >&2; fail "编 libtiff 失败，完整的输出在 ${log}。"; }
 fi
 [ "$build_only" = 0 ] || . "$(dirname "$0")/../macos/quietly.sh"

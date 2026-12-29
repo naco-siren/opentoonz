@@ -1,0 +1,44 @@
+# the palette's panel, with the pointer and the keys as a person has them
+scene vector_basic
+current 0 0
+says Page
+click New Style
+says Red
+slide Red=0.1,0.8
+says Red
+type Green=120
+type Blue=999
+says Blue
+drag Color Wheel=0.3,0.5,0.45,0.3
+says Color Wheel
+says Red
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+slide Alpha=1,0.4
+look palette_new
+undo
+says Alpha
+choose Page=2
+says Page
+click New Style
+drag Color Wheel=0.9,0.2,0.8,0.1
+look palette_page
+undo
+undo
+undo
+says Page
+says Red
+twice Style 2
+type Style 2=ball
+says Style 2
+twice Style 3
+type Style 3=nothing^[
+says Style 3
+undo
+click Style 3
+says Red
+choose Page=3
+type Page Name=faces
+says Page
+key B -
+says Brush Tool
+saveall reference_project/scenes/driven.tnz
