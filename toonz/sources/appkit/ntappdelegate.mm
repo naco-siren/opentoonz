@@ -18,6 +18,7 @@
 #include "shell/shelldocument.h"
 #include "shell/shellpalette.h"
 #include "shell/shelltext.h"
+#include "shell/shellcommands.h"
 #include "shell/shelltimeline.h"
 #include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
@@ -186,6 +187,7 @@ struct Shell {
   std::unique_ptr<ShellToolOptions> _options;
   std::unique_ptr<ShellPalette> _palette;
   std::unique_ptr<ShellTimeline> _timeline;
+  std::unique_ptr<ShellCommands> _commands;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
@@ -225,6 +227,46 @@ struct Shell {
   return item;
 }
 
+// What is done to what is selected, by the names, and with the keys, of the Qt
+// application. (The first three are also for a text that is typed in)
+- (NSMenuItem *)add:(NSString *)title
+            command:(const char *)command
+                key:(NSString *)key
+              flags:(NSEventModifierFlags)flags
+                 to:(NSMenu *)menu {
+  NSMenuItem *item = [self add:title action:@selector(useCommand:) key:key flags:flags to:menu];
+  item.representedObject = @(command);
+  return item;
+}
+
+- (void)addEdits:(NSMenu *)menu {
+  const NSEventModifierFlags command = NSEventModifierFlagCommand;
+  [self add:@"Cut" action:@selector(cut:) key:@"x" flags:command to:menu];
+  [self add:@"Copy" action:@selector(copy:) key:@"c" flags:command to:menu];
+  [self add:@"Paste Insert" action:@selector(paste:) key:@"v" flags:command to:menu];
+  // (what is called delete on a keyboard of Apple's; the canvas has the other)
+  [self add:@"Delete" command:"MI_Clear" key:@"\b" flags:0 to:menu];
+  [self add:@"Insert" command:"MI_Insert" key:@"" flags:0 to:menu];
+}
+
+- (void)addCells:(NSMenu *)menu {
+  NSMenu *reframe = [self addMenu:@"Reframe" to:menu];
+  [self add:@"Reframe on 1's" command:"MI_Reframe1" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 2's" command:"MI_Reframe2" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 3's" command:"MI_Reframe3" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 4's" command:"MI_Reframe4" key:@"" flags:0 to:reframe];
+  NSMenu *step = [self addMenu:@"Step" to:menu];
+  [self add:@"Increase Step" command:"MI_IncreaseStep" key:@"'" flags:0 to:step];
+  [self add:@"Decrease Step" command:"MI_DecreaseStep" key:@";" flags:0 to:step];
+  [menu addItem:NSMenuItem.separatorItem];
+  [self add:@"Create Blank Drawing"
+      command:"MI_CreateBlankDrawing"
+          key:@"d"
+        flags:NSEventModifierFlagOption
+           to:menu];
+  [self add:@"Duplicate Drawing" command:"MI_Duplicate" key:@"d" flags:0 to:menu];
+}
+
 - (void)makeMenus {
   const NSEventModifierFlags command = NSEventModifierFlagCommand;
   const NSEventModifierFlags shift   = NSEventModifierFlagShift;
@@ -261,6 +303,11 @@ struct Shell {
   NSMenu *edit = [self addMenu:@"Edit" to:bar];
   [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
   [self add:@"Redo" action:@selector(redoLast:) key:@"z" flags:command | shift to:edit];
+  [edit addItem:NSMenuItem.separatorItem];
+  [self addEdits:edit];
+
+  NSMenu *cells = [self addMenu:@"Cells" to:bar];
+  [self addCells:cells];
 
   NSMenu *view = [self addMenu:@"View" to:bar];
   [self add:@"Zoom In" action:@selector(zoomIn:) key:@"+" flags:command to:view];
@@ -327,7 +374,8 @@ struct Shell {
   } else if (item.action == @selector(useGesture:)) {
     const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
     item.state           = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
-  }
+  } else if (const char *command = [self commandOf:item])
+    return _commands && _commands->isEnabled(command);
   return YES;
 }
 
@@ -400,6 +448,12 @@ struct Shell {
       _shell->app, [line](ShellTimeline::Change change) { [line changed:change]; }));
   _timeline->setHorizontal(true);
   _timelinePanel.timeline = _timeline.get();
+  _commands.reset(new ShellCommands(_shell->app, *_timeline));
+  NSMenu *cells = [[NSMenu alloc] initWithTitle:@"Cells"];
+  [self addEdits:cells];
+  [cells addItem:NSMenuItem.separatorItem];
+  [self addCells:cells];
+  _timelinePanel.menu = cells;
   [_window makeFirstResponder:_canvas];
   [_window center];
   [self recall];
@@ -547,6 +601,7 @@ struct Shell {
   _palettePanel.palette = nullptr;
   _palette.reset();
   _timelinePanel.timeline = nullptr;
+  _commands.reset();
   _timeline.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
@@ -590,6 +645,34 @@ struct Shell {
 }
 - (void)redoLast:(id)sender {
   if (!_shell->document.redo()) NSBeep();
+}
+
+- (const char *)commandOf:(NSMenuItem *)item {
+  if (item.action == @selector(useCommand:)) return [item.representedObject UTF8String];
+  return item.action == @selector(cut:)     ? "MI_Cut"
+         : item.action == @selector(copy:)  ? "MI_Copy"
+         : item.action == @selector(paste:) ? "MI_Paste"
+                                            : nullptr;
+}
+- (void)run:(const char *)command {
+  if (!_commands) return;
+  const TCmdResult result = _commands->execute(command);
+  if (!result.error.empty()) tellUser(toNSString(result.error), NSAlertStyleWarning);
+}
+- (void)useCommand:(NSMenuItem *)item {
+  [self run:[item.representedObject UTF8String]];
+}
+- (void)cut:(id)sender {
+  [self run:"MI_Cut"];
+}
+- (void)copy:(id)sender {
+  [self run:"MI_Copy"];
+}
+- (void)paste:(id)sender {
+  [self run:"MI_Paste"];
+}
+- (void)deleteSelected:(id)sender {
+  [self run:"MI_Clear"];
 }
 
 - (void)zoomBy:(double)factor {

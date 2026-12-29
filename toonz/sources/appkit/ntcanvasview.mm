@@ -469,6 +469,11 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   if (!_viewport) return;
   const TKeyEvent key = toolKeyEvent(event);
   if (_viewport->keyDown(key, event.isARepeat)) return;
+  // (a key can be only one item's: that one is Backspace, as it is called elsewhere)
+  if (!key.hasModifiers() && event.charactersIgnoringModifiers.length &&
+      [event.charactersIgnoringModifiers characterAtIndex:0] == NSDeleteFunctionKey &&
+      [NSApp sendAction:@selector(deleteSelected:) to:nil from:self])
+    return;
   // the menus' plain letters
   if ([NSApp.mainMenu performKeyEquivalent:event]) return;
   if (!key.hasModifiers()) switch (key.key()) {

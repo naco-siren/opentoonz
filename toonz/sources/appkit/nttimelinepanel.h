@@ -23,6 +23,8 @@
 // Scrolls to the current cell.
 - (void)reveal;
 
+// (Its property menu is what the cells show at a click with the right button.)
+
 // For who presses on it from outside.
 @property(nonatomic, readonly) NSControl *cells, *ruler;
 @property(nonatomic, readonly) ShellTimelineLayout places;

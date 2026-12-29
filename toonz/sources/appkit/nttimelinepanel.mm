@@ -32,9 +32,12 @@ NTTimelineLook lookOf(NSView *view) {
 - (void)followFrom:(NSEvent *)event onRuler:(BOOL)isOnRuler;
 - (void)chooseLayer:(int)column;
 - (void)scroll:(NSEvent *)event;
+- (NSCursor *)cursorFor:(NSEvent *)event;
+- (NSMenu *)menuAt:(NSPoint)point;  // of the cells
 // What the timeline says of it, asked for once after each change of the cells:
 // for that it looks at all of them.
 - (ShellTimelineLayer)layerAt:(int)column;
+@property(nonatomic, readonly) BOOL isCommandDown;
 @end
 
 //------------------------------------------------------------------------------
@@ -48,9 +51,11 @@ NTTimelineLook lookOf(NSView *view) {
   return YES;
 }
 - (void)drawRect:(NSRect)dirty {
+  NTTimelineLook look = lookOf(self);
+  look.isCommandDown  = _panel.isCommandDown;
   if (_panel.timeline)
     ntDrawTimelineCells(NSGraphicsContext.currentContext.CGContext, dirty, *_panel.timeline,
-                        _panel.places, lookOf(self),
+                        _panel.places, look,
                         [self](int column) { return [self->_panel layerAt:column]; });
 }
 - (void)viewDidChangeEffectiveAppearance {
@@ -58,6 +63,26 @@ NTTimelineLook lookOf(NSView *view) {
 }
 - (void)mouseDown:(NSEvent *)event {
   [_panel followFrom:event onRuler:NO];
+}
+- (NSMenu *)menuForEvent:(NSEvent *)event {
+  return [_panel menuAt:[self convertPoint:event.locationInWindow fromView:nil]];
+}
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (!self.trackingAreas.count)
+    [self addTrackingArea:[[NSTrackingArea alloc]
+                              initWithRect:NSZeroRect
+                                   options:NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited |
+                                           NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
+                                     owner:self
+                                  userInfo:nil]];
+}
+// (what can be dragged says so)
+- (void)mouseMoved:(NSEvent *)event {
+  [[_panel cursorFor:event] set];
+}
+- (void)mouseExited:(NSEvent *)event {
+  [NSCursor.arrowCursor set];
 }
 @end
 
@@ -232,6 +257,7 @@ NTTimelineLook lookOf(NSView *view) {
   NSBox *_line;
   int _row, _column;  // the current ones, as far as they were followed
   std::map<int, ShellTimelineLayer> _layers;
+  id _keys;  // who is told of the command key: the canvas has the focus
 }
 
 @synthesize places = _places;
@@ -275,8 +301,25 @@ NTTimelineLook lookOf(NSView *view) {
   _line                  = [[NSBox alloc] init];
   _line.boxType          = NSBoxSeparator;
   for (NSView *view in @[ _headers, _ruler, _scroll, _line ]) [self addSubview:view];
+  NTTimelinePanel *__weak me = self;
+  _keys                      = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
+                                                                     handler:^(NSEvent *event) {
+                                                  [me keysChanged:event];
+                                                  return event;
+                                                                     }];
   [self place];
   return self;
+}
+
+- (void)dealloc {
+  [NSEvent removeMonitor:_keys];
+}
+
+- (void)keysChanged:(NSEvent *)event {
+  const BOOL isDown = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
+  if (isDown == _isCommandDown) return;
+  _isCommandDown = isDown;
+  if (_timeline && _timeline->selection().r0 > 0) _cells.needsDisplay = YES;
 }
 
 - (BOOL)isFlipped {
@@ -456,6 +499,32 @@ NTTimelineLook lookOf(NSView *view) {
 //------------------------------------------------------------------------------
 // The pointer
 
+- (ShellTimelineLayout::Hold)holdOf:(NSPoint)p with:(NSEventModifierFlags)keys {
+  return _places.holdAt(
+      *_timeline, [self](int column) { return [self layerAt:column]; }, p.x, p.y,
+      (keys & NSEventModifierFlagCommand) != 0);
+}
+
+- (NSCursor *)cursorFor:(NSEvent *)event {
+  if (!_timeline) return NSCursor.arrowCursor;
+  const auto hold = [self holdOf:[_cells convertPoint:event.locationInWindow fromView:nil]
+                            with:event.modifierFlags];
+  return hold.grip == ShellTimeline::Grip::Cell    ? NSCursor.arrowCursor
+         : hold.grip == ShellTimeline::Grip::Block ? NSCursor.openHandCursor
+                                                   : NSCursor.resizeLeftRightCursor;
+}
+
+// For the cells that are selected, or the one there, if it is none of them
+- (NSMenu *)menuAt:(NSPoint)p {
+  if (!_timeline) return nil;
+  const auto hold = [self holdOf:p with:0];
+  if (!_timeline->selection().contains(hold.row, hold.column)) {
+    if (!_timeline->press(ShellTimeline::Grip::Cell, hold.row, hold.column)) return nil;
+    _timeline->release();
+  }
+  return self.menu;
+}
+
 - (void)chooseLayer:(int)column {
   if (_timeline) _timeline->setCurrentColumn(column);
 }
@@ -474,12 +543,19 @@ NTTimelineLook lookOf(NSView *view) {
     const NSPoint p = [self->_cells convertPoint:e.locationInWindow fromView:nil];
     return std::min(std::max(0, self->_places.columnAt(p.y)), self->_places.layers - 1);
   };
+  ShellTimeline::Grip grip = ShellTimeline::Grip::Cell;
   if (isOnRuler)
     _timeline->setCurrentRow(rowAt(event));
   else {
     ShellTimeline::Keys keys;
-    keys.shift = (event.modifierFlags & NSEventModifierFlagShift) != 0;
-    if (!_timeline->press(ShellTimeline::Grip::Cell, rowAt(event), columnAt(event), keys)) return;
+    keys.shift      = (event.modifierFlags & NSEventModifierFlagShift) != 0;
+    keys.command    = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
+    keys.option     = (event.modifierFlags & NSEventModifierFlagOption) != 0;
+    const auto hold = [self holdOf:[_cells convertPoint:event.locationInWindow fromView:nil]
+                              with:event.modifierFlags];
+    grip            = hold.grip;
+    if (!_timeline->press(grip, hold.row, hold.column, keys)) return;
+    if (grip == ShellTimeline::Grip::Block) [NSCursor.closedHandCursor set];
   }
   const NSEventMask moved = NSEventMaskLeftMouseDragged, up = NSEventMaskLeftMouseUp;
   [NSEvent startPeriodicEventsAfterDelay:0.1 withPeriod:0.05];
@@ -507,12 +583,18 @@ NTTimelineLook lookOf(NSView *view) {
         _timeline->drag(row, std::min(column, _timeline->columnCount()));
         [self fit];
         [self revealRow:row column:column];
+        // (where a block is to go is not told when it cannot)
+        if (grip == ShellTimeline::Grip::Block) _cells.needsDisplay = YES;
       }
     }
     if (next.type == NSEventTypeLeftMouseUp) break;
   }
   [NSEvent stopPeriodicEvents];
-  if (!isOnRuler && _timeline) _timeline->release();
+  if (isOnRuler || !_timeline) return;
+  _timeline->release();
+  if (grip == ShellTimeline::Grip::Cell) return;
+  _cells.needsDisplay = YES;
+  [[self cursorFor:last] set];
 }
 
 @end

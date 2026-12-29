@@ -4,8 +4,6 @@
 
 #include "shell/shelltimelinelayout.h"
 
-#include <functional>
-
 // The cells of the timeline and the ruler above them as pictures: Core
 // Graphics and Core Text alone, so that a view of UIKit can show them too.
 // Contexts with y down, one unit to a point.
@@ -13,6 +11,7 @@
 struct NTTimelineLook {
   bool isDark       = false;
   CGFloat accent[3] = {0, 0.48, 1};  // the system's, sRGB
+  bool isCommandDown = false;         // then it can be made longer at its start too
 };
 
 const CGFloat kNTRulerHeight = 20;
@@ -21,7 +20,7 @@ const CGFloat kNTRulerHeight = 20;
 // which takes long to ask of a column with many cells.
 void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline &timeline,
                          const ShellTimelineLayout &layout, const NTTimelineLook &look,
-                         const std::function<ShellTimelineLayer(int column)> &layerOf);
+                         const ShellTimelineLayout::LayerOf &layerOf);
 
 // The ruler over the cells from \p left on, in \p bounds.
 void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,

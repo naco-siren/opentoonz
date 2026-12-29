@@ -174,7 +174,7 @@ struct Rects {
   }
 };
 struct Tints {
-  Rects fill, selected, border;
+  Rects fill, selected, border, grip;
 };
 struct Glyphs {
   std::vector<CGGlyph> glyphs;
@@ -217,6 +217,9 @@ struct Cells {
           CGRectMake(left, y + 1, right - left - (span.isGoingOn ? 0 : 1), height - 2);
       places.push_back(all);
       tint.fill.rects.push_back(all);
+      if (!layer.isForeign())
+        tint.grip.rects.push_back(
+            CGRectMake(left, all.origin.y, all.size.width, layout.gripHeight - 1));
       if (selected.c0 <= column && column <= selected.c1) {
         const int r0 = std::max(selected.r0, span.from), r1 = std::min(selected.r1, span.to);
         if (r0 <= r1)
@@ -238,6 +241,7 @@ struct Cells {
       }
       one.second.fill.drawIn(context, colorOf(tint.hue, colors.fill, alpha));
       one.second.selected.drawIn(context, colorOf(tint.hue, colors.selected, alpha));
+      one.second.grip.drawIn(context, colorOf(tint.hue, colors.border, 0.35 * alpha));
       one.second.border.drawIn(context, border);
     }
     Glyphs glyphs;
@@ -281,7 +285,7 @@ struct Cells {
       }
     }
     const CGFloat width = widthOf(text);
-    const CGFloat y     = rect.origin.y + 0.5 * rect.size.height + 3.5;
+    const CGFloat y     = rect.origin.y + 0.5 * rect.size.height + (layer.isForeign() ? 3.5 : 6);
     if (width <= 0 || room <= 0) return;
     if (width <= room && glyphs.add(textOf(text), rect.origin.x + 3, y)) return;
     const CGFloat narrower = std::min<CGFloat>(1, room / width);
@@ -316,7 +320,7 @@ struct Cells {
 
 void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline &timeline,
                          const ShellTimelineLayout &layout, const NTTimelineLook &look,
-                         const std::function<ShellTimelineLayer(int)> &layerOf) {
+                         const ShellTimelineLayout::LayerOf &layerOf) {
   dirty = CGRectIntersection(dirty, CGRectMake(0, 0, layout.width(), layout.height()));
   if (CGRectIsEmpty(dirty)) return;
   const int from  = std::max(0, layout.rowAt(CGRectGetMinX(dirty))),
@@ -357,6 +361,30 @@ void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline
     fill(context, accent(look, 0.12), rect);
     setStroke(context, accent(look, 1));
     CGContextStrokeRectWithWidth(context, CGRectInset(rect, 0.5, 0.5), 1);
+    const auto tab = [&](const ShellTimelineLayout::Rect &r) {
+      const CGRect all   = CGRectInset(CGRectMake(r.x, r.y, r.width, r.height), 0.5, 0.5);
+      const CGPathRef on = CGPathCreateWithRoundedRect(all, 2.5, 2.5, nullptr);
+      CGContextAddPath(context, on);
+      setFill(context, accent(look, 1));
+      CGContextFillPath(context);
+      CGPathRelease(on);
+      fill(context, {1, 1, 1, 0.9},
+           CGRectMake(CGRectGetMidX(all) - 0.5, all.origin.y + 3, 1, all.size.height - 6));
+    };
+    if (ShellTimelineLayout::hasEnd(timeline, layerOf)) tab(layout.end(s));
+    if (look.isCommandDown && ShellTimelineLayout::hasStart(timeline, layerOf))
+      tab(layout.start(s));
+  }
+
+  // where a block that is dragged is to go, red if it cannot
+  ShellCells aim;
+  bool isThere;
+  if (timeline.aim(aim, isThere)) {
+    const CGRect rect =
+        CGRectMake(layout.x(aim.r0), layout.y(aim.c1), layout.x(aim.r1 + 1) - layout.x(aim.r0),
+                   (aim.c1 - aim.c0 + 1) * layout.layerHeight);
+    setStroke(context, isThere ? accent(look, 1) : Color{1, 0.23, 0.19, 1});
+    CGContextStrokeRectWithWidth(context, CGRectInset(rect, 1, 1), 2);
   }
   CGContextRestoreGState(context);
 }
