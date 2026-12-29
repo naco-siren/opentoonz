@@ -3,12 +3,12 @@ scene stage_showcase
 key Right -
 key Right -
 key Left -
-key Down -
-key Down -
 key Up -
+key Up -
+key Down -
 key S -
 press l - -140,-110 0,0 140,110
-key Up -
+key Down -
 key B -
 key Q -
 menu Next Frame

@@ -33,6 +33,14 @@
 //                             answer; Return ends what is typed,
 //                             or Escape when it ends in ^[
 //   says <control>            only that
+//   ruler_drag <row>...       down on the timeline's ruler at the first of the
+//   cells_drag <keys> <row,column>...
+//                             frames, through the others, up; or on its cells
+//   line                      what the timeline shows of itself
+//   dark <0|1>                the system's dark appearance, or the light one
+//   line_times <layers> <frames>
+//                             how long it takes when it shows so many: on
+//                             standard error. They stay in the scene
 //   look <name>               a picture of the window
 //   glance <dx> <dy> <factor> <name>
 //                             the same, of the first frame after the view has
@@ -60,6 +68,7 @@
 #import "ntappdelegate.h"
 #import "ntcanvasview.h"
 #import "ntpalettepanel.h"
+#import "nttimelinepanel.h"
 
 #include "shell/shellapplication.h"
 #include "shell/shellonionskin.h"
@@ -877,7 +886,8 @@ S use(NSControl *c, const S &how, const S &what) {
 }
 
 //------------------------------------------------------------------------------
-// The timeline. It has no view yet, so this is one of the driver's own.
+// The timeline. What its view does not do yet is done with one of the driver's
+// own.
 
 ShellTimeline &timeline() {
   static ShellTimeline *line = new ShellTimeline(*app(), nullptr);
@@ -941,6 +951,111 @@ S played(ShellPlayback::How how, size_t count) {
   for (int row : rows) said += " " + std::to_string(row);
   say("  played" + said + (isStuck ? " and on" : ""));
   return "";
+}
+NTTimelinePanel *timelinePanel(NSView *view = nil) {
+  for (NSView *v in (view ? view : canvas().window.contentView).subviews)
+    if ([v isKindOfClass:NTTimelinePanel.class]) return (NTTimelinePanel *)v;
+  return nil;
+}
+// Events for the program, as they come from the system: down, on, up
+void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m) {
+  const auto send = [&](NSEventType type, NSPoint at) {
+    [NSApp postEvent:[NSEvent mouseEventWithType:type
+                                        location:[view convertPoint:at toView:nil]
+                                   modifierFlags:m
+                                       timestamp:now()
+                                    windowNumber:view.window.windowNumber
+                                         context:nil
+                                     eventNumber:0
+                                      clickCount:1
+                                        pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
+             atStart:NO];
+  };
+  send(NSEventTypeLeftMouseDown, way[0]);
+  for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
+  send(NSEventTypeLeftMouseUp, way.back());
+}
+S onLine(const std::vector<S> &a) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  std::vector<NSPoint> way;
+  const bool isRuler = a[0] == "ruler_drag";
+  for (size_t i = isRuler ? 1 : 2; i < a.size(); ++i) {
+    const int row = std::atoi(a[i].c_str()), column = isRuler ? 0 : std::atoi(a[i].c_str() + a[i].find(',') + 1);
+    const double x = place.x(row) + 0.5 * place.frameWidth;
+    way.push_back(isRuler ? NSMakePoint(x - NSMinX(panel.seen), 10)
+                          : NSMakePoint(x, place.y(column) + 0.5 * place.layerHeight));
+    if (i == (isRuler ? 1u : 2u) &&
+        !NSPointInRect(NSMakePoint(x, isRuler ? NSMidY(panel.seen) : way[0].y), panel.seen))
+      return "not seen there";
+  }
+  dragOn(isRuler ? panel.ruler : panel.cells, way, isRuler ? 0 : modifiers(a[1]));
+  return "";
+}
+// What the headers say, as somebody reads them
+void sayLine() {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  [panel layoutSubtreeIfNeeded];
+  say(format("  line: room for %d frames, %d layers; seen from frame %g and %g layers below the top",
+             place.frames, place.layers, NSMinX(panel.seen) / place.frameWidth,
+             NSMinY(panel.seen) / place.layerHeight));
+  for (NSView *v in panel.subviews)
+    for (NSView *row in v.subviews) {
+      if (row.isHidden || ![row isKindOfClass:objc_getClass("NTLayerHeader")]) continue;
+      const auto sign = [&](NSString *key) {
+        NSButton *b = [row valueForKey:key];
+        return S(key.UTF8String) + (b.isHidden ? " none" : b.state == NSControlStateValueOn ? " on" : " off");
+      };
+      say(format("  line %g: column %d%s, %s, %s, ", row.frame.origin.y,
+                 [[row valueForKey:@"column"] intValue] + 1,
+                 [[row valueForKey:@"isCurrent"] boolValue] ? " (current)" : "", sign(@"eye").c_str(),
+                 sign(@"lock").c_str()) +
+          S(((NSTextField *)[row valueForKey:@"name"]).stringValue.UTF8String));
+    }
+}
+void timeLine(int layers, int count) {
+  TXsheet *x       = app()->getCurrentXsheet()->getXsheet();
+  TXshLevel *level = nullptr;
+  for (int i = 0; !level && i < scene()->getLevelSet()->getLevelCount(); ++i)
+    if (scene()->getLevelSet()->getLevel(i)->getSimpleLevel()) level = scene()->getLevelSet()->getLevel(i);
+  std::vector<TFrameId> fids;
+  if (level) level->getSimpleLevel()->getFids(fids);
+  if (fids.empty()) return say("  no level");
+  const int first = x->getColumnCount();
+  for (int c = first; c < layers; ++c)
+    for (int r = 0; r < count; ++r) x->setCell(r, c, TXshCell(level, fids[(r / (1 + c % 3)) % fids.size()]));
+  x->updateFrameCount();
+  app()->getCurrentXsheet()->notifyXsheetChanged();
+  NTTimelinePanel *panel = timelinePanel();
+  // (the canvas has nothing of its own to do in these)
+  const auto took = [&](const char *what, int times, const std::function<void(int)> &one) {
+    std::vector<double> ms, before;  // and before it is drawn
+    for (int i = 0; i < times; ++i) {
+      const double start = now();
+      one(i);
+      before.push_back(1000 * (now() - start));
+      [panel layoutSubtreeIfNeeded];
+      [panel displayIfNeeded];
+      [CATransaction flush];
+      ms.push_back(1000 * (now() - start));
+    }
+    std::sort(ms.begin(), ms.end());
+    std::sort(before.begin(), before.end());
+    fprintf(stderr, "driver: the timeline, %d layers and %d frames: %s %.2f ms (9 of 10 below %.2f, longest %.2f), %.2f of it to say so\n",
+            x->getColumnCount(), x->getFrameCount(), what, ms[ms.size() / 2], ms[ms.size() * 9 / 10], ms.back(), before[before.size() / 2]);
+  };
+  [panel changed:ShellTimeline::Change::Cells];
+  app()->getCurrentColumn()->setColumnIndex(layers - 2);
+  took("nothing new", 50, [](int) {});
+  took("everything again", 50, [&](int) { [panel changed:ShellTimeline::Change::Cells]; });
+  app()->getCurrentFrame()->setFrame(0);
+  took("the next frame", 40, [&](int) { panel.timeline->setCurrentRow(panel.timeline->currentRow() + 1); });
+  took("another part of it", 50, [&](int i) { panel.timeline->setCurrentRow(i % 2 ? 10 : count - 10); });
+  app()->getCurrentFrame()->setFrame(0);
+  took("another layer of the same level", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 1 : layers - 2); });
+  // (the options and the palette are made anew for it)
+  took("another layer, and no level in every other", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 0 : layers - 1); });
 }
 int type(const S &t) {
   return t == "vector" ? PLI_XSHLEVEL : t == "toonz" ? TZP_XSHLEVEL : OVL_XSHLEVEL;
@@ -1171,6 +1286,14 @@ public:
         look(a[4]);
         putBack();
         done("");
+      });
+      return;
+    }
+    if (v == "ruler_drag" || v == "cells_drag") {
+      takeFocus();
+      after(0.3, [=] {
+        const S error = onLine(a);
+        after(0.5, [=] { done(error); });
       });
       return;
     }
@@ -1536,6 +1659,12 @@ public:
       file = env("DRIVE_WORK") + "/" + a[1];
     else if (v == "menu")
       return menu(step.substr(5));
+    else if (v == "dark")
+      NSApp.appearance = [NSAppearance appearanceNamed:I(1) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+    else if (v == "line")
+      sayLine();
+    else if (v == "line_times")
+      timeLine(I(1), I(2));
     else if (v == "says")
       return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
     else if (v == "size")

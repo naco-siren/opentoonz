@@ -1,0 +1,4 @@
+# how long the timeline takes to show itself, with much in it
+scene stage_showcase
+line_times 19 12
+line_times 100 1000

@@ -102,7 +102,7 @@ tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.a
 ```
 
 - 第一条跑 `cases_native/`，加上 `cases/` 里的 `drag_extend` 和 `drag_move`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
-- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键。记录在 `records_shell/`。
+- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键、时间轴（`ruler_drag`、`cells_drag`、`line`）。记录在 `records_shell/`。
 - 其中 `panels.txt` 用真的鼠标和键盘事件操作选项条和工具栏（`click`、`choose`、`slide`、`type`、`says`，按 VoiceOver 念的名字找控件），窗口要在最前面，**会抢走焦点**。所以第二条和下面量时间的都在没人用的 Mac 上跑：`tools/brix/run.sh`。
 - 第二条还比一次缩放停手后的画面：`View > While Zooming` 的三种方式各来一遍（`cases_shell/settled.steps`），要逐位相同；不同就把图和日志留在 `local/runs/native-settled/`。
 - 第三条量时间（画、平移、缩放、拖选项条的滑块、换帧），结果在标准错误里，包括几张画面是全的、停手后多久全部画好。这几秒窗口会盖在最前面，不收鼠标，也不抢焦点。
