@@ -231,7 +231,8 @@ TEST(ShaderPrograms, TheCpuDrawsWhatTheGpuDraws) {
     const std::string name = std::to_string(i++);
     SCOPED_TRACE(c.name + " " + name);
     const Difference d = bothWays(c, name);
-    EXPECT_LE(d.over, 0.01);
+    // (the last one: 1.2% with Intel's driver on macOS 12, 17 levels at most)
+    EXPECT_LE(d.over, 0.015);
     EXPECT_LE(d.mean, 0.25);
   }
 }

@@ -9,7 +9,9 @@
 //
 // OpenGL draws differently on different machines (drivers, the software
 // renderer of the Linux VM), so each platform has its own pinned files
-// (<name>.macos.txt, <name>.linux.txt); they hold a hash of each raster.
+// (<name>.macos.txt, <name>.linux.txt), and so has Intel's driver on the Mac
+// (<name>.macos-intel.txt: the one that runs these tests, tools/brix); they
+// hold a hash of each raster.
 
 #include "toonzlib_test_env.h"
 
@@ -55,8 +57,26 @@ const char *const kPlatform = "windows";
 const char *const kPlatform = "linux";
 #endif
 
+std::string driver() {
+#if defined(__APPLE__)
+  QOffscreenSurface surface;
+  surface.create();
+  QOpenGLContext context;
+  if (context.create() && context.makeCurrent(&surface)) {
+    const GLubyte *renderer = glGetString(GL_RENDERER);
+    const bool intel =
+        renderer &&
+        std::string(reinterpret_cast<const char *>(renderer)).find("Intel") !=
+            std::string::npos;
+    context.doneCurrent();
+    if (intel) return "-intel";
+  }
+#endif
+  return "";
+}
+
 void pin(const std::string &name, const std::string &text) {
-  expectPinnedText("glfallbacks", name + "." + kPlatform, text);
+  expectPinnedText("glfallbacks", name + "." + kPlatform + driver(), text);
 }
 
 // FNV-1a of the pixels, row by row (the wrap may hold more than lx).

@@ -988,7 +988,12 @@ TEST_F(TSystemQt, ExecutablePathIsQtsHoweverLaunched) {
   const std::string probeDir = probe.substr(0, probe.find_last_of('/'));
   const std::string probeName = probe.substr(probe.find_last_of('/') + 1);
 #ifdef __APPLE__
-  const std::string libs = "DYLD_LIBRARY_PATH=" + quote(probeDir) + " ";
+  std::string libs = "DYLD_LIBRARY_PATH=" + quote(probeDir) + " ";
+  // (the shell drops these: where tools/brix/tests.py has put Qt)
+  for (const char *name :
+       {"DYLD_FALLBACK_LIBRARY_PATH", "DYLD_FALLBACK_FRAMEWORK_PATH"})
+    if (const char *value = std::getenv(name))
+      libs += name + ("=" + quote(value)) + " ";
 #else
   const std::string libs = "LD_LIBRARY_PATH=" + quote(probeDir) + " ";
 #endif

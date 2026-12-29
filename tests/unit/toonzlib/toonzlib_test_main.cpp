@@ -69,6 +69,7 @@
 #include <QTemporaryDir>
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 
 DV_IMPORT_API void initStdFx();
@@ -323,6 +324,14 @@ int main(int argc, char **argv) {
   ::testing::AddGlobalTestEnvironment(new ToonzlibEnvironment);
   const int result = RUN_ALL_TESTS();
 
+#ifdef NEXTTOONZ_TOOLS_GL_TESTS
+  // Not through the end of the globals: a worker that ends after Qt's crashes,
+  // and TThread::shutdown(), which waits for them, runs what tools have queued
+  // for scenes that are gone.
+  scratch.remove();
+  std::fflush(nullptr);
+  std::_Exit(result);
+#endif
   g_scratchRoot = nullptr;
   return result;
 }
