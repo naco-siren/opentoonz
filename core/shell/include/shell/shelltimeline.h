@@ -164,12 +164,14 @@ private:
   Press m_press  = Press::None;
   int m_pressRow = 0, m_pressColumn = 0;
   bool m_isBlockOpen = false;  // of the undo
+  bool m_isGoing     = false;  // elsewhere, by itself
   std::unique_ptr<TCellMoveDrag> m_move;
   std::unique_ptr<TCellExtendDrag> m_extend;
 
   TXsheet *xsheet() const;
   bool isForeign(int c0, int c1) const;
   TCmdResult begin(const ShellCells &cells);
+  void goAndSelect(int row, int column, ShellCells cells);
   void pressCell(int row, int column, const Keys &keys);
   bool pressBlock(int row, int column, const Keys &keys);
   bool pressEnd(bool isStart, const Keys &keys);

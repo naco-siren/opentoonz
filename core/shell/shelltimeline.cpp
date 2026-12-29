@@ -112,7 +112,7 @@ ShellTimeline::ShellTimeline(ShellApplication &app,
         // what was dragged is not selected any more: a scene that closes,
         // before its history goes
         if (e == TSelectionHandleCore::Event::SelectionSwitched &&
-            !m_app.getCellSelection()->isCurrent())
+            !m_app.getCellSelection()->isCurrent() && !m_isGoing)
           release();
         tell(Change::Selection);
       });
@@ -348,9 +348,22 @@ void ShellTimeline::pressCell(int row, int column, const Keys &keys) {
     selection->select(cells.r0, cells.c0, cells.r1, cells.c1);
     return;
   }
-  setCurrentColumn(column);
-  if (Preferences::instance()->isMoveCurrentEnabled()) setCurrentRow(row);
-  selection->select(row, column, row, column);
+  cells.r0 = cells.r1 = row;
+  cells.c0 = cells.c1 = column;
+  goAndSelect(Preferences::instance()->isMoveCurrentEnabled() ? row : -1,
+              column, cells);
+}
+
+// The selection tool makes its own selection the current one when it gets a
+// drawing: that is not somebody who selects something else. -1: stays there
+void ShellTimeline::goAndSelect(int row, int column, ShellCells cells) {
+  m_isGoing = true;
+  if (column >= 0) setCurrentColumn(column);
+  if (row >= 0) setCurrentRow(row);
+  m_isGoing                     = false;
+  ShellCellSelection *selection = m_app.getCellSelection();
+  selection->makeCurrent();
+  selection->select(cells.r0, cells.c0, cells.r1, cells.c1);
 }
 
 // CellArea::mousePressEvent() and LevelMoverTool::onClick()
@@ -422,7 +435,8 @@ void ShellTimeline::drag(int row, int column) {
     }
     break;
   case Press::Extend:
-    if (m_extend->takeHold(row)) setCurrentRow(m_extend->getFirstRow());
+    if (m_extend->takeHold(row))
+      goAndSelect(m_extend->getFirstRow(), -1, selection->cells());
     if (m_extend->dragTo(row)) {
       selection->select(m_extend->getFirstRow(), m_extend->getFirstColumn(),
                         m_extend->getLastRow(), m_extend->getLastColumn());
@@ -439,7 +453,16 @@ void ShellTimeline::release() {
   m_press = Press::None;
   const std::unique_ptr<TCellMoveDrag> move(std::move(m_move));
   const std::unique_ptr<TCellExtendDrag> extend(std::move(m_extend));
-  if (move) move->end();
+  if (move) {
+    // where it finds no room they stay: not what is there is selected then
+    ShellCellSelection *selection = m_app.getCellSelection();
+    const int r = move->getRow(), c = move->getColumn();
+    if (selection->isCurrent() &&
+        (r != move->getAimedRow() || c != move->getAimedColumn()))
+      selection->select(r, c, r + move->getRowCount() - 1,
+                        c + move->getColumnCount() - 1);
+    move->end();
+  }
   if (extend) extend->end();
   if (m_isBlockOpen) TUndoManager::manager()->endBlock();
   m_isBlockOpen = false;
@@ -590,6 +613,12 @@ TCmdResult ShellTimeline::onEachCell(const Command &command,
   if (returnsAlways || areSeveral) {
     m_app.getCurrentColumn()->setColumnIndex(column);
     m_app.getCurrentFrame()->setCurrentFrame(row + 1);
+  }
+  // (a tool that got a drawing may have made its own selection the current one)
+  ShellCellSelection *selection = m_app.getCellSelection();
+  if (!c.isEmpty() && !selection->isCurrent()) {
+    selection->makeCurrent();
+    selection->select(c.r0, c.c0, c.r1, c.c1);
   }
   return result;
 }

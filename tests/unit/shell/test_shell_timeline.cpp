@@ -300,6 +300,41 @@ TEST_F(ShellTimelineTest, SomethingElseIsSelected) {
   EXPECT_EQ(cells(0), "a1 a2 a3");
 }
 
+// as the selection tool, when it gets a drawing on the way there
+TEST_F(ShellTimelineTest, SomebodySelectsOnTheWay) {
+  put(0, "a1 a2 a3");
+  put(1, "b1 b2 b3");
+  const auto other = [] { TSelection::setCurrent(nullptr); };
+  const int column = app.getCurrentColumn()->addListener(
+      [&](TColumnHandleCore::Event) { other(); });
+  const int frame = app.getCurrentFrame()->addListener(
+      [&](TFrameHandleCore::Event) { other(); });
+
+  ASSERT_TRUE(line->press(Grip::Cell, 1, 1));
+  EXPECT_EQ(selected(), "1,1-1,1");
+  EXPECT_FALSE(app.areCellsDragged());
+  line->drag(2, 1);  // still held
+  EXPECT_EQ(selected(), "1,1-2,1");
+  line->release();
+  EXPECT_FALSE(app.areCellsDragged());
+
+  app.getCurrentFrame()->setFrame(6);
+  app.getCellSelection()->makeCurrent();
+  app.getCellSelection()->select(1, 1, 2, 1);
+  ASSERT_TRUE(line->press(Grip::End, 3, 1));
+  line->drag(5, 1);
+  EXPECT_EQ(selected(), "1,1-4,1");
+  EXPECT_TRUE(app.areCellsDragged());
+  line->release();
+  EXPECT_FALSE(app.areCellsDragged());
+  EXPECT_EQ(undos(), 1);
+
+  ASSERT_TRUE(line->remove());
+  ASSERT_TRUE(document.undo());
+  app.getCurrentColumn()->removeListener(column);
+  app.getCurrentFrame()->removeListener(frame);
+}
+
 //-----------------------------------------------------------------------------
 // The commands
 
@@ -457,6 +492,27 @@ TEST_F(ShellTimelineTest, ABlockIsMoved) {
 }
 
 // The scene is closed, or strokes are selected, with the button still down
+TEST_F(ShellTimelineTest, ABlockThatFindsNoRoomStaysSelected) {
+  put(0, "a1 - - b1 b2");
+  select(0, 0, 0, 0);
+  const int count = undos();
+  ASSERT_TRUE(line->press(Grip::Block, 0, 0));
+  line->drag(3, 0);
+  line->release();
+  EXPECT_EQ(cells(0), "a1 - - b1 b2");
+  EXPECT_EQ(selected(), "0,0-0,0");
+  EXPECT_EQ(undos(), count);
+
+  // where it was last
+  ASSERT_TRUE(line->press(Grip::Block, 0, 0));
+  line->drag(2, 0);
+  line->drag(3, 0);
+  line->release();
+  EXPECT_EQ(cells(0), "- - a1 b1 b2");
+  EXPECT_EQ(selected(), "2,0-2,0");
+  EXPECT_EQ(undos(), count + 1);
+}
+
 TEST_F(ShellTimelineTest, ADragThatIsCutShort) {
   line->setHorizontal(true);
   put(0, "a1 a2 a3");
