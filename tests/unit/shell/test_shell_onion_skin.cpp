@@ -105,6 +105,10 @@ TEST_F(ShellOnionSkinTest, ThePressSetsOrTakesAwayAndTheDragDoesTheSame) {
   onion->drag(-4);
   onion->release();
   EXPECT_EQ(marks(), "0f 1f 4 7 8 9");
+  EXPECT_TRUE(onion->hasMark(1, true));
+  EXPECT_FALSE(onion->hasMark(1, false));
+  EXPECT_TRUE(onion->hasMark(7, false));
+  EXPECT_FALSE(onion->hasMark(7, true));
   goTo(6);
   EXPECT_EQ(marks(), "0f 1f 5 8 9 10");
 }

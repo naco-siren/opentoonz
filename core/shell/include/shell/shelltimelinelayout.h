@@ -41,6 +41,19 @@ struct ShellTimelineLayout {
     return layers - 1 - int(std::floor(y / layerHeight));
   }
 
+  // The ruler above the cells: on top the marks of the onion skin, in two
+  // lines, those that stay on their frame and, below them, those that go with
+  // the current one; and then the numbers.
+
+  double markHeight = 18;  //!< Of both lines; 0 if there are none.
+
+  enum class OnRuler { Numbers, Fixed, Moving };
+  OnRuler onRulerAt(double y) const {
+    return y >= markHeight        ? OnRuler::Numbers
+           : y < 0.5 * markHeight ? OnRuler::Fixed
+                                  : OnRuler::Moving;
+  }
+
   // What the pointer takes hold of. Along the upper edge of the cells that are
   // not empty is the grip to move them by; beside what is selected is a tab, at
   // its end, to make that longer or shorter. The places are those of the Qt

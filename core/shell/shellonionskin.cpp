@@ -115,12 +115,17 @@ std::vector<ShellOnionMark> ShellOnionSkin::marks() const {
   return marks;
 }
 
+bool ShellOnionSkin::hasMark(int row, bool isFixed) const {
+  return isFixed ? mask().isFos(row)
+                 : mask().isMos(row - m_app.getCurrentFrame()->getFrame());
+}
+
 // OnionSkinOpacityPopup::commitOpacity()
 bool ShellOnionSkin::setOpacityOf(const ShellOnionMark &mark, double opacity) {
   release();
   OnionSkinMask mask = this->mask();
   const int by       = mark.row - m_app.getCurrentFrame()->getFrame();
-  if (mark.isFixed ? !mask.isFos(mark.row) : !mask.isMos(by)) return false;
+  if (!hasMark(mark.row, mark.isFixed)) return false;
   if (mark.isFixed)
     mask.setFosOpacity(mark.row, opacity);
   else

@@ -55,6 +55,7 @@ public:
   //! Also while it is off, for the ruler to show. In the order of the rows;
   //! where both kinds are on one row, the fixed one first.
   std::vector<ShellOnionMark> marks() const;
+  bool hasMark(int row, bool isFixed) const;
   //! Between 0 and 1. False: there is no such mark.
   bool setOpacity(const ShellOnionMark &mark, double opacity);
   bool setAutomatic(const ShellOnionMark &mark);

@@ -16,6 +16,17 @@ public:
   ShellTimelineLayout layout;
 };
 
+TEST_F(ShellTimelineLayoutTest, TheRulerHasTwoLinesOfMarksAndTheNumbers) {
+  typedef ShellTimelineLayout::OnRuler OnRuler;
+  EXPECT_EQ(OnRuler::Fixed, layout.onRulerAt(0));
+  EXPECT_EQ(OnRuler::Fixed, layout.onRulerAt(0.5 * layout.markHeight - 1));
+  EXPECT_EQ(OnRuler::Moving, layout.onRulerAt(0.5 * layout.markHeight));
+  EXPECT_EQ(OnRuler::Numbers, layout.onRulerAt(layout.markHeight));
+  // where there is no onion skin
+  layout.markHeight = 0;
+  EXPECT_EQ(OnRuler::Numbers, layout.onRulerAt(0));
+}
+
 TEST_F(ShellTimelineLayoutTest, HasRoomForTheSceneAndAnEmptyLayerOnTop) {
   ShellTimeline line(app, nullptr);
   layout.fit(line, 6, 40);
