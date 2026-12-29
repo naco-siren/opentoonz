@@ -13,6 +13,10 @@
 
 #include "toonz/imagepaintergl.h"
 
+#include <QColor>
+
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 using ColorWheel::Color;
@@ -35,6 +39,31 @@ int differing(const TRaster32P &a, const TRaster32P &b, int most) {
 }
 
 }  // namespace
+
+// All there are, against the style editor's (ColorModel)
+TEST(ColorWheelGl, CountsTheColorsAsQtDoes) {
+  for (int h = 0; h < 360; ++h)
+    for (int s = 0; s <= 100; ++s)
+      for (int v = 0; v <= 100; ++v) {
+        const QColor old = QColor::fromHsvF(h / 360., s / 100., v / 100.);
+        const TPixel32 p = ColorWheel::toPixel({h, s, v}, 7);
+        ASSERT_EQ(p, TPixel32(old.red(), old.green(), old.blue(), 7))
+            << h << " " << s << " " << v;
+      }
+  for (int r = 0; r < 256; ++r)
+    for (int g = 0; g < 256; ++g)
+      for (int b = 0; b < 256; ++b) {
+        const QColor old(r, g, b);
+        const Color c = ColorWheel::fromPixel(TPixel32(r, g, b));
+        if (c.hue == std::max(old.hue(), 0) &&
+            c.saturation == (int)std::round(old.saturationF() * 100.) &&
+            c.value == (int)std::round(old.valueF() * 100.))
+          continue;
+        FAIL() << r << " " << g << " " << b << ": " << c.hue << " "
+               << c.saturation << " " << c.value << ", not " << old.hue() << " "
+               << old.saturationF() << " " << old.valueF();
+      }
+}
 
 TEST(ColorWheelGl, PicksTheSameColors) {
   for (const TDimension &size : kSizes) {
