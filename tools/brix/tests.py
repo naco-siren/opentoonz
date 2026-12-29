@@ -18,8 +18,8 @@ of it (--only) may be sent as a light one, which has half the Mac. It goes on
 there by itself when this ends; what it says is shown here until then.
 
 Results: <local>/runs/brix/<time>_<commit>_tests/. The exit status is 0 when
-all passed, 3 when the Mac does not answer: then the tests have not been run,
-and they are not run here instead.
+all passed, 3 when the Mac does not answer, or some could not be run there:
+they are not run here instead.
     NT_BRIX_HOST, NT_FREE_GB, NT_LIMIT_GB   as in run.sh
 """
 
@@ -202,6 +202,7 @@ def send(a: argparse.Namespace) -> str:
         sys.exit(f"the path of this checkout is too short to be written over with one of {HOST}'s")
     root = at + name
     tests = {s: tests_of(s, a.only)[0] for s in a.suites}
+    gone = []
     if "qt" in tests and not (local_root() / "cache/brix-python").exists():
         gone = [t["name"] for t in tests["qt"] if t["command"][0] == PYTHON]
         tests["qt"] = [t for t in tests["qt"] if t["command"][0] != PYTHON]
@@ -212,7 +213,7 @@ def send(a: argparse.Namespace) -> str:
         if a.light:
             (pack / "light").touch()
         dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "-uno"], capture_output=True, text=True).stdout
-        (pack / "sent.json").write_text(json.dumps(dict(commit=commit, suites=a.suites, only=a.only, dirty=bool(dirty), keep=a.keep)))
+        (pack / "sent.json").write_text(json.dumps(dict(commit=commit, suites=a.suites, only=a.only, dirty=bool(dirty), keep=a.keep, gone=gone)))
         sending = subprocess.Popen(["tar", "-C", str(pack), "-cf", "-", "."], stdout=subprocess.PIPE, env=dict(os.environ, COPYFILE_DISABLE="1"))
         p = there(f"mkdir '{root}' && tar -C '{root}' -xf -", stdin=sending.stdout)
         if p.returncode or sending.wait():
@@ -268,6 +269,9 @@ def collect(name: str) -> int:
     part = " (a part)" if sent["only"] else ""
     (out / "result.txt").write_text("".join(f"tests-{s}{part}\n" for s in sent["suites"]) + f"rc {rc}\n"
                                     + ("with changes that are not committed\n" if sent["dirty"] else ""))
+    if sent["gone"]:
+        print(f"NOT RUN, for want of numpy there: {len(sent['gone'])} tests")
+        rc = rc or 3
     if not sent["keep"]:
         there(f"rm -rf '{root}'")
     print(f"results in {out}")
