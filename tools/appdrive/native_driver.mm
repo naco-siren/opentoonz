@@ -44,12 +44,19 @@
 //   mark_drag fixed|moving <row>...
 //                             the same on the ruler, above the numbers: the
 //                             marks of the onion skin
+//                             (or range: the ends of what is played)
 //   mark_twice                a double click there, at the current frame
 //   mark_point fixed|moving|numbers <row>
 //                             the pointer comes there: what the ruler advises
 //   mark_right fixed|moving|numbers <row>
 //                             a click with the right button: the menu, or how
 //                             much is seen of the mark there
+//   pick <title>              of the menu of the ruler, as it was asked for last
+//   quiet <step>              what it changes is told after the next one: of a
+//                             scene that plays nobody knows which frame it is at
+//   ended                     waits until it no longer plays by itself
+//   playing <seconds>         round and round by the program's own clock, and
+//                             how well it kept up, on standard error
 //   mark_opacity <percent>|auto
 //                             chosen where that is shown
 //   held <name> grip_drag ...
@@ -740,8 +747,8 @@ NSMenuItem *itemOf(NSMenu *menu, NSString *title) {
   return nil;
 }
 // As if it had been chosen from the menu bar
-S menu(const S &title) {
-  NSMenuItem *item = itemOf(NSApp.mainMenu, @(title.c_str()));
+S menu(const S &title, NSMenu *of = nil) {
+  NSMenuItem *item = itemOf(of ? of : NSApp.mainMenu, @(title.c_str()));
   if (!item) return "no such item";
   // (a program behind others has no key window for the window's own items)
   id target = [NSApp targetForAction:item.action to:item.target from:item];
@@ -1058,7 +1065,7 @@ S saidOpacity() {
 NSPoint atRuler(const S &where, int row) {
   NTTimelinePanel *panel          = timelinePanel();
   const ShellTimelineLayout place = panel.places;
-  const double y = where == "fixed" ? 0.25 * place.markHeight : where == "moving" ? 0.75 * place.markHeight : place.markHeight + 10;
+  const double y = where == "fixed" ? 0.25 * place.markHeight : where == "moving" ? 0.75 * place.markHeight : place.markHeight + (where == "range" ? 3 : 10);
   return NSMakePoint(place.x(row) + 0.5 * place.frameWidth - NSMinX(panel.seen), y);
 }
 NSEvent *eventOnRuler(NSEventType type, const S &where, int row) {
@@ -1402,11 +1409,13 @@ public:
       [NSApp terminate:nil];
       return;
     }
-    const S step = m_steps[m_at++];
-    say(step);
-    run(step, [this](const S &r) {
+    const S line = m_steps[m_at++], quiet = "quiet ";
+    const bool isQuiet = line.compare(0, quiet.size(), quiet) == 0;
+    const S step       = isQuiet ? line.substr(quiet.size()) : line;
+    say(line);
+    run(step, [this, isQuiet](const S &r) {
       if (!r.empty()) say("  returned " + r);
-      changes();
+      if (!isQuiet) changes();
       after(0.03, [this] { next(); });
     });
   }
@@ -1486,6 +1495,8 @@ public:
       });
       return;
     }
+    if (v == "ended") return ended(now(), done);
+    if (v == "playing") return playing(std::atof(a[1].c_str()), done);
     if (v == "mark_twice") {
       takeFocus();
       after(0.3, [=] {
@@ -1621,6 +1632,48 @@ public:
       return;
     }
     done(1000 * (now() - since));
+  }
+
+  void ended(double since, std::function<void(const S &)> done) {
+    if (!timelinePanel().player.isPlaying) return whole(now(), [=](double) { done("it ended"); });
+    if (now() - since > 60) return done("it goes on and on");
+    after(0.02, [=] { ended(since, done); });
+  }
+  void playing(double seconds, std::function<void(const S &)> done) {
+    bringForward();
+    after(0.7, [=] {
+      frames.clear();
+      turns.clear();
+      lastEvent = now();
+      isTiming  = true;
+      const auto rows = std::make_shared<std::vector<int>>(1, app()->getCurrentFrame()->getFrame());
+      const double start = now();
+      const int listener = app()->getCurrentFrame()->addListener([rows](TFrameHandleCore::Event) {
+        const int row = app()->getCurrentFrame()->getFrame();
+        if (row == rows->back()) return;
+        rows->push_back(row);
+        turns.push_back({lastEvent = now()});
+      });
+      [timelinePanel().player play:ShellPlayback::How::Loop];
+      after(seconds, [=] {
+        const double took = now() - start;
+        [timelinePanel().player stop];
+        app()->getCurrentFrame()->removeListener(listener);
+        const int count = std::max(1, scene()->getFrameCount());
+        int leftOut     = 0;
+        for (size_t i = 1; i < rows->size(); ++i) leftOut += ((*rows)[i] - (*rows)[i - 1] - 1 + count) % count;
+        fprintf(stderr, "driver: played %.1f seconds at %g a second: %d frames gone to, %d left out\n", took,
+                timelinePanel().player.playback->rate(), (int)rows->size() - 1, leftOut);
+        whole(now(), [=](double ms) {
+          after(0.5, [=] {
+            isTiming = false;
+            putBack();
+            report("playing", ms);
+            done("");
+          });
+        });
+      });
+    });
   }
 
   // One event per refresh and a bit more, for as many steps
@@ -1917,6 +1970,8 @@ public:
       file = env("DRIVE_WORK") + "/" + a[1];
     else if (v == "right")
       return menuOnLine(a[1]);
+    else if (v == "pick")
+      return menu(step.substr(5), timelinePanel().rulerMenu);
     else if (v == "mark_point") {
       [timelinePanel().ruler mouseMoved:eventOnRuler(NSEventTypeMouseMoved, a[1], I(2))];
       NSString *advice = timelinePanel().ruler.toolTip;

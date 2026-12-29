@@ -1,0 +1,17 @@
+# pictures of the scene as it plays, and of the range
+scene stage_showcase
+current 5 3
+menu Onion Skin Toggle
+look play_before
+menu Loop
+look play_playing
+menu Loop
+look play_after
+ruler_drag 5
+mark_right numbers 3
+pick Set Start Marker
+mark_right numbers 9
+pick Set Stop Marker
+look play_range
+dark 1
+look play_dark

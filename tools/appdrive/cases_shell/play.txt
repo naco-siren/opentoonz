@@ -1,0 +1,56 @@
+# the scene is played: the keys, the buttons, the menu; and the range on the ruler
+scene vector_styles
+key Down -
+ruler_drag 2
+hit P -
+ended
+# round and round until it is stopped, wherever that is
+quiet click Loop
+quiet says Loop
+quiet says Play
+quiet menu Loop
+quiet says Loop
+ruler_drag 6
+quiet hit L -
+quiet hit P -
+quiet says Loop
+ruler_drag 6
+quiet hit L -
+quiet click Play
+quiet says Loop
+ruler_drag 6
+# to go somewhere stops it
+quiet hit L -
+ruler_drag 3
+says Loop
+quiet hit L -
+cells_drag - 2,1
+says Loop
+quiet hit L -
+quiet menu Next Frame
+quiet says Loop
+ruler_drag 0
+# the range
+mark_right numbers 2
+pick Set Start Marker
+mark_right numbers 4
+pick Set Stop Marker
+mark_right numbers 4
+click Play
+ended
+mark_drag range 4 5 6
+mark_drag range 2 3
+undo
+undo
+redo
+# past the other end; beside the ends it is the current frame that goes
+mark_drag range 2 9
+mark_drag range 4 1
+undo
+undo
+mark_drag range 3 1
+ruler_drag 0
+pick Remove Markers
+mark_right numbers 0
+mark_drag range 0 3
+undo

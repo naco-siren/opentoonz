@@ -11,7 +11,7 @@ START
   top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
 key Down -
 mark_right numbers 1
-  offers Onion Skin Toggle, Extend Onion Skin To Scene, Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle, Extend Onion Skin To Scene, Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
 mark_point moving 0
   returned Double Click to Toggle Onion Skin
 mark_point moving 2
@@ -71,13 +71,13 @@ hit / -
 hit / -
   onion: on one, fixed 0(100), moving -3 -2 -1(1) 1
 mark_right moving 9
-  offers Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
 mark_right numbers 3
-  offers Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
 menu Extend Onion Skin To Scene
   onion: on all, fixed 0(100), moving -3 -2 -1(1) 1
 mark_right numbers 3
-  offers Onion Skin Toggle (ticked), Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
 menu Clear All Fixed Onion Skin Markers
   onion: on all, fixed, moving -3 -2 -1(1) 1
 mark_drag fixed 8
@@ -89,7 +89,7 @@ mark_drag moving 5
 menu Clear All Onion Skin Markers
   onion: on all, fixed, moving
 mark_right numbers 3
-  offers Onion Skin Toggle, Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle, Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
 undo
   returned nothing
 DONE
