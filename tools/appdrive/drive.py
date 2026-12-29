@@ -34,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools/brix"))
-import idle  # noqa: E402
+import turn  # noqa: E402
 SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
 # (one fixed path, so that what is written down does not depend on it)
@@ -85,7 +85,7 @@ def executable(app: Path) -> Path:
 
 
 def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | None = None) -> bool:
-    idle.or_leave()  # nothing opens a window where somebody works
+    turn.before_window()  # nothing opens a window where somebody works
     scene = re.search(r"^scene (\S+)$", steps, re.M)[1]
     steps = re.sub(r"^scene \S+$", "", steps, count=1, flags=re.M)
     work = WORK

@@ -14,6 +14,9 @@
 #   tools/ios/compare_fx.sh <work dir> <engine tests with Qt> \
 #       [<engine tests without Qt>]
 #
+# In place of a program, the folder of its pictures that tools/brix/tests.py has
+# brought (<results>/out/dump/<suite>/fx): the tests do not run on this Mac.
+#
 # The shell must be built (tools/ios/run_demo.sh, or --build-only);
 # NEXTTOONZ_IOS_DEMO_WORK says where (default build/ios-demo),
 # NEXTTOONZ_IOS_SIMULATOR which simulator (default our own, "NextToonz iPad":
@@ -34,14 +37,17 @@ work=$(cd "$work" && pwd)
 rm -rf "$work/desktop" "$work/desktop_noqt" "$work/ipad"
 mkdir -p "$work/desktop" "$work/desktop_noqt" "$work/ipad"
 
+desktop() {  # desktop <the tests, or a folder with what they have written> <to>
+  if [ -d "$1" ]; then cp "$1"/* "$2"/; return; fi
+  local program=$1
+  NEXTTOONZ_FX_DUMP=$2 QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
+    "$program" --gtest_filter='FxFrames.*' | tail -1
+}
 echo "--- the desktop, with Qt"
-QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 \
-  NEXTTOONZ_FX_DUMP=$work/desktop \
-  "$withqt" --gtest_filter='FxFrames.*' | tail -1
+desktop "$withqt" "$work/desktop"
 if [ -n "$noqt" ]; then
   echo "--- the desktop, without Qt"
-  NEXTTOONZ_FX_DUMP=$work/desktop_noqt \
-    "$noqt" --gtest_filter='FxFrames.*' | tail -1
+  desktop "$noqt" "$work/desktop_noqt"
 fi
 
 echo "--- the iPad simulator"

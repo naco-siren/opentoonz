@@ -1,6 +1,6 @@
 # appdrive：照脚本操作应用，记下每一步改了什么（macOS）
 
-用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑；本机全量（`tools/full_run.sh`）在 ctest 三套之后用 `--check` 跑全部用例。
+用来钉住编辑命令的现状：第 21 步（`doc/nexttoonz_core_noqt.md` 9.17 节）把命令从界面搬进核心，搬之前和搬之后的应用按同一份脚本各跑一遍，日志必须逐字节相同。开发工具，不参与产品构建，CMake 不编它，CI 不跑；全量（`tools/full_run.sh`）用 `--check` 在 `brix` 上跑全部用例（`tools/brix/README.md`）。
 
 ```bash
 tools/appdrive/drive.py <NextToonz.app> <输出目录> tools/appdrive/cases/*.txt

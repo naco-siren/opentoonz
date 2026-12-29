@@ -1,15 +1,54 @@
-# tools/brix：要开窗口的检查都在这台 Mac 上做
+# tools/brix：我们的程序都在这台 Mac 上跑
 
-`brix` 是所有者的 macOS 12 测试机（12.7.6，四核 i7-5775R，Intel Iris Pro 6200，单倍屏：2026-12-28 早上还是 2560×1080 的，中午起是 1920×1080、120 Hz 的电视）。在这台 iMac 上按 `macos_min` 编好，带上要的东西拷过去跑；那边不编译，不安装。
+`brix` 是所有者的 macOS 12 测试机（12.7.6，四核 i7-5775R，Intel Iris Pro 6200，单倍屏：2026-12-28 早上还是 2560×1080 的，中午起是 1920×1080、120 Hz 的电视）。在所有者的 iMac 上按 `macos_min` 编好，带上要的东西拷过去跑；那边不编译，不安装。
 
-所有者在这台 iMac 上工作，测试弹出的窗口会抢走焦点，所以凡是要开窗口的（appdrive 的 35 条、原生壳的脚本、两个应用并排、真窗口里的时间）都只在 `brix` 上跑（2026-12-28 起）。那边没有应答，就说这一部分没有跑，不改在本机跑。
+所有者在那台 iMac 上工作：弹出的窗口会抢走焦点，测试会占满处理器。所以从 2026-12-28 起 iMac 只编译（低优先级），窗口检查、三套测试、iPad 模拟器都在 `brix` 上跑。那边没有应答，就说没有跑，不改在 iMac 上跑。
+
+| 入口 | 跑什么 | 什么时候 |
+|---|---|---|
+| `tools/full_run.sh` | 下面三样依次全跑，加上编译和 iMac 上的几样静态检查 | 可以放着等夜里 |
+| `tools/brix/run.sh` | 要开窗口的 | 随时；`times` 等到 01:00 |
+| `tools/brix/tests.py` | 三套 ctest：`noqt`、`tsan`、`qt` | 整套等到 01:00；`--light --only <正则>` 的一小批随时 |
+| `tools/ios/run_all.sh` | iPad 模拟器里的全部 | 等到 01:00 |
+
+## 排队和负载（`turn.py`）
+
+那台机器的风扇吵，所有者定的：太平洋时间 01:00–08:00 可以满负荷，其余时间不超过一半。那边的 `~/nexttoonz/bin/nt-load` 说现在允许几个忙线程，另有每分钟一次的监视，超了就建 `~/nexttoonz/load/hot`。三个入口都经过 `turn.py`：
+
+- 同一时刻只跑一批，后来的等。凭 `~/nexttoonz/queue` 里的一个文件排队，进程没了，它的号自动作废。
+- 每个用例、每次启动应用之前看 `hot`，在就等，直到消失。没有跳过它的开关。
+- 重活等到 01:00；到 08:00 没做完，做完手上的就停，次夜接着做，结果不丢。iPad 那一段不拆开，剩下不到半小时就不开始。
+- 并行数乘以每个测试的线程数（`NEXTTOONZ_THREADS=2`）不超过允许的。
+- 结尾写明这一批期间有几分钟超限。
+- 不看有没有人在用（那是专用机）。给有人用的机器：`NT_IDLE_SECONDS=300`，键盘鼠标这么久没动过才开窗口。
+
+## 测试（`tests.py`）
+
+```bash
+tools/brix/tests.py noqt tsan qt     # 整套，等到 01:00
+```
+
+```bash
+tools/brix/tests.py --light --only 'ShellViewport' noqt   # 一小批，现在就跑
+```
+
+- **绝对路径**：测试把检出的路径编进了程序（测试数据、`stuff/`、动态库的查找路径），那边又没有同名的用户目录。所以拷到一个**字符数相同**的目录（`~/nexttoonz/t/` 加名字，用下划线补齐），把每个文件里的旧路径原位换成新的。长度不变，程序里什么也不移动。检出的路径太短会明说。
+- **库**：Homebrew 的库按原来的路径去找，在那边找不到，dyld 就按名字到带去的 `deps/` 里找（`DYLD_FALLBACK_LIBRARY_PATH`、`DYLD_FALLBACK_FRAMEWORK_PATH`）；TSan 的运行时一样。freetype 用那边 MacPorts 的，理由同下面的 Qt 应用。
+- **不用 ctest 跑**：`run_tests.py` 照 ctest 列出的命令、工作目录、环境变量、时限和“跳过”的规则跑，多了上面说的排队。每条做完就记下，断了能接着来。时限快到时采两次调用栈。慢的先跑，时间记在 `local/cache/brix-test-times.json`。
+- 在那边自己跑，iMac 这头断了也不停；`tools/brix/tests.py collect <名字>` 再取结果。
+- 结果在 `local/runs/brix/<时间>_<提交>_tests/`；`out/dump/` 是给 iPad 对照的桌面画面。
+- **留在 iMac 上的**：`hooks`、`layout`、`sources_are_self_contained` 这几条只看源码，不运行我们的程序，要 git 和整个源码树，由 `full_run.sh` 在编译后跑。
+- 用 Python 比图的金图和命令行测试要 numpy，放在 `local/cache/brix-python`；没有它，这些测试写“NOT RUN”。
+- OpenGL 画的东西各驱动不同，`tools.txt` 和 `glfallbacks/` 里有这台机器（Intel）自己的记录。
+
+## 要开窗口的（`run.sh`）
 
 ```bash
 tools/appkit/run.sh --build-only    # 先编好 build/noqt
 ```
 
 ```bash
-tools/brix/run.sh                   # start、cases、times 依次做，约五分钟
+tools/brix/run.sh                   # start、cases
 ```
 
 ```bash
@@ -26,14 +65,14 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 
 - Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
 - `both` 只有单倍的：那块屏是单倍屏。两个应用在 2 倍屏上的并排对照从此没有地方跑，已接受（2026-12-28）；要看 2 倍的画面，还有不开窗口的逐位测试。
-- `tools/full_run.sh` 结束时按提交找这里的结果，写明 `qt`、`cases`、`both` 跑过还是没跑。合并之前三样都要在那个提交上跑过。
+- 合并之前 `qt`、`cases`、`both` 三样都要在那个提交上跑过（`tools/full_run.sh` 会跑）。
 - 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
 - **那边的屏幕锁着时**（重启或屏保之后；解锁要密码，只有所有者能做）：`cases`、`both`、`qt` 照跑，比的是内容和文件，不受影响；窗口都是非活动的样子，所以面板的截图与没锁时不同；`start` 不拍屏幕，记为没通过；`times` 不跑。脚本开头会写明 `THE SCREEN IS LOCKED`。
 - **两次的截图差几级颜色，不一定是画面变了**：那台电视每次接上，系统给它做的颜色描述文件都可能不同（2026-12-28 的四次里有三份），画布因此整体差到 6 级。先比截图里附的描述文件。
 - **上屏的时刻不是总有**：接着那台电视时，系统对不少画面不给 `presentedTime`，整段整段地没有。驱动数出有几张没有，超过一成就写明 `NOTHING IS KNOWN`，那一行的每秒张数和延迟不能用。画面其实到了：`times` 最后一段（步骤 `watch 1`）另开一条线程反复问窗口服务器，数它有过几张不同的。
 - 应用用 `build/noqt` 里现在有的；`tools/`、`stuff/` 和参考工程用提交了的。
 - 本机上什么也不启动：窗口会打断正在用这台 iMac 的人。要比的是 `NT_EARLIER` 指的结果目录，不指就是上一次的。2026-12-28 之前的几次在 `here/` 里留着本机当时的结果，`NT_EARLIER=…/here` 就是与 iMac 比。
-- 退出码：0 全过；1 有没过的；3 那台机器没有应答，或者五分钟内有人动过鼠标键盘（`NT_ANYWAY=1` 照样开始）。
+- 退出码：0 全过；1 有没过的；3 那台机器没有应答，什么也没跑（设了 `NT_IDLE_SECONDS` 时，也可能是有人在用）。
 - 只用那边的 `~/nexttoonz/runs/<时间>_<提交>`，和 appdrive 固定的 `/private/tmp/nt_appdrive_native`，做完都删掉。可用空间不到 25 GB 或者 `~/nexttoonz` 超过 20 GB 就不开始（`NT_FREE_GB`、`NT_LIMIT_GB`）。
 - 启动应用只经过 `tools/sandbox/run_app.py`，与本机一样。驱动由沙盒里的 `/usr/bin/env` 设变量插进去（`run_app.py --env`，`NT_DRIVE_NO_LLDB=1`），不经过 lldb，所以没有开“开发者模式”的 Mac 也行；崩溃时因此没有调用栈，要看系统的崩溃报告，或者用 `run_app.py --lldb` 再起一次（brix 2026-12-28 起开了开发者模式）。
 - 不向系统发键盘鼠标事件，驱动把事件交给应用自己。只有 `cases_shell/panels.txt` 要应用在最前面，**那半分钟会抢焦点**。
