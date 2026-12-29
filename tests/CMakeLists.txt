@@ -392,6 +392,13 @@ if(Python3_FOUND AND CMAKE_EXPORT_COMPILE_COMMANDS AND NOT MSVC)
     set_tests_properties(layout.viewer_includes PROPERTIES LABELS layout)
 endif()
 
+# Nothing of ours uses the settings somebody works with as its own.
+if(Python3_FOUND AND APPLE)
+    add_test(NAME sandbox.refuses_the_real_settings
+        COMMAND ${Python3_EXECUTABLE} ${NEXTTOONZ_ROOT}/tools/sandbox/test_run_app.py
+    )
+endif()
+
 # The tools draw through the canvas (step 7 of doc/nexttoonz_phase3_canvas.md).
 if(Python3_FOUND)
     add_test(NAME layout.tools_without_opengl

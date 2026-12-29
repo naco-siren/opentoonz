@@ -16,8 +16,9 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
-place=${NEXTTOONZ_LOCAL:-$(dirname "$common")/local}/runs/native
+local=${NEXTTOONZ_LOCAL:-$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")/local}
+place=$local/runs/native
+project=$place/reference_project stuff=$place/stuff
 build=$root/build/noqt
 fresh=0 build_only=0 scene=stage_showcase
 for a in "$@"; do
@@ -36,6 +37,14 @@ fail() {
   [ -z "${2:-}" ] || echo "怎么办：$2" >&2
   exit 1
 }
+
+# Before anything is copied there or set aside: never the settings and scenes
+# somebody uses, which run_app.py knows (and keeps the program from)
+for d in "$project" "$stuff"; do
+  [ ! -L "$d" ] || fail "$d 是一个链接，不往里面放东西。" "删掉这个链接再运行。"
+  python3 "$root/tools/sandbox/run_app.py" --check "$d" ||
+    fail "$d 碰到了真的设置或场景的目录，什么也没有做。" "看看 NEXTTOONZ_LOCAL 指着哪里。"
+done
 
 [ -f "$root/tests/fixtures/reference_project/scenes/$scene.tnz" ] ||
   fail "参考工程里没有场景 ${scene}。" \
@@ -68,7 +77,6 @@ echo "  （用了 $((SECONDS - started)) 秒）"
 echo "做好了：$app"
 [ "$build_only" = 0 ] || exit 0
 
-project=$place/reference_project stuff=$place/stuff
 mkdir -p "$place"
 if [ $fresh = 1 ]; then
   aside=$(date +%Y-%m-%d_%H%M%S)

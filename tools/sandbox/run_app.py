@@ -5,6 +5,7 @@ or anything that starts one, without touching the stuff folder in use (macOS).
 
     run_app.py [options] -- <program> [arguments]
     run_app.py --timeout 0 --guard-only -- ctest ...  # only the write protection
+    run_app.py --check <folder>...  # whether it may be a program's stuff folder
 
 The bundle of a build names the real stuff folder (/Applications/NextToonz/
 NextToonz_stuff; /Applications/OpenToonz/OpenToonz_stuff before the rename and
@@ -17,8 +18,9 @@ sample, ... (doc/nexttoonz_core_noqt.md, section 11.1). It
    NextToonzNative and tcomposer, a SystemVar.ini under the current folder for the others;
 2. refuses when that folder is, holds or is inside a protected one: the
    default ones of both names, every folder the bundle's own SystemVar.ini
-   names, the app's folders in ~/Library and the projects folders in
-   ~/Documents and ~/Desktop, of both names;
+   names, ~/Library with the app's folders in it, and the projects folders in
+   ~/Documents and ~/Desktop, of both names; by whatever name or link it is
+   given, and also when a link inside it leads there;
 3. gives it a home of its own for what macOS keeps per user (CFFIXED_USER_HOME:
    ~/Library/Caches, where the app makes folders for untitled scenes and the
    image cache, Application Support with its crash reports, Documents and
@@ -98,8 +100,26 @@ def refuse(why: str) -> None:
     sys.exit(f"run_app.py: refused: {why}")
 
 
+def holds(a: Path, b: Path) -> bool:
+    """Whether b is a or in it: by name (which the disk takes in any case), or
+    because it is the same folder under another one."""
+    if [p.casefold() for p in b.parts[:len(a.parts)]] == [p.casefold() for p in a.parts]:
+        return True
+    return a.exists() and any(p.exists() and p.samefile(a) for p in (b, *b.parents))
+
+
 def overlap(a: Path, b: Path) -> bool:
-    return a == b or a in b.parents or b in a.parents
+    return holds(a, b) or holds(b, a)
+
+
+def check_folder(folder: Path, protected: set[Path]) -> None:
+    """Refuses a folder to work in that is, holds or is in a protected one, or
+    has a link to one in it."""
+    links = [Path(d) / n for d, folders, files in os.walk(folder) for n in (*folders, *files) if (Path(d) / n).is_symlink()]
+    for place in (folder, *links):
+        for p in sorted(protected):
+            if overlap(place.resolve(), p):
+                refuse(f"{place}{'' if place.resolve() == place else f' ({place.resolve()})'} overlaps the protected {p}")
 
 
 def ini_folders(program: Path) -> list[Path]:
@@ -199,8 +219,16 @@ def main() -> int:
     ap.add_argument("--hide", type=Path, action="append", default=[], metavar="FOLDER",
                     help="as if this folder were empty: nothing in it can be read or run (Homebrew's, "
                          "to try a bundle of tools/package_macos.py)")
+    ap.add_argument("--check", type=Path, action="append", metavar="FOLDER",
+                    help="start nothing: only refuse (status 1) when this would not do as --stuff; for a script that "
+                         "puts something there first (repeatable)")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
+    protected = {p.resolve() for p in REAL_STUFF + REAL_LIBRARY + REAL_PROJECTS + args.protect}
+    if args.check:
+        for folder in args.check:
+            check_folder(folder.absolute(), protected | {(Path.home() / "Library").resolve()})
+        return 0
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         ap.error("no program given")
@@ -211,7 +239,6 @@ def main() -> int:
         refuse(f"no program {command[0]}")
     program = Path(found).resolve()
 
-    protected = {p.resolve() for p in REAL_STUFF + REAL_LIBRARY + REAL_PROJECTS + args.protect}
     work = Path(tempfile.mkdtemp(prefix="nt-sandbox-")).resolve()
     atexit.register(shutil.rmtree, work, ignore_errors=True)
     home = work / "home"
@@ -232,9 +259,7 @@ def main() -> int:
             refuse("the stuff folder is this script's to give (--stuff)")
         protected |= {p for p in ini_folders(program)}
         stuff = (args.stuff or work / "stuff").resolve()
-        for p in protected:
-            if overlap(stuff, p):
-                refuse(f"{stuff} overlaps the protected {p}")
+        check_folder(stuff, protected | {(Path.home() / "Library").resolve()})
         if args.stuff is None:
             shutil.copytree(REPO / "stuff", stuff, symlinks=True)
             # with the translations its build compiled, which are in the build

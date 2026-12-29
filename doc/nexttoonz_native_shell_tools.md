@@ -909,3 +909,5 @@ Qt 应用里的剪贴板是 Qt 的，核心有一份只在程序里有效的，�
 **ini 不靠 Qt 读写**：核心加了 `TKeyValueStore::openIni()`，壳用它。读出来的值和写出来的字节与 Qt 5.15 的 `QSettings` 相同：`test_tkeyvaluestore_qt.cpp` 把原有的对照各跑两遍，另加 6000 份随机拼的文件；`test_preferences_ini.cpp` 钉住的那几份 `preferences.ini`，两种读写都要对上。有意不同的写在 `tkeyvaluestore_ini.cpp` 开头：只有 Qt 才有的值（颜色、日期）当作读不出，但原样留在文件里；UTF-8 文件里的表情符号不丢（已知问题 211）；不建锁文件，写之前重读一遍，所以两个程序交替写同一个文件，各留各的。`.env` 仍是最后退出的那个程序说了算，与开两份 Qt 应用一样。
 
 **验收**：`cases_shell/remember.txt` 改几样东西，退出，用同一个设置目录再打开，逐项问一遍（新步骤 `again`、`window`）。`tools/appkit/run.sh` 的设置目录现在是 `local/runs/native/stuff`，留到下一次；`--fresh` 把它和参考工程的副本一起放到一边。`tools/brix/run.sh try` 每次仍是新的副本，不记。
+
+**绝不用真的设置**：`run.sh` 在复制或挪动任何东西之前，先用 `run_app.py --check` 问设置目录和参考工程的副本能不能用。它们是、包含或位于 `/Applications/NextToonz`、`/Applications/OpenToonz`、`~/Library`、文稿和桌面里两个名字的工程目录时，就拒绝，什么也不做；换大小写、经过链接、里面有链接通到那里，也一样。启动时 `run_app.py --stuff` 再查一遍，系统沙箱另外挡住写入。`--fresh` 不删任何东西，只在同一个文件夹里改名。测试 `sandbox.refuses_the_real_settings`（`tools/sandbox/test_run_app.py`）。
