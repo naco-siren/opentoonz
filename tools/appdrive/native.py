@@ -8,7 +8,8 @@ one, side by side (macOS; doc/nexttoonz_native_shell_tools.md, 7.7).
     native.py --only-driver <folder> <NextToonzNative.app>
 
 A case is a file of steps as drive.py's, of the steps both drivers have
-(native_driver.mm); by default all of cases_native/. Both programs write down
+(native_driver.mm); by default all of cases_native/ and those of cases/ that
+they can both do (SHARED). Both programs write down
 the drawings, the xsheet and what the file would say after each step, and
 these have to be the same, word for word, after every one of them. The Qt
 application is given Qt's events, the other one NSEvents, at the same places.
@@ -47,6 +48,12 @@ drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
 SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |- level |returned (true|false|nothing)$)")
+# in cases of the timeline, which cells are selected as well
+SELECTED = re.compile(r"^  selection: (cells .*|none)$")
+CELLS = re.compile(r"^(cells|move|extend|point|grab) ", re.M)
+SHARED = ("drag_extend", "drag_move")
+# a step that the driver without Qt does not know: the case is no comparison
+UNKNOWN = re.compile(r"^  returned ((?:no such|unknown step|the timeline does not).*)$", re.M)
 
 
 def driver(work: Path) -> Path:
@@ -73,7 +80,7 @@ def coarse(app: Path, work: Path) -> Path:
 
 def written(work: Path) -> dict[str, str]:
     """What the program wrote into the project: each new or changed file by its
-    digest, without the time of day that scenes and .pli files have in them."""
+    digest, without the time that scenes, .pli and .hst files have in them."""
     found = {}
     for f in sorted((work / "reference_project").rglob("*")):
         name = f.relative_to(work / "reference_project")
@@ -81,17 +88,18 @@ def written(work: Path) -> dict[str, str]:
         if not f.is_file() or (old.exists() and old.read_bytes() == f.read_bytes()):
             continue
         data = f.read_bytes()
-        if f.suffix in (".tnz", ".pli"):
-            data = re.sub(rb"\d\d:\d\d(:\d\d)?", b"--:--", data)
+        if f.suffix in (".tnz", ".pli", ".hst"):  # (as tools/brix/compare.py)
+            data = re.sub(rb"([ \d]\d [A-Z][a-z][a-z] \d\d   )?[ \d]\d:\d\d(:\d\d)?", b"--:--", data)
         found[str(name)] = hashlib.md5(data).hexdigest()[:8]
     return found
 
 
-def common(log: Path) -> list[str]:
+def common(log: Path, steps: str) -> list[str]:
     """What both have to say, from START on, and the steps."""
     lines = log.read_text().splitlines() if log.exists() else []
     lines = lines[lines.index("START"):] if "START" in lines else ["no START"]
-    return [l.rstrip() for l in lines if not l.startswith("  ") or SAME.match(l)]
+    cells = CELLS.search(steps)
+    return [l.rstrip() for l in lines if not l.startswith("  ") or SAME.match(l) or cells and SELECTED.match(l)]
 
 
 def seen(qt: Path, native: Path, out: Path) -> None:
@@ -157,6 +165,8 @@ def main() -> None:
     qt = None if a.alone else Path(a.args.pop(0)).resolve()
     native, out = Path(a.args[0]).resolve(), Path(a.args[1]).resolve()
     cases = [Path(c) for c in a.args[2:]] or sorted((HERE / ("cases_shell" if a.check else "cases_native")).glob("*.txt"))
+    if not a.args[2:] and not a.check:
+        cases += [HERE / "cases" / f"{n}.txt" for n in SHARED]
     bad = 0
     with tempfile.TemporaryDirectory() as t:
         work = Path(t).resolve()
@@ -183,7 +193,7 @@ def main() -> None:
                         bad += 1
                     if i:  # the window as it was left
                         log.write_text(first + "again\n" + (log.read_text() if log.exists() else ""))
-                logs[which] = common(out / which / f"{name}.txt") + [
+                logs[which] = common(out / which / f"{name}.txt", steps) + [
                     f"wrote {f} {digest}" for f, digest in written(drive.WORK).items()]
                 shutil.rmtree(out / which / "wrote" / name, ignore_errors=True)
                 shutil.copytree(drive.WORK / "reference_project", out / which / "wrote" / name)
@@ -198,6 +208,9 @@ def main() -> None:
                 elif text != record.read_text():
                     bad += 1
                     print(f"{name}: differs from records_shell/{name}.txt")
+            for what in UNKNOWN.findall((out / "native" / f"{name}.txt").read_text()) if qt else []:
+                bad += 1
+                print(f"{name}: NOT DONE in the application without Qt: {what}")
             if qt and (logs["qt"] != logs["native"] or len(logs["qt"]) < 5):
                 bad += 1
                 print(f"--- {name}: DIFFERENT")

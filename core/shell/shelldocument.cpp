@@ -1,5 +1,6 @@
 #include "shell/shelldocument.h"
 #include "shell/shellapplication.h"
+#include "shell/shelltimeline.h"
 
 #include "engine/ntengine.h"
 #include "engine/ntscene.h"
@@ -82,6 +83,7 @@ bool ShellDocument::mayLeave() {
 void ShellDocument::letGoOfScene() {
   if (TTool *tool = m_app.getCurrentTool()->getTool()) tool->reset();
   TSelection::setCurrent(nullptr);
+  ShellTimeline::forgetCopiedCells();
   m_app.getCurrentLevel()->setLevel(nullptr);
   m_app.getPaletteController()->getCurrentLevelPalette()->setPalette(nullptr);
   TUndoManager::manager()->reset();
@@ -357,14 +359,14 @@ void ShellDocument::close() {
 //-----------------------------------------------------------------------------
 
 bool ShellDocument::undo() {
-  if (m_isSaving) return false;
+  if (m_isSaving || m_app.areCellsDragged()) return false;
   TTool *tool = m_app.getCurrentTool()->getTool();
   if (tool && !tool->isUndoable()) return false;
   return TUndoManager::manager()->undo();
 }
 
 bool ShellDocument::redo() {
-  if (m_isSaving) return false;
+  if (m_isSaving || m_app.areCellsDragged()) return false;
   // the Qt application does not ask the tool here
   TTool *tool = m_app.getCurrentTool()->getTool();
   if (tool && !tool->isUndoable()) return false;

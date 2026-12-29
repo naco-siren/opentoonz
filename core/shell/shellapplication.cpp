@@ -5,6 +5,7 @@
 
 #include "tools/tool.h"
 #include "tools/toolcommandids.h"
+#include "tools/toolutils.h"
 
 #include "toonz/fullcolorpalette.h"
 #include "toonz/preferences.h"
@@ -109,11 +110,39 @@ ShellApplication::ShellApplication() {
 
   TTool::updateToolsPropertiesTranslation();
   TTool::setApplication(this);
+  makeCmdContext();
+}
+
+//-----------------------------------------------------------------------------
+
+// TApp::init(). Of what that has there are no expressions' register, no small
+// pictures and no other selections of the xsheet here.
+void ShellApplication::makeCmdContext() {
+  m_cmdContext                   = TTool::getCmdContext();
+  m_cmdContext.dropCellSelection = [this] {
+    if (m_cells.isCurrent()) m_cells.selectNone();
+  };
+  m_cmdContext.dropSelection = [] {
+    if (TSelection *selection = TSelection::getCurrent())
+      selection->selectNone();
+  };
+  m_cmdContext.selectCells = [this](int r0, int c0, int r1, int c1) {
+    if (m_cells.isCurrent())
+      m_cells.select(r0, c0, r1, c1);
+    else
+      m_cmdContext.dropSelection();
+  };
+  m_cmdContext.moveCellSelection = [this](int r0, int c0, int r1, int c1) {
+    if (m_cells.isCurrent()) m_cells.select(r0, c0, r1, c1);
+  };
+  m_cmdContext.drawingChanged      = ToolUtils::notifyDrawingChanged;
+  m_cmdContext.currentImageChanged = [this] { imageChanged(); };
 }
 
 //-----------------------------------------------------------------------------
 
 ShellApplication::~ShellApplication() {
+  m_cells.makeNotCurrent();
   if (TTool::getApplication() == this) TTool::setApplication(nullptr);
 }
 

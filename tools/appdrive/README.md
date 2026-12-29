@@ -57,6 +57,8 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `extend r0 c0 r1 c1 <插入> <向上> r …` | 选这些格子，拖它们的拖柄，依次经过各行 |
 | `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
 | `movecolumns <抓住的列> c …` | 拖选中的列 |
+| `point <键> r,c …`、`grab <键> r,c …` | 在摄影表的窗口部件上，从第一个格子按下，经过其余的，松手；`grab` 按在格子的把手上，空格子没有把手，就等于 `point` |
+| `toggle eye\|lock c` | 点那一列的眼睛（在画布上看不看得见）或锁 |
 | `addframes <从> <到> <步长>` | “添加帧”弹窗按确定 |
 | `newlevel vector\|toonz\|raster <名> <从> <到> <步长> <增量>` | “新建级别”弹窗按确定 |
 | `removelevel <名>` | 从场景里删掉级别 |
@@ -82,6 +84,8 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 
 `fuzz:<场景>:<种子>:<次数>` 是随机的步骤，同一个种子总是同样的步骤；最后撤销 25 次、重做 25 次。它用来对照两版应用，不存记录：应用自己在一些组合下会崩溃，两版要停在同一步。
 
+`fuzz.py` 的 `timeline()` 从同样的随机步骤里只留时间轴有的那些；`cases_native/timeline_random_*.txt` 是用它写出来的，算式在文件的第一行。
+
 ## 不带 Qt 的应用
 
 `native.py` 用同样的步骤驱动 AppKit 的 `NextToonzNative.app`，与 Qt 应用并排比（`doc/nexttoonz_native_shell_tools.md` 7.7、7.9 节）。`native_driver.mm` 同样插进去，造 `NSEvent` 直接交给画面区的视图；产品里没有测试代码。
@@ -92,7 +96,7 @@ tools/appdrive/native.py --check <NextToonzNative.app> <输出目录>
 tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.app> <输出目录> tools/appdrive/cases_shell/times.steps
 ```
 
-- 第一条跑 `cases_native/`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
+- 第一条跑 `cases_native/`，加上 `cases/` 里的 `drag_extend` 和 `drag_move`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
 - 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键。记录在 `records_shell/`。
 - 其中 `panels.txt` 用真的鼠标和键盘事件操作选项条和工具栏（`click`、`choose`、`slide`、`type`、`says`，按 VoiceOver 念的名字找控件），窗口要在最前面，**会抢走焦点**。所以第二条和下面量时间的都在没人用的 Mac 上跑：`tools/brix/run.sh`。
 - 第二条还比一次缩放停手后的画面：`View > While Zooming` 的三种方式各来一遍（`cases_shell/settled.steps`），要逐位相同；不同就把图和日志留在 `local/runs/native-settled/`。

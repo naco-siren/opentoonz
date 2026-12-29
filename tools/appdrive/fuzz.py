@@ -24,6 +24,30 @@ COMMANDS = {  # for a selection of cells, of columns, of frames; how often
 }
 
 
+TIMELINE = {"MI_Copy", "MI_Paste", "MI_Cut", "MI_Clear", "MI_Insert", "MI_Reframe1", "MI_Reframe2", "MI_Reframe3",
+            "MI_IncreaseStep", "MI_DecreaseStep", "MI_CreateBlankDrawing", "MI_Duplicate"}
+
+
+def timeline(scene: str, seed: int, count: int) -> str:
+    """Of those, the ones that the application without Qt has as well (native.py).
+
+    With a tool that is chosen: the two do not start with the same one, and what
+    kind of level a new drawing gets goes by the tool."""
+    out: list[str] = []
+    lines = steps(scene, seed, count).splitlines()
+    for line in lines:
+        what, _, more = line.partition(" ")
+        if what in ("columns", "movecolumns", "frames"):
+            continue
+        if what == "do" and (more not in TIMELINE or not out[-1].startswith("cells ")):
+            continue
+        if what == "pref" and more.split()[0] not in ("deleteShifts", "pasteOverwrites", "dragColumns", "autoStretch", "autoRenumber"):
+            continue
+        out.append(line)
+    out.insert(1, "tool T_Brush")
+    return "\n".join(out) + "\n"
+
+
 def steps(scene: str, seed: int, count: int) -> str:
     r = random.Random(f"{scene}/{seed}")
     out = [SETUP.format(scene=scene)]

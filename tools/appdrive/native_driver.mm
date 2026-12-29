@@ -6,8 +6,9 @@
 // library that is loaded into the program; nothing of it is in the program.
 //
 //   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
-//   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel, and
-//   these of its own:
+//   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
+//   newlevel, cells, extend, move, point, grab, toggle, lock, flip, do (the
+//   commands that the timeline has), and these of its own:
 //   menu <title>              what the item of the menu bar does
 //   again                     the program is started once more with the same
 //                             settings (native.py); a scene has to follow
@@ -60,6 +61,7 @@
 #import "ntpalettepanel.h"
 
 #include "shell/shellapplication.h"
+#include "shell/shelltimeline.h"
 #include "shell/shellviewport.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
 #include "palette.h"
@@ -68,6 +70,7 @@
 
 #include "toonz/levelset.h"
 #include "toonz/preferences.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshcolumn.h"
@@ -232,6 +235,12 @@ State state() {
       "row %d column %d scene level %s object %s sheet top", app()->getCurrentFrame()->getFrame(),
       app()->getCurrentColumn()->getColumnIndex(), lv ? text(lv->getName()).c_str() : "none",
       app()->getCurrentObject()->getObjectId().toString().c_str());
+  const TSelection *selection = app()->getCurrentSelection()->getSelection();
+  const ShellCells cells      = app()->getCellSelection()->cells();
+  s["selection"]              = !selection ? "none"
+                   : selection != app()->getCellSelection()
+                       ? "other"
+                       : format("cells %d,%d-%d,%d", cells.r0, cells.c0, cells.r1, cells.c1);
   s["tool"]       = app()->getCurrentTool()->getRequestedToolName();
   s["scene"]      = format("dirty %d", int(app()->getCurrentScene()->getDirtyFlag()));
   TUndoManager *u = TUndoManager::manager();
@@ -848,6 +857,68 @@ S use(NSControl *c, const S &how, const S &what) {
   return "";
 }
 
+//------------------------------------------------------------------------------
+// The timeline. It has no view yet, so this is one of the driver's own.
+
+ShellTimeline &timeline() {
+  static ShellTimeline *line = new ShellTimeline(*app(), nullptr);
+  return *line;
+}
+int type(const S &t) {
+  return t == "vector" ? PLI_XSHLEVEL : t == "toonz" ? TZP_XSHLEVEL : OVL_XSHLEVEL;
+}
+std::pair<int, int> cellAt(const S &rc) {
+  return {std::atoi(rc.c_str()), std::atoi(rc.c_str() + rc.find(',') + 1)};
+}
+void selectCells(int r0, int c0, int r1, int c1) {
+  app()->getCurrentFrame()->setFrame(r0);
+  app()->getCurrentColumn()->setColumnIndex(c0);
+  app()->getCellSelection()->selectNone();
+  app()->getCellSelection()->select(r0, c0, r1, c1);
+  app()->getCellSelection()->makeCurrent();
+}
+// down at the first, through the others, up
+S pointerOnCells(ShellTimeline::Grip grip, const S &keys, const std::vector<std::pair<int, int>> &cells) {
+  ShellTimeline::Keys k;
+  k.shift   = keys.find('s') != S::npos;
+  k.command = keys.find('c') != S::npos;
+  k.option  = keys.find('a') != S::npos;
+  if (!timeline().press(grip, cells[0].first, cells[0].second, k)) return "not taken";
+  for (size_t i = 1; i < cells.size(); ++i) timeline().drag(cells[i].first, cells[i].second);
+  timeline().release();
+  return "";
+}
+S command(const S &id) {
+  static const std::map<S, std::function<TCmdResult()>> commands = {
+      {"MI_Copy", [] { return timeline().copy(); }},
+      {"MI_Cut", [] { return timeline().cut(); }},
+      {"MI_Paste", [] { return timeline().paste(); }},
+      {"MI_Clear", [] { return timeline().remove(); }},
+      {"MI_Insert", [] { return timeline().insertEmpty(); }},
+      {"MI_Duplicate", [] { return timeline().duplicate(); }},
+      {"MI_CreateBlankDrawing", [] { return timeline().addBlank(); }},
+      {"MI_Reframe1", [] { return timeline().hold(1); }},
+      {"MI_Reframe2", [] { return timeline().hold(2); }},
+      {"MI_Reframe3", [] { return timeline().hold(3); }},
+      {"MI_IncreaseStep", [] { return timeline().holdLonger(); }},
+      {"MI_DecreaseStep", [] { return timeline().holdShorter(); }}};
+  const auto c = commands.find(id);
+  if (c == commands.end()) return "no such command";
+  const TCmdResult r = c->second();
+  return r.error.empty() ? "" : "told: " + text(r.error);
+}
+S newLevel(const S &kind, const S &name, int from, int to, int step, int inc) {
+  TLevelCmd::TNewLevel p;
+  p.type = type(kind), p.name = ::to_wstring(name);
+  p.from = from, p.to = to, p.step = step, p.inc = inc;
+  p.dpi = 40, p.resolution = TDimension(80, 40);
+  p.folder = scene()->getDefaultLevelPath(p.type).getParentDir();
+  p.format = text(Preferences::instance()->getStringValueW(DefRasterFormat));
+  bool isTaken;
+  const TXsheetCmdContext &ctx = app()->getXsheetCmdContext();
+  return TLevelCmd::checkNewLevel(p, ctx, isTaken) && TLevelCmd::createLevel(p, ctx) ? "true" : "false";
+}
+
 class Driver {
   std::vector<S> m_steps;
   size_t m_at = 0;
@@ -857,7 +928,7 @@ public:
   void begin() {
     std::ifstream f(env("DRIVE_STEPS"));
     for (S line; std::getline(f, line);)
-      if (!line.empty() && line[0] != '#') m_steps.push_back(line);
+      if (!line.empty() && line[0] != '#' && line.compare(0, 7, "answer ")) m_steps.push_back(line);
     NTCanvasView *v = canvas();
     if (!v || !scene()) {
       say("NO CANVAS OR SCENE");
@@ -1294,16 +1365,62 @@ public:
       if (!isDone) return "it was not done";
       say("  palette " +
           paletteState(*app()->getPaletteController()->getCurrentLevelPalette()));
-    } else if (v == "watch") {
+    } else if (v == "newlevel")
+      return newLevel(a[1], a[2], I(3), I(4), I(5), I(6));
+    else if (v == "cells")
+      selectCells(I(1), I(2), I(3), I(4));
+    else if (v == "point" || v == "grab") {
+      std::vector<std::pair<int, int>> cells;
+      for (size_t i = 2; i < a.size(); ++i) cells.push_back(cellAt(a[i]));
+      return pointerOnCells(v == "grab" ? ShellTimeline::Grip::Block : ShellTimeline::Grip::Cell, a[1], cells);
+    } else if (v == "extend") {
+      selectCells(I(1), I(2), I(3), I(4));
+      if (I(5) && I(6)) return "the timeline does not do that";
+      std::vector<std::pair<int, int>> cells = {{I(6) ? std::max(0, I(1) - 1) : I(3) + 1, I(2)}};
+      for (size_t i = 7; i < a.size(); ++i) cells.push_back({I(i), I(2)});
+      return pointerOnCells(I(6) ? ShellTimeline::Grip::Start : ShellTimeline::Grip::End, I(5) ? "-" : "c", cells);
+    } else if (v == "move") {
+      selectCells(I(1), I(2), I(3), I(4));
+      // held by a cell that is not empty, as it has to be; to the same places
+      std::vector<std::pair<int, int>> cells;
+      TXsheet *x = app()->getCurrentXsheet()->getXsheet();
+      for (int r = I(1); r <= I(3) && cells.empty(); ++r)
+        for (int c = I(2); c <= I(4) && cells.empty(); ++c)
+          if (!x->getCell(r, c).isEmpty()) cells.push_back({r, c});
+      if (cells.empty()) return "nothing there to hold";
+      const int dr = cells[0].first - I(1), dc = cells[0].second - I(2);
+      for (size_t i = 6; i < a.size(); ++i) {
+        const auto to = cellAt(a[i]);
+        cells.push_back({to.first + dr, to.second + dc});
+      }
+      return pointerOnCells(ShellTimeline::Grip::Block, a[5], cells);
+    } else if (v == "toggle") {
+      const ShellTimelineLayer layer = timeline().layer(I(2));
+      return (a[1] == "lock" ? timeline().setLocked(I(2), !layer.isLocked) : timeline().setVisible(I(2), !layer.isVisible)) ? "" : "not taken";
+    } else if (v == "lock") {
+      TXshColumn *column = app()->getCurrentXsheet()->getXsheet()->getColumn(I(1));
+      if (!column) return "no column";
+      column->lock(I(2));
+    } else if (v == "flip")
+      timeline().setHorizontal(!timeline().isHorizontal());
+    else if (v == "do")
+      return command(a[1]);
+    else if (v == "watch") {
       isWatched = I(1);
     } else if (v == "pref") {
-      if (a[1] != "levelType") return "no such preference";
-      const S &t = a[2];
-      Preferences::instance()->setValue(DefLevelType,
-                                        t == "vector"  ? int(PLI_XSHLEVEL)
-                                        : t == "toonz" ? int(TZP_XSHLEVEL)
-                                                       : int(OVL_XSHLEVEL),
-                                        false);
+      Preferences *p = Preferences::instance();
+      if (a[1] == "levelType")
+        p->setValue(DefLevelType, type(a[2]), false);
+      else if (a[1] == "deleteShifts" || a[1] == "pasteOverwrites" || a[1] == "dragColumns" || a[1] == "animationSheet")
+        p->setValue(a[1] == "deleteShifts"      ? deleteCommandBehavior
+                    : a[1] == "pasteOverwrites" ? pasteCellsBehavior
+                    : a[1] == "animationSheet"  ? NumberingSystem
+                                                : DragCellsBehaviour,
+                    I(2), false);
+      else if (a[1] == "autoStretch" || a[1] == "autoRenumber")
+        p->setValue(a[1] == "autoStretch" ? EnableAutoStretch : EnableAutoRenumber, I(2) != 0, false);
+      else
+        return "no such preference";
     } else if (v == "saveall")
       return
           [(NTAppDelegate *)NSApp.delegate saveSceneAs:@((env("DRIVE_WORK") + "/" + a[1]).c_str())]

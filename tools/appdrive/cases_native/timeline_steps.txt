@@ -1,0 +1,45 @@
+# how long the drawings are held
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+cells 0 0 7 0
+do MI_Reframe1
+undo
+redo
+cells 0 0 7 0
+do MI_Reframe2
+undo
+redo
+cells 0 0 7 0
+do MI_Reframe3
+undo
+redo
+cells 1 0 3 2
+do MI_IncreaseStep
+undo
+redo
+cells 1 0 3 2
+do MI_DecreaseStep
+undo
+redo
+cells 1 0 3 2
+do MI_DecreaseStep
+undo
+redo
+cells 10 5 12 5
+do MI_IncreaseStep
+undo
+redo
+cells 10 5 12 5
+do MI_DecreaseStep
+undo
+redo
+cells 10 5 12 5
+do MI_Reframe2
+undo
+redo
+cells 10 5 12 5

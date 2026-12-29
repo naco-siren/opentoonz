@@ -542,6 +542,25 @@ struct Driver : QObject {
     QMouseEvent e(ty[phase], p, Qt::LeftButton, Qt::LeftButton, m);
     if (phase == 0) t->onClick(&e); else if (phase == 1) t->onDrag(&e); else t->onRelease(&e);
   }
+  // On the widget itself, where a hand would: at a part of the cell (of the
+  // first one that is given) and in the middle of the others
+  QString onSheet(const char *area, PredefinedRect at, const QStringList &cells, Qt::KeyboardModifiers m) {
+    QWidget *w = nullptr;
+    for (QWidget *c : viewer()->findChildren<QWidget *>())
+      if (QString(c->metaObject()->className()) == area) w = c;
+    if (!w) return "no such area";
+    const Orientation *o = viewer()->orientation();
+    auto send            = [&](QEvent::Type t, const QString &cell, PredefinedRect part) {
+      const QPoint p = viewer()->positionToXY(CellPosition(cell.section(',', 0, 0).toInt(), cell.section(',', 1).toInt())) + o->rect(part).center();
+      QMouseEvent e(t, p, w->mapToGlobal(p), t == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                    t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, m);
+      QApplication::sendEvent(w, &e);
+    };
+    send(QEvent::MouseButtonPress, cells.first(), at);
+    for (int i = 1; i < cells.size(); ++i) send(QEvent::MouseMove, cells[i], PredefinedRect::CELL_NAME);
+    send(QEvent::MouseButtonRelease, cells.last(), cells.size() > 1 ? PredefinedRect::CELL_NAME : at);
+    return "";
+  }
   static int type(const QString &n) {
     return n == "vector" ? PLI_XSHLEVEL : n == "toonz" ? TZP_XSHLEVEL : n == "raster" ? OVL_XSHLEVEL : n.toInt();
   }
@@ -714,11 +733,22 @@ struct Driver : QObject {
       if (a[5].contains('s')) m |= Qt::ShiftModifier;
       if (a[5].contains('c')) m |= Qt::ControlModifier;
       if (a[5].contains('a')) m |= Qt::AltModifier;
+      // (beside the other application: a hand cannot take hold of cells that are all empty)
+      if (getenv("DRIVE_EXACT")) {
+        bool isEmpty = true;
+        for (int r = I(1); r <= I(3); ++r)
+          for (int c = I(2); c <= I(4); ++c) isEmpty = isEmpty && sheet()->getCell(r, c).isEmpty();
+        if (isEmpty) return "nothing there to hold";
+      }
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeLevelMoverTool(viewer()));
       mouse(t.get(), 0, I(1), I(2), m);
       int r = 0, c = 0;
       for (int i = 6; i < a.size(); ++i) mouse(t.get(), 1, r = a[i].section(',', 0, 0).toInt(), c = a[i].section(',', 1).toInt(), m);
       mouse(t.get(), 2, r, c, m);
+    } else if (v == "point" || v == "grab") {  // point|grab <keys|-> <row,column>...: in the cell, or by its handle
+      return onSheet("XsheetGUI::CellArea", v == "grab" ? PredefinedRect::DRAG_AREA : PredefinedRect::CELL_NAME, a.mid(2), modifiers(a.value(1)));
+    } else if (v == "toggle") {  // toggle <eye|lock> <column>
+      return onSheet("XsheetGUI::ColumnArea", a.value(1) == "lock" ? PredefinedRect::LOCK_AREA : PredefinedRect::PREVIEW_LAYER_AREA, {"0," + a.value(2)}, Qt::NoModifier);
     } else if (v == "key") {  // key <name> <keys|-> [<text>]
       return key(a.value(1), a.value(2), a.value(3));
     } else if (v == "type") {  // type <text>: a key each

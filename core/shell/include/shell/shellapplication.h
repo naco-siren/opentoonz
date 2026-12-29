@@ -10,6 +10,8 @@
 // panels this shell does not have. The two are to become one once the native
 // application has caught up.
 
+#include "shell/shellcellselection.h"
+
 #include "tools/toolhandlecore.h"
 
 #include "toonz/palettecontrollercore.h"
@@ -22,6 +24,7 @@
 #include "toonz/toonzscene.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/tselectionhandlecore.h"
+#include "toonz/txsheetcmdcontext.h"
 #include "toonz/txsheethandlecore.h"
 #include "toonz/txshlevelhandlecore.h"
 
@@ -70,6 +73,15 @@ public:
   //! The kind of drawing that is current: what the tools are chosen by.
   TImage::Type currentImageType() const;
 
+  //! What the commands on the xsheet work on, and the selection they move.
+  //! The history keeps copies of it, so it is here and not a panel's.
+  const TXsheetCmdContext &getXsheetCmdContext() const { return m_cmdContext; }
+  ShellCellSelection *getCellSelection() const { return &m_cells; }
+
+  //! The pointer is changing cells: nothing is undone meanwhile.
+  bool areCellsDragged() const { return m_areCellsDragged; }
+  void setCellsDragged(bool on) { m_areCellsDragged = on; }
+
   //! Lets the scene that was switched away from go. Not from within a
   //! notification: some of what it tells may still be on its way.
   void disposeOfOldScene() { m_scene.disposeOfOld(); }
@@ -93,8 +105,11 @@ private:
   mutable TOnionSkinMaskHandleCore m_onionSkin;
   mutable TFxHandleCore m_fx;
   mutable PaletteControllerCore m_palettes;
-  bool m_updatingLevel = false;
+  mutable ShellCellSelection m_cells;
+  TXsheetCmdContext m_cmdContext;
+  bool m_updatingLevel = false, m_areCellsDragged = false;
 
+  void makeCmdContext();
   void updateLevel();
   void updateFrameRange();
   void imageChanged();

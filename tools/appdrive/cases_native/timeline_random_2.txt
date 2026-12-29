@@ -1,0 +1,314 @@
+# steps at random (fuzz.py: timeline("vector_basic", 2, 130), and lying on its side after a third)
+scene vector_basic
+tool T_Brush
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+
+undo
+redo
+cells 8 5 8 5
+do MI_Duplicate
+undo
+redo
+cells 4 3 4 4
+do MI_Insert
+undo
+redo
+undo
+cells 7 2 9 2
+do MI_IncreaseStep
+undo
+extend 8 0 8 2 0 0 13 7 12
+undo
+cells 4 1 4 1
+do MI_Copy
+undo
+redo
+undo
+extend 4 4 9 4 1 0 13
+undo
+redo
+cells 5 0 7 0
+do MI_Reframe1
+cells 7 0 7 1
+do MI_Clear
+undo
+cells 9 0 12 0
+do MI_DecreaseStep
+extend 4 1 9 1 0 1 13 14
+undo
+redo
+undo
+cells 1 2 3 4
+do MI_Paste
+undo
+cells 2 1 2 1
+do MI_Duplicate
+undo
+cells 3 5 6 5
+do MI_Paste
+undo
+move 1 4 1 4 a 1,3 7,2
+undo
+cells 1 4 2 6
+do MI_Paste
+undo
+cells 3 5 5 7
+do MI_Copy
+cells 1 2 6 2
+do MI_Paste
+pref autoRenumber 1
+cells 3 1 3 2
+do MI_Duplicate
+extend 11 0 12 0 1 0 9 2 6 10
+cells 10 4 13 4
+do MI_IncreaseStep
+move 1 4 2 4 s 9,0
+undo
+cells 7 3 7 4
+do MI_Insert
+undo
+redo
+cells 10 3 15 3
+undo
+redo
+cells 0 5 0 6
+do MI_Paste
+undo
+redo
+cells 11 3 12 5
+undo
+redo
+extend 9 5 14 6 1 0 4
+undo
+redo
+cells 5 3 6 3
+do MI_CreateBlankDrawing
+undo
+redo
+move 3 3 3 3 a 10,6 9,0
+undo
+undo
+redo
+cells 0 3 5 3
+do MI_Copy
+cells 6 5 7 5
+do MI_DecreaseStep
+undo
+redo
+cells 10 0 11 0
+do MI_Paste
+undo
+redo
+flip
+extend 11 1 12 1 0 0 8
+cells 9 1 11 1
+do MI_Copy
+cells 7 3 8 3
+do MI_Insert
+cells 5 1 6 1
+do MI_Copy
+cells 3 2 6 4
+do MI_Clear
+cells 6 1 6 2
+do MI_Cut
+undo
+cells 4 3 6 3
+do MI_Copy
+undo
+redo
+extend 9 5 11 6 0 0 13 13
+extend 0 1 2 2 1 0 10 13 9 13
+cells 2 4 4 4
+undo
+undo
+move 4 2 9 4 s 12,1
+undo
+redo
+cells 11 4 14 4
+undo
+redo
+pref autoRenumber 1
+undo
+redo
+cells 7 1 7 1
+do MI_Clear
+undo
+redo
+undo
+redo
+extend 3 5 3 5 0 0 4 8 0 9
+undo
+redo
+cells 9 3 14 3
+do MI_IncreaseStep
+cells 10 3 12 3
+do MI_Copy
+undo
+cells 2 1 2 1
+do MI_Insert
+undo
+extend 5 1 7 1 1 0 6 9 13 5
+cells 0 0 3 0
+do MI_Copy
+undo
+redo
+extend 4 4 4 4 0 1 8 0 5 11
+undo
+redo
+move 6 2 6 2 ca 0,5 11,5 4,5
+undo
+redo
+cells 4 2 6 2
+do MI_DecreaseStep
+undo
+redo
+move 11 0 16 1 - 2,4 1,2
+cells 8 3 10 5
+do MI_DecreaseStep
+extend 7 4 12 4 1 0 13 13 7
+undo
+redo
+cells 10 1 13 1
+do MI_Paste
+cells 8 5 8 6
+undo
+extend 1 3 3 3 0 1 8 10 7
+undo
+extend 1 0 3 0 0 1 0 4 9
+undo
+redo
+pref dragColumns 1
+undo
+redo
+extend 4 5 4 5 1 0 14
+undo
+cells 6 2 9 2
+do MI_Copy
+cells 10 1 15 3
+do MI_Copy
+undo
+redo
+undo
+undo
+redo
+move 10 3 12 3 s 10,6 2,3 9,1
+extend 1 0 1 0 1 0 11 7 5 10
+undo
+extend 8 4 10 4 0 0 11 13 14 1
+pref autoStretch 0
+cells 10 0 12 0
+do MI_Paste
+undo
+redo
+cells 7 1 10 1
+do MI_CreateBlankDrawing
+undo
+redo
+extend 8 1 8 1 1 0 0 3
+move 2 2 2 4 ca 8,3 6,4 6,2
+undo
+redo
+cells 9 1 11 2
+do MI_Duplicate
+extend 10 3 10 4 0 0 11 10 5 3
+undo
+undo
+redo
+move 9 2 12 2 - 4,6 10,3
+undo
+cells 11 2 12 3
+do MI_Duplicate
+undo
+cells 0 0 0 0
+do MI_DecreaseStep
+undo
+redo
+extend 8 4 13 4 0 0 5
+extend 10 2 10 4 1 0 4 0 6 5
+undo
+redo
+move 11 0 11 1 cas 5,3 0,1 12,6
+pref autoRenumber 1
+undo
+redo
+cells 1 0 1 2
+do MI_DecreaseStep
+extend 3 0 6 0 0 0 5
+move 4 1 9 3 cas 5,5
+undo
+move 4 5 6 5 s 7,0
+cells 3 1 6 1
+do MI_Clear
+cells 11 1 12 2
+do MI_Clear
+undo
+redo
+extend 4 2 4 2 1 0 14
+undo
+cells 6 5 9 6
+do MI_Paste
+undo
+move 2 5 3 5 ca 5,6 9,6 9,0
+cells 7 4 7 5
+undo
+redo
+undo
+cells 0 2 3 3
+do MI_Reframe2
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+undo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+redo
