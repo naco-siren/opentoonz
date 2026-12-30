@@ -52,6 +52,7 @@
 #include "toonzqt/lineedit.h"
 #include "toonzqt/menubarcommand.h"
 #include "toonzqt/tselectionhandle.h"
+#include "tenv.h"
 #include "timagecache.h"
 #include "tmsgcore.h"
 #include "trasterimage.h"
@@ -1003,6 +1004,27 @@ struct Driver : QObject {
       const bool ok = p->apply();
       p->close();
       return ok ? "true" : "false";
+    } else if (v == "preset") {  // preset <frame rate>: a preset that has it, chosen in the output settings
+      const TFilePath folder = TEnv::getConfigDir() + "outputpresets";
+      if (!QDir().mkpath(QString::fromStdWString(folder.getWideString()))) return "no folder of presets";
+      QFile f(QString::fromStdWString((folder + "driven.txt").getWideString()));
+      if (!f.open(QIODevice::WriteOnly)) return "not written";
+      f.write(QString("<outputsettingspreset>\n  <frameRate>\n    %1\n  </frameRate>\n</outputsettingspreset>\n").arg(a.value(1)).toUtf8());
+      f.close();
+      CommandManager::instance()->execute(MI_OutputSettings);
+      QWidget *p = nullptr;
+      for (QWidget *w : QApplication::topLevelWidgets()) if (w->isVisible() && QString(w->metaObject()->className()) == "OutputSettingsPopup") p = w;
+      if (!p) return "no popup";
+      bool isChosen = false;
+      for (QComboBox *c : p->findChildren<QComboBox *>())
+        if (c->findText("driven") > 0) {
+          c->setCurrentIndex(c->findText("driven"));
+          isChosen = QMetaObject::invokeMethod(p, "onPresetSelected", Qt::DirectConnection, Q_ARG(QString, QString("driven")));
+        }
+      p->close();
+      f.remove();
+      if (!isChosen) return "no such preset";
+      return QString::number(scene()->getProperties()->getOutputProperties()->getFrameRate());
     } else if (v == "namecolumn") {  // namecolumn <column> [<text>]: as RenameColumnField, with undo
       if (sheet()->isColumnEmpty(I(1))) return "nothing";
       TStageObjectCmd::rename(TStageObjectId::ColumnId(I(1)), step.section(' ', 2).toStdString(), app()->getCurrentXsheet());
