@@ -212,6 +212,7 @@ public:
 
   // returns board duration in frame
   int addBoard();
+  int getBoardDuration() const;  // the frames that addBoard() will write
   // save clapperboard frame (for non-movie formats)
   void saveBoardFrame();
 };
@@ -353,6 +354,11 @@ void MovieRenderer::Imp::prepareForStart() {
       // is not possible at all).
       m_levelUpdaterA.reset();
       m_levelUpdaterB.reset();
+    }
+    if (m_levelUpdaterA.get() &&
+        m_levelUpdaterA->getLevelWriter()->isStreamed()) {
+      m_seqRequired     = true;
+      m_waitAfterFinish = false;
     }
   }
 }
@@ -603,7 +609,9 @@ void MovieRenderer::Imp::doRenderRasterCompleted(const RenderData &renderData) {
   // is that of a movie.
   if (m_firstCompletedRaster && m_writeFiles) {
     if (m_movieType && !m_st) {
-      int boardDuration = addBoard();
+      const bool soundFirst = m_levelUpdaterA.get() &&
+                              m_levelUpdaterA->getLevelWriter()->isStreamed();
+      int boardDuration     = soundFirst ? getBoardDuration() : addBoard();
 
       int from, to;
       getRange(m_scene, false, from, to);
@@ -624,6 +632,7 @@ void MovieRenderer::Imp::doRenderRasterCompleted(const RenderData &renderData) {
         if (m_levelUpdaterB.get())
           m_levelUpdaterB->getLevelWriter()->saveSoundTrack(m_st.getPointer());
       }
+      if (soundFirst) addBoard();
     } else {  // !m_movieType
       saveBoardFrame();
     }
@@ -908,6 +917,15 @@ void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
 
   release();  // The movieRenderer is released by the render process. It could
               // eventually be deleted.
+}
+
+//---------------------------------------------------------
+
+int MovieRenderer::Imp::getBoardDuration() const {
+  BoardSettings *boardSettings =
+      m_scene->getProperties()->getOutputProperties()->getBoardSettings();
+  if (!boardSettings->isActive() || !TTextService::service()) return 0;
+  return boardSettings->getDuration();
 }
 
 //---------------------------------------------------------

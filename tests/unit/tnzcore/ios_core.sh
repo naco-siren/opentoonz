@@ -304,6 +304,11 @@ for f in "${ios_core_files[@]}"; do
 done
 ios_compile cc "$ios_out/c" "$ios_flags_file" "${ios_c_files[@]}" || return 1
 ios_compile cxx "$ios_out/core" "$ios_flags_file" "${ios_cxx_files[@]}" || return 1
+# and what is written with the system's frameworks, Objective-C++
+cp "$ios_flags_file" "$ios_out/apple.flags"
+echo '-fobjc-arc' >> "$ios_out/apple.flags"
+ios_apple_files=("$ios_core"/shell/shellmovie_apple.mm)
+ios_compile cxx "$ios_out/apple" "$ios_out/apple.flags" "${ios_apple_files[@]}" || return 1
 touch "$ios_out/.stamp"
 
 ios_core_objects=()
@@ -313,6 +318,9 @@ done
 for f in "${ios_cxx_files[@]}"; do
   o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/core/${o%.*}.o")
 done
+for f in "${ios_apple_files[@]}"; do
+  o=$(echo "${f#$ios_core/}" | tr '/' '_'); ios_core_objects+=("$ios_out/apple/${o%.*}.o")
+done
 ios_core_objects+=("$ios_out"/lz4/*.o "$ios_out"/superlu/*.o
                    "$ios_out"/jpeg/*.o "$ios_out"/png/*.o "$ios_out"/tiff/*.o
                    "$ios_out"/mypaint/*.o)
@@ -321,5 +329,6 @@ ios_core_libs=(
     "$ios_skia_lib" -lz -liconv
     -framework CoreFoundation -framework CoreGraphics -framework CoreText
     -framework Foundation -framework Metal -framework UIKit
-    -framework Accelerate
+    -framework Accelerate -framework AVFoundation -framework CoreMedia
+    -framework CoreVideo
 )

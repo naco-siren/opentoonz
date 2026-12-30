@@ -38,6 +38,18 @@ set(SOURCES
 
 add_library(tnzshell SHARED ${HEADERS} ${SOURCES})
 
+# Movies written by the system (the iPad's build has them as well:
+# tests/unit/tnzcore/ios_core.sh)
+if(BUILD_ENV_APPLE)
+    target_sources(tnzshell PRIVATE
+        include/shell/shellmovie.h shellmovie_apple.mm)
+    set_source_files_properties(shellmovie_apple.mm PROPERTIES
+        COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(tnzshell
+        "-framework AVFoundation" "-framework CoreMedia"
+        "-framework CoreVideo" "-framework Foundation")
+endif()
+
 target_compile_definitions(tnzshell PRIVATE TNZSHELL_EXPORTS)
 target_include_directories(tnzshell PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
