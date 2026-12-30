@@ -82,7 +82,7 @@ there "free=\$(df -g ~ | awk 'END { print \$4 }'); mkdir -p ~/nexttoonz/runs; us
     { echo \"$brix: \$free GB free, ~/nexttoonz takes \$used GB: not started\" >&2; exit 1; }"
 
 earlier=${NT_EARLIER:-$(ls -td "$local_root"/runs/brix/*/ 2>/dev/null | while read -r d; do
-  if [ -d "$d/cases/steps" ]; then echo "$d"; break; fi; done)}
+  if [ -d "$d/cases/steps" ]; then echo "$d"; break; fi; done || true)}  # (ls, when it had more to say)
 mkdir -p "$out"
 pack=$(mktemp -d)
 trap 'rm -rf "$pack"; [ -n "${NT_KEEP:-}" ] || there "rm -rf ~/nexttoonz/runs/$id"' EXIT
