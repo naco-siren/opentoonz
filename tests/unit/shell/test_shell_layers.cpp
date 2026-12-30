@@ -334,8 +334,16 @@ TEST_F(ShellLayersTest, AsksIfAnExpressionNamesIt) {
   object(1)->setName("hand");
   answer = false;
   click(0);
+  // told not to: nothing has changed
+  const int before = undos();
+  app.getCurrentScene()->setDirtyFlag(false);
   EXPECT_FALSE(layers.remove());
   EXPECT_EQ("abcd", order());
+  EXPECT_EQ(before, undos());
+  EXPECT_FALSE(app.getCurrentScene()->getDirtyFlag());
+  EXPECT_EQ(
+      "col1.y + 1",
+      object(1)->getParam(TStageObject::T_Y)->getKeyframe(0).m_expressionText);
   EXPECT_EQ("0", selected());
   ASSERT_EQ(1u, questions.size());
   EXPECT_NE(std::wstring::npos, questions[0].find(L"\n  hand (2) "))
@@ -355,6 +363,45 @@ TEST_F(ShellLayersTest, AsksIfAnExpressionNamesIt) {
   ASSERT_EQ(2u, questions.size());
   EXPECT_NE(std::wstring::npos, questions[1].find(L"\n  Col3 "));
   EXPECT_EQ("abc", order());
+}
+
+// There are expressions, but none names it
+TEST_F(ShellLayersTest, DoesNotAskIfNoExpressionNamesIt) {
+  put("abcd");
+  express(1, "col1.y + 1");
+  express(2, "frame * 2");
+  answer = false;
+  for (int column : {3, 2, 1}) {
+    click(column);
+    ASSERT_TRUE(layers.remove()) << column;
+  }
+  EXPECT_EQ("a", order());
+  EXPECT_TRUE(questions.empty());
+}
+
+// What an expression says is a column's number: it stays as it is, and is
+// another layer's once it is read again (known issue 219)
+TEST_F(ShellLayersTest, ExpressionsDoNotFollowALayer) {
+  put("abcd");
+  const auto y = [&](int column) {
+    return object(column)->getParam(TStageObject::T_Y);
+  };
+  y(0)->setDefaultValue(7);
+  y(1)->setDefaultValue(3);
+  TDoubleKeyframe end;
+  end.m_frame = 10;
+  y(3)->setKeyframe(end);  // (one alone would be a number)
+  express(3, "col1.y");
+  EXPECT_NEAR(7, y(3)->getValue(0), 1e-6);
+  ASSERT_TRUE(press(0));
+  layers.drag(2);
+  layers.release();
+  ASSERT_EQ("bcad", order());
+  EXPECT_EQ("col1.y", y(3)->getKeyframe(0).m_expressionText);
+  // (what it had found is kept until then)
+  EXPECT_NEAR(7, y(3)->getValue(0), 1e-6);
+  express(3, "col1.y");
+  EXPECT_NEAR(3, y(3)->getValue(0), 1e-6);
 }
 
 // The timeline's cut takes away a column that nothing is left in
