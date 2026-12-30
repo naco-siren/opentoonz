@@ -36,6 +36,7 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | | 128 | 本该放行的多列拖动放行 | `fix-128-*` |
 | | 141 | 子表列头、舞台示意图里的图标画它那一帧（原来都是子表第 1 帧） | `fix-141-*` |
 | | 229 | 改帧率以后声音的位置 | — |
+| | 232、233 | 导入级别以后，同一列里后面的画不再往后挪；锁住的列旁边新建一列 | — |
 | | 154 | 智能标签拉长、缩短以后撤销、重做，选区回到命令前、命令后的样子（原来都去掉） | `fix-154-*` |
 | | 155 | 拖格子、拖关键帧以后撤销、重做，选区回到拖之前、拖到的地方（原来留在拖到的地方） | `fix-155-*` |
 | | 156 | 拖列以后撤销、重做，选中拖之前、拖到的列（原来去掉选区） | `fix-156-*` |
@@ -282,6 +283,8 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 229 | 场景里有声音时改帧率，`toonzlib/txshsoundcolumn.cpp`（`ColumnLevel::updateFrameRate`），Qt 应用的 Scene Settings、Output Settings | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果。** 三处：一，声音列里每一段自己记着帧率，刚被切开的一段和撤销以后重建的一段没有记上（是 -1），接着改帧率就按 -1 换算，声音跑到很远的地方。二，每一段的头和尾分开取整，几段很短的声音换到低帧率会叠在一起，后来的看不见了。三，在 Output Settings 里选一个带帧率的预设，场景的帧率变了，声音列没有跟着换。现在每一段按它的声音现有的帧率换算，至少占一格，一段不会压到下一段；选预设也换算。声音只有一段、又没有切过的场景，结果与以前相同，除了末尾可能差一格：没有剪掉尾巴的，现在总是到声音的结尾为止。测试 `SoundAndFrameRate`，其中两条在旧代码上不过；第三处是 `tools/appdrive/cases/frame_rate_preset.txt`，旧代码上声音留在第 20 格，现在到第 10 格。 | 做原生壳的场景设置时写测试 |
 | 230 | 新建的栅格画有多大，首选项 `newLevelSizeToCameraSizeEnabled`，`core/shell/shellapplication.cpp` | **Qt 应用的做法，未改；原生壳不同。** Qt 应用默认给首选项里的固定尺寸（16×9 英寸，每英寸 120 像素，就是 1920×1080），勾了 “New Levels Default to the Current Camera Size” 才照摄像机；竖幅或 4K 的场景里新建的画盖不满画框，框里有的地方画不上。原生壳一律照摄像机，等于总是勾着（主会话 2026-12-30 同意）。只在内存里设，不写进两个应用共用的首选项文件。勾着时级别记的是“自定的 DPI”，存出来的场景里这一处写法不同，画面不受影响。 | `tests/unit/shell/test_shell_scene_settings.cpp`；两个应用并排对照时，Qt 应用也勾上（`tools/appdrive/driver.mm`） |
 | 231 | 点空列的眼睛或锁，`core/shell/shelltimeline.cpp`、`toonz/sources/appkit/nttimelinepanel.mm`；Qt 应用的 `toonz/xshcolumnviewer.cpp` | **两个应用不同，都未改。** Qt 应用点空列上眼睛的位置，会选中这一列，当前列不变。原生壳的空层不画眼睛和锁（没有东西可藏），点那里等于点这一层：选中它，也换成当前层。场景的内容两边都不变。主会话 2026-12-30 先接受，所有者有意见再改。并排对照的案例 `cases_native/timeline_pointer.txt` 因此不含这两步。 | 并排对照（`tools/appdrive/native.py`）；`tests/unit/shell/test_shell_timeline.cpp` |
+| 232 | Qt 应用往格子里导入级别，后面有画时，`core/toonzlib/txsheet.cpp`（`TXsheet::exposeLevel()`）、`toonz/sources/toonz/iocommand.cpp`（`loadLevel()`、`LoadLevelUndo`） | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果。** 一列里后面有画、前面的空格够放时，导入先拿掉同样多的空格，再插空格，却插了两次，所以后面的画往后挪了一整份的长度，与声音和别的层错开；撤销以后也不回来。例：画在第 20 格，往第 0 格导入 8 张，画到了第 28 格，撤销以后还在第 28 格。现在只插一次：放得下时后面的画不动，撤销、重做都回到原样，与从级别清单里拖进来的一直相同。Load Level 窗口里指定了格数时，按那个格数找空位，不再按文件的帧数。这一段搬进了核心：`TLevelCmd::placeLoadedLevel()`、`makeRoom()`、`addLoadedLevelUndo()`。 | `tools/appdrive/cases/levels_load.txt`，修之前在 Qt 应用里实跑过；`tests/unit/toonzlib/test_loaded_levels.cpp` |
+| 233 | 往锁住的列里导入级别或新建级别，`core/toonzlib/tlevelcmd.cpp`（原 `iocommand.cpp` 的 `beforeCellsInsert()`；`needsNewColumn()`） | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果，两个应用都是。** 当前列锁着、当前格空着时，级别进了场景的级别清单，表里却什么也没有，也不提示。现在锁住的列当作没有空位，在它旁边新建一列，与格子被占着时相同。 | 同上；导入的那一半修之前在 Qt 应用里实跑过，新建的那一半是读代码看到的 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

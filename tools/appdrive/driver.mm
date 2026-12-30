@@ -981,6 +981,14 @@ struct Driver : QObject {
         mouse(t.get(), 1, 0, to, Qt::NoModifier);
       }
       mouse(t.get(), 2, 0, to, Qt::NoModifier);
+    } else if (v == "load") {  // load <file of the project>...: into the cells, from where they are, from the current one on
+      IoCmd::LoadResourceArguments args;
+      for (const QString &f : a.mid(1)) args.resourceDatas.push_back(scene()->decodeFilePath(TFilePath(f.toStdWString())));
+      args.importPolicy  = IoCmd::LoadResourceArguments::LOAD;
+      args.renamePolicy  = IoCmd::LoadResourceArguments::RenamePolicy::NEVER;
+      args.convertPolicy = IoCmd::LoadResourceArguments::ConvertPolicy::NEVER;
+      args.expose        = true;
+      return QString::number(IoCmd::loadResources(args, false));
     } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
       CommandManager::instance()->execute(MI_NewLevel);
       LevelCreatePopup *p = nullptr;

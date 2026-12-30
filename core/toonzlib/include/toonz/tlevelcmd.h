@@ -74,6 +74,41 @@ DVAPI TCmdResult createLevel(const TNewLevel &params,
 //! Where the level is going to be saved, as the scene writes it.
 DVAPI TFilePath getNewLevelPath(const TNewLevel &params, ToonzScene *scene);
 
+//! How the frames of a level that was loaded go into the cells: each in one,
+//! or, if all of from, to, step, inc and count are given (0: automatic), as
+//! the Load Level dialog says.
+struct TLevelExposure {
+  std::vector<TFrameId> fids;  //!< the frames, if there is no file yet
+  TFrameId from, to;
+  int step = -1, inc = -1, count = -1;
+  bool isFileThere = true;
+};
+
+//! Before \p count cells from \p row on are inserted for a level (type:
+//! PLI_XSHLEVEL, ...): takes that many empty ones away from the column, so
+//! that what comes after them stays where it is. If there is something in
+//! them, or the column is of another kind, or locked, makes a new column
+//! after it, the current one then, and returns true.
+DVAPI bool makeRoom(int row, int &col, int count, int levelType,
+                    const TXsheetCmdContext &ctx);
+
+//! Puts a level that is in the scene into the cells, from \p row on, in the
+//! column or a new one after it (\p col then). One step of undo; if the level
+//! \p isNew in the scene, it goes from there too, and comes back to \p folder
+//! of the scene cast. The sheet's listeners are not told: several levels may
+//! be loaded at once.
+DVAPI void placeLoadedLevel(TXshLevel *level, bool isNew,
+                            const TFilePath &folder, int row, int &col,
+                            const TLevelExposure &how,
+                            const TXsheetCmdContext &ctx);
+
+//! The step of undo alone, for cells that are there already; without any
+//! (count 0) it is for a level that was only added to the scene.
+DVAPI void addLoadedLevelUndo(TXshLevel *level, bool isNew,
+                              const TFilePath &folder, int row, int col,
+                              int count, bool isColumnNew,
+                              const TXsheetCmdContext &ctx);
+
 //! Adds the levels the column uses, the ones of its sub-xsheets included.
 DVAPI void getUsedLevels(TXshColumn *column, std::set<TXshLevel *> &levels);
 

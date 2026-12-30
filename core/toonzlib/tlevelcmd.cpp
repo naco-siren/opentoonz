@@ -16,7 +16,10 @@
 #include "toonz/toonzscene.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/txsheet.h"
+#include "toonz/tstageobjecttree.h"
 #include "toonz/txsheethandlecore.h"
+#include "toonz/txshlevelhandlecore.h"
+#include "toonz/txshsoundlevel.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshchildlevel.h"
 #include "toonz/txshcolumn.h"
@@ -199,6 +202,111 @@ public:
   }
 };
 
+//=============================================================================
+//  LoadLevelUndo
+//-----------------------------------------------------------------------------
+
+class LoadLevelUndo final : public TUndo {
+  TXsheetCmdContext m_ctx;
+  TXshLevelP m_level;
+  bool m_isNew;
+  TFilePath m_folder;
+  int m_row, m_col;
+  bool m_isColumnNew;
+  std::vector<TXshCell> m_cells;
+
+public:
+  LoadLevelUndo(TXshLevel *level, bool isNew, const TFilePath &folder, int row,
+                int col, int count, bool isColumnNew,
+                const TXsheetCmdContext &ctx)
+      : m_ctx(ctx)
+      , m_level(level)
+      , m_isNew(isNew)
+      , m_folder(folder)
+      , m_row(row)
+      , m_col(col)
+      , m_isColumnNew(isColumnNew)
+      , m_cells(std::max(count, 0)) {
+    if (!m_cells.empty())
+      ctx.scene->getScene()->getXsheet()->getCells(row, col, count,
+                                                   &m_cells[0]);
+  }
+
+  void undo() const override {
+    ToonzScene *scene = m_ctx.scene->getScene();
+    if (m_isNew) scene->getLevelSet()->removeLevel(m_level.getPointer());
+    TXsheet *xsh    = scene->getXsheet();
+    const int count = (int)m_cells.size();
+    if (m_isColumnNew)
+      xsh->removeColumn(m_col);
+    else if (count > 0) {
+      xsh->removeCells(m_row, m_col, count);
+      xsh->insertCells(m_row, m_col, count);  // empty ones
+      // Remove sound or palette column if it is empty.
+      TXshColumn *column = xsh->getColumn(m_col);
+      if (column && column->isEmpty() &&
+          column->getColumnType() != TXshColumn::eLevelType) {
+        TStageObjectTree *tree = xsh->getStageObjectTree();
+        const int last         = tree->getStageObjectCount();
+        tree->getStageObject(TStageObjectId::ColumnId(last), true);
+        tree->swapColumns(m_col, last);
+        xsh->removeColumn(m_col);
+        xsh->insertColumn(m_col);
+        tree->swapColumns(last, m_col);
+      }
+    }
+    notify();
+    if (m_ctx.level && m_ctx.frame->isEditingLevel() &&
+        m_ctx.level->getLevel() == m_level.getPointer())
+      m_ctx.level->setLevel(nullptr);
+    m_ctx.scene->notifyCastChange();
+  }
+
+  void redo() const override {
+    ToonzScene *scene = m_ctx.scene->getScene();
+    if (m_isNew) {
+      TLevelSet *levels = scene->getLevelSet();
+      levels->insertLevel(m_level.getPointer());
+      if (m_folder != TFilePath()) {
+        std::vector<TFilePath> folders;
+        levels->listFolders(folders, m_folder.getParentDir());
+        if (std::find(folders.begin(), folders.end(), m_folder) !=
+            folders.end())
+          levels->moveLevelToFolder(m_folder, m_level.getPointer());
+      }
+    }
+    TXsheet *xsh    = scene->getXsheet();
+    const int count = (int)m_cells.size();
+    if (m_isColumnNew) xsh->insertColumn(m_col);
+    if (count > 0) {
+      xsh->removeCells(m_row, m_col, count);
+      xsh->insertCells(m_row, m_col, count);
+      xsh->setCells(m_row, m_col, count, &m_cells[0]);
+    }
+    notify();
+    if (m_ctx.level && m_ctx.frame->isEditingLevel() &&
+        !m_ctx.level->getLevel())
+      m_ctx.level->setLevel(m_level.getPointer());
+    m_ctx.scene->notifyCastChange();
+  }
+
+  void notify() const {
+    if (m_level->getSoundLevel()) m_ctx.xsheet->notifyXsheetSoundChanged();
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+
+  int getSize() const override {
+    return sizeof(*this) + sizeof(TXshCell) * m_cells.size() +
+           sizeof(TXshLevel);
+  }
+
+  std::wstring getHistoryString() override {
+    return withArgs(
+        uiText("QObject", QT_TRANSLATE_NOOP("QObject", "Load Level  %1")),
+        {m_level->getName()});
+  }
+};
+
 //-----------------------------------------------------------------------------
 
 void reportUnusedLevelRemoved(const std::wstring &levelName) {
@@ -311,7 +419,9 @@ bool TLevelCmd::needsNewColumn(const TNewLevel &params,
 
   bool validColumn = true;
   if (TXshColumn *column = xsh->getColumn(col))
-    validColumn = column->getColumnType() == TXshColumn::eLevelType;
+    // (nothing can be put into a locked one)
+    validColumn = column->getColumnType() == TXshColumn::eLevelType &&
+                  !column->isLocked();
 
   // Check if the cells where we want to place the level are empty
   bool isInRange = col >= 0 && validColumn;
@@ -428,6 +538,63 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
   TUndoManager::manager()->endBlock();
   undo->notify();
   return TCmdResult::ok();
+}
+
+//-----------------------------------------------------------------------------
+
+bool TLevelCmd::makeRoom(int row, int &col, int count, int levelType,
+                         const TXsheetCmdContext &ctx) {
+  TXsheet *xsh = ctx.scene->getScene()->getXsheet();
+  if (TXshColumn *column = col >= 0 ? xsh->getColumn(col) : nullptr) {
+    bool isRoom =
+        !column->isLocked() &&
+        (column->isEmpty() ||
+         column->getColumnType() == TXshColumn::toColumnType(levelType));
+    for (int r = row; isRoom && r < row + count; ++r)
+      isRoom = xsh->getCell(r, col).isEmpty();
+    if (isRoom) {
+      xsh->removeCells(row, col, count);
+      return false;
+    }
+  } else if (col >= 0)
+    return false;
+  ++col;
+  ctx.column->setColumnIndex(col);
+  xsh->insertColumn(col);
+  return true;
+}
+
+//-----------------------------------------------------------------------------
+
+void TLevelCmd::placeLoadedLevel(TXshLevel *level, bool isNew,
+                                 const TFilePath &folder, int row, int &col,
+                                 const TLevelExposure &how,
+                                 const TXsheetCmdContext &ctx) {
+  // how many cells TXsheet::exposeLevel() is going to insert
+  std::vector<TFrameId> fids = how.fids;
+  if (how.isFileThere) {
+    fids.clear();
+    level->getFids(fids);
+  }
+  const bool isEachOnce = how.count < 0 || how.from < 0 || how.to < 0 ||
+                          how.step < 0 || how.inc < 0;
+  const int count = isEachOnce ? std::max((int)fids.size(), 1) : how.count;
+
+  const bool isColumnNew = makeRoom(row, col, count, level->getType(), ctx);
+  ctx.scene->getScene()->getXsheet()->exposeLevel(
+      row, col, level, fids, how.from, how.to, how.step, how.inc, how.count,
+      how.isFileThere);
+  addLoadedLevelUndo(level, isNew, folder, row, col, count, isColumnNew, ctx);
+}
+
+//-----------------------------------------------------------------------------
+
+void TLevelCmd::addLoadedLevelUndo(TXshLevel *level, bool isNew,
+                                   const TFilePath &folder, int row, int col,
+                                   int count, bool isColumnNew,
+                                   const TXsheetCmdContext &ctx) {
+  TUndoManager::manager()->add(new LoadLevelUndo(level, isNew, folder, row, col,
+                                                 count, isColumnNew, ctx));
 }
 
 //-----------------------------------------------------------------------------
