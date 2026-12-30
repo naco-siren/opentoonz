@@ -1,0 +1,229 @@
+# steps at random: whole layers
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+
+redo
+columns 1 2
+movecolumns 2 1 0 1
+redo
+redo
+redo
+columns 2
+newdefault raster
+redo
+redo
+redo
+columns 0
+movecolumns 0 2 3 3 1
+namecolumn 1 n6
+columns 2
+movecolumns 2 2 1
+redo
+redo
+undo
+undo
+undo
+namecolumn 2 n10
+undo
+undo
+columns 3
+newdefault vector
+redo
+redo
+undo
+undo
+cells 0 3 11 3
+do MI_Copy
+cells 1 3 14 3
+do MI_Copy
+cells 1 1 22 2
+do MI_Copy
+columns 3
+newdefault toonz
+undo
+undo
+columns 0 1
+do MI_Clear
+undo
+redo
+redo
+columns 2
+movecolumns 2 1
+undo
+undo
+columns 0 3
+do MI_Clear
+undo
+columns 0
+movecolumns 0 1 0
+columns 2
+movecolumns 2 1 1
+namecolumn 0 n29
+columns 0
+newdefault vector
+columns 0
+movecolumns 0 2
+columns 0
+newdefault toonz
+columns 0 1
+do MI_Clear
+newdefault vector
+undo
+undo
+undo
+columns 0
+movecolumns 0 1 0
+columns 3
+do MI_Clear
+undo
+columns 2
+newdefault toonz
+columns 0 2 3
+movecolumns 3 2
+columns 1
+movecolumns 1 1 0 1 1
+undo
+columns 2
+movecolumns 2 2 0 1 0
+columns 1
+newdefault vector
+columns 1
+do MI_Clear
+undo
+columns 0
+movecolumns 0 3
+columns 0 3
+do MI_Clear
+undo
+undo
+undo
+undo
+columns 0
+do MI_Clear
+newdefault vector
+redo
+redo
+redo
+columns 3
+movecolumns 3 0
+namecolumn 2 n51
+cells 1 2 3 3
+do MI_Clear
+columns 0
+movecolumns 0 3
+cells 1 1 21 0
+do MI_Clear
+columns 2 3
+movecolumns 2 3 1
+columns 2 3
+movecolumns 3 2 3
+redo
+redo
+columns 2
+movecolumns 2 0 0
+namecolumn 3 n59
+undo
+undo
+undo
+undo
+undo
+columns 3
+newdefault vector
+undo
+undo
+columns 3
+do MI_Clear
+newdefault vector
+undo
+undo
+columns 1
+newdefault toonz
+namecolumn 3 n67
+cells 2 0 21 0
+do MI_Clear
+columns 1
+newdefault toonz
+redo
+redo
+redo
+redo
+redo
+redo
+redo
+columns 0 3
+movecolumns 3 1 2 0 1
+namecolumn 3 n74
+columns 2
+movecolumns 2 3 1
+columns 2
+newdefault raster
+undo
+undo
+columns 3
+do MI_Clear
+newdefault vector
+columns 3
+movecolumns 3 2 3 3 2
+redo
+redo
+undo
+undo
+undo
+columns 1
+movecolumns 1 0 2 3 3
+cells 0 0 15 1
+do MI_Copy
+redo
+columns 1
+newdefault toonz
+undo
+undo
+undo
+namecolumn 3 n87
+undo
+columns 0 1 3
+movecolumns 1 0 2
+columns 0 1 2
+movecolumns 2 3 2 3
+columns 2
+movecolumns 2 2 1 0 1
+columns 2
+do MI_Clear
+undo
+columns 0 1 3
+movecolumns 3 3 1 2 3
+cells 1 2 5 2
+do MI_Copy
+columns 2
+newdefault raster
+cells 2 0 19 1
+do MI_Copy
+namecolumn 1 n97
+undo
+undo
+undo
+columns 1
+movecolumns 1 2 0
+redo
+cells 1 2 9 2
+do MI_Copy
+columns 0 1 2
+movecolumns 1 3 1 3
+redo
+redo
+redo
+columns 3
+movecolumns 3 1 2 1
+undo
+columns 1 2 3
+movecolumns 2 3 2 0
+columns 3
+newdefault toonz
+columns 1 3
+movecolumns 1 2 3
+saveall reference_project/scenes/driven.tnz

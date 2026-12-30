@@ -48,9 +48,9 @@ drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
 SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |onion: |range: |played |- (level |onion|range)|returned (true|false|nothing)$)")
-# in cases of the timeline, which cells are selected as well
-SELECTED = re.compile(r"^  selection: (cells .*|none)$")
-CELLS = re.compile(r"^(cells|move|extend|point|grab) ", re.M)
+# in cases of the timeline, which cells or layers are selected as well
+SELECTED = re.compile(r"^  selection: (cells .*|columns .*|none)$")
+CELLS = re.compile(r"^(cells|columns|move|extend|point|grab) ", re.M)
 SHARED = ("drag_extend", "drag_move")
 # a step that the driver without Qt does not know: the case is no comparison
 UNKNOWN = re.compile(r"^  returned ((?:no such|unknown step|the timeline does not).*)$", re.M)

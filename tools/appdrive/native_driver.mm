@@ -7,8 +7,9 @@
 //
 //   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
 //   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
-//   newlevel, cells, extend, move, point, grab, toggle, lock, flip, do (the
-//   commands that the timeline has), mark, opacity, ruler, range, played, and
+//   newlevel, newdefault, cells, columns, movecolumns, namecolumn, expression,
+//   extend, move, point, grab, toggle, lock, flip, do (the commands that the
+//   timeline and the layers have), answer, mark, opacity, ruler, range, played, and
 //   these of its own:
 //   menu <title>              what the item of the menu bar does
 //   again                     the program is started once more with the same
@@ -69,6 +70,12 @@
 //   field <name>              a click in a field, which then has the keyboard
 //   hit <key> <keys>          a key of the system's keyboard: the canvas has them
 //   right <row,column>        what a click with the right button offers there
+//   layer_drag <keys> <column>...
+//                             down on the name of the first layer, through the
+//                             others, up
+//   layer_twice <column>      a double click on its name; what is typed then:
+//                             type Layer Name=<text>
+//   layer_right <column>      what a click with the right button offers there
 //   line                      what the timeline shows of itself
 //   dark <0|1>                the system's dark appearance, or the light one
 //   line_times <layers> <frames>
@@ -111,6 +118,8 @@
 #include "shell/shellplayback.h"
 #include "shell/shelltimeline.h"
 #include "shell/shellviewport.h"
+#include "tdoubleparam.h"
+#include "tdoublekeyframe.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
 #include "palette.h"
 
@@ -288,7 +297,10 @@ State state() {
       app()->getCurrentObject()->getObjectId().toString().c_str());
   const TSelection *selection = app()->getCurrentSelection()->getSelection();
   const ShellCells cells      = app()->getCellSelection()->cells();
+  S columns                   = "columns";
+  for (int c : app()->getColumnSelection()->columns()) columns += " " + std::to_string(c);
   s["selection"]              = !selection ? "none"
+                   : selection == app()->getColumnSelection() ? columns
                    : selection != app()->getCellSelection()
                        ? "other"
                        : format("cells %d,%d-%d,%d", cells.r0, cells.c0, cells.r1, cells.c1);
@@ -727,20 +739,23 @@ void report(const S &what, double untilWhole) {
 //------------------------------------------------------------------------------
 
 // The system's panels: written down, and answered with the button of the last
-// `reply` step, or the first one
+// `reply` step, else that of the first `answer` that is about it, or the first
+// one
 S reply;
+std::vector<std::pair<S, S>> answers;  // what it says, and the button
 NSModalResponse answer(NSAlert *alert, SEL) {
   S buttons;
   int chosen = 0;
-  for (int i = 0; i < (int)alert.buttons.count; ++i) {
-    const S title = alert.buttons[i].title.UTF8String;
-    buttons += "[" + title + "]";
-    if (title == reply) chosen = i;
-  }
+  S question = S(alert.messageText.UTF8String) + " | " + alert.informativeText.UTF8String;
+  std::replace(question.begin(), question.end(), '\n', ' ');
+  for (int i = 0; i < (int)alert.buttons.count; ++i) buttons += S("[") + alert.buttons[i].title.UTF8String + "]";
+  for (const auto &rule : answers)  // (some are for the Qt application's buttons)
+    if (reply.empty() && question.find(rule.first) != S::npos && buttons.find("[" + rule.second + "]") != S::npos) reply = rule.second;
+  for (int i = 0; i < (int)alert.buttons.count; ++i)
+    if (alert.buttons[i].title.UTF8String == reply) chosen = i;
   // the one an alert gets when it has none: macOS 12 adds it only as it comes up
   if (buttons.empty()) buttons = "[OK]";
-  say(S("  ASKED ") + alert.messageText.UTF8String + " | " + alert.informativeText.UTF8String +
-      " " + buttons);
+  say("  ASKED " + question + " " + buttons);
   reply.clear();
   return NSAlertFirstButtonReturn + chosen;
 }
@@ -973,7 +988,9 @@ S use(NSControl *c, const S &how, const S &what) {
     // (which selects all of it, as a second click on a name has done)
     if (!f.currentEditor) [f.window makeFirstResponder:f];
     const bool isLeft = what.size() > 1 && what.compare(what.size() - 2, 2, "^[") == 0;
-    for (char letter : what.substr(0, what.size() - 2 * isLeft)) postKey(f.window, unichar(letter));
+    NSString *typed   = @(what.substr(0, what.size() - 2 * isLeft).c_str());
+    if (!typed.length) postKey(f.window, NSDeleteCharacter);
+    for (NSUInteger i = 0; i < typed.length; ++i) postKey(f.window, [typed characterAtIndex:i]);
     postKey(f.window, isLeft ? 0x1b : '\r');
   }
   return "";
@@ -987,6 +1004,8 @@ ShellTimeline &timeline() {
   static ShellTimeline *line = new ShellTimeline(*app(), nullptr);
   return *line;
 }
+NTTimelinePanel *timelinePanel(NSView *view = nil);
+ShellLayers &layers() { return *timelinePanel().layers; }
 ShellOnionSkin &onionSkin() {
   static ShellOnionSkin *onion = new ShellOnionSkin(*app(), nullptr);
   return *onion;
@@ -1046,7 +1065,7 @@ S played(ShellPlayback::How how, size_t count) {
   say("  played" + said + (isStuck ? " and on" : ""));
   return "";
 }
-NTTimelinePanel *timelinePanel(NSView *view = nil) {
+NTTimelinePanel *timelinePanel(NSView *view) {
   for (NSView *v in (view ? view : canvas().window.contentView).subviews)
     if ([v isKindOfClass:NTTimelinePanel.class]) return (NTTimelinePanel *)v;
   return nil;
@@ -1164,6 +1183,28 @@ S menuOnLine(const S &rc) {
                                                            eventNumber:0
                                                             clickCount:1
                                                               pressure:1]];
+  if (!menu) return "none";
+  sayMenu(menu);
+  return "";
+}
+// On the name, or beside it if it is not seen
+NSPoint onLayer(NSView *header) { return NSMakePoint(NSMaxX(header.bounds) - 30, NSMidY(header.bounds)); }
+S onLayers(const std::vector<S> &a, int clicks) {
+  NTTimelinePanel *panel = timelinePanel();
+  const bool isDrag      = a[0] == "layer_drag";
+  const auto at          = [&](size_t i) { return std::atoi(a[i].c_str()); };
+  NSView *first          = [panel headerOf:at(isDrag ? 2 : 1)];
+  if (!first) return "not seen there";
+  std::vector<NSPoint> way = {onLayer(first)};
+  for (size_t i = 3; isDrag && i < a.size(); ++i)
+    way.push_back(NSMakePoint(way[0].x, way[0].y + (at(2) - at(i)) * panel.places.layerHeight));
+  dragOn(first, way, isDrag ? modifiers(a[1]) : 0, false, clicks);
+  return "";
+}
+S menuOnLayer(int column) {
+  NSView *header = [timelinePanel() headerOf:column];
+  if (!header) return "not seen there";
+  NSMenu *menu = [header menuForEvent:NSApp.currentEvent];
   if (!menu) return "none";
   sayMenu(menu);
   return "";
@@ -1337,7 +1378,7 @@ S command(const S &id) {
       {"MI_Copy", [] { return timeline().copy(); }},
       {"MI_Cut", [] { return timeline().cut(); }},
       {"MI_Paste", [] { return timeline().paste(); }},
-      {"MI_Clear", [] { return timeline().remove(); }},
+      {"MI_Clear", [] { return layers().selection().empty() ? timeline().remove() : layers().remove(); }},
       {"MI_Insert", [] { return timeline().insertEmpty(); }},
       {"MI_Duplicate", [] { return timeline().duplicate(); }},
       {"MI_CreateBlankDrawing", [] { return timeline().addBlank(); }},
@@ -1372,7 +1413,12 @@ public:
   void begin() {
     std::ifstream f(env("DRIVE_STEPS"));
     for (S line; std::getline(f, line);)
-      if (!line.empty() && line[0] != '#' && line.compare(0, 7, "answer ")) m_steps.push_back(line);
+      if (line.empty() || line[0] == '#')
+        continue;
+      else if (line.compare(0, 7, "answer "))
+        m_steps.push_back(line);
+      else if (line.find("=>") != S::npos)
+        answers.push_back({line.substr(7, line.find("=>") - 7), line.substr(line.find("=>") + 2)});
     NTCanvasView *v = canvas();
     if (!v || !scene()) {
       say("NO CANVAS OR SCENE");
@@ -1583,6 +1629,15 @@ public:
       after(0.3, [=] {
         const S error = onLine(a);
         after(0.5, [=] { done(error); });
+      });
+      return;
+    }
+    if (v == "layer_drag" || v == "layer_twice") {
+      takeFocus();
+      after(0.3, [=] {
+        S error = onLayers(a, 1);
+        if (v == "layer_twice" && error.empty()) error = onLayers(a, 2);
+        after(0.6, [=] { done(error); });
       });
       return;
     }
@@ -1946,7 +2001,31 @@ public:
           paletteState(*app()->getPaletteController()->getCurrentLevelPalette()));
     } else if (v == "newlevel")
       return newLevel(a[1], a[2], I(3), I(4), I(5), I(6));
-    else if (v == "cells")
+    else if (v == "newdefault")
+      return layers().add(type(a[1])) ? "true" : "false";
+    else if (v == "columns") {
+      std::set<int> chosen;
+      for (size_t i = 1; i < a.size(); ++i) {
+        if (I(i) < app()->getCurrentXsheet()->getXsheet()->getColumnCount()) chosen.insert(I(i));
+      }
+      app()->setCurrentColumn(I(1));
+      app()->getColumnSelection()->makeCurrent();
+      app()->getColumnSelection()->select(chosen);
+    } else if (v == "movecolumns") {
+      if (app()->getCurrentXsheet()->getXsheet()->isColumnEmpty(I(1)) || !layers().press(I(1))) return "nothing there to hold";
+      for (size_t i = 2; i < a.size(); ++i) layers().drag(I(i));
+      layers().release();
+    } else if (v == "namecolumn") {
+      const size_t at = step.find(' ', v.size() + 1);
+      if (!layers().rename(I(1), at == S::npos ? L"" : ::to_wstring(step.substr(at + 1)))) return "nothing";
+    } else if (v == "expression") {
+      TDoubleKeyframe k;
+      k.m_frame = 0, k.m_type = TDoubleKeyframe::Expression;
+      k.m_expressionText = step.substr(step.find(' ', v.size() + 1) + 1);
+      TXsheet *sheet     = app()->getCurrentXsheet()->getXsheet();
+      sheet->getStageObject(TStageObjectId::ColumnId(I(1)))->getParam(TStageObject::T_Y)->setKeyframe(k);
+      app()->getCurrentXsheet()->notifyXsheetChanged();
+    } else if (v == "cells")
       selectCells(I(1), I(2), I(3), I(4));
     else if (v == "point" || v == "grab") {
       std::vector<std::pair<int, int>> cells;
@@ -2022,6 +2101,8 @@ public:
                     : a[1] == "onionSkin" ? onionSkinEnabled
                                           : onionSkinDuringPlayback,
                     I(2) != 0, false);
+      else if (a[1] == "moveExpressions")
+        return "";  // (it asks however that is set, and has nothing else of it)
       else if (a[1] == "autoStretch" || a[1] == "autoRenumber")
         p->setValue(a[1] == "autoStretch" ? EnableAutoStretch : EnableAutoRenumber, I(2) != 0, false);
       else
@@ -2051,6 +2132,8 @@ public:
                     panel.places.x(I(2)) - NSMinX(panel.seen));
     } else if (v == "right")
       return menuOnLine(a[1]);
+    else if (v == "layer_right")
+      return menuOnLayer(I(1));
     else if (v == "pick")
       return menu(step.substr(5), timelinePanel().rulerMenu);
     else if (v == "mark_point") {

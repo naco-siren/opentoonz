@@ -57,6 +57,7 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `extend r0 c0 r1 c1 <插入> <向上> r …` | 选这些格子，拖它们的拖柄，依次经过各行 |
 | `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
 | `movecolumns <抓住的列> c …` | 拖选中的列 |
+| `newdefault <类型>`、`namecolumn <列> <名>` | 新建级别的窗口什么都不改就点 OK；给一列改名，空着是恢复原名 |
 | `point <键> r,c …`、`grab <键> r,c …` | 在摄影表的窗口部件上，从第一个格子按下，经过其余的，松手；`grab` 按在格子的把手上，空格子没有把手，就等于 `point` |
 | `mark fixed\|moving r …` | 在标尺上洋葱皮标记的位置，从第一行按下，经过其余的，松手；按在当前行上，拖的就是当前帧 |
 | `opacity fixed\|moving r <百分比\|auto>` | 那个标记的不透明度，在它的小窗口里设 |
@@ -102,7 +103,7 @@ tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.a
 ```
 
 - 第一条跑 `cases_native/`，加上 `cases/` 里的 `drag_extend` 和 `drag_move`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
-- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键、时间轴（`ruler_drag`、`cells_drag`、`grip_drag`、`tab_drag`、`right`、`line`、`pinch_line`、`wheel_line`）。记录在 `records_shell/`。
+- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键、时间轴（`ruler_drag`、`cells_drag`、`grip_drag`、`tab_drag`、`layer_drag`、`layer_twice`、`layer_right`、`right`、`line`、`pinch_line`、`wheel_line`）。记录在 `records_shell/`。
 - `key` 是造出来的按键，菜单认不出 ⌫；`hit` 是系统的键盘事件，要窗口在最前面。`held <图名> grip_drag …` 在松手之前拍一张；`field <名字>` 点进数字框（`click` 点中的是同名的滑块）。
 - 其中 `panels.txt` 用真的鼠标和键盘事件操作选项条和工具栏（`click`、`choose`、`slide`、`type`、`says`，按 VoiceOver 念的名字找控件），窗口要在最前面，**会抢走焦点**。所以第二条和下面量时间的都在没人用的 Mac 上跑：`tools/brix/run.sh`。
 - 第二条还比一次缩放停手后的画面：`View > While Zooming` 的三种方式各来一遍（`cases_shell/settled.steps`），要逐位相同；不同就把图和日志留在 `local/runs/native-settled/`。

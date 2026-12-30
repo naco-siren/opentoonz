@@ -1,0 +1,63 @@
+# whole layers: new ones, deleting, their order, their names
+scene raster_png_basic
+answer Do you want to=>Yes
+newlevel vector v 1 4 2 1
+current 0 2
+newlevel toonz t 1 3 1 1
+current 0 3
+newlevel raster r 1 2 3 1
+columns 1
+newdefault vector
+undo
+redo
+newdefault toonz
+newdefault raster
+undo
+redo
+current 60 2
+newdefault vector
+undo
+redo
+columns 1
+do MI_Clear
+undo
+redo
+columns 0 2
+do MI_Clear
+undo
+redo
+undo
+columns 1
+movecolumns 1 3 2
+undo
+redo
+movecolumns 2 0
+undo
+redo
+columns 0 1
+movecolumns 0 2
+undo
+redo
+columns 0 2
+movecolumns 2 3 1 3
+undo
+redo
+columns 1
+movecolumns 1 3 1
+namecolumn 1 lines
+undo
+redo
+columns 1
+movecolumns 1 0
+namecolumn 0 other
+namecolumn 0
+undo
+undo
+redo
+columns 0
+do MI_Clear
+undo
+undo
+undo
+redo
+saveall reference_project/scenes/driven.tnz

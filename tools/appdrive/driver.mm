@@ -11,6 +11,7 @@
 #include "cellselection.h"
 #include "columnselection.h"
 #include "expressionreferencemanager.h"
+#include "toonz/tstageobjectcmd.h"
 #include "filmstripselection.h"
 #include "iocommand.h"
 #include "keyframeselection.h"
@@ -770,7 +771,8 @@ struct Driver : QObject {
       TColumnSelection *s = viewer()->getColumnSelection();
       s->selectNone();
       app()->getCurrentColumn()->setColumnIndex(I(1));
-      for (int i = 1; i < a.size(); ++i) s->selectColumn(I(i), true);
+      for (int i = 1; i < a.size(); ++i)  // (beside the other application: what is not there would get an undo of its deletion)
+        if (!getenv("DRIVE_EXACT") || I(i) < sheet()->getColumnCount()) s->selectColumn(I(i), true);
       s->makeCurrent();
     } else if (v == "keyframes") {  // keyframes <row>,<column>...: those, whether there is one or not
       TKeyframeSelection *s = viewer()->getKeyframeSelection();
@@ -960,10 +962,24 @@ struct Driver : QObject {
     } else if (v == "texts") {  // the type tool's window of texts
       return texts(a.value(1), step.section(' ', 2));
     } else if (v == "movecolumns") {  // movecolumns <grabbed> <column>...: of the selection
+      const bool isExact  = getenv("DRIVE_EXACT") != nullptr;
+      TColumnSelection *s = viewer()->getColumnSelection();
+      const int from      = s->isEmpty() ? I(1) : *s->getIndices().begin();
+      // (beside the other application: as ColumnArea::mousePressEvent, and no
+      // place beyond the last column, where an empty one would be left)
+      if (isExact && sheet()->isColumnEmpty(I(1))) return "nothing there to hold";
+      if (isExact) app()->getCurrentColumn()->setColumnIndex(I(1));
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeColumnMoveTool(viewer()));
       mouse(t.get(), 0, 0, I(1), Qt::NoModifier);
-      for (int i = 2; i < a.size(); ++i) mouse(t.get(), 1, 0, I(i), Qt::NoModifier);
-      mouse(t.get(), 2, 0, I(a.size() - 1), Qt::NoModifier);
+      int to = I(1);
+      for (int i = 2; i < a.size(); ++i) {
+        to = I(i);
+        const std::set<int> now = s->getIndices();
+        if (isExact && !now.empty())
+          to = std::min(to, I(1) - from + *now.begin() + sheet()->getColumnCount() - 1 - *now.rbegin());
+        mouse(t.get(), 1, 0, to, Qt::NoModifier);
+      }
+      mouse(t.get(), 2, 0, to, Qt::NoModifier);
     } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
       CommandManager::instance()->execute(MI_NewLevel);
       LevelCreatePopup *p = nullptr;
@@ -976,6 +992,22 @@ struct Driver : QObject {
       const bool ok = p->apply();
       p->close();
       return ok ? "true" : "false";
+    } else if (v == "newdefault") {  // newdefault <type>: its command, and OK as the popup comes up
+      const QString kind = a.value(1);
+      CommandManager::instance()->execute(kind == "vector" ? MI_NewVectorLevel : kind == "toonz" ? MI_NewToonzRasterLevel : MI_NewRasterLevel);
+      LevelCreatePopup *p = nullptr;
+      for (QWidget *w : QApplication::topLevelWidgets()) if (auto *q = dynamic_cast<LevelCreatePopup *>(w)) p = q;
+      if (!p) return "no popup";
+      // (from here on what newlevel left there stays)
+      p->m_fromFld->setValue(1); p->m_toFld->setValue(1); p->m_stepFld->setValue(1); p->m_incFld->setValue(1);
+      const bool ok = p->apply();
+      p->close();
+      return ok ? "true" : "false";
+    } else if (v == "namecolumn") {  // namecolumn <column> [<text>]: as RenameColumnField, with undo
+      if (sheet()->isColumnEmpty(I(1))) return "nothing";
+      TStageObjectCmd::rename(TStageObjectId::ColumnId(I(1)), step.section(' ', 2).toStdString(), app()->getCurrentXsheet());
+      app()->getCurrentScene()->setDirtyFlag(true);
+      app()->getCurrentXsheet()->notifyXsheetChanged();
     } else if (v == "removelevel") {
       TXshLevel *l = level(a.value(1));
       if (!l) return "no such level";
