@@ -4,6 +4,7 @@
 #define TSHEETCMD_H
 
 #include "tcommon.h"
+#include "tgeometry.h"
 #include "toonz/txsheetcmdcontext.h"
 
 #undef DVAPI
@@ -69,6 +70,15 @@ DVAPI void addPlayRangeUndo(const PlayRange &before,
 //! \p before: a copy of the column.
 DVAPI void addSoundLevelsUndo(int col, TXshSoundColumn *before,
                               const TXsheetCmdContext &ctx);
+
+// What the movie is, with an undo; the Qt application's dialogs have none.
+
+//! The size of the current camera in pixels, which are as large as they were:
+//! what is drawn stays where it is, and the camera shows more or less of it.
+DVAPI bool setCameraRes(const TDimension &res, const TXsheetCmdContext &ctx);
+//! How many frames a second has, 1 to 100. The sound is at the same time as
+//! before, so at other frames.
+DVAPI bool setFrameRate(double rate, const TXsheetCmdContext &ctx);
 
 //! Links a column, or the camera, to another, as dragging it there does.
 DVAPI bool linkTo(const TStageObjectId &id, const TStageObjectId &parentId,
