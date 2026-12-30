@@ -27,7 +27,8 @@
 #   ios_data_root        carries the tests' data and stuff/ there, as they are
 #                        in this checkout, and sets $ios_data: what stands for
 #                        the root of the checkout in a path that a test has
-#                        compiled in
+#                        compiled in. Only while it is one's turn; with
+#                        NEXTTOONZ_IOS_STEP=build it only sets $ios_data
 #   ios_there            sets $ios_folder, a folder there to write in
 #
 # ios_simulator_boot waits for its turn there: one batch of ours at a time, and
@@ -85,6 +86,8 @@ ios_data_root() {
   [ "$NEXTTOONZ_IOS_HOST" != local ] || return 0
   ios_there || return 1
   ios_data=$ios_folder/checkout
+  # (only its name to compile with: somebody's tests may be reading it)
+  [ "${NEXTTOONZ_IOS_STEP:-}" != build ] || return 0
   ios_on rm -rf "$ios_data" && ios_on mkdir "$ios_data" || return 1
   (cd "$root" && git ls-files -z tests stuff |
      COPYFILE_DISABLE=1 tar --null -T - -cf -) | ios_on tar -C "$ios_data" -xf -

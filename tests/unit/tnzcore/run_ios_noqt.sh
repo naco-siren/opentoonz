@@ -24,6 +24,18 @@ mode=$1
 gtest=$2
 work=$3
 skia=$4
+
+# First everything is compiled, then the simulator's Mac is ours until all is
+# run: its folder is one for all worktrees.
+if [ "$mode" = simulator ] && [ -z "${NEXTTOONZ_IOS_STEP:-}" ]; then
+  NEXTTOONZ_IOS_STEP=build "$0" "$@"
+  . "$testsroot/../tools/ios/simulator.sh"
+  trap ios_simulator_done EXIT
+  ios_simulator_boot
+  NEXTTOONZ_IOS_STEP=run NT_IOS_TURN=1 "$0" "$@"
+  exit
+fi
+
 if [ "$skia" = - ]; then
   skia=$("$testsroot/../tools/setup/skia_pack_dir.sh" "$(
       [ "$mode" = device ] && echo ios-arm64 ||
