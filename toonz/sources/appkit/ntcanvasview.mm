@@ -220,6 +220,10 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   _drawing = std::max(0.9 * _drawing, CACurrentMediaTime() - start);
 }
 
+- (BOOL)isSeen {
+  return (self.window.occlusionState & NSWindowOcclusionStateVisible) != 0;
+}
+
 - (BOOL)isUpToDate {
   return _viewport && !_isLate && !self.needsDisplay && !_viewport->isBusy();
 }

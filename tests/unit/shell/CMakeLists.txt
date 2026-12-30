@@ -30,17 +30,19 @@ target_link_libraries(nexttoonz_shell_tests
         tnzcore
         GTest::gtest
 )
-# The AppKit shell's tiles, on the graphics card
+# The AppKit shell's tiles, on the graphics card, and its clock
 if(BUILD_ENV_APPLE)
     set(_appkit ${NEXTTOONZ_ROOT}/toonz/sources/appkit)
     target_sources(nexttoonz_shell_tests PRIVATE
+        test_player.mm ${_appkit}/ntplayer.mm
         test_tile_renderer.mm ${_appkit}/nttilerenderer.mm)
     set_source_files_properties(
+        test_player.mm ${_appkit}/ntplayer.mm
         test_tile_renderer.mm ${_appkit}/nttilerenderer.mm
         PROPERTIES COMPILE_OPTIONS -fobjc-arc)
     target_include_directories(nexttoonz_shell_tests PRIVATE ${_appkit})
     target_link_libraries(nexttoonz_shell_tests PRIVATE
-        "-framework Foundation" "-framework Metal")
+        "-framework Foundation" "-framework Metal" "-framework QuartzCore")
 endif()
 nexttoonz_stage_runtime(nexttoonz_shell_tests
     tnzshell nexttoonzengine tnztools tnzstdfx toonzlib sound image colorfx

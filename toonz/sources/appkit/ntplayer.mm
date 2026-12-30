@@ -2,19 +2,53 @@
 
 #import <QuartzCore/QuartzCore.h>
 
-#import "ntcanvasview.h"
-
 #include <algorithm>
 
-@implementation NTPlayer {
-  NTCanvasView *__weak _canvas;
+@interface NTSystemTime : NSObject <NTPlayerTime>
+@end
+
+@implementation NTSystemTime {
   NSTimer *_timer;
+}
+
+- (double)now {
+  return CACurrentMediaTime();
+}
+
+- (void)wakeIn:(double)seconds then:(dispatch_block_t)then {
+  [_timer invalidate];
+  _timer = [NSTimer timerWithTimeInterval:seconds
+                                  repeats:NO
+                                    block:^(NSTimer *) {
+                                      then();
+                                    }];
+  // (also while a menu is open)
+  [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
+}
+
+- (void)sleep {
+  [_timer invalidate];
+  _timer = nil;
+}
+
+@end
+
+//------------------------------------------------------------------------------
+
+@implementation NTPlayer {
+  id<NTPlayerCanvas> __weak _canvas;
+  id<NTPlayerTime> _time;
   id<NSObject> _activity;
 }
 
-- (instancetype)initWithCanvas:(NTCanvasView *)canvas {
+- (instancetype)initWithCanvas:(id<NTPlayerCanvas>)canvas {
+  return [self initWithCanvas:canvas time:[[NTSystemTime alloc] init]];
+}
+
+- (instancetype)initWithCanvas:(id<NTPlayerCanvas>)canvas time:(id<NTPlayerTime>)time {
   if (!(self = [super init])) return nil;
   _canvas = canvas;
+  _time   = time;
   return self;
 }
 
@@ -34,7 +68,7 @@
 - (void)play:(ShellPlayback::How)how {
   if (!_playback) return;
   if (_playback->isPlaying()) return [self stop];
-  _playback->play(how, CACurrentMediaTime());
+  _playback->play(how, _time.now);
   if (!_playback->isPlaying()) return;
   // (on time also when another program is in front)
   _activity = [NSProcessInfo.processInfo
@@ -50,8 +84,7 @@
 }
 
 - (void)end {
-  [_timer invalidate];
-  _timer = nil;
+  [_time sleep];
   if (_activity) [NSProcessInfo.processInfo endActivity:_activity];
   _activity = nil;
 }
@@ -59,26 +92,20 @@
 - (void)goOn {
   // (whoever stopped it)
   if (!self.isPlaying) return [self end];
-  const double due = _playback->due() - CACurrentMediaTime();
+  const double due = _playback->due() - _time.now;
   if (due > 0) return [self wakeIn:due];
-  // (a window that nobody sees is not drawn)
-  const bool isSeen = (_canvas.window.occlusionState & NSWindowOcclusionStateVisible) != 0;
-  if (isSeen && !_canvas.isUpToDate) return [self wakeIn:0.002];
-  _playback->tick(CACurrentMediaTime());
+  if (_canvas.isSeen && !_canvas.isUpToDate) return [self wakeIn:0.002];
+  _playback->tick(_time.now);
   if (!self.isPlaying) return [self end];
-  [self wakeIn:std::max(0., _playback->due() - CACurrentMediaTime())];
+  [self wakeIn:std::max(0., _playback->due() - _time.now)];
 }
 
 - (void)wakeIn:(double)seconds {
   NTPlayer *__weak me = self;
-  [_timer invalidate];
-  _timer = [NSTimer timerWithTimeInterval:seconds
-                                  repeats:NO
-                                    block:^(NSTimer *) {
-                                      [me goOn];
-                                    }];
-  // (also while a menu is open)
-  [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
+  [_time wakeIn:seconds
+           then:^{
+             [me goOn];
+           }];
 }
 
 @end
