@@ -6,7 +6,7 @@
 
 | 入口 | 跑什么 | 什么时候 |
 |---|---|---|
-| `tools/full_run.sh` | 下面三样依次全跑，加上编译和 iMac 上的几样静态检查 | 可以放着等夜里 |
+| `tools/full_run.sh` | 下面三样依次全跑，加上编译、iMac 上的几样静态检查，和 `nuc6` 上的 Linux | 可以放着等夜里 |
 | `tools/brix/run.sh` | 要开窗口的 | 随时；`times` 等到 01:00 |
 | `tools/brix/tests.py` | 三套 ctest：`noqt`、`tsan`、`qt` | 整套等到 01:00；`--light --only <正则>` 的一小批随时 |
 | `tools/ios/run_all.sh` | iPad 模拟器里的全部 | 等到 01:00 |

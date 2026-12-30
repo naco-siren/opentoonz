@@ -340,7 +340,7 @@ D5 说不在公开仓库上用自托管 runner。原因是任何人都能开 PR�
 
 | 什么时候 | 跑什么 |
 |---|---|
-| 每次合并前 | `tools/full_run.sh`（macOS x86_64 的 Qt 构建、无 Qt、TSan、appdrive、iPad 模拟器；本机编译，在 `brix` 上跑，重的只在夜里），加 `tools/box/run.sh <提交> quick` |
+| 每次合并前 | `tools/full_run.sh`（macOS x86_64 的 Qt 构建、无 Qt、TSan、appdrive、iPad 模拟器；本机编译，在 `brix` 上跑，重的只在夜里；同时在 `nuc6` 上跑 `tools/box/run.sh <提交>`）。没应答的部分写在 `NOT RUN` 里，不算过 |
 | 里程碑前 | 再加 `tools/box/run.sh <提交> full` 和并排对照 |
 | 那台机器没有应答 | `quick` 退回 lima 虚拟机（`tools/vm/`） |
 
