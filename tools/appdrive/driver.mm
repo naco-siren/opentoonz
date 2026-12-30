@@ -670,7 +670,7 @@ struct Driver : QObject {
         {"pasteOverwrites", pasteCellsBehavior}, {"dragColumns", DragCellsBehaviour}, {"removeUnused", autoRemoveUnusedLevels},
         {"syncRenumber", syncLevelRenumberWithXsheet}, {"linkName", linkColumnNameWithLevel}, {"moveExpressions", modifyExpressionOnMovingReferences},
         {"onionSkin", onionSkinEnabled}, {"onionPlaying", onionSkinDuringPlayback}, {"rewind", rewindAfterPlayback},
-        {"levelType", DefLevelType}, {"unifyToggles", unifyColumnVisibilityToggles}};
+        {"levelType", DefLevelType}, {"cameraSize", newLevelSizeToCameraSizeEnabled}, {"unifyToggles", unifyColumnVisibilityToggles}};
     auto i = ids.find(n);
     if (i == ids.end()) return false;
     Preferences *p = Preferences::instance();
@@ -1094,6 +1094,8 @@ struct Driver : QObject {
         x->grabFramebuffer();
         fprintf(stderr, "driver: viewer %d x %d, a pixel of %g\n", x->width(), x->height(), x->getPixelSize());
       }
+      // (the other application always does)
+      if (getenv("DRIVE_EXACT")) preference("cameraSize", 1);
       listen();
       whole.restart();  // a slow launch does not count against the steps
       say("START"); changes(); at = 0; quiet.restart(); return;

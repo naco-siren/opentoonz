@@ -9,6 +9,7 @@
 
 #include "toonz/fullcolorpalette.h"
 #include "toonz/preferences.h"
+#include "toonz/preferencesitemids.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tcolumncmd.h"
@@ -33,6 +34,11 @@
 //-----------------------------------------------------------------------------
 
 ShellApplication::ShellApplication() {
+  // A drawing on pixels is as large as the camera: what is drawn anywhere in
+  // the picture is on it. Not for the file, which the Qt application reads too.
+  Preferences::instance()->setValue(newLevelSizeToCameraSizeEnabled, true,
+                                    false);
+
   // in the order of TApp's connections, which is the order of being told
   m_xsheet.addListener([this](TXsheetHandleCore::Event e, int) {
     switch (e) {

@@ -5,6 +5,7 @@
 
 #include "shell_test_env.h"
 
+#include "shell/shelllayers.h"
 #include "shell/shellplayback.h"
 #include "shell/shelltimeline.h"
 
@@ -77,10 +78,9 @@ TEST_F(ShellSceneSettingsTest, TheDrawingStaysAndTheCameraGrows) {
   EXPECT_FALSE(setSize(1920, 1080));
 }
 
-// If the preferences say so; without that it has their size.
+// Whatever the preferences' size of new levels is.
 TEST_F(ShellSceneSettingsTest, WhatIsDrawnFirstIsAsLargeAsTheCamera) {
   Preferences::instance()->setValue(DefLevelType, OVL_XSHLEVEL);
-  Preferences::instance()->setValue(newLevelSizeToCameraSizeEnabled, true);
   ASSERT_TRUE(setSize(320, 200));
   viewport.resetView();
   app.getCurrentTool()->setTool(T_Brush);
@@ -91,7 +91,16 @@ TEST_F(ShellSceneSettingsTest, WhatIsDrawnFirstIsAsLargeAsTheCamera) {
   // and stays that
   ASSERT_TRUE(setSize(640, 400));
   EXPECT_EQ(level->getResolution(), TDimension(320, 200));
-  Preferences::instance()->setValue(newLevelSizeToCameraSizeEnabled, false);
+  // a layer of its own, of either kind
+  ShellLayers layers(app);
+  for (int type : {OVL_XSHLEVEL, TZP_XSHLEVEL}) {
+    ASSERT_TRUE(layers.add(type));
+    level = app.getCurrentLevel()->getSimpleLevel();
+    ASSERT_TRUE(level);
+    EXPECT_EQ(level->getType(), type);
+    EXPECT_EQ(level->getResolution(), TDimension(640, 400));
+    EXPECT_EQ(level->getDpi(), scene()->getCurrentCamera()->getDpi());
+  }
 }
 
 TEST_F(ShellSceneSettingsTest, ThePlaybackIsFasterAtOnce) {

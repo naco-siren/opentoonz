@@ -119,7 +119,7 @@ menu New Scene
 current 0 0
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
   level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
   scene: dirty 1
@@ -133,7 +133,7 @@ again
   ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
 START
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 0 of 0 
   level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
   scene: dirty 1
@@ -150,7 +150,7 @@ again
   ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
 START
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 0 of 0 
   level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
   scene: dirty 1
