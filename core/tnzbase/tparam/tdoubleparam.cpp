@@ -1237,11 +1237,14 @@ void TDoubleParam::saveData(TOStream &os) {
   // if(getExtrapolationAfter() == Loop)
   //  os.child("cycle") << string("loop");
   if (!m_imp->m_keyframes.empty()) {
-    os.openChild("keyframes");
-    DoubleKeyframeVector::const_iterator it;
-    for (it = m_imp->m_keyframes.begin(); it != m_imp->m_keyframes.end(); ++it)
-      it->saveData(os);
-    os.closeChild();
+    // without what they are evaluated with, which is this thread's
+    std::vector<TDoubleKeyframe> keyframes(m_imp->m_keyframes.begin(),
+                                           m_imp->m_keyframes.end());
+    os.writeChildren([keyframes = std::move(keyframes)](TOStream &os) {
+      os.openChild("keyframes");
+      for (const TDoubleKeyframe &keyframe : keyframes) keyframe.saveData(os);
+      os.closeChild();
+    });
   }
 }
 

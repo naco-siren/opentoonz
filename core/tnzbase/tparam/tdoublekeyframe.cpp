@@ -22,23 +22,22 @@ TDoubleKeyframe::TDoubleKeyframe(double frame, double value)
 TDoubleKeyframe::~TDoubleKeyframe() {}
 
 void TDoubleKeyframe::saveData(TOStream &os) const {
-  static std::map<TDoubleKeyframe::Type, std::string> typeCodes;
-  if (typeCodes.empty()) {
-    typeCodes[None]                = "n";
-    typeCodes[Constant]            = "C";
-    typeCodes[Linear]              = "L";
-    typeCodes[Exponential]         = "Exp";
-    typeCodes[SpeedInOut]          = "S";
-    typeCodes[EaseInOut]           = "E";
-    typeCodes[EaseInOutPercentage] = "Ep";
-    typeCodes[Expression]          = "Ex";
-    typeCodes[File]                = "F";
-    typeCodes[SimilarShape]        = "SimShape";
-  };
+  // (scenes are written on more than one thread)
+  static const std::map<TDoubleKeyframe::Type, std::string> typeCodes = {
+      {None, "n"},
+      {Constant, "C"},
+      {Linear, "L"},
+      {Exponential, "Exp"},
+      {SpeedInOut, "S"},
+      {EaseInOut, "E"},
+      {EaseInOutPercentage, "Ep"},
+      {Expression, "Ex"},
+      {File, "F"},
+      {SimilarShape, "SimShape"}};
   std::map<std::string, std::string> attr;
   if (!m_linkedHandles) attr["lnk"] = "no";
   if (m_step > 1) attr["step"]      = std::to_string(m_step);
-  os.openChild(typeCodes[m_type], attr);
+  os.openChild(typeCodes.at(m_type), attr);
   switch (m_prevType) {
   case Linear:
     os.child("prev") << m_value;
