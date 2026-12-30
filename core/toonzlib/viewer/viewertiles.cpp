@@ -33,8 +33,12 @@ const std::size_t kTileBytes = std::size_t(kSize) * kSize * sizeof(TPixel32);
 // Tiles around those in view, and pixels around those that are looked after
 // (so that they need not be others at each step of a pan)
 const int kAround = 1, kMargin = 2 * kSize;
-// A change of more than this part of the view is not drawn at once
+// A change of more than this part of the view is not drawn at once, nor one
+// that takes so many calls: in a spot of 80 pixels where a hundred layers are
+// on top of each other they take 25 ms. (But what a tool works on is, for it
+// follows the pointer, and what is below it is kept.)
 const int kLarge = 16;  // a sixteenth
+const int kMany  = 48;  // about 4 ms
 // The overview: its scale, how far it goes beyond the view, in views (less if
 // that takes more than this part of the tiles there may be)
 const double kOverviewScale = 0.25, kOverviewReach = 1;
@@ -730,6 +734,26 @@ struct ViewerPicture::Tiles::Imp {
     m_workers->add(std::move(add));
   }
 
+  // What is to be drawn again for a change: the same call in two tiles is two
+  int callsFor(const Grid &grid, const TCanvasIRect &changed) const {
+    int count         = 0;
+    const auto &parts = grid.parts.m_parts;
+    for (const auto &t : grid.tiles) {
+      const TCanvasIRect where = intersectRects(changed, rectOf(t.first));
+      if (where.isEmpty()) continue;
+      const bool isBelow =
+          m_part > 0 && isBelowOf(grid) && m_below.count(t.first);
+      for (std::size_t i = isBelow ? m_part : 0; i < parts.size(); ++i) {
+        if (parts[i].m_kind == Stage::FramePart::Pixels)
+          count += !intersectRects(where, parts[i].bounds(grid.area)).isEmpty();
+        else
+          for (const TCanvasTrace::Call &call : parts[i].m_calls)
+            count += !intersectRects(where, call.where).isEmpty();
+      }
+    }
+    return count;
+  }
+
   // Draws again what has changed in tiles that are there; the others know.
   void patch(Grid &grid, const TCanvasIRect &changed) {
     std::vector<std::pair<TileP, TRect>> parts;
@@ -1012,7 +1036,8 @@ void ViewerPicture::Tiles::Imp::update(What what, const Changes &changes) {
       double pixels = 0;
       for (const auto &t : grid->tiles)
         pixels += area(intersectRects(changed, rectOf(t.first)));
-      if (pixels > double(m_size.lx) * m_size.ly / kLarge) {
+      if (pixels > double(m_size.lx) * m_size.ly / kLarge ||
+          (what != Some && callsFor(*grid, changed) > kMany)) {
         if (m_next && isNextBegun()) {
           *m_next   = std::move(before);
           m_isAgain = true;

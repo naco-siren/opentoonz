@@ -889,6 +889,71 @@ TEST_F(TilesTest, AnotherFrameIsNotShownInPieces) {
   check("the other frame");
 }
 
+// A small change is drawn before draw() returns, but not where so many layers
+// are on top of each other that it takes long.
+TEST_F(TilesTest, ASmallChangeUnderManyLayersIsNotDrawnAtOnce) {
+  load("vector_basic");
+  TXsheet *xsh = m_scene->getXsheet();
+  while (xsh->getColumnCount()) xsh->removeColumn(0);
+  TXshSimpleLevel *level =
+      m_scene->createNewLevel(PLI_XSHLEVEL, L"spot")->getSimpleLevel();
+  for (int f = 1; f <= 2; ++f) {
+    std::vector<TThickPoint> points;
+    for (int i = 0; i < 5; ++i)
+      points.push_back(TThickPoint(5 * i, i % 2 ? 4 * f : 0, 2));
+    TVectorImageP image(new TVectorImage);
+    image->setPalette(level->getPalette());
+    image->addStroke(new TStroke(points));
+    level->setFrame(TFrameId(f), image);
+  }
+  const auto addLayers = [&](int count) {
+    for (int c = xsh->getColumnCount(); c < count; ++c)
+      for (int row = 0; row < 2; ++row)
+        xsh->setCell(row, c, TXshCell(level, TFrameId(1 + row)));
+  };
+  m_options.colorCard = m_options.table = true;
+
+  addLayers(3);
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish(true);
+  int changed = m_store.changed, made = m_store.made;
+  m_row = 1;
+  ASSERT_TRUE(draw(Tiles::All));
+  EXPECT_FALSE(m_tiles.isBusy());
+  EXPECT_GT(m_store.changed, changed);
+  EXPECT_EQ(m_store.made, made);
+  check("three layers");
+
+  addLayers(80);
+  ASSERT_TRUE(draw(Tiles::All));
+  m_tiles.finish(true);
+  const TRaster32P before = shown();
+  m_store.delay           = 5;
+  changed = m_store.changed, made = m_store.made;
+  m_row = 0;
+  ASSERT_TRUE(draw(Tiles::All));
+  EXPECT_TRUE(m_tiles.isBusy());
+  EXPECT_EQ(differing(before, shown()), 0);  // all at once, when it is there
+  m_tiles.finish(true);
+  EXPECT_EQ(m_store.changed, changed);
+  // and no more tiles than the spot is in: the four in the middle at most
+  EXPECT_GT(m_store.made, made);
+  EXPECT_LE(m_store.made, made + 4);
+  check("eighty layers");
+
+  // but what a tool works on follows it
+  changed             = m_store.changed;
+  TVectorImageP image = level->getFrame(TFrameId(1), true);
+  image->getStroke(0)->transform(TTranslation(3, 3));
+  image->getStroke(0)->invalidate();
+  ViewerPicture::Changes changes;
+  changes.image = image.getPointer();
+  ASSERT_TRUE(draw(Tiles::Some, changes));
+  EXPECT_FALSE(m_tiles.isBusy());
+  EXPECT_GT(m_store.changed, changed);
+  check("eighty layers, and a tool");
+}
+
 // A column there is no room for a copy of is drawn all the same, before
 // draw() returns, and it says which one it is.
 TEST_F(TilesTest, AColumnTooLargeToBeCopied) {
