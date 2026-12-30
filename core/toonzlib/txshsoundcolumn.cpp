@@ -20,12 +20,11 @@
 //=============================================================================
 
 ColumnLevel::ColumnLevel(TXshSoundLevel *soundLevel, int startFrame,
-                         int startOffset, int endOffset, double fps)
+                         int startOffset, int endOffset)
     : m_soundLevel(soundLevel)
     , m_startOffset(startOffset)
     , m_endOffset(endOffset)
-    , m_startFrame(startFrame)
-    , m_fps(fps) {}
+    , m_startFrame(startFrame) {}
 
 //-----------------------------------------------------------------------------
 
@@ -39,7 +38,6 @@ ColumnLevel *ColumnLevel::clone() const {
   soundColumnLevel->setStartFrame(m_startFrame);
   soundColumnLevel->setStartOffset(m_startOffset);
   soundColumnLevel->setEndOffset(m_endOffset);
-  soundColumnLevel->setFrameRate(m_fps);
   return soundColumnLevel;
 }
 
@@ -132,13 +130,11 @@ int ColumnLevel::getVisibleEndFrame() const {
 
 //-----------------------------------------------------------------------------
 
-void ColumnLevel::updateFrameRate(double newFrameRate) {
-  if (m_fps == newFrameRate) return;
-  double fact   = (double)newFrameRate / m_fps;
-  m_startFrame  = tround(m_startFrame * fact);
-  m_startOffset = tround(m_startOffset * fact);
-  m_endOffset   = tround(m_endOffset * fact);
-  m_fps         = newFrameRate;
+void ColumnLevel::place(int visibleStart, int visibleEnd, int startOffset,
+                        int frameCount) {
+  m_startOffset = std::max(0, std::min(startOffset, frameCount - 1));
+  m_startFrame  = visibleStart - m_startOffset;
+  m_endOffset   = std::max(0, m_startFrame + frameCount - 1 - visibleEnd);
 }
 
 //=============================================================================
@@ -715,21 +711,33 @@ void TXshSoundColumn::setFrameRate(double fps) {
     ColumnLevel *column        = m_levels.at(i);
     TXshSoundLevel *soundLevel = column->getSoundLevel();
     if (soundLevel->getFrameRate() != fps) soundLevel->setFrameRate(fps);
-    column->setFrameRate(fps);
   }
 }
 
 //-----------------------------------------------------------------------------
 
 void TXshSoundColumn::updateFrameRate(double fps) {
-  if (m_levels.empty()) return;
-  int i;
-  for (i = 0; i < m_levels.size(); i++) {
-    ColumnLevel *column        = m_levels.at(i);
-    TXshSoundLevel *soundLevel = column->getSoundLevel();
-    double oldFps              = soundLevel->getFrameRate();
-    if (oldFps != fps) soundLevel->setFrameRate(fps);
-    column->updateFrameRate(fps);
+  const int count = int(m_levels.size());
+  // where they begin, one after the other also if two would be on one frame
+  std::vector<int> starts(count);
+  for (int i = 0; i < count; ++i) {
+    const double fact = fps / m_levels[i]->getSoundLevel()->getFrameRate();
+    starts[i]         = tround(m_levels[i]->getVisibleStartFrame() * fact);
+    if (i > 0) starts[i] = std::max(starts[i], starts[i - 1] + 1);
+  }
+  for (int i = 0; i < count; ++i) {
+    ColumnLevel *l          = m_levels[i];
+    TXshSoundLevel *sound   = l->getSoundLevel();
+    const double fact       = fps / sound->getFrameRate();
+    const int startOffset   = tround(l->getStartOffset() * fact);
+    const int newFrameCount = sound->getFrameCountAt(fps);
+    // up to its sound's end if it was, if not as far as it went
+    int end = l->getEndOffset() > 0
+                  ? tround((l->getVisibleEndFrame() + 1) * fact) - 1
+                  : starts[i] - startOffset + newFrameCount - 1;
+    end     = std::max(end, starts[i]);
+    if (i + 1 < count) end = std::min(end, starts[i + 1] - 1);
+    l->place(starts[i], end, startOffset, newFrameCount);
   }
 }
 

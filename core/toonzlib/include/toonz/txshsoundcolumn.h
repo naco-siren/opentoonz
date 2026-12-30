@@ -40,12 +40,9 @@ class ColumnLevel {
   //! Starting frame in the timeline
   int m_startFrame;
 
-  //! frameRate
-  double m_fps;
-
 public:
   ColumnLevel(TXshSoundLevel *soundLevel = 0, int startFrame = -1,
-              int startOffset = -1, int endOffset = -1, double fps = -1);
+              int startOffset = -1, int endOffset = -1);
   ~ColumnLevel();
   ColumnLevel *clone() const;
 
@@ -81,10 +78,9 @@ public:
   int getVisibleStartFrame() const;
   //! Return last frame with offset.
   int getVisibleEndFrame() const;
-  //! Updates m_startOfset and m_endOffset.
-  void updateFrameRate(double newFrameRate);
-
-  void setFrameRate(double fps) { m_fps = fps; }
+  //! Shows its sound, which will have \p frameCount frames, from
+  //! \p startOffset on in these ones.
+  void place(int visibleStart, int visibleEnd, int startOffset, int frameCount);
 };
 
 //=============================================================================
@@ -181,6 +177,11 @@ Return true if level range is not empty.*/
 
   void setXsheet(TXsheet *xsheet) override;
   void setFrameRate(double fps);
+  //! Its pieces are at the same time as before when there are \p fps frames in
+  //! a second. The frames they have now are those of the sounds' own rate,
+  //! which this leaves as it is: other columns may have the same sounds.
+  //! setFrameRate() has to follow, for all of them
+  //! (ToonzScene::updateSoundColumnFrameRate()).
   void updateFrameRate(double fps);
 
   //! From 0.0 to 1.0

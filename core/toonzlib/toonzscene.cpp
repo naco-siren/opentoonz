@@ -1511,13 +1511,13 @@ TContentHistory *ToonzScene::getContentHistory(bool createIfNeeded) {
 
 void ToonzScene::getSoundColumns(std::vector<TXshSoundColumn *> &columns) {
   ToonzScene *scene = this;
-  std::set<TXsheet *> visited, toVisit;
+  std::set<TXsheet *> visited;
+  std::vector<TXsheet *> toVisit;  // in their order in the scene
   TXsheet *xsh = scene->getChildStack()->getTopXsheet();
   visited.insert(xsh);
-  toVisit.insert(xsh);
-  while (!toVisit.empty()) {
-    xsh = *toVisit.begin();
-    toVisit.erase(xsh);
+  toVisit.push_back(xsh);
+  for (size_t next = 0; next < toVisit.size(); ++next) {
+    xsh = toVisit[next];
     for (int i = 0; i < xsh->getColumnCount(); i++) {
       TXshColumn *column = xsh->getColumn(i);
       if (!column) continue;
@@ -1533,7 +1533,7 @@ void ToonzScene::getSoundColumns(std::vector<TXshSoundColumn *> &columns) {
               TXsheet *subxsh = cell.m_level->getChildLevel()->getXsheet();
               if (visited.find(subxsh) == visited.end()) {
                 visited.insert(subxsh);
-                toVisit.insert(subxsh);
+                toVisit.push_back(subxsh);
               }
             }
           }
@@ -1560,6 +1560,7 @@ void ToonzScene::updateSoundColumnFrameRate() {
   int i;
   for (i = 0; i < (int)soundColumns.size(); i++)
     soundColumns[i]->updateFrameRate(frameRate);
+  for (TXshSoundColumn *column : soundColumns) column->setFrameRate(frameRate);
 }
 
 //-----------------------------------------------------------------------------

@@ -236,8 +236,10 @@ void TXshSoundLevel::setFrameRate(double fps) {
 
 //-----------------------------------------------------------------------------
 
-int TXshSoundLevel::getFrameCount() const {
-  int frameCount = m_duration * m_fps;
+int TXshSoundLevel::getFrameCount() const { return getFrameCountAt(m_fps); }
+
+int TXshSoundLevel::getFrameCountAt(double fps) const {
+  int frameCount = m_duration * fps;
   return (frameCount == 0) ? 1 : frameCount;
 }
 
