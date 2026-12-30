@@ -135,6 +135,7 @@
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
 #include "toutputproperties.h"
+#include "toonz/tcommandtable.h"
 #include "toonz/tlevelcmd.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
@@ -1398,6 +1399,13 @@ S command(const S &id) {
       {"MI_Reframe3", [] { return timeline().hold(3); }},
       {"MI_IncreaseStep", [] { return timeline().holdLonger(); }},
       {"MI_DecreaseStep", [] { return timeline().holdShorter(); }}};
+  // (what is selected on the canvas has commands of its own)
+  TSelection *selection = app()->getCurrentSelection()->getSelection();
+  if (selection && selection != app()->getCellSelection() && selection != app()->getColumnSelection() &&
+      app()->getCurrentSelection()->isCommandEnabled(id)) {
+    TCommandTable::instance()->execute(id.c_str());
+    return "";
+  }
   const auto c = commands.find(id);
   if (c == commands.end()) return "no such command";
   const TCmdResult r = c->second();
