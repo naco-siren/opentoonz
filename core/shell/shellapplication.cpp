@@ -160,20 +160,47 @@ void ShellApplication::makeCmdContext() {
 // they do not here
 bool ShellApplication::canDeleteColumns(const std::set<int> &columns,
                                         bool onlyColumns) const {
-  const std::vector<std::wstring> names = TColumnCmd::expressionsThatName(
-      columns, m_xsheet.getXsheet(), onlyColumns);
-  if (names.empty()) return true;
-  std::wstring question =
-      uiText("ExpressionReferenceManager",
-             QT_TRANSLATE_NOOP(
-                 "ExpressionReferenceManager",
-                 "Following parameters will lose reference in expressions:"));
-  for (const std::wstring &name : names) question += L"\n  " + name;
-  question +=
-      L"\n" + uiText("ExpressionReferenceManager",
-                     QT_TRANSLATE_NOOP(
-                         "ExpressionReferenceManager",
-                         "Do you want to continue the operation anyway ?"));
+  return askAboutExpressions(TColumnCmd::expressionsThatName(
+                                 columns, m_xsheet.getXsheet(), onlyColumns),
+                             {});
+}
+
+bool ShellApplication::canRenumberColumns(const std::set<int> &renumbered,
+                                          const std::set<int> &deleted) const {
+  TXsheet *xsh = m_xsheet.getXsheet();
+  return askAboutExpressions(
+      TColumnCmd::expressionsThatName(deleted, xsh),
+      TColumnCmd::expressionsThatShift(renumbered, deleted, xsh));
+}
+
+bool ShellApplication::askAboutExpressions(
+    const std::vector<std::wstring> &lost,
+    const std::vector<std::wstring> &shifted) const {
+  if (lost.empty() && shifted.empty()) return true;
+  std::wstring question;
+  const auto list = [&](const std::wstring &title,
+                        const std::vector<std::wstring> &names) {
+    if (names.empty()) return;
+    question += title;
+    for (const std::wstring &name : names) question += L"\n  " + name;
+    question += L"\n";
+  };
+  list(uiText("ExpressionReferenceManager",
+              QT_TRANSLATE_NOOP(
+                  "ExpressionReferenceManager",
+                  "Following parameters will lose reference in expressions:")),
+       lost);
+  list(uiText("ShellApplication",
+              QT_TRANSLATE_NOOP(
+                  "ShellApplication",
+                  "Expressions name columns by their numbers, which will "
+                  "change. When the scene is opened again, the expressions of "
+                  "the following parameters will refer to other columns:")),
+       shifted);
+  question += uiText(
+      "ExpressionReferenceManager",
+      QT_TRANSLATE_NOOP("ExpressionReferenceManager",
+                        "Do you want to continue the operation anyway ?"));
   return m_asker && m_asker(question);
 }
 

@@ -48,14 +48,18 @@ namespace {
 
 class ParamDependencyFinder final : public TSyntax::CalculatorNodeVisitor {
   TDoubleParam *m_possiblyDependentParam;
+  std::set<TDoubleParam *> m_checked;
   bool m_found;
 
 public:
   ParamDependencyFinder(TDoubleParam *possiblyDependentParam)
       : m_possiblyDependentParam(possiblyDependentParam), m_found(false) {}
 
-  void check(TDoubleParam *param) {
+  //! Whether to look at what \p param refers to: not again if it was looked
+  //! at, or parameters that refer to each other would have no end.
+  bool check(TDoubleParam *param) {
     if (param == m_possiblyDependentParam) m_found = true;
+    return !m_found && m_checked.insert(param).second;
   }
 
   bool found() const { return m_found; }
@@ -98,10 +102,21 @@ public:
 //
 //-------------------------------------------------------------------
 
+// A parameter of which a thread is computing the value, for the expression of
+// another one, or for its own at another frame
+struct Computed {
+  const TDoubleParam *param;
+  double frame;
+  const Computed *outer;
+};
+
+thread_local const Computed *innermost = nullptr;
+
 class ParamCalculatorNode : public CalculatorNode,
                             public TParamObserver,
                             public boost::noncopyable {
   std::unique_ptr<CalculatorNode> m_frame;
+  bool m_isPropagating = false;
 
 protected:
   TDoubleParamP m_param;
@@ -116,12 +131,28 @@ public:
   ~ParamCalculatorNode() { m_param->removeObserver(this); }
 
   double compute(double vars[3]) const override {
-    double value      = m_param->getValue(m_frame->compute(vars) - 1);
-    TMeasure *measure = m_param->getMeasure();
+    const double frame = m_frame->compute(vars) - 1;
+    TMeasure *measure  = m_param->getMeasure();
+    double value       = getValue(frame, measure);
     if (measure) {
       const TUnit *unit = measure->getCurrentUnit();
       if (unit) value = unit->convertTo(value);
     }
+    return value;
+  }
+
+  // An expression may refer to its own parameter at an earlier frame, but if
+  // it comes back to the same frame there is no value: then it is that of an
+  // expression with an error. Nobody can type such a one, but the numbers of
+  // columns change under those that are there.
+  double getValue(double frame, const TMeasure *measure) const {
+    for (const Computed *c = innermost; c; c = c->outer)
+      if (c->param == m_param.getPointer() && c->frame == frame)
+        return measure ? measure->getDefaultValue() : 0;
+    const Computed computed = {m_param.getPointer(), frame, innermost};
+    innermost               = &computed;
+    const double value      = m_param->getValue(frame);
+    innermost               = computed.outer;
     return value;
   }
 
@@ -135,8 +166,7 @@ public:
     ParamDependencyFinder *pdf =
         dynamic_cast<ParamDependencyFinder *>(&visitor);
     if (pdf) {
-      pdf->check(m_param.getPointer());
-      if (!pdf->found()) m_param->accept(visitor);
+      if (pdf->check(m_param.getPointer())) m_param->accept(visitor);
     }
   }
 
@@ -147,6 +177,7 @@ public:
     // A param change is thus propagated for this parameter, with the 'keyframe'
     // parameter turned off - since no keyframe value is actually altered.
 
+    if (m_isPropagating) return;  // parameters that refer to each other
     if (TDoubleParam *ownerParam = getCalculator()->getOwnerParameter()) {
       const std::set<TParamObserver *> &observers = ownerParam->observers();
 
@@ -154,9 +185,11 @@ public:
                                     paramChange.m_dragging,
                                     paramChange.m_undoing);
 
+      m_isPropagating = true;
       std::set<TParamObserver *>::const_iterator ot, oEnd = observers.end();
       for (ot = observers.begin(); ot != oEnd; ++ot)
         (*ot)->onChange(propagatedChange);
+      m_isPropagating = false;
     }
   }
 
@@ -185,8 +218,7 @@ public:
     ParamDependencyFinder *pdf =
         dynamic_cast<ParamDependencyFinder *>(&visitor);
     if (pdf) {
-      pdf->check(m_param.getPointer());
-      if (!pdf->found()) m_param->accept(visitor);
+      if (pdf->check(m_param.getPointer())) m_param->accept(visitor);
     }
   }
 };

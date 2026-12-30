@@ -24,6 +24,10 @@
 #include "tundo.h"
 #include "tvectorimage.h"
 
+#include "texpression.h"
+#include "toonz/txsheetexpr.h"
+
+#include <map>
 #include <random>
 
 using namespace shell_test;
@@ -348,14 +352,17 @@ TEST_F(ShellLayersTest, AsksIfAnExpressionNamesIt) {
   ASSERT_EQ(1u, questions.size());
   EXPECT_NE(std::wstring::npos, questions[0].find(L"\n  hand (2) "))
       << ::to_string(questions[0]);
-  EXPECT_EQ(std::wstring::npos, questions[0].find(L"Col3"));
+  // and one that would name another
+  EXPECT_NE(std::wstring::npos, questions[0].find(L"\n  Col3 "));
 
-  // what names it is deleted too
+  // what names it is deleted too, and there is nothing after them
+  express(2, "0");
   click(1, false, true);
   ASSERT_TRUE(layers.remove());
   EXPECT_EQ("cd", order());
   EXPECT_EQ(1u, questions.size());
   ASSERT_TRUE(document.undo());
+  express(2, "col4.y");
 
   answer = true;
   click(3);
@@ -402,6 +409,155 @@ TEST_F(ShellLayersTest, ExpressionsDoNotFollowALayer) {
   EXPECT_NEAR(7, y(3)->getValue(0), 1e-6);
   express(3, "col1.y");
   EXPECT_NEAR(3, y(3)->getValue(0), 1e-6);
+}
+
+// Dragged, or shifted by another one: told not to, nothing has changed
+TEST_F(ShellLayersTest, AsksIfAnExpressionNamesOneThatMoves) {
+  put("abcd");
+  object(2);  // (until it has one its name means nothing)
+  express(0, "col3.y");
+  object(0)->setName("hand");
+  answer               = false;
+  const int before     = undos();
+  const auto unchanged = [&](const char *selection) {
+    EXPECT_EQ("abcd", order());
+    EXPECT_EQ(before, undos());
+    EXPECT_EQ(selection, selected());
+    EXPECT_FALSE(app.areCellsDragged());
+    EXPECT_FALSE(app.getCurrentScene()->getDirtyFlag());
+    ASSERT_EQ(1u, questions.size());
+    EXPECT_NE(std::wstring::npos, questions[0].find(L"\n  hand (1) "))
+        << ::to_string(questions[0]);
+    questions.clear();
+  };
+  app.getCurrentScene()->setDirtyFlag(false);
+  ASSERT_TRUE(press(1));
+  layers.drag(3);
+  EXPECT_EQ("acdb", order());
+  EXPECT_TRUE(questions.empty());  // not while it is held
+  layers.release();
+  unchanged("1");
+  EXPECT_EQ(1, line.currentColumn());
+  EXPECT_FALSE(layers.add(PLI_XSHLEVEL));
+  unchanged("1");
+  EXPECT_FALSE(layers.remove());
+  unchanged("1");
+
+  // what it names stays where it is
+  ASSERT_TRUE(press(3));
+  layers.release();
+  ASSERT_TRUE(layers.add(PLI_XSHLEVEL));
+  ASSERT_TRUE(document.undo());
+  ASSERT_TRUE(press(3));
+  layers.release();
+  ASSERT_TRUE(layers.remove());
+  ASSERT_TRUE(document.undo());
+  ASSERT_TRUE(press(0));
+  layers.drag(1);
+  layers.release();
+  EXPECT_EQ("bacd", order());
+  EXPECT_TRUE(questions.empty());
+}
+
+// Those that it asks about are those that are something else once the scene
+// has been saved and opened again: no fewer, and no others
+TEST_F(ShellLayersTest, AsksAboutWhatWouldBeWrongInTheFile) {
+  const TFilePath folder = scratch() + "expressions";
+  TSystem::mkDir(folder);
+  std::mt19937 random(219);
+  int asked = 0, wrong = 0, others = 0, rounds[3] = {0, 0, 0};
+  for (int round = 0; round < 60; ++round) {
+    SCOPED_TRACE(round);
+    ASSERT_TRUE(document.newScene());
+    questions.clear();
+    put("abcdef");
+    // half of them have numbers, that the others name
+    std::vector<int> columns = {0, 1, 2, 3, 4, 5};
+    std::shuffle(columns.begin(), columns.end(), random);
+    for (int i = 0; i < 6; ++i) {
+      TStageObject *o    = object(columns[i]);
+      TDoubleParam *y    = o->getParam(TStageObject::T_Y);
+      const bool isNamed = i < 3;
+      o->setName("n" + std::to_string(i) + "n");
+      if (isNamed) {
+        y->setValue(0, 10 * (i + 1));
+        continue;
+      }
+      TDoubleKeyframe end;
+      end.m_frame = 10;
+      y->setKeyframe(end);
+      express(columns[i],
+              "col" + std::to_string(columns[random() % 3] + 1) + ".y");
+    }
+    // whom each refers to, and its value
+    const auto meanings = [&] {
+      std::map<std::string, std::pair<std::string, double>> all;
+      for (int c = 0; c < xsheet()->getColumnCount(); ++c) {
+        if (!object(c)->hasSpecifiedName()) continue;
+        TDoubleParam *y = object(c)->getParam(TStageObject::T_Y);
+        auto &meaning   = all[object(c)->getName()];
+        meaning.second  = y->getValue(0);
+        if (!y->getKeyframeCount()) continue;
+        TExpression expression;
+        expression.setGrammar(y->getGrammar());
+        expression.setOwnerParameter(y);
+        expression.setText(y->getKeyframe(0).m_expressionText);
+        std::set<int> numbers;
+        std::set<TDoubleParam *> params;
+        referenceParams(expression, numbers, params);
+        meaning.first = "none";
+        for (int n = 0; n < xsheet()->getColumnCount(); ++n)
+          if (params.count(object(n)->getParam(TStageObject::T_Y)))
+            meaning.first = object(n)->getName();
+      }
+      return all;
+    };
+    const auto before = meanings();
+    ASSERT_EQ(6u, before.size());
+
+    const int what = random() % 3, column = random() % 6;
+    ++rounds[what];
+    click(column);
+    if (what == 0) {
+      click((column + 2) % 6, false, true);
+      ASSERT_TRUE(press(column));
+      for (int n = 0; n < 3; ++n) layers.drag(random() % 6);
+      layers.release();
+    } else if (what == 1)
+      ASSERT_TRUE(layers.add(PLI_XSHLEVEL));
+    else
+      ASSERT_TRUE(layers.remove());
+    ASSERT_LE(questions.size(), 1u);
+
+    const TFilePath file =
+        folder + TFilePath("r" + std::to_string(round) + ".tnz");
+    ASSERT_TRUE(document.saveAs(file));
+    ASSERT_TRUE(document.newScene());
+    ASSERT_TRUE(document.open(file));
+    for (const auto &now : meanings()) {
+      const auto &was      = before.at(now.first);
+      const bool isWrong   = now.second.first != was.first;
+      const bool isAnother = std::abs(now.second.second - was.second) > 1e-6;
+      const bool isAsked =
+          !questions.empty() &&
+          questions[0].find(L"\n  " + ::to_wstring(now.first)) !=
+              std::wstring::npos;
+      EXPECT_EQ(isWrong, isAsked)
+          << now.first << " was " << was.first << ", is " << now.second.first
+          << ", did " << what << " with " << column << "\n"
+          << (questions.empty() ? "" : ::to_string(questions[0]));
+      if (!isAsked) EXPECT_FALSE(isAnother) << now.first;
+      asked += isAsked, wrong += isWrong, others += isAnother;
+    }
+    // parameters that hold each other are never deleted
+    for (int c = 0; c < xsheet()->getColumnCount(); ++c)
+      if (object(c)->getParam(TStageObject::T_Y)->getKeyframeCount())
+        express(c, "0");
+  }
+  EXPECT_GT(wrong, 40);
+  EXPECT_EQ(asked, wrong);
+  EXPECT_GT(others, 40);  // (not all: the other one may have the same value)
+  for (int n : rounds) EXPECT_GT(n, 10);
 }
 
 // The timeline's cut takes away a column that nothing is left in

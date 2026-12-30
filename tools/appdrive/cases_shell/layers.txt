@@ -69,6 +69,18 @@ menu Delete
 menu Delete
 line
 undo
+# also if it gets another number: dragged, or another one deleted
+reply Cancel
+layer_drag - 1 2
+line
+layer_drag - 1 2
+line
+undo
+expression 3 col2.y
+layer_drag - 0
+reply Cancel
+menu Delete
+line
 # cells instead of layers, and back
 cells_drag - 1,1
 layer_drag - 1

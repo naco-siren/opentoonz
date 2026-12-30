@@ -53,15 +53,19 @@ public:
   //! dragged, it is the only one after that, or with command none of them.
   bool press(int column, const Keys &keys = Keys());
   void drag(int column);
+  //! Asks if expressions name a layer that has another number now; told not
+  //! to go on, puts them back.
   void release();
   bool isDragging() const { return m_first >= 0; }
 
   //! A level with an empty drawing at the current frame, of PLI_, TZP_ or
   //! OVL_XSHLEVEL, as the Qt application's New Level makes it if nothing is
   //! changed there: in the current column, or if there is something at that
-  //! frame, in a new one above it.
+  //! frame, in a new one above it. Then the layers above get other numbers:
+  //! asks as release() does.
   TCmdResult add(int levelType);
-  //! The selected ones. Asks first if that breaks an expression.
+  //! The selected ones. Asks first if that breaks an expression, also of one
+  //! that stays but gets another number.
   TCmdResult remove();
 
   bool canRename(int column) const;

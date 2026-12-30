@@ -17,6 +17,32 @@
 
 #include <algorithm>
 #include <iterator>
+#include <numeric>
+#include <vector>
+
+namespace {
+
+// Where another column is after TColumnCmd::moveColumns()
+std::set<int> numbersThatMove(const std::set<int> &columns, int delta) {
+  std::vector<int> order(
+      std::max(*columns.rbegin(), *columns.rbegin() + delta) + 1);
+  std::iota(order.begin(), order.end(), 0);
+  const auto move = [&](int from) {
+    const int column = order[from];
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + from + delta, column);
+  };
+  if (delta > 0)
+    std::for_each(columns.rbegin(), columns.rend(), move);
+  else
+    std::for_each(columns.begin(), columns.end(), move);
+  std::set<int> moved;
+  for (int c = 0; c < int(order.size()); ++c)
+    if (order[c] != c) moved.insert(c);
+  return moved;
+}
+
+}  // namespace
 
 TXsheet *ShellLayers::xsheet() const {
   return m_app.getCurrentXsheet()->getXsheet();
@@ -102,8 +128,17 @@ void ShellLayers::release() {
   m_first         = -1;
   m_app.setCellsDragged(false);
   const std::set<int> columns = selection();
-  if (delta != 0 && !columns.empty())
-    TColumnCmd::addMoveColumnsUndo(columns, delta, m_app.getXsheetCmdContext());
+  if (delta == 0 || columns.empty()) return;
+  const TXsheetCmdContext &ctx = m_app.getXsheetCmdContext();
+  std::set<int> before;
+  for (int c : columns) before.insert(c - delta);
+  if (m_app.canRenumberColumns(numbersThatMove(before, delta)))
+    TColumnCmd::addMoveColumnsUndo(columns, delta, ctx);
+  else {
+    TColumnCmd::moveColumnsWithoutUndo(columns, -delta, ctx);
+    m_app.getColumnSelection()->select(before);
+    m_app.getCurrentXsheet()->notifyXsheetChanged();
+  }
 }
 
 //-----------------------------------------------------------------------------
@@ -114,8 +149,16 @@ TCmdResult ShellLayers::add(int levelType) {
   if (!xsheet() || m_app.getCurrentTool()->isToolBusy())
     return TCmdResult::nothing();
   const TXsheetCmdContext &ctx = m_app.getXsheetCmdContext();
-  const TCmdResult result      = TLevelCmd::createLevel(
-      TLevelCmd::getDefaultNewLevel(levelType, ctx), ctx);
+  const TLevelCmd::TNewLevel level =
+      TLevelCmd::getDefaultNewLevel(levelType, ctx);
+  if (TLevelCmd::needsNewColumn(level, ctx)) {
+    std::set<int> above;
+    for (int c = ctx.column->getColumnIndex() + 1;
+         c < xsheet()->getColumnCount(); ++c)
+      above.insert(c);
+    if (!m_app.canRenumberColumns(above)) return TCmdResult::nothing();
+  }
+  const TCmdResult result = TLevelCmd::createLevel(level, ctx);
   // (of the image of the current cell nobody has told the tool)
   if (result && ctx.currentImageChanged) ctx.currentImageChanged();
   return result;
@@ -129,8 +172,11 @@ TCmdResult ShellLayers::remove() {
   std::set<int> columns;
   for (int c : selection())
     if (c < xsheet()->getColumnCount()) columns.insert(c);
-  if (columns.empty() || !m_app.canDeleteColumns(columns, false))
-    return TCmdResult::nothing();
+  if (columns.empty()) return TCmdResult::nothing();
+  std::set<int> above;
+  for (int c = *columns.begin() + 1; c < xsheet()->getColumnCount(); ++c)
+    if (!columns.count(c)) above.insert(c);
+  if (!m_app.canRenumberColumns(above, columns)) return TCmdResult::nothing();
   m_app.getColumnSelection()->selectNone();
   TColumnCmd::deleteColumns(columns, m_app.getXsheetCmdContext());
   return TCmdResult::ok();

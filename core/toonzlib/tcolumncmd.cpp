@@ -531,10 +531,12 @@ private:
   }
 };
 
-}  // namespace
-
-std::vector<std::wstring> TColumnCmd::expressionsThatName(
-    const std::set<int> &indices, TXsheet *xsh, bool onlyColumns) {
+// Those whose expressions name what is deleted, or if none of that, one of the
+// columns that get another number
+std::vector<std::wstring> expressionsThatBreak(const std::set<int> &indices,
+                                               const std::set<int> &renumbered,
+                                               bool isShift, TXsheet *xsh,
+                                               bool onlyColumns) {
   // what is deleted (removeColumnsAndFxs())
   std::set<int> columns;
   std::set<TFx *> columnFxs, fxs;
@@ -547,7 +549,7 @@ std::vector<std::wstring> TColumnCmd::expressionsThatName(
       fxs.insert(zerary->getZeraryColumnFx()->getZeraryFx());
   }
   if (!onlyColumns)
-    for (TFx *fx : getFxsOfColumns(xsh, columnFxs)) fxs.insert(fx);
+    for (TFx *fx : TColumnCmd::getFxsOfColumns(xsh, columnFxs)) fxs.insert(fx);
 
   ParamsOfSheet params;
   TStageObjectTree *objects = xsh->getStageObjectTree();
@@ -571,6 +573,7 @@ std::vector<std::wstring> TColumnCmd::expressionsThatName(
     if (entry.isDeleted) deleted.insert(entry.param);
 
   const auto isNamed = [&](TDoubleParam *param) {
+    bool isLost = false, isShifted = false;
     for (int k = 0; k < param->getKeyframeCount(); ++k) {
       const TDoubleKeyframe &key = param->getKeyframe(k);
       if (key.m_type != TDoubleKeyframe::Expression &&
@@ -582,18 +585,34 @@ std::vector<std::wstring> TColumnCmd::expressionsThatName(
       std::set<int> itsColumns;
       std::set<TDoubleParam *> itsParams;
       referenceParams(expression, itsColumns, itsParams);
-      for (int column : itsColumns)
-        if (columns.count(column)) return true;
+      for (int column : itsColumns) {
+        isLost    = isLost || columns.count(column);
+        isShifted = isShifted || renumbered.count(column);
+      }
       for (TDoubleParam *other : itsParams)
-        if (deleted.count(other)) return true;
+        isLost = isLost || deleted.count(other);
     }
-    return false;
+    return isShift ? isShifted && !isLost : isLost;
   };
   std::vector<std::wstring> names;
   for (const ParamsOfSheet::Entry &entry : params.all)
     if (!deleted.count(entry.param) && isNamed(entry.param))
       names.push_back(entry.name);
   return names;
+}
+
+}  // namespace
+
+std::vector<std::wstring> TColumnCmd::expressionsThatName(
+    const std::set<int> &indices, TXsheet *xsh, bool onlyColumns) {
+  return expressionsThatBreak(indices, {}, false, xsh, onlyColumns);
+}
+
+std::vector<std::wstring> TColumnCmd::expressionsThatShift(
+    const std::set<int> &renumbered, const std::set<int> &deleted,
+    TXsheet *xsh) {
+  if (renumbered.empty()) return {};
+  return expressionsThatBreak(deleted, renumbered, true, xsh, false);
 }
 
 //-----------------------------------------------------------------------------

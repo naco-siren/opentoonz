@@ -92,6 +92,11 @@ public:
   }
   //! Asks, if expressions name what is deleted with these columns.
   bool canDeleteColumns(const std::set<int> &columns, bool onlyColumns) const;
+  //! Asks, if expressions name one of the columns \p renumbered, or what is
+  //! deleted with \p deleted: a column is named by its number, and the
+  //! expressions do not follow.
+  bool canRenumberColumns(const std::set<int> &renumbered,
+                          const std::set<int> &deleted = {}) const;
 
   //! The pointer is changing cells, or the layers' order, or the range that is
   //! played: nothing is undone meanwhile.
@@ -124,6 +129,8 @@ private:
   mutable ShellCellSelection m_cells;
   mutable ShellColumnSelection m_columns;
   std::function<bool(const std::wstring &)> m_asker;
+  bool askAboutExpressions(const std::vector<std::wstring> &lost,
+                           const std::vector<std::wstring> &shifted) const;
   TXsheetCmdContext m_cmdContext;
   bool m_updatingLevel = false, m_areCellsDragged = false;
 

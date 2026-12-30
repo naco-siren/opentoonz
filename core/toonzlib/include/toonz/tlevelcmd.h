@@ -60,6 +60,11 @@ DVAPI TCmdResult checkNewLevel(const TNewLevel &params,
                                const TXsheetCmdContext &ctx,
                                bool &nameTaken);
 
+//! Whether createLevel() puts it in a new column, after the current one: the
+//! columns after that get other numbers.
+DVAPI bool needsNewColumn(const TNewLevel &params,
+                          const TXsheetCmdContext &ctx);
+
 //! Creates the level with empty frames, saves it if it is a raster one, and
 //! puts it in the current column from the current frame on, or in a new column
 //! after that one if there is something there. Creates the folder if needed.

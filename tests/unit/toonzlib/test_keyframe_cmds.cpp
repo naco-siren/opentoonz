@@ -9,6 +9,7 @@
 #include "toonz/keyframedatacore.h"
 #include "toonz/preferences.h"
 #include "toonz/tkeyframecmd.h"
+#include "toonz/txsheetexpr.h"
 #include "toonz/tstageobject.h"
 
 namespace {
@@ -423,4 +424,64 @@ TEST_F(KeyframeCmds, AnEaseThatWasDraggedComesBack) {
   redo();
   ASSERT_TRUE(object(0)->getKeyframeSpan(3, r0, ease0, r1, ease1));
   EXPECT_DOUBLE_EQ(ease0, 3);
+}
+
+//-----------------------------------------------------------------------------
+
+// The numbers of columns change under expressions, so in a file they may refer
+// to themselves, or to each other: such a scene opened and the program ended,
+// with no stack left (known issue 223)
+TEST_F(KeyframeCmds, ExpressionsThatReferToThemselvesHaveAValue) {
+  const auto y = [&](int col) {
+    return object(col)->getParam(TStageObject::T_Y);
+  };
+  const auto express = [&](int col, const std::string &text) {
+    TDoubleKeyframe k;
+    k.m_frame          = 0;
+    k.m_type           = TDoubleKeyframe::Expression;
+    k.m_expressionText = text;
+    y(col)->setKeyframe(k);
+    k.m_frame = 9;
+    k.m_type  = TDoubleKeyframe::Linear;
+    k.m_value = 3;
+    y(col)->setKeyframe(k);
+  };
+  for (int c = 0; c < 3; ++c) y(c);
+  const double none = y(0)->getDefaultValue();
+
+  express(0, "col1.y");
+  EXPECT_EQ(none, y(0)->getValue(4));
+  EXPECT_TRUE(dependsOn(y(0), y(0)));
+  EXPECT_FALSE(dependsOn(y(0), y(2)));
+
+  // one after the other, and one that asks for them from outside
+  express(0, "col2.y");
+  express(1, "col1.y");
+  express(2, "col1.y");
+  for (int c = 0; c < 3; ++c) EXPECT_EQ(none, y(c)->getValue(4)) << c;
+  EXPECT_FALSE(dependsOn(y(0), y(2)));
+  EXPECT_TRUE(dependsOn(y(2), y(1)));
+
+  // who listens is told once, and that has an end too
+  struct Listener final : public TParamObserver {
+    int told = 0;
+    void onChange(const TParamChange &) override { ++told; }
+  } listener;
+  y(2)->addObserver(&listener);
+  TDoubleKeyframe k = y(1)->getKeyframe(1);
+  k.m_value         = 5;
+  y(1)->setKeyframe(k);
+  EXPECT_GT(listener.told, 0);
+  y(2)->removeObserver(&listener);
+
+  // its own, but earlier: that has a value, and has it still
+  express(0, "col1.y(frame - 1) + 2");
+  const double first = y(0)->getValue(1),
+               step  = y(0)->getValue(2) - first;  // 2, in inches
+  EXPECT_GT(step, 0);
+  for (int f = 3; f < 9; ++f)
+    EXPECT_NEAR(first + step * (f - 1), y(0)->getValue(f), 1e-6) << f;
+
+  // parameters that hold each other are never deleted
+  for (int c = 0; c < 3; ++c) express(c, "0");
 }

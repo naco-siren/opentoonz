@@ -301,6 +301,27 @@ TCmdResult TLevelCmd::checkNewLevel(const TNewLevel &params,
 
 //-----------------------------------------------------------------------------
 
+bool TLevelCmd::needsNewColumn(const TNewLevel &params,
+                               const TXsheetCmdContext &ctx) {
+  TXsheet *xsh  = ctx.scene->getScene()->getXsheet();
+  const int row = ctx.frame->getFrame();
+  const int col = ctx.column->getColumnIndex();
+  const int numFrames =
+      params.step * (((params.to - params.from) / params.inc) + 1);
+
+  bool validColumn = true;
+  if (TXshColumn *column = xsh->getColumn(col))
+    validColumn = column->getColumnType() == TXshColumn::eLevelType;
+
+  // Check if the cells where we want to place the level are empty
+  bool isInRange = col >= 0 && validColumn;
+  for (int r = row; isInRange && r < row + numFrames; ++r)
+    isInRange = xsh->getCell(r, col).isEmpty();
+  return !isInRange;
+}
+
+//-----------------------------------------------------------------------------
+
 TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
                                   const TXsheetCmdContext &ctx) {
   bool nameTaken;
@@ -328,10 +349,6 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
   const int numFrames =
       params.step * (((params.to - params.from) / params.inc) + 1);
 
-  bool validColumn = true;
-  if (TXshColumn *column = xsh->getColumn(col))
-    validColumn = column->getColumnType() == TXshColumn::eLevelType;
-
   TUndoManager::manager()->beginBlock();
 
   // only if it is unused and the preference has it removed (checkNewLevel)
@@ -340,10 +357,7 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
     reportUnusedLevelRemoved(params.name);
   }
 
-  // Check if the cells where we want to place the level are empty
-  bool isInRange = col >= 0 && validColumn;
-  for (int r = row; isInRange && r < row + numFrames; ++r)
-    isInRange = xsh->getCell(r, col).isEmpty();
+  const bool isInRange = !needsNewColumn(params, ctx);
 
   // If the range is occupied by another level, shift the column one to the
   // right

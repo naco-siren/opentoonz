@@ -104,6 +104,15 @@ DVAPI std::vector<TFx *> getFxsOfColumns(TXsheet *xsh,
 DVAPI std::vector<std::wstring> expressionsThatName(
     const std::set<int> &indices, TXsheet *xsh, bool onlyColumns = false);
 
+//! The parameters whose expressions name one of the columns \p renumbered:
+//! those numbers will be other columns'. The text of an expression stays, so
+//! it means the other one, at the latest when the scene is read again. Not
+//! those that are deleted with \p deleted, nor what expressionsThatName() has
+//! of them.
+DVAPI std::vector<std::wstring> expressionsThatShift(
+    const std::set<int> &renumbered, const std::set<int> &deleted,
+    TXsheet *xsh);
+
 }  // namespace TColumnCmd
 
 #endif
