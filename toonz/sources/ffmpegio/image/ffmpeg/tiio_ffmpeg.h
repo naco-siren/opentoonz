@@ -61,6 +61,12 @@ public:
   void runFfmpeg(const QStringList &preInputArgs,
                  const QStringList &postInputArgs, const TFilePath &outputPath);
 
+  // After the input, for a movie whose format stores YCbCr: its size, its
+  // pixel format, and that its colours are those of HD, said to the converter
+  // as well as in the file (known issue 228). By a filter: what "-colorspace"
+  // alone does depends on ffmpeg's version, and "-s" would convert first.
+  static QStringList hdArgs(int lx, int ly, const QString &pixelFormat);
+
   // Throws TImageException on ffprobe failure (synchronous use only)
   QString runFfprobe(const QStringList &args) const;
 

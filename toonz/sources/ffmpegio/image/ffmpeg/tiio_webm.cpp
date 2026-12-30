@@ -144,16 +144,9 @@ TLevelWriterWebm::~TLevelWriterWebm() {
   // Encoding speed
   postIArgs << "-cpu-used" << m_speed;
 
-  // Colorspace
-  postIArgs << "-color_primaries" << "bt709"
-            << "-color_trc" << "bt709"
-            << "-colorspace" << "bt709";
-
-  // Pixel format
-  postIArgs << "-pix_fmt" << (m_preserveAlpha ? "yuva420p" : "yuv420p");
-
-  // Scale
-  postIArgs << "-s" << QString("%1x%2").arg(outLx).arg(outLy);
+  // Scale, pixel format, colorspace
+  postIArgs << Ffmpeg::hdArgs(outLx, outLy,
+                              m_preserveAlpha ? "yuva420p" : "yuv420p");
 
   // Debug
   qDebug() << "preIArgs:" << preIArgs << "postIArgs:" << postIArgs;

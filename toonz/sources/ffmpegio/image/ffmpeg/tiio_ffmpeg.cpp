@@ -103,6 +103,24 @@ void Ffmpeg::setPath(const TFilePath &path) {
   m_tempBaseName = hash.toHex().left(6);
 }
 
+QStringList Ffmpeg::hdArgs(int lx, int ly, const QString &pixelFormat) {
+  return {"-vf",
+          QString("scale=%1:%2:out_color_matrix=bt709:out_range=tv,format=%3,"
+                  "setparams=range=tv:color_primaries=bt709:color_trc=bt709:"
+                  "colorspace=bt709")
+              .arg(lx)
+              .arg(ly)
+              .arg(pixelFormat),
+          "-color_primaries",
+          "bt709",
+          "-color_trc",
+          "bt709",
+          "-colorspace",
+          "bt709",
+          "-color_range",
+          "tv"};
+}
+
 void Ffmpeg::createIntermediateImage(const TImageP &img, int frameIndex) {
   m_frameCount++;
   int idx = frameIndex - 1;
