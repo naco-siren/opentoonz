@@ -7,7 +7,9 @@
 One batch at a time runs here, nothing is started while the load is over the
 limit, and times are taken in the full hours only (turn.py). Where
 NT_IDLE_SECONDS is set and somebody is sitting here, the rest is left out and
-the exit status is 3.
+the exit status is 3. So it is when no display is attached: what depends on the
+size of a window is NOT RUN then (NT_NO_DISPLAY=1 runs it anyway); qt, whose
+records are the same either way, steps and try go on.
 
 The program is started by tools/sandbox/run_app.py only. At the end none of it
 is left running, or this says so and fails.
@@ -27,6 +29,7 @@ from pathlib import Path
 import turn
 
 ROOT = Path(__file__).resolve().parents[2]
+NEED_A_DISPLAY = ("start", "cases", "times", "both")
 SCENES = ("stage_showcase", "vector_styles", "toonz_raster_basic")
 
 
@@ -104,6 +107,7 @@ def main() -> int:
     light, heavy = [w for w in a.what if w != "times"], [w for w in a.what if w == "times"]
     try:
         bad = 0
+        missing: list[str] = []
         for heavy_ones, a.what in ((False, light), (True, heavy)):
             if a.what:
                 with turn.Turn(heavy_ones, "-".join(a.what)):
@@ -113,16 +117,18 @@ def main() -> int:
                     else:
                         os.environ.pop("NEXTTOONZ_THREADS", None)
                     began = time.strftime("%Y-%m-%d %H:%M")
-                    bad += run(a)
+                    bad += run(a, missing)
                     print(turn.load_since(began), flush=True)
-        return 1 if bad else 0
+        if missing:
+            print("NOT RUN, no display is attached to this Mac: " + " ".join(missing), flush=True)
+        return 1 if bad else 3 if missing else 0
     finally:
         # (appdrive works in one fixed folder, whose path is in its logs)
         for work in ("/private/tmp/nt_appdrive_native", "/private/tmp/nt_appdrive"):
             shutil.rmtree(work, ignore_errors=True)
 
 
-def run(a: argparse.Namespace) -> int:
+def run(a: argparse.Namespace, missing: list[str]) -> int:
     app = (ROOT / "NextToonzNative.app").resolve()
     bad = 0
     a.out = a.out.resolve()
@@ -132,7 +138,13 @@ def run(a: argparse.Namespace) -> int:
         os.environ.update(NT_DRIVER=str(ROOT / "driver.dylib"))
     if turn.locked():
         print("THE SCREEN IS LOCKED: no window is active, pictures of windows look so; no times are taken", flush=True)
+    anyway = bool(os.environ.get("NT_NO_DISPLAY"))
+    print(f"display: {turn.display() or 'NONE'}", flush=True)
     for what in a.what:
+        if what in NEED_A_DISPLAY and not anyway and not turn.display():
+            missing.append(what)
+            continue
+        before = bad
         out = a.out / what
         out.mkdir(parents=True, exist_ok=True)
         if what == "start":
@@ -166,6 +178,10 @@ def run(a: argparse.Namespace) -> int:
         else:
             bad += native(app, out, "--alone", "--ratio", 1, "--window", "1640x780", app, out,
                           ROOT / "tools/appdrive/cases_shell/times.steps") != 0
+        if what in NEED_A_DISPLAY and not anyway and not turn.display():
+            print(f"{what}: the display went meanwhile, what differs says nothing", flush=True)
+            missing.append(what)
+            bad = before
     left = subprocess.run(["pgrep", "-lx", "NextToonz(Native)?"], capture_output=True, text=True).stdout
     if left:
         print("STILL RUNNING: " + left)

@@ -31,7 +31,11 @@
 # what git does not know of the last two.
 # Results: <local>/runs/brix/<time>_<commit>/, and in result.txt what was run.
 # The exit status is 0 when nothing failed, 3 when brix does not answer: then
-# nothing has been run, and it is not run here instead.
+# nothing has been run, and it is not run here instead. It is 3 as well when no
+# display is attached to it: start, cases, times and both are NOT RUN then, for
+# windows are cut to a smaller screen and differ from the records. (Those of qt
+# do not: seen on 2026-12-30)
+#   NT_NO_DISPLAY=1   runs them all the same
 #   NT_IDLE_SECONDS   for a Mac that somebody uses: nothing is started unless
 #                  the mouse and the keyboard have been left alone for so long,
 #                  else the exit status is 3 as well
@@ -95,12 +99,14 @@ tar -C "$pack" -cf - . | there "mkdir ~/nexttoonz/runs/$id && tar -C ~/nexttoonz
 echo "$short on $brix: $*; results in $out"
 
 rc=0
-there "cd ~/nexttoonz/runs/$id && NT_IDLE_SECONDS=${NT_IDLE_SECONDS:-} NT_ONLY=${NT_ONLY:-} /usr/bin/python3 tools/brix/there.py $* ${files[*]:-}" || rc=$?
-[ $rc != 3 ] || echo "$brix is OCCUPIED: the rest has not been run" >&2
-there "tar -C ~/nexttoonz/runs/$id/out -cf - ." | tar -C "$out" -xf -
+there "cd ~/nexttoonz/runs/$id && NT_IDLE_SECONDS=${NT_IDLE_SECONDS:-} NT_NO_DISPLAY=${NT_NO_DISPLAY:-} NT_ONLY=${NT_ONLY:-} /usr/bin/python3 tools/brix/there.py $* ${files[*]:-}" || rc=$?
+[ $rc != 3 ] || echo "$brix: not all of it has been RUN, see above" >&2
+there "mkdir -p ~/nexttoonz/runs/$id/out && tar -C ~/nexttoonz/runs/$id/out -cf - ." | tar -C "$out" -xf -
 case " $* " in
   *" cases "*)
-    if [ -n "$earlier" ]; then
+    if [ ! -d "$out/cases/steps" ]; then
+      echo "cases: nothing to compare"
+    elif [ -n "$earlier" ]; then
       echo "compared with $earlier"
       "$python" "$repo/tools/brix/compare.py" "$earlier/cases" "$out/cases" | tee "$out/compare.txt" || rc=1
     else

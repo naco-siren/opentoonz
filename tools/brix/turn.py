@@ -153,6 +153,13 @@ def idle_seconds() -> float:
     return int(found[1]) / 1e9 if found else 0  # not known: as if there were
 
 
+def display() -> str:
+    """The first display's size, "1920 x 1080 ..."; empty when none is attached (or its power is off): then macOS makes
+    up a screen of 1280 x 720, windows are cut to it, and what depends on their size differs from the records."""
+    said = subprocess.run(["system_profiler", "SPDisplaysDataType"], capture_output=True, text=True).stdout
+    return next((line.split(":", 1)[1].strip() for line in said.splitlines() if "Resolution:" in line), "")
+
+
 def locked() -> bool:
     """Whether the screen is locked. Programs run then and their windows can be
     pictured, but none is active and none is seen."""
