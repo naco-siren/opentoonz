@@ -19,6 +19,7 @@
 #include "timage_io.h"
 #include "tlevel_io.h"
 #include "trasterimage.h"
+#include "trop.h"
 #include "tsound_t.h"
 #include "ttextservice.h"
 #include "ttextservice_apple.h"
@@ -429,6 +430,12 @@ TEST_F(ShellMovie, ASceneIsRenderedToOneInOrder) {
     snprintf(name, sizeof name, "x.%04zu.png", i + 1);
     TRasterP picture;
     ASSERT_TRUE(TImageReader::load(TFilePath((m_dir / name).wstring()), picture)) << name;
+    if (!hasProRes()) {  // an mp4 has what is transparent over white
+      const TRaster32P over(picture->getSize());
+      over->fill(TPixel32(255, 255, 255));
+      TRop::over(over, picture);
+      picture = over;
+    }
     pictures.push_back(picture);
     ASSERT_EQ(pictures[i]->getSize(), m.frames[i]->getSize());
     EXPECT_LT(meanDifference(pictures[i], m.frames[i]), close) << i;
