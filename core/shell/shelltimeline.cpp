@@ -205,21 +205,30 @@ std::vector<ShellTimelineSpan> ShellTimeline::spans(int index, int from,
   const auto isSame     = [&](const TXshCell &a, const TXshCell &b) {
     return inOnePiece ? a.m_level == b.m_level : a == b;
   };
+  // (a thousand of them are asked for at once, and each is a copy)
+  if (from > to) return spans;
+  spans.reserve(to - from + 1);
+  TXshCell before = from > r0 ? cells->getCell(from - 1) : TXshCell(),
+           cell   = cells->getCell(from);
   for (int r = from; r <= to;) {
     ShellTimelineSpan span;
-    span.cell = cells->getCell(r);
-    span.from = span.to = r;
-    while (span.to < to && isSame(cells->getCell(span.to + 1), span.cell))
-      ++span.to;
-    r = span.to + 1;
-    if (span.cell.isEmpty()) continue;
-    const TXshCell before =
-        span.from > r0 ? cells->getCell(span.from - 1) : TXshCell();
-    span.isBegun        = isSame(before, span.cell);
-    span.isFirstOfLevel = before.m_level != span.cell.m_level;
-    span.isGoingOn =
-        span.to < r1 && isSame(cells->getCell(span.to + 1), span.cell);
-    spans.push_back(span);
+    span.from = r;
+    TXshCell next;
+    while (++r <= r1) {
+      next           = cells->getCell(r);
+      span.isGoingOn = isSame(next, cell);
+      if (!span.isGoingOn || r > to) break;
+      span.isGoingOn = false;
+    }
+    span.to             = r - 1;
+    span.isBegun        = isSame(before, cell);
+    span.isFirstOfLevel = before.m_level != cell.m_level;
+    before              = cell;
+    if (!cell.isEmpty()) {
+      span.cell = std::move(cell);
+      spans.push_back(std::move(span));
+    }
+    cell = std::move(next);
   }
   return spans;
 }

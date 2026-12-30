@@ -281,7 +281,7 @@ struct Cells {
     const TXshLevel *level = span.cell.m_level.getPointer();
     const CGFloat room =
         std::min<CGFloat>(rect.size.width, textFrames(layout) * layout.frameWidth) - 4;
-    if (room < 4) return;  // not for a single digit
+    if (room <= 4) return;  // not for a single digit
     std::wstring text;
     if (layer.kind == Kind::Fx || layer.kind == Kind::Sound)
       text = layer.name;
@@ -360,7 +360,15 @@ void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline
   const int beside = textFrames(layout);
   for (int column = below; column <= above; ++column) {
     const ShellTimelineLayer layer = layerOf(column);
-    cells.drawSpans(timeline.spans(column, std::max(0, from - beside), to + beside), layer, column);
+    // (what begins or ends beyond is to be known as far as its text goes)
+    std::vector<ShellTimelineSpan> spans =
+        timeline.spans(column, std::max(0, from - beside), to + beside);
+    spans.erase(std::remove_if(spans.begin(), spans.end(),
+                               [&](const ShellTimelineSpan &span) {
+                                 return span.to < from || span.from > to;
+                               }),
+                spans.end());
+    cells.drawSpans(spans, layer, column);
     cells.drawKeyframes(column);
   }
 
