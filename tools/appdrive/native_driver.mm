@@ -1528,7 +1528,7 @@ public:
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
-    if (v == "seen") {  // seen <pan|stroke> <points> <steps>: until it is on screen (seen.h)
+    if (v == "seen") {  // seen <pan|stroke|color> <points> <steps>: until it is on screen (seen.h)
       seen(a[1], std::atoi(a[2].c_str()), std::atoi(a[3].c_str()), done);
       return;
     }
@@ -1723,7 +1723,17 @@ public:
                       : place(points * (i % 20) - 10 * points, 60 * std::sin(0.7 * i));
     };
     m->where = [=](int) { return onScreen(place(0, 0), 100); };
+    // the slider Red, to another value each time: what is in the middle of the
+    // canvas has to be of the current style
+    NSSlider *red    = what == "color" ? (NSSlider *)controlOf(win.contentView, @"Red") : nil;
+    m->isEachAnother = red;
     m->act   = [=](int i) {
+      if (red) {
+        [red setValue:@(i != -2) forKey:@"isDragging"];
+        if (i >= 0) red.doubleValue = red.minValue + (red.maxValue - red.minValue) * (i * 37 % steps) / steps;
+        if (i != -1) [red sendAction:red.action to:red.target];
+        return;
+      }
       static const NSEventType pen[]  = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp, NSEventTypeLeftMouseDragged},
                                hand[] = {NSEventTypeOtherMouseDown, NSEventTypeOtherMouseUp, NSEventTypeOtherMouseDragged};
       pointer((m->isPan ? hand : pen)[i >= 0 ? 2 : -1 - i], spot(std::max(i, 0)), 0);

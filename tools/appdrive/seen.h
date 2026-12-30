@@ -28,6 +28,8 @@ struct Seen {
   // The view is dragged, for each step farther: a picture says which it is of.
   // Step 0 is where it was.
   bool isPan = false;
+  // Or each step is another picture for another reason: that says it as well
+  bool isEachAnother = false;
 
   static double now() { return NSProcessInfo.processInfo.systemUptime; }
 
@@ -105,7 +107,7 @@ private:
           ++m_missed;
         // (not in step with the screen)
         after(0.1 + 0.001 * (i * 7 % 17), [=] {
-          if (isPan) m_places[look(m_window, where(i))] = i;
+          if (isPan || isEachAnother) m_places[look(m_window, where(i))] = i;
           apart(i + 1);
         });
       });
