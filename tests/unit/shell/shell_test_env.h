@@ -59,6 +59,14 @@ public:
     return !saveTo.isEmpty();
   }
   void tell(const std::wstring &message) override { told.push_back(message); }
+  Recovery recovery = Recovery::Later;
+  std::vector<std::wstring> offered;
+  std::time_t offeredTime = 0;
+  Recovery askToRecover(const std::wstring &name, std::time_t when) override {
+    offered.push_back(name);
+    offeredTime = when;
+    return recovery;
+  }
 };
 
 //! Instead of the graphics card.

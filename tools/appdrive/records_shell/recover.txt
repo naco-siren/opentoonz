@@ -1,0 +1,216 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+current 0 0
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-5d62bbdd 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+copies
+  returned 0 copies, 0 drawings
+copy
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “vector_basic”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v3-e46448b4 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+copies
+  returned 1 copies, 1 drawings
+undo
+  returned nothing
+menu Save
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-e46448b4 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+copies
+  returned 0 copies, 0 drawings
+DONE
+again
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-e46448b4 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+current 0 0
+press l - -80,-40 -40,-45 0,-60 40,-50
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-e2391f9d 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+cells 0 0 2 0
+  selection: cells 0,0-2,0
+menu Reframe on 2's
+  file d1a63970
+  history: 2 of 2 13 Reframe to 2's
+  top: columns 1 frames 11
+  top col 00: type 0 | vec_circle.1 vec_circle.1 vec_circle.2 vec_circle.2 vec_circle.3 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+copy
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “vector_basic”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v3-e46448b4 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+copies
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “vector_basic”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d1a63970
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v4-89c62df3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 11
+  top col 00: type 0 | vec_circle.1 vec_circle.1 vec_circle.2 vec_circle.2 vec_circle.3 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+copies
+  returned 1 copies, 1 drawings
+file reference_project/scenes/recovered.tnz
+menu Save As…
+  ASKED for a file to save
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v4-89c62df3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+copies
+  returned 0 copies, 0 drawings
+menu New Scene
+  - level vec_circle
+  - top col 00
+  current: row 0 column 0 scene level none object Col1 sheet top
+  file 60b47475
+  top: columns 0 frames 0
+current 0 0
+press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 7bdb0abf
+  history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  scene: dirty 1
+  top: columns 1 frames 1
+  top col 00: type 0 | A.1
+copy
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 7bdb0abf
+  history: 0 of 0 
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  scene: dirty 1
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 1
+  top col 00: type 0 | A.1
+size 700 500
+copies
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 7bdb0abf
+  history: 0 of 0 
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  scene: dirty 1
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 1
+  top col 00: type 0 | A.1
+size 700 500
+file reference_project/scenes/drawn.tnz
+menu Save
+  ASKED for a file to save
+  level A: type 18 path +drawings/A.tlv dirty 0 | 1=r1920x1080-99a89998[667,480,1221,718]
+  scene: dirty 0
+copies
+  returned 0 copies, 0 drawings
+press l - -80,-40 -40,-45 0,-60 40,-50
+  history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-7143a313[667,470,1221,718]
+  scene: dirty 1
+copy
+  returned 1 copies, 1 drawings
+killed
+DONE
+again
+  ASKED Do you want to recover the unsaved changes to the scene “drawn”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v4-89c62df3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+copies
+  returned 0 copies, 0 drawings
+press l - -80,-40 -40,-45 0,-60 40,-50
+  history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 1 | 1=v5-dc000b18 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 1
+copy
+  returned 1 copies, 1 drawings
+reply Don’t Save
+menu Close
+  ASKED Do you want to save the changes you made to the scene “vector_basic”? | Your changes will be lost if you don’t save them. [Save][Don’t Save][Cancel]
+DONE
+again
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v4-89c62df3 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+size 700 500
+copies
+  returned 0 copies, 0 drawings
+DONE

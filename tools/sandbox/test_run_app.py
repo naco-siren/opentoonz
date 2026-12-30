@@ -61,6 +61,30 @@ class RealSettings(unittest.TestCase):
         for f in (self.dir / "local/runs/native/stuff", "/private/tmp/nt_not_there/stuff", REPO / "stuff"):
             self.assertEqual(self.check(f).returncode, 0, f)
 
+    def test_a_home_that_stays(self):
+        """--home, where a program keeps what it looks for at its next start:
+        refused like a stuff folder, and before anything is made in it."""
+        (self.dir / "link").symlink_to(self.real)
+        inside = self.dir / "inside_home"
+        (inside / "Library").mkdir(parents=True)
+        (inside / "Library/Application Support").symlink_to(self.real.parent)
+        for home in (self.home / "Library", self.real, self.real / "recovery", self.dir / "link", inside,
+                     Path("/Applications/OpenToonz/OpenToonz_stuff")):
+            r = self.run_with(sys.executable, REPO / "tools/sandbox/run_app.py", "--guard-only", "--home", home, "--",
+                              "/usr/bin/true")
+            self.assertEqual(r.returncode, 1, f"{home}: {r.stderr}")
+            self.assertIn("refused", r.stderr)
+        self.assertEqual(self.everything(self.home), self.before)
+
+        mine = self.dir / "mine/home"
+        recovery = "Library/Application Support/NextToonz/recovery"
+        for command in (["/bin/sh", "-c", f'mkdir -p "$CFFIXED_USER_HOME/{recovery}/1_0"'],
+                        ["/bin/sh", "-c", f'test -d "$CFFIXED_USER_HOME/{recovery}/1_0"']):
+            r = self.run_with(sys.executable, REPO / "tools/sandbox/run_app.py", "--guard-only", "--home", mine, "--", *command)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((mine / recovery / "1_0").is_dir())
+        self.assertEqual(self.everything(self.home), self.before)
+
     def shell(self, local: Path) -> str:
         """tools/appkit/run.sh --fresh, which has to end before it does anything"""
         r = self.run_with("/bin/bash", REPO / "tools/appkit/run.sh", "--fresh", NEXTTOONZ_LOCAL=str(local))
@@ -71,7 +95,7 @@ class RealSettings(unittest.TestCase):
 
     def test_the_shells_script(self):
         self.assertIn("refused", self.shell(self.real))
-        for name in ("stuff", "reference_project"):
+        for name in ("stuff", "reference_project", "home"):
             native = self.dir / name / "runs/native"
             native.mkdir(parents=True)
             (native / name).symlink_to(self.real)

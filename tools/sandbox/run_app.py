@@ -207,6 +207,9 @@ def left_over(mark: str) -> list[int]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stuff", type=Path, help="a stuff folder to use (default: a fresh copy of the repository's)")
+    ap.add_argument("--home", type=Path,
+                    help="a home folder that stays, for what the program keeps outside the stuff folder and looks for "
+                         "at its next start (default: one that is gone afterwards); refused as --stuff is")
     ap.add_argument("--timeout", type=float,
                     help="seconds, 0: none (default 600; none with --guard-only: ctest has limits of its own, "
                          "and a suite killed half-way looks like one that ran out of memory)")
@@ -223,7 +226,7 @@ def main() -> int:
                     help="as if this folder were empty: nothing in it can be read or run (Homebrew's, "
                          "to try a bundle of tools/package_macos.py)")
     ap.add_argument("--check", type=Path, action="append", metavar="FOLDER",
-                    help="start nothing: only refuse (status 1) when this would not do as --stuff; for a script that "
+                    help="start nothing: only refuse (status 1) when this would not do as --stuff or --home; for a script that "
                          "puts something there first (repeatable)")
     ap.add_argument("command", nargs=argparse.REMAINDER)
     args = ap.parse_args()
@@ -245,12 +248,16 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="nt-sandbox-")).resolve()
     atexit.register(shutil.rmtree, work, ignore_errors=True)
     home = work / "home"
+    if args.home:
+        home = args.home.absolute()
+        check_folder(home, protected | {(Path.home() / "Library").resolve()})
+        home = home.resolve()
     for folder in ("Library/Caches", "Library/Application Support", "Library/Preferences", "Documents", "Desktop"):
-        (home / folder).mkdir(parents=True)
+        (home / folder).mkdir(parents=True, exist_ok=True)
     # made-up projects folders of the official release, which NextToonz lists
     # when they are there (toonzfolders.cpp); the real ones are protected
     for folder in ("Documents", "Desktop"):
-        (home / folder / "OpenToonz").mkdir()
+        (home / folder / "OpenToonz").mkdir(exist_ok=True)
     env = dict(os.environ, NEXTTOONZ_SANDBOX=uuid.uuid4().hex, CFFIXED_USER_HOME=str(home))
     cwd = None
     if args.guard_only:

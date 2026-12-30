@@ -89,6 +89,7 @@ void ShellDocument::letGoOfScene() {
   TUndoManager::manager()->reset();
   ImageManager::instance()->clear();
   FullColorPalette::instance()->clear();
+  if (m_settled) m_settled();
 }
 
 void ShellDocument::show(ToonzScene *scene) {
@@ -107,6 +108,11 @@ void ShellDocument::show(ToonzScene *scene) {
 // IoCmd::newScene()
 bool ShellDocument::newScene() {
   if (!mayLeave()) return false;
+  beginNewScene();
+  return true;
+}
+
+void ShellDocument::beginNewScene() {
   letGoOfScene();
 
   ToonzScene *scene = new ToonzScene();
@@ -130,6 +136,77 @@ bool ShellDocument::newScene() {
   m_app.getCurrentScene()->notifySceneChanged();
   m_app.getCurrentScene()->setDirtyFlag(false);
   TUndoManager::manager()->reset();
+  m_app.disposeOfOldScene();
+}
+
+//-----------------------------------------------------------------------------
+
+void ShellDocument::giveProject(ToonzScene *scene, const TFilePath &path) {
+  if (scene->getProject()) return;
+  auto project = std::make_shared<TProject>();
+  project->setFolder("project", path);
+  scene->setProject(project);
+}
+
+void ShellDocument::tellProblems(const nt::Status &status,
+                                 const std::wstring &name) {
+  if (status.code() == nt::Code::badInput)
+    m_host.tell(withArgs(TEXT_OF("There were problems loading the scene "
+                                 "%1.\nDetails:\n\n%2"),
+                         {name, ::to_wstring(status.message())}));
+  else if (!status.ok())
+    m_host.tell(withArgs(TEXT_OF("There were problems loading the scene "
+                                 "%1.\n Some files may be missing."),
+                         {name}));
+}
+
+//-----------------------------------------------------------------------------
+
+bool ShellDocument::openCopy(const TFilePath &copy, const TFilePath &path,
+                             const TFilePath &project,
+                             const std::function<void(ToonzScene *)> &restore) {
+  if (!mayLeave()) return false;
+  TProjectManager *projects = TProjectManager::instance();
+  TFilePath projectPath     = project;
+  if (!path.isEmpty())
+    if (const auto own = projects->loadSceneProject(path))
+      projectPath = own->getProjectPath();
+  if (TProject::isAProjectPath(projectPath) &&
+      TSystem::doesExistFileOrLevel(projectPath) &&
+      projectPath != projects->getCurrentProjectPath())
+    projects->setCurrentProjectPath(projectPath);
+
+  letGoOfScene();
+  std::unique_ptr<ToonzScene> scene(new ToonzScene());
+  TImageStyle::setCurrentScene(scene.get());
+  const std::string pathText = ::to_string(path.getWideString());
+  const nt::Status status    = nt::SceneAccess::loadCopy(
+      &m_engine, scene.get(), ::to_string(copy.getWideString()).c_str(),
+      pathText.c_str());
+  std::wstring error;
+  if (status.ok()) {
+    giveProject(scene.get(), path);
+    try {
+      restore(scene.get());
+    } catch (const TException &e) {
+      error = e.getMessage();
+    } catch (...) {
+      error = copy.getWideString();
+    }
+  }
+  if (!status.ok() || !error.empty()) {
+    // half of it would be taken for all of it: the copy stays as it is
+    if (status.ok())
+      m_host.tell(
+          withArgs(TEXT_OF("The scene could not be recovered: %1"), {error}));
+    else
+      tellProblems(status, copy.getWideString());
+    beginNewScene();
+    return false;
+  }
+  show(scene.release());
+  m_app.getCurrentScene()->setDirtyFlag(true);
+  m_app.getPaletteController()->editLevelPalette();
   m_app.disposeOfOldScene();
   return true;
 }
@@ -182,23 +259,12 @@ bool ShellDocument::open(const TFilePath &file) {
   TImageStyle::setCurrentScene(scene);
   const nt::Status status =
       nt::SceneAccess::load(&m_engine, scene, ::to_string(name).c_str());
-  if (!scene->getProject()) {
-    auto project = std::make_shared<TProject>();
-    project->setFolder("project", path);
-    scene->setProject(project);
-  }
+  giveProject(scene, path);
   show(scene);
   m_app.getCurrentScene()->setDirtyFlag(false);
 
   // as far as it was read, it is open
-  if (status.code() == nt::Code::badInput)
-    m_host.tell(withArgs(TEXT_OF("There were problems loading the scene "
-                                 "%1.\nDetails:\n\n%2"),
-                         {name, ::to_wstring(status.message())}));
-  else if (!status.ok())
-    m_host.tell(withArgs(TEXT_OF("There were problems loading the scene "
-                                 "%1.\n Some files may be missing."),
-                         {name}));
+  tellProblems(status, name);
 
   std::vector<TXshLevel *> levels;
   scene->getLevelSet()->listLevels(levels);
@@ -324,7 +390,9 @@ bool ShellDocument::write(const TFilePath &path) {
   // the levels in any case: as much as possible is saved
   const bool areLevelsWritten = writeLevels();
   m_isSaving                  = false;
-  return status.ok() && areLevelsWritten;
+  if (!status.ok() || !areLevelsWritten) return false;
+  if (m_settled) m_settled();
+  return true;
 }
 
 // IoCmd::saveNonSceneFiles()

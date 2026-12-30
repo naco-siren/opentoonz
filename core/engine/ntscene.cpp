@@ -90,15 +90,17 @@ Scene *SceneAccess::adopt(Engine *engine, ToonzScene *scene,
   return nullptr;
 }
 
-Status SceneAccess::load(Engine *engine, ToonzScene *scene,
-                         const char *path) noexcept {
+namespace {
+template <class Load>
+Status loadScene(Engine *engine, ToonzScene *scene, const char *path,
+                 const Load &load) noexcept {
   if (!engine || !scene || !path || !*path)
     return Status(Code::invalidArgument, "no engine, no scene or no path");
   if (engine->use() == EngineUse::levels)
     return Status(Code::invalidArgument,
                   "a levels engine opens scenes as files only");
   try {
-    scene->load(fromUtf8(path));
+    load();
     return Status();
   } catch (TException &e) {
     return Status(Code::badInput, ::to_string(e.getMessage()).c_str());
@@ -107,6 +109,19 @@ Status SceneAccess::load(Engine *engine, ToonzScene *scene,
   } catch (...) {
     return Status(Code::internal, "unknown exception while loading the scene");
   }
+}
+}  // namespace
+
+Status SceneAccess::load(Engine *engine, ToonzScene *scene,
+                         const char *path) noexcept {
+  return loadScene(engine, scene, path, [&] { scene->load(fromUtf8(path)); });
+}
+
+Status SceneAccess::loadCopy(Engine *engine, ToonzScene *scene,
+                             const char *copy, const char *path) noexcept {
+  return loadScene(engine, scene, copy, [&] {
+    scene->loadCopy(fromUtf8(copy), path ? fromUtf8(path) : TFilePath());
+  });
 }
 
 Status SceneAccess::saveSubXsheet(Scene *scene, TXsheet *xsheet,

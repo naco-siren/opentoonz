@@ -12,6 +12,7 @@ set(HEADERS
     include/shell/shellonionskin.h
     include/shell/shellpalette.h
     include/shell/shellplayback.h
+    include/shell/shellrecovery.h
     include/shell/shelltext.h
     include/shell/shelltimeline.h
     include/shell/shelltimelinelayout.h
@@ -28,6 +29,7 @@ set(SOURCES
     shellonionskin.cpp
     shellpalette.cpp
     shellplayback.cpp
+    shellrecovery.cpp
     shelltext.cpp
     shelltimeline.cpp
     shelltooloptions.cpp

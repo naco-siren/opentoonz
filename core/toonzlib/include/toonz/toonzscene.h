@@ -31,6 +31,7 @@ class TSceneProperties;
 class TLevelSet;
 class TProject;
 class TCamera;
+class TOStream;
 class TXsheet;
 class TXshLevel;
 class TXshSoundColumn;
@@ -112,6 +113,8 @@ public:
       const TFilePath &path, TXsheet *subxsheet = 0,
       bool saveSceneIcon = true);  //!< Saves the scene (or a sub-xsheet) at the
                                     //!  specified path.
+  //! Writes what save() puts into the scene file, and changes nothing.
+  void write(TOStream &os, TXsheet *subxsheet = 0);
   void loadTnzFile(
       const TFilePath &path);  //!< Loads scene data from file, \a excluding the
                                //!  associated project and the scene resources.
@@ -121,6 +124,10 @@ public:
       bool withProgressDialog = false);  //!< Loads the scene resources.
   void load(const TFilePath &path,
             bool withProgressDialog = false);  //!  Loads a scene from file.
+
+  //! Loads what \p copy has as if it were the scene file \p path, which need
+  //! not be there; empty: as a scene that was never saved.
+  void loadCopy(const TFilePath &copy, const TFilePath &path);
 
   /*! \return   The \a coded path to be used for import. */
 
@@ -296,6 +303,8 @@ If \b scene is in +scenes/name.tnz return name,
   void setIsLoading(bool isLoading) { m_isLoading = isLoading; }
 
 private:
+  void loadTnzFile(const TFilePath &path, const TFilePath &scenePath,
+                   bool isTitled);
   static std::atomic<GlFrameRenderer> &glFrameRenderer();
 
 private:

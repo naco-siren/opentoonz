@@ -12,8 +12,13 @@
 //   timeline and the layers have), answer, mark, opacity, ruler, range, played, and
 //   these of its own:
 //   menu <title>              what the item of the menu bar does
+//   menus                     all of the menu bar, as it is now
 //   again                     the program is started once more with the same
 //                             settings (native.py); a scene has to follow
+//   killed                    kill -9, which has to be the last step before that
+//   copy                      what is not saved is copied now, for recovering it
+//   copies                    how many such copies there are, and of how many
+//                             drawings; without the time, which is another one
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
@@ -113,6 +118,7 @@
 #import "ntpalettepanel.h"
 #import "nttimelinepanel.h"
 
+#include "shell/shellrecovery.h"
 #include "shell/shellapplication.h"
 #include "shell/shellonionskin.h"
 #include "shell/shellplayback.h"
@@ -146,6 +152,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -156,6 +163,8 @@
 #include <functional>
 #include <map>
 #include <sstream>
+#include <regex>
+#include <csignal>
 #include <string>
 #include <thread>
 #include <vector>
@@ -748,6 +757,8 @@ NSModalResponse answer(NSAlert *alert, SEL) {
   int chosen = 0;
   S question = S(alert.messageText.UTF8String) + " | " + alert.informativeText.UTF8String;
   std::replace(question.begin(), question.end(), '\n', ' ');
+  question = std::regex_replace(
+      question, std::regex("[A-Z][a-z]+ \\d+, \\d{4}(,| at) \\d+:\\d+[^.]{0,5}M"), "<time>");
   for (int i = 0; i < (int)alert.buttons.count; ++i) buttons += S("[") + alert.buttons[i].title.UTF8String + "]";
   for (const auto &rule : answers)  // (some are for the Qt application's buttons)
     if (reply.empty() && question.find(rule.first) != S::npos && buttons.find("[" + rule.second + "]") != S::npos) reply = rule.second;
@@ -1404,6 +1415,19 @@ S newLevel(const S &kind, const S &name, int from, int to, int step, int inc) {
   return TLevelCmd::checkNewLevel(p, ctx, isTaken) && TLevelCmd::createLevel(p, ctx) ? "true" : "false";
 }
 
+S copies() {
+  NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                          NSUserDomainMask, YES)
+                          .firstObject;
+  int folders = 0, drawings = 0;
+  for (NSString *f in [NSFileManager.defaultManager
+           enumeratorAtPath:[support stringByAppendingPathComponent:@"NextToonz/recovery"]]) {
+    folders += [f.lastPathComponent isEqual:@"recovery.xml"];
+    drawings += [f.lastPathComponent hasPrefix:@"d"];
+  }
+  return format("%d copies, %d drawings", folders, drawings);
+}
+
 class Driver {
   std::vector<S> m_steps;
   size_t m_at = 0;
@@ -1413,12 +1437,7 @@ public:
   void begin() {
     std::ifstream f(env("DRIVE_STEPS"));
     for (S line; std::getline(f, line);)
-      if (line.empty() || line[0] == '#')
-        continue;
-      else if (line.compare(0, 7, "answer "))
-        m_steps.push_back(line);
-      else if (line.find("=>") != S::npos)
-        answers.push_back({line.substr(7, line.find("=>") - 7), line.substr(line.find("=>") + 2)});
+      if (!line.empty() && line[0] != '#' && line.compare(0, 7, "answer ")) m_steps.push_back(line);
     NTCanvasView *v = canvas();
     if (!v || !scene()) {
       say("NO CANVAS OR SCENE");
@@ -2191,6 +2210,30 @@ public:
       const NSRect f = w.frame;
       return format("%g %g %g %g, zoom %d", f.origin.x, f.origin.y, f.size.width, f.size.height,
                     int(canvas().viewport->gesture()));
+    } else if (v == "menus") {
+      sayMenu(NSApp.mainMenu);
+    } else if (v == "copy") {
+      ShellRecovery *recovery = ((NTAppDelegate *)NSApp.delegate).recovery;
+      recovery->setDelay(0);
+      double longest = 0;
+      for (bool goesOn = true; goesOn;) {
+        const auto t = std::chrono::steady_clock::now();
+        goesOn       = recovery->work() < 1;
+        longest      = std::max(longest, std::chrono::duration<double, std::milli>(
+                                        std::chrono::steady_clock::now() - t).count());
+        recovery->finish();
+      }
+      fprintf(stderr, "driver: copied, never more than %.2f ms at a time\n", longest);
+      recovery->finish();
+      recovery->setDelay(-1);
+      return copies();
+    } else if (v == "copies") {
+      ((NTAppDelegate *)NSApp.delegate).recovery->finish();
+      return copies();
+    } else if (v == "killed") {
+      say("DONE");
+      fflush(nullptr);
+      kill(getpid(), SIGKILL);
     } else if (v == "fullscreen")
       [canvas().window setFrame:NSScreen.mainScreen.frame display:YES];
     else
@@ -2198,6 +2241,14 @@ public:
     return "";
   }
 };
+
+// Before the application asks anything, which it may as it starts
+void readAnswers() {
+  std::ifstream f(env("DRIVE_STEPS"));
+  for (S line; std::getline(f, line);)
+    if (!line.compare(0, 7, "answer ") && line.find("=>") != S::npos)
+      answers.push_back({line.substr(7, line.find("=>") - 7), line.substr(line.find("=>") + 2)});
+}
 
 // no place in the Dock, and the focus stays where it is
 void stayBehind() {
@@ -2229,6 +2280,12 @@ __attribute__((constructor)) void start() {
   out = fopen(getenv("DRIVE_LOG"), "w");
   if (!out) return;
   stayBehind();
+  // (not here: what is global is made after this)
+  [NSNotificationCenter.defaultCenter
+      addObserverForName:NSApplicationWillFinishLaunchingNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification *) { readAnswers(); }];
   [NSNotificationCenter.defaultCenter
       addObserverForName:NSApplicationWillTerminateNotification
                   object:nil

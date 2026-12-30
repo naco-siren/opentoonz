@@ -45,6 +45,7 @@ import drive
 
 HERE = Path(__file__).resolve().parent
 drive.WORK = Path("/private/tmp/nt_appdrive_native")  # beside a run of drive.py's
+drive.KEEP_HOME = True
 # the lines that say the same in both; the Qt driver also writes down what
 # only the Qt application has (selections, signals, the clipboard...)
 SAME = re.compile(r"^  (level .*?:|top:|current:|history:|scene:|file |palette |onion: |range: |played |- (level |onion|range)|returned (true|false|nothing)$)")

@@ -39,6 +39,7 @@ SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
 # (one fixed path, so that what is written down does not depend on it)
 WORK = Path("/private/tmp/nt_appdrive")
+KEEP_HOME = False  # (native.py) the home folder is there again when the program is started again
 BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 
@@ -116,7 +117,8 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | Non
     if os.environ.get("NT_DRIVE_NO_LLDB"):
         settings = [f"--env={k}={v}" for k, v in env.items()]
     with open(out / f"{name}.app.log", "w") as o:
-        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(300 + limit + 60),
+        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff),
+                        *(["--home", str(work / "home")] if KEEP_HOME else []), "--timeout", str(300 + limit + 60),
                         *settings, "--", str(executable(app)),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""

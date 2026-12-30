@@ -18,6 +18,7 @@
 #include "shell/shelldocument.h"
 #include "shell/shellpalette.h"
 #include "shell/shellplayback.h"
+#include "shell/shellrecovery.h"
 #include "shell/shelltext.h"
 #include "shell/shellcommands.h"
 #include "shell/shellonionskin.h"
@@ -122,7 +123,43 @@ public:
   void tell(const std::wstring &message) override {
     tellUser(toNSString(message), NSAlertStyleWarning);
   }
+  Recovery askToRecover(const std::wstring &name, std::time_t when) override {
+    NSString *time =
+        [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:double(when)]
+                                       dateStyle:NSDateFormatterMediumStyle
+                                       timeStyle:NSDateFormatterShortStyle];
+    NSAlert *alert   = [[NSAlert alloc] init];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText =
+        [NSString stringWithFormat:@"Do you want to recover the unsaved changes to the scene “%@”?",
+                                   toNSString(name)];
+    alert.informativeText =
+        [NSString stringWithFormat:
+                      @"NextToonz ended unexpectedly. It has a copy of the scene from %@. Your own "
+                      @"files are not changed until you save.",
+                      time];
+    [alert addButtonWithTitle:@"Recover"];
+    [alert addButtonWithTitle:@"Ask Later"].keyEquivalent      = @"\033";
+    [alert addButtonWithTitle:@"Discard"].hasDestructiveAction = YES;
+    switch ([alert runModal]) {
+    case NSAlertFirstButtonReturn:
+      return Recovery::Recover;
+    case NSAlertThirdButtonReturn:
+      return Recovery::Discard;
+    default:
+      return Recovery::Later;
+    }
+  }
 };
+
+// Beside the settings, not in them: it is this Mac's, and big
+TFilePath recoveryFolder() {
+  NSString *support =
+      NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)
+          .firstObject;
+  return TFilePath(
+      ::to_wstring([support stringByAppendingPathComponent:@"NextToonz/recovery"].UTF8String));
+}
 
 class ViewportHost final : public ShellViewport::Host {
 public:
@@ -170,9 +207,13 @@ struct Shell {
   std::unique_ptr<ShellText> text;
   ShellDocument document;
   ShellViewport viewport;
+  ShellRecovery recovery;
 
   explicit Shell(nt::Engine *e)
-      : engine(e), document(app, *e, documentHost), viewport(app, viewportHost) {
+      : engine(e)
+      , document(app, *e, documentHost)
+      , viewport(app, viewportHost)
+      , recovery(app, document, recoveryFolder()) {
     TToolServices::install(&services);
     if (TTextService::Service *service = TTextService::service()) {
       text.reset(new ShellText(*service));
@@ -341,7 +382,7 @@ struct Shell {
   [self add:@"New Scene" action:@selector(newScene:) key:@"n" flags:command to:file];
   [self add:@"Open Scene…" action:@selector(openScene:) key:@"o" flags:command to:file];
   [file addItem:NSMenuItem.separatorItem];
-  [self add:@"Close" action:@selector(performClose:) key:@"w" flags:command to:file];
+  [self add:@"Close" action:@selector(closeWindow:) key:@"w" flags:command to:file];
   [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
 
@@ -677,6 +718,19 @@ struct Shell {
   [self updateStatus];
   [_window makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
+  if (_shell->recovery.offer()) [self updateStatus];
+  [self keepCopy];
+}
+
+// Not while the pointer drags something, or the user is asked: the timer waits
+- (void)keepCopy {
+  if (!_shell) return;
+  const double next = _shell->recovery.work();
+  [self performSelector:@selector(keepCopy) withObject:nil afterDelay:next];
+}
+
+- (ShellRecovery *)recovery {
+  return _shell ? &_shell->recovery : nullptr;
 }
 
 - (void)applicationDidUpdate:(NSNotification *)note {
@@ -688,6 +742,7 @@ struct Shell {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)note {
+  [NSObject cancelPreviousPerformRequestsWithTarget:self];
   [self remember];
   _optionsBar.options = nullptr;
   _options.reset();
@@ -706,6 +761,11 @@ struct Shell {
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
   _shell.reset();
+}
+
+// Not performClose: itself, or the system adds a "Close All" to the menu
+- (void)closeWindow:(id)sender {
+  [NSApp.keyWindow ?: _window performClose:sender];
 }
 
 - (BOOL)windowShouldClose:(NSWindow *)window {
