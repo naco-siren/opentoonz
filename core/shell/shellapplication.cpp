@@ -11,6 +11,7 @@
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/toonzscene.h"
+#include "toonz/tcolumncmd.h"
 #include "toonz/tpalettehandlecore.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
@@ -24,6 +25,7 @@
 #include "toutputproperties.h"
 
 #include "tpalette.h"
+#include "ttranslatabletext.h"
 
 #include <algorithm>
 #include <vector>
@@ -115,8 +117,8 @@ ShellApplication::ShellApplication() {
 
 //-----------------------------------------------------------------------------
 
-// TApp::init(). Of what that has there are no expressions' register, no small
-// pictures and no other selections of the xsheet here.
+// TApp::TApp(). Of what that has there are no expressions' register, no small
+// pictures and no selection of keyframes here.
 void ShellApplication::makeCmdContext() {
   m_cmdContext                   = TTool::getCmdContext();
   m_cmdContext.dropCellSelection = [this] {
@@ -135,13 +137,61 @@ void ShellApplication::makeCmdContext() {
   m_cmdContext.moveCellSelection = [this](int r0, int c0, int r1, int c1) {
     if (m_cells.isCurrent()) m_cells.select(r0, c0, r1, c1);
   };
+  m_cmdContext.selectColumns = [this](const std::set<int> &columns) {
+    if (m_columns.isCurrent())
+      m_columns.select(columns);
+    else
+      m_cmdContext.dropSelection();
+  };
+  m_cmdContext.moveColumnSelection = [this](const std::set<int> &columns) {
+    if (m_columns.isCurrent()) m_columns.select(columns);
+  };
+  m_cmdContext.canDeleteColumns = [this](const std::set<int> &columns) {
+    return canDeleteColumns(columns, true);
+  };
   m_cmdContext.drawingChanged      = ToolUtils::notifyDrawingChanged;
   m_cmdContext.currentImageChanged = [this] { imageChanged(); };
 }
 
 //-----------------------------------------------------------------------------
 
+// ExpressionReferenceManager::doCheckReferenceDeletion(); but that one is only
+// asked if the preference says that expressions follow what they name, which
+// they do not here
+bool ShellApplication::canDeleteColumns(const std::set<int> &columns,
+                                        bool onlyColumns) const {
+  const std::vector<std::wstring> names = TColumnCmd::expressionsThatName(
+      columns, m_xsheet.getXsheet(), onlyColumns);
+  if (names.empty()) return true;
+  std::wstring question =
+      uiText("ExpressionReferenceManager",
+             QT_TRANSLATE_NOOP(
+                 "ExpressionReferenceManager",
+                 "Following parameters will lose reference in expressions:"));
+  for (const std::wstring &name : names) question += L"\n  " + name;
+  question +=
+      L"\n" + uiText("ExpressionReferenceManager",
+                     QT_TRANSLATE_NOOP(
+                         "ExpressionReferenceManager",
+                         "Do you want to continue the operation anyway ?"));
+  return m_asker && m_asker(question);
+}
+
+//-----------------------------------------------------------------------------
+
+// XsheetViewer::setCurrentColumn(), without the fxs' settings
+void ShellApplication::setCurrentColumn(int column) {
+  column = std::max(0, column);
+  if (column == m_column.getColumnIndex() && m_column.getColumn()) return;
+  m_column.setColumnIndex(column);
+  if (m_object.isSpline()) m_object.setIsSpline(false);
+  m_object.setObjectId(TStageObjectId::ColumnId(column));
+}
+
+//-----------------------------------------------------------------------------
+
 ShellApplication::~ShellApplication() {
+  m_columns.makeNotCurrent();
   m_cells.makeNotCurrent();
   if (TTool::getApplication() == this) TTool::setApplication(nullptr);
 }

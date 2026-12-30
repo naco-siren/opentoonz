@@ -30,10 +30,13 @@ NTTimelineLook lookOf(NSView *view) {
 
 }  // namespace
 
-@interface NTTimelinePanel ()
+@interface NTTimelinePanel () <NSTextFieldDelegate>
 // The pointer went down there: until it is up it is followed.
 - (void)followFrom:(NSEvent *)event onRuler:(BOOL)isOnRuler;
-- (void)chooseLayer:(int)column;
+- (void)followLayer:(int)column from:(NSEvent *)event;
+- (NSMenu *)menuOfLayer:(int)column;
+- (void)renameLayer:(int)column;
+- (void)endNames;  // what is typed in is the name
 - (void)scroll:(NSEvent *)event;
 - (NSCursor *)cursorFor:(NSEvent *)event;
 - (NSMenu *)menuAt:(NSPoint)point;  // of the cells
@@ -173,7 +176,7 @@ NTTimelineLook lookOf(NSView *view) {
 @interface NTLayerHeader : NSView
 @property(nonatomic, weak) NTTimelinePanel *panel;
 @property(nonatomic) int column;
-@property(nonatomic) BOOL isCurrent;
+@property(nonatomic) BOOL isCurrent, isSelected;
 @property(nonatomic, readonly) NSButton *eye, *lock;
 @property(nonatomic, readonly) NSTextField *name;
 @end
@@ -219,7 +222,10 @@ NTTimelineLook lookOf(NSView *view) {
                            std::max<CGFloat>(1, size.width - 12 - 2 * kIcon), height);
 }
 
-- (void)show:(const ShellTimelineLayer &)layer of:(int)column isCurrent:(BOOL)isCurrent {
+- (void)show:(const ShellTimelineLayer &)layer
+            of:(int)column
+     isCurrent:(BOOL)isCurrent
+    isSelected:(BOOL)isSelected {
   typedef ShellTimelineLayer::Kind Kind;
   const bool isThere = layer.kind != Kind::Empty;
   NSString *place    = [NSString stringWithFormat:@"Column %d", column + 1];
@@ -239,14 +245,15 @@ NTTimelineLook lookOf(NSView *view) {
   _name.textColor = !isThere          ? NSColor.tertiaryLabelColor
                     : layer.isVisible ? NSColor.labelColor
                                       : NSColor.secondaryLabelColor;
-  if (isCurrent != _isCurrent) self.needsDisplay = YES;
-  _isCurrent = isCurrent;
+  if (isCurrent != _isCurrent || isSelected != _isSelected) self.needsDisplay = YES;
+  _isCurrent  = isCurrent;
+  _isSelected = isSelected;
 }
 
 - (void)drawRect:(NSRect)dirty {
   const NSSize size = self.bounds.size;
-  if (_isCurrent) {
-    [[NSColor.controlAccentColor colorWithAlphaComponent:0.25] setFill];
+  if (_isCurrent || _isSelected) {
+    [[NSColor.controlAccentColor colorWithAlphaComponent:_isSelected ? 0.5 : 0.25] setFill];
     NSRectFillUsingOperation(self.bounds, NSCompositingOperationSourceOver);
   }
   [NSColor.separatorColor setFill];
@@ -259,7 +266,15 @@ NTTimelineLook lookOf(NSView *view) {
   return view == _name ? self : view;
 }
 - (void)mouseDown:(NSEvent *)event {
-  [_panel chooseLayer:_column];
+  // (the second click on its name, not beside the eye and the lock)
+  if (event.clickCount == 2 &&
+      NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], _name.frame))
+    [_panel renameLayer:_column];
+  else
+    [_panel followLayer:_column from:event];
+}
+- (NSMenu *)menuForEvent:(NSEvent *)event {
+  return [_panel menuOfLayer:_column];
 }
 - (void)scrollWheel:(NSEvent *)event {
   [_panel scroll:event];
@@ -267,10 +282,12 @@ NTTimelineLook lookOf(NSView *view) {
 
 // (what they show is the timeline's to say)
 - (void)eyeClicked:(NSButton *)button {
+  [_panel endNames];
   if (_panel.timeline) _panel.timeline->setVisible(_column, button.state == NSControlStateValueOn);
   [_panel changed:ShellTimeline::Change::Cells];
 }
 - (void)lockClicked:(NSButton *)button {
+  [_panel endNames];
   if (_panel.timeline) _panel.timeline->setLocked(_column, button.state == NSControlStateValueOn);
   [_panel changed:ShellTimeline::Change::Cells];
 }
@@ -296,9 +313,11 @@ NTTimelineLook lookOf(NSView *view) {
   NSMutableArray<NTLayerHeader *> *_rows;
   NSBox *_line;
   NSButton *_play, *_loop;
+  NSTextField *_newName;  // over the one of the layer _renamed, or hidden
+  int _renamed, _menuLayer;
   double _wide;       // a frame, as far as it was zoomed: before that is rounded
   int _row, _column;  // the current ones, as far as they were followed
-  std::map<int, ShellTimelineLayer> _layers;
+  std::map<int, ShellTimelineLayer> _shownLayers;
   int _pointed;  // the frame whose mark the pointer is at, or -1
   BOOL _isPointedFixed;
   NTOnionOpacity *__weak _opacity;
@@ -309,8 +328,8 @@ NTTimelineLook lookOf(NSView *view) {
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if (!(self = [super initWithFrame:frame])) return nil;
-  _row = _column = _pointed = -1;
-  _rows                     = [NSMutableArray array];
+  _row = _column = _pointed = _renamed = _menuLayer = -1;
+  _rows                                             = [NSMutableArray array];
   if (!Preferences::instance()->isOnionSkinEnabled()) _places.markHeight = 0;
 
   _cells                       = [[NTTimelineCells alloc] initWithFrame:NSZeroRect];
@@ -344,6 +363,15 @@ NTTimelineLook lookOf(NSView *view) {
 
   _headers               = [[NTHeaders alloc] initWithFrame:NSZeroRect];
   _headers.clipsToBounds = YES;
+  _newName                    = [NSTextField textFieldWithString:@""];
+  _newName.controlSize        = NSControlSizeSmall;
+  _newName.font               = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+  _newName.cell.scrollable    = YES;
+  _newName.delegate           = self;
+  _newName.hidden             = YES;
+  _newName.accessibilityLabel = @"Layer Name";
+  [_newName sizeToFit];
+  [_headers addSubview:_newName];
   _line                  = [[NSBox alloc] init];
   _line.boxType          = NSBoxSeparator;
   _play                  = [self button:@"play" action:@selector(playClicked:)];
@@ -491,6 +519,7 @@ NTTimelineLook lookOf(NSView *view) {
 // What it shows
 
 - (void)setTimeline:(ShellTimeline *)timeline {
+  [self dropNames];
   _timeline = timeline;
   _row = _column = -1;
   [self fit];
@@ -502,6 +531,8 @@ NTTimelineLook lookOf(NSView *view) {
   if (!_timeline) return;
   switch (change) {
   case ShellTimeline::Change::Cells:
+    // (the layer may be another one now)
+    [self dropNames];
     [self fit];
     [self showAll];
     break;
@@ -518,6 +549,7 @@ NTTimelineLook lookOf(NSView *view) {
   }
   case ShellTimeline::Change::Selection:
     _cells.needsDisplay = YES;
+    self.needsLayout    = YES;  // (the layers that are)
     break;
   }
 }
@@ -584,7 +616,7 @@ NTTimelineLook lookOf(NSView *view) {
 }
 
 - (void)showAll {
-  _layers.clear();
+  _shownLayers.clear();
   _cells.needsDisplay = YES;
   _ruler.needsDisplay = YES;
   self.needsLayout    = YES;
@@ -675,9 +707,9 @@ NTTimelineLook lookOf(NSView *view) {
 }
 
 - (ShellTimelineLayer)layerAt:(int)column {
-  const auto known = _layers.find(column);
-  if (known != _layers.end()) return known->second;
-  return _layers[column] = _timeline ? _timeline->layer(column) : ShellTimelineLayer();
+  const auto known = _shownLayers.find(column);
+  if (known != _shownLayers.end()) return known->second;
+  return _shownLayers[column] = _timeline ? _timeline->layer(column) : ShellTimelineLayer();
 }
 
 - (void)showLayers {
@@ -689,17 +721,33 @@ NTTimelineLook lookOf(NSView *view) {
   while ((int)_rows.count < count) {
     NTLayerHeader *row = [[NTLayerHeader alloc] initWithPanel:self];
     [_rows addObject:row];
-    [_headers addSubview:row];
+    [_headers addSubview:row positioned:NSWindowBelow relativeTo:_newName];
   }
-  const int current = _timeline->currentColumn();
+  const int current            = _timeline->currentColumn();
+  const std::set<int> selected = _layers ? _layers->selection() : std::set<int>();
   for (int i = 0; i < (int)_rows.count; ++i) {
     NTLayerHeader *row = _rows[i];
     row.hidden         = i >= count;
     if (row.hidden) continue;
     const int column = above - i;
     row.frame = NSMakeRect(0, _places.y(column) - NSMinY(seen), kHeaders, _places.layerHeight);
-    [row show:[self layerAt:column] of:column isCurrent:column == current];
+    [row show:[self layerAt:column]
+                of:column
+         isCurrent:column == current
+        isSelected:selected.count(column) > 0];
   }
+  if (_renamed < 0) return;
+  const CGFloat height = _newName.frame.size.height, x = 5 + 2 * kIcon;
+  _newName.frame = NSMakeRect(
+      x, _places.y(_renamed) - NSMinY(seen) + std::round(0.5 * (_places.layerHeight - height)),
+      kHeaders - x - 2, height);
+}
+
+- (NSView *)headerOf:(int)column {
+  [self layoutSubtreeIfNeeded];
+  for (NTLayerHeader *row in _rows)
+    if (!row.hidden && row.column == column) return row;
+  return nil;
 }
 
 //------------------------------------------------------------------------------
@@ -785,8 +833,101 @@ NTTimelineLook lookOf(NSView *view) {
   return _rulerMenu;
 }
 
-- (void)chooseLayer:(int)column {
-  if (_timeline) _timeline->setCurrentColumn(column);
+// By its name, up and down. The others make room at once
+- (void)followLayer:(int)column from:(NSEvent *)event {
+  if (!_timeline || !_layers) return;
+  [self endNames];
+  ShellLayers::Keys keys;
+  keys.shift   = (event.modifierFlags & NSEventModifierFlagShift) != 0;
+  keys.command = (event.modifierFlags & NSEventModifierFlagCommand) != 0;
+  if (!_layers->press(column, keys)) return;
+  const NSEventMask moved = NSEventMaskLeftMouseDragged, up = NSEventMaskLeftMouseUp;
+  [NSEvent startPeriodicEventsAfterDelay:0.1 withPeriod:0.05];
+  NSPoint at = event.locationInWindow;
+  for (;;) {
+    NSEvent *next = [self.window nextEventMatchingMask:moved | up | NSEventMaskPeriodic];
+    // the scene may have gone meanwhile
+    if (!_layers || !next) break;
+    if (next.type != NSEventTypePeriodic) at = next.locationInWindow;
+    const CGFloat y = [_cells convertPoint:at fromView:nil].y;
+    const int to    = std::min(std::max(0, _places.columnAt(y)), _timeline->columnCount() - 1);
+    if (to != column && _layers->isDragging()) {
+      column = to;
+      _layers->drag(column);
+      const NSRect seen = self.seen;
+      const CGFloat top = _places.y(column);
+      [self scrollTo:NSMakePoint(NSMinX(seen),
+                                 std::min(std::max(NSMinY(seen),
+                                                   top + _places.layerHeight - seen.size.height),
+                                          top))];
+    }
+    if (next.type == NSEventTypeLeftMouseUp) break;
+  }
+  [NSEvent stopPeriodicEvents];
+  if (_layers) _layers->release();
+}
+
+// For the ones that are selected, or this one, if it is none of them
+- (NSMenu *)menuOfLayer:(int)column {
+  if (!_layers) return nil;
+  [self endNames];
+  if (!_layers->selection().count(column)) {
+    if (!_layers->press(column)) return nil;
+    _layers->release();
+  }
+  _menuLayer = column;
+  return _layerMenu;
+}
+
+//------------------------------------------------------------------------------
+// The name of a layer, typed in where it is
+
+- (void)renameLayer {
+  [self renameLayer:_menuLayer];
+}
+
+- (void)renameLayer:(int)column {
+  [self endNames];
+  if (!_layers || !_layers->canRename(column)) return;
+  _renamed             = column;
+  _newName.stringValue = toNSString([self layerAt:column].name);
+  _newName.hidden      = NO;
+  [self showLayers];
+  [self.window makeFirstResponder:_newName];
+}
+
+- (void)endNames {
+  if (_renamed < 0) return;
+  [self.window makeFirstResponder:nil];
+  if (_typed) _typed();
+}
+
+- (void)dropNames {
+  if (_renamed < 0) return;
+  _renamed = -1;
+  [_newName abortEditing];
+  _newName.hidden = YES;
+  if (_typed) _typed();
+}
+
+- (void)controlTextDidEndEditing:(NSNotification *)note {
+  const int column = _renamed;
+  if (column < 0) return;
+  const std::wstring name = ::to_wstring(_newName.stringValue.UTF8String);
+  const bool isNew        = name != [self layerAt:column].name;
+  _renamed                = -1;
+  _newName.hidden         = YES;
+  if (isNew && _layers) _layers->rename(column, name);
+  // (the window goes on with who is to have the keys after this)
+  if ([note.userInfo[@"NSTextMovement"] integerValue] == NSTextMovementReturn && _typed) _typed();
+}
+
+- (BOOL)control:(NSControl *)control
+               textView:(NSTextView *)textView
+    doCommandBySelector:(SEL)command {
+  if (command != @selector(cancelOperation:)) return NO;
+  [self dropNames];
+  return YES;
 }
 
 // With a loop of its own, as a slider. Of the places the pointer has been to
@@ -794,6 +935,7 @@ NTTimelineLook lookOf(NSView *view) {
 // scrolled there
 - (void)followFrom:(NSEvent *)event onRuler:(BOOL)isOnRuler {
   if (!_timeline) return;
+  [self endNames];
   const auto rowAt = [&](NSEvent *e) {
     return std::max(
         0, self->_places.rowAt([self->_cells convertPoint:e.locationInWindow fromView:nil].x));

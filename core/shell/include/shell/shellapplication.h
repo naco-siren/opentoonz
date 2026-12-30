@@ -11,6 +11,7 @@
 // application has caught up.
 
 #include "shell/shellcellselection.h"
+#include "shell/shellcolumnselection.h"
 
 #include "tools/toolhandlecore.h"
 
@@ -30,7 +31,10 @@
 
 #include "timage.h"
 
+#include <functional>
 #include <memory>
+#include <set>
+#include <string>
 
 #undef DVAPI
 #undef DVVAR
@@ -77,9 +81,20 @@ public:
   //! The history keeps copies of it, so it is here and not a panel's.
   const TXsheetCmdContext &getXsheetCmdContext() const { return m_cmdContext; }
   ShellCellSelection *getCellSelection() const { return &m_cells; }
+  ShellColumnSelection *getColumnSelection() const { return &m_columns; }
 
-  //! The pointer is changing cells, or the range that is played: nothing is
-  //! undone meanwhile.
+  //! And its object with it.
+  void setCurrentColumn(int column);
+
+  //! Who is asked whether to go on. Without it the answer is no.
+  void setAsker(std::function<bool(const std::wstring &question)> asker) {
+    m_asker = std::move(asker);
+  }
+  //! Asks, if expressions name what is deleted with these columns.
+  bool canDeleteColumns(const std::set<int> &columns, bool onlyColumns) const;
+
+  //! The pointer is changing cells, or the layers' order, or the range that is
+  //! played: nothing is undone meanwhile.
   bool areCellsDragged() const { return m_areCellsDragged; }
   void setCellsDragged(bool on) { m_areCellsDragged = on; }
 
@@ -107,6 +122,8 @@ private:
   mutable TFxHandleCore m_fx;
   mutable PaletteControllerCore m_palettes;
   mutable ShellCellSelection m_cells;
+  mutable ShellColumnSelection m_columns;
+  std::function<bool(const std::wstring &)> m_asker;
   TXsheetCmdContext m_cmdContext;
   bool m_updatingLevel = false, m_areCellsDragged = false;
 

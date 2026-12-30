@@ -251,15 +251,8 @@ void ShellTimeline::setCurrentRow(int row) {
   m_app.getCurrentFrame()->setFrame(std::max(0, row));
 }
 
-// XsheetViewer::setCurrentColumn(), without the fxs' settings
 void ShellTimeline::setCurrentColumn(int column) {
-  column                    = std::max(0, column);
-  TColumnHandleCore *handle = m_app.getCurrentColumn();
-  if (column == handle->getColumnIndex() && handle->getColumn()) return;
-  handle->setColumnIndex(column);
-  TObjectHandleCore *object = m_app.getCurrentObject();
-  if (object->isSpline()) object->setIsSpline(false);
-  object->setObjectId(TStageObjectId::ColumnId(column));
+  m_app.setCurrentColumn(column);
 }
 
 //-----------------------------------------------------------------------------

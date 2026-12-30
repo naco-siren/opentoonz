@@ -32,7 +32,8 @@ public:
 class ShellCommandsTest : public ShellTest {
 public:
   ShellTimeline line{app, nullptr};
-  ShellCommands commands{app, line};
+  ShellLayers layers{app};
+  ShellCommands commands{app, line, layers};
   Strokes strokes;
 
   void SetUp() override {

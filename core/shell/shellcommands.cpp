@@ -4,6 +4,7 @@
 
 #include "toonz/tcommandtable.h"
 #include "toonz/tselectionhandlecore.h"
+#include "toonz/txshleveltypes.h"
 
 #include <map>
 
@@ -30,19 +31,45 @@ const std::map<std::string, OnCells> &onCells() {
   return commands;
 }
 
+typedef TCmdResult (*OnLayers)(ShellLayers &);
+
+const std::map<std::string, OnLayers> &onLayers() {
+  typedef ShellLayers L;
+  static const std::map<std::string, OnLayers> commands = {
+      {"MI_Clear", [](L &l) { return l.remove(); }}};
+  return commands;
+}
+
+const std::map<std::string, int> &newLayers() {
+  static const std::map<std::string, int> types = {
+      {"MI_NewVectorLevel", PLI_XSHLEVEL},
+      {"MI_NewToonzRasterLevel", TZP_XSHLEVEL},
+      {"MI_NewRasterLevel", OVL_XSHLEVEL}};
+  return types;
+}
+
 }  // namespace
 
 bool ShellCommands::isEnabled(const std::string &id) const {
+  if (newLayers().count(id))
+    return m_app.getCurrentXsheet()->getXsheet() &&
+           m_app.getCurrentFrame()->isEditingScene();
   if (m_app.getCellSelection()->isCurrent())
     return onCells().count(id) && !m_timeline.selection().isEmpty();
+  if (m_app.getColumnSelection()->isCurrent())
+    return onLayers().count(id) && !m_layers.selection().empty();
   return m_app.getCurrentSelection()->isCommandEnabled(id);
 }
 
 TCmdResult ShellCommands::execute(const std::string &id) {
   if (!isEnabled(id) || m_app.getCurrentTool()->isToolBusy())
     return TCmdResult::nothing();
+  const auto type = newLayers().find(id);
+  if (type != newLayers().end()) return m_layers.add(type->second);
   if (m_app.getCellSelection()->isCurrent())
     return onCells().at(id)(m_timeline);
+  if (m_app.getColumnSelection()->isCurrent())
+    return onLayers().at(id)(m_layers);
   TCommandTable::instance()->execute(id.c_str());
   return TCmdResult::ok();
 }

@@ -4,17 +4,19 @@
 
 #import "ntplayer.h"
 
+#include "shell/shelllayers.h"
 #include "shell/shellonionskin.h"
 #include "shell/shelltimeline.h"
 #include "shell/shelltimelinelayout.h"
 
-// The timeline: the layers on the left, each with its eye and its lock, their
-// cells on the right and the ruler above them (section 9.8 of
+// The timeline: the layers on the left, each with its eye and its lock and a
+// name to take it by, their cells on the right and the ruler above them (section 9.8 of
 // doc/nexttoonz_native_shell_tools.md).
 @interface NTTimelinePanel : NSView
 
-// It lives longer than this, or is set to nullptr.
+// They live longer than this, or are set to nullptr.
 @property(nonatomic) ShellTimeline *timeline;
+@property(nonatomic) ShellLayers *layers;
 @property(nonatomic) ShellOnionSkin *onionSkin;
 @property(nonatomic) NTPlayer *player;
 
@@ -36,12 +38,19 @@
 // Scrolls to the current cell.
 - (void)reveal;
 
+// Another name for the layer whose menu was asked for last.
+- (void)renameLayer;
+// A name was typed in, or left as it was: the keys are somebody else's again.
+@property(nonatomic, copy) void (^typed)(void);
+
 // (Its property menu is what the cells show at a click with the right button.)
+@property(nonatomic) NSMenu *layerMenu;
 @property(nonatomic) NSMenu *rulerMenu;
 @property(nonatomic, readonly) int menuRow;  // the frame that one was asked for at
 
 // For who presses on it from outside.
 @property(nonatomic, readonly) NSControl *cells, *ruler;
+- (NSView *)headerOf:(int)column;  // nil: it is not seen
 @property(nonatomic, readonly) ShellTimelineLayout places;
 @property(nonatomic, readonly) NSRect seen;  // of the cells
 @property(nonatomic, readonly) NSPopover *opacity;  // of a mark, while it is open

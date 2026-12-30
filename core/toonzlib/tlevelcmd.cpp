@@ -9,6 +9,8 @@
 #include "toonz/namebuilder.h"
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/preferencesitemids.h"
+#include "toonz/tcamera.h"
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tframehandlecore.h"
 #include "toonz/toonzscene.h"
@@ -37,6 +39,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <set>
 #include <utility>
 #include <vector>
@@ -219,6 +222,37 @@ TFilePath TLevelCmd::getNewLevelPath(const TNewLevel &params,
   if (params.type == OVL_XSHLEVEL || params.type == TZI_XSHLEVEL)
     fp = fp.withType(params.format);
   return fp;
+}
+
+//-----------------------------------------------------------------------------
+
+// LevelCreatePopup::update(), nextName() and apply()
+TLevelCmd::TNewLevel TLevelCmd::getDefaultNewLevel(
+    int type, const TXsheetCmdContext &ctx) {
+  ToonzScene *scene       = ctx.scene->getScene();
+  const Preferences *pref = Preferences::instance();
+  TNewLevel level;
+  level.type   = type;
+  level.folder = scene->getDefaultLevelPath(type).getParentDir();
+  level.format = ::to_string(pref->getStringValueW(DefRasterFormat));
+
+  TDimensionD size(pref->getDefLevelWidth(), pref->getDefLevelHeight());
+  level.dpi = pref->getDefLevelDpi();
+  if (pref->isNewLevelSizeToCameraSizeEnabled()) {
+    const TCamera *camera = scene->getCurrentCamera();
+    size                  = camera->getSize();
+    level.dpi             = camera->getDpi().x;
+  }
+  level.resolution = TDimension(std::max(tround(size.lx * level.dpi), 1),
+                                std::max(tround(size.ly * level.dpi), 1));
+
+  const std::unique_ptr<NameBuilder> names(NameBuilder::getBuilder(L""));
+  bool isTaken;
+  do {
+    level.name = names->getNext();
+    checkNewLevel(level, ctx, isTaken);
+  } while (isTaken);
+  return level;
 }
 
 //-----------------------------------------------------------------------------

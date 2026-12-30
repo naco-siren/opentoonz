@@ -49,6 +49,11 @@ struct TNewLevel {
   TImageP firstImage;     //!< the first frame, if it is not to be empty
 };
 
+//! One of a single empty frame, as the New Level dialog has it when it opens:
+//! the next letter that is free for its name, in the folder for levels of
+//! that type, of the size that the preferences say.
+DVAPI TNewLevel getDefaultNewLevel(int type, const TXsheetCmdContext &ctx);
+
 //! Whether the level can be made, and if not why not (nameTaken: because
 //! there is one of that name).
 DVAPI TCmdResult checkNewLevel(const TNewLevel &params,

@@ -96,6 +96,14 @@ DVAPI bool switchColumns(Switch what, SwitchTo to, SwitchTarget target,
 DVAPI std::vector<TFx *> getFxsOfColumns(TXsheet *xsh,
                                          const std::set<TFx *> &columnFxs);
 
+//! The parameters whose expressions name one of the columns, or something
+//! that is deleted with it ("Col2 Y"), but for those that are deleted too;
+//! \p onlyColumns: as for deleteColumns(). Reads all the expressions of the
+//! sheet. (The Qt application keeps a register of them instead, for it also
+//! changes them: ExpressionReferenceManager.)
+DVAPI std::vector<std::wstring> expressionsThatName(
+    const std::set<int> &indices, TXsheet *xsh, bool onlyColumns = false);
+
 }  // namespace TColumnCmd
 
 #endif

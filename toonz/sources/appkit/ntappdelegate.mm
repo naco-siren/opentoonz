@@ -147,8 +147,10 @@ public:
   }
   void setToolCursor(int id) override { [view setToolCursor:id]; }
   void takeFocus() override {
-    // not out of a text field of another window
-    if (view.window.isKeyWindow) [view.window makeFirstResponder:view];
+    // not out of a text field, here or of another window: the pointer only
+    // came by (SceneViewer::onEnter). A click ends what is typed in
+    if (view.window.isKeyWindow && ![view.window.firstResponder isKindOfClass:NSText.class])
+      [view.window makeFirstResponder:view];
   }
   void toolIsDisabled(const std::wstring &reason) override {
     tellUser(toNSString(reason), NSAlertStyleWarning);
@@ -190,6 +192,7 @@ struct Shell {
   std::unique_ptr<ShellToolOptions> _options;
   std::unique_ptr<ShellPalette> _palette;
   std::unique_ptr<ShellTimeline> _timeline;
+  std::unique_ptr<ShellLayers> _layers;
   std::unique_ptr<ShellCommands> _commands;
   std::unique_ptr<ShellOnionSkin> _onionSkin;
   std::unique_ptr<ShellPlayback> _playback;
@@ -253,6 +256,12 @@ struct Shell {
   // (what is called delete on a keyboard of Apple's; the canvas has the other)
   [self add:@"Delete" command:"MI_Clear" key:@"\b" flags:0 to:menu];
   [self add:@"Insert" command:"MI_Insert" key:@"" flags:0 to:menu];
+}
+
+- (void)addNewLevels:(NSMenu *)menu {
+  [self add:@"New Toonz Raster Level" command:"MI_NewToonzRasterLevel" key:@"" flags:0 to:menu];
+  [self add:@"New Vector Level" command:"MI_NewVectorLevel" key:@"" flags:0 to:menu];
+  [self add:@"New Raster Level" command:"MI_NewRasterLevel" key:@"" flags:0 to:menu];
 }
 
 - (void)addCells:(NSMenu *)menu {
@@ -341,6 +350,9 @@ struct Shell {
   [self add:@"Redo" action:@selector(redoLast:) key:@"z" flags:command | shift to:edit];
   [edit addItem:NSMenuItem.separatorItem];
   [self addEdits:edit];
+
+  NSMenu *level = [self addMenu:@"Level" to:bar];
+  [self addNewLevels:[self addMenu:@"New" to:level]];
 
   NSMenu *cells = [self addMenu:@"Cells" to:bar];
   [self addCells:cells];
@@ -500,12 +512,26 @@ struct Shell {
       _shell->app, [line](ShellTimeline::Change change) { [line changed:change]; }));
   _timeline->setHorizontal(true);
   _timelinePanel.timeline = _timeline.get();
-  _commands.reset(new ShellCommands(_shell->app, *_timeline));
+  _layers.reset(new ShellLayers(_shell->app));
+  DocumentHost *host = &_shell->documentHost;
+  _shell->app.setAsker(
+      [host](const std::wstring &question) { return host->askToContinue(question); });
+  _timelinePanel.layers = _layers.get();
+  _timelinePanel.typed  = ^{
+    [me leaveOptions];
+  };
+  _commands.reset(new ShellCommands(_shell->app, *_timeline, *_layers));
   NSMenu *cells = [[NSMenu alloc] initWithTitle:@"Cells"];
   [self addEdits:cells];
   [cells addItem:NSMenuItem.separatorItem];
   [self addCells:cells];
   _timelinePanel.menu = cells;
+  NSMenu *layer       = [[NSMenu alloc] initWithTitle:@"Layer"];
+  [self add:@"Delete" command:"MI_Clear" key:@"" flags:0 to:layer];
+  [self add:@"Rename" action:@selector(renameLayer:) key:@"" flags:0 to:layer];
+  [layer addItem:NSMenuItem.separatorItem];
+  [self addNewLevels:layer];
+  _timelinePanel.layerMenu = layer;
   _onionSkin.reset(new ShellOnionSkin(_shell->app, [line] { [line onionSkinChanged]; }));
   _timelinePanel.onionSkin = _onionSkin.get();
   _playback.reset(new ShellPlayback(_shell->app, [line] { [line playbackChanged]; }));
@@ -673,7 +699,9 @@ struct Shell {
   _timelinePanel.onionSkin = nullptr;
   _onionSkin.reset();
   _timelinePanel.timeline = nullptr;
+  _timelinePanel.layers   = nullptr;
   _commands.reset();
+  _layers.reset();
   _timeline.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
@@ -755,6 +783,9 @@ struct Shell {
   if (!_commands) return;
   const TCmdResult result = _commands->execute(command);
   if (!result.error.empty()) tellUser(toNSString(result.error), NSAlertStyleWarning);
+}
+- (void)renameLayer:(id)sender {
+  [_timelinePanel renameLayer];
 }
 - (void)useCommand:(NSMenuItem *)item {
   [self run:[item.representedObject UTF8String]];
