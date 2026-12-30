@@ -74,6 +74,8 @@
 //   line_times <layers> <frames>
 //                             how long it takes when it shows so many: on
 //                             standard error. They stay in the scene
+//   sample <seconds> <name>   where the program is meanwhile, every millisecond,
+//                             in <name>.txt beside the pictures
 //   look <name>               a picture of the window
 //   glance <dx> <dy> <factor> <name>
 //                             the same, of the first frame after the view has
@@ -1210,7 +1212,7 @@ void sayLine() {
 struct Spent {
   const char *what;
   int times = 0;
-  double ms = 0;
+  double ms = 0, first = -1;
   Spent(const char *name, const char *of, const char *method) : what(name) {
     Method m = class_getInstanceMethod(objc_getClass(of), sel_registerName(method));
     if (!m) return;
@@ -1222,7 +1224,10 @@ struct Spent {
       method_setImplementation(m, imp_implementationWithBlock(^(id me, __unsafe_unretained id with) {  // (or whatever is there)
         const double start = now();
         ((void (*)(id, SEL, __unsafe_unretained id))old)(me, name, with);
-        if (*to) (*to)->times += 1, (*to)->ms += 1000 * (now() - start);
+        if (!*to) return;
+        const double ms = 1000 * (now() - start);
+        if ((*to)->first < 0) (*to)->first = ms;
+        (*to)->times += 1, (*to)->ms += ms;
       }));
     }
     m_to  = all[m];
@@ -1265,14 +1270,16 @@ void timeLine(int layers, int count) {
       [CATransaction flush];
       ms.push_back(1000 * (now() - start));
     }
+    const double first = ms[0], firstSaid = before[0];
     std::sort(ms.begin(), ms.end());
     std::sort(before.begin(), before.end());
-    fprintf(stderr, "driver: the timeline, %d layers and %d frames: %s %.2f ms (9 of 10 below %.2f, longest %.2f), %.2f of it to say so\n",
-            x->getColumnCount(), x->getFrameCount(), what, ms[ms.size() / 2], ms[ms.size() * 9 / 10], ms.back(), before[before.size() / 2]);
+    fprintf(stderr, "driver: the timeline, %d layers and %d frames: %s %.2f ms (9 of 10 below %.2f, longest %.2f), %.2f of it to say so; the first %.2f, %.2f to say so\n",
+            x->getColumnCount(), x->getFrameCount(), what, ms[ms.size() / 2], ms[ms.size() * 9 / 10], ms.back(), before[before.size() / 2],
+            first, firstSaid);
     for (const Spent *part : {&made, &shown, &styles, &values, &cells, &scrolled})
       if (part->times)
-        fprintf(stderr, "driver:   %s %.1f times, %.2f ms each time\n", part->what, double(part->times) / times,
-                part->ms / part->times);
+        fprintf(stderr, "driver:   %s %.1f times, %.2f ms each time, the first %.2f\n", part->what, double(part->times) / times,
+                part->ms / part->times, part->first);
   };
   [panel changed:ShellTimeline::Change::Cells];
   app()->getCurrentColumn()->setColumnIndex(layers - 2);
@@ -2068,6 +2075,10 @@ public:
       NSApp.appearance = [NSAppearance appearanceNamed:I(1) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
     else if (v == "line")
       sayLine();
+    else if (v == "sample")
+      std::system(format("/usr/bin/sample %d %g 1 -file '%s/%s.txt' > /dev/null 2>&1 &", getpid(),
+                         std::atof(a[1].c_str()), env("DRIVE_FILES").c_str(), a[2].c_str())
+                      .c_str());
     else if (v == "line_times")
       timeLine(I(1), I(2));
     else if (v == "says")
