@@ -30,7 +30,8 @@ const CGFloat kOptions = 34, kStatus = 24, kLine = 1, kPalette = 230;
   _below = [[NSBox alloc] init], _beside = [[NSBox alloc] init], _before = [[NSBox alloc] init];
   _below.boxType = _beside.boxType = _before.boxType = _above.boxType = NSBoxSeparator;
   for (NSView *view in @[
-         _options, _tools, _palette, _status, _timeline, _below, _beside, _before, _above, _canvas
+         _options, _tools, _palette, _status, _timeline, _timeline.zoom, _below, _beside, _before,
+         _above, _canvas
        ])
     [self addSubview:view];
   // (a mouse is connected: the scrollers take room from now on)
@@ -78,7 +79,10 @@ const CGFloat kOptions = 34, kStatus = 24, kLine = 1, kPalette = 230;
   _timeline.frame        = NSMakeRect(left, top + above + kLine, canvas, timeline);
   _before.frame        = NSMakeRect(left + canvas, top, kLine, middle);
   _palette.frame       = NSMakeRect(left + canvas + kLine, top, kPalette, middle);
-  _status.frame        = NSMakeRect(10, height - kStatus + 4, width - 20, kStatus - 8);
+  const CGFloat header = _timeline.headerWidth, foot = height - kStatus + 4;
+  _timeline.zoom.frame = NSMakeRect(left + 8, foot, header - 16, kStatus - 8);
+  _status.frame = NSMakeRect(left + header, foot, std::max<CGFloat>(1, width - left - header - 10),
+                             kStatus - 8);
 }
 
 @end

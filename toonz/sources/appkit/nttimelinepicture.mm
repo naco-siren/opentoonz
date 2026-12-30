@@ -22,7 +22,9 @@ typedef ShellTimelineLayer::Kind Kind;
 
 // How far beside what is drawn a text may begin that is still seen there: its
 // block has to be known, however little of it is drawn
-const int kTextFrames = 16;
+int textFrames(const ShellTimelineLayout &layout) {
+  return int(std::ceil(288 / layout.frameWidth));
+}
 
 //------------------------------------------------------------------------------
 // The colours: those of the Qt application's themes Light and Default
@@ -158,9 +160,14 @@ CGFloat widthOf(const std::wstring &text) { return textOf(text).width; }
 void draw(CGContextRef context, const std::wstring &text, const Color &color, CGFloat x,
           CGFloat baseline, CGFloat narrower = 1) {
   setFill(context, color);
-  CGContextSetTextMatrix(context, CGAffineTransformMakeScale(narrower, -1));
-  CGContextSetTextPosition(context, x, baseline);
+  CGContextSaveGState(context);
+  CGContextTranslateCTM(context, x, baseline);
+  // (not the text's own matrix: that has the letters narrower, not their places)
+  CGContextScaleCTM(context, narrower, -1);
+  CGContextSetTextMatrix(context, CGAffineTransformIdentity);
+  CGContextSetTextPosition(context, 0, 0);
   CTLineDraw((__bridge CTLineRef)textOf(text).line, context);
+  CGContextRestoreGState(context);
 }
 
 // What is drawn in one colour, all at once: of a layer with another drawing in
@@ -272,7 +279,9 @@ struct Cells {
                 CGFloat alpha, Glyphs &glyphs) const {
     if (span.isBegun) return;
     const TXshLevel *level = span.cell.m_level.getPointer();
-    const CGFloat room = std::min<CGFloat>(rect.size.width, kTextFrames * layout.frameWidth) - 4;
+    const CGFloat room =
+        std::min<CGFloat>(rect.size.width, textFrames(layout) * layout.frameWidth) - 4;
+    if (room < 4) return;  // not for a single digit
     std::wstring text;
     if (layer.kind == Kind::Fx || layer.kind == Kind::Sound)
       text = layer.name;
@@ -287,7 +296,7 @@ struct Cells {
     }
     const CGFloat width = widthOf(text);
     const CGFloat y     = rect.origin.y + 0.5 * rect.size.height + (layer.isForeign() ? 3.5 : 6);
-    if (width <= 0 || room <= 0) return;
+    if (width <= 0) return;
     if (width <= room && glyphs.add(textOf(text), rect.origin.x + 3, y)) return;
     const CGFloat narrower = std::min<CGFloat>(1, room / width);
     if (narrower >= 0.7)
@@ -340,17 +349,18 @@ void ntDrawTimelineCells(CGContextRef context, CGRect dirty, const ShellTimeline
     fill(context, {0, 0, 0, look.isDark ? 0.3 : 0.07},
          CGRectIntersection(dirty, CGRectMake(end, 0, layout.width() - end, layout.height())));
   Rects grid;
-  for (int row = from; row <= to + 1; ++row)
+  const int every = layout.frameWidth < 8 ? 5 : 1;
+  for (int row = from - from % every; row <= to + 1; row += every)
     grid.rects.push_back(CGRectMake(layout.x(row) - 1, dirty.origin.y, 1, dirty.size.height));
   for (int column = below; column <= above; ++column)
     grid.rects.push_back(
         CGRectMake(dirty.origin.x, layout.y(column) + layout.layerHeight - 1, dirty.size.width, 1));
   grid.drawIn(context, ink(look, 0.07));
 
+  const int beside = textFrames(layout);
   for (int column = below; column <= above; ++column) {
     const ShellTimelineLayer layer = layerOf(column);
-    cells.drawSpans(timeline.spans(column, std::max(0, from - kTextFrames), to + kTextFrames),
-                    layer, column);
+    cells.drawSpans(timeline.spans(column, std::max(0, from - beside), to + beside), layer, column);
     cells.drawKeyframes(column);
   }
 
@@ -431,8 +441,9 @@ void drawMarks(CGContextRef context, CGRect bounds, CGFloat left, const ShellTim
   line(first, current, edge(colorOf(back, 1)));
   line(current, last, edge(colorOf(front, 1)));
 
-  const auto dot = [&](CGFloat cx, CGFloat cy, const Color *inside, const Color &around) {
-    const CGRect rect = CGRectMake(cx - 3.5, cy - 3.5, 7, 7);
+  const CGFloat radius = std::min(3.5, std::max(2., 0.5 * layout.frameWidth - 0.5));
+  const auto dot       = [&](CGFloat cx, CGFloat cy, const Color *inside, const Color &around) {
+    const CGRect rect = CGRectMake(cx - radius, cy - radius, 2 * radius, 2 * radius);
     if (inside) {
       setFill(context, *inside);
       CGContextFillEllipseInRect(context, rect);
@@ -451,10 +462,9 @@ void drawMarks(CGContextRef context, CGRect bounds, CGFloat left, const ShellTim
   }
 
   // the current frame: what is before it and what comes after
-  const CGFloat radius = 5;
   for (bool isFront : {false, true}) {
     const Color color = colorOf(isFront ? front : back, 1);
-    CGContextAddArc(context, x(current), below, radius, 0.5 * M_PI, 1.5 * M_PI, isFront);
+    CGContextAddArc(context, x(current), below, 5, 0.5 * M_PI, 1.5 * M_PI, isFront);
     CGContextClosePath(context);
     setFill(context, {color.r, color.g, color.b, onion.isOn ? 0.6 : 0.2});
     setStroke(context, edge(color));
@@ -484,8 +494,10 @@ void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
   bounds.size.height -= layout.markHeight;
   const CGFloat height = bounds.size.height, baseline = height - 6;
   const auto x = [&](int row) { return bounds.origin.x + layout.x(row) - left; };
-  // (one number is as wide as two frames)
-  const int from = std::max(0, layout.rowAt(left) - 2), to = layout.rowAt(left + bounds.size.width);
+  // (one number is as wide as two frames, or more of narrow ones)
+  const int every = layout.numbersEvery();
+  const int from  = std::max(0, layout.rowAt(left - 36)),
+            to    = layout.rowAt(left + bounds.size.width);
   CGContextSaveGState(context);
   CGContextClipToRect(context, bounds);
   const int count = timeline.rowCount();
@@ -497,7 +509,8 @@ void ntDrawTimelineRuler(CGContextRef context, CGRect bounds, CGFloat left,
     fill(context, accent(look, 0.2),
          CGRectMake(x(range.from), 0, x(range.to + 1) - x(range.from), height));
   for (int row = from; row <= to; ++row) {
-    const bool isNumbered = row == 0 || (row + 1) % 5 == 0;
+    const bool isNumbered = row == 0 || (row + 1) % every == 0;
+    if (!isNumbered && layout.frameWidth < 8 && (row + 1) % 5) continue;
     fill(context, ink(look, isNumbered ? 0.35 : 0.15),
          CGRectMake(x(row) - 1, isNumbered ? 4 : height - 5, 1, height));
     if (isNumbered)

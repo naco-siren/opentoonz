@@ -27,6 +27,12 @@
 - (void)onionSkinChanged;
 - (void)playbackChanged;
 
+// How wide a frame is, in points.
+@property(nonatomic) double frameWidth;
+// For that; whoever has the panel puts it below the headers.
+@property(nonatomic, readonly) NSSlider *zoom;
+@property(nonatomic, readonly) CGFloat headerWidth;
+
 // Scrolls to the current cell.
 - (void)reveal;
 

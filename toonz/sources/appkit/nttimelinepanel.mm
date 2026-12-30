@@ -38,6 +38,7 @@ NTTimelineLook lookOf(NSView *view) {
 - (NSCursor *)cursorFor:(NSEvent *)event;
 - (NSMenu *)menuAt:(NSPoint)point;  // of the cells
 - (NSMenu *)rulerMenuFor:(NSEvent *)event;
+- (void)zoomBy:(double)factor at:(NSEvent *)event;
 - (void)pointAt:(NSEvent *)event;  // on the ruler; nil: no longer
 @property(nonatomic, readonly) NTOnionLook onionLook;
 @property(nonatomic, readonly) ShellPlayback::Range range;  // that is played, if one is set
@@ -56,6 +57,15 @@ NTTimelineLook lookOf(NSView *view) {
 @implementation NTTimelineCells
 - (BOOL)isFlipped {
   return YES;
+}
+- (void)magnifyWithEvent:(NSEvent *)event {
+  [_panel zoomBy:1 + event.magnification at:event];
+}
+- (void)scrollWheel:(NSEvent *)event {
+  if (event.modifierFlags & NSEventModifierFlagCommand)
+    [_panel scroll:event];
+  else
+    [super scrollWheel:event];
 }
 - (void)drawRect:(NSRect)dirty {
   NTTimelineLook look = lookOf(self);
@@ -100,6 +110,9 @@ NTTimelineLook lookOf(NSView *view) {
 @implementation NTTimelineRuler
 - (BOOL)isFlipped {
   return YES;
+}
+- (void)magnifyWithEvent:(NSEvent *)event {
+  [_panel zoomBy:1 + event.magnification at:event];
 }
 - (void)drawRect:(NSRect)dirty {
   if (_panel.timeline)
@@ -283,6 +296,7 @@ NTTimelineLook lookOf(NSView *view) {
   NSMutableArray<NTLayerHeader *> *_rows;
   NSBox *_line;
   NSButton *_play, *_loop;
+  double _wide;       // a frame, as far as it was zoomed: before that is rounded
   int _row, _column;  // the current ones, as far as they were followed
   std::map<int, ShellTimelineLayer> _layers;
   int _pointed;  // the frame whose mark the pointer is at, or -1
@@ -334,6 +348,17 @@ NTTimelineLook lookOf(NSView *view) {
   _line.boxType          = NSBoxSeparator;
   _play                  = [self button:@"play" action:@selector(playClicked:)];
   _loop                  = [self button:@"loop" action:@selector(loopClicked:)];
+  _wide                  = _places.frameWidth;
+  // (each step of it is as many times as wide)
+  _zoom             = [NSSlider sliderWithValue:std::log2(_wide)
+                                       minValue:std::log2(ShellTimelineLayout::nearestWidth(0))
+                                       maxValue:std::log2(ShellTimelineLayout::nearestWidth(1e9))
+                                         target:self
+                                         action:@selector(zoomed:)];
+  _zoom.controlSize = NSControlSizeMini;
+  _zoom.refusesFirstResponder = YES;
+  _zoom.accessibilityLabel    = @"Timeline Zoom";
+  _zoom.toolTip               = @"Zoom in/out of timeline";
   for (NSView *view in @[ _headers, _ruler, _scroll, _line, _play, _loop ]) [self addSubview:view];
   NTTimelinePanel *__weak me = self;
   _keys                      = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged
@@ -396,6 +421,10 @@ NTTimelineLook lookOf(NSView *view) {
   return self.rulerHeight + kLayers * _places.layerHeight + scroller;
 }
 
+- (CGFloat)headerWidth {
+  return kHeaders;
+}
+
 - (void)setFrameSize:(NSSize)size {
   [super setFrameSize:size];
   [self place];
@@ -416,6 +445,46 @@ NTTimelineLook lookOf(NSView *view) {
   _headers.frame      = NSMakeRect(0, ruler, kHeaders, _scroll.contentView.frame.size.height);
   [self fit];
   [self showLayers];
+}
+
+// \p at: from the left of what is seen, what stays there
+- (void)setFrameWidth:(double)width at:(CGFloat)at {
+  _wide             = width;
+  _zoom.doubleValue = std::log2(width);
+  width             = ShellTimelineLayout::nearestWidth(width);
+  if (width == _places.frameWidth) return;
+  const NSRect seen  = self.seen;
+  const CGFloat left = _places.leftAfter(width, NSMinX(seen), at);
+  _places.frameWidth = width;
+  [_opacity close];
+  [self fit];
+  [self scrollTo:NSMakePoint(left, NSMinY(self.seen))];
+  _cells.needsDisplay = YES;
+  _ruler.needsDisplay = YES;
+}
+
+- (double)frameWidth {
+  return _places.frameWidth;
+}
+
+// The current frame stays where it is, if it is seen
+- (void)setFrameWidth:(double)width {
+  const NSRect seen = self.seen;
+  const CGFloat now =
+      _places.x(_timeline ? _timeline->currentRow() : 0) + 0.5 * _places.frameWidth - NSMinX(seen);
+  const bool isSeen = 0 <= now && now <= seen.size.width;
+  [self setFrameWidth:width at:isSeen ? now : 0.5 * seen.size.width];
+}
+
+- (void)zoomed:(id)sender {
+  self.frameWidth = std::exp2(_zoom.doubleValue);
+}
+
+- (void)zoomBy:(double)factor at:(NSEvent *)event {
+  const double least = ShellTimelineLayout::nearestWidth(0),
+               most  = ShellTimelineLayout::nearestWidth(1e9);
+  [self setFrameWidth:std::min(most, std::max(least, _wide * factor))
+                   at:[_ruler convertPoint:event.locationInWindow fromView:nil].x];
 }
 
 //------------------------------------------------------------------------------
@@ -598,7 +667,11 @@ NTTimelineLook lookOf(NSView *view) {
 }
 
 - (void)scroll:(NSEvent *)event {
-  [_scroll scrollWheel:event];
+  if (event.modifierFlags & NSEventModifierFlagCommand)
+    [self zoomBy:std::exp2(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.01 : 0.2))
+              at:event];
+  else
+    [_scroll scrollWheel:event];
 }
 
 - (ShellTimelineLayer)layerAt:(int)column {

@@ -36,6 +36,24 @@ struct ShellTimelineLayout {
 
   // Beside it as well: then it is none that there is, below 0 or too large
 
+  // How wide a frame is, for more of them or more of each. A whole number, or
+  // the lines between them would be blurred
+
+  static double nearestWidth(double width) {
+    return std::min(48., std::max(4., std::round(width)));
+  }
+  //! Where what is seen has to begin when they are \p width wide, so that what
+  //! is \p at from there stays where it is. Now it begins at \p left.
+  double leftAfter(double width, double left, double at) const {
+    return (left + at) / frameWidth * width - at;
+  }
+  //! Of the frames that have a number: every so many.
+  int numbersEvery() const {
+    for (int step : {1, 5, 10, 20})
+      if (step * frameWidth >= 40) return step;
+    return 50;
+  }
+
   int rowAt(double x) const { return int(std::floor(x / frameWidth)); }
   int columnAt(double y) const {
     return layers - 1 - int(std::floor(y / layerHeight));

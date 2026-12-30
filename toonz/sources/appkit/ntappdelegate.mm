@@ -52,6 +52,7 @@ const struct {
 // Kept with what the tools keep, in profiles/env of the stuff folder
 TEnv::StringVar WindowFrame("NativeWindowFrame", "");
 TEnv::IntVar ZoomGesture("NativeZoomGesture", 0);
+TEnv::IntVar TimelineFrameWidth("NativeTimelineFrameWidth", 18);
 
 void tellUser(NSString *text, NSAlertStyle style) {
   NSAlert *alert    = [[NSAlert alloc] init];
@@ -527,7 +528,8 @@ struct Shell {
 // What is still so the next time
 
 - (void)recall {
-  const int gesture = ZoomGesture;
+  _timelinePanel.frameWidth = ShellTimelineLayout::nearestWidth(TimelineFrameWidth);
+  const int gesture         = ZoomGesture;
   if (gesture > 0 && gesture < int(std::size(kGestures)))
     _shell->viewport.setGesture(kGestures[gesture].gesture);
   const std::string saved = WindowFrame;
@@ -553,7 +555,8 @@ struct Shell {
   if (!_shell || !_window) return;
   for (const auto &way : kGestures)
     if (way.gesture == _shell->viewport.gesture()) ZoomGesture = int(&way - kGestures);
-  WindowFrame = std::string((_frame ?: _window.stringWithSavedFrame).UTF8String);
+  TimelineFrameWidth = int(_timelinePanel.frameWidth);
+  WindowFrame        = std::string((_frame ?: _window.stringWithSavedFrame).UTF8String);
   TEnv::saveAllEnvVariables();
   Preferences::instance()->save();
 }

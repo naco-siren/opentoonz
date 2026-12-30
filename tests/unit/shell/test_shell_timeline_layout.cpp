@@ -73,6 +73,24 @@ TEST_F(ShellTimelineLayoutTest, FindsTheCellAtEveryPlace) {
   EXPECT_EQ(-1, layout.columnAt(layout.height()));
 }
 
+TEST_F(ShellTimelineLayoutTest, IsZoomed) {
+  EXPECT_EQ(4, ShellTimelineLayout::nearestWidth(0));
+  EXPECT_EQ(17, ShellTimelineLayout::nearestWidth(17.4));
+  EXPECT_EQ(48, ShellTimelineLayout::nearestWidth(1000));
+  // what is 100 from the left stays there
+  const double left = 720, at = 100, row = (left + at) / layout.frameWidth;
+  for (double width : {4., 18., 48.}) {
+    const double now          = layout.leftAfter(width, left, at);
+    ShellTimelineLayout other = layout;
+    other.frameWidth          = width;
+    EXPECT_NEAR(at, row * width - now, 1e-9);
+    // the numbers do not run into each other, and are never far apart
+    EXPECT_LE(40, other.numbersEvery() * width);
+    EXPECT_GE(200, other.numbersEvery() * width);
+  }
+  EXPECT_EQ(5, layout.numbersEvery());
+}
+
 TEST_F(ShellTimelineLayoutTest, FindsWhatThePointerTakesHoldOf) {
   typedef ShellTimeline::Grip Grip;
   ShellTimeline line(app, nullptr);
