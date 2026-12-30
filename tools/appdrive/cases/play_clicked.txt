@@ -1,0 +1,10 @@
+# the ruler or a cell is clicked while the scene plays: the native shell stops
+# there (doc/nexttoonz_native_shell_tools.md, 9.14)
+scene stage_showcase
+current 0 0
+played loop 12
+played loop 14 numbers 1
+current 0 0
+played loop 14 numbers 9
+current 0 0
+played loop 14 cells 1

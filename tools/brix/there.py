@@ -144,7 +144,11 @@ def run(a: argparse.Namespace) -> int:
             cases = sorted((ROOT / "tools/appdrive/cases_native").glob("*.txt"))
             bad += native(app, out / "steps", "--alone", "--ratio", 1, "--window", "1280x800", app, out / "steps", *cases) != 0
         elif what == "qt":
-            bad += done([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out)],
+            only = os.environ.get("NT_ONLY")
+            cases = sorted((ROOT / "tools/appdrive/cases").glob(f"*{only}*.txt")) if only else []
+            if only and not cases:
+                raise SystemExit(f"qt: no case has {only} in its name")
+            bad += done([sys.executable, str(ROOT / "tools/appdrive/drive.py"), "--check", str(qt), str(out), *map(str, cases)],
                         dict(os.environ, NT_DRIVE_NO_LLDB="1")) != 0
         elif what == "both":
             # (some of them: NT_ONLY, a part of their names)

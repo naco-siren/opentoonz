@@ -1,0 +1,56 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/stage_showcase.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file d4f749d8
+  history: 0 of 0
+  level vec_markers: type 10 path +drawings/vec_markers.pli dirty 0 | 1=v1-74be1d4d 2=v1-ff44fc0c 3=v2-9e6a5a73 4=v1-f850bf35 5=v2-ea82e419 6=v3-a1d6a28b 7=v4-17763552
+  scene: dirty 0
+  selection: none
+  top: columns 19 frames 12
+  top col 00: type 3 name Col1* parent Table see11 lock0 op255 out0 | 0-11:.1
+  top col 01: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 02: type 0 name y_speed parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 03: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 10: type 0 name on_peg1 parent Peg1 see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 11: type 0 name on_peg2 parent Peg2 see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 12: type 0 name path_aim parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
+  top col 13: type 0 name so_5 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 14: type 0 name so_2_to_8 parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 15: type 0 name opacity_110 parent Table see11 lock0 op110 out0 | 0-11:vec_markers.2
+  top col 16: type 0 name filter_red parent Table see11 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 17: type 0 name no_render parent Table see10 lock0 op255 out0 | 0-11:vec_markers.2
+  top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
+current 0 0
+played loop 12
+  played 0 1 2 3 4 5 6 7 8 9 10 11
+  signals frame*11
+  current: row 11 column 0 scene level  object Col1 sheet top
+played loop 14 numbers 1
+  played 11 0 1 2 3 click 1 2 3 4 5 6 7 8
+  signals frame*12
+  current: row 8 column 0 scene level  object Col1 sheet top
+current 0 0
+  signals frame
+  current: row 0 column 0 scene level  object Col1 sheet top
+played loop 14 numbers 9
+  played 0 1 2 3 4 click 9 10 11 0 1 2 3 4
+  signals frame*12
+  current: row 4 column 0 scene level  object Col1 sheet top
+current 0 0
+  signals frame
+  current: row 0 column 0 scene level  object Col1 sheet top
+played loop 14 cells 1
+  played 0 1 2 3 4 click 1 2 3 4 5 6 7 8
+  signals frame*12 selection selectionChanged
+  current: row 8 column 0 scene level  object Col1 sheet top
+  selection: cells 1,0-1,0
+DONE

@@ -10,7 +10,7 @@ tools/appdrive/drive.py --compare tools/appdrive/records <目录>
 tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 ```
 
-`--check` 跑 `cases/` 里的全部用例，然后核对：每条都跑完（`DONE`）、日志里没有 `CACHE` 行、每份日志与 `records/` 里的记录逐字节相同。有一条不对就返回 1，并打印是哪条、怎么看差别。全部约半小时。
+`--check` 跑 `cases/` 里的全部用例（后面写了用例文件就只跑这几个），然后核对：每条都跑完（`DONE`）、日志里没有 `CACHE` 行、每份日志与 `records/` 里的记录逐字节相同。有一条不对就返回 1，并打印是哪条、怎么看差别。全部约半小时。
 
 - 应用总是经 `tools/sandbox/run_app.py` 启动：设置、素材、工程都是 `/private/tmp/nt_appdrive` 里的副本，碰不到真的设置；应用用自己的剪贴板，不动本机的；不进程序坞、不抢焦点。那个目录是固定的（日志里因此没有随机路径），所以同一时间只能跑一份。
 - `driver.mm` 编成动态库插进应用，用本检出的头文件编译。新旧两版应用如果在驱动用到的类上布局不同，旧应用要用它自己那个提交的检出来跑。
@@ -62,7 +62,7 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `opacity fixed\|moving r <百分比\|auto>` | 那个标记的不透明度，在它的小窗口里设 |
 | `ruler r <菜单项>` | 标尺右键菜单里的一项 |
 | `range r …` | 抓住播放范围在第一行的那一端，拖过其余的 |
-| `played once\|loop [n]` | 播放，写下依次到过的行；`loop` 到第 n 张停 |
+| `played once\|loop [n [numbers\|cells <行>]]` | 播放，写下依次到过的行；`loop` 到第 n 张停。后两个只有 Qt 应用的驱动认：放到第五张时在标尺的数字或第一列的格子上点一下 |
 | `toggle eye\|lock c` | 点那一列的眼睛（在画布上看不看得见）或锁 |
 | `addframes <从> <到> <步长>` | “添加帧”弹窗按确定 |
 | `newlevel vector\|toonz\|raster <名> <从> <到> <步长> <增量>` | “新建级别”弹窗按确定 |
@@ -102,7 +102,7 @@ tools/appdrive/native.py --alone --ratio 2 --window 2560x1440 <NextToonzNative.a
 ```
 
 - 第一条跑 `cases_native/`，加上 `cases/` 里的 `drag_extend` 和 `drag_move`：两边写下的画、摄影表、撤销栈和存出的文件要逐位相同。`--ratio` 是一点几个像素，跑到那样的屏幕上去；1 倍时没有那样的屏幕也行。
-- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键、时间轴（`ruler_drag`、`cells_drag`、`grip_drag`、`tab_drag`、`right`、`line`）。记录在 `records_shell/`。
+- 第二条跑 `cases_shell/`，只有壳才有的：菜单、面板问什么、按键、时间轴（`ruler_drag`、`cells_drag`、`grip_drag`、`tab_drag`、`right`、`line`、`pinch_line`、`wheel_line`）。记录在 `records_shell/`。
 - `key` 是造出来的按键，菜单认不出 ⌫；`hit` 是系统的键盘事件，要窗口在最前面。`held <图名> grip_drag …` 在松手之前拍一张；`field <名字>` 点进数字框（`click` 点中的是同名的滑块）。
 - 其中 `panels.txt` 用真的鼠标和键盘事件操作选项条和工具栏（`click`、`choose`、`slide`、`type`、`says`，按 VoiceOver 念的名字找控件），窗口要在最前面，**会抢走焦点**。所以第二条和下面量时间的都在没人用的 Mac 上跑：`tools/brix/run.sh`。
 - 第二条还比一次缩放停手后的画面：`View > While Zooming` 的三种方式各来一遍（`cases_shell/settled.steps`），要逐位相同；不同就把图和日志留在 `local/runs/native-settled/`。

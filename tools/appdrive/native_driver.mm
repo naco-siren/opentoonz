@@ -57,6 +57,11 @@
 //   ended                     waits until it no longer plays by itself
 //   playing <seconds>         round and round by the program's own clock, and
 //                             how well it kept up, on standard error
+//   keeps_up <seconds>        the same, and only whether frames were left out
+//   slow <milliseconds>       every tile takes so much longer to draw; 0: no more
+//   cover 1|0                 another window over all of this one
+//   pinch_line <factor> <row> the timeline, with two fingers over that frame
+//   wheel_line <lines> <row>  the same with the wheel and the command key
 //   mark_opacity <percent>|auto
 //                             chosen where that is shown
 //   held <name> grip_drag ...
@@ -552,7 +557,18 @@ id<CAMetalDrawable> timedNext(CAMetalLayer *layer, SEL what) {
   }
   return d;
 }
+// The threads that draw hand every tile to the graphics card with this
+std::atomic<int> slower(0);
+IMP oldCommands;
+id slowCommands(id queue, SEL what) {
+  if (slower > 0 && !NSThread.isMainThread) usleep(1000 * slower);
+  return ((id(*)(id, SEL))oldCommands)(queue, what);
+}
 void hook() {
+  const id<MTLCommandQueue> queue = [((CAMetalLayer *)canvas().layer).device newCommandQueue];
+  if (queue)
+    oldCommands = method_setImplementation(class_getInstanceMethod(object_getClass(queue), @selector(commandBuffer)),
+                                           (IMP)slowCommands);
   Class view = objc_getClass("NTCanvasView");
   oldUpdate  = method_setImplementation(class_getInstanceMethod(view, @selector(displayLayer:)),
                                         (IMP)timedUpdate);
@@ -1106,6 +1122,30 @@ S onLine(const std::vector<S> &a, bool isHeld = false) {
   dragOn(on, way, isRuler ? 0 : isTab ? (a[1] == "start" ? NSEventModifierFlagCommand : 0) : modifiers(a[1]), isHeld);
   return "";
 }
+}  // namespace
+// Two fingers, or the wheel, over a frame of the timeline
+@interface NTDrivenEvent : NSEvent
+@property(nonatomic) NSPoint at;
+@property(nonatomic) CGFloat by;
+@end
+@implementation NTDrivenEvent
+- (NSPoint)locationInWindow {
+  return _at;
+}
+- (CGFloat)magnification {
+  return _by;
+}
+- (CGFloat)scrollingDeltaY {
+  return _by;
+}
+- (BOOL)hasPreciseScrollingDeltas {
+  return NO;
+}
+- (NSEventModifierFlags)modifierFlags {
+  return NSEventModifierFlagCommand;
+}
+@end
+namespace {
 void sayMenu(NSMenu *menu);
 // What a click with the right button offers there, and what of it is grey
 S menuOnLine(const S &rc) {
@@ -1496,7 +1536,23 @@ public:
       return;
     }
     if (v == "ended") return ended(now(), done);
-    if (v == "playing") return playing(std::atof(a[1].c_str()), done);
+    if (v == "playing" || v == "keeps_up") return playing(std::atof(a[1].c_str()), v == "keeps_up", done);
+    if (v == "cover") {
+      static NSWindow *over;
+      if (a[1] == "1") {
+        over = [[NSWindow alloc] initWithContentRect:NSInsetRect(canvas().window.frame, -40, -40)
+                                           styleMask:NSWindowStyleMaskBorderless
+                                             backing:NSBackingStoreBuffered
+                                               defer:NO];
+        over.releasedWhenClosed = NO;
+        over.level              = NSStatusWindowLevel;  // (above what is timed)
+        over.backgroundColor    = NSColor.grayColor;
+        [over orderFrontRegardless];
+      } else
+        [over close], over = nil;
+      after(1.5, [=] { done(canvas().isSeen ? "seen" : "covered"); });
+      return;
+    }
     if (v == "mark_twice") {
       takeFocus();
       after(0.3, [=] {
@@ -1639,7 +1695,7 @@ public:
     if (now() - since > 60) return done("it goes on and on");
     after(0.02, [=] { ended(since, done); });
   }
-  void playing(double seconds, std::function<void(const S &)> done) {
+  void playing(double seconds, bool isTold, std::function<void(const S &)> done) {
     bringForward();
     after(0.7, [=] {
       frames.clear();
@@ -1664,12 +1720,16 @@ public:
         for (size_t i = 1; i < rows->size(); ++i) leftOut += ((*rows)[i] - (*rows)[i - 1] - 1 + count) % count;
         fprintf(stderr, "driver: played %.1f seconds at %g a second: %d frames gone to, %d left out\n", took,
                 timelinePanel().player.playback->rate(), (int)rows->size() - 1, leftOut);
+        const S how = format("%s, %s, %s", canvas().isSeen ? "seen" : "covered",
+                             rows->size() > 3 ? "goes on" : "stands still",
+                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time");
         whole(now(), [=](double ms) {
           after(0.5, [=] {
             isTiming = false;
             putBack();
             report("playing", ms);
-            done("");
+            if (isTold) app()->getCurrentFrame()->setFrame(0);
+            done(isTold ? how : "");
           });
         });
       });
@@ -1968,7 +2028,21 @@ public:
       reply = step.substr(6);
     else if (v == "file")
       file = env("DRIVE_WORK") + "/" + a[1];
-    else if (v == "right")
+    else if (v == "slow")
+      slower = I(1);
+    else if (v == "pinch_line" || v == "wheel_line") {
+      NTTimelinePanel *panel = timelinePanel();
+      NTDrivenEvent *e       = [[NTDrivenEvent alloc] init];
+      const bool isPinch     = v == "pinch_line";
+      e.at                   = [panel.ruler convertPoint:atRuler("numbers", I(2)) toView:nil];
+      e.by                   = std::atof(a[1].c_str()) - (isPinch ? 1 : 0);
+      if (isPinch)
+        [panel.cells magnifyWithEvent:e];
+      else
+        [panel.cells scrollWheel:e];
+      return format("a frame is %g wide; %d is seen at %g", panel.frameWidth, I(2) + 1,
+                    panel.places.x(I(2)) - NSMinX(panel.seen));
+    } else if (v == "right")
       return menuOnLine(a[1]);
     else if (v == "pick")
       return menu(step.substr(5), timelinePanel().rulerMenu);

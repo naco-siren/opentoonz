@@ -1,0 +1,14 @@
+# pictures of the timeline, zoomed
+scene stage_showcase
+current 5 3
+look zoom_usual
+pinch_line 0.45 5
+look zoom_small
+pinch_line 0.1 5
+look zoom_least
+pinch_line 100 5
+look zoom_most
+pinch_line 0.01 5
+dark 1
+look zoom_dark
+dark 0

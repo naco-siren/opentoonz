@@ -630,8 +630,9 @@ struct Driver : QObject {
     popup->close();
     return "";
   }
-  // Until it stops by itself, or so many frames were there
-  QString played(const char *how, int count) {
+  // Until it stops by itself, or so many frames were there. After the fifth of
+  // them a click: on the ruler's numbers or in the cells of the first column
+  QString played(const char *how, int count, const QString &where = "", int clicked = 0) {
     TFrameHandle *f = app()->getCurrentFrame();
     QStringList rows(QString::number(f->getFrame()));
     QEventLoop loop;
@@ -639,6 +640,12 @@ struct Driver : QObject {
     connect(f, &TFrameHandle::frameSwitched, &here, [&] {
       const QString row = QString::number(f->getFrame());
       if (rows.last() != row && !(count && rows.size() >= count)) rows << row;
+      if (!where.isEmpty() && rows.size() == 5) QTimer::singleShot(0, &here, [&] {
+        rows << "click";
+        if (where == "numbers") pointOnRuler({QString::number(clicked)}, PredefinedRect::FRAME_LABEL);
+        else onSheet("XsheetGUI::CellArea", PredefinedRect::CELL_NAME, {QString::number(clicked) + ",0"}, Qt::NoModifier);
+        if (!f->isPlaying()) rows << "stopped";
+      });
       if (count && rows.size() >= count) loop.quit();
     });
     connect(f, &TFrameHandle::isPlayingStatusChanged, &here, [&] { if (!f->isPlaying()) loop.quit(); });
@@ -854,8 +861,8 @@ struct Driver : QObject {
       if (from > to) from = 0, to = sheet()->getFrameCount() - 1;
       if (to < 0 || (I(1) != from && I(1) != to)) return "not an end of it";
       pointOnRuler(a.mid(1), PredefinedRect::PLAY_RANGE);
-    } else if (v == "played") {  // played <once|loop> [<count>]: the rows, one after the other; loop: so many
-      return played(a.value(1) == "loop" ? MI_Loop : MI_Play, I(2));
+    } else if (v == "played") {  // played <once|loop> [<count> [<numbers|cells> <row>]]: the rows, one after the other; loop: so many; a click there on the way
+      return played(a.value(1) == "loop" ? MI_Loop : MI_Play, I(2), a.value(3), I(4));
     } else if (v == "key") {  // key <name> <keys|-> [<text>]
       return key(a.value(1), a.value(2), a.value(3));
     } else if (v == "type") {  // type <text>: a key each

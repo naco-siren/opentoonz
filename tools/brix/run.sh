@@ -41,8 +41,8 @@
 #   NT_EARLIER     the results to compare with, a folder that has cases/ in it;
 #                  else the latest before this one. (Nothing is run here: its
 #                  windows would be in the way of who works at this Mac)
-#   NT_ONLY        for both: only the cases of cases_native/ that have this in
-#                  their names
+#   NT_ONLY        for both and qt: only the cases of cases_native/ or cases/
+#                  that have this in their names
 #   NT_KEEP=1      leaves what was sent there where it is, to be used by hand
 
 {  # read to the end before it starts: an edit during a long run does no harm

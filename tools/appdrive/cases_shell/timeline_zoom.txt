@@ -1,0 +1,24 @@
+# the timeline is zoomed: the slider, two fingers, the wheel
+scene vector_styles
+line
+pinch_line 2 3
+pinch_line 1.02 3
+pinch_line 0.1 0
+line
+wheel_line 3 2
+wheel_line -40 0
+wheel_line 100 0
+ruler_drag 4
+slide Timeline Zoom=1,0
+line
+ruler_drag 3
+cells_drag - 1,1 4,1
+right 2,1
+slide Timeline Zoom=0,1
+line
+ruler_drag 2
+# it is still so when the program is started again
+slide Timeline Zoom=1,0
+again
+scene vector_styles
+line

@@ -48,7 +48,7 @@ newlevel raster r 1 2 3 1
 move 0 0 1 0 - 5,0
   signals column levelSwitched object selection xsheet
   current: row 0 column 0 scene level bg_gradient object Col1 sheet top
-  selection: cells 5,0-6,0
+  selection: cells 0,0-1,0
 undo
   signals cast scene xsheet
   - level r
@@ -317,7 +317,7 @@ pref dragColumns 1
 move 0 0 1 0 - 5,0
   signals column levelSwitched object xsheet
   current: row 0 column 0 scene level bg_gradient object Col1 sheet top
-  selection: cells 5,0-6,0
+  selection: cells 0,0-1,0
 undo
   signals object xsheet*2
   - top col 06
@@ -336,7 +336,7 @@ redo
   top col 06: type 0 name Col7* parent Table see11 lock0 op255 out0 | 8-9:v.1
 move 0 0 1 0 - 9,0
   signals xsheet
-  selection: cells 9,0-10,0
+  selection: cells 0,0-1,0
 undo
   signals object xsheet*2
   - top col 06
@@ -379,7 +379,7 @@ redo
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 9-10:v.3
 move 0 1 3 1 - 0,5
   signals xsheet
-  selection: cells 0,5-3,5
+  selection: cells 0,1-3,1
 undo
   signals levelSwitched object scene*4 xsheet*2
   current: row 0 column 1 scene level v object Col2 sheet top
@@ -497,7 +497,7 @@ redo
   selection: cells 3,0-4,1
 move 0 2 9 2 - 2,6
   signals xsheet
-  selection: cells 2,6-11,6
+  selection: cells 0,2-9,2
 undo
   signals xsheet
   history: 17 of 18 13 Move Level
@@ -552,12 +552,11 @@ redo
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 6:bg_gradient.4 7:- 8:t.2 9:t.3 10:bg_gradient.5 11:bg_gradient.6 12:bg_gradient.7 13:bg_gradient.8 14:- 15:bg_gradient.1 16:bg_gradient.2
 move 0 0 1 0 - 9,0
   signals xsheet
-  selection: cells 9,0-10,0
+  selection: cells 0,0-1,0
 undo
   signals xsheet
   file 06ec9798
   history: 18 of 19 13 Move Level
-  selection: cells 0,0-1,0
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 1:bg_gradient.4 2-7:- 8:t.2 9:t.3 10:bg_gradient.5 11:bg_gradient.6 12:bg_gradient.7 13:bg_gradient.8 14:- 15:bg_gradient.1 16:bg_gradient.2
 redo
   signals xsheet
@@ -591,7 +590,7 @@ redo
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 6-7:v.3 8:- 9:r.1
 move 0 1 3 1 - 0,5
   signals xsheet
-  selection: cells 0,5-3,5
+  selection: cells 0,1-3,1
 undo
   signals levelSwitched scene*4 xsheet
   current: row 0 column 1 scene level r object Col2 sheet top
