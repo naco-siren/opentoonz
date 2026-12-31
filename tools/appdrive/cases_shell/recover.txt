@@ -5,7 +5,7 @@
 # depends on both)
 scene vector_basic
 size 700 500
-look
+middle
 current 0 0
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
 copies
@@ -15,7 +15,7 @@ again
 scene stage_showcase
 answer recover the unsaved=>Recover
 size 700 500
-look
+middle
 copies
 undo
 menu Save
@@ -23,7 +23,7 @@ copies
 again
 scene vector_basic
 size 700 500
-look
+middle
 current 0 0
 press l - -80,-40 -40,-45 0,-60 40,-50
 cells 0 0 2 0
@@ -34,14 +34,14 @@ again
 scene vector_basic
 answer recover the unsaved=>Ask Later
 size 700 500
-look
+middle
 copies
 killed
 again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
-look
+middle
 copies
 file reference_project/scenes/recovered.tnz
 menu Save As…
@@ -55,14 +55,14 @@ again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
-look
+middle
 copies
 killed
 again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
-look
+middle
 file reference_project/scenes/drawn.tnz
 menu Save
 copies
@@ -73,7 +73,7 @@ again
 scene vector_basic
 answer recover the unsaved=>Discard
 size 700 500
-look
+middle
 copies
 press l - -80,-40 -40,-45 0,-60 40,-50
 copy
@@ -82,5 +82,5 @@ menu Close
 again
 scene vector_basic
 size 700 500
-look
+middle
 copies
