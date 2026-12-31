@@ -3,6 +3,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #import "ntcanvasview.h"
+#import "ntexportform.h"
 #import "ntmainview.h"
 #import "ntoptionsbar.h"
 #import "ntpalettepanel.h"
@@ -17,6 +18,7 @@
 #include "engine/ntengine.h"
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
+#include "shell/shellexport.h"
 #include "shell/shellpalette.h"
 #include "shell/shellplayback.h"
 #include "shell/shellrecovery.h"
@@ -388,6 +390,7 @@ struct Shell {
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
   [file addItem:NSMenuItem.separatorItem];
   [self add:@"Scene Settings…" action:@selector(showSceneSettings:) key:@"" flags:0 to:file];
+  [self add:@"Export…" action:@selector(exportScene:) key:@"e" flags:command to:file];
 
   NSMenu *edit = [self addMenu:@"Edit" to:bar];
   [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
@@ -477,6 +480,8 @@ struct Shell {
     const bool isThis = _player.isPlaying && int(_playback->how()) == item.tag;
     item.state        = isThis ? NSControlStateValueOn : NSControlStateValueOff;
     return _playback != nullptr;
+  } else if (item.action == @selector(exportScene:)) {
+    return ShellExport::frameCount(_shell->app) > 0;
   } else if (item.action == @selector(removeMarkers:)) {
     return _playback && !_playback->range().isEmpty();
   } else if (item.action == @selector(toggleOnionSkin:) ||
@@ -742,6 +747,10 @@ struct Shell {
 }
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app {
+  if (_window.attachedSheet) {  // it may be exporting
+    NSBeep();
+    return NSTerminateCancel;
+  }
   return !_shell || _shell->document.mayLeave() ? NSTerminateNow : NSTerminateCancel;
 }
 
@@ -807,7 +816,12 @@ struct Shell {
 - (void)showSceneSettings:(id)sender {
   if (_shell->app.getCurrentTool()->isToolBusy()) return;
   [_player stop];
-  [NTSceneSettings showOn:_window settings:ShellSceneSettings(_shell->app)];
+  [NTSceneSettings showOn:_window settings:ShellSceneSettings(_shell->app) then:nil];
+}
+- (void)exportScene:(id)sender {
+  if (_shell->app.getCurrentTool()->isToolBusy()) return;
+  [_player stop];
+  [NTExportForm showOn:_window app:_shell->app engine:*_shell->engine];
 }
 
 - (void)undoLast:(id)sender {

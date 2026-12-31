@@ -669,6 +669,7 @@ Status RenderJob::Imp::start() {
     } else
       fx.m_frameB = TRasterFxP();
     movie->addFrame(r, fx);
+    if (m_canceled) break;  // by the prepare callback: none is computed
   }
   reportPrepared(frameCount, frameCount, 0);
   writerBackground.job = nullptr;  // until the render ends

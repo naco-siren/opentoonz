@@ -23,6 +23,7 @@
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
 //   remove <name>             a file of the work folder
+//   files <folder>            what is in a folder of the project, hidden files too
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
 //   middle                    from the middle again, as at the start: "size"
@@ -42,6 +43,8 @@
 //                             answer; Return ends what is typed,
 //                             or Escape when it ends in ^[
 //   says <control>            only that
+//   note <name>               what is written there, that cannot be changed
+//   until <control>           waits until it is there, for a minute at most
 //                             (all of these in the form over the window, while
 //                             there is one)
 //   ruler_drag <row>...       down on the timeline's ruler at the first of the
@@ -855,6 +858,18 @@ S said(NSControl *c) {
   return S(c.stringValue.UTF8String);
 }
 
+// What a label says that has a name
+NSTextField *noteOf(NSView *view, NSString *name) {
+  for (NSView *v in view.subviews) {
+    if (v.isHidden) continue;
+    if ([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable &&
+        [v.accessibilityLabel isEqualToString:name])
+      return (NSTextField *)v;
+    if (NSTextField *f = noteOf(v, name)) return f;
+  }
+  return nil;
+}
+
 ShellPalette *palette(NSView *view = nil) {
   for (NSView *v in (view ? view : canvas().window.contentView).subviews)
     if ([v isKindOfClass:NTPalettePanel.class]) return ((NTPalettePanel *)v).palette;
@@ -1597,6 +1612,10 @@ public:
       });
       return;
     }
+    if (v == "until") {
+      waitFor(@(step.substr(6).c_str()), now() + 60, done);
+      return;
+    }
     if (v == "look") {  // (what the program has drawn of itself)
       bringForward();
       // (with all of it drawn, and shown)
@@ -1727,6 +1746,11 @@ public:
     [canvas().window orderBack:nil];
   }
 
+  void waitFor(NSString *name, double until, std::function<void(const S &)> done) {
+    if (controlOf(frontWindow().contentView, name)) return done("");
+    if (now() > until) return done("it does not come");
+    after(0.05, [=] { waitFor(name, until, done); });
+  }
   void resizing(int left, std::function<void(const S &)> done) {
     if (left % 20 == 0) {
       task_vm_info_data_t info;
@@ -2217,7 +2241,16 @@ public:
       timeLine(I(1), I(2));
     else if (v == "says")
       return said(controlOf(frontWindow().contentView, @(step.substr(5).c_str())));
-    else if (v == "size")
+    else if (v == "files") {
+      NSString *folder =
+          @((env("DRIVE_WORK") + "/reference_project/" + a[1]).c_str());
+      NSArray *names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil]
+          sortedArrayUsingSelector:@selector(compare:)];
+      return names.count ? S([names componentsJoinedByString:@" "].UTF8String) : "nothing";
+    } else if (v == "note") {
+      NSTextField *f = noteOf(frontWindow().contentView, @(step.substr(5).c_str()));
+      return f ? S(f.stringValue.UTF8String) : "no such note";
+    } else if (v == "size")
       setSize(NSMakeSize(I(1), I(2)));
     else if (v == "middle")
       lookFromTheMiddle();

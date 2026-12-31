@@ -166,6 +166,7 @@ public:
   bool m_movieType;
   bool m_seqRequired;
   bool m_waitAfterFinish;
+  bool m_isClosed = false;  // the movie, on the thread that wrote its end
   bool m_writeFiles = true;  // false: the frames only go to onFrameRasters()
 
 public:
@@ -749,6 +750,16 @@ void MovieRenderer::Imp::doRenderRasterCompleted(const RenderData &renderData) {
     }
   }
 
+  // A movie that was written frame by frame is closed here: its end takes a
+  // while, and onRenderFinished() is on the main thread.
+  if (m_levelUpdaterA.get() &&
+      m_nextFrameIdxToSave == (int)m_framesToBeRendered.size() &&
+      m_levelUpdaterA->getLevelWriter()->isStreamed()) {
+    m_isClosed = true;
+    m_levelUpdaterA.reset();
+    m_levelUpdaterB.reset();
+  }
+
   m_firstCompletedRaster = false;
 }
 
@@ -882,7 +893,7 @@ void MovieRenderer::Imp::onRenderFailure(const RenderData &renderData,
 
 void MovieRenderer::Imp::onRenderFinished(bool isCanceled) {
   TFilePath levelName(
-      m_levelUpdaterA.get()
+      m_levelUpdaterA.get() || m_isClosed
           ? m_fp
           : TFilePath(::to_wstring(getPreviewName(m_renderSessionId))));
 

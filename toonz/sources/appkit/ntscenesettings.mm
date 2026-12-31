@@ -1,5 +1,6 @@
 #import "ntscenesettings.h"
 
+#import "ntform.h"
 #import "ntstrings.h"
 
 #include <memory>
@@ -13,22 +14,16 @@
   NSButton *_ok;
 }
 
-+ (void)showOn:(NSWindow *)window settings:(const ShellSceneSettings &)settings {
++ (void)showOn:(NSWindow *)window
+      settings:(const ShellSceneSettings &)settings
+          then:(void (^)(void))then {
   NTSceneSettings *form = [[NTSceneSettings alloc] initWithSettings:settings];
   // (the block keeps it for as long as it is there)
   [window beginSheet:form->_sheet
       completionHandler:^(NSModalResponse response) {
         if (response == NSModalResponseOK) [form use];
+        if (then) then();
       }];
-}
-
-- (NSTextField *)numberNamed:(NSString *)name {
-  NSTextField *field       = [NSTextField textFieldWithString:@""];
-  field.alignment          = NSTextAlignmentRight;
-  field.accessibilityLabel = name;
-  field.delegate           = self;
-  [field.widthAnchor constraintEqualToConstant:64].active = YES;
-  return field;
 }
 
 - (instancetype)initWithSettings:(const ShellSceneSettings &)settings {
@@ -44,82 +39,37 @@
   _preset.target             = self;
   _preset.action             = @selector(presetChosen:);
 
-  _width            = [self numberNamed:@"Width"];
-  _height           = [self numberNamed:@"Height"];
-  NSStackView *size = [NSStackView stackViewWithViews:@[
-    _width, [NSTextField labelWithString:@"×"], _height, [NSTextField labelWithString:@"pixels"]
-  ]];
-  size.spacing      = 6;
+  _width           = ntFormField(@"Width", 64, self);
+  _height          = ntFormField(@"Height", 64, self);
+  _width.alignment = _height.alignment = NSTextAlignmentRight;
 
-  _rate                    = [[NSComboBox alloc] initWithFrame:NSZeroRect];
-  _rate.accessibilityLabel = @"Frame Rate";
-  _rate.delegate           = self;
+  _rate                      = [[NSComboBox alloc] initWithFrame:NSZeroRect];
+  _rate.accessibilityLabel   = @"Frame Rate";
+  _rate.delegate             = self;
   _rate.numberOfVisibleItems = ShellSceneSettings::rates().size();
   for (double rate : ShellSceneSettings::rates())
     [_rate addItemWithObjectValue:toNSString(ShellSceneSettings::rateText(rate))];
   [_rate.widthAnchor constraintEqualToConstant:84].active = YES;
-  NSStackView *rate = [NSStackView stackViewWithViews:@[
-    _rate, [NSTextField labelWithString:@"frames per second"]
-  ]];
-  rate.spacing      = 6;
 
-  _note      = [NSTextField wrappingLabelWithString:@""];
-  _note.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-  _note.accessibilityLabel = @"Note";
-  [_note.widthAnchor constraintEqualToConstant:300].active = YES;
-
-  NSGridView *grid = [NSGridView gridViewWithViews:@[
-    @[ [NSTextField labelWithString:@"Size:"], _preset ],
-    @[ NSGridCell.emptyContentView, size ],
-    @[ [NSTextField labelWithString:@"Frame Rate:"], rate ],
+  _note            = ntFormNote(300);
+  NSGridView *grid = ntFormGrid(@[
+    @[ ntFormLabel(@"Size:"), _preset ],
+    @[
+      NSGridCell.emptyContentView,
+      ntFormRow(@[ _width, ntFormLabel(@"×"), _height, ntFormLabel(@"pixels") ])
+    ],
+    @[ ntFormLabel(@"Frame Rate:"), ntFormRow(@[ _rate, ntFormLabel(@"frames per second") ]) ],
     @[ NSGridCell.emptyContentView, _note ],
-  ]];
-  grid.rowSpacing                       = 10;
-  grid.columnSpacing                    = 8;
-  grid.rowAlignment                     = NSGridRowAlignmentFirstBaseline;
-  [grid columnAtIndex:0].xPlacement     = NSGridCellPlacementTrailing;
-  [grid rowAtIndex:3].rowAlignment      = NSGridRowAlignmentNone;
-  // as high with one line as with two
-  [_note.heightAnchor constraintGreaterThanOrEqualToConstant:30].active = YES;
-
-  NSButton *cancel     = [NSButton buttonWithTitle:@"Cancel" target:self action:@selector(cancel:)];
-  cancel.keyEquivalent = @"\033";
-  _ok                  = [NSButton buttonWithTitle:@"OK" target:self action:@selector(ok:)];
-  _ok.keyEquivalent    = @"\r";
-  for (NSButton *button in @[ cancel, _ok ]) {
-    button.accessibilityLabel = button.title;
-    [button.widthAnchor constraintGreaterThanOrEqualToConstant:76].active = YES;
-  }
-  NSStackView *buttons = [NSStackView stackViewWithViews:@[ cancel, _ok ]];
-  buttons.spacing      = 10;
-
-  NSView *around = [[NSView alloc] initWithFrame:NSZeroRect];
-  for (NSView *part in @[ grid, buttons ]) {
-    part.translatesAutoresizingMaskIntoConstraints = NO;
-    [around addSubview:part];
-  }
-  [NSLayoutConstraint activateConstraints:@[
-    [grid.leadingAnchor constraintEqualToAnchor:around.leadingAnchor constant:20],
-    [grid.trailingAnchor constraintEqualToAnchor:around.trailingAnchor constant:-20],
-    [grid.topAnchor constraintEqualToAnchor:around.topAnchor constant:20],
-    [buttons.topAnchor constraintEqualToAnchor:grid.bottomAnchor constant:14],
-    [buttons.trailingAnchor constraintEqualToAnchor:around.trailingAnchor constant:-20],
-    [buttons.bottomAnchor constraintEqualToAnchor:around.bottomAnchor constant:-20],
-  ]];
-
-  _sheet = [[NSWindow alloc] initWithContentRect:NSZeroRect
-                                       styleMask:NSWindowStyleMaskTitled
-                                         backing:NSBackingStoreBuffered
-                                           defer:YES];
-  _sheet.releasedWhenClosed = NO;
-  _sheet.title              = @"Scene Settings";
-  _sheet.contentView        = around;
-  [_sheet setContentSize:around.fittingSize];
+  ]);
+  _ok              = ntFormButton(@"OK", self, @selector(ok:), @"\r");
+  _sheet           = ntFormWindow(
+      @"Scene Settings",
+      ntFormContent(grid, @[ ntFormButton(@"Cancel", self, @selector(cancel:), @"\033"), _ok ]));
   _sheet.initialFirstResponder = _width;
 
   const TDimension now = _settings->size();
-  _width.stringValue  = @(now.lx).stringValue;
-  _height.stringValue = @(now.ly).stringValue;
+  _width.stringValue   = @(now.lx).stringValue;
+  _height.stringValue  = @(now.ly).stringValue;
   _rate.stringValue    = toNSString(ShellSceneSettings::rateText(_settings->rate()));
   [self changed];
   return self;
@@ -145,15 +95,14 @@
   std::size_t chosen  = 0;
   while (chosen < presets.size() && !(isSize && presets[chosen].size == size)) ++chosen;
   [_preset selectItemAtIndex:chosen];
-  _ok.enabled = isSize && isRate;
+  _ok.enabled    = isSize && isRate;
+  NSString *note = @"Drawings stay as they are: only the edges of the picture move.";
   if (!isSize)
-    _note.stringValue = [NSString
-        stringWithFormat:@"The width and the height are 1 to %d pixels.", ShellSceneSettings::MaxSide];
+    note = [NSString stringWithFormat:@"The width and the height are 1 to %d pixels.",
+                                      ShellSceneSettings::MaxSide];
   else if (!isRate)
-    _note.stringValue = @"The frame rate is 1 to 100.";
-  else
-    _note.stringValue = @"Drawings stay as they are: only the edges of the picture move.";
-  _note.textColor = _ok.enabled ? NSColor.secondaryLabelColor : NSColor.systemRedColor;
+    note = @"The frame rate is 1 to 100.";
+  ntSetFormNote(_note, note, !_ok.enabled);
 }
 
 - (void)controlTextDidChange:(NSNotification *)note {
@@ -161,9 +110,7 @@
 }
 // Return is OK in every field, and Escape is Cancel (the list of the rates
 // takes them for itself)
-- (BOOL)control:(NSControl *)control
-               textView:(NSTextView *)text
-    doCommandBySelector:(SEL)command {
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)text doCommandBySelector:(SEL)command {
   if (_rate.isAccessibilityExpanded) return NO;
   if (command == @selector(cancelOperation:)) return [self cancel:nil], YES;
   if (command != @selector(insertNewline:)) return NO;
