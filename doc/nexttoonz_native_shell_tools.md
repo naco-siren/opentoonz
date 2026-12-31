@@ -1545,6 +1545,8 @@ Qt 应用经 ffmpeg 写的 MP4，颜色按标清的办法（BT.601）换算，�
 
 检查：`tests/unit/shell/test_shell_export.cpp`（PNG 与 `tcomposer` 那条路写出来的逐个字节相同，取消、磁盘满、没有权限、已有的文件），`test_shell_movie.mm`（导出的 MP4 和 MOV 读回来），`tools/appdrive/cases_shell/export.txt`（用鼠标和键盘走一遍）。
 
+**外观就照现在这样（所有者，2026-12-30，看过截图）。** 渲染时不用输出设置里的缩小、隔帧这些（已知问题 236），已告诉所有者，没有异议。
+
 **还没有做**：在 Finder 里显示那个按钮没有自动检查；ProRes 的半透明在剪辑软件里对不对（10.3）。
 
 ## 11. 导入：设计（2026-12-30，界面当天由所有者定下，前三步已做）
@@ -1626,6 +1628,8 @@ Qt 应用经 ffmpeg 写的 MP4，颜色按标清的办法（BT.601）换算，�
 ### 11.8 导入的界面（2026-12-30）
 
 （[截图](review/native_shell/step15/README.md)）
+
+**外观就照现在这样（所有者，2026-12-30，看过截图）。**
 
 `toonz/sources/appkit/ntimport.mm`。“File” 菜单的 “Import…”（⌘I），和拖进窗口的文件，走的是同一条路。
 

@@ -10,4 +10,4 @@
 - 选了一串里的一张：“shot0002.png” is one of 3 numbered pictures. Do you want to import all of them? 按钮是 Import All 3、Only This One、Cancel。
 - 有读不了的：“other.tnz” was not imported: files of this kind cannot be read yet. 不止一个时列在一起。
 
-外观和措辞还可以改。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 11.8 节。
+外观就照这样（所有者，2026-12-30）。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 11.8 节。

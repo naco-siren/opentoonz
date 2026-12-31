@@ -8,4 +8,4 @@
 - `4_done.png`：写完了。
 - `5_movie.png`：选了 MP4，写明没有透明；“Scene Settings…” 改了尺寸以后回到这张表单。
 
-外观还可以改。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 10.9 节。
+外观就照这样（所有者，2026-12-30）。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 10.9 节。
