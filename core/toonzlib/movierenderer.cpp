@@ -385,9 +385,12 @@ void MovieRenderer::Imp::addSoundtrack(int r0, int r1, double fps,
 
   double samplePerFrame = snd->getSampleRate() / fps;
 
-  // Extract the useful part of scene soundtrack
-  TSoundTrackP snd1 = snd->extract((TINT32)(r0 * samplePerFrame),
-                                   (TINT32)(r1 * samplePerFrame));
+  // Extract the useful part of scene soundtrack, that of the last frame too
+  // (known issue 238). The end is a sample that belongs to it.
+  const TINT32 first = (TINT32)(r0 * samplePerFrame);
+  const TINT32 count = std::max((TINT32)1,
+                                (TINT32)((r1 - r0 + 1) * samplePerFrame));
+  TSoundTrackP snd1  = snd->extract(first, first + count - 1);
   assert(!m_st);
   if (!m_st) {
     // First, add white sound before the 'from' instant
@@ -397,8 +400,7 @@ void MovieRenderer::Imp::addSoundtrack(int r0, int r1, double fps,
 
   // Then, add the rest
   TINT32 fromSample = m_st->getSampleCount();
-  TINT32 numSample =
-      std::max(TINT32((r1 - r0 + 1) * samplePerFrame), snd1->getSampleCount());
+  TINT32 numSample  = std::max(count, snd1->getSampleCount());
 
   m_st = TSop::insertBlank(m_st, fromSample, numSample + m_whiteSample);
   m_st->copy(snd1, TINT32(fromSample + m_whiteSample));

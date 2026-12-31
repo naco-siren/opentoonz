@@ -24,6 +24,8 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | | 105 | gcc 编的版本的画面，与 clang 相同 | — |
 | | 153 | 矢量关卡上的 artContour，缩放比例超过约 1.4 时不再截平 | — |
 | | 223 | 转圈的表达式取默认值（原来程序崩溃） | — |
+| | 237 | 小数帧率的影片里声音的位置 | — |
+| | 238 | 影片最后一帧的声音（原来是静音） | — |
 | 文件与读写 | 2 | 读出的带引号的路径 | — |
 | | 28 | 读出的非 ASCII 文字 | — |
 | | 68、138 | 存出的字节（先后、历史说明），读回不变 | `fix-138-history` |
@@ -288,6 +290,8 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 234 | 导入图片和画，Qt 应用 `toonz/sources/toonz/iocommand.cpp`（`ResourceImportDialog`、`loadResources()`）；原生壳 `toonz/sources/appkit/ntimport.mm`、`core/shell/shellimport.cpp` | **两个应用不同，所有者 2026-12-30 定；Qt 应用不改。** 原生壳一律把文件抄进工程，不问，Qt 应用问 “Import” 还是 “Load”。原生壳里图片的一个像素就是摄像机的一个像素，Qt 应用照文件里写的每英寸像素数，所以同一张图在两边导入，大小可以不同。选中一串里的一张时，原生壳问要整串还是一张，Qt 应用总是整串。照片里记着相机是横是竖，原生壳转正了存成 PNG，Qt 应用不看，照片横着。存下来的场景在两边看到的相同：每英寸像素数写在场景里，Qt 应用照着用。 | [设计 11.1](nexttoonz_native_shell_tools.md)；`tools/appdrive/cases_native/import.txt` |
 | 235 | 不会写某种视频的程序存场景，`core/toonzlib/outputproperties.cpp`（`getFileFormatProperties()`） | **已修（2026-12-30）。** Qt 应用给 `mp4`、`webm`、`gif` 选的质量、缩放等存在场景里。原生壳没有这些写出器，打开再存，选项就没有了。现在没有这种写出器、或它没有选项时，场景里原来的留着。 | `shell.ShellExportTest.TheQtApplicationsMovieOptionsStayInTheScene` |
 | 236 | 导出时用输出设置里的哪些，`core/shell/shellexport.cpp`；Qt 应用 `toonz/sources/toonz/rendercommand.cpp` | **两个应用不同，已告诉所有者，没有异议（2026-12-30）；Qt 应用不改。** 场景的输出设置里有缩小、隔帧、时间伸缩、双眼、逐列渲染时，Qt 应用和 `tcomposer` 照做，原生壳每帧导出一张、与摄像机一样大。原因是壳里看不见也改不了这些，表单上写的尺寸和长度得是真的。场景里的值不动。 | `shell.ShellExportTest.EachFrameOnceAndAsLargeAsTheCamera` |
+| 237 | 小数帧率的影片里声音的位置，`core/toonzlib/include/toonz/txsheet.h`（`TXsheet::SoundProperties::m_frameRate`） | **已修复（2026-12-30，`wip/phase3-sound`），改变小数帧率的影片里的声音。** 混声音时帧率存成整数，23.976 当成 23，每一帧的声音因此长了，不从第 1 帧开始的声音越往后越晚。在旧代码上量的，第 240 帧处：23.976 晚 0.425 秒，29.97 晚 0.268 秒，12.5 晚 0.8 秒；现在差不到两个样本。整数帧率不变。Qt 应用、`tcomposer` 和原生壳写影片都走这里，Qt 应用渲染完的预览窗也是。上游的代码相同。 | 读代码时发现，写测试证实：`SoundFrameRate.ASoundIsAtTheTimeOfItsFrame` |
+| 238 | 影片最后一帧没有声音，`core/toonzlib/movierenderer.cpp`（`addSoundtrack()`） | **已修复（2026-12-30，`wip/phase3-sound`），改变所有带声音的影片。** 从场景里取声音时少算了一帧，影片最后一帧（只导出一段时是那一段的最后一帧）是静音。现在有声音；影片的长度、别的样本不变。上游的代码相同。 | 写壳的播放时发现：`shell.ShellMovie.EveryFrameHasItsSound`，旧代码上第 8 帧（共 8 帧）最响是 0 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

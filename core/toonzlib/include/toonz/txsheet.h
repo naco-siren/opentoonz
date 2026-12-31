@@ -136,7 +136,7 @@ public:
   public:
     int m_fromFrame;
     int m_toFrame;
-    int m_frameRate;
+    double m_frameRate;  // -1: the sounds' own
     bool m_isPreview;
     // false: for a file (a rendered movie, an exported sound track), in the
     // scene's format; true: for the default output device, in the format

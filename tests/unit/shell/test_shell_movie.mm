@@ -524,6 +524,23 @@ TEST_F(ShellMovie, TheSoundIsLateByTheClapperboard) {
   EXPECT_EQ(wrong, 0);
 }
 
+// The tone goes on through all of the frames, the last one as well
+TEST_F(ShellMovie, EveryFrameHasItsSound) {
+  NEEDS_PRORES();
+  render("sound_column", m_dir / "a.mov");
+  const Movie m = read(m_dir / "a.mov");
+  ASSERT_GT(m.frames.size(), 1u);
+  const double perFrame = m.soundRate * m.duration / m.frames.size();
+  for (size_t f = 0; f < m.frames.size(); ++f) {
+    int loudest = 0;
+    // (the middle half of it)
+    for (size_t i = size_t((f + 0.25) * perFrame); i < size_t((f + 0.75) * perFrame); ++i)
+      if (i * m.soundChannels < m.sound.size())
+        loudest = std::max(loudest, std::abs(m.sound[i * m.soundChannels]));
+    EXPECT_GT(loudest, 1000) << "frame " << f + 1 << " of " << m.frames.size();
+  }
+}
+
 // What the form lets through (ShellExport::isSizeGood()) is written
 TEST_F(ShellMovie, TheSmallestAndTheLargestAreWritten) {
 #if TARGET_OS_SIMULATOR

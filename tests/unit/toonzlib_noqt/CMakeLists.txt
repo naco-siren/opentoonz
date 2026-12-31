@@ -34,6 +34,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_renderframes.cpp
     ../toonzlib/test_scrub_player.cpp
     ../toonzlib/test_sound_column_cells.cpp
+    ../toonzlib/test_sound_frame_rate.cpp
     ../toonzlib/test_stroke_style_canvas.cpp
     ../toonzlib/test_style_canvas.cpp
     ../toonzlib/test_style_changed_undo.cpp
