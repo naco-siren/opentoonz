@@ -32,9 +32,6 @@
 
 #include <QList>
 
-#include <boost/xpressive/xpressive_static.hpp>
-#include <boost/xpressive/regex_actions.hpp>
-
 namespace {
 // reference : columncommand.cpp
 bool canRemoveFx(const std::set<TFx*>& leaves, TFx* fx) {
@@ -87,45 +84,6 @@ QSet<TXsheet*> getAllXsheets() {
       TApp::instance()->getCurrentScene()->getScene()->getTopXsheet();
   gatherXsheets(topXsheet, ret);
   return ret;
-}
-
-static QList<QList<std::string>> objExprPhrases = {
-    {"table", "tab"},   // Table
-    {"col"},            // Column
-    {"cam", "camera"},  // Camera
-    {"peg", "pegbar"},  // Pegbar
-    {}                  // Spline and others
-};
-
-int getObjTypeIndex(TStageObjectId id) {
-  if (id.isTable())
-    return 0;
-  else if (id.isColumn())
-    return 1;
-  else if (id.isCamera())
-    return 2;
-  else if (id.isPegbar())
-    return 3;
-  else
-    return 4;
-}
-
-int getPhraseCount(TStageObjectId id) {
-  return objExprPhrases[getObjTypeIndex(id)].count();
-}
-
-std::string getPhrase(TStageObjectId id, int index = 0) {
-  if (getPhraseCount(id) <= index) index = 0;
-
-  std::string indexStr =
-      (id.isTable()) ? "" : std::to_string(id.getIndex() + 1);
-  // including period to avoid misunderstanding "col10" as "col1"
-  return objExprPhrases[getObjTypeIndex(id)][index] + indexStr + ".";
-}
-
-std::string getPhrase(TFx* fx) {
-  QString fxIdStr = QString::fromStdWString(toLower(fx->getFxId()));
-  return "fx." + fxIdStr.toStdString() + ".";
 }
 
 }  // namespace
@@ -472,9 +430,8 @@ void ExpressionReferenceManager::onChange(const TParamChange& change) {
 //-----------------------------------------------------------------------------
 
 void ExpressionReferenceManager::replaceExpressionTexts(
-    TDoubleParam* curve, const std::map<std::string, std::string> replaceMap,
-    TXsheet* xsh) {
-  if (touchInfo(curve, xsh).ignored() || replaceMap.empty()) {
+    TDoubleParam* curve, const ExpressionNames& names, TXsheet* xsh) {
+  if (touchInfo(curve, xsh).ignored() || names.empty()) {
     for (int kIndex = 0; kIndex < curve->getKeyframeCount(); kIndex++) {
       TDoubleKeyframe keyframe = curve->getKeyframe(kIndex);
       if (keyframe.m_type != TDoubleKeyframe::Expression &&
@@ -503,10 +460,6 @@ void ExpressionReferenceManager::replaceExpressionTexts(
     return;
   }
 
-  boost::xpressive::local<std::string const*> pstr;
-  const boost::xpressive::sregex rx =
-      (boost::xpressive::a1 = replaceMap)[pstr = &boost::xpressive::a1];
-
   for (int kIndex = 0; kIndex < curve->getKeyframeCount(); kIndex++) {
     TDoubleKeyframe keyframe = curve->getKeyframe(kIndex);
 
@@ -516,19 +469,8 @@ void ExpressionReferenceManager::replaceExpressionTexts(
 
     // replace expression
     QString expr       = QString::fromStdString(keyframe.m_expressionText);
-    QStringList list   = expr.split('"');
-    bool isStringToken = false;
-    for (QString& partialExp : list) {
-      if (isStringToken) continue;
-      isStringToken = !isStringToken;
-
-      std::string partialExpStr = partialExp.toStdString();
-      std::string replacedStr =
-          boost::xpressive::regex_replace(partialExpStr, rx, *pstr);
-      partialExp = QString::fromStdString(replacedStr);
-    }
-
-    QString newExpr = list.join('"');
+    QString newExpr    = QString::fromStdString(
+        renameReferences(keyframe.m_expressionText, names));
 
     m_blockParamChange = true;
     KeyframeSetter setter(curve, kIndex, false);
@@ -796,7 +738,7 @@ void ExpressionReferenceManager::transferReference(
   // columns.
   QMap<int, int> colIdReplaceTable;
   QMap<TDoubleParam*, TDoubleParam*> curveReplaceTable;
-  std::map<std::string, std::string> exprReplaceTable;
+  ExpressionNames names;
 
   bool sameXSheet = (fromXsh == toXsh);
 
@@ -812,10 +754,7 @@ void ExpressionReferenceManager::transferReference(
       colIdReplaceTable.insert(fromId.getIndex(), toId.getIndex());
     // register expression texts replacement table ( register only if the
     // phrases will be changed )
-    if (fromId != toId) {
-      for (int ph = 0; ph < getPhraseCount(fromId); ph++)
-        exprReplaceTable[getPhrase(fromId, ph)] = getPhrase(toId, ph);
-    }
+    if (fromId != toId) names.objects[fromId] = toId;
     if (sameXSheet) {
       // the parameter pointers are already swapped when moving columns in the
       // same xsheet curveReplaceTable will be used just for parameter list to
@@ -860,7 +799,8 @@ void ExpressionReferenceManager::transferReference(
       toFxParams.insert(toFx, QList<TDoubleParam*>());
       // register expression texts replacement table
       if (fromFx->getFxId() != toFx->getFxId())
-        exprReplaceTable[getPhrase(fromFx)] = getPhrase(toFx);
+        names.fxs[::to_string(toLower(fromFx->getFxId()))] =
+            ::to_string(toLower(toFx->getFxId()));
     }
   }
   if (!fromFxParams.isEmpty() && !toFxParams.isEmpty()) {
@@ -898,7 +838,6 @@ void ExpressionReferenceManager::transferReference(
   // 2. transfer reference information from fromXsh to toXsh by using tables
   // QMap<int, int> colIdReplaceTable;
   // QMap<TDoubleParam*, TDoubleParam*> curveReplaceTable;
-  // std::map<std::string, std::string> exprReplaceTable;
   QSet<TDoubleParam*> insertedCurves;
   for (auto itr = info(fromXsh).begin(); itr != info(fromXsh).end(); itr++) {
     TDoubleParam* fromParam = itr->first;
@@ -988,7 +927,7 @@ void ExpressionReferenceManager::transferReference(
     m_model->refreshData(TApp::instance()->getCurrentXsheet()->getXsheet());
 
   // 3. replace the expression texts
-  for (auto ic : insertedCurves) replaceExpressionTexts(ic, exprReplaceTable);
+  for (auto ic : insertedCurves) replaceExpressionTexts(ic, names);
 }
 
 //----------------------------------------------------------------------------

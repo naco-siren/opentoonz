@@ -220,6 +220,10 @@ void sheetState(State &s, const QString &where, TXsheet *x) {
       }
     }
     s[where + QString(" col %1").arg(c, 2, 10, QChar('0'))] = l;
+    TDoubleParam *y = o ? o->getParam(TStageObject::T_Y) : nullptr;
+    if (y && y->getKeyframeCount() && y->getKeyframe(0).m_type == TDoubleKeyframe::Expression)
+      s[where + QString(" col %1 expression").arg(c, 2, 10, QChar('0'))] =
+          QString::fromStdString(y->getKeyframe(0).m_expressionText);
   }
 }
 

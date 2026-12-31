@@ -17,6 +17,7 @@ START
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
