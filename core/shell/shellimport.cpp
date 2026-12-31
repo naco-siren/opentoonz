@@ -142,6 +142,70 @@ FILE *open(const fs::path &path, bool isNew) {
 #endif
 }
 
+// How a camera was held: 1 to 8, as Exif has it, 1 being upright. The readers
+// of pictures know nothing of it.
+int orientationOf(const TFilePath &file) {
+  FILE *in = open(toFs(file), false);
+  if (!in) return 1;
+  std::vector<unsigned char> d(256 * 1024);  // it is near the beginning
+  d.resize(std::fread(d.data(), 1, d.size(), in));
+  std::fclose(in);
+  const auto big = [&](std::size_t at) { return d[at] << 8 | d[at + 1]; };
+  if (d.size() < 4 || big(0) != 0xffd8) return 1;
+  for (std::size_t at = 2; at + 4 <= d.size() && d[at] == 0xff;) {
+    const int mark = d[at + 1];
+    if (mark == 0xda) break;  // the picture itself
+    const std::size_t size = big(at + 2);
+    std::size_t tiff       = at + 4 + 6;
+    const std::size_t end  = std::min(at + 2 + size, d.size());
+    if (mark == 0xe1 && tiff + 8 <= end &&
+        std::equal(&d[at + 4], &d[at + 10], "Exif\0")) {
+      const bool isLittle = d[tiff] == 'I';
+      const auto two      = [&](std::size_t i) -> std::size_t {
+        return isLittle ? d[i] | d[i + 1] << 8 : d[i] << 8 | d[i + 1];
+      };
+      const std::size_t offset = isLittle ? two(tiff + 4) | two(tiff + 6) << 16
+                                          : two(tiff + 4) << 16 | two(tiff + 6);
+      if (offset > end - tiff || end - tiff - offset < 2) return 1;
+      std::size_t entry = tiff + offset + 2;
+      for (std::size_t n = two(tiff + offset); n > 0 && entry + 12 <= end;
+           --n, entry += 12)
+        if (two(entry) == 0x0112) {
+          const std::size_t value = two(entry + 8);
+          return value >= 1 && value <= 8 ? int(value) : 1;
+        }
+      return 1;
+    }
+    at += 2 + std::max<std::size_t>(size, 2);
+  }
+  return 1;
+}
+
+// Upright what a camera held like that has taken
+TRaster32P upright(const TRaster32P &from, int orientation) {
+  const int lx = from->getLx(), ly = from->getLy();
+  const bool isOnItsSide = orientation >= 5;
+  TRaster32P to(isOnItsSide ? ly : lx, isOnItsSide ? lx : ly);
+  from->lock();
+  to->lock();
+  for (int y = 0; y < to->getLy(); ++y) {
+    TPixel32 *pixel = to->pixels(to->getLy() - 1 - y);  // y down from here on
+    for (int x = 0; x < to->getLx(); ++x) {
+      int fx = isOnItsSide ? y : x, fy = isOnItsSide ? x : y;
+      if (orientation == 2 || orientation == 3 || orientation == 7 ||
+          orientation == 8)
+        fx = lx - 1 - fx;
+      if (orientation == 3 || orientation == 4 || orientation == 6 ||
+          orientation == 7)
+        fy = ly - 1 - fy;
+      *pixel++ = from->pixels(ly - 1 - fy)[fx];
+    }
+  }
+  to->unlock();
+  from->unlock();
+  return to;
+}
+
 using Problem = ShellImport::Problem;
 
 // One level: what is copied where
@@ -150,10 +214,27 @@ struct Job {
   std::wstring name, type;
   std::vector<std::pair<TFilePath, TFilePath>> files;  // from, to
   std::size_t drawings = 0;                            // of the files, first
-  TFilePath level;  // the path it is loaded by
+  std::vector<int> orientations;  // of these, if one of them is not upright
+  TFilePath level;                // the path it is loaded by
   // by the other thread:
   std::vector<TFilePath> made;
   bool isBad = false;
+
+  // Photos of which one has to be turned are written as another kind of file:
+  // as they are once more, a JPEG would lose something of all of them
+  void findOrientations() {
+    if (type != L"jpg" && type != L"jpeg") return;
+    std::vector<int> all;
+    for (std::size_t i = 0; i < drawings; ++i)
+      all.push_back(orientationOf(files[i].first));
+    if (std::all_of(all.begin(), all.end(), [](int o) { return o == 1; }))
+      return;
+    orientations = all;
+    type         = L"png";
+    level        = level.withType("png");
+    for (std::size_t i = 0; i < drawings; ++i)
+      files[i].second = files[i].second.withType("png");
+  }
 
   void remove() {
     std::error_code e;
@@ -288,6 +369,8 @@ public:
   void copyAll();
   bool copy(Job &job, const TFilePath &from, const TFilePath &to,
             std::vector<char> &buffer);
+  bool turn(Job &job, const TFilePath &from, const TFilePath &to,
+            int orientation);
 
   TXshSimpleLevel *load(Job &job);
 };
@@ -449,10 +532,45 @@ bool ShellImport::Imp::copy(Job &job, const TFilePath &from,
   return !m_isCancelled;
 }
 
+bool ShellImport::Imp::turn(Job &job, const TFilePath &from,
+                            const TFilePath &to, int orientation) {
+  std::error_code e;
+  const std::uintmax_t size = fs::file_size(toFs(from), e);
+  TRasterImageP photo;
+  try {
+    photo = TImageReader(from).load();
+  } catch (...) {
+  }
+  TRaster32P pixels = photo ? photo->getRaster() : TRasterP();
+  if (!pixels) {
+    m_copyProblems.push_back({from, Problem::CannotRead});
+    return false;
+  }
+  if (m_isCancelled) return false;
+  job.made.push_back(to);
+  int error = m_check ? m_check() : 0;
+  if (!error) try {
+      TImageWriter(to).save(TRasterImageP(upright(pixels, orientation)));
+    } catch (...) {
+      error = EIO;
+    }
+  // (the writer does not say that the disk is full)
+  const fs::space_info space = fs::space(toFs(to.getParentDir()), e);
+  if (!e && space.available < (1u << 20)) error = ENOSPC;
+  if (!e) m_done += size;
+  if (error) {
+    m_copyProblems.push_back(
+        {from, error == ENOSPC ? Problem::DiskFull : Problem::CannotWrite});
+    return false;
+  }
+  return !m_isCancelled;
+}
+
 void ShellImport::Imp::copyAll() {
   std::vector<char> buffer(1 << 20);
   bool isFull = false;
   for (Job &job : m_jobs) {
+    job.findOrientations();
     for (std::size_t i = 0; i < job.files.size() && !job.isBad; ++i) {
       const auto &file = job.files[i];
       std::error_code e;
@@ -460,7 +578,9 @@ void ShellImport::Imp::copyAll() {
       if (isFull) {
         m_copyProblems.push_back({job.chosen, Problem::DiskFull});
         job.isBad = true;
-      } else if (!copy(job, file.first, file.second, buffer)) {
+      } else if (!(i < job.orientations.size()
+                       ? turn(job, file.first, file.second, job.orientations[i])
+                       : copy(job, file.first, file.second, buffer))) {
         job.isBad = true;
         isFull    = !m_copyProblems.empty() &&
                     m_copyProblems.back().reason == Problem::DiskFull;

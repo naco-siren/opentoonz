@@ -989,6 +989,23 @@ struct Driver : QObject {
       args.convertPolicy = IoCmd::LoadResourceArguments::ConvertPolicy::NEVER;
       args.expose        = true;
       return QString::number(IoCmd::loadResources(args, false));
+    } else if (v == "import") {  // import <file of the work folder>...: a copy of it in the project; of a sequence all
+      IoCmd::LoadResourceArguments args;
+      for (const QString &f : a.mid(1)) {
+        TFilePath path((env("DRIVE_WORK") + "/" + f).toStdWString());
+        if (path.getDots() == "..") path = path.withFrame(TFrameId::EMPTY_FRAME);
+        args.resourceDatas.push_back(path);
+      }
+      args.importPolicy  = IoCmd::LoadResourceArguments::IMPORT;
+      args.renamePolicy  = IoCmd::LoadResourceArguments::RenamePolicy::NEVER;
+      args.convertPolicy = IoCmd::LoadResourceArguments::ConvertPolicy::NEVER;
+      args.expose        = true;
+      IoCmd::loadResources(args, false);
+      return "";
+    } else if (v == "duplicate") {  // duplicate <file> <as>: of the work folder, or a folder
+      const QString work = env("DRIVE_WORK") + "/";
+      QDir().mkpath(QFileInfo(work + a.value(2)).path());
+      return QFile::copy(work + a.value(1), work + a.value(2)) ? "" : "not copied";
     } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
       CommandManager::instance()->execute(MI_NewLevel);
       LevelCreatePopup *p = nullptr;

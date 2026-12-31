@@ -366,6 +366,65 @@ TEST_F(ShellImportTest, CancelledNothingIsLeft) {
   EXPECT_EQ(xsheet()->getColumnCount(), 0);
 }
 
+// The corners of what a camera saved, and where they are when it is upright
+TEST_F(ShellImportTest, APhotoTakenWithATurnedCameraIsUpright) {
+  const TPixel32 red(230, 0, 0), green(0, 200, 0), blue(0, 0, 230),
+      white(255, 255, 255);
+  const auto photo = [&](const std::string &name, int orientation,
+                         bool isLittle) {
+    TRaster32P ras(64, 32);
+    for (int y = 0; y < 32; ++y)
+      for (int x = 0; x < 64; ++x)
+        ras->pixels(y)[x] =
+            y >= 16 ? (x < 32 ? red : green) : (x < 32 ? blue : white);
+    TImageWriterP(path(outside / "plain.jpg"))->save(TRasterImageP(ras));
+    std::ifstream in(outside / "plain.jpg", std::ios::binary);
+    std::string all((std::istreambuf_iterator<char>(in)),
+                    std::istreambuf_iterator<char>());
+    const char o     = char(orientation);
+    std::string tiff = isLittle
+                           ? std::string("II*\0\x08\0\0\0\x01\0", 10) +
+                                 std::string("\x12\x01\x03\0\x01\0\0\0", 8) +
+                                 o + std::string("\0\0\0", 3)
+                           : std::string("MM\0*\0\0\0\x08\0\x01", 10) +
+                                 std::string("\x01\x12\0\x03\0\0\0\x01\0", 9) +
+                                 o + std::string("\0\0", 2);
+    tiff             = std::string("Exif\0\0", 6) + tiff + std::string(4, '\0');
+    const std::string mark =
+        std::string("\xff\xe1\0", 3) + char(tiff.size() + 2) + tiff;
+    return text(name, all.substr(0, 2) + mark + all.substr(2));
+  };
+  const auto corners = [&](const std::wstring &name) {
+    TRasterImageP image =
+        level(name)->getFrame(level(name)->getFirstFid(), false);
+    TRaster32P ras  = image->getRaster();
+    std::string all = std::to_string(ras->getLx()) + " ";
+    for (int y : {ras->getLy() - 5, 4})
+      for (int x : {4, ras->getLx() - 5}) {
+        const TPixel32 p = ras->pixels(y)[x];
+        all += p.r > 128 ? (p.g > 128 ? 'W' : 'R') : p.g > 128 ? 'G' : 'B';
+      }
+    return all;
+  };
+  const char *expected[] = {"64 RGBW", "64 GRWB", "64 WBGR", "64 BWRG",
+                            "32 RBGW", "32 BRWG", "32 WGBR", "32 GWRB"};
+  for (int o = 1; o <= 8; ++o) {
+    const std::string name = "photo" + std::string(1, char('a' + o));
+    ASSERT_TRUE(bring({photo(name + ".jpg", o, o % 2)}));
+    EXPECT_EQ(corners(::to_wstring(name)), expected[o - 1]) << o;
+    // what is upright is the file as it was
+    EXPECT_TRUE(fs::exists(pictures / (name + (o == 1 ? ".jpg" : ".png"))));
+    history()->undo();
+  }
+  // of several all are of one kind
+  photo("trip.0001.jpg", 1, true);
+  ASSERT_TRUE(bring({photo("trip.0002.jpg", 6, false)}));
+  EXPECT_TRUE(fs::exists(pictures / "trip.0001.png"));
+  EXPECT_TRUE(fs::exists(pictures / "trip.0002.png"));
+  EXPECT_FALSE(fs::exists(pictures / "trip.0001.jpg"));
+  EXPECT_EQ(level(L"trip")->getFrameCount(), 2);
+}
+
 TEST_F(ShellImportTest, AFullDiskKeepsWhatWasDone) {
   const TFilePath a = png("a.png");
   png("shot.0001.png"), png("shot.0002.png");

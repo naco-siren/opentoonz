@@ -4,6 +4,7 @@
 
 #import "ntcanvasview.h"
 #import "ntexportform.h"
+#import "ntimport.h"
 #import "ntmainview.h"
 #import "ntoptionsbar.h"
 #import "ntpalettepanel.h"
@@ -231,6 +232,9 @@ struct Shell {
 
 }  // namespace
 
+@interface NTAppDelegate () <NTImporting>
+@end
+
 @implementation NTAppDelegate {
   std::unique_ptr<Shell> _shell;
   std::unique_ptr<ShellToolOptions> _options;
@@ -389,6 +393,7 @@ struct Shell {
   [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
   [file addItem:NSMenuItem.separatorItem];
+  [self add:@"Import…" action:@selector(importFiles:) key:@"i" flags:command to:file];
   [self add:@"Scene Settings…" action:@selector(showSceneSettings:) key:@"" flags:0 to:file];
   [self add:@"Export…" action:@selector(exportScene:) key:@"e" flags:command to:file];
 
@@ -538,6 +543,7 @@ struct Shell {
   _canvas.stepColumn = ^(int by) {
     [me stepColumn:by];
   };
+  _canvas.importing             = self;
   _shell->viewportHost.view = _canvas;
   _shell->viewportHost.tellSlow = ^(const std::vector<int> &columns) {
     [me columnsAreSlow:columns];
@@ -566,7 +572,8 @@ struct Shell {
   DocumentHost *host = &_shell->documentHost;
   _shell->app.setAsker(
       [host](const std::wstring &question) { return host->askToContinue(question); });
-  _timelinePanel.layers = _layers.get();
+  _timelinePanel.importing = self;
+  _timelinePanel.layers    = _layers.get();
   _timelinePanel.typed  = ^{
     [me leaveOptions];
   };
@@ -817,6 +824,29 @@ struct Shell {
   if (_shell->app.getCurrentTool()->isToolBusy()) return;
   [_player stop];
   [NTSceneSettings showOn:_window settings:ShellSceneSettings(_shell->app) then:nil];
+}
+- (void)importFiles:(id)sender {
+  if (![self mayImport]) return;
+  [_player stop];
+  [NTImport chooseOn:_window app:_shell->app];
+}
+- (BOOL)mayImport {
+  return _shell && !_window.attachedSheet && !NSApp.modalWindow &&
+         !_shell->app.getCurrentTool()->isToolBusy();
+}
+// After the drop is over: whoever it came from waits for that, and there may be
+// something to ask
+- (void)importDropped:(NSArray<NSURL *> *)files {
+  NTAppDelegate *__weak me = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [me importNow:files];
+  });
+}
+- (void)importNow:(NSArray<NSURL *> *)files {
+  if (![self mayImport]) return;
+  [NSApp activateIgnoringOtherApps:YES];
+  [_player stop];
+  [NTImport take:files on:_window app:_shell->app];
 }
 - (void)exportScene:(id)sender {
   if (_shell->app.getCurrentTool()->isToolBusy()) return;

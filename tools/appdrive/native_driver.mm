@@ -5,7 +5,7 @@
 // words. native.py puts the two logs side by side. Compiled by it into a
 // library that is loaded into the program; nothing of it is in the program.
 //
-//   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
+//   import, duplicate, scene, current, tool, option, pref, press, hover, double, key, undo, redo,
 //   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
 //   newlevel, newdefault, cells, columns, movecolumns, namecolumn, expression,
 //   extend, move, point, grab, toggle, lock, flip, do (the commands that the
@@ -22,7 +22,14 @@
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
+//                             (several, for a panel that takes them)
 //   remove <name>             a file of the work folder
+//   carry canvas|<row>,<column> <file>...
+//                             the same with the Mac's own pointer (brix)
+//   grow <file> <megabytes>   so large, with nothing behind what it was
+//   drop canvas|<row>,<column> <file>...
+//                             files of the work folder, dragged from elsewhere;
+//                             "over" instead of "drop": not let go of
 //   files <folder>            what is in a folder of the project, hidden files too
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
@@ -507,6 +514,22 @@ S hit(const S &name, const S &keys) {
   return "";
 }
 
+// The Mac's own pointer, held down from the first of the places to the last
+void handAlong(const std::vector<CGPoint> &way, int pause) {
+  std::thread([way, pause] {
+    const auto send = [pause](CGEventType type, CGPoint at) {
+      CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
+      CGEventPost(kCGHIDEventTap, e);
+      CFRelease(e);
+      usleep(pause);
+    };
+    send(kCGEventMouseMoved, way[0]);
+    send(kCGEventLeftMouseDown, way[0]);
+    for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
+    send(kCGEventLeftMouseUp, way.back());
+  }).detach();
+}
+
 NSWindow *besideWindow();
 NSWindow *frontWindow();
 void look(const S &name) {
@@ -793,6 +816,19 @@ NSURL *answerURL(id, SEL) {
   return [NSURL fileURLWithPath:@(f.c_str())];
 }
 
+NSArray<NSURL *> *filesOf(const S &names) {  // of the work folder
+  NSMutableArray<NSURL *> *urls = [NSMutableArray array];
+  std::istringstream in(names);
+  for (S name; in >> name;)
+    [urls addObject:[NSURL fileURLWithPath:@((env("DRIVE_WORK") + "/" + name).c_str())]];
+  return urls;
+}
+NSArray<NSURL *> *answerURLs(id, SEL) {
+  const S f = file.substr(env("DRIVE_WORK").size() + 1);
+  file.clear();
+  return filesOf(f);
+}
+
 NSMenuItem *itemOf(NSMenu *menu, NSString *title) {
   for (NSMenuItem *i in menu.itemArray) {
     if ([i.title isEqualToString:title]) return i;
@@ -979,18 +1015,7 @@ S use(NSControl *c, const S &how, const S &what) {
                                         toView:nil]];
       way.push_back(CGPointMake(p.x, high - p.y));
     }
-    std::thread([way] {
-      const auto send = [](CGEventType type, CGPoint at) {
-        CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
-        CGEventPost(kCGHIDEventTap, e);
-        CFRelease(e);
-        usleep(30000);
-      };
-      send(kCGEventMouseMoved, way[0]);
-      send(kCGEventLeftMouseDown, way[0]);
-      for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
-      send(kCGEventLeftMouseUp, way.back());
-    }).detach();
+    handAlong(way, 30000);
   } else if (how == "slide") {
     if (![c isKindOfClass:NSSlider.class]) return "no slider";
     const double from = std::atof(what.c_str()), to = std::atof(what.c_str() + what.find(',') + 1);
@@ -1207,6 +1232,143 @@ S onLine(const std::vector<S> &a, bool isHeld = false) {
   return NSEventModifierFlagCommand;
 }
 @end
+// Files that come over the window
+@interface NTDrivenDrag : NSObject <NSDraggingInfo>
+@property(nonatomic) NSPoint draggingLocation;
+@property(nonatomic) NSPasteboard *draggingPasteboard;
+@property NSDraggingFormation draggingFormation;
+@property BOOL animatesToDestination;
+@property NSInteger numberOfValidItemsForDrop;
+@end
+@implementation NTDrivenDrag
+- (NSWindow *)draggingDestinationWindow {
+  return canvas().window;
+}
+- (NSDragOperation)draggingSourceOperationMask {
+  return NSDragOperationCopy | NSDragOperationGeneric;
+}
+- (NSPoint)draggedImageLocation {
+  return _draggingLocation;
+}
+- (NSImage *)draggedImage {
+  return nil;
+}
+- (id)draggingSource {
+  return nil;
+}
+- (NSInteger)draggingSequenceNumber {
+  return 1;
+}
+- (void)slideDraggedImageTo:(NSPoint)point {
+}
+- (NSArray<NSString *> *)namesOfPromisedFilesDroppedAtDestination:(NSURL *)url {
+  return nil;
+}
+- (NSSpringLoadingHighlight)springLoadingHighlight {
+  return NSSpringLoadingHighlightNone;
+}
+- (void)resetSpringLoading {
+}
+- (void)enumerateDraggingItemsWithOptions:(NSDraggingItemEnumerationOptions)options
+                                  forView:(NSView *)view
+                                  classes:(NSArray<Class> *)classes
+                            searchOptions:(NSDictionary<NSPasteboardReadingOptionKey, id> *)search
+                               usingBlock:(void (^)(NSDraggingItem *, NSInteger, BOOL *))block {
+}
+@end
+// Something beside the window that files can be dragged from
+@interface NTDrivenFiles : NSView <NSDraggingSource>
+@property(nonatomic) NSArray<NSURL *> *files;
+@end
+@implementation NTDrivenFiles
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+  return YES;
+}
+- (void)mouseDown:(NSEvent *)event {
+  NSMutableArray<NSDraggingItem *> *items = [NSMutableArray array];
+  for (NSURL *file in _files) {
+    NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:file];
+    [item setDraggingFrame:NSMakeRect(4, 4, 32, 32) contents:[NSWorkspace.sharedWorkspace iconForFile:file.path]];
+    [items addObject:item];
+  }
+  [self beginDraggingSessionWithItems:items event:event source:self];
+}
+- (NSDragOperation)draggingSession:(NSDraggingSession *)session
+    sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
+  // (let go of beside the window they would be copied to the desktop)
+  return context == NSDraggingContextWithinApplication ? NSDragOperationCopy : NSDragOperationNone;
+}
+- (void)draggingSession:(NSDraggingSession *)session endedAtPoint:(NSPoint)point operation:(NSDragOperation)operation {
+  say(operation == NSDragOperationCopy ? "  it took them" : "  it did not take them");
+  [self.window orderOut:nil];
+}
+@end
+namespace {
+// Null: it is not seen
+NSView *viewAt(const S &where, NSPoint &at) {
+  NTTimelinePanel *panel = timelinePanel();
+  NSView *on             = canvas();
+  at                     = NSMakePoint(NSMidX(on.bounds), NSMidY(on.bounds));
+  int row = 0, column = 0;
+  if (std::sscanf(where.c_str(), "%d,%d", &row, &column) == 2) {
+    on                               = panel.cells;
+    const ShellTimelineLayout places = panel.places;
+    at = NSMakePoint(places.x(row) + places.frameWidth / 2, places.y(column) + places.layerHeight / 2);
+    if (!NSPointInRect(at, panel.seen)) return nil;
+  }
+  return on;
+}
+S carryFiles(const S &where, const S &names) {
+  NSPoint at;
+  NSView *on = viewAt(where, at);
+  if (!on) return "not seen there";
+  static NSWindow *window;
+  const NSRect ours = canvas().window.frame;
+  window            = [[NSWindow alloc] initWithContentRect:NSMakeRect(NSMaxX(ours) - 60, NSMaxY(ours) - 140, 40, 40)
+                                        styleMask:NSWindowStyleMaskBorderless
+                                          backing:NSBackingStoreBuffered
+                                            defer:NO];
+  window.releasedWhenClosed = NO;
+  window.level              = NSFloatingWindowLevel;
+  NTDrivenFiles *files      = [[NTDrivenFiles alloc] initWithFrame:NSMakeRect(0, 0, 40, 40)];
+  files.files               = filesOf(names);
+  window.contentView        = files;
+  [window orderFront:nil];
+  const CGFloat high = NSScreen.screens[0].frame.size.height;
+  const NSPoint to = [on.window convertPointToScreen:[on convertPoint:at toView:nil]], from = NSMakePoint(NSMidX(window.frame), NSMidY(window.frame));
+  std::vector<CGPoint> way;
+  for (int i = 0; i <= 24; ++i) {
+    const double t = std::min(1., i / 16.);
+    way.push_back(CGPointMake(from.x + t * (to.x - from.x), high - (from.y + t * (to.y - from.y))));
+  }
+  handAlong(way, 40000);
+  return "";
+}
+S dropFiles(const S &where, const S &names, bool isDropped) {
+  NTTimelinePanel *panel = timelinePanel();
+  NSPoint at;
+  NSView *on = viewAt(where, at);
+  if (!on) return "not seen there";
+  static NTDrivenDrag *drag;
+  if (!drag) drag = [[NTDrivenDrag alloc] init];
+  drag.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+  [drag.draggingPasteboard writeObjects:filesOf(names)];
+  drag.draggingLocation = [on convertPoint:at toView:nil];
+  if (![on.registeredDraggedTypes containsObject:NSPasteboardTypeFileURL]) return "takes no files";
+  NSDragOperation what = [on draggingEntered:drag];
+  // (what a view does not have itself asks a drag of the system's)
+  const bool isOnCells = on != canvas();
+  if (isOnCells) what = [on draggingUpdated:drag];
+  if (what == NSDragOperationNone) {
+    if (isOnCells) [on draggingExited:drag];
+    return "not taken";
+  }
+  if (!isDropped) return "";
+  const BOOL isDone = [on performDragOperation:drag];
+  if (isOnCells) [on draggingEnded:drag];
+  return isDone ? "" : "not done";
+}
+}  // namespace
 namespace {
 void sayMenu(NSMenu *menu);
 // What a click with the right button offers there, and what of it is grey
@@ -1611,6 +1773,24 @@ public:
         });
       });
       return;
+    }
+    if (v == "import") {
+      const S error = dropFiles("canvas", step.substr(7), true);
+      if (!error.empty()) return done(error);
+      return after(0.8, [=] { done(""); });
+    }
+    if (v == "carry") {
+      takeFocus();
+      return after(0.5, [=] {
+        const S error = carryFiles(a[1], step.substr(v.size() + a[1].size() + 2));
+        if (!error.empty()) return done(error);
+        after(3, [=] { done(""); });
+      });
+    }
+    if (v == "drop" || v == "over") {
+      const S error = dropFiles(a[1], step.substr(v.size() + a[1].size() + 2), v == "drop");
+      if (!error.empty()) return done(error);
+      return after(0.8, [=] { done(""); });
     }
     if (v == "until") {
       waitFor(@(step.substr(6).c_str()), now() + 60, done);
@@ -2190,7 +2370,15 @@ public:
     else if (v == "reply")
       reply = step.substr(6);
     else if (v == "file")
-      file = env("DRIVE_WORK") + "/" + a[1];
+      file = env("DRIVE_WORK") + "/" + step.substr(5);
+    else if (v == "duplicate") {
+      NSString *from = @((env("DRIVE_WORK") + "/" + a[1]).c_str()), *to = @((env("DRIVE_WORK") + "/" + a[2]).c_str());
+      [NSFileManager.defaultManager createDirectoryAtPath:to.stringByDeletingLastPathComponent
+                              withIntermediateDirectories:YES attributes:nil error:nil];
+      return [NSFileManager.defaultManager copyItemAtPath:from toPath:to error:nil] ? "" : "not copied";
+    }
+    else if (v == "grow")
+      return truncate((env("DRIVE_WORK") + "/" + a[1]).c_str(), off_t(I(2)) << 20) ? "not there" : "";
     else if (v == "slow")
       slower = I(1);
     else if (v == "pinch_line" || v == "wheel_line") {
@@ -2316,6 +2504,7 @@ void stayBehind() {
   for (Class c : {objc_getClass("NSSavePanel"), objc_getClass("NSOpenPanel")}) {
     class_replaceMethod(c, @selector(runModal), (IMP)answerPanel, "q@:");
     class_replaceMethod(c, @selector(URL), (IMP)answerURL, "@@:");
+    if (c == NSOpenPanel.class) class_replaceMethod(c, @selector(URLs), (IMP)answerURLs, "@@:");
   }
   Class app      = objc_getClass("NSApplication");
   Method p       = class_getInstanceMethod(app, @selector(setActivationPolicy:));

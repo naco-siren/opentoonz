@@ -9,6 +9,7 @@ set(HEADERS
     nticons.h
     ntexportform.h
     ntform.h
+    ntimport.h
     ntmainview.h
     ntonionopacity.h
     ntoptionsbar.h
@@ -33,6 +34,7 @@ set(SOURCES
     nticons.mm
     ntexportform.mm
     ntform.mm
+    ntimport.mm
     ntmainview.mm
     ntonionopacity.mm
     ntoptionsbar.mm

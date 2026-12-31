@@ -1,0 +1,191 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0001.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0002.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0003.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/one.png
+duplicate reference_project/drawings/vec_wave.pli away/wave.pli
+duplicate reference_project/scenes/vector_basic.tnz away/other.tnz
+duplicate reference_project/scenes away/folder
+current 2 0
+  current: row 2 column 0 scene level vec_circle object Col1 sheet top
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a3013674 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+menu Import…
+  ASKED for a file to open
+file away/one.png
+menu Import…
+  ASKED for a file to open
+  current: row 2 column 1 scene level one object Col2 sheet top
+  file 3dab6cbf
+  history: 1 of 1 0 Load Level  one
+  level one: type 34 path +extras/one.png dirty 0 | -=r320x180-a5c59cc9
+  scene: dirty 1
+  top: columns 2 frames 8
+  top col 01: type 0 | one.-
+undo
+  - level one
+  - top col 01
+  current: row 2 column 1 scene level none object Col2 sheet top
+  file d394dbbd
+  history: 0 of 1 
+  top: columns 1 frames 8
+redo
+  current: row 2 column 1 scene level one object Col2 sheet top
+  file 3dab6cbf
+  history: 1 of 1 0 Load Level  one
+  level one: type 34 path +extras/one.png dirty 0 | -=r320x180-a5c59cc9
+  top: columns 2 frames 8
+  top col 01: type 0 | one.-
+file away/shot0002.png
+menu Import…
+  ASKED for a file to open
+  ASKED “shot0002.png” is one of 3 numbered pictures. Do you want to import all of them? | All of them become one layer, with a picture for each frame. [Import All 3][Only This One][Cancel]
+  current: row 2 column 2 scene level shot object Col3 sheet top
+  file 725fe5b6
+  history: 2 of 2 0 Load Level  shot
+  level shot: type 34 path +extras/shot..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-a5c59cc9 3=r320x180-a5c59cc9
+  top: columns 3 frames 8
+  top col 02: type 0 | shot.1 shot.2 shot.3
+files extras
+  returned fx_sweep.txt one.png scenes.xml shot.0001.png shot.0002.png shot.0003.png texture_seq.0001.png texture_seq.0002.png texture_seq.0003.png texture_seq.0004.png texture_seq.0005.png texture_seq.0006.png texture_seq.0007.png texture_seq.0008.png tone_440hz.wav vector_styles.txt
+undo
+  - level shot
+  - top col 02
+  current: row 2 column 2 scene level none object Col3 sheet top
+  file 3dab6cbf
+  history: 1 of 2 0 Load Level  one
+  top: columns 2 frames 8
+reply Only This One
+file away/shot0002.png
+menu Import…
+  ASKED for a file to open
+  ASKED “shot0002.png” is one of 3 numbered pictures. Do you want to import all of them? | All of them become one layer, with a picture for each frame. [Import All 3][Only This One][Cancel]
+  current: row 2 column 2 scene level shot0002 object Col3 sheet top
+  file 2ab239e6
+  history: 2 of 2 0 Load Level  shot0002
+  level shot0002: type 34 path +extras/shot0002.png dirty 0 | -=r320x180-a5c59cc9
+  top: columns 3 frames 8
+  top col 02: type 0 | shot0002.-
+undo
+  - level shot0002
+  current: row 2 column 2 scene level none object Col3 sheet top
+  file 3dab6cbf
+  history: 1 of 2 0 Load Level  one
+  top col 02: type 0 |
+reply Cancel
+file away/shot0002.png
+menu Import…
+  ASKED for a file to open
+  ASKED “shot0002.png” is one of 3 numbered pictures. Do you want to import all of them? | All of them become one layer, with a picture for each frame. [Import All 3][Only This One][Cancel]
+over 5,1 away/wave.pli
+look import_over
+drop 5,1 away/wave.pli
+  current: row 5 column 1 scene level wave object Col2 sheet top
+  file de8df003
+  history: 2 of 2 0 Load Level  wave
+  level wave: type 10 path +drawings/wave.pli dirty 0 | 1=v2-1b4e27c2 2=v2-b458ba1c 3=v2-7fcb746e 4=v2-939785af 5=v2-61475a54 6=v2-caaa348d 7=v2-16fcc070 8=v2-b6b88c01
+  top: columns 3 frames 13
+  top col 01: type 0 | one.- - - wave.1 wave.2 wave.3 wave.4 wave.5 wave.6 wave.7 wave.8
+undo
+  - level wave
+  current: row 5 column 1 scene level none object Col2 sheet top
+  file 3dab6cbf
+  history: 1 of 2 0 Load Level  one
+  top: columns 3 frames 8
+  top col 01: type 0 | one.-
+drop 3,4 away/one.png away/wave.pli away/other.tnz
+  ASKED “other.tnz” was not imported: files of this kind cannot be read yet. |  [OK]
+  current: row 3 column 4 scene level wave-2 object Col5 sheet top
+  file d5a8fc27
+  history: 2 of 2 0 Load Level  wave-2  etc..
+  level one-2: type 34 path +extras/one-2.png dirty 0 | -=r320x180-a5c59cc9
+  level wave-2: type 10 path +drawings/wave-2.pli dirty 0 | 1=v2-1b4e27c2 2=v2-b458ba1c 3=v2-7fcb746e 4=v2-939785af 5=v2-61475a54 6=v2-caaa348d 7=v2-16fcc070 8=v2-b6b88c01
+  top: columns 5 frames 11
+  top col 03: type 0 | one-2.-
+  top col 04: type 0 | wave-2.1 wave-2.2 wave-2.3 wave-2.4 wave-2.5 wave-2.6 wave-2.7 wave-2.8
+undo
+  - level one-2
+  - level wave-2
+  - top col 04
+  current: row 3 column 4 scene level none object Col5 sheet top
+  file 3dab6cbf
+  history: 1 of 2 0 Load Level  one
+  top: columns 4 frames 8
+  top col 03: type 0 |
+current 1 1
+  current: row 1 column 1 scene level none object Col2 sheet top
+drop canvas away/one.png
+  current: row 1 column 1 scene level one-3 object Col2 sheet top
+  file af541422
+  history: 2 of 2 0 Load Level  one-3
+  level one-3: type 34 path +extras/one-3.png dirty 0 | -=r320x180-a5c59cc9
+  top col 01: type 0 | one-3.- one.-
+drop canvas away/other.tnz
+  returned not taken
+drop canvas away/folder
+  returned not taken
+drop canvas away/one.png away/folder away/other.tnz
+  ASKED 2 files were not imported. | “folder” was not imported: it is a folder. “other.tnz” was not imported: files of this kind cannot be read yet. [OK]
+  current: row 1 column 2 scene level one-4 object Col3 sheet top
+  file 6579fbc0
+  history: 3 of 3 0 Load Level  one-4
+  level one-4: type 34 path +extras/one-4.png dirty 0 | -=r320x180-a5c59cc9
+  top: columns 5 frames 8
+  top col 02: type 0 | one-4.-
+  top col 04: type 0 |
+carry 6,1 away/wave.pli
+  it took them
+  current: row 6 column 1 scene level wave-3 object Col2 sheet top
+  file c062acda
+  history: 4 of 4 0 Load Level  wave-3
+  level wave-3: type 10 path +drawings/wave-3.pli dirty 0 | 1=v2-1b4e27c2 2=v2-b458ba1c 3=v2-7fcb746e 4=v2-939785af 5=v2-61475a54 6=v2-caaa348d 7=v2-16fcc070 8=v2-b6b88c01
+  top: columns 5 frames 14
+  top col 01: type 0 | one-3.- one.- - - - wave-3.1 wave-3.2 wave-3.3 wave-3.4 wave-3.5 wave-3.6 wave-3.7 wave-3.8
+undo
+  - level wave-3
+  current: row 6 column 1 scene level none object Col2 sheet top
+  file 6579fbc0
+  history: 3 of 4 0 Load Level  one-4
+  top: columns 5 frames 8
+  top col 01: type 0 | one-3.- one.-
+carry canvas away/wave.pli
+  it took them
+  current: row 6 column 1 scene level wave-4 object Col2 sheet top
+  file ba57bbaf
+  history: 4 of 4 0 Load Level  wave-4
+  level wave-4: type 10 path +drawings/wave-4.pli dirty 0 | 1=v2-1b4e27c2 2=v2-b458ba1c 3=v2-7fcb746e 4=v2-939785af 5=v2-61475a54 6=v2-caaa348d 7=v2-16fcc070 8=v2-b6b88c01
+  top: columns 5 frames 14
+  top col 01: type 0 | one-3.- one.- - - - wave-4.1 wave-4.2 wave-4.3 wave-4.4 wave-4.5 wave-4.6 wave-4.7 wave-4.8
+undo
+  - level wave-4
+  current: row 6 column 1 scene level none object Col2 sheet top
+  file 6579fbc0
+  history: 3 of 4 0 Load Level  one-4
+  top: columns 5 frames 8
+  top col 01: type 0 | one-3.- one.-
+carry canvas away/other.tnz
+  it did not take them
+duplicate reference_project/drawings/bg_gradient.0001.png away/large.png
+grow away/large.png 3000
+file away/large.png
+menu Import…
+  ASKED for a file to open
+until Cancel
+look import_copying
+menu Import…
+  returned disabled
+click Cancel
+  returned no such control
+files extras
+  returned fx_sweep.txt one-2.png one-3.png one-4.png one.png scenes.xml shot.0001.png shot.0002.png shot.0003.png shot0002.png texture_seq.0001.png texture_seq.0002.png texture_seq.0003.png texture_seq.0004.png texture_seq.0005.png texture_seq.0006.png texture_seq.0007.png texture_seq.0008.png tone_440hz.wav vector_styles.txt
+files drawings
+  returned animated_palette_pli.pli animated_palette_pli_cmapped.pli animated_palette_tlv.tlv animated_palette_tlv.tpl animated_palette_tlv_aa.tlv animated_palette_tlv_aa.tpl arm.0001.mesh arm.pli bg_gradient.0001.png bg_gradient.0002.png bg_gradient.0003.png bg_gradient.0004.png bg_gradient.0005.png bg_gradient.0006.png bg_gradient.0007.png bg_gradient.0008.png card_back.0001.png card_main.0001.png card_ref.0001.png card_tz.tlv card_tz.tpl scenes.xml texture_sequence_tlv.tlv texture_sequence_tlv.tpl tz_rect.tlv tz_rect.tpl vec_bar.pli vec_blurred.pli vec_circle.pli vec_cm_areas.pli vec_cm_calligraphic.pli vec_cm_filter.pli vec_cm_outborder.pli vec_dot.pli vec_glow.pli vec_markers.pli vec_square.pli vec_styles.pli vec_sub.pli vec_wave.pli wave-2.pli wave-3.pli wave-4.pli wave.pli
+DONE

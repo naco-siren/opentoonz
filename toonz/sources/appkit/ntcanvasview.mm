@@ -115,7 +115,22 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
                                          NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
                                    owner:self
                                 userInfo:nil]];
+  [self registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]];
   return self;
+}
+
+//------------------------------------------------------------------------------
+// Files from elsewhere: to the current cell
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)drag {
+  return _importing.mayImport && [NTImport filesOf:drag] ? NSDragOperationCopy
+                                                         : NSDragOperationNone;
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)drag {
+  NSArray<NSURL *> *files = [NTImport filesOf:drag];
+  if (!files || !_importing.mayImport) return NO;
+  [_importing importDropped:files];
+  return YES;
 }
 
 //------------------------------------------------------------------------------
