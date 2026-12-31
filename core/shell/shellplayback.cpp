@@ -87,7 +87,7 @@ void ShellPlayback::tick(double now) {
   int steps = int(std::floor(late / every + 1e-6));
   if (steps <= 0) return;
   m_since += steps * every;
-  if (late > 1 + every) {  // it was held up: on from here
+  if (late > 1 + every && m_late == Late::Forgiven) {  // on from here
     steps   = 1;
     m_since = now;
   }

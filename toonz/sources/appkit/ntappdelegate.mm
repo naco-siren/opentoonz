@@ -22,6 +22,7 @@
 #include "shell/shellexport.h"
 #include "shell/shellpalette.h"
 #include "shell/shellplayback.h"
+#include "shell/shellsound.h"
 #include "shell/shellrecovery.h"
 #include "shell/shelltext.h"
 #include "shell/shellcommands.h"
@@ -38,6 +39,7 @@
 #include "tmessage.h"
 #include "ttextservice.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <atomic>
 #include <iterator>
@@ -244,6 +246,7 @@ struct Shell {
   std::unique_ptr<ShellCommands> _commands;
   std::unique_ptr<ShellOnionSkin> _onionSkin;
   std::unique_ptr<ShellPlayback> _playback;
+  std::unique_ptr<ShellSound> _sound;
   NTPlayer *_player;
   NSString *_sceneToOpen;
   NSWindow *_window;
@@ -594,6 +597,11 @@ struct Shell {
   _playback.reset(new ShellPlayback(_shell->app, [line] { [line playbackChanged]; }));
   _player                  = [[NTPlayer alloc] initWithCanvas:_canvas];
   _player.playback         = _playback.get();
+  // (a program that tries this one out makes it silent)
+  const char *volume = std::getenv("NEXTTOONZ_VOLUME");
+  _sound.reset(new ShellSound(_shell->app, *_playback,
+                              newSystemSoundOutput(volume ? std::atof(volume) : 1)));
+  _player.sound = _sound.get();
   _timelinePanel.player    = _player;
   NSMenu *ruler            = [[NSMenu alloc] initWithTitle:@"Frames"];
   [self add:@"Set Start Marker" action:@selector(setStartMarker:) key:@"" flags:0 to:ruler];
@@ -769,6 +777,8 @@ struct Shell {
   _palettePanel.palette = nullptr;
   _palette.reset();
   _player.playback = nullptr;
+  _player.sound    = nullptr;
+  _sound.reset();
   [_timelinePanel playbackChanged];
   _playback.reset();
   _timelinePanel.onionSkin = nullptr;

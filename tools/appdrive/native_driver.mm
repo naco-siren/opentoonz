@@ -2043,6 +2043,15 @@ public:
     if (now() - since > 60) return done("it goes on and on");
     after(0.02, [=] { ended(since, done); });
   }
+  // (from an output whose volume is 0)
+  void heardAt(double start, std::shared_ptr<double> heard) {
+    NTPlayer *player = timelinePanel().player;
+    if (!player.isPlaying || !player.sound) return;
+    if (player.sound->isSounding() && !player.sound->isWaiting())
+      *heard = now() - start;
+    else
+      after(0.002, [=] { heardAt(start, heard); });
+  }
   void playing(double seconds, bool isTold, std::function<void(const S &)> done) {
     bringForward();
     after(0.7, [=] {
@@ -2059,8 +2068,14 @@ public:
         turns.push_back({lastEvent = now()});
       });
       [timelinePanel().player play:ShellPlayback::How::Loop];
+      const double called = now() - start;
+      const auto heard    = std::make_shared<double>(-1);
+      heardAt(start, heard);
       after(seconds, [=] {
-        const double took = now() - start;
+        const double took     = now() - start;
+        const bool isSounding = timelinePanel().player.sound && timelinePanel().player.sound->isSounding();
+        fprintf(stderr, "driver: play returned after %.1f ms; %s\n", 1000 * called,
+                *heard < 0 ? "no sound was heard" : format("the sound is heard after %.0f ms", 1000 * *heard).c_str());
         [timelinePanel().player stop];
         app()->getCurrentFrame()->removeListener(listener);
         const int count = std::max(1, scene()->getFrameCount());
@@ -2068,9 +2083,10 @@ public:
         for (size_t i = 1; i < rows->size(); ++i) leftOut += ((*rows)[i] - (*rows)[i - 1] - 1 + count) % count;
         fprintf(stderr, "driver: played %.1f seconds at %g a second: %d frames gone to, %d left out\n", took,
                 timelinePanel().player.playback->rate(), (int)rows->size() - 1, leftOut);
-        const S how = format("%s, %s, %s", canvas().isSeen ? "seen" : "covered",
+        const S how = format("%s, %s, %s%s", canvas().isSeen ? "seen" : "covered",
                              rows->size() > 3 ? "goes on" : "stands still",
-                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time");
+                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time",
+                             isSounding ? ", sounds" : "");
         whole(now(), [=](double ms) {
           after(0.5, [=] {
             isTiming = false;
@@ -2556,6 +2572,8 @@ __attribute__((constructor)) void start() {
   if (env("DRIVE_STEPS").empty()) return;
   out = fopen(getenv("DRIVE_LOG"), "w");
   if (!out) return;
+  // the Mac this runs on is in somebody's home
+  setenv("NEXTTOONZ_VOLUME", "0", 1);
   stayBehind();
   // (not here: what is global is made after this)
   [NSNotificationCenter.defaultCenter

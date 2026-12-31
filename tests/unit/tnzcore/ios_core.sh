@@ -307,7 +307,8 @@ ios_compile cxx "$ios_out/core" "$ios_flags_file" "${ios_cxx_files[@]}" || retur
 # and what is written with the system's frameworks, Objective-C++
 cp "$ios_flags_file" "$ios_out/apple.flags"
 echo '-fobjc-arc' >> "$ios_out/apple.flags"
-ios_apple_files=("$ios_core"/shell/shellmovie_apple.mm)
+ios_apple_files=("$ios_core"/shell/shellmovie_apple.mm
+                 "$ios_core"/shell/shellsound_apple.mm)
 ios_compile cxx "$ios_out/apple" "$ios_out/apple.flags" "${ios_apple_files[@]}" || return 1
 touch "$ios_out/.stamp"
 

@@ -36,10 +36,12 @@ set(SOURCES
     shellplayback.cpp
     shellrecovery.cpp
     shellscenesettings.cpp
+    shellsound.cpp
     shelltext.cpp
     shelltimeline.cpp
     shelltooloptions.cpp
     shellviewport.cpp
+    shellwaveform.cpp
 )
 
 add_library(tnzshell SHARED ${HEADERS} ${SOURCES})
@@ -48,8 +50,8 @@ add_library(tnzshell SHARED ${HEADERS} ${SOURCES})
 # tests/unit/tnzcore/ios_core.sh)
 if(BUILD_ENV_APPLE)
     target_sources(tnzshell PRIVATE
-        include/shell/shellmovie.h shellmovie_apple.mm)
-    set_source_files_properties(shellmovie_apple.mm PROPERTIES
+        include/shell/shellmovie.h shellmovie_apple.mm shellsound_apple.mm)
+    set_source_files_properties(shellmovie_apple.mm shellsound_apple.mm PROPERTIES
         COMPILE_OPTIONS -fobjc-arc)
     target_link_libraries(tnzshell
         "-framework AVFoundation" "-framework CoreMedia"
