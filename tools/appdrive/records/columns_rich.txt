@@ -17,6 +17,7 @@ START
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -34,6 +35,7 @@ columns 0
   selection: columns 0
 do MI_Clear
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 0 scene level vec_markers object Col1 sheet top
   file 4aa6db43
@@ -47,6 +49,7 @@ do MI_Clear
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -61,6 +64,7 @@ do MI_Clear
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 05 expression
   current: row 0 column 0 scene level  object Col1 sheet top
   file d4f749d8
   history: 0 of 1
@@ -72,6 +76,7 @@ undo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -86,6 +91,7 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 0 scene level vec_markers object Col1 sheet top
   file 4aa6db43
@@ -97,6 +103,7 @@ redo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -113,6 +120,7 @@ columns 0
   selection: columns 0
 do MI_Insert
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 0 scene level none object Col1 sheet top
   file fc504363
   history: 2 of 2 13 Insert Column :  Col1
@@ -124,6 +132,7 @@ do MI_Insert
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -138,6 +147,7 @@ do MI_Insert
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 0 scene level vec_markers object Col1 sheet top
   file 4aa6db43
@@ -149,6 +159,7 @@ undo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -163,6 +174,7 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 0 scene level none object Col1 sheet top
   file fc504363
   history: 2 of 2 13 Insert Column :  Col1
@@ -174,6 +186,7 @@ redo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -192,6 +205,7 @@ columns 2
   selection: columns 2
 do MI_Clear
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file e9651e46
   history: 3 of 3 13 Delete Column :  Col3
@@ -201,6 +215,7 @@ do MI_Clear
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -215,6 +230,7 @@ do MI_Clear
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 05 expression
   file fc504363
   history: 2 of 3 13 Insert Column :  Col1
   top: columns 19 frames 12
@@ -223,6 +239,7 @@ undo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -237,6 +254,7 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file e9651e46
   history: 3 of 3 13 Delete Column :  Col3
@@ -245,6 +263,7 @@ redo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -261,6 +280,7 @@ columns 2
   selection: columns 2
 do MI_Insert
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 2 scene level none object Col3 sheet top
   file 517fd0e8
   history: 4 of 4 13 Insert Column :  Col3
@@ -270,6 +290,7 @@ do MI_Insert
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -284,6 +305,7 @@ do MI_Insert
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 2 scene level vec_markers object Col3 sheet top
   file e9651e46
@@ -293,6 +315,7 @@ undo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -307,6 +330,7 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 2 scene level none object Col3 sheet top
   file 517fd0e8
   history: 4 of 4 13 Insert Column :  Col3
@@ -316,6 +340,7 @@ redo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -334,6 +359,7 @@ columns 4
   selection: columns 4
 do MI_Clear
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 614f7372
   history: 5 of 5 13 Delete Column :  Col5
@@ -341,6 +367,7 @@ do MI_Clear
   top: columns 18 frames 12
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -355,12 +382,14 @@ do MI_Clear
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 05 expression
   file 517fd0e8
   history: 4 of 5 13 Insert Column :  Col3
   top: columns 19 frames 12
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -375,12 +404,14 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 614f7372
   history: 5 of 5 13 Delete Column :  Col5
   top: columns 18 frames 12
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -397,6 +428,7 @@ columns 4
   selection: columns 4
 do MI_Insert
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 4 scene level none object Col5 sheet top
   file 132586f0
   history: 6 of 6 13 Insert Column :  Col5
@@ -404,6 +436,7 @@ do MI_Insert
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -418,6 +451,7 @@ do MI_Insert
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 4 scene level vec_markers object Col5 sheet top
   file 614f7372
@@ -425,6 +459,7 @@ undo
   top: columns 18 frames 12
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -439,6 +474,7 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 4 scene level none object Col5 sheet top
   file 132586f0
   history: 6 of 6 13 Insert Column :  Col5
@@ -446,6 +482,7 @@ redo
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -470,6 +507,7 @@ columns 0
   selection: columns 0
 do MI_Paste
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   current: row 0 column 0 scene level vec_markers object Col1 sheet top
   file 285d6af4
   history: 7 of 7 13 Paste Column :  Col1, Col2, Col3
@@ -484,6 +522,7 @@ do MI_Paste
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -498,6 +537,7 @@ do MI_Paste
   top col 21: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object xsheet
+  - top col 09 expression
   - top col 19
   - top col 20
   - top col 21
@@ -512,6 +552,7 @@ undo
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -526,6 +567,7 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   current: row 0 column 0 scene level vec_markers object Col1 sheet top
   file 285d6af4
   history: 7 of 7 13 Paste Column :  Col1, Col2, Col3
@@ -540,6 +582,7 @@ redo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -558,6 +601,7 @@ columns 2 3
   selection: columns 2 3
 do MI_Cut
   signals object xsheet
+  - top col 09 expression
   - top col 20
   - top col 21
   file 82f74e3b
@@ -568,6 +612,7 @@ do MI_Cut
   top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -582,6 +627,7 @@ do MI_Cut
   top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 07 expression
   file 285d6af4
   history: 7 of 8 13 Paste Column :  Col1, Col2, Col3
   top: columns 22 frames 12
@@ -591,6 +637,7 @@ undo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -605,6 +652,7 @@ undo
   top col 21: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 09 expression
   - top col 20
   - top col 21
   file 82f74e3b
@@ -614,6 +662,7 @@ redo
   top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -632,6 +681,7 @@ columns 5
   selection: columns 5
 do MI_PasteAbove
   signals object xsheet
+  - top col 07 expression
   file b3d67400
   history: 9 of 9 13 Paste Column :  Col7, Col8
   top: columns 22 frames 12
@@ -639,6 +689,7 @@ do MI_PasteAbove
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -653,6 +704,7 @@ do MI_PasteAbove
   top col 21: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 09 expression
   - top col 20
   - top col 21
   file 82f74e3b
@@ -660,6 +712,7 @@ undo
   top: columns 20 frames 12
   top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -674,6 +727,7 @@ undo
   top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 07 expression
   file b3d67400
   history: 9 of 9 13 Paste Column :  Col7, Col8
   top: columns 22 frames 12
@@ -681,6 +735,7 @@ redo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -731,6 +786,7 @@ undo
   top col 02: type 0 name y_linear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
 undo
   signals object xsheet
+  - top col 09 expression
   - top col 20
   - top col 21
   file 82f74e3b
@@ -738,6 +794,7 @@ undo
   top: columns 20 frames 12
   top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -752,6 +809,7 @@ undo
   top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 07 expression
   file 285d6af4
   history: 7 of 10 13 Paste Column :  Col1, Col2, Col3
   top: columns 22 frames 12
@@ -761,6 +819,7 @@ undo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -775,6 +834,7 @@ undo
   top col 21: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object xsheet
+  - top col 09 expression
   - top col 19
   - top col 20
   - top col 21
@@ -789,6 +849,7 @@ undo
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -803,12 +864,14 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 614f7372
   history: 5 of 10 13 Delete Column :  Col5
   top: columns 18 frames 12
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -823,12 +886,14 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 05 expression
   file 517fd0e8
   history: 4 of 10 13 Insert Column :  Col3
   top: columns 19 frames 12
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -843,6 +908,7 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   - top col 18
   current: row 0 column 2 scene level vec_markers object Col3 sheet top
   file e9651e46
@@ -852,6 +918,7 @@ undo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -866,6 +933,7 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 05 expression
   file fc504363
   history: 2 of 10 13 Insert Column :  Col1
   top: columns 19 frames 12
@@ -874,6 +942,7 @@ undo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -888,6 +957,7 @@ undo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 4aa6db43
   history: 1 of 10 13 Delete Column :  Col1
@@ -898,6 +968,7 @@ undo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -912,6 +983,7 @@ undo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 undo
   signals object xsheet
+  - top col 05 expression
   file d4f749d8
   history: 0 of 10
   top: columns 19 frames 12
@@ -922,6 +994,7 @@ undo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -940,6 +1013,7 @@ undo
   returned nothing
 redo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 4aa6db43
   history: 1 of 10 13 Delete Column :  Col1
@@ -950,6 +1024,7 @@ redo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -964,6 +1039,7 @@ redo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 05 expression
   file fc504363
   history: 2 of 10 13 Insert Column :  Col1
   top: columns 19 frames 12
@@ -974,6 +1050,7 @@ redo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -988,6 +1065,7 @@ redo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file e9651e46
   history: 3 of 10 13 Delete Column :  Col3
@@ -996,6 +1074,7 @@ redo
   top col 03: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1010,6 +1089,7 @@ redo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object xsheet
+  - top col 05 expression
   current: row 0 column 2 scene level none object Col3 sheet top
   file 517fd0e8
   history: 4 of 10 13 Insert Column :  Col3
@@ -1019,6 +1099,7 @@ redo
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1033,12 +1114,14 @@ redo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 06 expression
   - top col 18
   file 614f7372
   history: 5 of 10 13 Delete Column :  Col5
   top: columns 18 frames 12
   top col 04: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 05 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 06: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 08: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1053,12 +1136,14 @@ redo
   top col 17: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 05 expression
   file 132586f0
   history: 6 of 10 13 Insert Column :  Col5
   top: columns 19 frames 12
   top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 |
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1073,6 +1158,7 @@ redo
   top col 18: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals levelSwitched object scene*4 xsheet
+  - top col 06 expression
   current: row 0 column 2 scene level vec_markers object Col3 sheet top
   file 285d6af4
   history: 7 of 10 13 Paste Column :  Col1, Col2, Col3
@@ -1087,6 +1173,7 @@ redo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1101,6 +1188,7 @@ redo
   top col 21: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 09 expression
   - top col 20
   - top col 21
   file 82f74e3b
@@ -1110,6 +1198,7 @@ redo
   top col 04: type 0 name y_ease parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 07: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 07 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 08: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 10: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -1124,6 +1213,7 @@ redo
   top col 19: type 0 name timing parent Table see11 lock0 op255 out0 | 0-1:vec_markers.4 2-3:vec_markers.5 4-5:vec_markers.6 6-7:vec_markers.7 8-9:- 10:vec_markers.6 11:vec_markers.5
 redo
   signals object xsheet
+  - top col 07 expression
   file b3d67400
   history: 9 of 10 13 Paste Column :  Col7, Col8
   top: columns 22 frames 12
@@ -1131,6 +1221,7 @@ redo
   top col 07: type 0 name Col8* parent Table see11 lock0 op255 out0 |
   top col 08: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 09: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 09 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 10: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 11: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 12: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3

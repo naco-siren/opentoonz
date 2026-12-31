@@ -34,6 +34,8 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_renderframes.cpp
     ../toonzlib/test_scrub_player.cpp
     ../toonzlib/test_sound_column_cells.cpp
+    ../toonzlib/test_rename_references.cpp
+    ../toonzlib/test_sound_frame_rate.cpp
     ../toonzlib/test_stroke_style_canvas.cpp
     ../toonzlib/test_style_canvas.cpp
     ../toonzlib/test_style_changed_undo.cpp
@@ -48,6 +50,7 @@ add_executable(nexttoonz_toonzlib_noqt_tests
     ../toonzlib/test_tool_layer.cpp
     ../toonzlib/test_viewer_picture.cpp
     ../toonzlib/test_keyframe_cmds.cpp
+    ../toonzlib/test_loaded_levels.cpp
     ../toonzlib/test_sheet_cmds.cpp
     ../toonzlib/test_subsheet_cmds.cpp
     ../toonzlib/test_xsheet_cmds.cpp

@@ -5,7 +5,7 @@
 // words. native.py puts the two logs side by side. Compiled by it into a
 // library that is loaded into the program; nothing of it is in the program.
 //
-//   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
+//   import, duplicate, scene, current, tool, option, pref, press, hover, double, key, undo, redo,
 //   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
 //   newlevel, newdefault, cells, columns, movecolumns, namecolumn, expression,
 //   extend, move, point, grab, toggle, lock, flip, do (the commands that the
@@ -22,9 +22,21 @@
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
+//                             (several, for a panel that takes them)
 //   remove <name>             a file of the work folder
+//   carry canvas|<row>,<column> <file>...
+//                             the same with the Mac's own pointer (brix); not
+//                             let go of over a window that is not ours
+//   grow <file> <megabytes>   so large, with nothing behind what it was
+//   drop canvas|<row>,<column> <file>...
+//                             files of the work folder, dragged from elsewhere;
+//                             "over" instead of "drop": not let go of
+//   files <folder>            what is in a folder of the project, hidden files too
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
+//   middle                    from the middle again, as at the start: "size"
+//                             keeps the view, and that of the start depends on
+//                             how large the window was
 //   window [<x> <y> <w> <h>]  where the window is, and which way to show a zoom
 //                             is ticked; with numbers it goes there first
 //   resizing <times>          seen, to and fro; the memory after
@@ -39,6 +51,10 @@
 //                             answer; Return ends what is typed,
 //                             or Escape when it ends in ^[
 //   says <control>            only that
+//   note <name>               what is written there, that cannot be changed
+//   until <control>           waits until it is there, for a minute at most
+//                             (all of these in the form over the window, while
+//                             there is one)
 //   ruler_drag <row>...       down on the timeline's ruler at the first of the
 //   cells_drag <keys> <row,column>...
 //                             frames, through the others, up; or on its cells
@@ -499,7 +515,49 @@ S hit(const S &name, const S &keys) {
   return "";
 }
 
+// Whether what is let go of there comes to our window: another one may be in
+// front, or ours lets everything through (takeFocus()). The second is for
+// another thread.
+bool isOursNow(CGPoint at) {
+  const NSPoint p = NSMakePoint(at.x, NSScreen.screens[0].frame.size.height - at.y);
+  return [NSWindow windowNumberAtPoint:p belowWindowWithWindowNumber:0] == canvas().window.windowNumber;
+}
+bool isOursAt(CGPoint at) {
+  auto isOurs               = std::make_shared<std::atomic<bool>>(false);
+  dispatch_semaphore_t said = dispatch_semaphore_create(0);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    *isOurs = isOursNow(at);
+    dispatch_semaphore_signal(said);
+  });
+  dispatch_semaphore_wait(said, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC));
+  return *isOurs;
+}
+
+// The Mac's own pointer, held down from the first of the places to the last.
+// With \p isPutBack it is let go of there only if that is our window, else
+// where it was taken, and that is said.
+void handAlong(const std::vector<CGPoint> &way, int pause, std::shared_ptr<std::atomic<bool>> isPutBack = nullptr) {
+  std::thread([way, pause, isPutBack] {
+    const auto send = [pause](CGEventType type, CGPoint at) {
+      CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
+      CGEventPost(kCGHIDEventTap, e);
+      CFRelease(e);
+      usleep(pause);
+    };
+    send(kCGEventMouseMoved, way[0]);
+    send(kCGEventLeftMouseDown, way[0]);
+    for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
+    if (isPutBack && !isOursAt(way.back())) {
+      *isPutBack = true;
+      for (auto p = way.rbegin(); p != way.rend(); ++p) send(kCGEventLeftMouseDragged, *p);
+      return send(kCGEventLeftMouseUp, way[0]);
+    }
+    send(kCGEventLeftMouseUp, way.back());
+  }).detach();
+}
+
 NSWindow *besideWindow();
+NSWindow *frontWindow();
 void look(const S &name) {
   // The window as it is on screen. A program may look at its own.
   typedef CGImageRef (*Create)(CGRect, uint32_t, uint32_t, uint32_t);
@@ -784,6 +842,19 @@ NSURL *answerURL(id, SEL) {
   return [NSURL fileURLWithPath:@(f.c_str())];
 }
 
+NSArray<NSURL *> *filesOf(const S &names) {  // of the work folder
+  NSMutableArray<NSURL *> *urls = [NSMutableArray array];
+  std::istringstream in(names);
+  for (S name; in >> name;)
+    [urls addObject:[NSURL fileURLWithPath:@((env("DRIVE_WORK") + "/" + name).c_str())]];
+  return urls;
+}
+NSArray<NSURL *> *answerURLs(id, SEL) {
+  const S f = file.substr(env("DRIVE_WORK").size() + 1);
+  file.clear();
+  return filesOf(f);
+}
+
 NSMenuItem *itemOf(NSMenu *menu, NSString *title) {
   for (NSMenuItem *i in menu.itemArray) {
     if ([i.title isEqualToString:title]) return i;
@@ -847,6 +918,18 @@ S said(NSControl *c) {
   if ([c isKindOfClass:NSButton.class])
     return ((NSButton *)c).state == NSControlStateValueOn ? "on" : "off";
   return S(c.stringValue.UTF8String);
+}
+
+// What a label says that has a name
+NSTextField *noteOf(NSView *view, NSString *name) {
+  for (NSView *v in view.subviews) {
+    if (v.isHidden) continue;
+    if ([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable &&
+        [v.accessibilityLabel isEqualToString:name])
+      return (NSTextField *)v;
+    if (NSTextField *f = noteOf(v, name)) return f;
+  }
+  return nil;
 }
 
 ShellPalette *palette(NSView *view = nil) {
@@ -958,18 +1041,7 @@ S use(NSControl *c, const S &how, const S &what) {
                                         toView:nil]];
       way.push_back(CGPointMake(p.x, high - p.y));
     }
-    std::thread([way] {
-      const auto send = [](CGEventType type, CGPoint at) {
-        CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
-        CGEventPost(kCGHIDEventTap, e);
-        CFRelease(e);
-        usleep(30000);
-      };
-      send(kCGEventMouseMoved, way[0]);
-      send(kCGEventLeftMouseDown, way[0]);
-      for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
-      send(kCGEventLeftMouseUp, way.back());
-    }).detach();
+    handAlong(way, 30000);
   } else if (how == "slide") {
     if (![c isKindOfClass:NSSlider.class]) return "no slider";
     const double from = std::atof(what.c_str()), to = std::atof(what.c_str() + what.find(',') + 1);
@@ -1103,7 +1175,15 @@ void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags 
   for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
   if (!isHeld) send(NSEventTypeLeftMouseUp, way.back());
 }
-NSWindow *besideWindow() { return timelinePanel().opacity.contentViewController.view.window; }
+NSWindow *besideWindow() {
+  NSWindow *form = canvas().window.attachedSheet;
+  return form ? form : timelinePanel().opacity.contentViewController.view.window;
+}
+// what is worked with: the form over the window, if there is one
+NSWindow *frontWindow() {
+  NSWindow *form = canvas().window.attachedSheet;
+  return form ? form : canvas().window;
+}
 // How much is seen of a mark, where that is shown
 S saidOpacity() {
   NSView *in = timelinePanel().opacity.contentViewController.view;
@@ -1178,6 +1258,147 @@ S onLine(const std::vector<S> &a, bool isHeld = false) {
   return NSEventModifierFlagCommand;
 }
 @end
+// Files that come over the window
+@interface NTDrivenDrag : NSObject <NSDraggingInfo>
+@property(nonatomic) NSPoint draggingLocation;
+@property(nonatomic) NSPasteboard *draggingPasteboard;
+@property NSDraggingFormation draggingFormation;
+@property BOOL animatesToDestination;
+@property NSInteger numberOfValidItemsForDrop;
+@end
+@implementation NTDrivenDrag
+- (NSWindow *)draggingDestinationWindow {
+  return canvas().window;
+}
+- (NSDragOperation)draggingSourceOperationMask {
+  return NSDragOperationCopy | NSDragOperationGeneric;
+}
+- (NSPoint)draggedImageLocation {
+  return _draggingLocation;
+}
+- (NSImage *)draggedImage {
+  return nil;
+}
+- (id)draggingSource {
+  return nil;
+}
+- (NSInteger)draggingSequenceNumber {
+  return 1;
+}
+- (void)slideDraggedImageTo:(NSPoint)point {
+}
+- (NSArray<NSString *> *)namesOfPromisedFilesDroppedAtDestination:(NSURL *)url {
+  return nil;
+}
+- (NSSpringLoadingHighlight)springLoadingHighlight {
+  return NSSpringLoadingHighlightNone;
+}
+- (void)resetSpringLoading {
+}
+- (void)enumerateDraggingItemsWithOptions:(NSDraggingItemEnumerationOptions)options
+                                  forView:(NSView *)view
+                                  classes:(NSArray<Class> *)classes
+                            searchOptions:(NSDictionary<NSPasteboardReadingOptionKey, id> *)search
+                               usingBlock:(void (^)(NSDraggingItem *, NSInteger, BOOL *))block {
+}
+@end
+// Something beside the window that files can be dragged from
+@interface NTDrivenFiles : NSView <NSDraggingSource>
+@property(nonatomic) NSArray<NSURL *> *files;
+@end
+@implementation NTDrivenFiles
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+  return YES;
+}
+- (void)mouseDown:(NSEvent *)event {
+  NSMutableArray<NSDraggingItem *> *items = [NSMutableArray array];
+  for (NSURL *file in _files) {
+    NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:file];
+    [item setDraggingFrame:NSMakeRect(4, 4, 32, 32) contents:[NSWorkspace.sharedWorkspace iconForFile:file.path]];
+    [items addObject:item];
+  }
+  [self beginDraggingSessionWithItems:items event:event source:self];
+}
+- (NSDragOperation)draggingSession:(NSDraggingSession *)session
+    sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
+  // (let go of beside the window they would be copied to the desktop)
+  return context == NSDraggingContextWithinApplication ? NSDragOperationCopy : NSDragOperationNone;
+}
+- (void)draggingSession:(NSDraggingSession *)session endedAtPoint:(NSPoint)point operation:(NSDragOperation)operation {
+  say(operation == NSDragOperationCopy ? "  it took them" : "  it did not take them");
+  [self.window orderOut:nil];
+}
+@end
+namespace {
+// Null: it is not seen
+NSView *viewAt(const S &where, NSPoint &at) {
+  NTTimelinePanel *panel = timelinePanel();
+  NSView *on             = canvas();
+  at                     = NSMakePoint(NSMidX(on.bounds), NSMidY(on.bounds));
+  int row = 0, column = 0;
+  if (std::sscanf(where.c_str(), "%d,%d", &row, &column) == 2) {
+    on                               = panel.cells;
+    const ShellTimelineLayout places = panel.places;
+    at = NSMakePoint(places.x(row) + places.frameWidth / 2, places.y(column) + places.layerHeight / 2);
+    if (!NSPointInRect(at, panel.seen)) return nil;
+  }
+  return on;
+}
+S carryFiles(const S &where, const S &names, std::shared_ptr<std::atomic<bool>> isPutBack) {
+  NSPoint at;
+  NSView *on = viewAt(where, at);
+  if (!on) return "not seen there";
+  static NSWindow *window;
+  const NSRect ours = canvas().window.frame;
+  window            = [[NSWindow alloc] initWithContentRect:NSMakeRect(NSMaxX(ours) - 60, NSMaxY(ours) - 140, 40, 40)
+                                        styleMask:NSWindowStyleMaskBorderless
+                                          backing:NSBackingStoreBuffered
+                                            defer:NO];
+  window.releasedWhenClosed = NO;
+  window.level              = NSFloatingWindowLevel;
+  NTDrivenFiles *files      = [[NTDrivenFiles alloc] initWithFrame:NSMakeRect(0, 0, 40, 40)];
+  files.files               = filesOf(names);
+  window.contentView        = files;
+  [window orderFront:nil];
+  const CGFloat high = NSScreen.screens[0].frame.size.height;
+  const NSPoint to = [on.window convertPointToScreen:[on convertPoint:at toView:nil]], from = NSMakePoint(NSMidX(window.frame), NSMidY(window.frame));
+  std::vector<CGPoint> way;
+  for (int i = 0; i <= 24; ++i) {
+    const double t = std::min(1., i / 16.);
+    way.push_back(CGPointMake(from.x + t * (to.x - from.x), high - (from.y + t * (to.y - from.y))));
+  }
+  if (!isOursNow(way.back())) {
+    [window orderOut:nil];
+    return "another window is there: not dragged";
+  }
+  handAlong(way, 40000, isPutBack);
+  return "";
+}
+S dropFiles(const S &where, const S &names, bool isDropped) {
+  NTTimelinePanel *panel = timelinePanel();
+  NSPoint at;
+  NSView *on = viewAt(where, at);
+  if (!on) return "not seen there";
+  static NTDrivenDrag *drag;
+  if (!drag) drag = [[NTDrivenDrag alloc] init];
+  drag.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+  [drag.draggingPasteboard writeObjects:filesOf(names)];
+  drag.draggingLocation = [on convertPoint:at toView:nil];
+  if (![on.registeredDraggedTypes containsObject:NSPasteboardTypeFileURL]) return "takes no files";
+  NSDragOperation what = [on draggingEntered:drag];
+  // (what a view does not have itself asks a drag of the system's)
+  const bool isOnCells = on != canvas();
+  if (isOnCells) what = [on draggingUpdated:drag];
+  if (what == NSDragOperationNone) {
+    if (isOnCells) [on draggingExited:drag];
+    return "not taken";
+  }
+  if (!isDropped) return "";
+  const BOOL isDone = [on performDragOperation:drag];
+  if (isOnCells) [on draggingEnded:drag];
+  return isDone ? "" : "not done";
+}
+}  // namespace
 namespace {
 void sayMenu(NSMenu *menu);
 // What a click with the right button offers there, and what of it is grey
@@ -1572,15 +1793,38 @@ public:
       const S what    = isAll || eq == S::npos ? "" : rest.substr(eq + 1);
       takeFocus();
       after(0.3, [=] {
-        NSControl *c = controlOf(canvas().window.contentView, @(name.c_str()));
+        NSControl *c = controlOf(frontWindow().contentView, @(name.c_str()));
         if (!c) return done("no such control");
         [c scrollRectToVisible:c.bounds];
         const S error = use(c, v, what);
         after(v == "hand" ? 1.2 : 0.6, [=] {
-          done(error.empty() ? said(controlOf(canvas().window.contentView, @(name.c_str())))
+          done(error.empty() ? said(controlOf(frontWindow().contentView, @(name.c_str())))
                              : error);
         });
       });
+      return;
+    }
+    if (v == "import") {
+      const S error = dropFiles("canvas", step.substr(7), true);
+      if (!error.empty()) return done(error);
+      return after(0.8, [=] { done(""); });
+    }
+    if (v == "carry") {
+      takeFocus();
+      return after(0.5, [=] {
+        auto isPutBack = std::make_shared<std::atomic<bool>>(false);
+        const S error  = carryFiles(a[1], step.substr(v.size() + a[1].size() + 2), isPutBack);
+        if (!error.empty()) return done(error);
+        after(3.5, [=] { done(*isPutBack ? "another window is there: put back" : ""); });
+      });
+    }
+    if (v == "drop" || v == "over") {
+      const S error = dropFiles(a[1], step.substr(v.size() + a[1].size() + 2), v == "drop");
+      if (!error.empty()) return done(error);
+      return after(0.8, [=] { done(""); });
+    }
+    if (v == "until") {
+      waitFor(@(step.substr(6).c_str()), now() + 60, done);
       return;
     }
     if (v == "look") {  // (what the program has drawn of itself)
@@ -1713,6 +1957,11 @@ public:
     [canvas().window orderBack:nil];
   }
 
+  void waitFor(NSString *name, double until, std::function<void(const S &)> done) {
+    if (controlOf(frontWindow().contentView, name)) return done("");
+    if (now() > until) return done("it does not come");
+    after(0.05, [=] { waitFor(name, until, done); });
+  }
   void resizing(int left, std::function<void(const S &)> done) {
     if (left % 20 == 0) {
       task_vm_info_data_t info;
@@ -1794,6 +2043,15 @@ public:
     if (now() - since > 60) return done("it goes on and on");
     after(0.02, [=] { ended(since, done); });
   }
+  // (from an output whose volume is 0)
+  void heardAt(double start, std::shared_ptr<double> heard) {
+    NTPlayer *player = timelinePanel().player;
+    if (!player.isPlaying || !player.sound) return;
+    if (player.sound->isSounding() && !player.sound->isWaiting())
+      *heard = now() - start;
+    else
+      after(0.002, [=] { heardAt(start, heard); });
+  }
   void playing(double seconds, bool isTold, std::function<void(const S &)> done) {
     bringForward();
     after(0.7, [=] {
@@ -1810,8 +2068,14 @@ public:
         turns.push_back({lastEvent = now()});
       });
       [timelinePanel().player play:ShellPlayback::How::Loop];
+      const double called = now() - start;
+      const auto heard    = std::make_shared<double>(-1);
+      heardAt(start, heard);
       after(seconds, [=] {
-        const double took = now() - start;
+        const double took     = now() - start;
+        const bool isSounding = timelinePanel().player.sound && timelinePanel().player.sound->isSounding();
+        fprintf(stderr, "driver: play returned after %.1f ms; %s\n", 1000 * called,
+                *heard < 0 ? "no sound was heard" : format("the sound is heard after %.0f ms", 1000 * *heard).c_str());
         [timelinePanel().player stop];
         app()->getCurrentFrame()->removeListener(listener);
         const int count = std::max(1, scene()->getFrameCount());
@@ -1819,9 +2083,10 @@ public:
         for (size_t i = 1; i < rows->size(); ++i) leftOut += ((*rows)[i] - (*rows)[i - 1] - 1 + count) % count;
         fprintf(stderr, "driver: played %.1f seconds at %g a second: %d frames gone to, %d left out\n", took,
                 timelinePanel().player.playback->rate(), (int)rows->size() - 1, leftOut);
-        const S how = format("%s, %s, %s", canvas().isSeen ? "seen" : "covered",
+        const S how = format("%s, %s, %s%s", canvas().isSeen ? "seen" : "covered",
                              rows->size() > 3 ? "goes on" : "stands still",
-                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time");
+                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time",
+                             isSounding ? ", sounds" : "");
         whole(now(), [=](double ms) {
           after(0.5, [=] {
             isTiming = false;
@@ -2152,7 +2417,15 @@ public:
     else if (v == "reply")
       reply = step.substr(6);
     else if (v == "file")
-      file = env("DRIVE_WORK") + "/" + a[1];
+      file = env("DRIVE_WORK") + "/" + step.substr(5);
+    else if (v == "duplicate") {
+      NSString *from = @((env("DRIVE_WORK") + "/" + a[1]).c_str()), *to = @((env("DRIVE_WORK") + "/" + a[2]).c_str());
+      [NSFileManager.defaultManager createDirectoryAtPath:to.stringByDeletingLastPathComponent
+                              withIntermediateDirectories:YES attributes:nil error:nil];
+      return [NSFileManager.defaultManager copyItemAtPath:from toPath:to error:nil] ? "" : "not copied";
+    }
+    else if (v == "grow")
+      return truncate((env("DRIVE_WORK") + "/" + a[1]).c_str(), off_t(I(2)) << 20) ? "not there" : "";
     else if (v == "slow")
       slower = I(1);
     else if (v == "pinch_line" || v == "wheel_line") {
@@ -2202,9 +2475,20 @@ public:
     else if (v == "line_times")
       timeLine(I(1), I(2));
     else if (v == "says")
-      return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
-    else if (v == "size")
+      return said(controlOf(frontWindow().contentView, @(step.substr(5).c_str())));
+    else if (v == "files") {
+      NSString *folder =
+          @((env("DRIVE_WORK") + "/reference_project/" + a[1]).c_str());
+      NSArray *names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil]
+          sortedArrayUsingSelector:@selector(compare:)];
+      return names.count ? S([names componentsJoinedByString:@" "].UTF8String) : "nothing";
+    } else if (v == "note") {
+      NSTextField *f = noteOf(frontWindow().contentView, @(step.substr(5).c_str()));
+      return f ? S(f.stringValue.UTF8String) : "no such note";
+    } else if (v == "size")
       setSize(NSMakeSize(I(1), I(2)));
+    else if (v == "middle")
+      lookFromTheMiddle();
     else if (v == "remove")
       return std::remove((env("DRIVE_WORK") + "/" + a[1]).c_str()) ? "not there" : "";
     else if (v == "view") {
@@ -2267,6 +2551,7 @@ void stayBehind() {
   for (Class c : {objc_getClass("NSSavePanel"), objc_getClass("NSOpenPanel")}) {
     class_replaceMethod(c, @selector(runModal), (IMP)answerPanel, "q@:");
     class_replaceMethod(c, @selector(URL), (IMP)answerURL, "@@:");
+    if (c == NSOpenPanel.class) class_replaceMethod(c, @selector(URLs), (IMP)answerURLs, "@@:");
   }
   Class app      = objc_getClass("NSApplication");
   Method p       = class_getInstanceMethod(app, @selector(setActivationPolicy:));
@@ -2287,6 +2572,8 @@ __attribute__((constructor)) void start() {
   if (env("DRIVE_STEPS").empty()) return;
   out = fopen(getenv("DRIVE_LOG"), "w");
   if (!out) return;
+  // the Mac this runs on is in somebody's home
+  setenv("NEXTTOONZ_VOLUME", "0", 1);
   stayBehind();
   // (not here: what is global is made after this)
   [NSNotificationCenter.defaultCenter

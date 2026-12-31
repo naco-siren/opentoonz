@@ -1,0 +1,42 @@
+# files put into the cells: before drawings of the same column, between them, where there is no room, on a locked column; a sound, a palette; undone and done again
+scene raster_png_basic
+current 20 1
+newlevel vector v 1 3 1 1
+current 0 1
+load +drawings/vec_wave.pli
+undo
+redo
+undo
+current 23 1
+newlevel vector w 1 2 1 1
+columns 1
+cells 21 1 21 1
+do MI_Clear
+current 0 1
+load +drawings/vec_wave.pli
+current 10 1
+load +drawings/vec_wave.pli
+undo
+redo
+current 18 1
+load +drawings/vec_wave.pli
+undo
+redo
+current 40 0
+load +drawings/vec_dot.pli +drawings/vec_square.pli
+undo
+redo
+current 50 0
+lock 0 1
+load +drawings/vec_bar.pli
+undo
+redo
+lock 0 0
+current 4 0
+load +extras/tone_440hz.wav
+undo
+redo
+current 60 0
+load +drawings/bg_gradient..png
+undo
+redo

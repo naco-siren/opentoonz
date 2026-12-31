@@ -7,12 +7,16 @@ set(HEADERS
     ntcanvasview.h
     ntcolorwheel.h
     nticons.h
+    ntexportform.h
+    ntform.h
+    ntimport.h
     ntmainview.h
     ntonionopacity.h
     ntoptionsbar.h
     ntpalettepanel.h
     ntpicture.h
     ntplayer.h
+    ntscenesettings.h
     ntslider.h
     ntstrings.h
     nttilerenderer.h
@@ -28,12 +32,16 @@ set(SOURCES
     ntcanvasview.mm
     ntcolorwheel.mm
     nticons.mm
+    ntexportform.mm
+    ntform.mm
+    ntimport.mm
     ntmainview.mm
     ntonionopacity.mm
     ntoptionsbar.mm
     ntpalettepanel.mm
     ntpicture.mm
     ntplayer.mm
+    ntscenesettings.mm
     ntslider.mm
     nttilerenderer.mm
     nttimelinepanel.mm

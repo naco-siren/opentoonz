@@ -179,6 +179,12 @@ TPropertyGroup *TOutputProperties::getFileFormatProperties(std::string ext) {
     // is kept until the object goes: the format settings popup may still
     // hold it (known issue 21: it was never freed).
     TPropertyGroup *ret = Tiio::makeWriterProperties(ext);
+    if (ret->getPropertyCount() == 0) {
+      // no such writer here, or one without options (mp4 in a program without
+      // ffmpeg): what the scene came with is another program's to use
+      delete ret;
+      return it->second;
+    }
     ret->setProperties(it->second);
     m_replacedFormatProperties.push_back(it->second);
     m_formatProperties[ext] = ret;

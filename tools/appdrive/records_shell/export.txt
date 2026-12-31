@@ -1,0 +1,111 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+current 0 0
+menu Export…
+says Format
+  returned PNG Pictures
+says Name
+  returned vector_basic
+says Where
+  returned outputs
+says All Frames
+  returned on
+note Note
+  returned A file for each frame, with transparency.
+look export
+menu Quit NextToonz Native
+type Name=a/b
+  returned a/b
+note Note
+  returned This name cannot be the name of a file.
+type Name=shot_03
+  returned shot_03
+choose Format=2
+  returned PNG Pictures
+note Note
+  returned A file for each frame, with transparency.
+type First Frame=7
+  returned 7
+says Some Frames
+  returned on
+type Last Frame=9
+  returned 9
+note Note
+  returned Choose frames from 1 to 8.
+look export_wrong
+type Last Frame=8
+  returned 8
+note Note
+  returned A file for each frame, with transparency.
+click Export
+  returned no such control
+  file 81a59674
+  scene: dirty 1
+until Done
+note Progress
+  returned 2 pictures were exported, starting with “shot_03.0007.png”.
+look export_done
+files outputs
+  returned scenes.xml shot_03.0007.png shot_03.0008.png
+click Done
+  returned no such control
+menu Export…
+says Format
+  returned PNG Pictures
+says First Frame
+  returned 7
+choose Format=0
+  returned MP4 Movie (H.264)
+click All Frames
+  returned on
+click Export
+  returned no such control
+until Done
+note Progress
+  returned “shot_03.mp4” was exported.
+click Done
+  returned no such control
+menu Export…
+reply Cancel
+click Export
+  ASKED “shot_03.mp4” already exists. Do you want to replace it? | It is in the folder “outputs”, and nothing there changes until the export is complete. [Replace][Cancel]
+  returned on
+says Name
+  returned shot_03
+click Export
+  ASKED “shot_03.mp4” already exists. Do you want to replace it? | It is in the folder “outputs”, and nothing there changes until the export is complete. [Replace][Cancel]
+  returned no such control
+until Done
+note Progress
+  returned “shot_03.mp4” was exported.
+click Done
+  returned no such control
+menu Export…
+click Scene Settings
+  returned no such control
+says Width
+  returned 320
+type Width=640
+  returned no such control
+  file 5f084d3e
+  history: 1 of 1 13 Modify Camera Size  : 320x180  >  640x180
+click OK
+  returned no such control
+until Format
+look export_wider
+click Cancel
+  returned no such control
+undo
+  file 81a59674
+  history: 0 of 1 
+files outputs
+  returned scenes.xml shot_03.0007.png shot_03.0008.png shot_03.mp4
+DONE

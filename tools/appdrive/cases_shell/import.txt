@@ -1,0 +1,55 @@
+# File > Import… and files that are dropped on the window: one of a sequence,
+# several at once, what cannot be read, on the canvas and on a cell
+scene vector_basic
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0001.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0002.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/shot0003.png
+duplicate reference_project/drawings/bg_gradient.0001.png away/one.png
+duplicate reference_project/drawings/vec_wave.pli away/wave.pli
+duplicate reference_project/scenes/vector_basic.tnz away/other.tnz
+duplicate reference_project/scenes away/folder
+current 2 0
+menu Import…
+file away/one.png
+menu Import…
+undo
+redo
+file away/shot0002.png
+menu Import…
+files extras
+undo
+reply Only This One
+file away/shot0002.png
+menu Import…
+undo
+reply Cancel
+file away/shot0002.png
+menu Import…
+over 5,1 away/wave.pli
+look import_over
+drop 5,1 away/wave.pli
+undo
+drop 3,4 away/one.png away/wave.pli away/other.tnz
+undo
+current 1 1
+drop canvas away/one.png
+drop canvas away/other.tnz
+drop canvas away/folder
+drop canvas away/one.png away/folder away/other.tnz
+# by hand
+carry 6,1 away/wave.pli
+undo
+carry canvas away/wave.pli
+undo
+carry canvas away/other.tnz
+# one that takes a while
+duplicate reference_project/drawings/bg_gradient.0001.png away/large.png
+grow away/large.png 3000
+file away/large.png
+menu Import…
+until Cancel
+look import_copying
+menu Import…
+click Cancel
+files extras
+files drawings

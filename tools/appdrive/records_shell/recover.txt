@@ -9,6 +9,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 current 0 0
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
   history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
@@ -33,6 +34,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 copies
   returned 1 copies, 1 drawings
 undo
@@ -55,6 +57,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 current 0 0
 press l - -80,-40 -40,-45 0,-60 40,-50
   history: 1 of 1 1 Vector Brush Tool   Level : vec_circle  Frame : 1
@@ -84,6 +87,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 copies
   returned 1 copies, 1 drawings
 killed
@@ -101,6 +105,7 @@ START
   top: columns 1 frames 11
   top col 00: type 0 | vec_circle.1 vec_circle.1 vec_circle.2 vec_circle.2 vec_circle.3 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 copies
   returned 1 copies, 1 drawings
 file reference_project/scenes/recovered.tnz
@@ -119,9 +124,9 @@ menu New Scene
 current 0 0
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
-  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-3f593f44[667,483,1221,720]
   scene: dirty 1
   top: columns 1 frames 1
   top col 00: type 0 | A.1
@@ -133,15 +138,16 @@ again
   ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
 START
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 0 of 0 
-  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-3f593f44[667,483,1221,720]
   scene: dirty 1
   selection: none
   tool: T_Brush
   top: columns 1 frames 1
   top col 00: type 0 | A.1
 size 700 500
+middle
 copies
   returned 1 copies, 1 drawings
 killed
@@ -150,25 +156,26 @@ again
   ASKED Do you want to recover the unsaved changes to the scene “untitled6”? | NextToonz ended unexpectedly. It has a copy of the scene from <time>. Your own files are not changed until you save. [Recover][Ask Later][Discard]
 START
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 7bdb0abf
+  file e31d21a2
   history: 0 of 0 
-  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-1e8a08b1[667,480,1221,718]
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-3f593f44[667,483,1221,720]
   scene: dirty 1
   selection: none
   tool: T_Brush
   top: columns 1 frames 1
   top col 00: type 0 | A.1
 size 700 500
+middle
 file reference_project/scenes/drawn.tnz
 menu Save
   ASKED for a file to save
-  level A: type 18 path +drawings/A.tlv dirty 0 | 1=r1920x1080-99a89998[667,480,1221,718]
+  level A: type 18 path +drawings/A.tlv dirty 0 | 1=r1920x1080-c94a9b4e[667,483,1221,720]
   scene: dirty 0
 copies
   returned 0 copies, 0 drawings
 press l - -80,-40 -40,-45 0,-60 40,-50
   history: 1 of 1 1 Brush Tool   Level : A  Frame : 1
-  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-7143a313[667,470,1221,718]
+  level A: type 18 path +drawings/A.tlv dirty 1 | 1=r1920x1080-c579332b[667,470,1221,720]
   scene: dirty 1
 copy
   returned 1 copies, 1 drawings
@@ -187,6 +194,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 copies
   returned 0 copies, 0 drawings
 press l - -80,-40 -40,-45 0,-60 40,-50
@@ -211,6 +219,7 @@ START
   top: columns 1 frames 8
   top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
 size 700 500
+middle
 copies
   returned 0 copies, 0 drawings
 DONE

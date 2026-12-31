@@ -24,6 +24,9 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | | 105 | gcc 编的版本的画面，与 clang 相同 | — |
 | | 153 | 矢量关卡上的 artContour，缩放比例超过约 1.4 时不再截平 | — |
 | | 223 | 转圈的表达式取默认值（原来程序崩溃） | — |
+| | 237 | 小数帧率的影片里声音的位置 | — |
+| | 238 | 影片最后一帧的声音（原来是静音） | — |
+| 239 | 开着“移动引用时修改表达式”时，表达式里名字的别的写法，Qt 应用 `toonz/expressionreferencemanager.cpp`（`replaceExpressionTexts()`） | **已修复（2026-12-31，`wip/phase3-sound`），改变编辑结果；这项设置默认关。** 表达式不分大小写，容许空格和前面的零，`Col1.y`、`col1 .y`、`col01.y` 都有效，改名却只认 `col1.` 这一种字样。层换了次序或插了一层以后，别的写法原样留着，也不提示，存盘再打开就指到别的层上。特效的名字（`fx.Blur1.`）一样。现在按语法认名字，大小写和空格照用户写的留着（前面的零不留，撤销以后也是）；规则在核心（`renameReferences()`），以后原生壳也用它。上游的代码相同。 | 为把登记搬进核心（219）读代码时发现，`tools/appdrive/cases/expressions_follow.txt` 证实；`RenameReferences` |
 | 文件与读写 | 2 | 读出的带引号的路径 | — |
 | | 28 | 读出的非 ASCII 文字 | — |
 | | 68、138 | 存出的字节（先后、历史说明），读回不变 | `fix-138-history` |
@@ -36,6 +39,8 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | | 128 | 本该放行的多列拖动放行 | `fix-128-*` |
 | | 141 | 子表列头、舞台示意图里的图标画它那一帧（原来都是子表第 1 帧） | `fix-141-*` |
 | | 229 | 改帧率以后声音的位置 | — |
+| | 232、233 | 导入级别以后，同一列里后面的画不再往后挪；锁住的列旁边新建一列 | — |
+| | 239 | 层换位、插层以后表达式里名字的改写（那项设置默认关） | — |
 | | 154 | 智能标签拉长、缩短以后撤销、重做，选区回到命令前、命令后的样子（原来都去掉） | `fix-154-*` |
 | | 155 | 拖格子、拖关键帧以后撤销、重做，选区回到拖之前、拖到的地方（原来留在拖到的地方） | `fix-155-*` |
 | | 156 | 拖列以后撤销、重做，选中拖之前、拖到的列（原来去掉选区） | `fix-156-*` |
@@ -279,7 +284,16 @@ Phase 0 的测试在编写过程中发现了下面这些库行为。它们目前
 | 226 | Qt 应用的自动存盘，首选项 `autosaveEnabled`、`autosavePeriod` | **Qt 应用的做法，未改；原生壳不同。** Qt 应用默认不开；开了以后每 15 分钟直接覆盖用户自己的文件，不问也不留原样；没存过名字的场景只写级别，不写场景；崩溃以后没有找回。原生壳总是另写一份副本，在应用自己的目录里，默认两分钟，下次打开时问要不要找回，存盘或选了不保存以后删掉（主会话 2026-12-29 定，`doc/nexttoonz_native_shell_tools.md` 9.19 节）。壳不看 `autosaveEnabled`；间隔照 `autosavePeriod`，但它恰好是 15 时分不出是默认还是用户选的，按 2 分钟。 | 读 Qt 应用的代码 |
 | 227 | 原生壳的找回副本，`core/shell/shellrecovery.cpp` | **有意留下的几处。** 一，一张画要在主线程上一次抄完：矢量画 3000 笔 5 毫秒，30000 笔 57 毫秒，会顿一下，每次写副本时每张这样的画一下；4K 的画，每像素 32 位 7 毫秒，每通道 16 位 15 毫秒，浮点 32 毫秒（实测）。二，网格（变形用的 mesh）没存过的改动不在副本里。三，没存过名字的场景，级别的临时文件夹在异常结束以后留在原处，不清理。四，存过名字的场景找回时，没改过的画从原来的文件读，那些文件在这期间被挪走或改过的话，找回来的就是现在的样子。 | 做 9.19 时量的和读代码 |
 | 228 | Qt 应用经 ffmpeg 写的 MP4 和 MOV，`toonz/sources/ffmpegio/image/ffmpeg/`（`tiio_mp4.cpp`、`tiio_ff_mov.cpp`、`tiio_webm.cpp`） | **已修复（2026-12-30，`wip/phase3-palette`），改变输出。** 给 ffmpeg 的参数没有说颜色怎么换算，它按标清的 BT.601 算，文件里也不标明；播放器放高清画面时一般按 BT.709 解。200,30,30 放出来：MP4 是 212,45,27，MOV（ProRes）是 215,46,28，灰色不变。现在三种格式都用同一段参数，换算和标记都写明 BT.709、有限范围；按 BT.709 解出来 MP4 是 198,29,30（最多差 3，压缩造成），MOV 一级不差。WebM 原来在 ffmpeg 9.1 上换算就是对的，只是少标了原色和传递曲线；它靠 `-colorspace` 触发换算，所以也改成写明。GIF、APNG 存的是 RGB，没有这个问题。以前写出来的文件不会变，要重新渲染。原生壳的视频不经过这里。 | 做导出的设计时照它的参数实跑；`MovieColours.AreThoseOfHD`（旧参数下三种都不过） |
-| 229 | 场景里有声音时改帧率，`toonzlib/txshsoundcolumn.cpp`（`ColumnLevel::updateFrameRate`），Qt 应用的 Scene Settings、Output Settings | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果。** 三处：一，声音列里每一段自己记着帧率，刚被切开的一段和撤销以后重建的一段没有记上（是 -1），接着改帧率就按 -1 换算，声音跑到很远的地方。二，每一段的头和尾分开取整，几段很短的声音换到低帧率会叠在一起，后来的看不见了。三，在 Output Settings 里选一个带帧率的预设，场景的帧率变了，声音列没有跟着换。现在每一段按它的声音现有的帧率换算，至少占一格，一段不会压到下一段；选预设也换算。声音只有一段、又没有切过的场景，结果与以前相同，除了末尾可能差一格：没有剪掉尾巴的，现在总是到声音的结尾为止。测试 `SoundAndFrameRate`，其中两条在旧代码上不过。 | 做原生壳的场景设置时写测试 |
+| 229 | 场景里有声音时改帧率，`toonzlib/txshsoundcolumn.cpp`（`ColumnLevel::updateFrameRate`），Qt 应用的 Scene Settings、Output Settings | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果。** 三处：一，声音列里每一段自己记着帧率，刚被切开的一段和撤销以后重建的一段没有记上（是 -1），接着改帧率就按 -1 换算，声音跑到很远的地方。二，每一段的头和尾分开取整，几段很短的声音换到低帧率会叠在一起，后来的看不见了。三，在 Output Settings 里选一个带帧率的预设，场景的帧率变了，声音列没有跟着换。现在每一段按它的声音现有的帧率换算，至少占一格，一段不会压到下一段；选预设也换算。声音只有一段、又没有切过的场景，结果与以前相同，除了末尾可能差一格：没有剪掉尾巴的，现在总是到声音的结尾为止。测试 `SoundAndFrameRate`，其中两条在旧代码上不过；第三处是 `tools/appdrive/cases/frame_rate_preset.txt`，旧代码上声音留在第 20 格，现在到第 10 格。 | 做原生壳的场景设置时写测试 |
+| 230 | 新建的栅格画有多大，首选项 `newLevelSizeToCameraSizeEnabled`，`core/shell/shellapplication.cpp` | **Qt 应用的做法，未改；原生壳不同。** Qt 应用默认给首选项里的固定尺寸（16×9 英寸，每英寸 120 像素，就是 1920×1080），勾了 “New Levels Default to the Current Camera Size” 才照摄像机；竖幅或 4K 的场景里新建的画盖不满画框，框里有的地方画不上。原生壳一律照摄像机，等于总是勾着（主会话 2026-12-30 同意）。只在内存里设，不写进两个应用共用的首选项文件。勾着时级别记的是“自定的 DPI”，存出来的场景里这一处写法不同，画面不受影响。 | `tests/unit/shell/test_shell_scene_settings.cpp`；两个应用并排对照时，Qt 应用也勾上（`tools/appdrive/driver.mm`） |
+| 231 | 点空列的眼睛或锁，`core/shell/shelltimeline.cpp`、`toonz/sources/appkit/nttimelinepanel.mm`；Qt 应用的 `toonz/xshcolumnviewer.cpp` | **两个应用不同，都未改。** Qt 应用点空列上眼睛的位置，会选中这一列，当前列不变。原生壳的空层不画眼睛和锁（没有东西可藏），点那里等于点这一层：选中它，也换成当前层。场景的内容两边都不变。主会话 2026-12-30 先接受，所有者有意见再改。并排对照的案例 `cases_native/timeline_pointer.txt` 因此不含这两步。 | 并排对照（`tools/appdrive/native.py`）；`tests/unit/shell/test_shell_timeline.cpp` |
+| 232 | Qt 应用往格子里导入级别，后面有画时，`core/toonzlib/txsheet.cpp`（`TXsheet::exposeLevel()`）、`toonz/sources/toonz/iocommand.cpp`（`loadLevel()`、`LoadLevelUndo`） | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果。** 一列里后面有画、前面的空格够放时，导入先拿掉同样多的空格，再插空格，却插了两次，所以后面的画往后挪了一整份的长度，与声音和别的层错开；撤销以后也不回来。例：画在第 20 格，往第 0 格导入 8 张，画到了第 28 格，撤销以后还在第 28 格。现在只插一次：放得下时后面的画不动，撤销、重做都回到原样，与从级别清单里拖进来的一直相同。Load Level 窗口里指定了格数时，按那个格数找空位，不再按文件的帧数。这一段搬进了核心：`TLevelCmd::placeLoadedLevel()`、`makeRoom()`、`addLoadedLevelUndo()`。 | `tools/appdrive/cases/levels_load.txt`，修之前在 Qt 应用里实跑过；`tests/unit/toonzlib/test_loaded_levels.cpp` |
+| 233 | 往锁住的列里导入级别或新建级别，`core/toonzlib/tlevelcmd.cpp`（原 `iocommand.cpp` 的 `beforeCellsInsert()`；`needsNewColumn()`） | **已修复（2026-12-30，`wip/phase3-palette`），改变编辑结果，两个应用都是。** 当前列锁着、当前格空着时，级别进了场景的级别清单，表里却什么也没有，也不提示。现在锁住的列当作没有空位，在它旁边新建一列，与格子被占着时相同。 | 同上；导入的那一半修之前在 Qt 应用里实跑过，新建的那一半是读代码看到的 |
+| 234 | 导入图片和画，Qt 应用 `toonz/sources/toonz/iocommand.cpp`（`ResourceImportDialog`、`loadResources()`）；原生壳 `toonz/sources/appkit/ntimport.mm`、`core/shell/shellimport.cpp` | **两个应用不同，所有者 2026-12-30 定；Qt 应用不改。** 原生壳一律把文件抄进工程，不问，Qt 应用问 “Import” 还是 “Load”。原生壳里图片的一个像素就是摄像机的一个像素，Qt 应用照文件里写的每英寸像素数，所以同一张图在两边导入，大小可以不同。选中一串里的一张时，原生壳问要整串还是一张，Qt 应用总是整串。照片里记着相机是横是竖，原生壳转正了存成 PNG，Qt 应用不看，照片横着。存下来的场景在两边看到的相同：每英寸像素数写在场景里，Qt 应用照着用。 | [设计 11.1](nexttoonz_native_shell_tools.md)；`tools/appdrive/cases_native/import.txt` |
+| 235 | 不会写某种视频的程序存场景，`core/toonzlib/outputproperties.cpp`（`getFileFormatProperties()`） | **已修（2026-12-30）。** Qt 应用给 `mp4`、`webm`、`gif` 选的质量、缩放等存在场景里。原生壳没有这些写出器，打开再存，选项就没有了。现在没有这种写出器、或它没有选项时，场景里原来的留着。 | `shell.ShellExportTest.TheQtApplicationsMovieOptionsStayInTheScene` |
+| 236 | 导出时用输出设置里的哪些，`core/shell/shellexport.cpp`；Qt 应用 `toonz/sources/toonz/rendercommand.cpp` | **两个应用不同，已告诉所有者，没有异议（2026-12-30）；Qt 应用不改。** 场景的输出设置里有缩小、隔帧、时间伸缩、双眼、逐列渲染时，Qt 应用和 `tcomposer` 照做，原生壳每帧导出一张、与摄像机一样大。原因是壳里看不见也改不了这些，表单上写的尺寸和长度得是真的。场景里的值不动。 | `shell.ShellExportTest.EachFrameOnceAndAsLargeAsTheCamera` |
+| 237 | 小数帧率的影片里声音的位置，`core/toonzlib/include/toonz/txsheet.h`（`TXsheet::SoundProperties::m_frameRate`） | **已修复（2026-12-30，`wip/phase3-sound`），改变小数帧率的影片里的声音。** 混声音时帧率存成整数，23.976 当成 23，每一帧的声音因此长了，不从第 1 帧开始的声音越往后越晚。在旧代码上量的，第 240 帧处：23.976 晚 0.425 秒，29.97 晚 0.268 秒，12.5 晚 0.8 秒；现在差不到两个样本。整数帧率不变。Qt 应用、`tcomposer` 和原生壳写影片都走这里，Qt 应用渲染完的预览窗也是。上游的代码相同。 | 读代码时发现，写测试证实：`SoundFrameRate.ASoundIsAtTheTimeOfItsFrame` |
+| 238 | 影片最后一帧没有声音，`core/toonzlib/movierenderer.cpp`（`addSoundtrack()`） | **已修复（2026-12-30，`wip/phase3-sound`），改变所有带声音的影片。** 从场景里取声音时少算了一帧，影片最后一帧（只导出一段时是那一段的最后一帧）是静音。现在有声音；影片的长度、别的样本不变。上游的代码相同。 | 写壳的播放时发现：`shell.ShellMovie.EveryFrameHasItsSound`，旧代码上第 8 帧（共 8 帧）最响是 0 |
 
 清洁剂 CI（`workflow_sanitizers.yml`）打开了泄漏检测。上表里尚未修复的泄漏（第 10 条和第 20 到 25 条）逐条登记在 `tests/lsan.supp` 里，除此之外的任何泄漏都会让 job 失败；修掉一条就从该文件删掉对应的条目。它除单测外也用清洁剂构建的 tcomposer 跑全部 golden 场景并以 `halt_on_error=1` 阻塞，第 14 条这类“只在另一种架构上出错”的未定义行为因此会先在 Linux x86-64 上被 UBSan 抓住。
 

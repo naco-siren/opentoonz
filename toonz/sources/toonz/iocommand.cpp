@@ -52,6 +52,7 @@
 #include "toonz/txsheethandle.h"
 #include "toonz/txshlevelhandle.h"
 #include "toonz/tpalettehandle.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
 #include "toonz/txshsimplelevel.h"
@@ -350,33 +351,6 @@ TXshSimpleLevel *getSimpleLevelByPath(ToonzScene *scene,
 }
 
 //===========================================================================
-// beforeCellsInsert(xsh, row, col, rowCount)
-//---------------------------------------------------------------------------
-
-bool beforeCellsInsert(TXsheet *xsh, int row, int &col, int rowCount,
-                       int newLevelColumnType) {
-  bool shiftColumn   = false;
-  int i              = 0;
-  TXshColumn *column = xsh->getColumn(col);
-
-  for (i = 0; i < rowCount && xsh->getCell(row + i, col).isEmpty(); i++) {
-  }
-  int type = (column && !column->isEmpty()) ? column->getColumnType()
-                                            : newLevelColumnType;
-  // If some used cells in range or column type mismatch must insert a column.
-  if (col < 0 || i < rowCount || newLevelColumnType != type) {
-    col += 1;
-    TApp::instance()->getCurrentColumn()->setColumnIndex(col);
-    shiftColumn = true;
-    xsh->insertColumn(col);
-  } else {
-    // don't overlap
-    xsh->removeCells(row, col, rowCount);
-  }
-  return shiftColumn;
-}
-
-//===========================================================================
 // getLevelType(actualLevelPath)
 //---------------------------------------------------------------------------
 
@@ -425,108 +399,6 @@ void removeSameNamedUnusedLevel(ToonzScene *scene, const TFilePath actualPath,
     levelName = nm.getNext();
   }
 }
-
-//===========================================================================
-// class LoadLevelUndo
-//---------------------------------------------------------------------------
-
-class LoadLevelUndo final : public TUndo {
-  TXshLevelP m_level;
-  TFilePath m_levelSetFolder;
-  int m_row, m_col, m_rowCount;
-  bool m_columnInserted;
-  std::vector<TXshCell> m_cells;
-  bool m_isFirstTime;
-
-public:
-  LoadLevelUndo()
-      : m_level()
-      , m_levelSetFolder()
-      , m_row(0)
-      , m_col(0)
-      , m_rowCount(0)
-      , m_columnInserted(false)
-      , m_isFirstTime(true) {}
-  void setLevel(TXshLevel *xl) { m_level = xl; }
-  void setLevelSetFolder(const TFilePath &levelSetFolder) {
-    m_levelSetFolder = levelSetFolder;
-  }
-  void setIsFirstTime(bool flag) { m_isFirstTime = flag; }
-  void setCells(TXsheet *xsh, int row, int col, int rowCount) {
-    m_row      = row;
-    m_col      = col;
-    m_rowCount = rowCount;
-    if (rowCount > 0) {
-      m_cells.resize(rowCount);
-      xsh->getCells(row, col, rowCount, &m_cells[0]);
-    } else
-      m_cells.clear();
-  }
-  void setColumnInserted(bool columnInserted) {
-    m_columnInserted = columnInserted;
-  }
-
-  void undo() const override {
-    TApp *app = TApp::instance();
-    /*- 最初にシーンに読み込んだ操作のUndoのとき、Castから除く -*/
-    if (m_level && m_isFirstTime)
-      app->getCurrentScene()->getScene()->getLevelSet()->removeLevel(
-          m_level.getPointer());
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    if (m_columnInserted)
-      xsh->removeColumn(m_col);
-    else {
-      xsh->removeCells(m_row, m_col, m_rowCount);
-      xsh->insertCells(m_row, m_col, m_rowCount);  // insert empty cells
-      // Remove sound or palette column if it is empty.
-      if (xsh->getColumn(m_col) && xsh->getColumn(m_col)->isEmpty()) {
-        TXshColumn::ColumnType columnType =
-            xsh->getColumn(m_col)->getColumnType();
-        if (columnType != TXshColumn::eLevelType) {
-          TStageObjectTree *stageObjectTree = xsh->getStageObjectTree();
-          int lastIndex = stageObjectTree->getStageObjectCount();
-          stageObjectTree->getStageObject(TStageObjectId::ColumnId(lastIndex),
-                                          true);
-          stageObjectTree->swapColumns(m_col, lastIndex);
-          xsh->removeColumn(m_col);
-          xsh->insertColumn(m_col);
-          stageObjectTree->swapColumns(lastIndex, m_col);
-        }
-      }
-    }
-    app->getCurrentXsheet()->notifyXsheetChanged();
-    if (app->getCurrentFrame()->isEditingLevel() &&
-        app->getCurrentLevel()->getLevel() == m_level.getPointer())
-      app->getCurrentLevel()->setLevel(0);
-    app->getCurrentScene()->notifyCastChange();
-  }
-  void redo() const override {
-    TApp *app = TApp::instance();
-    if (m_level)
-      app->getCurrentScene()->getScene()->getLevelSet()->insertLevel(
-          m_level.getPointer());
-    TXsheet *xsh = app->getCurrentXsheet()->getXsheet();
-    if (m_columnInserted) xsh->insertColumn(m_col);
-    if (m_rowCount > 0) {
-      xsh->removeCells(m_row, m_col, m_rowCount);
-      xsh->insertCells(m_row, m_col, m_rowCount);
-      xsh->setCells(m_row, m_col, m_rowCount, &m_cells[0]);
-    }
-    app->getCurrentXsheet()->notifyXsheetChanged();
-    if (app->getCurrentFrame()->isEditingLevel() &&
-        app->getCurrentLevel()->getLevel() == 0)
-      app->getCurrentLevel()->setLevel(m_level.getPointer());
-    app->getCurrentScene()->notifyCastChange();
-  }
-  int getSize() const override {
-    return sizeof(*this) + sizeof(TXshCell) * m_cells.size() +
-           sizeof(TXshLevel);
-  }
-  std::wstring getHistoryString() override {
-    return (QObject::tr("Load Level  %1")
-        .arg(QString::fromStdWString(m_level->getName()))).toStdWString();
-  }
-};
 
 //===========================================================================
 // class LoadLevelAndReplaceUndo
@@ -614,12 +486,8 @@ TXshLevel *loadPalette(ToonzScene *scene, TFilePath actualPath,
   xsh->setCell(row, col, cell);
   xsh->updateFrameCount();
   // Undo
-  LoadLevelUndo *undo = new LoadLevelUndo();
-  undo->setLevel(level);
-  undo->setLevelSetFolder(castFolder);
-  undo->setCells(scene->getXsheet(), row, col, 1);
-  undo->setColumnInserted(true);
-  TUndoManager::manager()->add(undo);
+  TLevelCmd::addLoadedLevelUndo(level, true, castFolder, row, col, 1, true,
+                                TApp::instance()->getXsheetCmdContext());
   return level;
 }
 
@@ -903,8 +771,9 @@ TXshLevel *loadChildLevel(ToonzScene *parentScene, TFilePath actualPath,
   childLevel->setXsheet(childXsh);
   childXsh->getStageObjectTree()->invalidateAll();
 
-  bool shiftColumn = beforeCellsInsert(parentXsh, row, col, frameCount,
-                                       TXshColumn::eLevelType);
+  bool shiftColumn =
+      TLevelCmd::makeRoom(row, col, frameCount, CHILD_XSHLEVEL,
+                          TApp::instance()->getXsheetCmdContext());
   if (!shiftColumn) parentXsh->insertCells(row, col, frameCount);
 
   for (int i = 0; i < frameCount; i++)
@@ -934,10 +803,9 @@ TXshLevel *loadLevel(ToonzScene *scene,
                      int frameCount = -1, bool doesFileActuallyExist = true) {
   TFilePath actualPath = scene->decodeFilePath(rd.m_path);
 
-  LoadLevelUndo *undo                  = 0;
   LoadAndReplaceLevelUndo *replaceUndo = 0;
 
-  TXsheet *xsh = scene->getXsheet();
+  const TXsheetCmdContext &ctx = TApp::instance()->getXsheetCmdContext();
 
   TFileType::Type type = TFileType::getInfo(actualPath);
   // try to find the level with the same path in the Scene Cast. If found, reuse
@@ -1011,46 +879,29 @@ TXshLevel *loadLevel(ToonzScene *scene,
 
     History::instance()->addItem(actualPath);
 
-    if (row1 == -1 && col1 == -1) {
-      undo = new LoadLevelUndo();
-      undo->setLevel(xl);
-      undo->setLevelSetFolder(castFolder);
-      undo->setIsFirstTime(isFirstTime);
-    }
+    if (!expose && row1 == -1 && col1 == -1)
+      TLevelCmd::addLoadedLevelUndo(xl, true, castFolder, 0, 0, 0, false, ctx);
   }
   // if the level can be obtained (from scene cast or file)
   if (xl) {
     // placing in the xsheet
     if (expose) {
       // lo importo nell'xsheet
-      if (!undo) {
-        undo = new LoadLevelUndo();
-        undo->setLevel(xl);
-        undo->setIsFirstTime(isFirstTime);
-      }
-
-      int levelType = xl->getType();
-      TXshColumn::ColumnType newLevelColumnType =
-          TXshColumn::toColumnType(levelType);
-      bool columnInserted =
-          beforeCellsInsert(scene->getXsheet(), row0, col0, xl->getFrameCount(),
-                            newLevelColumnType);
-
-      scene->getXsheet()->exposeLevel(row0, col0, xl, fIds, xFrom, xTo, step,
-                                      inc, frameCount, doesFileActuallyExist);
-
-      if (frameCount > 0)
-        undo->setCells(scene->getXsheet(), row0, col0, frameCount);
-      else
-        undo->setCells(scene->getXsheet(), row0, col0, xl->getFrameCount());
-      undo->setColumnInserted(columnInserted);
+      TLevelCmd::TLevelExposure how;
+      how.fids        = fIds;
+      how.from        = xFrom;
+      how.to          = xTo;
+      how.step        = step;
+      how.inc         = inc;
+      how.count       = frameCount;
+      how.isFileThere = doesFileActuallyExist;
+      TLevelCmd::placeLoadedLevel(xl, isFirstTime, castFolder, row0, col0, how,
+                                  ctx);
     }
     if (row1 != -1 || col1 != -1)
       replaceUndo = new LoadAndReplaceLevelUndo(xl->getSimpleLevel(), row0,
                                                 col0, row1, col1);
   }
-
-  if (undo) TUndoManager::manager()->add(undo);
 
   if (replaceUndo) TUndoManager::manager()->add(replaceUndo);
 
@@ -2840,8 +2691,8 @@ bool IoCmd::exposeLevel(TXshSimpleLevel *sl, int row, int col,
   int frameCount         = fids.size();
   bool insertEmptyColumn = false;
   if (!insert && !overWrite)
-    insertEmptyColumn = beforeCellsInsert(
-        xsh, row, col, fids.size(), TXshColumn::toColumnType(sl->getType()));
+    insertEmptyColumn = TLevelCmd::makeRoom(
+        row, col, fids.size(), sl->getType(), app->getXsheetCmdContext());
   ExposeType type = eNone;
   if (insert) type = eShiftCells;
   if (overWrite) type = eOverWrite;
@@ -2865,8 +2716,9 @@ bool IoCmd::exposeComment(int row, int &col, QList<QString> commentList,
   TXshSoundTextColumn *textSoundCol = new TXshSoundTextColumn();
   textSoundCol->setXsheet(xsh);
   textSoundCol->createSoundTextLevel(row, commentList);
-  bool columnInserted = beforeCellsInsert(xsh, row, col, commentList.size(),
-                                          TXshColumn::eSoundTextType);
+  bool columnInserted =
+      TLevelCmd::makeRoom(row, col, commentList.size(), SND_TXT_XSHLEVEL,
+                          app->getXsheetCmdContext());
   xsh->insertColumn(col, textSoundCol);
 
   // Setto il nome di dafult della colonna al nome del file magpie.

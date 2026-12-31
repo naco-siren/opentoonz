@@ -31,7 +31,6 @@ toggle eye 1
 toggle lock 2
 toggle lock 2
 toggle lock 1
-toggle eye 9
 flip
 point - 2,1
 point - 5,3 1,2 3,1
@@ -42,6 +41,5 @@ redo
 grab a 5,0 5,3
 undo
 redo
-toggle eye 0
 toggle lock 3
 saveall reference_project/scenes/driven.tnz

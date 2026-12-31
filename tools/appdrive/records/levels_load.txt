@@ -1,0 +1,289 @@
+  ASKED StartupPopup 'NextToonz Startup': Scene Name: | Save In: | Camera Size: | Width: | Height: | Resolution: | X | Units: | DPI: | Frame Rate: | No Recent Scenes | Minutes [New Project...][Open Project...][Explore Folder][...][Add][Remove][Create Scene][Open Another Scene...]
+  ASKED DVGui::Dialog 'NextToonz 1.8 - Question': The Scene '/private/tmp/nt_appdrive/reference_project/scenes/raster_png_basic.tnz' belongs to project 'reference_project'. What do you want to do? [Import Scene][Change Project][Cancel]
+  ANSWER Change Project
+START
+  clipboard: QMacPasteboardMimeSource
+  current: row 0 column 0 scene level bg_gradient object Col1 sheet top
+  file 64f8e18a
+  history: 0 of 0
+  level bg_gradient: type 34 path +drawings/bg_gradient..png dirty 0 | 1=r320x180-a5c59cc9 2=r320x180-30398ea7 3=r320x180-7fda4d4b 4=r320x180-37c4d123 5=r320x180-eb47131b 6=r320x180-94a97c29 7=r320x180-7be4806c 8=r320x180-d4618ac3
+  scene: dirty 0
+  selection: none
+  top: columns 1 frames 8
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+current 20 1
+  signals column frame*3 levelSwitched*3 object
+  current: row 20 column 1 scene level none object Col2 sheet top
+newlevel vector v 1 3 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 20 column 1 scene level v object Col2 sheet top
+  file 57b43bf7
+  history: 1 of 1 0 Create Level v at Column 2
+  level v: type 10 path +drawings/v.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9 3=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 2 frames 23
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 20:v.1 21:v.2 22:v.3
+current 0 1
+  signals frame levelSwitched
+  current: row 0 column 1 scene level none object Col2 sheet top
+load +drawings/vec_wave.pli
+  returned 1
+  signals cast levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_wave object Col2 sheet top
+  file a357627a
+  history: 2 of 2 0 Load Level  vec_wave
+  level vec_wave: type 10 path +drawings/vec_wave.pli dirty 0 | 1=v2-c35d017e 2=v2-3a3c2e25 3=v2-df9d084e 4=v2-dd52533f 5=v2-3d07d72b 6=v2-1849c447 7=v2-9332ad02 8=v2-43f748ad
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-19:- 20:v.1 21:v.2 22:v.3
+undo
+  signals cast levelSwitched xsheet
+  - level vec_wave
+  current: row 0 column 1 scene level none object Col2 sheet top
+  file 57b43bf7
+  history: 1 of 2 0 Create Level v at Column 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 20:v.1 21:v.2 22:v.3
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_wave object Col2 sheet top
+  file a357627a
+  history: 2 of 2 0 Load Level  vec_wave
+  level vec_wave: type 10 path +drawings/vec_wave.pli dirty 0 | 1=v2-c35d017e 2=v2-3a3c2e25 3=v2-df9d084e 4=v2-dd52533f 5=v2-3d07d72b 6=v2-1849c447 7=v2-9332ad02 8=v2-43f748ad
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-19:- 20:v.1 21:v.2 22:v.3
+undo
+  signals cast levelSwitched xsheet
+  - level vec_wave
+  current: row 0 column 1 scene level none object Col2 sheet top
+  file 57b43bf7
+  history: 1 of 2 0 Create Level v at Column 2
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 20:v.1 21:v.2 22:v.3
+current 23 1
+  signals frame levelSwitched scene*4
+  current: row 23 column 1 scene level v object Col2 sheet top
+newlevel vector w 1 2 1 1
+  returned true
+  signals cast levelSwitched scene*5 xsheet
+  current: row 23 column 1 scene level w object Col2 sheet top
+  file 5e085341
+  history: 2 of 2 0 Create Level w at Column 2
+  level w: type 10 path +drawings/w.pli dirty 1 | 1=v0-d41d8cd9 2=v0-d41d8cd9
+  top: columns 2 frames 25
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 20:v.1 21:v.2 22:v.3 23:w.1 24:w.2
+columns 1
+  signals selection
+  selection: columns 1
+cells 21 1 21 1
+  signals frame levelSwitched scene*4 selection
+  current: row 21 column 1 scene level v object Col2 sheet top
+  selection: cells 21,1-21,1
+do MI_Clear
+  signals selectionChanged sound xsheet
+  file 1619d5fb
+  history: 3 of 3 13 Delete Cells
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+current 0 1
+  signals frame levelSwitched
+  current: row 0 column 1 scene level none object Col2 sheet top
+load +drawings/vec_wave.pli
+  returned 1
+  signals cast levelSwitched scene*4 xsheet
+  current: row 0 column 1 scene level vec_wave object Col2 sheet top
+  file 21b9a85d
+  history: 4 of 4 0 Load Level  vec_wave
+  level vec_wave: type 10 path +drawings/vec_wave.pli dirty 0 | 1=v2-c35d017e 2=v2-3a3c2e25 3=v2-df9d084e 4=v2-dd52533f 5=v2-3d07d72b 6=v2-1849c447 7=v2-9332ad02 8=v2-43f748ad
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+current 10 1
+  signals frame levelSwitched
+  current: row 10 column 1 scene level none object Col2 sheet top
+load +drawings/vec_wave.pli
+  returned 1
+  signals cast levelSwitched scene*4 xsheet
+  current: row 10 column 1 scene level vec_wave object Col2 sheet top
+  file a5c4ca25
+  history: 5 of 5 0 Load Level  vec_wave
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+undo
+  signals cast levelSwitched xsheet
+  current: row 10 column 1 scene level none object Col2 sheet top
+  file 21b9a85d
+  history: 4 of 5 0 Load Level  vec_wave
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 10 column 1 scene level vec_wave object Col2 sheet top
+  file a5c4ca25
+  history: 5 of 5 0 Load Level  vec_wave
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+current 18 1
+  signals frame
+  current: row 18 column 1 scene level vec_wave object Col2 sheet top
+load +drawings/vec_wave.pli
+  returned 1
+  signals cast column levelSwitched*2 object scene*4 xsheet
+  current: row 18 column 2 scene level vec_wave object Col3 sheet top
+  file 35a53a5c
+  history: 6 of 6 0 Load Level  vec_wave
+  top: columns 3 frames 26
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+undo
+  signals cast levelSwitched xsheet
+  - top col 02
+  current: row 18 column 2 scene level none object Col3 sheet top
+  file a5c4ca25
+  history: 5 of 6 0 Load Level  vec_wave
+  top: columns 2 frames 25
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 18 column 2 scene level vec_wave object Col3 sheet top
+  file 35a53a5c
+  history: 6 of 6 0 Load Level  vec_wave
+  top: columns 3 frames 26
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+current 40 0
+  signals column frame*3 levelSwitched*3 object scene*4
+  current: row 40 column 0 scene level none object Col1 sheet top
+load +drawings/vec_dot.pli +drawings/vec_square.pli
+  returned 2
+  signals cast column levelSwitched object scene*4 xsheet
+  current: row 40 column 1 scene level vec_square object Col2 sheet top
+  file 35a8ac6a
+  history: 7 of 7 0 Load Level  vec_square  etc..
+  level vec_dot: type 10 path +drawings/vec_dot.pli dirty 0 | 1=v1-aad22a97
+  level vec_square: type 10 path +drawings/vec_square.pli dirty 0 | 1=v1-31cc82f0
+  top: columns 4 frames 41
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+undo
+  signals cast*2 levelSwitched xsheet*2
+  - level vec_dot
+  - level vec_square
+  - top col 03
+  current: row 40 column 1 scene level none object Col2 sheet top
+  file 35a53a5c
+  history: 6 of 7 0 Load Level  vec_wave
+  top: columns 3 frames 26
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+redo
+  signals cast*2 levelSwitched scene*4 xsheet*2
+  current: row 40 column 1 scene level vec_square object Col2 sheet top
+  file 35a8ac6a
+  history: 7 of 7 0 Load Level  vec_square  etc..
+  level vec_dot: type 10 path +drawings/vec_dot.pli dirty 0 | 1=v1-aad22a97
+  level vec_square: type 10 path +drawings/vec_square.pli dirty 0 | 1=v1-31cc82f0
+  top: columns 4 frames 41
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+current 50 0
+  signals column frame levelSwitched object
+  current: row 50 column 0 scene level none object Col1 sheet top
+lock 0 1
+  file d46467c7
+  top col 00: type 0 name Col1* parent Table see11 lock1 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1
+load +drawings/vec_bar.pli
+  returned 1
+  signals cast column levelSwitched object scene*4 xsheet
+  current: row 50 column 1 scene level vec_bar object Col2 sheet top
+  file 2a1c56ab
+  history: 8 of 8 0 Load Level  vec_bar
+  level vec_bar: type 10 path +drawings/vec_bar.pli dirty 0 | 1=v1-9d0b8889 2=v1-f2172197 3=v1-43115498 4=v1-98a6dc2c 5=v1-5268381b 6=v1-a15425a3 7=v1-ecacd348 8=v1-40465f5f
+  top: columns 5 frames 58
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 50:vec_bar.1 51:vec_bar.2 52:vec_bar.3 53:vec_bar.4 54:vec_bar.5 55:vec_bar.6 56:vec_bar.7 57:vec_bar.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+undo
+  signals cast levelSwitched xsheet
+  - level vec_bar
+  - top col 04
+  current: row 50 column 1 scene level none object Col2 sheet top
+  file d46467c7
+  history: 7 of 8 0 Load Level  vec_square  etc..
+  top: columns 4 frames 41
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 50 column 1 scene level vec_bar object Col2 sheet top
+  file 2a1c56ab
+  history: 8 of 8 0 Load Level  vec_bar
+  level vec_bar: type 10 path +drawings/vec_bar.pli dirty 0 | 1=v1-9d0b8889 2=v1-f2172197 3=v1-43115498 4=v1-98a6dc2c 5=v1-5268381b 6=v1-a15425a3 7=v1-ecacd348 8=v1-40465f5f
+  top: columns 5 frames 58
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 50:vec_bar.1 51:vec_bar.2 52:vec_bar.3 53:vec_bar.4 54:vec_bar.5 55:vec_bar.6 56:vec_bar.7 57:vec_bar.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+lock 0 0
+  file fc5dab88
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1
+current 4 0
+  signals column frame levelSwitched*2 object scene*4
+  current: row 4 column 0 scene level bg_gradient object Col1 sheet top
+load +extras/tone_440hz.wav
+  returned 1
+  signals cast column levelSwitched*2 object sound xsheet
+  current: row 4 column 1 scene level tone_440hz object Col2 sheet top
+  file 08933119
+  history: 9 of 9 0 Load Level  tone_440hz
+  level tone_440hz: type 384 path +extras/tone_440hz.wav dirty 0 |
+  top: columns 6 frames 58
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 4:tone_440hz.0 5:tone_440hz.1 6:tone_440hz.2 7:tone_440hz.3 8:tone_440hz.4 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7 12:tone_440hz.8 13:tone_440hz.9 14:tone_440hz.10 15:tone_440hz.11 16:tone_440hz.12 17:tone_440hz.13 18:tone_440hz.14 19:tone_440hz.15 20:tone_440hz.16 21:tone_440hz.17 22:tone_440hz.18 23:tone_440hz.19 24:tone_440hz.20 25:tone_440hz.21 26:tone_440hz.22 27:tone_440hz.23
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 50:vec_bar.1 51:vec_bar.2 52:vec_bar.3 53:vec_bar.4 54:vec_bar.5 55:vec_bar.6 56:vec_bar.7 57:vec_bar.8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+undo
+  signals cast levelSwitched sound xsheet
+  - level tone_440hz
+  - top col 05
+  current: row 4 column 1 scene level none object Col2 sheet top
+  file fc5dab88
+  history: 8 of 9 0 Load Level  vec_bar
+  top: columns 5 frames 58
+  top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 50:vec_bar.1 51:vec_bar.2 52:vec_bar.3 53:vec_bar.4 54:vec_bar.5 55:vec_bar.6 56:vec_bar.7 57:vec_bar.8
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+redo
+  signals cast levelSwitched sound xsheet
+  current: row 4 column 1 scene level tone_440hz object Col2 sheet top
+  file 08933119
+  history: 9 of 9 0 Load Level  tone_440hz
+  level tone_440hz: type 384 path +extras/tone_440hz.wav dirty 0 |
+  top: columns 6 frames 58
+  top col 01: type 1 name Col2* parent Table see11 lock0 op255 | 4:tone_440hz.0 5:tone_440hz.1 6:tone_440hz.2 7:tone_440hz.3 8:tone_440hz.4 9:tone_440hz.5 10:tone_440hz.6 11:tone_440hz.7 12:tone_440hz.8 13:tone_440hz.9 14:tone_440hz.10 15:tone_440hz.11 16:tone_440hz.12 17:tone_440hz.13 18:tone_440hz.14 19:tone_440hz.15 20:tone_440hz.16 21:tone_440hz.17 22:tone_440hz.18 23:tone_440hz.19 24:tone_440hz.20 25:tone_440hz.21 26:tone_440hz.22 27:tone_440hz.23
+  top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 50:vec_bar.1 51:vec_bar.2 52:vec_bar.3 53:vec_bar.4 54:vec_bar.5 55:vec_bar.6 56:vec_bar.7 57:vec_bar.8
+  top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 40:vec_square.1
+  top col 04: type 0 name Col5* parent Table see11 lock0 op255 out0 | 0:vec_wave.1 1:vec_wave.2 2:vec_wave.3 3:vec_wave.4 4:vec_wave.5 5:vec_wave.6 6:vec_wave.7 7:vec_wave.8 8-9:- 10:vec_wave.1 11:vec_wave.2 12:vec_wave.3 13:vec_wave.4 14:vec_wave.5 15:vec_wave.6 16:vec_wave.7 17:vec_wave.8 18-19:- 20:v.1 21:- 22:v.3 23:w.1 24:w.2
+  top col 05: type 0 name Col6* parent Table see11 lock0 op255 out0 | 18:vec_wave.1 19:vec_wave.2 20:vec_wave.3 21:vec_wave.4 22:vec_wave.5 23:vec_wave.6 24:vec_wave.7 25:vec_wave.8
+current 60 0
+  signals column frame*3 levelSwitched object
+  current: row 60 column 0 scene level none object Col1 sheet top
+load +drawings/bg_gradient..png
+  returned 1
+  signals cast levelSwitched scene*4 xsheet
+  current: row 60 column 0 scene level bg_gradient object Col1 sheet top
+  file 20ccc9c2
+  history: 10 of 10 0 Load Level  bg_gradient
+  top: columns 6 frames 68
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1 41-59:- 60:bg_gradient.1 61:bg_gradient.2 62:bg_gradient.3 63:bg_gradient.4 64:bg_gradient.5 65:bg_gradient.6 66:bg_gradient.7 67:bg_gradient.8
+undo
+  signals cast levelSwitched xsheet
+  current: row 60 column 0 scene level none object Col1 sheet top
+  file 08933119
+  history: 9 of 10 0 Load Level  tone_440hz
+  top: columns 6 frames 58
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1
+redo
+  signals cast levelSwitched scene*4 xsheet
+  current: row 60 column 0 scene level bg_gradient object Col1 sheet top
+  file 20ccc9c2
+  history: 10 of 10 0 Load Level  bg_gradient
+  top: columns 6 frames 68
+  top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8 8-39:- 40:vec_dot.1 41-59:- 60:bg_gradient.1 61:bg_gradient.2 62:bg_gradient.3 63:bg_gradient.4 64:bg_gradient.5 65:bg_gradient.6 66:bg_gradient.7 67:bg_gradient.8
+DONE

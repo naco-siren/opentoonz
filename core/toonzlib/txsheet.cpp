@@ -1063,14 +1063,11 @@ int TXsheet::exposeLevel(int row, int col, TXshLevel *xl,
 
   // multiple exposing
   if (frameCount < 0 || xFrom < 0 || xTo < 0 || step < 0 || inc < 0) {
-    insertCells(row, col, levelHolder->getFrameCount());
-
-    frameCount = 1;
+    frameCount = std::max((int)fids.size(), 1);
+    insertCells(row, col, frameCount);
     if (fids.empty())
       setCell(row, col, TXshCell(levelHolder.getPointer(), TFrameId(1)));
     else {
-      frameCount = (int)fids.size();
-      insertCells(row, col, frameCount);
       std::vector<TFrameId>::iterator it;
       for (it = fids.begin(); it != fids.end(); ++it)
         setCell(row++, col, TXshCell(levelHolder.getPointer(), *it));

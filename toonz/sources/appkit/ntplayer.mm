@@ -61,6 +61,10 @@
   _playback = playback;
 }
 
+- (double)now {
+  return _sound ? _sound->time(_time.now) : _time.now;
+}
+
 - (BOOL)isPlaying {
   return _playback && _playback->isPlaying();
 }
@@ -68,7 +72,7 @@
 - (void)play:(ShellPlayback::How)how {
   if (!_playback) return;
   if (_playback->isPlaying()) return [self stop];
-  _playback->play(how, _time.now);
+  _playback->play(how, self.now);
   if (!_playback->isPlaying()) return;
   // (on time also when another program is in front)
   _activity = [NSProcessInfo.processInfo
@@ -85,6 +89,7 @@
 
 - (void)end {
   [_time sleep];
+  if (_playback && !_playback->isPlaying()) [self now];  // (so does the sound)
   if (_activity) [NSProcessInfo.processInfo endActivity:_activity];
   _activity = nil;
 }
@@ -92,12 +97,14 @@
 - (void)goOn {
   // (whoever stopped it)
   if (!self.isPlaying) return [self end];
-  const double due = _playback->due() - _time.now;
+  const double now = self.now, due = _playback->due() - now;
+  // (the time stands still until the sound is heard)
+  if (_sound && _sound->isWaiting()) return [self wakeIn:0.004];
   if (due > 0) return [self wakeIn:due];
   if (_canvas.isSeen && !_canvas.isUpToDate) return [self wakeIn:0.002];
-  _playback->tick(_time.now);
+  _playback->tick(now);
   if (!self.isPlaying) return [self end];
-  [self wakeIn:std::max(0., _playback->due() - _time.now)];
+  [self wakeIn:std::max(0., _playback->due() - self.now)];
 }
 
 - (void)wakeIn:(double)seconds {

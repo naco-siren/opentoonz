@@ -49,9 +49,11 @@ pref moveExpressions 1
 expression 1 col1.y+1
   signals xsheet
   file 715896d9
+  top col 01 expression: col1.y+1
 expression 2 col4.y
   signals xsheet
   file 0c0dd99a
+  top col 02 expression: col4.y
 columns 0
   signals column levelSwitched object selection
   current: row 0 column 0 scene level bg_gradient object Col1 sheet top
@@ -76,6 +78,7 @@ columns 1
   selection: columns 1
 do MI_Cut
   signals levelSwitched object scene*4 xsheet
+  - top col 02 expression
   - top col 03
   clipboard: StageObjectsData
   current: row 0 column 1 scene level t object Col2 sheet top
@@ -84,6 +87,7 @@ do MI_Cut
   selection: columns
   top: columns 3 frames 8
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 01 expression: col4.y
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 undo
   signals levelSwitched object scene*4 xsheet
@@ -92,29 +96,38 @@ undo
   history: 3 of 4 0 Create Level r at Column 4
   top: columns 4 frames 8
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 01 expression: col1.y+1
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02 expression: col4.y
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 redo
   signals levelSwitched object scene*4 xsheet
+  - top col 02 expression
   - top col 03
   current: row 0 column 1 scene level t object Col2 sheet top
   file a51700d0
   history: 4 of 4 13 Delete Column :  Col2
   top: columns 3 frames 8
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 01 expression: col4.y
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 do MI_Paste
   signals levelSwitched object scene*4 xsheet
+  - top col 01 expression
   current: row 0 column 1 scene level bg_gradient object Col2 sheet top
   file 7fd6c309
   history: 5 of 5 13 Paste Column :  Col1
   top: columns 4 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 00 expression: col1.y+1
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02 expression: col4.y
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 undo
   signals levelSwitched object scene*4 xsheet
+  - top col 00 expression
+  - top col 02 expression
   - top col 03
   current: row 0 column 1 scene level t object Col2 sheet top
   file a51700d0
@@ -122,16 +135,20 @@ undo
   top: columns 3 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 01 expression: col4.y
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 redo
   signals levelSwitched object scene*4 xsheet
+  - top col 01 expression
   current: row 0 column 1 scene level bg_gradient object Col2 sheet top
   file 7fd6c309
   history: 5 of 5 13 Paste Column :  Col1
   top: columns 4 frames 8
   top col 00: type 0 name Col1* parent Table see11 lock0 op255 out0 | 0-1:v.1 2-3:v.2 4-5:v.3 6-7:v.4
+  top col 00 expression: col1.y+1
   top col 01: type 0 name Col2* parent Table see11 lock0 op255 out0 | 0:bg_gradient.1 1:bg_gradient.2 2:bg_gradient.3 3:bg_gradient.4 4:bg_gradient.5 5:bg_gradient.6 6:bg_gradient.7 7:bg_gradient.8
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02 expression: col4.y
   top col 03: type 0 name Col4* parent Table see11 lock0 op255 out0 | 0-2:r.1 3-5:r.2
 cells 0 2 40 2
   signals column levelSwitched object scene*4 selection
@@ -139,6 +156,7 @@ cells 0 2 40 2
   selection: cells 0,2-40,2
 do MI_Clear
   signals levelSwitched*2 object*2 scene*4 selectionChanged sound xsheet*3
+  - top col 02 expression
   current: row 0 column 2 scene level none object Col3 sheet top
   file d3ec4313
   history: 6 of 6 13 Delete Cells  etc..
@@ -149,8 +167,10 @@ undo
   file 7fd6c309
   history: 5 of 6 13 Paste Column :  Col1
   top col 02: type 0 name Col3* parent Table see11 lock0 op255 out0 | 0:t.1 1:t.2 2:t.3
+  top col 02 expression: col4.y
 redo
   signals levelSwitched*2 object*2 scene*4 xsheet*3
+  - top col 02 expression
   current: row 0 column 2 scene level none object Col3 sheet top
   file d3ec4313
   history: 6 of 6 13 Delete Cells  etc..

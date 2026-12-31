@@ -52,6 +52,7 @@
 #include "toonzqt/lineedit.h"
 #include "toonzqt/menubarcommand.h"
 #include "toonzqt/tselectionhandle.h"
+#include "tenv.h"
 #include "timagecache.h"
 #include "tmsgcore.h"
 #include "trasterimage.h"
@@ -219,6 +220,10 @@ void sheetState(State &s, const QString &where, TXsheet *x) {
       }
     }
     s[where + QString(" col %1").arg(c, 2, 10, QChar('0'))] = l;
+    TDoubleParam *y = o ? o->getParam(TStageObject::T_Y) : nullptr;
+    if (y && y->getKeyframeCount() && y->getKeyframe(0).m_type == TDoubleKeyframe::Expression)
+      s[where + QString(" col %1 expression").arg(c, 2, 10, QChar('0'))] =
+          QString::fromStdString(y->getKeyframe(0).m_expressionText);
   }
 }
 
@@ -669,7 +674,7 @@ struct Driver : QObject {
         {"pasteOverwrites", pasteCellsBehavior}, {"dragColumns", DragCellsBehaviour}, {"removeUnused", autoRemoveUnusedLevels},
         {"syncRenumber", syncLevelRenumberWithXsheet}, {"linkName", linkColumnNameWithLevel}, {"moveExpressions", modifyExpressionOnMovingReferences},
         {"onionSkin", onionSkinEnabled}, {"onionPlaying", onionSkinDuringPlayback}, {"rewind", rewindAfterPlayback},
-        {"levelType", DefLevelType}, {"unifyToggles", unifyColumnVisibilityToggles}};
+        {"levelType", DefLevelType}, {"cameraSize", newLevelSizeToCameraSizeEnabled}, {"unifyToggles", unifyColumnVisibilityToggles}};
     auto i = ids.find(n);
     if (i == ids.end()) return false;
     Preferences *p = Preferences::instance();
@@ -980,6 +985,31 @@ struct Driver : QObject {
         mouse(t.get(), 1, 0, to, Qt::NoModifier);
       }
       mouse(t.get(), 2, 0, to, Qt::NoModifier);
+    } else if (v == "load") {  // load <file of the project>...: into the cells, from where they are, from the current one on
+      IoCmd::LoadResourceArguments args;
+      for (const QString &f : a.mid(1)) args.resourceDatas.push_back(scene()->decodeFilePath(TFilePath(f.toStdWString())));
+      args.importPolicy  = IoCmd::LoadResourceArguments::LOAD;
+      args.renamePolicy  = IoCmd::LoadResourceArguments::RenamePolicy::NEVER;
+      args.convertPolicy = IoCmd::LoadResourceArguments::ConvertPolicy::NEVER;
+      args.expose        = true;
+      return QString::number(IoCmd::loadResources(args, false));
+    } else if (v == "import") {  // import <file of the work folder>...: a copy of it in the project; of a sequence all
+      IoCmd::LoadResourceArguments args;
+      for (const QString &f : a.mid(1)) {
+        TFilePath path((env("DRIVE_WORK") + "/" + f).toStdWString());
+        if (path.getDots() == "..") path = path.withFrame(TFrameId::EMPTY_FRAME);
+        args.resourceDatas.push_back(path);
+      }
+      args.importPolicy  = IoCmd::LoadResourceArguments::IMPORT;
+      args.renamePolicy  = IoCmd::LoadResourceArguments::RenamePolicy::NEVER;
+      args.convertPolicy = IoCmd::LoadResourceArguments::ConvertPolicy::NEVER;
+      args.expose        = true;
+      IoCmd::loadResources(args, false);
+      return "";
+    } else if (v == "duplicate") {  // duplicate <file> <as>: of the work folder, or a folder
+      const QString work = env("DRIVE_WORK") + "/";
+      QDir().mkpath(QFileInfo(work + a.value(2)).path());
+      return QFile::copy(work + a.value(1), work + a.value(2)) ? "" : "not copied";
     } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
       CommandManager::instance()->execute(MI_NewLevel);
       LevelCreatePopup *p = nullptr;
@@ -1003,6 +1033,27 @@ struct Driver : QObject {
       const bool ok = p->apply();
       p->close();
       return ok ? "true" : "false";
+    } else if (v == "preset") {  // preset <frame rate>: a preset that has it, chosen in the output settings
+      const TFilePath folder = TEnv::getConfigDir() + "outputpresets";
+      if (!QDir().mkpath(QString::fromStdWString(folder.getWideString()))) return "no folder of presets";
+      QFile f(QString::fromStdWString((folder + "driven.txt").getWideString()));
+      if (!f.open(QIODevice::WriteOnly)) return "not written";
+      f.write(QString("<outputsettingspreset>\n  <frameRate>\n    %1\n  </frameRate>\n</outputsettingspreset>\n").arg(a.value(1)).toUtf8());
+      f.close();
+      CommandManager::instance()->execute(MI_OutputSettings);
+      QWidget *p = nullptr;
+      for (QWidget *w : QApplication::topLevelWidgets()) if (w->isVisible() && QString(w->metaObject()->className()) == "OutputSettingsPopup") p = w;
+      if (!p) return "no popup";
+      bool isChosen = false;
+      for (QComboBox *c : p->findChildren<QComboBox *>())
+        if (c->findText("driven") > 0) {
+          c->setCurrentIndex(c->findText("driven"));
+          isChosen = QMetaObject::invokeMethod(p, "onPresetSelected", Qt::DirectConnection, Q_ARG(QString, QString("driven")));
+        }
+      p->close();
+      f.remove();
+      if (!isChosen) return "no such preset";
+      return QString::number(scene()->getProperties()->getOutputProperties()->getFrameRate());
     } else if (v == "namecolumn") {  // namecolumn <column> [<text>]: as RenameColumnField, with undo
       if (sheet()->isColumnEmpty(I(1))) return "nothing";
       TStageObjectCmd::rename(TStageObjectId::ColumnId(I(1)), step.section(' ', 2).toStdString(), app()->getCurrentXsheet());
@@ -1072,6 +1123,8 @@ struct Driver : QObject {
         x->grabFramebuffer();
         fprintf(stderr, "driver: viewer %d x %d, a pixel of %g\n", x->width(), x->height(), x->getPixelSize());
       }
+      // (the other application always does)
+      if (getenv("DRIVE_EXACT")) preference("cameraSize", 1);
       listen();
       whole.restart();  // a slow launch does not count against the steps
       say("START"); changes(); at = 0; quiet.restart(); return;

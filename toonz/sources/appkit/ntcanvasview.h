@@ -2,6 +2,7 @@
 
 #import <AppKit/AppKit.h>
 
+#import "ntimport.h"
 #import "ntplayer.h"
 
 class NTTileRenderer;
@@ -22,6 +23,9 @@ class ShellViewport;
 
 // To be drawn again, when so much time has passed since the last such call.
 - (void)redrawIn:(double)seconds;
+
+// Whom files are given to that are dropped on it.
+@property(nonatomic, weak) id<NTImporting> importing;
 
 // What the arrow keys do when the tool does not want them.
 @property(nonatomic, copy) void (^stepFrame)(int by);

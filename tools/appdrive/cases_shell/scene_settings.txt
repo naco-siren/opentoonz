@@ -1,0 +1,37 @@
+# File > Scene Settings: the size and the frame rate, in the form over the
+# window, with the pointer and the keys
+scene vector_basic
+current 0 0
+menu Scene Settings…
+says Size
+says Width
+says Height
+says Frame Rate
+look scene_settings
+menu Undo
+menu Save
+type Width=abc
+says Size
+look scene_settings_wrong
+click Cancel
+says Width
+menu Scene Settings…
+choose Size=2
+says Width
+says Height
+look scene_settings_vertical
+type Frame Rate=12
+says Width
+menu Fit to Window
+look scene_settings_after
+undo
+redo
+menu Scene Settings…
+says Size
+type Width=1000^[
+menu Scene Settings…
+says Width
+type Height=1000
+menu Scene Settings…
+click OK
+undo

@@ -3,9 +3,12 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #import "ntcanvasview.h"
+#import "ntexportform.h"
+#import "ntimport.h"
 #import "ntmainview.h"
 #import "ntoptionsbar.h"
 #import "ntpalettepanel.h"
+#import "ntscenesettings.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
 #import "nttimelinepanel.h"
@@ -16,8 +19,10 @@
 #include "engine/ntengine.h"
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
+#include "shell/shellexport.h"
 #include "shell/shellpalette.h"
 #include "shell/shellplayback.h"
+#include "shell/shellsound.h"
 #include "shell/shellrecovery.h"
 #include "shell/shelltext.h"
 #include "shell/shellcommands.h"
@@ -34,6 +39,7 @@
 #include "tmessage.h"
 #include "ttextservice.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <atomic>
 #include <iterator>
@@ -228,6 +234,9 @@ struct Shell {
 
 }  // namespace
 
+@interface NTAppDelegate () <NTImporting>
+@end
+
 @implementation NTAppDelegate {
   std::unique_ptr<Shell> _shell;
   std::unique_ptr<ShellToolOptions> _options;
@@ -237,6 +246,7 @@ struct Shell {
   std::unique_ptr<ShellCommands> _commands;
   std::unique_ptr<ShellOnionSkin> _onionSkin;
   std::unique_ptr<ShellPlayback> _playback;
+  std::unique_ptr<ShellSound> _sound;
   NTPlayer *_player;
   NSString *_sceneToOpen;
   NSWindow *_window;
@@ -385,6 +395,10 @@ struct Shell {
   [self add:@"Close" action:@selector(closeWindow:) key:@"w" flags:command to:file];
   [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
+  [file addItem:NSMenuItem.separatorItem];
+  [self add:@"Import…" action:@selector(importFiles:) key:@"i" flags:command to:file];
+  [self add:@"Scene Settings…" action:@selector(showSceneSettings:) key:@"" flags:0 to:file];
+  [self add:@"Export…" action:@selector(exportScene:) key:@"e" flags:command to:file];
 
   NSMenu *edit = [self addMenu:@"Edit" to:bar];
   [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
@@ -456,7 +470,8 @@ struct Shell {
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-  if (!_shell) return NO;
+  // while there is a form over the window only that is worked with
+  if (!_shell || _window.attachedSheet) return NO;
   // letters that are being typed in are no shortcuts
   if ([_window.firstResponder isKindOfClass:NSText.class] && item.keyEquivalent.length &&
       !(item.keyEquivalentModifierMask & NSEventModifierFlagCommand) &&
@@ -473,6 +488,8 @@ struct Shell {
     const bool isThis = _player.isPlaying && int(_playback->how()) == item.tag;
     item.state        = isThis ? NSControlStateValueOn : NSControlStateValueOff;
     return _playback != nullptr;
+  } else if (item.action == @selector(exportScene:)) {
+    return ShellExport::frameCount(_shell->app) > 0;
   } else if (item.action == @selector(removeMarkers:)) {
     return _playback && !_playback->range().isEmpty();
   } else if (item.action == @selector(toggleOnionSkin:) ||
@@ -529,6 +546,7 @@ struct Shell {
   _canvas.stepColumn = ^(int by) {
     [me stepColumn:by];
   };
+  _canvas.importing             = self;
   _shell->viewportHost.view = _canvas;
   _shell->viewportHost.tellSlow = ^(const std::vector<int> &columns) {
     [me columnsAreSlow:columns];
@@ -557,7 +575,8 @@ struct Shell {
   DocumentHost *host = &_shell->documentHost;
   _shell->app.setAsker(
       [host](const std::wstring &question) { return host->askToContinue(question); });
-  _timelinePanel.layers = _layers.get();
+  _timelinePanel.importing = self;
+  _timelinePanel.layers    = _layers.get();
   _timelinePanel.typed  = ^{
     [me leaveOptions];
   };
@@ -578,6 +597,11 @@ struct Shell {
   _playback.reset(new ShellPlayback(_shell->app, [line] { [line playbackChanged]; }));
   _player                  = [[NTPlayer alloc] initWithCanvas:_canvas];
   _player.playback         = _playback.get();
+  // (a program that tries this one out makes it silent)
+  const char *volume = std::getenv("NEXTTOONZ_VOLUME");
+  _sound.reset(new ShellSound(_shell->app, *_playback,
+                              newSystemSoundOutput(volume ? std::atof(volume) : 1)));
+  _player.sound = _sound.get();
   _timelinePanel.player    = _player;
   NSMenu *ruler            = [[NSMenu alloc] initWithTitle:@"Frames"];
   [self add:@"Set Start Marker" action:@selector(setStartMarker:) key:@"" flags:0 to:ruler];
@@ -738,6 +762,10 @@ struct Shell {
 }
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app {
+  if (_window.attachedSheet) {  // it may be exporting
+    NSBeep();
+    return NSTerminateCancel;
+  }
   return !_shell || _shell->document.mayLeave() ? NSTerminateNow : NSTerminateCancel;
 }
 
@@ -749,6 +777,8 @@ struct Shell {
   _palettePanel.palette = nullptr;
   _palette.reset();
   _player.playback = nullptr;
+  _player.sound    = nullptr;
+  _sound.reset();
   [_timelinePanel playbackChanged];
   _playback.reset();
   _timelinePanel.onionSkin = nullptr;
@@ -798,6 +828,40 @@ struct Shell {
 - (void)saveSceneAsPanel:(id)sender {
   TFilePath path;
   if (_shell->documentHost.askWhereToSave(path)) _shell->document.saveAs(path);
+}
+
+- (void)showSceneSettings:(id)sender {
+  if (_shell->app.getCurrentTool()->isToolBusy()) return;
+  [_player stop];
+  [NTSceneSettings showOn:_window settings:ShellSceneSettings(_shell->app) then:nil];
+}
+- (void)importFiles:(id)sender {
+  if (![self mayImport]) return;
+  [_player stop];
+  [NTImport chooseOn:_window app:_shell->app];
+}
+- (BOOL)mayImport {
+  return _shell && !_window.attachedSheet && !NSApp.modalWindow &&
+         !_shell->app.getCurrentTool()->isToolBusy();
+}
+// After the drop is over: whoever it came from waits for that, and there may be
+// something to ask
+- (void)importDropped:(NSArray<NSURL *> *)files {
+  NTAppDelegate *__weak me = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [me importNow:files];
+  });
+}
+- (void)importNow:(NSArray<NSURL *> *)files {
+  if (![self mayImport]) return;
+  [NSApp activateIgnoringOtherApps:YES];
+  [_player stop];
+  [NTImport take:files on:_window app:_shell->app];
+}
+- (void)exportScene:(id)sender {
+  if (_shell->app.getCurrentTool()->isToolBusy()) return;
+  [_player stop];
+  [NTExportForm showOn:_window app:_shell->app engine:*_shell->engine];
 }
 
 - (void)undoLast:(id)sender {

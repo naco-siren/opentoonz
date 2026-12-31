@@ -1,0 +1,57 @@
+# File > Export: the form over the window, pictures and a movie, and what is
+# there already
+scene vector_basic
+current 0 0
+menu Export…
+says Format
+says Name
+says Where
+says All Frames
+note Note
+look export
+menu Quit NextToonz Native
+type Name=a/b
+note Note
+type Name=shot_03
+choose Format=2
+note Note
+type First Frame=7
+says Some Frames
+type Last Frame=9
+note Note
+look export_wrong
+type Last Frame=8
+note Note
+click Export
+until Done
+note Progress
+look export_done
+files outputs
+click Done
+menu Export…
+says Format
+says First Frame
+choose Format=0
+click All Frames
+click Export
+until Done
+note Progress
+click Done
+menu Export…
+reply Cancel
+click Export
+says Name
+click Export
+until Done
+note Progress
+click Done
+menu Export…
+click Scene Settings
+says Width
+type Width=640
+click OK
+until Format
+look export_wider
+click Cancel
+undo
+files outputs

@@ -13,6 +13,9 @@
 #include "toonz/txshcell.h"
 #include "toonz/txsheet.h"
 #include "toonz/txshsimplelevel.h"
+#include "toonz/txshsoundcolumn.h"
+#include "toonz/txshsoundlevel.h"
+#include "tsound_io.h"
 #include "toutputproperties.h"
 
 #include <memory>
@@ -113,6 +116,53 @@ TEST_F(PlayerTest, GoesOnWhenAFrameIsDue) {
   EXPECT_EQ((std::vector<int>{1, 2, 3, 4}), rows);
   // and does not look all the time whether one is
   EXPECT_GE(10, time.calls);
+}
+
+// By the sound's clock: nothing goes on before it is heard, nor when it stands
+// still
+TEST_F(PlayerTest, GoesByTheSoundWhileThereIsOne) {
+  class Output final : public ShellSoundOutput {
+  public:
+    double all = 0;
+    int plays = 0, stops = 0;
+    void play(const ShellSoundTake &) override { ++plays; }
+    void change(const ShellSoundTake &) override {}
+    void stop() override { ++stops; }
+    double heard(double) const override { return all; }
+  };
+  const TFilePath path = scratch() + "player.wav";
+  TSoundTrackP track   = TSoundTrack::create(8000, 16, 1, 16000, TSound::INT);
+  track->blank(0, 15999);
+  TSoundTrackWriter::save(path, track);
+  TXshSoundLevelP level = new TXshSoundLevel(L"sound");
+  level->setFrameRate(10);
+  level->loadSoundTrack(path);
+  TXshSoundColumn *column = new TXshSoundColumn;
+  xsheet()->insertColumn(1, column);
+  for (int f = 0; f < 20; ++f) column->setCell(f, TXshCell(level.getPointer(), TFrameId(f)));
+  app.getCurrentXsheet()->notifyXsheetSoundChanged();
+
+  Output *output = new Output;
+  ShellSound sound(app, *playback, std::unique_ptr<ShellSoundOutput>(output));
+  sound.time(time.now);
+  player.sound = &sound;
+  [player play:How::Loop];
+  sound.finish();
+  [time goTo:1000.4];
+  EXPECT_EQ(1, output->plays);
+  EXPECT_EQ(std::vector<int>(), rows);
+  output->all = 0.15;
+  [time goTo:1000.45];
+  EXPECT_EQ((std::vector<int>{1}), rows);
+  [time goTo:1000.9];
+  EXPECT_EQ((std::vector<int>{1}), rows);
+  output->all = 0.42;
+  [time goTo:1001];
+  EXPECT_EQ((std::vector<int>{1, 4}), rows);
+  [player stop];
+  EXPECT_EQ(1, output->stops);
+  EXPECT_TRUE(isAsleep());
+  player.sound = nullptr;
 }
 
 TEST_F(PlayerTest, WaitsForTheCanvasAndLeavesOutWhatIsLate) {

@@ -19,7 +19,7 @@ line
   line 110: column 1 (current), eye on, lock off, ColorCardFx
 menu New Vector Level
   current: row 0 column 1 scene level A object Col2 sheet top
-  file d6ab117b
+  file 90fa9c94
   history: 1 of 1 0 Create Level A at Column 2
   level A: type 10 path +drawings/A.pli dirty 1 | 1=v0-d41d8cd9
   scene: dirty 1
@@ -36,17 +36,17 @@ line
   line 110: column 1, eye on, lock off, ColorCardFx
 menu New Toonz Raster Level
   current: row 0 column 2 scene level B object Col3 sheet top
-  file 59c15f69
+  file ef542ad6
   history: 2 of 2 0 Create Level B at Column 3
-  level B: type 18 path +drawings/B.tlv dirty 0 | 1=r1920x1080-d9434773[0,0,1919,1079]
+  level B: type 18 path +drawings/B.tlv dirty 0 | 1=r320x180-9ecac1be[0,0,319,179]
   top: columns 4 frames 7
   top col 02: type 0 | B.1
   top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
 menu New Raster Level
   current: row 0 column 3 scene level C object Col4 sheet top
-  file b848f2e5
+  file f383eb0a
   history: 3 of 3 0 Create Level C at Column 4
-  level C: type 34 path +extras/C..tif dirty 0 | 1=r1920x1080-1656abea
+  level C: type 34 path +extras/C..tif dirty 0 | 1=r320x180-63ff779a
   top: columns 5 frames 7
   top col 03: type 0 | C.1
   top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
@@ -85,7 +85,7 @@ layer_drag - 0
   selection: columns 0
 layer_drag - 0 1 2
   current: row 0 column 2 scene level  object Col3 sheet top
-  file a0c08e1e
+  file 486a3e3a
   history: 4 of 4 13 Move Columns
   selection: columns 2
   top col 00: type 0 | A.1
@@ -101,7 +101,7 @@ line
   line 110: column 1, eye on, lock off, Col1
 undo
   current: row 0 column 0 scene level  object Col1 sheet top
-  file b848f2e5
+  file f383eb0a
   history: 3 of 4 0 Create Level C at Column 4
   selection: columns 0
   top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
@@ -109,7 +109,7 @@ undo
   top col 02: type 0 | B.1
 redo
   current: row 0 column 2 scene level  object Col3 sheet top
-  file a0c08e1e
+  file 486a3e3a
   history: 4 of 4 13 Move Columns
   selection: columns 2
   top col 00: type 0 | A.1
@@ -123,7 +123,7 @@ layer_drag c 2
   selection: columns 1 2
 layer_drag - 2 3
   current: row 0 column 3 scene level  object Col4 sheet top
-  file 10797c5a
+  file d91ac8ca
   history: 5 of 5 13 Move Columns
   selection: columns 2 3
   top col 01: type 0 | C.1
@@ -131,7 +131,7 @@ layer_drag - 2 3
   top col 03: type 3 | .1 .1 .1 .1 .1 .1 .1
 undo
   current: row 0 column 2 scene level  object Col3 sheet top
-  file a0c08e1e
+  file 486a3e3a
   history: 4 of 5 13 Move Columns
   selection: columns 1 2
   top col 01: type 0 | B.1
@@ -141,7 +141,7 @@ layer_drag - 1 2 1
   current: row 0 column 1 scene level B object Col2 sheet top
 layer_drag - 3 0 -3
   current: row 0 column 0 scene level C object Col1 sheet top
-  file 65fd3fa6
+  file 9279268b
   history: 5 of 5 13 Move Columns
   selection: columns 0
   top col 00: type 0 | C.1
@@ -150,7 +150,7 @@ layer_drag - 3 0 -3
   top col 03: type 3 | .1 .1 .1 .1 .1 .1 .1
 undo
   current: row 0 column 3 scene level C object Col4 sheet top
-  file a0c08e1e
+  file 486a3e3a
   history: 4 of 5 13 Move Columns
   selection: columns 3
   top col 00: type 0 | A.1
@@ -165,7 +165,7 @@ says Layer Name
   returned Col2
 type Layer Name=线稿
   returned no such control
-  file 662bfff0
+  file eb1b0109
   history: 5 of 5 0 Rename Object Col2 : Col2 -> 线稿
 line
   line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
@@ -176,10 +176,10 @@ line
   line 88: column 2 (current), eye on, lock off, 线稿
   line 110: column 1, eye on, lock off, Col1
 undo
-  file a0c08e1e
+  file 486a3e3a
   history: 4 of 5 13 Move Columns
 redo
-  file 662bfff0
+  file eb1b0109
   history: 5 of 5 0 Rename Object Col2 : Col2 -> 线稿
 layer_twice 1
 type Layer Name=nothing of this^[
@@ -195,7 +195,7 @@ line
 layer_twice 1
 type Layer Name=
   returned no such control
-  file a0c08e1e
+  file 486a3e3a
   history: 6 of 6 0 Rename Object Col2 : 线稿 -> 
 line
   line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
@@ -206,7 +206,7 @@ line
   line 88: column 2 (current), eye on, lock off, Col2
   line 110: column 1, eye on, lock off, Col1
 undo
-  file 662bfff0
+  file eb1b0109
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
 layer_twice 1
 layer_drag - 0
@@ -215,7 +215,7 @@ layer_drag - 0
 hit Backspace -
   - top col 04
   current: row 0 column 0 scene level B object Col1 sheet top
-  file 73d8d1eb
+  file 52bcdcd1
   history: 6 of 6 13 Delete Column :  Col1
   selection: columns
   top: columns 4 frames 7
@@ -233,7 +233,7 @@ line
   line 110: column 1 (current), eye on, lock off, 线稿
 undo
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 662bfff0
+  file eb1b0109
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
   top: columns 5 frames 7
   top col 00: type 0 | A.1
@@ -258,7 +258,7 @@ layer_right 0
 menu Delete
   - top col 04
   current: row 0 column 0 scene level B object Col1 sheet top
-  file 73d8d1eb
+  file 52bcdcd1
   history: 6 of 6 13 Delete Column :  Col1
   selection: columns
   top: columns 4 frames 7
@@ -268,7 +268,7 @@ menu Delete
   top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
 undo
   current: row 0 column 0 scene level A object Col1 sheet top
-  file 662bfff0
+  file eb1b0109
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
   top: columns 5 frames 7
   top col 00: type 0 | A.1
@@ -282,7 +282,7 @@ layer_drag - 1
 hit Backspace -
   - top col 04
   current: row 0 column 1 scene level  object Col2 sheet top
-  file 6aac3140
+  file a19d7dc3
   history: 6 of 6 13 Delete Column :  Col2
   selection: columns
   top: columns 4 frames 7
@@ -299,7 +299,7 @@ line
   line 110: column 1, eye on, lock off, Col1
 undo
   current: row 0 column 1 scene level B object Col2 sheet top
-  file 662bfff0
+  file eb1b0109
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
   top: columns 5 frames 7
   top col 01: type 0 | B.1
@@ -307,7 +307,7 @@ undo
   top col 03: type 0 | C.1
   top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
 expression 0 col2.y
-  file 2ef3ff6a
+  file e5222bb4
 layer_drag - 1
   selection: columns 1
 reply Cancel
@@ -317,7 +317,7 @@ menu Delete
   ASKED Following parameters will lose reference in expressions: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
   - top col 04
   current: row 0 column 1 scene level  object Col2 sheet top
-  file 9182c5f5
+  file 89ff2450
   history: 6 of 6 13 Delete Column :  Col2
   selection: columns
   top: columns 4 frames 7
@@ -334,7 +334,7 @@ line
   line 110: column 1, eye on, lock off, Col1
 undo
   current: row 0 column 1 scene level B object Col2 sheet top
-  file 2ef3ff6a
+  file e5222bb4
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
   top: columns 5 frames 7
   top col 01: type 0 | B.1
@@ -356,7 +356,7 @@ line
 layer_drag - 1 2
   ASKED Expressions name columns by their numbers, which will change. When the scene is opened again, the expressions of the following parameters will refer to other columns: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
   current: row 0 column 2 scene level B object Col3 sheet top
-  file b428cc39
+  file 4f684fc2
   history: 6 of 6 13 Move Columns
   selection: columns 2
   top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
@@ -371,13 +371,13 @@ line
   line 110: column 1, eye on, lock off, Col1
 undo
   current: row 0 column 1 scene level B object Col2 sheet top
-  file 2ef3ff6a
+  file e5222bb4
   history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
   selection: columns 1
   top col 01: type 0 | B.1
   top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
 expression 3 col2.y
-  file 3a7a1329
+  file 518a67ea
 layer_drag - 0
   current: row 0 column 0 scene level A object Col1 sheet top
   selection: columns 0
@@ -401,6 +401,6 @@ cells_drag - 1,1
   selection: cells 1,1-1,1
 hit Backspace -
 undo
-  file d0408d36
+  file bd3cb912
   history: 4 of 6 13 Move Columns
 DONE

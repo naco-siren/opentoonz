@@ -40,6 +40,8 @@ NTTimelineLook lookOf(NSView *view) {
 - (void)scroll:(NSEvent *)event;
 - (NSCursor *)cursorFor:(NSEvent *)event;
 - (NSMenu *)menuAt:(NSPoint)point;  // of the cells
+// Where files that are dropped there go. NO: nowhere.
+- (BOOL)placeOf:(NSPoint)point row:(int *)row column:(int *)column;
 - (NSMenu *)rulerMenuFor:(NSEvent *)event;
 - (void)zoomBy:(double)factor at:(NSEvent *)event;
 - (void)pointAt:(NSEvent *)event;  // on the ruler; nil: no longer
@@ -57,7 +59,10 @@ NTTimelineLook lookOf(NSView *view) {
 @property(nonatomic, weak) NTTimelinePanel *panel;
 @end
 
-@implementation NTTimelineCells
+@implementation NTTimelineCells {
+  BOOL _isOver;  // files are, that can be dropped there
+  int _dropRow, _dropColumn;
+}
 - (BOOL)isFlipped {
   return YES;
 }
@@ -77,6 +82,58 @@ NTTimelineLook lookOf(NSView *view) {
     ntDrawTimelineCells(NSGraphicsContext.currentContext.CGContext, dirty, *_panel.timeline,
                         _panel.places, look,
                         [self](int column) { return [self->_panel layerAt:column]; });
+  if (!_isOver) return;
+  const NSRect cell  = NSInsetRect([self dropCell], 1, 1);
+  NSBezierPath *line = [NSBezierPath bezierPathWithRoundedRect:cell xRadius:3 yRadius:3];
+  line.lineWidth     = 2;
+  [NSColor.controlAccentColor set];
+  [line stroke];
+}
+
+//------------------------------------------------------------------------------
+// Files from elsewhere: to the cell they are dropped on
+
+- (NSRect)dropCell {
+  const ShellTimelineLayout places = _panel.places;
+  return NSMakeRect(places.x(_dropRow), places.y(_dropColumn), places.frameWidth,
+                    places.layerHeight);
+}
+- (void)showDropAt:(int)row column:(int)column on:(BOOL)on {
+  if (_isOver == on && (!on || (row == _dropRow && column == _dropColumn))) return;
+  if (_isOver) [self setNeedsDisplayInRect:[self dropCell]];
+  _isOver     = on;
+  _dropRow    = row;
+  _dropColumn = column;
+  if (_isOver) [self setNeedsDisplayInRect:[self dropCell]];
+}
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)drag {
+  return [self draggingUpdated:drag];
+}
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)drag {
+  int row = 0, column = 0;
+  const BOOL isGood = _panel.importing.mayImport && [NTImport filesOf:drag] &&
+                      [_panel placeOf:[self convertPoint:drag.draggingLocation fromView:nil]
+                                  row:&row
+                               column:&column];
+  [self showDropAt:row column:column on:isGood];
+  return isGood ? NSDragOperationCopy : NSDragOperationNone;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)drag {
+  [self showDropAt:0 column:0 on:NO];
+}
+- (void)draggingEnded:(id<NSDraggingInfo>)drag {
+  [self showDropAt:0 column:0 on:NO];
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)drag {
+  const BOOL isGood       = [self draggingUpdated:drag] != NSDragOperationNone;
+  NSArray<NSURL *> *files = [NTImport filesOf:drag];
+  const int row = _dropRow, column = _dropColumn;
+  [self showDropAt:0 column:0 on:NO];
+  if (!isGood || !files) return NO;
+  _panel.timeline->setCurrentRow(row);
+  _panel.timeline->setCurrentColumn(column);
+  [_panel.importing importDropped:files];
+  return YES;
 }
 - (void)viewDidChangeEffectiveAppearance {
   self.needsDisplay = YES;
@@ -336,6 +393,7 @@ NTTimelineLook lookOf(NSView *view) {
   _cells.panel                 = self;
   _cells.refusesFirstResponder = YES;
   _cells.accessibilityLabel    = @"Cells";
+  [_cells registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]];
   _playhead                    = [[NTPlayhead alloc] initWithFrame:NSZeroRect];
   [_cells addSubview:_playhead];
   _ruler                       = [[NTTimelineRuler alloc] initWithFrame:NSZeroRect];
@@ -777,6 +835,16 @@ NTTimelineLook lookOf(NSView *view) {
     _timeline->release();
   }
   return self.menu;
+}
+
+- (BOOL)placeOf:(NSPoint)p row:(int *)row column:(int *)column {
+  if (!_timeline) return NO;
+  *row    = _places.rowAt(p.x);
+  *column = _places.columnAt(p.y);
+  if (*row < 0 || *column < 0) return NO;
+  // above the layers there is one new one, wherever that is
+  *column = std::min(*column, _timeline->columnCount());
+  return YES;
 }
 
 // Which frame, and where on the ruler

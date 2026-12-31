@@ -2,7 +2,8 @@
 """What tools/brix/there.py's cases gave in two runs: compare.py <a> <b>
 
 The logs (every drawing after every step, to the last bit) and the files
-written, byte by byte but for the day and the time in a level's history; the
+written, byte by byte but for the day and the time in a level's history and in
+the headers of a movie; the
 pictures of the window, pixel by pixel. Where the windows are not of one size
 (the title bar is 28 points in macOS 12, 32 in 26, and there may be more or fewer
 panels) only the canvas is compared, without its uppermost row, over which macOS
@@ -27,18 +28,50 @@ import numpy as np
 from PIL import Image
 
 
+def timeless(data: bytes) -> bytes:
+    """A movie without the times it was made and changed at, which stand in the
+    headers of the movie, of each track and of its media (ISO 14496-12)."""
+    out = bytearray(data)
+
+    def boxes(at: int, end: int) -> None:
+        while at + 8 <= end:
+            size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+            head = 8
+            if size == 1:
+                size, head = int.from_bytes(data[at + 8:at + 16], "big"), 16
+            elif size == 0:
+                size = end - at
+            if size < head or at + size > end:
+                return
+            if kind in (b"moov", b"trak", b"mdia"):
+                boxes(at + head, at + size)
+            elif kind in (b"mvhd", b"tkhd", b"mdhd"):
+                times = at + head + 4  # after the version and the flags
+                long = 16 if data[at + head] == 1 else 8
+                out[times:times + long] = bytes(long)
+            at += size
+
+    boxes(0, len(data))
+    return bytes(out)
+
+
 def said(f: Path) -> bytes:
     data = f.read_bytes()
+    if f.suffix in (".mp4", ".mov"):
+        return timeless(data)
     return re.sub(rb"([ \d]\d [A-Z][a-z][a-z] \d\d   )?[ \d]\d:\d\d(:\d\d)?", b"--:--", data) if f.suffix in (".tnz", ".pli", ".hst") else data
 
 
 AROUND = 8  # levels of 255
 PALETTE = 231  # the width of the palette and its line, right of the canvas
 STATUS = 24  # the height of the status bar below the canvas (one pixel to a point)
+MOVING = {"import_copying.png": 6}  # taken while a bar grows, and how high that is
+TIMELINE = 182  # the height of the timeline between them, since section 9.11
 
 
 def canvas(picture: np.ndarray, view: tuple[int, int]) -> np.ndarray:
     bottom = picture.shape[0] - STATUS
+    bottom -= TIMELINE if bottom - view[1] > TIMELINE else 0
     left = picture.shape[1] - view[0]  # the panels are left of it and above,
     left -= PALETTE if left > PALETTE else 0  # and since step 3b right of it
     return picture[bottom - view[1] + 1:bottom, left:left + view[0]]
@@ -90,9 +123,12 @@ def main() -> int:
                 exact = inside.copy()
                 by[by <= AROUND] = 0
                 inside[:] = exact
-            if by.any():
+            rows, columns = np.nonzero(by)
+            if rows.size and np.ptp(rows) < MOVING.get(n.name, 0):
+                print(f"{n}: taken at another moment, only the bar differs")
+                same["pictures"] += 1
+            elif rows.size:
                 bad += 1
-                rows, columns = np.nonzero(by)
                 print(f"{n}: {np.count_nonzero(by)} of {by.size} pixels, by {by.max()} at most, "
                       f"in {columns.min()},{rows.min()} to {columns.max()},{rows.max()}")
             else:

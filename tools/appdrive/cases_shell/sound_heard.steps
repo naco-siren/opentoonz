@@ -1,0 +1,4 @@
+# How long after P the sound is heard, by a device whose volume is 0
+scene sound_column
+playing 3
+playing 3

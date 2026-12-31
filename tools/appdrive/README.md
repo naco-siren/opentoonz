@@ -57,6 +57,8 @@ tools/appdrive/drive.py --check <NextToonz.app> <输出目录>
 | `extend r0 c0 r1 c1 <插入> <向上> r …` | 选这些格子，拖它们的拖柄，依次经过各行 |
 | `move r0 c0 r1 c1 <键> r,c …` | 选这些格子，拖着走；键：`s` Shift、`c` Ctrl、`a` Alt、`-` 没有 |
 | `movecolumns <抓住的列> c …` | 拖选中的列 |
+| `preset <帧率>` | 做一个带帧率的输出预设，在 Output Settings 里选它 |
+| `load <工程里的文件> …` | 从当前格起导入，留在原处（如 `+drawings/vec_wave.pli`、`+drawings/bg_gradient..png`） |
 | `newdefault <类型>`、`namecolumn <列> <名>` | 新建级别的窗口什么都不改就点 OK；给一列改名，空着是恢复原名 |
 | `point <键> r,c …`、`grab <键> r,c …` | 在摄影表的窗口部件上，从第一个格子按下，经过其余的，松手；`grab` 按在格子的把手上，空格子没有把手，就等于 `point` |
 | `mark fixed\|moving r …` | 在标尺上洋葱皮标记的位置，从第一行按下，经过其余的，松手；按在当前行上，拖的就是当前帧 |

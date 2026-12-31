@@ -5,7 +5,8 @@
 
 // Which frame is the current one while the scene plays, and the range it
 // plays: the rules of the Qt application's FlipConsole for a viewer. No window
-// system and no clock: whoever has one says what time it is. No sound yet.
+// system and no clock: whoever has one says what time it is, and that is the
+// sound's while there is one (shellsound.h).
 
 #include "shell/shellapplication.h"
 
@@ -50,8 +51,14 @@ public:
   void tick(double now);
   //! When there is something to do for tick() again.
   double due() const;
+  //! When what is current was.
+  double since() const { return m_since; }
   //! Frames in a second: the scene's.
   double rate() const;
+  //! After more than a second in which it could not go on: from there (as the
+  //! system's clock has it), or where it would be, for a sound that did.
+  enum class Late { Forgiven, MadeUp };
+  void setLate(Late late) { m_late = late; }
 
   // The part of the scene that is played, which is also what is previewed.
   // Both ends belong to it. In the history.
@@ -60,6 +67,9 @@ public:
     int from = 0, to = -1;
     bool isEmpty() const { return from > to; }
   };
+  //! What it goes through: that, or all; of a level that is edited alone, its
+  //! drawings.
+  Range played() const;
   //! Empty: none is set, all of it plays.
   Range range() const;
   //! That end; without a range the other one is that of the scene. An end
@@ -82,13 +92,12 @@ private:
 
   How m_how      = How::Once;
   double m_since = 0;  // when the frame that is current was due
+  Late m_late    = Late::Forgiven;
 
   bool m_isPressed = false, m_isFromPressed = false;
   TSheetCmd::PlayRange m_before;  // of the press
   Range m_told;
 
-  // Rows; or of a level that is edited alone, its drawings
-  Range played() const;
   void show(int frame);
   void setEnd(int row, bool isFrom);
   void sceneChanged();

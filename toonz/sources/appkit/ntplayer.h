@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 
 #include "shell/shellplayback.h"
+#include "shell/shellsound.h"
 
 // Of a canvas, what the clock has to know.
 @protocol NTPlayerCanvas <NSObject>
@@ -27,6 +28,8 @@
 
 // It lives longer than this, or is set to nullptr.
 @property(nonatomic) ShellPlayback *playback;
+// Of that playback, likewise. It is asked what time it is.
+@property(nonatomic) ShellSound *sound;
 
 - (instancetype)initWithCanvas:(id<NTPlayerCanvas>)canvas;
 // By another clock than the system's: a test's.

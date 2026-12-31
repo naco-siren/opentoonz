@@ -17,6 +17,7 @@
 #include "engine/ntengine.h"
 #include "engine/ntstatus.h"
 #include "stdfx/fxplaceholder.h"
+#include "shell/shellmovie.h"
 #include "stdfx/shaderprograms.h"
 
 #include "tfilepath.h"
@@ -81,6 +82,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "%s: %s\n", argv[0], status.message());
       return 1;
     }
+    initMovieIo();
 
     // from the folder it was started in
     NSString *path          = scene ? [NSURL fileURLWithPath:@(scene)].path : nil;

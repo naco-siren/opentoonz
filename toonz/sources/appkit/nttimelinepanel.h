@@ -2,6 +2,7 @@
 
 #import <AppKit/AppKit.h>
 
+#import "ntimport.h"
 #import "ntplayer.h"
 
 #include "shell/shelllayers.h"
@@ -19,6 +20,10 @@
 @property(nonatomic) ShellLayers *layers;
 @property(nonatomic) ShellOnionSkin *onionSkin;
 @property(nonatomic) NTPlayer *player;
+
+// Whom files are given to that are dropped on the cells: the one they were
+// dropped on is the current one then.
+@property(nonatomic, weak) id<NTImporting> importing;
 
 // How high it is: the ruler, six layers and, where the system shows one all
 // the time, a scroller.

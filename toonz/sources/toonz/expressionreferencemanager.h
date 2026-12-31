@@ -17,6 +17,8 @@
 class TDoubleParam;
 class TFx;
 
+struct ExpressionNames;
+
 class ExpressionReferenceManager : public QObject,
                                    public TXsheetColumnChangeObserver,
                                    public TParamObserver {  // singleton
@@ -43,9 +45,8 @@ class ExpressionReferenceManager : public QObject,
   void gatherParams(TreeModel::Item* item, QList<TDoubleParam*>&);
   bool refreshParamsRef(TDoubleParam* curve, TXsheet* xsh = nullptr);
 
-  void replaceExpressionTexts(
-      TDoubleParam* curve, const std::map<std::string, std::string> replaceMap,
-      TXsheet* xsh = nullptr);
+  void replaceExpressionTexts(TDoubleParam* curve, const ExpressionNames& names,
+                              TXsheet* xsh = nullptr);
 
   bool doCheckReferenceDeletion(
       const QSet<int>& columnIdsToBeDeleted, const QSet<TFx*>& fxsToBeDeleted,

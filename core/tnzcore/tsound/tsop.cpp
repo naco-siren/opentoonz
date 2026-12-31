@@ -158,20 +158,15 @@ double filterValue(FLT_TYPE flt_type, double x) {
     break;
 
   case FLT_MITCHELL: {
-    static double p0, p2, p3, q0, q1, q2, q3;
-
-    if (!p0) {
-      const double b = 1.0 / 3.0;
-      const double c = 1.0 / 3.0;
-
-      p0 = (6.0 - 2.0 * b) / 6.0;
-      p2 = (-18.0 + 12.0 * b + 6.0 * c) / 6.0;
-      p3 = (12.0 - 9.0 * b - 6.0 * c) / 6.0;
-      q0 = (8.0 * b + 24.0 * c) / 6.0;
-      q1 = (-12.0 * b - 48.0 * c) / 6.0;
-      q2 = (6.0 * b + 30.0 * c) / 6.0;
-      q3 = (-b - 6.0 * c) / 6.0;
-    }
+    // (once, whichever threads come here first)
+    static const double b = 1.0 / 3.0, c = 1.0 / 3.0;
+    static const double p0 = (6.0 - 2.0 * b) / 6.0;
+    static const double p2 = (-18.0 + 12.0 * b + 6.0 * c) / 6.0;
+    static const double p3 = (12.0 - 9.0 * b - 6.0 * c) / 6.0;
+    static const double q0 = (8.0 * b + 24.0 * c) / 6.0;
+    static const double q1 = (-12.0 * b - 48.0 * c) / 6.0;
+    static const double q2 = (6.0 * b + 30.0 * c) / 6.0;
+    static const double q3 = (-b - 6.0 * c) / 6.0;
     if (x < -2.0)
       result = 0.0;
     else if (x < -1.0)

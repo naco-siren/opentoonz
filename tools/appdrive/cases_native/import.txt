@@ -1,0 +1,26 @@
+# files from outside the project, copied into it and put into the cells: a new layer, before drawings, where there is no room
+# (no pictures: they are of another size in the Qt application, known issue 234)
+scene raster_png_basic
+answer Do you want to=>Yes
+duplicate reference_project/drawings/vec_wave.pli away/wave.pli
+duplicate reference_project/drawings/vec_dot.pli away/dot.pli
+duplicate reference_project/drawings/animated_palette_tlv.tlv away/ink.tlv
+duplicate reference_project/drawings/animated_palette_tlv.tpl away/ink.tpl
+current 3 1
+import away/wave.pli
+undo
+redo
+current 40 0
+import away/ink.tlv
+undo
+redo
+current 2 0
+import away/dot.pli
+undo
+redo
+undo
+undo
+undo
+redo
+redo
+redo

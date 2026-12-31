@@ -7,9 +7,12 @@ add_executable(nexttoonz_shell_tests
     shell_test_env.h
     test_shell_commands.cpp
     test_shell_document.cpp
+    test_shell_export.cpp
+    test_shell_import.cpp
     test_shell_layers.cpp
     test_shell_recovery.cpp
     test_shell_scene_settings.cpp
+    test_shell_sound.cpp
     test_shell_onion_skin.cpp
     test_shell_palette.cpp
     test_shell_playback.cpp
@@ -38,11 +41,12 @@ if(BUILD_ENV_APPLE)
     set(_appkit ${NEXTTOONZ_ROOT}/toonz/sources/appkit)
     target_sources(nexttoonz_shell_tests PRIVATE
         test_player.mm ${_appkit}/ntplayer.mm
+        test_shell_sound_output.mm
         test_shell_movie.mm ${_appkit}/../tnzapple/ttextservice_apple.cpp
         test_tile_renderer.mm ${_appkit}/nttilerenderer.mm)
     set_source_files_properties(
         test_player.mm ${_appkit}/ntplayer.mm
-        test_shell_movie.mm
+        test_shell_movie.mm test_shell_sound_output.mm
         test_tile_renderer.mm ${_appkit}/nttilerenderer.mm
         PROPERTIES COMPILE_OPTIONS -fobjc-arc)
     target_include_directories(nexttoonz_shell_tests PRIVATE ${_appkit}

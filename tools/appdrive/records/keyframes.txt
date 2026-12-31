@@ -17,6 +17,7 @@ START
   top col 04: type 0 name y_ease_pct parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 05: type 0 name y_expo parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 06: type 0 name y_expr parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
+  top col 06 expression: 0.8 + 3 * (frame - 1) * (frame - 1) / 121
   top col 07: type 0 name y_const parent Table see11 lock0 op255 out0 | 0-11:vec_markers.1
   top col 08: type 0 name rot_scale parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
   top col 09: type 0 name shear parent Table see11 lock0 op255 out0 | 0-11:vec_markers.3
@@ -304,19 +305,25 @@ redo
 do MI_UseExpressionInterpolation
   file 119363ff
   history: 24 of 24 13 Set Keyframe : Col2
+  top col 01 expression:
 undo
+  - top col 01 expression
   file c21e2d3a
   history: 23 of 24 13 Set Keyframe : Col2
 redo
   file 119363ff
   history: 24 of 24 13 Set Keyframe : Col2
+  top col 01 expression:
 do MI_UseFileInterpolation
+  - top col 01 expression
   file 0c6480d9
   history: 25 of 25 13 Set Keyframe : Col2
 undo
   file 119363ff
   history: 24 of 25 13 Set Keyframe : Col2
+  top col 01 expression:
 redo
+  - top col 01 expression
   file 0c6480d9
   history: 25 of 25 13 Set Keyframe : Col2
 do MI_UseConstantInterpolation
@@ -340,7 +347,9 @@ undo
 undo
   file 119363ff
   history: 24 of 26 13 Set Keyframe : Col2
+  top col 01 expression:
 undo
+  - top col 01 expression
   file c21e2d3a
   history: 23 of 26 13 Set Keyframe : Col2
 undo
@@ -422,7 +431,9 @@ redo
 redo
   file 119363ff
   history: 24 of 26 13 Set Keyframe : Col2
+  top col 01 expression:
 redo
+  - top col 01 expression
   file 0c6480d9
   history: 25 of 26 13 Set Keyframe : Col2
 redo

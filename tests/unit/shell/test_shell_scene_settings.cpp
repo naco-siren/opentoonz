@@ -5,7 +5,9 @@
 
 #include "shell_test_env.h"
 
+#include "shell/shelllayers.h"
 #include "shell/shellplayback.h"
+#include "shell/shellscenesettings.h"
 #include "shell/shelltimeline.h"
 
 #include "toonz/sceneproperties.h"
@@ -77,10 +79,9 @@ TEST_F(ShellSceneSettingsTest, TheDrawingStaysAndTheCameraGrows) {
   EXPECT_FALSE(setSize(1920, 1080));
 }
 
-// If the preferences say so; without that it has their size.
+// Whatever the preferences' size of new levels is.
 TEST_F(ShellSceneSettingsTest, WhatIsDrawnFirstIsAsLargeAsTheCamera) {
   Preferences::instance()->setValue(DefLevelType, OVL_XSHLEVEL);
-  Preferences::instance()->setValue(newLevelSizeToCameraSizeEnabled, true);
   ASSERT_TRUE(setSize(320, 200));
   viewport.resetView();
   app.getCurrentTool()->setTool(T_Brush);
@@ -91,7 +92,16 @@ TEST_F(ShellSceneSettingsTest, WhatIsDrawnFirstIsAsLargeAsTheCamera) {
   // and stays that
   ASSERT_TRUE(setSize(640, 400));
   EXPECT_EQ(level->getResolution(), TDimension(320, 200));
-  Preferences::instance()->setValue(newLevelSizeToCameraSizeEnabled, false);
+  // a layer of its own, of either kind
+  ShellLayers layers(app);
+  for (int type : {OVL_XSHLEVEL, TZP_XSHLEVEL}) {
+    ASSERT_TRUE(layers.add(type));
+    level = app.getCurrentLevel()->getSimpleLevel();
+    ASSERT_TRUE(level);
+    EXPECT_EQ(level->getType(), type);
+    EXPECT_EQ(level->getResolution(), TDimension(640, 400));
+    EXPECT_EQ(level->getDpi(), scene()->getCurrentCamera()->getDpi());
+  }
 }
 
 TEST_F(ShellSceneSettingsTest, ThePlaybackIsFasterAtOnce) {
@@ -134,6 +144,63 @@ TEST_F(ShellSceneSettingsTest, TheTimelineShowsWhereTheSoundIsNow) {
   ASSERT_TRUE(document.undo());
   EXPECT_GT(told, 0);
   EXPECT_EQ(span(), before);
+}
+
+//-----------------------------------------------------------------------------
+// What the form does
+
+TEST_F(ShellSceneSettingsTest, WhatIsTypedIsReadWhole) {
+  int side = 7;
+  for (const char *text :
+       {"", "abc", "0", "-5", "12.5", "100 px", "8193", "1e3"})
+    EXPECT_FALSE(ShellSceneSettings::readSide(text, side)) << text;
+  EXPECT_EQ(side, 7);
+  EXPECT_TRUE(ShellSceneSettings::readSide(" 8192 ", side));
+  EXPECT_EQ(side, 8192);
+  double rate = 7;
+  for (const char *text : {"", "0.5", "101", "nan", "24 fps", "2,3,4"})
+    EXPECT_FALSE(ShellSceneSettings::readRate(text, rate)) << text;
+  EXPECT_EQ(rate, 7);
+  EXPECT_TRUE(ShellSceneSettings::readRate("23,976", rate));
+  EXPECT_EQ(rate, 23.976);
+  EXPECT_EQ(ShellSceneSettings::rateText(rate), "23.976");
+  EXPECT_EQ(ShellSceneSettings::rateText(24), "24");
+  for (double r : ShellSceneSettings::rates()) {
+    ASSERT_TRUE(
+        ShellSceneSettings::readRate(ShellSceneSettings::rateText(r), rate));
+    EXPECT_EQ(rate, r);
+  }
+}
+
+TEST_F(ShellSceneSettingsTest, BothAreOneStep) {
+  ShellSceneSettings settings(app);
+  const TDimension size = settings.size();
+  const double rate     = settings.rate();
+  EXPECT_FALSE(settings.set(size, rate));
+  EXPECT_FALSE(document.isModified());
+
+  ASSERT_TRUE(settings.set(TDimension(1080, 1920), 50));
+  EXPECT_TRUE(document.isModified());
+  EXPECT_EQ(settings.size(), TDimension(1080, 1920));
+  EXPECT_EQ(settings.rate(), 50);
+  ASSERT_TRUE(document.undo());
+  EXPECT_EQ(settings.size(), size);
+  EXPECT_EQ(settings.rate(), rate);
+  EXPECT_FALSE(document.undo());
+  ASSERT_TRUE(document.redo());
+  EXPECT_EQ(settings.size(), TDimension(1080, 1920));
+  EXPECT_EQ(settings.rate(), 50);
+}
+
+// 24000/1001 is shown as 23.976: OK without a change is none
+TEST_F(ShellSceneSettingsTest, ARateWithMoreDecimalsStays) {
+  ShellSceneSettings settings(app);
+  ASSERT_TRUE(setRate(24000. / 1001));
+  double shown = 0;
+  ASSERT_TRUE(ShellSceneSettings::readRate(
+      ShellSceneSettings::rateText(settings.rate()), shown));
+  EXPECT_FALSE(settings.set(settings.size(), shown));
+  EXPECT_EQ(settings.rate(), 24000. / 1001);
 }
 
 }  // namespace

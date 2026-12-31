@@ -9,6 +9,7 @@
 #include "tparamset.h"
 #include "texpression.h"
 #include "tparser.h"
+#include "ttokenizer.h"
 #include "tfx.h"
 #include "tzeraryfx.h"
 #include "tcolumnset.h"
@@ -34,6 +35,7 @@
 
 #include "toonz/txsheetexpr.h"
 
+#include <algorithm>
 #include <memory>
 
 using namespace TSyntax;
@@ -267,6 +269,31 @@ public:
 //
 //-------------------------------------------------------------------
 
+// Whether it is there or not
+TStageObjectId matchObjectName(const Token &token) {
+  std::string s = toLower(token.getText());
+  int len       = (int)s.length(), i, j;
+  for (i = 0; i < len && isascii(s[i]) && isalpha(s[i]); i++) {
+  }
+  if (i == 0) return TStageObjectId::NoneId;
+  std::string a = s.substr(0, i);
+  int index     = 0;
+  for (j = i; j < len && isascii(s[j]) && isdigit(s[j]); j++)
+    index = index * 10 + (s[j] - '0');
+  if (j < len) return TStageObjectId::NoneId;
+  if (i == j) index = -1;
+  if ((a == "table" || a == "tab") && index < 0)
+    return TStageObjectId::TableId;
+  else if (a == "col" && index >= 1)
+    return TStageObjectId::ColumnId(index - 1);
+  else if ((a == "cam" || a == "camera") && index >= 1)
+    return TStageObjectId::CameraId(index - 1);
+  else if ((a == "peg" || a == "pegbar") && index >= 1)
+    return TStageObjectId::PegbarId(index - 1);
+  else
+    return TStageObjectId::NoneId;
+}
+
 class XsheetReferencePattern final : public Pattern {
   TXsheet *m_xsh;
 
@@ -278,30 +305,6 @@ public:
                    "action can be: "
                    "ns,ew,rot,ang,angle,z,zdepth,sx,sy,sc,scale,scalex,scaley,"
                    "path,pos,shx,shy");
-  }
-
-  TStageObjectId matchObjectName(const Token &token) const {
-    std::string s = toLower(token.getText());
-    int len       = (int)s.length(), i, j;
-    for (i = 0; i < len && isascii(s[i]) && isalpha(s[i]); i++) {
-    }
-    if (i == 0) return TStageObjectId::NoneId;
-    std::string a = s.substr(0, i);
-    int index     = 0;
-    for (j = i; j < len && isascii(s[j]) && isdigit(s[j]); j++)
-      index = index * 10 + (s[j] - '0');
-    if (j < len) return TStageObjectId::NoneId;
-    if (i == j) index = -1;
-    if ((a == "table" || a == "tab") && index < 0)
-      return TStageObjectId::TableId;
-    else if (a == "col" && index >= 1)
-      return TStageObjectId::ColumnId(index - 1);
-    else if ((a == "cam" || a == "camera") && index >= 1)
-      return TStageObjectId::CameraId(index - 1);
-    else if ((a == "peg" || a == "pegbar") && index >= 1)
-      return TStageObjectId::PegbarId(index - 1);
-    else
-      return TStageObjectId::NoneId;
   }
 
   TStageObjectId matchExistingObjectName(const Token &token) const {
@@ -770,4 +773,67 @@ void referenceParams(TExpression &expr, std::set<int> &columnIndices,
   expr.accept(prf);
   columnIndices = prf.columnIndices();
   params        = prf.refParams();
+}
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+// How an expression can call it: the letters before the number
+std::vector<std::string> objectWords(TStageObjectId id) {
+  if (id.isTable()) return {"table", "tab"};
+  if (id.isColumn()) return {"col"};
+  if (id.isCamera()) return {"cam", "camera"};
+  if (id.isPegbar()) return {"peg", "pegbar"};
+  return {};
+}
+
+// What stands for \p from, written as \p word, when it is \p to
+std::string renamedObject(const std::string &word, TStageObjectId from,
+                          TStageObjectId to) {
+  std::string letters =
+      word.substr(0, std::find_if(word.begin(), word.end(), [](char c) {
+                       return '0' <= c && c <= '9';
+                     }) - word.begin());
+  const std::vector<std::string> before = objectWords(from),
+                                 after  = objectWords(to);
+  if (after.empty()) return word;
+  if (before != after) {
+    const size_t i = std::find(before.begin(), before.end(), toLower(letters)) -
+                     before.begin();
+    letters        = after[i < after.size() ? i : 0];
+  }
+  return to.isTable() ? letters : letters + std::to_string(to.getIndex() + 1);
+}
+
+}  // namespace
+
+std::string renameReferences(const std::string &text,
+                             const ExpressionNames &names) {
+  const Tokenizer tokenizer(text);
+  std::string renamed;
+  size_t done       = 0;
+  const auto textAt = [&](int i) {
+    return 0 <= i && i < tokenizer.getTokenCount()
+               ? tokenizer.getToken(i).getText()
+               : std::string();
+  };
+  const auto put = [&](const Token &token, const std::string &name) {
+    renamed += text.substr(done, token.getPos() - done) + name;
+    done = token.getPos() + token.getText().size();
+  };
+  for (int i = 0; i + 1 < tokenizer.getTokenCount(); ++i) {
+    if (textAt(i + 1) != ".") continue;
+    const Token &token = tokenizer.getToken(i);
+    if (textAt(i - 1) != ".") {
+      const auto object = names.objects.find(matchObjectName(token));
+      if (object != names.objects.end())
+        put(token,
+            renamedObject(token.getText(), object->first, object->second));
+    } else if (toLower(textAt(i - 2)) == "fx" && textAt(i - 3) != ".") {
+      const auto fx = names.fxs.find(toLower(token.getText()));
+      if (fx != names.fxs.end()) put(token, fx->second);
+    }
+  }
+  return renamed + text.substr(done);
 }

@@ -4,6 +4,7 @@
 
 #include "shell_test_env.h"
 
+#include "shell/shellexport.h"
 #include "shell/shellmovie.h"
 
 #include "engine/ntengine.h"
@@ -16,11 +17,13 @@
 #include "toonz/toonzscene.h"
 #include "toutputproperties.h"
 
+#include "tconvert.h"
 #include "timage_io.h"
 #include "tlevel_io.h"
 #include "trasterimage.h"
 #include "trop.h"
 #include "tsound_t.h"
+#include "tthreadmessage.h"
 #include "ttextservice.h"
 #include "ttextservice_apple.h"
 
@@ -28,6 +31,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <thread>
 #include <filesystem>
 #include <memory>
 
@@ -453,6 +457,40 @@ TEST_F(ShellMovie, ARenderThatIsStoppedLeavesTheFramesItHad) {
   EXPECT_EQ(int(m.frames.size()), r.done);
 }
 
+// Export: the frames that were asked for, under the name that was asked for,
+// and the main thread does not wait for the end of the file
+TEST_F(ShellMovie, ASceneIsExportedToOne) {
+  shell_test::ShellTest::Shell &shell = shell_test::ShellTest::shell();
+  shell.documentHost.answer           = shell_test::DocumentHost::Answer::DontSave;
+  for (const char *name : names()) {
+    ASSERT_TRUE(shell.document.open(project() + "scenes" + "pegbar_hierarchy.tnz"));
+    ShellExport::Settings s = ShellExport::settings(shell.app);
+    s.format = fs::path(name).extension() == ".mov" ? ShellExport::Format::Mov
+                                                    : ShellExport::Format::Mp4;
+    s.folder = TFilePath(m_dir.wstring());
+    s.name   = L"shot_03";
+    s.isAll  = false;
+    s.from   = 2;
+    s.to     = 4;
+    ShellExport e(shell.app, *engine());
+    ASSERT_TRUE(e.start(s));
+    while (e.work() < ShellExport::State::Done) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      bool isThere = false;
+      TThread::mainThreadDispatcher()->post([&] { isThere = true; });
+      TThread::mainThreadDispatcher()->waitUntil([&] { return isThere; });
+    }
+    ASSERT_EQ(e.work(), ShellExport::State::Done) << ::to_string(e.problem());
+    ASSERT_EQ(e.files().size(), 1u);
+    const fs::path file = m_dir / ("shot_03" + fs::path(name).extension().string());
+    EXPECT_EQ(e.files()[0], TFilePath(file.wstring()));
+    const Movie m = read(file);
+    ASSERT_TRUE(m.isThere);
+    EXPECT_EQ(m.frames.size(), 3u);
+  }
+  shell.document.newScene();
+}
+
 // The clapperboard's frames come first, and the sound that much later
 TEST_F(ShellMovie, TheSoundIsLateByTheClapperboard) {
   NEEDS_PRORES();
@@ -484,4 +522,35 @@ TEST_F(ShellMovie, TheSoundIsLateByTheClapperboard) {
   }
   EXPECT_GT(loud, 1000);
   EXPECT_EQ(wrong, 0);
+}
+
+// The tone goes on through all of the frames, the last one as well
+TEST_F(ShellMovie, EveryFrameHasItsSound) {
+  NEEDS_PRORES();
+  render("sound_column", m_dir / "a.mov");
+  const Movie m = read(m_dir / "a.mov");
+  ASSERT_GT(m.frames.size(), 1u);
+  const double perFrame = m.soundRate * m.duration / m.frames.size();
+  for (size_t f = 0; f < m.frames.size(); ++f) {
+    int loudest = 0;
+    // (the middle half of it)
+    for (size_t i = size_t((f + 0.25) * perFrame); i < size_t((f + 0.75) * perFrame); ++i)
+      if (i * m.soundChannels < m.sound.size())
+        loudest = std::max(loudest, std::abs(m.sound[i * m.soundChannels]));
+    EXPECT_GT(loudest, 1000) << "frame " << f + 1 << " of " << m.frames.size();
+  }
+}
+
+// What the form lets through (ShellExport::isSizeGood()) is written
+TEST_F(ShellMovie, TheSmallestAndTheLargestAreWritten) {
+#if TARGET_OS_SIMULATOR
+  GTEST_SKIP() << "the simulator has another encoder";
+#endif
+  for (const TDimension &d : {TDimension(16, 16), TDimension(8192, 4320)}) {
+    ASSERT_TRUE(ShellExport::isSizeGood(ShellExport::Format::Mp4, d));
+    write(m_dir / "a.mp4", {plain(d.lx, d.ly, TPixel32(90, 90, 90))});
+    const Movie m = read(m_dir / "a.mp4");
+    ASSERT_EQ(m.frames.size(), 1u) << d.lx;
+    EXPECT_EQ(m.frames[0]->getSize(), d);
+  }
 }
