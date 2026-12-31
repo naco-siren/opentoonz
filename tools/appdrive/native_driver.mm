@@ -25,7 +25,8 @@
 //                             (several, for a panel that takes them)
 //   remove <name>             a file of the work folder
 //   carry canvas|<row>,<column> <file>...
-//                             the same with the Mac's own pointer (brix)
+//                             the same with the Mac's own pointer (brix); not
+//                             let go of over a window that is not ours
 //   grow <file> <megabytes>   so large, with nothing behind what it was
 //   drop canvas|<row>,<column> <file>...
 //                             files of the work folder, dragged from elsewhere;
@@ -514,9 +515,29 @@ S hit(const S &name, const S &keys) {
   return "";
 }
 
-// The Mac's own pointer, held down from the first of the places to the last
-void handAlong(const std::vector<CGPoint> &way, int pause) {
-  std::thread([way, pause] {
+// Whether what is let go of there comes to our window: another one may be in
+// front, or ours lets everything through (takeFocus()). The second is for
+// another thread.
+bool isOursNow(CGPoint at) {
+  const NSPoint p = NSMakePoint(at.x, NSScreen.screens[0].frame.size.height - at.y);
+  return [NSWindow windowNumberAtPoint:p belowWindowWithWindowNumber:0] == canvas().window.windowNumber;
+}
+bool isOursAt(CGPoint at) {
+  auto isOurs               = std::make_shared<std::atomic<bool>>(false);
+  dispatch_semaphore_t said = dispatch_semaphore_create(0);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    *isOurs = isOursNow(at);
+    dispatch_semaphore_signal(said);
+  });
+  dispatch_semaphore_wait(said, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC));
+  return *isOurs;
+}
+
+// The Mac's own pointer, held down from the first of the places to the last.
+// With \p isPutBack it is let go of there only if that is our window, else
+// where it was taken, and that is said.
+void handAlong(const std::vector<CGPoint> &way, int pause, std::shared_ptr<std::atomic<bool>> isPutBack = nullptr) {
+  std::thread([way, pause, isPutBack] {
     const auto send = [pause](CGEventType type, CGPoint at) {
       CGEventRef e = CGEventCreateMouseEvent(nullptr, type, at, kCGMouseButtonLeft);
       CGEventPost(kCGHIDEventTap, e);
@@ -526,6 +547,11 @@ void handAlong(const std::vector<CGPoint> &way, int pause) {
     send(kCGEventMouseMoved, way[0]);
     send(kCGEventLeftMouseDown, way[0]);
     for (const CGPoint &p : way) send(kCGEventLeftMouseDragged, p);
+    if (isPutBack && !isOursAt(way.back())) {
+      *isPutBack = true;
+      for (auto p = way.rbegin(); p != way.rend(); ++p) send(kCGEventLeftMouseDragged, *p);
+      return send(kCGEventLeftMouseUp, way[0]);
+    }
     send(kCGEventLeftMouseUp, way.back());
   }).detach();
 }
@@ -1318,7 +1344,7 @@ NSView *viewAt(const S &where, NSPoint &at) {
   }
   return on;
 }
-S carryFiles(const S &where, const S &names) {
+S carryFiles(const S &where, const S &names, std::shared_ptr<std::atomic<bool>> isPutBack) {
   NSPoint at;
   NSView *on = viewAt(where, at);
   if (!on) return "not seen there";
@@ -1341,7 +1367,11 @@ S carryFiles(const S &where, const S &names) {
     const double t = std::min(1., i / 16.);
     way.push_back(CGPointMake(from.x + t * (to.x - from.x), high - (from.y + t * (to.y - from.y))));
   }
-  handAlong(way, 40000);
+  if (!isOursNow(way.back())) {
+    [window orderOut:nil];
+    return "another window is there: not dragged";
+  }
+  handAlong(way, 40000, isPutBack);
   return "";
 }
 S dropFiles(const S &where, const S &names, bool isDropped) {
@@ -1782,9 +1812,10 @@ public:
     if (v == "carry") {
       takeFocus();
       return after(0.5, [=] {
-        const S error = carryFiles(a[1], step.substr(v.size() + a[1].size() + 2));
+        auto isPutBack = std::make_shared<std::atomic<bool>>(false);
+        const S error  = carryFiles(a[1], step.substr(v.size() + a[1].size() + 2), isPutBack);
         if (!error.empty()) return done(error);
-        after(3, [=] { done(""); });
+        after(3.5, [=] { done(*isPutBack ? "another window is there: put back" : ""); });
       });
     }
     if (v == "drop" || v == "over") {
