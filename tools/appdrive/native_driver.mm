@@ -25,6 +25,9 @@
 //   remove <name>             a file of the work folder
 //   size <w> <h>, view        the size of the canvas and the line below it, 24
 //                             points high; the canvas's size and view
+//   look                      from the middle again, as at the start: "size"
+//                             keeps the view, and that of the start depends on
+//                             how large the window was
 //   window [<x> <y> <w> <h>]  where the window is, and which way to show a zoom
 //                             is ticked; with numbers it goes there first
 //   resizing <times>          seen, to and fro; the memory after
@@ -2205,6 +2208,8 @@ public:
       return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
     else if (v == "size")
       setSize(NSMakeSize(I(1), I(2)));
+    else if (v == "look")
+      lookFromTheMiddle();
     else if (v == "remove")
       return std::remove((env("DRIVE_WORK") + "/" + a[1]).c_str()) ? "not there" : "";
     else if (v == "view") {

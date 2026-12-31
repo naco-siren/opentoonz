@@ -1,9 +1,11 @@
 # kill -9 with something unsaved, and what the next start does about it: a
 # scene of the user's with only a drawing changed, one with its sheet changed
 # as well, one that was never saved; recovered, asked about later, discarded. (The same
-# size on every screen: what is drawn depends on it)
+# size on every screen, and looked at again from its middle: what is drawn
+# depends on both)
 scene vector_basic
 size 700 500
+look
 current 0 0
 press l - -100,40 -60,60 -20,45 20,10 60,-20 90,-10
 copies
@@ -13,6 +15,7 @@ again
 scene stage_showcase
 answer recover the unsaved=>Recover
 size 700 500
+look
 copies
 undo
 menu Save
@@ -20,6 +23,7 @@ copies
 again
 scene vector_basic
 size 700 500
+look
 current 0 0
 press l - -80,-40 -40,-45 0,-60 40,-50
 cells 0 0 2 0
@@ -30,12 +34,14 @@ again
 scene vector_basic
 answer recover the unsaved=>Ask Later
 size 700 500
+look
 copies
 killed
 again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
+look
 copies
 file reference_project/scenes/recovered.tnz
 menu Save As…
@@ -49,12 +55,14 @@ again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
+look
 copies
 killed
 again
 scene vector_basic
 answer recover the unsaved=>Recover
 size 700 500
+look
 file reference_project/scenes/drawn.tnz
 menu Save
 copies
@@ -65,6 +73,7 @@ again
 scene vector_basic
 answer recover the unsaved=>Discard
 size 700 500
+look
 copies
 press l - -80,-40 -40,-45 0,-60 40,-50
 copy
@@ -73,4 +82,5 @@ menu Close
 again
 scene vector_basic
 size 700 500
+look
 copies
