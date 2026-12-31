@@ -14,6 +14,7 @@ set(HEADERS
     include/shell/shellpalette.h
     include/shell/shellplayback.h
     include/shell/shellrecovery.h
+    include/shell/shellscenesettings.h
     include/shell/shelltext.h
     include/shell/shelltimeline.h
     include/shell/shelltimelinelayout.h
@@ -32,6 +33,7 @@ set(SOURCES
     shellpalette.cpp
     shellplayback.cpp
     shellrecovery.cpp
+    shellscenesettings.cpp
     shelltext.cpp
     shelltimeline.cpp
     shelltooloptions.cpp

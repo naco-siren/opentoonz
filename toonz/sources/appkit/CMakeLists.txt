@@ -13,6 +13,7 @@ set(HEADERS
     ntpalettepanel.h
     ntpicture.h
     ntplayer.h
+    ntscenesettings.h
     ntslider.h
     ntstrings.h
     nttilerenderer.h
@@ -34,6 +35,7 @@ set(SOURCES
     ntpalettepanel.mm
     ntpicture.mm
     ntplayer.mm
+    ntscenesettings.mm
     ntslider.mm
     nttilerenderer.mm
     nttimelinepanel.mm

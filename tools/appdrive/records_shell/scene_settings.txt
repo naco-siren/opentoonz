@@ -1,0 +1,76 @@
+START
+  current: row 0 column 0 scene level vec_circle object Col1 sheet top
+  file d394dbbd
+  history: 0 of 0 
+  level vec_circle: type 10 path +drawings/vec_circle.pli dirty 0 | 1=v2-c5b40005 2=v2-e075225a 3=v2-a1c9a4ee 4=v2-3260af2b 5=v2-fc795793 6=v2-4db3195d 7=v2-6e464991 8=v2-d35fb5b7
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 1 frames 8
+  top col 00: type 0 | vec_circle.1 vec_circle.2 vec_circle.3 vec_circle.4 vec_circle.5 vec_circle.6 vec_circle.7 vec_circle.8
+current 0 0
+menu Scene Settings…
+says Size
+  returned Custom
+says Width
+  returned 320
+says Height
+  returned 180
+says Frame Rate
+  returned 24
+look scene_settings
+menu Undo
+  returned disabled
+menu Save
+  returned disabled
+type Width=abc
+  returned abc
+says Size
+  returned Custom
+look scene_settings_wrong
+click Cancel
+  returned no such control
+says Width
+  returned no such control
+menu Scene Settings…
+choose Size=2
+  returned Vertical HD (1080 × 1920)
+says Width
+  returned 1080
+says Height
+  returned 1920
+look scene_settings_vertical
+type Frame Rate=12
+  returned no such control
+  file 72314241
+  history: 1 of 1 13 Modify Frame Rate  : 24  >  12  etc..
+  scene: dirty 1
+says Width
+  returned no such control
+menu Fit to Window
+look scene_settings_after
+undo
+  file d394dbbd
+  history: 0 of 1 
+redo
+  file 72314241
+  history: 1 of 1 13 Modify Frame Rate  : 24  >  12  etc..
+menu Scene Settings…
+says Size
+  returned Vertical HD (1080 × 1920)
+type Width=1000^[
+  returned no such control
+menu Scene Settings…
+says Width
+  returned 1080
+type Height=1000
+  returned no such control
+  file 40d14c87
+  history: 2 of 2 13 Modify Camera Size  : 1080x1920  >  1080x1000
+menu Scene Settings…
+click OK
+  returned no such control
+undo
+  file 72314241
+  history: 1 of 2 13 Modify Frame Rate  : 24  >  12  etc..
+DONE

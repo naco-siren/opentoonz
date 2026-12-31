@@ -42,6 +42,8 @@
 //                             answer; Return ends what is typed,
 //                             or Escape when it ends in ^[
 //   says <control>            only that
+//                             (all of these in the form over the window, while
+//                             there is one)
 //   ruler_drag <row>...       down on the timeline's ruler at the first of the
 //   cells_drag <keys> <row,column>...
 //                             frames, through the others, up; or on its cells
@@ -503,6 +505,7 @@ S hit(const S &name, const S &keys) {
 }
 
 NSWindow *besideWindow();
+NSWindow *frontWindow();
 void look(const S &name) {
   // The window as it is on screen. A program may look at its own.
   typedef CGImageRef (*Create)(CGRect, uint32_t, uint32_t, uint32_t);
@@ -1106,7 +1109,15 @@ void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags 
   for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
   if (!isHeld) send(NSEventTypeLeftMouseUp, way.back());
 }
-NSWindow *besideWindow() { return timelinePanel().opacity.contentViewController.view.window; }
+NSWindow *besideWindow() {
+  NSWindow *form = canvas().window.attachedSheet;
+  return form ? form : timelinePanel().opacity.contentViewController.view.window;
+}
+// what is worked with: the form over the window, if there is one
+NSWindow *frontWindow() {
+  NSWindow *form = canvas().window.attachedSheet;
+  return form ? form : canvas().window;
+}
 // How much is seen of a mark, where that is shown
 S saidOpacity() {
   NSView *in = timelinePanel().opacity.contentViewController.view;
@@ -1575,12 +1586,12 @@ public:
       const S what    = isAll || eq == S::npos ? "" : rest.substr(eq + 1);
       takeFocus();
       after(0.3, [=] {
-        NSControl *c = controlOf(canvas().window.contentView, @(name.c_str()));
+        NSControl *c = controlOf(frontWindow().contentView, @(name.c_str()));
         if (!c) return done("no such control");
         [c scrollRectToVisible:c.bounds];
         const S error = use(c, v, what);
         after(v == "hand" ? 1.2 : 0.6, [=] {
-          done(error.empty() ? said(controlOf(canvas().window.contentView, @(name.c_str())))
+          done(error.empty() ? said(controlOf(frontWindow().contentView, @(name.c_str())))
                              : error);
         });
       });
@@ -2205,7 +2216,7 @@ public:
     else if (v == "line_times")
       timeLine(I(1), I(2));
     else if (v == "says")
-      return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
+      return said(controlOf(frontWindow().contentView, @(step.substr(5).c_str())));
     else if (v == "size")
       setSize(NSMakeSize(I(1), I(2)));
     else if (v == "middle")

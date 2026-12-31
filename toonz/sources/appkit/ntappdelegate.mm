@@ -6,6 +6,7 @@
 #import "ntmainview.h"
 #import "ntoptionsbar.h"
 #import "ntpalettepanel.h"
+#import "ntscenesettings.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
 #import "nttimelinepanel.h"
@@ -385,6 +386,8 @@ struct Shell {
   [self add:@"Close" action:@selector(closeWindow:) key:@"w" flags:command to:file];
   [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
+  [file addItem:NSMenuItem.separatorItem];
+  [self add:@"Scene Settings…" action:@selector(showSceneSettings:) key:@"" flags:0 to:file];
 
   NSMenu *edit = [self addMenu:@"Edit" to:bar];
   [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
@@ -456,7 +459,8 @@ struct Shell {
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-  if (!_shell) return NO;
+  // while there is a form over the window only that is worked with
+  if (!_shell || _window.attachedSheet) return NO;
   // letters that are being typed in are no shortcuts
   if ([_window.firstResponder isKindOfClass:NSText.class] && item.keyEquivalent.length &&
       !(item.keyEquivalentModifierMask & NSEventModifierFlagCommand) &&
@@ -798,6 +802,12 @@ struct Shell {
 - (void)saveSceneAsPanel:(id)sender {
   TFilePath path;
   if (_shell->documentHost.askWhereToSave(path)) _shell->document.saveAs(path);
+}
+
+- (void)showSceneSettings:(id)sender {
+  if (_shell->app.getCurrentTool()->isToolBusy()) return;
+  [_player stop];
+  [NTSceneSettings showOn:_window settings:ShellSceneSettings(_shell->app)];
 }
 
 - (void)undoLast:(id)sender {
