@@ -101,6 +101,7 @@ private:
   std::function<void(Change)> m_changed;
   int m_paletteListener, m_frameListener;
 
+  TPaletteP m_shown;  // whose these are
   std::vector<std::wstring> m_pages;
   std::vector<ShellPaletteStyle> m_styles;
   int m_page = 0, m_shownCurrent = -1;
@@ -120,7 +121,7 @@ private:
   void letGo();
   void showCurrentPage();
   void followFrame();
-  void update(bool isOther);
+  void update();
 };
 
 #endif

@@ -6,11 +6,19 @@
 // library that is loaded into the program; nothing of it is in the program.
 //
 //   scene, current, tool, option, pref, press, hover, double, key, undo, redo,
-//   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel, and
+//   saveall, style, newstyle, newpage, namestyle, namepage, color, wheel,
+//   newlevel, newdefault, cells, columns, movecolumns, namecolumn, expression,
+//   extend, move, point, grab, toggle, lock, flip, do (the commands that the
+//   timeline and the layers have), answer, mark, opacity, ruler, range, played, and
 //   these of its own:
 //   menu <title>              what the item of the menu bar does
+//   menus                     all of the menu bar, as it is now
 //   again                     the program is started once more with the same
 //                             settings (native.py); a scene has to follow
+//   killed                    kill -9, which has to be the last step before that
+//   copy                      what is not saved is copied now, for recovering it
+//   copies                    how many such copies there are, and of how many
+//                             drawings; without the time, which is another one
 //   reply <button>            how the next question is answered (else: the
 //                             first button)
 //   file <name>               what the next file panel gives (else: Cancel)
@@ -31,6 +39,55 @@
 //                             answer; Return ends what is typed,
 //                             or Escape when it ends in ^[
 //   says <control>            only that
+//   ruler_drag <row>...       down on the timeline's ruler at the first of the
+//   cells_drag <keys> <row,column>...
+//                             frames, through the others, up; or on its cells
+//   grip_drag <keys> <row,column>...
+//                             the same from the upper edge of the first one,
+//                             where they are taken hold of
+//   tab_drag end|start <row>...
+//                             from the tab beside what is selected
+//   mark_drag fixed|moving <row>...
+//                             the same on the ruler, above the numbers: the
+//                             marks of the onion skin
+//                             (or range: the ends of what is played)
+//   mark_twice                a double click there, at the current frame
+//   mark_point fixed|moving|numbers <row>
+//                             the pointer comes there: what the ruler advises
+//   mark_right fixed|moving|numbers <row>
+//                             a click with the right button: the menu, or how
+//                             much is seen of the mark there
+//   pick <title>              of the menu of the ruler, as it was asked for last
+//   quiet <step>              what it changes is told after the next one: of a
+//                             scene that plays nobody knows which frame it is at
+//   ended                     waits until it no longer plays by itself
+//   playing <seconds>         round and round by the program's own clock, and
+//                             how well it kept up, on standard error
+//   keeps_up <seconds>        the same, and only whether frames were left out
+//   slow <milliseconds>       every tile takes so much longer to draw; 0: no more
+//   cover 1|0                 another window over all of this one
+//   pinch_line <factor> <row> the timeline, with two fingers over that frame
+//   wheel_line <lines> <row>  the same with the wheel and the command key
+//   mark_opacity <percent>|auto
+//                             chosen where that is shown
+//   held <name> grip_drag ...
+//                             a drag, and a picture before the button comes up
+//   field <name>              a click in a field, which then has the keyboard
+//   hit <key> <keys>          a key of the system's keyboard: the canvas has them
+//   right <row,column>        what a click with the right button offers there
+//   layer_drag <keys> <column>...
+//                             down on the name of the first layer, through the
+//                             others, up
+//   layer_twice <column>      a double click on its name; what is typed then:
+//                             type Layer Name=<text>
+//   layer_right <column>      what a click with the right button offers there
+//   line                      what the timeline shows of itself
+//   dark <0|1>                the system's dark appearance, or the light one
+//   line_times <layers> <frames>
+//                             how long it takes when it shows so many: on
+//                             standard error. They stay in the scene
+//   sample <seconds> <name>   where the program is meanwhile, every millisecond,
+//                             in <name>.txt beside the pictures
 //   look <name>               a picture of the window
 //   glance <dx> <dy> <factor> <name>
 //                             the same, of the first frame after the view has
@@ -38,6 +95,7 @@
 //   pan <points> <steps>, stroke <points> <steps>, zoom <percent> <steps>,
 //   option_drag <percent> <steps>, color_drag <percent> <steps>,
 //                             (the slider Size Max, or Red, to and fro)
+//   marks <count> <steps>,    (marks of the onion skin come and go, as many)
 //   watch <0|1>               with these also: how many pictures of the canvas
 //                             the window server had
 //   frames <count> <steps>,   how long the frames took, on standard error; the
@@ -58,9 +116,16 @@
 #import "ntappdelegate.h"
 #import "ntcanvasview.h"
 #import "ntpalettepanel.h"
+#import "nttimelinepanel.h"
 
+#include "shell/shellrecovery.h"
 #include "shell/shellapplication.h"
+#include "shell/shellonionskin.h"
+#include "shell/shellplayback.h"
+#include "shell/shelltimeline.h"
 #include "shell/shellviewport.h"
+#include "tdoubleparam.h"
+#include "tdoublekeyframe.h"
 #include "tests/unit/toonzlib/scene_canonical.h"
 #include "palette.h"
 
@@ -68,6 +133,10 @@
 
 #include "toonz/levelset.h"
 #include "toonz/preferences.h"
+#include "toonz/sceneproperties.h"
+#include "toutputproperties.h"
+#include "toonz/tcommandtable.h"
+#include "toonz/tlevelcmd.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txshcell.h"
 #include "toonz/txshcolumn.h"
@@ -84,6 +153,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -94,6 +164,8 @@
 #include <functional>
 #include <map>
 #include <sstream>
+#include <regex>
+#include <csignal>
 #include <string>
 #include <thread>
 #include <vector>
@@ -101,6 +173,7 @@
 @interface NTAppDelegate (Actions)
 - (void)undoLast:(id)sender;
 - (void)redoLast:(id)sender;
+- (BOOL)validateMenuItem:(NSMenuItem *)item;
 @end
 @interface NTCanvasView (Drawing) <CALayerDelegate>
 @end
@@ -232,6 +305,15 @@ State state() {
       "row %d column %d scene level %s object %s sheet top", app()->getCurrentFrame()->getFrame(),
       app()->getCurrentColumn()->getColumnIndex(), lv ? text(lv->getName()).c_str() : "none",
       app()->getCurrentObject()->getObjectId().toString().c_str());
+  const TSelection *selection = app()->getCurrentSelection()->getSelection();
+  const ShellCells cells      = app()->getCellSelection()->cells();
+  S columns                   = "columns";
+  for (int c : app()->getColumnSelection()->columns()) columns += " " + std::to_string(c);
+  s["selection"]              = !selection ? "none"
+                   : selection == app()->getColumnSelection() ? columns
+                   : selection != app()->getCellSelection()
+                       ? "other"
+                       : format("cells %d,%d-%d,%d", cells.r0, cells.c0, cells.r1, cells.c1);
   s["tool"]       = app()->getCurrentTool()->getRequestedToolName();
   s["scene"]      = format("dirty %d", int(app()->getCurrentScene()->getDirtyFlag()));
   TUndoManager *u = TUndoManager::manager();
@@ -240,6 +322,20 @@ State state() {
   s["history"]    = format("%d of %d ", at, u->getHistoryCount());
   if (item)
     s["history"] += std::to_string(item->getHistoryType()) + " " + text(item->getHistoryString());
+  const OnionSkinMask &mask = app()->getCurrentOnionSkin()->getOnionSkinMask();
+  if (mask.isEnabled() || mask.isWholeScene() || !mask.isEmpty()) {
+    auto mark = [](int at, double opacity) {
+      return " " + std::to_string(at) + (opacity < 0 ? "" : format("(%d)", (int)std::lround(opacity * 100)));
+    };
+    S l = S(mask.isEnabled() ? "on " : "off ") + (mask.isWholeScene() ? "all" : "one") + ", fixed";
+    for (int i = 0; i < mask.getFosCount(); ++i) l += mark(mask.getFos(i), mask.getFosOpacity(mask.getFos(i)));
+    l += ", moving";
+    for (int i = 0; i < mask.getMosCount(); ++i) l += mark(mask.getMos(i), mask.getMosOpacity(mask.getMos(i)));
+    s["onion"] = l;
+  }
+  int from, to, by;
+  sc->getProperties()->getPreviewProperties()->getRange(from, to, by);
+  if (from <= to) s["range"] = format("%d %d %d", from, to, by);
   const S file = env("DRIVE_WORK") + "/state.xml";
   {
     TOStream os{TFilePath(file)};
@@ -337,6 +433,17 @@ void pointer(NSEventType type, NSPoint at, NSEventModifierFlags m, int clicks = 
   }
 }
 
+// (US layout)
+const std::map<S, CGKeyCode> &keyCodes() {
+  static const std::map<S, CGKeyCode> codes = {
+      {"A", 0},  {"S", 1},  {"D", 2},  {"F", 3},  {"H", 4},  {"G", 5},  {"Z", 6},  {"X", 7},  {"C", 8},
+      {"V", 9},  {"B", 11}, {"Q", 12}, {"W", 13}, {"E", 14}, {"R", 15}, {"Y", 16}, {"T", 17}, {"O", 31},
+      {"U", 32}, {"I", 34}, {"P", 35}, {"L", 37}, {"J", 38}, {"'", 39}, {"K", 40}, {";", 41}, {"N", 45}, {"/", 44},
+      {"M", 46}, {"Return", 36}, {"Space", 49}, {"Backspace", 51}, {"Escape", 53}, {"Esc", 53}, {"Del", 117},
+      {"Left", 123}, {"Right", 124}, {"Down", 125}, {"Up", 126}};
+  return codes;
+}
+
 S key(const S &name, const S &keys) {
   static const std::map<S, unichar> special = {{"Up", NSUpArrowFunctionKey},
                                                {"Down", NSDownArrowFunctionKey},
@@ -352,6 +459,9 @@ S key(const S &name, const S &keys) {
   const unichar c  = s != special.end() ? s->second : (unichar)std::tolower(name[0]);
   NSString *letter = [NSString stringWithCharacters:&c length:1];
   NTCanvasView *v  = canvas();
+  S upper          = name;
+  if (upper.size() == 1) upper[0] = (char)std::toupper(upper[0]);
+  const auto code  = keyCodes().find(upper);
   const auto event = [&](NSEventType type) {
     return [NSEvent keyEventWithType:type
                             location:NSZeroPoint
@@ -362,7 +472,7 @@ S key(const S &name, const S &keys) {
                           characters:letter
          charactersIgnoringModifiers:letter
                            isARepeat:NO
-                             keyCode:0];
+                             keyCode:code != keyCodes().end() ? code->second : 0];
   };
   // as NSApplication: whoever wants it as a shortcut first
   if (![v performKeyEquivalent:event(NSEventTypeKeyDown)]) [v keyDown:event(NSEventTypeKeyDown)];
@@ -373,12 +483,41 @@ S key(const S &name, const S &keys) {
 //------------------------------------------------------------------------------
 // The pictures
 
+// A key as the system's keyboard sends it, with its number: a menu looks at that
+// as well
+S hit(const S &name, const S &keys) {
+  const auto code = keyCodes().find(name);
+  if (code == keyCodes().end()) return "no such key";
+  const NSEventModifierFlags m = modifiers(keys);
+  if ([canvas().window.firstResponder isKindOfClass:NSText.class]) say("  typed in a field");
+  for (bool isDown : {true, false}) {
+    CGEventRef e = CGEventCreateKeyboardEvent(nullptr, code->second, isDown);
+    CGEventSetFlags(e, (CGEventFlags)m);
+    CGEventPost(kCGHIDEventTap, e);
+    CFRelease(e);
+  }
+  return "";
+}
+
+NSWindow *besideWindow();
 void look(const S &name) {
   // The window as it is on screen. A program may look at its own.
   typedef CGImageRef (*Create)(CGRect, uint32_t, uint32_t, uint32_t);
   static Create create = (Create)dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef i =
       create ? create(CGRectNull, 8, (uint32_t)canvas().window.windowNumber, 1 | 8) : nullptr;
+  // with what is open beside it
+  if (NSWindow *other = besideWindow()) {
+    typedef CGImageRef (*CreateOf)(CGRect, CFArrayRef, uint32_t);
+    static CreateOf createOf = (CreateOf)dlsym(RTLD_DEFAULT, "CGWindowListCreateImageFromArray");
+    const void *ids[]        = {(void *)(uintptr_t)other.windowNumber, (void *)(uintptr_t)canvas().window.windowNumber};
+    const CFArrayRef both    = CFArrayCreate(nullptr, ids, 2, nullptr);
+    if (CGImageRef two = createOf ? createOf(CGRectNull, both, 1 | 8) : nullptr) {
+      CGImageRelease(i);
+      i = two;
+    }
+    CFRelease(both);
+  }
   if (!i) return say("  no picture of the window");
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:i];
   CGImageRelease(i);
@@ -442,7 +581,18 @@ id<CAMetalDrawable> timedNext(CAMetalLayer *layer, SEL what) {
   }
   return d;
 }
+// The threads that draw hand every tile to the graphics card with this
+std::atomic<int> slower(0);
+IMP oldCommands;
+id slowCommands(id queue, SEL what) {
+  if (slower > 0 && !NSThread.isMainThread) usleep(1000 * slower);
+  return ((id(*)(id, SEL))oldCommands)(queue, what);
+}
 void hook() {
+  const id<MTLCommandQueue> queue = [((CAMetalLayer *)canvas().layer).device newCommandQueue];
+  if (queue)
+    oldCommands = method_setImplementation(class_getInstanceMethod(object_getClass(queue), @selector(commandBuffer)),
+                                           (IMP)slowCommands);
   Class view = objc_getClass("NTCanvasView");
   oldUpdate  = method_setImplementation(class_getInstanceMethod(view, @selector(displayLayer:)),
                                         (IMP)timedUpdate);
@@ -599,20 +749,25 @@ void report(const S &what, double untilWhole) {
 //------------------------------------------------------------------------------
 
 // The system's panels: written down, and answered with the button of the last
-// `reply` step, or the first one
+// `reply` step, else that of the first `answer` that is about it, or the first
+// one
 S reply;
+std::vector<std::pair<S, S>> answers;  // what it says, and the button
 NSModalResponse answer(NSAlert *alert, SEL) {
   S buttons;
   int chosen = 0;
-  for (int i = 0; i < (int)alert.buttons.count; ++i) {
-    const S title = alert.buttons[i].title.UTF8String;
-    buttons += "[" + title + "]";
-    if (title == reply) chosen = i;
-  }
+  S question = S(alert.messageText.UTF8String) + " | " + alert.informativeText.UTF8String;
+  std::replace(question.begin(), question.end(), '\n', ' ');
+  question = std::regex_replace(
+      question, std::regex("[A-Z][a-z]+ \\d+, \\d{4}(,| at) \\d+:\\d+[^.]{0,5}M"), "<time>");
+  for (int i = 0; i < (int)alert.buttons.count; ++i) buttons += S("[") + alert.buttons[i].title.UTF8String + "]";
+  for (const auto &rule : answers)  // (some are for the Qt application's buttons)
+    if (reply.empty() && question.find(rule.first) != S::npos && buttons.find("[" + rule.second + "]") != S::npos) reply = rule.second;
+  for (int i = 0; i < (int)alert.buttons.count; ++i)
+    if (alert.buttons[i].title.UTF8String == reply) chosen = i;
   // the one an alert gets when it has none: macOS 12 adds it only as it comes up
   if (buttons.empty()) buttons = "[OK]";
-  say(S("  ASKED ") + alert.messageText.UTF8String + " | " + alert.informativeText.UTF8String +
-      " " + buttons);
+  say("  ASKED " + question + " " + buttons);
   reply.clear();
   return NSAlertFirstButtonReturn + chosen;
 }
@@ -637,8 +792,8 @@ NSMenuItem *itemOf(NSMenu *menu, NSString *title) {
   return nil;
 }
 // As if it had been chosen from the menu bar
-S menu(const S &title) {
-  NSMenuItem *item = itemOf(NSApp.mainMenu, @(title.c_str()));
+S menu(const S &title, NSMenu *of = nil) {
+  NSMenuItem *item = itemOf(of ? of : NSApp.mainMenu, @(title.c_str()));
   if (!item) return "no such item";
   // (a program behind others has no key window for the window's own items)
   id target = [NSApp targetForAction:item.action to:item.target from:item];
@@ -653,9 +808,11 @@ S menu(const S &title) {
 //------------------------------------------------------------------------------
 // The panels
 
+// (what is hidden may be there twice: the options of another tool)
 NSControl *controlOf(NSView *view, NSString *name) {
   for (NSView *v in view.subviews) {
-    if ([v isKindOfClass:NSControl.class] && !v.isHidden &&
+    if (v.isHidden) continue;
+    if ([v isKindOfClass:NSControl.class] &&
         [v.accessibilityLabel isEqualToString:name] &&
         // (what is only read, unless it is of a list)
         !([v isKindOfClass:NSTextField.class] && !((NSTextField *)v).isEditable &&
@@ -668,6 +825,7 @@ NSControl *controlOf(NSView *view, NSString *name) {
 
 NSTextField *fieldOf(NSView *view, NSString *name) {
   for (NSView *v in view.subviews) {
+    if (v.isHidden) continue;
     if ([v isKindOfClass:NSTextField.class] && ((NSTextField *)v).isEditable &&
         [v.accessibilityLabel isEqualToString:name])
       return (NSTextField *)v;
@@ -842,10 +1000,440 @@ S use(NSControl *c, const S &how, const S &what) {
     // (which selects all of it, as a second click on a name has done)
     if (!f.currentEditor) [f.window makeFirstResponder:f];
     const bool isLeft = what.size() > 1 && what.compare(what.size() - 2, 2, "^[") == 0;
-    for (char letter : what.substr(0, what.size() - 2 * isLeft)) postKey(f.window, unichar(letter));
+    NSString *typed   = @(what.substr(0, what.size() - 2 * isLeft).c_str());
+    if (!typed.length) postKey(f.window, NSDeleteCharacter);
+    for (NSUInteger i = 0; i < typed.length; ++i) postKey(f.window, [typed characterAtIndex:i]);
     postKey(f.window, isLeft ? 0x1b : '\r');
   }
   return "";
+}
+
+//------------------------------------------------------------------------------
+// The timeline. What its view does not do yet is done with one of the driver's
+// own.
+
+ShellTimeline &timeline() {
+  static ShellTimeline *line = new ShellTimeline(*app(), nullptr);
+  return *line;
+}
+NTTimelinePanel *timelinePanel(NSView *view = nil);
+ShellLayers &layers() { return *timelinePanel().layers; }
+ShellOnionSkin &onionSkin() {
+  static ShellOnionSkin *onion = new ShellOnionSkin(*app(), nullptr);
+  return *onion;
+}
+ShellPlayback &playback() {
+  static ShellPlayback *playback = new ShellPlayback(*app(), nullptr);
+  return *playback;
+}
+// The items of the Qt application's context menu, and whether it has them now
+S onRuler(int row, const S &item) {
+  ShellOnionSkin &o = onionSkin();
+  typedef ShellOnionSkin::Which Which;
+  bool hasFixed = false, hasMoving = false;
+  for (const ShellOnionMark &m : o.marks()) (m.isFixed ? hasFixed : hasMoving) = true;
+  const bool hasBoth = o.isOn() && hasFixed && hasMoving;
+  if (item == "Set Start Marker")
+    playback().setFrom(row);
+  else if (item == "Set Stop Marker")
+    playback().setTo(row);
+  else if (item == "Remove Markers")
+    playback().clearRange();
+  else if (item == "Activate Onion Skin" && !o.isOn())
+    o.setOn(true);
+  else if (item == "Deactivate Onion Skin" && o.isOn())
+    o.setOn(false);
+  else if (item == "Extend Onion Skin To Scene" && o.isOn() && !o.isWholeScene())
+    o.setWholeScene(true);
+  else if (item == "Limit Onion Skin To Level" && o.isOn() && o.isWholeScene())
+    o.setWholeScene(false);
+  else if (item == "Clear All Onion Skin Markers" && o.isOn())
+    o.clear(Which::All);
+  else if (item == "Clear All Fixed Onion Skin Markers" && hasBoth)
+    o.clear(Which::Fixed);
+  else if (item == "Clear All Relative Onion Skin Markers" && hasBoth)
+    o.clear(Which::Moving);
+  else
+    return "not there";
+  return "";
+}
+S played(ShellPlayback::How how, size_t count) {
+  TFrameHandleCore *f = app()->getCurrentFrame();
+  std::vector<int> rows(1, f->getFrame());
+  const int listener = f->addListener([&](TFrameHandleCore::Event e) {
+    if (e == TFrameHandleCore::Event::FrameSwitched && f->getFrame() != rows.back() &&
+        !(count && rows.size() >= count))
+      rows.push_back(f->getFrame());
+  });
+  playback().play(how, 0);
+  int ticks = 0;  // (one frame, round and round, never gets to the count)
+  while (playback().isPlaying() && !(count && rows.size() >= count) && ++ticks < 1000)
+    playback().tick(playback().due());
+  const bool isStuck = ticks == 1000;
+  playback().stop();
+  f->removeListener(listener);
+  S said;
+  for (int row : rows) said += " " + std::to_string(row);
+  say("  played" + said + (isStuck ? " and on" : ""));
+  return "";
+}
+NTTimelinePanel *timelinePanel(NSView *view) {
+  for (NSView *v in (view ? view : canvas().window.contentView).subviews)
+    if ([v isKindOfClass:NTTimelinePanel.class]) return (NTTimelinePanel *)v;
+  return nil;
+}
+// Events for the program, as they come from the system: down, on, up
+void dragOn(NSView *view, const std::vector<NSPoint> &way, NSEventModifierFlags m, bool isHeld = false, int clicks = 1) {
+  const auto send = [&](NSEventType type, NSPoint at) {
+    [NSApp postEvent:[NSEvent mouseEventWithType:type
+                                        location:[view convertPoint:at toView:nil]
+                                   modifierFlags:m
+                                       timestamp:now()
+                                    windowNumber:view.window.windowNumber
+                                         context:nil
+                                     eventNumber:0
+                                      clickCount:clicks
+                                        pressure:type == NSEventTypeLeftMouseUp ? 0 : 1]
+             atStart:NO];
+  };
+  static NSPoint last;
+  if (way.empty()) return send(NSEventTypeLeftMouseUp, last);
+  last = way.back();
+  send(NSEventTypeLeftMouseDown, way[0]);
+  for (size_t i = 1; i < way.size(); ++i) send(NSEventTypeLeftMouseDragged, way[i]);
+  if (!isHeld) send(NSEventTypeLeftMouseUp, way.back());
+}
+NSWindow *besideWindow() { return timelinePanel().opacity.contentViewController.view.window; }
+// How much is seen of a mark, where that is shown
+S saidOpacity() {
+  NSView *in = timelinePanel().opacity.contentViewController.view;
+  if (!in) return "not shown";
+  return "opacity " + S(fieldOf(in, @"Opacity Value").stringValue.UTF8String) + ", auto " + said(controlOf(in, @"Auto"));
+}
+// In the ruler, at a frame: in the line of the marks of that kind, or at the numbers
+NSPoint atRuler(const S &where, int row) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  const double y = where == "fixed" ? 0.25 * place.markHeight : where == "moving" ? 0.75 * place.markHeight : place.markHeight + (where == "range" ? 3 : 10);
+  return NSMakePoint(place.x(row) + 0.5 * place.frameWidth - NSMinX(panel.seen), y);
+}
+NSEvent *eventOnRuler(NSEventType type, const S &where, int row) {
+  NTTimelinePanel *panel = timelinePanel();
+  return [NSEvent mouseEventWithType:type
+                            location:[panel.ruler convertPoint:atRuler(where, row) toView:nil]
+                       modifierFlags:0
+                           timestamp:now()
+                        windowNumber:panel.window.windowNumber
+                             context:nil
+                         eventNumber:0
+                          clickCount:type == NSEventTypeMouseMoved ? 0 : 1
+                            pressure:type == NSEventTypeMouseMoved ? 0 : 1];
+}
+// isHeld: the button stays down
+S onLine(const std::vector<S> &a, bool isHeld = false) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  const bool isMark = a[0] == "mark_drag", isRuler = isMark || a[0] == "ruler_drag", isTab = a[0] == "tab_drag", isGrip = a[0] == "grip_drag";
+  NSControl *on = isRuler ? panel.ruler : panel.cells;
+  std::vector<NSPoint> way;
+  if (isTab) {
+    const ShellCells s = panel.timeline->selection();
+    if (s.isEmpty()) return "nothing is selected";
+    const auto tab = a[1] == "start" ? place.start(s) : place.end(s);
+    way.push_back(NSMakePoint(tab.x + 0.5 * tab.width, tab.y + 0.5 * tab.height));
+  }
+  for (size_t i = isRuler && !isMark ? 1 : 2; i < a.size(); ++i) {
+    const int row = std::atoi(a[i].c_str());
+    const int column = isRuler || isTab ? 0 : std::atoi(a[i].c_str() + a[i].find(',') + 1);
+    const double x = place.x(row) + 0.5 * place.frameWidth;
+    way.push_back(isRuler ? atRuler(isMark ? a[1] : "numbers", row)
+                  : isTab ? NSMakePoint(x, way[0].y)
+                          : NSMakePoint(x, place.y(column) + (isGrip ? 2 : 0.5 * place.layerHeight)));
+  }
+  if (!NSPointInRect(isRuler ? NSMakePoint(way[0].x + NSMinX(panel.seen), NSMidY(panel.seen)) : way[0], panel.seen))
+    return "not seen there";
+  dragOn(on, way, isRuler ? 0 : isTab ? (a[1] == "start" ? NSEventModifierFlagCommand : 0) : modifiers(a[1]), isHeld);
+  return "";
+}
+}  // namespace
+// Two fingers, or the wheel, over a frame of the timeline
+@interface NTDrivenEvent : NSEvent
+@property(nonatomic) NSPoint at;
+@property(nonatomic) CGFloat by;
+@end
+@implementation NTDrivenEvent
+- (NSPoint)locationInWindow {
+  return _at;
+}
+- (CGFloat)magnification {
+  return _by;
+}
+- (CGFloat)scrollingDeltaY {
+  return _by;
+}
+- (BOOL)hasPreciseScrollingDeltas {
+  return NO;
+}
+- (NSEventModifierFlags)modifierFlags {
+  return NSEventModifierFlagCommand;
+}
+@end
+namespace {
+void sayMenu(NSMenu *menu);
+// What a click with the right button offers there, and what of it is grey
+S menuOnLine(const S &rc) {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  const auto cell                 = std::pair<int, int>(std::atoi(rc.c_str()), std::atoi(rc.c_str() + rc.find(',') + 1));
+  const NSPoint at = NSMakePoint(place.x(cell.first) + 0.5 * place.frameWidth, place.y(cell.second) + 0.5 * place.layerHeight);
+  NSMenu *menu = [panel.cells menuForEvent:[NSEvent mouseEventWithType:NSEventTypeRightMouseDown
+                                                              location:[panel.cells convertPoint:at toView:nil]
+                                                         modifierFlags:0
+                                                             timestamp:now()
+                                                          windowNumber:panel.window.windowNumber
+                                                               context:nil
+                                                           eventNumber:0
+                                                            clickCount:1
+                                                              pressure:1]];
+  if (!menu) return "none";
+  sayMenu(menu);
+  return "";
+}
+// On the name, or beside it if it is not seen
+NSPoint onLayer(NSView *header) { return NSMakePoint(NSMaxX(header.bounds) - 30, NSMidY(header.bounds)); }
+S onLayers(const std::vector<S> &a, int clicks) {
+  NTTimelinePanel *panel = timelinePanel();
+  const bool isDrag      = a[0] == "layer_drag";
+  const auto at          = [&](size_t i) { return std::atoi(a[i].c_str()); };
+  NSView *first          = [panel headerOf:at(isDrag ? 2 : 1)];
+  if (!first) return "not seen there";
+  std::vector<NSPoint> way = {onLayer(first)};
+  for (size_t i = 3; isDrag && i < a.size(); ++i)
+    way.push_back(NSMakePoint(way[0].x, way[0].y + (at(2) - at(i)) * panel.places.layerHeight));
+  dragOn(first, way, isDrag ? modifiers(a[1]) : 0, false, clicks);
+  return "";
+}
+S menuOnLayer(int column) {
+  NSView *header = [timelinePanel() headerOf:column];
+  if (!header) return "not seen there";
+  NSMenu *menu = [header menuForEvent:NSApp.currentEvent];
+  if (!menu) return "none";
+  sayMenu(menu);
+  return "";
+}
+void sayMenu(NSMenu *menu) {
+  S said;
+  const std::function<void(NSMenu *)> list = [&](NSMenu *of) {
+    for (NSMenuItem *item in of.itemArray) {
+      if (item.isSeparatorItem) continue;
+      if (item.submenu) {
+        list(item.submenu);
+        continue;
+      }
+      said += (said.empty() ? "" : ", ") + S(item.title.UTF8String);
+      if (![(NTAppDelegate *)NSApp.delegate validateMenuItem:item]) said += " (grey)";
+      if (item.state == NSControlStateValueOn) said += " (ticked)";
+    }
+  };
+  list(menu);
+  say("  offers " + said);
+}
+// What the headers say, as somebody reads them
+void sayLine() {
+  NTTimelinePanel *panel          = timelinePanel();
+  const ShellTimelineLayout place = panel.places;
+  [panel layoutSubtreeIfNeeded];
+  say(format("  line: room for %d frames, %d layers; seen from frame %g and %g layers below the top",
+             place.frames, place.layers, NSMinX(panel.seen) / place.frameWidth,
+             NSMinY(panel.seen) / place.layerHeight));
+  for (NSView *v in panel.subviews)
+    for (NSView *row in v.subviews) {
+      if (row.isHidden || ![row isKindOfClass:objc_getClass("NTLayerHeader")]) continue;
+      const auto sign = [&](NSString *key) {
+        NSButton *b = [row valueForKey:key];
+        return S(key.UTF8String) + (b.isHidden ? " none" : b.state == NSControlStateValueOn ? " on" : " off");
+      };
+      say(format("  line %g: column %d%s, %s, %s, ", row.frame.origin.y,
+                 [[row valueForKey:@"column"] intValue] + 1,
+                 [[row valueForKey:@"isCurrent"] boolValue] ? " (current)" : "", sign(@"eye").c_str(),
+                 sign(@"lock").c_str()) +
+          S(((NSTextField *)[row valueForKey:@"name"]).stringValue.UTF8String));
+    }
+}
+// How often and how long a method of one argument, or none, was at work, itself
+// and what it calls
+struct Spent {
+  const char *what;
+  int times = 0;
+  double ms = 0, first = -1;
+  Spent(const char *name, const char *of, const char *method) : what(name) {
+    Method m = class_getInstanceMethod(objc_getClass(of), sel_registerName(method));
+    if (!m) return;
+    static std::map<Method, Spent **> all;
+    if (!all.count(m)) {
+      Spent **to = all[m] = new Spent *(nullptr);
+      const SEL name = sel_registerName(method);
+      const IMP old  = method_getImplementation(m);
+      method_setImplementation(m, imp_implementationWithBlock(^(id me, __unsafe_unretained id with) {  // (or whatever is there)
+        const double start = now();
+        ((void (*)(id, SEL, __unsafe_unretained id))old)(me, name, with);
+        if (!*to) return;
+        const double ms = 1000 * (now() - start);
+        if ((*to)->first < 0) (*to)->first = ms;
+        (*to)->times += 1, (*to)->ms += ms;
+      }));
+    }
+    m_to  = all[m];
+    *m_to = this;
+  }
+  ~Spent() {
+    if (m_to) *m_to = nullptr;
+  }
+  Spent(const Spent &) = delete;
+
+private:
+  Spent **m_to = nullptr;
+};
+void timeLine(int layers, int count) {
+  TXsheet *x       = app()->getCurrentXsheet()->getXsheet();
+  TXshLevel *level = nullptr;
+  for (int i = 0; !level && i < scene()->getLevelSet()->getLevelCount(); ++i)
+    if (scene()->getLevelSet()->getLevel(i)->getSimpleLevel()) level = scene()->getLevelSet()->getLevel(i);
+  std::vector<TFrameId> fids;
+  if (level) level->getSimpleLevel()->getFids(fids);
+  if (fids.empty()) return say("  no level");
+  const int first = x->getColumnCount();
+  for (int c = first; c < layers - 1; ++c)
+    for (int r = 0; r < count; ++r) x->setCell(r, c, TXshCell(level, fids[(r / (1 + c % 3)) % fids.size()]));
+  x->updateFrameCount();
+  app()->getCurrentXsheet()->notifyXsheetChanged();
+  NTTimelinePanel *panel = timelinePanel();
+  // (the canvas has nothing of its own to do in these)
+  const auto took = [&](const char *what, int times, const std::function<void(int)> &one) {
+    std::vector<double> ms, before;  // and before it is drawn
+    Spent made("options made", "NTOptionsBar", "make"), shown("options shown", "NTOptionsBar", "showValues"),
+        styles("palette made", "NTPalettePanel", "show"), values("palette shown", "NTPalettePanel", "showValues"),
+        cells("all of the timeline", "NTTimelinePanel", "showAll"), scrolled("the timeline scrolled", "NTTimelinePanel", "scrolled:");
+    for (int i = 0; i < times; ++i) {
+      const double start = now();
+      one(i);
+      before.push_back(1000 * (now() - start));
+      [panel layoutSubtreeIfNeeded];
+      [panel displayIfNeeded];
+      [CATransaction flush];
+      ms.push_back(1000 * (now() - start));
+    }
+    const double first = ms[0], firstSaid = before[0];
+    std::sort(ms.begin(), ms.end());
+    std::sort(before.begin(), before.end());
+    fprintf(stderr, "driver: the timeline, %d layers and %d frames: %s %.2f ms (9 of 10 below %.2f, longest %.2f), %.2f of it to say so; the first %.2f, %.2f to say so\n",
+            x->getColumnCount(), x->getFrameCount(), what, ms[ms.size() / 2], ms[ms.size() * 9 / 10], ms.back(), before[before.size() / 2],
+            first, firstSaid);
+    for (const Spent *part : {&made, &shown, &styles, &values, &cells, &scrolled})
+      if (part->times)
+        fprintf(stderr, "driver:   %s %.1f times, %.2f ms each time, the first %.2f\n", part->what, double(part->times) / times,
+                part->ms / part->times, part->first);
+  };
+  [panel changed:ShellTimeline::Change::Cells];
+  app()->getCurrentColumn()->setColumnIndex(layers - 2);
+  took("nothing new", 50, [](int) {});
+  took("everything again", 50, [&](int) { [panel changed:ShellTimeline::Change::Cells]; });
+  app()->getCurrentFrame()->setFrame(0);
+  took("the next frame", 40, [&](int) { panel.timeline->setCurrentRow(panel.timeline->currentRow() + 1); });
+  took("another part of it", 50, [&](int i) { panel.timeline->setCurrentRow(i % 2 ? 10 : count - 10); });
+  app()->getCurrentFrame()->setFrame(0);
+  took("another layer of the same level", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 1 : layers - 2); });
+  // (other options and another palette, or none. In turn with the empty one on
+  // top, and with one that is far away)
+  took("another layer, and no level in every other", 50, [&](int i) { panel.timeline->setCurrentColumn(layers - 1 - i % 2); });
+  took("the same, far away", 50, [&](int i) { panel.timeline->setCurrentColumn(i % 2 ? 0 : layers - 2); });
+  // the same tool with other options, and another palette
+  for (int t : {TZP_XSHLEVEL, OVL_XSHLEVEL}) {
+    TXshLevel *other = scene()->createNewLevel(t);
+    if (!other || !other->getSimpleLevel()) continue;
+    TXshSimpleLevel *sl = other->getSimpleLevel();
+    sl->setFrame(TFrameId(1), sl->createEmptyFrame());
+    x->setCell(0, layers - 1, TXshCell(other, TFrameId(1)));
+    app()->getCurrentXsheet()->notifyXsheetChanged();
+    took(t == TZP_XSHLEVEL ? "a vector layer and a Toonz raster one in turn" : "a vector layer and a raster one in turn", 50,
+         [&](int i) { panel.timeline->setCurrentColumn(layers - 1 - i % 2); });
+    x->clearCells(0, layers - 1);
+    app()->getCurrentXsheet()->notifyXsheetChanged();
+  }
+}
+int type(const S &t) {
+  return t == "vector" ? PLI_XSHLEVEL : t == "toonz" ? TZP_XSHLEVEL : OVL_XSHLEVEL;
+}
+std::pair<int, int> cellAt(const S &rc) {
+  return {std::atoi(rc.c_str()), std::atoi(rc.c_str() + rc.find(',') + 1)};
+}
+void selectCells(int r0, int c0, int r1, int c1) {
+  app()->getCurrentFrame()->setFrame(r0);
+  app()->getCurrentColumn()->setColumnIndex(c0);
+  app()->getCellSelection()->selectNone();
+  app()->getCellSelection()->select(r0, c0, r1, c1);
+  app()->getCellSelection()->makeCurrent();
+}
+// down at the first, through the others, up
+S pointerOnCells(ShellTimeline::Grip grip, const S &keys, const std::vector<std::pair<int, int>> &cells) {
+  ShellTimeline::Keys k;
+  k.shift   = keys.find('s') != S::npos;
+  k.command = keys.find('c') != S::npos;
+  k.option  = keys.find('a') != S::npos;
+  if (!timeline().press(grip, cells[0].first, cells[0].second, k)) return "not taken";
+  for (size_t i = 1; i < cells.size(); ++i) timeline().drag(cells[i].first, cells[i].second);
+  timeline().release();
+  return "";
+}
+S command(const S &id) {
+  static const std::map<S, std::function<TCmdResult()>> commands = {
+      {"MI_Copy", [] { return timeline().copy(); }},
+      {"MI_Cut", [] { return timeline().cut(); }},
+      {"MI_Paste", [] { return timeline().paste(); }},
+      {"MI_Clear", [] { return layers().selection().empty() ? timeline().remove() : layers().remove(); }},
+      {"MI_Insert", [] { return timeline().insertEmpty(); }},
+      {"MI_Duplicate", [] { return timeline().duplicate(); }},
+      {"MI_CreateBlankDrawing", [] { return timeline().addBlank(); }},
+      {"MI_Reframe1", [] { return timeline().hold(1); }},
+      {"MI_Reframe2", [] { return timeline().hold(2); }},
+      {"MI_Reframe3", [] { return timeline().hold(3); }},
+      {"MI_IncreaseStep", [] { return timeline().holdLonger(); }},
+      {"MI_DecreaseStep", [] { return timeline().holdShorter(); }}};
+  // (what is selected on the canvas has commands of its own)
+  TSelection *selection = app()->getCurrentSelection()->getSelection();
+  if (selection && selection != app()->getCellSelection() && selection != app()->getColumnSelection() &&
+      app()->getCurrentSelection()->isCommandEnabled(id)) {
+    TCommandTable::instance()->execute(id.c_str());
+    return "";
+  }
+  const auto c = commands.find(id);
+  if (c == commands.end()) return "no such command";
+  const TCmdResult r = c->second();
+  return r.error.empty() ? "" : "told: " + text(r.error);
+}
+S newLevel(const S &kind, const S &name, int from, int to, int step, int inc) {
+  TLevelCmd::TNewLevel p;
+  p.type = type(kind), p.name = ::to_wstring(name);
+  p.from = from, p.to = to, p.step = step, p.inc = inc;
+  p.dpi = 40, p.resolution = TDimension(80, 40);
+  p.folder = scene()->getDefaultLevelPath(p.type).getParentDir();
+  p.format = text(Preferences::instance()->getStringValueW(DefRasterFormat));
+  bool isTaken;
+  const TXsheetCmdContext &ctx = app()->getXsheetCmdContext();
+  return TLevelCmd::checkNewLevel(p, ctx, isTaken) && TLevelCmd::createLevel(p, ctx) ? "true" : "false";
+}
+
+S copies() {
+  NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                          NSUserDomainMask, YES)
+                          .firstObject;
+  int folders = 0, drawings = 0;
+  for (NSString *f in [NSFileManager.defaultManager
+           enumeratorAtPath:[support stringByAppendingPathComponent:@"NextToonz/recovery"]]) {
+    folders += [f.lastPathComponent isEqual:@"recovery.xml"];
+    drawings += [f.lastPathComponent hasPrefix:@"d"];
+  }
+  return format("%d copies, %d drawings", folders, drawings);
 }
 
 class Driver {
@@ -857,7 +1445,7 @@ public:
   void begin() {
     std::ifstream f(env("DRIVE_STEPS"));
     for (S line; std::getline(f, line);)
-      if (!line.empty() && line[0] != '#') m_steps.push_back(line);
+      if (!line.empty() && line[0] != '#' && line.compare(0, 7, "answer ")) m_steps.push_back(line);
     NTCanvasView *v = canvas();
     if (!v || !scene()) {
       say("NO CANVAS OR SCENE");
@@ -941,11 +1529,13 @@ public:
       [NSApp terminate:nil];
       return;
     }
-    const S step = m_steps[m_at++];
-    say(step);
-    run(step, [this](const S &r) {
+    const S line = m_steps[m_at++], quiet = "quiet ";
+    const bool isQuiet = line.compare(0, quiet.size(), quiet) == 0;
+    const S step       = isQuiet ? line.substr(quiet.size()) : line;
+    say(line);
+    run(step, [this, isQuiet](const S &r) {
       if (!r.empty()) say("  returned " + r);
-      changes();
+      if (!isQuiet) changes();
       after(0.03, [this] { next(); });
     });
   }
@@ -959,13 +1549,13 @@ public:
   void run(const S &step, std::function<void(const S &)> done) {
     const std::vector<S> a = words(step);
     const S &v             = a[0];
-    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" ||
+    if (v == "pan" || v == "stroke" || v == "zoom" || v == "frames" || v == "play" || v == "marks" ||
         v == "option_drag" || v == "color_drag") {
       timed(v == "option_drag" ? "option" : v == "color_drag" ? "color" : v, std::atoi(a[1].c_str()), std::atoi(a[2].c_str()),
             v == "play" ? 1. / std::atof(a[3].c_str()) : 0.008, done);
       return;
     }
-    if (v == "seen") {  // seen <pan|stroke> <points> <steps>: until it is on screen (seen.h)
+    if (v == "seen") {  // seen <pan|stroke|color> <points> <steps>: until it is on screen (seen.h)
       seen(a[1], std::atoi(a[2].c_str()), std::atoi(a[3].c_str()), done);
       return;
     }
@@ -1025,6 +1615,88 @@ public:
       });
       return;
     }
+    if (v == "ended") return ended(now(), done);
+    if (v == "playing" || v == "keeps_up") return playing(std::atof(a[1].c_str()), v == "keeps_up", done);
+    if (v == "cover") {
+      static NSWindow *over;
+      if (a[1] == "1") {
+        over = [[NSWindow alloc] initWithContentRect:NSInsetRect(canvas().window.frame, -40, -40)
+                                           styleMask:NSWindowStyleMaskBorderless
+                                             backing:NSBackingStoreBuffered
+                                               defer:NO];
+        over.releasedWhenClosed = NO;
+        over.level              = NSStatusWindowLevel;  // (above what is timed)
+        over.backgroundColor    = NSColor.grayColor;
+        [over orderFrontRegardless];
+      } else
+        [over close], over = nil;
+      after(1.5, [=] { done(canvas().isSeen ? "seen" : "covered"); });
+      return;
+    }
+    if (v == "mark_twice") {
+      takeFocus();
+      after(0.3, [=] {
+        dragOn(timelinePanel().ruler, {atRuler("moving", timelinePanel().timeline->currentRow())}, 0, false, 2);
+        after(0.5, [=] { done(""); });
+      });
+      return;
+    }
+    if (v == "mark_right") {
+      takeFocus();
+      after(0.3, [=] {
+        NTTimelinePanel *panel = timelinePanel();
+        NSMenu *menu = [panel.ruler menuForEvent:eventOnRuler(NSEventTypeRightMouseDown, a[1], std::atoi(a[2].c_str()))];
+        if (menu) sayMenu(menu);
+        after(0.7, [=] { done(panel.opacity ? saidOpacity() : ""); });
+      });
+      return;
+    }
+    if (v == "mark_drag" || v == "ruler_drag" || v == "cells_drag" || v == "grip_drag" || v == "tab_drag") {
+      takeFocus();
+      after(0.3, [=] {
+        const S error = onLine(a);
+        after(0.5, [=] { done(error); });
+      });
+      return;
+    }
+    if (v == "layer_drag" || v == "layer_twice") {
+      takeFocus();
+      after(0.3, [=] {
+        S error = onLayers(a, 1);
+        if (v == "layer_twice" && error.empty()) error = onLayers(a, 2);
+        after(0.6, [=] { done(error); });
+      });
+      return;
+    }
+    if (v == "held") {
+      // (the panel follows the pointer itself, and what is timed goes on)
+      const std::vector<S> drag(a.begin() + 2, a.end());
+      after(0.5, [=] {
+        look(a[1]);
+        NSControl *on   = drag[0] == "mark_drag" ? timelinePanel().ruler : timelinePanel().cells;
+        dragOn(on, {}, 0);
+      });
+      const S error = onLine(drag, true);
+      after(1, [=] { done(error); });
+      return;
+    }
+    if (v == "field") {
+      takeFocus();
+      NSTextField *f = fieldOf(canvas().window.contentView, @(step.substr(6).c_str()));
+      if (!f) return done("no such field");
+      post(NSEventTypeLeftMouseDown, f, NSMakePoint(NSMidX(f.bounds), NSMidY(f.bounds)));
+      post(NSEventTypeLeftMouseUp, f, NSMakePoint(NSMidX(f.bounds), NSMidY(f.bounds)));
+      after(0.6, [=] { done(""); });
+      return;
+    }
+    if (v == "hit") {
+      takeFocus();
+      after(0.3, [=] {
+        const S error = hit(a[1], a.size() > 2 ? a[2] : "");
+        after(0.6, [=] { done(error); });
+      });
+      return;
+    }
     done(runNow(step, a));
   }
 
@@ -1078,7 +1750,17 @@ public:
                       : place(points * (i % 20) - 10 * points, 60 * std::sin(0.7 * i));
     };
     m->where = [=](int) { return onScreen(place(0, 0), 100); };
+    // the slider Red, to another value each time: what is in the middle of the
+    // canvas has to be of the current style
+    NSSlider *red    = what == "color" ? (NSSlider *)controlOf(win.contentView, @"Red") : nil;
+    m->isEachAnother = red;
     m->act   = [=](int i) {
+      if (red) {
+        [red setValue:@(i != -2) forKey:@"isDragging"];
+        if (i >= 0) red.doubleValue = red.minValue + (red.maxValue - red.minValue) * (i * 37 % steps) / steps;
+        if (i != -1) [red sendAction:red.action to:red.target];
+        return;
+      }
       static const NSEventType pen[]  = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp, NSEventTypeLeftMouseDragged},
                                hand[] = {NSEventTypeOtherMouseDown, NSEventTypeOtherMouseUp, NSEventTypeOtherMouseDragged};
       pointer((m->isPan ? hand : pen)[i >= 0 ? 2 : -1 - i], spot(std::max(i, 0)), 0);
@@ -1107,6 +1789,52 @@ public:
     done(1000 * (now() - since));
   }
 
+  void ended(double since, std::function<void(const S &)> done) {
+    if (!timelinePanel().player.isPlaying) return whole(now(), [=](double) { done("it ended"); });
+    if (now() - since > 60) return done("it goes on and on");
+    after(0.02, [=] { ended(since, done); });
+  }
+  void playing(double seconds, bool isTold, std::function<void(const S &)> done) {
+    bringForward();
+    after(0.7, [=] {
+      frames.clear();
+      turns.clear();
+      lastEvent = now();
+      isTiming  = true;
+      const auto rows = std::make_shared<std::vector<int>>(1, app()->getCurrentFrame()->getFrame());
+      const double start = now();
+      const int listener = app()->getCurrentFrame()->addListener([rows](TFrameHandleCore::Event) {
+        const int row = app()->getCurrentFrame()->getFrame();
+        if (row == rows->back()) return;
+        rows->push_back(row);
+        turns.push_back({lastEvent = now()});
+      });
+      [timelinePanel().player play:ShellPlayback::How::Loop];
+      after(seconds, [=] {
+        const double took = now() - start;
+        [timelinePanel().player stop];
+        app()->getCurrentFrame()->removeListener(listener);
+        const int count = std::max(1, scene()->getFrameCount());
+        int leftOut     = 0;
+        for (size_t i = 1; i < rows->size(); ++i) leftOut += ((*rows)[i] - (*rows)[i - 1] - 1 + count) % count;
+        fprintf(stderr, "driver: played %.1f seconds at %g a second: %d frames gone to, %d left out\n", took,
+                timelinePanel().player.playback->rate(), (int)rows->size() - 1, leftOut);
+        const S how = format("%s, %s, %s", canvas().isSeen ? "seen" : "covered",
+                             rows->size() > 3 ? "goes on" : "stands still",
+                             leftOut * 5 > (int)rows->size() ? "frames are left out" : "on time");
+        whole(now(), [=](double ms) {
+          after(0.5, [=] {
+            isTiming = false;
+            putBack();
+            report("playing", ms);
+            if (isTold) app()->getCurrentFrame()->setFrame(0);
+            done(isTold ? how : "");
+          });
+        });
+      });
+    });
+  }
+
   // One event per refresh and a bit more, for as many steps
   void timed(S what, int points, int steps, double every, std::function<void(const S &)> done) {
     bringForward();
@@ -1120,7 +1848,7 @@ public:
     isTiming  = true;
     if (isWatched) watch.start();
     if (what == "stroke") pointer(NSEventTypeLeftMouseDown, place(-points / 2, 0), 0);
-    __block int i = 0;
+    __block int i = 0, changes = 0;
     __block double all = 0, most = 0;
     NSSlider *slider =
         what == "option" || what == "color"
@@ -1136,8 +1864,12 @@ public:
                                      [timer invalidate];
                                      if (what == "stroke")
                                        pointer(NSEventTypeLeftMouseUp, place(points / 2, 0), 0);
-                                     else if (!slider)
+                                     else if (!slider) {
                                        canvas().viewport->settle();
+                                       if (changes)
+                                         fprintf(stderr, "driver: %d marks set or taken away, %.2f ms, %.2f at most\n",
+                                                 changes, all / changes, most);
+                                     }
                                      else {
                                        [slider setValue:@NO forKey:@"isDragging"];
                                        // (which makes the undo of it)
@@ -1178,6 +1910,16 @@ public:
                                      if (!canvas().viewport->isBusy() &&
                                          (turns.empty() || turns.back().whole >= 0))
                                        goTo((app()->getCurrentFrame()->getFrame() + 1) % points);
+                                   } else if (what == "marks") {
+                                     if (!canvas().viewport->isBusy() &&
+                                         (turns.empty() || turns.back().whole >= 0)) {
+                                       turns.push_back({now()});
+                                       ShellOnionSkin *skin = timelinePanel().onionSkin;
+                                       skin->press(app()->getCurrentFrame()->getFrame() + 1 + changes++ % points, false);
+                                       skin->release();
+                                       const double ms = 1e3 * (now() - turns.back().at);
+                                       all += ms, most = std::max(most, ms);
+                                     }
                                    } else if (what == "play") {
                                      goTo(i % points);
                                    } else if (slider) {
@@ -1294,16 +2036,114 @@ public:
       if (!isDone) return "it was not done";
       say("  palette " +
           paletteState(*app()->getPaletteController()->getCurrentLevelPalette()));
-    } else if (v == "watch") {
+    } else if (v == "newlevel")
+      return newLevel(a[1], a[2], I(3), I(4), I(5), I(6));
+    else if (v == "newdefault")
+      return layers().add(type(a[1])) ? "true" : "false";
+    else if (v == "columns") {
+      std::set<int> chosen;
+      for (size_t i = 1; i < a.size(); ++i) {
+        if (I(i) < app()->getCurrentXsheet()->getXsheet()->getColumnCount()) chosen.insert(I(i));
+      }
+      app()->setCurrentColumn(I(1));
+      app()->getColumnSelection()->makeCurrent();
+      app()->getColumnSelection()->select(chosen);
+    } else if (v == "movecolumns") {
+      if (app()->getCurrentXsheet()->getXsheet()->isColumnEmpty(I(1)) || !layers().press(I(1))) return "nothing there to hold";
+      for (size_t i = 2; i < a.size(); ++i) layers().drag(I(i));
+      layers().release();
+    } else if (v == "namecolumn") {
+      const size_t at = step.find(' ', v.size() + 1);
+      if (!layers().rename(I(1), at == S::npos ? L"" : ::to_wstring(step.substr(at + 1)))) return "nothing";
+    } else if (v == "expression") {
+      TDoubleKeyframe k;
+      k.m_frame = 0, k.m_type = TDoubleKeyframe::Expression;
+      k.m_expressionText = step.substr(step.find(' ', v.size() + 1) + 1);
+      TXsheet *sheet     = app()->getCurrentXsheet()->getXsheet();
+      sheet->getStageObject(TStageObjectId::ColumnId(I(1)))->getParam(TStageObject::T_Y)->setKeyframe(k);
+      app()->getCurrentXsheet()->notifyXsheetChanged();
+    } else if (v == "cells")
+      selectCells(I(1), I(2), I(3), I(4));
+    else if (v == "point" || v == "grab") {
+      std::vector<std::pair<int, int>> cells;
+      for (size_t i = 2; i < a.size(); ++i) cells.push_back(cellAt(a[i]));
+      return pointerOnCells(v == "grab" ? ShellTimeline::Grip::Block : ShellTimeline::Grip::Cell, a[1], cells);
+    } else if (v == "extend") {
+      selectCells(I(1), I(2), I(3), I(4));
+      if (I(5) && I(6)) return "the timeline does not do that";
+      std::vector<std::pair<int, int>> cells = {{I(6) ? std::max(0, I(1) - 1) : I(3) + 1, I(2)}};
+      for (size_t i = 7; i < a.size(); ++i) cells.push_back({I(i), I(2)});
+      return pointerOnCells(I(6) ? ShellTimeline::Grip::Start : ShellTimeline::Grip::End, I(5) ? "-" : "c", cells);
+    } else if (v == "move") {
+      selectCells(I(1), I(2), I(3), I(4));
+      // held by a cell that is not empty, as it has to be; to the same places
+      std::vector<std::pair<int, int>> cells;
+      TXsheet *x = app()->getCurrentXsheet()->getXsheet();
+      for (int r = I(1); r <= I(3) && cells.empty(); ++r)
+        for (int c = I(2); c <= I(4) && cells.empty(); ++c)
+          if (!x->getCell(r, c).isEmpty()) cells.push_back({r, c});
+      if (cells.empty()) return "nothing there to hold";
+      const int dr = cells[0].first - I(1), dc = cells[0].second - I(2);
+      for (size_t i = 6; i < a.size(); ++i) {
+        const auto to = cellAt(a[i]);
+        cells.push_back({to.first + dr, to.second + dc});
+      }
+      return pointerOnCells(ShellTimeline::Grip::Block, a[5], cells);
+    } else if (v == "toggle") {
+      const ShellTimelineLayer layer = timeline().layer(I(2));
+      return (a[1] == "lock" ? timeline().setLocked(I(2), !layer.isLocked) : timeline().setVisible(I(2), !layer.isVisible)) ? "" : "not taken";
+    } else if (v == "lock") {
+      TXshColumn *column = app()->getCurrentXsheet()->getXsheet()->getColumn(I(1));
+      if (!column) return "no column";
+      column->lock(I(2));
+    } else if (v == "flip")
+      timeline().setHorizontal(!timeline().isHorizontal());
+    else if (v == "mark") {
+      const bool isTaken = onionSkin().press(I(2), a[1] == "fixed");
+      if (!isTaken) app()->getCurrentFrame()->setFrame(std::max(0, I(2)));  // as elsewhere on the ruler
+      for (size_t i = 3; i < a.size(); ++i)
+        if (isTaken)
+          onionSkin().drag(I(i));
+        else
+          app()->getCurrentFrame()->setFrame(std::max(0, I(i)));
+      onionSkin().release();
+    } else if (v == "opacity") {
+      ShellOnionMark mark;
+      mark.row = I(2), mark.isFixed = a[1] == "fixed";
+      return (a[3] == "auto" ? onionSkin().setAutomatic(mark) : onionSkin().setOpacity(mark, I(3) / 100.)) ? "" : "none there";
+    } else if (v == "ruler")
+      return onRuler(I(1), step.substr(step.find(' ', 6) + 1));
+    else if (v == "range") {
+      if (!playback().press(I(1))) return "not an end of it";
+      for (size_t i = 2; i < a.size(); ++i) playback().drag(I(i));
+      playback().release();
+    } else if (v == "played")
+      return played(a[1] == "loop" ? ShellPlayback::How::Loop : ShellPlayback::How::Once, a.size() > 2 ? I(2) : 0);
+    else if (v == "do")
+      return command(a[1]);
+    else if (v == "watch") {
       isWatched = I(1);
     } else if (v == "pref") {
-      if (a[1] != "levelType") return "no such preference";
-      const S &t = a[2];
-      Preferences::instance()->setValue(DefLevelType,
-                                        t == "vector"  ? int(PLI_XSHLEVEL)
-                                        : t == "toonz" ? int(TZP_XSHLEVEL)
-                                                       : int(OVL_XSHLEVEL),
-                                        false);
+      Preferences *p = Preferences::instance();
+      if (a[1] == "levelType")
+        p->setValue(DefLevelType, type(a[2]), false);
+      else if (a[1] == "deleteShifts" || a[1] == "pasteOverwrites" || a[1] == "dragColumns" || a[1] == "animationSheet")
+        p->setValue(a[1] == "deleteShifts"      ? deleteCommandBehavior
+                    : a[1] == "pasteOverwrites" ? pasteCellsBehavior
+                    : a[1] == "animationSheet"  ? NumberingSystem
+                                                : DragCellsBehaviour,
+                    I(2), false);
+      else if (a[1] == "onionSkin" || a[1] == "onionPlaying" || a[1] == "rewind")
+        p->setValue(a[1] == "rewind"      ? rewindAfterPlayback
+                    : a[1] == "onionSkin" ? onionSkinEnabled
+                                          : onionSkinDuringPlayback,
+                    I(2) != 0, false);
+      else if (a[1] == "moveExpressions")
+        return "";  // (it asks however that is set, and has nothing else of it)
+      else if (a[1] == "autoStretch" || a[1] == "autoRenumber")
+        p->setValue(a[1] == "autoStretch" ? EnableAutoStretch : EnableAutoRenumber, I(2) != 0, false);
+      else
+        return "no such preference";
     } else if (v == "saveall")
       return
           [(NTAppDelegate *)NSApp.delegate saveSceneAs:@((env("DRIVE_WORK") + "/" + a[1]).c_str())]
@@ -1313,8 +2153,54 @@ public:
       reply = step.substr(6);
     else if (v == "file")
       file = env("DRIVE_WORK") + "/" + a[1];
+    else if (v == "slow")
+      slower = I(1);
+    else if (v == "pinch_line" || v == "wheel_line") {
+      NTTimelinePanel *panel = timelinePanel();
+      NTDrivenEvent *e       = [[NTDrivenEvent alloc] init];
+      const bool isPinch     = v == "pinch_line";
+      e.at                   = [panel.ruler convertPoint:atRuler("numbers", I(2)) toView:nil];
+      e.by                   = std::atof(a[1].c_str()) - (isPinch ? 1 : 0);
+      if (isPinch)
+        [panel.cells magnifyWithEvent:e];
+      else
+        [panel.cells scrollWheel:e];
+      return format("a frame is %g wide; %d is seen at %g", panel.frameWidth, I(2) + 1,
+                    panel.places.x(I(2)) - NSMinX(panel.seen));
+    } else if (v == "right")
+      return menuOnLine(a[1]);
+    else if (v == "layer_right")
+      return menuOnLayer(I(1));
+    else if (v == "pick")
+      return menu(step.substr(5), timelinePanel().rulerMenu);
+    else if (v == "mark_point") {
+      [timelinePanel().ruler mouseMoved:eventOnRuler(NSEventTypeMouseMoved, a[1], I(2))];
+      NSString *advice = timelinePanel().ruler.toolTip;
+      return advice ? [advice stringByReplacingOccurrencesOfString:@"\n" withString:@" / "].UTF8String : "nothing";
+    } else if (v == "mark_opacity") {
+      if (!timelinePanel().opacity) return "not shown";
+      NSView *in = timelinePanel().opacity.contentViewController.view;
+      if (a[1] == "auto")
+        [(NSButton *)controlOf(in, @"Auto") performClick:nil];
+      else {
+        NSSlider *slider    = (NSSlider *)controlOf(in, @"Opacity");
+        slider.integerValue = I(1);
+        [slider sendAction:slider.action to:slider.target];
+      }
+      return saidOpacity();
+    }
     else if (v == "menu")
       return menu(step.substr(5));
+    else if (v == "dark")
+      NSApp.appearance = [NSAppearance appearanceNamed:I(1) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+    else if (v == "line")
+      sayLine();
+    else if (v == "sample")
+      std::system(format("/usr/bin/sample %d %g 1 -file '%s/%s.txt' > /dev/null 2>&1 &", getpid(),
+                         std::atof(a[1].c_str()), env("DRIVE_FILES").c_str(), a[2].c_str())
+                      .c_str());
+    else if (v == "line_times")
+      timeLine(I(1), I(2));
     else if (v == "says")
       return said(controlOf(canvas().window.contentView, @(step.substr(5).c_str())));
     else if (v == "size")
@@ -1332,6 +2218,30 @@ public:
       const NSRect f = w.frame;
       return format("%g %g %g %g, zoom %d", f.origin.x, f.origin.y, f.size.width, f.size.height,
                     int(canvas().viewport->gesture()));
+    } else if (v == "menus") {
+      sayMenu(NSApp.mainMenu);
+    } else if (v == "copy") {
+      ShellRecovery *recovery = ((NTAppDelegate *)NSApp.delegate).recovery;
+      recovery->setDelay(0);
+      double longest = 0;
+      for (bool goesOn = true; goesOn;) {
+        const auto t = std::chrono::steady_clock::now();
+        goesOn       = recovery->work() < 1;
+        longest      = std::max(longest, std::chrono::duration<double, std::milli>(
+                                        std::chrono::steady_clock::now() - t).count());
+        recovery->finish();
+      }
+      fprintf(stderr, "driver: copied, never more than %.2f ms at a time\n", longest);
+      recovery->finish();
+      recovery->setDelay(-1);
+      return copies();
+    } else if (v == "copies") {
+      ((NTAppDelegate *)NSApp.delegate).recovery->finish();
+      return copies();
+    } else if (v == "killed") {
+      say("DONE");
+      fflush(nullptr);
+      kill(getpid(), SIGKILL);
     } else if (v == "fullscreen")
       [canvas().window setFrame:NSScreen.mainScreen.frame display:YES];
     else
@@ -1339,6 +2249,14 @@ public:
     return "";
   }
 };
+
+// Before the application asks anything, which it may as it starts
+void readAnswers() {
+  std::ifstream f(env("DRIVE_STEPS"));
+  for (S line; std::getline(f, line);)
+    if (!line.compare(0, 7, "answer ") && line.find("=>") != S::npos)
+      answers.push_back({line.substr(7, line.find("=>") - 7), line.substr(line.find("=>") + 2)});
+}
 
 // no place in the Dock, and the focus stays where it is
 void stayBehind() {
@@ -1370,6 +2288,12 @@ __attribute__((constructor)) void start() {
   out = fopen(getenv("DRIVE_LOG"), "w");
   if (!out) return;
   stayBehind();
+  // (not here: what is global is made after this)
+  [NSNotificationCenter.defaultCenter
+      addObserverForName:NSApplicationWillFinishLaunchingNotification
+                  object:nil
+                   queue:nil
+              usingBlock:^(NSNotification *) { readAnswers(); }];
   [NSNotificationCenter.defaultCenter
       addObserverForName:NSApplicationWillTerminateNotification
                   object:nil

@@ -207,6 +207,10 @@ public:
 
   virtual void setFrameRate(double fps);
 
+  //! Whether it writes a movie as it comes: the sound is saved before the
+  //! first frame then, and each frame after the one before it.
+  virtual bool isStreamed() const { return false; }
+
   TFilePath getFilePath() const { return m_path; }
 
   static void getSupportedFormats(QStringList &names,

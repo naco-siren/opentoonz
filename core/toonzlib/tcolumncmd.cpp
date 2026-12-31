@@ -18,11 +18,24 @@
 #include "toonz/txsheet.h"
 #include "toonz/txsheethandlecore.h"
 #include "toonz/txshcolumn.h"
+#include "toonz/txsheetexpr.h"
+#include "toonz/txshzeraryfxcolumn.h"
+
+// TnzExt includes
+#include "ext/plasticskeletondeformation.h"
 
 // TnzBase includes
+#include "tdoublekeyframe.h"
+#include "tdoubleparam.h"
+#include "texpression.h"
 #include "tfx.h"
+#include "tmacrofx.h"
+#include "tparamcontainer.h"
+#include "tparamset.h"
 
 // TnzCore includes
+#include "tconvert.h"
+#include "tw/stringtable.h"
 #include "ttranslatabletext.h"
 #include "tundo.h"
 
@@ -454,6 +467,152 @@ std::vector<TFx *> TColumnCmd::getFxsOfColumns(
     if (canRemoveFx(columnFxs, fx)) fxs.push_back(fx);
   }
   return fxs;
+}
+
+//-----------------------------------------------------------------------------
+
+namespace {
+
+// Those that the function editor shows, by the names it has for them
+// (FunctionTreeModel::refreshData(), Channel::getLongName())
+class ParamsOfSheet {
+public:
+  struct Entry {
+    TDoubleParam *param;
+    std::wstring name;
+    bool isDeleted;
+  };
+  std::vector<Entry> all;
+
+  void add(TStageObject *object, bool isDeleted) {
+    const std::wstring group = ::to_wstring(object->getFullName());
+    for (int c = 0; c < TStageObject::T_ChannelCount; ++c)
+      add(object->getParam(TStageObject::Channel(c)), group, "", isDeleted);
+    const PlasticSkeletonDeformationP &plastic =
+        object->getPlasticSkeletonDeformation();
+    if (!plastic) return;
+    add(plastic->skeletonIdsParam().getPointer(), group, "", isDeleted);
+    PlasticSkeletonDeformation::vd_iterator v, end;
+    for (plastic->vertexDeformations(v, end); v != end; ++v)
+      for (const TDoubleParamP &param : (*v).second->m_params)
+        add(param.getPointer(), *(*v).first, "", isDeleted);
+  }
+  void add(TFx *fx, bool isDeleted) {
+    std::vector<TFx *> parts;
+    if (TMacroFx *macro = dynamic_cast<TMacroFx *>(fx))
+      for (const TFxP &part : macro->getFxs())
+        parts.push_back(part.getPointer());
+    else
+      parts.push_back(fx);
+    for (TFx *part : parts) {
+      const TParamContainer *params = part->getParams();
+      for (int i = 0; i < params->getParamCount(); ++i) {
+        if (params->isParamHidden(i)) continue;
+        TParam *param = params->getParam(i);
+        if (TDoubleParam *number = dynamic_cast<TDoubleParam *>(param))
+          add(number, fx->getFxId(), part->getFxType() + ".", isDeleted);
+        else if (TParamSet *set = dynamic_cast<TParamSet *>(param))
+          for (int k = 0; k < set->getParamCount(); ++k)
+            add(dynamic_cast<TDoubleParam *>(set->getParam(k).getPointer()),
+                fx->getFxId(), "", isDeleted);
+      }
+    }
+  }
+
+private:
+  void add(TDoubleParam *param, const std::wstring &group,
+           const std::string &prefix, bool isDeleted) {
+    if (!param) return;
+    const std::wstring name =
+        param->hasUILabel()
+            ? ::to_wstring(param->getUILabel())
+            : TStringTable::translate(prefix + param->getName());
+    all.push_back({param, group + L" " + name, isDeleted});
+  }
+};
+
+// Those whose expressions name what is deleted, or if none of that, one of the
+// columns that get another number
+std::vector<std::wstring> expressionsThatBreak(const std::set<int> &indices,
+                                               const std::set<int> &renumbered,
+                                               bool isShift, TXsheet *xsh,
+                                               bool onlyColumns) {
+  // what is deleted (removeColumnsAndFxs())
+  std::set<int> columns;
+  std::set<TFx *> columnFxs, fxs;
+  for (int index : indices) {
+    TXshColumn *column = index < 0 ? nullptr : xsh->getColumn(index);
+    if (!column) continue;
+    columns.insert(index);
+    if (TFx *fx = column->getFx()) columnFxs.insert(fx);
+    if (TXshZeraryFxColumn *zerary = column->getZeraryFxColumn())
+      fxs.insert(zerary->getZeraryColumnFx()->getZeraryFx());
+  }
+  if (!onlyColumns)
+    for (TFx *fx : TColumnCmd::getFxsOfColumns(xsh, columnFxs)) fxs.insert(fx);
+
+  ParamsOfSheet params;
+  TStageObjectTree *objects = xsh->getStageObjectTree();
+  for (int i = 0; i < objects->getStageObjectCount(); ++i) {
+    TStageObject *object    = objects->getStageObject(i);
+    const TStageObjectId id = object->getId();
+    if (id.isColumn() && xsh->isColumnEmpty(id.getIndex())) continue;
+    params.add(object, id.isColumn() && columns.count(id.getIndex()));
+  }
+  std::vector<TFx *> all;
+  xsh->getFxDag()->getFxs(all);
+  for (int i = 0; i < xsh->getColumnCount(); ++i)
+    if (TXshColumn *column = xsh->getColumn(i))
+      if (TXshZeraryFxColumn *zerary = column->getZeraryFxColumn())
+        all.push_back(zerary->getZeraryColumnFx()->getZeraryFx());
+  for (TFx *fx : all)
+    if (fx) params.add(fx, fxs.count(fx) > 0);
+
+  std::set<TDoubleParam *> deleted;
+  for (const ParamsOfSheet::Entry &entry : params.all)
+    if (entry.isDeleted) deleted.insert(entry.param);
+
+  const auto isNamed = [&](TDoubleParam *param) {
+    bool isLost = false, isShifted = false;
+    for (int k = 0; k < param->getKeyframeCount(); ++k) {
+      const TDoubleKeyframe &key = param->getKeyframe(k);
+      if (key.m_type != TDoubleKeyframe::Expression &&
+          key.m_type != TDoubleKeyframe::SimilarShape)
+        continue;
+      TExpression expression;
+      expression.setGrammar(param->getGrammar());
+      expression.setText(key.m_expressionText);
+      std::set<int> itsColumns;
+      std::set<TDoubleParam *> itsParams;
+      referenceParams(expression, itsColumns, itsParams);
+      for (int column : itsColumns) {
+        isLost    = isLost || columns.count(column);
+        isShifted = isShifted || renumbered.count(column);
+      }
+      for (TDoubleParam *other : itsParams)
+        isLost = isLost || deleted.count(other);
+    }
+    return isShift ? isShifted && !isLost : isLost;
+  };
+  std::vector<std::wstring> names;
+  for (const ParamsOfSheet::Entry &entry : params.all)
+    if (!deleted.count(entry.param) && isNamed(entry.param))
+      names.push_back(entry.name);
+  return names;
+}
+
+}  // namespace
+
+std::vector<std::wstring> TColumnCmd::expressionsThatName(
+    const std::set<int> &indices, TXsheet *xsh, bool onlyColumns) {
+  return expressionsThatBreak(indices, {}, false, xsh, onlyColumns);
+}
+
+std::vector<std::wstring> TColumnCmd::expressionsThatShift(
+    const std::set<int> &renumbered, const std::set<int> &deleted,
+    TXsheet *xsh) {
+  if (renumbered.empty()) return {};
+  return expressionsThatBreak(deleted, renumbered, true, xsh, false);
 }
 
 //-----------------------------------------------------------------------------

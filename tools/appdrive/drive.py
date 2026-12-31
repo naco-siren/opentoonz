@@ -3,7 +3,7 @@
 
     drive.py <NextToonz.app> <out> <case>...
     drive.py --compare <out a> <out b>
-    drive.py --check <NextToonz.app> <out>
+    drive.py --check <NextToonz.app> <out> [<case.txt>...]
     drive.py --only-driver <folder>
 
 A case is a file of steps (cases/*.txt, or any path), or fuzz:<scene>:<seed>:
@@ -39,6 +39,7 @@ SOURCES = REPO / "toonz/sources"
 PROJECT = REPO / "tests/fixtures/reference_project"
 # (one fixed path, so that what is written down does not depend on it)
 WORK = Path("/private/tmp/nt_appdrive")
+KEEP_HOME = False  # (native.py) the home folder is there again when the program is started again
 BUILD = Path(os.environ.get("NT_BUILD", REPO / "build/dev"))
 
 
@@ -116,7 +117,8 @@ def run(app: Path, out: Path, name: str, steps: str, lib: Path, more: dict | Non
     if os.environ.get("NT_DRIVE_NO_LLDB"):
         settings = [f"--env={k}={v}" for k, v in env.items()]
     with open(out / f"{name}.app.log", "w") as o:
-        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff), "--timeout", str(300 + limit + 60),
+        subprocess.run([sys.executable, str(REPO / "tools/sandbox/run_app.py"), "--stuff", str(stuff),
+                        *(["--home", str(work / "home")] if KEEP_HOME else []), "--timeout", str(300 + limit + 60),
                         *settings, "--", str(executable(app)),
                         str(work / f"reference_project/scenes/{scene}.tnz")], stdout=o, stderr=subprocess.STDOUT)
     text = log.read_text() if log.exists() else ""
@@ -139,14 +141,18 @@ def compare(a: Path, b: Path) -> int:
     return 1 if bad or not names else 0
 
 
-def check(out: Path) -> int:
-    """Every case done, no CACHE line, each log byte for byte its record."""
+def check(out: Path, names: list = ()) -> int:
+    """Every case done, no CACHE line, each log byte for byte its record; or only these cases."""
     bad = 0
-    records = sorted((HERE / "records").glob("*.txt"))
+    records = [HERE / "records" / f"{n}.txt" for n in names] or sorted((HERE / "records").glob("*.txt"))
     for record in records:
         log = out / record.name
         if not log.exists():
             print(f"{record.stem}: no log")
+            bad += 1
+            continue
+        if not record.exists():
+            print(f"{record.stem}: no record")
             bad += 1
             continue
         data = log.read_bytes()
@@ -168,7 +174,7 @@ def main() -> None:
     checking = sys.argv[1] == "--check"
     args = sys.argv[2:] if checking else sys.argv[1:]
     app, out = Path(args[0]).resolve(), Path(args[1]).resolve()
-    cases = [str(c) for c in sorted((HERE / "cases").glob("*.txt"))] if checking else args[2:]
+    cases = args[2:] or ([str(c) for c in sorted((HERE / "cases").glob("*.txt"))] if checking else [])
     out.mkdir(parents=True, exist_ok=True)
     ok = True
     with tempfile.TemporaryDirectory() as t:
@@ -182,7 +188,7 @@ def main() -> None:
                 name, steps = Path(case).stem, Path(case).read_text()
             ok = run(app, out, name, steps, lib) and ok
     if checking:
-        ok = check(out) == 0 and ok
+        ok = check(out, [Path(c).stem for c in args[2:]]) == 0 and ok
     sys.exit(0 if ok else 1)
 
 

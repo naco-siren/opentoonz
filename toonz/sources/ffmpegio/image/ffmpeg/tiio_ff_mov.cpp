@@ -87,12 +87,9 @@ TLevelWriterFFMov::~TLevelWriterFFMov() {
 
   postIArgs << "-c:v";
   postIArgs << "prores_ks";
-  postIArgs << "-pix_fmt";
-  postIArgs << "yuva444p10le";
   postIArgs << "-profile:v";
   postIArgs << "4";
-  postIArgs << "-s";
-  postIArgs << QString::number(outLx) + "x" + QString::number(outLy);
+  postIArgs << Ffmpeg::hdArgs(outLx, outLy, "yuva444p10le");
   postIArgs << "-b";
   postIArgs << QString::number(finalBitrate) + "k";
 

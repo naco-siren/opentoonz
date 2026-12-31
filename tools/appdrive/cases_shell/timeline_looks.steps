@@ -1,0 +1,15 @@
+# pictures of the timeline, of scenes with much in it, light and dark
+scene stage_showcase
+current 5 3
+look showcase
+current 5 18
+line
+look showcase_top
+hand Frames=0.1,0.5,1.02,0.5
+line
+look showcase_scrolled
+current 0 0
+line
+dark 1
+current 11 18
+look showcase_dark

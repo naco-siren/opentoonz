@@ -1,0 +1,59 @@
+# the range that is played, and the frames one after the other
+scene raster_png_basic
+answer Do you want to=>Yes
+tool T_Brush
+newlevel vector v 1 8 1 1
+current 0 1
+played once
+current 3 1
+played once
+pref rewind 0
+current 2 1
+played once
+played once
+pref rewind 1
+current 5 1
+played loop 14
+range 0 2
+range 7 5
+range 2 3 6
+undo
+undo
+redo
+undo
+undo
+redo
+redo
+current 0 1
+played once
+played loop 9
+current 4 1
+played once
+ruler 4 Set Start Marker
+ruler 6 Set Stop Marker
+ruler 7 Set Start Marker
+ruler 1 Set Stop Marker
+undo
+undo
+undo
+redo
+played once
+range 4 9 1
+range 1 -2 3 8
+played loop 12
+ruler 3 Remove Markers
+undo
+redo
+ruler 3 Set Stop Marker
+ruler 3 Remove Markers
+ruler 3 Set Start Marker
+# as it was before, whether they are to be seen meanwhile or not
+ruler 0 Activate Onion Skin
+mark fixed 1
+played once
+pref onionPlaying 1
+played once
+pref onionPlaying 0
+ruler 0 Deactivate Onion Skin
+played once
+saveall reference_project/scenes/driven.tnz

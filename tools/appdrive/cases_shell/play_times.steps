@@ -1,0 +1,7 @@
+# how well it keeps up, by the program's own clock
+scene stage_showcase
+playing 5
+menu Fit to Window
+playing 5
+line_times 100 1000
+playing 5

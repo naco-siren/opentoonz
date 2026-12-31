@@ -8,8 +8,9 @@
 # Run from anywhere in the checkout. <scene> is the name of a scene of
 # tests/fixtures/reference_project (default stage_showcase). What is drawn and
 # saved goes to the copy, <local>/runs/native/reference_project, and the
-# settings to <local>/runs/native/stuff. Both stay from one run to the next;
-# --fresh sets them aside and makes new ones.
+# settings to <local>/runs/native/stuff; what it keeps in the user's Library
+# (the copies for recovering a scene) to <local>/runs/native/home. All stay from
+# one run to the next; --fresh sets them aside and makes new ones.
 #
 # What it says to the person running it is in Chinese: it is for the
 # project's owner to try.
@@ -18,14 +19,14 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 local=${NEXTTOONZ_LOCAL:-$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")/local}
 place=$local/runs/native
-project=$place/reference_project stuff=$place/stuff
+project=$place/reference_project stuff=$place/stuff home=$place/home
 build=$root/build/noqt
 fresh=0 build_only=0 scene=stage_showcase
 for a in "$@"; do
   case $a in
     --fresh) fresh=1 ;;
     --build-only) build_only=1 ;;
-    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "没有这个选项：$a" >&2; exit 2 ;;
     *) scene=$(basename "$a" .tnz) ;;
   esac
@@ -40,7 +41,7 @@ fail() {
 
 # Before anything is copied there or set aside: never the settings and scenes
 # somebody uses, which run_app.py knows (and keeps the program from)
-for d in "$project" "$stuff"; do
+for d in "$project" "$stuff" "$home"; do
   [ ! -L "$d" ] || fail "$d 是一个链接，不往里面放东西。" "删掉这个链接再运行。"
   python3 "$root/tools/sandbox/run_app.py" --check "$d" ||
     fail "$d 碰到了真的设置或场景的目录，什么也没有做。" "看看 NEXTTOONZ_LOCAL 指着哪里。"
@@ -80,7 +81,7 @@ echo "做好了：$app"
 mkdir -p "$place"
 if [ $fresh = 1 ]; then
   aside=$(date +%Y-%m-%d_%H%M%S)
-  for d in "$project" "$stuff"; do [ ! -d "$d" ] || mv "$d" "$d.$aside"; done
+  for d in "$project" "$stuff" "$home"; do [ ! -d "$d" ] || mv "$d" "$d.$aside"; done
 fi
 # what this checkout has now, and beside it what the program has kept there
 rsync -a --exclude /profiles/env --exclude '/profiles/layouts/settings.*' \
@@ -89,5 +90,5 @@ rsync -a --exclude /profiles/env --exclude '/profiles/layouts/settings.*' \
 echo "画的和存的都在这份副本里：$project"
 echo "设置（笔粗、窗口大小等）在 ${stuff}，下次打开还在；--fresh 重新开始"
 echo "（工具用菜单 Tools 或 B、S、H、Z 键；关掉窗口或 Command-Q 退出）"
-exec python3 "$root/tools/sandbox/run_app.py" --timeout 0 --stuff "$stuff" -- \
+exec python3 "$root/tools/sandbox/run_app.py" --timeout 0 --stuff "$stuff" --home "$home" -- \
     "$app/Contents/MacOS/NextToonzNative" "$project/scenes/$scene.tnz"

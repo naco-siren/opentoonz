@@ -49,11 +49,21 @@ struct TNewLevel {
   TImageP firstImage;     //!< the first frame, if it is not to be empty
 };
 
+//! One of a single empty frame, as the New Level dialog has it when it opens:
+//! the next letter that is free for its name, in the folder for levels of
+//! that type, of the size that the preferences say.
+DVAPI TNewLevel getDefaultNewLevel(int type, const TXsheetCmdContext &ctx);
+
 //! Whether the level can be made, and if not why not (nameTaken: because
 //! there is one of that name).
 DVAPI TCmdResult checkNewLevel(const TNewLevel &params,
                                const TXsheetCmdContext &ctx,
                                bool &nameTaken);
+
+//! Whether createLevel() puts it in a new column, after the current one: the
+//! columns after that get other numbers.
+DVAPI bool needsNewColumn(const TNewLevel &params,
+                          const TXsheetCmdContext &ctx);
 
 //! Creates the level with empty frames, saves it if it is a raster one, and
 //! puts it in the current column from the current frame on, or in a new column

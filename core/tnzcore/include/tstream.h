@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <utility>
+#include <functional>
 #include <map>
 #include <string>
 
@@ -215,8 +216,11 @@ TIStream &operator>>(TIStream &is, T *&v) {
 */
 
 class DVAPI TOStream {
+protected:
   class Imp;
   std::shared_ptr<Imp> m_imp;
+  struct InMemory {};
+  TOStream(const TFilePath &path, InMemory);
 
 public:
   /*!
@@ -282,6 +286,13 @@ public:
   //! this depth.
   void childWithRawContent(const std::string& tagName, const std::string& raw);
 
+  //! Writes what \p write does: one child or more, and nothing beside them.
+  //! At once; but a TOMemoryStream may do it later and on another thread, so
+  //! \p write has to keep all it needs, and objects it writes by their pointer
+  //! have to be written already (isWritten()).
+  void writeChildren(std::function<void(TOStream &)> write);
+  bool isWritten(const TPersist *v) const;
+
   void cr();  //!< Writes carriage return to the stream.
 
   void tab(int dt);  //!< Adjusts indentation.
@@ -308,6 +319,23 @@ private:
   // Not copyable
   TOStream(const TOStream &)            = delete;
   TOStream &operator=(const TOStream &) = delete;
+};
+
+//-------------------------------------------------------------------
+
+/*!
+  What a file would be, in memory. It is quick for the thread whose objects are
+  written: what they hand to writeChildren() is only written in text().
+*/
+class DVAPI TOMemoryStream final : public TOStream {
+public:
+  //! \p path: of the file it stands for, which is not touched
+  explicit TOMemoryStream(const TFilePath &path);
+  TOMemoryStream();
+  //! All of it: once, when everything is written; on any thread. What
+  //! writeChildren() was given goes with the stream, which belongs on the
+  //! thread of the objects.
+  std::string text();
 };
 
 #endif  // TSTREAM_H

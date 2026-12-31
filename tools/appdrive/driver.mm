@@ -11,6 +11,7 @@
 #include "cellselection.h"
 #include "columnselection.h"
 #include "expressionreferencemanager.h"
+#include "toonz/tstageobjectcmd.h"
 #include "filmstripselection.h"
 #include "iocommand.h"
 #include "keyframeselection.h"
@@ -32,7 +33,10 @@
 #include "toonz/tframehandle.h"
 #include "toonz/tobjecthandle.h"
 #include "toonz/toonzfolders.h"
+#include "toonz/onionskinmask.h"
 #include "toonz/toonzscene.h"
+#include "toonz/tonionskinmaskhandle.h"
+#include "toutputproperties.h"
 #include "toonz/tscenehandle.h"
 #include "toonz/tstageobject.h"
 #include "toonz/txsheet.h"
@@ -273,6 +277,21 @@ State state() {
   TUndo *item        = at > 0 ? u->getUndoItem(at) : nullptr;
   s["history"] = QString("%1 of %2 %3").arg(at).arg(u->getHistoryCount())
                      .arg(item ? QString::number(item->getHistoryType()) + " " + text(item->getHistoryString()) : QString());
+  // (only where there is something to say: older records have neither line)
+  const OnionSkinMask mask = app()->getCurrentOnionSkin()->getOnionSkinMask();
+  if (mask.isEnabled() || mask.isWholeScene() || !mask.isEmpty()) {
+    auto mark = [](int at, double opacity) {
+      return " " + QString::number(at) + (opacity < 0 ? QString() : QString("(%1)").arg(qRound(opacity * 100)));
+    };
+    QString l = QString("%1 %2, fixed").arg(mask.isEnabled() ? "on" : "off").arg(mask.isWholeScene() ? "all" : "one");
+    for (int i = 0; i < mask.getFosCount(); ++i) l += mark(mask.getFos(i), mask.getFosOpacity(mask.getFos(i)));
+    l += ", moving";
+    for (int i = 0; i < mask.getMosCount(); ++i) l += mark(mask.getMos(i), mask.getMosOpacity(mask.getMos(i)));
+    s["onion"] = l;
+  }
+  int from, to, by;
+  sc->getProperties()->getPreviewProperties()->getRange(from, to, by);
+  if (from <= to) s["range"] = QString("%1 %2 %3").arg(from).arg(to).arg(by);
   // everything the file would say of the sheets (pegbars, fxs, ...)
   const TFilePath tmp((env("DRIVE_WORK") + "/state.xml").toStdWString());
   {
@@ -542,6 +561,104 @@ struct Driver : QObject {
     QMouseEvent e(ty[phase], p, Qt::LeftButton, Qt::LeftButton, m);
     if (phase == 0) t->onClick(&e); else if (phase == 1) t->onDrag(&e); else t->onRelease(&e);
   }
+  // On the widget itself, where a hand would: at a part of the cell (of the
+  // first one that is given) and in the middle of the others
+  QString onSheet(const char *area, PredefinedRect at, const QStringList &cells, Qt::KeyboardModifiers m) {
+    QWidget *w = nullptr;
+    for (QWidget *c : viewer()->findChildren<QWidget *>())
+      if (QString(c->metaObject()->className()) == area) w = c;
+    if (!w) return "no such area";
+    const Orientation *o = viewer()->orientation();
+    auto send            = [&](QEvent::Type t, const QString &cell, PredefinedRect part) {
+      const QPoint p = viewer()->positionToXY(CellPosition(cell.section(',', 0, 0).toInt(), cell.section(',', 1).toInt())) + o->rect(part).center();
+      QMouseEvent e(t, p, w->mapToGlobal(p), t == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                    t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, m);
+      QApplication::sendEvent(w, &e);
+    };
+    send(QEvent::MouseButtonPress, cells.first(), at);
+    for (int i = 1; i < cells.size(); ++i) send(QEvent::MouseMove, cells[i], PredefinedRect::CELL_NAME);
+    send(QEvent::MouseButtonRelease, cells.last(), cells.size() > 1 ? PredefinedRect::CELL_NAME : at);
+    return "";
+  }
+  // The ruler above (or beside) the cells, as the widget it is
+  QWidget *ruler() {
+    for (QWidget *w : viewer()->findChildren<QWidget *>())
+      if (QString(w->metaObject()->className()) == "XsheetGUI::RowArea") return w;
+    return nullptr;
+  }
+  QPoint onRuler(int row, PredefinedRect part) {
+    const Orientation *o = viewer()->orientation();
+    QPoint p             = viewer()->positionToXY(CellPosition(row, -1));
+    if (o->isVerticalTimeline()) p.setX(0); else p.setY(0);
+    return p + o->rect(part).center();
+  }
+  void pointOnRuler(const QStringList &rows, PredefinedRect part) {
+    QWidget *w = ruler();
+    auto send  = [&](QEvent::Type t, int row) {
+      const QPoint p = onRuler(row, part);
+      QMouseEvent e(t, p, w->mapToGlobal(p), t == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                    t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(w, &e);
+    };
+    send(QEvent::MouseButtonPress, rows.first().toInt());
+    for (int i = 1; i < rows.size(); ++i) send(QEvent::MouseMove, rows[i].toInt());
+    send(QEvent::MouseButtonRelease, rows.last().toInt());
+  }
+  void menuOnRuler(int row, PredefinedRect part) {
+    QWidget *w     = ruler();
+    const QPoint p = onRuler(row, part);
+    w->repaint();  // (it knows the range from then)
+    QMouseEvent to(QEvent::MouseMove, p, w->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &to);
+    QContextMenuEvent e(QContextMenuEvent::Mouse, p, w->mapToGlobal(p));
+    QApplication::sendEvent(w, &e);
+  }
+  QString opacity(int row, bool isFixed, const QString &value) {
+    menuOnRuler(row, isFixed ? PredefinedRect::ONION_FIXED_DOT_AREA : PredefinedRect::ONION_DOT_AREA);
+    QWidget *popup = nullptr;
+    for (QWidget *w : ruler()->findChildren<QWidget *>())
+      if (QString(w->metaObject()->className()) == "XsheetGUI::OnionSkinOpacityPopup" && w->isVisible()) popup = w;
+    if (!popup) return "no window for it";
+    auto *slider = popup->findChild<QSlider *>();
+    auto *isAuto = popup->findChild<QCheckBox *>();
+    if (value == "auto") {
+      if (!isAuto->isChecked()) isAuto->click();
+    } else {
+      const int n = value.toInt();
+      slider->setValue(n > 1 ? n - 1 : 2);
+      slider->setValue(n);
+    }
+    popup->close();
+    return "";
+  }
+  // Until it stops by itself, or so many frames were there. After the fifth of
+  // them a click: on the ruler's numbers or in the cells of the first column
+  QString played(const char *how, int count, const QString &where = "", int clicked = 0) {
+    TFrameHandle *f = app()->getCurrentFrame();
+    QStringList rows(QString::number(f->getFrame()));
+    QEventLoop loop;
+    QObject here;
+    connect(f, &TFrameHandle::frameSwitched, &here, [&] {
+      const QString row = QString::number(f->getFrame());
+      if (rows.last() != row && !(count && rows.size() >= count)) rows << row;
+      if (!where.isEmpty() && rows.size() == 5) QTimer::singleShot(0, &here, [&] {
+        rows << "click";
+        if (where == "numbers") pointOnRuler({QString::number(clicked)}, PredefinedRect::FRAME_LABEL);
+        else onSheet("XsheetGUI::CellArea", PredefinedRect::CELL_NAME, {QString::number(clicked) + ",0"}, Qt::NoModifier);
+        if (!f->isPlaying()) rows << "stopped";
+      });
+      if (count && rows.size() >= count) loop.quit();
+    });
+    connect(f, &TFrameHandle::isPlayingStatusChanged, &here, [&] { if (!f->isPlaying()) loop.quit(); });
+    QTimer::singleShot(8000, &loop, [&] { rows << "and on"; loop.quit(); });
+    CommandManager::instance()->execute(how);
+    if (f->isPlaying()) loop.exec();
+    if (f->isPlaying()) CommandManager::instance()->execute(MI_Pause);
+    QTimer::singleShot(100, &loop, [&] { loop.quit(); });  // (its thread ends)
+    loop.exec();
+    say("  played " + rows.join(" "));
+    return "";
+  }
   static int type(const QString &n) {
     return n == "vector" ? PLI_XSHLEVEL : n == "toonz" ? TZP_XSHLEVEL : n == "raster" ? OVL_XSHLEVEL : n.toInt();
   }
@@ -551,6 +668,7 @@ struct Driver : QObject {
         {"autoRenumber", EnableAutoRenumber}, {"animationSheet", NumberingSystem}, {"deleteShifts", deleteCommandBehavior},
         {"pasteOverwrites", pasteCellsBehavior}, {"dragColumns", DragCellsBehaviour}, {"removeUnused", autoRemoveUnusedLevels},
         {"syncRenumber", syncLevelRenumberWithXsheet}, {"linkName", linkColumnNameWithLevel}, {"moveExpressions", modifyExpressionOnMovingReferences},
+        {"onionSkin", onionSkinEnabled}, {"onionPlaying", onionSkinDuringPlayback}, {"rewind", rewindAfterPlayback},
         {"levelType", DefLevelType}, {"unifyToggles", unifyColumnVisibilityToggles}};
     auto i = ids.find(n);
     if (i == ids.end()) return false;
@@ -653,7 +771,8 @@ struct Driver : QObject {
       TColumnSelection *s = viewer()->getColumnSelection();
       s->selectNone();
       app()->getCurrentColumn()->setColumnIndex(I(1));
-      for (int i = 1; i < a.size(); ++i) s->selectColumn(I(i), true);
+      for (int i = 1; i < a.size(); ++i)  // (beside the other application: what is not there would get an undo of its deletion)
+        if (!getenv("DRIVE_EXACT") || I(i) < sheet()->getColumnCount()) s->selectColumn(I(i), true);
       s->makeCurrent();
     } else if (v == "keyframes") {  // keyframes <row>,<column>...: those, whether there is one or not
       TKeyframeSelection *s = viewer()->getKeyframeSelection();
@@ -714,11 +833,38 @@ struct Driver : QObject {
       if (a[5].contains('s')) m |= Qt::ShiftModifier;
       if (a[5].contains('c')) m |= Qt::ControlModifier;
       if (a[5].contains('a')) m |= Qt::AltModifier;
+      // (beside the other application: a hand cannot take hold of cells that are all empty)
+      if (getenv("DRIVE_EXACT")) {
+        bool isEmpty = true;
+        for (int r = I(1); r <= I(3); ++r)
+          for (int c = I(2); c <= I(4); ++c) isEmpty = isEmpty && sheet()->getCell(r, c).isEmpty();
+        if (isEmpty) return "nothing there to hold";
+      }
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeLevelMoverTool(viewer()));
       mouse(t.get(), 0, I(1), I(2), m);
       int r = 0, c = 0;
       for (int i = 6; i < a.size(); ++i) mouse(t.get(), 1, r = a[i].section(',', 0, 0).toInt(), c = a[i].section(',', 1).toInt(), m);
       mouse(t.get(), 2, r, c, m);
+    } else if (v == "point" || v == "grab") {  // point|grab <keys|-> <row,column>...: in the cell, or by its handle
+      return onSheet("XsheetGUI::CellArea", v == "grab" ? PredefinedRect::DRAG_AREA : PredefinedRect::CELL_NAME, a.mid(2), modifiers(a.value(1)));
+    } else if (v == "toggle") {  // toggle <eye|lock> <column>
+      return onSheet("XsheetGUI::ColumnArea", a.value(1) == "lock" ? PredefinedRect::LOCK_AREA : PredefinedRect::PREVIEW_LAYER_AREA, {"0," + a.value(2)}, Qt::NoModifier);
+    } else if (v == "mark") {  // mark <fixed|moving> <row>...: the onion skin's, on the ruler; from the current row, it is that which moves
+      pointOnRuler(a.mid(2), a.value(1) == "fixed" ? PredefinedRect::ONION_FIXED_DOT_AREA : PredefinedRect::ONION_DOT_AREA);
+    } else if (v == "opacity") {  // opacity <fixed|moving> <row> <percent|auto>: of the mark there, in its popup
+      return opacity(I(2), a.value(1) == "fixed", a.value(3));
+    } else if (v == "ruler") {  // ruler <row> <item>: of its context menu
+      choice = step.section(' ', 2);
+      menuOnRuler(I(1), PredefinedRect::PLAY_RANGE);
+      if (!choice.isEmpty()) { choice.clear(); return "no menu"; }
+    } else if (v == "range") {  // range <row>...: what is played, by one of its ends
+      int from, to, by;
+      scene()->getProperties()->getPreviewProperties()->getRange(from, to, by);
+      if (from > to) from = 0, to = sheet()->getFrameCount() - 1;
+      if (to < 0 || (I(1) != from && I(1) != to)) return "not an end of it";
+      pointOnRuler(a.mid(1), PredefinedRect::PLAY_RANGE);
+    } else if (v == "played") {  // played <once|loop> [<count> [<numbers|cells> <row>]]: the rows, one after the other; loop: so many; a click there on the way
+      return played(a.value(1) == "loop" ? MI_Loop : MI_Play, I(2), a.value(3), I(4));
     } else if (v == "key") {  // key <name> <keys|-> [<text>]
       return key(a.value(1), a.value(2), a.value(3));
     } else if (v == "type") {  // type <text>: a key each
@@ -816,10 +962,24 @@ struct Driver : QObject {
     } else if (v == "texts") {  // the type tool's window of texts
       return texts(a.value(1), step.section(' ', 2));
     } else if (v == "movecolumns") {  // movecolumns <grabbed> <column>...: of the selection
+      const bool isExact  = getenv("DRIVE_EXACT") != nullptr;
+      TColumnSelection *s = viewer()->getColumnSelection();
+      const int from      = s->isEmpty() ? I(1) : *s->getIndices().begin();
+      // (beside the other application: as ColumnArea::mousePressEvent, and no
+      // place beyond the last column, where an empty one would be left)
+      if (isExact && sheet()->isColumnEmpty(I(1))) return "nothing there to hold";
+      if (isExact) app()->getCurrentColumn()->setColumnIndex(I(1));
       std::unique_ptr<XsheetGUI::DragTool> t(XsheetGUI::DragTool::makeColumnMoveTool(viewer()));
       mouse(t.get(), 0, 0, I(1), Qt::NoModifier);
-      for (int i = 2; i < a.size(); ++i) mouse(t.get(), 1, 0, I(i), Qt::NoModifier);
-      mouse(t.get(), 2, 0, I(a.size() - 1), Qt::NoModifier);
+      int to = I(1);
+      for (int i = 2; i < a.size(); ++i) {
+        to = I(i);
+        const std::set<int> now = s->getIndices();
+        if (isExact && !now.empty())
+          to = std::min(to, I(1) - from + *now.begin() + sheet()->getColumnCount() - 1 - *now.rbegin());
+        mouse(t.get(), 1, 0, to, Qt::NoModifier);
+      }
+      mouse(t.get(), 2, 0, to, Qt::NoModifier);
     } else if (v == "newlevel") {  // newlevel <type> <name> <from> <to> <step> <inc>
       CommandManager::instance()->execute(MI_NewLevel);
       LevelCreatePopup *p = nullptr;
@@ -832,6 +992,22 @@ struct Driver : QObject {
       const bool ok = p->apply();
       p->close();
       return ok ? "true" : "false";
+    } else if (v == "newdefault") {  // newdefault <type>: its command, and OK as the popup comes up
+      const QString kind = a.value(1);
+      CommandManager::instance()->execute(kind == "vector" ? MI_NewVectorLevel : kind == "toonz" ? MI_NewToonzRasterLevel : MI_NewRasterLevel);
+      LevelCreatePopup *p = nullptr;
+      for (QWidget *w : QApplication::topLevelWidgets()) if (auto *q = dynamic_cast<LevelCreatePopup *>(w)) p = q;
+      if (!p) return "no popup";
+      // (from here on what newlevel left there stays)
+      p->m_fromFld->setValue(1); p->m_toFld->setValue(1); p->m_stepFld->setValue(1); p->m_incFld->setValue(1);
+      const bool ok = p->apply();
+      p->close();
+      return ok ? "true" : "false";
+    } else if (v == "namecolumn") {  // namecolumn <column> [<text>]: as RenameColumnField, with undo
+      if (sheet()->isColumnEmpty(I(1))) return "nothing";
+      TStageObjectCmd::rename(TStageObjectId::ColumnId(I(1)), step.section(' ', 2).toStdString(), app()->getCurrentXsheet());
+      app()->getCurrentScene()->setDirtyFlag(true);
+      app()->getCurrentXsheet()->notifyXsheetChanged();
     } else if (v == "removelevel") {
       TXshLevel *l = level(a.value(1));
       if (!l) return "no such level";

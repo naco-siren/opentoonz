@@ -2,6 +2,7 @@
 #include "toonz/tselection.h"
 #include "toonz/tcommandtable.h"
 
+#include <algorithm>
 #include <cassert>
 
 //=============================================================================
@@ -65,6 +66,13 @@ void TSelectionHandleCore::enableCommand(std::string cmdId,
                                          CommandHandlerInterface *handler) {
   TCommandTable::instance()->setHandler(cmdId.c_str(), handler);
   m_enabledCommandIds.push_back(cmdId);
+}
+
+//-----------------------------------------------------------------------------
+
+bool TSelectionHandleCore::isCommandEnabled(const std::string &cmdId) const {
+  return std::find(m_enabledCommandIds.begin(), m_enabledCommandIds.end(),
+                   cmdId) != m_enabledCommandIds.end();
 }
 
 //-----------------------------------------------------------------------------

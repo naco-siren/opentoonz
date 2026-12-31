@@ -84,6 +84,8 @@ int main(int argc, char **argv) {
 
     // from the folder it was started in
     NSString *path          = scene ? [NSURL fileURLWithPath:@(scene)].path : nil;
+    // or the system adds "Start Dictation" to the menu Edit, and a D may be its
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{@"NSDisabledDictationMenuItem" : @YES}];
     NSApplication *app      = NSApplication.sharedApplication;
     app.activationPolicy    = NSApplicationActivationPolicyRegular;
     NTAppDelegate *delegate = [[NTAppDelegate alloc] initWithEngine:engine scene:path];

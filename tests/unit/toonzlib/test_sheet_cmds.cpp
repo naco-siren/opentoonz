@@ -5,17 +5,25 @@
 
 #include "xsheet_cmds_env.h"
 
+#include "tnzsound.h"
 #include "toutputproperties.h"
 #include "tvectorimage.h"
 #include "toonz/navigationtags.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/tcamera.h"
 #include "toonz/tcellcmd.h"
 #include "toonz/tsheetcmd.h"
 #include "toonz/tstageobject.h"
 #include "toonz/tstageobjecttree.h"
+#include "toonz/txshchildlevel.h"
 #include "toonz/txshcolumn.h"
 #include "toonz/txshlevelcolumn.h"
+#include "toonz/txshsoundcolumn.h"
+#include "toonz/txshsoundlevel.h"
 #include "toonz/txshsoundtextcolumn.h"
+
+#include <cmath>
+#include <mutex>
 
 namespace {
 
@@ -232,6 +240,151 @@ TEST_F(SheetCmds, ThePlayRange) {
   EXPECT_EQ(range(), none);
   redo();
   EXPECT_EQ(range(), (std::vector<int>{1, 2, 1}));
+}
+
+//-----------------------------------------------------------------------------
+// what the movie is
+
+TEST_F(SheetCmds, TheCamerasSizeInPixels) {
+  TCamera *camera = scene()->getCurrentCamera();
+  camera->setRes(TDimension(1920, 1080));
+  camera->setSize(TDimensionD(16, 9));
+  camera->setInterestRect(TRect(1, 2, 30, 40));
+  m_sceneHandle.setDirtyFlag(false);
+  const int count = historyCount();
+  m_changes       = 0;
+
+  EXPECT_FALSE(TSheetCmd::setCameraRes(TDimension(1920, 1080), m_ctx));
+  EXPECT_FALSE(TSheetCmd::setCameraRes(TDimension(0, 1080), m_ctx));
+  EXPECT_FALSE(TSheetCmd::setCameraRes(TDimension(1920, -1), m_ctx));
+  EXPECT_EQ(historyCount(), count);
+  EXPECT_EQ(m_changes, 0);
+  EXPECT_FALSE(m_sceneHandle.getDirtyFlag());
+
+  EXPECT_TRUE(TSheetCmd::setCameraRes(TDimension(1080, 1920), m_ctx));
+  EXPECT_EQ(camera->getRes(), TDimension(1080, 1920));
+  EXPECT_EQ(camera->getDpi(), TPointD(120, 120));
+  EXPECT_DOUBLE_EQ(camera->getSize().lx, 9);
+  EXPECT_DOUBLE_EQ(camera->getSize().ly, 16);
+  EXPECT_TRUE(camera->getInterestRect().isEmpty());
+  EXPECT_EQ(history(), "Modify Camera Size  : 1920x1080  >  1080x1920");
+  EXPECT_EQ(historyCount(), count + 1);
+  EXPECT_EQ(m_changes, 1);
+  EXPECT_TRUE(m_sceneHandle.getDirtyFlag());
+  undo();
+  EXPECT_EQ(camera->getRes(), TDimension(1920, 1080));
+  EXPECT_EQ(camera->getSize(), TDimensionD(16, 9));
+  EXPECT_EQ(camera->getInterestRect(), TRect(1, 2, 30, 40));
+  EXPECT_EQ(m_changes, 2);
+  redo();
+  EXPECT_EQ(camera->getRes(), TDimension(1080, 1920));
+  EXPECT_EQ(m_changes, 3);
+}
+
+// Pixels that are not square stay as they are, and it is the current camera's
+// size also when that is another one afterwards.
+TEST_F(SheetCmds, TheSizeOfTheCameraThatWasTheCurrentOne) {
+  TStageObjectTree *objects   = m_xsh->getStageObjectTree();
+  const TStageObjectId second = TStageObjectId::CameraId(1);
+  TCamera *camera             = m_xsh->getStageObject(second)->getCamera();
+  camera->setRes(TDimension(720, 576));
+  camera->setSize(TDimensionD(12, 9));
+  const TPointD dpi = camera->getDpi();
+  objects->setCurrentCameraId(second);
+  EXPECT_TRUE(TSheetCmd::setCameraRes(TDimension(360, 288), m_ctx));
+  EXPECT_NEAR(camera->getDpi().x, dpi.x, 1e-9);
+  EXPECT_NEAR(camera->getDpi().y, dpi.y, 1e-9);
+  objects->setCurrentCameraId(TStageObjectId::CameraId(0));
+  const TDimension first = scene()->getCurrentCamera()->getRes();
+  undo();
+  EXPECT_EQ(camera->getRes(), TDimension(720, 576));
+  EXPECT_EQ(scene()->getCurrentCamera()->getRes(), first);
+}
+
+TEST_F(SheetCmds, TheFrameRate) {
+  put(0, "a1 a2 a3");
+  TOutputProperties *output = scene()->getProperties()->getOutputProperties();
+  output->setFrameRate(24);
+  m_sceneHandle.setDirtyFlag(false);
+  const int count = historyCount();
+  m_changes       = 0;
+  for (double rate : {24.0, 0.0, 0.5, -12.0, 100.5, std::nan("")})
+    EXPECT_FALSE(TSheetCmd::setFrameRate(rate, m_ctx)) << rate;
+  EXPECT_EQ(historyCount(), count);
+  EXPECT_EQ(m_changes, 0);
+  EXPECT_FALSE(m_sceneHandle.getDirtyFlag());
+
+  EXPECT_TRUE(TSheetCmd::setFrameRate(23.976, m_ctx));
+  EXPECT_EQ(output->getFrameRate(), 23.976);
+  EXPECT_EQ(history(), "Modify Frame Rate  : 24  >  23.976");
+  EXPECT_TRUE(m_sceneHandle.getDirtyFlag());
+  EXPECT_EQ(m_changes, 1);
+  EXPECT_TRUE(TSheetCmd::setFrameRate(100, m_ctx));
+  EXPECT_EQ(history(), "Modify Frame Rate  : 23.976  >  100");
+  EXPECT_EQ(cells(0), "a1 a2 a3");
+  undo();
+  undo();
+  EXPECT_EQ(output->getFrameRate(), 24);
+  redo();
+  EXPECT_EQ(output->getFrameRate(), 23.976);
+}
+
+// The sound is at the same time, and where it was when that is undone, though
+// its frames were rounded: in the sheet and in one inside it.
+TEST_F(SheetCmds, TheFrameRateMovesTheSound) {
+  static std::once_flag soundIo;
+  std::call_once(soundIo, initSoundIo);
+  scene()->getProperties()->getOutputProperties()->setFrameRate(24);
+  TXshSoundLevelP tone = new TXshSoundLevel(L"tone");  // of a second
+  tone->setType(SND_XSHLEVEL);
+  tone->setFrameRate(24);
+  tone->loadSoundTrack(nexttoonz_test::fixturePath("extras/tone_440hz.wav"));
+  TXshChildLevel *child =
+      scene()->createNewLevel(CHILD_XSHLEVEL, L"child")->getChildLevel();
+  TXsheet *inside = child->getXsheet();
+  put(0, "a1 a2 a3");
+  m_xsh->setCell(0, 1, cell(child, 1));
+  const auto putSound = [&](TXsheet *xsh, int col, int row, int from, int to) {
+    for (int f = from; f <= to; ++f)
+      ASSERT_TRUE(
+          xsh->setCell(row + f - from, col, cell(tone.getPointer(), f)));
+  };
+  putSound(m_xsh, 2, 25, 0, 23);
+  putSound(m_xsh, 2, 49, 5, 11);
+  putSound(inside, 0, 7, 3, 23);
+  m_xsh->updateFrameCount();
+  const auto sound = [&]() {
+    std::string s;
+    for (TXsheet *xsh : {m_xsh, inside}) {
+      TXshSoundColumn *column =
+          xsh->getColumn(xsh == m_xsh ? 2 : 0)->getSoundColumn();
+      for (int r = 0, r0, r1; r <= column->getMaxFrame(); ++r) {
+        if (!column->getLevelRange(r, r0, r1)) continue;
+        s += std::to_string(r0) + "-" + std::to_string(r1) + ":" +
+             std::to_string(column->getCell(r0).getFrameId().getNumber()) +
+             "-" +
+             std::to_string(column->getCell(r1).getFrameId().getNumber()) + " ";
+        r = r1;
+      }
+      s += "| ";
+    }
+    return s + std::to_string(m_xsh->getFrameCount());
+  };
+  const std::string before = "25-48:0-23 49-55:5-11 | 7-27:3-23 | 56";
+  ASSERT_EQ(sound(), before);
+
+  EXPECT_TRUE(TSheetCmd::setFrameRate(12, m_ctx));
+  const std::string after = sound();
+  EXPECT_EQ(after, "13-24:0-11 25-27:3-5 | 4-13:2-11 | 28");
+  undo();
+  EXPECT_EQ(sound(), before);
+  redo();
+  EXPECT_EQ(sound(), after);
+  EXPECT_TRUE(TSheetCmd::setFrameRate(29.97, m_ctx));
+  undo();
+  EXPECT_EQ(sound(), after);
+  undo();
+  EXPECT_EQ(sound(), before);
 }
 
 //-----------------------------------------------------------------------------

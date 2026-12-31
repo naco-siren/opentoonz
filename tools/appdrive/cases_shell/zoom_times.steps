@@ -1,0 +1,5 @@
+# how long the timeline takes, as it is and zoomed out all the way
+scene stage_showcase
+line_times 100 1000
+pinch_line 0.01 0
+line_times 100 1000

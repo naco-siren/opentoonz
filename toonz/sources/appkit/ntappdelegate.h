@@ -2,6 +2,8 @@
 
 #import <AppKit/AppKit.h>
 
+class ShellRecovery;
+
 namespace nt {
 class Engine;
 }
@@ -17,5 +19,8 @@ class Engine;
 // user was told why.
 - (BOOL)openSceneAt:(NSString *)path;
 - (BOOL)saveSceneAs:(NSString *)path;
+
+// The copies of what is not saved; for tests.
+- (ShellRecovery *)recovery;
 
 @end

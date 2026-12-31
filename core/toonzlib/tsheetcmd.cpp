@@ -4,6 +4,7 @@
 #include "toonz/navigationtags.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/stageobjectutil.h"
+#include "toonz/tcamera.h"
 #include "toonz/tcolumncmd.h"
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tkeyframecmd.h"
@@ -32,7 +33,9 @@
 #include "historytypes.h"
 
 #include <algorithm>
+#include <cassert>
 #include <memory>
+#include <vector>
 
 using TKeyframeCmd::getObjectId;
 
@@ -457,6 +460,100 @@ private:
 };
 
 //=============================================================================
+// CameraResUndo, FrameRateUndo
+//-----------------------------------------------------------------------------
+
+class CameraResUndo final : public SheetUndo {
+  TStageObjectId m_id;
+  TCamera m_before, m_after;
+
+public:
+  CameraResUndo(const TStageObjectId &id, const TCamera &before,
+                const TCamera &after, const TXsheetCmdContext &ctx)
+      : SheetUndo(ctx), m_id(id), m_before(before), m_after(after) {}
+
+  void undo() const override { set(m_before); }
+  void redo() const override { set(m_after); }
+
+  std::wstring getHistoryString() override {
+    const TDimension before = m_before.getRes(), after = m_after.getRes();
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject",
+                                 "Modify Camera Size  : %1x%2  >  %3x%4")),
+        {number(before.lx), number(before.ly), number(after.lx),
+         number(after.ly)});
+  }
+
+private:
+  void set(const TCamera &camera) const {
+    *xsheet()->getStageObject(m_id)->getCamera() = camera;
+    m_ctx.scene->notifySceneChanged();
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+};
+
+class FrameRateUndo final : public SheetUndo {
+public:
+  // the sound cannot be computed back: its frames were rounded
+  struct State {
+    double rate = 0;
+    std::vector<TXshSoundColumnP> sound;
+  };
+
+  explicit FrameRateUndo(const TXsheetCmdContext &ctx) : SheetUndo(ctx) {
+    m_before = now();
+  }
+  void setDone() { m_after = now(); }
+
+  void undo() const override { set(m_before); }
+  void redo() const override { set(m_after); }
+
+  std::wstring getHistoryString() override {
+    return withArgs(
+        uiText("QObject",
+               QT_TRANSLATE_NOOP("QObject", "Modify Frame Rate  : %1  >  %2")),
+        {text(m_before.rate), text(m_after.rate)});
+  }
+
+  void notify() const {
+    m_ctx.scene->notifySceneChanged();
+    xsheet()->updateFrameCount();
+    m_ctx.xsheet->notifyXsheetChanged();
+  }
+
+private:
+  State m_before, m_after;
+
+  static std::wstring text(double rate) {
+    std::wstring s = std::to_wstring(rate);
+    s.erase(s.find_last_not_of(L'0') + 1);
+    if (!s.empty() && (s.back() < L'0' || s.back() > L'9')) s.pop_back();
+    return s;
+  }
+  State now() const {
+    State state;
+    state.rate =
+        scene()->getProperties()->getOutputProperties()->getFrameRate();
+    std::vector<TXshSoundColumn *> columns;
+    scene()->getSoundColumns(columns);
+    for (TXshSoundColumn *column : columns)
+      state.sound.push_back(static_cast<TXshSoundColumn *>(column->clone()));
+    return state;
+  }
+  void set(const State &state) const {
+    scene()->getProperties()->getOutputProperties()->setFrameRate(state.rate);
+    std::vector<TXshSoundColumn *> columns;
+    scene()->getSoundColumns(columns);
+    for (TXshSoundColumn *column : columns) column->setFrameRate(state.rate);
+    assert(columns.size() == state.sound.size());
+    for (size_t i = 0; i < std::min(columns.size(), state.sound.size()); ++i)
+      columns[i]->assignLevels(state.sound[i].getPointer());
+    notify();
+  }
+};
+
+//=============================================================================
 // LinkUndo
 //-----------------------------------------------------------------------------
 
@@ -735,6 +832,37 @@ void TSheetCmd::addSoundLevelsUndo(int col, TXshSoundColumn *before,
       col, before, static_cast<TXshSoundColumn *>(sound->clone()), ctx));
   ctx.scene->setDirtyFlag(true);
   ctx.xsheet->notifyXsheetChanged();
+}
+
+//-----------------------------------------------------------------------------
+
+bool TSheetCmd::setCameraRes(const TDimension &res,
+                             const TXsheetCmdContext &ctx) {
+  if (res.lx < 1 || res.ly < 1) return false;
+  TStageObjectTree *objects = ctx.xsheet->getXsheet()->getStageObjectTree();
+  const TCamera before      = *objects->getCurrentCamera();
+  if (before.getRes() == res) return false;
+  TCamera after     = before;
+  const TPointD dpi = before.getDpi();
+  after.setRes(res);
+  after.setSize(TDimensionD(res.lx / dpi.x, res.ly / dpi.y));
+  addAndDo(
+      new CameraResUndo(objects->getCurrentCameraId(), before, after, ctx));
+  return true;
+}
+
+bool TSheetCmd::setFrameRate(double rate, const TXsheetCmdContext &ctx) {
+  TOutputProperties *output =
+      ctx.scene->getScene()->getProperties()->getOutputProperties();
+  if (!(rate >= 1 && rate <= 100) || output->getFrameRate() == rate)
+    return false;
+  FrameRateUndo *undo = new FrameRateUndo(ctx);
+  output->setFrameRate(rate);
+  ctx.scene->getScene()->updateSoundColumnFrameRate();
+  undo->setDone();
+  TUndoManager::manager()->add(undo);
+  undo->notify();
+  return true;
 }
 
 //-----------------------------------------------------------------------------

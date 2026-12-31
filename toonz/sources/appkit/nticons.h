@@ -7,5 +7,10 @@
 // into the bundle, as stencils in the colour the button has.
 // nil: there is none of that name, or it is not understood.
 NSImage *ntToolIcon(NSString *name);
-// One of them, of the bytes of its file (20 by 20 points).
-NSImage *ntIconOfSVG(NSData *svg);
+// One of them, of the bytes of its file, which is so many points wide and high.
+NSImage *ntIconOfSVG(NSData *svg, CGFloat side = 20);
+
+// The same for the eye and the lock of the timeline.
+NSImage *ntTimelineIcon(NSString *name);
+// And of what plays the scene (toonz/icons/dark/actions/16x16).
+NSImage *ntActionIcon(NSString *name);

@@ -6,9 +6,10 @@
 // A frame of the scene as a viewer shows it, drawn into a raster on the CPU:
 // the background, the table and the colour card, the scene's columns, the
 // overlays (step 3 of doc/nexttoonz_phase3_canvas.md); or the 3D view of it
-// (step 5). Read only: no tools, no onion skin. The iPad demo shell's viewer; the desktop's draws
-// the same parts itself (SceneViewer::paintGL()).
+// (step 5). Read only: no tools. The iPad demo shell's viewer; the desktop's
+// draws the same parts itself (SceneViewer::paintGL()).
 
+#include "toonz/onionskinmask.h"
 #include "toonz/viewer/viewer3d.h"
 #include "toonz/viewer/vieweroverlay.h"
 
@@ -46,6 +47,11 @@ struct Options {
   //! as it is first shown, which rounds its strokes, and only it is under
   //! the ToonzCheck's checks.
   int column = -1;
+
+  //! The other frames that shine through.
+  OnionSkinMask onionSkin;
+  //! One frame of many: no drawing gets its regions for it.
+  bool isPlaying = false;
 
   bool table      = true;
   bool colorCard  = false;

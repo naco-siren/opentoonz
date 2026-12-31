@@ -165,32 +165,39 @@ void TXshLevelColumn::saveData(TOStream &os) {
 
   int r0 = 0, r1 = 0;
   if (getRange(r0, r1)) {
-    os.openChild("cells");
+    // what is held or counts up is one entry
+    struct Cells {
+      int row, count, increment;
+      TXshLevelP level;
+      TFrameId fid;
+    };
+    std::vector<Cells> entries;
+    bool areLevelsWritten = true;
     for (int r = r0; r <= r1; r++) {
-      TXshCell cell = getCell(r);
+      const TXshCell &cell = m_cells[r - m_first];
       if (cell.isEmpty()) {
         continue;
       }
 
-      TFrameId fid = cell.m_frameId;
+      const TFrameId &fid = cell.m_frameId;
       int n = 1, inc = 0, dr = fid.getNumber();
 
       // If fid has no letter, save more than one cell and its increment;
       // otherwise save one cell.
       if (r < r1 && fid.getLetterW().empty()) {
-        TXshCell cell2 = getCell(r + 1);
-        TFrameId fid2  = cell2.m_frameId;
-        if (cell2.m_level.getPointer() == cell.m_level.getPointer() &&
+        const TXshCell *cell2 = &cell + 1;
+        const TFrameId &fid2  = cell2->m_frameId;
+        if (cell2->m_level.getPointer() == cell.m_level.getPointer() &&
             fid2.getLetterW().empty()) {
-          inc = cell2.m_frameId.getNumber() - dr;
+          inc = cell2->m_frameId.getNumber() - dr;
           n++;
           for (;;) {
             if (r + n > r1) {
               break;
             }
-            cell2         = getCell(r + n);
-            TFrameId fid2 = cell2.m_frameId;
-            if (cell2.m_level.getPointer() != cell.m_level.getPointer() ||
+            cell2                = &cell + n;
+            const TFrameId &fid2 = cell2->m_frameId;
+            if (cell2->m_level.getPointer() != cell.m_level.getPointer() ||
                 !fid2.getLetterW().empty()) {
               break;
             }
@@ -202,11 +209,25 @@ void TXshLevelColumn::saveData(TOStream &os) {
         }
       }
 
-      os.child("cell") << r << n << cell.m_level.getPointer() << fid.expand()
-                       << inc;
+      if (entries.empty() || entries.back().level != cell.m_level)
+        areLevelsWritten =
+            areLevelsWritten && os.isWritten(cell.m_level.getPointer());
+      entries.push_back({r, n, inc, cell.m_level, fid});
       r += n - 1;
     }
-    os.closeChild();
+    const auto write = [](TOStream &os, const std::vector<Cells> &entries) {
+      os.openChild("cells");
+      for (const Cells &e : entries)
+        os.child("cell") << e.row << e.count << e.level.getPointer()
+                         << e.fid.expand() << e.increment;
+      os.closeChild();
+    };
+    if (areLevelsWritten)
+      os.writeChildren([write, entries = std::move(entries)](TOStream &os) {
+        write(os, entries);
+      });
+    else
+      write(os, entries);
   }
 
   os.child("fx") << m_fx;

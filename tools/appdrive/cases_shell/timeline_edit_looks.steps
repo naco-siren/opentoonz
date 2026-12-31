@@ -1,0 +1,19 @@
+# pictures of cells that are being changed, light and dark
+scene stage_showcase
+current 5 3
+cells_drag - 4,1 9,1
+look edit_selected
+line
+cells_drag - 2,1 3,1
+held edit_moving grip_drag - 2,1 14,2
+undo
+cells_drag - 2,1 3,1
+held edit_no_room grip_drag - 2,1 9,2
+undo
+cells_drag - 2,1 3,1
+held edit_foreign grip_drag - 2,1 3,1 3,0
+undo
+dark 1
+cells_drag - 2,1 3,1
+held edit_dark grip_drag - 2,1 14,2
+undo

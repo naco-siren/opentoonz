@@ -340,6 +340,32 @@ bool ToonzScene::isUntitled() const {
 
 //-----------------------------------------------------------------------------
 
+void ToonzScene::loadCopy(const TFilePath &copy, const TFilePath &path) {
+  setIsLoading(true);
+  try {
+    clear();
+    TProjectManager *pm = TProjectManager::instance();
+    TFilePath scenePath = path;
+    std::shared_ptr<TProject> project;
+    if (path.isEmpty()) {
+      project = pm->getCurrentProject();
+      setUntitled();
+      scenePath = getScenePath();
+    } else
+      project = pm->loadSceneProject(path, &m_standAlone);
+    if (project) setProject(project);
+    loadTnzFile(copy, scenePath, !path.isEmpty());
+    getXsheet()->updateFrameCount();
+    loadResources(false);
+  } catch (...) {
+    setIsLoading(false);
+    throw;
+  }
+  setIsLoading(false);
+}
+
+//-----------------------------------------------------------------------------
+
 void ToonzScene::load(const TFilePath &path, bool withProgressDialog) {
   setIsLoading(true);
   try {
@@ -439,7 +465,10 @@ void ToonzScene::loadResources(bool withProgressDialog) {
 
 //-----------------------------------------------------------------------------
 
-void ToonzScene::loadTnzFile(const TFilePath &fp) {
+void ToonzScene::loadTnzFile(const TFilePath &fp) { loadTnzFile(fp, fp, true); }
+
+void ToonzScene::loadTnzFile(const TFilePath &fp, const TFilePath &scenePath,
+                             bool isTitled) {
   bool reading22 = false;
   TIStream is(fp);
   if (!is) throw TException(fp.getWideString() + L": Can't open file");
@@ -514,7 +543,7 @@ void ToonzScene::loadTnzFile(const TFilePath &fp) {
     } else
       throw TException("Bad file format");
 
-    setScenePath(fp);
+    setScenePath(scenePath, isTitled);
 
     for (int i = 0; i < m_levelSet->getLevelCount(); i++)
       m_levelSet->getLevel(i)->setScene(this);
@@ -589,6 +618,69 @@ public:
 
 //-----------------------------------------------------------------------------
 
+void ToonzScene::write(TOStream &os, TXsheet *subxsh) {
+  TXsheet *xsh = subxsh;
+  if (xsh == 0) xsh = m_childStack->getTopXsheet();
+
+  std::map<std::string, std::string> attr;
+  attr["version"] =
+      (std::to_string(l_currentVersion.first) +
+       "."  // From now on, version numbers in saved files will have
+       + std::to_string(
+             l_currentVersion.second));  // the signature "MAJOR.MINOR", where:
+  attr["framecount"] =
+      std::to_string(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
+          xsh->getFrameCount());  //    MINOR = Reset to 0 after each major
+                                  //    increment,
+                                  //    and
+  //            advancing on its own when fixing bugs.
+  os.openChild("tnz", attr);
+
+  os.child("generator") << TEnv::getFileWriterFullName();
+  os.openChild("properties");
+  m_properties->saveData(os);
+  os.closeChild();
+
+  if (subxsh) {
+    std::set<TXshLevel *> saveSet;
+    subxsh->getUsedLevels(saveSet);
+    m_levelSet->setSaveSet(saveSet);
+  }
+  os.openChild("levelSet");
+  m_levelSet->saveData(os);
+  os.closeChild();
+  std::set<TXshLevel *> emptySaveSet;
+  m_levelSet->setSaveSet(emptySaveSet);
+
+  os.openChild("xsheet");
+  os << *xsh;
+  os.closeChild();
+
+  if (getContentHistory()) {
+    os.openChild("history");
+    // what went through a QString (serialize()): the cuts are at ASCII
+    // characters, so the pieces are the same as the QString's were
+    const std::wstring data =
+        roundTripAsQString(getContentHistory()->serializeW());
+    std::wstring::size_type i = 0, j;
+    // non scrivo tutta la std::string di seguito per evitare problemi se
+    // diventa
+    // troppo lunga. Cerco di spezzarla in modo che sia "bella da leggere" nel
+    // tnz
+    while ((j = data.find(L"||", i)) != std::wstring::npos) {
+      os << data.substr(i, j - i + 1);
+      os.cr();
+      i = j + 1;
+    }
+    os << data.substr(i);
+    os.closeChild();
+  }
+
+  os.closeChild();
+}
+
+//-----------------------------------------------------------------------------
+
 void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
                       bool saveSceneIcon) {
   TFilePath oldScenePath = getScenePath();
@@ -630,64 +722,7 @@ void ToonzScene::save(const TFilePath &fp, TXsheet *subxsh,
     if (!os.checkStatus())
       throw TException("Could not open temporary save file");
 
-    TXsheet *xsh = subxsh;
-    if (xsh == 0) xsh = m_childStack->getTopXsheet();
-
-    std::map<std::string, std::string> attr;
-    attr["version"] =
-        (std::to_string(l_currentVersion.first) +
-         "."  // From now on, version numbers in saved files will have
-         + std::to_string(
-               l_currentVersion.second));  // the signature "MAJOR.MINOR", where:
-    attr["framecount"] =
-        std::to_string(  //    MAJOR = Toonz version number * 10 (eg 7.0 => 70)
-            xsh->getFrameCount());  //    MINOR = Reset to 0 after each major
-                                    //    increment,
-                                    //    and
-    //            advancing on its own when fixing bugs.
-    os.openChild("tnz", attr);
-
-    os.child("generator") << TEnv::getFileWriterFullName();
-    os.openChild("properties");
-    m_properties->saveData(os);
-    os.closeChild();
-
-    if (subxsh) {
-      std::set<TXshLevel *> saveSet;
-      subxsh->getUsedLevels(saveSet);
-      m_levelSet->setSaveSet(saveSet);
-    }
-    os.openChild("levelSet");
-    m_levelSet->saveData(os);
-    os.closeChild();
-    std::set<TXshLevel *> emptySaveSet;
-    m_levelSet->setSaveSet(emptySaveSet);
-
-    os.openChild("xsheet");
-    os << *xsh;
-    os.closeChild();
-
-    if (getContentHistory()) {
-      os.openChild("history");
-      // what went through a QString (serialize()): the cuts are at ASCII
-      // characters, so the pieces are the same as the QString's were
-      const std::wstring data =
-          roundTripAsQString(getContentHistory()->serializeW());
-      std::wstring::size_type i = 0, j;
-      // non scrivo tutta la std::string di seguito per evitare problemi se
-      // diventa
-      // troppo lunga. Cerco di spezzarla in modo che sia "bella da leggere" nel
-      // tnz
-      while ((j = data.find(L"||", i)) != std::wstring::npos) {
-        os << data.substr(i, j - i + 1);
-        os.cr();
-        i = j + 1;
-      }
-      os << data.substr(i);
-      os.closeChild();
-    }
-
-    os.closeChild();
+    write(os, subxsh);
     bool status = os.checkStatus();
     if (!status) throw TException("Could not complete the temporary save");
   }
@@ -1476,13 +1511,13 @@ TContentHistory *ToonzScene::getContentHistory(bool createIfNeeded) {
 
 void ToonzScene::getSoundColumns(std::vector<TXshSoundColumn *> &columns) {
   ToonzScene *scene = this;
-  std::set<TXsheet *> visited, toVisit;
+  std::set<TXsheet *> visited;
+  std::vector<TXsheet *> toVisit;  // in their order in the scene
   TXsheet *xsh = scene->getChildStack()->getTopXsheet();
   visited.insert(xsh);
-  toVisit.insert(xsh);
-  while (!toVisit.empty()) {
-    xsh = *toVisit.begin();
-    toVisit.erase(xsh);
+  toVisit.push_back(xsh);
+  for (size_t next = 0; next < toVisit.size(); ++next) {
+    xsh = toVisit[next];
     for (int i = 0; i < xsh->getColumnCount(); i++) {
       TXshColumn *column = xsh->getColumn(i);
       if (!column) continue;
@@ -1498,7 +1533,7 @@ void ToonzScene::getSoundColumns(std::vector<TXshSoundColumn *> &columns) {
               TXsheet *subxsh = cell.m_level->getChildLevel()->getXsheet();
               if (visited.find(subxsh) == visited.end()) {
                 visited.insert(subxsh);
-                toVisit.insert(subxsh);
+                toVisit.push_back(subxsh);
               }
             }
           }
@@ -1525,6 +1560,7 @@ void ToonzScene::updateSoundColumnFrameRate() {
   int i;
   for (i = 0; i < (int)soundColumns.size(); i++)
     soundColumns[i]->updateFrameRate(frameRate);
+  for (TXshSoundColumn *column : soundColumns) column->setFrameRate(frameRate);
 }
 
 //-----------------------------------------------------------------------------

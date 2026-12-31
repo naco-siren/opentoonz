@@ -8,6 +8,7 @@
 #import "ntpalettepanel.h"
 #import "ntstrings.h"
 #import "nttilerenderer.h"
+#import "nttimelinepanel.h"
 #import "nttoolbox.h"
 #import "nttools.h"
 #include "nttoolservices.h"
@@ -16,7 +17,12 @@
 #include "shell/shellapplication.h"
 #include "shell/shelldocument.h"
 #include "shell/shellpalette.h"
+#include "shell/shellplayback.h"
+#include "shell/shellrecovery.h"
 #include "shell/shelltext.h"
+#include "shell/shellcommands.h"
+#include "shell/shellonionskin.h"
+#include "shell/shelltimeline.h"
 #include "shell/shelltooloptions.h"
 #include "shell/shellviewport.h"
 #include "tools/tool.h"
@@ -47,6 +53,7 @@ const struct {
 // Kept with what the tools keep, in profiles/env of the stuff folder
 TEnv::StringVar WindowFrame("NativeWindowFrame", "");
 TEnv::IntVar ZoomGesture("NativeZoomGesture", 0);
+TEnv::IntVar TimelineFrameWidth("NativeTimelineFrameWidth", 18);
 
 void tellUser(NSString *text, NSAlertStyle style) {
   NSAlert *alert    = [[NSAlert alloc] init];
@@ -116,7 +123,43 @@ public:
   void tell(const std::wstring &message) override {
     tellUser(toNSString(message), NSAlertStyleWarning);
   }
+  Recovery askToRecover(const std::wstring &name, std::time_t when) override {
+    NSString *time =
+        [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:double(when)]
+                                       dateStyle:NSDateFormatterMediumStyle
+                                       timeStyle:NSDateFormatterShortStyle];
+    NSAlert *alert   = [[NSAlert alloc] init];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText =
+        [NSString stringWithFormat:@"Do you want to recover the unsaved changes to the scene “%@”?",
+                                   toNSString(name)];
+    alert.informativeText =
+        [NSString stringWithFormat:
+                      @"NextToonz ended unexpectedly. It has a copy of the scene from %@. Your own "
+                      @"files are not changed until you save.",
+                      time];
+    [alert addButtonWithTitle:@"Recover"];
+    [alert addButtonWithTitle:@"Ask Later"].keyEquivalent      = @"\033";
+    [alert addButtonWithTitle:@"Discard"].hasDestructiveAction = YES;
+    switch ([alert runModal]) {
+    case NSAlertFirstButtonReturn:
+      return Recovery::Recover;
+    case NSAlertThirdButtonReturn:
+      return Recovery::Discard;
+    default:
+      return Recovery::Later;
+    }
+  }
 };
+
+// Beside the settings, not in them: it is this Mac's, and big
+TFilePath recoveryFolder() {
+  NSString *support =
+      NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)
+          .firstObject;
+  return TFilePath(
+      ::to_wstring([support stringByAppendingPathComponent:@"NextToonz/recovery"].UTF8String));
+}
 
 class ViewportHost final : public ShellViewport::Host {
 public:
@@ -141,8 +184,10 @@ public:
   }
   void setToolCursor(int id) override { [view setToolCursor:id]; }
   void takeFocus() override {
-    // not out of a text field of another window
-    if (view.window.isKeyWindow) [view.window makeFirstResponder:view];
+    // not out of a text field, here or of another window: the pointer only
+    // came by (SceneViewer::onEnter). A click ends what is typed in
+    if (view.window.isKeyWindow && ![view.window.firstResponder isKindOfClass:NSText.class])
+      [view.window makeFirstResponder:view];
   }
   void toolIsDisabled(const std::wstring &reason) override {
     tellUser(toNSString(reason), NSAlertStyleWarning);
@@ -162,9 +207,13 @@ struct Shell {
   std::unique_ptr<ShellText> text;
   ShellDocument document;
   ShellViewport viewport;
+  ShellRecovery recovery;
 
   explicit Shell(nt::Engine *e)
-      : engine(e), document(app, *e, documentHost), viewport(app, viewportHost) {
+      : engine(e)
+      , document(app, *e, documentHost)
+      , viewport(app, viewportHost)
+      , recovery(app, document, recoveryFolder()) {
     TToolServices::install(&services);
     if (TTextService::Service *service = TTextService::service()) {
       text.reset(new ShellText(*service));
@@ -183,12 +232,19 @@ struct Shell {
   std::unique_ptr<Shell> _shell;
   std::unique_ptr<ShellToolOptions> _options;
   std::unique_ptr<ShellPalette> _palette;
+  std::unique_ptr<ShellTimeline> _timeline;
+  std::unique_ptr<ShellLayers> _layers;
+  std::unique_ptr<ShellCommands> _commands;
+  std::unique_ptr<ShellOnionSkin> _onionSkin;
+  std::unique_ptr<ShellPlayback> _playback;
+  NTPlayer *_player;
   NSString *_sceneToOpen;
   NSWindow *_window;
   NTCanvasView *_canvas;
   NTOptionsBar *_optionsBar;
   NTToolBox *_toolBox;
   NTPalettePanel *_palettePanel;
+  NTTimelinePanel *_timelinePanel;
   NSTextField *_status;
   NSString *_frame;  // of the window, while it fills the screen
   NSString *_slow;   // which columns are, or nil
@@ -221,6 +277,82 @@ struct Shell {
   return item;
 }
 
+// What is done to what is selected, by the names, and with the keys, of the Qt
+// application. (The first three are also for a text that is typed in)
+- (NSMenuItem *)add:(NSString *)title
+            command:(const char *)command
+                key:(NSString *)key
+              flags:(NSEventModifierFlags)flags
+                 to:(NSMenu *)menu {
+  NSMenuItem *item = [self add:title action:@selector(useCommand:) key:key flags:flags to:menu];
+  item.representedObject = @(command);
+  return item;
+}
+
+- (void)addEdits:(NSMenu *)menu {
+  const NSEventModifierFlags command = NSEventModifierFlagCommand;
+  [self add:@"Cut" action:@selector(cut:) key:@"x" flags:command to:menu];
+  [self add:@"Copy" action:@selector(copy:) key:@"c" flags:command to:menu];
+  [self add:@"Paste Insert" action:@selector(paste:) key:@"v" flags:command to:menu];
+  // (what is called delete on a keyboard of Apple's; the canvas has the other)
+  [self add:@"Delete" command:"MI_Clear" key:@"\b" flags:0 to:menu];
+  [self add:@"Insert" command:"MI_Insert" key:@"" flags:0 to:menu];
+}
+
+- (void)addNewLevels:(NSMenu *)menu {
+  [self add:@"New Toonz Raster Level" command:"MI_NewToonzRasterLevel" key:@"" flags:0 to:menu];
+  [self add:@"New Vector Level" command:"MI_NewVectorLevel" key:@"" flags:0 to:menu];
+  [self add:@"New Raster Level" command:"MI_NewRasterLevel" key:@"" flags:0 to:menu];
+}
+
+- (void)addCells:(NSMenu *)menu {
+  NSMenu *reframe = [self addMenu:@"Reframe" to:menu];
+  [self add:@"Reframe on 1's" command:"MI_Reframe1" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 2's" command:"MI_Reframe2" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 3's" command:"MI_Reframe3" key:@"" flags:0 to:reframe];
+  [self add:@"Reframe on 4's" command:"MI_Reframe4" key:@"" flags:0 to:reframe];
+  NSMenu *step = [self addMenu:@"Step" to:menu];
+  [self add:@"Increase Step" command:"MI_IncreaseStep" key:@"'" flags:0 to:step];
+  [self add:@"Decrease Step" command:"MI_DecreaseStep" key:@";" flags:0 to:step];
+  [menu addItem:NSMenuItem.separatorItem];
+  [self add:@"Create Blank Drawing"
+      command:"MI_CreateBlankDrawing"
+          key:@"d"
+        flags:NSEventModifierFlagOption
+           to:menu];
+  [self add:@"Duplicate Drawing" command:"MI_Duplicate" key:@"d" flags:0 to:menu];
+}
+
+// Those of the menu of the Qt application's ruler, and the key of its main one
+- (void)addOnionSkin:(NSMenu *)menu {
+  [self add:@"Onion Skin Toggle" action:@selector(toggleOnionSkin:) key:@"/" flags:0 to:menu];
+  [self add:@"Extend Onion Skin To Scene"
+      action:@selector(extendOnionSkin:)
+         key:@""
+       flags:0
+          to:menu];
+  [menu addItem:NSMenuItem.separatorItem];
+  typedef ShellOnionSkin::Which Which;
+  [self add:@"Clear All Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::All);
+  [self add:@"Clear All Fixed Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::Fixed);
+  [self add:@"Clear All Relative Onion Skin Markers"
+      action:@selector(clearOnionSkin:)
+         key:@""
+       flags:0
+          to:menu]
+      .tag = int(Which::Moving);
+}
+
 - (void)makeMenus {
   const NSEventModifierFlags command = NSEventModifierFlagCommand;
   const NSEventModifierFlags shift   = NSEventModifierFlagShift;
@@ -250,13 +382,21 @@ struct Shell {
   [self add:@"New Scene" action:@selector(newScene:) key:@"n" flags:command to:file];
   [self add:@"Open Scene…" action:@selector(openScene:) key:@"o" flags:command to:file];
   [file addItem:NSMenuItem.separatorItem];
-  [self add:@"Close" action:@selector(performClose:) key:@"w" flags:command to:file];
+  [self add:@"Close" action:@selector(closeWindow:) key:@"w" flags:command to:file];
   [self add:@"Save" action:@selector(saveScene:) key:@"s" flags:command to:file];
   [self add:@"Save As…" action:@selector(saveSceneAsPanel:) key:@"s" flags:command | shift to:file];
 
   NSMenu *edit = [self addMenu:@"Edit" to:bar];
   [self add:@"Undo" action:@selector(undoLast:) key:@"z" flags:command to:edit];
   [self add:@"Redo" action:@selector(redoLast:) key:@"z" flags:command | shift to:edit];
+  [edit addItem:NSMenuItem.separatorItem];
+  [self addEdits:edit];
+
+  NSMenu *level = [self addMenu:@"Level" to:bar];
+  [self addNewLevels:[self addMenu:@"New" to:level]];
+
+  NSMenu *cells = [self addMenu:@"Cells" to:bar];
+  [self addCells:cells];
 
   NSMenu *view = [self addMenu:@"View" to:bar];
   [self add:@"Zoom In" action:@selector(zoomIn:) key:@"+" flags:command to:view];
@@ -275,6 +415,8 @@ struct Shell {
     item.tag         = &way - kGestures;
   }
   [view addItem:NSMenuItem.separatorItem];
+  [self addOnionSkin:[self addMenu:@"Onion Skin" to:view]];
+  [view addItem:NSMenuItem.separatorItem];
   [self add:@"Enter Full Screen"
       action:@selector(toggleFullScreen:)
          key:@"f"
@@ -288,6 +430,10 @@ struct Shell {
   [self add:@"Next Frame" action:@selector(nextFrame:) key:@"." flags:shift to:go];
   [self add:@"Previous Column" action:@selector(previousColumn:) key:@"" flags:0 to:go];
   [self add:@"Next Column" action:@selector(nextColumn:) key:@"" flags:0 to:go];
+  [go addItem:NSMenuItem.separatorItem];
+  typedef ShellPlayback::How How;
+  [self add:@"Play" action:@selector(play:) key:@"p" flags:0 to:go].tag = int(How::Once);
+  [self add:@"Loop" action:@selector(play:) key:@"l" flags:0 to:go].tag = int(How::Loop);
 
   NSMenu *tools = [self addMenu:@"Tools" to:bar];
   for (const NTTool &tool : ntTools()) {
@@ -323,7 +469,18 @@ struct Shell {
   } else if (item.action == @selector(useGesture:)) {
     const bool isCurrent = _shell->viewport.gesture() == kGestures[item.tag].gesture;
     item.state           = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
-  }
+  } else if (item.action == @selector(play:)) {
+    const bool isThis = _player.isPlaying && int(_playback->how()) == item.tag;
+    item.state        = isThis ? NSControlStateValueOn : NSControlStateValueOff;
+    return _playback != nullptr;
+  } else if (item.action == @selector(removeMarkers:)) {
+    return _playback && !_playback->range().isEmpty();
+  } else if (item.action == @selector(toggleOnionSkin:) ||
+             item.action == @selector(extendOnionSkin:) ||
+             item.action == @selector(clearOnionSkin:)) {
+    return [self validateOnionSkin:item];
+  } else if (const char *command = [self commandOf:item])
+    return _commands && _commands->isEnabled(command);
   return YES;
 }
 
@@ -356,11 +513,13 @@ struct Shell {
   _toolBox    = [[NTToolBox alloc] initWithUse:^(int tool) {
     [me useToolAt:tool];
   }];
-  _palettePanel = [[NTPalettePanel alloc] initWithFrame:NSZeroRect];
+  _palettePanel  = [[NTPalettePanel alloc] initWithFrame:NSZeroRect];
+  _timelinePanel = [[NTTimelinePanel alloc] initWithFrame:NSZeroRect];
   _window.contentView = [[NTMainView alloc] initWithFrame:frame
                                                   options:_optionsBar
                                                     tools:_toolBox
                                                    canvas:_canvas
+                                                 timeline:_timelinePanel
                                                   palette:_palettePanel
                                                    status:_status];
 
@@ -389,6 +548,44 @@ struct Shell {
   _palette.reset(new ShellPalette(
       _shell->app, [panel](ShellPalette::Change change) { [panel changed:change]; }));
   _palettePanel.palette = _palette.get();
+  NTTimelinePanel *__weak line = _timelinePanel;
+  _timeline.reset(new ShellTimeline(
+      _shell->app, [line](ShellTimeline::Change change) { [line changed:change]; }));
+  _timeline->setHorizontal(true);
+  _timelinePanel.timeline = _timeline.get();
+  _layers.reset(new ShellLayers(_shell->app));
+  DocumentHost *host = &_shell->documentHost;
+  _shell->app.setAsker(
+      [host](const std::wstring &question) { return host->askToContinue(question); });
+  _timelinePanel.layers = _layers.get();
+  _timelinePanel.typed  = ^{
+    [me leaveOptions];
+  };
+  _commands.reset(new ShellCommands(_shell->app, *_timeline, *_layers));
+  NSMenu *cells = [[NSMenu alloc] initWithTitle:@"Cells"];
+  [self addEdits:cells];
+  [cells addItem:NSMenuItem.separatorItem];
+  [self addCells:cells];
+  _timelinePanel.menu = cells;
+  NSMenu *layer       = [[NSMenu alloc] initWithTitle:@"Layer"];
+  [self add:@"Delete" command:"MI_Clear" key:@"" flags:0 to:layer];
+  [self add:@"Rename" action:@selector(renameLayer:) key:@"" flags:0 to:layer];
+  [layer addItem:NSMenuItem.separatorItem];
+  [self addNewLevels:layer];
+  _timelinePanel.layerMenu = layer;
+  _onionSkin.reset(new ShellOnionSkin(_shell->app, [line] { [line onionSkinChanged]; }));
+  _timelinePanel.onionSkin = _onionSkin.get();
+  _playback.reset(new ShellPlayback(_shell->app, [line] { [line playbackChanged]; }));
+  _player                  = [[NTPlayer alloc] initWithCanvas:_canvas];
+  _player.playback         = _playback.get();
+  _timelinePanel.player    = _player;
+  NSMenu *ruler            = [[NSMenu alloc] initWithTitle:@"Frames"];
+  [self add:@"Set Start Marker" action:@selector(setStartMarker:) key:@"" flags:0 to:ruler];
+  [self add:@"Set Stop Marker" action:@selector(setStopMarker:) key:@"" flags:0 to:ruler];
+  [self add:@"Remove Markers" action:@selector(removeMarkers:) key:@"" flags:0 to:ruler];
+  [ruler addItem:NSMenuItem.separatorItem];
+  [self addOnionSkin:ruler];
+  _timelinePanel.rulerMenu = ruler;
   [_window makeFirstResponder:_canvas];
   [_window center];
   [self recall];
@@ -398,7 +595,8 @@ struct Shell {
 // What is still so the next time
 
 - (void)recall {
-  const int gesture = ZoomGesture;
+  _timelinePanel.frameWidth = ShellTimelineLayout::nearestWidth(TimelineFrameWidth);
+  const int gesture         = ZoomGesture;
   if (gesture > 0 && gesture < int(std::size(kGestures)))
     _shell->viewport.setGesture(kGestures[gesture].gesture);
   const std::string saved = WindowFrame;
@@ -424,7 +622,8 @@ struct Shell {
   if (!_shell || !_window) return;
   for (const auto &way : kGestures)
     if (way.gesture == _shell->viewport.gesture()) ZoomGesture = int(&way - kGestures);
-  WindowFrame = std::string((_frame ?: _window.stringWithSavedFrame).UTF8String);
+  TimelineFrameWidth = int(_timelinePanel.frameWidth);
+  WindowFrame        = std::string((_frame ?: _window.stringWithSavedFrame).UTF8String);
   TEnv::saveAllEnvVariables();
   Preferences::instance()->save();
 }
@@ -489,6 +688,10 @@ struct Shell {
   app.getCurrentColumn()->addListener([update](TColumnHandleCore::Event) { update(); });
   app.getCurrentScene()->addListener(
       [update](const TSceneHandleCore::Notification &) { update(); });
+  NTTimelinePanel *__weak line = _timelinePanel;
+  app.getCurrentScene()->addListener([line](const TSceneHandleCore::Notification &n) {
+    if (n.event == TSceneHandleCore::Event::SceneSwitched) [line reveal];
+  });
   app.getCurrentTool()->addListener(
       [update](ToolHandleCore::Event, const std::string &) { update(); });
   app.getCurrentTool()->addListener(
@@ -515,6 +718,19 @@ struct Shell {
   [self updateStatus];
   [_window makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
+  if (_shell->recovery.offer()) [self updateStatus];
+  [self keepCopy];
+}
+
+// Not while the pointer drags something, or the user is asked: the timer waits
+- (void)keepCopy {
+  if (!_shell) return;
+  const double next = _shell->recovery.work();
+  [self performSelector:@selector(keepCopy) withObject:nil afterDelay:next];
+}
+
+- (ShellRecovery *)recovery {
+  return _shell ? &_shell->recovery : nullptr;
 }
 
 - (void)applicationDidUpdate:(NSNotification *)note {
@@ -526,14 +742,30 @@ struct Shell {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)note {
+  [NSObject cancelPreviousPerformRequestsWithTarget:self];
   [self remember];
   _optionsBar.options = nullptr;
   _options.reset();
   _palettePanel.palette = nullptr;
   _palette.reset();
+  _player.playback = nullptr;
+  [_timelinePanel playbackChanged];
+  _playback.reset();
+  _timelinePanel.onionSkin = nullptr;
+  _onionSkin.reset();
+  _timelinePanel.timeline = nullptr;
+  _timelinePanel.layers   = nullptr;
+  _commands.reset();
+  _layers.reset();
+  _timeline.reset();
   _canvas.viewport = nullptr;
   setMessageSink(nullptr);
   _shell.reset();
+}
+
+// Not performClose: itself, or the system adds a "Close All" to the menu
+- (void)closeWindow:(id)sender {
+  [NSApp.keyWindow ?: _window performClose:sender];
 }
 
 - (BOOL)windowShouldClose:(NSWindow *)window {
@@ -575,6 +807,62 @@ struct Shell {
   if (!_shell->document.redo()) NSBeep();
 }
 
+- (BOOL)validateOnionSkin:(NSMenuItem *)item {
+  if (!_onionSkin || !Preferences::instance()->isOnionSkinEnabled()) return NO;
+  const bool isToggle = item.action == @selector(toggleOnionSkin:);
+  if (isToggle || item.action == @selector(extendOnionSkin:)) {
+    const bool isOn = isToggle ? _onionSkin->isOn() : _onionSkin->isWholeScene();
+    item.state      = isOn ? NSControlStateValueOn : NSControlStateValueOff;
+    return YES;
+  }
+  const auto which = ShellOnionSkin::Which(item.tag);
+  for (const ShellOnionMark &mark : _onionSkin->marks())
+    if (which == ShellOnionSkin::Which::All ||
+        mark.isFixed == (which == ShellOnionSkin::Which::Fixed))
+      return YES;
+  return NO;
+}
+- (void)toggleOnionSkin:(id)sender {
+  if (_onionSkin) _onionSkin->setOn(!_onionSkin->isOn());
+}
+- (void)extendOnionSkin:(id)sender {
+  if (_onionSkin) _onionSkin->setWholeScene(!_onionSkin->isWholeScene());
+}
+- (void)clearOnionSkin:(NSMenuItem *)item {
+  if (_onionSkin) _onionSkin->clear(ShellOnionSkin::Which(item.tag));
+}
+
+- (const char *)commandOf:(NSMenuItem *)item {
+  if (item.action == @selector(useCommand:)) return [item.representedObject UTF8String];
+  return item.action == @selector(cut:)     ? "MI_Cut"
+         : item.action == @selector(copy:)  ? "MI_Copy"
+         : item.action == @selector(paste:) ? "MI_Paste"
+                                            : nullptr;
+}
+- (void)run:(const char *)command {
+  if (!_commands) return;
+  const TCmdResult result = _commands->execute(command);
+  if (!result.error.empty()) tellUser(toNSString(result.error), NSAlertStyleWarning);
+}
+- (void)renameLayer:(id)sender {
+  [_timelinePanel renameLayer];
+}
+- (void)useCommand:(NSMenuItem *)item {
+  [self run:[item.representedObject UTF8String]];
+}
+- (void)cut:(id)sender {
+  [self run:"MI_Cut"];
+}
+- (void)copy:(id)sender {
+  [self run:"MI_Copy"];
+}
+- (void)paste:(id)sender {
+  [self run:"MI_Paste"];
+}
+- (void)deleteSelected:(id)sender {
+  [self run:"MI_Clear"];
+}
+
 - (void)zoomBy:(double)factor {
   const TDimension size = _shell->viewport.size();
   _shell->viewport.zoom(TPointD(0.5 * size.lx, 0.5 * size.ly), factor);
@@ -599,7 +887,21 @@ struct Shell {
   _shell->viewport.setGesture(kGestures[sender.tag].gesture);
 }
 
+- (void)play:(NSMenuItem *)item {
+  [_player play:ShellPlayback::How(item.tag)];
+}
+- (void)setStartMarker:(id)sender {
+  if (_playback) _playback->setFrom(_timelinePanel.menuRow);
+}
+- (void)setStopMarker:(id)sender {
+  if (_playback) _playback->setTo(_timelinePanel.menuRow);
+}
+- (void)removeMarkers:(id)sender {
+  if (_playback) _playback->clearRange();
+}
+
 - (void)stepFrame:(int)by {
+  [_player stop];
   _shell->document.stepFrame(by);
 }
 - (void)stepColumn:(int)by {

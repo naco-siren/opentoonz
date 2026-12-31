@@ -177,17 +177,17 @@ void read(NSString *text, Look &style) {
 
 @end
 
-NSImage *ntIconOfSVG(NSData *svg) {
+NSImage *ntIconOfSVG(NSData *svg, CGFloat side) {
   NSXMLParser *parser  = [[NSXMLParser alloc] initWithData:svg];
   NTIconReader *reader = [[NTIconReader alloc] init];
   parser.delegate      = reader;
   if (![parser parse] || reader->_shapes.empty()) return nil;
   // drawn anew for each size and screen
-  NSImage *image = [NSImage imageWithSize:NSMakeSize(20, 20)
+  NSImage *image = [NSImage imageWithSize:NSMakeSize(side, side)
                                   flipped:YES
                            drawingHandler:^BOOL(NSRect rect) {
                              CGContextRef c = NSGraphicsContext.currentContext.CGContext;
-                             CGContextScaleCTM(c, rect.size.width / 20, rect.size.height / 20);
+                             CGContextScaleCTM(c, rect.size.width / side, rect.size.height / side);
                              for (const Shape &shape : reader->_shapes) {
                                const Look &style    = shape.state.style;
                                const CGPathRef path = (__bridge CGPathRef)shape.path;
@@ -218,10 +218,12 @@ NSImage *ntIconOfSVG(NSData *svg) {
   return image;
 }
 
-NSImage *ntToolIcon(NSString *name) {
-  NSURL *file = [NSBundle.mainBundle URLForResource:name
-                                      withExtension:@"svg"
-                                       subdirectory:@"icons/tools"];
+static NSImage *iconIn(NSString *folder, NSString *name, CGFloat side = 20) {
+  NSURL *file = [NSBundle.mainBundle URLForResource:name withExtension:@"svg" subdirectory:folder];
   NSData *svg = file ? [NSData dataWithContentsOfURL:file] : nil;
-  return svg ? ntIconOfSVG(svg) : nil;
+  return svg ? ntIconOfSVG(svg, side) : nil;
 }
+
+NSImage *ntToolIcon(NSString *name) { return iconIn(@"icons/tools", name); }
+NSImage *ntTimelineIcon(NSString *name) { return iconIn(@"icons/timeline", name); }
+NSImage *ntActionIcon(NSString *name) { return iconIn(@"icons/timeline", name, 16); }

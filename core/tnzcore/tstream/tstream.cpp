@@ -230,6 +230,16 @@ public:
   int m_maxId;
   TFilePath m_filepath;
 
+  // of a TOMemoryStream: what is written later, and where it goes
+  struct Later {
+    std::size_t at;
+    int tab;
+    bool justStarted, fullPrecision;
+    std::function<void(TOStream &)> write;
+  };
+  bool m_isLaterPossible = false;
+  std::vector<Later> m_later;
+
   Imp()
       : m_os(0)
       , m_chanOwner(false)
@@ -476,8 +486,10 @@ TOStream &TOStream::operator<<(const TPixel64 &v) {
 
 //---------------------------------------------------------------
 
+// Not std::endl, which makes the system write every line by itself: saving a
+// scene of many cells took ten times as long
 void TOStream::cr() {
-  *(m_imp->m_os) << std::endl;
+  *(m_imp->m_os) << '\n';
   for (int i = 0; i < m_imp->m_tab; i++) *(m_imp->m_os) << "  ";
   m_imp->m_justStarted = false;
 }
@@ -541,6 +553,57 @@ void TOStream::closeChild() {
 
 //---------------------------------------------------------------
 
+void TOStream::writeChildren(std::function<void(TOStream &)> write) {
+  if (!m_imp->m_isLaterPossible) {
+    write(*this);
+    return;
+  }
+  m_imp->m_later.push_back({std::size_t(m_imp->m_ostringstream.tellp()),
+                            m_imp->m_tab, m_imp->m_justStarted,
+                            m_imp->m_fullPrecision, std::move(write)});
+  m_imp->m_justStarted = true;  // as closeChild() leaves it
+}
+
+bool TOStream::isWritten(const TPersist *v) const {
+  return m_imp->m_table.count(const_cast<TPersist *>(v)) != 0;
+}
+
+//---------------------------------------------------------------
+
+TOMemoryStream::TOMemoryStream(const TFilePath &path)
+    : TOStream(path, InMemory()) {}
+
+TOMemoryStream::TOMemoryStream() : TOStream(TFilePath(), InMemory()) {}
+
+TOStream::TOStream(const TFilePath &path, InMemory) : m_imp(new Imp) {
+  m_imp->m_filepath        = path;
+  m_imp->m_os              = &m_imp->m_ostringstream;
+  m_imp->m_isLaterPossible = true;
+}
+
+std::string TOMemoryStream::text() {
+  Imp &imp                 = *m_imp;
+  const std::string before = imp.m_ostringstream.str();
+
+  std::string text;
+  std::size_t done = 0;
+  for (const Imp::Later &l : imp.m_later) {
+    text.append(before, done, l.at - done);
+    done = l.at;
+    imp.m_ostringstream.str(std::string());
+    imp.m_tab             = l.tab;
+    imp.m_justStarted     = l.justStarted;
+    imp.m_fullPrecision   = l.fullPrecision;
+    imp.m_isLaterPossible = false;
+    l.write(*this);
+    text += imp.m_ostringstream.str();
+  }
+  text.append(before, done, std::string::npos);
+  return text;
+}
+
+//---------------------------------------------------------------
+
 void TOStream::childWithRawContent(const std::string& tagName,
                                    const std::string& raw) {
   assert(tagName != "");
@@ -570,7 +633,7 @@ void TOStream::childWithRawContent(const std::string& tagName,
       os << c;
       continue;
     }
-    os << std::endl;
+    os << '\n';
     int spaces = 0;
     while (i + 1 < raw.size() && raw[i + 1] == ' ') {
       ++spaces;

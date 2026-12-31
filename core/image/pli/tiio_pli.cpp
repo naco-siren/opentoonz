@@ -23,8 +23,6 @@ typedef TVectorImage::IntersectionBranch IntersectionBranch;
 //=============================================================================
 const TSolidColorStyle ConstStyle(TPixel32::Black);
 
-static TSolidColorStyle *CurrStyle = NULL;
-
 namespace {
 
 //---------------------------------------------------------------------------
@@ -682,7 +680,6 @@ TLevelWriterPli::~TLevelWriterPli() {
   }
   try {
     // aggiungo il tag della palette
-    CurrStyle = NULL;
     assert(!m_pli->m_palette_tags.empty());
     std::unique_ptr<GroupTag> groupTag(
         new GroupTag(GroupTag::PALETTE, m_pli->m_palette_tags.size(),

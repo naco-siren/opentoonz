@@ -1,0 +1,37 @@
+# the timeline: what it shows of the scene, the ruler and the cells with the pointer, the eyes and the locks
+scene vector_styles
+line
+key Up -
+line
+ruler_drag 4 5 9 7
+line
+ruler_drag 0
+cells_drag - 6,1
+line
+cells_drag - 2,1 5,1 5,0
+cells_drag s 8,1
+click Column 2 Visible
+says Column 2 Visible
+click Column 2 Visible
+click Column 2 Locked
+line
+click Column 2 Locked
+look timeline_styles
+menu New Scene
+line
+tool T_Brush
+press l - -100,40 -60,60 -20,45 20,10 60,-20
+key Right -
+press l - -80,-40 -40,-45 0,-60 40,-50
+key Right -
+key Right -
+press l - -50,0 0,0 50,20
+line
+cells_drag - 1,1
+press l - 0,0 60,30
+line
+look timeline_new
+undo
+undo
+line
+saveall reference_project/scenes/driven.tnz

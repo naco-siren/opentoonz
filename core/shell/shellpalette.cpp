@@ -44,7 +44,7 @@ ShellPalette::ShellPalette(ShellApplication &app,
           letGo();
           followFrame();
           showCurrentPage();
-          update(true);
+          update();
           break;
         case TPaletteHandleCore::Event::PaletteChanged: {
           // The style that was drawn with is gone, as after the undo of a new
@@ -53,17 +53,17 @@ ShellPalette::ShellPalette(ShellApplication &app,
           if (p && current() >= 0 && !p->getStylePage(current()) &&
               p->getStylePage(1))
             handle()->setStyleIndex(1);
-          update(true);
+          update();
           break;
         }
         case TPaletteHandleCore::Event::ColorStyleSwitched:
           letGo();
           showCurrentPage();
-          update(false);
+          update();
           break;
         case TPaletteHandleCore::Event::ColorStyleChanged:
         case TPaletteHandleCore::Event::PaletteLockChanged:
-          update(false);
+          update();
           break;
         default:
           break;
@@ -75,11 +75,11 @@ ShellPalette::ShellPalette(ShellApplication &app,
         if (e != TFrameHandleCore::Event::FrameSwitched) return;
         letGo();
         followFrame();
-        update(false);
+        update();
       });
   followFrame();
   showCurrentPage();
-  update(true);
+  update();
 }
 
 ShellPalette::~ShellPalette() {
@@ -127,8 +127,8 @@ void ShellPalette::showCurrentPage() {
     m_page = page->getIndex();
 }
 
-// \p isOther: what they are the styles of may be another palette
-void ShellPalette::update(bool isOther) {
+// (It is said again and again of the same one, when the layer is another)
+void ShellPalette::update() {
   std::vector<std::wstring> pages;
   std::vector<ShellPaletteStyle> styles;
   TPalette *p = palette();
@@ -160,10 +160,11 @@ void ShellPalette::update(bool isOther) {
   } else
     m_color = TPixel32::Transparent, m_wheelColor = ColorWheel::Color();
 
-  bool isSame =
-      !isOther && pages == m_pages && styles.size() == m_styles.size();
+  bool isSame = p == m_shown.getPointer() && pages == m_pages &&
+                styles.size() == m_styles.size();
   for (size_t i = 0; isSame && i < styles.size(); ++i)
     isSame = styles[i].id == m_styles[i].id;
+  m_shown = p;
   m_pages.swap(pages);
   m_styles.swap(styles);
   if (m_changed) m_changed(isSame ? Change::Values : Change::Styles);
@@ -173,7 +174,7 @@ void ShellPalette::update(bool isOther) {
 
 bool ShellPalette::showPage(int page) {
   if (page < 0 || page >= (int)m_pages.size()) return false;
-  if (page != m_page) m_page = page, update(true);
+  if (page != m_page) m_page = page, update();
   return true;
 }
 

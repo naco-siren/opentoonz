@@ -84,10 +84,7 @@ TLevelWriterMp4::~TLevelWriterMp4() {
   preIArgs << "-framerate";
   preIArgs << QString::number(m_frameRate);
 
-  postIArgs << "-pix_fmt";
-  postIArgs << "yuv420p";
-  postIArgs << "-s";
-  postIArgs << QString::number(outLx) + "x" + QString::number(outLy);
+  postIArgs << Ffmpeg::hdArgs(outLx, outLy, "yuv420p");
   postIArgs << "-b";
   postIArgs << QString::number(finalBitrate) + "k";
 

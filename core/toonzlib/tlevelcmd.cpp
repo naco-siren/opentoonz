@@ -9,6 +9,8 @@
 #include "toonz/namebuilder.h"
 #include "toonz/preferences.h"
 #include "toonz/sceneproperties.h"
+#include "toonz/preferencesitemids.h"
+#include "toonz/tcamera.h"
 #include "toonz/tcolumnhandlecore.h"
 #include "toonz/tframehandlecore.h"
 #include "toonz/toonzscene.h"
@@ -37,6 +39,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <set>
 #include <utility>
 #include <vector>
@@ -223,6 +226,37 @@ TFilePath TLevelCmd::getNewLevelPath(const TNewLevel &params,
 
 //-----------------------------------------------------------------------------
 
+// LevelCreatePopup::update(), nextName() and apply()
+TLevelCmd::TNewLevel TLevelCmd::getDefaultNewLevel(
+    int type, const TXsheetCmdContext &ctx) {
+  ToonzScene *scene       = ctx.scene->getScene();
+  const Preferences *pref = Preferences::instance();
+  TNewLevel level;
+  level.type   = type;
+  level.folder = scene->getDefaultLevelPath(type).getParentDir();
+  level.format = ::to_string(pref->getStringValueW(DefRasterFormat));
+
+  TDimensionD size(pref->getDefLevelWidth(), pref->getDefLevelHeight());
+  level.dpi = pref->getDefLevelDpi();
+  if (pref->isNewLevelSizeToCameraSizeEnabled()) {
+    const TCamera *camera = scene->getCurrentCamera();
+    size                  = camera->getSize();
+    level.dpi             = camera->getDpi().x;
+  }
+  level.resolution = TDimension(std::max(tround(size.lx * level.dpi), 1),
+                                std::max(tround(size.ly * level.dpi), 1));
+
+  const std::unique_ptr<NameBuilder> names(NameBuilder::getBuilder(L""));
+  bool isTaken;
+  do {
+    level.name = names->getNext();
+    checkNewLevel(level, ctx, isTaken);
+  } while (isTaken);
+  return level;
+}
+
+//-----------------------------------------------------------------------------
+
 TCmdResult TLevelCmd::checkNewLevel(const TNewLevel &params,
                                     const TXsheetCmdContext &ctx,
                                     bool &nameTaken) {
@@ -267,6 +301,27 @@ TCmdResult TLevelCmd::checkNewLevel(const TNewLevel &params,
 
 //-----------------------------------------------------------------------------
 
+bool TLevelCmd::needsNewColumn(const TNewLevel &params,
+                               const TXsheetCmdContext &ctx) {
+  TXsheet *xsh  = ctx.scene->getScene()->getXsheet();
+  const int row = ctx.frame->getFrame();
+  const int col = ctx.column->getColumnIndex();
+  const int numFrames =
+      params.step * (((params.to - params.from) / params.inc) + 1);
+
+  bool validColumn = true;
+  if (TXshColumn *column = xsh->getColumn(col))
+    validColumn = column->getColumnType() == TXshColumn::eLevelType;
+
+  // Check if the cells where we want to place the level are empty
+  bool isInRange = col >= 0 && validColumn;
+  for (int r = row; isInRange && r < row + numFrames; ++r)
+    isInRange = xsh->getCell(r, col).isEmpty();
+  return !isInRange;
+}
+
+//-----------------------------------------------------------------------------
+
 TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
                                   const TXsheetCmdContext &ctx) {
   bool nameTaken;
@@ -294,10 +349,6 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
   const int numFrames =
       params.step * (((params.to - params.from) / params.inc) + 1);
 
-  bool validColumn = true;
-  if (TXshColumn *column = xsh->getColumn(col))
-    validColumn = column->getColumnType() == TXshColumn::eLevelType;
-
   TUndoManager::manager()->beginBlock();
 
   // only if it is unused and the preference has it removed (checkNewLevel)
@@ -306,10 +357,7 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
     reportUnusedLevelRemoved(params.name);
   }
 
-  // Check if the cells where we want to place the level are empty
-  bool isInRange = col >= 0 && validColumn;
-  for (int r = row; isInRange && r < row + numFrames; ++r)
-    isInRange = xsh->getCell(r, col).isEmpty();
+  const bool isInRange = !needsNewColumn(params, ctx);
 
   // If the range is occupied by another level, shift the column one to the
   // right

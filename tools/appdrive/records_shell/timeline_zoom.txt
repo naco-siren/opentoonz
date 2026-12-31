@@ -1,0 +1,94 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1 (current), eye on, lock off, ColorCardFx
+pinch_line 2 3
+  returned a frame is 36 wide; 4 is seen at 45
+pinch_line 1.02 3
+  returned a frame is 37 wide; 4 is seen at 44.5
+pinch_line 0.1 0
+  returned a frame is 4 wide; 1 is seen at -27
+line
+  line: room for 284 frames, 6 layers; seen from frame 6.75 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1 (current), eye on, lock off, ColorCardFx
+wheel_line 3 2
+  returned a frame is 6 wide; 3 is seen at -20
+wheel_line -40 0
+  returned a frame is 4 wide; 1 is seen at -27
+wheel_line 100 0
+  returned a frame is 48 wide; 1 is seen at -49
+ruler_drag 4
+  current: row 4 column 0 scene level  object Col1 sheet top
+slide Timeline Zoom=1,0
+  returned 2
+line
+  line: room for 284 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1 (current), eye on, lock off, ColorCardFx
+ruler_drag 3
+  current: row 3 column 0 scene level  object Col1 sheet top
+cells_drag - 1,1 4,1
+  current: row 1 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 1,1-4,1
+right 2,1
+  offers Cut, Copy, Paste Insert, Delete, Insert, Reframe on 1's, Reframe on 2's, Reframe on 3's, Reframe on 4's, Increase Step, Decrease Step, Create Blank Drawing, Duplicate Drawing
+slide Timeline Zoom=0,1
+  returned 5.58496
+line
+  line: room for 30 frames, 6 layers; seen from frame 1.375 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2 (current), eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, ColorCardFx
+ruler_drag 2
+  current: row 2 column 1 scene level vec_styles object Col2 sheet top
+slide Timeline Zoom=1,0
+  returned 2
+DONE
+again
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 284 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1 (current), eye on, lock off, ColorCardFx
+DONE

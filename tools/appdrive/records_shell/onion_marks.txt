@@ -1,0 +1,95 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+key Down -
+mark_right numbers 1
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle, Extend Onion Skin To Scene, Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
+mark_point moving 0
+  returned Double Click to Toggle Onion Skin
+mark_point moving 2
+  returned Relative Onion Skin Toggle
+menu Onion Skin Toggle
+  onion: on one, fixed, moving -3 -2 -1
+mark_point fixed 2
+  returned Fixed Onion Skin Toggle
+mark_twice
+  onion: off one, fixed, moving -3 -2 -1
+hit / -
+  onion: on one, fixed, moving -3 -2 -1
+ruler_drag 4
+  current: row 4 column 0 scene level  object Col1 sheet top
+mark_point moving 3
+  returned Relative Onion Skin Toggle / Right-click to adjust opacity
+mark_point fixed 3
+  returned Fixed Onion Skin Toggle
+mark_point moving 4
+  returned Double Click to Toggle Onion Skin
+mark_point numbers 3
+  returned nothing
+mark_drag moving 5 6 7
+  onion: on one, fixed, moving -3 -2 -1 1 2 3
+mark_drag moving 6 7
+  onion: on one, fixed, moving -3 -2 -1 1
+mark_drag fixed 0 1
+  onion: on one, fixed 0 1, moving -3 -2 -1 1
+mark_drag fixed 1
+  onion: on one, fixed 0, moving -3 -2 -1 1
+mark_drag moving 4 2
+  current: row 2 column 0 scene level  object Col1 sheet top
+ruler_drag 4
+  current: row 4 column 0 scene level  object Col1 sheet top
+mark_right moving 3
+  returned opacity 53, auto on
+mark_opacity 40
+  returned opacity 40, auto off
+  onion: on one, fixed 0, moving -3 -2 -1(40) 1
+mark_opacity auto
+  returned opacity 53, auto on
+  onion: on one, fixed 0, moving -3 -2 -1 1
+mark_opacity 1
+  returned opacity 1, auto off
+  onion: on one, fixed 0, moving -3 -2 -1(1) 1
+mark_right fixed 0
+  returned opacity 17, auto on
+mark_opacity 100
+  returned opacity 100, auto off
+  onion: on one, fixed 0(100), moving -3 -2 -1(1) 1
+hit Escape -
+  typed in a field
+mark_opacity 50
+  returned not shown
+hit / -
+  onion: off one, fixed 0(100), moving -3 -2 -1(1) 1
+hit / -
+  onion: on one, fixed 0(100), moving -3 -2 -1(1) 1
+mark_right moving 9
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+mark_right numbers 3
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene, Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+menu Extend Onion Skin To Scene
+  onion: on all, fixed 0(100), moving -3 -2 -1(1) 1
+mark_right numbers 3
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle (ticked), Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers, Clear All Fixed Onion Skin Markers, Clear All Relative Onion Skin Markers
+menu Clear All Fixed Onion Skin Markers
+  onion: on all, fixed, moving -3 -2 -1(1) 1
+mark_drag fixed 8
+  onion: on all, fixed 8, moving -3 -2 -1(1) 1
+menu Clear All Relative Onion Skin Markers
+  onion: on all, fixed 8, moving
+mark_drag moving 5
+  onion: on all, fixed 8, moving 1
+menu Clear All Onion Skin Markers
+  onion: on all, fixed, moving
+mark_right numbers 3
+  offers Set Start Marker, Set Stop Marker, Remove Markers (grey), Onion Skin Toggle, Extend Onion Skin To Scene (ticked), Clear All Onion Skin Markers (grey), Clear All Fixed Onion Skin Markers (grey), Clear All Relative Onion Skin Markers (grey)
+undo
+  returned nothing
+DONE

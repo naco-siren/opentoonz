@@ -1,0 +1,89 @@
+# whole layers with the pointer and the menus: new, chosen, dragged, named, deleted
+scene vector_styles
+line
+menu New Vector Level
+line
+menu New Toonz Raster Level
+menu New Raster Level
+line
+look new
+# chosen: one, one more, as far as that
+layer_drag - 1
+layer_drag c 3
+line
+layer_drag - 0
+layer_drag s 2
+look chosen
+# taken up and down, with the others that are chosen
+layer_drag - 0
+layer_drag - 0 1 2
+line
+undo
+redo
+layer_drag - 1
+layer_drag c 2
+layer_drag - 2 3
+undo
+layer_drag - 1 2 1
+# farther than there is one
+layer_drag - 3 0 -3
+undo
+# another name, where it stands
+layer_twice 1
+look naming
+says Layer Name
+type Layer Name=线稿
+line
+undo
+redo
+layer_twice 1
+type Layer Name=nothing of this^[
+line
+layer_twice 1
+type Layer Name=
+line
+undo
+# left for another layer, which then has the keys
+layer_twice 1
+layer_drag - 0
+hit Backspace -
+line
+undo
+# a menu for the ones that are chosen, or the one under the pointer
+layer_drag - 1
+layer_drag c 2
+layer_right 2
+layer_drag c 2
+layer_right 0
+menu Delete
+undo
+layer_drag - 1
+hit Backspace -
+line
+undo
+# what an expression names is asked about
+expression 0 col2.y
+layer_drag - 1
+reply Cancel
+menu Delete
+menu Delete
+line
+undo
+# also if it gets another number: dragged, or another one deleted
+reply Cancel
+layer_drag - 1 2
+line
+layer_drag - 1 2
+line
+undo
+expression 3 col2.y
+layer_drag - 0
+reply Cancel
+menu Delete
+line
+# cells instead of layers, and back
+cells_drag - 1,1
+layer_drag - 1
+cells_drag - 1,1
+hit Backspace -
+undo

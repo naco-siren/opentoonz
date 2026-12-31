@@ -24,6 +24,18 @@ mode=$1
 gtest=$2
 work=$3
 skia=$4
+
+# First everything is compiled, then the simulator's Mac is ours until all is
+# run: its folder is one for all worktrees.
+if [ "$mode" = simulator ] && [ -z "${NEXTTOONZ_IOS_STEP:-}" ]; then
+  NEXTTOONZ_IOS_STEP=build "$0" "$@"
+  . "$testsroot/../tools/ios/simulator.sh"
+  trap ios_simulator_done EXIT
+  ios_simulator_boot
+  NEXTTOONZ_IOS_STEP=run NT_IOS_TURN=1 "$0" "$@"
+  exit
+fi
+
 if [ "$skia" = - ]; then
   skia=$("$testsroot/../tools/setup/skia_pack_dir.sh" "$(
       [ "$mode" = device ] && echo ios-arm64 ||
@@ -92,10 +104,11 @@ export NEXTTOONZ_GTEST_OWN_MAIN=1
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 # What the native shells have in common (tests/unit/shell).
 "$here/../../ios/ios_gtest.sh" "$mode" "$gtest" "$work" nexttoonz_shell_tests -- \
-    "${ios_core_flags[@]}" \
+    "${ios_core_flags[@]}" -fobjc-arc -I"$sources/tnzapple" -framework ImageIO \
     -DNEXTTOONZ_FIXTURE_DIR="\"$ios_data/tests/fixtures/reference_project\"" \
     -DNEXTTOONZ_STUFF_DIR="\"$ios_data/stuff\"" \
     "$tests"/unit/shell/{shell_test_main,test_shell_document,test_shell_viewport,test_shell_tool_options}.cpp \
+    "$tests/unit/shell/test_shell_movie.mm" "$sources/tnzapple/ttextservice_apple.cpp" \
     "${ios_core_objects[@]}" "${ios_core_libs[@]}"
 
 # What an iPad shell links, less the shell: no Qt, no OpenGL, no OpenGL ES

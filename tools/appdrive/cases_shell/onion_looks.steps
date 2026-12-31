@@ -1,0 +1,19 @@
+# pictures of the onion skin's marks on the ruler, light and dark
+scene stage_showcase
+current 5 3
+menu Onion Skin Toggle
+mark_drag moving 6 7
+mark_drag fixed 1
+look marks_on
+mark_right moving 4
+mark_opacity 30
+look marks_opacity
+hit Escape -
+mark_point moving 9
+look marks_pointed
+hit / -
+look marks_off
+hit / -
+held marks_drag mark_drag moving 8 11
+dark 1
+look marks_dark

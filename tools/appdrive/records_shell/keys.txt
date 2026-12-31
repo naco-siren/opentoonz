@@ -4,6 +4,7 @@ START
   history: 0 of 0 
   level vec_markers: type 10 path +drawings/vec_markers.pli dirty 0 | 1=v1-27bdd5dd 2=v1-2cdde1d9 3=v2-e8c1c88c 4=v1-02863a20 5=v2-6f884b35 6=v3-323fc93d 7=v4-082661a7
   scene: dirty 0
+  selection: none
   tool: T_Brush
   top: columns 19 frames 12
   top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1 .1 .1 .1 .1 .1
@@ -31,17 +32,19 @@ key Right -
   current: row 2 column 0 scene level  object Col1 sheet top
 key Left -
   current: row 1 column 0 scene level  object Col1 sheet top
-key Down -
-  current: row 1 column 1 scene level vec_markers object Col2 sheet top
-key Down -
-  current: row 1 column 2 scene level vec_markers object Col3 sheet top
 key Up -
+  current: row 1 column 1 scene level vec_markers object Col2 sheet top
+key Up -
+  current: row 1 column 2 scene level vec_markers object Col3 sheet top
+key Down -
   current: row 1 column 1 scene level vec_markers object Col2 sheet top
 key S -
+  selection: other
   tool: T_Selection
 press l - -140,-110 0,0 140,110
-key Up -
+key Down -
   current: row 1 column 0 scene level  object Col1 sheet top
+  selection: none
 key B -
   tool: T_Brush
 key Q -

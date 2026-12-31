@@ -1978,7 +1978,10 @@ void OutputSettingsPopup::onPresetSelected(const QString &str) {
   /*-- renderSettingsを戻す --*/
   prop->setRenderSettings(rs);
 
+  TApp::instance()->getCurrentScene()->getScene()->updateSoundColumnFrameRate();
   TApp::instance()->getCurrentScene()->notifySceneChanged();
+  TApp::instance()->getCurrentXsheet()->getXsheet()->updateFrameCount();
+  TApp::instance()->getCurrentXsheet()->notifyXsheetChanged();
 
   m_presetCombo->blockSignals(true);
   m_presetCombo->setCurrentIndex(m_presetCombo->findText(str));

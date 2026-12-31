@@ -1,0 +1,28 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+slow 150
+keeps_up 2
+  returned seen, goes on, frames are left out
+slow 0
+cover 1
+  returned covered
+keeps_up 2
+  returned covered, goes on, on time
+slow 150
+keeps_up 2
+  returned covered, goes on, on time
+slow 0
+cover 0
+  returned seen
+keeps_up 1
+  returned seen, goes on, on time
+DONE

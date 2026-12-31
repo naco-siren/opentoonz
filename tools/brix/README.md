@@ -6,7 +6,7 @@
 
 | 入口 | 跑什么 | 什么时候 |
 |---|---|---|
-| `tools/full_run.sh` | 下面三样依次全跑，加上编译和 iMac 上的几样静态检查 | 可以放着等夜里 |
+| `tools/full_run.sh` | 下面三样依次全跑，加上编译、iMac 上的几样静态检查，和 `nuc6` 上的 Linux | 可以放着等夜里 |
 | `tools/brix/run.sh` | 要开窗口的 | 随时；`times` 等到 01:00 |
 | `tools/brix/tests.py` | 三套 ctest：`noqt`、`tsan`、`qt` | 整套等到 01:00；`--light --only <正则>` 的一小批随时 |
 | `tools/ios/run_all.sh` | iPad 模拟器里的全部 | 等到 01:00 |
@@ -65,21 +65,23 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 |---|---|---|
 | `start` | 原样启动（不插驱动），三个场景各开 20 秒，拍下整个屏幕 | 到时间还在，由脚本结束 |
 | `cases` | `native.py --check` 的各例和 `cases_native/` 的各份步骤 | 与记录相同；与以前某次的结果逐像素、逐字节相同（`compare.py`） |
-| `times` | `cases_shell/times.steps`：画笔、拖选项、平移、缩放、换帧、播放；画布固定 1780×956，两种屏都放得下 | 只报数 |
+| `times` | `cases_shell/times.steps`：画笔、拖选项、平移、缩放、换帧、播放；画布固定 1640×756，整个窗口两种屏都放得下（2026-12-29 之前是 1780×956，那时下面没有时间轴） | 只报数 |
 | `qt` | Qt 应用的 35 条记录（`drive.py --check`） | 逐字节相同 |
 | `both` | 两个应用并排跑 `cases_native/`，单倍屏（`native.py`） | 每一步之后的内容和写出的文件都相同 |
 
 - Qt 应用是 `build/dev` 里现在有的，连 Homebrew 的 Qt 一起带过去（`package_macos.py qt`）。96 个文件里有 23 个标着更新的系统，在 macOS 12 上装不进的只有 freetype（它要 macOS 26 才有的 `libhvf.dylib`）；`there.py` 在带去的副本里换成那边 MacPorts 的一份。在 Mac 上 Qt 用 Core Text 画字，freetype 只是链着。
+- 与以前比图片时，窗口边框和面板底色可能差几级（见过最多 8 级，画布里没有差别）：那台 Mac 的壁纸随时辰变，系统界面跟着染色。白天的一批与夜里的一批比就会这样，不是错。
 - `try` 给坐在那台 Mac 前面的人：打开原生壳，直到他们退出（最多两小时）。画的是一份拷贝，退出后不留。
 - `both` 只有单倍的：那块屏是单倍屏。两个应用在 2 倍屏上的并排对照从此没有地方跑，已接受（2026-12-28）；要看 2 倍的画面，还有不开窗口的逐位测试。
 - 合并之前 `qt`、`cases`、`both` 三样都要在那个提交上跑过（`tools/full_run.sh` 会跑）。
 - 结果在 `local/runs/brix/<时间>_<提交>/`：`start/`、`cases/`、`times/` 是那边的，`compare.txt` 是比较，`package.txt` 列出带过去的库里哪些是给更新的系统编的。
 - **那边的屏幕锁着时**（重启或屏保之后；解锁要密码，只有所有者能做）：`cases`、`both`、`qt` 照跑，比的是内容和文件，不受影响；窗口都是非活动的样子，所以面板的截图与没锁时不同；`start` 不拍屏幕，记为没通过；`times` 不跑。脚本开头会写明 `THE SCREEN IS LOCKED`。
+- **那边没有接显示器时**（线拔了、电视断了电）：系统给一块 1280×720 的假屏幕，窗口被裁小，凡是与窗口大小有关的都和记录不同。所以 `start`、`cases`、`times`、`both` 不跑，写明 `NOT RUN, no display is attached`，退出码 3；跑到一半显示器没了，那一样也算没跑。单元测试、TSan、iPad 不受影响。每次开头写一行 `display:` 和它的尺寸。`qt` 照跑：它的记录不受影响（2026-12-30 没有显示器时 37 份全部相同）。`steps` 和 `try` 也照跑；`NT_NO_DISPLAY=1` 什么都照跑。
 - **屏幕的颜色描述文件会变**：那台电视每次接上，系统给它做的都可能不同。画布不要求换算颜色，数值不受影响，任何时候都逐位比；系统控件按描述文件换算，两次的描述文件不同时，最多差 6 级，`compare.py` 对画布以外放宽到 8 级，并写明是两份描述文件。先转成 sRGB 再比不行：控件还差 5 级，画布反而不相同了。`start` 拍的整个屏幕只给人看，不比。
 - **上屏的时刻不是总有**：接着那台电视时，系统对不少画面不给 `presentedTime`，整段整段地没有。驱动数出有几张没有，超过一成就写明 `NOTHING IS KNOWN`，那一行的每秒张数和延迟不能用。画面其实到了：`times` 最后一段（步骤 `watch 1`）另开一条线程反复问窗口服务器，数它有过几张不同的。
 - 应用用 `build/noqt` 里现在有的；`tools/`、`stuff/` 和参考工程用提交了的。
 - 本机上什么也不启动：窗口会打断正在用这台 iMac 的人。要比的是 `NT_EARLIER` 指的结果目录，不指就是上一次的。2026-12-28 之前的几次在 `here/` 里留着本机当时的结果，`NT_EARLIER=…/here` 就是与 iMac 比。
-- 退出码：0 全过；1 有没过的；3 那台机器没有应答，什么也没跑（设了 `NT_IDLE_SECONDS` 时，也可能是有人在用）。
+- 退出码：0 全过；1 有没过的；3 那台机器没有应答，什么也没跑，或者没有接显示器，窗口类的没跑（设了 `NT_IDLE_SECONDS` 时，也可能是有人在用）。
 - 只用那边的 `~/nexttoonz/runs/<时间>_<提交>`，和 appdrive 固定的 `/private/tmp/nt_appdrive_native`，做完都删掉。可用空间不到 25 GB 或者 `~/nexttoonz` 超过 20 GB 就不开始（`NT_FREE_GB`、`NT_LIMIT_GB`）。
 - 启动应用只经过 `tools/sandbox/run_app.py`，与本机一样。驱动由沙盒里的 `/usr/bin/env` 设变量插进去（`run_app.py --env`，`NT_DRIVE_NO_LLDB=1`），不经过 lldb，所以没有开“开发者模式”的 Mac 也行；崩溃时因此没有调用栈，要看系统的崩溃报告，或者用 `run_app.py --lldb` 再起一次（brix 2026-12-28 起开了开发者模式）。
 - 不向系统发键盘鼠标事件，驱动把事件交给应用自己。只有 `cases_shell/panels.txt` 要应用在最前面，**那半分钟会抢焦点**。

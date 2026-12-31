@@ -10,6 +10,9 @@
 // panels this shell does not have. The two are to become one once the native
 // application has caught up.
 
+#include "shell/shellcellselection.h"
+#include "shell/shellcolumnselection.h"
+
 #include "tools/toolhandlecore.h"
 
 #include "toonz/palettecontrollercore.h"
@@ -22,12 +25,16 @@
 #include "toonz/toonzscene.h"
 #include "toonz/tscenehandlecore.h"
 #include "toonz/tselectionhandlecore.h"
+#include "toonz/txsheetcmdcontext.h"
 #include "toonz/txsheethandlecore.h"
 #include "toonz/txshlevelhandlecore.h"
 
 #include "timage.h"
 
+#include <functional>
 #include <memory>
+#include <set>
+#include <string>
 
 #undef DVAPI
 #undef DVVAR
@@ -70,6 +77,32 @@ public:
   //! The kind of drawing that is current: what the tools are chosen by.
   TImage::Type currentImageType() const;
 
+  //! What the commands on the xsheet work on, and the selection they move.
+  //! The history keeps copies of it, so it is here and not a panel's.
+  const TXsheetCmdContext &getXsheetCmdContext() const { return m_cmdContext; }
+  ShellCellSelection *getCellSelection() const { return &m_cells; }
+  ShellColumnSelection *getColumnSelection() const { return &m_columns; }
+
+  //! And its object with it.
+  void setCurrentColumn(int column);
+
+  //! Who is asked whether to go on. Without it the answer is no.
+  void setAsker(std::function<bool(const std::wstring &question)> asker) {
+    m_asker = std::move(asker);
+  }
+  //! Asks, if expressions name what is deleted with these columns.
+  bool canDeleteColumns(const std::set<int> &columns, bool onlyColumns) const;
+  //! Asks, if expressions name one of the columns \p renumbered, or what is
+  //! deleted with \p deleted: a column is named by its number, and the
+  //! expressions do not follow.
+  bool canRenumberColumns(const std::set<int> &renumbered,
+                          const std::set<int> &deleted = {}) const;
+
+  //! The pointer is changing cells, or the layers' order, or the range that is
+  //! played: nothing is undone meanwhile.
+  bool areCellsDragged() const { return m_areCellsDragged; }
+  void setCellsDragged(bool on) { m_areCellsDragged = on; }
+
   //! Lets the scene that was switched away from go. Not from within a
   //! notification: some of what it tells may still be on its way.
   void disposeOfOldScene() { m_scene.disposeOfOld(); }
@@ -93,8 +126,15 @@ private:
   mutable TOnionSkinMaskHandleCore m_onionSkin;
   mutable TFxHandleCore m_fx;
   mutable PaletteControllerCore m_palettes;
-  bool m_updatingLevel = false;
+  mutable ShellCellSelection m_cells;
+  mutable ShellColumnSelection m_columns;
+  std::function<bool(const std::wstring &)> m_asker;
+  bool askAboutExpressions(const std::vector<std::wstring> &lost,
+                           const std::vector<std::wstring> &shifted) const;
+  TXsheetCmdContext m_cmdContext;
+  bool m_updatingLevel = false, m_areCellsDragged = false;
 
+  void makeCmdContext();
   void updateLevel();
   void updateFrameRange();
   void imageChanged();

@@ -220,6 +220,14 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   _drawing = std::max(0.9 * _drawing, CACurrentMediaTime() - start);
 }
 
+- (BOOL)isSeen {
+  return (self.window.occlusionState & NSWindowOcclusionStateVisible) != 0;
+}
+
+- (BOOL)isUpToDate {
+  return _viewport && !_isLate && !self.needsDisplay && !_viewport->isBusy();
+}
+
 // A picture that comes all at once is shown as soon as it is there. AppKit
 // would have it wait for the next refresh of the screen, and it would be seen
 // at the one after that
@@ -469,6 +477,11 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
   if (!_viewport) return;
   const TKeyEvent key = toolKeyEvent(event);
   if (_viewport->keyDown(key, event.isARepeat)) return;
+  // (a key can be only one item's: that one is Backspace, as it is called elsewhere)
+  if (!key.hasModifiers() && event.charactersIgnoringModifiers.length &&
+      [event.charactersIgnoringModifiers characterAtIndex:0] == NSDeleteFunctionKey &&
+      [NSApp sendAction:@selector(deleteSelected:) to:nil from:self])
+    return;
   // the menus' plain letters
   if ([NSApp.mainMenu performKeyEquivalent:event]) return;
   if (!key.hasModifiers()) switch (key.key()) {
@@ -478,11 +491,12 @@ TKeyEvent toolKeyEvent(NSEvent *event) {
     case TKeyEvent::Key_Right:
       if (_stepFrame) _stepFrame(1);
       return;
+    // as in the timeline, where the first column is at the bottom
     case TKeyEvent::Key_Up:
-      if (_stepColumn) _stepColumn(-1);
+      if (_stepColumn) _stepColumn(1);
       return;
     case TKeyEvent::Key_Down:
-      if (_stepColumn) _stepColumn(1);
+      if (_stepColumn) _stepColumn(-1);
       return;
     default:
       break;

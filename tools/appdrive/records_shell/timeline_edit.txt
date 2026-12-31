@@ -1,0 +1,382 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+key Up -
+  current: row 0 column 1 scene level vec_styles object Col2 sheet top
+cells_drag - 1,1
+  current: row 1 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 1,1-1,1
+tab_drag end 3 5
+  file 99f3a991
+  history: 1 of 1 13 Use Level Extender
+  scene: dirty 1
+  selection: cells 1,1-4,1
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 71 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2 (current), eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, ColorCardFx
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  selection: cells 1,1-1,1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 2,1
+  current: row 2 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 2,1-2,1
+tab_drag end 1
+undo
+  returned nothing
+cells_drag - 3,1
+  current: row 3 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 3,1-3,1
+tab_drag start 1
+undo
+  returned nothing
+cells_drag - 5,1 6,1
+  current: row 5 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 5,1-6,1
+grip_drag - 5,1 8,1
+  file 0eb36c30
+  history: 1 of 1 13 Move Level
+  selection: cells 8,1-9,1
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 - - - vec_styles.6 vec_styles.7
+look edit_moved
+grip_drag - 8,1 2,1
+grip_drag s 8,1 1,1
+  file 9dbded3c
+  history: 2 of 2 13 Move Level
+  selection: cells 1,1-2,1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.6 vec_styles.7 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5
+undo
+  file 0eb36c30
+  history: 1 of 2 13 Move Level
+  selection: cells 8,1-9,1
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 - - - vec_styles.6 vec_styles.7
+grip_drag ca 8,1 12,1
+  file 1ba02627
+  history: 2 of 2 13 Move Level
+  selection: cells 12,1-13,1
+  top: columns 2 frames 14
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 - - - vec_styles.6 vec_styles.7 - - vec_styles.6 vec_styles.7
+grip_drag a 12,1 3,1
+  file 2a5030b9
+  history: 3 of 3 13 Move Level
+  selection: cells 3,1-4,1
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.6 vec_styles.7 - - - vec_styles.6 vec_styles.7
+undo
+  file 1ba02627
+  history: 2 of 3 13 Move Level
+  selection: cells 12,1-13,1
+  top: columns 2 frames 14
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 - - - vec_styles.6 vec_styles.7 - - vec_styles.6 vec_styles.7
+undo
+  file 0eb36c30
+  history: 1 of 3 13 Move Level
+  selection: cells 8,1-9,1
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 - - - vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 3 
+  selection: cells 5,1-6,1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+grip_drag - 2,1 2,0
+  history: 0 of 0 
+  selection: cells 0,1-6,1
+grip_drag - 2,0 5,0
+  current: row 2 column 0 scene level  object Col1 sheet top
+  selection: cells 2,0-5,0
+cells_drag - 0,0
+  current: row 0 column 0 scene level  object Col1 sheet top
+  selection: cells 0,0-0,0
+menu Delete
+  ASKED Only columns of drawings can be changed here. |  [OK]
+menu Reframe on 2's
+  ASKED Only columns of drawings can be changed here. |  [OK]
+right 1,0
+  offers Cut, Copy, Paste Insert, Delete, Insert, Reframe on 1's, Reframe on 2's, Reframe on 3's, Reframe on 4's, Increase Step, Decrease Step, Create Blank Drawing, Duplicate Drawing
+  current: row 1 column 0 scene level  object Col1 sheet top
+  selection: cells 1,0-1,0
+cells_drag - 0,1 2,1
+  current: row 0 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 0,1-2,1
+right 0,1
+  offers Cut, Copy, Paste Insert, Delete, Insert, Reframe on 1's, Reframe on 2's, Reframe on 3's, Reframe on 4's, Increase Step, Decrease Step, Create Blank Drawing, Duplicate Drawing
+right 20,3
+  offers Cut, Copy, Paste Insert, Delete, Insert, Reframe on 1's, Reframe on 2's, Reframe on 3's, Reframe on 4's, Increase Step, Decrease Step, Create Blank Drawing, Duplicate Drawing
+  current: row 20 column 3 scene level none object Col4 sheet top
+  selection: cells 20,3-20,3
+cells_drag - 0,1 2,1
+  current: row 0 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 0,1-2,1
+menu Reframe on 2's
+  file bdd600f1
+  history: 1 of 1 13 Reframe to 2's
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu Reframe on 3's
+  file 264026bb
+  history: 2 of 2 13 Reframe to 3's
+  top: columns 2 frames 12
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu Increase Step
+  file c99291d2
+  history: 3 of 3 0 Unidentified Action
+  selection: cells 0,1-3,1
+  top: columns 2 frames 13
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu Decrease Step
+  file 264026bb
+  history: 4 of 4 0 Unidentified Action
+  selection: cells 0,1-2,1
+  top: columns 2 frames 12
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file c99291d2
+  history: 3 of 4 0 Unidentified Action
+  top: columns 2 frames 13
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 264026bb
+  history: 2 of 4 13 Reframe to 3's
+  top: columns 2 frames 12
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file bdd600f1
+  history: 1 of 4 13 Reframe to 2's
+  top: columns 2 frames 10
+  top col 01: type 0 | vec_styles.1 vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 4 
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 0,1 1,1
+  selection: cells 0,1-1,1
+menu Copy
+cells_drag - 3,1
+  current: row 3 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 3,1-3,1
+menu Paste Insert
+  file da9c1fef
+  history: 1 of 1 13 Paste Cells
+  selection: cells 3,1-4,1
+  top: columns 2 frames 9
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.1 vec_styles.2 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+look edit_pasted
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  selection: cells 0,0--1,-1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu Cut
+  returned disabled
+menu Paste Insert
+  returned disabled
+cells_drag - 2,1
+  current: row 2 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 2,1-2,1
+menu Paste Insert
+  file bfdc872f
+  history: 1 of 1 13 Paste Cells
+  selection: cells 2,1-3,1
+  top: columns 2 frames 9
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  selection: cells 0,0--1,-1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  returned nothing
+cells_drag - 1,1
+  current: row 1 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 1,1-1,1
+hit Del -
+  file 2cf508ff
+  history: 1 of 1 13 Delete Cells
+  top col 01: type 0 | vec_styles.1 - vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 1,1
+hit Backspace -
+  file 2cf508ff
+  history: 1 of 1 13 Delete Cells
+  top col 01: type 0 | vec_styles.1 - vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 1,1
+key ' -
+  file 52869879
+  history: 1 of 1 0 Unidentified Action
+  selection: cells 1,1-2,1
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+key ; -
+  file 4c5434d9
+  history: 2 of 2 0 Unidentified Action
+  selection: cells 1,1-1,1
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 6,1
+  current: row 6 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 6,1-6,1
+hit D -
+  current: row 7 column 1 scene level vec_styles object Col2 sheet top
+  file 4d479351
+  history: 3 of 3 13 Duplicate Drawing
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac 8=v10-865bfeac
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7 vec_styles.8
+undo
+  file 4c5434d9
+  history: 2 of 3 0 Unidentified Action
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 6,1
+  current: row 6 column 1 scene level vec_styles object Col2 sheet top
+hit D a
+  ASKED Unable to replace the current drawing with a blank drawing |  [OK]
+  history: 2 of 2 0 Unidentified Action
+undo
+  file 52869879
+  history: 1 of 2 0 Unidentified Action
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 2 
+  top: columns 2 frames 7
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+cells_drag - 1,1
+  current: row 1 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 1,1-1,1
+field Size Max
+hit Right -
+  typed in a field
+hit Backspace -
+  typed in a field
+hit D -
+  typed in a field
+hit X c
+  typed in a field
+hit Return -
+  typed in a field
+says Size Max
+  returned 5.00
+hit Backspace -
+  file 2cf508ff
+  history: 1 of 1 13 Delete Cells
+  top col 01: type 0 | vec_styles.1 - vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 4c5434d9
+  history: 0 of 1 
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+tool T_Selection
+  selection: other
+  tool: T_Selection
+press l - -440,150 -200,80 0,20 0,20
+menu Delete
+  history: 1 of 1 0 Unidentified Action
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v15-a3614c21 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+undo
+  history: 0 of 1 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+press l - -440,150 -200,80 0,20 0,20
+hit Backspace -
+  history: 1 of 1 0 Unidentified Action
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v15-a3614c21 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+undo
+  history: 0 of 1 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 1 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+menu Reframe on 2's
+  returned disabled
+cells_drag - 2,1
+  current: row 2 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 2,1-2,1
+menu Reframe on 2's
+  file c0cbd25b
+  history: 1 of 1 13 Reframe to 2's
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu Insert
+  file 98ec736f
+  history: 2 of 2 13 Insert Cells
+  top: columns 2 frames 9
+  top col 01: type 0 | vec_styles.1 vec_styles.2 - vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+current 0 2
+  current: row 0 column 2 scene level none object Col3 sheet top
+  selection: none
+press l - -100,-300 100,300
+cells_drag - 4,1 5,1
+  current: row 4 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 4,1-5,1
+menu Delete
+  file b4ecdd2f
+  history: 3 of 3 13 Delete Cells
+  top col 01: type 0 | vec_styles.1 vec_styles.2 - vec_styles.3 - - vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file 98ec736f
+  history: 2 of 3 13 Insert Cells
+  top col 01: type 0 | vec_styles.1 vec_styles.2 - vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  file c0cbd25b
+  history: 1 of 3 13 Reframe to 2's
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+current 6 1
+  current: row 6 column 1 scene level vec_styles object Col2 sheet top
+current 9 1
+  current: row 9 column 1 scene level none object Col2 sheet top
+cells_drag - 3,1
+  current: row 3 column 1 scene level vec_styles object Col2 sheet top
+  selection: cells 3,1-3,1
+current 9 1
+  current: row 9 column 1 scene level none object Col2 sheet top
+tab_drag end 4 5
+  current: row 9 column 1 scene level vec_styles object Col2 sheet top
+  file bc42f3ec
+  history: 2 of 2 13 Use Level Extender
+  selection: cells 3,1-4,1
+  top: columns 2 frames 9
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  current: row 9 column 1 scene level none object Col2 sheet top
+  file c0cbd25b
+  history: 1 of 2 13 Reframe to 2's
+  selection: cells 3,1-3,1
+  top: columns 2 frames 8
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+look edit_end
+saveall reference_project/scenes/driven.tnz
+  returned true
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+DONE

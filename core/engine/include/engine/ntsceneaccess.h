@@ -44,6 +44,12 @@ public:
   static Status load(Engine *engine, ToonzScene *scene,
                      const char *path) noexcept;
 
+  // The same with a copy of a scene: it is read from copy and becomes the scene
+  // of path, which need not be there; path null or empty: one that was never
+  // saved (ToonzScene::loadCopy()).
+  static Status loadCopy(Engine *engine, ToonzScene *scene, const char *copy,
+                         const char *path) noexcept;
+
   // Saves one xsheet of the scene as a scene of its own
   // (ToonzScene::save()'s subxsh); the scene keeps its path. path is needed.
   // The errors are Scene::save()'s.

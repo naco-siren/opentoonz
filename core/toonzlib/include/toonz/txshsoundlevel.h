@@ -85,6 +85,8 @@ public:
   int getSamplePerFrame() const { return m_samplePerFrame; }
 
   int getFrameCount() const override;
+  //! The same with another frame rate.
+  int getFrameCountAt(double fps) const;
 
   void getFids(std::vector<TFrameId> &fids) const override;
 

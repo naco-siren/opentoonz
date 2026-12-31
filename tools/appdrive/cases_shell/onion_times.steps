@@ -1,0 +1,8 @@
+# how long it takes when a mark of the onion skin is set or taken away
+scene stage_showcase
+current 5 3
+menu Onion Skin Toggle
+marks 4 240
+menu Extend Onion Skin To Scene
+marks 4 240
+frames 12 240

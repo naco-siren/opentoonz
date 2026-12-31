@@ -1,0 +1,23 @@
+# played from a row behind the last one of the scene
+scene raster_png_basic
+answer Do you want to=>Yes
+tool T_Brush
+newlevel vector v 1 8 1 1
+# nothing has changed since it came there
+current 12 1
+played once
+current 11 1
+played loop 12
+# the scene has changed while it was there
+current 12 1
+ruler 2 Set Stop Marker
+ruler 2 Remove Markers
+played once
+current 11 1
+undo
+undo
+played loop 16
+# in a column with nothing in it. (When the scene has changed there, the Qt
+# application plays on to row 12: known issue 214, not in here)
+current 12 5
+played once

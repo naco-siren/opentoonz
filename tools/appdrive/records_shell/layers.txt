@@ -1,0 +1,406 @@
+START
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file 4c5434d9
+  history: 0 of 0 
+  level vec_styles: type 10 path +drawings/vec_styles.pli dirty 0 | 1=v16-43160eb3 2=v16-1854ed15 3=v16-14eaa9e8 4=v16-ee7e9304 5=v16-636d1333 6=v16-f0488f08 7=v10-865bfeac
+  scene: dirty 0
+  selection: none
+  tool: T_Brush
+  top: columns 2 frames 7
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye none, lock none, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1 (current), eye on, lock off, ColorCardFx
+menu New Vector Level
+  current: row 0 column 1 scene level A object Col2 sheet top
+  file d6ab117b
+  history: 1 of 1 0 Create Level A at Column 2
+  level A: type 10 path +drawings/A.pli dirty 1 | 1=v0-d41d8cd9
+  scene: dirty 1
+  top: columns 3 frames 7
+  top col 01: type 0 | A.1
+  top col 02: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye none, lock none, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2 (current), eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, ColorCardFx
+menu New Toonz Raster Level
+  current: row 0 column 2 scene level B object Col3 sheet top
+  file 59c15f69
+  history: 2 of 2 0 Create Level B at Column 3
+  level B: type 18 path +drawings/B.tlv dirty 0 | 1=r1920x1080-d9434773[0,0,1919,1079]
+  top: columns 4 frames 7
+  top col 02: type 0 | B.1
+  top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+menu New Raster Level
+  current: row 0 column 3 scene level C object Col4 sheet top
+  file b848f2e5
+  history: 3 of 3 0 Create Level C at Column 4
+  level C: type 34 path +extras/C..tif dirty 0 | 1=r1920x1080-1656abea
+  top: columns 5 frames 7
+  top col 03: type 0 | C.1
+  top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4 (current), eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, ColorCardFx
+look new
+layer_drag - 1
+  current: row 0 column 1 scene level A object Col2 sheet top
+  selection: columns 1
+layer_drag c 3
+  current: row 0 column 3 scene level C object Col4 sheet top
+  selection: columns 1 3
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4 (current), eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, ColorCardFx
+layer_drag - 0
+  current: row 0 column 0 scene level  object Col1 sheet top
+  selection: columns 0
+layer_drag s 2
+  current: row 0 column 2 scene level B object Col3 sheet top
+  selection: columns 0 1 2
+look chosen
+layer_drag - 0
+  current: row 0 column 0 scene level  object Col1 sheet top
+  selection: columns 0
+layer_drag - 0 1 2
+  current: row 0 column 2 scene level  object Col3 sheet top
+  file a0c08e1e
+  history: 4 of 4 13 Move Columns
+  selection: columns 2
+  top col 00: type 0 | A.1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3 (current), eye on, lock off, ColorCardFx
+  line 88: column 2, eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, Col1
+undo
+  current: row 0 column 0 scene level  object Col1 sheet top
+  file b848f2e5
+  history: 3 of 4 0 Create Level C at Column 4
+  selection: columns 0
+  top col 00: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 01: type 0 | A.1
+  top col 02: type 0 | B.1
+redo
+  current: row 0 column 2 scene level  object Col3 sheet top
+  file a0c08e1e
+  history: 4 of 4 13 Move Columns
+  selection: columns 2
+  top col 00: type 0 | A.1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+layer_drag - 1
+  current: row 0 column 1 scene level B object Col2 sheet top
+  selection: columns 1
+layer_drag c 2
+  current: row 0 column 2 scene level  object Col3 sheet top
+  selection: columns 1 2
+layer_drag - 2 3
+  current: row 0 column 3 scene level  object Col4 sheet top
+  file 10797c5a
+  history: 5 of 5 13 Move Columns
+  selection: columns 2 3
+  top col 01: type 0 | C.1
+  top col 02: type 0 | B.1
+  top col 03: type 3 | .1 .1 .1 .1 .1 .1 .1
+undo
+  current: row 0 column 2 scene level  object Col3 sheet top
+  file a0c08e1e
+  history: 4 of 5 13 Move Columns
+  selection: columns 1 2
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+layer_drag - 1 2 1
+  current: row 0 column 1 scene level B object Col2 sheet top
+layer_drag - 3 0 -3
+  current: row 0 column 0 scene level C object Col1 sheet top
+  file 65fd3fa6
+  history: 5 of 5 13 Move Columns
+  selection: columns 0
+  top col 00: type 0 | C.1
+  top col 01: type 0 | A.1
+  top col 02: type 0 | B.1
+  top col 03: type 3 | .1 .1 .1 .1 .1 .1 .1
+undo
+  current: row 0 column 3 scene level C object Col4 sheet top
+  file a0c08e1e
+  history: 4 of 5 13 Move Columns
+  selection: columns 3
+  top col 00: type 0 | A.1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+layer_twice 1
+  current: row 0 column 1 scene level B object Col2 sheet top
+  selection: columns 1
+look naming
+says Layer Name
+  returned Col2
+type Layer Name=线稿
+  returned no such control
+  file 662bfff0
+  history: 5 of 5 0 Rename Object Col2 : Col2 -> 线稿
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, ColorCardFx
+  line 88: column 2 (current), eye on, lock off, 线稿
+  line 110: column 1, eye on, lock off, Col1
+undo
+  file a0c08e1e
+  history: 4 of 5 13 Move Columns
+redo
+  file 662bfff0
+  history: 5 of 5 0 Rename Object Col2 : Col2 -> 线稿
+layer_twice 1
+type Layer Name=nothing of this^[
+  returned no such control
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, ColorCardFx
+  line 88: column 2 (current), eye on, lock off, 线稿
+  line 110: column 1, eye on, lock off, Col1
+layer_twice 1
+type Layer Name=
+  returned no such control
+  file a0c08e1e
+  history: 6 of 6 0 Rename Object Col2 : 线稿 -> 
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, ColorCardFx
+  line 88: column 2 (current), eye on, lock off, Col2
+  line 110: column 1, eye on, lock off, Col1
+undo
+  file 662bfff0
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+layer_twice 1
+layer_drag - 0
+  current: row 0 column 0 scene level A object Col1 sheet top
+  selection: columns 0
+hit Backspace -
+  - top col 04
+  current: row 0 column 0 scene level B object Col1 sheet top
+  file 73d8d1eb
+  history: 6 of 6 13 Delete Column :  Col1
+  selection: columns
+  top: columns 4 frames 7
+  top col 00: type 0 | B.1
+  top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 02: type 0 | C.1
+  top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2, eye on, lock off, ColorCardFx
+  line 110: column 1 (current), eye on, lock off, 线稿
+undo
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 662bfff0
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+  top: columns 5 frames 7
+  top col 00: type 0 | A.1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+  top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+layer_drag - 1
+  current: row 0 column 1 scene level B object Col2 sheet top
+  selection: columns 1
+layer_drag c 2
+  current: row 0 column 2 scene level  object Col3 sheet top
+  selection: columns 1 2
+layer_right 2
+  offers Delete, Rename, New Toonz Raster Level, New Vector Level, New Raster Level
+layer_drag c 2
+  selection: columns 1
+layer_right 0
+  offers Delete, Rename, New Toonz Raster Level, New Vector Level, New Raster Level
+  current: row 0 column 0 scene level A object Col1 sheet top
+  selection: columns 0
+menu Delete
+  - top col 04
+  current: row 0 column 0 scene level B object Col1 sheet top
+  file 73d8d1eb
+  history: 6 of 6 13 Delete Column :  Col1
+  selection: columns
+  top: columns 4 frames 7
+  top col 00: type 0 | B.1
+  top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 02: type 0 | C.1
+  top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+undo
+  current: row 0 column 0 scene level A object Col1 sheet top
+  file 662bfff0
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+  top: columns 5 frames 7
+  top col 00: type 0 | A.1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+  top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+layer_drag - 1
+  current: row 0 column 1 scene level B object Col2 sheet top
+  selection: columns 1
+hit Backspace -
+  - top col 04
+  current: row 0 column 1 scene level  object Col2 sheet top
+  file 6aac3140
+  history: 6 of 6 13 Delete Column :  Col2
+  selection: columns
+  top: columns 4 frames 7
+  top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 02: type 0 | C.1
+  top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2 (current), eye on, lock off, ColorCardFx
+  line 110: column 1, eye on, lock off, Col1
+undo
+  current: row 0 column 1 scene level B object Col2 sheet top
+  file 662bfff0
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+  top: columns 5 frames 7
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+  top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+expression 0 col2.y
+  file 2ef3ff6a
+layer_drag - 1
+  selection: columns 1
+reply Cancel
+menu Delete
+  ASKED Following parameters will lose reference in expressions: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
+menu Delete
+  ASKED Following parameters will lose reference in expressions: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
+  - top col 04
+  current: row 0 column 1 scene level  object Col2 sheet top
+  file 9182c5f5
+  history: 6 of 6 13 Delete Column :  Col2
+  selection: columns
+  top: columns 4 frames 7
+  top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 02: type 0 | C.1
+  top col 03: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye none, lock none, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, Col3
+  line 88: column 2 (current), eye on, lock off, ColorCardFx
+  line 110: column 1, eye on, lock off, Col1
+undo
+  current: row 0 column 1 scene level B object Col2 sheet top
+  file 2ef3ff6a
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+  top: columns 5 frames 7
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 03: type 0 | C.1
+  top col 04: type 0 | vec_styles.1 vec_styles.2 vec_styles.3 vec_styles.4 vec_styles.5 vec_styles.6 vec_styles.7
+reply Cancel
+layer_drag - 1 2
+  ASKED Expressions name columns by their numbers, which will change. When the scene is opened again, the expressions of the following parameters will refer to other columns: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
+  selection: columns 1
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, ColorCardFx
+  line 88: column 2 (current), eye on, lock off, 线稿
+  line 110: column 1, eye on, lock off, Col1
+layer_drag - 1 2
+  ASKED Expressions name columns by their numbers, which will change. When the scene is opened again, the expressions of the following parameters will refer to other columns: Col1 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
+  current: row 0 column 2 scene level B object Col3 sheet top
+  file b428cc39
+  history: 6 of 6 13 Move Columns
+  selection: columns 2
+  top col 01: type 3 | .1 .1 .1 .1 .1 .1 .1
+  top col 02: type 0 | B.1
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3 (current), eye on, lock off, 线稿
+  line 88: column 2, eye on, lock off, ColorCardFx
+  line 110: column 1, eye on, lock off, Col1
+undo
+  current: row 0 column 1 scene level B object Col2 sheet top
+  file 2ef3ff6a
+  history: 5 of 6 0 Rename Object Col2 : Col2 -> 线稿
+  selection: columns 1
+  top col 01: type 0 | B.1
+  top col 02: type 3 | .1 .1 .1 .1 .1 .1 .1
+expression 3 col2.y
+  file 3a7a1329
+layer_drag - 0
+  current: row 0 column 0 scene level A object Col1 sheet top
+  selection: columns 0
+reply Cancel
+menu Delete
+  ASKED Expressions name columns by their numbers, which will change. When the scene is opened again, the expressions of the following parameters will refer to other columns: Col4 Y Do you want to continue the operation anyway ? |  [Continue][Cancel]
+line
+  line: room for 68 frames, 6 layers; seen from frame 0 and 0 layers below the top
+  line 0: column 6, eye none, lock none, Col6
+  line 22: column 5, eye on, lock off, Col5
+  line 44: column 4, eye on, lock off, Col4
+  line 66: column 3, eye on, lock off, ColorCardFx
+  line 88: column 2, eye on, lock off, 线稿
+  line 110: column 1 (current), eye on, lock off, Col1
+cells_drag - 1,1
+  current: row 1 column 1 scene level B object Col2 sheet top
+  selection: cells 1,1-1,1
+layer_drag - 1
+  selection: columns 1
+cells_drag - 1,1
+  selection: cells 1,1-1,1
+hit Backspace -
+undo
+  file d0408d36
+  history: 4 of 6 13 Move Columns
+DONE

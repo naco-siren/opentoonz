@@ -1,0 +1,13 @@
+# the scene is played where there is no time to draw it, and where nobody sees it
+scene vector_styles
+slow 150
+keeps_up 2
+slow 0
+cover 1
+keeps_up 2
+# nor does it wait then for what will never be drawn
+slow 150
+keeps_up 2
+slow 0
+cover 0
+keeps_up 1

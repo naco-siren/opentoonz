@@ -1,0 +1,26 @@
+# strokes are copied and cut from one drawing, and pasted in another one and in an empty cell
+scene vector_basic
+current 1 0
+tool T_Selection
+press l - -140,-110 0,0 140,110
+do MI_Copy
+current 0 0
+do MI_Paste
+undo
+redo
+press l - 0,0 10,5 30,20
+undo
+current 8 0
+do MI_Paste
+undo
+redo
+current 1 0
+press l - -140,-110 0,0 140,110
+do MI_Cut
+undo
+redo
+current 3 0
+do MI_Paste
+do MI_Clear
+undo
+saveall reference_project/scenes/driven.tnz

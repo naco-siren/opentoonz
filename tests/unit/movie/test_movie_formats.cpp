@@ -47,8 +47,10 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QProcess>
 #include <QTemporaryDir>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -195,6 +197,95 @@ TEST_P(MovieFormat, WritesTheSameBytesAndReadsBack) {
     EXPECT_TRUE(samePixels(framesA[i], framesB[i]));
   }
 }
+
+namespace {
+
+const TPixel32 kColours[] = {{200, 30, 30},   {30, 160, 60},   {40, 60, 200},
+                             {240, 200, 40},  {128, 128, 128}, {230, 170, 140},
+                             {255, 255, 255}, {0, 0, 0}};
+const int kColoursLx = 640, kColoursLy = 360;
+
+std::string run(void (*program)(QProcess &, const QStringList &),
+                const QStringList &args) {
+  QProcess process;
+  program(process, args);
+  if (!process.waitForFinished(60000)) return "it does not end";
+  return (process.readAllStandardOutput() + process.readAllStandardError())
+      .toStdString();
+}
+
+// How far the middle of each patch is from what was written
+int farthest(const uchar *data, int wrap, int bytes, int r, int g, int b) {
+  int d = 0;
+  for (int k = 0; k < 8; ++k) {
+    const uchar *p = data + kColoursLy / 2 * wrap + (80 * k + 40) * bytes;
+    d              = std::max({d, std::abs(p[r] - kColours[k].r),
+                               std::abs(p[g] - kColours[k].g),
+                               std::abs(p[b] - kColours[k].b)});
+  }
+  return d;
+}
+
+class MovieColours : public testing::TestWithParam<const char *> {};
+
+}  // namespace
+
+// The colours are those of HD, converted so and said so (known issue 228: mp4
+// and mov were converted as those of SD and did not say, and players showed
+// (200, 30, 30) as (212, 45, 27)).
+TEST_P(MovieColours, AreThoseOfHD) {
+  if (!ffmpegReady()) GTEST_SKIP() << "no ffmpeg on this machine";
+  const std::string ext = GetParam();
+  const TFilePath path  = makeScratchDir("colours_" + ext) + ("c." + ext);
+  {
+    TRaster32P ras(kColoursLx, kColoursLy);
+    ras->lock();
+    for (int y = 0; y < kColoursLy; ++y)
+      for (int x = 0; x < kColoursLx; ++x) ras->pixels(y)[x] = kColours[x / 80];
+    ras->unlock();
+    TLevelWriterP writer(path);
+    ASSERT_TRUE(writer);
+    writer->setFrameRate(24);
+    for (int f = 1; f <= 6; ++f)
+      writer->getFrameWriter(TFrameId(f))->save(TRasterImageP(ras));
+  }
+
+  const std::string said =
+      run(ThirdParty::runFFprobe,
+          {"-v", "error", "-select_streams", "v", "-show_entries",
+           "stream=color_range,color_space,color_transfer,color_primaries",
+           "-of", "default=nw=1", path.getQString()});
+  for (const char *s : {"color_range=tv", "color_space=bt709",
+                        "color_transfer=bt709", "color_primaries=bt709"})
+    EXPECT_NE(said.find(s), std::string::npos) << s << " is not in\n" << said;
+
+  // as a player that does not look at that takes it
+  const TFilePath raw = path.withType("rgb");
+  const std::string errors =
+      run(ThirdParty::runFFmpeg,
+          {"-v", "error", "-y", "-i", path.getQString(), "-frames:v", "1",
+           "-vf", "scale=in_color_matrix=bt709:in_range=tv", "-pix_fmt",
+           "rgb24", "-f", "rawvideo", raw.getQString()});
+  const std::string data = readBytes(raw);
+  ASSERT_EQ(data.size(), std::size_t(kColoursLx * kColoursLy * 3)) << errors;
+  EXPECT_LE(farthest(reinterpret_cast<const uchar *>(data.data()),
+                     kColoursLx * 3, 3, 0, 1, 2),
+            4);
+
+  // and as our own reader does
+  const std::vector<TRaster32P> frames = readFrames(path);
+  ASSERT_FALSE(frames.empty());
+  ASSERT_TRUE(frames[0]);
+  for (int k = 0; k < 8; ++k) {
+    const TPixel32 p = frames[0]->pixels(kColoursLy / 2)[80 * k + 40];
+    EXPECT_NEAR(p.r, kColours[k].r, 4) << "patch " << k;
+    EXPECT_NEAR(p.g, kColours[k].g, 4) << "patch " << k;
+    EXPECT_NEAR(p.b, kColours[k].b, 4) << "patch " << k;
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(Ffmpeg, MovieColours,
+                         testing::Values("mp4", "webm", "mov"));
 
 INSTANTIATE_TEST_SUITE_P(Ffmpeg, MovieFormat,
                          testing::Values("gif", "mp4", "webm", "apng", "mov"));

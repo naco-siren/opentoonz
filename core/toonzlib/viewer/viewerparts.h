@@ -8,7 +8,6 @@
 
 #include "toonz/viewer/viewerpicture.h"
 
-#include "toonz/onionskinmask.h"
 #include "toonz/sceneproperties.h"
 #include "toonz/stage.h"
 #include "toonz/stagevisitor.h"
@@ -116,12 +115,12 @@ public:
 inline void visitFrame(Stage::Visitor &visitor, ToonzScene *scene, int row,
                        const ViewerPicture::Options &options) {
   Stage::VisitArgs args;
-  args.m_scene = scene;
-  args.m_xsh   = scene->getXsheet();
-  args.m_row   = row;
-  args.m_col   = options.column;
-  const OnionSkinMask noOnionSkin;
-  args.m_osm = &noOnionSkin;
+  args.m_scene     = scene;
+  args.m_xsh       = scene->getXsheet();
+  args.m_row       = row;
+  args.m_col       = options.column;
+  args.m_osm       = &options.onionSkin;
+  args.m_isPlaying = options.isPlaying;
   Stage::visit(visitor, args);
 }
 

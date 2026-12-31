@@ -61,6 +61,25 @@ class RealSettings(unittest.TestCase):
         for f in (self.dir / "local/runs/native/stuff", "/private/tmp/nt_not_there/stuff", REPO / "stuff"):
             self.assertEqual(self.check(f).returncode, 0, f)
 
+    def test_a_home_that_stays(self):
+        """--home, where a program keeps what it looks for at its next start:
+        refused like a stuff folder, and before anything is made in it.
+        (That it stays is seen in tools/appdrive/cases_shell/recover.txt: these
+        tests run in a sandbox, in which no other can be made.)"""
+        (self.dir / "link").symlink_to(self.real)
+        inside = self.dir / "inside_home"
+        (inside / "Library").mkdir(parents=True)
+        (inside / "Library/Application Support").symlink_to(self.real.parent)
+        for home in (self.home / "Library", self.real, self.real / "recovery", self.dir / "link", inside,
+                     Path("/Applications/OpenToonz/OpenToonz_stuff")):
+            r = self.run_with(sys.executable, REPO / "tools/sandbox/run_app.py", "--guard-only", "--home", home, "--",
+                              "/usr/bin/true")
+            self.assertEqual(r.returncode, 1, f"{home}: {r.stderr}")
+            self.assertIn("refused", r.stderr)
+            # (for the folder, not for a sandbox that cannot be made here)
+            self.assertNotIn("sandbox", r.stderr)
+        self.assertEqual(self.everything(self.home), self.before)
+
     def shell(self, local: Path) -> str:
         """tools/appkit/run.sh --fresh, which has to end before it does anything"""
         r = self.run_with("/bin/bash", REPO / "tools/appkit/run.sh", "--fresh", NEXTTOONZ_LOCAL=str(local))
@@ -71,11 +90,11 @@ class RealSettings(unittest.TestCase):
 
     def test_the_shells_script(self):
         self.assertIn("refused", self.shell(self.real))
-        for name in ("stuff", "reference_project"):
-            native = self.dir / name / "runs/native"
+        for name in ("stuff", "reference_project", "home"):
+            native = self.dir / f"local_{name}" / "runs/native"
             native.mkdir(parents=True)
             (native / name).symlink_to(self.real)
-            self.assertIn("链接", self.shell(self.dir / name))
+            self.assertIn("链接", self.shell(self.dir / f"local_{name}"))
             self.assertTrue((native / name).is_symlink())
         native = self.dir / "inside/runs/native"
         (native / "stuff").mkdir(parents=True)

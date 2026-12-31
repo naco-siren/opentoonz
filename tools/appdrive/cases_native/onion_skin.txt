@@ -1,0 +1,57 @@
+# the marks of the onion skin, on the ruler and in its menu
+scene raster_png_basic
+answer Do you want to=>Yes
+tool T_Brush
+newlevel vector v 1 8 1 1
+current 4 1
+ruler 0 Activate Onion Skin
+ruler 0 Deactivate Onion Skin
+ruler 0 Activate Onion Skin
+mark moving 6
+mark moving 7 9
+mark moving 3
+mark moving 8 6
+mark fixed 1
+mark fixed 6 7 10 8
+mark fixed 7 3
+mark moving 2 6
+mark moving 6 1
+mark fixed 0 -3
+current 6 1
+mark moving 3 5
+mark moving 5
+mark fixed 5 9 2
+opacity fixed 1 40
+opacity fixed 1 auto
+opacity fixed 1 100
+ruler 2 Extend Onion Skin To Scene
+undo
+redo
+ruler 2 Limit Onion Skin To Level
+current 2 1
+mark moving 5
+opacity moving 5 1
+opacity moving 5 77
+ruler 1 Deactivate Onion Skin
+mark moving 8
+mark fixed 9
+ruler 1 Deactivate Onion Skin
+mark fixed 9
+ruler 1 Deactivate Onion Skin
+ruler 1 Activate Onion Skin
+mark moving 1
+mark fixed 6
+ruler 1 Clear All Fixed Onion Skin Markers
+mark fixed 6 8
+ruler 1 Clear All Relative Onion Skin Markers
+mark moving 4 7
+ruler 1 Clear All Onion Skin Markers
+ruler 1 Activate Onion Skin
+pref onionSkin 0
+mark moving 7
+mark fixed 5
+pref onionSkin 1
+mark moving 7
+# from the current row, it is that which goes
+mark moving 7 9 3
+mark fixed 3 5 0 -2

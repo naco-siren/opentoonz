@@ -1,0 +1,113 @@
+# the cells of the timeline are changed: their upper edges, the tab, the menus, the keys
+scene vector_styles
+key Up -
+# made longer and shorter by the tab, upwards with the command key
+cells_drag - 1,1
+tab_drag end 3 5
+line
+undo
+cells_drag - 2,1
+tab_drag end 1
+undo
+cells_drag - 3,1
+tab_drag start 1
+undo
+# moved: into free frames, onto others, inserted, copied
+cells_drag - 5,1 6,1
+grip_drag - 5,1 8,1
+look edit_moved
+grip_drag - 8,1 2,1
+grip_drag s 8,1 1,1
+undo
+grip_drag ca 8,1 12,1
+grip_drag a 12,1 3,1
+undo
+undo
+undo
+# not onto what can only be looked at, nor from there
+grip_drag - 2,1 2,0
+grip_drag - 2,0 5,0
+cells_drag - 0,0
+menu Delete
+menu Reframe on 2's
+right 1,0
+# the menus
+cells_drag - 0,1 2,1
+right 0,1
+right 20,3
+cells_drag - 0,1 2,1
+menu Reframe on 2's
+menu Reframe on 3's
+menu Increase Step
+menu Decrease Step
+undo
+undo
+undo
+undo
+cells_drag - 0,1 1,1
+menu Copy
+cells_drag - 3,1
+menu Paste Insert
+look edit_pasted
+undo
+menu Cut
+menu Paste Insert
+cells_drag - 2,1
+menu Paste Insert
+undo
+undo
+# the keys, on the canvas
+cells_drag - 1,1
+hit Del -
+undo
+cells_drag - 1,1
+hit Backspace -
+undo
+cells_drag - 1,1
+key ' -
+key ; -
+cells_drag - 6,1
+hit D -
+undo
+cells_drag - 6,1
+hit D a
+undo
+undo
+# keys that are typed in a field are not for the cells
+cells_drag - 1,1
+field Size Max
+hit Right -
+hit Backspace -
+hit D -
+hit X c
+hit Return -
+says Size Max
+hit Backspace -
+undo
+# what is selected on the canvas instead: that is what goes
+tool T_Selection
+press l - -440,150 -200,80 0,20 0,20
+menu Delete
+undo
+press l - -440,150 -200,80 0,20 0,20
+hit Backspace -
+undo
+menu Reframe on 2's
+cells_drag - 2,1
+menu Reframe on 2's
+menu Insert
+# from a layer without a drawing, where the tool is another one
+current 0 2
+press l - -100,-300 100,300
+cells_drag - 4,1 5,1
+menu Delete
+undo
+undo
+current 6 1
+current 9 1
+cells_drag - 3,1
+current 9 1
+tab_drag end 4 5
+undo
+look edit_end
+saveall reference_project/scenes/driven.tnz

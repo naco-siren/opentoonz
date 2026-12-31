@@ -9,6 +9,8 @@
 #include "toonzlib_test_env.h"
 
 #include "tcanvasutil.h"
+#include "tdoublekeyframe.h"
+#include "tdoubleparam.h"
 #include "tpalette.h"
 #include "tparallel.h"
 #include "tpixelutils.h"
@@ -45,6 +47,7 @@ public:
   ViewerPicture::Options &m_options;
   std::vector<TXshSimpleLevel *> m_levels;
   int m_column = 0;  // the one that is worked on
+  int m_row    = 0;  // the one that is looked at
 
   SceneAtRandom(std::unique_ptr<ToonzScene> &scene,
                 ViewerPicture::Options &options)
@@ -110,9 +113,15 @@ public:
     for (int i = 0; i < 6; ++i) paint(int(m_levels.size()) - 1);
   }
 
+  // The drawing of the level that is seen in its column now
+  TFrameId shownIn(int column) const {
+    const TXshCell &cell = m_scene->getXsheet()->getCell(m_row, column);
+    return cell.isEmpty() ? TFrameId(1) : cell.getFrameId();
+  }
+
   // A patch of the image, whose rectangle in the scene is returned.
   TRectD paint(int column) {
-    const TImageP image = m_levels[column]->getFrame(TFrameId(1), true);
+    const TImageP image = m_levels[column]->getFrame(shownIn(column), true);
     if (const TVectorImageP vi = image) {
       if (whole(2) && vi->getStrokeCount() > 4) {
         TStroke *s        = vi->getStroke(whole(vi->getStrokeCount()));
@@ -149,7 +158,7 @@ public:
 
   TAffine placement(int column) {
     return m_scene->getXsheet()->getPlacement(TStageObjectId::ColumnId(column),
-                                              0);
+                                              m_row);
   }
 
   // Of the scene that is there, all other columns; and a view of it.
@@ -206,9 +215,9 @@ public:
       // as a tool: it says which image it is on, and mostly where
       TRectD where = paint(column);
       changes.image =
-          m_levels[column]->getFrame(TFrameId(1), false).getPointer();
+          m_levels[column]->getFrame(shownIn(column), false).getPointer();
       if (whole(3)) {
-        if (!TVectorImageP(m_levels[column]->getFrame(TFrameId(1), false)))
+        if (!TVectorImageP(m_levels[column]->getFrame(shownIn(column), false)))
           where = where.enlarge(1);
         changes.where    = placement(column) * where;
         m_options.column = column;
@@ -283,6 +292,77 @@ public:
     }
     said = what;
     return kind;
+  }
+
+  // Other frames, and marks for the onion skin. Not part of make(), nor of
+  // change(): what a seed does without them stays what it was.
+  static const int c_rows = 7;
+  void addFrames() {
+    TXsheet *xsh = m_scene->getXsheet();
+    for (int column = 0; column < (int)m_levels.size(); ++column) {
+      TXshSimpleLevel *sl = m_levels[column];
+      for (int f = 2; f <= 4; ++f) {
+        const TImageP image = sl->getFrame(TFrameId(1), false)->cloneImage();
+        if (sl->getPalette()) image->setPalette(sl->getPalette());
+        sl->setFrame(TFrameId(f), image);
+      }
+      // held for a while, some rows empty; one column that holds all along
+      for (int row = 1; row < c_rows; ++row) {
+        const int f = column == 2 ? 1 : 1 + (row / (1 + column % 3)) % 4;
+        if (whole(8) || column == 2)
+          xsh->setCell(row, column, TXshCell(sl, TFrameId(f)));
+      }
+      if (column % 3 == 2) {  // not at the same place in every frame
+        TStageObject *object =
+            xsh->getStageObject(TStageObjectId::ColumnId(column));
+        object->getParam(TStageObject::T_Y)->setKeyframe(TDoubleKeyframe(0, 0));
+        object->getParam(TStageObject::T_Y)
+            ->setKeyframe(TDoubleKeyframe(c_rows - 1, real(-1, 1)));
+      }
+    }
+    xsh->updateFrameCount();
+    for (int column = 0; column < (int)m_levels.size(); ++column)
+      for (m_row = c_rows - 1; m_row > 0; --m_row) paint(column);
+  }
+
+  // The marks, or the row. The levels are as they were.
+  std::string changeMarks() {
+    OnionSkinMask &mask = m_options.onionSkin;
+    const int by        = whole(9) - 4;
+    switch (whole(9)) {
+    case 0:
+      mask.enable(!mask.isEnabled());
+      return "onion skin on or off";
+    case 1:
+      mask.setIsWholeScene(!mask.isWholeScene());
+      return "of all columns or one";
+    case 2:
+      mask.setFos(whole(c_rows + 2), whole(3));
+      return "a fixed mark";
+    case 3:
+      if (mask.getFosCount())
+        mask.setFosOpacity(mask.getFos(whole(mask.getFosCount())),
+                           whole(4) ? real(0, 1) : -1);
+      return "how much of a fixed one";
+    case 4:
+      if (mask.getMosCount())
+        mask.setMosOpacity(mask.getMos(whole(mask.getMosCount())),
+                           whole(4) ? real(0, 1) : -1);
+      return "how much of one";
+    case 5:
+      m_options.column = whole(m_levels.size());
+      return "another column";
+    case 6:
+      m_row = whole(c_rows);
+      return "another row";
+    case 7:
+      m_options.isPlaying = !m_options.isPlaying;
+      return "playing or not";
+    default:
+      mask.enable(true);
+      if (by) mask.setMos(by, whole(3));
+      return "a mark";
+    }
   }
 };
 

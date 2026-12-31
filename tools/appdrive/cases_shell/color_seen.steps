@@ -1,0 +1,11 @@
+# how long until the drawing has a new colour on the screen, while the colour is dragged: run.sh steps
+scene stage_showcase
+pref levelType vector
+current 0 19
+tool T_Brush
+stroke 300 40
+seen color 0 61
+pref levelType toonz
+current 0 20
+stroke 300 40
+seen color 0 61

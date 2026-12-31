@@ -13,6 +13,9 @@
 #include "tvectorrasterizer.h"
 #include "toonz/tcamera.h"
 #include "toonz/toonzscene.h"
+#include "toonz/txshcell.h"
+#include "toonz/txsheet.h"
+#include "toonz/txshsimplelevel.h"
 #include "toonz/viewer/viewerpicture.h"
 
 #include <cstdio>
@@ -113,6 +116,59 @@ TEST_P(ViewerPictures, TheSceneIsTheCameraStands) {
     for (int x = 0; x < size.lx; ++x)
       differing += expected->pixels(y)[x] != viewer->pixels(y)[x];
   EXPECT_EQ(differing, 0);
+}
+
+// Other frames shine through, under the one that is there: only where they
+// are drawn is anything different, and it is without them once they are off.
+TEST_P(ViewerPictures, OtherFramesShineThrough) {
+  ASSERT_GT(m_scene->getFrameCount(), 0);
+  // a column with one drawing is followed by another
+  TXsheet *xsh = m_scene->getXsheet();
+  int column   = 0;
+  while (column < xsh->getColumnCount() &&
+         !xsh->getCell(0, column).getSimpleLevel())
+    ++column;
+  TXshSimpleLevel *sl = xsh->getCell(0, column).getSimpleLevel();
+  ASSERT_TRUE(sl);
+  xsh->insertCells(0, column, 1);  // the first row is empty now
+
+  ViewerPicture::Options options;
+  options.table = options.camera = false;
+  options.column                 = column;
+  const TRaster32P bare          = draw(1, TPointD(), options);
+  options.onionSkin.setMos(1, true);
+  const TRaster32P off = draw(1, TPointD(), options);
+  options.onionSkin.enable(true);
+  const TRaster32P on = draw(1, TPointD(), options);
+  options.onionSkin.setMosOpacity(1, 1);
+  const TRaster32P whole = draw(1, TPointD(), options);
+  options.onionSkin.setMosOpacity(1, 0);
+  const TRaster32P none = draw(1, TPointD(), options);
+  options.onionSkin.setMosOpacity(1, -1);
+  options.column         = column + 1;
+  const TRaster32P other = draw(1, TPointD(), options);
+  options.onionSkin.setIsWholeScene(true);
+  const TRaster32P all = draw(1, TPointD(), options);
+  const auto differing = [](const TRaster32P &a, const TRaster32P &b) {
+    int n = 0;
+    for (int y = 0; y < a->getLy(); ++y)
+      for (int x = 0; x < a->getLx(); ++x)
+        n += a->pixels(y)[x] != b->pixels(y)[x];
+    return n;
+  };
+  EXPECT_EQ(differing(bare, off), 0);
+  EXPECT_GT(differing(bare, on), 100);
+  EXPECT_GT(differing(on, whole), 100);
+  EXPECT_EQ(differing(bare, none), 0);
+  EXPECT_EQ(differing(bare, other), 0);
+  EXPECT_GT(differing(bare, all), 100);
+
+  // and in 3D
+  options.column        = column;
+  options.in3d          = true;
+  const TRaster32P on3d = draw(1, TPointD(), options);
+  options.onionSkin.enable(false);
+  EXPECT_GT(differing(draw(1, TPointD(), options), on3d), 100);
 }
 
 INSTANTIATE_TEST_SUITE_P(BasicScenes, ViewerPictures,
