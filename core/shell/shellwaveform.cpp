@@ -123,7 +123,9 @@ void ShellWaveforms::goOn() {
           std::make_shared<ShellWaveform>(work->track, &work->isCancelled);
       work->isDone = true;
       TThread::mainThreadDispatcher()->post([this, alive] {
-        if (alive.expired()) return;
+        // (in a program without a dispatcher this is still the other thread,
+        // which cannot wait for itself: finish() takes it then)
+        if (alive.expired() || !TThread::isMainThread()) return;
         goOn();
         if (m_ready) m_ready();
       });

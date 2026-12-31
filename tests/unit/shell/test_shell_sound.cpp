@@ -20,6 +20,7 @@
 #include "toutputproperties.h"
 
 #include "tsound_io.h"
+#include "tthreadmessage.h"
 
 #include <cmath>
 #include <deque>
@@ -642,4 +643,22 @@ TEST(ShellWaveforms, AreCountedElsewhereAndKept) {
   all.clean();
   EXPECT_EQ(its, all.of(a));
   was->release();
+}
+
+// A program that has no dispatcher runs what is posted on the thread that
+// posts it, as the tests on Linux do
+TEST(ShellWaveforms, WithoutADispatcher) {
+  TMainThreadDispatcher *was = TThread::mainThreadDispatcher();
+  TThread::setMainThreadDispatcher(nullptr);
+  int ready = 0;
+  {
+    ShellWaveforms all([&] { ++ready; });
+    TSoundTrackP a = counting(20000), b = counting(5000);
+    all.of(a);
+    all.of(b);
+    all.finish();
+    EXPECT_TRUE(all.of(a) && all.of(b));
+    EXPECT_EQ(0, ready);
+  }
+  TThread::setMainThreadDispatcher(was);
 }
