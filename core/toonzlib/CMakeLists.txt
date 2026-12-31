@@ -11,6 +11,7 @@ set(HEADERS
     include/toonz/tcenterlinevectorizer.h
     include/toonz/txshlevel.h
     include/toonz/txshsimplelevel.h
+    include/toonz/soundmix.h
     include/toonz/txshsoundcolumn.h
     include/toonz/palettecontrollercore.h
     include/toonz/tcolumnhandlecore.h
@@ -311,6 +312,7 @@ set(SOURCES
     txshpalettecolumn.cpp
     txshpalettelevel.cpp
     txshsimplelevel.cpp
+    soundmix.cpp
     txshsoundcolumn.cpp
     txshsoundlevel.cpp
     txshsoundtextcolumn.cpp

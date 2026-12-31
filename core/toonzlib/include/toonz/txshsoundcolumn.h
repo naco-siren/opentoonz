@@ -198,6 +198,9 @@ when the user play a single level and hence the audio behind..*/
   void play(int currentFrame = 0);
   void stop();
 
+  //! One after the other, in the order of their rows; nullptr past the last.
+  ColumnLevel *getColumnLevel(int index);
+
   bool isPlaying() const;
 
   void scrub(int fromFrame, int toFrame);
@@ -226,7 +229,6 @@ protected:
   void removeColumnLevel(ColumnLevel *columnLevel);
 
   ColumnLevel *getColumnLevelByFrame(int frame) const;
-  ColumnLevel *getColumnLevel(int index);
   int getColumnLevelIndex(ColumnLevel *ss) const;
   void clear();
 

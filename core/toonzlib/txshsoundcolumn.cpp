@@ -2,6 +2,7 @@
 
 #include "toonz/txshsoundcolumn.h"
 #include "toonz/levelset.h"
+#include "toonz/soundmix.h"
 #include "toonz/txsheet.h"
 #include "toonz/toonzscene.h"
 #include "toonz/tproject.h"
@@ -143,6 +144,19 @@ namespace {
 
 bool lessThan(const ColumnLevel *s1, const ColumnLevel *s2) {
   return s1->getVisibleStartFrame() < s2->getVisibleStartFrame();
+}
+
+//-----------------------------------------------------------------------------
+
+TSoundTrackFormat playable(TSoundTrackFormat format, bool forDevice) {
+#ifdef _WIN32
+  if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
+#else
+  // to play it: the default output device's format nearest to this one
+  // (decision Q17-D); without a service, the format itself
+  if (forDevice) format = TSoundOutputDevice::nearestDeviceFormat(format);
+#endif
+  return format;
 }
 
 //-----------------------------------------------------------------------------
@@ -988,73 +1002,8 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
     format.m_sampleType   = TSound::INT;
   }
 
-#ifdef _WIN32
-  if (format.m_sampleRate > 48000) format.m_sampleRate = 48000;
-#else
-  // to play it: the default output device's format nearest to this one
-  // (decision Q17-D); without a service, the format itself
-  if (forDevice) format = TSoundOutputDevice::nearestDeviceFormat(format);
-#endif
-  // Create the soundTrack
-  double samplePerFrame = format.m_sampleRate / fps;
-
-  // In seconds
-  double duration = double(toFrame - fromFrame) / fps;
-
-  // Seconds to Sample  (it is more accurate than using sampleCount
-  double dsamp = duration * format.m_sampleRate;
-  TINT32 lsamp = (TINT32)dsamp;
-  if ((double)lsamp < dsamp - TConsts::epsilon) lsamp++;
-
-  TSoundTrackP overallSoundTrack;
-
-  try {
-    overallSoundTrack = TSoundTrack::create(format, lsamp);
-  } catch (TSoundDeviceException &) {
-  }
-
-  // Blank the whole track
-  overallSoundTrack->blank(0, lsamp);
-
-  if (levelsCount == 0) return overallSoundTrack;
-
-  for (int i = 0; i < levelsCount; i++) {
-    ColumnLevel *l             = m_levels.at(i);
-    TXshSoundLevel *soundLevel = l->getSoundLevel();
-
-    // Check if the soundtrack is inside the frame Range.
-    int levelStartFrame = l->getStartFrame() + l->getStartOffset();
-    int levelEndFrame   = levelStartFrame + soundLevel->getFrameCount() -
-                        l->getStartOffset() - l->getEndOffset();
-    // If the soundSequence is completely before fromFrame I will skip it
-    if ((levelStartFrame < fromFrame && levelEndFrame < fromFrame)) continue;
-    // If the soundSequence is after toFrame I don't check the others (that
-    // comes later..)
-    if ((levelStartFrame > toFrame && levelEndFrame > toFrame)) break;
-
-    // Extract the right soundTrack (using the offsets)
-    // (pay attention to convert it before)
-    TSoundTrackP s = soundLevel->getSoundTrack();
-    if (!s) continue;
-    TSoundTrackP soundTrack = TSop::convert(s, format);
-
-    int s0delta = 0;
-    if (fromFrame > levelStartFrame) s0delta = fromFrame - levelStartFrame;
-
-    int s0 = (l->getStartOffset() + s0delta) * samplePerFrame;
-
-    int s1delta = 0;
-    if (toFrame < levelEndFrame) s1delta = levelEndFrame - toFrame;
-    int s1 = (soundLevel->getFrameCount() - l->getEndOffset() - s1delta) *
-             samplePerFrame;
-
-    if (s1 > 0 && s1 >= s0) {
-      soundTrack = soundTrack->extract(s0, s1);
-      overallSoundTrack->copy(
-          soundTrack, int((levelStartFrame - fromFrame) * samplePerFrame));
-    }
-  }
-  return overallSoundTrack;
+  return SoundMix::mixPieces(SoundMix::columnOf(*this).pieces, fromFrame,
+                             toFrame, fps, playable(format, forDevice));
 }
 
 //-----------------------------------------------------------------------------
@@ -1062,12 +1011,7 @@ TSoundTrackP TXshSoundColumn::getOverallSoundTrack(int fromFrame, int toFrame,
 TSoundTrackP TXshSoundColumn::mixingTogether(
     const std::vector<TXshSoundColumn *> &vect, int fromFrame, int toFrame,
     double fps, bool forDevice) {
-  int offset       = 0xffff;
-  long sampleCount = 0;
-  std::vector<TSoundTrackP> tracks;
   TSoundTrackP mix;
-
-  int size = vect.size(), i = 0;
 
   ColumnLevel *l = vect[0]->getColumnLevel(0);
   if (!l)        // May happen if the sound level is not
@@ -1083,39 +1027,13 @@ TSoundTrackP TXshSoundColumn::mixingTogether(
   if (!soundLevel->getSoundTrack()) return mix;
   TSoundTrackFormat format = soundLevel->getSoundTrack()->getFormat();
 
-  TXshSoundColumn *c = 0;
-  int j;
-  for (j = 0; j < size; ++j) {
-    TXshSoundColumn *oldC = c;
-    c                     = vect[j];
-    if (j == 0) {
-      mix = c->getOverallSoundTrack(fromFrame, toFrame, fps, format, forDevice);
-      TSoundTrackP mixedTrack =
-          TSoundTrack::create(mix->getFormat(), mix->getSampleCount());
-      mix = TSop::mix(mixedTrack, mix, 1.0, c->getVolume());
-      continue;
-    }
-    assert(oldC);
-    if (c->getVolume() == 0 || c->isEmpty()) {
-      c = oldC;
-      continue;
-    }
-    mix =
-        TSop::mix(mix,
-                  c->getOverallSoundTrack(fromFrame, toFrame, fps, format,
-                                          forDevice),
-                  1.0, c->getVolume());
-  }
-
-  // Per ora perche mov vuole solo 16 bit
-  TSoundTrackFormat fmt = mix->getFormat();
-  if (fmt.m_bitPerSample == 8) {
-    fmt.m_bitPerSample = 16;
-    fmt.m_sampleType   = TSound::INT;
-    // 8-bits signed don't play on windows
-    mix = TSop::convert(mix, fmt);
-  }
-  return mix;
+  SoundMix all;
+  all.fromFrame = fromFrame;
+  all.toFrame   = toFrame;
+  all.frameRate = fps;
+  all.format    = playable(format, forDevice);
+  for (TXshSoundColumn *c : vect) all.columns.push_back(SoundMix::columnOf(*c));
+  return all.mix();
 }
 
 PERSIST_IDENTIFIER(TXshSoundColumn, "soundColumn")
