@@ -7,6 +7,7 @@ add_executable(nexttoonz_shell_tests
     shell_test_env.h
     test_shell_commands.cpp
     test_shell_document.cpp
+    test_shell_import.cpp
     test_shell_layers.cpp
     test_shell_recovery.cpp
     test_shell_scene_settings.cpp

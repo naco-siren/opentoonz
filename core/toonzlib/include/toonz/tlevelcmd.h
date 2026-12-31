@@ -84,6 +84,12 @@ struct TLevelExposure {
   bool isFileThere = true;
 };
 
+//! Whether the column can take \p count cells of a level from \p row on (type:
+//! PLI_XSHLEVEL, ...) without another column: it is of that kind, not locked,
+//! and they are empty.
+DVAPI bool hasRoom(int row, int col, int count, int levelType,
+                   const TXsheetCmdContext &ctx);
+
 //! Before \p count cells from \p row on are inserted for a level (type:
 //! PLI_XSHLEVEL, ...): takes that many empty ones away from the column, so
 //! that what comes after them stays where it is. If there is something in

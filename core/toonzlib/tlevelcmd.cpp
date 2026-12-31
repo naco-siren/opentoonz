@@ -542,22 +542,30 @@ TCmdResult TLevelCmd::createLevel(const TNewLevel &params,
 
 //-----------------------------------------------------------------------------
 
+bool TLevelCmd::hasRoom(int row, int col, int count, int levelType,
+                        const TXsheetCmdContext &ctx) {
+  if (col < 0) return false;
+  TXsheet *xsh       = ctx.scene->getScene()->getXsheet();
+  TXshColumn *column = xsh->getColumn(col);
+  if (!column) return true;
+  bool isRoom =
+      !column->isLocked() &&
+      (column->isEmpty() ||
+       column->getColumnType() == TXshColumn::toColumnType(levelType));
+  for (int r = row; isRoom && r < row + count; ++r)
+    isRoom = xsh->getCell(r, col).isEmpty();
+  return isRoom;
+}
+
+//-----------------------------------------------------------------------------
+
 bool TLevelCmd::makeRoom(int row, int &col, int count, int levelType,
                          const TXsheetCmdContext &ctx) {
   TXsheet *xsh = ctx.scene->getScene()->getXsheet();
-  if (TXshColumn *column = col >= 0 ? xsh->getColumn(col) : nullptr) {
-    bool isRoom =
-        !column->isLocked() &&
-        (column->isEmpty() ||
-         column->getColumnType() == TXshColumn::toColumnType(levelType));
-    for (int r = row; isRoom && r < row + count; ++r)
-      isRoom = xsh->getCell(r, col).isEmpty();
-    if (isRoom) {
-      xsh->removeCells(row, col, count);
-      return false;
-    }
-  } else if (col >= 0)
+  if (hasRoom(row, col, count, levelType, ctx)) {
+    if (xsh->getColumn(col)) xsh->removeCells(row, col, count);
     return false;
+  }
   ++col;
   ctx.column->setColumnIndex(col);
   xsh->insertColumn(col);

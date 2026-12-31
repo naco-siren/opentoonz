@@ -8,6 +8,7 @@ set(HEADERS
     include/shell/shellcolumnselection.h
     include/shell/shellcommands.h
     include/shell/shelldocument.h
+    include/shell/shellimport.h
     include/shell/shelllayers.h
     include/shell/shellonionskin.h
     include/shell/shellpalette.h
@@ -25,6 +26,7 @@ set(SOURCES
     shellcolumnselection.cpp
     shellcommands.cpp
     shelldocument.cpp
+    shellimport.cpp
     shelllayers.cpp
     shellonionskin.cpp
     shellpalette.cpp
