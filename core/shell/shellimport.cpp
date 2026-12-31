@@ -588,7 +588,8 @@ void ShellImport::Imp::copyAll() {
         // a picture that cannot be read would be an empty cell
         bool isGood = false;
         try {
-          const TImageInfo *info = TImageReaderP(file.second)->getImageInfo();
+          const TImageReaderP reader(file.second);  // (the info is its)
+          const TImageInfo *info = reader->getImageInfo();
           isGood                 = info && info->m_lx > 0 && info->m_ly > 0;
         } catch (...) {
         }
