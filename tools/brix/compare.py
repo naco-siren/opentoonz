@@ -35,10 +35,12 @@ def said(f: Path) -> bytes:
 AROUND = 8  # levels of 255
 PALETTE = 231  # the width of the palette and its line, right of the canvas
 STATUS = 24  # the height of the status bar below the canvas (one pixel to a point)
+TIMELINE = 182  # the height of the timeline between them, since section 9.11
 
 
 def canvas(picture: np.ndarray, view: tuple[int, int]) -> np.ndarray:
     bottom = picture.shape[0] - STATUS
+    bottom -= TIMELINE if bottom - view[1] > TIMELINE else 0
     left = picture.shape[1] - view[0]  # the panels are left of it and above,
     left -= PALETTE if left > PALETTE else 0  # and since step 3b right of it
     return picture[bottom - view[1] + 1:bottom, left:left + view[0]]
