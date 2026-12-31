@@ -87,6 +87,22 @@ tools/brix/run.sh cases both qt      # 合并之前：再加上 Qt 应用的，�
 - 不向系统发键盘鼠标事件，驱动把事件交给应用自己。只有 `cases_shell/panels.txt` 要应用在最前面，**那半分钟会抢焦点**。
 - 窗口的截图两边不一样高：标题栏在 macOS 12 是 28 点，在 26 是 32 点，所以只比画布；最上面一行不比，macOS 12 的分隔线画在它上面。
 
+### 排障：显示器没了
+
+`run.sh` 开头写 `display: NONE`，或者 `system_profiler SPDisplaysDataType` 里没有 `Resolution` 时，先看是谁断的（只读）：
+
+```bash
+ssh brix '/usr/bin/log show --style compact --last 1d --predicate "process == \"kernel\" AND sender == \"AppleIntelBDWGraphicsFramebuffer\" AND (eventMessage CONTAINS \"unplugged\" OR eventMessage CONTAINS \"Hot plug\")"'
+```
+
+- 有 `Display unplugged from port1`，后面没有 `Hot plug on port1`：信号是在接口上断的，也就是电视、线或转接头那一头，不是 macOS 关的屏。去看电视的电源和输入源；从这边 ssh 过去没有办法把它叫回来。
+- 没有这样的记录，而 `pmset -g log` 里有 `Display is turned off`：是 macOS 关的屏。
+- zsh 里 `log` 是内建命令，要写全 `/usr/bin/log`。
+
+2026-12-29 晚上那次是第一种。显卡驱动记的是：23:11:47 断开，2 秒后接回；23:22:00 又断开，5 秒后接回，这一次电视报的模式变成了 1280×720（别的几次没有这样的记录）；23:22:30 再断开，一直到 12-30 18:35:02 才接回。主机上的电源键是 18:35:17 按下的，比信号回来晚 15 秒，所以让它回来的不是那个键。断开时机器几乎空着（负载不到 1.3），也没有睡眠或关屏的记录。12-28 开机到那时，同样的短暂断开还有 6 次，都在 1 到 3 秒内自己接回。
+
+日志到此为止：它分不出电视自己待机、线接触不良和电视那边换了输入源。
+
 ## iPad 模拟器
 
 iMac 上也不起模拟器（2026-12-28 起）。为模拟器编的东西照旧在 iMac 上编，拷到 `brix`，在我们自己的设备“NextToonz iPad”（iPad 第 9 代，iOS 15.0，就是我们说的最低系统）上跑。模拟器不开窗口，不碰桌面，那边有人在用也能跑。
