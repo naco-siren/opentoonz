@@ -7,4 +7,4 @@
 - `3_vertical.png`：从列表里选了竖屏，宽和高跟着变。
 - `4_after.png`：按了 OK，再用 “Fit to Window” 看全。画没有动，画框成了竖的。
 
-外观还可以改。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 10.8 节。
+外观就照这样（所有者，2026-12-30）。做法见 [`nexttoonz_native_shell_tools.md`](../../../nexttoonz_native_shell_tools.md) 10.8 节。

@@ -1506,6 +1506,8 @@ Qt 应用经 ffmpeg 写的 MP4，颜色按标清的办法（BT.601）换算，�
 
 （[截图](review/native_shell/step13/README.md)）
 
+**外观就照现在这样（所有者，2026-12-30，看过截图）。** 导出和导入的表单照同一个样式做。
+
 “File” 菜单的 “Scene Settings…”。`toonz/sources/appkit/ntscenesettings.mm`，能填什么、怎么改在 `core/shell/shellscenesettings.cpp`，以后 iPad 共用。
 
 - **尺寸**：列表里有 HD、4K UHD、竖屏 HD 和 1080 的正方形；宽和高也可以自己填，填的正好是其中一种时列表跟着变，否则写 Custom。每边 1 到 8192；打开的场景本来就更大的，不改就留着。
