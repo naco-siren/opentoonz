@@ -45,7 +45,7 @@ private:
   TSoundTrackP m_track;
   double m_scale = 0;  // 1 / the loudest
   // Each of these is of finest << (2 * level) samples
-  static const int finest = 64;
+  static constexpr int finest = 64;
   std::vector<std::vector<Extremes>> m_levels;
 
   Extremes read(TINT32 from, TINT32 to) const;
